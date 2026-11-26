@@ -766,7 +766,6 @@ Context (in `.claude/rules/forge-*.md`, §7):
 
 | Capability (§20) | Description | Delivered | Relevant when | Active when |
 |---|---|---|---|---|
-| `typescript/mcp/inspect` | Calling a TypeScript MCP server's tools the way a client would, with the MCP Inspector's command-line mode. | on-demand | The task adds, changes or debugs the tools, resources or prompts of an MCP server written in TypeScript or JavaScript. | wherever its pack is |
 | `typescript/mcp/sdk-v2-codemod` | Moving code from the MCP TypeScript SDK 1 to 2 with its codemod, then finishing what it marks. | on-demand | The task is to upgrade or migrate a project from version 1 to version 2 of the MCP TypeScript SDK. | `@modelcontextprotocol/sdk <2.0.0` (npm) declared |
 
 ### typescript/mikro-orm

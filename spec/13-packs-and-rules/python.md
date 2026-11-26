@@ -516,10 +516,6 @@ Child of `python`: active only where it is.
 | `python/mcp/no-fastmcp` | mcp 2 has no mcp.server.fastmcp (importing it raises ModuleNotFoundError): FastMCP is now MCPServer, from mcp.server.mcpserver import MCPServer. | python | ast-grep forbid<br>applies where `mcp >=2.0.0` (PyPI) declared |
 | `python/mcp/no-mcperror-in-tool` | An MCPServer tool reports a failure it expects by raising ToolError (from mcp.server.mcpserver.exceptions), not MCPError: MCPError is a protocol error, so the client gets a JSON-RPC error instead of a tool result with is_error=True that the model can read and act on. | python | ast-grep forbid (where `$E`, `$S`: types engine, §15)<br>applies where `mcp >=2.0.0` (PyPI) declared |
 
-| Capability (§20) | Description | Delivered | Relevant when | Active when |
-|---|---|---|---|---|
-| `python/mcp/inspect` | Calling a Python MCP server's tools the way a client would, with the MCP Inspector's command-line mode. | on-demand | The task adds, changes or debugs the tools, resources or prompts of an MCP server written in Python. | wherever its pack is |
-
 ### python/msgspec
 
 msgspec decoding.

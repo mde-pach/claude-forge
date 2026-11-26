@@ -1,0 +1,13 @@
+id: mcp
+description: Model Context Protocol servers, in any language with an MCP SDK.
+level: project
+detect:
+  deps_any:
+    - {ecosystem: npm, name: "@modelcontextprotocol/sdk"}
+    - {ecosystem: npm, name: "@modelcontextprotocol/server"}
+    - {ecosystem: pypi, name: mcp}
+  content_any:
+    - {files: [composer.json], pattern: "\"(mcp/sdk|php-mcp/server|logiscape/mcp-sdk-php)\"\\s*:"}
+    - {files: [Cargo.toml, "**/Cargo.toml"], pattern: "^[ \\t]*(rmcp[ \\t]*=|\\[(workspace\\.)?dependencies\\.rmcp\\])"}
+    - {files: [Package.swift, "**/Package.swift"], pattern: "modelcontextprotocol/swift-sdk"}
+    - {files: ["**/build.gradle.kts", "**/build.gradle", "**/libs.versions.toml"], pattern: "io\\.modelcontextprotocol(:|\\.)kotlin-sdk"}

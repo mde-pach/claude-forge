@@ -246,7 +246,8 @@ fn consent(home: &Path, key: &str) {
     std::fs::write(dir.join("key"), format!("{key}\n")).unwrap();
 }
 
-/// A fake capability engine: a statement holds (0.9) when the request names a page, else 0.1.
+/// A fake capability engine: a statement holds (0.9) when the request names a page, else 0.1; in
+/// a duplicate check (§20.8), two local (`acme/`) capabilities are the same, any other pair is not.
 fn fake_engine() -> String {
     use std::io::{Read, Write};
     let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
@@ -288,10 +289,15 @@ fn fake_engine() -> String {
                 .as_object()
                 .into_iter()
                 .flatten()
-                .map(|(k, _)| {
+                .map(|(k, q)| {
+                    let local =
+                        |v: &Value| v["name"].as_str().is_some_and(|n| n.starts_with("acme/"));
+                    let same = local(&v["state"]["capability"])
+                        && local(&q["instructions"]["other_capability"]);
+                    let hold = page || same;
                     (
                         k.clone(),
-                        serde_json::json!({"type": "noul", "noul": if page { 0.9 } else { 0.1 }}),
+                        serde_json::json!({"type": "noul", "noul": if hold { 0.9 } else { 0.1 }}),
                     )
                 })
                 .collect();
@@ -318,7 +324,7 @@ fn capability_examples_run_on_this_machines_engine() {
     assert_eq!(out.status.code(), Some(0), "{text}");
     assert!(text.contains("SKIP acme/web-browser capability match example 1: the capability engine is off on this machine"), "{text}");
     assert!(
-        text.contains("2 examples of 0 rules and 1 capabilities: 0 passed, 0 failed, 2 skipped"),
+        text.contains("3 examples of 0 rules and 1 capabilities: 0 passed, 0 failed, 3 skipped"),
         "{text}"
     );
     consent(home.path(), "sk-test");
@@ -340,12 +346,112 @@ fn capability_examples_run_on_this_machines_engine() {
         .map(|l| serde_json::from_str(l).unwrap())
         .collect();
     let (summary, results) = lines.split_last().unwrap();
-    assert_eq!(summary["passed"], 2, "{lines:?}");
+    assert_eq!(summary["passed"], 3, "{lines:?}");
     assert_eq!(summary["capabilities"], 1, "{summary}");
-    assert!(
-        results.iter().all(|r| r["target"] == "capability"),
+    let targets: Vec<&str> = results
+        .iter()
+        .map(|r| r["target"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        targets,
+        ["capability", "capability", "capability-duplicates"],
         "{results:?}"
     );
+}
+
+// §20.8: what the engine answered is not asked again: an unchanged run asks nothing, a changed
+// capability text asks only the questions that show it (its duplicate check, not its examples),
+// and --fresh asks everything again.
+#[test]
+fn the_engine_is_not_asked_again_what_it_answered() {
+    let d = capability_repo();
+    let home = tempfile::tempdir().unwrap();
+    consent(home.path(), "sk-test");
+    let url = fake_engine();
+    let run = |extra: &[&str]| -> Value {
+        let out = Command::new(env!("CARGO_BIN_EXE_forge"))
+            .args(["test", "--json"])
+            .args(extra)
+            .current_dir(d.path())
+            .env("PATH", PATH)
+            .env("FORGE_HOME", home.path())
+            .env("FORGE_NO_DOWNLOAD", "1")
+            .env("FORGE_CAPABILITIES_URL", &url)
+            .env_remove("CLAUDECODE")
+            .env_remove("FORGE_LAUNCHED_VERSION")
+            .output()
+            .unwrap();
+        let text = String::from_utf8_lossy(&out.stdout).into_owned();
+        let summary: Value = serde_json::from_str(text.lines().last().unwrap()).unwrap();
+        assert_eq!(summary["failed"], 0, "{text}");
+        summary["engine_questions"].clone()
+    };
+    let first = run(&[]);
+    let total = first["asked"].as_u64().unwrap();
+    assert!(total > 2, "{first}");
+    assert_eq!(first["answered_before"], 0);
+    let again = run(&[]);
+    assert_eq!(again["asked"], 0, "{again}");
+    assert_eq!(again["answered_before"], total);
+    let file = d.path().join(".forge/capabilities/web-browser.yaml");
+    let yaml = std::fs::read_to_string(&file).unwrap();
+    std::fs::write(
+        &file,
+        yaml.replace(
+            "Check pages in the browser.",
+            "Open the pages in the browser.",
+        ),
+    )
+    .unwrap();
+    let changed = run(&[]);
+    // its two examples' questions do not show the text
+    assert_eq!(changed["asked"].as_u64().unwrap(), total - 2, "{changed}");
+    assert_eq!(changed["answered_before"], 2);
+    let fresh = run(&["--fresh"]);
+    assert_eq!(fresh["asked"], total, "{fresh}");
+}
+
+// §20.8: two capabilities with the same purpose and means fail, each naming the other; compared
+// with the built-in ones too, which the fake engine judges different.
+#[test]
+fn two_capabilities_for_the_same_thing_are_duplicates() {
+    let d = capability_repo();
+    put(
+        d.path(),
+        ".forge/capabilities/page-browser.yaml",
+        r#"id: acme/page-browser
+description: Opening pages in a browser to check them as a user would.
+relevant:
+  - The task is about what a web page shows.
+deliver: on-demand
+text: Open the page in the browser and look.
+"#,
+    );
+    let home = tempfile::tempdir().unwrap();
+    consent(home.path(), "sk-test");
+    let url = fake_engine();
+    let out = Command::new(env!("CARGO_BIN_EXE_forge"))
+        .args(["test"])
+        .current_dir(d.path())
+        .env("PATH", PATH)
+        .env("FORGE_HOME", home.path())
+        .env("FORGE_NO_DOWNLOAD", "1")
+        .env("FORGE_CAPABILITIES_URL", &url)
+        .env_remove("CLAUDECODE")
+        .env_remove("FORGE_LAUNCHED_VERSION")
+        .output()
+        .unwrap();
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert_eq!(out.status.code(), Some(1), "{text}");
+    assert!(
+        text.contains("FAIL acme/page-browser capability-duplicates no_match example 1: the same purpose and means as acme/web-browser (purpose 0.90, means 0.90): merge them into one capability"),
+        "{text}"
+    );
+    assert!(
+        text.contains("FAIL acme/web-browser capability-duplicates no_match example 1: the same purpose and means as acme/page-browser (purpose 0.90, means 0.90)"),
+        "{text}"
+    );
+    assert!(text.contains("2 passed, 2 failed, 0 skipped"), "{text}");
 }
 
 // The same examples against TypeSafe's real engine: opt-in (FORGE_TEST_JEV=1, with
@@ -372,7 +478,7 @@ fn capability_examples_against_the_real_engine() {
     consent(home.path(), &key);
     let out = forge_test(d.path(), home.path(), &[], false);
     let text = String::from_utf8_lossy(&out.stdout);
-    assert!(text.contains("2 passed, 0 failed, 0 skipped"), "{text}");
+    assert!(text.contains("3 passed, 0 failed, 0 skipped"), "{text}");
 }
 
 // §6.5: for a check, advice catches a `match` example; a `no_match` example fails only on a

@@ -29,6 +29,7 @@ impl Engine for Off {
 pub struct Machine {
     home: Home,
     base: String,
+    answers: Option<std::sync::Arc<crate::answers::Answers>>,
 }
 
 impl Machine {
@@ -37,7 +38,37 @@ impl Machine {
         Machine {
             home,
             base: base.unwrap_or_else(|| BASE_URL.to_string()),
+            answers: None,
         }
+    }
+
+    /// The same, answering from `answers` what was already asked (`forge test`, §20.8).
+    pub fn with_answers(mut self, answers: std::sync::Arc<crate::answers::Answers>) -> Machine {
+        self.answers = Some(answers);
+        self
+    }
+
+    fn client(&self, jev: Jev) -> Jev {
+        match &self.answers {
+            Some(a) => jev.with_answers(a.clone()),
+            None => jev,
+        }
+    }
+}
+
+impl Machine {
+    /// This machine's Jev waiting up to `timeout` per request, or why there is none.
+    pub fn jev(&self, timeout: std::time::Duration) -> Result<Jev, EngineError> {
+        if setup::state(&self.home) != State::On {
+            return Err(EngineError::Off);
+        }
+        let key = setup::key(&self.home).ok_or(EngineError::Off)?;
+        Ok(self.client(Jev::with_timeout(
+            key,
+            forge_tools::catalog::CAPABILITY_MODEL,
+            &self.base,
+            timeout,
+        )))
     }
 }
 
@@ -51,6 +82,11 @@ impl Engine for Machine {
             return Err(EngineError::Off);
         }
         let key = setup::key(&self.home).ok_or(EngineError::Off)?;
-        Jev::new(key, forge_tools::catalog::CAPABILITY_MODEL, &self.base).values(digest, questions)
+        self.client(Jev::new(
+            key,
+            forge_tools::catalog::CAPABILITY_MODEL,
+            &self.base,
+        ))
+        .values(digest, questions)
     }
 }

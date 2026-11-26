@@ -54,19 +54,20 @@ Only the text outside the generated markers of this file is written by hand.
 | [hyperframes](hyperframes.md) | project | 1 | 0 |
 | [java](java.md) | project | 2 | 0 |
 | [k6](k6.md) | project | 1 | 0 |
-| [kotlin](kotlin.md) | project | 3 | 0 |
+| [kotlin](kotlin.md) | project | 2 | 0 |
 | [kubernetes](kubernetes.md) | project | 7 | 7 |
+| [mcp](mcp.md) | project | 1 | 0 |
 | [mongodb](mongodb.md) | project | 1 | 0 |
 | [neon](neon.md) | project | 1 | 0 |
 | [netlify](netlify.md) | project | 2 | 0 |
 | [openapi](openapi.md) | project | 1 | 3 |
-| [php](php.md) | project | 5 | 0 |
+| [php](php.md) | project | 4 | 0 |
 | [pre-commit](pre-commit.md) | project | 1 | 1 |
 | [prometheus](prometheus.md) | project | 1 | 0 |
 | [python](python.md) | project | 56 | 305 |
 | [release](release.md) | project | 1 | 3 |
 | [ros2](ros2.md) | project | 1 | 0 |
-| [rust](rust.md) | project | 2 | 0 |
+| [rust](rust.md) | project | 1 | 0 |
 | [safety](safety.md) | user | 1 | 35 |
 | [secrets](secrets.md) | project | 1 | 3 |
 | [shopify](shopify.md) | project | 2 | 0 |
@@ -74,14 +75,14 @@ Only the text outside the generated markers of this file is written by hand.
 | [sql](sql.md) | project | 3 | 5 |
 | [supabase](supabase.md) | project | 1 | 0 |
 | [supply-chain](supply-chain.md) | project | 1 | 9 |
-| [swift](swift.md) | project | 3 | 0 |
+| [swift](swift.md) | project | 2 | 0 |
 | [terraform](terraform.md) | project | 1 | 13 |
 | [testcontainers](testcontainers.md) | project | 1 | 1 |
 | [toolchain](toolchain.md) | project | 1 | 2 |
 | [typescript](typescript.md) | project | 89 | 484 |
 | [windmill](windmill.md) | project | 1 | 0 |
 
-233 packs, 926 rules.
+230 packs, 926 rules.
 <!-- /generated:packs -->
 
 ### Tests

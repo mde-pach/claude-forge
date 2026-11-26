@@ -221,7 +221,10 @@ pub fn load(repo: Option<&Path>, opts: Options) -> Result<PackSet, LoadError> {
             local: None,
         },
     };
-    let Some(repo) = repo else { return Ok(set) };
+    let Some(repo) = repo else {
+        set.findings.extend(set_lints(&set));
+        return Ok(set);
+    };
     let (local, local_outcome) = load_local_tree(repo, opts)?;
     for (id, pack) in local.packs {
         if set.packs.contains_key(&id) {
@@ -253,7 +256,27 @@ pub fn load(repo: Option<&Path>, opts: Options) -> Result<PackSet, LoadError> {
     set.local_capabilities = local.capabilities;
     set.findings.extend(local.findings);
     set.cache.local = Some(local_outcome);
+    set.findings.extend(set_lints(&set));
     Ok(set)
+}
+
+/// The lints across files: capabilities sharing a `relevant` statement.
+fn set_lints(set: &PackSet) -> Vec<Finding> {
+    let caps: Vec<(&Capability, String)> = set
+        .packs
+        .values()
+        .flat_map(|p| {
+            p.capabilities.iter().map(move |c| {
+                let shown = match p.source {
+                    PackSource::Builtin => format!("{BUILTIN_PLACE_SHOWN}{}", c.file),
+                    PackSource::Local => c.file.clone(),
+                };
+                (c, shown)
+            })
+        })
+        .chain(set.local_capabilities.iter().map(|c| (c, c.file.clone())))
+        .collect();
+    lint::duplicate_relevant(&caps)
 }
 
 /// `loadProjectConfig`: the repository's forge.yaml, if it has one.

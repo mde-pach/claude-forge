@@ -38,10 +38,13 @@ pub enum LintKind {
     RelevantStatement,
     /// A capability's `threshold` set without examples on both sides to justify it.
     ThresholdExamples,
+    /// A `relevant` statement another capability has too (case, spacing and the final stop
+    /// aside): both are selected for the same tasks, two texts for one job.
+    DuplicateRelevant,
 }
 
 impl LintKind {
-    pub const ALL: [LintKind; 9] = [
+    pub const ALL: [LintKind; 10] = [
         LintKind::CutByComment,
         LintKind::GrepScope,
         LintKind::ForgeInternals,
@@ -51,6 +54,7 @@ impl LintKind {
         LintKind::InjectSize,
         LintKind::RelevantStatement,
         LintKind::ThresholdExamples,
+        LintKind::DuplicateRelevant,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -64,6 +68,7 @@ impl LintKind {
             LintKind::InjectSize => "inject-size",
             LintKind::RelevantStatement => "relevant-statement",
             LintKind::ThresholdExamples => "threshold-examples",
+            LintKind::DuplicateRelevant => "duplicate-relevant",
         }
     }
 }
@@ -549,6 +554,46 @@ pub fn lint_capability(
     out
 }
 
+/// The set's capabilities (each with its file as shown) that repeat a `relevant` statement of
+/// one before them: a finding on the later one, naming the first. Across packs too, since any
+/// two packs may be active in one repository.
+pub fn duplicate_relevant(caps: &[(&Capability, String)]) -> Vec<Finding> {
+    let norm = |s: &str| {
+        s.split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .trim_end_matches('.')
+            .to_lowercase()
+    };
+    let mut first: std::collections::HashMap<String, &str> = std::collections::HashMap::new();
+    let mut out = Vec::new();
+    for (cap, file) in caps {
+        let mut own = std::collections::HashSet::new();
+        for (i, st) in cap.relevant.iter().enumerate() {
+            let key = norm(st);
+            if !own.insert(key.clone()) {
+                continue;
+            }
+            match first.get(&key) {
+                Some(other) if *other != cap.id => out.push(Finding {
+                    lint: LintKind::DuplicateRelevant,
+                    file: file.clone(),
+                    line: None,
+                    subject: cap.id.clone(),
+                    message: format!(
+                        "relevant/{i} is also {other}'s: merge the two, or write each statement for its own tasks"
+                    ),
+                }),
+                Some(_) => {}
+                None => {
+                    first.insert(key, &cap.id);
+                }
+            }
+        }
+    }
+    out
+}
+
 /// One finding per line, sorted, then a count per lint.
 pub fn render(findings: &[Finding]) -> String {
     let mut lines: Vec<String> = findings.iter().map(ToString::to_string).collect();
@@ -596,5 +641,43 @@ mod tests {
         assert!(!rule_text_field("/enforce/2/run"));
         assert!(pack_text_field("/context/0/text"));
         assert!(!pack_text_field("/description"));
+    }
+
+    fn cap(id: &str, relevant: &[&str]) -> Capability {
+        serde_json::from_value(serde_json::json!({
+            "id": id, "description": "d", "relevant": relevant,
+            "deliver": "on-demand", "text": "t",
+        }))
+        .unwrap()
+    }
+
+    // A statement two capabilities share, case, spacing and the final stop aside, is one finding,
+    // on the later one; a capability repeating its own statement, or replacing one with its id
+    // (a local override), is not.
+    #[test]
+    fn duplicate_relevant_statements() {
+        let a = cap("x/a", &["The task is to test an MCP server."]);
+        let b = cap(
+            "y/b",
+            &["the task is  to test an MCP server", "The task is other."],
+        );
+        let own = cap("z/c", &["The task repeats.", "The task repeats"]);
+        let over = cap("x/a", &["The task is to test an MCP server."]);
+        let caps = [
+            (&a, "packs/x/a.yaml".to_string()),
+            (&b, "packs/y/b.yaml".to_string()),
+            (&own, "packs/z/c.yaml".to_string()),
+            (&over, ".forge/capabilities/a.yaml".to_string()),
+        ];
+        let f = duplicate_relevant(&caps);
+        assert_eq!(f.len(), 1, "{f:?}");
+        assert_eq!(f[0].lint, LintKind::DuplicateRelevant);
+        assert_eq!(f[0].subject, "y/b");
+        assert_eq!(f[0].file, "packs/y/b.yaml");
+        assert!(
+            f[0].message.starts_with("relevant/0 is also x/a's"),
+            "{}",
+            f[0].message
+        );
     }
 }

@@ -33,19 +33,27 @@ pub struct Jev {
     model: String,
     base: String,
     agent: ureq::Agent,
+    timeout: Duration,
+    /// Answers already given, asked again only when missing (`forge test`).
+    answers: Option<std::sync::Arc<crate::answers::Answers>>,
 }
 
 impl Jev {
     /// A client with `key`, asking `model` (a versioned id) at `base` (the API's URL; another
     /// one only in tests).
     pub fn new(key: String, model: &str, base: &str) -> Jev {
+        Jev::with_timeout(key, model, base, TIMEOUT)
+    }
+
+    /// The same, waiting up to `timeout` per request: for what no prompt waits on (`forge test`).
+    pub fn with_timeout(key: String, model: &str, base: &str, timeout: Duration) -> Jev {
         let tls = ureq::tls::TlsConfig::builder()
             .root_certs(ureq::tls::RootCerts::PlatformVerifier)
             .build();
         let agent = ureq::Agent::config_builder()
             .tls_config(tls)
             .proxy(ureq::Proxy::try_from_env())
-            .timeout_global(Some(TIMEOUT))
+            .timeout_global(Some(timeout))
             .http_status_as_error(false)
             .user_agent(concat!("claude-forge/", env!("CARGO_PKG_VERSION")))
             .build()
@@ -55,30 +63,42 @@ impl Jev {
             model: model.to_string(),
             base: base.trim_end_matches('/').to_string(),
             agent,
+            timeout,
+            answers: None,
         }
+    }
+
+    /// The same, asking only what `answers` does not hold, and recording what it asks.
+    pub fn with_answers(mut self, answers: std::sync::Arc<crate::answers::Answers>) -> Jev {
+        self.answers = Some(answers);
+        self
     }
 
     /// The request body: the digest as the state, each part named for what it is (the user's
     /// message, the agent's previous answer and recent actions) after the situation; one noul
     /// question per statement, about what the user asks now.
     pub fn body(&self, digest: &Digest, questions: &[(String, &str)]) -> Value {
-        let qs: Map<String, Value> = questions
-            .iter()
-            .map(|(k, s)| {
-                (
-                    k.clone(),
-                    json!({"type": "noul",
-                        "instructions": {"task": TASK, "statement": s},
-                        "criteria": {"true": TRUE, "false": FALSE}}),
-                )
-            })
-            .collect();
         json!({
             "model": self.model,
             "state": state(digest),
-            "questions": qs,
+            "questions": prompt_questions(questions),
         })
     }
+}
+
+/// One noul question per statement, about what the user asks now.
+fn prompt_questions(questions: &[(String, &str)]) -> Map<String, Value> {
+    questions
+        .iter()
+        .map(|(k, s)| {
+            (
+                k.clone(),
+                json!({"type": "noul",
+                    "instructions": {"task": TASK, "statement": s},
+                    "criteria": {"true": TRUE, "false": FALSE}}),
+            )
+        })
+        .collect()
 }
 
 /// The digest as Jev reads it.
@@ -119,7 +139,47 @@ impl Engine for Jev {
         if questions.is_empty() {
             return Ok(BTreeMap::new());
         }
-        let body = self.body(digest, questions);
+        self.cached(&state(digest), &prompt_questions(questions))
+    }
+}
+
+impl Jev {
+    /// One request with `state` and `questions` (Jev's question objects, by key), for another
+    /// framing than a prompt's (the duplicate check, [`crate::duplicates`]).
+    pub fn ask(
+        &self,
+        state: &Value,
+        questions: &Map<String, Value>,
+    ) -> Result<BTreeMap<String, f64>, EngineError> {
+        if questions.is_empty() {
+            return Ok(BTreeMap::new());
+        }
+        self.cached(state, questions)
+    }
+
+    /// The values of `questions` about `state`: the ones already answered from `answers`, the
+    /// others asked in one request (none when every one is answered).
+    fn cached(
+        &self,
+        state: &Value,
+        questions: &Map<String, Value>,
+    ) -> Result<BTreeMap<String, f64>, EngineError> {
+        let Some(answers) = &self.answers else {
+            return self
+                .send(&json!({"model": self.model, "state": state, "questions": questions}));
+        };
+        let (mut have, ask) = answers.split(&self.model, state, questions);
+        if ask.is_empty() {
+            return Ok(have);
+        }
+        let got = self.send(&json!({"model": self.model, "state": state, "questions": ask}))?;
+        answers.record(&self.model, state, &ask, &got);
+        have.extend(got);
+        Ok(have)
+    }
+
+    /// POSTs `body`; the values of the answer.
+    fn send(&self, body: &Value) -> Result<BTreeMap<String, f64>, EngineError> {
         let resp = self
             .agent
             .post(format!("{}/v1/systemone", self.base))
@@ -131,7 +191,7 @@ impl Engine for Jev {
             Err(ureq::Error::Timeout(_)) => {
                 return Err(EngineError::Environment(format!(
                     "the capability engine gave no answer within {} s",
-                    TIMEOUT.as_secs_f64()
+                    self.timeout.as_secs_f64()
                 )));
             }
             Err(e) => {

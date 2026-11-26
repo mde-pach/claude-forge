@@ -22,16 +22,3 @@ No rules of its own.
 | Capability (§20) | Description | Delivered | Relevant when | Active when |
 |---|---|---|---|---|
 | `swift/apollo-ios/apollo-ios-codegen` | Regenerating Apollo iOS's Swift code after a GraphQL operation or schema change, and reading what changed. | on-demand | The task adds or changes a GraphQL query, mutation, subscription or fragment in the iOS app.<br>The task updates the GraphQL schema the iOS app is generated from. | wherever its pack is |
-
-### swift/mcp
-
-Model Context Protocol servers written with the Swift SDK.
-
-Detected by: a line matching `modelcontextprotocol/swift-sdk` in a file matching `Package.swift`, `**/Package.swift`.
-Child of `swift`: active only where it is.
-
-No rules of its own.
-
-| Capability (§20) | Description | Delivered | Relevant when | Active when |
-|---|---|---|---|---|
-| `swift/mcp/mcp-inspector-probe` | Calling the Swift MCP server's tools, resources and prompts through the MCP Inspector's command line and reading its answers. | on-demand | The task adds or changes a tool, resource or prompt of the project's MCP server.<br>The task needs to check what the MCP server answers to a client. | wherever its pack is |

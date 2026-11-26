@@ -65,6 +65,7 @@ examples:
 - `deliver` is the file's choice. `inject` puts the text in the prompt's context, so keep it short (the lints flag more than 1,500 characters); `on-demand` gives one line and Claude loads the text with `claude-forge use <name>` when it needs it.
 - `description` and `text` are agent-facing: the same lints as context apply, and they never name Forge's internals. The one Forge command they may name is `claude-forge use`, though Forge writes that line itself.
 - `threshold` is set only with examples on both sides to justify it. `forge test` runs `examples` against the capability engine on your machine, each as a first prompt.
+- One job, one capability. Two capabilities with the same purpose and the same means (the same tool and steps) are one written twice: `forge test` asks the capability engine about every pair (a local capability against the built-in ones too) and fails both, naming each other. Different tools for one purpose are choices, not duplicates; a procedure that differs between languages only by the command that starts the program is one capability. The lints also flag a `relevant` statement two capabilities share. What the engine already answered is kept, so a rerun asks only about what changed (`--fresh` asks again).
 
 ## The rule file
 

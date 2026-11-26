@@ -41,6 +41,10 @@ pub struct TestArgs {
     /// Print one JSON object per example, then a summary object.
     #[arg(long)]
     pub json: bool,
+    /// Ask the capability engine again what it already answered (unchanged capabilities and
+    /// examples are otherwise answered from Forge's cache).
+    #[arg(long)]
+    pub fresh: bool,
 }
 
 /// The installed examples' projects, by rule id (`--engine`).
@@ -142,6 +146,41 @@ fn tested_capabilities(set: &PackSet, builtin: bool) -> Vec<&forge_packs::Capabi
     caps
 }
 
+/// Duplicates (§20.8): the tested capabilities compared with one another and, for a
+/// repository's local ones, with the built-in ones too.
+fn duplicates(
+    set: &PackSet,
+    caps: &[&forge_packs::Capability],
+    builtin: bool,
+    engine: &forge_capabilities::machine::Machine,
+) -> Vec<ExampleResult> {
+    let others = if builtin {
+        Vec::new()
+    } else {
+        tested_capabilities(set, true)
+    };
+    let threads = std::thread::available_parallelism()
+        .map_or(4, |n| n.get())
+        .min(8);
+    match engine.jev(std::time::Duration::from_secs(30)) {
+        Ok(jev) => forge_capabilities::duplicates::check(caps, &others, &jev, threads),
+        Err(e) => forge_capabilities::duplicates::check(caps, &others, &Unavailable(e), 1),
+    }
+}
+
+/// The engine as it is when there is none here: every request fails the same way.
+struct Unavailable(forge_capabilities::EngineError);
+
+impl forge_capabilities::duplicates::Judge for Unavailable {
+    fn ask(
+        &self,
+        _: &serde_json::Value,
+        _: &serde_json::Map<String, serde_json::Value>,
+    ) -> Result<std::collections::BTreeMap<String, f64>, forge_capabilities::EngineError> {
+        Err(self.0.clone())
+    }
+}
+
 fn tested(set: &PackSet, builtin: bool) -> Vec<&Rule> {
     let want = if builtin {
         PackSource::Builtin
@@ -180,18 +219,30 @@ pub fn run(args: TestArgs) -> ExitCode {
     let projects = args.engine.then(|| install_projects(&rules));
     let mut results = run_rules(&rules, &set, &exe, &tools, projects.as_ref());
     let caps = tested_capabilities(&set, args.builtin);
+    let mut asked = None;
     if !caps.is_empty()
         && let Ok(home) = forge_home::Home::from_env()
     {
+        let answers = std::sync::Arc::new(forge_capabilities::answers::Answers::open(
+            &home
+                .cache_root()
+                .join("capability-engine")
+                .join("answers.json"),
+            args.fresh,
+        ));
         let engine = forge_capabilities::machine::Machine::new(
             home,
             std::env::var(forge_capabilities::machine::URL_VAR)
                 .ok()
                 .filter(|u| !u.is_empty()),
-        );
+        )
+        .with_answers(answers.clone());
         for c in &caps {
             results.extend(forge_capabilities::examples::run(c, &engine));
         }
+        results.extend(duplicates(&set, &caps, args.builtin, &engine));
+        answers.save();
+        asked = Some((answers.asked(), answers.reused()));
     }
     let (mut pass, mut fail, mut skip) = (0, 0, 0);
     for r in &results {
@@ -213,6 +264,10 @@ pub fn run(args: TestArgs) -> ExitCode {
         });
         if !caps.is_empty() {
             summary["capabilities"] = serde_json::json!(caps.len());
+        }
+        if let Some((n, reused)) = asked {
+            summary["engine_questions"] =
+                serde_json::json!({"asked": n, "answered_before": reused});
         }
         let _ = writeln!(out, "{summary}");
     } else {
@@ -251,6 +306,12 @@ pub fn run(args: TestArgs) -> ExitCode {
             "{} examples of {of}: {pass} passed, {fail} failed, {skip} skipped",
             results.len()
         );
+        if let Some((n, reused)) = asked.filter(|(n, r)| n + r > 0) {
+            let _ = writeln!(
+                out,
+                "Capability engine: {n} questions asked, {reused} answered in an earlier run (--fresh asks them again)."
+            );
+        }
         if agent
             && !notes.is_empty()
             && let (Ok(home), Some(root)) = (forge_home::Home::from_env(), &root)

@@ -38,19 +38,6 @@ No rules of its own.
 |---|---|---|---|---|
 | `php/magento/magento-index-status` | Checking Magento's indexers and caches with bin/magento, and rebuilding only what is stale. | on-demand | The task debugs a Magento store that shows stale or wrong data, such as prices, stock, categories or search results.<br>The task investigates why Magento pages are slow. | wherever its pack is |
 
-### php/mcp
-
-Model Context Protocol servers written with the PHP SDK.
-
-Detected by: a line matching `"(mcp/sdk\|php-mcp/server\|logiscape/mcp-sdk-php)"\s*:` in a file matching `composer.json`.
-Child of `php`: active only where it is.
-
-No rules of its own.
-
-| Capability (§20) | Description | Delivered | Relevant when | Active when |
-|---|---|---|---|---|
-| `php/mcp/mcp-inspector-probe` | Calling the PHP MCP server's tools, resources and prompts through the MCP Inspector's command line and reading its answers. | on-demand | The task adds or changes a tool, resource or prompt of the project's MCP server.<br>The task needs to check what the MCP server answers to a client. | wherever its pack is |
-
 ### php/wordpress
 
 WordPress sites, themes and plugins, WooCommerce among them.

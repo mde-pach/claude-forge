@@ -5,8 +5,10 @@
 //! `forge_render::capabilities`), **available** (what it needs is on this machine: [`available`])
 //! and **relevant** (the capability engine says so, per prompt).
 
+pub mod answers;
 pub mod available;
 pub mod digest;
+pub mod duplicates;
 pub mod engine;
 pub mod examples;
 pub mod jev;
