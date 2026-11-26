@@ -5,7 +5,7 @@
   "scripts": {
     "data": "bun scripts/data.ts",
     "dev": "bun scripts/data.ts && astro dev",
-    "build": "bun scripts/data.ts && astro build",
+    "build": "bun scripts/data.ts && astro build && bun scripts/check-pages.ts",
     "preview": "astro preview",
     "lint": "biome ci --error-on-warnings ."
   },

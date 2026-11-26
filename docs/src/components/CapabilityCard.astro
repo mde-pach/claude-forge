@@ -1,0 +1,95 @@
+---
+// One capability: what Claude gets, when it is active, what the capability engine reads, its examples.
+import { Code } from "@astrojs/starlight/components";
+import { capabilityAnchor, capabilitySource, leaf, markdown, REPO_URL, url, whenChips } from "../lib/data";
+import type { Capability } from "../lib/types";
+
+interface Props {
+  capability: Capability;
+}
+const { capability: c } = Astro.props;
+const source = `packs/${c.file}`;
+const name = leaf(c.id);
+const when = whenChips(c.when);
+const tools = c.needs?.tools ?? [];
+const selected = c.examples?.selected ?? [];
+const notSelected = c.examples?.not_selected ?? [];
+---
+
+<section class="forge-rule forge-capability" id={capabilityAnchor(c.id)}>
+  <header class="forge-rule-head">
+    <h3 id={`${capabilityAnchor(c.id)}-title`}>{name}</h3>
+  </header>
+  <p class="forge-rule-id"><code>{c.id}</code></p>
+  <p class="forge-rule-desc">{c.description}</p>
+
+  <dl class="forge-props">
+    <div>
+      <dt>Delivered</dt>
+      <dd>
+        {
+          c.deliver === "inject" ? (
+            <span class="forge-chip forge-chip--target" title="its text comes with the prompt, as it is">inject: its text, with the prompt</span>
+          ) : (
+            <span class="forge-chip forge-chip--target" title="one line with its name and description; Claude runs the command for the text">on demand: <code>claude-forge use {name}</code></span>
+          )
+        }
+      </dd>
+    </div>
+    <div>
+      <dt>Active when</dt>
+      <dd>
+        <span class="forge-chip">its pack is active</span>
+        {when.length > 0 && <span class="forge-and">and</span>}
+        {when.map((w) => <span class="forge-chip forge-chip--in">{w}</span>)}
+      </dd>
+    </div>
+    {
+      tools.length > 0 && (
+        <div>
+          <dt>Needs</dt>
+          <dd>{tools.map((t) => <span class="forge-chip" title="a pinned tool, installed on this machine">{t}</span>)}</dd>
+        </div>
+      )
+    }
+    {
+      c.threshold !== undefined && (
+        <div>
+          <dt>Threshold</dt>
+          <dd><span class="forge-chip">{c.threshold}</span></dd>
+        </div>
+      )
+    }
+  </dl>
+
+  <p class="forge-meta">Relevant when any of these holds for the task, as the <a href={url("guide/capabilities/")}>capability engine</a> judges it (it reads them; Claude never does):</p>
+  <ul class="forge-relevant">
+    {c.relevant.map((s) => <li>{s}</li>)}
+  </ul>
+
+  <div class="forge-context forge-capability-text">
+    <p class="forge-meta">What Claude gets</p>
+    <Fragment set:html={markdown(c.text)} />
+  </div>
+
+  {
+    (selected.length > 0 || notSelected.length > 0) && (
+      <div class="forge-examples" data-layout="columns">
+        <div class="forge-ex forge-ex--good">
+          <p class="forge-ex-title"><span aria-hidden="true">✓</span> Selected for <span class="forge-ex-verdict">first prompts</span></p>
+          <ul class="forge-prompts">{selected.map((p) => <li>{p}</li>)}</ul>
+        </div>
+        <div class="forge-ex forge-ex--neutral">
+          <p class="forge-ex-title"><span aria-hidden="true">–</span> Not selected for <span class="forge-ex-verdict">first prompts</span></p>
+          <ul class="forge-prompts">{notSelected.map((p) => <li>{p}</li>)}</ul>
+        </div>
+      </div>
+    )
+  }
+
+  <details class="forge-more">
+    <summary>Capability file</summary>
+    <p>Capability file: <a href={`${REPO_URL}/blob/main/${source}`}>{source}</a></p>
+    <Code code={capabilitySource(c)} lang="yaml" />
+  </details>
+</section>

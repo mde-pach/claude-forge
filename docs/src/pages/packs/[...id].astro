@@ -3,8 +3,9 @@ import { readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import LifecycleSchema from "../../components/LifecycleSchema.astro";
+import CapabilityCard from "../../components/CapabilityCard.astro";
 import RuleCard from "../../components/RuleCard.astro";
-import { detectChips, leaf, lineage, markdown, packs, packUrl, REPO_URL, ROOT, ruleAnchor, whenChips } from "../../lib/data";
+import { capabilityAnchor, detectChips, leaf, lineage, markdown, packs, packUrl, REPO_URL, ROOT, ruleAnchor, url, whenChips } from "../../lib/data";
 import { contextEvents, ruleLifecycle } from "../../lib/lifecycle";
 
 export function getStaticPaths() {
@@ -15,6 +16,7 @@ const all = packs();
 const pack = all.get(Astro.params.id!)!;
 const chain = lineage(all, pack.id);
 const context = pack.context ?? [];
+const capabilities = pack.capabilities ?? [];
 // the pack's context and every rule's events, for the schema
 const schemaEvents = [
   ...contextEvents(pack).map((event) => ({ event, who: "context" })),
@@ -29,6 +31,8 @@ const headings = [
   { depth: 2, slug: "what-it-does", text: "What it does" },
   ...(context.length ? [{ depth: 2, slug: "context", text: "Context" }] : []),
   ...pack.rules.map((x) => ({ depth: 2, slug: ruleAnchor(x.id), text: leaf(x.id) })),
+  ...(capabilities.length ? [{ depth: 2, slug: "capabilities", text: "Capabilities" }] : []),
+  ...capabilities.map((x) => ({ depth: 3, slug: capabilityAnchor(x.id), text: leaf(x.id) })),
 ];
 ---
 
@@ -81,7 +85,7 @@ const headings = [
     schemaEvents.length ? (
       <LifecycleSchema variant="pack" events={schemaEvents} />
     ) : (
-      <p>This pack has no rules or context of its own; its sub-packs do the work.</p>
+      <p>{capabilities.length ? "This pack has no rules or context of its own, only capabilities (below)." : "This pack has no rules or context of its own; its sub-packs do the work."}</p>
     )
   }
   <p class="forge-meta">Claude Code's lifecycle, with the Forge pieces this pack uses lit up; each badge counts the rules acting there (hover a piece for the list). Each rule's section below shows the same schema for that rule alone.</p>
@@ -107,4 +111,14 @@ const headings = [
   }
 
   {pack.rules.map((rule) => <RuleCard rule={rule} />)}
+
+  {
+    capabilities.length > 0 && (
+      <>
+        <h2 id="capabilities" class="forge-section">Capabilities</h2>
+        <p>What Claude can do in this pack's projects when a task needs it: a tool or procedure it runs. Each is given to Claude only on a prompt the capability engine judges it relevant to (<a href={url("guide/capabilities/")}>how a capability reaches Claude</a>); it enforces nothing.</p>
+        {capabilities.map((c) => <CapabilityCard capability={c} />)}
+      </>
+    )
+  }
 </StarlightPage>

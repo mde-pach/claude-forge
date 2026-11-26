@@ -107,6 +107,23 @@ export interface Rule {
   pack: string;
 }
 
+export interface Capability {
+  id: string;
+  description: string;
+  /** Statements about the task, read by the capability engine (never by Claude); any one that holds selects it. */
+  relevant: string[];
+  threshold?: number;
+  deliver: "inject" | "on-demand";
+  /** What Claude gets (markdown). */
+  text: string;
+  when?: ContextWhen;
+  needs?: { tools?: string[] };
+  examples?: { selected?: string[]; not_selected?: string[] };
+  /** Relative to packs/. */
+  file: string;
+  pack: string;
+}
+
 export interface Pack {
   id: string;
   description: string;
@@ -122,6 +139,8 @@ export interface Pack {
   context?: ContextItem[];
   tool_off?: { tool: string; expects: string; reason: string }[];
   rules: Rule[];
+  /** Left out of the dump when the pack has none. */
+  capabilities?: Capability[];
 }
 
 export interface CliHelp {

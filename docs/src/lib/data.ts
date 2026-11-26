@@ -5,7 +5,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { marked } from "marked";
-import type { CliHelp, Detect, Pack, Rule } from "./types";
+import type { Capability, CliHelp, Detect, Pack, Rule } from "./types";
 
 /** The repository root: the closest directory up from the working directory with packs/ and Cargo.toml (bundled pages cannot use import.meta.url). */
 function findRoot(): string {
@@ -42,6 +42,8 @@ export function url(path: string): string {
 
 export const packUrl = (id: string) => url(`packs/${id}/`);
 export const ruleAnchor = (id: string) => id.replaceAll("/", "-");
+/** Prefixed: a capability may share its id's last segment, or its whole id, with a rule. */
+export const capabilityAnchor = (id: string) => `capability-${id.replaceAll("/", "-")}`;
 
 export function markdown(md: string): string {
   return marked.parse(md, { async: false });
@@ -49,6 +51,9 @@ export function markdown(md: string): string {
 
 /** The rule file's text, as written in packs/. */
 export const ruleSource = (rule: Rule): string => readFileSync(join(ROOT, "packs", rule.file), "utf8");
+
+/** The capability file's text, as written in packs/. */
+export const capabilitySource = (c: Capability): string => readFileSync(join(ROOT, "packs", c.file), "utf8");
 
 export function lineage(all: Map<string, Pack>, id: string): Pack[] {
   const out: Pack[] = [];
@@ -88,4 +93,4 @@ export function whenChips(w: { deps?: { ecosystem: string; name: string; version
   ];
 }
 
-export type { Pack, Rule };
+export type { Capability, Pack, Rule };

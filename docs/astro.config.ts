@@ -56,6 +56,7 @@ function sidebar(): SidebarItem[] {
           roots.filter((p) => p.level === "user").map((p) => p.id),
         ),
         { label: "All rules", link: "/packs/rules/" },
+        { label: "All capabilities", link: "/packs/capabilities/" },
       ],
     },
     {

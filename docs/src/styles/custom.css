@@ -137,7 +137,7 @@ a.forge-chip--link:hover { border-color: var(--sl-color-accent); }
 /* ---------------------------------------------------------------- rule card */
 .forge-rule { border-top: 2px solid var(--sl-color-gray-5); margin-top: 3rem; padding-top: 1.25rem; scroll-margin-top: 5rem; }
 .forge-rule-head { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; justify-content: space-between; }
-.sl-markdown-content .forge-rule-head h2 { margin: 0; font-size: var(--sl-text-h3); }
+.sl-markdown-content .forge-rule-head :is(h2, h3) { margin: 0; font-size: var(--sl-text-h3); }
 .sl-markdown-content .forge-rule-id { margin: 0.25rem 0 0; font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); }
 .sl-markdown-content .forge-rule-desc { font-size: var(--sl-text-lg); color: var(--sl-color-white); margin-top: 0.5rem; }
 
@@ -268,3 +268,12 @@ a.forge-chip--link:hover { border-color: var(--sl-color-accent); }
 
 /* ---------------------------------------------------------------- mascot */
 .forge-hero-mascot { font-size: clamp(0.85rem, 2.6vw, 1.6rem); color: var(--sl-color-accent); text-shadow: 0.06em 0 currentColor; }
+
+/* capabilities: same card as a rule; prompts not selected are neutral, not a failure */
+.forge-ex--neutral { border-color: var(--sl-color-gray-5) !important; background: var(--sl-color-gray-6); }
+.forge-ex--neutral .forge-ex-title { color: var(--sl-color-gray-2); }
+.sl-markdown-content .forge-prompts { margin: 0; padding-inline-start: 1.25rem; font-size: var(--sl-text-sm); }
+.sl-markdown-content .forge-prompts li + li { margin-top: 0.35rem; }
+.sl-markdown-content .forge-relevant { margin-top: 0.25rem; }
+.sl-markdown-content .forge-capability-text { margin: 1.25rem 0; }
+.sl-markdown-content .forge-capability-text > .forge-meta { margin: 0 0 0.25rem; font-weight: 700; }
