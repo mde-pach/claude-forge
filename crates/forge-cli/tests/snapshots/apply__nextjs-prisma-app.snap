@@ -69,25 +69,10 @@ Type-only imports and re-exports use `import type` / `export type`. `JSON.parse`
       "Edit(.forge/**)",
       "Edit(forge.yaml)",
       "Edit(forge.lock)",
-      "Edit(.claude/rules/forge-*.md)",
-      "Edit(**/biome.json)",
-      "Edit(**/biome.jsonc)",
-      "Edit(**/tsconfig*.json)",
-      "Edit(**/eslint.config.*)",
-      "Edit(**/.oxlintrc.json)",
-      "Edit(**/deno.json)",
-      "Edit(**/deno.jsonc)",
-      "Edit(**/.prettierrc*)",
-      "Edit(**/prettier.config.*)",
-      "Edit(**/pnpm-workspace.yaml)",
-      "Edit(**/.npmrc)",
-      "Edit(**/.yarnrc.yml)",
-      "Edit(**/bunfig.toml)",
-      "Edit(**/turbo.json)",
-      "Edit(**/playwright.config.*)",
-      "Edit(**/vitest.config.*)"
+      "Edit(.claude/rules/forge-*.md)"
     ],
     "allow": [
+      "Bash(claude-forge use *)",
       "mcp__serena"
     ]
   },
@@ -110,7 +95,7 @@ Type-only imports and re-exports use `import type` / `export type`. `JSON.parse`
           {
             "type": "command",
             "command": "sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook user-prompt-submit'",
-            "timeout": 1800
+            "timeout": 10
           }
         ]
       }
@@ -194,6 +179,17 @@ Type-only imports and re-exports use `import type` / `export type`. `JSON.parse`
         ]
       }
     ],
+    "PostToolBatch": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook post-tool-batch'",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "hooks": [
@@ -229,7 +225,7 @@ Type-only imports and re-exports use `import type` / `export type`. `JSON.parse`
     ],
     "SubagentStart": [
       {
-        "matcher": "quality-workflow-step|quality-reviewer",
+        "matcher": "quality-reviewer",
         "hooks": [
           {
             "type": "command",
@@ -241,12 +237,12 @@ Type-only imports and re-exports use `import type` / `export type`. `JSON.parse`
     ],
     "SubagentStop": [
       {
-        "matcher": "quality-workflow-step|quality-reviewer",
+        "matcher": "quality-reviewer",
         "hooks": [
           {
             "type": "command",
             "command": "sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook agents'",
-            "timeout": 600
+            "timeout": 30
           }
         ]
       }
@@ -260,17 +256,23 @@ Type-only imports and re-exports use `import type` / `export type`. `JSON.parse`
 # Generated file: do not edit.
 forge = "<forge version>"
 claude_code_min = "2.1.295"
-rule_set = "f238650ed2709d318e50dc47406ac12db78a527ea581395920e8f9b68979a445"
+rule_set = "b09193e5964293c53fe279a4e8cc4681f344de5b6568a89f2cf1cfb5a8b4dcc1"
 
 [rules]
+"code/no-debug-tags-left" = "8979498f322478ae394c2dd584ba35d5e8b6b6f4d939857c8c6e9c056b95d14a"
+"code/no-ease-in-ui" = "bb955698c2fdecbc857e766335c5686cc470f9e64d7eaccea443ee8f55d92e21"
+"code/no-scale-zero-entrance" = "bff9419289744add76cfa9e6feae4f9f23fdced57545c90d595c4e41a5157933"
+"code/no-transition-all" = "d82b806b51130f30f8cc7c55eacdea69eca86036831c664508dd2300e5b8f7ac"
 "code/no-versioned-duplicates" = "8579216d8466fffdbb48bdf8765eec422d989785c15a7f2f16d83f1363c0486e"
+"code/stryker-output-ignored" = "5871d4793baf4cc1d06e2235ac07645c439fe08e02d2e0d91252085a8bef99dc"
 "git/editorconfig" = "5f159212fc254d1df24941f9e9c7f715373216d27c005332d729d0abc6af5b8c"
 "git/generated-files" = "cc2f555bfd1478b12528ee59ecb236102e3e93ea1a85a5abeb4be978a29e5105"
 "git/large-files" = "8db4e3c59cb1f2d2d83bf5cdadbb0ac7ba4cde3eb0f3622ce31c666d198499eb"
 "git/no-build-artifacts" = "7d8e8486b779e76f5b65b761c9e5a074db4c4a3a3da5ecdd195a79f64274b151"
 "git/no-conflict-markers" = "e1769e9d0b267c4d916b2358659269b3db45edfa4e7a92c7855fca6ce74c22a7"
+"git/no-token-in-remote-url" = "8f28e0331f33ac40779b4a53deac64b8475070835479e5158fa79e707bef503f"
 "secrets/env-not-committed" = "4a814ca96ec22adebaec76f08066a09ccfe8d60b2c070426833e64b040bebbbc"
-"secrets/gitleaks" = "a720487cdf467fff0191303e4d0e3768de1b99091bc6ee7524b2a502565c59e5"
+"secrets/gitleaks" = "4c69fff36191e53e0af4a48811d9d45007e28f12f12fa5d7459229f8077bc33f"
 "secrets/no-credential-files" = "4c91bb35eec60f6c6e61d2d136af4bae36e36aad4b115a56e23dbe6bba5806a5"
 "supply-chain/audit-ignore-ratchet" = "82a2babb74414d41b371004b17f3bdf779527c67debfe682963c7c1442cea2c6"
 "supply-chain/insecure-download" = "e1f9edbbfa16c6ab1204560b746fb3406d8e53a13ec114b326242bc948953d3c"
@@ -302,7 +304,7 @@ rule_set = "f238650ed2709d318e50dc47406ac12db78a527ea581395920e8f9b68979a445"
 "typescript/bun/test-setup-ratchet" = "dc12f23e8fd7789e997f10bd7b36cfa88c83b147b0c7cd668a77c790b37a0b12"
 "typescript/bun/text-lockfile" = "cbdb95a24e3862815c0c3d78ee5911f35e64012228b9a63d9553accb3a3a4384"
 "typescript/bun/trusted-deps" = "a23199c6bb088f245f833db63f304fdc1c8f304167257caab8125af55bbda732"
-"typescript/config-files" = "b98d7d7059861901460da6a7912e65a2b6c0d6cd85d66954b307e761f750a4e9"
+"typescript/config-files" = "224241c31376cfe206e3deda3f7f6ba9b50fd90988d68eecc66c8f2cde90e06f"
 "typescript/config-ratchet" = "ccc10380e6f70e680355f7e4b317f58ed577d49d251ddeb8c5679c6714b93dbb"
 "typescript/cors-credentials-wildcard" = "e779826c44c3e0c5af614b60821892466df49297cf4c3b651c2ce1ef9831145b"
 "typescript/env-example" = "b7a9b7aaa03651e53d047d638def5800fec492592aacdf3edda118fe2812d8a8"
@@ -327,6 +329,7 @@ rule_set = "f238650ed2709d318e50dc47406ac12db78a527ea581395920e8f9b68979a445"
 "typescript/nextjs/internal-link" = "4397497a8f65257cfb47ba99095ec4a9949c576fb94bc0126573945178fe9f3b"
 "typescript/nextjs/mutation-revalidates" = "041e6475e5d3148de8a7c099cce7b53cd886af07f6fb4d0db8cd1fb80e23ff13"
 "typescript/nextjs/next-font" = "10937cf38b943eace3abfe55b966bf64f90903008c2d3fe2c856b3598b161821"
+"typescript/nextjs/no-dynamic-io" = "233b9aaac1a407c00d42f22501ffa1b5dfab845bc8258a64166613b7f14fa36a"
 "typescript/nextjs/no-ignore-build-errors" = "e8b6c62746fbe53ea7651ae136edba36bc3c1deb742f79504b30e930deeedba3"
 "typescript/nextjs/no-img-element" = "c2667f00812984fdfd5d60bac5915047369bca0e1f567027db74fe9eb6eb836f"
 "typescript/nextjs/no-inline-action-secret-closure" = "5fe36ec0f63adbee1ff6b9b6946ef4a47dcb32049a43dd4d3250aea5fbe6d0cd"
@@ -388,7 +391,7 @@ rule_set = "f238650ed2709d318e50dc47406ac12db78a527ea581395920e8f9b68979a445"
 "typescript/no-new-suppressions" = "d52b04fe85396d74e40cd1dbffb33eb8d51825ef18ffb6aa4c04865fe111f4be"
 "typescript/no-non-null-assertion" = "24bf5fb3547ff36667d3886eaebc706fc21a387a18d2f5789156220e65462ce2"
 "typescript/no-object-literal-assertion" = "7324c436b6acce6a07f2441bf1a45d3b0a5e89f2ac0cc92cd1119ed75a8cd241"
-"typescript/no-other-pm" = "8f45aebbecbcec01c40d014e9e268c6c493fc1c8267a6eb5b6e590b57b1bfbf4"
+"typescript/no-other-pm" = "b6e1eaf6cfa7a82eb4a934a1b7c4c07741f3612814c01320ce50df397a1c6894"
 "typescript/no-proto" = "c6f0adc46d66d273c8a812e9f690ee0dd3cab37b5b6e05dc1a939212d217ec41"
 "typescript/no-secrets" = "94ad67cd60030c667e22aa4c097abbb17675fdeb5cf944ffb69a6cde2aab365c"
 "typescript/no-shadow" = "0986c06c38a547a3f05834d1fe8168d10f094f6bd4cfdf07d8b31c445ca5f1c8"
@@ -406,7 +409,7 @@ rule_set = "f238650ed2709d318e50dc47406ac12db78a527ea581395920e8f9b68979a445"
 "typescript/no-useless-catch" = "0423585b748d781654d4fdff430cd6ff35d8c3e5c575c2516be219a2cccb05d6"
 "typescript/node-version-file" = "fada4dfd28b0f7417472cb081134382c88c94ef9e9553867b514adb79a703ed1"
 "typescript/playwright/axe" = "e951813b377a71e9224293df5a8c9ef62a4b3bdd0c91c66374bd2087ab200981"
-"typescript/playwright/config-file" = "b257557ca4312f58fe449d1cb237fe8c9806b92cd934a3cf955efbb1923b7287"
+"typescript/playwright/config-file" = "3784b55e86174ae1c99a6c5d12bf08a92c0bab87ee8f1f2a43d03509d2673c5e"
 "typescript/playwright/locators" = "061b7ca2b98ee5568b93550913aa29a309dffaa5ccb2869df1add76c59624187"
 "typescript/playwright/no-conditional-expect" = "c8ff15303e1a2820c871d7de7835c8b89192163cbe2f593b3ba92ea80f899d45"
 "typescript/playwright/no-fewer-expects" = "97b4fc2255c4bf41887ff1c83b958810524a9b7860c5d7a96570055746e5a7d4"
@@ -417,15 +420,18 @@ rule_set = "f238650ed2709d318e50dc47406ac12db78a527ea581395920e8f9b68979a445"
 "typescript/playwright/no-test-edits" = "8791405a87b605a6a2b11343878db18ab330daa100414b8cddd692c312280161"
 "typescript/playwright/no-wait-for-timeout" = "b8fec15a285fcc0bc18cfe89465455882f5610ae440f1ac501cbb1141d1285ce"
 "typescript/playwright/run" = "468f6b091253eec471e211167bafc948edacfdcb3884379ac2f68a13501d22b6"
+"typescript/playwright/web-first-assertions" = "d0800f7b710ed61426bd622dd54d8d27ba5f26f658efff7ecb2a9ed6781df182"
 "typescript/postmessage-origin" = "9a3e7264a3eb2d45f3e4ece3e34406a6e2239c8b85f63a2f6022ee58ce742c1c"
 "typescript/prisma/applied-migrations" = "1d492c919d34a50d7175bb0e87948fbaf5ea7f5954fb2ab734088694b68cabfe"
 "typescript/prisma/client-generator" = "e36992dd526529b7586590c0db4553cb47491bda65155c7c2f9e223b51cb4ba6"
 "typescript/prisma/db-push" = "8e6ec17d53fafd1125feacabd0d2935f456a8f94cf322b699000a8b8eff27c28"
 "typescript/prisma/destructive-migration" = "e6988f0fb8e58d55b2a5c9ed1a8b55018c106b602d622db0e1808fb281231d3a"
 "typescript/prisma/generated-client-import" = "64b0f09533dda28fd83514436d4d52ab8c360518b4ad0936eed08bd7176fca68"
+"typescript/prisma/generator-output" = "a20358c06ae066d3c0a3b83c4367b4218960845c0709c24f1a9b5ed4ea936f1e"
 "typescript/prisma/migration-lint" = "9a5876481372fb0461b28c9150c4046a4ea45b5cbccce158b08afea89342ebb9"
 "typescript/prisma/migration-present" = "468e4f6ea4a32f8bc571fa06cbce0917151ba2cbe7cd79a19fababb57ac4bc48"
 "typescript/prisma/no-float-money" = "9bc762586a66a1e6127191a95ef70bd4b047549f6a01fb5fffba7c6ebcd3853b"
+"typescript/prisma/no-metrics-preview" = "c90bc650a61f4f756658f85931a923f14211443f5e8e0ade357cd84fb2998a45"
 "typescript/prisma/no-middleware" = "f9b87f0cec0365b73fcb60b3f7cb226c6cec8709b1a9891093960051b7969cc1"
 "typescript/prisma/no-network-in-transaction" = "98232fc3c8d734c3ad07ee8aa7b3db114b312e79713475bea1301e7bb4113ae0"
 "typescript/prisma/no-query-in-loop" = "68a5d28979fd4769b4da8bad4d6d654792ed373c3c2876a2fdb7d8d0c7d524a3"
@@ -440,19 +446,25 @@ rule_set = "f238650ed2709d318e50dc47406ac12db78a527ea581395920e8f9b68979a445"
 "typescript/react/compiler-rules" = "c52d51ae79ed6796f3bcb200d1709ef50b5fd063f57eb95f80bca4756993eba1"
 "typescript/react/hooks-rules" = "84b1b31e6f7aace5c2873499123884279cb92d9177bccc8fab5e40b2767b4047"
 "typescript/react/image-size" = "601b5255292012f170cecf27abe88480c65ccdbaae1e1abac1f5b2bd95079bae"
+"typescript/react/lazy-state-init" = "326997c6d70ce7bbb350e38938ae3e82978bf8697a5d27162ae4691fefa0316d"
+"typescript/react/no-context-provider" = "3b368d1dddb2e94b299ce6606ffe62a219d22c412d7c1fac2fe80a24ade3c669"
+"typescript/react/no-create-react-app" = "c7fa6716bfff8a26e5e1101ad2e6dd22874a7ffa665159db29cac4f51f6d12b8"
 "typescript/react/no-dangerous-html" = "8003159a1f2e7bfff7e2969b76516240e61ea57c583f97ae5df1f47360895854"
 "typescript/react/no-effect-notify-parent" = "3128666523942f9fe7c2cfe812311b77a7d91d46ff6631d1a47329bc262f95e7"
 "typescript/react/no-fetch-in-effect" = "e48f3d8f3cd2474748581ffec988b0cb467e2062e38f610132fa4dd57df23569"
 "typescript/react/no-forward-ref" = "36a40a23adb17d7651f8f7ed849fe1341540551ab7c0940943555aca6cff8e07"
 "typescript/react/no-leaked-render" = "5cdbd4708c776ff248313d4d5c5113f5b2ede97a665de03dadee2806778c5934"
 "typescript/react/no-locale-dependent-render" = "6136d1c962fcb67a22bbe0c1729d590b8401012d553632a66d52662ee554c477"
+"typescript/react/no-manual-start-view-transition" = "d7e39ffd1ac239c55f1139b8e324f747a06001ee27a92e4a88c10a4150645b45"
 "typescript/react/no-nested-components" = "f52f05f4eaabacf0a3434d22d29ceff778b8be4a5cdc163d9619b66d1fd0c5b0"
 "typescript/react/no-prop-assign" = "acb8dde126deb46161d45483181aaff41d2adbc134d8be358e54de12a762b134"
 "typescript/react/no-prop-types" = "76b76db62c10d08486cd50217e27d8108355b161ef558d8b764106023764acb1"
+"typescript/react/passive-listeners" = "6d21062dbe0fc5286e1213ebfbed617973f7fad28d214bcc55503ceded4124b3"
 "typescript/react/stable-default-props" = "69a87d67b23a52a36e56f7b141f24a87f5d05d63afd1fed22cee1cc598ea7f03"
 "typescript/react/stable-keys" = "7cd742b7ff4eced78ec4ae0dda88fe9cbe7f984429632d9a2da63bb0ce29c79d"
 "typescript/react/use-action-state" = "4fb479e74dbdfadf6a395d761fe269009bc694454e9c0bc845f8df8c0aa68c81"
 "typescript/react/use-sync-external-store" = "ea68a312d9068cbd80b01fb54c86ee8ff6188371a741779ae15ad43970980eb9"
+"typescript/react/view-transition-reduced-motion" = "2dea4ddefdab95e49cd0446f8a7b69fe64bf7b5c4046efbe22e9482fdbaa7a0f"
 "typescript/strict-function-types" = "7c8945ced7b73b7738f9a5bf3eb864c5cdb35c1eb55b7c3ad606b1db3b6a8263"
 "typescript/strict-null-checks" = "1249d522c4e1a26bf6d951e14a7e9b3033d1be96ebf68d9cc93b0e8df9940df6"
 "typescript/throw-only-error" = "ebe9127932a69a698965317f5eae4aa9f1482bd20de2e8c65e1a129458d1345d"
@@ -462,10 +474,11 @@ rule_set = "f238650ed2709d318e50dc47406ac12db78a527ea581395920e8f9b68979a445"
 "typescript/typecheck" = "123134f88dc9161c8f35ab944a676b3525a9503a47085e947b1e221e62dbb22e"
 "typescript/unchecked-index" = "c8a32a9a463d933695100cbee6ec896fc7bb41bad7d252871fd371ae78801755"
 "typescript/verbatim-imports" = "b0731ddbedb5576baf1a87916537e5e5dff375c563addc184d4bd0c91d3c4bc8"
-"typescript/vitest/config-file" = "abe466390dd426b11ccbd6526a81a8a6ea3a720e06604c84ec0ca0d8c51dd3dd"
+"typescript/vitest/config-file" = "4c29ae64b89d25cf4661baed798eaa1063e3a507984ae27a587fe2091ed791e9"
 "typescript/vitest/no-conditional-expect" = "82067df6f016336af867259f9cc25facaf540764cb2ddc606c8b8fa3e9b602bc"
 "typescript/vitest/no-exit-zero" = "72f80ed3f8f01917969112ce7dc7ad9f2d1217cbdd4decc6aaf6d3945fbdaa80"
 "typescript/vitest/no-fewer-expects" = "024fda235e5a51a89a17228a7c50b20252b0d5754775f6c72c4c336ef06e03c9"
+"typescript/vitest/no-jest-api" = "1733b144c8ecd585dc3aefc22d91e15dc8a3515307ced6cb12ab078e7ba1475e"
 "typescript/vitest/no-matcher-override" = "75a66954dbd8322e3c5a264b303a6bbd8546ccc3324a37a651fb6e9457364e48"
 "typescript/vitest/no-mock-increase" = "ba0ee04f03ef25ace93d3f4f3d871d14d73fa3a70fb42d5ea5efbef38d8a164a"
 "typescript/vitest/no-new-skip" = "a11e5b84ac571a56a3e001501a3940c6304b239f50cb1655c49e1f6fe1ef61eb"
@@ -481,9 +494,27 @@ rule_set = "f238650ed2709d318e50dc47406ac12db78a527ea581395920e8f9b68979a445"
 "typescript/vitest/snapshot-stale" = "5cfed406c2567dbc25cc4e46f73207f6d76e807866bd2874f08d8824ecdd49b8"
 "typescript/vitest/untested-change" = "696e3e1851c3610fa5172c3e4505081b9d25411760ee494cbc54f1eaa8fd2a99"
 "typescript/zod/error-param" = "bd3c91f9f0d1b58c07a8fb2ae0e32c78cb12a08ce71c2929fe3124b2097bd4a8"
+"typescript/zod/function-input-output" = "4ad18846268d67c543c92db0fe7633982fa8de5d0d3daec4be4ec04c5c055e90"
 "typescript/zod/no-coerce-boolean" = "c6f46ce0c30c32c216907027256cac48b0877242d380dda95e37afd58b53ed0a"
+"typescript/zod/no-deep-partial" = "87e4da3c7176db5fcf4a1a9d478ad3aaaa1e9ff46331c8dde63cf4813d680713"
 "typescript/zod/no-loose-request-schema" = "32339c8ebc9bcc24bf0e927aee3552e7b133a004cb0d97573c4810ce4b96b220"
+"typescript/zod/record-key-value" = "e96aea66db5430b6a1c57eec929ec2ce03876f6b89e4d08d0384d48a54b369f7"
 "typescript/zod/v4-string-formats" = "7e7373a687ac781f4dc75661e0f5bd51b89998d46d4e836055620fc965723f57"
+
+[capabilities]
+"code/change-impact" = "a2c4e29365abd59f6699c75c9952864dd1e029e95c5dc2adbec3a497efeeac98"
+"code/duplicate-intent" = "ac9437ff8bd908a51daca49a6d1933d33af5a8540b28e174afe381f4b450a83a"
+"code/flaky-test" = "15fbf5c30e0d460dd91da6d56c541fc94e6abfc4ee21bc77daec980d5f663679"
+"code/http-check" = "fc32a2fc3c15613d95df36eb0dec31e15ea23cd3691ff2c7f942954307010954"
+"code/pr-review-comments" = "066aaf50e0ca5e2c3b99652e649eeacbea57bd33f4215a20a9b21812dfe3cb71"
+"code/prototype" = "46b372edf1fba8abe715d7a8afd088c2db3db5b4113f82a16545c2be3ca76548"
+"code/reproduce-first" = "b5fac336430938b827f020a65fe40286acbfa81356c408024ca1a87bedb16094"
+"code/test-first" = "a294c49f4fcceef50c45f3368eb680ca961612f84a3d09cf848b8c0ab4335cb7"
+"code/test-strength" = "aa48297826b5e4095bfd96b92a6d04fc31174d62caea4325964903b7078a55f9"
+"code/variant-analysis" = "909b53a21c743ff21681d5f7bf69977673d5416fae785f86c53e099606daab56"
+"typescript/page-performance" = "5501de76a328bfc69bc4fb808787e2f77e23a2086295a1e5088c7a2c6ffc42b4"
+"typescript/playwright/accessibility-check" = "997cd064a3b4e5348ff9ae2e19aedb2777593c3811dacab0c8e70ba5bba4138e"
+"typescript/playwright/browser-check" = "401349dc9f3a8fb7da739d97ec1fdfe48f3cddf1ae6b7b6a46d4374cdc011604"
 
 [files]
 ".claude/rules/forge-code.md" = "811c6c64164031ad945f1ddfdf01c3344224206bb409a73401e1f8295aec861a"
@@ -521,6 +552,7 @@ condor = "0.3.0"
 editorconfig-checker = "4.0.2"
 gitleaks = "8.30.1"
 hadolint = "2.15.1"
+jev = "jev-1.14.0"
 kube-linter = "0.8.3"
 kubeconform = "0.8.0"
 lockfile-lint = "5.1.0"
@@ -566,93 +598,13 @@ value = "Edit(.claude/rules/forge-*.md)"
 
 [[settings]]
 file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/biome.json)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/biome.jsonc)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/tsconfig*.json)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/eslint.config.*)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/.oxlintrc.json)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/deno.json)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/deno.jsonc)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/.prettierrc*)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/prettier.config.*)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/pnpm-workspace.yaml)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/.npmrc)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/.yarnrc.yml)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/bunfig.toml)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/turbo.json)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/playwright.config.*)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/vitest.config.*)"
-
-[[settings]]
-file = ".claude/settings.json"
 path = "hooks.SessionStart"
 json = '''{"matcher":"startup|resume|clear|compact","hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || { printf \"{\\\"systemMessage\\\":\\\"Forge is not installed, so this project\\047s checks are off. Install it with: curl -LsSf https://github.com/mde-pach/claude-forge/releases/latest/download/install.sh | sh\\\"}\\n\"; exit 0; }; exec claude-forge hook session-start'","timeout":10}]}'''
 
 [[settings]]
 file = ".claude/settings.json"
 path = "hooks.UserPromptSubmit"
-json = """{"hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook user-prompt-submit'","timeout":1800}]}"""
+json = """{"hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook user-prompt-submit'","timeout":10}]}"""
 
 [[settings]]
 file = ".claude/settings.json"
@@ -673,6 +625,11 @@ json = """{"matcher":"Edit|Write|MultiEdit|NotebookEdit|Bash|mcp__serena__.*","h
 file = ".claude/settings.json"
 path = "hooks.PostToolUseFailure"
 json = """{"matcher":"Bash","hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook post-tool-use-failure'","timeout":60},{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook post-tool-use-typecheck'","timeout":300,"asyncRewake":true}]}"""
+
+[[settings]]
+file = ".claude/settings.json"
+path = "hooks.PostToolBatch"
+json = """{"hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook post-tool-batch'","timeout":30}]}"""
 
 [[settings]]
 file = ".claude/settings.json"
@@ -702,12 +659,17 @@ json = """{"matcher":"Agent|Task","hooks":[{"type":"command","command":"sh -c 'c
 [[settings]]
 file = ".claude/settings.json"
 path = "hooks.SubagentStart"
-json = """{"matcher":"quality-workflow-step|quality-reviewer","hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook agents'","timeout":30}]}"""
+json = """{"matcher":"quality-reviewer","hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook agents'","timeout":30}]}"""
 
 [[settings]]
 file = ".claude/settings.json"
 path = "hooks.SubagentStop"
-json = """{"matcher":"quality-workflow-step|quality-reviewer","hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook agents'","timeout":600}]}"""
+json = """{"matcher":"quality-reviewer","hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook agents'","timeout":30}]}"""
+
+[[settings]]
+file = ".claude/settings.json"
+path = "permissions.allow"
+value = "Bash(claude-forge use *)"
 
 [[settings]]
 file = ".mcp.json"

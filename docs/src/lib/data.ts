@@ -5,7 +5,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { marked } from "marked";
-import type { CliHelp, Detect, Pack, Rule } from "./types";
+import type { Capability, CliHelp, Detect, Pack, Rule } from "./types";
 
 /** The repository root: the closest directory up from the working directory with packs/ and Cargo.toml (bundled pages cannot use import.meta.url). */
 function findRoot(): string {
@@ -32,7 +32,7 @@ export function packs(): Map<string, Pack> {
 export const cliHelp = (): CliHelp[] => readData<CliHelp[]>("cli.json");
 
 /** A schema of schemas/, parsed. */
-export const schema = (name: "pack" | "rule" | "forge"): unknown => JSON.parse(readFileSync(join(ROOT, "schemas", `${name}.schema.json`), "utf8"));
+export const schema = (name: "pack" | "rule" | "forge" | "capability"): unknown => JSON.parse(readFileSync(join(ROOT, "schemas", `${name}.schema.json`), "utf8"));
 
 /** A site URL under the configured base. */
 export function url(path: string): string {
@@ -41,7 +41,9 @@ export function url(path: string): string {
 }
 
 export const packUrl = (id: string) => url(`packs/${id}/`);
-export const ruleAnchor = (id: string) => id.replaceAll("/", "-");
+/** Each rule and capability has its own page, under the index of all of them. */
+export const ruleUrl = (id: string) => url(`packs/rules/${id}/`);
+export const capabilityUrl = (id: string) => url(`packs/capabilities/${id}/`);
 
 export function markdown(md: string): string {
   return marked.parse(md, { async: false });
@@ -49,6 +51,9 @@ export function markdown(md: string): string {
 
 /** The rule file's text, as written in packs/. */
 export const ruleSource = (rule: Rule): string => readFileSync(join(ROOT, "packs", rule.file), "utf8");
+
+/** The capability file's text, as written in packs/. */
+export const capabilitySource = (c: Capability): string => readFileSync(join(ROOT, "packs", c.file), "utf8");
 
 export function lineage(all: Map<string, Pack>, id: string): Pack[] {
   const out: Pack[] = [];
@@ -88,4 +93,4 @@ export function whenChips(w: { deps?: { ecosystem: string; name: string; version
   ];
 }
 
-export type { Pack, Rule };
+export type { Capability, Pack, Rule };

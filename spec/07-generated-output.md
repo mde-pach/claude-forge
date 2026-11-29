@@ -23,7 +23,8 @@
 Appended to the level's settings file, each recorded in the lock:
 
 - `permissions.ask`, always: project level `Edit(.forge/**)`, `Edit(forge.yaml)`, `Edit(forge.lock)`, `Edit(.claude/rules/forge-*.md)`; user level `Edit(~/.claude/forge-user.lock)` (the lock in the config directory, `//<path>` when that directory is outside the home directory).
-- `permissions.deny` / `permissions.ask` entries from the active rules' `permission` targets (§6.2).
+- `permissions.deny` / `permissions.ask` entries from the active rules' `permission` targets decided by the settings (`via: settings`, §6.2). A target the hook decides (`via: hook`) writes no entry: Claude Code would refuse the call first, without its reason (§9.6).
+- `permissions.allow` `Bash(claude-forge use *)`, at project level where the project has an active capability: the agent loads an on-demand capability without a permission prompt (§20.6).
 - At user level, `sandbox.<path>` from `sandbox` targets: an array value appends each item; a scalar is set only when the key is absent. Forge never changes a value the person set. On Linux, when `bwrap` or `socat` is not on PATH, `apply` and `status` add the note (test: `crates/forge-cli/src/project/mod.rs` unit `the_sandbox_note_names_what_is_missing`) `Claude Code's sandbox is turned on but cannot run here (<missing> not installed; e.g. apt install bubblewrap socat): Claude Code runs commands without it.`: Claude Code turns the sandbox off there and says so only on its own stderr.
 - At project level, `sandbox.<path>` from `sandbox` targets goes to `.claude/settings.local.json` whatever `--local` says: the user level turns the sandbox on; a project's rule adds what its own commands need, and its values may be this machine's (Claude Code merges the arrays of every settings file, and the local file's scalars win over the user's). `apply` shows that file's diff (`forge: .claude/settings.local.json (this machine's settings, not committed):`) without asking, and records these entries in this machine's state, not in the committed lock (§12), so `forge.lock` is the same on every machine. A value `{docker-socket}` stands for this machine's Docker socket, found when `apply` runs, without starting a process: `DOCKER_HOST` when it names a socket; else the first socket that exists of rootless Docker (`$XDG_RUNTIME_DIR/docker.sock`), Podman (`$XDG_RUNTIME_DIR/podman/podman.sock`, the machine's `$TMPDIR/podman/*-api.sock` or `~/.local/share/containers/podman/machine/podman.sock`), the Docker CLI's current context (`DOCKER_CONTEXT` or `config.json`'s `currentContext`, its endpoint read from `contexts/meta/*/meta.json`), Docker Desktop (`~/.docker/run/docker.sock`, `~/.docker/desktop/docker.sock`), OrbStack (`~/.orbstack/run/docker.sock`), Colima (`~/.colima/default/docker.sock`, `~/.colima/docker.sock`), Rancher Desktop (`~/.rd/docker.sock`) and `/var/run/docker.sock`. The entry lists the socket, the file it links to, and each of those paths that is the same socket (Docker Desktop's `/var/run/docker.sock`), a path under the home directory written `~/…`. With none found, the entry is left out and `apply` warns `no Docker socket found on this machine (…)`. A `sandbox` target with `os` adds its entry only where Claude Code's sandbox runs on that system (`macos`, `linux`; test: `crates/forge-render/tests/sandbox.rs`): the two sandboxes differ. `testcontainers/sandbox-docker` has macOS entries only. On macOS, Claude's sandboxed test runs reach Docker through `network.allowUnixSockets` (`{docker-socket}`) and the containers' published ports, Ryuk's included, through `network.allowLocalBinding` (https://code.claude.com/docs/en/settings-reference#sandbox-network-allowunixsockets); the two are needed and enough (test: `crates/forge-cli/tests/sandbox_testcontainers.rs`, opt-in, which runs a Testcontainers Postgres test in Python and in Node under `srt` with the entries `apply` wrote). The socket gives code in the tests control of the Docker daemon, and so whatever the daemon can reach (a container that mounts the home directory); the guard rules (`safety/docker-privileged`, `safety/docker-volumes`) still refuse such `docker` commands when Claude types them. Images are pulled by the daemon, outside the sandbox, so no registry domain is added; a credential helper the Docker configuration names (`credsStore`, `credHelpers`) runs inside the sandbox when Testcontainers looks up the registry's credentials, and `docker-credential-osxkeychain` answers there as outside it. On Linux no sandbox entry lets a test reach a container: the sandbox runs each command in a network namespace of its own, whose only way out is Claude Code's HTTP and SOCKS proxies, which database drivers do not use; `allowUnixSockets` is ignored there, and `allowAllUnixSockets` lets the command reach the Docker API but not the ports the containers publish on the host's loopback (nor the Docker bridge, nor Docker over TCP through the proxy, nor `TESTCONTAINERS_HOST_OVERRIDE`); the same opt-in test, on Linux, checks that each test command fails in the sandbox, with apply's settings and with `allowAllUnixSockets`). So on Linux the rule writes nothing, and `apply` and `status` say that tests that use Testcontainers fail when Claude runs them in the sandbox there (`Claude Code's sandbox on Linux cannot reach Docker's containers …`); Stop's checks run the tests outside the sandbox.
 
@@ -36,20 +37,21 @@ Project level:
 | Claude Code event | Matcher | `forge hook` event | Timeout | Options |
 |---|---|---|---|---|
 | SessionStart | `startup\|resume\|clear\|compact` | `session-start` | 10 s | |
-| UserPromptSubmit | | `user-prompt-submit` | 1800 s | |
+| UserPromptSubmit | | `user-prompt-submit` | 10 s | |
 | PreToolUse | `Bash` | `pre-tool-use` | 180 s | `onFailure: "block"` |
 | PreToolUse | `Read\|Edit\|Write\|MultiEdit\|NotebookEdit\|Grep\|Glob\|mcp__serena__.*` | `pre-tool-use` | 180 s | |
 | PostToolUse | `Edit\|Write\|MultiEdit\|NotebookEdit\|Bash\|mcp__serena__.*` | `post-tool-use` | 60 s | |
 | | | `post-tool-use-typecheck` | 300 s | `asyncRewake: true` |
 | PostToolUseFailure | `Bash` | `post-tool-use-failure` | 60 s | |
 | | | `post-tool-use-typecheck` | 300 s | `asyncRewake: true` |
+| PostToolBatch | | `post-tool-batch` | 30 s | |
 | Stop | | `stop` | 600 s | |
 | PermissionRequest | | `permission-request` | 180 s | |
 | SessionEnd | | `session-end` | 10 s | |
 | PreToolUse | `*` | `agents` | 30 s | |
 | PostToolUse | `Agent\|Task` | `agents` | 30 s | |
-| SubagentStart | `quality-workflow-step\|quality-reviewer` | `agents` | 30 s | |
-| SubagentStop | `quality-workflow-step\|quality-reviewer` | `agents` | 600 s | |
+| SubagentStart | `quality-reviewer` | `agents` | 30 s | |
+| SubagentStop | `quality-reviewer` | `agents` | 30 s | |
 
 User level:
 
@@ -64,7 +66,7 @@ User level:
 | SubagentStart | `quality-reviewer` | `user-agents` | 30 s | |
 | SubagentStop | `quality-reviewer` | `user-agents` | 30 s | |
 
-- The `agents` entries run Forge's own agents (§8.13).
+- The `agents` entries run Forge's reviewer (§8.13).
 - The `user-` events answer from the user-level setup's own rules, so a project with both setups runs each once.
 - The 180 s timeouts leave room for a reviewer when nobody is there to answer an ask (§9.5); the usual answer takes milliseconds.
 - `onFailure: "block"` on the Bash guard makes a crash or a missing binary block the command (§2.3). The wrapper of §7.4 exits 0 when Forge is not installed, so a teammate without Forge is not blocked.
@@ -113,7 +115,9 @@ When Forge is missing, the person sees the SessionStart message once (a synchron
 - `~/.claude/settings.json`: the user-level packs' permission and sandbox entries, the owned `ask` (§7.2) and the user hook entries (§7.3);
 - `~/.claude/forge-user.lock`: its lock (§12). The launcher does not read it: a user-level setup pins no Forge version for repositories.
 
-**Forge's agents.** `forge apply`, at either level, also writes Forge's two agent definitions into the user config directory, `agents/quality-workflow-step.md` and `agents/quality-reviewer.md` (§8.13), with `FORGE_REVIEW_MODEL` as their model when it is set and `FORGE_REVIEW_EFFORT` as their effort (else `medium`), rewriting them when they differ and saying so ("forge: wrote its agents in …"). They are machine state, like the provisioned tools: no lock records them.
+**Forge's agent.** `forge apply`, at either level, also writes Forge's reviewer's definition into the user config directory, `agents/quality-reviewer.md` (§8.13), with `FORGE_REVIEW_MODEL` as its model when it is set and `FORGE_REVIEW_EFFORT` as its effort (else `medium`), rewriting it when it differs and saying so ("forge: wrote its agents in …"), and removes the files of former agents of Forge's. It is machine state, like the provisioned tools: no lock records it.
+
+**The capability engine.** `forge apply --user` also sets up the capability engine on this machine (§20.3): once, it shows what each request sends and asks for consent (`--capability-engine` consents without a terminal), then stores the key. Neither is written in `~/.claude`.
 
 The user level writes no rules files; ast-grep, check and grep targets are project-level only (a warning when a user-level pack has one).
 

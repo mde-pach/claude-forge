@@ -7,6 +7,10 @@
 //! set of dependencies into Forge's cache with Forge's Bun or uv (network the first time);
 //! without it, only its `match` examples are proven, by the pattern alone.
 //!
+//! A capability's examples (§20.8) run on this machine's capability engine: each `selected`
+//! prompt must select it, each `not_selected` one must not; with the engine off here they are
+//! skipped.
+//!
 //! One line per example, then a count; exit 1 when an example fails. A skipped example is told
 //! apart by its result's structure (it carries the note that says why), never by its text. Run
 //! by Claude Code (`CLAUDECODE`), a skip's reason, a note for the person, is recorded for
@@ -37,6 +41,10 @@ pub struct TestArgs {
     /// Print one JSON object per example, then a summary object.
     #[arg(long)]
     pub json: bool,
+    /// Ask the capability engine again what it already answered (unchanged capabilities and
+    /// examples are otherwise answered from Forge's cache).
+    #[arg(long)]
+    pub fresh: bool,
 }
 
 /// The installed examples' projects, by rule id (`--engine`).
@@ -119,6 +127,60 @@ fn load(builtin: bool) -> Result<(PackSet, Option<PathBuf>), String> {
     Ok((set, Some(root)))
 }
 
+/// The capabilities whose examples run: the built-in packs', or the repository's local ones.
+fn tested_capabilities(set: &PackSet, builtin: bool) -> Vec<&forge_packs::Capability> {
+    let want = if builtin {
+        PackSource::Builtin
+    } else {
+        PackSource::Local
+    };
+    let mut caps: Vec<&forge_packs::Capability> = set
+        .packs
+        .values()
+        .filter(|p| p.source == want)
+        .flat_map(|p| p.capabilities.iter())
+        .collect();
+    if !builtin {
+        caps.extend(set.local_capabilities.iter());
+    }
+    caps
+}
+
+/// Duplicates (§20.8): the tested capabilities compared with one another and, for a
+/// repository's local ones, with the built-in ones too.
+fn duplicates(
+    set: &PackSet,
+    caps: &[&forge_packs::Capability],
+    builtin: bool,
+    engine: &forge_capabilities::machine::Machine,
+) -> Vec<ExampleResult> {
+    let others = if builtin {
+        Vec::new()
+    } else {
+        tested_capabilities(set, true)
+    };
+    let threads = std::thread::available_parallelism()
+        .map_or(4, |n| n.get())
+        .min(8);
+    match engine.jev(std::time::Duration::from_secs(30)) {
+        Ok(jev) => forge_capabilities::duplicates::check(caps, &others, &jev, threads),
+        Err(e) => forge_capabilities::duplicates::check(caps, &others, &Unavailable(e), 1),
+    }
+}
+
+/// The engine as it is when there is none here: every request fails the same way.
+struct Unavailable(forge_capabilities::EngineError);
+
+impl forge_capabilities::duplicates::Judge for Unavailable {
+    fn ask(
+        &self,
+        _: &serde_json::Value,
+        _: &serde_json::Map<String, serde_json::Value>,
+    ) -> Result<std::collections::BTreeMap<String, f64>, forge_capabilities::EngineError> {
+        Err(self.0.clone())
+    }
+}
+
 fn tested(set: &PackSet, builtin: bool) -> Vec<&Rule> {
     let want = if builtin {
         PackSource::Builtin
@@ -155,7 +217,33 @@ pub fn run(args: TestArgs) -> ExitCode {
     let tools = provisioning::tools(!provisioning::downloads_off());
     let rules = tested(&set, args.builtin);
     let projects = args.engine.then(|| install_projects(&rules));
-    let results = run_rules(&rules, &set, &exe, &tools, projects.as_ref());
+    let mut results = run_rules(&rules, &set, &exe, &tools, projects.as_ref());
+    let caps = tested_capabilities(&set, args.builtin);
+    let mut asked = None;
+    if !caps.is_empty()
+        && let Ok(home) = forge_home::Home::from_env()
+    {
+        let answers = std::sync::Arc::new(forge_capabilities::answers::Answers::open(
+            &home
+                .cache_root()
+                .join("capability-engine")
+                .join("answers.json"),
+            args.fresh,
+        ));
+        let engine = forge_capabilities::machine::Machine::new(
+            home,
+            std::env::var(forge_capabilities::machine::URL_VAR)
+                .ok()
+                .filter(|u| !u.is_empty()),
+        )
+        .with_answers(answers.clone());
+        for c in &caps {
+            results.extend(forge_capabilities::examples::run(c, &engine));
+        }
+        results.extend(duplicates(&set, &caps, args.builtin, &engine));
+        answers.save();
+        asked = Some((answers.asked(), answers.reused()));
+    }
     let (mut pass, mut fail, mut skip) = (0, 0, 0);
     for r in &results {
         match r.verdict {
@@ -170,13 +258,20 @@ pub fn run(args: TestArgs) -> ExitCode {
         for r in &results {
             let _ = writeln!(out, "{}", serde_json::to_string(r).unwrap_or_default());
         }
-        let summary = serde_json::json!({
+        let mut summary = serde_json::json!({
             "rules": rules.len(), "examples": results.len(),
             "passed": pass, "failed": fail, "skipped": skip,
         });
+        if !caps.is_empty() {
+            summary["capabilities"] = serde_json::json!(caps.len());
+        }
+        if let Some((n, reused)) = asked {
+            summary["engine_questions"] =
+                serde_json::json!({"asked": n, "answered_before": reused});
+        }
         let _ = writeln!(out, "{summary}");
     } else {
-        if rules.is_empty() {
+        if rules.is_empty() && caps.is_empty() {
             let _ = writeln!(
                 out,
                 "{}",
@@ -201,12 +296,22 @@ pub fn run(args: TestArgs) -> ExitCode {
             };
             let _ = writeln!(out, "{line}");
         }
+        let of = if caps.is_empty() {
+            format!("{} rules", rules.len())
+        } else {
+            format!("{} rules and {} capabilities", rules.len(), caps.len())
+        };
         let _ = writeln!(
             out,
-            "{} examples of {} rules: {pass} passed, {fail} failed, {skip} skipped",
-            results.len(),
-            rules.len()
+            "{} examples of {of}: {pass} passed, {fail} failed, {skip} skipped",
+            results.len()
         );
+        if let Some((n, reused)) = asked.filter(|(n, r)| n + r > 0) {
+            let _ = writeln!(
+                out,
+                "Capability engine: {n} questions asked, {reused} answered in an earlier run (--fresh asks them again)."
+            );
+        }
         if agent
             && !notes.is_empty()
             && let (Ok(home), Some(root)) = (forge_home::Home::from_env(), &root)

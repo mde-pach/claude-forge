@@ -43,7 +43,8 @@ fn corpus_with_the_pack_rules() {
 }
 
 /// Quoted text and heredoc bodies are data: a command that triggers on its own triggers
-/// nothing as the argument of another command.
+/// nothing as the argument of another command. (The commits are signed with `-s`, as
+/// `git/dco/signoff` asks of every commit when all the packs' rules are together.)
 #[test]
 fn quoted_and_heredoc_text_never_triggers() {
     let set = guard_set();
@@ -53,11 +54,11 @@ fn quoted_and_heredoc_text_never_triggers() {
         let mut wrapped = vec![
             format!("cat > notes.md <<'EOF'\n{cmd}\nEOF"),
             format!("cat <<EOF | tee notes.md\n{cmd}\nEOF"),
-            format!("git commit -F - <<'EOF'\nfix\n\n{cmd}\nEOF"),
+            format!("git commit -s -F - <<'EOF'\nfix\n\n{cmd}\nEOF"),
         ];
         if !cmd.contains('\'') {
             wrapped.push(format!("echo '{cmd}'"));
-            wrapped.push(format!("git commit -m '{cmd}'"));
+            wrapped.push(format!("git commit -s -m '{cmd}'"));
             wrapped.push(format!("gh pr create --body 'Before: {cmd}'"));
             wrapped.push(format!("grep -rn -- '{cmd}' docs"));
         }
@@ -247,23 +248,98 @@ fn pip_in_a_uv_project_is_denied() {
     ] {
         assert_ne!(pyproject(cmd).decision(), "deny", "{cmd}");
     }
-    // a Poetry project: pip asks as a package addition, it is not denied
+    // a Poetry project: pip is denied with Poetry's command, as uv's is with uv's
     let poetry = set.evaluate(
         "pip install requests",
         &ctx(project.path()).with_python_pm(Some(PythonPm::Poetry)),
     );
-    assert_eq!(poetry.decision(), "ask");
+    assert_eq!(poetry.decision(), "deny");
 }
 
 /// An install with another JavaScript package manager than the project's (`js.pm`) asks, naming
 /// the project's; its own, and what installs nothing, pass.
 #[test]
-fn another_js_package_manager_asks() {
+fn another_way_into_a_managed_python_project_is_denied_with_the_managers_command() {
+    let set = guard_set();
+    let project = repo(&[("pyproject.toml", "[project]\nname='x'\n")]);
+    let with =
+        |pm: PythonPm, cmd: &str| set.evaluate(cmd, &ctx(project.path()).with_python_pm(Some(pm)));
+    let deny = |pm: PythonPm, cmd: &str| match with(pm, cmd) {
+        Outcome::Deny(v) => {
+            assert_eq!(v.rule, "python/pip-install", "{cmd}");
+            v.reason
+        }
+        other => panic!("{cmd}: {other:?}"),
+    };
+    assert_eq!(
+        deny(PythonPm::Poetry, "pip install requests"),
+        "This project uses Poetry: `poetry add <pkg>` (`--group dev` for tooling), and `poetry install` for its environment. Here: `poetry add requests`."
+    );
+    assert!(deny(PythonPm::Poetry, "uv add httpx").ends_with("Here: `poetry add httpx`."));
+    assert!(
+        deny(PythonPm::Poetry, "pip install -r requirements.txt")
+            .ends_with("Here: add the packages requirements.txt lists with `poetry add`.")
+    );
+    assert!(
+        deny(PythonPm::Poetry, "pip install -e .")
+            .ends_with("Here: `poetry install` installs the project itself.")
+    );
+    assert!(deny(PythonPm::Pdm, "pipenv install requests").ends_with("Here: `pdm add requests`."));
+    assert!(
+        deny(PythonPm::Pdm, "poetry install")
+            .ends_with("Here: `pdm install` installs the project's environment.")
+    );
+    assert!(
+        deny(PythonPm::Pipenv, "pip install -r requirements.txt")
+            .ends_with("Here: `pipenv install -r requirements.txt`.")
+    );
+    assert!(
+        deny(PythonPm::Pipenv, "python3 -m venv .venv")
+            .ends_with("Here: `pipenv install` creates and fills the project's environment.")
+    );
+    assert!(deny(PythonPm::Uv, "poetry add httpx").ends_with("Here: `uv add httpx`."));
+    assert!(
+        deny(PythonPm::Uv, "conda install -c conda-forge numpy").ends_with("Here: `uv add numpy`.")
+    );
+    assert!(
+        deny(PythonPm::Uv, "virtualenv venv && source venv/bin/activate")
+            .ends_with("Here: `uv sync` creates and fills the project's environment.")
+    );
+    // the manager's own commands, reads, and other environments pass
+    for (pm, cmd) in [
+        (PythonPm::Poetry, "poetry add httpx"),
+        (PythonPm::Poetry, "poetry install"),
+        (PythonPm::Pdm, "pdm add httpx"),
+        (PythonPm::Pipenv, "pipenv install requests"),
+        (PythonPm::Uv, "uv add requests"),
+        (PythonPm::Uv, "uv venv"),
+        (PythonPm::Uv, "uv sync"),
+        (PythonPm::Uv, "poetry show"),
+        (PythonPm::Uv, "conda list"),
+        (PythonPm::Uv, "python3 -m venv /tmp/scratch"),
+        (PythonPm::Poetry, "pip install --dry-run requests"),
+        (PythonPm::Poetry, "pip show requests"),
+        (PythonPm::Poetry, "cd /tmp && pip install requests"),
+        (
+            PythonPm::Poetry,
+            "pip install --target /tmp/vendor requests",
+        ),
+    ] {
+        let out = with(pm, cmd);
+        assert!(
+            out.verdict().is_none_or(|v| v.rule != "python/pip-install"),
+            "{pm:?} {cmd}: {out:?}"
+        );
+    }
+}
+
+#[test]
+fn another_js_package_manager_is_denied_with_the_projects_command() {
     let set = guard_set();
     let project = repo(&[("package.json", "{}"), ("pnpm-lock.yaml", "")]);
     let with = |pm: JsPm, cmd: &str| set.evaluate(cmd, &ctx(project.path()).with_js_pm(Some(pm)));
     let reason = |pm: JsPm, cmd: &str| match with(pm, cmd) {
-        Outcome::Ask(v) => v.reason,
+        Outcome::Deny(v) => v.reason,
         other => panic!("{cmd}: {other:?}"),
     };
     assert_eq!(
@@ -280,8 +356,14 @@ fn another_js_package_manager_asks() {
         "bun install",
         "cd packages/app && bun add zod",
     ] {
-        // an install that adds a package may ask as a package addition first
-        assert_eq!(with(JsPm::Pnpm, cmd).decision(), "ask", "{cmd}");
+        // denied, named for the project's manager, before any package-addition ask
+        let out = with(JsPm::Pnpm, cmd);
+        assert_eq!(out.decision(), "deny", "{cmd}");
+        assert!(
+            out.verdict()
+                .is_some_and(|v| v.rule == "typescript/no-other-pm"),
+            "{cmd}"
+        );
     }
     for cmd in [
         "pnpm install",

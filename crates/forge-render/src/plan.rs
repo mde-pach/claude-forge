@@ -8,9 +8,10 @@ use std::path::{Path, PathBuf};
 use forge_detect::roles::{RolePattern, Roles};
 use forge_detect::{Activation, PackStatus, ProjectFacts, Site, active_packs};
 use forge_packs::PackSet;
-use forge_packs::model::{AuditedTool, Disable, Level, ProjectConfig};
+use forge_packs::model::{AuditedTool, Capability, Disable, Level, ProjectConfig};
 use serde::Serialize;
 
+use crate::capabilities::{CapabilityOff, select_capabilities};
 use crate::context::{PackContext, pack_context, render_rules_files};
 use crate::hooks::hook_entries;
 use crate::lock::{LOCK_FILE, USER_LOCK_FILE, rule_set_hash};
@@ -123,6 +124,10 @@ pub struct Plan {
     /// Where each audited tool's audits run ("" is the root).
     pub tool_dirs: BTreeMap<AuditedTool, Vec<String>>,
     pub rule_set: String,
+    /// The active capabilities (§20.2, gate 1), by id.
+    pub capabilities: Vec<Capability>,
+    /// The packs' capabilities whose `when` does not hold here.
+    pub inactive_capabilities: Vec<CapabilityOff>,
 }
 
 /// Serena, every session's (§17.8): its project files in `.serena/`, its server in `.mcp.json`,
@@ -192,6 +197,9 @@ fn forge_tools_pin(tool: &str) -> String {
         .unwrap_or_default()
 }
 
+/// The permission rule that lets the agent run `claude-forge use <name>` (§20.6).
+pub const USE_ALLOW: &str = "Bash(claude-forge use *)";
+
 pub struct PlanInput<'a> {
     pub level: Level,
     pub base: &'a Path,
@@ -228,6 +236,8 @@ pub fn plan(input: &PlanInput) -> Result<Plan, String> {
         &mut warnings,
     )?;
 
+    let caps = select_capabilities(input.set, &site, level, input.config, &mut warnings);
+
     let mut settings: Vec<DesiredEntry> = owned_asks(level, input.base)
         .into_iter()
         .map(|v| DesiredEntry {
@@ -241,6 +251,18 @@ pub fn plan(input: &PlanInput) -> Result<Plan, String> {
         .collect();
     settings.extend(selected.settings.iter().cloned());
     settings.extend(hook_entries(level, settings_file));
+    // the agent loads an on-demand capability with `claude-forge use` (§20.6), without a
+    // permission prompt; written where the project has capabilities
+    if !caps.active.is_empty() {
+        settings.push(DesiredEntry {
+            entry: SettingsEntry {
+                file: settings_file.into(),
+                path: "permissions.allow".into(),
+                value: serde_json::Value::String(USE_ALLOW.into()),
+            },
+            append: true,
+        });
+    }
     let mut seen = BTreeSet::new();
     settings.retain(|e| seen.insert(e.entry.key()));
 
@@ -332,7 +354,11 @@ pub fn plan(input: &PlanInput) -> Result<Plan, String> {
         packs: activation.packs.clone(),
         removed_packs: activation.removed.clone(),
         active: selected.active,
-        disabled: selected.disabled,
+        disabled: {
+            let mut d = selected.disabled;
+            d.extend(caps.disabled);
+            d
+        },
         gated: selected.gated,
         switched_off: selected.switched_off,
         deprecated: selected.deprecated,
@@ -340,5 +366,7 @@ pub fn plan(input: &PlanInput) -> Result<Plan, String> {
         roles,
         role_globs,
         tool_dirs,
+        capabilities: caps.active,
+        inactive_capabilities: caps.inactive,
     })
 }

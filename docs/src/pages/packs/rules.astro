@@ -1,6 +1,6 @@
 ---
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import { packs, packUrl, ruleAnchor } from "../../lib/data";
+import { packs, ruleUrl } from "../../lib/data";
 import { enforcedBy } from "../../lib/lifecycle";
 
 const all = [...packs().values()];
@@ -14,7 +14,7 @@ const all = [...packs().values()];
         all.flatMap((p) =>
           p.rules.map((x) => (
             <tr>
-              <td><a href={`${packUrl(p.id)}#${ruleAnchor(x.id)}`}><code>{x.id}</code></a></td>
+              <td><a href={ruleUrl(x.id)}><code>{x.id}</code></a></td>
               <td>{x.description}</td>
               <td>{enforcedBy(x).join(", ")}</td>
             </tr>

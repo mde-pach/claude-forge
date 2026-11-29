@@ -30,23 +30,10 @@ Type-only imports and re-exports use `import type` / `export type`. `JSON.parse`
       "Edit(.forge/**)",
       "Edit(forge.yaml)",
       "Edit(forge.lock)",
-      "Edit(.claude/rules/forge-*.md)",
-      "Edit(**/biome.json)",
-      "Edit(**/biome.jsonc)",
-      "Edit(**/tsconfig*.json)",
-      "Edit(**/eslint.config.*)",
-      "Edit(**/.oxlintrc.json)",
-      "Edit(**/deno.json)",
-      "Edit(**/deno.jsonc)",
-      "Edit(**/.prettierrc*)",
-      "Edit(**/prettier.config.*)",
-      "Edit(**/pnpm-workspace.yaml)",
-      "Edit(**/.npmrc)",
-      "Edit(**/.yarnrc.yml)",
-      "Edit(**/bunfig.toml)",
-      "Edit(**/turbo.json)"
+      "Edit(.claude/rules/forge-*.md)"
     ],
     "allow": [
+      "Bash(claude-forge use *)",
       "mcp__serena"
     ]
   },
@@ -69,7 +56,7 @@ Type-only imports and re-exports use `import type` / `export type`. `JSON.parse`
           {
             "type": "command",
             "command": "sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook user-prompt-submit'",
-            "timeout": 1800
+            "timeout": 10
           }
         ]
       }
@@ -153,6 +140,17 @@ Type-only imports and re-exports use `import type` / `export type`. `JSON.parse`
         ]
       }
     ],
+    "PostToolBatch": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook post-tool-batch'",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "hooks": [
@@ -188,7 +186,7 @@ Type-only imports and re-exports use `import type` / `export type`. `JSON.parse`
     ],
     "SubagentStart": [
       {
-        "matcher": "quality-workflow-step|quality-reviewer",
+        "matcher": "quality-reviewer",
         "hooks": [
           {
             "type": "command",
@@ -200,12 +198,12 @@ Type-only imports and re-exports use `import type` / `export type`. `JSON.parse`
     ],
     "SubagentStop": [
       {
-        "matcher": "quality-workflow-step|quality-reviewer",
+        "matcher": "quality-reviewer",
         "hooks": [
           {
             "type": "command",
             "command": "sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook agents'",
-            "timeout": 600
+            "timeout": 30
           }
         ]
       }
@@ -219,17 +217,23 @@ Type-only imports and re-exports use `import type` / `export type`. `JSON.parse`
 # Generated file: do not edit.
 forge = "<forge version>"
 claude_code_min = "2.1.295"
-rule_set = "5456bdc5475d2d425ff108b023a39fe8fa4a61e14c40677b1b17ffce26196de3"
+rule_set = "c125a86634430516511cf31fb1cf49423252d4c0d5bff13130e12c10a54733c7"
 
 [rules]
+"code/no-debug-tags-left" = "8979498f322478ae394c2dd584ba35d5e8b6b6f4d939857c8c6e9c056b95d14a"
+"code/no-ease-in-ui" = "bb955698c2fdecbc857e766335c5686cc470f9e64d7eaccea443ee8f55d92e21"
+"code/no-scale-zero-entrance" = "bff9419289744add76cfa9e6feae4f9f23fdced57545c90d595c4e41a5157933"
+"code/no-transition-all" = "d82b806b51130f30f8cc7c55eacdea69eca86036831c664508dd2300e5b8f7ac"
 "code/no-versioned-duplicates" = "8579216d8466fffdbb48bdf8765eec422d989785c15a7f2f16d83f1363c0486e"
+"code/stryker-output-ignored" = "5871d4793baf4cc1d06e2235ac07645c439fe08e02d2e0d91252085a8bef99dc"
 "git/editorconfig" = "5f159212fc254d1df24941f9e9c7f715373216d27c005332d729d0abc6af5b8c"
 "git/generated-files" = "cc2f555bfd1478b12528ee59ecb236102e3e93ea1a85a5abeb4be978a29e5105"
 "git/large-files" = "8db4e3c59cb1f2d2d83bf5cdadbb0ac7ba4cde3eb0f3622ce31c666d198499eb"
 "git/no-build-artifacts" = "7d8e8486b779e76f5b65b761c9e5a074db4c4a3a3da5ecdd195a79f64274b151"
 "git/no-conflict-markers" = "e1769e9d0b267c4d916b2358659269b3db45edfa4e7a92c7855fca6ce74c22a7"
+"git/no-token-in-remote-url" = "8f28e0331f33ac40779b4a53deac64b8475070835479e5158fa79e707bef503f"
 "secrets/env-not-committed" = "4a814ca96ec22adebaec76f08066a09ccfe8d60b2c070426833e64b040bebbbc"
-"secrets/gitleaks" = "a720487cdf467fff0191303e4d0e3768de1b99091bc6ee7524b2a502565c59e5"
+"secrets/gitleaks" = "4c69fff36191e53e0af4a48811d9d45007e28f12f12fa5d7459229f8077bc33f"
 "secrets/no-credential-files" = "4c91bb35eec60f6c6e61d2d136af4bae36e36aad4b115a56e23dbe6bba5806a5"
 "supply-chain/audit-ignore-ratchet" = "82a2babb74414d41b371004b17f3bdf779527c67debfe682963c7c1442cea2c6"
 "supply-chain/insecure-download" = "e1f9edbbfa16c6ab1204560b746fb3406d8e53a13ec114b326242bc948953d3c"
@@ -244,7 +248,7 @@ rule_set = "5456bdc5475d2d425ff108b023a39fe8fa4a61e14c40677b1b17ffce26196de3"
 "typescript/array-sort-compare" = "f83c97cb0218f407b3b3fb212225121b8de10ab8329a9288bfce6505acb66cb7"
 "typescript/await-thenable" = "bb7540dd1ea3efa9caa2dae39cf7d439aae5911eaad9e9ee01d84c4d0046ec42"
 "typescript/bounded-retry" = "140ad52a238da932fe6aa674c6cdebf3db335b8b7dc9297d21b5953b3d76b2ed"
-"typescript/config-files" = "b98d7d7059861901460da6a7912e65a2b6c0d6cd85d66954b307e761f750a4e9"
+"typescript/config-files" = "224241c31376cfe206e3deda3f7f6ba9b50fd90988d68eecc66c8f2cde90e06f"
 "typescript/config-ratchet" = "ccc10380e6f70e680355f7e4b317f58ed577d49d251ddeb8c5679c6714b93dbb"
 "typescript/cors-credentials-wildcard" = "e779826c44c3e0c5af614b60821892466df49297cf4c3b651c2ce1ef9831145b"
 "typescript/env-example" = "b7a9b7aaa03651e53d047d638def5800fec492592aacdf3edda118fe2812d8a8"
@@ -292,7 +296,7 @@ rule_set = "5456bdc5475d2d425ff108b023a39fe8fa4a61e14c40677b1b17ffce26196de3"
 "typescript/no-new-suppressions" = "d52b04fe85396d74e40cd1dbffb33eb8d51825ef18ffb6aa4c04865fe111f4be"
 "typescript/no-non-null-assertion" = "24bf5fb3547ff36667d3886eaebc706fc21a387a18d2f5789156220e65462ce2"
 "typescript/no-object-literal-assertion" = "7324c436b6acce6a07f2441bf1a45d3b0a5e89f2ac0cc92cd1119ed75a8cd241"
-"typescript/no-other-pm" = "8f45aebbecbcec01c40d014e9e268c6c493fc1c8267a6eb5b6e590b57b1bfbf4"
+"typescript/no-other-pm" = "b6e1eaf6cfa7a82eb4a934a1b7c4c07741f3612814c01320ce50df397a1c6894"
 "typescript/no-proto" = "c6f0adc46d66d273c8a812e9f690ee0dd3cab37b5b6e05dc1a939212d217ec41"
 "typescript/no-secrets" = "94ad67cd60030c667e22aa4c097abbb17675fdeb5cf944ffb69a6cde2aab365c"
 "typescript/no-shadow" = "0986c06c38a547a3f05834d1fe8168d10f094f6bd4cfdf07d8b31c445ca5f1c8"
@@ -331,6 +335,19 @@ rule_set = "5456bdc5475d2d425ff108b023a39fe8fa4a61e14c40677b1b17ffce26196de3"
 "typescript/unchecked-index" = "c8a32a9a463d933695100cbee6ec896fc7bb41bad7d252871fd371ae78801755"
 "typescript/verbatim-imports" = "b0731ddbedb5576baf1a87916537e5e5dff375c563addc184d4bd0c91d3c4bc8"
 
+[capabilities]
+"code/change-impact" = "a2c4e29365abd59f6699c75c9952864dd1e029e95c5dc2adbec3a497efeeac98"
+"code/duplicate-intent" = "ac9437ff8bd908a51daca49a6d1933d33af5a8540b28e174afe381f4b450a83a"
+"code/flaky-test" = "15fbf5c30e0d460dd91da6d56c541fc94e6abfc4ee21bc77daec980d5f663679"
+"code/http-check" = "fc32a2fc3c15613d95df36eb0dec31e15ea23cd3691ff2c7f942954307010954"
+"code/pr-review-comments" = "066aaf50e0ca5e2c3b99652e649eeacbea57bd33f4215a20a9b21812dfe3cb71"
+"code/prototype" = "46b372edf1fba8abe715d7a8afd088c2db3db5b4113f82a16545c2be3ca76548"
+"code/reproduce-first" = "b5fac336430938b827f020a65fe40286acbfa81356c408024ca1a87bedb16094"
+"code/test-first" = "a294c49f4fcceef50c45f3368eb680ca961612f84a3d09cf848b8c0ab4335cb7"
+"code/test-strength" = "aa48297826b5e4095bfd96b92a6d04fc31174d62caea4325964903b7078a55f9"
+"code/variant-analysis" = "909b53a21c743ff21681d5f7bf69977673d5416fae785f86c53e099606daab56"
+"typescript/page-performance" = "5501de76a328bfc69bc4fb808787e2f77e23a2086295a1e5088c7a2c6ffc42b4"
+
 [files]
 ".claude/rules/forge-code.md" = "b1ddea99271ac2b8f0419f0d0c89232573c9ee29093ae41f8d33abbb06104c9f"
 ".claude/rules/forge-secrets.md" = "ed4ada1a3c08ba09dc61b53f67b4b7dd06d880ecf82409d553bedf685c1bc44a"
@@ -358,6 +375,7 @@ condor = "0.3.0"
 editorconfig-checker = "4.0.2"
 gitleaks = "8.30.1"
 hadolint = "2.15.1"
+jev = "jev-1.14.0"
 kube-linter = "0.8.3"
 kubeconform = "0.8.0"
 lockfile-lint = "5.1.0"
@@ -403,83 +421,13 @@ value = "Edit(.claude/rules/forge-*.md)"
 
 [[settings]]
 file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/biome.json)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/biome.jsonc)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/tsconfig*.json)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/eslint.config.*)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/.oxlintrc.json)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/deno.json)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/deno.jsonc)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/.prettierrc*)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/prettier.config.*)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/pnpm-workspace.yaml)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/.npmrc)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/.yarnrc.yml)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/bunfig.toml)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/turbo.json)"
-
-[[settings]]
-file = ".claude/settings.json"
 path = "hooks.SessionStart"
 json = '''{"matcher":"startup|resume|clear|compact","hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || { printf \"{\\\"systemMessage\\\":\\\"Forge is not installed, so this project\\047s checks are off. Install it with: curl -LsSf https://github.com/mde-pach/claude-forge/releases/latest/download/install.sh | sh\\\"}\\n\"; exit 0; }; exec claude-forge hook session-start'","timeout":10}]}'''
 
 [[settings]]
 file = ".claude/settings.json"
 path = "hooks.UserPromptSubmit"
-json = """{"hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook user-prompt-submit'","timeout":1800}]}"""
+json = """{"hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook user-prompt-submit'","timeout":10}]}"""
 
 [[settings]]
 file = ".claude/settings.json"
@@ -500,6 +448,11 @@ json = """{"matcher":"Edit|Write|MultiEdit|NotebookEdit|Bash|mcp__serena__.*","h
 file = ".claude/settings.json"
 path = "hooks.PostToolUseFailure"
 json = """{"matcher":"Bash","hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook post-tool-use-failure'","timeout":60},{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook post-tool-use-typecheck'","timeout":300,"asyncRewake":true}]}"""
+
+[[settings]]
+file = ".claude/settings.json"
+path = "hooks.PostToolBatch"
+json = """{"hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook post-tool-batch'","timeout":30}]}"""
 
 [[settings]]
 file = ".claude/settings.json"
@@ -529,12 +482,17 @@ json = """{"matcher":"Agent|Task","hooks":[{"type":"command","command":"sh -c 'c
 [[settings]]
 file = ".claude/settings.json"
 path = "hooks.SubagentStart"
-json = """{"matcher":"quality-workflow-step|quality-reviewer","hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook agents'","timeout":30}]}"""
+json = """{"matcher":"quality-reviewer","hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook agents'","timeout":30}]}"""
 
 [[settings]]
 file = ".claude/settings.json"
 path = "hooks.SubagentStop"
-json = """{"matcher":"quality-workflow-step|quality-reviewer","hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook agents'","timeout":600}]}"""
+json = """{"matcher":"quality-reviewer","hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook agents'","timeout":30}]}"""
+
+[[settings]]
+file = ".claude/settings.json"
+path = "permissions.allow"
+value = "Bash(claude-forge use *)"
 
 [[settings]]
 file = ".mcp.json"

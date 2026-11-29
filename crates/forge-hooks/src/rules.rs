@@ -49,6 +49,40 @@ impl From<StoredGuardRule> for GuardRule {
     }
 }
 
+/// A permission target the PreToolUse hook decides (`via: hook`), as the cache stores it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct StoredFileRule {
+    pub id: String,
+    /// `deny` or `ask`.
+    pub decision: String,
+    /// The Claude Code permission rule: `Edit(**/pnpm-lock.yaml)`.
+    pub rule: String,
+    /// What the agent reads: the target's reason, else the rule's description.
+    pub reason: String,
+    pub review: Option<String>,
+}
+
+/// The hook-decided permission targets of `rules`.
+pub fn file_rules<'a>(rules: impl IntoIterator<Item = &'a Rule>) -> Vec<StoredFileRule> {
+    let mut out = Vec::new();
+    for r in rules {
+        for t in &r.enforce {
+            if let Target::Permission(p) = t
+                && p.via == forge_packs::model::PermissionVia::Hook
+            {
+                out.push(StoredFileRule {
+                    id: r.id.clone(),
+                    decision: p.decision.to_string(),
+                    rule: p.rule.clone(),
+                    reason: p.reason.clone().unwrap_or_else(|| r.description.clone()),
+                    review: r.review.clone(),
+                });
+            }
+        }
+    }
+    out
+}
+
 /// What the hooks know of the active rules.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct HookCache {
@@ -57,6 +91,8 @@ pub struct HookCache {
     pub lock_meta: String,
     pub rule_set: String,
     pub guard: Vec<StoredGuardRule>,
+    /// The permission targets the PreToolUse hook decides on file tools (`via: hook`).
+    pub files: Vec<StoredFileRule>,
     /// Languages whose typed rules are active (the types engine starts for them).
     pub typed: Vec<Lang>,
     /// Languages whose type check is active (the edit-time typecheck asks the engine).
@@ -73,6 +109,9 @@ pub struct HookCache {
     /// The rules files the lock records (`.claude/rules/…`): what the agent was given.
     #[serde(default)]
     pub rules_files: Vec<String>,
+    /// The active capabilities (§20.2, gate 1), by id.
+    #[serde(default)]
+    pub capabilities: Vec<forge_packs::model::Capability>,
 }
 
 impl HookCache {
@@ -231,11 +270,17 @@ fn rebuild(source: &Source, lock: &forge_render::lock::Lock) -> Option<HookCache
             .chain(set.local_rules.iter())
     };
     let by_lock = || -> Vec<&Rule> { all().filter(|r| lock.rules.contains_key(&r.id)).collect() };
-    let (active, (python_pm, js_pm)) = match source.repo {
-        None => (by_lock(), (None, None)),
+    let caps_by_lock = || -> Vec<forge_packs::model::Capability> {
+        lock.capabilities
+            .keys()
+            .filter_map(|id| set.capability(id).cloned())
+            .collect()
+    };
+    let (active, (python_pm, js_pm), capabilities) = match source.repo {
+        None => (by_lock(), (None, None), Vec::new()),
         Some(repo) => match plan_now(repo, &set) {
-            Err(_) => (by_lock(), pm_facts(repo)),
-            Ok((now, facts)) => {
+            Err(_) => (by_lock(), pm_facts(repo), caps_by_lock()),
+            Ok((now, facts, caps)) => {
                 // the rules of the packs the lock records, and the local rules: the lock's
                 let decided: Vec<&str> = set
                     .packs
@@ -249,7 +294,7 @@ fn rebuild(source: &Source, lock: &forge_render::lock::Lock) -> Option<HookCache
                     .filter(|r| now.contains(&r.id))
                     .filter(|r| lock.rules.contains_key(&r.id) || !decided.contains(&r.id.as_str()))
                     .collect();
-                (active, facts)
+                (active, facts, caps)
             }
         },
     };
@@ -260,11 +305,13 @@ fn rebuild(source: &Source, lock: &forge_render::lock::Lock) -> Option<HookCache
         .collect();
     Some(HookCache {
         guard,
+        files: file_rules(active.iter().copied()),
         typed: typed_languages(active.iter().copied()),
         typecheck: typecheck_languages(active.iter().copied()),
         rules: active.iter().map(|r| r.id.clone()).collect(),
         python_pm,
         js_pm,
+        capabilities,
         ..HookCache::default()
     })
 }
@@ -273,7 +320,11 @@ fn rebuild(source: &Source, lock: &forge_render::lock::Lock) -> Option<HookCache
 type PmFacts = (Option<String>, Option<String>);
 
 /// The rule ids a plan of `repo` as it is now selects, and the root's package-manager facts.
-fn plan_now(repo: &Path, set: &forge_packs::PackSet) -> Result<(Vec<String>, PmFacts), String> {
+/// What a plan of the repository as it is now selects: the active rule ids, the root's facts,
+/// and the active capabilities.
+type Now = (Vec<String>, PmFacts, Vec<forge_packs::model::Capability>);
+
+fn plan_now(repo: &Path, set: &forge_packs::PackSet) -> Result<Now, String> {
     let config = forge_packs::load_project_config(repo).map_err(|e| e.to_string())?;
     let sel = forge_check::select::project(repo, set, config.as_ref())?;
     let fact = |name| sel.facts.root.fact(name).map(str::to_owned);
@@ -287,6 +338,7 @@ fn plan_now(repo: &Path, set: &forge_packs::PackSet) -> Result<(Vec<String>, PmF
             fact(forge_detect::FACT_PYTHON_PM),
             fact(forge_detect::FACT_JS_PM),
         ),
+        sel.plan.capabilities.clone(),
     ))
 }
 

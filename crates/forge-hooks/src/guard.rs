@@ -12,34 +12,17 @@ use crate::input::HookInput;
 use crate::review::{self, Ask};
 use crate::rules::{self, HookCache};
 use crate::snapshot::BashSnapshots;
-use crate::workflow::StepHooks;
 use crate::{INTERNAL_REASON, Output, RUN_REASON, Runtime, pre_decision, testedit};
 use forge_core::serena;
 
 pub fn pre_tool_use(rt: &Runtime, input: &HookInput, user: bool) -> Output {
     let cwd = rt.cwd(input);
     let tool = input.tool();
-    // Forge's own agents: a step gets the hooks its workflow declares; the reviewer, the internals
-    // refusal; neither edits, so the test-edit ask never applies
-    let me = agents::who(input);
-    let hooks = match me {
-        Who::Step => rt
-            .project(input)
-            .and_then(|p| agents::step_hooks(rt, &p))
-            .unwrap_or_default(),
-        // the reviewer has every tool of the session: its commands go through the guard
-        Who::Reviewer => StepHooks {
-            guard: true,
-            internals: true,
-            checks: false,
-        },
-        _ => StepHooks {
-            guard: true,
-            internals: true,
-            checks: true,
-        },
-    };
-    let mine = matches!(me, Who::Step | Who::Reviewer);
+    // Forge's reviewer has every tool of the session: its commands go through the guard and the
+    // internals refusal; it never edits, so the test-edit ask never applies, and its commands are
+    // not snapshotted for the checks
+    let mine = agents::who(input) == Who::Reviewer;
+    let checks = !mine;
     let parsed = match (tool, input.command()) {
         ("Bash", Some(cmd)) => Some(parse::parse(
             cmd,
@@ -50,10 +33,10 @@ pub fn pre_tool_use(rt: &Runtime, input: &HookInput, user: bool) -> Output {
         )),
         _ => None,
     };
-    if hooks.internals && names_internal(rt, input, &cwd, parsed.as_ref()) {
+    if names_internal(rt, input, &cwd, parsed.as_ref()) {
         return pre_decision("deny", INTERNAL_REASON);
     }
-    if hooks.internals && parsed.as_ref().is_some_and(|p| runs_forge(rt, p)) {
+    if parsed.as_ref().is_some_and(|p| runs_forge(rt, p)) {
         return pre_decision("deny", RUN_REASON);
     }
     // a run of searches and reads of code without Serena: reminded once (§17.8)
@@ -65,11 +48,15 @@ pub fn pre_tool_use(rt: &Runtime, input: &HookInput, user: bool) -> Output {
             return out;
         }
     }
+    // a permission target decided here, with its reason (`via: hook`)
+    if let Some(out) = file_rule(rt, input, &cwd, user) {
+        return out;
+    }
     if let Some(st) = serena::tool_of(tool) {
-        return serena_call(rt, input, &cwd, st, user, mine, hooks.checks);
+        return serena_call(rt, input, &cwd, st, user, mine, checks);
     }
     match (tool, parsed) {
-        ("Bash", Some(parsed)) if hooks.guard => bash(rt, input, &cwd, &parsed, user, hooks.checks),
+        ("Bash", Some(parsed)) => bash(rt, input, &cwd, &parsed, user, checks),
         ("Edit" | "Write" | "MultiEdit", _) if !user && !mine => testedit::pre(rt, input, &cwd),
         _ => Output::silent(),
     }
@@ -195,12 +182,112 @@ fn bash(
         }
         Outcome::None => Output::silent(),
     };
+    // a command that loads capabilities: each load is logged (§20.6)
+    if !user
+        && matches!(outcome, Outcome::None)
+        && let Some(p) = &project
+    {
+        crate::capabilities::record_loads(rt, p, &forge_uses(rt, parsed));
+    }
     if !user && snapshot {
         if let Some(p) = &project {
             bash_snapshot(rt, input, p);
         }
     }
     answer
+}
+
+/// The file tool a call stands for and the path it names, for the permission targets the hook
+/// decides: the built-in file tools, and Serena's reads and edits of one file (their path relative
+/// to the project root).
+fn file_call(input: &HookInput, cwd: &Path) -> Option<(&'static str, PathBuf)> {
+    if let Some(tool) = serena::tool_of(input.tool()) {
+        let as_tool = match serena::kind(tool) {
+            serena::Kind::Read => "Read",
+            serena::Kind::Edit => "Edit",
+            _ => return None,
+        };
+        let root = git_root(cwd).unwrap_or_else(|| cwd.to_path_buf());
+        let p = input.input_str("relative_path")?;
+        return Some((as_tool, root.join(p)));
+    }
+    let (tool, key) = match input.tool() {
+        "Read" => ("Read", "file_path"),
+        "Edit" => ("Edit", "file_path"),
+        "MultiEdit" => ("MultiEdit", "file_path"),
+        "Write" => ("Write", "file_path"),
+        "NotebookEdit" => ("NotebookEdit", "notebook_path"),
+        "NotebookRead" => ("NotebookRead", "notebook_path"),
+        _ => return None,
+    };
+    let p = Path::new(input.input_str(key)?);
+    Some((
+        tool,
+        if p.is_absolute() {
+            p.to_path_buf()
+        } else {
+            cwd.join(p)
+        },
+    ))
+}
+
+/// A permission target the hook decides (`via: hook`) on a file tool: denied or asked with the
+/// rule's reason, which the agent reads (a settings entry would refuse it without one). The
+/// project's rules at project level, the user-level setup's at user level.
+fn file_rule(rt: &Runtime, input: &HookInput, cwd: &Path, user: bool) -> Option<Output> {
+    let (tool, path) = file_call(input, cwd)?;
+    let project = rt.project(input);
+    let (cache, root) = if user {
+        let lock = rt.user_lock()?;
+        let cache = rules::load(
+            &rt.user_state(),
+            &rules::Source {
+                lock,
+                repo: None,
+                packs_cache: Some(rt.home.packs_dir()),
+            },
+        )?;
+        let root = project
+            .as_ref()
+            .map(|p| p.root.clone())
+            .or_else(|| git_root(cwd))
+            .unwrap_or_else(|| cwd.to_path_buf());
+        (cache, root)
+    } else {
+        let p = project.as_ref()?;
+        (p.rules(&rt.home)?, p.root.clone())
+    };
+    if cache.files.is_empty() {
+        return None;
+    }
+    let home = rt.env.home_dir.as_deref();
+    let path = path.to_string_lossy();
+    let call = forge_packs::permission::Call { tool, path: &path };
+    let hit = |decision: &str| {
+        cache.files.iter().find(|f| {
+            f.decision == decision
+                && forge_packs::permission::FileRule::parse(&f.rule)
+                    .is_some_and(|r| r.matches(call, &root, home))
+        })
+    };
+    if let Some(f) = hit("deny") {
+        return Some(pre_decision("deny", &f.reason));
+    }
+    let f = hit("ask")?;
+    let ask = Ask {
+        rule: &f.id,
+        concern: &f.reason,
+        question: f.review.as_deref(),
+        request: None,
+    };
+    let state = project
+        .as_ref()
+        .map_or_else(|| rt.user_state(), |p| p.state.clone());
+    let session_dir = project.as_ref().map(|p| p.session_dir.clone());
+    Some(
+        review::review_ask(rt, input, &ask, &state, session_dir.as_deref(), cwd)
+            .unwrap_or_else(|| pre_decision("ask", &f.reason)),
+    )
 }
 
 /// Snapshots the working tree before a Bash command, for the PostToolUse checks.
@@ -234,12 +321,13 @@ fn git_root(cwd: &Path) -> Option<PathBuf> {
         .map(Path::to_path_buf)
 }
 
-/// Forge's locks: what Forge recorded, nothing the agent's work needs.
+/// Forge's locks: committed files the agent may read, but never change (the version of Forge
+/// that runs is the lock's).
 const LOCKS: &[&str] = &["forge.lock", "forge-user.lock"];
 
 /// Whether a Bash command runs Forge's command line: `claude-forge`, or a `forge` that is
 /// Forge (not Foundry's). The agent never operates its harness; `forge test` (a project's local
-/// rules' examples) stays open, as in the CLI.
+/// rules' examples) and `claude-forge use` (a capability's text) stay open, as in the CLI.
 fn runs_forge(rt: &Runtime, parsed: &Parsed) -> bool {
     parsed.commands.iter().any(|c| {
         c.starts.iter().any(|&i| {
@@ -248,9 +336,37 @@ fn runs_forge(rt: &Runtime, parsed: &Parsed) -> bool {
                 "forge" => is_forge(rt, &c.words[i].text),
                 _ => false,
             };
-            forge && c.words.get(i + 1).is_none_or(|w| w.text != "test")
+            forge
+                && c.words
+                    .get(i + 1)
+                    .is_none_or(|w| !OPEN_COMMANDS.contains(&w.text.as_str()))
         })
     })
+}
+
+/// Forge's commands the agent may run: `test` (a project's local rules' examples) and `use` (an
+/// on-demand capability's text, §20.6).
+const OPEN_COMMANDS: &[&str] = &["test", "use"];
+
+/// The capability names a command line loads (`claude-forge use <name>`).
+fn forge_uses(rt: &Runtime, parsed: &Parsed) -> Vec<String> {
+    let mut out = Vec::new();
+    for c in &parsed.commands {
+        for &i in &c.starts {
+            let forge = match c.name_at(i) {
+                "claude-forge" => true,
+                "forge" => is_forge(rt, &c.words[i].text),
+                _ => false,
+            };
+            if forge
+                && c.words.get(i + 1).is_some_and(|w| w.text == "use")
+                && let Some(name) = c.words.get(i + 2)
+            {
+                out.push(name.text.clone());
+            }
+        }
+    }
+    out
 }
 
 /// Whether `forge` (a name or a path) is this binary: it resolves to a `claude-forge`, or to the
@@ -272,43 +388,90 @@ fn is_forge(rt: &Runtime, word: &str) -> bool {
         || rt.exe.canonicalize().is_ok_and(|e| e == target)
 }
 
-/// Whether the tool call names a file in Forge's cache or state, or one of its locks.
-fn names_internal(rt: &Runtime, input: &HookInput, cwd: &Path, parsed: Option<&Parsed>) -> bool {
-    let check = |s: &str, base: &Path| -> bool {
-        match expand(s, base, rt.env.home_dir.as_deref()) {
-            Some(p) => {
-                rt.home.is_internal_path(&p)
-                    || p.file_name()
-                        .and_then(|n| n.to_str())
-                        .is_some_and(|n| LOCKS.contains(&n))
-            }
-            None => false,
-        }
+/// Commands that only read the files they are given (`sed` without `-i`, `git` with
+/// [`GIT_READS`]).
+const READERS: &[&str] = &[
+    "cat", "head", "tail", "less", "more", "bat", "nl", "grep", "egrep", "fgrep", "rg", "wc",
+    "diff", "cmp", "ls", "stat", "file", "sort", "uniq", "cut", "sed", "git",
+];
+const GIT_READS: &[&str] = &["diff", "show", "log", "blame", "status", "grep", "ls-files"];
+
+/// A word naming a path: its value after any `NAME=`, when it has a `/`, starts with `~` or is a
+/// lock's name.
+fn named(w: &str) -> Option<&str> {
+    let w = w.rsplit_once('=').map_or(w, |(_, v)| v);
+    (w.contains('/') || w.starts_with('~') || LOCKS.contains(&w)).then_some(w)
+}
+
+/// Whether word `wi` of `c` is an argument of a command that only reads it.
+fn only_read(c: &parse::SimpleCommand, wi: usize) -> bool {
+    let Some(&s) = c.starts.iter().filter(|&&i| i < wi).max() else {
+        return false;
     };
-    if serena::tool_of(input.tool()).is_some() {
+    let args = &c.words[s + 1..];
+    match c.name_at(s) {
+        "sed" => !args.iter().any(|w| {
+            w.text.starts_with("-i") || w.text == "--in-place" || w.text.starts_with("--in-place=")
+        }),
+        "git" => args
+            .first()
+            .is_some_and(|w| GIT_READS.contains(&w.text.as_str())),
+        name => READERS.contains(&name),
+    }
+}
+
+/// Whether the tool call names a file in Forge's cache or state, or changes one of its locks.
+fn names_internal(rt: &Runtime, input: &HookInput, cwd: &Path, parsed: Option<&Parsed>) -> bool {
+    let home = rt.env.home_dir.as_deref();
+    let internal = |s: &str, base: &Path| -> bool {
+        expand(s, base, home).is_some_and(|p| rt.home.is_internal_path(&p))
+    };
+    let lock = |s: &str, base: &Path| -> bool {
+        expand(s, base, home).is_some_and(|p| {
+            p.file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(|n| LOCKS.contains(&n))
+        })
+    };
+    // a call that changes the file it names
+    let changes = |s: &str, base: &Path| internal(s, base) || lock(s, base);
+    if let Some(tool) = serena::tool_of(input.tool()) {
         // Serena's paths are relative to the project root
         let root = git_root(cwd).unwrap_or_else(|| cwd.to_path_buf());
+        let reads = serena::kind(tool) == serena::Kind::Read;
         return ["relative_path", "file_path"]
             .iter()
             .filter_map(|k| input.input_str(k))
-            .any(|p| check(p, &root));
+            .any(|p| {
+                if reads {
+                    internal(p, &root)
+                } else {
+                    changes(p, &root)
+                }
+            });
     }
     match input.tool() {
-        "Read" | "Edit" | "Write" | "MultiEdit" => {
-            input.input_str("file_path").is_some_and(|p| check(p, cwd))
-        }
-        "NotebookEdit" | "NotebookRead" => input
+        "Read" => input
+            .input_str("file_path")
+            .is_some_and(|p| internal(p, cwd)),
+        "Edit" | "Write" | "MultiEdit" => input
+            .input_str("file_path")
+            .is_some_and(|p| changes(p, cwd)),
+        "NotebookRead" => input
             .input_str("notebook_path")
-            .is_some_and(|p| check(p, cwd)),
+            .is_some_and(|p| internal(p, cwd)),
+        "NotebookEdit" => input
+            .input_str("notebook_path")
+            .is_some_and(|p| changes(p, cwd)),
         "Grep" | "Glob" => {
             let base = input
                 .input_str("path")
-                .and_then(|p| expand(p, cwd, rt.env.home_dir.as_deref()))
+                .and_then(|p| expand(p, cwd, home))
                 .unwrap_or_else(|| cwd.to_path_buf());
             rt.home.is_internal_path(&base)
-                || input
-                    .input_str("pattern")
-                    .is_some_and(|p| (p.starts_with('/') || p.starts_with('~')) && check(p, &base))
+                || input.input_str("pattern").is_some_and(|p| {
+                    (p.starts_with('/') || p.starts_with('~')) && internal(p, &base)
+                })
         }
         "Bash" => {
             let Some(cmd) = input.command() else {
@@ -325,15 +488,15 @@ fn names_internal(rt: &Runtime, input: &HookInput, cwd: &Path, parsed: Option<&P
             let Some(parsed) = parsed else { return false };
             parsed.commands.iter().any(|c| {
                 let base = c.dir.known().unwrap_or(cwd);
-                c.words
-                    .iter()
-                    .map(|w| w.text.as_str())
-                    .chain(c.redirects.iter().map(|r| r.target.text.as_str()))
-                    .any(|w| {
-                        let w = w.rsplit_once('=').map_or(w, |(_, v)| v);
-                        (w.contains('/') || w.starts_with('~') || LOCKS.contains(&w))
-                            && check(w, base)
-                    })
+                let words = c.words.iter().enumerate().any(|(i, w)| {
+                    named(&w.text)
+                        .is_some_and(|w| internal(w, base) || (lock(w, base) && !only_read(c, i)))
+                });
+                let redirects = c.redirects.iter().any(|r| {
+                    named(&r.target.text)
+                        .is_some_and(|w| internal(w, base) || (lock(w, base) && r.writes_file()))
+                });
+                words || redirects
             })
         }
         _ => false,

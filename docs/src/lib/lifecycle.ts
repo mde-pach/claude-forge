@@ -191,13 +191,25 @@ function targetEvents(rule: Rule, t: Target, siblings: Target[]): LifecycleEvent
 export function ruleLifecycle(rule: Rule): LifecycleEvent[] {
   const events: LifecycleEvent[] = [];
   for (const decision of ["deny", "ask"] as const) {
-    const specs = rule.enforce.flatMap((t) => (t.target === "permission" && t.decision === decision ? [t.rule] : []));
-    if (specs.length)
+    const of = (hook: boolean) => rule.enforce.flatMap((t) => (t.target === "permission" && t.decision === decision && (t.via === "hook") === hook ? [t.rule] : []));
+    const settings = of(false);
+    if (settings.length)
       events.push({
         step: "tool",
         via: "permission",
         effect: decision === "deny" ? "blocks" : "asks",
-        text: `Claude Code ${decision === "deny" ? "refuses" : "asks you before"} ${specs.map(code).join(", ")} (permission ${decision}).`,
+        text: `Claude Code ${decision === "deny" ? "refuses" : "asks you before"} ${settings.map(code).join(", ")} (permission ${decision}, in the settings: it holds even where Forge does not run, and gives no reason).`,
+      });
+    const hook = of(true);
+    if (hook.length)
+      events.push({
+        step: "tool",
+        via: "guard",
+        effect: decision === "deny" ? "blocks" : "asks",
+        text:
+          decision === "deny"
+            ? `Forge's PreToolUse hook refuses ${hook.map(code).join(", ")}, and Claude reads why and what to do instead.`
+            : `Forge's PreToolUse hook asks you before ${hook.map(code).join(", ")}, with the reason in the prompt (with nobody there, an independent reviewer answers).`,
       });
   }
   for (const t of rule.enforce) events.push(...targetEvents(rule, t, rule.enforce));
@@ -218,6 +230,7 @@ export function targetLabel(t: Target): string {
     case "grep":
       return `${t.target} ${t.mode}`;
     case "permission":
+      return `permission ${t.decision}${t.via === "hook" ? " (hook)" : ""}`;
     case "guard":
       return `${t.target} ${t.decision}`;
     case "sandbox":

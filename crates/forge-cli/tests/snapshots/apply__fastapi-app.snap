@@ -45,19 +45,10 @@ Keystores, private keys and auth files (`*.p12`, `*.pfx`, `*.jks`, `*.key`, `id_
       "Edit(.forge/**)",
       "Edit(forge.yaml)",
       "Edit(forge.lock)",
-      "Edit(.claude/rules/forge-*.md)",
-      "Edit(**/ruff.toml)",
-      "Edit(**/.ruff.toml)",
-      "Edit(**/ty.toml)",
-      "Edit(**/mypy.ini)",
-      "Edit(**/.mypy.ini)",
-      "Edit(**/pyrightconfig.json)",
-      "Write(**/setup.py)",
-      "Write(**/setup.cfg)",
-      "Write(**/requirements*.txt)",
-      "Edit(**/requirements*.txt)"
+      "Edit(.claude/rules/forge-*.md)"
     ],
     "allow": [
+      "Bash(claude-forge use *)",
       "mcp__serena"
     ]
   },
@@ -80,7 +71,7 @@ Keystores, private keys and auth files (`*.p12`, `*.pfx`, `*.jks`, `*.key`, `id_
           {
             "type": "command",
             "command": "sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook user-prompt-submit'",
-            "timeout": 1800
+            "timeout": 10
           }
         ]
       }
@@ -164,6 +155,17 @@ Keystores, private keys and auth files (`*.p12`, `*.pfx`, `*.jks`, `*.key`, `id_
         ]
       }
     ],
+    "PostToolBatch": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook post-tool-batch'",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "hooks": [
@@ -199,7 +201,7 @@ Keystores, private keys and auth files (`*.p12`, `*.pfx`, `*.jks`, `*.key`, `id_
     ],
     "SubagentStart": [
       {
-        "matcher": "quality-workflow-step|quality-reviewer",
+        "matcher": "quality-reviewer",
         "hooks": [
           {
             "type": "command",
@@ -211,12 +213,12 @@ Keystores, private keys and auth files (`*.p12`, `*.pfx`, `*.jks`, `*.key`, `id_
     ],
     "SubagentStop": [
       {
-        "matcher": "quality-workflow-step|quality-reviewer",
+        "matcher": "quality-reviewer",
         "hooks": [
           {
             "type": "command",
             "command": "sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook agents'",
-            "timeout": 600
+            "timeout": 30
           }
         ]
       }
@@ -230,21 +232,27 @@ Keystores, private keys and auth files (`*.p12`, `*.pfx`, `*.jks`, `*.key`, `id_
 # Generated file: do not edit.
 forge = "<forge version>"
 claude_code_min = "2.1.295"
-rule_set = "303f7cb57b9c1838ffb7e3751d50547ff3a511284be62ea2b493399562104fce"
+rule_set = "3dc2cf6c85c89050ab75f0c80a355def9bd3616c970fdc3eeae2d5f6d0756a2b"
 
 [rules]
+"code/no-debug-tags-left" = "8979498f322478ae394c2dd584ba35d5e8b6b6f4d939857c8c6e9c056b95d14a"
+"code/no-ease-in-ui" = "bb955698c2fdecbc857e766335c5686cc470f9e64d7eaccea443ee8f55d92e21"
+"code/no-scale-zero-entrance" = "bff9419289744add76cfa9e6feae4f9f23fdced57545c90d595c4e41a5157933"
+"code/no-transition-all" = "d82b806b51130f30f8cc7c55eacdea69eca86036831c664508dd2300e5b8f7ac"
 "code/no-versioned-duplicates" = "8579216d8466fffdbb48bdf8765eec422d989785c15a7f2f16d83f1363c0486e"
+"code/stryker-output-ignored" = "5871d4793baf4cc1d06e2235ac07645c439fe08e02d2e0d91252085a8bef99dc"
 "git/editorconfig" = "5f159212fc254d1df24941f9e9c7f715373216d27c005332d729d0abc6af5b8c"
 "git/generated-files" = "cc2f555bfd1478b12528ee59ecb236102e3e93ea1a85a5abeb4be978a29e5105"
 "git/large-files" = "8db4e3c59cb1f2d2d83bf5cdadbb0ac7ba4cde3eb0f3622ce31c666d198499eb"
 "git/no-build-artifacts" = "7d8e8486b779e76f5b65b761c9e5a074db4c4a3a3da5ecdd195a79f64274b151"
 "git/no-conflict-markers" = "e1769e9d0b267c4d916b2358659269b3db45edfa4e7a92c7855fca6ce74c22a7"
+"git/no-token-in-remote-url" = "8f28e0331f33ac40779b4a53deac64b8475070835479e5158fa79e707bef503f"
 "python/annotations-api" = "8d3f05e83c2ab8d2f77c138da18acaf3e6c710261c3d7ef842c1b7d66113d25a"
 "python/archive-extract" = "87b2c77b092c7876717df443ca40d5ad933a9f96790aa4475bfe0e51556574da"
 "python/asyncpg/pool-acquire-ctx" = "7a9911f11c82241ae12d391d012b747a73093fd6ebfd3d771181b73af04bf230"
 "python/aware-datetime" = "10f327faa8c075c17454cc4eee7e935efc299a89db7c18a416d2202f84c2ea9b"
 "python/boolean-trap" = "d9aac5a0f8817ec487ccd27b0a0edbc513e4aab7e63f0f26b347448eb8bbf8f7"
-"python/config-files" = "47fb25f5b890d22cfbebfdbaf84f73a27641a99e1fa78da0092c9906bcae7e49"
+"python/config-files" = "43d72c29bbb6c2457b962447e8953da4daf3986ab77cc7b8dc05d2a96d199525"
 "python/config-ratchet" = "a748866a21165c6c35875ecc6662300b2106698fabab86377c763bf7e6f036c3"
 "python/contextmanager-finally" = "4c7f966205ad9317c478863b230de79f1107f827888cd78038514d5d828b6c55"
 "python/decimal-from-str" = "04cdc6805137a3a06a27ea45cdafc7b5c1cc59ff8a534773cc689bfa73c4e262"
@@ -255,6 +263,7 @@ rule_set = "303f7cb57b9c1838ffb7e3751d50547ff3a511284be62ea2b493399562104fce"
 "python/fastapi/basic-auth-compare-digest" = "24e57eb010290be6e27de1dfdb6290e45fef0fdd7c1b3fd82d7d365db9c03f94"
 "python/fastapi/bounded-pagination" = "fb195ff2f25b21188081c3ea9a59400dc2e2b049842c902acdd82e4fbf384ee6"
 "python/fastapi/cors-credentials-wildcard" = "1ff2c42562d1d01479da9e3f2bea4be08ad42b140de7d6dae3b80ef4d277d84c"
+"python/fastapi/cors-explicit-origins" = "fcf26a76d775379c647f1d28251333ae52f869a34a422e4a9940b546826a44c7"
 "python/fastapi/deprecated-params" = "de3831b362bb016f17b82dd083a133023a43800e4f03d45f203c5ec0b01c1071"
 "python/fastapi/input-extra-forbid" = "c9f523249c1e3c4b6e63f11a56bc9f0a819d97509267adab28af77aaed758dd4"
 "python/fastapi/no-debug-true" = "c18e5a042914d571469d52a7667fc5085fc5881cbcd67a0082ab6d668638cb9f"
@@ -324,7 +333,7 @@ rule_set = "303f7cb57b9c1838ffb7e3751d50547ff3a511284be62ea2b493399562104fce"
 "python/no-removed-stdlib" = "1b81a299489064187600523e13170dca614a99732ec12fd81d52358600aea585"
 "python/no-root-logger" = "f2fd080c455236b6cc9bfd5c769afbbfd7486f25a81f56bc42920b627aa8c32e"
 "python/no-ruff-overlap" = "c056a910aedd5616c5e512586a468c6fbd9cc77588a11de88e54c3115eca689c"
-"python/no-setup-py" = "40550650c37e0a43e830dcfaf184fc97353fdca73d4027f3b8e3db783d164e38"
+"python/no-setup-py" = "0b19697d151545bb36ffccfebac48c33c155abdf995a0954dc040d775af6f786"
 "python/no-shell-true" = "e57da980e2cf90ab2998c0b12987735c970262277193bdea72397679c12200de"
 "python/no-silent-except" = "cb885f3faac45a814f4f080cecd5b5de600926626ba454fd8776ab5abf10185c"
 "python/no-silent-fallback" = "58cabf96a7a37982ff9cba2ba01c35f95b69de389a74bb4bcc38ac06813085a1"
@@ -348,7 +357,7 @@ rule_set = "303f7cb57b9c1838ffb7e3751d50547ff3a511284be62ea2b493399562104fce"
 "python/open-with-context" = "7fb9bfbcdd625d4c9c75878c8d5b3c7c889ed8991b49602cc5f28bebe1b22056"
 "python/override-decorator" = "92dea8b42d6c25df4875b5bf77d28a495f5bd878dc0053d502962c63389d2089"
 "python/path-traversal" = "ada9539d922c1145186804b6e0e0dd125d040f6a51064ebf3e8d78520db65c9a"
-"python/pip-install" = "35206ea13cf5a7c01c3bdd937a6fb8f9f7d7a3b09b7cfc49969fdf271f6ad629"
+"python/pip-install" = "67a51e9ba23930ae97b0ead0af8ae974b46187888db1ed9cb49f2f42861920ac"
 "python/project-table" = "748116d0ee0fe5cfd75c37b51cee66548cf4319910c8f77d5b05bb4107a72327"
 "python/pydantic/no-v1-namespace" = "b32fea991e2b3e0169aa28db7f026f05a450994c0febe4ea063f6d3c5da506ac"
 "python/pydantic/settings-no-secret-default" = "64b0d5e26f87b3ced8d182574149ed05d4d907c019c3515ca3fd1b41a399195b"
@@ -419,13 +428,13 @@ rule_set = "303f7cb57b9c1838ffb7e3751d50547ff3a511284be62ea2b493399562104fce"
 "python/uv/dependency-groups" = "f03198e481e741b2d5d7fed98c6408e2c7c643d79e048f0b2791fc94e5cc138a"
 "python/uv/exclude-newer" = "5f47cdc494211d45fb754d0cbb69491f6a4ac161b29e4211bf8dbc552cbce87b"
 "python/uv/lock-sync" = "c3ca60867b7cd0eca31446795255973a38ea2481a04503905c9bfc61f25ad839"
-"python/uv/no-pip" = "68c8dfbbd045bebd1ac31ad3d13e00fe8b8a36a9670f545a046dcd126932dcd7"
-"python/uv/no-requirements-txt" = "6cce30b3ed9fafebacc617ce26d59d622c10fa10edb9ba9d07b32c0bf5c331e5"
+"python/uv/no-requirements-txt" = "05176f720f85f1427a184263be0a812d78d06d89144bdbb9c58dab5dfd3dd084"
+"python/uv/no-venv-activate" = "ca6684c3cff11e45e26bd9650c31350a91151e09c9c0dfd3bff1650cf253dbc1"
 "python/valid-pyproject" = "40ad449b8df05d6eb542febf92bfe5178801884677bd23dfde50a8e83ee27241"
 "python/weak-crypto" = "a3c4aafd0fb3a2d2774de0249306bb24ecda5e7fb54dad93e587c112318e1e48"
 "python/with-suffix-dot" = "f35796f1f4dbb25a47fcbefd36295b3de2d3f499f39683dc9e4940ff937ca6f2"
 "secrets/env-not-committed" = "4a814ca96ec22adebaec76f08066a09ccfe8d60b2c070426833e64b040bebbbc"
-"secrets/gitleaks" = "a720487cdf467fff0191303e4d0e3768de1b99091bc6ee7524b2a502565c59e5"
+"secrets/gitleaks" = "4c69fff36191e53e0af4a48811d9d45007e28f12f12fa5d7459229f8077bc33f"
 "secrets/no-credential-files" = "4c91bb35eec60f6c6e61d2d136af4bae36e36aad4b115a56e23dbe6bba5806a5"
 "supply-chain/audit-ignore-ratchet" = "82a2babb74414d41b371004b17f3bdf779527c67debfe682963c7c1442cea2c6"
 "supply-chain/insecure-download" = "e1f9edbbfa16c6ab1204560b746fb3406d8e53a13ec114b326242bc948953d3c"
@@ -436,6 +445,20 @@ rule_set = "303f7cb57b9c1838ffb7e3751d50547ff3a511284be62ea2b493399562104fce"
 "supply-chain/no-tls-disable" = "405e1d3d9698047dcae7b4bb4842e221967a94bb9134f33b05c081d7461403fe"
 "supply-chain/no-tls-disable-command" = "d3ca763d26bdfd1a436c249e76fb0606a1fc2f644aaa39f110d362bd44fa6972"
 "supply-chain/vuln-audit" = "3400baa659e7a6d94b236ef8e299a13e1938189f31dc62f95e0c1a9012bf1a59"
+
+[capabilities]
+"code/change-impact" = "a2c4e29365abd59f6699c75c9952864dd1e029e95c5dc2adbec3a497efeeac98"
+"code/duplicate-intent" = "ac9437ff8bd908a51daca49a6d1933d33af5a8540b28e174afe381f4b450a83a"
+"code/flaky-test" = "15fbf5c30e0d460dd91da6d56c541fc94e6abfc4ee21bc77daec980d5f663679"
+"code/http-check" = "fc32a2fc3c15613d95df36eb0dec31e15ea23cd3691ff2c7f942954307010954"
+"code/pr-review-comments" = "066aaf50e0ca5e2c3b99652e649eeacbea57bd33f4215a20a9b21812dfe3cb71"
+"code/prototype" = "46b372edf1fba8abe715d7a8afd088c2db3db5b4113f82a16545c2be3ca76548"
+"code/reproduce-first" = "b5fac336430938b827f020a65fe40286acbfa81356c408024ca1a87bedb16094"
+"code/test-first" = "a294c49f4fcceef50c45f3368eb680ca961612f84a3d09cf848b8c0ab4335cb7"
+"code/test-strength" = "aa48297826b5e4095bfd96b92a6d04fc31174d62caea4325964903b7078a55f9"
+"code/variant-analysis" = "909b53a21c743ff21681d5f7bf69977673d5416fae785f86c53e099606daab56"
+"python/profile" = "686657142166f0b2459de3b3b34f16e66552a152fb87bc4d6c60dbe0372d0542"
+"python/pytest/coverage-gaps" = "cb3513ef7d0c3826b051252fc77fbbbdf9c0f7de3c6cd03a9d3e0ef046dd1262"
 
 [files]
 ".claude/rules/forge-code.md" = "811c6c64164031ad945f1ddfdf01c3344224206bb409a73401e1f8295aec861a"
@@ -471,6 +494,7 @@ condor = "0.3.0"
 editorconfig-checker = "4.0.2"
 gitleaks = "8.30.1"
 hadolint = "2.15.1"
+jev = "jev-1.14.0"
 kube-linter = "0.8.3"
 kubeconform = "0.8.0"
 lockfile-lint = "5.1.0"
@@ -516,63 +540,13 @@ value = "Edit(.claude/rules/forge-*.md)"
 
 [[settings]]
 file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/ruff.toml)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/.ruff.toml)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/ty.toml)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/mypy.ini)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/.mypy.ini)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/pyrightconfig.json)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Write(**/setup.py)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Write(**/setup.cfg)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Write(**/requirements*.txt)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/requirements*.txt)"
-
-[[settings]]
-file = ".claude/settings.json"
 path = "hooks.SessionStart"
 json = '''{"matcher":"startup|resume|clear|compact","hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || { printf \"{\\\"systemMessage\\\":\\\"Forge is not installed, so this project\\047s checks are off. Install it with: curl -LsSf https://github.com/mde-pach/claude-forge/releases/latest/download/install.sh | sh\\\"}\\n\"; exit 0; }; exec claude-forge hook session-start'","timeout":10}]}'''
 
 [[settings]]
 file = ".claude/settings.json"
 path = "hooks.UserPromptSubmit"
-json = """{"hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook user-prompt-submit'","timeout":1800}]}"""
+json = """{"hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook user-prompt-submit'","timeout":10}]}"""
 
 [[settings]]
 file = ".claude/settings.json"
@@ -593,6 +567,11 @@ json = """{"matcher":"Edit|Write|MultiEdit|NotebookEdit|Bash|mcp__serena__.*","h
 file = ".claude/settings.json"
 path = "hooks.PostToolUseFailure"
 json = """{"matcher":"Bash","hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook post-tool-use-failure'","timeout":60},{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook post-tool-use-typecheck'","timeout":300,"asyncRewake":true}]}"""
+
+[[settings]]
+file = ".claude/settings.json"
+path = "hooks.PostToolBatch"
+json = """{"hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook post-tool-batch'","timeout":30}]}"""
 
 [[settings]]
 file = ".claude/settings.json"
@@ -622,12 +601,17 @@ json = """{"matcher":"Agent|Task","hooks":[{"type":"command","command":"sh -c 'c
 [[settings]]
 file = ".claude/settings.json"
 path = "hooks.SubagentStart"
-json = """{"matcher":"quality-workflow-step|quality-reviewer","hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook agents'","timeout":30}]}"""
+json = """{"matcher":"quality-reviewer","hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook agents'","timeout":30}]}"""
 
 [[settings]]
 file = ".claude/settings.json"
 path = "hooks.SubagentStop"
-json = """{"matcher":"quality-workflow-step|quality-reviewer","hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook agents'","timeout":600}]}"""
+json = """{"matcher":"quality-reviewer","hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook agents'","timeout":30}]}"""
+
+[[settings]]
+file = ".claude/settings.json"
+path = "permissions.allow"
+value = "Bash(claude-forge use *)"
 
 [[settings]]
 file = ".mcp.json"

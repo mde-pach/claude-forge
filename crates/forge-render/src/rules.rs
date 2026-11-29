@@ -133,6 +133,8 @@ pub fn select(
         {
             if by_id.shift_remove(&d.id).is_some() {
                 out.disabled.push(d.clone());
+            } else if crate::capabilities::is_capability(set, &d.id) {
+                // a capability's disable: decided with the capabilities (§20.2)
             } else {
                 warnings.push(format!(
                     "forge.yaml: disable: rule \"{}\" is not active here",
@@ -321,6 +323,14 @@ fn plan_rule(
                     dirs: dirs.clone(),
                 });
                 st.not_enforced.clear();
+            }
+            Target::Permission(p) if p.via == forge_packs::model::PermissionVia::Hook => {
+                // decided by Forge's PreToolUse hook, which gives the agent the reason: a
+                // settings entry would refuse the call first, without it
+                st.enforced.push(format!(
+                    "permission {} {} (PreToolUse hook)",
+                    p.decision, p.rule
+                ));
             }
             Target::Permission(p) => {
                 out.settings.push(DesiredEntry {

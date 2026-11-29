@@ -94,6 +94,8 @@ impl Sandbox {
             None => cmd.env_remove("CLAUDE_CONFIG_DIR"),
         };
         cmd.env_remove("CLAUDECODE");
+        cmd.env_remove("TYPESAFE_API_KEY");
+        cmd.env_remove("FORGE_CAPABILITIES");
         cmd.args(args)
             .current_dir(dir)
             .env("PATH", self.path())
@@ -447,7 +449,7 @@ fn status_reports_packs_disabled_local_and_changed_rules() {
     assert!(out.starts_with("# .forge/rules/no-print.yaml\n"), "{out}");
     let out = s.forge(&["explain", "nope/nothing"]);
     assert_eq!(out.status.code(), Some(1));
-    assert!(stderr(&out).contains("forge: unknown rule nope/nothing"));
+    assert!(stderr(&out).contains("forge: unknown rule or capability nope/nothing"));
     let out = s.ok(&["explain", "docker/copy-not-add"]);
     assert!(
         out.contains("Not active here: pack docker is not active at project level."),
@@ -508,6 +510,9 @@ fn status_json_keys_and_tool_versions() {
             "gated",
             "switched_off",
             "deprecated",
+            "capabilities",
+            "capability_engine",
+            "inactive_capabilities",
             "audits",
             "missing_tools",
             "tool_versions",
@@ -593,6 +598,23 @@ fn user_level_setup() {
     let settings = std::fs::read_to_string(s.home.join(".claude/settings.json")).unwrap();
     assert!(
         settings.contains("claude-forge hook user-pre-tool-use"),
+        "{settings}"
+    );
+    // safety/secret-files: the sandbox closes ~/.ssh to commands; the Read rule names the keys,
+    // not every file under it (a rule matching any name refused reads after an unresolved `cd`)
+    let v: serde_json::Value = serde_json::from_str(&settings).unwrap();
+    let deny_read = v["sandbox"]["filesystem"]["denyRead"].as_array().unwrap();
+    assert!(
+        deny_read.contains(&serde_json::json!("~/.ssh")),
+        "{settings}"
+    );
+    let deny = v["permissions"]["deny"].as_array().unwrap();
+    assert!(
+        deny.contains(&serde_json::json!("Read(~/.ssh/id_*)")),
+        "{settings}"
+    );
+    assert!(
+        !deny.contains(&serde_json::json!("Read(~/.ssh/**)")),
         "{settings}"
     );
     let lock = std::fs::read_to_string(s.home.join(".claude/forge-user.lock")).unwrap();
@@ -1169,7 +1191,6 @@ fn the_agent_cannot_run_forge() {
     let mut hook = Command::new(env!("CARGO_BIN_EXE_forge"))
         .args(["hook", "user-prompt-submit"])
         .current_dir(&s.repo)
-        .env("FORGE_SPEC", "off")
         .env("HOME", &s.home)
         .env("FORGE_HOME", &s.forge_home)
         .env("FORGE_NO_DOWNLOAD", "1")
@@ -1309,5 +1330,399 @@ fn local_packs_render_their_context_where_it_holds() {
         stderr(&out).contains("is a built-in pack's"),
         "{}",
         stderr(&out)
+    );
+}
+
+/// A capability file of `id` (§20.1) delivered `deliver`, with `extra` lines appended.
+fn capability(id: &str, deliver: &str, extra: &str) -> String {
+    format!(
+        "id: {id}\ndescription: A persistent web browser, to act as a user would.\nrelevant:\n  - The task may involve something a person sees or does in a web page.\ndeliver: {deliver}\ntext: |\n  Open pages with the browser.\n{extra}"
+    )
+}
+
+// §20: status lists each active capability with its delivery, whether it is available here and
+// how often it was selected and loaded; the ones whose `when` does not hold; a disabled one with
+// its reason. The lock records each active one's file hash; diff and status say when one
+// changed; explain takes a capability id; the dump holds them.
+#[test]
+fn capabilities_in_status_explain_diff_and_dump() {
+    let s = Sandbox::new(PY);
+    s.write(
+        "forge.yaml",
+        "forge: \"0.6\"\ndisable:\n  - id: acme/off\n    reason: we have our own\n",
+    );
+    s.write(
+        ".forge/packs/acme/pack.yaml",
+        "id: acme\ndescription: Acme's conventions.\nlevel: project\ndetect: {always: true}\n",
+    );
+    let web = capability("acme/web", "on-demand", "");
+    s.write(".forge/packs/acme/capabilities/web.yaml", &web);
+    s.write(
+        ".forge/packs/acme/capabilities/linted.yaml",
+        &capability("acme/linted", "inject", "needs: {tools: [ruff]}\n"),
+    );
+    s.write(
+        ".forge/packs/acme/capabilities/gated.yaml",
+        &capability("acme/gated", "inject", "when: {files: [\"web/**\"]}\n"),
+    );
+    s.write(
+        ".forge/packs/acme/capabilities/off.yaml",
+        &capability("acme/off", "on-demand", ""),
+    );
+    let apply = s.forge(&["apply", "--yes"]);
+    assert!(apply.status.success(), "{}", stderr(&apply));
+    assert!(!stderr(&apply).contains("acme/off"), "{}", stderr(&apply));
+    let lock = s.read("forge.lock").unwrap();
+    assert!(
+        lock.contains("\n[capabilities]\n\"acme/linted\" = \""),
+        "{lock}"
+    );
+    assert!(lock.contains("\n\"acme/web\" = \""), "{lock}");
+    assert!(
+        !lock.contains("acme/gated") && !lock.contains("acme/off"),
+        "{lock}"
+    );
+
+    let st = s.ok(&["status"]);
+    assert!(
+        st.contains("\nCapabilities (capabilities are off on this machine: nobody consented to the capability engine (forge apply --user asks)):\n  acme/linted: inject, not available here: ruff is not installed on this machine; selected for 0 of 0 prompts, loaded 0 times\n  acme/web: on-demand, available here; selected for 0 of 0 prompts, loaded 0 times\n"),
+        "{st}"
+    );
+    for line in [
+        "\n  code/reproduce-first: inject, available here; selected for 0 of 0 prompts, loaded 0 times\n",
+        "\n  acme/gated: not active (its when does not hold in this repository)\n",
+    ] {
+        assert!(st.contains(line), "{line:?} in {st}");
+    }
+    assert!(st.contains("\n  acme/off: we have our own"), "{st}");
+    let js: serde_json::Value = serde_json::from_str(&s.ok(&["status", "--json"])).unwrap();
+    assert_eq!(js["capabilities"][1]["id"], "acme/web");
+    assert_eq!(js["capabilities"][1]["deliver"], "on-demand");
+    assert_eq!(js["capabilities"][1]["available"], true);
+    assert_eq!(js["capabilities"][1]["selected"], 0);
+    assert_eq!(
+        js["capabilities"][0]["unavailable"][0],
+        "ruff is not installed on this machine"
+    );
+    assert_eq!(js["inactive_capabilities"][0]["id"], "acme/gated");
+    assert!(
+        js["capability_engine"]
+            .as_str()
+            .unwrap()
+            .contains("nobody consented")
+    );
+
+    let out = s.ok(&["explain", "acme/web"]);
+    assert!(
+        out.starts_with("# .forge/packs/acme/capabilities/web.yaml\nid: acme/web\n"),
+        "{out}"
+    );
+    assert!(
+        out.contains("\nActive here: acme/web: on-demand, available here;"),
+        "{out}"
+    );
+    let out = s.ok(&["explain", "acme/gated"]);
+    assert!(
+        out.contains("\nNot active here: its when does not hold in this repository."),
+        "{out}"
+    );
+    let out = s.ok(&["explain", "acme/off"]);
+    assert!(out.contains("\nDisabled here: we have our own"), "{out}");
+
+    let dump: serde_json::Value =
+        serde_json::from_str(&s.ok(&["packs", "dump", "--json", "--repo", "."])).unwrap();
+    let acme = dump
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["id"] == "acme")
+        .expect("the local pack is dumped");
+    assert_eq!(acme["capabilities"].as_array().unwrap().len(), 4);
+
+    s.write(
+        ".forge/packs/acme/capabilities/web.yaml",
+        &web.replace("Open pages", "Open the pages"),
+    );
+    let out = s.forge(&["diff"]);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(
+        stdout(&out).contains("forge: capability acme/web changed since the last apply"),
+        "{}",
+        stdout(&out)
+    );
+    let st = s.ok(&["status"]);
+    assert!(
+        st.contains("  capability acme/web changed since the last apply"),
+        "{st}"
+    );
+}
+
+// §20.3: `forge apply --user` asks once per machine for consent to the capability engine, naming
+// what is sent; `--capability-engine` consents without a terminal. The key comes from
+// TYPESAFE_API_KEY in apply's environment and is stored in the user-level state (mode 0600).
+// Without consent, capabilities stay off and apply goes on.
+#[test]
+fn the_capability_engine_is_set_up_at_apply_user() {
+    use std::os::unix::fs::PermissionsExt;
+    let s = Sandbox::new(PY);
+    let out = s.ok(&["apply", "--user", "--yes"]);
+    assert!(
+        out.contains("forge: capabilities: On each prompt that has capabilities to offer"),
+        "{out}"
+    );
+    assert!(
+        out.contains("never a file's content, a command's arguments or a tool's output"),
+        "{out}"
+    );
+    assert!(
+        out.contains("forge: capabilities stay off on this machine"),
+        "{out}"
+    );
+    let dir = s.forge_home.join("state/user/capabilities");
+    assert!(!dir.join("consent").exists());
+    let run = |extra: &[&str], key: Option<&str>| {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_forge"));
+        cmd.args(["apply", "--user", "--yes"])
+            .args(extra)
+            .current_dir(&s.repo)
+            .env("PATH", s.path())
+            .env("HOME", &s.home)
+            .env("FORGE_HOME", &s.forge_home)
+            .env("FORGE_NO_DOWNLOAD", "1")
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .env_remove("CLAUDECODE")
+            .env_remove("CLAUDE_CONFIG_DIR")
+            .env_remove("XDG_STATE_HOME")
+            .env_remove("XDG_CACHE_HOME")
+            .env_remove("TYPESAFE_API_KEY")
+            .stdin(Stdio::null());
+        if let Some(k) = key {
+            cmd.env("TYPESAFE_API_KEY", k);
+        }
+        let o = cmd.output().unwrap();
+        assert!(o.status.success(), "{}", stderr(&o));
+        stdout(&o)
+    };
+    let out = run(&["--capability-engine"], Some("sk-test-1"));
+    assert!(
+        out.contains("forge: consent to the capability engine recorded on this machine"),
+        "{out}"
+    );
+    assert!(
+        out.contains("forge: the capability engine's key is stored for this machine"),
+        "{out}"
+    );
+    assert!(
+        !out.contains("sk-test-1"),
+        "the key is never printed: {out}"
+    );
+    let key = dir.join("key");
+    assert_eq!(std::fs::read_to_string(&key).unwrap(), "sk-test-1\n");
+    assert_eq!(
+        std::fs::metadata(&key).unwrap().permissions().mode() & 0o777,
+        0o600
+    );
+    // asked once: the next apply says nothing of it; another key in the environment replaces it
+    let out = run(&[], None);
+    assert!(!out.contains("capabilit"), "{out}");
+    run(&[], Some("sk-test-2"));
+    assert_eq!(std::fs::read_to_string(&key).unwrap(), "sk-test-2\n");
+}
+
+// §20.6: `claude-forge use <name>` prints an active, available capability's text on stdout and
+// nothing else, for the agent too (CLAUDECODE set), by its name when unique or its whole id; any
+// other name gets one neutral line and exit 1. It writes nothing. Where the project has
+// capabilities, apply writes one permissions.allow entry for it, recorded in the lock.
+#[test]
+fn the_use_command_prints_a_capabilitys_text() {
+    let s = Sandbox::new(PY);
+    s.write(
+        ".forge/packs/acme/pack.yaml",
+        "id: acme\ndescription: Acme's conventions.\nlevel: project\ndetect: {always: true}\n",
+    );
+    s.write(
+        ".forge/packs/acme/capabilities/web-browser.yaml",
+        &capability("acme/web-browser", "on-demand", ""),
+    );
+    s.write(
+        ".forge/packs/acme/capabilities/db.yaml",
+        &capability("acme/db", "inject", ""),
+    );
+    s.write(
+        ".forge/capabilities/db.yaml",
+        &capability("team/db", "on-demand", ""),
+    );
+    s.write(
+        ".forge/packs/acme/capabilities/gated.yaml",
+        &capability("acme/gated", "on-demand", "when: {files: [\"web/**\"]}\n"),
+    );
+    s.write(
+        ".forge/packs/acme/capabilities/linted.yaml",
+        &capability("acme/linted", "on-demand", "needs: {tools: [ruff]}\n"),
+    );
+    s.ok(&["apply", "--yes"]);
+    let settings = s.read(".claude/settings.json").unwrap();
+    let v: serde_json::Value = serde_json::from_str(&settings).unwrap();
+    assert!(
+        v["permissions"]["allow"]
+            .as_array()
+            .unwrap()
+            .contains(&serde_json::json!("Bash(claude-forge use *)")),
+        "{settings}"
+    );
+    let lock = s.read("forge.lock").unwrap();
+    assert!(
+        lock.contains("value = \"Bash(claude-forge use *)\""),
+        "{lock}"
+    );
+    let state = |root: &Path| -> Vec<String> {
+        let mut out = Vec::new();
+        let mut stack = vec![root.to_path_buf()];
+        while let Some(d) = stack.pop() {
+            for e in std::fs::read_dir(&d).into_iter().flatten().flatten() {
+                let p = e.path();
+                if p.is_dir() {
+                    stack.push(p.clone());
+                }
+                out.push(p.display().to_string());
+            }
+        }
+        out.sort();
+        out
+    };
+    let before = state(&s.forge_home);
+    let run = |name: &str| {
+        Command::new(env!("CARGO_BIN_EXE_claude-forge"))
+            .args(["use", name])
+            .current_dir(s.repo.join("app"))
+            .env("PATH", s.path())
+            .env("HOME", &s.home)
+            .env("FORGE_HOME", &s.forge_home)
+            .env("FORGE_NO_DOWNLOAD", "1")
+            .env("CLAUDECODE", "1")
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .env_remove("CLAUDE_PROJECT_DIR")
+            .env_remove("FORGE_LAUNCHED_VERSION")
+            .stdin(Stdio::null())
+            .output()
+            .unwrap()
+    };
+    for name in ["web-browser", "acme/web-browser", "acme/db", "team/db"] {
+        let out = run(name);
+        assert_eq!(out.status.code(), Some(0), "{name}: {}", stderr(&out));
+        assert_eq!(stdout(&out), "Open pages with the browser.\n", "{name}");
+        assert_eq!(stderr(&out), "", "{name}");
+    }
+    for name in ["db", "gated", "linted", "nothing"] {
+        let out = run(name);
+        assert_eq!(out.status.code(), Some(1), "{name}");
+        assert_eq!(stdout(&out), "", "{name}");
+        assert_eq!(
+            stderr(&out),
+            format!("No capability named \"{name}\" is available here.\n")
+        );
+        assert!(forge_core::internals::find(&stderr(&out)).is_empty());
+    }
+    assert_eq!(state(&s.forge_home), before, "use writes nothing");
+}
+
+// A capability's `when` is a context item's: dependencies, files, facts and packs, judged on the
+// repository. A standalone capability of a known pack that is not active is ignored with a
+// warning, and explain says its pack is not active.
+#[test]
+fn a_capabilitys_when_and_pack_decide_whether_it_is_active() {
+    let s = Sandbox::new(PY);
+    s.write(
+        ".forge/packs/acme/pack.yaml",
+        "id: acme\ndescription: Acme's conventions.\nlevel: project\ndetect: {always: true}\n",
+    );
+    for (name, when) in [
+        ("on-python", "when: {packs: [python]}\n"),
+        ("on-pyproject", "when: {facts: {python.pm: pyproject}}\n"),
+        (
+            "on-fastapi",
+            "when: {deps: [{ecosystem: pypi, name: fastapi, version: \">=0.100\"}]}\n",
+        ),
+        ("on-docker", "when: {packs: [docker]}\n"),
+    ] {
+        s.write(
+            &format!(".forge/packs/acme/capabilities/{name}.yaml"),
+            &capability(&format!("acme/{name}"), "on-demand", when),
+        );
+    }
+    s.write(
+        ".forge/capabilities/up.yaml",
+        &capability("docker/compose-up", "on-demand", ""),
+    );
+    let out = s.forge(&["apply", "--yes"]);
+    assert!(out.status.success(), "{}", stderr(&out));
+    assert!(
+        stderr(&out).contains("capability docker/compose-up is ignored"),
+        "{}",
+        stderr(&out)
+    );
+    let js: serde_json::Value = serde_json::from_str(&s.ok(&["status", "--json"])).unwrap();
+    let ids = |key: &str| -> Vec<String> {
+        js[key]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|c| c["id"].as_str().unwrap().to_string())
+            .collect()
+    };
+    // the local pack's capabilities whose when holds; the built-in `code` pack's apply here too
+    let active = ids("capabilities");
+    assert_eq!(
+        active
+            .iter()
+            .filter(|i| i.starts_with("acme/"))
+            .collect::<Vec<_>>(),
+        ["acme/on-pyproject", "acme/on-python"]
+    );
+    assert!(
+        active.iter().any(|i| i == "code/reproduce-first"),
+        "{active:?}"
+    );
+    assert_eq!(
+        ids("inactive_capabilities"),
+        ["acme/on-docker", "acme/on-fastapi"]
+    );
+    let out = s.ok(&["explain", "docker/compose-up"]);
+    assert!(
+        out.contains("\nNot active here: pack docker is not active."),
+        "{out}"
+    );
+}
+
+// The workflow step agent is gone, and with it the sandbox entry an earlier Forge wrote at user
+// level for its temp files: apply takes it out of ~/.claude/settings.json and the user lock.
+#[test]
+fn apply_user_takes_out_the_former_step_directory() {
+    let s = Sandbox::new(PY);
+    s.ok(&["apply", "--user", "--yes"]);
+    let settings_path = s.home.join(".claude/settings.json");
+    let lock_path = s.home.join(".claude/forge-user.lock");
+    let mut v: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(&settings_path).unwrap()).unwrap();
+    v["sandbox"]["filesystem"]["allowWrite"] = serde_json::json!(["/tmp/forge-steps"]);
+    std::fs::write(&settings_path, serde_json::to_string_pretty(&v).unwrap()).unwrap();
+    let lock = std::fs::read_to_string(&lock_path).unwrap();
+    let file = lock
+        .lines()
+        .find_map(|l| l.strip_prefix("file = "))
+        .expect("the lock records settings")
+        .to_string();
+    std::fs::write(
+        &lock_path,
+        format!("{lock}\n[[settings]]\nfile = {file}\npath = \"sandbox.filesystem.allowWrite\"\nvalue = \"/tmp/forge-steps\"\n"),
+    )
+    .unwrap();
+    s.ok(&["apply", "--user", "--yes"]);
+    let after = std::fs::read_to_string(&settings_path).unwrap();
+    assert!(!after.contains("/tmp/forge-steps"), "{after}");
+    assert!(
+        !std::fs::read_to_string(&lock_path)
+            .unwrap()
+            .contains("/tmp/forge-steps")
     );
 }

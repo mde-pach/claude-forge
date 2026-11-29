@@ -1,0 +1,108 @@
+/* Sessions: the home-page fork and the session on each rule's and capability's page. Docs palette and fonts; the terminal keeps Claude Code's own look. */
+.fs {
+  --ink: var(--sl-color-white);
+  --mut: var(--sl-color-gray-3);
+  --line: var(--sl-color-hairline);
+  --told: var(--forge-blue);
+  --red: var(--forge-red);
+  --amb: var(--forge-amber);
+  --mono: var(--sl-font-mono);
+}
+.fs * { box-sizing: border-box; min-width: 0; }
+.fs button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; }
+.fs button:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 3px; border-radius: 4px; }
+
+/* terminal */
+.fs .win { border-radius: 10px; overflow: hidden; background: #1a1a1a; border: 1px solid #2a2a2a; box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 12px 32px rgb(10 14 22 / 0.14); display: flex; flex-direction: column; }
+.fs .tb { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #262626; font: 12px var(--sl-font); color: #9a9a9a; }
+.fs .tb .dots { display: flex; gap: 6px; }
+.fs .tb .dots span { width: 11px; height: 11px; border-radius: 50%; background: #444; }
+.fs .tb .t { flex: 1; text-align: center; margin-right: 50px; }
+.fs .scr { height: 560px; overflow: auto; padding: 12px 14px 6px; font: 12.5px/1.6 var(--mono); color: #e4e4e4; scroll-behavior: smooth; }
+.fs .welcome { white-space: pre-wrap; border: 1px solid #d77757; border-radius: 6px; padding: 6px 10px; margin-bottom: 12px; color: #b8b8b8; display: inline-block; max-width: 100%; }
+.fs .welcome b { color: #d77757; font-weight: 500; }
+.fs .r { position: relative; margin: 0 0 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fs .r.user { background: #2c2c2c; color: #f2f2f2; padding: 3px 8px 3px 6px; border-radius: 3px; }
+.fs .r.user::before { content: "> "; color: #8f8f8f; }
+.fs .r .b { color: #4eba65; font-size: 0; }
+.fs .r .b::before { content: ""; display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: currentColor; vertical-align: 0.02rem; margin: 0 0.12rem; } .fs .r .b.w { color: #e4e4e4; } .fs .r .b.e { color: #ff6b80; } .fs .r .tn { font-weight: 700; }
+.fs .r.sub { color: #999; margin-top: -4px; padding-left: 2.6em; text-indent: -2.6em; }
+.fs .r.sub::before { content: "  ⎿  "; color: #6f6f6f; }
+.fs .r.sub.err { color: #ff6b80; } .fs .r.sub.hk { color: #d6a35c; }
+.fs .r.stopfb .b { color: #d6a35c; } .fs .r.stopfb .x { color: #e3c08f; }
+.fs .r.ended { color: #6f6f6f; }
+.fs .diff { margin: -2px 0 8px 2.6em; font-size: 12px; overflow-x: auto; }
+.fs .diff div { white-space: pre; display: grid; grid-template-columns: 3em 1.4em max-content; }
+.fs .diff .n { color: #737373; text-align: right; padding-right: 0.6em; }
+.fs .diff .m { background: #4a2026; } .fs .diff .p { background: #1f3d27; }
+.fs .perm { border: 1px solid #d77757; border-radius: 6px; padding: 8px 10px; margin: 0 0 8px; white-space: pre-wrap; }
+.fs .perm .h { color: #d77757; font-weight: 700; } .fs .perm .why { color: #d6a35c; margin: 6px 0; }
+.fs .perm .o { color: #8f8f8f; } .fs .perm .o.on { color: #fff; }
+.fs .spin { color: #d77757; font: 12.5px var(--mono); padding: 0 14px 4px; min-height: 22px; }
+.fs .spin span { color: #858585; }
+.fs .inpwrap { position: relative; }
+.fs .inp { margin: 0 12px 6px; border: 1px solid #4a4a4a; border-radius: 6px; padding: 6px 10px; font: 12.5px var(--mono); color: #e4e4e4; min-height: 32px; white-space: pre-wrap; }
+.fs .inp::before { content: "> "; color: #8f8f8f; }
+.fs .inp.ready { cursor: pointer; border-color: #8a8a8a; }
+.fs .cur { display: inline-block; width: 7px; height: 14px; background: #cfcfcf; vertical-align: -2px; animation: fs-blink 1s steps(2) infinite; }
+.fs .hint { position: absolute; right: 18px; bottom: calc(100% + 4px); background: var(--sl-color-accent); color: #fff; font: 600 13px var(--sl-font); padding: 6px 10px; border-radius: 7px; box-shadow: 0 4px 14px rgb(0 0 0 / 0.25); animation: fs-fade 0.35s ease-out both; white-space: nowrap; }
+.fs .hint::after { content: ""; position: absolute; right: 22px; top: 100%; border: 6px solid transparent; border-top-color: var(--sl-color-accent); }
+.fs .hint kbd { font: 600 12px var(--mono); border: 1px solid rgb(255 255 255 / 0.5); border-radius: 4px; padding: 0 5px; margin: 0 2px; background: none; color: inherit; }
+.fs .foot { padding: 0 16px 8px; font: 11.5px var(--mono); color: #666; }
+.fs .running .b { color: #8f8f8f !important; animation: fs-blink 0.8s steps(2) infinite; }
+.fs .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin: 6px -14px 10px; border-block: 1px solid #2e2e2e; }
+.fs .two > div { padding: 8px 14px; }
+.fs .two > div + div { border-left: 1px solid #2e2e2e; background: #1d2128; }
+.fs .two h5 { margin: 0 0 8px; font: 600 11.5px var(--sl-font); color: #8a8a8a; }
+.fs .two > div + div h5 { color: #8cc2f2; }
+.fs .two .spin { display: none; }
+@media (max-width: 40rem) { .fs .two { grid-template-columns: 1fr; } .fs .two > div + div { border-left: 0; border-top: 1px solid #2e2e2e; } .fs .scr { height: 480px; } }
+
+/* what Forge did, outside the terminal */
+.fs [data-e] { --c: var(--told); }
+.fs [data-e="blocked"] { --c: var(--red); }
+.fs [data-e="asked"] { --c: var(--amb); }
+.fs .note .h, .fs .now .h { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--ink); }
+.fs .note .h i, .fs .now .h i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
+.fs .wo { color: var(--mut); font-size: var(--sl-text-sm); margin: 12px 0 0; animation: fs-fade 0.5s ease-out both; }
+.fs .wo b { color: var(--ink); font-weight: 600; }
+
+/* home page: rail, terminal | notes */
+.fs-fork { margin: 0 0 3rem; }
+.fs-fork .fs-title { font-size: var(--sl-text-h2); line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 0.4rem; color: var(--sl-color-white); font-weight: 600; }
+.fs-fork .fs-lead { color: var(--mut); margin: 0 0 1.25rem; max-width: 62ch; }
+.fs-fork .rail { margin-bottom: 14px; }
+.fs-fork .steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.fs-fork .steps button { text-align: left; border-top: 2px solid var(--line); padding-top: 6px; font-size: 13px; line-height: 1.25; color: var(--mut); }
+.fs-fork .steps button b { display: block; font-size: 12px; font-weight: 600; }
+.fs-fork .steps button.done { border-top-color: var(--mut); color: var(--ink); }
+.fs-fork .steps button.now { border-top-color: var(--sl-color-accent); color: var(--sl-color-accent); }
+@media (max-width: 40rem) { .fs-fork .steps button span { display: none; } }
+.fs-fork .stage { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 28px; align-items: start; }
+@media (max-width: 62rem) { .fs-fork .stage { grid-template-columns: 1fr; } }
+.fs-fork .notes { font-size: 15px; line-height: 1.5; color: var(--ink); }
+.fs-fork .notes .turn { font-size: 13px; color: var(--mut); margin: 2px 0 14px; }
+.fs-fork .note { margin: 0 0 18px; animation: fs-fade 0.5s ease-out both; }
+.fs-fork .note p { margin: 3px 0 0 16px; }
+.fs-fork .note details { margin: 4px 0 0 16px; font-size: 13.5px; color: var(--mut); }
+.fs-fork .note summary { cursor: pointer; width: max-content; list-style: none; }
+.fs-fork .note summary::-webkit-details-marker { display: none; }
+.fs-fork .note summary::after { content: " ›"; display: inline-block; transition: transform 0.15s; }
+.fs-fork .note details[open] summary::after { transform: rotate(90deg); }
+.fs-fork .note details p { margin: 4px 0 0; color: var(--mut); }
+.fs-fork .note code { font: 12px var(--mono); color: var(--mut); overflow-wrap: anywhere; background: none; padding: 0; }
+.fs-fork .quiet { color: var(--mut); margin: 0 0 18px; }
+.fs-fork .wo { border-top: 1px solid var(--line); padding-top: 12px; }
+
+/* a card's session */
+.fs-session { margin: 1.25rem 0; }
+.fs-session .scr { height: 440px; }
+.fs-session .now { margin-top: 0.75rem; font-size: var(--sl-text-sm); min-height: 3.2em; }
+.fs-session .now .h { animation: fs-fade 0.5s ease-out both; }
+.fs-session .now p { margin: 3px 0 0 16px; animation: fs-fade 0.5s ease-out both; }
+.fs-session .now .wait { color: var(--mut); margin: 0; }
+.fs-session .now .wo { margin-left: 16px; }
+
+@keyframes fs-blink { 50% { opacity: 0; } }
+@keyframes fs-fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .fs .note, .fs .wo, .fs .cur, .fs .running .b, .fs .now .h, .fs .now p { animation: none; } .fs .scr { scroll-behavior: auto; } }

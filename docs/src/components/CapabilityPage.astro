@@ -1,0 +1,106 @@
+---
+// One capability's page: when Claude gets it, its session, its examples, and what Claude reads (folded).
+import { Code } from "@astrojs/starlight/components";
+import CardSession from "./sessions/CardSession.astro";
+import { capabilitySource, leaf, markdown, packUrl, REPO_URL, url, whenChips } from "../lib/data";
+import { ITEMS } from "../sessions/data.js";
+import type { Capability } from "../lib/types";
+
+interface Props {
+  capability: Capability;
+}
+const { capability: c } = Astro.props;
+const source = `packs/${c.file}`;
+const name = leaf(c.id);
+const when = whenChips(c.when);
+const tools = c.needs?.tools ?? [];
+const selected = c.examples?.selected ?? [];
+const notSelected = c.examples?.not_selected ?? [];
+const session = ITEMS.some((x: { id: string }) => x.id === c.id);
+---
+
+<div class="forge-rule forge-capability" data-forge-page>
+  <p class="forge-rule-id"><code>{c.id}</code> · capability of <a href={packUrl(c.pack)}>{c.pack}</a></p>
+  <p class="forge-rule-desc">{c.description}</p>
+
+  <dl class="forge-props">
+    <div>
+      <dt>Delivered</dt>
+      <dd>
+        {
+          c.deliver === "inject" ? (
+            <span class="forge-chip forge-chip--target" title="its text comes with the prompt, as it is">inject: its text, with the prompt</span>
+          ) : (
+            <span class="forge-chip forge-chip--target" title="one line with its name and description; Claude runs the command for the text">on demand: <code>claude-forge use {name}</code></span>
+          )
+        }
+      </dd>
+    </div>
+    <div>
+      <dt>Active when</dt>
+      <dd>
+        the <a href={packUrl(c.pack)}>{c.pack}</a> pack is{when.length > 0 && <>, and {when.join(", ")}</>}
+      </dd>
+    </div>
+    {
+      tools.length > 0 && (
+        <div>
+          <dt>Needs</dt>
+          <dd>{tools.map((t) => <span class="forge-chip" title="a pinned tool, installed on this machine">{t}</span>)}</dd>
+        </div>
+      )
+    }
+    {
+      c.threshold !== undefined && (
+        <div>
+          <dt>Threshold</dt>
+          <dd><span class="forge-chip">{c.threshold}</span></dd>
+        </div>
+      )
+    }
+  </dl>
+
+  <h2 id="when-claude-gets-it">When Claude gets it</h2>
+  <p>When any of these holds for the task, as the <a href={url("guide/capabilities/")}>capability engine</a> judges your prompt (it reads them; Claude never does):</p>
+  <ul class="forge-relevant">
+    {c.relevant.map((s) => <li>{s}</li>)}
+  </ul>
+
+  {
+    session && (
+      <>
+        <h2 id="in-a-session">In a session</h2>
+        <CardSession id={c.id} />
+      </>
+    )
+  }
+
+  {
+    (selected.length > 0 || notSelected.length > 0) && (
+      <>
+      <h2 id="examples">Examples</h2>
+      <div class="forge-examples" data-layout="columns">
+        <div class="forge-ex forge-ex--good">
+          <p class="forge-ex-title"><span aria-hidden="true">✓</span> Selected for <span class="forge-ex-verdict">first prompts</span></p>
+          <ul class="forge-prompts">{selected.map((p) => <li>{p}</li>)}</ul>
+        </div>
+        <div class="forge-ex forge-ex--neutral">
+          <p class="forge-ex-title"><span aria-hidden="true">–</span> Not selected for <span class="forge-ex-verdict">first prompts</span></p>
+          <ul class="forge-prompts">{notSelected.map((p) => <li>{p}</li>)}</ul>
+        </div>
+      </div>
+      </>
+    )
+  }
+
+  <details class="forge-more">
+    <summary>What Claude reads ({c.deliver === "inject" ? `${c.text.length.toLocaleString("en")} characters, with the prompt` : `one line; ${c.text.length.toLocaleString("en")} characters when it asks`})</summary>
+    <div class="forge-context forge-capability-text"><Fragment set:html={markdown(c.text)} /></div>
+  </details>
+
+  <details class="forge-more">
+    <summary>Capability file</summary>
+    <p>Capability file: <a href={`${REPO_URL}/blob/main/${source}`}>{source}</a></p>
+    <Code code={capabilitySource(c)} lang="yaml" />
+  </details>
+</div>

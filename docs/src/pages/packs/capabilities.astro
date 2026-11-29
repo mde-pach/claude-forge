@@ -1,0 +1,26 @@
+---
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { capabilityUrl, packs, url } from "../../lib/data";
+
+const all = [...packs().values()];
+---
+
+<StarlightPage frontmatter={{ title: "All capabilities", description: "Every capability Forge ships: what Claude can do when a task needs it, and how it is delivered." }}>
+  <p>Each is given to Claude only on a prompt that needs it (<a href={url("guide/capabilities/")}>how a capability reaches Claude</a>). An on-demand capability comes as one line; Claude runs <code>claude-forge use &lt;name&gt;</code> for its text.</p>
+  <table>
+    <thead><tr><th>Capability</th><th>Description</th><th>Delivered</th></tr></thead>
+    <tbody>
+      {
+        all.flatMap((p) =>
+          (p.capabilities ?? []).map((c) => (
+            <tr>
+              <td><a href={capabilityUrl(c.id)}><code>{c.id}</code></a></td>
+              <td>{c.description}</td>
+              <td>{c.deliver === "inject" ? "inject" : "on demand"}</td>
+            </tr>
+          )),
+        )
+      }
+    </tbody>
+  </table>
+</StarlightPage>

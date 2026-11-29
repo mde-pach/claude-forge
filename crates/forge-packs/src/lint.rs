@@ -10,7 +10,7 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 
 use crate::glob::glob_to_regex;
-use crate::model::{Language, Pack, Rule, Target};
+use crate::model::{Capability, Deliver, Language, Pack, Rule, Target};
 use crate::roles;
 use crate::yaml::Scalar;
 
@@ -30,16 +30,31 @@ pub enum LintKind {
     EnforcementLimit,
     /// A description written with an "Advice" prefix: the prefix comes from the mode.
     AdvicePrefix,
+    /// An injected capability's text over 1,500 characters: it goes in every prompt that
+    /// selects it, so a long one belongs `on-demand`.
+    InjectSize,
+    /// A capability's `relevant` statement that spans lines or is negated: the engine reads
+    /// one positive statement about the task.
+    RelevantStatement,
+    /// A capability's `threshold` set without examples on both sides to justify it.
+    ThresholdExamples,
+    /// A `relevant` statement another capability has too (case, spacing and the final stop
+    /// aside): both are selected for the same tasks, two texts for one job.
+    DuplicateRelevant,
 }
 
 impl LintKind {
-    pub const ALL: [LintKind; 6] = [
+    pub const ALL: [LintKind; 10] = [
         LintKind::CutByComment,
         LintKind::GrepScope,
         LintKind::ForgeInternals,
         LintKind::EnforcementClaim,
         LintKind::EnforcementLimit,
         LintKind::AdvicePrefix,
+        LintKind::InjectSize,
+        LintKind::RelevantStatement,
+        LintKind::ThresholdExamples,
+        LintKind::DuplicateRelevant,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -50,6 +65,10 @@ impl LintKind {
             LintKind::EnforcementClaim => "enforcement-claim",
             LintKind::EnforcementLimit => "enforcement-limit",
             LintKind::AdvicePrefix => "advice-prefix",
+            LintKind::InjectSize => "inject-size",
+            LintKind::RelevantStatement => "relevant-statement",
+            LintKind::ThresholdExamples => "threshold-examples",
+            LintKind::DuplicateRelevant => "duplicate-relevant",
         }
     }
 }
@@ -105,6 +124,11 @@ fn pack_text_field(pointer: &str) -> bool {
         .strip_prefix("/context/")
         .and_then(|r| r.split_once('/'))
         .is_some_and(|(i, f)| i.parse::<usize>().is_ok() && f == "text")
+}
+
+/// Whether a scalar's pointer is an agent-facing field of a capability file.
+fn capability_text_field(pointer: &str) -> bool {
+    pointer == "/description" || pointer == "/text"
 }
 
 /// (a) agent-facing plain scalars followed by a comment on their last line.
@@ -442,6 +466,134 @@ pub fn lint_pack(pack: &Pack, pack_file: &str, source: &str, scalars: &[Scalar])
     out
 }
 
+/// The longest injected text a capability may have (§20.5): a prompt's capabilities share
+/// 8,000 characters.
+pub const INJECT_MAX: usize = 1500;
+
+/// A negation in a statement: the engine reads statements that say what the task is.
+static NEGATED: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)\b(?:not|no|never|none|nothing|neither|nor|without|cannot)\b|n't\b")
+        .expect("regex")
+});
+
+/// The findings of a capability file.
+pub fn lint_capability(
+    cap: &Capability,
+    file: &str,
+    source: &str,
+    scalars: &[Scalar],
+) -> Vec<Finding> {
+    let mut out = Vec::new();
+    cut_by_comment(
+        file,
+        &cap.id,
+        source,
+        scalars,
+        capability_text_field,
+        &mut out,
+    );
+    for (what, text) in [("description", &cap.description), ("text", &cap.text)] {
+        let t = Text {
+            file,
+            subject: &cap.id,
+            what,
+            text,
+            source,
+            lines: field_lines(scalars, &format!("/{what}")),
+        };
+        forge_internals(&t, &mut out);
+        enforcement_claim(&t, &mut out);
+        enforcement_limit(&t, &mut out);
+    }
+    let n = cap.text.chars().count();
+    if cap.deliver == Deliver::Inject && n > INJECT_MAX {
+        out.push(Finding {
+            lint: LintKind::InjectSize,
+            file: file.to_string(),
+            line: Some(field_lines(scalars, "/text").0),
+            subject: cap.id.clone(),
+            message: format!(
+                "injected text of {n} characters (at most {INJECT_MAX}): shorten it, or deliver it on-demand"
+            ),
+        });
+    }
+    for (i, st) in cap.relevant.iter().enumerate() {
+        let why = if st.trim_end().contains('\n') {
+            Some("spans several lines".to_string())
+        } else {
+            NEGATED
+                .find(st)
+                .map(|m| format!("is negated ({:?})", m.as_str()))
+        };
+        if let Some(why) = why {
+            out.push(Finding {
+                lint: LintKind::RelevantStatement,
+                file: file.to_string(),
+                line: Some(field_lines(scalars, &format!("/relevant/{i}")).0),
+                subject: cap.id.clone(),
+                message: format!(
+                    "relevant/{i} {why}: write one positive statement about the task per entry"
+                ),
+            });
+        }
+    }
+    let both = cap
+        .examples
+        .as_ref()
+        .is_some_and(|e| !e.selected.is_empty() && !e.not_selected.is_empty());
+    if cap.threshold.is_some() && !both {
+        out.push(Finding {
+            lint: LintKind::ThresholdExamples,
+            file: file.to_string(),
+            line: Some(field_lines(scalars, "/threshold").0),
+            subject: cap.id.clone(),
+            message: "threshold set without examples.selected and examples.not_selected to show it"
+                .into(),
+        });
+    }
+    out
+}
+
+/// The set's capabilities (each with its file as shown) that repeat a `relevant` statement of
+/// one before them: a finding on the later one, naming the first. Across packs too, since any
+/// two packs may be active in one repository.
+pub fn duplicate_relevant(caps: &[(&Capability, String)]) -> Vec<Finding> {
+    let norm = |s: &str| {
+        s.split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .trim_end_matches('.')
+            .to_lowercase()
+    };
+    let mut first: std::collections::HashMap<String, &str> = std::collections::HashMap::new();
+    let mut out = Vec::new();
+    for (cap, file) in caps {
+        let mut own = std::collections::HashSet::new();
+        for (i, st) in cap.relevant.iter().enumerate() {
+            let key = norm(st);
+            if !own.insert(key.clone()) {
+                continue;
+            }
+            match first.get(&key) {
+                Some(other) if *other != cap.id => out.push(Finding {
+                    lint: LintKind::DuplicateRelevant,
+                    file: file.clone(),
+                    line: None,
+                    subject: cap.id.clone(),
+                    message: format!(
+                        "relevant/{i} is also {other}'s: merge the two, or write each statement for its own tasks"
+                    ),
+                }),
+                Some(_) => {}
+                None => {
+                    first.insert(key, &cap.id);
+                }
+            }
+        }
+    }
+    out
+}
+
 /// One finding per line, sorted, then a count per lint.
 pub fn render(findings: &[Finding]) -> String {
     let mut lines: Vec<String> = findings.iter().map(ToString::to_string).collect();
@@ -489,5 +641,43 @@ mod tests {
         assert!(!rule_text_field("/enforce/2/run"));
         assert!(pack_text_field("/context/0/text"));
         assert!(!pack_text_field("/description"));
+    }
+
+    fn cap(id: &str, relevant: &[&str]) -> Capability {
+        serde_json::from_value(serde_json::json!({
+            "id": id, "description": "d", "relevant": relevant,
+            "deliver": "on-demand", "text": "t",
+        }))
+        .unwrap()
+    }
+
+    // A statement two capabilities share, case, spacing and the final stop aside, is one finding,
+    // on the later one; a capability repeating its own statement, or replacing one with its id
+    // (a local override), is not.
+    #[test]
+    fn duplicate_relevant_statements() {
+        let a = cap("x/a", &["The task is to test an MCP server."]);
+        let b = cap(
+            "y/b",
+            &["the task is  to test an MCP server", "The task is other."],
+        );
+        let own = cap("z/c", &["The task repeats.", "The task repeats"]);
+        let over = cap("x/a", &["The task is to test an MCP server."]);
+        let caps = [
+            (&a, "packs/x/a.yaml".to_string()),
+            (&b, "packs/y/b.yaml".to_string()),
+            (&own, "packs/z/c.yaml".to_string()),
+            (&over, ".forge/capabilities/a.yaml".to_string()),
+        ];
+        let f = duplicate_relevant(&caps);
+        assert_eq!(f.len(), 1, "{f:?}");
+        assert_eq!(f[0].lint, LintKind::DuplicateRelevant);
+        assert_eq!(f[0].subject, "y/b");
+        assert_eq!(f[0].file, "packs/y/b.yaml");
+        assert!(
+            f[0].message.starts_with("relevant/0 is also x/a's"),
+            "{}",
+            f[0].message
+        );
     }
 }

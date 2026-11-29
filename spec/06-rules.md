@@ -48,11 +48,11 @@ Each `enforce` entry has a `target` kind and the fields of that kind. Unknown fi
 | Target | Fields | What enforces it |
 |---|---|---|
 | `tool` | `tool: biome \| ruff \| ty \| tsc \| eslint`, `expects` (the diagnostic: a ruff code, a Biome rule `lint/<group>/<name>`, a ty rule, a tsc option, an ESLint rule), `snippet` (the config to add when the audit is unsatisfied) | the project's own tool and config, audited (§11) |
-| `ast-grep` | `mode`, `rule` (ast-grep's rule object), `constraints`, `utils` (passed to ast-grep as written), `where` (optional: engine capabilities on metavariables, §15), `needs` (optional, with `where`: packages the types engine needs installed) | the checker, with ast-grep linked in (§10) |
+| `ast-grep` | `mode`, `rule` (ast-grep's rule object), `constraints`, `utils` (passed to ast-grep as written), `where` (optional: code questions on metavariables, answered by the types engine, §15), `needs` (optional, with `where`: packages the types engine needs installed) | the checker, with ast-grep linked in (§10) |
 | `grep` | `mode`, `pattern` (a POSIX extended regular expression, one line), `ignore_case` (optional) | the checker, line by line (§10) |
 | `check` | see below | the checker runs the command (§10) |
 | `guard` | `decision: deny \| ask`, `command` and/or `check`, `reason` (optional) | the PreToolUse hook on Bash commands (§9) |
-| `permission` | `decision: deny \| ask`, `rule` (a Claude Code permission rule, `Tool` or `Tool(specifier)`) | an entry in the settings file's `permissions.<decision>` (§7) |
+| `permission` | `decision: deny \| ask`, `rule` (a Claude Code permission rule, `Tool` or `Tool(specifier)`), `via` (optional: `settings`, the default, or `hook`), `reason` (optional, `via: hook` only: replaces the description) | `via: settings`: an entry in the settings file's `permissions.<decision>` (§7), which holds even where Forge does not run, and gives the agent no reason. `via: hook`: the PreToolUse hook, on file tools only (§9.6), which gives the agent the reason |
 | `sandbox` | `path` (a dotted key under `sandbox`), `value`, optional `os` (`macos` or `linux`: only where Claude Code's sandbox runs on that system) | an entry under `sandbox`: in `~/.claude/settings.json` at user level, in `.claude/settings.local.json` at project level (§7.2) |
 
 `ast-grep`, `grep` and `check` targets are project level only. A target used at the wrong level is skipped with a warning. A rule has at most one `ast-grep` target.
@@ -125,7 +125,7 @@ A guard target has `command`, `check`, or both. With both, the check decides on 
 
 Names and values are matched whole, with `*` as a wildcard. The match is tried at each command position: the command itself, what a wrapper runs (`sudo`, `env`, `nice -n 5`, `timeout 5`, …) and what a runner runs (`npx`, `bunx`, `bun x`, `npm exec`, `pnpm exec|dlx`, `uv run`, `uvx`, `poetry run`, `python <script>`, `python -m <module>`, …): `name: prisma` matches `bunx prisma migrate reset`.
 
-The built-in checks: `ephemeral-exec` (a package launcher that would fetch what it runs from a registry), `package-add` (a command that adds a named package; read-only and lock-file installs pass), `python-pm` (pip into the project's environment around the way the project declares its dependencies: any pip install where the packages are uv's, an undeclared package where a `pyproject.toml` or nothing declares them), `js-pm` (an install with a JavaScript package manager that is not the project's), `pre-turn-changes` (a `git checkout` / `git restore` that discards paths holding uncommitted changes from before the turn). §9 says what each decides.
+The built-in checks: `ephemeral-exec` (a package launcher that would fetch what it runs from a registry), `package-add` (a command that adds a named package; read-only and lock-file installs pass), `python-pm` (packages put into the project's environment around the way the project declares its dependencies: where a package manager owns them (uv, Poetry, PDM, Pipenv), pip, another manager, conda or a hand-made virtualenv; an undeclared package where a `pyproject.toml` or nothing declares them), `js-pm` (an install with a JavaScript package manager that is not the project's), `pre-turn-changes` (a `git checkout` / `git restore` that discards paths holding uncommitted changes from before the turn). §9 says what each decides.
 
 ### 6.3 What loading refuses beyond the schema
 
@@ -171,20 +171,24 @@ An example is one of:
 - a fixture `{files: {<path>: <content>}, head: {<path>: <content>}}`: `head` is committed first, then `files` are written on top as the change being checked;
 - for a guard rule, a command string or `{command, files}`: the command runs from a directory holding `files` (such as `node_modules/.bin/tsc`), which is its repository root.
 
-Built-in packs prove their rules by their examples in Forge's test suite: every `match` example triggers the rule and no `no_match` example does (ast-grep and grep examples; check examples run through `forge check` in a temporary repository; guard examples through the guard). A `tool` target's examples are what its audit runs (§11); the test suite does not run them against real tools. A rule with `where` proves only its `match` examples without the types engine. A check example whose tool or builtin is not available is reported as skipped, read from the run's notes, never from its text.
+Built-in packs prove their rules by their examples in Forge's test suite: every `match` example triggers the rule and no `no_match` example does (ast-grep and grep examples; check examples run through `forge check` in a temporary repository; guard examples through the guard). For a check, advice triggers a `match` example (a duplicate that is advice at Stop), while a `no_match` example fails only on a finding that fails the check: one that is advice and not a failure (a new public setting `forge_condor` cannot prove unused) passes. A `tool` target's examples are what its audit runs (§11); the test suite does not run them against real tools. A rule with `where` proves only its `match` examples without the types engine. A check example whose tool or builtin is not available is reported as skipped, read from the run's notes, never from its text.
 
 ### 6.6 Content lints
 
-Loading never fails on these; `forge packs lint` prints them and exits 1 when there are any, and the built-in packs' tests require none. The agent-facing text of a rule is its `description`, `review` and guard `reason`s; of a pack, its `context` items' `text`.
+Loading never fails on these; `forge packs lint` prints them and exits 1 when there are any, and the built-in packs' tests require none. The agent-facing text of a rule is its `description`, `review` and guard `reason`s; of a pack, its `context` items' `text`; of a capability, its `description` and `text` (§20.1).
 
 | Lint | Finds |
 |---|---|
 | `cut-by-comment` | an unquoted agent-facing scalar followed by ` #` on its last line: YAML read the rest as a comment |
 | `grep-scope` | a grep target (whose pattern spells letters) with no `scope.files` and language `any`, or whose `scope.files` reach Markdown or docs |
-| `forge-internals` | agent-facing text naming Forge or its internals: `.forge`, `check.sh`, `forge.yaml`, `forge.lock`, `forge apply\|diff\|check\|status\|hook`, `claude-forge`, `FORGE_*` variables, `forge-state`, `models.tsv`, `accept:`, the word `Forge` |
+| `forge-internals` | agent-facing text naming Forge or its internals: `.forge`, `check.sh`, `forge.yaml`, `forge.lock`, `forge apply\|diff\|check\|status\|hook`, `claude-forge` (but the phrase `claude-forge use`, §1.6), `FORGE_*` variables, `forge-state`, `models.tsv`, `accept:`, the word `Forge` |
 | `enforcement-claim` | context text claiming a tool enforces the norm ("is rejected by", "rejects", "is linted by", …), or describing enforcement instead of the norm ("is rejected", "are rejected"): false wherever the tool is not installed; the text states the norm ("Queries use `select()`, not `session.query()`") |
 | `enforcement-limit` | agent-facing text about what is not checked ("is not checked", "not recognised", "not checked by") |
 | `advice-prefix` | a description starting with `Advice`: the prefix comes from the mode |
+| `inject-size` | a capability delivered `inject` whose `text` is over 1,500 characters: it goes in every prompt that selects it (§20.5) |
+| `relevant-statement` | a capability's `relevant` statement that spans lines or is negated (`not`, `no`, `never`, `without`, `n't`, …): the capability engine reads one positive statement about the task |
+| `threshold-examples` | a capability `threshold` set without both `examples.selected` and `examples.not_selected` to show it |
+| `duplicate-relevant` | a capability `relevant` statement another capability has too (case, spacing and the final stop aside), across packs: both would be selected for the same tasks |
 
 ### 6.7 Example
 

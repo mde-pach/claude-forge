@@ -5,9 +5,9 @@
 Packs form a tree: **language first, then package, then sub-package** (`typescript` → `typescript/nextjs` → `typescript/nextjs/react`). The same package can appear under several parents with different rules (`typescript/nextjs/react`, `typescript/astro/react`). Packs not tied to a language are roots of their own (`safety`, `code`, `docs`, `secrets`, `git`, …). §13 lists every built-in pack.
 
 - The built-in packs are the repository's `packs/` directory, embedded in the binary at build time (`include_dir!`) and parsed at run time. The binary's version therefore pins the built-in set.
-- Local packs (`.forge/packs/`) and local rules (`.forge/rules/`) go through the same loader (§5.6).
+- Local packs (`.forge/packs/`), local rules (`.forge/rules/`) and local capabilities (`.forge/capabilities/`, §20.1) go through the same loader (§5.6).
 - The YAML reader is strict: anchors, aliases, custom tags and duplicate keys are rejected. Scalars follow YAML's core schema.
-- Each file is validated against its JSON Schema (`schemas/pack.schema.json`, `rule.schema.json`, `project.schema.json`, generated from the Rust model), then by checks a schema cannot express (§6.3). A file that fails is an error that stops the command, naming the file.
+- Each file is validated against its JSON Schema (`schemas/pack.schema.json`, `rule.schema.json`, `capability.schema.json`, `forge.schema.json`, generated from the Rust model), then by checks a schema cannot express (§6.3). A file that fails is an error that stops the command, naming the file.
 - The content lints (§6.6) do not stop loading. `forge packs lint` reports them; the built-in packs must have none.
 - A parsed tree is cached under `<cache>/packs/` (MessagePack), keyed by a hash of its inputs and of the build. Built-in and local trees are cached separately. A missing, stale or corrupt entry is reparsed and rewritten; the cache never changes what is loaded.
 
@@ -18,10 +18,11 @@ packs/<path>/                   (or .forge/packs/<path>/)
 ├── pack.yaml
 ├── rules/<name>.yaml           rule id: <path>/<name>
 ├── init/                       optional: templates forge init creates (§3.2)
+├── capabilities/<name>.yaml    optional: capability id <path>/<name> (§20)
 └── <child>/                    optional child packs (a directory with a pack.yaml)
 ```
 
-`rules` and `init` are reserved names; any other sub-directory must be a child pack. A pack's `id` equals its path in the tree, and each rule's `id` equals `<pack id>/<file name>`. A `context.md` file is refused: a pack's context is its `pack.yaml` `context:` list.
+`rules`, `init` and `capabilities` are reserved names; any other sub-directory must be a child pack. A pack's `id` equals its path in the tree, and each rule's `id` equals `<pack id>/<file name>`. A `context.md` file is refused: a pack's context is its `pack.yaml` `context:` list.
 
 ```yaml
 id: string                  # the pack's path in the tree: ^seg(/seg)*$, seg = ^[a-z][a-z0-9-]*$
@@ -67,7 +68,7 @@ A root pack is active when it is detected; a child pack is active when its paren
 | `sources_any` | A source file of the project's own matches a glob (below). |
 | `facts_any` | A named fact (§5.4) has one of the values. |
 
-- **What detection reads.** The file list is git's: tracked files and untracked files that are not ignored (`git ls-files --cached --others --exclude-standard`), so ignored directories never count. `content_any` and `yaml_keys` read file contents only for packs that use them, and only files of at most 1 MiB.
+- **What detection reads.** The file list is git's: tracked files and untracked files that are not ignored (`git ls-files --cached --others --exclude-standard`), so ignored directories never count. A glob's wildcards (`*`, `**`, `?`) behave as a shell's (`ls *`): they never step into a hidden directory (a name starting with `.`: `.forge/`, `.claude/`, `.devcontainer/`) nor into installed dependencies, an environment or someone else's code left unignored (`node_modules`, `venv`, `virtualenv`, `site-packages`, `dist-packages`, `vendor`, `vendored`, `_vendor`, `third_party`, `third-party`, `__pycache__`, `*.egg-info`), and never name a hidden file. A glob reaches one only by naming it as a segment of its own: `.github/workflows/*.yml` reaches `.github/`, `.env.*` reaches `.env.local`, while `**/compose*.yaml` reaches neither `.forge/rules/compose-ports.yaml` nor `venv/lib/…/compose.yaml`, and `**/Dockerfile` does not reach `.devcontainer/Dockerfile`. `build/`, `dist/` and `env/` stay reachable: they can hold the project's own config (`build/package/Dockerfile`). This holds for `files_any`, `content_any`, `yaml_keys` and `sources_any`, and for the `files` of a context item's or a capability's `when`. A copy in the outside mirror (`_outside/<absolute path>`, §8.6) is judged by its file name alone: the rules follow the agent wherever it writes, a hidden directory included (`/tmp/.x/probe.py`). `content_any` and `yaml_keys` read file contents only for packs that use them, and only files of at most 1 MiB.
 - **Dependencies.** npm: `package.json` `dependencies`, `devDependencies`, `optionalDependencies`, `peerDependencies`, and the package manager it pins (`packageManager`, else `devEngines.packageManager`) as a dependency at that version. PyPI: `pyproject.toml` `[project] dependencies`, `optional-dependencies`, `[dependency-groups]`, `[tool.uv] dev-dependencies`, Poetry's dependency tables; `requirements*.txt` at the top level and `requirements/*.txt`; `Pipfile`. Versions are resolved from the root's lock files (npm: `bun.lock`, `pnpm-lock.yaml`, `yarn.lock`, `package-lock.json`; PyPI: `uv.lock`, `poetry.lock`, `pdm.lock`, `Pipfile.lock`), else the lowest declared version. Ranges use npm semver syntax; a version that cannot be read (`workspace:*`, a URL) satisfies every range.
 - **Libraries.** A Python library is a `[project]` with a `name` and a `[build-system]`, no `scripts` or `gui-scripts`, no `manage.py`, no `Private ::` classifier, and evidence of publishing (classifiers, or CI that uploads to PyPI). An npm library is a named, non-private package that exports an API (`exports`, or `main`/`module` with `types`/`typings`/`files`) and is published (`publishConfig`, or CI that publishes to npm). CI evidence is read from `.github/workflows/*.y*ml` and `.gitlab-ci.yml` (`pypa/gh-action-pypi-publish`, `uv|poetry|hatch|flit|pdm publish`, `twine upload`; `npm|pnpm|bun publish`, `yarn [npm] publish`, `changesets/action`, `semantic-release`, `JS-DevTools/npm-publish`) and from `.changeset/config.json`.
 - **Sources.** A file counts for `sources_any` when no directory on its path is `node_modules`, `.venv`, `venv`, `.env`, `env`, `virtualenv`, `site-packages`, `dist-packages`, `vendor`, `vendored`, `_vendor`, `third_party`, `third-party`, `build`, `dist`, `.tox`, `.nox`, `.eggs`, `__pycache__`, `.mypy_cache`, `.git` or `*.egg-info`, it is not under `.forge/` or `.claude/`, and it is not a generated protobuf module (`*_pb2.py`, `*_pb2_grpc.py`). It detects a project by its own source files when it has no packaging file (plain scripts).
@@ -118,7 +119,7 @@ packs:
   add: [pack-id]
   remove: [pack-id]
 disable:
-  - id: <rule-id>
+  - id: <rule-id>           # or a capability id (§20.1)
     reason: string          # required
 accept:                     # findings accepted on purpose, any rule's (§10.5)
   - rule: <rule-id>
@@ -134,20 +135,21 @@ docker:
     not-dependencies: [service]    # compose services run from an image that no test depends on (docker/compose/tests-use-testcontainers)
 ```
 
-- A `disable` naming a rule that is not active is a warning.
+- A `disable` naming a rule that is not active is a warning; one naming a capability is decided with the capabilities (§20.2).
 - `forge.yaml` is an input: `apply` never writes it. It is behind a permission `ask` (§7.2).
 
 ### 5.6 Local packs and rules
 
 - `.forge/packs/<id>/` holds local packs, laid out as built-in packs are (§5.2). A local pack's id may not be a built-in pack's id: `pack id "<id>" is a built-in pack's; a local pack needs an id of its own`.
 - `.forge/rules/<name>.yaml` holds standalone rules. A local rule whose `id` equals an active pack rule's `id` replaces it entirely. A local rule is kept when its pack is active or is not a known pack at all; one for a known pack that is not active is ignored, with the warning `<file>: pack "<pack>" is not active here; rule <id> is ignored`.
-- Local packs and rules are inputs, behind the permission `ask` on `Edit(.forge/**)` (§7.2). They are validated and linted as built-in ones are, by every command that loads packs.
+- `.forge/capabilities/<name>.yaml` holds standalone capabilities, which replace and add to the packs' as local rules do (§20.1).
+- Local packs, rules and capabilities are inputs, behind the permission `ask` on `Edit(.forge/**)` (§7.2). They are validated and linted as built-in ones are, by every command that loads packs.
 
 ### Tests
 
 - Strict YAML, schemas, layout, local packs and rules, the cache: `crates/forge-packs/tests/loading.rs`, `crates/forge-packs/tests/schemas.rs`, `crates/forge-packs/src/yaml.rs` (unit).
 - Lints: `crates/forge-packs/tests/lints.rs`, `crates/forge-packs/src/lint.rs` (unit).
-- Detection kinds, dependencies, `forge.yaml` add/remove and its warnings, workspaces, libraries and publishing evidence, vendored directories: `crates/forge-detect/tests/spec_inputs.rs`; `crates/forge-detect/src/*.rs` (unit); the generator samples in `crates/forge-cli/tests/apply.rs`.
+- Detection kinds, dependencies, `forge.yaml` add/remove and its warnings, workspaces, libraries and publishing evidence, vendored directories, wildcards never reaching hidden or environment directories: `crates/forge-detect/tests/spec_inputs.rs` (`wildcards_never_reach_hidden_or_environment_directories`), `crates/forge-detect/src/facts.rs` (unit, `wildcards_reach_hidden_and_vendored_directories_only_by_name`); `crates/forge-detect/src/*.rs` (unit); the generator samples in `crates/forge-cli/tests/apply.rs`.
 - `forge.yaml` validation, local packs' context, `tool_off`: `crates/forge-cli/tests/spec_cli.rs`.
 - `python.pm`, `python.requirements`, `js.pm` and `js.yarn`: `crates/forge-detect/src/pm.rs::python_pm_table`, `::js_pm_cases`, `::yarn_lines` (unit); `crates/forge-detect/tests/spec_inputs.rs::package_manager_facts`, `::one_package_manager_pack_follows_js_pm`.
 - Context items and `when`: `crates/forge-render/tests/context.rs`, `crates/forge-render/tests/builtin_context.rs`.

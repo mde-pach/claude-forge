@@ -9,11 +9,13 @@ export type Piece =
   | "context"
   | "session-start"
   | "turn-start"
+  | "capabilities"
   | "guard"
   | "permission"
   | "sandbox"
   | "post-edit"
   | "typecheck"
+  | "batch"
   | "stop"
   | "session-end"
   | "commit"
@@ -26,6 +28,7 @@ export const PIECES: Record<Piece, { label: string; at: string; infra?: true }> 
   "session-start": { label: "hook session-start", at: "SessionStart", infra: true },
   context: { label: ".claude/rules/forge-*.md", at: "InstructionsLoaded" },
   "turn-start": { label: "hook user-prompt-submit (snapshot)", at: "UserPromptSubmit", infra: true },
+  capabilities: { label: "hook user-prompt-submit (capabilities)", at: "UserPromptSubmit" },
   guard: { label: "hook pre-tool-use (guard)", at: "PreToolUse" },
   "bash-snapshot": { label: "hook pre-tool-use (snapshot)", at: "PreToolUse", infra: true },
   permission: { label: "permission rules", at: "PermissionRequest" },
@@ -33,6 +36,7 @@ export const PIECES: Record<Piece, { label: string; at: string; infra?: true }> 
   sandbox: { label: "sandbox", at: "tool executes" },
   "post-edit": { label: "hook post-tool-use", at: "PostToolUse · PostToolUseFailure (Bash)" },
   typecheck: { label: "hook post-tool-use-typecheck (async)", at: "PostToolUse · PostToolUseFailure (Bash)" },
+  batch: { label: "hook post-tool-batch (the edits' findings)", at: "PostToolBatch" },
   stop: { label: "hook stop → forge check", at: "Stop" },
   "session-end": { label: "hook session-end", at: "SessionEnd", infra: true },
   commit: { label: "pre-commit → forge check --changed", at: "git commit" },
@@ -79,7 +83,7 @@ export const FLOW: Row[] = [
   { ev: "SessionStart", sub: "startup · resume · clear · compact · fork", pieces: ["session-start"], core: true },
   { ev: "InstructionsLoaded", sub: "CLAUDE.md and .claude/rules loaded", pieces: ["context"] },
   { open: "turn", label: "per turn · each prompt" },
-  { ev: "UserPromptSubmit", sub: "your prompt, before Claude sees it", pieces: ["turn-start"], core: true },
+  { ev: "UserPromptSubmit", sub: "your prompt, before Claude sees it", pieces: ["turn-start", "capabilities"], core: true },
   { ev: "UserPromptExpansion", sub: "slash command expands to a prompt" },
   { open: "retry" },
   { open: "loop", label: "agentic loop · each tool call" },
@@ -107,7 +111,7 @@ export const FLOW: Row[] = [
   },
   { ev: "PostToolUse", sub: "after the tool succeeds", pieces: ["post-edit", "typecheck"], core: true },
   { ev: "PostToolUseFailure", sub: "after the tool fails · Bash may have changed files", pieces: ["post-edit", "typecheck"] },
-  { ev: "PostToolBatch", sub: "parallel calls resolved" },
+  { ev: "PostToolBatch", sub: "parallel calls resolved", pieces: ["batch"] },
   { close: "loop" },
   { ev: "Stop", sub: "Claude finishes responding", pieces: ["stop"], core: true },
   { close: "retry" },

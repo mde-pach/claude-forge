@@ -30,6 +30,7 @@ function sidebar(): SidebarItem[] {
         { label: "Getting started", link: "/guide/getting-started/" },
         { label: "Configuration", link: "/guide/configuration/" },
         { label: "User level", link: "/guide/user-level/" },
+        { label: "Capabilities", link: "/guide/capabilities/" },
       ],
     },
     {
@@ -55,6 +56,7 @@ function sidebar(): SidebarItem[] {
           roots.filter((p) => p.level === "user").map((p) => p.id),
         ),
         { label: "All rules", link: "/packs/rules/" },
+        { label: "All capabilities", link: "/packs/capabilities/" },
       ],
     },
     {

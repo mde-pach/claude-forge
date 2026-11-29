@@ -1,0 +1,22 @@
+---
+// One page per capability, under All capabilities.
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import CapabilityPage from "../../../components/CapabilityPage.astro";
+import { leaf, packs, REPO_URL } from "../../../lib/data";
+import { ITEMS } from "../../../sessions/data.js";
+
+export function getStaticPaths() {
+  return [...packs().values()].flatMap((pack) => (pack.capabilities ?? []).map((capability) => ({ params: { id: capability.id }, props: { capability } })));
+}
+
+const { capability } = Astro.props;
+const headings = [
+  { depth: 2, slug: "when-claude-gets-it", text: "When Claude gets it" },
+  ...(ITEMS.some((x: { id: string }) => x.id === capability.id) ? [{ depth: 2, slug: "in-a-session", text: "In a session" }] : []),
+  ...(capability.examples ? [{ depth: 2, slug: "examples", text: "Examples" }] : []),
+];
+---
+
+<StarlightPage frontmatter={{ title: leaf(capability.id), description: capability.description, editUrl: `${REPO_URL}/edit/main/packs/${capability.file}` }} headings={headings}>
+  <CapabilityPage capability={capability} />
+</StarlightPage>

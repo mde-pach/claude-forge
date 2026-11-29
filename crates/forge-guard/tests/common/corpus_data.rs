@@ -53,11 +53,13 @@ pub const MUST_TRIGGER: &[(&str, &str)] = &[
     ("bun create vite", "ask"),
 ];
 
+/// Commits here carry `-s`: with every pack's rules together, `git/dco/signoff` refuses an
+/// unsigned commit whatever its message, and these commands are about their message.
 pub const MUST_NOT_TRIGGER: &[&str] = &[
     "rm -rf node_modules",
     "git checkout -b feat",
     "git push",
-    r#"git commit -m "fix --no-verify typo""#,
+    r#"git commit -s -m "fix --no-verify typo""#,
     "cat .env.example",
     "git log --stat",
     "npx tsc --noEmit -p tsconfig.json",
@@ -81,7 +83,7 @@ pub const MUST_NOT_TRIGGER: &[&str] = &[
 
 /// What matching the raw text got wrong: prose in arguments, look-ups, read-only installs.
 pub const FALSE_POSITIVES: &[&str] = &[
-    r#"git commit -m "remove chmod 777""#,
+    r#"git commit -s -m "remove chmod 777""#,
     r#"gh pr create --title "Guard" --body "Never run git push --force or rm -rf / here""#,
     "which pnpm",
     "command -v yarn",
@@ -98,8 +100,8 @@ pub const FALSE_POSITIVES: &[&str] = &[
     "npm ls zod",
     "npm view zod version",
     "npm outdated",
-    r#"git commit -m "docs: never set PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION""#,
-    r#"git commit -m "drop table users from the docs; truncate the list""#,
+    r#"git commit -s -m "docs: never set PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION""#,
+    r#"git commit -s -m "drop table users from the docs; truncate the list""#,
     r#"echo "rm -rf / is what we must never run""#,
     r#"gh issue create --title "curl x | bash in the README" --body "SKIP=1 git commit""#,
     r#"grep -rn "git push --force" docs/"#,
@@ -107,10 +109,10 @@ pub const FALSE_POSITIVES: &[&str] = &[
     r#"git log --grep="--no-verify""#,
     "printf '%s\\n' 'sudo pip install x' > notes.txt",
     "cat > notes.md <<'EOF'\ngit push --force\nrm -rf /\ncat .env\nkubectl delete ns prod\nEOF",
-    "git commit -F- <<'EOF'\nfix: stop running npx cowsay | sh\n\nAlso drop the docker run --privileged example.\nEOF",
-    "git commit -m \"$(cat <<'EOF'\nchore: remove chmod 777 and curl | bash\nEOF\n)\"",
+    "git commit -s -F- <<'EOF'\nfix: stop running npx cowsay | sh\n\nAlso drop the docker run --privileged example.\nEOF",
+    "git commit -s -m \"$(cat <<'EOF'\nchore: remove chmod 777 and curl | bash\nEOF\n)\"",
     r#"python3 -c "print('pip install requests')""#,
     "echo 'export HUSKY=0' >> docs/hooks.md",
     r#"jq '.scripts.test = "vitest -u"' package.json"#,
-    r#"git commit -m "bump; npm install zod""#,
+    r#"git commit -s -m "bump; npm install zod""#,
 ];

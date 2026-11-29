@@ -1,11 +1,13 @@
 ---
+// A pack's page: an index of its rules (grouped by who checks them), capabilities and sub-packs. Each rule and
+// capability has its own page; what most rules share is said once, at the top.
 import { readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import LifecycleSchema from "../../components/LifecycleSchema.astro";
-import RuleCard from "../../components/RuleCard.astro";
-import { detectChips, leaf, lineage, markdown, packs, packUrl, REPO_URL, ROOT, ruleAnchor, whenChips } from "../../lib/data";
-import { contextEvents, ruleLifecycle } from "../../lib/lifecycle";
+import StepStrip from "../../components/StepStrip.astro";
+import { capabilityUrl, detectChips, leaf, lineage, markdown, packs, packUrl, REPO_URL, ROOT, ruleUrl, whenChips } from "../../lib/data";
+import type { LifecycleEvent } from "../../lib/lifecycle";
+import { difference, firstSentence, groups, isUsual } from "../../lib/rulepages";
 
 export function getStaticPaths() {
   return [...packs().keys()].map((id) => ({ params: { id } }));
@@ -15,20 +17,32 @@ const all = packs();
 const pack = all.get(Astro.params.id!)!;
 const chain = lineage(all, pack.id);
 const context = pack.context ?? [];
-// the pack's context and every rule's events, for the schema
-const schemaEvents = [
-  ...contextEvents(pack).map((event) => ({ event, who: "context" })),
-  ...pack.rules.flatMap((rule) => ruleLifecycle(rule).map((event) => ({ event, who: leaf(rule.id) }))),
-];
+const capabilities = pack.capabilities ?? [];
 const detect = pack.level === "user" ? [] : detectChips(pack.detect);
 const initDir = pack.initDir ? join(ROOT, "packs", pack.initDir) : undefined;
 const initFiles = (dir: string): string[] =>
   readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? initFiles(join(dir, f)) : [relative(initDir!, join(dir, f))]));
 const contextFile = `.claude/rules/forge-${pack.id.replaceAll("/", "-")}.md`;
+const grouped = groups(pack.rules);
+const usual = pack.rules.filter(isUsual).length;
+const showUsual = pack.rules.length > 1 && usual * 2 >= pack.rules.length;
+const USUAL: LifecycleEvent[] = [
+  { step: "edit", effect: "feedback", text: "" },
+  { step: "stop", effect: "blocks", text: "" },
+  { step: "commit", effect: "blocks", text: "" },
+  { step: "ci", effect: "blocks", text: "" },
+];
+const count = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const contents = [
+  ...(pack.rules.length ? [count(pack.rules.length, "rule")] : []),
+  ...(capabilities.length ? [count(capabilities.length, "capability").replace("capabilitys", "capabilities")] : []),
+  ...(pack.children.length ? [count(pack.children.length, "sub-pack")] : []),
+];
 const headings = [
-  { depth: 2, slug: "what-it-does", text: "What it does" },
+  ...grouped.map((g) => ({ depth: 2, slug: g.id, text: g.title })),
+  ...(capabilities.length ? [{ depth: 2, slug: "capabilities", text: "Capabilities" }] : []),
+  ...(pack.children.length ? [{ depth: 2, slug: "sub-packs", text: "Sub-packs" }] : []),
   ...(context.length ? [{ depth: 2, slug: "context", text: "Context" }] : []),
-  ...pack.rules.map((x) => ({ depth: 2, slug: ruleAnchor(x.id), text: leaf(x.id) })),
 ];
 ---
 
@@ -40,33 +54,27 @@ const headings = [
 
   <dl class="forge-props">
     <div>
-      <dt>Level</dt>
-      <dd><span class="forge-chip">{pack.level === "user" ? "user (~/.claude)" : "project"}</span></dd>
-    </div>
-    <div>
       <dt>Active when</dt>
       <dd>
-        {pack.level === "user" && <span class="forge-chip">forge apply --user</span>}
-        {pack.parent && <a class="forge-chip forge-chip--link" href={packUrl(pack.parent)}>{pack.parent} active</a>}
-        {pack.parent && detect.length > 0 && <span class="forge-and">and any of</span>}
-        {!pack.parent && detect.length > 1 && <span class="forge-and">any of</span>}
-        {detect.map((d) => <span class="forge-chip forge-chip--in">{d}</span>)}
-        {pack.level === "project" && !detect.length && <span class="forge-chip">added in forge.yaml</span>}
+        {pack.level === "user" && <>you run <code>forge apply --user</code>: it is on for all your projects</>}
+        {pack.parent && <>the <a href={packUrl(pack.parent)}>{pack.parent}</a> pack is{detect.length > 0 && ", and "}</>}
+        {detect.length > 0 && <>the project has {detect.map((d, i) => <>{i > 0 && ", or "}<code>{d}</code></>)}</>}
+        {pack.level === "project" && !pack.parent && !detect.length && <>it is added in <code>forge.yaml</code></>}
       </dd>
     </div>
-    {
-      pack.children.length > 0 && (
-        <div>
-          <dt>Sub-packs</dt>
-          <dd>{pack.children.map((c) => <a class="forge-chip forge-chip--link" href={packUrl(c)}>{leaf(c)}</a>)}</dd>
-        </div>
-      )
-    }
     {
       pack.requires.length > 0 && (
         <div>
           <dt>Requires</dt>
-          <dd>{pack.requires.map((c) => <a class="forge-chip forge-chip--link" href={packUrl(c)}>{c}</a>)}</dd>
+          <dd>{pack.requires.map((c, i) => <>{i > 0 && ", "}<a href={packUrl(c)}>{c}</a></>)}</dd>
+        </div>
+      )
+    }
+    {
+      contents.length > 0 && (
+        <div>
+          <dt>Contains</dt>
+          <dd>{contents.join(" · ")}</dd>
         </div>
       )
     }
@@ -76,16 +84,63 @@ const headings = [
     </div>
   </dl>
 
-  <h2 id="what-it-does">What it does</h2>
   {
-    schemaEvents.length ? (
-      <LifecycleSchema variant="pack" events={schemaEvents} />
-    ) : (
-      <p>This pack has no rules or context of its own; its sub-packs do the work.</p>
+    showUsual && (
+      <div class="forge-usual">
+        <p><strong>How these rules act, unless a row says otherwise.</strong> Claude hears about a problem right after the edit; the same problem blocks Stop, the commit and CI. True for {usual} of {pack.rules.length}.</p>
+        <StepStrip events={USUAL} />
+      </div>
     )
   }
-  <p class="forge-meta">Claude Code's lifecycle, with the Forge pieces this pack uses lit up; each badge counts the rules acting there (hover a piece for the list). Each rule's section below shows the same schema for that rule alone.</p>
-  {initDir && <p><code>forge init</code> also creates these files when missing: {initFiles(initDir).map((f, i) => <>{i > 0 && ", "}<code>{f}</code></>)}.</p>}
+
+  {
+    grouped.map((g) => (
+      <section class="forge-group">
+        <h2 id={g.id}>{g.title} <span class="forge-count">{g.rules.length}</span></h2>
+        <p class="forge-meta">{g.about}</p>
+        <ul class="forge-rows">
+          {g.rules.map((r) => {
+            const d = difference(r);
+            return (
+              <li>
+                <a class="forge-row-name" href={ruleUrl(r.id)}>{leaf(r.id)}</a>
+                <span class="forge-row-desc">{firstSentence(r.description)}</span>
+                <span class="forge-row-tag" data-effect={d?.effect}>{d?.text}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    ))
+  }
+
+  {
+    capabilities.length > 0 && (
+      <section class="forge-group">
+        <h2 id="capabilities">Capabilities <span class="forge-count">{capabilities.length}</span></h2>
+        <p class="forge-meta">Procedures Claude gets when the capability engine judges a prompt needs them; they enforce nothing.</p>
+        <ul class="forge-rows">
+          {capabilities.map((c) => (
+            <li>
+              <a class="forge-row-name" href={capabilityUrl(c.id)}>{leaf(c.id)}</a>
+              <span class="forge-row-desc">{firstSentence(c.description)}</span>
+              <span class="forge-row-tag">{c.deliver === "inject" ? "with the prompt" : "on demand"}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  {
+    pack.children.length > 0 && (
+      <section class="forge-group">
+        <h2 id="sub-packs">Sub-packs <span class="forge-count">{pack.children.length}</span></h2>
+        <p class="forge-meta">Each is active only when the project uses that library or tool, and has its own page like this one.</p>
+        <p class="forge-subpacks">{pack.children.map((c, i) => <>{i > 0 && " · "}<a href={packUrl(c)}>{leaf(c)}</a></>)}</p>
+      </section>
+    )
+  }
 
   {
     context.length > 0 && (
@@ -94,11 +149,7 @@ const headings = [
         <p>Written to <code>{contextFile}</code>, which Claude reads; an item with a condition is written only where it holds. Context informs Claude; it never enforces anything.</p>
         {context.map((c) => (
           <div class="forge-context">
-            {c.when && (
-              <p class="forge-meta">
-                Only {whenChips(c.when).map((w) => <span class="forge-chip forge-chip--in">{w}</span>)}
-              </p>
-            )}
+            {c.when && <p class="forge-meta">Only {whenChips(c.when).join(", ")}</p>}
             <Fragment set:html={markdown(c.text)} />
           </div>
         ))}
@@ -106,5 +157,5 @@ const headings = [
     )
   }
 
-  {pack.rules.map((rule) => <RuleCard rule={rule} />)}
+  {initDir && <p><code>forge init</code> also creates these files when missing: {initFiles(initDir).map((f, i) => <>{i > 0 && ", "}<code>{f}</code></>)}.</p>}
 </StarlightPage>

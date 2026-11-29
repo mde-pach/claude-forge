@@ -1,0 +1,22 @@
+---
+// One page per rule, under All rules.
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import RulePage from "../../../components/RulePage.astro";
+import { leaf, packs, REPO_URL } from "../../../lib/data";
+import { ITEMS } from "../../../sessions/data.js";
+
+export function getStaticPaths() {
+  return [...packs().values()].flatMap((pack) => pack.rules.map((rule) => ({ params: { id: rule.id }, props: { rule, pack } })));
+}
+
+const { rule, pack } = Astro.props;
+const headings = [
+  { depth: 2, slug: "when-it-acts", text: "When it acts" },
+  ...(ITEMS.some((x: { id: string }) => x.id === rule.id) ? [{ depth: 2, slug: "in-a-session", text: "In a session" }] : []),
+  ...(rule.examples ? [{ depth: 2, slug: "examples", text: "Examples" }] : []),
+];
+---
+
+<StarlightPage frontmatter={{ title: leaf(rule.id), description: rule.description, editUrl: `${REPO_URL}/edit/main/packs/${rule.file}` }} headings={headings}>
+  <RulePage rule={rule} pack={pack} />
+</StarlightPage>

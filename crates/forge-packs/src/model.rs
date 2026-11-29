@@ -39,6 +39,13 @@ macro_rules! vocabulary {
 vocabulary!(Level { User = "user", Project = "project" });
 vocabulary!(Language { Python = "python", Typescript = "typescript", Tsx = "tsx", Yaml = "yaml", Any = "any" });
 vocabulary!(Decision { Deny = "deny", Ask = "ask" });
+vocabulary!(
+    /// Where a permission target is decided: Claude Code's settings (an entry in
+    /// `permissions.<decision>`, which holds even when Forge does not run, and gives the agent no
+    /// reason), or Forge's PreToolUse hook (the agent reads the rule's reason).
+    #[derive(Default)]
+    PermissionVia { #[default] Settings = "settings", Hook = "hook" }
+);
 vocabulary!(Ecosystem { Pypi = "pypi", Npm = "npm" });
 vocabulary!(
     /// check.sh's stages, in the order it runs them (§10.1).
@@ -60,8 +67,9 @@ vocabulary!(
         EphemeralExec = "ephemeral-exec",
         /// A command that adds a named package (read-only and lock-file installs pass).
         PackageAdd = "package-add",
-        /// pip into the project's environment where the project's packages are uv's, or
-        /// where it has no packaging yet.
+        /// Packages put into the project's environment around its package manager (pip,
+        /// another manager, conda, a hand-made virtualenv), or pip where it declares no
+        /// packaging yet.
         PythonPm = "python-pm",
         /// A `git checkout` / `git restore` that discards paths holding uncommitted changes
         /// from before the turn (the person's work), or run when the turn is not known.
@@ -73,15 +81,16 @@ vocabulary!(
 
 impl GuardCheck {
     /// The decision a guard target with this check takes, from what the check finds: a package
-    /// added or fetched to run may be the task's (the person, or a reviewer, decides: `ask`); pip
-    /// in a uv or unpackaged project always has the right command to use instead (`deny`, which
-    /// names it); another JavaScript package manager may be what the person wants (`ask`);
+    /// added or fetched to run may be the task's (the person, or a reviewer, decides: `ask`);
+    /// another way into the project's packages than its package manager, Python or JavaScript,
+    /// always has the right command to use instead (`deny`, whose reason names it, so the agent
+    /// corrects itself without a prompt; a person who wants to switch managers runs it);
     /// discarding the person's own uncommitted work cannot be undone (`deny`: the rule's `ask`
     /// target takes what the check lets through).
     pub fn decision(self) -> Decision {
         match self {
-            GuardCheck::EphemeralExec | GuardCheck::PackageAdd | GuardCheck::JsPm => Decision::Ask,
-            GuardCheck::PythonPm | GuardCheck::PreTurnChanges => Decision::Deny,
+            GuardCheck::EphemeralExec | GuardCheck::PackageAdd => Decision::Ask,
+            GuardCheck::PythonPm | GuardCheck::JsPm | GuardCheck::PreTurnChanges => Decision::Deny,
         }
     }
 }
@@ -232,6 +241,104 @@ pub struct ContextWhen {
     pub packs: Vec<String>,
 }
 
+vocabulary!(
+    /// How a selected capability reaches the agent (§20.5): its text in the prompt's context
+    /// (`inject`), or one line naming the command that prints it (`on-demand`). The file
+    /// decides, never the engine; later kinds are added here.
+    Deliver { Inject = "inject", OnDemand = "on-demand" }
+);
+
+/// What a capability needs on this machine to be offered here (§20.2, gate 2).
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CapabilityNeeds {
+    /// Tools Forge pins (§17.2), each provisioned on this machine.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(extend("uniqueItems" = true), inner(length(min = 1)))]
+    pub tools: Vec<String>,
+}
+
+/// Prompts the capability engine is expected to select it for, and not to: its tests, run
+/// against the real engine only when opted in (§20.8).
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CapabilityExamples {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(inner(length(min = 1)))]
+    pub selected: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(inner(length(min = 1)))]
+    pub not_selected: Vec<String>,
+}
+
+/// The selection threshold when a capability sets none (§20.3).
+pub const DEFAULT_THRESHOLD: f64 = 0.7;
+
+/// A capability (§20): something the agent is able to use or should use, given to it only when
+/// the task at hand needs it. It enforces nothing and grants nothing. Its file as written plus
+/// what loading adds (file, hash, origin, pack).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(title = "capability", extend("$id" = "forge:capability"))]
+pub struct Capability {
+    #[schemars(pattern(r"^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)+$"))]
+    pub id: String,
+    /// One line, for the agent: what it is and what it is for.
+    #[schemars(pattern(r"^[^\n\t]+$"))]
+    pub description: String,
+    /// Statements about the task, read by the capability engine, never by the agent: any one
+    /// that holds selects the capability.
+    #[schemars(length(min = 1), inner(length(min = 1)))]
+    pub relevant: Vec<String>,
+    /// The engine's value at or above which a statement holds; 0.7 when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(range(min = 0.0, max = 1.0))]
+    pub threshold: Option<f64>,
+    pub deliver: Deliver,
+    /// What the agent gets.
+    #[schemars(length(min = 1))]
+    pub text: String,
+    /// Exactly a context item's `when` (§5.4): repository facts only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub when: Option<ContextWhen>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub needs: Option<CapabilityNeeds>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub examples: Option<CapabilityExamples>,
+    // ---- added by the loader
+    /// The capability file: below the built-in packs root, or relative to the repository.
+    #[serde(default)]
+    #[schemars(skip)]
+    pub file: String,
+    /// sha256 (hex) of the file's bytes.
+    #[serde(default)]
+    #[schemars(skip)]
+    pub hash: String,
+    #[serde(default)]
+    #[schemars(skip)]
+    pub origin: Origin,
+    /// Pack id: the id without its last segment.
+    #[serde(default)]
+    #[schemars(skip)]
+    pub pack: String,
+}
+
+impl Capability {
+    /// The id's last segment: the name the agent uses.
+    pub fn name(&self) -> &str {
+        self.id.rsplit_once('/').map_or(&self.id, |(_, n)| n)
+    }
+
+    pub fn threshold(&self) -> f64 {
+        self.threshold.unwrap_or(DEFAULT_THRESHOLD)
+    }
+
+    /// The pinned tools it needs.
+    pub fn tools(&self) -> &[String] {
+        self.needs.as_ref().map_or(&[], |n| &n.tools)
+    }
+}
+
 /// A pack: `pack.yaml` plus what loading adds (its place in the tree, its rules).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -272,6 +379,10 @@ pub struct Pack {
     #[serde(default)]
     #[schemars(skip)]
     pub rules: Vec<Rule>,
+    /// Its `capabilities/*.yaml` (§20.1).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(skip)]
+    pub capabilities: Vec<Capability>,
     /// Built-in packs leave it out of the dump.
     #[serde(default, skip_serializing_if = "PackSource::is_builtin")]
     #[schemars(skip)]
@@ -459,7 +570,8 @@ pub struct AstGrepTarget {
     pub constraints: Option<Map<String, Value>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub utils: Option<Map<String, Value>>,
-    /// Engine capabilities on metavariables (§15.1); `forbid` and `advise` only.
+    /// Code questions on metavariables, answered by the types engine (§15.1); `forbid` and
+    /// `advise` only.
     #[serde(rename = "where", default, skip_serializing_if = "Option::is_none")]
     #[schemars(extend("minProperties" = 1, "propertyNames" = {"pattern": "^[A-Z][A-Z0-9_]*$"}))]
     pub where_: Option<IndexMap<String, WhereCondition>>,
@@ -512,6 +624,18 @@ pub struct PermissionTarget {
     /// A Claude Code permission rule: `Tool` or `Tool(specifier)`.
     #[schemars(pattern(r"^[A-Za-z]+(\(.+\))?$"))]
     pub rule: String,
+    /// `settings` (the default): an entry in Claude Code's settings. `hook`: Forge's PreToolUse
+    /// hook decides it, for a file tool only, and the agent reads why.
+    #[serde(default, skip_serializing_if = "is_settings")]
+    pub via: PermissionVia,
+    /// The reason for this target, in place of the rule's description (`via: hook` only).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(pattern(r"^[^\n\t]+$"))]
+    pub reason: Option<String>,
+}
+
+fn is_settings(v: &PermissionVia) -> bool {
+    *v == PermissionVia::Settings
 }
 
 /// A guard target: the Bash commands it decides on, by their structure (`command`), by a
