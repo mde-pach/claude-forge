@@ -1,0 +1,15 @@
+---
+// The home page: six requests in one afternoon, plain Claude Code and Forge side by side where they part.
+import "../../sessions/sessions.css";
+---
+
+<section class="not-content fs fs-fork">
+  <h2 class="fs-title" id="with-and-without-forge">Six requests, with and without Forge</h2>
+  <p class="fs-lead">One afternoon in a Next.js shop. Where the two sessions part, the left is plain Claude Code and the right has Forge. Most of the time, Forge says nothing. You send each request.</p>
+  <div data-forge-fork></div>
+</section>
+
+<script>
+  import { mountFork } from "../../sessions/player.js";
+  document.querySelectorAll<HTMLElement>("[data-forge-fork]").forEach((el) => mountFork(el));
+</script>

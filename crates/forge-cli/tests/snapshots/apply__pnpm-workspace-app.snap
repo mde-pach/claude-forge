@@ -1,6 +1,5 @@
 ---
 source: crates/forge-cli/tests/apply.rs
-assertion_line: 234
 expression: s.snapshot()
 ---
 === .claude/rules/forge-code.md
@@ -41,22 +40,7 @@ Type-only imports and re-exports use `import type` / `export type`. `JSON.parse`
       "Edit(.forge/**)",
       "Edit(forge.yaml)",
       "Edit(forge.lock)",
-      "Edit(.claude/rules/forge-*.md)",
-      "Edit(**/biome.json)",
-      "Edit(**/biome.jsonc)",
-      "Edit(**/tsconfig*.json)",
-      "Edit(**/eslint.config.*)",
-      "Edit(**/.oxlintrc.json)",
-      "Edit(**/deno.json)",
-      "Edit(**/deno.jsonc)",
-      "Edit(**/.prettierrc*)",
-      "Edit(**/prettier.config.*)",
-      "Edit(**/pnpm-workspace.yaml)",
-      "Edit(**/.npmrc)",
-      "Edit(**/.yarnrc.yml)",
-      "Edit(**/bunfig.toml)",
-      "Edit(**/turbo.json)",
-      "Edit(**/vitest.config.*)"
+      "Edit(.claude/rules/forge-*.md)"
     ],
     "allow": [
       "Bash(claude-forge use *)",
@@ -243,7 +227,7 @@ Type-only imports and re-exports use `import type` / `export type`. `JSON.parse`
 # Generated file: do not edit.
 forge = "<forge version>"
 claude_code_min = "2.1.295"
-rule_set = "aa75b4aaf774ab05bb863babcfe3187da3b63afabd87869887444d7a31729bfa"
+rule_set = "59b5dbd1a05fd171a4f38dc32aa3ff5e01941f288e071b5fbc00a4a048d148f7"
 
 [rules]
 "code/no-debug-tags-left" = "8979498f322478ae394c2dd584ba35d5e8b6b6f4d939857c8c6e9c056b95d14a"
@@ -274,7 +258,7 @@ rule_set = "aa75b4aaf774ab05bb863babcfe3187da3b63afabd87869887444d7a31729bfa"
 "typescript/array-sort-compare" = "f83c97cb0218f407b3b3fb212225121b8de10ab8329a9288bfce6505acb66cb7"
 "typescript/await-thenable" = "bb7540dd1ea3efa9caa2dae39cf7d439aae5911eaad9e9ee01d84c4d0046ec42"
 "typescript/bounded-retry" = "140ad52a238da932fe6aa674c6cdebf3db335b8b7dc9297d21b5953b3d76b2ed"
-"typescript/config-files" = "b98d7d7059861901460da6a7912e65a2b6c0d6cd85d66954b307e761f750a4e9"
+"typescript/config-files" = "224241c31376cfe206e3deda3f7f6ba9b50fd90988d68eecc66c8f2cde90e06f"
 "typescript/config-ratchet" = "ccc10380e6f70e680355f7e4b317f58ed577d49d251ddeb8c5679c6714b93dbb"
 "typescript/cors-credentials-wildcard" = "e779826c44c3e0c5af614b60821892466df49297cf4c3b651c2ce1ef9831145b"
 "typescript/env-example" = "b7a9b7aaa03651e53d047d638def5800fec492592aacdf3edda118fe2812d8a8"
@@ -317,7 +301,7 @@ rule_set = "aa75b4aaf774ab05bb863babcfe3187da3b63afabd87869887444d7a31729bfa"
 "typescript/no-new-suppressions" = "d52b04fe85396d74e40cd1dbffb33eb8d51825ef18ffb6aa4c04865fe111f4be"
 "typescript/no-non-null-assertion" = "24bf5fb3547ff36667d3886eaebc706fc21a387a18d2f5789156220e65462ce2"
 "typescript/no-object-literal-assertion" = "7324c436b6acce6a07f2441bf1a45d3b0a5e89f2ac0cc92cd1119ed75a8cd241"
-"typescript/no-other-pm" = "8f45aebbecbcec01c40d014e9e268c6c493fc1c8267a6eb5b6e590b57b1bfbf4"
+"typescript/no-other-pm" = "b6e1eaf6cfa7a82eb4a934a1b7c4c07741f3612814c01320ce50df397a1c6894"
 "typescript/no-proto" = "c6f0adc46d66d273c8a812e9f690ee0dd3cab37b5b6e05dc1a939212d217ec41"
 "typescript/no-secrets" = "94ad67cd60030c667e22aa4c097abbb17675fdeb5cf944ffb69a6cde2aab365c"
 "typescript/no-shadow" = "0986c06c38a547a3f05834d1fe8168d10f094f6bd4cfdf07d8b31c445ca5f1c8"
@@ -351,7 +335,7 @@ rule_set = "aa75b4aaf774ab05bb863babcfe3187da3b63afabd87869887444d7a31729bfa"
 "typescript/typecheck" = "123134f88dc9161c8f35ab944a676b3525a9503a47085e947b1e221e62dbb22e"
 "typescript/unchecked-index" = "c8a32a9a463d933695100cbee6ec896fc7bb41bad7d252871fd371ae78801755"
 "typescript/verbatim-imports" = "b0731ddbedb5576baf1a87916537e5e5dff375c563addc184d4bd0c91d3c4bc8"
-"typescript/vitest/config-file" = "abe466390dd426b11ccbd6526a81a8a6ea3a720e06604c84ec0ca0d8c51dd3dd"
+"typescript/vitest/config-file" = "4c29ae64b89d25cf4661baed798eaa1063e3a507984ae27a587fe2091ed791e9"
 "typescript/vitest/no-conditional-expect" = "82067df6f016336af867259f9cc25facaf540764cb2ddc606c8b8fa3e9b602bc"
 "typescript/vitest/no-exit-zero" = "72f80ed3f8f01917969112ce7dc7ad9f2d1217cbdd4decc6aaf6d3945fbdaa80"
 "typescript/vitest/no-fewer-expects" = "024fda235e5a51a89a17228a7c50b20252b0d5754775f6c72c4c336ef06e03c9"
@@ -453,81 +437,6 @@ value = "Edit(forge.lock)"
 file = ".claude/settings.json"
 path = "permissions.ask"
 value = "Edit(.claude/rules/forge-*.md)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/biome.json)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/biome.jsonc)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/tsconfig*.json)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/eslint.config.*)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/.oxlintrc.json)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/deno.json)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/deno.jsonc)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/.prettierrc*)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/prettier.config.*)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/pnpm-workspace.yaml)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/.npmrc)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/.yarnrc.yml)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/bunfig.toml)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/turbo.json)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/vitest.config.*)"
 
 [[settings]]
 file = ".claude/settings.json"

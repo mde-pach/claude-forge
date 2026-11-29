@@ -172,6 +172,15 @@
               "type": "string",
               "description": "A Claude Code permission rule: `Tool` or `Tool(specifier)`.",
               "pattern": "^[A-Za-z]+(\\(.+\\))?$"
+            },
+            "via": {
+              "$ref": "#/$defs/PermissionVia",
+              "description": "`settings` (the default): an entry in Claude Code's settings. `hook`: Forge's PreToolUse\nhook decides it, for a file tool only, and the agent reads why."
+            },
+            "reason": {
+              "type": "string",
+              "description": "The reason for this target, in place of the rule's description (`via: hook` only).",
+              "pattern": "^[^\\n\\t]+$"
             }
           },
           "required": [
@@ -511,6 +520,14 @@
         "ask"
       ]
     },
+    "PermissionVia": {
+      "type": "string",
+      "enum": [
+        "settings",
+        "hook"
+      ],
+      "description": "Where a permission target is decided: Claude Code's settings (an entry in\n`permissions.<decision>`, which holds even when Forge does not run, and gives the agent no\nreason), or Forge's PreToolUse hook (the agent reads the rule's reason)."
+    },
     "OneOrMany3": {
       "anyOf": [
         {
@@ -646,7 +663,7 @@
         {
           "type": "string",
           "const": "python-pm",
-          "description": "pip into the project's environment where the project's packages are uv's, or\nwhere it has no packaging yet."
+          "description": "Packages put into the project's environment around its package manager (pip,\nanother manager, conda, a hand-made virtualenv), or pip where it declares no\npackaging yet."
         },
         {
           "type": "string",

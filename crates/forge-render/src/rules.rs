@@ -324,6 +324,14 @@ fn plan_rule(
                 });
                 st.not_enforced.clear();
             }
+            Target::Permission(p) if p.via == forge_packs::model::PermissionVia::Hook => {
+                // decided by Forge's PreToolUse hook, which gives the agent the reason: a
+                // settings entry would refuse the call first, without it
+                st.enforced.push(format!(
+                    "permission {} {} (PreToolUse hook)",
+                    p.decision, p.rule
+                ));
+            }
             Target::Permission(p) => {
                 out.settings.push(DesiredEntry {
                     entry: SettingsEntry {

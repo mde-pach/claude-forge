@@ -230,7 +230,7 @@ Measured on an Apple M2, 2026-10-29, while other builds ran on the machine (not 
 
 Verified against the Claude Code hooks documentation and, where noted, on real sessions:
 
-- PreToolUse matches every tool except EndConversation, Read, Grep and Glob included. A `permissionDecision: "deny"` reason is shown to Claude; settings `permissions.deny` has no custom reason, which is why the refusals of §9 are hooks.
+- PreToolUse matches every tool except EndConversation, Read, Grep and Glob included. A `permissionDecision: "deny"` reason is shown to Claude; an `"ask"` reason to the person in the permission prompt (in `claude -p`, where nobody answers, Claude reads it in the refusal). Settings `permissions.deny` has no custom reason, which is why the refusals of §9 are hooks. A settings `permissions.deny` entry is applied before PreToolUse hooks: where one matches, Claude reads only "File is in a directory that is denied by your permission settings." and a hook's reason never reaches it (verified on Claude Code 2.1.332 with `claude -p`, an `Edit` denied both ways; with the hook alone, Claude read "PreToolUse:Edit hook error: <reason>"). So a permission target decided by the hook writes no settings entry (§9.6).
 - A synchronous hook's `systemMessage` is shown to the user; an asynchronous hook's goes to Claude.
 - Hook entries accept `timeout`, `onFailure` (`continue` | `block`, Claude Code ≥ 2.1.295) and `asyncRewake` (exit 2 wakes Claude with stderr). On 2.1.284–2.1.294 a guard crash fails open, because exit codes other than 0 and 2 are non-blocking errors.
 - `CLAUDE_ENV_FILE` is given to SessionStart; its `export` lines run before each Bash command.

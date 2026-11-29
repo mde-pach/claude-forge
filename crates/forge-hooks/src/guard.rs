@@ -48,6 +48,10 @@ pub fn pre_tool_use(rt: &Runtime, input: &HookInput, user: bool) -> Output {
             return out;
         }
     }
+    // a permission target decided here, with its reason (`via: hook`)
+    if let Some(out) = file_rule(rt, input, &cwd, user) {
+        return out;
+    }
     if let Some(st) = serena::tool_of(tool) {
         return serena_call(rt, input, &cwd, st, user, mine, checks);
     }
@@ -191,6 +195,99 @@ fn bash(
         }
     }
     answer
+}
+
+/// The file tool a call stands for and the path it names, for the permission targets the hook
+/// decides: the built-in file tools, and Serena's reads and edits of one file (their path relative
+/// to the project root).
+fn file_call(input: &HookInput, cwd: &Path) -> Option<(&'static str, PathBuf)> {
+    if let Some(tool) = serena::tool_of(input.tool()) {
+        let as_tool = match serena::kind(tool) {
+            serena::Kind::Read => "Read",
+            serena::Kind::Edit => "Edit",
+            _ => return None,
+        };
+        let root = git_root(cwd).unwrap_or_else(|| cwd.to_path_buf());
+        let p = input.input_str("relative_path")?;
+        return Some((as_tool, root.join(p)));
+    }
+    let (tool, key) = match input.tool() {
+        "Read" => ("Read", "file_path"),
+        "Edit" => ("Edit", "file_path"),
+        "MultiEdit" => ("MultiEdit", "file_path"),
+        "Write" => ("Write", "file_path"),
+        "NotebookEdit" => ("NotebookEdit", "notebook_path"),
+        "NotebookRead" => ("NotebookRead", "notebook_path"),
+        _ => return None,
+    };
+    let p = Path::new(input.input_str(key)?);
+    Some((
+        tool,
+        if p.is_absolute() {
+            p.to_path_buf()
+        } else {
+            cwd.join(p)
+        },
+    ))
+}
+
+/// A permission target the hook decides (`via: hook`) on a file tool: denied or asked with the
+/// rule's reason, which the agent reads (a settings entry would refuse it without one). The
+/// project's rules at project level, the user-level setup's at user level.
+fn file_rule(rt: &Runtime, input: &HookInput, cwd: &Path, user: bool) -> Option<Output> {
+    let (tool, path) = file_call(input, cwd)?;
+    let project = rt.project(input);
+    let (cache, root) = if user {
+        let lock = rt.user_lock()?;
+        let cache = rules::load(
+            &rt.user_state(),
+            &rules::Source {
+                lock,
+                repo: None,
+                packs_cache: Some(rt.home.packs_dir()),
+            },
+        )?;
+        let root = project
+            .as_ref()
+            .map(|p| p.root.clone())
+            .or_else(|| git_root(cwd))
+            .unwrap_or_else(|| cwd.to_path_buf());
+        (cache, root)
+    } else {
+        let p = project.as_ref()?;
+        (p.rules(&rt.home)?, p.root.clone())
+    };
+    if cache.files.is_empty() {
+        return None;
+    }
+    let home = rt.env.home_dir.as_deref();
+    let path = path.to_string_lossy();
+    let call = forge_packs::permission::Call { tool, path: &path };
+    let hit = |decision: &str| {
+        cache.files.iter().find(|f| {
+            f.decision == decision
+                && forge_packs::permission::FileRule::parse(&f.rule)
+                    .is_some_and(|r| r.matches(call, &root, home))
+        })
+    };
+    if let Some(f) = hit("deny") {
+        return Some(pre_decision("deny", &f.reason));
+    }
+    let f = hit("ask")?;
+    let ask = Ask {
+        rule: &f.id,
+        concern: &f.reason,
+        question: f.review.as_deref(),
+        request: None,
+    };
+    let state = project
+        .as_ref()
+        .map_or_else(|| rt.user_state(), |p| p.state.clone());
+    let session_dir = project.as_ref().map(|p| p.session_dir.clone());
+    Some(
+        review::review_ask(rt, input, &ask, &state, session_dir.as_deref(), cwd)
+            .unwrap_or_else(|| pre_decision("ask", &f.reason)),
+    )
 }
 
 /// Snapshots the working tree before a Bash command, for the PostToolUse checks.

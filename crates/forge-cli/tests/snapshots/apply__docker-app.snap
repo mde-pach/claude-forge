@@ -1,6 +1,5 @@
 ---
 source: crates/forge-cli/tests/apply.rs
-assertion_line: 234
 expression: s.snapshot()
 ---
 === .claude/rules/forge-code.md
@@ -43,15 +42,7 @@ Keystores, private keys and auth files (`*.p12`, `*.pfx`, `*.jks`, `*.key`, `id_
       "Edit(.forge/**)",
       "Edit(forge.yaml)",
       "Edit(forge.lock)",
-      "Edit(.claude/rules/forge-*.md)",
-      "Edit(**/ruff.toml)",
-      "Edit(**/.ruff.toml)",
-      "Edit(**/ty.toml)",
-      "Edit(**/mypy.ini)",
-      "Edit(**/.mypy.ini)",
-      "Edit(**/pyrightconfig.json)",
-      "Write(**/setup.py)",
-      "Write(**/setup.cfg)"
+      "Edit(.claude/rules/forge-*.md)"
     ],
     "allow": [
       "Bash(claude-forge use *)",
@@ -238,7 +229,7 @@ Keystores, private keys and auth files (`*.p12`, `*.pfx`, `*.jks`, `*.key`, `id_
 # Generated file: do not edit.
 forge = "<forge version>"
 claude_code_min = "2.1.295"
-rule_set = "9afaf0697164a89e350b30dfdd21c6a46eb075973505a58d8112d5582680fc58"
+rule_set = "79bbfd3eef5616585714b75554c499555f23ecb7cee230ef223ef7e9e8ed0059"
 
 [rules]
 "code/no-debug-tags-left" = "8979498f322478ae394c2dd584ba35d5e8b6b6f4d939857c8c6e9c056b95d14a"
@@ -288,7 +279,7 @@ rule_set = "9afaf0697164a89e350b30dfdd21c6a46eb075973505a58d8112d5582680fc58"
 "python/archive-extract" = "87b2c77b092c7876717df443ca40d5ad933a9f96790aa4475bfe0e51556574da"
 "python/aware-datetime" = "10f327faa8c075c17454cc4eee7e935efc299a89db7c18a416d2202f84c2ea9b"
 "python/boolean-trap" = "d9aac5a0f8817ec487ccd27b0a0edbc513e4aab7e63f0f26b347448eb8bbf8f7"
-"python/config-files" = "47fb25f5b890d22cfbebfdbaf84f73a27641a99e1fa78da0092c9906bcae7e49"
+"python/config-files" = "43d72c29bbb6c2457b962447e8953da4daf3986ab77cc7b8dc05d2a96d199525"
 "python/config-ratchet" = "a748866a21165c6c35875ecc6662300b2106698fabab86377c763bf7e6f036c3"
 "python/contextmanager-finally" = "4c7f966205ad9317c478863b230de79f1107f827888cd78038514d5d828b6c55"
 "python/decimal-from-str" = "04cdc6805137a3a06a27ea45cdafc7b5c1cc59ff8a534773cc689bfa73c4e262"
@@ -350,7 +341,7 @@ rule_set = "9afaf0697164a89e350b30dfdd21c6a46eb075973505a58d8112d5582680fc58"
 "python/no-removed-stdlib" = "1b81a299489064187600523e13170dca614a99732ec12fd81d52358600aea585"
 "python/no-root-logger" = "f2fd080c455236b6cc9bfd5c769afbbfd7486f25a81f56bc42920b627aa8c32e"
 "python/no-ruff-overlap" = "c056a910aedd5616c5e512586a468c6fbd9cc77588a11de88e54c3115eca689c"
-"python/no-setup-py" = "40550650c37e0a43e830dcfaf184fc97353fdca73d4027f3b8e3db783d164e38"
+"python/no-setup-py" = "0b19697d151545bb36ffccfebac48c33c155abdf995a0954dc040d775af6f786"
 "python/no-shell-true" = "e57da980e2cf90ab2998c0b12987735c970262277193bdea72397679c12200de"
 "python/no-silent-except" = "cb885f3faac45a814f4f080cecd5b5de600926626ba454fd8776ab5abf10185c"
 "python/no-silent-fallback" = "58cabf96a7a37982ff9cba2ba01c35f95b69de389a74bb4bcc38ac06813085a1"
@@ -374,7 +365,7 @@ rule_set = "9afaf0697164a89e350b30dfdd21c6a46eb075973505a58d8112d5582680fc58"
 "python/open-with-context" = "7fb9bfbcdd625d4c9c75878c8d5b3c7c889ed8991b49602cc5f28bebe1b22056"
 "python/override-decorator" = "92dea8b42d6c25df4875b5bf77d28a495f5bd878dc0053d502962c63389d2089"
 "python/path-traversal" = "ada9539d922c1145186804b6e0e0dd125d040f6a51064ebf3e8d78520db65c9a"
-"python/pip-install" = "35206ea13cf5a7c01c3bdd937a6fb8f9f7d7a3b09b7cfc49969fdf271f6ad629"
+"python/pip-install" = "67a51e9ba23930ae97b0ead0af8ae974b46187888db1ed9cb49f2f42861920ac"
 "python/project-table" = "748116d0ee0fe5cfd75c37b51cee66548cf4319910c8f77d5b05bb4107a72327"
 "python/raise-from" = "9db5fd6097de7febf8d00ed992f6edac1d4577ee7c4fe765ad65fc4ae4d72381"
 "python/ruff-config-current" = "740352f926ca71cf7008eefd348543f0989a311eb1f051689ca0a7c480e7b312"
@@ -495,46 +486,6 @@ value = "Edit(forge.lock)"
 file = ".claude/settings.json"
 path = "permissions.ask"
 value = "Edit(.claude/rules/forge-*.md)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/ruff.toml)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/.ruff.toml)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/ty.toml)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/mypy.ini)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/.mypy.ini)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Edit(**/pyrightconfig.json)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Write(**/setup.py)"
-
-[[settings]]
-file = ".claude/settings.json"
-path = "permissions.ask"
-value = "Write(**/setup.cfg)"
 
 [[settings]]
 file = ".claude/settings.json"

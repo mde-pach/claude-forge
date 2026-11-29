@@ -1,21 +1,21 @@
 id: typescript/config-files
-description: Claude asks you before editing the Biome, TypeScript, ESLint, Oxlint, Deno, Prettier, package manager (pnpm-workspace.yaml, .npmrc, .yarnrc.yml, bunfig.toml) and Turborepo configs; package.json is covered by typescript/config-ratchet.
+description: "The Biome, TypeScript, ESLint, Oxlint, Deno, Prettier, package manager (pnpm-workspace.yaml, .npmrc, .yarnrc.yml, bunfig.toml) and Turborepo configs decide what every check and build does: editing them needs the user's confirmation."
 scope: {language: any}
 enforce:
-  - {target: permission, decision: ask, rule: "Edit(**/biome.json)"}
-  - {target: permission, decision: ask, rule: "Edit(**/biome.jsonc)"}
-  - {target: permission, decision: ask, rule: "Edit(**/tsconfig*.json)"}
-  - {target: permission, decision: ask, rule: "Edit(**/eslint.config.*)"}
-  - {target: permission, decision: ask, rule: "Edit(**/.oxlintrc.json)"}
-  - {target: permission, decision: ask, rule: "Edit(**/deno.json)"}
-  - {target: permission, decision: ask, rule: "Edit(**/deno.jsonc)"}
-  - {target: permission, decision: ask, rule: "Edit(**/.prettierrc*)"}
-  - {target: permission, decision: ask, rule: "Edit(**/prettier.config.*)"}
-  - {target: permission, decision: ask, rule: "Edit(**/pnpm-workspace.yaml)"}
-  - {target: permission, decision: ask, rule: "Edit(**/.npmrc)"}
-  - {target: permission, decision: ask, rule: "Edit(**/.yarnrc.yml)"}
-  - {target: permission, decision: ask, rule: "Edit(**/bunfig.toml)"}
-  - {target: permission, decision: ask, rule: "Edit(**/turbo.json)"}
+  - {target: permission, decision: ask, via: hook, rule: "Edit(**/biome.json)"}
+  - {target: permission, decision: ask, via: hook, rule: "Edit(**/biome.jsonc)"}
+  - {target: permission, decision: ask, via: hook, rule: "Edit(**/tsconfig*.json)"}
+  - {target: permission, decision: ask, via: hook, rule: "Edit(**/eslint.config.*)"}
+  - {target: permission, decision: ask, via: hook, rule: "Edit(**/.oxlintrc.json)"}
+  - {target: permission, decision: ask, via: hook, rule: "Edit(**/deno.json)"}
+  - {target: permission, decision: ask, via: hook, rule: "Edit(**/deno.jsonc)"}
+  - {target: permission, decision: ask, via: hook, rule: "Edit(**/.prettierrc*)"}
+  - {target: permission, decision: ask, via: hook, rule: "Edit(**/prettier.config.*)"}
+  - {target: permission, decision: ask, via: hook, rule: "Edit(**/pnpm-workspace.yaml)"}
+  - {target: permission, decision: ask, via: hook, rule: "Edit(**/.npmrc)"}
+  - {target: permission, decision: ask, via: hook, rule: "Edit(**/.yarnrc.yml)"}
+  - {target: permission, decision: ask, via: hook, rule: "Edit(**/bunfig.toml)"}
+  - {target: permission, decision: ask, via: hook, rule: "Edit(**/turbo.json)"}
 examples:
   match:
     - "Edit(biome.json)"

@@ -6,8 +6,8 @@ use std::sync::LazyLock;
 use regex::Regex;
 
 use crate::model::{
-    Capability, CheckTarget, Decision, GuardCheck, Language, Level, Mode, OneOrMany, Pack, Rule,
-    Stage, Target, WhereCondition,
+    Capability, CheckTarget, Decision, GuardCheck, Language, Level, Mode, OneOrMany, Pack,
+    PermissionVia, Rule, Stage, Target, WhereCondition,
 };
 use crate::roles;
 
@@ -200,11 +200,25 @@ fn check_fields(rule: &Rule) -> Result<(), String> {
     if rule.review.is_some()
         && !rule.enforce.iter().any(|t| match t {
             Target::Guard(g) => g.decision == Decision::Ask,
+            Target::Permission(p) => p.decision == Decision::Ask && p.via == PermissionVia::Hook,
             Target::Check(c) => c.run.trim() == "forge_test_edits",
             _ => false,
         })
     {
-        return Err("invalid rule: review is the question for an ask: it needs a guard ask target or the test-edit check".into());
+        return Err("invalid rule: review is the question for an ask: it needs a guard ask target, a permission ask target decided by the hook, or the test-edit check".into());
+    }
+    for t in &rule.enforce {
+        if let Target::Permission(p) = t {
+            if p.via == PermissionVia::Hook && !crate::permission::is_file_rule(&p.rule) {
+                return Err(format!(
+                    "invalid rule: permission {} with via: hook decides a file tool (Read, Edit, Write, MultiEdit, NotebookEdit); a Bash command is a guard target",
+                    p.rule
+                ));
+            }
+            if p.reason.is_some() && p.via != PermissionVia::Hook {
+                return Err("invalid rule: a permission target's reason is read only when the hook decides it (via: hook)".into());
+            }
+        }
     }
     for deps in [
         rule.when.as_ref().map(|w| &w.deps),

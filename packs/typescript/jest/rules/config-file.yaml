@@ -1,8 +1,8 @@
 id: typescript/jest/config-file
-description: Claude asks you before editing the Jest config (test paths, coverage thresholds, setup files).
+description: "The Jest config (test paths, coverage thresholds, setup files) decides which tests run and what passes: editing it needs the user's confirmation."
 scope: {language: any}
 enforce:
-  - {target: permission, decision: ask, rule: "Edit(**/jest.config.*)"}
+  - {target: permission, decision: ask, via: hook, rule: "Edit(**/jest.config.*)"}
 examples:
   match: ["Edit(jest.config.ts)", "Edit(packages/api/jest.config.js)"]
   no_match: ["Edit(src/config.ts)", "Edit(jest.setup.ts)"]

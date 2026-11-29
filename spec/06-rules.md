@@ -52,7 +52,7 @@ Each `enforce` entry has a `target` kind and the fields of that kind. Unknown fi
 | `grep` | `mode`, `pattern` (a POSIX extended regular expression, one line), `ignore_case` (optional) | the checker, line by line (§10) |
 | `check` | see below | the checker runs the command (§10) |
 | `guard` | `decision: deny \| ask`, `command` and/or `check`, `reason` (optional) | the PreToolUse hook on Bash commands (§9) |
-| `permission` | `decision: deny \| ask`, `rule` (a Claude Code permission rule, `Tool` or `Tool(specifier)`) | an entry in the settings file's `permissions.<decision>` (§7) |
+| `permission` | `decision: deny \| ask`, `rule` (a Claude Code permission rule, `Tool` or `Tool(specifier)`), `via` (optional: `settings`, the default, or `hook`), `reason` (optional, `via: hook` only: replaces the description) | `via: settings`: an entry in the settings file's `permissions.<decision>` (§7), which holds even where Forge does not run, and gives the agent no reason. `via: hook`: the PreToolUse hook, on file tools only (§9.6), which gives the agent the reason |
 | `sandbox` | `path` (a dotted key under `sandbox`), `value`, optional `os` (`macos` or `linux`: only where Claude Code's sandbox runs on that system) | an entry under `sandbox`: in `~/.claude/settings.json` at user level, in `.claude/settings.local.json` at project level (§7.2) |
 
 `ast-grep`, `grep` and `check` targets are project level only. A target used at the wrong level is skipped with a warning. A rule has at most one `ast-grep` target.
@@ -125,7 +125,7 @@ A guard target has `command`, `check`, or both. With both, the check decides on 
 
 Names and values are matched whole, with `*` as a wildcard. The match is tried at each command position: the command itself, what a wrapper runs (`sudo`, `env`, `nice -n 5`, `timeout 5`, …) and what a runner runs (`npx`, `bunx`, `bun x`, `npm exec`, `pnpm exec|dlx`, `uv run`, `uvx`, `poetry run`, `python <script>`, `python -m <module>`, …): `name: prisma` matches `bunx prisma migrate reset`.
 
-The built-in checks: `ephemeral-exec` (a package launcher that would fetch what it runs from a registry), `package-add` (a command that adds a named package; read-only and lock-file installs pass), `python-pm` (pip into the project's environment around the way the project declares its dependencies: any pip install where the packages are uv's, an undeclared package where a `pyproject.toml` or nothing declares them), `js-pm` (an install with a JavaScript package manager that is not the project's), `pre-turn-changes` (a `git checkout` / `git restore` that discards paths holding uncommitted changes from before the turn). §9 says what each decides.
+The built-in checks: `ephemeral-exec` (a package launcher that would fetch what it runs from a registry), `package-add` (a command that adds a named package; read-only and lock-file installs pass), `python-pm` (packages put into the project's environment around the way the project declares its dependencies: where a package manager owns them (uv, Poetry, PDM, Pipenv), pip, another manager, conda or a hand-made virtualenv; an undeclared package where a `pyproject.toml` or nothing declares them), `js-pm` (an install with a JavaScript package manager that is not the project's), `pre-turn-changes` (a `git checkout` / `git restore` that discards paths holding uncommitted changes from before the turn). §9 says what each decides.
 
 ### 6.3 What loading refuses beyond the schema
 

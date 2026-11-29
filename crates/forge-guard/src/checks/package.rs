@@ -10,18 +10,21 @@
 //! `npm ls|view|outdated`, `uv pip list|tree|show|freeze`, `uv tree`…) are not installs.
 //!
 //! - `package-add` flags an install that names a package.
-//! - `python-pm` holds pip (`pip install`, `python -m pip install`, `uv pip install`) into the
-//!   project's environment to the project's way of declaring dependencies (`python.pm`). Where
-//!   the packages are uv's (`uv`), every such install is refused: it goes through `uv add` or
-//!   `uv sync`. Where a `pyproject.toml` declares the project and no manager has left its mark
-//!   (`pyproject`), or nothing declares dependencies yet (`scripts`), an install that names a
-//!   package is refused (the package is declared first); the project's own installs pass
-//!   (`pip install -e .`, `pip install -r requirements-dev.txt`). An install aimed at another
-//!   environment is not the project's and passes: `--target`, `--prefix`, `--root`,
-//!   `--system`, `--python <path>` / `-p <path>` outside the repository, a pip or python run by
-//!   a path outside the repository (`/tmp/venv/bin/pip install x`), `VIRTUAL_ENV=` outside the
-//!   repository, or a command run from outside the repository. (`package-add` still asks
-//!   about those.)
+//! - `python-pm` holds what goes into the project's environment to the project's way of declaring
+//!   dependencies (`python.pm`). Where a manager owns the packages (`uv`, `poetry`, `pdm`,
+//!   `pipenv`), it refuses every other way in, and names the manager's command for it: pip
+//!   (`pip install`, `python -m pip install`, `uv pip install`, a package, a requirements file
+//!   or the project itself), another manager's `add` or `install` (`uv add` in a Poetry project,
+//!   `poetry install` in a uv one), `conda|mamba|micromamba install`, and a hand-made virtualenv
+//!   (`python -m venv`, `virtualenv`). Where a `pyproject.toml` declares the project and no
+//!   manager has left its mark (`pyproject`), or nothing declares dependencies yet (`scripts`),
+//!   a pip install that names a package is refused (the package is declared first); the
+//!   project's own installs pass (`pip install -e .`, `pip install -r requirements-dev.txt`).
+//!   An install aimed at another environment is not the project's and passes: `--target`,
+//!   `--prefix`, `--root`, `--system`, `--python <path>` / `-p <path>` outside the repository,
+//!   a pip or python run by a path outside the repository (`/tmp/venv/bin/pip install x`),
+//!   `VIRTUAL_ENV=` outside the repository, a virtualenv made outside it, or a command run from
+//!   outside the repository. (`package-add` still asks about those.)
 //! - `js-pm` flags an install with a JavaScript package manager that is not the project's
 //!   (`js.pm`): `npm install|i|ci|add`, `pnpm add|install|i|update|up|remove|rm`, `yarn` alone (or
 //!   with `--immutable` / `--frozen-lockfile`) and `yarn add|install|up|upgrade|remove`, `bun
@@ -328,46 +331,152 @@ pub fn package_add(parsed: &Parsed, ctx: &GuardCtx) -> Option<String> {
         .map(|i| format!("it adds {}", list(&i.packages)))
 }
 
-/// `python-pm`: the reason and the detail for pip into the project's environment.
+/// A package manager's own commands, where one manages the project's packages: its name in a
+/// reason, how it adds a package, how it installs the environment, and its flag for tooling.
+fn manager(pm: PythonPm) -> Option<(&'static str, &'static str, &'static str, &'static str)> {
+    Some(match pm {
+        PythonPm::Uv => ("uv", "uv add", "uv sync", "--dev"),
+        PythonPm::Poetry => ("Poetry", "poetry add", "poetry install", "--group dev"),
+        PythonPm::Pdm => ("PDM", "pdm add", "pdm install", "-dG dev"),
+        PythonPm::Pipenv => ("Pipenv", "pipenv install", "pipenv install", "--dev"),
+        _ => return None,
+    })
+}
+
+/// The manager's command for what the install would have done: add its packages, take a
+/// requirements file, or install the project itself.
+fn manager_detail(
+    pm: PythonPm,
+    add: &str,
+    sync: &str,
+    requirements: &[&str],
+    names: &[String],
+) -> String {
+    let takes_r = matches!(pm, PythonPm::Uv | PythonPm::Pipenv);
+    if names.is_empty() && requirements.is_empty() {
+        return format!("`{sync}` installs the project itself");
+    }
+    if requirements.is_empty() || takes_r {
+        let mut c = add.to_string();
+        for r in requirements {
+            c.push_str(" -r ");
+            c.push_str(r);
+        }
+        for n in names {
+            c.push(' ');
+            c.push_str(n);
+        }
+        return format!("`{c}`");
+    }
+    let files = list(requirements);
+    if names.is_empty() {
+        format!("add the packages {files} lists with `{add}`")
+    } else {
+        format!(
+            "`{add} {}`, and the packages {files} lists",
+            names.join(" ")
+        )
+    }
+}
+
+/// What the command at position `p` puts into a managed project's environment another way than
+/// its manager: pip, another manager's add or install, conda, or a hand-made virtualenv. The
+/// detail names the manager's command for it.
+fn bypass_at(cmd: &SimpleCommand, p: usize, ctx: &GuardCtx, pm: PythonPm) -> Option<String> {
+    let (_, add, sync, _) = manager(pm)?;
+    if let Dir::Known(d) = &cmd.dir
+        && !ctx.in_repo(d)
+    {
+        return None;
+    }
+    let w = &cmd.words;
+    let t = |i: usize| w.get(i).map(|x| x.text.as_str()).unwrap_or("");
+    let b = basename(t(p));
+    if let Some(i) = install_at(cmd, p, ctx) {
+        let other = match i.tool {
+            Tool::Pip | Tool::UvPip => {
+                !i.packages.is_empty() || !i.requirements.is_empty() || i.local
+            }
+            Tool::ProjectAdd => i.what != add,
+            Tool::Node | Tool::ToolInstall => false,
+        };
+        if !other || i.dry_run || i.elsewhere {
+            return None;
+        }
+        let names: Vec<String> = i.packages.iter().map(|p| shell_quote(p)).collect();
+        return Some(manager_detail(pm, add, sync, &i.requirements, &names));
+    }
+    // another manager installing its own environment
+    if matches!(b, "poetry" | "pdm") && t(p + 1) == "install" && !add.starts_with(b) {
+        return Some(format!("`{sync}` installs the project's environment"));
+    }
+    if matches!(b, "conda" | "mamba" | "micromamba") && t(p + 1) == "install" {
+        let mut names = Vec::new();
+        let mut j = p + 2;
+        while j < w.len() {
+            let a = t(j);
+            if matches!(
+                a,
+                "-c" | "--channel" | "-n" | "--name" | "-p" | "--prefix" | "--file"
+            ) {
+                j += 2;
+                continue;
+            }
+            if !a.starts_with('-') {
+                names.push(shell_quote(a));
+            }
+            j += 1;
+        }
+        return Some(manager_detail(pm, add, sync, &[], &names));
+    }
+    if matches!(b, "venv" | "virtualenv") {
+        let target = w[p + 1..]
+            .iter()
+            .map(|x| x.text.as_str())
+            .find(|a| !a.starts_with('-'));
+        if target.is_some_and(|d| !inside(ctx, &cmd.dir, d)) {
+            return None;
+        }
+        return Some(format!(
+            "`{sync}` creates and fills the project's environment"
+        ));
+    }
+    None
+}
+
+/// `python-pm`: the reason and the detail for packages put into the project's environment
+/// around the way the project declares them.
 pub fn python_pm(parsed: &Parsed, ctx: &GuardCtx) -> Option<(String, String)> {
     let pm = ctx.python_pm?;
-    if !matches!(pm, PythonPm::Uv | PythonPm::Pyproject | PythonPm::Scripts) {
+    if let Some((name, add, sync, tooling)) = manager(pm) {
+        let detail = parsed
+            .commands
+            .iter()
+            .find_map(|c| c.starts.iter().find_map(|&p| bypass_at(c, p, ctx, pm)))?;
+        let reason = if pm == PythonPm::Uv {
+            "This project uses uv: `uv add <pkg>` (`--dev` for tooling).".to_string()
+        } else {
+            format!(
+                "This project uses {name}: `{add} <pkg>` (`{tooling}` for tooling), and `{sync}` for its environment."
+            )
+        };
+        return Some((reason, detail));
+    }
+    if !matches!(pm, PythonPm::Pyproject | PythonPm::Scripts) {
         return None;
     }
     let i = installs(parsed, ctx).find(|i| {
         matches!(i.tool, Tool::Pip | Tool::UvPip)
             && !i.dry_run
             && !i.elsewhere
-            && if pm == PythonPm::Uv {
-                !i.packages.is_empty() || !i.requirements.is_empty() || i.local
-            } else {
-                !i.packages.is_empty()
-            }
+            && !i.packages.is_empty()
     })?;
     let names: Vec<String> = i.packages.iter().map(|p| shell_quote(p)).collect();
-    let mut add = String::from("uv add");
-    for r in &i.requirements {
-        add.push_str(" -r ");
-        add.push_str(r);
-    }
-    for p in &names {
-        add.push(' ');
-        add.push_str(p);
-    }
-    let only_local = i.packages.is_empty() && i.requirements.is_empty();
     let quoted = |f: &dyn Fn(&str) -> String| -> String {
         let all: Vec<String> = i.packages.iter().map(|p| format!("`{}`", f(p))).collect();
         list(&all.iter().map(String::as_str).collect::<Vec<_>>())
     };
     Some(match pm {
-        PythonPm::Uv => (
-            "This project uses uv: `uv add <pkg>` (`--dev` for tooling).".into(),
-            if only_local {
-                "`uv sync` installs the project itself".into()
-            } else {
-                format!("`{add}`")
-            },
-        ),
         PythonPm::Pyproject => (
             "This project declares its dependencies in pyproject.toml: add the package to `[project] dependencies` there (tooling: `[dependency-groups]`), then install the project.".into(),
             format!(

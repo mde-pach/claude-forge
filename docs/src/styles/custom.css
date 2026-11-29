@@ -277,3 +277,66 @@ a.forge-chip--link:hover { border-color: var(--sl-color-accent); }
 .sl-markdown-content .forge-relevant { margin-top: 0.25rem; }
 .sl-markdown-content .forge-capability-text { margin: 1.25rem 0; }
 .sl-markdown-content .forge-capability-text > .forge-meta { margin: 0 0 0.25rem; font-weight: 700; }
+
+/* ---------------------------------------------------------------- rule and capability pages, pack index */
+.forge-rule[data-forge-page] { border-top: 0; margin-top: 0; padding-top: 0; }
+[data-effect] { --forge-effect: var(--forge-blue); }
+[data-effect="blocks"] { --forge-effect: var(--forge-red); }
+[data-effect="asks"] { --forge-effect: var(--forge-amber); }
+[data-effect="audits"], [data-effect="inactive"] { --forge-effect: var(--forge-slate); }
+
+/* the steps in one row, lit where the rule acts */
+.sl-markdown-content .forge-strip { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(var(--n, 6), minmax(0, 1fr)); border: 1px solid var(--sl-color-hairline); border-radius: 0.5rem; overflow: hidden; }
+.sl-markdown-content .forge-strip[hidden] { display: none; }
+.sl-markdown-content .forge-strip li { margin: 0; padding: 0.45rem 0.6rem; border-left: 1px solid var(--sl-color-hairline); font-size: var(--sl-text-xs); line-height: 1.3; min-width: 0; transition: background 0.3s; }
+.sl-markdown-content .forge-strip li:first-child { border-left: 0; }
+.forge-strip-step { display: block; color: var(--sl-color-gray-3); }
+.forge-strip-effect { display: flex; align-items: center; gap: 0.35rem; margin-top: 0.2rem; font-weight: 600; color: var(--sl-color-white); }
+.forge-strip-effect::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; flex: none; background: var(--forge-effect); }
+.forge-strip li:not([data-effect]) .forge-strip-effect { color: var(--sl-color-gray-4); font-weight: 400; }
+.forge-strip li:not([data-effect]) .forge-strip-effect::before { background: none; border: 1px solid var(--sl-color-gray-5); }
+.sl-markdown-content .forge-strip li.forge-hit { background: var(--sl-color-accent-low); }
+.forge-strip li.forge-hit .forge-strip-step::after { content: " · in the session"; color: var(--sl-color-accent); font-weight: 600; }
+@media (max-width: 40rem) {
+  .sl-markdown-content .forge-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sl-markdown-content .forge-strip li:nth-child(3n + 1) { border-left: 0; }
+  .sl-markdown-content .forge-strip li:nth-child(n + 4) { border-top: 1px solid var(--sl-color-hairline); }
+}
+
+/* "Your project: with Biome / without Biome" */
+.sl-markdown-content .forge-cond { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0.6rem 0 0; font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); }
+.forge-cond button { font: inherit; cursor: pointer; border: 1px solid var(--sl-color-gray-5); background: none; color: var(--sl-color-gray-2); border-radius: 999px; padding: 0 0.7rem; }
+.forge-cond button[aria-pressed="true"] { border-color: var(--sl-color-accent); color: var(--sl-color-accent); font-weight: 600; }
+
+/* what the rule does at each step, one line per sentence */
+.sl-markdown-content .forge-what { list-style: none; margin: 0.6rem 0 0; padding: 0; font-size: var(--sl-text-sm); }
+.sl-markdown-content .forge-what[hidden] { display: none; }
+.sl-markdown-content .forge-what li { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: 0.75rem; margin: 0; padding: 0.35rem 0; border-top: 1px solid var(--sl-color-hairline); }
+.sl-markdown-content .forge-what li:first-child { border-top: 0; }
+.forge-what b { font-weight: 600; color: var(--sl-color-gray-1); }
+@media (max-width: 30rem) { .sl-markdown-content .forge-what li { grid-template-columns: 1fr; gap: 0; } }
+
+.sl-markdown-content .forge-ex-more { margin-top: 0.4rem; font-size: var(--sl-text-sm); }
+.sl-markdown-content .forge-ex-more summary { cursor: pointer; color: var(--sl-color-accent); }
+
+/* the pack index */
+.sl-markdown-content .forge-usual { border-left: 3px solid var(--sl-color-accent); background: var(--sl-color-gray-6); padding: 0.7rem 0.9rem; border-radius: 0 0.4rem 0.4rem 0; margin: 1.5rem 0; }
+.sl-markdown-content .forge-usual p { margin: 0; font-size: var(--sl-text-sm); }
+.sl-markdown-content .forge-usual .forge-strip { background: var(--sl-color-bg); }
+.forge-group h2 .forge-count { font-size: 1rem; font-weight: 400; color: var(--sl-color-gray-3); margin-left: 0.3rem; }
+.sl-markdown-content .forge-group .forge-meta { margin-top: 0.2rem; }
+.sl-markdown-content .forge-rows { list-style: none; margin: 0.5rem 0 0; padding: 0; }
+.sl-markdown-content .forge-rows li { display: grid; grid-template-columns: 13rem minmax(0, 1fr) auto; gap: 0.2rem 0.9rem; align-items: baseline; margin: 0; padding: 0.4rem 0; border-top: 1px solid var(--sl-color-hairline); }
+.forge-row-name { font: 600 0.84rem var(--sl-font-mono); overflow-wrap: anywhere; text-decoration: none; }
+.forge-row-desc { font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.forge-row-tag { display: inline-flex; align-items: center; gap: 0.35rem; font-size: var(--sl-text-xs); color: var(--sl-color-gray-2); white-space: nowrap; }
+.forge-row-tag[data-effect]::before { content: ""; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--forge-effect); }
+@media (max-width: 42rem) {
+  .sl-markdown-content .forge-rows li { grid-template-columns: minmax(0, 1fr) auto; }
+  .forge-row-desc { grid-column: 1 / -1; grid-row: 2; }
+}
+.sl-markdown-content .forge-subpacks { font-size: var(--sl-text-sm); line-height: 1.9; color: var(--sl-color-gray-4); }
+.sl-markdown-content .forge-ex-list { list-style: none; margin: 0.4rem 0 0; padding: 0; }
+.sl-markdown-content .forge-ex-list li { margin: 0 0 0.3rem; padding: 0.3rem 0.6rem; border-radius: 0.3rem; background: var(--sl-color-bg); font-size: var(--sl-text-sm); overflow-wrap: anywhere; }
+.sl-markdown-content .forge-ex-list code { background: none; padding: 0; }
+.sl-markdown-content .forge-ex-list small { display: block; color: var(--sl-color-gray-3); font-size: var(--sl-text-xs); }

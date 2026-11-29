@@ -24,7 +24,7 @@ Context (in `.claude/rules/forge-*.md`, §7):
 | `python/archive-extract` | TarFile.extractall() / extract() and shutil.unpack_archive() pass filter= (normally "data"): without it a crafted archive writes outside the target directory (absolute paths, .., links). zipfile sanitises its paths itself. | python | ast-grep forbid (where `$T`, `$U`: types engine, §15) |
 | `python/aware-datetime` | Datetimes carry a time zone: datetime.now(UTC), datetime(..., tzinfo=UTC), fromtimestamp(ts, tz=UTC); no datetime.today(), date.today() or naive datetime.min/max. Naive datetimes shift silently against timestamptz columns. | python | tool ruff `DTZ005`<br>tool ruff `DTZ001`<br>tool ruff `DTZ002`<br>tool ruff `DTZ006`<br>tool ruff `DTZ011`<br>tool ruff `DTZ012`<br>tool ruff `DTZ901` |
 | `python/boolean-trap` | A bool parameter is keyword-only (def sync(path: str, *, force: bool = False)): a positional flag reads as sync(path, True) at the call site, where nobody can tell what True means. Put it after * so callers write force=True. | python: `!@python-tests` | ast-grep advise<br>advice, never blocks |
-| `python/config-files` | Claude asks you before editing a dedicated Python tool config (ruff, ty, mypy, pyright); pyproject.toml is covered by python/config-ratchet. | any | permission ask `Edit(**/ruff.toml)`<br>permission ask `Edit(**/.ruff.toml)`<br>permission ask `Edit(**/ty.toml)`<br>permission ask `Edit(**/mypy.ini)`<br>permission ask `Edit(**/.mypy.ini)`<br>permission ask `Edit(**/pyrightconfig.json)` |
+| `python/config-files` | A dedicated Python tool config (ruff, ty, mypy, pyright) decides what every check enforces: editing it needs the user's confirmation. | any | permission ask `Edit(**/ruff.toml)`<br>permission ask `Edit(**/.ruff.toml)`<br>permission ask `Edit(**/ty.toml)`<br>permission ask `Edit(**/mypy.ini)`<br>permission ask `Edit(**/.mypy.ini)`<br>permission ask `Edit(**/pyrightconfig.json)` |
 | `python/config-ratchet` | Python tool configs are not loosened (ruff rules dropped or ignored, ty rule levels lowered, excludes added, pytest paths or coverage thresholds reduced, pytest strictness, network blocking, test-order shuffling, time limits or warnings-as-errors turned off, mypy strictness turned off or errors ignored, pyright checking mode or report levels lowered); loosening one is the user's decision: ask them. | any: `**/pyproject.toml`, `**/ruff.toml`, `**/.ruff.toml`, `**/ty.toml`, `**/mypy.ini`, `**/.mypy.ini`, `**/pyrightconfig.json`, `**/pytest.ini`, `**/.pytest.ini`, `**/tox.ini`, `**/setup.cfg` | check lint: `forge_ratchet python ratchet.py` (when `**/pyproject.toml`, `**/ruff.toml`, `**/.ruff.toml`, `**/ty.toml`, `**/mypy.ini`, `**/.mypy.ini`, `**/pyrightconfig.json`, `**/pytest.ini`, `**/.pytest.ini`, `**/tox.ini` or `**/setup.cfg` changes) |
 | `python/contextmanager-finally` | In a @contextmanager / @asynccontextmanager function, a yield followed by cleanup sits in try/finally (or inside a with): otherwise an exception in the with body skips the cleanup. | python | ast-grep forbid |
 | `python/decimal-from-str` | Decimal is built from a string or an int (Decimal("0.1")), not from a float literal (Decimal(0.1) is 0.1000000000000000055...). | python | tool ruff `RUF032` |
@@ -86,7 +86,7 @@ Context (in `.claude/rules/forge-*.md`, §7):
 | `python/no-removed-stdlib` | No standard library modules removed in Python 3.12 and 3.13 (distutils, imp, asyncore, cgi, crypt, imghdr, pipes, telnetlib, PEP 594). | python | tool ruff `TID251` |
 | `python/no-root-logger` | Log through logging.getLogger(__name__): no calls on the root logger (logging.info(...)), no logging.Logger(...) construction, no getLogger(__file__). | python | tool ruff `LOG015`<br>tool ruff `LOG001`<br>tool ruff `LOG002` |
 | `python/no-ruff-overlap` | No black, isort, flake8, autopep8, pyupgrade or autoflake as a dependency or pre-commit hook: ruff format and ruff check cover them, and two tools fight over the same lines. | any: `**/pyproject.toml`, `.pre-commit-config.yaml` | grep forbid `"(black\|isort\|flake8\|autopep8\|pyupgrade\|autoflake)([[:space:]]*[]<>=!~;[]\|")\|repo:[[:space:]]*https://github\.com/(psf/black(-pre-commit-mirror)?\|pycqa/(isort\|flake8\|autoflake)\|asottile/pyupgrade\|hhatto/autopep8)([.]git)?[[:space:]]*$` (ignoring case) |
-| `python/no-setup-py` | Claude asks you before creating setup.py or setup.cfg; project metadata and the build backend live in pyproject.toml. | any | permission ask `Write(**/setup.py)`<br>permission ask `Write(**/setup.cfg)` |
+| `python/no-setup-py` | Project metadata and the build backend live in pyproject.toml ([project], [build-system]): no setup.py or setup.cfg is created. | any | permission deny `Write(**/setup.py)`<br>permission deny `Write(**/setup.cfg)` |
 | `python/no-shell-true` | Commands run as an argument list, never through a shell (subprocess shell=True, os.system, os.popen). | python | tool ruff `S602`<br>tool ruff `S605` |
 | `python/no-silent-except` | No except that only passes or continues: handle the error, log it, or let it propagate. | python | tool ruff `S110`<br>tool ruff `S112` |
 | `python/no-silent-fallback` | An except clause for an I/O, network or database failure (OSError, ConnectionError, TimeoutError, requests' or httpx's errors, SQLAlchemyError, botocore's errors) does not just return None, an empty value or False: the caller then cannot tell "nothing there" from "the service is down". Let it propagate, raise a domain error from it (raise X from err), or log it before falling back. | python | ast-grep advise<br>advice, never blocks |
@@ -110,7 +110,7 @@ Context (in `.claude/rules/forge-*.md`, §7):
 | `python/open-with-context` | Files are opened in a with block, so they are closed on every path. | python | tool ruff `SIM115` |
 | `python/override-decorator` | A method overriding a base-class method carries @typing.override. | python | tool ty `missing-override-decorator` |
 | `python/path-traversal` | A file path is not built from request input (a route's string parameter, a query or form value, an upload's filename) by os.path.join(base, name), base / name or Path(base, name) without a check: a name like ../../etc/passwd or an absolute path escapes base. Resolve the result and check it stays inside base (path = (base / name).resolve(); path.is_relative_to(base.resolve())), take secure_filename(name) or Path(name).name, or serve with send_from_directory. | python: `!@python-tests` | ast-grep forbid (where `$J`, `$B`: types engine, §15) |
-| `python/pip-install` | Packages go into the project's environment as the project declares them (its package manager, its pyproject.toml or its requirements files), not with pip on their own. | any | guard deny: check `python-pm` |
+| `python/pip-install` | Packages go into the project's environment as the project declares them (its package manager, its pyproject.toml or its requirements files), not with pip, another package manager, conda or a hand-made virtualenv. | any | guard deny: check `python-pm` |
 | `python/project-table` | pyproject.toml declares the project in a PEP 621 [project] table with requires-python, not only in tool-specific metadata such as [tool.poetry]. | any: `pyproject.toml` | check lint: a shell script calling `forge_toml_get` (when `pyproject.toml` changes) |
 | `python/raise-from` | Inside except, a new exception is raised from the caught one (raise X from err) or explicitly from None, so the cause is kept. | python | tool ruff `B904` |
 | `python/ruff-config-current` | Ruff settings use their current names (linter options under [tool.ruff.lint] / [lint], no deprecated option): ruff prints no deprecation warning for the project's config. | any: `**/pyproject.toml`, `**/ruff.toml`, `**/.ruff.toml` | check lint: `! forge_do ruff settings-warnings . 2>&1 >/dev/null \| grep -iE -A5 '^warning: .*deprecat'` (when `**/pyproject.toml`, `**/ruff.toml` or `**/.ruff.toml` changes) |
@@ -597,9 +597,7 @@ Context (in `.claude/rules/forge-*.md`, §7):
 
 - The project is managed with PDM: dependencies are added with `pdm add <pkg>` (`pdm add --dev <pkg>` for tooling), and tools run through the project's environment (`pdm run <tool>`).
 
-| Rule | Description | Scope | Enforced by |
-|---|---|---|---|
-| `python/pdm/no-other-pm` | Dependencies are added with pdm add (the lock file is pdm.lock); Claude asks before pip installs, other package managers or a hand-made virtualenv. | any | guard ask: command `{name: [pip, pip3, pip3.*], sub: [install], flags_none: [--dry-run]}` or `{name: uv, sub: [pip, install], flags_none: [--dry-run]}` or `{name: [conda, mamba, micromamba], sub: [install]}` or `{name: [venv, virtualenv]}` or `{name: [uv, poetry], sub: [add]}` or `{name: pipenv, sub: [install]}` |
+No rules of its own.
 
 ### python/piccolo
 
@@ -639,9 +637,7 @@ Context (in `.claude/rules/forge-*.md`, §7):
 
 - The project is managed with Pipenv: dependencies are added with `pipenv install <pkg>` (`pipenv install --dev <pkg>` for tooling), and tools run through the project's environment (`pipenv run <tool>`).
 
-| Rule | Description | Scope | Enforced by |
-|---|---|---|---|
-| `python/pipenv/no-other-pm` | Dependencies are added with pipenv install (the lock file is Pipfile.lock); Claude asks before pip installs, other package managers or a hand-made virtualenv. | any | guard ask: command `{name: [pip, pip3, pip3.*], sub: [install], flags_none: [--dry-run]}` or `{name: uv, sub: [pip, install], flags_none: [--dry-run]}` or `{name: [conda, mamba, micromamba], sub: [install]}` or `{name: [venv, virtualenv]}` or `{name: [uv, poetry, pdm], sub: [add]}` |
+No rules of its own.
 
 ### python/poetry
 
@@ -654,9 +650,7 @@ Context (in `.claude/rules/forge-*.md`, §7):
 
 - The project is managed with Poetry: dependencies are added with `poetry add <pkg>` (`poetry add --group dev <pkg>` for tooling), and tools run through the project's environment (`poetry run <tool>`).
 
-| Rule | Description | Scope | Enforced by |
-|---|---|---|---|
-| `python/poetry/no-other-pm` | Dependencies are added with poetry add (the lock file is poetry.lock); Claude asks before pip installs, other package managers or a hand-made virtualenv. | any | guard ask: command `{name: [pip, pip3, pip3.*], sub: [install], flags_none: [--dry-run]}` or `{name: uv, sub: [pip, install], flags_none: [--dry-run]}` or `{name: [conda, mamba, micromamba], sub: [install]}` or `{name: [venv, virtualenv]}` or `{name: [uv, pdm], sub: [add]}` or `{name: pipenv, sub: [install]}` |
+No rules of its own.
 
 ### python/polars
 
@@ -1026,8 +1020,7 @@ Context (in `.claude/rules/forge-*.md`, §7):
 | `python/uv/dependency-groups` | Development dependencies live in [dependency-groups] (PEP 735, uv add --dev), not in the deprecated [tool.uv] dev-dependencies. | any: `**/pyproject.toml` | grep forbid `^[[:space:]]*dev-dependencies[[:space:]]*=` |
 | `python/uv/exclude-newer` | uv resolves only versions published at least 3 days ago ([tool.uv] exclude-newer set to a relative duration such as "7 days") and requires uv >= 0.9.17, which understands relative values. | any | check lint: `forge_uv_cooldown` (when `pyproject.toml`, `uv.toml` or `uv.lock` changes) |
 | `python/uv/lock-sync` | uv.lock matches pyproject.toml; a stale lock is updated with uv lock. | any | check codegen: `forge_uv_lock` (when `pyproject.toml` or `uv.lock` changes) |
-| `python/uv/no-pip` | Dependencies are added with uv add and the environment is uv's; Claude asks before other package managers (poetry, pipenv, pdm, conda) or a hand-made virtualenv. | any | guard ask: command `{name: [poetry, pdm], sub: [add\|install]}` or `{name: pipenv, sub: [install]}` or `{name: [conda, mamba, micromamba], sub: [install]}` or `{name: [venv, virtualenv]}` |
-| `python/uv/no-requirements-txt` | Claude asks you before writing or editing requirements*.txt in a uv project; dependencies go through uv add, and uv export writes a requirements file for consumers that need one. | any | permission ask `Write(**/requirements*.txt)`<br>permission ask `Edit(**/requirements*.txt)` |
+| `python/uv/no-requirements-txt` | In a uv project, dependencies go through uv add, not requirements*.txt; when a consumer needs a requirements file (a Docker image, a tool without uv), uv export -o requirements.txt writes it. | any | permission deny `Write(**/requirements*.txt)`<br>permission deny `Edit(**/requirements*.txt)` |
 | `python/uv/no-venv-activate` | Commands run in the project's environment through uv run <command> (uv run pytest, uv run python -m app), not after sourcing .venv/bin/activate: each shell command starts afresh, and uv run also syncs the environment with uv.lock first. | any | guard deny: command `{name: [source, .], arg_regex: '(^\|/)bin/activate(\.[a-z]+)?$'}` |
 
 ### python/uvicorn

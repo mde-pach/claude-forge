@@ -41,9 +41,9 @@ export function url(path: string): string {
 }
 
 export const packUrl = (id: string) => url(`packs/${id}/`);
-export const ruleAnchor = (id: string) => id.replaceAll("/", "-");
-/** Prefixed: a capability may share its id's last segment, or its whole id, with a rule. */
-export const capabilityAnchor = (id: string) => `capability-${id.replaceAll("/", "-")}`;
+/** Each rule and capability has its own page, under the index of all of them. */
+export const ruleUrl = (id: string) => url(`packs/rules/${id}/`);
+export const capabilityUrl = (id: string) => url(`packs/capabilities/${id}/`);
 
 export function markdown(md: string): string {
   return marked.parse(md, { async: false });

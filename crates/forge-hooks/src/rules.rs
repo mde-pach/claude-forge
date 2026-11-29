@@ -49,6 +49,40 @@ impl From<StoredGuardRule> for GuardRule {
     }
 }
 
+/// A permission target the PreToolUse hook decides (`via: hook`), as the cache stores it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct StoredFileRule {
+    pub id: String,
+    /// `deny` or `ask`.
+    pub decision: String,
+    /// The Claude Code permission rule: `Edit(**/pnpm-lock.yaml)`.
+    pub rule: String,
+    /// What the agent reads: the target's reason, else the rule's description.
+    pub reason: String,
+    pub review: Option<String>,
+}
+
+/// The hook-decided permission targets of `rules`.
+pub fn file_rules<'a>(rules: impl IntoIterator<Item = &'a Rule>) -> Vec<StoredFileRule> {
+    let mut out = Vec::new();
+    for r in rules {
+        for t in &r.enforce {
+            if let Target::Permission(p) = t
+                && p.via == forge_packs::model::PermissionVia::Hook
+            {
+                out.push(StoredFileRule {
+                    id: r.id.clone(),
+                    decision: p.decision.to_string(),
+                    rule: p.rule.clone(),
+                    reason: p.reason.clone().unwrap_or_else(|| r.description.clone()),
+                    review: r.review.clone(),
+                });
+            }
+        }
+    }
+    out
+}
+
 /// What the hooks know of the active rules.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct HookCache {
@@ -57,6 +91,8 @@ pub struct HookCache {
     pub lock_meta: String,
     pub rule_set: String,
     pub guard: Vec<StoredGuardRule>,
+    /// The permission targets the PreToolUse hook decides on file tools (`via: hook`).
+    pub files: Vec<StoredFileRule>,
     /// Languages whose typed rules are active (the types engine starts for them).
     pub typed: Vec<Lang>,
     /// Languages whose type check is active (the edit-time typecheck asks the engine).
@@ -269,6 +305,7 @@ fn rebuild(source: &Source, lock: &forge_render::lock::Lock) -> Option<HookCache
         .collect();
     Some(HookCache {
         guard,
+        files: file_rules(active.iter().copied()),
         typed: typed_languages(active.iter().copied()),
         typecheck: typecheck_languages(active.iter().copied()),
         rules: active.iter().map(|r| r.id.clone()).collect(),

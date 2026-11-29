@@ -39,6 +39,13 @@ macro_rules! vocabulary {
 vocabulary!(Level { User = "user", Project = "project" });
 vocabulary!(Language { Python = "python", Typescript = "typescript", Tsx = "tsx", Yaml = "yaml", Any = "any" });
 vocabulary!(Decision { Deny = "deny", Ask = "ask" });
+vocabulary!(
+    /// Where a permission target is decided: Claude Code's settings (an entry in
+    /// `permissions.<decision>`, which holds even when Forge does not run, and gives the agent no
+    /// reason), or Forge's PreToolUse hook (the agent reads the rule's reason).
+    #[derive(Default)]
+    PermissionVia { #[default] Settings = "settings", Hook = "hook" }
+);
 vocabulary!(Ecosystem { Pypi = "pypi", Npm = "npm" });
 vocabulary!(
     /// check.sh's stages, in the order it runs them (§10.1).
@@ -60,8 +67,9 @@ vocabulary!(
         EphemeralExec = "ephemeral-exec",
         /// A command that adds a named package (read-only and lock-file installs pass).
         PackageAdd = "package-add",
-        /// pip into the project's environment where the project's packages are uv's, or
-        /// where it has no packaging yet.
+        /// Packages put into the project's environment around its package manager (pip,
+        /// another manager, conda, a hand-made virtualenv), or pip where it declares no
+        /// packaging yet.
         PythonPm = "python-pm",
         /// A `git checkout` / `git restore` that discards paths holding uncommitted changes
         /// from before the turn (the person's work), or run when the turn is not known.
@@ -73,15 +81,16 @@ vocabulary!(
 
 impl GuardCheck {
     /// The decision a guard target with this check takes, from what the check finds: a package
-    /// added or fetched to run may be the task's (the person, or a reviewer, decides: `ask`); pip
-    /// in a uv or unpackaged project always has the right command to use instead (`deny`, which
-    /// names it); another JavaScript package manager may be what the person wants (`ask`);
+    /// added or fetched to run may be the task's (the person, or a reviewer, decides: `ask`);
+    /// another way into the project's packages than its package manager, Python or JavaScript,
+    /// always has the right command to use instead (`deny`, whose reason names it, so the agent
+    /// corrects itself without a prompt; a person who wants to switch managers runs it);
     /// discarding the person's own uncommitted work cannot be undone (`deny`: the rule's `ask`
     /// target takes what the check lets through).
     pub fn decision(self) -> Decision {
         match self {
-            GuardCheck::EphemeralExec | GuardCheck::PackageAdd | GuardCheck::JsPm => Decision::Ask,
-            GuardCheck::PythonPm | GuardCheck::PreTurnChanges => Decision::Deny,
+            GuardCheck::EphemeralExec | GuardCheck::PackageAdd => Decision::Ask,
+            GuardCheck::PythonPm | GuardCheck::JsPm | GuardCheck::PreTurnChanges => Decision::Deny,
         }
     }
 }
@@ -615,6 +624,18 @@ pub struct PermissionTarget {
     /// A Claude Code permission rule: `Tool` or `Tool(specifier)`.
     #[schemars(pattern(r"^[A-Za-z]+(\(.+\))?$"))]
     pub rule: String,
+    /// `settings` (the default): an entry in Claude Code's settings. `hook`: Forge's PreToolUse
+    /// hook decides it, for a file tool only, and the agent reads why.
+    #[serde(default, skip_serializing_if = "is_settings")]
+    pub via: PermissionVia,
+    /// The reason for this target, in place of the rule's description (`via: hook` only).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(pattern(r"^[^\n\t]+$"))]
+    pub reason: Option<String>,
+}
+
+fn is_settings(v: &PermissionVia) -> bool {
+    *v == PermissionVia::Settings
 }
 
 /// A guard target: the Bash commands it decides on, by their structure (`command`), by a

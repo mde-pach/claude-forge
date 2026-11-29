@@ -5,7 +5,7 @@ description: What Forge does at each step, from forge apply to CI.
 
 import LifecycleSchema from "../../../components/LifecycleSchema.astro";
 
-Forge does not add a lifecycle of its own. It plugs into Claude Code's hook events, plus `forge apply` before the session and git and CI after it. The schema below is Claude Code's lifecycle with every Forge piece attached; grey filled pieces always run, dashed ones run when a rule needs them. Every rule and pack page shows this same schema with only its own pieces lit up.
+Forge does not add a lifecycle of its own. It plugs into Claude Code's hook events, plus `forge apply` before the session and git and CI after it. The schema below is Claude Code's lifecycle with every Forge piece attached; grey filled pieces always run, dashed ones run when a rule needs them. Each rule's page shows these steps in one row, lit where the rule acts.
 
 <LifecycleSchema variant="overview" events={[]} />
 

@@ -58,6 +58,9 @@ export interface PermissionTarget {
   target: "permission";
   decision: "deny" | "ask";
   rule: string;
+  /** `hook`: decided by Forge's PreToolUse hook, with a reason; else a settings entry. */
+  via?: "settings" | "hook";
+  reason?: string;
 }
 export interface GuardTarget {
   target: "guard";

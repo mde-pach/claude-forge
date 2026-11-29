@@ -1,7 +1,9 @@
 ---
-// One capability: what Claude gets, when it is active, what the capability engine reads, its examples.
+// One capability's page: when Claude gets it, its session, its examples, and what Claude reads (folded).
 import { Code } from "@astrojs/starlight/components";
-import { capabilityAnchor, capabilitySource, leaf, markdown, REPO_URL, url, whenChips } from "../lib/data";
+import CardSession from "./sessions/CardSession.astro";
+import { capabilitySource, leaf, markdown, packUrl, REPO_URL, url, whenChips } from "../lib/data";
+import { ITEMS } from "../sessions/data.js";
 import type { Capability } from "../lib/types";
 
 interface Props {
@@ -14,13 +16,11 @@ const when = whenChips(c.when);
 const tools = c.needs?.tools ?? [];
 const selected = c.examples?.selected ?? [];
 const notSelected = c.examples?.not_selected ?? [];
+const session = ITEMS.some((x: { id: string }) => x.id === c.id);
 ---
 
-<section class="forge-rule forge-capability" id={capabilityAnchor(c.id)}>
-  <header class="forge-rule-head">
-    <h3 id={`${capabilityAnchor(c.id)}-title`}>{name}</h3>
-  </header>
-  <p class="forge-rule-id"><code>{c.id}</code></p>
+<div class="forge-rule forge-capability" data-forge-page>
+  <p class="forge-rule-id"><code>{c.id}</code> · capability of <a href={packUrl(c.pack)}>{c.pack}</a></p>
   <p class="forge-rule-desc">{c.description}</p>
 
   <dl class="forge-props">
@@ -39,9 +39,7 @@ const notSelected = c.examples?.not_selected ?? [];
     <div>
       <dt>Active when</dt>
       <dd>
-        <span class="forge-chip">its pack is active</span>
-        {when.length > 0 && <span class="forge-and">and</span>}
-        {when.map((w) => <span class="forge-chip forge-chip--in">{w}</span>)}
+        the <a href={packUrl(c.pack)}>{c.pack}</a> pack is{when.length > 0 && <>, and {when.join(", ")}</>}
       </dd>
     </div>
     {
@@ -62,18 +60,25 @@ const notSelected = c.examples?.not_selected ?? [];
     }
   </dl>
 
-  <p class="forge-meta">Relevant when any of these holds for the task, as the <a href={url("guide/capabilities/")}>capability engine</a> judges it (it reads them; Claude never does):</p>
+  <h2 id="when-claude-gets-it">When Claude gets it</h2>
+  <p>When any of these holds for the task, as the <a href={url("guide/capabilities/")}>capability engine</a> judges your prompt (it reads them; Claude never does):</p>
   <ul class="forge-relevant">
     {c.relevant.map((s) => <li>{s}</li>)}
   </ul>
 
-  <div class="forge-context forge-capability-text">
-    <p class="forge-meta">What Claude gets</p>
-    <Fragment set:html={markdown(c.text)} />
-  </div>
+  {
+    session && (
+      <>
+        <h2 id="in-a-session">In a session</h2>
+        <CardSession id={c.id} />
+      </>
+    )
+  }
 
   {
     (selected.length > 0 || notSelected.length > 0) && (
+      <>
+      <h2 id="examples">Examples</h2>
       <div class="forge-examples" data-layout="columns">
         <div class="forge-ex forge-ex--good">
           <p class="forge-ex-title"><span aria-hidden="true">✓</span> Selected for <span class="forge-ex-verdict">first prompts</span></p>
@@ -84,12 +89,18 @@ const notSelected = c.examples?.not_selected ?? [];
           <ul class="forge-prompts">{notSelected.map((p) => <li>{p}</li>)}</ul>
         </div>
       </div>
+      </>
     )
   }
+
+  <details class="forge-more">
+    <summary>What Claude reads ({c.deliver === "inject" ? `${c.text.length.toLocaleString("en")} characters, with the prompt` : `one line; ${c.text.length.toLocaleString("en")} characters when it asks`})</summary>
+    <div class="forge-context forge-capability-text"><Fragment set:html={markdown(c.text)} /></div>
+  </details>
 
   <details class="forge-more">
     <summary>Capability file</summary>
     <p>Capability file: <a href={`${REPO_URL}/blob/main/${source}`}>{source}</a></p>
     <Code code={capabilitySource(c)} lang="yaml" />
   </details>
-</section>
+</div>

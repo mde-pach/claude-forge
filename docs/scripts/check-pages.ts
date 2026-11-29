@@ -1,8 +1,8 @@
-// After `astro build`: every capability and rule of the dump has its section on its pack's page,
+// After `astro build`: every capability and rule of the dump has its own page, a row on its pack's page,
 // and a row in its index page, so a field the site stops rendering fails the build.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { capabilityAnchor, DATA, ROOT, ruleAnchor } from "../src/lib/data";
+import { DATA, ROOT } from "../src/lib/data";
 import type { Pack } from "../src/lib/types";
 
 const dist = join(ROOT, "docs", "dist");
@@ -24,17 +24,21 @@ for (const p of packs) {
   }
   for (const r of p.rules) {
     rules++;
-    if (!html.includes(`id="${ruleAnchor(r.id)}"`)) missing.push(`${r.id}: no section on packs/${p.id}/`);
-    if (!rulesIndex.includes(`#${ruleAnchor(r.id)}"`)) missing.push(`${r.id}: not in packs/rules/`);
+    const link = `/packs/rules/${r.id}/"`;
+    if (!page(join("packs", "rules", r.id)).includes('id="when-it-acts"')) missing.push(`${r.id}: no page at packs/rules/${r.id}/`);
+    if (!html.includes(link)) missing.push(`${r.id}: no row on packs/${p.id}/`);
+    if (!rulesIndex.includes(link)) missing.push(`${r.id}: not in packs/rules/`);
   }
   for (const c of p.capabilities ?? []) {
     caps++;
-    if (!html.includes(`id="${capabilityAnchor(c.id)}"`)) missing.push(`${c.id}: no section on packs/${p.id}/`);
-    if (!capsIndex.includes(`#${capabilityAnchor(c.id)}"`)) missing.push(`${c.id}: not in packs/capabilities/`);
+    const link = `/packs/capabilities/${c.id}/"`;
+    if (!page(join("packs", "capabilities", c.id))) missing.push(`${c.id}: no page at packs/capabilities/${c.id}/`);
+    if (!html.includes(link)) missing.push(`${c.id}: no row on packs/${p.id}/`);
+    if (!capsIndex.includes(link)) missing.push(`${c.id}: not in packs/capabilities/`);
   }
 }
 if (missing.length) {
   console.error(`docs pages: ${missing.length} missing\n${missing.join("\n")}`);
   process.exit(1);
 }
-console.log(`docs pages: ${packs.length} packs, ${rules} rules, ${caps} capabilities, each on its page`);
+console.log(`docs pages: ${packs.length} packs, ${rules} rules, ${caps} capabilities, each on its own page and its pack's`);

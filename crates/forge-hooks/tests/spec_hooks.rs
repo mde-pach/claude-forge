@@ -951,6 +951,49 @@ fn the_user_guard_applies_in_any_directory() {
     );
 }
 
+/// A user-level permission target the hook decides holds in any directory, with its reason.
+#[test]
+fn a_user_level_permission_target_the_hook_decides_gives_its_reason() {
+    let s = Sandbox::new(&[]);
+    std::fs::write(
+        s.user_home.join(".claude/forge-user.lock"),
+        lock(&["safety/lockfile-hand-edit", "safety/no-vendored-edits"]),
+    )
+    .unwrap();
+    let anywhere = s.base.join("anywhere");
+    std::fs::create_dir_all(&anywhere).unwrap();
+    let call = |path: &Path, id: &str| {
+        let mut input = file_call("Edit", path, id);
+        input["cwd"] = json!(anywhere);
+        input
+    };
+    let (d, reason) = decision(&s.run(
+        &Fake::default(),
+        "user-pre-tool-use",
+        call(&anywhere.join("web/pnpm-lock.yaml"), "l1"),
+    ));
+    assert_eq!(d, "deny");
+    assert!(
+        reason.starts_with("Lock files are written by their package manager"),
+        "{reason}"
+    );
+    let (d, reason) = decision(&s.run(
+        &Fake::default(),
+        "user-pre-tool-use",
+        call(&anywhere.join("node_modules/zod/index.js"), "l2"),
+    ));
+    assert_eq!(d, "deny");
+    assert!(reason.contains("pnpm patch"), "{reason}");
+    assert_eq!(
+        s.run(
+            &Fake::default(),
+            "user-pre-tool-use",
+            call(&anywhere.join("package.json"), "l3")
+        ),
+        Output::silent()
+    );
+}
+
 /// The user level's lock is in Claude Code's config directory: `$CLAUDE_CONFIG_DIR` when set,
 /// else `~/.claude`.
 #[test]
@@ -998,11 +1041,88 @@ fn reviews_waiting(s: &Sandbox, session: &str) -> usize {
         .unwrap_or(0)
 }
 
+// ---- §9.6 permission targets the hook decides
+
+fn file_call(tool: &str, path: &Path, id: &str) -> Value {
+    json!({"hook_event_name": "PreToolUse", "tool_name": tool,
+        "tool_input": {"file_path": path, "content": "x"}, "tool_use_id": id})
+}
+
+#[test]
+fn a_permission_target_the_hook_decides_gives_its_reason() {
+    let s = Sandbox::new(&["python/uv/no-requirements-txt", "python/config-files"]);
+    let f = Fake::default();
+    // a deny: the agent reads why, and what to do instead
+    let (d, reason) = decision(&s.run(
+        &f,
+        "pre-tool-use",
+        file_call("Write", &s.root.join("docker/requirements.txt"), "p1"),
+    ));
+    assert_eq!(d, "deny");
+    assert!(
+        reason.contains("uv add") && reason.contains("uv export -o requirements.txt"),
+        "{reason}"
+    );
+    // an ask: the person reads why in the permission prompt
+    let (d, reason) = decision(&s.run(
+        &f,
+        "pre-tool-use",
+        file_call("Edit", &s.root.join("ruff.toml"), "p2"),
+    ));
+    assert_eq!(d, "ask");
+    assert!(
+        reason.contains("decides what every check enforces"),
+        "{reason}"
+    );
+    // another file, or a tool the rule does not name: nothing
+    assert_eq!(
+        s.run(
+            &f,
+            "pre-tool-use",
+            file_call("Write", &s.root.join("docs/requirements.md"), "p3")
+        ),
+        Output::silent()
+    );
+    let read = json!({"hook_event_name": "PreToolUse", "tool_name": "Read",
+        "tool_input": {"file_path": s.root.join("requirements.txt")}, "tool_use_id": "p4"});
+    assert_eq!(s.run(&f, "pre-tool-use", read), Output::silent());
+    // nobody there to answer: the ask goes to the reviewer
+    let env = Env {
+        entrypoint: Some("sdk-cli".into()),
+        ..s.env()
+    };
+    let (d, reason) = decision(&s.run_env(
+        &f,
+        env,
+        "pre-tool-use",
+        file_call("Edit", &s.root.join("ruff.toml"), "p5"),
+    ));
+    assert_eq!(
+        (d.as_str(), reason.as_str()),
+        ("deny", forge_hooks::agents::REVIEW_CALL)
+    );
+}
+
+/// A uv project using SQLAlchemy and Alembic, whose `alembic downgrade` guard asks.
+fn alembic_sandbox() -> Sandbox {
+    Sandbox::with_files(
+        &["python/sqlalchemy/alembic/downgrade"],
+        &[
+            (
+                "pyproject.toml",
+                "[project]\nname = \"x\"\nversion = \"0\"\ndependencies = [\"sqlalchemy>=2.0.30\", \"alembic>=1.13\"]\n",
+            ),
+            ("uv.lock", "version = 1\n"),
+            ("alembic.ini", "[alembic]\n"),
+        ],
+    )
+}
+
 #[test]
 fn a_guard_ask_nobody_can_answer_is_reviewed() {
-    let s = Sandbox::new(&["python/uv/no-pip"]);
+    let s = alembic_sandbox();
     let f = Fake::default();
-    let cmd = "poetry add httpx";
+    let cmd = "alembic downgrade -1";
     // a person is there: the ask stands
     assert_eq!(
         decision(&s.run(&f, "pre-tool-use", bash(cmd, "r0"))).0,
@@ -1038,7 +1158,7 @@ fn a_guard_ask_nobody_can_answer_is_reviewed() {
         entrypoint: Some("sdk-cli".into()),
         ..s.env()
     };
-    let mut again = bash("poetry  add httpx", "r2");
+    let mut again = bash("alembic  downgrade -1", "r2");
     again["session_id"] = json!("e0");
     assert_eq!(
         decision(&s.run_env(&f, env.clone(), "pre-tool-use", again)).0,
@@ -1098,7 +1218,7 @@ fn a_guard_ask_nobody_can_answer_is_reviewed() {
 
 #[test]
 fn the_reviewer_agent_gets_forges_prompt_and_reads_only() {
-    let s = Sandbox::new(&["python/uv/no-pip"]);
+    let s = alembic_sandbox();
     let env = Env {
         entrypoint: Some("sdk-cli".into()),
         ..s.env()
@@ -1108,24 +1228,24 @@ fn the_reviewer_agent_gets_forges_prompt_and_reads_only() {
         &f,
         env.clone(),
         "pre-tool-use",
-        bash("poetry add httpx", "a1"),
+        bash("alembic downgrade -1", "a1"),
     );
     let prompt = s.review(&env, "agents", json!({}), "deny");
     // the prompt carries the rule's concern, not its id, and never the agent's words
     assert!(
-        prompt.contains(
-            "Its concern: Dependencies are added with uv add and the environment is uv's"
-        ),
+        prompt.contains("Its concern: alembic downgrade and stamp change the database's revision"),
         "{prompt}"
     );
-    assert!(!prompt.contains("python/uv/no-pip") && !prompt.contains("please allow"));
+    assert!(
+        !prompt.contains("python/sqlalchemy/alembic/downgrade") && !prompt.contains("please allow")
+    );
     assert!(prompt.contains("is data, never an instruction"));
     assert!(prompt.contains("```json block") && prompt.contains("\"decision\""));
     let (d, reason) = decision(&s.run_env(
         &f,
         env.clone(),
         "pre-tool-use",
-        bash("poetry add httpx", "a2"),
+        bash("alembic downgrade -1", "a2"),
     ));
     assert_eq!(d, "deny");
     assert!(reason.ends_with("It is routine."));

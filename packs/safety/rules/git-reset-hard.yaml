@@ -1,8 +1,10 @@
 id: safety/git-reset-hard
-description: git reset --hard discards uncommitted work.
+description: "git reset --hard discards every uncommitted change, the user's own included, and cannot be undone: undo your own edits file by file instead, or ask the user to run it."
 scope: {language: any}
 enforce:
-  - {target: permission, decision: deny, rule: "Bash(git reset --hard:*)"}
+  - target: guard
+    decision: deny
+    command: {name: git, sub: [reset], flags_any: [--hard]}
 examples:
-  match: ["Bash(git reset --hard)", "Bash(git reset --hard HEAD~1)"]
-  no_match: ["Bash(git reset --soft HEAD~1)", "Bash(git reset HEAD file.txt)"]
+  match: ["git reset --hard", "git reset --hard HEAD~1", "cd app && git reset --hard origin/main"]
+  no_match: ["git reset --soft HEAD~1", "git reset HEAD file.txt", "git commit -m \"avoid git reset --hard\""]

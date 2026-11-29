@@ -53,7 +53,7 @@ files:
 - `.forge/rules/*.yaml` holds standalone rules in the same format. A local rule whose `id` equals a pack rule's id replaces it; a new id adds a rule.
 - `.forge/capabilities/*.yaml` holds standalone [capabilities](../capabilities/), replacing or adding to the packs' ones the same way.
 
-Rules have no parameters; a local rule of the same id is how you adapt one: copy the rule from its pack page into `.forge/rules/<name>.yaml` and change it, for example add `"!path/to/file.ts"` to `scope.files` to exempt a file. `claude-forge packs lint --repo .` reports the content lints on your local packs and rules.
+Rules have no parameters; a local rule of the same id is how you adapt one: copy the rule file from its page (under "How it is enforced") into `.forge/rules/<name>.yaml` and change it, for example add `"!path/to/file.ts"` to `scope.files` to exempt a file. `claude-forge packs lint --repo .` reports the content lints on your local packs and rules.
 
 ## YAML
 

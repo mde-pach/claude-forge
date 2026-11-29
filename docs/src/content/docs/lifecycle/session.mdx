@@ -13,7 +13,7 @@ When you send a prompt, `claude-forge hook user-prompt-submit` snapshots the wor
 
 ## Tool call
 
-Before a tool runs, Claude Code applies the permissions Forge appended (`deny` refuses, `ask` asks you) and, at user level, runs Bash in the sandbox. For Bash commands, `claude-forge hook pre-tool-use` parses the command line into simple commands (following `sh -c`, `eval`, `env -S`, `find -exec`, `xargs`, `cd`) and matches the guard rules structurally: quoted arguments and heredoc bodies are data, so `git commit -m "remove chmod 777"` is not a `chmod`. A refusal reaches Claude with a neutral reason.
+Before a tool runs, Claude Code applies the permissions Forge appended (`deny` refuses, `ask` asks you) and, at user level, runs Bash in the sandbox. Those entries give Claude no reason, so most file rules are decided by `claude-forge hook pre-tool-use` instead: an edit of a lock file, a generated file or a vendored package is refused with what to do instead ("run the package manager"), and an edit of a tool config asks you, with the reason in the prompt. For Bash commands, `claude-forge hook pre-tool-use` parses the command line into simple commands (following `sh -c`, `eval`, `env -S`, `find -exec`, `xargs`, `cd`) and matches the guard rules structurally: quoted arguments and heredoc bodies are data, so `git commit -m "remove chmod 777"` is not a `chmod`. A refusal reaches Claude with a neutral reason.
 
 The same hook refuses reads and edits of Forge's cache and state, which nothing points Claude to, and any run of Forge's command line but `claude-forge use` (an on-demand capability's text) and `forge test`.
 

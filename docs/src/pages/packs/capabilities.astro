@@ -1,6 +1,6 @@
 ---
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import { capabilityAnchor, packs, packUrl, url } from "../../lib/data";
+import { capabilityUrl, packs, url } from "../../lib/data";
 
 const all = [...packs().values()];
 ---
@@ -14,7 +14,7 @@ const all = [...packs().values()];
         all.flatMap((p) =>
           (p.capabilities ?? []).map((c) => (
             <tr>
-              <td><a href={`${packUrl(p.id)}#${capabilityAnchor(c.id)}`}><code>{c.id}</code></a></td>
+              <td><a href={capabilityUrl(c.id)}><code>{c.id}</code></a></td>
               <td>{c.description}</td>
               <td>{c.deliver === "inject" ? "inject" : "on demand"}</td>
             </tr>

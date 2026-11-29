@@ -26,6 +26,7 @@ pub mod glob;
 pub mod lint;
 pub mod loader;
 pub mod model;
+pub mod permission;
 pub mod roles;
 pub mod schema;
 pub mod tree;

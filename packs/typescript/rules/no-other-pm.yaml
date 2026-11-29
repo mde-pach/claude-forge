@@ -1,9 +1,9 @@
 id: typescript/no-other-pm
-description: "Dependencies are managed with the project's package manager (the js.pm fact: packageManager, else the lock file); installing with another one (npm, pnpm, Yarn or Bun) asks."
+description: "Dependencies are installed with the project's package manager (the js.pm fact: packageManager, else the lock file), never with another one (npm, pnpm, Yarn or Bun): it would write a second lock file."
 scope: {language: any}
 enforce:
   - target: guard
-    decision: ask
+    decision: deny
     check: js-pm
 examples:
   match:
