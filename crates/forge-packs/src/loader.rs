@@ -7,14 +7,15 @@ use sha2::{Digest, Sha256};
 
 use crate::error::{ErrorKind, LoadError};
 use crate::lint::{self, Finding};
-use crate::model::{Capability, Origin, Pack, PackSource, Rule};
+use crate::model::{Capability, Origin, Pack, PackSource, Role, Rule};
+use crate::roles::{RoleDefs, unknown_default_refs};
 use crate::schema::{self, Kind};
 use crate::tree::{Tree, join};
 use crate::validate;
 use crate::yaml::{self, Parsed};
 
 /// Directory names inside a pack that are not child packs.
-pub const RESERVED: &[&str] = &["rules", "init", "capabilities"];
+pub const RESERVED: &[&str] = &["rules", "init", "capabilities", "roles"];
 
 /// What loading one tree gives: packs in load order (each parent before its children,
 /// siblings by name), standalone rules, and the lints' findings.
@@ -25,6 +26,9 @@ pub struct Loaded {
     /// Standalone capabilities (`.forge/capabilities/*.yaml`).
     #[serde(default)]
     pub capabilities: Vec<Capability>,
+    /// The packs' roles (`<pack>/roles/*.yaml`), then the standalone ones (`.forge/roles/`).
+    #[serde(default)]
+    pub roles: Vec<Role>,
     pub findings: Vec<Finding>,
 }
 
@@ -95,13 +99,14 @@ pub fn load_rule_file(
     place: &Place,
     rel: &str,
     origin: Origin,
+    roles: &RoleDefs,
     findings: &mut Vec<Finding>,
 ) -> Result<Rule, LoadError> {
     let text = place
         .text(rel)?
         .ok_or_else(|| place.err(rel, ErrorKind::Io, "no such file"))?;
     let (mut rule, parsed): (Rule, Parsed) = parse_file(place, rel, &text, Kind::Rule)?;
-    validate::validate_rule(&rule).map_err(|e| place.err(rel, ErrorKind::Rule, e))?;
+    validate::validate_rule(&rule, roles).map_err(|e| place.err(rel, ErrorKind::Rule, e))?;
     rule.file = place.path(rel);
     rule.hash = hex(&Sha256::digest(text.as_bytes()));
     rule.origin = origin;
@@ -116,6 +121,7 @@ pub fn load_rule_file(
         &place.shown(rel),
         &text,
         &parsed.scalars,
+        roles,
     ));
     Ok(rule)
 }
@@ -155,12 +161,135 @@ fn hex(bytes: &[u8]) -> String {
 
 /// `loadPacks`: every pack below the tree's root. A directory with a pack.yaml is a pack
 /// whose id is its path; its sub-directories with a pack.yaml are its children.
-/// `requires` is checked by the caller, once every tree is loaded.
+/// `requires` is checked by the caller, once every tree is loaded. The tree's roles add to
+/// the built-in ones.
 pub fn load_packs(place: &Place) -> Result<Loaded, LoadError> {
+    let roles = pack_roles(place)?;
+    let defs = merge_roles(crate::roles::builtin(), &roles)?;
+    let mut out = load_packs_with(place, &defs)?;
+    out.roles = roles;
+    Ok(out)
+}
+
+/// The packs of a tree, their rules checked against `roles` (every role known); the tree's
+/// own roles are read by [`pack_roles`].
+pub fn load_packs_with(place: &Place, roles: &RoleDefs) -> Result<Loaded, LoadError> {
     let mut out = Loaded::default();
     for (name, is_dir) in place.tree.list("").unwrap_or_default() {
         if is_dir {
-            walk(place, &name, &name, None, &mut out)?;
+            walk(place, &name, &name, None, roles, &mut out)?;
+        }
+    }
+    Ok(out)
+}
+
+/// A role file, validated (§15.4); its name must be its file name.
+fn load_role_file(place: &Place, rel: &str, origin: Origin, pack: &str) -> Result<Role, LoadError> {
+    let text = place
+        .text(rel)?
+        .ok_or_else(|| place.err(rel, ErrorKind::Io, "no such file"))?;
+    let (mut role, _): (Role, Parsed) = parse_file(place, rel, &text, Kind::Role)?;
+    let stem = rel
+        .rsplit_once('/')
+        .map_or(rel, |(_, f)| f)
+        .trim_end_matches(".yaml");
+    if role.name != stem {
+        return Err(place.err(rel, ErrorKind::Layout, format!("name must be \"{stem}\"")));
+    }
+    validate::validate_role(&role).map_err(|e| place.err(rel, ErrorKind::Schema, e))?;
+    role.file = place.path(rel);
+    role.origin = origin;
+    role.pack = pack.to_string();
+    role.source = place.source;
+    Ok(role)
+}
+
+/// Every pack's `roles/*.yaml` in a tree, in the order packs load.
+pub fn pack_roles(place: &Place) -> Result<Vec<Role>, LoadError> {
+    fn visit(place: &Place, dir: &str, out: &mut Vec<Role>) -> Result<(), LoadError> {
+        let roles_dir = join(dir, "roles");
+        for (f, is_dir) in place.tree.list(&roles_dir).unwrap_or_default() {
+            if !is_dir && f.ends_with(".yaml") {
+                out.push(load_role_file(
+                    place,
+                    &join(&roles_dir, &f),
+                    Origin::Pack,
+                    dir,
+                )?);
+            }
+        }
+        for (name, is_dir) in place.tree.list(dir).unwrap_or_default() {
+            let sub = join(dir, &name);
+            if is_dir && !RESERVED.contains(&name.as_str()) && has_pack_yaml(place, &sub) {
+                visit(place, &sub, out)?;
+            }
+        }
+        Ok(())
+    }
+    let mut out = Vec::new();
+    for (name, is_dir) in place.tree.list("").unwrap_or_default() {
+        if is_dir && has_pack_yaml(place, &name) {
+            visit(place, &name, &mut out)?;
+        }
+    }
+    Ok(out)
+}
+
+fn has_pack_yaml(place: &Place, dir: &str) -> bool {
+    matches!(place.tree.read(&join(dir, "pack.yaml")), Ok(Some(_)))
+}
+
+/// The `*.yaml` files of a directory, as standalone roles (`.forge/roles/`).
+pub fn load_roles_dir(place: &Place) -> Result<Vec<Role>, LoadError> {
+    let mut out = Vec::new();
+    for (f, is_dir) in place.tree.list("").unwrap_or_default() {
+        if !is_dir && f.ends_with(".yaml") {
+            out.push(load_role_file(place, &f, Origin::Local, "")?);
+        }
+    }
+    Ok(out)
+}
+
+/// Where a role's file is shown in errors.
+pub fn role_shown(r: &Role) -> String {
+    match r.source {
+        PackSource::Builtin => format!("packs/{}", r.file),
+        PackSource::Local => r.file.clone(),
+    }
+}
+
+/// `base` with `added` roles: a pack's role may not have the name of another pack's; a
+/// standalone role (`.forge/roles/`) replaces the pack role with its name. Every role's
+/// defaults must name known roles.
+pub fn merge_roles(base: &RoleDefs, added: &[Role]) -> Result<RoleDefs, LoadError> {
+    let mut out = base.clone();
+    for r in added.iter().filter(|r| r.origin == Origin::Pack) {
+        if let Some(first) = out.get(&r.name) {
+            return Err(LoadError {
+                file: role_shown(r),
+                kind: ErrorKind::Layout,
+                message: format!(
+                    "role \"{}\" is also defined in {}; role names are global",
+                    r.name,
+                    role_shown(first)
+                ),
+            });
+        }
+        out.insert(r.name.clone(), r.clone());
+    }
+    for r in added.iter().filter(|r| r.origin == Origin::Local) {
+        out.insert(r.name.clone(), r.clone());
+    }
+    for r in out.values() {
+        if let Some(unknown) = unknown_default_refs(r, &out).first() {
+            return Err(LoadError {
+                file: role_shown(r),
+                kind: ErrorKind::Layout,
+                message: format!(
+                    "role {}: default names unknown file role @{unknown}",
+                    r.name
+                ),
+            });
         }
     }
     Ok(out)
@@ -171,6 +300,7 @@ fn walk(
     dir: &str,
     id: &str,
     parent: Option<&str>,
+    roles: &RoleDefs,
     out: &mut Loaded,
 ) -> Result<(), LoadError> {
     let pack_rel = join(dir, "pack.yaml");
@@ -226,7 +356,7 @@ fn walk(
             continue;
         }
         let rel = join(&rules_dir, &f);
-        let rule = load_rule_file(place, &rel, Origin::Pack, &mut out.findings)?;
+        let rule = load_rule_file(place, &rel, Origin::Pack, roles, &mut out.findings)?;
         if rule.id != format!("{id}/{name}") {
             return Err(place.err(
                 &rel,
@@ -299,7 +429,7 @@ fn walk(
             .map_err(|e| place.err(&sub, ErrorKind::Io, e))?
             .is_some()
         {
-            walk(place, &sub, &format!("{id}/{name}"), Some(id), out)?;
+            walk(place, &sub, &format!("{id}/{name}"), Some(id), roles, out)?;
         } else if !place.tree.list(&sub).unwrap_or_default().is_empty() {
             return Err(place.err(&sub, ErrorKind::Layout, "not a pack (no pack.yaml)"));
         }
@@ -308,14 +438,19 @@ fn walk(
 }
 
 /// `loadLocalRules`: the `*.yaml` files of a directory, as local rules.
-pub fn load_rules_dir(place: &Place) -> Result<Loaded, LoadError> {
+pub fn load_rules_dir(place: &Place, roles: &RoleDefs) -> Result<Loaded, LoadError> {
     let mut out = Loaded::default();
     for (f, is_dir) in place.tree.list("").unwrap_or_default() {
         if is_dir || !f.ends_with(".yaml") {
             continue;
         }
-        out.rules
-            .push(load_rule_file(place, &f, Origin::Local, &mut out.findings)?);
+        out.rules.push(load_rule_file(
+            place,
+            &f,
+            Origin::Local,
+            roles,
+            &mut out.findings,
+        )?);
     }
     Ok(out)
 }

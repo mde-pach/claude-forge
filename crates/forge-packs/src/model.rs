@@ -975,3 +975,254 @@ impl Accept {
         }
     }
 }
+
+/// A file role (§15.4): `packs/<pack>/roles/<name>.yaml` or `.forge/roles/<name>.yaml`. Rules
+/// name a role's files as `@<name>`; role names are global. Its file as written plus what
+/// loading adds (file, origin, pack).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(title = "role", extend("$id" = "forge:role"))]
+pub struct Role {
+    /// The role's name: its file name.
+    #[schemars(pattern(r"^[a-z][a-z0-9-]*$"))]
+    pub name: String,
+    /// What the role's files are, in a few words.
+    #[schemars(pattern(r"^[^\n\t]+$"))]
+    pub description: String,
+    /// Forge's patterns: what the role is when no config part applies, or without a
+    /// repository. Globs, `@<role>` and `!@<role>`; may be empty.
+    #[schemars(inner(length(min = 1)))]
+    pub default: Vec<String>,
+    /// How the patterns are read from the tool's own declarative config, part by part.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub config: Vec<RolePart>,
+    // ---- added by the loader
+    /// The role file: below the built-in packs root, or relative to the repository.
+    #[serde(default)]
+    #[schemars(skip)]
+    pub file: String,
+    /// `pack` for a pack's role, `local` for `.forge/roles/`.
+    #[serde(default)]
+    #[schemars(skip)]
+    pub origin: Origin,
+    /// The pack holding it ("" for `.forge/roles/`).
+    #[serde(default)]
+    #[schemars(skip)]
+    pub pack: String,
+    #[serde(default)]
+    #[schemars(skip)]
+    pub source: PackSource,
+}
+
+/// A part of a role's config. It reads its first source found (`from`), or every manifest
+/// (`nearest`), or nothing (a static part, source `forge default`), and gives its `patterns`
+/// with its values substituted when it applies.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RolePart {
+    /// Sources in order; the first found is read and is the patterns' source.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub from: Vec<RoleSource>,
+    /// Manifests that rule their directory down to the next manifest.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub nearest: Option<RoleNearest>,
+    /// Named values read from the source: `{name}` in a pattern.
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub values: IndexMap<String, RoleValue>,
+    /// The part applies only when one of these values was read non-empty (before defaults).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(inner(length(min = 1)))]
+    pub when: Vec<String>,
+    /// The part does not apply when one of these values' keys is in the source.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(inner(length(min = 1)))]
+    pub unless: Vec<String>,
+    /// Pattern templates: `{value}`; a list value expands to one pattern per item.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(inner(length(min = 1)))]
+    pub patterns: Vec<String>,
+    /// Read each of these files in turn (globs over the repository's files, templates of the
+    /// part's values): one result per file, whose source is that file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub each: Option<Box<RoleEach>>,
+    /// Patterns (source `forge default`) when the part does not apply.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(inner(length(min = 1)))]
+    pub otherwise: Vec<String>,
+}
+
+/// Per-file reading: each file's text is the source of `values`.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RoleEach {
+    /// Globs over the repository's files; an entry without wildcards names one file.
+    #[schemars(length(min = 1), inner(length(min = 1)))]
+    pub files: Vec<String>,
+    /// Only the files whose path matches this regular expression.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1))]
+    pub matches: Option<String>,
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub values: IndexMap<String, RoleValue>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(inner(length(min = 1)))]
+    pub when: Vec<String>,
+    #[schemars(length(min = 1), inner(length(min = 1)))]
+    pub patterns: Vec<String>,
+}
+
+/// A file Forge reads, never runs: `{file, ini | toml | json | text | regex}` or `{exists}`.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RoleSource {
+    /// The file, relative to the repository.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1))]
+    pub file: Option<String>,
+    /// Found when this path exists; the value read is the path.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1))]
+    pub exists: Option<String>,
+    /// An INI section: found when the file has it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1))]
+    pub ini: Option<String>,
+    /// A dotted TOML key: found when present. A list: the tables found, merged in order
+    /// (later keys win).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub toml: Option<OneOrMany<String>>,
+    /// A dotted JSON key, as `toml`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub json: Option<OneOrMany<String>>,
+    /// The file's text.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub text: bool,
+    /// The first capture (group 1) of this regular expression in the file's text: found when
+    /// it matches.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1))]
+    pub regex: Option<String>,
+    /// An `ini` source found as soon as the file exists, with or without the section.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub even_empty: bool,
+    /// A `toml` or `json` source found only when its value is of this kind.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub is: Option<RoleValueKind>,
+}
+
+/// Every manifest named `file` (outside `skip` directories) whose JSON `key` equals `equals`
+/// selects its directory (`{dir}`); one below it whose key differs is excluded from it.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RoleNearest {
+    #[schemars(length(min = 1))]
+    pub file: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(inner(length(min = 1)))]
+    pub skip: Vec<String>,
+    #[schemars(length(min = 1))]
+    pub json: String,
+    pub equals: String,
+}
+
+/// A value read from a source, then checked and changed item by item, in this order:
+/// `skip_empty`, `matches`, `strip_prefix`, `module_path`, `path`, `dirname_if`, `nonempty`.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RoleValue {
+    /// Read from this source instead of the part's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from: Option<RoleSource>,
+    /// Dotted key in the source; `*` is every entry, `a|b` the first of them present.
+    /// None: the source itself.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1))]
+    pub key: Option<String>,
+    /// Captures (group 1) in the text: every match of the first regular expression, then the
+    /// first match of each next one within it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub regex: Option<OneOrMany<String>>,
+    /// A list: an array's strings, or a string split (whitespace unless `split` says).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub list: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub split: Option<RoleSplit>,
+    /// Items are trimmed; blank ones are dropped.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub skip_empty: bool,
+    /// An item must match this regular expression, else it is invalid.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1))]
+    pub matches: Option<String>,
+    /// An item must start with this prefix, which is removed, else it is invalid.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1))]
+    pub strip_prefix: Option<String>,
+    /// A dotted module name becomes a path (`a.b` → `a/b`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub module_path: bool,
+    /// The item is a path in the repository, relative to it (`repo`) or to the source file's
+    /// directory (`file`); one outside it, or absolute, is invalid.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<RolePathBase>,
+    /// A path matching this regular expression is replaced by its directory.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1))]
+    pub dirname_if: Option<String>,
+    /// An empty item is dropped.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub nonempty: bool,
+    /// The value when it is absent or an empty list.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default: Option<OneOrMany<String>>,
+    /// An invalid item is dropped (`drop`, the default), or the part does not apply (`fail`).
+    #[serde(default, skip_serializing_if = "RoleInvalid::is_drop")]
+    pub invalid: RoleInvalid,
+    /// The note an invalid item gives: `{source}`, `{value}` (the item as read, JSON) and
+    /// `{raw}` (the whole value as read, JSON).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1))]
+    pub note: Option<String>,
+}
+
+/// How a string value is split into a list: by `sep`, or by the separator `map` gives for the
+/// source's `by` key (`default` when absent, `other` when not in `map`). `whitespace` is any
+/// run of whitespace. With `in`, only for those source files (else whitespace).
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RoleSplit {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1))]
+    pub sep: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1))]
+    pub by: Option<String>,
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub map: IndexMap<String, String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub other: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default: Option<String>,
+    #[serde(default, rename = "in", skip_serializing_if = "Vec::is_empty")]
+    pub in_: Vec<String>,
+}
+
+vocabulary!(
+    /// The kind of a value read from TOML or JSON.
+    RoleValueKind { String = "string", List = "list", Table = "table" }
+);
+vocabulary!(
+    /// What a config path is relative to.
+    RolePathBase { Repo = "repo", File = "file" }
+);
+vocabulary!(
+    /// What an invalid item does.
+    #[derive(Default)]
+    RoleInvalid { #[default] Drop = "drop", Fail = "fail" }
+);
+
+impl RoleInvalid {
+    fn is_drop(&self) -> bool {
+        *self == RoleInvalid::Drop
+    }
+}

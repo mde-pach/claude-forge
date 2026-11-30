@@ -42,6 +42,7 @@ fn sandbox_entries(os: Option<SandboxOs>) -> (Vec<(String, String, Value)>, Vec<
     );
     let site = Site::new(Level::Project, t.path(), &PACKS, Some(&facts), &active);
     let roles = resolve_roles(
+        &PACKS.roles,
         Some(&RoleInputs {
             repo: t.path(),
             files: &files,

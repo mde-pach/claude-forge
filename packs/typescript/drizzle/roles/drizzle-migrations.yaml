@@ -1,0 +1,3 @@
+name: drizzle-migrations
+description: "Drizzle migrations"
+default: ["drizzle/**"]

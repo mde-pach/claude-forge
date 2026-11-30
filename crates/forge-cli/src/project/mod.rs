@@ -193,6 +193,7 @@ pub fn context(flags: &Flags) -> Result<Ctx, Error> {
                 files: &files,
             };
             let roles = resolve_roles(
+                &set.roles,
                 Some(&inputs),
                 config.as_ref().and_then(|c| c.files.as_ref()),
             )
@@ -201,7 +202,7 @@ pub fn context(flags: &Flags) -> Result<Ctx, Error> {
         }
         Level::User => (
             None,
-            resolve_roles(None, None).map_err(|e| fail(e.to_string()))?,
+            resolve_roles(&set.roles, None, None).map_err(|e| fail(e.to_string()))?,
         ),
     };
     let mut p = plan(&PlanInput {

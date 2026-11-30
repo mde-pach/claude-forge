@@ -8,14 +8,16 @@
 //! - local rules: `<repo>/.forge/rules/*.yaml`, standalone rules.
 //!
 //! A pack's id is its directory path; its directory holds `pack.yaml`, `rules/<name>.yaml`
-//! (the rule id is `<pack id>/<name>`) and an optional `init/`. `rules` and
-//! `init` are reserved; any other sub-directory is a child pack (with a pack.yaml, at its
+//! (the rule id is `<pack id>/<name>`), `capabilities/<name>.yaml`, `roles/<name>.yaml` (file
+//! roles, §15.4: names are global) and an optional `init/`. `rules`, `init`, `capabilities`
+//! and `roles` are reserved; any other sub-directory is a child pack (with a pack.yaml, at its
 //! parent's level) or empty. A user-level pack has no `detect`.
 //!
 //! Local packs add to the built-in ones: a local pack id may not be a built-in pack's id
 //! (an error), and a local pack may require built-in packs. Local rules keep their
 //! semantics: one with the id of an active pack's rule replaces it
-//! ([`PackSet::select_rules`]).
+//! ([`PackSet::select_rules`]). Local roles (`.forge/roles/<name>.yaml`) add a role or replace
+//! a pack's.
 //!
 //! Loading parses, validates (`schemas/*.schema.json`, then each target kind's checks) and
 //! lints ([`lint`]); a cache directory, when given, keeps the parsed trees ([`cache`]).
@@ -44,7 +46,8 @@ pub use crate::cache::CacheOutcome;
 pub use crate::error::{ErrorKind, LoadError};
 pub use crate::lint::{Finding, LintKind};
 pub use crate::loader::Loaded;
-pub use crate::model::{Capability, Level, Origin, Pack, PackSource, ProjectConfig, Rule};
+pub use crate::model::{Capability, Level, Origin, Pack, PackSource, ProjectConfig, Role, Rule};
+pub use crate::roles::RoleDefs;
 
 use crate::loader::Place;
 use crate::tree::{Disk, Embedded, Tree};
@@ -59,6 +62,7 @@ pub const BUILD_ID: &str = env!("FORGE_PACKS_BUILD_ID");
 pub const LOCAL_PACKS_DIR: &str = ".forge/packs";
 pub const LOCAL_RULES_DIR: &str = ".forge/rules";
 pub const LOCAL_CAPABILITIES_DIR: &str = ".forge/capabilities";
+pub const LOCAL_ROLES_DIR: &str = ".forge/roles";
 
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Options<'a> {
@@ -82,6 +86,8 @@ pub struct PackSet {
     pub local_rules: Vec<Rule>,
     /// `.forge/capabilities/*.yaml`, by file name.
     pub local_capabilities: Vec<Capability>,
+    /// Every file role, by name: every pack's (active or not), local ones replacing them.
+    pub roles: RoleDefs,
     pub findings: Vec<Finding>,
     pub cache: CacheReport,
 }
@@ -98,22 +104,44 @@ fn load_builtin_tree(opts: Options) -> Result<(Loaded, CacheOutcome), LoadError>
     let key = cache::key([("builtin".to_string(), std::borrow::Cow::Borrowed(&b""[..]))]);
     cache::cached(opts.cache_dir, "builtin-packs", &key, || {
         let tree = Embedded::new(&BUILTIN_PACKS);
-        loader::load_packs(&Place {
-            tree: &tree,
-            prefix: "",
-            shown: BUILTIN_PLACE_SHOWN,
-            source: PackSource::Builtin,
-        })
+        let place = builtin_place(&tree);
+        let roles = loader::pack_roles(&place)?;
+        let defs = loader::merge_roles(&RoleDefs::new(), &roles)?;
+        let mut loaded = loader::load_packs_with(&place, &defs)?;
+        loaded.roles = roles;
+        Ok(loaded)
     })
 }
 
-fn load_local_tree(repo: &Path, opts: Options) -> Result<(Loaded, CacheOutcome), LoadError> {
+fn builtin_place(tree: &Embedded) -> Place<'_> {
+    Place {
+        tree,
+        prefix: "",
+        shown: BUILTIN_PLACE_SHOWN,
+        source: PackSource::Builtin,
+    }
+}
+
+/// The built-in packs' roles alone (no rule is loaded).
+pub(crate) fn builtin_roles() -> Result<RoleDefs, LoadError> {
+    let tree = Embedded::new(&BUILTIN_PACKS);
+    let roles = loader::pack_roles(&builtin_place(&tree))?;
+    loader::merge_roles(&RoleDefs::new(), &roles)
+}
+
+fn load_local_tree(
+    repo: &Path,
+    opts: Options,
+    builtin_roles: &RoleDefs,
+) -> Result<(Loaded, CacheOutcome), LoadError> {
     let packs = Disk(repo.join(LOCAL_PACKS_DIR));
     let rules = Disk(repo.join(LOCAL_RULES_DIR));
     let caps = Disk(repo.join(LOCAL_CAPABILITIES_DIR));
+    let roles = Disk(repo.join(LOCAL_ROLES_DIR));
     let packs_prefix = format!("{LOCAL_PACKS_DIR}/");
     let rules_prefix = format!("{LOCAL_RULES_DIR}/");
     let caps_prefix = format!("{LOCAL_CAPABILITIES_DIR}/");
+    let roles_prefix = format!("{LOCAL_ROLES_DIR}/");
     let packs_place = Place {
         tree: &packs,
         prefix: &packs_prefix,
@@ -132,11 +160,18 @@ fn load_local_tree(repo: &Path, opts: Options) -> Result<(Loaded, CacheOutcome),
         shown: &caps_prefix,
         source: PackSource::Local,
     };
+    let roles_place = Place {
+        tree: &roles,
+        prefix: &roles_prefix,
+        shown: &roles_prefix,
+        source: PackSource::Local,
+    };
     let mut inputs = Vec::new();
     for (place, tree) in [
         (&packs_place, &packs as &dyn Tree),
         (&rules_place, &rules as &dyn Tree),
         (&caps_place, &caps as &dyn Tree),
+        (&roles_place, &roles as &dyn Tree),
     ] {
         for f in tree.all_files() {
             let bytes = tree.read(&f).map_err(|e| LoadError {
@@ -152,8 +187,12 @@ fn load_local_tree(repo: &Path, opts: Options) -> Result<(Loaded, CacheOutcome),
     }
     let key = cache::key(inputs);
     cache::cached(opts.cache_dir, "local-packs", &key, || {
-        let mut loaded = loader::load_packs(&packs_place)?;
-        let rules = loader::load_rules_dir(&rules_place)?;
+        let mut local_roles = loader::pack_roles(&packs_place)?;
+        local_roles.extend(loader::load_roles_dir(&roles_place)?);
+        let defs = loader::merge_roles(builtin_roles, &local_roles)?;
+        let mut loaded = loader::load_packs_with(&packs_place, &defs)?;
+        loaded.roles = local_roles;
+        let rules = loader::load_rules_dir(&rules_place, &defs)?;
         loaded.rules = rules.rules;
         loaded.findings.extend(rules.findings);
         let caps = loader::load_capabilities_dir(&caps_place)?;
@@ -212,10 +251,12 @@ pub fn load_builtin(opts: Options) -> Result<PackSet, LoadError> {
 pub fn load(repo: Option<&Path>, opts: Options) -> Result<PackSet, LoadError> {
     let (builtin, builtin_outcome) = load_builtin_tree(opts)?;
     check_requires(&builtin.packs, pack_file_shown)?;
+    let roles = loader::merge_roles(&RoleDefs::new(), &builtin.roles)?;
     let mut set = PackSet {
         packs: builtin.packs,
         local_rules: Vec::new(),
         local_capabilities: Vec::new(),
+        roles,
         findings: builtin.findings,
         cache: CacheReport {
             builtin: builtin_outcome,
@@ -226,7 +267,8 @@ pub fn load(repo: Option<&Path>, opts: Options) -> Result<PackSet, LoadError> {
         set.findings.extend(set_lints(&set));
         return Ok(set);
     };
-    let (local, local_outcome) = load_local_tree(repo, opts)?;
+    let (local, local_outcome) = load_local_tree(repo, opts, &set.roles)?;
+    set.roles = loader::merge_roles(&set.roles, &local.roles)?;
     for (id, pack) in local.packs {
         if set.packs.contains_key(&id) {
             return Err(LoadError {

@@ -9,7 +9,7 @@ use schemars::generate::SchemaSettings;
 use schemars::{JsonSchema, Schema};
 use serde_json::Value;
 
-use crate::model::{Capability, Pack, ProjectConfig, Rule};
+use crate::model::{Capability, Pack, ProjectConfig, Role, Rule};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
@@ -17,10 +17,17 @@ pub enum Kind {
     Rule,
     Project,
     Capability,
+    Role,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 4] = [Kind::Pack, Kind::Rule, Kind::Project, Kind::Capability];
+    pub const ALL: [Kind; 5] = [
+        Kind::Pack,
+        Kind::Rule,
+        Kind::Project,
+        Kind::Capability,
+        Kind::Role,
+    ];
 
     pub fn as_str(self) -> &'static str {
         match self {
@@ -28,6 +35,7 @@ impl Kind {
             Kind::Rule => "rule",
             Kind::Project => "project",
             Kind::Capability => "capability",
+            Kind::Role => "role",
         }
     }
 
@@ -38,6 +46,7 @@ impl Kind {
             Kind::Rule => "schemas/rule.schema.json",
             Kind::Project => "schemas/forge.schema.json",
             Kind::Capability => "schemas/capability.schema.json",
+            Kind::Role => "schemas/role.schema.json",
         }
     }
 }
@@ -87,6 +96,7 @@ pub fn schema(kind: Kind) -> Value {
         Kind::Rule => generate::<Rule>(),
         Kind::Project => generate::<ProjectConfig>(),
         Kind::Capability => generate::<Capability>(),
+        Kind::Role => generate::<Role>(),
     };
     s.to_value()
 }
@@ -109,6 +119,7 @@ static PACK: LazyLock<Validator> = LazyLock::new(|| compile(Kind::Pack));
 static RULE: LazyLock<Validator> = LazyLock::new(|| compile(Kind::Rule));
 static PROJECT: LazyLock<Validator> = LazyLock::new(|| compile(Kind::Project));
 static CAPABILITY: LazyLock<Validator> = LazyLock::new(|| compile(Kind::Capability));
+static ROLE: LazyLock<Validator> = LazyLock::new(|| compile(Kind::Role));
 
 /// Validates `data`; the error lists every problem ("/path message").
 pub fn validate(kind: Kind, data: &Value) -> Result<(), String> {
@@ -117,6 +128,7 @@ pub fn validate(kind: Kind, data: &Value) -> Result<(), String> {
         Kind::Rule => &*RULE,
         Kind::Project => &*PROJECT,
         Kind::Capability => &*CAPABILITY,
+        Kind::Role => &*ROLE,
     };
     if v.is_valid(data) {
         return Ok(());

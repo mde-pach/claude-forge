@@ -7,9 +7,9 @@ use regex::Regex;
 
 use crate::model::{
     Capability, CheckTarget, Decision, GuardCheck, Language, Level, Mode, OneOrMany, Pack,
-    PermissionVia, Rule, Stage, Target, WhereCondition,
+    PermissionVia, Role, RoleSource, RoleValue, Rule, Stage, Target, WhereCondition,
 };
-use crate::roles;
+use crate::roles::{self, RoleDefs};
 
 // `ADAPTERS`: the tool adapters (§16) a check command must ask through `forge_do <tool>
 // <operation>`, with the pattern that recognises a direct run when the adapter sets one
@@ -275,7 +275,7 @@ fn check_fields(rule: &Rule) -> Result<(), String> {
 }
 
 /// Checks a rule's targets and roles (beyond the schema).
-pub fn validate_rule(rule: &Rule) -> Result<(), String> {
+pub fn validate_rule(rule: &Rule, known_roles: &RoleDefs) -> Result<(), String> {
     check_fields(rule)?;
     // the checker runs a rule's first ast-grep target and first grep target only (§6)
     for (kind, n) in [
@@ -335,13 +335,106 @@ pub fn validate_rule(rule: &Rule) -> Result<(), String> {
             _ => {}
         }
     }
-    let unknown = roles::unknown_roles(rule);
+    let unknown = roles::unknown_roles(rule, known_roles);
     if !unknown.is_empty() {
         let names: Vec<String> = unknown.iter().map(|r| format!("@{r}")).collect();
         return Err(format!(
             "invalid rule: unknown file role {} (§15.4)",
             names.join(", ")
         ));
+    }
+    Ok(())
+}
+
+/// Checks a role's config (beyond the schema): each source names one file and one way to
+/// read it, regular expressions compile, `when` and `unless` name the part's values.
+pub fn validate_role(role: &Role) -> Result<(), String> {
+    let invalid = |m: String| Err(format!("invalid role: {m}"));
+    let regex = |what: &str, re: &str| -> Result<(), String> {
+        regex::Regex::new(re)
+            .map(|_| ())
+            .map_err(|e| format!("invalid role: {what} {re:?} is not a regular expression: {e}"))
+    };
+    let source = |s: &RoleSource| -> Result<(), String> {
+        let reads = [
+            s.ini.is_some(),
+            s.toml.is_some(),
+            s.json.is_some(),
+            s.text,
+            s.regex.is_some(),
+        ]
+        .iter()
+        .filter(|x| **x)
+        .count();
+        match (&s.file, &s.exists) {
+            (Some(_), None) if reads == 1 => {}
+            (Some(f), None) => {
+                return invalid(format!(
+                    "source {f}: give one of ini, toml, json, text, regex"
+                ));
+            }
+            (None, Some(_)) if reads == 0 => {}
+            _ => return invalid("a source is {file, <how>} or {exists}".into()),
+        }
+        if s.even_empty && s.ini.is_none() {
+            return invalid("even_empty is for an ini source".into());
+        }
+        if s.is.is_some() && s.toml.is_none() && s.json.is_none() {
+            return invalid("is is for a toml or json source".into());
+        }
+        if let Some(re) = &s.regex {
+            regex("source regex", re)?;
+        }
+        Ok(())
+    };
+    let value = |name: &str, v: &RoleValue| -> Result<(), String> {
+        if let Some(s) = &v.from {
+            source(s)?;
+        }
+        for re in v.regex.iter().flat_map(|r| r.as_slice()) {
+            regex(&format!("value {name}: regex"), re)?;
+        }
+        for re in v.matches.iter().chain(&v.dirname_if) {
+            regex(&format!("value {name}:"), re)?;
+        }
+        if let Some(sp) = &v.split
+            && sp.sep.is_some() == sp.by.is_some()
+        {
+            return invalid(format!("value {name}: split has sep or by"));
+        }
+        Ok(())
+    };
+    let names = |values: &indexmap::IndexMap<String, RoleValue>, lists: &[&Vec<String>]| {
+        for n in lists.iter().copied().flatten() {
+            if !values.contains_key(n) {
+                return invalid(format!("{n} is not a value of its part"));
+            }
+        }
+        Ok(())
+    };
+    for part in &role.config {
+        if part.nearest.is_some() && !part.from.is_empty() {
+            return invalid("a part reads from or nearest, not both".into());
+        }
+        for s in &part.from {
+            source(s)?;
+        }
+        for (n, v) in &part.values {
+            value(n, v)?;
+        }
+        names(&part.values, &[&part.when, &part.unless])?;
+        if part.patterns.is_empty() && part.each.is_none() {
+            return invalid("a part gives patterns or reads each file".into());
+        }
+        if let Some(each) = &part.each {
+            if let Some(re) = &each.matches {
+                regex("each matches", re)?;
+            }
+            for (n, v) in &each.values {
+                value(n, v)?;
+            }
+            names(&each.values, &[&each.when])?;
+        }
     }
     Ok(())
 }

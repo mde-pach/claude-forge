@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::glob::glob_to_regex;
 use crate::model::{Capability, Deliver, Language, Pack, Rule, Target};
-use crate::roles;
+use crate::roles::{self, RoleDefs};
 use crate::yaml::Scalar;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -178,12 +178,12 @@ const DOC_PROBES: &[&str] = &[
 ];
 
 /// The rule's file globs with roles expanded to Forge's defaults.
-fn expanded_scope(globs: &[String]) -> Vec<String> {
+fn expanded_scope(globs: &[String], defs: &RoleDefs) -> Vec<String> {
     let mut out = Vec::new();
     for g in globs {
         match roles::role_ref(g) {
             Some((neg, name)) => {
-                for p in roles::default_patterns(&name) {
+                for p in roles::default_patterns(defs, &name) {
                     let excluded = p.starts_with('!');
                     let bare = p.trim_start_matches('!').to_string();
                     out.push(if excluded != neg {
@@ -232,7 +232,7 @@ fn matches_words(pattern: &str) -> bool {
 
 /// (b) grep targets that read prose: no scope at all, or a scope reaching Markdown or docs.
 /// A language scope alone keeps a grep on that language's source files.
-fn grep_scope(rule: &Rule, file: &str, out: &mut Vec<Finding>) {
+fn grep_scope(rule: &Rule, file: &str, defs: &RoleDefs, out: &mut Vec<Finding>) {
     // a pattern without words (a merge conflict marker) cannot match prose by its words
     if !rule
         .enforce
@@ -255,7 +255,7 @@ fn grep_scope(rule: &Rule, file: &str, out: &mut Vec<Finding>) {
         }
         None => return,
         Some(globs) => {
-            let globs = expanded_scope(globs);
+            let globs = expanded_scope(globs, defs);
             let probes: Vec<&str> = DOC_PROBES
                 .iter()
                 .copied()
@@ -391,10 +391,16 @@ fn field_lines(scalars: &[Scalar], pointer: &str) -> (usize, usize) {
 }
 
 /// The findings of one rule file (`file` as findings name it).
-pub fn lint_rule(rule: &Rule, file: &str, source: &str, scalars: &[Scalar]) -> Vec<Finding> {
+pub fn lint_rule(
+    rule: &Rule,
+    file: &str,
+    source: &str,
+    scalars: &[Scalar],
+    roles: &RoleDefs,
+) -> Vec<Finding> {
     let mut out = Vec::new();
     cut_by_comment(file, &rule.id, source, scalars, rule_text_field, &mut out);
-    grep_scope(rule, file, &mut out);
+    grep_scope(rule, file, roles, &mut out);
     let reasons = rule
         .enforce
         .iter()

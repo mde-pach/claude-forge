@@ -1,0 +1,3 @@
+name: nextjs-public-endpoints
+description: "public Server Actions and route handlers"
+default: []

@@ -1,0 +1,9 @@
+name: adr
+description: architecture decision records
+default: ["docs/adr/**", "doc/adr/**", "docs/decisions/**"]
+config:
+  # adr-tools
+  - from: [{file: .adr-dir, text: true}]
+    values:
+      dir: {path: repo, nonempty: true}
+    patterns: ["{dir}/**"]

@@ -151,7 +151,8 @@ fn expand(globs: &[String]) -> Vec<String> {
     for g in globs {
         match forge_packs::roles::role_ref(g) {
             Some((neg, name)) => {
-                for p in forge_packs::roles::default_patterns(&name) {
+                for p in forge_packs::roles::default_patterns(forge_packs::roles::builtin(), &name)
+                {
                     let (pn, pg) = match p.strip_prefix('!') {
                         Some(r) => (true, r.to_owned()),
                         None => (false, p.clone()),

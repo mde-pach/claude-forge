@@ -139,9 +139,10 @@ pub struct Roles {
 impl Roles {
     /// Forge's default patterns.
     pub fn defaults() -> Roles {
-        let map = forge_packs::roles::ROLES
-            .iter()
-            .map(|(n, _)| (n.to_string(), forge_packs::roles::default_patterns(n)))
+        let defs = forge_packs::roles::builtin();
+        let map = defs
+            .keys()
+            .map(|n| (n.clone(), forge_packs::roles::default_patterns(defs, n)))
             .collect();
         Roles { map }
     }

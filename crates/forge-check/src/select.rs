@@ -38,8 +38,12 @@ pub fn project(
         repo: root,
         files: &files,
     };
-    let roles = resolve_roles(Some(&inputs), config.and_then(|c| c.files.as_ref()))
-        .map_err(|e| e.to_string())?;
+    let roles = resolve_roles(
+        &set.roles,
+        Some(&inputs),
+        config.and_then(|c| c.files.as_ref()),
+    )
+    .map_err(|e| e.to_string())?;
     let p = plan(&PlanInput {
         level: Level::Project,
         base: root,
