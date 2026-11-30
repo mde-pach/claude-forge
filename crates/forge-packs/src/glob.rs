@@ -13,6 +13,55 @@ pub fn glob_match(glob: &str, path: &str) -> bool {
     glob_to_regex(glob).is_match(path).unwrap_or(false)
 }
 
+/// A glob list ("!" before an exclusion), compiled once: a path matches when no exclusion
+/// does and an inclusion does. A glob without wildcards is compared as text.
+#[derive(Debug, Clone, Default)]
+pub struct Globs {
+    include: Vec<Glob>,
+    exclude: Vec<Glob>,
+}
+
+#[derive(Debug, Clone)]
+enum Glob {
+    Text(String),
+    Regex(Regex),
+}
+
+impl Glob {
+    fn new(glob: &str) -> Glob {
+        if glob.contains(['*', '?', '[', '{']) {
+            Glob::Regex(glob_to_regex(glob))
+        } else {
+            Glob::Text(glob.to_string())
+        }
+    }
+
+    fn is_match(&self, path: &str) -> bool {
+        match self {
+            Glob::Text(t) => t == path,
+            Glob::Regex(r) => r.is_match(path).unwrap_or(false),
+        }
+    }
+}
+
+impl Globs {
+    pub fn new<S: AsRef<str>>(globs: &[S]) -> Globs {
+        let mut g = Globs::default();
+        for glob in globs {
+            match glob.as_ref().strip_prefix('!') {
+                Some(x) => g.exclude.push(Glob::new(x)),
+                None => g.include.push(Glob::new(glob.as_ref())),
+            }
+        }
+        g
+    }
+
+    pub fn matches(&self, path: &str) -> bool {
+        !self.exclude.iter().any(|g| g.is_match(path))
+            && self.include.iter().any(|g| g.is_match(path))
+    }
+}
+
 fn glob_source(glob: &str) -> String {
     let g: Vec<char> = glob.chars().collect();
     let find = |c: char, from: usize| g.iter().skip(from).position(|&x| x == c).map(|p| p + from);
@@ -96,7 +145,15 @@ fn glob_source(glob: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::glob_match;
+    use super::{Globs, glob_match};
+
+    #[test]
+    fn glob_lists() {
+        let g = Globs::new(&["uv.lock", "requirements*", "!requirements-old.txt"]);
+        assert!(g.matches("uv.lock") && g.matches("requirements.txt"));
+        assert!(!g.matches("a/uv.lock") && !g.matches("requirements-old.txt"));
+        assert!(!Globs::new::<&str>(&[]).matches("x"));
+    }
 
     #[test]
     fn globs() {

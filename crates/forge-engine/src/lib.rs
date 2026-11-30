@@ -78,8 +78,8 @@ pub enum Request {
     Unregister {
         session: String,
     },
-    /// Files changed on disk (repository-relative). A dependency or configuration file (a lock
-    /// file, `pyproject.toml`, `ty.toml`, `package.json`, `tsconfig*.json`) restarts the servers.
+    /// Files changed on disk (repository-relative). One the configuration's `restart` globs
+    /// match (a lock file, a manifest, a type checker's config) restarts the servers.
     Changed {
         paths: Vec<String>,
     },

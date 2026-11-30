@@ -301,6 +301,39 @@ fn forge_yaml_adds_or_sets() {
 }
 
 #[test]
+fn a_role_holds_the_roles_part_of_it_and_forge_yaml_changes_either() {
+    let change = |add: Option<&str>, set: Option<&str>| RoleChange {
+        add: add.map(|a| vec![a.to_string()]),
+        set: set.map(|s| vec![s.to_string()]),
+    };
+    // a part's own change reaches the role it is part of
+    let mut cfg = IndexMap::new();
+    cfg.insert("python-venv".to_string(), change(None, Some("**/.env/**")));
+    cfg.insert(
+        "installed-dependencies".to_string(),
+        change(Some("**/bower_components/**"), None),
+    );
+    let r = roles_of(&[], Some(&cfg));
+    assert_eq!(
+        globs(&r, "installed-dependencies"),
+        ["**/node_modules/**", "**/.env/**", "**/bower_components/**"]
+    );
+    assert_eq!(
+        sources(&r, "installed-dependencies"),
+        ["forge default", "forge.yaml", "forge.yaml"]
+    );
+    // `set` on the role replaces its parts too
+    let mut cfg = IndexMap::new();
+    cfg.insert(
+        "installed-dependencies".to_string(),
+        change(None, Some("deps/**")),
+    );
+    let r = roles_of(&[], Some(&cfg));
+    assert_eq!(globs(&r, "installed-dependencies"), ["deps/**"]);
+    assert_eq!(globs(&r, "node-modules"), ["**/node_modules/**"]);
+}
+
+#[test]
 fn unknown_roles_and_cycles_are_rejected() {
     let mut cfg = IndexMap::new();
     cfg.insert(

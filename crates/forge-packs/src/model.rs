@@ -996,6 +996,11 @@ pub struct Role {
     /// How the patterns are read from the tool's own declarative config, part by part.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub config: Vec<RolePart>,
+    /// Roles this role's files also belong to: its effective patterns are added to theirs
+    /// (after their own), so several packs can contribute to one role.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(inner(pattern(r"^[a-z][a-z0-9-]*$")))]
+    pub part_of: Vec<String>,
     // ---- added by the loader
     /// The role file: below the built-in packs root, or relative to the repository.
     #[serde(default)]

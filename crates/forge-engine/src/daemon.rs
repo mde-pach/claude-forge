@@ -42,26 +42,6 @@ enum Job {
     Stop,
 }
 
-/// Files whose change means the servers must start again on the new environment.
-fn restarts(path: &str) -> bool {
-    let name = path.rsplit('/').next().unwrap_or(path);
-    matches!(
-        name,
-        "uv.lock"
-            | "poetry.lock"
-            | "pdm.lock"
-            | "Pipfile.lock"
-            | "pyproject.toml"
-            | "ty.toml"
-            | "package.json"
-            | "bun.lock"
-            | "bun.lockb"
-            | "package-lock.json"
-            | "pnpm-lock.yaml"
-            | "yarn.lock"
-    ) || (name.starts_with("tsconfig") && name.ends_with(".json"))
-}
-
 /// Runs the daemon of `config` until it is stopped, the last session leaves, it is idle for
 /// `config.idle_secs`, or its socket or repository disappears (checked every 10 seconds).
 /// Fails when another daemon answers on the socket or the socket cannot be bound.
@@ -261,6 +241,8 @@ enum Slot<T> {
 
 struct Worker {
     config: EngineConfig,
+    /// The files whose change means the servers must start again on the new environment.
+    restart: forge_packs::glob::Globs,
     shared: Arc<Shared>,
     python: Slot<Python>,
     typescript: Slot<TypeScript>,
@@ -272,6 +254,7 @@ const RETRY: Duration = Duration::from_secs(30);
 impl Worker {
     fn new(config: EngineConfig, shared: Arc<Shared>) -> Worker {
         Worker {
+            restart: forge_packs::glob::Globs::new(&config.restart),
             config,
             shared,
             python: Slot::Empty,
@@ -455,7 +438,7 @@ impl Worker {
         let t = Instant::now();
         let r = match req {
             Request::Changed { paths } => {
-                if paths.iter().any(|p| restarts(p)) {
+                if paths.iter().any(|p| self.restart.matches(p)) {
                     self.shared
                         .log("dependencies changed: restarting the servers");
                     self.stop_engines();

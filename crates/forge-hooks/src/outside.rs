@@ -33,7 +33,7 @@ pub(crate) fn applies(rt: &Runtime, p: &Project, abs: &Path) -> bool {
         return false;
     }
     let s = abs.to_string_lossy();
-    if s.contains('\n') || snapshot::excluded(s.trim_start_matches('/')) {
+    if s.contains('\n') || snapshot::excluded(s.trim_start_matches('/'), &p.excluded(&rt.home)) {
         return false;
     }
     if rt.home.is_internal_path(abs) {

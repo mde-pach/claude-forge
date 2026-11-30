@@ -11,18 +11,52 @@ use std::sync::Arc;
 use forge_packs::model::{Language, Rule};
 use regex::Regex;
 
-/// Paths that are never part of a change or of `--all`'s scope: git's, dependencies, virtual
-/// environments, nested worktrees (Claude Code's `.claude/worktrees/`), and `.forge/` (local
-/// packs and rules hold the rules' own patterns).
-pub fn is_excluded(path: &str) -> bool {
-    const DIRS: &[&str] = &[".git", "node_modules", ".venv"];
-    if path.starts_with(".claude/worktrees/")
-        || path == ".claude/worktrees"
-        || path.starts_with(".forge/")
-    {
-        return true;
+/// The file role whose files are never part of a change, of `--all`'s scope, nor checked
+/// after an edit (§10.1, §8.6).
+pub const INSTALLED_DEPENDENCIES: &str = "installed-dependencies";
+
+/// Paths that are never part of a change or of `--all`'s scope: git's (any `.git` directory),
+/// nested worktrees (Claude Code's `.claude/worktrees/`), `.forge/` (local packs and rules hold
+/// the rules' own patterns), and the files of the role `installed-dependencies` (dependencies,
+/// virtual environments: pack data), a top-level path naming one of its directories included.
+#[derive(Debug, Clone, Default)]
+pub struct Excluded {
+    roles: GlobList,
+}
+
+impl Excluded {
+    /// With the roles' effective patterns.
+    pub fn of(roles: &Roles) -> Excluded {
+        Excluded {
+            roles: GlobList::new(roles.patterns(INSTALLED_DEPENDENCIES)),
+        }
     }
-    path.split('/').rev().skip(1).any(|seg| DIRS.contains(&seg)) || DIRS.contains(&path)
+
+    /// With the roles' Forge defaults.
+    pub fn defaults() -> &'static Excluded {
+        static DEFAULTS: std::sync::LazyLock<Excluded> =
+            std::sync::LazyLock::new(|| Excluded::of(&Roles::defaults()));
+        &DEFAULTS
+    }
+
+    pub fn contains(&self, path: &str) -> bool {
+        if path.starts_with(".claude/worktrees/")
+            || path == ".claude/worktrees"
+            || path.starts_with(".forge/")
+            || path == ".git"
+            || path.split('/').rev().skip(1).any(|seg| seg == ".git")
+        {
+            return true;
+        }
+        self.roles.has_include()
+            && (self.roles.matches(path)
+                || (!path.contains('/') && self.roles.matches(&format!("{path}/"))))
+    }
+}
+
+/// [`Excluded::defaults`]' verdict on `path`.
+pub fn is_excluded(path: &str) -> bool {
+    Excluded::defaults().contains(path)
 }
 
 /// The glob as an anchored regular expression with shell `case` semantics.
@@ -177,6 +211,13 @@ impl Roles {
 
     pub fn map(&self) -> &BTreeMap<String, Vec<String>> {
         &self.map
+    }
+
+    /// A role's patterns ("!" before an exclusion); none for an unknown role.
+    pub fn patterns(&self, role: &str) -> &[String] {
+        self.map
+            .get(role.trim_start_matches('@'))
+            .map_or(&[], Vec::as_slice)
     }
 
     /// A glob list with each `@role` / `!@role` entry replaced by the role's patterns.
@@ -409,6 +450,11 @@ mod tests {
         assert!(is_excluded(".venv/lib/a.py"));
         assert!(!is_excluded("src/venv.py"));
         assert!(!is_excluded(".claude/settings.json"));
+        // as before roles: a top-level path naming the directory, any .git directory
+        assert!(is_excluded("node_modules"));
+        assert!(!is_excluded("a/node_modules"));
+        assert!(is_excluded("a/.git/config") && is_excluded(".git"));
+        assert!(!is_excluded("src/.venv.py"));
     }
 
     #[test]

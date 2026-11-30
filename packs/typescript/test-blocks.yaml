@@ -1,0 +1,24 @@
+# Test blocks (§10.5): Vitest/Jest/Playwright/node:test `test` / `it` calls and the `describe`
+# calls around them; test support code: top-level declarations, `vi.mock` / `jest.mock` calls.
+id: forge-test-support
+language: Tsx
+rule:
+  any:
+    - all:
+        - any: [{kind: function_declaration}, {kind: class_declaration}, {kind: lexical_declaration}, {kind: variable_declaration}]
+        - any: [{inside: {kind: program, stopBy: neighbor}}, {inside: {kind: export_statement, stopBy: neighbor, inside: {kind: program, stopBy: neighbor}}}]
+    - {kind: expression_statement, regex: "^(vi|jest)[.](do)?[mM]ock[(]", inside: {kind: program, stopBy: neighbor}}
+---
+id: forge-test
+language: Tsx
+rule: {pattern: "$F($NAME, $$$REST)"}
+constraints:
+  F: {all: [{regex: "^(test|it)([.(]|$)"}, {not: {regex: "^test[.](describe|step|use|extend|info|beforeEach|afterEach|beforeAll|afterAll)"}}]}
+  NAME: {any: [{kind: string}, {kind: template_string}]}
+---
+id: forge-test-scope
+language: Tsx
+rule: {pattern: "$F($NAME, $$$REST)"}
+constraints:
+  F: {regex: "^(describe|suite|test[.]describe)([.(]|$)"}
+  NAME: {any: [{kind: string}, {kind: template_string}]}

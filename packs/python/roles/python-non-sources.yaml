@@ -1,0 +1,4 @@
+name: python-non-sources
+description: "Python environments and tool directories that hold no project source"
+default: ["**/.venv/**", "**/.env/**", "**/env/**", "**/.tox/**", "**/.nox/**", "**/.eggs/**", "**/.mypy_cache/**"]
+part_of: [non-sources]

@@ -919,3 +919,54 @@ fn a_failing_test_counts_whatever_its_cause() {
         "{text}"
     );
 }
+
+/// The checker with the roles forge.yaml's `files:` makes of Forge's defaults.
+fn checker_with_files(root: &Path, rules: Vec<Rule>, files: Value) -> Checker {
+    let cfg: indexmap::IndexMap<String, forge_packs::model::RoleChange> =
+        serde_json::from_value(files).unwrap();
+    let roles = forge_detect::roles::resolve_roles(forge_packs::roles::builtin(), None, Some(&cfg))
+        .unwrap();
+    let mut c = checker(root, rules);
+    c.roles = forge_check::scope::Roles::from_map(
+        roles.iter().map(|(n, r)| (n.clone(), r.globs())).collect(),
+    );
+    c
+}
+
+/// What is never part of a change (the role `installed-dependencies`) and which deleted files
+/// are tests (the role `test-files`) are pack data a project changes in forge.yaml.
+#[test]
+fn excluded_paths_and_deleted_tests_are_roles_a_project_changes() {
+    let d = repo(&[("checks/c.py", "x = 1\n"), ("tests/t.py", "y = 1\n")]);
+    put(d.path(), "deps/a.py", "eval(x)\n");
+    put(d.path(), "node_modules/m/a.py", "eval(x)\n");
+    std::fs::remove_file(d.path().join("checks/c.py")).unwrap();
+    let forbid = || {
+        rule(json!({
+            "id": "acme/no-eval", "description": "No eval().",
+            "scope": {"language": "any"},
+            "enforce": [{"target": "grep", "mode": "forbid", "pattern": "eval\\("}],
+        }))
+    };
+    let texts = |o: &forge_check::Outcome| -> Vec<String> {
+        o.report.findings.iter().map(|f| f.agent_text()).collect()
+    };
+    // Forge's defaults: node_modules is left out, deps/ is checked, checks/c.py is no test
+    let o = checker(d.path(), vec![forbid()])
+        .check(Mode::Changed, &stop())
+        .unwrap();
+    assert_eq!(texts(&o), ["deps/a.py:1 No eval()."]);
+    // the project's: deps/ is installed dependencies, checks/ holds tests
+    let c = checker_with_files(
+        d.path(),
+        vec![forbid()],
+        json!({"installed-dependencies": {"add": ["deps/**"]}, "test-files": {"add": ["checks/*"]}}),
+    );
+    let o = c.check(Mode::Changed, &stop()).unwrap();
+    assert_eq!(
+        texts(&o),
+        [
+            "checks/c.py This test file was deleted: restore it (removing tests is the user's decision: ask them)."
+        ]
+    );
+}

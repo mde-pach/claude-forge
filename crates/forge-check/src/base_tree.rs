@@ -6,7 +6,7 @@
 //! Python virtual environments are linked, the project's own code they import (editable
 //! installs) taken from the copy (`PYTHONPATH`); each `node_modules` is rebuilt from links to its
 //! packages, a link to a package of the repository pointing to that package in the copy; caches
-//! test runs rewrite are left out; everything else (`.env`, a SQLite file, `dist/`) is copied.
+//! test runs rewrite (the role `tool-caches`) are left out; everything else (`.env`, a SQLite file, `dist/`) is copied.
 //! The repository, its index and its working tree are never written.
 
 use std::path::{Path, PathBuf};
@@ -17,21 +17,8 @@ use crate::change::{ChangeSet, Git, split_z};
 /// Ignored files over this size in all are not copied: the comparison is not possible.
 pub const COPY_LIMIT_BYTES: u64 = 256 * 1024 * 1024;
 
-const CACHES: &[&str] = &[
-    "__pycache__",
-    ".pytest_cache",
-    ".mypy_cache",
-    ".ruff_cache",
-    ".hypothesis",
-    ".coverage",
-    "coverage",
-    "htmlcov",
-    ".nyc_output",
-    ".vite",
-    ".vitest",
-    ".turbo",
-    ".eslintcache",
-];
+/// The file role of the caches test and lint runs rewrite, left out of the copy.
+pub const TOOL_CACHES: &str = "tool-caches";
 
 /// A base tree.
 pub struct BaseTree {
@@ -126,24 +113,27 @@ pub fn copy_sources(
 }
 
 /// Builds the base tree; `Err` says why the copy cannot be made or isolated (for the person).
-pub fn build(change: &ChangeSet) -> Result<BaseTree, String> {
+pub fn build(change: &ChangeSet, caches: &[String]) -> Result<BaseTree, String> {
     build_at(
         &change.root,
         &|f| change.is_changed(f),
         &change.inbase,
         &|f| change.base_copy(f),
+        caches,
     )
 }
 
 /// [`build`] from the pieces of a change a builtin has (its root, which files changed, those
-/// in the base and their base copies): for a whole-project tool a builtin runs a second time
+/// in the base and their base copies, the caches' patterns): for a whole-project tool a builtin runs a second time
 /// at the base (`forge_knip`, `forge_depcruise`).
 pub fn build_at(
     root: &Path,
     is_changed: &dyn Fn(&str) -> bool,
     inbase: &[String],
     base_copy: &dyn Fn(&str) -> Option<PathBuf>,
+    caches: &[String],
 ) -> Result<BaseTree, String> {
+    let caches = forge_packs::glob::Globs::new(caches);
     let root = std::fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
     let git = Git::new(&root);
     let dir = tempfile::Builder::new()
@@ -170,10 +160,7 @@ pub fn build_at(
             continue;
         }
         let name = f.rsplit('/').next().unwrap_or(&f);
-        if CACHES.contains(&name)
-            || name.starts_with(".coverage.")
-            || name.ends_with(".tsbuildinfo")
-        {
+        if caches.matches(&f) {
             continue;
         }
         let src = root.join(&f);

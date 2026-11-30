@@ -20,63 +20,21 @@ pub(super) fn register(r: &mut Registry) {
     r.register_raw("related_py_tests", related_py_tests);
 }
 
-/// Test blocks: pytest test functions (with their decorators) and classes; Vitest/Playwright
-/// `test` / `it` calls and the `describe` calls around them; test support code (top-level
-/// functions and classes not named test* / Test*, top-level declarations, `vi.mock` / `jest.mock` calls).
-const TEST_BLOCKS: &str = r#"id: forge-test-support
-language: Python
-rule:
-  any:
-    - all:
-        - any: [{kind: function_definition}, {kind: class_definition}]
-        - inside: {kind: module, stopBy: neighbor}
-        - not: {has: {field: name, regex: "^(test|Test)"}}
-    - all:
-        - kind: decorated_definition
-        - inside: {kind: module, stopBy: neighbor}
-        - not: {has: {field: definition, has: {field: name, regex: "^(test|Test)"}}}
----
-id: forge-test-support
-language: Tsx
-rule:
-  any:
-    - all:
-        - any: [{kind: function_declaration}, {kind: class_declaration}, {kind: lexical_declaration}, {kind: variable_declaration}]
-        - any: [{inside: {kind: program, stopBy: neighbor}}, {inside: {kind: export_statement, stopBy: neighbor, inside: {kind: program, stopBy: neighbor}}}]
-    - {kind: expression_statement, regex: "^(vi|jest)[.](do)?[mM]ock[(]", inside: {kind: program, stopBy: neighbor}}
----
-id: forge-test
-language: Python
-rule:
-  any:
-    - kind: decorated_definition
-      has: {field: definition, kind: function_definition, has: {field: name, regex: "^test"}}
-    - all:
-        - kind: function_definition
-        - has: {field: name, regex: "^test"}
-        - not: {inside: {kind: decorated_definition, stopBy: neighbor}}
----
-id: forge-test-scope
-language: Python
-rule: {kind: class_definition}
----
-id: forge-test
-language: Tsx
-rule: {pattern: "$F($NAME, $$$REST)"}
-constraints:
-  F: {all: [{regex: "^(test|it)([.(]|$)"}, {not: {regex: "^test[.](describe|step|use|extend|info|beforeEach|afterEach|beforeAll|afterAll)"}}]}
-  NAME: {any: [{kind: string}, {kind: template_string}]}
----
-id: forge-test-scope
-language: Tsx
-rule: {pattern: "$F($NAME, $$$REST)"}
-constraints:
-  F: {regex: "^(describe|suite|test[.]describe)([.(]|$)"}
-  NAME: {any: [{kind: string}, {kind: template_string}]}
-"#;
+/// A pack's data file of ast-grep rules that cut its language's test files into blocks: ids
+/// `forge-test` (a test), `forge-test-scope` (what groups tests: a class, a `describe` call) and
+/// `forge-test-support` (test support code: fixtures, helpers, mocks).
+pub const TEST_BLOCKS_FILE: &str = "test-blocks.yaml";
 
-static BLOCKS: LazyLock<Vec<RuleConfig<SupportLang>>> =
-    LazyLock::new(|| compile_yaml(TEST_BLOCKS).expect("test block rules compile"));
+/// The built-in packs' test blocks (`test-blocks.yaml`: pytest's, Vitest's and Playwright's).
+static BLOCKS: LazyLock<Vec<RuleConfig<SupportLang>>> = LazyLock::new(|| {
+    forge_packs::builtin_data_files(TEST_BLOCKS_FILE)
+        .into_iter()
+        .flat_map(|(file, text)| {
+            compile_yaml(&String::from_utf8_lossy(text))
+                .unwrap_or_else(|e| panic!("packs/{file}: the test block rules compile: {e}"))
+        })
+        .collect()
+});
 
 /// A test or a piece of test support code, keyed by file and key.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -277,9 +235,6 @@ fn test_edits(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Write) -
     rc
 }
 
-/// Test files of the packs' conventions (pytest, Vitest, Playwright).
-pub const TEST_PATH_ERE: &str = r"(^|/)(tests?|__tests__|e2e)/|(^|/)(test_[^/]*|[^/]*_test|conftest)\.py$|\.(test|spec)\.[^/]*$";
-
 /// Whether a removed or added line of the change to `path` is code: not blank, not only a comment.
 fn code_changed(inv: &Invocation<'_>, path: &str) -> bool {
     let before = inv
@@ -301,14 +256,16 @@ fn code_changed(inv: &Invocation<'_>, path: &str) -> bool {
     })
 }
 
-/// `forge_untested_change [<test-path-ERE>]`: the turn changed code in the check's files and
-/// added or changed no test file.
+/// `forge_untested_change <test-path-ERE>`: the turn changed code in the check's files and
+/// added or changed no test file (a path the ERE, the rule's, matches).
 fn untested_change(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Write) -> i32 {
-    let ere = inv
-        .args
-        .first()
-        .map(String::as_str)
-        .unwrap_or(TEST_PATH_ERE);
+    let Some(ere) = inv.args.first() else {
+        inv.note(
+            NoteKind::NotEnforced,
+            "forge_untested_change names no test paths (its argument, an ERE): not checked",
+        );
+        return 0;
+    };
     let Ok(re) = Regex::new(&crate::grep::ere_to_regex(ere)) else {
         return 0;
     };

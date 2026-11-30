@@ -27,7 +27,7 @@ use crate::builtins::{self, CheckRule};
 use crate::change::{Added, ChangeSet, Mode, added_lines};
 use crate::diagnostics::{self, Attribution, Target as DiagTarget};
 use crate::grep::{self, GrepRule};
-use crate::scope::{GlobList, Roles, RuleScope, is_prose};
+use crate::scope::{Excluded, GlobList, Roles, RuleScope, is_prose};
 use crate::shell::{self, Exit, Spec};
 use crate::tools::{self, ToolResolver};
 
@@ -266,18 +266,8 @@ impl<'a> Ctx<'a> {
     }
 }
 
-const DELETED_TESTS: &[&str] = &[
-    "test_*.py",
-    "*/test_*.py",
-    "*_test.py",
-    "*/conftest.py",
-    "conftest.py",
-    "tests/*",
-    "*.test.*",
-    "*.spec.*",
-    "*/__tests__/*",
-    "e2e/*",
-];
+/// The file role whose files' deletion fails the check (`forge/deleted-test`).
+pub const TEST_FILES: &str = "test-files";
 
 fn stage_header(stage: Stage) -> &'static str {
     match stage {
@@ -434,7 +424,8 @@ impl Checker {
     /// Computes the change for `mode` and checks it.
     pub fn check(&self, mode: Mode, opts: &Options) -> Result<Outcome, crate::change::ChangeError> {
         let started = Instant::now();
-        let mut change = ChangeSet::compute(&self.root, mode)?;
+        let mut change =
+            ChangeSet::compute_excluding(&self.root, mode, &Excluded::of(&self.roles))?;
         let mut o = self.check_change(&mut change, opts);
         o.timings.forge = started.elapsed().saturating_sub(o.timings.tools);
         Ok(o)
@@ -449,7 +440,12 @@ impl Checker {
         opts: &Options,
     ) -> Result<Outcome, crate::change::ChangeError> {
         let started = Instant::now();
-        let mut change = ChangeSet::for_files(&self.root, files, snapshot)?;
+        let mut change = ChangeSet::for_files_excluding(
+            &self.root,
+            files,
+            snapshot,
+            &Excluded::of(&self.roles),
+        )?;
         let mut o = self.check_change(&mut change, opts);
         o.timings.forge = started.elapsed().saturating_sub(o.timings.tools);
         Ok(o)
@@ -752,14 +748,8 @@ impl Checker {
     fn step_counts(&self, run: &mut Run<'_>) -> bool {
         let change = &*run.change;
         let mut failed = false;
-        let tests = GlobList::new(
-            &DELETED_TESTS
-                .iter()
-                .map(|s| s.to_string())
-                .collect::<Vec<_>>(),
-        );
         for f in &change.deleted {
-            if tests.any(f) {
+            if self.roles.matches(TEST_FILES, f) {
                 run.report.findings.push(
                     Finding::error("forge/deleted-test", "This test file was deleted: restore it (removing tests is the user's decision: ask them).").at(f.clone(), None),
                 );
@@ -1075,7 +1065,7 @@ impl Checker {
             return false;
         }
         if run.branch.is_none() {
-            let b = ChangeSet::branch(&self.root);
+            let b = ChangeSet::branch_excluding(&self.root, &Excluded::of(&self.roles));
             if let Ok(b) = &b {
                 let mut files: BTreeSet<&str> = b.changed.iter().map(String::as_str).collect();
                 files.extend(run.change.changed.iter().map(String::as_str));
@@ -1320,7 +1310,10 @@ impl Checker {
             return CheckResult::Pass;
         }
         let base_name = run.change.base_name();
-        let why = match crate::base_tree::build(run.change) {
+        let why = match crate::base_tree::build(
+            run.change,
+            self.roles.patterns(crate::base_tree::TOOL_CACHES),
+        ) {
             Err(w) => w,
             Ok(tree) => {
                 let (exit, base_out) = self.exec(run, c, cmd, files, uses_files, Some(&tree));
@@ -1443,7 +1436,10 @@ impl Checker {
         }
         let base_name = run.change.base_name();
         let why;
-        match crate::base_tree::build(run.change) {
+        match crate::base_tree::build(
+            run.change,
+            self.roles.patterns(crate::base_tree::TOOL_CACHES),
+        ) {
             Err(w) => why = w,
             Ok(tree) => {
                 let (exit, base_out) = self.exec(run, c, cmd, files, uses_files, Some(&tree));
@@ -1769,7 +1765,7 @@ impl Checker {
             })
             .collect();
         if let Some(s) = &run.change.snapshot {
-            invalidate_format_cache(&self.root, s);
+            invalidate_format_cache(&self.root, s, self.roles.patterns(FORMATTER_CONFIGS));
         }
         for (path, raw) in todo {
             let Some(base) = run.change.base_copy(&path) else {
@@ -1828,23 +1824,8 @@ enum Cached {
     Formatted(Vec<u8>),
 }
 
-const FORMATTER_CONFIGS: &[&str] = &[
-    "pyproject.toml",
-    "ruff.toml",
-    ".ruff.toml",
-    "biome.json",
-    "biome.jsonc",
-    ".prettierrc",
-    ".prettierrc.json",
-    ".prettierrc.yaml",
-    ".prettierrc.yml",
-    ".prettierrc.toml",
-    "prettier.config.js",
-    "prettier.config.mjs",
-    ".editorconfig",
-    "package.json",
-    "dprint.json",
-];
+/// The file role whose files at the root, newer than the formatted base copies, drop them.
+pub const FORMATTER_CONFIGS: &str = "formatter-configs";
 
 fn cached_format(snap: &Path, path: &str) -> Option<Cached> {
     if !snap.join("format.stamp").is_file() {
@@ -1875,16 +1856,23 @@ fn store_format(snap: &Path, path: &str, formatted: Option<&[u8]>, base: &[u8]) 
     let _ = std::fs::write(to, bytes);
 }
 
-/// Drops the formatted base copies when a formatter's config at the root is newer than them.
-pub fn invalidate_format_cache(root: &Path, snap: &Path) {
+/// Drops the formatted base copies when a formatter's config at the root (an entry whose name
+/// matches one of `configs`, the role `formatter-configs`) is newer than them.
+pub fn invalidate_format_cache(root: &Path, snap: &Path, configs: &[String]) {
     let Ok(t) = std::fs::metadata(snap.join("format.stamp")).and_then(|m| m.modified()) else {
         return;
     };
-    let newer = FORMATTER_CONFIGS.iter().any(|f| {
-        std::fs::metadata(root.join(f))
-            .and_then(|m| m.modified())
-            .is_ok_and(|m| m >= t)
-    });
+    let globs = forge_packs::glob::Globs::new(configs);
+    let newer = std::fs::read_dir(root)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .any(|e| {
+            e.file_name().to_str().is_some_and(|n| globs.matches(n))
+                && std::fs::metadata(e.path())
+                    .and_then(|m| m.modified())
+                    .is_ok_and(|m| m >= t)
+        });
     if newer {
         for d in ["formatted", "unformattable", "same"] {
             let _ = std::fs::remove_dir_all(snap.join(d));

@@ -690,6 +690,16 @@ pub fn resolve_roles(
                 .and_then(|i| from_config(i, role, &mut n))
                 .unwrap_or_else(|| vec![part(role.default.clone(), FORGE_DEFAULT)])
         };
+        if cfg.and_then(|c| c.set.as_ref()).is_none() {
+            // the roles that are part of it: their effective patterns, after its own
+            let of: Vec<String> = forge_packs::roles::parts(defs, name)
+                .into_iter()
+                .map(|p| format!("@{p}"))
+                .collect();
+            if !of.is_empty() {
+                parts.push(part(of, FORGE_DEFAULT));
+            }
+        }
         if let Some(add) = cfg.and_then(|c| c.add.clone()) {
             parts.push(part(add, FORGE_YAML));
         }

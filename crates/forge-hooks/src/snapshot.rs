@@ -341,11 +341,16 @@ impl BashSnapshots {
     }
 
     /// Added or modified files between two trees, outside Forge's, Claude's, git's and
-    /// dependency directories.
-    pub fn changed(&self, before: &str, after: &str) -> Vec<String> {
+    /// dependency directories (`deps`: see [`excluded`]).
+    pub fn changed(
+        &self,
+        before: &str,
+        after: &str,
+        deps: &forge_check::scope::GlobList,
+    ) -> Vec<String> {
         self.diff(before, after)
             .into_iter()
-            .filter(|(status, path)| (status == "A" || status == "M") && !excluded(path))
+            .filter(|(status, path)| (status == "A" || status == "M") && !excluded(path, deps))
             .map(|(_, path)| path)
             .collect()
     }
@@ -482,11 +487,13 @@ impl BashSnapshots {
     }
 }
 
-/// Paths the edit-time checks never look at.
-pub fn excluded(path: &str) -> bool {
-    [".forge/", ".claude/", ".git/", "node_modules/", ".venv/"]
+/// Paths the edit-time checks never look at: under `.forge/`, `.claude/` or `.git/` at any
+/// depth, and the files of the role `installed-dependencies` (`deps`, its patterns).
+pub fn excluded(path: &str, deps: &forge_check::scope::GlobList) -> bool {
+    [".forge/", ".claude/", ".git/"]
         .iter()
         .any(|d| path.starts_with(d) || path.contains(&format!("/{d}")))
+        || (deps.has_include() && deps.matches(path))
 }
 
 #[cfg(test)]
@@ -553,7 +560,8 @@ mod tests {
         std::fs::create_dir_all(root.join("node_modules")).unwrap();
         std::fs::write(root.join("node_modules/x.js"), "x\n").unwrap();
         let after = b.tree("k1", false, Duration::from_secs(10)).unwrap();
-        assert_eq!(b.changed(&before, &after), ["a.txt", "made.txt"]);
+        let deps = forge_check::scope::GlobList::new(&["**/node_modules/**".to_string()]);
+        assert_eq!(b.changed(&before, &after, &deps), ["a.txt", "made.txt"]);
         assert_eq!(
             std::fs::read(root.join(".git/index")).unwrap(),
             index_before

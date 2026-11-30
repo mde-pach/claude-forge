@@ -26,6 +26,14 @@
         "$ref": "#/$defs/RolePart"
       },
       "description": "How the patterns are read from the tool's own declarative config, part by part."
+    },
+    "part_of": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]*$"
+      },
+      "description": "Roles this role's files also belong to: its effective patterns are added to theirs\n(after their own), so several packs can contribute to one role."
     }
   },
   "required": [

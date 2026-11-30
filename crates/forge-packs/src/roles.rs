@@ -52,6 +52,17 @@ fn expand(defs: &RoleDefs, name: &str, negate: bool, out: &mut Vec<String>, dept
             });
         }
     }
+    for part in parts(defs, name) {
+        expand(defs, part, negate, out, depth + 1);
+    }
+}
+
+/// The roles whose `part_of` names `name`: their files are also its files (in name order).
+pub fn parts<'a>(defs: &'a RoleDefs, name: &str) -> Vec<&'a str> {
+    defs.values()
+        .filter(|r| r.part_of.iter().any(|p| p == name))
+        .map(|r| r.name.as_str())
+        .collect()
 }
 
 /// `@role` or `!@role` as an entry of a glob list.
@@ -120,12 +131,13 @@ pub fn unknown_roles(rule: &Rule, defs: &RoleDefs) -> Vec<String> {
         .collect()
 }
 
-/// The roles a role's defaults name that are not in `defs`.
+/// The roles a role's defaults and `part_of` name that are not in `defs`.
 pub fn unknown_default_refs(role: &Role, defs: &RoleDefs) -> Vec<String> {
     role.default
         .iter()
         .filter_map(|g| role_ref(g))
         .map(|(_, name)| name)
+        .chain(role.part_of.iter().cloned())
         .filter(|n| !is_role(defs, n))
         .collect()
 }

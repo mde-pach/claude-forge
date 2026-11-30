@@ -255,6 +255,7 @@ fn check_one(
         let (oracle, notes) = crate::engine::start(
             &root,
             &checker.rules,
+            &checker.roles,
             checker.tools.as_ref(),
             true,
             exe,

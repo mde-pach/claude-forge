@@ -1,0 +1,4 @@
+name: python-formatter-configs
+description: "Python formatters' configs at the root"
+default: ["pyproject.toml", "ruff.toml", ".ruff.toml"]
+part_of: [formatter-configs]

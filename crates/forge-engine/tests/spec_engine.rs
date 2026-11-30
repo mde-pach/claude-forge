@@ -49,6 +49,9 @@ fn broken_python(dir: &Path, sock: &str) -> EngineConfig {
         ty: vec!["/nonexistent/ty".into()],
         ..PythonConfig::default()
     });
+    // what the checker gives it: the role `type-environment`, Forge's defaults
+    config.restart =
+        forge_packs::roles::default_patterns(forge_packs::roles::builtin(), "type-environment");
     config
 }
 
@@ -85,6 +88,20 @@ fn a_dependency_file_change_restarts_the_servers_and_a_source_change_does_not() 
             "{dep} restarts the servers"
         );
     }
+    client.stop().unwrap();
+}
+
+#[test]
+fn the_restart_files_are_the_configurations() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut config = broken_python(dir.path(), "x.sock");
+    config.restart = vec!["**/deps.txt".into()];
+    let client = up(&config);
+    assert!(client.types(Lang::Python, &[a_match("p/x")]).is_err());
+    client.changed(&["uv.lock".into()]).unwrap();
+    assert!(client.ping().unwrap().failed.contains_key(&Lang::Python));
+    client.changed(&["sub/deps.txt".into()]).unwrap();
+    assert!(client.ping().unwrap().failed.is_empty());
     client.stop().unwrap();
 }
 

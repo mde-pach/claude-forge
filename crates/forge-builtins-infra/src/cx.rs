@@ -12,8 +12,6 @@ use regex::Regex;
 
 use crate::Options;
 
-pub use forge_check::scope::is_excluded;
-
 pub fn lines(s: &str) -> Vec<String> {
     s.lines()
         .filter(|l| !l.is_empty())

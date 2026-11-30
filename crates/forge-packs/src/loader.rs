@@ -285,10 +285,14 @@ pub fn merge_roles(base: &RoleDefs, added: &[Role]) -> Result<RoleDefs, LoadErro
             return Err(LoadError {
                 file: role_shown(r),
                 kind: ErrorKind::Layout,
-                message: format!(
-                    "role {}: default names unknown file role @{unknown}",
-                    r.name
-                ),
+                message: if r.part_of.contains(unknown) {
+                    format!("role {}: part_of names unknown file role {unknown}", r.name)
+                } else {
+                    format!(
+                        "role {}: default names unknown file role @{unknown}",
+                        r.name
+                    )
+                },
             });
         }
     }

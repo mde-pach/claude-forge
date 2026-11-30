@@ -91,10 +91,16 @@ impl Run<'_> {
             .cloned()
             .collect();
         let base = self.ctx.base.clone();
-        forge_check::base_tree::build_at(self.root(), &|f| self.changed(f), &inbase, &|f| {
-            let p: PathBuf = base.as_ref()?.join(f);
-            p.is_file().then_some(p)
-        })
+        forge_check::base_tree::build_at(
+            self.root(),
+            &|f| self.changed(f),
+            &inbase,
+            &|f| {
+                let p: PathBuf = base.as_ref()?.join(f);
+                p.is_file().then_some(p)
+            },
+            self.x.roles.patterns(forge_check::base_tree::TOOL_CACHES),
+        )
     }
 
     /// The findings that count of a tool whose findings can land outside the files the change

@@ -6,7 +6,7 @@ use std::sync::LazyLock;
 use forge_core::{NoteKind, Report};
 use regex::Regex;
 
-use crate::cx::{self, Cx, is_excluded, path_arg};
+use crate::cx::{self, Cx, path_arg};
 use crate::github_actions::annotation;
 
 macro_rules! re {
@@ -34,9 +34,10 @@ fn is_spec(cx: &Cx<'_>, p: &str) -> bool {
 
 /// The repository's OpenAPI documents.
 fn specs(cx: &Cx<'_>) -> Vec<String> {
+    let excluded = forge_check::scope::Excluded::of(&cx.check.roles);
     cx.repo_files(&["*.yaml", "*.yml", "*.json"])
         .into_iter()
-        .filter(|f| !is_excluded(f) && is_spec(cx, f))
+        .filter(|f| !excluded.contains(f) && is_spec(cx, f))
         .collect()
 }
 

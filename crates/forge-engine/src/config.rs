@@ -29,6 +29,10 @@ pub struct EngineConfig {
     pub python: Option<PythonConfig>,
     #[serde(default)]
     pub typescript: Option<TypeScriptConfig>,
+    /// Globs of repository paths whose change restarts the servers on the new environment
+    /// (the role `type-environment`: lock files, manifests, the type checkers' configs).
+    #[serde(default)]
+    pub restart: Vec<String>,
 }
 
 impl EngineConfig {
@@ -41,6 +45,7 @@ impl EngineConfig {
             want: String::new(),
             python: None,
             typescript: None,
+            restart: Vec::new(),
         }
     }
 }

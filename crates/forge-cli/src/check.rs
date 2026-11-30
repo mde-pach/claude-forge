@@ -303,6 +303,7 @@ pub fn with_engine(checker: &mut Checker, exe: &Path, start: bool) -> Vec<Note> 
         let (oracle, notes) = forge_check::engine::start(
             &checker.root,
             &checker.rules,
+            &checker.roles,
             checker.tools.as_ref(),
             !provisioning::downloads_off(),
             exe,
@@ -346,6 +347,7 @@ pub fn engine_start(root: &Path, session: &str, exe: &Path) -> Vec<Note> {
     let (_, notes) = forge_check::engine::start(
         root,
         &selected.rules,
+        &forge_check::scope::Roles::from_map(selected.roles),
         tools.as_ref(),
         !provisioning::downloads_off(),
         exe,

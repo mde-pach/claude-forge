@@ -23,7 +23,7 @@ use std::process::{Command, Stdio};
 
 use forge_core::builtin::Scope;
 
-use crate::scope::is_excluded;
+use crate::scope::Excluded;
 
 /// What a run compares the change with.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -164,8 +164,17 @@ impl ChangeSet {
         }
     }
 
-    /// The change for `mode`.
+    /// The change for `mode`, Forge's default exclusions.
     pub fn compute(root: &Path, mode: Mode) -> Result<ChangeSet, ChangeError> {
+        Self::compute_excluding(root, mode, Excluded::defaults())
+    }
+
+    /// The change for `mode`, without the paths `excluded` holds.
+    pub fn compute_excluding(
+        root: &Path,
+        mode: Mode,
+        excluded: &Excluded,
+    ) -> Result<ChangeSet, ChangeError> {
         let git = Git::new(root);
         let (base_rev, snapshot) = match &mode {
             Mode::Turn(snap) => {
@@ -214,7 +223,7 @@ impl ChangeSet {
             }
             Mode::Changed | Mode::All => paths.extend(git.status_paths()?),
         }
-        paths.retain(|p| !p.is_empty() && !p.ends_with('/') && !is_excluded(p));
+        paths.retain(|p| !p.is_empty() && !p.ends_with('/') && !excluded.contains(p));
         let mut paths: Vec<String> = paths.into_iter().collect();
         if let Mode::Turn(_) = mode {
             // only what differs from the start of the turn
@@ -233,7 +242,7 @@ impl ChangeSet {
                 ])
                 .unwrap_or_default(),
             )
-            .filter(|p| !is_excluded(p) && root.join(p).is_file())
+            .filter(|p| !excluded.contains(p) && root.join(p).is_file())
             .collect();
             files.sort();
             files.dedup();
@@ -249,6 +258,11 @@ impl ChangeSet {
     /// committed on the branch, uncommitted and untracked, with their copies at the merge base.
     /// No added lines. Err: why there is none (no default branch, no merge base).
     pub fn branch(root: &Path) -> Result<ChangeSet, String> {
+        Self::branch_excluding(root, Excluded::defaults())
+    }
+
+    /// [`ChangeSet::branch`] without the paths `excluded` holds.
+    pub fn branch_excluding(root: &Path, excluded: &Excluded) -> Result<ChangeSet, String> {
         let git = Git::new(root);
         let Some(r) = default_branch(&git) else {
             return Err(
@@ -271,7 +285,7 @@ impl ChangeSet {
             &git.run(&["ls-files", "-z", "--others", "--exclude-standard"])
                 .unwrap_or_default(),
         ));
-        paths.retain(|p| !p.is_empty() && !p.ends_with('/') && !is_excluded(p));
+        paths.retain(|p| !p.is_empty() && !p.ends_with('/') && !excluded.contains(p));
         ChangeSet::build(
             root,
             Mode::Since(r),
@@ -292,6 +306,16 @@ impl ChangeSet {
         files: &[String],
         snapshot: Option<&Path>,
     ) -> Result<ChangeSet, ChangeError> {
+        Self::for_files_excluding(root, files, snapshot, Excluded::defaults())
+    }
+
+    /// [`ChangeSet::for_files`] without the paths `excluded` holds.
+    pub fn for_files_excluding(
+        root: &Path,
+        files: &[String],
+        snapshot: Option<&Path>,
+        excluded: &Excluded,
+    ) -> Result<ChangeSet, ChangeError> {
         let git = Git::new(root);
         let snapshot = snapshot.filter(|s| s.join("head").is_file());
         let (base_rev, snapshot, mode) = match snapshot {
@@ -310,7 +334,7 @@ impl ChangeSet {
         let mut paths: Vec<String> = files
             .iter()
             .map(|f| f.trim_start_matches("./").to_string())
-            .filter(|p| !p.is_empty() && !is_excluded(p))
+            .filter(|p| !p.is_empty() && !excluded.contains(p))
             .collect();
         paths.sort();
         paths.dedup();

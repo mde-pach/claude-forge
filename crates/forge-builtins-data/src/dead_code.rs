@@ -61,18 +61,29 @@ const KINDS: &[&str] = &[
     "unreachable_code",
 ];
 
-/// Directories condor does not scan at all: environments, dependencies, nested worktrees.
-const EXCLUDED_DIRS: &[&str] = &[
-    ".git",
-    ".venv",
-    "venv",
-    ".tox",
-    ".nox",
-    "node_modules",
-    "site-packages",
-    ".claude/worktrees",
-    ".forge",
+/// The file roles condor does not scan: installed dependencies and Python environments.
+const EXCLUDED_ROLES: &[&str] = &[
+    forge_check::scope::INSTALLED_DEPENDENCIES,
+    "python-environments",
 ];
+
+/// condor's exclude patterns (absolute, fnmatch: `*` spans `/`) for the role patterns `globs`
+/// in the tree at `r`: anchored at the tree, a leading `**/` at any depth. Exclusions are left
+/// out.
+fn anchored(r: &str, globs: &[String]) -> Vec<String> {
+    let mut out = Vec::new();
+    for g in globs.iter().filter(|g| !g.starts_with('!')) {
+        let g = g.replace("**", "*");
+        match g.strip_prefix("*/") {
+            Some(rest) => {
+                out.push(format!("{r}/{rest}"));
+                out.push(format!("{r}/*/{rest}"));
+            }
+            None => out.push(format!("{r}/{g}")),
+        }
+    }
+    out
+}
 
 /// One condor finding.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -165,15 +176,27 @@ impl Config {
         }
     }
 
-    /// condor's arguments for the tree at `root` (its absolute path).
-    fn args(&self, root: &Path) -> Vec<String> {
+    /// condor's arguments for the tree at `root` (its absolute path), `roles` the
+    /// [`EXCLUDED_ROLES`]' patterns.
+    fn args(&self, root: &Path, roles: &[String]) -> Vec<String> {
         let r = root.display().to_string();
         let mut exclude = self.exclude.clone();
-        for d in EXCLUDED_DIRS {
-            // patterns are matched against absolute paths: anchored at the tree, so a
-            // repository that lives under a directory named like one is still scanned
-            exclude.push(format!("{r}/{d}/*"));
-            exclude.push(format!("{r}/*/{d}/*"));
+        // patterns are matched against absolute paths: anchored at the tree, so a repository
+        // that lives under a directory named like one is still scanned. Git's, nested
+        // worktrees' and Forge's own directories, then the roles'.
+        let own = ["**/.git/**".to_string()];
+        let tail = [
+            "**/.claude/worktrees/**".to_string(),
+            "**/.forge/**".to_string(),
+        ];
+        for p in anchored(&r, &own)
+            .into_iter()
+            .chain(anchored(&r, roles))
+            .chain(anchored(&r, &tail))
+        {
+            if !exclude.contains(&p) {
+                exclude.push(p);
+            }
         }
         let mut a = vec!["--exclude".to_owned(), exclude.join(",")];
         if !self.has_paths {
@@ -241,7 +264,11 @@ pub fn unparsed(stderr: &str, root: &Path) -> Vec<String> {
 
 /// condor on the tree at `root`; `Err`: why it could not tell (for the person).
 fn scan(run: &Run<'_>, root: &Path) -> Result<Scan, (NoteKind, String)> {
-    let args = Config::read(root).args(root);
+    let roles: Vec<String> = EXCLUDED_ROLES
+        .iter()
+        .flat_map(|r| run.check.roles.patterns(r).iter().cloned())
+        .collect();
+    let args = Config::read(root).args(root, &roles);
     match run.opts.tools.run(root, root, "condor", "dead-code", &args) {
         ToolRun::Missing(why) => Err((NoteKind::MissingTool, skipped(&why))),
         ToolRun::Unsupported(why) => Err((NoteKind::NotEnforced, why)),
@@ -603,18 +630,17 @@ mod tests {
             has_paths: false,
             exclude: vec!["legacy".into()],
         };
-        let a = c.args(Path::new("/r"));
+        let a = c.args(Path::new("/r"), &["**/.venv/**".to_string()]);
         assert_eq!(a[0], "--exclude");
-        assert!(
-            a[1].starts_with("legacy,/r/.git/*,/r/*/.git/*,"),
-            "{}",
-            a[1]
+        assert_eq!(
+            a[1],
+            "legacy,/r/.git/*,/r/*/.git/*,/r/.venv/*,/r/*/.venv/*,/r/.claude/worktrees/*,/r/*/.claude/worktrees/*,/r/.forge/*,/r/*/.forge/*"
         );
         assert_eq!(a.last().unwrap(), ".");
         let c = Config {
             has_paths: true,
             exclude: vec![],
         };
-        assert_eq!(c.args(Path::new("/r")).len(), 2);
+        assert_eq!(c.args(Path::new("/r"), &[]).len(), 2);
     }
 }

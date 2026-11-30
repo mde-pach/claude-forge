@@ -1,0 +1,4 @@
+name: js-tool-caches
+description: "caches of JavaScript test and lint runs"
+default: ["**/.nyc_output", "**/.vite", "**/.vitest", "**/.turbo", "**/.eslintcache", "**/*.tsbuildinfo"]
+part_of: [tool-caches]

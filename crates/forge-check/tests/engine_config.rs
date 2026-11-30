@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use forge_check::ActiveRule;
 use forge_check::engine::{config, engine_languages};
+use forge_check::scope::Roles;
 use forge_core::tools::{ToolCmd, ToolResolver};
 use forge_engine::Lang;
 use forge_packs::model::Rule;
@@ -71,8 +72,25 @@ fn engines_for_type_checks_and_untyped_packages_from_forge_yaml() {
 
     // default (`any`): the untyped packages are listed (ty's probe runs) and given to the engine
     let (d, root, ty) = project();
-    let (cfg, notes) = config(&root, &rules, &ty, false, "0.0.0");
-    let py = cfg.expect("an engine for a type-checked language").python;
+    let (cfg, notes) = config(&root, &rules, &Roles::defaults(), &ty, false, "0.0.0");
+    let cfg = cfg.expect("an engine for a type-checked language");
+    // what restarts its servers is the role `type-environment` (pack data)
+    assert!(
+        cfg.restart.contains(&"**/uv.lock".to_string()),
+        "{:?}",
+        cfg.restart
+    );
+    assert!(cfg.restart.contains(&"**/tsconfig*.json".to_string()));
+    let mut ours = std::collections::BTreeMap::new();
+    ours.insert("type-environment".to_string(), vec!["env.lock".to_string()]);
+    let (other, _) = config(&root, &rules, &Roles::from_map(ours), &ty, false, "0.0.0");
+    let other = other.unwrap();
+    assert_eq!(other.restart, ["env.lock"]);
+    assert_ne!(
+        other.want, cfg.want,
+        "another daemon serves other restart files"
+    );
+    let py = cfg.python;
     let py = py.expect("Python's engine");
     assert_eq!(py.untyped, vec!["magic".to_string()]);
     assert!(notes.is_empty(), "{notes:?}");
@@ -85,7 +103,7 @@ fn engines_for_type_checks_and_untyped_packages_from_forge_yaml() {
         "forge.yaml",
         "forge: \"0.6\"\npython:\n  untyped-packages: source\n",
     );
-    let (cfg, notes) = config(&root, &rules, &ty, false, "0.0.0");
+    let (cfg, notes) = config(&root, &rules, &Roles::defaults(), &ty, false, "0.0.0");
     let py = cfg.unwrap().python.unwrap();
     assert!(py.untyped.is_empty() && py.untyped_all.is_none(), "{py:?}");
     assert!(notes.is_empty(), "{notes:?}");
@@ -98,7 +116,7 @@ fn engines_for_type_checks_and_untyped_packages_from_forge_yaml() {
         "forge.yaml",
         "forge: \"0.6\"\npython:\n  untyped-packages: any\n",
     );
-    let (cfg, _) = config(&root, &rules, &ty, false, "0.0.0");
+    let (cfg, _) = config(&root, &rules, &Roles::defaults(), &ty, false, "0.0.0");
     assert_eq!(
         cfg.unwrap().python.unwrap().untyped,
         vec!["magic".to_string()]
@@ -112,7 +130,14 @@ fn engines_for_type_checks_and_untyped_packages_from_forge_yaml() {
         "enforce": [{"target": "check", "stage": "typecheck", "run": "true"}],
     }))];
     let d = tempfile::tempdir().unwrap();
-    let (cfg, notes) = config(d.path(), &rules, &FakeTy("/bin/false".into()), false, "0");
+    let (cfg, notes) = config(
+        d.path(),
+        &rules,
+        &Roles::defaults(),
+        &FakeTy("/bin/false".into()),
+        false,
+        "0",
+    );
     assert!(cfg.is_none());
     assert!(notes.is_empty(), "{notes:?}");
 }

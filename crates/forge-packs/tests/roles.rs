@@ -42,7 +42,7 @@ const RULE_ON_X: &str = "id: local/no-x\ndescription: No x.\nscope: {language: a
 #[test]
 fn the_built_in_roles_are_pack_data() {
     let roles = builtin();
-    assert_eq!(roles.len(), 28);
+    assert_eq!(roles.len(), 51);
     let placed = |name: &str| roles[name].pack.clone();
     assert_eq!(placed("python-tests"), "python/pytest");
     assert_eq!(placed("alembic-migrations"), "python/sqlalchemy/alembic");
@@ -133,6 +133,10 @@ fn role_files_are_validated() {
             .contains("role x-files: default names unknown file role @nope")
     );
     assert!(
+        bad("name: x-files\ndescription: d\ndefault: []\npart_of: [nope]\n")
+            .contains("role x-files: part_of names unknown file role nope")
+    );
+    assert!(
         bad("name: x-files\ndescription: d\ndefault: []\nconfig:\n  - from: [{file: a.ini}]\n    patterns: [x]\n")
             .contains("give one of ini, toml, json, text, regex")
     );
@@ -201,5 +205,44 @@ fn a_local_rule_may_name_a_local_role() {
     assert_eq!(
         set.roles["x-files"].file,
         ".forge/packs/a/roles/x-files.yaml"
+    );
+}
+
+#[test]
+fn a_role_part_of_another_adds_its_patterns_to_it() {
+    // several packs contribute to one role: the code pack's own, then each part's, by name
+    let roles = builtin();
+    assert_eq!(roles["node-modules"].pack, "typescript");
+    assert_eq!(
+        roles["node-modules"].part_of,
+        ["installed-dependencies", "vendored"]
+    );
+    assert_eq!(
+        default_patterns(roles, "installed-dependencies"),
+        ["**/node_modules/**", "**/.venv/**"]
+    );
+    assert_eq!(
+        default_patterns(roles, "packaging-files")
+            .iter()
+            .filter(|p| *p == "pyproject.toml" || *p == "package.json")
+            .count(),
+        2
+    );
+    // a local role joins a pack's role; a local pack's role may be part of a built-in one
+    let set = load(&[
+        (
+            ".forge/roles/our-deps.yaml",
+            "name: our-deps\ndescription: d\ndefault: [\"third/**\"]\npart_of: [installed-dependencies]\n",
+        ),
+        (".forge/packs/a/pack.yaml", PACK_A),
+        (
+            ".forge/packs/a/roles/x-files.yaml",
+            "name: x-files\ndescription: x\ndefault: [\"x/**\"]\npart_of: [our-deps]\n",
+        ),
+    ])
+    .unwrap();
+    assert_eq!(
+        default_patterns(&set.roles, "installed-dependencies"),
+        ["**/node_modules/**", "third/**", "x/**", "**/.venv/**"]
     );
 }

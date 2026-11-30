@@ -493,30 +493,41 @@ fn files_by_package(files: &[String], dirs: &[String]) -> HashMap<String, Vec<St
     out
 }
 
-/// Directories that hold someone else's code, generated code or an environment.
-const VENDORED_DIRS: &[&str] = &[
-    "node_modules",
-    ".venv",
-    "venv",
-    ".env",
-    "env",
-    "virtualenv",
-    "site-packages",
-    "dist-packages",
-    "vendor",
-    "vendored",
-    "_vendor",
-    "third_party",
-    "third-party",
-    "build",
-    "dist",
-    ".tox",
-    ".nox",
-    ".eggs",
-    "__pycache__",
-    ".mypy_cache",
-    ".git",
-];
+/// Directories judged by name against a file role's patterns (`<name>/` matched, memoized):
+/// the built-in packs' definitions, Forge's defaults.
+struct DirRole {
+    globs: forge_packs::glob::Globs,
+    seen: std::sync::Mutex<std::collections::HashMap<String, bool>>,
+}
+
+impl DirRole {
+    fn new(role: &str) -> DirRole {
+        let defs = forge_packs::roles::builtin();
+        DirRole {
+            globs: forge_packs::glob::Globs::new(&forge_packs::roles::default_patterns(defs, role)),
+            seen: Default::default(),
+        }
+    }
+
+    fn holds(&self, dir: &str) -> bool {
+        if let Some(v) = self.seen.lock().ok().and_then(|m| m.get(dir).copied()) {
+            return v;
+        }
+        let v = self.globs.matches(&format!("{dir}/"));
+        if let Ok(mut m) = self.seen.lock() {
+            m.insert(dir.to_string(), v);
+        }
+        v
+    }
+}
+
+/// Installed dependencies, environments and other people's code (the role `vendored`).
+/// Not `build/`, `dist/` or `env/`, which can hold the project's own config
+/// (`build/package/Dockerfile`).
+static VENDORED: LazyLock<DirRole> = LazyLock::new(|| DirRole::new("vendored"));
+/// Directories that hold someone else's code, generated code or an environment (the role
+/// `non-sources`).
+static NON_SOURCES: LazyLock<DirRole> = LazyLock::new(|| DirRole::new("non-sources"));
 
 /// Where the outside mirror (§8.6) keeps its copy of a file the agent wrote outside the
 /// repository: `_outside/<absolute path>`.
@@ -525,7 +536,8 @@ pub const OUTSIDE_DIR: &str = "_outside";
 /// Whether `glob`, as detection uses it, reaches `path`. A wildcard behaves as a shell's does
 /// (`ls *`): it never steps into a hidden directory (a name starting with `.`) nor names a hidden
 /// file, and neither does it step into installed dependencies, an environment or someone else's
-/// code (`node_modules`, `venv`, `site-packages`, `vendor`, `third_party`, `*.egg-info`, …). A glob reaches one only by naming it: `.github/workflows/*.yml`
+/// code (the role `vendored`: `node_modules`, `venv`, `site-packages`, `vendor`, `third_party`,
+/// `*.egg-info`, …). A glob reaches one only by naming it: `.github/workflows/*.yml`
 /// reaches `.github/`, `**/Dockerfile` does not reach `.devcontainer/Dockerfile`, and
 /// `**/compose*.yaml` neither `.forge/rules/compose-ports.yaml` nor an unignored
 /// `venv/lib/x/compose.yaml`. A hidden file is reached by a glob whose last segment starts with a
@@ -541,31 +553,16 @@ pub fn reaches(glob: &str, path: &str) -> bool {
         return !name.starts_with('.')
             || glob.rsplit('/').next().is_some_and(|l| l.starts_with('.'));
     }
-    /// Installed dependencies, environments and other people's code. Not `build/`, `dist/` or
-    /// `env/`, which can hold the project's own config (`build/package/Dockerfile`).
-    const SHUT: &[&str] = &[
-        "node_modules",
-        "venv",
-        "virtualenv",
-        "site-packages",
-        "dist-packages",
-        "vendor",
-        "vendored",
-        "_vendor",
-        "third_party",
-        "third-party",
-        "__pycache__",
-    ];
     let named: Vec<&str> = glob.split('/').collect();
     let mut dirs: Vec<&str> = path.split('/').collect();
     let name = dirs.pop().unwrap_or("");
-    let shut = |d: &str| d.starts_with('.') || SHUT.contains(&d) || d.ends_with(".egg-info");
+    let shut = |d: &str| d.starts_with('.') || VENDORED.holds(d);
     dirs.iter().all(|d| !shut(d) || named.contains(d))
         && (!name.starts_with('.') || named.last().is_some_and(|l| l.starts_with('.')))
 }
 
-/// A path inside a vendored, generated or environment directory, `.forge/` or `.claude/`, or
-/// a generated module (protobuf's `*_pb2.py`).
+/// A path inside a vendored, generated or environment directory (the role `non-sources`), a
+/// `.git` directory, `.forge/` or `.claude/`, or a generated module (protobuf's `*_pb2.py`).
 pub fn is_vendored(path: &str) -> bool {
     static PB2: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"_pb2(_grpc)?\.pyi?$").expect("regex"));
@@ -580,9 +577,7 @@ pub fn is_vendored(path: &str) -> bool {
     {
         return true;
     }
-    parts
-        .iter()
-        .any(|d| VENDORED_DIRS.contains(d) || d.ends_with(".egg-info"))
+    parts.iter().any(|d| *d == ".git" || NON_SOURCES.holds(d))
 }
 
 /// The top-level keys of a YAML text's first document, when it is a mapping (none when it

@@ -256,7 +256,7 @@ Type-only imports and re-exports use `import type` / `export type`. `JSON.parse`
 # Generated file: do not edit.
 forge = "<forge version>"
 claude_code_min = "2.1.295"
-rule_set = "b09193e5964293c53fe279a4e8cc4681f344de5b6568a89f2cf1cfb5a8b4dcc1"
+rule_set = "fbb8ab53278d8b798bf67b0274063dc20fd67eb5041be4b5df0ca426c7310a61"
 
 [rules]
 "code/no-debug-tags-left" = "8979498f322478ae394c2dd584ba35d5e8b6b6f4d939857c8c6e9c056b95d14a"
@@ -492,7 +492,7 @@ rule_set = "b09193e5964293c53fe279a4e8cc4681f344de5b6568a89f2cf1cfb5a8b4dcc1"
 "typescript/vitest/run" = "c697d0295480e9d1c6ef448ead9e5e00dcfca427a2869f82c261b8cf4d2436fc"
 "typescript/vitest/setup-ratchet" = "1c84afac96f2abc404ef0b7889dc8b6ecd96f70c45122779d3e1fee0e510d6bb"
 "typescript/vitest/snapshot-stale" = "5cfed406c2567dbc25cc4e46f73207f6d76e807866bd2874f08d8824ecdd49b8"
-"typescript/vitest/untested-change" = "696e3e1851c3610fa5172c3e4505081b9d25411760ee494cbc54f1eaa8fd2a99"
+"typescript/vitest/untested-change" = "9b1a09dea90e4258b6456a13bbd721482f540c601ea03636af0b306b865acbe2"
 "typescript/zod/error-param" = "bd3c91f9f0d1b58c07a8fb2ae0e32c78cb12a08ce71c2929fe3124b2097bd4a8"
 "typescript/zod/function-input-output" = "4ad18846268d67c543c92db0fe7633982fa8de5d0d3daec4be4ec04c5c055e90"
 "typescript/zod/no-coerce-boolean" = "c6f46ce0c30c32c216907027256cac48b0877242d380dda95e37afd58b53ed0a"

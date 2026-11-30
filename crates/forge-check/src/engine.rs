@@ -20,6 +20,7 @@ use forge_packs::model::{Language, Rule, Stage, Target, WhereCondition};
 
 use crate::astgrep::{AstMatch, Compiled, TypeOracle, target_of};
 use crate::checker::ActiveRule;
+use crate::scope::Roles;
 use crate::tools::{ToolResolver, is_exe};
 
 /// The Python the untyped-packages probe assumes when the environment does not say.
@@ -231,6 +232,9 @@ fn python_env(root: &Path) -> Option<(PathBuf, PathBuf, Vec<PathBuf>, String)> {
     Some((python, prefix, sites, version))
 }
 
+/// The file role whose files' change restarts the types engine's servers (§15.3).
+pub const TYPE_ENVIRONMENT: &str = "type-environment";
+
 /// The engine's configuration for the active rules of `root`, and what it could not set up
 /// (notes). `None` when no language the engine serves (typed rules, type checks) can have one
 /// here. A language that is only type-checked loses only the edit-time diagnostics without its
@@ -239,6 +243,7 @@ fn python_env(root: &Path) -> Option<(PathBuf, PathBuf, Vec<PathBuf>, String)> {
 pub fn config(
     root: &Path,
     rules: &[ActiveRule],
+    roles: &Roles,
     tools: &dyn ToolResolver,
     download: bool,
     forge_version: &str,
@@ -337,10 +342,12 @@ pub fn config(
     if cfg.python.is_none() && cfg.typescript.is_none() {
         return (None, notes);
     }
+    cfg.restart = roles.patterns(TYPE_ENVIRONMENT).to_vec();
     let want = serde_json::json!({
         "forge": forge_version,
         "python": cfg.python,
         "typescript": cfg.typescript,
+        "restart": cfg.restart,
     });
     cfg.want = forge_engine_want(&want.to_string());
     if let Ok(home) = forge_home::Home::from_env()
@@ -372,9 +379,11 @@ fn config_file(root: &Path) -> Option<PathBuf> {
 ///
 /// A session's engine also serves the type checks (their edit-time diagnostics); a check only
 /// asks it about typed rules, so without one it does not start (or wait for) an engine.
+#[allow(clippy::too_many_arguments)]
 pub fn start(
     root: &Path,
     rules: &[ActiveRule],
+    roles: &Roles,
     tools: &dyn ToolResolver,
     download: bool,
     exe: &Path,
@@ -388,7 +397,7 @@ pub fn start(
     if needed.is_empty() {
         return (None, Vec::new());
     }
-    let (cfg, mut notes) = config(root, rules, tools, download, forge_version);
+    let (cfg, mut notes) = config(root, rules, roles, tools, download, forge_version);
     let Some(cfg) = cfg else {
         return (None, notes);
     };

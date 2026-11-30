@@ -278,7 +278,7 @@ fn changed_files(rt: &Runtime, input: &HookInput, p: &Project) -> Vec<String> {
             } else {
                 match snaps.tree(&key, false, rt.env.snapshot_cap) {
                     Some(after) => snaps
-                        .changed(&before, &after)
+                        .changed(&before, &after, &p.excluded(&rt.home))
                         .into_iter()
                         .filter(|f| p.root.join(f).is_file())
                         .collect(),
@@ -299,7 +299,7 @@ fn changed_files(rt: &Runtime, input: &HookInput, p: &Project) -> Vec<String> {
                 return Vec::new();
             };
             testedit::post(p, input, &rel);
-            if snapshot::excluded(&rel) || !p.root.join(&rel).is_file() {
+            if !p.root.join(&rel).is_file() || snapshot::excluded(&rel, &p.excluded(&rt.home)) {
                 return Vec::new();
             }
             vec![rel]
@@ -647,7 +647,7 @@ pub fn typecheck(rt: &Runtime, input: &HookInput) -> Output {
             .collect()
     } else {
         match input.input_str("file_path").and_then(|f| p.rel(f, &cwd)) {
-            Some(f) if !snapshot::excluded(&f) => vec![f],
+            Some(f) if !snapshot::excluded(&f, &p.excluded(&rt.home)) => vec![f],
             _ => Vec::new(),
         }
     };

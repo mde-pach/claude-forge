@@ -1,10 +1,11 @@
 //! What a hook needs from the active rules, cached in the state directory so a hook does not load
 //! the packs: the guard rules, the languages with typed rules, and the package-manager facts.
 //!
-//! The cache is keyed by the lock's size and mtime and by the packaging files at the root
-//! (`uv.lock`, `pyproject.toml`, …), checked with one directory read: no parse, no plan while
-//! neither changed. A change of either plans the repository again, so the guard follows the
-//! packs active now (a project that moved from Poetry to uv during the session).
+//! The cache is keyed by the lock's size and mtime and by the packaging files at the root (the
+//! files of the role `packaging-files`: `uv.lock`, `pyproject.toml`, …, whose patterns the cache
+//! itself holds), checked with one directory read: no parse, no plan while neither changed. A
+//! change of either plans the repository again, so the guard follows the packs active now (a
+//! project that moved from Poetry to uv during the session).
 
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
@@ -112,6 +113,13 @@ pub struct HookCache {
     /// The active capabilities (§20.2, gate 1), by id.
     #[serde(default)]
     pub capabilities: Vec<forge_packs::model::Capability>,
+    /// The patterns of the role `installed-dependencies`: files the edit-time checks never look
+    /// at.
+    #[serde(default)]
+    pub excluded: Vec<String>,
+    /// The patterns of the role `packaging-files`: the files at the root that key the cache.
+    #[serde(default)]
+    pub packaging: Vec<String>,
 }
 
 impl HookCache {
@@ -138,34 +146,16 @@ fn meta_key(path: &Path) -> Option<String> {
     Some(format!("{}:{t}", m.len()))
 }
 
-/// The packaging files at the root, by name, size and mtime.
-pub fn facts_key(root: &Path) -> String {
-    const NAMES: &[&str] = &[
-        "uv.lock",
-        "uv.toml",
-        "poetry.lock",
-        "pdm.lock",
-        "Pipfile",
-        "Pipfile.lock",
-        "pyproject.toml",
-        "setup.py",
-        "setup.cfg",
-        "package.json",
-        "bun.lock",
-        "bun.lockb",
-        "pnpm-lock.yaml",
-        "pnpm-workspace.yaml",
-        ".yarnrc.yml",
-        "yarn.lock",
-        "package-lock.json",
-        "npm-shrinkwrap.json",
-    ];
+/// The packaging files at the root (the entries whose name matches one of `patterns`), by name,
+/// size and mtime.
+pub fn facts_key(root: &Path, patterns: &[String]) -> String {
+    let globs = forge_packs::glob::Globs::new(patterns);
     let mut keys: Vec<String> = Vec::new();
     if let Ok(rd) = std::fs::read_dir(root) {
         for e in rd.flatten() {
             let name = e.file_name();
             let Some(name) = name.to_str() else { continue };
-            if NAMES.contains(&name) || name.starts_with("requirements") {
+            if globs.matches(name) {
                 if let Some(m) = meta_key(&e.path()) {
                     keys.push(format!("{name}={m}"));
                 }
@@ -227,7 +217,7 @@ pub fn load(state_dir: &Path, source: &Source) -> Option<HookCache> {
         .and_then(|b| serde_json::from_slice(&b).ok())
         .unwrap_or_default();
     let build = build_id();
-    let fk = source.repo.map(facts_key);
+    let fk = source.repo.map(|r| facts_key(r, &cache.packaging));
     if cache.build == build && cache.lock_meta == meta && cache.facts_key == fk {
         return Some(cache);
     }
@@ -237,7 +227,7 @@ pub fn load(state_dir: &Path, source: &Source) -> Option<HookCache> {
     fresh.build = build;
     fresh.lock_meta = meta;
     fresh.rule_set = lock.rule_set.clone();
-    fresh.facts_key = fk;
+    fresh.facts_key = source.repo.map(|r| facts_key(r, &fresh.packaging));
     fresh.rules_files = lock
         .files
         .keys()
@@ -276,11 +266,22 @@ fn rebuild(source: &Source, lock: &forge_render::lock::Lock) -> Option<HookCache
             .filter_map(|id| set.capability(id).cloned())
             .collect()
     };
-    let (active, (python_pm, js_pm), capabilities) = match source.repo {
-        None => (by_lock(), (None, None), Vec::new()),
+    let defaults = || -> Roles {
+        [EXCLUDED, PACKAGING]
+            .into_iter()
+            .map(|r| {
+                (
+                    r.to_string(),
+                    forge_packs::roles::default_patterns(&set.roles, r),
+                )
+            })
+            .collect()
+    };
+    let (active, (python_pm, js_pm), capabilities, roles) = match source.repo {
+        None => (by_lock(), (None, None), Vec::new(), defaults()),
         Some(repo) => match plan_now(repo, &set) {
-            Err(_) => (by_lock(), pm_facts(repo), caps_by_lock()),
-            Ok((now, facts, caps)) => {
+            Err(_) => (by_lock(), pm_facts(repo), caps_by_lock(), defaults()),
+            Ok((now, facts, caps, roles)) => {
                 // the rules of the packs the lock records, and the local rules: the lock's
                 let decided: Vec<&str> = set
                     .packs
@@ -294,10 +295,11 @@ fn rebuild(source: &Source, lock: &forge_render::lock::Lock) -> Option<HookCache
                     .filter(|r| now.contains(&r.id))
                     .filter(|r| lock.rules.contains_key(&r.id) || !decided.contains(&r.id.as_str()))
                     .collect();
-                (active, facts, caps)
+                (active, facts, caps, roles)
             }
         },
     };
+    let role = |r: &str| roles.get(r).cloned().unwrap_or_default();
     let guard = active
         .iter()
         .filter_map(|r| forge_guard::converted::rule(r))
@@ -312,17 +314,32 @@ fn rebuild(source: &Source, lock: &forge_render::lock::Lock) -> Option<HookCache
         python_pm,
         js_pm,
         capabilities,
+        excluded: role(EXCLUDED),
+        packaging: role(PACKAGING),
         ..HookCache::default()
     })
 }
+
+/// The role of the files the edit-time checks never look at.
+const EXCLUDED: &str = forge_check::scope::INSTALLED_DEPENDENCIES;
+/// The role of the packaging files whose change plans the rules again.
+const PACKAGING: &str = "packaging-files";
+
+/// Roles' effective patterns, by name.
+type Roles = std::collections::BTreeMap<String, Vec<String>>;
 
 /// The root's `python.pm` and `js.pm` facts.
 type PmFacts = (Option<String>, Option<String>);
 
 /// The rule ids a plan of `repo` as it is now selects, and the root's package-manager facts.
 /// What a plan of the repository as it is now selects: the active rule ids, the root's facts,
-/// and the active capabilities.
-type Now = (Vec<String>, PmFacts, Vec<forge_packs::model::Capability>);
+/// the active capabilities, and the roles the hooks use.
+type Now = (
+    Vec<String>,
+    PmFacts,
+    Vec<forge_packs::model::Capability>,
+    Roles,
+);
 
 fn plan_now(repo: &Path, set: &forge_packs::PackSet) -> Result<Now, String> {
     let config = forge_packs::load_project_config(repo).map_err(|e| e.to_string())?;
@@ -339,6 +356,10 @@ fn plan_now(repo: &Path, set: &forge_packs::PackSet) -> Result<Now, String> {
             fact(forge_detect::FACT_JS_PM),
         ),
         sel.plan.capabilities.clone(),
+        [EXCLUDED, PACKAGING]
+            .into_iter()
+            .map(|r| (r.to_string(), sel.roles.patterns(r).to_vec()))
+            .collect(),
     ))
 }
 
@@ -377,5 +398,29 @@ mod tests {
         let back: Vec<StoredGuardRule> = serde_json::from_slice(&json).unwrap();
         assert_eq!(back, rules);
         GuardSet::new(back.into_iter().map(GuardRule::from).collect()).unwrap();
+    }
+
+    #[test]
+    fn the_facts_key_follows_the_packaging_files_role() {
+        let t = tempfile::tempdir().unwrap();
+        for f in ["uv.lock", "requirements-dev.txt", "README.md", "deps.cfg"] {
+            std::fs::write(t.path().join(f), "x").unwrap();
+        }
+        let set = forge_packs::load_builtin(forge_packs::Options::default()).unwrap();
+        let packaging = forge_packs::roles::default_patterns(&set.roles, PACKAGING);
+        let names = |key: String| -> Vec<String> {
+            key.split(';')
+                .map(|k| k.split('=').next().unwrap_or("").to_string())
+                .collect()
+        };
+        assert_eq!(
+            names(facts_key(t.path(), &packaging)),
+            ["requirements-dev.txt", "uv.lock"]
+        );
+        // a project's own packaging file, through forge.yaml `files:`
+        assert_eq!(
+            names(facts_key(t.path(), &["deps.cfg".into()])),
+            ["deps.cfg"]
+        );
     }
 }
