@@ -63,7 +63,7 @@ At project level, an Edit, Write or MultiEdit of a file in the scope of a rule w
 
 Serena's edits of one file ask the same way, from the tests they leave: `replace_content` (its `needle` replaced by `repl`, literally or as a regular expression), `create_text_file` (its content), `replace_symbol_body` (the test named by `name_path` gets the body's text; a body that is no test removes it); `insert_before_symbol` and `insert_after_symbol` change no test. Edits that may touch several files (`rename_symbol`, `replace_in_files`, `safe_delete_symbol`) cannot be read beforehand: Stop reports each test they changed without approval.
 
-New tests, reformatting and test support code (fixtures, fakes, helpers) do not ask; Stop reports changed support code (§10). The tests asked about are pending for the tool call (`<turn>/tests-pending/<tool_use_id>`). When the call runs, PostToolUse moves them to `<turn>/tests-approved`, which Stop does not block on.
+What a test is, what groups tests and what is support code are the built-in packs' `test-blocks.yaml` ast-grep rules (§5.2): pytest functions and their classes, `test`/`it` calls and the `describe` calls around them. New tests, reformatting and test support code (fixtures, fakes, helpers) do not ask; Stop reports changed support code (§10). The tests asked about are pending for the tool call (`<turn>/tests-pending/<tool_use_id>`). When the call runs, PostToolUse moves them to `<turn>/tests-approved`, which Stop does not block on.
 
 ### 9.5 The reviewer: asks nobody can answer
 
