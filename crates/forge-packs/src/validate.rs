@@ -207,11 +207,15 @@ fn check_fields(rule: &Rule) -> Result<(), String> {
     {
         return Err("invalid rule: review is the question for an ask: it needs a guard ask target, a permission ask target decided by the hook, or the test-edit check".into());
     }
+    check_behaviour(rule)?;
     for t in &rule.enforce {
         if let Target::Permission(p) = t {
-            if p.via == PermissionVia::Hook && !crate::permission::is_file_rule(&p.rule) {
+            if p.via == PermissionVia::Hook
+                && !crate::permission::is_file_rule(&p.rule)
+                && !(rule.history.is_some() && crate::permission::is_search_rule(&p.rule))
+            {
                 return Err(format!(
-                    "invalid rule: permission {} with via: hook decides a file tool (Read, Edit, Write, MultiEdit, NotebookEdit); a Bash command is a guard target",
+                    "invalid rule: permission {} with via: hook decides a file tool (Read, Edit, Write, MultiEdit, NotebookEdit; Grep and Glob with history); a Bash command is a guard target",
                     p.rule
                 ));
             }
@@ -236,7 +240,9 @@ fn check_fields(rule: &Rule) -> Result<(), String> {
     }
     for t in &rule.enforce {
         match t {
-            Target::Guard(g) if g.command.is_none() && g.check.is_none() => {
+            Target::Guard(g)
+                if g.command.is_none() && g.check.is_none() && rule.history.is_none() =>
+            {
                 return Err("invalid rule: a guard target needs command or check".into());
             }
             Target::Guard(g)
@@ -269,6 +275,75 @@ fn check_fields(rule: &Rule) -> Result<(), String> {
             }
             Target::Check(c) => check_target_fields(c)?,
             _ => {}
+        }
+    }
+    Ok(())
+}
+
+/// The behaviour fields (§6.2): `once` on a deny the hook decides; `history` with only such
+/// targets, its kinds named once, each call by a tool or a command.
+fn check_behaviour(rule: &Rule) -> Result<(), String> {
+    for t in &rule.enforce {
+        let (once, decision, hook) = match t {
+            Target::Guard(g) => (g.once, g.decision, true),
+            Target::Permission(p) => (p.once, p.decision, p.via == PermissionVia::Hook),
+            _ => (None, Decision::Deny, false),
+        };
+        if let Some(o) = once {
+            if o == crate::model::Once::Session(false) {
+                return Err("invalid rule: once is true or {quiet: <seconds>}".into());
+            }
+            if decision != Decision::Deny || !hook {
+                return Err(
+                    "invalid rule: once is for a deny the hook decides (a guard target, or a permission target with via: hook)".into(),
+                );
+            }
+        }
+    }
+    if rule.is_behaviour()
+        && rule
+            .enforce
+            .iter()
+            .any(|t| matches!(t, Target::Guard(g) if g.check.is_some()))
+    {
+        return Err(
+            "invalid rule: a guard check is judged by the guard; a rule with history or once has guard targets with a command or none".into(),
+        );
+    }
+    let Some(h) = &rule.history else {
+        return Ok(());
+    };
+    if let Some(t) = rule.enforce.iter().find(|t| match t {
+        Target::Guard(_) => false,
+        Target::Permission(p) => p.via != PermissionVia::Hook,
+        _ => true,
+    }) {
+        return Err(format!(
+            "invalid rule: a rule with history decides calls in the hook: its targets are guard targets and permission targets with via: hook, not {}",
+            t.kind()
+        ));
+    }
+    let mut kinds: Vec<&str> = Vec::new();
+    for k in &h.count {
+        if kinds.contains(&k.kind.as_str()) {
+            return Err(format!(
+                "invalid rule: history kind {} is counted twice",
+                k.kind
+            ));
+        }
+        kinds.push(&k.kind);
+    }
+    if h.total.is_none() && h.count.iter().all(|k| k.limit.is_none()) {
+        return Err(
+            "invalid rule: history needs a limit or a total: the condition never holds".into(),
+        );
+    }
+    for c in h.count.iter().flat_map(|k| &k.calls).chain(&h.reset) {
+        if c.tool.is_some() == c.command.is_some() {
+            return Err("invalid rule: a history call is a tool or a command, one of them".into());
+        }
+        if c.tool.as_deref() == Some("Bash") {
+            return Err("invalid rule: a Bash call in history is a command".into());
         }
     }
     Ok(())

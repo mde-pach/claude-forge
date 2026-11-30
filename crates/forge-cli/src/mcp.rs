@@ -116,7 +116,7 @@ pub fn index(home: &forge_home::Home, root: &Path) -> Result<Duration, String> {
 /// Serena runs for a language on the way. `Err`: the languages whose server failed, and why.
 pub fn check(home: &forge_home::Home, root: &Path) -> Result<Vec<String>, Vec<String>> {
     let listed = std::fs::read_to_string(root.join(serena::PROJECT_FILE)).unwrap_or_default();
-    let langs: Vec<&serena::Language> = serena::LANGUAGES
+    let langs: Vec<&serena::Language> = forge_packs::serena::all_languages()
         .iter()
         .filter(|l| {
             listed
@@ -205,7 +205,7 @@ pub fn check(home: &forge_home::Home, root: &Path) -> Result<Vec<String>, Vec<St
             for (n, l) in langs.iter().enumerate() {
                 let Some(file) = files.split('\0').find(|f| {
                     f.rsplit_once('.')
-                        .is_some_and(|(_, ext)| l.exts.contains(&ext))
+                        .is_some_and(|(_, ext)| l.exts.iter().any(|e| e == ext))
                 }) else {
                     continue;
                 };
@@ -262,8 +262,8 @@ fn write_config(home: &forge_home::Home, root: &Path, note: &dyn Fn(String)) {
         .map(|p| p.to_string_lossy().into_owned())
         .unwrap_or_else(|_| "claude-forge".into());
     let mut servers: Vec<(&str, Vec<String>)> = Vec::new();
-    for l in serena::LANGUAGES {
-        let Provider::Forge(tools) = l.provider else {
+    for l in forge_packs::serena::all_languages() {
+        let Provider::Forge(tools) = &l.provider else {
             continue;
         };
         if !listed
@@ -273,7 +273,7 @@ fn write_config(home: &forge_home::Home, root: &Path, note: &dyn Fn(String)) {
             continue;
         }
         match tools.iter().try_for_each(|t| install(home, t).map(|_| ())) {
-            Ok(()) => servers.push((l.id, vec![exe.clone(), "lsp".into(), l.id.into()])),
+            Ok(()) => servers.push((&l.id, vec![exe.clone(), "lsp".into(), l.id.clone()])),
             Err(e) => note(format!(
                 "Forge's server for {} could not be installed for Serena ({e}); Serena uses its own",
                 l.id
@@ -302,7 +302,7 @@ fn serena_home(home: &forge_home::Home) -> PathBuf {
 /// hub for this repository and language, which it starts when none answers. With `hub`, this
 /// process is the hub.
 pub fn lsp(language: &str, hub: bool) -> ExitCode {
-    let Some(lang) = serena::language(language) else {
+    let Some(lang) = forge_packs::serena::language(language) else {
         eprintln!("forge: unknown language server {language:?}");
         return ExitCode::from(2);
     };

@@ -287,6 +287,46 @@ fn guard_text(g: &GuardTarget) -> String {
     if !parts.is_empty() {
         let _ = write!(s, ": {}", parts.join(", decided by "));
     }
+    s.push_str(&once_text(g.once));
+    s
+}
+
+fn once_text(once: Option<forge_packs::model::Once>) -> String {
+    match once.map(forge_packs::model::Once::quiet) {
+        None => String::new(),
+        Some(None) => " once per session".into(),
+        Some(Some(q)) => format!(" once, then quiet {q} s"),
+    }
+}
+
+/// A rule's history (§6.2): its kinds with their limits, the total, the gap.
+fn history_text(h: &forge_packs::model::History) -> String {
+    let mut parts: Vec<String> = h
+        .count
+        .iter()
+        .map(|k| match k.limit {
+            Some(l) => format!("{l} {}", k.kind),
+            None => k.kind.clone(),
+        })
+        .collect();
+    if let Some(t) = h.total {
+        parts.push(format!("{t} in all"));
+    }
+    let mut s = format!("after {}", parts.join(", "));
+    if !h.reset.is_empty() {
+        let tools: Vec<String> = h
+            .reset
+            .iter()
+            .map(|c| c.tool.clone().unwrap_or_else(|| "a command".into()))
+            .collect();
+        let _ = write!(s, " without {}", codes(tools.iter().cloned()));
+    }
+    if let Some(g) = h.gap {
+        let _ = write!(s, ", no gap over {g} s");
+    }
+    if h.unchanged {
+        s.push_str(", the working tree unchanged");
+    }
     s
 }
 
@@ -304,7 +344,12 @@ fn target_text(t: &Target) -> String {
             }
             s
         }
-        Target::Permission(p) => format!("permission {} {}", p.decision, code(&p.rule)),
+        Target::Permission(p) => format!(
+            "permission {} {}{}",
+            p.decision,
+            code(&p.rule),
+            once_text(p.once)
+        ),
         Target::Guard(g) => guard_text(g),
         Target::Sandbox(s) => format!(
             "sandbox {} = {}{}",
@@ -346,6 +391,9 @@ fn scope_text(r: &Rule) -> String {
 
 fn rule_row(r: &Rule) -> String {
     let mut how: Vec<String> = r.enforce.iter().map(target_text).collect();
+    if let Some(h) = &r.history {
+        how.push(history_text(h));
+    }
     if let Some(w) = &r.when {
         how.push(format!(
             "applies where {} declared",
@@ -586,7 +634,8 @@ fn every_rule_sits_under_its_own_pack() {
 /// target has both `match` and `no_match` examples. A rule of check targets only may go
 /// without when it needs a whole project: its tests (stage `test`), its migrations (stage
 /// `migration`), `astro check`, the Angular compiler, a lock-file check, or the file-size
-/// check (whose files do not fit in an example).
+/// check (whose files do not fit in an example). A rule with `history` has none: one call makes
+/// no run.
 #[test]
 fn every_built_in_rule_has_examples() {
     use forge_packs::model::Stage;
@@ -603,6 +652,10 @@ fn every_built_in_rule_has_examples() {
         let checks_only = r.enforce.iter().all(|t| matches!(t, Target::Check(_)));
         if r.enforce.iter().all(|t| matches!(t, Target::Sandbox(_))) {
             // a settings value: nothing to run an example against
+            continue;
+        }
+        if r.history.is_some() {
+            // one call makes no run of calls: its tests are the hooks' (§6.2, §8)
             continue;
         }
         if !checks_only {

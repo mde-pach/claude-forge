@@ -217,7 +217,7 @@ Type-only imports and re-exports use `import type` / `export type`. `JSON.parse`
 # Generated file: do not edit.
 forge = "<forge version>"
 claude_code_min = "2.1.295"
-rule_set = "c125a86634430516511cf31fb1cf49423252d4c0d5bff13130e12c10a54733c7"
+rule_set = "ec18a1fe5ab51fa00ea22bc54b3354294c6ac2841ec72c65f5bd323480cdec31"
 
 [rules]
 "code/no-debug-tags-left" = "8979498f322478ae394c2dd584ba35d5e8b6b6f4d939857c8c6e9c056b95d14a"
@@ -226,6 +226,7 @@ rule_set = "c125a86634430516511cf31fb1cf49423252d4c0d5bff13130e12c10a54733c7"
 "code/no-transition-all" = "d82b806b51130f30f8cc7c55eacdea69eca86036831c664508dd2300e5b8f7ac"
 "code/no-versioned-duplicates" = "8579216d8466fffdbb48bdf8765eec422d989785c15a7f2f16d83f1363c0486e"
 "code/stryker-output-ignored" = "5871d4793baf4cc1d06e2235ac07645c439fe08e02d2e0d91252085a8bef99dc"
+"code/use-serena" = "f8d90840b2e310374edd4c4534979c68d38d62a7bb0ef374765fd91836a79c83"
 "git/editorconfig" = "5f159212fc254d1df24941f9e9c7f715373216d27c005332d729d0abc6af5b8c"
 "git/generated-files" = "cc2f555bfd1478b12528ee59ecb236102e3e93ea1a85a5abeb4be978a29e5105"
 "git/large-files" = "8db4e3c59cb1f2d2d83bf5cdadbb0ac7ba4cde3eb0f3622ce31c666d198499eb"

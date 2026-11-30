@@ -63,10 +63,10 @@ pub struct StoredFileRule {
     pub review: Option<String>,
 }
 
-/// The hook-decided permission targets of `rules`.
+/// The hook-decided permission targets of `rules` (a behaviour rule's are decided apart).
 pub fn file_rules<'a>(rules: impl IntoIterator<Item = &'a Rule>) -> Vec<StoredFileRule> {
     let mut out = Vec::new();
-    for r in rules {
+    for r in rules.into_iter().filter(|r| !r.is_behaviour()) {
         for t in &r.enforce {
             if let Target::Permission(p) = t
                 && p.via == forge_packs::model::PermissionVia::Hook
@@ -84,6 +84,59 @@ pub fn file_rules<'a>(rules: impl IntoIterator<Item = &'a Rule>) -> Vec<StoredFi
     out
 }
 
+/// A behaviour rule (§6.2): its history, its `files` roles replaced by their patterns, and its
+/// guard and hook-decided permission targets.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct StoredBehaviourRule {
+    pub id: String,
+    pub description: String,
+    #[serde(default)]
+    pub review: Option<String>,
+    #[serde(default)]
+    pub history: Option<forge_packs::model::History>,
+    pub targets: Vec<Target>,
+}
+
+/// The behaviour rules of `rules`, their history's roles expanded by `roles`.
+pub fn behaviour_rules<'a>(
+    rules: impl IntoIterator<Item = &'a Rule>,
+    roles: &forge_check::scope::Roles,
+) -> Vec<StoredBehaviourRule> {
+    rules
+        .into_iter()
+        .filter(|r| r.is_behaviour())
+        .map(|r| {
+            let mut history = r.history.clone();
+            for c in history.iter_mut().flat_map(|h| {
+                h.count
+                    .iter_mut()
+                    .flat_map(|k| k.calls.iter_mut())
+                    .chain(h.reset.iter_mut())
+            }) {
+                if let Some(f) = &mut c.files {
+                    *f = roles.expand(f);
+                }
+            }
+            StoredBehaviourRule {
+                id: r.id.clone(),
+                description: r.description.clone(),
+                review: r.review.clone(),
+                history,
+                targets: r
+                    .enforce
+                    .iter()
+                    .filter(|t| match t {
+                        Target::Guard(_) => true,
+                        Target::Permission(p) => p.via == forge_packs::model::PermissionVia::Hook,
+                        _ => false,
+                    })
+                    .cloned()
+                    .collect(),
+            }
+        })
+        .collect()
+}
+
 /// What the hooks know of the active rules.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct HookCache {
@@ -94,6 +147,9 @@ pub struct HookCache {
     pub guard: Vec<StoredGuardRule>,
     /// The permission targets the PreToolUse hook decides on file tools (`via: hook`).
     pub files: Vec<StoredFileRule>,
+    /// The behaviour rules, which the PreToolUse hook decides from the session's calls.
+    #[serde(default)]
+    pub behaviour: Vec<StoredBehaviourRule>,
     /// Languages whose typed rules are active (the types engine starts for them).
     pub typed: Vec<Lang>,
     /// Languages whose type check is active (the edit-time typecheck asks the engine).
@@ -267,11 +323,11 @@ fn rebuild(source: &Source, lock: &forge_render::lock::Lock) -> Option<HookCache
             .collect()
     };
     let defaults = || -> Roles {
-        [EXCLUDED, PACKAGING]
-            .into_iter()
+        set.roles
+            .keys()
             .map(|r| {
                 (
-                    r.to_string(),
+                    r.clone(),
                     forge_packs::roles::default_patterns(&set.roles, r),
                 )
             })
@@ -299,7 +355,17 @@ fn rebuild(source: &Source, lock: &forge_render::lock::Lock) -> Option<HookCache
             }
         },
     };
+    // a local rule with a pack rule's id replaces it
+    let mut active = active;
+    let local: Vec<&str> = set.local_rules.iter().map(|r| r.id.as_str()).collect();
+    active.retain(|r| {
+        set.local_rules.iter().any(|l| std::ptr::eq(l, *r)) || !local.contains(&r.id.as_str())
+    });
     let role = |r: &str| roles.get(r).cloned().unwrap_or_default();
+    let behaviour = behaviour_rules(
+        active.iter().copied(),
+        &forge_check::scope::Roles::from_map(roles.clone()),
+    );
     let guard = active
         .iter()
         .filter_map(|r| forge_guard::converted::rule(r))
@@ -308,6 +374,7 @@ fn rebuild(source: &Source, lock: &forge_render::lock::Lock) -> Option<HookCache
     Some(HookCache {
         guard,
         files: file_rules(active.iter().copied()),
+        behaviour,
         typed: typed_languages(active.iter().copied()),
         typecheck: typecheck_languages(active.iter().copied()),
         rules: active.iter().map(|r| r.id.clone()).collect(),
@@ -333,7 +400,7 @@ type PmFacts = (Option<String>, Option<String>);
 
 /// The rule ids a plan of `repo` as it is now selects, and the root's package-manager facts.
 /// What a plan of the repository as it is now selects: the active rule ids, the root's facts,
-/// the active capabilities, and the roles the hooks use.
+/// the active capabilities, and every role's effective patterns.
 type Now = (
     Vec<String>,
     PmFacts,
@@ -356,9 +423,9 @@ fn plan_now(repo: &Path, set: &forge_packs::PackSet) -> Result<Now, String> {
             fact(forge_detect::FACT_JS_PM),
         ),
         sel.plan.capabilities.clone(),
-        [EXCLUDED, PACKAGING]
-            .into_iter()
-            .map(|r| (r.to_string(), sel.roles.patterns(r).to_vec()))
+        set.roles
+            .keys()
+            .map(|r| (r.clone(), sel.roles.patterns(r).to_vec()))
             .collect(),
     ))
 }

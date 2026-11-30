@@ -418,6 +418,10 @@ pub struct Rule {
     pub when: Option<When>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deprecated: Option<Deprecated>,
+    /// A condition on the session's recent tool calls (§6.2): the rule's guard and `via: hook`
+    /// permission targets decide only on a call that makes it hold.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub history: Option<History>,
     // ---- added by the loader
     /// The rule file: below the built-in packs root, or relative to the repository.
     #[serde(default)]
@@ -434,6 +438,19 @@ pub struct Rule {
     #[serde(default)]
     #[schemars(skip)]
     pub pack: String,
+}
+
+impl Rule {
+    /// A behaviour rule: the hook decides its targets from the session's calls (`history`, or a
+    /// target given `once`), apart from the guard and the other permission targets (§8.6).
+    pub fn is_behaviour(&self) -> bool {
+        self.history.is_some()
+            || self.enforce.iter().any(|t| match t {
+                Target::Guard(g) => g.once.is_some(),
+                Target::Permission(p) => p.once.is_some(),
+                _ => false,
+            })
+    }
 }
 
 /// The rule applies where every dependency is declared in its range.
@@ -630,6 +647,9 @@ pub struct PermissionTarget {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(pattern(r"^[^\n\t]+$"))]
     pub reason: Option<String>,
+    /// A deny given once (`via: hook` only, §6.2).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub once: Option<Once>,
 }
 
 fn is_settings(v: &PermissionVia) -> bool {
@@ -651,6 +671,97 @@ pub struct GuardTarget {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(pattern(r"^[^\n\t]+$"))]
     pub reason: Option<String>,
+    /// A deny given once (§6.2).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub once: Option<Once>,
+}
+
+/// A deny given once: the first call it decides is refused; the same call made again goes
+/// through, and so does every call the target would decide for `quiet` seconds (`true`: for
+/// the rest of the session). Per session and per agent.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(untagged)]
+pub enum Once {
+    /// `true`: once per session.
+    Session(#[schemars(extend("const" = true))] bool),
+    Quiet(OnceQuiet),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct OnceQuiet {
+    /// Seconds the target stays quiet after a refusal.
+    #[schemars(range(min = 1))]
+    pub quiet: u64,
+}
+
+impl Once {
+    /// Seconds the target stays quiet after a refusal; None: the rest of the session.
+    pub fn quiet(self) -> Option<u64> {
+        match self {
+            Once::Session(_) => None,
+            Once::Quiet(q) => Some(q.quiet),
+        }
+    }
+}
+
+/// A condition on the session's recent tool calls (§6.2, §8.6): counts of the calls of each
+/// kind since the counts last started again. It holds on the call that brings a count to its
+/// `limit`, or all of them together to `total`; the counts then start again.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct History {
+    /// The kinds of calls counted. A call counts once, for the first kind it matches.
+    #[schemars(length(min = 1))]
+    pub count: Vec<CallKind>,
+    /// All the counts together reach this: the condition holds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(range(min = 1))]
+    pub total: Option<u32>,
+    /// Calls that start the counts again.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub reset: Vec<CallMatch>,
+    /// Seconds: a counted call longer than this after the previous one starts the counts again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(range(min = 1))]
+    pub gap: Option<u64>,
+    /// `true`: a counted call after the working tree changed starts the counts again.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub unchanged: bool,
+}
+
+/// A kind of call, by name, with the calls it is and its limit.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CallKind {
+    #[schemars(pattern(r"^[a-z][a-z0-9-]*$"))]
+    pub kind: String,
+    /// This many calls of the kind: the condition holds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(range(min = 1))]
+    pub limit: Option<u32>,
+    /// Any one matches.
+    #[schemars(length(min = 1))]
+    pub calls: Vec<CallMatch>,
+}
+
+/// A tool call: by the tool's name, or for Bash by a simple command of the command line (a
+/// guard `command` match). With `files`, the call must also name a file they match (a file
+/// tool's path, or an argument of the matched command).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CallMatch {
+    /// The tool's name; `*` matches any run of characters (`mcp__serena__*`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1))]
+    pub tool: Option<String>,
+    /// A Bash command line with a simple command of this shape.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub command: Option<CommandMatch>,
+    /// Globs or file roles (`@<role>`), as `scope.files`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1), inner(length(min = 1)))]
+    pub files: Option<Vec<String>>,
 }
 
 /// A simple command, described by its structure. Every field given must hold; lists hold

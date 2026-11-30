@@ -34,6 +34,10 @@
     },
     "deprecated": {
       "$ref": "#/$defs/Deprecated"
+    },
+    "history": {
+      "description": "A condition on the session's recent tool calls (§6.2): the rule's guard and `via: hook`\npermission targets decide only on a call that makes it hold.",
+      "$ref": "#/$defs/History"
     }
   },
   "required": [
@@ -183,6 +187,10 @@
               "type": "string",
               "description": "The reason for this target, in place of the rule's description (`via: hook` only).",
               "pattern": "^[^\\n\\t]+$"
+            },
+            "once": {
+              "description": "A deny given once (`via: hook` only, §6.2).",
+              "$ref": "#/$defs/Once"
             }
           },
           "required": [
@@ -213,6 +221,10 @@
               "type": "string",
               "description": "The reason for this target, in place of the rule's description.",
               "pattern": "^[^\\n\\t]+$"
+            },
+            "once": {
+              "description": "A deny given once (§6.2).",
+              "$ref": "#/$defs/Once"
             }
           },
           "required": [
@@ -518,6 +530,34 @@
         "hook"
       ],
       "description": "Where a permission target is decided: Claude Code's settings (an entry in\n`permissions.<decision>`, which holds even when Forge does not run, and gives the agent no\nreason), or Forge's PreToolUse hook (the agent reads the rule's reason)."
+    },
+    "Once": {
+      "anyOf": [
+        {
+          "type": "boolean",
+          "description": "`true`: once per session.",
+          "const": true
+        },
+        {
+          "$ref": "#/$defs/OnceQuiet"
+        }
+      ],
+      "description": "A deny given once: the first call it decides is refused; the same call made again goes\nthrough, and so does every call the target would decide for `quiet` seconds (`true`: for\nthe rest of the session). Per session and per agent."
+    },
+    "OnceQuiet": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "quiet": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 1,
+          "description": "Seconds the target stays quiet after a refusal."
+        }
+      },
+      "required": [
+        "quiet"
+      ]
     },
     "OneOrMany3": {
       "anyOf": [
@@ -842,6 +882,101 @@
       "required": [
         "replaced_by"
       ]
+    },
+    "History": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CallKind"
+          },
+          "description": "The kinds of calls counted. A call counts once, for the first kind it matches.",
+          "minItems": 1
+        },
+        "total": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 1,
+          "description": "All the counts together reach this: the condition holds."
+        },
+        "reset": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CallMatch"
+          },
+          "description": "Calls that start the counts again."
+        },
+        "gap": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 1,
+          "description": "Seconds: a counted call longer than this after the previous one starts the counts again."
+        },
+        "unchanged": {
+          "type": "boolean",
+          "description": "`true`: a counted call after the working tree changed starts the counts again."
+        }
+      },
+      "required": [
+        "count"
+      ],
+      "description": "A condition on the session's recent tool calls (§6.2, §8.6): counts of the calls of each\nkind since the counts last started again. It holds on the call that brings a count to its\n`limit`, or all of them together to `total`; the counts then start again."
+    },
+    "CallKind": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "limit": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 1,
+          "description": "This many calls of the kind: the condition holds."
+        },
+        "calls": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CallMatch"
+          },
+          "description": "Any one matches.",
+          "minItems": 1
+        }
+      },
+      "required": [
+        "kind",
+        "calls"
+      ],
+      "description": "A kind of call, by name, with the calls it is and its limit."
+    },
+    "CallMatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "type": "string",
+          "description": "The tool's name; `*` matches any run of characters (`mcp__serena__*`).",
+          "minLength": 1
+        },
+        "command": {
+          "description": "A Bash command line with a simple command of this shape.",
+          "$ref": "#/$defs/CommandMatch"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Globs or file roles (`@<role>`), as `scope.files`.",
+          "minItems": 1
+        }
+      },
+      "description": "A tool call: by the tool's name, or for Bash by a simple command of the command line (a\nguard `command` match). With `files`, the call must also name a file they match (a file\ntool's path, or an argument of the matched command)."
     }
   }
 }

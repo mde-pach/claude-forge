@@ -24,6 +24,7 @@
 
 pub mod agents;
 mod batch;
+mod behaviour;
 mod capabilities;
 pub mod checker;
 pub mod engine;
@@ -34,7 +35,6 @@ mod outside;
 pub mod proc;
 mod review;
 pub mod rules;
-mod serena_remind;
 pub mod snapshot;
 pub mod state;
 mod testedit;

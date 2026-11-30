@@ -1542,7 +1542,12 @@ fn serenas_shell_and_configuration_are_refused() {
     );
     assert_eq!(
         decision(&shell),
-        ("deny".into(), forge_core::serena::SHELL_REASON.into())
+        (
+            "deny".into(),
+            forge_packs::serena::refusal(forge_core::serena::Kind::Shell)
+                .unwrap()
+                .into()
+        )
     );
     let config = s.run(
         &f,
@@ -1642,60 +1647,267 @@ fn serenas_edits_are_checked_like_a_bash_command() {
     );
 }
 
+// ---- §6.2 behaviour rules (history, once); §17.8 Serena's reminder is one (code/use-serena)
+
+/// Serena set up as `forge apply` does: its project file, and the lock written with it (the
+/// hooks' cache follows the lock).
+fn set_up_serena(s: &Sandbox) {
+    let langs = forge_packs::serena::languages(|p| p == "python", |_| false, None);
+    std::fs::create_dir_all(s.root.join(".serena")).unwrap();
+    std::fs::write(
+        s.root.join(forge_core::serena::PROJECT_FILE),
+        forge_core::serena::project_yml("repo", &langs),
+    )
+    .unwrap();
+    rewrite_lock(s);
+}
+
+/// The lock written again (a new mtime): the hooks select the rules again.
+fn rewrite_lock(s: &Sandbox) {
+    let lock = s.root.join("forge.lock");
+    let text = std::fs::read_to_string(&lock).unwrap();
+    std::thread::sleep(Duration::from_millis(5));
+    std::fs::write(&lock, text).unwrap();
+}
+
+/// The lock as `forge apply` writes it with these local rules: it records them.
+fn lock_local_rules(s: &Sandbox, ids: &[&str]) {
+    std::thread::sleep(Duration::from_millis(5));
+    std::fs::write(s.root.join("forge.lock"), lock(ids)).unwrap();
+}
+
+fn read_of(s: &Sandbox, path: &str, id: &str) -> Value {
+    json!({"hook_event_name": "PreToolUse", "tool_name": "Read", "tool_use_id": id,
+        "tool_input": {"file_path": s.root.join(path)}})
+}
+
+fn grep_tool(id: &str) -> Value {
+    json!({"hook_event_name": "PreToolUse", "tool_name": "Grep", "tool_use_id": id,
+        "tool_input": {"pattern": "total"}})
+}
+
+fn denied(out: &Output) -> bool {
+    !out.stdout.is_empty() && decision(out).0 == "deny"
+}
+
+/// The history store of the main agent, edited: `f` changes rule `id`'s entry.
+fn edit_store(s: &Sandbox, id: &str, f: impl Fn(&mut Value)) {
+    let file = s.session().join("history/main.json");
+    let mut v: Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+    f(&mut v[id]);
+    std::fs::write(&file, serde_json::to_vec(&v).unwrap()).unwrap();
+}
+
 #[test]
 fn a_run_of_reads_and_searches_of_code_without_serena_is_reminded_once() {
-    use forge_core::serena;
     let s = Sandbox::new(&[]);
     let f = Fake::default();
-    let read = |id: &str| {
-        json!({"hook_event_name": "PreToolUse", "tool_name": "Read", "tool_use_id": id,
-        "tool_input": {"file_path": s.root.join("app/main.py")}})
-    };
     // no Serena set up here: never
     for i in 0..5 {
         assert_eq!(
-            s.run(&f, "pre-tool-use", read(&format!("n{i}"))),
+            s.run(
+                &f,
+                "pre-tool-use",
+                read_of(&s, "app/main.py", &format!("n{i}"))
+            ),
             Output::silent()
         );
     }
-    let langs = serena::languages(|p| p == "python", |_| false, None);
-    std::fs::create_dir_all(s.root.join(".serena")).unwrap();
-    std::fs::write(
-        s.root.join(serena::PROJECT_FILE),
-        serena::project_yml("repo", &langs),
-    )
-    .unwrap();
+    assert!(!s.session().join("history").exists(), "nothing counted");
+    set_up_serena(&s);
     // a Serena call resets the counts; reads of non-code files do not count
     s.run(
         &f,
         "pre-tool-use",
         serena("find_symbol", "z0", json!({"name_path_pattern": "x"})),
     );
-    let doc = json!({"hook_event_name": "PreToolUse", "tool_name": "Read", "tool_use_id": "d1",
-        "tool_input": {"file_path": s.root.join("pyproject.toml")}});
+    let doc = read_of(&s, "pyproject.toml", "d1");
     assert_eq!(s.run(&f, "pre-tool-use", doc), Output::silent());
-    assert_eq!(s.run(&f, "pre-tool-use", read("r1")), Output::silent());
-    assert!(
-        !s.run(&f, "pre-tool-use", bash("grep -rn total app", "g1"))
-            .stdout
-            .contains("deny")
+    assert_eq!(
+        s.run(&f, "pre-tool-use", read_of(&s, "app/main.py", "r1")),
+        Output::silent()
     );
-    // the third read of code (a search in between: four of both would also do it)
-    let third = s.run(&f, "pre-tool-use", read("r2"));
-    let fourth = if third == Output::silent() {
-        s.run(&f, "pre-tool-use", bash("cat app/main.py", "c1"))
-    } else {
-        third
-    };
+    assert!(!denied(&s.run(
+        &f,
+        "pre-tool-use",
+        bash("grep -rn total app", "g1")
+    )));
+    assert_eq!(
+        s.run(&f, "pre-tool-use", read_of(&s, "app/main.py", "r2")),
+        Output::silent()
+    );
+    // the fourth of both (a whole-file read with Bash): refused once, with Serena's tools named
+    let fourth = s.run(&f, "pre-tool-use", bash("cat app/main.py", "c1"));
     assert_eq!(decision(&fourth).0, "deny");
-    assert!(decision(&fourth).1.contains("find_symbol"));
-    // then left alone for a while
+    assert_eq!(
+        decision(&fourth).1,
+        "Several searches and reads of code in a row: use Serena's code tools to find and read code by symbol (get_symbols_overview, find_symbol with include_body, find_referencing_symbols). You may make this call again if you still need it."
+    );
+    // the same call again goes through, and the agent is left alone for a while
+    assert!(!denied(&s.run(
+        &f,
+        "pre-tool-use",
+        bash("cat app/main.py", "c2")
+    )));
     for i in 0..5 {
         assert_eq!(
-            s.run(&f, "pre-tool-use", read(&format!("q{i}"))),
+            s.run(
+                &f,
+                "pre-tool-use",
+                read_of(&s, "app/main.py", &format!("q{i}"))
+            ),
             Output::silent()
         );
     }
+}
+
+#[test]
+fn the_reminder_counts_three_of_a_kind_per_agent_and_is_quiet_two_minutes() {
+    let s = Sandbox::new(&[]);
+    let f = Fake::default();
+    set_up_serena(&s);
+    // two searches by the main agent, three by a subagent: the subagent's third is refused
+    assert!(!denied(&s.run(&f, "pre-tool-use", grep_tool("m1"))));
+    assert!(!denied(&s.run(&f, "pre-tool-use", bash("rg total", "m2"))));
+    let sub = |id: &str| grep_tool(id).merge(&json!({"agent_id": "a1", "agent_type": "Explore"}));
+    assert!(!denied(&s.run(&f, "pre-tool-use", sub("a1"))));
+    assert!(!denied(&s.run(&f, "pre-tool-use", sub("a2"))));
+    assert!(denied(&s.run(&f, "pre-tool-use", sub("a3"))));
+    // the main agent's third search (git grep is one)
+    assert!(denied(&s.run(
+        &f,
+        "pre-tool-use",
+        bash("git grep total", "m3")
+    )));
+    // quiet: nothing is counted
+    for i in 0..4 {
+        assert!(!denied(&s.run(
+            &f,
+            "pre-tool-use",
+            grep_tool(&format!("q{i}"))
+        )));
+    }
+    // two minutes later, counting starts again
+    edit_store(&s, "code/use-serena", |v| {
+        v["quiet_until"] = json!(v["quiet_until"].as_f64().unwrap() - 121.0)
+    });
+    assert!(!denied(&s.run(&f, "pre-tool-use", grep_tool("r1"))));
+    assert!(!denied(&s.run(&f, "pre-tool-use", grep_tool("r2"))));
+    assert!(denied(&s.run(&f, "pre-tool-use", grep_tool("r3"))));
+    // a gap over 1000 s starts the counts again
+    assert!(!denied(&s.run(
+        &f,
+        "pre-tool-use",
+        bash("cat app/main.py", "x0")
+    )));
+    edit_store(&s, "code/use-serena", |v| v["quiet_until"] = json!(0.0));
+    let read = |id: &str| s.run(&f, "pre-tool-use", read_of(&s, "app/main.py", id));
+    assert!(!denied(&read("x1")));
+    assert!(!denied(&read("x2")));
+    edit_store(&s, "code/use-serena", |v| {
+        v["last"] = json!(v["last"].as_f64().unwrap() - 1001.0)
+    });
+    assert!(!denied(&read("x3")), "the first of a new run");
+    assert!(!denied(&read("x4")));
+    assert!(denied(&read("x5")));
+}
+
+#[test]
+fn a_project_disables_or_replaces_a_behaviour_rule() {
+    let s = Sandbox::new(&[]);
+    let f = Fake::default();
+    set_up_serena(&s);
+    std::fs::write(
+        s.root.join("forge.yaml"),
+        "disable:\n  - {id: code/use-serena, reason: we read whole files}\n",
+    )
+    .unwrap();
+    for i in 0..6 {
+        assert!(!denied(&s.run(
+            &f,
+            "pre-tool-use",
+            grep_tool(&format!("d{i}"))
+        )));
+    }
+    // a local rule with its id: one search is enough, with the project's own words
+    std::fs::remove_file(s.root.join("forge.yaml")).unwrap();
+    std::fs::create_dir_all(s.root.join(".forge/rules")).unwrap();
+    std::fs::write(
+        s.root.join(".forge/rules/use-serena.yaml"),
+        "id: code/use-serena\ndescription: \"Search with Serena here.\"\nscope: {language: any}\nhistory:\n  count:\n    - kind: search\n      limit: 1\n      calls: [{tool: Grep}]\nenforce:\n  - {target: permission, decision: deny, rule: Grep, via: hook, once: true}\n",
+    )
+    .unwrap();
+    lock_local_rules(&s, &["code/use-serena"]);
+    let out = s.run(&f, "pre-tool-use", grep_tool("l1"));
+    assert_eq!(
+        decision(&out),
+        ("deny".into(), "Search with Serena here.".into())
+    );
+    // once: true is once per session
+    for i in 0..3 {
+        assert!(!denied(&s.run(
+            &f,
+            "pre-tool-use",
+            grep_tool(&format!("l{}", i + 2))
+        )));
+    }
+}
+
+#[test]
+fn a_history_with_unchanged_starts_again_when_the_working_tree_changed() {
+    let s = Sandbox::new(&[]);
+    let f = Fake::default();
+    std::fs::create_dir_all(s.root.join(".forge/rules")).unwrap();
+    std::fs::write(
+        s.root.join(".forge/rules/same-test-again.yaml"),
+        "id: local/same-test-again\ndescription: \"The tests ran twice on an unchanged tree: read the failure instead of running them again.\"\nscope: {language: any}\nhistory:\n  count:\n    - kind: test\n      limit: 2\n      calls: [{command: {name: pytest}}]\n  unchanged: true\nenforce:\n  - {target: guard, decision: deny, command: {name: pytest}}\n",
+    )
+    .unwrap();
+    lock_local_rules(&s, &["local/same-test-again"]);
+    assert!(!denied(&s.run(&f, "pre-tool-use", bash("pytest -q", "t1"))));
+    // an edit in between: a new run
+    std::fs::write(s.root.join("app/main.py"), "x = 2\n").unwrap();
+    assert!(!denied(&s.run(
+        &f,
+        "pre-tool-use",
+        bash("uv run pytest -q", "t2")
+    )));
+    // nothing changed since: the second of the run is refused (no once: every time)
+    let out = s.run(&f, "pre-tool-use", bash("pytest -q", "t3"));
+    assert_eq!(decision(&out).0, "deny");
+    assert!(decision(&out).1.contains("unchanged tree"));
+    assert!(!denied(&s.run(&f, "pre-tool-use", bash("pytest -q", "t4"))));
+    assert!(denied(&s.run(&f, "pre-tool-use", bash("pytest -q", "t5"))));
+    // other commands are not counted
+    assert!(!denied(&s.run(&f, "pre-tool-use", bash("ls", "t6"))));
+}
+
+#[test]
+fn a_guard_target_given_once_refuses_the_first_matching_command_only() {
+    let s = Sandbox::new(&[]);
+    let f = Fake::default();
+    std::fs::create_dir_all(s.root.join(".forge/rules")).unwrap();
+    std::fs::write(
+        s.root.join(".forge/rules/read-the-runbook.yaml"),
+        "id: local/read-the-runbook\ndescription: \"Deployments follow docs/runbook.md: read it first.\"\nscope: {language: any}\nenforce:\n  - {target: guard, decision: deny, command: {name: kubectl, sub: [apply]}, once: true}\n",
+    )
+    .unwrap();
+    lock_local_rules(&s, &["local/read-the-runbook"]);
+    assert!(!denied(&s.run(
+        &f,
+        "pre-tool-use",
+        bash("kubectl get pods", "k0")
+    )));
+    let out = s.run(&f, "pre-tool-use", bash("kubectl apply -f x.yaml", "k1"));
+    assert_eq!(
+        decision(&out).1,
+        "Deployments follow docs/runbook.md: read it first."
+    );
+    assert!(!denied(&s.run(
+        &f,
+        "pre-tool-use",
+        bash("kubectl apply -f x.yaml", "k2")
+    )));
 }
 
 // ---- newer Claude Code: a subagent hands its report back through a tool call

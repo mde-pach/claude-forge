@@ -18,6 +18,10 @@ pub struct GuardRule {
 impl GuardRule {
     /// A pack rule's guard targets, as the pack writes them.
     pub fn from_pack(rule: &forge_packs::Rule) -> Option<Self> {
+        // a behaviour rule's targets are decided from the session's calls (forge-hooks)
+        if rule.is_behaviour() {
+            return None;
+        }
         let targets: Vec<GuardSpec> = rule
             .enforce
             .iter()
@@ -33,6 +37,21 @@ impl GuardRule {
             targets,
         })
     }
+}
+
+/// The simple commands of `parsed` that `m` matches (a behaviour rule's `command`, §6.2).
+pub fn matching<'a>(
+    m: &crate::rule::CommandMatch,
+    parsed: &'a Parsed,
+) -> Vec<&'a parse::SimpleCommand> {
+    let Ok(matcher) = Matcher::new(m) else {
+        return Vec::new();
+    };
+    parsed
+        .commands
+        .iter()
+        .filter(|c| matcher.matches(c, parsed))
+        .collect()
 }
 
 /// The guard's answer.

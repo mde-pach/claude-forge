@@ -279,7 +279,7 @@ pub fn plan(input: &PlanInput) -> Result<Plan, String> {
             })
             .collect();
         files = render_rules_files(&contexts, input.facts, &activation);
-        let languages = forge_core::serena::languages(
+        let languages = forge_packs::serena::languages(
             |pack| activation.packs.iter().any(|p| p.id == pack),
             |glob| input.facts.is_some_and(|f| f.root.has_files(glob)),
             forge_core::serena::typescript_major(input.base),

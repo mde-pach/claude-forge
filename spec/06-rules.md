@@ -20,6 +20,7 @@ when:                          # optional version gate
   deps: [{ecosystem, name, version}]               # every one declared, in its range
 deprecated:                    # optional
   replaced_by: <rule-id>
+history:                       # optional: a condition on the session's recent tool calls, see §6.2
 ```
 
 - `id` is `<pack-id>/<name>`, where `<name>` is the file name without `.yaml`. A rule in a pack whose id does not match is refused.
@@ -51,8 +52,8 @@ Each `enforce` entry has a `target` kind and the fields of that kind. Unknown fi
 | `ast-grep` | `mode`, `rule` (ast-grep's rule object), `constraints`, `utils` (passed to ast-grep as written), `where` (optional: code questions on metavariables, answered by the types engine, §15), `needs` (optional, with `where`: packages the types engine needs installed) | the checker, with ast-grep linked in (§10) |
 | `grep` | `mode`, `pattern` (a POSIX extended regular expression, one line), `ignore_case` (optional) | the checker, line by line (§10) |
 | `check` | see below | the checker runs the command (§10) |
-| `guard` | `decision: deny \| ask`, `command` and/or `check`, `reason` (optional) | the PreToolUse hook on Bash commands (§9) |
-| `permission` | `decision: deny \| ask`, `rule` (a Claude Code permission rule, `Tool` or `Tool(specifier)`), `via` (optional: `settings`, the default, or `hook`), `reason` (optional, `via: hook` only: replaces the description) | `via: settings`: an entry in the settings file's `permissions.<decision>` (§7), which holds even where Forge does not run, and gives the agent no reason. `via: hook`: the PreToolUse hook, on file tools only (§9.6), which gives the agent the reason |
+| `guard` | `decision: deny \| ask`, `command` and/or `check`, `reason` (optional), `once` (optional, below) | the PreToolUse hook on Bash commands (§9) |
+| `permission` | `decision: deny \| ask`, `rule` (a Claude Code permission rule, `Tool` or `Tool(specifier)`), `via` (optional: `settings`, the default, or `hook`), `reason` (optional, `via: hook` only: replaces the description), `once` (optional, `via: hook` only, below) | `via: settings`: an entry in the settings file's `permissions.<decision>` (§7), which holds even where Forge does not run, and gives the agent no reason. `via: hook`: the PreToolUse hook, on file tools only (§9.6), which gives the agent the reason |
 | `sandbox` | `path` (a dotted key under `sandbox`), `value`, optional `os` (`macos` or `linux`: only where Claude Code's sandbox runs on that system) | an entry under `sandbox`: in `~/.claude/settings.json` at user level, in `.claude/settings.local.json` at project level (§7.2) |
 
 `ast-grep`, `grep` and `check` targets are project level only. A target used at the wrong level is skipped with a warning. A rule has at most one `ast-grep` target.
@@ -99,6 +100,7 @@ A check command is shell. It names project tools through their adapters, `forge_
   command: <match> | [<match>, …]   # any one matches
   check: ephemeral-exec | package-add | python-pm | js-pm | pre-turn-changes
   reason: string                    # optional, one line: replaces the description for this target
+  once: true | {quiet: <seconds>}   # optional, deny only: refused once (below)
 ```
 
 A guard target has `command`, `check`, or both. With both, the check decides on what `command` matched. With `check` alone, the check reads every command line. A raw regular expression on the whole command text is not accepted. A `<match>` describes one simple command; every field given must hold, and a list holds when any of its entries does (except `flags_all`):
@@ -127,10 +129,49 @@ Names and values are matched whole, with `*` as a wildcard. The match is tried a
 
 The built-in checks: `ephemeral-exec` (a package launcher that would fetch what it runs from a registry), `package-add` (a command that adds a named package; read-only and lock-file installs pass), `python-pm` (packages put into the project's environment around the way the project declares its dependencies: where a package manager owns them (uv, Poetry, PDM, Pipenv), pip, another manager, conda or a hand-made virtualenv; an undeclared package where a `pyproject.toml` or nothing declares them), `js-pm` (an install with a JavaScript package manager that is not the project's), `pre-turn-changes` (a `git checkout` / `git restore` that discards paths holding uncommitted changes from before the turn). §9 says what each decides.
 
+**Behaviour: `history` and `once`.** A rule about how the agent works, not about one call, decides from the session's recent tool calls: deterministic facts the PreToolUse hook records, never a judgment (§8.6). It is project level, and its targets are guard targets and `via: hook` permission targets, which then also cover `Grep` and `Glob` (tool alone).
+
+```yaml
+history:
+  count:                         # the kinds of calls counted; a call counts once, for the first kind it matches
+    - kind: <name>
+      limit: <n>                 # optional: this many of the kind and the condition holds
+      calls: [<call>, …]         # any one matches
+  total: <n>                     # optional: all the counts together reach it and the condition holds
+  reset: [<call>, …]             # optional: calls that start the counts again
+  gap: <seconds>                 # optional: a counted call longer than this after the previous one starts them again
+  unchanged: true                # optional: a counted call after the working tree changed starts them again
+enforce:
+  - {target: guard, decision: deny, command: …, once: true | {quiet: <seconds>}}
+```
+
+- A `<call>` is `tool: <name>` (`*` wildcards: `mcp__serena__*`), or `command: <match>` for Bash (a guard `<match>`, at every command position), with optional `files` (globs or `@role`s, as `scope.files`): the call names a file they match (a file tool's `file_path`, `notebook_path`, `relative_path` or `path`, as written; a word of the matched command other than a command name). `files` that are only roles without a pattern here match nothing, and the whole history then counts nothing: the rule is inert where its files do not exist (`code/use-serena` where Forge did not set Serena up).
+- The condition holds on the counted call that brings its kind to `limit`, or all the counts to `total`; the counts then start again. With `history`, a guard target matches a Bash call by its `command` (none: any command line) and a permission target by its rule; the rule's first matching deny target, else ask target, decides that call, with its `reason`, else the description. A call that matches no kind decides nothing and changes nothing.
+- `unchanged` reads the working tree's hash (HEAD and every uncommitted file's blob, the turn snapshot's `tree`, §8.5) at each counted call.
+- `once` (a deny the hook decides, with or without `history`): the first call the target decides is refused; the rule then stays quiet, for `quiet` seconds or, with `true`, the rest of the session: the same call made again goes through, and a rule with `history` counts nothing meanwhile.
+- Counts and quiet periods are per session and per agent (the main agent and each subagent apart), in `<session>/history/<agent>.json` (§8.3). A reset call clears the counts even while the rule is quiet.
+- `forge.yaml` `disable` turns such a rule off and a local rule with its id replaces it, like any rule (§6.1). Examples cannot show a run of calls: a rule with `history` has none, and its tests are the hooks' (§8).
+
+```yaml
+# packs/code/rules/use-serena.yaml (§17.8)
+history:
+  count:
+    - {kind: search, limit: 3, calls: [{tool: Grep}, {command: {name: [grep, rg, ugrep, ag, egrep, fgrep]}}, {command: {name: git, sub: [grep]}}]}
+    - {kind: read, limit: 3, calls: [{tool: Read, files: ["@serena-code"]}, {command: {name: [cat, head, tail, sed, less, more, nl, bat]}, files: ["@serena-code"]}]}
+  total: 4
+  reset: [{tool: "mcp__serena__*"}]
+  gap: 1000
+enforce:
+  - {target: guard, decision: deny, once: {quiet: 120}}
+  - {target: permission, decision: deny, rule: Read, via: hook, once: {quiet: 120}}
+  - {target: permission, decision: deny, rule: Grep, via: hook, once: {quiet: 120}}
+```
+
 ### 6.3 What loading refuses beyond the schema
 
 - `format_stdin` outside `format` and `lint`; `config_files` outside `lint`; `fix_lints` without `fix_run` and `changed_run`; `base: branch` with `fix_run`, `fix_lints` or `format_stdin` (they judge the change itself).
-- A `guard` target with neither `command` nor `check`; the `pre-turn-changes` check without a `command`.
+- A `guard` target with neither `command` nor `check` (outside a rule with `history`); the `pre-turn-changes` check without a `command`.
+- `once` other than on a deny the hook decides (a guard target, a `via: hook` permission target), or written `false`; a rule with `history` or `once` whose guard target has a `check`; a rule with `history` with another kind of target, without a `limit` or a `total`, with a kind counted twice, a call that is both or neither a `tool` and a `command`, or `tool: Bash`; a `via: hook` permission target on `Grep` or `Glob` without `history`.
 - `review` on a rule with neither a guard `ask` target nor the test-edit check (`run: forge_test_edits`).
 - `needs` without `where`; `where` with a mode other than `forbid` or `advise`; `where: {X: {deprecated: …}}` written other than `deprecated: true`; `deprecated` in a Python rule's `where` (only the TypeScript engine answers it, §15).
 - A dependency without a `version` in `when.deps` or `examples.deps`.
@@ -216,6 +257,7 @@ examples:
 - §6.1 scope and globs: `crates/forge-check/src/scope.rs` (unit), `crates/forge-packs/src/glob.rs` (unit).
 - §6.2 targets, modes, prose files, tool stand-in: `crates/forge-check/tests/spec_check.rs`, `crates/forge-cli/tests/check.rs`, `crates/forge-check/tests/pack_examples.rs`; guard format: `crates/forge-packs/tests/schemas.rs::guard_targets_are_structural`, `crates/forge-guard/tests/corpus.rs`.
 - §6.3 refusals: `crates/forge-check/tests/spec_rules.rs`, `crates/forge-packs/tests/loading.rs::target_kind_checks`, `crates/forge-packs/src/validate.rs` (unit).
+- §6.2 behaviour (`history`, `once`): `crates/forge-hooks/src/behaviour.rs` (unit: limits and total, the gap, `unchanged`, calls by tool, command and file), `crates/forge-hooks/tests/spec_hooks.rs` (`a_run_of_reads_and_searches_of_code_without_serena_is_reminded_once`, `the_reminder_counts_three_of_a_kind_per_agent_and_is_quiet_two_minutes`, `a_project_disables_or_replaces_a_behaviour_rule`, `a_history_with_unchanged_starts_again_when_the_working_tree_changed`, `a_guard_target_given_once_refuses_the_first_matching_command_only`), `crates/forge-packs/tests/loading.rs::behaviour_rules_load_and_what_they_refuse`.
 - §6.4 builtins: `crates/forge-cli/src/check.rs` (unit: every builtin the packs call is registered), `crates/forge-check/src/shell.rs` (unit), `crates/forge-check/src/builtins/mod.rs` (unit: an unregistered builtin is a note), `crates/forge-check/tests/spec_check.rs::builtin_protocol_accepts_and_notes`, `::self_attributed_findings_are_taken_as_they_are`.
 - §6.5 examples: `crates/forge-check/tests/pack_examples.rs`, `crates/forge-cli/tests/check.rs::check_examples`, `crates/forge-guard/tests/examples.rs`, the domain crates' `tests/examples.rs` and `tests/pack_examples.rs`.
 - §6.6 lints: `crates/forge-packs/tests/lints.rs`, `crates/forge-packs/tests/loading.rs::lints_on_a_local_pack`, `crates/forge-packs/src/lint.rs` (unit), `crates/forge-core/src/internals.rs` (unit).

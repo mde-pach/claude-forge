@@ -292,6 +292,71 @@ fn a_guard_check_takes_its_own_decision() {
 }
 
 #[test]
+fn behaviour_rules_load_and_what_they_refuse() {
+    let rule = |body: &str| {
+        let rule = format!("id: acme/runs\ndescription: Runs.\nscope: {{language: any}}\n{body}");
+        tree(&[("acme/pack.yaml", PACK), ("acme/rules/runs.yaml", &rule)])
+    };
+    let history = "history:\n  count:\n    - {kind: search, limit: 3, calls: [{tool: Grep}, {command: {name: rg}}]}\n  gap: 60\n";
+    rule(&format!(
+        "{history}enforce:\n  - {{target: guard, decision: deny, once: {{quiet: 120}}}}\n  - {{target: permission, decision: deny, rule: Grep, via: hook, once: true}}\n"
+    ))
+    .unwrap();
+    // once without history, on a guard command
+    rule("enforce:\n  - {target: guard, decision: deny, command: {name: rg}, once: true}\n")
+        .unwrap();
+    for (body, why) in [
+        (
+            format!("{history}enforce:\n  - {{target: grep, mode: forbid, pattern: x}}\n"),
+            "its targets are guard targets and permission targets with via: hook",
+        ),
+        (
+            "enforce:\n  - {target: guard, decision: ask, command: {name: rg}, once: true}\n".into(),
+            "once is for a deny the hook decides",
+        ),
+        (
+            "enforce:\n  - {target: permission, decision: deny, rule: Read, once: true}\n".into(),
+            "once is for a deny the hook decides",
+        ),
+        (
+            "enforce:\n  - {target: guard, decision: deny, command: {name: rg}, once: false}\n".into(),
+            "invalid rule",
+        ),
+        (
+            "enforce:\n  - {target: permission, decision: deny, rule: Grep, via: hook}\n".into(),
+            "Grep and Glob with history",
+        ),
+        (
+            format!("{history}enforce:\n  - {{target: guard, decision: deny, check: package-add}}\n"),
+            "a guard check is judged by the guard",
+        ),
+        (
+            "history:\n  count:\n    - {kind: a, calls: [{tool: Grep}]}\nenforce:\n  - {target: guard, decision: deny}\n".into(),
+            "needs a limit or a total",
+        ),
+        (
+            "history:\n  count:\n    - {kind: a, limit: 1, calls: [{tool: Grep, command: {name: rg}}]}\nenforce:\n  - {target: guard, decision: deny}\n".into(),
+            "a tool or a command, one of them",
+        ),
+        (
+            "history:\n  count:\n    - {kind: a, limit: 1, calls: [{tool: Bash}]}\nenforce:\n  - {target: guard, decision: deny}\n".into(),
+            "a Bash call in history is a command",
+        ),
+        (
+            "history:\n  count:\n    - {kind: a, limit: 1, calls: [{tool: Grep}]}\n    - {kind: a, limit: 2, calls: [{tool: Glob}]}\nenforce:\n  - {target: guard, decision: deny}\n".into(),
+            "counted twice",
+        ),
+        (
+            "history:\n  count:\n    - {kind: a, limit: 1, calls: [{tool: Read, files: [\"@no-such-role\"]}]}\nenforce:\n  - {target: guard, decision: deny}\n".into(),
+            "unknown file role @no-such-role",
+        ),
+    ] {
+        let err = rule(&body).unwrap_err();
+        assert!(err.message.contains(why), "{body}: {err}");
+    }
+}
+
+#[test]
 fn target_kind_checks() {
     let check = |run: &str| {
         let rule = format!(

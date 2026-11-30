@@ -229,7 +229,7 @@ Keystores, private keys and auth files (`*.p12`, `*.pfx`, `*.jks`, `*.key`, `id_
 # Generated file: do not edit.
 forge = "<forge version>"
 claude_code_min = "2.1.295"
-rule_set = "79bbfd3eef5616585714b75554c499555f23ecb7cee230ef223ef7e9e8ed0059"
+rule_set = "76f535ff81d0b50f4efb22eacc34f2c6f20c04639ea4d639b0225ad0302bc54f"
 
 [rules]
 "code/no-debug-tags-left" = "8979498f322478ae394c2dd584ba35d5e8b6b6f4d939857c8c6e9c056b95d14a"
@@ -238,6 +238,7 @@ rule_set = "79bbfd3eef5616585714b75554c499555f23ecb7cee230ef223ef7e9e8ed0059"
 "code/no-transition-all" = "d82b806b51130f30f8cc7c55eacdea69eca86036831c664508dd2300e5b8f7ac"
 "code/no-versioned-duplicates" = "8579216d8466fffdbb48bdf8765eec422d989785c15a7f2f16d83f1363c0486e"
 "code/stryker-output-ignored" = "5871d4793baf4cc1d06e2235ac07645c439fe08e02d2e0d91252085a8bef99dc"
+"code/use-serena" = "f8d90840b2e310374edd4c4534979c68d38d62a7bb0ef374765fd91836a79c83"
 "docker/compose/config-valid" = "b87377426380c917a3d0496c579860b4167ae96f6df1e50de5fa1e7c5a454a8d"
 "docker/compose/datastore-loopback" = "aee19288b76804eb2b75ecb1cd5214c616b8a902ed9283c76c1308157ca46725"
 "docker/compose/healthy-depends" = "28a47bf2921dd7041a878ff5d7c089ce75a0711aefb88e00b599c51b95e5aa29"

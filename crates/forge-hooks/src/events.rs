@@ -338,7 +338,8 @@ fn written_paths(rt: &Runtime, input: &HookInput) -> Vec<PathBuf> {
 /// A Serena tool that edits (§17.8): checked like a Bash command, from the snapshot taken before
 /// it; with the one file it names, if any.
 fn serena_edit(input: &HookInput) -> Option<Option<&str>> {
-    use forge_core::serena::{Kind, kind, tool_of};
+    use forge_core::serena::{Kind, tool_of};
+    use forge_packs::serena::kind;
     let tool = tool_of(input.tool())?;
     match kind(tool) {
         Kind::Edit => Some(input.input_str("relative_path")),

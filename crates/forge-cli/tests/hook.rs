@@ -442,6 +442,12 @@ fn budgets() {
             10,
         ),
         (
+            "behaviour rules (Grep)",
+            "pre-tool-use",
+            json!({"tool_name": "Grep", "tool_input": {"pattern": "def"}}),
+            10,
+        ),
+        (
             "user-prompt-submit",
             "user-prompt-submit",
             json!({"prompt": "go"}),

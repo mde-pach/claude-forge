@@ -39,24 +39,30 @@ pub fn pre_tool_use(rt: &Runtime, input: &HookInput, user: bool) -> Output {
     if parsed.as_ref().is_some_and(|p| runs_forge(rt, p)) {
         return pre_decision("deny", RUN_REASON);
     }
-    // a run of searches and reads of code without Serena: reminded once (§17.8)
-    if !user {
-        if let Some(out) = rt
-            .project(input)
-            .and_then(|p| crate::serena_remind::check(&p, input, parsed.as_ref()))
-        {
-            return out;
-        }
+    // the project's rules, read once for this call
+    let project = if user { None } else { rt.project(input) };
+    let cache = std::cell::OnceCell::new();
+    let rules = || {
+        cache
+            .get_or_init(|| project.as_ref().and_then(|p| p.rules(&rt.home)))
+            .as_ref()
+    };
+    // the behaviour rules: a run of calls, a refusal given once (§6.2)
+    if let Some(p) = &project
+        && let Some(c) = rules()
+        && let Some(out) = crate::behaviour::check(rt, p, c, input, parsed.as_ref(), &cwd)
+    {
+        return out;
     }
     // a permission target decided here, with its reason (`via: hook`)
-    if let Some(out) = file_rule(rt, input, &cwd, user) {
+    if let Some(out) = file_rule(rt, input, &cwd, user, rules) {
         return out;
     }
     if let Some(st) = serena::tool_of(tool) {
         return serena_call(rt, input, &cwd, st, user, mine, checks);
     }
     match (tool, parsed) {
-        ("Bash", Some(parsed)) => bash(rt, input, &cwd, &parsed, user, checks),
+        ("Bash", Some(parsed)) => bash(rt, input, &cwd, &parsed, user, checks, rules),
         ("Edit" | "Write" | "MultiEdit", _) if !user && !mine => testedit::pre(rt, input, &cwd),
         _ => Output::silent(),
     }
@@ -74,12 +80,13 @@ fn serena_call(
     mine: bool,
     snapshot: bool,
 ) -> Output {
-    let kind = serena::kind(tool);
+    let kind = forge_packs::serena::kind(tool);
+    if let Some(reason) = forge_packs::serena::refusal(kind) {
+        return pre_decision("deny", reason);
+    }
     match kind {
-        serena::Kind::Shell => return pre_decision("deny", serena::SHELL_REASON),
-        serena::Kind::Config => return pre_decision("deny", serena::CONFIG_REASON),
-        serena::Kind::Read | serena::Kind::Memory => return Output::silent(),
         serena::Kind::Edit | serena::Kind::MultiEdit => {}
+        _ => return Output::silent(),
     }
     if user || mine {
         return Output::silent();
@@ -99,13 +106,14 @@ fn serena_call(
 
 /// The guard on a Bash command, then (`snapshot`) the working tree before it runs, for the
 /// checks after it.
-fn bash(
+fn bash<'c>(
     rt: &Runtime,
     input: &HookInput,
     cwd: &Path,
     parsed: &Parsed,
     user: bool,
     snapshot: bool,
+    rules: impl Fn() -> Option<&'c HookCache>,
 ) -> Output {
     let command = input.command().unwrap_or("");
     let project = rt.project(input);
@@ -131,7 +139,7 @@ fn bash(
         let Some(p) = project.as_ref() else {
             return Output::silent();
         };
-        (p.rules(&rt.home), p.root.clone())
+        (rules().cloned(), p.root.clone())
     };
     // the project's facts (package managers) also serve the user-level rules
     let facts: Option<HookCache> = if user {
@@ -200,9 +208,9 @@ fn bash(
 /// The file tool a call stands for and the path it names, for the permission targets the hook
 /// decides: the built-in file tools, and Serena's reads and edits of one file (their path relative
 /// to the project root).
-fn file_call(input: &HookInput, cwd: &Path) -> Option<(&'static str, PathBuf)> {
+pub(crate) fn file_call(input: &HookInput, cwd: &Path) -> Option<(&'static str, PathBuf)> {
     if let Some(tool) = serena::tool_of(input.tool()) {
-        let as_tool = match serena::kind(tool) {
+        let as_tool = match forge_packs::serena::kind(tool) {
             serena::Kind::Read => "Read",
             serena::Kind::Edit => "Edit",
             _ => return None,
@@ -234,7 +242,13 @@ fn file_call(input: &HookInput, cwd: &Path) -> Option<(&'static str, PathBuf)> {
 /// A permission target the hook decides (`via: hook`) on a file tool: denied or asked with the
 /// rule's reason, which the agent reads (a settings entry would refuse it without one). The
 /// project's rules at project level, the user-level setup's at user level.
-fn file_rule(rt: &Runtime, input: &HookInput, cwd: &Path, user: bool) -> Option<Output> {
+fn file_rule<'c>(
+    rt: &Runtime,
+    input: &HookInput,
+    cwd: &Path,
+    user: bool,
+    rules: impl Fn() -> Option<&'c HookCache>,
+) -> Option<Output> {
     let (tool, path) = file_call(input, cwd)?;
     let project = rt.project(input);
     let (cache, root) = if user {
@@ -255,7 +269,7 @@ fn file_rule(rt: &Runtime, input: &HookInput, cwd: &Path, user: bool) -> Option<
         (cache, root)
     } else {
         let p = project.as_ref()?;
-        (p.rules(&rt.home)?, p.root.clone())
+        (rules()?.clone(), p.root.clone())
     };
     if cache.files.is_empty() {
         return None;
@@ -315,7 +329,7 @@ fn bash_snapshot(rt: &Runtime, input: &HookInput, p: &crate::Project) {
     crate::state::write_atomic(&snaps.tree_file(&key), format!("{text}\n").as_bytes());
 }
 
-fn git_root(cwd: &Path) -> Option<PathBuf> {
+pub(crate) fn git_root(cwd: &Path) -> Option<PathBuf> {
     cwd.ancestors()
         .find(|d| d.join(".git").exists())
         .map(Path::to_path_buf)
@@ -438,7 +452,7 @@ fn names_internal(rt: &Runtime, input: &HookInput, cwd: &Path, parsed: Option<&P
     if let Some(tool) = serena::tool_of(input.tool()) {
         // Serena's paths are relative to the project root
         let root = git_root(cwd).unwrap_or_else(|| cwd.to_path_buf());
-        let reads = serena::kind(tool) == serena::Kind::Read;
+        let reads = forge_packs::serena::kind(tool) == serena::Kind::Read;
         return ["relative_path", "file_path"]
             .iter()
             .filter_map(|k| input.input_str(k))

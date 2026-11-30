@@ -34,7 +34,7 @@ Only the text outside the generated markers of this file is written by hand.
 | [azure](azure.md) | project | 3 | 0 |
 | [chrome-extension](chrome-extension.md) | project | 1 | 0 |
 | [cloudformation](cloudformation.md) | project | 1 | 0 |
-| [code](code.md) | project | 2 | 7 |
+| [code](code.md) | project | 2 | 8 |
 | [confluent-flink](confluent-flink.md) | project | 1 | 0 |
 | [dart](dart.md) | project | 2 | 0 |
 | [datadog](datadog.md) | project | 2 | 0 |
@@ -82,7 +82,7 @@ Only the text outside the generated markers of this file is written by hand.
 | [typescript](typescript.md) | project | 89 | 484 |
 | [windmill](windmill.md) | project | 1 | 0 |
 
-230 packs, 922 rules.
+230 packs, 923 rules.
 <!-- /generated:packs -->
 
 ### Tests

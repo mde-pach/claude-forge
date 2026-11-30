@@ -235,6 +235,14 @@ fn plan_rule(
         ));
         return Ok(st);
     }
+    if rule.is_behaviour() && level == Level::User {
+        // decided from a project's session (§8.6): the user-level hook has none
+        warnings.push(format!(
+            "{}: history and once targets are project-level only",
+            rule.id
+        ));
+        return Ok(st);
+    }
     if rule
         .enforce
         .iter()

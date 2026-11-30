@@ -340,7 +340,7 @@ const EDITS: [&str; 4] = ["Edit", "Write", "MultiEdit", "NotebookEdit"];
 fn edits(tool: &str) -> bool {
     EDITS.contains(&tool)
         || forge_core::serena::tool_of(tool)
-            .is_some_and(|t| forge_core::serena::kind(t) != forge_core::serena::Kind::Read)
+            .is_some_and(|t| forge_packs::serena::kind(t) != forge_core::serena::Kind::Read)
 }
 
 /// Claude Code's tool through which agents of a session message each other.

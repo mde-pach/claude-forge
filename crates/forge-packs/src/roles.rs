@@ -125,10 +125,31 @@ pub fn roles_of_rule(rule: &Rule) -> Vec<String> {
 
 /// The roles a rule names that are not in `defs`.
 pub fn unknown_roles(rule: &Rule, defs: &RoleDefs) -> Vec<String> {
-    roles_of_rule(rule)
-        .into_iter()
-        .filter(|r| !is_role(defs, r))
-        .collect()
+    let mut names = roles_of_rule(rule);
+    for r in history_roles(rule) {
+        if !names.contains(&r) {
+            names.push(r);
+        }
+    }
+    names.into_iter().filter(|r| !is_role(defs, r)).collect()
+}
+
+/// The file roles a rule's `history` names (its calls' `files`). They are resolved by the hooks
+/// when they select the rules, not recorded with the roles the rule's files name.
+pub fn history_roles(rule: &Rule) -> Vec<String> {
+    let mut out = BTreeSet::new();
+    for c in rule
+        .history
+        .iter()
+        .flat_map(|h| h.count.iter().flat_map(|k| &k.calls).chain(&h.reset))
+    {
+        for g in c.files.iter().flatten() {
+            if let Some((_, name)) = role_ref(g) {
+                out.insert(name);
+            }
+        }
+    }
+    out.into_iter().collect()
 }
 
 /// The roles a role's defaults and `part_of` name that are not in `defs`.

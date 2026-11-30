@@ -34,6 +34,7 @@ pub mod model;
 pub mod permission;
 pub mod roles;
 pub mod schema;
+pub mod serena;
 pub mod tree;
 mod validate;
 pub mod yaml;
