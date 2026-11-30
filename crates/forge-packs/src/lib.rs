@@ -97,25 +97,16 @@ pub fn builtin_file(path: &str) -> Option<&'static [u8]> {
     BUILTIN_PACKS.get_file(path).map(|f| f.contents())
 }
 
+include!(concat!(env!("OUT_DIR"), "/data_files.rs"));
+
 /// Every built-in pack's data file named `name` (`test-blocks.yaml`), by its path below
 /// `packs/`, in path order.
 pub fn builtin_data_files(name: &str) -> Vec<(String, &'static [u8])> {
-    fn walk(dir: &'static Dir<'static>, name: &str, out: &mut Vec<(String, &'static [u8])>) {
-        for e in dir.entries() {
-            match e {
-                include_dir::DirEntry::Dir(d) => walk(d, name, out),
-                include_dir::DirEntry::File(f) => {
-                    if f.path().file_name().is_some_and(|n| n == name) {
-                        out.push((f.path().to_string_lossy().into_owned(), f.contents()));
-                    }
-                }
-            }
-        }
-    }
-    let mut out = Vec::new();
-    walk(&BUILTIN_PACKS, name, &mut out);
-    out.sort_by(|a, b| a.0.cmp(&b.0));
-    out
+    DATA_FILES
+        .iter()
+        .filter(|p| p.rsplit('/').next() == Some(name))
+        .filter_map(|p| builtin_file(p).map(|b| (p.to_string(), b)))
+        .collect()
 }
 
 const BUILTIN_PLACE_SHOWN: &str = "packs/";

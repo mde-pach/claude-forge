@@ -299,7 +299,8 @@ fn changed_files(rt: &Runtime, input: &HookInput, p: &Project) -> Vec<String> {
                 return Vec::new();
             };
             testedit::post(p, input, &rel);
-            if !p.root.join(&rel).is_file() || snapshot::excluded(&rel, &p.excluded(&rt.home)) {
+            // Forge's own directories; the checker's change leaves out installed dependencies
+            if !p.root.join(&rel).is_file() || snapshot::excluded(&rel, &Default::default()) {
                 return Vec::new();
             }
             vec![rel]
@@ -647,13 +648,18 @@ pub fn typecheck(rt: &Runtime, input: &HookInput) -> Output {
             .collect()
     } else {
         match input.input_str("file_path").and_then(|f| p.rel(f, &cwd)) {
-            Some(f) if !snapshot::excluded(&f, &p.excluded(&rt.home)) => vec![f],
-            _ => Vec::new(),
+            Some(f) => vec![f],
+            None => Vec::new(),
         }
     };
     let Some(cache) = p.rules(&rt.home) else {
         return Output::silent();
     };
+    let deps = forge_check::scope::GlobList::new(&cache.excluded);
+    let files: Vec<String> = files
+        .into_iter()
+        .filter(|f| !snapshot::excluded(f, &deps))
+        .collect();
     let relocked = relock(&p, &cache, &files);
     let mut by_lang: Vec<(Lang, Vec<String>)> = Vec::new();
     for f in files {

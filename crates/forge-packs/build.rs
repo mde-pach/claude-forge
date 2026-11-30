@@ -90,11 +90,38 @@ fn adapters(dir: &Path) {
     fs::write(out.join("adapters.rs"), src).expect("adapters.rs");
 }
 
+/// `$OUT_DIR/data_files.rs`: `DATA_FILES`, the packs' files outside `rules/`, `init/`,
+/// `capabilities/` and `roles/` other than `pack.yaml` (pack data such as `test-blocks.yaml`),
+/// by path below `packs/`: found once here, not by walking the embedded tree at run time.
+fn data_files(packs: &Path) {
+    let mut all = Vec::new();
+    files(packs, &mut all);
+    let mut rel: Vec<String> = all
+        .iter()
+        .filter_map(|p| p.strip_prefix(packs).ok())
+        .map(|p| p.to_string_lossy().replace('\\', "/"))
+        .filter(|p| {
+            !p.split('/')
+                .any(|s| ["rules", "init", "capabilities", "roles"].contains(&s))
+                && !p.ends_with("pack.yaml")
+        })
+        .collect();
+    rel.sort();
+    let mut src = String::from("const DATA_FILES: &[&str] = &[\n");
+    for p in &rel {
+        src.push_str(&format!("    {p:?},\n"));
+    }
+    src.push_str("];\n");
+    let out = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
+    fs::write(out.join("data_files.rs"), src).expect("data_files.rs");
+}
+
 fn main() {
     let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
     let root = manifest.join("../..");
     let adapter_dir = manifest.join("../forge-check/adapters");
     adapters(&adapter_dir);
+    data_files(&root.join("packs"));
     let inputs = [
         manifest.join("src"),
         manifest.join("Cargo.toml"),
