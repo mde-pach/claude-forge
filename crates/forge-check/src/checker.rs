@@ -52,33 +52,37 @@ impl ActiveRule {
     }
 }
 
-/// The ty rules the active rules' `tool: ty` targets expect at error, sorted and once each: what
-/// Forge's own runs of ty set where the project does not configure ty (§11.2).
-pub fn ty_rule_levels(rules: &[ActiveRule]) -> Vec<String> {
-    let set: BTreeSet<String> = rules
+/// The active rules' tool targets.
+pub fn tool_targets(rules: &[ActiveRule]) -> impl Iterator<Item = &forge_packs::model::ToolTarget> {
+    rules
         .iter()
         .flat_map(|a| a.rule.enforce.iter())
         .filter_map(|t| match t {
-            Target::Tool(t) if t.tool == forge_packs::model::AuditedTool::Ty => {
-                Some(t.expects.clone())
-            }
+            Target::Tool(t) => Some(t),
             _ => None,
         })
-        .collect();
-    set.into_iter().collect()
 }
 
-/// Forge's own ruff config, from the active rules' `tool: ruff` targets' snippets: what its
-/// runs of ruff use where the project does not configure ruff (§11.2).
-pub fn ruff_overrides(rules: &[ActiveRule]) -> Vec<String> {
-    crate::ruff_config::overrides(rules.iter().flat_map(|a| a.rule.enforce.iter()).filter_map(
-        |t| match t {
-            Target::Tool(t) if t.tool == forge_packs::model::AuditedTool::Ruff => {
-                Some(t.snippet.as_str())
-            }
-            _ => None,
-        },
-    ))
+/// What Forge's own runs of the tools a check runs take where the project does not configure
+/// them (§11.2: their adapters' `own_config`), as the variables `forge_do` reads: the active
+/// rules' settings, for each tool that has some.
+pub fn own_configs(
+    root: &std::path::Path,
+    tools: &[String],
+    rules: &[ActiveRule],
+) -> Vec<(String, String)> {
+    let adapters = crate::adapters::Adapters::of(root);
+    adapters
+        .entries()
+        .into_iter()
+        .filter(|e| e.own_config && tools.contains(&e.tool))
+        .filter_map(|e| adapters.get(&e.tool))
+        .filter_map(|a| {
+            let lines = crate::adapters::own_config_lines(&a, tool_targets(rules));
+            (!lines.is_empty())
+                .then(|| (crate::adapters::own_config_env(&a.tool), lines.join("\n")))
+        })
+        .collect()
 }
 
 /// When the checker runs.
@@ -320,7 +324,7 @@ impl Checker {
                         active: a,
                         target: c,
                         scope,
-                        tools: tools::check_tools(&c.commands().collect::<Vec<_>>()),
+                        tools: tools::check_tools(&self.root, &c.commands().collect::<Vec<_>>()),
                         run_dirs,
                         scope_dirs,
                     });
@@ -1503,7 +1507,7 @@ impl Checker {
         // a function body, as check.sh rendered each command (`return` works in it)
         let script = format!(
             "{}\nforge_check_cmd() {{\n{}\n}}\nforge_check_cmd",
-            shell::preamble(c.id(), &c.tools),
+            shell::preamble(c.id(), &c.tools, &crate::adapters::Adapters::of(&self.root),),
             shell::fill(cmd)
         );
         let mut env = self.env_for(run, c);
@@ -1678,14 +1682,9 @@ impl Checker {
         env.insert(builtins::ENV_ROLES.into(), s(&run.files.path("roles.json")));
         env.insert(builtins::ENV_ADDED.into(), s(&run.files.path("added")));
         env.insert(builtins::ENV_CHECKS.into(), s(&run.files.path("checks")));
-        let ty_rules = ty_rule_levels(&self.rules);
-        if !ty_rules.is_empty() {
-            env.insert(builtins::ENV_TY_RULES.into(), ty_rules.join("\n").into());
+        for (var, value) in own_configs(&self.root, &c.tools, &self.rules) {
+            env.insert(var, value.into());
         }
-        env.insert(
-            builtins::ENV_RUFF_CONFIG.into(),
-            ruff_overrides(&self.rules).join("\n").into(),
-        );
         let rule_file = run.files.path(&format!("rule.{}.json", safe(c.id())));
         if !rule_file.exists() {
             let _ = std::fs::write(
@@ -1719,7 +1718,7 @@ impl Checker {
             let cmd = c.target.format_stdin.clone().unwrap_or_default();
             let script = format!(
                 "{}\n{}",
-                shell::preamble(c.id(), &c.tools),
+                shell::preamble(c.id(), &c.tools, &crate::adapters::Adapters::of(&self.root),),
                 shell::fill(&cmd)
             );
             let mut env = self.env_for(&Ctx::of(run), c);

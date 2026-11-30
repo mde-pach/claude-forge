@@ -200,7 +200,9 @@ fn offer_ruff_config(ctx: &Ctx, flags: &Flags) -> Result<bool, Error> {
     if ctx.level != Level::Project
         || flags.dry_run
         || !(active("python/lint") || active("python/format"))
-        || forge_detect::place::ruff_config(&ctx.base, &ctx.base)
+        || forge_check::adapters::Adapters::of(&ctx.base)
+            .get("ruff")
+            .is_none_or(|a| forge_detect::place::configures(&a, &ctx.base, &ctx.base))
     {
         return Ok(false);
     }
@@ -479,18 +481,19 @@ pub fn init(flags: &Flags, probe: &dyn ToolProbe) -> Result<u8, Error> {
 /// A ruff.toml from the pack's template with what the active `tool: ruff` targets' snippets need
 /// (the codes they expect, their settings), so every such rule is enforced by the file.
 fn ruff_file(ctx: &Ctx, template: &str) -> Option<String> {
-    use forge_packs::model::{AuditedTool, Target};
+    use forge_packs::model::Target;
+    let ruff = forge_check::adapters::Adapters::of(&ctx.base).get("ruff")?;
     let snippets: Vec<&str> = ctx
         .plan
         .active
         .iter()
         .flat_map(|st| st.rule.enforce.iter())
         .filter_map(|t| match t {
-            Target::Tool(t) if t.tool == AuditedTool::Ruff => Some(t.snippet.as_str()),
+            Target::Tool(t) if t.tool == ruff.tool => Some(t.snippet.as_str()),
             _ => None,
         })
         .collect();
-    forge_check::ruff_config::file_config(template, snippets)
+    forge_check::own_config::file_config(ruff.own_config.as_ref()?, template, snippets)
 }
 
 /// The files of an `init/` directory: path below it → content, sorted.

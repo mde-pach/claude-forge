@@ -1,0 +1,35 @@
+# ty, Forge's own pinned type checker (§15.2, §16): its version is the pin, so one range,
+# proven by the spec tests on that release (ty's CLI: `ty check --output-format concise |
+# gitlab`, docs.astral.sh/ty/reference/cli/). Where the project does not configure ty, forge_do
+# appends `--error <rule>` for the active rules' ty levels (§11.1; `ty check --error <RULE>`).
+
+tool: "ty"
+pinned: "0.0.86"
+verified: "0.0.86"
+runner: pinned
+usage: {exit: [2], pattern: "^For more information, try .--help."}
+ranges:
+  - from: "0.0.86"
+    source: "ty 0.0.86: ty check --help"
+    ops:
+      "typecheck": "check --output-format concise"
+      "typecheck-gitlab": "check --output-format gitlab"
+
+# uvx runs it from PyPI where Forge's tool cache is not given.
+pypi: "ty"
+# The types engine's Python server (§15) is this ty.
+types_engine: python
+# Where the project configures ty, as ty looks for it from a directory up: `ty.toml`, else
+# pyproject.toml's `[tool.ty]`; the first pyproject.toml found ends the search.
+config: {files: [ty.toml], table: {file: pyproject.toml, key: tool.ty, ends_search: true}, unprefixed: true}
+# Where it does not: `--error <rule>` for the active rules' ty levels (§11.2).
+own_config: {from: expects, arg: "--error"}
+# The audit of a `tool: ty` target (§11): each example a file, ty's GitLab report.
+audit:
+  op: typecheck-gitlab
+  example: file
+  report: gitlab
+  unsatisfied: "ty rules not at error"
+  places:
+    files: [pyproject.toml, ty.toml]
+    sources: {files: ["**/*.py"], without: [pyproject.toml, setup.py, setup.cfg, Pipfile]}

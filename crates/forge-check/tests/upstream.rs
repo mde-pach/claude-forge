@@ -65,7 +65,7 @@ fn newest_releases_are_ones_the_adapters_were_proven_on() {
     }
     let mut failures = vec![];
     for (tool, registry, package) in REGISTRY {
-        let adapter = Adapter::load(tool).unwrap_or_else(|| panic!("no adapter for {tool}"));
+        let adapter = Adapter::builtin(tool).unwrap_or_else(|| panic!("no adapter for {tool}"));
         match latest(registry, package) {
             // a prerelease under the latest tag (8.0.0-rc) is not a release
             Ok(v) if v.contains('-') => {}
@@ -86,6 +86,6 @@ fn newest_releases_are_ones_the_adapters_were_proven_on() {
 #[test]
 fn every_registry_tool_has_an_adapter() {
     for (tool, _, _) in REGISTRY {
-        assert!(Adapter::load(tool).is_some(), "{tool}");
+        assert!(Adapter::builtin(tool).is_some(), "{tool}");
     }
 }

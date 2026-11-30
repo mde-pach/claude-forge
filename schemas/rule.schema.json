@@ -88,7 +88,9 @@
               "const": "tool"
             },
             "tool": {
-              "$ref": "#/$defs/AuditedTool"
+              "type": "string",
+              "description": "The adapter of the tool audited (§11): one with an `audit` (§16).",
+              "minLength": 1
             },
             "expects": {
               "type": "string",
@@ -347,17 +349,6 @@
         }
       ],
       "description": "An `enforce` entry (§6.2), by kind."
-    },
-    "AuditedTool": {
-      "type": "string",
-      "enum": [
-        "biome",
-        "ruff",
-        "ty",
-        "tsc",
-        "eslint"
-      ],
-      "description": "Tools a `tool` target audits (§11)."
     },
     "Mode": {
       "type": "string",

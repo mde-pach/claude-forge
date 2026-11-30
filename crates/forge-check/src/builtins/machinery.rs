@@ -84,7 +84,8 @@ fn engine_do(inv: &Invocation<'_>, tool: &str, op: &str, out: &mut dyn Write) ->
         return None;
     }
     let root = inv.root();
-    let adapter = Adapter::load(&picked(tool, root, inv.tools.as_ref()))?;
+    let adapter =
+        crate::adapters::Adapters::of(root).get(&picked(tool, root, inv.tools.as_ref()))?;
     let engine = adapter
         .engine
         .as_ref()
@@ -115,10 +116,10 @@ fn engine_do(inv: &Invocation<'_>, tool: &str, op: &str, out: &mut dyn Write) ->
     let socket = forge_engine::socket_addr(&home.engine_socket(&id));
     let diags = forge_engine::Client::new(&socket)
         .with_timeout(std::time::Duration::from_secs(60))
-        .check(engine.lang, &files)
+        .check(crate::adapters::engine_lang(engine)?, &files)
         .ok()?;
     for d in &diags {
-        let _ = writeln!(out, "{}", engine.print(d));
+        let _ = writeln!(out, "{}", crate::adapters::engine_line(engine, d));
     }
     // what the change caused in other files is already settled
     inv.mark_attributed();
@@ -141,8 +142,8 @@ fn exec_tool(inv: &Invocation<'_>, _out: &mut dyn Write, err: &mut dyn Write) ->
 
 /// Runs Forge's pinned `tool`; 127, and a note, when it cannot be had.
 fn run_pinned(inv: &Invocation<'_>, tool: &str, args: &[String]) -> i32 {
-    let version = Adapter::load(tool)
-        .and_then(|a| a.pinned)
+    let version = Adapter::builtin(tool)
+        .and_then(|a| a.pinned.clone())
         .unwrap_or_default();
     match inv.tools.pinned(tool, &version) {
         Ok(cmd) => exec(&cmd, args, &inv.cwd),
@@ -250,7 +251,7 @@ fn run_words(inv: &Invocation<'_>, words: &[String]) -> (i32, String) {
     }
     let script = format!(
         "{}\n{}",
-        crate::shell::preamble(inv.rule(), &[]),
+        crate::shell::preamble(inv.rule(), &[], &crate::adapters::Adapters::builtin(),),
         words
             .iter()
             .map(|w| format!("'{}'", w.replace('\'', "'\\''")))

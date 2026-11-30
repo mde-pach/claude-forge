@@ -1,11 +1,11 @@
 //! FORGE_PACKS_BUILD_ID: a hash of everything that decides what the loader makes of the
-//! built-in packs (this crate's sources, the shipped schemas, the packs themselves, the tool
-//! adapters). It keys the parsed-packs cache, and its change makes Cargo re-embed `packs/`
+//! built-in packs (this crate's sources, the shipped schemas, the packs themselves, their tool
+//! adapters included). It keys the parsed-packs cache, and its change makes Cargo re-embed `packs/`
 //! (include_dir cannot tell Cargo which files it read).
 //!
-//! `$OUT_DIR/adapters.rs`: the adapted tools (§16) and their `direct` patterns, read from the
-//! adapter files the checker embeds (`crates/forge-check/adapters/<tool>.yaml`), so the loader's
-//! "run it through forge_do" check and the checker's adapters are one list.
+//! `$OUT_DIR/adapters.rs`: the packs' tool adapters (§16, `<pack>/adapters/<tool>.yaml`), with
+//! what the loader's "run it through forge_do" check and the tool registry read of them, so a
+//! hook parses only the adapter it runs.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -62,17 +62,54 @@ fn top_level(text: &str, key: &str, file: &Path) -> Option<String> {
     panic!("{}: {key} has no closing quote", file.display())
 }
 
-/// `$OUT_DIR/adapters.rs`: `ADAPTERS`, each adapter's tool and `direct` pattern, by file name.
-fn adapters(dir: &Path) {
-    let mut files: Vec<PathBuf> = fs::read_dir(dir)
-        .unwrap_or_else(|e| panic!("{}: {e}", dir.display()))
-        .flatten()
-        .map(|e| e.path())
-        .filter(|p| p.extension().is_some_and(|x| x == "yaml"))
+/// A top-level `key: [<scalar>, …]` of an adapter file, on one line: double-quoted or plain
+/// scalars without commas.
+fn top_level_list(text: &str, key: &str, file: &Path) -> Vec<String> {
+    let Some(line) = text
+        .lines()
+        .find_map(|l| l.strip_prefix(key)?.strip_prefix(':'))
+        .map(str::trim)
+    else {
+        return Vec::new();
+    };
+    let inner = line
+        .strip_prefix('[')
+        .and_then(|l| l.strip_suffix(']'))
+        .unwrap_or_else(|| panic!("{}: write {key} as [a, b] on one line", file.display()));
+    inner
+        .split(',')
+        .map(str::trim)
+        .filter(|w| !w.is_empty())
+        .map(|w| {
+            w.strip_prefix('"')
+                .and_then(|w| w.strip_suffix('"'))
+                .unwrap_or(w)
+                .to_string()
+        })
+        .collect()
+}
+
+/// `$OUT_DIR/adapters.rs`: `BUILTIN_ADAPTERS`, the packs' adapters (`<pack>/adapters/<tool>.yaml`)
+/// by tool, with what the loader and the registry read of them unparsed: the `direct` pattern,
+/// `runner`, `named`, `run_by`, whether it has ranges, an `audit` and a `types_engine`. Two
+/// packs adapting one tool is an error here.
+fn adapters(packs: &Path, all: &[PathBuf]) {
+    let mut files: Vec<&PathBuf> = all
+        .iter()
+        .filter(|p| {
+            p.extension().is_some_and(|x| x == "yaml")
+                && p.parent()
+                    .and_then(|d| d.file_name())
+                    .is_some_and(|n| n == "adapters")
+                && p.parent()
+                    .and_then(|d| d.parent())
+                    .is_some_and(|d| d.join("pack.yaml").is_file())
+        })
         .collect();
-    files.sort();
-    let mut src = String::from("const ADAPTERS: &[(&str, Option<&str>)] = &[\n");
-    for f in &files {
+    files.sort_by_key(|f| f.file_name().map(|n| n.to_owned()));
+    let mut src = String::from("const BUILTIN_ADAPTERS: &[BuiltinAdapter] = &[\n");
+    let mut seen: Vec<(String, PathBuf)> = Vec::new();
+    for f in files {
         let text = fs::read_to_string(f).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
         let tool =
             top_level(&text, "tool", f).unwrap_or_else(|| panic!("{}: no tool", f.display()));
@@ -82,8 +119,32 @@ fn adapters(dir: &Path) {
             "{}: the file is named after its tool",
             f.display()
         );
+        if let Some((_, other)) = seen.iter().find(|(t, _)| *t == tool) {
+            panic!(
+                "{}: adapter {tool} is also {}'s: one pack adapts a tool",
+                f.display(),
+                other.display()
+            );
+        }
+        seen.push((tool.clone(), f.clone()));
+        let rel = f
+            .strip_prefix(packs)
+            .expect("below packs/")
+            .to_string_lossy()
+            .replace('\\', "/");
         let direct = top_level(&text, "direct", f);
-        src.push_str(&format!("    ({tool:?}, {direct:?}),\n"));
+        let runner = top_level(&text, "runner", f).unwrap_or_else(|| "project".into());
+        let named = top_level(&text, "named", f).unwrap_or_else(|| "word".into());
+        let run_by = top_level_list(&text, "run_by", f);
+        let adapted = text.lines().any(|l| l == "ranges:");
+        let audit = text.lines().any(|l| l == "audit:");
+        let types_engine = top_level(&text, "types_engine", f);
+        let own_config = text
+            .lines()
+            .any(|l| l.strip_prefix("own_config:").is_some());
+        src.push_str(&format!(
+            "    BuiltinAdapter {{ tool: {tool:?}, path: {rel:?}, direct: {direct:?}, runner: {runner:?}, named: {named:?}, run_by: &{run_by:?}, adapted: {adapted}, audit: {audit}, types_engine: {types_engine:?}, own_config: {own_config} }},\n"
+        ));
     }
     src.push_str("];\n");
     let out = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
@@ -91,7 +152,7 @@ fn adapters(dir: &Path) {
 }
 
 /// `$OUT_DIR/data_files.rs`: `DATA_FILES`, the packs' files outside `rules/`, `init/`,
-/// `capabilities/` and `roles/` other than `pack.yaml` (pack data such as `test-blocks.yaml`),
+/// `capabilities/`, `roles/` and `adapters/` other than `pack.yaml` (pack data such as `test-blocks.yaml`),
 /// by path below `packs/`: found once here, not by walking the embedded tree at run time.
 fn data_files(packs: &Path) {
     let mut all = Vec::new();
@@ -102,7 +163,7 @@ fn data_files(packs: &Path) {
         .map(|p| p.to_string_lossy().replace('\\', "/"))
         .filter(|p| {
             !p.split('/')
-                .any(|s| ["rules", "init", "capabilities", "roles"].contains(&s))
+                .any(|s| ["rules", "init", "capabilities", "roles", "adapters"].contains(&s))
                 && !p.ends_with("pack.yaml")
         })
         .collect();
@@ -119,15 +180,16 @@ fn data_files(packs: &Path) {
 fn main() {
     let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
     let root = manifest.join("../..");
-    let adapter_dir = manifest.join("../forge-check/adapters");
-    adapters(&adapter_dir);
-    data_files(&root.join("packs"));
+    let packs = root.join("packs");
+    let mut pack_files = Vec::new();
+    files(&packs, &mut pack_files);
+    adapters(&packs, &pack_files);
+    data_files(&packs);
     let inputs = [
         manifest.join("src"),
         manifest.join("Cargo.toml"),
         root.join("schemas"),
-        root.join("packs"),
-        adapter_dir,
+        packs,
     ];
     let mut hasher = blake3::Hasher::new();
     hasher.update(

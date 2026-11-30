@@ -272,7 +272,7 @@ fn plan_rule(
                         "not enforced here: {} {} switched off by {} ({})",
                         t.tool, t.expects, o.pack, o.reason
                     ));
-                } else if site.tool_present(t.tool) {
+                } else if site.tool_present(&t.tool) {
                     st.audits.push(t.clone());
                     st.enforced
                         .push(format!("{} ({}), audited", t.tool, t.expects));
@@ -286,7 +286,7 @@ fn plan_rule(
             }
             Target::AstGrep(a) => {
                 let tool_covers = tools.iter().any(|t| switched(out, t).is_some())
-                    || (!tools.is_empty() && tools.iter().any(|t| site.tool_present(t.tool)));
+                    || (!tools.is_empty() && tools.iter().any(|t| site.tool_present(&t.tool)));
                 if tool_covers {
                     continue;
                 }
@@ -396,7 +396,7 @@ fn plan_rule(
                 }
                 let place = site.check_place(&rule, c);
                 if !place.absent.is_empty() {
-                    let names: Vec<&str> = place.absent.iter().map(|a| a.as_str()).collect();
+                    let names: Vec<&str> = place.absent.iter().map(String::as_str).collect();
                     st.not_enforced.push(format!(
                         "not enforced here: {} not configured",
                         names.join(", ")

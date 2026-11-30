@@ -7,39 +7,18 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 pub use forge_core::tools::{ToolCmd, ToolResolver};
-pub use forge_detect::tools::{PROJECT_TOOLS, SYSTEM_TOOLS};
+use forge_packs::adapter::{Adapter, Adapters, Environment, Present, Runner};
 
-/// The tools project checks run from the project's Python environment (`PYTHON_TOOLS`).
-pub const PYTHON_TOOLS: &[&str] = &[
-    "ruff",
-    "alembic",
-    "pytest",
-    "python",
-    "sqlfluff",
-    "lint-imports",
-];
-
-/// The PyPI package of a Python tool whose executable is named otherwise.
-pub fn python_package(tool: &str) -> &str {
-    match tool {
-        "lint-imports" => "import-linter",
-        t => t,
-    }
+/// The adapter of a tool found in the project's Python environment (its `environment`).
+fn python_adapter(root: &Path, name: &str) -> Option<std::sync::Arc<Adapter>> {
+    Adapters::of(root)
+        .get(name)
+        .filter(|a| a.environment == Some(Environment::Python))
 }
 
 /// Set (to `1`) for the builtins of a run that may download a missing pinned tool (Stop and
 /// `forge check`); unset after an edit.
 pub const ENV_DOWNLOAD: &str = "FORGE_TOOL_DOWNLOAD";
-
-/// Pinned tools that uvx can run from PyPI: package name, executable.
-const UVX_PACKAGES: &[(&str, &str, &str)] = &[
-    ("ty", "ty", "ty"),
-    ("ast-grep", "ast-grep-cli", "ast-grep"),
-    ("zizmor", "zizmor", "zizmor"),
-    ("condor", "cndr", "condor"),
-    ("hadolint", "hadolint-bin", "hadolint"),
-    ("squawk", "squawk-cli", "squawk"),
-];
 
 /// What is on this machine: the project's installs, PATH, and for Forge's pinned tools, the
 /// pinned-tools resolver it was given (forge-tools' cache), else uvx for the ones PyPI
@@ -81,23 +60,20 @@ impl LocalTools {
             .unwrap_or_default()
     }
 
-    fn python_tool(&self, name: &str) -> Option<ToolCmd> {
-        if !PYTHON_TOOLS.contains(&name) {
-            return None;
-        }
+    /// A tool of the project's Python environment: the active virtualenv's, else on `PATH` (by
+    /// its adapter's `path_names`).
+    fn python_tool(&self, root: &Path, name: &str) -> Option<ToolCmd> {
+        let a = python_adapter(root, name)?;
         if let Some(venv) = std::env::var_os("VIRTUAL_ENV").filter(|v| !v.is_empty()) {
             let exe = PathBuf::from(venv).join("bin").join(name);
             if is_exe(&exe) {
                 return Some(ToolCmd::exe(exe));
             }
         }
-        if name == "python" {
-            return self
-                .on_path("python3")
-                .or_else(|| self.on_path("python"))
-                .map(ToolCmd::exe);
-        }
-        self.on_path(name).map(ToolCmd::exe)
+        a.path_names()
+            .into_iter()
+            .find_map(|n| self.on_path(n))
+            .map(ToolCmd::exe)
     }
 }
 
@@ -112,9 +88,8 @@ impl LocalTools {
     /// or without uv.
     fn through_uv(&self, root: &Path, cwd: &Path, name: &str) -> Option<ToolCmd> {
         use forge_detect::deps::{norm_py, pyproject_deps, read_toml};
-        if !PYTHON_TOOLS.contains(&name) || name == "python" {
-            return None;
-        }
+        // a tool of the Python environment that is a package a project declares
+        let package = python_adapter(root, name)?.pypi.clone()?;
         let pyproject = read_toml(&cwd.join("pyproject.toml"));
         let root_pyproject = (cwd != root)
             .then(|| read_toml(&root.join("pyproject.toml")))
@@ -125,7 +100,7 @@ impl LocalTools {
             .any(|t| {
                 pyproject_deps(t)
                     .keys()
-                    .any(|k| norm_py(k) == norm_py(python_package(name)))
+                    .any(|k| norm_py(k) == norm_py(&package))
             });
         if !declared {
             return None;
@@ -186,7 +161,7 @@ impl ToolResolver for LocalTools {
                 return Some(ToolCmd::exe(venv));
             }
             return self
-                .python_tool(name)
+                .python_tool(root, name)
                 .or_else(|| self.through_uv(root, cwd, name));
         } else if is_exe(&nm) {
             return Some(ToolCmd::exe(nm));
@@ -200,7 +175,7 @@ impl ToolResolver for LocalTools {
         if bun_repo {
             None
         } else {
-            self.python_tool(name)
+            self.python_tool(root, name)
                 .or_else(|| self.through_uv(root, cwd, name))
         }
     }
@@ -232,8 +207,12 @@ impl ToolResolver for LocalTools {
         }
         // without Forge's cache, the machine's uvx (which may download: never with the cache,
         // whose own downloads are allowed only where the person waits)
+        // a pinned tool PyPI distributes (its built-in adapter's `pypi`: a pin is the built-in
+        // adapter's, §17)
         if self.pinned.is_none()
-            && let Some((_, pkg, exe)) = UVX_PACKAGES.iter().find(|(t, _, _)| *t == name)
+            && let Some(pkg) = Adapter::builtin(name)
+                .filter(|a| a.runner == Runner::Pinned)
+                .and_then(|a| a.pypi.clone())
             && let Some(uvx) = self.on_path("uvx")
         {
             return Ok(ToolCmd {
@@ -242,7 +221,7 @@ impl ToolResolver for LocalTools {
                     "-q".into(),
                     "--from".into(),
                     format!("{pkg}=={version}"),
-                    exe.to_string(),
+                    name.to_string(),
                 ],
                 bin: uvx,
             });
@@ -275,57 +254,57 @@ impl ToolResolver for LocalTools {
     }
 }
 
-/// Whether a check's tool is here (`forge_has_tool`): system tools on PATH (Yarn 2 or later
-/// only; terraform as the project's Terraform CLI; kustomize, or kubectl's), the pinned ty
-/// through its resolver, project tools as the project installs them.
+/// Whether a check's tool is here (`forge_has_tool`), as its adapter says: a pinned one through
+/// the pinned-tools resolver; one on `PATH` (its pick's: the project's Terraform CLI, kustomize
+/// or kubectl), and with a range covering its version where the adapter says an older release
+/// is another tool (Yarn 1); a project tool as the project installs it, or Forge's fallback
+/// release.
 pub fn has_tool(tools: &dyn ToolResolver, root: &Path, cwd: &Path, name: &str) -> bool {
-    match name {
-        "uv" | "uvx" | "bun" | "docker" | "tofu" | "helm" | "kubectl" | "npm" | "pnpm" => {
-            tools.on_path(name).is_some()
+    let Some(a) = Adapters::of(root).get(name) else {
+        return tools.project(root, cwd, name).is_some();
+    };
+    if let Some(pin) = &a.pinned {
+        return tools.pinned(name, pin).is_ok();
+    }
+    match a.runner {
+        Runner::Path => {
+            let picked = crate::adapters::picked(name, root, tools);
+            let Some(bin) = tools.on_path(&picked) else {
+                return false;
+            };
+            a.present == Present::Found
+                || crate::adapters::ask_version(&ToolCmd::exe(bin), a.version_args())
+                    .is_some_and(|v| a.covers(&v))
         }
-        "yarn" => tools.on_path("yarn").is_some_and(|y| {
-            let v = crate::adapters::ask_version(&ToolCmd::exe(y), "--version");
-            v.is_some_and(|v| !v.starts_with("0.") && !v.starts_with("1."))
-        }),
-        "terraform" => tools
-            .on_path(crate::adapters::opentofu_pick(root))
-            .is_some(),
-        "kustomize" => tools.on_path("kustomize").is_some() || tools.on_path("kubectl").is_some(),
-        "ty" => crate::adapters::Adapter::load("ty")
-            .and_then(|a| a.pinned.clone())
-            .is_some_and(|v| tools.pinned("ty", &v).is_ok()),
-        _ => match crate::adapters::Adapter::load(name)
-            .and_then(|a| crate::adapters::fallback_pin(&a, cwd, root).map(str::to_string))
-        {
-            Some(v) => tools.pinned(name, &v).is_ok(),
+        Runner::Pinned => tools.pinned(name, &a.verified).is_ok(),
+        Runner::Project => match crate::adapters::fallback_pin(&a, cwd, root) {
+            Some(v) => tools.pinned(name, v).is_ok(),
             None => {
                 tools.project(root, cwd, name).is_some()
-                    || crate::adapters::Adapter::load(name)
-                        .and_then(|a| a.fallback)
-                        .is_some_and(|v| tools.pinned(name, &v).is_ok())
+                    || a.fallback
+                        .as_ref()
+                        .is_some_and(|v| tools.pinned(name, v).is_ok())
             }
         },
     }
 }
 
-/// How a missing tool is named to the person (`forge_tool_label`).
+/// How a missing tool is named to the person (`forge_tool_label`): its adapter's `label`, else
+/// its pick's choice.
 pub fn tool_label(root: &Path, name: &str) -> String {
-    match name {
-        "terraform" => crate::adapters::opentofu_pick(root).to_string(),
-        "kustomize" => "kustomize or kubectl".into(),
-        "yarn" => "yarn 2 or later".into(),
-        n => n.to_string(),
+    let a = Adapters::of(root).get(name);
+    match a.as_ref().and_then(|a| a.label.clone()) {
+        Some(l) => l,
+        None if a.as_ref().is_some_and(|a| a.pick.is_some()) => {
+            crate::adapters::picked(name, root, &LocalTools::default())
+        }
+        None => name.to_string(),
     }
 }
 
-/// The tools a check target runs (forge-detect's `check_tools`), less uvx: Forge runs its pinned
-/// tools itself.
-pub fn check_tools(commands: &[&str]) -> Vec<String> {
-    forge_detect::tools::tools_of_commands(commands)
-        .into_iter()
-        .filter(|t| *t != "uvx")
-        .map(str::to_string)
-        .collect()
+/// The tools a check target runs (forge-detect's `check_tools`), by the adapters of `root`.
+pub fn check_tools(root: &Path, commands: &[&str]) -> Vec<String> {
+    forge_detect::tools::tools_of_commands(&Adapters::of(root), commands)
 }
 
 #[cfg(test)]
@@ -422,12 +401,13 @@ mod tests {
 
     #[test]
     fn tools_of_commands() {
-        assert_eq!(check_tools(&["forge_do ruff lint {files}"]), ["ruff"]);
+        let root = Path::new("/nonexistent");
+        assert_eq!(check_tools(root, &["forge_do ruff lint {files}"]), ["ruff"]);
         assert_eq!(
-            check_tools(&["echo 'the pnpm field'; forge_do pnpm lock-check"]),
+            check_tools(root, &["echo 'the pnpm field'; forge_do pnpm lock-check"]),
             ["pnpm"]
         );
-        assert_eq!(check_tools(&["forge_sqlfluff {files}"]), ["sqlfluff"]);
-        assert!(check_tools(&["forge_large_files 1048576"]).is_empty());
+        assert_eq!(check_tools(root, &["forge_sqlfluff {files}"]), ["sqlfluff"]);
+        assert!(check_tools(root, &["forge_large_files 1048576"]).is_empty());
     }
 }

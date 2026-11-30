@@ -170,7 +170,7 @@ impl BuiltinTools for AdapterTools {
             .pins
             .get(tool)
             .cloned()
-            .or_else(|| Adapter::load(tool).and_then(|a| a.pinned))
+            .or_else(|| Adapter::builtin(tool).and_then(|a| a.pinned.clone()))
             .ok_or_else(|| format!("Forge does not pin {tool}"))?;
         self.resolver.pinned(tool, &version).map(|c| c.argv)
     }

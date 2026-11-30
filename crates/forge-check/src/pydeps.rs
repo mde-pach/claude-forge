@@ -7,7 +7,8 @@
 //!
 //! A distribution's import names come from its installed metadata when the project's
 //! environment has it (`top_level.txt`, else the top-level entries of `RECORD`), else from its
-//! name: lower case with `-` and `.` as `_`, plus a table of the common names that differ.
+//! name: lower case with `-` and `.` as `_`, plus the common names that differ (the packs'
+//! `import-names.yaml`).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -19,26 +20,29 @@ use forge_detect::deps::{
 };
 use regex::Regex;
 
-/// Distributions whose import name is not their normalised name.
-const IMPORT_NAMES: &[(&str, &[&str])] = &[
-    ("beautifulsoup4", &["bs4"]),
-    ("pyyaml", &["yaml"]),
-    ("pillow", &["PIL"]),
-    ("scikit-learn", &["sklearn"]),
-    ("scikit-image", &["skimage"]),
-    ("python-dateutil", &["dateutil"]),
-    ("opencv-python", &["cv2"]),
-    ("opencv-python-headless", &["cv2"]),
-    ("opencv-contrib-python", &["cv2"]),
-    ("python-dotenv", &["dotenv"]),
-    ("pyjwt", &["jwt"]),
-    ("psycopg2-binary", &["psycopg2"]),
-    ("protobuf", &["google"]),
-    ("attrs", &["attr", "attrs"]),
-    ("python-multipart", &["multipart", "python_multipart"]),
-    ("pymupdf", &["fitz", "pymupdf"]),
-    ("pycryptodome", &["Crypto"]),
-];
+/// The packs' data file of distributions whose import names are not their normalised name.
+pub const IMPORT_NAMES_FILE: &str = "import-names.yaml";
+
+/// Distributions whose import name is not their normalised name: the built-in packs'
+/// `import-names.yaml` (`<distribution>: [<module>, …]`).
+fn import_names() -> &'static BTreeMap<String, Vec<String>> {
+    static NAMES: LazyLock<BTreeMap<String, Vec<String>>> = LazyLock::new(|| {
+        let mut out = BTreeMap::new();
+        for (_, bytes) in forge_packs::builtin_data_files(IMPORT_NAMES_FILE) {
+            let Ok(text) = std::str::from_utf8(bytes) else {
+                continue;
+            };
+            let Ok(parsed) = forge_packs::yaml::parse_strict(text) else {
+                continue;
+            };
+            if let Ok(m) = serde_json::from_value::<BTreeMap<String, Vec<String>>>(parsed.value) {
+                out.extend(m);
+            }
+        }
+        out
+    });
+    &NAMES
+}
 
 /// The import names the project's declared Python dependencies provide.
 #[derive(Debug, Default, Clone)]
@@ -163,8 +167,8 @@ fn declared(root: &Path) -> BTreeSet<String> {
 
 /// A distribution's import names by its name alone.
 fn heuristic(dist: &str) -> Vec<String> {
-    if let Some((_, names)) = IMPORT_NAMES.iter().find(|(d, _)| *d == dist) {
-        return names.iter().map(|n| n.to_string()).collect();
+    if let Some(names) = import_names().get(dist) {
+        return names.clone();
     }
     vec![dist.to_lowercase().replace(['-', '.'], "_")]
 }
@@ -251,6 +255,14 @@ fn installed_names(root: &Path) -> BTreeMap<String, BTreeSet<String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The names that differ are the python pack's data; the others follow the name.
+    #[test]
+    fn import_names_come_from_the_packs() {
+        assert_eq!(heuristic("pyyaml"), ["yaml"]);
+        assert_eq!(heuristic("attrs"), ["attr", "attrs"]);
+        assert_eq!(heuristic("Some.Dist-x"), ["some_dist_x"]);
+    }
 
     fn write(root: &Path, path: &str, text: &str) {
         let p = root.join(path);

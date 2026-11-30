@@ -1,0 +1,7 @@
+# python, the project's interpreter (§16): Forge drives no operation of it, so it has no
+# ranges. A check that runs `python` runs the project's own: its environment's (the active
+# virtualenv, `.venv`), else python3 or python on PATH.
+
+tool: "python"
+environment: python
+path_names: [python3, python]

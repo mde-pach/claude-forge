@@ -95,10 +95,6 @@ impl GuardCheck {
     }
 }
 vocabulary!(
-    /// Tools a `tool` target audits (§11).
-    AuditedTool { Biome = "biome", Ruff = "ruff", Ty = "ty", Tsc = "tsc", Eslint = "eslint" }
-);
-vocabulary!(
     /// Where a rule comes from: a pack, or the project's `.forge/rules`.
     #[derive(Default)]
     Origin { #[default] Pack = "pack", Local = "local" }
@@ -552,7 +548,9 @@ impl Target {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ToolTarget {
-    pub tool: AuditedTool,
+    /// The adapter of the tool audited (§11): one with an `audit` (§16).
+    #[schemars(length(min = 1))]
+    pub tool: String,
     #[schemars(length(min = 1))]
     pub expects: String,
     #[schemars(length(min = 1))]

@@ -1,0 +1,855 @@
+//! Tool adapters (§16) and the tool registry, as pack data: `<pack>/adapters/<tool>.yaml`.
+//!
+//! A rule names an operation of a tool (`forge_do ruff lint {files}`); the adapter of the
+//! installed version says how that version does it, or that it cannot. The adapter also holds
+//! what Forge knows of the tool itself: where it comes from (`runner`, `environment`, `pypi`),
+//! how a check command names it (`named`, `run_by`), how a person is told it is missing
+//! (`label`, `present`), where a project configures it (`config`) and what Forge passes where
+//! it does not (`own_config`), how its findings are audited (`audit`), and whether it serves the
+//! types engine (`types_engine`).
+//!
+//! Three sources, one registry ([`Adapters`]):
+//!
+//! - the built-in packs' adapters, embedded with the packs; `build.rs` lists them, with what the
+//!   loader and the registry read without parsing them, so a hook parses only the adapter it
+//!   runs. Two built-in packs adapting one tool is a build error.
+//! - local packs' adapters (`.forge/packs/<id>/adapters/<tool>.yaml`): a tool no other pack
+//!   adapts (a name a built-in or another local pack adapts is a load error);
+//! - the project's adapters (`.forge/adapters/<tool>.yaml`): add a tool or replace any pack's
+//!   adapter of it.
+//!
+//! Every adapter is available whatever packs are active: a rule of an active pack names it.
+//! A pinned release is provisioned from Forge's tool catalog (§17), so a local adapter may not
+//! pin a release of its own: its `pinned` and `fallback` are the built-in adapter's, or absent.
+
+use std::cmp::Ordering;
+use std::collections::{BTreeMap, HashMap};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, LazyLock, Mutex};
+
+use indexmap::IndexMap;
+use serde::Deserialize;
+
+use crate::error::{ErrorKind, LoadError};
+use crate::tree::{Disk, Tree, join};
+
+/// Local adapters, relative to the repository.
+pub const LOCAL_ADAPTERS_DIR: &str = ".forge/adapters";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Runner {
+    /// The project's own install (`node_modules/.bin`, `.venv/bin`, its Python environment).
+    #[default]
+    Project,
+    /// The executable on `PATH`.
+    Path,
+    /// Forge's pinned release (§17).
+    Pinned,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Pick {
+    /// terraform, or tofu in a repository that uses OpenTofu.
+    Opentofu,
+    /// kustomize when it is on PATH, else kubectl (`kubectl kustomize`).
+    KustomizeOrKubectl,
+}
+
+/// How a check command names the tool.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Named {
+    /// Its name as a word of the command.
+    #[default]
+    Word,
+    /// Its name where a command starts (after `;`, `&`, `|`, `(`, `then`, `do`, `else`,
+    /// `forge_do`): a word others take as an argument (`--type npm`).
+    Command,
+}
+
+/// When the tool counts as installed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Present {
+    /// It is found.
+    #[default]
+    Found,
+    /// It is found and a range covers its version (an older major release is another tool).
+    Covered,
+}
+
+/// An environment the project's tools are installed in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Environment {
+    /// The project's Python environment: the active virtualenv, `.venv`, `PATH`; a declared
+    /// tool it lacks runs through uv (§16.2).
+    Python,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Usage {
+    pub exit: Vec<i32>,
+    /// A POSIX ERE over one output line.
+    pub pattern: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Range {
+    pub from: String,
+    #[serde(default)]
+    pub to: Option<String>,
+    pub source: String,
+    pub ops: IndexMap<String, Option<String>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CodeHistory {
+    pub since: String,
+    pub codes: Vec<String>,
+    pub names: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Codes {
+    /// The operation that lists the installed release's rules, for a tool that has one.
+    #[serde(default)]
+    pub op: Option<String>,
+    pub history: BTreeMap<String, CodeHistory>,
+}
+
+/// The operations of a tool that the repository's running types engine settles for a change, in
+/// the tool's place (§15, §16): the errors of the changed files and those the change caused in
+/// the files that import them, without starting the tool.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EngineOps {
+    /// The engine's language (`typescript`).
+    pub lang: String,
+    pub ops: Vec<String>,
+    /// The changed files the engine checks, by name (`*.ts`); the others are not its concern.
+    pub files: Vec<String>,
+    /// A changed file named so needs the tool itself (`tsconfig*.json`, `*.d.ts`).
+    pub whole: Vec<String>,
+    /// One diagnostic as the tool prints it: `{path}`, `{line}`, `{column}`, `{code}`,
+    /// `{message}`.
+    pub line: String,
+}
+
+impl EngineOps {
+    /// Whether a file name matches one of `patterns`, each with at most one `*`.
+    pub fn matches(patterns: &[String], name: &str) -> bool {
+        patterns.iter().any(|p| match p.split_once('*') {
+            Some((pre, post)) => {
+                name.len() >= pre.len() + post.len()
+                    && name.starts_with(pre)
+                    && name.ends_with(post)
+            }
+            None => name == p,
+        })
+    }
+}
+
+/// A table of a shared config file that holds the tool's settings (`pyproject.toml`'s
+/// `tool.ruff`).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ConfigTable {
+    pub file: String,
+    /// The table's dotted key.
+    pub key: String,
+    /// The file found without the table ends the search: the tool reads no file above it.
+    #[serde(default)]
+    pub ends_search: bool,
+}
+
+/// Where a project configures the tool, looked for from the directory up to the repository's
+/// root, as the tool does: one of `files`, else `table` in its file.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ToolConfig {
+    #[serde(default)]
+    pub files: Vec<String>,
+    #[serde(default)]
+    pub table: Option<ConfigTable>,
+    /// The tool's own files name its tables without the shared file's prefix (`[rules]` in
+    /// `ty.toml`, `[tool.ty.rules]` in `pyproject.toml`): a snippet shown for one of them drops it.
+    #[serde(default)]
+    pub unprefixed: bool,
+}
+
+/// What a tool target gives Forge's own runs of the tool.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum OwnConfigFrom {
+    /// The code each target expects, as one setting (`--error <code>`).
+    Expects,
+    /// The targets' snippets merged, one setting per table (`--config 'lint.select = [...]'`).
+    Snippets,
+}
+
+/// The settings that hold the codes, for `snippets`: the key the codes go in, where its
+/// `extend-` sibling's codes join it, and the codes it starts with.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Select {
+    /// The dotted key below the snippets' table (`lint.select`).
+    pub key: String,
+    /// The codes selected whatever the rules expect, named so a release's own defaults do not
+    /// change what Forge checks.
+    #[serde(default)]
+    pub baseline: Vec<String>,
+}
+
+/// Where the project does not configure the tool (`config`), Forge's runs of it pass what the
+/// active rules' tool targets expect, each setting after `arg` (§11.2).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OwnConfig {
+    pub from: OwnConfigFrom,
+    pub arg: String,
+    /// For `snippets`: the snippets' table holding the tool's settings (`tool.ruff`).
+    #[serde(default)]
+    pub table: Option<String>,
+    #[serde(default)]
+    pub select: Option<Select>,
+    /// The operations that take the settings; absent: every one.
+    #[serde(default)]
+    pub ops: Option<Vec<String>>,
+}
+
+/// How an audit hands an example to the tool.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum AuditExample {
+    /// On stdin, with its path as the operation's argument.
+    Stdin,
+    /// Written as one file, its path the argument.
+    File,
+    /// Written as files (one, or a fixture of several), their paths the arguments.
+    Files,
+    /// Written as one file and listed by a tsconfig extending the project's, the config's path
+    /// the argument.
+    Tsconfig,
+}
+
+/// The output format an audit reads.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum AuditReport {
+    /// A JSON list of diagnostics with a `code`, each one an error.
+    CodesJson,
+    /// ESLint's JSON formatter.
+    EslintJson,
+    /// Biome's JSON reporter.
+    BiomeJson,
+    /// A GitLab Code Quality report (`check_name`, `severity`).
+    Gitlab,
+    /// Lines `error <code>`, each one an error.
+    ErrorLines,
+}
+
+/// Dependencies that place the tool, by ecosystem.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlaceDeps {
+    #[serde(default)]
+    pub npm: Option<String>,
+    #[serde(default)]
+    pub pypi: Option<String>,
+}
+
+/// Source files without a packaging file of their own (a directory of scripts).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlaceSources {
+    pub files: Vec<String>,
+    pub without: Vec<String>,
+}
+
+/// Where an audited tool applies: a directory with one of `files`, `sources` or a dependency
+/// on the tool (`deps`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AuditPlaces {
+    #[serde(default)]
+    pub files: Vec<String>,
+    #[serde(default)]
+    pub sources: Option<PlaceSources>,
+    #[serde(default)]
+    pub deps: PlaceDeps,
+}
+
+/// The audit of a `tool` target (§11): the tool run on the rule's examples.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Audit {
+    pub op: String,
+    pub example: AuditExample,
+    pub report: AuditReport,
+    /// Why a rule is not enforced when the project's config does not report its code.
+    pub unsatisfied: String,
+    pub places: AuditPlaces,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Adapter {
+    pub tool: String,
+    #[serde(default)]
+    pub pinned: Option<String>,
+    /// A project tool's fallback: Forge's pinned release, run where the project does not
+    /// configure the tool, with Forge's config (ruff, §11.2).
+    #[serde(default)]
+    pub fallback: Option<String>,
+    /// What the fallback does of an operation: another operation in its place, or nothing
+    /// (`null`); an operation not listed runs as it is.
+    #[serde(default)]
+    pub fallback_ops: IndexMap<String, Option<String>>,
+    /// The newest release it is proven on (required with ranges).
+    #[serde(default)]
+    pub verified: String,
+    #[serde(default)]
+    pub runner: Runner,
+    #[serde(default)]
+    pub environment: Option<Environment>,
+    /// Its PyPI package: the dependency a project declares it as, and for a pinned tool, what
+    /// uvx runs where Forge's tool cache is not given.
+    #[serde(default)]
+    pub pypi: Option<String>,
+    /// The names it is found as on `PATH`, in order (default: its name).
+    #[serde(default)]
+    pub path_names: Vec<String>,
+    #[serde(default)]
+    pub named: Named,
+    /// The builtin calls that run it (`forge_js_lock npm`), which do not name it.
+    #[serde(default)]
+    pub run_by: Vec<String>,
+    /// How it is named to the person when missing (default: its name, or its pick's).
+    #[serde(default)]
+    pub label: Option<String>,
+    #[serde(default)]
+    pub present: Present,
+    #[serde(default)]
+    pub pick: Option<Pick>,
+    #[serde(default)]
+    pub version_args: Option<String>,
+    /// The version is a CLI plugin's (`docker compose version`): the plugin is installed,
+    /// upgraded or removed without the executable changing, so the version is asked on each run,
+    /// never cached by the executable.
+    #[serde(default)]
+    pub plugin: bool,
+    #[serde(default)]
+    pub package: Option<String>,
+    #[serde(default)]
+    pub direct: Option<String>,
+    /// Absent only for a tool without operations.
+    #[serde(default)]
+    pub usage: Option<Usage>,
+    /// Empty for a tool Forge finds and reports but drives no operation of (`python`).
+    #[serde(default)]
+    pub ranges: Vec<Range>,
+    #[serde(default)]
+    pub codes: Option<Codes>,
+    #[serde(default)]
+    pub engine: Option<EngineOps>,
+    #[serde(default)]
+    pub config: Option<ToolConfig>,
+    #[serde(default)]
+    pub own_config: Option<OwnConfig>,
+    #[serde(default)]
+    pub audit: Option<Audit>,
+    /// The types engine's server for this language (`python`) is this tool (§15).
+    #[serde(default)]
+    pub types_engine: Option<String>,
+    /// Where it was loaded from (`packs/python/adapters/ruff.yaml`).
+    #[serde(skip)]
+    pub file: String,
+}
+
+/// What a version of a tool does for an operation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum OpLookup {
+    /// The arguments after the tool's name.
+    Args(String),
+    /// Its range cannot; `need`: the first version at or after it that can.
+    Cannot { need: Option<String> },
+    /// No range covers the version; `first`: the oldest one covered.
+    NotCovered { first: String },
+}
+
+/// Compares versions by their first three numbers (`forge_version_lt`).
+pub fn cmp_version(a: &str, b: &str) -> Ordering {
+    let parts = |v: &str| -> [u64; 3] {
+        let mut out = [0; 3];
+        for (i, p) in v.split('.').take(3).enumerate() {
+            let digits: String = p.chars().take_while(|c| c.is_ascii_digit()).collect();
+            out[i] = digits.parse().unwrap_or(0);
+        }
+        out
+    };
+    parts(a).cmp(&parts(b))
+}
+
+impl Adapter {
+    /// The built-in adapter of `tool`.
+    pub fn builtin(tool: &str) -> Option<Arc<Adapter>> {
+        builtin_adapter(tool)
+    }
+
+    /// Whether Forge drives operations of it (a tool without ranges is only found and reported).
+    pub fn adapted(&self) -> bool {
+        !self.ranges.is_empty()
+    }
+
+    /// How `version` does `op`.
+    pub fn lookup(&self, version: &str, op: &str) -> OpLookup {
+        let first = self
+            .ranges
+            .iter()
+            .map(|r| r.from.as_str())
+            .min_by(|a, b| cmp_version(a, b))
+            .unwrap_or("0")
+            .to_string();
+        let below = |r: &Range| {
+            r.to.as_deref()
+                .is_none_or(|to| cmp_version(version, to) == Ordering::Less)
+        };
+        let covering = self
+            .ranges
+            .iter()
+            .find(|r| below(r) && cmp_version(version, &r.from) != Ordering::Less);
+        let Some(range) = covering else {
+            return OpLookup::NotCovered { first };
+        };
+        match range.ops.get(op) {
+            Some(Some(args)) => OpLookup::Args(args.clone()),
+            _ => {
+                let need = self
+                    .ranges
+                    .iter()
+                    .filter(|r| below(r) && matches!(r.ops.get(op), Some(Some(_))))
+                    .map(|r| r.from.clone())
+                    .min_by(|a, b| cmp_version(a, b));
+                OpLookup::Cannot { need }
+            }
+        }
+    }
+
+    /// Whether a range covers `version`.
+    pub fn covers(&self, version: &str) -> bool {
+        !matches!(self.lookup(version, ""), OpLookup::NotCovered { .. })
+    }
+
+    /// The operations any range has.
+    pub fn ops(&self) -> Vec<String> {
+        let mut ops: Vec<String> = self
+            .ranges
+            .iter()
+            .flat_map(|r| r.ops.keys().cloned())
+            .collect();
+        ops.sort();
+        ops.dedup();
+        ops
+    }
+
+    pub fn version_args(&self) -> &str {
+        self.version_args.as_deref().unwrap_or("--version")
+    }
+
+    /// The names it is found as on `PATH`.
+    pub fn path_names(&self) -> Vec<&str> {
+        if self.path_names.is_empty() {
+            vec![self.tool.as_str()]
+        } else {
+            self.path_names.iter().map(String::as_str).collect()
+        }
+    }
+
+    /// What is wrong with it beyond its fields' types: ranges oldest first without gaps, the
+    /// last one open, a usage pattern, `verified`, the engine's operations its own.
+    pub fn check(&self) -> Result<(), String> {
+        if self.ranges.is_empty() {
+            return Ok(());
+        }
+        if self.verified.is_empty() {
+            return Err("verified: required with ranges".into());
+        }
+        for w in self.ranges.windows(2) {
+            if w[0].to.as_deref() != Some(w[1].from.as_str()) {
+                return Err(format!(
+                    "ranges: {} does not end where {} starts",
+                    w[0].from, w[1].from
+                ));
+            }
+        }
+        if self.ranges.last().is_some_and(|r| r.to.is_some()) {
+            return Err("ranges: the last range is open (no `to`)".into());
+        }
+        let ops = self.ops();
+        for op in self.engine.iter().flat_map(|e| &e.ops) {
+            if !ops.contains(op) {
+                return Err(format!("engine: operation {op} is not one of the tool's"));
+            }
+        }
+        if let Some(a) = &self.audit
+            && !ops.contains(&a.op)
+        {
+            return Err(format!(
+                "audit: operation {} is not one of the tool's",
+                a.op
+            ));
+        }
+        if let Some(o) = &self.own_config
+            && o.from == OwnConfigFrom::Snippets
+            && o.table.is_none()
+        {
+            return Err("own_config: snippets need the table holding the tool's settings".into());
+        }
+        Ok(())
+    }
+}
+
+/// Parses an adapter file (`shown`: where it is, for errors and [`Adapter::file`]), named after
+/// its tool.
+pub fn parse(text: &str, shown: &str) -> Result<Adapter, LoadError> {
+    let err = |kind, message: String| LoadError {
+        file: shown.to_string(),
+        kind,
+        message,
+    };
+    let parsed =
+        crate::yaml::parse_strict(text).map_err(|e| err(ErrorKind::Yaml, e.to_string()))?;
+    let mut a: Adapter = serde_json::from_value(parsed.value)
+        .map_err(|e| err(ErrorKind::Schema, format!("invalid adapter: {e}")))?;
+    let stem = shown
+        .rsplit('/')
+        .next()
+        .unwrap_or(shown)
+        .trim_end_matches(".yaml");
+    if a.tool != stem {
+        return Err(err(
+            ErrorKind::Layout,
+            format!("holds the adapter of {}; name it {}.yaml", a.tool, a.tool),
+        ));
+    }
+    a.check()
+        .map_err(|e| err(ErrorKind::Schema, format!("invalid adapter: {e}")))?;
+    a.file = shown.to_string();
+    Ok(a)
+}
+
+/// A built-in adapter as `build.rs` read it, without parsing it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BuiltinAdapter {
+    pub tool: &'static str,
+    /// Below `packs/`.
+    pub path: &'static str,
+    /// The pattern of a check command that runs it itself (§16.1), when not its name.
+    pub direct: Option<&'static str>,
+    /// `project`, `path` or `pinned`.
+    pub runner: &'static str,
+    /// `word` or `command`.
+    pub named: &'static str,
+    pub run_by: &'static [&'static str],
+    /// It has operations (ranges).
+    pub adapted: bool,
+    /// It audits tool targets.
+    pub audit: bool,
+    /// The language whose types engine it serves.
+    pub types_engine: Option<&'static str>,
+    /// It has an `own_config`.
+    pub own_config: bool,
+}
+
+include!(concat!(env!("OUT_DIR"), "/adapters.rs"));
+
+/// The built-in adapters, by tool name.
+pub fn builtin_index() -> &'static [BuiltinAdapter] {
+    BUILTIN_ADAPTERS
+}
+
+fn builtin_adapter(tool: &str) -> Option<Arc<Adapter>> {
+    static PARSED: LazyLock<Mutex<HashMap<String, Arc<Adapter>>>> =
+        LazyLock::new(|| Mutex::new(HashMap::new()));
+    if let Some(a) = PARSED.lock().ok()?.get(tool) {
+        return Some(a.clone());
+    }
+    let entry = BUILTIN_ADAPTERS.iter().find(|b| b.tool == tool)?;
+    let text = std::str::from_utf8(crate::builtin_file(entry.path)?).ok()?;
+    let a = Arc::new(parse(text, &format!("packs/{}", entry.path)).ok()?);
+    PARSED.lock().ok()?.insert(tool.to_string(), a.clone());
+    Some(a)
+}
+
+/// One tool as the registry knows it, without parsing its adapter when it is a built-in one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ToolEntry {
+    pub tool: String,
+    pub runner: Runner,
+    pub named: Named,
+    pub run_by: Vec<String>,
+    pub adapted: bool,
+    pub direct: Option<String>,
+    pub audit: bool,
+    pub own_config: bool,
+}
+
+impl ToolEntry {
+    fn of_builtin(b: &BuiltinAdapter) -> ToolEntry {
+        ToolEntry {
+            tool: b.tool.to_string(),
+            runner: match b.runner {
+                "path" => Runner::Path,
+                "pinned" => Runner::Pinned,
+                _ => Runner::Project,
+            },
+            named: if b.named == "command" {
+                Named::Command
+            } else {
+                Named::Word
+            },
+            run_by: b.run_by.iter().map(|s| s.to_string()).collect(),
+            adapted: b.adapted,
+            direct: b.direct.map(str::to_string),
+            audit: b.audit,
+            own_config: b.own_config,
+        }
+    }
+
+    fn of(a: &Adapter) -> ToolEntry {
+        ToolEntry {
+            tool: a.tool.clone(),
+            runner: a.runner,
+            named: a.named,
+            run_by: a.run_by.clone(),
+            adapted: a.adapted(),
+            direct: a.direct.clone(),
+            audit: a.audit.is_some(),
+            own_config: a.own_config.is_some(),
+        }
+    }
+}
+
+/// The adapters of a repository: the built-in packs', then its local packs' and its own
+/// (`.forge/adapters/`), which replace a pack's.
+#[derive(Debug, Clone, Default)]
+pub struct Adapters {
+    /// The local adapters, by tool.
+    local: IndexMap<String, Arc<Adapter>>,
+    /// Why the repository's local adapters could not be read (they are then left out).
+    error: Option<LoadError>,
+}
+
+impl Adapters {
+    /// The built-in adapters alone.
+    pub fn builtin() -> Arc<Adapters> {
+        static BUILTIN: LazyLock<Arc<Adapters>> = LazyLock::new(|| Arc::new(Adapters::default()));
+        BUILTIN.clone()
+    }
+
+    /// The adapters of `repo`, read once per process; local adapters that cannot be read are
+    /// left out and their error kept ([`Adapters::error`]).
+    pub fn of(repo: &Path) -> Arc<Adapters> {
+        static BY_REPO: LazyLock<Mutex<HashMap<PathBuf, Arc<Adapters>>>> =
+            LazyLock::new(|| Mutex::new(HashMap::new()));
+        if let Some(a) = BY_REPO.lock().ok().and_then(|m| m.get(repo).cloned()) {
+            return a;
+        }
+        let a = Arc::new(Adapters::load(repo).unwrap_or_else(|e| Adapters {
+            local: IndexMap::new(),
+            error: Some(e),
+        }));
+        if let Ok(mut m) = BY_REPO.lock() {
+            m.insert(repo.to_path_buf(), a.clone());
+        }
+        a
+    }
+
+    /// The adapters of `repo`: the built-in ones, its local packs' and `.forge/adapters/`.
+    pub fn load(repo: &Path) -> Result<Adapters, LoadError> {
+        let mut local: IndexMap<String, Arc<Adapter>> = IndexMap::new();
+        let packs = Disk(repo.join(crate::LOCAL_PACKS_DIR));
+        let packs_shown = format!("{}/", crate::LOCAL_PACKS_DIR);
+        for rel in pack_adapter_files(&packs) {
+            let shown = format!("{packs_shown}{rel}");
+            let a = read_adapter(&packs, &rel, &shown)?;
+            let taken = local
+                .get(&a.tool)
+                .map(|o| o.file.clone())
+                .or_else(|| builtin_entry(&a.tool).map(|b| format!("packs/{}", b.path)));
+            if let Some(other) = taken {
+                return Err(LoadError {
+                    file: shown,
+                    kind: ErrorKind::Layout,
+                    message: format!(
+                        "adapter {} is also {other}'s; replace an adapter in {LOCAL_ADAPTERS_DIR}/",
+                        a.tool
+                    ),
+                });
+            }
+            check_pins(&a, &shown)?;
+            local.insert(a.tool.clone(), Arc::new(a));
+        }
+        let own = Disk(repo.join(LOCAL_ADAPTERS_DIR));
+        for (f, is_dir) in own.list("").unwrap_or_default() {
+            if is_dir || !f.ends_with(".yaml") {
+                continue;
+            }
+            let shown = format!("{LOCAL_ADAPTERS_DIR}/{f}");
+            let a = read_adapter(&own, &f, &shown)?;
+            check_pins(&a, &shown)?;
+            local.insert(a.tool.clone(), Arc::new(a));
+        }
+        Ok(Adapters { local, error: None })
+    }
+
+    /// Why the repository's local adapters were left out.
+    pub fn error(&self) -> Option<&LoadError> {
+        self.error.as_ref()
+    }
+
+    /// Whether only the built-in adapters are here.
+    pub fn builtin_only(&self) -> bool {
+        self.local.is_empty()
+    }
+
+    /// The adapter of `tool`: the project's, else a pack's.
+    pub fn get(&self, tool: &str) -> Option<Arc<Adapter>> {
+        match self.local.get(tool) {
+            Some(a) => Some(a.clone()),
+            None => builtin_adapter(tool),
+        }
+    }
+
+    /// Every adapter, parsed, by tool name.
+    pub fn all(&self) -> Result<Vec<Arc<Adapter>>, LoadError> {
+        let mut out: Vec<Arc<Adapter>> = Vec::new();
+        for b in BUILTIN_ADAPTERS {
+            if self.local.contains_key(b.tool) {
+                continue;
+            }
+            let text = crate::builtin_file(b.path)
+                .and_then(|t| std::str::from_utf8(t).ok())
+                .unwrap_or_default();
+            let a = match builtin_adapter(b.tool) {
+                Some(a) => a,
+                // the error of the file
+                None => Arc::new(parse(text, &format!("packs/{}", b.path))?),
+            };
+            out.push(a);
+        }
+        out.extend(self.local.values().cloned());
+        out.sort_by(|a, b| a.tool.cmp(&b.tool));
+        Ok(out)
+    }
+
+    /// Every tool, as the registry knows it, by tool name.
+    pub fn entries(&self) -> Vec<ToolEntry> {
+        let mut out: Vec<ToolEntry> = BUILTIN_ADAPTERS
+            .iter()
+            .filter(|b| !self.local.contains_key(b.tool))
+            .map(ToolEntry::of_builtin)
+            .collect();
+        out.extend(self.local.values().map(|a| ToolEntry::of(a)));
+        out.sort_by(|a, b| a.tool.cmp(&b.tool));
+        out
+    }
+
+    /// The adapter serving the types engine of `lang` (§15), if any.
+    pub fn types_engine(&self, lang: &str) -> Option<Arc<Adapter>> {
+        if let Some(a) = self
+            .local
+            .values()
+            .find(|a| a.types_engine.as_deref() == Some(lang))
+        {
+            return Some(a.clone());
+        }
+        BUILTIN_ADAPTERS
+            .iter()
+            .filter(|b| !self.local.contains_key(b.tool))
+            .find(|b| b.types_engine == Some(lang))
+            .and_then(|b| builtin_adapter(b.tool))
+    }
+}
+
+fn builtin_entry(tool: &str) -> Option<&'static BuiltinAdapter> {
+    BUILTIN_ADAPTERS.iter().find(|b| b.tool == tool)
+}
+
+fn read_adapter(tree: &dyn Tree, rel: &str, shown: &str) -> Result<Adapter, LoadError> {
+    let bytes = tree
+        .read(rel)
+        .map_err(|e| LoadError {
+            file: shown.to_string(),
+            kind: ErrorKind::Io,
+            message: e,
+        })?
+        .unwrap_or_default();
+    let text = std::str::from_utf8(&bytes).map_err(|_| LoadError {
+        file: shown.to_string(),
+        kind: ErrorKind::Io,
+        message: "not UTF-8".into(),
+    })?;
+    parse(text, shown)
+}
+
+/// A local adapter pins nothing of its own: Forge provisions only the releases its catalog
+/// pins (§17), which the built-in adapters name.
+fn check_pins(a: &Adapter, shown: &str) -> Result<(), LoadError> {
+    let builtin = builtin_adapter(&a.tool);
+    let same = |mine: &Option<String>, theirs: Option<&Option<String>>| {
+        mine.is_none() || theirs.is_some_and(|t| t == mine)
+    };
+    let pinned_runner =
+        a.runner != Runner::Pinned || builtin.as_ref().is_some_and(|b| b.runner == Runner::Pinned);
+    if same(&a.pinned, builtin.as_ref().map(|b| &b.pinned))
+        && same(&a.fallback, builtin.as_ref().map(|b| &b.fallback))
+        && pinned_runner
+    {
+        return Ok(());
+    }
+    Err(LoadError {
+        file: shown.to_string(),
+        kind: ErrorKind::Schema,
+        message: format!(
+            "invalid adapter: {} pins a release Forge does not (§17: a local adapter keeps the built-in adapter's pinned, fallback and runner)",
+            a.tool
+        ),
+    })
+}
+
+/// Every `adapters/*.yaml` of the packs in a tree (a pack is a directory with a `pack.yaml`),
+/// in path order.
+pub(crate) fn pack_adapter_files(tree: &dyn Tree) -> Vec<String> {
+    fn visit(tree: &dyn Tree, dir: &str, out: &mut Vec<String>) {
+        let adapters = join(dir, "adapters");
+        for (f, is_dir) in tree.list(&adapters).unwrap_or_default() {
+            if !is_dir && f.ends_with(".yaml") {
+                out.push(join(&adapters, &f));
+            }
+        }
+        for (name, is_dir) in tree.list(dir).unwrap_or_default() {
+            let sub = join(dir, &name);
+            if is_dir
+                && !crate::loader::RESERVED.contains(&name.as_str())
+                && matches!(tree.read(&join(&sub, "pack.yaml")), Ok(Some(_)))
+            {
+                visit(tree, &sub, out);
+            }
+        }
+    }
+    let mut out = Vec::new();
+    for (name, is_dir) in tree.list("").unwrap_or_default() {
+        if is_dir && matches!(tree.read(&join(&name, "pack.yaml")), Ok(Some(_))) {
+            visit(tree, &name, &mut out);
+        }
+    }
+    out
+}

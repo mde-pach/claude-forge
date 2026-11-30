@@ -11,6 +11,8 @@ use forge_core::Note;
 use forge_packs::model::{Rule, Target, ToolTarget};
 use serde::Serialize;
 
+use forge_packs::adapter::Adapters;
+
 use crate::plan::Plan;
 use crate::rules::RuleStatus;
 
@@ -126,15 +128,13 @@ pub struct Enforcement {
     pub not_enforced: Vec<String>,
 }
 
-fn unsatisfied_reason(tool: &str) -> String {
-    match tool {
-        "ruff" => "ruff codes not selected".into(),
-        "biome" => "Biome rules not at error".into(),
-        "ty" => "ty rules not at error".into(),
-        "tsc" => "tsc options not set".into(),
-        "eslint" => "ESLint rules not at error".into(),
-        t => format!("{t} not configured"),
-    }
+/// Why a rule is not enforced when the project's config of `tool` does not report its code (the
+/// adapter's `audit.unsatisfied`).
+fn unsatisfied_reason(adapters: &Adapters, tool: &str) -> String {
+    adapters
+        .get(tool)
+        .and_then(|a| a.audit.as_ref().map(|au| au.unsatisfied.clone()))
+        .unwrap_or_else(|| format!("{tool} not configured"))
 }
 
 fn push_unique(v: &mut Vec<String>, s: String) {
@@ -149,13 +149,15 @@ pub fn enforcement(plan: &Plan, audits: &[AuditResult], missing: &[String]) -> V
         .iter()
         .map(|m| m.split(" (").next().unwrap_or(m).to_string())
         .collect();
+    let adapters = Adapters::of(&plan.base);
     plan.active
         .iter()
-        .map(|st| rule_enforcement(st, audits, &absent))
+        .map(|st| rule_enforcement(&adapters, st, audits, &absent))
         .collect()
 }
 
 fn rule_enforcement(
+    adapters: &Adapters,
     st: &RuleStatus,
     audits: &[AuditResult],
     absent: &BTreeSet<String>,
@@ -181,7 +183,7 @@ fn rule_enforcement(
                 push_unique(&mut by, format!("{tool} {}", avail[0].expects))
             }
             Some(b) if b.status == AuditStatus::Unsatisfied => {
-                push_unique(&mut not, unsatisfied_reason(tool))
+                push_unique(&mut not, unsatisfied_reason(adapters, tool))
             }
             Some(b) => push_unique(
                 &mut not,
@@ -228,9 +230,9 @@ fn rule_enforcement(
                 }
             }
             Target::Check(c) if has_check => {
-                let gone: Vec<&str> = forge_detect::tools::check_tools(c)
+                let gone: Vec<String> = forge_detect::tools::check_tools(adapters, c)
                     .into_iter()
-                    .filter(|x| absent.contains(*x))
+                    .filter(|x| absent.contains(x))
                     .collect();
                 if gone.is_empty() {
                     push_unique(&mut by, format!("check {}", c.stage));

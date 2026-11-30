@@ -15,7 +15,7 @@ use crate::validate;
 use crate::yaml::{self, Parsed};
 
 /// Directory names inside a pack that are not child packs.
-pub const RESERVED: &[&str] = &["rules", "init", "capabilities", "roles"];
+pub const RESERVED: &[&str] = &["rules", "init", "capabilities", "roles", "adapters"];
 
 /// What loading one tree gives: packs in load order (each parent before its children,
 /// siblings by name), standalone rules, and the lints' findings.

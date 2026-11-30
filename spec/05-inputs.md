@@ -5,7 +5,7 @@
 Packs form a tree: **language first, then package, then sub-package** (`typescript` → `typescript/nextjs` → `typescript/nextjs/react`). The same package can appear under several parents with different rules (`typescript/nextjs/react`, `typescript/astro/react`). Packs not tied to a language are roots of their own (`safety`, `code`, `docs`, `secrets`, `git`, …). §13 lists every built-in pack.
 
 - The built-in packs are the repository's `packs/` directory, embedded in the binary at build time (`include_dir!`) and parsed at run time. The binary's version therefore pins the built-in set.
-- Local packs (`.forge/packs/`), local rules (`.forge/rules/`), local capabilities (`.forge/capabilities/`, §20.1) and local roles (`.forge/roles/`, §15.4) go through the same loader (§5.6).
+- Local packs (`.forge/packs/`), local rules (`.forge/rules/`), local capabilities (`.forge/capabilities/`, §20.1), local roles (`.forge/roles/`, §15.4) and local tool adapters (`.forge/adapters/`, §16.2) go through the same loader (§5.6).
 - The YAML reader is strict: anchors, aliases, custom tags and duplicate keys are rejected. Scalars follow YAML's core schema.
 - Each file is validated against its JSON Schema (`schemas/pack.schema.json`, `rule.schema.json`, `capability.schema.json`, `role.schema.json`, `forge.schema.json`, generated from the Rust model), then by checks a schema cannot express (§6.3). A file that fails is an error that stops the command, naming the file.
 - The content lints (§6.6) do not stop loading. `forge packs lint` reports them; the built-in packs must have none.
@@ -20,11 +20,13 @@ packs/<path>/                   (or .forge/packs/<path>/)
 ├── init/                       optional: templates forge init creates (§3.2)
 ├── capabilities/<name>.yaml    optional: capability id <path>/<name> (§20)
 ├── roles/<name>.yaml           optional: file role <name> (§15.4); role names are global
+├── adapters/<tool>.yaml        optional: the tool adapter of <tool> (§16.2); tool names are global
 ├── test-blocks.yaml            optional, built-in packs: ast-grep rules cutting test files into tests (§9.4)
+├── import-names.yaml           optional, built-in packs: Python distributions' import names (§10.4)
 └── <child>/                    optional child packs (a directory with a pack.yaml)
 ```
 
-`rules`, `init`, `capabilities` and `roles` are reserved names; any other sub-directory must be a child pack. Other files are pack data the loader does not read: `test-blocks.yaml` holds ast-grep rules (YAML documents) with the ids `forge-test` (a test), `forge-test-scope` (what groups tests: a class, a `describe` call) and `forge-test-support` (fixtures, helpers, mocks); the test-edit comparisons use those of every built-in pack (`python/pytest`'s for Python, `typescript`'s for TypeScript and JavaScript). A pack's `id` equals its path in the tree, and each rule's `id` equals `<pack id>/<file name>`. A `context.md` file is refused: a pack's context is its `pack.yaml` `context:` list.
+`rules`, `init`, `capabilities`, `roles` and `adapters` are reserved names; any other sub-directory must be a child pack. Other files are pack data the loader does not read: `test-blocks.yaml` holds ast-grep rules (YAML documents) with the ids `forge-test` (a test), `forge-test-scope` (what groups tests: a class, a `describe` call) and `forge-test-support` (fixtures, helpers, mocks); the test-edit comparisons use those of every built-in pack (`python/pytest`'s for Python, `typescript`'s for TypeScript and JavaScript). `import-names.yaml` maps a Python distribution to the modules it provides where they are not its name (`pyyaml: [yaml]`); the unresolved-import notes read those of every built-in pack (§10.4). A pack's `id` equals its path in the tree, and each rule's `id` equals `<pack id>/<file name>`. A `context.md` file is refused: a pack's context is its `pack.yaml` `context:` list.
 
 ```yaml
 id: string                  # the pack's path in the tree: ^seg(/seg)*$, seg = ^[a-z][a-z0-9-]*$
@@ -146,13 +148,15 @@ docker:
 - `.forge/rules/<name>.yaml` holds standalone rules. A local rule whose `id` equals an active pack rule's `id` replaces it entirely. A local rule is kept when its pack is active or is not a known pack at all; one for a known pack that is not active is ignored, with the warning `<file>: pack "<pack>" is not active here; rule <id> is ignored`.
 - `.forge/capabilities/<name>.yaml` holds standalone capabilities, which replace and add to the packs' as local rules do (§20.1).
 - `.forge/roles/<name>.yaml` holds standalone file roles (§15.4): one adds a role, or replaces the pack role of its name whether that pack is active or not. A local pack's role may not have a built-in role's name.
-- Local packs, rules, capabilities and roles are inputs, behind the permission `ask` on `Edit(.forge/**)` (§7.2). They are validated and linted as built-in ones are, by every command that loads packs.
+- `.forge/adapters/<tool>.yaml` holds the project's tool adapters (§16.2): one adds a tool, or replaces the pack adapter of its name. A local pack's adapter may not have the name of a built-in or another local pack's adapter: `adapter <tool> is also <file>'s; replace an adapter in .forge/adapters/`.
+- Local packs, rules, capabilities, roles and adapters are inputs, behind the permission `ask` on `Edit(.forge/**)` (§7.2). They are validated and linted as built-in ones are, by every command that loads packs.
 
 ### Tests
 
 - Strict YAML, schemas, layout, local packs and rules, the cache: `crates/forge-packs/tests/loading.rs`, `crates/forge-packs/tests/schemas.rs`, `crates/forge-packs/src/yaml.rs` (unit).
 - Lints: `crates/forge-packs/tests/lints.rs`, `crates/forge-packs/src/lint.rs` (unit).
 - Role files in packs and `.forge/roles/`: `crates/forge-packs/tests/roles.rs`.
+- Adapter files in packs and `.forge/adapters/`: `crates/forge-packs/tests/adapters.rs`.
 - Detection kinds, dependencies, `forge.yaml` add/remove and its warnings, workspaces, libraries and publishing evidence, vendored directories, wildcards never reaching hidden or environment directories: `crates/forge-detect/tests/spec_inputs.rs` (`wildcards_never_reach_hidden_or_environment_directories`), `crates/forge-detect/src/facts.rs` (unit, `wildcards_reach_hidden_and_vendored_directories_only_by_name`); `crates/forge-detect/src/*.rs` (unit); the generator samples in `crates/forge-cli/tests/apply.rs`.
 - `forge.yaml` validation, local packs' context, `tool_off`: `crates/forge-cli/tests/spec_cli.rs`.
 - `python.pm`, `python.requirements`, `js.pm` and `js.yarn`: `crates/forge-detect/src/pm.rs::python_pm_table`, `::js_pm_cases`, `::yarn_lines` (unit); `crates/forge-detect/tests/spec_inputs.rs::package_manager_facts`, `::one_package_manager_pack_follows_js_pm`.

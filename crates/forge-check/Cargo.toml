@@ -20,7 +20,6 @@ ast-grep-core.workspace = true
 ast-grep-language = { workspace = true, features = ["tree-sitter-python", "tree-sitter-typescript", "tree-sitter-yaml"] }
 fancy-regex.workspace = true
 imara-diff.workspace = true
-include_dir.workspace = true
 indexmap.workspace = true
 libc.workspace = true
 regex.workspace = true

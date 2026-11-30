@@ -113,7 +113,7 @@ pub fn ensure_tools(names: &[String]) -> ProvisionReport {
 
 #[cfg(test)]
 mod tests {
-    use forge_check::adapters::Adapter;
+    use forge_check::adapters::Adapters;
     use forge_tools::Catalog;
 
     /// The adapters' `pinned` and `fallback` versions (what the checker asks for) are the cache's pins (what
@@ -121,7 +121,7 @@ mod tests {
     #[test]
     fn adapter_pins_are_the_catalog_pins() {
         let catalog = Catalog::builtin();
-        for a in Adapter::all().unwrap() {
+        for a in Adapters::builtin().all().unwrap() {
             let Some(pin) = a.pinned.as_ref().or(a.fallback.as_ref()) else {
                 continue;
             };

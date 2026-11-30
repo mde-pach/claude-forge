@@ -47,7 +47,7 @@ Each `enforce` entry has a `target` kind and the fields of that kind. Unknown fi
 
 | Target | Fields | What enforces it |
 |---|---|---|
-| `tool` | `tool: biome \| ruff \| ty \| tsc \| eslint`, `expects` (the diagnostic: a ruff code, a Biome rule `lint/<group>/<name>`, a ty rule, a tsc option, an ESLint rule), `snippet` (the config to add when the audit is unsatisfied) | the project's own tool and config, audited (§11) |
+| `tool` | `tool`: a tool whose adapter audits (§16.2 `audit`; built in: `biome`, `ruff`, `ty`, `tsc`, `eslint`), `expects` (the diagnostic: a ruff code, a Biome rule `lint/<group>/<name>`, a ty rule, a tsc option, an ESLint rule), `snippet` (the config to add when the audit is unsatisfied) | the project's own tool and config, audited (§11) |
 | `ast-grep` | `mode`, `rule` (ast-grep's rule object), `constraints`, `utils` (passed to ast-grep as written), `where` (optional: code questions on metavariables, answered by the types engine, §15), `needs` (optional, with `where`: packages the types engine needs installed) | the checker, with ast-grep linked in (§10) |
 | `grep` | `mode`, `pattern` (a POSIX extended regular expression, one line), `ignore_case` (optional) | the checker, line by line (§10) |
 | `check` | see below | the checker runs the command (§10) |
@@ -70,7 +70,7 @@ The agent reads a match as `<path>:<line> <description>`; an `advise` match as `
 
 A rule has at most one `ast-grep` target and at most one `grep` target: a pattern needing another mode or another language is another rule. Loading rejects a second one (`invalid rule: 2 grep targets; a rule has at most one`).
 
-**Tool targets and their stand-in.** A `tool` target is audited where its tool is configured (§11). An `ast-grep` target in the same rule stands in for it: it is used only when none of the rule's `tool` targets has its tool configured, and no active pack switched that diagnostic off (§5 `tool_off`). Where the tool is configured, the ast-grep target is not run.
+**Tool targets and their stand-in.** A `tool` target is audited where its tool is configured (§11). One naming a tool no adapter audits (a pack's or the project's, §16.2) is refused when it loads: `invalid rule: no adapter audits <tool> (the tools a tool target audits: <names>)`. An `ast-grep` target in the same rule stands in for it: it is used only when none of the rule's `tool` targets has its tool configured, and no active pack switched that diagnostic off (§5 `tool_off`). Where the tool is configured, the ast-grep target is not run.
 
 **`check` target fields.**
 
@@ -89,7 +89,7 @@ A rule has at most one `ast-grep` target and at most one `grep` target: a patter
 | `timeout` | optional, 1 to 600 seconds: the check is stopped past it and fails saying so (§10.4) |
 | `base` | optional, `change` (the default) or `branch`: what its builtins compare with. `branch` is for a rule about the branch as a whole (one version bump, one changeset per branch; a migration the branch added and that is not merged yet may still be edited): at Stop and with `--changed`, its builtins see the files changed since the merge base of HEAD with the default branch, and their copies there (§10.2) |
 
-A check command is shell. It names project tools through their adapters, `forge_do <tool> <operation> [args]` (§16): a command that runs an adapted tool directly (`ruff check {files}`, `pytest -q`) is refused with `run <tool> as "forge_do <tool> <operation>"`. A project tool whose name has a `-` and no adapter runs as `forge_exec_tool <name>`; running it directly is refused. Text in single quotes is data, not a command, for this test.
+A check command is shell. It names project tools through their adapters, `forge_do <tool> <operation> [args]` (§16): a command that runs an adapted tool directly (`ruff check {files}`, `pytest -q`) is refused with `run <tool> as "forge_do <tool> <operation>"`. The adapted tools are the built-in packs' adapters with operations (§16.2). A project tool whose name has a `-` and no adapter runs as `forge_exec_tool <name>`; running it directly is refused. Text in single quotes is data, not a command, for this test.
 
 **`guard` target fields.** The format is below; how commands are parsed and decided is §9.
 

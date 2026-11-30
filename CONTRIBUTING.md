@@ -34,7 +34,7 @@ The docs site (`docs/`, Astro) is built with Bun: `cd docs && bun install && bun
 | What gets written (rules files, settings, the lock, pre-commit) | `crates/forge-render` |
 | How Bash commands are parsed and matched; a built-in guard check | `crates/forge-guard` (`checks/`, and `GuardCheck` in `forge-packs/src/model.rs`) |
 | The checker: change sets, ast-grep and grep targets, stages, ratchets | `crates/forge-check` |
-| How a release of a tool is invoked | `crates/forge-check/adapters/<tool>.yaml` (§16) |
+| How a release of a tool is invoked | `packs/<pack>/adapters/<tool>.yaml`, in the pack that owns the tool (§16) |
 | A builtin a check calls (`forge_hadolint`, `forge_ratchet`, …) | `crates/forge-builtins-{code,data,infra}`, `crates/forge-helpers` |
 | The types engine | `crates/forge-engine` |
 | Hook behaviour (`claude-forge hook <event>`) | `crates/forge-hooks` |
@@ -57,7 +57,7 @@ Implement `CheckBuiltin` (`forge-check/src/builtins/domain.rs`; a helper port im
 
 ### A tool adapter, or a new release of a tool
 
-A check asks a tool for an operation (`forge_do <tool> <operation> {files}`), never with a command line of its own. The adapter, `crates/forge-check/adapters/<tool>.yaml`, lists version ranges, each citing the changelog entry that makes it a range, with the arguments of each operation there (`null`: that range cannot), and `verified`, the newest release it was proven on. When the weekly upstream job reports a newer release, read its changelog, add a range if something changed, and raise `verified`; for an npm or PyPI tool, add it to `REGISTRY` in `crates/forge-check/tests/upstream.rs`.
+A check asks a tool for an operation (`forge_do <tool> <operation> {files}`), never with a command line of its own. The adapter, `packs/<pack>/adapters/<tool>.yaml` in the pack that owns the tool, lists version ranges, each citing the changelog entry that makes it a range, with the arguments of each operation there (`null`: that range cannot), and `verified`, the newest release it was proven on. When the weekly upstream job reports a newer release, read its changelog, add a range if something changed, and raise `verified`; for an npm or PyPI tool, add it to `REGISTRY` in `crates/forge-check/tests/upstream.rs`.
 
 ## Writing specification tests
 

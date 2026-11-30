@@ -5,15 +5,21 @@ Packs drive external tools, and tools change between releases: options, output f
 ### 16.1 What a rule says
 
 - A check command names an operation of a tool, never its command line: `forge_do <tool> <operation> [arguments]` (`forge_do ruff lint {files}`, `forge_do ruff format-check .`). The arguments are the rule's own (paths, `{files}`, `{file}`), never the tool's options.
-- A check command that runs an adapted tool itself is rejected when its pack or local rule loads: `invalid rule: run <tool> as "forge_do <tool> <operation>" (§16: its adapter knows how each release does it)`. Text inside single quotes is data and does not count. A package manager or runtime whose other uses are not adapted says which commands count as running it (`direct`): `bun` counts only as `bun install`, `add`, `remove`, `test` and the other package-manager commands, so `bun --no-install -e` stays allowed. The loader reads the adapted tools and their `direct` patterns from the adapter files themselves (16.2) when Forge is built, so adding an adapter adds its check.
+- A check command that runs an adapted tool itself is rejected when its pack or local rule loads: `invalid rule: run <tool> as "forge_do <tool> <operation>" (§16: its adapter knows how each release does it)`. Text inside single quotes is data and does not count. A package manager or runtime whose other uses are not adapted says which commands count as running it (`direct`): `bun` counts only as `bun install`, `add`, `remove`, `test` and the other package-manager commands, so `bun --no-install -e` stays allowed. The loader reads the adapted tools (the built-in packs' adapters with ranges) and their `direct` patterns from the adapter files themselves (16.2) when Forge is built, so adding an adapter adds its check.
 - A `tool` target names the diagnostic code it expects (`expects: S307`), as the tool's current release names it (§11).
 
 ### 16.2 Adapter data files
 
-Each adapter is one file, `crates/forge-check/adapters/<tool>.yaml`, embedded in the binary and parsed at run time with the packs' strict YAML loader (§5). Its header comment says where each version boundary is documented. Fields:
+Each adapter is one file, `<pack>/adapters/<tool>.yaml` of the pack that owns the tool (the most specific one: `python/pytest/adapters/pytest.yaml`; a tool of several ecosystems in the most general, `code/adapters/ast-grep.yaml`), parsed with the packs' strict YAML loader (§5) when a command first needs it. Its header comment says where each version boundary is documented. Every adapter is available whatever packs are active. Three sources, one registry:
+
+- the built-in packs' adapters, embedded in the binary. Forge's build lists them with what the loader and the registry read unparsed (`direct`, `runner`, `named`, `run_by`, whether it has ranges, an `audit`, an `own_config`, a `types_engine`), so a hook parses only the adapters it runs. Two built-in packs adapting one tool fail the build.
+- a local pack's `adapters/<tool>.yaml` (`.forge/packs/<id>/adapters/`): a tool no built-in or other local pack adapts, else `adapter <tool> is also <file>'s; replace an adapter in .forge/adapters/`.
+- the project's `.forge/adapters/<tool>.yaml`: adds a tool, or replaces the pack adapter of its name, whole.
+
+A local adapter pins nothing of its own: its `pinned`, `fallback` and a `pinned` runner are the built-in adapter's, else `invalid adapter: <tool> pins a release Forge does not (§17: …)`. A file named after another tool, or one that does not parse, stops the commands that load packs, naming the file; `forge_do` leaves it a Forge failure note and runs nothing. Fields:
 
 - `tool`: the tool's name, equal to the file name.
-- `verified`: the newest release the adapter is proven on.
+- `verified`: the newest release the adapter is proven on (required with ranges).
 - `runner`: where the tool comes from. `project` (the default): the project's own install (`node_modules/.bin`, `.venv/bin`, the project's Python environment; in a workspace package, then the root's). A Python tool the project declares (a dependency, optional or in a group) and its environment does not have (pytest, ruff, alembic, sqlfluff, `lint-imports` declared as its package `import-linter`) runs through uv as the project's packaging says (`python.pm`, §5): `uv run -q --frozen <tool>` where the project uses uv (its environment, its lock as it is: a check never rewrites `uv.lock`), `uv run -q --isolated <tool>` where its pyproject.toml names no package manager (a temporary environment with the project and its dev group, no lock written, so the project is not switched to uv); with another package manager it is not run, and a tool the project does not declare is left to the adapter's `fallback` (Forge's own release), as uv could not run it. Its version is asked each time (the version cache goes by executable, here uv's). `path`: the executable on `PATH` (Terraform, Helm, kubectl, Docker, the package managers). `pinned`: Forge's pinned release from its tool cache (§17).
 - `pinned`: Forge's pin. The version is the pin; it is never asked of the binary.
 - `fallback`: for a project tool, the pinned release Forge runs where the project does not configure the tool (ruff, §11.1), and where it configures it without installing it: a copy found outside the repository (on `PATH`, in an active virtualenv) is the machine's, maybe older than the config `forge apply` wrote, so Forge runs its own release; one in the repository (`.venv`, `node_modules`) or a declared one run through uv is the project's. `fallback_ops`: what that release does of an operation there: another operation in its place, or `null`: it does not run (a `not run` note, status 0). An operation not listed runs as it is.
@@ -23,6 +29,14 @@ Each adapter is one file, `crates/forge-check/adapters/<tool>.yaml`, embedded in
 - `direct`: how a check command that runs the tool itself is recognised (§16.1), when it is not just the tool's name.
 - `ranges`: consecutive version ranges, oldest first, without gaps: `from` inclusive, `to` exclusive, the last one open. Each cites its `source` (the changelog or release notes) and gives, for every operation, the arguments after the tool's name, or `null`: this range cannot. The caller's arguments replace the words `{1}`, `{2}`, … by rank and `{args}` (the others); without `{args}` they follow the adapter's words.
 - `codes`: for a tool with rule codes, the operation that lists the installed release's rules (when the tool has one; Biome has none), and the history of each code Forge's rules expect: the release it is stable from (`since`), and the codes and names the same rule had. The checker reads only `since` (§16.3); the listing operation is not run.
+- `environment: python`: the tool is found in the project's Python environment (the active virtualenv, `.venv`, then `PATH` by `path_names`, default its name), and run through uv as above when the project declares its `pypi` package. `pypi`: its PyPI package (`lint-imports`: `import-linter`); for a pinned tool, what the machine's `uvx` runs when Forge's tool cache is not given (§17).
+- `named`: how a check command names it (§8, the tools a check needs): `word` (the default), or `command`, only where a command starts (after `;`, `&`, `|`, `(`, `then`, `do`, `else`, `forge_do`), for a name others take as an argument (`npm` in `--type npm`). `run_by`: the builtin calls that run it without naming it (`forge_js_lock npm`, `forge_sqlfluff`).
+- `label`: how a missing tool is named to the person (`yarn 2 or later`; default: its name, or its pick's). `present: covered`: it counts as installed only when a range covers its version (Yarn 1 is another tool); default `found`.
+- `config`: where a project configures the tool, looked for from the directory up to the repository root as the tool does: one of `files`, else `table` (`{file, key, ends_search}`: a table of a shared file, `pyproject.toml`'s `tool.ruff`; `ends_search`: that file without the table ends the search, as ty reads). `unprefixed`: the tool's own files name its tables without the shared file's prefix, so an audit's snippet shown for one drops it. A tool without `config` is configured wherever it is.
+- `own_config`: where the project does not configure it, what Forge's runs of it pass from the active rules' tool targets (§11.1), each setting after `arg`: `from: expects` (each expected code, sorted, once: ty's `--error <rule>`), or `from: snippets` (the snippets' `table` merged, one setting per table, the codes of `extend-<select>` joining `select.key`, which starts with `select.baseline`: ruff's `--config 'lint.select = [...]'`). `ops`: the operations that take them (default: all). The checker passes the settings to `forge_do` in `FORGE_OWN_CONFIG_<TOOL>`, for the tools a check runs.
+- `audit`: the audit of a `tool` target (§11): `op`, `example` (`stdin`, `file`, `files`, `tsconfig`), `report` (`codes-json`, `biome-json`, `eslint-json`, `gitlab`, `error-lines`: the output readers are Forge's), `unsatisfied` (the reason it gives), `places` (where the tool applies, §11.1). Only a tool with one can be a `tool` target's.
+- `types_engine`: the language whose types engine server is this tool (§15: ty for `python`); its pin is what the engine runs and what `forge apply` installs when a rule asks for types.
+- `ranges` may be absent: a tool Forge finds and reports but drives no operation of (`python`, run by name in check commands). `forge_do` has no adapter for it.
 - `engine`: the operations (`ops`) the repository's running types engine of `lang` settles for a change in the tool's place (§15.8), without starting the tool: the changed files named like `files` (`*.ts`) go to the engine; a changed file named like `whole` (`tsconfig*.json`, `*.d.ts`, `package.json`) reaches the whole project and the tool runs. `line` prints each diagnostic as the tool would (`{path}`, `{line}`, `{column}`, `{code}`, `{message}`), so the check reads the engine's answer as the tool's output.
 
 ### 16.3 Selection and notes
@@ -34,6 +48,7 @@ When it cannot run the operation, `forge_do` exits 0 and leaves a note for the p
 | Case | Note kind | Text |
 |---|---|---|
 | No adapter for the tool | Forge failure | `Forge has no adapter for <tool>` |
+| The local adapters do not load | Forge failure | `<file>: <why>` |
 | The tool is not installed | missing tool | `skipped: <tool> is not installed` |
 | Its version could not be read | missing tool | `skipped: the version of <tool> could not be read` |
 | It could not start | missing tool | `skipped: <tool> could not run: <error>` |
@@ -71,68 +86,68 @@ FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters
 "Runs" is the runner (§16.2). In the operation tables, "cannot" is a `null` operation.
 
 <!-- generated:adapters -->
-<!-- Generated from crates/forge-check/adapters/*.yaml by crates/forge-check/tests/spec_adapters.rs; do not edit. Regenerate: FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters -->
+<!-- Generated from packs/**/adapters/*.yaml by crates/forge-check/tests/spec_adapters.rs; do not edit. Regenerate: FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters -->
 
-| Tool | Runs | Version read from | Proven up to | Usage error | Pick |
-|---|---|---|---|---|---|
-| [actionlint](#actionlint) | Forge's pin `1.7.12` | the pin | `1.7.12` | exit 2, a line matching `^(flag provided but not defined: \|invalid (boolean )?value )` |  |
-| [alembic](#alembic) | the project's own | `alembic --version` | `1.20.1` | exit 2, a line matching `^[^ ]+: error: (unrecognized arguments\|argument \|the following arguments are required)` |  |
-| [ast-grep](#ast-grep) | Forge's pin `0.45.3` | the pin | `0.45.3` | exit 2, a line matching `^For more information, try .--help.` |  |
-| [astro](#astro) | the project's own | `astro --version` | `7.4.2` | none (no signature distinct from findings) |  |
-| [better-auth](#better-auth) | the project's own | `better-auth --version` | `1.7.14` | exit 1, a line matching `^error: (unknown option\|unknown command\|too many arguments\|option .* argument missing\|missing required argument)` |  |
-| [biome](#biome) | the project's own | `biome --version` | `2.6.3` | exit 1, a line matching `^(flags/invalid\|Error: )` |  |
-| [bun](#bun) | `PATH` | `bun --version` | `1.4.4` | exit 1, a line matching `^error: bun [a-z]+ has no .* flag` |  |
-| [condor](#condor) | Forge's pin `0.3.0` | the pin | `0.3.0` | exit 2, a line matching `^condor: error: ` |  |
-| [depcruise](#depcruise) | the project's own | `dependency-cruiser`'s `package.json` | `18.7.2` | exit 1, a line matching `^error: (unknown option\|too many arguments\|option .* argument missing\|missing required argument)` |  |
-| [docker](#docker) | `PATH` | `docker compose version` | `5.6.1` | exit 1 or 16, a line matching `^unknown (shorthand )?flag: \|^invalid argument .+ flag\|^flag needs an argument` |  |
-| [editorconfig-checker](#editorconfig-checker) | Forge's pin `4.0.2` | the pin | `4.0.2` | exit 2, a line matching `^(flag provided but not defined: \|invalid (boolean )?value )` |  |
-| [eslint](#eslint) | the project's own | `eslint --version` | `10.13.0` | exit 2, a line matching `^Invalid (option .--\|value for option )` |  |
-| [gitleaks](#gitleaks) | Forge's pin `8.30.1` | the pin | `8.30.1` | exit 126, a line matching `^Error: unknown (shorthand )?flag` |  |
-| [graphql-codegen](#graphql-codegen) | the project's own | `@graphql-codegen/cli`'s `package.json` | `7.4.6` | none (no signature distinct from findings) |  |
-| [hadolint](#hadolint) | Forge's pin `2.15.1` | the pin | `2.15.1` | exit 1, a line matching `^(Invalid (option\|argument) \|option -.*: cannot parse value )` |  |
-| [helm](#helm) | `PATH` | `helm version --short` | `4.3.1` | exit 1, a line matching `^Error: (unknown (shorthand )?flag\|invalid argument .+ flag\|flag needs an argument)` |  |
-| [jest](#jest) | the project's own | `jest --version` | `30.5.2` | exit 1, a line matching `Unrecognized CLI Parameter` |  |
-| [jscpd](#jscpd) | the project's own | `jscpd`'s `package.json` | `5.4.3` | exit 1 or 2, a line matching `^error: (unknown option\|unexpected argument) ` |  |
-| [knip](#knip) | the project's own | `knip`'s `package.json` | `6.45.1` | exit 1, a line matching `^Unknown option '` |  |
-| [kube-linter](#kube-linter) | Forge's pin `0.8.3` | the pin | `0.8.3` | exit 1, a line matching `^Error: (unknown (shorthand )?flag\|unknown command\|invalid argument\|invalid format)` |  |
-| [kubeconform](#kubeconform) | Forge's pin `0.8.0` | the pin | `0.8.0` | exit 1, a line matching `^(flag provided but not defined: \|invalid (boolean )?value \|.outputFormat. must be )` |  |
-| [kubectl](#kubectl) | `PATH` | `kubectl version --client` | `1.37.2` | exit 1, a line matching `^[Ee]rror: (unknown (shorthand )?flag\|invalid argument .+ flag\|flag needs an argument\|specify one path to kustomization)` |  |
-| [kustomize](#kustomize) | `PATH` | `kustomize version` | `5.8.3` | exit 1, a line matching `^[Ee]rror: (unknown (shorthand )?flag\|invalid argument .+ flag\|flag needs an argument\|specify one path to kustomization)` | `kubectl` when `kustomize` is not on `PATH` |
-| [lint-imports](#lint-imports) | the project's own | `lint-imports --version` | `2.16` | exit 2, a line matching `^Try .[^ ]+ (-h\|--help). for help` |  |
-| [lockfile-lint](#lockfile-lint) | Forge's pin `5.1.0` | the pin | `5.1.0` | exit 1, a line matching `^Unable to find relevant lockfile parser for type ` |  |
-| [mikro-orm](#mikro-orm) | the project's own | `mikro-orm --version` | `7.2.5` | exit 1, a line matching `^Unknown arguments?: ` |  |
-| [ngc](#ngc) | the project's own | `@angular/compiler-cli`'s `package.json` | `22.2.3` | exit 1, a line matching `error.* TS(5023\|5025): .*Unknown compiler option .--\|error.* TS6044: ` |  |
-| [npm](#npm) | `PATH` | `npm --version` | `12.2.1` | exit 1, a line matching `^(npm (error\|ERR!) code EUNKNOWNCONFIG\|Unknown command: )` |  |
-| [oasdiff](#oasdiff) | Forge's pin `1.33.0` | the pin | `1.33.0` | exit 100, a line matching `^Error: (unknown (shorthand )?flag\|unknown command\|invalid argument)` |  |
-| [osv-scanner](#osv-scanner) | Forge's pin `2.7.0` | the pin | `2.7.0` | exit 127, a line matching `^Incorrect Usage: ` |  |
-| [oxlint](#oxlint) | the project's own | `oxlint --version` | `1.90.0` | exit 1, a line matching `^Error: ` |  |
-| [playwright](#playwright) | the project's own | `playwright --version` | `1.64.1` | exit 1, a line matching `^error: unknown option ` |  |
-| [pnpm](#pnpm) | `PATH` | `pnpm --version` | `12.16.1` | exit 1 or 2, a line matching `(ERROR[^A-Za-z]{1,8}Unknown options?: \|^For more information, try .--help.)` |  |
-| [prettier](#prettier) | the project's own | `prettier --version` | `3.9.10` | exit 1 or 2, a line matching `^\[error\] Invalid --[a-zA-Z-]+ value` |  |
-| [prisma](#prisma) | the project's own | `prisma --version` | `7.10.1` | exit 1, a line matching `^(! )?unknown or unexpected option: ` |  |
-| [pytest](#pytest) | the project's own | `pytest --version` | `9.2.0` | exit 4, a line matching `^(ERROR\|UsageError): usage: ` |  |
-| [redocly](#redocly) | Forge's pin `2.62.1` | the pin | `2.62.1` | exit 1, a line matching `^(Unknown arguments?\|Invalid values?):` |  |
-| [ruff](#ruff) | Forge's pin `0.17.1` where the project does not configure it, else the project's own | `ruff --version` | `0.17.3` | exit 2, a line matching `^For more information, try .--help.` |  |
-| [spectral](#spectral) | Forge's pin `6.17.0` | the pin | `6.17.0` | exit 1, a line matching `^(Unknown arguments?\|Invalid values?):` |  |
-| [sqlfluff](#sqlfluff) | the project's own | `sqlfluff --version` | `4.4.0` | exit 2, a line matching `^Try .[^ ]+ [a-z-]+ (-h\|--help). for help` |  |
-| [squawk](#squawk) | Forge's pin `2.70.0` | the pin | `2.70.0` | exit 2, a line matching `^For more information, try .--help.` |  |
-| [terraform](#terraform) | `PATH` | `terraform --version` | `1.17.0` | exit 1, a line matching `flag provided but not defined: \|invalid ([a-z]+ )?value .+ for (flag )?-` | `tofu` where the repository uses OpenTofu |
-| [tflint](#tflint) | Forge's pin `0.64.0` | the pin | `0.64.0` | exit 1, a line matching `^Failed to parse CLI options; ` |  |
-| [tofu](#tofu) | `PATH` | `tofu --version` | `1.13.2` | exit 1, a line matching `flag provided but not defined: \|invalid ([a-z]+ )?value .+ for (flag )?-` |  |
-| [trivy](#trivy) | Forge's pin `0.75.0` | the pin | `0.75.0` | exit 1, a line matching `FATAL[[:space:]]+Fatal error[[:space:]]+(unknown (shorthand )?flag\|unknown command\|flag error)` |  |
-| [tsc](#tsc) | the project's own | `tsc --version` | `7.0.2` | exit 1, a line matching `^error TS(5023\|5025\|6044\|6046): ` |  |
-| [ty](#ty) | Forge's pin `0.0.86` | the pin | `0.0.86` | exit 2, a line matching `^For more information, try .--help.` |  |
-| [typeorm](#typeorm) | the project's own | `typeorm version` | `1.1.2` | exit 1, a line matching `^(Unknown arguments?\|Missing required arguments?): ` |  |
-| [typeorm-ts-node-commonjs](#typeorm-ts-node-commonjs) | the project's own | `typeorm-ts-node-commonjs version` | `1.1.2` | exit 1, a line matching `^(Unknown arguments?\|Missing required arguments?): ` |  |
-| [typeorm-ts-node-esm](#typeorm-ts-node-esm) | the project's own | `typeorm-ts-node-esm version` | `1.1.2` | exit 1, a line matching `^(Unknown arguments?\|Missing required arguments?): ` |  |
-| [uv](#uv) | `PATH` | `uv --version` | `0.13.6` | exit 2, a line matching `^For more information, try .--help.` |  |
-| [vitest](#vitest) | the project's own | `vitest --version` | `5.0.5` | exit 1, a line matching `^CACError: Unknown option ` |  |
-| [vue-tsc](#vue-tsc) | the project's own | `vue-tsc`'s `package.json` | `3.3.13` | exit 1, a line matching `^error TS(5023\|5025\|5072\|5073\|6044\|6046): ` |  |
-| [wrangler](#wrangler) | the project's own | `wrangler --version` | `4.155.0` | exit 1, a line matching `ERROR.*Unknown arguments?: ` |  |
-| [yarn](#yarn) | `PATH` | `yarn --version` | `4.18.1` | exit 1, a line matching `(Unknown Syntax Error\|Usage Error)` |  |
-| [zizmor](#zizmor) | Forge's pin `1.30.1` | the pin | `1.30.1` | exit 2, a line matching `^For more information, try .--help.` |  |
+| Tool | Pack | Runs | Version read from | Proven up to | Usage error | Pick |
+|---|---|---|---|---|---|---|
+| [actionlint](#actionlint) | `github-actions` | Forge's pin `1.7.12` | the pin | `1.7.12` | exit 2, a line matching `^(flag provided but not defined: \|invalid (boolean )?value )` |  |
+| [alembic](#alembic) | `python/sqlalchemy/alembic` | the project's own | `alembic --version` | `1.20.1` | exit 2, a line matching `^[^ ]+: error: (unrecognized arguments\|argument \|the following arguments are required)` |  |
+| [ast-grep](#ast-grep) | `code` | Forge's pin `0.45.3` | the pin | `0.45.3` | exit 2, a line matching `^For more information, try .--help.` |  |
+| [astro](#astro) | `typescript/astro` | the project's own | `astro --version` | `7.4.2` | none (no signature distinct from findings) |  |
+| [better-auth](#better-auth) | `typescript/better-auth` | the project's own | `better-auth --version` | `1.7.14` | exit 1, a line matching `^error: (unknown option\|unknown command\|too many arguments\|option .* argument missing\|missing required argument)` |  |
+| [biome](#biome) | `typescript` | the project's own | `biome --version` | `2.6.3` | exit 1, a line matching `^(flags/invalid\|Error: )` |  |
+| [bun](#bun) | `typescript/bun` | `PATH` | `bun --version` | `1.4.4` | exit 1, a line matching `^error: bun [a-z]+ has no .* flag` |  |
+| [condor](#condor) | `python` | Forge's pin `0.3.0` | the pin | `0.3.0` | exit 2, a line matching `^condor: error: ` |  |
+| [depcruise](#depcruise) | `typescript/dependency-cruiser` | the project's own | `dependency-cruiser`'s `package.json` | `18.7.2` | exit 1, a line matching `^error: (unknown option\|too many arguments\|option .* argument missing\|missing required argument)` |  |
+| [docker](#docker) | `docker/compose` | `PATH` | `docker compose version` | `5.6.1` | exit 1 or 16, a line matching `^unknown (shorthand )?flag: \|^invalid argument .+ flag\|^flag needs an argument` |  |
+| [editorconfig-checker](#editorconfig-checker) | `git` | Forge's pin `4.0.2` | the pin | `4.0.2` | exit 2, a line matching `^(flag provided but not defined: \|invalid (boolean )?value )` |  |
+| [eslint](#eslint) | `typescript/eslint` | the project's own | `eslint --version` | `10.13.0` | exit 2, a line matching `^Invalid (option .--\|value for option )` |  |
+| [gitleaks](#gitleaks) | `secrets` | Forge's pin `8.30.1` | the pin | `8.30.1` | exit 126, a line matching `^Error: unknown (shorthand )?flag` |  |
+| [graphql-codegen](#graphql-codegen) | `typescript/graphql-codegen` | the project's own | `@graphql-codegen/cli`'s `package.json` | `7.4.6` | none (no signature distinct from findings) |  |
+| [hadolint](#hadolint) | `docker` | Forge's pin `2.15.1` | the pin | `2.15.1` | exit 1, a line matching `^(Invalid (option\|argument) \|option -.*: cannot parse value )` |  |
+| [helm](#helm) | `kubernetes/helm` | `PATH` | `helm version --short` | `4.3.1` | exit 1, a line matching `^Error: (unknown (shorthand )?flag\|invalid argument .+ flag\|flag needs an argument)` |  |
+| [jest](#jest) | `typescript/jest` | the project's own | `jest --version` | `30.5.2` | exit 1, a line matching `Unrecognized CLI Parameter` |  |
+| [jscpd](#jscpd) | `code/jscpd` | the project's own | `jscpd`'s `package.json` | `5.4.3` | exit 1 or 2, a line matching `^error: (unknown option\|unexpected argument) ` |  |
+| [knip](#knip) | `typescript/knip` | the project's own | `knip`'s `package.json` | `6.45.1` | exit 1, a line matching `^Unknown option '` |  |
+| [kube-linter](#kube-linter) | `kubernetes` | Forge's pin `0.8.3` | the pin | `0.8.3` | exit 1, a line matching `^Error: (unknown (shorthand )?flag\|unknown command\|invalid argument\|invalid format)` |  |
+| [kubeconform](#kubeconform) | `kubernetes` | Forge's pin `0.8.0` | the pin | `0.8.0` | exit 1, a line matching `^(flag provided but not defined: \|invalid (boolean )?value \|.outputFormat. must be )` |  |
+| [kubectl](#kubectl) | `kubernetes` | `PATH` | `kubectl version --client` | `1.37.2` | exit 1, a line matching `^[Ee]rror: (unknown (shorthand )?flag\|invalid argument .+ flag\|flag needs an argument\|specify one path to kustomization)` |  |
+| [kustomize](#kustomize) | `kubernetes/kustomize` | `PATH` | `kustomize version` | `5.8.3` | exit 1, a line matching `^[Ee]rror: (unknown (shorthand )?flag\|invalid argument .+ flag\|flag needs an argument\|specify one path to kustomization)` | `kubectl` when `kustomize` is not on `PATH` |
+| [lint-imports](#lint-imports) | `python/import-linter` | the project's own | `lint-imports --version` | `2.16` | exit 2, a line matching `^Try .[^ ]+ (-h\|--help). for help` |  |
+| [lockfile-lint](#lockfile-lint) | `typescript/npm` | Forge's pin `5.1.0` | the pin | `5.1.0` | exit 1, a line matching `^Unable to find relevant lockfile parser for type ` |  |
+| [mikro-orm](#mikro-orm) | `typescript/mikro-orm` | the project's own | `mikro-orm --version` | `7.2.5` | exit 1, a line matching `^Unknown arguments?: ` |  |
+| [ngc](#ngc) | `typescript/angular` | the project's own | `@angular/compiler-cli`'s `package.json` | `22.2.3` | exit 1, a line matching `error.* TS(5023\|5025): .*Unknown compiler option .--\|error.* TS6044: ` |  |
+| [npm](#npm) | `typescript/npm` | `PATH` | `npm --version` | `12.2.1` | exit 1, a line matching `^(npm (error\|ERR!) code EUNKNOWNCONFIG\|Unknown command: )` |  |
+| [oasdiff](#oasdiff) | `openapi` | Forge's pin `1.33.0` | the pin | `1.33.0` | exit 100, a line matching `^Error: (unknown (shorthand )?flag\|unknown command\|invalid argument)` |  |
+| [osv-scanner](#osv-scanner) | `supply-chain` | Forge's pin `2.7.0` | the pin | `2.7.0` | exit 127, a line matching `^Incorrect Usage: ` |  |
+| [oxlint](#oxlint) | `typescript/oxlint` | the project's own | `oxlint --version` | `1.90.0` | exit 1, a line matching `^Error: ` |  |
+| [playwright](#playwright) | `typescript/playwright` | the project's own | `playwright --version` | `1.64.1` | exit 1, a line matching `^error: unknown option ` |  |
+| [pnpm](#pnpm) | `typescript/pnpm` | `PATH` | `pnpm --version` | `12.16.1` | exit 1 or 2, a line matching `(ERROR[^A-Za-z]{1,8}Unknown options?: \|^For more information, try .--help.)` |  |
+| [prettier](#prettier) | `typescript/prettier` | the project's own | `prettier --version` | `3.9.10` | exit 1 or 2, a line matching `^\[error\] Invalid --[a-zA-Z-]+ value` |  |
+| [prisma](#prisma) | `typescript/prisma` | the project's own | `prisma --version` | `7.10.1` | exit 1, a line matching `^(! )?unknown or unexpected option: ` |  |
+| [pytest](#pytest) | `python/pytest` | the project's own | `pytest --version` | `9.2.0` | exit 4, a line matching `^(ERROR\|UsageError): usage: ` |  |
+| [redocly](#redocly) | `openapi` | Forge's pin `2.62.1` | the pin | `2.62.1` | exit 1, a line matching `^(Unknown arguments?\|Invalid values?):` |  |
+| [ruff](#ruff) | `python` | Forge's pin `0.17.1` where the project does not configure it, else the project's own | `ruff --version` | `0.17.3` | exit 2, a line matching `^For more information, try .--help.` |  |
+| [spectral](#spectral) | `openapi` | Forge's pin `6.17.0` | the pin | `6.17.0` | exit 1, a line matching `^(Unknown arguments?\|Invalid values?):` |  |
+| [sqlfluff](#sqlfluff) | `sql` | the project's own | `sqlfluff --version` | `4.4.0` | exit 2, a line matching `^Try .[^ ]+ [a-z-]+ (-h\|--help). for help` |  |
+| [squawk](#squawk) | `sql` | Forge's pin `2.70.0` | the pin | `2.70.0` | exit 2, a line matching `^For more information, try .--help.` |  |
+| [terraform](#terraform) | `terraform` | `PATH` | `terraform --version` | `1.17.0` | exit 1, a line matching `flag provided but not defined: \|invalid ([a-z]+ )?value .+ for (flag )?-` | `tofu` where the repository uses OpenTofu |
+| [tflint](#tflint) | `terraform` | Forge's pin `0.64.0` | the pin | `0.64.0` | exit 1, a line matching `^Failed to parse CLI options; ` |  |
+| [tofu](#tofu) | `terraform` | `PATH` | `tofu --version` | `1.13.2` | exit 1, a line matching `flag provided but not defined: \|invalid ([a-z]+ )?value .+ for (flag )?-` |  |
+| [trivy](#trivy) | `terraform` | Forge's pin `0.75.0` | the pin | `0.75.0` | exit 1, a line matching `FATAL[[:space:]]+Fatal error[[:space:]]+(unknown (shorthand )?flag\|unknown command\|flag error)` |  |
+| [tsc](#tsc) | `typescript` | the project's own | `tsc --version` | `7.0.2` | exit 1, a line matching `^error TS(5023\|5025\|6044\|6046): ` |  |
+| [ty](#ty) | `python` | Forge's pin `0.0.86` | the pin | `0.0.86` | exit 2, a line matching `^For more information, try .--help.` |  |
+| [typeorm](#typeorm) | `typescript/typeorm` | the project's own | `typeorm version` | `1.1.2` | exit 1, a line matching `^(Unknown arguments?\|Missing required arguments?): ` |  |
+| [typeorm-ts-node-commonjs](#typeorm-ts-node-commonjs) | `typescript/typeorm` | the project's own | `typeorm-ts-node-commonjs version` | `1.1.2` | exit 1, a line matching `^(Unknown arguments?\|Missing required arguments?): ` |  |
+| [typeorm-ts-node-esm](#typeorm-ts-node-esm) | `typescript/typeorm` | the project's own | `typeorm-ts-node-esm version` | `1.1.2` | exit 1, a line matching `^(Unknown arguments?\|Missing required arguments?): ` |  |
+| [uv](#uv) | `python` | `PATH` | `uv --version` | `0.13.6` | exit 2, a line matching `^For more information, try .--help.` |  |
+| [vitest](#vitest) | `typescript/vitest` | the project's own | `vitest --version` | `5.0.5` | exit 1, a line matching `^CACError: Unknown option ` |  |
+| [vue-tsc](#vue-tsc) | `typescript/vue` | the project's own | `vue-tsc`'s `package.json` | `3.3.13` | exit 1, a line matching `^error TS(5023\|5025\|5072\|5073\|6044\|6046): ` |  |
+| [wrangler](#wrangler) | `typescript/cloudflare-workers` | the project's own | `wrangler --version` | `4.155.0` | exit 1, a line matching `ERROR.*Unknown arguments?: ` |  |
+| [yarn](#yarn) | `typescript/yarn` | `PATH` | `yarn --version` | `4.18.1` | exit 1, a line matching `(Unknown Syntax Error\|Usage Error)` |  |
+| [zizmor](#zizmor) | `github-actions` | Forge's pin `1.30.1` | the pin | `1.30.1` | exit 2, a line matching `^For more information, try .--help.` |  |
 
-56 adapters.
+56 adapters. Found and reported without an operation: `python` (`python`).
 
 #### actionlint
 
@@ -664,6 +679,7 @@ FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters
 ### Tests
 
 - §16.1: `crates/forge-check/tests/spec_adapters.rs::a_check_running_an_adapted_tool_itself_is_rejected`, `crates/forge-packs/tests/loading.rs::target_kind_checks`.
+- §16.2 sources: `crates/forge-packs/tests/adapters.rs` (the built-in adapters and the build's index of them, a local pack's adapter, a project adapter replacing a pack's, duplicates, pins, tool targets naming an audited adapter), `crates/forge-check/tests/spec_adapters.rs` (`a_local_packs_adapter_drives_forge_do`, `a_project_adapter_replaces_the_packs`, `local_adapters_that_cannot_load_are_a_note`); the registry: `crates/forge-detect/src/tools.rs` (unit), `crates/forge-check/src/tools.rs` (unit), `crates/forge-check/src/own_config.rs` (unit).
 - §16.2: `crates/forge-check/src/adapters.rs (unit)` (`every_adapter_loads`, `ranges_and_ops`, `args_by_rank`, `versions`, `version_facts_drop_the_least_recently_used`), `crates/forge-check/tests/spec_adapters.rs::ranges_are_consecutive_and_name_every_operation`, `::caller_arguments_by_rank`.
 - §16.3: `crates/forge-check/tests/spec_adapters.rs` (`a_release_newer_than_proven_is_driven_as_the_newest_range`, `a_release_that_cannot_is_not_enforced_and_passes`, `a_usage_error_is_a_note_never_a_finding`, `an_absent_tool_is_skipped_with_a_note`), `crates/forge-cli/tests/check.rs::forge_do_drives_a_fake_tool_and_notes_what_it_cannot`. The `Tool versions` report lines: (no test of their text: `forge status` with stand-in tools is not covered here). The version facts cache: (no test).
 - §16.4: `crates/forge-check/tests/spec_adapters.rs::spec_16_tables_are_generated_from_the_adapters`.

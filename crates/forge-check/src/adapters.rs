@@ -1,267 +1,35 @@
-//! Tool adapters (§16) as data: `adapters/<tool>.yaml`, embedded in the binary and parsed at run
-//! time with the packs' strict YAML loader. A rule names an operation of a tool
-//! (`forge_do ruff lint {files}`); the adapter of the installed version says how that version
-//! does it, or that it cannot.
-//!
-//! Each file is one adapter: `tool`, `pinned` (Forge's own tools: the version is the pin),
-//! `verified` (the newest release it is proven on), `runner` (`project`, the default: the
-//! project's own install; `path`; `pinned`), `pick` (which adapter drives the project's tool
-//! when it is one of several: `opentofu`, `kustomize-or-kubectl`), `version_args`, `package`
-//! (read the version from that npm package's package.json), `usage` (the exit statuses and
-//! output line of a usage error, or null), `ranges` (oldest first: `from` inclusive, `to`
-//! exclusive, `ops`: per operation the arguments after the tool's name, or null: this range
-//! cannot), and `codes` (the operation listing the release's rule codes and their history).
-//! The header comment of each file says where each boundary is documented.
+//! Tool adapters (§16): how `forge_do` runs an operation of a tool. The adapters are pack data
+//! (`<pack>/adapters/<tool>.yaml`, the project's `.forge/adapters/`), read by forge-packs'
+//! [`forge_packs::adapter`]; this module finds the tool, reads its version, takes the range
+//! covering it, and runs it.
 
-use std::cmp::Ordering;
 use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use forge_core::{Note, NoteKind};
-use include_dir::{Dir, include_dir};
-use indexmap::IndexMap;
+pub use forge_packs::adapter::{
+    Adapter, Adapters, Audit, AuditExample, AuditReport, CodeHistory, Codes, EngineOps, OpLookup,
+    OwnConfig, OwnConfigFrom, Pick, Range, Runner, Usage, cmp_version,
+};
 use serde::Deserialize;
 
 use crate::tools::{ToolCmd, ToolResolver};
 
-static ADAPTER_FILES: Dir<'static> = include_dir!("$CARGO_MANIFEST_DIR/adapters");
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum Runner {
-    #[default]
-    Project,
-    Path,
-    Pinned,
+/// One diagnostic of the types engine as the tool prints it (the adapter's `engine.line`).
+pub fn engine_line(e: &EngineOps, d: &forge_engine::Diagnostic) -> String {
+    e.line
+        .replace("{path}", &d.path)
+        .replace("{line}", &d.line.to_string())
+        .replace("{column}", &d.column.to_string())
+        .replace("{code}", d.code.as_deref().unwrap_or("0"))
+        .replace("{message}", &d.message)
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum Pick {
-    /// terraform, or tofu in a repository that uses OpenTofu.
-    Opentofu,
-    /// kustomize when it is on PATH, else kubectl (`kubectl kustomize`).
-    KustomizeOrKubectl,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Usage {
-    pub exit: Vec<i32>,
-    /// A POSIX ERE over one output line.
-    pub pattern: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Range {
-    pub from: String,
-    #[serde(default)]
-    pub to: Option<String>,
-    pub source: String,
-    pub ops: IndexMap<String, Option<String>>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct CodeHistory {
-    pub since: String,
-    pub codes: Vec<String>,
-    pub names: Vec<String>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Codes {
-    /// The operation that lists the installed release's rules, for a tool that has one.
-    #[serde(default)]
-    pub op: Option<String>,
-    pub history: BTreeMap<String, CodeHistory>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Adapter {
-    pub tool: String,
-    #[serde(default)]
-    pub pinned: Option<String>,
-    /// A project tool's fallback: Forge's pinned release, run where the project does not
-    /// configure the tool, with Forge's config (ruff, §11.2).
-    #[serde(default)]
-    pub fallback: Option<String>,
-    /// What the fallback does of an operation: another operation in its place, or nothing
-    /// (`null`); an operation not listed runs as it is.
-    #[serde(default)]
-    pub fallback_ops: IndexMap<String, Option<String>>,
-    pub verified: String,
-    #[serde(default)]
-    pub runner: Runner,
-    #[serde(default)]
-    pub pick: Option<Pick>,
-    #[serde(default)]
-    pub version_args: Option<String>,
-    /// The version is a CLI plugin's (`docker compose version`): the plugin is installed,
-    /// upgraded or removed without the executable changing, so the version is asked on each run,
-    /// never cached by the executable.
-    #[serde(default)]
-    pub plugin: bool,
-    #[serde(default)]
-    pub package: Option<String>,
-    #[serde(default)]
-    pub direct: Option<String>,
-    pub usage: Option<Usage>,
-    pub ranges: Vec<Range>,
-    #[serde(default)]
-    pub codes: Option<Codes>,
-    #[serde(default)]
-    pub engine: Option<EngineOps>,
-}
-
-/// The operations of a tool that the repository's running types engine settles for a change, in
-/// the tool's place (§15, §16): the errors of the changed files and those the change caused in
-/// the files that import them, without starting the tool.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct EngineOps {
-    pub lang: forge_engine::Lang,
-    pub ops: Vec<String>,
-    /// The changed files the engine checks, by name (`*.ts`); the others are not its concern.
-    pub files: Vec<String>,
-    /// A changed file named so needs the tool itself (`tsconfig*.json`, `*.d.ts`).
-    pub whole: Vec<String>,
-    /// One diagnostic as the tool prints it: `{path}`, `{line}`, `{column}`, `{code}`,
-    /// `{message}`.
-    pub line: String,
-}
-
-impl EngineOps {
-    /// Whether a file name matches one of `patterns`, each with at most one `*`.
-    pub fn matches(patterns: &[String], name: &str) -> bool {
-        patterns.iter().any(|p| match p.split_once('*') {
-            Some((pre, post)) => {
-                name.len() >= pre.len() + post.len()
-                    && name.starts_with(pre)
-                    && name.ends_with(post)
-            }
-            None => name == p,
-        })
-    }
-
-    pub fn print(&self, d: &forge_engine::Diagnostic) -> String {
-        self.line
-            .replace("{path}", &d.path)
-            .replace("{line}", &d.line.to_string())
-            .replace("{column}", &d.column.to_string())
-            .replace("{code}", d.code.as_deref().unwrap_or("0"))
-            .replace("{message}", &d.message)
-    }
-}
-
-/// What a version of a tool does for an operation.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum OpLookup {
-    /// The arguments after the tool's name.
-    Args(String),
-    /// Its range cannot; `need`: the first version at or after it that can.
-    Cannot { need: Option<String> },
-    /// No range covers the version; `first`: the oldest one covered.
-    NotCovered { first: String },
-}
-
-impl Adapter {
-    /// The adapter of `tool`, parsed from its data file.
-    pub fn load(tool: &str) -> Option<Adapter> {
-        let file = ADAPTER_FILES.get_file(format!("{tool}.yaml"))?;
-        parse(file.contents_utf8()?).ok()
-    }
-
-    /// Every adapter, by tool name.
-    pub fn all() -> Result<Vec<Adapter>, String> {
-        let mut out = Vec::new();
-        for f in ADAPTER_FILES.files() {
-            let name = f.path().display().to_string();
-            let text = f
-                .contents_utf8()
-                .ok_or_else(|| format!("{name}: not UTF-8"))?;
-            let a = parse(text).map_err(|e| format!("{name}: {e}"))?;
-            if format!("{}.yaml", a.tool) != name {
-                return Err(format!("{name}: holds the adapter of {}", a.tool));
-            }
-            out.push(a);
-        }
-        out.sort_by(|a, b| a.tool.cmp(&b.tool));
-        Ok(out)
-    }
-
-    /// How `version` does `op`.
-    pub fn lookup(&self, version: &str, op: &str) -> OpLookup {
-        let first = self
-            .ranges
-            .iter()
-            .map(|r| r.from.as_str())
-            .min_by(|a, b| cmp_version(a, b))
-            .unwrap_or("0")
-            .to_string();
-        let below = |r: &Range| {
-            r.to.as_deref()
-                .is_none_or(|to| cmp_version(version, to) == Ordering::Less)
-        };
-        let covering = self
-            .ranges
-            .iter()
-            .find(|r| below(r) && cmp_version(version, &r.from) != Ordering::Less);
-        let Some(range) = covering else {
-            return OpLookup::NotCovered { first };
-        };
-        match range.ops.get(op) {
-            Some(Some(args)) => OpLookup::Args(args.clone()),
-            _ => {
-                let need = self
-                    .ranges
-                    .iter()
-                    .filter(|r| below(r) && matches!(r.ops.get(op), Some(Some(_))))
-                    .map(|r| r.from.clone())
-                    .min_by(|a, b| cmp_version(a, b));
-                OpLookup::Cannot { need }
-            }
-        }
-    }
-
-    /// The operations any range has.
-    pub fn ops(&self) -> Vec<String> {
-        let mut ops: Vec<String> = self
-            .ranges
-            .iter()
-            .flat_map(|r| r.ops.keys().cloned())
-            .collect();
-        ops.sort();
-        ops.dedup();
-        ops
-    }
-
-    pub fn version_args(&self) -> &str {
-        self.version_args.as_deref().unwrap_or("--version")
-    }
-}
-
-fn parse(text: &str) -> Result<Adapter, String> {
-    let parsed = forge_packs::yaml::parse_strict(text).map_err(|e| e.to_string())?;
-    serde_json::from_value(parsed.value).map_err(|e| e.to_string())
-}
-
-/// Compares versions by their first three numbers (`forge_version_lt`).
-pub fn cmp_version(a: &str, b: &str) -> Ordering {
-    let parts = |v: &str| -> [u64; 3] {
-        let mut out = [0; 3];
-        for (i, p) in v.split('.').take(3).enumerate() {
-            let digits: String = p.chars().take_while(|c| c.is_ascii_digit()).collect();
-            out[i] = digits.parse().unwrap_or(0);
-        }
-        out
-    };
-    parts(a).cmp(&parts(b))
+/// The engine language of an adapter's `engine`.
+pub fn engine_lang(e: &EngineOps) -> Option<forge_engine::Lang> {
+    serde_json::from_value(serde_json::Value::String(e.lang.clone())).ok()
 }
 
 /// The adapter's words with the caller's arguments: `{1}`, `{2}`… by rank, `{args}` the others;
@@ -335,7 +103,7 @@ pub fn opentofu_pick(root: &Path) -> &'static str {
 
 /// The adapter that drives the project's `tool` (its pick's choice).
 pub fn picked(tool: &str, root: &Path, tools: &dyn ToolResolver) -> String {
-    match Adapter::load(tool).and_then(|a| a.pick) {
+    match Adapters::of(root).get(tool).and_then(|a| a.pick) {
         Some(Pick::Opentofu) => opentofu_pick(root).to_string(),
         Some(Pick::KustomizeOrKubectl) => {
             if tools.on_path("kustomize").is_some() {
@@ -367,7 +135,7 @@ pub fn ask_version(cmd: &ToolCmd, args: &str) -> Option<String> {
 /// `--version`; an npm package's `package.json` when the adapter names one), kept while the
 /// executable is unchanged.
 pub fn exe_version(tool: &str, bin: &Path) -> Option<String> {
-    let adapter = Adapter::load(tool);
+    let adapter = Adapter::builtin(tool);
     let args = adapter
         .as_ref()
         .map_or("--version", |a| a.version_args())
@@ -579,20 +347,12 @@ pub fn locate(
     Ok((cmd, v))
 }
 
-/// Whether the project configures `tool` itself for `cwd` (a tool without a config notion: yes).
-pub fn project_configures(tool: &str, cwd: &Path, root: &Path) -> bool {
-    match tool {
-        "ruff" => forge_detect::place::ruff_config(cwd, root),
-        _ => true,
-    }
-}
-
 /// The pinned release Forge runs for a project tool the project does not configure (the
 /// adapter's `fallback`).
 pub fn fallback_pin<'a>(a: &'a Adapter, cwd: &Path, root: &Path) -> Option<&'a str> {
     a.fallback
         .as_deref()
-        .filter(|_| !project_configures(&a.tool, cwd, root))
+        .filter(|_| !forge_detect::place::configures(a, cwd, root))
 }
 
 /// What an operation is where the adapter's fallback runs (the adapter's `fallback_ops`).
@@ -706,12 +466,17 @@ pub fn resolve(tool: &str, op: &str, args: &[String], ctx: &DoCtx<'_>) -> Result
         }
     };
     let name = picked(tool, ctx.root, ctx.tools);
-    let Some(a) = Adapter::load(&name) else {
+    let adapters = Adapters::of(ctx.root);
+    if let Some(e) = adapters.error() {
+        return Err(note(NoteKind::ForgeFailure, e.to_string()));
+    }
+    let Some(a) = adapters.get(&name).filter(|a| a.adapted()) else {
         return Err(note(
             NoteKind::ForgeFailure,
             format!("Forge has no adapter for {name}"),
         ));
     };
+    let a = (*a).clone();
     let op = match fallback_op(&a, op, ctx.cwd, ctx.root) {
         FallbackOp::Runs(op) => op,
         FallbackOp::Not => {
@@ -741,12 +506,7 @@ pub fn resolve(tool: &str, op: &str, args: &[String], ctx: &DoCtx<'_>) -> Result
         }
     };
     let mut args = build_args(&words, args);
-    if name == "ty" {
-        args.extend(ty_level_args(ctx.cwd, ctx.root));
-    }
-    if name == "ruff" {
-        args.extend(ruff_config_args(op, ctx.cwd, ctx.root));
-    }
+    args.extend(own_config_args(&a, op, ctx.cwd, ctx.root));
     Ok(Resolved {
         args,
         adapter: a,
@@ -756,42 +516,72 @@ pub fn resolve(tool: &str, op: &str, args: &[String], ctx: &DoCtx<'_>) -> Result
     })
 }
 
-/// The rule levels Forge's pinned ty is run with: `--error <rule>` for each rule the checker
-/// lists (`FORGE_TY_RULES`), where the project leaves ty to its defaults. A project that
-/// configures ty itself (`ty.toml`, `[tool.ty]`) is the authority on its levels: nothing is
-/// added, and the audit says what its config lacks (§11.2). ty 0.0.86: `ty check --error <RULE>`.
-pub fn ty_level_args(cwd: &Path, root: &Path) -> Vec<String> {
-    let Some(rules) = std::env::var_os(crate::builtins::ENV_TY_RULES) else {
-        return Vec::new();
-    };
-    if forge_detect::place::ty_config(cwd, root).is_some() {
-        return Vec::new();
-    }
-    error_args(rules.to_string_lossy().lines())
+/// The variable that carries, to `forge_do`, the settings Forge's runs of `tool` take where the
+/// project does not configure it (the adapter's `own_config`), one per line; set by the checker.
+pub fn own_config_env(tool: &str) -> String {
+    format!(
+        "FORGE_OWN_CONFIG_{}",
+        tool.to_ascii_uppercase().replace(['-', '.'], "_")
+    )
 }
 
-/// Forge's own ruff config (`FORGE_RUFF_CONFIG`, set by the checker) as `--config` overrides,
-/// for the operations that lint, where the project does not configure ruff itself. A project
-/// that configures ruff is the authority, and the audit says what its config lacks (§11.2).
-pub fn ruff_config_args(op: &str, cwd: &Path, root: &Path) -> Vec<String> {
-    if !(op.starts_with("lint") || op == "fix") || forge_detect::place::ruff_config(cwd, root) {
-        return Vec::new();
-    }
-    let Some(config) = std::env::var_os(crate::builtins::ENV_RUFF_CONFIG) else {
+/// The settings Forge's runs of `a`'s tool take from the active rules' tool targets of it
+/// (`expects`: the codes, sorted and once each; `snippets`: the snippets merged, one setting per
+/// table): none without an `own_config`.
+pub fn own_config_lines<'a>(
+    a: &Adapter,
+    targets: impl IntoIterator<Item = &'a forge_packs::model::ToolTarget>,
+) -> Vec<String> {
+    let Some(oc) = &a.own_config else {
         return Vec::new();
     };
-    let config = config.to_string_lossy();
-    crate::ruff_config::config_args(config.lines().filter(|l| !l.trim().is_empty()))
+    let targets: Vec<&forge_packs::model::ToolTarget> =
+        targets.into_iter().filter(|t| t.tool == a.tool).collect();
+    match oc.from {
+        OwnConfigFrom::Expects => {
+            let set: std::collections::BTreeSet<String> =
+                targets.iter().map(|t| t.expects.clone()).collect();
+            set.into_iter().collect()
+        }
+        OwnConfigFrom::Snippets => {
+            crate::own_config::overrides(oc, targets.iter().map(|t| t.snippet.as_str()))
+        }
+    }
 }
 
-/// `--error <rule>` for each rule.
-pub fn error_args<'a>(rules: impl IntoIterator<Item = &'a str>) -> Vec<String> {
-    rules
+/// `arg <setting>` for each setting.
+pub fn own_config_pairs<'a>(
+    oc: &OwnConfig,
+    lines: impl IntoIterator<Item = &'a str>,
+) -> Vec<String> {
+    lines
         .into_iter()
         .map(str::trim)
-        .filter(|r| !r.is_empty())
-        .flat_map(|r| ["--error".to_string(), r.to_string()])
+        .filter(|l| !l.is_empty())
+        .flat_map(|l| [oc.arg.clone(), l.to_string()])
         .collect()
+}
+
+/// The settings `forge_do` adds to `op` of `a`'s tool where the project does not configure it
+/// (§11.2): what the checker passed for the active rules (`FORGE_OWN_CONFIG_<TOOL>`), for the
+/// operations the adapter's `own_config` names. A project that configures the tool is the
+/// authority, and the audit says what its config lacks.
+pub fn own_config_args(a: &Adapter, op: &str, cwd: &Path, root: &Path) -> Vec<String> {
+    let Some(oc) = &a.own_config else {
+        return Vec::new();
+    };
+    if oc
+        .ops
+        .as_ref()
+        .is_some_and(|ops| !ops.iter().any(|o| o == op))
+        || forge_detect::place::configures(a, cwd, root)
+    {
+        return Vec::new();
+    }
+    let Some(lines) = std::env::var_os(own_config_env(&a.tool)) else {
+        return Vec::new();
+    };
+    own_config_pairs(oc, lines.to_string_lossy().lines())
 }
 
 /// `forge_do <tool> <op> [args]` (§16.1): runs `op` by the installed tool as its adapter says,
@@ -922,12 +712,13 @@ mod tests {
     }
 
     use super::*;
+    use std::cmp::Ordering;
 
     #[test]
     fn every_adapter_loads() {
-        let all = Adapter::all().unwrap();
-        assert_eq!(all.len(), 56);
-        for a in &all {
+        let all = Adapters::builtin().all().unwrap();
+        assert_eq!(all.len(), 57);
+        for a in all.iter().filter(|a| a.tool != "python") {
             assert!(!a.ranges.is_empty(), "{}", a.tool);
             // oldest first, without gaps
             for w in a.ranges.windows(2) {
@@ -943,7 +734,7 @@ mod tests {
                     .unwrap_or_else(|e| panic!("{}: {e}", a.tool));
             }
         }
-        let ruff = Adapter::load("ruff").unwrap();
+        let ruff = Adapter::builtin("ruff").unwrap();
         assert!(ruff.codes.as_ref().unwrap().history.contains_key("ANN001"));
         // an operation the engine settles is one the tool has
         for a in &all {
@@ -957,8 +748,8 @@ mod tests {
 
     #[test]
     fn the_engine_takes_the_changed_code_files_and_prints_as_the_tool() {
-        let e = Adapter::load("tsc").unwrap().engine.unwrap();
-        assert_eq!(e.lang, forge_engine::Lang::Typescript);
+        let e = Adapter::builtin("tsc").unwrap().engine.clone().unwrap();
+        assert_eq!(engine_lang(&e), Some(forge_engine::Lang::Typescript));
         for name in ["a.ts", "b.tsx", "c.mts"] {
             assert!(EngineOps::matches(&e.files, name), "{name}");
         }
@@ -983,14 +774,14 @@ mod tests {
             message: "Type 'string' is not assignable to type 'number'.".into(),
         };
         assert_eq!(
-            e.print(&d),
+            engine_line(&e, &d),
             "src/use.ts(3,14): error TS2322: Type 'string' is not assignable to type 'number'."
         );
     }
 
     #[test]
     fn ranges_and_ops() {
-        let t = Adapter::load("terraform").unwrap();
+        let t = Adapter::builtin("terraform").unwrap();
         assert_eq!(t.lookup("1.5.0", "format"), OpLookup::Args("fmt".into()));
         assert_eq!(
             t.lookup("1.2.0", "format"),
@@ -1004,7 +795,7 @@ mod tests {
                 first: "1.0.0".into()
             }
         );
-        let r = Adapter::load("ruff").unwrap();
+        let r = Adapter::builtin("ruff").unwrap();
         assert_eq!(
             r.lookup("0.1.10", "settings-warnings"),
             OpLookup::Cannot {

@@ -118,8 +118,10 @@ fn sh_quote(s: &str) -> String {
     format!("'{}'", s.replace('\'', "'\\''"))
 }
 
-/// The preamble of a check command: builtins, tool wrappers, the check's id.
-pub fn preamble(rule: &str, tools: &[String]) -> String {
+/// The preamble of a check command: builtins, tool wrappers, the check's id. A project tool
+/// (its adapter's runner) the command names is wrapped, so its name runs the project's own
+/// (`forge_exec_tool`); the other tools a check names run through `forge_do` (§16.1).
+pub fn preamble(rule: &str, tools: &[String], adapters: &forge_packs::adapter::Adapters) -> String {
     let mut out = String::from("IFS='\n'\nset -f\n");
     for n in BUILTIN_NAMES {
         out.push_str(&format!(
@@ -128,17 +130,8 @@ pub fn preamble(rule: &str, tools: &[String]) -> String {
     }
     for t in tools {
         // a POSIX function name has no "-": those tools are run as `forge_exec_tool <name>`
-        if t.contains('-') {
-            continue;
-        }
-        match t.as_str() {
-            "ty" => out.push_str("ty() { forge_ty \"$@\"; }\n"),
-            "terraform" => out.push_str("terraform() { forge_terraform \"$@\"; }\n"),
-            "kustomize" => out.push_str("kustomize() { forge_kustomize \"$@\"; }\n"),
-            t if crate::tools::PROJECT_TOOLS.contains(&t) => {
-                out.push_str(&format!("{t}() {{ forge_exec_tool {t} \"$@\"; }}\n"))
-            }
-            _ => {}
+        if !t.contains('-') && forge_detect::tools::project_tool(adapters, t) {
+            out.push_str(&format!("{t}() {{ forge_exec_tool {t} \"$@\"; }}\n"));
         }
     }
     out.push_str(&format!("c_id={}\n", sh_quote(rule)));
@@ -351,7 +344,11 @@ mod tests {
 
     #[test]
     fn preamble_defines_builtins() {
-        let p = preamble("x/y", &["ruff".into(), "vue-tsc".into()]);
+        let p = preamble(
+            "x/y",
+            &["ruff".into(), "vue-tsc".into()],
+            &forge_packs::adapter::Adapters::builtin(),
+        );
         assert!(p.contains("forge_do() { \"$FORGE_EXE\" internal do \"$@\"; }"));
         assert!(p.contains("ruff() { forge_exec_tool ruff \"$@\"; }"));
         assert!(!p.contains("vue-tsc()"));

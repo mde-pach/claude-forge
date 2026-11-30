@@ -9,19 +9,22 @@
 //!
 //! A pack's id is its directory path; its directory holds `pack.yaml`, `rules/<name>.yaml`
 //! (the rule id is `<pack id>/<name>`), `capabilities/<name>.yaml`, `roles/<name>.yaml` (file
-//! roles, §15.4: names are global) and an optional `init/`. `rules`, `init`, `capabilities`
-//! and `roles` are reserved; any other sub-directory is a child pack (with a pack.yaml, at its
-//! parent's level) or empty. A user-level pack has no `detect`.
+//! roles, §15.4: names are global), `adapters/<tool>.yaml` (tool adapters, §16: [`adapter`])
+//! and an optional `init/`. `rules`, `init`, `capabilities`, `roles` and `adapters` are
+//! reserved; any other sub-directory is a child pack (with a pack.yaml, at its parent's level)
+//! or empty. A user-level pack has no `detect`.
 //!
 //! Local packs add to the built-in ones: a local pack id may not be a built-in pack's id
 //! (an error), and a local pack may require built-in packs. Local rules keep their
 //! semantics: one with the id of an active pack's rule replaces it
 //! ([`PackSet::select_rules`]). Local roles (`.forge/roles/<name>.yaml`) add a role or replace
-//! a pack's.
+//! a pack's; local adapters (`.forge/adapters/<tool>.yaml`) add a tool or replace a pack's
+//! adapter of it.
 //!
 //! Loading parses, validates (`schemas/*.schema.json`, then each target kind's checks) and
 //! lints ([`lint`]); a cache directory, when given, keeps the parsed trees ([`cache`]).
 
+pub mod adapter;
 pub mod cache;
 mod error;
 pub mod glob;
@@ -276,9 +279,12 @@ pub fn load(repo: Option<&Path>, opts: Options) -> Result<PackSet, LoadError> {
         },
     };
     let Some(repo) = repo else {
+        check_audited(&set, &adapter::Adapters::builtin())?;
         set.findings.extend(set_lints(&set));
         return Ok(set);
     };
+    // the local adapters load (and may fail) with the packs; the checker reads them itself
+    let adapters = adapter::Adapters::load(repo)?;
     let (local, local_outcome) = load_local_tree(repo, opts, &set.roles)?;
     set.roles = loader::merge_roles(&set.roles, &local.roles)?;
     for (id, pack) in local.packs {
@@ -311,8 +317,45 @@ pub fn load(repo: Option<&Path>, opts: Options) -> Result<PackSet, LoadError> {
     set.local_capabilities = local.capabilities;
     set.findings.extend(local.findings);
     set.cache.local = Some(local_outcome);
+    check_audited(&set, &adapters)?;
     set.findings.extend(set_lints(&set));
     Ok(set)
+}
+
+/// Every `tool` target names an adapter that audits (§11, §16): a pack's, or the project's.
+fn check_audited(set: &PackSet, adapters: &adapter::Adapters) -> Result<(), LoadError> {
+    let audited: Vec<String> = adapters
+        .entries()
+        .into_iter()
+        .filter(|e| e.audit)
+        .map(|e| e.tool)
+        .collect();
+    let rules = set
+        .packs
+        .values()
+        .flat_map(|p| p.rules.iter().map(move |r| (r, p.source)))
+        .chain(set.local_rules.iter().map(|r| (r, PackSource::Local)));
+    for (rule, source) in rules {
+        for t in &rule.enforce {
+            if let model::Target::Tool(t) = t
+                && !audited.contains(&t.tool)
+            {
+                return Err(LoadError {
+                    file: match source {
+                        PackSource::Builtin => format!("{BUILTIN_PLACE_SHOWN}{}", rule.file),
+                        PackSource::Local => rule.file.clone(),
+                    },
+                    kind: ErrorKind::Rule,
+                    message: format!(
+                        "invalid rule: no adapter audits {} (the tools a tool target audits: {})",
+                        t.tool,
+                        audited.join(", ")
+                    ),
+                });
+            }
+        }
+    }
+    Ok(())
 }
 
 /// The lints across files: capabilities sharing a `relevant` statement.

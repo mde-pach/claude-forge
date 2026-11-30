@@ -657,7 +657,6 @@ dependencies = [
  "forge-packs",
  "forge-render",
  "imara-diff",
- "include_dir",
  "indexmap",
  "libc",
  "regex",

@@ -434,6 +434,16 @@ mod tests {
                 if p.is_dir() {
                     stack.push(p);
                 } else if let Ok(text) = std::fs::read_to_string(&p) {
+                    // an adapter's comments tell its history (the shell functions it replaced);
+                    // its `run_by` names builtins
+                    let text = if d.ends_with("adapters") {
+                        text.lines()
+                            .filter(|l| !l.trim_start().starts_with('#'))
+                            .collect::<Vec<_>>()
+                            .join("\n")
+                    } else {
+                        text
+                    };
                     used.extend(re.find_iter(&text).map(|m| m.as_str().to_string()));
                 }
             }

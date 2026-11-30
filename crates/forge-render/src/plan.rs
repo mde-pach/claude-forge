@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use forge_detect::roles::{RolePattern, Roles};
 use forge_detect::{Activation, PackStatus, ProjectFacts, Site, active_packs};
 use forge_packs::PackSet;
-use forge_packs::model::{AuditedTool, Capability, Disable, Level, ProjectConfig};
+use forge_packs::model::{Capability, Disable, Level, ProjectConfig};
 use serde::Serialize;
 
 use crate::capabilities::{CapabilityOff, select_capabilities};
@@ -122,7 +122,7 @@ pub struct Plan {
     /// The roles' globs, as the lock records them.
     pub role_globs: BTreeMap<String, Vec<String>>,
     /// Where each audited tool's audits run ("" is the root).
-    pub tool_dirs: BTreeMap<AuditedTool, Vec<String>>,
+    pub tool_dirs: BTreeMap<String, Vec<String>>,
     pub rule_set: String,
     /// The active capabilities (§20.2, gate 1), by id.
     pub capabilities: Vec<Capability>,
@@ -338,9 +338,15 @@ pub fn plan(input: &PlanInput) -> Result<Plan, String> {
         })
         .collect();
     let pack_ids: Vec<String> = activation.packs.iter().map(|p| p.id.clone()).collect();
-    let tool_dirs = AuditedTool::ALL
-        .iter()
-        .map(|t| (*t, site.tool_dirs(*t)))
+    let tool_dirs = site
+        .adapters
+        .entries()
+        .into_iter()
+        .filter(|e| e.audit)
+        .map(|e| {
+            let dirs = site.tool_dirs(&e.tool);
+            (e.tool, dirs)
+        })
         .collect();
     Ok(Plan {
         level,

@@ -261,13 +261,15 @@ pub fn config(
     };
     let mut cfg = EngineConfig::new(root, socket);
     if langs.contains(&Lang::Python) {
-        let pin = crate::adapters::Adapter::load("ty").and_then(|a| a.pinned);
-        let ty = pin.as_deref().map(|v| {
-            if download {
-                tools.ensure("ty", v)
+        // the tool the Python server runs (its adapter's `types_engine`), Forge's pinned release
+        let server = crate::adapters::Adapters::of(root).types_engine("python");
+        let ty = server.as_ref().and_then(|a| {
+            let v = a.pinned.as_deref()?;
+            Some(if download {
+                tools.ensure(&a.tool, v)
             } else {
-                tools.pinned("ty", v)
-            }
+                tools.pinned(&a.tool, v)
+            })
         });
         match ty {
             Some(Ok(cmd)) => {
@@ -275,8 +277,11 @@ pub fn config(
                     ty: cmd.argv.clone(),
                     ..PythonConfig::default()
                 };
-                if forge_detect::place::ty_config(root, root).is_none() {
-                    py.rules = crate::checker::ty_rule_levels(rules);
+                if let Some(a) = &server
+                    && !forge_detect::place::configures(a, root, root)
+                {
+                    py.rules =
+                        crate::adapters::own_config_lines(a, crate::checker::tool_targets(rules));
                 }
                 if let Some((python, prefix, sites, version)) = python_env(root) {
                     py.python = Some(python);

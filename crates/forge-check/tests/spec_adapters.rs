@@ -1,5 +1,5 @@
-//! §16 of the specification: the adapter tables are generated from `adapters/*.yaml` as
-//! forge-check loads them (between the `<!-- generated:adapters -->` markers of
+//! §16 of the specification: the adapter tables are generated from the packs'
+//! `adapters/*.yaml` as forge-check loads them (between the `<!-- generated:adapters -->` markers of
 //! `spec/16-tool-adapters.md`), and the behaviours §16 states that need no real tool.
 //!
 //! Regenerate the tables: `FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters`.
@@ -9,7 +9,9 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-use forge_check::adapters::{Adapter, DoCtx, OpLookup, Pick, Runner, resolve, run_do};
+use std::sync::Arc;
+
+use forge_check::adapters::{Adapter, Adapters, DoCtx, OpLookup, Pick, Runner, resolve, run_do};
 use forge_check::tools::{ToolCmd, ToolResolver};
 use forge_core::NoteKind;
 
@@ -84,22 +86,43 @@ fn range_label(r: &forge_check::adapters::Range) -> String {
     }
 }
 
+/// The pack an adapter belongs to (`packs/<pack>/adapters/<tool>.yaml`).
+fn pack(a: &Adapter) -> String {
+    a.file
+        .strip_prefix("packs/")
+        .and_then(|f| f.rsplit_once("/adapters/"))
+        .map(|(p, _)| code(p))
+        .unwrap_or_default()
+}
+
+/// Every built-in adapter.
+fn builtin() -> Vec<Arc<Adapter>> {
+    Adapters::builtin().all().expect("adapters load")
+}
+
 /// The generated part of §16.
-fn render(all: &[Adapter]) -> String {
+fn render(every: &[Arc<Adapter>]) -> String {
+    let all: Vec<&Adapter> = every.iter().map(|a| &**a).filter(|a| a.adapted()).collect();
+    let found: Vec<String> = every
+        .iter()
+        .filter(|a| !a.adapted())
+        .map(|a| format!("{} ({})", code(&a.tool), pack(a)))
+        .collect();
     let mut s = String::new();
     let _ = writeln!(
         s,
-        "<!-- Generated from crates/forge-check/adapters/*.yaml by crates/forge-check/tests/spec_adapters.rs; do not edit. Regenerate: FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters -->\n"
+        "<!-- Generated from packs/**/adapters/*.yaml by crates/forge-check/tests/spec_adapters.rs; do not edit. Regenerate: FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters -->\n"
     );
     let _ = writeln!(
         s,
-        "| Tool | Runs | Version read from | Proven up to | Usage error | Pick |"
+        "| Tool | Pack | Runs | Version read from | Proven up to | Usage error | Pick |"
     );
-    let _ = writeln!(s, "|---|---|---|---|---|---|");
-    for a in all {
+    let _ = writeln!(s, "|---|---|---|---|---|---|---|");
+    for a in &all {
         let _ = writeln!(
             s,
-            "| [{t}](#{t}) | {} | {} | {} | {} | {} |",
+            "| [{t}](#{t}) | {} | {} | {} | {} | {} | {} |",
+            pack(a),
             runner(a),
             version_from(a),
             code(&a.verified),
@@ -108,8 +131,13 @@ fn render(all: &[Adapter]) -> String {
             t = a.tool
         );
     }
-    let _ = writeln!(s, "\n{} adapters.", all.len());
-    for a in all {
+    let _ = writeln!(
+        s,
+        "\n{} adapters. Found and reported without an operation: {}.",
+        all.len(),
+        found.join(", ")
+    );
+    for a in &all {
         let _ = writeln!(s, "\n#### {}\n", a.tool);
         let _ = write!(s, "| Operation |");
         for r in &a.ranges {
@@ -179,8 +207,7 @@ fn render(all: &[Adapter]) -> String {
 
 #[test]
 fn spec_16_tables_are_generated_from_the_adapters() {
-    let all = Adapter::all().expect("adapters load");
-    let body = render(&all);
+    let body = render(&builtin());
     let path = spec_file();
     let text = std::fs::read_to_string(&path).expect("spec/16-tool-adapters.md");
     let (Some(b), Some(e)) = (text.find(BEGIN), text.find(END)) else {
@@ -192,7 +219,7 @@ fn spec_16_tables_are_generated_from_the_adapters() {
             std::fs::write(&path, &want).unwrap();
         } else {
             panic!(
-                "spec/16-tool-adapters.md is out of date with crates/forge-check/adapters. Regenerate: FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters"
+                "spec/16-tool-adapters.md is out of date with the packs' adapters. Regenerate: FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters"
             );
         }
     }
@@ -203,7 +230,7 @@ fn spec_16_tables_are_generated_from_the_adapters() {
 /// adapter has one range, starting at its pin.
 #[test]
 fn ranges_are_consecutive_and_name_every_operation() {
-    for a in Adapter::all().unwrap() {
+    for a in builtin().into_iter().filter(|a| a.adapted()) {
         let ops = a.ops();
         for r in &a.ranges {
             let mut mine: Vec<String> = r.ops.keys().cloned().collect();
@@ -271,7 +298,7 @@ fn load_check(run: &str) -> Result<forge_packs::Loaded, forge_packs::LoadError> 
 
 #[test]
 fn a_check_running_an_adapted_tool_itself_is_rejected() {
-    for a in Adapter::all().unwrap() {
+    for a in builtin().into_iter().filter(|a| a.adapted()) {
         let t = &a.tool;
         // the package managers adapt some commands only; `install` is adapted for each
         let direct = if a.direct.is_some() {
@@ -298,7 +325,7 @@ fn a_check_running_an_adapted_tool_itself_is_rejected() {
     }
     // the loader's patterns are the adapters' own: bun's `direct` counts only its
     // package-manager commands
-    assert!(Adapter::load("bun").unwrap().direct.is_some());
+    assert!(Adapter::builtin("bun").unwrap().direct.is_some());
     load_check("bun --no-install -e 'console.log(1)'").expect("bun as a runtime");
     assert!(load_check("bun add left-pad").is_err());
 }
@@ -600,11 +627,7 @@ fn a_machine_s_ruff_never_stands_for_the_project_s() {
         machine: elsewhere.path().join("ruff"),
         pinned: PathBuf::from("/forge/tools/ruff/0.17.1/bin/ruff"),
     };
-    let a = forge_check::adapters::Adapter::all()
-        .unwrap()
-        .into_iter()
-        .find(|a| a.tool == "ruff")
-        .unwrap();
+    let a = Adapter::builtin("ruff").unwrap();
     let root = d.path().canonicalize().unwrap();
     let (cmd, version) = forge_check::adapters::locate(&a, &tools, &root, &root).unwrap();
     assert_eq!(cmd.bin, tools.pinned);
@@ -630,4 +653,99 @@ fn a_plugins_version_is_asked_each_run() {
     // the plugin removed (another HOME, an uninstall): docker knows no compose command
     std::fs::write(&said, "docker: unknown command: docker compose\n").unwrap();
     assert_eq!(version(), None);
+}
+
+// ---- Adapters as pack data (§16.2): a local pack's, the project's
+
+fn local_adapter(tool: &str, op_args: &str) -> String {
+    format!(
+        "tool: \"{tool}\"\nverified: \"1.0.0\"\nusage: null\nranges:\n  - from: \"1.0.0\"\n    source: \"acme 1.0.0\"\n    ops:\n      \"lint\": \"{op_args}\"\n"
+    )
+}
+
+fn write_files(root: &Path, files: &[(&str, &str)]) {
+    for (p, t) in files {
+        let p = root.join(p);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, t).unwrap();
+    }
+}
+
+/// `forge_do` drives a tool a local pack adapts, and the tool registry knows it.
+#[test]
+fn a_local_packs_adapter_drives_forge_do() {
+    let (d, tools) = fake("1.2.0", "echo \"ran $*\"; exit 3");
+    write_files(
+        d.path(),
+        &[
+            (
+                ".forge/packs/acme/pack.yaml",
+                "id: acme\ndescription: Acme.\nlevel: project\n",
+            ),
+            (
+                ".forge/packs/acme/adapters/acme-lint.yaml",
+                &local_adapter("acme-lint", "check --strict"),
+            ),
+        ],
+    );
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    let o = run_do(
+        "acme-lint",
+        "lint",
+        &args(&["a.txt"]),
+        &do_ctx(d.path(), &tools),
+        &mut out,
+        &mut err,
+    );
+    assert!(o.notes.is_empty(), "{:?}", o.notes);
+    assert_eq!(o.status, 3);
+    assert_eq!(String::from_utf8_lossy(&out), "ran check --strict a.txt\n");
+    let adapters = Adapters::of(d.path());
+    assert_eq!(
+        forge_detect::tools::tools_in_command(&adapters, "forge_do acme-lint lint {files}"),
+        ["acme-lint"]
+    );
+}
+
+/// The project's `.forge/adapters/<tool>.yaml` replaces the pack's adapter of the tool.
+#[test]
+fn a_project_adapter_replaces_the_packs() {
+    let (d, tools) = fake("1.2.0", "exit 0");
+    write_files(
+        d.path(),
+        &[(
+            ".forge/adapters/ruff.yaml",
+            &local_adapter("ruff", "check --mine"),
+        )],
+    );
+    let r = resolve("ruff", "lint", &args(&["a.py"]), &do_ctx(d.path(), &tools)).unwrap();
+    assert_eq!(r.args, args(&["check", "--mine", "a.py"]));
+    assert_eq!(r.adapter.file, ".forge/adapters/ruff.yaml");
+}
+
+/// Local adapters that cannot load leave a note on each run: never a finding, never the
+/// built-in adapter silently.
+#[test]
+fn local_adapters_that_cannot_load_are_a_note() {
+    let (d, tools) = fake("0.17.3", "exit 0");
+    write_files(
+        d.path(),
+        &[(".forge/adapters/ruff.yaml", "tool: \"ruff\"\nranges: 3\n")],
+    );
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    let o = run_do(
+        "ruff",
+        "lint",
+        &args(&["a.py"]),
+        &do_ctx(d.path(), &tools),
+        &mut out,
+        &mut err,
+    );
+    assert_eq!(o.status, 0);
+    assert_eq!(o.notes[0].kind, NoteKind::ForgeFailure);
+    assert!(
+        o.notes[0].text.starts_with(".forge/adapters/ruff.yaml: "),
+        "{}",
+        o.notes[0].text
+    );
 }
