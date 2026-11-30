@@ -82,7 +82,7 @@ When a rule loads, Forge rejects: `where` on a mode other than `forbid` or `advi
 
 ### 15.4 File roles
 
-Rules name the files they are about by **role**: `scope.files: ["@python-tests"]`, `"!@alembic-migrations"`, `when_changed: ["@compose"]`, `forge_role @<role> <path>` in a check command, `module: "@wrangler-types"` in a where spec. Each role has Forge's defaults; the tool's own configuration and `forge.yaml` change them:
+Rules name the files they are about by **role**: `scope.files: ["@python-tests"]`, `"!@alembic-migrations"`, `when_changed: ["@compose"]`, `forge_role @<role> <path>` in a check command, `module: "@wrangler-types"` in a where spec. A role is pack data: its defaults and how the tool's own configuration changes them are a role file; `forge.yaml` changes them again:
 
 ```yaml
 files:
@@ -90,42 +90,117 @@ files:
   env-files: {set: [".env", ".env.local"]}             # replaces the defaults and the tool's config
 ```
 
-- **Effective patterns** are computed when rules are selected (`forge apply`, `forge check`, the hooks' cached selection). `forge status` prints a `Files:` section: each role an active rule names, its patterns with where each comes from (`forge default`, the config file, `forge.yaml`), `; matches no file here` for a role no file matches, and what the tool's config said that Forge could not use (`--json`: `files`). The lock records each role's patterns (`[roles]`, §12); a changed role is drift: `files @<role> changed since the last apply: <patterns>`.
-- **In rules.** `@<role>` in a glob list stands for the role's patterns, its exclusions included; `!@<role>` excludes its files, and a role with exclusions cannot be negated. A role a rule names that Forge does not know rejects the rule when it loads (`invalid rule: unknown file role @<name> (§15.4)`). A rule whose file selection is only roles without a pattern is not enforced and never runs on other files. A where `module` naming a role stands for the modules of the role's files (Python: dotted, without `src.`; TypeScript: the path without its extension); such a role must list files, not globs. In a check command a role is an unquoted `@<role>` word; quoted text (`grep -q '@apply'`) is the command's own.
-- **Defaults from the tool's config** are read only from data files at the repository root, never from code, and replace Forge's defaults for that role. What a config says that is not a repository path (an Alembic package resource `pkg:dir`, a Flyway `classpath:` location) is kept as a note shown under the role, and the defaults stay. Code configs (`vitest.config.*`, `playwright.config.*`, `drizzle.config.*`, `prisma.config.ts`) are never evaluated.
-- `forge.yaml` naming an unknown role, and a cycle between roles, are errors.
+- **Role files.** `packs/<pack>/roles/<name>.yaml` (§5.2), validated against `schemas/role.schema.json`. A role's `name` equals its file name. Names are global, not prefixed by the pack: every pack's roles are known whether the pack is active or not, and a rule may name a role of another pack. Two packs defining one name is an error (`role "<name>" is also defined in <file>; role names are global`). `.forge/roles/<name>.yaml` adds a role or replaces the pack role of its name (§5.6). A role whose `default` names an unknown role is an error.
+
+```yaml
+# packs/python/pytest/roles/python-tests.yaml
+name: python-tests
+description: pytest test files                       # one line
+default: ["**/test_*.py", "**/*_test.py", "**/conftest.py"]   # may be empty; may hold @role and !@role
+config: [part]                                       # optional: patterns from the tool's own config
+```
+
+- **Effective patterns** are computed when rules are selected (`forge apply`, `forge check`, the hooks' cached selection): the patterns of the role's config parts that apply, in order, each with its source; when none applies (or the role has no `config`, or there is no repository), its `default` (source `forge default`). `forge.yaml` `set` replaces them, `add` appends to them (source `forge.yaml`). `forge status` prints a `Files:` section: each role an active rule names, its patterns with where each comes from (`forge default`, the config file, `forge.yaml`), `; matches no file here` for a role no file matches, and what the tool's config said that Forge could not use (`--json`: `files`). The lock records each role's patterns (`[roles]`, §12); a changed role is drift: `files @<role> changed since the last apply: <patterns>`.
+- **In rules.** `@<role>` in a glob list stands for the role's patterns, its exclusions included; `!@<role>` excludes its files, and a role with exclusions cannot be negated. A role a rule names that no pack and no `.forge/roles/` file defines rejects the rule when it loads (`invalid rule: unknown file role @<name> (§15.4)`). A rule whose file selection is only roles without a pattern is not enforced and never runs on other files. A where `module` naming a role stands for the modules of the role's files (Python: dotted, without `src.`; TypeScript: the path without its extension); such a role must list files, not globs. In a check command a role is an unquoted `@<role>` word; quoted text (`grep -q '@apply'`) is the command's own.
+- **The tool's config** is read only from data files (INI, TOML, JSON, text), never evaluated: code configs (`vitest.config.*`, `playwright.config.*`, `drizzle.config.*`, `prisma.config.ts`) give nothing. What a config says that is not a repository path (an Alembic package resource `pkg:dir`, a Flyway `classpath:` location) is a note shown under the role.
+- `forge.yaml` naming an unknown role (`forge.yaml: files: unknown file role "<name>" (known: …)`), and a cycle between roles, are errors.
 - Patterns are globs: `**` spans directories, `*` and `?` one segment, `[0-9]` and `[!x]` one character, `{a,b}` alternatives.
 
-| Role | Defaults | From the tool's config |
+**Config parts.** Forge knows no tool: a part says where to read and what to make of it.
+
+| Part key | Meaning |
+|---|---|
+| `from: [source]` | the first source found is read; its file is the patterns' source. No `from` and no `nearest`: a static part, source `forge default`, that always applies |
+| `values: {name: value}` | values read from the source, `{name}` in `patterns` |
+| `patterns: [template]` | `{name}` is replaced by the value; a list value gives one pattern per item, the first value in the template outermost; an empty path segment collapses (`"{dir}/**"` with `dir` "" is `**`). `{x}` that is not a value of the part is text (`*.{ts,tsx}`) |
+| `when: [name]` | the part applies only when one of these values was read non-empty (before its `default`) |
+| `unless: [name]` | the part does not apply when one of these values' keys is in the source |
+| `otherwise: [glob]` | the patterns (source `forge default`) when the part does not apply |
+| `each: {files, matches?, values, when?, patterns}` | reads each file in turn: `files` are templates of the part's values, globs over the repository's files (an entry without wildcards names one file), `matches` a regular expression the path must match; each file's text is the source of `values`, and gives patterns whose source is that file |
+| `nearest: {file, skip, json, equals}` | every file named `file` outside `skip` directories is a manifest; one whose JSON key `json` equals `equals` selects its directory: each template with `{dir}` is given for it, and negated for each manifest below it that does not. Templates without `{dir}` are given once; the source is `file` |
+
+A part applies when its source is found, no value with `invalid: fail` failed, `when` and `unless` allow it, and every value its templates use is present (or defaulted). An applying part may give no pattern.
+
+| Source | Found when | Read as |
 |---|---|---|
-| `adr` | `docs/adr/**`, `doc/adr/**`, `docs/decisions/**` | adr-tools `.adr-dir` + `/**` |
-| `alembic-migrations` | `alembic/versions/**`, `migrations/versions/**` | `alembic.ini` `[alembic]` (else `pyproject.toml` `[tool.alembic]`): `version_locations` + `/**` (split as `path_separator` says), else `script_location` + `/versions/**` |
-| `angular-tsconfig` | `**/tsconfig.app.json` | `angular.json`: each project's `architect` (or `targets`) `build.options.tsConfig` |
-| `better-auth-config` | the auth CLI's search paths: `{,src/,app/}{,lib/server/,server/auth/,server/,auth/,lib/,utils/}{auth,auth/index}{.ts,.tsx,.js,.jsx,.server.js,.server.ts}` | — |
-| `build-artifacts` | `**/node_modules/**`, `**/__pycache__/**`, `**/*.pyc`, `**/.next/**`, `**/.nuxt/**`, `**/.svelte-kit/**`, `**/.turbo/**`, `**/.coverage`, `**/.DS_Store` | — |
-| `compose` | `**/compose*.yaml`, `**/compose*.yml`, `**/docker-compose*.yaml`, `**/docker-compose*.yml` | — |
-| `django-migrations` | `**/migrations/[0-9]*.py` | — |
-| `django-settings` | `**/settings.py`, `**/settings/*.py` | pytest-django `DJANGO_SETTINGS_MODULE` in the pytest options (`a.b` → `a/b.py`, `a/b/*.py`) |
-| `django-templates` | `**/templates/**/*.html`, `**/templates/**/*.txt` | — |
-| `dockerfile` | `**/Dockerfile`, `**/Dockerfile.*`, `**/*.Dockerfile`, `**/Containerfile`, `!**/*.dockerignore` | — |
-| `docs` | `docs/**/*.{md,mdx,rst}`, `doc/**/*.{md,mdx,rst}`, `README*` | — |
-| `drizzle-migrations` | `drizzle/**` | — (code config) |
-| `e2e-tests` | `e2e/**`, `tests/e2e/**` | — (code config) |
-| `env-files` | `**/.env`, `**/.env.*`, `!@env-template` | — |
-| `env-template` | `**/.env.example`, `**/.env.sample`, `**/.env.template`, `**/.env.dist` | — |
-| `esm-modules` | `**/*.mts`, `**/*.mjs` | plus `<dir>/**/*.{ts,tsx,js,jsx}` for each `package.json` with `"type": "module"`, less those under a nested `package.json` without it |
-| `generated-clients` | none | each `generator` block's `output` in the Prisma schema (relative to it) + `/**` |
-| `gunicorn-config` | `**/gunicorn.conf.py` | — |
-| `lockfiles` | `uv.lock`, `bun.lock`, `bun.lockb`, `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock` | — |
-| `nextjs-public-endpoints` | none: set it in `forge.yaml` (Server Action files and route handlers that need no session, such as a newsletter sign-up) | — |
-| `prisma-migrations` | `prisma/migrations/**` | `package.json` `prisma.schema` (its directory) + `/migrations/**` |
-| `procfile` | `Procfile`, `Procfile.*` | — |
-| `python-tests` | `**/test_*.py`, `**/*_test.py`, `**/conftest.py` | pytest `testpaths` × `python_files` (default `test_*.py`, `*_test.py`), plus `**/conftest.py`; the options come from the first of `pytest.ini` `[pytest]`, `pyproject.toml` `[tool.pytest]` / `[tool.pytest.ini_options]`, `tox.ini` `[pytest]`, `setup.cfg` `[tool:pytest]` |
-| `sql-migrations` | `db/migration/**/*.sql` (Flyway), `supabase/migrations/*.sql`, `db/migrations/*.sql` | Flyway `flyway.locations` `filesystem:` directories + `/**/*.sql` (`flyway.conf`, `conf/flyway.conf`, else `flyway.toml`) replace Flyway's default; with `sqitch.plan`, `deploy/**/*.sql` under `sqitch.conf` `core.top_dir`; with `atlas.hcl`, each `dir = "file://…"` + `/*.sql` (default `migrations/*.sql`) |
-| `ts-tests` | `**/*.{test,spec}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}`, `**/__tests__/**` | — (code config) |
-| `typeorm-datasource` | none: set it in `forge.yaml` | — (code config) |
-| `wrangler-config` | `**/wrangler.toml`, `**/wrangler.json`, `**/wrangler.jsonc` | — |
-| `wrangler-types` | `worker-configuration.d.ts` | — (a CLI argument) |
+| `{file, ini: <section>}` | the file has the section (`even_empty: true`: the file exists) | the section's keys (continuation lines joined with a space) |
+| `{file, toml: <key>}`, `{file, json: <key>}` | the dotted key is present (`is: string \| list \| table`: and is of that kind); a list of keys: one of them is a table | its value; a list of keys: the tables merged in order, later keys winning |
+| `{file, text: true}` | the file exists | its text |
+| `{file, regex: <re>}` | the regular expression matches the text | the first match's group 1 |
+| `{exists: <path>}` | the path exists | the path |
+
+A value reads its part's source, or its own (`from: source`). Then, in order:
+
+| Value key | Meaning |
+|---|---|
+| `key` | dotted key in the source: `*` is every entry, `a\|b` the first of them present. None: the source itself |
+| `regex: re \| [re, …]` | in the text: group 1 of every match of the first, then within each the first match of each next one |
+| `list: true` | an array's strings, or a string split by `split` (default: whitespace); otherwise the first string |
+| `split: {sep \| by, map, other, default, in}` | the separator (`whitespace`: any run of it), or the one `map` gives for the source's `by` key (`default` when absent, `other` when not in `map`); with `in`, only for those source files |
+| `skip_empty: true` | items are trimmed; blank ones are dropped |
+| `matches: re` | an item must match, else it is invalid |
+| `strip_prefix: s` | an item must start with `s`, which is removed, else it is invalid |
+| `module_path: true` | `a.b` → `a/b` |
+| `path: repo \| file` | a path in the repository, relative to it or to the source file's directory (`./x/` and `%(here)s/x` → `x`); an absolute path, a drive, `%(…)` or one leaving the repository is invalid |
+| `dirname_if: re` | a path matching it becomes its directory |
+| `nonempty: true` | an empty item is dropped |
+| `default: s \| [s]` | the value when absent or an empty list |
+| `invalid: drop \| fail` | an invalid item is dropped (the default), or the part does not apply |
+| `note: template` | the note an invalid item gives: `{source}`, `{value}` (the item as read, JSON), `{raw}` (the whole value as read, JSON); with `fail`, once |
+
+```yaml
+# packs/python/sqlalchemy/alembic/roles/alembic-migrations.yaml
+config:
+  - from: [{file: alembic.ini, ini: alembic}, {file: pyproject.toml, toml: tool.alembic}]
+    values:
+      versions:
+        key: version_locations
+        list: true
+        split: {by: path_separator|version_path_separator, default: space, map: {space: whitespace, os: whitespace, colon: ":", semicolon: ";", newline: "\n"}, other: ",", in: [alembic.ini]}
+        path: repo
+        invalid: fail
+        note: "{source}: version_locations {raw} is not a path in the repository"
+    patterns: ["{versions}/**"]
+  - from: [{file: alembic.ini, ini: alembic}, {file: pyproject.toml, toml: tool.alembic}]
+    values:
+      versions: {key: version_locations}
+      script: {key: script_location, matches: '^(?s:%\(here\)s.*|[^:]*)$', path: repo, invalid: fail, note: "…"}
+    unless: [versions]
+    patterns: ["{script}/versions/**"]
+```
+
+The built-in roles:
+
+| Role | Pack | Defaults | From the tool's config |
+|---|---|---|---|
+| `adr` | `docs` | `docs/adr/**`, `doc/adr/**`, `docs/decisions/**` | adr-tools `.adr-dir` + `/**` |
+| `alembic-migrations` | `python/sqlalchemy/alembic` | `alembic/versions/**`, `migrations/versions/**` | `alembic.ini` `[alembic]` (else `pyproject.toml` `[tool.alembic]`): `version_locations` + `/**` (split as `path_separator` says), else `script_location` + `/versions/**` |
+| `angular-tsconfig` | `typescript/angular` | `**/tsconfig.app.json` | `angular.json`: each project's `architect` (or `targets`) `build.options.tsConfig` |
+| `better-auth-config` | `typescript/better-auth` | the auth CLI's search paths: `{,src/,app/}{,lib/server/,server/auth/,server/,auth/,lib/,utils/}{auth,auth/index}{.ts,.tsx,.js,.jsx,.server.js,.server.ts}` | — |
+| `build-artifacts` | `code` | `**/node_modules/**`, `**/__pycache__/**`, `**/*.pyc`, `**/.next/**`, `**/.nuxt/**`, `**/.svelte-kit/**`, `**/.turbo/**`, `**/.coverage`, `**/.DS_Store` | — |
+| `compose` | `docker/compose` | `**/compose*.yaml`, `**/compose*.yml`, `**/docker-compose*.yaml`, `**/docker-compose*.yml` | — |
+| `django-migrations` | `python/django` | `**/migrations/[0-9]*.py` | — |
+| `django-settings` | `python/django` | `**/settings.py`, `**/settings/*.py` | pytest-django `DJANGO_SETTINGS_MODULE` in the pytest options (`a.b` → `a/b.py`, `a/b/*.py`) |
+| `django-templates` | `python/django` | `**/templates/**/*.html`, `**/templates/**/*.txt` | — |
+| `dockerfile` | `docker` | `**/Dockerfile`, `**/Dockerfile.*`, `**/*.Dockerfile`, `**/Containerfile`, `!**/*.dockerignore` | — |
+| `docs` | `docs` | `docs/**/*.{md,mdx,rst}`, `doc/**/*.{md,mdx,rst}`, `README*` | — |
+| `drizzle-migrations` | `typescript/drizzle` | `drizzle/**` | — (code config) |
+| `e2e-tests` | `typescript` | `e2e/**`, `tests/e2e/**` | — (code config) |
+| `env-files` | `code` | `**/.env`, `**/.env.*`, `!@env-template` | — |
+| `env-template` | `code` | `**/.env.example`, `**/.env.sample`, `**/.env.template`, `**/.env.dist` | — |
+| `esm-modules` | `typescript` | `**/*.mts`, `**/*.mjs` | plus `<dir>/**/*.{ts,tsx,js,jsx}` for each `package.json` with `"type": "module"`, less those under a nested `package.json` without it (`nearest`) |
+| `generated-clients` | `typescript/prisma` | none | each `generator` block's `output` in the Prisma schema (`package.json` `prisma.schema`, a file or the `.prisma` files of a directory; else `prisma/schema.prisma`, `schema.prisma`), relative to it, + `/**` |
+| `gunicorn-config` | `python` | `**/gunicorn.conf.py` | — |
+| `lockfiles` | `code` | `uv.lock`, `bun.lock`, `bun.lockb`, `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock` | — |
+| `nextjs-public-endpoints` | `typescript/nextjs` | none: set it in `forge.yaml` (Server Action files and route handlers that need no session, such as a newsletter sign-up) | — |
+| `prisma-migrations` | `typescript/prisma` | `prisma/migrations/**` | `package.json` `prisma.schema` (its directory) + `/migrations/**` |
+| `procfile` | `code` | `Procfile`, `Procfile.*` | — |
+| `python-tests` | `python/pytest` | `**/test_*.py`, `**/*_test.py`, `**/conftest.py` | pytest `testpaths` × `python_files` (default `test_*.py`, `*_test.py`), plus `**/conftest.py`; the options come from the first of `pytest.ini` `[pytest]` (even empty), `pyproject.toml` `[tool.pytest]` / `[tool.pytest.ini_options]`, `tox.ini` `[pytest]`, `setup.cfg` `[tool:pytest]` |
+| `sql-migrations` | `sql` | `db/migration/**/*.sql` (Flyway), `supabase/migrations/*.sql`, `db/migrations/*.sql` | Flyway `flyway.locations` `filesystem:` directories + `/**/*.sql` (`flyway.conf`, `conf/flyway.conf`, else `flyway.toml`) replace Flyway's default; with `sqitch.plan`, `deploy/**/*.sql` under `sqitch.conf` `core.top_dir`; with `atlas.hcl`, each `dir = "file://…"` + `/*.sql` (default `migrations/*.sql`) |
+| `ts-tests` | `typescript` | `**/*.{test,spec}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}`, `**/__tests__/**` | — (code config) |
+| `typeorm-datasource` | `typescript/typeorm` | none: set it in `forge.yaml` | — (code config) |
+| `wrangler-config` | `typescript/cloudflare-workers` | `**/wrangler.toml`, `**/wrangler.json`, `**/wrangler.jsonc` | — |
+| `wrangler-types` | `typescript/cloudflare-workers` | `worker-configuration.d.ts` | — (a CLI argument) |
 
 ### 15.5 The edit-time typecheck
 
@@ -180,6 +255,6 @@ The check prints the answer as the tool would (the adapter's `line`) and marks i
 - 15.1 schema and failure rules: `crates/forge-engine/tests/spec_engine.rs` (`where_conditions_are_checked_when_rules_load`, `judge_drops_what_it_cannot_confirm_and_says_so`, `a_project_without_its_typescript_is_unchecked_never_passed`), `crates/forge-engine/src/spec.rs` (unit: `where` parses; module prefixes by whole segments; `unknown: match`), `crates/forge-engine/src/lib.rs` (unit: failures are notes). Semantics on real servers: `crates/forge-engine/tests/engine.rs` (`python_engine` with ty and SQLAlchemy: aliases, `sessionmaker()`, subclasses, `Any`, `not`, a keyword name unchecked; `typescript_5_engine`, `typescript_6_engine`, `typescript_7_engine`: intersections, `Map` look-alikes, declared names, deprecated uses), each skipped with a printed reason when uv or bun is missing; `crates/forge-engine/src/python.rs`, `tsscan.rs` (unit: bindings).
 - 15.2: `crates/forge-engine/tests/engine.rs` (the server per TypeScript major). `crates/forge-check/tests/engine_config.rs` (`untyped-packages`: `any` and the default list the environment's untyped package, `source` lists nothing; a fake ty). (no test: the list against a real ty; `crates/forge-helpers/src/untyped.rs` has a unit test of a site's modules.)
 - 15.3: `crates/forge-check/tests/engine_config.rs` (a typecheck alone gets an engine, no note when it cannot), `crates/forge-cli/tests/engine_typecheck.rs` (a session whose only typed rule is a typecheck gets an engine whose edit-time typecheck reports the added error; skipped without uvx), `crates/forge-engine/tests/daemon.rs` (a server that cannot start is a note; sessions and idle exit; another `want` replaces the daemon), `crates/forge-engine/tests/spec_engine.rs` (`a_dependency_file_change_restarts_the_servers_and_a_source_change_does_not`, `one_daemon_per_socket`, `json_lines_several_requests_per_connection`, `the_daemon_exits_when_its_repository_disappears`), `crates/forge-engine/src/lib.rs` (unit: long socket paths).
-- 15.4: `crates/forge-detect/tests/spec_roles.rs` (every config reader, `forge.yaml` add and set, unknown roles and cycles, roles in rules, empty roles, quoted `@` words, where modules, unknown roles at load), `crates/forge-detect/src/roles.rs` (unit), `crates/forge-packs/src/roles.rs` (unit). (no test: the `Files:` section of `forge status` and role drift in `forge diff`.)
+- 15.4: `crates/forge-detect/tests/spec_roles.rs` (every built-in role's config, each part, source and value key of the config vocabulary, `forge.yaml` add and set, unknown roles and cycles, roles in rules, empty roles, quoted `@` words, where modules, unknown roles at load), `crates/forge-packs/tests/roles.rs` (the built-in roles and their packs, names equal to files, one name in two packs, invalid role files, a local role replacing a pack's, a local rule naming a local role), `crates/forge-detect/src/roles.rs` (unit), `crates/forge-packs/src/roles.rs` (unit). (no test: the `Files:` section of `forge status` and role drift in `forge diff`.)
 - 15.5: `crates/forge-engine/tests/engine.rs` (`python_engine`: only the error the edit added), `crates/forge-engine/src/diag.rs` (unit). The hook's output: §8's tests.
 - 15.6, 15.7: `crates/forge-engine/tests/engine.rs` (declared and deprecated cases per language).

@@ -12,7 +12,7 @@ Each chapter ends with a **Tests** list. The table gathers them: the test files 
 | §2 | [Stack and platform](spec/02-stack-and-platform.md) | `forge-cli/tests/{apply,spec_cli}.rs` (Claude Code gate); `forge-launcher/tests/hook_shells.rs`; `forge-tools/src/{platform,catalog}.rs` (unit) |
 | §3 | [Forge CLI](spec/03-forge-cli.md) | `forge-cli/tests/{apply,spec_cli,e2e,forge_test}.rs`; `forge-launcher/tests/{exec,lock_differential}.rs`; `forge-launcher/src/{lib,note,policy,lock}.rs` (unit); `forge-home/src/lib.rs` (unit) |
 | §4 | [Ownership and layout](spec/04-ownership.md) | `forge-cli/tests/{apply,spec_cli}.rs`; `forge-render/src/{settings,precommit}.rs` (unit); `forge-home/src/lib.rs` (unit) |
-| §5 | [Inputs](spec/05-inputs.md) | `forge-packs/tests/{loading,schemas,lints}.rs`; `forge-detect/tests/spec_inputs.rs`; `forge-detect/src/*.rs` (unit); `forge-render/tests/{context,builtin_context}.rs`; `forge-cli/tests/spec_cli.rs` |
+| §5 | [Inputs](spec/05-inputs.md) | `forge-packs/tests/{loading,schemas,lints,roles}.rs`; `forge-detect/tests/spec_inputs.rs`; `forge-detect/src/*.rs` (unit); `forge-render/tests/{context,builtin_context}.rs`; `forge-cli/tests/spec_cli.rs` |
 | §6 | [Rules](spec/06-rules.md) | `forge-packs/tests/{loading,schemas,lints}.rs`; `forge-check/tests/{spec_rules,spec_check,pack_examples}.rs`; `forge-guard/tests/{corpus,examples}.rs`; `forge-cli/src/check.rs` (unit); builtins: `forge-builtins-{code,data,infra}/tests/*` |
 | §7 | [Generated output](spec/07-generated-output.md) | `forge-cli/tests/{apply,spec_cli}.rs` (snapshots in `forge-cli/tests/snapshots/`); `forge-render/tests/{context,builtin_context}.rs`; `forge-render/src/{hooks,settings,precommit}.rs` (unit); `forge-launcher/tests/hook_shells.rs`; `forge-hooks/tests/spec_hooks.rs` |
 | §8 | [Hooks](spec/08-hooks.md) | `forge-hooks/tests/{events,spec_hooks}.rs`; `forge-cli/tests/hook.rs` (applied sample, budgets); `forge-check/tests/change_set.rs`; `forge-hooks/src/*.rs` (unit) |
@@ -22,7 +22,7 @@ Each chapter ends with a **Tests** list. The table gathers them: the test files 
 | §12 | [Lock](spec/12-lock.md) | `forge-render/src/lock.rs` (unit); `forge-launcher/src/lock.rs` (unit); `forge-launcher/tests/lock_differential.rs`; `forge-cli/tests/{apply,spec_cli}.rs` |
 | §13 | [Packs and rules](spec/13-packs-and-rules/README.md) | `forge-packs/tests/spec_tables.rs` (the tables, kept in sync); the pack-example tests of §14.1 (the rules) |
 | §14 | [Acceptance tests](spec/14-acceptance-tests.md) | the suite itself |
-| §15 | [Code questions](spec/15-code-questions.md) | `forge-engine/tests/{engine,daemon,spec_engine}.rs`; `forge-detect/tests/spec_roles.rs` |
+| §15 | [Code questions](spec/15-code-questions.md) | `forge-engine/tests/{engine,daemon,spec_engine}.rs`; `forge-detect/tests/spec_roles.rs`; `forge-packs/tests/roles.rs` (§15.4: roles as pack data) |
 | §16 | [Tool adapters](spec/16-tool-adapters.md) | `forge-check/tests/spec_adapters.rs` (the tables, kept in sync, and adapter behaviour); `forge-check/src/adapters.rs` (unit); `forge-cli/tests/check.rs` |
 | §17 | [Tool provisioning](spec/17-tool-provisioning.md) | `forge-tools/tests/{provision,env_file,spec_pins}.rs`; `forge-tools/tests/network.rs` (opt-in); `forge-tools/src/*.rs` (unit) |
 | §18 | [Distribution](spec/18-distribution.md) | `forge-tools/tests/{install_sh,npm_package,forge_fetch}.rs` |

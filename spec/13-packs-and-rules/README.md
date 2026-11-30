@@ -13,7 +13,7 @@ Only the text outside the generated markers of this file is written by hand.
 - One file per root pack. Headings are pack ids, in tree order: a pack, then its children. A rule sits under the pack whose `rules/` directory holds it; its id is `<pack id>/<file name>`.
 - **Detected by** renders the pack's `detect` (§5.1): any one of the listed facts detects it. A child pack is active only where its parent is active and it is detected itself. A pack with no `detect` is active only when `forge.yaml` adds it or an active pack requires it. User-level packs are not detected: `forge apply --user` installs them.
 - **Context** lists the pack's context items (§5.1): the text the agent reads in `.claude/rules/forge-*.md` while the pack is active, each with its condition (`when`) when it has one. An item with an `id` is rendered once even when several active packs carry it.
-- **Scope** is the rule's `scope`: its language and, when given, its file globs (`@role` names a file role, §15.4).
+- **Scope** is the rule's `scope`: its language and, when given, its file globs (`@role` names a file role, §15.4). File roles are a pack's `roles/<name>.yaml` files; a rule may name the role of any pack, active or not. §15.4 lists the built-in roles with their packs.
 - **Enforced by** lists the rule's targets in order (§6.2):
   - `tool <tool> <code>`: an audit of the project's own tool config (§11).
   - `ast-grep <mode>`: an ast-grep rule run by the checker; `where` conditions are answered by the types engine (§15).
