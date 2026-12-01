@@ -246,7 +246,7 @@ enforce:
 
 ### 6.4 Builtins
 
-A check command calls Forge's builtins as shell functions named `forge_<name>` (`forge_do`, `forge_helper`, `forge_once`, `forge_advise`, `forge_role`, `forge_hadolint`, …). The checker runs each command with `sh -c` after a preamble that:
+A check command calls Forge's builtins as shell functions named `forge_<name>` (`forge_do`, `forge_helper`, `forge_once`, `forge_advise`, `forge_role`, `forge_tflint`, …). The checker runs each command with `sh -c` after a preamble that:
 
 - sets `IFS` to a newline and turns off globbing (`set -f`);
 - defines each builtin as `forge_<name>() { "$FORGE_EXE" internal <name> "$@"; }`, where `FORGE_EXE` is the running Forge executable;
@@ -263,8 +263,8 @@ A check command calls Forge's builtins as shell functions named `forge_<name>` (
 - Notes for the person: JSON lines appended to the `FORGE_NOTES` file, never on stdout.
 - Exit status: 0 when nothing fails, 1 when a finding fails the check. A builtin whose findings are all advice marks the check as advice (§10.7) and prints them without the `Advice: ` prefix, which the checker writes.
 - A builtin that compared the tree with its base itself, so that its findings are the change's wherever they are (`forge_condor`: a function whose last caller the change removed is in a file it did not touch; `forge_trivy_config`: a misconfiguration in an unchanged file of a changed directory), creates the `FORGE_ATTRIBUTED` file: the checker takes its findings as they are (§10.4).
-- A finding whose text equals one of the rule's accepted changes is dropped. In the OpenAPI builtins, what the agent reads about accepting a finding (`Restore it, or ask the user to accept this change.`) ends each finding's text: a line of its own would name no location, and attribution keeps only the lines naming one (§10.4). A `keys` check (`forge_keys`, §6.2) compares with the base itself, so it says its `hint` once, on a line of its own.
-- A per-file tool's builtin (`forge_zizmor`, `forge_kube_linter`) checks the check's files in a change: when only a `when_changed` file changed, it has nothing of its own to check (with `--all`, every in-scope file).
+- A finding whose text equals one of the rule's accepted changes is dropped. In a reader with a `hint` (§16.5: oasdiff's, `Restore what clients rely on, or ask the user to accept the break.`), what the agent reads about accepting a finding ends each finding's text: a line of its own would name no location, and attribution keeps only the lines naming one (§10.4). A `keys` check (`forge_keys`, §6.2) compares with the base itself, so it says its `hint` once, on a line of its own.
+- A per-file tool's reader (`files: change`, §16.5: zizmor's, kube-linter's) checks the check's files in a change: when only a `when_changed` file changed, it has nothing of its own to check (with `--all`, every in-scope file).
 - A builtin that cannot run (a missing tool, a failure of Forge itself) writes a note and exits 0: Forge's own problems never fail a check. A builtin name no crate registered writes the note `not enforced: forge_<name> is not available yet in this Forge` and exits 0.
 
 A line of a check's output that starts with `forge:` is taken as a note for the person, never as a finding.
@@ -273,20 +273,19 @@ A line of a check's output that starts with `forge:` is taken as a note for the 
 
 | Data | Read by | Packs |
 |---|---|---|
-| `squawk` | `forge_squawk_*`, `forge_drizzle_squawk`: the blocking rules; whether a plain-SQL tool targets Postgres (`path`, `when` files, `lines`) | `sql` |
-| `sqlfluff` | `forge_sqlfluff`: where a project configures it | `sql` |
+| `squawk` | Squawk's reader (§16.5, `keep: squawk.blocking`): the blocking rules; `forge_squawk_role`: whether a plain-SQL tool targets Postgres (`path`, `when` files, `lines`) | `sql` |
 | `alembic` | `forge_alembic_batch`: the operations SQLite cannot ALTER | `python/sqlalchemy/alembic` |
 | `condor` | `forge_condor`: the kinds that are code, the roles not scanned, the config tables, the names a framework calls, the kinds left to another rule's tool | `python` |
 | `lock` | `forge_uv_lock`, `forge_js_lock <tool>`, `forge_lockfile_updated`, `forge_large_files`: each package manager's lock files, the one it creates, its manifest, its command; `rank`, `install`, `kept_by` | `python/uv`, `typescript/{npm,pnpm,yarn,bun}` |
 | `depcruise` | `forge_depcruise`: its config files, the root scripts' extensions | `typescript/dependency-cruiser` |
-| `gitleaks` | `forge_gitleaks`: Forge's gitleaks config | `secrets` |
+| `gitleaks` | gitleaks' reader (§16.5, `writes: {config: {data: gitleaks.config}}`): Forge's gitleaks config | `secrets` |
 | `credential_files` | `forge_credential_files <@role>`: a config line giving a credential a literal value (`.npmrc`) | `typescript/npm` |
 | `artifacts`, `generated_edits` | `forge_artifacts`: the marker files; `forge_generated_edits`: the header pattern | `git` |
 | `docker`, `docker_installs` | the Dockerfile builtins: non-root images, secret names, the `.dockerignore` line; each package manager's install commands (`installs`, `except`, `unlocked`) | `docker`; `typescript/{npm,pnpm,yarn,bun}`, `python/{uv,pip}` |
-| `tflint`, `kubeconform`, `actionlint`, `openapi_sync` | Forge's tflint config and rulesets; kubeconform's schema locations; the actionlint configs and blocks kept; the OpenAPI client generators | `terraform`, `kubernetes/helm`, `github-actions`, `typescript/openapi` |
+| `tflint`, `kubeconform`, `openapi_sync` | Forge's tflint config and rulesets; kubeconform's schema locations; the OpenAPI client generators | `terraform`, `kubernetes/helm`, `typescript/openapi` |
 | `pytest` | `forge apply`'s pytest setup: where pytest reads its settings (`config`: `file`, `section` or `table`, `always`), in its order | `python/pytest` |
 
-The dependency sections of a package.json the helpers read are the ecosystem data's (§5.3), and `forge_model_ids` reads `packs/ai-models/models.tsv`. What a config file's settings must say (the cooldowns, the install-script approvals, the config ratchets) is not builtin data: it is the rules' `keys` targets (§6.2).
+The dependency sections of a package.json the helpers read are the ecosystem data's (§5.3), and `forge_model_ids` reads `packs/ai-models/models.tsv`. What a config file's settings must say (the cooldowns, the install-script approvals, the config ratchets) is not builtin data: it is the rules' `keys` targets (§6.2). How a tool's output becomes findings (its arguments, Forge's own config for it, its line formats, the codes kept, its messages) is not builtin data either: it is the tool's adapter's `findings` (§16.5); a reader names builtin data only for a text or a list a project may replace (`gitleaks.config`, `squawk.blocking`).
 
 ### 6.5 Examples
 
