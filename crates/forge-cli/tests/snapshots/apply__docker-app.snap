@@ -229,7 +229,7 @@ Keystores, private keys and auth files (`*.p12`, `*.pfx`, `*.jks`, `*.key`, `id_
 # Generated file: do not edit.
 forge = "<forge version>"
 claude_code_min = "2.1.295"
-rule_set = "abdbd4b3228ee1be732b456a0c34f1d221a2e218f76827801a6064feda0b3515"
+rule_set = "b135929d56d4cfa8ce6d7b6d41055fa8495c6b24ca4a5d4445a06a149276d72d"
 
 [rules]
 "code/no-debug-tags-left" = "8979498f322478ae394c2dd584ba35d5e8b6b6f4d939857c8c6e9c056b95d14a"
@@ -281,7 +281,7 @@ rule_set = "abdbd4b3228ee1be732b456a0c34f1d221a2e218f76827801a6064feda0b3515"
 "python/aware-datetime" = "10f327faa8c075c17454cc4eee7e935efc299a89db7c18a416d2202f84c2ea9b"
 "python/boolean-trap" = "d9aac5a0f8817ec487ccd27b0a0edbc513e4aab7e63f0f26b347448eb8bbf8f7"
 "python/config-files" = "43d72c29bbb6c2457b962447e8953da4daf3986ab77cc7b8dc05d2a96d199525"
-"python/config-ratchet" = "5b7201be8b4a77847d1b3d156e21d0f2c3e312a299f0b481cf2b917924f61af2"
+"python/config-ratchet" = "7707e3ff2f214450e9d3d34e5267cfbf30be9b46a8e6e86c506f152180481d91"
 "python/contextmanager-finally" = "4c7f966205ad9317c478863b230de79f1107f827888cd78038514d5d828b6c55"
 "python/decimal-from-str" = "04cdc6805137a3a06a27ea45cdafc7b5c1cc59ff8a534773cc689bfa73c4e262"
 "python/env-example" = "70bc13dac7abe9a9697eebff9847282216bd4692cfe44654aaff0356942de6ac"

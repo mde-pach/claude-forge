@@ -101,7 +101,7 @@ pub fn could_not_run(rule: &str, why: impl Into<String>) -> Note {
     Note::new(NoteKind::ForgeFailure, why).for_rule(rule)
 }
 
-/// A helper's arguments without the script name a pack wrote (`ratchet.py`, `pm_policy.mjs`).
+/// A helper's arguments without the script name a pack wrote (`new_deps.py`, `pm_policy.mjs`).
 pub fn strip_script(args: &[String]) -> (Option<Lang>, &[String]) {
     match args.first().map(String::as_str) {
         Some(a) if a.ends_with(".py") || a == "python" || a == "python3" => {
@@ -146,66 +146,6 @@ pub fn list(v: Option<&Value>) -> Vec<&Value> {
     }
 }
 
-/// Python's `str()` of a value.
-pub fn py_str(v: &Value) -> String {
-    match v {
-        Value::Null => "None".into(),
-        Value::Bool(true) => "True".into(),
-        Value::Bool(false) => "False".into(),
-        Value::Number(n) => py_num(n),
-        Value::String(s) => s.clone(),
-        _ => py_repr(v),
-    }
-}
-
-fn py_num(n: &serde_json::Number) -> String {
-    if n.is_f64() {
-        let f = n.as_f64().unwrap_or_default();
-        if f.is_finite() && f.fract() == 0.0 && f.abs() < 1e16 {
-            format!("{f:.1}")
-        } else {
-            format!("{f}")
-        }
-    } else {
-        n.to_string()
-    }
-}
-
-fn py_repr(v: &Value) -> String {
-    match v {
-        Value::String(s) => format!("'{s}'"),
-        Value::Array(a) => format!("[{}]", a.iter().map(py_repr).collect::<Vec<_>>().join(", ")),
-        Value::Object(m) => format!(
-            "{{{}}}",
-            m.iter()
-                .map(|(k, v)| format!("'{k}': {}", py_repr(v)))
-                .collect::<Vec<_>>()
-                .join(", ")
-        ),
-        other => py_str(other),
-    }
-}
-
-/// Python equality (`==`, used by `in`): numbers by value, booleans as 0 and 1.
-pub fn py_eq(a: &Value, b: &Value) -> bool {
-    match (py_number(a), py_number(b)) {
-        (Some(x), Some(y)) => x == y,
-        _ => a == b,
-    }
-}
-
-pub fn py_number(v: &Value) -> Option<f64> {
-    match v {
-        Value::Number(n) => n.as_f64(),
-        Value::Bool(b) => Some(f64::from(u8::from(*b))),
-        _ => None,
-    }
-}
-
-pub fn py_in(x: &Value, items: &[&Value]) -> bool {
-    items.iter().any(|i| py_eq(x, i))
-}
-
 /// JavaScript's `String()` of a value.
 pub fn js_str(v: &Value) -> String {
     match v {
@@ -232,22 +172,6 @@ fn js_num(n: &serde_json::Number) -> String {
     match n.as_f64() {
         Some(f) if n.is_f64() && f.fract() == 0.0 && f.abs() < 1e21 => format!("{}", f as i64),
         _ => n.to_string(),
-    }
-}
-
-/// `JSON.stringify` (for comparing values).
-pub fn js_json(v: &Value) -> String {
-    match v {
-        Value::Number(n) => js_num(n),
-        Value::Array(a) => format!("[{}]", a.iter().map(js_json).collect::<Vec<_>>().join(",")),
-        Value::Object(m) => format!(
-            "{{{}}}",
-            m.iter()
-                .map(|(k, v)| format!("{}:{}", Value::String(k.clone()), js_json(v)))
-                .collect::<Vec<_>>()
-                .join(",")
-        ),
-        other => other.to_string(),
     }
 }
 
@@ -475,10 +399,6 @@ pub fn line_of(text: &str, re: &regex::Regex) -> usize {
         .map_or(0, |i| i + 1)
 }
 
-pub fn first_line(s: &str) -> &str {
-    s.lines().next().unwrap_or("")
-}
-
 /// Seconds since the epoch of an ISO 8601 / RFC 3339 date-time (`2024-01-02T03:04:05.1Z`,
 /// with an offset or none, which is read as UTC).
 pub fn parse_iso8601(s: &str) -> Option<f64> {
@@ -546,23 +466,6 @@ pub fn npm_sections() -> &'static [String] {
     &S
 }
 
-/// A regular expression from data (builtin data), compiled once; one that does not compile
-/// matches nothing (the packs' tests compile every one).
-pub fn regex_of(pattern: &str) -> &'static regex::Regex {
-    use std::collections::HashMap;
-    use std::sync::{Mutex, OnceLock};
-    static CACHE: OnceLock<Mutex<HashMap<String, &'static regex::Regex>>> = OnceLock::new();
-    let mut cache = CACHE
-        .get_or_init(Default::default)
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
-    cache.entry(pattern.to_owned()).or_insert_with(|| {
-        Box::leak(Box::new(regex::Regex::new(pattern).unwrap_or_else(|_| {
-            regex::Regex::new("[^\\s\\S]").expect("regex")
-        })))
-    })
-}
-
 pub fn regex_static(pattern: &'static str) -> &'static regex::Regex {
     use std::collections::HashMap;
     use std::sync::{Mutex, OnceLock};
@@ -613,9 +516,7 @@ mod tests {
     }
 
     #[test]
-    fn py_and_js_strings() {
-        assert_eq!(py_str(&serde_json::json!(90.0)), "90.0");
+    fn js_strings() {
         assert_eq!(js_str(&serde_json::json!(90.0)), "90");
-        assert!(py_eq(&serde_json::json!(1), &serde_json::json!(true)));
     }
 }

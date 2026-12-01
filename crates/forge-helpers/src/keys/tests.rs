@@ -457,3 +457,24 @@ assert:
     );
     assert!(run(t, &raised).is_empty());
 }
+
+#[test]
+fn matching_keeps_the_entry_or_its_group() {
+    let t = r#"
+files: [{file: pytest.ini, table: pytest}]
+assert:
+  - {key: filterwarnings, op: no-removed-entries, split: lines, ignore_space: true, matching: '^error', says: "{entry}"}
+  - {key: addopts, op: no-new-entries, split: words, matching: '^--allow-hosts=(.*)$', each: ",", says: "{entry}"}
+"#;
+    let tree = Mem::new(
+        &[(
+            "pytest.ini",
+            "[pytest]\naddopts = --allow-hosts=a\nfilterwarnings =\n    error::X\n    ignore::Y\n",
+        )],
+        &[(
+            "pytest.ini",
+            "[pytest]\naddopts = --allow-hosts=a,b\nfilterwarnings =\n    ignore::Y\n",
+        )],
+    );
+    assert_eq!(run(t, &tree), ["pytest.ini error::X", "pytest.ini:2 b"]);
+}

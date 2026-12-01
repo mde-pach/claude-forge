@@ -646,6 +646,19 @@ fn entries(a: &KeyAssertion, v: Option<&Value>) -> Vec<Entry> {
             other => raw.push((text(other), other.clone())),
         }
     }
+    // with a group, the entry is what `matching` captured; else the whole entry
+    if let Some(r) = a.matching.as_deref().and_then(re) {
+        raw = raw
+            .into_iter()
+            .filter_map(|(s, v)| {
+                let c = r.captures(&s)?;
+                Some(match c.get(1) {
+                    Some(m) => (m.as_str().to_owned(), Value::String(m.as_str().to_owned())),
+                    None => (s, v),
+                })
+            })
+            .collect();
+    }
     if let Some(sep) = &a.each {
         raw = raw
             .into_iter()
@@ -662,19 +675,8 @@ fn entries(a: &KeyAssertion, v: Option<&Value>) -> Vec<Entry> {
             })
             .collect();
     }
-    let matching = a.matching.as_deref().and_then(re);
     let mut out: Vec<Entry> = Vec::new();
     for (s, v) in raw {
-        let s = match &matching {
-            Some(r) => match r.captures(&s) {
-                Some(c) => c
-                    .get(1)
-                    .or_else(|| c.get(0))
-                    .map_or(s.clone(), |m| m.as_str().to_owned()),
-                None => continue,
-            },
-            None => s,
-        };
         let s = if a.ignore_space {
             s.replace(' ', "")
         } else {

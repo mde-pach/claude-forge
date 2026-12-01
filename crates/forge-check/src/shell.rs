@@ -75,7 +75,6 @@ pub const BUILTIN_NAMES: &[&str] = &[
     "pinned_requirements",
     "pkg_deps",
     "prisma_drops",
-    "ratchet",
     "related_py_tests",
     "release_notes",
     "role",

@@ -2,10 +2,51 @@ id: typescript/config-ratchet
 description: "Biome, tsconfig and package.json test scripts are not loosened (rules lowered or turned off, strict flags removed, paths excluded, --passWithNoTests-like flags added, the random test order or nock's network block switched off); loosening one is the user's decision: ask them."
 scope: {language: any, files: ["**/biome.json", "**/biome.jsonc", "**/tsconfig*.json", "**/package.json"]}
 enforce:
-  - target: check
-    stage: lint
-    run: "forge_ratchet bun ratchet.mjs"
-    when_changed: ["**/biome.json", "**/biome.jsonc", "**/tsconfig*.json", "**/package.json"]
+  # tsconfig*.json: a strictness option turned off; skipLibCheck on, ignoreDeprecations set, an
+  # exclude added, an include removed, extends changed
+  - target: keys
+    files: [{file: "**/tsconfig*.json"}]
+    hint: "Restore the setting, or ask the user to accept this change."
+    assert:
+      - key: "compilerOptions.{strict,noImplicitAny,strictNullChecks,strictFunctionTypes,strictBindCallApply,strictPropertyInitialization,strictBuiltinIteratorReturn,noImplicitThis,useUnknownInCatchVariables,alwaysStrict,noUncheckedIndexedAccess,exactOptionalPropertyTypes,noImplicitReturns,noFallthroughCasesInSwitch,noImplicitOverride,noPropertyAccessFromIndexSignature,noUnusedLocals,noUnusedParameters,checkJs}"
+        op: stays-on
+        value: true
+        says: "compilerOptions.{1} true -> {after}"
+      - {key: compilerOptions.skipLibCheck, op: stays-off, value: true, says: "compilerOptions.skipLibCheck {before} -> true"}
+      - {key: compilerOptions.ignoreDeprecations, op: no-new-entries, says: "compilerOptions.ignoreDeprecations unset -> {entry}"}
+      - {key: exclude, op: no-new-entries, says: "exclude adds {entry}"}
+      - {key: include, op: no-removed-entries, says: "include no longer has {entry}"}
+      - {key: extends, op: unchanged, says: "extends {before} -> {after}"}
+  # package.json: a script that checks removed, or gaining what loosens it (the random test
+  # order and nock's network block as forge apply sets them up, §3.5)
+  - target: keys
+    files: [{file: "**/package.json"}]
+    hint: "Restore the setting, or ask the user to accept this change."
+    assert:
+      - {key: "scripts./(?i)test|check|lint|type|e2e|ci|verify/", op: no-removed-entries, says: "scripts.{1} removed"}
+      - key: "scripts./(?i)test|check|lint|type|e2e|ci|verify/"
+        op: no-new-entries
+        patterns:
+          - '--passWithNoTests\b'
+          - '--pass-with-no-tests\b'
+          - '\|\|\s*(?:true|exit 0|:)\b'
+          - '--no-errors-on-unmatched\b'
+          - '--testPathIgnorePatterns\b'
+          - '--exclude\b'
+          - '--ignore\b'
+          - '--grep-invert\b'
+          - '--skip\b'
+          - '--diagnostic-level[= ](?:info|warn)\b'
+          - '--max-warnings[= ]\d+'
+          - '--bail[= ]0\b'
+          - '--silent\b'
+          - '--sequence\.shuffle[= ]false\b'
+          - '--no-sequence\.shuffle\b'
+          - '--randomize[= ]false\b'
+          - '--no-randomize\b'
+          - '--(?:sequence\.)?seed[= ]-?\d+'
+          - '\bNOCK_OFF=\S+'
+        says: "scripts.{1} adds {entry}"
   # Biome: the linter or formatter off; a rule's or group's level lowered or unset; the preset
   # lowered (unset is recommended); an ignore, a negated include or an override added
   - target: keys

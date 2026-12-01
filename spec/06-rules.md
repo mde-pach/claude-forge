@@ -253,7 +253,7 @@ A check command calls Forge's builtins as shell functions named `forge_<name>` (
 - defines a wrapper for each project tool the command names (`vitest() { forge_exec_tool vitest "$@"; }`; `ty`, `terraform` and `kustomize` run Forge's choice of binary), so the command gets the project's own tool;
 - sets `c_id` to the rule id and `FORGE_COOLDOWN_SECONDS` to 259200 (three days).
 
-`forge_helper` and `forge_ratchet` accept, and ignore, the runtime word the TypeScript Forge's packs wrote before the script name (`forge_helper python new_deps.py`, `forge_ratchet bun ratchet.mjs`): the helpers are builtins, so that word is not a tool the check needs (§10.3). The command is the body of a shell function, so `return` works in it. `{files}` becomes `$FORGE_FILES` (the check's files, one per line) and `{file}` becomes `"$FORGE_FILE"`. Every `forge_<name>` a shipped pack calls is a registered builtin with a shell function (a test enforces it).
+`forge_helper` accepts, and ignores, the runtime word the TypeScript Forge's packs wrote before the script name (`forge_helper python new_deps.py`): the helpers are builtins, so that word is not a tool the check needs (§10.3). The command is the body of a shell function, so `return` works in it. `{files}` becomes `$FORGE_FILES` (the check's files, one per line) and `{file}` becomes `"$FORGE_FILE"`. Every `forge_<name>` a shipped pack calls is a registered builtin with a shell function (a test enforces it).
 
 `forge internal <name> [args]` runs one builtin. It reads its context from the environment the checker set: `FORGE_ROOT` (the repository), `FORGE_BASE` (a directory holding the base copy of each changed file; unset with `--all`), `FORGE_CHANGED` (a file listing the changed files; unset with `--all`), `FORGE_RULE`, `FORGE_SCOPE` (`all`, `changed` or `turn`), `FORGE_NOTES` (where notes go), `FORGE_ACCEPTED` (the rule's accepted changes, §10.5), and the checker's own: `FORGE_FILES`, `FORGE_MODE` (`changed`, `since`, `all`, `turn`), `FORGE_SNAPSHOT`, `FORGE_ADDED`, `FORGE_ROLES`, `FORGE_CHECK_RULE`, `FORGE_CHECKS`, `FORGE_ADVISED`, `FORGE_ATTRIBUTED`, `FORGE_TMP`, `FORGE_WS_ROOT`.
 
@@ -284,10 +284,9 @@ A line of a check's output that starts with `forge:` is taken as a note for the 
 | `artifacts`, `generated_edits` | `forge_artifacts`: the marker files; `forge_generated_edits`: the header pattern | `git` |
 | `docker`, `docker_installs` | the Dockerfile builtins: non-root images, secret names, the `.dockerignore` line; each package manager's install commands (`installs`, `except`, `unlocked`) | `docker`; `typescript/{npm,pnpm,yarn,bun}`, `python/{uv,pip}` |
 | `tflint`, `kubeconform`, `actionlint`, `openapi_sync` | Forge's tflint config and rulesets; kubeconform's schema locations; the actionlint configs and blocks kept; the OpenAPI client generators | `terraform`, `kubernetes/helm`, `github-actions`, `typescript/openapi` |
-| `ratchet` | `forge_ratchet`: config files by tool, pyproject tables, what loosens each tool (§10.5) | `python`, `python/pytest`, `typescript` |
-| `pytest` | `pytest_filterwarnings`, `forge_ratchet`, `forge apply`'s pytest setup: where pytest reads its settings (`config`: `file`, `section` or `table`, `always`), in its order | `python/pytest` |
+| `pytest` | `forge apply`'s pytest setup: where pytest reads its settings (`config`: `file`, `section` or `table`, `always`), in its order | `python/pytest` |
 
-The dependency sections of a package.json the helpers read are the ecosystem data's (§5.3), and `forge_model_ids` reads `packs/ai-models/models.tsv`.
+The dependency sections of a package.json the helpers read are the ecosystem data's (§5.3), and `forge_model_ids` reads `packs/ai-models/models.tsv`. What a config file's settings must say (the cooldowns, the install-script approvals, the config ratchets) is not builtin data: it is the rules' `keys` targets (§6.2).
 
 ### 6.5 Examples
 

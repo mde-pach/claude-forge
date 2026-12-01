@@ -1,8 +1,8 @@
 //! The builtins pack checks call from their `run` commands (`forge_do ruff lint {files}`,
-//! `forge_helper python ratchet.py`, `forge_hadolint DL3020`, …), dispatched by
+//! `forge_helper python new_deps.py`, `forge_hadolint DL3020`, …), dispatched by
 //! `forge internal <name> [args…]`.
 //!
-//! The checker implements the machinery builtins (adapters, advice, helpers and ratchets,
+//! The checker implements the machinery builtins (adapters, advice, helpers, config keys,
 //! roles, test integrity…). Domain builtins (docker, sql, kubernetes, …) and the Rust ports of
 //! the engine helpers plug in through [`Registry::register`] and [`Registry::register_helper`]
 //! as [`forge_core::builtin::Builtin`]s. A builtin nobody registered writes a note ("not
@@ -19,7 +19,7 @@ pub use context::{CheckCtx, CheckRule, RunMode, parse_added, render_added};
 pub use domain::{
     AdapterTools, BuiltinTools, CheckBuiltin, NoTools, ToolOutput, ToolRun, rule_note, skipped,
 };
-pub use machinery::{ACCEPT_HINT, RATCHET_HINT, database_url, is_local_db, not_reported};
+pub use machinery::{ACCEPT_HINT, database_url, is_local_db, not_reported};
 mod repo;
 mod tests;
 pub mod whole;
@@ -191,7 +191,7 @@ impl Registry {
     }
 
     /// An engine helper (forge-helpers' builtins), by its name: the stem of the script packs
-    /// name (`forge_helper python ratchet.py` runs the helper `ratchet`).
+    /// name (`forge_helper python new_deps.py` runs the helper `new_deps`).
     pub fn register_helper(&mut self, b: Box<dyn Builtin + Send>) {
         self.helpers.insert(b.name().to_string(), b);
     }
@@ -202,7 +202,7 @@ impl Registry {
             || self.domain.contains_key(name)
     }
 
-    /// The helper a pack's script name stands for (`ratchet.py`, `new_deps.mjs`, `ratchet`).
+    /// The helper a pack's script name stands for (`new_deps.py`, `new_deps.mjs`, `new_deps`).
     pub fn helper(&self, script: &str) -> Option<&(dyn Builtin + Send)> {
         let stem = script.rsplit('/').next().unwrap_or(script);
         let stem = stem

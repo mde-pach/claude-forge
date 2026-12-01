@@ -2,9 +2,9 @@
 //! ported so that Forge needs no Python, Bun or Node of its own.
 //!
 //! Each helper is a [`Builtin`] named after the helper's file stem: a pack's
-//! `forge_helper <runtime> <file> [args]` or `forge_ratchet <runtime> <file>` runs the builtin
+//! `forge_helper <runtime> <file> [args]` runs the builtin
 //! [`name_for_script`]`(file)` with `args` (the file name may be passed as the first argument: it
-//! picks the Python or the JavaScript half of `ratchet`, `new_deps` and `public_api`; without it
+//! picks the Python or the JavaScript half of `new_deps` and `public_api`; without it
 //! both halves run).
 //!
 //! What a builtin reads comes from its [`BuiltinCtx`]: the root, the base copies of the changed
@@ -19,8 +19,6 @@ pub mod new_deps;
 pub mod pm_policy;
 pub mod public_api;
 pub mod pyast;
-pub mod pytest_fw;
-pub mod ratchet;
 pub mod untyped;
 pub mod util;
 
@@ -70,7 +68,6 @@ impl Default for Options {
 /// Every helper builtin. Each drops the findings the user accepted (see [`accepts`]).
 pub fn builtins(opts: &Options) -> Vec<Box<dyn Builtin + Send>> {
     vec![
-        Box::new(Accepting(ratchet::Ratchet)),
         Box::new(Accepting(new_deps::NewDeps::new(opts.clone()))),
         Box::new(Accepting(public_api::PublicApi)),
         Box::new(Accepting(drf::DrfPermissions)),
@@ -124,7 +121,7 @@ pub fn accepts(accepted: &[String], text: &str) -> bool {
     })
 }
 
-/// The builtin a pack's helper file stands for (`ratchet.py` → `ratchet`).
+/// The builtin a pack's helper file stands for (`new_deps.py` → `new_deps`).
 pub fn name_for_script(script: &str) -> Option<&'static str> {
     let stem = script
         .rsplit('/')
@@ -132,7 +129,6 @@ pub fn name_for_script(script: &str) -> Option<&'static str> {
         .trim_end_matches(".py")
         .trim_end_matches(".mjs");
     [
-        "ratchet",
         "new_deps",
         "public_api",
         "drf_permissions",

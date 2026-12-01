@@ -1,5 +1,5 @@
 //! The checker's machinery: running tools (`forge_do`, `forge_exec_tool`, the pinned ones),
-//! advice once per turn (`forge_once`, `forge_advise`), engine helpers and ratchets, file roles,
+//! advice once per turn (`forge_once`, `forge_advise`), engine helpers, file roles,
 //! and the small readers commands use (`forge_toml_get`, `forge_pkg_deps`, `forge_db_url`…).
 
 use std::io::Write;
@@ -14,8 +14,6 @@ use crate::tools::ToolCmd;
 
 /// What the agent reads after a finding it may restore or have accepted (`forge_accept_hint`).
 pub const ACCEPT_HINT: &str = "Restore it, or ask the user to accept this change.";
-/// The same after a loosened setting (`forge_ratchet`).
-pub const RATCHET_HINT: &str = "Restore the setting, or ask the user to accept this change.";
 
 pub(super) fn register(r: &mut Registry) {
     r.register_raw("do", forge_do);
@@ -25,7 +23,6 @@ pub(super) fn register(r: &mut Registry) {
     r.register_raw("kustomize", kustomize);
     r.register_raw("pinned", pinned);
     r.register_raw("helper", helper);
-    r.register_raw("ratchet", ratchet);
     r.register_raw("accept_hint", accept_hint);
     r.register_raw("once", once);
     r.register_raw("advise", advise);
@@ -186,7 +183,9 @@ fn kustomize(inv: &Invocation<'_>, out: &mut dyn Write, err: &mut dyn Write) -> 
     forge_do(&inv.with_args(args), out, err)
 }
 
-fn run_helper(inv: &Invocation<'_>, out: &mut dyn Write, hint: Option<&str>) -> i32 {
+/// `forge_helper <runtime> <script> [args…]`: an engine helper (a Rust port of
+/// `.forge/helpers/<script>`; the runtime is no longer needed).
+fn helper(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Write) -> i32 {
     let Some(script) = inv.args.get(1) else {
         return 2;
     };
@@ -198,35 +197,8 @@ fn run_helper(inv: &Invocation<'_>, out: &mut dyn Write, hint: Option<&str>) -> 
         return 0;
     };
     // the script's name first: it picks the Python or the JavaScript half of a helper
-    let mut report = h.run(&inv.ctx, &inv.args[1..]);
-    if hint.is_some() {
-        // the ratchet's own hint gives way to the one said after its findings
-        report
-            .findings
-            .retain(|f| !(f.path.is_none() && f.message == ACCEPT_HINT));
-    }
-    let mut buf = Vec::new();
-    let code = finish(inv, report, &mut buf);
-    let _ = out.write_all(&buf);
-    if code == 1
-        && let Some(hint) = hint
-        && !buf.is_empty()
-    {
-        let _ = writeln!(out, "{hint}");
-    }
-    code
-}
-
-/// `forge_helper <runtime> <script> [args…]`: an engine helper (a Rust port of
-/// `.forge/helpers/<script>`; the runtime is no longer needed).
-fn helper(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Write) -> i32 {
-    run_helper(inv, out, None)
-}
-
-/// `forge_ratchet <runtime> <script>`: the config ratchet (§10.4); each finding is a loosened
-/// setting, unless the user accepted it.
-fn ratchet(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Write) -> i32 {
-    run_helper(inv, out, Some(RATCHET_HINT))
+    let report = h.run(&inv.ctx, &inv.args[1..]);
+    finish(inv, report, out)
 }
 
 /// `forge_accept_hint`: after a finding the user may accept ("… || forge_accept_hint").
