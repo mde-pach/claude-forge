@@ -1,5 +1,5 @@
-# What Forge's Dockerfile builtins read (forge_docker_nonroot, forge_docker_secrets,
-# forge_docker_ignore; §6.4). A project's .forge/builtins/docker.yaml replaces a key.
+# What Forge's Dockerfile builtins read (forge_docker_nonroot, forge_docker_secrets; §6.4). A
+# project's .forge/builtins/docker.yaml replaces a key.
 
 # Images that run non-root by default (Chainguard's cgr.dev, Docker Hardened Images' dhi.io, an
 # image named nonroot, unprivileged or rootless): a final stage without USER built on one is fine.
@@ -9,6 +9,3 @@ nonroot_images: '^(cgr\.dev|dhi\.io)/|nonroot|unprivileged|rootless'
 # secret_paths (a path to the secret, as with *_FILE).
 secret_names: '(PASSWORD|SECRET|TOKEN|API_?KEY|PRIVATE_KEY|CREDENTIALS)'
 secret_paths: [_FILE]
-
-# A .dockerignore line that excludes .env files from the build context.
-env_excluded: '^\s*((\*\*/)?\.env(\*|\.\*)?|\*\.env|\*|\*\*)\s*$'

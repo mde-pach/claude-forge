@@ -12,11 +12,9 @@ use regex::Regex;
 
 use super::{Invocation, Registry};
 use crate::astgrep::{AstMatch, compile_yaml, file_language, scan_configs};
-use crate::change::diff_lines;
 
 pub(super) fn register(r: &mut Registry) {
     r.register_raw("test_edits", test_edits);
-    r.register_raw("untested_change", untested_change);
     r.register_raw("related_py_tests", related_py_tests);
 }
 
@@ -233,64 +231,6 @@ fn test_edits(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Write) -
         );
     }
     rc
-}
-
-/// Whether a removed or added line of the change to `path` is code: not blank, not only a comment.
-fn code_changed(inv: &Invocation<'_>, path: &str) -> bool {
-    let before = inv
-        .base_copy(path)
-        .and_then(|b| read(&b))
-        .unwrap_or_default();
-    let after = read(&inv.root().join(path)).unwrap_or_default();
-    let py = path.ends_with(".py") || path.ends_with(".pyi");
-    diff_lines(&before, &after).iter().any(|l| {
-        let t = l[1..].trim();
-        if t.is_empty() {
-            return false;
-        }
-        if py {
-            !t.starts_with('#')
-        } else {
-            !(t.starts_with("//") || t.starts_with("/*") || t.starts_with('*'))
-        }
-    })
-}
-
-/// `forge_untested_change <test-path-ERE>`: the turn changed code in the check's files and
-/// added or changed no test file (a path the ERE, the rule's, matches).
-fn untested_change(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Write) -> i32 {
-    let Some(ere) = inv.args.first() else {
-        inv.note(
-            NoteKind::NotEnforced,
-            "forge_untested_change names no test paths (its argument, an ERE): not checked",
-        );
-        return 0;
-    };
-    let Ok(re) = Regex::new(&crate::grep::ere_to_regex(ere)) else {
-        return 0;
-    };
-    if inv.existing().iter().any(|f| re.is_match(f)) {
-        return 0;
-    }
-    let changed: Vec<&String> = inv.files.iter().filter(|f| code_changed(inv, f)).collect();
-    if changed.is_empty() {
-        return 0;
-    }
-    let mut list = changed
-        .iter()
-        .take(3)
-        .map(|s| s.as_str())
-        .collect::<Vec<_>>()
-        .join(", ");
-    if changed.len() > 3 {
-        list.push_str(&format!(" and {} more", changed.len() - 3));
-    }
-    let _ = writeln!(
-        out,
-        "You changed behaviour in {list} without adding or updating a test; add a test that fails without your change, or say why none is needed."
-    );
-    // a finding of forge_once / forge_advise: its status is theirs
-    0
 }
 
 /// `forge_related_py_tests <files>`: the changed test files, and `tests/**/test_<module>.py` for

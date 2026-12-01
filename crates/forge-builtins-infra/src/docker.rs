@@ -5,7 +5,7 @@ use std::sync::LazyLock;
 use forge_core::{NoteKind, Report};
 use regex::Regex;
 
-use crate::cx::{Cx, dir_of, join};
+use crate::cx::Cx;
 
 macro_rules! re {
     ($name:ident, $src:expr) => {
@@ -164,13 +164,11 @@ struct DockerData {
     secret_names: String,
     /// ... unless it ends so (a path to the secret).
     secret_paths: Vec<String>,
-    /// A .dockerignore line that excludes .env files.
-    env_excluded: String,
 }
 
 fn data(cx: &Cx<'_>) -> Result<(DockerData, Vec<Regex>), Report> {
     let d: DockerData = cx.data("docker")?;
-    let res = [&d.nonroot_images, &d.secret_names, &d.env_excluded]
+    let res = [&d.nonroot_images, &d.secret_names]
         .into_iter()
         .map(|p| Regex::new(p))
         .collect::<Result<Vec<_>, _>>()
@@ -403,65 +401,6 @@ pub fn locked(cx: &Cx<'_>, _args: &[String]) -> Report {
             }
         }
     });
-    r
-}
-
-/// `forge_docker_ignore`: each Dockerfile has a .dockerignore (`<Dockerfile>.dockerignore`, the
-/// one in its directory, or the one at the root) that excludes .env files. A finding sits at the
-/// .dockerignore when the change touched it (edited, or removed: then at the removed one), else
-/// at the Dockerfile, so the change that took the exclusion away is the one it is put to.
-pub fn ignore(cx: &Cx<'_>, _args: &[String]) -> Report {
-    let env = match data(cx) {
-        Ok((_, res)) => res[2].clone(),
-        Err(r) => return r,
-    };
-    let mut r = Report::default();
-    for df in dockerfiles(cx) {
-        if !cx.exists(&df) {
-            continue;
-        }
-        let d = dir_of(&df);
-        let candidates = [
-            format!("{df}.dockerignore"),
-            join(&d, ".dockerignore"),
-            ".dockerignore".to_string(),
-        ];
-        match candidates.iter().find(|c| cx.exists(c)) {
-            None => match candidates.iter().find(|c| cx.is_changed(c)) {
-                Some(gone) => r.findings.push(cx.at(
-                    gone,
-                    0,
-                    format!(
-                        "was removed, so {df} has no .dockerignore (next to it or at the root); keep one that excludes .env files"
-                    ),
-                )),
-                None => r.findings.push(cx.at(
-                    &df,
-                    0,
-                    "has no .dockerignore (next to it or at the root); add one that excludes .env files",
-                )),
-            },
-            Some(ig) => {
-                let text = cx.now(ig).unwrap_or_default();
-                if text.lines().any(|l| env.is_match(l)) {
-                    continue;
-                }
-                if cx.is_changed(ig) {
-                    r.findings.push(cx.at(
-                        ig,
-                        0,
-                        format!("does not exclude .env files from the build context of {df}; add .env* to it"),
-                    ));
-                } else {
-                    r.findings.push(cx.at(
-                        &df,
-                        0,
-                        format!("{ig} does not exclude .env files; add .env* to it"),
-                    ));
-                }
-            }
-        }
-    }
     r
 }
 

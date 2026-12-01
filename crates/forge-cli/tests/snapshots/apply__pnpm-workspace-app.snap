@@ -227,7 +227,7 @@ Type-only imports and re-exports use `import type` / `export type`. `JSON.parse`
 # Generated file: do not edit.
 forge = "<forge version>"
 claude_code_min = "2.1.295"
-rule_set = "3ff753187342900290eeeb2bbf53341064bb7e0c250a6f302181fc86f716ba7a"
+rule_set = "72896036beb8c8bf75e24ca26021d610e58f4cc1267f338e85c78a423bf2b5ce"
 
 [rules]
 "code/no-debug-tags-left" = "8979498f322478ae394c2dd584ba35d5e8b6b6f4d939857c8c6e9c056b95d14a"
@@ -354,7 +354,7 @@ rule_set = "3ff753187342900290eeeb2bbf53341064bb7e0c250a6f302181fc86f716ba7a"
 "typescript/vitest/run" = "c697d0295480e9d1c6ef448ead9e5e00dcfca427a2869f82c261b8cf4d2436fc"
 "typescript/vitest/setup-ratchet" = "1c84afac96f2abc404ef0b7889dc8b6ecd96f70c45122779d3e1fee0e510d6bb"
 "typescript/vitest/snapshot-stale" = "5cfed406c2567dbc25cc4e46f73207f6d76e807866bd2874f08d8824ecdd49b8"
-"typescript/vitest/untested-change" = "9b1a09dea90e4258b6456a13bbd721482f540c601ea03636af0b306b865acbe2"
+"typescript/vitest/untested-change" = "4cf4e436ed1825c8e22084ab3befd71ef5c7a0733fac842af029abfef8319dc6"
 
 [capabilities]
 "code/change-impact" = "a2c4e29365abd59f6699c75c9952864dd1e029e95c5dc2adbec3a497efeeac98"

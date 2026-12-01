@@ -1,5 +1,5 @@
 //! Kubernetes and Helm: the manifests kube-linter reads, helm lint and template validated by
-//! kubeconform, chart versions.
+//! kubeconform.
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -18,55 +18,6 @@ macro_rules! re {
 
 // ---------------------------------------------------------------- chart versions
 
-/// The top-level `version:` of a Chart.yaml.
-fn chart_ver(text: &str) -> String {
-    re!(COMMENT, r"\s#.*$");
-    text.lines()
-        .find_map(|l| l.strip_prefix("version:"))
-        .map(|v| {
-            COMMENT
-                .replace(v.trim_start(), "")
-                .chars()
-                .filter(|c| !matches!(c, '"' | '\'' | ' ' | '\t' | '\r'))
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
-/// ct.yaml's `chart-dirs` (a flow list or a block list).
-fn chart_dirs(ct: &str) -> Vec<String> {
-    re!(ITEM, r"^\s+-");
-    re!(TOP, r"^[^\s#]");
-    let mut out = Vec::new();
-    let mut on = false;
-    for l in ct.lines() {
-        if let Some(v) = l.strip_prefix("chart-dirs:") {
-            on = true;
-            let v = v.trim_start();
-            if v.starts_with('[') {
-                let v: String = v
-                    .chars()
-                    .map(|c| if "[]\",'".contains(c) { ' ' } else { c })
-                    .collect();
-                out.extend(v.split_whitespace().map(str::to_string));
-                on = false;
-            }
-            continue;
-        }
-        if on && ITEM.is_match(l) {
-            let v = l.trim_start().trim_start_matches('-').trim_start();
-            let v: String = v.chars().filter(|c| !matches!(c, '"' | '\'')).collect();
-            let v = v.trim_end();
-            out.push(v.strip_suffix('/').unwrap_or(v).to_string());
-            continue;
-        }
-        if on && TOP.is_match(l) {
-            on = false;
-        }
-    }
-    out
-}
-
 /// The nearest directory holding a Chart.yaml at or above `p`'s directory.
 fn chart_of(cx: &Cx<'_>, p: &str) -> Option<String> {
     let mut d = dir_of(p);
@@ -79,51 +30,6 @@ fn chart_of(cx: &Cx<'_>, p: &str) -> Option<String> {
         }
         d = dir_of(&d);
     }
-}
-
-/// `forge_chart_version`: in a chart-testing repository (ct.yaml or ct.yml at the root, its
-/// check-version-increment not false), each chart under ct's chart-dirs (default charts) with a
-/// changed file keeps the base's Chart.yaml version. A new chart is fine.
-pub fn chart_version(cx: &Cx<'_>, _args: &[String]) -> Report {
-    // compared with the base here: its findings are the change's as they are
-    cx.check.mark_attributed();
-    re!(OFF, r"(?m)^check-version-increment:\s*false");
-    let mut r = Report::default();
-    let Some(ct) = ["ct.yaml", "ct.yml"].iter().find_map(|f| cx.now(f)) else {
-        return r;
-    };
-    if OFF.is_match(&ct) || cx.all() {
-        return r;
-    }
-    let mut dirs = chart_dirs(&ct);
-    if dirs.is_empty() {
-        dirs.push("charts".into());
-    }
-    let charts: BTreeSet<String> = cx
-        .ctx
-        .changed
-        .iter()
-        .filter_map(|f| chart_of(cx, f))
-        .collect();
-    for c in charts {
-        if !dirs.iter().any(|d| c.starts_with(&format!("{d}/"))) {
-            continue;
-        }
-        let file = join(&c, "Chart.yaml");
-        let Some(was) = cx.before(&file) else {
-            continue;
-        };
-        let (now, was) = (
-            chart_ver(&cx.now(&file).unwrap_or_default()),
-            chart_ver(&was),
-        );
-        if !was.is_empty() && now == was {
-            r.findings.push(cx.error(format!(
-                "chart {c} changed but its Chart.yaml version is still {now}; bump it (chart-testing checks it, and a published chart is otherwise not released)"
-            )));
-        }
-    }
-    r
 }
 
 // ---------------------------------------------------------------- kube-linter
@@ -361,22 +267,4 @@ pub fn helm(cx: &Cx<'_>, _args: &[String]) -> Report {
         }
     }
     r
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn chart_dirs_and_versions() {
-        assert_eq!(
-            chart_dirs("chart-dirs:\n  - deploy/charts/\n  - 'x'\nother: 1\n"),
-            ["deploy/charts", "x"]
-        );
-        assert_eq!(chart_dirs("chart-dirs: [a, \"b\"]\n"), ["a", "b"]);
-        assert_eq!(
-            chart_ver("apiVersion: v2\nversion: \"0.3.1\" # x\n"),
-            "0.3.1"
-        );
-    }
 }

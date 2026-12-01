@@ -173,6 +173,11 @@ impl Sel {
         }
     }
 
+    /// Whether its globs hold a pattern (a role with none holds nothing).
+    fn holds_any(&self) -> bool {
+        self.globs.as_ref().is_some_and(GlobList::has_include)
+    }
+
     /// Whether the path is in the set's globs (a role with no pattern holds nothing).
     fn has(&self, p: &str) -> bool {
         self.globs
@@ -271,6 +276,10 @@ impl Lines {
                     }
                 }
             }
+            // a skipped line starts no block (`// relations(` is a comment)
+            if l.trim().is_empty() || self.skip.iter().any(|r| r.is_match(l)) {
+                continue;
+            }
             if let Some((_, end)) = self.blocks.iter().find(|(from, _)| from.is_match(l)) {
                 open = match end {
                     End::Through(re) if re.is_match(l) => None,
@@ -280,15 +289,18 @@ impl Lines {
                 };
                 continue;
             }
-            if l.trim().is_empty()
-                || self.skip.iter().any(|r| r.is_match(l))
-                || self.only.as_ref().is_some_and(|r| !r.is_match(l))
-            {
-                continue;
-            }
             out.push(if self.indent { l.trim() } else { l }.to_owned());
         }
-        out
+        // `only`: what it matches in the lines kept, match by match, spaces as one
+        match &self.only {
+            Some(re) => {
+                let text = out.join("\n");
+                re.find_iter(&text)
+                    .map(|m| m.as_str().split_whitespace().collect::<Vec<_>>().join(" "))
+                    .collect()
+            }
+            None => out,
+        }
     }
 }
 
@@ -418,6 +430,13 @@ fn pair(w: &World<'_>, p: &PairTarget, rule: &str) -> (Vec<Finding>, Option<Stri
             }
         }
     }
+    // a need whose roles hold no pattern here (no Changesets, no towncrier directory): the
+    // pair asserts nothing
+    let unset =
+        |n: &FileSet| n.any.is_empty() && n.key.is_none() && !Sel::of(w, n, Some("")).holds_any();
+    if p.needs.iter().any(unset) {
+        return none;
+    }
     let mut missing: Vec<(String, Vec<String>, Option<String>)> = Vec::new();
     for (dir, files) in units {
         let d = p.group.as_ref().map(|_| dir.as_str());
@@ -463,7 +482,7 @@ fn pair(w: &World<'_>, p: &PairTarget, rule: &str) -> (Vec<Finding>, Option<Stri
             for (_, files, _) in &missing {
                 for f in files {
                     let m = say(&p.says, &[("file", f), ("if", &cond)]);
-                    out.push(Finding::error(rule, m).at(f.as_str(), None));
+                    out.push(Finding::error(rule, m).at(f.as_str(), Some(0)));
                 }
             }
         }
@@ -545,7 +564,7 @@ fn companion(w: &World<'_>, p: &PairTarget, rule: &str) -> Vec<Finding> {
                 say(&c.unmatched, &[("file", &f), ("companion", &cands[i])])
             }
         };
-        out.push(Finding::error(rule, m).at(f.as_str(), None));
+        out.push(Finding::error(rule, m).at(f.as_str(), Some(0)));
     }
     out
 }
@@ -587,13 +606,15 @@ fn immutable(w: &World<'_>, t: &ImmutableTarget, rule: &str) -> Vec<Finding> {
             }
         };
         let m = say(&t.says, &[("file", f), ("what", what)]);
-        out.push(Finding::error(rule, m).at(f.as_str(), None));
+        out.push(Finding::error(rule, m).at(f.as_str(), Some(0)));
     }
     out
 }
 
-/// Files of the change that do not belong in it, each with where its finding goes.
-fn forbidden(w: &World<'_>, t: &ForbiddenTarget) -> Vec<(String, String)> {
+/// Files of the change that do not belong in it: where each finding goes, its text, and whether
+/// it is the file's own (`<path>:0`, the whole file, which the checker attributes by its path;
+/// one at a directory or at a sibling the change may not touch is text, as it is).
+fn forbidden(w: &World<'_>, t: &ForbiddenTarget) -> Vec<(String, String, bool)> {
     let sel = (!t.files.is_empty()).then(|| w.globs(&t.files));
     let has = |p: &str| sel.as_ref().is_none_or(|g| g.has_include() && g.matches(p));
     let mut domain: Vec<String> = if t.files.is_empty() {
@@ -650,7 +671,9 @@ fn forbidden(w: &World<'_>, t: &ForbiddenTarget) -> Vec<(String, String)> {
         } else {
             f.clone()
         };
-        out.push((at, say(&t.says, &[("file", f)])));
+        // a plain target's finding is the file's own; a placed one is text, as a directory's
+        let own = !t.directories && t.marker.is_empty() && t.sibling.is_none();
+        out.push((at, say(&t.says, &[("file", f)]), own));
     }
     out
 }
@@ -672,7 +695,7 @@ fn files(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Write) -> i32
     let id = inv.rule();
     let mut report = Report::default();
     let mut hints: Vec<String> = Vec::new();
-    let mut placed: Vec<(String, String)> = Vec::new();
+    let mut placed: Vec<(String, String, bool)> = Vec::new();
     for t in &rule.enforce {
         match t {
             Target::Pair(p) if p.companion.is_some() => {
@@ -690,10 +713,10 @@ fn files(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Write) -> i32
             }
             Target::Immutable(m) => report.findings.extend(immutable(&w, m, id)),
             Target::Forbidden(f) => {
-                for (at, m) in forbidden(&w, f) {
+                for (at, m, own) in forbidden(&w, f) {
                     // a path an earlier target placed a finding at is not placed again
-                    if !placed.iter().any(|(p, _)| *p == at) {
-                        placed.push((at, m));
+                    if !placed.iter().any(|(p, _, _)| *p == at) {
+                        placed.push((at, m, own));
                     }
                 }
             }
@@ -703,14 +726,19 @@ fn files(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Write) -> i32
     // a finding under a directory that has one is that directory's
     let dirs: Vec<String> = placed
         .iter()
-        .filter(|(p, _)| p.ends_with('/'))
-        .map(|(p, _)| p.clone())
+        .filter(|(p, _, _)| p.ends_with('/'))
+        .map(|(p, _, _)| p.clone())
         .collect();
-    for (at, m) in placed {
+    for (at, m, own) in placed {
         if dirs.iter().any(|d| *d != at && at.starts_with(d.as_str())) {
             continue;
         }
-        report.findings.push(Finding::error(id, m).at(at, None));
+        let f = Finding::error(id, m);
+        report.findings.push(if own {
+            f.at(at, Some(0))
+        } else {
+            f.at(at, None)
+        });
     }
     report
         .findings

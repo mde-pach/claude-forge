@@ -973,16 +973,9 @@ fn statement(
 
 // ---- Drizzle
 
-/// drizzle.config.*: the schema entries, the migrations folder (`out`, default ./drizzle) and
-/// the dialect.
-struct DrizzleConfig {
-    file: String,
-    out: String,
-    dialect: String,
-    schema: Vec<String>,
-}
-
-fn drizzle_config(run: &Run<'_>) -> Option<DrizzleConfig> {
+/// drizzle.config.*'s `dialect`, read from its text (a code config is never run): "" when it
+/// says none; None without a config. Its out folder is the role `drizzle-migrations`.
+fn drizzle_dialect(run: &Run<'_>) -> Option<String> {
     let file = [
         "drizzle.config.ts",
         "drizzle.config.mts",
@@ -994,255 +987,33 @@ fn drizzle_config(run: &Run<'_>) -> Option<DrizzleConfig> {
     ]
     .into_iter()
     .find(|f| run.exists(f))?;
-    let src = run.read(file).unwrap_or_default();
-    // comments dropped (outside strings), newlines made spaces
-    let b: Vec<char> = src.chars().collect();
-    let mut t = String::new();
-    let mut q: Option<char> = None;
-    let mut i = 0;
-    while i < b.len() {
-        let c = b[i];
-        if let Some(qc) = q {
-            t.push(c);
-            if c == '\\' {
-                if let Some(n) = b.get(i + 1) {
-                    t.push(*n);
-                }
-                i += 1;
-            } else if c == qc {
-                q = None;
-            }
-            i += 1;
-            continue;
-        }
-        if c == '/' && b.get(i + 1) == Some(&'/') {
-            while i < b.len() && b[i] != '\n' {
-                i += 1;
-            }
-            t.push(' ');
-            continue;
-        }
-        if c == '/' && b.get(i + 1) == Some(&'*') {
-            i += 2;
-            while i < b.len() && !(b[i] == '*' && b.get(i + 1) == Some(&'/')) {
-                i += 1;
-            }
-            i += 2;
-            t.push(' ');
-            continue;
-        }
-        if matches!(c, '"' | '\'' | '`') {
-            q = Some(c);
-        }
-        t.push(if c == '\n' { ' ' } else { c });
-        i += 1;
-    }
-    let s = format!(
-        " {}",
-        re(r"migrations[ \t\n]*:[ \t\n]*\{[^}]*\}").replace_all(&t, "")
-    );
-    let val = |key: &str| -> String {
-        let p =
-            format!(r#"[^A-Za-z0-9_$]"?{key}"?[ \t]*:[ \t]*(\[[^\]]*\]|"[^"]*"|'[^']*'|`[^`]*`)"#);
-        re(&p)
-            .captures(&s)
+    let text = run.read(file).unwrap_or_default();
+    Some(
+        re(r#"(?m)^[ \t]*["']?dialect["']?[ \t]*:[ \t]*["'`]([^"'`]*)["'`]"#)
+            .captures(&text)
             .map(|c| c[1].to_owned())
-            .unwrap_or_default()
-    };
-    let emit = |v: &str| -> Vec<String> {
-        re(r#""([^"]*)"|'([^']*)'|`([^`]*)`"#)
-            .captures_iter(v)
-            .filter_map(|c| {
-                let q = c.get(1).or(c.get(2)).or(c.get(3))?.as_str();
-                let q = q.strip_prefix("./").unwrap_or(q).trim_end_matches('/');
-                (!q.is_empty()).then(|| q.to_owned())
-            })
-            .collect()
-    };
-    let out_v = val("out");
-    let out = if out_v.is_empty() {
-        "drizzle".to_owned()
-    } else {
-        emit(&out_v).into_iter().next().unwrap_or_default()
-    };
-    Some(DrizzleConfig {
-        file: file.to_owned(),
-        out,
-        dialect: emit(&val("dialect")).into_iter().next().unwrap_or_default(),
-        schema: emit(&val("schema")),
-    })
+            .unwrap_or_default(),
+    )
 }
 
-impl DrizzleConfig {
-    /// The path is a schema entry, matches one as a glob, or sits under one as a directory.
-    fn is_schema(&self, path: &str) -> bool {
-        self.schema.iter().any(|v| {
-            path == v
-                || path.starts_with(&format!("{v}/"))
-                || crate::glob_matches(&v.replace("**", "*"), path)
-        })
-    }
-
-    fn under(&self, path: &str, pattern: &str) -> bool {
-        crate::glob_matches(&format!("{}/{pattern}", glob_escape(&self.out)), path)
-    }
-}
-
-fn glob_escape(s: &str) -> String {
-    s.chars()
-        .map(|c| {
-            if matches!(c, '*' | '?' | '[' | ']' | '{' | '}') {
-                format!("[{c}]")
-            } else {
-                c.to_string()
-            }
-        })
-        .collect()
-}
-
-/// A schema file without what does not reach the database (blank lines, comments, imports,
-/// type exports, relations()/defineRelations() calls).
-fn drizzle_tables(text: Option<String>) -> Vec<String> {
-    let Some(text) = text else { return vec![] };
-    let mut out = vec![];
-    let (mut inc, mut inrel, mut depth) = (false, false, 0i64);
-    for l in text.lines() {
-        if inc {
-            if l.contains("*/") {
-                inc = false;
-            }
-            continue;
-        }
-        if re(r"^[ \t]*/\*").is_match(l) {
-            if !l.contains("*/") {
-                inc = true;
-            }
-            continue;
-        }
-        if re(r"^[ \t]*(//|$)").is_match(l) {
-            continue;
-        }
-        if re(r"^[ \t]*(import[ \t{*]|export[ \t]+(type|interface)[ \t]|export[ \t]*\*)")
-            .is_match(l)
-        {
-            continue;
-        }
-        if depth == 0 && re(r"(?:^|[^A-Za-z0-9_$])(defineRelations|relations)[ \t]*\(").is_match(l)
-        {
-            inrel = true;
-        }
-        if inrel {
-            depth += l.matches('(').count() as i64 - l.matches(')').count() as i64;
-            if depth <= 0 {
-                depth = 0;
-                inrel = false;
-            }
-            continue;
-        }
-        out.push(l.trim().to_owned());
-    }
-    out
-}
-
-/// `forge_drizzle_migration_present`: a change to a schema file that reaches the database comes
-/// with a generated migration in the out folder: the SQL plus meta/_journal.json and a
-/// meta/*_snapshot.json (drizzle-kit 0.x), or <out>/<name>/migration.sql and its snapshot.json
-/// (drizzle-kit 1.x). Not with `--all` (no change to compare).
-pub fn drizzle_migration_present(run: &Run<'_>, _args: &[String]) -> Report {
-    if run.all() {
-        return Report::default();
-    }
-    let Some(cfg) = drizzle_config(run) else {
-        return Report::default();
-    };
-    if cfg.schema.is_empty() {
-        return run.only_note(
-            NoteKind::NotEnforced,
-            format!(
-                "no schema path found in {}, so Drizzle schema changes are not checked for a migration",
-                cfg.file
-            ),
-        );
-    }
-    let schema: Vec<String> = run
-        .changed()
-        .iter()
-        .filter(|f| cfg.is_schema(f))
-        .filter(|f| drizzle_tables(run.read(f)) != drizzle_tables(run.base(f)))
-        .cloned()
-        .collect();
-    if schema.is_empty() {
-        return Report::default();
-    }
-    let (mut sql, mut journal, mut snap) = (false, false, false);
-    for f in run.existing() {
-        if f == format!("{}/meta/_journal.json", cfg.out) {
-            journal = true;
-        } else if cfg.under(&f, "meta/*_snapshot.json") || cfg.under(&f, "*/snapshot.json") {
-            snap = true;
-        } else if cfg.under(&f, "*/migration.sql") {
-            sql = true;
-            // drizzle-kit 1.x keeps no journal: a <name>/migration.sql stands in for it
-            journal = true;
-        } else if cfg.under(&f, "*.sql") {
-            sql = true;
-        }
-    }
-    if sql && journal && snap {
-        return Report::default();
-    }
-    // which layout the project has: drizzle-kit 0.x keeps a journal, 1.x folders
-    let tracked = run.ls_files(&["-co", "--exclude-standard", "--", &cfg.out]);
-    let v0 = tracked
-        .iter()
-        .any(|f| *f == format!("{}/meta/_journal.json", cfg.out));
-    let v1 = tracked.iter().any(|f| cfg.under(f, "*/migration.sql"));
-    let (what, hint) = if v0 {
-        (
-            "no new migration with its journal entry and snapshot",
-            "Generate it (drizzle-kit generate) and keep the SQL, meta/_journal.json and the snapshot together; never write them by hand.",
-        )
-    } else if v1 {
-        (
-            "no new migration folder with its migration.sql and snapshot.json",
-            "Generate it (drizzle-kit generate) and keep migration.sql and snapshot.json together; never write them by hand.",
-        )
-    } else {
-        (
-            "no new generated migration",
-            "Generate it (drizzle-kit generate) and commit everything it writes; never write migrations by hand.",
-        )
-    };
-    let mut r = Report::default();
-    for f in schema {
-        r.findings.push(run.at(
-            &f,
-            None,
-            format!("the Drizzle schema changed, but {}/ has {what}", cfg.out),
-        ));
-    }
-    r.findings.push(run.finding(hint));
-    r
-}
-
-/// `forge_drizzle_squawk [files]`: Squawk on the changed SQL of the out folder when the dialect
-/// is postgresql; with no files (`--since`, `--all`), on the newest migration.
+/// `forge_drizzle_squawk [files]`: Squawk on the changed SQL of the out folder (the role
+/// `drizzle-migrations`) when the dialect is postgresql; with no files (`--since`, `--all`), on
+/// the newest migration.
 pub fn drizzle_squawk(run: &Run<'_>, args: &[String]) -> Report {
-    let Some(cfg) = drizzle_config(run) else {
-        return Report::default();
-    };
-    if cfg.dialect != "postgresql" {
+    if drizzle_dialect(run).as_deref() != Some("postgresql") {
         return Report::default();
     }
+    let ours = |f: &String| f.ends_with(".sql") && run.role("@drizzle-migrations", f);
     let files: Vec<String> = if args.is_empty() {
-        let mut all = run.ls_files(&["--", &format!("{}/*.sql", cfg.out)]);
+        let mut all: Vec<String> = run
+            .ls_files(&["--", "*.sql"])
+            .into_iter()
+            .filter(ours)
+            .collect();
         all.sort();
         all.pop().into_iter().collect()
     } else {
-        args.iter()
-            .filter(|f| cfg.under(f, "*.sql"))
-            .cloned()
-            .collect()
+        args.iter().filter(|f| ours(f)).cloned().collect()
     };
     squawk_on(run, &files)
 }

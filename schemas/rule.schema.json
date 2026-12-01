@@ -1446,7 +1446,7 @@
           "type": "boolean"
         }
       },
-      "description": "What counts as a change of a file: its lines, without blank ones, those `skip` matches and\nthe `blocks`; only those `only` matches when given; without leading and trailing spaces with\n`indent`. Two texts whose lines so read are equal are no change."
+      "description": "What counts as a change of a file: its lines, without blank ones, those `skip` matches and\nthe `blocks` (a skipped line starts none); without leading and trailing spaces with `indent`;\nwith `only`, what it matches in them, match by match (spaces as one). Two texts so read\nalike are no change."
     },
     "Block": {
       "type": "object",

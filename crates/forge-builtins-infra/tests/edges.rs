@@ -206,13 +206,9 @@ fn comparisons_with_the_base_do_nothing_with_all() {
     all.scope = Scope::All;
     all.base = None;
     all.changed.clear();
-    for b in ["trivy_config", "openapi_sync", "chart_version"] {
-        let rep = forge_builtins_infra::run(&o, b, &all, &CheckCtx::default(), &[]).unwrap();
-        assert!(
-            rep.findings.is_empty() && rep.notes.is_empty(),
-            "{b}: {rep:?}"
-        );
-    }
+    let rep =
+        forge_builtins_infra::run(&o, "trivy_config", &all, &CheckCtx::default(), &[]).unwrap();
+    assert!(rep.findings.is_empty() && rep.notes.is_empty(), "{rep:?}");
     let rep = forge_do(
         &o,
         &all,

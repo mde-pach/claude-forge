@@ -2,7 +2,25 @@ id: typescript/drizzle/migration-present
 description: A change to the Drizzle schema files (drizzle.config schema) that reaches the database comes with a generated migration in the out folder, with its meta/_journal.json and snapshot (drizzle-kit 1.x, <name>/migration.sql with snapshot.json). Relations, types, imports and comments do not count.
 scope: {language: any}
 enforce:
-  - {target: check, stage: migration, run: forge_drizzle_migration_present}
+  - target: pair
+    stage: migration
+    changed:
+      files: ["@drizzle-schema"]
+      deleted: true
+      # what reaches the database: not comments, imports, type exports or relations
+      compare:
+        indent: true
+        skip: ['^[ \t]*//', '^[ \t]*(import[ \t{*]|export[ \t]+(type|interface)[ \t]|export[ \t]*\*)']
+        blocks:
+          - {from: '^[ \t]*/\*', through: '\*/'}
+          - {from: '(^|[^A-Za-z0-9_$])(defineRelations|relations)[ \t]*\(', balance: "()"}
+    # drizzle-kit 0.x: the SQL, meta/_journal.json and a meta snapshot; 1.x: <name>/migration.sql and snapshot.json
+    needs:
+      - {files: ["@drizzle-migrations"], matching: ["**/*.sql"]}
+      - {files: ["@drizzle-migrations"], matching: ["**/meta/_journal.json", "**/migration.sql"]}
+      - {files: ["@drizzle-migrations"], matching: ["**/meta/*_snapshot.json", "**/snapshot.json"]}
+    says: "the Drizzle schema changed, but the migrations folder has no new generated migration (its SQL, meta/_journal.json entry and snapshot; with drizzle-kit 1.x, <name>/migration.sql and snapshot.json)"
+    hint: "Generate it (drizzle-kit generate) and commit everything it writes; never write migrations by hand."
 examples:
   match:
     - head: {drizzle.config.ts: "import { defineConfig } from \"drizzle-kit\";\n\nexport default defineConfig({\n  dialect: \"postgresql\",\n  schema: \"./src/db/schema.ts\",\n  out: \"./drizzle\",\n  dbCredentials: { url: process.env.DATABASE_URL! },\n});\n", src/db/schema.ts: "import { pgTable, serial, text } from \"drizzle-orm/pg-core\";\n\nexport const users = pgTable(\"users\", {\n  id: serial(\"id\").primaryKey(),\n  email: text(\"email\").notNull(),\n});\n", drizzle/meta/_journal.json: "{\"version\": \"7\", \"dialect\": \"postgresql\", \"entries\": [{\"idx\": 0, \"tag\": \"0000_init\"}]}\n", drizzle/0000_init.sql: "CREATE TABLE \"users\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"email\" text NOT NULL\n);\n"}

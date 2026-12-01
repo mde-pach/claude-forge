@@ -1,7 +1,7 @@
 //! The infrastructure builtins pack checks call: Dockerfiles (`forge_docker_*`), Kubernetes and
-//! Helm (`forge_kube_manifests`, `forge_helm`, `forge_chart_version`), Terraform and OpenTofu
-//! (`forge_tflint`, `forge_trivy_config`), OpenAPI (`forge_openapi_specs`,
-//! `forge_openapi_sync`), and tests beside compose services (`forge_testcontainers_advice`).
+//! Helm (`forge_kube_manifests`, `forge_helm`), Terraform and OpenTofu (`forge_tflint`,
+//! `forge_trivy_config`), OpenAPI (`forge_openapi_specs`), and tests beside compose services
+//! (`forge_testcontainers_advice`).
 //! hadolint, kube-linter, terraform validate, zizmor, actionlint, Redocly, Spectral and oasdiff
 //! are their adapters' readers (§16.5); tflint and trivy are read through theirs.
 //! Ported from the shell engine of the TypeScript Forge (0.5).
@@ -63,15 +63,12 @@ const TABLE: &[(&str, RunFn)] = &[
     ("docker_nonroot", docker::nonroot),
     ("docker_secrets", docker::secrets),
     ("docker_locked", docker::locked),
-    ("docker_ignore", docker::ignore),
     ("docker_copy_order", docker::copy_order),
-    ("chart_version", kubernetes::chart_version),
     ("kube_manifests", kubernetes::kube_manifests),
     ("helm", kubernetes::helm),
     ("tflint", terraform::tflint),
     ("trivy_config", terraform::trivy_config),
     ("openapi_specs", openapi::openapi_specs),
-    ("openapi_sync", openapi::openapi_sync),
     ("testcontainers_advice", testcontainers::advice),
 ];
 

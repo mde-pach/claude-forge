@@ -1082,3 +1082,55 @@ fn engine_examples() {
     eprintln!("forge test --builtin --engine: {summary}");
     assert!(fail.is_empty(), "{}", fail.join("\n"));
 }
+
+/// File targets (§6.2): with `--all` there is no change, so pairs and immutable files assert
+/// nothing, while forbidden files are every project file of their set; a forbidden file the
+/// person accepted is dropped, and one a later target would place again is placed once.
+#[test]
+fn file_targets_with_all_and_accepted() {
+    let r = Repo::new(&files(&[
+        ("ct.yaml", "target-branch: main\n"),
+        (
+            "charts/web/Chart.yaml",
+            "apiVersion: v2\nname: web\nversion: 1.2.0\n",
+        ),
+        ("alembic.ini", "[alembic]\nscript_location = alembic\n"),
+        ("alembic/versions/0001_init.py", "revision = \"0001\"\n"),
+        (".env", "A=1\n"),
+        ("api/.env", "B=2\n"),
+        ("venv/pyvenv.cfg", "home = /usr/bin\n"),
+        ("venv/lib/node_modules/x.js", "1\n"),
+    ]));
+    let ids = [
+        "kubernetes/helm/version-bump",
+        "python/sqlalchemy/alembic/applied-migrations",
+        "secrets/env-not-committed",
+        "git/no-build-artifacts",
+    ];
+    let (code, v) = r.check(&["--all"], &ids, PATH);
+    assert_eq!(code, 1, "{v}");
+    assert!(findings_of(&v, ids[0]).is_empty(), "{v}");
+    assert!(findings_of(&v, ids[1]).is_empty(), "{v}");
+    let env: Vec<&str> = findings_of(&v, ids[2])
+        .iter()
+        .map(|f| f["path"].as_str().unwrap_or("-"))
+        .collect();
+    assert_eq!(env, [".env", "api/.env"], "{v}");
+    // the virtualenv's marker and node_modules/ under it: one finding, the shallowest directory
+    let out: Vec<&str> = findings_of(&v, ids[3])
+        .iter()
+        .map(|f| f["agent_text"].as_str().unwrap().split(' ').next().unwrap())
+        .collect();
+    assert_eq!(out, ["venv/"], "{v}");
+    std::fs::write(
+        r.path().join("forge.yaml"),
+        "forge: \"0.6\"\naccept:\n  - {rule: secrets/env-not-committed, file: \"api/.env\", reason: a fixture}\n",
+    )
+    .unwrap();
+    let (_, v) = r.check(&["--all"], &[ids[2]], PATH);
+    let env: Vec<&str> = findings_of(&v, ids[2])
+        .iter()
+        .map(|f| f["path"].as_str().unwrap_or("-"))
+        .collect();
+    assert_eq!(env, [".env"], "{v}");
+}

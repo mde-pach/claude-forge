@@ -229,7 +229,7 @@ Keystores, private keys and auth files (`*.p12`, `*.pfx`, `*.jks`, `*.key`, `id_
 # Generated file: do not edit.
 forge = "<forge version>"
 claude_code_min = "2.1.295"
-rule_set = "ef09414f528097c30d1dbb56402d1f8dfd2e912644e1f641284a409625841241"
+rule_set = "b6ed0f5c39b1215f0e3455868d054000d97988a0a6a0f221dc192a15ad243320"
 
 [rules]
 "code/no-debug-tags-left" = "8979498f322478ae394c2dd584ba35d5e8b6b6f4d939857c8c6e9c056b95d14a"
@@ -252,7 +252,7 @@ rule_set = "ef09414f528097c30d1dbb56402d1f8dfd2e912644e1f641284a409625841241"
 "docker/compose/tests-use-testcontainers" = "763835045ca195c335df21572d0470294819ff9f937d990f3ab9a594ffd870f0"
 "docker/copy-not-add" = "09d23cd042d6c1347d576eb69eb049fb44bb635d791eba3149db25848be694fc"
 "docker/deps-before-copy" = "f278c09be6735f572d46b9dee0c7bc26d8de3cc46d274b00a4e9c2e2f64442be"
-"docker/dockerignore" = "652926638a8b1b9ff96aaf19ce389fbc0f7782604bf8d2a113cb9b9bea1e5864"
+"docker/dockerignore" = "0bda300a1dccb5c5f3e9dc78aa23a582ebea3aba7ba30c41f8cdf6b8153a1c77"
 "docker/dockerignore-ratchet" = "432627bcbfb350bedaf48b0a1cf94271314008da9a202ea338f85f227b3f92cb"
 "docker/exec-form" = "d756377ccff8713840e14fbcc30ad9a88858c9ae362c996f7434dd24db0e3797"
 "docker/hadolint-correctness" = "f6a9047aace1d8cd97d2c38736a79db0278320b72b70afaad41e57aa44cd81bd"

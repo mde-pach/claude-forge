@@ -670,3 +670,83 @@ fn lints_on_a_local_pack() {
         .collect();
     insta::assert_snapshot!(local.join("\n"));
 }
+
+/// File targets (§6.3): what loading refuses beyond the schema, and the check a rule's file
+/// targets run as.
+#[test]
+fn file_targets_and_what_loading_refuses() {
+    let rule = |targets: &str| {
+        format!(
+            "id: acme/files\ndescription: Files.\nscope: {{language: any}}\nenforce:\n{targets}"
+        )
+    };
+    let load = |targets: &str| {
+        tree(&[
+            ("acme/pack.yaml", PACK),
+            ("acme/rules/files.yaml", &rule(targets)),
+        ])
+    };
+    let refused = |targets: &str, why: &str| {
+        let err = load(targets).unwrap_err();
+        assert!(err.message.contains(why), "{why}: {err}");
+    };
+    refused(
+        "  - {target: pair, changed: {files: [a]}, says: x}\n",
+        "a pair has needs or a companion",
+    );
+    refused(
+        "  - {target: pair, needs: [{files: [\"{dir}/b\"]}], says: x}\n",
+        "{dir} needs a group",
+    );
+    refused(
+        "  - {target: pair, needs: [{files: [b], deleted: true}], says: x}\n",
+        "deleted is for changed",
+    );
+    refused(
+        "  - {target: pair, needs: [{files: [\"b/*\"], key: version}], says: x}\n",
+        "a set with key names one file",
+    );
+    refused(
+        "  - {target: immutable, files: [a], compare: {blocks: [{from: x}]}, says: x}\n",
+        "give one of through, until or balance",
+    );
+    refused(
+        "  - {target: forbidden, files: [a], content: {pattern: \"(\"}, says: x}\n",
+        "is not a regular expression",
+    );
+    refused(
+        "  - {target: forbidden, files: [a], marker: [m], directories: true, says: x}\n",
+        "give one",
+    );
+    refused(
+        "  - {target: forbidden, files: [\"@nope\"], says: x}\n",
+        "unknown file role @nope",
+    );
+    refused(
+        "  - {target: immutable, files: [a], says: x}\n  - {target: immutable, files: [b], says: y, advise: true}\n",
+        "all advise, or none",
+    );
+    refused(
+        "  - {target: immutable, files: [a], says: x}\n  - {target: forbidden, files: [b], says: y}\n",
+        "do not go with",
+    );
+    refused(
+        "  - {target: immutable, files: [a], says: x, wat: 1}\n",
+        "wat",
+    );
+    let set = load(
+        "  - {target: immutable, files: [\"migrations/**\"], stage: migration, base: branch, says: \"was {what}\"}\n  - {target: immutable, files: [old/x], stage: migration, base: branch, says: y}\n",
+    )
+    .unwrap();
+    let r = &set.packs["acme"].rules[0];
+    let checks = forge_packs::model::synthesized_checks(r);
+    assert_eq!(checks.len(), 1);
+    let (i, c) = &checks[0];
+    assert_eq!(*i, 0);
+    assert_eq!(c.run, "forge_files");
+    assert_eq!(c.stage, forge_packs::model::Stage::Migration);
+    assert_eq!(
+        c.when_changed.as_deref(),
+        Some(&["migrations/**".to_owned(), "old/x".to_owned()][..])
+    );
+}

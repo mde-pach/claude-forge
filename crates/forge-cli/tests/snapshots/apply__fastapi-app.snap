@@ -232,7 +232,7 @@ Keystores, private keys and auth files (`*.p12`, `*.pfx`, `*.jks`, `*.key`, `id_
 # Generated file: do not edit.
 forge = "<forge version>"
 claude_code_min = "2.1.295"
-rule_set = "a3ed8a975f277f0dad0a1f2d8ed83e5f717f8a4c019c15648bb7fafe93104922"
+rule_set = "8d55459d2f137554212e98bda9720ab33e69c082e4aa51d84cfe397e5798fefe"
 
 [rules]
 "code/no-debug-tags-left" = "8979498f322478ae394c2dd584ba35d5e8b6b6f4d939857c8c6e9c056b95d14a"
@@ -383,7 +383,7 @@ rule_set = "a3ed8a975f277f0dad0a1f2d8ed83e5f717f8a4c019c15648bb7fafe93104922"
 "python/pytest/pydantic-deprecations-error" = "6adf0968c56efa3a74bfb9fb70e89a681f17a8944559966e8ef831a52e8b1a78"
 "python/pytest/raises-single-statement" = "b246b4721006dd3d31b0989d894fe5393ce8294ab7bfa6aad101e14489d9c380"
 "python/pytest/run" = "86a93bc6202f33c3ddac8dadd57d54f3dba7c82f17f81cb4935c154a6554f6d9"
-"python/pytest/untested-change" = "b1aa20fa5f1b54fbea21331e954b4a9107540795613ac76e8e05ddb505c84eb7"
+"python/pytest/untested-change" = "f2b54973cdc8d42793eb86df067afd54e9748b9dfddc5a2150238ac97d05b088"
 "python/raise-from" = "9db5fd6097de7febf8d00ed992f6edac1d4577ee7c4fe765ad65fc4ae4d72381"
 "python/ruff-config-current" = "740352f926ca71cf7008eefd348543f0989a311eb1f051689ca0a7c480e7b312"
 "python/self-type" = "7d4247c8346d32b948d11e91b0b2e7aa69dda3dd6401f83879479de240a7b4a1"

@@ -2,7 +2,14 @@ id: python/pytest/untested-change
 description: A turn that changes application code also adds or updates a test, or says why none is needed; advisory, it blocks Stop once per turn.
 scope: {language: python, files: ["**/*.py", "!@python-tests", "!**/tests/**", "!@django-migrations", "!@alembic-migrations"]}
 enforce:
-  - {target: check, stage: lint, run: 'forge_advise forge_untested_change ''(^|/)(tests?|__tests__|e2e)/|(^|/)(test_[^/]*|[^/]*_test|conftest)\.py$|\.(test|spec)\.[^/]*$'''}
+  - target: pair
+    # code changed: a line that is not blank or only a comment
+    changed: {compare: {skip: ['^\s*#']}}
+    # a test file added or changed
+    needs: [{files: ["**/tests/**", "**/test/**", "**/__tests__/**", "**/e2e/**", "**/test_*.py", "**/*_test.py", "**/conftest.py", "**/*.test.*", "**/*.spec.*"]}]
+    report: once
+    advise: true
+    says: "You changed behaviour in {files} without adding or updating a test; add a test that fails without your change, or say why none is needed."
 examples:
   match:
     - head: {app/cart.py: "def total(xs):\n    return sum(xs)\n", tests/test_cart.py: "from app.cart import total\n\n\ndef test_total():\n    assert total([1, 2]) == 3\n"}

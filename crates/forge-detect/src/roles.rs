@@ -1075,6 +1075,13 @@ mod tests {
             roles["drizzle-migrations"].globs(),
             ["src/db/migrations/**"]
         );
+        assert_eq!(roles["chart-testing-charts"].globs(), ["deploy/charts/**"]);
+        w("ct.yaml", "check-version-increment: false\n");
+        let roles = resolve_roles(forge_packs::roles::builtin(), Some(&inputs), None).unwrap();
+        assert!(roles["chart-testing-charts"].globs().is_empty());
+        w("ct.yaml", "check-version-increment: true\n");
+        let roles = resolve_roles(forge_packs::roles::builtin(), Some(&inputs), None).unwrap();
+        assert_eq!(roles["chart-testing-charts"].globs(), ["charts/**"]);
         assert_eq!(
             roles["drizzle-schema"].globs(),
             [

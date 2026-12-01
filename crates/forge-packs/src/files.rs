@@ -76,8 +76,9 @@ pub struct Block {
 }
 
 /// What counts as a change of a file: its lines, without blank ones, those `skip` matches and
-/// the `blocks`; only those `only` matches when given; without leading and trailing spaces with
-/// `indent`. Two texts whose lines so read are equal are no change.
+/// the `blocks` (a skipped line starts none); without leading and trailing spaces with `indent`;
+/// with `only`, what it matches in them, match by match (spaces as one). Two texts so read
+/// alike are no change.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Compare {

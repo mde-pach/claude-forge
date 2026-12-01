@@ -24,7 +24,6 @@ mod docs;
 mod env;
 pub mod lock;
 pub mod python;
-mod release;
 mod sql;
 pub mod test_setup;
 mod util;
@@ -94,7 +93,6 @@ const ALL: &[(&str, RunFn)] = &[
     ("alembic_data_downgrade", sql::alembic_data_downgrade),
     ("models_registered", sql::models_registered),
     ("prisma_drops", sql::prisma_drops),
-    ("drizzle_migration_present", sql::drizzle_migration_present),
     ("drizzle_squawk", sql::drizzle_squawk),
     ("stub_sync", python::stub_sync),
     ("condor", dead_code::condor),
@@ -102,7 +100,6 @@ const ALL: &[(&str, RunFn)] = &[
     ("uv_lock", python::uv_lock),
     ("js_lock", lock::js_lock),
     ("env_example", env::env_example),
-    ("release_notes", release::release_notes),
     ("docs_mentions", docs::docs_mentions),
 ];
 

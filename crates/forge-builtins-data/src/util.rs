@@ -1,5 +1,4 @@
-//! Small readers the shell modules shared: cached regexes, `forge_toml_get`, durations,
-//! versions, word matches.
+//! Small readers the shell modules shared: cached regexes, durations, versions, word matches.
 
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
@@ -20,40 +19,6 @@ pub fn re(pattern: &str) -> &'static Regex {
     ));
     m.insert(pattern.to_owned(), r);
     r
-}
-
-/// `forge_toml_get <text> <section> <key>`: the value of `key` in `[section]` ("" for the top
-/// level), quotes and comments removed; None when absent. One-line values only.
-pub fn toml_get(text: &str, section: &str, key: &str) -> Option<String> {
-    let mut s = String::new();
-    for line in text.lines() {
-        let t = line.trim_start();
-        if t.starts_with('[') {
-            let inner = t.trim_start_matches('[').trim_start();
-            s = inner.split(']').next().unwrap_or("").trim_end().to_owned();
-            continue;
-        }
-        if s != section {
-            continue;
-        }
-        let Some(rest) = t.strip_prefix(key) else {
-            continue;
-        };
-        let r = rest.trim_start();
-        let Some(r) = r.strip_prefix('=') else {
-            continue;
-        };
-        let r = r.trim_start();
-        let v = if let Some(q) = r.strip_prefix('"') {
-            q.split('"').next().unwrap_or("").to_owned()
-        } else if let Some(q) = r.strip_prefix('\'') {
-            q.split('\'').next().unwrap_or("").to_owned()
-        } else {
-            re(r"[ \t]*(#.*)?$").replace(r, "").into_owned()
-        };
-        return Some(v);
-    }
-    None
 }
 
 /// Whether `id` occurs in `s` as a whole word, `word` telling which characters make words.
@@ -119,16 +84,6 @@ mod tests {
 
     #[test]
     fn readers() {
-        let t = "[project]\nversion = \"1.2\"\n[tool.uv]\nexclude-newer = \"7 days\" # x\nrequired-version = >=0.9 # c\n";
-        assert_eq!(toml_get(t, "project", "version").as_deref(), Some("1.2"));
-        assert_eq!(
-            toml_get(t, "tool.uv", "exclude-newer").as_deref(),
-            Some("7 days")
-        );
-        assert_eq!(
-            toml_get(t, "tool.uv", "required-version").as_deref(),
-            Some(">=0.9")
-        );
         assert!(has_word("a foo_b foo", "foo", py_word));
         assert!(!has_word("foo_b", "foo", py_word));
     }
