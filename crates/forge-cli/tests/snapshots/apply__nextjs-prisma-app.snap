@@ -256,7 +256,7 @@ Type-only imports and re-exports use `import type` / `export type`. `JSON.parse`
 # Generated file: do not edit.
 forge = "<forge version>"
 claude_code_min = "2.1.295"
-rule_set = "16f00f4d8f73044683bc0fa40e925c8cee092347c9e042f85e37c1f3a5fb7755"
+rule_set = "fe0df5d46fe2f9366ff3fb4714949f68599b50bdfd81f1ea4cd4deeff9403210"
 
 [rules]
 "code/no-debug-tags-left" = "8979498f322478ae394c2dd584ba35d5e8b6b6f4d939857c8c6e9c056b95d14a"
@@ -392,7 +392,7 @@ rule_set = "16f00f4d8f73044683bc0fa40e925c8cee092347c9e042f85e37c1f3a5fb7755"
 "typescript/no-new-suppressions" = "d52b04fe85396d74e40cd1dbffb33eb8d51825ef18ffb6aa4c04865fe111f4be"
 "typescript/no-non-null-assertion" = "24bf5fb3547ff36667d3886eaebc706fc21a387a18d2f5789156220e65462ce2"
 "typescript/no-object-literal-assertion" = "7324c436b6acce6a07f2441bf1a45d3b0a5e89f2ac0cc92cd1119ed75a8cd241"
-"typescript/no-other-pm" = "b6e1eaf6cfa7a82eb4a934a1b7c4c07741f3612814c01320ce50df397a1c6894"
+"typescript/no-other-pm" = "1ed4b9be69a38b635b0efd367bc08e25c7c0cfc34305f60ff360927e2f431f51"
 "typescript/no-proto" = "c6f0adc46d66d273c8a812e9f690ee0dd3cab37b5b6e05dc1a939212d217ec41"
 "typescript/no-secrets" = "94ad67cd60030c667e22aa4c097abbb17675fdeb5cf944ffb69a6cde2aab365c"
 "typescript/no-shadow" = "0986c06c38a547a3f05834d1fe8168d10f094f6bd4cfdf07d8b31c445ca5f1c8"
