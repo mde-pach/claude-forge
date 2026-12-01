@@ -159,10 +159,18 @@ pub struct HookCache {
     pub rules: Vec<String>,
     #[serde(default)]
     pub facts_key: Option<String>,
+    /// The root's `python.pm` and `js.pm` facts, which the guard's package-manager checks read.
     #[serde(default)]
     pub python_pm: Option<String>,
     #[serde(default)]
     pub js_pm: Option<String>,
+    /// The tools whose adapter puts Forge's copy on the agent's PATH at session start, the
+    /// root's facts holding (`session_path`).
+    #[serde(default)]
+    pub path_tools: Vec<String>,
+    /// The active rules' `after_edit` actions, which the edit hook runs (§8.7).
+    #[serde(default)]
+    pub after_edit: Vec<forge_packs::model::AfterEdit>,
     /// The rules files the lock records (`.claude/rules/…`): what the agent was given.
     #[serde(default)]
     pub rules_files: Vec<String>,
@@ -333,8 +341,8 @@ fn rebuild(source: &Source, lock: &forge_render::lock::Lock) -> Option<HookCache
             })
             .collect()
     };
-    let (active, (python_pm, js_pm), capabilities, roles) = match source.repo {
-        None => (by_lock(), (None, None), Vec::new(), defaults()),
+    let (active, root_facts, capabilities, roles) = match source.repo {
+        None => (by_lock(), RootFacts::new(), Vec::new(), defaults()),
         Some(repo) => match plan_now(repo, &set) {
             Err(_) => (by_lock(), pm_facts(repo), caps_by_lock(), defaults()),
             Ok((now, facts, caps, roles)) => {
@@ -362,6 +370,25 @@ fn rebuild(source: &Source, lock: &forge_render::lock::Lock) -> Option<HookCache
         set.local_rules.iter().any(|l| std::ptr::eq(l, *r)) || !local.contains(&r.id.as_str())
     });
     let role = |r: &str| roles.get(r).cloned().unwrap_or_default();
+    let fact = |name: &str| root_facts.get(name).cloned();
+    let path_tools = match source.repo {
+        None => Vec::new(),
+        Some(repo) => {
+            let adapters = forge_packs::adapter::Adapters::of(repo);
+            adapters
+                .entries()
+                .into_iter()
+                .filter(|e| e.session_path)
+                .filter_map(|e| adapters.get(&e.tool))
+                .filter(|a| {
+                    a.session_path
+                        .as_ref()
+                        .is_some_and(|p| p.holds(&root_facts))
+                })
+                .map(|a| a.tool.clone())
+                .collect()
+        }
+    };
     let behaviour = behaviour_rules(
         active.iter().copied(),
         &forge_check::scope::Roles::from_map(roles.clone()),
@@ -378,8 +405,10 @@ fn rebuild(source: &Source, lock: &forge_render::lock::Lock) -> Option<HookCache
         typed: typed_languages(active.iter().copied()),
         typecheck: typecheck_languages(active.iter().copied()),
         rules: active.iter().map(|r| r.id.clone()).collect(),
-        python_pm,
-        js_pm,
+        python_pm: fact(forge_detect::FACT_PYTHON_PM),
+        js_pm: fact(forge_detect::FACT_JS_PM),
+        path_tools,
+        after_edit: active.iter().filter_map(|r| r.after_edit.clone()).collect(),
         capabilities,
         excluded: role(EXCLUDED),
         packaging: role(PACKAGING),
@@ -395,15 +424,15 @@ const PACKAGING: &str = "packaging-files";
 /// Roles' effective patterns, by name.
 type Roles = std::collections::BTreeMap<String, Vec<String>>;
 
-/// The root's `python.pm` and `js.pm` facts.
-type PmFacts = (Option<String>, Option<String>);
+/// The root's facts.
+type RootFacts = std::collections::BTreeMap<String, String>;
 
 /// The rule ids a plan of `repo` as it is now selects, and the root's package-manager facts.
 /// What a plan of the repository as it is now selects: the active rule ids, the root's facts,
 /// the active capabilities, and every role's effective patterns.
 type Now = (
     Vec<String>,
-    PmFacts,
+    RootFacts,
     Vec<forge_packs::model::Capability>,
     Roles,
 );
@@ -411,17 +440,13 @@ type Now = (
 fn plan_now(repo: &Path, set: &forge_packs::PackSet) -> Result<Now, String> {
     let config = forge_packs::load_project_config(repo).map_err(|e| e.to_string())?;
     let sel = forge_check::select::project(repo, set, config.as_ref())?;
-    let fact = |name| sel.facts.root.fact(name).map(str::to_owned);
     Ok((
         sel.plan
             .active
             .iter()
             .map(|st| st.rule.id.clone())
             .collect(),
-        (
-            fact(forge_detect::FACT_PYTHON_PM),
-            fact(forge_detect::FACT_JS_PM),
-        ),
+        sel.facts.root.facts.clone(),
         sel.plan.capabilities.clone(),
         set.roles
             .keys()
@@ -430,15 +455,12 @@ fn plan_now(repo: &Path, set: &forge_packs::PackSet) -> Result<Now, String> {
     ))
 }
 
-/// The root's `python.pm` and `js.pm` facts.
-pub fn pm_facts(repo: &Path) -> PmFacts {
+/// The root's facts (none when they cannot be read).
+pub fn pm_facts(repo: &Path) -> RootFacts {
     let files = forge_detect::list_repo_files(repo);
     match forge_detect::read_project_facts(repo, &files) {
-        Ok(f) => (
-            f.root.fact(forge_detect::FACT_PYTHON_PM).map(str::to_owned),
-            f.root.fact(forge_detect::FACT_JS_PM).map(str::to_owned),
-        ),
-        Err(_) => (None, None),
+        Ok(f) => f.root.facts,
+        Err(_) => RootFacts::new(),
     }
 }
 

@@ -21,6 +21,13 @@ when:                          # optional version gate
 deprecated:                    # optional
   replaced_by: <rule-id>
 history:                       # optional: a condition on the session's recent tool calls, see §6.2
+after_edit:                    # optional: keeps a derived file in sync after an edit (§8.7)
+  changed: [glob]              # the edit changed one of these (repository paths)
+  exists: [path]               # optional: each is there (a lock the project has)
+  unless_added: <manifest>     # optional: not when the edit gave it a dependency name
+  check: [argv]                # in sync when it succeeds
+  run: [argv]                  # else run; its success adds `says`
+  says: string                 # one line
 ```
 
 - `id` is `<pack-id>/<name>`, where `<name>` is the file name without `.yaml`. A rule in a pack whose id does not match is refused.

@@ -232,7 +232,7 @@ Keystores, private keys and auth files (`*.p12`, `*.pfx`, `*.jks`, `*.key`, `id_
 # Generated file: do not edit.
 forge = "<forge version>"
 claude_code_min = "2.1.295"
-rule_set = "1a3ad82e92f0eb658763d2576fd163841540e00483df90389c9f95faab940d79"
+rule_set = "9cfef8cdc292a4255e6237ab61ea5f37d77be7d93cf2885be5f11c070211779e"
 
 [rules]
 "code/no-debug-tags-left" = "8979498f322478ae394c2dd584ba35d5e8b6b6f4d939857c8c6e9c056b95d14a"
@@ -428,7 +428,7 @@ rule_set = "1a3ad82e92f0eb658763d2576fd163841540e00483df90389c9f95faab940d79"
 "python/url-open-scheme" = "6cbd717cdf604bfad16d75c9f6a3dbbb6cc1c2f6f82c704321a7b891fcdbd8eb"
 "python/uv/dependency-groups" = "f03198e481e741b2d5d7fed98c6408e2c7c643d79e048f0b2791fc94e5cc138a"
 "python/uv/exclude-newer" = "5f47cdc494211d45fb754d0cbb69491f6a4ac161b29e4211bf8dbc552cbce87b"
-"python/uv/lock-sync" = "c3ca60867b7cd0eca31446795255973a38ea2481a04503905c9bfc61f25ad839"
+"python/uv/lock-sync" = "374eec2359634793fb82ff6455203335d082a340dc463488648facdc06439266"
 "python/uv/no-requirements-txt" = "05176f720f85f1427a184263be0a812d78d06d89144bdbb9c58dab5dfd3dd084"
 "python/uv/no-venv-activate" = "ca6684c3cff11e45e26bd9650c31350a91151e09c9c0dfd3bff1650cf253dbc1"
 "python/valid-pyproject" = "40ad449b8df05d6eb542febf92bfe5178801884677bd23dfde50a8e83ee27241"

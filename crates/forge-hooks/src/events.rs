@@ -41,16 +41,16 @@ pub fn session_start(rt: &Runtime, input: &HookInput) -> Output {
     }
     let cache = p.rules(&rt.home);
     let mut notes = Vec::new();
-    // Forge's uv on the agent's PATH where the project uses uv, declares itself in a
-    // pyproject.toml naming no tool (the agent runs it with `uv run --isolated`, which writes no
-    // lock), or has no packaging at all
+    // Forge's tools on the agent's PATH where their adapters' `session_path` holds (the cache
+    // decided it from the root's facts)
     if let (Some(c), Some(file)) = (&cache, &rt.env.env_file) {
-        if matches!(c.python_pm.as_deref(), Some("uv" | "pyproject" | "none")) {
+        if !c.path_tools.is_empty() {
             if let Err(e) = forge_tools::append_path_export(file, &rt.home.path_dir()) {
                 notes.push(Note::new(
                     NoteKind::Setup,
                     format!(
-                        "Could not put Forge's uv on the session's PATH ({}: {e}).",
+                        "Could not put Forge's {} on the session's PATH ({}: {e}).",
+                        c.path_tools.join(", "),
                         file.display()
                     ),
                 ));
@@ -741,55 +741,67 @@ pub fn typecheck(rt: &Runtime, input: &HookInput) -> Output {
     }
 }
 
-/// After an edit to the uv config, a stale `uv.lock` relocked (`python/uv/lock-sync`): the lock
-/// is derived, so Forge keeps it in sync instead of reporting it (§10.5). Only a lock the project
-/// has: creating one is setup (`forge apply`). A pyproject.toml that does not resolve is left to
-/// the Stop check, which reports uv's error. Nor does it relock when the edit gave pyproject.toml
-/// a dependency name its base copy lacks: at Stop the lock is updated only after the
-/// new-dependency checks (`supply-chain/new-pypi-dep-exists`), so a name that does not exist or
-/// is too new is never resolved.
-fn relock(p: &Project, cache: &crate::rules::HookCache, files: &[String]) -> Option<&'static str> {
-    if !cache.has_rule("python/uv/lock-sync")
-        || !files
-            .iter()
-            .any(|f| f == "pyproject.toml" || f == "uv.toml")
-        || !p.root.join("uv.lock").is_file()
-        || adds_dependency(p)
-    {
-        return None;
+/// After an edit, the active rules' `after_edit` actions (§8.7): a derived file (a lock) kept in
+/// sync instead of reported (§10.5). Each runs when the edit changed one of its files and its
+/// `exists` files are there (creating a lock is setup: `forge apply`), its `check` fails and its
+/// `run` succeeds; a manifest that does not resolve is left to the Stop check, which reports the
+/// tool's error. Nor does one run when the edit gave its `unless_added` manifest a dependency
+/// name its base copy lacks: at Stop the lock is updated only after the new-dependency checks
+/// (`supply-chain/new-pypi-dep-exists`), so a name that does not exist or is too new is never
+/// resolved.
+fn relock(p: &Project, cache: &crate::rules::HookCache, files: &[String]) -> Option<String> {
+    let mut said = Vec::new();
+    for a in &cache.after_edit {
+        let changed = files.iter().any(|f| {
+            a.changed
+                .iter()
+                .any(|g| forge_packs::glob::glob_match(g, f))
+        });
+        if !changed
+            || !a.exists.iter().all(|f| p.root.join(f).is_file())
+            || a.unless_added
+                .as_ref()
+                .is_some_and(|m| adds_dependency(p, m))
+        {
+            continue;
+        }
+        let run = |argv: &[String]| {
+            let Some((cmd, args)) = argv.split_first() else {
+                return false;
+            };
+            Command::new(cmd)
+                .args(args)
+                .current_dir(&p.root)
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .status()
+                .is_ok_and(|s| s.success())
+        };
+        if run(&a.check) || !run(&a.run) {
+            continue;
+        }
+        said.push(a.says.clone());
     }
-    let uv = |args: &[&str]| {
-        Command::new("uv")
-            .args(args)
-            .current_dir(&p.root)
-            .stdin(std::process::Stdio::null())
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .status()
-            .is_ok_and(|s| s.success())
-    };
-    if uv(&["lock", "--check"]) || !uv(&["lock", "--quiet"]) {
-        return None;
-    }
-    Some("uv.lock was updated to match pyproject.toml.")
+    (!said.is_empty()).then(|| said.join("\n"))
 }
 
-/// Whether `pyproject.toml` declares a dependency name its copy at the start of the turn does not
-/// (every name, when the file is new).
-fn adds_dependency(p: &Project) -> bool {
+/// Whether the manifest `file` declares a dependency name its copy at the start of the turn does
+/// not (every name, when the file is new).
+fn adds_dependency(p: &Project, file: &str) -> bool {
     let names = |path: &Path| {
         std::fs::read_to_string(path)
             .ok()
-            .and_then(|t| forge_detect::deps::parse_toml(&t).ok())
-            .map(|v| forge_detect::deps::pyproject_deps(&v))
+            .and_then(|t| forge_detect::deps::parse_manifest(file, &t))
+            .map(|v| forge_detect::deps::declared(file, &v))
             .unwrap_or_default()
     };
-    let now = names(&p.root.join("pyproject.toml"));
+    let now = names(&p.root.join(file));
     if now.is_empty() {
         return false;
     }
     let tmp = p.session_dir.join(format!("relock.{}", std::process::id()));
-    let before = base_copy(p, "pyproject.toml", &tmp)
+    let before = base_copy(p, file, &tmp)
         .map(|b| names(&b))
         .unwrap_or_default();
     let _ = std::fs::remove_dir_all(&tmp);

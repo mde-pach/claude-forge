@@ -422,6 +422,10 @@ pub struct Rule {
     /// permission targets decide only on a call that makes it hold.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub history: Option<History>,
+    /// What the edit hook does after an edit while the rule is active (§8.7): keep a derived
+    /// file (a lock) in sync with what the edit changed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub after_edit: Option<AfterEdit>,
     // ---- added by the loader
     /// The rule file: below the built-in packs root, or relative to the repository.
     #[serde(default)]
@@ -703,6 +707,30 @@ impl Once {
             Once::Quiet(q) => Some(q.quiet),
         }
     }
+}
+
+/// After an edit (or a Bash command) that changed one of `changed` (repository paths, globs),
+/// where every `exists` file is there: `check` runs at the root; when it fails, `run` does, and
+/// its success adds `says` to the hook's output. Skipped when the edit gave the manifest
+/// `unless_added` a dependency name its copy at the start of the turn lacks (the new-dependency
+/// checks come first, at Stop). Commands are argv, run without a shell.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct AfterEdit {
+    #[schemars(length(min = 1), inner(length(min = 1)))]
+    pub changed: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(inner(length(min = 1)))]
+    pub exists: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1))]
+    pub unless_added: Option<String>,
+    #[schemars(length(min = 1), inner(length(min = 1)))]
+    pub check: Vec<String>,
+    #[schemars(length(min = 1), inner(length(min = 1)))]
+    pub run: Vec<String>,
+    #[schemars(pattern(r"^[^\n\t]+$"))]
+    pub says: String,
 }
 
 /// A condition on the session's recent tool calls (§6.2, §8.6): counts of the calls of each

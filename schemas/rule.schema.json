@@ -38,6 +38,10 @@
     "history": {
       "description": "A condition on the session's recent tool calls (§6.2): the rule's guard and `via: hook`\npermission targets decide only on a call that makes it hold.",
       "$ref": "#/$defs/History"
+    },
+    "after_edit": {
+      "description": "What the edit hook does after an edit while the rule is active (§8.7): keep a derived\nfile (a lock) in sync with what the edit changed.",
+      "$ref": "#/$defs/AfterEdit"
     }
   },
   "required": [
@@ -977,6 +981,58 @@
         }
       },
       "description": "A tool call: by the tool's name, or for Bash by a simple command of the command line (a\nguard `command` match). With `files`, the call must also name a file they match (a file\ntool's path, or an argument of the matched command)."
+    },
+    "AfterEdit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "changed": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "exists": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "unless_added": {
+          "type": "string",
+          "minLength": 1
+        },
+        "check": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "run": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "says": {
+          "type": "string",
+          "pattern": "^[^\\n\\t]+$"
+        }
+      },
+      "required": [
+        "changed",
+        "check",
+        "run",
+        "says"
+      ],
+      "description": "After an edit (or a Bash command) that changed one of `changed` (repository paths, globs),\nwhere every `exists` file is there: `check` runs at the root; when it fails, `run` does, and\nits success adds `says` to the hook's output. Skipped when the edit gave the manifest\n`unless_added` a dependency name its copy at the start of the turn lacks (the new-dependency\nchecks come first, at Stop). Commands are argv, run without a shell."
     }
   }
 }

@@ -286,6 +286,22 @@ pub struct AuditPlaces {
     pub deps: PlaceDeps,
 }
 
+/// When Forge's copy of a tool is on the agent's PATH: every fact has one of its values.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SessionPath {
+    pub facts: IndexMap<String, Vec<String>>,
+}
+
+impl SessionPath {
+    /// Whether the facts hold.
+    pub fn holds(&self, facts: &std::collections::BTreeMap<String, String>) -> bool {
+        self.facts
+            .iter()
+            .all(|(name, want)| facts.get(name).is_some_and(|v| want.contains(v)))
+    }
+}
+
 /// The audit of a `tool` target (§11): the tool run on the rule's examples.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -368,6 +384,10 @@ pub struct Adapter {
     /// The types engine's server for this language (`python`) is this tool (§15).
     #[serde(default)]
     pub types_engine: Option<String>,
+    /// Forge's own copy of the tool goes on the agent's PATH at session start where the
+    /// repository root's facts hold (§8.2, §17): `{facts: {<fact>: [value]}}`.
+    #[serde(default)]
+    pub session_path: Option<SessionPath>,
     /// Where it was loaded from (`packs/python/adapters/ruff.yaml`).
     #[serde(skip)]
     pub file: String,
@@ -541,6 +561,21 @@ pub fn parse(text: &str, shown: &str) -> Result<Adapter, LoadError> {
     }
     a.check()
         .map_err(|e| err(ErrorKind::Schema, format!("invalid adapter: {e}")))?;
+    if let Some(p) = &a.session_path {
+        let known = crate::validate::builtin_facts();
+        for (name, want) in &p.facts {
+            let bad = match known.get(name) {
+                None => Some(format!("session_path names unknown fact {name}")),
+                Some(vs) => want
+                    .iter()
+                    .find(|v| !vs.contains(v))
+                    .map(|v| format!("session_path: fact {name} has no value {v:?}")),
+            };
+            if let Some(m) = bad {
+                return Err(err(ErrorKind::Schema, format!("invalid adapter: {m}")));
+            }
+        }
+    }
     a.file = shown.to_string();
     Ok(a)
 }
@@ -566,6 +601,8 @@ pub struct BuiltinAdapter {
     pub types_engine: Option<&'static str>,
     /// It has an `own_config`.
     pub own_config: bool,
+    /// It has a `session_path`.
+    pub session_path: bool,
 }
 
 include!(concat!(env!("OUT_DIR"), "/adapters.rs"));
@@ -599,6 +636,7 @@ pub struct ToolEntry {
     pub direct: Option<String>,
     pub audit: bool,
     pub own_config: bool,
+    pub session_path: bool,
 }
 
 impl ToolEntry {
@@ -620,6 +658,7 @@ impl ToolEntry {
             direct: b.direct.map(str::to_string),
             audit: b.audit,
             own_config: b.own_config,
+            session_path: b.session_path,
         }
     }
 
@@ -633,6 +672,7 @@ impl ToolEntry {
             direct: a.direct.clone(),
             audit: a.audit.is_some(),
             own_config: a.own_config.is_some(),
+            session_path: a.session_path.is_some(),
         }
     }
 }
