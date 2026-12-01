@@ -217,7 +217,7 @@ Type-only imports and re-exports use `import type` / `export type`. `JSON.parse`
 # Generated file: do not edit.
 forge = "<forge version>"
 claude_code_min = "2.1.295"
-rule_set = "3225892e275391f8d7fdd79a645c88b90984fad1a78a20a8824e2e9ad1a0defd"
+rule_set = "8dddf947d0d94a448386767f294c19a930e377090884068c3625ca781b45fabd"
 
 [rules]
 "code/no-debug-tags-left" = "8979498f322478ae394c2dd584ba35d5e8b6b6f4d939857c8c6e9c056b95d14a"
@@ -235,7 +235,7 @@ rule_set = "3225892e275391f8d7fdd79a645c88b90984fad1a78a20a8824e2e9ad1a0defd"
 "git/no-token-in-remote-url" = "8f28e0331f33ac40779b4a53deac64b8475070835479e5158fa79e707bef503f"
 "secrets/env-not-committed" = "4a814ca96ec22adebaec76f08066a09ccfe8d60b2c070426833e64b040bebbbc"
 "secrets/gitleaks" = "4c69fff36191e53e0af4a48811d9d45007e28f12f12fa5d7459229f8077bc33f"
-"secrets/no-credential-files" = "4c91bb35eec60f6c6e61d2d136af4bae36e36aad4b115a56e23dbe6bba5806a5"
+"secrets/no-credential-files" = "01ac3ed6c711110e45d4a9faaae0e24eea89b46f35dd641eb0a4837ca97eb57d"
 "supply-chain/audit-ignore-ratchet" = "82a2babb74414d41b371004b17f3bdf779527c67debfe682963c7c1442cea2c6"
 "supply-chain/insecure-download" = "e1f9edbbfa16c6ab1204560b746fb3406d8e53a13ec114b326242bc948953d3c"
 "supply-chain/new-npm-dep-exists" = "677b63966774292f89846c9ce2167eb6dd89942e579e90648a6d66b7cad9ae5b"
@@ -323,7 +323,7 @@ rule_set = "3225892e275391f8d7fdd79a645c88b90984fad1a78a20a8824e2e9ad1a0defd"
 "typescript/npm/no-exotic-sources" = "1587125c3d34889a7e9eef549f68b472e672f1af2e20ce251e017f58f7a538e7"
 "typescript/npm/no-legacy-peer-deps" = "e8a2223e62035167130edb7c1b139fdc845d8d23e97595bafcd8ffb12d558c07"
 "typescript/npm/no-legacy-peer-deps-config" = "0733b16041af87032d0833319d38975907e849cf27e511df1c573a1f880ec880"
-"typescript/npm/release-age" = "cfe93ec0f2cced5348aadec604fb5c9d43aeed19757788a6d6c3a301eabb2ab8"
+"typescript/npm/release-age" = "c8fa0267962137db7755eeab5074955f8f9a72b68d295bf44d6cc9b4c0df2dd3"
 "typescript/npm/release-age-command" = "9f7f8d6ba320483287ad33857d2a3c6baa45654785f756310403708ec143c847"
 "typescript/postmessage-origin" = "9a3e7264a3eb2d45f3e4ece3e34406a6e2239c8b85f63a2f6022ee58ce742c1c"
 "typescript/strict-function-types" = "7c8945ced7b73b7738f9a5bf3eb864c5cdb35c1eb55b7c3ad606b1db3b6a8263"
@@ -361,6 +361,7 @@ rule_set = "3225892e275391f8d7fdd79a645c88b90984fad1a78a20a8824e2e9ad1a0defd"
 
 [roles]
 build-artifacts = ["**/node_modules/**", "**/__pycache__/**", "**/*.pyc", "**/.next/**", "**/.nuxt/**", "**/.svelte-kit/**", "**/.turbo/**", "**/.coverage", "**/.DS_Store"]
+credential-files = ["**/*.p12", "**/*.pfx", "**/*.jks", "**/*.keystore", "**/*.key", "**/id_rsa", "**/id_ecdsa", "**/id_ed25519", "**/.pypirc", "**/.netrc", "**/.git-credentials"]
 dockerfile = ["**/Dockerfile", "**/Dockerfile.*", "**/*.Dockerfile", "**/Containerfile", "!**/*.dockerignore"]
 e2e-tests = ["e2e/**", "tests/e2e/**"]
 env-files = ["**/.env", "**/.env.*", "!**/.env.example", "!**/.env.sample", "!**/.env.template", "!**/.env.dist"]
