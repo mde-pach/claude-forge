@@ -60,11 +60,14 @@ Each `enforce` entry has a `target` kind and the fields of that kind. Unknown fi
 | `grep` | `mode`, `pattern` (a POSIX extended regular expression, one line), `ignore_case` (optional) | the checker, line by line (§10) |
 | `check` | see below | the checker runs the command (§10) |
 | `keys` | see below: config files, key paths, an operation each | the checker, against the change's base (§10.5) |
+| `pair` | see below: files changed together, or a file and its companion | the checker, against the change's base (§10.4) |
+| `immutable` | see below: files the base had that stay as they were | the checker, against the change's base (§10.4) |
+| `forbidden` | see below: files that do not belong in the change | the checker, its findings attributed by file (§10.4) |
 | `guard` | `decision: deny \| ask`, `command` and/or `check`, `reason` (optional), `once` (optional, below) | the PreToolUse hook on Bash commands (§9) |
 | `permission` | `decision: deny \| ask`, `rule` (a Claude Code permission rule, `Tool` or `Tool(specifier)`), `via` (optional: `settings`, the default, or `hook`), `reason` (optional, `via: hook` only: replaces the description), `once` (optional, `via: hook` only, below) | `via: settings`: an entry in the settings file's `permissions.<decision>` (§7), which holds even where Forge does not run, and gives the agent no reason. `via: hook`: the PreToolUse hook, on file tools only (§9.6), which gives the agent the reason |
 | `sandbox` | `path` (a dotted key under `sandbox`), `value`, optional `os` (`macos` or `linux`: only where Claude Code's sandbox runs on that system) | an entry under `sandbox`: in `~/.claude/settings.json` at user level, in `.claude/settings.local.json` at project level (§7.2) |
 
-`ast-grep`, `grep`, `check` and `keys` targets are project level only. A target used at the wrong level is skipped with a warning. A rule has at most one `ast-grep` target.
+`ast-grep`, `grep`, `check`, `keys` and the file targets (`pair`, `immutable`, `forbidden`) are project level only. A target used at the wrong level is skipped with a warning. A rule has at most one `ast-grep` target.
 
 **Modes** (`ast-grep` and `grep`):
 
@@ -155,6 +158,54 @@ An assertion's `file` reads that file instead of the target's (`package.json`'s 
 
 A rule's keys targets run as one check of the `lint` stage, `forge_keys` (`forge_advise forge_keys` for advice), when a file they read changed (§10.3). The finding is what the change broke, so the checker takes it as it is (§10.4). The schema is `schemas/rule.schema.json`'s `keys` target; what loading refuses beyond it is §6.3.
 
+**File targets: `pair`, `immutable`, `forbidden`.** A rule about what a change does to files (a schema change that comes with its migration, a chart that bumps its version, a migration the base had that stays as it is, a credential file that never enters the repository) names the files and what must hold; the engine reads the change and its base. It knows file sets, their predicates and these three forms, never a tool: which files (often a role read from the tool's config, §15.4), which lines count, and the text the agent reads are the rule's.
+
+```yaml
+# packs/typescript/drizzle/rules/migration-present.yaml
+enforce:
+  - target: pair
+    stage: migration
+    changed:
+      files: ["@drizzle-schema"]          # drizzle.config's schema (§15.4)
+      deleted: true
+      compare:                           # what reaches the database
+        indent: true
+        skip: ['^[ \t]*//', '^[ \t]*(import[ \t{*]|export[ \t]+(type|interface)[ \t]|export[ \t]*\*)']
+        blocks:
+          - {from: '^[ \t]*/\*', through: '\*/'}
+          - {from: '(^|[^A-Za-z0-9_$])(defineRelations|relations)[ \t]*\(', balance: "()"}
+    needs:                               # each needs a changed file
+      - {files: ["@drizzle-migrations"], matching: ["**/*.sql"]}
+      - {files: ["@drizzle-migrations"], matching: ["**/meta/_journal.json", "**/migration.sql"]}
+      - {files: ["@drizzle-migrations"], matching: ["**/meta/*_snapshot.json", "**/snapshot.json"]}
+    says: "the Drizzle schema changed, but the migrations folder has no new generated migration (…)"
+    hint: "Generate it (drizzle-kit generate) and commit everything it writes; never write migrations by hand."
+```
+
+A **file set** is `files` (globs, `@role`s, `!` exclusions; a role with no pattern here holds nothing), narrowed by `matching` (globs it must also match: a role's SQL files) and `content` (`{pattern, lines}`: its text, or its first `lines` lines, matches the regular expression). Where a change of the file is asked, `compare` says what counts: the file's lines without blank ones, those a `skip` expression matches (such a line starts no block), and `blocks`, each from a line `from` matches to the line `through` matches (that line included; `from`'s own line first), to the line before the next one `until` matches, or until the brackets `balance` names (`"()"`) opened from `from`'s line close; `indent` compares them without leading and trailing spaces; `only` reads what its expression matches in them, match by match, spaces as one. Two texts read alike are no change; without `compare`, any change is one.
+
+| Target | Field | Meaning |
+|---|---|---|
+| `pair` | `changed` | the set whose change needs the others; none (or no `files`): the rule's scope, the check's files. `deleted: true`: a file the change deleted counts too (asked at its base copy) |
+| | `group` | `{nearest, unless}`: each changed file belongs to the nearest directory at or above it holding the file `nearest` (`Chart.yaml`, `package.json`); a group whose `nearest` file's text `unless` matches, and a file with no such directory, are left out. `{dir}` in `needs` and `says` is the group's directory |
+| | `needs` | sets that each need a changed file (of the group's, with `{dir}`): `added: true` counts only a file the change created; `key` (one file) needs that dotted key's value (YAML, JSON or TOML, by its name) to differ from the base's, and a file or value the base did not have needs nothing; `any: [set, …]` holds when one of them does. A need whose roles hold no pattern here (no `.changeset/config.json`, no towncrier directory) makes the pair assert nothing |
+| | `if` | sets that each have a file in the project, asked only when something is missing (a package.json script runs a client generator); `{if}` is the first one's `content` group 1 |
+| | `companion` | instead of `needs`: `{first, line, unmatched}`: each file of `changed` has the first of `first` that exists (`{file}`, `{dir}`: its path and directory), with a line `line` matches. A file with none is `says`; one whose companion has no such line is `unmatched` (`{companion}`). Every file of the set is asked when a companion may have changed, and one is reported when the change touched it, its companion or a candidate before it |
+| | `report` | `each` (the default): a finding at each changed file of a unit that misses a need (`{file}`), or one per group (`{dir}`, `{value}`: the key's value); `once`: one finding for them all (`{files}`: three, then how many more; `{groups}`: every group) |
+| | `hint` | a line the agent reads once after the findings (`{if}`) |
+| `immutable` | `files`, `matching` | the files the base had that the change modified or deleted (`{what}`: `modified`, `deleted`) |
+| | `content` | asked of the base copy: an ADR whose base says it is accepted |
+| | `compare` | what may change: the lines it leaves out (an ADR's status) |
+| `forbidden` | `files` | the change's files of the set (every project file with `--all`); none: the rule's scope |
+| | `content`, `attribute` | the file's text matches; git sets the attribute on it (`linguist-generated`) |
+| | `marker` | a directory above the file holds one of these files (`pyvenv.cfg`, `CACHEDIR.TAG`): the finding is that directory's (`venv/`), the shallowest one's |
+| | `directories` | a file under a directory the set matches (`<dir>/`) is that directory's finding (`node_modules/`), the shallowest one's |
+| | `sibling` | `{name, ignored}`: the file's sibling `name` is (`true`) or is not (`false`) git-ignored: the finding is the sibling's (a template's `.env`) |
+| | `depends_on` | globs: when one of them changed, every project file of the set is asked, not only the changed ones (a `.gitignore` that stops ignoring a `.env`) |
+| all | `says`, `advise`, `stage`, `base` | the finding; `advise: true`, its findings are advice at Stop only (§10.7); `stage` (`pair`, `immutable`; default `lint`) and `base` (`branch`, §10.2) as a check target's |
+
+A rule's file targets run as one check, `forge_files` (`forge_advise forge_files` for advice), in their stage, against their base, when a file of their sets changed (a target naming no files: when an in-scope file did); they agree on `advise`, `stage` and `base`. Pairs and immutable files compare the change with its base, so their findings are the change's as they are; with `--all` there is no change, and they assert nothing. Forbidden files are attributed by the checker (§10.4): a file's own finding names it (`<path>:0`, the whole file), and one at a directory or a sibling is text, as it is; a path an earlier forbidden target of the rule placed a finding at is not placed again, and a finding under a directory that has one is that directory's. A finding whose text equals an accepted change of the rule is dropped (§10.5). The schema is `schemas/rule.schema.json`'s `pair`, `immutable` and `forbidden` targets.
+
 **`guard` target fields.** The format is below; how commands are parsed and decided is §9.
 
 ```yaml
@@ -241,6 +292,7 @@ enforce:
 - A dependency without a `version` in `when.deps` or `examples.deps`.
 - A check command that runs an adapted tool directly, or a dashed project tool outside `forge_exec_tool`.
 - A `keys` target with neither `files` nor `config`; a `config` tool whose adapter has no `config`; `pick: first` with a glob; a key path or a regular expression that does not parse; `no-loosen` without `levels` or `stricter` (or with both), `version-at-least` without `version`, `contains-any` without `values`, `satisfies` without `of`, `same-major` without `with`, `at-least` with neither a `unit` nor `durations`, `at_least` neither `cooldown` nor a duration, `stays-on` / `stays-off` with both `value` and `unless`; keys targets of one rule that do not all advise, or all not.
+- A `pair` with both `needs` and a `companion`, or neither; a companion pair with a `group` or `if`, or without its `changed` files; `{dir}` outside a grouped pair; `added`, `key` or `any` outside `needs`, `deleted` outside `changed`, `compare` in an `if` set; a set without `files` (but `changed`), with `any` and anything else, or with `key` and other than one file; a `compare` block without exactly one of `through`, `until`, `balance` (two characters); a regular expression that does not parse; a `forbidden` target with more than one of `marker`, `sibling`, `directories`, or `directories` without `files`; file targets of one rule that disagree on `advise`, `stage` or `base`, or that mix `forbidden` with `pair` or `immutable` (who attributes their findings).
 - A file role (`@name`) that no role defines (§15.4).
 - A `detect.content_any` pattern that is not a regular expression, an unknown fact or fact value in `detect.facts_any` or a context item's `when.facts`, two context items with the same `id` and different texts, and a `requires` or `when.packs` naming an unknown pack (pack checks, §5).
 
@@ -279,13 +331,11 @@ A line of a check's output that starts with `forge:` is taken as a note for the 
 | `lock` | `forge_uv_lock`, `forge_js_lock <tool>`, `forge_lockfile_updated`, `forge_large_files`: each package manager's lock files, the one it creates, its manifest, its command; `rank`, `install`, `kept_by` | `python/uv`, `typescript/{npm,pnpm,yarn,bun}` |
 | `depcruise` | `forge_depcruise`: its config files, the root scripts' extensions | `typescript/dependency-cruiser` |
 | `gitleaks` | gitleaks' reader (§16.5, `writes: {config: {data: gitleaks.config}}`): Forge's gitleaks config | `secrets` |
-| `credential_files` | `forge_credential_files <@role>`: a config line giving a credential a literal value (`.npmrc`) | `typescript/npm` |
-| `artifacts`, `generated_edits` | `forge_artifacts`: the marker files; `forge_generated_edits`: the header pattern | `git` |
-| `docker`, `docker_installs` | the Dockerfile builtins: non-root images, secret names, the `.dockerignore` line; each package manager's install commands (`installs`, `except`, `unlocked`) | `docker`; `typescript/{npm,pnpm,yarn,bun}`, `python/{uv,pip}` |
-| `tflint`, `kubeconform`, `openapi_sync` | Forge's tflint config and rulesets; kubeconform's schema locations; the OpenAPI client generators | `terraform`, `kubernetes/helm`, `typescript/openapi` |
+| `docker`, `docker_installs` | the Dockerfile builtins: non-root images, secret names; each package manager's install commands (`installs`, `except`, `unlocked`) | `docker`; `typescript/{npm,pnpm,yarn,bun}`, `python/{uv,pip}` |
+| `tflint`, `kubeconform` | Forge's tflint config and rulesets; kubeconform's schema locations | `terraform`, `kubernetes/helm` |
 | `pytest` | `forge apply`'s pytest setup: where pytest reads its settings (`config`: `file`, `section` or `table`, `always`), in its order | `python/pytest` |
 
-The dependency sections of a package.json the helpers read are the ecosystem data's (§5.3), and `forge_model_ids` reads `packs/ai-models/models.tsv`. What a config file's settings must say (the cooldowns, the install-script approvals, the config ratchets) is not builtin data: it is the rules' `keys` targets (§6.2). How a tool's output becomes findings (its arguments, Forge's own config for it, its line formats, the codes kept, its messages) is not builtin data either: it is the tool's adapter's `findings` (§16.5); a reader names builtin data only for a text or a list a project may replace (`gitleaks.config`, `squawk.blocking`).
+The dependency sections of a package.json the helpers read are the ecosystem data's (§5.3), and `forge_model_ids` reads `packs/ai-models/models.tsv`. What a config file's settings must say (the cooldowns, the install-script approvals, the config ratchets) is not builtin data: it is the rules' `keys` targets (§6.2). Which files go together, stay as they were or do not belong (a migration with its schema change, a `.dockerignore` excluding `.env` files, a credential file, build output, a generated file) is not builtin data either: it is the rules' file targets (§6.2), and the layouts they read are roles (§15.4). How a tool's output becomes findings (its arguments, Forge's own config for it, its line formats, the codes kept, its messages) is not builtin data either: it is the tool's adapter's `findings` (§16.5); a reader names builtin data only for a text or a list a project may replace (`gitleaks.config`, `squawk.blocking`).
 
 ### 6.5 Examples
 
@@ -338,7 +388,7 @@ examples:
 
 - §6.1 file format, strict YAML, layout, ids, local rules: `crates/forge-packs/tests/loading.rs`, `crates/forge-packs/tests/schemas.rs`, `crates/forge-packs/src/yaml.rs` (unit).
 - §6.1 scope and globs: `crates/forge-check/src/scope.rs` (unit), `crates/forge-packs/src/glob.rs` (unit).
-- §6.2 targets, modes, prose files, tool stand-in: `crates/forge-check/tests/spec_check.rs`, `crates/forge-cli/tests/check.rs`, `crates/forge-check/tests/pack_examples.rs`; guard format: `crates/forge-packs/tests/schemas.rs::guard_targets_are_structural`, `crates/forge-guard/tests/corpus.rs`.
+- §6.2 targets, modes, prose files, tool stand-in: `crates/forge-check/tests/spec_check.rs`, `crates/forge-cli/tests/check.rs`, `crates/forge-check/tests/pack_examples.rs`; file targets: `crates/forge-packs/tests/loading.rs::file_targets_and_what_loading_refuses`, `crates/forge-cli/tests/check.rs::file_targets_with_all_and_accepted`, `::a_chart_is_bumped_once_per_branch`, `::a_migration_the_branch_added_may_be_edited`, `crates/forge-check/src/builtins/files.rs` (unit: `compare`, templates), the rules' examples; guard format: `crates/forge-packs/tests/schemas.rs::guard_targets_are_structural`, `crates/forge-guard/tests/corpus.rs`.
 - §6.3 refusals: `crates/forge-check/tests/spec_rules.rs`, `crates/forge-packs/tests/loading.rs::target_kind_checks`, `crates/forge-packs/src/validate.rs` (unit).
 - §6.2 behaviour (`history`, `once`): `crates/forge-hooks/src/behaviour.rs` (unit: limits and total, the gap, `unchanged`, calls by tool, command and file), `crates/forge-hooks/tests/spec_hooks.rs` (`a_run_of_reads_and_searches_of_code_without_serena_is_reminded_once`, `the_reminder_counts_three_of_a_kind_per_agent_and_is_quiet_two_minutes`, `a_project_disables_or_replaces_a_behaviour_rule`, `a_history_with_unchanged_starts_again_when_the_working_tree_changed`, `a_guard_target_given_once_refuses_the_first_matching_command_only`), `crates/forge-packs/tests/loading.rs::behaviour_rules_load_and_what_they_refuse`.
 - §6.4 builtin data: `crates/forge-packs/tests/builtin_data.rs` (every file parses, no key in two packs, a project's file replaces keys), the domain crates' examples.

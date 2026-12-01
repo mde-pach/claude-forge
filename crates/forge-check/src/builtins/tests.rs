@@ -1,4 +1,4 @@
-//! Test integrity (§10.5) and the untested-change advice (§10.7).
+//! Test integrity (§10.5) and the tests related to a change.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;

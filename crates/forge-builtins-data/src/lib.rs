@@ -1,9 +1,10 @@
 //! The builtins of the data packs, ported from the engine's shell modules `sql.sh`, `python.sh`,
-//! `env.sh`, `release.sh` and `docs.sh`: migration
-//! linting and immutability (Squawk through its adapter's reader, Alembic, Prisma, Drizzle), models a
-//! migration would miss, type stubs, lock files kept in sync with their manifest (uv and the
-//! JavaScript package managers), `.env` templates, release notes, immutable ADRs and docs that mention changed identifiers, and
-//! the Python code a change leaves unused (Forge's pinned condor, `forge_condor`).
+//! `env.sh` and `docs.sh`: migration linting (Squawk through its adapter's reader, Alembic,
+//! Prisma, Drizzle), models a migration would miss, type stubs, lock files kept in sync with
+//! their manifest (uv and the JavaScript package managers), `.env` templates, docs that mention
+//! changed identifiers, and the Python code a change leaves unused (Forge's pinned condor,
+//! `forge_condor`). Applied migrations, Drizzle's generated migrations, release notes and
+//! immutable ADRs are file targets (§6.2).
 //!
 //! Each is a [`CheckBuiltin`] named after the shell function without `forge_`: it reads
 //! forge-core's [`BuiltinCtx`] and the checker's [`CheckCtx`] (the check's files, the run's

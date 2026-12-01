@@ -38,8 +38,8 @@ Left, and why:
   (`workspace:`, `catalog:<name>`) the message chooses; none of B's operations is it, and making
   one would be pnpm's logic in the engine.
 - **chart_version.** Its trigger is "a file of the chart changed" (a paired change, **C**); its
-  `ct.yaml` keys are gates (`check-version-increment`, `chart-dirs`), not assertions. With **C**,
-  the Chart.yaml side is one `keys` `unchanged`-style assertion.
+  `ct.yaml` keys are gates (`check-version-increment`, `chart-dirs`), not assertions. Done with
+  **C** (below): the gates are a role, the Chart.yaml side a need's `key`.
 - **The test-runner editors' keys** (`test_setup.rs`). They are offers' code-shape editors; B's
   edit side is only the `setup` of a created file (the offers' edits, now shared from
   `forge-helpers`). Moving their keys into the offer's `runners` is offers work.
@@ -82,6 +82,41 @@ Left, and why:
 - **The attribution of `osv` and `trivy_config`** (**E**), and **tflint's plugin provisioning**
   (class 3): they compare or prepare the runs; the runs are read by the adapters.
 
+## Stage 8b: mechanisms C, D and F are done
+
+Three file targets (§6.2) hold what a change does to files, from pack data: `pair` (C: files of
+`changed`, as their `compare` reads them, need a changed file in each set of `needs`, by group
+(`nearest`) and under preconditions (`if`); or each file has its `companion`), `immutable` (D:
+files the base had, whose base copy passes the `content` test, are not modified, as `compare`
+reads them, or deleted) and `forbidden` (F: files of the change, narrowed by a git attribute, a
+header, a marker file above them, a sibling git ignores, or matched by directory). A rule's file
+targets run as one check, `forge_files`. Role config gained a `yaml` source, `.` for the whole
+document, booleans and numbers as text, and `extract`, so a role reads drizzle.config's text and
+ct.yaml. They absorbed:
+
+- C: `drizzle_migration_present` (roles `drizzle-schema`, `drizzle-migrations`), `chart_version`
+  (role `chart-testing-charts`, and the `version` key as a need's `key`), `release_notes` (roles
+  `changesets`, `towncrier-fragments`), `openapi_sync` (and its builtin data), `docker_ignore`
+  (and the docker data's `env_excluded`), and `untested_change`;
+- D: `applied_migrations`, `drizzle_applied`, `adr_edits` (MADR's status is the content test and
+  the compare's skip);
+- F: `credential_files` (its `.npmrc` line is the rule's grep forbid), `env_files`, `artifacts`,
+  `generated_edits`, and their builtin data (`credential_files`, `artifacts`, `generated_edits`).
+
+About 1,250 lines left the builtin crates (13 builtins; `BUILTIN_NAMES` 70 → 58 with
+`forge_files`); drizzle.config's parser went with them (`drizzle_squawk` reads the role and the
+dialect). The engine is about 1,300 lines (`forge-packs/src/files.rs`,
+`forge-check/src/builtins/files.rs`, the role vocabulary), generic.
+
+Left, and why:
+
+- **The changeset command in the release note's text** (`npx`, `pnpm`, `yarn`, `bunx changeset`
+  by lock file): the text names all four. Picking the project's is **J** (the package managers'
+  commands from the ecosystem data).
+- **Drizzle's `dialect`** stays read by `drizzle_squawk`, a Postgres decider (**G**).
+- **Which YAML is an OpenAPI document** is the pair's content test now; `forge_openapi_specs`
+  (the linters' file list) still sniffs it in Rust, as A left it.
+
 | Class | Builtins | Helpers |
 |---|---|---|
 | M: engine machinery | 19 | – |
@@ -109,8 +144,8 @@ The first five items of the plan:
 
 1. Mechanism **B**, in slices.
 2. Mechanism **A**. Done in 8b (above).
-3. Mechanisms **C** and **D**.
-4. Mechanism **F**.
+3. Mechanisms **C** and **D**. Done in 8b (above).
+4. Mechanism **F**. Done in 8b (above).
 5. Mechanisms **J** and **L**, with the duplicate cleanups.
 
 Stage 8a left these out of its moves, on purpose:
@@ -145,7 +180,7 @@ Stage 8a left these out of its moves, on purpose:
 | `lockfile_updated` | ~110 | a package.json whose dependencies changed needs lock lines naming each | typescript/lockfile-updated | none (8a: builtin data `lock`: rank, install, kept_by) | M; overlaps `js_lock`: retire it where a lock-sync rule is active (it already steps aside) |
 | `new_files` | ~90 | new files, or those that name an existing sibling once rewritten | code/no-versioned-duplicates | none | M |
 | `test_edits` | ~180 | tests existing at the turn's start keep their text | */no-test-edits | name regexes `DEF_NAME`, `VI_MOCK`, `DECL_NAME` | M; move the name captures into `test-blocks.yaml` (`$NAME`) |
-| `untested_change` | ~55 | code changed, no test changed | */untested-change | comment prefixes by extension | M (a seed of **C**); comment syntax from a language table |
+| `untested_change` | ~55 | code changed, no test changed | */untested-change | comment prefixes by extension | done (8b, **C**): a `pair` (the rule's files, comment lines skipped, need a test file); the builtin is deleted |
 | `related_py_tests` | ~55 | the tests of the changed modules (`tests/**/test_<module>.py`) | python/pytest/run | pytest's naming, `conftest.py`, `tests/` | (2) **H** |
 
 ## C. `crates/forge-builtins-data`
@@ -161,9 +196,9 @@ Stage 8a left these out of its moves, on purpose:
 | `alembic_data_downgrade` | ~90 | an upgrade() that changes rows has a downgrade() that does or raises | python/sqlalchemy/alembic/data-migration-downgrade | row-changing calls and SQL | (1) ast-grep on the module (`has` upgrade with row changes, `not has` such a downgrade); (3) if the composition proves too weak |
 | `models_registered` | ~110 | a module mapping tables is imported by the registry `__init__.py` or `alembic/env.py` | python/sqlalchemy/alembic/model-registered | `__tablename__`, the registry heuristic, `alembic/env.py` | (2) **H** ("its module is named by a related file") |
 | `prisma_drops` | ~240 | DROP COLUMN/TABLE through Prisma's SQLite redefinitions | typescript/prisma/destructive-migration | Prisma's migration layout and idiom, DDL parsing | (3) |
-| `drizzle_migration_present` | ~230 | a schema change that reaches the database comes with a migration | typescript/drizzle/migration-present | drizzle.config keys `out` / `schema` / `dialect`, 0.x and 1.x layouts, `relations()` | (2) **C** + a role read from drizzle.config (§15.4 needs a TS object key reader) |
-| `drizzle_applied` | ~35 | applied migrations are not edited | typescript/drizzle/applied-migrations | the out folder's layout | (1) once a `drizzle-migrations` role reads `out`: `forge_applied_migrations @drizzle-migrations` (**D**) |
-| `applied_migrations` | ~30 | role files at the base are immutable | 4 applied-migrations rules | none | M (it is **D**) |
+| `drizzle_migration_present` | ~230 | a schema change that reaches the database comes with a migration | typescript/drizzle/migration-present | drizzle.config keys `out` / `schema` / `dialect`, 0.x and 1.x layouts, `relations()` | done (8b, **C**): roles `drizzle-schema` and `drizzle-migrations` read from drizzle.config's text; `relations()` is a `compare` block; the builtin and the config parser are deleted |
+| `drizzle_applied` | ~35 | applied migrations are not edited | typescript/drizzle/applied-migrations | the out folder's layout | done (8b, **D**): `immutable` on `@drizzle-migrations` (read from `out`), `matching` its SQL and snapshots; deleted |
+| `applied_migrations` | ~30 | role files at the base are immutable | 4 applied-migrations rules | none | done (8b, **D**): the `immutable` target; deleted |
 | `typeorm_pending` | ~80 | `migration:run` then `migration:generate --check` | typescript/typeorm/migration-present | the three TypeORM bins by module kind, its output text | done (8b, **A**): `forge_do <cli> migrations-check`, `first: migrate`; the CLI picked in the rule's shell |
 | `stub_sync` | ~125 | new public names of a module appear in its `.pyi` | python/stub-sync | `__all__`, the package walk | (2) **H** |
 | `condor` | ~500 | pinned condor now and at the base, attribution, kind policy | python/no-dead-code | the blocking policy by kind and privacy, `class Meta`, condor's JSON (kinds, roles, tables, hook prefixes, ruff dedup: data) | (3) until **E** |
@@ -172,8 +207,8 @@ Stage 8a left these out of its moves, on purpose:
 | `uv_lock`, `js_lock` | ~145 shared | the lock kept in sync (adapter `lock-check` / `lock`), advice or refusal by mode | python/uv/lock-sync, typescript/*/lock-sync | none (8a: builtin data `lock`) | M; `uv_lock` is `js_lock uv`: keep one name (`forge_lock <tool>`) |
 | `env_example` | ~220 | pydantic-settings / Zod env fields appear in `.env.example` | python/env-example, typescript/env-example | `BaseSettings`, `env_prefix`, aliases, `createEnv`, `z.` chains | (3); the key extraction could become ast-grep + **H** |
 | `version_changed` | ~95 | a changed manifest's version differs from the base | release/no-hand-version | package.json `version`, pyproject `[project] version` | done (8b, **B**): a `keys` target; the builtin is deleted (`unchanged`) |
-| `release_notes` | ~85 | Changesets / towncrier fragments for a changed package | release/changeset-present | `.changeset/`, `private`, `[tool.towncrier] directory`, the four changeset commands | (2) **C** |
-| `adr_edits` | ~100 | an accepted ADR changes only its status | docs/adr-immutable | MADR `status:`, `## Status` | (2) **D** with `allow_diff` |
+| `release_notes` | ~85 | Changesets / towncrier fragments for a changed package | release/changeset-present | `.changeset/`, `private`, `[tool.towncrier] directory`, the four changeset commands | done (8b, **C**): two `pair`s (by the nearest package.json unless private; Python code); roles `changesets`, `towncrier-fragments`; deleted. The command is the text's (**J**) |
+| `adr_edits` | ~100 | an accepted ADR changes only its status | docs/adr-immutable | MADR `status:`, `## Status` | done (8b, **D**): `immutable` with a `content` test on the base (accepted) and a `compare` leaving the status out; deleted |
 | `docs_mentions` | ~290 | doc lines naming identifiers the change removed | docs/changed-identifiers | stop words (~150), definition regexes, doc/test path regexes | (3) heuristic advice. Question it: it decides on names, not facts ("rules are structural") |
 
 ## D. `crates/forge-builtins-code`
@@ -186,10 +221,10 @@ Stage 8a left these out of its moves, on purpose:
 | `dep_major_match` | ~70 | `<pkg>` and `@types/<pkg>` share a major | typescript/express/types-match | semver range lowest | done (8b, **B**): a `keys` target; the builtin is deleted (`same-major`) |
 | `osv` | ~175 | pinned osv-scanner on changed locks, new advisories | supply-chain/vuln-audit | its arguments, the markdown table reader | partly done (8b, **A**): its arguments, table reader and messages are the adapter's; the comparison with the base waits for **E** |
 | `gitleaks` | ~140 | pinned gitleaks on copies with Forge's config | secrets/gitleaks | its arguments and template (config: data) | done (8b, **A**): copies, `writes` (config from `gitleaks.config`, the template), the report file |
-| `credential_files` | ~50 | credential containers, literal credentials in configs | secrets/no-credential-files | none (role `@credential-files`, `.npmrc` line: data) | (2) **F**; the `.npmrc` line is a grep forbid (1) |
-| `env_files` | ~50 | tracked dotenv files; templates whose `.env` is not ignored | secrets/env-not-committed | `git check-ignore` of a sibling | (2) **F** |
-| `artifacts` | ~50 | output in the change (role, marker dirs) | git/no-build-artifacts | none (markers: data) | (2) **F** (a role predicate "an ancestor holds a marker") |
-| `generated_edits` | ~35 | a changed file marked generated | git/generated-files | `linguist-generated` (header: data) | (2) **F** |
+| `credential_files` | ~50 | credential containers, literal credentials in configs | secrets/no-credential-files | none (role `@credential-files`, `.npmrc` line: data) | done (8b, **F**): `forbidden` on the role, the `.npmrc` line a grep forbid; deleted |
+| `env_files` | ~50 | tracked dotenv files; templates whose `.env` is not ignored | secrets/env-not-committed | `git check-ignore` of a sibling | done (8b, **F**): two `forbidden` targets, the second a `sibling` and `depends_on` .gitignore; deleted |
+| `artifacts` | ~50 | output in the change (role, marker dirs) | git/no-build-artifacts | none (markers: data) | done (8b, **F**): `forbidden` by `directories` and by `marker`; deleted |
+| `generated_edits` | ~35 | a changed file marked generated | git/generated-files | `linguist-generated` (header: data) | done (8b, **F**): `forbidden` by `attribute` and by `content` (advice); deleted |
 | `editorconfig` | ~100 | pinned editorconfig-checker on files no format check covers | git/editorconfig | arguments, gcc reader | done (8b, **A**): `unformatted`, `requires`, a gcc reader |
 | `model_ids` | ~170 | deprecated / unknown model ids on added lines | ai-models/deprecated-model-ids | provider prefixes, the dated-Claude regex and family names (table: `models.tsv`) | (2) **I** |
 | `snapshot_stale` | ~175 | output code changed, its snapshot tests did not | typescript/{jest,vitest}/snapshot-stale | snapshot matchers, test paths, TS node kinds | (3); its regexes could be pack data |
@@ -204,8 +239,8 @@ Stage 8a left these out of its moves, on purpose:
 | `docker_nonroot` | ~70 | the final stage runs as a non-root USER | docker/non-root-user | the stage graph, `root`/`0` (exempt images: data) | (3) |
 | `docker_secrets` | ~40 | no ARG/ENV named like a secret | docker/no-secret-arg-env | the record walk (names: data) | (2) **K** |
 | `docker_locked`, `docker_copy_order` | ~100 | installs from the lock; dependencies before `COPY .` | docker/locked-install, docker/deps-before-copy | the stage logic (commands: data) | (2) **K**; or read the install grammar from the adapters' `commands` (§9.7: `does: install`), adding a `locked` option class |
-| `docker_ignore` | ~55 | a `.dockerignore` that excludes `.env` | docker/dockerignore | the three locations (pattern: data) | (2) **C** (companion file exists and matches) |
-| `chart_version` | ~110 | a changed chart bumps its version | kubernetes/helm/version-bump | `ct.yaml` keys, `charts` | (2) **C**, then **B**: left in 8b (below) |
+| `docker_ignore` | ~55 | a `.dockerignore` that excludes `.env` | docker/dockerignore | the three locations (pattern: data) | done (8b, **C**): a `pair` with a `companion`; deleted |
+| `chart_version` | ~110 | a changed chart bumps its version | kubernetes/helm/version-bump | `ct.yaml` keys, `charts` | done (8b, **C**): role `chart-testing-charts` (ct.yaml), a `pair` by the nearest Chart.yaml needing its `version` key changed; deleted |
 | `kube_linter` | ~165 | pinned kube-linter with Forge's config | kubernetes/kube-linter, kubernetes/rbac-advice | the reader, manifest sniffing, the ignore annotation | done (8b, **A**): the config rendered from the codes, `own_files`; the manifests listed by `forge_kube_manifests` (a role by content); the annotation is the grep rule `kubernetes/no-lint-ignores` |
 | `helm` | ~160 | `helm lint --strict`, `helm template` piped to kubeconform | kubernetes/helm/lint | helm's messages, Kubernetes' own API groups (schema locations: data). The kubeconform adapter's `validate` op holds the same locations, but the builtin does not use it | (3); run the adapter op |
 | `tf_validate` | ~90 | `validate` per directory | terraform/validate | the init-needed messages; `tf_bin` | done (8b, **A**): per-directory runs, `skips` for `init`, a block reader; the adapter's `pick` replaces `tf_bin` |
@@ -216,7 +251,7 @@ Stage 8a left these out of its moves, on purpose:
 | `openapi_lint` | ~135 | Redocly and/or Spectral on every spec | openapi/lint | config names, spec sniffing, two readers | done (8b, **A**): Redocly's and Spectral's readers, the linter picked in the rule's shell; the documents listed by `forge_openapi_specs` (a role by content) |
 | `openapi_ratchet` | ~170 | Redocly/Spectral rules not lowered | openapi/config-ratchet | levels, file names | done (8b, **B**): a `keys` target; the builtin is deleted (`no-loosen` on levels, `no-removed-entries`, `no-new-entries`) |
 | `oasdiff` | ~105 | breaking changes against the base | openapi/no-breaking | its arguments | done (8b, **A**): `{base}`, per-file runs, a `hint` |
-| `openapi_sync` | ~110 | spec ↔ generated client changed together | typescript/openapi/{regenerate,no-generated-edits} | none (generators, header, configs: data) | (2) **C** |
+| `openapi_sync` | ~110 | spec ↔ generated client changed together | typescript/openapi/{regenerate,no-generated-edits} | none (generators, header, configs: data) | done (8b, **C**): two `pair`s (content tests, `if` on the generator script, `any` of the alternatives, `compare: only` on package.json); deleted |
 | `testcontainers_advice` | ~90 | Compose's services ⇒ tests use Testcontainers | docker/compose/tests-use-testcontainers | Compose service reading (mostly ecosystem data already) | (3) small |
 
 ## F. Helpers (`crates/forge-helpers`)
@@ -238,9 +273,9 @@ Stage 8a left these out of its moves, on purpose:
 |---|---|---|---|---|
 | **B** | Config-key assertions: a file (and its format: json, jsonc, yaml, toml, ini, npmrc; its place from the adapter's `config`), a key path, an op (no-loosen on ordered levels, no-new-entries, no-removed, stays-on/off, unchanged, ≥ duration in a unit, version ≥, contains-any, satisfies, same-major, coverage-by-prefix), base-relative ("what the change broke"); the setup's edit side shared with offers | ratchet, pm_policy, pytest_filterwarnings, node_version, cooldown, uv_cooldown, trusted_deps, version_changed, openapi_ratchet, ci_jobs, chart_version, dep_major_match; the test-runner editors' keys | ~2,600 | M–H |
 | **A** | done in 8b (above). Output readers for checks declared in adapters (GitHub annotations, named-group regex lines, blocks; no JSON path was needed), codes filtered from data, a Forge-owned config from pack data, pragma neutralising, per-file/dir/project runs, a `{base}` placeholder, markers by exit status. The audit readers (`codes-json`, `biome-json`, `eslint-json`, `gitlab`, `error-lines`) stay the audits' own: four of five read a JSON report whole into a set of codes (§11), and the check readers read no JSON yet; **E**'s JSON readers are where they fold in | hadolint, sqlfluff, the squawk builtins, zizmor, actionlint, editorconfig, gitleaks, lockfile_lint, kube_linter, openapi_lint, tf_validate, oasdiff, typeorm_pending; the readers of osv, trivy, tflint | ~1,400 | M |
-| **C** | Paired change: files of A changed (meaningfully) ⇒ files of B changed or added; a companion file exists and matches | drizzle_migration_present, release_notes, openapi_sync, docker_ignore, chart_version (with B) | ~450 | L |
-| **D** | Immutable at the base on a role, with `allow_diff` and a base precondition (promote `applied_migrations` to a target) | drizzle_applied, adr_edits | ~180 | L |
-| **F** | Forbidden files by role, with role predicates (git attribute, header regex, an ancestor's marker file, a sibling git-ignored) | credential_files, env_files, artifacts, generated_edits | ~200 | L |
+| **C** | done in 8b (above): `pair`. Paired change: files of A changed (meaningfully) ⇒ files of B changed or added; a companion file exists and matches | drizzle_migration_present, release_notes, openapi_sync, docker_ignore, chart_version (with B) | ~450 | L |
+| **D** | done in 8b (above): `immutable`, its `compare` the `allow_diff`, its `content` the base precondition. Immutable at the base on a role | drizzle_applied, adr_edits | ~180 | L |
+| **F** | done in 8b (above): `forbidden`, the predicates the target's. Forbidden files by role (git attribute, header regex, an ancestor's marker file, a sibling git-ignored) | credential_files, env_files, artifacts, generated_edits | ~200 | L |
 | **G** | `when.facts` on rules, with content facts in the ecosystem data (sql.dialect, alembic.sqlite, db.url and its sources) | the Postgres deciders, Drizzle's dialect, db_url, local_db, the gates of alembic_batch, fk_index, drf | ~150, and unlocks the ast-grep rewrites (~300) | L–M |
 | **J** | Locks and dependency sources from the ecosystem data | pkg_deps' sections, new_deps' pyproject tables, release's changeset commands | ~100 | L |
 | **L** | Preamble wrappers from the adapters' `runner` / `pick` | ty, terraform, kustomize, `tf_bin` | ~35 | trivial |
@@ -290,8 +325,8 @@ The proposal makes them declared, pack-owned extensions instead of engine code:
 
    About 14 builtins and helpers, ~2,600 lines.
 2. **A adapter-declared readers for checks.** Done in 8b (above): 15 builtins became `forge_do <tool> <op>` with a declared reader; osv, trivy and tflint read through them. It is a prerequisite of E.
-3. **C paired change and D immutable-at-base.** Cheap; 5–6 builtins; the framework layouts become roles.
-4. **F forbidden files by role.** Cheap; credential_files, env_files, artifacts and generated_edits become one target.
+3. **C paired change and D immutable-at-base.** Done in 8b (above): 9 builtins (with `untested_change`); the framework layouts are roles.
+4. **F forbidden files by role.** Done in 8b (above): credential_files, env_files, artifacts and generated_edits are `forbidden` targets, their predicates the target's rather than the roles'.
 5. **J and L, with the duplicate cleanups.** Near-free:
    - pkg_deps' sections from the ecosystem data;
    - `uv_lock` = `js_lock uv`;

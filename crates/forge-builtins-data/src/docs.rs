@@ -1,4 +1,4 @@
-//! Documentation (`docs.sh`): immutable ADRs and docs that mention changed identifiers.
+//! Documentation (`docs.sh`): docs that mention changed identifiers.
 
 use std::collections::{BTreeSet, HashSet};
 use std::process::{Command, Stdio};

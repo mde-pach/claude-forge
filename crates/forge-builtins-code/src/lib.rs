@@ -1,15 +1,12 @@
 //! The builtins of the code packs, in Rust: the `forge_*` functions of the original engine's
-//! `supply-chain.sh`, `repository.sh`, `ai-models.sh` and `tests.sh` that pack checks call from
-//! their `run` commands (lockfile-lint, gitleaks and editorconfig-checker are their adapters'
-//! readers, §16.5).
+//! `supply-chain.sh`, `ai-models.sh` and `tests.sh` that pack checks call from their `run`
+//! commands (lockfile-lint, gitleaks and editorconfig-checker are their adapters' readers,
+//! §16.5; `repository.sh`'s credential, dotenv, build-output and generated files are `forbidden`
+//! targets, §6.2).
 //!
 //! | builtin | pack rule |
 //! |---|---|
 //! | `osv` | supply-chain/vuln-audit (pinned osv-scanner, read through its adapter) |
-//! | `credential_files` | secrets/no-credential-files |
-//! | `env_files` | secrets/env-not-committed |
-//! | `artifacts` | git/no-build-artifacts |
-//! | `generated_edits` | git/generated-files (under `forge_advise`) |
 //! | `model_ids` | ai-models/deprecated-model-ids (under `forge_advise`) |
 //! | `snapshot_stale` | typescript/vitest/snapshot-stale (under `forge_advise`) |
 //! | `knip` | typescript/knip/unused (the project's knip) |

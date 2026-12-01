@@ -1,5 +1,5 @@
 //! Databases and migrations (`sql.sh`): Squawk on the migrations it cannot pick by path, Alembic,
-//! Prisma, Drizzle, applied migrations, mapped models a migration would miss.
+//! Prisma, Drizzle, mapped models a migration would miss.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
