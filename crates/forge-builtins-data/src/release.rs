@@ -1,4 +1,4 @@
-//! Releases (`release.sh`): hand-edited versions and release notes.
+//! Releases (`release.sh`): release notes.
 
 use std::collections::BTreeSet;
 
@@ -6,99 +6,6 @@ use forge_core::Report;
 
 use crate::Run;
 use crate::util::{dirname, join, re, toml_get};
-
-/// `forge_json_version`: a package.json's top-level "version" (the first one at depth 1).
-fn json_version(text: &str) -> Option<String> {
-    let b: Vec<char> = text.chars().collect();
-    let n = b.len();
-    let mut d = 0i32;
-    let mut i = 0;
-    let skip_ws = |mut k: usize| {
-        while k < n && matches!(b[k], ' ' | '\t' | '\r' | '\n') {
-            k += 1;
-        }
-        k
-    };
-    while i < n {
-        let c = b[i];
-        if c == '"' {
-            let mut j = i + 1;
-            let mut s = String::new();
-            while j < n {
-                if b[j] == '\\' {
-                    s.push(b[j]);
-                    if let Some(x) = b.get(j + 1) {
-                        s.push(*x);
-                    }
-                    j += 2;
-                    continue;
-                }
-                if b[j] == '"' {
-                    break;
-                }
-                s.push(b[j]);
-                j += 1;
-            }
-            i = j + 1;
-            let mut k = skip_ws(i);
-            if d == 1 && k < n && b[k] == ':' && s == "version" {
-                k = skip_ws(k + 1);
-                if k < n && b[k] == '"' {
-                    return Some(b[k + 1..].iter().take_while(|c| **c != '"').collect());
-                }
-                return None;
-            }
-            continue;
-        }
-        match c {
-            '{' | '[' => d += 1,
-            '}' | ']' => d -= 1,
-            _ => {}
-        }
-        i += 1;
-    }
-    None
-}
-
-fn manifest_version(path: &str, text: &str) -> Option<String> {
-    if path.ends_with("package.json") {
-        json_version(text)
-    } else {
-        toml_get(text, "project", "version")
-    }
-}
-
-/// `forge_version_changed`: each changed package.json / pyproject.toml present in the base
-/// whose declared version differs from the base's: the release tooling sets versions.
-pub fn version_changed(run: &Run<'_>, _args: &[String]) -> Report {
-    let mut r = Report::default();
-    for f in run.changed() {
-        let manifest = ["package.json", "pyproject.toml"]
-            .iter()
-            .any(|m| f == m || f.ends_with(&format!("/{m}")));
-        if !manifest || format!("/{f}").contains("/node_modules/") {
-            continue;
-        }
-        let (Some(now), Some(was)) = (run.read(f), run.base(f)) else {
-            continue;
-        };
-        let (was, now) = (manifest_version(f, &was), manifest_version(f, &now));
-        if was == now {
-            continue;
-        }
-        let show = |v: Option<String>| v.filter(|v| !v.is_empty()).unwrap_or_else(|| "none".into());
-        r.findings.push(run.at(
-            f,
-            None,
-            format!(
-                "the version changed ({} -> {}); the release tooling sets versions, so revert it unless this change is the release itself",
-                show(was),
-                show(now)
-            ),
-        ));
-    }
-    r
-}
 
 /// How this project runs the changeset CLI: the runner of its package manager.
 fn changeset_cmd(run: &Run<'_>) -> &'static str {

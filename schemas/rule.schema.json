@@ -366,6 +366,61 @@
             "pattern"
           ],
           "description": "A POSIX extended regular expression matched on the lines of config files."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "target": {
+              "type": "string",
+              "const": "keys"
+            },
+            "files": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/KeysFile"
+              },
+              "description": "The files whose settings it asserts, in order: repository-relative globs, each with its\nformat and the table that holds the settings."
+            },
+            "config": {
+              "type": "string",
+              "description": "A tool whose adapter's `config` (§16.2) adds its places: its own files (the settings at\nthe top), and its table of a shared file.",
+              "minLength": 1
+            },
+            "pick": {
+              "$ref": "#/$defs/KeysPick",
+              "description": "`each` (the default): every file of `files` the change touched, and every literal path;\n`first`: the first file of `files` that holds (it exists, and has its table or\n`always`), as a tool picks its config; none: nothing is asserted."
+            },
+            "absent": {
+              "description": "`empty`: a file the change created or deleted is compared as an empty document (every\nentry it has is new; every entry it had is removed). By default a file missing on one\nside is not compared. Comparisons only.",
+              "$ref": "#/$defs/KeysAbsent"
+            },
+            "advise": {
+              "type": "boolean",
+              "description": "Its findings are advice, under `--turn` only (as `forge_advise`, §10.7)."
+            },
+            "hint": {
+              "type": "string",
+              "description": "A line said once after its findings (what the agent may do about them).",
+              "pattern": "^[^\\n\\t]+$"
+            },
+            "setup": {
+              "description": "The offer step (§3.5) whose edit a file the agent's turn created gets, as `forge apply`\nmakes it, before it is asserted.",
+              "$ref": "#/$defs/KeysSetup"
+            },
+            "assert": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/KeyAssertion"
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "target",
+            "assert"
+          ],
+          "description": "Assertions on config files' keys (§6.2 `keys`)."
         }
       ],
       "description": "An `enforce` entry (§6.2), by kind."
@@ -739,6 +794,387 @@
         "branch"
       ],
       "description": "What a check target compares the tree with (§6.2): the run's base (`change`, the\ndefault), or where the branch left the default branch (`branch`)."
+    },
+    "KeysFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "format": {
+          "$ref": "#/$defs/KeysFormat"
+        },
+        "table": {
+          "type": "string",
+          "minLength": 1
+        },
+        "always": {
+          "type": "boolean",
+          "description": "With `pick: first`: the file holds without its table."
+        }
+      },
+      "required": [
+        "file"
+      ],
+      "description": "A place of settings: a file (a repository-relative glob), its format (by default from its\nname: `.json` jsonc, `.yaml`/`.yml` yaml, `.toml` toml, `.ini`/`.cfg` ini, `.npmrc` npmrc),\nand the table holding the settings (dotted; an INI file's section)."
+    },
+    "KeysFormat": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "json",
+            "yaml",
+            "toml"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "jsonc",
+          "description": "JSON with comments and trailing commas."
+        },
+        {
+          "type": "string",
+          "const": "ini",
+          "description": "Sections of `key = value` (Python's configparser): section → key → text."
+        },
+        {
+          "type": "string",
+          "const": "npmrc",
+          "description": "`key=value` lines: key → text, a key set twice (or `key[]`) a list."
+        },
+        {
+          "type": "string",
+          "const": "text",
+          "description": "The first line that is not empty or a `#` comment, as one value."
+        }
+      ],
+      "description": "A config file's format."
+    },
+    "KeysPick": {
+      "type": "string",
+      "enum": [
+        "each",
+        "first"
+      ],
+      "description": "Which files a keys target reads."
+    },
+    "KeysAbsent": {
+      "type": "string",
+      "enum": [
+        "empty"
+      ],
+      "description": "How a file missing on one side of a comparison is read."
+    },
+    "KeysSetup": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "offer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "step": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "offer",
+        "step"
+      ],
+      "description": "The offer step a file the turn created gets (`keys` `setup`)."
+    },
+    "KeyAssertion": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/OneOrMany2",
+          "description": "The key path, or several (their values together)."
+        },
+        "op": {
+          "$ref": "#/$defs/KeyOp"
+        },
+        "says": {
+          "type": "string",
+          "description": "The finding: `{key}`, `{table}`, `{1}`… (what the wildcards matched), `{entry}`,\n`{entry.<path>}`, `{before}`, `{after}`, `{value}`, `{want}`, `{duration}`, `{pins}`,\n`{range}`, `{range_key}`, `{with}`, `{with_value}`, `{file}`.",
+          "pattern": "^[^\\n\\t]+$"
+        },
+        "file": {
+          "type": "string",
+          "description": "The file it reads instead of the target's (a repository-relative path).",
+          "minLength": 1
+        },
+        "format": {
+          "$ref": "#/$defs/KeysFormat"
+        },
+        "if": {
+          "description": "Only on documents whose key has one of these entries (at the side compared: the base\nfor what was removed, now for what was added).",
+          "$ref": "#/$defs/KeyIf"
+        },
+        "split": {
+          "type": "string",
+          "description": "A text value is a list: `words`, `lines`, or a separator.",
+          "minLength": 1
+        },
+        "value_flags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "With `split: words`: options whose value is the next word (`-p no:x` is one entry)."
+        },
+        "matching": {
+          "type": "string",
+          "description": "Only the entries matching this regular expression count; with a group, the entry is\nwhat it captured.",
+          "minLength": 1
+        },
+        "each": {
+          "type": "string",
+          "description": "Each entry split again by this separator.",
+          "minLength": 1
+        },
+        "patterns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The entries are what these regular expressions match in a text value."
+        },
+        "values_matching": {
+          "type": "string",
+          "description": "no-new-entries over a wildcard: only a new match whose value matches this counts.",
+          "minLength": 1
+        },
+        "ignore_space": {
+          "type": "boolean",
+          "description": "Entries compared without their spaces."
+        },
+        "by": {
+          "description": "coverage-by-prefix: the key paths whose entries cover now.",
+          "$ref": "#/$defs/OneOrMany2"
+        },
+        "all": {
+          "type": "string",
+          "description": "coverage-by-prefix: the entry that covers every other.",
+          "minLength": 1
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "contains-any: the entries one of which the list has."
+        },
+        "value": {
+          "description": "stays-on / stays-off: the value that is on (default: true, or a text that reads true)."
+        },
+        "unless": {
+          "description": "stays-on / stays-off: on is any value set but this one."
+        },
+        "levels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OneOrMany2"
+          },
+          "description": "no-loosen: the levels, lowest first (a list: equal levels)."
+        },
+        "stricter": {
+          "description": "no-loosen on numbers.",
+          "$ref": "#/$defs/Stricter"
+        },
+        "unset": {
+          "type": "string",
+          "description": "no-loosen: the level an unset key is at (default: the lowest), or `ignore` (an unset\nside is not compared).",
+          "minLength": 1
+        },
+        "object_key": {
+          "type": "string",
+          "description": "A map value is read at this key (a rule's `{level: …}`).",
+          "minLength": 1
+        },
+        "inherit": {
+          "type": "boolean",
+          "description": "A path that stops at a text holds that text for every key below it (a group's level)."
+        },
+        "at_least": {
+          "type": "string",
+          "description": "at-least: `cooldown` (Forge's cooldown), or a duration.",
+          "minLength": 1
+        },
+        "unit": {
+          "description": "at-least: the unit of a bare number.",
+          "$ref": "#/$defs/DurationUnit"
+        },
+        "durations": {
+          "type": "boolean",
+          "description": "at-least: a value may be a duration (`3d`, `72h`, `7 days`, `P1W`)."
+        },
+        "version": {
+          "type": "string",
+          "description": "version-at-least: the first version that holds.",
+          "minLength": 1
+        },
+        "pattern": {
+          "type": "string",
+          "description": "version-at-least: a value counts when it matches; its group is the version range.",
+          "minLength": 1
+        },
+        "required": {
+          "type": "boolean",
+          "description": "version-at-least: no value at all fails too."
+        },
+        "of": {
+          "description": "satisfies: the ranges.",
+          "$ref": "#/$defs/KeyRef"
+        },
+        "with": {
+          "description": "same-major: the other key paths.",
+          "$ref": "#/$defs/OneOrMany2"
+        }
+      },
+      "required": [
+        "key",
+        "op",
+        "says"
+      ],
+      "description": "One assertion: a key path (or several), an operation and its parameters, and what the\nagent reads when it fails (`says`).\n\nA path is dot-separated: a name (`\"a.b\"` quoted when it holds a dot), `*` (every key of a\nmap, every item of a list), `/regex/` (the keys it matches), `{a,b}` (these keys), each with\nan optional `[k=v]` (the maps whose `k` is `v`) or `[k=*]` (a list of maps indexed by `k`).\nA name met on a list reads each item. `a.b|c.d`: the first of these paths that is there."
+    },
+    "KeyOp": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "no-new-entries",
+          "description": "An entry the base did not have."
+        },
+        {
+          "type": "string",
+          "const": "no-removed-entries",
+          "description": "An entry the base had is gone."
+        },
+        {
+          "type": "string",
+          "const": "coverage-by-prefix",
+          "description": "An entry of the base no entry of `by` covers now (itself, a prefix of it, or `all`)."
+        },
+        {
+          "type": "string",
+          "const": "stays-on",
+          "description": "A value that was on (`value`, else true) is not."
+        },
+        {
+          "type": "string",
+          "const": "stays-off",
+          "description": "A value that is on (`value`, else true) was not."
+        },
+        {
+          "type": "string",
+          "const": "unchanged",
+          "description": "The value differs from the base's."
+        },
+        {
+          "type": "string",
+          "const": "no-loosen",
+          "description": "A value lower than the base's on its `levels` (or a number, `stricter`)."
+        },
+        {
+          "type": "string",
+          "const": "at-least",
+          "description": "A duration of at least `at_least` (`cooldown`: Forge's cooldown)."
+        },
+        {
+          "type": "string",
+          "const": "version-at-least",
+          "description": "Every version the values allow is `version` or later."
+        },
+        {
+          "type": "string",
+          "const": "contains-any",
+          "description": "The list has one of `values`."
+        },
+        {
+          "type": "string",
+          "const": "satisfies",
+          "description": "The version satisfies each range `of` names."
+        },
+        {
+          "type": "string",
+          "const": "same-major",
+          "description": "The lowest majors the ranges at `key` and `with` allow are the same."
+        }
+      ],
+      "description": "What an assertion holds (§6.2 `keys`)."
+    },
+    "KeyIf": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "any": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "key",
+        "any"
+      ],
+      "description": "A precondition on the document (`if`): the key's entries include one of `any`."
+    },
+    "Stricter": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "higher"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "lower",
+          "description": "A limit: lower is stricter, and 0 or less is none."
+        }
+      ],
+      "description": "Which numbers are stricter (`no-loosen` on numbers)."
+    },
+    "DurationUnit": {
+      "type": "string",
+      "enum": [
+        "days",
+        "minutes",
+        "seconds"
+      ],
+      "description": "The unit of a bare number (`at-least`)."
+    },
+    "KeyRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "format": {
+          "$ref": "#/$defs/KeysFormat"
+        },
+        "key": {
+          "$ref": "#/$defs/OneOrMany2"
+        }
+      },
+      "required": [
+        "file",
+        "key"
+      ],
+      "description": "A key of another file (`satisfies`' ranges)."
     },
     "Examples": {
       "type": "object",

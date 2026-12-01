@@ -13,6 +13,7 @@ forge-packs.workspace = true
 ast-grep-core.workspace = true
 ast-grep-language = { workspace = true, features = ["tree-sitter-python"] }
 globset.workspace = true
+indexmap.workspace = true
 nodejs-semver.workspace = true
 regex.workspace = true
 saphyr.workspace = true

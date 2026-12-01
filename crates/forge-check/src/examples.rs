@@ -315,6 +315,7 @@ pub fn check(
 ) -> Vec<ExampleResult> {
     let Some(stage) = rule.enforce.iter().find_map(|t| match t {
         Target::Check(c) => Some(c.stage),
+        Target::Keys(_) => Some(forge_packs::model::Stage::Lint),
         _ => None,
     }) else {
         return Vec::new();

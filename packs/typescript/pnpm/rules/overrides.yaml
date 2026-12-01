@@ -2,7 +2,12 @@ id: typescript/pnpm/overrides
 description: "Each overrides entry added or changed in pnpm-workspace.yaml is reported once, so Claude says why (a security fix, an incompatible transitive version): an override can hide a vulnerability or force a version its dependents do not support."
 scope: {language: any}
 enforce:
-  - {target: check, stage: lint, run: "forge_advise forge_helper bun pm_policy.mjs pnpm-overrides", when_changed: [pnpm-workspace.yaml]}
+  - target: keys
+    files: [{file: pnpm-workspace.yaml}]
+    absent: empty
+    advise: true
+    assert:
+      - {key: "overrides.*", op: unchanged, says: "overrides {1} to {after}: say why (a security fix, an incompatible transitive version); an override can hide a vulnerability or force a version its dependents do not support"}
 examples:
   match:
     - head: {pnpm-workspace.yaml: "packages:\n  - packages/*\n"}

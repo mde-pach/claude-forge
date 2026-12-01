@@ -10,7 +10,7 @@
 //! §10.5); once there, the project's own tools enforce it and the rules keep the agent from
 //! turning it off.
 
-mod edits;
+use forge_helpers::edits;
 mod named;
 
 use std::cell::OnceCell;

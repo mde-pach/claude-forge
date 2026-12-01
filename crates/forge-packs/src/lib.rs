@@ -32,6 +32,7 @@ pub mod cli;
 pub mod ecosystem;
 mod error;
 pub mod glob;
+pub mod keys;
 pub mod lint;
 pub mod loader;
 pub mod model;

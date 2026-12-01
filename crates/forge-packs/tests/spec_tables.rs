@@ -232,6 +232,24 @@ fn calls(run: &str) -> Vec<String> {
     out
 }
 
+/// A keys target (§6.2): its assertions (key, operation) and where.
+fn keys_text(k: &forge_packs::keys::KeysTarget) -> String {
+    let asserts: Vec<String> = k
+        .assert
+        .iter()
+        .map(|a| format!("{} {}", codes(a.key.as_slice().iter().cloned()), a.op))
+        .collect();
+    let mut places: Vec<String> = k.files.iter().map(|f| code(&f.file)).collect();
+    if let Some(t) = &k.config {
+        places.push(format!("{t}'s config"));
+    }
+    let mut s = format!("keys {} in {}", asserts.join("; "), or_list(&places));
+    if k.advise {
+        s.push_str(" (advice)");
+    }
+    s
+}
+
 fn check_text(c: &CheckTarget) -> String {
     let mut s = format!("check {}: ", c.stage);
     let run = c.run.trim();
@@ -362,6 +380,7 @@ fn target_text(t: &Target) -> String {
             }
         ),
         Target::Check(c) => check_text(c),
+        Target::Keys(k) => keys_text(k),
         Target::Grep(g) => {
             let mut s = format!("grep {} {}", g.mode, code(&g.pattern));
             if g.ignore_case == Some(true) {

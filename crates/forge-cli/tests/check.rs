@@ -714,7 +714,7 @@ fn the_js_cooldowns_block_only_what_the_change_broke() {
         f[0]["agent_text"]
             .as_str()
             .unwrap()
-            .contains(".npmrc: min-release-age is 1"),
+            .contains(".npmrc:1 min-release-age is 1"),
         "{v}"
     );
     // pnpm: a pnpm-workspace.yaml the change created without the setting
@@ -731,7 +731,7 @@ fn the_js_cooldowns_block_only_what_the_change_broke() {
             .as_str()
             .unwrap()
             .contains(
-                "pnpm-workspace.yaml: minimumReleaseAge is unset; set minimumReleaseAge: 4320"
+                "pnpm-workspace.yaml minimumReleaseAge is unset; set minimumReleaseAge: 4320"
             ),
         "{v}"
     );

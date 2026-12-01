@@ -1,7 +1,7 @@
 //! The infrastructure builtins pack checks call: Dockerfiles (`forge_hadolint`,
 //! `forge_docker_*`), Kubernetes and Helm (`forge_kube_linter`, `forge_helm`,
 //! `forge_chart_version`), Terraform and OpenTofu (`forge_tf_validate`, `forge_tflint`,
-//! `forge_trivy_config`), GitHub Actions (`forge_zizmor`, `forge_actionlint`, `forge_ci_jobs`) and
+//! `forge_trivy_config`), GitHub Actions (`forge_zizmor`, `forge_actionlint`) and
 //! OpenAPI (`forge_openapi_lint`, `forge_openapi_ratchet`, `forge_oasdiff`, `forge_openapi_sync`),
 //! and tests beside compose services (`forge_testcontainers_advice`).
 //! Ported from the shell engine of the TypeScript Forge (0.5).
@@ -77,7 +77,6 @@ const TABLE: &[(&str, RunFn)] = &[
     ("trivy_config", terraform::trivy_config),
     ("zizmor", github_actions::zizmor),
     ("actionlint", github_actions::actionlint),
-    ("ci_jobs", github_actions::ci_jobs),
     ("openapi_lint", openapi::openapi_lint),
     ("openapi_ratchet", openapi::openapi_ratchet),
     ("oasdiff", openapi::oasdiff),

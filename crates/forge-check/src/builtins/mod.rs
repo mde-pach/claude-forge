@@ -13,6 +13,7 @@
 
 mod context;
 mod domain;
+mod keys;
 mod machinery;
 pub use context::{CheckCtx, CheckRule, RunMode, parse_added, render_added};
 pub use domain::{
@@ -164,6 +165,7 @@ impl Registry {
             helpers: BTreeMap::new(),
         };
         machinery::register(&mut r);
+        keys::register(&mut r);
         repo::register(&mut r);
         tests::register(&mut r);
         r

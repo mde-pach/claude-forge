@@ -48,23 +48,6 @@ pub fn data<T: serde::de::DeserializeOwned>(ctx: &BuiltinCtx, name: &str) -> Res
         .map_err(|e| note(ctx, NoteKind::ForgeFailure, e))
 }
 
-/// One entry (`key`: a tool, a package manager) of the builtin data `name`.
-pub fn data_entry<T: serde::de::DeserializeOwned>(
-    ctx: &BuiltinCtx,
-    name: &str,
-    key: &str,
-) -> Result<T, Note> {
-    match forge_packs::builtin_data::entry(name, key, Some(&ctx.root)) {
-        Ok(Some(v)) => Ok(v),
-        Ok(None) => Err(note(
-            ctx,
-            NoteKind::ForgeFailure,
-            format!("no {key} in the builtin data {name} (builtins/{name}.yaml)"),
-        )),
-        Err(e) => Err(note(ctx, NoteKind::ForgeFailure, e)),
-    }
-}
-
 /// A note for the person about the running rule.
 pub fn note(ctx: &BuiltinCtx, kind: NoteKind, text: impl Into<String>) -> Note {
     let n = Note::new(kind, text);

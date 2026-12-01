@@ -91,6 +91,18 @@ fn active_rule(st: &RuleStatus) -> ActiveRule {
         let keep = match &t {
             Target::AstGrep(_) => st.astgrep.is_some(),
             Target::Grep(_) => !st.greps.is_empty(),
+            Target::Keys(_) => {
+                // the first keys target stands for the check of them all (§10.5)
+                if !enforce
+                    .iter()
+                    .any(|x: &Target| matches!(x, Target::Keys(_)))
+                    && let Some((_, c)) = forge_packs::keys::check_of(&st.rule)
+                    && let Some(p) = st.checks.iter().find(|p| p.target == c)
+                {
+                    check_dirs.insert(enforce.len(), p.dirs.clone());
+                }
+                true
+            }
             Target::Check(c) => match st.checks.iter().find(|p| p.target == *c) {
                 Some(p) => {
                     check_dirs.insert(enforce.len(), p.dirs.clone());

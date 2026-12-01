@@ -287,8 +287,33 @@ fn check_fields(rule: &Rule) -> Result<(), String> {
                 }
             }
             Target::Check(c) => check_target_fields(c)?,
+            Target::Keys(k) => {
+                crate::keys::validate(k).map_err(|e| format!("invalid rule: {e}"))?;
+                if let Some(tool) = &k.config
+                    && crate::adapter::Adapter::builtin(tool)
+                        .and_then(|a| a.config.clone())
+                        .is_none()
+                {
+                    return Err(format!(
+                        "invalid rule: keys config {tool}: no adapter says where {tool} is configured"
+                    ));
+                }
+            }
             _ => {}
         }
+    }
+    let advise: Vec<bool> = rule
+        .enforce
+        .iter()
+        .filter_map(|t| match t {
+            Target::Keys(k) => Some(k.advise),
+            _ => None,
+        })
+        .collect();
+    if advise.iter().any(|a| *a) && advise.iter().any(|a| !*a) {
+        return Err(
+            "invalid rule: a rule's keys targets run as one check: all advise, or none".into(),
+        );
     }
     Ok(())
 }

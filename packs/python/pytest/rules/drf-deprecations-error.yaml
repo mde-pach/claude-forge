@@ -2,10 +2,22 @@ id: python/pytest/drf-deprecations-error
 description: "When djangorestframework is a dependency, pytest's filterwarnings turns DRF's RemovedInNextDRFVersionWarning (what the next DRF release removes) into errors with \"error::rest_framework.deprecation.RemovedInNextDRFVersionWarning\" (or a bare \"error\"): as a warning it lets the tests pass on code the next release breaks."
 scope: {language: any, files: ["**/pyproject.toml", "**/pytest.ini", "**/.pytest.ini", "**/tox.ini", "**/setup.cfg"]}
 enforce:
-  - target: check
-    stage: lint
-    run: "forge_helper python pytest_filterwarnings.py error::rest_framework.deprecation.RemovedInNextDRFVersionWarning djangorestframework"
-    when_changed: ["pyproject.toml", "pytest.ini", ".pytest.ini", "tox.ini", "setup.cfg"]
+  - target: keys
+    # where pytest reads its settings, in its order: the first that holds is the project's
+    files:
+      - {file: pytest.ini, table: pytest, always: true}
+      - {file: .pytest.ini, table: pytest, always: true}
+      - {file: pyproject.toml, table: tool.pytest}
+      - {file: tox.ini, table: pytest}
+      - {file: setup.cfg, table: "tool:pytest"}
+    pick: first
+    assert:
+      - key: "ini_options.filterwarnings|filterwarnings"
+        op: contains-any
+        split: lines
+        ignore_space: true
+        values: ["error::rest_framework.deprecation.RemovedInNextDRFVersionWarning", error]
+        says: "pytest filterwarnings has no \"error::rest_framework.deprecation.RemovedInNextDRFVersionWarning\": djangorestframework deprecations only warn, so tests pass on code the next djangorestframework release breaks; add it"
 when:
   deps: [{ecosystem: pypi, name: djangorestframework, version: "*"}]
 examples:

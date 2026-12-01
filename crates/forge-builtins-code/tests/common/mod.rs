@@ -216,7 +216,6 @@ pub fn options() -> forge_builtins_code::Options {
             std::sync::Arc::new(resolver),
             forge_tools::lock_pins(),
         )),
-        ..forge_builtins_code::Options::default()
     }
 }
 

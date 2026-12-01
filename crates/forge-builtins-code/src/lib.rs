@@ -4,10 +4,7 @@
 //!
 //! | builtin | pack rule |
 //! |---|---|
-//! | `cooldown <pm>` | typescript/<pm>/release-age |
-//! | `trusted_deps` | typescript/bun/trusted-deps |
 //! | `lockfile_lint` | typescript/npm/lockfile-lint (pinned lockfile-lint) |
-//! | `dep_major_match` | typescript/express/types-match |
 //! | `osv` | supply-chain/vuln-audit (pinned osv-scanner) |
 //! | `gitleaks` | secrets/gitleaks (pinned gitleaks) |
 //! | `credential_files` | secrets/no-credential-files |
@@ -30,7 +27,6 @@
 //! roles, the running rule, the active checks). Its findings are for the agent; a missing tool
 //! or a tool that cannot run is a note for the person, and the builtin then passes.
 
-pub mod cooldown;
 pub mod ctx;
 pub mod depcruise;
 pub mod import_linter;
@@ -54,24 +50,18 @@ use forge_core::builtin::BuiltinCtx;
 
 pub use ctx::Extra;
 
-/// Forge's one release cooldown (3 days), in seconds.
-pub const COOLDOWN_SECONDS: u64 = 259_200;
-
 /// How the builtins run.
 #[derive(Clone)]
 pub struct Options {
-    /// The minimum age of a version the package managers' cooldown settings must ask for.
-    pub cooldown_seconds: u64,
     /// Where Forge's pinned tools (gitleaks, osv-scanner, editorconfig-checker, lockfile-lint)
     /// and the project's own (knip, dependency-cruiser, import-linter, jscpd) are.
     pub tools: Arc<dyn BuiltinTools>,
 }
 
 impl Default for Options {
-    /// No tool, the 3-day cooldown.
+    /// No tool.
     fn default() -> Self {
         Options {
-            cooldown_seconds: COOLDOWN_SECONDS,
             tools: Arc::new(NoTools),
         }
     }
@@ -81,9 +71,7 @@ impl Default for Options {
 pub fn builtins(opts: &Options) -> Vec<Box<dyn CheckBuiltin>> {
     let o = Arc::new(opts.clone());
     let mut out: Vec<Box<dyn CheckBuiltin>> = vec![
-        Box::new(js::TrustedDeps),
         Box::new(js::LockfileLint(o.clone())),
-        Box::new(js::DepMajorMatch),
         Box::new(supply::Osv(o.clone())),
         Box::new(repo::Gitleaks(o.clone())),
         Box::new(repo::CredentialFiles),
@@ -107,7 +95,6 @@ pub fn builtins(opts: &Options) -> Vec<Box<dyn CheckBuiltin>> {
             opts: o.clone(),
         }) as Box<dyn CheckBuiltin>
     }));
-    out.push(Box::new(cooldown::Cooldown { opts: o.clone() }));
     out
 }
 

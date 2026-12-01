@@ -229,6 +229,7 @@ fn rule_enforcement(
                     push_unique(&mut by, format!("ast-grep {}", a.target.mode));
                 }
             }
+            Target::Keys(_) if has_check => push_unique(&mut by, "keys".into()),
             Target::Check(c) if has_check => {
                 let gone: Vec<String> = forge_detect::tools::check_tools(adapters, c)
                     .into_iter()

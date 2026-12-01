@@ -1,4 +1,5 @@
-//! The generic file edits an offer step declares (§3.5): each only adds, never changes a value
+//! The generic file edits an offer step declares (§3.5), which `forge apply` makes and a
+//! `keys` target's `setup` makes on a file the turn created (§6.2): each only adds, never changes a value
 //! the project set, and returns `None` when there is nothing to add or the file's shape is not
 //! the one it understands.
 

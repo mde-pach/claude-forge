@@ -762,6 +762,7 @@ dependencies = [
  "forge-core",
  "forge-packs",
  "globset",
+ "indexmap",
  "nodejs-semver",
  "regex",
  "saphyr",

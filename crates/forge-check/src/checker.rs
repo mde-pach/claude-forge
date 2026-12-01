@@ -175,7 +175,7 @@ pub struct Checker {
 /// A check target of an active rule.
 struct Check<'a> {
     active: &'a ActiveRule,
-    target: &'a CheckTarget,
+    target: std::borrow::Cow<'a, CheckTarget>,
     scope: RuleScope,
     tools: Vec<String>,
     /// The workspace packages it runs in; `None`: the root.
@@ -308,10 +308,18 @@ impl Checker {
     fn checks_where(&self, keep: impl Fn(&CheckTarget) -> bool) -> Vec<Check<'_>> {
         let mut out = Vec::new();
         for a in &self.rules {
+            // a rule's keys targets run as one check, at the first one's index (§10.5)
+            let keys = forge_packs::keys::check_of(&a.rule);
             for (i, t) in a.rule.enforce.iter().enumerate() {
-                if let Target::Check(c) = t
-                    && keep(c)
-                {
+                let c: std::borrow::Cow<'_, CheckTarget> = match t {
+                    Target::Check(c) => std::borrow::Cow::Borrowed(c),
+                    Target::Keys(_) => match &keys {
+                        Some((k, c)) if *k == i => std::borrow::Cow::Owned(c.clone()),
+                        _ => continue,
+                    },
+                    _ => continue,
+                };
+                if keep(&c) {
                     let run_dirs = a.check_dirs.get(&i).cloned().unwrap_or(a.dirs.clone());
                     let scope_dirs = run_dirs.clone().or(a.dirs.clone());
                     let scope = RuleScope::new(
@@ -320,11 +328,12 @@ impl Checker {
                         scope_dirs.as_deref(),
                         c.config_files.as_deref(),
                     );
+                    let tools = tools::check_tools(&self.root, &c.commands().collect::<Vec<_>>());
                     out.push(Check {
                         active: a,
                         target: c,
                         scope,
-                        tools: tools::check_tools(&self.root, &c.commands().collect::<Vec<_>>()),
+                        tools,
                         run_dirs,
                         scope_dirs,
                     });
@@ -486,7 +495,7 @@ impl Checker {
                 a.rule
                     .enforce
                     .iter()
-                    .filter(|t| matches!(t, Target::Check(_)))
+                    .filter(|t| matches!(t, Target::Check(_) | Target::Keys(_)))
                     .map(|_| a.rule.id.as_str())
             })
             .collect();

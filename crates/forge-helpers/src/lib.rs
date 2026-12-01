@@ -12,9 +12,10 @@
 //! stops it from checking (a registry that does not answer, a file it cannot read) is a note.
 
 pub mod drf;
+pub mod edits;
 pub mod fk_index;
+pub mod keys;
 pub mod new_deps;
-pub mod node_version;
 pub mod pm_policy;
 pub mod public_api;
 pub mod pyast;
@@ -74,8 +75,6 @@ pub fn builtins(opts: &Options) -> Vec<Box<dyn Builtin + Send>> {
         Box::new(Accepting(public_api::PublicApi)),
         Box::new(Accepting(drf::DrfPermissions)),
         Box::new(Accepting(fk_index::FkIndex)),
-        Box::new(Accepting(pytest_fw::PytestFilterwarnings)),
-        Box::new(Accepting(node_version::NodeVersion)),
         Box::new(Accepting(pm_policy::PmPolicy)),
     ]
 }
@@ -138,8 +137,6 @@ pub fn name_for_script(script: &str) -> Option<&'static str> {
         "public_api",
         "drf_permissions",
         "fk_index",
-        "pytest_filterwarnings",
-        "node_version",
         "pm_policy",
     ]
     .into_iter()

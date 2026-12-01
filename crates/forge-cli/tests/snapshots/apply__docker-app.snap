@@ -229,7 +229,7 @@ Keystores, private keys and auth files (`*.p12`, `*.pfx`, `*.jks`, `*.key`, `id_
 # Generated file: do not edit.
 forge = "<forge version>"
 claude_code_min = "2.1.295"
-rule_set = "fb5ac18037c7f46d62e4950f1d71192cbfcba32be055179da751323cbb5f4bb6"
+rule_set = "6580fea6ea4ee55ac79ab616056973db7e5630d3e1928fb147af1cc4e47a7353"
 
 [rules]
 "code/no-debug-tags-left" = "8979498f322478ae394c2dd584ba35d5e8b6b6f4d939857c8c6e9c056b95d14a"
@@ -273,7 +273,7 @@ rule_set = "fb5ac18037c7f46d62e4950f1d71192cbfcba32be055179da751323cbb5f4bb6"
 "github-actions/ai-action-dangerous-sandbox" = "d42f5c0c76e9706d2324a5763a5b313baa9473929084d69ea1cfd56cccd47d24"
 "github-actions/ai-action-wildcard-users" = "4644b06b5902acb451462d93c32557786fbfcbae2189ce9ebc2f73a7e92807e0"
 "github-actions/ci-ratchet" = "e26870acb13fc4faf2f46cc2e06147a692fa37152f76bf70923574c326434d49"
-"github-actions/no-removed-jobs" = "85ceccf3c17b82386891dc32d77abd18e814fcd1fb0937cb50ad2311b87f1073"
+"github-actions/no-removed-jobs" = "53e33b14a30c3b04082e17ffe989d1535a618ab0a99c12eac3c36fe2e4f8bbd2"
 "github-actions/zizmor" = "152e740e0ec9b85f970fbea79835a9e78532541b357baaaea186aca86c09831a"
 "github-actions/zizmor-advice" = "950753c377e62d0e935248143449674af6f92007a818690f9a346567ba17c680"
 "python/annotations-api" = "8d3f05e83c2ab8d2f77c138da18acaf3e6c710261c3d7ef842c1b7d66113d25a"

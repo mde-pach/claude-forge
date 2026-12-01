@@ -194,7 +194,7 @@ docker:
 - `.forge/roles/<name>.yaml` holds standalone file roles (§15.4): one adds a role, or replaces the pack role of its name whether that pack is active or not. A local pack's role may not have a built-in role's name.
 - A local pack's `ecosystem.yaml` adds to the built-in ecosystem data (§5.3, §5.4): its facts, signals, dependency sources and locks join the built-in ones, and one with a built-in entry's rank replaces it; detection reads it whether the pack is active or not.
 - `.forge/adapters/<tool>.yaml` holds the project's tool adapters (§16.2): one adds a tool, or replaces the pack adapter of its name. A local pack's adapter may not have the name of a built-in or another local pack's adapter: `adapter <tool> is also <file>'s; replace an adapter in .forge/adapters/`.
-- `.forge/builtins/<name>.yaml` holds the project's builtin data (§6.4): each top-level key replaces the packs' key of that name, whole (Squawk's `blocking`, a package manager's `cooldown` or `lock`).
+- `.forge/builtins/<name>.yaml` holds the project's builtin data (§6.4): each top-level key replaces the packs' key of that name, whole (Squawk's `blocking`, a package manager's `lock`). A setting a `keys` target asserts (§6.2) is the rule's: a project changes it with a local rule of the same id (§6.1).
 - Local packs, rules, capabilities, offers, roles, adapters and builtin data are inputs, behind the permission `ask` on `Edit(.forge/**)` (§7.2). They are validated and linted as built-in ones are, by every command that loads packs.
 
 ### Tests

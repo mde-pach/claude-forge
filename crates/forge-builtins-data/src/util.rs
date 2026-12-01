@@ -56,65 +56,6 @@ pub fn toml_get(text: &str, section: &str, key: &str) -> Option<String> {
     None
 }
 
-/// `forge_duration_seconds`: a relative duration ("7 days", "1 week", "72 hours", P7D, P1W,
-/// PT72H) in seconds.
-pub fn duration_seconds(text: &str) -> Option<u64> {
-    let v = text.to_lowercase();
-    let num = |s: &str| s.parse::<u64>().ok();
-    if let Some(c) = re(r"^p([0-9]+)w$").captures(&v) {
-        return num(&c[1]).map(|n| n * 604_800);
-    }
-    if let Some(c) = re(r"^p([0-9]+)d$").captures(&v) {
-        return num(&c[1]).map(|n| n * 86_400);
-    }
-    if let Some(c) = re(r"^pt([0-9]+)h$").captures(&v) {
-        return num(&c[1]).map(|n| n * 3_600);
-    }
-    if let Some(c) = re(r"^([0-9]+)[ \t]*(weeks?|days?|hours?)$").captures(&v) {
-        let unit = match &c[2][..1] {
-            "w" => 604_800,
-            "d" => 86_400,
-            _ => 3_600,
-        };
-        return num(&c[1]).map(|n| n * unit);
-    }
-    None
-}
-
-/// A duration in seconds as people write it ("3 days", "36 hours").
-pub fn duration_text(secs: u64) -> String {
-    if secs % 86_400 == 0 {
-        let d = secs / 86_400;
-        format!("{d} day{}", if d == 1 { "" } else { "s" })
-    } else {
-        let h = secs.div_ceil(3_600);
-        format!("{h} hour{}", if h == 1 { "" } else { "s" })
-    }
-}
-
-/// `forge_version_ge`: a >= b, on numeric dot-separated parts.
-pub fn version_ge(a: &str, b: &str) -> bool {
-    let parts = |s: &str| -> Vec<u64> {
-        s.split('.')
-            .map(|p| {
-                let d: String = p.chars().take_while(char::is_ascii_digit).collect();
-                d.parse().unwrap_or(0)
-            })
-            .collect()
-    };
-    let (x, y) = (parts(a), parts(b));
-    for i in 0..x.len().max(y.len()) {
-        let (p, q) = (
-            x.get(i).copied().unwrap_or(0),
-            y.get(i).copied().unwrap_or(0),
-        );
-        if p != q {
-            return p > q;
-        }
-    }
-    true
-}
-
 /// Whether `id` occurs in `s` as a whole word, `word` telling which characters make words.
 pub fn has_word(s: &str, id: &str, word: fn(char) -> bool) -> bool {
     occurrences(s, id, word).next().is_some()
@@ -188,13 +129,7 @@ mod tests {
             toml_get(t, "tool.uv", "required-version").as_deref(),
             Some(">=0.9")
         );
-        assert_eq!(duration_seconds("7 days"), Some(604_800));
-        assert_eq!(duration_seconds("P1W"), Some(604_800));
-        assert_eq!(duration_seconds("2026-01-01"), None);
-        assert!(version_ge("0.10", "0.9.17"));
-        assert!(!version_ge("0.9.2", "0.9.17"));
         assert!(has_word("a foo_b foo", "foo", py_word));
         assert!(!has_word("foo_b", "foo", py_word));
-        assert_eq!(duration_text(259_200), "3 days");
     }
 }

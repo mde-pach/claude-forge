@@ -1,5 +1,4 @@
-//! GitHub Actions: zizmor, actionlint, and CI jobs that
-//! disappear.
+//! GitHub Actions: zizmor and actionlint.
 
 use std::sync::LazyLock;
 
@@ -13,9 +12,6 @@ macro_rules! re {
         static $name: LazyLock<Regex> = LazyLock::new(|| Regex::new($src).expect("regex"));
     };
 }
-
-/// What the agent reads after a change the user may accept.
-pub const ACCEPT_HINT: &str = "Restore it, or ask the user to accept this change.";
 
 /// The fields of a GitHub annotation line (`::error file=…,line=…,title=…::message`).
 pub fn annotation(l: &str) -> Option<(String, std::collections::BTreeMap<String, String>, String)> {
@@ -181,126 +177,9 @@ pub fn actionlint(cx: &Cx<'_>, _args: &[String]) -> Report {
     r
 }
 
-/// `forge_workflow_jobs`: whether the workflow runs on push or pull_request, and the ids of its
-/// jobs (the keys under the top-level `jobs:`).
-fn workflow_jobs(text: &str) -> (bool, Vec<String>) {
-    re!(TRIG, r"(^|[^A-Za-z_])(push|pull_request)([^A-Za-z_]|$)");
-    re!(TOP, r"^[^\s#]");
-    re!(SKIP, r"^\s*(#|$)");
-    re!(ITEM, r"^\s+-");
-    fn key(s: &str) -> String {
-        let s = s.trim_start();
-        let s = match s.find(':') {
-            Some(i) => &s[..i],
-            None => s,
-        };
-        s.trim_end()
-            .chars()
-            .filter(|c| !matches!(c, '"' | '\''))
-            .collect()
-    }
-    let uncomment = |s: &str| s.split('#').next().unwrap_or("").to_string();
-    let (mut on, mut jobs) = (false, Vec::new());
-    let mut sect = String::new();
-    let mut ind: Option<usize> = None;
-    for raw in text.lines() {
-        let l = raw.strip_suffix('\r').unwrap_or(raw);
-        if TOP.is_match(l) {
-            let top = key(l);
-            sect = top.clone();
-            ind = None;
-            if top == "on" || top == "true" {
-                let v = l.split_once(':').map(|x| x.1).unwrap_or("");
-                on |= TRIG.is_match(&uncomment(v));
-                sect = "on".into();
-            }
-            continue;
-        }
-        if SKIP.is_match(l) {
-            continue;
-        }
-        if sect == "on" {
-            let l = uncomment(l);
-            if ITEM.is_match(&l) {
-                on |= TRIG.is_match(&l);
-            } else {
-                let k = key(&l);
-                on |= k == "push" || k == "pull_request";
-            }
-            continue;
-        }
-        if sect == "jobs" {
-            let w = l.len() - l.trim_start().len();
-            let i = *ind.get_or_insert(w);
-            if w == i {
-                jobs.push(key(l));
-            }
-        }
-    }
-    (on, jobs)
-}
-
-/// `forge_ci_jobs`: for each workflow of the change that existed in the base and ran on push or
-/// pull_request there, each job of the base that is gone now (the whole file deleted included),
-/// unless the user accepted that line. A job that moved is not gone: one a workflow of the change
-/// gained that runs on push or pull_request (a renamed workflow's jobs, a job moved to another
-/// workflow) matches a gone job of the same name.
-pub fn ci_jobs(cx: &Cx<'_>, _args: &[String]) -> Report {
-    let is_wf = |f: &str| {
-        f.starts_with(".github/workflows/") && (f.ends_with(".yml") || f.ends_with(".yaml"))
-    };
-    let then_of = |f: &str| {
-        cx.base_path(f)
-            .and_then(|b| std::fs::read_to_string(b).ok())
-    };
-    // the jobs the change's workflows that run on push or pull_request gained
-    let mut gained: Vec<String> = Vec::new();
-    for f in cx.ctx.changed.iter().filter(|f| is_wf(f)) {
-        let Some((true, now)) = cx.now(f).map(|t| workflow_jobs(&t)) else {
-            continue;
-        };
-        let was = then_of(f).map(|t| workflow_jobs(&t).1).unwrap_or_default();
-        gained.extend(now.into_iter().filter(|j| !was.contains(j)));
-    }
-    let mut found = Vec::new();
-    for f in cx.ctx.changed.iter().filter(|f| is_wf(f)) {
-        let Some(then) = then_of(f) else {
-            continue;
-        };
-        let (on, was) = workflow_jobs(&then);
-        if !on {
-            continue;
-        }
-        let now = cx.now(f).map(|t| workflow_jobs(&t).1).unwrap_or_default();
-        for j in was.iter().filter(|j| !now.contains(j)) {
-            if let Some(i) = gained.iter().position(|g| g == j) {
-                gained.remove(i);
-                continue;
-            }
-            found.push(cx.at(
-                f,
-                0,
-                format!("job {j} was removed from a workflow that runs on push or pull_request"),
-            ));
-        }
-    }
-    cx.unaccepted(found, ACCEPT_HINT)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn jobs_and_triggers() {
-        let (on, jobs) = workflow_jobs(
-            "name: ci\non:\n  pull_request:\n  push:\n    branches: [main]\njobs:\n  lint:\n    runs-on: x\n    steps:\n      - run: a\n  'test-unit':\n    runs-on: x\n",
-        );
-        assert!(on);
-        assert_eq!(jobs, ["lint", "test-unit"]);
-        assert!(workflow_jobs("on: [push, pull_request]\n").0);
-        assert!(!workflow_jobs("on:\n  workflow_dispatch:\n").0);
-    }
 
     #[test]
     fn annotations() {

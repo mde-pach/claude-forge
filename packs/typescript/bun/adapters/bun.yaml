@@ -74,7 +74,7 @@ ranges:
       "text-lock": "install --save-text-lockfile --frozen-lockfile --lockfile-only"
 
 # builtins that run their helpers with bun
-run_by: [forge_trusted_deps, forge_openapi_lint, forge_lockfile_lint, "forge_js_lock bun"]
+run_by: [forge_openapi_lint, forge_lockfile_lint, "forge_js_lock bun"]
 
 # The command line, for the guard (§9.7): bun's options before its subcommand, what its
 # subcommands do (install, run, launch a package), and bun as the project's package manager.

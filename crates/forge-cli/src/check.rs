@@ -78,10 +78,7 @@ pub fn default_registry(tools: Arc<dyn ToolResolver>) -> Registry {
             .ok()
             .map(|h| h.cache_root().join("infra")),
     };
-    let code = forge_builtins_code::Options {
-        tools,
-        ..forge_builtins_code::Options::default()
-    };
+    let code = forge_builtins_code::Options { tools };
     for b in forge_builtins_data::builtins(data)
         .into_iter()
         .chain(forge_builtins_infra::builtins(&infra))

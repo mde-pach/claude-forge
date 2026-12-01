@@ -552,6 +552,7 @@ pub enum Target {
     Sandbox(SandboxTarget),
     Check(CheckTarget),
     Grep(GrepTarget),
+    Keys(crate::keys::KeysTarget),
 }
 
 impl Target {
@@ -564,6 +565,7 @@ impl Target {
             Target::Sandbox(_) => "sandbox",
             Target::Check(_) => "check",
             Target::Grep(_) => "grep",
+            Target::Keys(_) => "keys",
         }
     }
 }

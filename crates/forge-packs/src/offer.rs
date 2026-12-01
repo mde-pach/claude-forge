@@ -624,3 +624,21 @@ pub fn validate(o: &Offer) -> Result<(), String> {
     }
     Ok(())
 }
+
+/// A built-in offer's step, by the offer's id (`python/uv/setup`) and the step's (`cooldown`):
+/// what a keys target's `setup` makes (§6.2).
+pub fn builtin_step(offer: &str, step: &str) -> Result<OfferStep, String> {
+    let (pack, name) = offer
+        .rsplit_once('/')
+        .ok_or_else(|| format!("offer {offer}: not a built-in offer id"))?;
+    let file = format!("{pack}/offers/{name}.yaml");
+    let text =
+        crate::builtin_file(&file).ok_or_else(|| format!("offer {offer}: no packs/{file}"))?;
+    let doc = crate::yaml::parse_strict(&String::from_utf8_lossy(text))
+        .map_err(|e| format!("packs/{file}: {e}"))?;
+    let o: Offer = serde_json::from_value(doc.value).map_err(|e| format!("packs/{file}: {e}"))?;
+    o.steps
+        .into_iter()
+        .find(|s| s.id.as_deref() == Some(step))
+        .ok_or_else(|| format!("packs/{file}: no step {step}"))
+}

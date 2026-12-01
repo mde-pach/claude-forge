@@ -59,11 +59,12 @@ Each `enforce` entry has a `target` kind and the fields of that kind. Unknown fi
 | `ast-grep` | `mode`, `rule` (ast-grep's rule object), `constraints`, `utils` (passed to ast-grep as written), `where` (optional: code questions on metavariables, answered by the types engine, §15), `needs` (optional, with `where`: packages the types engine needs installed) | the checker, with ast-grep linked in (§10) |
 | `grep` | `mode`, `pattern` (a POSIX extended regular expression, one line), `ignore_case` (optional) | the checker, line by line (§10) |
 | `check` | see below | the checker runs the command (§10) |
+| `keys` | see below: config files, key paths, an operation each | the checker, against the change's base (§10.5) |
 | `guard` | `decision: deny \| ask`, `command` and/or `check`, `reason` (optional), `once` (optional, below) | the PreToolUse hook on Bash commands (§9) |
 | `permission` | `decision: deny \| ask`, `rule` (a Claude Code permission rule, `Tool` or `Tool(specifier)`), `via` (optional: `settings`, the default, or `hook`), `reason` (optional, `via: hook` only: replaces the description), `once` (optional, `via: hook` only, below) | `via: settings`: an entry in the settings file's `permissions.<decision>` (§7), which holds even where Forge does not run, and gives the agent no reason. `via: hook`: the PreToolUse hook, on file tools only (§9.6), which gives the agent the reason |
 | `sandbox` | `path` (a dotted key under `sandbox`), `value`, optional `os` (`macos` or `linux`: only where Claude Code's sandbox runs on that system) | an entry under `sandbox`: in `~/.claude/settings.json` at user level, in `.claude/settings.local.json` at project level (§7.2) |
 
-`ast-grep`, `grep` and `check` targets are project level only. A target used at the wrong level is skipped with a warning. A rule has at most one `ast-grep` target.
+`ast-grep`, `grep`, `check` and `keys` targets are project level only. A target used at the wrong level is skipped with a warning. A rule has at most one `ast-grep` target.
 
 **Modes** (`ast-grep` and `grep`):
 
@@ -98,6 +99,61 @@ A rule has at most one `ast-grep` target and at most one `grep` target: a patter
 | `base` | optional, `change` (the default) or `branch`: what its builtins compare with. `branch` is for a rule about the branch as a whole (one version bump, one changeset per branch; a migration the branch added and that is not merged yet may still be edited): at Stop and with `--changed`, its builtins see the files changed since the merge base of HEAD with the default branch, and their copies there (§10.2) |
 
 A check command is shell. It names project tools through their adapters, `forge_do <tool> <operation> [args]` (§16): a command that runs an adapted tool directly (`ruff check {files}`, `pytest -q`) is refused with `run <tool> as "forge_do <tool> <operation>"`. The adapted tools are the built-in packs' adapters with operations (§16.2). A project tool whose name has a `-` and no adapter runs as `forge_exec_tool <name>`; running it directly is refused. Text in single quotes is data, not a command, for this test.
+
+**`keys` targets: config-key assertions.** A rule about what a config file says (a setting not loosened, an approval not added, a cooldown long enough, two versions that agree) declares the file, the key and what must hold; the engine reads the file and compares it with the change's base. It knows formats, key paths and operations, never a tool: which files, keys and values matter, and the text the agent reads, are the rule's.
+
+```yaml
+# packs/typescript/pnpm/rules/allow-builds.yaml
+enforce:
+  - target: keys
+    files: [{file: pnpm-workspace.yaml}]
+    absent: empty
+    hint: "Restore it, or ask the user to accept this change."
+    assert:
+      - {key: "allowBuilds.*", op: stays-off, value: true, says: "allowBuilds approves {1} (its install scripts would run); the user approves it, not Claude"}
+      - {key: onlyBuiltDependencies, op: no-new-entries, says: "onlyBuiltDependencies adds {entry} (its install scripts would run); the user approves it, not Claude"}
+```
+
+| Field | Meaning |
+|---|---|
+| `files` | the places of the settings, in order: `file` (a repository-relative glob, or a path), `format` (by default from the name: `.json` jsonc, `.yaml`/`.yml` yaml, `.toml` toml, `.ini`/`.cfg` ini, `.npmrc` npmrc; also `json`, `text`: the first line that is not empty or a `#` comment), `table` (the dotted table holding them; an INI file's section), `always` (with `pick: first`: the file holds without its table) |
+| `config` | a tool whose adapter's `config` (§16.2) adds its places: its own files, the settings at their top, and its table of a shared file (`config: ruff`: `ruff.toml`, `.ruff.toml`, `pyproject.toml`'s `tool.ruff`) |
+| `pick` | `each` (the default): every changed file a glob place matches (every project file with `--all`), and every path place; `first`: the first place that holds (it exists, and has its table or `always`), as a tool picks its config, each side on its own; none holds: nothing is asserted |
+| `absent` | `empty`: a file the change created or deleted is compared as an empty one (every entry it has is new, every entry it had removed). By default a comparison needs the file on both sides |
+| `advise` | `true`: its findings are advice, at Stop only (`forge_advise`, §10.7). A rule's keys targets all advise or none |
+| `hint` | a line the agent reads once after the target's findings (what it may do about them) |
+| `setup` | `{offer, step}`: in the agent's turn, a file of the step's edit that the change created gets that edit before it is asserted, as `forge apply` makes it (§3.5), and the agent reads the advice `<file>: added <step's added>.` |
+| `assert` | the assertions, each `key` (a path, or a list of them), `op`, its parameters, and `says` (the finding) |
+
+A **key path** is dot-separated: a name (`"a.b"` quoted when it holds a dot), `*` (each key of a map, each item of a list), `/regex/` (the keys it matches; with a group, what it captured), `{a,b}` (these keys), each optionally followed by `[k=v]` (the maps whose `k` is `v`) or `[k=*]` (a list of maps, one match per value of their `k`: mypy's `overrides[module=*]`). A name met on a list reads each item (`devEngines.packageManager[name=npm].version` reads an object or a list of them). `a.b|c.d` is the first of these paths that is there. `.` is the whole value (a `text` file's line). What `*`, `/regex/`, `{a,b}` and `[k=*]` matched is `{1}`, `{2}`, … in `says`.
+
+**Comparisons** read each changed file and its base copy (with `--all` there is no base, and nothing to compare). Matches of the two sides are paired by what their wildcards matched.
+
+| `op` | A finding for | Parameters |
+|---|---|---|
+| `no-new-entries` | each entry the base did not have (`{entry}`) | below |
+| `no-removed-entries` | each entry the base had and the file no longer has; an entry the change moved to another file of the target is not removed | below |
+| `coverage-by-prefix` | each entry of the base that no entry of `by` (default: `key`) covers now: itself, a prefix of it, or `all` (ruff's `ALL`) | `by`, `all` |
+| `stays-on` | a value that was on and is not (turned off, or removed) | `value` (what is on; default: `true` or a text reading true: `true`, `1`, `yes`, `on`), or `unless` (on: set to anything but this) |
+| `stays-off` | a value that is on and was not | as `stays-on` |
+| `unchanged` | a value that differs from the base's; over a wildcard, a match the base did not have counts, one that is gone does not | |
+| `no-loosen` | a value lower than the base's on `levels` (lowest first; a list: equal levels), or as a number (`stricter: higher`, or `lower`: a limit, where 0 or less is none); an unset side is at `unset` (default: the lowest level; `ignore`: not compared); a value not on the levels is not compared | `levels` or `stricter`, `unset`, `object_key`, `inherit` |
+
+**Entries.** A path ending with `*` or `/regex/` compares its matches (`jobs.*`: the jobs; `{entry}` is the last match). Otherwise a value's entries are a list's items, a map's keys, or the value itself; `split` (`words`, `lines`, or a separator) reads a text as a list (`value_flags`: with `words`, options that take the next word, `-p no:x` one entry), `each` splits each entry again, `patterns` makes the entries what these regular expressions match in a text, `matching` keeps the entries a regular expression matches (with a group, the entry is what it captured), `ignore_space` compares them without spaces, and `values_matching` (`no-new-entries` over matches) counts a new match only when its value matches. `object_key` reads a map value at a key (a rule's `{severity: error}`), and `inherit` lets a text met on the way stand for every key below it (Biome's group level). `if: {key, any}` asserts only on the documents whose key has one of these entries (the base's for what was removed, the change's for what was added).
+
+**Requirements** are asked of the files as they are and as they were (a changed file's base copy, any other as it is): what fails now and did not at the base is the change's, and so is what fails in a file the change created; with `--all`, everything that fails. A setting the project already lacked is its setup, which `forge apply` offers (§3.5), not the change's.
+
+| `op` | Holds when | Parameters |
+|---|---|---|
+| `at-least` | the value is a duration of at least `at_least` (`cooldown`: Forge's cooldown, three days; or a duration); unset fails | `at_least`, `unit` (a bare number's: `days`, `minutes`, `seconds`), `durations` (a text may be a duration: `3d`, `72h`, `7 days`, `P1W`) |
+| `version-at-least` | every value names `version` or later as the lowest it allows (`>=11.10`, `^4.1`, `11.12.0`); with `required`, no value fails too | `version`, `pattern` (a value counts when it matches; its group is the range), `required` |
+| `contains-any` | the list has one of `values` | `values`, the entry parameters |
+| `satisfies` | the version (a partial one, `22`, stands for the newest of its line) satisfies each range at `of: {file, key}`; the finding is the version's file's, or the other's when only it changed | `of` |
+| `same-major` | the ranges at `key` and at each `with` path allow the same lowest major (a value that is not a range: a note) | `with` |
+
+An assertion's `file` reads that file instead of the target's (`package.json`'s pins beside `.npmrc`'s setting). **`says`** holds `{key}` (the path read, after the place's table), `{table}` (`tool.ruff.`, an INI file's `[pytest] `), `{file}`, `{1}`…, `{entry}` and `{entry.<path>}`, `{before}` and `{after}` (`unset` when absent), and the operations' own: `{value}`, `{want}` and `{duration}` (`at-least`), `{pins}` (`version-at-least`), `{range}` and `{range_key}` (`satisfies`), `{name}`, `{major}`, `{with}`, `{with_value}`, `{with_major}` (`same-major`). The agent reads `<file>:<line> <says>`, the line being that of the key or entry when the file has it, and `<file> <says>` otherwise; a file the change left unreadable is the finding `<file> cannot be parsed (<why>)`.
+
+A rule's keys targets run as one check of the `lint` stage, `forge_keys` (`forge_advise forge_keys` for advice), when a file they read changed (§10.3). The finding is what the change broke, so the checker takes it as it is (§10.4). The schema is `schemas/rule.schema.json`'s `keys` target; what loading refuses beyond it is §6.3.
 
 **`guard` target fields.** The format is below; how commands are parsed and decided is §9.
 
@@ -184,12 +240,13 @@ enforce:
 - `needs` without `where`; `where` with a mode other than `forbid` or `advise`; `where: {X: {deprecated: …}}` written other than `deprecated: true`; `deprecated` in a Python rule's `where` (only the TypeScript engine answers it, §15).
 - A dependency without a `version` in `when.deps` or `examples.deps`.
 - A check command that runs an adapted tool directly, or a dashed project tool outside `forge_exec_tool`.
+- A `keys` target with neither `files` nor `config`; a `config` tool whose adapter has no `config`; `pick: first` with a glob; a key path or a regular expression that does not parse; `no-loosen` without `levels` or `stricter` (or with both), `version-at-least` without `version`, `contains-any` without `values`, `satisfies` without `of`, `same-major` without `with`, `at-least` with neither a `unit` nor `durations`, `at_least` neither `cooldown` nor a duration, `stays-on` / `stays-off` with both `value` and `unless`; keys targets of one rule that do not all advise, or all not.
 - A file role (`@name`) that no role defines (§15.4).
 - A `detect.content_any` pattern that is not a regular expression, an unknown fact or fact value in `detect.facts_any` or a context item's `when.facts`, two context items with the same `id` and different texts, and a `requires` or `when.packs` naming an unknown pack (pack checks, §5).
 
 ### 6.4 Builtins
 
-A check command calls Forge's builtins as shell functions named `forge_<name>` (`forge_do`, `forge_helper`, `forge_ratchet`, `forge_once`, `forge_advise`, `forge_role`, `forge_hadolint`, …). The checker runs each command with `sh -c` after a preamble that:
+A check command calls Forge's builtins as shell functions named `forge_<name>` (`forge_do`, `forge_helper`, `forge_once`, `forge_advise`, `forge_role`, `forge_hadolint`, …). The checker runs each command with `sh -c` after a preamble that:
 
 - sets `IFS` to a newline and turns off globbing (`set -f`);
 - defines each builtin as `forge_<name>() { "$FORGE_EXE" internal <name> "$@"; }`, where `FORGE_EXE` is the running Forge executable;
@@ -206,13 +263,13 @@ A check command calls Forge's builtins as shell functions named `forge_<name>` (
 - Notes for the person: JSON lines appended to the `FORGE_NOTES` file, never on stdout.
 - Exit status: 0 when nothing fails, 1 when a finding fails the check. A builtin whose findings are all advice marks the check as advice (§10.7) and prints them without the `Advice: ` prefix, which the checker writes.
 - A builtin that compared the tree with its base itself, so that its findings are the change's wherever they are (`forge_condor`: a function whose last caller the change removed is in a file it did not touch; `forge_trivy_config`: a misconfiguration in an unchanged file of a changed directory), creates the `FORGE_ATTRIBUTED` file: the checker takes its findings as they are (§10.4).
-- A finding whose text equals one of the rule's accepted changes is dropped. In `forge_ci_jobs` and the OpenAPI builtins, what the agent reads about accepting a finding (`Restore it, or ask the user to accept this change.`) ends each finding's text: a line of its own would name no location, and attribution keeps only the lines naming one (§10.4).
+- A finding whose text equals one of the rule's accepted changes is dropped. In the OpenAPI builtins, what the agent reads about accepting a finding (`Restore it, or ask the user to accept this change.`) ends each finding's text: a line of its own would name no location, and attribution keeps only the lines naming one (§10.4). A `keys` check (`forge_keys`, §6.2) compares with the base itself, so it says its `hint` once, on a line of its own.
 - A per-file tool's builtin (`forge_zizmor`, `forge_kube_linter`) checks the check's files in a change: when only a `when_changed` file changed, it has nothing of its own to check (with `--all`, every in-scope file).
 - A builtin that cannot run (a missing tool, a failure of Forge itself) writes a note and exits 0: Forge's own problems never fail a check. A builtin name no crate registered writes the note `not enforced: forge_<name> is not available yet in this Forge` and exits 0.
 
 A line of a check's output that starts with `forge:` is taken as a note for the person, never as a finding.
 
-**Builtin data.** A builtin's lists and tables (a tool's rules, config files, settings keys, message texts) are pack data, in the pack that owns the tool or framework: `<pack>/builtins/<name>.yaml`, a map. The built-in packs' files of one name are merged by top-level key (a key two packs give is an error; one key per tool: `cooldown.yaml`'s `npm` is `typescript/npm`'s), listed at build time; a project's `.forge/builtins/<name>.yaml` replaces the keys it gives (§5.6). A builtin whose data does not load writes a Forge failure note. The data, by name:
+**Builtin data.** A builtin's lists and tables (a tool's rules, config files, settings keys, message texts) are pack data, in the pack that owns the tool or framework: `<pack>/builtins/<name>.yaml`, a map. The built-in packs' files of one name are merged by top-level key (a key two packs give is an error; one key per tool: `lock.yaml`'s `npm` is `typescript/npm`'s), listed at build time; a project's `.forge/builtins/<name>.yaml` replaces the keys it gives (§5.6). A builtin whose data does not load writes a Forge failure note. The data, by name:
 
 | Data | Read by | Packs |
 |---|---|---|
@@ -220,9 +277,7 @@ A line of a check's output that starts with `forge:` is taken as a note for the 
 | `sqlfluff` | `forge_sqlfluff`: where a project configures it | `sql` |
 | `alembic` | `forge_alembic_batch`: the operations SQLite cannot ALTER | `python/sqlalchemy/alembic` |
 | `condor` | `forge_condor`: the kinds that are code, the roles not scanned, the config tables, the names a framework calls, the kinds left to another rule's tool | `python` |
-| `uv_cooldown` | `forge_uv_cooldown`: the offer step whose `toml` keys it asks for and adds (`python/uv/setup`, `cooldown`) | `python/uv` |
 | `lock` | `forge_uv_lock`, `forge_js_lock <tool>`, `forge_lockfile_updated`, `forge_large_files`: each package manager's lock files, the one it creates, its manifest, its command; `rank`, `install`, `kept_by` | `python/uv`, `typescript/{npm,pnpm,yarn,bun}` |
-| `cooldown` | `forge_cooldown <pm>`: the setting (file, `format` npmrc / yaml / toml, key, unit, durations, text) and the first release that reads it (`version`: manifest, first, `required`, text) | `typescript/{npm,pnpm,yarn,bun}` |
 | `depcruise` | `forge_depcruise`: its config files, the root scripts' extensions | `typescript/dependency-cruiser` |
 | `gitleaks` | `forge_gitleaks`: Forge's gitleaks config | `secrets` |
 | `credential_files` | `forge_credential_files <@role>`: a config line giving a credential a literal value (`.npmrc`) | `typescript/npm` |
