@@ -131,26 +131,19 @@ fn re(p: &str) -> regex::Regex {
     regex::Regex::new(p).expect("regex")
 }
 
-const SECTIONS: &[&str] = &[
-    "dependencies",
-    "devDependencies",
-    "optionalDependencies",
-    "peerDependencies",
-];
-
 struct Dep {
-    section: &'static str,
+    section: String,
     name: String,
     spec: String,
 }
 
 fn deps(pkg: &Map<String, Value>) -> Vec<Dep> {
     let mut out = vec![];
-    for s in SECTIONS {
-        for (name, spec) in obj(pkg.get(*s)) {
+    for s in crate::util::npm_sections() {
+        for (name, spec) in obj(pkg.get(s.as_str())) {
             if let Some(spec) = spec.as_str() {
                 out.push(Dep {
-                    section: s,
+                    section: s.clone(),
                     name: name.clone(),
                     spec: spec.to_owned(),
                 });

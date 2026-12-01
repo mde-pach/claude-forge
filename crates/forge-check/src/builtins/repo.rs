@@ -38,6 +38,7 @@ fn large_files(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Write) 
         .and_then(|a| a.parse().ok())
         .unwrap_or(1 << 20);
     let mut rc = 0;
+    let locks = package_locks(inv.root(), false);
     for f in inv.scope_files() {
         let Ok(m) = std::fs::metadata(inv.root().join(&f)) else {
             continue;
@@ -51,7 +52,9 @@ fn large_files(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Write) 
             continue;
         }
         let name = f.rsplit('/').next().unwrap_or(&f);
-        if inv.roles.matches("lockfiles", &f) || JS_LOCKS.contains(&name) || name == "uv.lock" {
+        if inv.roles.matches("lockfiles", &f)
+            || locks.iter().any(|l| l.files.iter().any(|x| x == name))
+        {
             continue;
         }
         if attr(inv.root(), "filter", &f) == "lfs" {
@@ -68,34 +71,47 @@ fn large_files(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Write) 
     rc
 }
 
-/// The lock files of the JavaScript package managers, in the order they are looked for.
-const JS_LOCKS: &[&str] = &[
-    "pnpm-lock.yaml",
-    "package-lock.json",
-    "npm-shrinkwrap.json",
-    "yarn.lock",
-    "bun.lock",
-    "bun.lockb",
-];
+/// A package manager's lock, as the builtin data `lock` describes it (§6.4, §10.5: the packs'
+/// `builtins/lock.yaml`).
+#[derive(serde::Deserialize)]
+struct PackageLock {
+    /// Its possible names.
+    files: Vec<String>,
+    manifest: String,
+    /// The order the locks of one manifest are looked for in.
+    #[serde(default)]
+    rank: u32,
+    /// The command that installs and updates the lock, for the agent.
+    #[serde(default)]
+    install: Option<String>,
+    /// The rule that keeps this lock in sync itself.
+    #[serde(default)]
+    kept_by: Option<String>,
+}
 
-/// The package manager a lock file is of, and the command that updates it.
-fn lock_pm(lock: &str) -> (&'static str, &'static str) {
-    match lock.rsplit('/').next().unwrap_or(lock) {
-        "pnpm-lock.yaml" => ("pnpm", "pnpm install"),
-        "yarn.lock" => ("yarn", "yarn install"),
-        "bun.lock" | "bun.lockb" => ("bun", "bun install"),
-        _ => ("npm", "npm install"),
-    }
+/// The package managers' locks (`npm`: of package.json only), by rank; none when the data does
+/// not load (the packs' tests load it).
+fn package_locks(root: &std::path::Path, npm: bool) -> Vec<PackageLock> {
+    let m: std::collections::BTreeMap<String, PackageLock> =
+        forge_packs::builtin_data::read("lock", Some(root)).unwrap_or_default();
+    let mut v: Vec<PackageLock> = m
+        .into_values()
+        .filter(|l| !npm || l.manifest == "package.json")
+        .collect();
+    v.sort_by_key(|l| l.rank);
+    v
 }
 
 /// `forge_lockfile_updated`: a package.json whose dependencies changed since the base needs a
 /// lock file whose changed lines name each changed dependency, when the project has a lock
-/// (next to it or at the root). A lock its package manager's lock-sync check keeps in sync
-/// (`typescript/<pm>/lock-sync`, §10.5) is left to that check.
+/// (next to it or at the root; the locks of package.json in the builtin data `lock`). A lock
+/// its package manager's lock-sync check keeps in sync (its `kept_by`, §10.5) is left to that
+/// check.
 fn lockfile_updated(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Write) -> i32 {
     let root = inv.root();
     let mut rc = 0;
-    let mut commands: Vec<&str> = Vec::new();
+    let mut commands: Vec<String> = Vec::new();
+    let locks = package_locks(root, true);
     for f in inv.existing() {
         if !(f == "package.json" || f.ends_with("/package.json"))
             || format!("/{f}").contains("/node_modules/")
@@ -107,27 +123,28 @@ fn lockfile_updated(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Wr
             .map(|p| p.to_string_lossy().to_string())
             .unwrap_or_default();
         let mut lock = None;
-        for l in JS_LOCKS {
-            let near = if dir.is_empty() {
-                l.to_string()
-            } else {
-                format!("{dir}/{l}")
-            };
-            if root.join(&near).is_file() {
-                lock = Some(near);
-                break;
-            }
-            if root.join(l).is_file() {
-                lock = Some(l.to_string());
-                break;
+        'found: for pl in &locks {
+            for l in &pl.files {
+                let near = if dir.is_empty() {
+                    l.to_string()
+                } else {
+                    format!("{dir}/{l}")
+                };
+                if root.join(&near).is_file() {
+                    lock = Some((near, pl));
+                    break 'found;
+                }
+                if root.join(l).is_file() {
+                    lock = Some((l.to_string(), pl));
+                    break 'found;
+                }
             }
         }
-        let Some(lock) = lock else { continue };
-        let (pm, command) = lock_pm(&lock);
-        let sync = format!("typescript/{pm}/lock-sync");
-        if inv.checks.contains(&sync) {
+        let Some((lock, pl)) = lock else { continue };
+        if pl.kept_by.as_ref().is_some_and(|k| inv.checks.contains(k)) {
             continue;
         }
+        let command = pl.install.clone().unwrap_or_default();
         let then: Vec<String> = inv
             .base_copy(&f)
             .map(|b| package_deps(&b))

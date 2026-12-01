@@ -20,7 +20,8 @@ use super::{Env, Part, Step, add_part, and};
 /// filterwarnings entries the active rules expect. A file it cannot edit: only the plugins that
 /// need no setting.
 pub fn pytest(env: &Env, s: &OfferStep, op: &PytestOp) -> Option<Part> {
-    let cfg = test_setup::pytest_config(&|f| env.read(f))?;
+    let places = test_setup::pytest_places(Some(env.base())).ok()?;
+    let cfg = test_setup::pytest_config(&|f| env.read(f), &places)?;
     let deps: BTreeSet<String> = env.declared(Ecosystem::Pypi).into_keys().collect();
     let add_cmd = env.command(&op.with);
     let mut add: Vec<String> = Vec::new();

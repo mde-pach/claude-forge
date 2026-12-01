@@ -1,9 +1,10 @@
 //! pytest's filterwarnings turns a framework's next-version deprecations into errors
 //! (`pytest_filterwarnings.py`). Arguments: `<entry> <dependency>`.
 //!
-//! Reads the pytest configuration pytest itself uses (the first of pytest.ini, .pytest.ini,
-//! pyproject.toml with `[tool.pytest]` or `[tool.pytest.ini_options]`, tox.ini with `[pytest]`,
-//! setup.cfg with `[tool:pytest]`) and reports when its filterwarnings has neither `<entry>` nor a
+//! Reads the pytest configuration pytest itself uses (the first place of the builtin data
+//! `pytest`'s `config` that holds: pytest.ini, .pytest.ini, pyproject.toml with `[tool.pytest]`
+//! or `[tool.pytest.ini_options]`, tox.ini with `[pytest]`, setup.cfg with `[tool:pytest]`) and
+//! reports when its filterwarnings has neither `<entry>` nor a
 //! bare "error". A project with no pytest configuration has nothing to report. In a change, a
 //! configuration that already lacked the entry is the project's (the checker compares with the
 //! base, §10.4).
@@ -11,6 +12,8 @@
 use forge_core::Report;
 use forge_core::builtin::{Builtin, BuiltinCtx};
 use serde_json::Value;
+
+use forge_packs::builtin_data::ConfigPlace;
 
 use crate::util::{Change, Ini, at, could_not_run, get, obj, parse_toml, py_str, strip_script};
 
@@ -32,8 +35,15 @@ impl Builtin for PytestFilterwarnings {
             return r;
         };
         let ch = Change::new(ctx);
+        let places = match places(Some(&ctx.root)) {
+            Ok(p) => p,
+            Err(e) => {
+                r.notes.push(could_not_run(&ctx.rule, e));
+                return r;
+            }
+        };
         // no pytest configuration: nothing to hold to (adding one is the project's setup)
-        let Some((path, entries)) = config(&ch) else {
+        let Some((path, entries)) = config(&ch, &places) else {
             return r;
         };
         let norm: Vec<String> = entries.iter().map(|e| e.replace(' ', "")).collect();
@@ -42,7 +52,7 @@ impl Builtin for PytestFilterwarnings {
         }
         r.findings.push(at(
             &ctx.rule,
-            path,
+            &path,
             0,
             format!("pytest filterwarnings has no \"{entry}\": {dep} deprecations only warn, so tests pass on code the next {dep} release breaks; add it"),
         ));
@@ -66,12 +76,34 @@ fn ini(ch: &Change, path: &str, section: &str) -> Option<Vec<String>> {
     )
 }
 
-fn toml(ch: &Change) -> Option<Vec<String>> {
-    let doc = parse_toml(&ch.now("pyproject.toml")?).ok()?;
-    let tool = obj(get(obj(Some(&doc)), "tool"));
-    let Some(Value::Object(pytest)) = tool.get("pytest") else {
-        return None;
-    };
+/// What `forge_helper pytest_filterwarnings` reads (builtin data `pytest`,
+/// `packs/python/pytest/builtins/pytest.yaml`).
+#[derive(serde::Deserialize)]
+struct PytestData {
+    /// Where pytest reads its settings, in its order.
+    config: Vec<ConfigPlace>,
+}
+
+/// Where pytest reads its settings, in its order (the builtin data `pytest`'s `config`).
+pub fn places(root: Option<&std::path::Path>) -> Result<Vec<ConfigPlace>, String> {
+    let d: PytestData = forge_packs::builtin_data::read("pytest", root)?;
+    Ok(d.config)
+}
+
+fn toml(ch: &Change, path: &str, table: &str) -> Option<Vec<String>> {
+    let doc = parse_toml(&ch.now(path)?).ok()?;
+    let mut v = obj(Some(&doc));
+    let mut parts = table.split('.').peekable();
+    while let Some(k) = parts.next() {
+        match get(v, k) {
+            Some(Value::Object(m)) => v = m,
+            _ => return None,
+        }
+        if parts.peek().is_none() {
+            break;
+        }
+    }
+    let pytest = v;
     // pytest 9 reads [tool.pytest] itself, older versions [tool.pytest.ini_options]
     let opts = if pytest.contains_key("ini_options") {
         obj(pytest.get("ini_options"))
@@ -93,26 +125,20 @@ fn toml(ch: &Change) -> Option<Vec<String>> {
 }
 
 /// The pytest configuration pytest reads, and its filterwarnings entries; `None` without one.
-fn config(ch: &Change) -> Option<(&'static str, Vec<String>)> {
-    for path in ["pytest.ini", ".pytest.ini"] {
-        if ch.exists(path) {
-            return Some((path, ini(ch, path, "pytest").unwrap_or_default()));
+fn config(ch: &Change, places: &[ConfigPlace]) -> Option<(String, Vec<String>)> {
+    for p in places {
+        if !ch.exists(&p.file) {
+            continue;
         }
-    }
-    if ch.exists("pyproject.toml")
-        && let Some(e) = toml(ch)
-    {
-        return Some(("pyproject.toml", e));
-    }
-    if ch.exists("tox.ini")
-        && let Some(e) = ini(ch, "tox.ini", "pytest")
-    {
-        return Some(("tox.ini", e));
-    }
-    if ch.exists("setup.cfg")
-        && let Some(e) = ini(ch, "setup.cfg", "tool:pytest")
-    {
-        return Some(("setup.cfg", e));
+        let found = match (&p.section, &p.table) {
+            (Some(s), _) if p.always => Some(ini(ch, &p.file, s).unwrap_or_default()),
+            (Some(s), _) => ini(ch, &p.file, s),
+            (None, Some(t)) => toml(ch, &p.file, t),
+            (None, None) => None,
+        };
+        if let Some(e) = found {
+            return Some((p.file.clone(), e));
+        }
     }
     None
 }

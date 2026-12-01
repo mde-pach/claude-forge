@@ -21,6 +21,14 @@ pub struct Lock {
     pub default: String,
     pub manifest: String,
     pub command: String,
+    /// What `forge_lockfile_updated` reads of it (forge-check): the rank its lock is looked
+    /// for in, the install that updates it, the rule that keeps it in sync.
+    #[serde(default)]
+    pub rank: u32,
+    #[serde(default)]
+    pub install: Option<String>,
+    #[serde(default)]
+    pub kept_by: Option<String>,
 }
 
 /// The lock of `tool`, from the builtin data `lock`; Err: a note's text.

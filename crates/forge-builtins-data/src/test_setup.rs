@@ -5,17 +5,20 @@
 
 use std::collections::BTreeMap;
 
+use forge_packs::builtin_data::ConfigPlace;
+
 use regex::Regex;
 
-/// The file pytest reads its settings from, as pytest picks it: the first of pytest.ini,
-/// .pytest.ini, pyproject.toml with `[tool.pytest.ini_options]` or `[tool.pytest]` (pytest 9's
-/// native table), tox.ini with `[pytest]`, setup.cfg with `[tool:pytest]`; else pyproject.toml,
-/// where the settings are added in a new `[tool.pytest.ini_options]` table.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// The file pytest reads its settings from, as pytest picks it: the first place of the builtin
+/// data `pytest`'s `config` that holds (pytest.ini, .pytest.ini, pyproject.toml with
+/// `[tool.pytest.ini_options]` or `[tool.pytest]`, pytest 9's native table, tox.ini with
+/// `[pytest]`, setup.cfg with `[tool:pytest]`); else pyproject.toml, where the settings are added
+/// in a new `[tool.pytest.ini_options]` table.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PytestFile {
     Ini {
-        file: &'static str,
-        section: &'static str,
+        file: String,
+        section: String,
     },
     Pyproject {
         /// `[tool.pytest]` (lists and booleans as such) rather than `[tool.pytest.ini_options]`.
@@ -26,7 +29,7 @@ pub enum PytestFile {
 }
 
 impl PytestFile {
-    pub fn path(self) -> &'static str {
+    pub fn path(&self) -> &str {
         match self {
             PytestFile::Ini { file, .. } => file,
             _ => "pyproject.toml",
@@ -133,33 +136,48 @@ impl PytestSetup {
     }
 }
 
-/// pytest's settings, from the file pytest reads; `None`: no such file and no pyproject.toml, or
-/// a file that does not parse.
-pub fn pytest_config(read: &dyn Fn(&str) -> Option<String>) -> Option<PytestConfig> {
-    for file in ["pytest.ini", ".pytest.ini"] {
-        if let Some(t) = read(file) {
-            return ini_config(&t, file, "pytest");
-        }
+/// Where pytest reads its settings (the builtin data `pytest`'s `config`), for the repository at
+/// `root` (its `.forge/builtins/pytest.yaml` replacing it).
+pub fn pytest_places(root: Option<&std::path::Path>) -> Result<Vec<ConfigPlace>, String> {
+    #[derive(serde::Deserialize)]
+    struct Pytest {
+        config: Vec<ConfigPlace>,
     }
-    if let Some(t) = read("pyproject.toml") {
-        let doc: toml::Table = t.parse().ok()?;
-        let pytest = doc
-            .get("tool")
-            .and_then(|t| t.get("pytest"))
-            .and_then(toml::Value::as_table);
-        if let Some(pytest) = pytest {
-            let (native, opts) = match pytest.get("ini_options").and_then(toml::Value::as_table) {
-                Some(o) => (false, o),
-                None => (true, pytest),
-            };
-            return Some(toml_config(opts, native));
-        }
-    }
-    for (file, section) in [("tox.ini", "pytest"), ("setup.cfg", "tool:pytest")] {
-        if let Some(t) = read(file)
-            && section_range(&t, section).is_some()
-        {
-            return ini_config(&t, file, section);
+    let d: Pytest = forge_packs::builtin_data::read("pytest", root)?;
+    Ok(d.config)
+}
+
+/// pytest's settings, from the file pytest reads (the first of `places` that holds); `None`: no
+/// such file and no pyproject.toml, or a file that does not parse.
+pub fn pytest_config(
+    read: &dyn Fn(&str) -> Option<String>,
+    places: &[ConfigPlace],
+) -> Option<PytestConfig> {
+    for p in places {
+        let Some(t) = read(&p.file) else { continue };
+        match (&p.section, &p.table) {
+            (Some(section), _) => {
+                if p.always || section_range(&t, section).is_some() {
+                    return ini_config(&t, &p.file, section);
+                }
+            }
+            (None, Some(table)) => {
+                let doc: toml::Table = t.parse().ok()?;
+                let mut parts = table.split('.');
+                let mut v = doc.get(parts.next().unwrap_or_default());
+                for k in parts {
+                    v = v.and_then(|x| x.get(k));
+                }
+                if let Some(pytest) = v.and_then(toml::Value::as_table) {
+                    let (native, opts) =
+                        match pytest.get("ini_options").and_then(toml::Value::as_table) {
+                            Some(o) => (false, o),
+                            None => (true, pytest),
+                        };
+                    return Some(toml_config(opts, native));
+                }
+            }
+            (None, None) => {}
         }
     }
     read("pyproject.toml").map(|_| PytestConfig {
@@ -263,11 +281,14 @@ fn ini_value(lines: &[&str], first: usize, last: usize) -> String {
     parts.join("\n")
 }
 
-fn ini_config(text: &str, file: &'static str, section: &'static str) -> Option<PytestConfig> {
+fn ini_config(text: &str, file: &str, section: &str) -> Option<PytestConfig> {
     let lines: Vec<&str> = text.lines().collect();
     let (head, end) = section_range(text, section).unwrap_or((usize::MAX, 0));
     let mut c = PytestConfig {
-        file: PytestFile::Ini { file, section },
+        file: PytestFile::Ini {
+            file: file.to_owned(),
+            section: section.to_owned(),
+        },
         addopts: Vec::new(),
         keys: BTreeMap::new(),
         filterwarnings: Vec::new(),
@@ -294,9 +315,9 @@ pub fn with_pytest_setup(text: &str, cfg: &PytestConfig, want: &PytestSetup) -> 
     if want.is_empty() {
         return None;
     }
-    match cfg.file {
+    match &cfg.file {
         PytestFile::Ini { section, .. } => ini_with(text, section, want),
-        PytestFile::Pyproject { native } => toml_with(text, native, want),
+        PytestFile::Pyproject { native } => toml_with(text, *native, want),
         PytestFile::NewPyproject => toml_with(text, false, want),
     }
 }
@@ -769,7 +790,8 @@ mod tests {
             .iter()
             .map(|(a, b)| (a.to_string(), b.to_string()))
             .collect();
-        pytest_config(&|f| m.get(f).cloned())
+        let places = pytest_places(None).expect("the pytest data");
+        pytest_config(&|f| m.get(f).cloned(), &places)
     }
 
     fn want() -> PytestSetup {

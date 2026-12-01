@@ -485,6 +485,26 @@ impl Data {
         out
     }
 
+    /// The keys of `file` (a manifest's name: `package.json`) that list dependencies in the
+    /// form `form` (`ranges`: dependencies, devDependencies, …), in the sources' order.
+    pub fn dependency_keys(&self, file: &str, form: Form) -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        for s in self
+            .dependencies
+            .iter()
+            .filter(|s| s.files.as_slice().iter().any(|f| f == file))
+        {
+            for r in s.read.iter().filter(|r| r.form == form) {
+                if let Some(k) = &r.key
+                    && !out.contains(k)
+                {
+                    out.push(k.clone());
+                }
+            }
+        }
+        out
+    }
+
     /// The source named `name`, if any (`declares`).
     pub fn dependency_source(&self, name: &str) -> Option<&DepSource> {
         self.dependencies

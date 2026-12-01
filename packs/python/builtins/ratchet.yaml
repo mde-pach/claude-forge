@@ -1,0 +1,55 @@
+# What forge_ratchet reads of the Python tools' configs (python/config-ratchet, §6.4, §10.5):
+# which files are which tool's config, and what of each tool's settings counts as loosening. A
+# project's .forge/builtins/ratchet.yaml replaces a key. pytest's is python/pytest's.
+
+# A config file's tool (pyproject: each tool's table below).
+python:
+  files:
+    pyproject.toml: pyproject
+    ruff.toml: ruff
+    .ruff.toml: ruff
+    ty.toml: ty
+    mypy.ini: mypy
+    .mypy.ini: mypy
+    pyrightconfig.json: pyright
+
+# The tools' tables of pyproject.toml, in order.
+pyproject:
+  - {tool: ruff, table: tool.ruff}
+  - {tool: ty, table: tool.ty}
+  - {tool: pytest, table: tool.pytest}
+  - {tool: coverage, table: tool.coverage}
+  - {tool: mypy, table: tool.mypy}
+  - {tool: pyright, table: tool.pyright}
+  - {tool: pyright, table: tool.basedpyright}
+
+# ruff (its lint settings, at the top or under lint): a code `select` had that the new selection
+# no longer covers; an `ignore` or per-file ignore added; an excluded path added.
+ruff:
+  select: [select, extend-select]
+  ignore: [ignore, extend-ignore]
+  per_file_ignores: [per-file-ignores, extend-per-file-ignores]
+  exclude: [exclude, extend-exclude]
+
+# ty: a rule's level lowered or unset (lowest first); also error-on-warning off, an excluded
+# path or an override added.
+ty:
+  levels: [ignore, warn, error]
+
+# coverage: a list entry added (section.key); also fail_under lowered.
+coverage:
+  added: [run.omit, report.omit, report.exclude_lines, report.exclude_also]
+
+# mypy: a strictness setting (by name or prefix) turned off; a loosening setting turned on,
+# globally or for a module.
+mypy:
+  strict_keys: [strict]
+  strict_prefixes: [disallow_, warn_, strict_]
+  loose_keys: [ignore_missing_imports, ignore_errors]
+
+# pyright and basedpyright: typeCheckingMode lowered, a diagnostic setting (report*) lowered or
+# unset; lowest first.
+pyright:
+  modes: ["off", basic, standard, recommended, strict, all]
+  severities: [none, information, warning, error]
+  diagnostics: report

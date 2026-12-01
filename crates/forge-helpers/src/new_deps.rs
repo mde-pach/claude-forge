@@ -432,13 +432,6 @@ fn pypi(
 
 // ---------------------------------------------------------------- npm
 
-const SECTIONS: &[&str] = &[
-    "dependencies",
-    "devDependencies",
-    "optionalDependencies",
-    "peerDependencies",
-];
-
 #[derive(Serialize, Deserialize)]
 struct NpmFacts {
     /// version → deprecation message
@@ -479,8 +472,8 @@ pub fn npm_deps(text: Option<&str>) -> Vec<(String, String)> {
     let Some(Ok(Value::Object(pkg))) = text.map(serde_json::from_str::<Value>) else {
         return out;
     };
-    for s in SECTIONS {
-        for (k, v) in obj(pkg.get(*s)) {
+    for s in crate::util::npm_sections() {
+        for (k, v) in obj(pkg.get(s.as_str())) {
             if let Some(v) = v.as_str()
                 && !out.iter().any(|(n, _)| n == k)
             {

@@ -1,0 +1,53 @@
+# What forge_ratchet reads of the JavaScript tools' configs (typescript/config-ratchet, §6.4,
+# §10.5). A project's .forge/builtins/ratchet.yaml replaces a key.
+
+# A config file's tool, by name or name pattern.
+js:
+  files:
+    biome.json: biome
+    biome.jsonc: biome
+    package.json: scripts
+  patterns:
+    '^tsconfig.*\.json$': tsconfig
+
+# Biome: a rule's or group's level lowered or unset (ranked), the preset lowered (lowest first;
+# unset is recommended); also the linter or formatter off, an ignore or override added.
+biome:
+  levels: {"off": 0, info: 1, warn: 2, "on": 2, error: 3}
+  presets: [none, recommended, all]
+
+# tsconfig*.json: a strictness option turned off; also skipLibCheck on, ignoreDeprecations set,
+# an exclude added, an include removed, extends changed.
+tsconfig:
+  strict: [strict, noImplicitAny, strictNullChecks, strictFunctionTypes, strictBindCallApply,
+    strictPropertyInitialization, strictBuiltinIteratorReturn, noImplicitThis,
+    useUnknownInCatchVariables, alwaysStrict, noUncheckedIndexedAccess,
+    exactOptionalPropertyTypes, noImplicitReturns, noFallthroughCasesInSwitch,
+    noImplicitOverride, noPropertyAccessFromIndexSignature, noUnusedLocals, noUnusedParameters,
+    checkJs]
+
+# package.json: a script that checks (its name matches `checks`) removed, or gaining what
+# loosens it (regular expressions, ASCII word boundaries).
+scripts:
+  checks: '(?i)test|check|lint|type|e2e|ci|verify'
+  loose:
+    - '--passWithNoTests\b'
+    - '--pass-with-no-tests\b'
+    - '\|\|\s*(true|exit 0|:)\b'
+    - '--no-errors-on-unmatched\b'
+    - '--testPathIgnorePatterns\b'
+    - '--exclude\b'
+    - '--ignore\b'
+    - '--grep-invert\b'
+    - '--skip\b'
+    - '--diagnostic-level[= ](info|warn)\b'
+    - '--max-warnings[= ]\d+'
+    - '--bail[= ]0\b'
+    - '--silent\b'
+    # the random test order and nock's network block, as forge apply sets them up (§3.5)
+    - '--sequence\.shuffle[= ]false\b'
+    - '--no-sequence\.shuffle\b'
+    - '--randomize[= ]false\b'
+    - '--no-randomize\b'
+    - '--(sequence\.)?seed[= ]-?\d+'
+    - '\bNOCK_OFF=\S+'

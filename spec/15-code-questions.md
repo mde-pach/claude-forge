@@ -186,6 +186,7 @@ The built-in roles:
 | `django-migrations` | `python/django` | `**/migrations/[0-9]*.py` | — |
 | `django-settings` | `python/django` | `**/settings.py`, `**/settings/*.py` | pytest-django `DJANGO_SETTINGS_MODULE` in the pytest options (`a.b` → `a/b.py`, `a/b/*.py`) |
 | `django-templates` | `python/django` | `**/templates/**/*.html`, `**/templates/**/*.txt` | — |
+| `credential-files` | `secrets` | `**/*.p12`, `**/*.pfx`, `**/*.jks`, `**/*.keystore`, `**/*.key`, `**/id_rsa`, `**/id_ecdsa`, `**/id_ed25519`, `**/.pypirc`, `**/.netrc`, `**/.git-credentials` | — |
 | `dockerfile` | `docker` | `**/Dockerfile`, `**/Dockerfile.*`, `**/*.Dockerfile`, `**/Containerfile`, `!**/*.dockerignore` | — |
 | `docs` | `docs` | `docs/**/*.{md,mdx,rst}`, `doc/**/*.{md,mdx,rst}`, `README*` | — |
 | `drizzle-migrations` | `typescript/drizzle` | `drizzle/**` | — (code config) |

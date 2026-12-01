@@ -9,6 +9,7 @@ publish = false
 
 [dependencies]
 forge-core.workspace = true
+forge-packs.workspace = true
 ast-grep-core.workspace = true
 ast-grep-language = { workspace = true, features = ["tree-sitter-python"] }
 globset.workspace = true
@@ -21,5 +22,4 @@ toml = { workspace = true, features = ["preserve_order"] }
 ureq.workspace = true
 
 [dev-dependencies]
-forge-packs.workspace = true
 tempfile.workspace = true

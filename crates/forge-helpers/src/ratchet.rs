@@ -6,49 +6,188 @@
 //! pytest.ini, .pytest.ini, tox.ini and setup.cfg). JavaScript tools:
 //! Biome (biome.json, biome.jsonc), tsconfig*.json, and package.json check scripts.
 
+use std::collections::BTreeMap;
+
 use forge_core::Report;
 use forge_core::builtin::{Builtin, BuiltinCtx};
+use serde::Deserialize;
 use serde_json::{Map, Value};
 
 use crate::ACCEPT_HINT;
 use crate::util::{
     Change, EMPTY, Lang, first_line, get, js_json, js_str, line, list, obj, parse_jsonc,
-    parse_toml, py_in, py_number, py_str, regex_static, strip_script,
+    parse_toml, py_in, py_number, py_str, regex_of, strip_script,
 };
 
-pub const PYTHON_FILES: &[&str] = &[
-    "pyproject.toml",
-    "ruff.toml",
-    ".ruff.toml",
-    "ty.toml",
-    "mypy.ini",
-    ".mypy.ini",
-    "pyrightconfig.json",
-    "pytest.ini",
-    ".pytest.ini",
-    "tox.ini",
-    "setup.cfg",
-];
+/// The ratchet's builtin data (`ratchet`, §6.4, §10.5): which files are which tool's config, and
+/// what of each tool's settings counts as loosening. Each key is the pack's of its tool
+/// (`packs/python/builtins/ratchet.yaml`, `packs/python/pytest/…`, `packs/typescript/…`).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Data {
+    /// Python configs: a file name's tool (`pyproject`: the tables below).
+    pub python: Files,
+    /// The tools' tables in pyproject.toml, in order.
+    pub pyproject: Vec<Table>,
+    pub ruff: Ruff,
+    pub ty: Ty,
+    pub pytest: Pytest,
+    pub coverage: Coverage,
+    pub mypy: MypyKeys,
+    pub pyright: Pyright,
+    /// JavaScript configs: a file name's tool, or a name pattern's.
+    pub js: Files,
+    pub biome: Biome,
+    pub tsconfig: Tsconfig,
+    pub scripts: Scripts,
+    /// pytest's INI files and their section (the builtin data `pytest`'s `config`).
+    #[serde(skip)]
+    pub pytest_ini: Vec<(String, String)>,
+}
 
-/// The INI files pytest reads its settings from, and their section.
-const PYTEST_INI: &[(&str, &str)] = &[
-    ("pytest.ini", "pytest"),
-    (".pytest.ini", "pytest"),
-    ("tox.ini", "pytest"),
-    ("setup.cfg", "tool:pytest"),
-];
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Files {
+    pub files: BTreeMap<String, String>,
+    #[serde(default)]
+    pub patterns: BTreeMap<String, String>,
+}
+
+impl Files {
+    fn tool(&self, name: &str) -> Option<&str> {
+        self.files.get(name).map(String::as_str).or_else(|| {
+            self.patterns
+                .iter()
+                .find(|(p, _)| regex_of(p).is_match(name))
+                .map(|(_, t)| t.as_str())
+        })
+    }
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Table {
+    pub tool: String,
+    pub table: String,
+}
+
+/// ruff's lint settings: codes no longer selected, codes ignored, excluded paths added.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Ruff {
+    pub select: Vec<String>,
+    pub ignore: Vec<String>,
+    pub per_file_ignores: Vec<String>,
+    pub exclude: Vec<String>,
+}
+
+/// ty's rule levels, lowest first.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Ty {
+    pub levels: Vec<String>,
+}
+
+/// pytest: addopts options that loosen (regular
+/// expressions: fewer tests, a plugin off, a fixed order, the network), options and settings
+/// that make hidden problems fail.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Pytest {
+    pub loose_options: Vec<String>,
+    pub strict_options: Vec<String>,
+    pub strict_keys: Vec<String>,
+}
+
+/// coverage: the lists that only grow by loosening (`section.key`).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Coverage {
+    pub added: Vec<String>,
+}
+
+/// mypy: the settings that are strictness (by name or prefix), and those that loosen when set.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MypyKeys {
+    pub strict_keys: Vec<String>,
+    pub strict_prefixes: Vec<String>,
+    pub loose_keys: Vec<String>,
+}
+
+/// pyright: its type checking modes and diagnostic severities, lowest first; its diagnostic
+/// settings' prefix.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Pyright {
+    pub modes: Vec<String>,
+    pub severities: Vec<String>,
+    pub diagnostics: String,
+}
+
+/// Biome: a rule level's rank, and its presets, lowest first.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Biome {
+    pub levels: BTreeMap<String, i32>,
+    pub presets: Vec<String>,
+}
+
+/// tsconfig.json: the compiler options that are strictness.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Tsconfig {
+    pub strict: Vec<String>,
+}
+
+/// package.json: the scripts that check (their name matches `checks`), and what loosens one
+/// (regular expressions).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Scripts {
+    pub checks: String,
+    pub loose: Vec<String>,
+}
+
+impl Data {
+    /// The built-in packs' ratchet data, the project's `.forge/builtins/ratchet.yaml` replacing
+    /// keys.
+    pub fn of(root: Option<&std::path::Path>) -> Result<Data, String> {
+        let mut d: Data = forge_packs::builtin_data::read("ratchet", root)?;
+        d.pytest_ini = crate::pytest_fw::places(root)?
+            .into_iter()
+            .filter_map(|p| Some((p.file, p.section?)))
+            .collect();
+        Ok(d)
+    }
+
+    fn pytest_ini(&self, name: &str) -> Option<&str> {
+        self.pytest_ini
+            .iter()
+            .find(|(f, _)| f == name)
+            .map(|(_, s)| s.as_str())
+    }
+}
 
 /// The loosened settings of one changed file, given its text now and in the base; `lang`
 /// restricts it to one set of tools (None: both). A file that is not a known config, or whose
 /// base copy does not parse, gives nothing.
-pub fn loosened(path: &str, before: &str, after: &str, lang: Option<Lang>) -> Vec<String> {
+pub fn loosened(
+    d: &Data,
+    path: &str,
+    before: &str,
+    after: &str,
+    lang: Option<Lang>,
+) -> Vec<String> {
     let name = path.rsplit('/').next().unwrap_or(path);
     let mut out = Out {
         path,
+        d,
         lines: Vec::new(),
     };
-    if lang != Some(Lang::Js) && PYTHON_FILES.contains(&name) {
-        python(&mut out, name, before, after);
+    let python = d.python.tool(name).is_some() || d.pytest_ini(name).is_some();
+    if lang != Some(Lang::Js) && python {
+        self::python(&mut out, name, before, after);
     } else if lang != Some(Lang::Python) {
         js(&mut out, name, before, after);
     }
@@ -57,6 +196,7 @@ pub fn loosened(path: &str, before: &str, after: &str, lang: Option<Lang>) -> Ve
 
 struct Out<'a> {
     path: &'a str,
+    d: &'a Data,
     lines: Vec<String>,
 }
 
@@ -77,13 +217,21 @@ impl Builtin for Ratchet {
 
     fn run(&self, ctx: &BuiltinCtx, args: &[String]) -> Report {
         let (lang, _) = strip_script(args);
+        let d = match Data::of(Some(&ctx.root)) {
+            Ok(d) => d,
+            Err(e) => {
+                let mut r = Report::default();
+                r.notes.push(crate::util::could_not_run(&ctx.rule, e));
+                return r;
+            }
+        };
         let ch = Change::new(ctx);
         let mut report = Report::default();
         for p in ch.changed {
             let (Some(after), Some(before)) = (ch.now(p), ch.base_copy(p)) else {
                 continue;
             };
-            for l in loosened(p, &before, &after, lang) {
+            for l in loosened(&d, p, &before, &after, lang) {
                 if !crate::accepts(&ctx.accepted, &l) {
                     report.findings.push(line(&ctx.rule, l));
                 }
@@ -114,7 +262,8 @@ fn py_load(name: &str, text: &str) -> Result<Loaded, String> {
 }
 
 fn python(o: &mut Out, name: &str, before: &str, after: &str) {
-    if let Some((_, section)) = PYTEST_INI.iter().find(|(f, _)| *f == name) {
+    let d = o.d;
+    if let Some(section) = d.pytest_ini(name) {
         pytest_ini(o, section, before, after);
         return;
     }
@@ -130,46 +279,49 @@ fn python(o: &mut Out, name: &str, before: &str, after: &str) {
         (Loaded::Mypy(b), Loaded::Mypy(a)) => mypy(o, &b, &a, ""),
         (Loaded::Value(b), Loaded::Value(a)) => {
             let (b, a) = (obj(Some(&b)), obj(Some(&a)));
-            match name {
-                "pyproject.toml" => {
-                    let (tb, ta) = (obj(get(b, "tool")), obj(get(a, "tool")));
-                    let t = |m: &'_ Map<String, Value>, k: &str| -> Map<String, Value> {
-                        obj(get(m, k)).clone()
+            match d.python.tool(name).unwrap_or("") {
+                "pyproject" => {
+                    let at = |m: &Map<String, Value>, table: &str| -> Map<String, Value> {
+                        let mut v = m;
+                        for k in table.split('.') {
+                            v = obj(get(v, k));
+                        }
+                        v.clone()
                     };
-                    ruff(o, &t(tb, "ruff"), &t(ta, "ruff"), "tool.ruff.");
-                    ty(o, &t(tb, "ty"), &t(ta, "ty"), "tool.ty.");
-                    // pytest 9 reads [tool.pytest] itself, older versions [tool.pytest.ini_options]
-                    let (pb, pa) = (obj(get(tb, "pytest")), obj(get(ta, "pytest")));
-                    if pb.contains_key("ini_options") || pa.contains_key("ini_options") {
-                        pytest(
-                            o,
-                            obj(get(pb, "ini_options")),
-                            obj(get(pa, "ini_options")),
-                            "tool.pytest.ini_options.",
-                        );
-                    } else {
-                        pytest(o, pb, pa, "tool.pytest.");
+                    for t in &d.pyproject {
+                        let (tb, ta) = (at(b, &t.table), at(a, &t.table));
+                        let prefix = format!("{}.", t.table);
+                        tool(o, &t.tool, &tb, &ta, &prefix);
                     }
-                    coverage(o, &t(tb, "coverage"), &t(ta, "coverage"), "tool.coverage.");
-                    mypy(
-                        o,
-                        &mypy_toml(obj(get(tb, "mypy"))),
-                        &mypy_toml(obj(get(ta, "mypy"))),
-                        "tool.mypy.",
-                    );
-                    pyright(o, &t(tb, "pyright"), &t(ta, "pyright"), "tool.pyright.");
-                    pyright(
-                        o,
-                        &t(tb, "basedpyright"),
-                        &t(ta, "basedpyright"),
-                        "tool.basedpyright.",
-                    );
                 }
-                "pyrightconfig.json" => pyright(o, b, a, ""),
-                "ty.toml" => ty(o, b, a, ""),
-                _ => ruff(o, b, a, ""),
+                other => tool(o, other, b, a, ""),
             }
         }
+        _ => {}
+    }
+}
+
+/// One tool's settings, read from a table (`prefix`: its path, `tool.ruff.`).
+fn tool(o: &mut Out, tool: &str, b: &Map<String, Value>, a: &Map<String, Value>, prefix: &str) {
+    match tool {
+        "ruff" => ruff(o, b, a, prefix),
+        "ty" => ty(o, b, a, prefix),
+        // pytest 9 reads [tool.pytest] itself, older versions [tool.pytest.ini_options]
+        "pytest" => {
+            if b.contains_key("ini_options") || a.contains_key("ini_options") {
+                pytest(
+                    o,
+                    obj(get(b, "ini_options")),
+                    obj(get(a, "ini_options")),
+                    &format!("{prefix}ini_options."),
+                );
+            } else {
+                pytest(o, b, a, prefix);
+            }
+        }
+        "coverage" => coverage(o, b, a, prefix),
+        "mypy" => mypy(o, &mypy_toml(b), &mypy_toml(a), prefix),
+        "pyright" => pyright(o, b, a, prefix),
         _ => {}
     }
 }
@@ -214,24 +366,29 @@ fn ruff(o: &mut Out, before: &Map<String, Value>, after: &Map<String, Value>, pr
         }
         m
     };
+    let r = &o.d.ruff;
     let (b, a) = (lint(before), lint(after));
-    for key in ["select", "extend-select"] {
-        let mut new = list(a.get("select"));
-        new.extend(list(a.get("extend-select")));
-        for code in list(b.get(key)) {
+    let mut new: Vec<&Value> = Vec::new();
+    for key in &r.select {
+        new.extend(list(a.get(key.as_str())));
+    }
+    for key in &r.select {
+        for code in list(b.get(key.as_str())) {
             if !covered(code, &new) {
                 o.out(format!("{prefix}lint.{key} no longer selects {}", s(code)));
             }
         }
     }
-    for key in ["ignore", "extend-ignore"] {
+    for key in &r.ignore {
+        let key = key.as_str();
         for code in list(a.get(key)) {
             if !py_in(code, &list(b.get(key))) {
                 o.out(format!("{prefix}lint.{key} adds {}", s(code)));
             }
         }
     }
-    for key in ["per-file-ignores", "extend-per-file-ignores"] {
+    for key in &r.per_file_ignores {
+        let key = key.as_str();
         let (bb, aa) = (obj(get(&b, key)), obj(get(&a, key)));
         for (glob, codes) in aa {
             for code in list(Some(codes)) {
@@ -241,7 +398,8 @@ fn ruff(o: &mut Out, before: &Map<String, Value>, after: &Map<String, Value>, pr
             }
         }
     }
-    for key in ["exclude", "extend-exclude"] {
+    for key in &r.exclude {
+        let key = key.as_str();
         for x in list(after.get(key)) {
             if !py_in(x, &list(before.get(key))) {
                 o.out(format!("{prefix}{key} adds {}", s(x)));
@@ -255,22 +413,25 @@ fn ruff(o: &mut Out, before: &Map<String, Value>, after: &Map<String, Value>, pr
     }
 }
 
-fn ty_level(v: &Value) -> Option<u8> {
-    match v.as_str()? {
-        "ignore" => Some(0),
-        "warn" => Some(1),
-        "error" => Some(2),
-        _ => None,
-    }
+/// A rank among `levels` (lowest first).
+fn rank(levels: &[String], v: &str) -> Option<u8> {
+    levels.iter().position(|l| l == v).map(|i| i as u8)
+}
+
+fn ty_level(levels: &[String], v: &Value) -> Option<u8> {
+    rank(levels, v.as_str()?)
 }
 
 fn ty(o: &mut Out, b: &Map<String, Value>, a: &Map<String, Value>, prefix: &str) {
+    let levels = &o.d.ty.levels;
     let (rb, ra) = (obj(get(b, "rules")), obj(get(a, "rules")));
     for (key, vb) in rb {
-        let Some(lb) = ty_level(vb) else { continue };
+        let Some(lb) = ty_level(levels, vb) else {
+            continue;
+        };
         match get(ra, key) {
             None if lb > 0 => o.out(format!("{prefix}rules.{key} {} -> unset", show(Some(vb)))),
-            Some(va) if ty_level(va).is_some_and(|la| la < lb) => o.out(format!(
+            Some(va) if ty_level(levels, va).is_some_and(|la| la < lb) => o.out(format!(
                 "{prefix}rules.{key} {} -> {}",
                 show(Some(vb)),
                 show(Some(va))
@@ -371,13 +532,12 @@ fn pytest_opts(m: &Map<String, Value>) -> Vec<String> {
 }
 
 fn pytest(o: &mut Out, b: &Map<String, Value>, a: &Map<String, Value>, prefix: &str) {
+    let d = o.d;
     let (tb, ta) = (pytest_opts(b), pytest_opts(a));
     let name = |t: &str| t.split('=').next().unwrap_or(t).to_owned();
     // options that run fewer tests, switch a plugin off, pin the order or let tests reach the
     // network
-    let loose = regex_static(
-        r"^(--ignore(-glob)?|--deselect|-k|-m|--continue-on-collection-errors|--lf|--last-failed|--sw|--stepwise|-pno:.*|--randomly-seed|--randomly-dont-reorganize|--force-enable-socket)(=|$)",
-    );
+    let loose = regex_of(&format!("^({})(=|$)", d.pytest.loose_options.join("|")));
     for t in &ta {
         if loose.is_match(t) && !tb.contains(t) {
             let shown = t
@@ -387,13 +547,8 @@ fn pytest(o: &mut Out, b: &Map<String, Value>, a: &Map<String, Value>, prefix: &
         }
     }
     // options that make hidden problems fail
-    for strict in [
-        "--strict-markers",
-        "--strict-config",
-        "--strict",
-        "--disable-socket",
-    ] {
-        if tb.iter().any(|t| *t == strict) && !ta.iter().any(|t| *t == strict) {
+    for strict in &d.pytest.strict_options {
+        if tb.iter().any(|t| t == strict) && !ta.iter().any(|t| t == strict) {
             o.out(format!("{prefix}addopts no longer has {strict}"));
         }
     }
@@ -427,13 +582,8 @@ fn pytest(o: &mut Out, b: &Map<String, Value>, a: &Map<String, Value>, prefix: &
             o.out(format!("{prefix}norecursedirs adds {}", s(x)));
         }
     }
-    for key in [
-        "xfail_strict",
-        "strict",
-        "strict_markers",
-        "strict_config",
-        "strict_xfail",
-    ] {
+    for key in &d.pytest.strict_keys {
+        let key = key.as_str();
         if on(b.get(key)) && !on(a.get(key)) {
             o.out(format!("{prefix}{key} true -> {}", show(a.get(key))));
         }
@@ -485,12 +635,8 @@ fn coverage(o: &mut Out, b: &Map<String, Value>, a: &Map<String, Value>, prefix:
             show(fa)
         ));
     }
-    for (sect, key) in [
-        ("run", "omit"),
-        ("report", "omit"),
-        ("report", "exclude_lines"),
-        ("report", "exclude_also"),
-    ] {
+    for added in &o.d.coverage.added {
+        let (sect, key) = added.split_once('.').unwrap_or(("", added));
         for x in list(obj(get(a, sect)).get(key)) {
             if !py_in(x, &list(obj(get(b, sect)).get(key))) {
                 o.out(format!("{prefix}{sect}.{key} adds {}", s(x)));
@@ -541,17 +687,19 @@ fn truthy(v: Option<&Value>) -> bool {
 }
 
 fn mypy(o: &mut Out, b: &Mypy, a: &Mypy, prefix: &str) {
+    let m = &o.d.mypy;
     let (gb, ga) = (&b.global, &a.global);
     for (key, vb) in gb {
-        let strictness = key == "strict"
-            || key.starts_with("disallow_")
-            || key.starts_with("warn_")
-            || key.starts_with("strict_");
+        let strictness = m.strict_keys.contains(key)
+            || m.strict_prefixes
+                .iter()
+                .any(|p| key.starts_with(p.as_str()));
         if strictness && truthy(Some(vb)) && !truthy(ga.get(key)) {
             o.out(format!("{prefix}{key} true -> {}", show(ga.get(key))));
         }
     }
-    for key in ["ignore_missing_imports", "ignore_errors"] {
+    for key in &m.loose_keys {
+        let key = key.as_str();
         if truthy(ga.get(key)) && !truthy(gb.get(key)) {
             o.out(format!("{prefix}{key} {} -> true", show(gb.get(key))));
         }
@@ -615,36 +763,23 @@ fn mypy_ini(text: &str) -> Result<Mypy, String> {
     Ok(m)
 }
 
-fn mode(v: Option<&Value>) -> Option<u8> {
-    Some(match v?.as_str()? {
-        "off" => 0,
-        "basic" => 1,
-        "standard" => 2,
-        "recommended" => 3,
-        "strict" => 4,
-        "all" => 5,
-        _ => return None,
-    })
+fn mode(d: &Pyright, v: Option<&Value>) -> Option<u8> {
+    rank(&d.modes, v?.as_str()?)
 }
 
-fn severity(v: Option<&Value>) -> Option<u8> {
+fn severity(d: &Pyright, v: Option<&Value>) -> Option<u8> {
     match v {
         Some(Value::Bool(false)) => Some(0),
-        Some(Value::String(s)) => match s.as_str() {
-            "none" => Some(0),
-            "information" => Some(1),
-            "warning" => Some(2),
-            "error" => Some(3),
-            _ => None,
-        },
+        Some(Value::String(s)) => rank(&d.severities, s),
         _ => None,
     }
 }
 
 fn pyright(o: &mut Out, b: &Map<String, Value>, a: &Map<String, Value>, prefix: &str) {
+    let d = &o.d.pyright;
     let (mb, ma) = (get(b, "typeCheckingMode"), get(a, "typeCheckingMode"));
-    if let Some(lb) = mode(mb)
-        && (ma.is_none() || mode(ma).is_some_and(|la| la < lb))
+    if let Some(lb) = mode(d, mb)
+        && (ma.is_none() || mode(d, ma).is_some_and(|la| la < lb))
     {
         o.out(format!(
             "{prefix}typeCheckingMode {} -> {}",
@@ -653,11 +788,11 @@ fn pyright(o: &mut Out, b: &Map<String, Value>, a: &Map<String, Value>, prefix: 
         ));
     }
     for (key, vb) in b {
-        if !key.starts_with("report") {
+        if !key.starts_with(d.diagnostics.as_str()) {
             continue;
         }
         let va = a.get(key);
-        let (sb, sa) = (severity(Some(vb)), severity(va));
+        let (sb, sa) = (severity(d, Some(vb)), severity(d, va));
         let on = *vb == Value::Bool(true) || sb.is_some_and(|x| x > 0);
         if on && !a.contains_key(key) {
             o.out(format!("{prefix}{key} {} -> unset", show(Some(vb))));
@@ -671,14 +806,11 @@ fn pyright(o: &mut Out, b: &Map<String, Value>, a: &Map<String, Value>, prefix: 
 
 fn js(o: &mut Out, name: &str, before: &str, after: &str) {
     type Kind = fn(&mut Out, &Map<String, Value>, &Map<String, Value>);
-    let kind: Kind = if name == "biome.json" || name == "biome.jsonc" {
-        biome
-    } else if regex_static(r"^tsconfig.*\.json$").is_match(name) {
-        tsconfig
-    } else if name == "package.json" {
-        scripts
-    } else {
-        return;
+    let kind: Kind = match o.d.js.tool(name) {
+        Some("biome") => biome,
+        Some("tsconfig") => tsconfig,
+        Some("scripts") => scripts,
+        _ => return,
     };
     let Ok(b) = parse_jsonc(before) else { return };
     let a = match parse_jsonc(after) {
@@ -707,14 +839,8 @@ fn jshow(v: Option<&Value>) -> String {
     }
 }
 
-fn level_of(v: &str) -> Option<i32> {
-    Some(match v {
-        "off" => 0,
-        "info" => 1,
-        "warn" | "on" => 2,
-        "error" => 3,
-        _ => return None,
-    })
+fn level_of(d: &Biome, v: &str) -> Option<i32> {
+    d.levels.get(v).copied()
 }
 
 fn rule_level(v: Option<&Value>) -> Option<&Value> {
@@ -743,11 +869,14 @@ fn biome(o: &mut Out, b: &Map<String, Value>, a: &Map<String, Value>) {
             jshow(Some(&was))
         ));
     }
-    // `preset` (Biome 2.6, replacing `recommended`): none < recommended < all
-    let rank = |v: Option<&Value>| match v.and_then(Value::as_str) {
-        Some("none") => 0,
-        Some("all") => 2,
-        _ => 1,
+    // `preset` (Biome 2.6, replacing `recommended`), lowest first; unset or unknown: the
+    // default one
+    let presets = &o.d.biome.presets;
+    let default = presets.iter().position(|p| p == "recommended").unwrap_or(0);
+    let rank = |v: Option<&Value>| {
+        v.and_then(Value::as_str)
+            .and_then(|p| presets.iter().position(|x| x == p))
+            .unwrap_or(default)
     };
     if ra.contains_key("preset") && rank(ra.get("preset")) < rank(rb.get("preset")) {
         o.out(format!(
@@ -766,9 +895,9 @@ fn biome(o: &mut Out, b: &Map<String, Value>, a: &Map<String, Value>) {
         let ga = ra.get(group);
         if let Value::String(gb) = gb {
             let now = ga.and_then(Value::as_str);
-            let lgb = level_of(gb).unwrap_or(0);
+            let lgb = level_of(&o.d.biome, gb).unwrap_or(0);
             match now {
-                Some(now) if lgb > level_of(now).unwrap_or(-1) => {
+                Some(now) if lgb > level_of(&o.d.biome, now).unwrap_or(-1) => {
                     o.out(format!("linter.rules.{group} {gb} -> {now}"));
                 }
                 None if lgb > 0
@@ -784,7 +913,7 @@ fn biome(o: &mut Out, b: &Map<String, Value>, a: &Map<String, Value>) {
             let Some(Value::String(before)) = rule_level(Some(vb)) else {
                 continue;
             };
-            let Some(lbefore) = level_of(before) else {
+            let Some(lbefore) = level_of(&o.d.biome, before) else {
                 continue;
             };
             let after = match ga {
@@ -798,7 +927,10 @@ fn biome(o: &mut Out, b: &Map<String, Value>, a: &Map<String, Value>) {
                     }
                 }
                 Some(after) => {
-                    let la = after.as_str().and_then(level_of).unwrap_or(0);
+                    let la = after
+                        .as_str()
+                        .and_then(|v| level_of(&o.d.biome, v))
+                        .unwrap_or(0);
                     if la < lbefore {
                         o.out(format!(
                             "linter.rules.{group}.{name} {before} -> {}",
@@ -862,34 +994,13 @@ fn biome(o: &mut Out, b: &Map<String, Value>, a: &Map<String, Value>) {
     }
 }
 
-const STRICT: &[&str] = &[
-    "strict",
-    "noImplicitAny",
-    "strictNullChecks",
-    "strictFunctionTypes",
-    "strictBindCallApply",
-    "strictPropertyInitialization",
-    "strictBuiltinIteratorReturn",
-    "noImplicitThis",
-    "useUnknownInCatchVariables",
-    "alwaysStrict",
-    "noUncheckedIndexedAccess",
-    "exactOptionalPropertyTypes",
-    "noImplicitReturns",
-    "noFallthroughCasesInSwitch",
-    "noImplicitOverride",
-    "noPropertyAccessFromIndexSignature",
-    "noUnusedLocals",
-    "noUnusedParameters",
-    "checkJs",
-];
-
 fn tsconfig(o: &mut Out, b: &Map<String, Value>, a: &Map<String, Value>) {
     let (cb, ca) = (obj(b.get("compilerOptions")), obj(a.get("compilerOptions")));
     let t = Value::Bool(true);
-    for k in STRICT {
-        if cb.get(*k) == Some(&t) && ca.get(*k) != Some(&t) {
-            o.out(format!("compilerOptions.{k} true -> {}", jshow(ca.get(*k))));
+    for k in &o.d.tsconfig.strict {
+        let k = k.as_str();
+        if cb.get(k) == Some(&t) && ca.get(k) != Some(&t) {
+            o.out(format!("compilerOptions.{k} true -> {}", jshow(ca.get(k))));
         }
     }
     if cb.get("skipLibCheck") != Some(&t) && ca.get("skipLibCheck") == Some(&t) {
@@ -926,41 +1037,22 @@ fn tsconfig(o: &mut Out, b: &Map<String, Value>, a: &Map<String, Value>) {
     }
 }
 
-const LOOSE: &[&str] = &[
-    r"--passWithNoTests\b",
-    r"--pass-with-no-tests\b",
-    r"\|\|\s*(true|exit 0|:)\b",
-    r"--no-errors-on-unmatched\b",
-    r"--testPathIgnorePatterns\b",
-    r"--exclude\b",
-    r"--ignore\b",
-    r"--grep-invert\b",
-    r"--skip\b",
-    r"--diagnostic-level[= ](info|warn)\b",
-    r"--max-warnings[= ]\d+",
-    r"--bail[= ]0\b",
-    r"--silent\b",
-    // the random test order and nock's network block, as forge apply sets them up (§3.5)
-    r"--sequence\.shuffle[= ]false\b",
-    r"--no-sequence\.shuffle\b",
-    r"--randomize[= ]false\b",
-    r"--no-randomize\b",
-    r"--(sequence\.)?seed[= ]-?\d+",
-    r"\bNOCK_OFF=\S+",
-];
-
 fn scripts(o: &mut Out, b: &Map<String, Value>, a: &Map<String, Value>) {
     let (sb, sa) = (obj(b.get("scripts")), obj(a.get("scripts")));
-    let check = regex_static(r"(?i)test|check|lint|type|e2e|ci|verify");
-    static LOOSE_RE: std::sync::LazyLock<Vec<regex::Regex>> = std::sync::LazyLock::new(|| {
-        LOOSE
-            .iter()
-            .map(|p| {
-                regex::Regex::new(&format!("(?-u:{p})"))
-                    .unwrap_or_else(|_| regex::Regex::new(p).expect("regex"))
-            })
-            .collect()
-    });
+    let d = &o.d.scripts;
+    let check = regex_of(&d.checks);
+    let loose: Vec<&regex::Regex> = d
+        .loose
+        .iter()
+        .map(|p| {
+            let ascii = format!("(?-u:{p})");
+            if regex::Regex::new(&ascii).is_ok() {
+                regex_of(&ascii)
+            } else {
+                regex_of(p)
+            }
+        })
+        .collect();
     for (name, cmd) in sb {
         if !check.is_match(name) {
             continue;
@@ -970,7 +1062,7 @@ fn scripts(o: &mut Out, b: &Map<String, Value>, a: &Map<String, Value>) {
             continue;
         };
         let (now, cmd) = (js_str(now), js_str(cmd));
-        for re in LOOSE_RE.iter() {
+        for re in &loose {
             if let Some(m) = re.find(&now)
                 && !re.is_match(&cmd)
             {
@@ -986,6 +1078,11 @@ fn scripts(o: &mut Out, b: &Map<String, Value>, a: &Map<String, Value>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn loosened(path: &str, before: &str, after: &str, lang: Option<Lang>) -> Vec<String> {
+        let d = Data::of(None).expect("the ratchet data loads");
+        super::loosened(&d, path, before, after, lang)
+    }
 
     #[test]
     fn test_scripts_keep_the_random_order_and_the_network_block() {

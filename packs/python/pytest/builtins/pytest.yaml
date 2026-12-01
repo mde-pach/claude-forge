@@ -1,0 +1,12 @@
+# What Forge reads of pytest's configuration (forge_helper pytest_filterwarnings, forge_ratchet,
+# forge apply's pytest setup; §6.4). A project's .forge/builtins/pytest.yaml replaces a key.
+
+# Where pytest reads its settings, in its order: the first that holds is the project's. A
+# pytest.ini is pytest's config even without the section; pyproject.toml's table is [tool.pytest]
+# (pytest 9) or [tool.pytest.ini_options].
+config:
+  - {file: pytest.ini, section: pytest, always: true}
+  - {file: .pytest.ini, section: pytest, always: true}
+  - {file: pyproject.toml, table: tool.pytest}
+  - {file: tox.ini, section: pytest}
+  - {file: setup.cfg, section: "tool:pytest"}

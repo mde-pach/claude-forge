@@ -536,6 +536,33 @@ fn civil_from_days(z: i64) -> (i64, i64, i64) {
 }
 
 /// A compiled regex, cached for the life of the process.
+/// The sections of a package.json that list dependencies by range (the ecosystem data's:
+/// dependencies, devDependencies, optionalDependencies, peerDependencies).
+pub fn npm_sections() -> &'static [String] {
+    static S: std::sync::LazyLock<Vec<String>> = std::sync::LazyLock::new(|| {
+        forge_packs::ecosystem::builtin()
+            .dependency_keys("package.json", forge_packs::ecosystem::Form::Ranges)
+    });
+    &S
+}
+
+/// A regular expression from data (builtin data), compiled once; one that does not compile
+/// matches nothing (the packs' tests compile every one).
+pub fn regex_of(pattern: &str) -> &'static regex::Regex {
+    use std::collections::HashMap;
+    use std::sync::{Mutex, OnceLock};
+    static CACHE: OnceLock<Mutex<HashMap<String, &'static regex::Regex>>> = OnceLock::new();
+    let mut cache = CACHE
+        .get_or_init(Default::default)
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    cache.entry(pattern.to_owned()).or_insert_with(|| {
+        Box::leak(Box::new(regex::Regex::new(pattern).unwrap_or_else(|_| {
+            regex::Regex::new("[^\\s\\S]").expect("regex")
+        })))
+    })
+}
+
 pub fn regex_static(pattern: &'static str) -> &'static regex::Regex {
     use std::collections::HashMap;
     use std::sync::{Mutex, OnceLock};

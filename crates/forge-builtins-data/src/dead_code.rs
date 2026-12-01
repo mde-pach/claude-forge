@@ -490,7 +490,7 @@ pub fn condor(run: &Run<'_>, _args: &[String]) -> Report {
     }
     // another rule's tool reports them when the run also runs it (ruff's F401): not twice
     for l in &data.left_to {
-        if run.check.checks.iter().any(|c| *c == l.rule)
+        if run.check.checks.contains(&l.rule)
             && run.opts.tools.available(&root, &root, &l.tool, &l.op)
         {
             hits.retain(|h| !l.kinds.contains(&h.kind));
