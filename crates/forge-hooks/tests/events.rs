@@ -840,7 +840,7 @@ fn typecheck_reports_the_edited_files_errors_through_the_engine() {
 /// nothing.
 #[test]
 fn a_local_rules_after_edit_keeps_its_derived_file_in_sync() {
-    let s = Sandbox::new(&[]);
+    let s = Sandbox::new(&["local/derived-sync"]);
     std::fs::create_dir_all(s.root.join(".forge/rules")).unwrap();
     std::fs::write(
         s.root.join(".forge/rules/derived-sync.yaml"),
