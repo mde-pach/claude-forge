@@ -16,7 +16,34 @@ Each builtin gets:
   - **(2)**: it needs a new small generic mechanism, named by its letter (see *Mechanisms*).
   - **(3)**: it stays a tool-specific extension, because it does real parsing or speaks a protocol. See *Extensions owned by packs*.
 
-## Summary
+## Stage 8b: mechanism B is done
+
+The `keys` target (§6.2, §10.5) asserts what config files say against the change's base, from
+pack data: a file (glob, format, table, or a tool's adapter `config`), a key path, an operation,
+the text the agent reads. It absorbed:
+
+- the config ratchet (`forge_ratchet`, both halves) and its three `ratchet` data files;
+- `forge_openapi_ratchet`;
+- pm_policy's npm-scripts, pnpm-builds, yarn-scripts and pnpm-overrides;
+- `forge_cooldown <pm>` (and the four `cooldown` data files), `forge_uv_cooldown` (and its data);
+- `forge_trusted_deps`, `forge_version_changed`, `forge_ci_jobs`, `forge_dep_major_match`;
+- the helpers `pytest_filterwarnings` and `node_version`.
+
+Left, and why:
+
+- **pm_policy's pnpm-workspace and pnpm-catalog.** Both hold a dependency of a changed
+  package.json to a set read from elsewhere: the names of the workspace's packages (globs of
+  directories, each package.json's `name`) or the catalog's keys, under `catalogMode`. That is a
+  set-membership question across files, with a gate on another key and a value prefix
+  (`workspace:`, `catalog:<name>`) the message chooses; none of B's operations is it, and making
+  one would be pnpm's logic in the engine.
+- **chart_version.** Its trigger is "a file of the chart changed" (a paired change, **C**); its
+  `ct.yaml` keys are gates (`check-version-increment`, `chart-dirs`), not assertions. With **C**,
+  the Chart.yaml side is one `keys` `unchanged`-style assertion.
+- **The test-runner editors' keys** (`test_setup.rs`). They are offers' code-shape editors; B's
+  edit side is only the `setup` of a created file (the offers' edits, now shared from
+  `forge-helpers`). Moving their keys into the offer's `runners` is offers work.
+
 
 | Class | Builtins | Helpers |
 |---|---|---|
@@ -103,11 +130,11 @@ Stage 8a left these out of its moves, on purpose:
 | `typeorm_pending` | ~80 | `migration:run` then `migration:generate --check` | typescript/typeorm/migration-present | the three TypeORM bins by module kind, its output text | (1) a command of `forge_role_files`, `forge_do` and `grep -q`; cleaner with **A** (pass/fail markers) |
 | `stub_sync` | ~125 | new public names of a module appear in its `.pyi` | python/stub-sync | `__all__`, the package walk | (2) **H** |
 | `condor` | ~500 | pinned condor now and at the base, attribution, kind policy | python/no-dead-code | the blocking policy by kind and privacy, `class Meta`, condor's JSON (kinds, roles, tables, hook prefixes, ruff dedup: data) | (3) until **E** |
-| `uv_cooldown` | ~140 | `exclude-newer` ≥ cooldown, `required-version`, base-relative; fills a created pyproject | python/uv/exclude-newer | the two key names, the uv.toml-or-pyproject choice (settings: the offer's) | (2) **B**: the same shape as `cooldown`; fold it into `forge_cooldown uv` |
+| `uv_cooldown` | ~140 | `exclude-newer` ≥ cooldown, `required-version`, base-relative; fills a created pyproject | python/uv/exclude-newer | the two key names, the uv.toml-or-pyproject choice (settings: the offer's) | done (8b, **B**): a `keys` target; the builtin is deleted (`setup` makes the offer step's edit) |
 | `pinned_requirements` | ~50 | an added requirement pins `==` where the file does | python/pip/pinned-requirements | requirements syntax (forge-detect's) | (2) a grep forbid on added lines gated on "the base file's lines all match" |
 | `uv_lock`, `js_lock` | ~145 shared | the lock kept in sync (adapter `lock-check` / `lock`), advice or refusal by mode | python/uv/lock-sync, typescript/*/lock-sync | none (8a: builtin data `lock`) | M; `uv_lock` is `js_lock uv`: keep one name (`forge_lock <tool>`) |
 | `env_example` | ~220 | pydantic-settings / Zod env fields appear in `.env.example` | python/env-example, typescript/env-example | `BaseSettings`, `env_prefix`, aliases, `createEnv`, `z.` chains | (3); the key extraction could become ast-grep + **H** |
-| `version_changed` | ~95 | a changed manifest's version differs from the base | release/no-hand-version | package.json `version`, pyproject `[project] version` | (2) **B** (`unchanged`) |
+| `version_changed` | ~95 | a changed manifest's version differs from the base | release/no-hand-version | package.json `version`, pyproject `[project] version` | done (8b, **B**): a `keys` target; the builtin is deleted (`unchanged`) |
 | `release_notes` | ~85 | Changesets / towncrier fragments for a changed package | release/changeset-present | `.changeset/`, `private`, `[tool.towncrier] directory`, the four changeset commands | (2) **C** |
 | `adr_edits` | ~100 | an accepted ADR changes only its status | docs/adr-immutable | MADR `status:`, `## Status` | (2) **D** with `allow_diff` |
 | `docs_mentions` | ~290 | doc lines naming identifiers the change removed | docs/changed-identifiers | stop words (~150), definition regexes, doc/test path regexes | (3) heuristic advice. Question it: it decides on names, not facts ("rules are structural") |
@@ -116,10 +143,10 @@ Stage 8a left these out of its moves, on purpose:
 
 | Builtin | LOC | What | Rules | Left | Class |
 |---|---|---|---|---|---|
-| `cooldown <pm>` | ~280 | a release-age setting ≥ cooldown, a package manager pinned new enough, base-relative | typescript/{npm,pnpm,yarn,bun}/release-age | the formats' readers, package.json pins (`packageManager`, `devEngines`) (settings: data since 8a, one builtin instead of four) | (2) **B** (`≥ duration`, version pin ≥) |
-| `trusted_deps` | ~45 | package.json gains no `trustedDependencies` | typescript/bun/trusted-deps | the key | (2) **B** (`no-new-entries`) |
+| `cooldown <pm>` | ~280 | a release-age setting ≥ cooldown, a package manager pinned new enough, base-relative | typescript/{npm,pnpm,yarn,bun}/release-age | the formats' readers, package.json pins (`packageManager`, `devEngines`) (settings: data since 8a, one builtin instead of four) | done (8b, **B**): a `keys` target; the builtin is deleted (`at-least`, `version-at-least`); the four data files are deleted |
+| `trusted_deps` | ~45 | package.json gains no `trustedDependencies` | typescript/bun/trusted-deps | the key | done (8b, **B**): a `keys` target; the builtin is deleted (`no-new-entries`) |
 | `lockfile_lint` | ~105 | pinned lockfile-lint: npm host, https, sha512 | typescript/npm/lockfile-lint | its arguments, its block report | (2) **A** |
-| `dep_major_match` | ~70 | `<pkg>` and `@types/<pkg>` share a major | typescript/express/types-match | semver range lowest | (2) **B** (`same-major`) |
+| `dep_major_match` | ~70 | `<pkg>` and `@types/<pkg>` share a major | typescript/express/types-match | semver range lowest | done (8b, **B**): a `keys` target; the builtin is deleted (`same-major`) |
 | `osv` | ~175 | pinned osv-scanner on changed locks, new advisories | supply-chain/vuln-audit | its arguments, the markdown table reader | (2) **A** + **E** |
 | `gitleaks` | ~140 | pinned gitleaks on copies with Forge's config | secrets/gitleaks | its arguments and template (config: data) | (2) **A** (a Forge-owned config from pack data, a template reader) |
 | `credential_files` | ~50 | credential containers, literal credentials in configs | secrets/no-credential-files | none (role `@credential-files`, `.npmrc` line: data) | (2) **F**; the `.npmrc` line is a grep forbid (1) |
@@ -141,16 +168,16 @@ Stage 8a left these out of its moves, on purpose:
 | `docker_secrets` | ~40 | no ARG/ENV named like a secret | docker/no-secret-arg-env | the record walk (names: data) | (2) **K** |
 | `docker_locked`, `docker_copy_order` | ~100 | installs from the lock; dependencies before `COPY .` | docker/locked-install, docker/deps-before-copy | the stage logic (commands: data) | (2) **K**; or read the install grammar from the adapters' `commands` (§9.7: `does: install`), adding a `locked` option class |
 | `docker_ignore` | ~55 | a `.dockerignore` that excludes `.env` | docker/dockerignore | the three locations (pattern: data) | (2) **C** (companion file exists and matches) |
-| `chart_version` | ~110 | a changed chart bumps its version | kubernetes/helm/version-bump | `ct.yaml` keys, `charts` | (2) **B** + **C** |
+| `chart_version` | ~110 | a changed chart bumps its version | kubernetes/helm/version-bump | `ct.yaml` keys, `charts` | (2) **C**, then **B**: left in 8b (below) |
 | `kube_linter` | ~165 | pinned kube-linter with Forge's config | kubernetes/kube-linter, kubernetes/rbac-advice | the reader, manifest sniffing, the ignore annotation | (2) **A**; the annotation is a grep `no-increase` (1) |
 | `helm` | ~160 | `helm lint --strict`, `helm template` piped to kubeconform | kubernetes/helm/lint | helm's messages, Kubernetes' own API groups (schema locations: data). The kubeconform adapter's `validate` op holds the same locations, but the builtin does not use it | (3); run the adapter op |
 | `tf_validate` | ~90 | `validate` per directory | terraform/validate | the init-needed messages; `tf_bin` | (2) **A** + **L** |
 | `tflint` | ~115 | pinned tflint, Forge's config and provider rulesets | terraform/tflint | the plugin layout (config, rulesets: data; pins: forge-tools) | (3) (plugin provisioning); the reader goes to **A** |
 | `trivy_config` | ~120 | pinned trivy now and at the base, new HIGH/CRITICAL | terraform/misconfig | its template, severities | (2) **A** + **E** |
 | `zizmor`, `actionlint` | ~130 | pinned, offline, readers | github-actions/zizmor{,-advice}, github-actions/actionlint | flags, readers (actionlint's kept blocks: data) | (2) **A** |
-| `ci_jobs` | ~100 | jobs of push/PR workflows are not removed | github-actions/no-removed-jobs | `on:` triggers, `jobs:` | (2) **B** (`no-removed-keys`, filtered) |
+| `ci_jobs` | ~100 | jobs of push/PR workflows are not removed | github-actions/no-removed-jobs | `on:` triggers, `jobs:` | done (8b, **B**): a `keys` target; the builtin is deleted (`no-removed-entries` with `if`; a job moved to another workflow is not removed) |
 | `openapi_lint` | ~135 | Redocly and/or Spectral on every spec | openapi/lint | config names, spec sniffing, two readers | (2) **A** + a role by content |
-| `openapi_ratchet` | ~170 | Redocly/Spectral rules not lowered | openapi/config-ratchet | levels, file names | (2) **B** |
+| `openapi_ratchet` | ~170 | Redocly/Spectral rules not lowered | openapi/config-ratchet | levels, file names | done (8b, **B**): a `keys` target; the builtin is deleted (`no-loosen` on levels, `no-removed-entries`, `no-new-entries`) |
 | `oasdiff` | ~105 | breaking changes against the base | openapi/no-breaking | its arguments | (2) **A** (a `{base}` placeholder) |
 | `openapi_sync` | ~110 | spec ↔ generated client changed together | typescript/openapi/{regenerate,no-generated-edits} | none (generators, header, configs: data) | (2) **C** |
 | `testcontainers_advice` | ~90 | Compose's services ⇒ tests use Testcontainers | docker/compose/tests-use-testcontainers | Compose service reading (mostly ecosystem data already) | (3) small |
@@ -159,10 +186,10 @@ Stage 8a left these out of its moves, on purpose:
 
 | Helper | LOC | What | Rules | Left | Class |
 |---|---|---|---|---|---|
-| `ratchet` | ~950 | loosened settings of changed tool configs | python/config-ratchet, typescript/config-ratchet | the comparators: ruff selector coverage by prefix, pytest addopts, mypy overrides by module, Biome groups, tsconfig `extends` (files, tables, keys, levels, patterns: data) | (2) **B**: ordered levels, `no-new-entries`, `no-removed-entries`, `stays-on`, `coverage-by-prefix` |
-| `pm_policy` | ~490 | npm/pnpm/Yarn script approvals, workspace and catalog protocols, overrides | 6 typescript/{npm,pnpm,yarn} rules | every key (`allowScripts`, `onlyBuiltDependencies`, `enableScripts`, …) (dependency sections: ecosystem data) | (2) **B** (four modes); workspace/catalog need a set-membership op |
-| `pytest_filterwarnings` | ~110 | filterwarnings has the entry or `error` | 3 python/pytest/*-deprecations-error | none (places: data) | (2) **B** (`contains-any` on a list key) |
-| `node_version` | ~90 | `.nvmrc` satisfies `engines.node` | typescript/node-version-file | the files and keys | (2) **B** (`satisfies`) |
+| `ratchet` | ~950 | loosened settings of changed tool configs | python/config-ratchet, typescript/config-ratchet | the comparators: ruff selector coverage by prefix, pytest addopts, mypy overrides by module, Biome groups, tsconfig `extends` (files, tables, keys, levels, patterns: data) | done (8b, **B**): a `keys` target; the builtin is deleted; the three `ratchet` data files are deleted |
+| `pm_policy` | ~490 | npm/pnpm/Yarn script approvals, workspace and catalog protocols, overrides | 6 typescript/{npm,pnpm,yarn} rules | every key (`allowScripts`, `onlyBuiltDependencies`, `enableScripts`, …) (dependency sections: ecosystem data) | partly done (8b, **B**): npm-scripts, pnpm-builds, yarn-scripts and pnpm-overrides are `keys` targets; pnpm-workspace and pnpm-catalog stay (below) |
+| `pytest_filterwarnings` | ~110 | filterwarnings has the entry or `error` | 3 python/pytest/*-deprecations-error | none (places: data) | done (8b, **B**): a `keys` target; the builtin is deleted (`contains-any`, `pick: first`) |
+| `node_version` | ~90 | `.nvmrc` satisfies `engines.node` | typescript/node-version-file | the files and keys | done (8b, **B**): a `keys` target; the builtin is deleted (`satisfies`) |
 | `drf_permissions` | ~360 | DRF views set permissions unless the default is restrictive | python/django/drf/permission-classes | DRF classes, decorators, settings resolution | (2) a `where` supertype question + **G**; the settings module resolution stays (3)-ish |
 | `fk_index` | ~260 | a new FK column has a leading index | python/sqlalchemy/fk-index | SQLAlchemy calls | (1) ast-grep advice on `mapped_column(...)` with `ForeignKey` without `index=True`; merge with `alembic_fk_index` |
 | `new_deps` | ~690 | new dependency names exist, are not deprecated, not too new | supply-chain/new-{pypi,npm}-dep-exists | registry protocols, pyproject tables (npm sections: ecosystem data) | (3); the pyproject tables could come from the ecosystem data |
@@ -219,7 +246,7 @@ The proposal makes them declared, pack-owned extensions instead of engine code:
 
 ## Ranked plan for 8b (value ÷ effort)
 
-1. **B config-key assertions, in slices.**
+1. **B config-key assertions, in slices.** Done in 8b (above).
    1. `no-new-entries`, `stays-on/off`, `unchanged`, `≥ duration`: pm_policy (4 modes), trusted_deps, version_changed, cooldown + uv_cooldown, pytest_filterwarnings.
    2. Ordered levels: openapi_ratchet, and the ty, Biome and pyright parts of the ratchet.
    3. The bespoke comparators: ruff coverage, pytest addopts, mypy overrides.
