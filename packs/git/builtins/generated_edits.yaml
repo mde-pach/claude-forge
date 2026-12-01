@@ -1,0 +1,6 @@
+# What forge_generated_edits reads (git/generated-files, §6.4). A project's
+# .forge/builtins/generated_edits.yaml replaces a key.
+
+# A line of a generated file's header, among its first `lines` lines.
+header: '@generated|Code generated .* DO NOT EDIT\.'
+lines: 15

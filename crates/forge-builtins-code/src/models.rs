@@ -12,8 +12,8 @@ use crate::ctx::{Extra, read};
 use forge_check::builtins::CheckBuiltin;
 use forge_check::scope::is_prose;
 
-/// The ai-models pack's model table.
-pub const MODELS_TSV: &str = include_str!("../../../packs/ai-models/models.tsv");
+/// The ai-models pack's model table (pack data, `packs/ai-models/models.tsv`).
+pub const MODELS_FILE: &str = "ai-models/models.tsv";
 
 /// A deprecated model: its retirement date ("-": none announced; "retired": already retired, an
 /// id that is also a deployment or setting name, so it is advice rather than a forbid) and
@@ -91,7 +91,11 @@ impl Models {
     }
 }
 
-static EMBEDDED: LazyLock<Models> = LazyLock::new(|| Models::parse(MODELS_TSV));
+static EMBEDDED: LazyLock<Models> = LazyLock::new(|| {
+    Models::parse(&String::from_utf8_lossy(
+        forge_packs::builtin_file(MODELS_FILE).unwrap_or_default(),
+    ))
+});
 
 /// `forge_model_ids [<deprecated> <known>]`: for each quoted model id on an added line of an
 /// in-scope file (not prose: docs, Markdown, changelogs), optionally after pydantic-ai's

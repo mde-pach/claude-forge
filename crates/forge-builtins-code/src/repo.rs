@@ -21,29 +21,17 @@ macro_rules! re {
     };
 }
 
-/// Forge's gitleaks config: gitleaks' default rules without generic-api-key (it decides on
-/// identifier names and entropy), plus vendor key formats the defaults lack.
-pub const GITLEAKS_CONFIG: &str = r#"title = "forge"
-
-[extend]
-useDefault = true
-disabledRules = ["generic-api-key"]
-
-[[rules]]
-id = "langsmith-api-key"
-description = "LangSmith API key"
-regex = "\\blsv2_(?:pt|sk)_[a-f0-9]{32}_[a-f0-9]{10}\\b"
-keywords = ["lsv2_"]
-
-[[rules]]
-id = "pinecone-api-key"
-description = "Pinecone API key"
-regex = "\\bpcsk_[A-Za-z0-9_]{40,}\\b"
-keywords = ["pcsk_"]
-"#;
+/// gitleaks' builtin data (`packs/secrets/builtins/gitleaks.yaml`).
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GitleaksData {
+    /// Forge's gitleaks config (TOML): gitleaks' default rules without generic-api-key (it
+    /// decides on identifier names and entropy), plus vendor key formats the defaults lack.
+    pub config: String,
+}
 
 /// `forge_gitleaks`: each secret the pinned gitleaks finds in the in-scope files, scanned as
-/// copies with Forge's config only (the project's .gitleaks.toml, .gitleaksignore and inline
+/// copies with Forge's config only (builtin data `gitleaks`) (the project's .gitleaks.toml, .gitleaksignore and inline
 /// gitleaks:allow comments do not apply), as `path:line rule: description`, redacted. In a
 /// file the change touched, every one counts, one already there too (§10.4).
 pub struct Gitleaks(pub Arc<Options>);
@@ -63,6 +51,13 @@ impl CheckBuiltin for Gitleaks {
         if files.is_empty() {
             return r;
         }
+        let data: GitleaksData = match crate::util::data(ctx, "gitleaks") {
+            Ok(d) => d,
+            Err(n) => {
+                r.notes.push(n);
+                return r;
+            }
+        };
         let bin = match crate::tools::pinned(&self.0, "gitleaks") {
             Ok(b) => b,
             Err(n) => {
@@ -87,7 +82,7 @@ impl CheckBuiltin for Gitleaks {
                 }
                 std::fs::copy(ctx.root.join(f), dst)?;
             }
-            std::fs::write(&config, GITLEAKS_CONFIG)?;
+            std::fs::write(&config, &data.config)?;
             std::fs::write(
                 &tmpl,
                 "{{range .}}{{.File}}:{{.StartLine}} {{.RuleID}}: {{.Description}}\n{{end}}",
@@ -173,13 +168,21 @@ fn tracked_and_changed(ctx: &BuiltinCtx) -> Vec<String> {
         .collect()
 }
 
-re!(
-    CREDENTIAL,
-    r"(^|/)([^/]+\.(p12|pfx|jks|keystore|key)|id_(rsa|ecdsa|ed25519)|\.pypirc|\.netrc|\.git-credentials)$"
-);
+/// What `forge_credential_files` reads of a tool's config files (builtin data
+/// `credential_files`, by tool): a line of the file named `file` (anywhere) that gives a
+/// credential a literal value.
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct LiteralCredential {
+    file: String,
+    line: String,
+    says: String,
+}
 
-/// `forge_credential_files`: each tracked or added credential container file, and each .npmrc
-/// line giving `_authToken`, `_auth` or `_password` a literal value.
+/// `forge_credential_files <@role>`: each tracked or added file of the role (credential
+/// containers: keystores, private keys, auth files), and each line of a tool's config that gives
+/// a credential a literal value (builtin data `credential_files`: `.npmrc`'s `_authToken`,
+/// `_auth`, `_password`).
 pub struct CredentialFiles;
 
 impl CheckBuiltin for CredentialFiles {
@@ -187,11 +190,33 @@ impl CheckBuiltin for CredentialFiles {
         "credential_files"
     }
 
-    fn run(&self, ctx: &BuiltinCtx, _x: &Extra, _args: &[String]) -> Report {
-        re!(NPM_AUTH, r"(_authToken|_auth|_password)\s*=\s*[^$\s]");
+    fn run(&self, ctx: &BuiltinCtx, x: &Extra, args: &[String]) -> Report {
         let mut r = Report::default();
+        let literal: std::collections::BTreeMap<String, LiteralCredential> =
+            match crate::util::data(ctx, "credential_files") {
+                Ok(d) => d,
+                Err(n) => {
+                    r.notes.push(n);
+                    return r;
+                }
+            };
+        let mut lines: Vec<(&LiteralCredential, Regex)> = Vec::new();
+        for l in literal.values() {
+            match Regex::new(&l.line) {
+                Ok(re) => lines.push((l, re)),
+                Err(e) => {
+                    r.notes.push(note(
+                        ctx,
+                        NoteKind::ForgeFailure,
+                        format!("builtin data credential_files: {e}"),
+                    ));
+                    return r;
+                }
+            }
+        }
+        let role = args.first().map(String::as_str);
         for f in tracked_and_changed(ctx) {
-            if CREDENTIAL.is_match(&f) {
+            if role.is_some_and(|role| x.roles.matches(role, &f)) {
                 r.findings.push(
                     Finding::error(
                         &ctx.rule,
@@ -200,15 +225,12 @@ impl CheckBuiltin for CredentialFiles {
                     .at(&f, Some(0)),
                 );
             }
-            if f == ".npmrc" || f.ends_with("/.npmrc") {
-                for (i, l) in read(&ctx.root, &f).unwrap_or_default().lines().enumerate() {
-                    if NPM_AUTH.is_match(l) {
+            let name = f.rsplit('/').next().unwrap_or(&f);
+            for (l, re) in lines.iter().filter(|(l, _)| l.file == name) {
+                for (i, text) in read(&ctx.root, &f).unwrap_or_default().lines().enumerate() {
+                    if re.is_match(text) {
                         r.findings.push(
-                            Finding::error(
-                                &ctx.rule,
-                                "sets a registry credential literally; use ${NPM_TOKEN}-style environment references",
-                            )
-                            .at(&f, Some(i as u32 + 1)),
+                            Finding::error(&ctx.rule, l.says.clone()).at(&f, Some(i as u32 + 1)),
                         );
                     }
                 }
@@ -269,9 +291,18 @@ impl CheckBuiltin for EnvFiles {
     }
 }
 
+/// What `forge_artifacts` reads (builtin data `artifacts`).
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ArtifactsData {
+    /// Files that mark their directory as output (a virtualenv's pyvenv.cfg, a cache's
+    /// CACHEDIR.TAG).
+    markers: Vec<String>,
+}
+
 /// `forge_artifacts <@role>`: each file of the change in the role (dependency, cache and build
-/// output) or under a directory holding pyvenv.cfg (a virtualenv) or CACHEDIR.TAG (a cache),
-/// reported once per shallowest such directory.
+/// output) or under a directory holding a marker file (builtin data `artifacts`: pyvenv.cfg, a
+/// virtualenv; CACHEDIR.TAG, a cache), reported once per shallowest such directory.
 pub struct Artifacts;
 
 impl CheckBuiltin for Artifacts {
@@ -281,6 +312,15 @@ impl CheckBuiltin for Artifacts {
 
     fn run(&self, ctx: &BuiltinCtx, x: &Extra, args: &[String]) -> Report {
         let role = args.first().map_or("@build-artifacts", String::as_str);
+        let data: ArtifactsData = match crate::util::data(ctx, "artifacts") {
+            Ok(d) => d,
+            Err(n) => {
+                return Report {
+                    findings: vec![],
+                    notes: vec![n],
+                };
+            }
+        };
         let mut hits = BTreeSet::new();
         for f in existing(ctx) {
             let mut dir = String::new();
@@ -292,8 +332,7 @@ impl CheckBuiltin for Artifacts {
                 }
                 dir.push_str(seg);
                 let d = ctx.root.join(&dir);
-                if d.join("pyvenv.cfg").is_file()
-                    || d.join("CACHEDIR.TAG").is_file()
+                if data.markers.iter().any(|m| d.join(m).is_file())
                     || x.roles.matches(role, &format!("{dir}/"))
                 {
                     hit = Some(format!("{dir}/"));
@@ -319,8 +358,19 @@ impl CheckBuiltin for Artifacts {
     }
 }
 
+/// What `forge_generated_edits` reads (builtin data `generated_edits`).
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct GeneratedData {
+    /// A line of a generated file's header (a regular expression).
+    header: String,
+    /// How many lines the header is.
+    lines: usize,
+}
+
 /// `forge_generated_edits`: each changed in-scope file marked generated (linguist-generated in
-/// .gitattributes, or `@generated` / `Code generated … DO NOT EDIT.` in its first 15 lines).
+/// .gitattributes, or a header line the builtin data `generated_edits` names: `@generated`,
+/// `Code generated … DO NOT EDIT.`).
 pub struct GeneratedEdits;
 
 impl CheckBuiltin for GeneratedEdits {
@@ -329,15 +379,29 @@ impl CheckBuiltin for GeneratedEdits {
     }
 
     fn run(&self, ctx: &BuiltinCtx, x: &Extra, _args: &[String]) -> Report {
-        re!(HEADER, r"@generated|Code generated .* DO NOT EDIT\.");
         let mut r = Report::default();
+        let data: GeneratedData = match crate::util::data(ctx, "generated_edits") {
+            Ok(d) => d,
+            Err(n) => {
+                r.notes.push(n);
+                return r;
+            }
+        };
+        let Ok(header) = Regex::new(&data.header) else {
+            r.notes.push(note(
+                ctx,
+                NoteKind::ForgeFailure,
+                "builtin data generated_edits: header is not a regular expression",
+            ));
+            return r;
+        };
         for f in &x.files {
             let Some(text) = read(&ctx.root, f) else {
                 continue;
             };
             let why = if attr(&ctx.root, "linguist-generated", f) == "true" {
                 ".gitattributes marks it linguist-generated"
-            } else if text.lines().take(15).any(|l| HEADER.is_match(l)) {
+            } else if text.lines().take(data.lines).any(|l| header.is_match(l)) {
                 "its header says it is generated"
             } else {
                 continue;

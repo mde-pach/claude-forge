@@ -1,0 +1,6 @@
+# What forge_artifacts reads (git/no-build-artifacts, §6.4). A project's
+# .forge/builtins/artifacts.yaml replaces a key.
+
+# Files that mark their directory as dependency, cache or build output: a virtualenv's
+# pyvenv.cfg, a cache's CACHEDIR.TAG (pytest, ruff, mypy, uv).
+markers: [pyvenv.cfg, CACHEDIR.TAG]

@@ -1,5 +1,5 @@
 //! `forge_depcruise` (typescript/dependency-cruiser/rules): the project's own
-//! dependency-cruiser, with its config (`.dependency-cruiser.{js,cjs,mjs,json}`: its forbidden,
+//! dependency-cruiser, with its config (builtin data `depcruise`: `.dependency-cruiser.{js,cjs,mjs,json}`; its forbidden,
 //! allowed and required rules, its options), on the project's top-level directories and root
 //! scripts (git's: never `.git` or an ignored `node_modules`); its JSON result read (§16,
 //! `adapters/depcruise.yaml`). What counts ([`crate::project_tools`]): a violation in a file the
@@ -19,18 +19,15 @@ use forge_core::{Finding, NoteKind, Report};
 
 use crate::project_tools::{Run, line_quoting, relative};
 
-/// The config files dependency-cruiser reads, in its order.
-pub const CONFIGS: &[&str] = &[
-    ".dependency-cruiser.js",
-    ".dependency-cruiser.cjs",
-    ".dependency-cruiser.mjs",
-    ".dependency-cruiser.json",
-];
-
-/// The root scripts it cruises besides the top-level directories.
-const SCRIPTS: &[&str] = &[
-    ".js", ".cjs", ".mjs", ".jsx", ".ts", ".cts", ".mts", ".tsx", ".vue", ".svelte",
-];
+/// dependency-cruiser's builtin data (`packs/typescript/dependency-cruiser/builtins/depcruise.yaml`).
+#[derive(Debug, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Data {
+    /// The config files it reads, in its order.
+    pub configs: Vec<String>,
+    /// The extensions of the root scripts it cruises besides the top-level directories.
+    pub scripts: Vec<String>,
+}
 
 /// One violation.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -178,15 +175,20 @@ pub fn parse(stdout: &str, root: &Path) -> Result<Vec<Violation>, String> {
 
 /// `forge_depcruise`.
 pub fn run(run: &Run<'_>) -> Report {
-    let Some(config) = CONFIGS.iter().find(|c| run.root().join(c).is_file()) else {
+    let data: Data = match crate::util::data(run.ctx, "depcruise") {
+        Ok(d) => d,
+        Err(n) => return run.only_note(n),
+    };
+    let Some(config) = data.configs.iter().find(|c| run.root().join(c).is_file()) else {
         return Report::default();
     };
-    let paths = run.top_level(SCRIPTS);
+    let exts: Vec<&str> = data.scripts.iter().map(String::as_str).collect();
+    let paths = run.top_level(&exts);
     if paths.is_empty() {
         return Report::default();
     }
     let scan = |dir: &Path| {
-        let mut args = vec![(*config).to_owned()];
+        let mut args = vec![config.clone()];
         // the base may not have them all
         args.extend(paths.iter().filter(|p| dir.join(p).exists()).cloned());
         let out = run.tool(dir, "depcruise", "cruise-json", &args, &[])?;

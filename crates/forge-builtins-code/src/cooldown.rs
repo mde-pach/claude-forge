@@ -1,24 +1,25 @@
-//! The JavaScript package managers' release cooldowns (`forge_npm_cooldown`,
-//! `forge_pnpm_cooldown`, `forge_yarn_cooldown`, `forge_bun_cooldown`): the setting that makes
-//! the package manager install only versions published at least the cooldown ago, and, where an
-//! older release ignores the setting, a package manager pinned new enough to read it.
+//! The JavaScript package managers' release cooldowns (`forge_cooldown <pm>`): the setting that
+//! makes the package manager install only versions published at least the cooldown ago, and,
+//! where an older release ignores the setting, a package manager pinned new enough to read it.
 //!
-//! | package manager | setting | first release that reads it |
-//! |---|---|---|
-//! | npm | `.npmrc` `min-release-age` (days) | 11.10 (required in package.json) |
-//! | pnpm | `pnpm-workspace.yaml` `minimumReleaseAge` (minutes) | 10.16 (a pin below it is reported) |
-//! | Yarn | `.yarnrc.yml` `npmMinimalAgeGate` (minutes; a duration such as `7d` from 4.11) | 4.10 (a pin below it is reported) |
-//! | Bun | `bunfig.toml` `[install] minimumReleaseAge` (seconds) | |
+//! What each package manager's setting is comes from the builtin data `cooldown`, keyed by
+//! package manager (`packs/typescript/<pm>/builtins/cooldown.yaml`, §6.4): its file and that
+//! file's format (`npmrc`, `yaml`: a top-level scalar, `toml`: a dotted key whose value is an
+//! integer), the key, its unit (`days`, `minutes`, `seconds`; `durations`: a value may also be
+//! a duration such as `3d`), the finding's text, and the first release that reads it, which the
+//! manifest's pins (`devEngines.packageManager`, `packageManager`) must reach (`required`: a
+//! pin is required too).
 //!
 //! Like `forge_uv_cooldown` (§10.5), with `--all` every missing or weak setting is reported; in a
 //! change only what the change broke: a setting its file's base copy had right, or one in a file
 //! the change created. A setting the project already lacked is its setup, which `forge apply`
-//! offers ([`setup`]), not the agent's to fix.
+//! offers, not the agent's to fix.
 
 use std::sync::Arc;
 
 use forge_core::builtin::BuiltinCtx;
 use forge_core::{Finding, Report};
+use serde::Deserialize;
 use serde_json::Value;
 
 use crate::Options;
@@ -26,186 +27,198 @@ use crate::ctx::{Extra, base_copy, is_all, read};
 use crate::js::duration;
 use forge_check::builtins::CheckBuiltin;
 
-/// A setting the config lacks: its key, the file it belongs in, the finding's text.
+/// A package manager's cooldown setting (builtin data `cooldown`).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Setting {
+    pub file: String,
+    pub format: Format,
+    /// The key (dotted in TOML).
+    pub key: String,
+    pub unit: Unit,
+    /// A value may be a duration (`3d`, `72h`) besides a number of `unit`s.
+    #[serde(default)]
+    pub durations: bool,
+    /// The finding: `{file}`, `{key}`, `{value}` (as set, or `unset`), `{want}` (in `unit`),
+    /// `{duration}` (`want` in words).
+    pub says: String,
+    #[serde(default)]
+    pub version: Option<Version>,
+}
+
+/// The first release that reads the setting, as the manifest's pins must allow.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Version {
+    /// The manifest whose `devEngines.packageManager` and `packageManager` pin it.
+    pub manifest: String,
+    pub first: String,
+    /// A pin is required: none is a finding too, and `{pins}` lists every pin.
+    #[serde(default)]
+    pub required: bool,
+    /// The finding: `{pins}` (the pins below `first`, or every pin with `required`).
+    pub says: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Format {
+    Npmrc,
+    Yaml,
+    Toml,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Unit {
+    Days,
+    Minutes,
+    Seconds,
+}
+
+impl Unit {
+    fn seconds(self) -> u64 {
+        match self {
+            Unit::Days => 86_400,
+            Unit::Minutes => 60,
+            Unit::Seconds => 1,
+        }
+    }
+}
+
+/// A setting the config lacks: what it is about, the file it belongs in, the finding's text.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Problem {
     pub key: &'static str,
-    pub file: &'static str,
+    pub file: String,
     pub text: String,
-}
-
-/// The files a package manager's cooldown reads.
-pub fn files(pm: &str) -> &'static [&'static str] {
-    match pm {
-        "npm" => &[".npmrc", "package.json"],
-        "pnpm" => &["pnpm-workspace.yaml", "package.json"],
-        "yarn" => &[".yarnrc.yml", "package.json"],
-        "bun" => &["bunfig.toml"],
-        _ => &[],
-    }
 }
 
 /// What `pm`'s cooldown lacks, the files read through `read` (None: absent), for a cooldown of
 /// `min` seconds.
-pub fn problems(pm: &str, read: &dyn Fn(&str) -> Option<String>, min: u64) -> Vec<Problem> {
+pub fn problems(
+    s: &Setting,
+    pm: &str,
+    read: &dyn Fn(&str) -> Option<String>,
+    min: u64,
+) -> Vec<Problem> {
     let mut out = Vec::new();
-    let pkg = read("package.json")
-        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
-        .unwrap_or(Value::Null);
-    match pm {
-        "npm" => {
-            let days = min.div_ceil(86_400).max(1);
-            let rc = npmrc(&read(".npmrc").unwrap_or_default());
-            let age = rc
-                .iter()
+    let unit = s.unit.seconds();
+    let want = min.div_ceil(unit).max(1);
+    let text = read(&s.file);
+    let (shown, value): (Option<String>, Option<f64>) = match s.format {
+        Format::Npmrc => {
+            let v = npmrc(text.as_deref().unwrap_or_default())
+                .into_iter()
                 .rev()
-                .find(|(k, _)| k == "min-release-age")
-                .map(|(_, v)| v.as_str());
-            if age
-                .and_then(|a| a.parse::<f64>().ok())
-                .is_none_or(|a| a < days as f64)
-            {
-                out.push(Problem {
-                    key: "min-release-age",
-                    file: ".npmrc",
-                    text: format!(
-                        ".npmrc: min-release-age is {}; set min-release-age={days} (days) or more so a freshly published (possibly compromised) version is not installed. Packages you must update sooner go in min-release-age-exclude.",
-                        age.unwrap_or("unset")
-                    ),
-                });
-            }
-            let wanted = pinned(&pkg, "npm");
-            if wanted.is_empty()
-                || wanted
-                    .iter()
-                    .any(|w| lowest(w).is_none_or(|v| !version_ge(&v, "11.10.0")))
-            {
-                let req = if wanted.is_empty() {
+                .find(|(k, _)| *k == s.key)
+                .map(|(_, v)| v);
+            let n = v.as_deref().and_then(|v| number(v, s));
+            (v, n)
+        }
+        Format::Yaml => {
+            let v = yaml_scalar(text.as_deref().unwrap_or_default(), &s.key);
+            let n = v.as_deref().and_then(|v| number(v, s));
+            (v, n)
+        }
+        Format::Toml => {
+            let v = text.as_deref().and_then(|t| toml_value(t, &s.key));
+            let n = match &v {
+                Some(Value::Number(n)) => n.as_u64().map(|n| n as f64),
+                _ => None,
+            };
+            let shown = v.map(|v| match v {
+                Value::String(s) => format!("\"{s}\""),
+                v => v.to_string(),
+            });
+            (shown, n)
+        }
+    };
+    if value.is_none_or(|v| v < want as f64) {
+        out.push(Problem {
+            key: "setting",
+            file: s.file.clone(),
+            text: s
+                .says
+                .replace("{file}", &s.file)
+                .replace("{key}", &s.key)
+                .replace("{value}", shown.as_deref().unwrap_or("unset"))
+                .replace("{want}", &want.to_string())
+                .replace("{duration}", &duration(want * unit)),
+        });
+    }
+    if let Some(v) = &s.version {
+        let pkg = read(&v.manifest)
+            .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+            .unwrap_or(Value::Null);
+        let wanted = pinned(&pkg, pm);
+        let old: Vec<String> = wanted
+            .iter()
+            .filter(|w| lowest(w).is_none_or(|l| !version_ge(&l, &v.first)))
+            .cloned()
+            .collect();
+        let pins = if v.required {
+            (wanted.is_empty() || !old.is_empty()).then(|| {
+                if wanted.is_empty() {
                     "nothing".to_owned()
                 } else {
                     wanted.join(", ")
-                };
-                out.push(Problem {
-                    key: "npm-version",
-                    file: "package.json",
-                    text: format!(
-                        "package.json: npm is required as {req}; require npm >= 11.10 (devEngines.packageManager {{\"name\": \"npm\", \"version\": \">=11.10.0\"}}, or packageManager \"npm@11.10.0\" or later): older npm ignores min-release-age."
-                    ),
-                });
-            }
-        }
-        "pnpm" | "yarn" => {
-            let (file, key, first, exclude) = if pm == "pnpm" {
-                (
-                    "pnpm-workspace.yaml",
-                    "minimumReleaseAge",
-                    "10.16.0",
-                    "minimumReleaseAgeExclude",
-                )
-            } else {
-                (
-                    ".yarnrc.yml",
-                    "npmMinimalAgeGate",
-                    "4.10.0",
-                    "npmPreapprovedPackages",
-                )
-            };
-            let want = min.div_ceil(60);
-            let v = yaml_scalar(&read(file).unwrap_or_default(), key);
-            let minutes = v.as_deref().and_then(|v| {
-                if pm == "pnpm" {
-                    v.parse::<f64>().ok()
-                } else {
-                    yarn_minutes(v)
                 }
-            });
-            if minutes.is_none_or(|m| m < want as f64) {
-                out.push(Problem {
-                    key,
-                    file,
-                    text: format!(
-                        "{file}: {key} is {}; set {key}: {want} (minutes, {}) or more so a freshly published (possibly compromised) version is not installed. Packages you must update sooner go in {exclude}.",
-                        v.as_deref().unwrap_or("unset"),
-                        duration(want * 60)
-                    ),
-                });
-            }
-            // a pin below the first release that reads the setting
-            let old: Vec<String> = pinned(&pkg, pm)
+            })
+        } else {
+            // a pin below the first release that reads the setting (one that names no version
+            // it can read is the project's)
+            let old: Vec<String> = wanted
                 .into_iter()
-                .filter(|w| lowest(w).is_some_and(|v| !version_ge(&v, first)))
+                .filter(|w| lowest(w).is_some_and(|l| !version_ge(&l, &v.first)))
                 .collect();
-            if !old.is_empty() {
-                let name = if pm == "pnpm" { "pnpm" } else { "Yarn" };
-                out.push(Problem {
-                    key: "pm-version",
-                    file: "package.json",
-                    text: format!(
-                        "package.json: {pm} is required as {}; require {pm} >= {} (packageManager \"{pm}@{first}\" or later): older {name} does not read {key}.",
-                        old.join(", "),
-                        first.trim_end_matches(".0")
-                    ),
-                });
-            }
+            (!old.is_empty()).then(|| old.join(", "))
+        };
+        if let Some(pins) = pins {
+            out.push(Problem {
+                key: "version",
+                file: v.manifest.clone(),
+                text: v.says.replace("{pins}", &pins),
+            });
         }
-        "bun" => {
-            let value = read("bunfig.toml").and_then(|t| install_value(&t));
-            if !matches!(&value, Some(Value::Number(n)) if n.as_u64().is_some_and(|v| v >= min)) {
-                let shown = match &value {
-                    None => "unset".to_string(),
-                    Some(Value::String(s)) => format!("\"{s}\""),
-                    Some(v) => v.to_string(),
-                };
-                out.push(Problem {
-                    key: "minimumReleaseAge",
-                    file: "bunfig.toml",
-                    text: format!(
-                        "bunfig.toml: [install] minimumReleaseAge is {shown}; set it to at least {min} ({}, in seconds) so a freshly published (possibly compromised) version is not installed. Packages you must update sooner go in minimumReleaseAgeExcludes.",
-                        duration(min)
-                    ),
-                });
-            }
-        }
-        _ => {}
     }
     out
 }
 
-/// `forge_<pm>_cooldown`.
-pub struct Cooldown {
-    pub opts: Arc<Options>,
-    pub pm: &'static str,
-    pub name: &'static str,
+/// A setting's text as a number of its unit (a duration with `durations`).
+fn number(v: &str, s: &Setting) -> Option<f64> {
+    if s.durations {
+        duration_in(v, s.unit)
+    } else {
+        v.parse::<f64>().ok()
+    }
 }
 
-impl Cooldown {
-    pub fn all(opts: &Arc<Options>) -> Vec<Cooldown> {
-        [
-            ("npm", "npm_cooldown"),
-            ("pnpm", "pnpm_cooldown"),
-            ("yarn", "yarn_cooldown"),
-            ("bun", "bun_cooldown"),
-        ]
-        .into_iter()
-        .map(|(pm, name)| Cooldown {
-            opts: opts.clone(),
-            pm,
-            name,
-        })
-        .collect()
-    }
+/// `forge_cooldown <pm>`.
+pub struct Cooldown {
+    pub opts: Arc<Options>,
 }
 
 impl CheckBuiltin for Cooldown {
     fn name(&self) -> &'static str {
-        self.name
+        "cooldown"
     }
 
-    fn run(&self, ctx: &BuiltinCtx, x: &Extra, _args: &[String]) -> Report {
+    fn run(&self, ctx: &BuiltinCtx, x: &Extra, args: &[String]) -> Report {
         // compared with the base here: its findings are the change's as they are
         x.mark_attributed();
+        let pm = args.first().map(String::as_str).unwrap_or("");
+        let s: Setting = match crate::util::data_entry(ctx, "cooldown", pm) {
+            Ok(s) => s,
+            Err(n) => {
+                return Report {
+                    findings: vec![],
+                    notes: vec![n],
+                };
+            }
+        };
         let min = self.opts.cooldown_seconds;
-        let now = problems(self.pm, &|f| read(&ctx.root, f), min);
+        let now = problems(&s, pm, &|f| read(&ctx.root, f), min);
         let changed = |f: &str| ctx.changed.iter().any(|c| c == f);
         let created = |f: &str| changed(f) && base_copy(ctx, f).is_none();
         let before = if is_all(ctx) {
@@ -213,7 +226,8 @@ impl CheckBuiltin for Cooldown {
         } else {
             // the files as they were: the base copy of a changed one, else as they are
             problems(
-                self.pm,
+                &s,
+                pm,
                 &|f| {
                     if changed(f) {
                         base_copy(ctx, f).and_then(|p| std::fs::read_to_string(p).ok())
@@ -226,7 +240,7 @@ impl CheckBuiltin for Cooldown {
         };
         let mut r = Report::default();
         for p in now {
-            if is_all(ctx) || created(p.file) || !before.iter().any(|b| b.key == p.key) {
+            if is_all(ctx) || created(&p.file) || !before.iter().any(|b| b.key == p.key) {
                 r.findings.push(Finding::error(&ctx.rule, p.text));
             }
         }
@@ -282,12 +296,13 @@ fn yaml_scalar(text: &str, key: &str) -> Option<String> {
     (!v.is_empty()).then(|| v.to_string())
 }
 
-/// Yarn's `npmMinimalAgeGate` in minutes: a number of minutes, or a duration (`3d`, `72h`).
-fn yarn_minutes(v: &str) -> Option<f64> {
-    let unit = v.trim_start_matches(|c: char| c.is_ascii_digit() || c == '.');
-    let n: f64 = v[..v.len() - unit.len()].parse().ok()?;
-    let ms = match unit {
-        "" | "m" => 60_000.0,
+/// A duration in `unit`s: a number of them, or a duration (`3d`, `72h`, `90s`, `500ms`, `2w`).
+fn duration_in(v: &str, unit: Unit) -> Option<f64> {
+    let suffix = v.trim_start_matches(|c: char| c.is_ascii_digit() || c == '.');
+    let n: f64 = v[..v.len() - suffix.len()].parse().ok()?;
+    let ms = match suffix {
+        "" => unit.seconds() as f64 * 1000.0,
+        "m" => 60_000.0,
         "ms" => 1.0,
         "s" => 1000.0,
         "h" => 3_600_000.0,
@@ -295,7 +310,7 @@ fn yarn_minutes(v: &str) -> Option<f64> {
         "w" => 604_800_000.0,
         _ => return None,
     };
-    Some(n * ms / 60_000.0)
+    Some(n * ms / (unit.seconds() as f64 * 1000.0))
 }
 
 /// The versions of `pm` that package.json requires (`devEngines.packageManager` entries named
@@ -362,16 +377,27 @@ fn lowest(range: &str) -> Option<String> {
     low
 }
 
-/// `[install] minimumReleaseAge` of a bunfig.toml (None: absent or unreadable).
-fn install_value(text: &str) -> Option<Value> {
+/// A dotted key of a TOML file (None: absent or unreadable).
+fn toml_value(text: &str, key: &str) -> Option<Value> {
     let t: toml::Table = text.parse().ok()?;
-    let v = t.get("install")?.get("minimumReleaseAge")?;
+    let mut parts = key.split('.');
+    let mut v = t.get(parts.next()?)?;
+    for k in parts {
+        v = v.get(k)?;
+    }
     serde_json::to_value(v).ok()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn problems(pm: &str, read: &dyn Fn(&str) -> Option<String>, min: u64) -> Vec<Problem> {
+        let s: Setting = forge_packs::builtin_data::entry("cooldown", pm, None)
+            .unwrap()
+            .unwrap();
+        super::problems(&s, pm, read, min)
+    }
 
     fn of<'a>(files: &'a [(&'a str, &'a str)]) -> impl Fn(&str) -> Option<String> + 'a {
         move |f| {
@@ -435,7 +461,7 @@ mod tests {
             min,
         );
         assert_eq!(p.len(), 1);
-        assert_eq!(p[0].key, "pm-version");
+        assert_eq!(p[0].key, "version");
         assert!(
             problems(
                 "bun",

@@ -4,7 +4,7 @@
 //!
 //! | builtin | pack rule |
 //! |---|---|
-//! | `npm_cooldown`, `pnpm_cooldown`, `yarn_cooldown`, `bun_cooldown` | typescript/<pm>/release-age |
+//! | `cooldown <pm>` | typescript/<pm>/release-age |
 //! | `trusted_deps` | typescript/bun/trusted-deps |
 //! | `lockfile_lint` | typescript/npm/lockfile-lint (pinned lockfile-lint) |
 //! | `dep_major_match` | typescript/express/types-match |
@@ -80,7 +80,6 @@ impl Default for Options {
 /// Every builtin of this crate.
 pub fn builtins(opts: &Options) -> Vec<Box<dyn CheckBuiltin>> {
     let o = Arc::new(opts.clone());
-    let cooldowns = cooldown::Cooldown::all(&o);
     let mut out: Vec<Box<dyn CheckBuiltin>> = vec![
         Box::new(js::TrustedDeps),
         Box::new(js::LockfileLint(o.clone())),
@@ -108,11 +107,7 @@ pub fn builtins(opts: &Options) -> Vec<Box<dyn CheckBuiltin>> {
             opts: o.clone(),
         }) as Box<dyn CheckBuiltin>
     }));
-    out.extend(
-        cooldowns
-            .into_iter()
-            .map(|c| Box::new(c) as Box<dyn CheckBuiltin>),
-    );
+    out.push(Box::new(cooldown::Cooldown { opts: o.clone() }));
     out
 }
 
