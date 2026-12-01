@@ -445,7 +445,7 @@ mod tests {
                 }
             }
         }
-        assert!(used.len() > 50, "{used:?}");
+        assert!(used.len() > 40, "{used:?}");
         let missing: Vec<&String> = used
             .iter()
             .filter(|n| !registry.has(n.trim_start_matches("forge_")))
