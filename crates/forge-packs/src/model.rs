@@ -377,6 +377,10 @@ pub struct Pack {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[schemars(skip)]
     pub capabilities: Vec<Capability>,
+    /// Its `offers/*.yaml` (§3.5).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(skip)]
+    pub offers: Vec<crate::offer::Offer>,
     /// Built-in packs leave it out of the dump.
     #[serde(default, skip_serializing_if = "PackSource::is_builtin")]
     #[schemars(skip)]

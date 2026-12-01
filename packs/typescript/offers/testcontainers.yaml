@@ -1,0 +1,22 @@
+# Testcontainers for the JavaScript tests, as for Python's: npm's testcontainers and a
+# @testcontainers/<module> package per service that has one.
+id: typescript/testcontainers
+name: Testcontainers
+order: 51
+when:
+  services: true
+  roles: [ts-tests]
+  lacks: [{ecosystem: npm, name: testcontainers}]
+steps:
+  - add:
+      packages: [testcontainers]
+      with:
+        typescript/npm: [npm, install, --save-dev]
+        typescript/pnpm: [pnpm, add, --dev]
+        typescript/yarn: [yarn, add, --dev]
+        typescript/bun: [bun, add, --dev]
+      services:
+        package: "@testcontainers/{module}"
+        rename: {postgres: postgresql, mssql: mssqlserver}
+        skip: [memcached, opensearch]
+    why: the tests then start {services} themselves, in a throwaway container, instead of needing one already running

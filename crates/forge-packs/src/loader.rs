@@ -8,6 +8,7 @@ use sha2::{Digest, Sha256};
 use crate::error::{ErrorKind, LoadError};
 use crate::lint::{self, Finding};
 use crate::model::{Capability, Origin, Pack, PackSource, Role, Rule};
+use crate::offer::Offer;
 use crate::roles::{RoleDefs, unknown_default_refs};
 use crate::schema::{self, Kind};
 use crate::tree::{Tree, join};
@@ -15,7 +16,14 @@ use crate::validate;
 use crate::yaml::{self, Parsed};
 
 /// Directory names inside a pack that are not child packs.
-pub const RESERVED: &[&str] = &["rules", "init", "capabilities", "roles", "adapters"];
+pub const RESERVED: &[&str] = &[
+    "rules",
+    "init",
+    "capabilities",
+    "roles",
+    "adapters",
+    "offers",
+];
 
 /// What loading one tree gives: packs in load order (each parent before its children,
 /// siblings by name), standalone rules, and the lints' findings.
@@ -26,6 +34,9 @@ pub struct Loaded {
     /// Standalone capabilities (`.forge/capabilities/*.yaml`).
     #[serde(default)]
     pub capabilities: Vec<Capability>,
+    /// Standalone offers (`.forge/offers/*.yaml`).
+    #[serde(default)]
+    pub offers: Vec<Offer>,
     /// The packs' roles (`<pack>/roles/*.yaml`), then the standalone ones (`.forge/roles/`).
     #[serde(default)]
     pub roles: Vec<Role>,
@@ -160,6 +171,24 @@ pub fn load_capability_file(
         &parsed.scalars,
     ));
     Ok(cap)
+}
+
+/// An offer file, validated (§3.5).
+pub fn load_offer_file(place: &Place, rel: &str, origin: Origin) -> Result<Offer, LoadError> {
+    let text = place
+        .text(rel)?
+        .ok_or_else(|| place.err(rel, ErrorKind::Io, "no such file"))?;
+    let (mut offer, _): (Offer, Parsed) = parse_file(place, rel, &text, Kind::Offer)?;
+    crate::offer::validate(&offer).map_err(|e| place.err(rel, ErrorKind::Schema, e))?;
+    offer.file = place.path(rel);
+    offer.hash = hex(&Sha256::digest(text.as_bytes()));
+    offer.origin = origin;
+    offer.pack = offer
+        .id
+        .rsplit_once('/')
+        .map(|(p, _)| p.to_string())
+        .unwrap_or_default();
+    Ok(offer)
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -397,6 +426,26 @@ fn walk(
         }
         capabilities.push(cap);
     }
+    let offers_dir = join(dir, "offers");
+    let mut offers = Vec::new();
+    for (f, is_dir) in place.tree.list(&offers_dir).unwrap_or_default() {
+        let Some(name) = f.strip_suffix(".yaml") else {
+            continue;
+        };
+        if is_dir {
+            continue;
+        }
+        let rel = join(&offers_dir, &f);
+        let offer = load_offer_file(place, &rel, Origin::Pack)?;
+        if offer.id != format!("{id}/{name}") {
+            return Err(place.err(
+                &rel,
+                ErrorKind::Layout,
+                format!("id must be \"{id}/{name}\""),
+            ));
+        }
+        offers.push(offer);
+    }
     let context_rel = join(dir, "context.md");
     if place
         .tree
@@ -419,6 +468,7 @@ fn walk(
     pack.init_dir = place.tree.is_dir(&init_rel).then(|| place.path(&init_rel));
     pack.rules = rules;
     pack.capabilities = capabilities;
+    pack.offers = offers;
     pack.source = place.source;
     out.findings.extend(lint::lint_pack(
         &pack,
@@ -480,6 +530,18 @@ pub fn load_capabilities_dir(place: &Place) -> Result<Loaded, LoadError> {
             Origin::Local,
             &mut out.findings,
         )?);
+    }
+    Ok(out)
+}
+
+/// The `*.yaml` files of a directory, as standalone offers (`.forge/offers/`).
+pub fn load_offers_dir(place: &Place) -> Result<Loaded, LoadError> {
+    let mut out = Loaded::default();
+    for (f, is_dir) in place.tree.list("").unwrap_or_default() {
+        if is_dir || !f.ends_with(".yaml") {
+            continue;
+        }
+        out.offers.push(load_offer_file(place, &f, Origin::Local)?);
     }
     Ok(out)
 }

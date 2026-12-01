@@ -123,7 +123,7 @@ impl Setting {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PytestSetup {
     pub addopts: Vec<String>,
-    pub keys: Vec<(&'static str, Setting)>,
+    pub keys: Vec<(String, Setting)>,
     pub filterwarnings: Vec<String>,
 }
 
@@ -479,19 +479,6 @@ fn toml_with(text: &str, native: bool, want: &PytestSetup) -> Option<String> {
     out.parse::<toml::Table>().ok().map(|_| out)
 }
 
-/// The file the JavaScript offers create: loaded before each test file, it makes a request to
-/// any host but this machine fail (nock 14 intercepts `http`, `https` and `fetch`).
-pub const NO_NETWORK_FILE: &str = "test/no-network.ts";
-
-/// [`NO_NETWORK_FILE`]'s text.
-pub const NO_NETWORK: &str = r#"// Tests reach no host but this machine: a request to any other fails, so a test that
-// depends on the network fails here instead of passing or flaking with it.
-import nock from "nock";
-
-nock.disableNetConnect();
-nock.enableNetConnect((host) => /^(localhost|127\.0\.0\.1|\[?::1\]?)(:\d+)?$/.test(host));
-"#;
-
 /// A config edit for the JavaScript test runners: its new text, and what it added.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RunnerEdit {
@@ -620,27 +607,6 @@ pub fn with_bun_test_setup(text: &str, setup: Option<&str>, randomize: bool) -> 
         shuffle: randomize,
     })
 }
-
-/// Jest's no-network file, loaded after the test framework of each test file
-/// (`setupFilesAfterEnv`): CommonJS, which Jest loads untransformed in every project (TypeScript
-/// or not, ESM or not). Jest runs several test files in one process, where each loads its own nock
-/// onto the same `http` module: the file restores it after its tests, or `http.get` breaks in the
-/// next file. jsdom has no fetch `Request`, which nock needs to load: there it does nothing.
-pub const NO_NETWORK_JEST_FILE: &str = "test/no-network.cjs";
-
-/// [`NO_NETWORK_JEST_FILE`]'s text.
-pub const NO_NETWORK_JEST: &str = r#"// Tests reach no host but this machine: a request to any other fails, so a test that
-// depends on the network fails here instead of passing or flaking with it.
-// A browser-like environment without fetch's Request (jsdom) cannot load nock: nothing is done there.
-if (typeof Request !== "undefined") {
-  const nock = require("nock");
-
-  nock.disableNetConnect();
-  nock.enableNetConnect((host) => /^(localhost|127\.0\.0\.1|\[?::1\]?)(:\d+)?$/.test(host));
-  // the next test file in this process loads its own nock onto the same http module
-  afterAll(() => nock.restore());
-}
-"#;
 
 /// Jest's config with `setupFilesAfterEnv` loading `setup` and `randomize: true`, where it has
 /// neither. `file` says which config it is: package.json (its `jest` object, added when it has
@@ -810,8 +776,8 @@ mod tests {
         PytestSetup {
             addopts: vec!["--strict-markers".into(), "--disable-socket".into()],
             keys: vec![
-                ("xfail_strict", Setting::Bool(true)),
-                ("timeout", Setting::Int(120)),
+                ("xfail_strict".into(), Setting::Bool(true)),
+                ("timeout".into(), Setting::Int(120)),
             ],
             filterwarnings: vec!["error::pydantic.warnings.PydanticDeprecationWarning".into()],
         }

@@ -10,6 +10,7 @@ use schemars::{JsonSchema, Schema};
 use serde_json::Value;
 
 use crate::model::{Capability, Pack, ProjectConfig, Role, Rule};
+use crate::offer::Offer;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
@@ -18,15 +19,17 @@ pub enum Kind {
     Project,
     Capability,
     Role,
+    Offer,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 5] = [
+    pub const ALL: [Kind; 6] = [
         Kind::Pack,
         Kind::Rule,
         Kind::Project,
         Kind::Capability,
         Kind::Role,
+        Kind::Offer,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -36,6 +39,7 @@ impl Kind {
             Kind::Project => "project",
             Kind::Capability => "capability",
             Kind::Role => "role",
+            Kind::Offer => "offer",
         }
     }
 
@@ -47,6 +51,7 @@ impl Kind {
             Kind::Project => "schemas/forge.schema.json",
             Kind::Capability => "schemas/capability.schema.json",
             Kind::Role => "schemas/role.schema.json",
+            Kind::Offer => "schemas/offer.schema.json",
         }
     }
 }
@@ -97,6 +102,7 @@ pub fn schema(kind: Kind) -> Value {
         Kind::Project => generate::<ProjectConfig>(),
         Kind::Capability => generate::<Capability>(),
         Kind::Role => generate::<Role>(),
+        Kind::Offer => generate::<Offer>(),
     };
     s.to_value()
 }
@@ -120,6 +126,7 @@ static RULE: LazyLock<Validator> = LazyLock::new(|| compile(Kind::Rule));
 static PROJECT: LazyLock<Validator> = LazyLock::new(|| compile(Kind::Project));
 static CAPABILITY: LazyLock<Validator> = LazyLock::new(|| compile(Kind::Capability));
 static ROLE: LazyLock<Validator> = LazyLock::new(|| compile(Kind::Role));
+static OFFER: LazyLock<Validator> = LazyLock::new(|| compile(Kind::Offer));
 
 /// Validates `data`; the error lists every problem ("/path message").
 pub fn validate(kind: Kind, data: &Value) -> Result<(), String> {
@@ -129,6 +136,7 @@ pub fn validate(kind: Kind, data: &Value) -> Result<(), String> {
         Kind::Project => &*PROJECT,
         Kind::Capability => &*CAPABILITY,
         Kind::Role => &*ROLE,
+        Kind::Offer => &*OFFER,
     };
     if v.is_valid(data) {
         return Ok(());

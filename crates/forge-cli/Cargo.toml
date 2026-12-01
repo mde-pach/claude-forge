@@ -35,8 +35,10 @@ forge-builtins-code.workspace = true
 forge-builtins-data.workspace = true
 forge-builtins-infra.workspace = true
 include_dir.workspace = true
+indexmap.workspace = true
 regex.workspace = true
 serde.workspace = true
+saphyr.workspace = true
 serde_json.workspace = true
 toml.workspace = true
 

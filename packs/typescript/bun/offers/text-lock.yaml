@@ -1,0 +1,23 @@
+# The text lock file (typescript/bun/text-lockfile), where the project has a binary bun.lockb and
+# no bun.lock yet: bun's own migration (the adapter's text-lock, Bun 1.1.43 and later: it writes
+# bun.lock from bun.lockb with the same versions, installs nothing, and fails on a bun.lockb that
+# no longer matches package.json), then bun.lockb is deleted (Bun 1.2 does it itself).
+id: typescript/bun/text-lock
+name: Bun
+order: 80
+when:
+  rules: [typescript/bun/text-lockfile]
+  files: [bun.lockb]
+  absent: [bun.lock]
+steps:
+  - tool:
+      name: bun
+      op: text-lock
+      shown: bun install --save-text-lockfile --frozen-lockfile --lockfile-only
+      creates: bun.lock
+      error_lines: true
+    what: replace bun.lockb with the text bun.lock (`bun install --save-text-lockfile --frozen-lockfile --lockfile-only`, then delete bun.lockb)
+    why: reviews and merges then read the lock file
+    done: bun.lock created from bun.lockb
+    failed: bring bun.lockb in line with package.json (bun install), then run it yourself
+  - delete: bun.lockb

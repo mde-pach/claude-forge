@@ -1,0 +1,22 @@
+# Testcontainers for the Python tests, where the root's Compose files run a service the code
+# depends on (§5.3): the tests then start it themselves, in a throwaway container. PyPI's
+# testcontainers with the services' modules as extras. Forge never writes the fixtures.
+id: python/testcontainers
+name: Testcontainers
+order: 50
+when:
+  services: true
+  roles: [python-tests]
+  lacks: [{ecosystem: pypi, name: testcontainers}]
+steps:
+  - add:
+      packages: [testcontainers]
+      with:
+        python/uv: [uv, add, --dev]
+        python/poetry: [poetry, add, --group, dev]
+        python/pdm: [pdm, add, -dG, dev]
+        python/pipenv: [pipenv, install, --dev]
+      services:
+        extras: true
+        rename: {mariadb: mysql}
+    why: the tests then start {services} themselves, in a throwaway container, instead of needing one already running

@@ -1,0 +1,24 @@
+# pnpm's cooldown (typescript/pnpm/release-age: pnpm-workspace.yaml's minimumReleaseAge, in
+# minutes, read from pnpm 10.16), and a pnpm-lock.yaml where there is none
+# (typescript/pnpm/lock-sync).
+id: typescript/pnpm/setup
+name: pnpm
+order: 20
+steps:
+  - when: {rules: [typescript/pnpm/release-age]}
+    lines:
+      file: pnpm-workspace.yaml
+      groups:
+        - add: ["minimumReleaseAge: 10080 # 7 days"]
+          unless: '(?m)^minimumReleaseAge[ \t]*:'
+    what: add pnpm's cooldown to {files}
+    why: pnpm then installs only versions published at least 7 days ago
+    added: "minimumReleaseAge: 10080"
+  - when:
+      rules: [typescript/pnpm/lock-sync]
+      files: [package.json]
+      absent: [pnpm-lock.yaml]
+    tool: {name: pnpm, op: lock, shown: pnpm install --lockfile-only}
+    what: create pnpm-lock.yaml with `pnpm install --lockfile-only`
+    done: pnpm-lock.yaml created
+    failed: run it yourself once package.json resolves

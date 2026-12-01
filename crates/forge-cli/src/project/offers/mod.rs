@@ -1,0 +1,855 @@
+//! The setup `forge apply` offers a project (§3.5), as the active packs' offers
+//! (`<pack>/offers/<name>.yaml`, [`forge_packs::offer`]) and the project's own
+//! (`.forge/offers/`), less those `forge.yaml` disables. This is only the engine: it judges
+//! each offer's conditions, makes its steps' edits (generic forms: [`edits`]; the two named
+//! operations, pytest's settings and the JavaScript test runners' configs: [`named`]), shows
+//! them as a diff, asks once (`--yes` accepts), then writes the edits and runs the commands in
+//! order, a failed command stopping the offer there. Declined, or without a terminal and
+//! without `--yes`, a setup offer is left for `forge status` to report ([`pending`]). The setup
+//! is the person's: the agent is never sent to add it (a change is held only to what it broke,
+//! §10.5); once there, the project's own tools enforce it and the rules keep the agent from
+//! turning it off.
+
+mod edits;
+mod named;
+
+use std::cell::OnceCell;
+use std::collections::{BTreeMap, BTreeSet};
+use std::io::IsTerminal;
+use std::path::Path;
+
+use forge_detect::facts::ProjectFacts;
+use forge_packs::model::{Ecosystem, Level};
+use forge_packs::offer::{self as def, OfferStage, OfferStep, OfferWhen};
+
+use super::io::{Error, confirm, show_diff, write_text};
+use super::{Ctx, Flags};
+
+/// What one offer does, in order; a command that fails stops it there.
+pub enum Step {
+    /// A file written: `added` says what for the person (none: the file is created).
+    Write {
+        file: String,
+        before: Option<String>,
+        after: String,
+        added: Option<String>,
+        /// What it says once written, in place of `added`'s text.
+        done: Option<String>,
+    },
+    /// A command run in the project; it says what it did, that there was nothing to do, or why
+    /// it failed.
+    Run(Box<dyn Fn(&Path) -> Ran>),
+}
+
+pub enum Ran {
+    Done(String),
+    Nothing,
+    Failed(String),
+}
+
+/// An offer made here: its texts rendered, its steps ready.
+pub struct Offer {
+    /// Whose setup (`uv`, `npm`, `pytest`, `test runner`).
+    pub name: String,
+    /// What it does, as the question and `forge status` say it.
+    pub what: String,
+    /// Why, in the question: what fails loudly once it is there.
+    pub why: Option<String>,
+    pub steps: Vec<Step>,
+    texts: def::OfferTexts,
+    /// Placeholders of its texts (`{from}`).
+    vars: BTreeMap<&'static str, String>,
+}
+
+/// What one step contributes: the `what` texts (each with the files its `{files}` names),
+/// reasons and steps.
+#[derive(Default)]
+pub(super) struct Part {
+    pub what: Vec<(String, Vec<String>)>,
+    pub why: Vec<String>,
+    pub steps: Vec<Step>,
+    pub vars: BTreeMap<&'static str, String>,
+}
+
+impl Part {
+    fn edits(&self) -> bool {
+        self.steps.iter().any(|s| matches!(s, Step::Write { .. }))
+    }
+}
+
+/// The setup offers for this project, in the order apply asks them.
+pub fn offers(ctx: &Ctx) -> Vec<Offer> {
+    offers_of(ctx, OfferStage::Setup)
+}
+
+fn offers_of(ctx: &Ctx, stage: OfferStage) -> Vec<Offer> {
+    if ctx.level != Level::Project {
+        return Vec::new();
+    }
+    let disabled: Vec<&str> = ctx
+        .config
+        .iter()
+        .flat_map(|c| c.disable.iter().flatten())
+        .map(|d| d.id.as_str())
+        .collect();
+    let active: Vec<&str> = ctx.plan.packs.iter().map(|p| p.id.as_str()).collect();
+    let env = Env::new(ctx);
+    ctx.set
+        .select_offers(&active, ctx.level)
+        .into_iter()
+        .filter(|o| o.stage == stage && !disabled.contains(&o.id.as_str()))
+        .filter_map(|o| build(&env, o))
+        .collect()
+}
+
+/// The tool whose config `file` an active offer writes (a `tool_config` step), for `forge init`.
+pub fn tool_config_of(ctx: &Ctx, file: &str) -> Option<String> {
+    let active: Vec<&str> = ctx.plan.packs.iter().map(|p| p.id.as_str()).collect();
+    ctx.set
+        .select_offers(&active, ctx.level)
+        .into_iter()
+        .flat_map(|o| &o.steps)
+        .filter_map(|s| s.tool_config.as_ref())
+        .find(|t| t.file == file)
+        .map(|t| t.tool.clone())
+}
+
+/// What `forge status` reports: each setup offer still open, `<name>: <what>`.
+pub fn pending(ctx: &Ctx) -> Vec<String> {
+    offers(ctx)
+        .into_iter()
+        .map(|o| format!("{}: {}", o.name, o.what))
+        .collect()
+}
+
+/// Asks each setup offer and makes the accepted ones.
+pub fn ask(ctx: &Ctx, flags: &Flags) -> Result<(), Error> {
+    for o in offers(ctx) {
+        make(ctx, flags, o)?;
+    }
+    Ok(())
+}
+
+/// Asks the offers whose files change the plan (`stage: plan`), before it is written; whether
+/// one was made.
+pub fn ask_plan(ctx: &Ctx, flags: &Flags) -> Result<bool, Error> {
+    if flags.dry_run {
+        return Ok(false);
+    }
+    let mut made = false;
+    for o in offers_of(ctx, OfferStage::Plan) {
+        made |= make(ctx, flags, o)?;
+    }
+    Ok(made)
+}
+
+/// `{name}` placeholders replaced.
+fn render(t: &str, vars: &BTreeMap<&'static str, String>) -> String {
+    let mut out = t.to_string();
+    for (k, v) in vars {
+        out = out.replace(&format!("{{{k}}}"), v);
+    }
+    out
+}
+
+/// Whether it made any step.
+fn make(ctx: &Ctx, flags: &Flags, o: Offer) -> Result<bool, Error> {
+    let mut vars = o.vars.clone();
+    vars.insert("name", o.name.clone());
+    vars.insert("what", o.what.clone());
+    vars.insert("why", o.why.clone().unwrap_or_default());
+    if !flags.yes && !std::io::stdin().is_terminal() {
+        let t = o
+            .texts
+            .incomplete
+            .as_deref()
+            .unwrap_or("the project's {name} setup is incomplete; re-run with --yes to {what}");
+        println!("forge: {}", render(t, &vars));
+        return Ok(false);
+    }
+    for s in &o.steps {
+        if let Step::Write {
+            file,
+            before,
+            after,
+            ..
+        } = s
+        {
+            show_diff(before.as_deref(), Some(after), file);
+        }
+    }
+    let question = match (&o.texts.ask, &o.why) {
+        (Some(t), _) => render(t, &vars),
+        (None, Some(w)) => format!("{} ({w})?", o.what),
+        (None, None) => format!("{}?", o.what),
+    };
+    if !confirm(&question, flags.yes)? {
+        return Ok(false);
+    }
+    let mut done = Vec::new();
+    for s in &o.steps {
+        match s {
+            Step::Write {
+                file,
+                after,
+                added,
+                done: said,
+                ..
+            } => {
+                write_text(&ctx.base.join(file), after, false)?;
+                done.push(match (said, added) {
+                    (Some(d), _) => render(d, &vars),
+                    (None, None) => format!("{file} created"),
+                    (None, Some(a)) => format!("{file}: added {a}"),
+                });
+            }
+            Step::Run(run) => match run(&ctx.base) {
+                Ran::Done(d) => done.push(d),
+                Ran::Nothing => {}
+                Ran::Failed(why) => {
+                    println!("forge: {why}");
+                    break;
+                }
+            },
+        }
+    }
+    if !done.is_empty() {
+        vars.insert("done", done.join(", "));
+        let t = o
+            .texts
+            .done
+            .as_deref()
+            .unwrap_or("{done}; commit them with Forge's files");
+        println!("forge: {}", render(t, &vars));
+    }
+    Ok(!done.is_empty())
+}
+
+/// A list for the person: `a`, `a and b`, `a, b and c`.
+pub(super) fn and(items: &[String]) -> String {
+    match items {
+        [] => String::new(),
+        [a] => a.clone(),
+        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
+    }
+}
+
+/// The repository as the offers read it, each part read once.
+pub(super) struct Env<'a> {
+    pub ctx: &'a Ctx,
+    facts: OnceCell<Option<ProjectFacts>>,
+    files: OnceCell<Vec<String>>,
+    services: OnceCell<Vec<forge_detect::compose::ComposeService>>,
+}
+
+impl<'a> Env<'a> {
+    fn new(ctx: &'a Ctx) -> Env<'a> {
+        Env {
+            ctx,
+            facts: OnceCell::new(),
+            files: OnceCell::new(),
+            services: OnceCell::new(),
+        }
+    }
+
+    pub fn base(&self) -> &Path {
+        &self.ctx.base
+    }
+
+    pub fn read(&self, f: &str) -> Option<String> {
+        std::fs::read_to_string(self.ctx.base.join(f)).ok()
+    }
+
+    pub fn rule_active(&self, id: &str) -> bool {
+        self.ctx.plan.active.iter().any(|st| st.rule.id == id)
+    }
+
+    pub fn pack_active(&self, id: &str) -> bool {
+        self.ctx.plan.packs.iter().any(|p| p.id == id)
+    }
+
+    fn files(&self) -> &[String] {
+        self.files
+            .get_or_init(|| forge_detect::list_repo_files(&self.ctx.base))
+    }
+
+    fn facts(&self) -> Option<&ProjectFacts> {
+        self.facts
+            .get_or_init(|| {
+                forge_detect::facts::read_project_facts(&self.ctx.base, self.files()).ok()
+            })
+            .as_ref()
+    }
+
+    /// The dependencies the root declares in an ecosystem: name → version.
+    pub fn declared(&self, eco: Ecosystem) -> forge_detect::deps::Deps {
+        self.facts()
+            .map(|f| match eco {
+                Ecosystem::Npm => f.root.npm.clone(),
+                Ecosystem::Pypi => f.root.pypi.clone(),
+            })
+            .unwrap_or_default()
+    }
+
+    /// The Compose services the code depends on, less those `forge.yaml` says are not.
+    pub fn services(&self) -> &[forge_detect::compose::ComposeService] {
+        self.services.get_or_init(|| {
+            let not: Vec<String> = self
+                .ctx
+                .config
+                .as_ref()
+                .and_then(|c| c.docker.as_ref())
+                .and_then(|d| d.compose.as_ref())
+                .and_then(|c| c.not_dependencies.clone())
+                .unwrap_or_default();
+            forge_detect::compose::dependency_services(&self.ctx.base, &not)
+        })
+    }
+
+    /// The repository's files of a role, as the active rules see it.
+    pub fn role_files(&self, role: &str) -> Vec<String> {
+        use forge_packs::glob::glob_to_regex;
+        let Some(globs) = self.ctx.plan.role_globs.get(role) else {
+            return Vec::new();
+        };
+        let (exc, inc): (Vec<_>, Vec<_>) = globs.iter().partition(|g| g.starts_with('!'));
+        let inc: Vec<_> = inc.iter().map(|g| glob_to_regex(g)).collect();
+        let exc: Vec<_> = exc.iter().map(|g| glob_to_regex(&g[1..])).collect();
+        self.files()
+            .iter()
+            .filter(|f| {
+                inc.iter().any(|re| re.is_match(f).unwrap_or(false))
+                    && !exc.iter().any(|re| re.is_match(f).unwrap_or(false))
+            })
+            .cloned()
+            .collect()
+    }
+
+    /// The command of the first active pack of `with`.
+    pub fn command(&self, with: &indexmap::IndexMap<String, Vec<String>>) -> Option<Vec<String>> {
+        with.iter()
+            .find(|(pack, _)| self.pack_active(pack))
+            .map(|(_, argv)| argv.clone())
+    }
+
+    /// Whether every condition holds; `made`: the earlier steps that make an edit.
+    fn holds(&self, w: Option<&OfferWhen>, made: &[&str]) -> bool {
+        let Some(w) = w else { return true };
+        let base = &self.ctx.base;
+        (w.rules.is_empty() || w.rules.iter().any(|r| self.rule_active(r)))
+            && (w.packs.is_empty() || w.packs.iter().any(|p| self.pack_active(p)))
+            && w.files.iter().all(|f| base.join(f).is_file())
+            && (w.any_files.is_empty() || w.any_files.iter().any(|f| base.join(f).is_file()))
+            && !w.absent.iter().any(|f| base.join(f).exists())
+            && w.after.iter().all(|a| made.contains(&a.as_str()))
+            && (w.roles.is_empty() || w.roles.iter().any(|r| !self.role_files(r).is_empty()))
+            && (!w.services || !self.services().is_empty())
+            && w.unconfigured.as_ref().is_none_or(|tool| {
+                forge_check::adapters::Adapters::of(base)
+                    .get(tool)
+                    .is_some_and(|a| !forge_detect::place::configures(&a, base, base))
+            })
+            && (w.facts.is_empty()
+                || self.facts().is_some_and(|f| {
+                    w.facts.iter().all(|(name, want)| {
+                        f.root
+                            .fact(name)
+                            .is_some_and(|v| want.as_slice().iter().any(|x| x == v))
+                    })
+                }))
+            && w.lacks.iter().all(|d| {
+                let name = match d.ecosystem {
+                    Ecosystem::Pypi => forge_detect::deps::norm_py(&d.name),
+                    Ecosystem::Npm => d.name.clone(),
+                };
+                !self.declared(d.ecosystem).contains_key(&name)
+            })
+            && w.pins.as_ref().is_none_or(|p| self.pins(p))
+    }
+
+    /// Whether the root's manifest pins the package manager in the range.
+    fn pins(&self, p: &def::Pins) -> bool {
+        use forge_packs::ecosystem::{At, Cond};
+        let Ok(data) = forge_packs::ecosystem::of(&self.ctx.base) else {
+            return false;
+        };
+        let own = self
+            .facts()
+            .map(|f| f.root.files.clone())
+            .unwrap_or_default();
+        let base = &self.ctx.base;
+        let dir = forge_detect::signals::DirCtx::new(&data, base, base, &own);
+        let cond = Cond {
+            pin: Some(p.name.clone()),
+            version: p.version.clone(),
+            ..Cond::default()
+        };
+        dir.holds(&cond, &[At::Root])
+    }
+}
+
+/// The offer `o` makes here, when its conditions hold and one of its steps has something to do.
+fn build(env: &Env, o: &def::Offer) -> Option<Offer> {
+    if !env.holds(o.when.as_ref(), &[]) {
+        return None;
+    }
+    let mut parts: Vec<Part> = Vec::new();
+    let mut made: Vec<&str> = Vec::new();
+    for s in &o.steps {
+        if !env.holds(s.when.as_ref(), &made) {
+            continue;
+        }
+        let Some(part) = step(env, o, s) else {
+            continue;
+        };
+        if part.edits()
+            && let Some(id) = &s.id
+        {
+            made.push(id);
+        }
+        parts.push(part);
+    }
+    if parts.iter().all(|p| p.steps.is_empty()) {
+        return None;
+    }
+    // each `what` once, in order, `{files}` naming the files of every step that has it
+    let mut whats: Vec<(String, Vec<String>)> = Vec::new();
+    let mut whys: Vec<String> = Vec::new();
+    let mut vars = BTreeMap::new();
+    let mut steps = Vec::new();
+    for p in parts {
+        for (w, files) in p.what {
+            match whats.iter_mut().find(|(t, _)| *t == w) {
+                Some((_, fs)) => fs.extend(files),
+                None => whats.push((w, files)),
+            }
+        }
+        for w in p.why {
+            if !whys.contains(&w) {
+                whys.push(w);
+            }
+        }
+        vars.extend(p.vars);
+        steps.extend(p.steps);
+    }
+    if env.services().iter().next().is_some() {
+        let names: Vec<String> = env.services().iter().map(|s| s.name.clone()).collect();
+        vars.insert("services", and(&names));
+    }
+    let what: Vec<String> = whats
+        .into_iter()
+        .map(|(t, files)| render(&t.replace("{files}", &and(&files)), &vars))
+        .collect();
+    // the offer's reason: its template with the steps' (one without `{why}` stands alone)
+    let why = match &o.why {
+        Some(t) if !whys.is_empty() || !t.contains("{why}") => {
+            Some(render(&t.replace("{why}", &and(&whys)), &vars))
+        }
+        None if !whys.is_empty() => Some(render(&and(&whys), &vars)),
+        _ => None,
+    };
+    Some(Offer {
+        name: o.name.clone(),
+        what: and(&what),
+        why,
+        steps,
+        texts: o.texts.clone().unwrap_or_default(),
+        vars,
+    })
+}
+
+/// A file write as one step's part: its `what` (`what_created` for a file it creates) and why.
+fn write_part(s: &OfferStep, file: &str, before: Option<String>, after: String) -> Part {
+    let created = before.is_none();
+    let what = match (&s.what_created, created) {
+        (Some(w), true) => Some(w),
+        _ => s.what.as_ref(),
+    };
+    let added = if created && s.what_created.is_some() {
+        None
+    } else {
+        s.added.clone()
+    };
+    Part {
+        what: what
+            .map(|w| (w.clone(), vec![file.to_string()]))
+            .into_iter()
+            .collect(),
+        why: s.why.iter().cloned().collect(),
+        steps: vec![Step::Write {
+            file: file.to_string(),
+            before,
+            after,
+            added,
+            done: s.done.clone(),
+        }],
+        vars: BTreeMap::new(),
+    }
+}
+
+/// A command's part: its `what` and why, and the step.
+fn run_part(s: &OfferStep, run: Box<dyn Fn(&Path) -> Ran>) -> Part {
+    Part {
+        what: s.what.iter().map(|w| (w.clone(), Vec::new())).collect(),
+        why: s.why.iter().cloned().collect(),
+        steps: vec![Step::Run(run)],
+        vars: BTreeMap::new(),
+    }
+}
+
+/// The part one step contributes, when it has something to do.
+fn step(env: &Env, o: &def::Offer, s: &OfferStep) -> Option<Part> {
+    let base = env.base();
+    if let Some(t) = &s.toml {
+        let before = env.read(&t.file);
+        if before.is_none() && base.join(&t.file).exists() {
+            return None;
+        }
+        let after = edits::toml_keys(before.as_deref().unwrap_or(""), &t.table, &t.keys)?;
+        return Some(write_part(s, &t.file, before, after));
+    }
+    if let Some(j) = &s.json {
+        let before = env.read(&j.file)?;
+        let after = edits::json_key(&before, &j.key, &j.value, &j.unless)?;
+        return Some(write_part(s, &j.file, Some(before), after));
+    }
+    if let Some(l) = &s.lines {
+        return lines_part(env, s, l);
+    }
+    if let Some(y) = &s.yaml_items {
+        let before = env.read(&y.file)?;
+        let after = edits::yaml_items(&before, &y.list, &y.key, &y.block)?;
+        return Some(write_part(s, &y.file, Some(before), after));
+    }
+    if let Some(t) = &s.template {
+        if base.join(&t.file).exists() {
+            return None;
+        }
+        let text = forge_packs::offer_file(o, base, &t.from)?;
+        return Some(write_part(
+            s,
+            &t.file,
+            None,
+            String::from_utf8_lossy(&text).into_owned(),
+        ));
+    }
+    if let Some(t) = &s.tool_config {
+        let (pack, text) = super::apply::tool_config_file(env.ctx, &t.tool, &t.file)?;
+        let mut part = write_part(s, &t.file, None, text);
+        part.vars.insert("from", pack);
+        return Some(part);
+    }
+    if let Some(argv) = &s.run {
+        let argv = argv.clone();
+        let done = s.done.clone();
+        let failed = s.failed.clone();
+        return Some(run_part(
+            s,
+            Box::new(move |dir| match command(&argv, dir) {
+                Ok(()) => done.clone().map_or(Ran::Nothing, Ran::Done),
+                Err(e) => Ran::Failed(with_failed(e, failed.as_deref())),
+            }),
+        ));
+    }
+    if let Some(t) = &s.tool {
+        return Some(run_part(s, tool_run(t, s)));
+    }
+    if let Some(f) = &s.delete {
+        let f = f.clone();
+        let done = s.done.clone().unwrap_or_else(|| format!("{f} deleted"));
+        return Some(run_part(
+            s,
+            Box::new(move |dir| {
+                let p = dir.join(&f);
+                if !p.exists() {
+                    return Ran::Nothing;
+                }
+                match std::fs::remove_file(&p) {
+                    Ok(()) => Ran::Done(done.clone()),
+                    Err(_) => Ran::Failed(format!("{f} could not be deleted; delete it yourself")),
+                }
+            }),
+        ));
+    }
+    if let Some(a) = &s.add {
+        let cmd = env.command(&a.with)?;
+        let specs = packages(env, a);
+        return Some(add_part(s, &cmd, &specs, s.failed.as_deref()));
+    }
+    if let Some(p) = &s.pytest {
+        return named::pytest(env, s, p);
+    }
+    if let Some(t) = &s.test_runners {
+        return named::test_runners(env, o, s, t);
+    }
+    None
+}
+
+/// `lines`, on its file or on each file of a role's.
+fn lines_part(env: &Env, s: &OfferStep, l: &def::Lines) -> Option<Part> {
+    let base = env.base();
+    let targets: BTreeSet<String> = match (&l.file, &l.per) {
+        (Some(f), _) => [f.clone()].into(),
+        (None, Some(per)) => env
+            .role_files(&per.role)
+            .into_iter()
+            .map(|path| {
+                let dir = path
+                    .rsplit_once('/')
+                    .map_or(String::new(), |(d, _)| format!("{d}/"));
+                per.first
+                    .iter()
+                    .map(|t| t.replace("{path}", &path).replace("{dir}", &dir))
+                    .find(|c| base.join(c).is_file())
+                    .unwrap_or_else(|| per.otherwise.clone())
+            })
+            .collect(),
+        (None, None) => return None,
+    };
+    let mut parts: Vec<Part> = Vec::new();
+    for file in targets {
+        let before = env.read(&file);
+        if before.is_none() && base.join(&file).exists() {
+            continue;
+        }
+        let Some(after) = edits::lines(before.as_deref(), l) else {
+            continue;
+        };
+        parts.push(write_part(s, &file, before, after));
+    }
+    if parts.is_empty() {
+        return None;
+    }
+    // one file it creates is said so; several files, as one edit
+    let created_one = parts.len() == 1
+        && parts[0]
+            .steps
+            .iter()
+            .any(|st| matches!(st, Step::Write { before: None, .. }));
+    let mut out = Part::default();
+    let files: Vec<String> = parts
+        .iter()
+        .flat_map(|p| p.what.iter().flat_map(|(_, f)| f.clone()))
+        .collect();
+    let what = if created_one {
+        s.what_created.as_ref().or(s.what.as_ref())
+    } else {
+        s.what.as_ref()
+    };
+    out.what = what.map(|w| (w.clone(), files)).into_iter().collect();
+    out.why = s.why.iter().cloned().collect();
+    out.steps = parts.into_iter().flat_map(|p| p.steps).collect();
+    Some(out)
+}
+
+/// The packages an `add` gives its command: each package, with the Compose dependency
+/// services' Testcontainers modules as extras of the first, or as packages of their own.
+fn packages(env: &Env, a: &def::AddDeps) -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = a
+        .packages
+        .iter()
+        .map(|p| (p.name().to_string(), p.spec().to_string()))
+        .collect();
+    let Some(m) = &a.services else { return out };
+    let kinds: BTreeSet<&str> = env
+        .services()
+        .iter()
+        .filter_map(|s| forge_detect::compose::service_kind(&s.image))
+        .collect();
+    let modules: Vec<String> = kinds
+        .iter()
+        .filter(|k| !m.skip.iter().any(|s| s == *k))
+        .map(|k| m.rename.get(*k).cloned().unwrap_or_else(|| k.to_string()))
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    if m.extras
+        && !modules.is_empty()
+        && let Some(first) = out.first_mut()
+    {
+        let with = format!("{}[{}]", first.0, modules.join(","));
+        *first = (with.clone(), with);
+    }
+    if let Some(t) = &m.package {
+        // in the services' order, as Testcontainers names its packages
+        for k in kinds.iter().filter(|k| !m.skip.iter().any(|s| s == *k)) {
+            let module = m.rename.get(*k).cloned().unwrap_or_else(|| k.to_string());
+            let p = t.replace("{module}", &module);
+            out.push((p.clone(), p));
+        }
+    }
+    out
+}
+
+/// Dependencies added with the package manager's command: `add <names> with `<command>``,
+/// done `<names> added`.
+pub(super) fn add_part(
+    s: &OfferStep,
+    cmd: &[String],
+    packages: &[(String, String)],
+    failed: Option<&str>,
+) -> Part {
+    let names: Vec<String> = packages.iter().map(|(n, _)| n.clone()).collect();
+    let list = and(&names);
+    let mut argv = cmd.to_vec();
+    argv.extend(packages.iter().map(|(_, spec)| spec.clone()));
+    let done = format!("{list} added");
+    let failed = failed.map(str::to_owned);
+    Part {
+        what: vec![(format!("add {list} with `{}`", cmd.join(" ")), Vec::new())],
+        why: s.why.iter().cloned().collect(),
+        steps: vec![Step::Run(Box::new(move |dir| match command(&argv, dir) {
+            Ok(()) => Ran::Done(done.clone()),
+            Err(e) => Ran::Failed(with_failed(e, failed.as_deref())),
+        }))],
+        vars: BTreeMap::new(),
+    }
+}
+
+fn with_failed(e: String, failed: Option<&str>) -> String {
+    match failed {
+        Some(f) => format!("{e}; {f}"),
+        None => e,
+    }
+}
+
+/// A command run in the project; its last stderr line on failure.
+fn command(argv: &[String], dir: &Path) -> Result<(), String> {
+    let shown = argv.join(" ");
+    match std::process::Command::new(&argv[0])
+        .args(&argv[1..])
+        .current_dir(dir)
+        .stdin(std::process::Stdio::null())
+        .output()
+    {
+        Ok(o) if o.status.success() => Ok(()),
+        Ok(o) => {
+            let err = String::from_utf8_lossy(&o.stderr);
+            Err(format!("`{shown}` failed ({})", last_line(&err)))
+        }
+        Err(e) => Err(format!("`{shown}` could not run ({e})")),
+    }
+}
+
+fn last_line(text: &str) -> String {
+    text.lines()
+        .rev()
+        .find(|l| !l.trim().is_empty())
+        .unwrap_or("")
+        .trim()
+        .to_string()
+}
+
+/// An adapter's operation as a step: after its `check` failed when it has one, done when it
+/// exits 0 (and wrote `creates`). `{file}` in `done`: the first of the step's `any_files` that
+/// exists afterwards.
+fn tool_run(t: &def::ToolOp, s: &OfferStep) -> Box<dyn Fn(&Path) -> Ran> {
+    use forge_check::builtins::{AdapterTools, BuiltinTools, ToolRun};
+    let t = t.clone();
+    let done = s.done.clone();
+    let failed = s.failed.clone();
+    let any_files: Vec<String> = s.when.iter().flat_map(|w| w.any_files.clone()).collect();
+    Box::new(move |base| {
+        let tools = AdapterTools::new(
+            crate::provisioning::builtin_tools(),
+            forge_tools::lock_pins(),
+        );
+        if let Some(check) = &t.check
+            && !matches!(tools.run(base, base, &t.name, check, &[]), ToolRun::Ran(o) if o.status != 0)
+        {
+            return Ran::Nothing;
+        }
+        match tools.run(base, base, &t.name, &t.op, &[]) {
+            ToolRun::Ran(o)
+                if o.status == 0 && t.creates.as_ref().is_none_or(|c| base.join(c).is_file()) =>
+            {
+                let file = any_files
+                    .iter()
+                    .find(|f| base.join(f).is_file())
+                    .cloned()
+                    .unwrap_or_default();
+                done.as_ref()
+                    .map_or(Ran::Nothing, |d| Ran::Done(d.replace("{file}", &file)))
+            }
+            ToolRun::Ran(o) => {
+                let why = if t.error_lines {
+                    o.stderr
+                        .lines()
+                        .chain(o.stdout.lines())
+                        .rev()
+                        .find(|l| l.trim_start().starts_with("error"))
+                        .map(|l| l.trim().to_string())
+                        .unwrap_or_else(|| last_line(&o.stderr))
+                } else {
+                    last_line(&o.stderr)
+                };
+                Ran::Failed(with_failed(
+                    format!("`{}` failed ({why})", t.shown),
+                    failed.as_deref(),
+                ))
+            }
+            ToolRun::Missing(why) | ToolRun::Unsupported(why) => Ran::Failed(format!(
+                "`{}` could not run ({why}); run it yourself",
+                t.shown
+            )),
+        }
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::edits;
+
+    /// A built-in offer's step, by offer id and step index.
+    fn step(id: &str, i: usize) -> forge_packs::offer::OfferStep {
+        let set = forge_packs::load_builtin(forge_packs::Options::default()).unwrap();
+        set.packs
+            .values()
+            .flat_map(|p| &p.offers)
+            .find(|o| o.id == id)
+            .unwrap_or_else(|| panic!("{id}"))
+            .steps[i]
+            .clone()
+    }
+
+    // The package managers' cooldowns, as their offers declare them, through the generic edits.
+    #[test]
+    fn the_cooldown_offers_add_only_what_is_missing() {
+        let npmrc = step("typescript/npm/setup", 0).lines.unwrap();
+        assert_eq!(edits::lines(None, &npmrc).unwrap(), "min-release-age=7\n");
+        assert!(edits::lines(Some("min-release-age=1"), &npmrc).is_none());
+        let engine = step("typescript/npm/setup", 1).json.unwrap();
+        let add = |t: &str| edits::json_key(t, &engine.key, &engine.value, &engine.unless);
+        assert_eq!(
+            add("{\n  \"name\": \"shop\"\n}\n").unwrap(),
+            "{\n  \"devEngines\": {\"packageManager\": {\"name\": \"npm\", \"version\": \">=11.10.0\", \"onFail\": \"warn\"}},\n  \"name\": \"shop\"\n}\n"
+        );
+        // a value the project set is kept
+        assert!(add("{\"packageManager\": \"npm@10.0.0\"}").is_none());
+        let pnpm = step("typescript/pnpm/setup", 0).lines.unwrap();
+        assert_eq!(
+            edits::lines(Some("packages:\n  - apps/*"), &pnpm).unwrap(),
+            "packages:\n  - apps/*\nminimumReleaseAge: 10080 # 7 days\n"
+        );
+        let yarn = step("typescript/yarn/setup", 0);
+        assert!(
+            yarn.when.unwrap().pins.is_some(),
+            "only where Yarn 4.10+ is pinned"
+        );
+        let yarn = yarn.lines.unwrap();
+        assert!(edits::lines(Some("npmMinimalAgeGate: 1d\n"), &yarn).is_none());
+        assert_eq!(
+            edits::lines(Some("nodeLinker: pnp\n"), &yarn).unwrap(),
+            "nodeLinker: pnp\nnpmMinimalAgeGate: 10080 # 7 days\n"
+        );
+        let bun = step("typescript/bun/setup", 0).toml.unwrap();
+        assert_eq!(
+            edits::toml_keys("[install]\nexact = true\n", &bun.table, &bun.keys).unwrap(),
+            "[install]\nminimumReleaseAge = 604800 # 7 days\nexact = true\n"
+        );
+        assert_eq!(
+            edits::toml_keys("", &bun.table, &bun.keys).unwrap(),
+            "[install]\nminimumReleaseAge = 604800 # 7 days\n"
+        );
+    }
+}

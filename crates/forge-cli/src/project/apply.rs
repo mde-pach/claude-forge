@@ -1,7 +1,5 @@
 //! `forge apply`, `forge diff` and `forge init`.
 
-use std::io::IsTerminal;
-
 use forge_packs::model::{Level, PackSource};
 use forge_render::changes::{Changes, line_diff};
 use forge_render::plan::display_path;
@@ -155,7 +153,7 @@ pub fn apply(flags: &Flags, probe: &dyn ToolProbe) -> Result<u8, Error> {
         println!("forge: {file} (this machine's settings, not committed):");
         show_diff(Some(&s.before), s.after.as_deref(), &file);
     }
-    if offer_ruff_config(&ctx, flags)? {
+    if offers::ask_plan(&ctx, flags)? {
         ctx = context(flags)?;
         ch = ctx.changes()?;
     }
@@ -187,49 +185,6 @@ pub fn apply(flags: &Flags, probe: &dyn ToolProbe) -> Result<u8, Error> {
     }
     report(&ctx, probe);
     Ok(0)
-}
-
-/// Offers a ruff config of the project's where the Python checks run and the project has none:
-/// Forge's own ruff only lints such a project (§11.2); with the project's config, ruff also
-/// formats it and applies its safe fixes after an edit. The config is the active pack's `init/`
-/// template, as `forge init` writes it. Without a terminal and without `--yes`, it is left to the
-/// person. Returns whether it was created (the plan changes: ruff is configured).
-fn offer_ruff_config(ctx: &Ctx, flags: &Flags) -> Result<bool, Error> {
-    const RUFF: &str = "ruff.toml";
-    let active = |id: &str| ctx.plan.active.iter().any(|st| st.rule.id == id);
-    if ctx.level != Level::Project
-        || flags.dry_run
-        || !(active("python/lint") || active("python/format"))
-        || forge_check::adapters::Adapters::of(&ctx.base)
-            .get("ruff")
-            .is_none_or(|a| forge_detect::place::configures(&a, &ctx.base, &ctx.base))
-    {
-        return Ok(false);
-    }
-    let template = ctx.plan.packs.iter().find_map(|pk| {
-        let pack = &ctx.set.packs[&pk.id];
-        let dir = pack.init_dir.as_ref()?;
-        init_files(pack.source, &ctx.base, dir)
-            .into_iter()
-            .find(|(rel, _)| rel == RUFF)
-            .map(|(_, bytes)| (pk.id.clone(), bytes))
-    });
-    let Some((pack, bytes)) = template else {
-        return Ok(false);
-    };
-    let what = "the project does not configure ruff, so Forge's ruff lints its Python files but does not format them or apply safe fixes";
-    if !flags.yes && !std::io::stdin().is_terminal() {
-        println!("forge: {what}; re-run with --yes to create {RUFF}");
-        return Ok(false);
-    }
-    if !confirm(&format!("{what}; create {RUFF} (from {pack})?"), flags.yes)? {
-        return Ok(false);
-    }
-    let template = String::from_utf8_lossy(&bytes).into_owned();
-    let text = ruff_file(ctx, &template).unwrap_or(template);
-    write_text(&ctx.base.join(RUFF), &text, false)?;
-    println!("forge: created {RUFF} (from {pack}); commit it with Forge's files");
-    Ok(true)
 }
 
 /// Installs the tools the lock pins that this setup uses: uv (Forge's PATH directory for the
@@ -464,11 +419,7 @@ pub fn init(flags: &Flags, probe: &dyn ToolProbe) -> Result<u8, Error> {
                 println!("forge: would create {rel} (from {})", pk.id);
             } else {
                 let text = String::from_utf8_lossy(&bytes).into_owned();
-                let text = if rel == "ruff.toml" {
-                    ruff_file(&ctx, &text).unwrap_or(text)
-                } else {
-                    text
-                };
+                let text = tool_file(&ctx, &rel, &text).unwrap_or(text);
                 let text = switch_offs(&rel, &text, &ctx).unwrap_or(text);
                 write_text(&dest, &text, false)?;
                 println!("forge: created {rel} (from {})", pk.id);
@@ -478,22 +429,49 @@ pub fn init(flags: &Flags, probe: &dyn ToolProbe) -> Result<u8, Error> {
     apply(flags, probe)
 }
 
-/// A ruff.toml from the pack's template with what the active `tool: ruff` targets' snippets need
-/// (the codes they expect, their settings), so every such rule is enforced by the file.
-fn ruff_file(ctx: &Ctx, template: &str) -> Option<String> {
+/// A config file of a tool's that an active offer writes (a `tool_config` step: `ruff.toml`,
+/// §3.5), as that offer writes it: with what the active `tool:` targets' snippets for the tool
+/// need (the codes they expect, their settings), so every such rule is enforced by the file.
+/// `None`: no offer writes it, or a template it cannot merge into.
+fn tool_file(ctx: &Ctx, rel: &str, template: &str) -> Option<String> {
+    let tool = offers::tool_config_of(ctx, rel)?;
+    let adapter = forge_check::adapters::Adapters::of(&ctx.base).get(&tool)?;
+    merged(ctx, &adapter, template)
+}
+
+fn merged(ctx: &Ctx, tool: &forge_packs::adapter::Adapter, template: &str) -> Option<String> {
     use forge_packs::model::Target;
-    let ruff = forge_check::adapters::Adapters::of(&ctx.base).get("ruff")?;
     let snippets: Vec<&str> = ctx
         .plan
         .active
         .iter()
         .flat_map(|st| st.rule.enforce.iter())
         .filter_map(|t| match t {
-            Target::Tool(t) if t.tool == ruff.tool => Some(t.snippet.as_str()),
+            Target::Tool(t) if t.tool == tool.tool => Some(t.snippet.as_str()),
             _ => None,
         })
         .collect();
-    forge_check::own_config::file_config(ruff.own_config.as_ref()?, template, snippets)
+    forge_check::own_config::file_config(tool.own_config.as_ref()?, template, snippets)
+}
+
+/// A tool's config file `file` for an offer (§3.5): the first active pack's `init/` template of
+/// that name, with the active rules' snippets for the tool merged in (as `forge init` writes
+/// it). The pack it came from, and the text.
+pub(super) fn tool_config_file(ctx: &Ctx, tool: &str, file: &str) -> Option<(String, String)> {
+    let (pack, bytes) = ctx.plan.packs.iter().find_map(|pk| {
+        let pack = &ctx.set.packs[&pk.id];
+        let dir = pack.init_dir.as_ref()?;
+        init_files(pack.source, &ctx.base, dir)
+            .into_iter()
+            .find(|(rel, _)| rel == file)
+            .map(|(_, bytes)| (pk.id.clone(), bytes))
+    })?;
+    let template = String::from_utf8_lossy(&bytes).into_owned();
+    let text = forge_check::adapters::Adapters::of(&ctx.base)
+        .get(tool)
+        .and_then(|a| merged(ctx, &a, &template))
+        .unwrap_or(template);
+    Some((pack, text))
 }
 
 /// The files of an `init/` directory: path below it → content, sorted.

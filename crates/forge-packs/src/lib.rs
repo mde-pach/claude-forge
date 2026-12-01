@@ -33,6 +33,7 @@ pub mod glob;
 pub mod lint;
 pub mod loader;
 pub mod model;
+pub mod offer;
 pub mod permission;
 pub mod roles;
 pub mod schema;
@@ -69,6 +70,7 @@ pub const LOCAL_PACKS_DIR: &str = ".forge/packs";
 pub const LOCAL_RULES_DIR: &str = ".forge/rules";
 pub const LOCAL_CAPABILITIES_DIR: &str = ".forge/capabilities";
 pub const LOCAL_ROLES_DIR: &str = ".forge/roles";
+pub const LOCAL_OFFERS_DIR: &str = ".forge/offers";
 
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Options<'a> {
@@ -92,10 +94,29 @@ pub struct PackSet {
     pub local_rules: Vec<Rule>,
     /// `.forge/capabilities/*.yaml`, by file name.
     pub local_capabilities: Vec<Capability>,
+    /// `.forge/offers/*.yaml`, by file name.
+    pub local_offers: Vec<offer::Offer>,
     /// Every file role, by name: every pack's (active or not), local ones replacing them.
     pub roles: RoleDefs,
     pub findings: Vec<Finding>,
     pub cache: CacheReport,
+}
+
+/// A file beside an offer's file (its template `name`): built in, or below `repo`.
+pub fn offer_file(o: &offer::Offer, repo: &Path, name: &str) -> Option<Vec<u8>> {
+    let dir = o.file.rsplit_once('/').map_or("", |(d, _)| d);
+    let path = if dir.is_empty() {
+        name.to_string()
+    } else {
+        format!("{dir}/{name}")
+    };
+    match o.origin {
+        model::Origin::Local => std::fs::read(repo.join(path)).ok(),
+        model::Origin::Pack if o.file.starts_with(LOCAL_PACKS_DIR) => {
+            std::fs::read(repo.join(path)).ok()
+        }
+        model::Origin::Pack => builtin_file(&path).map(<[u8]>::to_vec),
+    }
 }
 
 /// A built-in file (an `init/` file, a pack's data), by its path below `packs/`.
@@ -156,6 +177,8 @@ fn load_local_tree(
     let rules = Disk(repo.join(LOCAL_RULES_DIR));
     let caps = Disk(repo.join(LOCAL_CAPABILITIES_DIR));
     let roles = Disk(repo.join(LOCAL_ROLES_DIR));
+    let offers = Disk(repo.join(LOCAL_OFFERS_DIR));
+    let offers_prefix = format!("{LOCAL_OFFERS_DIR}/");
     let packs_prefix = format!("{LOCAL_PACKS_DIR}/");
     let rules_prefix = format!("{LOCAL_RULES_DIR}/");
     let caps_prefix = format!("{LOCAL_CAPABILITIES_DIR}/");
@@ -184,12 +207,19 @@ fn load_local_tree(
         shown: &roles_prefix,
         source: PackSource::Local,
     };
+    let offers_place = Place {
+        tree: &offers,
+        prefix: &offers_prefix,
+        shown: &offers_prefix,
+        source: PackSource::Local,
+    };
     let mut inputs = Vec::new();
     for (place, tree) in [
         (&packs_place, &packs as &dyn Tree),
         (&rules_place, &rules as &dyn Tree),
         (&caps_place, &caps as &dyn Tree),
         (&roles_place, &roles as &dyn Tree),
+        (&offers_place, &offers as &dyn Tree),
     ] {
         for f in tree.all_files() {
             let bytes = tree.read(&f).map_err(|e| LoadError {
@@ -216,6 +246,7 @@ fn load_local_tree(
         let caps = loader::load_capabilities_dir(&caps_place)?;
         loaded.capabilities = caps.capabilities;
         loaded.findings.extend(caps.findings);
+        loaded.offers = loader::load_offers_dir(&offers_place)?.offers;
         Ok(loaded)
     })
 }
@@ -274,6 +305,7 @@ pub fn load(repo: Option<&Path>, opts: Options) -> Result<PackSet, LoadError> {
         packs: builtin.packs,
         local_rules: Vec::new(),
         local_capabilities: Vec::new(),
+        local_offers: Vec::new(),
         roles,
         findings: builtin.findings,
         cache: CacheReport {
@@ -319,6 +351,7 @@ pub fn load(repo: Option<&Path>, opts: Options) -> Result<PackSet, LoadError> {
     }
     set.local_rules = local.rules;
     set.local_capabilities = local.capabilities;
+    set.local_offers = local.offers;
     set.findings.extend(local.findings);
     set.cache.local = Some(local_outcome);
     check_audited(&set, &adapters)?;
@@ -551,6 +584,43 @@ impl PackSet {
         let mut caps: Vec<&Capability> = by_id.into_values().collect();
         caps.sort_by(|a, b| a.id.cmp(&b.id));
         (caps, warnings)
+    }
+
+    /// The offers of the active packs (§3.5), with the local ones applied as local rules are:
+    /// one replaces the pack offer with its id, and is kept when its pack is active or is no
+    /// pack at all; one for a known pack that is not active is left out. Project level only.
+    /// In asking order (`order`, then id).
+    pub fn select_offers<'a>(&'a self, active: &[&str], level: Level) -> Vec<&'a offer::Offer> {
+        if level != Level::Project {
+            return Vec::new();
+        }
+        let mut by_id: IndexMap<&str, &offer::Offer> = IndexMap::new();
+        for id in active {
+            for o in self.packs.get(*id).into_iter().flat_map(|p| &p.offers) {
+                by_id.insert(&o.id, o);
+            }
+        }
+        for o in &self.local_offers {
+            if by_id.contains_key(o.id.as_str())
+                || !self.packs.contains_key(&o.pack)
+                || active.contains(&o.pack.as_str())
+            {
+                by_id.insert(&o.id, o);
+            }
+        }
+        let mut offers: Vec<&offer::Offer> = by_id.into_values().collect();
+        offers.sort_by(|a, b| a.order.cmp(&b.order).then_with(|| a.id.cmp(&b.id)));
+        offers
+    }
+
+    /// Whether `id` names an offer of `set` (a pack's, active or not, or a local one).
+    pub fn is_offer(&self, id: &str) -> bool {
+        self.local_offers.iter().any(|o| o.id == id)
+            || self
+                .packs
+                .values()
+                .flat_map(|p| &p.offers)
+                .any(|o| o.id == id)
     }
 
     /// Every capability by id, the local ones replacing pack ones (whatever is active).

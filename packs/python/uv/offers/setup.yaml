@@ -1,0 +1,31 @@
+# uv's cooldown in pyproject.toml (python/uv/exclude-newer), and a uv.lock that matches it
+# (python/uv/lock-sync): created by `uv lock`, or updated once the cooldown changed what resolves
+# (uv records it in the lock). Not where the project keeps uv's settings in uv.toml.
+id: python/uv/setup
+name: uv
+order: 10
+when:
+  files: [pyproject.toml]
+  absent: [uv.toml]
+steps:
+  - id: cooldown
+    when: {rules: [python/uv/exclude-newer]}
+    toml:
+      file: pyproject.toml
+      table: tool.uv
+      keys:
+        exclude-newer: '"7 days"'
+        required-version: '">=0.9.17"'
+    what: add uv's cooldown to pyproject.toml
+    why: uv then resolves only versions published at least 7 days ago
+    added: "[tool.uv] exclude-newer and required-version"
+  - when: {rules: [python/uv/lock-sync], absent: [uv.lock]}
+    run: [uv, lock, --quiet]
+    what: create uv.lock with `uv lock`
+    done: uv.lock created
+    failed: run it yourself once pyproject.toml resolves
+  - when: {rules: [python/uv/lock-sync], files: [uv.lock], after: [cooldown]}
+    run: [uv, lock, --quiet]
+    what: update uv.lock with `uv lock`
+    done: uv.lock updated
+    failed: run it yourself once pyproject.toml resolves

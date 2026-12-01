@@ -815,6 +815,29 @@ fn apply_adds_the_npm_cooldown() {
     assert!(s.read(".npmrc").is_none());
 }
 
+/// Yarn's cooldown is offered only where package.json pins Yarn 4.10 or later (the offer's `pins`),
+/// since an older Yarn rejects a setting it does not know.
+#[test]
+fn the_yarn_cooldown_needs_a_yarn_that_reads_it() {
+    for (pin, offered) in [("4.12.0", true), ("4.9.0", false)] {
+        let s = Sandbox::new(&[
+            (
+                "package.json",
+                &format!("{{\n  \"name\": \"shop\",\n  \"packageManager\": \"yarn@{pin}\"\n}}\n"),
+            ),
+            (".yarnrc.yml", "nodeLinker: node-modules\n"),
+            ("yarn.lock", "__metadata:\n  version: 8\n"),
+            ("tsconfig.json", "{}\n"),
+        ]);
+        let status = s.ok(&["status"]);
+        assert_eq!(
+            status.contains("  yarn: add yarn's cooldown to .yarnrc.yml\n"),
+            offered,
+            "{pin}: {status}"
+        );
+    }
+}
+
 /// apply offers pytest's setup where the pytest pack is active: the plugins that make hidden
 /// problems fail, added with the project's package manager (`uv add --dev`), and their settings
 /// with strict markers, settings and xfail in the file pytest reads. Without a terminal and
@@ -1155,6 +1178,63 @@ fn apply_offers_the_dependabot_cooldown() {
             .ends_with("      interval: \"weekly\"\n    cooldown:\n      default-days: 7\n")
     );
     assert!(s.ok(&["status"]).contains("Setup: complete"));
+}
+
+/// A project turns a pack's offer off with forge.yaml's `disable`, as a rule, and adds its own in
+/// `.forge/offers/` (§3.5): status lists it, apply makes it, and the next status has none open.
+#[test]
+fn a_project_disables_an_offer_and_adds_its_own() {
+    let s = Sandbox::new(&[
+        (
+            ".github/workflows/ci.yml",
+            "on: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n",
+        ),
+        (
+            ".github/dependabot.yml",
+            "version: 2\nupdates:\n  - package-ecosystem: \"github-actions\"\n    directory: \"/\"\n    schedule:\n      interval: \"weekly\"\n",
+        ),
+        (
+            "forge.yaml",
+            "forge: \"0.6\"\ndisable:\n  - id: github-actions/dependabot-cooldown\n    reason: Renovate proposes our updates\n",
+        ),
+        (
+            ".forge/offers/gitattributes.yaml",
+            "id: local/gitattributes\nname: git\norder: 1\nsteps:\n  - lines:\n      file: .gitattributes\n      groups: [{add: [\"* text=auto eol=lf\"]}]\n    what: normalize line endings in {files}\n    why: a diff then shows only what changed\n    added: \"* text=auto eol=lf\"\n",
+        ),
+    ]);
+    let status = s.ok(&["status"]);
+    assert!(
+        status.contains(
+            "Setup (forge apply offers it):\n  git: normalize line endings in .gitattributes\n"
+        ),
+        "{status}"
+    );
+    assert!(!status.contains("Dependabot"), "{status}");
+    let out = s.ok(&["apply", "--yes"]);
+    assert!(!out.contains("is not active here"), "{out}");
+    assert!(
+        out.contains(
+            "forge: .gitattributes: added * text=auto eol=lf; commit them with Forge's files"
+        ),
+        "{out}"
+    );
+    assert_eq!(s.read(".gitattributes").unwrap(), "* text=auto eol=lf\n");
+    assert!(
+        !s.read(".github/dependabot.yml")
+            .unwrap()
+            .contains("cooldown")
+    );
+    assert!(s.ok(&["status"]).contains("Setup: complete"));
+    // a local offer with a pack offer's id replaces it
+    s.write("forge.yaml", "forge: \"0.6\"\n");
+    s.write(
+        ".forge/offers/dependabot.yaml",
+        "id: github-actions/dependabot-cooldown\nname: Dependabot\norder: 60\nsteps:\n  - yaml_items: {file: .github/dependabot.yml, list: updates, key: cooldown, block: \"cooldown:\\n  default-days: 3\"}\n    what: add a 3-day cooldown to {files}\n    added: cooldown default-days 3\n",
+    );
+    assert!(
+        s.ok(&["status"])
+            .contains("  Dependabot: add a 3-day cooldown to .github/dependabot.yml\n")
+    );
 }
 
 /// Inside a Claude Code agent's command (`CLAUDECODE` set), Forge's command line refuses to run:

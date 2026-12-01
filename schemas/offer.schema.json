@@ -1,0 +1,935 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)+$"
+    },
+    "name": {
+      "type": "string",
+      "description": "Whose setup, for the person (`uv`, `test runner`).",
+      "minLength": 1
+    },
+    "order": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0,
+      "description": "The order apply asks the offers in (lower first; then by id)."
+    },
+    "stage": {
+      "$ref": "#/$defs/OfferStage"
+    },
+    "when": {
+      "$ref": "#/$defs/OfferWhen"
+    },
+    "why": {
+      "type": "string",
+      "description": "The reason in the question, with `{why}`: the applying steps' reasons. Without it, those\nreasons alone.",
+      "minLength": 1
+    },
+    "texts": {
+      "description": "What the person reads instead of the standard texts.",
+      "$ref": "#/$defs/OfferTexts"
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/OfferStep"
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "order",
+    "steps"
+  ],
+  "title": "offer",
+  "description": "One offer: its file as written plus what loading adds (file, hash, origin, pack).",
+  "$id": "forge:offer",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "OfferStage": {
+      "type": "string",
+      "enum": [
+        "setup",
+        "plan"
+      ],
+      "description": "When an offer is asked: after Forge's files are written (`setup`, the default, which\n`forge status` lists while it is open), or before they are planned (`plan`: what it writes\nchanges the plan, which is made again once it is accepted)."
+    },
+    "OfferWhen": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "One of these rules is active."
+        },
+        "packs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "One of these packs is active."
+        },
+        "facts": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/OneOrMany"
+          },
+          "description": "Every named fact of the root has the value (or one of the values)."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Each of these files exists."
+        },
+        "any_files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "One of these files exists."
+        },
+        "absent": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "None of these exists."
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The repository has files of one of these roles (§15.4)."
+        },
+        "lacks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DepName"
+          },
+          "description": "None of these dependencies is declared at the root."
+        },
+        "pins": {
+          "description": "The root's manifest pins this package manager, in this version range.",
+          "$ref": "#/$defs/Pins"
+        },
+        "services": {
+          "type": "boolean",
+          "description": "The root's Compose files run a service the code depends on (§5.3)."
+        },
+        "unconfigured": {
+          "type": "string",
+          "description": "The project does not configure this tool at its root (its adapter's `config`, §16)."
+        },
+        "after": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "(A step's.) Each of these earlier steps, by id, makes an edit."
+        }
+      },
+      "description": "Conditions on the repository and the plan, all holding. Paths are from the repository's\nroot."
+    },
+    "OneOrMany": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        }
+      ],
+      "description": "A value or a non-empty list of them, kept in the shape it was written."
+    },
+    "DepName": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ecosystem": {
+          "$ref": "#/$defs/Ecosystem"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "ecosystem",
+        "name"
+      ]
+    },
+    "Ecosystem": {
+      "type": "string",
+      "enum": [
+        "pypi",
+        "npm"
+      ]
+    },
+    "Pins": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "OfferTexts": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ask": {
+          "type": "string"
+        },
+        "incomplete": {
+          "type": "string"
+        },
+        "done": {
+          "type": "string"
+        }
+      },
+      "description": "The standard texts' replacements: `ask` (the question, `{what}`, `{why}`), `incomplete`\n(without a terminal and without `--yes`), `done` (accepted: `{done}`, what the steps did)."
+    },
+    "OfferStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "For a later step's `when.after`."
+        },
+        "when": {
+          "$ref": "#/$defs/OfferWhen"
+        },
+        "toml": {
+          "$ref": "#/$defs/TomlKeys"
+        },
+        "json": {
+          "$ref": "#/$defs/JsonKey"
+        },
+        "lines": {
+          "$ref": "#/$defs/Lines"
+        },
+        "yaml_items": {
+          "$ref": "#/$defs/YamlItems"
+        },
+        "template": {
+          "$ref": "#/$defs/Template"
+        },
+        "tool_config": {
+          "$ref": "#/$defs/ToolConfig"
+        },
+        "run": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "A command run in the repository (found on PATH).",
+          "minItems": 1
+        },
+        "tool": {
+          "$ref": "#/$defs/ToolOp"
+        },
+        "delete": {
+          "type": "string",
+          "description": "A file deleted, when it exists."
+        },
+        "add": {
+          "$ref": "#/$defs/AddDeps"
+        },
+        "pytest": {
+          "$ref": "#/$defs/PytestOp"
+        },
+        "test_runners": {
+          "$ref": "#/$defs/TestRunnersOp"
+        },
+        "what": {
+          "type": "string",
+          "description": "What it does, in the question and `forge status` (steps with the same `what` are said\nonce, `{files}` naming all their files)."
+        },
+        "what_created": {
+          "type": "string",
+          "description": "`what` when the step creates its only file."
+        },
+        "why": {
+          "type": "string",
+          "description": "Why, in the question."
+        },
+        "added": {
+          "type": "string",
+          "description": "An edit: what it added, as `<file>: added <added>` (none: `<file> created`)."
+        },
+        "done": {
+          "type": "string",
+          "description": "What it did, once done (a command; a file written, in place of `added`)."
+        },
+        "failed": {
+          "type": "string",
+          "description": "A command: what to do when it failed, after its error."
+        }
+      },
+      "description": "One step: its condition, exactly one action, and its texts. A step that has nothing to do\n(an edit adding nothing) is left out; an offer none of whose steps applies is not made."
+    },
+    "TomlKeys": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "table": {
+          "type": "string",
+          "description": "Dotted (`tool.uv`)."
+        },
+        "keys": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "file",
+        "table",
+        "keys"
+      ],
+      "description": "Keys a TOML table lacks, as `key = value` lines (values as TOML text, a comment allowed)\nunder the table's header, else in a new table at the end; the file is created when absent.\nA table written without its header (dotted keys, inline) gets nothing."
+    },
+    "JsonKey": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string",
+          "description": "JSON text, written as it is."
+        },
+        "unless": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "file",
+        "key",
+        "value"
+      ],
+      "description": "A top-level key a JSON object lacks, inserted first, its formatting kept; not where it has\none of `unless`."
+    },
+    "Lines": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "The file; or, with `per`, each file of a role's."
+        },
+        "per": {
+          "$ref": "#/$defs/PerRole"
+        },
+        "header": {
+          "type": "string"
+        },
+        "skip": {
+          "type": "string"
+        },
+        "patterns": {
+          "type": "boolean"
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LineGroup"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "groups"
+      ],
+      "description": "Lines a text file lacks, appended (after a blank line and `header`, when given); the file is\ncreated when absent. A group adds nothing where the file matches its `unless`; the file\ngets nothing where it matches `skip`. With `patterns` (ignore files), a line is had also\nwithout a leading `/` or `**/`."
+    },
+    "PerRole": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "type": "string"
+        },
+        "first": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "otherwise": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "role",
+        "first",
+        "otherwise"
+      ],
+      "description": "The file each file of `role` reads: the first of `first` that exists (`{path}`: the role\nfile's path, `{dir}`: its directory with a trailing `/`, empty at the root), else `otherwise`."
+    },
+    "LineGroup": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "add": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "unless": {
+          "type": "string",
+          "description": "A regular expression on the file's text."
+        }
+      },
+      "required": [
+        "add"
+      ]
+    },
+    "YamlItems": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "list": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "block": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "list",
+        "key",
+        "block"
+      ],
+      "description": "Each item of a top-level YAML block list (`list:`) without `key` gets `block` (its lines\nat the item's keys' indentation) after its last line. A file of another shape, or whose\nresult does not read back with `key` on every item, gets nothing."
+    },
+    "Template": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "from"
+      ],
+      "description": "A file created from a template beside the offer file, where it does not exist."
+    },
+    "ToolConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "file"
+      ],
+      "description": "A tool's config file created from the first active pack's `init/` template of that name,\nwith every active `tool:` target's snippet for the tool merged in (its adapter's\n`own_config`, §16)."
+    },
+    "ToolOp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "op": {
+          "type": "string"
+        },
+        "shown": {
+          "type": "string",
+          "description": "The command as the person reads it."
+        },
+        "check": {
+          "type": "string",
+          "description": "Run only when this operation runs and fails (the state it checks is stale)."
+        },
+        "creates": {
+          "type": "string",
+          "description": "Done only when this file exists afterwards."
+        },
+        "error_lines": {
+          "type": "boolean",
+          "description": "The error said is the last line starting with `error` (stderr, then stdout)."
+        }
+      },
+      "required": [
+        "name",
+        "op",
+        "shown"
+      ],
+      "description": "An adapter's operation (§16) run in the repository."
+    },
+    "AddDeps": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "packages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Package"
+          },
+          "minItems": 1
+        },
+        "with": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "description": "Pack id → the command's words before the packages."
+        },
+        "services": {
+          "$ref": "#/$defs/ServiceModules"
+        }
+      },
+      "required": [
+        "packages",
+        "with"
+      ],
+      "description": "Dependencies added with the command of the first active pack of `with`\n(`what`: `add <packages> with `<command>``, done: `<packages> added`)."
+    },
+    "Package": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "spec": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "spec"
+          ]
+        }
+      ],
+      "description": "A package: its name, and what the command is given (`nock@^14`) when it differs."
+    },
+    "ServiceModules": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "extras": {
+          "type": "boolean"
+        },
+        "package": {
+          "type": "string"
+        },
+        "rename": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "skip": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "The Testcontainers modules of the Compose dependency services (§5.3): as extras of the first\npackage (`extras`), or one package each (`package`, with `{module}`). `rename`: a module's\nname here; `skip`: modules without one."
+    },
+    "PytestOp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "with": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "description": "Pack id → the command adding a dev dependency."
+        },
+        "plugins": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PytestPlugin"
+          }
+        },
+        "strict": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PytestStrict"
+          },
+          "description": "pytest's strictness settings, each where the project has it in no form."
+        },
+        "filterwarnings": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Rule id → the `filterwarnings` entry it expects."
+        },
+        "filterwarnings_why": {
+          "type": "string",
+          "description": "Why, for a filterwarnings entry added."
+        },
+        "local": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Dependencies by which the tests connect to this machine (a datastore, a local server)."
+        },
+        "what": {
+          "type": "string",
+          "description": "`set {settings} in {file}`."
+        },
+        "added": {
+          "type": "string",
+          "description": "`pytest's {settings}`."
+        }
+      },
+      "required": [
+        "with",
+        "plugins",
+        "what",
+        "added"
+      ],
+      "description": "Named operation: pytest's settings, in the file pytest reads them from (pytest.ini,\n.pytest.ini, pyproject.toml, tox.ini, setup.cfg), and the plugins they need, added with the\nproject's package manager first."
+    },
+    "PytestPlugin": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "package": {
+          "type": "string"
+        },
+        "plugin": {
+          "type": "string"
+        },
+        "unless_opts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "unless_keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "unless_deps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "addopts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "local_addopts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "More `addopts` where the tests connect to this machine (`local`, or a Compose service)."
+        },
+        "keys": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Settings, as integers or booleans."
+        },
+        "why": {
+          "type": "string",
+          "description": "What a test then fails on."
+        }
+      },
+      "required": [
+        "package",
+        "plugin",
+        "why"
+      ],
+      "description": "A plugin, offered where the settings do not turn it off (`-p no:<plugin>`), the project has\nnone of `unless_opts` / `unless_keys` / `unless_deps`, and it is declared or can be added."
+    },
+    "PytestStrict": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "strict": {
+          "$ref": "#/$defs/StrictKind"
+        },
+        "addopt": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "why": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "strict",
+        "why"
+      ],
+      "description": "A strictness setting pytest has in several forms (`markers`, `config`, `xfail`: pytest 9's\n`strict` counts for all three), added as an option or a key."
+    },
+    "StrictKind": {
+      "type": "string",
+      "enum": [
+        "markers",
+        "config",
+        "xfail"
+      ]
+    },
+    "TestRunnersOp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "runners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TestRunner"
+          }
+        },
+        "network": {
+          "$ref": "#/$defs/Network"
+        },
+        "shuffle_why": {
+          "type": "string",
+          "description": "Why, for a random order."
+        },
+        "what": {
+          "type": "string",
+          "description": "`add {added} to {file}`."
+        },
+        "what_created": {
+          "type": "string",
+          "description": "`create {file} with {added}`."
+        }
+      },
+      "required": [
+        "runners",
+        "network",
+        "shuffle_why",
+        "what",
+        "what_created"
+      ],
+      "description": "Named operation: the JavaScript test runners' configs, edited where they are data or one of\nthe few shapes of code understood: a setup file loaded before each test file (`network`),\nand a random order (`shuffle`)."
+    },
+    "TestRunner": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "editor": {
+          "$ref": "#/$defs/RunnerEditor"
+        },
+        "rule": {
+          "type": "string"
+        },
+        "configs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "otherwise": {
+          "type": "string"
+        },
+        "create": {
+          "type": "boolean"
+        },
+        "setup": {
+          "$ref": "#/$defs/SetupFile",
+          "description": "The setup file: created from the template, named in the config as `as`."
+        },
+        "version": {
+          "description": "The runner's npm package, and the versions that first read the setup file and the\nrandom order.",
+          "$ref": "#/$defs/RunnerVersion"
+        },
+        "texts": {
+          "$ref": "#/$defs/RunnerTexts",
+          "description": "What the settings are called, `{setup}` naming the file; `prefix` before both where the\nconfig is in the manifest."
+        }
+      },
+      "required": [
+        "editor",
+        "rule",
+        "otherwise",
+        "setup",
+        "texts"
+      ],
+      "description": "A runner, where `rule` is active: its config (the first of `configs` that exists, else\n`otherwise`, which is created when `create`), edited by its editor."
+    },
+    "RunnerEditor": {
+      "type": "string",
+      "enum": [
+        "vitest",
+        "bunfig",
+        "jest"
+      ]
+    },
+    "SetupFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "template": {
+          "type": "string"
+        },
+        "as": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "template",
+        "as"
+      ]
+    },
+    "RunnerVersion": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "package": {
+          "type": "string"
+        },
+        "setup": {
+          "type": "string"
+        },
+        "shuffle": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "package",
+        "setup",
+        "shuffle"
+      ]
+    },
+    "RunnerTexts": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "setup": {
+          "type": "string"
+        },
+        "shuffle": {
+          "type": "string"
+        },
+        "prefix": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Manifest file → the prefix (`package.json: \"jest.\"`)."
+        }
+      },
+      "required": [
+        "setup",
+        "shuffle"
+      ]
+    },
+    "Network": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "package": {
+          "$ref": "#/$defs/Package"
+        },
+        "with": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "unless": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "failed": {
+          "type": "string"
+        },
+        "why": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "package",
+        "with",
+        "why"
+      ],
+      "description": "The setup file's dependency, added with the project's package manager; not where the project\ndeclares one of `unless`."
+    }
+  }
+}

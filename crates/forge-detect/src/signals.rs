@@ -211,6 +211,11 @@ impl<'a> DirCtx<'a> {
         holds.then(|| s.value.clone()).flatten()
     }
 
+    /// Whether a condition on files holds in one of `places` (a signal's `any` item).
+    pub fn holds(&self, c: &Cond, places: &[At]) -> bool {
+        self.cond(c, places)
+    }
+
     fn cond(&self, c: &Cond, places: &[At]) -> bool {
         if let Some(name) = &c.pin {
             // the first place pinning that package manager decides
