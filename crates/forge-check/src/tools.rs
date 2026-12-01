@@ -296,7 +296,7 @@ pub fn tool_label(root: &Path, name: &str) -> String {
     let a = Adapters::of(root).get(name);
     match a.as_ref().and_then(|a| a.label.clone()) {
         Some(l) => l,
-        None if a.as_ref().is_some_and(|a| a.pick.is_some()) => {
+        None if a.as_ref().is_some_and(|a| !a.pick.is_empty()) => {
             crate::adapters::picked(name, root, &LocalTools::default())
         }
         None => name.to_string(),

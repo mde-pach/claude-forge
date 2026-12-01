@@ -45,7 +45,6 @@ pub const BUILTIN_NAMES: &[&str] = &[
     "knip",
     "keys",
     "kube_manifests",
-    "kustomize",
     "large_files",
     "local_db",
     "lockfile_updated",
@@ -68,13 +67,11 @@ pub const BUILTIN_NAMES: &[&str] = &[
     "squawk_role",
     "state_file",
     "stub_sync",
-    "terraform",
     "test_edits",
     "testcontainers_advice",
     "tflint",
     "toml_get",
     "trivy_config",
-    "ty",
     "uv_lock",
 ];
 
@@ -85,9 +82,10 @@ fn sh_quote(s: &str) -> String {
     format!("'{}'", s.replace('\'', "'\\''"))
 }
 
-/// The preamble of a check command: builtins, tool wrappers, the check's id. A project tool
-/// (its adapter's runner) the command names is wrapped, so its name runs the project's own
-/// (`forge_exec_tool`); the other tools a check names run through `forge_do` (§16.1).
+/// The preamble of a check command: builtins, tool wrappers, the check's id. A tool the command
+/// names is wrapped where its adapter says Forge finds it (§16.1): the project's own, Forge's
+/// pinned release, or the tool its `pick` chooses; its name then runs `forge_exec_tool`. The
+/// other tools (on `PATH`) run as they are, or through `forge_do`.
 pub fn preamble(rule: &str, tools: &[String], adapters: &forge_packs::adapter::Adapters) -> String {
     let mut out = String::from("IFS='\n'\nset -f\n");
     for n in BUILTIN_NAMES {
@@ -97,7 +95,7 @@ pub fn preamble(rule: &str, tools: &[String], adapters: &forge_packs::adapter::A
     }
     for t in tools {
         // a POSIX function name has no "-": those tools are run as `forge_exec_tool <name>`
-        if !t.contains('-') && forge_detect::tools::project_tool(adapters, t) {
+        if !t.contains('-') && forge_detect::tools::wrapped_tool(adapters, t) {
             out.push_str(&format!("{t}() {{ forge_exec_tool {t} \"$@\"; }}\n"));
         }
     }
@@ -313,12 +311,22 @@ mod tests {
     fn preamble_defines_builtins() {
         let p = preamble(
             "x/y",
-            &["ruff".into(), "vue-tsc".into()],
+            &[
+                "ruff".into(),
+                "vue-tsc".into(),
+                "ty".into(),
+                "terraform".into(),
+                "helm".into(),
+            ],
             &forge_packs::adapter::Adapters::builtin(),
         );
         assert!(p.contains("forge_do() { \"$FORGE_EXE\" internal do \"$@\"; }"));
         assert!(p.contains("ruff() { forge_exec_tool ruff \"$@\"; }"));
         assert!(!p.contains("vue-tsc()"));
+        // Forge's pinned release, and the tool a pick chooses; helm runs from PATH as it is
+        assert!(p.contains("ty() { forge_exec_tool ty \"$@\"; }"));
+        assert!(p.contains("terraform() { forge_exec_tool terraform \"$@\"; }"));
+        assert!(!p.contains("\nhelm()"));
         assert!(p.contains("c_id='x/y'"));
     }
 }

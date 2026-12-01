@@ -49,13 +49,23 @@ pub enum Runner {
     Pinned,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
-pub enum Pick {
-    /// terraform, or tofu in a repository that uses OpenTofu.
-    Opentofu,
-    /// kustomize when it is on PATH, else kubectl (`kubectl kustomize`).
-    KustomizeOrKubectl,
+/// Another tool that drives the check in this tool's place, when its conditions hold (all of
+/// those given): `files`, the repository has a file these git pathspecs match (tracked, or
+/// untracked and not ignored), with `contains`, one whose text has it; `missing`, that tool is
+/// not on `PATH`.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Pick {
+    #[schemars(length(min = 1))]
+    pub tool: String,
+    #[serde(default)]
+    pub files: Vec<String>,
+    #[serde(default)]
+    #[schemars(length(min = 1))]
+    pub contains: Option<String>,
+    #[serde(default)]
+    #[schemars(length(min = 1))]
+    pub missing: Option<String>,
 }
 
 /// How a check command names the tool.
@@ -353,8 +363,9 @@ pub struct Adapter {
     pub label: Option<String>,
     #[serde(default)]
     pub present: Present,
+    /// The tools that drive the check in its place, the first whose conditions hold; else it.
     #[serde(default)]
-    pub pick: Option<Pick>,
+    pub pick: Vec<Pick>,
     #[serde(default)]
     pub version_args: Option<String>,
     /// The version is a CLI plugin's (`docker compose version`): the plugin is installed,
@@ -511,6 +522,14 @@ impl Adapter {
         for (name, cli) in &self.commands {
             cli.check(name).map_err(|e| format!("commands: {e}"))?;
         }
+        for p in &self.pick {
+            if p.files.is_empty() && p.missing.is_none() {
+                return Err(format!("pick {}: it needs files or missing", p.tool));
+            }
+            if p.contains.is_some() && p.files.is_empty() {
+                return Err(format!("pick {}: contains needs files", p.tool));
+            }
+        }
         if self.ranges.is_empty() {
             if !self.findings.is_empty() {
                 return Err("findings: a tool without operations".into());
@@ -634,6 +653,8 @@ pub struct BuiltinAdapter {
     /// It has a `session_path`.
     pub session_path: bool,
     /// A tool Forge runs or finds (ranges or an environment), not only commands' grammar.
+    /// It has a `pick`.
+    pub pick: bool,
     pub is_tool: bool,
 }
 
@@ -669,6 +690,8 @@ pub struct ToolEntry {
     pub audit: bool,
     pub own_config: bool,
     pub session_path: bool,
+    /// It has a `pick` (another tool may drive its checks).
+    pub pick: bool,
 }
 
 impl ToolEntry {
@@ -691,6 +714,7 @@ impl ToolEntry {
             audit: b.audit,
             own_config: b.own_config,
             session_path: b.session_path,
+            pick: b.pick,
         }
     }
 
@@ -705,6 +729,7 @@ impl ToolEntry {
             audit: a.audit.is_some(),
             own_config: a.own_config.is_some(),
             session_path: a.session_path.is_some(),
+            pick: !a.pick.is_empty(),
         }
     }
 }

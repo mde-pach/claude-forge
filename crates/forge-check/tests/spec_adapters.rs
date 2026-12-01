@@ -11,7 +11,7 @@ use std::sync::OnceLock;
 
 use std::sync::Arc;
 
-use forge_check::adapters::{Adapter, Adapters, DoCtx, OpLookup, Pick, Runner, resolve, run_do};
+use forge_check::adapters::{Adapter, Adapters, DoCtx, OpLookup, Runner, resolve, run_do};
 use forge_check::tools::{ToolCmd, ToolResolver};
 use forge_core::NoteKind;
 
@@ -71,12 +71,25 @@ fn usage(a: &Adapter) -> String {
     }
 }
 
-fn pick(a: &Adapter) -> &'static str {
-    match a.pick {
-        None => "",
-        Some(Pick::Opentofu) => "`tofu` where the repository uses OpenTofu",
-        Some(Pick::KustomizeOrKubectl) => "`kubectl` when `kustomize` is not on `PATH`",
-    }
+fn pick(a: &Adapter) -> String {
+    a.pick
+        .iter()
+        .map(|p| {
+            let mut when = Vec::new();
+            if !p.files.is_empty() {
+                let files: Vec<String> = p.files.iter().map(|f| code(f)).collect();
+                when.push(match &p.contains {
+                    Some(t) => format!("a file matching {} has {}", files.join(" or "), code(t)),
+                    None => format!("a file matching {}", files.join(" or ")),
+                });
+            }
+            if let Some(m) = &p.missing {
+                when.push(format!("{} is not on `PATH`", code(m)));
+            }
+            format!("{} where {}", code(&p.tool), when.join(" and "))
+        })
+        .collect::<Vec<_>>()
+        .join("; ")
 }
 
 fn range_label(r: &forge_check::adapters::Range) -> String {

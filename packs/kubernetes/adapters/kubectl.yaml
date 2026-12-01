@@ -1,6 +1,6 @@
-# kubectl, from PATH (§16), for its embedded kustomize: the adapter kustomize.ts's `pick`
-# (forge_kustomize_bin) selects when kustomize itself is not on PATH (forge_kustomize: `kubectl
-# kustomize <args>`). Same operation as kustomize.ts: `build <dir>`.
+# kubectl, from PATH (§16), for its embedded kustomize: the adapter kustomize.yaml's `pick`
+# selects it when kustomize itself is not on PATH (`kubectl kustomize <dir>`). Same operation as
+# kustomize.yaml: `build <dir>`.
 #
 # - `kubectl kustomize` exists from 1.14 (CHANGELOG-1.14: "Added Kustomize as a subcommand in
 #   kubectl" #73033), with kustomize v2.0.3 until 1.20. 1.21 jumped it to v4.0.5

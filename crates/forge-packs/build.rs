@@ -96,8 +96,8 @@ fn top_level_list(text: &str, key: &str, file: &Path) -> Vec<String> {
 
 /// `$OUT_DIR/adapters.rs`: `BUILTIN_ADAPTERS`, the packs' adapters (`<pack>/adapters/<tool>.yaml`)
 /// by tool, with what the loader and the registry read of them unparsed: the `direct` pattern,
-/// `runner`, `named`, `run_by`, whether it has ranges, an `audit`, an `own_config` and a
-/// `session_path`, and its `types_engine`. Two
+/// `runner`, `named`, `run_by`, whether it has ranges, an `audit`, an `own_config`, a
+/// `session_path` and a `pick`, and its `types_engine`. Two
 /// packs adapting one tool is an error here.
 fn adapters(packs: &Path, all: &[PathBuf]) {
     let mut files: Vec<&PathBuf> = all
@@ -151,9 +151,10 @@ fn adapters(packs: &Path, all: &[PathBuf]) {
         let session_path = text
             .lines()
             .any(|l| l.strip_prefix("session_path:").is_some());
+        let pick = text.lines().any(|l| l.strip_prefix("pick:").is_some());
         let is_tool = adapted || text.lines().any(|l| l.starts_with("environment:"));
         src.push_str(&format!(
-            "    BuiltinAdapter {{ tool: {tool:?}, path: {rel:?}, direct: {direct:?}, runner: {runner:?}, named: {named:?}, run_by: &{run_by:?}, adapted: {adapted}, audit: {audit}, types_engine: {types_engine:?}, own_config: {own_config}, session_path: {session_path}, is_tool: {is_tool} }},\n"
+            "    BuiltinAdapter {{ tool: {tool:?}, path: {rel:?}, direct: {direct:?}, runner: {runner:?}, named: {named:?}, run_by: &{run_by:?}, adapted: {adapted}, audit: {audit}, types_engine: {types_engine:?}, own_config: {own_config}, session_path: {session_path}, pick: {pick}, is_tool: {is_tool} }},\n"
         ));
     }
     src.push_str("];\n");

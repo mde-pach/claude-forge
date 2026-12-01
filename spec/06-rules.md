@@ -302,7 +302,7 @@ A check command calls Forge's builtins as shell functions named `forge_<name>` (
 
 - sets `IFS` to a newline and turns off globbing (`set -f`);
 - defines each builtin as `forge_<name>() { "$FORGE_EXE" internal <name> "$@"; }`, where `FORGE_EXE` is the running Forge executable;
-- defines a wrapper for each project tool the command names (`vitest() { forge_exec_tool vitest "$@"; }`; `ty`, `terraform` and `kustomize` run Forge's choice of binary), so the command gets the project's own tool;
+- defines a wrapper for each tool the command names whose adapter says where Forge finds it (§16.2): the project's own (`vitest() { forge_exec_tool vitest "$@"; }`), Forge's pinned release (`ty`), or the tool its `pick` chooses (`terraform` runs `tofu` in an OpenTofu project), so the command gets that tool;
 - sets `c_id` to the rule id and `FORGE_COOLDOWN_SECONDS` to 259200 (three days).
 
 `forge_helper` accepts, and ignores, the runtime word the TypeScript Forge's packs wrote before the script name (`forge_helper python new_deps.py`): the helpers are builtins, so that word is not a tool the check needs (§10.3). The command is the body of a shell function, so `return` works in it. `{files}` becomes `$FORGE_FILES` (the check's files, one per line) and `{file}` becomes `"$FORGE_FILE"`. Every `forge_<name>` a shipped pack calls is a registered builtin with a shell function (a test enforces it).

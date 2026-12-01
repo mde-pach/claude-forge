@@ -1,4 +1,4 @@
-# OpenTofu, from PATH (§16): the adapter terraform.yaml's `pick: opentofu` selects for an
+# OpenTofu, from PATH (§16): the adapter terraform.yaml's `pick` selects for an
 # OpenTofu repository. Same operations as Terraform's, same words.
 #
 # - 1.6.0 is OpenTofu's first stable release (github.com/opentofu/opentofu/releases/tag/v1.6.0,

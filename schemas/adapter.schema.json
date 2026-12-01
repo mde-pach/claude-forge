@@ -88,14 +88,11 @@
       "$ref": "#/$defs/Present"
     },
     "pick": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/Pick"
-        },
-        {
-          "type": "null"
-        }
-      ]
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Pick"
+      },
+      "description": "The tools that drive the check in its place, the first whose conditions hold; else it."
     },
     "version_args": {
       "type": [
@@ -293,18 +290,41 @@
       "description": "When the tool counts as installed."
     },
     "Pick": {
-      "oneOf": [
-        {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
           "type": "string",
-          "const": "opentofu",
-          "description": "terraform, or tofu in a repository that uses OpenTofu."
+          "minLength": 1
         },
-        {
-          "type": "string",
-          "const": "kustomize-or-kubectl",
-          "description": "kustomize when it is on PATH, else kubectl (`kubectl kustomize`)."
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "contains": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "default": null
+        },
+        "missing": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "default": null
         }
-      ]
+      },
+      "required": [
+        "tool"
+      ],
+      "description": "Another tool that drives the check in this tool's place, when its conditions hold (all of\nthose given): `files`, the repository has a file these git pathspecs match (tracked, or\nuntracked and not ignored), with `contains`, one whose text has it; `missing`, that tool is\nnot on `PATH`."
     },
     "Usage": {
       "type": "object",

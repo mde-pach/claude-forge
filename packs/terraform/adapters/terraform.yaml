@@ -1,5 +1,5 @@
-# Terraform, from PATH (§16). The project may use OpenTofu instead: `pick: opentofu` picks `tofu`
-# for a repository with *.tofu files or a lock file naming registry.opentofu.org, and its adapter
+# Terraform, from PATH (§16). The project may use OpenTofu instead: `pick` picks `tofu` for a
+# repository with *.tofu files or a lock file naming registry.opentofu.org, and its adapter
 # (tofu.yaml) then drives the check; rules name `terraform`. What changed between Terraform's
 # releases, for what Forge asks of it (terraform/fmt: `terraform fmt -check -recursive`,
 # `terraform fmt <files>`; terraform/validate, `forge_do terraform validate`: `terraform validate
@@ -26,7 +26,9 @@
 tool: "terraform"
 verified: "1.17.0"
 runner: path
-pick: opentofu
+pick:
+  - {tool: tofu, files: ["*.tofu"]}
+  - {tool: tofu, files: ["*.terraform.lock.hcl"], contains: "registry.opentofu.org/"}
 usage: {exit: [1], pattern: "flag provided but not defined: |invalid ([a-z]+ )?value .+ for (flag )?-"}
 ranges:
   - from: "1.0.0"

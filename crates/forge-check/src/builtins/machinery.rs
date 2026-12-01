@@ -18,9 +18,6 @@ pub const ACCEPT_HINT: &str = "Restore it, or ask the user to accept this change
 pub(super) fn register(r: &mut Registry) {
     r.register_raw("do", forge_do);
     r.register_raw("exec_tool", exec_tool);
-    r.register_raw("ty", ty);
-    r.register_raw("terraform", terraform);
-    r.register_raw("kustomize", kustomize);
     r.register_raw("pinned", pinned);
     r.register_raw("helper", helper);
     r.register_raw("accept_hint", accept_hint);
@@ -132,12 +129,32 @@ fn engine_do(inv: &Invocation<'_>, tool: &str, op: &str, out: &mut dyn Write) ->
     Some(i32::from(!diags.is_empty()))
 }
 
-/// `forge_exec_tool <name> [args…]`: the project's own tool; 127 when absent.
+/// `forge_exec_tool <name> [args…]`: the tool where its adapter says Forge finds it (§16.1):
+/// Forge's pinned release, the one on `PATH` its `pick` chooses, else the project's own; 127
+/// when absent.
 fn exec_tool(inv: &Invocation<'_>, _out: &mut dyn Write, err: &mut dyn Write) -> i32 {
     let Some(name) = inv.args.first() else {
         return 2;
     };
-    match inv.tools.project(inv.root(), &inv.cwd, name) {
+    let root = inv.root();
+    let adapter = crate::adapters::Adapters::of(root).get(name);
+    let cmd = match adapter.as_ref() {
+        Some(a) if a.pinned.is_some() || a.runner == crate::adapters::Runner::Pinned => {
+            return run_pinned(inv, name, &inv.args[1..]);
+        }
+        Some(a) if a.runner == crate::adapters::Runner::Path => {
+            let bin = picked(name, root, inv.tools.as_ref());
+            match inv.tools.on_path(&bin) {
+                Some(p) => Some(ToolCmd::exe(p)),
+                None => {
+                    let _ = writeln!(err, "forge: {bin} not installed");
+                    return 127;
+                }
+            }
+        }
+        _ => inv.tools.project(root, &inv.cwd, name),
+    };
+    match cmd {
         Some(cmd) => exec(&cmd, &inv.args[1..], &inv.cwd),
         None => {
             let _ = writeln!(err, "forge: {name} not installed");
@@ -160,36 +177,12 @@ fn run_pinned(inv: &Invocation<'_>, tool: &str, args: &[String]) -> i32 {
     }
 }
 
-/// `forge_ty [args…]`: Forge's pinned ty (§15.2).
-fn ty(inv: &Invocation<'_>, _out: &mut dyn Write, _err: &mut dyn Write) -> i32 {
-    run_pinned(inv, "ty", &inv.args)
-}
-
 /// `forge_pinned <tool> [args…]`.
 fn pinned(inv: &Invocation<'_>, _out: &mut dyn Write, _err: &mut dyn Write) -> i32 {
     let Some(tool) = inv.args.first() else {
         return 2;
     };
     run_pinned(inv, tool, &inv.args[1..])
-}
-
-/// `forge_terraform [args…]`: the project's Terraform CLI (tofu in an OpenTofu project) from PATH.
-fn terraform(inv: &Invocation<'_>, _out: &mut dyn Write, err: &mut dyn Write) -> i32 {
-    let bin = picked("terraform", inv.root(), inv.tools.as_ref());
-    match inv.tools.on_path(&bin) {
-        Some(p) => exec(&ToolCmd::exe(p), &inv.args, &inv.cwd),
-        None => {
-            let _ = writeln!(err, "forge: {bin} not installed");
-            127
-        }
-    }
-}
-
-/// `forge_kustomize <dir>`: the kustomization's build (kustomize, else `kubectl kustomize`).
-fn kustomize(inv: &Invocation<'_>, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
-    let mut args = vec!["kustomize".to_string(), "build".to_string()];
-    args.extend(inv.args.iter().cloned());
-    forge_do(&inv.with_args(args), out, err)
 }
 
 /// `forge_helper <runtime> <script> [args…]`: an engine helper (a Rust port of

@@ -70,9 +70,9 @@ pub fn build_args(adapter_args: &str, caller: &[String]) -> Vec<String> {
     out
 }
 
-/// `forge_tf_pick`: tofu when the repository uses OpenTofu (a `*.tofu` file, or a
-/// `.terraform.lock.hcl` naming registry.opentofu.org providers), else terraform.
-pub fn opentofu_pick(root: &Path) -> &'static str {
+/// Whether one of the repository's files (tracked, or untracked and not ignored) matches the git
+/// pathspecs `specs`, and with `contains`, has that text.
+fn has_file(root: &Path, specs: &[String], contains: Option<&str>) -> bool {
     let out = Command::new(crate::change::git_exe())
         .current_dir(root)
         .args([
@@ -82,38 +82,32 @@ pub fn opentofu_pick(root: &Path) -> &'static str {
             "--others",
             "--exclude-standard",
             "--",
-            "*.tofu",
-            "*.terraform.lock.hcl",
         ])
+        .args(specs)
         .stderr(Stdio::null())
         .output();
-    let Ok(out) = out else { return "terraform" };
-    for f in crate::change::split_z(&out.stdout) {
-        if f.ends_with(".tofu") {
-            return "tofu";
-        }
-        if std::fs::read_to_string(root.join(&f))
-            .is_ok_and(|t| t.contains("registry.opentofu.org/"))
-        {
-            return "tofu";
-        }
-    }
-    "terraform"
+    let Ok(out) = out else { return false };
+    crate::change::split_z(&out.stdout).any(|f| match contains {
+        None => true,
+        Some(t) => std::fs::read_to_string(root.join(&f)).is_ok_and(|x| x.contains(t)),
+    })
 }
 
-/// The adapter that drives the project's `tool` (its pick's choice).
+/// The adapter that drives the project's `tool`: the first of its `pick` whose conditions hold
+/// (§16.2), else the tool itself.
 pub fn picked(tool: &str, root: &Path, tools: &dyn ToolResolver) -> String {
-    match Adapters::of(root).get(tool).and_then(|a| a.pick) {
-        Some(Pick::Opentofu) => opentofu_pick(root).to_string(),
-        Some(Pick::KustomizeOrKubectl) => {
-            if tools.on_path("kustomize").is_some() {
-                "kustomize".into()
-            } else {
-                "kubectl".into()
-            }
-        }
-        None => tool.to_string(),
-    }
+    let Some(a) = Adapters::of(root).get(tool) else {
+        return tool.to_string();
+    };
+    a.pick
+        .iter()
+        .find(|p| {
+            (p.files.is_empty() || has_file(root, &p.files, p.contains.as_deref()))
+                && p.missing
+                    .as_ref()
+                    .is_none_or(|m| tools.on_path(m).is_none())
+        })
+        .map_or_else(|| tool.to_string(), |p| p.tool.clone())
 }
 
 /// The first `x.y[.z]` a tool prints for `args`.
@@ -851,5 +845,51 @@ mod tests {
         assert_eq!(cmp_version("0.10.0", "0.9.1"), Ordering::Greater);
         assert_eq!(cmp_version("1.2", "1.2.0"), Ordering::Equal);
         assert_eq!(first_version("ruff 0.6.9\n").as_deref(), Some("0.6.9"));
+    }
+}
+
+#[cfg(test)]
+mod pick_tests {
+    use super::picked;
+    use crate::tools::LocalTools;
+
+    fn repo(files: &[(&str, &str)]) -> tempfile::TempDir {
+        let d = tempfile::tempdir().unwrap();
+        std::process::Command::new(crate::change::git_exe())
+            .args(["init", "-q"])
+            .current_dir(d.path())
+            .status()
+            .unwrap();
+        for (f, t) in files {
+            let p = d.path().join(f);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, t).unwrap();
+        }
+        d
+    }
+
+    #[test]
+    fn a_pick_is_the_first_whose_conditions_hold() {
+        let none = LocalTools {
+            path: Some(String::new()),
+            ..LocalTools::default()
+        };
+        let tf = repo(&[("main.tf", "")]);
+        assert_eq!(picked("terraform", tf.path(), &none), "terraform");
+        let tofu = repo(&[("infra/main.tofu", "")]);
+        assert_eq!(picked("terraform", tofu.path(), &none), "tofu");
+        let lock = repo(&[(
+            "infra/.terraform.lock.hcl",
+            "provider \"registry.opentofu.org/hashicorp/aws\" {}\n",
+        )]);
+        assert_eq!(picked("terraform", lock.path(), &none), "tofu");
+        let hashicorp = repo(&[(
+            ".terraform.lock.hcl",
+            "provider \"registry.terraform.io/hashicorp/aws\" {}\n",
+        )]);
+        assert_eq!(picked("terraform", hashicorp.path(), &none), "terraform");
+        // kustomize is not on this PATH: kubectl's embedded copy
+        assert_eq!(picked("kustomize", tf.path(), &none), "kubectl");
+        assert_eq!(picked("ruff", tf.path(), &none), "ruff");
     }
 }

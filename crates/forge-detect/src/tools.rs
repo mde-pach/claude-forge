@@ -16,6 +16,7 @@ fn escape(t: &str) -> String {
 struct Patterns {
     tool: String,
     runner: Runner,
+    pick: bool,
     name: Regex,
     run_by: Vec<Regex>,
 }
@@ -31,6 +32,7 @@ fn patterns(entries: &[ToolEntry]) -> Vec<Patterns> {
             Patterns {
                 tool: e.tool.clone(),
                 runner: e.runner,
+                pick: e.pick,
                 name: Regex::new(&format!("(?m){lead}{}(?=$|[\\s;&|)`])", escape(&e.tool)))
                     .expect("tool regex"),
                 run_by: e
@@ -128,6 +130,16 @@ pub fn project_tool(adapters: &Adapters, tool: &str) -> bool {
     with_patterns(adapters, |pats| {
         pats.iter()
             .any(|p| p.tool == tool && p.runner == Runner::Project)
+    })
+}
+
+/// Whether a check command's word for the tool runs it through Forge (`forge_exec_tool`, §16.1):
+/// the project's own, Forge's pinned release, or a tool whose adapter picks another one where
+/// the project uses it (Terraform's OpenTofu).
+pub fn wrapped_tool(adapters: &Adapters, tool: &str) -> bool {
+    with_patterns(adapters, |pats| {
+        pats.iter()
+            .any(|p| p.tool == tool && (p.runner != Runner::Path || p.pick))
     })
 }
 
