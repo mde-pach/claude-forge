@@ -89,15 +89,30 @@ pub fn zizmor(cx: &Cx<'_>, audits: &[String]) -> Report {
 
 const ACTIONLINT_FORMAT: &str = r#"{{range $err := .}}{{$err.Filepath}}:{{$err.Line}}:{{$err.Column}}: {{$err.Kind}}: {{$err.Message}}\n{{end}}"#;
 
+/// What `forge_actionlint` reads (builtin data `actionlint`,
+/// `packs/github-actions/builtins/actionlint.yaml`).
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ActionlintData {
+    /// The project's actionlint configs.
+    configs: Vec<String>,
+    /// Their top-level blocks Forge's config keeps.
+    kept: Vec<String>,
+}
+
 /// `forge_actionlint`: the pinned actionlint on the in-scope workflows. Its shellcheck and
 /// pyflakes integrations are off (results do not depend on what is installed), and its config
-/// is Forge's own, with only the self-hosted-runner and config-variables blocks of the
-/// project's .github/actionlint.y*ml (the project's `paths:` ignores do not apply).
+/// is Forge's own, with only the blocks of the project's .github/actionlint.y*ml the builtin
+/// data `actionlint` keeps (self-hosted-runner, config-variables; the project's `paths:`
+/// ignores do not apply).
 pub fn actionlint(cx: &Cx<'_>, _args: &[String]) -> Report {
     re!(TOP, r"^[^\s#]");
-    re!(KEEP, r"^(self-hosted-runner|config-variables)\s*:");
     re!(LOC, r"^(\S+?):([0-9]+):([0-9]+): (.*)$");
     let mut r = Report::default();
+    let data: ActionlintData = match cx.data("actionlint") {
+        Ok(d) => d,
+        Err(r) => return r,
+    };
     let files = cx.scope_files();
     if files.is_empty() {
         return r;
@@ -111,10 +126,13 @@ pub fn actionlint(cx: &Cx<'_>, _args: &[String]) -> Report {
     };
     let mut config = String::new();
     let mut keep = false;
-    for f in [".github/actionlint.yaml", ".github/actionlint.yml"] {
+    for f in &data.configs {
         for l in cx.now(f).unwrap_or_default().lines() {
             if TOP.is_match(l) {
-                keep = KEEP.is_match(l);
+                keep = data.kept.iter().any(|k| {
+                    l.strip_prefix(k.as_str())
+                        .is_some_and(|rest| rest.trim_start().starts_with(':'))
+                });
             }
             if keep {
                 config.push_str(l);

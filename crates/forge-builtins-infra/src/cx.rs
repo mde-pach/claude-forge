@@ -148,6 +148,16 @@ impl<'a> Cx<'a> {
         }
     }
 
+    /// The builtin data `name` (§6.4: the packs' `builtins/<name>.yaml`, the project's
+    /// `.forge/builtins/<name>.yaml` keys replacing theirs); Err: a report holding a Forge
+    /// failure note.
+    pub fn data<T: serde::de::DeserializeOwned>(&self, name: &str) -> Result<T, Report> {
+        forge_packs::builtin_data::read(name, Some(self.root())).map_err(|e| Report {
+            findings: vec![],
+            notes: vec![self.note(NoteKind::ForgeFailure, e)],
+        })
+    }
+
     pub fn error(&self, msg: impl Into<String>) -> Finding {
         Finding::error(self.ctx.rule.clone(), msg)
     }

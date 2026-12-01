@@ -1,0 +1,9 @@
+# How this package manager installs in a Dockerfile RUN (docker/locked-install,
+# docker/deps-before-copy; §6.4): the commands that install the project's dependencies and
+# what to copy before them, those that do not install from the lock file. A project's
+# .forge/builtins/docker_installs.yaml replaces a key.
+pnpm:
+  installs:
+    - {command: '^pnpm (install|i)( |$)', copy: the manifest and lock file}
+  unlocked:
+    - {command: '^pnpm (install|i)( |$)', unless: [--frozen-lockfile], says: add --frozen-lockfile}

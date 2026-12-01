@@ -299,12 +299,26 @@ pub fn kube_linter(cx: &Cx<'_>, args: &[String]) -> Report {
 
 // ---------------------------------------------------------------- Helm
 
-const CRDS: &str = "https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json";
+/// What `forge_kubeconform` reads (builtin data `kubeconform`,
+/// `packs/kubernetes/helm/builtins/kubeconform.yaml`).
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct KubeconformData {
+    /// Its `-schema-location`s, in order: Kubernetes' own, then the CRDs catalog.
+    schemas: Vec<String>,
+}
 
 /// `forge_kubeconform <label> <file>`: the pinned kubeconform in strict mode against the schemas
-/// of Kubernetes and the CRDs catalog. A document whose apiVersion has no schema is a finding when
+/// of Kubernetes and the CRDs catalog (builtin data `kubeconform`). A document whose apiVersion has no schema is a finding when
 /// its group is one of Kubernetes' own (a removed apiVersion), else a note.
 fn kubeconform(cx: &Cx<'_>, label: &str, file: &Path, r: &mut Report) {
+    let data: KubeconformData = match cx.data("kubeconform") {
+        Ok(d) => d,
+        Err(n) => {
+            r.notes.extend(n.notes);
+            return;
+        }
+    };
     let bin = match cx.pinned("kubeconform") {
         Ok(b) => b,
         Err(n) => {
@@ -314,21 +328,13 @@ fn kubeconform(cx: &Cx<'_>, label: &str, file: &Path, r: &mut Report) {
     };
     let scratch = cx.scratch();
     let cache = cx.cache("kubeconform", &scratch);
-    let argv = cx::with(
-        &bin,
-        vec![
-            "-strict".into(),
-            "-output".into(),
-            "json".into(),
-            "-schema-location".into(),
-            "default".into(),
-            "-schema-location".into(),
-            CRDS.into(),
-            "-cache".into(),
-            path_arg(&cache),
-            path_arg(file),
-        ],
-    );
+    let mut args: Vec<String> = vec!["-strict".into(), "-output".into(), "json".into()];
+    for l in &data.schemas {
+        args.push("-schema-location".into());
+        args.push(l.clone());
+    }
+    args.extend(["-cache".into(), path_arg(&cache), path_arg(file)]);
+    let argv = cx::with(&bin, args);
     let o = cx::run(&argv, cx.root(), &[]);
     let json: Option<serde_json::Value> = serde_json::from_str(&o.stdout).ok();
     let resources = json

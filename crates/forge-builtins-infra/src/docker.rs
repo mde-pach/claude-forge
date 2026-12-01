@@ -290,13 +290,42 @@ fn run_hadolint(
 
 // ---------------------------------------------------------------- Forge's own checks
 
+/// What the Dockerfile builtins read (builtin data `docker`, `packs/docker/builtins/docker.yaml`).
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DockerData {
+    /// Images that run non-root by default: their name (lower-cased) matches.
+    nonroot_images: String,
+    /// An ARG or ENV whose name (upper-cased) matches names a secret...
+    secret_names: String,
+    /// ... unless it ends so (a path to the secret).
+    secret_paths: Vec<String>,
+    /// A .dockerignore line that excludes .env files.
+    env_excluded: String,
+}
+
+fn data(cx: &Cx<'_>) -> Result<(DockerData, Vec<Regex>), Report> {
+    let d: DockerData = cx.data("docker")?;
+    let res = [&d.nonroot_images, &d.secret_names, &d.env_excluded]
+        .into_iter()
+        .map(|p| Regex::new(p))
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| Report {
+            findings: vec![],
+            notes: vec![cx.note(NoteKind::ForgeFailure, format!("builtin data docker: {e}"))],
+        })?;
+    Ok((d, res))
+}
+
 /// `forge_docker_nonroot`: the final stage of each Dockerfile runs as a non-root USER, set in
 /// that stage or inherited from the named stage it builds on; images that run non-root by
-/// default (cgr.dev/, dhi.io/, *nonroot*, *unprivileged*, *rootless*) are exempt.
+/// default (builtin data `docker`: cgr.dev/, dhi.io/, *nonroot*, …) are exempt.
 pub fn nonroot(cx: &Cx<'_>, _args: &[String]) -> Report {
-    re!(EXEMPT_REG, r"^(cgr\.dev|dhi\.io)/");
-    re!(EXEMPT_NAME, r"nonroot|unprivileged|rootless");
     re!(ROOT, r"^(root|0)(:.*)?$");
+    let exempt = match data(cx) {
+        Ok((_, res)) => res[0].clone(),
+        Err(r) => return r,
+    };
     let mut r = Report::default();
     each_dockerfile(cx, |df, text| {
         // per stage: image, name, user
@@ -345,7 +374,7 @@ pub fn nonroot(cx: &Cx<'_>, _args: &[String]) -> Report {
             b = stages[k].0.clone();
         }
         if u.is_empty() {
-            if EXEMPT_REG.is_match(&b) || EXEMPT_NAME.is_match(&b.to_lowercase()) {
+            if exempt.is_match(&b.to_lowercase()) {
                 return;
             }
             r.findings.push(cx.at(
@@ -364,12 +393,14 @@ pub fn nonroot(cx: &Cx<'_>, _args: &[String]) -> Report {
     r
 }
 
-/// `forge_docker_secrets`: no ARG or ENV named like a secret; *_FILE names are fine.
+/// `forge_docker_secrets`: no ARG or ENV named like a secret (builtin data `docker`); *_FILE
+/// names are fine.
 pub fn secrets(cx: &Cx<'_>, _args: &[String]) -> Report {
-    re!(
-        SECRET,
-        r"(PASSWORD|SECRET|TOKEN|API_?KEY|PRIVATE_KEY|CREDENTIALS)"
-    );
+    let (d, res) = match data(cx) {
+        Ok(x) => x,
+        Err(r) => return r,
+    };
+    let secret = &res[1];
     let mut r = Report::default();
     each_dockerfile(cx, |df, text| {
         for rec in records(text) {
@@ -386,7 +417,8 @@ pub fn secrets(cx: &Cx<'_>, _args: &[String]) -> Report {
                     break;
                 }
                 let up = name.to_uppercase();
-                if SECRET.is_match(&up) && !up.ends_with("_FILE") {
+                if secret.is_match(&up) && !d.secret_paths.iter().any(|p| up.ends_with(p.as_str()))
+                {
                     r.findings.push(cx.at(
                         df,
                         rec.line_of(&[word], 0),
@@ -404,36 +436,91 @@ pub fn secrets(cx: &Cx<'_>, _args: &[String]) -> Report {
     r
 }
 
-/// `forge_docker_locked`: RUN installs from the lock file and never adds packages.
-pub fn locked(cx: &Cx<'_>, _args: &[String]) -> Report {
-    re!(NPM, r"^npm (install|i|add)( |$)");
-    re!(BUN_I, r"^bun (install|i)( |$)");
-    re!(BUN_ADD, r"^bun add( |$)");
-    re!(UV_SYNC, r"^uv sync( |$)");
-    re!(UV_ADD, r"^uv add( |$)");
-    re!(PNPM, r"^pnpm (install|i)( |$)");
-    re!(YARN, r"^yarn( install)?( -[^ ]*)*$");
-    fn why(c: &str) -> &'static str {
-        let t = format!(" {c} ");
-        let has = |w: &[&str]| w.iter().any(|x| t.contains(&format!(" {x} ")));
-        if NPM.is_match(c) && !has(&["-g", "--global"]) {
-            "use npm ci"
-        } else if BUN_I.is_match(c) && !has(&["--frozen-lockfile"]) {
-            "add --frozen-lockfile"
-        } else if BUN_ADD.is_match(c) {
-            "add dependencies to package.json and bun.lock, not in the image"
-        } else if UV_SYNC.is_match(c) && !has(&["--locked", "--frozen"]) {
-            "add --locked (or --frozen)"
-        } else if UV_ADD.is_match(c) {
-            "add dependencies to pyproject.toml and uv.lock, not in the image"
-        } else if PNPM.is_match(c) && !has(&["--frozen-lockfile"]) {
-            "add --frozen-lockfile"
-        } else if YARN.is_match(c) && !has(&["--immutable", "--frozen-lockfile"]) {
-            "add --immutable (Yarn 2+) or --frozen-lockfile"
-        } else {
-            ""
+/// A package manager's install commands in a Dockerfile (builtin data `docker_installs`, by
+/// tool: `packs/typescript/npm/builtins/docker_installs.yaml`, …).
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Installs {
+    /// The commands that install the project's dependencies, and what to copy before them.
+    #[serde(default)]
+    installs: Vec<Install>,
+    /// Commands those patterns match that install nothing of the project's (`npm i -g`).
+    #[serde(default)]
+    except: Vec<String>,
+    /// Commands that do not install from the lock file, unless they have one of `unless`.
+    #[serde(default)]
+    unlocked: Vec<Unlocked>,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Install {
+    command: String,
+    copy: String,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Unlocked {
+    command: String,
+    #[serde(default)]
+    unless: Vec<String>,
+    says: String,
+}
+
+/// Every package manager's install commands, compiled.
+struct AllInstalls {
+    installs: Vec<(Regex, String)>,
+    except: Vec<Regex>,
+    unlocked: Vec<(Regex, Vec<String>, String)>,
+}
+
+fn installs(cx: &Cx<'_>) -> Result<AllInstalls, Report> {
+    let m: std::collections::BTreeMap<String, Installs> = cx.data("docker_installs")?;
+    let bad = |e: regex::Error| Report {
+        findings: vec![],
+        notes: vec![cx.note(
+            NoteKind::ForgeFailure,
+            format!("builtin data docker_installs: {e}"),
+        )],
+    };
+    let mut out = AllInstalls {
+        installs: vec![],
+        except: vec![],
+        unlocked: vec![],
+    };
+    for i in m.into_values() {
+        for x in i.installs {
+            out.installs
+                .push((Regex::new(&x.command).map_err(bad)?, x.copy));
+        }
+        for x in i.except {
+            out.except.push(Regex::new(&x).map_err(bad)?);
+        }
+        for x in i.unlocked {
+            out.unlocked
+                .push((Regex::new(&x.command).map_err(bad)?, x.unless, x.says));
         }
     }
+    Ok(out)
+}
+
+/// `forge_docker_locked`: RUN installs from the lock file and never adds packages (builtin data
+/// `docker_installs`).
+pub fn locked(cx: &Cx<'_>, _args: &[String]) -> Report {
+    let all = match installs(cx) {
+        Ok(a) => a,
+        Err(r) => return r,
+    };
+    let why = |c: &str| -> String {
+        let t = format!(" {c} ");
+        let has = |w: &[String]| w.iter().any(|x| t.contains(&format!(" {x} ")));
+        all.unlocked
+            .iter()
+            .find(|(re, unless, _)| re.is_match(c) && !has(unless))
+            .map(|(_, _, says)| says.clone())
+            .unwrap_or_default()
+    };
     let mut r = Report::default();
     each_dockerfile(cx, |df, text| {
         for rec in records(text) {
@@ -460,7 +547,10 @@ pub fn locked(cx: &Cx<'_>, _args: &[String]) -> Report {
 /// .dockerignore when the change touched it (edited, or removed: then at the removed one), else
 /// at the Dockerfile, so the change that took the exclusion away is the one it is put to.
 pub fn ignore(cx: &Cx<'_>, _args: &[String]) -> Report {
-    re!(ENV, r"^\s*((\*\*/)?\.env(\*|\.\*)?|\*\.env|\*|\*\*)\s*$");
+    let env = match data(cx) {
+        Ok((_, res)) => res[2].clone(),
+        Err(r) => return r,
+    };
     let mut r = Report::default();
     for df in dockerfiles(cx) {
         if !cx.exists(&df) {
@@ -489,7 +579,7 @@ pub fn ignore(cx: &Cx<'_>, _args: &[String]) -> Report {
             },
             Some(ig) => {
                 let text = cx.now(ig).unwrap_or_default();
-                if text.lines().any(|l| ENV.is_match(l)) {
+                if text.lines().any(|l| env.is_match(l)) {
                     continue;
                 }
                 if cx.is_changed(ig) {
@@ -514,11 +604,10 @@ pub fn ignore(cx: &Cx<'_>, _args: &[String]) -> Report {
 /// `forge_docker_copy_order`: in a stage, a RUN that installs dependencies after a COPY or ADD of
 /// the whole build context (`.` or `./`): every code change then reinstalls them.
 pub fn copy_order(cx: &Cx<'_>, _args: &[String]) -> Report {
-    re!(
-        INSTALL,
-        r"^(npm (ci|install|i)|bun (install|i)|uv sync|pnpm (install|i)|yarn( install)?|pip3? install( .*)? (-r|--requirement)|uv pip install( .*)? (-r|--requirement))( |$)"
-    );
-    re!(GLOBAL, r"^npm (install|i) .*(-g|--global)");
+    let ins = match installs(cx) {
+        Ok(a) => a,
+        Err(r) => return r,
+    };
     let mut r = Report::default();
     each_dockerfile(cx, |df, text| {
         let mut all = false;
@@ -534,16 +623,16 @@ pub fn copy_order(cx: &Cx<'_>, _args: &[String]) -> Report {
                     }
                 }
                 "RUN" if all => {
-                    let pip = commands(&rec.args())
-                        .iter()
-                        .find(|c| INSTALL.is_match(c) && !GLOBAL.is_match(c))
-                        .map(|c| c.contains("pip "));
-                    if let Some(pip) = pip {
-                        let files = if pip {
-                            "the requirements files"
-                        } else {
-                            "the manifest and lock file"
-                        };
+                    let copy = commands(&rec.args()).iter().find_map(|c| {
+                        if ins.except.iter().any(|e| e.is_match(c)) {
+                            return None;
+                        }
+                        ins.installs
+                            .iter()
+                            .find(|(re, _)| re.is_match(c))
+                            .map(|(_, copy)| copy.clone())
+                    });
+                    if let Some(files) = copy {
                         r.findings.push(cx.at(
                             df,
                             rec.line,

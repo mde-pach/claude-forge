@@ -15,8 +15,16 @@ macro_rules! re {
     };
 }
 
-/// tflint's provider rulesets Forge pins (their versions are forge-tools').
-const RULESETS: &[&str] = &["aws", "google", "azurerm"];
+/// What `forge_tflint` reads (builtin data `tflint`, `packs/terraform/builtins/tflint.yaml`).
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TflintData {
+    /// Forge's own config, before the provider rulesets.
+    config: String,
+    /// The provider rulesets Forge pins (their versions are forge-tools'), by the provider a
+    /// lock file names (`hashicorp/<provider>`).
+    rulesets: Vec<String>,
+}
 
 /// `forge_tf_dirs`: the directories of the in-scope .tf / .tofu files.
 fn tf_dirs(cx: &Cx<'_>) -> Vec<String> {
@@ -112,8 +120,9 @@ pub fn tf_validate(cx: &Cx<'_>, _args: &[String]) -> Report {
 
 /// `forge_tflint`: the pinned tflint in each directory of a changed .tf / .tofu file (every one
 /// with --all), with a config of Forge's own (a project .tflint.hcl cannot disable rules): the
-/// terraform ruleset's recommended preset, plus the pinned aws / google / azurerm ruleset when a
-/// .terraform.lock.hcl of the repository lists that provider. Every issue counts, whatever its
+/// terraform ruleset's recommended preset, plus the pinned provider ruleset (builtin data
+/// `tflint`: aws, google, azurerm) when a .terraform.lock.hcl of the repository lists that
+/// provider. Every issue counts, whatever its
 /// severity; a file tflint cannot parse is reported at its line.
 pub fn tflint(cx: &Cx<'_>, _args: &[String]) -> Report {
     re!(
@@ -127,6 +136,10 @@ pub fn tflint(cx: &Cx<'_>, _args: &[String]) -> Report {
     if dirs.is_empty() {
         return r;
     }
+    let data: TflintData = match cx.data("tflint") {
+        Ok(d) => d,
+        Err(r) => return r,
+    };
     let bin = match cx.pinned("tflint") {
         Ok(b) => b,
         Err(n) => {
@@ -140,15 +153,14 @@ pub fn tflint(cx: &Cx<'_>, _args: &[String]) -> Report {
         .join(format!("infra-tflint.{}", std::process::id()));
     let plugins = base.join("plugins");
     let _ = std::fs::create_dir_all(&plugins);
-    let mut hcl =
-        "plugin \"terraform\" {\n  enabled = true\n  preset  = \"recommended\"\n}\n".to_string();
+    let mut hcl = data.config.clone();
     let locks: Vec<String> = cx
         .repo_files(&["*.terraform.lock.hcl"])
         .iter()
         .filter_map(|l| cx.now(l))
         .collect();
     let catalog = forge_tools::Catalog::builtin();
-    for p in RULESETS {
+    for p in &data.rulesets {
         let used = Regex::new(&format!(
             r#"provider "registry\.(terraform\.io|opentofu\.org)/hashicorp/{p}""#
         ))

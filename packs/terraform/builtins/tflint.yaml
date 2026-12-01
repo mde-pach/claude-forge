@@ -1,0 +1,14 @@
+# What forge_tflint reads (terraform/tflint, §6.4). A project's .forge/builtins/tflint.yaml
+# replaces a key.
+
+# Forge's own tflint config (a project's .tflint.hcl cannot disable rules): the terraform
+# ruleset's recommended preset; each provider ruleset used is added after it.
+config: |
+  plugin "terraform" {
+    enabled = true
+    preset  = "recommended"
+  }
+
+# The provider rulesets Forge pins (tflint-ruleset-<provider>, their versions forge-tools'), each
+# enabled where a .terraform.lock.hcl of the repository lists hashicorp/<provider>.
+rulesets: [aws, google, azurerm]

@@ -1,0 +1,7 @@
+# What forge_actionlint reads (github-actions/actionlint, §6.4). A project's
+# .forge/builtins/actionlint.yaml replaces a key.
+
+# The project's actionlint configs, and their top-level blocks Forge's own config keeps (what the
+# repository's runners and variables are); the rest (`paths:` ignores) does not apply.
+configs: [.github/actionlint.yaml, .github/actionlint.yml]
+kept: [self-hosted-runner, config-variables]
