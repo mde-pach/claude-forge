@@ -134,6 +134,10 @@
           "description": "A dotted JSON key, as `toml`.",
           "$ref": "#/$defs/OneOrMany"
         },
+        "yaml": {
+          "description": "A dotted YAML key, as `toml` (`.`: the whole document).",
+          "$ref": "#/$defs/OneOrMany"
+        },
         "text": {
           "type": "boolean",
           "description": "The file's text."
@@ -148,11 +152,11 @@
           "description": "An `ini` source found as soon as the file exists, with or without the section."
         },
         "is": {
-          "description": "A `toml` or `json` source found only when its value is of this kind.",
+          "description": "A `toml`, `json` or `yaml` source found only when its value is of this kind.",
           "$ref": "#/$defs/RoleValueKind"
         }
       },
-      "description": "A file Forge reads, never runs: `{file, ini | toml | json | text | regex}` or `{exists}`."
+      "description": "A file Forge reads, never runs: `{file, ini | toml | json | yaml | text | regex}` or\n`{exists}`."
     },
     "OneOrMany": {
       "anyOf": [
@@ -236,6 +240,11 @@
           "type": "boolean",
           "description": "Items are trimmed; blank ones are dropped."
         },
+        "extract": {
+          "type": "string",
+          "description": "Each item is replaced by what this regular expression's group 1 captured at each of\nits matches in it (`[\"./a.ts\", \"./b.ts\"]` → `./a.ts`, `./b.ts`), before `matches`.",
+          "minLength": 1
+        },
         "matches": {
           "type": "string",
           "description": "An item must match this regular expression, else it is invalid.",
@@ -277,7 +286,7 @@
           "minLength": 1
         }
       },
-      "description": "A value read from a source, then checked and changed item by item, in this order:\n`skip_empty`, `matches`, `strip_prefix`, `module_path`, `path`, `dirname_if`, `nonempty`."
+      "description": "A value read from a source (a boolean or a number as its text), then checked and changed\nitem by item, in this order: `skip_empty`, `extract`, `matches`, `strip_prefix`,\n`module_path`, `path`, `dirname_if`, `nonempty`."
     },
     "RoleSplit": {
       "type": "object",

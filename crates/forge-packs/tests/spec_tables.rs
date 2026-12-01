@@ -250,6 +250,61 @@ fn keys_text(k: &forge_packs::keys::KeysTarget) -> String {
     s
 }
 
+fn codes_v(items: &[String]) -> Vec<String> {
+    items.iter().map(|x| code(x)).collect()
+}
+
+fn files_text(files: &[String]) -> String {
+    if files.is_empty() {
+        "the rule's files".into()
+    } else {
+        codes(files)
+    }
+}
+
+fn set_text(s: &forge_packs::files::FileSet) -> String {
+    if !s.any.is_empty() {
+        let alts: Vec<String> = s.any.iter().map(set_text).collect();
+        return format!("one of ({})", alts.join("; "));
+    }
+    let mut t = files_text(&s.files);
+    if !s.matching.is_empty() {
+        let _ = write!(t, " matching {}", or_list(&codes_v(&s.matching)));
+    }
+    if let Some(k) = &s.key {
+        let _ = write!(t, " (its {})", code(k));
+    }
+    if s.added {
+        t.push_str(" (added)");
+    }
+    t
+}
+
+fn pair_text(p: &forge_packs::files::PairTarget) -> String {
+    let changed = p
+        .changed
+        .as_ref()
+        .map_or_else(|| "the rule's files".to_owned(), set_text);
+    let mut s = match &p.companion {
+        Some(c) => format!(
+            "pair: each of {changed} has the first of {} with a line matching {}",
+            codes(&c.first),
+            code(&c.line)
+        ),
+        None => {
+            let needs: Vec<String> = p.needs.iter().map(set_text).collect();
+            format!("pair: {changed} changed needs {}", needs.join(" and "))
+        }
+    };
+    if let Some(g) = &p.group {
+        let _ = write!(s, ", by the nearest {}", code(&g.nearest));
+    }
+    if p.advise {
+        s.push_str(" (advice)");
+    }
+    s
+}
+
 fn check_text(c: &CheckTarget) -> String {
     let mut s = format!("check {}: ", c.stage);
     let run = c.run.trim();
@@ -381,6 +436,44 @@ fn target_text(t: &Target) -> String {
         ),
         Target::Check(c) => check_text(c),
         Target::Keys(k) => keys_text(k),
+        Target::Pair(p) => pair_text(p),
+        Target::Immutable(m) => {
+            let mut s = format!("immutable {}", files_text(&m.files));
+            if m.content.is_some() {
+                s.push_str(" whose base copy matches its content test");
+            }
+            if m.compare.is_some() {
+                s.push_str(", but for the lines its compare leaves out");
+            }
+            if m.advise {
+                s.push_str(" (advice)");
+            }
+            s
+        }
+        Target::Forbidden(f) => {
+            let mut s = format!("forbidden {}", files_text(&f.files));
+            if let Some(a) = &f.attribute {
+                let _ = write!(s, " with git attribute {}", code(a));
+            }
+            if let Some(c) = &f.content {
+                let _ = write!(s, " whose text matches {}", code(&c.pattern));
+            }
+            if !f.marker.is_empty() {
+                let _ = write!(
+                    s,
+                    " under a directory holding {}",
+                    or_list(&codes_v(&f.marker))
+                );
+            }
+            if let Some(x) = &f.sibling {
+                let not = if x.ignored { "" } else { "not " };
+                let _ = write!(s, " whose sibling {} git does {not}ignore", code(&x.name));
+            }
+            if f.advise {
+                s.push_str(" (advice)");
+            }
+            s
+        }
         Target::Grep(g) => {
             let mut s = format!("grep {} {}", g.mode, code(&g.pattern));
             if g.ignore_case == Some(true) {
@@ -396,6 +489,9 @@ fn advisory(r: &Rule) -> bool {
         Target::AstGrep(a) => a.mode == Mode::Advise,
         Target::Grep(g) => g.mode == Mode::Advise,
         Target::Check(c) => c.commands().any(|x| x.contains("forge_advise")),
+        Target::Pair(p) => p.advise,
+        Target::Immutable(m) => m.advise,
+        Target::Forbidden(f) => f.advise,
         _ => false,
     })
 }

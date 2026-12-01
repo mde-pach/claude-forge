@@ -87,17 +87,21 @@ fn active_rule(st: &RuleStatus) -> ActiveRule {
     let mut rule = st.rule.clone();
     let mut check_dirs = BTreeMap::new();
     let mut enforce = Vec::new();
+    let synth = forge_packs::model::synthesized_checks(&st.rule);
     for t in std::mem::take(&mut rule.enforce) {
         let keep = match &t {
             Target::AstGrep(_) => st.astgrep.is_some(),
             Target::Grep(_) => !st.greps.is_empty(),
-            Target::Keys(_) => {
-                // the first keys target stands for the check of them all (§10.5)
-                if !enforce
-                    .iter()
-                    .any(|x: &Target| matches!(x, Target::Keys(_)))
-                    && let Some((_, c)) = forge_packs::keys::check_of(&st.rule)
-                    && let Some(p) = st.checks.iter().find(|p| p.target == c)
+            t if t.synthesized() => {
+                // the first keys target stands for the check of them all, and the first file
+                // target for theirs (§10.5)
+                let first = |x: &Target| {
+                    matches!(x, Target::Keys(_)) == matches!(t, Target::Keys(_)) && x.synthesized()
+                };
+                if !enforce.iter().any(first)
+                    && let Some(i) = st.rule.enforce.iter().position(first)
+                    && let Some(c) = forge_packs::model::synthesized_at(&synth, i)
+                    && let Some(p) = st.checks.iter().find(|p| p.target == *c)
                 {
                     check_dirs.insert(enforce.len(), p.dirs.clone());
                 }

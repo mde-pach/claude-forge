@@ -95,9 +95,7 @@ const ALL: &[(&str, RunFn)] = &[
     ("models_registered", sql::models_registered),
     ("prisma_drops", sql::prisma_drops),
     ("drizzle_migration_present", sql::drizzle_migration_present),
-    ("drizzle_applied", sql::drizzle_applied),
     ("drizzle_squawk", sql::drizzle_squawk),
-    ("applied_migrations", sql::applied_migrations),
     ("stub_sync", python::stub_sync),
     ("condor", dead_code::condor),
     ("pinned_requirements", python::pinned_requirements),
@@ -105,7 +103,6 @@ const ALL: &[(&str, RunFn)] = &[
     ("js_lock", lock::js_lock),
     ("env_example", env::env_example),
     ("release_notes", release::release_notes),
-    ("adr_edits", docs::adr_edits),
     ("docs_mentions", docs::docs_mentions),
 ];
 

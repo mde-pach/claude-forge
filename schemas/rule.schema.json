@@ -421,6 +421,183 @@
             "assert"
           ],
           "description": "Assertions on config files' keys (§6.2 `keys`)."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "target": {
+              "type": "string",
+              "const": "pair"
+            },
+            "changed": {
+              "description": "The files whose change needs the others; none: the rule's scope.",
+              "$ref": "#/$defs/FileSet"
+            },
+            "group": {
+              "$ref": "#/$defs/Group"
+            },
+            "needs": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/FileSet"
+              },
+              "description": "Each set needs a changed file."
+            },
+            "companion": {
+              "$ref": "#/$defs/Companion"
+            },
+            "if": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/FileSet"
+              },
+              "description": "Preconditions: each set has a file in the project (`content`'s first group is `{if}`)."
+            },
+            "report": {
+              "$ref": "#/$defs/PairReport"
+            },
+            "says": {
+              "type": "string",
+              "description": "The finding: `{file}`, `{dir}`, `{value}`, `{files}`, `{groups}`, `{if}`; with a\ncompanion, the finding when the file has none.",
+              "pattern": "^[^\\n\\t]+$"
+            },
+            "hint": {
+              "type": "string",
+              "description": "A line said once after the findings (`{if}`).",
+              "pattern": "^[^\\n\\t]+$"
+            },
+            "advise": {
+              "type": "boolean"
+            },
+            "stage": {
+              "$ref": "#/$defs/Stage"
+            },
+            "base": {
+              "$ref": "#/$defs/CheckBase"
+            }
+          },
+          "required": [
+            "target",
+            "says"
+          ],
+          "description": "Files changed together (§6.2 `pair`): when files of `changed` changed (as their `compare`\nsays), each set of `needs` has a changed file too; or each file of `changed` has its\n`companion`."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "target": {
+              "type": "string",
+              "const": "immutable"
+            },
+            "files": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1
+            },
+            "matching": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "content": {
+              "description": "Asked of the base copy.",
+              "$ref": "#/$defs/ContentTest"
+            },
+            "compare": {
+              "description": "What may change: the lines it leaves out.",
+              "$ref": "#/$defs/Compare"
+            },
+            "says": {
+              "type": "string",
+              "description": "The finding: `{file}`, `{what}` (`modified`, `deleted`).",
+              "pattern": "^[^\\n\\t]+$"
+            },
+            "advise": {
+              "type": "boolean"
+            },
+            "stage": {
+              "$ref": "#/$defs/Stage"
+            },
+            "base": {
+              "$ref": "#/$defs/CheckBase"
+            }
+          },
+          "required": [
+            "target",
+            "files",
+            "says"
+          ],
+          "description": "Files at the change's base that stay as they are (§6.2 `immutable`): a changed file of\n`files` that the base had (and whose base copy `content` matches) is not modified (as\n`compare` reads it) or deleted."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "target": {
+              "type": "string",
+              "const": "forbidden"
+            },
+            "files": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "None: the rule's scope, the check's files."
+            },
+            "content": {
+              "$ref": "#/$defs/ContentTest"
+            },
+            "attribute": {
+              "type": "string",
+              "description": "A git attribute set (`true`) on the file (`linguist-generated`).",
+              "minLength": 1
+            },
+            "marker": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "A directory above the file holds one of these files: the finding is that directory's."
+            },
+            "sibling": {
+              "description": "The file's sibling is (not) git-ignored: the finding is the sibling's.",
+              "$ref": "#/$defs/Sibling"
+            },
+            "directories": {
+              "type": "boolean",
+              "description": "A file under a directory of `files` (`<dir>/` matches) is that directory's finding, the\nshallowest one's."
+            },
+            "depends_on": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "When one of these changed, every project file of `files` is asked, not only the changed\nones (a .gitignore that stops ignoring a sibling)."
+            },
+            "says": {
+              "type": "string",
+              "description": "The finding: `{file}`.",
+              "pattern": "^[^\\n\\t]+$"
+            },
+            "advise": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "target",
+            "says"
+          ],
+          "description": "Files that do not belong in the change (§6.2 `forbidden`): each file of the change in\n`files` for which every predicate holds; with `--all`, each project file."
         }
       ],
       "description": "An `enforce` entry (§6.2), by kind."
@@ -1175,6 +1352,208 @@
         "key"
       ],
       "description": "A key of another file (`satisfies`' ranges)."
+    },
+    "FileSet": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "None (`changed` only): the rule's scope, the check's files. In a grouped pair's `needs`,\n`{dir}` is the group's directory."
+        },
+        "matching": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "The files must also match one of these globs (a role narrowed: its SQL files)."
+        },
+        "content": {
+          "$ref": "#/$defs/ContentTest"
+        },
+        "compare": {
+          "$ref": "#/$defs/Compare"
+        },
+        "added": {
+          "type": "boolean",
+          "description": "`needs`: only a file the change created counts."
+        },
+        "deleted": {
+          "type": "boolean",
+          "description": "`changed`: a file the change deleted counts too."
+        },
+        "key": {
+          "type": "string",
+          "description": "`needs`: the value at this dotted key of the file (YAML, JSON or TOML, by its name)\nchanged; a file or a value the base did not have needs nothing.",
+          "minLength": 1
+        },
+        "any": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FileSet"
+          },
+          "description": "`needs`: one of these sets holds."
+        }
+      },
+      "description": "A set of files: globs and `@role`s (\"!\" before an exclusion), narrowed by `matching` and\n`content`; for a `pair`'s sides, what counts as their change."
+    },
+    "ContentTest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lines": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "pattern"
+      ],
+      "description": "A file's text (its first `lines` lines, or all of it) matches a regular expression."
+    },
+    "Compare": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "skip": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Block"
+          }
+        },
+        "only": {
+          "type": "string",
+          "minLength": 1
+        },
+        "indent": {
+          "type": "boolean"
+        }
+      },
+      "description": "What counts as a change of a file: its lines, without blank ones, those `skip` matches and\nthe `blocks`; only those `only` matches when given; without leading and trailing spaces with\n`indent`. Two texts whose lines so read are equal are no change."
+    },
+    "Block": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "type": "string",
+          "minLength": 1
+        },
+        "through": {
+          "type": "string",
+          "minLength": 1
+        },
+        "until": {
+          "type": "string",
+          "minLength": 1
+        },
+        "balance": {
+          "type": "string",
+          "description": "Two characters: the opening and the closing bracket (`()`).",
+          "minLength": 2,
+          "maxLength": 2
+        }
+      },
+      "required": [
+        "from"
+      ],
+      "description": "Lines from one matching `from` on that a comparison leaves out: `through` (to the line\nmatching it, that line included; `from`'s own line first), `until` (to the line before the\nnext one matching it), or `balance` (until the brackets opened from `from`'s line on close)."
+    },
+    "Group": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "nearest": {
+          "type": "string",
+          "minLength": 1
+        },
+        "unless": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "nearest"
+      ],
+      "description": "A grouping of a pair's changed files: by the nearest directory at or above each holding\n`nearest`; a group whose `nearest` file's text matches `unless` is left out, and so is a\nfile with no such directory."
+    },
+    "Companion": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "first": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "line": {
+          "type": "string",
+          "minLength": 1
+        },
+        "unmatched": {
+          "type": "string",
+          "pattern": "^[^\\n\\t]+$"
+        }
+      },
+      "required": [
+        "first",
+        "line",
+        "unmatched"
+      ],
+      "description": "A file's companion: the first of `first` that exists (`{file}`, `{dir}`: the file's path and\ndirectory), which has a line `line` matches; `unmatched` is the finding when it has none."
+    },
+    "PairReport": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "each",
+          "description": "One at each changed file (each group's, pathless, with `group`)."
+        },
+        {
+          "type": "string",
+          "const": "once",
+          "description": "One, pathless, for them all (`{files}`, `{groups}`)."
+        }
+      ],
+      "description": "Where a `pair` target's findings go."
+    },
+    "Sibling": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ignored": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "ignored"
+      ],
+      "description": "A file's sibling (`name`, in its directory) that git ignores, or not."
     },
     "Examples": {
       "type": "object",

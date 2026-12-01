@@ -117,6 +117,13 @@ pub fn roles_of_rule(rule: &Rule) -> Vec<String> {
                     }
                 }
             }
+            t if crate::files::is_file_target(t) => {
+                for g in crate::files::globs_of(t) {
+                    if let Some((_, name)) = role_ref(g) {
+                        out.insert(name);
+                    }
+                }
+            }
             _ => {}
         }
     }

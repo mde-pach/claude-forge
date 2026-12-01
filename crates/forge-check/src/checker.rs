@@ -308,14 +308,15 @@ impl Checker {
     fn checks_where(&self, keep: impl Fn(&CheckTarget) -> bool) -> Vec<Check<'_>> {
         let mut out = Vec::new();
         for a in &self.rules {
-            // a rule's keys targets run as one check, at the first one's index (§10.5)
-            let keys = forge_packs::keys::check_of(&a.rule);
+            // a rule's keys targets run as one check, and its file targets as another, each at
+            // the first one's index (§10.5)
+            let synth = forge_packs::model::synthesized_checks(&a.rule);
             for (i, t) in a.rule.enforce.iter().enumerate() {
                 let c: std::borrow::Cow<'_, CheckTarget> = match t {
                     Target::Check(c) => std::borrow::Cow::Borrowed(c),
-                    Target::Keys(_) => match &keys {
-                        Some((k, c)) if *k == i => std::borrow::Cow::Owned(c.clone()),
-                        _ => continue,
+                    t if t.synthesized() => match forge_packs::model::synthesized_at(&synth, i) {
+                        Some(c) => std::borrow::Cow::Owned(c.clone()),
+                        None => continue,
                     },
                     _ => continue,
                 };
@@ -495,7 +496,15 @@ impl Checker {
                 a.rule
                     .enforce
                     .iter()
-                    .filter(|t| matches!(t, Target::Check(_) | Target::Keys(_)))
+                    .enumerate()
+                    .filter(|(i, t)| {
+                        matches!(t, Target::Check(_))
+                            || forge_packs::model::synthesized_at(
+                                &forge_packs::model::synthesized_checks(&a.rule),
+                                *i,
+                            )
+                            .is_some()
+                    })
                     .map(|_| a.rule.id.as_str())
             })
             .collect();

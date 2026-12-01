@@ -313,10 +313,10 @@ pub fn check(
     exe: &Path,
     tools: &Arc<dyn ToolResolver>,
 ) -> Vec<ExampleResult> {
-    let Some(stage) = rule.enforce.iter().find_map(|t| match t {
+    let synth = forge_packs::model::synthesized_checks(rule);
+    let Some(stage) = rule.enforce.iter().enumerate().find_map(|(i, t)| match t {
         Target::Check(c) => Some(c.stage),
-        Target::Keys(_) => Some(forge_packs::model::Stage::Lint),
-        _ => None,
+        _ => forge_packs::model::synthesized_at(&synth, i).map(|c| c.stage),
     }) else {
         return Vec::new();
     };

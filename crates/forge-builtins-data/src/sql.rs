@@ -1225,40 +1225,6 @@ pub fn drizzle_migration_present(run: &Run<'_>, _args: &[String]) -> Report {
     r
 }
 
-/// `forge_drizzle_applied`: migrations (SQL and snapshots in the out folder) that exist in the
-/// base are not modified or deleted.
-pub fn drizzle_applied(run: &Run<'_>, _args: &[String]) -> Report {
-    // compared with the base here: its findings are the change's as they are
-    run.check.mark_attributed();
-    let mut r = Report::default();
-    if run.all() {
-        return r;
-    }
-    let Some(cfg) = drizzle_config(run) else {
-        return r;
-    };
-    for f in run.inbase() {
-        if cfg.under(&f, "*.sql")
-            || cfg.under(&f, "meta/*_snapshot.json")
-            || cfg.under(&f, "*/snapshot.json")
-        {
-            let what = if run.exists(&f) {
-                "modified"
-            } else {
-                "deleted"
-            };
-            r.findings.push(run.at(
-                &f,
-                None,
-                format!(
-                    "an existing migration was {what}; generate a new migration instead (drizzle-kit generate)"
-                ),
-            ));
-        }
-    }
-    r
-}
-
 /// `forge_drizzle_squawk [files]`: Squawk on the changed SQL of the out folder when the dialect
 /// is postgresql; with no files (`--since`, `--all`), on the newest migration.
 pub fn drizzle_squawk(run: &Run<'_>, args: &[String]) -> Report {
@@ -1279,34 +1245,6 @@ pub fn drizzle_squawk(run: &Run<'_>, args: &[String]) -> Report {
             .collect()
     };
     squawk_on(run, &files)
-}
-
-/// `forge_applied_migrations <@role>...`: migrations (the files of the roles) that exist in the
-/// base are not modified or deleted. Not with `--all` (no base).
-pub fn applied_migrations(run: &Run<'_>, args: &[String]) -> Report {
-    // compared with the base here: its findings are the change's as they are
-    run.check.mark_attributed();
-    let mut r = Report::default();
-    if run.all() {
-        return r;
-    }
-    for f in run.inbase() {
-        if args.iter().any(|role| run.role(role, &f)) {
-            let what = if run.exists(&f) {
-                "modified"
-            } else {
-                "deleted"
-            };
-            r.findings.push(run.at(
-                &f,
-                None,
-                format!(
-                    "an existing migration was {what}; it may already be applied somewhere, so write a new migration instead"
-                ),
-            ));
-        }
-    }
-    r
 }
 
 #[cfg(test)]

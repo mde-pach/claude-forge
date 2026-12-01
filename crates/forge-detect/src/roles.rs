@@ -229,13 +229,16 @@ fn read_source(inputs: &RoleInputs, s: &RoleSource) -> Option<Doc> {
                 .map(|(k, v)| (k.clone(), Value::String(v.clone())))
                 .collect(),
         )
-    } else if let Some(keys) = s.toml.as_ref().or(s.json.as_ref()) {
+    } else if let Some(keys) = s.toml.as_ref().or(s.json.as_ref()).or(s.yaml.as_ref()) {
         let doc = if s.toml.is_some() {
             parse_toml(&text).ok()?
+        } else if s.yaml.is_some() {
+            parse_yaml(&text)?
         } else {
             crate::jsonc::parse(&text).ok()?
         };
         let v = match keys {
+            OneOrMany::One(k) if k == "." => doc,
             OneOrMany::One(k) => navigate(&doc, k)?,
             OneOrMany::Many(ks) => {
                 // the tables found, merged in order
@@ -271,6 +274,39 @@ fn read_source(inputs: &RoleInputs, s: &RoleSource) -> Option<Doc> {
         file: file.clone(),
         value,
     })
+}
+
+/// A YAML document (its first) as a JSON value; None when it does not parse.
+fn parse_yaml(text: &str) -> Option<Value> {
+    use saphyr::{LoadableYamlNode, ScalarOwned, YamlOwned};
+    fn json(y: YamlOwned) -> Value {
+        match y {
+            YamlOwned::Value(ScalarOwned::Boolean(b)) => Value::Bool(b),
+            YamlOwned::Value(ScalarOwned::Integer(i)) => Value::from(i),
+            YamlOwned::Value(ScalarOwned::FloatingPoint(f)) => {
+                serde_json::Number::from_f64(f.into_inner()).map_or(Value::Null, Value::Number)
+            }
+            YamlOwned::Value(ScalarOwned::String(s)) | YamlOwned::Representation(s, _, _) => {
+                Value::String(s)
+            }
+            YamlOwned::Sequence(s) => Value::Array(s.into_iter().map(json).collect()),
+            YamlOwned::Mapping(m) => Value::Object(
+                m.into_iter()
+                    .map(|(k, v)| {
+                        let key = match json(k) {
+                            Value::String(s) => s,
+                            other => other.to_string(),
+                        };
+                        (key, json(v))
+                    })
+                    .collect(),
+            ),
+            YamlOwned::Tagged(_, inner) => json(*inner),
+            _ => Value::Null,
+        }
+    }
+    let docs = YamlOwned::load_from_str(text).ok()?;
+    Some(docs.into_iter().next().map_or(Value::Null, json))
 }
 
 /// A value as read: absent, or its items (`read` whether it was read non-empty, before its
@@ -372,11 +408,13 @@ fn read_value(
             _ => Vec::new(),
         }),
         (Some(Value::String(s)), _) if !s.is_empty() => Some(vec![s.clone()]),
+        (Some(v @ (Value::Bool(_) | Value::Number(_))), _) => Some(vec![v.to_string()]),
         (Some(Value::Array(a)), _) => a.iter().find_map(Value::as_str).map(|s| vec![s.to_owned()]),
         _ => None,
     };
     if let (Some(list), Some(doc)) = (items.as_mut(), doc) {
         let mut kept = Vec::new();
+        let mut each: Vec<String> = Vec::new();
         for item in list.drain(..) {
             let item = if spec.skip_empty {
                 let t = item.trim();
@@ -387,6 +425,15 @@ fn read_value(
             } else {
                 item
             };
+            match spec.extract.as_deref().and_then(regex) {
+                Some(re) => each.extend(
+                    re.captures_iter(&item)
+                        .filter_map(|c| c.get(1).map(|m| m.as_str().to_owned())),
+                ),
+                None => each.push(item),
+            }
+        }
+        for item in each {
             match transform(&item, spec, doc) {
                 Some(x) if spec.nonempty && x.is_empty() => {}
                 Some(x) => kept.push(x),
@@ -1000,6 +1047,42 @@ mod tests {
         assert_eq!(
             roles["alembic-migrations"].patterns[0].source,
             "alembic.ini"
+        );
+    }
+
+    /// Roles read from a code config's text (Drizzle), from YAML (chart-testing), with a value
+    /// a boolean gates and a list `extract` splits.
+    #[test]
+    fn code_configs_yaml_and_extracted_items() {
+        let t = tempfile::tempdir().unwrap();
+        let w = |p: &str, s: &str| {
+            let f = t.path().join(p);
+            std::fs::create_dir_all(f.parent().unwrap()).unwrap();
+            std::fs::write(f, s).unwrap();
+        };
+        w(
+            "drizzle.config.ts",
+            "export default defineConfig({\n  // out: \"./old\",\n  schema: [\"./src/db/a.ts\", './src/db/b/*.ts'],\n  out: \"./src/db/migrations/\",\n  migrations: {\n    schema: \"drizzle\",\n  },\n});\n",
+        );
+        w("ct.yaml", "chart-dirs:\n  - deploy/charts\n");
+        let files: Vec<String> = vec!["drizzle.config.ts".into(), "ct.yaml".into()];
+        let inputs = RoleInputs {
+            repo: t.path(),
+            files: &files,
+        };
+        let roles = resolve_roles(forge_packs::roles::builtin(), Some(&inputs), None).unwrap();
+        assert_eq!(
+            roles["drizzle-migrations"].globs(),
+            ["src/db/migrations/**"]
+        );
+        assert_eq!(
+            roles["drizzle-schema"].globs(),
+            [
+                "src/db/a.ts",
+                "src/db/b/*.ts",
+                "src/db/a.ts/**",
+                "src/db/b/*.ts/**"
+            ]
         );
     }
 }

@@ -232,7 +232,7 @@ Keystores, private keys and auth files (`*.p12`, `*.pfx`, `*.jks`, `*.key`, `id_
 # Generated file: do not edit.
 forge = "<forge version>"
 claude_code_min = "2.1.295"
-rule_set = "aea43fee6f8e28e47887726165ae46ebc8aa47e702b0c703cbd52636592be0ed"
+rule_set = "3229377532a5b16f94165b64f7c0e70189082c2ab80b4d0584375ea30b60abaf"
 
 [rules]
 "code/no-debug-tags-left" = "8979498f322478ae394c2dd584ba35d5e8b6b6f4d939857c8c6e9c056b95d14a"
@@ -387,7 +387,7 @@ rule_set = "aea43fee6f8e28e47887726165ae46ebc8aa47e702b0c703cbd52636592be0ed"
 "python/raise-from" = "9db5fd6097de7febf8d00ed992f6edac1d4577ee7c4fe765ad65fc4ae4d72381"
 "python/ruff-config-current" = "740352f926ca71cf7008eefd348543f0989a311eb1f051689ca0a7c480e7b312"
 "python/self-type" = "7d4247c8346d32b948d11e91b0b2e7aa69dda3dd6401f83879479de240a7b4a1"
-"python/sqlalchemy/alembic/applied-migrations" = "4ef439280ea9ed17fad61f05fb0efff1a35fd7e86898a56004cb56668c6da9cb"
+"python/sqlalchemy/alembic/applied-migrations" = "733308f5c8f08f3c31bdc72d2dd0cc806f9e0c3a91894264429d5ebf725996d2"
 "python/sqlalchemy/alembic/check" = "c26aa1453c76fc3a68bc9d3a34bb9f34ab8f2d4cc4b0c0fccd0cb706bd1705c8"
 "python/sqlalchemy/alembic/concurrent-index-autocommit" = "5b5d40fead5da50a3e892e4ffa0e87cba277eb7c718dc17d8dfe01e33cc00c33"
 "python/sqlalchemy/alembic/data-migration-downgrade" = "f40cb013d13833584019ea506514e737ce69085ccfe2e5a063aff9131ff8d2dd"

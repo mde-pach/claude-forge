@@ -230,6 +230,9 @@ fn rule_enforcement(
                 }
             }
             Target::Keys(_) if has_check => push_unique(&mut by, "keys".into()),
+            t @ (Target::Pair(_) | Target::Immutable(_) | Target::Forbidden(_)) if has_check => {
+                push_unique(&mut by, t.kind().into())
+            }
             Target::Check(c) if has_check => {
                 let gone: Vec<String> = forge_detect::tools::check_tools(adapters, c)
                     .into_iter()

@@ -66,7 +66,7 @@ impl Tree for World<'_> {
 
 /// Whether an accept entry holds for a finding: its text, its message, or the forms the
 /// builtins it replaced wrote (`<path>: <message>`, `<path>:0 <message>`).
-fn accepted(accepted: &[String], f: &Finding) -> bool {
+pub(super) fn accepted(accepted: &[String], f: &Finding) -> bool {
     let text = f.agent_text();
     let path = f.path.as_deref().unwrap_or("");
     accepted.iter().map(|a| a.trim()).any(|a| {

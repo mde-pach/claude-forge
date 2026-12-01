@@ -271,18 +271,22 @@ fn plan_rule(
             .iter()
             .position(|o| o.tool == t.tool.as_str() && o.expects == t.expects)
     };
-    // a rule's keys targets run as one check, at the first one's place (§10.5)
-    let keys = forge_packs::keys::check_of(&rule);
+    // a rule's keys targets run as one check, and its file targets as another, each at the
+    // first one's place (§10.5)
+    let checks = forge_packs::model::synthesized_checks(&rule);
     for t in targets {
         let synth;
         let t = match t {
-            Target::Keys(_) => match &keys {
-                Some((i, c)) if std::ptr::eq(t, &rule.enforce[*i]) => {
-                    synth = Target::Check(c.clone());
-                    &synth
+            t if t.synthesized() => {
+                let at = rule.enforce.iter().position(|x| std::ptr::eq(x, t));
+                match at.and_then(|i| forge_packs::model::synthesized_at(&checks, i)) {
+                    Some(c) => {
+                        synth = Target::Check(c.clone());
+                        &synth
+                    }
+                    None => continue,
                 }
-                _ => continue,
-            },
+            }
             t => t,
         };
         match t {
@@ -448,7 +452,7 @@ fn plan_rule(
                     dirs: dirs.clone(),
                 });
             }
-            Target::Keys(_) => {}
+            Target::Keys(_) | Target::Pair(_) | Target::Immutable(_) | Target::Forbidden(_) => {}
         }
     }
     Ok(st)

@@ -299,9 +299,13 @@ fn check_fields(rule: &Rule) -> Result<(), String> {
                     ));
                 }
             }
+            t if crate::files::is_file_target(t) => {
+                crate::files::validate(t).map_err(|e| format!("invalid rule: {e}"))?;
+            }
             _ => {}
         }
     }
+    crate::files::validate_rule(rule).map_err(|e| format!("invalid rule: {e}"))?;
     let advise: Vec<bool> = rule
         .enforce
         .iter()
@@ -473,6 +477,7 @@ pub fn validate_role(role: &Role) -> Result<(), String> {
             s.ini.is_some(),
             s.toml.is_some(),
             s.json.is_some(),
+            s.yaml.is_some(),
             s.text,
             s.regex.is_some(),
         ]
@@ -483,7 +488,7 @@ pub fn validate_role(role: &Role) -> Result<(), String> {
             (Some(_), None) if reads == 1 => {}
             (Some(f), None) => {
                 return invalid(format!(
-                    "source {f}: give one of ini, toml, json, text, regex"
+                    "source {f}: give one of ini, toml, json, yaml, text, regex"
                 ));
             }
             (None, Some(_)) if reads == 0 => {}
@@ -492,8 +497,8 @@ pub fn validate_role(role: &Role) -> Result<(), String> {
         if s.even_empty && s.ini.is_none() {
             return invalid("even_empty is for an ini source".into());
         }
-        if s.is.is_some() && s.toml.is_none() && s.json.is_none() {
-            return invalid("is is for a toml or json source".into());
+        if s.is.is_some() && s.toml.is_none() && s.json.is_none() && s.yaml.is_none() {
+            return invalid("is is for a toml, json or yaml source".into());
         }
         if let Some(re) = &s.regex {
             regex("source regex", re)?;
@@ -507,7 +512,7 @@ pub fn validate_role(role: &Role) -> Result<(), String> {
         for re in v.regex.iter().flat_map(|r| r.as_slice()) {
             regex(&format!("value {name}: regex"), re)?;
         }
-        for re in v.matches.iter().chain(&v.dirname_if) {
+        for re in v.matches.iter().chain(&v.dirname_if).chain(&v.extract) {
             regex(&format!("value {name}:"), re)?;
         }
         if let Some(sp) = &v.split

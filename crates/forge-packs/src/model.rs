@@ -553,6 +553,9 @@ pub enum Target {
     Check(CheckTarget),
     Grep(GrepTarget),
     Keys(crate::keys::KeysTarget),
+    Pair(crate::files::PairTarget),
+    Immutable(crate::files::ImmutableTarget),
+    Forbidden(crate::files::ForbiddenTarget),
 }
 
 impl Target {
@@ -566,8 +569,30 @@ impl Target {
             Target::Check(_) => "check",
             Target::Grep(_) => "grep",
             Target::Keys(_) => "keys",
+            Target::Pair(_) => "pair",
+            Target::Immutable(_) => "immutable",
+            Target::Forbidden(_) => "forbidden",
         }
     }
+
+    /// Whether the checker runs it as a check it makes (§10.5): a `keys` or a file target.
+    pub fn synthesized(&self) -> bool {
+        matches!(self, Target::Keys(_)) || crate::files::is_file_target(self)
+    }
+}
+
+/// The checks a rule's `keys` and file targets run as, each at the index of the first target
+/// it stands for (§6.2, §10.5).
+pub fn synthesized_checks(rule: &Rule) -> Vec<(usize, CheckTarget)> {
+    crate::keys::check_of(rule)
+        .into_iter()
+        .chain(crate::files::check_of(rule))
+        .collect()
+}
+
+/// The check a synthesized target at `i` stands for: its rule's, when `i` is its first target.
+pub fn synthesized_at(checks: &[(usize, CheckTarget)], i: usize) -> Option<&CheckTarget> {
+    checks.iter().find(|(k, _)| *k == i).map(|(_, c)| c)
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -1220,7 +1245,8 @@ pub struct RoleEach {
     pub patterns: Vec<String>,
 }
 
-/// A file Forge reads, never runs: `{file, ini | toml | json | text | regex}` or `{exists}`.
+/// A file Forge reads, never runs: `{file, ini | toml | json | yaml | text | regex}` or
+/// `{exists}`.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RoleSource {
@@ -1243,6 +1269,9 @@ pub struct RoleSource {
     /// A dotted JSON key, as `toml`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub json: Option<OneOrMany<String>>,
+    /// A dotted YAML key, as `toml` (`.`: the whole document).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub yaml: Option<OneOrMany<String>>,
     /// The file's text.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub text: bool,
@@ -1254,7 +1283,7 @@ pub struct RoleSource {
     /// An `ini` source found as soon as the file exists, with or without the section.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub even_empty: bool,
-    /// A `toml` or `json` source found only when its value is of this kind.
+    /// A `toml`, `json` or `yaml` source found only when its value is of this kind.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub is: Option<RoleValueKind>,
 }
@@ -1274,8 +1303,9 @@ pub struct RoleNearest {
     pub equals: String,
 }
 
-/// A value read from a source, then checked and changed item by item, in this order:
-/// `skip_empty`, `matches`, `strip_prefix`, `module_path`, `path`, `dirname_if`, `nonempty`.
+/// A value read from a source (a boolean or a number as its text), then checked and changed
+/// item by item, in this order: `skip_empty`, `extract`, `matches`, `strip_prefix`,
+/// `module_path`, `path`, `dirname_if`, `nonempty`.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RoleValue {
@@ -1299,6 +1329,11 @@ pub struct RoleValue {
     /// Items are trimmed; blank ones are dropped.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub skip_empty: bool,
+    /// Each item is replaced by what this regular expression's group 1 captured at each of
+    /// its matches in it (`["./a.ts", "./b.ts"]` → `./a.ts`, `./b.ts`), before `matches`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1))]
+    pub extract: Option<String>,
     /// An item must match this regular expression, else it is invalid.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1))]
