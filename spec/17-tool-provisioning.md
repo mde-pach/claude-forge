@@ -143,7 +143,7 @@ The project's TypeScript version is the installed one (`node_modules/typescript/
 - the server's requests are answered by the hub (`workspace/configuration`: none; `workspace/workspaceFolders`: the root; others: null);
 - one copy of each open document: a client opening a document already open sends its text (a change when it differs), each change is applied (positions in UTF-16, or UTF-8 when the server chose it) and sent whole, and the document closes when its last client closes it or leaves;
 - the server's notifications go to every client;
-- a server that exits while clients remain is started again, the handshake and the open documents replayed, the requests in flight answered with an error; after 10 minutes without a client the hub stops the server and itself. Its log is `<state>/<repo>/lsp-<language>.log`.
+- a server that exits while clients remain is started again, the handshake and the open documents replayed, the requests in flight answered with an error; after 10 minutes without a client, or within a second of its repository being removed or its socket removed or replaced by another hub's, the hub stops the server and itself. Its log is `<state>/<repo>/lsp-<language>.log`.
 
 Forge's type questions (§15) keep their own private ty: they edit documents in memory with another configuration. Per repository, Python runs at most two ty processes and TypeScript at most two TypeScript servers (the shared one, Forge's own for its type questions), whatever the number of sessions.
 

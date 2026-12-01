@@ -13,7 +13,8 @@
 //! - passes the server's notifications (diagnostics, progress, logs) to every client;
 //! - starts the server again when it exits while clients remain (the handshake and the open
 //!   documents replayed; the requests in flight answered with an error), and stops it, then
-//!   itself, after `idle` without a client.
+//!   itself, after `idle` without a client, or as soon as its repository is gone or its socket
+//!   was removed or taken over by another hub (nothing could reach it any more).
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::io::{BufRead, BufReader, Write};
@@ -127,6 +128,8 @@ struct Hub {
     server_ready: bool,
     utf8: bool,
     idle_since: Option<Instant>,
+    /// The socket this hub bound (see [`socket_id`]).
+    bound: Option<(u64, u64)>,
     log: Option<std::fs::File>,
     /// Every message's method in the log (`FORGE_LSP_TRACE`).
     trace: bool,
@@ -147,6 +150,7 @@ pub fn serve(config: HubConfig) -> Result<(), String> {
     if let Some(m) = &config.starting {
         let _ = std::fs::remove_dir(m);
     }
+    let bound = socket_id(&config.socket);
     let (tx, rx) = channel();
     let accept_tx = tx.clone();
     thread::spawn(move || {
@@ -200,13 +204,25 @@ pub fn serve(config: HubConfig) -> Result<(), String> {
         server_ready: false,
         utf8: false,
         idle_since: Some(Instant::now()),
+        bound,
         log,
         trace: std::env::var_os("FORGE_LSP_TRACE").is_some_and(|v| !v.is_empty()),
         started: Instant::now(),
     };
     hub.run(rx);
-    let _ = std::fs::remove_file(socket);
+    // a socket another hub took over is that hub's
+    if bound.is_some() && socket_id(&socket) == bound {
+        let _ = std::fs::remove_file(socket);
+    }
     Ok(())
+}
+
+/// The socket file's identity (device, inode); None when it is gone.
+fn socket_id(socket: &Path) -> Option<(u64, u64)> {
+    use std::os::unix::fs::MetadataExt;
+    std::fs::symlink_metadata(socket)
+        .ok()
+        .map(|m| (m.dev(), m.ino()))
 }
 
 impl Hub {
@@ -218,6 +234,7 @@ impl Hub {
     }
 
     fn run(&mut self, rx: Receiver<Event>) {
+        let mut checked = Instant::now();
         loop {
             match rx.recv_timeout(Duration::from_secs(1)) {
                 Ok(Event::Client(id, out)) => {
@@ -240,7 +257,27 @@ impl Hub {
                     return;
                 }
             }
+            if checked.elapsed() >= Duration::from_secs(1) {
+                checked = Instant::now();
+                if let Some(why) = self.orphaned() {
+                    self.log(why);
+                    self.stop_server();
+                    return;
+                }
+            }
         }
+    }
+
+    /// Why no client could reach this hub any more: its repository was removed, or its socket was
+    /// removed or replaced (a temporary directory cleaned up, another hub started on the path).
+    fn orphaned(&self) -> Option<&'static str> {
+        if !self.config.root.is_dir() {
+            return Some("the repository is gone: stopping");
+        }
+        if socket_id(&self.config.socket) != self.bound {
+            return Some("the socket is gone or replaced: stopping");
+        }
+        None
     }
 
     fn send_client(&self, id: u64, msg: &Value) {
@@ -778,5 +815,45 @@ mod tests {
         assert_eq!(read_frame(&mut r).unwrap(), Some(json!({"a": 1})));
         assert_eq!(read_frame(&mut r).unwrap(), Some(json!({"b": "é"})));
         assert_eq!(read_frame(&mut r).unwrap(), None);
+    }
+
+    /// A hub whose repository is removed (a deleted checkout, a test's temporary directory) or
+    /// whose socket is taken over stops at once instead of waiting out its idle time.
+    #[test]
+    fn a_hub_stops_when_its_repository_or_socket_goes() {
+        for remove_root in [true, false] {
+            let tmp = tempfile::tempdir().unwrap();
+            let root = tmp.path().join("repo");
+            std::fs::create_dir_all(&root).unwrap();
+            let socket = tmp.path().join("h.sock");
+            let config = HubConfig {
+                root: root.clone(),
+                socket: socket.clone(),
+                command: vec!["true".into()],
+                init_options: None,
+                idle: Duration::from_secs(600),
+                log: None,
+                starting: None,
+            };
+            let hub = thread::spawn(move || serve(config));
+            let until = Instant::now() + Duration::from_secs(5);
+            while !socket.exists() && Instant::now() < until {
+                thread::sleep(Duration::from_millis(20));
+            }
+            if remove_root {
+                std::fs::remove_dir_all(&root).unwrap();
+            } else {
+                std::fs::remove_file(&socket).unwrap();
+                // another hub's socket on the same path is left alone
+                let _other = UnixListener::bind(&socket).unwrap();
+            }
+            let until = Instant::now() + Duration::from_secs(5);
+            while !hub.is_finished() && Instant::now() < until {
+                thread::sleep(Duration::from_millis(50));
+            }
+            assert!(hub.is_finished(), "remove_root={remove_root}");
+            assert!(hub.join().unwrap().is_ok());
+            assert_eq!(socket.exists(), !remove_root);
+        }
     }
 }
