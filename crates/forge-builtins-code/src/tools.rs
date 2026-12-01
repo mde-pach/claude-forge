@@ -1,4 +1,4 @@
-//! Forge's pinned tools (gitleaks, osv-scanner, editorconfig-checker, lockfile-lint), through
+//! Forge's pinned tools (osv-scanner), through
 //! forge-check's [`forge_check::builtins::BuiltinTools`]. A tool a builtin cannot have is a note
 //! for the person (the check then passes), never a finding.
 

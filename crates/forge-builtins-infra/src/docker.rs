@@ -1,11 +1,11 @@
-//! Dockerfiles: hadolint and Forge's own Dockerfile checks.
+//! Dockerfiles: Forge's own Dockerfile checks (hadolint is its adapter's reader, §16.5).
 
 use std::sync::LazyLock;
 
 use forge_core::{NoteKind, Report};
 use regex::Regex;
 
-use crate::cx::{self, Cx, Scratch, dir_of, join, path_arg};
+use crate::cx::{Cx, dir_of, join};
 
 macro_rules! re {
     ($name:ident, $src:expr) => {
@@ -150,142 +150,6 @@ fn each_dockerfile(cx: &Cx<'_>, mut f: impl FnMut(&str, &str)) {
             f(&df, &text);
         }
     }
-}
-
-// ---------------------------------------------------------------- hadolint
-
-/// `forge_hadolint <code>...`: "path:line CODE: message" for the named hadolint codes. hadolint
-/// runs once per run for the same Dockerfiles (its output kept in the run's scratch directory);
-/// a Dockerfile it cannot parse is reported once per run, at its line.
-pub fn hadolint(cx: &Cx<'_>, codes: &[String]) -> Report {
-    let mut r = Report::default();
-    let files = dockerfiles(cx);
-    if files.is_empty() {
-        return r;
-    }
-    let scratch = cx.scratch();
-    let out = match hadolint_output(cx, &files, &scratch) {
-        Ok(o) => o,
-        Err(note) => {
-            r.notes.push(cx.note(note.1, note.0));
-            return r;
-        }
-    };
-    re!(PARSE, r"^(\S+):([0-9]+):([0-9]+) (.*)$");
-    re!(FOUND, r"^(\S+):([0-9]+) ([A-Z]+[0-9]+) [a-z]+: (.*)$");
-    let shared = matches!(scratch, Scratch::Run(_));
-    let mark = scratch.path().join("infra-hadolint.parse-reported");
-    for l in out.lines() {
-        if let Some(c) = PARSE.captures(l) {
-            if shared && mark.exists() {
-                continue;
-            }
-            r.findings.push(cx.at(
-                &c[1],
-                c[2].parse().unwrap_or(0),
-                format!(
-                    "this Dockerfile does not parse (column {}: {}); fix its syntax",
-                    &c[3],
-                    c[4].trim()
-                ),
-            ));
-            continue;
-        }
-        if let Some(c) = FOUND.captures(l)
-            && codes.iter().any(|x| x == &c[3])
-        {
-            r.findings.push(cx.at(
-                &c[1],
-                c[2].parse().unwrap_or(0),
-                format!("{}: {}", &c[3], &c[4]),
-            ));
-        }
-    }
-    if shared
-        && r.findings
-            .iter()
-            .any(|f| f.message.contains("does not parse"))
-    {
-        let _ = std::fs::write(&mark, b"");
-    }
-    r
-}
-
-/// hadolint's output for `files`, from the run's cache when it already ran on them.
-fn hadolint_output(
-    cx: &Cx<'_>,
-    files: &[String],
-    scratch: &Scratch,
-) -> Result<String, (String, NoteKind)> {
-    let cache = scratch.path().join("infra-hadolint.json");
-    let key = files.join("\n");
-    if let Ok(t) = std::fs::read_to_string(&cache)
-        && let Ok(v) = serde_json::from_str::<serde_json::Value>(&t)
-        && v["files"] == key
-    {
-        if let Some(o) = v["out"].as_str() {
-            return Ok(o.to_string());
-        }
-        let kind = if v["missing"].as_bool() == Some(true) {
-            NoteKind::MissingTool
-        } else {
-            NoteKind::ForgeFailure
-        };
-        return Err((v["why"].as_str().unwrap_or("").to_string(), kind));
-    }
-    let res = run_hadolint(cx, files, scratch);
-    let v = match &res {
-        Ok(o) => serde_json::json!({"files": key, "out": o}),
-        Err((why, k)) => {
-            serde_json::json!({"files": key, "why": why, "missing": *k == NoteKind::MissingTool})
-        }
-    };
-    let _ = std::fs::write(&cache, v.to_string());
-    res
-}
-
-fn run_hadolint(
-    cx: &Cx<'_>,
-    files: &[String],
-    scratch: &Scratch,
-) -> Result<String, (String, NoteKind)> {
-    let bin = cx.pinned("hadolint").map_err(|n| (n.text, n.kind))?;
-    let cfg = scratch.path().join("infra-hadolint.yaml");
-    std::fs::write(&cfg, "ignored: []\n").map_err(|e| {
-        (
-            format!("hadolint could not run (its config: {e})"),
-            NoteKind::ForgeFailure,
-        )
-    })?;
-    let mut argv = cx::with(
-        &bin,
-        vec![
-            "--disable-ignore-pragma".into(),
-            "--no-fail".into(),
-            "--no-color".into(),
-            "-f".into(),
-            "tty".into(),
-            "-c".into(),
-            path_arg(&cfg),
-        ],
-    );
-    argv.extend(files.iter().cloned());
-    let o = cx::run(&argv, cx.root(), &[]);
-    // --no-fail: 0 whatever it finds; 1 it could not run (an unreadable file)
-    if o.code != Some(0) {
-        let why = o.error.clone().unwrap_or_else(|| {
-            o.both()
-                .lines()
-                .find(|l| !l.trim().is_empty())
-                .unwrap_or("")
-                .to_string()
-        });
-        return Err((
-            format!("hadolint could not run ({})", why.trim()),
-            NoteKind::ForgeFailure,
-        ));
-    }
-    Ok(o.both())
 }
 
 // ---------------------------------------------------------------- Forge's own checks

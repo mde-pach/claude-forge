@@ -1,9 +1,9 @@
-# Terraform, from PATH (§16). The project may use OpenTofu instead: `forge_tf_bin` (tools.sh)
-# prints `tofu` for a repository with *.tofu files or a lock file naming registry.opentofu.org,
-# and its adapter (tofu.ts) then drives the check; rules name `terraform`. What changed between
-# Terraform's releases, for what Forge asks of it (terraform/fmt: `terraform fmt -check
-# -recursive`, `terraform fmt <files>`; terraform/validate, forge_tf_validate: `terraform
-# -chdir=<dir> validate -no-color`, which runs no `init`: a directory that needs one is reported
+# Terraform, from PATH (§16). The project may use OpenTofu instead: `pick: opentofu` picks `tofu`
+# for a repository with *.tofu files or a lock file naming registry.opentofu.org, and its adapter
+# (tofu.yaml) then drives the check; rules name `terraform`. What changed between Terraform's
+# releases, for what Forge asks of it (terraform/fmt: `terraform fmt -check -recursive`,
+# `terraform fmt <files>`; terraform/validate, `forge_do terraform validate`: `terraform validate
+# -no-color` from each directory, which runs no `init`: a directory that needs one is reported
 # skipped from the output's `terraform init`):
 #
 # - 1.0.0 is the oldest covered release: the 1.x line, under Terraform's v1.0 compatibility
@@ -43,5 +43,18 @@ ranges:
       "format-check": "fmt -check -recursive"
       "validate": "validate -no-color"
 
-# What Forge knows of the tool itself (§16.2).
-run_by: [forge_tf_validate]
+# What a check reads of `validate` (§16.5): `validate` in each directory of an in-scope .tf or
+# .tofu file, from it (no `init`: a directory that needs one, for its providers or modules, is a
+# note); each `Error:` with the `on <file> line <n>` that follows it.
+findings:
+  validate:
+    files: scope
+    names: ["*.tf", "*.tofu"]
+    each: dir
+    exit: {ok: [0], found: [1]}
+    skips:
+      - {pattern: '(terraform|tofu) init', says: "{dir} is not initialised ({tool} init), so it is not validated"}
+    read:
+      - {pattern: '^Error: (?P<message>.*)$', start: true, says: "Error: {message}"}
+      - {pattern: '^  on (?P<path>\S+) line (?P<line>[0-9]+)', adds: true}
+      - {pattern: '^Warning: ', end: true}

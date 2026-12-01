@@ -1,5 +1,5 @@
-//! Kubernetes and Helm: kube-linter, helm lint and template
-//! validated by kubeconform, chart versions.
+//! Kubernetes and Helm: the manifests kube-linter reads, helm lint and template validated by
+//! kubeconform, chart versions.
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -167,134 +167,29 @@ fn kube_manifest(cx: &Cx<'_>, p: &str) -> bool {
     a && k
 }
 
-/// A path a tool printed, relative to the root.
-fn relative(cx: &Cx<'_>, p: &str) -> String {
-    let roots = [
-        cx.root().to_path_buf(),
-        std::fs::canonicalize(cx.root()).unwrap_or_default(),
-    ];
-    for r in roots {
-        let pre = format!("{}/", r.display());
-        if r.as_os_str().len() > 1
-            && let Some(rest) = p.strip_prefix(&pre)
-        {
-            return rest.to_string();
-        }
-    }
-    p.strip_prefix("./").unwrap_or(p).to_string()
-}
-
-/// `forge_kube_linter [--no-new-ignores] <check>...`: the pinned kube-linter with only the named
-/// checks (a config of Forge's own: the project's .kube-linter.yaml does not apply) on the
-/// changed manifests (every one with --all), each linted with the manifests of its directory
-/// (dangling-service and mismatching-selector need the objects next to it). --no-new-ignores: a
-/// changed manifest also may not gain ignore-check.kube-linter.io annotations.
-pub fn kube_linter(cx: &Cx<'_>, args: &[String]) -> Report {
-    let mut r = Report::default();
-    let (ignores, checks) = match args.first() {
-        Some(a) if a == "--no-new-ignores" => (true, &args[1..]),
-        _ => (false, args),
-    };
+/// `forge_kube_manifests`: the Kubernetes manifests of the directories of the check's own
+/// manifests (every one with --all), one per line, for `forge_do kube-linter lint` (§16.5): the
+/// check's own and the objects next to them, which dangling-service and mismatching-selector
+/// need. Which YAML is a manifest is read from its content, which no file role says yet.
+pub fn kube_manifests(cx: &Cx<'_>, _args: &[String]) -> Report {
     let changed: Vec<String> = cx
         .change_files()
         .into_iter()
         .filter(|f| kube_manifest(cx, f))
         .collect();
-    if changed.is_empty() {
-        return r;
-    }
-    if ignores {
-        // lines naming one, as grep -c counted them
-        let count = |t: &str| {
-            t.lines()
-                .filter(|l| l.contains("ignore-check.kube-linter.io/"))
-                .count()
-        };
-        for f in &changed {
-            let now = count(&cx.now(f).unwrap_or_default());
-            let then = cx
-                .base_path(f)
-                .and_then(|b| std::fs::read_to_string(b).ok())
-                .map(|t| count(&t))
-                .unwrap_or(0);
-            if now > then {
-                r.findings.push(cx.at(
-                    f,
-                    0,
-                    format!(
-                        "adds ignore-check.kube-linter.io annotations ({then} -> {now}); fix the manifest instead of silencing the check"
-                    ),
-                ));
-            }
-        }
-    }
-    let bin = match cx.pinned("kube-linter") {
-        Ok(b) => b,
-        Err(n) => {
-            r.notes.push(n);
-            return r;
-        }
-    };
     let dirs: BTreeSet<String> = changed.iter().map(|f| dir_of(f)).collect();
-    let files: Vec<String> = cx
-        .repo_files(&["*.yaml", "*.yml"])
-        .into_iter()
-        .filter(|f| dirs.contains(&dir_of(f)) && kube_manifest(cx, f))
-        .collect();
-    let scratch = cx.scratch();
-    let cfg = scratch
-        .path()
-        .join(format!("infra-kl.{}.yaml", std::process::id()));
-    let mut text = "checks:\n  doNotAutoAddDefaults: true\n  include:\n".to_string();
-    for c in checks {
-        text.push_str(&format!("    - {c}\n"));
+    if dirs.is_empty() {
+        return Report::default();
     }
-    let _ = std::fs::write(&cfg, text);
-    let mut argv = cx::with(
-        &bin,
-        vec![
-            "lint".into(),
-            "--format".into(),
-            "plain".into(),
-            "--with-color=false".into(),
-            "--config".into(),
-            path_arg(&cfg),
-        ],
-    );
-    argv.extend(files);
-    let o = cx::run(&argv, cx.root(), &[]);
-    let _ = std::fs::remove_file(&cfg);
-    let out = o.both();
-    re!(FOUND_N, r"Error: found [0-9]+ lint errors");
-    // 1 is findings ("Error: found <n> lint errors") or a run that could not lint
-    if o.code != Some(0) && !FOUND_N.is_match(&out) {
-        let why = o.error.clone().unwrap_or_else(|| cx::last_line(&out));
-        r.notes.push(cx.note(
-            NoteKind::ForgeFailure,
-            format!("kube-linter could not run ({why})"),
-        ));
-        return r;
+    Report {
+        findings: cx
+            .repo_files(&["*.yaml", "*.yml"])
+            .into_iter()
+            .filter(|f| dirs.contains(&dir_of(f)) && kube_manifest(cx, f))
+            .map(|f| cx.error(f))
+            .collect(),
+        notes: vec![],
     }
-    re!(OBJ, r": \(object: ([^)]*)\) ");
-    re!(CHECK, r"\(check: ([^,)]*)");
-    re!(TAIL, r" \(check: .*$");
-    for l in out.lines() {
-        let Some(m) = OBJ.captures(l) else { continue };
-        let whole = m.get(0).expect("match");
-        let f = relative(cx, &l[..whole.start()]);
-        if !changed.contains(&f) {
-            continue;
-        }
-        let rest = &l[whole.end()..];
-        let check = CHECK
-            .captures(rest)
-            .map(|c| c[1].to_string())
-            .unwrap_or_default();
-        let msg = TAIL.replace(rest, "");
-        r.findings
-            .push(cx.at(&f, 0, format!("{check}: {msg} ({})", &m[1])));
-    }
-    r
 }
 
 // ---------------------------------------------------------------- Helm

@@ -41,7 +41,9 @@ pub struct Case {
 }
 
 /// The builtin and arguments of a check command (`forge_x a b`, `forge_advise forge_x a`,
-/// `forge_once forge_x`), when it is one of this crate's.
+/// `forge_once forge_x`), when it is one of this crate's, or `forge_do` of a tool whose adapter
+/// reads its findings (§16.5) and that tests/fakes stands in for. An argument `$(forge_y)` is
+/// this crate's builtin `y`, whose lines the case runs in its place ([`expand`]).
 pub fn builtin_call(run: &str) -> Option<(String, Vec<String>)> {
     let mut w = run.split_whitespace().peekable();
     while w
@@ -51,14 +53,68 @@ pub fn builtin_call(run: &str) -> Option<(String, Vec<String>)> {
         w.next();
     }
     let name = w.next()?.strip_prefix("forge_")?.to_string();
-    if !names().contains(&name.as_str()) {
+    let args: Vec<String> = w.map(str::to_string).collect();
+    if name == "do" {
+        let tool = args.first()?;
+        let op = args.get(1)?;
+        let adapter = forge_check::adapters::Adapter::builtin(tool)?;
+        if !adapter.findings.contains_key(op.as_str()) || !fakes_dir().join(tool).is_file() {
+            return None;
+        }
+    } else if !names().contains(&name.as_str()) {
         return None;
     }
-    let args: Vec<String> = w.map(str::to_string).collect();
-    if args.iter().any(|a| a.contains(['|', ';', '&', '$', '`'])) {
+    let substituted = |a: &String| {
+        a.strip_prefix("$(forge_")
+            .and_then(|b| b.strip_suffix(')'))
+            .is_some_and(|b| names().contains(&b))
+    };
+    if args
+        .iter()
+        .any(|a| !substituted(a) && a.contains(['|', ';', '&', '$', '`']))
+    {
         return None;
     }
     Some((name, args))
+}
+
+/// The arguments with each `$(forge_y)` replaced by the lines builtin `y` prints, and the
+/// builtins that ran.
+pub fn expand(
+    opts: &Options,
+    ctx: &BuiltinCtx,
+    check: &CheckCtx,
+    args: &[String],
+) -> (Vec<String>, Vec<String>) {
+    let mut out = Vec::new();
+    let mut ran = Vec::new();
+    for a in args {
+        match a.strip_prefix("$(forge_").and_then(|b| b.strip_suffix(')')) {
+            Some(b) => {
+                let r = forge_builtins_infra::run(opts, b, ctx, check, &[]).expect("a builtin");
+                out.extend(r.findings.iter().map(|f| f.agent_text()));
+                ran.push(b.to_string());
+            }
+            None => out.push(a.clone()),
+        }
+    }
+    (out, ran)
+}
+
+/// `forge_do <tool> <op> [args]` on an operation whose adapter reads its findings, through the
+/// options' tools (§16.5).
+pub fn forge_do(
+    opts: &Options,
+    ctx: &BuiltinCtx,
+    check: &CheckCtx,
+    args: &[String],
+) -> forge_core::Report {
+    let env = forge_check::readers::ReadEnv {
+        ctx,
+        check,
+        tools: opts.tools.resolver().expect("a resolver"),
+    };
+    forge_check::readers::forge_do(&args[0], &args[1], &args[2..], &env).expect("a reader")
 }
 
 pub fn cases() -> Vec<Case> {

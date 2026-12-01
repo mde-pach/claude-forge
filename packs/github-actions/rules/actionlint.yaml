@@ -4,7 +4,7 @@ scope: {language: any, files: [".github/workflows/*.yml", ".github/workflows/*.y
 enforce:
   - target: check
     stage: lint
-    run: forge_actionlint
+    run: forge_do actionlint lint
     when_changed: [".github/workflows/**", ".github/actionlint.yaml", ".github/actionlint.yml"]
 examples:
   match:

@@ -1,12 +1,11 @@
-//! OpenAPI: linting, breaking changes, generated clients kept in sync.
+//! OpenAPI: the documents the linters and oasdiff read, generated clients kept in sync.
 
 use std::sync::LazyLock;
 
 use forge_core::{NoteKind, Report};
 use regex::Regex;
 
-use crate::cx::{self, Cx, path_arg};
-use crate::github_actions::annotation;
+use crate::cx::Cx;
 
 macro_rules! re {
     ($name:ident, $src:expr) => {
@@ -37,216 +36,14 @@ fn specs(cx: &Cx<'_>) -> Vec<String> {
         .collect()
 }
 
-/// `forge_openapi_lint`: each OpenAPI document of the repository linted by the project's
-/// declared linter: the pinned Redocly CLI with redocly.yaml, the pinned Spectral CLI with
-/// .spectral.y*ml / .json (both when both are configured), else Redocly's recommended rules.
-pub fn openapi_lint(cx: &Cx<'_>, _args: &[String]) -> Report {
-    re!(
-        SPECTRAL_LINE,
-        r"^(\S+):([0-9]+):([0-9]+) (error|warning|information|hint) (\S+) (.*)$"
-    );
-    let mut r = Report::default();
-    let roots = specs(cx);
-    if roots.is_empty() {
-        return r;
+/// `forge_openapi_specs`: the repository's OpenAPI documents, one per line, for `forge_do redocly
+/// lint`, `forge_do spectral lint` and `forge_do oasdiff diff` (§16.5). Which file is a document
+/// is read from its content, which no file role says yet.
+pub fn openapi_specs(cx: &Cx<'_>, _args: &[String]) -> Report {
+    Report {
+        findings: specs(cx).into_iter().map(|f| cx.error(f)).collect(),
+        notes: vec![],
     }
-    let spectral = [".spectral.yaml", ".spectral.yml", ".spectral.json"]
-        .into_iter()
-        .find(|f| cx.exists(f));
-    if cx.exists("redocly.yaml") || spectral.is_none() {
-        match cx.pinned("redocly") {
-            Err(n) => r.notes.push(n),
-            Ok(bin) => {
-                let mut argv =
-                    cx::with(&bin, vec!["lint".into(), "--format=github-actions".into()]);
-                argv.extend(roots.iter().cloned());
-                let o = cx::run(&argv, cx.root(), &[]);
-                let errors: Vec<&str> = o
-                    .stdout
-                    .lines()
-                    .filter(|l| l.starts_with("::error "))
-                    .collect();
-                // 1: errors, or a document it cannot read; 2: a redocly.yaml it cannot load
-                if o.code.is_none_or(|c| c > 1) || (o.code == Some(1) && errors.is_empty()) {
-                    let why = o.error.clone().unwrap_or_else(|| cx::last_line(&o.stderr));
-                    r.notes.push(cx.note(
-                        NoteKind::ForgeFailure,
-                        format!("redocly could not run ({why})"),
-                    ));
-                } else {
-                    for l in errors {
-                        let Some((_, meta, msg)) = annotation(l) else {
-                            continue;
-                        };
-                        let msg = msg.split("%0A").next().unwrap_or("");
-                        let g = |k: &str| meta.get(k).cloned().unwrap_or_default();
-                        r.findings.push(cx.at(
-                            &g("file"),
-                            g("line").parse().unwrap_or(0),
-                            format!("{}: {msg}", g("title")),
-                        ));
-                    }
-                }
-            }
-        }
-    }
-    if let Some(ruleset) = spectral {
-        match cx.pinned("spectral") {
-            Err(n) => r.notes.push(n),
-            Ok(bin) => {
-                let mut argv = cx::with(
-                    &bin,
-                    vec![
-                        "lint".into(),
-                        "--format".into(),
-                        "text".into(),
-                        "--fail-severity".into(),
-                        "error".into(),
-                        "--ruleset".into(),
-                        ruleset.into(),
-                    ],
-                );
-                argv.extend(roots.iter().cloned());
-                let o = cx::run(&argv, cx.root(), &[]);
-                let out = o.both();
-                let rows: Vec<regex::Captures<'_>> = out
-                    .lines()
-                    .filter_map(|l| SPECTRAL_LINE.captures(l))
-                    .collect();
-                if rows.is_empty() && o.code != Some(0) {
-                    let why = o.error.clone().unwrap_or_else(|| cx::last_line(&out));
-                    r.notes.push(cx.note(
-                        NoteKind::ForgeFailure,
-                        format!("spectral could not run ({why})"),
-                    ));
-                }
-                for c in rows.iter().filter(|c| &c[4] == "error") {
-                    let msg = c[6].trim();
-                    let msg = msg
-                        .strip_prefix('"')
-                        .and_then(|m| m.strip_suffix('"'))
-                        .unwrap_or(msg);
-                    r.findings.push(cx.at(
-                        &relative(cx, &c[1]),
-                        c[2].parse().unwrap_or(0),
-                        format!("{}: {msg}", &c[5]),
-                    ));
-                }
-            }
-        }
-    }
-    r
-}
-
-fn relative(cx: &Cx<'_>, p: &str) -> String {
-    for root in [
-        cx.root().to_path_buf(),
-        std::fs::canonicalize(cx.root()).unwrap_or_default(),
-    ] {
-        if let Some(rest) = p.strip_prefix(&format!("{}/", root.display())) {
-            return rest.to_string();
-        }
-    }
-    p.to_string()
-}
-
-/// `forge_oasdiff`: each OpenAPI document of the repository that existed at the base, compared
-/// by the pinned oasdiff with its base version: each breaking change (level ERR). The base side
-/// is a copy of the repository's YAML and JSON files as they were, so multi-file $refs resolve.
-/// Not with --all (no base to compare).
-pub fn oasdiff(cx: &Cx<'_>, _args: &[String]) -> Report {
-    let mut r = Report::default();
-    if cx.all() {
-        return r;
-    }
-    let all: Vec<String> = cx.repo_files(&["*.yaml", "*.yml", "*.json"]);
-    let roots: Vec<String> = all.iter().filter(|f| is_spec(cx, f)).cloned().collect();
-    if roots.is_empty() {
-        return r;
-    }
-    let bin = match cx.pinned("oasdiff") {
-        Ok(b) => b,
-        Err(n) => {
-            r.notes.push(n);
-            return r;
-        }
-    };
-    let scratch = cx.scratch();
-    let base = scratch
-        .path()
-        .join(format!("infra-oas-base.{}", std::process::id()));
-    let copy = |from: &std::path::Path, to: &str| {
-        let dest = base.join(to);
-        if let Some(p) = dest.parent() {
-            let _ = std::fs::create_dir_all(p);
-        }
-        let _ = std::fs::copy(from, dest);
-    };
-    for f in &all {
-        if cx.is_changed(f) {
-            continue;
-        }
-        copy(&cx.path(f), f);
-    }
-    for f in &cx.ctx.changed {
-        if let Some(b) = cx.base_path(f) {
-            copy(&b, f);
-        }
-    }
-    let prefixes: Vec<String> = [
-        base.clone(),
-        std::fs::canonicalize(&base).unwrap_or_default(),
-    ]
-    .iter()
-    .map(|p| format!("{}/", p.display()))
-    .collect();
-    let mut lines = Vec::new();
-    for f in &roots {
-        let b = base.join(f);
-        if !b.is_file() {
-            continue;
-        }
-        let argv = cx::with(
-            &bin,
-            vec![
-                "breaking".into(),
-                path_arg(&b),
-                f.clone(),
-                "--fail-on".into(),
-                "ERR".into(),
-                "--format".into(),
-                "singleline".into(),
-            ],
-        );
-        let o = cx::run(&argv, cx.root(), &[]);
-        // 0 no breaking change, 1 one (--fail-on ERR), 100-107 could not compare
-        if !matches!(o.code, Some(0) | Some(1)) {
-            let why = o.error.clone().unwrap_or_else(|| cx::last_line(&o.both()));
-            r.notes.push(cx.note(
-                NoteKind::ForgeFailure,
-                format!("oasdiff could not compare {f} ({why})"),
-            ));
-            continue;
-        }
-        for l in o.both().lines().filter(|l| l.starts_with("error at ")) {
-            let mut l = l.to_string();
-            for p in &prefixes {
-                l = l.replace(p.as_str(), "");
-            }
-            let l = l.trim_end().to_string();
-            if !lines.contains(&l) {
-                lines.push(l);
-            }
-        }
-    }
-    let _ = std::fs::remove_dir_all(&base);
-    let found = lines.into_iter().map(|l| cx.error(l)).collect();
-    let mut out = cx.unaccepted(
-        found,
-        "Restore what clients rely on, or ask the user to accept the break.",
-    );
-    out.notes = r.notes;
-    out
 }
 
 /// What `forge_openapi_sync` reads (builtin data `openapi_sync`,

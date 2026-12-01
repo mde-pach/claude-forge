@@ -359,7 +359,8 @@ fn status_reports_tools_and_pin_differences() {
     let st = text(&out);
     assert!(st.contains("Tool pins (forge.lock"), "{st}");
     assert!(st.contains("uv: 0.0.1 -> "), "{st}");
-    assert!(st.contains("Missing tools:\n  ruff"), "{st}");
+    let missing = st.split("Missing tools:\n").nth(1).unwrap_or_default();
+    assert!(missing.lines().any(|l| l == "  ruff"), "{st}");
     let out = s.forge(&["status", "--json"]);
     let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!(v["tool_pins"][0]["tool"], "uv");

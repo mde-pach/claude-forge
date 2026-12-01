@@ -1,4 +1,4 @@
-# OpenTofu, from PATH (§16): the adapter terraform.ts's `pick` (forge_tf_bin) selects for an
+# OpenTofu, from PATH (§16): the adapter terraform.yaml's `pick: opentofu` selects for an
 # OpenTofu repository. Same operations as Terraform's, same words.
 #
 # - 1.6.0 is OpenTofu's first stable release (github.com/opentofu/opentofu/releases/tag/v1.6.0,
@@ -10,7 +10,7 @@
 #   validates non-root modules with configuration_aliases; 1.14 (unreleased) changes `fmt`'s
 #   paths under a symlinked working directory (#3879). Verified 1.6.0, 1.10.0, 1.13.2.
 # - Exit statuses as Terraform's: fmt -check 0 / 3; validate 0 / 1 (`... automatically by
-#   running: tofu init` when providers are missing, which forge_tf_validate reports skipped);
+#   running: tofu init` when providers are missing, which terraform/validate reports skipped);
 #   usage errors 1: `flag provided but not defined: -x`, `invalid value "foo" for flag -check`.
 
 tool: "tofu"
@@ -24,3 +24,19 @@ ranges:
       "format": "fmt"
       "format-check": "fmt -check -recursive"
       "validate": "validate -no-color"
+
+# What a check reads of `validate` (§16.5): `validate` in each directory of an in-scope .tf or
+# .tofu file, from it (no `init`: a directory that needs one, for its providers or modules, is a
+# note); each `Error:` with the `on <file> line <n>` that follows it.
+findings:
+  validate:
+    files: scope
+    names: ["*.tf", "*.tofu"]
+    each: dir
+    exit: {ok: [0], found: [1]}
+    skips:
+      - {pattern: '(terraform|tofu) init', says: "{dir} is not initialised ({tool} init), so it is not validated"}
+    read:
+      - {pattern: '^Error: (?P<message>.*)$', start: true, says: "Error: {message}"}
+      - {pattern: '^  on (?P<path>\S+) line (?P<line>[0-9]+)', adds: true}
+      - {pattern: '^Warning: ', end: true}

@@ -1,5 +1,5 @@
 //! Builtins: the `forge_*` functions that pack checks call from their `run` commands
-//! (`forge_do ruff lint {files}`, `forge_helper python ratchet.py`, `forge_hadolint`, …).
+//! (`forge_do ruff lint {files}`, `forge_helper python ratchet.py`, `forge_tflint`, …).
 //!
 //! A check's `run` is shell. The checker runs it with `sh -c`, after a preamble that defines each
 //! builtin as a shell function calling `<forge executable> internal <name> "$@"`, so builtins compose

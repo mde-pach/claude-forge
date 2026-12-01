@@ -1,10 +1,10 @@
-# osv-scanner, Forge's own pinned vulnerability scanner (§13.5 release binary, §16.2 pinned
-# tools): one range, the pin (RELEASE_BINARIES["osv-scanner"]), proven on 2.7.0 (with
-# api.osv.dev reachable). Forge's invocation (supply-chain.sh forge_osv_scan): `scan source
-# --config <toml> --format markdown -L <lock>` (`requirements.txt:<path>` for a requirements*.txt).
-# Exit (docs/output.md, "Return Codes"): 0 packages, no vulnerability; 1 vulnerabilities; 127
-# a general error (unparsable or unknown lockfile, missing file, bad config, api.osv.dev
-# unreachable, and a usage error alike); 128 no packages found (a lockfile with no package).
+# osv-scanner, Forge's own pinned vulnerability scanner (§13.5 release binary, §16.2 pinned tools):
+# one range, the pin (RELEASE_BINARIES["osv-scanner"]), proven on 2.7.0 (with api.osv.dev
+# reachable). forge_osv (which compares a lock file with its base copy) runs `scan`: `scan source
+# --format markdown --config <toml> -L <lock>` (`requirements.txt:<path>` for a requirements*.txt).
+# Exit (docs/output.md, "Return Codes"): 0 packages, no vulnerability; 1 vulnerabilities; 127 a
+# general error (unparsable or unknown lockfile, missing file, bad config, api.osv.dev unreachable,
+# and a usage error alike); 128 no packages found (a lockfile with no package).
 
 tool: "osv-scanner"
 pinned: "2.7.0"
@@ -15,4 +15,19 @@ ranges:
   - from: "2.7.0"
     source: "osv-scanner 2.7.0: https://github.com/google/osv-scanner/releases/tag/v2.7.0; https://github.com/google/osv-scanner/blob/v2.7.0/docs/output.md (Return Codes)"
     ops:
-      "scan": "scan source --format markdown --config"
+      "scan": "scan source --format markdown --config {config} -L {1}"
+
+# What forge_osv reads of `scan` (§16.5), with an empty config of Forge's (osv-scanner.toml
+# ignores do not apply): each row of the markdown table (`| https://osv.dev/<id>[<br/>…] | CVSS
+# | Ecosystem | Package | Version | Fixed Version | Source |`).
+findings:
+  scan:
+    files: none
+    writes:
+      config: {file: osv-scanner.toml, text: ""}
+    exit: {ok: [0, 1, 128]}
+    read:
+      - pattern: '^\|\s*https://osv\.dev/(?P<id>[^<|\s]+)[^|]*\|[^|]*\|[^|]*\|\s*(?P<package>[^|]*?)\s*\|\s*(?P<version>[^|]*?)\s*\|\s*--\s*\|'
+        says: "{package}@{version} has a known vulnerability, {id}, and no release fixes it yet; use another package or version"
+      - pattern: '^\|\s*https://osv\.dev/(?P<id>[^<|\s]+)[^|]*\|[^|]*\|[^|]*\|\s*(?P<package>[^|]*?)\s*\|\s*(?P<version>[^|]*?)\s*\|\s*(?P<fixed>[^|]*?)\s*\|'
+        says: "{package}@{version} has a known vulnerability, {id} (fixed in {fixed}); use a fixed version"

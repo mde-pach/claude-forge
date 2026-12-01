@@ -73,8 +73,8 @@ ranges:
       "test-files": "test"
       "text-lock": "install --save-text-lockfile --frozen-lockfile --lockfile-only"
 
-# builtins that run their helpers with bun
-run_by: [forge_openapi_lint, forge_lockfile_lint, "forge_js_lock bun"]
+# the calls that run Forge's pinned npm tools (bunx) or bun itself
+run_by: ["forge_do redocly", "forge_do spectral", "forge_do lockfile-lint", "forge_js_lock bun"]
 
 # The command line, for the guard (§9.7): bun's options before its subcommand, what its
 # subcommands do (install, run, launch a package), and bun as the project's package manager.

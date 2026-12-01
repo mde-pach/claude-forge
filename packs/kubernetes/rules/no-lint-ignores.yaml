@@ -1,0 +1,12 @@
+id: kubernetes/no-lint-ignores
+description: "Changed manifests gain no ignore-check.kube-linter.io annotations: a kube-linter finding is fixed in the manifest, not silenced; a changed file may not have more than it had."
+scope: {language: any, files: ["**/*.yaml", "**/*.yml"]}
+enforce:
+  - target: grep
+    mode: no-increase
+    pattern: "ignore-check\\.kube-linter\\.io/"
+examples:
+  match:
+    - "apiVersion: batch/v1\nkind: Job\nmetadata:\n  name: migrate\n  annotations:\n    ignore-check.kube-linter.io/latest-tag: \"pinned by the release job\"\n"
+  no_match:
+    - "apiVersion: batch/v1\nkind: Job\nmetadata:\n  name: migrate\n"

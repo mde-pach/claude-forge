@@ -16,7 +16,7 @@ Each adapter is one file, `<pack>/adapters/<tool>.yaml` of the pack that owns th
 - a local pack's `adapters/<tool>.yaml` (`.forge/packs/<id>/adapters/`): a tool no built-in or other local pack adapts, else `adapter <tool> is also <file>'s; replace an adapter in .forge/adapters/`.
 - the project's `.forge/adapters/<tool>.yaml`: adds a tool, or replaces the pack adapter of its name, whole.
 
-A local adapter pins nothing of its own: its `pinned`, `fallback` and a `pinned` runner are the built-in adapter's, else `invalid adapter: <tool> pins a release Forge does not (§17: …)`. A file named after another tool, or one that does not parse, stops the commands that load packs, naming the file; `forge_do` leaves it a Forge failure note and runs nothing. Fields:
+A local adapter pins nothing of its own: its `pinned`, `fallback` and a `pinned` runner are the built-in adapter's, else `invalid adapter: <tool> pins a release Forge does not (§17: …)`. A local adapter is validated against the adapter schema (`schemas/adapter.schema.json`, generated from the loader's types) before its fields are read; the built-in ones are, by the test suite. A file named after another tool, one that does not parse, or one the schema refuses stops the commands that load packs, naming the file; `forge_do` leaves it a Forge failure note and runs nothing. Fields:
 
 - `tool`: the tool's name, equal to the file name.
 - `verified`: the newest release the adapter is proven on (required with ranges).
@@ -27,10 +27,10 @@ A local adapter pins nothing of its own: its `pinned`, `fallback` and a `pinned`
 - `pick`: the tool is one of several, and the adapter of the project's one drives the check. Rules name the first. `opentofu`: `tofu` when the repository has a `*.tofu` file or a `.terraform.lock.hcl` naming `registry.opentofu.org/` providers (tracked or untracked, not ignored), else `terraform`. `kustomize-or-kubectl`: `kustomize` when it is on `PATH`, else `kubectl` (its embedded `kubectl kustomize`).
 - `usage`: how the tool says its command line is wrong: the exit statuses and a POSIX extended regular expression matched on each line of its output (stdout and stderr, colour codes removed). `null` when the tool has no usage signature distinct from its findings.
 - `direct`: how a check command that runs the tool itself is recognised (§16.1), when it is not just the tool's name.
-- `ranges`: consecutive version ranges, oldest first, without gaps: `from` inclusive, `to` exclusive, the last one open. Each cites its `source` (the changelog or release notes) and gives, for every operation, the arguments after the tool's name, or `null`: this range cannot. The caller's arguments replace the words `{1}`, `{2}`, … by rank and `{args}` (the others); without `{args}` they follow the adapter's words.
+- `ranges`: consecutive version ranges, oldest first, without gaps: `from` inclusive, `to` exclusive, the last one open. Each cites its `source` (the changelog or release notes) and gives, for every operation, the arguments after the tool's name, or `null`: this range cannot. The caller's arguments replace the words `{1}`, `{2}`, … by rank and `{args}` (the others); without `{args}` they follow the adapter's words. An operation with a reader (16.5) places its files and Forge's own with its reader's placeholders instead (`{files}`, `{file}`, `{config}`, …).
 - `codes`: for a tool with rule codes, the operation that lists the installed release's rules (when the tool has one; Biome has none), and the history of each code Forge's rules expect: the release it is stable from (`since`), and the codes and names the same rule had. The checker reads only `since` (§16.3); the listing operation is not run.
 - `environment: python`: the tool is found in the project's Python environment (the active virtualenv, `.venv`, then `PATH` by `path_names`, default its name), and run through uv as above when the project declares its `pypi` package. `pypi`: its PyPI package (`lint-imports`: `import-linter`); for a pinned tool, what the machine's `uvx` runs when Forge's tool cache is not given (§17).
-- `named`: how a check command names it (§8, the tools a check needs): `word` (the default), or `command`, only where a command starts (after `;`, `&`, `|`, `(`, `then`, `do`, `else`, `forge_do`), for a name others take as an argument (`npm` in `--type npm`). `run_by`: the builtin calls that run it without naming it (`forge_js_lock npm`, `forge_sqlfluff`).
+- `named`: how a check command names it (§8, the tools a check needs): `word` (the default), or `command`, only where a command starts (after `;`, `&`, `|`, `(`, `then`, `do`, `else`, `forge_do`), for a name others take as an argument (`npm` in `--type npm`). `run_by`: the calls that run it without naming it (`forge_js_lock npm`; bun's `forge_do redocly`: Forge's pinned npm tools run through bun).
 - `label`: how a missing tool is named to the person (`yarn 2 or later`; default: its name, or its pick's). `present: covered`: it counts as installed only when a range covers its version (Yarn 1 is another tool); default `found`.
 - `config`: where a project configures the tool, looked for from the directory up to the repository root as the tool does: one of `files`, else `table` (`{file, key, ends_search}`: a table of a shared file, `pyproject.toml`'s `tool.ruff`; `ends_search`: that file without the table ends the search, as ty reads). `unprefixed`: the tool's own files name its tables without the shared file's prefix, so an audit's snippet shown for one drops it. A tool without `config` is configured wherever it is.
 - `own_config`: where the project does not configure it, what Forge's runs of it pass from the active rules' tool targets (§11.1), each setting after `arg`: `from: expects` (each expected code, sorted, once: ty's `--error <rule>`), or `from: snippets` (the snippets' `table` merged, one setting per table, the codes of `extend-<select>` joining `select.key`, which starts with `select.baseline`: ruff's `--config 'lint.select = [...]'`). `ops`: the operations that take them (default: all). The checker passes the settings to `forge_do` in `FORGE_OWN_CONFIG_<TOOL>`, for the tools a check runs.
@@ -39,6 +39,7 @@ A local adapter pins nothing of its own: its `pinned`, `fallback` and a `pinned`
 - `session_path: {facts: {<fact>: [value]}}`: Forge's copy of the tool is put on the agent's PATH at session start where every fact of the repository root has one of the values (§8.2, §17.6); the facts are the built-in ones (§5.4). uv's: `{python.pm: [uv, pyproject, none]}`.
 - `ranges` may be absent: a tool Forge finds and reports but drives no operation of (`python`, run by name in check commands). `forge_do` has no adapter for it.
 - `commands`: the grammar of the tool's commands, by command name, which the guard reads (§9.7): their options, what their subcommands do (install, add, run, launch, read), the binaries a launcher resolves, the project's package manager a fact names. An adapter with only `commands` (no `ranges`, no `environment`) is a command Forge neither runs nor finds (`git`, `pip`, `coreutils`): it is no tool of the registry (the check commands' tools, the provisioning, the tables below). Forge's build indexes the built-in adapters' commands; a command two adapters declare fails the build, or a local pack's load.
+- `findings`: by operation, how its output becomes a check's findings (16.5).
 - `engine`: the operations (`ops`) the repository's running types engine of `lang` settles for a change in the tool's place (§15.8), without starting the tool: the changed files named like `files` (`*.ts`) go to the engine; a changed file named like `whole` (`tsconfig*.json`, `*.d.ts`, `package.json`) reaches the whole project and the tool runs. `line` prints each diagnostic as the tool would (`{path}`, `{line}`, `{column}`, `{code}`, `{message}`), so the check reads the engine's answer as the tool's output.
 
 ### 16.3 Selection and notes
@@ -71,7 +72,7 @@ When it cannot run the operation, `forge_do` exits 0 and leaves a note for the p
 - `<tool> <version> is newer than the releases Forge's adapter was proven on (up to <verified>): driven as <verified>` (compared by major and minor version)
 - `<tool> <version> cannot <operation> (it needs <tool> <release> or later): <rule id> not enforced`
 
-**Builtins that run a tool.** A builtin that runs a tool itself (`forge_squawk`, `forge_condor`) asks the same adapters for the operation, so the cases above are notes for it too. `forge_condor` (`python/no-dead-code`) runs Forge's pinned condor from the tree's root, so that condor reads the project's `[tool.condor]` / `[tool.vulture]`, with Forge's excludes (`.git`, nested worktrees, `.forge`, and the roles `installed-dependencies` and `python-environments`, §15.4: environments, `node_modules`) anchored at the tree and added to the project's, and `.` only when that config names no paths. Every finding in a changed file counts; when it reports something in another file, it runs a second time on a copy of the base holding only `*.py`, `*.pyi` and `pyproject.toml`, and only what the change left unused there counts. A file condor cannot parse in one of the two runs but not the other is a note (`not checked`), since their findings cannot be compared. When the run also has the `python/lint` check and the adapters can run `ruff lint`, condor's unused imports are dropped: ruff's F401 reports them (on the added lines), and the agent reads one finding, not two. A method, and a class nested in a class's body (read from the source's indentation), is advice unless its name is private: a framework calls the methods its base classes declare and reads nested classes (`get_queryset`, Django's `class Meta`), which condor cannot see.
+**Builtins that run a tool.** A builtin that runs a tool itself (`forge_condor`, and those that read through an adapter's `findings`: `forge_osv`, `forge_trivy_config`, `forge_tflint`, `forge_squawk_role`, 16.5) asks the same adapters for the operation, so the cases above are notes for it too. `forge_condor` (`python/no-dead-code`) runs Forge's pinned condor from the tree's root, so that condor reads the project's `[tool.condor]` / `[tool.vulture]`, with Forge's excludes (`.git`, nested worktrees, `.forge`, and the roles `installed-dependencies` and `python-environments`, §15.4: environments, `node_modules`) anchored at the tree and added to the project's, and `.` only when that config names no paths. Every finding in a changed file counts; when it reports something in another file, it runs a second time on a copy of the base holding only `*.py`, `*.pyi` and `pyproject.toml`, and only what the change left unused there counts. A file condor cannot parse in one of the two runs but not the other is a note (`not checked`), since their findings cannot be compared. When the run also has the `python/lint` check and the adapters can run `ruff lint`, condor's unused imports are dropped: ruff's F401 reports them (on the added lines), and the agent reads one finding, not two. A method, and a class nested in a class's body (read from the source's indentation), is advice unless its name is private: a framework calls the methods its base classes declare and reads nested classes (`get_queryset`, Django's `class Meta`), which condor cannot see.
 
 **The project's whole-project tools.** Where the project set them up itself (their config, §13: `typescript/knip`, `typescript/dependency-cruiser`, `python/import-linter`, `code/jscpd`), `forge_knip`, `forge_depcruise`, `forge_import_linter` and `forge_jscpd` run the project's own knip, dependency-cruiser, `lint-imports` and jscpd through their adapters, with the project's config, and read their machine-readable report (knip's codeclimate report, dependency-cruiser's JSON result, jscpd's JSON report, import-linter's text report with `COLUMNS` set so a chain is not wrapped). Forge pins none of them and writes no config of theirs: a project without the tool installed gets the `skipped` note and the check passes. They run only in the check stages (Stop, pre-commit, CI): their checks have no `{files}` form, so never after an edit. Each reports on the whole project, so its builtin attributes its findings itself (§10.4, `forge_check::builtins::whole`): a finding in or about a file the change touched counts (an import of a touched file, a cycle or an import chain through one, the other copy of a duplicate); knip and dependency-cruiser, whose findings can land in a file the change did not touch (an export or a file it left unused, a module it left an orphan), run a second time on the base tree, and only what that run did not report counts. An import chain or a duplicate the change made always holds a module or a copy it touched, so jscpd runs once, and import-linter too unless the report has an entry that names no import (below). What fails follows the project's config: knip's issue types at `error` and dependency-cruiser's rules of `error` severity fail, those at `warn` are advice at Stop, once per turn; every broken import-linter contract chain fails; jscpd's duplicates are advice, and fail when the config fails jscpd on them (`threshold` exceeded, or `exitCode`). An import-linter entry that names no import (an `acyclic_siblings` contract's package dependency, `.orders -> .billing (1 import)`) cannot be placed in a file: it counts when the change edited the contracts, in CI's full run, and otherwise when `lint-imports` run on the base tree did not report that dependency (compared without its import count); a base tree that cannot be made leaves a `not checked` note. `lint-imports` is a Python tool whose PyPI package is `import-linter`: a project that declares that package without installing it runs it through uv as §16.2 says.
 
@@ -116,7 +117,7 @@ FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters
 | [kubectl](#kubectl) | `kubernetes` | `PATH` | `kubectl version --client` | `1.37.2` | exit 1, a line matching `^[Ee]rror: (unknown (shorthand )?flag\|invalid argument .+ flag\|flag needs an argument\|specify one path to kustomization)` |  |
 | [kustomize](#kustomize) | `kubernetes/kustomize` | `PATH` | `kustomize version` | `5.8.3` | exit 1, a line matching `^[Ee]rror: (unknown (shorthand )?flag\|invalid argument .+ flag\|flag needs an argument\|specify one path to kustomization)` | `kubectl` when `kustomize` is not on `PATH` |
 | [lint-imports](#lint-imports) | `python/import-linter` | the project's own | `lint-imports --version` | `2.16` | exit 2, a line matching `^Try .[^ ]+ (-h\|--help). for help` |  |
-| [lockfile-lint](#lockfile-lint) | `typescript/npm` | Forge's pin `5.1.0` | the pin | `5.1.0` | exit 1, a line matching `^Unable to find relevant lockfile parser for type ` |  |
+| [lockfile-lint](#lockfile-lint) | `typescript/npm` | Forge's pin `5.1.0` | the pin | `5.1.0` | exit 1, a line matching `^Missing required argument` |  |
 | [mikro-orm](#mikro-orm) | `typescript/mikro-orm` | the project's own | `mikro-orm --version` | `7.2.5` | exit 1, a line matching `^Unknown arguments?: ` |  |
 | [ngc](#ngc) | `typescript/angular` | the project's own | `@angular/compiler-cli`'s `package.json` | `22.2.3` | exit 1, a line matching `error.* TS(5023\|5025): .*Unknown compiler option .--\|error.* TS6044: ` |  |
 | [npm](#npm) | `typescript/npm` | `PATH` | `npm --version` | `12.2.1` | exit 1, a line matching `^(npm (error\|ERR!) code EUNKNOWNCONFIG\|Unknown command: )` |  |
@@ -155,7 +156,7 @@ FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters
 
 | Operation | 1.7.12 – |
 |---|---|
-| `lint` | `-shellcheck= -pyflakes= -no-color -format {{range.}}{{.Filepath}}:{{.Line}}:{{.Column}}:{{"\x20"}}{{.Kind}}:{{"\x20"}}{{.Message}}\n{{end}} -config-file` |
+| `lint` | `-shellcheck= -pyflakes= -no-color -format {{range.}}{{.Filepath}}:{{.Line}}:{{.Column}}:{{"\x20"}}{{.Kind}}:{{"\x20"}}{{.Message}}\n{{end}} -config-file {config} {files}` |
 
 - 1.7.12 –: actionlint 1.7.12: https://github.com/rhysd/actionlint/releases/tag/v1.7.12; https://github.com/rhysd/actionlint/blob/v1.7.12/docs/usage.md (Exit status)
 
@@ -256,7 +257,7 @@ FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters
 
 | Operation | 4.0.2 – |
 |---|---|
-| `lint` | `-no-color -format gcc -config` |
+| `lint` | `-no-color -format gcc -config {config} {files}` |
 
 - 4.0.2 –: editorconfig-checker 4.0.2: https://github.com/editorconfig-checker/editorconfig-checker/releases/tag/v4.0.2; editorconfig-checker -help
 
@@ -274,7 +275,7 @@ FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters
 
 | Operation | 8.30.1 – |
 |---|---|
-| `scan` | `dir --no-banner --no-color --redact -l error --ignore-gitleaks-allow --exit-code 0 --report-format template {args}` |
+| `scan` | `dir --no-banner --no-color --redact -l error --ignore-gitleaks-allow --exit-code 0 --report-format template -c {config} -i {scratch} --report-template {template} --report-path {report} .` |
 
 - 8.30.1 –: gitleaks 8.30.1: https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1; cmd/root.go (exit 126 on an unknown flag); gitleaks dir --help
 
@@ -291,7 +292,7 @@ FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters
 
 | Operation | 2.15.1 – |
 |---|---|
-| `lint` | `--disable-ignore-pragma --no-fail --no-color -f tty -c` |
+| `lint` | `--disable-ignore-pragma --no-fail --no-color -f tty -c {config} {files}` |
 
 - 2.15.1 –: hadolint 2.15.1: https://github.com/hadolint/hadolint/releases/tag/v2.15.1; hadolint --help
 
@@ -334,7 +335,7 @@ FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters
 
 | Operation | 0.8.3 – |
 |---|---|
-| `lint` | `lint --format plain --with-color=false --config` |
+| `lint` | `lint --format plain --with-color=false --config {config} {files}` |
 
 - 0.8.3 –: kube-linter 0.8.3: https://github.com/stackrox/kube-linter/releases/tag/v0.8.3; kube-linter lint --help
 
@@ -374,9 +375,9 @@ FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters
 
 | Operation | 5.1.0 – |
 |---|---|
-| `lint` | `--type npm --allowed-hosts npm --validate-https --validate-integrity --path` |
+| `lint` | `--type npm --allowed-hosts npm --validate-https --validate-integrity --path {file}` |
 
-- 5.1.0 –: lockfile-lint 5.1.0: https://github.com/lirantal/lockfile-lint/releases/tag/lockfile-lint%405.1.0; lockfile-lint --help
+- 5.1.0 –: lockfile-lint 5.1.0: https://www.npmjs.com/package/lockfile-lint/v/5.1.0; lockfile-lint --help
 
 #### mikro-orm
 
@@ -411,7 +412,7 @@ FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters
 
 | Operation | 1.33.0 – |
 |---|---|
-| `diff` | `breaking {args} --fail-on ERR --format singleline` |
+| `diff` | `breaking {base}/{file} {file} --fail-on ERR --format singleline` |
 
 - 1.33.0 –: oasdiff 1.33.0: https://github.com/oasdiff/oasdiff/releases/tag/v1.33.0; internal/errors.go (exit codes 100-107)
 
@@ -419,7 +420,7 @@ FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters
 
 | Operation | 2.7.0 – |
 |---|---|
-| `scan` | `scan source --format markdown --config` |
+| `scan` | `scan source --format markdown --config {config} -L {1}` |
 
 - 2.7.0 –: osv-scanner 2.7.0: https://github.com/google/osv-scanner/releases/tag/v2.7.0; https://github.com/google/osv-scanner/blob/v2.7.0/docs/output.md (Return Codes)
 
@@ -484,7 +485,7 @@ FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters
 
 | Operation | 2.62.1 – |
 |---|---|
-| `lint` | `lint --format=github-actions` |
+| `lint` | `lint --format=github-actions {files}` |
 
 - 2.62.1 –: @redocly/cli 2.62.1: https://github.com/Redocly/redocly-cli/releases/tag/%40redocly%2Fcli%402.62.1; redocly lint --help
 
@@ -511,7 +512,7 @@ FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters
 
 | Operation | 6.17.0 – |
 |---|---|
-| `lint` | `lint --format text --fail-severity error --ruleset` |
+| `lint` | `lint --format text --fail-severity error --ruleset {1} {files}` |
 
 - 6.17.0 –: @stoplight/spectral-cli 6.17.0: https://github.com/stoplightio/spectral/releases/tag/%40stoplight%2Fspectral-cli%406.17.0; spectral lint --help
 
@@ -519,7 +520,7 @@ FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters
 
 | Operation | 1.3.0 – 3.0.0 | 3.0.0 – 3.0.1 | 3.0.1 – |
 |---|---|---|---|
-| `lint` | `lint --format github-annotation-native --nocolor` | cannot | `lint --format github-annotation-native --nocolor` |
+| `lint` | `lint --format github-annotation-native --nocolor {files}` | cannot | `lint --format github-annotation-native --nocolor {files}` |
 
 - 1.3.0 – 3.0.0: CHANGELOG.md 1.3.0: Consistent return codes (#3608)
 - 3.0.0 – 3.0.1: CHANGELOG.md 3.0.1: hotfix for the CLI exit codes broken in 3.0.0 (#5676)
@@ -529,7 +530,7 @@ FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters
 
 | Operation | 2.70.0 – |
 |---|---|
-| `lint` | `--reporter gcc -c` |
+| `lint` | `--reporter gcc -c {config} {files}` |
 
 - 2.70.0 –: squawk 2.70.0: https://github.com/sbdchd/squawk/releases/tag/v2.70.0; squawk --help
 
@@ -548,7 +549,7 @@ FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters
 
 | Operation | 0.64.0 – |
 |---|---|
-| `lint` | `--format compact --force --chdir` |
+| `lint` | `--format compact --force --chdir {1} --config {2}` |
 
 - 0.64.0 –: tflint 0.64.0: https://github.com/terraform-linters/tflint/releases/tag/v0.64.0; tflint --help (--force: return zero exit status even if issues found)
 
@@ -566,7 +567,7 @@ FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters
 
 | Operation | 0.75.0 – |
 |---|---|
-| `scan` | `config --quiet --misconfig-scanners terraform --severity HIGH,CRITICAL --skip-check-update --format template {args}` |
+| `scan` | `config --quiet --misconfig-scanners terraform --severity HIGH,CRITICAL --skip-check-update --format template --cache-dir {1} --ignorefile {ignore} --template @{template} {2}` |
 
 - 0.75.0 –: trivy 0.75.0: https://github.com/aquasecurity/trivy/releases/tag/v0.75.0; trivy config --help
 
@@ -592,8 +593,8 @@ FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters
 
 | Operation | 0.3.0 – |
 |---|---|
-| `migrate` | `migration:run -d {args}` |
-| `migrations-check` | `migration:generate -d {args} --check` |
+| `migrate` | `migration:run -d {1}` |
+| `migrations-check` | `migration:generate -d {1} {scratch}/typeorm-check --check` |
 
 - 0.3.0 –: CHANGELOG.md 0.3.0: CLI commands take a data source file (-d); 0.2.32 (#7275): migration:generate --check
 
@@ -601,8 +602,8 @@ FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters
 
 | Operation | 0.3.2 – |
 |---|---|
-| `migrate` | `migration:run -d {args}` |
-| `migrations-check` | `migration:generate -d {args} --check` |
+| `migrate` | `migration:run -d {1}` |
+| `migrations-check` | `migration:generate -d {1} {scratch}/typeorm-check --check` |
 
 - 0.3.2 –: npm typeorm@0.3.2 package.json bin (first with typeorm-ts-node-*); CHANGELOG.md 0.3.0 (-d)
 
@@ -610,8 +611,8 @@ FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters
 
 | Operation | 0.3.2 – |
 |---|---|
-| `migrate` | `migration:run -d {args}` |
-| `migrations-check` | `migration:generate -d {args} --check` |
+| `migrate` | `migration:run -d {1}` |
+| `migrations-check` | `migration:generate -d {1} {scratch}/typeorm-check --check` |
 
 - 0.3.2 –: npm typeorm@0.3.2 package.json bin (first with typeorm-ts-node-*); CHANGELOG.md 0.3.0 (-d)
 
@@ -673,10 +674,68 @@ FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters
 
 | Operation | 1.30.1 – |
 |---|---|
-| `lint` | `--offline --no-progress --no-ignores --format github` |
+| `lint` | `--offline --no-progress --no-ignores --format github {files}` |
 
 - 1.30.1 –: zizmor 1.30.1: https://github.com/zizmorcore/zizmor/releases/tag/v1.30.1; https://docs.zizmor.sh/usage/#exit-codes
 <!-- /generated:adapters -->
+
+### 16.5 Reading findings
+
+An operation whose output is a check's findings declares how to read it: the adapter's `findings.<operation>`. A rule then calls `forge_do <tool> <operation> [arguments]` and nothing else: which files, what Forge writes for the run, how often the tool runs, what its exit statuses mean, how each line becomes a finding, which codes count. The engine knows none of it; the adapter is pack data a project replaces (`.forge/adapters/<tool>.yaml`, validated against `schemas/adapter.schema.json` when it loads; the built-in ones by the test suite).
+
+```yaml
+# packs/docker/adapters/hadolint.yaml (excerpt)
+ranges:
+  - from: "2.15.1"
+    ops:
+      "lint": "--disable-ignore-pragma --no-fail --no-color -f tty -c {config} {files}"
+findings:
+  lint:
+    args: codes            # forge_do hadolint lint DL3006 DL3007: the codes kept
+    files: scope           # the check's files, else every file of the rule's scope
+    role: "@dockerfile"
+    writes:
+      config: {file: hadolint.yaml, text: "ignored: []\n"}
+    shared: true           # one run per check run, for every docker rule
+    read:
+      - pattern: '^(?P<path>\S+):(?P<line>[0-9]+):(?P<column>[0-9]+) (?P<message>.*)$'
+        says: "this Dockerfile does not parse (column {column}: {message}); fix its syntax"
+        once: true
+      - pattern: '^(?P<path>\S+):(?P<line>[0-9]+) (?P<code>[A-Z]+[0-9]+) [a-z]+: (?P<message>.*)$'
+        says: "{code}: {message}"
+```
+
+**Arguments and files.**
+
+- The caller's first arguments fill the operation's `{1}`, `{2}`, …; the others are files (`args: files`, the default) or the codes whose findings are kept (`args: codes`). Before a `--` they are codes and after it files, whatever `args` says.
+- `files`: the files when the caller gives none: `given` (the default: none, nothing runs), `scope` (the check's files; else, with `--all` or when only a `when_changed` file changed, every tracked file in the rule's scope), `change` (the check's files; every file in the rule's scope with `--all`; none when only a `when_changed` file changed), `none` (the run takes no file and runs once).
+- Then only the files that exist, of `role`, whose name matches one of `names` (globs), and, with `unformatted`, that no active `format` check covers (a formatter owns them).
+- `requires`: it runs only where one of these file tests holds (`{exists: [...]}`, or `{files: [...], line: <regex>}`): where the project configures the tool.
+- `all`: with `--all` and no file, these arguments in place of the files (sqlfluff's `.`).
+
+**Runs.**
+
+- `each`: `run` (the default: once, the files at `{files}`), `file` (once per file, at `{file}`), `dir` (once per directory of the files, from it: `{dir}`; the paths it prints are relative to it, and a finding without a path names it, `<dir>: <message>`).
+- `writes`: the files Forge writes for the run, each at `{<name>}`: `file` (its name: some tools read a config by its extension) and one of `text` (a line holding `{code}` is written once per code the caller gave), `data` (a builtin data entry, `<name>.<key>`, §6.4: a project replaces it in `.forge/builtins/`), `blocks` (the top-level blocks `keep` of the project's YAML `files`). `{scratch}` is an empty directory of the run's.
+- `copies`: the run reads copies of its files in a directory of Forge's, from which it runs (a builtin may give the copies' text: SQL it rendered); `neutralise` replaces each text by another of the same length first (`squawk-ignore` → `squawk-IGNORE`: the project's inline suppressions do not apply).
+- `base: {files}`: `{base}` is a copy of the repository's matching files as they were before the change; the reader runs only on a change (never with `--all`), and a per-file run is skipped for a file the base did not have.
+- `report`: the tool writes its report to `{report}`, read in place of its output.
+- `shared`: one run per check run for the same command line; the next check of the run reads the kept output. A pattern's `once` finding is then reported by the first check that reads it.
+- `first: {op, says}`: an operation run first with the same arguments, which must exit 0 (the migrations run before their check); otherwise the note `says` (an environment note) and nothing else.
+
+**Exit statuses and notes.** `exit.ok` (default `[0]`): it ran; its output is read and may hold nothing. `exit.found`: it found something; when nothing is read, it could not run. Any other status: it could not run, a Forge failure note `fails` (default `<tool> could not run ({why})`, `{why}` its last line, on stderr else stdout). `skips`: output that, on a status not `ok`, says the tool cannot judge here (`terraform init`): an environment note `says` for the person, no finding. Every case of §16.3 (not installed, a release that cannot, a usage error) is a note as for any operation.
+
+**Lines.** Each line of the output (stdout then stderr, colour codes removed) is matched against `read`'s patterns in order, the first that matches taking it; `format: annotations` reads GitHub annotations instead (`::error file=…,line=…,title=…::message`: the fields `level`, `path`, `line`, `column`, `code`, `message` and every `key=value`), the patterns matching their message. A pattern's named groups are fields: `path`, `line`, `column`, `code`, `level`, `message`, any other.
+
+- `says`: the finding's text with its fields, `{tool}` (the tool that ran, after its pick), `{file}`, `{dir}`, `{1}`… (default `{message}`). `output`: the finding carries the run's output, one indented line each.
+- `start`: the line begins a finding, closed by the next `start` or `end` line or the output's end; `adds`: the line only adds the fields the pending finding lacks (its location, an expected value); `end`: it closes the pending finding.
+- `unmatched`: a non-blank line no pattern matches is a finding without a location.
+- A path is made the repository's: Forge's directories (the copies, the base, the run's scratch) and the repository's own are taken off, then `./`. A finding with a path and no line is about the whole file (line 0). `on_file`: a finding of a per-file run whose line names no path is about the run's file. `zero_based`: the tool counts lines and columns from 0.
+- `levels`: only the lines of these levels count (Redocly's errors, not its warnings).
+
+**What is kept.** The codes the caller gave and those of `keep` (a builtin data list, `<name>.<key>`: Squawk's blocking rules) keep only their findings; a finding without a code is kept whatever they are. `own_files`: only the findings on the check's own files (`change`), the run having read the others as their context (kube-linter's neighbouring objects). A finding read twice is reported once. `hint`: a line the agent reads after each finding, a finding equal to one of the rule's accepted changes, with or without it, being dropped.
+
+**Builtins that compare runs.** A builtin that compares two runs itself (`forge_osv`: a lock file and its base copy; `forge_trivy_config`: a directory now and at the base; `forge_tflint`, which provisions the rulesets) reads them through the same readers (`forge_check::builtins::read_op`) and gets each finding's fields; the arguments, the files Forge writes, the line patterns and the messages are the adapter's.
 
 ### Tests
 
@@ -685,4 +744,5 @@ FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters
 - §16.2: `crates/forge-check/src/adapters.rs (unit)` (`every_adapter_loads`, `ranges_and_ops`, `args_by_rank`, `versions`, `version_facts_drop_the_least_recently_used`), `crates/forge-check/tests/spec_adapters.rs::ranges_are_consecutive_and_name_every_operation`, `::caller_arguments_by_rank`.
 - §16.3: `crates/forge-check/tests/spec_adapters.rs` (`a_release_newer_than_proven_is_driven_as_the_newest_range`, `a_release_that_cannot_is_not_enforced_and_passes`, `a_usage_error_is_a_note_never_a_finding`, `an_absent_tool_is_skipped_with_a_note`), `crates/forge-cli/tests/check.rs::forge_do_drives_a_fake_tool_and_notes_what_it_cannot`. The `Tool versions` report lines: (no test of their text: `forge status` with stand-in tools is not covered here). The version facts cache: (no test).
 - §16.4: `crates/forge-check/tests/spec_adapters.rs::spec_16_tables_are_generated_from_the_adapters`.
+- §16.5: `crates/forge-check/tests/spec_readers.rs` (codes and files, exit statuses and notes, written files, blocks and hints, annotations, copies and lines from 0, per-directory runs and skips, the base copy, shared runs, `requires` and `first`, the check's own files, roles and unmatched lines), `crates/forge-check/src/readers.rs` (unit: annotations); the schema: `crates/forge-packs/tests/adapters.rs` (`every_built_in_adapter_validates_against_the_adapter_schema`, `a_reader_is_checked_when_it_loads`); the built-in readers: their rules' examples, with stand-ins of the tools (`crates/forge-builtins-infra/tests/{examples,edges}.rs`: hadolint, zizmor, actionlint, kube-linter, oasdiff, terraform validate, redocly; `crates/forge-builtins-data/tests/examples.rs`: Squawk through `forge_squawk_role` and `forge_drizzle_squawk`) and with the real pinned tools (`forge test --builtin`).
 - Each adapter against real releases of its tool: (no test: the TypeScript Forge's opt-in release matrix was not ported; adapters are proven by the pack examples on the tools installed where the tests run, `crates/forge-cli/tests/check.rs::check_examples`). condor: `crates/forge-builtins-data/tests/dead_code.rs` runs `python/no-dead-code`'s examples on a stand-in (`tests/fake_condor.py`), and on the pinned cndr with `FORGE_REAL_CONDOR=1` (opt-in: it downloads through uvx); `::unused_imports_are_left_to_ruff_when_it_lints`; nesting and what blocks: `crates/forge-builtins-data/src/dead_code.rs` (unit). knip, dependency-cruiser, import-linter and jscpd: `crates/forge-builtins-code/tests/project_tools.rs` runs their rules' examples with the real tools installed in `FORGE_TEST_PROJECT_TOOLS` (opt-in), and without them checks each is skipped with a missing-tool note; their reports' parsing: `crates/forge-builtins-code/src/{knip,depcruise,import_linter,jscpd}.rs` (unit); attribution: `crates/forge-check/src/builtins/whole.rs` (unit).

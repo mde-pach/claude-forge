@@ -1,6 +1,6 @@
 //! The builtins of the data packs, ported from the engine's shell modules `sql.sh`, `python.sh`,
 //! `env.sh`, `release.sh` and `docs.sh`: migration
-//! linting and immutability (Squawk, Alembic, Prisma, Drizzle, TypeORM, sqlfluff), models a
+//! linting and immutability (Squawk through its adapter's reader, Alembic, Prisma, Drizzle), models a
 //! migration would miss, type stubs, lock files kept in sync with their manifest (uv and the
 //! JavaScript package managers), `.env` templates, release notes, immutable ADRs and docs that mention changed identifiers, and
 //! the Python code a change leaves unused (Forge's pinned condor, `forge_condor`).
@@ -8,7 +8,8 @@
 //! Each is a [`CheckBuiltin`] named after the shell function without `forge_`: it reads
 //! forge-core's [`BuiltinCtx`] and the checker's [`CheckCtx`] (the check's files, the run's
 //! mode, the file roles). Tools come from forge-check's [`BuiltinTools`]: the project's own
-//! (alembic, sqlfluff, typeorm) as the checker's adapters drive them, and Forge's pinned Squawk.
+//! (alembic) as the checker's adapters drive them, and Forge's pinned Squawk through its
+//! adapter's reader (§16.5).
 //! A tool that is absent, or a run that fails, is a [`forge_core::Note`] for the person; the
 //! check passes.
 //!
@@ -41,7 +42,7 @@ pub use forge_check::builtins::{RunMode as Mode, ToolOutput, ToolRun};
 /// How the builtins reach tools.
 #[derive(Clone)]
 pub struct Options {
-    /// The project's own tools (alembic, sqlfluff, typeorm…) and Forge's pinned Squawk.
+    /// The project's own tools (alembic…) and Forge's pinned Squawk.
     pub tools: Arc<dyn BuiltinTools>,
     /// The minimum age of a version that the package managers' cooldown settings must ask for.
     pub cooldown: Duration,
@@ -85,8 +86,6 @@ pub(crate) use ctx::Run;
 
 /// The builtins' names and functions.
 const ALL: &[(&str, RunFn)] = &[
-    ("sqlfluff", sql::sqlfluff),
-    ("squawk_files", sql::squawk_files),
     ("squawk_role", sql::squawk_role),
     ("alembic_files", sql::alembic_files),
     ("squawk_alembic", sql::squawk_alembic),
@@ -99,7 +98,6 @@ const ALL: &[(&str, RunFn)] = &[
     ("drizzle_applied", sql::drizzle_applied),
     ("drizzle_squawk", sql::drizzle_squawk),
     ("applied_migrations", sql::applied_migrations),
-    ("typeorm_pending", sql::typeorm_pending),
     ("stub_sync", python::stub_sync),
     ("condor", dead_code::condor),
     ("pinned_requirements", python::pinned_requirements),

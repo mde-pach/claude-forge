@@ -1,19 +1,17 @@
-//! The infrastructure builtins pack checks call: Dockerfiles (`forge_hadolint`,
-//! `forge_docker_*`), Kubernetes and Helm (`forge_kube_linter`, `forge_helm`,
-//! `forge_chart_version`), Terraform and OpenTofu (`forge_tf_validate`, `forge_tflint`,
-//! `forge_trivy_config`), GitHub Actions (`forge_zizmor`, `forge_actionlint`) and
-//! OpenAPI (`forge_openapi_lint`, `forge_oasdiff`, `forge_openapi_sync`),
-//! and tests beside compose services (`forge_testcontainers_advice`).
+//! The infrastructure builtins pack checks call: Dockerfiles (`forge_docker_*`), Kubernetes and
+//! Helm (`forge_kube_manifests`, `forge_helm`, `forge_chart_version`), Terraform and OpenTofu
+//! (`forge_tflint`, `forge_trivy_config`), OpenAPI (`forge_openapi_specs`,
+//! `forge_openapi_sync`), and tests beside compose services (`forge_testcontainers_advice`).
+//! hadolint, kube-linter, terraform validate, zizmor, actionlint, Redocly, Spectral and oasdiff
+//! are their adapters' readers (§16.5); tflint and trivy are read through theirs.
 //! Ported from the shell engine of the TypeScript Forge (0.5).
 //!
 //! Each is a [`CheckBuiltin`] named after its shell function without `forge_`: it reads
 //! forge-core's [`BuiltinCtx`] and the checker's [`CheckCtx`] (the check's files, the file roles,
 //! the running rule, the run's scratch directory).
 //!
-//! Tools come from forge-check's [`BuiltinTools`]: Forge's pinned tools (hadolint, zizmor,
-//! actionlint, kube-linter, kubeconform, tflint and its rulesets, trivy, oasdiff, redocly,
-//! spectral) and the project's own (terraform / tofu, helm) as the checker's adapters drive
-//! them. Whether a missing pinned tool may be downloaded is the checker's to say (Stop and
+//! Tools come from forge-check's [`BuiltinTools`]: Forge's pinned tools (kubeconform, tflint and
+//! its rulesets, trivy) and the project's own (helm) as the checker's adapters drive them. Whether a missing pinned tool may be downloaded is the checker's to say (Stop and
 //! `forge check`, never after an edit).
 //!
 //! A tool that is missing, or that cannot run, is a note for the person and never fails the
@@ -21,7 +19,6 @@
 
 pub mod cx;
 mod docker;
-mod github_actions;
 mod kubernetes;
 mod openapi;
 mod terraform;
@@ -63,22 +60,17 @@ type RunFn = fn(&Cx<'_>, &[String]) -> Report;
 
 /// Every builtin of this crate: its name and implementation.
 const TABLE: &[(&str, RunFn)] = &[
-    ("hadolint", docker::hadolint),
     ("docker_nonroot", docker::nonroot),
     ("docker_secrets", docker::secrets),
     ("docker_locked", docker::locked),
     ("docker_ignore", docker::ignore),
     ("docker_copy_order", docker::copy_order),
     ("chart_version", kubernetes::chart_version),
-    ("kube_linter", kubernetes::kube_linter),
+    ("kube_manifests", kubernetes::kube_manifests),
     ("helm", kubernetes::helm),
-    ("tf_validate", terraform::tf_validate),
     ("tflint", terraform::tflint),
     ("trivy_config", terraform::trivy_config),
-    ("zizmor", github_actions::zizmor),
-    ("actionlint", github_actions::actionlint),
-    ("openapi_lint", openapi::openapi_lint),
-    ("oasdiff", openapi::oasdiff),
+    ("openapi_specs", openapi::openapi_specs),
     ("openapi_sync", openapi::openapi_sync),
     ("testcontainers_advice", testcontainers::advice),
 ];

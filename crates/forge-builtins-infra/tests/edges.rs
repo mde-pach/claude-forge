@@ -1,11 +1,12 @@
 //! What the pack examples do not show: a Dockerfile hadolint cannot parse, missing tools, tools
-//! that cannot run, --all.
+//! that cannot run, --all; for the builtins and for the operations whose adapters read their
+//! findings (§16.5).
 
 mod common;
 
 use std::collections::BTreeMap;
 
-use common::{Case, check, ctx, fake_bin, path_tools, repo};
+use common::{Case, check, ctx, fake_bin, forge_do, path_tools, repo};
 use forge_builtins_infra::Options;
 use forge_check::builtins::CheckCtx;
 use forge_core::NoteKind;
@@ -53,79 +54,103 @@ fn a_dockerfile_hadolint_cannot_parse_is_reported_once_per_run_at_its_line() {
         tmp: Some(tmp.path().to_path_buf()),
         ..check(None, vec!["Dockerfile".into()])
     };
-    let args = ["DL3045".to_string()];
-    let first = forge_builtins_infra::run(&o, "hadolint", &ctx(&c, &r), &extra(), &args).unwrap();
+    let args = words(&["hadolint", "lint", "DL3045"]);
+    let first = forge_do(&o, &ctx(&c, &r), &extra(), &args);
     assert_eq!(
         first.agent_text(10),
         "Dockerfile:2 this Dockerfile does not parse (column 4: missing whitespace); fix its syntax"
     );
     // the next rule of the same run: hadolint's output is reused, the error not repeated
-    let second = forge_builtins_infra::run(&o, "hadolint", &ctx(&c, &r), &extra(), &args).unwrap();
-    assert!(second.findings.is_empty() && second.notes.is_empty());
+    let second = forge_do(
+        &o,
+        &ctx(&c, &r),
+        &extra(),
+        &words(&["hadolint", "lint", "DL3006"]),
+    );
+    assert!(
+        second.findings.is_empty() && second.notes.is_empty(),
+        "{second:?}"
+    );
 }
 
 #[test]
 fn a_missing_tool_is_a_note_and_never_a_finding() {
     let empty = tempfile::tempdir().unwrap();
     let o = opts(empty.path());
-    let calls: &[(&str, &str, &str, &str)] = &[
+    // (rule, the builtin or `forge_do` call, a file, its text)
+    let calls: &[(&str, &[&str], &str, &str)] = &[
         (
             "docker/pin-base-image",
-            "hadolint",
+            &["do", "hadolint", "lint", "DL3006"],
             "Dockerfile",
             "FROM node\n",
         ),
         (
             "kubernetes/kube-linter",
-            "kube_linter",
+            &[
+                "do",
+                "kube-linter",
+                "lint",
+                "latest-tag",
+                "--",
+                "deploy/a.yaml",
+            ],
             "deploy/a.yaml",
             "apiVersion: v1\nkind: Service\n",
         ),
         (
             "terraform/tflint",
-            "tflint",
+            &["tflint"],
             "main.tf",
             "variable \"x\" {}\n",
         ),
         (
             "terraform/validate",
-            "tf_validate",
+            &["do", "terraform", "validate"],
             "main.tf",
             "variable \"x\" {}\n",
         ),
         (
             "github-actions/zizmor",
-            "zizmor",
+            &["do", "zizmor", "lint", "unpinned-uses"],
             ".github/workflows/a.yml",
             "on: push\n",
         ),
         (
             "github-actions/actionlint",
-            "actionlint",
+            &["do", "actionlint", "lint"],
             ".github/workflows/a.yml",
             "on: push\n",
         ),
         (
             "openapi/lint",
-            "openapi_lint",
+            &["do", "redocly", "lint", "openapi.yaml"],
             "openapi.yaml",
             "openapi: 3.1.0\n",
         ),
     ];
-    for (rule, b, path, text) in calls {
+    for (rule, call, path, text) in calls {
         let c = case(rule, &[(path, text)]);
         let r = repo(&c);
-        let extra = check(None, vec![path.to_string()]);
-        let rep = forge_builtins_infra::run(&o, b, &ctx(&c, &r), &extra, &[]).unwrap();
-        assert!(rep.findings.is_empty(), "{b}: {:?}", rep.findings);
+        let extra = check(Some(c.rule.clone()), vec![path.to_string()]);
+        let rep = if call[0] == "do" {
+            forge_do(&o, &ctx(&c, &r), &extra, &words(&call[1..]))
+        } else {
+            forge_builtins_infra::run(&o, call[0], &ctx(&c, &r), &extra, &[]).unwrap()
+        };
+        assert!(rep.findings.is_empty(), "{call:?}: {:?}", rep.findings);
         assert!(
             rep.notes
                 .iter()
                 .any(|n| n.kind == NoteKind::MissingTool && n.rule.as_deref() == Some(*rule)),
-            "{b}: {:?}",
+            "{call:?}: {:?}",
             rep.notes
         );
     }
+}
+
+fn words(w: &[&str]) -> Vec<String> {
+    w.iter().map(|s| s.to_string()).collect()
 }
 
 #[test]
@@ -141,14 +166,18 @@ fn a_tool_that_cannot_run_is_a_note() {
     );
     let r = repo(&c);
     let extra = check(None, vec!["deploy/a.yaml".into()]);
-    let rep = forge_builtins_infra::run(
+    let rep = forge_do(
         &o,
-        "kube_linter",
         &ctx(&c, &r),
         &extra,
-        &["no-such-check".into()],
-    )
-    .unwrap();
+        &words(&[
+            "kube-linter",
+            "lint",
+            "no-such-check",
+            "--",
+            "deploy/a.yaml",
+        ]),
+    );
     assert!(rep.findings.is_empty());
     assert_eq!(rep.notes.len(), 1);
     assert_eq!(rep.notes[0].kind, NoteKind::ForgeFailure);
@@ -173,17 +202,24 @@ fn comparisons_with_the_base_do_nothing_with_all() {
         )],
     );
     let r = repo(&c);
-    for b in ["oasdiff", "trivy_config", "openapi_sync", "chart_version"] {
-        let mut ctx = ctx(&c, &r);
-        ctx.scope = Scope::All;
-        ctx.base = None;
-        ctx.changed.clear();
-        let rep = forge_builtins_infra::run(&o, b, &ctx, &CheckCtx::default(), &[]).unwrap();
+    let mut all = ctx(&c, &r);
+    all.scope = Scope::All;
+    all.base = None;
+    all.changed.clear();
+    for b in ["trivy_config", "openapi_sync", "chart_version"] {
+        let rep = forge_builtins_infra::run(&o, b, &all, &CheckCtx::default(), &[]).unwrap();
         assert!(
             rep.findings.is_empty() && rep.notes.is_empty(),
             "{b}: {rep:?}"
         );
     }
+    let rep = forge_do(
+        &o,
+        &all,
+        &CheckCtx::default(),
+        &words(&["oasdiff", "diff", "openapi.yaml"]),
+    );
+    assert!(rep.findings.is_empty() && rep.notes.is_empty(), "{rep:?}");
 }
 
 /// trivy compares the directory with the base itself: its findings are marked as the change's,
@@ -231,11 +267,11 @@ fn a_change_with_no_files_of_its_own_checks_nothing() {
         "name: lint\non: push\npermissions: {}\njobs:\n  lint:\n    runs-on: ubuntu-latest\n    permissions: {}\n    steps:\n      - run: npm install -g prettier\n".into(),
     );
     let r = repo(&c);
-    let args = ["adhoc-packages".to_string()];
+    let args = words(&["zizmor", "lint", "adhoc-packages"]);
     let rule = Some(c.rule.clone());
     let run = |files: Vec<String>| {
         let extra = check(rule.clone(), files);
-        forge_builtins_infra::run(&o, "zizmor", &ctx(&c, &r), &extra, &args).unwrap()
+        forge_do(&o, &ctx(&c, &r), &extra, &args)
     };
     let rep = run(vec![]);
     assert!(rep.findings.is_empty() && rep.notes.is_empty(), "{rep:?}");

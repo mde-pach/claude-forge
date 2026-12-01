@@ -1,6 +1,5 @@
-# What Forge's Squawk builtins read (forge_squawk_files, forge_squawk_role,
-# forge_squawk_alembic, forge_drizzle_squawk; §6.4). A project's .forge/builtins/squawk.yaml
-# replaces a key.
+# What Squawk's reader (packs/sql/adapters/squawk.yaml: `blocking`) and forge_squawk_role
+# (`postgres`) read (§6.4, §16.5). A project's .forge/builtins/squawk.yaml replaces a key.
 
 # Squawk's rules whose findings break the running version of the application during a deploy;
 # Squawk's other advice is not enforced.

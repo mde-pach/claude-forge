@@ -190,8 +190,8 @@ mod tests {
         let a = Adapters::builtin();
         assert_eq!(tools_of_commands(&a, &["forge_js_lock pnpm"]), ["pnpm"]);
         assert_eq!(
-            tools_of_commands(&a, &["forge_sqlfluff {files}"]),
-            ["sqlfluff"]
+            tools_of_commands(&a, &["forge_do redocly lint $specs"]),
+            ["redocly", "bun"]
         );
         assert_eq!(
             tools_of_commands(&a, &["forge_import_linter"]),

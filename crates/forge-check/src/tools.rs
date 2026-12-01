@@ -408,7 +408,15 @@ mod tests {
             check_tools(root, &["echo 'the pnpm field'; forge_do pnpm lock-check"]),
             ["pnpm"]
         );
-        assert_eq!(check_tools(root, &["forge_sqlfluff {files}"]), ["sqlfluff"]);
+        assert_eq!(
+            check_tools(root, &["forge_do sqlfluff lint {files}"]),
+            ["sqlfluff"]
+        );
+        // Forge's pinned npm tools run through bun (its run_by)
+        assert_eq!(
+            check_tools(root, &["forge_do lockfile-lint lint"]),
+            ["lockfile-lint", "bun"]
+        );
         assert!(check_tools(root, &["forge_large_files 1048576"]).is_empty());
     }
 }

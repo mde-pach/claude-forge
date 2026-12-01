@@ -1,8 +1,8 @@
-# Squawk, Forge's own pinned Postgres migration linter (§16.2 pinned tools): one range, the
-# pin (SQUAWK_VERSION), proven on squawk-cli 2.70.0 through bunx and uvx. Forge's invocation
-# (sql.sh forge_squawk): `--reporter gcc -c <toml> <files>` or `... --stdin-filepath <path>` with
-# the SQL on stdin. Exit: 0 clean, 1 any diagnostic (warnings included) and also a run that
-# could not lint (no such file, bad config: no gcc line then), 2 a usage error (clap).
+# Squawk, Forge's own pinned Postgres migration linter (§16.2 pinned tools): one range, the pin
+# (SQUAWK_VERSION), proven on squawk-cli 2.70.0 through bunx and uvx. The migration-lint rules call
+# `forge_do squawk lint <files>`: `--reporter gcc -c <toml> <files>`. Exit: 0 clean, 1 any
+# diagnostic (warnings included) and also a run that could not lint (no such file, bad config: no
+# gcc line then), 2 a usage error (clap).
 
 tool: "squawk"
 pinned: "2.70.0"
@@ -13,7 +13,24 @@ ranges:
   - from: "2.70.0"
     source: "squawk 2.70.0: https://github.com/sbdchd/squawk/releases/tag/v2.70.0; squawk --help"
     ops:
-      "lint": "--reporter gcc -c"
+      "lint": "--reporter gcc -c {config} {files}"
 
 # What Forge knows of the tool itself (§16.2).
 pypi: "squawk-cli"
+
+# What a check reads of `lint` (§16.5): copies of the given SQL files whose `squawk-ignore`
+# comments are plain comments of the same length, linted with an empty config of Forge's (the
+# project's excluded_rules and excluded_paths do not apply) from the copies' directory; the gcc
+# lines (lines and columns from 0) of the rules that break the running application during a
+# deploy (builtin data `squawk`: `blocking`).
+findings:
+  lint:
+    copies: {neutralise: {squawk-ignore: squawk-IGNORE}}
+    writes:
+      config: {file: squawk.toml, text: ""}
+    exit: {ok: [0], found: [1]}
+    zero_based: true
+    read:
+      - pattern: '^(?P<path>.*):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<level>warning|error): (?P<code>\S+) (?P<message>.*)$'
+        says: "{code}: {message} (column {column})"
+    keep: squawk.blocking

@@ -1,17 +1,15 @@
 //! The builtins of the code packs, in Rust: the `forge_*` functions of the original engine's
-//! `javascript.sh`, `supply-chain.sh`, `repository.sh`, `ai-models.sh` and `tests.sh` that pack
-//! checks call from their `run` commands.
+//! `supply-chain.sh`, `repository.sh`, `ai-models.sh` and `tests.sh` that pack checks call from
+//! their `run` commands (lockfile-lint, gitleaks and editorconfig-checker are their adapters'
+//! readers, §16.5).
 //!
 //! | builtin | pack rule |
 //! |---|---|
-//! | `lockfile_lint` | typescript/npm/lockfile-lint (pinned lockfile-lint) |
-//! | `osv` | supply-chain/vuln-audit (pinned osv-scanner) |
-//! | `gitleaks` | secrets/gitleaks (pinned gitleaks) |
+//! | `osv` | supply-chain/vuln-audit (pinned osv-scanner, read through its adapter) |
 //! | `credential_files` | secrets/no-credential-files |
 //! | `env_files` | secrets/env-not-committed |
 //! | `artifacts` | git/no-build-artifacts |
 //! | `generated_edits` | git/generated-files (under `forge_advise`) |
-//! | `editorconfig` | git/editorconfig (pinned editorconfig-checker) |
 //! | `model_ids` | ai-models/deprecated-model-ids (under `forge_advise`) |
 //! | `snapshot_stale` | typescript/vitest/snapshot-stale (under `forge_advise`) |
 //! | `knip` | typescript/knip/unused (the project's knip) |
@@ -30,7 +28,6 @@
 pub mod ctx;
 pub mod depcruise;
 pub mod import_linter;
-pub mod js;
 pub mod jscpd;
 pub mod knip;
 pub mod models;
@@ -53,8 +50,8 @@ pub use ctx::Extra;
 /// How the builtins run.
 #[derive(Clone)]
 pub struct Options {
-    /// Where Forge's pinned tools (gitleaks, osv-scanner, editorconfig-checker, lockfile-lint)
-    /// and the project's own (knip, dependency-cruiser, import-linter, jscpd) are.
+    /// Where Forge's pinned osv-scanner and the project's own tools (knip, dependency-cruiser,
+    /// import-linter, jscpd) are.
     pub tools: Arc<dyn BuiltinTools>,
 }
 
@@ -71,14 +68,11 @@ impl Default for Options {
 pub fn builtins(opts: &Options) -> Vec<Box<dyn CheckBuiltin>> {
     let o = Arc::new(opts.clone());
     let mut out: Vec<Box<dyn CheckBuiltin>> = vec![
-        Box::new(js::LockfileLint(o.clone())),
         Box::new(supply::Osv(o.clone())),
-        Box::new(repo::Gitleaks(o.clone())),
         Box::new(repo::CredentialFiles),
         Box::new(repo::EnvFiles),
         Box::new(repo::Artifacts),
         Box::new(repo::GeneratedEdits),
-        Box::new(repo::Editorconfig(o.clone())),
         Box::new(models::ModelIds),
         Box::new(snapshots::SnapshotStale),
     ];

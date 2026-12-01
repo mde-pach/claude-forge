@@ -55,7 +55,7 @@ Only the text outside the generated markers of this file is written by hand.
 | [java](java.md) | project | 2 | 0 |
 | [k6](k6.md) | project | 1 | 0 |
 | [kotlin](kotlin.md) | project | 2 | 0 |
-| [kubernetes](kubernetes.md) | project | 7 | 7 |
+| [kubernetes](kubernetes.md) | project | 7 | 8 |
 | [mcp](mcp.md) | project | 1 | 0 |
 | [mongodb](mongodb.md) | project | 1 | 0 |
 | [neon](neon.md) | project | 1 | 0 |
@@ -82,7 +82,7 @@ Only the text outside the generated markers of this file is written by hand.
 | [typescript](typescript.md) | project | 89 | 484 |
 | [windmill](windmill.md) | project | 1 | 0 |
 
-230 packs, 923 rules.
+230 packs, 924 rules.
 <!-- /generated:packs -->
 
 ### Tests

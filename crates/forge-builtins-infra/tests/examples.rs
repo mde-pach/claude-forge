@@ -1,24 +1,32 @@
-//! Every pack example of a rule whose check calls one of these builtins holds when run through
-//! the builtin, in a repository holding the example, with the context the checker would give it
-//! (base copies, changed files, the check's files, accepted changes). See tests/common for the
-//! tools (`FORGE_TEST_TOOLS`).
+//! Every pack example of a rule whose check calls one of these builtins, or `forge_do` of a tool
+//! whose adapter reads its findings (§16.5: hadolint, zizmor, actionlint, kube-linter, oasdiff,
+//! terraform validate), holds when run through it, in a repository holding the example, with the
+//! context the checker would give it (base copies, changed files, the check's files, accepted
+//! changes). See tests/common for the tools (`FORGE_TEST_TOOLS`).
 
 mod common;
 
-use common::{Case, cases, ctx, gate, repo, tools};
+use common::{Case, cases, ctx, expand, forge_do, gate, repo, tools};
 use forge_builtins_infra::{Options, names};
 use forge_core::Report;
 
-fn run(case: &Case, opts: &Options) -> (Report, bool) {
+/// The case's report, and the builtins it ran.
+fn run(case: &Case, opts: &Options) -> (Report, Vec<String>) {
     let r = repo(case);
     let Some(files) = gate(case, &r, opts) else {
-        return (Report::default(), false);
+        return (Report::default(), vec![]);
     };
     let ctx = ctx(case, &r);
     let extra = common::check(Some(case.rule.clone()), files);
-    let report = forge_builtins_infra::run(opts, &case.builtin, &ctx, &extra, &case.args)
-        .expect("a builtin of this crate");
-    (report, true)
+    let (args, mut ran) = expand(opts, &ctx, &extra, &case.args);
+    let report = if case.builtin == "do" {
+        forge_do(opts, &ctx, &extra, &args)
+    } else {
+        ran.push(case.builtin.clone());
+        forge_builtins_infra::run(opts, &case.builtin, &ctx, &extra, &args)
+            .expect("a builtin of this crate")
+    };
+    (report, ran)
 }
 
 #[test]
@@ -28,8 +36,9 @@ fn pack_examples_hold() {
     let mut failures = vec![];
     let mut used = std::collections::BTreeSet::new();
     for case in &all {
-        let (report, ran) = run(case, &opts);
-        used.insert(case.builtin.clone());
+        let (report, builtins) = run(case, &opts);
+        let ran = !builtins.is_empty() || case.builtin == "do";
+        used.extend(builtins);
         let found = !report.findings.is_empty();
         let text = report.agent_text(200);
         for (_, term) in forge_core::internals::find(&text) {
@@ -61,8 +70,11 @@ fn pack_examples_hold() {
         used.len()
     );
     assert!(failures.is_empty(), "{}", failures.join("\n\n"));
-    // every builtin has pack examples
-    let unused: Vec<&str> = names().into_iter().filter(|n| !used.contains(*n)).collect();
+    // every builtin has pack examples (`forge_do` runs through its adapter's reader)
+    let unused: Vec<&str> = names()
+        .into_iter()
+        .filter(|n| !used.iter().any(|u| u == n))
+        .collect();
     assert!(
         unused.is_empty(),
         "builtins no pack example runs: {unused:?}"

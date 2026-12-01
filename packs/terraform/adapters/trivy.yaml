@@ -1,10 +1,11 @@
-# Trivy, Forge's own pinned misconfiguration scanner (§13.5 release binary, §16.2 pinned tools):
-# one range, the pin (RELEASE_BINARIES.trivy), proven on 0.75.0 with its bundled checks
-# (--skip-check-update). Forge's invocation (terraform.sh forge_trivy_config): `config --quiet
-# --cache-dir <dir> --misconfig-scanners terraform --severity HIGH,CRITICAL --skip-check-update
-# --ignorefile <file> --format template --template @<tpl> <dir>`. Without --exit-code findings
-# exit 0; 1 is a fatal error (usage, missing target or template), logged as "<time> FATAL Fatal
-# error <why>" (tab-separated). An unparsable .tf is not an error: no finding, exit 0.
+# Trivy, Forge's own pinned misconfiguration scanner (§13.5 release binary, §16.2 pinned tools): one
+# range, the pin (RELEASE_BINARIES.trivy), proven on 0.75.0 with its bundled checks
+# (--skip-check-update). forge_trivy_config (which compares a directory now and at the base) runs
+# `scan`: `config --quiet --misconfig-scanners terraform --severity HIGH,CRITICAL
+# --skip-check-update --format template --cache-dir <dir> --ignorefile <file> --template @<tpl>
+# <dir>`. Without --exit-code findings exit 0; 1 is a fatal error (usage, missing target or
+# template), logged as "<time> FATAL Fatal error <why>" (tab-separated). An unparsable .tf is not an
+# error: no finding, exit 0.
 
 tool: "trivy"
 pinned: "0.75.0"
@@ -15,4 +16,17 @@ ranges:
   - from: "0.75.0"
     source: "trivy 0.75.0: https://github.com/aquasecurity/trivy/releases/tag/v0.75.0; trivy config --help"
     ops:
-      "scan": "config --quiet --misconfig-scanners terraform --severity HIGH,CRITICAL --skip-check-update --format template {args}"
+      "scan": "config --quiet --misconfig-scanners terraform --severity HIGH,CRITICAL --skip-check-update --format template --cache-dir {1} --ignorefile {ignore} --template @{template} {2}"
+
+# What forge_trivy_config reads of `scan` (§16.5): its bundled checks, no update, an empty ignore
+# file of Forge's (.trivyignore does not apply); each misconfiguration as a template row
+# (target, check, resource, line, title).
+findings:
+  scan:
+    files: none
+    writes:
+      template: {file: trivy.tpl, text: "{{- range . }}{{- $t := .Target }}{{- range .Misconfigurations }}{{ $t }}\t{{ .ID }}\t{{ .CauseMetadata.Resource }}\t{{ .CauseMetadata.StartLine }}\t{{ .Title }}\n{{ end }}{{ end }}"}
+      ignore: {file: trivyignore, text: ""}
+    read:
+      - pattern: '^(?P<target>[^\t]*)\t(?P<code>[^\t]*)\t(?P<resource>[^\t]*)\t(?P<line>[^\t]*)\t(?P<title>.*)$'
+        says: "{code} {title} ({resource}, line {line})"

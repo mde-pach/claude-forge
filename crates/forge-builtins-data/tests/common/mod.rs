@@ -253,9 +253,26 @@ pub fn output(c: &mut Command) -> ToolRun {
     }
 }
 
+/// Squawk through uvx, for its adapter's reader (§16.5).
+pub struct UvxResolver;
+
+impl forge_check::tools::ToolResolver for UvxResolver {
+    fn pinned(&self, name: &str, _version: &str) -> Result<forge_check::tools::ToolCmd, String> {
+        let argv = uvx_pinned(name)?;
+        Ok(forge_check::tools::ToolCmd {
+            bin: PathBuf::from(&argv[0]),
+            argv,
+        })
+    }
+}
+
 impl BuiltinTools for LocalProjectTools {
     fn pinned(&self, tool: &str) -> Result<Vec<String>, String> {
         uvx_pinned(tool)
+    }
+
+    fn resolver(&self) -> Option<&dyn forge_check::tools::ToolResolver> {
+        Some(&UvxResolver)
     }
 
     fn run(&self, root: &Path, _cwd: &Path, tool: &str, op: &str, args: &[String]) -> ToolRun {

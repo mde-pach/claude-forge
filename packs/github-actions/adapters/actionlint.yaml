@@ -1,11 +1,12 @@
-# actionlint, Forge's own pinned GitHub Actions workflow checker (§13.5 release binary, §16.2
-# pinned tools): one range, the pin (RELEASE_BINARIES.actionlint), proven on 1.7.12. Forge's
-# invocation (github-actions.sh forge_actionlint): `-config-file <yaml> -shellcheck= -pyflakes=
-# -no-color -format '<template>' <files>`. forge_do splits the adapter's words on spaces, so the
-# template is written without spaces: `{{range.}}{{.Filepath}}:…{{"\x20"}}…` prints exactly what
-# Forge's `{{range $err := .}}{{$err.Filepath}}:{{$err.Line}}:{{$err.Column}}: …` does (checked
-# on 1.7.12; `{{range$err:=.}}` does not parse). Exit: 0 clean, 1 findings, 2 a usage error (Go
-# flag), 3 a fatal error (config, template, unreadable file): docs/usage.md, "Exit status".
+# actionlint, Forge's own pinned GitHub Actions workflow checker (§13.5 release binary, §16.2 pinned
+# tools): one range, the pin (RELEASE_BINARIES.actionlint), proven on 1.7.12. The
+# github-actions/actionlint rule calls `forge_do actionlint lint`: `-shellcheck= -pyflakes=
+# -no-color -format '<template>' -config-file <yaml> <files>`. forge_do splits the adapter's words
+# on spaces, so the template is written without spaces: `{{range.}}{{.Filepath}}:…{{"\x20"}}…`
+# prints exactly what Forge's `{{range $err := .}}{{$err.Filepath}}:{{$err.Line}}:{{$err.Column}}:
+# …` does (checked on 1.7.12; `{{range$err:=.}}` does not parse). Exit: 0 clean, 1 findings, 2 a
+# usage error (Go flag), 3 a fatal error (config, template, unreadable file): docs/usage.md, "Exit
+# status".
 
 tool: "actionlint"
 pinned: "1.7.12"
@@ -16,4 +17,21 @@ ranges:
   - from: "1.7.12"
     source: "actionlint 1.7.12: https://github.com/rhysd/actionlint/releases/tag/v1.7.12; https://github.com/rhysd/actionlint/blob/v1.7.12/docs/usage.md (Exit status)"
     ops:
-      "lint": "-shellcheck= -pyflakes= -no-color -format {{range.}}{{.Filepath}}:{{.Line}}:{{.Column}}:{{\"\\x20\"}}{{.Kind}}:{{\"\\x20\"}}{{.Message}}\\n{{end}} -config-file"
+      "lint": "-shellcheck= -pyflakes= -no-color -format {{range.}}{{.Filepath}}:{{.Line}}:{{.Column}}:{{\"\\x20\"}}{{.Kind}}:{{\"\\x20\"}}{{.Message}}\\n{{end}} -config-file {config} {files}"
+
+# What a check reads of `lint` (§16.5): the in-scope workflows, its shellcheck and pyflakes
+# integrations off (results do not depend on what is installed), with a config of Forge's own
+# that keeps only the self-hosted-runner and config-variables blocks of the project's
+# .github/actionlint.y*ml (the project's `paths:` ignores do not apply). A line it prints that is
+# not `path:line:column: kind: message` is a finding of its own.
+findings:
+  lint:
+    files: scope
+    writes:
+      config:
+        file: actionlint.yaml
+        blocks: {files: [.github/actionlint.yaml, .github/actionlint.yml], keep: [self-hosted-runner, config-variables]}
+    exit: {ok: [0], found: [1]}
+    read:
+      - pattern: '^(?P<path>\S+?):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<message>.*)$'
+    unmatched: true

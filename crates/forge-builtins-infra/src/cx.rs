@@ -176,6 +176,23 @@ impl<'a> Cx<'a> {
             .map_err(|why| self.note(NoteKind::MissingTool, why))
     }
 
+    /// Reads `op` of `tool` through its adapter's reader (§16.5).
+    pub fn read(
+        &self,
+        tool: &str,
+        op: &str,
+        call: &forge_check::readers::Call,
+    ) -> forge_check::readers::Read {
+        forge_check::builtins::read_op(
+            self.opts.tools.as_ref(),
+            self.ctx,
+            self.check,
+            tool,
+            op,
+            call,
+        )
+    }
+
     /// Runs `op` of the project's `tool` in `cwd`, `args` after (its adapter's words first).
     pub fn project(&self, tool: &str, op: &str, args: &[String], cwd: &Path) -> Result<Out, Note> {
         match self.opts.tools.run(self.root(), cwd, tool, op, args) {
@@ -187,32 +204,6 @@ impl<'a> Cx<'a> {
             }),
             ToolRun::Missing(why) => Err(self.note(NoteKind::MissingTool, why)),
             ToolRun::Unsupported(why) => Err(self.note(NoteKind::NotEnforced, why)),
-        }
-    }
-
-    /// Whether the user accepted `text` for this rule: an entry holds the finding as it was
-    /// reported (a part of it, as the engine matched it).
-    pub fn accepted(&self, text: &str) -> bool {
-        self.ctx
-            .accepted
-            .iter()
-            .any(|a| a == text || a.contains(text))
-    }
-
-    /// The findings the user did not accept, each ending with `hint`: a line of its own would
-    /// name no location, and the checker keeps only the lines its findings are attributed by.
-    /// An accepted change matches the finding's text with or without the hint.
-    pub fn unaccepted(&self, findings: Vec<Finding>, hint: &str) -> Report {
-        Report {
-            findings: findings
-                .into_iter()
-                .filter(|f| !self.accepted(&f.agent_text()))
-                .map(|mut f| {
-                    f.message = format!("{}. {hint}", f.message.trim_end_matches('.'));
-                    f
-                })
-                .collect(),
-            notes: vec![],
         }
     }
 

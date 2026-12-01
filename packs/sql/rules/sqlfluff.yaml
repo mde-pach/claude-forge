@@ -4,8 +4,8 @@ scope: {language: any, files: ["**/*.sql"]}
 enforce:
   - target: check
     stage: lint
-    run: forge_sqlfluff
-    changed_run: "forge_sqlfluff {files}"
+    run: forge_do sqlfluff lint
+    changed_run: "forge_do sqlfluff lint {files}"
     when_changed: ["**/*.sql", .sqlfluff, pyproject.toml, setup.cfg, tox.ini]
 when:
   deps: [{ecosystem: pypi, name: sqlfluff, version: ">=2"}]

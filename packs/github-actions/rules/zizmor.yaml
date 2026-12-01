@@ -4,7 +4,7 @@ scope: {language: any, files: [".github/workflows/*.yml", ".github/workflows/*.y
 enforce:
   - target: check
     stage: lint
-    run: "forge_zizmor unpinned-uses template-injection dangerous-triggers excessive-permissions artipacked cache-poisoning github-env insecure-commands overprovisioned-secrets unredacted-secrets secrets-inherit bot-conditions obfuscation unsound-condition unsound-contains unsound-ternary hardcoded-container-credentials unpinned-images ref-version-mismatch archived-uses typosquat-uses use-trusted-publishing dependabot-cooldown dependabot-execution"
+    run: "forge_do zizmor lint unpinned-uses template-injection dangerous-triggers excessive-permissions artipacked cache-poisoning github-env insecure-commands overprovisioned-secrets unredacted-secrets secrets-inherit bot-conditions obfuscation unsound-condition unsound-contains unsound-ternary hardcoded-container-credentials unpinned-images ref-version-mismatch archived-uses typosquat-uses use-trusted-publishing dependabot-cooldown dependabot-execution"
     when_changed: [".github/workflows/**", ".github/actions/**", "action.yml", "action.yaml", ".github/dependabot.yml", ".github/dependabot.yaml"]
 examples:
   match:

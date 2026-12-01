@@ -1,9 +1,7 @@
-//! Databases and migrations (`sql.sh`): sqlfluff, Squawk, Alembic, Prisma, Drizzle, TypeORM,
-//! applied migrations, mapped models a migration would miss.
+//! Databases and migrations (`sql.sh`): Squawk on the migrations it cannot pick by path, Alembic,
+//! Prisma, Drizzle, applied migrations, mapped models a migration would miss.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
-use std::io::Write;
-use std::process::{Command, Stdio};
 
 use forge_core::{NoteKind, Report};
 
@@ -11,100 +9,14 @@ use crate::Run;
 use crate::ToolRun;
 use crate::ctx::FileTest;
 use crate::util::{basename, dirname, join, last_line, re};
-
-// ---- sqlfluff
-
-/// sqlfluff's builtin data (`packs/sql/builtins/sqlfluff.yaml`).
-#[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Sqlfluff {
-    /// Where the project configures it (.sqlfluff, [tool.sqlfluff] in pyproject.toml, …).
-    configured: Vec<FileTest>,
-}
-
-/// `forge_sqlfluff [file...]`: when the project configures sqlfluff (builtin data `sqlfluff`:
-/// `configured`), the project's sqlfluff lint on the given .sql files (the whole project with
-/// `--all`).
-pub fn sqlfluff(run: &Run<'_>, args: &[String]) -> Report {
-    let data: Sqlfluff = match run.data("sqlfluff") {
-        Ok(d) => d,
-        Err(r) => return r,
-    };
-    let configured = run.any_holds(&data.configured);
-    if !configured {
-        return Report::default();
-    }
-    let mut files: Vec<String> = args
-        .iter()
-        .filter(|f| f.ends_with(".sql") && run.exists(f))
-        .cloned()
-        .collect();
-    if files.is_empty() {
-        if !run.all() {
-            return Report::default();
-        }
-        files.push(".".into());
-    }
-    let out = match run
-        .opts
-        .tools
-        .run(run.root(), run.root(), "sqlfluff", "lint", &files)
-    {
-        ToolRun::Ran(o) => o,
-        ToolRun::Missing(_) => {
-            return run.only_note(
-                NoteKind::MissingTool,
-                "sqlfluff is not installed, so the SQL files are not linted",
-            );
-        }
-        ToolRun::Unsupported(why) => return run.only_note(NoteKind::NotEnforced, why),
-    };
-    match out.status {
-        0 => return Report::default(),
-        1 => {}
-        _ => {
-            return run.only_note(
-                NoteKind::ForgeFailure,
-                format!("sqlfluff could not run ({})", last_line(&out.text())),
-            );
-        }
-    }
-    let mut r = Report::default();
-    let ann = re(r"^::(error|warning|notice) (.*)$");
-    for l in out.text().lines() {
-        let Some(c) = ann.captures(l) else { continue };
-        let meta_all = &c[2];
-        let (meta, msg) = meta_all.split_once("::").unwrap_or((meta_all, ""));
-        let field = |k: &str| {
-            meta.split(',')
-                .find_map(|p| p.trim().strip_prefix(k).map(str::to_owned))
-        };
-        let Some(f) = field("file=") else { continue };
-        let f = f.strip_prefix("./").unwrap_or(&f).to_owned();
-        let line = field("line=").and_then(|l| l.parse().ok());
-        r.findings.push(run.at(&f, line, msg));
-    }
-    if r.findings.is_empty() {
-        r.notes.push(run.note(
-            NoteKind::ForgeFailure,
-            format!(
-                "sqlfluff reported a failure Forge could not read ({})",
-                last_line(&out.text())
-            ),
-        ));
-    }
-    r
-}
+use forge_check::readers::Call;
 
 // ---- Squawk
 
-/// Squawk's builtin data (`packs/sql/builtins/squawk.yaml`).
+/// What `forge_squawk_role` reads of Squawk's builtin data (`packs/sql/builtins/squawk.yaml`);
+/// the blocking rules are the squawk adapter's reader's (§16.5).
 #[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
 struct SquawkData {
-    /// Squawk's rules whose findings break the running version of the application during a
-    /// deploy; Squawk's other advice is not enforced.
-    blocking: Vec<String>,
     /// How the plain-SQL migration tool that owns a file says it targets Postgres.
     postgres: Vec<Postgres>,
 }
@@ -126,125 +38,41 @@ fn squawk_data(run: &Run<'_>) -> Result<SquawkData, String> {
     forge_packs::builtin_data::read("squawk", Some(run.root()))
 }
 
-/// What Squawk lints: repository files, or SQL reported as one path.
-enum SquawkInput<'a> {
-    Files(&'a [String]),
-    Stdin { path: &'a str, sql: &'a str },
+/// The pinned Squawk on `call` through its adapter's reader (`forge_do squawk lint`, §16.5).
+fn squawk(run: &Run<'_>, call: &Call) -> forge_check::readers::Read {
+    forge_check::builtins::read_op(
+        run.opts.tools.as_ref(),
+        run.ctx,
+        run.check,
+        "squawk",
+        "lint",
+        call,
+    )
 }
 
-/// One blocking Squawk finding (lines and columns from 1).
-struct SquawkHit {
-    path: String,
-    line: u32,
-    col: u32,
-    rule: String,
-    message: String,
-}
-
-/// `forge_squawk`: the pinned Squawk with Forge's own config (an empty one: the project's
-/// excluded_rules and excluded_paths do not apply), on copies of the SQL whose `squawk-ignore`
-/// comments are made plain comments of the same length, run from the copies' directory so the
-/// reported paths are the repository's. Err: why it could not run (for the person).
-fn squawk(run: &Run<'_>, input: SquawkInput<'_>) -> Result<Vec<SquawkHit>, String> {
-    let data = squawk_data(run)?;
-    let cmd = run.opts.tools.pinned("squawk")?;
-    let dir = tempfile::tempdir().map_err(|e| format!("squawk could not run ({e})"))?;
-    let src = dir.path().join("src");
-    let toml = dir.path().join("squawk.toml");
-    std::fs::create_dir_all(&src).map_err(|e| e.to_string())?;
-    std::fs::write(&toml, "").map_err(|e| e.to_string())?;
-    let unignore = |s: &str| s.replace("squawk-ignore", "squawk-IGNORE");
-    let mut c = Command::new(&cmd[0]);
-    c.args(&cmd[1..])
-        .args(["--reporter", "gcc", "-c"])
-        .arg(&toml)
-        .current_dir(&src)
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    let mut stdin = None;
-    match input {
-        SquawkInput::Files(files) => {
-            for f in files {
-                let text = std::fs::read(run.path(f)).map_err(|e| format!("{f}: {e}"))?;
-                let to = src.join(f);
-                if let Some(p) = to.parent() {
-                    std::fs::create_dir_all(p).map_err(|e| e.to_string())?;
-                }
-                std::fs::write(&to, unignore(&String::from_utf8_lossy(&text)))
-                    .map_err(|e| e.to_string())?;
-            }
-            c.args(files).stdin(Stdio::null());
-        }
-        SquawkInput::Stdin { path, sql } => {
-            c.args(["--stdin-filepath", path]).stdin(Stdio::piped());
-            stdin = Some(unignore(sql));
-        }
-    }
-    let mut child = c
-        .spawn()
-        .map_err(|e| format!("squawk could not run ({e})"))?;
-    if let (Some(s), Some(mut w)) = (stdin, child.stdin.take()) {
-        let _ = w.write_all(s.as_bytes());
-    }
-    let out = child
-        .wait_with_output()
-        .map_err(|e| format!("squawk could not run ({e})"))?;
-    let text =
-        String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr);
-    let line_re = re(r"^(.*):([0-9]+):([0-9]+): (warning|error): (\S+) (.*)$");
-    // Squawk exits 1 whenever it warns, which is almost always
-    if !out.status.success() && !text.lines().any(|l| line_re.is_match(l)) {
-        return Err(format!("squawk could not run ({})", last_line(&text)));
-    }
-    Ok(text
-        .lines()
-        .filter_map(|l| line_re.captures(l))
-        .filter(|c| data.blocking.iter().any(|b| *b == c[5]))
-        .map(|c| SquawkHit {
-            path: c[1].to_owned(),
-            line: c[2].parse::<u32>().unwrap_or(0) + 1,
-            col: c[3].parse::<u32>().unwrap_or(0) + 1,
-            rule: c[5].to_owned(),
-            message: c[6].trim().to_owned(),
-        })
-        .collect())
-}
-
-/// A Squawk that is not installed, or one that could not run.
-fn squawk_kind(why: &str) -> NoteKind {
-    if why.contains("not installed") {
-        NoteKind::MissingTool
-    } else {
-        NoteKind::ForgeFailure
-    }
-}
-
-/// `forge_squawk_files <sql files>`: lints migration SQL files.
+/// Squawk on migration SQL files.
 fn squawk_on(run: &Run<'_>, files: &[String]) -> Report {
     if files.is_empty() {
         return Report::default();
     }
-    match squawk(run, SquawkInput::Files(files)) {
-        Err(why) => run.only_note(squawk_kind(&why), why),
-        Ok(hits) => Report {
-            findings: hits
-                .into_iter()
-                .map(|h| {
-                    run.at(
-                        &h.path,
-                        Some(h.line),
-                        format!("{}: {} (column {})", h.rule, h.message, h.col),
-                    )
-                })
-                .collect(),
-            notes: vec![],
+    let read = squawk(
+        run,
+        &Call {
+            args: files.to_vec(),
+            ..Call::default()
         },
+    );
+    Report {
+        findings: read
+            .hits
+            .into_iter()
+            .map(|h| match &h.path {
+                Some(p) => run.at(p, h.line, h.message),
+                None => run.finding(h.message),
+            })
+            .collect(),
+        notes: read.notes,
     }
-}
-
-pub fn squawk_files(run: &Run<'_>, args: &[String]) -> Report {
-    let files: Vec<String> = args.iter().filter(|f| !f.is_empty()).cloned().collect();
-    squawk_on(run, &files)
 }
 
 /// `forge_sql_postgres <file>`: the plain-SQL migration tool that owns the file targets
@@ -381,19 +209,18 @@ pub fn squawk_alembic(run: &Run<'_>, args: &[String]) -> Report {
             ));
             continue;
         }
-        let hits = match squawk(
+        let read = squawk(
             run,
-            SquawkInput::Stdin {
-                path: f,
-                sql: &out.stdout,
+            &Call {
+                texts: vec![(f.clone(), out.stdout.clone())],
+                ..Call::default()
             },
-        ) {
-            Ok(h) => h,
-            Err(why) => {
-                r.notes.push(run.note(squawk_kind(&why), why));
-                return r;
-            }
-        };
+        );
+        if !read.notes.is_empty() {
+            r.notes.extend(read.notes);
+            return r;
+        }
+        let hits = read.hits;
         if hits.is_empty() {
             continue;
         }
@@ -401,7 +228,13 @@ pub fn squawk_alembic(run: &Run<'_>, args: &[String]) -> Report {
             "the SQL that alembic upgrade {range} --sql renders breaks the running app during a deploy (line numbers are in that SQL):"
         );
         for h in hits {
-            msg.push_str(&format!("\n  line {}: {}: {}", h.line, h.rule, h.message));
+            let field = |k: &str| h.fields.get(k).cloned().unwrap_or_default();
+            msg.push_str(&format!(
+                "\n  line {}: {}: {}",
+                field("line"),
+                field("code"),
+                field("message")
+            ));
         }
         r.findings.push(run.at(f, None, msg));
     }
@@ -1474,92 +1307,6 @@ pub fn applied_migrations(run: &Run<'_>, args: &[String]) -> Report {
         }
     }
     r
-}
-
-// ---- TypeORM
-
-/// `forge_typeorm_pending <@datasource-role> <@esm-role>`: TypeORM finds no schema change the
-/// migrations lack: the migrations run on the local database, then `migration:generate
-/// --check` compares the entities with it.
-pub fn typeorm_pending(run: &Run<'_>, args: &[String]) -> Report {
-    let ds_role = args
-        .first()
-        .map(String::as_str)
-        .unwrap_or("@typeorm-datasource");
-    let esm_role = args.get(1).map(String::as_str).unwrap_or("@esm-modules");
-    let Some(ds) = run.role_files(ds_role).into_iter().next() else {
-        return run.only_note(
-            NoteKind::Setup,
-            "not checked until the TypeORM data source is set: in forge.yaml, files: {typeorm-datasource: {set: [src/data-source.ts]}}",
-        );
-    };
-    let bin = if [".ts", ".mts", ".cts"].iter().any(|e| ds.ends_with(e)) {
-        if run.role(esm_role, &ds) {
-            "typeorm-ts-node-esm"
-        } else {
-            "typeorm-ts-node-commonjs"
-        }
-    } else {
-        "typeorm"
-    };
-    let tools = &run.opts.tools;
-    let ran = |op: &str, a: Vec<String>| match tools.run(run.root(), run.root(), bin, op, &a) {
-        ToolRun::Ran(o) => Ok(o),
-        ToolRun::Missing(_) => Err(run.only_note(
-            NoteKind::MissingTool,
-            format!("{bin} is not installed, so entity changes are not checked for a migration"),
-        )),
-        ToolRun::Unsupported(why) => Err(run.only_note(NoteKind::NotEnforced, why)),
-    };
-    let out = match ran("migrate", vec![ds.clone()]) {
-        Ok(o) => o,
-        Err(r) => return r,
-    };
-    if out.status != 0 {
-        return run.only_note(
-            NoteKind::Environment,
-            format!(
-                "not checked: {bin} migration:run -d {ds} failed ({})",
-                last_line(&out.text())
-            ),
-        );
-    }
-    let Ok(dir) = tempfile::tempdir() else {
-        return Report::default();
-    };
-    let check = dir
-        .path()
-        .join("typeorm-check")
-        .to_string_lossy()
-        .into_owned();
-    let out = match ran("migrations-check", vec![ds.clone(), check]) {
-        Ok(o) => o,
-        Err(r) => return r,
-    };
-    let text = out.text();
-    if text.contains("Unexpected changes in database schema were found") {
-        let mut msg = format!(
-            "The entities changed, but no migration has the change: generate one ({bin} migration:generate -d {ds} <path>), review it and commit it."
-        );
-        for l in text.lines().filter(|l| !l.trim().is_empty()) {
-            msg.push_str("\n  ");
-            msg.push_str(l);
-        }
-        return Report {
-            findings: vec![run.finding(msg)],
-            notes: vec![],
-        };
-    }
-    if text.contains("No changes in database schema were found") {
-        return Report::default();
-    }
-    run.only_note(
-        NoteKind::ForgeFailure,
-        format!(
-            "not checked: {bin} migration:generate --check failed ({})",
-            last_line(&text)
-        ),
-    )
 }
 
 #[cfg(test)]
