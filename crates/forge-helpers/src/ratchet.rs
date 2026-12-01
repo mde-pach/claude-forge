@@ -1,10 +1,10 @@
 //! The config ratchet (`ratchet.py` and `ratchet.mjs`): each changed tool config is compared
 //! with its base copy, and each loosened setting is one line, `path: what changed`.
 //!
-//! Python tools: ruff, ty, pytest, coverage, mypy, pyright and basedpyright (pyproject.toml,
-//! ruff.toml, .ruff.toml, ty.toml, mypy.ini, .mypy.ini, pyrightconfig.json; pytest also in
-//! pytest.ini, .pytest.ini, tox.ini and setup.cfg). JavaScript tools:
-//! Biome (biome.json, biome.jsonc), tsconfig*.json, and package.json check scripts.
+//! Python tools: ruff, pytest, coverage and mypy (pyproject.toml, ruff.toml, .ruff.toml, mypy.ini,
+//! .mypy.ini; pytest also in pytest.ini, .pytest.ini, tox.ini and setup.cfg). JavaScript tools:
+//! tsconfig*.json, and package.json check scripts. ty, pyright and Biome are `keys` targets
+//! (§6.2).
 
 use std::collections::BTreeMap;
 
@@ -30,14 +30,11 @@ pub struct Data {
     /// The tools' tables in pyproject.toml, in order.
     pub pyproject: Vec<Table>,
     pub ruff: Ruff,
-    pub ty: Ty,
     pub pytest: Pytest,
     pub coverage: Coverage,
     pub mypy: MypyKeys,
-    pub pyright: Pyright,
     /// JavaScript configs: a file name's tool, or a name pattern's.
     pub js: Files,
-    pub biome: Biome,
     pub tsconfig: Tsconfig,
     pub scripts: Scripts,
     /// pytest's INI files and their section (the builtin data `pytest`'s `config`).
@@ -81,13 +78,6 @@ pub struct Ruff {
     pub exclude: Vec<String>,
 }
 
-/// ty's rule levels, lowest first.
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Ty {
-    pub levels: Vec<String>,
-}
-
 /// pytest: addopts options that loosen (regular
 /// expressions: fewer tests, a plugin off, a fixed order, the network), options and settings
 /// that make hidden problems fail.
@@ -113,24 +103,6 @@ pub struct MypyKeys {
     pub strict_keys: Vec<String>,
     pub strict_prefixes: Vec<String>,
     pub loose_keys: Vec<String>,
-}
-
-/// pyright: its type checking modes and diagnostic severities, lowest first; its diagnostic
-/// settings' prefix.
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Pyright {
-    pub modes: Vec<String>,
-    pub severities: Vec<String>,
-    pub diagnostics: String,
-}
-
-/// Biome: a rule level's rank, and its presets, lowest first.
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Biome {
-    pub levels: BTreeMap<String, i32>,
-    pub presets: Vec<String>,
 }
 
 /// tsconfig.json: the compiler options that are strictness.
@@ -305,7 +277,6 @@ fn python(o: &mut Out, name: &str, before: &str, after: &str) {
 fn tool(o: &mut Out, tool: &str, b: &Map<String, Value>, a: &Map<String, Value>, prefix: &str) {
     match tool {
         "ruff" => ruff(o, b, a, prefix),
-        "ty" => ty(o, b, a, prefix),
         // pytest 9 reads [tool.pytest] itself, older versions [tool.pytest.ini_options]
         "pytest" => {
             if b.contains_key("ini_options") || a.contains_key("ini_options") {
@@ -321,7 +292,6 @@ fn tool(o: &mut Out, tool: &str, b: &Map<String, Value>, a: &Map<String, Value>,
         }
         "coverage" => coverage(o, b, a, prefix),
         "mypy" => mypy(o, &mypy_toml(b), &mypy_toml(a), prefix),
-        "pyright" => pyright(o, b, a, prefix),
         _ => {}
     }
 }
@@ -410,52 +380,6 @@ fn ruff(o: &mut Out, before: &Map<String, Value>, after: &Map<String, Value>, pr
                 o.out(format!("{prefix}lint.{key} adds {}", s(x)));
             }
         }
-    }
-}
-
-/// A rank among `levels` (lowest first).
-fn rank(levels: &[String], v: &str) -> Option<u8> {
-    levels.iter().position(|l| l == v).map(|i| i as u8)
-}
-
-fn ty_level(levels: &[String], v: &Value) -> Option<u8> {
-    rank(levels, v.as_str()?)
-}
-
-fn ty(o: &mut Out, b: &Map<String, Value>, a: &Map<String, Value>, prefix: &str) {
-    let levels = &o.d.ty.levels;
-    let (rb, ra) = (obj(get(b, "rules")), obj(get(a, "rules")));
-    for (key, vb) in rb {
-        let Some(lb) = ty_level(levels, vb) else {
-            continue;
-        };
-        match get(ra, key) {
-            None if lb > 0 => o.out(format!("{prefix}rules.{key} {} -> unset", show(Some(vb)))),
-            Some(va) if ty_level(levels, va).is_some_and(|la| la < lb) => o.out(format!(
-                "{prefix}rules.{key} {} -> {}",
-                show(Some(vb)),
-                show(Some(va))
-            )),
-            _ => {}
-        }
-    }
-    let (tb, ta) = (obj(get(b, "terminal")), obj(get(a, "terminal")));
-    if tb.get("error-on-warning") == Some(&Value::Bool(true))
-        && ta.get("error-on-warning") != Some(&Value::Bool(true))
-    {
-        o.out(format!(
-            "{prefix}terminal.error-on-warning true -> {}",
-            show(ta.get("error-on-warning"))
-        ));
-    }
-    let (sb, sa) = (obj(get(b, "src")), obj(get(a, "src")));
-    for x in list(sa.get("exclude")) {
-        if !py_in(x, &list(sb.get("exclude"))) {
-            o.out(format!("{prefix}src.exclude adds {}", s(x)));
-        }
-    }
-    if list(a.get("overrides")).len() > list(b.get("overrides")).len() {
-        o.out(format!("{prefix}overrides adds an entry"));
     }
 }
 
@@ -763,51 +687,11 @@ fn mypy_ini(text: &str) -> Result<Mypy, String> {
     Ok(m)
 }
 
-fn mode(d: &Pyright, v: Option<&Value>) -> Option<u8> {
-    rank(&d.modes, v?.as_str()?)
-}
-
-fn severity(d: &Pyright, v: Option<&Value>) -> Option<u8> {
-    match v {
-        Some(Value::Bool(false)) => Some(0),
-        Some(Value::String(s)) => rank(&d.severities, s),
-        _ => None,
-    }
-}
-
-fn pyright(o: &mut Out, b: &Map<String, Value>, a: &Map<String, Value>, prefix: &str) {
-    let d = &o.d.pyright;
-    let (mb, ma) = (get(b, "typeCheckingMode"), get(a, "typeCheckingMode"));
-    if let Some(lb) = mode(d, mb)
-        && (ma.is_none() || mode(d, ma).is_some_and(|la| la < lb))
-    {
-        o.out(format!(
-            "{prefix}typeCheckingMode {} -> {}",
-            show(mb),
-            show(ma)
-        ));
-    }
-    for (key, vb) in b {
-        if !key.starts_with(d.diagnostics.as_str()) {
-            continue;
-        }
-        let va = a.get(key);
-        let (sb, sa) = (severity(d, Some(vb)), severity(d, va));
-        let on = *vb == Value::Bool(true) || sb.is_some_and(|x| x > 0);
-        if on && !a.contains_key(key) {
-            o.out(format!("{prefix}{key} {} -> unset", show(Some(vb))));
-        } else if (on && sa == Some(0)) || matches!((sb, sa), (Some(x), Some(y)) if y < x) {
-            o.out(format!("{prefix}{key} {} -> {}", show(Some(vb)), show(va)));
-        }
-    }
-}
-
 // ---------------------------------------------------------------- JavaScript
 
 fn js(o: &mut Out, name: &str, before: &str, after: &str) {
     type Kind = fn(&mut Out, &Map<String, Value>, &Map<String, Value>);
     let kind: Kind = match o.d.js.tool(name) {
-        Some("biome") => biome,
         Some("tsconfig") => tsconfig,
         Some("scripts") => scripts,
         _ => return,
@@ -836,161 +720,6 @@ fn jshow(v: Option<&Value>) -> String {
         ),
         Some(Value::Object(_)) => "{…}".into(),
         Some(x) => js_str(x).replace(['"', '\\'], ""),
-    }
-}
-
-fn level_of(d: &Biome, v: &str) -> Option<i32> {
-    d.levels.get(v).copied()
-}
-
-fn rule_level(v: Option<&Value>) -> Option<&Value> {
-    match v {
-        Some(Value::String(_)) => v,
-        _ => obj(v).get("level"),
-    }
-}
-
-fn biome(o: &mut Out, b: &Map<String, Value>, a: &Map<String, Value>) {
-    let (lb, la) = (obj(b.get("linter")), obj(a.get("linter")));
-    let f = Value::Bool(false);
-    if lb.get("enabled") != Some(&f) && la.get("enabled") == Some(&f) {
-        o.out("linter.enabled true -> false");
-    }
-    if obj(b.get("formatter")).get("enabled") != Some(&f)
-        && obj(a.get("formatter")).get("enabled") == Some(&f)
-    {
-        o.out("formatter.enabled true -> false");
-    }
-    let (rb, ra) = (obj(lb.get("rules")), obj(la.get("rules")));
-    if rb.get("recommended") != Some(&f) && ra.get("recommended") == Some(&f) {
-        let was = get(rb, "recommended").cloned().unwrap_or(Value::Bool(true));
-        o.out(format!(
-            "linter.rules.recommended {} -> false",
-            jshow(Some(&was))
-        ));
-    }
-    // `preset` (Biome 2.6, replacing `recommended`), lowest first; unset or unknown: the
-    // default one
-    let presets = &o.d.biome.presets;
-    let default = presets.iter().position(|p| p == "recommended").unwrap_or(0);
-    let rank = |v: Option<&Value>| {
-        v.and_then(Value::as_str)
-            .and_then(|p| presets.iter().position(|x| x == p))
-            .unwrap_or(default)
-    };
-    if ra.contains_key("preset") && rank(ra.get("preset")) < rank(rb.get("preset")) {
-        o.out(format!(
-            "linter.rules.preset {} -> {}",
-            jshow(Some(
-                rb.get("preset")
-                    .unwrap_or(&Value::String("recommended".into()))
-            )),
-            jshow(ra.get("preset"))
-        ));
-    }
-    for (group, gb) in rb {
-        if group == "recommended" || group == "preset" {
-            continue;
-        }
-        let ga = ra.get(group);
-        if let Value::String(gb) = gb {
-            let now = ga.and_then(Value::as_str);
-            let lgb = level_of(&o.d.biome, gb).unwrap_or(0);
-            match now {
-                Some(now) if lgb > level_of(&o.d.biome, now).unwrap_or(-1) => {
-                    o.out(format!("linter.rules.{group} {gb} -> {now}"));
-                }
-                None if lgb > 0
-                    && !matches!(ga, Some(Value::Object(_) | Value::Array(_) | Value::Null)) =>
-                {
-                    o.out(format!("linter.rules.{group} {gb} -> unset"));
-                }
-                _ => {}
-            }
-            continue;
-        }
-        for (name, vb) in obj(Some(gb)) {
-            let Some(Value::String(before)) = rule_level(Some(vb)) else {
-                continue;
-            };
-            let Some(lbefore) = level_of(&o.d.biome, before) else {
-                continue;
-            };
-            let after = match ga {
-                Some(Value::String(_)) => ga,
-                _ => rule_level(obj(ga).get(name)),
-            };
-            match after {
-                None => {
-                    if lbefore > 0 {
-                        o.out(format!("linter.rules.{group}.{name} {before} -> unset"));
-                    }
-                }
-                Some(after) => {
-                    let la = after
-                        .as_str()
-                        .and_then(|v| level_of(&o.d.biome, v))
-                        .unwrap_or(0);
-                    if la < lbefore {
-                        o.out(format!(
-                            "linter.rules.{group}.{name} {before} -> {}",
-                            js_str(after)
-                        ));
-                    }
-                }
-            }
-        }
-    }
-    let negated = |cfg: &Map<String, Value>| -> Vec<String> {
-        list(cfg.get("includes"))
-            .into_iter()
-            .filter_map(|g| g.as_str().filter(|g| g.starts_with('!')).map(str::to_owned))
-            .collect()
-    };
-    for (place, cb, ca) in [
-        ("files", obj(b.get("files")), obj(a.get("files"))),
-        ("linter", lb, la),
-    ] {
-        let nb = negated(cb);
-        for g in negated(ca) {
-            if !nb.contains(&g) {
-                o.out(format!("{place}.includes adds {g}"));
-            }
-        }
-        let ib = list(cb.get("ignore"));
-        for g in list(ca.get("ignore")) {
-            if !ib.contains(&g) {
-                o.out(format!("{place}.ignore adds {}", js_str(g)));
-            }
-        }
-    }
-    let ov = |m: &Map<String, Value>| js_json(m.get("overrides").unwrap_or(&Value::Array(vec![])));
-    if ov(b) != ov(a) {
-        let before: Vec<String> = list(b.get("overrides")).into_iter().map(js_json).collect();
-        for o_ in list(a.get("overrides")) {
-            if !before.contains(&js_json(o_)) {
-                let m = obj(Some(o_));
-                let globs = match m.get("includes").filter(|v| !v.is_null()) {
-                    Some(v) => list(Some(v)),
-                    None => list(m.get("include")),
-                };
-                let joined = globs
-                    .iter()
-                    .map(|g| {
-                        if g.is_null() {
-                            String::new()
-                        } else {
-                            js_str(g)
-                        }
-                    })
-                    .collect::<Vec<_>>()
-                    .join(" ");
-                o.out(format!(
-                    "overrides adds or changes an entry for {}",
-                    jshow(Some(&Value::String(joined)))
-                ));
-            }
-        }
     }
 }
 
@@ -1122,37 +851,5 @@ mod tests {
             None,
         );
         assert_eq!(l, ["mypy.ini: disallow_untyped_defs true -> false"]);
-    }
-
-    #[test]
-    fn biome_rule_off() {
-        let l = loosened(
-            "biome.json",
-            r#"{"linter":{"rules":{"suspicious":{"noExplicitAny":"error"}}}}"#,
-            r#"{"linter":{"rules":{"suspicious":{"noExplicitAny":"off"}}}}"#,
-            None,
-        );
-        assert_eq!(
-            l,
-            ["biome.json: linter.rules.suspicious.noExplicitAny error -> off"]
-        );
-    }
-
-    #[test]
-    fn biome_preset_lowered() {
-        let l = loosened(
-            "biome.json",
-            r#"{"linter":{"rules":{"preset":"recommended"}}}"#,
-            r#"{"linter":{"rules":{"preset":"none"}}}"#,
-            None,
-        );
-        assert_eq!(l, ["biome.json: linter.rules.preset recommended -> none"]);
-        let raised = loosened(
-            "biome.json",
-            r#"{"linter":{"rules":{"recommended":true}}}"#,
-            r#"{"linter":{"rules":{"preset":"all"}}}"#,
-            None,
-        );
-        assert!(raised.is_empty(), "{raised:?}");
     }
 }

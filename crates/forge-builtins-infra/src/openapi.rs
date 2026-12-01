@@ -1,5 +1,4 @@
-//! OpenAPI: linting, the linter-config ratchet, breaking changes,
-//! generated clients kept in sync.
+//! OpenAPI: linting, breaking changes, generated clients kept in sync.
 
 use std::sync::LazyLock;
 
@@ -14,9 +13,6 @@ macro_rules! re {
         static $name: LazyLock<Regex> = LazyLock::new(|| Regex::new($src).expect("regex"));
     };
 }
-
-/// What the agent reads after a loosened setting.
-const RATCHET_HINT: &str = "Restore the setting, or ask the user to accept this change.";
 
 /// `forge_openapi_spec`: an OpenAPI or Swagger document (JSON or YAML with an openapi / swagger
 /// version near its top).
@@ -152,173 +148,6 @@ fn relative(cx: &Cx<'_>, p: &str) -> String {
         }
     }
     p.to_string()
-}
-
-/// `forge_yaml_rules`: ("rule", level) for each entry of a Redocly / Spectral config's
-/// top-level `rules:`, ("extends", entry) for each extends entry, ("overrides", n) per item.
-fn yaml_rules(text: &str) -> Vec<(String, String)> {
-    re!(SKIP, r"^\s*(#|$)");
-    re!(VAL_HEAD, r"^[^:]*:\s*");
-    re!(VAL_COMMENT, r"\s+#.*$");
-    re!(KEY_TAIL, r"\s*:.*$");
-    fn val(s: &str) -> String {
-        let s = VAL_HEAD.replace(s, "");
-        let s = VAL_COMMENT.replace(&s, "");
-        let s: String = s.chars().filter(|c| !matches!(c, '"' | '\'')).collect();
-        s.trim_end().to_string()
-    }
-    fn key(s: &str) -> String {
-        let s = s.trim_start();
-        let s = s.strip_prefix('-').unwrap_or(s).trim_start();
-        let s = KEY_TAIL.replace(s, "");
-        s.chars().filter(|c| !matches!(c, '"' | '\'')).collect()
-    }
-    let mut out = Vec::new();
-    let (mut sect, mut ind, mut pend, mut no) = (String::new(), None::<usize>, String::new(), 0);
-    for raw in text.lines() {
-        let l = raw.strip_suffix('\r').unwrap_or(raw);
-        if SKIP.is_match(l) {
-            continue;
-        }
-        if !l.starts_with(char::is_whitespace) {
-            sect = key(l);
-            ind = None;
-            if sect == "extends" {
-                let v = val(l);
-                if v.starts_with('[') {
-                    let v: String = v.chars().filter(|c| !matches!(c, '[' | ']')).collect();
-                    for a in v.split(',').map(str::trim).filter(|a| !a.is_empty()) {
-                        out.push(("extends".into(), a.to_string()));
-                    }
-                } else if !v.is_empty() {
-                    out.push(("extends".into(), v));
-                }
-            }
-            continue;
-        }
-        let w = l.len() - l.trim_start().len();
-        let i = *ind.get_or_insert(w);
-        match sect.as_str() {
-            "extends" if w == i => {
-                let v = l.trim_start().trim_start_matches('-').trim_start();
-                let v = v.strip_prefix('[').unwrap_or(v);
-                let v: String = v
-                    .chars()
-                    .filter(|c| !matches!(c, '"' | '\'' | ']'))
-                    .collect();
-                let v = v.split(',').next().unwrap_or("").to_string();
-                if !v.is_empty() {
-                    out.push(("extends".into(), v));
-                }
-            }
-            "overrides" if w == i && l.trim_start().starts_with('-') => {
-                no += 1;
-                out.push(("overrides".into(), no.to_string()));
-            }
-            "rules" if w == i => {
-                let (k, v) = (key(l), val(l));
-                if v.is_empty() {
-                    pend = k;
-                } else {
-                    out.push((k, v));
-                }
-            }
-            "rules" if w > i && !pend.is_empty() && key(l) == "severity" => {
-                out.push((std::mem::take(&mut pend), val(l)));
-            }
-            _ => {}
-        }
-    }
-    out
-}
-
-/// A Redocly / Spectral level as a number (higher is stricter).
-fn level(l: &str) -> Option<u8> {
-    Some(match l {
-        "error" | "0" | "true" | "on" => 4,
-        "warn" | "warning" | "1" => 3,
-        "info" | "information" | "2" => 2,
-        "hint" | "3" => 1,
-        "off" | "false" | "-1" => 0,
-        _ => return None,
-    })
-}
-
-/// `forge_openapi_ratchet`: for each changed redocly.yaml / .redocly.yaml / .spectral.y*ml present
-/// in the base, a rule lowered or removed, an extends entry removed, an overrides item added; for
-/// a changed .redocly.lint-ignore.yaml, entries added. Unless the user accepted the line.
-pub fn openapi_ratchet(cx: &Cx<'_>, _args: &[String]) -> Report {
-    re!(ITEM, r"^\s*-");
-    let mut found = Vec::new();
-    for f in &cx.ctx.changed {
-        let known = [
-            "redocly.yaml",
-            ".redocly.yaml",
-            ".spectral.yaml",
-            ".spectral.yml",
-            ".redocly.lint-ignore.yaml",
-        ];
-        if !known.contains(&f.as_str()) {
-            continue;
-        }
-        let Some(then) = cx
-            .base_path(f)
-            .and_then(|b| std::fs::read_to_string(b).ok())
-        else {
-            continue;
-        };
-        let now = cx.now(f).unwrap_or_default();
-        if f == ".redocly.lint-ignore.yaml" {
-            let n = |t: &str| t.lines().filter(|l| ITEM.is_match(l)).count();
-            let (was, is) = (n(&then), n(&now));
-            if is > was {
-                found.push(cx.error(format!("{f}: ignored problems {was} -> {is}")));
-            }
-            continue;
-        }
-        let (then, now) = (yaml_rules(&then), yaml_rules(&now));
-        for (k, v) in &then {
-            match k.as_str() {
-                "extends" => {
-                    if !now.iter().any(|(a, b)| a == "extends" && b == v) {
-                        found.push(cx.error(format!("{f}: extends no longer has {v}")));
-                    }
-                }
-                "overrides" => {}
-                _ => match now.iter().find(|(a, _)| a == k) {
-                    None => found.push(cx.error(format!("{f}: rule {k} no longer set (was {v})"))),
-                    Some((_, n)) => {
-                        if let (Some(a), Some(b)) = (level(v), level(n))
-                            && b < a
-                        {
-                            found.push(cx.error(format!("{f}: rule {k} {v} -> {n}")));
-                        }
-                    }
-                },
-            }
-        }
-        let is_rule = |k: &str| k != "extends" && k != "overrides";
-        let mut seen = std::collections::HashSet::new();
-        for (k, v) in &now {
-            if is_rule(k)
-                && !then.iter().any(|(a, _)| a == k)
-                && seen.insert(k.clone())
-                && matches!(v.as_str(), "off" | "false" | "-1")
-            {
-                found.push(cx.error(format!("{f}: rule {k} turned off")));
-            }
-        }
-        let count = |v: &[(String, String)]| v.iter().filter(|(k, _)| k == "overrides").count();
-        let (o, n) = (count(&then), count(&now));
-        if n > o {
-            let d = n - o;
-            found.push(cx.error(format!(
-                "{f}: overrides gains {d} entr{}",
-                if d == 1 { "y" } else { "ies" }
-            )));
-        }
-    }
-    cx.unaccepted(found, RATCHET_HINT)
 }
 
 /// `forge_oasdiff`: each OpenAPI document of the repository that existed at the base, compared
@@ -558,26 +387,6 @@ pub fn openapi_sync(cx: &Cx<'_>, args: &[String]) -> Report {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn rules_of_a_config() {
-        let v = yaml_rules(
-            "extends: [\"spectral:oas\", x]\nrules:\n  a: error\n  b:\n    severity: warn\noverrides:\n  - files: [x]\n",
-        );
-        let v: Vec<String> = v.iter().map(|(a, b)| format!("{a}={b}")).collect();
-        assert_eq!(
-            v,
-            [
-                "extends=spectral:oas",
-                "extends=x",
-                "a=error",
-                "b=warn",
-                "overrides=1"
-            ]
-        );
-        let v = yaml_rules("extends:\n  - recommended\n");
-        assert_eq!(v, [("extends".to_string(), "recommended".to_string())]);
-    }
 
     #[test]
     fn generator_pairs() {

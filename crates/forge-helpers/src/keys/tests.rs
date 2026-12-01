@@ -432,3 +432,28 @@ fn durations_and_versions() {
         assert_eq!(lowest_major(s), want, "{s}");
     }
 }
+
+#[test]
+fn a_level_unset_stands_at_its_default() {
+    let t = r#"
+files: [{file: biome.json}]
+assert:
+  - {key: linter.rules.preset, op: no-loosen, levels: [none, recommended, all], unset: recommended, says: "preset {before} -> {after}"}
+"#;
+    let lowered = Mem::new(
+        &[(
+            "biome.json",
+            r#"{"linter":{"rules":{"preset":"recommended"}}}"#,
+        )],
+        &[("biome.json", r#"{"linter":{"rules":{"preset":"none"}}}"#)],
+    );
+    assert_eq!(
+        run(t, &lowered),
+        ["biome.json:1 preset recommended -> none"]
+    );
+    let raised = Mem::new(
+        &[("biome.json", r#"{"linter":{"rules":{"recommended":true}}}"#)],
+        &[("biome.json", r#"{"linter":{"rules":{"preset":"all"}}}"#)],
+    );
+    assert!(run(t, &raised).is_empty());
+}

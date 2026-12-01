@@ -6,6 +6,27 @@ enforce:
     stage: lint
     run: "forge_ratchet python ratchet.py"
     when_changed: ["**/pyproject.toml", "**/ruff.toml", "**/.ruff.toml", "**/ty.toml", "**/mypy.ini", "**/.mypy.ini", "**/pyrightconfig.json", "**/pytest.ini", "**/.pytest.ini", "**/tox.ini", "**/setup.cfg"]
+  # ty: a rule's level lowered or unset (lowest first); error-on-warning off; an excluded path or
+  # an override added
+  - target: keys
+    config: ty
+    hint: "Restore the setting, or ask the user to accept this change."
+    assert:
+      - {key: "rules.*", op: no-loosen, levels: [ignore, warn, error], says: "{table}rules.{1} {before} -> {after}"}
+      - {key: terminal.error-on-warning, op: stays-on, value: true, says: "{table}terminal.error-on-warning true -> {after}"}
+      - {key: src.exclude, op: no-new-entries, says: "{table}src.exclude adds {entry}"}
+      - {key: overrides, op: no-new-entries, says: "{table}overrides adds an entry"}
+  # pyright and basedpyright: the checking mode lowered, a diagnostic setting (report*) lowered or
+  # unset (lowest first)
+  - target: keys
+    files:
+      - {file: "**/pyrightconfig.json"}
+      - {file: "**/pyproject.toml", table: tool.pyright}
+      - {file: "**/pyproject.toml", table: tool.basedpyright}
+    hint: "Restore the setting, or ask the user to accept this change."
+    assert:
+      - {key: typeCheckingMode, op: no-loosen, levels: ["off", basic, standard, recommended, strict, all], says: "{key} {before} -> {after}"}
+      - {key: "/^report/", op: no-loosen, levels: [[none, "false"], information, warning, [error, "true"]], says: "{key} {before} -> {after}"}
 examples:
   match:
     - head: {pyproject.toml: "[tool.ruff.lint]\nselect = [\"E\", \"F\"]\n"}

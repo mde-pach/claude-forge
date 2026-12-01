@@ -69,7 +69,6 @@ pub const BUILTIN_NAMES: &[&str] = &[
     "oasdiff",
     "once",
     "openapi_lint",
-    "openapi_ratchet",
     "openapi_sync",
     "osv",
     "pinned",

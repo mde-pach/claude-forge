@@ -6,6 +6,20 @@ enforce:
     stage: lint
     run: "forge_ratchet bun ratchet.mjs"
     when_changed: ["**/biome.json", "**/biome.jsonc", "**/tsconfig*.json", "**/package.json"]
+  # Biome: the linter or formatter off; a rule's or group's level lowered or unset; the preset
+  # lowered (unset is recommended); an ignore, a negated include or an override added
+  - target: keys
+    files: [{file: "**/biome.json"}, {file: "**/biome.jsonc"}]
+    hint: "Restore the setting, or ask the user to accept this change."
+    assert:
+      - {key: "{linter,formatter}.enabled", op: stays-off, value: false, says: "{1}.enabled true -> false"}
+      - {key: linter.rules.recommended, op: stays-off, value: false, says: "linter.rules.recommended true -> false"}
+      - {key: linter.rules.preset, op: no-loosen, levels: [none, recommended, all], unset: recommended, says: "linter.rules.preset {before} -> {after}"}
+      - {key: "linter.rules.*", op: no-loosen, levels: ["off", info, [warn, "on"], error], says: "linter.rules.{1} {before} -> {after}"}
+      - {key: "linter.rules.*.*", op: no-loosen, levels: ["off", info, [warn, "on"], error], object_key: level, inherit: true, says: "linter.rules.{1}.{2} {before} -> {after}"}
+      - {key: "{files,linter}.includes", op: no-new-entries, matching: '^!', says: "{1}.includes adds {entry}"}
+      - {key: "{files,linter}.ignore", op: no-new-entries, says: "{1}.ignore adds {entry}"}
+      - {key: overrides, op: no-new-entries, says: "overrides adds or changes an entry for {entry.includes|include}"}
 examples:
   match:
     - head: {biome.json: "{\"linter\": {\"rules\": {\"suspicious\": {\"noExplicitAny\": \"error\"}}}}\n"}

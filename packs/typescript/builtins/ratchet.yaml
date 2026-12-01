@@ -1,20 +1,12 @@
 # What forge_ratchet reads of the JavaScript tools' configs (typescript/config-ratchet, §6.4,
-# §10.5). A project's .forge/builtins/ratchet.yaml replaces a key.
+# §10.5; Biome's are the rule's keys targets). A project's .forge/builtins/ratchet.yaml replaces a key.
 
 # A config file's tool, by name or name pattern.
 js:
   files:
-    biome.json: biome
-    biome.jsonc: biome
     package.json: scripts
   patterns:
     '^tsconfig.*\.json$': tsconfig
-
-# Biome: a rule's or group's level lowered or unset (ranked), the preset lowered (lowest first;
-# unset is recommended); also the linter or formatter off, an ignore or override added.
-biome:
-  levels: {"off": 0, info: 1, warn: 2, "on": 2, error: 3}
-  presets: [none, recommended, all]
 
 # tsconfig*.json: a strictness option turned off; also skipLibCheck on, ignoreDeprecations set,
 # an exclude added, an include removed, extends changed.

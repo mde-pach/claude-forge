@@ -227,7 +227,7 @@ Type-only imports and re-exports use `import type` / `export type`. `JSON.parse`
 # Generated file: do not edit.
 forge = "<forge version>"
 claude_code_min = "2.1.295"
-rule_set = "abd16bb3cd84097ed504ca8cdc6da1eb0116ffd3139e36126b56082f31269632"
+rule_set = "87f1f4c0dcacb920bdc2b2bfaebdbfb289b9ca869f3b7a85a83b26ddf4dfac26"
 
 [rules]
 "code/no-debug-tags-left" = "8979498f322478ae394c2dd584ba35d5e8b6b6f4d939857c8c6e9c056b95d14a"
@@ -260,7 +260,7 @@ rule_set = "abd16bb3cd84097ed504ca8cdc6da1eb0116ffd3139e36126b56082f31269632"
 "typescript/await-thenable" = "bb7540dd1ea3efa9caa2dae39cf7d439aae5911eaad9e9ee01d84c4d0046ec42"
 "typescript/bounded-retry" = "140ad52a238da932fe6aa674c6cdebf3db335b8b7dc9297d21b5953b3d76b2ed"
 "typescript/config-files" = "224241c31376cfe206e3deda3f7f6ba9b50fd90988d68eecc66c8f2cde90e06f"
-"typescript/config-ratchet" = "ccc10380e6f70e680355f7e4b317f58ed577d49d251ddeb8c5679c6714b93dbb"
+"typescript/config-ratchet" = "a54cf1c0850868f06940b5aabd2138b0c5da2eb703704ef6d88c402cb2d3c8a2"
 "typescript/cors-credentials-wildcard" = "e779826c44c3e0c5af614b60821892466df49297cf4c3b651c2ce1ef9831145b"
 "typescript/env-example" = "b7a9b7aaa03651e53d047d638def5800fec492592aacdf3edda118fe2812d8a8"
 "typescript/error-cause" = "9170931e3ac2d03952e9fc2636764ce7dcdbe2c9f79b1609eab1765b95d94b7a"
