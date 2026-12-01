@@ -1,5 +1,5 @@
 //! The builtins pack checks call from their `run` commands (`forge_do ruff lint {files}`,
-//! `forge_helper python new_deps.py`, `forge_hadolint DL3020`, …), dispatched by
+//! `forge_helper python new_deps.py`, `forge_tflint`, …), dispatched by
 //! `forge internal <name> [args…]`.
 //!
 //! The checker implements the machinery builtins (adapters, advice, helpers, config keys,
@@ -17,7 +17,8 @@ mod keys;
 mod machinery;
 pub use context::{CheckCtx, CheckRule, RunMode, parse_added, render_added};
 pub use domain::{
-    AdapterTools, BuiltinTools, CheckBuiltin, NoTools, ToolOutput, ToolRun, rule_note, skipped,
+    AdapterTools, BuiltinTools, CheckBuiltin, NoTools, ToolOutput, ToolRun, read_op, rule_note,
+    skipped,
 };
 pub use machinery::{ACCEPT_HINT, database_url, is_local_db, not_reported};
 mod repo;

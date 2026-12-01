@@ -57,6 +57,15 @@ fn forge_do(inv: &Invocation<'_>, out: &mut dyn Write, err: &mut dyn Write) -> i
     if let Some(status) = engine_do(inv, tool, op, out) {
         return status;
     }
+    // an operation whose adapter reads its findings (§16.5)
+    let env = crate::readers::ReadEnv {
+        ctx: &inv.ctx,
+        check: &inv.cx,
+        tools: inv.tools.as_ref(),
+    };
+    if let Some(report) = crate::readers::forge_do(tool, op, &inv.args[2..], &env) {
+        return finish(inv, report, out);
+    }
     let ctx = DoCtx {
         root: inv.root(),
         cwd: &inv.cwd,

@@ -457,6 +457,20 @@ impl Resolved {
 /// How `op` of `tool` runs here with `args`, as its adapter says for the installed version;
 /// a note (the tool is absent, its version cannot, no adapter covers it) when it cannot.
 pub fn resolve(tool: &str, op: &str, args: &[String], ctx: &DoCtx<'_>) -> Result<Resolved, Note> {
+    let (mut r, words) = resolve_words(tool, op, ctx)?;
+    let op = match fallback_op(&r.adapter, op, ctx.cwd, ctx.root) {
+        FallbackOp::Runs(op) => op.to_string(),
+        FallbackOp::Not => op.to_string(),
+    };
+    r.args = build_args(&words, args);
+    r.args
+        .extend(own_config_args(&r.adapter, &op, ctx.cwd, ctx.root));
+    Ok(r)
+}
+
+/// What runs `op` of `tool` here, and the operation's words for the installed version (with
+/// their placeholders), the arguments left empty; a note when it cannot run.
+pub fn resolve_words(tool: &str, op: &str, ctx: &DoCtx<'_>) -> Result<(Resolved, String), Note> {
     let note = |kind: NoteKind, text: String| {
         let n = Note::new(kind, text);
         if ctx.rule.is_empty() {
@@ -505,15 +519,16 @@ pub fn resolve(tool: &str, op: &str, args: &[String], ctx: &DoCtx<'_>) -> Result
             ));
         }
     };
-    let mut args = build_args(&words, args);
-    args.extend(own_config_args(&a, op, ctx.cwd, ctx.root));
-    Ok(Resolved {
-        args,
-        adapter: a,
-        name,
-        version,
-        cmd,
-    })
+    Ok((
+        Resolved {
+            args: Vec::new(),
+            adapter: a,
+            name,
+            version,
+            cmd,
+        },
+        words,
+    ))
 }
 
 /// The variable that carries, to `forge_do`, the settings Forge's runs of `tool` take where the

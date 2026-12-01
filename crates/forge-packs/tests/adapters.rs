@@ -334,7 +334,11 @@ fn a_reader_is_checked_when_it_loads() {
         ("check", ok, "passes no file"),
         ("check {files} {nope}", ok, "{nope}"),
         ("check {file}", ok, "{file} needs each: file"),
-        ("check {files}", "    read: [{pattern: '^(x$'}]\n", "does not parse"),
+        (
+            "check {files}",
+            "    read: [{pattern: '^(x$'}]\n",
+            "does not parse",
+        ),
         ("check {files}", "    read: []\n", "at least one pattern"),
         (
             "check {files}",

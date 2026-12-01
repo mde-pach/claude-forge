@@ -1376,12 +1376,9 @@
           },
           "description": "Only the lines whose `level` is one of these."
         },
-        "message": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "A regular expression over the `message` field whose named groups, where it matches,\nreplace fields (a location the tool repeats in its message)."
+        "on_file": {
+          "type": "boolean",
+          "description": "A finding whose line names no file is about the run's file (`each: file`)."
         },
         "zero_based": {
           "type": "boolean",
@@ -1664,7 +1661,7 @@
         {
           "type": "string",
           "const": "annotations",
-          "description": "GitHub annotations (`::error file=…,line=…,title=…::message`): the fields `level`,\n`message`, each `key=value` of the annotation, `path` (its `file`), `column` (`col`) and\n`code` (`title`); `read`'s patterns then match the message."
+          "description": "GitHub annotations (`::error file=…,line=…,title=…::message`): the fields `level`,\n`message`, each `key=value` of the annotation, `path` (its `file`), `column` (`col`) and\n`code` (`title`); `read`'s patterns then match the message, and their groups replace\nthose fields (a location the tool repeats in its message)."
         }
       ],
       "description": "The output's line format."
@@ -1682,7 +1679,11 @@
             "string",
             "null"
           ],
-          "description": "The finding's text, its fields as `{name}` (default `{message}`). A pattern without\n`says` only adds the fields it captured, and that the pending finding lacks, to it."
+          "description": "The finding's text, its fields as `{name}` (default `{message}`)."
+        },
+        "adds": {
+          "type": "boolean",
+          "description": "It only adds the fields it captured, and that the pending finding (one a `start` line\nbegan) lacks, to it."
         },
         "start": {
           "type": "boolean",

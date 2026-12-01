@@ -63,7 +63,8 @@ pub enum ReaderFormat {
     Lines,
     /// GitHub annotations (`::error file=…,line=…,title=…::message`): the fields `level`,
     /// `message`, each `key=value` of the annotation, `path` (its `file`), `column` (`col`) and
-    /// `code` (`title`); `read`'s patterns then match the message.
+    /// `code` (`title`); `read`'s patterns then match the message, and their groups replace
+    /// those fields (a location the tool repeats in its message).
     Annotations,
 }
 
@@ -177,10 +178,13 @@ pub struct Skip {
 pub struct LinePattern {
     /// A regular expression (Rust's syntax) over one output line.
     pub pattern: String,
-    /// The finding's text, its fields as `{name}` (default `{message}`). A pattern without
-    /// `says` only adds the fields it captured, and that the pending finding lacks, to it.
+    /// The finding's text, its fields as `{name}` (default `{message}`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub says: Option<String>,
+    /// It only adds the fields it captured, and that the pending finding (one a `start` line
+    /// began) lacks, to it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub adds: bool,
     /// It begins a finding, which the next `start` or `end` line, or the output's end, closes.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub start: bool,
@@ -250,10 +254,9 @@ pub struct Reader {
     /// Only the lines whose `level` is one of these.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub levels: Vec<String>,
-    /// A regular expression over the `message` field whose named groups, where it matches,
-    /// replace fields (a location the tool repeats in its message).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub message: Option<String>,
+    /// A finding whose line names no file is about the run's file (`each: file`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub on_file: bool,
     /// The tool counts lines and columns from 0.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub zero_based: bool,
@@ -316,22 +319,22 @@ impl Reader {
         for p in &self.read {
             regex("pattern", &p.pattern)?;
             if p.start && p.end {
+                return Err(at(format!("pattern {:?}: start and end both", p.pattern)));
+            }
+            if (p.start || p.end) as u8 + p.adds as u8 > 1 {
                 return Err(at(format!(
-                    "pattern {:?}: start and end both",
+                    "pattern {:?}: adds with start or end",
                     p.pattern
                 )));
             }
-            if p.start && p.says.is_none() {
+            if p.adds && !self.read.iter().any(|q| q.start) {
                 return Err(at(format!(
-                    "pattern {:?}: a start needs says",
+                    "pattern {:?}: adds needs a start pattern",
                     p.pattern
                 )));
             }
             if p.once && !self.shared {
-                return Err(at(format!(
-                    "pattern {:?}: once needs shared",
-                    p.pattern
-                )));
+                return Err(at(format!("pattern {:?}: once needs shared", p.pattern)));
             }
         }
         for s in &self.skips {
@@ -347,13 +350,16 @@ impl Reader {
                 ));
             }
         }
-        if let Some(m) = &self.message {
-            regex("message", m)?;
+        if self.on_file && self.each != ReaderEach::File {
+            return Err(at("on_file needs each: file".into()));
         }
         if let Some(f) = &self.first
             && !ops.contains(&f.op)
         {
-            return Err(at(format!("first: operation {} is not one of the tool's", f.op)));
+            return Err(at(format!(
+                "first: operation {} is not one of the tool's",
+                f.op
+            )));
         }
         if let Some(k) = &self.keep
             && !k.contains('.')
@@ -364,9 +370,7 @@ impl Reader {
             let sources =
                 w.text.is_some() as u8 + w.data.is_some() as u8 + w.blocks.is_some() as u8;
             if sources != 1 {
-                return Err(at(format!(
-                    "writes.{name}: one of text, data or blocks"
-                )));
+                return Err(at(format!("writes.{name}: one of text, data or blocks")));
             }
             if w.data.as_ref().is_some_and(|d| !d.contains('.')) {
                 return Err(at(format!("writes.{name}: data is <name>.<key>")));
@@ -413,9 +417,7 @@ impl Reader {
                 && !has("files")
                 && !has("file")
             {
-                return Err(at(format!(
-                    "{w:?} passes no file ({{files}} or {{file}})"
-                )));
+                return Err(at(format!("{w:?} passes no file ({{files}} or {{file}})")));
             }
         }
         Ok(())
