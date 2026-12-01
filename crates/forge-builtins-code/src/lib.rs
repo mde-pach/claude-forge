@@ -32,7 +32,6 @@ pub mod jscpd;
 pub mod knip;
 pub mod models;
 pub mod project_tools;
-pub mod repo;
 pub mod scope;
 pub mod snapshots;
 pub mod supply;
@@ -69,10 +68,6 @@ pub fn builtins(opts: &Options) -> Vec<Box<dyn CheckBuiltin>> {
     let o = Arc::new(opts.clone());
     let mut out: Vec<Box<dyn CheckBuiltin>> = vec![
         Box::new(supply::Osv(o.clone())),
-        Box::new(repo::CredentialFiles),
-        Box::new(repo::EnvFiles),
-        Box::new(repo::Artifacts),
-        Box::new(repo::GeneratedEdits),
         Box::new(models::ModelIds),
         Box::new(snapshots::SnapshotStale),
     ];

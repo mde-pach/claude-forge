@@ -1,5 +1,4 @@
-//! Environment variables (`env.sh`, and `forge_env_files` of `repository.sh`): the .env template
-//! lists what the settings code reads; dotenv files stay out of the repository.
+//! Environment variables (`env.sh`): the .env template lists what the settings code reads.
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 

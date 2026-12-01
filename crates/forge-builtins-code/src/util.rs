@@ -30,17 +30,6 @@ pub fn git_lines(root: &Path, args: &[&str]) -> Vec<String> {
         .collect()
 }
 
-/// `git check-attr <attr>` of a path: its value ("unspecified" when unset).
-pub fn attr(root: &Path, name: &str, path: &str) -> String {
-    git(root, &["check-attr", name, "--", path])
-        .and_then(|s| {
-            s.lines()
-                .next()
-                .and_then(|l| l.rsplit_once(": ").map(|(_, v)| v.trim().to_string()))
-        })
-        .unwrap_or_default()
-}
-
 /// The builtin data `name` for the repository (§6.4: the packs' `builtins/<name>.yaml`, the
 /// project's `.forge/builtins/<name>.yaml` keys replacing theirs); Err: a Forge failure note.
 pub fn data<T: serde::de::DeserializeOwned>(ctx: &BuiltinCtx, name: &str) -> Result<T, Note> {
