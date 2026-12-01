@@ -21,10 +21,11 @@
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, LazyLock, Mutex};
 
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 /// What a command (or one of its subcommands) does.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum Does {
     /// Puts the packages it names straight into the project's environment (`pip install`).
@@ -52,7 +53,7 @@ pub enum Does {
 
 /// Option classes: each lists options as written (`-r`, `--requirement`); `--name=value` is the
 /// option with its value. An option of a class marked "takes a value" takes the next word.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Options {
     /// Takes a value.
@@ -138,7 +139,7 @@ impl Options {
 
 /// Where a launcher's command counts as installed: a path from the directory the command runs in
 /// up to the repository root, `{name}` the command's name.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Installed {
     pub path: String,
@@ -150,7 +151,7 @@ pub struct Installed {
 /// A package's initializer, by the name `create` is given: `{name}` (`vite` → `create-vite`);
 /// a scope alone (`@scope` → `@scope/create`) and a scoped name (`@scope/x` →
 /// `@scope/create-x`).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Initializer {
     pub name: String,
@@ -159,7 +160,7 @@ pub struct Initializer {
 }
 
 /// How a launcher (`does: exec` or `create`) finds what it runs.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Exec {
     /// It fetches what it runs every time.
@@ -194,7 +195,7 @@ pub struct Exec {
 }
 
 /// A subcommand.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Sub {
     /// Its names, the first one shown; a name of several words is a nested subcommand
@@ -221,7 +222,7 @@ fn is_default<T: Default + PartialEq>(v: &T) -> bool {
 }
 
 /// The command alone, with no subcommand and only some options (`yarn`, `yarn --immutable`).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Alone {
     pub does: Does,
@@ -231,7 +232,7 @@ pub struct Alone {
 
 /// The project's package manager, as a fact names it (`python.pm: uv`): what the guard's
 /// `package-manager` check holds other ways into the project's packages to.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Manager {
     pub fact: String,
@@ -257,7 +258,7 @@ pub struct Manager {
 
 /// A way of declaring dependencies in files with no manager, as a fact names it
 /// (`python.pm: pyproject`): an install naming a package is refused, the package declared first.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Declared {
     pub fact: String,
@@ -272,7 +273,7 @@ pub struct Declared {
 }
 
 /// A command's grammar.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Cli {
     /// Also run as its name followed by a version (`python3.12`, `pip3`).
@@ -391,7 +392,7 @@ fn builtin_cli(name: &str) -> Option<Arc<Cli>> {
 /// The command grammars of a repository: the built-in adapters', with its own adapters'
 /// commands added or put in their place (a project adapter replacing a pack's adapter replaces
 /// that adapter's commands).
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
 pub struct Commands {
     /// By command name; None: a built-in command a project adapter took away.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]

@@ -28,6 +28,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, Mutex};
 
 use indexmap::IndexMap;
+use schemars::JsonSchema;
 use serde::Deserialize;
 
 use crate::error::{ErrorKind, LoadError};
@@ -36,7 +37,7 @@ use crate::tree::{Disk, Tree, join};
 /// Local adapters, relative to the repository.
 pub const LOCAL_ADAPTERS_DIR: &str = ".forge/adapters";
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum Runner {
     /// The project's own install (`node_modules/.bin`, `.venv/bin`, its Python environment).
@@ -48,7 +49,7 @@ pub enum Runner {
     Pinned,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum Pick {
     /// terraform, or tofu in a repository that uses OpenTofu.
@@ -58,7 +59,7 @@ pub enum Pick {
 }
 
 /// How a check command names the tool.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum Named {
     /// Its name as a word of the command.
@@ -70,7 +71,7 @@ pub enum Named {
 }
 
 /// When the tool counts as installed.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum Present {
     /// It is found.
@@ -81,7 +82,7 @@ pub enum Present {
 }
 
 /// An environment the project's tools are installed in.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum Environment {
     /// The project's Python environment: the active virtualenv, `.venv`, `PATH`; a declared
@@ -89,7 +90,7 @@ pub enum Environment {
     Python,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Usage {
     pub exit: Vec<i32>,
@@ -97,7 +98,7 @@ pub struct Usage {
     pub pattern: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Range {
     pub from: String,
@@ -107,7 +108,7 @@ pub struct Range {
     pub ops: IndexMap<String, Option<String>>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CodeHistory {
     pub since: String,
@@ -115,7 +116,7 @@ pub struct CodeHistory {
     pub names: Vec<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Codes {
     /// The operation that lists the installed release's rules, for a tool that has one.
@@ -127,7 +128,7 @@ pub struct Codes {
 /// The operations of a tool that the repository's running types engine settles for a change, in
 /// the tool's place (§15, §16): the errors of the changed files and those the change caused in
 /// the files that import them, without starting the tool.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct EngineOps {
     /// The engine's language (`typescript`).
@@ -158,7 +159,7 @@ impl EngineOps {
 
 /// A table of a shared config file that holds the tool's settings (`pyproject.toml`'s
 /// `tool.ruff`).
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ConfigTable {
     pub file: String,
@@ -171,7 +172,7 @@ pub struct ConfigTable {
 
 /// Where a project configures the tool, looked for from the directory up to the repository's
 /// root, as the tool does: one of `files`, else `table` in its file.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ToolConfig {
     #[serde(default)]
@@ -185,7 +186,7 @@ pub struct ToolConfig {
 }
 
 /// What a tool target gives Forge's own runs of the tool.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum OwnConfigFrom {
     /// The code each target expects, as one setting (`--error <code>`).
@@ -196,7 +197,7 @@ pub enum OwnConfigFrom {
 
 /// The settings that hold the codes, for `snippets`: the key the codes go in, where its
 /// `extend-` sibling's codes join it, and the codes it starts with.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Select {
     /// The dotted key below the snippets' table (`lint.select`).
@@ -209,7 +210,7 @@ pub struct Select {
 
 /// Where the project does not configure the tool (`config`), Forge's runs of it pass what the
 /// active rules' tool targets expect, each setting after `arg` (§11.2).
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct OwnConfig {
     pub from: OwnConfigFrom,
@@ -225,7 +226,7 @@ pub struct OwnConfig {
 }
 
 /// How an audit hands an example to the tool.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum AuditExample {
     /// On stdin, with its path as the operation's argument.
@@ -240,7 +241,7 @@ pub enum AuditExample {
 }
 
 /// The output format an audit reads.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum AuditReport {
     /// A JSON list of diagnostics with a `code`, each one an error.
@@ -256,7 +257,7 @@ pub enum AuditReport {
 }
 
 /// Dependencies that place the tool, by ecosystem.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct PlaceDeps {
     #[serde(default)]
@@ -266,7 +267,7 @@ pub struct PlaceDeps {
 }
 
 /// Source files without a packaging file of their own (a directory of scripts).
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct PlaceSources {
     pub files: Vec<String>,
@@ -275,7 +276,7 @@ pub struct PlaceSources {
 
 /// Where an audited tool applies: a directory with one of `files`, `sources` or a dependency
 /// on the tool (`deps`).
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct AuditPlaces {
     #[serde(default)]
@@ -287,7 +288,7 @@ pub struct AuditPlaces {
 }
 
 /// When Forge's copy of a tool is on the agent's PATH: every fact has one of its values.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SessionPath {
     pub facts: IndexMap<String, Vec<String>>,
@@ -303,7 +304,7 @@ impl SessionPath {
 }
 
 /// The audit of a `tool` target (§11): the tool run on the rule's examples.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Audit {
     pub op: String,
@@ -314,7 +315,7 @@ pub struct Audit {
     pub places: AuditPlaces,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Adapter {
     pub tool: String,
@@ -391,6 +392,9 @@ pub struct Adapter {
     /// The grammar of its commands, by command name (§9.7).
     #[serde(default)]
     pub commands: IndexMap<String, crate::cli::Cli>,
+    /// How an operation's output becomes a check's findings, by operation (§16.5).
+    #[serde(default)]
+    pub findings: IndexMap<String, crate::reader::Reader>,
     /// Where it was loaded from (`packs/python/adapters/ruff.yaml`).
     #[serde(skip)]
     pub file: String,
@@ -508,6 +512,9 @@ impl Adapter {
             cli.check(name).map_err(|e| format!("commands: {e}"))?;
         }
         if self.ranges.is_empty() {
+            if !self.findings.is_empty() {
+                return Err("findings: a tool without operations".into());
+            }
             return Ok(());
         }
         if self.verified.is_empty() {
@@ -543,6 +550,17 @@ impl Adapter {
             && o.table.is_none()
         {
             return Err("own_config: snippets need the table holding the tool's settings".into());
+        }
+        for (op, reader) in &self.findings {
+            if !ops.contains(op) {
+                return Err(format!("findings: operation {op} is not one of the tool's"));
+            }
+            let words: Vec<&str> = self
+                .ranges
+                .iter()
+                .filter_map(|r| r.ops.get(op).and_then(|w| w.as_deref()))
+                .collect();
+            reader.check(op, &words, &ops)?;
         }
         Ok(())
     }
@@ -883,6 +901,20 @@ fn read_adapter(tree: &dyn Tree, rel: &str, shown: &str) -> Result<Adapter, Load
         file: shown.to_string(),
         kind: ErrorKind::Io,
         message: "not UTF-8".into(),
+    })?;
+    // a local adapter is validated against the adapter schema first (the built-in ones are, by
+    // the test suite: a hook parses them without compiling the schema)
+    let parsed = crate::yaml::parse_strict(text).map_err(|e| LoadError {
+        file: shown.to_string(),
+        kind: ErrorKind::Yaml,
+        message: e.to_string(),
+    })?;
+    crate::schema::validate(crate::schema::Kind::Adapter, &parsed.value).map_err(|e| {
+        LoadError {
+            file: shown.to_string(),
+            kind: ErrorKind::Schema,
+            message: e,
+        }
     })?;
     parse(text, shown)
 }

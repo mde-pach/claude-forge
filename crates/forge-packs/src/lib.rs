@@ -38,6 +38,7 @@ pub mod loader;
 pub mod model;
 pub mod offer;
 pub mod permission;
+pub mod reader;
 pub mod roles;
 pub mod schema;
 pub mod serena;

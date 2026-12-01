@@ -1,4 +1,4 @@
-//! The JSON Schemas packs, rules and forge.yaml are validated against. They are generated from
+//! The JSON Schemas packs, rules, adapters and forge.yaml are validated against. They are generated from
 //! the Rust model ([`crate::model`]); `schemas/*.schema.json` are those schemas as committed
 //! files, for editors (a test keeps them in step: [`file_text`]).
 
@@ -9,6 +9,7 @@ use schemars::generate::SchemaSettings;
 use schemars::{JsonSchema, Schema};
 use serde_json::Value;
 
+use crate::adapter::Adapter;
 use crate::model::{Capability, Pack, ProjectConfig, Role, Rule};
 use crate::offer::Offer;
 
@@ -20,16 +21,18 @@ pub enum Kind {
     Capability,
     Role,
     Offer,
+    Adapter,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 6] = [
+    pub const ALL: [Kind; 7] = [
         Kind::Pack,
         Kind::Rule,
         Kind::Project,
         Kind::Capability,
         Kind::Role,
         Kind::Offer,
+        Kind::Adapter,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -40,6 +43,7 @@ impl Kind {
             Kind::Capability => "capability",
             Kind::Role => "role",
             Kind::Offer => "offer",
+            Kind::Adapter => "adapter",
         }
     }
 
@@ -52,6 +56,7 @@ impl Kind {
             Kind::Capability => "schemas/capability.schema.json",
             Kind::Role => "schemas/role.schema.json",
             Kind::Offer => "schemas/offer.schema.json",
+            Kind::Adapter => "schemas/adapter.schema.json",
         }
     }
 }
@@ -103,6 +108,10 @@ pub fn schema(kind: Kind) -> Value {
         Kind::Capability => generate::<Capability>(),
         Kind::Role => generate::<Role>(),
         Kind::Offer => generate::<Offer>(),
+        // an adapter writes `null` on purpose: an operation a range cannot do, no usage errors
+        Kind::Adapter => SchemaSettings::draft2020_12()
+            .into_generator()
+            .into_root_schema_for::<Adapter>(),
     };
     s.to_value()
 }
@@ -127,6 +136,7 @@ static PROJECT: LazyLock<Validator> = LazyLock::new(|| compile(Kind::Project));
 static CAPABILITY: LazyLock<Validator> = LazyLock::new(|| compile(Kind::Capability));
 static ROLE: LazyLock<Validator> = LazyLock::new(|| compile(Kind::Role));
 static OFFER: LazyLock<Validator> = LazyLock::new(|| compile(Kind::Offer));
+static ADAPTER: LazyLock<Validator> = LazyLock::new(|| compile(Kind::Adapter));
 
 /// Validates `data`; the error lists every problem ("/path message").
 pub fn validate(kind: Kind, data: &Value) -> Result<(), String> {
@@ -137,6 +147,7 @@ pub fn validate(kind: Kind, data: &Value) -> Result<(), String> {
         Kind::Capability => &*CAPABILITY,
         Kind::Role => &*ROLE,
         Kind::Offer => &*OFFER,
+        Kind::Adapter => &*ADAPTER,
     };
     if v.is_valid(data) {
         return Ok(());

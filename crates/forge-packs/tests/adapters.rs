@@ -298,3 +298,57 @@ fn a_project_adapter_adds_or_replaces_commands_grammar() {
     .unwrap_err();
     assert!(e.message.contains("invalid adapter"), "{e}");
 }
+
+/// §16.5: every built-in adapter is valid against the adapter schema (a local one is validated
+/// against it when it loads), and the schema refuses an unknown field of a reader.
+#[test]
+fn every_built_in_adapter_validates_against_the_adapter_schema() {
+    use forge_packs::schema::{Kind, validate};
+    for b in builtin_index() {
+        let text = std::str::from_utf8(forge_packs::builtin_file(b.path).unwrap()).unwrap();
+        let v = forge_packs::yaml::parse_strict(text).unwrap().value;
+        validate(Kind::Adapter, &v).unwrap_or_else(|e| panic!("{}: {e}", b.path));
+    }
+    let bad = format!(
+        "{}findings:\n  lint:\n    read: [{{pattern: '^x$'}}]\n    files: scope\n    rows: 2\n",
+        adapter("acme", "")
+    );
+    let err = adapters(&[(".forge/adapters/acme.yaml", &bad)]).unwrap_err();
+    assert_eq!(err.kind, ErrorKind::Schema, "{err}");
+    assert!(err.message.contains("rows"), "{err}");
+}
+
+/// §16.5: a reader's operation is the tool's, its patterns parse, its placeholders are known and
+/// its words pass the files.
+#[test]
+fn a_reader_is_checked_when_it_loads() {
+    let with = |op: &str, reader: &str| {
+        let text = format!(
+            "tool: \"acme\"\nverified: \"1.0.0\"\nusage: null\nranges:\n  - from: \"1.0.0\"\n    source: \"acme 1.0.0\"\n    ops:\n      \"lint\": \"{op}\"\nfindings:\n  lint:\n{reader}"
+        );
+        adapters(&[(".forge/adapters/acme.yaml", &text)])
+    };
+    let ok = "    read: [{pattern: '^(?P<path>[^:]+):(?P<line>[0-9]+): (?P<message>.*)$'}]\n";
+    with("check {files}", ok).unwrap();
+    for (op, reader, why) in [
+        ("check", ok, "passes no file"),
+        ("check {files} {nope}", ok, "{nope}"),
+        ("check {file}", ok, "{file} needs each: file"),
+        ("check {files}", "    read: [{pattern: '^(x$'}]\n", "does not parse"),
+        ("check {files}", "    read: []\n", "at least one pattern"),
+        (
+            "check {files}",
+            "    first: {op: migrate, says: x}\n    read: [{pattern: x}]\n",
+            "first: operation migrate",
+        ),
+        (
+            "check {files}",
+            "    read: [{pattern: x, once: true}]\n",
+            "once needs shared",
+        ),
+    ] {
+        let err = with(op, reader).unwrap_err();
+        assert_eq!(err.kind, ErrorKind::Schema, "{op}: {err}");
+        assert!(err.message.contains(why), "{op}: {err}");
+    }
+}
