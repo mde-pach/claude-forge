@@ -103,10 +103,10 @@ fn subcommand(w: &parse::Word) -> Option<&str> {
 fn bash_target(command: &str, places: &Places) -> Option<String> {
     let parsed = parse::parse(
         command,
-        &Start {
-            cwd: Dir::Known(places.root.to_path_buf()),
-            home: places.home.map(Path::to_path_buf),
-        },
+        &Start::new(
+            Dir::Known(places.root.to_path_buf()),
+            places.home.map(Path::to_path_buf),
+        ),
     );
     let mut out: Vec<String> = Vec::new();
     for c in parsed.commands.iter().filter(|c| !c.nested) {

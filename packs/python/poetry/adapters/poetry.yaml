@@ -1,0 +1,27 @@
+# Poetry, for the guard (§9.7): Forge runs no operation of it. Its commands, and Poetry as the
+# project's package manager (python.pm: poetry).
+
+tool: "poetry"
+commands:
+  poetry:
+    managed_by: python.pm
+    manager:
+      fact: python.pm
+      reason: "This project uses Poetry: `poetry add <pkg>` (`--group dev` for tooling), and `poetry install` for its environment."
+      add: "poetry add"
+      sync: "poetry install"
+    subcommands:
+      - sub: [add]
+        does: add
+        options:
+          value: [--group, -G, --optional, --extra, --package, --index, --rev, --tag, --branch, --source, --python, -p, --directory, --project, -r, --requirements, --constraints, -c, --marker, -m, --bounds, --categories, --suffix, --pip-args, --index-url]
+          requirements: [-r, --requirements]
+          editable: [-e, --editable]
+          interpreter: [--python, -p]
+          dry_run: [--dry-run]
+      - sub: [install]
+        does: sync
+      - sub: [run]
+        does: run
+        options:
+          value: [-n, --name, -p, --prefix, -e, --environment]

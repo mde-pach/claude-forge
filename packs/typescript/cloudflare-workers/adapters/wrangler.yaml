@@ -31,3 +31,9 @@ ranges:
     source: "packages/wrangler/CHANGELOG.md 4.59.0 (#11852): Add `--check` flag to `wrangler types` command"
     ops:
       "codegen-check": "types {args} --check"
+
+# The command line, for the guard (§9.7): the options that take a value.
+commands:
+  wrangler:
+    options:
+      value: [-e, --env, -c, --config]

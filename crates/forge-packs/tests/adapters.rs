@@ -68,6 +68,7 @@ fn every_built_in_adapter_is_its_packs_and_the_index_reads_it() {
         assert_eq!(a.audit.is_some(), b.audit, "{}", b.tool);
         assert_eq!(a.own_config.is_some(), b.own_config, "{}", b.tool);
         assert_eq!(a.types_engine.as_deref(), b.types_engine, "{}", b.tool);
+        assert_eq!(a.is_tool(), b.is_tool, "{}", b.tool);
     }
     // the audited tools and the types engine are data
     let audited: Vec<String> = Adapters::builtin()
@@ -210,4 +211,90 @@ fn a_tool_target_names_an_audited_adapter() {
         &[(".forge/adapters/acme.yaml", &adapter("acme", audit))],
     );
     forge_packs::load(Some(dir.path()), Options::default()).unwrap();
+}
+
+/// Commands' grammars (§9.7): every built-in one parses, in the adapter its index names; an
+/// adapter with only commands is no tool of the registry.
+#[test]
+fn every_built_in_command_grammar_parses_and_is_no_tool_alone() {
+    use forge_packs::cli::{Commands, Does, builtin_index};
+    let g = Commands::builtin();
+    for b in builtin_index() {
+        let cli = g.get(b.name).unwrap_or_else(|| panic!("{}", b.name));
+        let a = Adapter::builtin(b.tool).unwrap();
+        assert_eq!(a.commands.get(b.name), Some(&*cli), "{}", b.name);
+    }
+    let git = Adapter::builtin("git").unwrap();
+    assert!(!git.is_tool());
+    let entries = Adapters::builtin().entries();
+    assert!(!entries.iter().any(|e| e.tool == "git" || e.tool == "pip"));
+    assert!(
+        entries
+            .iter()
+            .any(|e| e.tool == "npm" || e.tool == "python")
+    );
+    // a versioned name, and a subcommand of two words
+    assert!(g.get("python3.12").is_some() && g.get("pip3").is_some());
+    assert!(g.get("git2").is_none());
+    let uv = g.get("uv").unwrap();
+    let (sub, n) = uv.sub(&["pip", "install", "x"]).unwrap();
+    assert_eq!((sub.does, n), (Some(Does::Install), 2));
+    assert_eq!(uv.sub(&["add"]).unwrap().0.does, Some(Does::Add));
+    // the package managers a fact names
+    let names =
+        |fact: &str| -> Vec<String> { g.managing(fact).into_iter().map(|(n, _)| n).collect() };
+    assert_eq!(names("js.pm"), ["bun", "npm", "pnpm", "yarn"]);
+    assert_eq!(names("python.pm"), ["pdm", "pip", "pipenv", "poetry", "uv"]);
+}
+
+#[test]
+fn a_project_adapter_adds_or_replaces_commands_grammar() {
+    use forge_packs::cli::{Commands, Does};
+    let a = adapters(&[
+        (
+            ".forge/adapters/acme.yaml",
+            "tool: \"acme\"\ncommands:\n  acme:\n    options: {value: [--env]}\n    subcommands:\n      - {sub: [exec], does: run}\n",
+        ),
+        // the project's git: only `log` reads, `-C` takes no directory
+        (
+            ".forge/adapters/git.yaml",
+            "tool: \"git\"\ncommands:\n  git:\n    subcommands:\n      - {sub: [log], does: read}\n",
+        ),
+    ])
+    .unwrap();
+    let g = Commands::of(&a);
+    let acme = g.get("acme").unwrap();
+    assert!(acme.options.takes_value("--env"));
+    assert_eq!(acme.sub(&["exec"]).unwrap().0.does, Some(Does::Run));
+    let git = g.get("git").unwrap();
+    assert!(git.sub(&["diff"]).is_none() && !git.options.takes_value("-C"));
+    // the built-in ones are still there
+    assert!(g.get("npm").is_some());
+    assert!(!a.entries().iter().any(|e| e.tool == "acme"));
+    // a local pack's adapter does not take a command another adapter declares
+    let e = adapters(&[
+        (".forge/packs/acme/pack.yaml", PACK),
+        (
+            ".forge/packs/acme/adapters/acme.yaml",
+            "tool: \"acme\"\ncommands:\n  git: {}\n",
+        ),
+    ])
+    .unwrap_err();
+    assert!(
+        e.message.contains("command git is also adapter git's"),
+        "{e}"
+    );
+    // the vocabulary is checked
+    let e = adapters(&[(
+        ".forge/adapters/acme.yaml",
+        "tool: \"acme\"\ncommands:\n  acme: {does: exec}\n",
+    )])
+    .unwrap_err();
+    assert!(e.message.contains("need `exec`"), "{e}");
+    let e = adapters(&[(
+        ".forge/adapters/acme.yaml",
+        "tool: \"acme\"\ncommands:\n  acme: {does: launch}\n",
+    )])
+    .unwrap_err();
+    assert!(e.message.contains("invalid adapter"), "{e}");
 }

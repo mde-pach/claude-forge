@@ -45,3 +45,64 @@ ranges:
 # What Forge knows of the tool itself (§16.2).
 named: command
 run_by: ["forge_js_lock pnpm"]
+
+# The command line, for the guard (§9.7): pnpm's options before its subcommand, what its
+# subcommands do (install, run, launch a package), and pnpm as the project's package manager.
+commands:
+  pnpm:
+    options:
+      value: [-F, --filter, --reporter, --loglevel, --workspace-concurrency]
+      dir: [-C, --dir]
+    managed_by: js.pm
+    manager:
+      fact: js.pm
+      reason: "This project's packages are managed with pnpm: `pnpm install` (`pnpm add <pkg>` to add one); installing with {other} would write another lock file."
+      detail: "`{command}` installs with {other}"
+    subcommands:
+      - sub: [add]
+        does: add
+        options:
+          value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --cache, -F, --filter, -C, --dir, --cwd, --reporter, --network-concurrency, --allow-scripts, --install-strategy]
+          elsewhere: [-g, --global]
+      - sub: [install, i]
+        does: sync
+        options:
+          value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --cache, -F, --filter, -C, --dir, --cwd, --reporter, --network-concurrency, --allow-scripts, --install-strategy]
+          elsewhere: [-g, --global]
+      - sub: [update, up, remove, rm]
+        does: change
+        options:
+          value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --cache, -F, --filter, -C, --dir, --cwd, --reporter, --network-concurrency, --allow-scripts, --install-strategy]
+          elsewhere: [-g, --global]
+      - sub: ["global add"]
+        does: add
+        options:
+          value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --cache, -F, --filter, -C, --dir, --cwd, --reporter, --network-concurrency, --allow-scripts, --install-strategy]
+          elsewhere: [-g, --global]
+        elsewhere: true
+      - sub: [exec]
+        does: run
+        options:
+          value: [-w, --workspace, --prefix, --registry, --cache, --userconfig, --allow-scripts, --loglevel]
+          package: [-p, --package, -c, --call]
+      - sub: [dlx]
+        does: exec
+        options:
+          value: [-w, --workspace, --prefix, --registry, --cache, --userconfig, --allow-scripts, --loglevel]
+          package: [-p, --package, -c, --call]
+        exec: {always: true}
+      - sub: [create]
+        does: create
+        options:
+          value: [-w, --workspace, --scope, --init-module]
+        exec: {always: true, initializer: {name: "create-{name}", scope: "@{scope}/create", scoped: "@{scope}/create-{name}"}}
+      - sub: [run, run-script]
+        does: run
+      - sub: [uninstall, un, upgrade, test, t, start, init, list, ls, why, outdated, audit, publish, pack, link, unlink, store, config, set, get, info, view, import, rebuild, prune, patch, patch-commit, deploy, fetch, env, setup, workspaces, workspace, cache, dedupe, licenses, bin, root, server, approve-builds, self-update, node, help, version, versions, login, logout, owner, tag, team, npm, constraints, plugin, explain, search, stage, unplug, recursive]
+    bins: true
+  pnpx:
+    does: exec
+    options:
+      value: [-w, --workspace, --prefix, --registry, --cache, --userconfig, --allow-scripts, --loglevel]
+      package: [-p, --package, -c, --call]
+    exec: {always: true}

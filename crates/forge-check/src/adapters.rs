@@ -716,7 +716,13 @@ mod tests {
 
     #[test]
     fn every_adapter_loads() {
-        let all = Adapters::builtin().all().unwrap();
+        // the tools (adapters with only commands' grammars, §9.7, are no tools)
+        let all: Vec<_> = Adapters::builtin()
+            .all()
+            .unwrap()
+            .into_iter()
+            .filter(|a| a.is_tool())
+            .collect();
         assert_eq!(all.len(), 57);
         for a in all.iter().filter(|a| a.tool != "python") {
             assert!(!a.ranges.is_empty(), "{}", a.tool);

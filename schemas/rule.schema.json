@@ -221,6 +221,10 @@
             "check": {
               "$ref": "#/$defs/GuardCheck"
             },
+            "fact": {
+              "type": "string",
+              "description": "The fact naming the project's package manager (`python.pm`), for `package-manager`."
+            },
             "reason": {
               "type": "string",
               "description": "The reason for this target, in place of the rule's description.",
@@ -697,18 +701,13 @@
         },
         {
           "type": "string",
-          "const": "python-pm",
-          "description": "Packages put into the project's environment around its package manager (pip,\nanother manager, conda, a hand-made virtualenv), or pip where it declares no\npackaging yet."
+          "const": "package-manager",
+          "description": "Packages put into the project's environment around the package manager the\ntarget's `fact` names (another manager, pip, conda, a hand-made environment), or\nan undeclared package where files declare them (§9.7: the commands' grammars)."
         },
         {
           "type": "string",
           "const": "pre-turn-changes",
           "description": "A `git checkout` / `git restore` that discards paths holding uncommitted changes\nfrom before the turn (the person's work), or run when the turn is not known."
-        },
-        {
-          "type": "string",
-          "const": "js-pm",
-          "description": "An install with a JavaScript package manager that is not the project's (`js.pm`)."
         }
       ],
       "description": "The guard's built-in checks, each reading the whole parsed command line."

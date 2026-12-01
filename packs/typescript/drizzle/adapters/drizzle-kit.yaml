@@ -1,0 +1,7 @@
+# drizzle-kit, for the guard (§9.7): Forge runs no operation of it; the options that take a value.
+
+tool: "drizzle-kit"
+commands:
+  drizzle-kit:
+    options:
+      value: [--config]

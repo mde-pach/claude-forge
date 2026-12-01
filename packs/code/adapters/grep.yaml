@@ -1,0 +1,7 @@
+# grep, for the guard (§9.7): Forge runs no operation of it; it only reads.
+
+tool: "grep"
+commands:
+  grep: {does: read}
+  egrep: {does: read}
+  fgrep: {does: read}

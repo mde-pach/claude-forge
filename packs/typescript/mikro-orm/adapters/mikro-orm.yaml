@@ -31,3 +31,12 @@ ranges:
     ops:
       "migrate": "migration:up"
       "migrations-check": "migration:check"
+
+# The command line, for the guard (§9.7): the options that take a value.
+commands:
+  mikro-orm:
+    options:
+      value: [-d, --dataSource, --config]
+  mikro-orm-esm:
+    options:
+      value: [-d, --dataSource, --config]

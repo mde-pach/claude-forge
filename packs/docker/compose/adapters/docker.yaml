@@ -48,3 +48,9 @@ ranges:
     source: "github.com/docker/compose/releases/tag/v2.35.0: Introduce config --no-env-resolution (#12665)"
     ops:
       "validate": "compose config --quiet --no-interpolate --no-env-resolution"
+
+# The command line, for the guard (§9.7): the options that take a value.
+commands:
+  docker:
+    options:
+      value: [-H, --host, --context, --config, -l, --log-level, -f, --file, -p, --project-name, --profile, --env-file, --project-directory]

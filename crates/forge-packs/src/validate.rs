@@ -258,6 +258,13 @@ fn check_fields(rule: &Rule) -> Result<(), String> {
                     "invalid rule: the pre-turn-changes check judges what command matched: it needs a command".into(),
                 );
             }
+            Target::Guard(g)
+                if (g.check == Some(GuardCheck::PackageManager)) != g.fact.is_some() =>
+            {
+                return Err(
+                    "invalid rule: the package-manager check names its fact (`fact: python.pm`), and only it does".into(),
+                );
+            }
             Target::Guard(g) if g.check.is_some_and(|c| c.decision() != g.decision) => {
                 let c = g.check.expect("checked above");
                 return Err(format!(

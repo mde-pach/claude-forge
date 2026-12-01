@@ -12,7 +12,7 @@ Packs drive external tools, and tools change between releases: options, output f
 
 Each adapter is one file, `<pack>/adapters/<tool>.yaml` of the pack that owns the tool (the most specific one: `python/pytest/adapters/pytest.yaml`; a tool of several ecosystems in the most general, `code/adapters/ast-grep.yaml`), parsed with the packs' strict YAML loader (§5) when a command first needs it. Its header comment says where each version boundary is documented. Every adapter is available whatever packs are active. Three sources, one registry:
 
-- the built-in packs' adapters, embedded in the binary. Forge's build lists them with what the loader and the registry read unparsed (`direct`, `runner`, `named`, `run_by`, whether it has ranges, an `audit`, an `own_config`, a `session_path`, a `types_engine`), so a hook parses only the adapters it runs. Two built-in packs adapting one tool fail the build.
+- the built-in packs' adapters, embedded in the binary. Forge's build lists them with what the loader and the registry read unparsed (`direct`, `runner`, `named`, `run_by`, whether it has ranges, an `audit`, an `own_config`, a `session_path`, a `types_engine`, whether it is a tool), and their `commands` (§9.7), so a hook parses only the adapters it runs. Two built-in packs adapting one tool fail the build.
 - a local pack's `adapters/<tool>.yaml` (`.forge/packs/<id>/adapters/`): a tool no built-in or other local pack adapts, else `adapter <tool> is also <file>'s; replace an adapter in .forge/adapters/`.
 - the project's `.forge/adapters/<tool>.yaml`: adds a tool, or replaces the pack adapter of its name, whole.
 
@@ -38,6 +38,7 @@ A local adapter pins nothing of its own: its `pinned`, `fallback` and a `pinned`
 - `types_engine`: the language whose types engine server is this tool (§15: ty for `python`); its pin is what the engine runs and what `forge apply` installs when a rule asks for types.
 - `session_path: {facts: {<fact>: [value]}}`: Forge's copy of the tool is put on the agent's PATH at session start where every fact of the repository root has one of the values (§8.2, §17.6); the facts are the built-in ones (§5.4). uv's: `{python.pm: [uv, pyproject, none]}`.
 - `ranges` may be absent: a tool Forge finds and reports but drives no operation of (`python`, run by name in check commands). `forge_do` has no adapter for it.
+- `commands`: the grammar of the tool's commands, by command name, which the guard reads (§9.7): their options, what their subcommands do (install, add, run, launch, read), the binaries a launcher resolves, the project's package manager a fact names. An adapter with only `commands` (no `ranges`, no `environment`) is a command Forge neither runs nor finds (`git`, `pip`, `coreutils`): it is no tool of the registry (the check commands' tools, the provisioning, the tables below). Forge's build indexes the built-in adapters' commands; a command two adapters declare fails the build, or a local pack's load.
 - `engine`: the operations (`ops`) the repository's running types engine of `lang` settles for a change in the tool's place (§15.8), without starting the tool: the changed files named like `files` (`*.ts`) go to the engine; a changed file named like `whole` (`tsconfig*.json`, `*.d.ts`, `package.json`) reaches the whole project and the tool runs. `line` prints each diagnostic as the tool would (`{path}`, `{line}`, `{column}`, `{code}`, `{message}`), so the check reads the engine's answer as the tool's output.
 
 ### 16.3 Selection and notes
@@ -148,7 +149,7 @@ FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters
 | [yarn](#yarn) | `typescript/yarn` | `PATH` | `yarn --version` | `4.18.1` | exit 1, a line matching `(Unknown Syntax Error\|Usage Error)` |  |
 | [zizmor](#zizmor) | `github-actions` | Forge's pin `1.30.1` | the pin | `1.30.1` | exit 2, a line matching `^For more information, try .--help.` |  |
 
-56 adapters. Found and reported without an operation: `python` (`python`).
+56 adapters. Found and reported without an operation: `python` (`python`). Only commands' grammars for the guard (§9.7): `aws` (`safety`), `az` (`azure`), `bat` (`code`), `cdk` (`typescript/aws-cdk`), `conda` (`python`), `coreutils` (`code`), `deno` (`typescript`), `docker-compose` (`docker/compose`), `doctl` (`safety`), `drizzle-kit` (`typescript/drizzle`), `flyctl` (`safety`), `gcloud` (`safety`), `git` (`git`), `grep` (`code`), `hatch` (`python`), `mysql` (`sql`), `pdm` (`python/pdm`), `pip` (`python/pip`), `pipenv` (`python/pipenv`), `pipx` (`python`), `pixi` (`python`), `podman` (`docker`), `poetry` (`python/poetry`), `psql` (`sql`), `pulumi` (`typescript/pulumi`), `railway` (`safety`), `redis-cli` (`safety`), `rg` (`code`), `rye` (`python`), `sed` (`code`).
 
 #### actionlint
 

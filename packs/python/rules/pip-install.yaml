@@ -4,7 +4,8 @@ scope: {language: any}
 enforce:
   - target: guard
     decision: deny
-    check: python-pm
+    check: package-manager
+    fact: python.pm
 examples:
   match:
     - {command: "pip install requests", files: {pyproject.toml: "[project]\nname = \"x\"\n", uv.lock: ""}}

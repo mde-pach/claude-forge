@@ -105,7 +105,12 @@ fn render(every: &[Arc<Adapter>]) -> String {
     let all: Vec<&Adapter> = every.iter().map(|a| &**a).filter(|a| a.adapted()).collect();
     let found: Vec<String> = every
         .iter()
-        .filter(|a| !a.adapted())
+        .filter(|a| !a.adapted() && a.is_tool())
+        .map(|a| format!("{} ({})", code(&a.tool), pack(a)))
+        .collect();
+    let grammars: Vec<String> = every
+        .iter()
+        .filter(|a| !a.is_tool())
         .map(|a| format!("{} ({})", code(&a.tool), pack(a)))
         .collect();
     let mut s = String::new();
@@ -133,9 +138,10 @@ fn render(every: &[Arc<Adapter>]) -> String {
     }
     let _ = writeln!(
         s,
-        "\n{} adapters. Found and reported without an operation: {}.",
+        "\n{} adapters. Found and reported without an operation: {}. Only commands' grammars for the guard (§9.7): {}.",
         all.len(),
-        found.join(", ")
+        found.join(", "),
+        grammars.join(", ")
     );
     for a in &all {
         let _ = writeln!(s, "\n#### {}\n", a.tool);

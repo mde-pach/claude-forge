@@ -53,7 +53,9 @@ fn guard_targets_are_structural() {
     let ok = rule(json!({"target": "guard", "decision": "deny",
         "command": {"name": "git", "sub": ["push"], "flags_any": ["--force"]}}));
     validate(Kind::Rule, &ok).unwrap();
-    let check = rule(json!({"target": "guard", "decision": "deny", "check": "python-pm"}));
+    let check = rule(
+        json!({"target": "guard", "decision": "deny", "check": "package-manager", "fact": "python.pm"}),
+    );
     validate(Kind::Rule, &check).unwrap();
     let raw = rule(json!({"target": "guard", "decision": "deny", "pattern": "git push"}));
     assert!(validate(Kind::Rule, &raw).is_err());

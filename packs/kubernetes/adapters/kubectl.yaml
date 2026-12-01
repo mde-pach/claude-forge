@@ -25,3 +25,9 @@ ranges:
     source: "kubernetes CHANGELOG/CHANGELOG-1.21.md, Kustomize Updates in Kubectl (v2.0.3 -> v4.0.5, #98946); CHANGELOG-1.14.md #73033 (kubectl kustomize)"
     ops:
       "build": "kustomize"
+
+# The command line, for the guard (§9.7): the options that take a value.
+commands:
+  kubectl:
+    options:
+      value: [-n, --namespace, --context, --kubeconfig, --cluster, --user, -l, --selector, -o, --output, -f, --filename, -c, --container, -s, --server, --token, --as, --field-selector, -p, --patch, --type, --timeout, --grace-period]

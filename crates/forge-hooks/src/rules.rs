@@ -1,10 +1,11 @@
 //! What a hook needs from the active rules, cached in the state directory so a hook does not load
-//! the packs: the guard rules, the languages with typed rules, and the package-manager facts.
+//! the packs: the guard rules, the languages with typed rules, the facts the guard reads, and the
+//! repository's own commands' grammars.
 //!
-//! The cache is keyed by the lock's size and mtime and by the packaging files at the root (the
-//! files of the role `packaging-files`: `uv.lock`, `pyproject.toml`, …, whose patterns the cache
-//! itself holds), checked with one directory read: no parse, no plan while neither changed. A
-//! change of either plans the repository again, so the guard follows the packs active now (a
+//! The cache is keyed by the lock's size and mtime, by the packaging files at the root (the files
+//! of the role `packaging-files`: `uv.lock`, `pyproject.toml`, …, whose patterns the cache itself
+//! holds) and by the repository's own adapters (`.forge/adapters/`), checked with two directory
+//! reads: no parse, no plan while none changed. A change plans the repository again, so the guard follows the packs active now (a
 //! project that moved from Poetry to uv during the session).
 
 use std::path::{Path, PathBuf};
@@ -159,11 +160,14 @@ pub struct HookCache {
     pub rules: Vec<String>,
     #[serde(default)]
     pub facts_key: Option<String>,
-    /// The root's `python.pm` and `js.pm` facts, which the guard's package-manager checks read.
+    /// The root's facts the active guard targets read (`package-manager`'s `fact`: `python.pm`).
     #[serde(default)]
-    pub python_pm: Option<String>,
-    #[serde(default)]
-    pub js_pm: Option<String>,
+    pub facts: std::collections::BTreeMap<String, String>,
+    /// The repository's own commands' grammars (§9.7: its adapters'), by command name, with the
+    /// built-in ones; None: a built-in command its adapter replaced without it. Empty with no
+    /// local adapter.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub grammar: std::collections::BTreeMap<String, Option<forge_packs::cli::Cli>>,
     /// The tools whose adapter puts Forge's copy on the agent's PATH at session start, the
     /// root's facts holding (`session_path`).
     #[serde(default)]
@@ -193,6 +197,41 @@ impl HookCache {
 
     pub fn has_rule(&self, id: &str) -> bool {
         self.rules.iter().any(|r| r == id)
+    }
+
+    /// The commands' grammars the guard reads: the built-in ones, with the repository's.
+    pub fn grammar(&self) -> std::sync::Arc<forge_packs::cli::Commands> {
+        if self.grammar.is_empty() {
+            forge_packs::cli::Commands::builtin()
+        } else {
+            std::sync::Arc::new(forge_packs::cli::Commands::with_local(self.grammar.clone()))
+        }
+    }
+}
+
+/// The repository's own adapters (`.forge/adapters/`), by name, size and mtime: a change gives the
+/// hooks' cache another key, so their commands' grammars are read again.
+pub fn adapters_key(root: &Path) -> String {
+    let mut keys: Vec<String> = Vec::new();
+    if let Ok(rd) = std::fs::read_dir(root.join(forge_packs::adapter::LOCAL_ADAPTERS_DIR)) {
+        for e in rd.flatten() {
+            if let (Some(name), Some(m)) = (e.file_name().to_str(), meta_key(&e.path())) {
+                keys.push(format!("{name}={m}"));
+            }
+        }
+    }
+    keys.sort();
+    keys.join(";")
+}
+
+/// The key of the files at `root` the cache follows: its packaging files and its own adapters.
+fn root_key(root: &Path, packaging: &[String]) -> String {
+    let adapters = adapters_key(root);
+    let facts = facts_key(root, packaging);
+    if adapters.is_empty() {
+        facts
+    } else {
+        format!("{facts}|{adapters}")
     }
 }
 
@@ -281,7 +320,7 @@ pub fn load(state_dir: &Path, source: &Source) -> Option<HookCache> {
         .and_then(|b| serde_json::from_slice(&b).ok())
         .unwrap_or_default();
     let build = build_id();
-    let fk = source.repo.map(|r| facts_key(r, &cache.packaging));
+    let fk = source.repo.map(|r| root_key(r, &cache.packaging));
     if cache.build == build && cache.lock_meta == meta && cache.facts_key == fk {
         return Some(cache);
     }
@@ -291,7 +330,7 @@ pub fn load(state_dir: &Path, source: &Source) -> Option<HookCache> {
     fresh.build = build;
     fresh.lock_meta = meta;
     fresh.rule_set = lock.rule_set.clone();
-    fresh.facts_key = source.repo.map(|r| facts_key(r, &fresh.packaging));
+    fresh.facts_key = source.repo.map(|r| root_key(r, &fresh.packaging));
     fresh.rules_files = lock
         .files
         .keys()
@@ -393,11 +432,24 @@ fn rebuild(source: &Source, lock: &forge_render::lock::Lock) -> Option<HookCache
         active.iter().copied(),
         &forge_check::scope::Roles::from_map(roles.clone()),
     );
-    let guard = active
+    let guard: Vec<StoredGuardRule> = active
         .iter()
         .filter_map(|r| forge_guard::converted::rule(r))
         .map(StoredGuardRule::from)
         .collect();
+    // the facts the guard's targets read
+    let facts = guard
+        .iter()
+        .flat_map(|r| r.targets.iter().filter_map(|t| t.fact.as_deref()))
+        .filter_map(|f| fact(f).map(|v| (f.to_string(), v)))
+        .collect();
+    let grammar = match source.repo {
+        // read now, not the process's copy: the cache is rebuilt because they may have changed
+        Some(repo) => forge_packs::adapter::Adapters::load(repo)
+            .map(|a| forge_packs::cli::Commands::of(&a).local)
+            .unwrap_or_default(),
+        None => Default::default(),
+    };
     Some(HookCache {
         guard,
         files: file_rules(active.iter().copied()),
@@ -405,8 +457,8 @@ fn rebuild(source: &Source, lock: &forge_render::lock::Lock) -> Option<HookCache
         typed: typed_languages(active.iter().copied()),
         typecheck: typecheck_languages(active.iter().copied()),
         rules: active.iter().map(|r| r.id.clone()).collect(),
-        python_pm: fact(forge_detect::FACT_PYTHON_PM),
-        js_pm: fact(forge_detect::FACT_JS_PM),
+        facts,
+        grammar,
         path_tools,
         after_edit: active.iter().filter_map(|r| r.after_edit.clone()).collect(),
         capabilities,
@@ -462,10 +514,6 @@ pub fn pm_facts(repo: &Path) -> RootFacts {
         Ok(f) => f.root.facts,
         Err(_) => RootFacts::new(),
     }
-}
-
-pub fn js_pm(s: Option<&str>) -> Option<forge_guard::JsPm> {
-    forge_guard::JsPm::from_fact(s?)
 }
 
 #[cfg(test)]

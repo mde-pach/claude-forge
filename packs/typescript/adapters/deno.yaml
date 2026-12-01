@@ -1,0 +1,12 @@
+# Deno, for the guard (§9.7): Forge runs no operation of it. `deno run|x|serve` fetches a module
+# named `npm:`, `jsr:` or by URL; any other is a local file.
+
+tool: "deno"
+commands:
+  deno:
+    subcommands:
+      - sub: [run, x, serve]
+        does: exec
+        options:
+          value: [-c, --config, --import-map, --lock, --cert, --location, --seed, --ext, --env-file, --inspect, --watch]
+        exec: {fetches: ["npm:", "jsr:", "http:", "https:"]}

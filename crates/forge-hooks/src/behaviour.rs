@@ -430,10 +430,7 @@ mod tests {
             let input = call("Bash", serde_json::json!({"command": cmd}));
             let parsed = forge_guard::parse::parse(
                 cmd,
-                &forge_guard::parse::Start {
-                    cwd: forge_guard::parse::Dir::Known("/r".into()),
-                    home: None,
-                },
+                &forge_guard::parse::Start::new(forge_guard::parse::Dir::Known("/r".into()), None),
             );
             classify(&h, &input, Some(&parsed))
         };

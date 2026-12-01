@@ -10,6 +10,11 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+/// The packs' strict YAML reader, for the adapters' `commands` (§9.7).
+#[allow(dead_code)]
+#[path = "src/yaml.rs"]
+mod yaml;
+
 fn files(dir: &Path, out: &mut Vec<PathBuf>) {
     let Ok(entries) = fs::read_dir(dir) else {
         return;
@@ -146,13 +151,73 @@ fn adapters(packs: &Path, all: &[PathBuf]) {
         let session_path = text
             .lines()
             .any(|l| l.strip_prefix("session_path:").is_some());
+        let is_tool = adapted || text.lines().any(|l| l.starts_with("environment:"));
         src.push_str(&format!(
-            "    BuiltinAdapter {{ tool: {tool:?}, path: {rel:?}, direct: {direct:?}, runner: {runner:?}, named: {named:?}, run_by: &{run_by:?}, adapted: {adapted}, audit: {audit}, types_engine: {types_engine:?}, own_config: {own_config}, session_path: {session_path} }},\n"
+            "    BuiltinAdapter {{ tool: {tool:?}, path: {rel:?}, direct: {direct:?}, runner: {runner:?}, named: {named:?}, run_by: &{run_by:?}, adapted: {adapted}, audit: {audit}, types_engine: {types_engine:?}, own_config: {own_config}, session_path: {session_path}, is_tool: {is_tool} }},\n"
         ));
     }
     src.push_str("];\n");
     let out = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
     fs::write(out.join("adapters.rs"), src).expect("adapters.rs");
+    commands(&seen);
+}
+
+/// `$OUT_DIR/commands.rs`: `BUILTIN_COMMANDS`, the adapters' `commands` (§9.7) by command name,
+/// each with its adapter's tool, the facts its `manager` and `declared` name, and its grammar as
+/// JSON, parsed at run time one command at a time. A command two adapters declare is an error
+/// here; the grammar's fields are checked when the adapters are parsed (forge-packs' tests load
+/// every one).
+fn commands(adapters: &[(String, PathBuf)]) {
+    let mut all: Vec<(String, String, Vec<String>, String)> = Vec::new();
+    for (tool, f) in adapters {
+        let text = fs::read_to_string(f).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
+        if !text.lines().any(|l| l.starts_with("commands:")) {
+            continue;
+        }
+        let doc = yaml::parse_strict(&text).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
+        let Some(cmds) = doc.value.get("commands").and_then(|c| c.as_object()) else {
+            panic!("{}: commands is a map of command names", f.display());
+        };
+        for (name, cli) in cmds {
+            if let Some((_, other, _, _)) = all.iter().find(|(n, ..)| n == name) {
+                panic!(
+                    "{}: command {name} is also adapter {other}'s: one adapter declares a command",
+                    f.display()
+                );
+            }
+            let mut facts: Vec<String> = Vec::new();
+            if let Some(m) = cli
+                .get("manager")
+                .and_then(|m| m.get("fact"))
+                .and_then(|v| v.as_str())
+            {
+                facts.push(m.to_string());
+            }
+            for d in cli
+                .get("declared")
+                .and_then(|d| d.as_array())
+                .into_iter()
+                .flatten()
+            {
+                if let Some(fact) = d.get("fact").and_then(|v| v.as_str()) {
+                    if !facts.iter().any(|x| x == fact) {
+                        facts.push(fact.to_string());
+                    }
+                }
+            }
+            all.push((name.clone(), tool.clone(), facts, cli.to_string()));
+        }
+    }
+    all.sort_by(|a, b| a.0.cmp(&b.0));
+    let mut src = String::from("const BUILTIN_COMMANDS: &[BuiltinCommand] = &[\n");
+    for (name, tool, facts, json) in &all {
+        src.push_str(&format!(
+            "    BuiltinCommand {{ name: {name:?}, tool: {tool:?}, facts: &{facts:?}, json: {json:?} }},\n"
+        ));
+    }
+    src.push_str("];\n");
+    let out = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
+    fs::write(out.join("commands.rs"), src).expect("commands.rs");
 }
 
 /// `$OUT_DIR/data_files.rs`: `DATA_FILES`, the packs' files outside `rules/`, `init/`,

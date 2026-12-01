@@ -62,10 +62,7 @@ fn popd_and_cd_dash_leave_the_directory_unknown() {
     }
     let p = parse::parse(
         "pushd a; popd; ls",
-        &Start {
-            cwd: Dir::Known("/r".into()),
-            home: None,
-        },
+        &Start::new(Dir::Known("/r".into()), None),
     );
     assert_eq!(p.commands.last().unwrap().dir, Dir::Unknown);
 }

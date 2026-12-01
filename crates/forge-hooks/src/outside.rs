@@ -59,10 +59,7 @@ pub(crate) fn bash_targets(rt: &Runtime, command: &str, cwd: &Path) -> Vec<PathB
     use forge_guard::parse::{self, Dir, Start};
     let parsed = parse::parse(
         command,
-        &Start {
-            cwd: Dir::Known(parse::normalize(cwd)),
-            home: rt.env.home_dir.clone(),
-        },
+        &Start::new(Dir::Known(parse::normalize(cwd)), rt.env.home_dir.clone()),
     );
     let mut out: Vec<PathBuf> = Vec::new();
     for c in &parsed.commands {

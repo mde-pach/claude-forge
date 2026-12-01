@@ -95,6 +95,8 @@ struct Target {
     decision: Decision,
     command: Vec<Matcher>,
     check: Option<Check>,
+    /// The `package-manager` check's fact.
+    fact: Option<String>,
     reason: Option<String>,
 }
 
@@ -146,6 +148,7 @@ impl GuardSet {
                     decision: t.decision,
                     command,
                     check: t.check,
+                    fact: t.fact.clone(),
                     reason: t.reason.clone(),
                 });
             }
@@ -183,16 +186,15 @@ impl GuardSet {
     pub fn evaluate(&self, command: &str, ctx: &GuardCtx) -> Outcome {
         let parsed = parse::parse(
             command,
-            &Start {
-                cwd: Dir::Known(parse::normalize(&ctx.cwd)),
-                home: ctx.home.clone(),
-            },
+            &Start::new(Dir::Known(parse::normalize(&ctx.cwd)), ctx.home.clone())
+                .with_grammar(ctx.grammar.clone()),
         );
         self.evaluate_parsed(&parsed, command, ctx)
     }
 
     pub fn evaluate_parsed(&self, parsed: &Parsed, command: &str, ctx: &GuardCtx) -> Outcome {
-        let mut hits: Vec<Option<Option<Hit>>> = vec![None; Check::ALL.len()];
+        // each check's finding, once per command line (per fact for package-manager)
+        let mut hits: Vec<(Check, Option<&str>, Option<Hit>)> = Vec::new();
         for &(i, j) in &self.order {
             let rule = &self.rules[i];
             let t = &rule.targets[j];
@@ -213,17 +215,23 @@ impl GuardSet {
                 None => None,
                 // judged on what this target matched: not shared with other targets
                 Some(Check::PreTurnChanges) => {
-                    match checks::run(Check::PreTurnChanges, parsed, &matched, command, ctx) {
+                    match checks::run(Check::PreTurnChanges, None, parsed, &matched, command, ctx) {
                         Some(h) => Some(h),
                         None => continue,
                     }
                 }
                 Some(check) => {
-                    let slot = &mut hits[Check::ALL.iter().position(|c| *c == check).unwrap_or(0)];
-                    match slot
-                        .get_or_insert_with(|| checks::run(check, parsed, &matched, command, ctx))
-                    {
-                        Some(h) => Some(h.clone()),
+                    let fact = t.fact.as_deref();
+                    let found = match hits.iter().find(|(c, f, _)| *c == check && *f == fact) {
+                        Some((_, _, h)) => h.clone(),
+                        None => {
+                            let h = checks::run(check, fact, parsed, &matched, command, ctx);
+                            hits.push((check, fact, h.clone()));
+                            h
+                        }
+                    };
+                    match found {
+                        Some(h) => Some(h),
                         None => continue,
                     }
                 }

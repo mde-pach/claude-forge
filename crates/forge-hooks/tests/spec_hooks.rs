@@ -1910,6 +1910,31 @@ fn a_guard_target_given_once_refuses_the_first_matching_command_only() {
     )));
 }
 
+/// The guard reads commands through their grammars (§9.7): a project adapter declaring a runner
+/// makes the command it runs a command position; the hooks' cache follows `.forge/adapters/`.
+#[test]
+fn the_guard_reads_a_project_adapters_commands() {
+    let s = Sandbox::new(&[]);
+    let f = Fake::default();
+    std::fs::create_dir_all(s.root.join(".forge/rules")).unwrap();
+    std::fs::write(
+        s.root.join(".forge/rules/no-deploy.yaml"),
+        "id: local/no-deploy\ndescription: \"Deployments go through CI.\"\nscope: {language: any}\nenforce:\n  - {target: guard, decision: deny, command: {name: kubectl, sub: [apply]}}\n",
+    )
+    .unwrap();
+    lock_local_rules(&s, &["local/no-deploy"]);
+    let cmd = "acme --profile prod exec kubectl apply -f x.yaml";
+    assert!(!denied(&s.run(&f, "pre-tool-use", bash(cmd, "a0"))));
+    std::fs::create_dir_all(s.root.join(".forge/adapters")).unwrap();
+    std::fs::write(
+        s.root.join(".forge/adapters/acme.yaml"),
+        "tool: \"acme\"\ncommands:\n  acme:\n    options: {value: [--profile]}\n    subcommands:\n      - {sub: [exec], does: run}\n",
+    )
+    .unwrap();
+    let out = s.run(&f, "pre-tool-use", bash(cmd, "a1"));
+    assert_eq!(decision(&out).1, "Deployments go through CI.");
+}
+
 // ---- newer Claude Code: a subagent hands its report back through a tool call
 
 #[test]

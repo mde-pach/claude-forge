@@ -105,7 +105,8 @@ A check command is shell. It names project tools through their adapters, `forge_
 - target: guard
   decision: deny | ask
   command: <match> | [<match>, …]   # any one matches
-  check: ephemeral-exec | package-add | python-pm | js-pm | pre-turn-changes
+  check: ephemeral-exec | package-add | package-manager | pre-turn-changes
+  fact: string                      # package-manager only, required: the fact naming the manager (python.pm)
   reason: string                    # optional, one line: replaces the description for this target
   once: true | {quiet: <seconds>}   # optional, deny only: refused once (below)
 ```
@@ -121,7 +122,7 @@ A guard target has `command`, `check`, or both. With both, the check decides on 
 | `flags_any` | some option is one of these: `--force` (and `--force=x`, not `--force-with-lease`), `-f` (and inside a cluster such as `-uf`), `--opt=value` (or as two words) |
 | `flags_all` | every one of these options is given; an entry may be alternatives separated by `\|` |
 | `flags_none` | none of these options is given |
-| `value_flags` | (no condition) options that take the next word as their value, besides those known for the command |
+| `value_flags` | (no condition) options that take the next word as their value, besides those the command's grammar says take one (§9.7) |
 | `arg_regex` | some argument after the name matches this regex |
 | `stdin` | with `arg_regex`: the regex also searches a heredoc or here-string fed to the command |
 | `words` | a regex searched in the command's words from its name, joined by single spaces (the escape hatch) |
@@ -132,9 +133,9 @@ A guard target has `command`, `check`, or both. With both, the check decides on 
 | `pipe_runs_stdin` | with `pipe_to`: the command piped into runs what it reads as its program: a shell or interpreter (Python, Node, Bun, Deno) given no script (no positional argument, `-`, or a shell's `-s`) and no inline program (`-c`, `-e`, `--eval`, `-p`, `--print`, `-m`). `curl x \| bash -s -- --yes` holds; `curl x \| python3 -m json.tool` and `curl x \| node -e '…'` do not |
 | `redirect_to` | the command writes, through a redirection, a file whose path matches this regex |
 
-Names and values are matched whole, with `*` as a wildcard. The match is tried at each command position: the command itself, what a wrapper runs (`sudo`, `env`, `nice -n 5`, `timeout 5`, …) and what a runner runs (`npx`, `bunx`, `bun x`, `npm exec`, `pnpm exec|dlx`, `uv run`, `uvx`, `poetry run`, `python <script>`, `python -m <module>`, …): `name: prisma` matches `bunx prisma migrate reset`.
+Names and values are matched whole, with `*` as a wildcard. The match is tried at each command position: the command itself, what a wrapper runs (`sudo`, `env`, `nice -n 5`, `timeout 5`, …) and what a runner runs, as the commands' grammars say (§9.7: `npx`, `bunx`, `bun x`, `npm exec`, `pnpm exec|dlx`, `uv run`, `uvx`, `poetry run`, `python <script>`, `python -m <module>`, …): `name: prisma` matches `bunx prisma migrate reset`.
 
-The built-in checks: `ephemeral-exec` (a package launcher that would fetch what it runs from a registry), `package-add` (a command that adds a named package; read-only and lock-file installs pass), `python-pm` (packages put into the project's environment around the way the project declares its dependencies: where a package manager owns them (uv, Poetry, PDM, Pipenv), pip, another manager, conda or a hand-made virtualenv; an undeclared package where a `pyproject.toml` or nothing declares them), `js-pm` (an install with a JavaScript package manager that is not the project's), `pre-turn-changes` (a `git checkout` / `git restore` that discards paths holding uncommitted changes from before the turn). §9 says what each decides.
+The built-in checks: `ephemeral-exec` (a package launcher that would fetch what it runs from a registry), `package-add` (a command that adds a named package; read-only and lock-file installs pass), `package-manager` (with `fact`: packages put into the project's packages around the way that fact names: where a package manager owns them (`python.pm`: uv, Poetry, PDM, Pipenv; `js.pm`: npm, pnpm, Yarn, Bun), pip, another manager, conda or a hand-made virtualenv; an undeclared package where a `pyproject.toml` or nothing declares them; `invalid rule: the package-manager check names its fact (`fact: python.pm`), and only it does`), `pre-turn-changes` (a `git checkout` / `git restore` that discards paths holding uncommitted changes from before the turn). §9 says what each decides; what they know of commands is the commands' grammars (§9.7).
 
 **Behaviour: `history` and `once`.** A rule about how the agent works, not about one call, decides from the session's recent tool calls: deterministic facts the PreToolUse hook records, never a judgment (§8.6). It is project level, and its targets are guard targets and `via: hook` permission targets, which then also cover `Grep` and `Glob` (tool alone).
 

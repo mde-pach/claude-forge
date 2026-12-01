@@ -20,6 +20,9 @@
 
 use std::cell::RefCell;
 use std::path::{Component, Path, PathBuf};
+use std::sync::Arc;
+
+use forge_packs::cli::Commands;
 
 use tree_sitter::{Node, Parser};
 
@@ -160,6 +163,8 @@ impl SimpleCommand {
 #[derive(Debug, Clone, Default)]
 pub struct Parsed {
     pub commands: Vec<SimpleCommand>,
+    /// The commands' grammars it was parsed with (§9.7).
+    pub grammar: Arc<Commands>,
     /// tree-sitter found a syntax error: the commands come from the plain tokenizer.
     pub fallback: bool,
     /// `NAME=value` assignments that are statements of their own (`N=npx; $N cowsay`).
@@ -184,11 +189,29 @@ impl Parsed {
     }
 }
 
-/// Where parsing starts.
+/// Where parsing starts, and the commands' grammars (§9.7) that say where a runner's command
+/// starts.
 #[derive(Debug, Clone)]
 pub struct Start {
     pub cwd: Dir,
     pub home: Option<PathBuf>,
+    pub grammar: Arc<Commands>,
+}
+
+impl Start {
+    /// From `cwd`, with the built-in commands' grammars.
+    pub fn new(cwd: Dir, home: Option<PathBuf>) -> Self {
+        Start {
+            cwd,
+            home,
+            grammar: Commands::builtin(),
+        }
+    }
+
+    pub fn with_grammar(mut self, grammar: Arc<Commands>) -> Self {
+        self.grammar = grammar;
+        self
+    }
 }
 
 thread_local! {
@@ -212,7 +235,10 @@ fn with_parser<T>(f: impl FnOnce(&mut Parser) -> T) -> T {
 /// Parses `command`, run from `start`.
 pub fn parse(command: &str, start: &Start) -> Parsed {
     let mut w = Walker {
-        out: Parsed::default(),
+        out: Parsed {
+            grammar: start.grammar.clone(),
+            ..Parsed::default()
+        },
         dir: start.cwd.clone(),
         home: start.home.clone(),
         depth: 0,
@@ -840,7 +866,7 @@ impl Walker {
         let effective = starts.last().copied().filter(|&s| s < n);
         // runners: npx X, uv run X, python X.py…
         if let Some(mut e) = effective {
-            while let Some(i) = crate::runners::inner(&words, e) {
+            while let Some(i) = crate::runners::inner(&self.out.grammar, &words, e) {
                 if i >= n || starts.contains(&i) {
                     break;
                 }
@@ -1249,13 +1275,7 @@ mod tests {
     use super::*;
 
     fn cmds(s: &str) -> Parsed {
-        parse(
-            s,
-            &Start {
-                cwd: Dir::Known("/r".into()),
-                home: Some("/h".into()),
-            },
-        )
+        parse(s, &Start::new(Dir::Known("/r".into()), Some("/h".into())))
     }
 
     fn words(p: &Parsed) -> Vec<Vec<&str>> {

@@ -4,7 +4,8 @@ scope: {language: any}
 enforce:
   - target: guard
     decision: deny
-    check: js-pm
+    check: package-manager
+    fact: js.pm
 examples:
   match:
     - {command: "pnpm add zod", files: {package.json: "{}\n", package-lock.json: "{}\n"}}

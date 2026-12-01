@@ -36,3 +36,9 @@ ranges:
 # What Forge knows of the tool itself (§16.2).
 environment: python
 pypi: "alembic"
+
+# The command line, for the guard (§9.7): the options that take a value.
+commands:
+  alembic:
+    options:
+      value: [-c, --config, -n, --name, -x]

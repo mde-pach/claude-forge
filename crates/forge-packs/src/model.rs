@@ -67,15 +67,13 @@ vocabulary!(
         EphemeralExec = "ephemeral-exec",
         /// A command that adds a named package (read-only and lock-file installs pass).
         PackageAdd = "package-add",
-        /// Packages put into the project's environment around its package manager (pip,
-        /// another manager, conda, a hand-made virtualenv), or pip where it declares no
-        /// packaging yet.
-        PythonPm = "python-pm",
+        /// Packages put into the project's environment around the package manager the
+        /// target's `fact` names (another manager, pip, conda, a hand-made environment), or
+        /// an undeclared package where files declare them (§9.7: the commands' grammars).
+        PackageManager = "package-manager",
         /// A `git checkout` / `git restore` that discards paths holding uncommitted changes
         /// from before the turn (the person's work), or run when the turn is not known.
         PreTurnChanges = "pre-turn-changes",
-        /// An install with a JavaScript package manager that is not the project's (`js.pm`).
-        JsPm = "js-pm",
     }
 );
 
@@ -90,7 +88,7 @@ impl GuardCheck {
     pub fn decision(self) -> Decision {
         match self {
             GuardCheck::EphemeralExec | GuardCheck::PackageAdd => Decision::Ask,
-            GuardCheck::PythonPm | GuardCheck::JsPm | GuardCheck::PreTurnChanges => Decision::Deny,
+            GuardCheck::PackageManager | GuardCheck::PreTurnChanges => Decision::Deny,
         }
     }
 }
@@ -671,6 +669,9 @@ pub struct GuardTarget {
     pub command: Option<OneOrMany<CommandMatch>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub check: Option<GuardCheck>,
+    /// The fact naming the project's package manager (`python.pm`), for `package-manager`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fact: Option<String>,
     /// The reason for this target, in place of the rule's description.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(pattern(r"^[^\n\t]+$"))]

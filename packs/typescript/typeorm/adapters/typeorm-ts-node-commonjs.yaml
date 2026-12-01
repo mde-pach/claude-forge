@@ -33,3 +33,9 @@ ranges:
     ops:
       "migrate": "migration:run -d {args}"
       "migrations-check": "migration:generate -d {args} --check"
+
+# The command line, for the guard (§9.7): the options that take a value.
+commands:
+  typeorm-ts-node-commonjs:
+    options:
+      value: [-d, --dataSource, --config]

@@ -31,3 +31,9 @@ ranges:
 
 # What Forge knows of the tool itself (§16.2).
 run_by: [forge_helm]
+
+# The command line, for the guard (§9.7): the options that take a value.
+commands:
+  helm:
+    options:
+      value: [-n, --namespace, --kube-context, --kubeconfig, -f, --values, --set, --version, --timeout]

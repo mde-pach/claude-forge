@@ -388,6 +388,9 @@ pub struct Adapter {
     /// repository root's facts hold (§8.2, §17): `{facts: {<fact>: [value]}}`.
     #[serde(default)]
     pub session_path: Option<SessionPath>,
+    /// The grammar of its commands, by command name (§9.7).
+    #[serde(default)]
+    pub commands: IndexMap<String, crate::cli::Cli>,
     /// Where it was loaded from (`packs/python/adapters/ruff.yaml`).
     #[serde(skip)]
     pub file: String,
@@ -426,6 +429,12 @@ impl Adapter {
     /// Whether Forge drives operations of it (a tool without ranges is only found and reported).
     pub fn adapted(&self) -> bool {
         !self.ranges.is_empty()
+    }
+
+    /// Whether it is a tool Forge runs or finds (operations, or an environment), not only the
+    /// grammar of commands.
+    pub fn is_tool(&self) -> bool {
+        self.adapted() || self.environment.is_some()
     }
 
     /// How `version` does `op`.
@@ -495,6 +504,9 @@ impl Adapter {
     /// What is wrong with it beyond its fields' types: ranges oldest first without gaps, the
     /// last one open, a usage pattern, `verified`, the engine's operations its own.
     pub fn check(&self) -> Result<(), String> {
+        for (name, cli) in &self.commands {
+            cli.check(name).map_err(|e| format!("commands: {e}"))?;
+        }
         if self.ranges.is_empty() {
             return Ok(());
         }
@@ -603,6 +615,8 @@ pub struct BuiltinAdapter {
     pub own_config: bool,
     /// It has a `session_path`.
     pub session_path: bool,
+    /// A tool Forge runs or finds (ranges or an environment), not only commands' grammar.
+    pub is_tool: bool,
 }
 
 include!(concat!(env!("OUT_DIR"), "/adapters.rs"));
@@ -735,6 +749,28 @@ impl Adapters {
                 });
             }
             check_pins(&a, &shown)?;
+            // a command another adapter's grammar covers is replaced in .forge/adapters/
+            for name in a.commands.keys() {
+                let other = crate::cli::builtin_index()
+                    .iter()
+                    .find(|b| b.name == name)
+                    .map(|b| b.tool.to_string())
+                    .or_else(|| {
+                        local
+                            .values()
+                            .find(|o| o.commands.contains_key(name))
+                            .map(|o| o.tool.clone())
+                    });
+                if let Some(other) = other {
+                    return Err(LoadError {
+                        file: shown,
+                        kind: ErrorKind::Layout,
+                        message: format!(
+                            "command {name} is also adapter {other}'s; replace that adapter in {LOCAL_ADAPTERS_DIR}/"
+                        ),
+                    });
+                }
+            }
             local.insert(a.tool.clone(), Arc::new(a));
         }
         let own = Disk(repo.join(LOCAL_ADAPTERS_DIR));
@@ -758,6 +794,11 @@ impl Adapters {
     /// Whether only the built-in adapters are here.
     pub fn builtin_only(&self) -> bool {
         self.local.is_empty()
+    }
+
+    /// The local adapters (local packs' and `.forge/adapters/`).
+    pub fn local_adapters(&self) -> impl Iterator<Item = &Arc<Adapter>> {
+        self.local.values()
     }
 
     /// The adapter of `tool`: the project's, else a pack's.
@@ -790,14 +831,20 @@ impl Adapters {
         Ok(out)
     }
 
-    /// Every tool, as the registry knows it, by tool name.
+    /// Every tool, as the registry knows it, by tool name: adapters with only commands' grammar
+    /// are left out.
     pub fn entries(&self) -> Vec<ToolEntry> {
         let mut out: Vec<ToolEntry> = BUILTIN_ADAPTERS
             .iter()
-            .filter(|b| !self.local.contains_key(b.tool))
+            .filter(|b| b.is_tool && !self.local.contains_key(b.tool))
             .map(ToolEntry::of_builtin)
             .collect();
-        out.extend(self.local.values().map(|a| ToolEntry::of(a)));
+        out.extend(
+            self.local
+                .values()
+                .filter(|a| a.is_tool())
+                .map(|a| ToolEntry::of(a)),
+        );
         out.sort_by(|a, b| a.tool.cmp(&b.tool));
         out
     }

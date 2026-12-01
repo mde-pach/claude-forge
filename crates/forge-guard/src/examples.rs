@@ -1,6 +1,6 @@
 //! A guard rule's examples (`examples` in its YAML): a `match` example gets one of the rule's
 //! decisions, a `no_match` example gets none, the rule alone, run in a directory holding the
-//! example's `files` (with the `python.pm` fact forge-detect reads from them).
+//! example's `files` (with the facts forge-detect reads from them: `python.pm`, `js.pm`).
 //!
 //! A rule that also has a `grep` target shares its examples with it: a string example that is
 //! file content (a JSON object, or text ending in a newline) is the grep target's, not a
@@ -11,7 +11,7 @@ use std::path::Path;
 use forge_core::examples::{ExampleResult, ExampleVerdict};
 use forge_packs::model::{Example, Rule, Target};
 
-use crate::{Decision, GuardCtx, GuardRule, GuardSet, JsPm, Outcome, PythonPm};
+use crate::{Decision, GuardCtx, GuardRule, GuardSet, Outcome};
 
 /// An example a guard decides on: its list, its place, the command, the files around it.
 type Case = (
@@ -51,17 +51,15 @@ fn cases(rule: &Rule) -> Vec<Case> {
         .collect()
 }
 
-/// The example project's `python.pm` and `js.pm`, from its files as forge-detect reads them.
-fn pm_facts(root: &Path, files: &[(String, String)]) -> (Option<PythonPm>, Option<JsPm>) {
+/// The example project's root facts, from its files as forge-detect reads them.
+fn root_facts(
+    root: &Path,
+    files: &[(String, String)],
+) -> std::collections::BTreeMap<String, String> {
     let listed: Vec<String> = files.iter().map(|(a, _)| a.clone()).collect();
-    let Ok(facts) = forge_detect::read_project_facts(root, &listed) else {
-        return (None, None);
-    };
-    let fact = |f: &str| facts.root.fact(f).map(str::to_owned);
-    (
-        fact(forge_detect::FACT_PYTHON_PM).and_then(|f| PythonPm::from_fact(&f)),
-        fact(forge_detect::FACT_JS_PM).and_then(|f| JsPm::from_fact(&f)),
-    )
+    forge_detect::read_project_facts(root, &listed)
+        .map(|f| f.root.facts)
+        .unwrap_or_default()
 }
 
 fn write(root: &Path, files: &[(String, String)]) -> std::io::Result<()> {
@@ -123,11 +121,9 @@ pub fn run(rule: &Rule) -> Vec<ExampleResult> {
                     why: format!("its files could not be written: {e}"),
                 },
                 Ok(root) => {
-                    let (py, js) = pm_facts(&root, &files);
                     let ctx = GuardCtx::new(root.clone(), root.clone())
                         .with_home(Some("/home/u".into()))
-                        .with_python_pm(py)
-                        .with_js_pm(js);
+                        .with_facts(root_facts(&root, &files));
                     let got = set.evaluate(&command, &ctx);
                     let caught = got != Outcome::None && decisions.contains(&got.decision());
                     let ok = match kind {

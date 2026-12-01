@@ -298,18 +298,24 @@ fn a_guard_check_takes_its_own_decision() {
     for (check, right, wrong) in [
         ("package-add", "ask", "deny"),
         ("ephemeral-exec", "ask", "deny"),
-        ("python-pm", "deny", "ask"),
+        ("package-manager\n    fact: python.pm", "deny", "ask"),
     ] {
         guard(check, right).unwrap_or_else(|e| panic!("{check} {right}: {e}"));
         let err = guard(check, wrong).unwrap_err();
         assert_eq!(err.kind, ErrorKind::Rule);
+        let name = check.lines().next().unwrap_or(check);
         assert!(
             err.message.contains(&format!(
-                "the {check} check's decision is {right}, not {wrong}"
+                "the {name} check's decision is {right}, not {wrong}"
             )),
             "{err}"
         );
     }
+    // package-manager names the fact naming the manager, and only it does
+    let err = guard("package-manager", "deny").unwrap_err();
+    assert!(err.message.contains("names its fact"), "{err}");
+    let err = guard("package-add\n    fact: js.pm", "ask").unwrap_err();
+    assert!(err.message.contains("names its fact"), "{err}");
 }
 
 #[test]

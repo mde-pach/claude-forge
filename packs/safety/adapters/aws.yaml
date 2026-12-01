@@ -1,0 +1,7 @@
+# The AWS CLI, for the guard (§9.7): Forge runs no operation of it; the options that take a value.
+
+tool: "aws"
+commands:
+  aws:
+    options:
+      value: [--profile, --region, --output, --endpoint-url, --query, --color, --ca-bundle, --cli-read-timeout, --cli-connect-timeout]

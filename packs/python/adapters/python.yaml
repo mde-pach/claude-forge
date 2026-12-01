@@ -5,3 +5,29 @@
 tool: "python"
 environment: python
 path_names: [python3, python]
+
+# The command line, for the guard (§9.7): an interpreter runs its script or module (`python -m
+# pip` is pip); run by a path, it is that environment's. `venv` and `virtualenv` create one.
+commands:
+  python:
+    versioned: true
+    environment: true
+    does: run
+    options:
+      value: [-W, -X, --check-hash-based-pycs]
+      module: [-m]
+      program: [-c, "-"]
+  pypy:
+    versioned: true
+    environment: true
+    does: run
+    options:
+      value: [-W, -X, --check-hash-based-pycs]
+      module: [-m]
+      program: [-c, "-"]
+  venv:
+    managed_by: python.pm
+    does: venv
+  virtualenv:
+    managed_by: python.pm
+    does: venv
