@@ -212,6 +212,28 @@ A check command calls Forge's builtins as shell functions named `forge_<name>` (
 
 A line of a check's output that starts with `forge:` is taken as a note for the person, never as a finding.
 
+**Builtin data.** A builtin's lists and tables (a tool's rules, config files, settings keys, message texts) are pack data, in the pack that owns the tool or framework: `<pack>/builtins/<name>.yaml`, a map. The built-in packs' files of one name are merged by top-level key (a key two packs give is an error; one key per tool: `cooldown.yaml`'s `npm` is `typescript/npm`'s), listed at build time; a project's `.forge/builtins/<name>.yaml` replaces the keys it gives (§5.6). A builtin whose data does not load writes a Forge failure note. The data, by name:
+
+| Data | Read by | Packs |
+|---|---|---|
+| `squawk` | `forge_squawk_*`, `forge_drizzle_squawk`: the blocking rules; whether a plain-SQL tool targets Postgres (`path`, `when` files, `lines`) | `sql` |
+| `sqlfluff` | `forge_sqlfluff`: where a project configures it | `sql` |
+| `alembic` | `forge_alembic_batch`: the operations SQLite cannot ALTER | `python/sqlalchemy/alembic` |
+| `condor` | `forge_condor`: the kinds that are code, the roles not scanned, the config tables, the names a framework calls, the kinds left to another rule's tool | `python` |
+| `uv_cooldown` | `forge_uv_cooldown`: the offer step whose `toml` keys it asks for and adds (`python/uv/setup`, `cooldown`) | `python/uv` |
+| `lock` | `forge_uv_lock`, `forge_js_lock <tool>`, `forge_lockfile_updated`, `forge_large_files`: each package manager's lock files, the one it creates, its manifest, its command; `rank`, `install`, `kept_by` | `python/uv`, `typescript/{npm,pnpm,yarn,bun}` |
+| `cooldown` | `forge_cooldown <pm>`: the setting (file, `format` npmrc / yaml / toml, key, unit, durations, text) and the first release that reads it (`version`: manifest, first, `required`, text) | `typescript/{npm,pnpm,yarn,bun}` |
+| `depcruise` | `forge_depcruise`: its config files, the root scripts' extensions | `typescript/dependency-cruiser` |
+| `gitleaks` | `forge_gitleaks`: Forge's gitleaks config | `secrets` |
+| `credential_files` | `forge_credential_files <@role>`: a config line giving a credential a literal value (`.npmrc`) | `typescript/npm` |
+| `artifacts`, `generated_edits` | `forge_artifacts`: the marker files; `forge_generated_edits`: the header pattern | `git` |
+| `docker`, `docker_installs` | the Dockerfile builtins: non-root images, secret names, the `.dockerignore` line; each package manager's install commands (`installs`, `except`, `unlocked`) | `docker`; `typescript/{npm,pnpm,yarn,bun}`, `python/{uv,pip}` |
+| `tflint`, `kubeconform`, `actionlint`, `openapi_sync` | Forge's tflint config and rulesets; kubeconform's schema locations; the actionlint configs and blocks kept; the OpenAPI client generators | `terraform`, `kubernetes/helm`, `github-actions`, `typescript/openapi` |
+| `ratchet` | `forge_ratchet`: config files by tool, pyproject tables, what loosens each tool (§10.5) | `python`, `python/pytest`, `typescript` |
+| `pytest` | `pytest_filterwarnings`, `forge_ratchet`, `forge apply`'s pytest setup: where pytest reads its settings (`config`: `file`, `section` or `table`, `always`), in its order | `python/pytest` |
+
+The dependency sections of a package.json the helpers read are the ecosystem data's (§5.3), and `forge_model_ids` reads `packs/ai-models/models.tsv`.
+
 ### 6.5 Examples
 
 An example is one of:
@@ -266,6 +288,7 @@ examples:
 - §6.2 targets, modes, prose files, tool stand-in: `crates/forge-check/tests/spec_check.rs`, `crates/forge-cli/tests/check.rs`, `crates/forge-check/tests/pack_examples.rs`; guard format: `crates/forge-packs/tests/schemas.rs::guard_targets_are_structural`, `crates/forge-guard/tests/corpus.rs`.
 - §6.3 refusals: `crates/forge-check/tests/spec_rules.rs`, `crates/forge-packs/tests/loading.rs::target_kind_checks`, `crates/forge-packs/src/validate.rs` (unit).
 - §6.2 behaviour (`history`, `once`): `crates/forge-hooks/src/behaviour.rs` (unit: limits and total, the gap, `unchanged`, calls by tool, command and file), `crates/forge-hooks/tests/spec_hooks.rs` (`a_run_of_reads_and_searches_of_code_without_serena_is_reminded_once`, `the_reminder_counts_three_of_a_kind_per_agent_and_is_quiet_two_minutes`, `a_project_disables_or_replaces_a_behaviour_rule`, `a_history_with_unchanged_starts_again_when_the_working_tree_changed`, `a_guard_target_given_once_refuses_the_first_matching_command_only`), `crates/forge-packs/tests/loading.rs::behaviour_rules_load_and_what_they_refuse`.
+- §6.4 builtin data: `crates/forge-packs/tests/builtin_data.rs` (every file parses, no key in two packs, a project's file replaces keys), the domain crates' examples.
 - §6.4 builtins: `crates/forge-cli/src/check.rs` (unit: every builtin the packs call is registered), `crates/forge-check/src/shell.rs` (unit), `crates/forge-check/src/builtins/mod.rs` (unit: an unregistered builtin is a note), `crates/forge-check/tests/spec_check.rs::builtin_protocol_accepts_and_notes`, `::self_attributed_findings_are_taken_as_they_are`.
 - §6.5 examples: `crates/forge-check/tests/pack_examples.rs`, `crates/forge-cli/tests/check.rs::check_examples`, `crates/forge-guard/tests/examples.rs`, the domain crates' `tests/examples.rs` and `tests/pack_examples.rs`.
 - §6.6 lints: `crates/forge-packs/tests/lints.rs`, `crates/forge-packs/tests/loading.rs::lints_on_a_local_pack`, `crates/forge-packs/src/lint.rs` (unit), `crates/forge-core/src/internals.rs` (unit).

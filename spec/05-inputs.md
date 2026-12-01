@@ -22,13 +22,14 @@ packs/<path>/                   (or .forge/packs/<path>/)
 ├── roles/<name>.yaml           optional: file role <name> (§15.4); role names are global
 ├── adapters/<tool>.yaml        optional: the tool adapter of <tool> (§16.2); tool names are global
 ├── offers/<name>.yaml          optional: offer id <path>/<name> (§3.5); its other files are the offers' templates
+├── builtins/<name>.yaml        optional, built-in packs: builtin data, the lists a builtin reads (§6.4)
 ├── test-blocks.yaml            optional, built-in packs: ast-grep rules cutting test files into tests (§9.4)
 ├── import-names.yaml           optional, built-in packs: Python distributions' import names (§10.4)
 ├── ecosystem.yaml              optional: what detection knows of the pack's ecosystem (§5.3, §5.4)
 └── <child>/                    optional child packs (a directory with a pack.yaml)
 ```
 
-`rules`, `init`, `capabilities`, `roles`, `adapters` and `offers` are reserved names; any other sub-directory must be a child pack. Other files are pack data the loader does not read: `test-blocks.yaml` holds ast-grep rules (YAML documents) with the ids `forge-test` (a test), `forge-test-scope` (what groups tests: a class, a `describe` call) and `forge-test-support` (fixtures, helpers, mocks); the test-edit comparisons use those of every built-in pack (`python/pytest`'s for Python, `typescript`'s for TypeScript and JavaScript). `import-names.yaml` maps a Python distribution to the modules it provides where they are not its name (`pyyaml: [yaml]`); the unresolved-import notes read those of every built-in pack (§10.4). `ecosystem.yaml` is detection's data (§5.3, §5.4), read before packs are selected: the built-in packs' (listed at build time) and the local packs' (`.forge/packs/**/ecosystem.yaml`). A pack's `id` equals its path in the tree, and each rule's `id` equals `<pack id>/<file name>`. A `context.md` file is refused: a pack's context is its `pack.yaml` `context:` list.
+`rules`, `init`, `capabilities`, `roles`, `adapters`, `offers` and `builtins` are reserved names; any other sub-directory must be a child pack. Other files are pack data the loader does not read: `test-blocks.yaml` holds ast-grep rules (YAML documents) with the ids `forge-test` (a test), `forge-test-scope` (what groups tests: a class, a `describe` call) and `forge-test-support` (fixtures, helpers, mocks); the test-edit comparisons use those of every built-in pack (`python/pytest`'s for Python, `typescript`'s for TypeScript and JavaScript). `import-names.yaml` maps a Python distribution to the modules it provides where they are not its name (`pyyaml: [yaml]`); the unresolved-import notes read those of every built-in pack (§10.4). `ecosystem.yaml` is detection's data (§5.3, §5.4), read before packs are selected: the built-in packs' (listed at build time) and the local packs' (`.forge/packs/**/ecosystem.yaml`). A pack's `id` equals its path in the tree, and each rule's `id` equals `<pack id>/<file name>`. A `context.md` file is refused: a pack's context is its `pack.yaml` `context:` list.
 
 ```yaml
 id: string                  # the pack's path in the tree: ^seg(/seg)*$, seg = ^[a-z][a-z0-9-]*$
@@ -193,7 +194,8 @@ docker:
 - `.forge/roles/<name>.yaml` holds standalone file roles (§15.4): one adds a role, or replaces the pack role of its name whether that pack is active or not. A local pack's role may not have a built-in role's name.
 - A local pack's `ecosystem.yaml` adds to the built-in ecosystem data (§5.3, §5.4): its facts, signals, dependency sources and locks join the built-in ones, and one with a built-in entry's rank replaces it; detection reads it whether the pack is active or not.
 - `.forge/adapters/<tool>.yaml` holds the project's tool adapters (§16.2): one adds a tool, or replaces the pack adapter of its name. A local pack's adapter may not have the name of a built-in or another local pack's adapter: `adapter <tool> is also <file>'s; replace an adapter in .forge/adapters/`.
-- Local packs, rules, capabilities, offers, roles and adapters are inputs, behind the permission `ask` on `Edit(.forge/**)` (§7.2). They are validated and linted as built-in ones are, by every command that loads packs.
+- `.forge/builtins/<name>.yaml` holds the project's builtin data (§6.4): each top-level key replaces the packs' key of that name, whole (Squawk's `blocking`, a package manager's `cooldown` or `lock`).
+- Local packs, rules, capabilities, offers, roles, adapters and builtin data are inputs, behind the permission `ask` on `Edit(.forge/**)` (§7.2). They are validated and linted as built-in ones are, by every command that loads packs.
 
 ### Tests
 

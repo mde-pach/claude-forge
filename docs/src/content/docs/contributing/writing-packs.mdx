@@ -27,6 +27,7 @@ packs/
 | `init/` | optional templates for `forge init` |
 | `capabilities/<name>.yaml` | one [capability](../../guide/capabilities/) each; its id is `<pack id>/<name>` — [schema](../../reference/schemas/#capability) |
 | `offers/<name>.yaml` | one setup offer `forge apply` makes the person each (SPECS §3.5); its id is `<pack id>/<name>`; the directory's other files are its templates |
+| `builtins/<name>.yaml` | builtin data: the lists and tables a builtin reads (a tool's rules, config files, settings), one top-level key per tool the pack owns (SPECS §6.4); a project replaces a key in `.forge/builtins/<name>.yaml` |
 | `<child>/` | sub-packs |
 
 ## Context
