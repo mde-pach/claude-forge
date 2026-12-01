@@ -141,6 +141,10 @@ pub fn uv_cooldown(run: &Run<'_>, _args: &[String]) -> Report {
     } else {
         ("pyproject.toml", "tool.uv")
     };
+    let settings = match uv_settings(run) {
+        Ok(s) => s,
+        Err(e) => return run.only_note(forge_core::NoteKind::ForgeFailure, e),
+    };
     let mut r = Report::default();
     let mut text = run.read(file).unwrap_or_default();
     let created =
@@ -148,7 +152,7 @@ pub fn uv_cooldown(run: &Run<'_>, _args: &[String]) -> Report {
     if created
         && file == "pyproject.toml"
         && run.check.mode == RunMode::Turn
-        && let Some(after) = with_uv_cooldown(&text)
+        && let Some(after) = with_uv_cooldown(&text, &settings)
         && std::fs::write(run.path(file), &after).is_ok()
     {
         text = after;
@@ -158,13 +162,17 @@ pub fn uv_cooldown(run: &Run<'_>, _args: &[String]) -> Report {
         ));
     }
     let min = run.opts.cooldown.as_secs();
-    let now = cooldown_problems(&text, file, section, min);
+    let required = settings
+        .iter()
+        .find(|(k, _)| k == "required-version")
+        .map_or("", |(_, v)| v.as_str());
+    let now = cooldown_problems(&text, file, section, min, required);
     let before = if run.all() {
         Vec::new()
     } else if run.changed().iter().any(|c| c == file) {
         // a file the change created had nothing before
         run.base(file)
-            .map(|b| cooldown_problems(&b, file, section, min))
+            .map(|b| cooldown_problems(&b, file, section, min, required))
             .unwrap_or_default()
     } else {
         now.clone()
@@ -177,24 +185,55 @@ pub fn uv_cooldown(run: &Run<'_>, _args: &[String]) -> Report {
     r
 }
 
-/// The settings `python/uv/exclude-newer` asks of a project, as Forge adds them.
-pub const UV_COOLDOWN: [(&str, &str); 2] = [
-    ("exclude-newer", "\"7 days\""),
-    ("required-version", "\">=0.9.17\""),
-];
+/// What `forge_uv_cooldown` reads (`packs/python/uv/builtins/uv_cooldown.yaml`): the offer step
+/// whose `toml` keys are the settings it asks of a project, as `forge apply` adds them.
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct UvCooldown {
+    offer: String,
+    step: String,
+}
 
-/// `pyproject.toml` with the `[tool.uv]` keys of [`UV_COOLDOWN`] it lacks: under its
-/// `[tool.uv]` header, else in a new table at the end. A value the project set is never
-/// changed. `None`: nothing to add, or a file it cannot read as TOML.
-pub fn with_uv_cooldown(text: &str) -> Option<String> {
+/// The settings `python/uv/exclude-newer` asks of a project (key, TOML value), as the offer the
+/// builtin data names adds them (one source: `python/uv/setup`'s step `cooldown`).
+fn uv_settings(run: &Run<'_>) -> Result<Vec<(String, String)>, String> {
+    let d: UvCooldown = forge_packs::builtin_data::read("uv_cooldown", Some(run.root()))?;
+    offer_toml_keys(&d.offer, &d.step)
+}
+
+/// The `toml.keys` of the step `step` of the built-in offer `offer` (§3.5), in order.
+pub fn offer_toml_keys(offer: &str, step: &str) -> Result<Vec<(String, String)>, String> {
+    let (pack, name) = offer
+        .rsplit_once('/')
+        .ok_or_else(|| format!("offer {offer}: not a built-in offer id"))?;
+    let file = format!("{pack}/offers/{name}.yaml");
+    let text = forge_packs::builtin_file(&file)
+        .ok_or_else(|| format!("offer {offer}: no packs/{file}"))?;
+    let doc = forge_packs::yaml::parse_strict(&String::from_utf8_lossy(text))
+        .map_err(|e| format!("packs/{file}: {e}"))?;
+    let keys = doc.value["steps"]
+        .as_array()
+        .and_then(|steps| steps.iter().find(|s| s["id"] == step))
+        .and_then(|s| s["toml"]["keys"].as_object())
+        .ok_or_else(|| format!("packs/{file}: no step {step} with toml keys"))?;
+    Ok(keys
+        .iter()
+        .map(|(k, v)| (k.clone(), v.as_str().unwrap_or_default().to_owned()))
+        .collect())
+}
+
+/// `pyproject.toml` with the `[tool.uv]` `settings` it lacks: under its `[tool.uv]` header,
+/// else in a new table at the end. A value the project set is never changed. `None`: nothing
+/// to add, or a file it cannot read as TOML.
+pub fn with_uv_cooldown(text: &str, settings: &[(String, String)]) -> Option<String> {
     let doc: toml::Table = text.parse().ok()?;
     let uv = doc
         .get("tool")
         .and_then(|t| t.get("uv"))
         .and_then(|u| u.as_table());
-    let missing: Vec<String> = UV_COOLDOWN
+    let missing: Vec<String> = settings
         .iter()
-        .filter(|(k, _)| uv.is_none_or(|u| !u.contains_key(*k)))
+        .filter(|(k, _)| uv.is_none_or(|u| !u.contains_key(k.as_str())))
         .map(|(k, v)| format!("{k} = {v}"))
         .collect();
     if missing.is_empty() {
@@ -285,6 +324,7 @@ fn cooldown_problems(
     file: &str,
     section: &str,
     min: u64,
+    required: &str,
 ) -> Vec<(&'static str, String)> {
     let shown = if section.is_empty() {
         "top level"
@@ -308,11 +348,14 @@ fn cooldown_problems(
     let lower = re(r"^[ \t]*(?:>=|==|~=|>)[ \t]*([0-9][0-9.]*)")
         .captures(&req)
         .map(|c| c[1].to_owned());
-    if lower.is_none_or(|m| !version_ge(&m, "0.9.17")) {
+    let wanted = re(r"([0-9][0-9.]*)")
+        .captures(required)
+        .map_or(String::new(), |c| c[1].to_owned());
+    if lower.is_none_or(|m| !version_ge(&m, &wanted)) {
         out.push((
             "required-version",
             format!(
-                "{file}: [{shown}] required-version is {}; set required-version = \">=0.9.17\" (older uv ignores a relative exclude-newer).",
+                "{file}: [{shown}] required-version is {}; set required-version = {required} (older uv ignores a relative exclude-newer).",
                 if req.is_empty() { "unset" } else { &req }
             ),
         ));
@@ -322,12 +365,20 @@ fn cooldown_problems(
 
 /// `forge_uv_lock`: uv.lock matches pyproject.toml, kept so as [`crate::lock::keep`] says.
 pub fn uv_lock(run: &Run<'_>, _args: &[String]) -> Report {
-    crate::lock::keep(run, &crate::lock::UV)
+    match crate::lock::of(run, "uv") {
+        Ok(l) => crate::lock::keep(run, &l),
+        Err(e) => run.only_note(forge_core::NoteKind::ForgeFailure, e),
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::with_uv_cooldown;
+    use super::{offer_toml_keys, with_uv_cooldown as with};
+
+    fn with_uv_cooldown(text: &str) -> Option<String> {
+        let settings = offer_toml_keys("python/uv/setup", "cooldown").expect("the uv offer");
+        with(text, &settings)
+    }
 
     #[test]
     fn the_uv_cooldown_is_added_where_missing() {

@@ -19,6 +19,9 @@
 //!   decides what condor reports at all.
 //! - Unused imports are left to ruff's F401 when the run also runs `python/lint` and ruff can
 //!   lint (one finding, not two); otherwise condor's count.
+//! - What is Python's here is builtin data (`packs/python/builtins/condor.yaml`, §6.4): the
+//!   kinds that are code, the roles not scanned, the config tables, the names a framework calls
+//!   (`pytest_*`), the kinds left to another rule's tool.
 //! - A Python library (the `python/library` facts: a published package) is used from outside:
 //!   only its private names and unused imports count.
 //! - The project's own `[tool.condor]` or `[tool.vulture]` applies: condor reads it from
@@ -42,30 +45,34 @@ use forge_packs::model::Ecosystem;
 use crate::Run;
 use crate::util::{last_line, re};
 
-/// The rule that lints with ruff, whose F401 reports unused imports.
-pub const RUFF_LINT_RULE: &str = "python/lint";
-
 /// What the agent reads after a finding of code left unused.
 pub const UNUSED_HINT: &str = "use it where the request needs it, otherwise remove it. If it is used dynamically (a framework hook, an entry point), ask the user.";
 
-/// The kinds of condor (0.2.0, 0.3.0) that are code; `whitelist_entry` (a whitelist line naming
-/// nothing) is the project's own file.
-const KINDS: &[&str] = &[
-    "function",
-    "class",
-    "method",
-    "property",
-    "attribute",
-    "variable",
-    "import",
-    "unreachable_code",
-];
+/// condor's builtin data (`packs/python/builtins/condor.yaml`).
+#[derive(Debug, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CondorData {
+    /// The kinds of condor that are code.
+    kinds: Vec<String>,
+    /// The file roles condor does not scan.
+    excluded_roles: Vec<String>,
+    /// The pyproject.toml tables condor reads its config from (dotted), the first that has a
+    /// key giving it.
+    config_tables: Vec<String>,
+    /// Function name prefixes a framework calls by name: their findings are dropped.
+    called_by_name: Vec<String>,
+    /// Kinds another rule's tool reports when the run also runs that rule and the tool can.
+    left_to: Vec<LeftTo>,
+}
 
-/// The file roles condor does not scan: installed dependencies and Python environments.
-const EXCLUDED_ROLES: &[&str] = &[
-    forge_check::scope::INSTALLED_DEPENDENCIES,
-    "python-environments",
-];
+#[derive(Debug, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct LeftTo {
+    rule: String,
+    tool: String,
+    op: String,
+    kinds: Vec<String>,
+}
 
 /// condor's exclude patterns (absolute, fnmatch: `*` spans `/`) for the role patterns `globs`
 /// in the tree at `r`: anchored at the tree, a leading `**/` at any depth. Exclusions are left
@@ -149,15 +156,17 @@ struct Config {
 }
 
 impl Config {
-    fn read(root: &Path) -> Config {
+    fn read(root: &Path, tables: &[String]) -> Config {
         let text = std::fs::read_to_string(root.join("pyproject.toml")).unwrap_or_default();
         let Ok(doc) = text.parse::<toml::Table>() else {
             return Config::default();
         };
-        let tool = doc.get("tool").and_then(|t| t.as_table());
-        let tables: Vec<&toml::Table> = ["condor", "vulture"]
+        let tables: Vec<&toml::Table> = tables
             .iter()
-            .filter_map(|n| tool.and_then(|t| t.get(*n)).and_then(|t| t.as_table()))
+            .filter_map(|n| {
+                n.split('.')
+                    .try_fold(&doc, |t, k| t.get(k).and_then(|v| v.as_table()))
+            })
             .collect();
         let key = |k: &str| tables.iter().find_map(|t| t.get(k));
         let list = |v: Option<&toml::Value>| -> Vec<String> {
@@ -177,7 +186,7 @@ impl Config {
     }
 
     /// condor's arguments for the tree at `root` (its absolute path), `roles` the
-    /// [`EXCLUDED_ROLES`]' patterns.
+    /// excluded roles' patterns.
     fn args(&self, root: &Path, roles: &[String]) -> Vec<String> {
         let r = root.display().to_string();
         let mut exclude = self.exclude.clone();
@@ -263,12 +272,13 @@ pub fn unparsed(stderr: &str, root: &Path) -> Vec<String> {
 }
 
 /// condor on the tree at `root`; `Err`: why it could not tell (for the person).
-fn scan(run: &Run<'_>, root: &Path) -> Result<Scan, (NoteKind, String)> {
-    let roles: Vec<String> = EXCLUDED_ROLES
+fn scan(run: &Run<'_>, data: &CondorData, root: &Path) -> Result<Scan, (NoteKind, String)> {
+    let roles: Vec<String> = data
+        .excluded_roles
         .iter()
         .flat_map(|r| run.check.roles.patterns(r).iter().cloned())
         .collect();
-    let args = Config::read(root).args(root, &roles);
+    let args = Config::read(root, &data.config_tables).args(root, &roles);
     match run.opts.tools.run(root, root, "condor", "dead-code", &args) {
         ToolRun::Missing(why) => Err((NoteKind::MissingTool, skipped(&why))),
         ToolRun::Unsupported(why) => Err((NoteKind::NotEnforced, why)),
@@ -374,12 +384,16 @@ fn in_dir(path: &str, dir: &str) -> bool {
 
 /// `forge_condor`.
 pub fn condor(run: &Run<'_>, _args: &[String]) -> Report {
+    let data: CondorData = match run.data("condor") {
+        Ok(d) => d,
+        Err(r) => return r,
+    };
     let mut r = Report::default();
     let root = run.root().to_path_buf();
     let note = |r: &mut Report, (kind, text): (NoteKind, String)| {
         r.notes.push(run.note(kind, text));
     };
-    let now = match scan(run, &root) {
+    let now = match scan(run, &data, &root) {
         Ok(s) => s,
         Err(n) => {
             note(&mut r, n);
@@ -435,7 +449,7 @@ pub fn condor(run: &Run<'_>, _args: &[String]) -> Report {
             );
             return r;
         }
-        let base = match scan(run, &dest) {
+        let base = match scan(run, &data, &dest) {
             Ok(s) => s,
             Err((kind, why)) => {
                 note(
@@ -474,18 +488,24 @@ pub fn condor(run: &Run<'_>, _args: &[String]) -> Report {
         let source = std::fs::read_to_string(root.join(&h.path)).unwrap_or_default();
         h.nested = in_class_body(&source, h.line);
     }
-    // ruff's F401 reports unused imports when the run lints with it: not twice
-    let ruff_imports = run.check.checks.iter().any(|c| c == RUFF_LINT_RULE)
-        && run.opts.tools.available(&root, &root, "ruff", "lint");
-    hits.retain(|h| !(ruff_imports && h.kind == "import"));
+    // another rule's tool reports them when the run also runs it (ruff's F401): not twice
+    for l in &data.left_to {
+        if run.check.checks.iter().any(|c| *c == l.rule)
+            && run.opts.tools.available(&root, &root, &l.tool, &l.op)
+        {
+            hits.retain(|h| !l.kinds.contains(&h.kind));
+        }
+    }
     let libraries = library_dirs(run);
     let in_library = |h: &Hit| libraries.iter().any(|d| in_dir(&h.path, d));
     let (blocking, advice): (Vec<Hit>, Vec<Hit>) = hits
         .into_iter()
-        .filter(|h| KINDS.contains(&h.kind.as_str()))
+        .filter(|h| data.kinds.contains(&h.kind))
         .filter(|h| run.check.in_scope(&h.path) && !forge_detect::facts::is_vendored(&h.path))
-        // pytest calls its hooks by name (conftest.py, plugins)
-        .filter(|h| !(h.kind == "function" && h.name.starts_with("pytest_")))
+        // a framework calls them by name (pytest's hooks)
+        .filter(|h| {
+            !(h.kind == "function" && data.called_by_name.iter().any(|p| h.name.starts_with(p)))
+        })
         // a library's public names are used from outside
         .filter(|h| !in_library(h) || h.blocks(true))
         .partition(|h| h.blocks(in_library(h)));

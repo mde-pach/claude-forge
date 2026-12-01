@@ -1,0 +1,6 @@
+# What forge_uv_cooldown reads (python/uv/exclude-newer, §6.4): the offer step whose `toml` keys
+# are the settings it asks of a project and adds to a pyproject.toml the turn created, as
+# `forge apply` adds them (one source). A project's .forge/builtins/uv_cooldown.yaml replaces a
+# key.
+offer: python/uv/setup
+step: cooldown

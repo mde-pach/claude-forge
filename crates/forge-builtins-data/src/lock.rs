@@ -1,79 +1,48 @@
 //! Derived lock files kept in sync with their manifest (§10.5): uv's `uv.lock` (`forge_uv_lock`)
-//! and the JavaScript package managers' locks (`forge_js_lock <npm|pnpm|yarn|bun>`).
+//! and the JavaScript package managers' locks (`forge_js_lock <tool>`), as the builtin data
+//! `lock` describes each tool's.
 
 use forge_check::builtins::{RunMode, ToolRun};
 use forge_core::{Finding, NoteKind, Report};
 
 use crate::Run;
 
-/// A package manager's lock: the files it may be, the manifest it is derived from, and the
-/// command that writes it (for the agent and the person).
+/// A package manager's lock (builtin data `lock`, by tool: `packs/python/uv/builtins/lock.yaml`,
+/// `packs/typescript/npm/builtins/lock.yaml`, …): the files it may be, the manifest it is
+/// derived from, and the command that writes it (for the agent and the person).
+#[derive(Debug, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Lock {
-    pub tool: &'static str,
+    #[serde(skip)]
+    pub tool: String,
     /// Its possible names, the one the tool reads first where several exist.
-    pub files: &'static [&'static str],
+    pub files: Vec<String>,
     /// The name the tool creates.
-    pub default: &'static str,
-    pub manifest: &'static str,
-    pub command: &'static str,
+    pub default: String,
+    pub manifest: String,
+    pub command: String,
 }
 
-pub const UV: Lock = Lock {
-    tool: "uv",
-    files: &["uv.lock"],
-    default: "uv.lock",
-    manifest: "pyproject.toml",
-    command: "uv lock",
-};
-
-/// The lock of a JavaScript package manager.
-pub fn js(pm: &str) -> Option<Lock> {
-    Some(match pm {
-        "npm" => Lock {
-            tool: "npm",
-            // npm writes npm-shrinkwrap.json where there is one
-            files: &["npm-shrinkwrap.json", "package-lock.json"],
-            default: "package-lock.json",
-            manifest: "package.json",
-            command: "npm install --package-lock-only",
-        },
-        "pnpm" => Lock {
-            tool: "pnpm",
-            files: &["pnpm-lock.yaml"],
-            default: "pnpm-lock.yaml",
-            manifest: "package.json",
-            command: "pnpm install --lockfile-only",
-        },
-        "yarn" => Lock {
-            tool: "yarn",
-            files: &["yarn.lock"],
-            default: "yarn.lock",
-            manifest: "package.json",
-            command: "yarn install --mode=update-lockfile",
-        },
-        "bun" => Lock {
-            tool: "bun",
-            files: &["bun.lock", "bun.lockb"],
-            default: "bun.lock",
-            manifest: "package.json",
-            command: "bun install --lockfile-only",
-        },
-        _ => return None,
-    })
+/// The lock of `tool`, from the builtin data `lock`; Err: a note's text.
+pub fn of(run: &Run<'_>, tool: &str) -> Result<Lock, String> {
+    match forge_packs::builtin_data::entry::<Lock>("lock", tool, Some(run.root()))? {
+        Some(mut l) => {
+            l.tool = tool.to_owned();
+            Ok(l)
+        }
+        None => Err(format!(
+            "forge_js_lock: no lock of {tool:?} in the builtin data (builtins/lock.yaml)"
+        )),
+    }
 }
 
 /// `forge_js_lock <pm>`: the package manager's lock matches the package.json files, kept so as
 /// [`keep`] says.
 pub(crate) fn js_lock(run: &Run<'_>, args: &[String]) -> Report {
-    match args.first().and_then(|pm| js(pm)) {
-        Some(l) => keep(run, &l),
-        None => run.only_note(
-            NoteKind::ForgeFailure,
-            format!(
-                "forge_js_lock needs npm, pnpm, yarn or bun, not {:?}",
-                args.first().map(String::as_str).unwrap_or("")
-            ),
-        ),
+    let tool = args.first().map(String::as_str).unwrap_or("");
+    match of(run, tool) {
+        Ok(l) => keep(run, &l),
+        Err(e) => run.only_note(NoteKind::ForgeFailure, e),
     }
 }
 
@@ -101,7 +70,7 @@ pub(crate) fn keep(run: &Run<'_>, l: &Lock) -> Report {
     let root = run.root();
     let changed = |f: &str| run.changed().iter().any(|c| c == f);
     let now = l.files.iter().find(|f| run.exists(f));
-    let lock = *now.unwrap_or(&l.default);
+    let lock = now.unwrap_or(&l.default);
     let ci = run.all() || run.check.mode == RunMode::Since;
     if !ci {
         let before = l.files.iter().any(|f| {
@@ -121,7 +90,7 @@ pub(crate) fn keep(run: &Run<'_>, l: &Lock) -> Report {
         )));
         return r;
     }
-    match run.opts.tools.run(root, root, l.tool, "lock-check", &[]) {
+    match run.opts.tools.run(root, root, &l.tool, "lock-check", &[]) {
         ToolRun::Ran(o) if o.status == 0 => return r,
         ToolRun::Ran(_) => {}
         ToolRun::Missing(why) => {
@@ -142,7 +111,7 @@ pub(crate) fn keep(run: &Run<'_>, l: &Lock) -> Report {
         r.findings.push(run.finding(stale));
         return r;
     }
-    match run.opts.tools.run(root, root, l.tool, "lock", &[]) {
+    match run.opts.tools.run(root, root, &l.tool, "lock", &[]) {
         ToolRun::Ran(o) if o.status == 0 => {
             let text = format!("{lock} was updated to match {}.", l.manifest);
             if run.check.mode == RunMode::Changed {

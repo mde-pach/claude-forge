@@ -1,0 +1,6 @@
+# What forge_sqlfluff reads (§6.4): where a project configures sqlfluff, which it runs only
+# there. A project's .forge/builtins/sqlfluff.yaml replaces a key.
+configured:
+  - {exists: [.sqlfluff]}
+  - {files: [pyproject.toml], line: '^\[tool\.sqlfluff(\]|\.)'}
+  - {files: [setup.cfg, tox.ini], line: '^\[sqlfluff(\]|:)'}

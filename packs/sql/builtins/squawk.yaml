@@ -1,0 +1,34 @@
+# What Forge's Squawk builtins read (forge_squawk_files, forge_squawk_role,
+# forge_squawk_alembic, forge_drizzle_squawk; §6.4). A project's .forge/builtins/squawk.yaml
+# replaces a key.
+
+# Squawk's rules whose findings break the running version of the application during a deploy;
+# Squawk's other advice is not enforced.
+blocking:
+  - renaming-column
+  - renaming-table
+  - changing-column-type
+  - adding-required-field
+  - adding-not-nullable-field
+  - ban-drop-database
+
+# Whether the plain-SQL migration tool that owns a file targets Postgres (Squawk lints Postgres
+# only), from literal config only; the first entry that applies decides: a file below `path`
+# does; where a `when` file exists, the file does when a line of its `lines` files matches.
+# Otherwise the database URL decides.
+postgres:
+  # Supabase
+  - path: "supabase/migrations/"
+  # Flyway
+  - when: [flyway.conf, conf/flyway.conf, flyway.toml]
+    lines:
+      - {files: [flyway.conf, conf/flyway.conf], line: '^[ \t]*flyway\.url[ \t]*=[ \t]*jdbc:postgresql:'}
+      - {files: [flyway.toml], line: '^[ \t]*url[ \t]*=[ \t]*["'']jdbc:postgresql:'}
+  # Sqitch
+  - when: [sqitch.plan]
+    lines:
+      - {files: [sqitch.conf], line: '^[ \t]*engine[ \t]*=[ \t]*pg[ \t]*$'}
+  # Atlas
+  - when: [atlas.hcl]
+    lines:
+      - {files: [atlas.hcl], line: '^[ \t]*(url|dev)[ \t]*=[ \t]*"(postgres(ql)?://|docker://postgres)'}

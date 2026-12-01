@@ -9,23 +9,28 @@ use forge_core::{NoteKind, Report};
 
 use crate::Run;
 use crate::ToolRun;
+use crate::ctx::FileTest;
 use crate::util::{basename, dirname, join, last_line, re};
 
 // ---- sqlfluff
 
-/// `forge_sqlfluff [file...]`: when the project configures sqlfluff (.sqlfluff, [tool.sqlfluff]
-/// in pyproject.toml, [sqlfluff] in setup.cfg or tox.ini), the project's sqlfluff lint on the
-/// given .sql files (the whole project with `--all`).
+/// sqlfluff's builtin data (`packs/sql/builtins/sqlfluff.yaml`).
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Sqlfluff {
+    /// Where the project configures it (.sqlfluff, [tool.sqlfluff] in pyproject.toml, …).
+    configured: Vec<FileTest>,
+}
+
+/// `forge_sqlfluff [file...]`: when the project configures sqlfluff (builtin data `sqlfluff`:
+/// `configured`), the project's sqlfluff lint on the given .sql files (the whole project with
+/// `--all`).
 pub fn sqlfluff(run: &Run<'_>, args: &[String]) -> Report {
-    let configured = run.exists(".sqlfluff")
-        || run.read("pyproject.toml").is_some_and(|t| {
-            t.lines()
-                .any(|l| re(r"^\[tool\.sqlfluff(\]|\.)").is_match(l))
-        })
-        || ["setup.cfg", "tox.ini"].iter().any(|f| {
-            run.read(f)
-                .is_some_and(|t| t.lines().any(|l| re(r"^\[sqlfluff(\]|:)").is_match(l)))
-        });
+    let data: Sqlfluff = match run.data("sqlfluff") {
+        Ok(d) => d,
+        Err(r) => return r,
+    };
+    let configured = run.any_holds(&data.configured);
     if !configured {
         return Report::default();
     }
@@ -93,16 +98,33 @@ pub fn sqlfluff(run: &Run<'_>, args: &[String]) -> Report {
 
 // ---- Squawk
 
-/// Squawk's rules whose findings break the running version of the application during a deploy;
-/// Squawk's other advice is not enforced.
-const SQUAWK_BLOCKING: &[&str] = &[
-    "renaming-column",
-    "renaming-table",
-    "changing-column-type",
-    "adding-required-field",
-    "adding-not-nullable-field",
-    "ban-drop-database",
-];
+/// Squawk's builtin data (`packs/sql/builtins/squawk.yaml`).
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SquawkData {
+    /// Squawk's rules whose findings break the running version of the application during a
+    /// deploy; Squawk's other advice is not enforced.
+    blocking: Vec<String>,
+    /// How the plain-SQL migration tool that owns a file says it targets Postgres.
+    postgres: Vec<Postgres>,
+}
+
+/// One migration tool's say on whether a file targets Postgres: a file below `path` does; where
+/// one of `when` exists, the file does when one of `lines` holds.
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Postgres {
+    #[serde(default)]
+    path: Option<String>,
+    #[serde(default)]
+    when: Vec<String>,
+    #[serde(default)]
+    lines: Vec<FileTest>,
+}
+
+fn squawk_data(run: &Run<'_>) -> Result<SquawkData, String> {
+    forge_packs::builtin_data::read("squawk", Some(run.root()))
+}
 
 /// What Squawk lints: repository files, or SQL reported as one path.
 enum SquawkInput<'a> {
@@ -124,6 +146,7 @@ struct SquawkHit {
 /// comments are made plain comments of the same length, run from the copies' directory so the
 /// reported paths are the repository's. Err: why it could not run (for the person).
 fn squawk(run: &Run<'_>, input: SquawkInput<'_>) -> Result<Vec<SquawkHit>, String> {
+    let data = squawk_data(run)?;
     let cmd = run.opts.tools.pinned("squawk")?;
     let dir = tempfile::tempdir().map_err(|e| format!("squawk could not run ({e})"))?;
     let src = dir.path().join("src");
@@ -176,7 +199,7 @@ fn squawk(run: &Run<'_>, input: SquawkInput<'_>) -> Result<Vec<SquawkHit>, Strin
     Ok(text
         .lines()
         .filter_map(|l| line_re.captures(l))
-        .filter(|c| SQUAWK_BLOCKING.contains(&&c[5]))
+        .filter(|c| data.blocking.iter().any(|b| *b == c[5]))
         .map(|c| SquawkHit {
             path: c[1].to_owned(),
             line: c[2].parse::<u32>().unwrap_or(0) + 1,
@@ -225,35 +248,16 @@ pub fn squawk_files(run: &Run<'_>, args: &[String]) -> Report {
 }
 
 /// `forge_sql_postgres <file>`: the plain-SQL migration tool that owns the file targets
-/// Postgres (Squawk lints Postgres only), from literal config only.
-fn sql_postgres(run: &Run<'_>, file: &str) -> bool {
-    if file.starts_with("supabase/migrations/") {
-        return true;
-    }
-    if run.exists("flyway.conf") || run.exists("conf/flyway.conf") || run.exists("flyway.toml") {
-        let conf = run.read("flyway.conf").unwrap_or_default()
-            + &run.read("conf/flyway.conf").unwrap_or_default();
-        if conf
-            .lines()
-            .any(|l| re(r"^[ \t]*flyway\.url[ \t]*=[ \t]*jdbc:postgresql:").is_match(l))
-        {
+/// Postgres (Squawk lints Postgres only), from literal config only (builtin data `squawk`:
+/// `postgres`), else the database URL.
+fn sql_postgres(run: &Run<'_>, data: &SquawkData, file: &str) -> bool {
+    for p in &data.postgres {
+        if p.path.as_deref().is_some_and(|d| file.starts_with(d)) {
             return true;
         }
-        return run.read("flyway.toml").is_some_and(|t| {
-            t.lines()
-                .any(|l| re(r#"^[ \t]*url[ \t]*=[ \t]*["']jdbc:postgresql:"#).is_match(l))
-        });
-    }
-    if run.exists("sqitch.plan") {
-        return run.read("sqitch.conf").is_some_and(|t| {
-            t.lines()
-                .any(|l| re(r"^[ \t]*engine[ \t]*=[ \t]*pg[ \t]*$").is_match(l))
-        });
-    }
-    if let Some(atlas) = run.read("atlas.hcl") {
-        return atlas.lines().any(|l| {
-            re(r#"^[ \t]*(url|dev)[ \t]*=[ \t]*"(postgres(ql)?://|docker://postgres)"#).is_match(l)
-        });
+        if p.when.iter().any(|f| run.exists(f)) {
+            return run.any_holds(&p.lines);
+        }
     }
     let url = run.db_url();
     url.starts_with("postgres://") || url.starts_with("postgresql://")
@@ -272,9 +276,13 @@ pub fn squawk_role(run: &Run<'_>, args: &[String]) -> Report {
         all.sort();
         files.extend(all.pop());
     }
+    let data = match squawk_data(run) {
+        Ok(d) => d,
+        Err(e) => return run.only_note(NoteKind::ForgeFailure, e),
+    };
     let files: Vec<String> = files
         .into_iter()
-        .filter(|f| run.exists(f) && run.role(role, f) && sql_postgres(run, f))
+        .filter(|f| run.exists(f) && run.role(role, f) && sql_postgres(run, &data, f))
         .collect();
     squawk_on(run, &files)
 }
@@ -462,6 +470,15 @@ fn indent_of(line: &str) -> usize {
     line.len() - line.trim_start_matches([' ', '\t']).len()
 }
 
+/// Alembic's builtin data (`packs/python/sqlalchemy/alembic/builtins/alembic.yaml`).
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Alembic {
+    /// The `op` operations SQLite cannot run as ALTER TABLE: they go through
+    /// op.batch_alter_table().
+    sqlite_batch: Vec<String>,
+}
+
 /// `forge_alembic_batch`: on a project that runs its migrations on SQLite too, operations
 /// SQLite cannot run as ALTER TABLE go through op.batch_alter_table(). Operations under an
 /// `if` on the dialect are left alone.
@@ -470,9 +487,12 @@ pub fn alembic_batch(run: &Run<'_>, _args: &[String]) -> Report {
     if !alembic_sqlite(run) {
         return r;
     }
-    let op_re = re(
-        r"(?:^|[^A-Za-z0-9_.])op\.(alter_column|drop_column|create_foreign_key|drop_constraint|create_unique_constraint|create_check_constraint|create_primary_key)\(",
-    );
+    let data: Alembic = match run.data("alembic") {
+        Ok(d) => d,
+        Err(r) => return r,
+    };
+    let ops: Vec<String> = data.sqlite_batch.iter().map(|o| regex::escape(o)).collect();
+    let op_re = re(&format!(r"(?:^|[^A-Za-z0-9_.])op\.({})\(", ops.join("|")));
     for f in alembic_targets(run) {
         let Some(text) = run.read(&f) else { continue };
         let mut skip: Option<usize> = None;

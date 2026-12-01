@@ -1,0 +1,12 @@
+# What forge_alembic_batch reads (§6.4). A project's .forge/builtins/alembic.yaml replaces a key.
+
+# The Alembic operations SQLite cannot run as ALTER TABLE: on a project that runs its migrations
+# on SQLite too, they go through op.batch_alter_table().
+sqlite_batch:
+  - alter_column
+  - drop_column
+  - create_foreign_key
+  - drop_constraint
+  - create_unique_constraint
+  - create_check_constraint
+  - create_primary_key

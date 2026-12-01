@@ -9,10 +9,11 @@
 //!
 //! A pack's id is its directory path; its directory holds `pack.yaml`, `rules/<name>.yaml`
 //! (the rule id is `<pack id>/<name>`), `capabilities/<name>.yaml`, `roles/<name>.yaml` (file
-//! roles, §15.4: names are global), `adapters/<tool>.yaml` (tool adapters, §16: [`adapter`])
-//! and an optional `init/`. `rules`, `init`, `capabilities`, `roles` and `adapters` are
-//! reserved; any other sub-directory is a child pack (with a pack.yaml, at its parent's level)
-//! or empty. A user-level pack has no `detect`.
+//! roles, §15.4: names are global), `adapters/<tool>.yaml` (tool adapters, §16: [`adapter`]),
+//! `builtins/<name>.yaml` (builtin data, §6.4: [`builtin_data`]) and an optional `init/`.
+//! `rules`, `init`, `capabilities`, `roles`, `adapters`, `offers` and `builtins` are reserved;
+//! any other sub-directory is a child pack (with a pack.yaml, at its parent's level) or empty.
+//! A user-level pack has no `detect`.
 //!
 //! Local packs add to the built-in ones: a local pack id may not be a built-in pack's id
 //! (an error), and a local pack may require built-in packs. Local rules keep their
@@ -25,6 +26,7 @@
 //! lints ([`lint`]); a cache directory, when given, keeps the parsed trees ([`cache`]).
 
 pub mod adapter;
+pub mod builtin_data;
 pub mod cache;
 pub mod cli;
 pub mod ecosystem;

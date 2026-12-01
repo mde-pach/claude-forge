@@ -23,6 +23,7 @@ pub const RESERVED: &[&str] = &[
     "roles",
     "adapters",
     "offers",
+    "builtins",
 ];
 
 /// What loading one tree gives: packs in load order (each parent before its children,
