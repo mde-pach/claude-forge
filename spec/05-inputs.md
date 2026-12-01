@@ -23,10 +23,11 @@ packs/<path>/                   (or .forge/packs/<path>/)
 ├── adapters/<tool>.yaml        optional: the tool adapter of <tool> (§16.2); tool names are global
 ├── test-blocks.yaml            optional, built-in packs: ast-grep rules cutting test files into tests (§9.4)
 ├── import-names.yaml           optional, built-in packs: Python distributions' import names (§10.4)
+├── ecosystem.yaml              optional: what detection knows of the pack's ecosystem (§5.3, §5.4)
 └── <child>/                    optional child packs (a directory with a pack.yaml)
 ```
 
-`rules`, `init`, `capabilities`, `roles` and `adapters` are reserved names; any other sub-directory must be a child pack. Other files are pack data the loader does not read: `test-blocks.yaml` holds ast-grep rules (YAML documents) with the ids `forge-test` (a test), `forge-test-scope` (what groups tests: a class, a `describe` call) and `forge-test-support` (fixtures, helpers, mocks); the test-edit comparisons use those of every built-in pack (`python/pytest`'s for Python, `typescript`'s for TypeScript and JavaScript). `import-names.yaml` maps a Python distribution to the modules it provides where they are not its name (`pyyaml: [yaml]`); the unresolved-import notes read those of every built-in pack (§10.4). A pack's `id` equals its path in the tree, and each rule's `id` equals `<pack id>/<file name>`. A `context.md` file is refused: a pack's context is its `pack.yaml` `context:` list.
+`rules`, `init`, `capabilities`, `roles` and `adapters` are reserved names; any other sub-directory must be a child pack. Other files are pack data the loader does not read: `test-blocks.yaml` holds ast-grep rules (YAML documents) with the ids `forge-test` (a test), `forge-test-scope` (what groups tests: a class, a `describe` call) and `forge-test-support` (fixtures, helpers, mocks); the test-edit comparisons use those of every built-in pack (`python/pytest`'s for Python, `typescript`'s for TypeScript and JavaScript). `import-names.yaml` maps a Python distribution to the modules it provides where they are not its name (`pyyaml: [yaml]`); the unresolved-import notes read those of every built-in pack (§10.4). `ecosystem.yaml` is detection's data (§5.3, §5.4), read before packs are selected: the built-in packs' (listed at build time) and the local packs' (`.forge/packs/**/ecosystem.yaml`). A pack's `id` equals its path in the tree, and each rule's `id` equals `<pack id>/<file name>`. A `context.md` file is refused: a pack's context is its `pack.yaml` `context:` list.
 
 ```yaml
 id: string                  # the pack's path in the tree: ^seg(/seg)*$, seg = ^[a-z][a-z0-9-]*$
@@ -73,18 +74,58 @@ A root pack is active when it is detected; a child pack is active when its paren
 | `facts_any` | A named fact (§5.4) has one of the values. |
 
 - **What detection reads.** The file list is git's: tracked files and untracked files that are not ignored (`git ls-files --cached --others --exclude-standard`), so ignored directories never count. A glob's wildcards (`*`, `**`, `?`) behave as a shell's (`ls *`): they never step into a hidden directory (a name starting with `.`: `.forge/`, `.claude/`, `.devcontainer/`) nor into installed dependencies, an environment or someone else's code left unignored (a directory whose name followed by `/` matches the role `vendored`, §15.4: `node_modules`, `venv`, `virtualenv`, `site-packages`, `dist-packages`, `vendor`, `vendored`, `_vendor`, `third_party`, `third-party`, `__pycache__`, `*.egg-info`), and never name a hidden file. A glob reaches one only by naming it as a segment of its own: `.github/workflows/*.yml` reaches `.github/`, `.env.*` reaches `.env.local`, while `**/compose*.yaml` reaches neither `.forge/rules/compose-ports.yaml` nor `venv/lib/…/compose.yaml`, and `**/Dockerfile` does not reach `.devcontainer/Dockerfile`. `build/`, `dist/` and `env/` stay reachable: they can hold the project's own config (`build/package/Dockerfile`). This holds for `files_any`, `content_any`, `yaml_keys` and `sources_any`, and for the `files` of a context item's or a capability's `when`. A copy in the outside mirror (`_outside/<absolute path>`, §8.6) is judged by its file name alone: the rules follow the agent wherever it writes, a hidden directory included (`/tmp/.x/probe.py`). `content_any` and `yaml_keys` read file contents only for packs that use them, and only files of at most 1 MiB.
-- **Dependencies.** npm: `package.json` `dependencies`, `devDependencies`, `optionalDependencies`, `peerDependencies`, and the package manager it pins (`packageManager`, else `devEngines.packageManager`) as a dependency at that version. PyPI: `pyproject.toml` `[project] dependencies`, `optional-dependencies`, `[dependency-groups]`, `[tool.uv] dev-dependencies`, Poetry's dependency tables; `requirements*.txt` at the top level and `requirements/*.txt`; `Pipfile`. Versions are resolved from the root's lock files (npm: `bun.lock`, `pnpm-lock.yaml`, `yarn.lock`, `package-lock.json`; PyPI: `uv.lock`, `poetry.lock`, `pdm.lock`, `Pipfile.lock`), else the lowest declared version. Ranges use npm semver syntax; a version that cannot be read (`workspace:*`, a URL) satisfies every range.
-- **Libraries.** A Python library is a `[project]` with a `name` and a `[build-system]`, no `scripts` or `gui-scripts`, no `manage.py`, no `Private ::` classifier, and evidence of publishing (classifiers, or CI that uploads to PyPI). An npm library is a named, non-private package that exports an API (`exports`, or `main`/`module` with `types`/`typings`/`files`) and is published (`publishConfig`, or CI that publishes to npm). CI evidence is read from `.github/workflows/*.y*ml` and `.gitlab-ci.yml` (`pypa/gh-action-pypi-publish`, `uv|poetry|hatch|flit|pdm publish`, `twine upload`; `npm|pnpm|bun publish`, `yarn [npm] publish`, `changesets/action`, `semantic-release`, `JS-DevTools/npm-publish`) and from `.changeset/config.json`.
-- **Sources.** A file counts for `sources_any` when no directory on its path is `.git` or one of the role `non-sources` (§15.4: `vendored`'s, and `.venv`, `.env`, `env`, `build`, `dist`, `.tox`, `.nox`, `.eggs`, `.mypy_cache`), it is not under `.forge/` or `.claude/`, and it is not a generated protobuf module (`*_pb2.py`, `*_pb2_grpc.py`). It detects a project by its own source files when it has no packaging file (plain scripts).
+- **Ecosystem data.** What detection reads of manifests, locks, workspaces, libraries and package managers is the packs' `ecosystem.yaml`, not Forge's code; Forge holds the evaluators and the format readers (PEP 508 requirements, requirements files, npm ranges, Poetry/Pipenv constraints, a pinned package manager; the lock formats `toml-packages`, `pipfile-lock`, `bun-lock`, `pnpm-lock`, `yarn-lock`, `npm-lock`). Order across packs is a `rank` (lower first); two entries of one kind with one rank are an error (`<file>: another signal of <fact> has this rank`), except that a local pack's entry with a built-in entry's rank replaces it. Ecosystems are `npm` and `pypi`.
+
+```yaml
+# packs/python/poetry/ecosystem.yaml
+signals:
+  python.pm:
+    - {rank: 20, value: poetry, in: [package, root], any: [{file: poetry.lock}]}
+    - {rank: 50, value: poetry, any: [{declares: poetry}]}
+dependencies:
+  - rank: 30
+    name: poetry
+    ecosystem: pypi
+    files: pyproject.toml            # globs over the package's files; a plain name is read from disk
+    format: toml                     # toml | json | text
+    strict: true                     # at the root, a file that does not parse is an error
+    read:
+      - {key: tool.poetry.dependencies, form: constraints, skip: [python]}
+      - {key: "tool.poetry.group.*.dependencies", form: constraints, skip: [python]}
+locks:
+  - {rank: 20, ecosystem: pypi, lock: poetry.lock, reader: toml-packages}
+```
+
+  `dependencies` are read in rank order; a file's entries in order, the last declaration of a name winning; across files and sources the first declaration stays, unless the source `replaces` (`forms`: `requirements`, `requirements-file`, `ranges`, `constraints`, `pin`: the package manager pinned, the last found, also a dependency at its version). `locks` resolve versions in rank order, the first lock that has a package winning. `workspaces: {packages, skip, members: [{file, json|toml|yaml: key, exclude, default}]}`, `libraries: [{ecosystem, file, all: [test]}]` (a test: `key` present, `is`, `equals`, `nonempty`, `item_matches`; `files`; `published`; `not`, `any`, `all`), `publish: [{ecosystem, ci, matches, files}]`.
+- **Dependencies.** npm: `package.json` `dependencies`, `devDependencies`, `optionalDependencies`, `peerDependencies`, and the package manager it pins (`packageManager`, else `devEngines.packageManager`) as a dependency at that version (`typescript`). PyPI: `pyproject.toml` `[project] dependencies`, `optional-dependencies`, `[dependency-groups]` (`python`), `[tool.uv] dev-dependencies` (`python/uv`), Poetry's dependency tables (`python/poetry`); `requirements*.txt` at the top level and `requirements/*.txt` (`python/pip`); `Pipfile` (`python/pipenv`). Versions are resolved from the root's lock files (npm: `bun.lock`, `pnpm-lock.yaml`, `yarn.lock`, `package-lock.json`; PyPI: `uv.lock`, `poetry.lock`, `pdm.lock`, `Pipfile.lock`: each manager's pack), else the lowest declared version. Ranges use npm semver syntax; a version that cannot be read (`workspace:*`, a URL) satisfies every range.
+- **Libraries.** A Python library is a `[project]` with a `name` and a `[build-system]`, no `scripts` or `gui-scripts`, no `manage.py`, no `Private ::` classifier, and evidence of publishing (classifiers, or CI that uploads to PyPI). An npm library is a named, non-private package that exports an API (`exports`, or `main`/`module` with `types`/`typings`/`files`) and is published (`publishConfig`, or CI that publishes to npm). CI evidence is read from `.github/workflows/*.y*ml` and `.gitlab-ci.yml` (`pypa/gh-action-pypi-publish`, `uv|poetry|hatch|flit|pdm publish`, `twine upload`; `npm|pnpm|bun publish`, `yarn [npm] publish`, `changesets/action`, `semantic-release`, `JS-DevTools/npm-publish`) and from `.changeset/config.json` (`release`). The tests are `libraries` of `python` and `typescript`.
+- **Sources.** A file counts for `sources_any` when no directory on its path is `.git` or one of the role `non-sources` (§15.4: `vendored`'s, and `.venv`, `.env`, `env`, `build`, `dist`, `.tox`, `.nox`, `.eggs`, `.mypy_cache`), it is not under `.forge/` or `.claude/`, and it is not one of the role `generated-sources` (`python-generated`: protobuf's `*_pb2.py`, `*_pb2_grpc.py` and their stubs). It detects a project by its own source files when it has no packaging file (plain scripts).
 - **`forge.yaml`.** `packs.add` activates a pack and its ancestors; `requires` activates the required pack and its ancestors; `packs.remove` deactivates a pack, its whole subtree, and every pack that requires a removed pack. An unknown pack, or a user-level pack in `packs.add`, is a warning.
-- **Workspaces.** The workspace packages of a monorepo are the directories holding a `package.json` or `pyproject.toml` matched by `pnpm-workspace.yaml` `packages`, `package.json` `workspaces` (array, or `{packages}`), `[tool.uv.workspace] members`, or `lerna.json` `packages` (default `packages/*`), minus `!` patterns and uv's `exclude`. Without a declaration there are none. Directories under `node_modules` or with characters outside `[A-Za-z0-9._@+/-]` are not read. The root and each package are judged on their own dependencies, files and facts; versions are never merged across packages. A pack is detected when it is detected at the root or in one package; `files_any` globs match relative to each package, and the root's files are those outside every package.
+- **Workspaces.** The workspace packages of a monorepo are the directories holding a `package.json` or `pyproject.toml` (`workspaces.packages`) matched by `pnpm-workspace.yaml` `packages`, `package.json` `workspaces` (array, or `{packages}`), `[tool.uv.workspace] members`, or `lerna.json` `packages` (default `packages/*`), minus `!` patterns and uv's `exclude` (`workspaces.members`). Without a declaration there are none. Directories under `node_modules` (`workspaces.skip`) or with characters outside `[A-Za-z0-9._@+/-]` are not read. The root and each package are judged on their own dependencies, files and facts; versions are never merged across packages. A pack is detected when it is detected at the root or in one package; `files_any` globs match relative to each package, and the root's files are those outside every package.
 - **Where rules apply.** A pack detected only in some workspace packages (not at the root, not added in `forge.yaml`, not required) applies to those packages: its ast-grep and grep rules are scoped to them, and its rules file gets `paths:` frontmatter (§7.1). Its guard, permission and sandbox entries apply to the whole repository. A check runs at the root when its pack is detected there and the root configures the audited tools it needs, else in each package that has its pack and configures them; `forge status` shows `(in <dirs>)`.
 
 ### 5.4 Facts and context items
 
-Facts are named values read from the repository's files, the same on every machine. Each place (the root, each workspace package) has its own.
+Facts are named values read from the repository's files, the same on every machine. Each place (the root, each workspace package) has its own. A fact is ecosystem data (§5.3): an `ecosystem.yaml` declares it (`facts: {<name>: {description, otherwise}}`) and packs give it signals; its value is the first signal that holds, by rank, else `otherwise`. Its values (what `detect.facts_any`, `when.facts` and an adapter's `session_path` may name) are `otherwise` and its signals' values. A local pack may declare facts and add signals; its packs and capabilities are checked against the repository's facts.
 
-**`python.pm`**, first match wins:
+```yaml
+signals:
+  js.yarn:
+    - rank: 10
+      value: berry
+      facts: {js.pm: yarn}           # facts declared before this one hold
+      in: [package, root]            # where the conditions look, in order (default: package)
+      any:                           # one holds (none: always)
+        - {file: .yarnrc.yml}        # the file exists; with toml|json|yaml: <key> ("": it parses) and is: string|list|table|null, the key is there; with regex, its text matches
+        - {pin: yarn, version: ">=2"}   # the first place pinning yarn pins a version in range
+    - {rank: 20, value: classic, facts: {js.pm: yarn}}
+  js.pm:
+    - {rank: 10, pinned: true, in: [package, root]}   # the pinned manager, when it is a value of the fact
+```
+
+Other conditions: `files: [glob]` (the package's own files; with `regex`, one whose text matches), `declares: <source>` (the named dependency source declares a dependency there). The built-in facts:
+
+**`python.pm`** (`python`; signals of `python/uv`, `python/poetry`, `python/pdm`, `python/pipenv`, `python/pip`), first match wins:
 
 | Files | Fact |
 |---|---|
@@ -101,11 +142,11 @@ Facts are named values read from the repository's files, the same on every machi
 
 uv is the package manager only once it has left its mark (`uv.lock`, or its settings): a `pyproject.toml` that only declares the project is any installer's (`pip install -e .`), and its packs and rules are not uv's.
 
-**`python.requirements`**: how the place's requirements files (`requirements*.txt`, `requirements/*.txt`) write their package entries: `pinned` when each file with an entry pins every one to an exact version (`name==1.2.3`; URL and VCS references count as pinned; options, includes and comments are not entries), `unpinned` when an entry is a bare name or a range, `none` when there is no entry.
+**`python.requirements`** (`python/pip`): how the place's requirements files (`requirements*.txt`, `requirements/*.txt`) write their package entries: `pinned` when each file with an entry pins every one to an exact version (`name==1.2.3`; URL and VCS references count as pinned; options, includes and comments are not entries), `unpinned` when an entry is a bare name or a range, `none` when there is no entry.
 
-**`js.pm`**: the package manager pinned by `packageManager` or `devEngines.packageManager` (the package's, then the root's); else the lock file (`bun.lock`/`bun.lockb` → `bun`, `pnpm-lock.yaml` → `pnpm`, `yarn.lock` → `yarn`, `package-lock.json`/`npm-shrinkwrap.json` → `npm`, in this order; the package's directory, then the root); else the package manager's config (`pnpm-workspace.yaml` → `pnpm`, `.yarnrc.yml` → `yarn`); else `npm` when there is a `package.json`; else `none`. The package-manager packs (`typescript/npm`, `typescript/pnpm`, `typescript/yarn`, `typescript/bun`) are detected by it, so exactly one is active.
+**`js.pm`** (`typescript`; signals of `typescript/npm`, `typescript/pnpm`, `typescript/yarn`, `typescript/bun`): the package manager pinned by `packageManager` or `devEngines.packageManager` (the package's, then the root's); else the lock file (`bun.lock`/`bun.lockb` → `bun`, `pnpm-lock.yaml` → `pnpm`, `yarn.lock` → `yarn`, `package-lock.json`/`npm-shrinkwrap.json` → `npm`, in this order; the package's directory, then the root); else the package manager's config (`pnpm-workspace.yaml` → `pnpm`, `.yarnrc.yml` → `yarn`); else `npm` when there is a `package.json`; else `none`. The package-manager packs (`typescript/npm`, `typescript/pnpm`, `typescript/yarn`, `typescript/bun`) are detected by it, so exactly one is active.
 
-**`js.yarn`**: where `js.pm` is `yarn`, `berry` (Yarn 2 and later: a `.yarnrc.yml` in the package's directory or the root, or a pinned Yarn 2 or later), else `classic`; `none` for another package manager. `typescript/yarn` is detected by `js.yarn: berry`: Yarn 1 projects have no package-manager pack.
+**`js.yarn`** (`typescript`; signals of `typescript/yarn`): where `js.pm` is `yarn`, `berry` (Yarn 2 and later: a `.yarnrc.yml` in the package's directory or the root, or a pinned Yarn 2 or later), else `classic`; `none` for another package manager. `typescript/yarn` is detected by `js.yarn: berry`: Yarn 1 projects have no package-manager pack.
 
 **Context items.** Each active pack's `context` items are rendered into its rules file (§7.1), in pack-id order:
 
@@ -148,6 +189,7 @@ docker:
 - `.forge/rules/<name>.yaml` holds standalone rules. A local rule whose `id` equals an active pack rule's `id` replaces it entirely. A local rule is kept when its pack is active or is not a known pack at all; one for a known pack that is not active is ignored, with the warning `<file>: pack "<pack>" is not active here; rule <id> is ignored`.
 - `.forge/capabilities/<name>.yaml` holds standalone capabilities, which replace and add to the packs' as local rules do (§20.1).
 - `.forge/roles/<name>.yaml` holds standalone file roles (§15.4): one adds a role, or replaces the pack role of its name whether that pack is active or not. A local pack's role may not have a built-in role's name.
+- A local pack's `ecosystem.yaml` adds to the built-in ecosystem data (§5.3, §5.4): its facts, signals, dependency sources and locks join the built-in ones, and one with a built-in entry's rank replaces it; detection reads it whether the pack is active or not.
 - `.forge/adapters/<tool>.yaml` holds the project's tool adapters (§16.2): one adds a tool, or replaces the pack adapter of its name. A local pack's adapter may not have the name of a built-in or another local pack's adapter: `adapter <tool> is also <file>'s; replace an adapter in .forge/adapters/`.
 - Local packs, rules, capabilities, roles and adapters are inputs, behind the permission `ask` on `Edit(.forge/**)` (§7.2). They are validated and linted as built-in ones are, by every command that loads packs.
 
@@ -159,5 +201,6 @@ docker:
 - Adapter files in packs and `.forge/adapters/`: `crates/forge-packs/tests/adapters.rs`.
 - Detection kinds, dependencies, `forge.yaml` add/remove and its warnings, workspaces, libraries and publishing evidence, vendored directories, wildcards never reaching hidden or environment directories: `crates/forge-detect/tests/spec_inputs.rs` (`wildcards_never_reach_hidden_or_environment_directories`), `crates/forge-detect/src/facts.rs` (unit, `wildcards_reach_hidden_and_vendored_directories_only_by_name`); `crates/forge-detect/src/*.rs` (unit); the generator samples in `crates/forge-cli/tests/apply.rs`.
 - `forge.yaml` validation, local packs' context, `tool_off`: `crates/forge-cli/tests/spec_cli.rs`.
-- `python.pm`, `python.requirements`, `js.pm` and `js.yarn`: `crates/forge-detect/src/pm.rs::python_pm_table`, `::js_pm_cases`, `::yarn_lines` (unit); `crates/forge-detect/tests/spec_inputs.rs::package_manager_facts`, `::one_package_manager_pack_follows_js_pm`.
+- `python.pm`, `python.requirements`, `js.pm` and `js.yarn`: `crates/forge-detect/src/signals.rs::python_pm_table`, `::requirements_entries`, `::js_pm_cases`, `::the_package_lock_comes_before_the_root_lock`, `::yarn_lines` (unit); `crates/forge-detect/tests/spec_inputs.rs::package_manager_facts`, `::one_package_manager_pack_follows_js_pm`.
+- Ecosystem data: `crates/forge-packs/src/ecosystem.rs` (unit: the built-in facts and values, ranks, a local entry replacing one); `crates/forge-detect/tests/spec_inputs.rs::a_local_pack_adds_and_replaces_ecosystem_data`; `crates/forge-packs/tests/loading.rs::context_is_pack_yaml_only` (a local pack's facts, a local fact); `crates/forge-detect/src/locks.rs::every_named_reader_exists` (unit).
 - Context items and `when`: `crates/forge-render/tests/context.rs`, `crates/forge-render/tests/builtin_context.rs`.

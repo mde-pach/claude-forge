@@ -110,6 +110,8 @@ A rule never hard-codes where a tool keeps its files. `scope.files`, `when_chang
 
 A check never runs a tool's command line itself: it asks the tool's adapter for an operation, `forge_do <tool> <operation> {files}` (SPECS §16). The adapter is a file of the pack that owns the tool, `adapters/<tool>.yaml`: the version ranges and each range's arguments, where the tool comes from, where a project configures it and how a `tool` target audits it. A project adds or replaces an adapter in `.forge/adapters/`; a pinned release stays Forge's (§17).
 
+What detection knows of an ecosystem is the pack's `ecosystem.yaml` (SPECS §5.3, §5.4): the facts it declares (`python.pm`) and the signals that set them (`uv.lock` → `uv`), where a package declares dependencies, which lock files resolve versions and with which reader, workspace declarations, what makes a library, Compose's non-dependency images, Testcontainers' modules. Entries from several packs are ordered by `rank`; a new package manager is a new pack with its own signals at a rank between the others'. A local pack's `ecosystem.yaml` adds to the built-in data, and replaces an entry of the same rank. A rule that keeps a derived file in sync after an edit (a lock) says how with `after_edit` (SPECS §8.7).
+
 
 ## Asking the types engine: code questions
 

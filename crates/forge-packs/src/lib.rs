@@ -26,6 +26,7 @@
 
 pub mod adapter;
 pub mod cache;
+pub mod ecosystem;
 mod error;
 pub mod glob;
 pub mod lint;
@@ -301,6 +302,7 @@ pub fn load(repo: Option<&Path>, opts: Options) -> Result<PackSet, LoadError> {
         set.packs.insert(id, pack);
     }
     check_requires(&set.packs, pack_file_shown)?;
+    check_local_facts(&set.packs, &local.capabilities, repo)?;
     if let Some((c, unknown)) = local.capabilities.iter().find_map(|c| {
         c.when
             .iter()
@@ -321,6 +323,42 @@ pub fn load(repo: Option<&Path>, opts: Options) -> Result<PackSet, LoadError> {
     check_audited(&set, &adapters)?;
     set.findings.extend(set_lints(&set));
     Ok(set)
+}
+
+/// The local packs' and capabilities' facts name facts the repository's ecosystem data
+/// declares (its local packs' `ecosystem.yaml` included), and their values.
+fn check_local_facts(
+    packs: &IndexMap<String, Pack>,
+    caps: &[Capability],
+    repo: &Path,
+) -> Result<(), LoadError> {
+    let local = packs.values().filter(|p| p.source == PackSource::Local);
+    if local.clone().next().is_none() && caps.is_empty() {
+        return Ok(());
+    }
+    let vocab = ecosystem::of(repo)?.fact_values();
+    for p in local {
+        validate::pack_facts(p, &vocab).map_err(|message| LoadError {
+            file: pack_file_shown(p),
+            kind: ErrorKind::Schema,
+            message,
+        })?;
+        for c in &p.capabilities {
+            validate::validate_capability(c, Some(&vocab)).map_err(|message| LoadError {
+                file: c.file.clone(),
+                kind: ErrorKind::Schema,
+                message,
+            })?;
+        }
+    }
+    for c in caps {
+        validate::validate_capability(c, Some(&vocab)).map_err(|message| LoadError {
+            file: c.file.clone(),
+            kind: ErrorKind::Schema,
+            message,
+        })?;
+    }
+    Ok(())
 }
 
 /// Every `tool` target names an adapter that audits (§11, §16): a pack's, or the project's.

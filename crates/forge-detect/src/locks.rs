@@ -1,50 +1,47 @@
 //! Resolved versions from the lock files at the repository root: they resolve the versions
-//! of the root and of every workspace package. Each reader returns name → version for the
-//! packages the lock resolves at top level; a lock that does not parse resolves nothing.
+//! of the root and of every workspace package. Which files, in which order, is data (`locks:`
+//! in the packs' `ecosystem.yaml`); the readers are here because these formats need real
+//! parsing. Each returns name → version for the packages the lock resolves at top level; a
+//! lock that does not parse resolves nothing.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
+use forge_packs::ecosystem::Data;
+use forge_packs::model::Ecosystem;
 use serde_json::Value;
 
 use crate::deps::{Deps, norm_py, parse_toml};
 
 type Reader = fn(&str) -> Deps;
 
-/// npm versions: `bun.lock`, `pnpm-lock.yaml`, `yarn.lock`, `package-lock.json` (the first
-/// that has a package wins).
-pub fn npm_versions(repo: &Path) -> Deps {
-    let mut out = Deps::new();
-    let read = |f: &str| std::fs::read_to_string(repo.join(f)).ok();
-    let sources: [(&str, Reader); 4] = [
-        ("bun.lock", bun_lock),
-        ("pnpm-lock.yaml", pnpm_lock),
-        ("yarn.lock", yarn_lock),
-        ("package-lock.json", package_lock),
-    ];
-    for (file, reader) in sources {
-        if let Some(text) = read(file) {
-            for (k, v) in reader(&text) {
-                out.entry(k).or_insert(v);
-            }
-        }
-    }
-    out
+/// The reader of a name (`locks[].reader` in the ecosystem data).
+pub fn reader(name: &str) -> Option<Reader> {
+    Some(match name {
+        "toml-packages" => toml_packages,
+        "pipfile-lock" => pipfile_lock,
+        "bun-lock" => bun_lock,
+        "pnpm-lock" => pnpm_lock,
+        "yarn-lock" => yarn_lock,
+        "npm-lock" => package_lock,
+        _ => return None,
+    })
 }
 
-/// PyPI versions (normalised names): `uv.lock`, `poetry.lock`, `pdm.lock`, `Pipfile.lock`.
-pub fn pypi_versions(repo: &Path) -> Deps {
-    let mut out = Deps::new();
-    let read = |f: &str| std::fs::read_to_string(repo.join(f)).ok();
-    for file in ["uv.lock", "poetry.lock", "pdm.lock"] {
-        if let Some(text) = read(file) {
-            for (k, v) in toml_packages(&text) {
-                out.entry(k).or_insert(v);
-            }
-        }
-    }
-    if let Some(text) = read("Pipfile.lock") {
-        for (k, v) in pipfile_lock(&text) {
-            out.entry(k).or_insert(v);
+/// Versions by ecosystem from the root's lock files (`locks:` in the ecosystem data): each in
+/// rank order, the first that resolves a package wins.
+pub fn locked(repo: &Path, data: &Data) -> BTreeMap<Ecosystem, Deps> {
+    let mut out: BTreeMap<Ecosystem, Deps> = BTreeMap::new();
+    for l in &data.locks {
+        let (Some(read), Ok(text)) = (
+            reader(&l.reader),
+            std::fs::read_to_string(repo.join(&l.path)),
+        ) else {
+            continue;
+        };
+        let into = out.entry(l.ecosystem).or_default();
+        for (k, v) in read(&text) {
+            into.entry(k).or_insert(v);
         }
     }
     out
@@ -261,5 +258,13 @@ mod tests {
             pipfile_lock(r#"{"default": {"requests": {"version": "==2.31.0"}}}"#),
             Deps::from([("requests".into(), "2.31.0".into())])
         );
+    }
+
+    /// Every reader the ecosystem data may name exists.
+    #[test]
+    fn every_named_reader_exists() {
+        for name in forge_packs::ecosystem::LOCK_READERS {
+            assert!(reader(name).is_some(), "{name}");
+        }
     }
 }

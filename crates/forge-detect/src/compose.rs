@@ -3,50 +3,16 @@
 //!
 //! A third-party service is one the project runs from someone else's image (`image:` and no
 //! `build:`) that its code depends on: a database, a broker, a cache. A reverse proxy, an admin
-//! UI or an observability stack also runs from an image, but no test needs it:
-//! [`is_non_dependency_image`] is the one list of those, and `forge.yaml`
-//! `docker.compose.not-dependencies` names a project's own.
+//! UI or an observability stack also runs from an image, but no test needs it: the ecosystem
+//! data's `compose.not_dependencies` (`packs/docker/compose/ecosystem.yaml`) lists those, and
+//! `forge.yaml` `docker.compose.not-dependencies` names a project's own. Testcontainers' modules
+//! and the languages whose tests use it are `testcontainers:` there
+//! (`packs/testcontainers/ecosystem.yaml`).
 
 use std::path::Path;
 
+use forge_packs::ecosystem::{Image, TestLanguage};
 use serde_json::Value;
-
-use crate::deps::{norm_py, npm_deps, parse_toml, pipfile_deps, pyproject_deps, requirements_deps};
-
-/// Images that run beside an application without being one of its dependencies, by repository
-/// name (the last path segment, or the whole path for images whose last segment says nothing,
-/// such as `jaegertracing/all-in-one`): reverse proxies, admin UIs, observability.
-pub const NON_DEPENDENCY_IMAGES: &[&str] = &[
-    // reverse proxies and load balancers
-    "nginx",
-    "nginx-unprivileged",
-    "openresty",
-    "traefik",
-    "caddy",
-    "haproxy",
-    "envoy",
-    // admin UIs
-    "adminer",
-    "pgadmin",
-    "pgadmin4",
-    "kafka-ui",
-    "phpmyadmin",
-    "mongo-express",
-    "redis-commander",
-    "redisinsight",
-    // observability
-    "grafana",
-    "prometheus",
-    "jaegertracing/all-in-one",
-    "jaeger",
-    "otel-collector",
-    "opentelemetry-collector",
-    "opentelemetry-collector-contrib",
-    "loki",
-    "promtail",
-    "tempo",
-    "zipkin",
-];
 
 /// An image's repository: no registry host, tag or digest (`ghcr.io/acme/db:1@sha256:…` →
 /// `acme/db`), lower case.
@@ -70,14 +36,22 @@ pub fn image_repository(image: &str) -> String {
     repo.to_lowercase()
 }
 
-/// Whether an image is one of [`NON_DEPENDENCY_IMAGES`]: its repository's last segment, or its
-/// whole repository, is listed.
-pub fn is_non_dependency_image(image: &str) -> bool {
+/// Whether an image matches an entry: its repository's last segment, or its whole repository,
+/// is the entry's name (and the reference contains its `contains`).
+pub fn image_matches(entry: &Image, image: &str) -> bool {
     let repo = image_repository(image);
     let last = repo.rsplit('/').next().unwrap_or(&repo);
-    NON_DEPENDENCY_IMAGES
+    (entry.name() == last || entry.name() == repo)
+        && entry.contains().is_none_or(|c| image.contains(c))
+}
+
+/// Whether an image runs beside an application without being one of its dependencies.
+pub fn is_non_dependency_image(image: &str) -> bool {
+    forge_packs::ecosystem::builtin()
+        .compose
+        .not_dependencies
         .iter()
-        .any(|n| *n == last || *n == repo)
+        .any(|n| image_matches(n, image))
 }
 
 /// A compose service that runs a third party's image.
@@ -174,117 +148,66 @@ fn parse_yaml(text: &str) -> Result<Value, String> {
     Ok(docs.into_iter().next().map_or(Value::Null, json))
 }
 
-/// A language whose tests can use Testcontainers.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TestLanguage {
-    Python,
-    TypeScript,
+/// The languages whose tests can use Testcontainers, in order.
+pub fn test_languages() -> &'static [TestLanguage] {
+    &forge_packs::ecosystem::builtin().testcontainers.languages
 }
 
-impl TestLanguage {
-    pub fn parse(s: &str) -> Option<TestLanguage> {
-        match s {
-            "python" => Some(TestLanguage::Python),
-            "typescript" => Some(TestLanguage::TypeScript),
-            _ => None,
-        }
+/// Whether a dependency name is one of the language's Testcontainers packages (`@scope/*`: a
+/// package of that scope).
+fn is_testcontainers(lang: &TestLanguage, name: &str) -> bool {
+    lang.declares.iter().any(|d| match d.strip_suffix('*') {
+        Some(prefix) if prefix.ends_with('/') => name.starts_with(prefix),
+        _ => *d == name,
+    })
+}
+
+/// Whether `path` is a manifest of the language's ecosystem (a dependency source's file, in
+/// any directory).
+pub fn is_manifest(path: &str, lang: &TestLanguage) -> bool {
+    crate::deps::manifest_ecosystem(path) == Some(lang.ecosystem)
+}
+
+/// Whether a manifest's text (`path`: its path, any directory) declares Testcontainers for
+/// `lang`.
+pub fn declares_testcontainers(path: &str, text: &str, lang: &TestLanguage) -> bool {
+    if !is_manifest(path, lang) {
+        return false;
     }
-
-    /// The Testcontainers package as the language's registry names it.
-    pub fn package(self) -> &'static str {
-        match self {
-            TestLanguage::Python => "testcontainers (PyPI)",
-            TestLanguage::TypeScript => "testcontainers or @testcontainers/* (npm)",
-        }
-    }
-}
-
-/// Whether a declared npm package is Testcontainers: `testcontainers` or a module of the
-/// `@testcontainers` scope.
-pub fn is_testcontainers_npm(name: &str) -> bool {
-    name == "testcontainers" || name.starts_with("@testcontainers/")
-}
-
-/// Whether a manifest's text (by file name: `pyproject.toml`, `requirements*.txt`, `Pipfile`,
-/// `package.json`) declares Testcontainers for `lang`.
-pub fn declares_testcontainers(file_name: &str, text: &str, lang: TestLanguage) -> bool {
-    match lang {
-        TestLanguage::Python => {
-            let deps = if file_name == "pyproject.toml" || file_name == "Pipfile" {
-                let Ok(t) = parse_toml(text) else {
-                    return false;
-                };
-                if file_name == "Pipfile" {
-                    pipfile_deps(&t)
-                } else {
-                    pyproject_deps(&t)
-                }
-            } else if file_name.ends_with(".txt") {
-                requirements_deps(text)
-            } else {
-                return false;
-            };
-            deps.contains_key(&norm_py("testcontainers"))
-        }
-        TestLanguage::TypeScript => {
-            file_name == "package.json"
-                && serde_json::from_str::<Value>(text)
-                    .is_ok_and(|p| npm_deps(&p).keys().any(|k| is_testcontainers_npm(k)))
-        }
-    }
-}
-
-/// Whether a source file's text imports Testcontainers (`import testcontainers`, `from
-/// testcontainers.postgres import …`; `from "testcontainers"`, `"@testcontainers/postgresql"`,
-/// `require("testcontainers")`, `import("…")`).
-pub fn imports_testcontainers(text: &str, lang: TestLanguage) -> bool {
-    use std::sync::LazyLock;
-    static PY: LazyLock<regex::Regex> = LazyLock::new(|| {
-        regex::Regex::new(r"(?m)^\s*(from\s+testcontainers(\.|\s)|import\s+testcontainers\b)")
-            .expect("regex")
-    });
-    static TS: LazyLock<regex::Regex> = LazyLock::new(|| {
-        regex::Regex::new(
-            r#"(\bfrom\s*|\brequire\s*\(\s*|\bimport\s*\(\s*|^\s*import\s+)["'](testcontainers|@testcontainers/[^"']+)["']"#,
-        )
-        .expect("regex")
-    });
-    match lang {
-        TestLanguage::Python => PY.is_match(text),
-        TestLanguage::TypeScript => text.lines().any(|l| TS.is_match(l)),
-    }
-}
-
-/// Whether a file is a JS/TS test runner's setup file (vitest's `setupFiles`, jest's
-/// `setupFilesAfterEach`, bun's `preload` by their usual names): where a suite starts what every
-/// test shares.
-pub fn is_ts_test_setup(path: &str) -> bool {
-    let base = path.rsplit('/').next().unwrap_or(path);
-    let Some((stem, ext)) = base.split_once('.') else {
+    let data = forge_packs::ecosystem::builtin();
+    let name = path.rsplit('/').next().unwrap_or(path);
+    // the source's files are relative to a package: the path's tail that one of them reads
+    let rel = path
+        .match_indices('/')
+        .map(|(i, _)| &path[i + 1..])
+        .chain(std::iter::once(path))
+        .find(|p| data.dependencies.iter().any(|s| crate::deps::reads(s, p)))
+        .unwrap_or(name);
+    let Some(doc) = crate::deps::parse_manifest(rel, text) else {
         return false;
     };
-    let ext = ext.rsplit('.').next().unwrap_or(ext);
-    if !matches!(ext, "ts" | "mts" | "cts" | "tsx" | "js" | "mjs" | "cjs") {
+    crate::deps::declared_with(data, rel, &doc)
+        .keys()
+        .any(|k| is_testcontainers(lang, k))
+}
+
+/// Whether a source file's text imports Testcontainers in `lang` (its `imports` expression,
+/// line by line when it says so).
+pub fn imports_testcontainers(text: &str, lang: &TestLanguage) -> bool {
+    let Ok(re) = regex::Regex::new(&lang.imports) else {
         return false;
+    };
+    if lang.by_line {
+        text.lines().any(|l| re.is_match(l))
+    } else {
+        re.is_match(text)
     }
-    let in_test_dir = path
-        .split('/')
-        .any(|d| matches!(d, "test" | "tests" | "__tests__" | "spec"));
-    matches!(stem, "vitest" | "jest") && base.contains(".setup.")
-        || matches!(
-            stem,
-            "setupTests" | "setup-tests" | "globalSetup" | "global-setup"
-        )
-        || stem == "setup" && in_test_dir
 }
 
 /// The Compose files Docker Compose reads by default, at a directory's top level.
-pub const COMPOSE_FILES: &[&str] = &[
-    "compose.yaml",
-    "compose.yml",
-    "docker-compose.yaml",
-    "docker-compose.yml",
-];
+pub fn compose_files() -> &'static [String] {
+    &forge_packs::ecosystem::builtin().compose.files
+}
 
 /// An image reference's name: its repository's last segment (`docker.io/bitnami/postgresql:17`
 /// → `postgresql`).
@@ -293,45 +216,26 @@ pub fn image_name(image: &str) -> String {
     repo.rsplit('/').next().unwrap_or(&repo).to_string()
 }
 
-/// The third-party services of `dir`'s default Compose files ([`COMPOSE_FILES`]), as
+/// The third-party services of `dir`'s default Compose files ([`compose_files`]), as
 /// [`third_party_services`] reads each: what `forge apply`'s Testcontainers offer (§3.5) adds
 /// modules for. `excluded`: service names the project says are not dependencies.
 pub fn dependency_services(dir: &Path, excluded: &[String]) -> Vec<ComposeService> {
-    COMPOSE_FILES
+    compose_files()
         .iter()
         .filter_map(|f| std::fs::read_to_string(dir.join(f)).ok())
         .flat_map(|text| third_party_services(&text, excluded))
         .collect()
 }
 
-/// What a dependency service is, by its image's name, as Testcontainers names its modules:
-/// `postgres`, `mysql`, `mariadb`, `mongodb`, `redis`, `kafka`, `rabbitmq`, `elasticsearch`,
-/// `opensearch`, `localstack`, `minio`, `mssql`, `clickhouse`, `neo4j`, `nats`, `cassandra`,
-/// `memcached`; `None` for any other (a generic container).
+/// What a dependency service is, as Testcontainers names its modules (`postgres`, `redis` …:
+/// `testcontainers.modules` in the ecosystem data); `None` for any other (a generic container).
 pub fn service_kind(image: &str) -> Option<&'static str> {
-    let n = image_name(image);
-    let kind = match n.as_str() {
-        "postgres" | "postgresql" | "postgis" | "pgvector" | "timescaledb" => "postgres",
-        "mysql" | "mysql-server" => "mysql",
-        "mariadb" => "mariadb",
-        "mongo" | "mongodb" | "mongodb-community-server" => "mongodb",
-        "redis" | "redis-stack" | "redis-stack-server" | "valkey" => "redis",
-        "kafka" | "cp-kafka" | "cp-server" | "redpanda" => "kafka",
-        "rabbitmq" => "rabbitmq",
-        "elasticsearch" => "elasticsearch",
-        "opensearch" => "opensearch",
-        "localstack" => "localstack",
-        "minio" => "minio",
-        "server" if image.contains("mssql") => "mssql",
-        "mssql-server-linux" | "azure-sql-edge" => "mssql",
-        "clickhouse-server" | "clickhouse" => "clickhouse",
-        "neo4j" => "neo4j",
-        "nats" => "nats",
-        "cassandra" | "scylla" => "cassandra",
-        "memcached" => "memcached",
-        _ => return None,
-    };
-    Some(kind)
+    forge_packs::ecosystem::builtin()
+        .testcontainers
+        .modules
+        .iter()
+        .find(|(_, images)| images.iter().any(|i| image_matches(i, image)))
+        .map(|(kind, _)| kind.as_str())
 }
 
 #[cfg(test)]
@@ -371,46 +275,64 @@ mod tests {
 
     #[test]
     fn declarations_and_imports() {
-        use TestLanguage::*;
+        let lang = |n: &str| test_languages().iter().find(|l| l.language == n).unwrap();
+        let (python, ts) = (lang("python"), lang("typescript"));
         assert!(declares_testcontainers(
             "pyproject.toml",
             "[dependency-groups]\ndev = [\"testcontainers[postgres]>=4.8\"]\n",
-            Python
+            python
+        ));
+        assert!(declares_testcontainers(
+            "svc/requirements/test.txt",
+            "testcontainers==4.8.0\n",
+            python
         ));
         assert!(!declares_testcontainers(
             "pyproject.toml",
             "[project]\nname = \"x\"\ndependencies = [\"psycopg\"]\n",
-            Python
+            python
         ));
         assert!(declares_testcontainers(
             "package.json",
             r#"{"devDependencies":{"@testcontainers/postgresql":"^10.13.0"}}"#,
-            TypeScript
+            ts
+        ));
+        assert!(!declares_testcontainers(
+            "pyproject.toml",
+            r#"{"devDependencies":{"testcontainers":"^10.13.0"}}"#,
+            ts
         ));
         assert!(imports_testcontainers(
             "import pytest\nfrom testcontainers.postgres import PostgresContainer\n",
-            Python
+            python
         ));
         assert!(!imports_testcontainers(
             "# testcontainers later\nimport os\n",
-            Python
+            python
         ));
         assert!(imports_testcontainers(
             "import { PostgreSqlContainer } from \"@testcontainers/postgresql\";\n",
-            TypeScript
+            ts
         ));
         assert!(imports_testcontainers(
             "const { GenericContainer } = require('testcontainers');\n",
-            TypeScript
+            ts
         ));
         assert!(!imports_testcontainers(
             "import x from \"testcontainers-ish\";\n",
-            TypeScript
+            ts
         ));
-        assert!(is_ts_test_setup("vitest.setup.ts"));
-        assert!(is_ts_test_setup("test/setup.ts"));
-        assert!(is_ts_test_setup("src/setupTests.ts"));
-        assert!(!is_ts_test_setup("src/setup.ts"));
+        let setup = forge_packs::glob::Globs::new(&forge_packs::roles::default_patterns(
+            forge_packs::roles::builtin(),
+            "js-test-setup",
+        ));
+        assert!(setup.matches("vitest.setup.ts"));
+        assert!(setup.matches("jest.setup.unit.mjs"));
+        assert!(setup.matches("test/setup.ts"));
+        assert!(setup.matches("tests/e2e/setup.ts"));
+        assert!(setup.matches("src/setupTests.ts"));
+        assert!(!setup.matches("src/setup.ts"));
+        assert!(!setup.matches("vitest.config.ts"));
     }
 
     #[test]

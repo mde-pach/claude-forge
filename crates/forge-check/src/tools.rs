@@ -105,9 +105,10 @@ impl LocalTools {
         if !declared {
             return None;
         }
-        let how = match forge_detect::pm::python_pm(cwd, root, pyproject.as_ref(), &[]) {
-            forge_detect::pm::PythonPm::Uv => "--frozen",
-            forge_detect::pm::PythonPm::Pyproject => "--isolated",
+        let facts = forge_detect::signals::facts_of(cwd, root, &[]);
+        let how = match facts.get(forge_detect::FACT_PYTHON_PM).map(String::as_str) {
+            Some("uv") => "--frozen",
+            Some("pyproject") => "--isolated",
             _ => return None,
         };
         let uv = self.on_path("uv")?;

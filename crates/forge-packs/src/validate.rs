@@ -5,6 +5,7 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
+use crate::ecosystem::FactValues;
 use crate::model::{
     Capability, CheckTarget, Decision, GuardCheck, Language, Level, Mode, OneOrMany, Pack,
     PermissionVia, Role, RoleSource, RoleValue, Rule, Stage, Target, WhereCondition,
@@ -92,36 +93,28 @@ fn direct_dashed_tools(cmd: &str) -> Vec<&'static str> {
     out
 }
 
-/// The named facts `when.facts` and `detect.facts_any` may use, with their values (forge-detect
-/// computes them: `python.pm` from the packaging files, `python.requirements` from the
-/// requirements files' entries, `js.pm` from the pinned manager or lock, `js.yarn` Yarn's line
-/// where `js.pm` is `yarn`).
-pub const FACTS: &[(&str, &[&str])] = &[
-    (
-        "python.pm",
-        &["uv", "poetry", "pdm", "pipenv", "pyproject", "pip", "none"],
-    ),
-    ("python.requirements", &["pinned", "unpinned", "none"]),
-    ("js.pm", &["npm", "pnpm", "yarn", "bun", "none"]),
-    ("js.yarn", &["berry", "classic", "none"]),
-];
+/// The named facts `when.facts` and `detect.facts_any` may use, with their values: the facts
+/// the ecosystem data declares (§5.4, [`crate::ecosystem`]). The built-in packs are checked
+/// against the built-in data; local packs, once loaded, against the repository's.
+pub fn builtin_facts() -> &'static FactValues {
+    static FACTS: std::sync::LazyLock<FactValues> =
+        std::sync::LazyLock::new(|| crate::ecosystem::builtin().fact_values());
+    &FACTS
+}
 
 fn check_facts<'a>(
     facts: impl IntoIterator<Item = (&'a String, &'a OneOrMany<String>)>,
+    vocab: &FactValues,
 ) -> Result<(), String> {
     for (name, want) in facts {
-        let Some((_, values)) = FACTS.iter().find(|(n, _)| n == name) else {
-            let known: Vec<&str> = FACTS.iter().map(|(n, _)| *n).collect();
+        let Some(values) = vocab.get(name) else {
+            let known: Vec<&str> = vocab.keys().map(String::as_str).collect();
             return Err(format!(
                 "unknown fact {name:?} (known: {})",
                 known.join(", ")
             ));
         };
-        if let Some(v) = want
-            .as_slice()
-            .iter()
-            .find(|v| !values.contains(&v.as_str()))
-        {
+        if let Some(v) = want.as_slice().iter().find(|v| !values.contains(v)) {
             return Err(format!(
                 "fact {name} has no value {v:?} (its values: {})",
                 values.join(", ")
@@ -131,20 +124,17 @@ fn check_facts<'a>(
     Ok(())
 }
 
-/// Checks a pack.yaml beyond its schema.
-pub fn validate_pack(pack: &Pack) -> Result<(), String> {
+/// Checks a pack.yaml beyond its schema; its facts against `vocab` (None: checked later).
+pub fn validate_pack(pack: &Pack, vocab: Option<&FactValues>) -> Result<(), String> {
     if pack.level == Level::User && pack.detect.is_some() {
         return Err("invalid pack: a user-level pack has no detect".into());
     }
-    if let Some(f) = pack.detect.as_ref().and_then(|d| d.facts_any.as_ref()) {
-        check_facts(f).map_err(|e| format!("invalid pack: detect.facts_any: {e}"))?;
+    if let Some(vocab) = vocab {
+        pack_facts(pack, vocab)?;
     }
     // items may share an id (one text under alternative conditions: the first that holds is
     // rendered), but then they share the text too
     for (i, item) in pack.context.iter().enumerate() {
-        if let Some(w) = &item.when {
-            check_facts(&w.facts).map_err(|e| format!("invalid pack: /context/{i}/when: {e}"))?;
-        }
         if let Some(id) = &item.id
             && pack.context[..i]
                 .iter()
@@ -158,10 +148,26 @@ pub fn validate_pack(pack: &Pack) -> Result<(), String> {
     Ok(())
 }
 
-/// A capability's checks beyond its schema: its `when.facts` name known facts and values.
-pub fn validate_capability(cap: &Capability) -> Result<(), String> {
-    if let Some(w) = &cap.when {
-        check_facts(&w.facts).map_err(|e| format!("invalid capability: /when: {e}"))?;
+/// A pack's facts (`detect.facts_any`, its context items' `when.facts`) name facts of `vocab`
+/// and their values.
+pub fn pack_facts(pack: &Pack, vocab: &FactValues) -> Result<(), String> {
+    if let Some(f) = pack.detect.as_ref().and_then(|d| d.facts_any.as_ref()) {
+        check_facts(f, vocab).map_err(|e| format!("invalid pack: detect.facts_any: {e}"))?;
+    }
+    for (i, item) in pack.context.iter().enumerate() {
+        if let Some(w) = &item.when {
+            check_facts(&w.facts, vocab)
+                .map_err(|e| format!("invalid pack: /context/{i}/when: {e}"))?;
+        }
+    }
+    Ok(())
+}
+
+/// A capability's checks beyond its schema: its `when.facts` name facts of `vocab` and their
+/// values (None: checked later).
+pub fn validate_capability(cap: &Capability, vocab: Option<&FactValues>) -> Result<(), String> {
+    if let (Some(w), Some(vocab)) = (&cap.when, vocab) {
+        check_facts(&w.facts, vocab).map_err(|e| format!("invalid capability: /when: {e}"))?;
     }
     Ok(())
 }

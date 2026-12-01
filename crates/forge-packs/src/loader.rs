@@ -71,6 +71,12 @@ impl Place<'_> {
     }
 }
 
+/// The facts a built-in place's packs may name; local ones are checked once loaded, against
+/// the repository's ecosystem data ([`crate::check_local_facts`]).
+fn builtin_vocab(place: &Place) -> Option<&'static crate::ecosystem::FactValues> {
+    (place.source == PackSource::Builtin).then(validate::builtin_facts)
+}
+
 /// Parses and validates a YAML file against a schema, then types it.
 fn parse_file<T: DeserializeOwned>(
     place: &Place,
@@ -137,7 +143,8 @@ pub fn load_capability_file(
         .text(rel)?
         .ok_or_else(|| place.err(rel, ErrorKind::Io, "no such file"))?;
     let (mut cap, parsed): (Capability, Parsed) = parse_file(place, rel, &text, Kind::Capability)?;
-    validate::validate_capability(&cap).map_err(|e| place.err(rel, ErrorKind::Schema, e))?;
+    validate::validate_capability(&cap, builtin_vocab(place))
+        .map_err(|e| place.err(rel, ErrorKind::Schema, e))?;
     cap.file = place.path(rel);
     cap.hash = hex(&Sha256::digest(text.as_bytes()));
     cap.origin = origin;
@@ -403,7 +410,8 @@ fn walk(
             "a pack's context is its pack.yaml's `context:` list (items `{id?, text, when?}`), not a context.md file",
         ));
     }
-    validate::validate_pack(&pack).map_err(|e| place.err(&pack_rel, ErrorKind::Schema, e))?;
+    validate::validate_pack(&pack, builtin_vocab(place))
+        .map_err(|e| place.err(&pack_rel, ErrorKind::Schema, e))?;
     let init_rel = join(dir, "init");
     pack.dir = place.path(dir);
     pack.parent = parent.map(str::to_string);

@@ -180,7 +180,7 @@ fn regex(re: &str) -> Option<regex::Regex> {
 
 /// A dotted key: `*` is every entry, `a|b` the first of them present. A key with `*` gives
 /// the list of what it reached.
-fn navigate(doc: &Value, key: &str) -> Option<Value> {
+pub(crate) fn navigate(doc: &Value, key: &str) -> Option<Value> {
     let mut at = vec![doc.clone()];
     let mut many = false;
     for seg in key.split('.') {

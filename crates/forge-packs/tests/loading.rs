@@ -104,6 +104,18 @@ fn context_is_pack_yaml_only() {
     let err = error(&[("acme/pack.yaml", PACK), ("acme/context.md", "ctx\n")]);
     assert_eq!(err.kind, ErrorKind::Layout);
     assert!(err.to_string().contains("context:"), "{err}");
+    let err = error(&[(
+        "acme/pack.yaml",
+        &format!("{PACK}context: [{{id: a, text: x}}, {{id: a, text: y}}]\n"),
+    )]);
+    assert!(err.to_string().contains("another text"), "{err}");
+    // a local pack's facts are the repository's: the built-in ecosystem data's, and its local
+    // packs' (§5.4)
+    let local = |files: &[(&str, &str)]| {
+        let dir = tempfile::tempdir().unwrap();
+        write(&dir.path().join(".forge/packs"), files);
+        forge_packs::load(Some(dir.path()), forge_packs::Options::default())
+    };
     for (ctx, want) in [
         (
             "[{text: x, when: {facts: {python.pm: conda}}}]",
@@ -113,11 +125,20 @@ fn context_is_pack_yaml_only() {
             "[{text: x, when: {facts: {os: linux}}}]",
             "unknown fact \"os\"",
         ),
-        ("[{id: a, text: x}, {id: a, text: y}]", "another text"),
     ] {
-        let err = error(&[("acme/pack.yaml", &format!("{PACK}context: {ctx}\n"))]);
+        let err = local(&[("acme/pack.yaml", &format!("{PACK}context: {ctx}\n"))]).unwrap_err();
         assert!(err.to_string().contains(want), "{ctx}: {err}");
     }
+    let os = "facts:\n  os.family: {description: The OS family a project targets., otherwise: any}\nsignals:\n  os.family:\n    - {rank: 10, value: linux, any: [{file: Containerfile}]}\n  python.pm:\n    - {rank: 75, value: conda, any: [{file: environment.yml}]}\n";
+    let set = local(&[
+        (
+            "acme/pack.yaml",
+            &format!("{PACK}context: [{{text: x, when: {{facts: {{os.family: linux, python.pm: conda}}}}}}]\n"),
+        ),
+        ("acme/ecosystem.yaml", os),
+    ])
+    .unwrap();
+    assert!(set.packs.contains_key("acme"));
 }
 
 #[test]

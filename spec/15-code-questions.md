@@ -171,7 +171,7 @@ config:
     patterns: ["{script}/versions/**"]
 ```
 
-**Roles Forge uses itself.** Some lists the engine needs are roles, so packs define them and a project changes them in forge.yaml: `installed-dependencies` (never part of a change, never checked after an edit: §8.6, §10.1), `test-files` (a deleted one fails: §10.3), `formatter-configs` (§10.2), `tool-caches` (left out of the base tree: §10.4), `type-environment` (restarts the types engine: 15.3), `packaging-files` (key the hooks' cache: §8.3; matched against the names at the root), `vendored` and `non-sources` (what detection's globs and `sources_any` skip: §5.3; a directory is theirs when its name followed by `/` matches; detection reads the built-in packs' definitions, not the project's), `python-environments` (with `installed-dependencies`, what `forge_condor` skips: §16). Forge's, git's and Claude Code's own directories (`.forge/`, `.git`, `.claude/`, `.claude/worktrees/`) are not roles.
+**Roles Forge uses itself.** Some lists the engine needs are roles, so packs define them and a project changes them in forge.yaml: `installed-dependencies` (never part of a change, never checked after an edit: §8.6, §10.1), `test-files` (a deleted one fails: §10.3), `formatter-configs` (§10.2), `tool-caches` (left out of the base tree: §10.4), `type-environment` (restarts the types engine: 15.3), `packaging-files` (key the hooks' cache: §8.3; matched against the names at the root), `vendored` and `non-sources` (what detection's globs and `sources_any` skip: §5.3; a directory is theirs when its name followed by `/` matches; detection reads the built-in packs' definitions, not the project's), `generated-sources` (generated modules `sources_any` skips: §5.3, by path, the built-in definitions), `python-environments` (with `installed-dependencies`, what `forge_condor` skips: §16). Forge's, git's and Claude Code's own directories (`.forge/`, `.git`, `.claude/`, `.claude/worktrees/`) are not roles.
 
 The built-in roles:
 
@@ -195,11 +195,13 @@ The built-in roles:
 | `esm-modules` | `typescript` | `**/*.mts`, `**/*.mjs` | plus `<dir>/**/*.{ts,tsx,js,jsx}` for each `package.json` with `"type": "module"`, less those under a nested `package.json` without it (`nearest`) |
 | `formatter-configs` | `code` | `.editorconfig`; parts: `python-formatter-configs`, `js-formatter-configs` | — |
 | `generated-clients` | `typescript/prisma` | none | each `generator` block's `output` in the Prisma schema (`package.json` `prisma.schema`, a file or the `.prisma` files of a directory; else `prisma/schema.prisma`, `schema.prisma`), relative to it, + `/**` |
+| `generated-sources` | `code` | none; part: `python-generated` | — |
 | `gunicorn-config` | `python` | `**/gunicorn.conf.py` | — |
 | `installed-dependencies` | `code` | none; parts: `node-modules`, `python-venv` | — |
 | `js-formatter-configs` | `typescript` | `biome.json`, `biome.jsonc`, `.prettierrc`, `.prettierrc.{json,yaml,yml,toml}`, `prettier.config.js`, `prettier.config.mjs`, `package.json`, `dprint.json`; part of `formatter-configs` | — |
 | `js-packaging-files` | `typescript` | `package.json`, `bun.lock`, `bun.lockb`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.yarnrc.yml`, `yarn.lock`, `package-lock.json`, `npm-shrinkwrap.json`; part of `packaging-files` | — |
 | `js-test-files` | `typescript` | `*.test.*`, `*.spec.*`, `*/__tests__/*`, `e2e/*`; part of `test-files` | — |
+| `js-test-setup` | `typescript` | the test runners' setup files by their usual names: `{vitest,jest}[.*].setup[.*].{ts,mts,cts,tsx,js,mjs,cjs}`, `{setupTests,setup-tests,globalSetup,global-setup}[.*].<ext>`, `setup[.*].<ext>` under a `test`, `tests`, `__tests__` or `spec` directory (`docker/compose/tests-use-testcontainers`) | — |
 | `js-tool-caches` | `typescript` | `**/.nyc_output`, `**/.vite`, `**/.vitest`, `**/.turbo`, `**/.eslintcache`, `**/*.tsbuildinfo`; part of `tool-caches` | — |
 | `js-type-environment` | `typescript` | `**/package.json`, `**/bun.lock`, `**/bun.lockb`, `**/package-lock.json`, `**/pnpm-lock.yaml`, `**/yarn.lock`, `**/tsconfig*.json`; part of `type-environment` | — |
 | `lockfiles` | `code` | `uv.lock`, `bun.lock`, `bun.lockb`, `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock` | — |
@@ -211,6 +213,7 @@ The built-in roles:
 | `procfile` | `code` | `Procfile`, `Procfile.*` | — |
 | `python-environments` | `python` | `**/.venv/**`, `**/venv/**`, `**/.tox/**`, `**/.nox/**`, `**/site-packages/**` | — |
 | `python-formatter-configs` | `python` | `pyproject.toml`, `ruff.toml`, `.ruff.toml`; part of `formatter-configs` | — |
+| `python-generated` | `python` | `**/*_pb2.py`, `**/*_pb2.pyi`, `**/*_pb2_grpc.py`, `**/*_pb2_grpc.pyi`; part of `generated-sources` | — |
 | `python-non-sources` | `python` | `**/.venv/**`, `**/.env/**`, `**/env/**`, `**/.tox/**`, `**/.nox/**`, `**/.eggs/**`, `**/.mypy_cache/**`; part of `non-sources` | — |
 | `python-packaging-files` | `python` | `uv.lock`, `uv.toml`, `poetry.lock`, `pdm.lock`, `Pipfile`, `Pipfile.lock`, `pyproject.toml`, `setup.py`, `setup.cfg`, `requirements*`; part of `packaging-files` | — |
 | `python-test-files` | `python/pytest` | `test_*.py`, `*/test_*.py`, `*_test.py`, `*/conftest.py`, `conftest.py`; part of `test-files` | — |

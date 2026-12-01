@@ -1,0 +1,43 @@
+# What detection knows of Python projects (§5.3, §5.4). The package managers' own marks are
+# their packs' (python/uv, python/poetry, python/pdm, python/pipenv, python/pip).
+facts:
+  python.pm:
+    description: "The place's Python package manager, by its packaging files: the first signal that holds, by rank."
+    otherwise: none
+signals:
+  python.pm:
+    # a pyproject.toml that declares the project, no manager's mark: any installer's (`pip install -e .`)
+    - rank: 70
+      value: pyproject
+      any:
+        - {file: pyproject.toml, toml: project, is: table}
+        - {file: pyproject.toml, toml: dependency-groups}
+dependencies:
+  # PEP 621 and PEP 735
+  - rank: 10
+    ecosystem: pypi
+    files: pyproject.toml
+    format: toml
+    strict: true
+    read:
+      - {key: project.dependencies, form: requirements}
+      - {key: "project.optional-dependencies.*", form: requirements}
+      - {key: "dependency-groups.*", form: requirements}
+workspaces:
+  packages: [pyproject.toml]
+libraries:
+  # a named project with a build backend, no scripts, not private, not a Django site, and
+  # evidence it is published (classifiers, or CI that uploads)
+  - ecosystem: pypi
+    file: pyproject.toml
+    all:
+      - {key: project, is: table}
+      - {key: project.name, is: string}
+      - {key: build-system}
+      - not: {key: project.scripts}
+      - not: {key: project.gui-scripts}
+      - not: {files: ["**/manage.py"]}
+      - not: {key: project.classifiers, item_matches: "^Private ::"}
+      - any:
+          - {published: true}
+          - {key: project.classifiers, nonempty: true}

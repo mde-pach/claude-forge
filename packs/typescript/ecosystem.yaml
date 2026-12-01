@@ -1,0 +1,49 @@
+# What detection knows of JavaScript projects (§5.3, §5.4). The package managers' locks and
+# configs are their packs' (typescript/npm, typescript/pnpm, typescript/yarn, typescript/bun).
+facts:
+  js.pm:
+    description: "The place's JavaScript package manager: the one pinned, else its lock, else its config, else npm with a package.json."
+    otherwise: none
+  js.yarn:
+    description: "Yarn's line where js.pm is yarn: berry (Yarn 2 and later) or classic."
+    otherwise: none
+signals:
+  js.pm:
+    # packageManager / devEngines.packageManager: the package's, then the root's
+    - {rank: 10, pinned: true, in: [package, root]}
+    - {rank: 60, value: npm, any: [{file: package.json, json: ""}]}
+dependencies:
+  - rank: 10
+    ecosystem: npm
+    files: package.json
+    format: json
+    strict: true
+    read:
+      - {key: dependencies, form: ranges}
+      - {key: devDependencies, form: ranges}
+      - {key: optionalDependencies, form: ranges}
+      - {key: peerDependencies, form: ranges}
+      - {key: packageManager, form: pin}
+      - {key: devEngines.packageManager, form: pin}
+workspaces:
+  packages: [package.json]
+  skip: [node_modules]
+  members:
+    - {file: package.json, json: workspaces}
+    - {file: package.json, json: workspaces.packages}
+    - {file: lerna.json, json: packages, default: ["packages/*"]}
+libraries:
+  # not private, named, exports an API, and published
+  - ecosystem: npm
+    file: package.json
+    all:
+      - not: {key: private, equals: true}
+      - {key: name, is: string}
+      - any:
+          - {key: exports}
+          - all:
+              - any: [{key: main}, {key: module}]
+              - any: [{key: types}, {key: typings}, {key: files}]
+      - any:
+          - {published: true}
+          - all: [{key: publishConfig}, {not: {key: publishConfig, is: "null"}}]

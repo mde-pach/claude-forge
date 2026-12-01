@@ -1,0 +1,27 @@
+# uv's marks: its lock, or its settings (uv.toml, [tool.uv]), here or at the root (a uv
+# workspace has one lock).
+signals:
+  python.pm:
+    - {rank: 10, value: uv, in: [package, root], any: [{file: uv.lock}]}
+    - rank: 60
+      value: uv
+      in: [package, root]
+      any:
+        - {file: uv.toml}
+        - {file: pyproject.toml, toml: tool.uv}
+dependencies:
+  # read with PEP 621's dependencies: a name here replaces the version they gave it
+  - rank: 20
+    ecosystem: pypi
+    files: pyproject.toml
+    format: toml
+    strict: true
+    replaces: true
+    read:
+      - {key: tool.uv.dev-dependencies, form: requirements}
+locks:
+  - {rank: 10, ecosystem: pypi, lock: uv.lock, reader: toml-packages}
+workspaces:
+  members:
+    - {file: pyproject.toml, toml: tool.uv.workspace.members}
+    - {file: pyproject.toml, toml: tool.uv.workspace.exclude, exclude: true}

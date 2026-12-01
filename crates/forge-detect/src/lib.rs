@@ -2,12 +2,14 @@
 //!
 //! - [`facts`]: the root and each workspace package — declared dependencies with their
 //!   resolved versions ([`deps`], [`locks`]), the files of each, whether it publishes a
-//!   library, and named facts ([`pm`]: `python.pm`, `js.pm`) for `when:` conditions;
+//!   library, and named facts ([`signals`]: `python.pm`, `js.pm` …) for `when:` conditions.
+//!   What each reads is ecosystem data (`ecosystem.yaml` in the packs,
+//!   [`forge_packs::ecosystem`]); this crate holds the evaluators and the format readers;
 //! - [`activate`]: the active packs and why;
 //! - [`place`]: where tools are configured, where packs and rules apply, where checks run;
 //! - [`roles`]: file roles' effective patterns (tool configs, forge.yaml);
-//! - [`compose`]: compose files' third-party services (the one list of images that are not
-//!   dependencies: [`compose::is_non_dependency_image`]) and whether tests use Testcontainers.
+//! - [`compose`]: compose files' third-party services (images that are not dependencies:
+//!   [`compose::is_non_dependency_image`]) and whether tests use Testcontainers.
 
 pub mod activate;
 pub mod compose;
@@ -16,8 +18,8 @@ pub mod facts;
 pub mod jsonc;
 pub mod locks;
 pub mod place;
-pub mod pm;
 pub mod roles;
+pub mod signals;
 pub mod tools;
 pub mod versions;
 pub mod when;
@@ -27,8 +29,7 @@ use std::process::Command;
 
 pub use activate::{Activation, PackStatus, active_packs, detect_anywhere, detect_pack};
 pub use facts::{
-    DepFacts, DetectError, FACT_JS_PM, FACT_JS_YARN, FACT_PYTHON_PM, FACT_PYTHON_REQUIREMENTS,
-    ProjectFacts, read_project_facts,
+    DepFacts, DetectError, FACT_JS_PM, FACT_PYTHON_PM, ProjectFacts, read_project_facts,
 };
 pub use place::{CheckPlace, Site};
 pub use when::when_holds;

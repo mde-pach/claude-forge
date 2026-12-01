@@ -8,17 +8,15 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
+use forge_packs::ecosystem::{Data, Library, Test};
 use forge_packs::glob::{glob_match, glob_to_regex};
 use forge_packs::model::{DepSpec, Ecosystem};
 use regex::Regex;
 use serde_json::Value;
 
-use crate::deps::{
-    self, Deps, norm_py, npm_deps, pipfile_deps, pyproject_deps, read_json, read_toml,
-    requirements_deps, requirements_files,
-};
+use crate::deps::{self, Deps, norm_py};
 use crate::locks;
-use crate::pm;
+use crate::signals::DirCtx;
 use crate::versions::satisfies;
 
 /// Files detection reads the contents of (content_any, yaml_keys) are at most this large.
@@ -34,7 +32,8 @@ pub struct DepFacts {
     pub pypi: Deps,
     /// Ecosystems the project publishes a library to.
     pub library: BTreeSet<Ecosystem>,
-    /// Named facts for `when:` conditions: `python.pm`, `python.requirements`, `js.pm`, `js.yarn`.
+    /// Named facts for `when:` conditions, as the ecosystem data declares them (`python.pm`,
+    /// `js.pm` …).
     pub facts: BTreeMap<String, String>,
     /// Its own files, relative to `dir` (the root's: those outside every workspace package).
     pub files: Vec<String>,
@@ -49,13 +48,10 @@ pub struct ProjectFacts {
     pub workspaces: Vec<DepFacts>,
 }
 
-/// The fact names `when: {facts: …}` may use.
+/// The facts the guard's package-manager checks read (§9): the facts themselves, their
+/// signals and values are ecosystem data (§5.4).
 pub const FACT_PYTHON_PM: &str = "python.pm";
-/// How the requirements files write their entries: `pinned` (each file pins every package to an
-/// exact version), `unpinned` (one has a bare name or a range), `none` (no entries).
-pub const FACT_PYTHON_REQUIREMENTS: &str = "python.requirements";
 pub const FACT_JS_PM: &str = "js.pm";
-pub const FACT_JS_YARN: &str = "js.yarn";
 
 impl DepFacts {
     fn memo(&self, key: String, compute: impl FnOnce() -> bool) -> bool {
@@ -170,149 +166,90 @@ impl std::fmt::Display for DetectError {
 
 impl std::error::Error for DetectError {}
 
-/// Reads the facts of `repo`, whose files (tracked and untracked, not ignored) are `files`.
+/// Reads the facts of `repo`, whose files (tracked and untracked, not ignored) are `files`,
+/// as its ecosystem data says (the built-in packs' and its local packs' `ecosystem.yaml`).
 pub fn read_project_facts(repo: &Path, files: &[String]) -> Result<ProjectFacts, DetectError> {
-    let ws_dirs = workspace_dirs(repo, files);
+    let data = forge_packs::ecosystem::of(repo).map_err(|e| DetectError {
+        file: e.file.clone(),
+        message: e.message.clone(),
+    })?;
+    let data: &Data = &data;
+    let ws_dirs = workspace_dirs_with(data, repo, files);
     let mut own = files_by_package(files, &ws_dirs);
-    let has_manage_py = |own: &[String]| {
-        own.iter()
-            .any(|f| f == "manage.py" || f.ends_with("/manage.py"))
-    };
-    let published = publish_signals(repo, files);
-    let lock_npm = locks::npm_versions(repo);
-    let lock_pypi = locks::pypi_versions(repo);
+    let published = publish_signals(data, repo, files);
+    let locked = locks::locked(repo, data);
     let root_own = own.remove("").unwrap_or_default();
-    let mut root = read_dir_facts(repo, repo, "", root_own, true, &published, has_manage_py)?;
-    resolve(&mut root, &lock_npm, &lock_pypi);
+    let mut root = read_dir_facts(data, repo, repo, "", root_own, true, &published)?;
+    resolve(&mut root, &locked);
     let mut workspaces = Vec::new();
     for dir in ws_dirs {
         let mine = own.remove(&dir).unwrap_or_default();
-        let mut w = read_dir_facts(
-            repo,
-            &repo.join(&dir),
-            &dir,
-            mine,
-            false,
-            &published,
-            has_manage_py,
-        )?;
-        resolve(&mut w, &lock_npm, &lock_pypi);
+        let mut w = read_dir_facts(data, repo, &repo.join(&dir), &dir, mine, false, &published)?;
+        resolve(&mut w, &locked);
         workspaces.push(w);
     }
     Ok(ProjectFacts { root, workspaces })
 }
 
-fn resolve(d: &mut DepFacts, npm: &Deps, pypi: &Deps) {
-    for (name, v) in d.npm.iter_mut() {
-        if let Some(l) = npm.get(name) {
-            *v = l.clone();
-        }
-    }
-    for (name, v) in d.pypi.iter_mut() {
-        if let Some(l) = pypi.get(name) {
-            *v = l.clone();
+fn resolve(d: &mut DepFacts, locked: &BTreeMap<Ecosystem, Deps>) {
+    for (eco, map) in [(Ecosystem::Npm, &mut d.npm), (Ecosystem::Pypi, &mut d.pypi)] {
+        let Some(lock) = locked.get(&eco) else {
+            continue;
+        };
+        for (name, v) in map.iter_mut() {
+            if let Some(l) = lock.get(name) {
+                *v = l.clone();
+            }
         }
     }
 }
 
-/// The dependencies and package managers of one directory (`readDeps`). The root's
-/// package.json and pyproject.toml must parse; a workspace package's may not.
+/// The dependencies, libraries and facts of one directory (`readDeps`). The root's strict
+/// manifests (package.json, pyproject.toml) must parse; a workspace package's may not.
 fn read_dir_facts(
+    data: &Data,
     repo: &Path,
     abs: &Path,
     dir: &str,
     own: Vec<String>,
     strict: bool,
-    published: &Published,
-    has_manage_py: impl Fn(&[String]) -> bool,
+    published: &BTreeSet<Ecosystem>,
 ) -> Result<DepFacts, DetectError> {
-    let err = |file: &str, message: String| DetectError {
-        file: if dir.is_empty() {
-            file.to_string()
-        } else {
-            format!("{dir}/{file}")
-        },
-        message,
-    };
+    let ctx = DirCtx::new(data, abs, repo, &own);
+    if strict {
+        ctx.check_strict().map_err(|e| DetectError {
+            file: if dir.is_empty() {
+                e.file
+            } else {
+                format!("{dir}/{}", e.file)
+            },
+            message: e.message,
+        })?;
+    }
+    let mut deps = ctx.dependencies();
     let mut library = BTreeSet::new();
-    let pkg_path = abs.join("package.json");
-    let pkg: Option<Value> = if !pkg_path.exists() {
-        None
-    } else if strict {
-        let text =
-            std::fs::read_to_string(&pkg_path).map_err(|e| err("package.json", e.to_string()))?;
-        Some(
-            serde_json::from_str(&text)
-                .map_err(|e| err("package.json", format!("not valid JSON: {e}")))?,
-        )
-    } else {
-        read_json(&pkg_path)
-    };
-    let npm = pkg.as_ref().map(npm_deps).unwrap_or_default();
-    if pkg
-        .as_ref()
-        .is_some_and(|p| is_npm_library(p, published.npm))
-    {
-        library.insert(Ecosystem::Npm);
-    }
-    let py_path = abs.join("pyproject.toml");
-    let toml: Option<Value> = if !py_path.exists() {
-        None
-    } else if strict {
-        let text =
-            std::fs::read_to_string(&py_path).map_err(|e| err("pyproject.toml", e.to_string()))?;
-        Some(
-            deps::parse_toml(&text)
-                .map_err(|e| err("pyproject.toml", format!("not valid TOML: {}", e.message())))?,
-        )
-    } else {
-        read_toml(&py_path)
-    };
-    let mut pypi = toml.as_ref().map(pyproject_deps).unwrap_or_default();
-    if toml
-        .as_ref()
-        .is_some_and(|t| is_py_library(t, has_manage_py(&own), published.pypi))
-    {
-        library.insert(Ecosystem::Pypi);
-    }
-    let mut requirements = "none";
-    for f in requirements_files(&own) {
-        let text = std::fs::read_to_string(abs.join(f)).unwrap_or_default();
-        requirements = match (requirements, crate::deps::requirements_pinned(&text)) {
-            ("unpinned", _) | (_, Some(false)) => "unpinned",
-            (_, Some(true)) => "pinned",
-            (r, None) => r,
+    for l in &data.libraries {
+        let Some(format) = data
+            .dependencies
+            .iter()
+            .find(|s| crate::deps::reads(s, &l.file))
+            .map(|s| s.format)
+        else {
+            continue;
         };
-        for (k, v) in requirements_deps(&text) {
-            pypi.entry(k).or_insert(v);
+        let doc = std::fs::read_to_string(abs.join(&l.file))
+            .ok()
+            .and_then(|t| deps::parse_format(format, &t).ok());
+        if doc.is_some_and(|d| is_library_doc(l, &d, &own, published.contains(&l.ecosystem))) {
+            library.insert(l.ecosystem);
         }
     }
-    if let Some(pipfile) = read_toml(&abs.join("Pipfile")) {
-        for (k, v) in pipfile_deps(&pipfile) {
-            pypi.entry(k).or_insert(v);
-        }
-    }
-    let mut facts = BTreeMap::new();
-    facts.insert(
-        FACT_PYTHON_PM.to_string(),
-        pm::python_pm(abs, repo, toml.as_ref(), &own)
-            .as_str()
-            .to_string(),
-    );
-    let js = pm::js_pm(abs, repo, pkg.as_ref());
-    facts.insert(FACT_JS_PM.to_string(), js.as_str().to_string());
-    facts.insert(
-        FACT_PYTHON_REQUIREMENTS.to_string(),
-        requirements.to_string(),
-    );
-    facts.insert(
-        FACT_JS_YARN.to_string(),
-        pm::yarn_line(abs, repo, pkg.as_ref(), js).to_string(),
-    );
+    let facts = ctx.facts();
+    drop(ctx);
     Ok(DepFacts {
         dir: dir.to_string(),
-        npm,
-        pypi,
+        npm: deps.remove(&Ecosystem::Npm).unwrap_or_default(),
+        pypi: deps.remove(&Ecosystem::Pypi).unwrap_or_default(),
         library,
         facts,
         files: own,
@@ -321,138 +258,146 @@ fn read_dir_facts(
     })
 }
 
-/// A Python library (`isPyLibrary`): a named project with a build backend, no scripts, not
-/// private, no manage.py, and evidence it is published (classifiers, or CI that uploads).
-pub fn is_py_library(toml: &Value, has_manage_py: bool, published_by_ci: bool) -> bool {
-    let Some(project) = toml.get("project").filter(|p| p.is_object()) else {
-        return false;
-    };
-    if !project.get("name").is_some_and(Value::is_string) || toml.get("build-system").is_none() {
-        return false;
-    }
-    if project.get("scripts").is_some() || project.get("gui-scripts").is_some() || has_manage_py {
-        return false;
-    }
-    let classifiers: Vec<&str> = project
-        .get("classifiers")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .filter_map(Value::as_str)
-        .collect();
-    if classifiers.iter().any(|c| c.starts_with("Private ::")) {
-        return false;
-    }
-    published_by_ci || !classifiers.is_empty()
-}
-
-/// An npm library (`isNpmLibrary`): not private, named, exports an API, and is published.
-pub fn is_npm_library(pkg: &Value, published_by_ci: bool) -> bool {
-    if pkg.get("private") == Some(&Value::Bool(true))
-        || !pkg.get("name").is_some_and(Value::is_string)
-    {
-        return false;
-    }
-    let has = |k: &str| pkg.get(k).is_some();
-    let exports = has("exports")
-        || ((has("main") || has("module")) && (has("types") || has("typings") || has("files")));
-    exports && (published_by_ci || pkg.get("publishConfig").is_some_and(|v| !v.is_null()))
-}
-
-#[derive(Debug, Clone, Copy, Default)]
-struct Published {
-    pypi: bool,
-    npm: bool,
-}
-
-/// Release set-ups that publish to PyPI or npm, found in CI workflows and Changesets.
-fn publish_signals(repo: &Path, files: &[String]) -> Published {
-    static CI: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"^\.github/workflows/[^/]+\.ya?ml$").expect("regex"));
-    static PYPI: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"pypa/gh-action-pypi-publish|\b(uv|poetry|hatch|flit|pdm)\s+publish\b|\btwine\s+upload\b").expect("regex")
-    });
-    static NPM: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"\b(npm|pnpm|bun)\s+publish\b|\byarn\s+(npm\s+)?publish\b|changesets/action|semantic-release|JS-DevTools/npm-publish").expect("regex")
-    });
-    let mut text = String::new();
-    for f in files
+/// Whether a parsed manifest is a library of `eco` (`libraries:` in the built-in ecosystem
+/// data): `own` are its package's files, `published` whether the project publishes to `eco`.
+pub fn is_library(eco: Ecosystem, doc: &Value, own: &[String], published: bool) -> bool {
+    forge_packs::ecosystem::builtin()
+        .libraries
         .iter()
-        .filter(|f| CI.is_match(f) || *f == ".gitlab-ci.yml")
-    {
-        text.push_str(&std::fs::read_to_string(repo.join(f)).unwrap_or_default());
-        text.push('\n');
-    }
-    Published {
-        pypi: PYPI.is_match(&text),
-        npm: files.iter().any(|f| f == ".changeset/config.json") || NPM.is_match(&text),
-    }
+        .filter(|l| l.ecosystem == eco)
+        .any(|l| is_library_doc(l, doc, own, published))
 }
 
-/// The workspace packages of a monorepo, relative to the root (`workspaceDirs`):
-/// pnpm-workspace.yaml `packages`, package.json `workspaces`, `[tool.uv.workspace] members`
-/// and lerna.json, with their exclusions. A package is a directory with a package.json or
-/// pyproject.toml.
+fn is_library_doc(l: &Library, doc: &Value, own: &[String], published: bool) -> bool {
+    l.all.iter().all(|t| test(t, doc, own, published))
+}
+
+fn test(t: &Test, doc: &Value, own: &[String], published: bool) -> bool {
+    let mut ok = true;
+    if let Some(k) = &t.key {
+        let v = crate::roles::navigate(doc, k);
+        ok &= match v {
+            None => false,
+            Some(v) => {
+                let strings: Vec<&str> = v
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(Value::as_str)
+                    .collect();
+                t.is.is_none_or(|kind| crate::signals::is_kind(&v, kind))
+                    && t.equals.as_ref().is_none_or(|e| *e == v)
+                    && (!t.nonempty || !strings.is_empty())
+                    && t.item_matches.as_ref().is_none_or(|re| {
+                        Regex::new(re).is_ok_and(|r| strings.iter().any(|s| r.is_match(s)))
+                    })
+            }
+        };
+    }
+    if !t.files.is_empty() {
+        ok &= own.iter().any(|f| t.files.iter().any(|g| glob_match(g, f)));
+    }
+    if t.published {
+        ok &= published;
+    }
+    if let Some(n) = &t.not {
+        ok &= !test(n, doc, own, published);
+    }
+    if !t.any.is_empty() {
+        ok &= t.any.iter().any(|x| test(x, doc, own, published));
+    }
+    ok && t.all.iter().all(|x| test(x, doc, own, published))
+}
+
+/// The ecosystems the project publishes to (`publish:` in the ecosystem data): release
+/// set-ups found in CI files, or release tooling's files.
+fn publish_signals(data: &Data, repo: &Path, files: &[String]) -> BTreeSet<Ecosystem> {
+    let mut out = BTreeSet::new();
+    for p in &data.publish {
+        let named = |globs: &[String], f: &str| globs.iter().any(|g| glob_match(g, f));
+        if files.iter().any(|f| named(&p.files, f)) {
+            out.insert(p.ecosystem);
+            continue;
+        }
+        let Some(re) = p.matches.as_ref().and_then(|m| Regex::new(m).ok()) else {
+            continue;
+        };
+        let mut text = String::new();
+        for f in files.iter().filter(|f| named(&p.ci, f)) {
+            text.push_str(&std::fs::read_to_string(repo.join(f)).unwrap_or_default());
+            text.push('\n');
+        }
+        if re.is_match(&text) {
+            out.insert(p.ecosystem);
+        }
+    }
+    out
+}
+
+/// The workspace packages of a monorepo, relative to the root (`workspaceDirs`), as the
+/// built-in ecosystem data declares them.
 pub fn workspace_dirs(repo: &Path, files: &[String]) -> Vec<String> {
+    workspace_dirs_with(forge_packs::ecosystem::builtin(), repo, files)
+}
+
+/// The workspace packages (`workspaces:` in the ecosystem data): directories holding one of its
+/// `packages` files (package.json, pyproject.toml) that a `members` declaration matches
+/// (pnpm-workspace.yaml `packages`, package.json `workspaces`, `[tool.uv.workspace]`,
+/// lerna.json), less its exclusions, and not under a `skip` directory.
+pub fn workspace_dirs_with(data: &Data, repo: &Path, files: &[String]) -> Vec<String> {
     let mut include: Vec<String> = Vec::new();
     let mut exclude: Vec<String> = Vec::new();
     let clean = |g: &str| g.trim_start_matches("./").trim_end_matches('/').to_string();
-    let mut add = |globs: Option<&Value>| {
-        for g in globs
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-            .filter_map(Value::as_str)
-        {
+    let mut docs: HashMap<(String, u8), Option<Value>> = HashMap::new();
+    for m in &data.workspaces.members {
+        let (kind, key) = match (&m.yaml, &m.json, &m.toml) {
+            (Some(k), _, _) => (0u8, k),
+            (_, Some(k), _) => (1, k),
+            (_, _, Some(k)) => (2, k),
+            _ => continue,
+        };
+        let doc = docs
+            .entry((m.file.clone(), kind))
+            .or_insert_with(|| {
+                let text = std::fs::read_to_string(repo.join(&m.file)).ok()?;
+                match kind {
+                    0 => forge_packs::yaml::parse_strict(&text).ok().map(|p| p.value),
+                    1 => crate::jsonc::parse(&text).ok(),
+                    _ => deps::parse_toml(&text).ok(),
+                }
+            })
+            .clone();
+        let Some(doc) = doc else { continue };
+        let globs: Vec<String> = match crate::roles::navigate(&doc, key) {
+            Some(Value::Array(a)) => a
+                .iter()
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect(),
+            _ => m.default.clone(),
+        };
+        for g in globs {
             match g.strip_prefix('!') {
                 Some(rest) => exclude.push(clean(rest)),
-                None => include.push(clean(g)),
+                None if m.exclude => exclude.push(clean(&g)),
+                None => include.push(clean(&g)),
             }
         }
-    };
-    if let Ok(text) = std::fs::read_to_string(repo.join("pnpm-workspace.yaml"))
-        && let Ok(p) = forge_packs::yaml::parse_strict(&text)
-    {
-        add(p.value.get("packages"));
     }
-    if let Some(pkg) = read_json(&repo.join("package.json")) {
-        match pkg.get("workspaces") {
-            Some(w @ Value::Array(_)) => add(Some(w)),
-            Some(w) => add(w.get("packages")),
-            None => {}
-        }
-    }
-    let uv = read_toml(&repo.join("pyproject.toml"))
-        .and_then(|t| t.pointer("/tool/uv/workspace").cloned());
-    if let Some(uv) = &uv {
-        add(uv.get("members"));
-    }
-    if let Some(lerna) = read_json(&repo.join("lerna.json")) {
-        match lerna.get("packages") {
-            Some(p @ Value::Array(_)) => add(Some(p)),
-            _ => add(Some(&Value::from(vec!["packages/*"]))),
-        }
-    }
-    if let Some(ex) = uv
-        .as_ref()
-        .and_then(|u| u.get("exclude"))
-        .and_then(Value::as_array)
-    {
-        exclude.extend(ex.iter().filter_map(Value::as_str).map(clean));
-    }
-    static MANIFEST: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"^(.+)/(?:package\.json|pyproject\.toml)$").expect("regex"));
-    static NODE_MODULES: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"(^|/)node_modules/").expect("regex"));
     static SAFE: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"^[A-Za-z0-9._@+/-]+$").expect("regex"));
     let mut dirs = BTreeSet::new();
     for f in files {
-        let Some(c) = MANIFEST.captures(f) else {
+        let Some((dir, name)) = f.rsplit_once('/') else {
             continue;
         };
-        let dir = &c[1];
-        if NODE_MODULES.is_match(f) || !SAFE.is_match(dir) {
+        if !data.workspaces.packages.iter().any(|p| p == name) {
+            continue;
+        }
+        let skipped = f
+            .split('/')
+            .any(|seg| data.workspaces.skip.iter().any(|s| s == seg));
+        if skipped || !SAFE.is_match(dir) {
             continue;
         }
         let excluded = exclude
@@ -561,16 +506,25 @@ pub fn reaches(glob: &str, path: &str) -> bool {
         && (!name.starts_with('.') || named.last().is_some_and(|l| l.starts_with('.')))
 }
 
+/// Generated modules (the role `generated-sources`: protobuf's `*_pb2.py`, …), from the
+/// built-in packs' definitions.
+static GENERATED: LazyLock<forge_packs::glob::Globs> = LazyLock::new(|| {
+    let defs = forge_packs::roles::builtin();
+    forge_packs::glob::Globs::new(&forge_packs::roles::default_patterns(
+        defs,
+        "generated-sources",
+    ))
+});
+
 /// A path inside a vendored, generated or environment directory (the role `non-sources`), a
-/// `.git` directory, `.forge/` or `.claude/`, or a generated module (protobuf's `*_pb2.py`).
+/// `.git` directory, `.forge/` or `.claude/`, or a generated module (the role
+/// `generated-sources`).
 pub fn is_vendored(path: &str) -> bool {
-    static PB2: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"_pb2(_grpc)?\.pyi?$").expect("regex"));
-    let mut parts: Vec<&str> = path.split('/').collect();
-    let name = parts.pop().unwrap_or("");
-    if PB2.is_match(name) {
+    if GENERATED.matches(path) {
         return true;
     }
+    let mut parts: Vec<&str> = path.split('/').collect();
+    parts.pop();
     if parts
         .first()
         .is_some_and(|p| *p == ".forge" || *p == ".claude")

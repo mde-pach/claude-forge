@@ -5,8 +5,8 @@ use std::path::Path;
 
 use forge_core::Report;
 use forge_detect::compose::{
-    ComposeService, TestLanguage, declares_testcontainers, imports_testcontainers,
-    is_ts_test_setup, third_party_services,
+    ComposeService, declares_testcontainers, imports_testcontainers, is_manifest, test_languages,
+    third_party_services,
 };
 
 use crate::cx::Cx;
@@ -22,22 +22,10 @@ fn not_dependencies(root: &Path) -> Vec<String> {
         .unwrap_or_default()
 }
 
-fn is_manifest(path: &str, lang: TestLanguage) -> bool {
-    let base = path.rsplit('/').next().unwrap_or(path);
-    match lang {
-        TestLanguage::Python => {
-            base == "pyproject.toml"
-                || base == "Pipfile"
-                || base.ends_with(".txt")
-                    && (base.starts_with("requirements") || path.contains("requirements/"))
-        }
-        TestLanguage::TypeScript => base == "package.json",
-    }
-}
-
 /// `forge_testcontainers_advice`: where the repository has tests and a compose file runs a
-/// third-party service, each language whose tests exist declares Testcontainers as a dependency
-/// and its test suite imports it (a test file, `conftest.py`, or a vitest/jest/bun setup file).
+/// third-party service, each language whose tests exist (the ecosystem data's
+/// `testcontainers.languages`) declares Testcontainers as a dependency and its test suite
+/// imports it (a file of its tests' role, or of its setup role: a vitest/jest/bun setup file).
 /// One line per language that does not, at the first of the check's files (a test file the turn
 /// touched).
 pub fn advice(cx: &Cx<'_>, _args: &[String]) -> Report {
@@ -60,22 +48,19 @@ pub fn advice(cx: &Cx<'_>, _args: &[String]) -> Report {
         return r;
     }
     let at = cx.change_files().into_iter().next();
-    for (lang, role) in [
-        (TestLanguage::Python, "python-tests"),
-        (TestLanguage::TypeScript, "ts-tests"),
-    ] {
-        let tests: Vec<&&String> = files.iter().filter(|f| cx.role(role, f)).collect();
+    for lang in test_languages() {
+        let tests: Vec<&&String> = files.iter().filter(|f| cx.role(&lang.tests, f)).collect();
         if tests.is_empty() {
             continue;
         }
-        let declared = files.iter().filter(|f| is_manifest(f, lang)).any(|f| {
-            let base = f.rsplit('/').next().unwrap_or(f);
-            declares_testcontainers(base, &cx.now(f).unwrap_or_default(), lang)
-        });
+        let declared = files
+            .iter()
+            .filter(|f| is_manifest(f, lang))
+            .any(|f| declares_testcontainers(f, &cx.now(f).unwrap_or_default(), lang));
         let suite = tests.iter().map(|f| f.as_str()).chain(
             files
                 .iter()
-                .filter(|f| lang == TestLanguage::TypeScript && is_ts_test_setup(f))
+                .filter(|f| lang.setup.as_ref().is_some_and(|r| cx.role(r, f)))
                 .map(|f| f.as_str()),
         );
         let imported = declared
@@ -95,13 +80,9 @@ pub fn advice(cx: &Cx<'_>, _args: &[String]) -> Report {
         } else {
             "it is not a declared test dependency"
         };
-        let lang_name = match lang {
-            TestLanguage::Python => "Python",
-            TestLanguage::TypeScript => "JS/TS",
-        };
         let msg = format!(
-            "The {lang_name} tests run beside the compose services {list} without Testcontainers ({}: {missing}). Start each service a test needs with Testcontainers from the tests (a fixture or setup file) instead of relying on a running compose stack, and declare it as a test dependency",
-            lang.package()
+            "The {} tests run beside the compose services {list} without Testcontainers ({}: {missing}). Start each service a test needs with Testcontainers from the tests (a fixture or setup file) instead of relying on a running compose stack, and declare it as a test dependency",
+            lang.label, lang.package
         );
         r.findings.push(match &at {
             Some(p) => cx.at(p, 0, msg),
