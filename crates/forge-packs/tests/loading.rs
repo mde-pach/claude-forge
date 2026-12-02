@@ -576,6 +576,17 @@ fn project_config() {
         forge_packs::load_project_config(r.path()).unwrap_err().kind,
         ErrorKind::Yaml
     );
+    // an empty file says nothing; so does a key left empty (its entries removed)
+    write(r.path(), &[("forge.yaml", "")]);
+    assert_eq!(forge_packs::load_project_config(r.path()).unwrap(), None);
+    write(r.path(), &[("forge.yaml", "# nothing yet\n")]);
+    assert_eq!(forge_packs::load_project_config(r.path()).unwrap(), None);
+    write(
+        r.path(),
+        &[("forge.yaml", "forge: \"0.6\"\naccept:\ndisable:\n")],
+    );
+    let config = forge_packs::load_project_config(r.path()).unwrap().unwrap();
+    assert!(config.accept.is_none() && config.disable.is_none());
 }
 
 #[test]

@@ -247,6 +247,7 @@ docker:                     # the docker/compose pack's section
 - Every other key is a section a pack declares in its `pack.yaml` (`settings: {<section>: <shape>}`): the shape a small JSON Schema (`type`: `object`, `array`, `string`, `boolean`, `integer`; `description`, `enum`, `properties`, `items`, `minLength`; an object, one with `properties`, takes no other key). A section is accepted whether its pack is active or not, as `forge.yaml`'s own keys are. The built-in packs' sections (`python`, the python pack's; `docker`, docker/compose's) are indexed at build time and in the published schema (`schemas/forge.schema.json`); a local pack's section is checked against its shape when `forge.yaml` loads (`invalid project: /<section>/<key> …`). No pack declares one of `forge.yaml`'s own keys (`settings: files is one of forge.yaml's own keys`), two built-in packs one section (the build fails), or a local pack a built-in pack's section (`settings: python is the python pack's section`). The code that reads a section is its pack's.
 - A `disable` naming a rule that is not active is a warning; one naming a capability is decided with the capabilities (§20.2).
 - `forge.yaml` is an input: `apply` never writes it. It is behind a permission `ask` (§7.2).
+- An empty `forge.yaml` (nothing, or only comments) is as if there were none, and a key left empty (`accept:` with its entries removed) as if it were absent. Test: `crates/forge-packs/tests/loading.rs::project_config`.
 
 ### 5.6 Local packs and rules
 

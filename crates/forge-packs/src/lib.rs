@@ -587,6 +587,13 @@ pub fn load_project_config(repo: &Path) -> Result<Option<ProjectConfig>, LoadErr
         Err(e) => return Err(err(ErrorKind::Io, e.to_string())),
     };
     let mut parsed = yaml::parse_strict(&text).map_err(|e| err(ErrorKind::Yaml, e.to_string()))?;
+    // an empty file, and a key left empty (`accept:` with its entries removed), say nothing
+    if parsed.value.is_null() {
+        return Ok(None);
+    }
+    if let Some(obj) = parsed.value.as_object_mut() {
+        obj.retain(|_, v| !v.is_null());
+    }
     // the sections local packs declare, checked against their shapes
     let local =
         settings::take_local(repo, &mut parsed.value).map_err(|e| err(ErrorKind::Schema, e))?;
