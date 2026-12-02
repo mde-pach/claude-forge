@@ -16,6 +16,81 @@ Each builtin gets:
   - **(2)**: it needs a new small generic mechanism, named by its letter (see *Mechanisms*).
   - **(3)**: it stays a tool-specific extension, because it does real parsing or speaks a protocol. See *Extensions owned by packs*.
 
+## Stage 8b: mechanism E is done
+
+Item 11 of the plan. A whole-project tool's attribution is its adapter's reader (§16.5), and the
+audits read through the same readers: one reader system.
+
+- **JSON reports.** `format: json`: the output's first JSON document with the shape of
+  `json.items` (a path: `summary.violations[]`, `[].messages[]`, `*` an object's values), each
+  item's `json.fields` read in order: a path or the first of several, `{at, join}` a list field
+  (a cycle's members), `except` (empty when another field's value: a module's own path), `quoted`
+  (the line of the finding's file quoting another field: an import's specifier), `lookup` (a
+  value of another list of the document: a rule's comment). `read`'s patterns then match an
+  `on` text of the fields; `adds` patterns add fields, `sets` gives fields as texts (`why: "
+  ({c})"`), the first other pattern gives `says`.
+- **Severity as data.** `severity: {field, error, advice}` (`*` any level; `status` the run's
+  exit status) replaces `levels`: an error fails, advice is given at Stop once per turn, any other
+  level is no finding.
+- **Attribution as data.** `attribute: {key, about, rerun, touched, all, swap}`: a finding in or
+  about a touched file counts; `rerun` repeats the run on the base copy (`base: {files}` copies,
+  or `base: {tree: true}`, §10.1's base tree) when a finding is in no touched file and keeps what
+  it did not have, by file and `key`, counts and moved code as `whole::counted` did; `touched:
+  false` compares the touched files too; `all: false` skips `--all`; `swap` reads a two-place
+  finding from its touched side. The findings are marked as the change's. Also `files: top`
+  (top-level directories and root files git sees), `report: <name>` (a file in the directory
+  `{report}`), `{cache}` (Forge's cache for the tool), `cannot` (files a tool cannot read: a
+  note), `fails_on: environment`, `{status}` in `fails`.
+- **Absorbed.** `forge_knip` (knip's codeclimate items, `major`/`minor`, the base tree; its
+  message variants are patterns on `check`), `forge_depcruise` (and its builtin data
+  `depcruise`: `--config` with no file name reads the project's config by dependency-cruiser's own
+  lookup, verified 16.0.0 and 18.7.2; the paths are `files: top`), `forge_jscpd` (the
+  `threshold` / `exitCode` decision is jscpd's own exit status, 1, so `severity: {field: status}`;
+  the requires test is the config file or package.json's `"jscpd": {`), `forge_osv` (`each:
+  file`, `touched: false`, `cannot: *.lockb`; osv-scanner 2.7.0 reads `requirements-dev.txt`
+  without the `requirements.txt:` prefix), `forge_trivy_config` (`each: dir`, `base: {files:
+  [*.tf, …]}`, `{cache}`). The audit readers `codes-json`, `biome-json`, `eslint-json`, `gitlab`,
+  `error-lines` are the adapters' `audit.report` (a JSON reading and severity, or a line pattern;
+  ESLint's `fatal` a `skips` entry). About 1,030 lines of extension code left (with their unit
+  tests), and the `AuditReport` enum's readers; the engine gained about 1,100
+  (`forge-check/src/jsonread.rs` ~310 with tests, the attribution and JSON reading in
+  `readers.rs` ~420, the model and its checks in `forge-packs/src/reader.rs` ~320).
+- **Behaviour.** Compared on hand-made repositories, old and new binaries, with the real tools
+  (knip 6.45.1, dependency-cruiser 18.7.2, jscpd 5.4.3, the pinned osv-scanner 2.7.0 and trivy
+  0.75.0): the same findings, notes and texts (a new misconfiguration in an untouched file of
+  the directory, a module the change left an orphan, a file it left unused, advisories the base
+  had). What differs: osv-scanner's comparison with the base copy is by count of (package,
+  advisory) where it was a set (a second vulnerable copy of a package the base had under that
+  advisory is now new); trivy's base is a copy of the repository's Terraform files (`*.tf`,
+  `*.tofu`, their `.json` and `.tfvars`) where it was the directory's files alone, so a local
+  module (`source = "../modules/x"`) resolves at the base too; a base run that fails leaves
+  trivy's touched-file findings with a note (it gave none) and osv's a `not checked` note with
+  another text; dependency-cruiser reads the config dependency-cruiser picks when several exist
+  (`.json` first, where Forge picked `.js`); a jscpd config `exitCode` other than 1 is still a
+  run that could not run; the ty audit's other levels are warnings (as before), Biome's and
+  ESLint's too.
+
+Left, and why:
+
+- **`condor` stays an extension.** Its kind and privacy policy alone could be patterns setting
+  `level` on `{kind} {name}` (no lookaround in Rust's regex, so the dunder exception is an
+  alternation), but the same decision needs two facts no reader has: whether a class is nested in
+  a class's body (`class Meta`, read from the source's indentation) and whether the file is in a
+  Python library workspace (the project facts per workspace). Its run also merges the project's
+  `[tool.condor]` / `[tool.vulture]` `exclude` with Forge's role patterns anchored at the tree
+  (condor's `--exclude` replaces the project's) and passes `.` only when the config has no
+  `paths`; it compares the files condor could not parse in the two runs (stderr lines) before
+  comparing findings; and it drops the kinds another active check's tool reports (`left_to`:
+  ruff's F401). Half the policy as data and the overrides in code would split one decision, so
+  it is kept whole. Its attribution is already `whole::counted`.
+- **`import_linter` stays an extension.** Its report is a grammar with context: a contract's
+  name is the line before a line of dashes (a lookahead no line reader has), carried over every
+  chain under it, with the `… is not allowed to import …:` line; a chain is several lines; and a
+  module is placed by Python's import semantics (`a.b` as `a/b.py` or `a/b/__init__.py` under a
+  source root, the shortest path). Whether the change edited the contracts compares the
+  `[importlinter]` sections of three file formats, and an `acyclic_siblings` dependency is
+  compared with the base without its import count.
+
 ## Stage 8b: mechanisms I, H and K
 
 Items 8 to 10 of the plan, and the two fixes item 7 left (§6.2's attribution wording; a local
@@ -151,7 +226,6 @@ The extensions, by pack:
 
 | Pack | Extensions |
 |---|---|
-| `code/jscpd` | `jscpd` |
 | `docker` | `docker_nonroot` |
 | `docker/compose` | `testcontainers_advice` |
 | `docs` | `docs_mentions` |
@@ -164,17 +238,16 @@ The extensions, by pack:
 | `python/library` | `public_api_py` |
 | `python/pip` | `pinned_requirements` |
 | `python/sqlalchemy/alembic` | `squawk_alembic`, `alembic_fk_index` |
-| `supply-chain` | `osv`, `new_deps` |
-| `terraform` | `tflint`, `trivy_config` |
+| `supply-chain` | `new_deps` |
+| `terraform` | `tflint` |
 | `typescript` | `snapshot_stale` (Vitest's and Jest's rules), `env_example_ts` |
-| `typescript/dependency-cruiser` | `depcruise` |
-| `typescript/knip` | `knip` |
 | `typescript/library` | `public_api_ts` |
 | `typescript/prisma` | `prisma_drops` |
 
-Class (2) builtins waiting for their mechanism (**E**: `osv`, `trivy_config`, `knip`,
-`depcruise`, `jscpd`; `pinned_requirements`; the roles by content `kube_manifests`,
-`openapi_specs`) are extensions too until then: what the engine keeps is machinery only.
+Class (2) builtins waiting for their mechanism (`pinned_requirements`; the roles by content
+`kube_manifests`, `openapi_specs`; **E**'s `osv`, `trivy_config`, `knip`, `depcruise` and
+`jscpd` are data since the E stage) are extensions too until then: what the engine keeps is
+machinery only. (The table above is as item 7 left it; the E stage removed those five.)
 
 The machinery, and why each is: `do`, `exec_tool`, `pinned` (a tool through its adapter, §16);
 `once`, `advise`, `accept_hint` (advice and accepted changes, §10.7); `role`, `role_files`,
@@ -512,7 +585,7 @@ Stage 8a left these out of its moves, on purpose:
 | `applied_migrations` | ~30 | role files at the base are immutable | 4 applied-migrations rules | none | done (8b, **D**): the `immutable` target; deleted |
 | `typeorm_pending` | ~80 | `migration:run` then `migration:generate --check` | typescript/typeorm/migration-present | the three TypeORM bins by module kind, its output text | done (8b, **A**): `forge_do <cli> migrations-check`, `first: migrate`; the CLI picked in the rule's shell |
 | `stub_sync` | ~125 | new public names of a module appear in its `.pyi` | python/stub-sync | `__all__`, the package walk | done (8b, **H**): a `related` target (`new` names, `same: "{module}"`); deleted |
-| `condor` | ~500 | pinned condor now and at the base, attribution, kind policy | python/no-dead-code | the blocking policy by kind and privacy, `class Meta`, condor's JSON (kinds, roles, tables, hook prefixes, ruff dedup: data) | (3) until **E** |
+| `condor` | ~500 | pinned condor now and at the base, attribution, kind policy | python/no-dead-code | the blocking policy by kind and privacy, `class Meta`, condor's JSON (kinds, roles, tables, hook prefixes, ruff dedup: data) | (3); stays after **E** (8b): nested classes and library workspaces are facts no reader has, the exclude merge and the unparsed-file comparison are its own |
 | `uv_cooldown` | ~140 | `exclude-newer` ≥ cooldown, `required-version`, base-relative; fills a created pyproject | python/uv/exclude-newer | the two key names, the uv.toml-or-pyproject choice (settings: the offer's) | done (8b, **B**): a `keys` target; the builtin is deleted (`setup` makes the offer step's edit) |
 | `pinned_requirements` | ~50 | an added requirement pins `==` where the file does | python/pip/pinned-requirements | requirements syntax (forge-detect's) | (2) a grep forbid on added lines gated on "the base file's lines all match" |
 | `uv_lock`, `js_lock` | ~145 shared | the lock kept in sync (adapter `lock-check` / `lock`), advice or refusal by mode | python/uv/lock-sync, typescript/*/lock-sync | none (8a: builtin data `lock`) | done (8b): `forge_lock <tool>` |
@@ -530,7 +603,7 @@ Stage 8a left these out of its moves, on purpose:
 | `trusted_deps` | ~45 | package.json gains no `trustedDependencies` | typescript/bun/trusted-deps | the key | done (8b, **B**): a `keys` target; the builtin is deleted (`no-new-entries`) |
 | `lockfile_lint` | ~105 | pinned lockfile-lint: npm host, https, sha512 | typescript/npm/lockfile-lint | its arguments, its block report | done (8b, **A**): a pinned adapter, per-file runs, a block reader |
 | `dep_major_match` | ~70 | `<pkg>` and `@types/<pkg>` share a major | typescript/express/types-match | semver range lowest | done (8b, **B**): a `keys` target; the builtin is deleted (`same-major`) |
-| `osv` | ~175 | pinned osv-scanner on changed locks, new advisories | supply-chain/vuln-audit | its arguments, the markdown table reader | partly done (8b, **A**): its arguments, table reader and messages are the adapter's; the comparison with the base waits for **E** |
+| `osv` | ~175 | pinned osv-scanner on changed locks, new advisories | supply-chain/vuln-audit | its arguments, the markdown table reader | done (8b, **A**, **E**): the adapter's reader, per file, compared with the base copy by (package, advisory) in the touched lock too (`touched: false`); deleted |
 | `gitleaks` | ~140 | pinned gitleaks on copies with Forge's config | secrets/gitleaks | its arguments and template (config: data) | done (8b, **A**): copies, `writes` (config from `gitleaks.config`, the template), the report file |
 | `credential_files` | ~50 | credential containers, literal credentials in configs | secrets/no-credential-files | none (role `@credential-files`, `.npmrc` line: data) | done (8b, **F**): `forbidden` on the role, the `.npmrc` line a grep forbid; deleted |
 | `env_files` | ~50 | tracked dotenv files; templates whose `.env` is not ignored | secrets/env-not-committed | `git check-ignore` of a sibling | done (8b, **F**): two `forbidden` targets, the second a `sibling` and `depends_on` .gitignore; deleted |
@@ -539,8 +612,8 @@ Stage 8a left these out of its moves, on purpose:
 | `editorconfig` | ~100 | pinned editorconfig-checker on files no format check covers | git/editorconfig | arguments, gcc reader | done (8b, **A**): `unformatted`, `requires`, a gcc reader |
 | `model_ids` | ~170 | deprecated / unknown model ids on added lines | ai-models/deprecated-model-ids | provider prefixes, the dated-Claude regex and family names (table: `models.tsv`) | done (8b, **I**): a grep advise rule whose patterns `models.tsv` renders; deleted |
 | `snapshot_stale` | ~175 | output code changed, its snapshot tests did not | typescript/{jest,vitest}/snapshot-stale | snapshot matchers, test paths, TS node kinds | (3); its regexes could be pack data |
-| `knip`, `depcruise`, `jscpd` | ~140 / ~215 / ~175 | the project's tool, its JSON, attribution against the base | typescript/knip/unused, typescript/dependency-cruiser/rules, code/jscpd/duplicates | JSON shapes, severities, jscpd's `threshold` / `exitCode` (depcruise configs: data) | (2) **E** |
-| `import_linter` | ~365 | lint-imports' text report placed on files | python/import-linter/contracts | its report grammar, config locations | (3) |
+| `knip`, `depcruise`, `jscpd` | ~140 / ~215 / ~175 | the project's tool, its JSON, attribution against the base | typescript/knip/unused, typescript/dependency-cruiser/rules, code/jscpd/duplicates | JSON shapes, severities, jscpd's `threshold` / `exitCode` (depcruise configs: data) | done (8b, **E**): JSON readers, `severity`, `attribute` (the base tree for knip and dependency-cruiser; jscpd's decision is its exit status); deleted with the `depcruise` data |
+| `import_linter` | ~365 | lint-imports' text report placed on files | python/import-linter/contracts | its report grammar, config locations | (3); stays after **E** (8b): a grammar with context and lookahead, modules placed by Python's import semantics |
 
 ## E. `crates/forge-builtins-infra` (now `crates/forge-extensions`, by pack)
 
@@ -556,7 +629,7 @@ Stage 8a left these out of its moves, on purpose:
 | `helm` | ~160 | `helm lint --strict`, `helm template` piped to kubeconform | kubernetes/helm/lint | helm's messages, Kubernetes' own API groups (schema locations: data). The kubeconform adapter's `validate` op holds the same locations, but the builtin does not use it | (3); done (8b): it runs the kubeconform adapter's `validate` |
 | `tf_validate` | ~90 | `validate` per directory | terraform/validate | the init-needed messages; `tf_bin` | done (8b, **A**): per-directory runs, `skips` for `init`, a block reader; the adapter's `pick` replaces `tf_bin` |
 | `tflint` | ~115 | pinned tflint, Forge's config and provider rulesets | terraform/tflint | the plugin layout (config, rulesets: data; pins: forge-tools) | (3) (plugin provisioning); its reader and arguments are the adapter's (8b, **A**) |
-| `trivy_config` | ~120 | pinned trivy now and at the base, new HIGH/CRITICAL | terraform/misconfig | its template, severities | partly done (8b, **A**): template, ignore file, reader and message are the adapter's; the comparison with the base waits for **E** |
+| `trivy_config` | ~120 | pinned trivy now and at the base, new HIGH/CRITICAL | terraform/misconfig | its template, severities | done (8b, **A**, **E**): per directory, compared with a base copy of the Terraform files (`attribute`, `all: false`); deleted |
 | `zizmor`, `actionlint` | ~130 | pinned, offline, readers | github-actions/zizmor{,-advice}, github-actions/actionlint | flags, readers (actionlint's kept blocks: data) | done (8b, **A**): annotations with the location dropped; actionlint's config from the project's kept `blocks`, `unmatched` lines |
 | `ci_jobs` | ~100 | jobs of push/PR workflows are not removed | github-actions/no-removed-jobs | `on:` triggers, `jobs:` | done (8b, **B**): a `keys` target; the builtin is deleted (`no-removed-entries` with `if`; a job moved to another workflow is not removed) |
 | `openapi_lint` | ~135 | Redocly and/or Spectral on every spec | openapi/lint | config names, spec sniffing, two readers | done (8b, **A**): Redocly's and Spectral's readers, the linter picked in the rule's shell; the documents listed by `forge_openapi_specs` (a role by content) |
@@ -583,7 +656,7 @@ Stage 8a left these out of its moves, on purpose:
 | Id | Mechanism | Absorbs | Rust removable | Effort |
 |---|---|---|---|---|
 | **B** | Config-key assertions: a file (and its format: json, jsonc, yaml, toml, ini, npmrc; its place from the adapter's `config`), a key path, an op (no-loosen on ordered levels, no-new-entries, no-removed, stays-on/off, unchanged, ≥ duration in a unit, version ≥, contains-any, satisfies, same-major, coverage-by-prefix), base-relative ("what the change broke"); the setup's edit side shared with offers | ratchet, pm_policy, pytest_filterwarnings, node_version, cooldown, uv_cooldown, trusted_deps, version_changed, openapi_ratchet, ci_jobs, chart_version, dep_major_match; the test-runner editors' keys | ~2,600 | M–H |
-| **A** | done in 8b (above). Output readers for checks declared in adapters (GitHub annotations, named-group regex lines, blocks; no JSON path was needed), codes filtered from data, a Forge-owned config from pack data, pragma neutralising, per-file/dir/project runs, a `{base}` placeholder, markers by exit status. The audit readers (`codes-json`, `biome-json`, `eslint-json`, `gitlab`, `error-lines`) stay the audits' own: four of five read a JSON report whole into a set of codes (§11), and the check readers read no JSON yet; **E**'s JSON readers are where they fold in | hadolint, sqlfluff, the squawk builtins, zizmor, actionlint, editorconfig, gitleaks, lockfile_lint, kube_linter, openapi_lint, tf_validate, oasdiff, typeorm_pending; the readers of osv, trivy, tflint | ~1,400 | M |
+| **A** | done in 8b (above). Output readers for checks declared in adapters (GitHub annotations, named-group regex lines, blocks; no JSON path was needed), codes filtered from data, a Forge-owned config from pack data, pragma neutralising, per-file/dir/project runs, a `{base}` placeholder, markers by exit status. The audit readers (`codes-json`, `biome-json`, `eslint-json`, `gitlab`, `error-lines`) stay the audits' own: four of five read a JSON report whole into a set of codes (§11), and the check readers read no JSON yet; **E**'s JSON readers are where they fold in (done in the E stage) | hadolint, sqlfluff, the squawk builtins, zizmor, actionlint, editorconfig, gitleaks, lockfile_lint, kube_linter, openapi_lint, tf_validate, oasdiff, typeorm_pending; the readers of osv, trivy, tflint | ~1,400 | M |
 | **C** | done in 8b (above): `pair`. Paired change: files of A changed (meaningfully) ⇒ files of B changed or added; a companion file exists and matches | drizzle_migration_present, release_notes, openapi_sync, docker_ignore, chart_version (with B) | ~450 | L |
 | **D** | done in 8b (above): `immutable`, its `compare` the `allow_diff`, its `content` the base precondition. Immutable at the base on a role | drizzle_applied, adr_edits | ~180 | L |
 | **F** | done in 8b (above): `forbidden`, the predicates the target's. Forbidden files by role (git attribute, header regex, an ancestor's marker file, a sibling git-ignored) | credential_files, env_files, artifacts, generated_edits | ~200 | L |
@@ -593,7 +666,7 @@ Stage 8a left these out of its moves, on purpose:
 | **I** | done in 8b (above). Table-expanded grep (a pack TSV rendered into patterns, an allowlist for unknown ids) | model_ids | ~170 | L |
 | **H** | done in 8b (above). Related-file templates ("names must appear in the related file") | related_py_tests, stub_sync, models_registered | ~300 | M |
 | **K** | done in 8b (above). Dockerfile logical-record grep (continuations joined, keyed by instruction, stage context) | docker_secrets, docker_locked, docker_copy_order | ~150 | L–M |
-| **E** | Declarative whole-project attribution: a JSON reader → {path, key, about, severity}, a severity policy, an optional base rerun (`whole.rs`, `project_tools.rs` are already generic) | knip, depcruise, jscpd, osv, trivy_config, condor | ~900 | H (after A) |
+| **E** | done in 8b (above). Declarative whole-project attribution: a JSON reader → {path, key, about, severity}, a severity policy, an optional base rerun; the audit readers folded in | knip, depcruise, jscpd, osv, trivy_config (condor and import_linter stay) | ~1,030 | H (after A) |
 
 ## Extensions owned by packs (class 3)
 
@@ -605,7 +678,7 @@ These are the builtins that stay code:
 - squawk_alembic
 - alembic_fk_index (fk_index is an ast-grep rule; the two did not merge)
 - prisma_drops
-- condor, until E exists
+- condor (E left it: nested classes, library workspaces, its exclude merge)
 - env_example
 - docs_mentions
 - import_linter
@@ -652,4 +725,4 @@ The proposal makes them declared, pack-owned extensions instead of engine code:
 8. **I table-expanded grep** (model_ids). Done in 8b (above).
 9. **H related-file templates** (related_py_tests, stub_sync, models_registered). Done in 8b (above).
 10. **K Dockerfile records.** Done in 8b (above); ast-grep has no Dockerfile grammar, so docker_nonroot stays.
-11. **E declarative whole-project attribution.** High value, highest effort and risk. Do it after A; condor and import_linter stay extensions until then.
+11. **E declarative whole-project attribution.** Done in 8b (above): knip, depcruise, jscpd, osv and trivy_config are readers' data, the audits read through the same readers; condor and import_linter stay extensions (reasons above).
