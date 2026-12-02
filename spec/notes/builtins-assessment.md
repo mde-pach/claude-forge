@@ -16,6 +16,50 @@ Each builtin gets:
   - **(2)**: it needs a new small generic mechanism, named by its letter (see *Mechanisms*).
   - **(3)**: it stays a tool-specific extension, because it does real parsing or speaks a protocol. See *Extensions owned by packs*.
 
+## Stage "ecosystems": the parsers and the checker's environments
+
+Audit clusters 3 (the parsers) and 4 (the checker's environments), with Compose and
+Testcontainers (`spec/notes/engine-audit.md`, ticked items).
+
+- **The parsers are the ecosystems' code.** A new crate, `forge-ecosystems`, one module per pack
+  (`python`, `typescript`), holds the forms (PEP 508 `requirements`, `requirements-file`,
+  Poetry/Pipenv `constraints`; npm `ranges`, the `pin`), the lock readers (`toml-packages`,
+  `pipfile-lock`; `npm-lock`, `pnpm-lock`, `yarn-lock`, `bun-lock`) and the version forms they
+  use (PEP 440, Poetry, npm ranges). Each ecosystem names them in `ecosystem.yaml`
+  (`ecosystems.<id>.code: {forms, locks, prepare}`, a form with its `shape`); `forge-packs`'
+  build script indexes the declarations and hands them to the crate as macros
+  (`for_each_form!`, `for_each_lock_reader!`, `for_each_prepare!`), as `for_each_extension!`
+  does for the extensions: a declaration without its function does not build. Detection
+  dispatches by name (`deps::read_source`, `locks::locked`) and normalises names by the
+  ecosystem's `names`; `LOCK_READERS`, `Form` and forge-detect's `versions.rs` are gone (the
+  generic semver helpers and the JSONC reader are `forge_packs::{version, jsonc}`).
+- **Why not the extension contract.** Extensions are `forge_*` builtins in `forge-extensions`,
+  which sits above `forge-check` and `forge-detect`; detection, the guard and the hooks need
+  the parsers below them, on their hot paths, before any pack is loaded. The parallel registry
+  is generated the same way, costs a table lookup, and the parsers depend only on `forge-packs`.
+- **Environments are ecosystem data.** `environment` (`label`, `rank`, `dir`, `bin`, `marker`,
+  `variable`, `runtime: {exe, version, packages}`, `base: {as, prepare}`), `run_pinned`,
+  `install`, and the ranked `launchers` (`lock` + `run`/`alone`; `manager` + `declared` + `run`)
+  replace tools.rs's layouts and runners, engine.rs's Python environment, base_tree.rs's venv,
+  node_modules and caches (now the role `tool-caches`), test_cmd.rs's install, probe.rs's
+  message and the offers' installed npm version. Python's base-tree code (`.pth`, editable
+  finders, `PYTHONPATH`, the leak check) is python's `prepare` code, `python-paths`.
+- **Compose and Testcontainers** are the docker/compose pack's code
+  (`forge-extensions/src/docker/compose/services.rs`) and builtin data `compose_services`
+  (`compose` from docker/compose, `testcontainers` from testcontainers); the offers read them
+  through that code.
+- **Left.** forge.yaml's `python:` and `docker.compose` sections (pack-declared settings need a
+  design of their own; `untyped-packages` belongs with the types engine), pydeps.rs's own
+  environment reading (cluster 1).
+- **Behaviour.** The guard's installers: `link:` only for pnpm, Yarn and Bun; `VIRTUAL_ENV` only
+  for pip, uv, Poetry, PDM and Pipenv; `CONDA_PREFIX` for the conda family; none for pipx.
+  `VIRTUAL_ENV=/opt/x npm install` (js.pm pnpm) is refused, `npm install link:../x` and
+  `pip install link:../x` name a package, `CONDA_PREFIX=/opt/x conda install numpy` asks.
+  A local pack's `ecosystem.yaml` can no longer carry `compose:` or `testcontainers:` (a
+  project overrides `.forge/builtins/compose_services.yaml` instead). In a base tree, any entry
+  of a `node_modules` matching `tool-caches` is left out (it was `.vite`, `.vitest`, `.cache` by
+  name).
+
 ## Stage "languages": the foundation tables
 
 Audit cluster 3, the enum part (`spec/notes/engine-audit.md`, ticked items), with the dead code

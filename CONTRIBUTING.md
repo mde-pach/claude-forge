@@ -31,6 +31,7 @@ The docs site (`docs/`, Astro) is built with Bun: `cd docs && bun install && bun
 | The pack format, its schema, the content lints | `crates/forge-packs` (`model.rs`, `lint.rs`) |
 | A file role (`@python-tests`) | `packs/<pack>/roles/<name>.yaml` (and §15.4) |
 | Project facts, activation, placement | `crates/forge-detect` |
+| A lock or manifest format an ecosystem reads, or how a copy of its environment is readied | `crates/forge-ecosystems/src/<pack>/`, declared in the pack's `ecosystem.yaml` (`code`, §5.3) |
 | What gets written (rules files, settings, the lock, pre-commit) | `crates/forge-render` |
 | How Bash commands are parsed and matched; a built-in guard check | `crates/forge-guard` (`checks/`, and `GuardCheck` in `forge-packs/src/model.rs`) |
 | The checker: change sets, ast-grep and grep targets, stages, ratchets | `crates/forge-check` |
