@@ -323,7 +323,6 @@ fn a_guard_check_takes_its_own_decision() {
     assert!(err.message.contains("unknown fact \"python.pms\""), "{err}");
 }
 
-
 #[test]
 fn behaviour_rules_load_and_what_they_refuse() {
     let rule = |body: &str| {
