@@ -31,4 +31,4 @@ commands:
         reason: "This project declares no dependencies yet; declare the package first: add `<pkg>==<version>` to requirements.txt, then `pip install -r requirements.txt`; or create the project with `uv init --bare`, then `uv add <pkg>`."
         detail: "add {pinned} to requirements.txt, then `pip install -r requirements.txt`; or `uv init --bare && uv add {names}`"
         pin: "=="
-        form: requirements
+        spec: "[<>=!~;]"

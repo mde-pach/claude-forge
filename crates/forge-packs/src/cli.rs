@@ -274,16 +274,16 @@ pub struct Declared {
     pub values: Vec<String>,
     pub reason: String,
     /// `{packages}`: the packages, each in backquotes; `{pinned}`: the same, each with `pin`
-    /// and `<version>` when it names no exact version (its name as `form` reads it); `{names}`:
-    /// the packages as written.
+    /// and `<version>` when it names no exact version (its text before `spec`, extras kept);
+    /// `{names}`: the packages as written.
     pub detail: String,
     /// How a requirement names an exact version (`==`): for `{pinned}`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pin: Option<String>,
-    /// The ecosystem form (§5.3 `code.forms`) that reads a requirement as written: for
-    /// `{pinned}`, the package's name.
+    /// Where a requirement's version constraint starts, a regular expression (`[<>=!~;]`): for
+    /// `{pinned}`, the requirement before it (`requests[security]>=2` → `requests[security]`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub form: Option<String>,
+    pub spec: Option<String>,
 }
 
 /// How an interpreter reads its program: given none (no script, no inline program), it runs
@@ -523,17 +523,15 @@ impl Cli {
             exec_ok(s.does, &s.exec, &format!(" {}", s.sub[0]))?;
         }
         for d in &self.declared {
-            if d.detail.contains("{pinned}") && (d.pin.is_none() || d.form.is_none()) {
+            if d.detail.contains("{pinned}") && (d.pin.is_none() || d.spec.is_none()) {
                 return Err(format!(
-                    "{name}: declared: a detail with {{pinned}} needs `pin` and `form`"
+                    "{name}: declared: a detail with {{pinned}} needs `pin` and `spec`"
                 ));
             }
-            if let Some(f) = &d.form
-                && crate::ecosystem::find_code("forms", f).is_none()
+            if let Some(s) = &d.spec
+                && let Err(e) = regex::Regex::new(s)
             {
-                return Err(format!(
-                    "{name}: declared: form {f} is no ecosystem's (code.forms)"
-                ));
+                return Err(format!("{name}: declared: spec: {e}"));
             }
         }
         Ok(())

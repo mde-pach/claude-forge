@@ -216,6 +216,14 @@ fn pip_in_a_uv_project_is_denied() {
             .reason
             .ends_with("Here: add `httpx==<version>` and `rich==13.9.4` to requirements.txt, then `pip install -r requirements.txt`; or `uv init --bare && uv add 'httpx>=0.27' rich==13.9.4`.")
     );
+    // extras stay with the name: the requirement before its version constraint is pinned
+    assert!(
+        scripts("pip install 'requests[security]>=2'")
+            .verdict()
+            .unwrap()
+            .reason
+            .ends_with("Here: add `requests[security]==<version>` to requirements.txt, then `pip install -r requirements.txt`; or `uv init --bare && uv add 'requests[security]>=2'`.")
+    );
     for cmd in ["pip install -r requirements.txt", "pip install -e ."] {
         assert_ne!(scripts(cmd).decision(), "deny", "{cmd}");
     }
@@ -338,6 +346,11 @@ fn another_js_package_manager_is_denied_with_the_projects_command() {
         "This project's packages are managed with pnpm: `pnpm install` (`pnpm add <pkg>` to add one); installing with npm would write another lock file. Here: `npm ci` installs with npm."
     );
     assert!(reason("pnpm", "yarn").contains("managed with pnpm"));
+    // a scoped package with a range: the command is named, as 9d7599b3's guard named it
+    assert_eq!(
+        reason("pnpm", "npm install @scope/pkg@^1"),
+        "This project's packages are managed with pnpm: `pnpm install` (`pnpm add <pkg>` to add one); installing with npm would write another lock file. Here: `npm install` installs with npm."
+    );
     for cmd in [
         "npm install",
         "npm i -D vitest",

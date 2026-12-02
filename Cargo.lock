@@ -734,7 +734,6 @@ version = "0.6.0-dev"
 dependencies = [
  "forge-core",
  "forge-detect",
- "forge-ecosystems",
  "forge-packs",
  "regex",
  "serde",

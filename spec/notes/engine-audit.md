@@ -159,7 +159,7 @@ A second read-only sweep after stage E found the items below; stage F cleared th
 - [x] forge-check checker.rs `ruff_fixes` (ruff's `--show-fixes` summary parsed in the engine) — done (ruff's adapter `diagnostics.fixes: {start, file, code}`, read generically by `Formats::fixed`)
 - [x] forge-check missing.rs `requirements/` — done (the directories the ecosystem's dependency sources' globs name)
 - [x] forge-guard package.rs `" -r "` — done (the manager's `requirements: "-r"`, uv's and Pipenv's data)
-- [x] forge-guard package.rs default pin `==` and the PEP 508 split — done (`declared.pin` and `declared.form` required for `{pinned}`; the name is read by the ecosystem's form code)
+- [x] forge-guard package.rs default pin `==` and the PEP 508 split — done (`declared.pin` and `declared.spec`, pip's `[<>=!~;]`, required for `{pinned}`; the requirement before its constraint, extras kept)
 - [x] forge-cli offers/named.rs `"npm"` — done (the code moved to the typescript pack; the op names its `ecosystem`)
 - [x] forge-cli offers/mod.rs `[extras]` — done (`add.services.extras` is a template, `"{package}[{modules}]"`)
 - [x] forge-cli offers/mod.rs imports `forge_extensions::docker::compose` by path — done (pack.yaml `offer_code.services`, docker/compose's `compose-services`, reached through the build-generated registry)

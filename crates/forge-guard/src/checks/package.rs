@@ -302,16 +302,17 @@ fn declared_detail(d: &Declared, packages: &[&str]) -> String {
         list(&all.iter().map(String::as_str).collect::<Vec<_>>())
     };
     let pin = d.pin.as_deref().unwrap_or_default();
-    let form = d.form.as_deref().and_then(forge_ecosystems::form);
+    let spec = d.spec.as_deref().and_then(|s| regex::Regex::new(s).ok());
     let pinned = quoted(&|p| {
         if p.contains(pin) {
             p.to_string()
         } else {
-            let read = form.map(|f| f(&serde_json::json!([p]), false));
-            let name = read
-                .and_then(|r| r.deps.into_iter().next())
-                .map_or(p.to_string(), |(n, _)| n);
-            format!("{name}{pin}<version>")
+            // the requirement before its version constraint, extras kept
+            let name = spec
+                .as_ref()
+                .and_then(|re| re.find(p))
+                .map_or(p, |m| &p[..m.start()]);
+            format!("{}{pin}<version>", name.trim())
         }
     });
     let names: Vec<String> = packages.iter().map(|p| shell_quote(p)).collect();

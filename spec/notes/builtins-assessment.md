@@ -33,7 +33,7 @@ Branch forge/engine-final (from 9d7599b3). The re-audit's leaks (spec/notes/engi
   services `compose-services`. The offer YAML is as it was but for `extras` (a template) and the
   runners' `ecosystem`.
 - **Point leaks**: ruff's fix summary (`diagnostics.fixes`), the dependency directories (source
-  globs), the guard's `-r` / `==` / PEP 508 split (`requirements`, `pin`, `form`), the types
+  globs), the guard's `-r` / `==` / PEP 508 split (`requirements`, `pin`, `spec`), the types
   engine's slots (from the adapter index), `%(here)s` (a role value's `here`), `kv-lines`, the
   names normalisers (ecosystem code `names`), tsc's deprecated codes, ty's config places, the
   supply chain's registries by ecosystem id.
@@ -64,8 +64,9 @@ Branch forge/engine-final (from 9d7599b3). The re-audit's leaks (spec/notes/engi
   apply/remove; accept entries in six forms): identical but for the accept matcher, which now
   holds every form for every finding (an entry holding the text, `<path>: <msg>`, `<path>:0 <msg>`
   were the extensions' or the keys builtin's only): more entries hold, none fewer. The guard's
-  `{pinned}` names a requirement by the ecosystem's form (`requests[security]>=2` gives
-  `requests==<version>`, was `requests[security]==<version>`). Unit-tested: ruff's real summary,
+  `{pinned}` keeps the requirement before its version constraint, extras included, as before
+  (`requests[security]>=2` gives `requests[security]==<version>`; checked against 9d7599b3's
+  guard, with an npm scoped `@scope/pkg@^1`). Unit-tested: ruff's real summary,
   `requirements/` sources, alembic's `%(here)s` paths.
 - **Budgets** (release, interleaved new/old/new/old on a loaded machine): guard 5.3/5.3 ms vs
   5.0/5.3; test-edit lookup 9.0/9.2 vs 8.5/9.0; post-tool-use overhead 45.5/42.3 vs 42.3/46.0
