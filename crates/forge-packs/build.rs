@@ -33,69 +33,52 @@ fn files(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// A top-level `key: <scalar>` of an adapter file: a double-quoted YAML scalar (only `\\` and
-/// `\"` escapes) or a plain one. The adapter files are parsed in full by the checker, whose
-/// tests load every one, so a value this cannot read is a build error here.
-fn top_level(text: &str, key: &str, file: &Path) -> Option<String> {
-    let line = text
-        .lines()
-        .find_map(|l| l.strip_prefix(key)?.strip_prefix(':'))?
-        .trim();
-    let Some(inner) = line.strip_prefix('"') else {
-        assert!(
-            !line.is_empty() && !line.contains(['\'', '#', '\\']),
-            "{}: write {key} as a double-quoted string",
-            file.display()
-        );
-        return Some(line.to_string());
-    };
-    let mut out = String::new();
-    let mut chars = inner.chars();
-    while let Some(c) = chars.next() {
-        match c {
-            '"' => {
-                assert!(
-                    chars.as_str().trim().is_empty(),
-                    "{}: text after {key}'s closing quote",
-                    file.display()
-                );
-                return Some(out);
-            }
-            '\\' => match chars.next() {
-                Some(e @ ('\\' | '"')) => out.push(e),
-                e => panic!("{}: {key}: unsupported escape \\{e:?}", file.display()),
-            },
-            c => out.push(c),
-        }
-    }
-    panic!("{}: {key} has no closing quote", file.display())
+/// A file of `packs/`: its path, its path below `packs/`, its text (empty for a binary file),
+/// and its YAML, parsed once (strictly) when a generator first asks.
+struct File {
+    path: PathBuf,
+    rel: String,
+    text: String,
+    doc: std::cell::OnceCell<serde_json::Value>,
 }
 
-/// A top-level `key: [<scalar>, …]` of an adapter file, on one line: double-quoted or plain
-/// scalars without commas.
-fn top_level_list(text: &str, key: &str, file: &Path) -> Vec<String> {
-    let Some(line) = text
-        .lines()
-        .find_map(|l| l.strip_prefix(key)?.strip_prefix(':'))
-        .map(str::trim)
-    else {
-        return Vec::new();
-    };
-    let inner = line
-        .strip_prefix('[')
-        .and_then(|l| l.strip_suffix(']'))
-        .unwrap_or_else(|| panic!("{}: write {key} as [a, b] on one line", file.display()));
-    inner
-        .split(',')
-        .map(str::trim)
-        .filter(|w| !w.is_empty())
-        .map(|w| {
-            w.strip_prefix('"')
-                .and_then(|w| w.strip_suffix('"'))
-                .unwrap_or(w)
-                .to_string()
+impl File {
+    fn doc(&self) -> &serde_json::Value {
+        self.doc.get_or_init(|| {
+            yaml::parse_strict(&self.text)
+                .unwrap_or_else(|e| panic!("{}: {e}", self.path.display()))
+                .value
         })
-        .collect()
+    }
+
+    fn display(&self) -> std::path::Display<'_> {
+        self.path.display()
+    }
+
+    /// A YAML file directly in a directory called `dir`.
+    fn yaml_in(&self, dir: &str) -> bool {
+        self.path.extension().is_some_and(|x| x == "yaml")
+            && self
+                .path
+                .parent()
+                .and_then(|d| d.file_name())
+                .is_some_and(|n| n == dir)
+    }
+
+    fn named(&self, name: &str) -> bool {
+        self.path.file_name().is_some_and(|n| n == name)
+    }
+
+    /// Its directory below `packs/` (a `pack.yaml`'s: its pack).
+    fn dir(&self) -> String {
+        self.rel.rsplit_once('/').map_or(String::new(), |(d, _)| d.to_string())
+    }
+}
+
+/// Writes `$OUT_DIR/<name>`.
+fn emit(name: &str, src: &str) {
+    let out = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
+    fs::write(out.join(name), src).unwrap_or_else(|e| panic!("{name}: {e}"));
 }
 
 /// `$OUT_DIR/adapters.rs`: `BUILTIN_ADAPTERS`, the packs' adapters (`<pack>/adapters/<tool>.yaml`)
@@ -103,29 +86,29 @@ fn top_level_list(text: &str, key: &str, file: &Path) -> Vec<String> {
 /// `runner`, `named`, `run_by`, whether it has ranges, an `audit`, an `own_config`, a
 /// `session_path` and a `pick`, and its `types_engine`. Two
 /// packs adapting one tool is an error here.
-fn adapters(packs: &Path, all: &[PathBuf]) {
-    let mut files: Vec<&PathBuf> = all
+fn adapters(all: &[File]) {
+    use serde_json::Value;
+    let mut files: Vec<&File> = all
         .iter()
-        .filter(|p| {
-            p.extension().is_some_and(|x| x == "yaml")
-                && p.parent()
-                    .and_then(|d| d.file_name())
-                    .is_some_and(|n| n == "adapters")
-                && p.parent()
+        .filter(|f| {
+            f.yaml_in("adapters")
+                && f.path
+                    .parent()
                     .and_then(|d| d.parent())
                     .is_some_and(|d| d.join("pack.yaml").is_file())
         })
         .collect();
-    files.sort_by_key(|f| f.file_name().map(|n| n.to_owned()));
+    files.sort_by_key(|f| f.path.file_name().map(|n| n.to_owned()));
     let mut src = String::from("const BUILTIN_ADAPTERS: &[BuiltinAdapter] = &[\n");
-    let mut seen: Vec<(String, PathBuf)> = Vec::new();
+    let mut seen: Vec<(String, &File)> = Vec::new();
     let mut servers: Vec<(String, String)> = Vec::new();
     for f in files {
-        let text = fs::read_to_string(f).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
-        let tool =
-            top_level(&text, "tool", f).unwrap_or_else(|| panic!("{}: no tool", f.display()));
+        let doc = f.doc();
+        let key = |k: &str| doc.get(k).and_then(Value::as_str).map(str::to_string);
+        let has = |k: &str| doc.get(k).is_some();
+        let tool = key("tool").unwrap_or_else(|| panic!("{}: no tool", f.display()));
         assert_eq!(
-            f.file_stem().and_then(|s| s.to_str()),
+            f.path.file_stem().and_then(|s| s.to_str()),
             Some(tool.as_str()),
             "{}: the file is named after its tool",
             f.display()
@@ -137,59 +120,46 @@ fn adapters(packs: &Path, all: &[PathBuf]) {
                 other.display()
             );
         }
-        seen.push((tool.clone(), f.clone()));
-        let rel = f
-            .strip_prefix(packs)
-            .expect("below packs/")
-            .to_string_lossy()
-            .replace('\\', "/");
-        let direct = top_level(&text, "direct", f);
-        let runner = top_level(&text, "runner", f).unwrap_or_else(|| "project".into());
-        let named = top_level(&text, "named", f).unwrap_or_else(|| "word".into());
-        let run_by = top_level_list(&text, "run_by", f);
-        let adapted = text.lines().any(|l| l == "ranges:");
-        let audit = text.lines().any(|l| l == "audit:");
+        seen.push((tool.clone(), f));
+        let rel = &f.rel;
+        let direct = key("direct");
+        let runner = key("runner").unwrap_or_else(|| "project".into());
+        let named = key("named").unwrap_or_else(|| "word".into());
+        let run_by = strings(doc.get("run_by"), "run_by", &f.path);
+        let adapted = has("ranges");
+        let audit = has("audit");
         // its `types_engine` as JSON, and the engine it serves
-        let (types_engine, types) = if text.lines().any(|l| l == "types_engine:") {
-            let doc = yaml::parse_strict(&text).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
-            let t = &doc.value["types_engine"];
-            let engine = t["engine"]
-                .as_str()
-                .unwrap_or_else(|| panic!("{}: types_engine: engine is a string", f.display()))
-                .to_string();
-            (Some(engine), Some(t.to_string()))
-        } else {
-            (None, None)
+        let (types_engine, types) = match doc.get("types_engine") {
+            Some(t) => {
+                let engine = t["engine"]
+                    .as_str()
+                    .unwrap_or_else(|| panic!("{}: types_engine: engine is a string", f.display()))
+                    .to_string();
+                (Some(engine), Some(t.to_string()))
+            }
+            None => (None, None),
         };
-        let own_config = text
-            .lines()
-            .any(|l| l.strip_prefix("own_config:").is_some());
-        let session_path = text
-            .lines()
-            .any(|l| l.strip_prefix("session_path:").is_some());
-        let pick = text.lines().any(|l| l.strip_prefix("pick:").is_some());
-        let is_tool = adapted || text.lines().any(|l| l.starts_with("environment:"));
+        let own_config = has("own_config");
+        let session_path = has("session_path");
+        let pick = has("pick");
+        let is_tool = adapted || has("environment");
         // its `diagnostics` as JSON: the checker reads every adapter's without parsing them
-        let diagnostics = text.lines().any(|l| l == "diagnostics:").then(|| {
-            let doc = yaml::parse_strict(&text).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
-            doc.value["diagnostics"].to_string()
-        });
+        let diagnostics = doc.get("diagnostics").map(Value::to_string);
         // its `mcp` as JSON, and the server's name: the hooks tell a server's tools apart, and
         // read the section, without parsing the adapter
-        let (mcp_server, mcp) = if text.lines().any(|l| l == "mcp:") {
-            let doc = yaml::parse_strict(&text).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
-            let m = &doc.value["mcp"];
-            let server = m["server"]
-                .as_str()
-                .unwrap_or_else(|| panic!("{}: mcp: server is a string", f.display()))
-                .to_string();
-            if let Some((t, _)) = servers.iter().find(|(_, s)| *s == server) {
-                panic!("{}: MCP server {server} is also {t}'s", f.display());
+        let (mcp_server, mcp) = match doc.get("mcp") {
+            Some(m) => {
+                let server = m["server"]
+                    .as_str()
+                    .unwrap_or_else(|| panic!("{}: mcp: server is a string", f.display()))
+                    .to_string();
+                if let Some((t, _)) = servers.iter().find(|(_, s)| *s == server) {
+                    panic!("{}: MCP server {server} is also {t}'s", f.display());
+                }
+                servers.push((tool.clone(), server.clone()));
+                (Some(server), Some(m.to_string()))
             }
-            servers.push((tool.clone(), server.clone()));
-            (Some(server), Some(m.to_string()))
-        } else {
-            (None, None)
+            None => (None, None),
         };
         src.push_str(&format!(
             "    BuiltinAdapter {{ tool: {tool:?}, path: {rel:?}, direct: {direct:?}, runner: {runner:?}, named: {named:?}, run_by: &{run_by:?}, adapted: {adapted}, audit: {audit}, types_engine: {types_engine:?}, types: {types:?}, own_config: {own_config}, session_path: {session_path}, pick: {pick}, is_tool: {is_tool}, diagnostics: {diagnostics:?}, mcp_server: {mcp_server:?}, mcp: {mcp:?} }},\n"
@@ -205,8 +175,7 @@ fn adapters(packs: &Path, all: &[PathBuf]) {
     src.push_str(&format!(
         "/// The built-in MCP servers' tools as hook matchers: `|mcp__<server>__.*` each.\n#[macro_export]\nmacro_rules! mcp_tool_matchers {{ () => {{ {matchers:?} }}; }}\n"
     ));
-    let out = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
-    fs::write(out.join("adapters.rs"), src).expect("adapters.rs");
+    emit("adapters.rs", &src);
     commands(&seen);
     provision(&seen);
 }
@@ -215,7 +184,7 @@ fn adapters(packs: &Path, all: &[PathBuf]) {
 /// filled in, as static data: forge-tools downloads from it without parsing a pack. Its fields are
 /// checked when the adapters are parsed (forge-packs' tests load every one); here, what the table
 /// needs to be built.
-fn provision(adapters: &[(String, PathBuf)]) {
+fn provision(adapters: &[(String, &File)]) {
     use serde_json::Value;
     let s = |v: Option<&Value>, what: &str, f: &Path| -> String {
         v.and_then(Value::as_str)
@@ -241,20 +210,16 @@ fn provision(adapters: &[(String, PathBuf)]) {
             .unwrap_or_default()
     };
     let mut src = String::from("const BUILTIN_PINS: &[Pin] = &[\n");
-    for (tool, f) in adapters {
-        let text = fs::read_to_string(f).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
-        if !text.lines().any(|l| l.starts_with("provision:")) {
+    for (tool, file) in adapters {
+        let doc = file.doc();
+        let Some(p) = doc.get("provision") else {
             continue;
-        }
-        let doc = yaml::parse_strict(&text).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
-        let p = doc
-            .value
-            .get("provision")
-            .unwrap_or_else(|| panic!("{}: provision is a map", f.display()));
+        };
+        let f = &file.path;
         let version = p
             .get("version")
-            .or_else(|| doc.value.get("pinned"))
-            .or_else(|| doc.value.get("fallback"))
+            .or_else(|| doc.get("pinned"))
+            .or_else(|| doc.get("fallback"))
             .and_then(Value::as_str)
             .unwrap_or_else(|| panic!("{}: provision has no version", f.display()))
             .to_string();
@@ -332,8 +297,7 @@ fn provision(adapters: &[(String, PathBuf)]) {
         ));
     }
     src.push_str("];\n");
-    let out = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
-    fs::write(out.join("provision.rs"), src).expect("provision.rs");
+    emit("provision.rs", &src);
 }
 
 /// `$OUT_DIR/commands.rs`: `BUILTIN_COMMANDS`, the adapters' `commands` (§9.7) by command name,
@@ -341,15 +305,13 @@ fn provision(adapters: &[(String, PathBuf)]) {
 /// JSON, parsed at run time one command at a time. A command two adapters declare is an error
 /// here; the grammar's fields are checked when the adapters are parsed (forge-packs' tests load
 /// every one).
-fn commands(adapters: &[(String, PathBuf)]) {
+fn commands(adapters: &[(String, &File)]) {
     let mut all: Vec<(String, String, Vec<String>, String)> = Vec::new();
     for (tool, f) in adapters {
-        let text = fs::read_to_string(f).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
-        if !text.lines().any(|l| l.starts_with("commands:")) {
+        let Some(cmds) = f.doc().get("commands") else {
             continue;
-        }
-        let doc = yaml::parse_strict(&text).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
-        let Some(cmds) = doc.value.get("commands").and_then(|c| c.as_object()) else {
+        };
+        let Some(cmds) = cmds.as_object() else {
             panic!("{}: commands is a map of command names", f.display());
         };
         for (name, cli) in cmds {
@@ -390,26 +352,17 @@ fn commands(adapters: &[(String, PathBuf)]) {
         ));
     }
     src.push_str("];\n");
-    let out = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
-    fs::write(out.join("commands.rs"), src).expect("commands.rs");
+    emit("commands.rs", &src);
 }
 
 /// `$OUT_DIR/languages.rs`: `BUILTIN_LANGUAGES`, the packs' languages
 /// (`<pack>/languages/<name>.yaml`, §6.1) as static data, so a hook looks one up without parsing
 /// a pack. Their fields are checked when the packs load (forge-packs' tests load every one);
 /// here, what the table needs: the file is named after its language, one pack declares it.
-fn languages(packs: &Path, all: &[PathBuf]) {
+fn languages(all: &[File]) {
     use serde_json::Value;
-    let mut files: Vec<&PathBuf> = all
-        .iter()
-        .filter(|p| {
-            p.extension().is_some_and(|x| x == "yaml")
-                && p.parent()
-                    .and_then(|d| d.file_name())
-                    .is_some_and(|n| n == "languages")
-        })
-        .collect();
-    files.sort_by_key(|f| f.file_name().map(|n| n.to_owned()));
+    let mut files: Vec<&File> = all.iter().filter(|f| f.yaml_in("languages")).collect();
+    files.sort_by_key(|f| f.path.file_name().map(|n| n.to_owned()));
     let s = |v: Option<&Value>| v.and_then(Value::as_str).map(str::to_string);
     let list = |v: Option<&Value>| -> Vec<String> {
         v.and_then(Value::as_array)
@@ -424,12 +377,10 @@ fn languages(packs: &Path, all: &[PathBuf]) {
     let mut src = String::from("const BUILTIN_LANGUAGES: &[LanguageDef] = &[\n");
     let mut seen: Vec<String> = Vec::new();
     for f in files {
-        let text = fs::read_to_string(f).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
-        let doc = yaml::parse_strict(&text).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
-        let v = &doc.value;
+        let v = f.doc();
         let name = s(v.get("name")).unwrap_or_else(|| panic!("{}: no name", f.display()));
         assert_eq!(
-            f.file_stem().and_then(|s| s.to_str()),
+            f.path.file_stem().and_then(|s| s.to_str()),
             Some(name.as_str()),
             "{}: the file is named after its language",
             f.display()
@@ -440,11 +391,7 @@ fn languages(packs: &Path, all: &[PathBuf]) {
             f.display()
         );
         seen.push(name.clone());
-        let rel = f
-            .strip_prefix(packs)
-            .expect("below packs/")
-            .to_string_lossy()
-            .replace('\\', "/");
+        let rel = &f.rel;
         let modules = match v.get("modules") {
             None => "None".to_string(),
             Some(m) => format!(
@@ -477,20 +424,16 @@ fn languages(packs: &Path, all: &[PathBuf]) {
         ));
     }
     src.push_str("];\n");
-    let out = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
-    fs::write(out.join("languages.rs"), src).expect("languages.rs");
+    emit("languages.rs", &src);
 }
 
 /// `$OUT_DIR/data_files.rs`: `DATA_FILES`, the packs' files outside `rules/`, `init/`,
 /// `capabilities/`, `roles/`, `adapters/` and `languages/` other than `pack.yaml` (pack data such as `test-blocks.yaml`),
 /// by path below `packs/`: found once here, not by walking the embedded tree at run time.
-fn data_files(packs: &Path) {
-    let mut all = Vec::new();
-    files(packs, &mut all);
-    let mut rel: Vec<String> = all
+fn data_files(all: &[File]) {
+    let mut rel: Vec<&String> = all
         .iter()
-        .filter_map(|p| p.strip_prefix(packs).ok())
-        .map(|p| p.to_string_lossy().replace('\\', "/"))
+        .map(|f| &f.rel)
         .filter(|p| {
             !p.split('/').any(|s| {
                 [
@@ -511,8 +454,7 @@ fn data_files(packs: &Path) {
         src.push_str(&format!("    {p:?},\n"));
     }
     src.push_str("];\n");
-    let out = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
-    fs::write(out.join("data_files.rs"), src).expect("data_files.rs");
+    emit("data_files.rs", &src);
 }
 
 /// Whether `text` calls `forge_<name>` (a whole word).
@@ -549,61 +491,38 @@ fn strings(v: Option<&serde_json::Value>, what: &str, file: &Path) -> Vec<String
 /// pack's `builtins/<name>.yaml` and the data of one pack's extensions only (other packs may give
 /// keys of it, as §6.4 merges them); each role and tool exists in some pack; the rules listed are
 /// exactly the rule files that call `forge_<name>`.
-fn extensions(packs: &Path, all: &[PathBuf]) {
-    let rel = |p: &Path| {
-        p.strip_prefix(packs)
-            .expect("below packs/")
-            .to_string_lossy()
-            .replace('\\', "/")
-    };
-    let named = |dir: &str, ext: &str| -> Vec<String> {
+fn extensions(all: &[File], manifests: &[&File]) {
+    let named = |dir: &str| -> Vec<String> {
         all.iter()
-            .filter(|p| {
-                p.extension().is_some_and(|x| x == ext)
-                    && p.parent()
-                        .and_then(|d| d.file_name())
-                        .is_some_and(|n| n == dir)
-            })
-            .filter_map(|p| p.file_stem().map(|s| s.to_string_lossy().into_owned()))
+            .filter(|f| f.yaml_in(dir))
+            .filter_map(|f| f.path.file_stem().map(|s| s.to_string_lossy().into_owned()))
             .collect()
     };
-    let roles = named("roles", "yaml");
-    let data_names = named("builtins", "yaml");
+    let roles = named("roles");
+    let data_names = named("builtins");
     let mut data_owner: Vec<(String, String)> = Vec::new();
-    let tools = named("adapters", "yaml");
-    let rule_files: Vec<(String, String)> = all
+    let tools = named("adapters");
+    let rule_files: Vec<(String, &str)> = all
         .iter()
-        .filter(|p| {
-            p.extension().is_some_and(|x| x == "yaml")
-                && p.parent()
-                    .and_then(|d| d.file_name())
-                    .is_some_and(|n| n == "rules")
-        })
-        .map(|p| {
-            let r = rel(p);
-            let id = r
+        .filter(|f| f.yaml_in("rules"))
+        .map(|f| {
+            let id = f
+                .rel
                 .strip_suffix(".yaml")
                 .expect("yaml")
                 .replacen("/rules/", "/", 1);
-            (id, fs::read_to_string(p).unwrap_or_default())
+            (id, f.text.as_str())
         })
         .collect();
-    let mut manifests: Vec<&PathBuf> = all
-        .iter()
-        .filter(|p| p.file_name().is_some_and(|n| n == "pack.yaml"))
-        .collect();
-    manifests.sort();
     let mut src = String::from("const BUILTIN_EXTENSIONS: &[BuiltinExtension] = &[\n");
     let mut mac = String::new();
     let mut seen: Vec<(String, String)> = Vec::new();
     for f in manifests {
-        let text = fs::read_to_string(f).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
-        if !text.lines().any(|l| l.starts_with("extensions:")) {
+        let Some(list) = f.doc().get("extensions") else {
             continue;
-        }
-        let pack = rel(f.parent().expect("dir"));
-        let doc = yaml::parse_strict(&text).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
-        let Some(list) = doc.value.get("extensions").and_then(|e| e.as_array()) else {
+        };
+        let pack = f.dir();
+        let Some(list) = list.as_array() else {
             panic!("{}: extensions is a list", f.display());
         };
         for e in list {
@@ -629,7 +548,7 @@ fn extensions(packs: &Path, all: &[PathBuf]) {
                 .and_then(|n| n.as_str())
                 .unwrap_or_default()
                 .to_string();
-            let data = strings(e.get("data"), "data", f);
+            let data = strings(e.get("data"), "data", &f.path);
             for d in &data {
                 assert!(
                     data_names.contains(d),
@@ -644,7 +563,7 @@ fn extensions(packs: &Path, all: &[PathBuf]) {
                 }
                 data_owner.push((d.clone(), pack.clone()));
             }
-            let ext_roles = strings(e.get("roles"), "roles", f);
+            let ext_roles = strings(e.get("roles"), "roles", &f.path);
             for r in &ext_roles {
                 assert!(
                     roles.contains(r),
@@ -652,7 +571,7 @@ fn extensions(packs: &Path, all: &[PathBuf]) {
                     f.display()
                 );
             }
-            let ext_tools = strings(e.get("tools"), "tools", f);
+            let ext_tools = strings(e.get("tools"), "tools", &f.path);
             for t in &ext_tools {
                 assert!(
                     tools.contains(t),
@@ -660,7 +579,7 @@ fn extensions(packs: &Path, all: &[PathBuf]) {
                     f.display()
                 );
             }
-            let rules = strings(e.get("rules"), "rules", f);
+            let rules = strings(e.get("rules"), "rules", &f.path);
             let calling: Vec<&String> = rule_files
                 .iter()
                 .filter(|(_, t)| calls(t, &name))
@@ -691,8 +610,7 @@ fn extensions(packs: &Path, all: &[PathBuf]) {
     src.push_str("/// Hands `$m` every extension as `(name, pack::module::path)` (§6.4).\n#[macro_export]\nmacro_rules! for_each_extension {\n    ($m:ident) => {\n        $m! {\n");
     src.push_str(&mac);
     src.push_str("        }\n    };\n}\n");
-    let out = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
-    fs::write(out.join("extensions.rs"), src).expect("extensions.rs");
+    emit("extensions.rs", &src);
 }
 
 /// The kinds of code an ecosystem declares (`ecosystems.<id>.code.<kind>` in `ecosystem.yaml`),
@@ -712,29 +630,18 @@ const CODE_KINDS: &[(&str, &str)] = &[
 /// name and its pack's module path (`python` → `python`), from which that crate builds its
 /// registry: a declaration without its function does not compile. Checked here: names are unique
 /// across kinds and ecosystems.
-fn ecosystem_code(packs: &Path, all: &[PathBuf]) {
-    let mut files: Vec<&PathBuf> = all
-        .iter()
-        .filter(|p| p.file_name().is_some_and(|n| n == "ecosystem.yaml"))
-        .collect();
-    files.sort();
+fn ecosystem_code(all: &[File]) {
+    let mut files: Vec<&File> = all.iter().filter(|f| f.named("ecosystem.yaml")).collect();
+    files.sort_by(|a, b| a.path.cmp(&b.path));
     let mut src = String::from("const BUILTIN_CODE: &[EcosystemCode] = &[\n");
     let mut macros: Vec<String> = vec![String::new(); CODE_KINDS.len()];
     let mut seen: Vec<(String, String)> = Vec::new();
     for f in files {
-        let text = fs::read_to_string(f).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
-        if !text.contains("code:") {
+        if !f.text.contains("code:") {
             continue;
         }
-        let pack = f
-            .parent()
-            .expect("dir")
-            .strip_prefix(packs)
-            .expect("below packs/")
-            .to_string_lossy()
-            .replace('\\', "/");
-        let doc = yaml::parse_strict(&text).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
-        let Some(ecos) = doc.value.get("ecosystems").and_then(|e| e.as_object()) else {
+        let pack = f.dir();
+        let Some(ecos) = f.doc().get("ecosystems").and_then(|e| e.as_object()) else {
             continue;
         };
         for (eco, decl) in ecos {
@@ -794,8 +701,7 @@ fn ecosystem_code(packs: &Path, all: &[PathBuf]) {
             "\n/// Hands `$m` the ecosystems' code of kind `{kind}` as `(name, function, pack::module)`.\n#[macro_export]\nmacro_rules! {mac} {{\n    ($m:ident) => {{\n        $m! {{\n{entries}        }}\n    }};\n}}\n"
         ));
     }
-    let out = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
-    fs::write(out.join("ecosystem_code.rs"), src).expect("ecosystem_code.rs");
+    emit("ecosystem_code.rs", &src);
 }
 
 /// `$OUT_DIR/offer_code.rs`: `BUILTIN_OFFER_CODE`, the offer code the built-in packs declare
@@ -803,33 +709,20 @@ fn ecosystem_code(packs: &Path, all: &[PathBuf]) {
 /// and `for_each_offer_services!` handing a macro of the extensions' crate each one's name, its
 /// function's name and its pack's module path, from which that crate builds its registry: a
 /// declaration without its function does not compile. Checked here: names are unique per kind.
-fn offer_code(packs: &Path, all: &[PathBuf]) {
+fn offer_code(manifests: &[&File]) {
     const KINDS: &[(&str, &str)] = &[
         ("actions", "for_each_offer_action"),
         ("services", "for_each_offer_services"),
     ];
-    let mut manifests: Vec<&PathBuf> = all
-        .iter()
-        .filter(|p| p.file_name().is_some_and(|n| n == "pack.yaml"))
-        .collect();
-    manifests.sort();
     let mut src = String::from("const BUILTIN_OFFER_CODE: &[OfferCode] = &[\n");
     let mut macros: Vec<String> = vec![String::new(); KINDS.len()];
     let mut seen: Vec<(String, String)> = Vec::new();
     for f in manifests {
-        let text = fs::read_to_string(f).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
-        if !text.lines().any(|l| l.starts_with("offer_code:")) {
+        let Some(code) = f.doc().get("offer_code") else {
             continue;
-        }
-        let pack = f
-            .parent()
-            .expect("dir")
-            .strip_prefix(packs)
-            .expect("below packs/")
-            .to_string_lossy()
-            .replace('\\', "/");
-        let doc = yaml::parse_strict(&text).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
-        let code = doc.value["offer_code"]
+        };
+        let pack = f.dir();
+        let code = code
             .as_object()
             .unwrap_or_else(|| panic!("{}: offer_code is a map", f.display()));
         for (kind, names) in code {
@@ -871,36 +764,22 @@ fn offer_code(packs: &Path, all: &[PathBuf]) {
             "\n/// Hands `$m` the packs' offer code of kind `{kind}` as `(name, function, pack::module)`.\n#[macro_export]\nmacro_rules! {mac} {{\n    ($m:ident) => {{\n        $m! {{\n{entries}        }}\n    }};\n}}\n"
         ));
     }
-    let out = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
-    fs::write(out.join("offer_code.rs"), src).expect("offer_code.rs");
+    emit("offer_code.rs", &src);
 }
 
 /// `$OUT_DIR/settings.rs`: `BUILTIN_SETTINGS`, the forge.yaml sections the built-in packs
 /// declare (`settings:` in pack.yaml, §5.1): (section, pack, its shape as JSON). A section two
 /// packs declare, or one of forge.yaml's own keys, fails the build.
-fn settings(packs: &Path, all: &[PathBuf]) {
+fn settings(manifests: &[&File]) {
     const OWN: &[&str] = &["forge", "packs", "disable", "files", "accept"];
-    let mut files: Vec<&PathBuf> = all
-        .iter()
-        .filter(|p| p.file_name().is_some_and(|n| n == "pack.yaml"))
-        .collect();
-    files.sort();
     let mut seen: Vec<(String, String)> = Vec::new();
     let mut src = String::from("const BUILTIN_SETTINGS: &[(&str, &str, &str)] = &[\n");
-    for f in files {
-        let text = fs::read_to_string(f).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
-        if !text.lines().any(|l| l == "settings:") {
+    for f in manifests {
+        let Some(m) = f.doc().get("settings") else {
             continue;
-        }
-        let pack = f
-            .parent()
-            .expect("dir")
-            .strip_prefix(packs)
-            .expect("below packs/")
-            .to_string_lossy()
-            .replace('\\', "/");
-        let doc = yaml::parse_strict(&text).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
-        let m = doc.value["settings"]
+        };
+        let pack = f.dir();
+        let m = m
             .as_object()
             .unwrap_or_else(|| panic!("{}: settings is a map of sections", f.display()));
         for (section, shape) in m {
@@ -923,23 +802,37 @@ fn settings(packs: &Path, all: &[PathBuf]) {
         }
     }
     src.push_str("];\n");
-    let out = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
-    fs::write(out.join("settings.rs"), src).expect("settings.rs");
+    emit("settings.rs", &src);
 }
 
 fn main() {
     let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
     let root = manifest.join("../..");
     let packs = root.join("packs");
-    let mut pack_files = Vec::new();
-    files(&packs, &mut pack_files);
-    adapters(&packs, &pack_files);
-    extensions(&packs, &pack_files);
-    languages(&packs, &pack_files);
-    ecosystem_code(&packs, &pack_files);
-    offer_code(&packs, &pack_files);
-    settings(&packs, &pack_files);
-    data_files(&packs);
+    let mut paths = Vec::new();
+    files(&packs, &mut paths);
+    let all: Vec<File> = paths
+        .into_iter()
+        .map(|path| File {
+            rel: path
+                .strip_prefix(&packs)
+                .expect("below packs/")
+                .to_string_lossy()
+                .replace('\\', "/"),
+            text: fs::read_to_string(&path).unwrap_or_default(),
+            path,
+            doc: std::cell::OnceCell::new(),
+        })
+        .collect();
+    let mut manifests: Vec<&File> = all.iter().filter(|f| f.named("pack.yaml")).collect();
+    manifests.sort_by(|a, b| a.path.cmp(&b.path));
+    adapters(&all);
+    extensions(&all, &manifests);
+    languages(&all);
+    ecosystem_code(&all);
+    offer_code(&manifests);
+    settings(&manifests);
+    data_files(&all);
     let inputs = [
         manifest.join("src"),
         manifest.join("Cargo.toml"),
