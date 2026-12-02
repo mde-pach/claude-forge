@@ -10,6 +10,7 @@
 //! Context, beyond [`BuiltinCtx`] (forge-core's protocol), comes from the variables below,
 //! which the checker sets for each check command.
 
+mod blocks;
 mod context;
 mod domain;
 mod files;

@@ -179,14 +179,11 @@ fn read_field(
 
 /// A text with the fields as `{name}` (a field it lacks: empty).
 pub fn render(template: &str, fields: &BTreeMap<String, String>) -> String {
-    let mut s = template.to_string();
-    for p in forge_packs::reader::placeholders(template) {
-        s = s.replace(
-            &format!("{{{p}}}"),
-            fields.get(&p).map(String::as_str).unwrap_or(""),
-        );
-    }
-    s
+    forge_core::template::fill(
+        template,
+        &|n| (!n.contains('.')).then(|| fields.get(n).cloned().unwrap_or_default()),
+        forge_core::template::Unknown::Keep,
+    )
 }
 
 /// `read`'s patterns on a JSON item: each `adds` pattern that matches its `on` text adds the

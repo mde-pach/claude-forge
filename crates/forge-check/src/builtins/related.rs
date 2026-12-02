@@ -2,6 +2,7 @@
 //! path, and the names a file declares. The templates, the name patterns and which files are
 //! related are pack data; the engine knows placeholders, blocks and words.
 
+use super::blocks::Block;
 use std::collections::BTreeSet;
 use std::io::Write;
 use std::path::Path;
@@ -53,14 +54,18 @@ pub fn module_of(path: &str, markers: &[String], exists: &dyn Fn(&str) -> bool) 
 /// A template filled from `path`: `{file}`, `{dir}`, `{name}`, `{stem}`, `{module}`; empty
 /// segments collapsed.
 pub fn fill(t: &str, path: &str, markers: &[String], exists: &dyn Fn(&str) -> bool) -> String {
-    let mut s = t
-        .replace("{file}", path)
-        .replace("{dir}", dir_of(path))
-        .replace("{name}", name_of(path))
-        .replace("{stem}", stem_of(path));
-    if s.contains("{module}") {
-        s = s.replace("{module}", &module_of(path, markers, exists));
-    }
+    let s = forge_core::template::fill(
+        t,
+        &|n| match n {
+            "file" => Some(path.to_string()),
+            "dir" => Some(dir_of(path).to_string()),
+            "name" => Some(name_of(path).to_string()),
+            "stem" => Some(stem_of(path).to_string()),
+            "module" => Some(module_of(path, markers, exists)),
+            _ => None,
+        },
+        forge_core::template::Unknown::Keep,
+    );
     s.split('/')
         .filter(|x| !x.is_empty())
         .collect::<Vec<_>>()
@@ -78,19 +83,9 @@ pub fn has_word(text: &str, name: &str) -> bool {
 
 /// A name source, compiled.
 struct Source {
-    within: Option<(Regex, End)>,
+    within: Option<Block>,
     pattern: Option<Regex>,
     has: Option<Regex>,
-}
-
-enum End {
-    Through(Regex),
-    Until(Regex),
-    Balance(char, char),
-}
-
-fn count(l: &str, c: char) -> i64 {
-    l.matches(c).count() as i64
 }
 
 impl Source {
@@ -98,17 +93,7 @@ impl Source {
         let re = |x: &str| Regex::new(x).ok();
         let within = match &s.within {
             None => None,
-            Some(b) => {
-                let end = if let Some(t) = &b.through {
-                    End::Through(re(t)?)
-                } else if let Some(u) = &b.until {
-                    End::Until(re(u)?)
-                } else {
-                    let mut cs = b.balance.as_deref()?.chars();
-                    End::Balance(cs.next()?, cs.next()?)
-                };
-                Some((re(&b.from)?, end))
-            }
+            Some(b) => Some(Block::of(b)?),
         };
         Some(Source {
             within,
@@ -119,40 +104,10 @@ impl Source {
 
     /// The blocks of `lines`: their first and last line indexes.
     fn blocks(&self, lines: &[&str]) -> Vec<(usize, usize)> {
-        let Some((from, end)) = &self.within else {
-            return vec![(0, lines.len().saturating_sub(1))];
-        };
-        let mut out = Vec::new();
-        let mut i = 0;
-        while i < lines.len() {
-            if !from.is_match(lines[i]) {
-                i += 1;
-                continue;
-            }
-            let start = i;
-            let last = match end {
-                End::Through(re) => (i..lines.len())
-                    .find(|&j| re.is_match(lines[j]))
-                    .unwrap_or(lines.len() - 1),
-                End::Until(re) => (i + 1..lines.len())
-                    .find(|&j| re.is_match(lines[j]))
-                    .map_or(lines.len() - 1, |j| j - 1),
-                End::Balance(o, c) => {
-                    let mut depth = 0;
-                    let mut j = i;
-                    loop {
-                        depth += count(lines[j], *o) - count(lines[j], *c);
-                        if depth <= 0 || j + 1 == lines.len() {
-                            break j;
-                        }
-                        j += 1;
-                    }
-                }
-            };
-            out.push((start, last));
-            i = last.max(start) + 1;
+        match &self.within {
+            None => vec![(0, lines.len().saturating_sub(1))],
+            Some(b) => b.ranges(lines),
         }
-        out
     }
 
     /// The names of `lines`, with their 1-based line; None: the source does not apply.
@@ -184,7 +139,7 @@ impl Source {
                     let name = self
                         .within
                         .as_ref()
-                        .and_then(|(from, _)| from.captures(lines[a]))
+                        .and_then(|b| b.from.captures(lines[a]))
                         .and_then(|c| c.get(1).map(|m| m.as_str().to_string()));
                     if let (true, Some(n)) = (held, name) {
                         out.push((n, a as u32 + 1));

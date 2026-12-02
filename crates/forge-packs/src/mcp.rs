@@ -465,12 +465,13 @@ impl Mcp {
         version: &str,
         runtime: &str,
     ) -> String {
-        let fill = |a: &String| {
-            a.replace("{runtime}", runtime)
-                .replace("{package}", package)
-                .replace("{version}", version)
-                .replace("{tool}", tool)
-        };
+        let vars = [
+            ("runtime", runtime),
+            ("package", package),
+            ("version", version),
+            ("tool", tool),
+        ];
+        let fill = |a: &String| forge_core::template::fill_with(a, &vars);
         let mut words: Vec<String> = self.start.without_forge.iter().map(fill).collect();
         words.extend(expand(&self.start.args, &self.start.from_cwd));
         let words: Vec<String> = words.iter().map(|w| shell_word(w)).collect();

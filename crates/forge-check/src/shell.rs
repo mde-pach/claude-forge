@@ -52,8 +52,10 @@ pub fn preamble(rule: &str, tools: &[String], adapters: &forge_packs::adapter::A
 
 /// A check command with `{files}` and `{file}` filled (`$FORGE_FILES`, `"$FORGE_FILE"`).
 pub fn fill(cmd: &str) -> String {
-    cmd.replace("{files}", "$FORGE_FILES")
-        .replace("{file}", "\"$FORGE_FILE\"")
+    forge_core::template::fill_with(
+        cmd,
+        &[("files", "$FORGE_FILES"), ("file", "\"$FORGE_FILE\"")],
+    )
 }
 
 /// How a run ended.

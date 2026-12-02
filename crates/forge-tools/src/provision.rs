@@ -60,11 +60,7 @@ pub struct Provisioner {
 
 /// `{key}` placeholders of an installer's texts replaced by their values; other braces are kept.
 fn fill(text: &str, vars: &[(&str, &str)]) -> String {
-    let mut out = text.to_owned();
-    for (k, v) in vars {
-        out = out.replace(&format!("{{{k}}}"), v);
-    }
-    out
+    forge_core::template::fill_with(text, vars)
 }
 
 /// A launcher word, quoted for sh unless it is plain.

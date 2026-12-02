@@ -114,9 +114,13 @@ pub fn choose<'a>(
                 let modules = cfg.package.as_ref().map_or("", |l| l.dir.as_str());
                 let os = std::env::consts::OS;
                 let arch = std::env::consts::ARCH;
-                let rel = native
-                    .replace("{platform}", platforms.get(os).map_or(os, String::as_str))
-                    .replace("{arch}", arches.get(arch).map_or(arch, String::as_str));
+                let rel = forge_core::template::fill_with(
+                    native,
+                    &[
+                        ("platform", platforms.get(os).map_or(os, String::as_str)),
+                        ("arch", arches.get(arch).map_or(arch, String::as_str)),
+                    ],
+                );
                 p.dir
                     .ancestors()
                     .map(|d| d.join(modules).join(&rel))

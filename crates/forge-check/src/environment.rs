@@ -15,10 +15,7 @@ pub fn data() -> &'static Data {
 /// `run` with its placeholders filled (`{tool}`, `{package}`, `{version}`).
 pub fn fill(run: &[String], vars: &[(&str, &str)]) -> Vec<String> {
     run.iter()
-        .map(|w| {
-            vars.iter()
-                .fold(w.clone(), |w, (k, v)| w.replace(&format!("{{{k}}}"), v))
-        })
+        .map(|w| forge_core::template::fill_with(w, vars))
         .collect()
 }
 

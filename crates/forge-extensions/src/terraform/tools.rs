@@ -32,9 +32,10 @@ struct Plugin {
 }
 
 fn fill(t: &str, name: &str, provider: &str, version: &str) -> String {
-    t.replace("{name}", name)
-        .replace("{provider}", provider)
-        .replace("{version}", version)
+    forge_core::template::fill_with(
+        t,
+        &[("name", name), ("provider", provider), ("version", version)],
+    )
 }
 
 /// `forge_tf_dirs`: the directories of the in-scope .tf / .tofu files.

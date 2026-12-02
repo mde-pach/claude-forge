@@ -192,11 +192,10 @@ impl ExamplesProject {
         let requirements: Vec<String> = deps
             .iter()
             .map(|(n, v)| {
-                self.requirement
-                    .as_deref()
-                    .unwrap_or("{name}")
-                    .replace("{name}", n)
-                    .replace("{version}", v)
+                forge_core::template::fill_with(
+                    self.requirement.as_deref().unwrap_or("{name}"),
+                    &[("name", n), ("version", v)],
+                )
             })
             .collect();
         let types: Vec<Value> = self

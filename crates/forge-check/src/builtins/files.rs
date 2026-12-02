@@ -3,6 +3,8 @@
 //! its base, so their findings are the change's as they are (§10.4); forbidden files are
 //! attributed by the checker, as findings in the files they name. The check they run as is [`forge_packs::files::check_of`].
 
+use super::blocks::{Block, End, count};
+use forge_core::template::fill_with;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::io::Write;
 use std::sync::OnceLock;
@@ -49,7 +51,7 @@ fn join(dir: &str, name: &str) -> String {
 
 /// A template with `{file}` and `{dir}` filled, empty segments collapsed.
 fn fill(t: &str, file: &str, dir: &str) -> String {
-    join("", &t.replace("{file}", file).replace("{dir}", dir))
+    join("", &fill_with(t, &[("file", file), ("dir", dir)]))
 }
 
 impl<'a> World<'a> {
@@ -215,15 +217,9 @@ struct Lines {
     skip: Vec<Regex>,
     /// The languages' line comments, with `comments`.
     comments: Vec<forge_packs::files::CommentSyntax>,
-    blocks: Vec<(Regex, End)>,
+    blocks: Vec<Block>,
     only: Option<Regex>,
     indent: bool,
-}
-
-enum End {
-    Through(Regex),
-    Until(Regex),
-    Balance(char, char),
 }
 
 impl Lines {
@@ -236,21 +232,7 @@ impl Lines {
             } else {
                 Vec::new()
             },
-            blocks: c
-                .blocks
-                .iter()
-                .filter_map(|b| {
-                    let end = if let Some(t) = &b.through {
-                        End::Through(re(t)?)
-                    } else if let Some(u) = &b.until {
-                        End::Until(re(u)?)
-                    } else {
-                        let mut cs = b.balance.as_deref()?.chars();
-                        End::Balance(cs.next()?, cs.next()?)
-                    };
-                    Some((re(&b.from)?, end))
-                })
-                .collect(),
+            blocks: c.blocks.iter().filter_map(Block::of).collect(),
             only: c.only.as_deref().and_then(re),
             indent: c.indent,
         }
@@ -293,7 +275,7 @@ impl Lines {
             if l.trim().is_empty() || self.skip.iter().any(|r| r.is_match(l)) || comment(l) {
                 continue;
             }
-            if let Some((_, end)) = self.blocks.iter().find(|(from, _)| from.is_match(l)) {
+            if let Some(Block { end, .. }) = self.blocks.iter().find(|b| b.from.is_match(l)) {
                 open = match end {
                     End::Through(re) if re.is_match(l) => None,
                     End::Balance(o, c) if count(l, *o) - count(l, *c) <= 0 => None,
@@ -317,9 +299,6 @@ impl Lines {
     }
 }
 
-fn count(l: &str, c: char) -> i64 {
-    l.matches(c).count() as i64
-}
 
 /// Whether a changed file's change counts: its texts differ as `compare` reads them.
 fn differs(w: &World<'_>, lines: &Option<Lines>, p: &str) -> bool {
@@ -338,13 +317,6 @@ fn few(items: &[String]) -> String {
     s
 }
 
-fn say(t: &str, vars: &[(&str, &str)]) -> String {
-    let mut s = t.to_owned();
-    for (k, v) in vars {
-        s = s.replace(&format!("{{{k}}}"), v);
-    }
-    s
-}
 
 /// A text with each `{<data>[<fact>].<key>}` filled (§6.2): the builtin data `<data>`'s entry
 /// named by the repository root's fact `<fact>` (§5.4), its `<key>`; the fact's value where the
@@ -515,14 +487,14 @@ fn pair(w: &World<'_>, p: &PairTarget, rule: &str) -> (Vec<Finding>, Option<Stri
         (PairReport::Each, false) => {
             for (_, files, _) in &missing {
                 for f in files {
-                    let m = say(&p.says, &[("file", f), ("if", &cond)]);
+                    let m = fill_with(&p.says, &[("file", f), ("if", &cond)]);
                     out.push(Finding::error(rule, m).at(f.as_str(), Some(0)));
                 }
             }
         }
         (PairReport::Each, true) => {
             for (dir, _, value) in &missing {
-                let m = say(
+                let m = fill_with(
                     &p.says,
                     &[
                         ("dir", &shown(dir)),
@@ -536,7 +508,7 @@ fn pair(w: &World<'_>, p: &PairTarget, rule: &str) -> (Vec<Finding>, Option<Stri
         (PairReport::Once, _) => {
             let files: Vec<String> = missing.iter().flat_map(|(_, f, _)| f.clone()).collect();
             let groups: Vec<String> = missing.iter().map(|(d, _, _)| shown(d)).collect();
-            let m = say(
+            let m = fill_with(
                 &p.says,
                 &[
                     ("files", &few(&files)),
@@ -547,7 +519,7 @@ fn pair(w: &World<'_>, p: &PairTarget, rule: &str) -> (Vec<Finding>, Option<Stri
             out.push(Finding::error(rule, m));
         }
     }
-    let hint = p.hint.as_ref().map(|h| say(h, &[("if", &cond)]));
+    let hint = p.hint.as_ref().map(|h| fill_with(h, &[("if", &cond)]));
     (out, hint)
 }
 
@@ -586,7 +558,7 @@ fn companion(w: &World<'_>, p: &PairTarget, rule: &str) -> Vec<Finding> {
             continue;
         }
         let m = match chosen {
-            None => say(&p.says, &[("file", &f)]),
+            None => fill_with(&p.says, &[("file", &f)]),
             Some(i) => {
                 let text = w.now(&cands[i]).unwrap_or_default();
                 if line
@@ -595,7 +567,7 @@ fn companion(w: &World<'_>, p: &PairTarget, rule: &str) -> Vec<Finding> {
                 {
                     continue;
                 }
-                say(&c.unmatched, &[("file", &f), ("companion", &cands[i])])
+                fill_with(&c.unmatched, &[("file", &f), ("companion", &cands[i])])
             }
         };
         out.push(Finding::error(rule, m).at(f.as_str(), Some(0)));
@@ -639,7 +611,7 @@ fn immutable(w: &World<'_>, t: &ImmutableTarget, rule: &str) -> Vec<Finding> {
                 "modified"
             }
         };
-        let m = say(&t.says, &[("file", f), ("what", what)]);
+        let m = fill_with(&t.says, &[("file", f), ("what", what)]);
         out.push(Finding::error(rule, m).at(f.as_str(), Some(0)));
     }
     out
@@ -707,7 +679,7 @@ fn forbidden(w: &World<'_>, t: &ForbiddenTarget) -> Vec<(String, String, bool)> 
         };
         // a plain target's finding is the file's own; a placed one is text, as a directory's
         let own = !t.directories && t.marker.is_empty() && t.sibling.is_none();
-        out.push((at, say(&t.says, &[("file", f)]), own));
+        out.push((at, fill_with(&t.says, &[("file", f)]), own));
     }
     out
 }
@@ -782,7 +754,7 @@ fn related(w: &World<'_>, t: &RelatedTarget, rule: &str) -> Vec<Finding> {
     };
     let says = |vars: &[(&'static str, String)]| {
         let v: Vec<(&str, &str)> = vars.iter().map(|(k, x)| (*k, x.as_str())).collect();
-        say(&t.says, &v)
+        fill_with(&t.says, &v)
     };
     let mut out = Vec::new();
     for f in files {

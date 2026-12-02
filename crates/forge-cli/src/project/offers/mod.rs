@@ -145,11 +145,11 @@ pub fn ask_plan(ctx: &Ctx, flags: &Flags) -> Result<bool, Error> {
 
 /// `{name}` placeholders replaced.
 fn render(t: &str, vars: &BTreeMap<&'static str, String>) -> String {
-    let mut out = t.to_string();
-    for (k, v) in vars {
-        out = out.replace(&format!("{{{k}}}"), v);
-    }
-    out
+    forge_core::template::fill(
+        t,
+        &|n| vars.get(n).cloned(),
+        forge_core::template::Unknown::Keep,
+    )
 }
 
 /// Whether it made any step.
