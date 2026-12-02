@@ -1,6 +1,7 @@
 id: typescript/typeorm/migration-present
 description: "Entity changes come with a migration: once the migrations have run on the local database, TypeORM's migration:generate --check finds no schema change."
 scope: {language: typescript}
+when: {facts: {db.host: local}, note: no local database}
 enforce:
   # the data source's CLI: typeorm for JavaScript; for TypeScript, ts-node's ESM or CommonJS one
   - target: check
@@ -10,5 +11,4 @@ enforce:
       if [ -z "$ds" ]; then echo "forge:$c_id not checked until the TypeORM data source is set: in forge.yaml, files: {typeorm-datasource: {set: [src/data-source.ts]}}"; return 0; fi;
       case $ds in *.ts|*.mts|*.cts) if forge_role @esm-modules "$ds"; then t=typeorm-ts-node-esm; else t=typeorm-ts-node-commonjs; fi ;; *) t=typeorm ;; esac;
       forge_do "$t" migrations-check "$ds"
-    requires_local_db: true
     timeout: 180

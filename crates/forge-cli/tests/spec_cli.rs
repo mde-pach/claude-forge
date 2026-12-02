@@ -96,6 +96,8 @@ impl Sandbox {
         cmd.env_remove("CLAUDECODE");
         cmd.env_remove("TYPESAFE_API_KEY");
         cmd.env_remove("FORGE_CAPABILITIES");
+        // the database facts read it before .env (§5.4)
+        cmd.env_remove("DATABASE_URL");
         cmd.args(args)
             .current_dir(dir)
             .env("PATH", self.path())
@@ -483,6 +485,44 @@ fn status_reports_packs_disabled_local_and_changed_rules() {
     );
 }
 
+/// A rule's `when.facts` is judged on this machine (§6.1): the rule stays in the plan and the
+/// lock, and `status` and `explain` say what leaves it out here.
+#[test]
+fn status_lists_the_rules_facts_leave_out_here() {
+    let s = Sandbox::new(PY);
+    let local = "id: python/pg-only\ndescription: Postgres only.\nscope: {language: python}\nwhen: {facts: {sql.dialect: postgresql}}\nenforce:\n  - {target: grep, mode: forbid, pattern: \"print\\\\(\"}\nexamples:\n  match: [\"print(1)\"]\n  no_match: [\"log(1)\"]\n";
+    s.write(".forge/rules/pg-only.yaml", local);
+    s.write(".env", "DATABASE_URL=mysql://app@localhost/app\n");
+    s.ok(&["apply", "--yes"]);
+    assert!(s.read("forge.lock").unwrap().contains("\"python/pg-only\""));
+    let st = s.ok(&["status"]);
+    assert!(
+        st.contains("\nLeft out here (facts on this machine):\n  python/pg-only: sql.dialect is mysql (it needs postgresql)\n"),
+        "{st}"
+    );
+    let js: serde_json::Value = serde_json::from_str(&s.ok(&["status", "--json"])).unwrap();
+    assert_eq!(js["gated_here"][0]["id"], "python/pg-only");
+    assert_eq!(js["gated_here"][0]["value"], "mysql");
+    let out = s.ok(&["explain", "python/pg-only"]);
+    assert!(
+        out.contains(
+            "Left out here: sql.dialect is mysql on this machine; the rule needs postgresql."
+        ),
+        "{out}"
+    );
+    // a fact no ecosystem data declares refuses the rule
+    s.write(
+        ".forge/rules/pg-only.yaml",
+        &local.replace("sql.dialect", "sql.dialects"),
+    );
+    let out = s.forge(&["status"]);
+    assert!(
+        stderr(&out).contains("unknown fact \"sql.dialects\""),
+        "{}",
+        stderr(&out)
+    );
+}
+
 #[test]
 fn status_json_keys_and_tool_versions() {
     let s = Sandbox::new(PY);
@@ -508,6 +548,7 @@ fn status_json_keys_and_tool_versions() {
             "rules",
             "disabled",
             "gated",
+            "gated_here",
             "switched_off",
             "deprecated",
             "capabilities",

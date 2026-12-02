@@ -317,9 +317,6 @@
               "description": "`lint` stage only.",
               "minItems": 1
             },
-            "requires_local_db": {
-              "type": "boolean"
-            },
             "fail_on_warnings": {
               "type": "boolean",
               "const": true
@@ -1751,12 +1748,34 @@
             "$ref": "#/$defs/DepSpec"
           },
           "minItems": 1
+        },
+        "facts": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/OneOrMany2"
+          },
+          "description": "Every named fact (§5.4) has the value, or one of the values: `sql.dialect: postgresql`.",
+          "minProperties": 1
+        },
+        "note": {
+          "type": "string",
+          "description": "With `facts`: a check target the facts leave out when it was due is reported with the\nnote `skipped: <note>`; without it the rule is left out silently.",
+          "pattern": "^[^\\n\\t]+$"
         }
       },
-      "required": [
-        "deps"
-      ],
-      "description": "The rule applies where every dependency is declared in its range."
+      "description": "Where the rule applies (§6.1): every dependency declared in its range (judged when the\nrepository is planned), and every fact at one of its values (judged when the rule runs, on\nthis machine).",
+      "anyOf": [
+        {
+          "required": [
+            "deps"
+          ]
+        },
+        {
+          "required": [
+            "facts"
+          ]
+        }
+      ]
     },
     "Deprecated": {
       "type": "object",

@@ -31,6 +31,7 @@ pub mod checker;
 pub mod diagnostics;
 pub mod engine;
 pub mod examples;
+pub mod facts;
 pub mod grep;
 pub mod output;
 pub mod own_config;

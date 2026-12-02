@@ -3,7 +3,7 @@
 //! signals that holds, by rank (`signals:` in the packs' `ecosystem.yaml`), else its
 //! `otherwise`: the precedence is data, this is only the evaluator.
 
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
@@ -20,9 +20,17 @@ pub struct DirCtx<'a> {
     /// The place's directory.
     pub dir: &'a Path,
     pub repo: &'a Path,
-    /// Its own files, relative to `dir`.
-    pub own: &'a [String],
+    /// Its own files, relative to `dir`: given, or listed (git's) when a condition first needs
+    /// them.
+    own: Own<'a>,
     docs: RefCell<HashMap<(PathBuf, u8), Option<Value>>>,
+    /// The facts [`DirCtx::fact`] computed.
+    known: RefCell<BTreeMap<String, String>>,
+}
+
+enum Own<'a> {
+    Given(&'a [String]),
+    Listed(OnceCell<Vec<String>>),
 }
 
 /// A parse error of a strict source's file at the root.
@@ -50,8 +58,39 @@ impl<'a> DirCtx<'a> {
             data,
             dir,
             repo,
-            own,
+            own: Own::Given(own),
             docs: RefCell::new(HashMap::new()),
+            known: RefCell::new(BTreeMap::new()),
+        }
+    }
+
+    /// A place whose own files are listed only when a condition needs them: when a rule's
+    /// `when.facts` is judged as it runs (§6.1), most facts read a few named files.
+    pub fn listing(data: &'a Data, dir: &'a Path, repo: &'a Path) -> DirCtx<'a> {
+        DirCtx {
+            own: Own::Listed(OnceCell::new()),
+            ..DirCtx::new(data, dir, repo, &[])
+        }
+    }
+
+    /// Its own files, relative to `dir` (listed: every repository file below it).
+    pub fn own(&self) -> &[String] {
+        match &self.own {
+            Own::Given(o) => o,
+            Own::Listed(cell) => cell.get_or_init(|| {
+                let rel = self.dir.strip_prefix(self.repo).unwrap_or(Path::new(""));
+                let prefix = rel.to_string_lossy().trim_end_matches('/').to_string();
+                crate::list_repo_files(self.repo)
+                    .into_iter()
+                    .filter_map(|f| {
+                        if prefix.is_empty() {
+                            Some(f)
+                        } else {
+                            f.strip_prefix(&format!("{prefix}/")).map(str::to_owned)
+                        }
+                    })
+                    .collect()
+            }),
         }
     }
 
@@ -86,7 +125,7 @@ impl<'a> DirCtx<'a> {
                     out.push(g.clone());
                 }
             } else if at == At::Package {
-                out.extend(self.own.iter().filter(|f| glob_match(g, f)).cloned());
+                out.extend(self.own().iter().filter(|f| glob_match(g, f)).cloned());
             }
         }
         out
@@ -169,6 +208,35 @@ impl<'a> DirCtx<'a> {
         pin
     }
 
+    /// One declared fact's value (None: not declared), computing only the facts its signals
+    /// name; memoized.
+    pub fn fact(&self, name: &str) -> Option<String> {
+        if let Some(v) = self.known.borrow().get(name) {
+            return Some(v.clone());
+        }
+        let decl = self.data.facts.get(name)?;
+        let signals = self
+            .data
+            .signals
+            .get(name)
+            .map(Vec::as_slice)
+            .unwrap_or(&[]);
+        // the facts its signals name first (declared earlier, so no cycle)
+        for s in signals {
+            for n in s.facts.keys() {
+                self.fact(n);
+            }
+        }
+        let values = self.data.fact_values();
+        let known = self.known.borrow().clone();
+        let v = signals
+            .iter()
+            .find_map(|s| self.signal(s, &values[name], &known))
+            .unwrap_or_else(|| decl.otherwise.clone());
+        self.known.borrow_mut().insert(name.to_string(), v.clone());
+        Some(v)
+    }
+
     /// Every declared fact, in order.
     pub fn facts(&self) -> BTreeMap<String, String> {
         let values = self.data.fact_values();
@@ -239,8 +307,16 @@ impl<'a> DirCtx<'a> {
             };
             return places.iter().any(|at| !self.source(s, *at).0.is_empty());
         }
+        if let Some(var) = &c.env {
+            return std::env::var(var).is_ok_and(|v| {
+                !v.is_empty()
+                    && c.regex
+                        .as_ref()
+                        .is_none_or(|re| regex::Regex::new(re).is_ok_and(|r| r.is_match(&v)))
+            });
+        }
         if !c.files.is_empty() {
-            return self.own.iter().any(|f| {
+            return self.own().iter().any(|f| {
                 c.files.iter().any(|g| glob_match(g, f))
                     && c.regex.as_ref().is_none_or(|re| {
                         let text = std::fs::read_to_string(self.dir.join(f)).unwrap_or_default();
@@ -248,41 +324,48 @@ impl<'a> DirCtx<'a> {
                     })
             });
         }
-        let Some(file) = &c.file else { return false };
-        places.iter().any(|at| {
-            let path = self.base(*at).join(file);
-            // YAML is no manifest format: `Text` stands for it here
-            let keyed = [
-                (Format::Toml, &c.toml),
-                (Format::Json, &c.json),
-                (Format::Text, &c.yaml),
-            ];
-            if let Some((format, key)) = keyed
-                .into_iter()
-                .find_map(|(f, k)| k.as_ref().map(|k| (f, k)))
-            {
-                let doc = if format == Format::Text {
-                    std::fs::read_to_string(&path)
-                        .ok()
-                        .and_then(|t| forge_packs::yaml::parse_strict(&t).ok())
-                        .map(|p| p.value)
-                } else {
-                    self.doc(&path, format)
-                };
-                let Some(doc) = doc else { return false };
-                let v = if key.is_empty() {
-                    Some(doc)
-                } else {
-                    crate::roles::navigate(&doc, key)
-                };
-                return v.is_some_and(|v| c.is.is_none_or(|k| is_kind(&v, k)));
-            }
-            if let Some(re) = &c.regex {
-                let text = std::fs::read_to_string(&path).unwrap_or_default();
-                return path.is_file() && regex::Regex::new(re).is_ok_and(|r| r.is_match(&text));
-            }
-            path.is_file()
-        })
+        places
+            .iter()
+            .any(|at| c.file_names().iter().any(|f| self.file_holds(c, *at, f)))
+    }
+
+    /// Whether `file` at a place makes a `file` condition hold.
+    fn file_holds(&self, c: &Cond, at: At, file: &str) -> bool {
+        if let Some(dir) = file.strip_suffix('/') {
+            return self.base(at).join(dir).is_dir();
+        }
+        let path = self.base(at).join(file);
+        // YAML is no manifest format: `Text` stands for it here
+        let keyed = [
+            (Format::Toml, &c.toml),
+            (Format::Json, &c.json),
+            (Format::Text, &c.yaml),
+        ];
+        if let Some((format, key)) = keyed
+            .into_iter()
+            .find_map(|(f, k)| k.as_ref().map(|k| (f, k)))
+        {
+            let doc = if format == Format::Text {
+                std::fs::read_to_string(&path)
+                    .ok()
+                    .and_then(|t| forge_packs::yaml::parse_strict(&t).ok())
+                    .map(|p| p.value)
+            } else {
+                self.doc(&path, format)
+            };
+            let Some(doc) = doc else { return false };
+            let v = if key.is_empty() {
+                Some(doc)
+            } else {
+                crate::roles::navigate(&doc, key)
+            };
+            return v.is_some_and(|v| c.is.is_none_or(|k| is_kind(&v, k)));
+        }
+        if let Some(re) = &c.regex {
+            let text = std::fs::read_to_string(&path).unwrap_or_default();
+            return path.is_file() && regex::Regex::new(re).is_ok_and(|r| r.is_match(&text));
+        }
+        path.is_file()
     }
 }
 
@@ -367,6 +450,176 @@ mod tests {
         ] {
             assert_eq!(case(&files, "python.pm"), want, "{files:?}");
         }
+    }
+
+    /// db.url, db.host, sql.dialect and alembic.sqlite, from the files (the process
+    /// environment's DATABASE_URL would decide first: these cases run without it).
+    #[test]
+    fn database_facts() {
+        if std::env::var_os("DATABASE_URL").is_some() {
+            return;
+        }
+        let env = |url: &str| format!("DATABASE_URL=\"{url}\"\n");
+        for (url, kind, host) in [
+            ("postgresql://u:p@localhost:5432/db", "postgresql", "local"),
+            ("postgres://u:p@db.example.com/db", "postgresql", "remote"),
+            ("postgresql+psycopg://u@127.0.0.1/db", "postgresql", "local"),
+            (
+                "postgresql:///db?host=/var/run/postgresql",
+                "postgresql",
+                "local",
+            ),
+            ("postgresql://u@%2Fvar%2Frun/db", "postgresql", "local"),
+            ("mysql://[::1]:3306/x", "mysql", "local"),
+            ("mariadb://app@db:3306/x", "mysql", "remote"),
+            ("sqlite:///app.db", "sqlite", "local"),
+            ("redis://cache:6379", "other", "remote"),
+        ] {
+            let files = [(".env", env(url))];
+            let files: Vec<(&str, &str)> = files.iter().map(|(f, t)| (*f, t.as_str())).collect();
+            assert_eq!(case(&files, "db.url"), kind, "{url}");
+            assert_eq!(case(&files, "db.host"), host, "{url}");
+        }
+        // .env first, then alembic.ini; export and an empty value
+        let ini = "[alembic]\nsqlalchemy.url = mysql+pymysql://app@db/app\n";
+        assert_eq!(case(&[("alembic.ini", ini)], "db.url"), "mysql");
+        assert_eq!(case(&[("alembic.ini", ini)], "db.host"), "remote");
+        assert_eq!(
+            case(
+                &[
+                    (".env", "export DATABASE_URL='postgres://localhost/x'\n"),
+                    ("alembic.ini", ini)
+                ],
+                "db.url"
+            ),
+            "postgresql"
+        );
+        assert_eq!(
+            case(
+                &[(".env", "DATABASE_URL=\n"), ("alembic.ini", ini)],
+                "db.url"
+            ),
+            "mysql"
+        );
+        // an empty sqlalchemy.url (set in env.py) has no host
+        assert_eq!(
+            case(&[("alembic.ini", "sqlalchemy.url =\n")], "db.host"),
+            "local"
+        );
+        assert_eq!(case(&[], "db.url"), "none");
+        assert_eq!(case(&[], "db.host"), "none");
+        // a migration tool's config before the database URL
+        let pg = [(".env", "DATABASE_URL=postgres://localhost/x\n")];
+        assert_eq!(case(&pg, "sql.dialect"), "postgresql");
+        for (files, want) in [
+            (vec![("supabase/migrations/1_init.sql", "")], "postgresql"),
+            (
+                vec![("flyway.conf", "flyway.url=jdbc:postgresql://localhost/x\n")],
+                "postgresql",
+            ),
+            (
+                vec![
+                    ("conf/flyway.conf", "flyway.url=jdbc:mysql://localhost/x\n"),
+                    pg[0],
+                ],
+                "other",
+            ),
+            (
+                vec![(
+                    "flyway.toml",
+                    "[environments.default]\nurl = \"jdbc:postgresql://h/x\"\n",
+                )],
+                "postgresql",
+            ),
+            (
+                vec![
+                    ("sqitch.plan", ""),
+                    ("sqitch.conf", "[core]\n\tengine = pg\n"),
+                ],
+                "postgresql",
+            ),
+            (vec![("sqitch.plan", ""), pg[0]], "other"),
+            (
+                vec![(
+                    "atlas.hcl",
+                    "env \"local\" {\n  url = \"postgres://localhost/x\"\n}\n",
+                )],
+                "postgresql",
+            ),
+            (
+                vec![(
+                    "drizzle.config.ts",
+                    "export default defineConfig({\n  dialect: \"postgresql\",\n});\n",
+                )],
+                "postgresql",
+            ),
+            (
+                vec![
+                    (
+                        "drizzle.config.ts",
+                        "export default defineConfig({\n  dialect: 'sqlite',\n});\n",
+                    ),
+                    pg[0],
+                ],
+                "sqlite",
+            ),
+            (
+                vec![("drizzle.config.json", "{\"schema\": \"./s.ts\"}\n"), pg[0]],
+                "other",
+            ),
+            (vec![(".env", "DATABASE_URL=mysql://h/x\n")], "mysql"),
+            (vec![], "none"),
+        ] {
+            assert_eq!(case(&files, "sql.dialect"), want, "{files:?}");
+        }
+        // Alembic on SQLite too
+        for (files, want) in [
+            (
+                vec![(
+                    "alembic/env.py",
+                    "context.configure(render_as_batch=True)\n",
+                )],
+                "yes",
+            ),
+            (
+                vec![(
+                    "alembic/env.py",
+                    "# render_as_batch=True\ncontext.configure()\n",
+                )],
+                "no",
+            ),
+            (
+                vec![(
+                    "alembic.ini",
+                    "[alembic]\nsqlalchemy.url = sqlite:///app.db\n",
+                )],
+                "yes",
+            ),
+            (
+                vec![(
+                    "alembic.ini",
+                    "[alembic]\nsqlalchemy.url = postgresql://h/x\n",
+                )],
+                "no",
+            ),
+        ] {
+            assert_eq!(case(&files, "alembic.sqlite"), want, "{files:?}");
+        }
+    }
+
+    /// One fact computed alone, its own files listed only when a condition needs them.
+    #[test]
+    fn one_fact_on_its_own() {
+        if std::env::var_os("DATABASE_URL").is_some() {
+            return;
+        }
+        let t = tempfile::tempdir().unwrap();
+        std::fs::write(t.path().join(".env"), "DATABASE_URL=mysql://h/x\n").unwrap();
+        let data = forge_packs::ecosystem::builtin();
+        let ctx = DirCtx::listing(data, t.path(), t.path());
+        assert_eq!(ctx.fact("sql.dialect").as_deref(), Some("mysql"));
+        assert_eq!(ctx.fact("db.url").as_deref(), Some("mysql"));
+        assert_eq!(ctx.fact("no.such"), None);
     }
 
     #[test]

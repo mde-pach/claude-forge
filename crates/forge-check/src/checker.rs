@@ -170,6 +170,8 @@ pub struct Checker {
     pub accept: Vec<Accept>,
     pub tools: Arc<dyn ToolResolver>,
     pub types: Option<Arc<dyn TypeOracle>>,
+    /// The facts the rules' `when.facts` name, computed as they run (§6.1).
+    pub facts: Arc<crate::facts::Facts>,
 }
 
 /// A check target of an active rule.
@@ -291,13 +293,19 @@ fn note(kind: NoteKind, rule: &str, text: impl Into<String>) -> Note {
 impl Checker {
     pub fn new(root: PathBuf, rules: Vec<ActiveRule>) -> Checker {
         Checker {
-            root,
             rules,
             roles: Roles::defaults(),
             accept: Vec::new(),
             tools: Arc::new(tools::LocalTools::default()),
             types: None,
+            facts: Arc::new(crate::facts::Facts::new(&root)),
+            root,
         }
+    }
+
+    /// Whether the rule's `when.facts` leave it out here (§6.1).
+    fn gated(&self, a: &ActiveRule) -> Option<crate::facts::Unmet> {
+        self.facts.unmet(&a.rule, a.dirs.as_deref())
     }
 
     fn checks(&self) -> Vec<Check<'_>> {
@@ -389,6 +397,9 @@ impl Checker {
                                     }
                                 }
                                 let t = astgrep::target_of(&a.rule)?;
+                                if self.gated(a).is_some() {
+                                    return None;
+                                }
                                 Some(
                                     astgrep::compile(&a.rule, t, &self.roles, a.dirs.as_deref())
                                         .map_err(|e| (a.rule.id.clone(), e)),
@@ -423,6 +434,9 @@ impl Checker {
             let Some(t) = grep::target_of(&a.rule) else {
                 continue;
             };
+            if self.gated(a).is_some() {
+                continue;
+            }
             match grep::compile(&a.rule, t, &self.roles, a.dirs.as_deref()) {
                 Ok(g) => out.push(g),
                 Err(e) => notes.push(note(
@@ -1184,12 +1198,10 @@ impl Checker {
             ));
             return CheckResult::Pass;
         }
-        if c.target.requires_local_db == Some(true) && !builtins::is_local_db(&self.root) {
-            run.note(note(
-                NoteKind::Environment,
-                c.id(),
-                "skipped: no local database",
-            ));
+        if self.gated(c.active).is_some() {
+            if let Some(n) = c.active.rule.when.as_ref().and_then(|w| w.note.as_ref()) {
+                run.note(note(NoteKind::Environment, c.id(), format!("skipped: {n}")));
+            }
             return CheckResult::Pass;
         }
         let mut cmd = c.target.run.clone();

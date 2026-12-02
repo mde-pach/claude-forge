@@ -181,8 +181,12 @@ pub fn adapter_facts(a: &crate::adapter::Adapter, vocab: &FactValues) -> Result<
     Ok(())
 }
 
-/// A rule's guard `fact` (the package-manager check's) is one of `vocab`'s.
+/// A rule's guard `fact` (the package-manager check's) is one of `vocab`'s, and its
+/// `when.facts` name facts of `vocab` and their values.
 pub fn rule_facts(rule: &Rule, vocab: &FactValues) -> Result<(), String> {
+    if let Some(w) = &rule.when {
+        check_facts(&w.facts, vocab).map_err(|e| format!("invalid rule: when: {e}"))?;
+    }
     for t in &rule.enforce {
         if let Target::Guard(g) = t
             && let Some(f) = &g.fact
@@ -277,6 +281,13 @@ fn check_fields(rule: &Rule) -> Result<(), String> {
                 return Err("invalid rule: a permission target's reason is read only when the hook decides it (via: hook)".into());
             }
         }
+    }
+    if rule
+        .when
+        .as_ref()
+        .is_some_and(|w| w.note.is_some() && w.facts.is_empty())
+    {
+        return Err("invalid rule: when: a note is read only when facts leave the rule out".into());
     }
     for deps in [
         rule.when.as_ref().map(|w| &w.deps),

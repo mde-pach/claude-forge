@@ -395,6 +395,11 @@ pub fn pack_cases() -> Vec<Case> {
                 for (want, list) in [(true, &ex.match_), (false, &ex.no_match)] {
                     for (i, e) in list.iter().flatten().enumerate() {
                         let Example::Fixture(fx) = e else { continue };
+                        // the rule's when.facts leaves it out of some no_match examples: the
+                        // checker judges them (forge test --builtin), not the builtin
+                        if !want && rule.when.as_ref().is_some_and(|w| !w.facts.is_empty()) {
+                            continue;
+                        }
                         out.push(Case {
                             name: format!(
                                 "{} {}[{i}]",

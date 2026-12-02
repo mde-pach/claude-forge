@@ -115,17 +115,19 @@ pub enum Kind {
     Null,
 }
 
-/// A condition on a place's files. `file`: the file exists; with `toml`, `json` or `yaml`, it
-/// parses and the dotted key is present (`""`: the document), of the kind `is` says; with
+/// A condition on a place's files, or on this machine's environment. `file`: the file (one of
+/// the files) exists, a directory when the name ends with `/`; with `toml`, `json` or `yaml`,
+/// it parses and the dotted key is present (`""`: the document), of the kind `is` says; with
 /// `regex`, its text matches. `files`: one of the package's own files matching these globs
 /// (with `regex`: whose text matches). `declares`: the dependency source of that name declares
 /// a dependency here. `pin`: the first place whose manifest pins this package manager pins a
-/// version in the range `version`.
+/// version in the range `version`. `env`: the environment variable is set and not empty (with
+/// `regex`: its value matches); `in` does not apply.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Cond {
     #[serde(default)]
-    pub file: Option<String>,
+    pub file: Option<OneOrMany<String>>,
     #[serde(default)]
     pub toml: Option<String>,
     #[serde(default)]
@@ -144,6 +146,15 @@ pub struct Cond {
     pub pin: Option<String>,
     #[serde(default)]
     pub version: Option<String>,
+    #[serde(default)]
+    pub env: Option<String>,
+}
+
+impl Cond {
+    /// The files `file` names.
+    pub fn file_names(&self) -> &[String] {
+        self.file.as_ref().map_or(&[], OneOrMany::as_slice)
+    }
 }
 
 /// A manifest's format.
@@ -566,9 +577,10 @@ impl Data {
                         && c.files.is_empty()
                         && c.declares.is_none()
                         && c.pin.is_none()
+                        && c.env.is_none()
                     {
                         return Err(format!(
-                            "{at}: a condition names a file, files, declares or pin"
+                            "{at}: a condition names a file, files, declares, pin or env"
                         ));
                     }
                 }

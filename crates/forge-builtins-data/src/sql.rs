@@ -7,36 +7,10 @@ use forge_core::{NoteKind, Report};
 
 use crate::Run;
 use crate::ToolRun;
-use crate::ctx::FileTest;
 use crate::util::{basename, dirname, join, last_line, re};
 use forge_check::readers::Call;
 
 // ---- Squawk
-
-/// What `forge_squawk_role` reads of Squawk's builtin data (`packs/sql/builtins/squawk.yaml`);
-/// the blocking rules are the squawk adapter's reader's (§16.5).
-#[derive(serde::Deserialize)]
-struct SquawkData {
-    /// How the plain-SQL migration tool that owns a file says it targets Postgres.
-    postgres: Vec<Postgres>,
-}
-
-/// One migration tool's say on whether a file targets Postgres: a file below `path` does; where
-/// one of `when` exists, the file does when one of `lines` holds.
-#[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Postgres {
-    #[serde(default)]
-    path: Option<String>,
-    #[serde(default)]
-    when: Vec<String>,
-    #[serde(default)]
-    lines: Vec<FileTest>,
-}
-
-fn squawk_data(run: &Run<'_>) -> Result<SquawkData, String> {
-    forge_packs::builtin_data::read("squawk", Some(run.root()))
-}
 
 /// The pinned Squawk on `call` through its adapter's reader (`forge_do squawk lint`, §16.5).
 fn squawk(run: &Run<'_>, call: &Call) -> forge_check::readers::Read {
@@ -48,71 +22,6 @@ fn squawk(run: &Run<'_>, call: &Call) -> forge_check::readers::Read {
         "lint",
         call,
     )
-}
-
-/// Squawk on migration SQL files.
-fn squawk_on(run: &Run<'_>, files: &[String]) -> Report {
-    if files.is_empty() {
-        return Report::default();
-    }
-    let read = squawk(
-        run,
-        &Call {
-            args: files.to_vec(),
-            ..Call::default()
-        },
-    );
-    Report {
-        findings: read
-            .hits
-            .into_iter()
-            .map(|h| match &h.path {
-                Some(p) => run.at(p, h.line, h.message),
-                None => run.finding(h.message),
-            })
-            .collect(),
-        notes: read.notes,
-    }
-}
-
-/// `forge_sql_postgres <file>`: the plain-SQL migration tool that owns the file targets
-/// Postgres (Squawk lints Postgres only), from literal config only (builtin data `squawk`:
-/// `postgres`), else the database URL.
-fn sql_postgres(run: &Run<'_>, data: &SquawkData, file: &str) -> bool {
-    for p in &data.postgres {
-        if p.path.as_deref().is_some_and(|d| file.starts_with(d)) {
-            return true;
-        }
-        if p.when.iter().any(|f| run.exists(f)) {
-            return run.any_holds(&p.lines);
-        }
-    }
-    let url = run.db_url();
-    url.starts_with("postgres://") || url.starts_with("postgresql://")
-}
-
-/// `forge_squawk_role <@role> [file...]`: Squawk on the given files of the role that target
-/// Postgres; with none given (`--all`), on the role's newest file by name, so an accepted
-/// change does not fail every later run.
-pub fn squawk_role(run: &Run<'_>, args: &[String]) -> Report {
-    let Some(role) = args.first() else {
-        return Report::default();
-    };
-    let mut files: Vec<String> = args[1..].to_vec();
-    if files.is_empty() {
-        let mut all = run.role_files(role);
-        all.sort();
-        files.extend(all.pop());
-    }
-    let data = match squawk_data(run) {
-        Ok(d) => d,
-        Err(e) => return run.only_note(NoteKind::ForgeFailure, e),
-    };
-    let files: Vec<String> = files
-        .into_iter()
-        .filter(|f| run.exists(f) && run.role(role, f) && sql_postgres(run, &data, f))
-        .collect();
-    squawk_on(run, &files)
 }
 
 // ---- Alembic
@@ -437,13 +346,9 @@ fn function_body(text: &str, name: &str) -> Option<(Vec<String>, usize)> {
 }
 
 /// `forge_alembic_fk_index`: in each revision's upgrade(), a column that gets a foreign key
-/// also leads an index; skipped when the database URL is MySQL (which indexes them).
+/// also leads an index (the rule's `when.facts` leaves MySQL out, which indexes them).
 pub fn alembic_fk_index(run: &Run<'_>, _args: &[String]) -> Report {
     let mut r = Report::default();
-    let url = run.db_url();
-    if url.starts_with("mysql") || url.starts_with("mariadb") {
-        return r;
-    }
     for f in alembic_targets(run) {
         let Some(text) = run.read(&f) else { continue };
         let Some((body, first)) = function_body(&text, "upgrade") else {
@@ -969,53 +874,6 @@ fn statement(
         }
         cols.remove(&t);
     }
-}
-
-// ---- Drizzle
-
-/// drizzle.config.*'s `dialect`, read from its text (a code config is never run): "" when it
-/// says none; None without a config. Its out folder is the role `drizzle-migrations`.
-fn drizzle_dialect(run: &Run<'_>) -> Option<String> {
-    let file = [
-        "drizzle.config.ts",
-        "drizzle.config.mts",
-        "drizzle.config.cts",
-        "drizzle.config.js",
-        "drizzle.config.mjs",
-        "drizzle.config.cjs",
-        "drizzle.config.json",
-    ]
-    .into_iter()
-    .find(|f| run.exists(f))?;
-    let text = run.read(file).unwrap_or_default();
-    Some(
-        re(r#"(?m)^[ \t]*["']?dialect["']?[ \t]*:[ \t]*["'`]([^"'`]*)["'`]"#)
-            .captures(&text)
-            .map(|c| c[1].to_owned())
-            .unwrap_or_default(),
-    )
-}
-
-/// `forge_drizzle_squawk [files]`: Squawk on the changed SQL of the out folder (the role
-/// `drizzle-migrations`) when the dialect is postgresql; with no files (`--since`, `--all`), on
-/// the newest migration.
-pub fn drizzle_squawk(run: &Run<'_>, args: &[String]) -> Report {
-    if drizzle_dialect(run).as_deref() != Some("postgresql") {
-        return Report::default();
-    }
-    let ours = |f: &String| f.ends_with(".sql") && run.role("@drizzle-migrations", f);
-    let files: Vec<String> = if args.is_empty() {
-        let mut all: Vec<String> = run
-            .ls_files(&["--", "*.sql"])
-            .into_iter()
-            .filter(ours)
-            .collect();
-        all.sort();
-        all.pop().into_iter().collect()
-    } else {
-        args.iter().filter(|f| ours(f)).cloned().collect()
-    };
-    squawk_on(run, &files)
 }
 
 #[cfg(test)]

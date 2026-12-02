@@ -1,6 +1,6 @@
 //! The checker's machinery: running tools (`forge_do`, `forge_exec_tool`, the pinned ones),
 //! advice once per turn (`forge_once`, `forge_advise`), engine helpers, file roles,
-//! and the small readers commands use (`forge_toml_get`, `forge_pkg_deps`, `forge_db_url`…).
+//! and the small readers commands use (`forge_toml_get`, `forge_pkg_deps`, `forge_fact`…).
 
 use std::io::Write;
 use std::path::Path;
@@ -29,8 +29,7 @@ pub(super) fn register(r: &mut Registry) {
     r.register_raw("scope_files", scope_files);
     r.register_raw("toml_get", toml_get);
     r.register_raw("pkg_deps", pkg_deps);
-    r.register_raw("db_url", db_url);
-    r.register_raw("local_db", local_db);
+    r.register_raw("fact", fact);
 }
 
 fn exec(cmd: &ToolCmd, args: &[String], cwd: &std::path::Path) -> i32 {
@@ -462,76 +461,29 @@ pub fn package_deps(file: &std::path::Path, sections: &[String]) -> Vec<String> 
     out
 }
 
-pub fn database_url(cwd: &std::path::Path) -> Option<String> {
-    if let Ok(u) = std::env::var("DATABASE_URL")
-        && !u.is_empty()
-    {
-        return Some(u);
-    }
-    if let Ok(env) = std::fs::read_to_string(cwd.join(".env")) {
-        let mut last = None;
-        for l in env.lines() {
-            let t = l.trim_start();
-            let t = t.strip_prefix("export").map(str::trim_start).unwrap_or(t);
-            if let Some(rest) = t.strip_prefix("DATABASE_URL") {
-                let rest = rest.trim_start();
-                if let Some(v) = rest.strip_prefix('=') {
-                    let v = v.trim();
-                    let v = v
-                        .strip_prefix('"')
-                        .and_then(|x| x.strip_suffix('"'))
-                        .or_else(|| v.strip_prefix('\'').and_then(|x| x.strip_suffix('\'')))
-                        .unwrap_or(v);
-                    last = Some(v.to_string());
-                }
-            }
+/// `forge_fact <name>`: a fact's value (§5.4) in the place the command runs in (the root, or
+/// a workspace package), on this machine; nothing for a fact no ecosystem data declares.
+fn fact(inv: &Invocation<'_>, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
+    let Some(name) = inv.args.first() else {
+        let _ = writeln!(err, "usage: forge_fact <name>");
+        return 2;
+    };
+    let root = inv.root();
+    let dir = inv
+        .cwd
+        .strip_prefix(root)
+        .map(|d| d.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    match crate::facts::Facts::new(root).value(&dir, name) {
+        Some(v) => {
+            let _ = write!(out, "{v}");
+            0
         }
-        if let Some(v) = last.filter(|v| !v.is_empty()) {
-            return Some(v);
+        None => {
+            let _ = writeln!(err, "forge_fact: unknown fact {name}");
+            2
         }
     }
-    let ini = std::fs::read_to_string(cwd.join("alembic.ini")).ok()?;
-    ini.lines().find_map(|l| {
-        let t = l.trim_start().strip_prefix("sqlalchemy.url")?.trim_start();
-        Some(t.strip_prefix('=')?.trim().to_string())
-    })
-}
-
-/// `forge_db_url`: DATABASE_URL from the environment, then .env, then alembic.ini.
-fn db_url(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Write) -> i32 {
-    if let Some(u) = database_url(&inv.cwd) {
-        let _ = write!(out, "{u}");
-    }
-    0
-}
-
-/// Whether the configured database is on this machine (localhost, 127.0.0.1, ::1, an empty host
-/// or a Unix socket).
-pub fn is_local_db(cwd: &std::path::Path) -> bool {
-    let Some(url) = database_url(cwd) else {
-        return false;
-    };
-    if url.contains("host=/") || url.to_ascii_lowercase().contains("host=%2f") {
-        return true;
-    }
-    let rest = match url.find("://") {
-        Some(i) => &url[i + 3..],
-        None => url.as_str(),
-    };
-    let rest = rest.split(['/', '?']).next().unwrap_or("");
-    let host = rest.rsplit('@').next().unwrap_or("");
-    let host = if let Some(h) = host.strip_prefix('[') {
-        h.split(']').next().unwrap_or("").to_string()
-    } else {
-        host.split(':').next().unwrap_or("").to_string()
-    };
-    matches!(host.as_str(), "" | "localhost" | "127.0.0.1" | "::1")
-        || host.to_ascii_lowercase().starts_with("%2f")
-}
-
-/// `forge_local_db`: status 0 when the database is local.
-fn local_db(inv: &Invocation<'_>, _out: &mut dyn Write, _err: &mut dyn Write) -> i32 {
-    if is_local_db(&inv.cwd) { 0 } else { 1 }
 }
 
 impl<'a> Invocation<'a> {
@@ -560,22 +512,5 @@ mod tests {
         );
         assert_eq!(toml_value(t, "tool.x", "k").as_deref(), Some("3"));
         assert_eq!(toml_value(t, "project", "nope"), None);
-    }
-
-    #[test]
-    fn local_databases() {
-        let d = tempfile::tempdir().unwrap();
-        for (url, local) in [
-            ("postgresql://u:p@localhost:5432/db", true),
-            ("postgresql://u:p@db.example.com/db", false),
-            ("postgresql:///db?host=/var/run/postgresql", true),
-            ("mysql://[::1]:3306/x", true),
-        ] {
-            std::fs::write(d.path().join(".env"), format!("DATABASE_URL=\"{url}\"\n")).unwrap();
-            // the process environment would win: these tests run without it
-            if std::env::var_os("DATABASE_URL").is_none() {
-                assert_eq!(is_local_db(d.path()), local, "{url}");
-            }
-        }
     }
 }

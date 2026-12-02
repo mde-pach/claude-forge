@@ -970,3 +970,61 @@ fn excluded_paths_and_deleted_tests_are_roles_a_project_changes() {
         ]
     );
 }
+
+/// A rule's `when.facts` (§6.1) is judged when it runs, on this machine: `db.url` and
+/// `db.host` read `.env` here. A rule the facts leave out does not run; a check target with a
+/// `note` is reported skipped.
+#[test]
+fn facts_gate_a_rule_when_it_runs() {
+    if std::env::var_os("DATABASE_URL").is_some() {
+        // the process environment decides db.url before .env
+        return;
+    }
+    let d = repo(&[
+        (".env", "DATABASE_URL=mysql://app@db.example.com/app\n"),
+        ("a.py", "a = 1\n"),
+    ]);
+    put(d.path(), "a.py", "a = 1\nprint(a)\n");
+    let forbid = rule(json!({
+        "id": "acme/no-print", "description": "No print().",
+        "scope": {"language": "python"},
+        "when": {"facts": {"db.url": ["none", "postgresql"]}},
+        "enforce": [{"target": "grep", "mode": "forbid", "pattern": "print\\("}],
+    }));
+    let local = rule(json!({
+        "id": "acme/migrations", "description": "Migrations run.",
+        "scope": {"language": "python"},
+        "when": {"facts": {"db.host": "local"}, "note": "no local database"},
+        "enforce": [{"target": "check", "stage": "lint", "run": "touch migrations-ran"}],
+    }));
+    let o = checker(d.path(), vec![forbid.clone(), local.clone()])
+        .check(Mode::Changed, &stop())
+        .unwrap();
+    assert!(o.report.findings.is_empty(), "{:?}", o.report);
+    assert!(!ran(d.path(), "migrations-ran"));
+    let n = o
+        .report
+        .notes
+        .iter()
+        .find(|n| n.rule.as_deref() == Some("acme/migrations"))
+        .expect("the skip note");
+    assert_eq!(
+        (n.kind, n.text.as_str()),
+        (NoteKind::Environment, "skipped: no local database")
+    );
+    // a local Postgres: both run
+    put(
+        d.path(),
+        ".env",
+        "export DATABASE_URL=\"postgresql://app@localhost:5432/app\"\n",
+    );
+    let o = checker(d.path(), vec![forbid])
+        .check(Mode::Changed, &stop())
+        .unwrap();
+    assert_eq!(o.report.agent_text(20), "a.py:2 No print().");
+    let o = checker(d.path(), vec![local])
+        .check(Mode::Changed, &stop())
+        .unwrap();
+    assert!(o.report.notes.is_empty(), "{:?}", o.report);
+    assert!(ran(d.path(), "migrations-ran"));
+}

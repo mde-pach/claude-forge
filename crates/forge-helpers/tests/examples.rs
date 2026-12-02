@@ -179,9 +179,9 @@ fn pack_cases() -> Vec<Case> {
                             args,
                             head: f.head.clone().unwrap_or_default().into_iter().collect(),
                             files: f.files.clone().into_iter().collect(),
-                            // a run that decides more than the helper (a database dialect) is
-                            // the checker's to test
-                            expect: (!c.run.contains("forge_db_url")).then_some(want),
+                            // a rule its when.facts leaves out is the checker's to test
+                            expect: (want || rule.when.as_ref().is_none_or(|w| w.facts.is_empty()))
+                                .then_some(want),
                         });
                     }
                 }

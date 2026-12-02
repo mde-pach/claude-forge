@@ -155,11 +155,6 @@ impl Run<'_> {
             .clone()
     }
 
-    /// `forge_db_url`: DATABASE_URL from the environment, then .env, then alembic.ini.
-    pub fn db_url(&self) -> String {
-        forge_check::builtins::database_url(self.root()).unwrap_or_default()
-    }
-
     pub fn finding(&self, message: impl Into<String>) -> Finding {
         Finding::error(self.ctx.rule.clone(), message)
     }
@@ -184,43 +179,12 @@ impl Run<'_> {
             .map_err(|e| self.only_note(NoteKind::ForgeFailure, e))
     }
 
-    /// Whether one of `tests` holds here.
-    pub fn any_holds(&self, tests: &[FileTest]) -> bool {
-        tests.iter().any(|t| t.holds(self))
-    }
-
     /// A report holding one note.
     pub fn only_note(&self, kind: NoteKind, text: impl Into<String>) -> Report {
         Report {
             findings: vec![],
             notes: vec![self.note(kind, text)],
         }
-    }
-}
-
-/// A test on the repository's files, in builtin data: one of `exists` is a file, or a line of
-/// one of `files` matches `line` (a regular expression).
-#[derive(Debug, Clone, Default, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct FileTest {
-    #[serde(default)]
-    pub exists: Vec<String>,
-    #[serde(default)]
-    pub files: Vec<String>,
-    #[serde(default)]
-    pub line: Option<String>,
-}
-
-impl FileTest {
-    pub fn holds(&self, run: &Run<'_>) -> bool {
-        self.exists.iter().any(|f| run.exists(f))
-            || self.line.as_deref().is_some_and(|l| {
-                let re = crate::util::re(l);
-                self.files
-                    .iter()
-                    .filter_map(|f| run.read(f))
-                    .any(|t| t.lines().any(|x| re.is_match(x)))
-            })
     }
 }
 

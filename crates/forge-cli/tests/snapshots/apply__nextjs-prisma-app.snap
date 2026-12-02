@@ -256,7 +256,7 @@ Type-only imports and re-exports use `import type` / `export type`. `JSON.parse`
 # Generated file: do not edit.
 forge = "<forge version>"
 claude_code_min = "2.1.295"
-rule_set = "3165cc1d78ff2f1dcedf1d4a740d62a1cc3deaccf549d2a8452f55e0204c38c4"
+rule_set = "b0039c07cd2cae2a179d17c95edfc20227cc5b86354147f4c7950e09f482dcd6"
 
 [rules]
 "code/no-debug-tags-left" = "8979498f322478ae394c2dd584ba35d5e8b6b6f4d939857c8c6e9c056b95d14a"
@@ -430,7 +430,7 @@ rule_set = "3165cc1d78ff2f1dcedf1d4a740d62a1cc3deaccf549d2a8452f55e0204c38c4"
 "typescript/prisma/generated-client-import" = "64b0f09533dda28fd83514436d4d52ab8c360518b4ad0936eed08bd7176fca68"
 "typescript/prisma/generator-output" = "a20358c06ae066d3c0a3b83c4367b4218960845c0709c24f1a9b5ed4ea936f1e"
 "typescript/prisma/migration-lint" = "6fb50ceaaf661c5c701416424b241828f51d3c98b8561014039d3b66c4991326"
-"typescript/prisma/migration-present" = "468e4f6ea4a32f8bc571fa06cbce0917151ba2cbe7cd79a19fababb57ac4bc48"
+"typescript/prisma/migration-present" = "74d3f04155123339a34c54041e49d35520666fff987bf66f0d4ede49ca87716b"
 "typescript/prisma/no-float-money" = "9bc762586a66a1e6127191a95ef70bd4b047549f6a01fb5fffba7c6ebcd3853b"
 "typescript/prisma/no-metrics-preview" = "c90bc650a61f4f756658f85931a923f14211443f5e8e0ade357cd84fb2998a45"
 "typescript/prisma/no-middleware" = "f9b87f0cec0365b73fcb60b3f7cb226c6cec8709b1a9891093960051b7969cc1"

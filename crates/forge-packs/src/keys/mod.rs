@@ -480,7 +480,6 @@ pub fn check_of(rule: &Rule) -> Option<(usize, CheckTarget)> {
                 format_stdin: None,
                 when_changed: Some(when),
                 config_files: None,
-                requires_local_db: None,
                 fail_on_warnings: None,
                 timeout: None,
                 base: None,

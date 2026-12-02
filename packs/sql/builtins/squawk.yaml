@@ -1,5 +1,6 @@
-# What Squawk's reader (packs/sql/adapters/squawk.yaml: `blocking`) and forge_squawk_role
-# (`postgres`) read (§6.4, §16.5). A project's .forge/builtins/squawk.yaml replaces a key.
+# What Squawk's reader (packs/sql/adapters/squawk.yaml: `blocking`) reads (§6.4, §16.5). A
+# project's .forge/builtins/squawk.yaml replaces a key. Whether a project's migrations target
+# Postgres is the fact sql.dialect (packs/sql/ecosystem.yaml).
 
 # Squawk's rules whose findings break the running version of the application during a deploy;
 # Squawk's other advice is not enforced.
@@ -11,23 +12,3 @@ blocking:
   - adding-not-nullable-field
   - ban-drop-database
 
-# Whether the plain-SQL migration tool that owns a file targets Postgres (Squawk lints Postgres
-# only), from literal config only; the first entry that applies decides: a file below `path`
-# does; where a `when` file exists, the file does when a line of its `lines` files matches.
-# Otherwise the database URL decides.
-postgres:
-  # Supabase
-  - path: "supabase/migrations/"
-  # Flyway
-  - when: [flyway.conf, conf/flyway.conf, flyway.toml]
-    lines:
-      - {files: [flyway.conf, conf/flyway.conf], line: '^[ \t]*flyway\.url[ \t]*=[ \t]*jdbc:postgresql:'}
-      - {files: [flyway.toml], line: '^[ \t]*url[ \t]*=[ \t]*["'']jdbc:postgresql:'}
-  # Sqitch
-  - when: [sqitch.plan]
-    lines:
-      - {files: [sqitch.conf], line: '^[ \t]*engine[ \t]*=[ \t]*pg[ \t]*$'}
-  # Atlas
-  - when: [atlas.hcl]
-    lines:
-      - {files: [atlas.hcl], line: '^[ \t]*(url|dev)[ \t]*=[ \t]*"(postgres(ql)?://|docker://postgres)'}

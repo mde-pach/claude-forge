@@ -1,12 +1,12 @@
 id: python/sqlalchemy/fk-index
 description: "A foreign key column the turn adds to a model or Table() gets an index that leads with it (index=True, unique=True, the first primary key column, or an Index / UniqueConstraint / PrimaryKeyConstraint whose first column it is). PostgreSQL and SQLite do not index referencing columns, and PostgreSQL's documentation calls such an index often a good idea (joins, deletes of the referenced rows), not a requirement. Skipped when the database URL is MySQL or MariaDB, which index foreign keys themselves."
 scope: {language: python}
+# MySQL and MariaDB (InnoDB) index foreign keys themselves
+when: {facts: {db.url: [none, postgresql, sqlite, other]}}
 enforce:
   - target: check
     stage: lint
-    run: |
-      case $(forge_db_url) in mysql*|mariadb*) return 0 ;; esac
-      forge_advise forge_helper python fk_index.py
+    run: "forge_advise forge_helper python fk_index.py"
 examples:
   match:
     - files: {app/models.py: "class Post(Base):\n    __tablename__ = \"posts\"\n    author_id: Mapped[int] = mapped_column(ForeignKey(\"users.id\", ondelete=\"CASCADE\"))\n"}

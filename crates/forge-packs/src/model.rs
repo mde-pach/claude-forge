@@ -459,12 +459,25 @@ impl Rule {
     }
 }
 
-/// The rule applies where every dependency is declared in its range.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+/// Where the rule applies (§6.1): every dependency declared in its range (judged when the
+/// repository is planned), and every fact at one of its values (judged when the rule runs, on
+/// this machine).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[schemars(extend("anyOf" = [{"required": ["deps"]}, {"required": ["facts"]}]))]
 pub struct When {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[schemars(length(min = 1))]
     pub deps: Vec<DepSpec>,
+    /// Every named fact (§5.4) has the value, or one of the values: `sql.dialect: postgresql`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[schemars(extend("minProperties" = 1))]
+    pub facts: BTreeMap<String, OneOrMany<String>>,
+    /// With `facts`: a check target the facts leave out when it was due is reported with the
+    /// note `skipped: <note>`; without it the rule is left out silently.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(pattern(r"^[^\n\t]+$"))]
+    pub note: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -965,8 +978,6 @@ pub struct CheckTarget {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1), inner(length(min = 1)))]
     pub config_files: Option<Vec<String>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub requires_local_db: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(extend("const" = true))]
     pub fail_on_warnings: Option<bool>,

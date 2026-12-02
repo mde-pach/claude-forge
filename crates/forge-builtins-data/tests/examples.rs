@@ -44,5 +44,5 @@ fn pack_examples_hold() {
     }
     eprintln!("{ran} examples ran; skipped (no uvx): {skipped:?}");
     assert!(failures.is_empty(), "{}", failures.join("\n"));
-    assert!(ran >= 90, "only {ran} examples ran");
+    assert!(ran >= 65, "only {ran} examples ran");
 }

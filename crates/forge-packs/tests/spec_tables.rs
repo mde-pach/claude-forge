@@ -328,9 +328,6 @@ fn check_text(c: &CheckTarget) -> String {
     if c.fix_run.is_some() {
         extra.push("safe fixes after an edit".into());
     }
-    if c.requires_local_db == Some(true) {
-        extra.push("needs a local database".into());
-    }
     if c.fail_on_warnings == Some(true) {
         extra.push("fails on warnings".into());
     }
@@ -510,10 +507,17 @@ fn rule_row(r: &Rule) -> String {
         how.push(history_text(h));
     }
     if let Some(w) = &r.when {
-        how.push(format!(
-            "applies where {} declared",
-            w.deps.iter().map(dep).collect::<Vec<_>>().join(" and ")
-        ));
+        let mut all = Vec::new();
+        if !w.deps.is_empty() {
+            all.push(format!(
+                "{} declared",
+                w.deps.iter().map(dep).collect::<Vec<_>>().join(" and ")
+            ));
+        }
+        for (k, v) in &w.facts {
+            all.push(format!("{} is {}", code(k), values(v)));
+        }
+        how.push(format!("applies where {}", all.join(" and ")));
     }
     if advisory(r) {
         how.push("advice, never blocks".into());
