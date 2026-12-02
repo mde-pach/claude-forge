@@ -125,6 +125,10 @@ pub fn load_rule_file(
         .ok_or_else(|| place.err(rel, ErrorKind::Io, "no such file"))?;
     let (mut rule, parsed): (Rule, Parsed) = parse_file(place, rel, &text, Kind::Rule)?;
     validate::validate_rule(&rule, roles).map_err(|e| place.err(rel, ErrorKind::Rule, e))?;
+    // a local rule's facts are the repository's, checked once its packs load
+    if let Some(vocab) = builtin_vocab(place) {
+        validate::rule_facts(&rule, vocab).map_err(|e| place.err(rel, ErrorKind::Rule, e))?;
+    }
     rule.file = place.path(rel);
     rule.hash = hex(&Sha256::digest(text.as_bytes()));
     rule.origin = origin;

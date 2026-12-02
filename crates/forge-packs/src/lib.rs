@@ -340,7 +340,7 @@ pub fn load(repo: Option<&Path>, opts: Options) -> Result<PackSet, LoadError> {
         set.packs.insert(id, pack);
     }
     check_requires(&set.packs, pack_file_shown)?;
-    check_local_facts(&set.packs, &local.capabilities, repo)?;
+    check_local_facts(&set.packs, &local.capabilities, &local.rules, repo)?;
     if let Some((c, unknown)) = local.capabilities.iter().find_map(|c| {
         c.when
             .iter()
@@ -364,15 +364,16 @@ pub fn load(repo: Option<&Path>, opts: Options) -> Result<PackSet, LoadError> {
     Ok(set)
 }
 
-/// The local packs' and capabilities' facts name facts the repository's ecosystem data
+/// The local packs', rules' and capabilities' facts name facts the repository's ecosystem data
 /// declares (its local packs' `ecosystem.yaml` included), and their values.
 fn check_local_facts(
     packs: &IndexMap<String, Pack>,
     caps: &[Capability],
+    rules: &[Rule],
     repo: &Path,
 ) -> Result<(), LoadError> {
     let local = packs.values().filter(|p| p.source == PackSource::Local);
-    if local.clone().next().is_none() && caps.is_empty() {
+    if local.clone().next().is_none() && caps.is_empty() && rules.is_empty() {
         return Ok(());
     }
     let vocab = ecosystem::of(repo)?.fact_values();
@@ -394,6 +395,13 @@ fn check_local_facts(
         validate::validate_capability(c, Some(&vocab)).map_err(|message| LoadError {
             file: c.file.clone(),
             kind: ErrorKind::Schema,
+            message,
+        })?;
+    }
+    for r in rules {
+        validate::rule_facts(r, &vocab).map_err(|message| LoadError {
+            file: r.file.clone(),
+            kind: ErrorKind::Rule,
             message,
         })?;
     }

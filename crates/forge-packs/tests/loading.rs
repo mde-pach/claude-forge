@@ -316,7 +316,13 @@ fn a_guard_check_takes_its_own_decision() {
     assert!(err.message.contains("names its fact"), "{err}");
     let err = guard("package-add\n    fact: js.pm", "ask").unwrap_err();
     assert!(err.message.contains("names its fact"), "{err}");
+    // the fact is a declared one (the repository's)
+    let rule = "id: acme/pm\ndescription: Guarded.\nscope: {language: any}\nenforce:\n  - target: guard\n    decision: deny\n    check: package-manager\n    fact: python.pms\n";
+    let r = repo(&[(".forge/rules/pm.yaml", rule)]);
+    let err = forge_packs::load(Some(r.path()), Options::default()).unwrap_err();
+    assert!(err.message.contains("unknown fact \"python.pms\""), "{err}");
 }
+
 
 #[test]
 fn behaviour_rules_load_and_what_they_refuse() {

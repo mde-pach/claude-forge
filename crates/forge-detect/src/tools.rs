@@ -17,6 +17,7 @@ struct Patterns {
     tool: String,
     runner: Runner,
     pick: bool,
+    forge_do_only: bool,
     name: Regex,
     run_by: Vec<Regex>,
 }
@@ -28,11 +29,13 @@ fn patterns(entries: &[ToolEntry]) -> Vec<Patterns> {
             let lead = match e.named {
                 Named::Command => r"(?:^|[;&|(`]|\$\(|\b(?:then|do|else)\s|\bforge_do\s)[\t ]*",
                 Named::Word => r"(?:^|[\s;&|(`]|\$\()",
+                Named::ForgeDo => r"\bforge_do[\t ]+",
             };
             Patterns {
                 tool: e.tool.clone(),
                 runner: e.runner,
                 pick: e.pick,
+                forge_do_only: e.named == Named::ForgeDo,
                 name: Regex::new(&format!("(?m){lead}{}(?=$|[\\s;&|)`])", escape(&e.tool)))
                     .expect("tool regex"),
                 run_by: e
@@ -135,11 +138,11 @@ pub fn project_tool(adapters: &Adapters, tool: &str) -> bool {
 
 /// Whether a check command's word for the tool runs it through Forge (`forge_exec_tool`, §16.1):
 /// the project's own, Forge's pinned release, or a tool whose adapter picks another one where
-/// the project uses it (Terraform's OpenTofu).
+/// the project uses it (Terraform's OpenTofu). A tool only `forge_do` names is never a word.
 pub fn wrapped_tool(adapters: &Adapters, tool: &str) -> bool {
     with_patterns(adapters, |pats| {
         pats.iter()
-            .any(|p| p.tool == tool && (p.runner != Runner::Path || p.pick))
+            .any(|p| p.tool == tool && !p.forge_do_only && (p.runner != Runner::Path || p.pick))
     })
 }
 
@@ -169,6 +172,24 @@ mod tests {
         tools_in_command(&Adapters::builtin(), cmd)
     }
 
+    /// A local adapter of a tool whose name is a common word names it only through forge_do.
+    #[test]
+    fn a_forge_do_only_tool_is_named_by_forge_do() {
+        let d = tempfile::tempdir().unwrap();
+        let dir = d.path().join(".forge/adapters");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("build.yaml"),
+            "tool: build\nverified: \"1.0.0\"\nrunner: project\nnamed: forge-do\nusage: null\nranges:\n  - {from: \"1.0.0\", source: \"its docs\", ops: {check: \"--check\"}}\n",
+        )
+        .unwrap();
+        let a = Adapters::load(d.path()).unwrap();
+        assert!(tools_in_command(&a, "make build && echo build").is_empty());
+        assert_eq!(tools_in_command(&a, "forge_do build check"), ["build"]);
+        // its name is no shell function: only forge_do runs it
+        assert!(!wrapped_tool(&a, "build"));
+    }
+
     #[test]
     fn names_in_commands() {
         assert_eq!(
@@ -183,7 +204,7 @@ mod tests {
     #[test]
     fn a_helpers_runtime_is_not_a_tool() {
         assert!(named("forge_helper python new_deps.py $FORGE_COOLDOWN_SECONDS").is_empty());
-        assert!(named("forge_advise forge_helper bun pm_policy.mjs pnpm-catalog").is_empty());
+        assert!(named("forge_advise forge_helper bun public_api.mjs").is_empty());
         assert!(named("forge_ratchet bun ratchet.mjs").is_empty());
         assert!(named("forge_ratchet python ratchet.py").is_empty());
         assert_eq!(

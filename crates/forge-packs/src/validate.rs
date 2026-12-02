@@ -148,9 +148,57 @@ pub fn validate_pack(pack: &Pack, vocab: Option<&FactValues>) -> Result<(), Stri
     Ok(())
 }
 
-/// A pack's facts (`detect.facts_any`, its context items' `when.facts`) name facts of `vocab`
-/// and their values.
+/// A fact a target or a command names (`fact: python.pm`) is one of `vocab`'s, and the values
+/// given are its values.
+fn named_fact(name: &str, values: &[String], vocab: &FactValues) -> Result<(), String> {
+    let one = (name.to_owned(), OneOrMany::Many(values.to_vec()));
+    check_facts(std::iter::once((&one.0, &one.1)), vocab)
+}
+
+/// The facts an adapter's commands name (§9.7: `managed_by`, `manager`, `declared`) are
+/// declared, with their values.
+pub fn adapter_facts(a: &crate::adapter::Adapter, vocab: &FactValues) -> Result<(), String> {
+    for (name, cli) in &a.commands {
+        let mut named: Vec<(String, Vec<String>)> = Vec::new();
+        if let Some(f) = &cli.managed_by {
+            named.push((f.clone(), Vec::new()));
+        }
+        if let Some(m) = &cli.manager {
+            let values = if m.values.is_empty() {
+                vec![name.clone()]
+            } else {
+                m.values.clone()
+            };
+            named.push((m.fact.clone(), values));
+        }
+        for d in &cli.declared {
+            named.push((d.fact.clone(), d.values.clone()));
+        }
+        for (f, values) in named {
+            named_fact(&f, &values, vocab).map_err(|e| format!("commands: {name}: {e}"))?;
+        }
+    }
+    Ok(())
+}
+
+/// A rule's guard `fact` (the package-manager check's) is one of `vocab`'s.
+pub fn rule_facts(rule: &Rule, vocab: &FactValues) -> Result<(), String> {
+    for t in &rule.enforce {
+        if let Target::Guard(g) = t
+            && let Some(f) = &g.fact
+        {
+            named_fact(f, &[], vocab).map_err(|e| format!("invalid rule: fact: {e}"))?;
+        }
+    }
+    Ok(())
+}
+
+/// A pack's facts (`detect.facts_any`, its context items' `when.facts`, its rules' guard
+/// `fact`) name facts of `vocab` and their values.
 pub fn pack_facts(pack: &Pack, vocab: &FactValues) -> Result<(), String> {
+    for r in &pack.rules {
+        rule_facts(r, vocab).map_err(|e| format!("{}: {e}", r.id))?;
+    }
     if let Some(f) = pack.detect.as_ref().and_then(|d| d.facts_any.as_ref()) {
         check_facts(f, vocab).map_err(|e| format!("invalid pack: detect.facts_any: {e}"))?;
     }
@@ -559,7 +607,15 @@ pub fn validate_role(role: &Role) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use super::direct_dashed_tools;
+    use super::{adapter_facts, builtin_facts, direct_dashed_tools};
+
+    /// The facts the built-in adapters' commands name are declared, with their values.
+    #[test]
+    fn adapters_name_declared_facts() {
+        for a in crate::adapter::Adapters::builtin().all().unwrap() {
+            adapter_facts(&a, builtin_facts()).unwrap_or_else(|e| panic!("{}: {e}", a.tool));
+        }
+    }
 
     #[test]
     fn dashed_tools() {
