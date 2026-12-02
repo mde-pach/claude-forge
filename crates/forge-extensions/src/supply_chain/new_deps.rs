@@ -46,9 +46,9 @@ impl Builtin for NewDeps {
     }
 
     fn run(&self, ctx: &BuiltinCtx, args: &[String]) -> Report {
-        // `<pypi|npm> <cooldown>`: one registry; `<cooldown>` alone: both
+        // `<ecosystem> <cooldown>`: one registry; `<cooldown>` alone: each one
         let (only, rest) = match args.first().map(String::as_str) {
-            Some(e @ ("pypi" | "npm")) => (Some(e), &args[1..]),
+            Some(e) if self.opts.urls.contains_key(e) => (Some(e), &args[1..]),
             _ => (None, args),
         };
         let cooldown: u64 = rest.first().and_then(|a| a.parse().ok()).unwrap_or(0);
@@ -56,11 +56,11 @@ impl Builtin for NewDeps {
         let reg = Registry::new(&self.opts);
         let mut r = Report::default();
         let mut unreachable = None;
-        if only != Some("npm") {
-            pypi(&ch, &ctx.rule, cooldown, &reg, &mut r, &mut unreachable);
-        }
-        if only != Some("pypi") {
-            npm(&ch, &ctx.rule, cooldown, &reg, &mut r, &mut unreachable);
+        // each registry the data gives whose protocol this code speaks, by ecosystem id
+        for (eco, look) in PROTOCOLS {
+            if only.is_none_or(|o| o == *eco) && self.opts.urls.contains_key(*eco) {
+                look(&ch, &ctx.rule, cooldown, &reg, &mut r, &mut unreachable);
+            }
         }
         if let Some(why) = unreachable {
             r.notes.push(
@@ -85,6 +85,10 @@ enum Lookup<T> {
     Missing,
     Unreachable(String),
 }
+
+/// The registries' protocols this code speaks, by ecosystem id: PyPI's JSON API, npm's registry.
+type Lookup = fn(&Change, &str, u64, &Registry, &mut Report, &mut Option<String>);
+const PROTOCOLS: &[(&str, Lookup)] = &[("pypi", pypi), ("npm", npm)];
 
 struct Registry {
     agent: ureq::Agent,
@@ -117,8 +121,8 @@ impl Registry {
             agent,
             cache: o.cache_dir.clone(),
             ttl: o.cache_ttl.as_secs_f64(),
-            pypi: o.pypi.trim_end_matches('/').to_owned(),
-            npm: o.npm.trim_end_matches('/').to_owned(),
+            pypi: o.url("pypi").trim_end_matches('/').to_owned(),
+            npm: o.url("npm").trim_end_matches('/').to_owned(),
         }
     }
 

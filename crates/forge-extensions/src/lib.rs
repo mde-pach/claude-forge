@@ -47,10 +47,15 @@ pub struct Registries {
     pub timeout: Duration,
     /// How long a cached registry answer is used.
     pub cache_ttl: Duration,
-    /// The PyPI base URL (a mirror; the tests).
-    pub pypi: String,
-    /// The npm registry base URL.
-    pub npm: String,
+    /// Each ecosystem's registry base URL, by ecosystem id (a mirror; the tests).
+    pub urls: std::collections::BTreeMap<String, String>,
+}
+
+impl Registries {
+    /// The base URL of an ecosystem's registry (`""`: none).
+    pub fn url(&self, ecosystem: &str) -> &str {
+        self.urls.get(ecosystem).map_or("", String::as_str)
+    }
 }
 
 /// A registry as the supply-chain pack's data gives it (`builtins/new_deps.yaml`).
@@ -72,20 +77,24 @@ impl Default for Registries {
     fn default() -> Self {
         let data: NewDepsData =
             forge_packs::builtin_data::read("new_deps", None).unwrap_or_default();
-        let url = |eco: &str| {
-            let r = data.registries.get(eco);
-            r.and_then(|r| r.env.as_deref())
-                .and_then(|k| std::env::var(k).ok())
-                .filter(|v| !v.is_empty())
-                .or_else(|| r.map(|r| r.url.clone()))
-                .unwrap_or_default()
-        };
+        let urls = data
+            .registries
+            .iter()
+            .map(|(eco, r)| {
+                let url = r
+                    .env
+                    .as_deref()
+                    .and_then(|k| std::env::var(k).ok())
+                    .filter(|v| !v.is_empty())
+                    .unwrap_or_else(|| r.url.clone());
+                (eco.clone(), url)
+            })
+            .collect();
         Registries {
             cache_dir: None,
             timeout: Duration::from_secs(5),
             cache_ttl: Duration::from_secs(3600),
-            pypi: url("pypi"),
-            npm: url("npm"),
+            urls,
         }
     }
 }
