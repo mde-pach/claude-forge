@@ -304,6 +304,27 @@ fn ruff_selects_the_active_rules_codes_unless_the_project_configures_it() {
     assert_eq!(code, 0, "{v}");
 }
 
+/// A nested .gitignore holds only for its directory and below: changing one asks again only the
+/// templates there (`depends_on`), never a template elsewhere whose .env it cannot ignore.
+#[test]
+fn a_nested_gitignore_asks_only_its_own_directory() {
+    let r = Repo::new(&files(&[
+        (".env.example", "X=\n"),
+        ("api/.env.example", "Y=\n"),
+    ]));
+    std::fs::remove_file(r.path().join(".gitignore")).unwrap();
+    git(r.path(), &["commit", "-qam", "no ignore"]);
+    write(r.path(), &files(&[("web/.gitignore", "dist/\n")]));
+    let (code, v) = r.check(&["--changed"], &["secrets/env-not-committed"], PATH);
+    assert_eq!(code, 0, "{v}");
+    write(r.path(), &files(&[("api/.gitignore", "dist/\n")]));
+    let (code, v) = r.check(&["--changed"], &["secrets/env-not-committed"], PATH);
+    assert_eq!(code, 1, "{v}");
+    let f = findings_of(&v, "secrets/env-not-committed");
+    assert_eq!(f.len(), 1, "{v}");
+    assert_eq!(f[0]["path"], "api/.env", "{v}");
+}
+
 /// In a commit and in CI (`--changed`, `--since`) Forge writes nothing: a formatter's `changed_run`
 /// that rewrote a file has it put back, and the file is a finding naming the command to run. In
 /// the agent's turn the formatter's rewrite stays and passes.

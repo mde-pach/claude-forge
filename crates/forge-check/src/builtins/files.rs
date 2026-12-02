@@ -628,8 +628,29 @@ fn forbidden(w: &World<'_>, t: &ForbiddenTarget) -> Vec<(String, String, bool)> 
     } else {
         let deps = (!t.depends_on.is_empty()).then(|| w.globs(&t.depends_on));
         let mut d: Vec<String> = w.existing().cloned().collect();
-        if deps.is_some_and(|g| w.inv.ctx.changed.iter().any(|f| g.any(f))) {
-            d.extend(w.project().iter().filter(|f| has(f)).cloned());
+        // a changed file of `depends_on` holds for its own directory and below (a nested
+        // .gitignore ignores nothing outside it): the set's project files there are asked
+        let dirs: Vec<String> = deps
+            .map(|g| {
+                w.inv
+                    .ctx
+                    .changed
+                    .iter()
+                    .filter(|f| g.any(f))
+                    .map(|f| {
+                        f.rsplit_once('/')
+                            .map_or(String::new(), |(d, _)| format!("{d}/"))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        if !dirs.is_empty() {
+            d.extend(
+                w.project()
+                    .iter()
+                    .filter(|f| has(f) && dirs.iter().any(|d| f.starts_with(d.as_str())))
+                    .cloned(),
+            );
         }
         d
     };
