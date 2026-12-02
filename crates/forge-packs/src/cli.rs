@@ -388,6 +388,46 @@ pub struct Cli {
     /// It runs shell text the guard reads as a nested command line (§9.7).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shell: Option<Shell>,
+    /// It runs the command that follows its own options (§9.7: `sudo`, `env`, `xargs`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wrapper: Option<Wrapper>,
+}
+
+/// A command that runs another (§9.7): the guard reads the command after its options. An option
+/// not listed takes no value.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Wrapper {
+    /// Its options that take the next word.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub value: Vec<String>,
+    /// Its options naming the directory the command runs in: the next word, or joined
+    /// (`-D/x`, `--chdir=/x`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub chdir: Vec<String>,
+    /// Its options whose value, and the words after it, are a command line the guard reads
+    /// (`env -S '…'`; also joined: `-S…`, `--split-string=…`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub split: Vec<String>,
+    /// Its first operand is its own (`timeout 5 <command>`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub operand: bool,
+    /// Followed by one of these, it runs nothing: it looks a name up (`command -v`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lookup: Vec<String>,
+}
+
+impl Wrapper {
+    /// The value of a joined `chdir` (`-D/x`, `--chdir=/x`) or `split` option.
+    pub fn joined<'a>(options: &[String], o: &'a str) -> Option<&'a str> {
+        options.iter().find_map(|x| {
+            if x.starts_with("--") {
+                o.strip_prefix(x.as_str())?.strip_prefix('=')
+            } else {
+                o.strip_prefix(x.as_str()).filter(|v| !v.is_empty())
+            }
+        })
+    }
 }
 
 fn yes() -> bool {
@@ -439,6 +479,17 @@ impl Cli {
 
     /// What is wrong with it beyond its fields' types.
     pub fn check(&self, name: &str) -> Result<(), String> {
+        if let Some(w) = &self.wrapper
+            && let Some(o) = w
+                .value
+                .iter()
+                .chain(&w.chdir)
+                .chain(&w.split)
+                .chain(&w.lookup)
+                .find(|o| !o.starts_with('-') || o.len() < 2)
+        {
+            return Err(format!("{name}: wrapper: {o:?} is not an option"));
+        }
         let exec_ok = |does: Option<Does>, exec: &Option<Exec>, at: &str| {
             if matches!(does, Some(Does::Exec | Does::Create)) && exec.is_none() {
                 return Err(format!("{name}{at}: `does: exec` and `create` need `exec`"));

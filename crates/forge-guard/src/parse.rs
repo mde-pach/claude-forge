@@ -23,7 +23,7 @@ use std::cell::RefCell;
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
-use forge_packs::cli::Commands;
+use forge_packs::cli::{Commands, Wrapper};
 
 use tree_sitter::{Node, Parser};
 
@@ -795,14 +795,17 @@ impl Walker {
         'wrappers: while k < n {
             starts.push(k);
             let b = basename(&words[k].text);
-            if !WRAPPERS.contains(&b) {
+            // a command that runs the one after its options (its grammar's `wrapper`)
+            let Some(cli) = self.out.grammar.get(b) else {
                 break;
-            }
-            // `command -v x`, `command -V x` only look a name up
-            if b == "command"
-                && words
-                    .get(k + 1)
-                    .is_some_and(|w| w.text == "-v" || w.text == "-V")
+            };
+            let Some(wrap) = cli.wrapper.as_ref() else {
+                break;
+            };
+            // `command -v x` only looks a name up
+            if words
+                .get(k + 1)
+                .is_some_and(|w| wrap.lookup.contains(&w.text))
             {
                 break;
             }
@@ -813,15 +816,11 @@ impl Walker {
                     k += 1;
                     break;
                 }
-                if b == "env" && (o == "-S" || o == "--split-string") {
+                if wrap.split.iter().any(|x| x == o) {
                     nested_script = Some((join_texts(&words[k + 1..]), false));
                     break 'wrappers;
                 }
-                if b == "env" && (o.starts_with("-S") || o.starts_with("--split-string=")) {
-                    let first = o
-                        .strip_prefix("--split-string=")
-                        .or_else(|| o.strip_prefix("-S"))
-                        .unwrap_or_default();
+                if let Some(first) = Wrapper::joined(&wrap.split, o) {
                     let mut s = first.to_owned();
                     for w in &words[k + 1..] {
                         s.push(' ');
@@ -830,23 +829,16 @@ impl Walker {
                     nested_script = Some((s, false));
                     break 'wrappers;
                 }
-                let t = wrapper_option(b, o);
-                if t == 2 {
+                let takes = wrap.chdir.iter().any(|x| x == o) || wrap.value.iter().any(|x| x == o);
+                if wrap.chdir.iter().any(|x| x == o) {
                     dir = match words.get(k + 1) {
                         Some(w) => self.chdir(&dir, w),
                         None => Dir::Unknown,
                     };
-                } else if (b == "sudo" && (o.starts_with("-D") || o.starts_with("--chdir=")))
-                    || (b == "env" && (o.starts_with("-C") || o.starts_with("--chdir=")))
-                {
-                    let t = o
-                        .strip_prefix("--chdir=")
-                        .or_else(|| o.strip_prefix("-D"))
-                        .or_else(|| o.strip_prefix("-C"))
-                        .unwrap_or_default();
+                } else if let Some(t) = Wrapper::joined(&wrap.chdir, o) {
                     dir = self.chdir(&dir, &Word::plain(t));
                 }
-                if t > 0 {
+                if takes {
                     k += 1;
                 }
                 k += 1;
@@ -857,7 +849,7 @@ impl Walker {
                 assigns.push((a.to_owned(), v.to_owned()));
                 k += 1;
             }
-            if b == "timeout" && k < n {
+            if wrap.operand && k < n {
                 k += 1;
             }
         }
@@ -1083,97 +1075,6 @@ pub fn normalize(p: &Path) -> PathBuf {
         }
     }
     out
-}
-
-/// Commands that run the command after their own options.
-pub const WRAPPERS: &[&str] = &[
-    "sudo",
-    "doas",
-    "env",
-    "time",
-    "nohup",
-    "nice",
-    "ionice",
-    "exec",
-    "command",
-    "builtin",
-    "xargs",
-    "stdbuf",
-    "timeout",
-    "chronic",
-    "caffeinate",
-];
-
-/// 1 when the wrapper's option takes the next word as its argument, 2 when that argument is a
-/// directory the command then runs in.
-fn wrapper_option(b: &str, o: &str) -> u8 {
-    let one = |set: &[&str]| u8::from(set.contains(&o));
-    match b {
-        "sudo" => {
-            if o == "-D" || o == "--chdir" {
-                2
-            } else {
-                one(&[
-                    "-u",
-                    "-g",
-                    "-p",
-                    "-C",
-                    "-r",
-                    "-t",
-                    "-U",
-                    "-h",
-                    "-R",
-                    "-T",
-                    "--user",
-                    "--group",
-                    "--prompt",
-                    "--close-from",
-                    "--role",
-                    "--type",
-                    "--other-user",
-                    "--host",
-                    "--command-timeout",
-                ])
-            }
-        }
-        "doas" => one(&["-u", "-C"]),
-        "env" => {
-            if o == "-C" || o == "--chdir" {
-                2
-            } else {
-                one(&["-u", "--unset", "-P"])
-            }
-        }
-        "nice" => one(&["-n", "--adjustment"]),
-        "ionice" => one(&["-c", "-n", "-p"]),
-        "timeout" => one(&["-s", "--signal", "-k", "--kill-after"]),
-        "time" => one(&["-f", "--format", "-o", "--output"]),
-        "exec" => one(&["-a"]),
-        "xargs" => one(&[
-            "-I",
-            "-i",
-            "-L",
-            "-n",
-            "-P",
-            "-s",
-            "-d",
-            "-E",
-            "-e",
-            "-a",
-            "-J",
-            "-R",
-            "--arg-file",
-            "--max-args",
-            "--max-procs",
-            "--max-chars",
-            "--delimiter",
-            "--eof",
-            "--replace",
-            "--max-lines",
-        ]),
-        "stdbuf" => one(&["-i", "-o", "-e"]),
-        _ => 0,
-    }
 }
 
 pub fn is_assignment(s: &str) -> bool {

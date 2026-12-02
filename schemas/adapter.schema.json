@@ -1593,6 +1593,17 @@
             }
           ],
           "description": "It runs shell text the guard reads as a nested command line (§9.7)."
+        },
+        "wrapper": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Wrapper"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "It runs the command that follows its own options (§9.7: `sudo`, `env`, `xargs`)."
         }
       },
       "description": "A command's grammar."
@@ -2079,6 +2090,45 @@
         "script"
       ],
       "description": "A shell (§9.7): the value of `script` is shell text the guard parses as a nested command line\n(`sh -c '…'`, also in a cluster of short options: `-ec`); given neither that nor a script file\n(a positional word), it runs what it reads on its input (a heredoc, `echo … | sh`), which the\nguard parses too. Long options are skipped, `--` too."
+    },
+    "Wrapper": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Its options that take the next word."
+        },
+        "chdir": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Its options naming the directory the command runs in: the next word, or joined\n(`-D/x`, `--chdir=/x`)."
+        },
+        "split": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Its options whose value, and the words after it, are a command line the guard reads\n(`env -S '…'`; also joined: `-S…`, `--split-string=…`)."
+        },
+        "operand": {
+          "type": "boolean",
+          "description": "Its first operand is its own (`timeout 5 <command>`)."
+        },
+        "lookup": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Followed by one of these, it runs nothing: it looks a name up (`command -v`)."
+        }
+      },
+      "description": "A command that runs another (§9.7): the guard reads the command after its options. An option\nnot listed takes no value."
     },
     "Reader": {
       "type": "object",
