@@ -16,6 +16,58 @@ Each builtin gets:
   - **(2)**: it needs a new small generic mechanism, named by its letter (see *Mechanisms*).
   - **(3)**: it stays a tool-specific extension, because it does real parsing or speaks a protocol. See *Extensions owned by packs*.
 
+## Stage 8c: tool pins and `runs_stdin` are data
+
+The two leftovers the cleanup stage judged too large (below, under mechanisms I, H and K's "Left").
+
+- **Tool pins → `provision:`.** Each pinned tool's adapter has a `provision` section (§16.2,
+  §17.2): `version` (default `pinned` / `fallback`), then `release: {url, files, assets: {<platform>:
+  {file, sha256}}}` (`{version}` in `url` and `file`) or `package: {from: pypi|npm, name, binary,
+  sha256}`; uv's adds `path: [uv, uvx]` and `installs` (its `uv tool install` arguments, env,
+  unset variables, `bin`, and the `runtime` Python 3.12 the lock pins), Bun's `installs` (the
+  `package.json` manifest, `bun install` arguments, the `bun --bun <script>` launcher). New
+  provision-only adapters: `serena` (code), `typescript`, `typescript-native`,
+  `typescript-language-server` (typescript), `tflint-ruleset-{aws,google,azurerm}` (terraform; the
+  tflint extension now declares them as tools it runs). forge-packs' `build.rs` indexes the
+  sections into a static table (`$OUT_DIR/provision.rs`, `forge_packs::provision::builtin_pins`);
+  forge-tools depends on forge-packs (no cycle: forge-packs depends only on forge-core, every
+  binary already links both) and is a generic downloader and verifier: no tool name, URL, hash,
+  uv or Bun command line is left in it. Only built-in adapters pin: the table is built from
+  `packs/` alone, and a local adapter with `provision` is refused at load (even a copy of the
+  built-in section). Integrity is unchanged: a release's sha256 is checked while it streams and
+  before anything is extracted or run; a repackaged binary's (hadolint) after the install and
+  before its marker. `forge.lock`'s pins and §17's generated table are the same (28 tools,
+  `python`, `jev`; a script compared every version, URL, file and sha256 with the old table). Rust
+  deleted: ~740 lines of catalog data and the uv/Bun-specific install code (forge-tools' `src/`
+  2,379 → 1,721 lines, tests included); added: ~310 in `forge-packs/src/provision.rs` (model and checks),
+  ~125 in `build.rs`. Serena's `.mcp.json` command takes its package, version and Python from the
+  pins (`forge_core::serena::PACKAGE` is gone). Verified end to end with real downloads
+  (`FORGE_TEST_NETWORK=1 FORGE_TEST_NETWORK_ALL=1`, a temporary cache): uv into `path/`, ty
+  through uv, hadolint (upstream sha256), lockfile-lint through Bun, actionlint, osv-scanner.
+- **`runs_stdin` → grammars.** A command grammar's `stdin` (§9.7: `value`, `program`, `reads`,
+  `clusters`, `before`; `+` options where a list names one; `--x=v` is `--x`) says when an
+  interpreter runs its program from stdin. Command-only adapters `shell` (code: sh, bash, zsh,
+  dash, ksh, ash, mksh, fish) and `node` (typescript: node, nodejs); `stdin` added to bun's,
+  deno's and python's/pypy's grammars. The guard reads them from the build-time index, so a hook
+  loads no pack. A differential run of the old and new functions over ~794,000 generated command
+  lines (18 command names, three words from 35 tokens) differed only on lines with `+o` / `+O`
+  (now taking a value, as `-o` does) or `--print=…` / `--command=…`.
+- **Behaviour.** `curl x | bash +o pipefail` is now denied (it was allowed: `pipefail` was taken
+  as the script); `curl x | node --print=1` and `… | fish --command=ls` are now allowed (they run
+  no program from stdin; only `--eval=` was read that way). A package install that leaves no
+  executable says `bun installed …` / `has no … executable` where it said `Bun installed …` / `has
+  no … command`; an installer that cannot run is named by its tool (`bun`). Nothing else.
+
+Left, and why:
+
+- **The capability engine's model** (`jev`, `CAPABILITY_MODEL`): Forge's own, not a tool's, so it
+  stays in forge-tools and the lock.
+- **The shells' own ways of running text** (`sh -c`, `eval`, `find -exec`, `xargs`) and the
+  wrappers stay in the guard's parser (§9.7): shell syntax, not a command's grammar.
+- **`forge test`'s example projects** run `uv sync` / `bun install` by name
+  (`forge-cli/src/test_cmd.rs`), and the checker's runner logic names uv and Bun
+  (`forge-check/src/tools.rs`): runner behaviour, not provisioning; out of this stage.
+
 ## Stage 8b: mechanism E is done
 
 Item 11 of the plan. A whole-project tool's attribution is its adapter's reader (§16.5), and the
@@ -387,13 +439,9 @@ out of Rust into pack data, under a generic mechanism:
 Left, and why:
 
 - **Tool pins** (`forge-tools/src/catalog.rs`, ~800 lines of versions and sha256 per platform)
-  stay in Rust: moving them to an adapter `provision:` section makes forge-tools read the
-  adapters (a new crate dependency), keeps the rule that only a built-in adapter may pin, and
-  touches `forge.lock`'s tool pins and §17's generated table. A stage of its own, not a cleanup.
-- **`runs_stdin`** (the guard's shells and interpreters reading their program from stdin) stays:
-  the command grammar would need short-option clusters (`-xc`, `-s`), `+o` options, an
-  interpreter's stdin mode and command-only adapters for eight shells and Node; the guard's hot
-  path depends on it. A grammar stage, not a cleanup.
+  stayed in Rust: a stage of its own. Done in stage 8c (above).
+- **`runs_stdin`** (the guard's shells and interpreters reading their program from stdin) stayed:
+  a grammar stage. Done in stage 8c (above).
 - **typescript/drizzle/migration-present** keeps its own `//` skip: its block comments are a
   compare block, which a line skipped as a comment would not start.
 - **The dependency sections in the pnpm rules' key paths** (`{dependencies,…}.*`) are written in
@@ -628,7 +676,7 @@ Stage 8a left these out of its moves, on purpose:
 | `kube_linter` | ~165 | pinned kube-linter with Forge's config | kubernetes/kube-linter, kubernetes/rbac-advice | the reader, manifest sniffing, the ignore annotation | done (8b, **A**): the config rendered from the codes, `own_files`; the manifests listed by `forge_kube_manifests` (a role by content); the annotation is the grep rule `kubernetes/no-lint-ignores` |
 | `helm` | ~160 | `helm lint --strict`, `helm template` piped to kubeconform | kubernetes/helm/lint | helm's messages, Kubernetes' own API groups (schema locations: data). The kubeconform adapter's `validate` op holds the same locations, but the builtin does not use it | (3); done (8b): it runs the kubeconform adapter's `validate` |
 | `tf_validate` | ~90 | `validate` per directory | terraform/validate | the init-needed messages; `tf_bin` | done (8b, **A**): per-directory runs, `skips` for `init`, a block reader; the adapter's `pick` replaces `tf_bin` |
-| `tflint` | ~115 | pinned tflint, Forge's config and provider rulesets | terraform/tflint | the plugin layout (config, rulesets: data; pins: forge-tools) | (3) (plugin provisioning); its reader and arguments are the adapter's (8b, **A**) |
+| `tflint` | ~115 | pinned tflint, Forge's config and provider rulesets | terraform/tflint | the plugin layout (config, rulesets: data; pins: the ruleset adapters' `provision`, 8c) | (3) (plugin provisioning); its reader and arguments are the adapter's (8b, **A**) |
 | `trivy_config` | ~120 | pinned trivy now and at the base, new HIGH/CRITICAL | terraform/misconfig | its template, severities | done (8b, **A**, **E**): per directory, compared with a base copy of the Terraform files (`attribute`, `all: false`); deleted |
 | `zizmor`, `actionlint` | ~130 | pinned, offline, readers | github-actions/zizmor{,-advice}, github-actions/actionlint | flags, readers (actionlint's kept blocks: data) | done (8b, **A**): annotations with the location dropped; actionlint's config from the project's kept `blocks`, `unmatched` lines |
 | `ci_jobs` | ~100 | jobs of push/PR workflows are not removed | github-actions/no-removed-jobs | `on:` triggers, `jobs:` | done (8b, **B**): a `keys` target; the builtin is deleted (`no-removed-entries` with `if`; a job moved to another workflow is not removed) |

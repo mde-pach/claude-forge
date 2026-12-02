@@ -1,0 +1,10 @@
+# Node, for the guard (§9.7): Forge runs no operation of it. It runs what it reads on stdin as
+# its program when given no script and no inline program (`-e`, `-p`, `--eval`, `--print`; their
+# value may follow the letter: `-pe`). `-r` and the loaders take a module.
+
+tool: "node"
+commands:
+  node:
+    stdin: {value: [-r, --require, --import, --loader, --env-file, --cwd, --preload], program: [-e, -p, --eval, --print, --command]}
+  nodejs:
+    stdin: {value: [-r, --require, --import, --loader, --env-file, --cwd, --preload], program: [-e, -p, --eval, --print, --command]}

@@ -277,6 +277,66 @@ pub struct Declared {
     pub pin: Option<String>,
 }
 
+/// How an interpreter reads its program: given none (no script, no inline program), it runs
+/// what it reads on stdin (`curl … | bash`). A word `-` is stdin; after `--` the next word is
+/// the script; a positional word is the script (or a subcommand); `--x=v` is the option `--x`.
+/// A word starting with `+` is an option where one of the lists names such an option (`+o`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Stdin {
+    /// Options that take the next word as their value (`-o`, `+o`, `--rcfile`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub value: Vec<String>,
+    /// Options with which it runs no program from stdin: an inline program (`-c`, `-e`,
+    /// `--eval`), or an option it rejects.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub program: Vec<String>,
+    /// Options with which it reads its program from stdin whatever follows (a shell's `-s`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub reads: Vec<String>,
+    /// A short option word of several letters is that many options (`-xc`: `-x` and `-c`);
+    /// otherwise its first letter is the option and the rest its value (`-cprint(1)`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub clusters: bool,
+    /// Words that may come once before the script (`bun run -`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub before: Vec<String>,
+}
+
+impl Stdin {
+    /// Whether a word starting with `+` is an option.
+    pub fn plus_options(&self) -> bool {
+        self.value
+            .iter()
+            .chain(&self.program)
+            .chain(&self.reads)
+            .any(|o| o.starts_with('+'))
+    }
+
+    fn check(&self, name: &str) -> Result<(), String> {
+        for o in self.value.iter().chain(&self.program).chain(&self.reads) {
+            if o.len() < 2 || !o.starts_with(['-', '+']) {
+                return Err(format!("{name}: stdin: {o:?} is no option"));
+            }
+        }
+        for o in self.program.iter().chain(&self.reads) {
+            if !o.starts_with("--") && o.len() != 2 {
+                return Err(format!(
+                    "{name}: stdin: {o:?}: a short option of `program` or `reads` is one letter"
+                ));
+            }
+        }
+        if self
+            .before
+            .iter()
+            .any(|w| w.is_empty() || w.starts_with(['-', '+']))
+        {
+            return Err(format!("{name}: stdin: `before` lists words, not options"));
+        }
+        Ok(())
+    }
+}
+
 /// A command's grammar.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -311,6 +371,9 @@ pub struct Cli {
     pub manager: Option<Manager>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub declared: Vec<Declared>,
+    /// It is an interpreter that runs what it reads on stdin when given no program.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stdin: Option<Stdin>,
 }
 
 impl Cli {
@@ -351,6 +414,9 @@ impl Cli {
             Ok(())
         };
         exec_ok(self.does, &self.exec, "")?;
+        if let Some(s) = &self.stdin {
+            s.check(name)?;
+        }
         for s in &self.subcommands {
             if s.sub.is_empty() || s.sub.iter().any(|n| n.trim().is_empty()) {
                 return Err(format!("{name}: a subcommand without a name"));

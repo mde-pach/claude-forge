@@ -79,6 +79,8 @@ run_by: ["forge_do redocly", "forge_do spectral", "forge_do lockfile-lint", "for
 # subcommands do (install, run, launch a package), and bun as the project's package manager.
 commands:
   bun:
+    # given no script (`bun`, `bun run -`), it runs its program from stdin, as Node does
+    stdin: {value: [-r, --require, --import, --loader, --env-file, --cwd, --preload], program: [-e, -p, --eval, --print, --command], before: [run]}
     options:
       value: [-c, --config, --env-file, -r, --preload]
       dir: [--cwd]

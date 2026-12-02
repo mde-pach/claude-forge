@@ -1,0 +1,25 @@
+# The shells, for the guard (§9.7): Forge runs none of them. What the guard needs of them is when
+# one runs what it reads on stdin as its script (`curl … | bash`, safety/remote-script): given no
+# script and no `-c`, or `-s`. Their short options cluster (`-ec`, `-xs`); `-o` / `+o` and `-O` /
+# `+O` take an option's name. The long options other interpreters take inline programs with
+# (`--command`, `--eval`, `--print`) run nothing from stdin here either: a shell rejects them, or
+# (fish's `--command`) runs that text.
+
+tool: "shell"
+commands:
+  sh:
+    stdin: {clusters: true, value: [-o, +o, -O, +O, --rcfile, --init-file], program: [-c, --command, --eval, --print], reads: [-s]}
+  bash:
+    stdin: {clusters: true, value: [-o, +o, -O, +O, --rcfile, --init-file], program: [-c, --command, --eval, --print], reads: [-s]}
+  zsh:
+    stdin: {clusters: true, value: [-o, +o, -O, +O, --rcfile, --init-file], program: [-c, --command, --eval, --print], reads: [-s]}
+  dash:
+    stdin: {clusters: true, value: [-o, +o, -O, +O, --rcfile, --init-file], program: [-c, --command, --eval, --print], reads: [-s]}
+  ksh:
+    stdin: {clusters: true, value: [-o, +o, -O, +O, --rcfile, --init-file], program: [-c, --command, --eval, --print], reads: [-s]}
+  ash:
+    stdin: {clusters: true, value: [-o, +o, -O, +O, --rcfile, --init-file], program: [-c, --command, --eval, --print], reads: [-s]}
+  mksh:
+    stdin: {clusters: true, value: [-o, +o, -O, +O, --rcfile, --init-file], program: [-c, --command, --eval, --print], reads: [-s]}
+  fish:
+    stdin: {clusters: true, value: [-o, +o, -O, +O, --rcfile, --init-file], program: [-c, --command, --eval, --print], reads: [-s]}

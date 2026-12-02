@@ -1,6 +1,7 @@
 //! Runners: commands that run another command named in their arguments (`npx prisma …`,
 //! `uv run alembic …`, `python manage.py …`). The word where that command starts is a command
-//! position too, so `bunx prisma migrate reset` is matched as `prisma migrate reset`.
+//! position too, so `bunx prisma migrate reset` is matched as `prisma migrate reset`. And
+//! interpreters: whether a command runs its program from stdin, as its grammar's `stdin` says.
 
 use forge_packs::cli::{Commands, Does};
 
@@ -22,45 +23,21 @@ pub fn inner(grammar: &Commands, words: &[Word], e: usize) -> Option<usize> {
     }
 }
 
-/// `python`, `python3`, `python3.12`, `pypy3`.
-fn is_python(b: &str) -> bool {
-    let rest = b.strip_prefix("python").or_else(|| b.strip_prefix("pypy"));
-    rest.is_some_and(|r| r.chars().all(|c| c.is_ascii_digit() || c == '.'))
-}
-
-/// Whether the command at `words[p]` runs what it reads on stdin as its program: a shell given
-/// no script (no positional argument, `-`, or `-s`) and no `-c`; Python, Node, Bun or Deno given
-/// no script (or `-`) and no inline program (`-c`, `-m`, `-e`, `--eval`, `-p`, `--print`).
-/// Another command is taken to run it.
-pub fn runs_stdin(words: &[Word], p: usize) -> bool {
-    let name = basename(&words[p].text);
-    let rest = words[p + 1..].iter().map(|w| w.text.as_str());
-    let shell = matches!(
-        name,
-        "sh" | "bash" | "zsh" | "dash" | "ksh" | "ash" | "mksh" | "fish"
-    );
-    let node = matches!(name, "node" | "nodejs" | "bun" | "deno");
-    if !shell && !node && !is_python(name) {
+/// Whether the command at `words[p]` runs what it reads on stdin as its program, as its grammar's
+/// `stdin` says (§9.7): an interpreter given no script (a positional word) and no inline program,
+/// or told to read it (`-`, an option of `reads`). A command whose grammar has no `stdin` (or
+/// with no grammar) is taken to run it.
+pub fn runs_stdin(grammar: &Commands, words: &[Word], p: usize) -> bool {
+    let Some(cli) = grammar.get(basename(&words[p].text)) else {
         return true;
-    }
-    // options that take the next word as their value
-    let value: &[&str] = if shell {
-        &["-o", "+o", "-O", "+O", "--rcfile", "--init-file"]
-    } else if node {
-        &[
-            "-r",
-            "--require",
-            "--import",
-            "--loader",
-            "--env-file",
-            "--cwd",
-            "--preload",
-        ]
-    } else {
-        &["-W", "-X", "--check-hash-based-pycs"]
     };
-    let mut rest = rest.peekable();
-    let mut sub_skipped = false;
+    let Some(s) = &cli.stdin else {
+        return true;
+    };
+    let has = |list: &[String], o: &str| list.iter().any(|x| x == o);
+    let plus = s.plus_options();
+    let mut rest = words[p + 1..].iter().map(|w| w.text.as_str()).peekable();
+    let mut before = false;
     while let Some(w) = rest.next() {
         if w == "-" {
             return true;
@@ -70,44 +47,55 @@ pub fn runs_stdin(words: &[Word], p: usize) -> bool {
             return rest.peek().is_none();
         }
         if w.starts_with("--") {
-            if matches!(w, "--eval" | "--print" | "--command") || w.starts_with("--eval=") {
+            let o = w.split_once('=').map_or(w, |(o, _)| o);
+            if has(&s.program, o) {
                 return false;
             }
-            if value.contains(&w) {
+            if has(&s.reads, o) {
+                return true;
+            }
+            if has(&s.value, w) {
                 rest.next();
             }
             continue;
         }
-        if let Some(letters) = w.strip_prefix('-').filter(|l| !l.is_empty()) {
-            if value.contains(&w) {
+        let short = w
+            .strip_prefix('-')
+            .or_else(|| w.strip_prefix('+').filter(|_| plus))
+            .filter(|l| !l.is_empty());
+        if let Some(letters) = short {
+            if has(&s.value, w) {
                 rest.next();
                 continue;
             }
-            if shell {
-                if letters.contains('c') {
-                    return false;
-                }
-                if letters.contains('s') {
-                    return true;
-                }
-            } else if node {
-                if letters.starts_with('e') || letters.starts_with('p') {
-                    return false;
-                }
-            } else if letters.starts_with('c') || letters.starts_with('m') {
+            let sign = &w[..1];
+            let opts: Vec<String> = if s.clusters {
+                letters.chars().map(|c| format!("{sign}{c}")).collect()
+            } else {
+                letters
+                    .chars()
+                    .next()
+                    .map(|c| format!("{sign}{c}"))
+                    .into_iter()
+                    .collect()
+            };
+            if opts.iter().any(|o| has(&s.program, o)) {
                 return false;
+            }
+            if opts.iter().any(|o| has(&s.reads, o)) {
+                return true;
             }
             continue;
         }
-        if w.starts_with('+') && shell {
+        if plus && w.starts_with('+') {
             continue;
         }
-        // `bun run -`, `deno run -`: the subcommand, then the script
-        if node && !sub_skipped && matches!(name, "bun" | "deno") && w == "run" {
-            sub_skipped = true;
+        // a word that may come before the script, once (`bun run -`)
+        if !before && has(&s.before, w) {
+            before = true;
             continue;
         }
-        // a script file (or, for Bun and Deno, a subcommand)
+        // a script file (or a subcommand)
         return false;
     }
     true
@@ -117,9 +105,13 @@ pub fn runs_stdin(words: &[Word], p: usize) -> bool {
 mod tests {
     use super::*;
 
-    fn runs(line: &str) -> bool {
+    fn runs_with(grammar: &Commands, line: &str) -> bool {
         let words: Vec<Word> = line.split(' ').map(Word::plain).collect();
-        runs_stdin(&words, 0)
+        runs_stdin(grammar, &words, 0)
+    }
+
+    fn runs(line: &str) -> bool {
+        runs_with(&Commands::builtin(), line)
     }
 
     #[test]
@@ -155,5 +147,102 @@ mod tests {
         ] {
             assert!(!runs(no), "{no}");
         }
+    }
+
+    /// The grammar additions (§9.7 `stdin`), on the built-in grammars: `+o` takes a value like
+    /// `-o`, `--x=v` is `--x`, versioned names, `nodejs`, the other shells.
+    #[test]
+    fn the_built_in_interpreters_stdin_grammars() {
+        for yes in [
+            "bash +o pipefail",
+            "bash -O extglob",
+            "zsh +O x",
+            "fish",
+            "mksh -x",
+            "python3.12",
+            "pypy3 -u",
+            "nodejs",
+            "deno run -",
+            "bash --rcfile x",
+            "sudo",
+        ] {
+            assert!(runs(yes), "{yes}");
+        }
+        for no in [
+            "bash +o pipefail script.sh",
+            "node --print=1",
+            "node --eval=x",
+            "fish --command=ls",
+            "ash -c ls",
+            "deno run x.ts",
+            "bun run x.ts",
+            "bun run run",
+            "python3.12 -mjson.tool",
+            "node -pe 1",
+        ] {
+            assert!(!runs(no), "{no}");
+        }
+    }
+
+    /// A project adapter's `stdin`: short options clustered or not, `+` options, `reads`,
+    /// `before`; a grammar without `stdin` runs what it reads.
+    #[test]
+    fn a_grammars_stdin_section() {
+        use forge_packs::cli::{Cli, Stdin};
+        let stdin = |clusters: bool| Stdin {
+            value: vec!["-o".into(), "+o".into(), "--file".into()],
+            program: vec!["-c".into(), "--exec".into()],
+            reads: vec!["-s".into(), "+s".into()],
+            clusters,
+            before: vec!["go".into()],
+        };
+        let g = Commands::with_local(
+            [
+                (
+                    "acme".to_string(),
+                    Some(Cli {
+                        stdin: Some(stdin(true)),
+                        ..Cli::default()
+                    }),
+                ),
+                (
+                    "beta".to_string(),
+                    Some(Cli {
+                        stdin: Some(stdin(false)),
+                        ..Cli::default()
+                    }),
+                ),
+                ("gamma".to_string(), Some(Cli::default())),
+                // a project adapter taking bash's grammar away: bash is then any command
+                ("bash".to_string(), None),
+            ]
+            .into_iter()
+            .collect(),
+        );
+        let r = |line: &str| runs_with(&g, line);
+        // clusters: each letter is an option
+        assert!(!r("acme -xc"));
+        assert!(r("acme -xs script"));
+        assert!(!r("acme -sc"));
+        assert!(r("acme +s x"));
+        assert!(r("acme -o -c"));
+        assert!(r("acme +o x"));
+        assert!(r("acme +x"));
+        assert!(!r("acme --exec=x"));
+        assert!(r("acme --file x"));
+        assert!(r("acme go"));
+        assert!(!r("acme go go"));
+        assert!(!r("acme go x"));
+        assert!(r("acme go -"));
+        assert!(!r("acme -- x"));
+        assert!(r("acme --"));
+        // no clusters: the first letter is the option, the rest its value
+        assert!(r("beta -xc"));
+        assert!(!r("beta -cx"));
+        assert!(r("beta -sx -c"));
+        // a grammar without stdin, and no grammar at all
+        assert!(r("gamma script"));
+        assert!(r("bash script.sh"));
+        assert!(r("zeta -c x"));
     }
 }

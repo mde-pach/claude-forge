@@ -281,7 +281,8 @@ impl Matcher {
                 .any(|g| g.0.len() == 2 && g.0.iter().all(String::is_empty));
             if !next.starts.iter().any(|&i| {
                 (star || self.pipe_to.iter().any(|g| g.matches(next.name_at(i))))
-                    && (!self.pipe_runs_stdin || crate::runners::runs_stdin(&next.words, i))
+                    && (!self.pipe_runs_stdin
+                        || crate::runners::runs_stdin(&parsed.grammar, &next.words, i))
             }) {
                 return false;
             }

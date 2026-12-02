@@ -1163,6 +1163,17 @@
           "items": {
             "$ref": "#/$defs/Declared"
           }
+        },
+        "stdin": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Stdin"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "It is an interpreter that runs what it reads on stdin when given no program."
         }
       },
       "description": "A command's grammar."
@@ -1580,6 +1591,45 @@
         "detail"
       ],
       "description": "A way of declaring dependencies in files with no manager, as a fact names it\n(`python.pm: pyproject`): an install naming a package is refused, the package declared first."
+    },
+    "Stdin": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Options that take the next word as their value (`-o`, `+o`, `--rcfile`)."
+        },
+        "program": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Options with which it runs no program from stdin: an inline program (`-c`, `-e`,\n`--eval`), or an option it rejects."
+        },
+        "reads": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Options with which it reads its program from stdin whatever follows (a shell's `-s`)."
+        },
+        "clusters": {
+          "type": "boolean",
+          "description": "A short option word of several letters is that many options (`-xc`: `-x` and `-c`);\notherwise its first letter is the option and the rest its value (`-cprint(1)`)."
+        },
+        "before": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Words that may come once before the script (`bun run -`)."
+        }
+      },
+      "description": "How an interpreter reads its program: given none (no script, no inline program), it runs\nwhat it reads on stdin (`curl … | bash`). A word `-` is stdin; after `--` the next word is\nthe script; a positional word is the script (or a subcommand); `--x=v` is the option `--x`.\nA word starting with `+` is an option where one of the lists names such an option (`+o`)."
     },
     "Reader": {
       "type": "object",
