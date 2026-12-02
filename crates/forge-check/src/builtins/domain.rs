@@ -1,4 +1,4 @@
-//! The seam the domain builtins (forge-builtins-data, -infra, -code) plug in through: a
+//! The seam the extensions (forge-extensions: code, data and infra) plug in through: a
 //! [`CheckBuiltin`] gets forge-core's context and the checker's ([`CheckCtx`]), and reaches
 //! tools through one [`BuiltinTools`], which [`AdapterTools`] answers with the checker's
 //! adapters and tool resolver.
