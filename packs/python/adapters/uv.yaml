@@ -93,6 +93,13 @@ commands:
           editable: [-e, --editable]
           interpreter: [--python, -p]
           dry_run: [--dry-run]
+      - sub: [sync]
+        does: sync
+        options:
+          value: [--extra, --group, --no-group, --only-group, --package, --no-install-package, --script, -p, --python, --directory, --project, --index, --index-url, --default-index, --extra-index-url, -i, -f, --find-links, -C, --config-setting, --cache-dir, --config-file, --color, --resolution, --prerelease, --exclude-newer, --index-strategy, --keyring-provider, --link-mode, --refresh-package, -P, --upgrade-package, --reinstall-package, --python-preference, --env-file, --output-format]
+          interpreter: [--python, -p]
+          dry_run: [--dry-run]
+          locked: [--locked, --frozen]
       - sub: ["tool install"]
         does: tool-install
         options:

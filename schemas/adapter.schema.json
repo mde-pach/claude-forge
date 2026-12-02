@@ -1004,6 +1004,13 @@
             "type": "string"
           },
           "description": "Makes a command that reads write the files it names (`sed -i`): also as `-i.bak`."
+        },
+        "locked": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Makes an install take the lock file as it is (`--frozen-lockfile`, `--locked`): a `sync`\nwithout this class follows the lock by itself (`npm ci`); one with it, only with one of\nthem."
         }
       },
       "description": "Option classes: each lists options as written (`-r`, `--requirement`); `--name=value` is the\noption with its value. An option of a class marked \"takes a value\" takes the next word."

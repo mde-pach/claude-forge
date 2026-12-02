@@ -1075,6 +1075,56 @@ pub struct GrepTarget {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[schemars(skip)]
     pub rendered: Vec<RenderedPattern>,
+    /// Logical records instead of lines: the record syntax of this name in the builtin data
+    /// `records` (continuation lines joined, comment lines dropped, each record keyed, stages).
+    /// The patterns read a record's body, after its head.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1))]
+    pub records: Option<String>,
+    /// With `records`: only the records whose key is one of these (any case).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(inner(length(min = 1)))]
+    pub key: Vec<String>,
+    /// With `records`: only the records after one of its stage that this says.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub after: Option<RecordAfter>,
+    /// With `records`, instead of a pattern: the record body's commands that the adapters'
+    /// command grammars (§9.7) say install the project's dependencies.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub installs: Option<RecordInstalls>,
+}
+
+/// A record earlier in the stage: one of these keys, its body matching `pattern`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RecordAfter {
+    #[schemars(length(min = 1), inner(length(min = 1)))]
+    pub key: Vec<String>,
+    #[schemars(pattern(r"^[^\t\n]+$"))]
+    pub pattern: String,
+}
+
+/// Which installs are findings (§6.2 records).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum InstallsWhich {
+    /// Every install of the project's dependencies (`sync`, `requirements`).
+    Any,
+    /// Those that do not take the lock as it is (`option`, `instead`, `packages`).
+    Unlocked,
+}
+
+/// The installs a record's commands make, and the finding for each kind: `sync` (the declared
+/// dependencies), `requirements` (a requirements file's), `option` (an install that takes the
+/// lock as it is only with one of the grammar's `locked` options: `{options}`), `instead` (one
+/// whose command has a subcommand that does: `{instead}`), `packages` (it adds packages).
+/// `{command}` is the command as written.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RecordInstalls {
+    pub which: InstallsWhich,
+    #[schemars(length(min = 1))]
+    pub says: IndexMap<String, String>,
 }
 
 /// One of a grep target's `patterns` (§6.2).
@@ -1096,6 +1146,11 @@ pub struct TablePattern {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(pattern(r"^[^\n\t]+$"))]
     pub says: Option<String>,
+    /// With `records`: the finding is at the line where this group starts (by default, where
+    /// the match does).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(range(min = 1))]
+    pub at: Option<usize>,
 }
 
 /// A row test on one cell: equal to the value, not equal to it (`!value`), or one of a list.
@@ -1118,15 +1173,20 @@ impl CellTest {
     }
 }
 
-/// `unless`: the pattern's group `group` is the `column` cell of one of the `rows`.
+/// `unless`: the pattern's group `group` is the `column` cell of one of the `rows`, or matches
+/// the regular expression `matches`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct TableUnless {
     #[schemars(range(min = 1))]
     pub group: usize,
-    pub column: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub column: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rows: Option<IndexMap<String, CellTest>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1))]
+    pub matches: Option<String>,
 }
 
 /// A grep pattern rendered from a table row (or a `patterns` entry without rows).
@@ -1140,6 +1200,12 @@ pub struct RenderedPattern {
     /// `unless`: the group, and the cells that make a match no finding.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unless: Option<(usize, Vec<String>)>,
+    /// `unless` with `matches`: the group, and the expression that makes a match no finding.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unless_matches: Option<(usize, String)>,
+    /// `at`: the group whose line the finding is at.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub at: Option<usize>,
 }
 
 /// forge.yaml (`ProjectConfig`).

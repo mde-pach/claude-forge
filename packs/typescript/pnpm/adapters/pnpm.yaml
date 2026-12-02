@@ -69,6 +69,7 @@ commands:
         options:
           value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --cache, -F, --filter, -C, --dir, --cwd, --reporter, --network-concurrency, --allow-scripts, --install-strategy]
           elsewhere: [-g, --global]
+          locked: [--frozen-lockfile]
       - sub: [update, up, remove, rm]
         does: change
         options:

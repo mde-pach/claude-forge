@@ -79,7 +79,7 @@ pub fn grep(rule: &Rule, roles: &Roles) -> Vec<ExampleResult> {
     let Some(t) = grep::target_of(rule) else {
         return Vec::new();
     };
-    let compiled = grep::compile(rule, t, roles, None);
+    let compiled = grep::compile(rule, t, roles, None, None);
     code_examples(rule)
         .into_iter()
         .map(|(kind, n, code)| {

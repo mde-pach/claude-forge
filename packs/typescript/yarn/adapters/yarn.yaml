@@ -64,6 +64,8 @@ commands:
   yarn:
     options:
       dir: [--cwd]
+      # yarn alone installs (alone): from the lock as it is with one of these
+      locked: [--immutable, --frozen-lockfile]
     managed_by: js.pm
     manager:
       fact: js.pm
@@ -80,6 +82,7 @@ commands:
         options:
           value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --cache, -F, --filter, -C, --dir, --cwd, --reporter, --network-concurrency, --allow-scripts, --install-strategy]
           elsewhere: [-g, --global]
+          locked: [--immutable, --frozen-lockfile]
       - sub: [up, upgrade, remove]
         does: change
         options:

@@ -437,7 +437,7 @@ impl Checker {
             if self.gated(a).is_some() {
                 continue;
             }
-            match grep::compile(&a.rule, t, &self.roles, a.dirs.as_deref()) {
+            match grep::compile(&a.rule, t, &self.roles, a.dirs.as_deref(), Some(&self.root)) {
                 Ok(g) => out.push(g),
                 Err(e) => notes.push(note(
                     NoteKind::ForgeFailure,

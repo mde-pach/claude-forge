@@ -22,18 +22,3 @@ extensions:
     data: [docker]
     roles: [dockerfile]
     rules: [docker/non-root-user]
-  - name: docker_secrets
-    description: "No ARG or ENV of a Dockerfile is named like a secret (Dockerfile records)."
-    data: [docker]
-    roles: [dockerfile]
-    rules: [docker/no-secret-arg-env]
-  - name: docker_locked
-    description: "A Dockerfile's dependency installs follow the lock (the package managers' install commands: data)."
-    data: [docker_installs]
-    roles: [dockerfile]
-    rules: [docker/locked-install]
-  - name: docker_copy_order
-    description: "A Dockerfile installs dependencies before COPY . (the stage's records)."
-    data: [docker_installs]
-    roles: [dockerfile]
-    rules: [docker/deps-before-copy]

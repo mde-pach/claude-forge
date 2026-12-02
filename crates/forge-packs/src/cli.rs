@@ -97,6 +97,11 @@ pub struct Options {
     /// Makes a command that reads write the files it names (`sed -i`): also as `-i.bak`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub writes: Vec<String>,
+    /// Makes an install take the lock file as it is (`--frozen-lockfile`, `--locked`): a `sync`
+    /// without this class follows the lock by itself (`npm ci`); one with it, only with one of
+    /// them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub locked: Vec<String>,
 }
 
 impl Options {

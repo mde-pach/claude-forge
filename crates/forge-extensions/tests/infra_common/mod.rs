@@ -418,9 +418,6 @@ pub fn tools() -> (Options, Vec<tempfile::TempDir>, String) {
 pub fn names() -> Vec<&'static str> {
     vec![
         "docker_nonroot",
-        "docker_secrets",
-        "docker_locked",
-        "docker_copy_order",
         "kube_manifests",
         "helm",
         "tflint",

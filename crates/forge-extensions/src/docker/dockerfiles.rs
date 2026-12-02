@@ -1,4 +1,5 @@
-//! Dockerfiles: Forge's own Dockerfile checks (hadolint is its adapter's reader, §16.5).
+//! Dockerfiles: the final stage's user, through the stage graph (hadolint is its adapter's
+//! reader, §16.5; the record rules are grep targets over the builtin data `records`, §6.2).
 
 use std::sync::LazyLock;
 
@@ -21,12 +22,9 @@ fn dockerfiles(cx: &Cx<'_>) -> Vec<String> {
         .collect()
 }
 
-/// One instruction: its first line and its text (continuation lines joined, comments dropped),
-/// and the lines it is made of.
+/// One instruction: its text (continuation lines joined, comments dropped).
 struct Record {
-    line: u32,
     text: String,
-    parts: Vec<(u32, String)>,
 }
 
 impl Record {
@@ -37,20 +35,6 @@ impl Record {
             .next()
             .unwrap_or("")
             .to_uppercase()
-    }
-
-    /// The first of its lines, from line `from` on, holding `needle` (whitespace-separated
-    /// words, in a row); its first line when none does. A finding about one command of a RUN
-    /// then sits at the line the command is on, a continuation line included.
-    fn line_of(&self, needle: &[&str], from: u32) -> u32 {
-        self.parts
-            .iter()
-            .filter(|(n, _)| *n >= from)
-            .find(|(_, t)| {
-                let w = words(t);
-                !needle.is_empty() && w.windows(needle.len()).any(|x| x == needle)
-            })
-            .map_or(self.line, |(n, _)| *n)
     }
 
     /// The arguments: the text after the instruction word.
@@ -67,81 +51,31 @@ fn records(text: &str) -> Vec<Record> {
     re!(CONT, r"\\\s*$");
     let mut out = Vec::new();
     let mut cur: Option<String> = None;
-    let mut parts = Vec::new();
-    let mut start = 0;
-    for (i, raw) in text.lines().enumerate() {
+    for raw in text.lines() {
         let line = raw.strip_suffix('\r').unwrap_or(raw);
         match &cur {
-            None => {
-                if BLANK.is_match(line) {
-                    continue;
-                }
-                start = i as u32 + 1;
-            }
+            None if BLANK.is_match(line) => continue,
             Some(_) if COMMENT.is_match(line) => continue,
-            Some(_) => {}
+            _ => {}
         }
         let mut c = cur.take().unwrap_or_default();
         if let Some(m) = CONT.find(line) {
             c.push_str(&line[..m.start()]);
             c.push(' ');
-            parts.push((i as u32 + 1, line[..m.start()].to_string()));
             cur = Some(c);
             continue;
         }
         c.push_str(line);
-        parts.push((i as u32 + 1, line.to_string()));
-        let parts = std::mem::take(&mut parts);
         if !c.is_empty() {
-            out.push(Record {
-                line: start,
-                text: c,
-                parts,
-            });
+            out.push(Record { text: c });
         }
     }
-    if let Some(c) = cur.filter(|c| !c.is_empty()) {
-        out.push(Record {
-            line: start,
-            text: c,
-            parts,
-        });
-    }
+    out.extend(cur.filter(|c| !c.is_empty()).map(|text| Record { text }));
     out
 }
 
 fn words(s: &str) -> Vec<&str> {
     s.split_whitespace().collect()
-}
-
-/// A RUN's arguments without its `--mount=…` style flags.
-fn strip_flags(args: &str) -> String {
-    re!(FLAG, r"^--\S+\s+");
-    let mut a = args.to_string();
-    while FLAG.is_match(&a) {
-        a = FLAG.replace(&a, "").into_owned();
-    }
-    a
-}
-
-/// The commands of a RUN (split on `&&`, `||`, `;`), whitespace normalised, leading variable
-/// assignments and `sudo` removed.
-fn commands(args: &str) -> Vec<String> {
-    re!(SPLIT, r"&&|\|\||;");
-    re!(LEAD, r"^([A-Za-z_][A-Za-z0-9_]*=\S* |sudo )");
-    SPLIT
-        .split(&strip_flags(args))
-        .map(|c| {
-            let mut c = words(c).join(" ");
-            while LEAD.is_match(&c) {
-                c = c
-                    .split_once(' ')
-                    .map(|x| x.1.to_string())
-                    .unwrap_or_default();
-            }
-            c
-        })
-        .collect()
 }
 
 fn each_dockerfile(cx: &Cx<'_>, mut f: impl FnMut(&str, &str)) {
@@ -160,23 +94,15 @@ fn each_dockerfile(cx: &Cx<'_>, mut f: impl FnMut(&str, &str)) {
 struct DockerData {
     /// Images that run non-root by default: their name (lower-cased) matches.
     nonroot_images: String,
-    /// An ARG or ENV whose name (upper-cased) matches names a secret...
-    secret_names: String,
-    /// ... unless it ends so (a path to the secret).
-    secret_paths: Vec<String>,
 }
 
-fn data(cx: &Cx<'_>) -> Result<(DockerData, Vec<Regex>), Report> {
+/// The images exempt from a USER, compiled.
+fn nonroot_images(cx: &Cx<'_>) -> Result<Regex, Report> {
     let d: DockerData = cx.data("docker")?;
-    let res = [&d.nonroot_images, &d.secret_names]
-        .into_iter()
-        .map(|p| Regex::new(p))
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|e| Report {
-            findings: vec![],
-            notes: vec![cx.note(NoteKind::ForgeFailure, format!("builtin data docker: {e}"))],
-        })?;
-    Ok((d, res))
+    Regex::new(&d.nonroot_images).map_err(|e| Report {
+        findings: vec![],
+        notes: vec![cx.note(NoteKind::ForgeFailure, format!("builtin data docker: {e}"))],
+    })
 }
 
 /// `forge_docker_nonroot`: the final stage of each Dockerfile runs as a non-root USER, set in
@@ -184,8 +110,8 @@ fn data(cx: &Cx<'_>) -> Result<(DockerData, Vec<Regex>), Report> {
 /// default (builtin data `docker`: cgr.dev/, dhi.io/, *nonroot*, …) are exempt.
 pub fn nonroot(cx: &Cx<'_>, _args: &[String]) -> Report {
     re!(ROOT, r"^(root|0)(:.*)?$");
-    let exempt = match data(cx) {
-        Ok((_, res)) => res[0].clone(),
+    let exempt = match nonroot_images(cx) {
+        Ok(re) => re,
         Err(r) => return r,
     };
     let mut r = Report::default();
@@ -255,203 +181,6 @@ pub fn nonroot(cx: &Cx<'_>, _args: &[String]) -> Report {
     r
 }
 
-/// `forge_docker_secrets`: no ARG or ENV named like a secret (builtin data `docker`); *_FILE
-/// names are fine.
-pub fn secrets(cx: &Cx<'_>, _args: &[String]) -> Report {
-    let (d, res) = match data(cx) {
-        Ok(x) => x,
-        Err(r) => return r,
-    };
-    let secret = &res[1];
-    let mut r = Report::default();
-    each_dockerfile(cx, |df, text| {
-        for rec in records(text) {
-            let instr = rec.instr();
-            if instr != "ARG" && instr != "ENV" {
-                continue;
-            }
-            let args = rec.args();
-            let w = words(&args);
-            for (i, word) in w.iter().enumerate() {
-                let name = word.split('=').next().unwrap_or("");
-                // ENV key value: the key only
-                if instr == "ENV" && i > 0 && !w[0].contains('=') {
-                    break;
-                }
-                let up = name.to_uppercase();
-                if secret.is_match(&up) && !d.secret_paths.iter().any(|p| up.ends_with(p.as_str()))
-                {
-                    r.findings.push(cx.at(
-                        df,
-                        rec.line_of(&[word], 0),
-                        format!(
-                            "{instr} {name} puts a secret in the image or its history; use RUN --mount=type=secret,id=..."
-                        ),
-                    ));
-                }
-                if instr == "ARG" {
-                    break;
-                }
-            }
-        }
-    });
-    r
-}
-
-/// A package manager's install commands in a Dockerfile (builtin data `docker_installs`, by
-/// tool: `packs/typescript/npm/builtins/docker_installs.yaml`, …).
-#[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Installs {
-    /// The commands that install the project's dependencies, and what to copy before them.
-    #[serde(default)]
-    installs: Vec<Install>,
-    /// Commands those patterns match that install nothing of the project's (`npm i -g`).
-    #[serde(default)]
-    except: Vec<String>,
-    /// Commands that do not install from the lock file, unless they have one of `unless`.
-    #[serde(default)]
-    unlocked: Vec<Unlocked>,
-}
-
-#[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Install {
-    command: String,
-    copy: String,
-}
-
-#[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Unlocked {
-    command: String,
-    #[serde(default)]
-    unless: Vec<String>,
-    says: String,
-}
-
-/// Every package manager's install commands, compiled.
-struct AllInstalls {
-    installs: Vec<(Regex, String)>,
-    except: Vec<Regex>,
-    unlocked: Vec<(Regex, Vec<String>, String)>,
-}
-
-fn installs(cx: &Cx<'_>) -> Result<AllInstalls, Report> {
-    let m: std::collections::BTreeMap<String, Installs> = cx.data("docker_installs")?;
-    let bad = |e: regex::Error| Report {
-        findings: vec![],
-        notes: vec![cx.note(
-            NoteKind::ForgeFailure,
-            format!("builtin data docker_installs: {e}"),
-        )],
-    };
-    let mut out = AllInstalls {
-        installs: vec![],
-        except: vec![],
-        unlocked: vec![],
-    };
-    for i in m.into_values() {
-        for x in i.installs {
-            out.installs
-                .push((Regex::new(&x.command).map_err(bad)?, x.copy));
-        }
-        for x in i.except {
-            out.except.push(Regex::new(&x).map_err(bad)?);
-        }
-        for x in i.unlocked {
-            out.unlocked
-                .push((Regex::new(&x.command).map_err(bad)?, x.unless, x.says));
-        }
-    }
-    Ok(out)
-}
-
-/// `forge_docker_locked`: RUN installs from the lock file and never adds packages (builtin data
-/// `docker_installs`).
-pub fn locked(cx: &Cx<'_>, _args: &[String]) -> Report {
-    let all = match installs(cx) {
-        Ok(a) => a,
-        Err(r) => return r,
-    };
-    let why = |c: &str| -> String {
-        let t = format!(" {c} ");
-        let has = |w: &[String]| w.iter().any(|x| t.contains(&format!(" {x} ")));
-        all.unlocked
-            .iter()
-            .find(|(re, unless, _)| re.is_match(c) && !has(unless))
-            .map(|(_, _, says)| says.clone())
-            .unwrap_or_default()
-    };
-    let mut r = Report::default();
-    each_dockerfile(cx, |df, text| {
-        for rec in records(text) {
-            if rec.instr() != "RUN" {
-                continue;
-            }
-            let mut from = 0;
-            for c in commands(&rec.args()) {
-                let w = why(&c);
-                if !w.is_empty() {
-                    let cw = words(&c);
-                    let line = rec.line_of(&cw[..cw.len().min(2)], from);
-                    from = line;
-                    r.findings.push(cx.at(df, line, format!("{c}: {w}")));
-                }
-            }
-        }
-    });
-    r
-}
-
-/// `forge_docker_copy_order`: in a stage, a RUN that installs dependencies after a COPY or ADD of
-/// the whole build context (`.` or `./`): every code change then reinstalls them.
-pub fn copy_order(cx: &Cx<'_>, _args: &[String]) -> Report {
-    let ins = match installs(cx) {
-        Ok(a) => a,
-        Err(r) => return r,
-    };
-    let mut r = Report::default();
-    each_dockerfile(cx, |df, text| {
-        let mut all = false;
-        for rec in records(text) {
-            let instr = rec.instr();
-            match instr.as_str() {
-                "FROM" => all = false,
-                "COPY" | "ADD" => {
-                    let a = strip_flags(&rec.args());
-                    let w = words(&a);
-                    if w.len() > 1 && w[..w.len() - 1].iter().any(|x| *x == "." || *x == "./") {
-                        all = true;
-                    }
-                }
-                "RUN" if all => {
-                    let copy = commands(&rec.args()).iter().find_map(|c| {
-                        if ins.except.iter().any(|e| e.is_match(c)) {
-                            return None;
-                        }
-                        ins.installs
-                            .iter()
-                            .find(|(re, _)| re.is_match(c))
-                            .map(|(_, copy)| copy.clone())
-                    });
-                    if let Some(files) = copy {
-                        r.findings.push(cx.at(
-                            df,
-                            rec.line,
-                            format!(
-                                "dependencies are installed after the whole build context is copied, so any code change reinstalls them; copy {files}, install, then COPY . ."
-                            ),
-                        ));
-                    }
-                }
-                _ => {}
-            }
-        }
-    });
-    r
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -459,28 +188,9 @@ mod tests {
     #[test]
     fn records_join_continuations_and_drop_comments() {
         let r = records("# c\nFROM a\n\nRUN x \\\n  # note\n  && y\nUSER app\n");
-        let t: Vec<(u32, &str)> = r.iter().map(|r| (r.line, r.text.as_str())).collect();
-        assert_eq!(t, [(2, "FROM a"), (4, "RUN x    && y"), (7, "USER app")]);
+        let t: Vec<&str> = r.iter().map(|r| r.text.as_str()).collect();
+        assert_eq!(t, ["FROM a", "RUN x    && y", "USER app"]);
         assert_eq!(r[1].instr(), "RUN");
         assert_eq!(r[1].args(), "x    && y");
-        assert_eq!(r[1].line_of(&["&&", "y"], 0), 6);
-        assert_eq!(r[1].line_of(&["z"], 0), 4);
-    }
-
-    /// A command added on a continuation line of a RUN is reported at that line.
-    #[test]
-    fn a_command_is_reported_at_its_own_line() {
-        let r = records("RUN npm ci \\\n  && npm install left-pad \\\n  && npm i x\n");
-        assert_eq!(r[0].line_of(&["npm", "install"], 0), 2);
-        assert_eq!(r[0].line_of(&["npm", "i"], 0), 3);
-        assert_eq!(r[0].line_of(&["npm", "ci"], 0), 1);
-    }
-
-    #[test]
-    fn commands_drop_flags_assignments_and_sudo() {
-        assert_eq!(
-            commands("--mount=type=cache,target=/x CI=1 sudo npm  install && npm run build"),
-            ["npm install", "npm run build"]
-        );
     }
 }

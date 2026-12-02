@@ -100,10 +100,14 @@ fn fill(
     table: Option<&Table>,
     row: Option<&Vec<String>>,
     cell: &dyn Fn(&str) -> String,
+    kept: &[&str],
 ) -> Result<String, String> {
     let mut err = None;
     let out = PLACEHOLDER.replace_all(text, |c: &regex::Captures| {
         let name = &c[1];
+        if kept.contains(&name) {
+            return c[0].to_string();
+        }
         match (table, row) {
             (Some(t), Some(r)) => match t.column(name) {
                 Ok(i) => cell(&r[i]),
@@ -131,13 +135,22 @@ pub fn render(t: &GrepTarget, table: Option<&Table>) -> Result<Vec<RenderedPatte
     let Some(patterns) = &t.patterns else {
         return Ok(Vec::new());
     };
+    // a record's key is the finding's own (§6.2 records)
+    let kept: &[&str] = if t.records.is_some() { &["key"] } else { &[] };
     let mut out = Vec::new();
     for p in patterns {
         let unless = match &p.unless {
             None => None,
+            Some(u) if u.matches.is_some() => {
+                if u.column.is_some() || u.rows.is_some() {
+                    return Err("unless: a column (with rows) or matches, not both".into());
+                }
+                None
+            }
             Some(u) => {
                 let tab = table.ok_or("unless reads the table: the target names none")?;
-                let i = tab.column(&u.column)?;
+                let column = u.column.as_deref().ok_or("unless: a column, or matches")?;
+                let i = tab.column(column)?;
                 let cells = tab
                     .select(u.rows.as_ref())?
                     .into_iter()
@@ -155,13 +168,18 @@ pub fn render(t: &GrepTarget, table: Option<&Table>) -> Result<Vec<RenderedPatte
         };
         for row in rows {
             out.push(RenderedPattern {
-                pattern: fill(&p.pattern, table, row, &|c| ere_literal(c))?,
+                pattern: fill(&p.pattern, table, row, &|c| ere_literal(c), &[])?,
                 says: p
                     .says
                     .as_deref()
-                    .map(|s| fill(s, table, row, &str::to_string))
+                    .map(|s| fill(s, table, row, &str::to_string, kept))
                     .transpose()?,
                 unless: unless.clone(),
+                unless_matches: p
+                    .unless
+                    .as_ref()
+                    .and_then(|u| u.matches.clone().map(|m| (u.group, m))),
+                at: p.at,
             });
         }
     }
@@ -183,6 +201,10 @@ mod tests {
             table: Some("t.tsv".into()),
             patterns: Some(patterns),
             rendered: Vec::new(),
+            records: None,
+            key: Vec::new(),
+            after: None,
+            installs: None,
         }
     }
 
@@ -192,6 +214,7 @@ mod tests {
             rows: rows.map(|r| r.iter().map(|(k, v)| (k.to_string(), v.clone())).collect()),
             unless: None,
             says: says.map(str::to_string),
+            at: None,
         }
     }
 
@@ -233,8 +256,9 @@ mod tests {
         let mut p = pat("\"(new-[0-9])\"", None, Some("{1} is unknown"));
         p.unless = Some(TableUnless {
             group: 1,
-            column: "id".into(),
+            column: Some("id".into()),
             rows: Some([("status".to_string(), CellTest::One("active".into()))].into()),
+            matches: None,
         });
         let r = render(&target(vec![p]), Some(&t)).unwrap();
         assert_eq!(r[0].unless, Some((1, vec!["new-1".to_string()])));

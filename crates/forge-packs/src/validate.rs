@@ -497,6 +497,35 @@ pub fn validate_rule(rule: &Rule, known_roles: &RoleDefs) -> Result<(), String> 
                     }
                 }
             }
+            Target::Grep(g) if g.installs.is_some() => {
+                if !g.pattern.is_empty() || g.patterns.is_some() || g.records.is_none() {
+                    return Err(
+                        "invalid rule: a grep target's installs read records, instead of a pattern"
+                            .into(),
+                    );
+                }
+                let i = g.installs.as_ref().expect("installs");
+                let kinds: &[&str] = match i.which {
+                    crate::model::InstallsWhich::Any => &["sync", "requirements"],
+                    crate::model::InstallsWhich::Unlocked => &["option", "instead", "packages"],
+                };
+                for k in kinds {
+                    if !i.says.contains_key(*k) {
+                        return Err(format!("invalid rule: installs says nothing for {k}"));
+                    }
+                }
+                if let Some(k) = i.says.keys().find(|k| !kinds.contains(&k.as_str())) {
+                    return Err(format!(
+                        "invalid rule: installs {}: says {k}? (it says {})",
+                        if matches!(i.which, crate::model::InstallsWhich::Any) {
+                            "any"
+                        } else {
+                            "unlocked"
+                        },
+                        kinds.join(", ")
+                    ));
+                }
+            }
             Target::Grep(g) => match (g.pattern.is_empty(), &g.patterns) {
                 (true, None) => {
                     return Err("invalid rule: a grep target has a pattern, or patterns".into());
@@ -509,6 +538,13 @@ pub fn validate_rule(rule: &Rule, known_roles: &RoleDefs) -> Result<(), String> 
                 (false, None) if g.table.is_some() => {
                     return Err(
                         "invalid rule: a grep target's table renders its patterns (§6.2)".into(),
+                    );
+                }
+                _ if g.records.is_none()
+                    && (!g.key.is_empty() || g.after.is_some() || g.installs.is_some()) =>
+                {
+                    return Err(
+                        "invalid rule: key, after and installs read records: give records".into(),
                     );
                 }
                 _ => {}

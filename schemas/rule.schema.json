@@ -369,6 +369,27 @@
               },
               "description": "Patterns rendered from the table's rows, each with its own finding.",
               "minItems": 1
+            },
+            "records": {
+              "type": "string",
+              "description": "Logical records instead of lines: the record syntax of this name in the builtin data\n`records` (continuation lines joined, comment lines dropped, each record keyed, stages).\nThe patterns read a record's body, after its head.",
+              "minLength": 1
+            },
+            "key": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "With `records`: only the records whose key is one of these (any case)."
+            },
+            "after": {
+              "description": "With `records`: only the records after one of its stage that this says.",
+              "$ref": "#/$defs/RecordAfter"
+            },
+            "installs": {
+              "description": "With `records`, instead of a pattern: the record body's commands that the adapters'\ncommand grammars (§9.7) say install the project's dependencies.",
+              "$ref": "#/$defs/RecordInstalls"
             }
           },
           "required": [
@@ -1077,6 +1098,12 @@
           "type": "string",
           "description": "The finding; `{<column>}` is the row's cell, `{<n>}` the pattern's group `n`. By default\nthe rule's description.",
           "pattern": "^[^\\n\\t]+$"
+        },
+        "at": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 1,
+          "description": "With `records`: the finding is at the line where this group starts (by default, where\nthe match does)."
         }
       },
       "required": [
@@ -1115,13 +1142,74 @@
           "additionalProperties": {
             "$ref": "#/$defs/CellTest"
           }
+        },
+        "matches": {
+          "type": "string",
+          "minLength": 1
         }
       },
       "required": [
-        "group",
-        "column"
+        "group"
       ],
-      "description": "`unless`: the pattern's group `group` is the `column` cell of one of the `rows`."
+      "description": "`unless`: the pattern's group `group` is the `column` cell of one of the `rows`, or matches\nthe regular expression `matches`."
+    },
+    "RecordAfter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "pattern": {
+          "type": "string",
+          "pattern": "^[^\\t\\n]+$"
+        }
+      },
+      "required": [
+        "key",
+        "pattern"
+      ],
+      "description": "A record earlier in the stage: one of these keys, its body matching `pattern`."
+    },
+    "RecordInstalls": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "which": {
+          "$ref": "#/$defs/InstallsWhich"
+        },
+        "says": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "which",
+        "says"
+      ],
+      "description": "The installs a record's commands make, and the finding for each kind: `sync` (the declared\ndependencies), `requirements` (a requirements file's), `option` (an install that takes the\nlock as it is only with one of the grammar's `locked` options: `{options}`), `instead` (one\nwhose command has a subcommand that does: `{instead}`), `packages` (it adds packages).\n`{command}` is the command as written."
+    },
+    "InstallsWhich": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "any",
+          "description": "Every install of the project's dependencies (`sync`, `requirements`)."
+        },
+        {
+          "type": "string",
+          "const": "unlocked",
+          "description": "Those that do not take the lock as it is (`option`, `instead`, `packages`)."
+        }
+      ],
+      "description": "Which installs are findings (§6.2 records)."
     },
     "KeysFile": {
       "type": "object",

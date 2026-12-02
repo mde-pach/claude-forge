@@ -62,6 +62,30 @@ rule outside a pack calls the extensions of the active packs again).
   where the extension walked `tests/` on disk (a git-ignored test file is no longer run); a
   model file under a directory named `test_*` is now asked.
 
+- **K: Dockerfile records.** ast-grep 0.45.3 (the repository's) has no Dockerfile grammar, and
+  none is vendored, so K is the grep variant: `records: <name>` reads logical records as the
+  builtin data `records` describes the syntax (`dockerfile`, the docker pack's: `continued`,
+  `comment`, `head` whose group 1 is the key, `stage`); `key` keeps records of these keys,
+  `after: {key, pattern}` those after such a record in the stage; a pattern's `at` group places
+  the finding, `{key}` is the record's key. `installs` reads a record's commands with the
+  guard's parser and asks the adapters' command grammars (§9.7) what each installs: `any` (the
+  project's dependencies: `sync`, `requirements`) or `unlocked` (`packages`, `option`,
+  `instead`), from a new option class `locked` (pnpm and yarn `install`, yarn alone, bun
+  `install`, uv's new `sync` subcommand). They absorbed `docker_secrets` (two patterns, an
+  `unless: {group, matches: '_FILE$'}`), `docker_locked` and `docker_copy_order`, and deleted the
+  builtin data `docker_installs` (six files) and `docker`'s secret keys (~360 lines of extension
+  code and data, for ~450 of engine in `forge-check/src/grep.rs`). `docker_nonroot` stays: its stage graph (a final stage's USER inherited
+  through named stages) is no pattern. Behaviour: the secret and lock rules now run after an
+  edit too (grep forbid), and the copy-order advice after the edit (grep advise) instead of at
+  Stop; `pnpm add`, `yarn add` and `npm install <pkg>` say they add packages (pnpm's and yarn's
+  were not reported; npm's said "use npm ci"); the fixes read "add --locked or --frozen", "add
+  --immutable or --frozen-lockfile", and a package added says "the project's manifest and lock
+  file" for every manager; the copy-order advice is at the install command's line, once per
+  RUN; an `ARG`/`ENV` whose later `NAME=value` names a secret is reported (`ARG A=1 B_TOKEN=2`,
+  and `ENV KEY value` whose value holds `x_TOKEN=`); `yarn` with options other than
+  `--immutable`/`--frozen-lockfile` and no subcommand is no install for the grammar; the guard
+  now knows `uv sync` (a `sync`): in a Poetry or Pipenv project it is refused as `uv add` is.
+
 ## Stage 8b: the extension contract is done
 
 Item 7 of the plan. Every builtin that is not engine machinery is an extension (§6.4): code that
@@ -121,7 +145,7 @@ The extensions, by pack:
 | Pack | Extensions |
 |---|---|
 | `code/jscpd` | `jscpd` |
-| `docker` | `docker_nonroot`, `docker_secrets`, `docker_locked`, `docker_copy_order` |
+| `docker` | `docker_nonroot` |
 | `docker/compose` | `testcontainers_advice` |
 | `docs` | `docs_mentions` |
 | `kubernetes` | `kube_manifests` |
@@ -142,9 +166,8 @@ The extensions, by pack:
 | `typescript/prisma` | `prisma_drops` |
 
 Class (2) builtins waiting for their mechanism (**E**: `osv`, `trivy_config`, `knip`,
-`depcruise`, `jscpd`; **K**: `docker_secrets`, `docker_locked`, `docker_copy_order`;
-`pinned_requirements`; the roles by content `kube_manifests`, `openapi_specs`) are extensions
-too until then: what the engine keeps is machinery only.
+`depcruise`, `jscpd`; `pinned_requirements`; the roles by content `kube_manifests`,
+`openapi_specs`) are extensions too until then: what the engine keeps is machinery only.
 
 The machinery, and why each is: `do`, `exec_tool`, `pinned` (a tool through its adapter, §16);
 `once`, `advise`, `accept_hint` (advice and accepted changes, §10.7); `role`, `role_files`,
@@ -516,9 +539,9 @@ Stage 8a left these out of its moves, on purpose:
 | Builtin | LOC | What | Rules | Left | Class |
 |---|---|---|---|---|---|
 | `hadolint` | ~135 | pinned hadolint once per run, filtered by codes | 7 docker rules | its output reader, parse errors | done (8b, **A**): `forge_do hadolint lint <codes>`, `shared` (one run per check run), the parse error `once` |
-| `docker_nonroot` | ~70 | the final stage runs as a non-root USER | docker/non-root-user | the stage graph, `root`/`0` (exempt images: data) | (3) |
-| `docker_secrets` | ~40 | no ARG/ENV named like a secret | docker/no-secret-arg-env | the record walk (names: data) | (2) **K** |
-| `docker_locked`, `docker_copy_order` | ~100 | installs from the lock; dependencies before `COPY .` | docker/locked-install, docker/deps-before-copy | the stage logic (commands: data) | (2) **K**; or read the install grammar from the adapters' `commands` (§9.7: `does: install`), adding a `locked` option class |
+| `docker_nonroot` | ~70 | the final stage runs as a non-root USER | docker/non-root-user | the stage graph, `root`/`0` (exempt images: data) | (3); no Dockerfile grammar for ast-grep (8b, **K**) |
+| `docker_secrets` | ~40 | no ARG/ENV named like a secret | docker/no-secret-arg-env | the record walk (names: data) | done (8b, **K**): a grep forbid over `dockerfile` records; deleted |
+| `docker_locked`, `docker_copy_order` | ~100 | installs from the lock; dependencies before `COPY .` | docker/locked-install, docker/deps-before-copy | the stage logic (commands: data) | done (8b, **K**): grep `installs` over `dockerfile` records, from the adapters' `commands` and their `locked` class; deleted with `docker_installs` |
 | `docker_ignore` | ~55 | a `.dockerignore` that excludes `.env` | docker/dockerignore | the three locations (pattern: data) | done (8b, **C**): a `pair` with a `companion`; deleted |
 | `chart_version` | ~110 | a changed chart bumps its version | kubernetes/helm/version-bump | `ct.yaml` keys, `charts` | done (8b, **C**): role `chart-testing-charts` (ct.yaml), a `pair` by the nearest Chart.yaml needing its `version` key changed; deleted |
 | `kube_linter` | ~165 | pinned kube-linter with Forge's config | kubernetes/kube-linter, kubernetes/rbac-advice | the reader, manifest sniffing, the ignore annotation | done (8b, **A**): the config rendered from the codes, `own_files`; the manifests listed by `forge_kube_manifests` (a role by content); the annotation is the grep rule `kubernetes/no-lint-ignores` |
@@ -561,7 +584,7 @@ Stage 8a left these out of its moves, on purpose:
 | **L** | Preamble wrappers from the adapters' `runner` / `pick` | ty, terraform, kustomize, `tf_bin` | ~35 | trivial |
 | **I** | done in 8b (above). Table-expanded grep (a pack TSV rendered into patterns, an allowlist for unknown ids) | model_ids | ~170 | L |
 | **H** | done in 8b (above). Related-file templates ("names must appear in the related file") | related_py_tests, stub_sync, models_registered | ~300 | M |
-| **K** | Dockerfile logical-record grep (continuations joined, keyed by instruction, stage context) | docker_secrets, docker_locked, docker_copy_order | ~150 | L–M |
+| **K** | done in 8b (above). Dockerfile logical-record grep (continuations joined, keyed by instruction, stage context) | docker_secrets, docker_locked, docker_copy_order | ~150 | L–M |
 | **E** | Declarative whole-project attribution: a JSON reader → {path, key, about, severity}, a severity policy, an optional base rerun (`whole.rs`, `project_tools.rs` are already generic) | knip, depcruise, jscpd, osv, trivy_config, condor | ~900 | H (after A) |
 
 ## Extensions owned by packs (class 3)
@@ -620,5 +643,5 @@ The proposal makes them declared, pack-owned extensions instead of engine code:
 7. **The pack-owned extension contract** for class (3). Done in 8b (above): moves and a build-time registry; no behaviour change.
 8. **I table-expanded grep** (model_ids). Done in 8b (above).
 9. **H related-file templates** (related_py_tests, stub_sync, models_registered). Done in 8b (above).
-10. **K Dockerfile records.** Low value unless ast-grep gains a Dockerfile grammar, which would also cover docker_nonroot and docker_copy_order.
+10. **K Dockerfile records.** Done in 8b (above); ast-grep has no Dockerfile grammar, so docker_nonroot stays.
 11. **E declarative whole-project attribution.** High value, highest effort and risk. Do it after A; condor and import_linter stay extensions until then.

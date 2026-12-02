@@ -492,15 +492,34 @@ fn target_text(t: &Target) -> String {
             s
         }
         Target::Grep(g) => {
-            let mut s = match &g.table {
-                Some(t) => format!(
+            let mut s = match (&g.table, &g.patterns) {
+                (Some(t), _) => format!(
                     "grep {} {} patterns rendered from {}",
                     g.mode,
                     g.rendered.len(),
                     code(t)
                 ),
-                None => format!("grep {} {}", g.mode, code(&g.pattern)),
+                (None, Some(p)) => format!("grep {} {} patterns", g.mode, p.len()),
+                (None, None) if g.installs.is_some() => format!(
+                    "grep {} on the installs the adapters' command grammars read",
+                    g.mode
+                ),
+                (None, None) => format!("grep {} {}", g.mode, code(&g.pattern)),
             };
+            if let Some(r) = &g.records {
+                let _ = write!(s, " over {} records", code(r));
+                if !g.key.is_empty() {
+                    let _ = write!(s, " ({})", codes_v(&g.key).join(", "));
+                }
+                if let Some(a) = &g.after {
+                    let _ = write!(
+                        s,
+                        " after a {} matching {}",
+                        or_list(&codes_v(&a.key)),
+                        code(&a.pattern)
+                    );
+                }
+            }
             if g.ignore_case == Some(true) {
                 s.push_str(" (ignoring case)");
             }

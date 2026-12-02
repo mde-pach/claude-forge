@@ -67,7 +67,7 @@ Each `enforce` entry has a `target` kind and the fields of that kind. Unknown fi
 |---|---|---|
 | `tool` | `tool`: a tool whose adapter audits (§16.2 `audit`; built in: `biome`, `ruff`, `ty`, `tsc`, `eslint`), `expects` (the diagnostic: a ruff code, a Biome rule `lint/<group>/<name>`, a ty rule, a tsc option, an ESLint rule), `snippet` (the config to add when the audit is unsatisfied) | the project's own tool and config, audited (§11) |
 | `ast-grep` | `mode`, `rule` (ast-grep's rule object), `constraints`, `utils` (passed to ast-grep as written), `where` (optional: code questions on metavariables, answered by the types engine, §15), `needs` (optional, with `where`: packages the types engine needs installed) | the checker, with ast-grep linked in (§10) |
-| `grep` | `mode`, `pattern` (a POSIX extended regular expression, one line), `ignore_case` (optional); or `table` and `patterns` (below) | the checker, line by line (§10) |
+| `grep` | `mode`, `pattern` (a POSIX extended regular expression, one line), `ignore_case` (optional); or `table` and `patterns`; `records`, `key`, `after`, `installs` (below) | the checker, line by line, or record by record (§10) |
 | `check` | see below | the checker runs the command (§10) |
 | `keys` | see below: config files, key paths, an operation each | the checker, against the change's base (§10.5) |
 | `pair` | see below: files changed together, or a file and its companion | the checker, against the change's base (§10.4) |
@@ -109,6 +109,25 @@ enforce:
 ```
 
 Tests: `crates/forge-packs/src/table.rs` (unit), `crates/forge-check/src/grep.rs` (unit: `a_table_renders_patterns_with_their_findings`).
+
+**Records.** A grep target with `records: <name>` reads logical records instead of lines, as the builtin data `records` describes that syntax (§6.4: `dockerfile`, the docker pack's): a line `continued` matches goes on with the next (what it matched dropped, the lines joined by a space), a line `comment` matches is left out (inside a record too; blank lines between records are skipped), `head` is a record's start, its group 1 the record's key (any case), the rest its body, which the patterns read; a record whose key is `stage` starts a stage. `key` keeps the records of these keys; `after: {key, pattern}` only those after a record of its stage whose key is one of these and whose body `pattern` matches. A finding is at the line where the match starts, or where its group `at` does (a `patterns` entry's), and `{key}` in its `says` is the record's key. Instead of a pattern, `installs` reads the body's commands as the guard does (§9.1) and asks each through the adapters' command grammars (§9.7): `which: any`, the first install of the project's dependencies of the record (`sync`: a `sync`, or an `add`; `requirements`: one taking a requirements file), `which: unlocked`, each that does not take the lock as it is (`packages`: an `add` naming packages; `option`: a `sync`, or an `add` naming none, whose subcommand has a `locked` option class and none of them is given, `{options}`; `instead`: such an `add` without the class, when the command has a `sync` subcommand without one, `{instead}`: `npm ci`). One aimed elsewhere (`-g`) or a dry run is no install. `says` gives each kind's finding, `{command}` the command as written.
+
+```yaml
+# packs/docker/rules/locked-install.yaml
+enforce:
+  - target: grep
+    mode: forbid
+    records: dockerfile
+    key: [RUN]
+    installs:
+      which: unlocked
+      says:
+        option: "{command}: add {options}"            # pnpm install: add --frozen-lockfile
+        instead: "{command}: use {instead}"           # npm install: use npm ci
+        packages: "{command}: add dependencies to the project's manifest and lock file, not in the image"
+```
+
+Tests: `crates/forge-check/src/grep.rs` (unit: `records_by_key_and_stage_and_installs`), the examples of `docker/no-secret-arg-env`, `docker/locked-install`, `docker/deps-before-copy`.
 
 A rule has at most one `ast-grep` target and at most one `grep` target: a pattern needing another mode or another language is another rule. Loading rejects a second one (`invalid rule: 2 grep targets; a rule has at most one`).
 
@@ -376,7 +395,7 @@ extensions:
     rules: [python/no-dead-code]                           # the rules whose checks call it
 ```
 
-- **Declared and checked at build time.** Forge's build indexes the declarations, the way it indexes adapters: an extension name is unique and not one of the machinery's; each data name is some pack's `builtins/<name>.yaml` and is read by one pack's extensions only (other packs may give keys of it, `docker_installs`' package managers); each role and tool exists in some pack; `rules` is exactly the rule files that call `forge_<name>`. The registry of extensions is generated from the index: a declared extension whose code does not exist does not compile, and code no pack declares is never called.
+- **Declared and checked at build time.** Forge's build indexes the declarations, the way it indexes adapters: an extension name is unique and not one of the machinery's; each data name is some pack's `builtins/<name>.yaml` and is read by one pack's extensions only (other packs may give keys of it); each role and tool exists in some pack; `rules` is exactly the rule files that call `forge_<name>`. The registry of extensions is generated from the index: a declared extension whose code does not exist does not compile, and code no pack declares is never called.
 - **Refused at load.** A check command calling a `forge_<name>` that is neither machinery nor a declared extension is refused (`invalid rule: forge_<name> is neither one of the engine's builtins nor an extension a built-in pack declares (§6.4)`), and so is one calling an extension of a pack that is not active wherever the rule's pack is: its own, an ancestor, a pack one of them `requires`, transitively (`invalid rule: forge_<name> is an extension of pack <pack>, which <the rule's pack> does not require (…)`). A local rule (`.forge/rules/`) is its id's pack's: `kubernetes/helm/mine` calls `forge_helm`. A local rule outside a pack (`nowhere/x`) calls the extensions of any active pack: it loads, and where the pack of an extension it calls is not active it is not enforced (`not enforced here: forge_<name> is an extension of pack <pack>, which is not active here`). A local pack declaring `extensions` is refused: its code would have to ship with Forge. Tests: `crates/forge-packs/tests/loading.rs::extensions_a_rule_may_call`, `crates/forge-cli/tests/spec_cli.rs::a_rule_outside_a_pack_calls_active_extensions`, `crates/forge-packs/src/extension.rs` (unit).
 - **The contract.** Its code is a function of the module named after its pack (`crates/forge-extensions/src/python/sqlalchemy/alembic/`), given the builtin's context (`BuiltinCtx`), the checker's (`CheckCtx`) and its arguments; it answers by the output protocol below. It reads only the builtin data its pack declared for it, parsed into its own types (another name is a Forge failure note), runs only the tools declared for it that have an adapter (another is a note; a pinned plugin no adapter knows, a tflint ruleset, is its own data), and names no rule: its findings are about the rule that runs it. A project changes what it reads through `.forge/builtins/` (below) or turns its rules off; it cannot replace the code. A local pack may one day declare an extension run as a subprocess or a WebAssembly module behind the same contract; none exists yet.
 - **Documented with its pack.** Each extension is listed on its pack's page (§13): what it decides, what it reads, the rules that call it.
@@ -404,7 +423,8 @@ A line of a check's output that starts with `forge:` is taken as a note for the 
 | `lock` | `forge_lock <tool>`, `forge_lock` alone, `forge_large_files`: each package manager's lock files, the one it creates, its manifest, its command; `rank`, `install`, `kept_by`; `exec`, how it runs a package's command (`{lock[js.pm].exec}`) | `python/uv`, `typescript/{npm,pnpm,yarn,bun}` |
 | `depcruise` | `forge_depcruise`: its config files, the root scripts' extensions | `typescript/dependency-cruiser` |
 | `gitleaks` | gitleaks' reader (§16.5, `writes: {config: {data: gitleaks.config}}`): Forge's gitleaks config | `secrets` |
-| `docker`, `docker_installs` | the Dockerfile builtins: non-root images, secret names; each package manager's install commands (`installs`, `except`, `unlocked`) | `docker`; `typescript/{npm,pnpm,yarn,bun}`, `python/{uv,pip}` |
+| `docker` | `forge_docker_nonroot`: the images that run non-root by default | `docker` |
+| `records` | a grep target's `records` (§6.2): each record syntax's `continued`, `comment`, `head` and `stage` (`dockerfile`) | `docker` |
 | `tflint` | Forge's tflint config and rulesets | `terraform` |
 | `comments` | a file target's `compare: {comments: true}` (§6.2): each language's files (globs of the name) and the prefixes of a line that is only a comment | `python`, `typescript` |
 | `related` | `forge_related <tool> <file>…`: a tool's related files of the given files, which it prints sorted, one per line. Each file takes the first entry whose `named` (globs of its file name) it matches; `related` are path templates (`{file}`, `{dir}`, `{name}`, `{stem}`), and one with a glob lists the project's files it matches; `turn: true`: at Stop the entry's files edited during the turn count too, even reverted (`pytest`: a test file is its own test, a module's are `tests/**/test_{name}`; `python/pytest/run` runs `forge_do pytest test-files $(forge_related 'pytest' {files})`) | `python/pytest` |
