@@ -1004,6 +1004,53 @@ fn apply_offers_the_pytest_setup() {
     );
 }
 
+/// Offline, with nothing in Forge's cache: every download fails, which apply treats as
+/// `FORGE_NO_DOWNLOAD` would: notes (each once, though several tools need uv), the MCP server
+/// not installed or checked, the rest applied, exit 0.
+#[test]
+fn an_offline_apply_is_notes_and_the_rest_applied() {
+    let s = Sandbox::new(&[
+        (
+            "pyproject.toml",
+            "[project]\nname = \"x\"\nversion = \"0\"\nrequires-python = \">=3.12\"\n",
+        ),
+        ("app/main.py", "def main() -> None:\n    pass\n"),
+    ]);
+    let out = Command::new(env!("CARGO_BIN_EXE_forge"))
+        .args(["apply", "--yes"])
+        .current_dir(&s.repo)
+        .env_remove("CLAUDECODE")
+        .env_remove("CLAUDE_CONFIG_DIR")
+        .env_remove("FORGE_NO_DOWNLOAD")
+        .env_remove("XDG_CACHE_HOME")
+        .env_remove("XDG_STATE_HOME")
+        .env_remove("FORGE_LAUNCHED_VERSION")
+        .env_remove("VIRTUAL_ENV")
+        .env("PATH", s.path())
+        .env("HOME", &s.home)
+        .env("FORGE_HOME", &s.forge_home)
+        // a closed port: every download fails at once
+        .env("HTTPS_PROXY", "http://127.0.0.1:9")
+        .env("HTTP_PROXY", "http://127.0.0.1:9")
+        .env("ALL_PROXY", "http://127.0.0.1:9")
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        out.status.success(),
+        "{text}\n{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert_eq!(text.matches("Could not download uv ").count(), 1, "{text}");
+    assert!(
+        text.contains("forge: note: Serena was not installed or checked: it could not be installed (the note above); `forge apply` tries again"),
+        "{text}"
+    );
+    assert!(text.contains("forge: applied"), "{text}");
+}
+
 /// The files apply writes into a project are formatted as the project's own formatter would
 /// (its checks' `format_stdin`, the adapter's `format-stdin`): Biome's `ci` then does not fail
 /// on Forge's `.claude/settings.json`, which stays valid JSON.

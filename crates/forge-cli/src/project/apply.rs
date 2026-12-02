@@ -166,8 +166,8 @@ pub fn apply(flags: &Flags, probe: &dyn ToolProbe) -> Result<u8, Error> {
         super::engine_setup::offer(flags)?;
     }
     if ctx.level == Level::Project {
-        provision(&ctx);
-        mcp_ready(&ctx)?;
+        let said = provision(&ctx);
+        mcp_ready(&ctx, &said)?;
     }
     offers::ask(&ctx, flags)?;
     for o in &ch.overridden {
@@ -189,8 +189,9 @@ pub fn apply(flags: &Flags, probe: &dyn ToolProbe) -> Result<u8, Error> {
 
 /// Installs the tools the lock pins that this setup uses: those with executables in Forge's
 /// PATH directory for the agent (uv), the packs' MCP servers, and the pinned tools the active checks and the
-/// types engine run. For the person.
-fn provision(ctx: &Ctx) {
+/// types engine run. For the person: each note once (a download several tools need fails once
+/// for each). The notes said.
+fn provision(ctx: &Ctx) -> Vec<String> {
     let mut names: Vec<String> = forge_tools::Catalog::builtin()
         .tools
         .iter()
@@ -213,18 +214,25 @@ fn provision(ctx: &Ctx) {
     if !installed.is_empty() {
         println!("forge: installed {}", installed.join(", "));
     }
+    let mut said: Vec<String> = Vec::new();
     for n in &report.notes {
-        println!("forge: note: {n}");
+        let text = n.to_string();
+        if !said.contains(&text) {
+            println!("forge: note: {text}");
+            said.push(text);
+        }
     }
     // On a first apply, uv was not in Forge's PATH directory when main put it on PATH.
     crate::provisioning::use_forge_path();
+    said
 }
 
 /// The packs' MCP servers set up in the project (§17.8): each started once on the project, each
 /// language's server asked about one of its files, then its index built. A server that cannot
 /// start stops the apply, as a missing tool would: a session never begins with code tools known to
-/// be broken. With downloads turned off, it is a note.
-fn mcp_ready(ctx: &Ctx) -> Result<(), Error> {
+/// be broken. With downloads turned off, or a server that could not be installed (a download that
+/// failed: offline), it is a note, and the rest is applied. `said`: the notes already printed.
+fn mcp_ready(ctx: &Ctx, said: &[String]) -> Result<(), Error> {
     if crate::provisioning::downloads_off() {
         for server in forge_packs::mcp::servers() {
             println!(
@@ -235,7 +243,20 @@ fn mcp_ready(ctx: &Ctx) -> Result<(), Error> {
         }
         return Ok(());
     }
+    let home = forge_home::Home::from_env().map_err(|e| Error::new(format!("forge: {e}")))?;
     for server in crate::mcp::set_up(&ctx.base) {
+        if let Err(why) = crate::mcp::installed(server, &home) {
+            let why = if said.iter().any(|n| why.contains(n.as_str())) {
+                "it could not be installed (the note above)".to_string()
+            } else {
+                why
+            };
+            println!(
+                "forge: note: {} was not installed or checked: {why}; `forge apply` tries again",
+                server.mcp.label
+            );
+            continue;
+        }
         server_ready(ctx, server)?;
     }
     Ok(())

@@ -277,6 +277,12 @@ pub fn check(
     }
 }
 
+/// The server's executable, installed when missing; Err: why it could not be (a download that
+/// failed), said in full.
+pub fn installed(server: &Server, home: &forge_home::Home) -> Result<PathBuf, String> {
+    install(home, server.tool)
+}
+
 /// The pinned tool's executable, installed when missing (downloads allowed unless turned off).
 fn install(home: &forge_home::Home, tool: &str) -> Result<PathBuf, String> {
     let p = forge_tools::Provisioner::new(home.clone());
