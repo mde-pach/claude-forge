@@ -4,7 +4,7 @@
 tool: "pipenv"
 commands:
   pipenv:
-    local: ["file:", "link:"]
+    local: ["file:"]
     environment_var: VIRTUAL_ENV
     managed_by: python.pm
     manager:

@@ -4,8 +4,7 @@
 tool: "pipx"
 commands:
   pipx:
-    local: ["file:", "link:"]
-    environment_var: VIRTUAL_ENV
+    local: ["file:"]
     subcommands:
       - sub: [install]
         does: tool-install

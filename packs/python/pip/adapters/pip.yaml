@@ -6,7 +6,7 @@
 tool: "pip"
 commands:
   pip:
-    local: ["file:", "link:"]
+    local: ["file:"]
     environment_var: VIRTUAL_ENV
     versioned: true
     environment: true

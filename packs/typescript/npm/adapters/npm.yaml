@@ -59,8 +59,7 @@ run_by: ["forge_lock npm"]
 # subcommands do (install, run, launch a package), and npm as the project's package manager.
 commands:
   npm:
-    local: ["file:", "link:"]
-    environment_var: VIRTUAL_ENV
+    local: ["file:"]
     options:
       value: [-w, --workspace, --registry, --cache, --userconfig, --globalconfig, --loglevel, --omit, --include, --tag]
       dir: [--prefix]

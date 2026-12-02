@@ -470,3 +470,54 @@ fn discarding_the_persons_work_is_denied_the_turns_own_asks() {
     assert_eq!(in_turn("git restore --staged src/app.py"), Outcome::None);
     assert_eq!(in_turn("git checkout main"), Outcome::None);
 }
+
+/// Each installer's grammar has the local prefixes and the environment variable its manager
+/// takes (§9.7): `link:` only for pnpm, Yarn and Bun, `VIRTUAL_ENV` only for the Python
+/// managers that install into an active virtualenv, `CONDA_PREFIX` for the conda family.
+#[test]
+fn installers_have_their_own_local_prefixes_and_environment_variable() {
+    let set = guard_set();
+    let project = repo(&[
+        ("package.json", "{}"),
+        ("pyproject.toml", "[project]\nname='x'\n"),
+    ]);
+    let with = |fact: &str, v: &str, cmd: &str| {
+        let out = set.evaluate(cmd, &ctx(project.path()).with_fact(fact, v));
+        (
+            out.decision(),
+            out.verdict().map(|v| v.rule.clone()).unwrap_or_default(),
+        )
+    };
+    let silent = ("", String::new());
+    // VIRTUAL_ENV does not aim npm elsewhere: another manager's install is refused
+    assert_eq!(
+        with("js.pm", "pnpm", "VIRTUAL_ENV=/opt/x npm install"),
+        ("deny", "typescript/no-other-pm".to_string())
+    );
+    // it still aims pip and uv at another environment: a package addition asks
+    assert_eq!(
+        with("python.pm", "uv", "VIRTUAL_ENV=/opt/x pip install requests"),
+        ("ask", "safety/package-add".to_string())
+    );
+    // the conda family's environment is CONDA_PREFIX
+    assert_eq!(
+        with("python.pm", "uv", "CONDA_PREFIX=/opt/x conda install numpy").0,
+        "ask"
+    );
+    assert_eq!(
+        with("python.pm", "uv", "VIRTUAL_ENV=/opt/x conda install numpy").0,
+        "deny"
+    );
+    // link: is a local package for pnpm, Yarn and Bun, a package's name elsewhere
+    for (pm, cmd) in [
+        ("pnpm", "pnpm add link:../pkg"),
+        ("yarn", "yarn add link:../pkg"),
+        ("bun", "bun add link:../pkg"),
+        ("npm", "npm install file:../pkg"),
+    ] {
+        assert_eq!(with("js.pm", pm, cmd), silent, "{cmd}");
+    }
+    assert_eq!(with("js.pm", "npm", "npm install link:../pkg").0, "ask");
+    assert_eq!(with("python.pm", "none", "pip install file:../pkg"), silent);
+    assert_ne!(with("python.pm", "none", "pip install link:../pkg"), silent);
+}
