@@ -1,5 +1,5 @@
-//! Databases and migrations (`sql.sh`): Squawk on the migrations it cannot pick by path, Alembic,
-//! Prisma, Drizzle, mapped models a migration would miss.
+//! Databases and migrations (`sql.sh`): Squawk on the SQL Alembic renders, Alembic's foreign key
+//! indexes, Prisma's dropped columns, mapped models a migration would miss.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
@@ -30,37 +30,6 @@ fn revision_of(text: &str) -> Option<String> {
     let r = re(r#"^revision[^=]*=[ \t]*['"]([^'"]*)['"]"#);
     text.lines()
         .find_map(|l| r.captures(l).map(|c| c[1].to_owned()))
-}
-
-/// `forge_alembic_files`: Alembic revision ids on stdin (as `alembic heads` prints them) ->
-/// the revision files (file role @alembic-migrations) that define them, one per line.
-pub fn alembic_files(run: &Run<'_>, _args: &[String]) -> Report {
-    let revs: Vec<String> = run
-        .role_files("@alembic-migrations")
-        .into_iter()
-        .filter(|f| f.ends_with(".py"))
-        .collect();
-    let mut r = Report::default();
-    if revs.is_empty() {
-        return r;
-    }
-    let texts: Vec<(String, String)> = revs
-        .iter()
-        .filter_map(|f| run.read(f).map(|t| (f.clone(), t)))
-        .collect();
-    for line in run.stdin().lines() {
-        let Some(id) = line.split_whitespace().next() else {
-            continue;
-        };
-        let pat = format!(r#"^revision[^=]*=[ \t]*['"]{}['"]"#, regex::escape(id));
-        let def = re(&pat);
-        for (f, t) in &texts {
-            if t.lines().any(|l| def.is_match(l)) {
-                r.findings.push(run.finding(f.clone()));
-            }
-        }
-    }
-    r
 }
 
 /// `forge_squawk_alembic <revision files>`: lints the SQL each revision's upgrade emits
@@ -194,82 +163,6 @@ fn alembic_targets(run: &Run<'_>) -> Vec<String> {
         .filter(|(_, id)| !down.contains(id))
         .map(|(f, _)| f)
         .collect()
-}
-
-/// The project also runs its migrations on SQLite: alembic/env.py sets render_as_batch=True,
-/// or alembic.ini's sqlalchemy.url is a sqlite URL.
-fn alembic_sqlite(run: &Run<'_>) -> bool {
-    run.read("alembic/env.py").is_some_and(|t| {
-        t.lines()
-            .any(|l| re(r"^[^#]*render_as_batch[ \t]*=[ \t]*True").is_match(l))
-    }) || run.read("alembic.ini").is_some_and(|t| {
-        t.lines()
-            .any(|l| re(r"^[ \t]*sqlalchemy\.url[ \t]*=[ \t]*sqlite").is_match(l))
-    })
-}
-
-fn indent_of(line: &str) -> usize {
-    line.len() - line.trim_start_matches([' ', '\t']).len()
-}
-
-/// Alembic's builtin data (`packs/python/sqlalchemy/alembic/builtins/alembic.yaml`).
-#[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Alembic {
-    /// The `op` operations SQLite cannot run as ALTER TABLE: they go through
-    /// op.batch_alter_table().
-    sqlite_batch: Vec<String>,
-}
-
-/// `forge_alembic_batch`: on a project that runs its migrations on SQLite too, operations
-/// SQLite cannot run as ALTER TABLE go through op.batch_alter_table(). Operations under an
-/// `if` on the dialect are left alone.
-pub fn alembic_batch(run: &Run<'_>, _args: &[String]) -> Report {
-    let mut r = Report::default();
-    if !alembic_sqlite(run) {
-        return r;
-    }
-    let data: Alembic = match run.data("alembic") {
-        Ok(d) => d,
-        Err(r) => return r,
-    };
-    let ops: Vec<String> = data.sqlite_batch.iter().map(|o| regex::escape(o)).collect();
-    let op_re = re(&format!(r"(?:^|[^A-Za-z0-9_.])op\.({})\(", ops.join("|")));
-    for f in alembic_targets(run) {
-        let Some(text) = run.read(&f) else { continue };
-        let mut skip: Option<usize> = None;
-        for (i, raw) in text.lines().enumerate() {
-            let line = raw.strip_suffix('\r').unwrap_or(raw);
-            if re(r"^[ \t]*(#|$)").is_match(line) {
-                continue;
-            }
-            let ind = indent_of(line);
-            if let Some(s) = skip {
-                if ind > s {
-                    continue;
-                }
-                if ind == s && re(r"^[ \t]*(elif|else)[ \t:]").is_match(line) {
-                    continue;
-                }
-                skip = None;
-            }
-            if re(r"^[ \t]*(if|elif)[ \t].*(dialect|sqlite|postgres|mysql)").is_match(line) {
-                skip = Some(ind);
-                continue;
-            }
-            if let Some(c) = op_re.captures(line) {
-                let op = &c[1];
-                r.findings.push(run.at(
-                    &f,
-                    Some(i as u32 + 1),
-                    format!(
-                        "op.{op}() outside op.batch_alter_table(): SQLite cannot ALTER a table this way, and this project runs its migrations on SQLite too (render_as_batch=True or a sqlite URL). Use: with op.batch_alter_table(\"<table>\") as batch_op: batch_op.{op}(...)"
-                    ),
-                ));
-            }
-        }
-    }
-    r
 }
 
 /// The position of the bracket closing the one at `p` (strings skipped); the end otherwise.
@@ -436,83 +329,6 @@ pub fn alembic_fk_index(run: &Run<'_>, _args: &[String]) -> Report {
                 format!(
                     "foreign key column \"{col}\" gets no index that leads with it in this revision; PostgreSQL and SQLite do not index referencing columns, so joins on it and deletes of the referenced rows scan the table. If it is queried or the parent rows are deleted, add op.create_index(..., [\"{col}\"]) (index=True on the model mapped_column, then autogenerate); otherwise say why not."
                 ),
-            ));
-        }
-    }
-    r
-}
-
-fn changes_rows(t: &str) -> bool {
-    let u = t.to_uppercase();
-    (t.contains("execute(")
-        && (re(r"(?:^|[^A-Z_])UPDATE[ \t\n]+[^ \t\n]+[ \t\n]+SET[ \t\n]").is_match(&u)
-            || re(r"INSERT[ \t\n]+INTO[ \t\n]").is_match(&u)
-            || re(r"DELETE[ \t\n]+FROM[ \t\n]").is_match(&u)))
-        || re(r"(?:^|[^A-Za-z0-9_.])(?:sa\.)?(?:update|insert|delete)\([A-Za-z_]").is_match(t)
-        || re(r"\.(?:update|insert|delete)\(\)").is_match(t)
-        || t.contains("op.bulk_insert(")
-        || re(r"(?:^|[^A-Za-z0-9_])Session\(").is_match(t)
-}
-
-/// `forge_alembic_data_downgrade`: a revision whose upgrade() changes rows has a downgrade()
-/// that changes rows (the inverse) or raises.
-pub fn alembic_data_downgrade(run: &Run<'_>, _args: &[String]) -> Report {
-    let mut r = Report::default();
-    for f in alembic_targets(run) {
-        let Some(text) = run.read(&f) else { continue };
-        let (mut up, mut down) = (String::new(), String::new());
-        let mut sec = "";
-        let mut dl = 0usize;
-        let mut raises = false;
-        let mut indoc: Option<&str> = None;
-        for (i, raw) in text.lines().enumerate() {
-            let line = raw.strip_suffix('\r').unwrap_or(raw);
-            if re(r"^def[ \t]+upgrade[ \t]*\(").is_match(raw) {
-                sec = "up";
-                continue;
-            }
-            if re(r"^def[ \t]+downgrade[ \t]*\(").is_match(raw) {
-                sec = "down";
-                dl = i + 1;
-                continue;
-            }
-            if re(r"^[^ \t#]").is_match(line) {
-                sec = "";
-                continue;
-            }
-            if sec == "up" && !re(r"^[ \t]*#").is_match(line) {
-                up.push_str(line);
-                up.push('\n');
-            }
-            if sec == "down" {
-                let t = line.trim_matches([' ', '\t']);
-                if let Some(q) = indoc {
-                    if t.contains(q) {
-                        indoc = None;
-                    }
-                    continue;
-                }
-                if t.is_empty() || t.starts_with('#') {
-                    continue;
-                }
-                if let Some(q) = ["\"\"\"", "'''"].into_iter().find(|q| t.starts_with(q)) {
-                    if !t[3..].contains(q) {
-                        indoc = Some(q);
-                    }
-                    continue;
-                }
-                if re(r"^raise([ \t(]|$)").is_match(t) {
-                    raises = true;
-                }
-                down.push_str(line);
-                down.push('\n');
-            }
-        }
-        if changes_rows(&up) && !raises && !changes_rows(&down) {
-            r.findings.push(run.at(
-                &f,
-                Some(dl.max(1) as u32),
-                "upgrade() changes rows but downgrade() neither changes them back (op.execute with UPDATE/INSERT/DELETE, sa.update/insert/delete, op.bulk_insert) nor raises, so alembic downgrade reports success and leaves the rows changed. Write the inverse, or raise an error that says the revision cannot be reverted.",
             ));
         }
     }

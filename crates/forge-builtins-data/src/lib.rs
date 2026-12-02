@@ -86,11 +86,8 @@ pub(crate) use ctx::Run;
 
 /// The builtins' names and functions.
 const ALL: &[(&str, RunFn)] = &[
-    ("alembic_files", sql::alembic_files),
     ("squawk_alembic", sql::squawk_alembic),
-    ("alembic_batch", sql::alembic_batch),
     ("alembic_fk_index", sql::alembic_fk_index),
-    ("alembic_data_downgrade", sql::alembic_data_downgrade),
     ("models_registered", sql::models_registered),
     ("prisma_drops", sql::prisma_drops),
     ("stub_sync", python::stub_sync),

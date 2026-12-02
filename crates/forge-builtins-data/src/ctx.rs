@@ -2,10 +2,8 @@
 //! repository questions the shell functions asked (`forge_role`, `forge_role_files`, the
 //! change set's `changed`, `existing`, `inbase`, `deleted` and base copies).
 
-use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::OnceLock;
 
 use forge_check::builtins::{CheckCtx, RunMode};
 use forge_core::builtin::{BuiltinCtx, Scope};
@@ -19,8 +17,6 @@ pub struct Run<'a> {
     pub check: &'a CheckCtx,
     pub opts: &'a Options,
 }
-
-static STDIN: OnceLock<String> = OnceLock::new();
 
 impl Run<'_> {
     pub fn root(&self) -> &Path {
@@ -142,17 +138,6 @@ impl Run<'_> {
             .into_iter()
             .filter(|f| self.role(role, f))
             .collect()
-    }
-
-    /// The builtin's standard input.
-    pub fn stdin(&self) -> String {
-        STDIN
-            .get_or_init(|| {
-                let mut s = String::new();
-                let _ = std::io::stdin().read_to_string(&mut s);
-                s
-            })
-            .clone()
     }
 
     pub fn finding(&self, message: impl Into<String>) -> Finding {

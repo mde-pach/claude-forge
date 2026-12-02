@@ -20,9 +20,6 @@ use wait_timeout::ChildExt;
 pub const BUILTIN_NAMES: &[&str] = &[
     "accept_hint",
     "advise",
-    "alembic_batch",
-    "alembic_data_downgrade",
-    "alembic_files",
     "alembic_fk_index",
     "condor",
     "depcruise",

@@ -13,7 +13,6 @@
 
 pub mod drf;
 pub mod edits;
-pub mod fk_index;
 pub mod keys;
 pub mod new_deps;
 pub mod public_api;
@@ -70,7 +69,6 @@ pub fn builtins(opts: &Options) -> Vec<Box<dyn Builtin + Send>> {
         Box::new(Accepting(new_deps::NewDeps::new(opts.clone()))),
         Box::new(Accepting(public_api::PublicApi)),
         Box::new(Accepting(drf::DrfPermissions)),
-        Box::new(Accepting(fk_index::FkIndex)),
     ]
 }
 
@@ -126,7 +124,7 @@ pub fn name_for_script(script: &str) -> Option<&'static str> {
         .next()?
         .trim_end_matches(".py")
         .trim_end_matches(".mjs");
-    ["new_deps", "public_api", "drf_permissions", "fk_index"]
+    ["new_deps", "public_api", "drf_permissions"]
         .into_iter()
         .find(|n| *n == stem)
 }

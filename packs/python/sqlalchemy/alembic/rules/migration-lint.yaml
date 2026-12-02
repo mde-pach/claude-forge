@@ -4,6 +4,9 @@ scope: {language: python, files: ["@alembic-migrations"]}
 enforce:
   - target: check
     stage: migration
-    run: "forge_squawk_alembic $(forge_do alembic heads | forge_alembic_files)"
+    # the head revisions' files: alembic heads prints each head's id first
+    run: |
+      _revs=$(forge_role_files @alembic-migrations | grep '\.py$')
+      forge_squawk_alembic $(if [ -n "$_revs" ]; then forge_do alembic heads | while IFS=' ' read -r _id _rest; do [ -z "$_id" ] || grep -lE "^revision[^=]*=[[:space:]]*['\"]$_id['\"]" $_revs; done; fi)
     changed_run: "forge_squawk_alembic {files}"
     when_changed: ["@alembic-migrations"]

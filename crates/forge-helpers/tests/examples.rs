@@ -179,9 +179,7 @@ fn pack_cases() -> Vec<Case> {
                             args,
                             head: f.head.clone().unwrap_or_default().into_iter().collect(),
                             files: f.files.clone().into_iter().collect(),
-                            // a rule its when.facts leaves out is the checker's to test
-                            expect: (want || rule.when.as_ref().is_none_or(|w| w.facts.is_empty()))
-                                .then_some(want),
+                            expect: Some(want),
                         });
                     }
                 }
@@ -194,7 +192,7 @@ fn pack_cases() -> Vec<Case> {
 #[test]
 fn ports_behave_as_the_pack_examples_say() {
     let cases = pack_cases();
-    assert!(cases.len() >= 40, "pack examples found: {}", cases.len());
+    assert!(cases.len() >= 35, "pack examples found: {}", cases.len());
     let mut failures = vec![];
     for case in &cases {
         let Some(want) = case.expect else { continue };
