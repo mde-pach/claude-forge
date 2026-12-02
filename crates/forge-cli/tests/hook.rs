@@ -5,6 +5,8 @@
 //! ```sh
 //! FORGE_BUDGETS=1 cargo test --release -p forge-cli --test hook -- --ignored --nocapture
 //! ```
+//!
+//! `FORGE_TEST_BIN` runs another `claude-forge` (an earlier build's, to compare budgets).
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -96,7 +98,9 @@ impl Sandbox {
     }
 
     fn cmd(&self, args: &[&str]) -> Command {
-        let mut c = Command::new(env!("CARGO_BIN_EXE_claude-forge"));
+        let bin = std::env::var_os("FORGE_TEST_BIN")
+            .unwrap_or_else(|| env!("CARGO_BIN_EXE_claude-forge").into());
+        let mut c = Command::new(bin);
         c.args(args)
             .current_dir(&self.repo)
             .env(
@@ -439,6 +443,12 @@ fn budgets() {
             "internals refusal (Read)",
             "pre-tool-use",
             json!({"tool_name": "Read", "tool_input": {"file_path": s.repo.join("app/main.py")}}),
+            10,
+        ),
+        (
+            "MCP server's tool (Serena's find_symbol)",
+            "pre-tool-use",
+            json!({"tool_name": "mcp__serena__find_symbol", "tool_input": {"relative_path": "app/main.py", "name_path": "main"}}),
             10,
         ),
         (
