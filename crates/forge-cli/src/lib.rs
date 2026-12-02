@@ -144,22 +144,24 @@ fn run_by_the_agent() -> bool {
 }
 
 /// A command whose output a person pipes into a reader that stops early (`forge status | head`)
-/// ends quietly, as other command-line tools do, instead of panicking on the broken pipe: the
-/// default SIGPIPE action, which Rust's runtime replaces with "ignore". Not for the long-running
-/// servers and the hooks (`engine`, `mcp`, `lsp`, `hook`, `internal`), whose writes to a socket or pipe
-/// a peer closed are errors they handle.
+/// ends quietly instead of panicking on the broken pipe: `println!`'s panic on a closed stdout
+/// exits at once, with the status a SIGPIPE gives (141). SIGPIPE itself stays ignored (Rust's
+/// default), so a write to a child or a socket that closed is an error Forge handles, never its
+/// death.
 fn quiet_on_a_closed_pipe() {
-    let first = std::env::args().nth(1);
-    if matches!(
-        first.as_deref(),
-        Some("engine" | "mcp" | "lsp" | "hook" | "internal")
-    ) {
-        return;
-    }
-    // SAFETY: setting a signal's disposition to its default, before any thread starts
-    unsafe {
-        libc::signal(libc::SIGPIPE, libc::SIG_DFL);
-    }
+    let default = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let text = info
+            .payload()
+            .downcast_ref::<String>()
+            .map(String::as_str)
+            .or_else(|| info.payload().downcast_ref::<&str>().copied())
+            .unwrap_or("");
+        if text.starts_with("failed printing to stdout") && text.contains("Broken pipe") {
+            std::process::exit(141);
+        }
+        default(info);
+    }));
 }
 
 pub fn main() -> ExitCode {
