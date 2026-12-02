@@ -8,10 +8,3 @@ detect:
 context:
   - text: |
       The project's dependency-cruiser config (`.dependency-cruiser.*`) declares which modules may import which: read its `forbidden` rules before adding an import across folders.
-extensions:
-  - name: depcruise
-    description: "The project's dependency-cruiser: the violations the change brought, by the project's severities."
-    data: [depcruise]
-    roles: [tool-caches]
-    tools: [depcruise]
-    rules: [typescript/dependency-cruiser/rules]

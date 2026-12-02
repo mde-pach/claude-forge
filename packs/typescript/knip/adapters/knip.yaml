@@ -1,5 +1,5 @@
 # knip, the project's own (§16). What changed between its releases, for what Forge asks of it
-# (forge_knip, typescript/knip/unused: `knip --reporter codeclimate --no-progress`, read as one
+# (typescript/knip/unused: `knip --reporter codeclimate --no-progress`, read as one
 # JSON array of issues on stdout: `check_name`, `description`, `location.path`, the line in
 # `location.positions.begin.line` or `location.lines.begin` (0: none), and `severity`, `major`
 # for an issue type the project's `rules` set to error and `minor` for warn):
@@ -29,5 +29,53 @@ ranges:
     ops:
       "unused": "--reporter codeclimate --no-progress"
 
-# What Forge knows of the tool itself (§16.2).
-run_by: [forge_knip]
+# What typescript/knip/unused reads of `unused` (§16.5): every issue knip reports on the whole
+# project, as the project's config sets it up. An issue type its `rules` set to error (`major`)
+# fails the check, one set to warn (`minor`) is advice. What is the change's (§10.4): every issue
+# in a file it touched (package.json for a dependency), and elsewhere what it caused (an export
+# or a file it left unused), from a second run on the tree as it was at the base, matched by the
+# issue type and its description.
+findings:
+  unused:
+    files: none
+    exit: {ok: [0, 1]}
+    fails: "not checked: knip could not run (exit {status}: {why})"
+    format: json
+    json:
+      items: "[]"
+      fields:
+        path: location.path
+        line: [location.positions.begin.line, location.lines.begin]
+        check: check_name
+        description: description
+        level: severity
+    severity: {error: [major, critical, blocker], advice: [minor]}
+    base: {tree: true}
+    attribute:
+      key: "{check}\t{description}"
+      rerun: true
+    read:
+      # knip 6 names the issue in its description (`Unused export: sub`), knip 5 does not (`sub`)
+      - {on: "{description}", pattern: ': ', adds: true, sets: {what: "{description}"}}
+      - {on: "", pattern: '', adds: true, sets: {what: "{check}: {description}"}}
+      - on: "{check}"
+        pattern: '(?i)^unused files?'
+        says: "{what} (knip, as the project configures it): nothing imports it: use it where the request needs it, otherwise delete it. If something uses it in a way knip cannot see, ask the user."
+      - on: "{check}"
+        pattern: '(?i)^unused.*dependenc'
+        says: "{what} (knip, as the project configures it): nothing uses it: remove it from package.json, or use it. If something uses it in a way knip cannot see, ask the user."
+      - on: "{check}"
+        pattern: '(?i)^unlisted'
+        says: "{what} (knip, as the project configures it): add it to package.json. If something uses it in a way knip cannot see, ask the user."
+      - on: "{check}"
+        pattern: '(?i)^unresolved'
+        says: "{what} (knip, as the project configures it): fix the import so it resolves. If something uses it in a way knip cannot see, ask the user."
+      - on: "{check}"
+        pattern: '(?i)^duplicate'
+        says: "{what} (knip, as the project configures it): export it once. If something uses it in a way knip cannot see, ask the user."
+      - on: "{check}"
+        pattern: '(?i)^unused'
+        says: "{what} (knip, as the project configures it): nothing uses it: use it where the request needs it, otherwise remove it (or its export). If something uses it in a way knip cannot see, ask the user."
+      - on: "{check}"
+        pattern: ''
+        says: "{what} (knip, as the project configures it): fix it. If something uses it in a way knip cannot see, ask the user."

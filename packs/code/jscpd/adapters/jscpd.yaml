@@ -1,5 +1,5 @@
 # jscpd, the project's own (§16). What changed between its releases, for what Forge asks of it
-# (forge_jscpd, code/jscpd/duplicates: `jscpd --reporters json --silent --output <dir>`, read
+# (code/jscpd/duplicates: `jscpd --reporters json --silent --output <dir>`, read
 # as `<dir>/jscpd-report.json`: `duplicates[]` with `firstFile` and `secondFile` (`name`,
 # `start`, `end`) and `lines`, and `statistics.total.percentage`):
 #
@@ -23,7 +23,44 @@ ranges:
   - from: "3.0.0"
     source: "jscpd 3.0.0, 3.5.10, 4.0.0, 4.3.0, 5.0.4, 5.4.3: the same json report (--reporters json --output)"
     ops:
-      "duplicates-json": "--reporters json --silent --output {args}"
+      "duplicates-json": "--reporters json --silent --output {report}"
 
-# What Forge knows of the tool itself (§16.2).
-run_by: [forge_jscpd]
+# What code/jscpd/duplicates reads of `duplicates-json` (§16.5), where the project configures
+# jscpd (`.jscpd.json`, or package.json's `jscpd`): each duplicate one of whose copies is in a
+# file the change touched (a new duplicate always is: the change wrote a copy), at that copy,
+# naming the other. Duplicates are advice (two similar blocks can be legitimate); they fail the
+# check when the project's config makes jscpd fail on them, as its CI does (a `threshold` the
+# duplication goes over, or an `exitCode`): jscpd's exit status says so.
+findings:
+  duplicates-json:
+    files: none
+    requires:
+      - exists: [.jscpd.json]
+      - files: [package.json]
+        line: '^\s*"jscpd"\s*:\s*\{'
+    report: jscpd-report.json
+    exit: {ok: [0], found: [1]}
+    fails: "not checked: jscpd could not run (exit {status}: {why})"
+    format: json
+    json:
+      items: "duplicates[]"
+      fields:
+        path: firstFile.name
+        line: [firstFile.start, firstFile.startLoc.line]
+        end: [firstFile.end, firstFile.endLoc.line]
+        other: {at: [secondFile.name], except: path}
+        other_line: [secondFile.start, secondFile.startLoc.line]
+        other_end: [secondFile.end, secondFile.endLoc.line]
+        lines: lines
+    severity: {field: status, error: ["1"], advice: ["0"]}
+    attribute:
+      key: "{other} {lines}"
+      about: [other]
+      swap: {path: other, line: other_line, end: other_end}
+    read:
+      - on: "{other}"
+        pattern: '^$'
+        says: "lines {line}-{end} repeat lines {other_line}-{other_end} of this file ({lines} lines, jscpd as the project configures it): put the shared code in one function or module and use it from both places."
+      - on: "{other}"
+        pattern: ''
+        says: "lines {line}-{end} repeat {other}:{other_line}-{other_end} ({lines} lines, jscpd as the project configures it): put the shared code in one function or module and use it from both places."

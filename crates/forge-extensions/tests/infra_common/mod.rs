@@ -421,7 +421,6 @@ pub fn names() -> Vec<&'static str> {
         "kube_manifests",
         "helm",
         "tflint",
-        "trivy_config",
         "openapi_specs",
         "testcontainers_advice",
     ]

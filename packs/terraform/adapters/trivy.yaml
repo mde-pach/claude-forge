@@ -1,9 +1,9 @@
 # Trivy, Forge's own pinned misconfiguration scanner (§13.5 release binary, §16.2 pinned tools): one
 # range, the pin (RELEASE_BINARIES.trivy), proven on 0.75.0 with its bundled checks
-# (--skip-check-update). forge_trivy_config (which compares a directory now and at the base) runs
-# `scan`: `config --quiet --misconfig-scanners terraform --severity HIGH,CRITICAL
-# --skip-check-update --format template --cache-dir <dir> --ignorefile <file> --template @<tpl>
-# <dir>`. Without --exit-code findings exit 0; 1 is a fatal error (usage, missing target or
+# (--skip-check-update). terraform/misconfig runs `scan` in each directory of a changed .tf /
+# .tofu file, now and as it was at the base: `config --quiet --misconfig-scanners terraform
+# --severity HIGH,CRITICAL --skip-check-update --format template --cache-dir <dir> --ignorefile
+# <file> --template @<tpl> .`. Without --exit-code findings exit 0; 1 is a fatal error (usage, missing target or
 # template), logged as "<time> FATAL Fatal error <why>" (tab-separated). An unparsable .tf is not an
 # error: no finding, exit 0.
 
@@ -16,17 +16,28 @@ ranges:
   - from: "0.75.0"
     source: "trivy 0.75.0: https://github.com/aquasecurity/trivy/releases/tag/v0.75.0; trivy config --help"
     ops:
-      "scan": "config --quiet --misconfig-scanners terraform --severity HIGH,CRITICAL --skip-check-update --format template --cache-dir {1} --ignorefile {ignore} --template @{template} {2}"
+      "scan": "config --quiet --misconfig-scanners terraform --severity HIGH,CRITICAL --skip-check-update --format template --cache-dir {cache} --ignorefile {ignore} --template @{template} ."
 
-# What forge_trivy_config reads of `scan` (§16.5): its bundled checks, no update, an empty ignore
-# file of Forge's (.trivyignore does not apply); each misconfiguration as a template row
-# (target, check, resource, line, title).
+# What terraform/misconfig reads of `scan` (§16.5): its bundled checks, no update, an empty
+# ignore file of Forge's (.trivyignore does not apply); each misconfiguration as a template row
+# (target, check, resource, line, title). What is the change's: every misconfiguration of a file
+# it touched, and in the directory's other files those the directory as it was at the base did
+# not have (a variable the change set), matched by check and resource; not with `--all` (no
+# base to compare with).
 findings:
   scan:
-    files: none
+    files: change
+    names: ["*.tf", "*.tofu"]
+    each: dir
+    base: {files: ["*.tf", "*.tofu", "*.tf.json", "*.tofu.json", "*.tfvars", "*.tfvars.json"]}
+    attribute:
+      key: "{code}\t{resource}"
+      rerun: true
+      all: false
+    fails: "trivy could not scan {dir} ({why})"
     writes:
       template: {file: trivy.tpl, text: "{{- range . }}{{- $t := .Target }}{{- range .Misconfigurations }}{{ $t }}\t{{ .ID }}\t{{ .CauseMetadata.Resource }}\t{{ .CauseMetadata.StartLine }}\t{{ .Title }}\n{{ end }}{{ end }}"}
       ignore: {file: trivyignore, text: ""}
     read:
-      - pattern: '^(?P<target>[^\t]*)\t(?P<code>[^\t]*)\t(?P<resource>[^\t]*)\t(?P<line>[^\t]*)\t(?P<title>.*)$'
-        says: "{code} {title} ({resource}, line {line})"
+      - pattern: '^(?P<path>[^\t]*)\t(?P<code>[^\t]*)\t(?P<resource>[^\t]*)\t(?P<start>[^\t]*)\t(?P<title>.*)$'
+        says: "{code} {title} ({resource}, line {start})"

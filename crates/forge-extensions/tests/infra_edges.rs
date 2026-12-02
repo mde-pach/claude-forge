@@ -207,7 +207,7 @@ fn comparisons_with_the_base_do_nothing_with_all() {
     all.scope = Scope::All;
     all.base = None;
     all.changed.clear();
-    let rep = forge_extensions::run(&o, "trivy_config", &all, &CheckCtx::default(), &[]).unwrap();
+    let rep = forge_do(&o, &all, &CheckCtx::default(), &words(&["trivy", "scan"]));
     assert!(rep.findings.is_empty() && rep.notes.is_empty(), "{rep:?}");
     let rep = forge_do(
         &o,
@@ -218,8 +218,8 @@ fn comparisons_with_the_base_do_nothing_with_all() {
     assert!(rep.findings.is_empty() && rep.notes.is_empty(), "{rep:?}");
 }
 
-/// trivy compares the directory with the base itself: its findings are marked as the change's,
-/// so one in an unchanged file of the directory is not dropped.
+/// trivy's reader compares the directory with the base itself (`attribute`, §16.5): its findings
+/// are marked as the change's, so one in an unchanged file of the directory is not dropped.
 #[test]
 fn trivy_findings_are_marked_as_the_changes() {
     let bin = fake_bin();
@@ -243,7 +243,7 @@ fn trivy_findings_are_marked_as_the_changes() {
         tmp: Some(tmp.path().to_path_buf()),
         ..check(None, vec!["infra/network.tf".into()])
     };
-    let rep = forge_extensions::run(&o, "trivy_config", &ctx(&c, &r), &extra, &[]).unwrap();
+    let rep = forge_do(&o, &ctx(&c, &r), &extra, &words(&["trivy", "scan"]));
     assert!(!rep.findings.is_empty(), "{rep:?}");
     assert!(attributed.exists());
 }

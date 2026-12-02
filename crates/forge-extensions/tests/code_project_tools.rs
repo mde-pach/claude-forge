@@ -1,7 +1,8 @@
-//! The project's own whole-project tools (`forge_knip`, `forge_depcruise`, `forge_import_linter`,
-//! `forge_jscpd`) on their rules' examples, in a turn as the checker runs it at Stop: a fixture
-//! repository with the change, its base copies, the turn snapshot, and the findings the builtin
-//! attributes itself (`$FORGE_ATTRIBUTED`), taken as they are.
+//! The project's own whole-project tools (knip, dependency-cruiser and jscpd through their
+//! adapters' readers, `forge_do`, §16.5; `forge_import_linter`) on their rules' examples, in a
+//! turn as the checker runs it at Stop: a fixture repository with the change, its base copies,
+//! the turn snapshot, and the findings the reader or the extension attributes itself
+//! (`$FORGE_ATTRIBUTED`), taken as they are.
 //!
 //! The tools are the project's own, which a fixture does not install: with
 //! `FORGE_TEST_PROJECT_TOOLS=<dir>`, `<dir>/node_modules` (knip, dependency-cruiser, jscpd,
@@ -21,7 +22,15 @@ use forge_check::builtins::RunMode;
 use forge_check::builtins::{CheckCtx as Extra, CheckRule};
 use forge_core::NoteKind;
 
-const BUILTINS: &[&str] = &["knip", "depcruise", "import_linter", "jscpd"];
+const BUILTINS: &[&str] = &["import_linter", "do"];
+
+/// The rules of these tools (`forge_do` calls many others).
+const RULES: &[&str] = &[
+    "typescript/knip/unused",
+    "typescript/dependency-cruiser/rules",
+    "code/jscpd/duplicates",
+    "python/import-linter/contracts",
+];
 
 /// The case's repository, `.gitignore` ignoring installed dependencies as a project's does,
 /// and the tools linked in.
@@ -45,6 +54,14 @@ fn project_tools_examples_hold() {
     let tools = std::env::var_os("FORGE_TEST_PROJECT_TOOLS").map(std::path::PathBuf::from);
     let opts = options();
     let (rules, cases) = pack_cases(BUILTINS);
+    let rules: Vec<_> = rules
+        .into_iter()
+        .filter(|r| RULES.contains(&r.id.as_str()))
+        .collect();
+    let cases: Vec<_> = cases
+        .into_iter()
+        .filter(|c| RULES.contains(&c.rule.id.as_str()))
+        .collect();
     assert_eq!(
         rules.len(),
         4,
@@ -68,8 +85,18 @@ fn project_tools_examples_hold() {
         std::fs::create_dir_all(state.path().join("snapshot")).unwrap();
         let ctx = repo.ctx(&case.rule.id);
         let started = Instant::now();
-        let report = forge_extensions::run(&opts, &case.name, &ctx, &x, &case.args)
-            .expect("a builtin of this crate");
+        let report = if case.name == "do" {
+            let env = forge_check::readers::ReadEnv {
+                ctx: &ctx,
+                check: &x,
+                tools: opts.tools.resolver().expect("a resolver"),
+            };
+            forge_check::readers::forge_do(&case.args[0], &case.args[1], &case.args[2..], &env)
+                .expect("a reader")
+        } else {
+            forge_extensions::run(&opts, &case.name, &ctx, &x, &case.args)
+                .expect("a builtin of this crate")
+        };
         let took = started.elapsed();
         let texts: Vec<String> = report.findings.iter().map(|f| f.agent_text()).collect();
         eprintln!(

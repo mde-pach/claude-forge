@@ -229,7 +229,7 @@ Keystores, private keys and auth files (`*.p12`, `*.pfx`, `*.jks`, `*.key`, `id_
 # Generated file: do not edit.
 forge = "<forge version>"
 claude_code_min = "2.1.295"
-rule_set = "4715c50891e63730746f7d4ac301578ad340452f637dc9f2f6299d6872f90386"
+rule_set = "521feb3187b77af85f4de3bd6e452ba4e88304997e944ab3178b8d49c4652c1e"
 
 [rules]
 "code/no-debug-tags-left" = "8979498f322478ae394c2dd584ba35d5e8b6b6f4d939857c8c6e9c056b95d14a"
@@ -395,7 +395,7 @@ rule_set = "4715c50891e63730746f7d4ac301578ad340452f637dc9f2f6299d6872f90386"
 "supply-chain/no-dependency-confusion-command" = "1225166ba3adbeb2b952df464d12e4908b19c27fd7b33ca72a2e7787b8eb97bc"
 "supply-chain/no-tls-disable" = "405e1d3d9698047dcae7b4bb4842e221967a94bb9134f33b05c081d7461403fe"
 "supply-chain/no-tls-disable-command" = "d3ca763d26bdfd1a436c249e76fb0606a1fc2f644aaa39f110d362bd44fa6972"
-"supply-chain/vuln-audit" = "3400baa659e7a6d94b236ef8e299a13e1938189f31dc62f95e0c1a9012bf1a59"
+"supply-chain/vuln-audit" = "2c8298c4413cc6dbf80f8c84b98b62217fd8becf7f4f7cdec476be552839ba36"
 
 [capabilities]
 "code/change-impact" = "a2c4e29365abd59f6699c75c9952864dd1e029e95c5dc2adbec3a497efeeac98"

@@ -239,7 +239,7 @@ FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters
 
 | Operation | 16.0.0 – |
 |---|---|
-| `cruise-json` | `--output-type json --config {args}` |
+| `cruise-json` | `--output-type json {files} --config` |
 
 - 16.0.0 –: dependency-cruiser 16.0.0, 16.10.4, 17.0.0, 17.3.10, 18.7.2 (same JSON violations); 16.10 runs on Node.js 24
 
@@ -318,7 +318,7 @@ FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters
 
 | Operation | 3.0.0 – |
 |---|---|
-| `duplicates-json` | `--reporters json --silent --output {args}` |
+| `duplicates-json` | `--reporters json --silent --output {report}` |
 
 - 3.0.0 –: jscpd 3.0.0, 3.5.10, 4.0.0, 4.3.0, 5.0.4, 5.4.3: the same json report (--reporters json --output)
 
@@ -420,7 +420,7 @@ FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters
 
 | Operation | 2.7.0 – |
 |---|---|
-| `scan` | `scan source --format markdown --config {config} -L {1}` |
+| `scan` | `scan source --format markdown --config {config} -L {file}` |
 
 - 2.7.0 –: osv-scanner 2.7.0: https://github.com/google/osv-scanner/releases/tag/v2.7.0; https://github.com/google/osv-scanner/blob/v2.7.0/docs/output.md (Return Codes)
 
@@ -567,7 +567,7 @@ FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters
 
 | Operation | 0.75.0 – |
 |---|---|
-| `scan` | `config --quiet --misconfig-scanners terraform --severity HIGH,CRITICAL --skip-check-update --format template --cache-dir {1} --ignorefile {ignore} --template @{template} {2}` |
+| `scan` | `config --quiet --misconfig-scanners terraform --severity HIGH,CRITICAL --skip-check-update --format template --cache-dir {cache} --ignorefile {ignore} --template @{template} .` |
 
 - 0.75.0 –: trivy 0.75.0: https://github.com/aquasecurity/trivy/releases/tag/v0.75.0; trivy config --help
 

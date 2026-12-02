@@ -6,9 +6,3 @@ level: project
 detect:
   files_any: [.jscpd.json]
   content_any: [{files: [package.json], pattern: "^\\s*\"jscpd\"\\s*:\\s*\\{"}]
-extensions:
-  - name: jscpd
-    description: "The project's jscpd: its duplicates that hold a copy the change touched, by the project's threshold."
-    roles: [tool-caches]
-    tools: [jscpd]
-    rules: [code/jscpd/duplicates]

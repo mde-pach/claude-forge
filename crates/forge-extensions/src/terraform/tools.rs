@@ -1,14 +1,13 @@
-//! Terraform and OpenTofu: tflint and trivy (validate is its adapter's reader, §16.5).
+//! Terraform and OpenTofu: tflint (validate and trivy are their adapters' readers, §16.5).
 
-use std::collections::{BTreeSet, HashSet};
-use std::path::Path;
+use std::collections::BTreeSet;
 
 use forge_core::{NoteKind, Report};
 use regex::Regex;
 
-use forge_check::readers::{Call, Hit};
+use forge_check::readers::Call;
 
-use crate::support::cx::{self, Cx, dir_of, join, path_arg};
+use crate::support::cx::{self, Cx, dir_of, path_arg};
 
 /// What `forge_tflint` reads (builtin data `tflint`, `packs/terraform/builtins/tflint.yaml`).
 #[derive(serde::Deserialize)]
@@ -129,98 +128,5 @@ pub fn tflint(cx: &Cx<'_>, _args: &[String]) -> Report {
         }));
     }
     let _ = std::fs::remove_dir_all(&base);
-    r
-}
-
-/// `forge_trivy_config`: the pinned trivy (its bundled checks, no update; an empty ignore file
-/// of Forge's, so .trivyignore does not apply) on each directory of a changed .tf / .tofu file,
-/// now and as it was at the base: each HIGH or CRITICAL Terraform misconfiguration (check,
-/// resource) the change introduced, in any file of the directory (its findings are marked as
-/// the change's). Not with --all (no base to compare).
-pub fn trivy_config(cx: &Cx<'_>, _args: &[String]) -> Report {
-    let mut r = Report::default();
-    if cx.all() {
-        return r;
-    }
-    let dirs = tf_dirs(cx);
-    if dirs.is_empty() {
-        return r;
-    }
-    if let Err(n) = cx.pinned("trivy") {
-        r.notes.push(n);
-        return r;
-    }
-    let scratch = cx.scratch();
-    let cache = cx.cache("trivy", &scratch);
-    let work = scratch
-        .path()
-        .join(format!("infra-trivy.{}", std::process::id()));
-    let _ = std::fs::create_dir_all(&work);
-    let repo = cx.repo_files(&["."]);
-    for (i, d) in dirs.iter().enumerate() {
-        // the directory as it was: its files now, with the change undone
-        let then_dir = work.join(format!("base{i}"));
-        let _ = std::fs::create_dir_all(&then_dir);
-        for f in repo.iter().filter(|f| dir_of(f) == *d) {
-            let name = f.rsplit('/').next().unwrap_or(f);
-            if cx.is_changed(f) {
-                if let Some(b) = cx.base_path(f) {
-                    let _ = std::fs::copy(b, then_dir.join(name));
-                }
-            } else if cx.exists(f) {
-                let _ = std::fs::copy(cx.path(f), then_dir.join(name));
-            }
-        }
-        for f in cx
-            .ctx
-            .changed
-            .iter()
-            .filter(|f| dir_of(f) == *d && !repo.contains(f))
-        {
-            if let Some(b) = cx.base_path(f) {
-                let _ = std::fs::copy(b, then_dir.join(f.rsplit('/').next().unwrap_or(f)));
-            }
-        }
-        let scan = |target: &Path| {
-            cx.read(
-                "trivy",
-                "scan",
-                &Call {
-                    args: vec![path_arg(&cache), path_arg(target)],
-                    fails: Some((
-                        NoteKind::ForgeFailure,
-                        format!("trivy could not scan {d} ({{why}})"),
-                    )),
-                    ..Call::default()
-                },
-            )
-        };
-        let now = scan(&cx.path(d));
-        let then = scan(&then_dir);
-        if !now.notes.is_empty() || !then.notes.is_empty() {
-            r.notes.extend(now.notes);
-            r.notes.extend(then.notes);
-            continue;
-        }
-        let key = |h: &Hit| {
-            let f = |k: &str| h.fields.get(k).cloned().unwrap_or_default();
-            (f("code"), f("resource"))
-        };
-        let old: HashSet<(String, String)> = then.hits.iter().map(key).collect();
-        for h in &now.hits {
-            let target = join(d, h.fields.get("target").map_or("", String::as_str));
-            // every misconfiguration of a changed file; elsewhere, only a new one
-            if old.contains(&key(h)) && !cx.is_changed(&target) {
-                continue;
-            }
-            r.findings.push(cx.at(&target, 0, h.message.clone()));
-        }
-    }
-    let _ = std::fs::remove_dir_all(&work);
-    // compared with the base here: every finding of a changed file, and a new one in an
-    // unchanged file of the directory (a variable the change set), is the change's
-    if !r.findings.is_empty() {
-        cx.check.mark_attributed();
-    }
     r
 }

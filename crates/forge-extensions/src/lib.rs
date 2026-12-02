@@ -18,7 +18,6 @@
 //!
 //! [`support`] holds what several extensions share.
 
-pub mod code;
 pub mod docker;
 pub mod docs;
 pub mod kubernetes;

@@ -1,7 +1,8 @@
 # osv-scanner, Forge's own pinned vulnerability scanner (§13.5 release binary, §16.2 pinned tools):
 # one range, the pin (RELEASE_BINARIES["osv-scanner"]), proven on 2.7.0 (with api.osv.dev
-# reachable). forge_osv (which compares a lock file with its base copy) runs `scan`: `scan source
-# --format markdown --config <toml> -L <lock>` (`requirements.txt:<path>` for a requirements*.txt).
+# reachable). supply-chain/vuln-audit runs `scan` on each changed lock file and on its base copy:
+# `scan source --format markdown --config <toml> -L <lock>` (a `requirements-dev.txt` is read as
+# requirements without the `requirements.txt:` prefix, verified 2.7.0).
 # Exit (docs/output.md, "Return Codes"): 0 packages, no vulnerability; 1 vulnerabilities; 127 a
 # general error (unparsable or unknown lockfile, missing file, bad config, api.osv.dev unreachable,
 # and a usage error alike); 128 no packages found (a lockfile with no package).
@@ -15,17 +16,33 @@ ranges:
   - from: "2.7.0"
     source: "osv-scanner 2.7.0: https://github.com/google/osv-scanner/releases/tag/v2.7.0; https://github.com/google/osv-scanner/blob/v2.7.0/docs/output.md (Return Codes)"
     ops:
-      "scan": "scan source --format markdown --config {config} -L {1}"
+      "scan": "scan source --format markdown --config {config} -L {file}"
 
-# What forge_osv reads of `scan` (§16.5), with an empty config of Forge's (osv-scanner.toml
-# ignores do not apply): each row of the markdown table (`| https://osv.dev/<id>[<br/>…] | CVSS
-# | Ecosystem | Package | Version | Fixed Version | Source |`).
+# What supply-chain/vuln-audit reads of `scan` (§16.5), with an empty config of Forge's
+# (osv-scanner.toml ignores do not apply): each row of the markdown table (`| https://osv.dev/<id>
+# [<br/>…] | CVSS | Ecosystem | Package | Version | Fixed Version | Source |`), at the lock file.
+# What is the change's: a (package, advisory) the lock file's base copy did not have, so a version
+# bump that keeps an advisory the package already had is not; not with `--all` (no base to
+# compare with). A binary bun.lockb cannot be read.
 findings:
   scan:
-    files: none
+    files: change
+    each: file
+    cannot:
+      - names: ["*.lockb"]
+        says: "{file} is binary, so osv-scanner cannot read it (bun.lock, the text lock file, can be)"
     writes:
       config: {file: osv-scanner.toml, text: ""}
     exit: {ok: [0, 1, 128]}
+    fails: "osv-scanner could not scan {file} ({why})"
+    fails_on: environment
+    on_file: true
+    base: {}
+    attribute:
+      key: "{package}\t{id}"
+      rerun: true
+      touched: false
+      all: false
     read:
       - pattern: '^\|\s*https://osv\.dev/(?P<id>[^<|\s]+)[^|]*\|[^|]*\|[^|]*\|\s*(?P<package>[^|]*?)\s*\|\s*(?P<version>[^|]*?)\s*\|\s*--\s*\|'
         says: "{package}@{version} has a known vulnerability, {id}, and no release fixes it yet; use another package or version"

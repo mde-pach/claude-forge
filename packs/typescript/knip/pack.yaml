@@ -6,9 +6,3 @@ level: project
 detect:
   files_any: [knip.json, knip.jsonc, .knip.json, .knip.jsonc, "knip.config.{ts,js,mjs,cjs,mts,cts}", "knip.{ts,js}"]
   content_any: [{files: [package.json], pattern: "^\\s*\"knip\"\\s*:\\s*\\{"}]
-extensions:
-  - name: knip
-    description: "The project's knip: the unused code and dependencies the change brought, by the project's rules."
-    roles: [tool-caches]
-    tools: [knip]
-    rules: [typescript/knip/unused]

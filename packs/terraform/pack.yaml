@@ -18,7 +18,3 @@ extensions:
     data: [tflint]
     tools: [tflint]
     rules: [terraform/tflint]
-  - name: trivy_config
-    description: "Forge's pinned trivy on the configuration now and at the base: the HIGH and CRITICAL findings the change brought."
-    tools: [trivy]
-    rules: [terraform/misconfig]

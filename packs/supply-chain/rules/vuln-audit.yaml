@@ -4,7 +4,7 @@ scope: {language: any, files: ["**/package-lock.json", "**/pnpm-lock.yaml", "**/
 enforce:
   - target: check
     stage: lint
-    run: forge_osv
+    run: forge_do osv-scanner scan
 examples:
   match:
     - head: {package-lock.json: "{\n  \"name\": \"app\",\n  \"version\": \"1.0.0\",\n  \"lockfileVersion\": 3,\n  \"requires\": true,\n  \"packages\": {\n    \"\": {\"name\": \"app\", \"version\": \"1.0.0\", \"dependencies\": {\"lodash\": \"4.17.21\"}},\n    \"node_modules/lodash\": {\"version\": \"4.17.21\", \"resolved\": \"https://registry.npmjs.org/lodash/-/lodash-4.17.21.tgz\"}\n  }\n}\n"}

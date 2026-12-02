@@ -217,7 +217,7 @@ Type-only imports and re-exports use `import type` / `export type`. `JSON.parse`
 # Generated file: do not edit.
 forge = "<forge version>"
 claude_code_min = "2.1.295"
-rule_set = "8e6c648c20f525bd11de987d279210d76b78bc5d976bbe786caed573f57af299"
+rule_set = "321229e7ce56bcd483ea44cd68614b65ad346abfea31f9b2d155ca9ae659496b"
 
 [rules]
 "code/no-debug-tags-left" = "8979498f322478ae394c2dd584ba35d5e8b6b6f4d939857c8c6e9c056b95d14a"
@@ -244,7 +244,7 @@ rule_set = "8e6c648c20f525bd11de987d279210d76b78bc5d976bbe786caed573f57af299"
 "supply-chain/no-dependency-confusion-command" = "1225166ba3adbeb2b952df464d12e4908b19c27fd7b33ca72a2e7787b8eb97bc"
 "supply-chain/no-tls-disable" = "405e1d3d9698047dcae7b4bb4842e221967a94bb9134f33b05c081d7461403fe"
 "supply-chain/no-tls-disable-command" = "d3ca763d26bdfd1a436c249e76fb0606a1fc2f644aaa39f110d362bd44fa6972"
-"supply-chain/vuln-audit" = "3400baa659e7a6d94b236ef8e299a13e1938189f31dc62f95e0c1a9012bf1a59"
+"supply-chain/vuln-audit" = "2c8298c4413cc6dbf80f8c84b98b62217fd8becf7f4f7cdec476be552839ba36"
 "typescript/a11y" = "f4bfd3acc3e30afc5a34b58758a72d19e06a741d6166ea9751ec94af70f678c6"
 "typescript/array-sort-compare" = "f83c97cb0218f407b3b3fb212225121b8de10ab8329a9288bfce6505acb66cb7"
 "typescript/await-thenable" = "bb7540dd1ea3efa9caa2dae39cf7d439aae5911eaad9e9ee01d84c4d0046ec42"

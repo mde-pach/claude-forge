@@ -1,8 +1,5 @@
-//! The extensions of the `supply-chain` pack: registries and advisories.
+//! The extensions of the `supply-chain` pack: the registries.
 
-use std::sync::Arc;
-
-use forge_check::builtins::CheckBuiltin;
 use forge_core::Report;
 use forge_core::builtin::Builtin;
 
@@ -10,12 +7,6 @@ use crate::Ext;
 use crate::support::accepting;
 
 pub mod new_deps;
-mod osv;
-
-/// `forge_osv`: new advisories of the changed lock files (Forge's pinned osv-scanner).
-pub fn osv(x: &Ext<'_>, args: &[String]) -> Report {
-    osv::Osv(Arc::new(x.opts.clone())).run(x.ctx, x.check, args)
-}
 
 /// `forge_new_deps <pypi|npm> <cooldown seconds>`: new dependency names exist on their registry,
 /// are not deprecated, and are not too new.

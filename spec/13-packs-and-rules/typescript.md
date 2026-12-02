@@ -411,13 +411,7 @@ Context (in `.claude/rules/forge-*.md`, §7):
 
 | Rule | Description | Scope | Enforced by |
 |---|---|---|---|
-| `typescript/dependency-cruiser/rules` | The change keeps the import rules the project's dependency-cruiser config declares: a rule of `error` severity it breaks (an import the rule forbids, a cycle, an orphan it leaves) fails, one of `warn` severity is advice. Change the imports to follow the rule; the rules are the project's, so change them only if the user asks. | any: `**/*.ts`, `**/*.tsx`, `**/*.mts`, `**/*.cts`, `**/*.js`, `**/*.jsx`, `**/*.mjs`, `**/*.cjs`, `**/*.vue`, `**/*.svelte`, `**/package.json`, `**/tsconfig*.json`, `.dependency-cruiser.js`, `.dependency-cruiser.cjs`, `.dependency-cruiser.mjs`, `.dependency-cruiser.json` | check lint: `forge_depcruise` |
-
-Extensions (§6.4; code: `crates/forge-extensions/src/typescript/dependency_cruiser`):
-
-| Extension | What it decides | Reads | Called by |
-|---|---|---|---|
-| `forge_depcruise` | The project's dependency-cruiser: the violations the change brought, by the project's severities. | builtin data `depcruise`; roles `@tool-caches`; tools `depcruise` | `typescript/dependency-cruiser/rules` |
+| `typescript/dependency-cruiser/rules` | The change keeps the import rules the project's dependency-cruiser config declares: a rule of `error` severity it breaks (an import the rule forbids, a cycle, an orphan it leaves) fails, one of `warn` severity is advice. Change the imports to follow the rule; the rules are the project's, so change them only if the user asks. | any: `**/*.ts`, `**/*.tsx`, `**/*.mts`, `**/*.cts`, `**/*.js`, `**/*.jsx`, `**/*.mjs`, `**/*.cjs`, `**/*.vue`, `**/*.svelte`, `**/package.json`, `**/tsconfig*.json`, `.dependency-cruiser.js`, `.dependency-cruiser.cjs`, `.dependency-cruiser.mjs`, `.dependency-cruiser.json` | check lint: `forge_do depcruise cruise-json` |
 
 ### typescript/drizzle
 
@@ -694,13 +688,7 @@ Child of `typescript`: active only where it is.
 
 | Rule | Description | Scope | Enforced by |
 |---|---|---|---|
-| `typescript/knip/unused` | Nothing the change touches or leaves behind is unused, as the project's knip reports it with its own config (unused files, exports, types and dependencies; unlisted or unresolved imports): use it where the request needs it, otherwise remove it. An issue type the project's knip `rules` set to `warn` is advice. | any: `**/*.ts`, `**/*.tsx`, `**/*.mts`, `**/*.cts`, `**/*.js`, `**/*.jsx`, `**/*.mjs`, `**/*.cjs`, `**/*.vue`, `**/*.svelte`, `**/*.astro`, `**/package.json`, `knip.json`, `knip.jsonc`, `.knip.json`, `.knip.jsonc`, `knip.config.*`, `knip.ts`, `knip.js` | check lint: `forge_knip` |
-
-Extensions (§6.4; code: `crates/forge-extensions/src/typescript/knip`):
-
-| Extension | What it decides | Reads | Called by |
-|---|---|---|---|
-| `forge_knip` | The project's knip: the unused code and dependencies the change brought, by the project's rules. | roles `@tool-caches`; tools `knip` | `typescript/knip/unused` |
+| `typescript/knip/unused` | Nothing the change touches or leaves behind is unused, as the project's knip reports it with its own config (unused files, exports, types and dependencies; unlisted or unresolved imports): use it where the request needs it, otherwise remove it. An issue type the project's knip `rules` set to `warn` is advice. | any: `**/*.ts`, `**/*.tsx`, `**/*.mts`, `**/*.cts`, `**/*.js`, `**/*.jsx`, `**/*.mjs`, `**/*.cjs`, `**/*.vue`, `**/*.svelte`, `**/*.astro`, `**/package.json`, `knip.json`, `knip.jsonc`, `.knip.json`, `.knip.jsonc`, `knip.config.*`, `knip.ts`, `knip.js` | check lint: `forge_do knip unused` |
 
 ### typescript/kysely
 

@@ -6,9 +6,7 @@ use forge_core::Report;
 
 use crate::Ext;
 
-pub mod dependency_cruiser;
 mod env_fields;
-pub mod knip;
 pub mod library;
 pub mod prisma;
 mod snapshots;
