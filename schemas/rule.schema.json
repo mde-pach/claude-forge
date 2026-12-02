@@ -2141,10 +2141,6 @@
           "format": "uint64",
           "minimum": 1,
           "description": "Seconds: a counted call longer than this after the previous one starts the counts again."
-        },
-        "unchanged": {
-          "type": "boolean",
-          "description": "`true`: a counted call after the working tree changed starts the counts again."
         }
       },
       "required": [
