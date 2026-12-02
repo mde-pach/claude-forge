@@ -206,8 +206,8 @@ FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters
 
 | Operation | 1.1.0 – 1.7.0 | 1.7.0 – 1.8.0 | 1.8.0 – 1.9.0 | 1.9.0 – |
 |---|---|---|---|---|
-| `ci` | `ci` | `ci` | `ci` | `ci` |
-| `fix` | `check --apply --no-errors-on-unmatched` | `check --apply --no-errors-on-unmatched` | `check --write --no-errors-on-unmatched` | `check --write --no-errors-on-unmatched` |
+| `ci` | `ci --colors=off` | `ci --colors=off` | `ci --colors=off` | `ci --colors=off` |
+| `fix` | `check --colors=off --apply --no-errors-on-unmatched` | `check --colors=off --apply --no-errors-on-unmatched` | `check --colors=off --write --no-errors-on-unmatched` | `check --colors=off --write --no-errors-on-unmatched` |
 | `format-stdin` | `format --stdin-file-path {args}` | `format --stdin-file-path {args}` | `format --stdin-file-path {args}` | `format --stdin-file-path {args}` |
 | `lint` | `lint --colors=off --max-diagnostics=200` | `lint --colors=off --max-diagnostics=200` | `lint --colors=off --max-diagnostics=200` | `lint --colors=off --max-diagnostics=none` |
 | `lint-json` | cannot | `lint --reporter=json --max-diagnostics=50` | `lint --reporter=json --max-diagnostics=50` | `lint --reporter=json --max-diagnostics=50` |

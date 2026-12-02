@@ -71,7 +71,10 @@ pub enum Edit {
 /// A write made again on the file's text when it runs (None: there is none); its new text, None:
 /// nothing to add there any more, or a shape it no longer edits.
 #[derive(Clone)]
-pub struct Redo(pub std::rc::Rc<dyn Fn(Option<&str>) -> Option<String>>);
+pub struct Redo(pub std::rc::Rc<RedoFn>);
+
+/// The edit itself: the file's text now (None: there is none) → its new text.
+pub type RedoFn = dyn Fn(Option<&str>) -> Option<String>;
 
 impl Redo {
     pub fn new(f: impl Fn(Option<&str>) -> Option<String> + 'static) -> Redo {

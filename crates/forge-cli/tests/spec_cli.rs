@@ -1244,9 +1244,10 @@ fn apply_offers_the_jest_setup() {
         setup.contains("nock.disableNetConnect();")
             && setup.contains("afterAll(() => nock.restore());")
     );
+    // npm's cooldown offer, made before, keeps its devEngines
     assert_eq!(
         s.read("package.json").unwrap(),
-        "{\n  \"name\": \"shop\",\n  \"devDependencies\": {\n    \"jest\": \"30.2.0\",\n    \"typescript\": \"5.9.3\"\n  },\n  \"jest\": {\n    \"setupFilesAfterEnv\": [\"<rootDir>/test/no-network.cjs\"],\n    \"randomize\": true,\n    \"testEnvironment\": \"node\"\n  }\n}\n"
+        "{\n  \"devEngines\": {\"packageManager\": {\"name\": \"npm\", \"version\": \">=11.10.0\", \"onFail\": \"warn\"}},\n  \"name\": \"shop\",\n  \"devDependencies\": {\n    \"jest\": \"30.2.0\",\n    \"typescript\": \"5.9.3\"\n  },\n  \"jest\": {\n    \"setupFilesAfterEnv\": [\"<rootDir>/test/no-network.cjs\"],\n    \"randomize\": true,\n    \"testEnvironment\": \"node\"\n  }\n}\n"
     );
     assert!(!s.ok(&["status"]).contains("test runner:"));
     // Jest 29.4 does not read randomize: only the no-network file is offered

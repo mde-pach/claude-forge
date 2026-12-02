@@ -528,7 +528,7 @@ mod audit_line_tests {
         assert_eq!(with_audit(line, "python/no-print", &[]), line);
         let ok = audit(AuditStatus::Satisfied, None, None);
         assert_eq!(
-            with_audit(line, "python/no-print", &[ok.clone()]),
+            with_audit(line, "python/no-print", std::slice::from_ref(&ok)),
             "ruff (T201), audited: satisfied"
         );
         let bad = audit(
