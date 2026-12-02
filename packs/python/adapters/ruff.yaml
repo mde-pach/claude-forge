@@ -175,7 +175,11 @@ codes:
 environment: pypi
 packages: {pypi: "ruff"}
 # Where the project configures ruff, as ruff looks for it from a directory up.
-config: {files: [.ruff.toml, ruff.toml], table: {file: pyproject.toml, key: tool.ruff}}
+config:
+  places:
+    - {file: .ruff.toml}
+    - {file: ruff.toml}
+    - {file: pyproject.toml, table: tool.ruff}
 # Where it does not: Forge's own config as `--config` overrides (§11.2), one per table, for the
 # operations that lint: ruff's classic rule set (the rules ruff selected by default before
 # 0.17.0: pyflakes and the pycodestyle errors no formatter fixes, named so a release's own

@@ -163,33 +163,15 @@ impl EngineOps {
     }
 }
 
-/// A table of a shared config file that holds the tool's settings (`pyproject.toml`'s
-/// `tool.ruff`).
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct ConfigTable {
-    pub file: String,
-    /// The table's dotted key.
-    pub key: String,
-    /// The file found without the table ends the search: the tool reads no file above it.
-    #[serde(default)]
-    pub ends_search: bool,
-}
-
 /// Where a project configures the tool, looked for from the directory up to the repository's
-/// root, as the tool does: one of `files`, else `table` in its file; or `places`, in the tool's
-/// order.
+/// root, as the tool does.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ToolConfig {
-    #[serde(default)]
-    pub files: Vec<String>,
-    #[serde(default)]
-    pub table: Option<ConfigTable>,
     /// Where the tool reads its settings, in its order: the first that holds is the project's
-    /// (pytest: `pytest.ini`, …, `pyproject.toml`'s `[tool.pytest]`, `setup.cfg`'s
-    /// `[tool:pytest]`). Instead of `files` and `table`.
-    #[serde(default)]
+    /// (ruff: `.ruff.toml`, `ruff.toml`, `pyproject.toml`'s `[tool.ruff]`; pytest: `pytest.ini`,
+    /// …, `pyproject.toml`'s `[tool.pytest]`, `setup.cfg`'s `[tool:pytest]`).
+    #[schemars(length(min = 1))]
     pub places: Vec<ConfigPlace>,
     /// The tool's own files name its tables without the shared file's prefix (`[rules]` in
     /// `ty.toml`, `[tool.ty.rules]` in `pyproject.toml`): a snippet shown for one of them drops it.
@@ -197,8 +179,10 @@ pub struct ToolConfig {
     pub unprefixed: bool,
 }
 
-/// A place of a tool's settings: a file and its INI `section` or TOML `table` (dotted); `always`:
-/// the file is the tool's config whether or not it has the section.
+/// A place of a tool's settings: a file (the tool's own: it holds whenever it exists), or its INI
+/// `section` or TOML `table` (dotted) in a shared file; `always`: the file is the tool's config
+/// whether or not it has the section; `ends_search`: the file found without its table ends the
+/// search (the tool reads no file above it).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ConfigPlace {
@@ -212,6 +196,8 @@ pub struct ConfigPlace {
     pub table: Option<String>,
     #[serde(default)]
     pub always: bool,
+    #[serde(default)]
+    pub ends_search: bool,
 }
 
 /// What a tool target gives Forge's own runs of the tool.
@@ -678,12 +664,6 @@ impl Adapter {
                 ));
             }
         }
-        if let Some(c) = &self.config
-            && !c.places.is_empty()
-            && (!c.files.is_empty() || c.table.is_some())
-        {
-            return Err("config: places, or files and table".into());
-        }
         if let Some(p) = self
             .config
             .iter()
@@ -691,6 +671,14 @@ impl Adapter {
             .find(|p| p.section.is_some() && p.table.is_some())
         {
             return Err(format!("config: {}: a section or a table", p.file));
+        }
+        if let Some(p) = self
+            .config
+            .iter()
+            .flat_map(|c| &c.places)
+            .find(|p| p.ends_search && p.table.is_none())
+        {
+            return Err(format!("config: {}: ends_search is a table's", p.file));
         }
         for p in &self.pick {
             if p.files.is_empty() && p.missing.is_none() {

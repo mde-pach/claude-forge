@@ -532,29 +532,13 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "files": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "default": []
-        },
-        "table": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ConfigTable"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
         "places": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/ConfigPlace"
           },
-          "description": "Where the tool reads its settings, in its order: the first that holds is the project's\n(pytest: `pytest.ini`, …, `pyproject.toml`'s `[tool.pytest]`, `setup.cfg`'s\n`[tool:pytest]`). Instead of `files` and `table`."
+          "description": "Where the tool reads its settings, in its order: the first that holds is the project's\n(ruff: `.ruff.toml`, `ruff.toml`, `pyproject.toml`'s `[tool.ruff]`; pytest: `pytest.ini`,\n…, `pyproject.toml`'s `[tool.pytest]`, `setup.cfg`'s `[tool:pytest]`).",
+          "minItems": 1
         },
         "unprefixed": {
           "type": "boolean",
@@ -562,30 +546,10 @@
           "default": false
         }
       },
-      "description": "Where a project configures the tool, looked for from the directory up to the repository's\nroot, as the tool does: one of `files`, else `table` in its file; or `places`, in the tool's\norder."
-    },
-    "ConfigTable": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "file": {
-          "type": "string"
-        },
-        "key": {
-          "type": "string",
-          "description": "The table's dotted key."
-        },
-        "ends_search": {
-          "type": "boolean",
-          "description": "The file found without the table ends the search: the tool reads no file above it.",
-          "default": false
-        }
-      },
       "required": [
-        "file",
-        "key"
+        "places"
       ],
-      "description": "A table of a shared config file that holds the tool's settings (`pyproject.toml`'s\n`tool.ruff`)."
+      "description": "Where a project configures the tool, looked for from the directory up to the repository's\nroot, as the tool does."
     },
     "ConfigPlace": {
       "type": "object",
@@ -614,12 +578,16 @@
         "always": {
           "type": "boolean",
           "default": false
+        },
+        "ends_search": {
+          "type": "boolean",
+          "default": false
         }
       },
       "required": [
         "file"
       ],
-      "description": "A place of a tool's settings: a file and its INI `section` or TOML `table` (dotted); `always`:\nthe file is the tool's config whether or not it has the section."
+      "description": "A place of a tool's settings: a file (the tool's own: it holds whenever it exists), or its INI\n`section` or TOML `table` (dotted) in a shared file; `always`: the file is the tool's config\nwhether or not it has the section; `ends_search`: the file found without its table ends the\nsearch (the tool reads no file above it)."
     },
     "OwnConfig": {
       "type": "object",
@@ -1314,6 +1282,14 @@
         },
         "configure": {
           "description": "Another protocol: what it is configured with once started."
+        },
+        "deprecated": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "description": "The codes of its diagnostics that mark a deprecated use (`where deprecated`, §15.7),\nfor a pack's code that reads them so."
         }
       },
       "required": [

@@ -47,7 +47,11 @@ diagnostics:
   unresolved: {pattern: '\[unresolved-import\] Cannot resolve imported module `(?P<module>[^`]+)`', ecosystem: pypi, relative: "."}
 # Where the project configures ty, as ty looks for it from a directory up: `ty.toml`, else
 # pyproject.toml's `[tool.ty]`; the first pyproject.toml found ends the search.
-config: {files: [ty.toml], table: {file: pyproject.toml, key: tool.ty, ends_search: true}, unprefixed: true}
+config:
+  places:
+    - {file: ty.toml}
+    - {file: pyproject.toml, table: tool.ty, ends_search: true}
+  unprefixed: true
 # Where it does not: `--error <rule>` for the active rules' ty levels (§11.2).
 own_config: {from: expects, arg: "--error"}
 # The audit of a `tool: ty` target (§11): each example a file, ty's GitLab report.

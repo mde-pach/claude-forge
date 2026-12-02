@@ -444,6 +444,7 @@ mod tests {
             section: section.map(Into::into),
             table: table.map(Into::into),
             always: false,
+            ends_search: false,
         };
         let toml = place("pyproject.toml", None, Some("tool.importlinter"));
         assert_eq!(config_of(&toml, a), config_of(&toml, b));

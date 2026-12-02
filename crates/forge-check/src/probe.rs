@@ -716,8 +716,8 @@ pub fn audit_target(
             extra = crate::adapters::own_config_pairs(oc, lines.iter().map(String::as_str));
         }
         (Some(forge_detect::place::ConfigFound::File(_)), Some(c), _) if c.unprefixed => {
-            if let Some(table) = &c.table {
-                snippet = snippet.replace(&format!("[{}.", table.key), "[");
+            if let Some(table) = c.places.iter().find_map(|p| p.table.as_ref()) {
+                snippet = snippet.replace(&format!("[{table}."), "[");
             }
         }
         _ => {}

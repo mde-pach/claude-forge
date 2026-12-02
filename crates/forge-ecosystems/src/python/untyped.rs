@@ -204,25 +204,33 @@ fn units(
     }
 }
 
-/// The project's ty configuration (`ty.toml`, or `[tool.ty]` in pyproject.toml) and its
-/// `[project]` table.
+/// The project's ty configuration (the first of its adapter's config places at the root: its
+/// own file, or its table in a shared file) and that file's `[project]` table.
 fn ty_config(root: &Path) -> (Value, Value) {
     let empty = || Value::Object(Default::default());
-    for (f, in_tool) in [("ty.toml", false), ("pyproject.toml", true)] {
-        let Ok(text) = std::fs::read_to_string(root.join(f)) else {
+    let places = forge_packs::adapter::Adapters::of(root)
+        .get("ty")
+        .and_then(|a| a.config.clone())
+        .map(|c| c.places)
+        .unwrap_or_default();
+    for p in places {
+        let Ok(text) = std::fs::read_to_string(root.join(&p.file)) else {
             continue;
         };
         let Ok(data) = parse_toml(&text) else {
             continue;
         };
-        if !in_tool {
+        let Some(table) = &p.table else {
             return (data, empty());
-        }
+        };
         let project = get(obj(Some(&data)), "project")
             .cloned()
             .unwrap_or_else(empty);
-        let tool = obj(get(obj(Some(&data)), "tool"));
-        return (tool.get("ty").cloned().unwrap_or_else(empty), project);
+        let mut v = Some(&data);
+        for k in table.split('.') {
+            v = get(obj(v), k);
+        }
+        return (v.cloned().unwrap_or_else(empty), project);
     }
     (empty(), empty())
 }

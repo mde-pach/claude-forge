@@ -25,28 +25,13 @@ pub enum ConfigFound {
     Table,
 }
 
-/// The configuration a tool would read for `dir`, looking up to `root` as the tool does: one of
-/// its `files`, else its `table` in that file (a file without the table ends the search when
-/// the adapter says so), or the first of its `places` that holds. `None`: the project leaves the tool to its defaults, so Forge's own
-/// runs of it pass what the active rules expect (§11.2).
+/// The configuration a tool would read for `dir`, looking up to `root` as the tool does: the
+/// first of its `places` that holds (a file without its table ends the search where the place
+/// says so). `None`: the project leaves the tool to its defaults, so Forge's own runs of it pass
+/// what the active rules expect (§11.2).
 pub fn tool_config(c: &ToolConfig, dir: &Path, root: &Path) -> Option<ConfigFound> {
     let mut d = dir;
     loop {
-        if let Some(f) = c.files.iter().find(|f| d.join(f).is_file()) {
-            return Some(ConfigFound::File(f.clone()));
-        }
-        if let Some(t) = &c.table {
-            let file = d.join(&t.file);
-            if file.is_file() {
-                let pointer = format!("/{}", t.key.replace('.', "/"));
-                if read_toml(&file).is_some_and(|v| v.pointer(&pointer).is_some()) {
-                    return Some(ConfigFound::Table);
-                }
-                if t.ends_search {
-                    return None;
-                }
-            }
-        }
         for p in &c.places {
             let file = d.join(&p.file);
             let Ok(text) = std::fs::read_to_string(&file) else {
@@ -61,8 +46,11 @@ pub fn tool_config(c: &ToolConfig, dir: &Path, root: &Path) -> Option<ConfigFoun
                     }
                     (None, None) => true,
                 };
-            if holds {
-                return Some(ConfigFound::File(p.file.clone()));
+            match (holds, &p.table) {
+                (true, Some(_)) => return Some(ConfigFound::Table),
+                (true, None) => return Some(ConfigFound::File(p.file.clone())),
+                (false, _) if p.ends_search => return None,
+                _ => {}
             }
         }
         if d == root {

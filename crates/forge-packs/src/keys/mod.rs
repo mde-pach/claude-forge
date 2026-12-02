@@ -435,12 +435,6 @@ pub fn check_of(rule: &Rule) -> Option<(usize, CheckTarget)> {
         if let Some(tool) = &k.config
             && let Some(c) = crate::adapter::Adapter::builtin(tool).and_then(|a| a.config.clone())
         {
-            for f in &c.files {
-                add(&format!("**/{f}"), &mut when);
-            }
-            if let Some(t) = &c.table {
-                add(&format!("**/{}", t.file), &mut when);
-            }
             for p in &c.places {
                 add(&format!("**/{}", p.file), &mut when);
             }

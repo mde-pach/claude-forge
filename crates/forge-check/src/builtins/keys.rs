@@ -100,28 +100,12 @@ fn places(inv: &Invocation<'_>, t: &KeysTarget) -> Vec<Place> {
             format!("**/{f}")
         }
     };
-    for f in &c.files {
-        out.push(Place {
-            file: at(f),
-            format: None,
-            table: None,
-            always: true,
-        });
-    }
-    if let Some(tb) = &c.table {
-        out.push(Place {
-            file: at(&tb.file),
-            format: None,
-            table: Some(tb.key.clone()),
-            always: tb.ends_search,
-        });
-    }
     for p in &c.places {
         out.push(Place {
             file: at(&p.file),
             format: None,
             table: p.section.clone().or_else(|| p.table.clone()),
-            always: p.always,
+            always: p.always || p.ends_search,
         });
     }
     out
