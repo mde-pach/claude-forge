@@ -7,7 +7,7 @@ name: Bun
 order: 80
 when:
   rules: [typescript/bun/text-lockfile]
-  files: [bun.lockb]
+  exists: [bun.lockb]
   absent: [bun.lock]
 steps:
   - tool:

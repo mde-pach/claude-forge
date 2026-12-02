@@ -266,11 +266,7 @@ impl<'a> DirCtx<'a> {
         values: &[String],
         known: &BTreeMap<String, String>,
     ) -> Option<String> {
-        let facts_hold = s
-            .facts
-            .iter()
-            .all(|(name, want)| known.get(name).is_some_and(|v| want.as_slice().contains(v)));
-        if !facts_hold {
+        if !forge_packs::model::facts_hold(&s.facts, |n| known.get(n).map(String::as_str)) {
             return None;
         }
         if s.pinned {

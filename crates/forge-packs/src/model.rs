@@ -570,6 +570,16 @@ impl Rule {
     }
 }
 
+/// Whether every named fact (§5.4) has one of its values (`value`: a fact's value, None when
+/// unknown): the one test of a `facts:` map, whatever holds it.
+pub fn facts_hold<'a, 'v>(
+    want: impl IntoIterator<Item = (&'a String, &'a OneOrMany<String>)>,
+    value: impl Fn(&str) -> Option<&'v str>,
+) -> bool {
+    want.into_iter()
+        .all(|(name, w)| value(name).is_some_and(|v| w.as_slice().iter().any(|x| x == v)))
+}
+
 /// Where the rule applies (§6.1): every dependency declared in its range (judged when the
 /// repository is planned), and every fact at one of its values (judged when the rule runs, on
 /// this machine).

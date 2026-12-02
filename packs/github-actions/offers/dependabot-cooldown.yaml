@@ -6,7 +6,7 @@ name: Dependabot
 order: 60
 when:
   rules: [github-actions/zizmor]
-  files: [.github/dependabot.yml]
+  exists: [.github/dependabot.yml]
 steps:
   - yaml_items:
       file: .github/dependabot.yml

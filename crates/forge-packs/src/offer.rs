@@ -152,12 +152,12 @@ pub struct OfferWhen {
     /// Every named fact of the root has the value (or one of the values).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub facts: BTreeMap<String, OneOrMany<String>>,
-    /// Each of these files exists.
+    /// Each of these paths exists.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub files: Vec<String>,
-    /// One of these files exists.
+    pub exists: Vec<String>,
+    /// One of these paths exists.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub any_files: Vec<String>,
+    pub exists_any: Vec<String>,
     /// None of these exists.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub absent: Vec<String>,

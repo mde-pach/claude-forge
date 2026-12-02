@@ -5,7 +5,7 @@ id: python/uv/setup
 name: uv
 order: 10
 when:
-  files: [pyproject.toml]
+  exists: [pyproject.toml]
   absent: [uv.toml]
 steps:
   - id: cooldown
@@ -24,7 +24,7 @@ steps:
     what: create uv.lock with `uv lock`
     done: uv.lock created
     failed: run it yourself once pyproject.toml resolves
-  - when: {rules: [python/uv/lock-sync], files: [uv.lock], after: [cooldown]}
+  - when: {rules: [python/uv/lock-sync], exists: [uv.lock], after: [cooldown]}
     run: [uv, lock, --quiet]
     what: update uv.lock with `uv lock`
     done: uv.lock updated

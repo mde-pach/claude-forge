@@ -84,19 +84,19 @@
           },
           "description": "Every named fact of the root has the value (or one of the values)."
         },
-        "files": {
+        "exists": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "Each of these files exists."
+          "description": "Each of these paths exists."
         },
-        "any_files": {
+        "exists_any": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "One of these files exists."
+          "description": "One of these paths exists."
         },
         "absent": {
           "type": "array",

@@ -16,7 +16,7 @@ steps:
     added: "minimumReleaseAge: 10080"
   - when:
       rules: [typescript/pnpm/lock-sync]
-      files: [package.json]
+      exists: [package.json]
       absent: [pnpm-lock.yaml]
     tool: {name: pnpm, op: lock, shown: pnpm install --lockfile-only}
     what: create pnpm-lock.yaml with `pnpm install --lockfile-only`

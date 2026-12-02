@@ -319,8 +319,8 @@ impl<'a> Env<'a> {
         let base = &self.ctx.base;
         (w.rules.is_empty() || w.rules.iter().any(|r| self.rule_active(r)))
             && (w.packs.is_empty() || w.packs.iter().any(|p| self.pack_active(p)))
-            && w.files.iter().all(|f| base.join(f).is_file())
-            && (w.any_files.is_empty() || w.any_files.iter().any(|f| base.join(f).is_file()))
+            && w.exists.iter().all(|f| base.join(f).is_file())
+            && (w.exists_any.is_empty() || w.exists_any.iter().any(|f| base.join(f).is_file()))
             && !w.absent.iter().any(|f| base.join(f).exists())
             && w.after.iter().all(|a| made.contains(&a.as_str()))
             && (w.roles.is_empty() || w.roles.iter().any(|r| !self.role_files(r).is_empty()))
@@ -331,13 +331,9 @@ impl<'a> Env<'a> {
                     .is_some_and(|a| !forge_detect::place::configures(&a, base, base))
             })
             && (w.facts.is_empty()
-                || self.facts().is_some_and(|f| {
-                    w.facts.iter().all(|(name, want)| {
-                        f.root
-                            .fact(name)
-                            .is_some_and(|v| want.as_slice().iter().any(|x| x == v))
-                    })
-                }))
+                || self
+                    .facts()
+                    .is_some_and(|f| forge_packs::model::facts_hold(&w.facts, |n| f.root.fact(n))))
             && w.lacks.iter().all(|d| {
                 let name = forge_ecosystems::names_of(d.ecosystem.as_str()).normalise(&d.name);
                 !self.declared(d.ecosystem.as_str()).contains_key(&name)
@@ -786,14 +782,14 @@ fn last_line(text: &str) -> String {
 }
 
 /// An adapter's operation as a step: after its `check` failed when it has one, done when it
-/// exits 0 (and wrote `creates`). `{file}` in `done`: the first of the step's `any_files` that
+/// exits 0 (and wrote `creates`). `{file}` in `done`: the first of the step's `exists_any` that
 /// exists afterwards.
 fn tool_run(t: &def::ToolOp, s: &OfferStep) -> Box<dyn Fn(&Path) -> Ran> {
     use forge_check::builtins::{AdapterTools, BuiltinTools, ToolRun};
     let t = t.clone();
     let done = s.done.clone();
     let failed = s.failed.clone();
-    let any_files: Vec<String> = s.when.iter().flat_map(|w| w.any_files.clone()).collect();
+    let any_files: Vec<String> = s.when.iter().flat_map(|w| w.exists_any.clone()).collect();
     Box::new(move |base| {
         let tools = AdapterTools::new(
             crate::provisioning::builtin_tools(),

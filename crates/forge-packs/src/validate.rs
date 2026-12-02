@@ -245,6 +245,12 @@ pub fn pack_facts(pack: &Pack, vocab: &FactValues) -> Result<(), String> {
                 .map_err(|e| format!("invalid pack: /context/{i}/when: {e}"))?;
         }
     }
+    for o in &pack.offers {
+        let whens = o.when.iter().chain(o.steps.iter().filter_map(|s| s.when.as_ref()));
+        for w in whens {
+            check_facts(&w.facts, vocab).map_err(|e| format!("{}: invalid offer: when: {e}", o.id))?;
+        }
+    }
     Ok(())
 }
 

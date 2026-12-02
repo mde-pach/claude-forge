@@ -18,7 +18,7 @@ steps:
     added: "npmMinimalAgeGate: 10080"
   - when:
       rules: [typescript/yarn/lock-sync]
-      files: [package.json]
+      exists: [package.json]
       absent: [yarn.lock]
     tool: {name: yarn, op: lock, shown: yarn install --mode=update-lockfile}
     what: create yarn.lock with `yarn install --mode=update-lockfile`

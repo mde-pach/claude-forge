@@ -28,7 +28,7 @@ steps:
     added: "devEngines.packageManager npm >=11.10.0 (onFail: warn)"
   - when:
       rules: [typescript/npm/lock-sync]
-      files: [package.json]
+      exists: [package.json]
       absent: [npm-shrinkwrap.json, package-lock.json]
     tool: {name: npm, op: lock, shown: npm install --package-lock-only}
     what: create package-lock.json with `npm install --package-lock-only`
@@ -36,7 +36,7 @@ steps:
     failed: run it yourself once package.json resolves
   - when:
       rules: [typescript/npm/lock-sync]
-      any_files: [npm-shrinkwrap.json, package-lock.json]
+      exists_any: [npm-shrinkwrap.json, package-lock.json]
       after: [engine]
     tool: {name: npm, op: lock, check: lock-check, shown: npm install --package-lock-only}
     done: "{file} updated"
