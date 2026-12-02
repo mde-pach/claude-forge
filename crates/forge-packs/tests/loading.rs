@@ -917,3 +917,66 @@ fn ecosystems_are_declared() {
     assert_eq!(names.names("npm").scope("@acme/*"), Some("@acme/"));
     assert_eq!(names.manager_fact("npm"), Some("js.pm"));
 }
+
+/// forge.yaml's sections are the packs' (§5.1): the built-in ones validate as they did, a local
+/// pack's against its shape, and a pack cannot take forge.yaml's own key or, locally, a built-in
+/// pack's section.
+#[test]
+fn forge_yaml_sections_are_the_packs() {
+    let load = |forge_yaml: &str, extra: &[(&str, &str)]| {
+        let mut files = vec![("forge.yaml", forge_yaml)];
+        files.extend_from_slice(extra);
+        let r = repo(&files);
+        forge_packs::load_project_config(r.path())
+    };
+    let c = load(
+        "forge: \"0.6\"\npython:\n  untyped-packages: source\ndocker:\n  compose:\n    not-dependencies: [mock]\n",
+        &[],
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(
+        c.setting("python").unwrap()["untyped-packages"],
+        serde_json::json!("source")
+    );
+    assert_eq!(
+        c.setting("docker").unwrap()["compose"]["not-dependencies"],
+        serde_json::json!(["mock"])
+    );
+    for bad in [
+        "forge: \"0.6\"\npython:\n  untyped-packages: maybe\n",
+        "forge: \"0.6\"\npython:\n  other: 1\n",
+        "forge: \"0.6\"\ndocker:\n  compose:\n    not-dependencies: [\"\"]\n",
+        "forge: \"0.6\"\nnope: 1\n",
+    ] {
+        let e = load(bad, &[]).unwrap_err();
+        assert_eq!(e.kind, ErrorKind::Schema, "{bad}: {e:?}");
+    }
+    // a local pack's section
+    let acme = (
+        ".forge/packs/acme/pack.yaml",
+        "id: acme\ndescription: Ours.\nlevel: project\nsettings:\n  acme:\n    properties:\n      level: {type: integer}\n",
+    );
+    let c = load("forge: \"0.6\"\nacme:\n  level: 3\n", &[acme])
+        .unwrap()
+        .unwrap();
+    assert_eq!(c.setting("acme").unwrap()["level"], 3);
+    for bad in [
+        "forge: \"0.6\"\nacme:\n  level: high\n",
+        "forge: \"0.6\"\nacme:\n  other: 1\n",
+    ] {
+        let e = load(bad, &[acme]).unwrap_err();
+        assert!(e.message.contains("/acme"), "{bad}: {e:?}");
+    }
+    // a local pack cannot declare a built-in pack's section, nor forge.yaml's own keys
+    let e = error(&[(
+        "acme/pack.yaml",
+        "id: acme\ndescription: Ours.\nlevel: project\nsettings:\n  python:\n    properties: {x: {type: string}}\n",
+    )]);
+    assert!(e.message.contains("python pack's section"), "{e:?}");
+    let e = error(&[(
+        "acme/pack.yaml",
+        "id: acme\ndescription: Ours.\nlevel: project\nsettings:\n  files: {type: string}\n",
+    )]);
+    assert!(e.message.contains("own keys"), "{e:?}");
+}

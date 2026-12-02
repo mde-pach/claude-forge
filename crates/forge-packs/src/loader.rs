@@ -415,6 +415,11 @@ fn walk(
             ),
         ));
     }
+    for section in pack.settings.keys() {
+        if let Some(why) = crate::settings::refused(section, place.source == PackSource::Local) {
+            return Err(place.err(&pack_rel, ErrorKind::Schema, why));
+        }
+    }
     if let Some(parent) = parent.and_then(|p| out.packs.get(p))
         && pack.level != parent.level
     {

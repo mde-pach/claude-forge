@@ -23,6 +23,15 @@ context:
   - text: |
       The project's commands (its tests, its scripts) run with `uv run --isolated <command>`: it installs the project and its dev dependency group in a temporary environment and writes no lock file, so the project keeps no package manager it did not choose.
     when: {facts: {python.pm: pyproject}}
+# forge.yaml's `python:` section (§5.1): how the types engine takes the installed packages
+# without typing (§15.2).
+settings:
+  python:
+    properties:
+      untyped-packages:
+        type: string
+        description: '"any" or "source".'
+        enum: [any, source]
 extensions:
   - name: condor
     description: "Forge's pinned condor now and at the base: the Python code the change leaves unused, by kind and privacy."

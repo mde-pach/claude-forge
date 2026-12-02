@@ -429,6 +429,9 @@ pub struct Pack {
     /// pack. Built-in packs only.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub extensions: Vec<Extension>,
+    /// The forge.yaml sections it declares (§5.1), by name: each one's shape.
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub settings: IndexMap<String, crate::settings::Setting>,
     // ---- added by the loader (never in pack.yaml: the schema leaves them out)
     /// The pack's directory: below the built-in packs root, or relative to the repository.
     #[serde(default)]
@@ -1292,8 +1295,10 @@ pub struct RenderedPattern {
 }
 
 /// forge.yaml (`ProjectConfig`).
+// Its keys are its own, and the sections packs declare (`settings`, §5.1): those are kept as
+// written (`ProjectConfig::setting`); the schema it is checked against first holds them
+// (`crate::settings`), so no other key gets here.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
 #[schemars(title = "project", extend("$id" = "forge:project"))]
 pub struct ProjectConfig {
     #[schemars(pattern(r"^\d+\.\d+$"))]
@@ -1306,33 +1311,18 @@ pub struct ProjectConfig {
     #[schemars(extend("propertyNames" = {"pattern": "^[a-z][a-z0-9-]*$"}))]
     pub files: Option<IndexMap<String, RoleChange>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub python: Option<PythonConfig>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub docker: Option<DockerConfig>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub accept: Option<Vec<Accept>>,
+    /// The packs' sections, by name.
+    #[serde(flatten)]
+    #[schemars(skip)]
+    pub settings: IndexMap<String, serde_json::Value>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct DockerConfig {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub compose: Option<ComposeConfig>,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct ComposeConfig {
-    /// Compose services that run from an image but that no test depends on (a mock server
-    /// the developers browse, a log shipper): not third-party services to start with
-    /// Testcontainers.
-    #[serde(
-        rename = "not-dependencies",
-        default,
-        skip_serializing_if = "Option::is_none"
-    )]
-    #[schemars(inner(length(min = 1)))]
-    pub not_dependencies: Option<Vec<String>>,
+impl ProjectConfig {
+    /// A pack's section (`python`), as written.
+    pub fn setting(&self, section: &str) -> Option<&serde_json::Value> {
+        self.settings.get(section)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -1365,19 +1355,6 @@ pub struct RoleChange {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1), inner(length(min = 1)))]
     pub set: Option<Vec<String>>,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct PythonConfig {
-    /// "any" or "source".
-    #[serde(
-        rename = "untyped-packages",
-        default,
-        skip_serializing_if = "Option::is_none"
-    )]
-    #[schemars(extend("enum" = ["any", "source"]))]
-    pub untyped_packages: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]

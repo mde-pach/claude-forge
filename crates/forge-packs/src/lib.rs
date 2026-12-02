@@ -49,6 +49,7 @@ pub mod provision;
 pub mod reader;
 pub mod roles;
 pub mod schema;
+pub mod settings;
 pub mod table;
 pub mod tree;
 pub mod types_engine;
@@ -578,9 +579,15 @@ pub fn load_project_config(repo: &Path) -> Result<Option<ProjectConfig>, LoadErr
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(err(ErrorKind::Io, e.to_string())),
     };
-    let parsed = yaml::parse_strict(&text).map_err(|e| err(ErrorKind::Yaml, e.to_string()))?;
+    let mut parsed = yaml::parse_strict(&text).map_err(|e| err(ErrorKind::Yaml, e.to_string()))?;
+    // the sections local packs declare, checked against their shapes
+    let local =
+        settings::take_local(repo, &mut parsed.value).map_err(|e| err(ErrorKind::Schema, e))?;
     schema::validate(schema::Kind::Project, &parsed.value)
         .map_err(|e| err(ErrorKind::Schema, e))?;
+    if let Some(obj) = parsed.value.as_object_mut() {
+        obj.extend(local);
+    }
     let config: ProjectConfig = serde_json::from_value(parsed.value)
         .map_err(|e| err(ErrorKind::Schema, format!("invalid project: {e}")))?;
     for (i, a) in config.accept.iter().flatten().enumerate() {

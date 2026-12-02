@@ -797,6 +797,58 @@ fn ecosystem_code(packs: &Path, all: &[PathBuf]) {
     fs::write(out.join("ecosystem_code.rs"), src).expect("ecosystem_code.rs");
 }
 
+/// `$OUT_DIR/settings.rs`: `BUILTIN_SETTINGS`, the forge.yaml sections the built-in packs
+/// declare (`settings:` in pack.yaml, §5.1): (section, pack, its shape as JSON). A section two
+/// packs declare, or one of forge.yaml's own keys, fails the build.
+fn settings(packs: &Path, all: &[PathBuf]) {
+    const OWN: &[&str] = &["forge", "packs", "disable", "files", "accept"];
+    let mut files: Vec<&PathBuf> = all
+        .iter()
+        .filter(|p| p.file_name().is_some_and(|n| n == "pack.yaml"))
+        .collect();
+    files.sort();
+    let mut seen: Vec<(String, String)> = Vec::new();
+    let mut src = String::from("const BUILTIN_SETTINGS: &[(&str, &str, &str)] = &[\n");
+    for f in files {
+        let text = fs::read_to_string(f).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
+        if !text.lines().any(|l| l == "settings:") {
+            continue;
+        }
+        let pack = f
+            .parent()
+            .expect("dir")
+            .strip_prefix(packs)
+            .expect("below packs/")
+            .to_string_lossy()
+            .replace('\\', "/");
+        let doc = yaml::parse_strict(&text).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
+        let m = doc.value["settings"]
+            .as_object()
+            .unwrap_or_else(|| panic!("{}: settings is a map of sections", f.display()));
+        for (section, shape) in m {
+            assert!(
+                !OWN.contains(&section.as_str()),
+                "{}: settings: {section} is one of forge.yaml's own keys",
+                f.display()
+            );
+            if let Some((_, other)) = seen.iter().find(|(s, _)| s == section) {
+                panic!(
+                    "{}: settings: {section} is also the {other} pack's",
+                    f.display()
+                );
+            }
+            seen.push((section.clone(), pack.clone()));
+            src.push_str(&format!(
+                "    ({section:?}, {pack:?}, {:?}),\n",
+                shape.to_string()
+            ));
+        }
+    }
+    src.push_str("];\n");
+    let out = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
+    fs::write(out.join("settings.rs"), src).expect("settings.rs");
+}
+
 fn main() {
     let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
     let root = manifest.join("../..");
@@ -807,6 +859,7 @@ fn main() {
     extensions(&packs, &pack_files);
     languages(&packs, &pack_files);
     ecosystem_code(&packs, &pack_files);
+    settings(&packs, &pack_files);
     data_files(&packs);
     let inputs = [
         manifest.join("src"),

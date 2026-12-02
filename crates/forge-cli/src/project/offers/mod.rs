@@ -304,9 +304,7 @@ impl<'a> Env<'a> {
                 .ctx
                 .config
                 .as_ref()
-                .and_then(|c| c.docker.as_ref())
-                .and_then(|d| d.compose.as_ref())
-                .and_then(|c| c.not_dependencies.clone())
+                .map(forge_extensions::docker::compose::testcontainers::not_dependencies_of)
                 .unwrap_or_default();
             let data = Data::of(&self.ctx.base).unwrap_or_default();
             data.dependency_services(&self.ctx.base, &not)

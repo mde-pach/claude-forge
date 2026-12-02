@@ -56,8 +56,12 @@ pub fn untyped_as_any(root: &Path) -> bool {
     forge_packs::load_project_config(root)
         .ok()
         .flatten()
-        .and_then(|c| c.python)
-        .and_then(|p| p.untyped_packages)
+        .and_then(|c| {
+            c.setting("python")
+                .and_then(|p| p.get("untyped-packages"))
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+        })
         .is_none_or(|v| v != "source")
 }
 

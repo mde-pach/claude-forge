@@ -14,9 +14,21 @@ fn not_dependencies(root: &Path) -> Vec<String> {
     forge_packs::load_project_config(root)
         .ok()
         .flatten()
-        .and_then(|c| c.docker)
-        .and_then(|d| d.compose)
-        .and_then(|c| c.not_dependencies)
+        .map(|c| not_dependencies_of(&c))
+        .unwrap_or_default()
+}
+
+/// The docker/compose pack's setting `docker.compose.not-dependencies` of a forge.yaml.
+pub fn not_dependencies_of(config: &forge_packs::model::ProjectConfig) -> Vec<String> {
+    config
+        .setting("docker")
+        .and_then(|d| d.pointer("/compose/not-dependencies"))
+        .and_then(|v| v.as_array())
+        .map(|a| {
+            a.iter()
+                .filter_map(|x| x.as_str().map(str::to_owned))
+                .collect()
+        })
         .unwrap_or_default()
 }
 

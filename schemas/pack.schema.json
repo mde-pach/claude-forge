@@ -47,6 +47,13 @@
         "$ref": "#/$defs/Extension"
       },
       "description": "The pack's extensions (§6.4): builtins whose code ships with Forge and belongs to this\npack. Built-in packs only."
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Setting"
+      },
+      "description": "The forge.yaml sections it declares (§5.1), by name: each one's shape."
     }
   },
   "required": [
@@ -345,6 +352,52 @@
         "rules"
       ],
       "description": "An extension a pack declares (§6.4): a builtin (`forge_<name>`) whose code is the pack's, what\nit reads, and the rules that call it. A rule calls it only when its pack is the extension's,\nor a pack active wherever the rule's is (an ancestor, a pack it requires)."
+    },
+    "Setting": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/SettingType"
+        },
+        "enum": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The values it takes."
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Setting"
+          },
+          "description": "An object's keys (it takes no other)."
+        },
+        "items": {
+          "description": "An array's items.",
+          "$ref": "#/$defs/Setting"
+        },
+        "minLength": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "description": "A section's (or a key's) shape."
+    },
+    "SettingType": {
+      "type": "string",
+      "enum": [
+        "object",
+        "array",
+        "string",
+        "boolean",
+        "integer"
+      ]
     }
   }
 }

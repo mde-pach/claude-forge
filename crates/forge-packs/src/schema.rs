@@ -108,7 +108,19 @@ pub fn schema(kind: Kind) -> Value {
     let s = match kind {
         Kind::Pack => generate::<Pack>(),
         Kind::Rule => generate::<Rule>(),
-        Kind::Project => generate::<ProjectConfig>(),
+        Kind::Project => {
+            // forge.yaml's own keys, and the built-in packs' sections (§5.1)
+            let mut s = generate::<ProjectConfig>();
+            if let Some(obj) = s.as_object_mut() {
+                obj.shift_insert(1, "additionalProperties".into(), Value::Bool(false));
+                if let Some(Value::Object(props)) = obj.get_mut("properties") {
+                    for (section, _, shape) in crate::settings::builtin() {
+                        props.insert((*section).to_string(), shape.schema());
+                    }
+                }
+            }
+            s
+        }
         Kind::Capability => generate::<Capability>(),
         Kind::Role => generate::<Role>(),
         Kind::Offer => generate::<Offer>(),
