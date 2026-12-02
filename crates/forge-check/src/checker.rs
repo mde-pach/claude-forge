@@ -741,7 +741,7 @@ impl Checker {
                 Attribution::Changed => run.report.findings.extend(cap(
                     diagnostics::findings_of(&lines.join("\n"), &id, &self.root, &self.formats()),
                     15,
-                    &id,
+                    |x| self.accepted(x),
                 )),
                 Attribution::None => run
                     .report
@@ -1284,7 +1284,7 @@ impl Checker {
             return CheckResult::Fail(cap(
                 diagnostics::findings_of(&out, c.id(), &self.root, &self.formats()),
                 15,
-                c.id(),
+                |x| self.accepted(x),
             ));
         }
         let warn = c.target.fail_on_warnings == Some(true);
@@ -1327,7 +1327,7 @@ impl Checker {
                                 &self.formats(),
                             ),
                             15,
-                            c.id(),
+                            |x| self.accepted(x),
                         ));
                     }
                     _ => {}
@@ -1557,7 +1557,7 @@ impl Checker {
         CheckResult::Fail(cap(
             diagnostics::findings_of(&lines.join("\n"), c.id(), &self.root, &self.formats()),
             15,
-            c.id(),
+            |x| self.accepted(x),
         ))
     }
 
@@ -2010,11 +2010,17 @@ fn fix_linted_or_fixed(checks: &[Check<'_>], f: &str) -> bool {
         .any(|c| c.target.stage == Stage::Lint && c.target.fix_run.is_some() && c.scope.matches(f))
 }
 
-fn cap(mut f: Vec<Finding>, n: usize, rule: &str) -> Vec<Finding> {
+/// The first `n` findings; the count of the others said at the end of the last, never as a
+/// finding of its own about no file (which an accept of the file would not cover). The accepted
+/// findings are dropped first, so the count is of those left.
+fn cap(mut f: Vec<Finding>, n: usize, accepted: impl Fn(&Finding) -> bool) -> Vec<Finding> {
+    f.retain(|x| !accepted(x));
     if f.len() > n {
         let more = f.len() - n;
         f.truncate(n);
-        f.push(Finding::error(rule, format!("... and {more} more")));
+        if let Some(last) = f.last_mut() {
+            last.message.push_str(&format!("\n... and {more} more"));
+        }
     }
     f
 }
@@ -2036,6 +2042,23 @@ fn dedupe_notes(notes: &mut Vec<Note>) {
 
 #[cfg(test)]
 mod tests {
+    use forge_core::Finding;
+
+    /// The findings past the cap are counted at the end of the last one kept, not as a finding
+    /// about no file; the accepted ones are dropped first (an accept of the file clears them all).
+    #[test]
+    fn the_count_past_the_cap_is_the_last_findings() {
+        let found: Vec<Finding> = (0..20)
+            .map(|i| Finding::error("supply-chain/vuln-audit", format!("vuln {i}")).at("bun.lock", None))
+            .collect();
+        let capped = super::cap(found.clone(), 15, |_| false);
+        assert_eq!(capped.len(), 15);
+        assert!(capped.iter().all(|f| f.path.as_deref() == Some("bun.lock")));
+        assert_eq!(capped[14].message, "vuln 14\n... and 5 more");
+        let accepted = |f: &Finding| f.path.as_deref() == Some("bun.lock");
+        assert!(super::cap(found, 15, accepted).is_empty());
+    }
+
     // ruff's `--show-fixes` summary, read by its adapter's `diagnostics.fixes`
     #[test]
     fn ruff_fix_summary() {

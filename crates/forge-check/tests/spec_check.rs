@@ -572,7 +572,7 @@ fn an_uninstalled_declared_dependency_is_a_note() {
 }
 
 /// A failure that names no location is shown under the stage's header with an excerpt; more
-/// than 15 attributed findings are capped with a count.
+/// than 15 attributed findings are capped, the count said at the end of the last one kept.
 #[test]
 fn failure_text_and_caps() {
     let d = repo(&[("a.py", "")]);
@@ -588,8 +588,23 @@ fn failure_text_and_caps() {
     )
     .check(Mode::Changed, &stop())
     .unwrap();
-    assert_eq!(o.report.findings.len(), 16);
-    assert_eq!(o.report.findings[15].message, "... and 5 more");
+    // the count at the end of the last one kept, at its file: an accept of the file covers it
+    assert_eq!(o.report.findings.len(), 15);
+    assert_eq!(o.report.findings[14].message, "error E15\n... and 5 more");
+    assert_eq!(o.report.findings[14].path.as_deref(), Some("a.py"));
+    // accepted for the file: every one, the count with them
+    let mut c = checker(
+        d.path(),
+        vec![check_rule(
+            "acme/lint",
+            "lint",
+            "i=1; while [ $i -le 20 ]; do echo \"a.py:$i:1: error E$i\"; i=$((i+1)); done; exit 1",
+        )],
+    );
+    c.accept = vec![accept(serde_json::json!({"rule": "acme/lint", "file": "a.py", "reason": "r"}))];
+    let o = c.check(Mode::Changed, &stop()).unwrap();
+    assert!(o.report.findings.is_empty(), "{:?}", o.report.findings);
+    assert_ne!(o.status, Status::Fail);
     let o = checker(
         d.path(),
         vec![check_rule(

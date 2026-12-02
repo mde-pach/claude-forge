@@ -594,7 +594,10 @@ pub fn is_error_diagnostic(line: &str, f: &Formats) -> bool {
 }
 
 /// A run's output as findings of `rule`: a line naming a location is a finding there, a line
-/// starting with whitespace continues the previous one, any other line is a finding of its own.
+/// starting with whitespace continues the previous one, and so does any other line once a
+/// finding names a location (a trailer: a tool's summary, the hint said after a ratchet's
+/// findings), so it is never a finding of its own about no file, which an accept of the file
+/// would not cover; before any, such a line is a finding of its own (a failure naming no file).
 pub fn findings_of(output: &str, rule: &str, root: &Path, f: &Formats) -> Vec<Finding> {
     let mut out: Vec<Finding> = Vec::new();
     for l in output.lines() {
@@ -602,7 +605,8 @@ pub fn findings_of(output: &str, rule: &str, root: &Path, f: &Formats) -> Vec<Fi
         if l.trim().is_empty() {
             continue;
         }
-        if l.starts_with(char::is_whitespace)
+        let trailer = out.iter().any(|x| x.path.is_some()) && parse_location(&l, f).is_none();
+        if (l.starts_with(char::is_whitespace) || trailer)
             && let Some(last) = out.last_mut()
         {
             last.message.push('\n');
@@ -622,6 +626,25 @@ pub fn findings_of(output: &str, rule: &str, root: &Path, f: &Formats) -> Vec<Fi
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A line naming no file after the findings (the ratchet's hint, a summary) is part of the
+    /// last finding, not a finding about no file; before any finding names one, it stands alone.
+    #[test]
+    fn a_trailer_belongs_to_the_last_finding() {
+        let root = Path::new("/r");
+        let f = Formats::builtin();
+        let out = "pyproject.toml:0 addopts loses --strict-markers\npyproject.toml:0 timeout raised\nRestore it, or ask the user to accept this change.\n";
+        let found = findings_of(out, "python/config-ratchet", root, &f);
+        assert_eq!(found.len(), 2, "{found:?}");
+        assert!(found.iter().all(|x| x.path.as_deref() == Some("pyproject.toml")));
+        assert_eq!(
+            found[1].message,
+            "timeout raised\nRestore it, or ask the user to accept this change."
+        );
+        let found = findings_of("config error\nsee the docs\n", "r", root, &f);
+        assert_eq!(found.len(), 2);
+        assert!(found.iter().all(|x| x.path.is_none()));
+    }
 
     #[test]
     fn attributes_by_file() {
