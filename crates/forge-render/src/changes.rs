@@ -99,8 +99,9 @@ pub fn is_owned_path(level: Level, p: &str) -> bool {
         && (p
             .strip_prefix(".claude/rules/forge-")
             .is_some_and(|rest| rest.ends_with(".md") && !rest.contains('/'))
-            || p == forge_core::serena::PROJECT_FILE
-            || p == forge_core::serena::GITIGNORE_FILE)
+            || forge_packs::mcp::servers()
+                .iter()
+                .any(|s| s.mcp.files.contains_key(p)))
 }
 
 fn inside(base: &Path, level: Level, p: &str) -> bool {

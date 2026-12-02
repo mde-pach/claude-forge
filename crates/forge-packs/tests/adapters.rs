@@ -289,6 +289,73 @@ fn a_provision_section_is_checked() {
     .unwrap();
 }
 
+/// §17.8: an MCP server is a built-in adapter's: a local adapter with an `mcp` section, a copy
+/// of Serena's included, is refused, and the servers stay the build's.
+#[test]
+fn only_a_built_in_adapter_sets_up_an_mcp_server() {
+    let builtin = builtin_index().iter().find(|b| b.tool == "serena").unwrap();
+    assert_eq!(builtin.mcp_server, Some("serena"));
+    let text = std::str::from_utf8(forge_packs::builtin_file(builtin.path).unwrap()).unwrap();
+    let mcp = &text[text.find("\nmcp:\n").unwrap()..];
+    let local = format!(
+        "tool: \"acme\"\nprovision:\n  version: \"1.0.0\"\n  package: {{from: pypi, name: acme}}\n{mcp}"
+    );
+    for text in [text.to_string(), local] {
+        let file = if text.contains("tool: \"acme\"") {
+            ".forge/adapters/acme.yaml"
+        } else {
+            ".forge/adapters/serena.yaml"
+        };
+        let e = adapters(&[(file, text.as_str())]).unwrap_err();
+        assert_eq!(e.kind, ErrorKind::Schema, "{e}");
+        assert!(e.message.contains("has an mcp section"), "{e}");
+    }
+    assert!(forge_packs::mcp::servers().iter().all(|s| s.tool != "acme"));
+}
+
+/// §17.8: an `mcp` section's own checks.
+#[test]
+fn an_mcp_section_is_checked() {
+    let base = |tools: &str, extra: &str| {
+        format!(
+            "tool: \"acme\"\nprovision:\n  version: \"1.0.0\"\n  package: {{from: pypi, name: acme}}\nmcp:\n  server: acme\n  label: Acme\n  languages: [{{id: py, pack: python, exts: [py], provider: server}}]\n  start: {{args: [serve, \"{{project}}\"], project: [--root, \"{{root}}\"], without_forge: [acme]}}\n  paths: [path]\n  tools: {tools}\n{extra}"
+        )
+    };
+    forge_packs::adapter::parse(&base("{read: [look], edit: [write]}", ""), "acme.yaml").unwrap();
+    for (text, why) in [
+        (
+            base("{read: [look], edit: [look]}", ""),
+            "both read and edit",
+        ),
+        (
+            base("{read: [look]}", "  edits: {look: insert}\n"),
+            "is not an edit tool",
+        ),
+        (
+            base("{read: [look]}", "").replace("  paths: [path]\n", ""),
+            "need `paths`",
+        ),
+        (
+            base("{read: [look]}", "").replace("[serve, \"{project}\"]", "[serve]"),
+            "no {project}",
+        ),
+        (
+            base("{read: [look]}", "").replace("pack: python, ", ""),
+            "no pack and no files",
+        ),
+        (
+            base("{read: [look]}", "").replace(
+                "  package: {from: pypi, name: acme}\n",
+                "  release: {url: \"https://e.com/\", assets: {}}\n",
+            ),
+            "a package Forge provisions",
+        ),
+    ] {
+        let e = forge_packs::adapter::parse(&text, "acme.yaml").unwrap_err();
+        assert!(e.message.contains(why), "{why}: {e}");
+    }
+}
+
 const RULE_TOOL: &str = "id: local/acme-code\ndescription: Acme code.\nscope: {language: python}\nenforce:\n  - target: tool\n    tool: acme\n    expects: A1\n    snippet: \"[tool.acme] select = [\\\"A1\\\"]\"\n";
 
 /// A tool target names an adapter that audits: a pack's or the project's.

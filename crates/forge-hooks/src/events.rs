@@ -253,13 +253,13 @@ pub fn prompt(rt: &Runtime, input: &HookInput) -> Output {
 /// The files the tool call changed (repository-relative), for the edit-time checks.
 fn changed_files(rt: &Runtime, input: &HookInput, p: &Project) -> Vec<String> {
     let cwd = rt.cwd(input);
-    if let Some(rel) = serena_edit(input) {
+    if let Some(rel) = mcp_edit(input) {
         // its pending tests were approved: it ran
         if let Some(rel) = rel.and_then(|f| p.rel(&p.root.join(f).to_string_lossy(), &cwd)) {
             testedit::post(p, input, &rel);
         }
     }
-    let tool = if serena_edit(input).is_some() {
+    let tool = if mcp_edit(input).is_some() {
         "Bash"
     } else {
         input.tool()
@@ -335,14 +335,13 @@ fn written_paths(rt: &Runtime, input: &HookInput) -> Vec<PathBuf> {
     }
 }
 
-/// A Serena tool that edits (§17.8): checked like a Bash command, from the snapshot taken before
-/// it; with the one file it names, if any.
-fn serena_edit(input: &HookInput) -> Option<Option<&str>> {
-    use forge_core::serena::{Kind, tool_of};
-    use forge_packs::serena::kind;
-    let tool = tool_of(input.tool())?;
-    match kind(tool) {
-        Kind::Edit => Some(input.input_str("relative_path")),
+/// An MCP server's tool that edits (§17.8): checked like a Bash command, from the snapshot taken
+/// before it; with the one file it names, if any.
+fn mcp_edit(input: &HookInput) -> Option<Option<&str>> {
+    use forge_packs::mcp::{Kind, tool_of};
+    let (server, tool) = tool_of(input.tool())?;
+    match server.mcp.kind(tool) {
+        Kind::Edit => Some(server.mcp.path_arg().and_then(|k| input.input_str(k))),
         Kind::MultiEdit => Some(None),
         _ => None,
     }
@@ -627,7 +626,7 @@ pub fn typecheck(rt: &Runtime, input: &HookInput) -> Output {
         return Output::silent();
     }
     let cwd = rt.cwd(input);
-    let files: Vec<String> = if input.tool() == "Bash" || serena_edit(input).is_some() {
+    let files: Vec<String> = if input.tool() == "Bash" || mcp_edit(input).is_some() {
         let Some(key) = input.tool_key() else {
             return Output::silent();
         };

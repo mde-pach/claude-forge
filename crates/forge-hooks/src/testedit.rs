@@ -9,6 +9,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use forge_packs::mcp::{Effect, Mcp, Replace};
 use serde_json::Value;
 
 use crate::input::HookInput;
@@ -28,62 +29,63 @@ pub fn pre(rt: &Runtime, input: &HookInput, cwd: &Path) -> Output {
     })
 }
 
-/// A Serena edit of one file (`relative_path`, from the project root): its tests after the edit,
-/// when they can be known before it runs. A symbol edit of a test changes or removes that test;
-/// an insertion around a symbol changes none. When they cannot be known (a pattern Forge cannot
-/// read), the Stop check still reports each test changed without approval.
-pub fn pre_serena(rt: &Runtime, input: &HookInput, cwd: &Path, tool: &str) -> Output {
+/// An MCP server's edit of one file (its path argument, from the project root): its tests after
+/// the edit, when they can be known before it runs, by what the server's data says the tool does
+/// (`edits`): a symbol edit of a test changes or removes that test; an insertion around a symbol
+/// changes none. When they cannot be known (a pattern Forge cannot read, a tool without an
+/// effect), the Stop check still reports each test changed without approval.
+pub fn pre_mcp(rt: &Runtime, input: &HookInput, cwd: &Path, server: &Mcp, tool: &str) -> Output {
     let Some(p) = rt.project(input) else {
         return Output::silent();
     };
-    let Some(file) = input
-        .input_str("relative_path")
+    let Some(file) = server
+        .path_arg()
+        .and_then(|k| input.input_str(k))
         .and_then(|f| p.rel(&p.root.join(f).to_string_lossy(), cwd))
     else {
         return Output::silent();
     };
-    decide(rt, input, cwd, &p, &file, |before, blocks| {
-        let then = blocks(before);
-        let symbol = || {
-            input
-                .input_str("name_path")
-                .or_else(|| input.input_str("name_path_pattern"))
-                .map(|n| n.trim_matches('/').replace('/', " > "))
-        };
-        match tool {
-            "replace_content" => replace_content(input, before).map(|after| blocks(&after)),
-            "create_text_file" => input.input_str("content").map(blocks),
-            "replace_symbol_body" => {
-                let key = symbol()?;
-                let mut now = then.clone();
-                let body = blocks(input.input_str("body")?);
-                match body.into_values().next() {
-                    Some(print) if now.contains_key(&key) => {
-                        now.insert(key, print);
-                    }
-                    _ => {
-                        now.remove(&key);
-                    }
+    let effect = server.edits.get(tool);
+    decide(rt, input, cwd, &p, &file, |before, blocks| match effect? {
+        Effect::Replace(r) => replace(input, r, before).map(|after| blocks(&after)),
+        Effect::Write(key) => input.input_str(key).map(blocks),
+        Effect::Body(b) => {
+            let key = b
+                .symbol
+                .iter()
+                .find_map(|k| input.input_str(k))
+                .map(|n| n.trim_matches(b.separator).replace(b.separator, " > "))?;
+            let mut now = blocks(before);
+            let body = blocks(input.input_str(&b.text)?);
+            match body.into_values().next() {
+                Some(print) if now.contains_key(&key) => {
+                    now.insert(key, print);
                 }
-                Some(now)
+                _ => {
+                    now.remove(&key);
+                }
             }
-            "insert_before_symbol" | "insert_after_symbol" => Some(then),
-            _ => None,
+            Some(now)
         }
+        Effect::Insert => Some(blocks(before)),
     })
 }
 
-/// `replace_content`'s result on `before`: `needle` replaced by `repl`, literally or as a regular
-/// expression, once (Serena refuses several matches unless `allow_multiple_occurrences`).
-fn replace_content(input: &HookInput, before: &str) -> Option<String> {
-    let needle = input.input_str("needle")?;
-    let repl = input.input_str("repl")?;
-    let many = input
-        .tool_input
-        .get("allow_multiple_occurrences")
-        .and_then(Value::as_bool)
-        == Some(true);
-    if input.input_str("mode") == Some("regex") {
+/// A replacing edit's result on `before`: its text replaced, literally or as a regular
+/// expression, once unless the call allows several matches (the server refuses several
+/// otherwise).
+fn replace(input: &HookInput, r: &Replace, before: &str) -> Option<String> {
+    let needle = input.input_str(&r.find)?;
+    let repl = input.input_str(&r.with)?;
+    let many = r
+        .all
+        .as_ref()
+        .is_some_and(|k| input.tool_input.get(k).and_then(Value::as_bool) == Some(true));
+    let regex = !r.regex.is_empty()
+        && r.regex
+            .iter()
+            .all(|(k, v)| input.input_str(k) == Some(v.as_str()));
+    if regex {
         let re = regex::Regex::new(&format!("(?ms){needle}")).ok()?;
         let n = re.find_iter(before).count();
         if n == 0 || (n > 1 && !many) {

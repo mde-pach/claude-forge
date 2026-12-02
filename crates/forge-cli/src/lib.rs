@@ -56,10 +56,10 @@ enum Command {
     /// Starts one of Forge's MCP servers (what the project's `.mcp.json` runs).
     #[command(hide = true)]
     Mcp {
-        /// The server (`serena`).
+        /// The server (a pack's, `serena`).
         server: String,
     },
-    /// Forge's language-server hub for this repository (what Serena starts as its server).
+    /// Forge's language-server hub for this repository (what an MCP server, Serena, starts as its server).
     #[command(hide = true)]
     Lsp {
         /// The language (`python_ty`).

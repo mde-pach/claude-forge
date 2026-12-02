@@ -105,9 +105,14 @@ fn wildcard(pattern: &str, name: &str) -> bool {
     rest.len() >= last.len() && rest.ends_with(last)
 }
 
-/// The file a tool call names.
+/// The file a tool call names (an MCP server's tool: by its `paths` arguments).
 fn named_file(input: &HookInput) -> Option<&str> {
-    ["file_path", "notebook_path", "relative_path", "path"]
+    if let Some((server, _)) = forge_packs::mcp::tool_of(input.tool())
+        && let Some(p) = server.mcp.paths.iter().find_map(|k| input.input_str(k))
+    {
+        return Some(p);
+    }
+    ["file_path", "notebook_path", "path"]
         .iter()
         .find_map(|k| input.input_str(k))
 }

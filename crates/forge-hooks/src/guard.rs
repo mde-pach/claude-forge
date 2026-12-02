@@ -14,7 +14,7 @@ use crate::review::{self, Ask};
 use crate::rules::{self, HookCache};
 use crate::snapshot::BashSnapshots;
 use crate::{INTERNAL_REASON, Output, RUN_REASON, Runtime, pre_decision, testedit};
-use forge_core::serena;
+use forge_packs::mcp::{self, Kind};
 
 pub fn pre_tool_use(rt: &Runtime, input: &HookInput, user: bool) -> Output {
     let cwd = rt.cwd(input);
@@ -74,8 +74,8 @@ pub fn pre_tool_use(rt: &Runtime, input: &HookInput, user: bool) -> Output {
     if let Some(out) = file_rule(rt, input, &cwd, user, rules) {
         return out;
     }
-    if let Some(st) = serena::tool_of(tool) {
-        return serena_call(rt, input, &cwd, st, user, mine, checks);
+    if let Some((server, st)) = mcp::tool_of(tool) {
+        return mcp_call(rt, input, &cwd, &server.mcp, st, user, mine, checks);
     }
     match (tool, parsed) {
         ("Bash", Some(parsed)) => {
@@ -86,31 +86,33 @@ pub fn pre_tool_use(rt: &Runtime, input: &HookInput, user: bool) -> Output {
     }
 }
 
-/// A Serena tool (§17.8), under the rules of the built-in tool it stands next to: its shell and
-/// configuration refused; an edit of one file gets the test-edit ask; every edit, the working tree
-/// snapshotted before it (`snapshot`), for the checks after it, as for a Bash command.
-fn serena_call(
+/// A pack's MCP server's tool (§17.8), under the rules of the built-in tool it stands next to:
+/// the refused ones refused; an edit of one file gets the test-edit ask; every edit, the working
+/// tree snapshotted before it (`snapshot`), for the checks after it, as for a Bash command.
+#[allow(clippy::too_many_arguments)]
+fn mcp_call(
     rt: &Runtime,
     input: &HookInput,
     cwd: &Path,
+    server: &mcp::Mcp,
     tool: &str,
     user: bool,
     mine: bool,
     snapshot: bool,
 ) -> Output {
-    let kind = forge_packs::serena::kind(tool);
-    if let Some(reason) = forge_packs::serena::refusal(kind) {
-        return pre_decision("deny", reason);
+    let kind = server.kind(tool);
+    if kind == Kind::Refused {
+        return pre_decision("deny", server.refusal(tool).unwrap_or_default());
     }
     match kind {
-        serena::Kind::Edit | serena::Kind::MultiEdit => {}
+        Kind::Edit | Kind::MultiEdit => {}
         _ => return Output::silent(),
     }
     if user || mine {
         return Output::silent();
     }
-    let answer = if kind == serena::Kind::Edit {
-        testedit::pre_serena(rt, input, cwd, tool)
+    let answer = if kind == Kind::Edit {
+        testedit::pre_mcp(rt, input, cwd, server, tool)
     } else {
         Output::silent()
     };
@@ -211,17 +213,17 @@ fn bash<'c>(
 }
 
 /// The file tool a call stands for and the path it names, for the permission targets the hook
-/// decides: the built-in file tools, and Serena's reads and edits of one file (their path relative
-/// to the project root).
+/// decides: the built-in file tools, and the MCP servers' reads and edits of one file (their path
+/// relative to the project root).
 pub(crate) fn file_call(input: &HookInput, cwd: &Path) -> Option<(&'static str, PathBuf)> {
-    if let Some(tool) = serena::tool_of(input.tool()) {
-        let as_tool = match forge_packs::serena::kind(tool) {
-            serena::Kind::Read => "Read",
-            serena::Kind::Edit => "Edit",
+    if let Some((server, tool)) = mcp::tool_of(input.tool()) {
+        let as_tool = match server.mcp.kind(tool) {
+            Kind::Read => "Read",
+            Kind::Edit => "Edit",
             _ => return None,
         };
         let root = git_root(cwd).unwrap_or_else(|| cwd.to_path_buf());
-        let p = input.input_str("relative_path")?;
+        let p = input.input_str(server.mcp.path_arg()?)?;
         return Some((as_tool, root.join(p)));
     }
     let (tool, key) = match input.tool() {
@@ -448,11 +450,13 @@ fn names_internal(rt: &Runtime, input: &HookInput, cwd: &Path, parsed: Option<&P
     };
     // a call that changes the file it names
     let changes = |s: &str, base: &Path| internal(s, base) || lock(s, base);
-    if let Some(tool) = serena::tool_of(input.tool()) {
-        // Serena's paths are relative to the project root
+    if let Some((server, tool)) = mcp::tool_of(input.tool()) {
+        // an MCP server's paths are relative to the project root
         let root = git_root(cwd).unwrap_or_else(|| cwd.to_path_buf());
-        let reads = forge_packs::serena::kind(tool) == serena::Kind::Read;
-        return ["relative_path", "file_path"]
+        let reads = server.mcp.kind(tool) == Kind::Read;
+        return server
+            .mcp
+            .paths
             .iter()
             .filter_map(|k| input.input_str(k))
             .any(|p| {

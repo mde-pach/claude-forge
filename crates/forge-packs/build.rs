@@ -119,6 +119,7 @@ fn adapters(packs: &Path, all: &[PathBuf]) {
     files.sort_by_key(|f| f.file_name().map(|n| n.to_owned()));
     let mut src = String::from("const BUILTIN_ADAPTERS: &[BuiltinAdapter] = &[\n");
     let mut seen: Vec<(String, PathBuf)> = Vec::new();
+    let mut servers: Vec<(String, String)> = Vec::new();
     for f in files {
         let text = fs::read_to_string(f).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
         let tool =
@@ -162,11 +163,37 @@ fn adapters(packs: &Path, all: &[PathBuf]) {
             let doc = yaml::parse_strict(&text).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
             doc.value["diagnostics"].to_string()
         });
+        // its `mcp` as JSON, and the server's name: the hooks tell a server's tools apart, and
+        // read the section, without parsing the adapter
+        let (mcp_server, mcp) = if text.lines().any(|l| l == "mcp:") {
+            let doc = yaml::parse_strict(&text).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
+            let m = &doc.value["mcp"];
+            let server = m["server"]
+                .as_str()
+                .unwrap_or_else(|| panic!("{}: mcp: server is a string", f.display()))
+                .to_string();
+            if let Some((t, _)) = servers.iter().find(|(_, s)| *s == server) {
+                panic!("{}: MCP server {server} is also {t}'s", f.display());
+            }
+            servers.push((tool.clone(), server.clone()));
+            (Some(server), Some(m.to_string()))
+        } else {
+            (None, None)
+        };
         src.push_str(&format!(
-            "    BuiltinAdapter {{ tool: {tool:?}, path: {rel:?}, direct: {direct:?}, runner: {runner:?}, named: {named:?}, run_by: &{run_by:?}, adapted: {adapted}, audit: {audit}, types_engine: {types_engine:?}, own_config: {own_config}, session_path: {session_path}, pick: {pick}, is_tool: {is_tool}, diagnostics: {diagnostics:?} }},\n"
+            "    BuiltinAdapter {{ tool: {tool:?}, path: {rel:?}, direct: {direct:?}, runner: {runner:?}, named: {named:?}, run_by: &{run_by:?}, adapted: {adapted}, audit: {audit}, types_engine: {types_engine:?}, own_config: {own_config}, session_path: {session_path}, pick: {pick}, is_tool: {is_tool}, diagnostics: {diagnostics:?}, mcp_server: {mcp_server:?}, mcp: {mcp:?} }},\n"
         ));
     }
     src.push_str("];\n");
+    // the hooks' matchers name the servers' tools (`|mcp__<server>__.*` each): a literal, for
+    // the constant matchers' `concat!`
+    let matchers: String = servers
+        .iter()
+        .map(|(_, s)| format!("|mcp__{s}__.*"))
+        .collect();
+    src.push_str(&format!(
+        "/// The built-in MCP servers' tools as hook matchers: `|mcp__<server>__.*` each.\n#[macro_export]\nmacro_rules! mcp_tool_matchers {{ () => {{ {matchers:?} }}; }}\n"
+    ));
     let out = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
     fs::write(out.join("adapters.rs"), src).expect("adapters.rs");
     commands(&seen);

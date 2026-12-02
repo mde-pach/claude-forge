@@ -251,6 +251,18 @@
         }
       ],
       "description": "Where Forge's pinned copy comes from (§17): a built-in adapter's only."
+    },
+    "mcp": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Mcp"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The tool is an MCP server every session of a project gets (§17.8): a built-in adapter's\nonly, with its `provision`.",
+      "default": null
     }
   },
   "required": [
@@ -2660,6 +2672,522 @@
         "name",
         "version"
       ]
+    },
+    "Mcp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "server": {
+          "type": "string",
+          "description": "Its name in `.mcp.json`; Claude Code names its tools `mcp__<server>__<tool>`.",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "label": {
+          "type": "string",
+          "description": "How it is named to the person (`Serena`)."
+        },
+        "languages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/McpLanguage"
+          },
+          "description": "The languages it serves, the first whose condition holds for each `id`: the project gets\nthe server where it has one of them."
+        },
+        "files": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Its files in the repository, by path, as templates: `{name}` is the repository directory's\nname (a YAML double-quoted string), `{languages}` (alone on its line) the project's\nlanguages' ids, one `- <id>` line each. A file holding `{languages}` is the one the\nlauncher reads the project's languages back from.",
+          "default": {}
+        },
+        "start": {
+          "$ref": "#/$defs/Start"
+        },
+        "home": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Home"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its home in Forge's cache (`<cache>/<tool>/home`), shared by every repository.",
+          "default": null
+        },
+        "index": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "`forge apply`: the arguments of its index of the project (`{root}`: the repository root);\nnone, no index.",
+          "default": []
+        },
+        "probe": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "`forge apply`: the tool asked about one source file of each language (named by its first\n`paths` argument), so a session never starts with a language it cannot serve.",
+          "default": null
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The arguments naming a file, relative to the repository root; the first is the file an\nedit or a read names.",
+          "default": []
+        },
+        "tools": {
+          "$ref": "#/$defs/Tools"
+        },
+        "edits": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Effect"
+          },
+          "description": "What each `edit` tool does to its file, for the test-edit ask before it runs (§9.4); an\nedit tool not here has its tests checked after it only.",
+          "default": {}
+        },
+        "conflicts": {
+          "$ref": "#/$defs/Conflicts",
+          "description": "What turns off where Forge sets it up.",
+          "default": {
+            "plugins": []
+          }
+        }
+      },
+      "required": [
+        "server",
+        "label",
+        "languages",
+        "start",
+        "tools"
+      ],
+      "description": "The section, as an adapter file writes it."
+    },
+    "McpLanguage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The server's name for it."
+        },
+        "pack": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The project has it when this pack is active…"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "… or when one of these files (globs) is at the repository root."
+        },
+        "exts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Its source files' extensions (the probe asks about one of them)."
+        },
+        "version": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VersionIf"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "And when the project's version of a package is in a range."
+        },
+        "provider": {
+          "$ref": "#/$defs/Provider"
+        }
+      },
+      "required": [
+        "id",
+        "exts",
+        "provider"
+      ],
+      "description": "A language the server serves."
+    },
+    "VersionIf": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ecosystem": {
+          "type": "string",
+          "description": "The ecosystem id (`npm`)."
+        },
+        "package": {
+          "type": "string"
+        },
+        "min": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "max": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "absent": {
+          "type": "boolean",
+          "description": "Whether it holds when the project has no version of the package."
+        }
+      },
+      "required": [
+        "ecosystem",
+        "package"
+      ],
+      "description": "The project's version of a package (the installed one, the ecosystem's `installed`, else\nthe one its manifest declares) by its major number."
+    },
+    "Provider": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ProviderName",
+          "description": "`server`: the MCP server runs its own."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "forge": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "forge"
+          ],
+          "description": "Forge's hub runs it (`claude-forge lsp <language>`), shared by every session of the\nrepository; these pinned tools of Forge's are installed for it."
+        }
+      ],
+      "description": "Who provides a language's server."
+    },
+    "ProviderName": {
+      "type": "string",
+      "enum": [
+        "server"
+      ]
+    },
+    "Start": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Its arguments; the word `{project}` is `project` (Forge's launcher) or `from_cwd`."
+        },
+        "project": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The arguments naming the project for Forge's launcher (`{root}`: the repository root).",
+          "default": []
+        },
+        "from_cwd": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The arguments naming the project where `.mcp.json` starts it without Forge, in the\ndirectory Claude Code started in.",
+          "default": []
+        },
+        "without_forge": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The command running the pinned copy without Forge (a teammate's clone): `{runtime}` is\nthe runtime Forge's installer installs it on, `{package}`, `{version}`, `{tool}` its pin."
+        }
+      },
+      "required": [
+        "args",
+        "without_forge"
+      ],
+      "description": "How it starts."
+    },
+    "Home": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "variable": {
+          "type": "string",
+          "description": "The environment variable naming it to the server."
+        },
+        "settings": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HomeSettings"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A YAML settings file in it whose one top-level key Forge writes, the rest as it is.",
+          "default": null
+        }
+      },
+      "required": [
+        "variable"
+      ],
+      "description": "Its home in Forge's cache."
+    },
+    "HomeSettings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string",
+          "description": "The key: an entry per language of the project whose server Forge provides."
+        },
+        "entry": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "The language's entry, as keys and values; the value `{command}` is the server's command\n(`[<claude-forge>, \"lsp\", \"<language>\"]`)."
+        },
+        "required": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Top-level keys the file must have (added before the rest when it does not).",
+          "default": {}
+        }
+      },
+      "required": [
+        "file",
+        "key",
+        "entry"
+      ]
+    },
+    "Tools": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "read": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Reads or navigates (as Read, Grep, Glob): the internals refusal on the file it names.",
+          "default": []
+        },
+        "edit": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Edits the one file it names (as Edit and Write): the test-edit ask before, the checks\nafter.",
+          "default": []
+        },
+        "own": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The server's own state (its notes, its instructions): nothing more.",
+          "default": []
+        },
+        "refused": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Refused"
+          },
+          "description": "Refused, with what the agent reads.",
+          "default": []
+        },
+        "other": {
+          "$ref": "#/$defs/OtherKind",
+          "description": "A tool not listed (a newer server).",
+          "default": "multi-edit"
+        }
+      },
+      "description": "What each of its tools is under Forge's rules (§8.6, §9.3, §9.4), as the built-in tool it\nstands next to."
+    },
+    "Refused": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tools": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "says": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "tools",
+        "says"
+      ]
+    },
+    "OtherKind": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "read",
+            "own"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "multi-edit",
+          "description": "May edit any number of files (as a Bash command that edits)."
+        }
+      ],
+      "description": "What a tool the section does not list is taken as."
+    },
+    "Effect": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "replace": {
+              "$ref": "#/$defs/Replace"
+            }
+          },
+          "required": [
+            "replace"
+          ],
+          "additionalProperties": false,
+          "description": "Replaces a text in it."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "write": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "write"
+          ],
+          "additionalProperties": false,
+          "description": "Writes it whole: the argument holding its text."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "body": {
+              "$ref": "#/$defs/Body"
+            }
+          },
+          "required": [
+            "body"
+          ],
+          "additionalProperties": false,
+          "description": "Replaces a symbol's body."
+        },
+        {
+          "type": "string",
+          "const": "insert",
+          "description": "Inserts beside a symbol: no test changes."
+        }
+      ],
+      "description": "What an edit tool does to the file it names, from its arguments."
+    },
+    "Replace": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "find": {
+          "type": "string",
+          "description": "The argument holding the text replaced."
+        },
+        "with": {
+          "type": "string",
+          "description": "The argument holding its replacement."
+        },
+        "regex": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The text is a regular expression (multi-line, `.` matching newlines) when these\narguments have these values.",
+          "default": {}
+        },
+        "all": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The boolean argument allowing several matches (else a text matching more than once is\nrefused by the server, and no test is known).",
+          "default": null
+        }
+      },
+      "required": [
+        "find",
+        "with"
+      ]
+    },
+    "Body": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "symbol": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The arguments naming the symbol, the first present."
+        },
+        "separator": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1,
+          "description": "The separator of its path's names (`Class/method`)."
+        },
+        "text": {
+          "type": "string",
+          "description": "The argument holding the new body."
+        }
+      },
+      "required": [
+        "symbol",
+        "separator",
+        "text"
+      ]
+    },
+    "Conflicts": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "plugins": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Claude Code plugins (`<name>@<marketplace>` in the person's settings) giving the agent a\nsecond copy of the server: turned off for the project.",
+          "default": []
+        }
+      },
+      "description": "What turns off where Forge sets the server up."
     }
   }
 }

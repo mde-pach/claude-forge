@@ -167,7 +167,7 @@ pub fn apply(flags: &Flags, probe: &dyn ToolProbe) -> Result<u8, Error> {
     }
     if ctx.level == Level::Project {
         provision(&ctx);
-        serena_ready(&ctx)?;
+        mcp_ready(&ctx)?;
     }
     offers::ask(&ctx, flags)?;
     for o in &ch.overridden {
@@ -188,7 +188,7 @@ pub fn apply(flags: &Flags, probe: &dyn ToolProbe) -> Result<u8, Error> {
 }
 
 /// Installs the tools the lock pins that this setup uses: those with executables in Forge's
-/// PATH directory for the agent (uv), Serena, and the pinned tools the active checks and the
+/// PATH directory for the agent (uv), the packs' MCP servers, and the pinned tools the active checks and the
 /// types engine run. For the person.
 fn provision(ctx: &Ctx) {
     let mut names: Vec<String> = forge_tools::Catalog::builtin()
@@ -197,7 +197,11 @@ fn provision(ctx: &Ctx) {
         .filter(|t| !t.path.is_empty())
         .map(|t| t.tool.to_string())
         .collect();
-    names.push(forge_core::serena::TOOL.to_string());
+    names.extend(
+        forge_packs::mcp::servers()
+            .iter()
+            .map(|s| s.tool.to_string()),
+    );
     names.extend(forge_check::probe::pinned_tools(&ctx.plan));
     let report = crate::provisioning::ensure_tools(&names);
     let installed: Vec<String> = report
@@ -216,58 +220,82 @@ fn provision(ctx: &Ctx) {
     crate::provisioning::use_forge_path();
 }
 
-/// Serena (§17.8): started once on the project, each language's server asked for one file's
-/// symbols. A server that cannot start stops the apply, as a missing tool would: a session never
-/// begins with code tools known to be broken. With downloads turned off, it is a note.
-fn serena_ready(ctx: &Ctx) -> Result<(), Error> {
+/// The packs' MCP servers set up in the project (§17.8): each started once on the project, each
+/// language's server asked about one of its files, then its index built. A server that cannot
+/// start stops the apply, as a missing tool would: a session never begins with code tools known to
+/// be broken. With downloads turned off, it is a note.
+fn mcp_ready(ctx: &Ctx) -> Result<(), Error> {
     if crate::provisioning::downloads_off() {
-        println!(
-            "forge: note: Serena was not installed or checked: downloads are turned off ({})",
-            crate::provisioning::ENV_NO_DOWNLOAD
-        );
+        for server in forge_packs::mcp::servers() {
+            println!(
+                "forge: note: {} was not installed or checked: downloads are turned off ({})",
+                server.mcp.label,
+                crate::provisioning::ENV_NO_DOWNLOAD
+            );
+        }
         return Ok(());
     }
-    if !ctx.base.join(forge_core::serena::PROJECT_FILE).is_file() {
-        return Ok(());
+    for server in crate::mcp::set_up(&ctx.base) {
+        server_ready(ctx, server)?;
     }
-    serena_plugin_off(&ctx.base);
-    let ignored = std::process::Command::new("git")
-        .args(["check-ignore", "-q", forge_core::serena::PROJECT_FILE])
-        .current_dir(&ctx.base)
-        .status()
-        .is_ok_and(|s| s.success());
-    if ignored {
-        println!(
-            "forge: note: git ignores .serena/ here (a .gitignore or your global excludes file): commit .serena/project.yml and .serena/.gitignore with `git add -f`, or remove that ignore, so every clone gets Serena's project settings"
-        );
+    Ok(())
+}
+
+fn server_ready(ctx: &Ctx, server: &forge_packs::mcp::Server) -> Result<(), Error> {
+    let m = &server.mcp;
+    let label = &m.label;
+    plugins_off(&ctx.base, server);
+    if let Some(file) = m.languages_file() {
+        let ignored = std::process::Command::new("git")
+            .args(["check-ignore", "-q", file])
+            .current_dir(&ctx.base)
+            .status()
+            .is_ok_and(|s| s.success());
+        if ignored {
+            let dir = file.split_once('/').map_or(file, |(d, _)| d);
+            let files: Vec<&str> = m.files.keys().map(String::as_str).collect();
+            println!(
+                "forge: note: git ignores {dir}/ here (a .gitignore or your global excludes file): commit {} with `git add -f`, or remove that ignore, so every clone gets {label}'s project settings",
+                files.join(" and ")
+            );
+        }
     }
     let home = forge_home::Home::from_env().map_err(|e| Error::new(format!("forge: {e}")))?;
-    match crate::mcp::check(&home, &ctx.base) {
+    match crate::mcp::check(server, &home, &ctx.base) {
         Ok(ok) if ok.is_empty() => Ok(()),
         Ok(ok) => {
-            println!("forge: Serena's language servers start ({})", ok.join(", "));
-            match crate::mcp::index(&home, &ctx.base) {
-                Ok(took) => println!(
-                    "forge: Serena indexed the project's symbols ({:.0}s)",
+            println!(
+                "forge: {label}'s language servers start ({})",
+                ok.join(", ")
+            );
+            match crate::mcp::index(server, &home, &ctx.base) {
+                None => {}
+                Some(Ok(took)) => println!(
+                    "forge: {label} indexed the project's symbols ({:.0}s)",
                     took.as_secs_f64()
                 ),
-                Err(e) => println!(
-                    "forge: note: Serena could not index the project's symbols (its first queries will be slower):\n    {e}"
+                Some(Err(e)) => println!(
+                    "forge: note: {label} could not index the project's symbols (its first queries will be slower):\n    {e}"
                 ),
             }
             Ok(())
         }
         Err(failed) => Err(Error::new(format!(
-            "forge: Serena's code tools cannot start on this project:\n  {}\nfix it and re-run forge apply",
+            "forge: {label}'s code tools cannot start on this project:\n  {}\nfix it and re-run forge apply",
             failed.join("\n  ")
         ))),
     }
 }
 
-/// A Serena plugin the person enabled (`serena@<marketplace>` in Claude Code's user settings)
-/// would give the agent a second Serena with its own tools, outside Forge's configuration: it is
-/// turned off for this project, in `.claude/settings.local.json` (this machine's, not committed).
-fn serena_plugin_off(base: &std::path::Path) {
+/// A plugin the person enabled that gives the agent a second copy of the server (the server's
+/// `conflicts.plugins`, `<name>@<marketplace>` in Claude Code's user settings), outside Forge's
+/// configuration: it is turned off for this project, in `.claude/settings.local.json` (this
+/// machine's, not committed).
+fn plugins_off(base: &std::path::Path, server: &forge_packs::mcp::Server) {
+    let names = &server.mcp.conflicts.plugins;
+    if names.is_empty() {
+        return;
+    }
     let Ok(dir) = super::claude_config_dir() else {
         return;
     };
@@ -281,7 +309,10 @@ fn serena_plugin_off(base: &std::path::Path) {
     let mut local = std::fs::read_to_string(&local_file).unwrap_or_default();
     let mut off = Vec::new();
     for (id, on) in plugins {
-        if !(id.starts_with("serena@") && on == serde_json::Value::Bool(true)) || id.contains('.') {
+        let named = id
+            .split_once('@')
+            .is_some_and(|(n, _)| names.iter().any(|x| x == n));
+        if !(named && on == serde_json::Value::Bool(true)) || id.contains('.') {
             continue;
         }
         let path = ["enabledPlugins", id.as_str()];
@@ -301,8 +332,9 @@ fn serena_plugin_off(base: &std::path::Path) {
     }
     if !off.is_empty() && write_text(&local_file, &local, false).is_ok() {
         println!(
-            "forge: turned off the {} plugin for this project (.claude/settings.local.json): Serena is already part of this project's setup",
-            off.join(", ")
+            "forge: turned off the {} plugin for this project (.claude/settings.local.json): {} is already part of this project's setup",
+            off.join(", "),
+            server.mcp.label
         );
     }
 }

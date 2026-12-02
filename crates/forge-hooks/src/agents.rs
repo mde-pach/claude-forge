@@ -58,7 +58,7 @@ pub fn definitions(model: Option<&str>, effort: Option<&str>) -> Vec<(String, St
     let effort = effort
         .filter(|e| EFFORTS.contains(e))
         .unwrap_or(DEFAULT_EFFORT);
-    // every tool of the session, Serena's included (no `tools`): the hooks refuse its edits
+    // every tool of the session, the MCP servers' included (no `tools`): the hooks refuse its edits
     [(
             REVIEW_AGENT,
             "An independent review of one action, for this project's tooling.",
@@ -335,12 +335,12 @@ fn rewrite(input: Value) -> Output {
 
 const EDITS: [&str; 4] = ["Edit", "Write", "MultiEdit", "NotebookEdit"];
 
-/// A call the reviewer may not make: an edit, or a Serena tool other than its
-/// navigation (its edits, notes, shell and configuration).
+/// A call the reviewer may not make: an edit, or an MCP server's tool other than its reads
+/// (its edits, its own state, its refused tools).
 fn edits(tool: &str) -> bool {
     EDITS.contains(&tool)
-        || forge_core::serena::tool_of(tool)
-            .is_some_and(|t| forge_packs::serena::kind(t) != forge_core::serena::Kind::Read)
+        || forge_packs::mcp::tool_of(tool)
+            .is_some_and(|(s, t)| s.mcp.kind(t) != forge_packs::mcp::Kind::Read)
 }
 
 /// Claude Code's tool through which agents of a session message each other.

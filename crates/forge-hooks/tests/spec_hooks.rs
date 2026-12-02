@@ -1544,7 +1544,8 @@ fn serenas_shell_and_configuration_are_refused() {
         decision(&shell),
         (
             "deny".into(),
-            forge_packs::serena::refusal(forge_core::serena::Kind::Shell)
+            forge_packs::mcp::tool_of("mcp__serena__execute_shell_command")
+                .and_then(|(s, t)| s.mcp.refusal(t))
                 .unwrap()
                 .into()
         )
@@ -1652,13 +1653,15 @@ fn serenas_edits_are_checked_like_a_bash_command() {
 /// Serena set up as `forge apply` does: its project file, and the lock written with it (the
 /// hooks' cache follows the lock).
 fn set_up_serena(s: &Sandbox) {
-    let langs = forge_packs::serena::languages(|p| p == "python", |_| false, None);
+    let m = &forge_packs::mcp::servers()
+        .iter()
+        .find(|s| s.mcp.server == "serena")
+        .unwrap()
+        .mcp;
+    let langs = m.languages(|p| p == "python", |_| false, |_, _| None);
     std::fs::create_dir_all(s.root.join(".serena")).unwrap();
-    std::fs::write(
-        s.root.join(forge_core::serena::PROJECT_FILE),
-        forge_core::serena::project_yml("repo", &langs),
-    )
-    .unwrap();
+    let file = m.languages_file().unwrap();
+    std::fs::write(s.root.join(file), &m.project_files("repo", &langs)[file]).unwrap();
     rewrite_lock(s);
 }
 

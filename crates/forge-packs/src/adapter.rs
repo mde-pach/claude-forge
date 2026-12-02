@@ -514,6 +514,10 @@ pub struct Adapter {
     /// Where Forge's pinned copy comes from (§17): a built-in adapter's only.
     #[serde(default)]
     pub provision: Option<crate::provision::Provision>,
+    /// The tool is an MCP server every session of a project gets (§17.8): a built-in adapter's
+    /// only, with its `provision`.
+    #[serde(default)]
+    pub mcp: Option<crate::mcp::Mcp>,
     /// Where it was loaded from (`packs/python/adapters/ruff.yaml`).
     #[serde(skip)]
     pub file: String,
@@ -643,6 +647,19 @@ impl Adapter {
         }
         for (name, cli) in &self.commands {
             cli.check(name).map_err(|e| format!("commands: {e}"))?;
+        }
+        if let Some(m) = &self.mcp {
+            if self
+                .provision
+                .as_ref()
+                .and_then(|p| p.package.as_ref())
+                .is_none()
+            {
+                return Err(
+                    "mcp: the server is a package Forge provisions (provision: package)".into(),
+                );
+            }
+            m.check()?;
         }
         if let Some(p) = &self.provision {
             p.check(self.pinned.as_deref(), self.fallback.as_deref())?;
@@ -807,6 +824,9 @@ pub struct BuiltinAdapter {
     pub is_tool: bool,
     /// Its `diagnostics`, as JSON.
     pub diagnostics: Option<&'static str>,
+    /// Its `mcp` server's name, and the section as JSON.
+    pub mcp_server: Option<&'static str>,
+    pub mcp: Option<&'static str>,
 }
 
 include!(concat!(env!("OUT_DIR"), "/adapters.rs"));
@@ -1109,6 +1129,16 @@ fn read_adapter(tree: &dyn Tree, rel: &str, shown: &str) -> Result<Adapter, Load
 /// A local adapter pins nothing of its own: Forge provisions only the releases the built-in
 /// adapters' `provision` pins (§17), so it has no `provision` and keeps their `pinned`.
 fn check_pins(a: &Adapter, shown: &str) -> Result<(), LoadError> {
+    if a.mcp.is_some() {
+        return Err(LoadError {
+            file: shown.to_string(),
+            kind: ErrorKind::Schema,
+            message: format!(
+                "invalid adapter: {} has an mcp section; Forge sets up only its built-in packs' MCP servers (§17.8)",
+                a.tool
+            ),
+        });
+    }
     if a.provision.is_some() {
         return Err(LoadError {
             file: shown.to_string(),
