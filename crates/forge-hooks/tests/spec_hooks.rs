@@ -1856,7 +1856,6 @@ fn a_project_disables_or_replaces_a_behaviour_rule() {
     }
 }
 
-
 #[test]
 fn a_guard_target_given_once_refuses_the_first_matching_command_only() {
     let s = Sandbox::new(&[]);

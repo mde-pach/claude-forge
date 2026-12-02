@@ -86,8 +86,14 @@ fn the_vocabulary_is_checked() {
             "  - template: {file: a.txt, from: ../a.txt}\n",
             "is a file name beside the offer",
         ),
-        ("  - frobnicate: {a: 1}\n", "nor an action a built-in pack's offer_code declares"),
-        ("  - settings: true\n", "/steps/0/settings true is not of type \"object\""),
+        (
+            "  - frobnicate: {a: 1}\n",
+            "nor an action a built-in pack's offer_code declares",
+        ),
+        (
+            "  - settings: true\n",
+            "/steps/0/settings true is not of type \"object\"",
+        ),
         (
             "  - json: {file: package.json, key: a, value: \"{not json\"}\n",
             "/steps/0/json/value",

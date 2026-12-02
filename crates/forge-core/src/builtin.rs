@@ -114,9 +114,12 @@ impl BuiltinCtx {
 
     /// Prints a builtin's report by the protocol above and returns its exit status.
     pub fn finish(&self, mut report: Report) -> i32 {
-        report
-            .findings
-            .retain(|f| !self.accepted.iter().any(|a| accepts(a, &f.agent_text(), &f.message, f.path.as_deref())));
+        report.findings.retain(|f| {
+            !self
+                .accepted
+                .iter()
+                .any(|a| accepts(a, &f.agent_text(), &f.message, f.path.as_deref()))
+        });
         self.write_notes(&report.notes);
         let out = report
             .findings

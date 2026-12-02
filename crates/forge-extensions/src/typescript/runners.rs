@@ -121,7 +121,6 @@ pub struct RunnerTexts {
     pub prefix: BTreeMap<String, String>,
 }
 
-
 /// The version of a package the project runs: its install's (the ecosystem's `installed`
 /// manifest in its environment), else the root's declared one (`""`: unknown).
 fn version(env: &dyn Env, eco: &str, deps: &forge_detect::deps::Deps, name: &str) -> String {
@@ -521,7 +520,12 @@ mod tests {
             let op: TestRunnersOp =
                 crate::offer::value(&v).unwrap_or_else(|e| panic!("{}: {e}", o.id));
             for r in &op.runners {
-                assert!(crate::offer::builtin_rule(&r.rule), "{}: unknown rule {}", o.id, r.rule);
+                assert!(
+                    crate::offer::builtin_rule(&r.rule),
+                    "{}: unknown rule {}",
+                    o.id,
+                    r.rule
+                );
                 assert!(
                     forge_packs::offer_file(&o, tmp.path(), &r.setup.template).is_some(),
                     "{}: {}",

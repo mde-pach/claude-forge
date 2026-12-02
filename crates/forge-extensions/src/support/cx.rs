@@ -7,7 +7,6 @@ use std::process::{Command, Stdio};
 use forge_check::builtins::ToolRun;
 use forge_core::{Finding, Note, NoteKind};
 
-
 pub fn lines(s: &str) -> Vec<String> {
     s.lines()
         .filter(|l| !l.is_empty())

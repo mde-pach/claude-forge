@@ -87,13 +87,26 @@ mod tests {
     fn one_pass() {
         // a value holding a placeholder is not filled again
         assert_eq!(fill_with("{a}-{b}", &[("a", "{b}"), ("b", "x")]), "{b}-x");
-        assert_eq!(fill_with("{a} {other} { a: 1 }", &[("a", "1")]), "1 {other} { a: 1 }");
+        assert_eq!(
+            fill_with("{a} {other} { a: 1 }", &[("a", "1")]),
+            "1 {other} { a: 1 }"
+        );
         assert_eq!(fill_with("{{a}}", &[("a", "1")]), "{1}");
         assert_eq!(
-            fill("x{a}{b}", &|n| (n == "a").then(|| "1".into()), Unknown::Blank),
+            fill(
+                "x{a}{b}",
+                &|n| (n == "a").then(|| "1".into()),
+                Unknown::Blank
+            ),
             "x1"
         );
-        assert_eq!(fill_with("{entry.path} {docker-socket}", &[("entry.path", "p"), ("docker-socket", "s")]), "p s");
+        assert_eq!(
+            fill_with(
+                "{entry.path} {docker-socket}",
+                &[("entry.path", "p"), ("docker-socket", "s")]
+            ),
+            "p s"
+        );
         assert_eq!(placeholders("{a} {b} {a} { x }"), ["a", "b"]);
     }
 }

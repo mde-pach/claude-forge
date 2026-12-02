@@ -140,7 +140,11 @@ fn declared(root: &Path, ecosystem: &str) -> std::collections::BTreeSet<String> 
     let data = forge_packs::ecosystem::builtin();
     let mut out = std::collections::BTreeSet::new();
     let mut dirs: Vec<String> = vec![String::new()];
-    for s in data.dependencies.iter().filter(|s| s.ecosystem == ecosystem) {
+    for s in data
+        .dependencies
+        .iter()
+        .filter(|s| s.ecosystem == ecosystem)
+    {
         for g in s.files.as_slice() {
             if let Some((d, _)) = g.rsplit_once('/')
                 && !d.contains(['*', '?', '[', '{'])

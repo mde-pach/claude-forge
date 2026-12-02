@@ -58,7 +58,8 @@ pub fn snapshot_stale(e: &Ext<'_>) -> Report {
             .iter()
             .filter(|f| x.has_added(f))
             .filter(|f| {
-                e.now(f).is_some_and(|t| output_values_added(&t, |n| x.on_added(f, n)))
+                e.now(f)
+                    .is_some_and(|t| output_values_added(&t, |n| x.on_added(f, n)))
             })
             .cloned()
             .collect();

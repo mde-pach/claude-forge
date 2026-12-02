@@ -9,7 +9,6 @@ use forge_check::builtins::RunMode;
 use forge_core::builtin::Scope;
 use forge_core::{Finding, Note, NoteKind, Report};
 
-
 /// One extension run (`crate::Ext`).
 pub type Run<'a> = crate::Ext<'a>;
 

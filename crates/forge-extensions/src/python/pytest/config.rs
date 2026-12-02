@@ -126,13 +126,16 @@ pub struct SettingsSet {
     pub on: Vec<String>,
 }
 
-
 /// A tool's settings (pytest's): each plugin the settings do not turn off and the project has
 /// none of the settings of, declared or added with the package manager's command (with none,
 /// only the plugins it declares), with its settings; the strictness settings it lacks in every
 /// form; the list entries the active rules expect. A file it cannot edit: only the plugins
 /// that need no setting.
-pub fn settings(env: &dyn Env, s: &OfferStep, v: &serde_json::Value) -> Result<Option<Part>, String> {
+pub fn settings(
+    env: &dyn Env,
+    s: &OfferStep,
+    v: &serde_json::Value,
+) -> Result<Option<Part>, String> {
     let op: SettingsOp = crate::offer::value(v)?;
     Ok(settings_part(env, s, &op))
 }
@@ -748,7 +751,8 @@ mod tests {
         let steps = crate::offer::builtin_steps("settings");
         assert!(!steps.is_empty());
         for (o, v) in steps {
-            let op: SettingsOp = crate::offer::value(&v).unwrap_or_else(|e| panic!("{}: {e}", o.id));
+            let op: SettingsOp =
+                crate::offer::value(&v).unwrap_or_else(|e| panic!("{}: {e}", o.id));
             for r in op.entries.keys() {
                 assert!(crate::offer::builtin_rule(r), "{}: unknown rule {r}", o.id);
             }
@@ -894,5 +898,4 @@ mod tests {
             "[metadata]\nname = x\n\n[tool:pytest]\naddopts =\n  -ra\n  -q\n  --strict-config\n"
         );
     }
-
 }

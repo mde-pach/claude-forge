@@ -14,7 +14,11 @@ pub fn strip_ansi(s: &str) -> String {
 
 /// The last non-blank line, trimmed (`""`: none): why a tool failed.
 pub fn last_line(s: &str) -> &str {
-    s.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("").trim()
+    s.lines()
+        .rev()
+        .find(|l| !l.trim().is_empty())
+        .unwrap_or("")
+        .trim()
 }
 
 /// A repository path's directory, "." for a file at the root.

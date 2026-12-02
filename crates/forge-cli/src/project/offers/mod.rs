@@ -225,7 +225,6 @@ fn make(ctx: &Ctx, flags: &Flags, o: Offer) -> Result<bool, Error> {
     Ok(!done.is_empty())
 }
 
-
 /// The repository as the offers read it, each part read once.
 struct Env<'a> {
     pub ctx: &'a Ctx,

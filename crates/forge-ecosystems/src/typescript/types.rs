@@ -37,7 +37,6 @@ pub fn typescript() -> Code {
     }
 }
 
-
 /// tsserver's protocol (`protocol: tsserver`): a request is a line of JSON (`seq`, `command`,
 /// `arguments`), every message numbered; an answer is a `Content-Length` framed `response` to
 /// its `request_seq`, its `body` when it succeeded.

@@ -285,7 +285,8 @@ pub fn run(run: &Run<'_>) -> Report {
         }
     };
     let every = run.all() || config_changed(run);
-    let files: Vec<String> = run.git_files(&["ls-files", "-co", "--exclude-standard"])
+    let files: Vec<String> = run
+        .git_files(&["ls-files", "-co", "--exclude-standard"])
         .into_iter()
         .filter(|f| f.ends_with(".py"))
         .collect();

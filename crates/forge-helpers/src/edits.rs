@@ -247,7 +247,6 @@ pub fn ini_value(lines: &[&str], first: usize, last: usize) -> String {
     parts.join("\n")
 }
 
-
 /// `t` with `items` inserted as the first members of the object or array whose opening bracket
 /// ends at `at`: on lines of their own, indented as the next line, when the members are on lines
 /// of their own; inline otherwise. `sep` follows each one but the last of an empty object

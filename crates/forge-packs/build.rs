@@ -71,7 +71,9 @@ impl File {
 
     /// Its directory below `packs/` (a `pack.yaml`'s: its pack).
     fn dir(&self) -> String {
-        self.rel.rsplit_once('/').map_or(String::new(), |(d, _)| d.to_string())
+        self.rel
+            .rsplit_once('/')
+            .map_or(String::new(), |(d, _)| d.to_string())
     }
 }
 
@@ -732,9 +734,9 @@ fn offer_code(manifests: &[&File]) {
                     f.display()
                 );
             };
-            let names = names.as_object().unwrap_or_else(|| {
-                panic!("{}: offer_code.{kind} is a map by name", f.display())
-            });
+            let names = names
+                .as_object()
+                .unwrap_or_else(|| panic!("{}: offer_code.{kind} is a map by name", f.display()));
             for (name, description) in names {
                 let key = format!("{kind} {name}");
                 if let Some((_, other)) = seen.iter().find(|(n, _)| *n == key) {

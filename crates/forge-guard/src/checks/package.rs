@@ -209,7 +209,10 @@ fn manager_detail(m: &Manager, requirements: &[&str], names: &[String]) -> Strin
     if requirements.is_empty() || m.requirements.is_some() {
         let mut c = add.to_string();
         for r in requirements {
-            c.push_str(&format!(" {} {r}", m.requirements.as_deref().unwrap_or_default()));
+            c.push_str(&format!(
+                " {} {r}",
+                m.requirements.as_deref().unwrap_or_default()
+            ));
         }
         for n in names {
             c.push(' ');

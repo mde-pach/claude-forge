@@ -448,10 +448,7 @@ fn transform(item: &str, spec: &RoleValue, doc: &Doc) -> Option<String> {
     if let Some(here) = &spec.here
         && let Some(rest) = x.trim().strip_prefix(here.as_str())
     {
-        x = rest
-            .strip_prefix(['/', '\\'])
-            .unwrap_or(rest)
-            .to_string();
+        x = rest.strip_prefix(['/', '\\']).unwrap_or(rest).to_string();
     }
     if let Some(base) = spec.path {
         let base = match base {

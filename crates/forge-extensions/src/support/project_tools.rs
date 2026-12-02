@@ -13,7 +13,6 @@ use forge_check::builtins::whole::{Located, attributed_report, touches};
 use forge_check::builtins::{ToolOutput, ToolRun, skipped};
 use forge_core::{Finding, Note, NoteKind, Report};
 
-
 /// One extension run (`crate::Ext`).
 pub type Run<'a> = crate::Ext<'a>;
 
@@ -64,7 +63,9 @@ impl Run<'_> {
                 let p: PathBuf = base.as_ref()?.join(f);
                 p.is_file().then_some(p)
             },
-            self.check.roles.patterns(forge_check::base_tree::TOOL_CACHES),
+            self.check
+                .roles
+                .patterns(forge_check::base_tree::TOOL_CACHES),
         )
     }
 

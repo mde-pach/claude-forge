@@ -138,7 +138,10 @@ pub fn source(glob: &str, mode: Mode) -> String {
                 })
                 .collect();
             let not_slash = if mode == Mode::Path { "(?!/)" } else { "" };
-            out.push_str(&format!("{not_slash}[{}{body}]", if neg { "^" } else { "" }));
+            out.push_str(&format!(
+                "{not_slash}[{}{body}]",
+                if neg { "^" } else { "" }
+            ));
             i = end;
         } else if c == '{' {
             // the matching brace, and the alternatives split at depth 0

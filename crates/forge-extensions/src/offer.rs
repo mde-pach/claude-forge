@@ -158,7 +158,9 @@ pub(crate) fn builtin_steps(name: &str) -> Vec<(forge_packs::offer::Offer, serde
 #[cfg(test)]
 pub(crate) fn builtin_rule(id: &str) -> bool {
     let set = forge_packs::load_builtin(forge_packs::Options::default()).expect("packs");
-    set.packs.values().any(|p| p.rules.iter().any(|r| r.id == id))
+    set.packs
+        .values()
+        .any(|p| p.rules.iter().any(|r| r.id == id))
 }
 
 #[cfg(test)]

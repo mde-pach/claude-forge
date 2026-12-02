@@ -299,7 +299,6 @@ impl Lines {
     }
 }
 
-
 /// Whether a changed file's change counts: its texts differ as `compare` reads them.
 fn differs(w: &World<'_>, lines: &Option<Lines>, p: &str) -> bool {
     match lines {
@@ -316,7 +315,6 @@ fn few(items: &[String]) -> String {
     }
     s
 }
-
 
 /// A text with each `{<data>[<fact>].<key>}` filled (§6.2): the builtin data `<data>`'s entry
 /// named by the repository root's fact `<fact>` (§5.4), its `<key>`; the fact's value where the
