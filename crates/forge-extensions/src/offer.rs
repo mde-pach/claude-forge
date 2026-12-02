@@ -54,6 +54,10 @@ pub enum Edit {
         before: Option<String>,
         after: String,
         added: Option<String>,
+        /// The edit made again on the file as it is when it runs, if an earlier step or offer
+        /// changed it since `after` was made from it (a package manager's command adding
+        /// dependencies to the same manifest); None: the file is only written as planned.
+        redo: Option<Redo>,
     },
     /// Dependencies added with the package manager's command (`packages`: name, what the
     /// command is given); `failed`: what to do when it failed.
@@ -63,6 +67,32 @@ pub enum Edit {
         failed: Option<String>,
     },
 }
+
+/// A write made again on the file's text when it runs (None: there is none); its new text, None:
+/// nothing to add there any more, or a shape it no longer edits.
+#[derive(Clone)]
+pub struct Redo(pub std::rc::Rc<dyn Fn(Option<&str>) -> Option<String>>);
+
+impl Redo {
+    pub fn new(f: impl Fn(Option<&str>) -> Option<String> + 'static) -> Redo {
+        Redo(std::rc::Rc::new(f))
+    }
+}
+
+impl std::fmt::Debug for Redo {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Redo")
+    }
+}
+
+/// Two writes are the same whatever their redo: it is how the same edit is made again.
+impl PartialEq for Redo {
+    fn eq(&self, _: &Redo) -> bool {
+        true
+    }
+}
+
+impl Eq for Redo {}
 
 /// What an action makes: the texts of what it does (one per edit, in order) and why, and its
 /// edits.

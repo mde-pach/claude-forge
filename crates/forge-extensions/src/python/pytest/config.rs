@@ -75,7 +75,9 @@ pub struct PluginOff {
 }
 
 /// A plugin, offered where the settings do not turn it off (`plugin_off`), the project has
-/// none of `unless_opts` / `unless_keys` / `unless_deps`, and it is declared or can be added.
+/// none of `unless_deps`, and it is declared or can be added; with its settings where the project
+/// has none of `unless_opts` / `unless_keys` (the plugin's own settings), else alone where it is
+/// not declared (the tool refuses those settings without it).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SettingsPlugin {
@@ -161,7 +163,16 @@ fn settings_part(env: &dyn Env, s: &OfferStep, op: &SettingsOp) -> Option<Part> 
         let set = p.unless_opts.iter().any(|o| cfg.has_opt(o))
             || p.unless_keys.iter().any(|k| cfg.has_key(k));
         let have = deps.contains(&p.package);
-        if cfg.disables(layout, &p.plugin) || set || !(have || add_cmd.is_some()) {
+        if cfg.disables(layout, &p.plugin) || !(have || add_cmd.is_some()) {
+            continue;
+        }
+        if set {
+            // its settings are there without the plugin (they were added, the plugin was not,
+            // or it was removed): the tool refuses them, so the plugin is offered alone
+            if !have {
+                add.push(p.package.clone());
+                chosen.push((p, false));
+            }
             continue;
         }
         if !have {
@@ -238,11 +249,18 @@ fn settings_part(env: &dyn Env, s: &OfferStep, op: &SettingsOp) -> Option<Part> 
         let list = and(&settings);
         part.what
             .push(op.what.replace("{settings}", &list).replace("{file}", file));
+        // made again on the file as it is once the plugins are added: their command edits the
+        // same manifest (`uv add --dev`), and an earlier offer may have too
+        let (cfg, layout, want) = (cfg.clone(), layout.clone(), want.clone());
+        let redo = crate::offer::Redo::new(move |now| {
+            with_settings(now.unwrap_or_default(), &cfg, &layout, &want)
+        });
         part.edits.push(Edit::Write {
             file: file.into(),
             before: env.read(file),
             after,
             added: Some(op.added.replace("{settings}", &list)),
+            redo: Some(redo),
         });
     }
     part.why = why;

@@ -908,8 +908,10 @@ fn the_yarn_cooldown_needs_a_yarn_that_reads_it() {
 
 /// apply offers pytest's setup where the pytest pack is active: the plugins that make hidden
 /// problems fail, added with the project's package manager (`uv add --dev`), and their settings
-/// with strict markers, settings and xfail in the file pytest reads. Without a terminal and
+/// with strict markers, settings and xfail in the file pytest reads, on the file as the package
+/// manager left it (§3.2: plugins first, settings once they are there). Without a terminal and
 /// without `--yes`: a note, nothing written, and `forge status` lists it; once there, nothing more.
+/// Settings there without their plugin: the plugin is offered alone.
 #[test]
 fn apply_offers_the_pytest_setup() {
     let s = Sandbox::new(&[
@@ -926,7 +928,8 @@ fn apply_offers_the_pytest_setup() {
     ]);
     exe(
         &s.bin.join("uv"),
-        "#!/bin/sh\ncase \"$1\" in --version) echo 'uv 0.13.1' ;; add) echo \"$@\" > uv-add.txt ;; esac\n",
+        // as uv does, it declares them in pyproject.toml
+        "#!/bin/sh\ncase \"$1\" in --version) echo 'uv 0.13.1' ;; add) echo \"$@\" > uv-add.txt; sed 's/^dev = \\[\"pytest>=8.3\"\\]$/dev = [\"pytest>=8.3\", \"pytest-socket>=0.7\", \"pytest-randomly>=3.16\", \"pytest-timeout>=2.3\"]/' pyproject.toml > p.tmp && mv p.tmp pyproject.toml ;; esac\n",
     );
     let original = s.read("pyproject.toml").unwrap();
     let what = "add pytest-socket, pytest-randomly and pytest-timeout with `uv add --dev` and set --disable-socket, --allow-unix-socket, --allow-hosts=127.0.0.1,localhost,::1, --strict-markers, --strict-config, timeout and xfail_strict in pyproject.toml";
@@ -947,6 +950,11 @@ fn apply_offers_the_pytest_setup() {
         "add --dev pytest-socket pytest-randomly pytest-timeout\n"
     );
     let py = s.read("pyproject.toml").unwrap();
+    // what uv added is kept
+    assert!(
+        py.contains("dev = [\"pytest>=8.3\", \"pytest-socket>=0.7\", \"pytest-randomly>=3.16\", \"pytest-timeout>=2.3\"]\n"),
+        "{py}"
+    );
     assert!(
         py.ends_with("\n[tool.pytest.ini_options]\naddopts = \"--disable-socket --allow-unix-socket --allow-hosts=127.0.0.1,localhost,::1 --strict-markers --strict-config\"\ntimeout = 120\nxfail_strict = true\n"),
         "{py}"
@@ -963,12 +971,20 @@ fn apply_offers_the_pytest_setup() {
     );
     assert!(!s.exists("uv-add.txt"));
     assert_eq!(s.read("pyproject.toml").unwrap(), original);
-    // the plugins declared (as uv add does), nothing more is offered
-    s.write(
-        "pyproject.toml",
-        &py.replace("dev = [\"pytest>=8.3\"]", "dev = [\"pytest>=8.3\", \"pytest-socket>=0.7\", \"pytest-randomly>=3.16\", \"pytest-timeout>=2.3\"]"),
-    );
+    // the plugins declared and their settings there, nothing more is offered
+    s.write("pyproject.toml", &py);
     assert!(s.ok(&["status"]).contains("Setup: complete"));
+    // the settings there without their plugins: pytest refuses them, the plugins are offered
+    let bare = py.replace(
+        "dev = [\"pytest>=8.3\", \"pytest-socket>=0.7\", \"pytest-randomly>=3.16\", \"pytest-timeout>=2.3\"]",
+        "dev = [\"pytest>=8.3\"]",
+    );
+    s.write("pyproject.toml", &bare);
+    let status = s.ok(&["status"]);
+    assert!(
+        status.contains("  pytest: add pytest-socket, pytest-randomly and pytest-timeout with `uv add --dev`\n"),
+        "{status}"
+    );
     // a plugin the project switches off is its choice
     let s = Sandbox::new(&[
         (
@@ -980,9 +996,42 @@ fn apply_offers_the_pytest_setup() {
     ]);
     let out = s.ok(&["status"]);
     assert!(
-        out.contains("  pytest: add pytest-socket with `uv add --dev` and set --disable-socket and --allow-unix-socket in pyproject.toml\n"),
+        // pytest-timeout too: its `timeout` is there without it
+        out.contains("  pytest: add pytest-socket and pytest-timeout with `uv add --dev` and set --disable-socket and --allow-unix-socket in pyproject.toml\n"),
         "{out}"
     );
+}
+
+/// Two offers editing the same manifest: uv's cooldown, then pytest's plugins (added by uv) and
+/// settings. Each offer is made on the file as the earlier one left it: none of them is lost.
+#[test]
+fn offers_on_the_same_file_keep_each_others_edits() {
+    let s = Sandbox::new(&[
+        (
+            "pyproject.toml",
+            "[project]\nname = \"x\"\nversion = \"0\"\nrequires-python = \">=3.12\"\n\n[dependency-groups]\ndev = [\"pytest>=8.3\"]\n",
+        ),
+        ("uv.lock", "version = 1\n"),
+        ("ruff.toml", "line-length = 100\n"),
+        (
+            "tests/test_app.py",
+            "def test_app() -> None:\n    assert True\n",
+        ),
+    ]);
+    exe(
+        &s.bin.join("uv"),
+        "#!/bin/sh\ncase \"$1\" in --version) echo 'uv 0.13.1' ;; add) sed 's/^dev = \\[\"pytest>=8.3\"\\]$/dev = [\"pytest>=8.3\", \"pytest-socket>=0.7\", \"pytest-randomly>=3.16\", \"pytest-timeout>=2.3\"]/' pyproject.toml > p.tmp && mv p.tmp pyproject.toml ;; esac\n",
+    );
+    let out = s.ok(&["apply", "--yes"]);
+    let py = s.read("pyproject.toml").unwrap();
+    for part in [
+        "[tool.uv]\nexclude-newer = \"7 days\"\nrequired-version = \">=0.9.17\"\n",
+        "dev = [\"pytest>=8.3\", \"pytest-socket>=0.7\", \"pytest-randomly>=3.16\", \"pytest-timeout>=2.3\"]\n",
+        "addopts = \"--disable-socket --allow-unix-socket --strict-markers --strict-config\"\n",
+    ] {
+        assert!(py.contains(part), "{part}\n---\n{py}\n---\n{out}");
+    }
+    assert!(s.ok(&["status"]).contains("Setup: complete"));
 }
 
 /// apply offers the JavaScript test runner's setup: Vitest's config gets the no-network setup

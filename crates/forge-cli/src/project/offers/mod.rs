@@ -18,7 +18,7 @@ use std::io::IsTerminal;
 use std::path::Path;
 
 use forge_detect::facts::ProjectFacts;
-use forge_extensions::offer::{Service, and};
+use forge_extensions::offer::{Redo, Service, and};
 use forge_packs::model::Level;
 use forge_packs::offer::{self as def, OfferStage, OfferStep, OfferWhen};
 
@@ -35,6 +35,10 @@ pub enum Step {
         added: Option<String>,
         /// What it says once written, in place of `added`'s text.
         done: Option<String>,
+        /// The edit made on the file as it is when it runs, when it is no longer `before` (an
+        /// earlier step's command or an earlier offer changed it): its text, None: nothing to
+        /// write. Without one, a changed file is left as it is.
+        redo: Option<Redo>,
     },
     /// A command run in the project; it says what it did, that there was nothing to do, or why
     /// it failed.
@@ -83,6 +87,15 @@ pub fn offers(ctx: &Ctx) -> Vec<Offer> {
 }
 
 fn offers_of(ctx: &Ctx, stage: OfferStage) -> Vec<Offer> {
+    let env = Env::new(ctx);
+    selected(ctx, stage)
+        .into_iter()
+        .filter_map(|o| build(&env, o))
+        .collect()
+}
+
+/// The offers of the stage the active packs have, less those forge.yaml disables.
+fn selected(ctx: &Ctx, stage: OfferStage) -> Vec<&def::Offer> {
     if ctx.level != Level::Project {
         return Vec::new();
     }
@@ -93,13 +106,24 @@ fn offers_of(ctx: &Ctx, stage: OfferStage) -> Vec<Offer> {
         .map(|d| d.id.as_str())
         .collect();
     let active: Vec<&str> = ctx.plan.packs.iter().map(|p| p.id.as_str()).collect();
-    let env = Env::new(ctx);
     ctx.set
         .select_offers(&active, ctx.level)
         .into_iter()
         .filter(|o| o.stage == stage && !disabled.contains(&o.id.as_str()))
-        .filter_map(|o| build(&env, o))
         .collect()
+}
+
+/// Asks the offers of the stage in order, each made from the repository as the earlier ones
+/// left it (an earlier offer edits the same manifest, adds the dependency a later one checks);
+/// whether one was made.
+fn ask_each(ctx: &Ctx, flags: &Flags, stage: OfferStage) -> Result<bool, Error> {
+    let mut made = false;
+    for o in selected(ctx, stage) {
+        if let Some(o) = build(&Env::new(ctx), o) {
+            made |= make(ctx, flags, o)?;
+        }
+    }
+    Ok(made)
 }
 
 /// The tool whose config `file` an active offer writes (a `tool_config` step), for `forge init`.
@@ -124,10 +148,7 @@ pub fn pending(ctx: &Ctx) -> Vec<String> {
 
 /// Asks each setup offer and makes the accepted ones.
 pub fn ask(ctx: &Ctx, flags: &Flags) -> Result<(), Error> {
-    for o in offers(ctx) {
-        make(ctx, flags, o)?;
-    }
-    Ok(())
+    ask_each(ctx, flags, OfferStage::Setup).map(|_| ())
 }
 
 /// Asks the offers whose files change the plan (`stage: plan`), before it is written; whether
@@ -136,11 +157,7 @@ pub fn ask_plan(ctx: &Ctx, flags: &Flags) -> Result<bool, Error> {
     if flags.dry_run {
         return Ok(false);
     }
-    let mut made = false;
-    for o in offers_of(ctx, OfferStage::Plan) {
-        made |= make(ctx, flags, o)?;
-    }
-    Ok(made)
+    ask_each(ctx, flags, OfferStage::Plan)
 }
 
 /// `{name}` placeholders replaced.
@@ -191,12 +208,22 @@ fn make(ctx: &Ctx, flags: &Flags, o: Offer) -> Result<bool, Error> {
         match s {
             Step::Write {
                 file,
+                before,
                 after,
                 added,
                 done: said,
-                ..
+                redo,
             } => {
-                write_text(&ctx.base.join(file), after, false)?;
+                let path = ctx.base.join(file);
+                let now = std::fs::read_to_string(&path).ok();
+                // the file as planned, else the edit made again on it as it is now
+                let text = if now == *before {
+                    Some(after.clone())
+                } else {
+                    redo.as_ref().and_then(|r| (r.0)(now.as_deref()))
+                };
+                let Some(text) = text else { continue };
+                write_text(&path, &text, false)?;
                 done.push(match (said, added) {
                     (Some(d), _) => render(d, &vars),
                     (None, None) => format!("{file} created"),
@@ -403,12 +430,14 @@ fn action_part(p: forge_extensions::offer::Part) -> Part {
                 before,
                 after,
                 added,
+                redo,
             } => Step::Write {
                 file,
                 before,
                 after,
                 added,
                 done: None,
+                redo,
             },
             Edit::Add {
                 command,
@@ -495,8 +524,15 @@ fn build(env: &Env, o: &def::Offer) -> Option<Offer> {
     })
 }
 
-/// A file write as one step's part: its `what` (`what_created` for a file it creates) and why.
-fn write_part(s: &OfferStep, file: &str, before: Option<String>, after: String) -> Part {
+/// A file write as one step's part: its `what` (`what_created` for a file it creates) and why;
+/// `redo`: the edit made again on the file as it is when it runs.
+fn write_part(
+    s: &OfferStep,
+    file: &str,
+    before: Option<String>,
+    after: String,
+    redo: Option<Redo>,
+) -> Part {
     let created = before.is_none();
     let what = match (&s.what_created, created) {
         (Some(w), true) => Some(w),
@@ -519,6 +555,7 @@ fn write_part(s: &OfferStep, file: &str, before: Option<String>, after: String) 
             after,
             added,
             done: s.done.clone(),
+            redo,
         }],
         vars: BTreeMap::new(),
     }
@@ -543,12 +580,16 @@ fn step(env: &Env, o: &def::Offer, s: &OfferStep) -> Option<Part> {
             return None;
         }
         let after = edits::toml_keys(before.as_deref().unwrap_or(""), &t.table, &t.keys)?;
-        return Some(write_part(s, &t.file, before, after));
+        let t2 = t.clone();
+        let redo = Redo::new(move |now| edits::toml_keys(now.unwrap_or(""), &t2.table, &t2.keys));
+        return Some(write_part(s, &t.file, before, after, Some(redo)));
     }
     if let Some(j) = &s.json {
         let before = env.read(&j.file)?;
         let after = edits::json_key(&before, &j.key, &j.value, &j.unless)?;
-        return Some(write_part(s, &j.file, Some(before), after));
+        let j2 = j.clone();
+        let redo = Redo::new(move |now| edits::json_key(now?, &j2.key, &j2.value, &j2.unless));
+        return Some(write_part(s, &j.file, Some(before), after, Some(redo)));
     }
     if let Some(l) = &s.lines {
         return lines_part(env, s, l);
@@ -556,7 +597,9 @@ fn step(env: &Env, o: &def::Offer, s: &OfferStep) -> Option<Part> {
     if let Some(y) = &s.yaml_items {
         let before = env.read(&y.file)?;
         let after = edits::yaml_items(&before, &y.list, &y.key, &y.block)?;
-        return Some(write_part(s, &y.file, Some(before), after));
+        let y2 = y.clone();
+        let redo = Redo::new(move |now| edits::yaml_items(now?, &y2.list, &y2.key, &y2.block));
+        return Some(write_part(s, &y.file, Some(before), after, Some(redo)));
     }
     if let Some(t) = &s.template {
         if base.join(&t.file).exists() {
@@ -568,11 +611,12 @@ fn step(env: &Env, o: &def::Offer, s: &OfferStep) -> Option<Part> {
             &t.file,
             None,
             String::from_utf8_lossy(&text).into_owned(),
+            None,
         ));
     }
     if let Some(t) = &s.tool_config {
         let (pack, text) = super::apply::tool_config_file(env.ctx, &t.tool, &t.file)?;
-        let mut part = write_part(s, &t.file, None, text);
+        let mut part = write_part(s, &t.file, None, text, None);
         part.vars.insert("from", pack);
         return Some(part);
     }
@@ -654,7 +698,9 @@ fn lines_part(env: &Env, s: &OfferStep, l: &def::Lines) -> Option<Part> {
         let Some(after) = edits::lines(before.as_deref(), l) else {
             continue;
         };
-        parts.push(write_part(s, &file, before, after));
+        let l2 = l.clone();
+        let redo = Redo::new(move |now| edits::lines(now, &l2));
+        parts.push(write_part(s, &file, before, after, Some(redo)));
     }
     if parts.is_empty() {
         return None;

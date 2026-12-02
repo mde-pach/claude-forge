@@ -13,7 +13,7 @@ use indexmap::IndexMap;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 
-use crate::offer::{Edit, Env, Part, and};
+use crate::offer::{Edit, Env, Part, Redo, and};
 
 /// The step's value: the JavaScript test runners' configs, edited where they are data or one of
 /// the few shapes of code understood: a setup file loaded before each test file (`network`),
@@ -155,7 +155,7 @@ fn runners_part(env: &dyn Env, op: &TestRunnersOp) -> Option<Part> {
     let pm = env.command(&net.with);
     let has_pkg = deps.contains_key(net.package.name());
     let network = !net.unless.iter().any(|d| deps.contains_key(d)) && (has_pkg || pm.is_some());
-    let mut edits: Vec<(&TestRunner, String, Option<String>, RunnerEdit)> = Vec::new();
+    let mut edits: Vec<(&TestRunner, String, Option<String>, RunnerEdit, Redo)> = Vec::new();
     for r in op.runners.iter().filter(|r| env.rule_active(&r.rule)) {
         let own = r.configs.iter().find(|f| env.base().join(f).is_file());
         let file = own.cloned().unwrap_or_else(|| r.otherwise.clone());
@@ -177,7 +177,12 @@ fn runners_part(env: &dyn Env, op: &TestRunnersOp) -> Option<Part> {
         let setup = (network && setup_ok).then_some(r.setup.as_.as_str());
         let edit = with_runner_setup(&file, text.as_deref(), &r.edit, setup, shuffle_ok);
         if let Some(e) = edit {
-            edits.push((r, file, text, e));
+            // made again on the config as it is when it is written
+            let (f, how, setup) = (file.clone(), r.edit.clone(), setup.map(str::to_owned));
+            let redo = crate::offer::Redo::new(move |now| {
+                with_runner_setup(&f, now, &how, setup.as_deref(), shuffle_ok).map(|e| e.text)
+            });
+            edits.push((r, file, text, e, redo));
         }
     }
     if edits.is_empty() {
@@ -185,7 +190,7 @@ fn runners_part(env: &dyn Env, op: &TestRunnersOp) -> Option<Part> {
     }
     let loads: Vec<&TestRunner> = edits
         .iter()
-        .filter(|(_, _, _, e)| e.setup)
+        .filter(|(_, _, _, e, _)| e.setup)
         .map(|(r, ..)| *r)
         .collect();
     let mut part = Part::default();
@@ -211,16 +216,17 @@ fn runners_part(env: &dyn Env, op: &TestRunnersOp) -> Option<Part> {
                 before: None,
                 after: String::from_utf8_lossy(&text).into_owned(),
                 added: None,
+                redo: None,
             });
         }
     }
     if !loads.is_empty() {
         part.why.push(net.why.clone());
     }
-    if edits.iter().any(|(_, _, _, e)| e.shuffle) {
+    if edits.iter().any(|(_, _, _, e, _)| e.shuffle) {
         part.why.push(op.shuffle_why.clone());
     }
-    for (r, file, before, e) in edits {
+    for (r, file, before, e, redo) in edits {
         let prefix = r.texts.prefix.get(&file).map(String::as_str).unwrap_or("");
         let mut parts = Vec::new();
         if e.setup {
@@ -245,6 +251,7 @@ fn runners_part(env: &dyn Env, op: &TestRunnersOp) -> Option<Part> {
             before,
             after: e.text,
             added: Some(added),
+            redo: Some(redo),
         });
     }
     Some(part)
