@@ -1,7 +1,7 @@
 # kubeconform, Forge's own pinned Kubernetes schema validator (§13.5 release binary, §16.2
 # pinned tools): one range, the pin (RELEASE_BINARIES.kubeconform), proven on 0.8.0. Forge's
-# invocation (kubernetes.sh forge_kubeconform): `-strict -output json -cache <dir>
-# -schema-location default -schema-location <CRDs catalog URL> <files | ->`. Exit: 0 every
+# invocation (`validate`, which forge_helm runs on a chart's rendered manifests): `-strict -output
+# json -schema-location default -schema-location <CRDs catalog URL> -cache <dir> <file>`. Exit: 0 every
 # document valid, 1 an invalid document, a document it could not validate (no schema, schema
 # download failed, unparsable YAML) and a usage error alike; the JSON (stdout) says which. No
 # `--version`: `kubeconform -v`.

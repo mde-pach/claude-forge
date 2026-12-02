@@ -1,7 +1,0 @@
-# What forge_helm reads to validate the rendered charts with kubeconform (kubernetes/helm/lint,
-# §6.4). A project's .forge/builtins/kubeconform.yaml replaces a key.
-
-# Where kubeconform finds schemas, in order: Kubernetes' own (default), then the CRDs catalog.
-schemas:
-  - default
-  - "https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json"
