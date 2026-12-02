@@ -1980,8 +1980,12 @@
           "description": "How it installs the project's environment (`uv sync`)."
         },
         "requirements": {
-          "type": "boolean",
-          "description": "`add` takes requirements files (`-r <file>`)."
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The option by which `add` takes a requirements file (`-r`: `uv add -r <file>`); without\nit, `add` takes none.",
+          "minLength": 1
         }
       },
       "required": [
@@ -2008,14 +2012,21 @@
         },
         "detail": {
           "type": "string",
-          "description": "`{packages}`: the packages, each in backquotes; `{pinned}`: the same, each with `pin`\nand `<version>` when it names no exact version; `{names}`: the packages as written."
+          "description": "`{packages}`: the packages, each in backquotes; `{pinned}`: the same, each with `pin`\nand `<version>` when it names no exact version (its name as `form` reads it); `{names}`:\nthe packages as written."
         },
         "pin": {
           "type": [
             "string",
             "null"
           ],
-          "description": "How a requirement names an exact version (`==`)."
+          "description": "How a requirement names an exact version (`==`): for `{pinned}`."
+        },
+        "form": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The ecosystem form (§5.3 `code.forms`) that reads a requirement as written: for\n`{pinned}`, the package's name."
         }
       },
       "required": [
@@ -2683,6 +2694,17 @@
             }
           ],
           "description": "A line saying an import was not resolved: when a dependency the project declares\nprovides the module, the environment lacks it (a note, §10.4)."
+        },
+        "fixes": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Fixes"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The summary a fix run prints of what it fixed: the codes it fixed in each file, which the\nnote on a file the fix changed names."
         }
       },
       "description": "An adapter's `diagnostics`."
@@ -2848,6 +2870,30 @@
         "ecosystem"
       ],
       "description": "An unresolved import's line (Rust's syntax, anywhere in the line), its group `module`; the\nmodule's providers are `ecosystem`'s declared dependencies."
+    },
+    "Fixes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "type": "string",
+          "minLength": 1
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "start",
+        "file",
+        "code"
+      ],
+      "description": "A fix run's summary (Rust's syntax, on whole lines): it starts at a line matching `start` and\nends at an empty line; in it, a line matching `file` names the file (group `path`) the lines\nmatching `code` below it are about (group `code`, one fixed code each)."
     },
     "Provision": {
       "type": "object",
