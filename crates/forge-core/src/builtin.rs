@@ -116,7 +116,7 @@ impl BuiltinCtx {
     pub fn finish(&self, mut report: Report) -> i32 {
         report
             .findings
-            .retain(|f| !self.accepted.iter().any(|a| *a == f.agent_text()));
+            .retain(|f| !self.accepted.iter().any(|a| accepts(a, &f.agent_text(), &f.message, f.path.as_deref())));
         self.write_notes(&report.notes);
         let out = report
             .findings
@@ -136,4 +136,23 @@ pub trait Builtin: Sync {
     /// The name without the `forge_` prefix (`do`, `helper`, `hadolint`, …).
     fn name(&self) -> &'static str;
     fn run(&self, ctx: &BuiltinCtx, args: &[String]) -> Report;
+}
+
+/// Whether an accepted change (a forge.yaml `accept:` entry's `change`, §10.5) covers a finding:
+/// the finding's text or its message, or a form earlier releases wrote: `<path>: <message>`,
+/// `<path>:0 <message>` (a finding about a file as a whole), or an entry that holds the text.
+/// The one matcher of accepted changes: the checker's, the builtins' and the extensions'.
+pub fn accepts(change: &str, text: &str, message: &str, path: Option<&str>) -> bool {
+    let (c, text, message) = (change.trim(), text.trim(), message.trim());
+    if c == text || c == message || (!text.is_empty() && c.contains(text)) {
+        return true;
+    }
+    if let Some(p) = path.filter(|p| !p.is_empty())
+        && (c == format!("{p}: {message}") || c == format!("{p}:0 {message}"))
+    {
+        return true;
+    }
+    // `<path>:0 <text>`: the text of a finding about the file as a whole, as written then
+    c.split_once(":0 ")
+        .is_some_and(|(p, rest)| !p.contains(char::is_whitespace) && format!("{p} {rest}") == text)
 }

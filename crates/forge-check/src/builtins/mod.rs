@@ -246,7 +246,7 @@ impl Registry {
 pub fn finish(inv: &Invocation<'_>, mut report: Report, out: &mut dyn Write) -> i32 {
     report
         .findings
-        .retain(|f| !inv.ctx.accepted.iter().any(|a| *a == f.agent_text()));
+        .retain(|f| !keys::accepted(&inv.ctx.accepted, f));
     inv.ctx.write_notes(&report.notes);
     let fails = report.fails();
     for f in &report.findings {

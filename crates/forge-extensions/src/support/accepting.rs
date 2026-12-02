@@ -25,21 +25,14 @@ pub fn filter(ctx: &BuiltinCtx, mut report: Report, hints: &[&str]) -> Report {
     report
 }
 
-/// Whether an accepted change covers a finding's text. An accept entry holds the finding as it
-/// was reported, and may hold it in an older form: `path:0 message` for a finding about a file
-/// as a whole, the acceptance sentence of the earlier helpers; it was matched as a part of the
-/// entry, which stays true.
+/// Whether an accepted change covers a finding's text ([`forge_core::builtin::accepts`]); an
+/// entry may hold the public-API helpers' earlier acceptance sentence.
 pub fn accepts(accepted: &[String], text: &str) -> bool {
     accepted.iter().any(|a| {
-        a == text || a.contains(text) || {
-            let n = regex::Regex::new(r"^(\S+):0 ")
-                .map(|re| re.replace(a, "$1 ").into_owned())
-                .unwrap_or_else(|_| a.clone())
-                .replace(
-                    "; a removal intended for a major version is accepted in forge.yaml (accept)",
-                    "; if the removal is intended for a major version, ask the user to accept this change",
-                );
-            n == text
-        }
+        let a = a.replace(
+            "; a removal intended for a major version is accepted in forge.yaml (accept)",
+            "; if the removal is intended for a major version, ask the user to accept this change",
+        );
+        forge_core::builtin::accepts(&a, text, text, None)
     })
 }

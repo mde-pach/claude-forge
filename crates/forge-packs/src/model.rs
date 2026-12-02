@@ -1387,13 +1387,10 @@ impl Accept {
         {
             return false;
         }
-        match &self.change {
-            Some(c) => {
-                let c = c.trim();
-                c == agent_text.trim() || c == message.trim()
-            }
-            None => true,
-        }
+        let path = (paths.len() == 1).then(|| paths[0]);
+        self.change
+            .as_deref()
+            .is_none_or(|c| forge_core::builtin::accepts(c, agent_text, message, path))
     }
 }
 
