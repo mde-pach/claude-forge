@@ -37,8 +37,6 @@ pub fn typescript() -> Code {
     }
 }
 
-/// TypeScript's suggestion diagnostics for a deprecated use.
-const DEPRECATED_CODES: [i64; 2] = [6385, 6387];
 
 /// tsserver's protocol (`protocol: tsserver`): a request is a line of JSON (`seq`, `command`,
 /// `arguments`), every message numbered; an answer is a `Content-Length` framed `response` to
@@ -98,6 +96,8 @@ struct Hint {
 enum Server {
     Lsp {
         lsp: LspServer,
+        /// The codes of the diagnostics for a deprecated use (the server's `deprecated`).
+        deprecated: Vec<i64>,
     },
     TsServer {
         rpc: Rpc,
@@ -129,7 +129,8 @@ impl Server {
         if decl.protocol == "lsp" {
             let lsp = LspServer::start(root, decl, &argv, &Value::Null, log)?;
             let name = lsp.name();
-            return Ok((Server::Lsp { lsp }, name));
+            let deprecated = decl.deprecated.clone();
+            return Ok((Server::Lsp { lsp, deprecated }, name));
         }
         let (program, args) = argv.split_first().expect("a command");
         let mut cmd = Command::new(program);
@@ -158,14 +159,14 @@ impl Server {
 
     fn rpc(&self) -> &Rpc {
         match self {
-            Server::Lsp { lsp } => &lsp.rpc,
+            Server::Lsp { lsp, .. } => &lsp.rpc,
             Server::TsServer { rpc, .. } => rpc,
         }
     }
 
     fn show(&mut self, file: &Path, text: &str) {
         match self {
-            Server::Lsp { lsp } => lsp.show(file, text),
+            Server::Lsp { lsp, .. } => lsp.show(file, text),
             Server::TsServer {
                 rpc,
                 decl,
@@ -220,14 +221,14 @@ impl Server {
 
     fn is_open(&self, file: &Path) -> bool {
         match self {
-            Server::Lsp { lsp } => lsp.is_open(file),
+            Server::Lsp { lsp, .. } => lsp.is_open(file),
             Server::TsServer { open, .. } => open.contains(file),
         }
     }
 
     fn changed_unopened(&self, file: &Path) {
         match self {
-            Server::Lsp { lsp } => lsp.changed_unopened(file),
+            Server::Lsp { lsp, .. } => lsp.changed_unopened(file),
             Server::TsServer { rpc, root, .. } => {
                 // a file the server reads from disk: opening and closing it makes it read it again
                 if file.exists() {
@@ -241,7 +242,7 @@ impl Server {
 
     fn locations(&self, method: &str, file: &Path, pos: Pos) -> Later<Vec<Loc>> {
         match self {
-            Server::Lsp { lsp } => {
+            Server::Lsp { lsp, .. } => {
                 let rpc = &lsp.rpc;
                 let p = rpc.request(
                     &format!("textDocument/{method}"),
@@ -299,7 +300,7 @@ impl Server {
     /// The positions of the file's syntax errors (TypeScript's diagnostics 1000–1999).
     fn syntax_errors(&self, file: &Path) -> Result<Vec<Pos>, String> {
         match self {
-            Server::Lsp { lsp } => {
+            Server::Lsp { lsp, .. } => {
                 let r = Self::lsp_diagnostics(lsp, file).wait()?;
                 Ok(as_array(&r["items"])
                     .iter()
@@ -322,7 +323,7 @@ impl Server {
 
     fn inlay_hints(&self, file: &Path, start: Pos, end: Pos) -> Result<Vec<Hint>, String> {
         match self {
-            Server::Lsp { lsp } => {
+            Server::Lsp { lsp, .. } => {
                 let rpc = &lsp.rpc;
                 let r = rpc
                     .request(
@@ -393,7 +394,7 @@ impl Server {
 
     fn deprecated_ranges(&self, file: &Path) -> Result<Vec<(Pos, Pos)>, String> {
         match self {
-            Server::Lsp { lsp } => {
+            Server::Lsp { lsp, deprecated } => {
                 let r = Self::lsp_diagnostics(lsp, file).wait()?;
                 Ok(as_array(&r["items"])
                     .iter()
@@ -401,7 +402,7 @@ impl Server {
                         let c = d["code"]
                             .as_i64()
                             .or_else(|| d["code"].as_str().and_then(|s| s.parse().ok()));
-                        c.is_some_and(|c| DEPRECATED_CODES.contains(&c))
+                        c.is_some_and(|c| deprecated.contains(&c))
                     })
                     .filter_map(|d| {
                         Some((
@@ -411,7 +412,7 @@ impl Server {
                     })
                     .collect())
             }
-            Server::TsServer { rpc, .. } => {
+            Server::TsServer { rpc, decl, .. } => {
                 let r = rpc
                     .request("suggestionDiagnosticsSync", json!({"file": file}))
                     .wait()?;
@@ -420,7 +421,7 @@ impl Server {
                     .filter(|d| {
                         d["code"]
                             .as_i64()
-                            .is_some_and(|c| DEPRECATED_CODES.contains(&c))
+                            .is_some_and(|c| decl.deprecated.contains(&c))
                     })
                     .map(|d| (ts_pos(&d["start"]), ts_pos(&d["end"])))
                     .collect())
@@ -430,7 +431,7 @@ impl Server {
 
     fn deprecated_at(&self, file: &Path, pos: Pos) -> Result<bool, String> {
         match self {
-            Server::Lsp { lsp } => {
+            Server::Lsp { lsp, .. } => {
                 let rpc = &lsp.rpc;
                 let r = rpc
                     .request(
@@ -487,7 +488,7 @@ impl Server {
     /// The errors and warnings of what the server has for `file`.
     fn diagnostics(&self, file: &Path, rel: &str) -> Result<Vec<Diagnostic>, String> {
         match self {
-            Server::Lsp { lsp } => {
+            Server::Lsp { lsp, .. } => {
                 let r = Self::lsp_diagnostics(lsp, file).wait()?;
                 Ok(as_array(&r["items"])
                     .iter()

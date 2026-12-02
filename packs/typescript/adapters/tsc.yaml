@@ -68,6 +68,8 @@ types_engine:
       configuration:
         js/ts: {inlayHints: {parameterTypes: {enabled: true}}}
         typescript: {inlayHints: {parameterTypes: {enabled: true}}}
+      # its suggestion diagnostics for a deprecated use
+      deprecated: [6385, 6387]
     - name: tsserver
       version: {max: 6}
       run: [{script: lib/tsserver.js}]
@@ -76,6 +78,7 @@ types_engine:
       protocol: tsserver
       languages: {ts: TS, mts: TS, cts: TS, tsx: TSX, jsx: JSX, "*": JS}
       configure: {preferences: {includeInlayFunctionParameterTypeHints: true, interactiveInlayHints: true}, hostInfo: forge}
+      deprecated: [6385, 6387]
   examples:
     files:
       package.json: {json: {name: examples, private: true, devDependencies: "{dependencies}"}}

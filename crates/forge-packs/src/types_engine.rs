@@ -106,6 +106,10 @@ pub struct TypesServer {
     /// Another protocol: what it is configured with once started.
     #[serde(default, skip_serializing_if = "Value::is_null")]
     pub configure: Value,
+    /// The codes of its diagnostics that mark a deprecated use (`where deprecated`, §15.7),
+    /// for a pack's code that reads them so.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub deprecated: Vec<i64>,
 }
 
 /// A range of major versions.
