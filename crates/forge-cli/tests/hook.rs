@@ -124,6 +124,11 @@ impl Sandbox {
             .env_remove("FORGE_CAPABILITIES_URL")
             .env("FORGE_ENGINE", "off")
             .env("GIT_CONFIG_NOSYSTEM", "1");
+        // a sample's uv.lock: `uv run --frozen` would install its whole environment, from an
+        // empty cache in each sandbox's HOME; Forge's own tool downloads stay allowed elsewhere
+        if self.repo.join("uv.lock").exists() {
+            c.env("UV_OFFLINE", "1");
+        }
         // the person's commands (apply, status) run outside Claude Code; hooks run either way
         if args.first() != Some(&"hook") {
             c.env_remove("CLAUDECODE");

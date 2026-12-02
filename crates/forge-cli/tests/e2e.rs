@@ -66,6 +66,9 @@ impl Sample {
             .env("HOME", &self.home)
             .env("FORGE_HOME", &self.forge_home)
             .env("FORGE_NO_DOWNLOAD", "1")
+            // uv's own downloads too: a sample's locked tools would otherwise be installed by
+            // `uv run`, from an empty cache in each sandbox's HOME
+            .env("UV_OFFLINE", "1")
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env_remove("XDG_CACHE_HOME")
             .env_remove("XDG_STATE_HOME")
