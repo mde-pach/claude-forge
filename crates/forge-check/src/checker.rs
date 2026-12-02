@@ -1765,6 +1765,55 @@ impl Checker {
 
     // ---------------------------------------------------------------- added lines and formatting
 
+    /// Formats files Forge wrote into the project (its settings, an offer's edits) as the
+    /// project's formatters would: each file through the `format_stdin` filter of each check
+    /// covering it (the adapters' `format-stdin` operation), so the project's own format check
+    /// does not fail on them. A file no filter covers, one a filter fails on, and a `.json` file
+    /// the filters would no longer leave valid JSON are left as they are. The files rewritten.
+    pub fn format_files(&self, files: &[String], opts: &Options) -> Vec<String> {
+        if files.is_empty() || self.checks_where(|t| t.format_stdin.is_some()).is_empty() {
+            return Vec::new();
+        }
+        let Ok(mut change) =
+            ChangeSet::for_files_excluding(&self.root, &[], None, &Excluded::of(&self.roles))
+        else {
+            return Vec::new();
+        };
+        let Ok(dir) = tempfile::Builder::new().prefix("forge-format.").tempdir() else {
+            return Vec::new();
+        };
+        let mut run = Run {
+            change: &mut change,
+            opts,
+            files: RunFiles { dir },
+            deadline: Instant::now() + opts.budget,
+            tool_time: Duration::ZERO,
+            report: Report::default(),
+            advice: Vec::new(),
+            branch: None,
+        };
+        let mut out = Vec::new();
+        for f in files {
+            let path = self.root.join(f);
+            let Ok(text) = std::fs::read(&path) else {
+                continue;
+            };
+            let Some(formatted) = self.format_copy(&mut run, f, &text) else {
+                continue;
+            };
+            if formatted == text
+                || (f.ends_with(".json")
+                    && serde_json::from_slice::<serde_json::Value>(&formatted).is_err())
+            {
+                continue;
+            }
+            if std::fs::write(&path, &formatted).is_ok() {
+                out.push(f.clone());
+            }
+        }
+        out
+    }
+
     /// `forge_format_copy`: `content` formatted as `path` would be, by the `format_stdin` filter
     /// of each check covering it, in check order; None when no filter applies or one fails.
     fn format_copy(&self, run: &mut Run<'_>, path: &str, content: &[u8]) -> Option<Vec<u8>> {

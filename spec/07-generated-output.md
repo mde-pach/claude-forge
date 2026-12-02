@@ -1,6 +1,12 @@
 ## 7. Generated output
 
-`forge apply` writes four things: the rules files (§7.1), settings entries (§7.2, §7.3), the commit-time check when consented (§7.6), and the lock (§12). Nothing else.
+`forge apply` writes, and nothing else:
+
+- in the repository (the level's directory at user level), Forge's own files: the rules files (§7.1), settings entries in `.claude/settings.json`, `.claude/settings.local.json` and `.mcp.json` (§7.2, §7.3, §7.5; the MCP servers the packs declare, §8.2), the MCP servers' project files (Serena's `.serena/project.yml` and `.serena/.gitignore`), the commit-time check when consented (§7.6), and the lock (§12);
+- the setup offers the person accepts (§3.5): their edits to the project's own files and the commands they run (dependencies added with the package manager, a lock created). These are the project's from then on;
+- outside the repository: Forge's review agent in Claude Code's user config (`~/.claude/agents/quality-reviewer.md`, §9), this machine's record of its `.claude/settings.local.json` entries (`local-settings.json`, §7.5) and its state, and the tools it provisions in its cache (§17).
+
+The files it writes into the project are then formatted as the project's own formatters would (`Checker::format_files`: each through the `format_stdin` filter of each active check covering it, its adapter's `format-stdin`, §16): the committed settings files and an offer's edits, so the project's format check (`biome ci`, `prettier --check`) does not fail on them. A file no formatter covers, one a formatter fails on, and a `.json` file the formatter would leave invalid are left as written. Test: `crates/forge-cli/tests/spec_cli.rs::apply_formats_what_it_writes_with_the_projects_formatter`.
 
 ### 7.1 Rules files
 

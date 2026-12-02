@@ -204,6 +204,7 @@ fn make(ctx: &Ctx, flags: &Flags, o: Offer) -> Result<bool, Error> {
         return Ok(false);
     }
     let mut done = Vec::new();
+    let mut written: Vec<String> = Vec::new();
     for s in &o.steps {
         match s {
             Step::Write {
@@ -224,6 +225,7 @@ fn make(ctx: &Ctx, flags: &Flags, o: Offer) -> Result<bool, Error> {
                 };
                 let Some(text) = text else { continue };
                 write_text(&path, &text, false)?;
+                written.push(file.clone());
                 done.push(match (said, added) {
                     (Some(d), _) => render(d, &vars),
                     (None, None) => format!("{file} created"),
@@ -240,6 +242,9 @@ fn make(ctx: &Ctx, flags: &Flags, o: Offer) -> Result<bool, Error> {
             },
         }
     }
+    // as the project's formatters would write them
+    written.dedup();
+    super::apply::format_written(ctx, &written);
     if !done.is_empty() {
         vars.insert("done", done.join(", "));
         let t = o

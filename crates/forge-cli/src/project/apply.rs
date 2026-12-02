@@ -382,6 +382,16 @@ fn write(ctx: &Ctx, ch: &Changes) -> Result<(), Error> {
     for s in &ch.settings {
         write_settings(base, &s.file, s.after.as_deref())?;
     }
+    // the committed settings files as the project's formatters would write them
+    if ctx.level == Level::Project {
+        let shared: Vec<String> = ch
+            .settings
+            .iter()
+            .filter(|s| s.shared && s.after.is_some())
+            .map(|s| s.file.clone())
+            .collect();
+        format_written(ctx, &shared);
+    }
     if !ch.old_modified.is_empty() || !ch.old_deletes.is_empty() {
         for d in ch.old_modified.iter().chain(&ch.old_deletes) {
             delete_path(base, d)?;
@@ -392,6 +402,22 @@ fn write(ctx: &Ctx, ch: &Changes) -> Result<(), Error> {
         prune_dirs(&base.join(".forge"), base);
     }
     Ok(())
+}
+
+/// Formats files Forge wrote into the project with the project's own formatters (the active
+/// checks' `format_stdin`, its adapters' `format-stdin`), so its format check does not fail on
+/// them; at project level only, and only where a formatter covers the file.
+pub(super) fn format_written(ctx: &Ctx, files: &[String]) {
+    if ctx.level != Level::Project || files.is_empty() {
+        return;
+    }
+    let (Ok(checker), Ok(exe)) = (
+        crate::check::checker_with(&ctx.base, None, false),
+        std::env::current_exe(),
+    ) else {
+        return;
+    };
+    checker.format_files(files, &forge_check::Options::stop(exe));
 }
 
 /// What apply tells the person after writing: audits, the commit-time check, missing tools,

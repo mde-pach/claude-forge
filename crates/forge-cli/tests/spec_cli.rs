@@ -1002,6 +1002,33 @@ fn apply_offers_the_pytest_setup() {
     );
 }
 
+/// The files apply writes into a project are formatted as the project's own formatter would
+/// (its checks' `format_stdin`, the adapter's `format-stdin`): Biome's `ci` then does not fail
+/// on Forge's `.claude/settings.json`, which stays valid JSON.
+#[test]
+fn apply_formats_what_it_writes_with_the_projects_formatter() {
+    let s = Sandbox::new(&[
+        (
+            "package.json",
+            "{\n  \"name\": \"shop\",\n  \"devDependencies\": {\"@biomejs/biome\": \"2.2.4\", \"typescript\": \"5.9.3\"}\n}\n",
+        ),
+        ("package-lock.json", "{\"lockfileVersion\": 3}\n"),
+        (".npmrc", "min-release-age=7\n"),
+        ("tsconfig.json", "{}\n"),
+        ("biome.json", "{}\n"),
+        ("src/a.ts", "export const a = 1;\n"),
+    ]);
+    // a Biome that indents with tabs
+    exe(
+        &s.repo.join("node_modules/.bin/biome"),
+        "#!/bin/sh\ncase \"$1\" in --version) echo 'Version: 2.2.4' ;; format) sed 's/^  /\t/' ;; *) exit 0 ;; esac\n",
+    );
+    s.ok(&["apply", "--yes"]);
+    let text = s.read(".claude/settings.json").unwrap();
+    assert!(text.contains("\n\t\""), "{text}");
+    serde_json::from_str::<serde_json::Value>(&text).expect("valid JSON");
+}
+
 /// Two offers editing the same manifest: uv's cooldown, then pytest's plugins (added by uv) and
 /// settings. Each offer is made on the file as the earlier one left it: none of them is lost.
 #[test]
