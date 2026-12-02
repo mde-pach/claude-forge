@@ -24,7 +24,7 @@ Context (in `.claude/rules/forge-*.md`, §7):
 | `typescript/config-files` | The Biome, TypeScript, ESLint, Oxlint, Deno, Prettier, package manager (pnpm-workspace.yaml, .npmrc, .yarnrc.yml, bunfig.toml) and Turborepo configs decide what every check and build does: editing them needs the user's confirmation. | any | permission ask `Edit(**/biome.json)`<br>permission ask `Edit(**/biome.jsonc)`<br>permission ask `Edit(**/tsconfig*.json)`<br>permission ask `Edit(**/eslint.config.*)`<br>permission ask `Edit(**/.oxlintrc.json)`<br>permission ask `Edit(**/deno.json)`<br>permission ask `Edit(**/deno.jsonc)`<br>permission ask `Edit(**/.prettierrc*)`<br>permission ask `Edit(**/prettier.config.*)`<br>permission ask `Edit(**/pnpm-workspace.yaml)`<br>permission ask `Edit(**/.npmrc)`<br>permission ask `Edit(**/.yarnrc.yml)`<br>permission ask `Edit(**/bunfig.toml)`<br>permission ask `Edit(**/turbo.json)` |
 | `typescript/config-ratchet` | Biome, tsconfig and package.json test scripts are not loosened (rules lowered or turned off, strict flags removed, paths excluded, --passWithNoTests-like flags added, the random test order or nock's network block switched off); loosening one is the user's decision: ask them. | any: `**/biome.json`, `**/biome.jsonc`, `**/tsconfig*.json`, `**/package.json` | keys `compilerOptions.{strict,noImplicitAny,strictNullChecks,strictFunctionTypes,strictBindCallApply,strictPropertyInitialization,strictBuiltinIteratorReturn,noImplicitThis,useUnknownInCatchVariables,alwaysStrict,noUncheckedIndexedAccess,exactOptionalPropertyTypes,noImplicitReturns,noFallthroughCasesInSwitch,noImplicitOverride,noPropertyAccessFromIndexSignature,noUnusedLocals,noUnusedParameters,checkJs}` stays-on; `compilerOptions.skipLibCheck` stays-off; `compilerOptions.ignoreDeprecations` no-new-entries; `exclude` no-new-entries; `include` no-removed-entries; `extends` unchanged in `**/tsconfig*.json`<br>keys `scripts./(?i)test\|check\|lint\|type\|e2e\|ci\|verify/` no-removed-entries; `scripts./(?i)test\|check\|lint\|type\|e2e\|ci\|verify/` no-new-entries in `**/package.json`<br>keys `{linter,formatter}.enabled` stays-off; `linter.rules.recommended` stays-off; `linter.rules.preset` no-loosen; `linter.rules.*` no-loosen; `linter.rules.*.*` no-loosen; `{files,linter}.includes` no-new-entries; `{files,linter}.ignore` no-new-entries; `overrides` no-new-entries in `**/biome.json` or `**/biome.jsonc` |
 | `typescript/cors-credentials-wildcard` | CORS with credentials true names its allowed origins. origin "*" is refused by browsers with credentials; origin true, or a function that returns the origin it is given (alone or with a ?? / \|\| fallback, as an expression or a return), lets any site make credentialed requests. Covers cors (Express), hono/cors, @fastify/cors and Nest's enableCors. | typescript | ast-grep forbid (where `$CORS`, `$PLUGIN`, `$APP`, `$NEST`: types engine, §15) |
-| `typescript/env-example` | A key of a Zod env schema (t3-env createEnv, or z.object(...) parsed from process.env) in a changed file is listed in the .env template next to it (.env.example, .env.template, .env.sample, .env.dist, .env.<name>.example): always when it has no .default() or .optional(), and also otherwise when the template already lists at least half of the schema's keys. Checked at Stop and pre-commit. | typescript | check lint: `forge_env_example ts` |
+| `typescript/env-example` | A key of a Zod env schema (t3-env createEnv, or z.object(...) parsed from process.env) in a changed file is listed in the .env template next to it (.env.example, .env.template, .env.sample, .env.dist, .env.<name>.example): always when it has no .default() or .optional(), and also otherwise when the template already lists at least half of the schema's keys. Checked at Stop and pre-commit. | typescript | check lint: `forge_env_example_ts` |
 | `typescript/error-cause` | A catch block that throws a new error passes the caught one as its cause: new Error("…", { cause: err }). | typescript | tool biome `lint/style/useErrorCause` |
 | `typescript/error-message` | new Error() and its subclasses get a message that says what failed: an empty error cannot be diagnosed from a log. | typescript | tool biome `lint/suspicious/useErrorMessage` |
 | `typescript/exhaustive-switch` | A switch over a union or enum handles every member, so a member added later is a type error instead of a silent fall-through. | typescript | tool biome `lint/nursery/useExhaustiveSwitchCases`<br>tool eslint `@typescript-eslint/switch-exhaustiveness-check` |
@@ -93,6 +93,13 @@ Context (in `.claude/rules/forge-*.md`, §7):
 | `typescript/typecheck` | The project passes tsc. | typescript | check typecheck: `forge_do tsc typecheck-incremental "$(forge_state_file tsc.tsbuildinfo)"` |
 | `typescript/unchecked-index` | Indexed access can be undefined (noUncheckedIndexedAccess); check the element before using it. | typescript | tool tsc `TS18048` |
 | `typescript/verbatim-imports` | Imports and re-exports used only as types are written import type / export type, so type stripping and isolated transpilers drop them instead of importing a module that has no such value at run time. | typescript | tool biome `lint/style/useImportType`<br>tool biome `lint/style/useExportType` |
+
+Extensions (§6.4; code: `crates/forge-extensions/src/typescript`):
+
+| Extension | What it decides | Reads | Called by |
+|---|---|---|---|
+| `forge_snapshot_stale` | Output code changed while the snapshot tests importing it did not (Vitest and Jest snapshots). | the change | `typescript/jest/snapshot-stale`, `typescript/vitest/snapshot-stale` |
+| `forge_env_example_ts` | A Zod env schema's keys in a changed file are in the .env template next to it. | the change | `typescript/env-example` |
 
 | Capability (§20) | Description | Delivered | Relevant when | Active when |
 |---|---|---|---|---|
@@ -406,6 +413,12 @@ Context (in `.claude/rules/forge-*.md`, §7):
 |---|---|---|---|
 | `typescript/dependency-cruiser/rules` | The change keeps the import rules the project's dependency-cruiser config declares: a rule of `error` severity it breaks (an import the rule forbids, a cycle, an orphan it leaves) fails, one of `warn` severity is advice. Change the imports to follow the rule; the rules are the project's, so change them only if the user asks. | any: `**/*.ts`, `**/*.tsx`, `**/*.mts`, `**/*.cts`, `**/*.js`, `**/*.jsx`, `**/*.mjs`, `**/*.cjs`, `**/*.vue`, `**/*.svelte`, `**/package.json`, `**/tsconfig*.json`, `.dependency-cruiser.js`, `.dependency-cruiser.cjs`, `.dependency-cruiser.mjs`, `.dependency-cruiser.json` | check lint: `forge_depcruise` |
 
+Extensions (§6.4; code: `crates/forge-extensions/src/typescript/dependency_cruiser`):
+
+| Extension | What it decides | Reads | Called by |
+|---|---|---|---|
+| `forge_depcruise` | The project's dependency-cruiser: the violations the change brought, by the project's severities. | builtin data `depcruise`; roles `@tool-caches`; tools `depcruise` | `typescript/dependency-cruiser/rules` |
+
 ### typescript/drizzle
 
 Drizzle ORM schema, drizzle-kit migrations and raw SQL.
@@ -683,6 +696,12 @@ Child of `typescript`: active only where it is.
 |---|---|---|---|
 | `typescript/knip/unused` | Nothing the change touches or leaves behind is unused, as the project's knip reports it with its own config (unused files, exports, types and dependencies; unlisted or unresolved imports): use it where the request needs it, otherwise remove it. An issue type the project's knip `rules` set to `warn` is advice. | any: `**/*.ts`, `**/*.tsx`, `**/*.mts`, `**/*.cts`, `**/*.js`, `**/*.jsx`, `**/*.mjs`, `**/*.cjs`, `**/*.vue`, `**/*.svelte`, `**/*.astro`, `**/package.json`, `knip.json`, `knip.jsonc`, `.knip.json`, `.knip.jsonc`, `knip.config.*`, `knip.ts`, `knip.js` | check lint: `forge_knip` |
 
+Extensions (§6.4; code: `crates/forge-extensions/src/typescript/knip`):
+
+| Extension | What it decides | Reads | Called by |
+|---|---|---|---|
+| `forge_knip` | The project's knip: the unused code and dependencies the change brought, by the project's rules. | roles `@tool-caches`; tools `knip` | `typescript/knip/unused` |
+
 ### typescript/kysely
 
 Kysely query builder (raw SQL, whole-table writes).
@@ -731,9 +750,15 @@ Context (in `.claude/rules/forge-*.md`, §7):
 
 | Rule | Description | Scope | Enforced by |
 |---|---|---|---|
-| `typescript/library/deprecation-shim` | A name exported by a package entry point (package.json exports, main, module, types, mapped from dist/ to src/; export * followed through relative modules) in the base is still exported, and a name that became an alias of another export (export const old = renamed, export { renamed as old }) carries a /** @deprecated */ JSDoc comment on that export. A major version bump does not allow a removal by itself: removing a name is the user's decision: ask them. | typescript: `!@ts-tests`, `!@e2e-tests` | check lint: `forge_helper bun public_api.mjs removed` (when `**/*.ts`, `**/*.tsx`, `**/*.mts`, `**/*.js`, `**/*.mjs` or `package.json` changes) |
+| `typescript/library/deprecation-shim` | A name exported by a package entry point (package.json exports, main, module, types, mapped from dist/ to src/; export * followed through relative modules) in the base is still exported, and a name that became an alias of another export (export const old = renamed, export { renamed as old }) carries a /** @deprecated */ JSDoc comment on that export. A major version bump does not allow a removal by itself: removing a name is the user's decision: ask them. | typescript: `!@ts-tests`, `!@e2e-tests` | check lint: `forge_public_api_ts` (when `**/*.ts`, `**/*.tsx`, `**/*.mts`, `**/*.js`, `**/*.mjs` or `package.json` changes) |
 | `typescript/library/exports-map` | A published package (not private) declares its entry points in package.json exports, not only main, module or types; reported where main, module or types is added. | any: `**/package.json` | check lint: a shell script of 25 lines |
 | `typescript/library/types-condition-first` | In package.json exports, a conditions object lists "types" first: TypeScript takes the first condition that matches, so a "types" after "import", "require" or "default" is never read and the package's types do not resolve. | any: `**/package.json` | check lint: a shell script of 22 lines |
+
+Extensions (§6.4; code: `crates/forge-extensions/src/typescript/library`):
+
+| Extension | What it decides | Reads | Called by |
+|---|---|---|---|
+| `forge_public_api_ts` | Names the package's entry points export keep being exported, or carry @deprecated when they became aliases. | the change | `typescript/library/deprecation-shim` |
 
 ### typescript/mastra
 
@@ -1217,6 +1242,12 @@ Context (in `.claude/rules/forge-*.md`, §7):
 | `typescript/prisma/no-unscoped-bulk-write` | A Prisma deleteMany() / updateMany() without a where: it deletes or rewrites the whole table (seeds and test resets do it on purpose). | typescript | ast-grep advise (where `$CALL`: types engine, §15)<br>advice, never blocks |
 | `typescript/prisma/ownership-scope` | A Prisma findUnique / findFirst / update / delete selects a record by an id taken from the request (route params, searchParams, form data) without the owner in its where (userId, ownerId, orgId, tenantId…) and without comparing the record's owner afterwards: any signed-in user can then read or change anyone's record by changing the id (IDOR). Add the current user's or tenant's id to the where, or check the record's owner before using it. | typescript: `**/*`, `!@ts-tests`, `!@e2e-tests` | ast-grep advise (where `$CALL`, `$G`: types engine, §15)<br>advice, never blocks |
 | `typescript/prisma/validate` | The Prisma schema is valid. | any | check migration: `forge_do prisma validate` (when `prisma/schema.prisma` changes) |
+
+Extensions (§6.4; code: `crates/forge-extensions/src/typescript/prisma`):
+
+| Extension | What it decides | Reads | Called by |
+|---|---|---|---|
+| `forge_prisma_drops` | The columns and tables a Prisma migration drops, through Prisma's SQLite table redefinitions. | the change | `typescript/prisma/destructive-migration` |
 
 ### typescript/pulumi
 

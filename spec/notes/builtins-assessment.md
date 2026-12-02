@@ -16,6 +16,118 @@ Each builtin gets:
   - **(2)**: it needs a new small generic mechanism, named by its letter (see *Mechanisms*).
   - **(3)**: it stays a tool-specific extension, because it does real parsing or speaks a protocol. See *Extensions owned by packs*.
 
+## Stage 8b: the extension contract is done
+
+Item 7 of the plan. Every builtin that is not engine machinery is an extension (§6.4): code that
+belongs to a built-in pack, which declares it in its `pack.yaml`:
+
+```yaml
+# packs/terraform/pack.yaml
+extensions:
+  - name: tflint
+    description: "Forge's pinned tflint with Forge's config and the providers' pinned rulesets (plugin provisioning)."
+    data: [tflint]
+    tools: [tflint]
+    rules: [terraform/tflint]
+```
+
+- **Declared, indexed at build time.** `forge-packs/build.rs` indexes the declarations as it
+  indexes adapters (`forge_packs::extension::builtin()`) and checks them: names unique and not
+  the machinery's; each data name some pack's `builtins/<name>.yaml` and one pack's extensions'
+  only (other packs give keys of it: `docker_installs`); roles and tools existing; `rules`
+  exactly the rule files that call `forge_<name>`. It also generates `for_each_extension!`, from
+  which forge-extensions builds its registry: a declaration without its function does not
+  compile. `BUILTIN_NAMES` is gone: the preamble's shell functions are the machinery
+  (`forge_packs::extension::MACHINERY`, 19 names) and the index's names (30); the crates' `ALL`
+  tables are gone.
+- **Refused at load.** A check command calling a `forge_<name>` that is neither machinery nor
+  declared, or an extension of a pack not active wherever the rule's pack is (its own, its
+  ancestors, what they require, transitively), is an invalid rule; a local pack declaring
+  `extensions` is refused. A local rule outside a pack (`.forge/rules/`) is its id's pack's.
+- **One crate, a module per pack.** `crates/forge-extensions`, its modules the pack tree
+  (`src/python/sqlalchemy/alembic/`, `src/typescript/prisma/`, `src/supply_chain/`…), replaces
+  `forge-builtins-{data,infra,code}` and the helper half of `forge-helpers` (which keeps the
+  engine's shared code: `keys`, `edits`, `untyped`, `util`, and the offers' `test_setup`). One
+  crate rather than one per pack: ~11,000 lines, and a crate per pack would be 23 small crates
+  each depending on forge-check, with the shared views (`support/`) a crate of their own; one
+  crate keeps one registry, one dependency edge for the CLI, and its shared code private.
+- **The contract.** An extension is `fn(&Ext, &[String]) -> Report`, `Ext` holding
+  `BuiltinCtx`, `CheckCtx` and the options. `support::data_of` reads only the data names its
+  pack declared for it (another is a Forge failure note), parsed into the extension's own serde
+  types; `support::Declared` runs only the tools declared for it that have an adapter (a
+  tflint ruleset, pinned without one, is its own data); `support::read_op` likewise for adapter
+  readers. The roles it lists are documentation and checked to exist, not enforced at run time
+  (roles are a global vocabulary, §15.4). No extension names a rule id (tests aside).
+- **Moves.** `env_example` split by owning pack: `env_example_py` (`python`) and
+  `env_example_ts` (`typescript`), the `.env` template core shared in `support/env.rs`;
+  `public_api` split into `public_api_py` (`python/library`) and `public_api_ts`
+  (`typescript/library`); the helpers are called by name (`forge_new_deps pypi|npm`,
+  `forge_drf_permissions {files}`), and `forge_helper` is gone. `related_py_tests` left the
+  checker for `python/pytest`; `forge_lock`, generic over the `lock` data, moved from
+  forge-builtins-data to the checker's machinery. `prisma_drops` left `sql.rs` for
+  `typescript/prisma`; `helm` left `kubernetes.rs` for `kubernetes/helm`.
+- **Documented with its pack.** Each pack's §13 page lists its extensions (generated): what
+  each decides, what it reads, the rules that call it.
+
+The extensions, by pack:
+
+| Pack | Extensions |
+|---|---|
+| `ai-models` | `model_ids` |
+| `code/jscpd` | `jscpd` |
+| `docker` | `docker_nonroot`, `docker_secrets`, `docker_locked`, `docker_copy_order` |
+| `docker/compose` | `testcontainers_advice` |
+| `docs` | `docs_mentions` |
+| `kubernetes` | `kube_manifests` |
+| `kubernetes/helm` | `helm` |
+| `openapi` | `openapi_specs` |
+| `python` | `condor`, `stub_sync`, `env_example_py` |
+| `python/django/drf` | `drf_permissions` |
+| `python/import-linter` | `import_linter` |
+| `python/library` | `public_api_py` |
+| `python/pip` | `pinned_requirements` |
+| `python/pytest` | `related_py_tests` |
+| `python/sqlalchemy/alembic` | `squawk_alembic`, `alembic_fk_index`, `models_registered` |
+| `supply-chain` | `osv`, `new_deps` |
+| `terraform` | `tflint`, `trivy_config` |
+| `typescript` | `snapshot_stale` (Vitest's and Jest's rules), `env_example_ts` |
+| `typescript/dependency-cruiser` | `depcruise` |
+| `typescript/knip` | `knip` |
+| `typescript/library` | `public_api_ts` |
+| `typescript/prisma` | `prisma_drops` |
+
+Class (2) builtins waiting for their mechanism (**E**: `osv`, `trivy_config`, `knip`,
+`depcruise`, `jscpd`; **H**: `related_py_tests`, `stub_sync`, `models_registered`; **I**:
+`model_ids`; **K**: `docker_secrets`, `docker_locked`, `docker_copy_order`;
+`pinned_requirements`; the roles by content `kube_manifests`, `openapi_specs`) are extensions
+too until then: what the engine keeps is machinery only.
+
+The machinery, and why each is: `do`, `exec_tool`, `pinned` (a tool through its adapter, §16);
+`once`, `advise`, `accept_hint` (advice and accepted changes, §10.7); `role`, `role_files`,
+`scope_files`, `state_file` (roles and the check's files); `keys`, `files` (the `keys` and file
+targets); `lock` (generic over the `lock` data); `large_files`, `new_files`, `test_edits` (the
+change's files and tests, generic over roles and `test-blocks.yaml`); `toml_get`, `pkg_deps`,
+`fact` (readers of the project: a TOML key, the ecosystem data's sections, a fact).
+
+Left, and why:
+
+- **Rule ids in data.** `condor`'s `left_to.rule: python/lint` and the `lock` data's `kept_by`
+  name rule ids; both are data a project can replace, in the pack that owns the rule. Naming a
+  tool operation instead (`ruff lint` run by an active check) needs the active checks' commands
+  in the check context; not done.
+- **Hardcoded layouts in extension code**: Prisma's `prisma/migrations/*/migration.sql`,
+  pytest's `tests/**/test_<module>.py`, `alembic/env.py`. They are the pack's code now; making
+  them roles is H's work.
+- **The offers' test-runner editors** (`forge-helpers/src/test_setup.rs`) still hold Vitest's,
+  Jest's and Bun's keys: offers work, as before.
+- **WASM or subprocess extensions** for local packs: a sentence in §6.4, no code.
+- **The forbid and advise attribution.** §6.2 said a match counts on a line the change added;
+  §10.3 and §10.8 say every line of a changed file, and the checker does that on every path
+  (the edit hook, Stop, `forge check --changed`/`--since`). That is the owner's design of
+  commit 954dead4 ("Attribution by touched file: every issue in a file the change touched
+  counts", which renamed `forbid_on_added_lines_only` to `forbid_in_changed_files`); §6.2's
+  sentence predates it and was not updated. Not changed in this stage: a question for the owner.
+
 ## Stage 8b: mechanism G is done
 
 Item 6 of the plan. A rule's `when.facts` (§6.1) gates it on facts (§5.4), and the database and
@@ -82,7 +194,8 @@ Left, and why:
   counts on a line the change added; the checker takes every match in a changed file (it did
   before this stage too). `python/sqlalchemy/fk-index`, an advice now, therefore names a foreign
   key column already in an edited model (the helper named only the columns the change added).
-  A fix belongs to the checker, not to G.
+  A fix belongs to the checker, not to G. (Item 7 found the checker's behaviour to be the design
+  of commit 954dead4, attribution by touched file; see the extension stage above.)
 
 ## Stage 8b: J, L and the cleanups are done
 
@@ -303,7 +416,7 @@ Stage 8a left these out of its moves, on purpose:
 | `untested_change` | ~55 | code changed, no test changed | */untested-change | comment prefixes by extension | done (8b, **C**): a `pair` (the rule's files, comment lines skipped, need a test file); the builtin is deleted |
 | `related_py_tests` | ~55 | the tests of the changed modules (`tests/**/test_<module>.py`) | python/pytest/run | pytest's naming, `conftest.py`, `tests/` | (2) **H** |
 
-## C. `crates/forge-builtins-data`
+## C. `crates/forge-builtins-data` (now `crates/forge-extensions`, by pack)
 
 | Builtin | LOC | What | Rules | Left | Class |
 |---|---|---|---|---|---|
@@ -331,7 +444,7 @@ Stage 8a left these out of its moves, on purpose:
 | `adr_edits` | ~100 | an accepted ADR changes only its status | docs/adr-immutable | MADR `status:`, `## Status` | done (8b, **D**): `immutable` with a `content` test on the base (accepted) and a `compare` leaving the status out; deleted |
 | `docs_mentions` | ~290 | doc lines naming identifiers the change removed | docs/changed-identifiers | stop words (~150), definition regexes, doc/test path regexes | (3) heuristic advice. Question it: it decides on names, not facts ("rules are structural") |
 
-## D. `crates/forge-builtins-code`
+## D. `crates/forge-builtins-code` (now `crates/forge-extensions`, by pack)
 
 | Builtin | LOC | What | Rules | Left | Class |
 |---|---|---|---|---|---|
@@ -351,7 +464,7 @@ Stage 8a left these out of its moves, on purpose:
 | `knip`, `depcruise`, `jscpd` | ~140 / ~215 / ~175 | the project's tool, its JSON, attribution against the base | typescript/knip/unused, typescript/dependency-cruiser/rules, code/jscpd/duplicates | JSON shapes, severities, jscpd's `threshold` / `exitCode` (depcruise configs: data) | (2) **E** |
 | `import_linter` | ~365 | lint-imports' text report placed on files | python/import-linter/contracts | its report grammar, config locations | (3) |
 
-## E. `crates/forge-builtins-infra`
+## E. `crates/forge-builtins-infra` (now `crates/forge-extensions`, by pack)
 
 | Builtin | LOC | What | Rules | Left | Class |
 |---|---|---|---|---|---|
@@ -406,6 +519,9 @@ Stage 8a left these out of its moves, on purpose:
 
 ## Extensions owned by packs (class 3)
 
+Done in 8b (item 7, above): the proposal below is what was built, with every non-machinery
+builtin an extension, not only class (3).
+
 These are the builtins that stay code:
 
 - squawk_alembic
@@ -454,7 +570,7 @@ The proposal makes them declared, pack-owned extensions instead of engine code:
    - helm runs the kubeconform adapter's op;
    - lockfile_updated folds into the lock-sync checks.
 6. **G `when.facts` gates.** Done in 8b (above): alembic_batch, alembic_data_downgrade and fk_index are ast-grep rules, the database and dialect sniffing is ecosystem data.
-7. **The pack-owned extension contract** for class (3). Mostly moves and a build-time registry; no behaviour change.
+7. **The pack-owned extension contract** for class (3). Done in 8b (above): moves and a build-time registry; no behaviour change.
 8. **I table-expanded grep** (model_ids).
 9. **H related-file templates** (related_py_tests, stub_sync, models_registered).
 10. **K Dockerfile records.** Low value unless ast-grep gains a Dockerfile grammar, which would also cover docker_nonroot and docker_copy_order.

@@ -28,7 +28,7 @@ Context (in `.claude/rules/forge-*.md`, §7):
 | `python/config-ratchet` | Python tool configs are not loosened (ruff rules dropped or ignored, ty rule levels lowered, excludes added, pytest paths or coverage thresholds reduced, pytest strictness, network blocking, test-order shuffling, time limits or warnings-as-errors turned off, mypy strictness turned off or errors ignored, pyright checking mode or report levels lowered); loosening one is the user's decision: ask them. | any | keys `lint.select\|select` coverage-by-prefix; `lint.extend-select\|extend-select` coverage-by-prefix; `lint.ignore\|ignore` no-new-entries; `lint.extend-ignore\|extend-ignore` no-new-entries; `lint.per-file-ignores.*.*\|per-file-ignores.*.*` no-new-entries; `lint.extend-per-file-ignores.*.*\|extend-per-file-ignores.*.*` no-new-entries; `{exclude,extend-exclude}` no-new-entries; `lint.{exclude,extend-exclude}` no-new-entries in ruff's config<br>keys `ini_options.addopts\|addopts` no-new-entries; `ini_options.addopts\|addopts` no-removed-entries; `ini_options.addopts\|addopts` no-new-entries; `ini_options.testpaths\|testpaths` no-removed-entries; `ini_options.norecursedirs\|norecursedirs` no-new-entries; `ini_options.{xfail_strict,strict,strict_markers,strict_config,strict_xfail}\|{xfail_strict,strict,strict_markers,strict_config,strict_xfail}` stays-on; `ini_options.timeout\|timeout` no-loosen; `ini_options.filterwarnings\|filterwarnings` no-removed-entries in pytest's config<br>keys `report.fail_under` no-loosen; `{run,report}.omit` no-new-entries; `report.{exclude_lines,exclude_also}` no-new-entries in `**/pyproject.toml`<br>keys `/^(?:strict$\|disallow_\|warn_\|strict_)/` stays-on; `{ignore_missing_imports,ignore_errors}` stays-off; `overrides[module=*].{ignore_missing_imports,ignore_errors}` stays-off in `**/pyproject.toml`, `**/mypy.ini` or `**/.mypy.ini`<br>keys `/^mypy-(.+)$/.{ignore_missing_imports,ignore_errors}` stays-off in `**/mypy.ini` or `**/.mypy.ini`<br>keys `rules.*` no-loosen; `terminal.error-on-warning` stays-on; `src.exclude` no-new-entries; `overrides` no-new-entries in ty's config<br>keys `typeCheckingMode` no-loosen; `/^report/` no-loosen in `**/pyrightconfig.json`, `**/pyproject.toml` or `**/pyproject.toml` |
 | `python/contextmanager-finally` | In a @contextmanager / @asynccontextmanager function, a yield followed by cleanup sits in try/finally (or inside a with): otherwise an exception in the with body skips the cleanup. | python | ast-grep forbid |
 | `python/decimal-from-str` | Decimal is built from a string or an int (Decimal("0.1")), not from a float literal (Decimal(0.1) is 0.1000000000000000055...). | python | tool ruff `RUF032` |
-| `python/env-example` | A pydantic-settings field of a BaseSettings class in a changed file is listed in the .env template next to it (.env.example, .env.template, .env.sample, .env.dist, .env.<name>.example): always when it has no default, and also with a default when the template already lists at least half of the class's variables. Checked at Stop and pre-commit. | python | check lint: `forge_env_example py` |
+| `python/env-example` | A pydantic-settings field of a BaseSettings class in a changed file is listed in the .env template next to it (.env.example, .env.template, .env.sample, .env.dist, .env.<name>.example): always when it has no default, and also with a default when the template already lists at least half of the class's variables. Checked at Stop and pre-commit. | python | check lint: `forge_env_example_py` |
 | `python/env-misuse` | No assignment to os.environ (it is a mapping: set keys), os.getenv defaults are strings, and os.environ is copied with .copy(), not copy.copy(). | python | tool ruff `B003`<br>tool ruff `PLW1508`<br>tool ruff `PLW1507` |
 | `python/exhaustive-match` | A match over enum members (case Color.RED) or string literals ends with case _: assert_never(value) (typing 3.11, typing_extensions), or handles the remaining values explicitly: without it, a value added later falls through every case silently, where assert_never makes the type checker report the missing case. | python | ast-grep advise<br>advice, never blocks |
 | `python/format` | Python files are formatted with ruff. | python | check format: `forge_do ruff format-check .` |
@@ -128,6 +128,14 @@ Context (in `.claude/rules/forge-*.md`, §7):
 | `python/valid-pyproject` | pyproject.toml is valid: its [project] fields have the types PEP 621 gives them (dependencies is a list of strings, readme a string or a table). | any: `**/pyproject.toml` | tool ruff `RUF200` |
 | `python/weak-crypto` | No insecure cipher (ARC4, Blowfish, IDEA, ...) or ECB mode, and no RSA/DSA key under 2048 bits or EC curve under 224 bits with the cryptography package. | python | tool ruff `S304`<br>tool ruff `S305`<br>tool ruff `S505` |
 | `python/with-suffix-dot` | Path.with_suffix() gets a suffix with its dot (".txt"). | python | tool ruff `PTH210` |
+
+Extensions (§6.4; code: `crates/forge-extensions/src/python`):
+
+| Extension | What it decides | Reads | Called by |
+|---|---|---|---|
+| `forge_condor` | Forge's pinned condor now and at the base: the Python code the change leaves unused, by kind and privacy. | builtin data `condor`; roles `@installed-dependencies`, `@python-environments`; tools `condor`, `ruff` | `python/no-dead-code` |
+| `forge_stub_sync` | New public names of a module appear in its .pyi stub. | the change | `python/stub-sync` |
+| `forge_env_example_py` | A pydantic-settings class's fields in a changed file are in the .env template next to it. | the change | `python/env-example` |
 
 | Capability (§20) | Description | Delivered | Relevant when | Active when |
 |---|---|---|---|---|
@@ -279,8 +287,14 @@ Context (in `.claude/rules/forge-*.md`, §7):
 |---|---|---|---|
 | `python/django/drf/no-allowany-write` | AllowAny is not set on an endpoint that writes (a ModelViewSet, a Create/Update/Destroy view or mixin, a view with post/put/patch/delete, an @api_view accepting POST/PUT/PATCH/DELETE) nor made the DEFAULT_PERMISSION_CLASSES: opening a write endpoint to anonymous callers is the user's decision. Ask them first. | python: `!**/tests/**`, `!**/test_*.py` | ast-grep forbid |
 | `python/django/drf/no-csrf-exempt-session-auth` | No SessionAuthentication subclass that overrides enforce_csrf (the "CsrfExemptSessionAuthentication" snippet): it turns off CSRF protection for cookie-authenticated API calls. Send the CSRF token from the client, or authenticate the client with tokens instead of the session. | python | ast-grep forbid (where `$B`: types engine, §15) |
-| `python/django/drf/permission-classes` | Unless the settings Django runs with (DJANGO_SETTINGS_MODULE from manage.py, wsgi.py or asgi.py, star imports followed) set REST_FRAMEWORK DEFAULT_PERMISSION_CLASSES to a non-empty list without AllowAny (DRF's default is AllowAny), a class inheriting a DRF APIView, generic view or viewset, directly or through the project's own classes and mixins, gets a non-empty permission_classes (or get_permissions) from itself or a project ancestor, and an @api_view function has @permission_classes. permission_classes = [] declares nothing. | python: `!@django-migrations`, `!**/tests/**`, `!**/test_*.py` | check lint: `forge_helper python drf_permissions.py` |
+| `python/django/drf/permission-classes` | Unless the settings Django runs with (DJANGO_SETTINGS_MODULE from manage.py, wsgi.py or asgi.py, star imports followed) set REST_FRAMEWORK DEFAULT_PERMISSION_CLASSES to a non-empty list without AllowAny (DRF's default is AllowAny), a class inheriting a DRF APIView, generic view or viewset, directly or through the project's own classes and mixins, gets a non-empty permission_classes (or get_permissions) from itself or a project ancestor, and an @api_view function has @permission_classes. permission_classes = [] declares nothing. | python: `!@django-migrations`, `!**/tests/**`, `!**/test_*.py` | check lint: `forge_drf_permissions` |
 | `python/django/drf/serializer-fields` | A ModelSerializer's Meta lists its fields: fields = "__all__" and exclude = [...] would expose (and, unless read-only, accept) every column added to the model later, such as a password hash or an is_staff flag. | python: `!**/tests/**`, `!**/test_*.py` | ast-grep forbid |
+
+Extensions (§6.4; code: `crates/forge-extensions/src/python/django/drf`):
+
+| Extension | What it decides | Reads | Called by |
+|---|---|---|---|
+| `forge_drf_permissions` | DRF views set permission_classes unless the settings Django runs with set a restrictive default (the settings module resolved). | the change | `python/django/drf/permission-classes` |
 
 ### python/django/ninja
 
@@ -402,6 +416,12 @@ Context (in `.claude/rules/forge-*.md`, §7):
 |---|---|---|---|
 | `python/import-linter/contracts` | The change keeps the import-linter contracts the project declares (layers, forbidden and independent packages): an import chain that breaks one through a module the change touched fails, and every broken chain does when the change edits the contracts. Remove the import or move the code where the contract allows it; the contracts are the project's, so change them only if the user asks. | any: `**/*.py`, `.importlinter`, `setup.cfg`, `pyproject.toml` | check lint: `forge_import_linter` |
 
+Extensions (§6.4; code: `crates/forge-extensions/src/python/import_linter`):
+
+| Extension | What it decides | Reads | Called by |
+|---|---|---|---|
+| `forge_import_linter` | The project's lint-imports: its broken contracts, each chain placed on the files it goes through. | roles `@tool-caches`; tools `lint-imports` | `python/import-linter/contracts` |
+
 ### python/jupyter
 
 Jupyter notebooks in the repository.
@@ -454,11 +474,17 @@ Context (in `.claude/rules/forge-*.md`, §7):
 | Rule | Description | Scope | Enforced by |
 |---|---|---|---|
 | `python/library/all-exports` | In a module that defines __all__, a new public top-level function or class (a name without a leading underscore) is listed in __all__, or named with a leading underscore if it is internal. Counted per module: more unlisted public names than in the base fails. | python: `!**/tests/**`, `!@python-tests`, `!**/__main__.py` | ast-grep no-increase |
-| `python/library/deprecation-shim` | A name that a module's __all__ listed in the base and no longer lists (removed or renamed), or a deleted module that had __all__, keeps working with a deprecation, read from the syntax tree: a def or class of that name decorated with @deprecated (typing_extensions, warnings) or calling warnings.warn with DeprecationWarning, FutureWarning, PendingDeprecationWarning or a subclass (directly or through a project function that does), an alias wrapped in deprecated(...)(...), or a module __getattr__ that names it and warns that way. The word "deprecated" in a docstring or comment does not count. A major version bump does not allow a removal by itself: removing a name is the user's decision: ask them. | python: `!**/tests/**`, `!**/test_*.py`, `!**/conftest.py` | check lint: `forge_helper python public_api.py` (when `**/*.py` or `pyproject.toml` changes) |
+| `python/library/deprecation-shim` | A name that a module's __all__ listed in the base and no longer lists (removed or renamed), or a deleted module that had __all__, keeps working with a deprecation, read from the syntax tree: a def or class of that name decorated with @deprecated (typing_extensions, warnings) or calling warnings.warn with DeprecationWarning, FutureWarning, PendingDeprecationWarning or a subclass (directly or through a project function that does), an alias wrapped in deprecated(...)(...), or a module __getattr__ that names it and warns that way. The word "deprecated" in a docstring or comment does not count. A major version bump does not allow a removal by itself: removing a name is the user's decision: ask them. | python: `!**/tests/**`, `!**/test_*.py`, `!**/conftest.py` | check lint: `forge_public_api_py` (when `**/*.py` or `pyproject.toml` changes) |
 | `python/library/no-logging-config` | Library code does not configure logging (no logging.basicConfig(), no handler on the root logger): the application that imports it decides; a library logs through logging.getLogger(__name__). | python: `!**/tests/**`, `!**/test_*.py`, `!**/*_test.py`, `!**/conftest.py`, `!**/__main__.py` | ast-grep forbid |
 | `python/library/no-python-cap` | requires-python has a lower bound only (>=3.12): an upper bound (<4, ~=, ==) makes resolvers pick old releases or fail for users on a newer Python. | any: `**/pyproject.toml` | grep forbid `^[[:space:]]*requires-python[[:space:]]*=.*(<\|~=\|==)` |
 | `python/library/py-typed` | The library's wheel ships py.typed in each of its packages (PEP 561): without it, type checkers ignore the library's annotations and its users see Any. Checked on a wheel built with uv build when pyproject.toml or a py.typed file changes. | any: `**/pyproject.toml`, `**/py.typed` | check lint: a shell script calling `forge_do uv build-wheel`, `forge_do uv run-python` (when `pyproject.toml` or `**/py.typed` changes) |
 | `python/library/spdx-license` | [project] license is an SPDX expression string (PEP 639: license = "MIT", with license-files), not a {text = ...} / {file = ...} table, and there is no License :: classifier. | any: `**/pyproject.toml` | grep forbid `^[[:space:]]*license[[:space:]]*=[[:space:]]*\{\|"License ::` |
+
+Extensions (§6.4; code: `crates/forge-extensions/src/python/library`):
+
+| Extension | What it decides | Reads | Called by |
+|---|---|---|---|
+| `forge_public_api_py` | Names that leave a module's __all__ stay importable with a deprecation warning (read from the syntax tree). | the change | `python/library/deprecation-shim` |
 
 ### python/litestar
 
@@ -626,6 +652,12 @@ Context (in `.claude/rules/forge-*.md`, §7):
 |---|---|---|---|
 | `python/pip/pinned-requirements` | A requirements file that pins each package to an exact version (name==1.2.3) keeps doing so, so every install gets the same packages; a range or a bare name lets each machine resolve its own. A file that writes ranges keeps its own convention. | any: `**/requirements*.txt`, `**/requirements/*.txt` | check lint: `forge_pinned_requirements` |
 
+Extensions (§6.4; code: `crates/forge-extensions/src/python/pip`):
+
+| Extension | What it decides | Reads | Called by |
+|---|---|---|---|
+| `forge_pinned_requirements` | An entry added to a requirements file pins == where the file does. | the change | `python/pip/pinned-requirements` |
+
 ### python/pipenv
 
 Pipenv is the Python package manager.
@@ -784,6 +816,12 @@ Child of `python`: active only where it is.
 | `python/pytest/run` | Tests pass. | python | check test: `forge_do pytest test` (timeout 300 s) |
 | `python/pytest/untested-change` | A turn that changes application code also adds or updates a test, or says why none is needed; advisory, it blocks Stop once per turn. | python: `**/*.py`, `!@python-tests`, `!**/tests/**`, `!@django-migrations`, `!@alembic-migrations` | pair: the rule's files changed needs `**/tests/**`, `**/test/**`, `**/__tests__/**`, `**/e2e/**`, `**/test_*.py`, `**/*_test.py`, `**/conftest.py`, `**/*.test.*`, `**/*.spec.*` (advice)<br>advice, never blocks |
 
+Extensions (§6.4; code: `crates/forge-extensions/src/python/pytest`):
+
+| Extension | What it decides | Reads | Called by |
+|---|---|---|---|
+| `forge_related_py_tests` | The test files of a change: the changed ones, tests/**/test_<module>.py of the changed modules, those edited during the turn. | the change | `python/pytest/run` |
+
 | Capability (§20) | Description | Delivered | Relevant when | Active when |
 |---|---|---|---|---|
 | `python/pytest/coverage-gaps` | Finding the lines of a Python module that no test runs, with pytest-cov. | on-demand | The task asks which code is left uncovered by tests, or to raise test coverage.<br>The task asks to add tests for untested code. | wherever its pack is |
@@ -899,6 +937,14 @@ Context (in `.claude/rules/forge-*.md`, §7):
 | `python/sqlalchemy/alembic/no-downgrade-base` | alembic downgrade base drops the whole schema. | any | guard deny: command `{name: alembic, sub: [downgrade, base]}` |
 | `python/sqlalchemy/alembic/single-head` | Alembic has a single head. | python | check migration: `test "$(forge_do alembic heads \| wc -l)" -le 1` (when `@alembic-migrations` changes) |
 | `python/sqlalchemy/alembic/sqlite-batch` | When migrations also run on SQLite (render_as_batch=True in alembic/env.py, or a sqlite URL in alembic.ini), op.alter_column, op.drop_column and the constraint operations go through op.batch_alter_table() (with op.batch_alter_table("<table>") as batch_op: batch_op.alter_column(...)): SQLite's ALTER TABLE cannot run them. Code under an if on the dialect is left alone. | python: `@alembic-migrations` | ast-grep forbid<br>applies where `alembic.sqlite` is `yes` |
+
+Extensions (§6.4; code: `crates/forge-extensions/src/python/sqlalchemy/alembic`):
+
+| Extension | What it decides | Reads | Called by |
+|---|---|---|---|
+| `forge_squawk_alembic` | Squawk on the SQL each changed revision's upgrade renders (alembic upgrade --sql over the revision range, merges included). | roles `@alembic-migrations`; tools `alembic`, `squawk` | `python/sqlalchemy/alembic/migration-lint` |
+| `forge_alembic_fk_index` | A foreign key column of a revision's upgrade() gets an index leading with it (columns correlated across statements). | roles `@alembic-migrations` | `python/sqlalchemy/alembic/fk-index` |
+| `forge_models_registered` | A module mapping tables is imported by the registry __init__.py or alembic/env.py, so autogenerate sees it. | the change | `python/sqlalchemy/alembic/model-registered` |
 
 ### python/sqlalchemy/asyncio
 

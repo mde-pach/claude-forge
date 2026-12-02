@@ -12,7 +12,8 @@ Forge is one Rust binary, built from the Cargo workspace in `crates/`:
 | `forge-render` | the rules files, the settings entries, the lock, the pre-commit block, the person's report |
 | `forge-guard` | Bash command parsing (tree-sitter-bash) and the structural guard matcher |
 | `forge-check` | the change set, ast-grep and grep targets, `forge_do` over the packs' tool adapters (`packs/**/adapters/*.yaml`), stages, ratchets |
-| `forge-builtins-*`, `forge-helpers` | the checks packs call by name (`forge_tflint`, `forge_condor`, …) |
+| `forge-extensions` | the packs' extensions, the checks packs call by name (`forge_tflint`, `forge_condor`, …), one module per pack that declares them |
+| `forge-helpers` | code the engine shares: config readers and key assertions, config edits |
 | `forge-engine` | the types engine (§15, code questions): LSP clients for ty and TypeScript, a per-repository daemon |
 | `forge-capabilities` | capabilities: availability, the capability engine (its trait and the Jev client), the digest of the task, the text Claude reads, the log |
 | `forge-hooks` | `claude-forge hook <event>`: the guard, snapshots, post-edit, Stop, the reviewer, capabilities on each prompt |

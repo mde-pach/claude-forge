@@ -31,6 +31,15 @@ Context (in `.claude/rules/forge-*.md`, §7):
 | `docker/pipefail` | A RUN with a pipe sets SHELL with -o pipefail first, so a failing left side fails the build (hadolint DL4006). | any: `@dockerfile` | check lint: `forge_do hadolint lint DL4006` (when `@dockerfile` changes) |
 | `docker/workdir` | COPY to a relative destination only after WORKDIR (hadolint DL3045). | any: `@dockerfile` | check lint: `forge_do hadolint lint DL3045` (when `@dockerfile` changes) |
 
+Extensions (§6.4; code: `crates/forge-extensions/src/docker`):
+
+| Extension | What it decides | Reads | Called by |
+|---|---|---|---|
+| `forge_docker_nonroot` | A Dockerfile's final stage runs as a non-root USER (the stage graph; images exempt: data). | builtin data `docker`; roles `@dockerfile` | `docker/non-root-user` |
+| `forge_docker_secrets` | No ARG or ENV of a Dockerfile is named like a secret (Dockerfile records). | builtin data `docker`; roles `@dockerfile` | `docker/no-secret-arg-env` |
+| `forge_docker_locked` | A Dockerfile's dependency installs follow the lock (the package managers' install commands: data). | builtin data `docker_installs`; roles `@dockerfile` | `docker/locked-install` |
+| `forge_docker_copy_order` | A Dockerfile installs dependencies before COPY . (the stage's records). | builtin data `docker_installs`; roles `@dockerfile` | `docker/deps-before-copy` |
+
 ### docker/compose
 
 Docker Compose files.
@@ -60,3 +69,9 @@ Context (in `.claude/rules/forge-*.md`, §7):
 | `docker/compose/no-version-key` | No top-level version key; Compose ignores it and warns. | yaml: `@compose` | ast-grep forbid |
 | `docker/compose/pinned-images` | Images name a version tag (or a digest), never latest or nothing, except in a service that builds its own image. | yaml: `@compose` | ast-grep forbid |
 | `docker/compose/tests-use-testcontainers` | Tests start the third-party services they need (a compose service run from someone else's image: database, broker, cache) with Testcontainers, declared as a test dependency and imported by the test suite (a test file, conftest.py or a vitest/jest/bun setup file), so they do not depend on a compose stack someone left running. Advisory: checked at Stop when the turn touched test files; it blocks once per turn. | any: `@python-tests`, `@ts-tests` | check lint: `forge_advise forge_testcontainers_advice`<br>advice, never blocks |
+
+Extensions (§6.4; code: `crates/forge-extensions/src/docker/compose`):
+
+| Extension | What it decides | Reads | Called by |
+|---|---|---|---|
+| `forge_testcontainers_advice` | Where compose runs third-party services, each language's tests use Testcontainers (compose services read; languages: ecosystem data). | roles `@compose` | `docker/compose/tests-use-testcontainers` |

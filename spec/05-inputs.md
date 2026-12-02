@@ -55,6 +55,8 @@ context:                    # optional: what the agent reads while the pack is a
       files: [glob]
       facts: {<fact>: value | [value]}
       packs: [pack-id]
+extensions:                 # built-in packs only: the builtins whose code is the pack's (§6.4)
+  - {name: string, description: string, data: [name], roles: [role], tools: [tool], rules: [rule-id]}
 ```
 
 - `requires` and every `when.packs` must name loaded packs; a local pack may require built-in packs.

@@ -31,6 +31,13 @@ Context (in `.claude/rules/forge-*.md`, §7):
 | `terraform/tflint` | Changed modules pass tflint's terraform ruleset (recommended preset: required_version, required_providers, pinned module sources and versions, typed variables, no unused declarations, no deprecated syntax), plus the aws, google or azurerm ruleset when the lock file lists that provider (invalid instance types, engines, regions); rules are not disabled in .tflint.hcl to silence a finding. | any: `**/*.tf`, `**/*.tofu` | check lint: `forge_tflint` |
 | `terraform/validate` | Each changed Terraform or OpenTofu module passes validate (arguments and attributes checked against the provider schemas); a module validate cannot judge before init (providers or modules not installed) is reported skipped. | any: `**/*.tf`, `**/*.tofu` | check typecheck: `forge_do terraform validate` |
 
+Extensions (§6.4; code: `crates/forge-extensions/src/terraform`):
+
+| Extension | What it decides | Reads | Called by |
+|---|---|---|---|
+| `forge_tflint` | Forge's pinned tflint with Forge's config and the providers' pinned rulesets (plugin provisioning). | builtin data `tflint`; tools `tflint` | `terraform/tflint` |
+| `forge_trivy_config` | Forge's pinned trivy on the configuration now and at the base: the HIGH and CRITICAL findings the change brought. | tools `trivy` | `terraform/misconfig` |
+
 | Capability (§20) | Description | Delivered | Relevant when | Active when |
 |---|---|---|---|---|
 | `terraform/pulumi-migration` | Moving a Terraform or OpenTofu project and its state to Pulumi, until the Pulumi preview shows no change. | on-demand | The task is to migrate Terraform or OpenTofu infrastructure to Pulumi. | wherever its pack is |

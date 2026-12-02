@@ -22,6 +22,12 @@ Context (in `.claude/rules/forge-*.md`, §7):
 | `kubernetes/no-plain-secret` | No committed v1 Secret with data or stringData (base64 is not encryption) unless the document is SOPS-encrypted (a top-level sops key); use SealedSecret, ExternalSecret or SOPS. | yaml: `**/*.yaml`, `**/*.yml`, `!**/templates/**` | ast-grep forbid |
 | `kubernetes/rbac-advice` | Changed RBAC objects pass kube-linter's wildcard-in-rules and cluster-admin-role-binding checks (grant named verbs and resources, not * or cluster-admin). | any: `**/*.yaml`, `**/*.yml` | check lint: a shell script calling `forge_do kube-linter lint`, `forge_advise`, `forge_kube_manifests`<br>advice, never blocks |
 
+Extensions (§6.4; code: `crates/forge-extensions/src/kubernetes`):
+
+| Extension | What it decides | Reads | Called by |
+|---|---|---|---|
+| `forge_kube_manifests` | The Kubernetes manifests of the check's directories, read from their content (apiVersion and kind), for forge_do. | the change | `kubernetes/kube-linter`, `kubernetes/rbac-advice` |
+
 | Capability (§20) | Description | Delivered | Relevant when | Active when |
 |---|---|---|---|---|
 | `kubernetes/gitops-debug` | Finding why an Argo CD application or a Flux resource is out of sync, degraded or stuck on a live cluster. | on-demand | The task is to find why an Argo CD application or a Flux kustomization or Helm release fails to sync, reconcile or become healthy. | wherever its pack is |
@@ -67,6 +73,12 @@ Child of `kubernetes`: active only where it is.
 | `kubernetes/helm/chart-api-v2` | Chart.yaml declares apiVersion: v2 (Helm 3); v1 with requirements.yaml is the Helm 2 format. | any: `**/Chart.yaml` | grep forbid `^apiVersion:[[:space:]]*["']?v1["']?[[:space:]]*$` |
 | `kubernetes/helm/lint` | A changed chart passes helm lint --strict, and its helm template output validates with kubeconform in strict mode (no unknown fields, no apiVersion current Kubernetes no longer serves). | any | check lint: `forge_helm` |
 | `kubernetes/helm/version-bump` | In a chart-testing repository (ct.yaml or ct.yml; check-version-increment not false), a chart under its chart-dirs (default charts/) with changed files bumps its Chart.yaml version; one bump per branch is enough. | any | pair: `@chart-testing-charts` changed needs `{dir}/Chart.yaml` (its `version`), by the nearest `Chart.yaml` |
+
+Extensions (§6.4; code: `crates/forge-extensions/src/kubernetes/helm`):
+
+| Extension | What it decides | Reads | Called by |
+|---|---|---|---|
+| `forge_helm` | helm lint --strict on each changed chart, and helm template validated by kubeconform's validate. | tools `helm`, `kubeconform` | `kubernetes/helm/lint` |
 
 | Capability (§20) | Description | Delivered | Relevant when | Active when |
 |---|---|---|---|---|

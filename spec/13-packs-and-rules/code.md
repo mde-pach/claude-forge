@@ -47,3 +47,9 @@ Child of `code`: active only where it is.
 | Rule | Description | Scope | Enforced by |
 |---|---|---|---|
 | `code/jscpd/duplicates` | The change does not copy code the project's jscpd finds duplicated (with its own config): put the shared code in one function or module and use it from both places. A duplicate is advice, and fails when the project's jscpd config fails on it (the duplication over its `threshold`, or an `exitCode`). | any | check lint: `forge_jscpd` |
+
+Extensions (§6.4; code: `crates/forge-extensions/src/code/jscpd`):
+
+| Extension | What it decides | Reads | Called by |
+|---|---|---|---|
+| `forge_jscpd` | The project's jscpd: its duplicates that hold a copy the change touched, by the project's threshold. | roles `@tool-caches`; tools `jscpd` | `code/jscpd/duplicates` |
