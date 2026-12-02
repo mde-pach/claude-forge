@@ -17,7 +17,7 @@ pub fn filter(ctx: &BuiltinCtx, mut report: Report, hints: &[&str]) -> Report {
     };
     report
         .findings
-        .retain(|f| is_hint(f) || !accepts(&ctx.accepted, &f.agent_text()));
+        .retain(|f| is_hint(f) || !accepts(&ctx.accepted, f));
     // the hint is for accepting something that is still reported
     if report.findings.iter().all(is_hint) {
         report.findings.clear();
@@ -25,14 +25,65 @@ pub fn filter(ctx: &BuiltinCtx, mut report: Report, hints: &[&str]) -> Report {
     report
 }
 
-/// Whether an accepted change covers a finding's text ([`forge_core::builtin::accepts`]); an
-/// entry may hold the public-API helpers' earlier acceptance sentence.
-pub fn accepts(accepted: &[String], text: &str) -> bool {
+/// Whether an accepted change covers a finding ([`forge_core::builtin::accepts`]): an entry
+/// holding its text too, and the public-API helpers' earlier acceptance sentence, as the helpers
+/// these extensions were ported from accepted them.
+pub fn accepts(accepted: &[String], f: &forge_core::Finding) -> bool {
+    let text = f.agent_text();
+    let loose = forge_core::builtin::Loose {
+        message: false,
+        contains: true,
+    };
     accepted.iter().any(|a| {
         let a = a.replace(
             "; a removal intended for a major version is accepted in forge.yaml (accept)",
             "; if the removal is intended for a major version, ask the user to accept this change",
         );
-        forge_core::builtin::accepts(&a, text, text, None)
+        forge_core::builtin::accepts(&a, &text, &f.message, f.path.as_deref(), loose)
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use forge_core::Finding;
+
+    fn holds(entry: &str, f: &Finding) -> bool {
+        accepts(&[entry.to_owned()], f)
+    }
+
+    #[test]
+    fn earlier_accept_forms_still_hold() {
+        let f = Finding::error("x/new-deps", "adds left-pad").at("package.json", Some(4));
+        for a in [
+            "package.json:4 adds left-pad",
+            "package.json: adds left-pad",
+            "package.json:0 adds left-pad",
+            "accepted: package.json:4 adds left-pad (reviewed)",
+        ] {
+            assert!(holds(a, &f), "{a}");
+        }
+        let whole = Finding::error("x/new-deps", "adds left-pad").at("package.json", None);
+        assert!(holds("package.json:0 adds left-pad", &whole));
+        let api = Finding::error(
+            "x/public-api",
+            "removes f; if the removal is intended for a major version, ask the user to accept this change",
+        );
+        assert!(holds(
+            "removes f; a removal intended for a major version is accepted in forge.yaml (accept)",
+            &api
+        ));
+    }
+
+    #[test]
+    fn the_bare_message_does_not_hold() {
+        let f = Finding::error("x/new-deps", "adds left-pad").at("package.json", Some(4));
+        for a in [
+            "adds left-pad",
+            "web/package.json: adds left-pad",
+            "web/package.json:0 adds left-pad",
+        ] {
+            assert!(!holds(a, &f), "{a}");
+        }
+    }
 }

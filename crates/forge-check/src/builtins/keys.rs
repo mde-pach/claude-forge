@@ -68,12 +68,17 @@ impl Tree for World<'_> {
     }
 }
 
-/// Whether an accepted change covers a finding ([`forge_core::builtin::accepts`]).
+/// Whether an accepted change covers a finding ([`forge_core::builtin::accepts`]): its message
+/// alone too, as the builtins a `keys` check replaced accepted it.
 pub(super) fn accepted(accepted: &[String], f: &Finding) -> bool {
     let text = f.agent_text();
+    let loose = forge_core::builtin::Loose {
+        message: true,
+        contains: false,
+    };
     accepted
         .iter()
-        .any(|a| forge_core::builtin::accepts(a, &text, &f.message, f.path.as_deref()))
+        .any(|a| forge_core::builtin::accepts(a, &text, &f.message, f.path.as_deref(), loose))
 }
 
 /// The places of a target: its `files`, then its tool's config places (§16.2): in any directory,
@@ -304,6 +309,14 @@ assert:
         ] {
             assert!(accepted(&[a.to_owned()], &f), "{a}");
         }
-        assert!(!accepted(&["pyproject.toml: other".to_owned()], &f));
+        // not another file's message, nor an entry merely holding the text
+        for a in [
+            "pyproject.toml: other",
+            "setup.cfg: tool.ruff.lint.ignore adds E501",
+            "setup.cfg:0 tool.ruff.lint.ignore adds E501",
+            "pyproject.toml:3 tool.ruff.lint.ignore adds E501 (and more)",
+        ] {
+            assert!(!accepted(&[a.to_owned()], &f), "{a}");
+        }
     }
 }

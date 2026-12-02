@@ -1398,9 +1398,14 @@ impl Accept {
             return false;
         }
         let path = (paths.len() == 1).then(|| paths[0]);
-        self.change
-            .as_deref()
-            .is_none_or(|c| forge_core::builtin::accepts(c, agent_text, message, path))
+        self.change.as_deref().is_none_or(|c| {
+            // its message alone too: its line moves as the file changes (§10.5)
+            let loose = forge_core::builtin::Loose {
+                message: true,
+                contains: false,
+            };
+            forge_core::builtin::accepts(c, agent_text, message, path, loose)
+        })
     }
 }
 

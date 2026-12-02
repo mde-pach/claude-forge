@@ -61,9 +61,14 @@ Branch forge/engine-final (from 9d7599b3). The re-audit's leaks (spec/notes/engi
   pyproject.toml with uv and Compose, pytest.ini, pytest 9's native table with Poetry; Vitest
   with and without a config, Jest in package.json and jest.config.js, Bun; Compose/Testcontainers
   for both languages; guard decisions on pip/uv/pipenv/npm commands in five project kinds;
-  apply/remove; accept entries in six forms): identical but for the accept matcher, which now
-  holds every form for every finding (an entry holding the text, `<path>: <msg>`, `<path>:0 <msg>`
-  were the extensions' or the keys builtin's only): more entries hold, none fewer. The guard's
+  apply/remove; accept entries in six forms): identical but for the accept matcher, which held
+  every form for every finding. **Accept: option A, chosen by the owner**: one matcher, the old
+  reach. `accepts(change, text, message, path, Loose { message, contains })`: the full text and
+  the path forms (`<path>: <msg>`, `<path>:0 <msg>`, `<path>:0 <rest>`) for every caller (the
+  path forms were the extensions' and the keys builtin's only; they name the path, so they hide
+  no other file's finding); the bare message for forge.yaml entries (§10.5, as before) and a keys
+  check's own filter, not a builtin's own filter otherwise; an entry holding the text, and the
+  public-API helpers' old sentence, for the extensions only. The guard's
   `{pinned}` keeps the requirement before its version constraint, extras included, as before
   (`requests[security]>=2` gives `requests[security]==<version>`; checked against 9d7599b3's
   guard, with an npm scoped `@scope/pkg@^1`). Unit-tested: ruff's real summary,
