@@ -345,7 +345,6 @@ pub fn not_run(notes: &[forge_core::Note]) -> Option<&forge_core::Note> {
 /// The extensions this harness runs (those ported from the code builtins).
 pub const OURS: &[&str] = &[
     "osv",
-    "model_ids",
     "snapshot_stale",
     "knip",
     "depcruise",

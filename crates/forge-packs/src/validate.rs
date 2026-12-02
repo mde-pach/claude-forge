@@ -497,6 +497,22 @@ pub fn validate_rule(rule: &Rule, known_roles: &RoleDefs) -> Result<(), String> 
                     }
                 }
             }
+            Target::Grep(g) => match (g.pattern.is_empty(), &g.patterns) {
+                (true, None) => {
+                    return Err("invalid rule: a grep target has a pattern, or patterns".into());
+                }
+                (false, Some(_)) => {
+                    return Err(
+                        "invalid rule: a grep target has a pattern or patterns, not both".into(),
+                    );
+                }
+                (false, None) if g.table.is_some() => {
+                    return Err(
+                        "invalid rule: a grep target's table renders its patterns (§6.2)".into(),
+                    );
+                }
+                _ => {}
+            },
             Target::AstGrep(a) => {
                 // deprecated uses are answered by the TypeScript engine (§15.7)
                 let where_json = serde_json::to_string(&a.where_.clone().unwrap_or_default())

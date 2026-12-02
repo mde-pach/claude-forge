@@ -7,7 +7,7 @@ use sha2::{Digest, Sha256};
 
 use crate::error::{ErrorKind, LoadError};
 use crate::lint::{self, Finding};
-use crate::model::{Capability, Origin, Pack, PackSource, Role, Rule};
+use crate::model::{Capability, Origin, Pack, PackSource, Role, Rule, Target};
 use crate::offer::Offer;
 use crate::roles::{RoleDefs, unknown_default_refs};
 use crate::schema::{self, Kind};
@@ -129,8 +129,10 @@ pub fn load_rule_file(
     if let Some(vocab) = builtin_vocab(place) {
         validate::rule_facts(&rule, vocab).map_err(|e| place.err(rel, ErrorKind::Rule, e))?;
     }
+    let table = render_tables(place, rel, origin, &mut rule)?;
     rule.file = place.path(rel);
-    rule.hash = hex(&Sha256::digest(text.as_bytes()));
+    // a table a rule renders is part of what it says
+    rule.hash = hex(&Sha256::digest([text.as_bytes(), &table].concat()));
     rule.origin = origin;
     rule.pack = rule
         .id
@@ -146,6 +148,53 @@ pub fn load_rule_file(
         roles,
     ));
     Ok(rule)
+}
+
+/// A grep target's `patterns` rendered from its `table` (§6.2): the table is beside the pack's
+/// `pack.yaml` (beside the rule for one outside a pack). Returns the table's bytes.
+fn render_tables(
+    place: &Place,
+    rel: &str,
+    origin: Origin,
+    rule: &mut Rule,
+) -> Result<Vec<u8>, LoadError> {
+    let mut bytes = Vec::new();
+    for t in &mut rule.enforce {
+        let Target::Grep(g) = t else { continue };
+        let table = match &g.table {
+            None => None,
+            Some(name) => {
+                let dir = rel.rsplit_once('/').map_or("", |(d, _)| d);
+                let dir = match origin {
+                    Origin::Pack => dir
+                        .strip_suffix("rules")
+                        .map(|d| d.trim_end_matches('/'))
+                        .unwrap_or(dir),
+                    _ => dir,
+                };
+                let path = join(dir, name);
+                let text = place.text(&path)?.ok_or_else(|| {
+                    place.err(
+                        rel,
+                        ErrorKind::Rule,
+                        format!("invalid rule: no table {name} beside the pack (§6.2)"),
+                    )
+                })?;
+                bytes.extend_from_slice(text.as_bytes());
+                Some(crate::table::Table::parse(&text).map_err(|e| {
+                    place.err(&path, ErrorKind::Rule, format!("invalid table: {e}"))
+                })?)
+            }
+        };
+        g.rendered = crate::table::render(g, table.as_ref()).map_err(|e| {
+            place.err(
+                rel,
+                ErrorKind::Rule,
+                format!("invalid rule: grep patterns: {e}"),
+            )
+        })?;
+    }
+    Ok(bytes)
 }
 
 /// A capability file, validated (§20.1).

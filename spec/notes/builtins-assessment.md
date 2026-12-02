@@ -16,6 +16,25 @@ Each builtin gets:
   - **(2)**: it needs a new small generic mechanism, named by its letter (see *Mechanisms*).
   - **(3)**: it stays a tool-specific extension, because it does real parsing or speaks a protocol. See *Extensions owned by packs*.
 
+## Stage 8b: mechanisms I, H and K
+
+Items 8 to 10 of the plan, and the two fixes item 7 left (§6.2's attribution wording; a local
+rule outside a pack calls the extensions of the active packs again).
+
+- **I: table-expanded grep.** A grep target's `table` (a TSV beside the pack's `pack.yaml`, its
+  header the comment line holding a tab) and `patterns` (each a `pattern` with `{<column>}`
+  cells, `rows` it is rendered for by their cells, `says` with `{<column>}` and `{<n>}` groups,
+  `unless` an allowlist: a group that is a column's cell of some rows). Rendered when the rule
+  loads; the table is part of the rule's hash. `ai-models/deprecated-model-ids` is a grep advise
+  rule rendered from `models.tsv` (one pattern and finding per deprecated row, the dated-Claude
+  pattern with the table's Anthropic ids as its allowlist); `ai-models/model-ids` renders its
+  forbid from the table too, with a `variants` column for the ids that cover their suffixed
+  variants (the `*` of `gpt-4-turbo*`). The provider prefixes, the dated-Claude regex and the
+  family names are the rule's. `model_ids` is deleted (~170 lines), and the test renderer keeps
+  only the ast-grep `rejects` lines. Behaviour: the deprecated ids are advice after the edit
+  (grep `advise`) instead of at Stop (`forge_advise`), and a line naming two ids gives two
+  findings, as before.
+
 ## Stage 8b: the extension contract is done
 
 Item 7 of the plan. Every builtin that is not engine machinery is an extension (§6.4): code that
@@ -74,7 +93,6 @@ The extensions, by pack:
 
 | Pack | Extensions |
 |---|---|
-| `ai-models` | `model_ids` |
 | `code/jscpd` | `jscpd` |
 | `docker` | `docker_nonroot`, `docker_secrets`, `docker_locked`, `docker_copy_order` |
 | `docker/compose` | `testcontainers_advice` |
@@ -98,8 +116,7 @@ The extensions, by pack:
 | `typescript/prisma` | `prisma_drops` |
 
 Class (2) builtins waiting for their mechanism (**E**: `osv`, `trivy_config`, `knip`,
-`depcruise`, `jscpd`; **H**: `related_py_tests`, `stub_sync`, `models_registered`; **I**:
-`model_ids`; **K**: `docker_secrets`, `docker_locked`, `docker_copy_order`;
+`depcruise`, `jscpd`; **H**: `related_py_tests`, `stub_sync`, `models_registered`; **K**: `docker_secrets`, `docker_locked`, `docker_copy_order`;
 `pinned_requirements`; the roles by content `kube_manifests`, `openapi_specs`) are extensions
 too until then: what the engine keeps is machinery only.
 
@@ -462,7 +479,7 @@ Stage 8a left these out of its moves, on purpose:
 | `artifacts` | ~50 | output in the change (role, marker dirs) | git/no-build-artifacts | none (markers: data) | done (8b, **F**): `forbidden` by `directories` and by `marker`; deleted |
 | `generated_edits` | ~35 | a changed file marked generated | git/generated-files | `linguist-generated` (header: data) | done (8b, **F**): `forbidden` by `attribute` and by `content` (advice); deleted |
 | `editorconfig` | ~100 | pinned editorconfig-checker on files no format check covers | git/editorconfig | arguments, gcc reader | done (8b, **A**): `unformatted`, `requires`, a gcc reader |
-| `model_ids` | ~170 | deprecated / unknown model ids on added lines | ai-models/deprecated-model-ids | provider prefixes, the dated-Claude regex and family names (table: `models.tsv`) | (2) **I** |
+| `model_ids` | ~170 | deprecated / unknown model ids on added lines | ai-models/deprecated-model-ids | provider prefixes, the dated-Claude regex and family names (table: `models.tsv`) | done (8b, **I**): a grep advise rule whose patterns `models.tsv` renders; deleted |
 | `snapshot_stale` | ~175 | output code changed, its snapshot tests did not | typescript/{jest,vitest}/snapshot-stale | snapshot matchers, test paths, TS node kinds | (3); its regexes could be pack data |
 | `knip`, `depcruise`, `jscpd` | ~140 / ~215 / ~175 | the project's tool, its JSON, attribution against the base | typescript/knip/unused, typescript/dependency-cruiser/rules, code/jscpd/duplicates | JSON shapes, severities, jscpd's `threshold` / `exitCode` (depcruise configs: data) | (2) **E** |
 | `import_linter` | ~365 | lint-imports' text report placed on files | python/import-linter/contracts | its report grammar, config locations | (3) |
@@ -515,7 +532,7 @@ Stage 8a left these out of its moves, on purpose:
 | **G** | done in 8b (above): `when.facts` on rules, judged when they run, with content facts in the ecosystem data (sql.dialect, alembic.sqlite, db.url, db.host) | the Postgres deciders, Drizzle's dialect, db_url, local_db, requires_local_db, alembic_files, alembic_batch, alembic_data_downgrade, fk_index | ~640 | L–M |
 | **J** | Locks and dependency sources from the ecosystem data | pkg_deps' sections, new_deps' pyproject tables, release's changeset commands | ~100 | L |
 | **L** | Preamble wrappers from the adapters' `runner` / `pick` | ty, terraform, kustomize, `tf_bin` | ~35 | trivial |
-| **I** | Table-expanded grep (a pack TSV rendered into patterns, an allowlist for unknown ids) | model_ids | ~170 | L |
+| **I** | done in 8b (above). Table-expanded grep (a pack TSV rendered into patterns, an allowlist for unknown ids) | model_ids | ~170 | L |
 | **H** | Related-file templates ("names must appear in the related file") | related_py_tests, stub_sync, models_registered | ~300 | M |
 | **K** | Dockerfile logical-record grep (continuations joined, keyed by instruction, stage context) | docker_secrets, docker_locked, docker_copy_order | ~150 | L–M |
 | **E** | Declarative whole-project attribution: a JSON reader → {path, key, about, severity}, a severity policy, an optional base rerun (`whole.rs`, `project_tools.rs` are already generic) | knip, depcruise, jscpd, osv, trivy_config, condor | ~900 | H (after A) |
@@ -574,7 +591,7 @@ The proposal makes them declared, pack-owned extensions instead of engine code:
    - lockfile_updated folds into the lock-sync checks.
 6. **G `when.facts` gates.** Done in 8b (above): alembic_batch, alembic_data_downgrade and fk_index are ast-grep rules, the database and dialect sniffing is ecosystem data.
 7. **The pack-owned extension contract** for class (3). Done in 8b (above): moves and a build-time registry; no behaviour change.
-8. **I table-expanded grep** (model_ids).
+8. **I table-expanded grep** (model_ids). Done in 8b (above).
 9. **H related-file templates** (related_py_tests, stub_sync, models_registered).
 10. **K Dockerfile records.** Low value unless ast-grep gains a Dockerfile grammar, which would also cover docker_nonroot and docker_copy_order.
 11. **E declarative whole-project attribution.** High value, highest effort and risk. Do it after A; condor and import_linter stay extensions until then.

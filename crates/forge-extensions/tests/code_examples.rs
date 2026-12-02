@@ -57,7 +57,7 @@ fn pack_examples_hold() {
         skipped.join("\n  ")
     );
     assert!(
-        rules.len() >= 8,
+        rules.len() >= 7,
         "{} rules use this crate's builtins",
         rules.len()
     );

@@ -912,8 +912,12 @@ impl Checker {
                 let Ok(text) = std::fs::read(self.root.join(f)) else {
                     continue;
                 };
-                for n in g.matching_lines(&String::from_utf8_lossy(&text)) {
-                    findings.push(rule_finding(&g.rule, g.target.mode, f, n));
+                for (n, says) in g.findings(&String::from_utf8_lossy(&text)) {
+                    let mut finding = rule_finding(&g.rule, g.target.mode, f, n);
+                    if let Some(says) = says {
+                        finding.message = says;
+                    }
+                    findings.push(finding);
                 }
             }
         }

@@ -97,7 +97,7 @@ A rule about what a change does to files is a file target, not a helper: `pair` 
 
 A rule about one version of a library carries a gate: `when: {deps: [{ecosystem: npm, name: express, version: ">=5"}]}` keeps it inactive (and listed by `forge status`) wherever Express 5 is not declared; `package.json`'s `packageManager` counts as a dependency on that package manager (`{ecosystem: npm, name: pnpm, version: ">=11"}`).
 
-A rule that names model ids (a retired model, the models that reject `budget_tokens`) never lists them itself: `packs/ai-models/models.tsv` is the one list, and a rule line after a `# models.tsv: <kind>` comment holds its rendering (`retired`, `rejects <feature>`, `advise`). After editing the data file, `FORGE_BLESS=1 cargo test -p forge-packs --test models_tsv` rewrites those lines; the test fails while a rule differs from the file.
+A rule that names model ids (a retired model, the models that reject `budget_tokens`) never lists them itself: `packs/ai-models/models.tsv` is the one list. A grep rule renders its patterns from it when it loads (`table: models.tsv`, `patterns`: one pattern and finding per row, §6.2). An ast-grep rule line after a `# models.tsv: rejects <feature>` comment holds its rendering; after editing the data file, `FORGE_BLESS=1 cargo test -p forge-packs --test models_tsv` rewrites those lines, and the test fails while a rule differs from the file.
 
 A pack can also be detected as a library (`detect: {library_any: [pypi]}` or `[npm]`), for rules about a published API.
 

@@ -472,7 +472,15 @@ fn target_text(t: &Target) -> String {
             s
         }
         Target::Grep(g) => {
-            let mut s = format!("grep {} {}", g.mode, code(&g.pattern));
+            let mut s = match &g.table {
+                Some(t) => format!(
+                    "grep {} {} patterns rendered from {}",
+                    g.mode,
+                    g.rendered.len(),
+                    code(t)
+                ),
+                None => format!("grep {} {}", g.mode, code(&g.pattern)),
+            };
             if g.ignore_case == Some(true) {
                 s.push_str(" (ignoring case)");
             }

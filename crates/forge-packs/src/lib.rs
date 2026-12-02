@@ -45,6 +45,7 @@ pub mod reader;
 pub mod roles;
 pub mod schema;
 pub mod serena;
+pub mod table;
 pub mod tree;
 mod validate;
 pub mod yaml;

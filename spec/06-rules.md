@@ -67,7 +67,7 @@ Each `enforce` entry has a `target` kind and the fields of that kind. Unknown fi
 |---|---|---|
 | `tool` | `tool`: a tool whose adapter audits (§16.2 `audit`; built in: `biome`, `ruff`, `ty`, `tsc`, `eslint`), `expects` (the diagnostic: a ruff code, a Biome rule `lint/<group>/<name>`, a ty rule, a tsc option, an ESLint rule), `snippet` (the config to add when the audit is unsatisfied) | the project's own tool and config, audited (§11) |
 | `ast-grep` | `mode`, `rule` (ast-grep's rule object), `constraints`, `utils` (passed to ast-grep as written), `where` (optional: code questions on metavariables, answered by the types engine, §15), `needs` (optional, with `where`: packages the types engine needs installed) | the checker, with ast-grep linked in (§10) |
-| `grep` | `mode`, `pattern` (a POSIX extended regular expression, one line), `ignore_case` (optional) | the checker, line by line (§10) |
+| `grep` | `mode`, `pattern` (a POSIX extended regular expression, one line), `ignore_case` (optional); or `table` and `patterns` (below) | the checker, line by line (§10) |
 | `check` | see below | the checker runs the command (§10) |
 | `keys` | see below: config files, key paths, an operation each | the checker, against the change's base (§10.5) |
 | `pair` | see below: files changed together, or a file and its companion | the checker, against the change's base (§10.4) |
@@ -89,6 +89,25 @@ Each `enforce` entry has a `target` kind and the fields of that kind. Unknown fi
 The agent reads a match as `<path>:<line> <description>`; an `advise` match as `<path>:<line> Advice: <description>`. The `Advice: ` prefix comes from the mode: a description does not write it.
 
 `grep` targets are for text ast-grep does not parse: configuration, comments. Counts are matching lines per file. A grep target never reads documentation or prose files (`*.md`, `*.mdx`, `*.rst`, `*.markdown`, `*.adoc`, `docs/**`, `doc/**`, `README*`, `CHANGELOG*`, at any depth), whatever its scope.
+
+**Table-expanded grep.** A grep target can render its patterns from a table of its pack instead of writing one `pattern`: `table` names a tab-separated file beside the pack's `pack.yaml` (beside the rule for a rule in `.forge/rules/`), whose header is the comment line holding a tab (`#id<TAB>provider<TAB>…`) and whose rows are the other lines that are not empty or comments; `patterns` lists what it renders. Each entry has a `pattern` (an ERE; `{<column>}` is the row's cell, as a literal), optionally `rows` (the rows it is rendered for, one pattern each, by their cells: `value`, `!value`, or a list of values; without it the entry is one pattern and names no column), `says` (its finding: `{<column>}` the row's cell, `{<n>}` the pattern's group `n`; by default the rule's description) and `unless` (`{group, column, rows}`: a match whose group `n` is the `column` cell of one of these rows is not a finding, an allowlist). A line gives one finding per distinct `says`. The engine knows cells, row tests and placeholders; which rows, the patterns and the findings are the rule's. The table is read when the rule loads (it is part of the rule file's hash, §12); an unknown column, a row whose cell count is not the header's, or a placeholder in an entry without `rows` refuses the rule. A target has a `pattern` or `patterns`, not both.
+
+```yaml
+# packs/ai-models/rules/deprecated-model-ids.yaml (models.tsv: id, provider, status, retires, replacement, …)
+enforce:
+  - target: grep
+    mode: advise
+    table: models.tsv
+    patterns:
+      - rows: {status: deprecated, retires: "!-"}
+        pattern: '["''`]((anthropic|openai)[:/])?{id}["''`]'
+        says: "{id} retires {retires}; use {replacement}"
+      - pattern: '["''`]((anthropic|openai)[:/])?(claude-(opus|sonnet|haiku|fable|mythos)-[0-9][0-9-]*-20[0-9]{6})["''`]'
+        unless: {group: 3, column: id, rows: {provider: anthropic}}
+        says: "{3} is not a published Claude model id; use its alias (e.g. claude-opus-5-5)"
+```
+
+Tests: `crates/forge-packs/src/table.rs` (unit), `crates/forge-check/src/grep.rs` (unit: `a_table_renders_patterns_with_their_findings`).
 
 A rule has at most one `ast-grep` target and at most one `grep` target: a pattern needing another mode or another language is another rule. Loading rejects a second one (`invalid rule: 2 grep targets; a rule has at most one`).
 
@@ -365,7 +384,7 @@ A line of a check's output that starts with `forge:` is taken as a note for the 
 | `tflint` | Forge's tflint config and rulesets | `terraform` |
 | `comments` | a file target's `compare: {comments: true}` (§6.2): each language's files (globs of the name) and the prefixes of a line that is only a comment | `python`, `typescript` |
 
-The dependency sections of a package.json the extensions read are the ecosystem data's (§5.3), whether a project's migrations target Postgres or run on SQLite, and where its database is, are facts (§5.4: `sql.dialect`, `alembic.sqlite`, `db.url`, `db.host`) that rules gate on (`when.facts`, §6.1) and commands read (`forge_fact <name>` prints a fact's value in the place the command runs in), and `forge_model_ids` reads `packs/ai-models/models.tsv`. What a config file's settings must say (the cooldowns, the install-script approvals, the config ratchets) is not builtin data: it is the rules' `keys` targets (§6.2). Which files go together, stay as they were or do not belong (a migration with its schema change, a `.dockerignore` excluding `.env` files, a credential file, build output, a generated file) is not builtin data either: it is the rules' file targets (§6.2), and the layouts they read are roles (§15.4). How a tool's output becomes findings (its arguments, Forge's own config for it, its line formats, the codes kept, its messages) is not builtin data either: it is the tool's adapter's `findings` (§16.5); a reader names builtin data only for a text or a list a project may replace (`gitleaks.config`, `squawk.blocking`). A builtin that runs a tool runs its adapter's operation (`forge_helm` validates with kubeconform's `validate`, whose arguments hold the schema locations).
+The dependency sections of a package.json the extensions read are the ecosystem data's (§5.3), whether a project's migrations target Postgres or run on SQLite, and where its database is, are facts (§5.4: `sql.dialect`, `alembic.sqlite`, `db.url`, `db.host`) that rules gate on (`when.facts`, §6.1) and commands read (`forge_fact <name>` prints a fact's value in the place the command runs in). What a config file's settings must say (the cooldowns, the install-script approvals, the config ratchets) is not builtin data: it is the rules' `keys` targets (§6.2). Which files go together, stay as they were or do not belong (a migration with its schema change, a `.dockerignore` excluding `.env` files, a credential file, build output, a generated file) is not builtin data either: it is the rules' file targets (§6.2), and the layouts they read are roles (§15.4). How a tool's output becomes findings (its arguments, Forge's own config for it, its line formats, the codes kept, its messages) is not builtin data either: it is the tool's adapter's `findings` (§16.5); a reader names builtin data only for a text or a list a project may replace (`gitleaks.config`, `squawk.blocking`). A builtin that runs a tool runs its adapter's operation (`forge_helm` validates with kubeconform's `validate`, whose arguments hold the schema locations).
 
 ### 6.5 Examples
 

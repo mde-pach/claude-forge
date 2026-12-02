@@ -1047,15 +1047,97 @@ impl CheckTarget {
     }
 }
 
-/// A POSIX extended regular expression matched on the lines of config files.
+/// A POSIX extended regular expression matched on the lines of config files; or, with `table`,
+/// patterns rendered from the rows of a table of the pack (§6.2).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct GrepTarget {
     pub mode: Mode,
+    /// The pattern; none with `patterns`.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     #[schemars(pattern(r"^[^\t\n]+$"))]
     pub pattern: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ignore_case: Option<bool>,
+    /// A tab-separated file beside the pack's `pack.yaml` (beside the rule for a rule in
+    /// `.forge/rules/`): its header is the comment line holding a tab (`#id<TAB>provider…`), its
+    /// rows the other lines that are not empty or comments.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(pattern(r"^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$"))]
+    pub table: Option<String>,
+    /// Patterns rendered from the table's rows, each with its own finding.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1))]
+    pub patterns: Option<Vec<TablePattern>>,
+    /// The patterns as the loader rendered them from `table` (every pattern with `patterns`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(skip)]
+    pub rendered: Vec<RenderedPattern>,
+}
+
+/// One of a grep target's `patterns` (§6.2).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TablePattern {
+    /// A POSIX ERE; `{<column>}` is the row's cell, as a literal.
+    #[schemars(pattern(r"^[^\t\n]+$"))]
+    pub pattern: String,
+    /// The rows it is rendered for, by their cells (`value`, `!value`, or a list of values);
+    /// without it, the pattern is rendered once and names no column.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rows: Option<IndexMap<String, CellTest>>,
+    /// A match whose group is the cell of one of these rows is not a finding (an allowlist).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unless: Option<TableUnless>,
+    /// The finding; `{<column>}` is the row's cell, `{<n>}` the pattern's group `n`. By default
+    /// the rule's description.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(pattern(r"^[^\n\t]+$"))]
+    pub says: Option<String>,
+}
+
+/// A row test on one cell: equal to the value, not equal to it (`!value`), or one of a list.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(untagged)]
+pub enum CellTest {
+    One(String),
+    Any(Vec<String>),
+}
+
+impl CellTest {
+    pub fn holds(&self, cell: &str) -> bool {
+        match self {
+            CellTest::One(v) => match v.strip_prefix('!') {
+                Some(not) => cell != not,
+                None => cell == v,
+            },
+            CellTest::Any(vs) => vs.iter().any(|v| v == cell),
+        }
+    }
+}
+
+/// `unless`: the pattern's group `group` is the `column` cell of one of the `rows`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TableUnless {
+    #[schemars(range(min = 1))]
+    pub group: usize,
+    pub column: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rows: Option<IndexMap<String, CellTest>>,
+}
+
+/// A grep pattern rendered from a table row (or a `patterns` entry without rows).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RenderedPattern {
+    /// A POSIX ERE.
+    pub pattern: String,
+    /// The finding, its columns filled in (`{<n>}`, the groups, are left for the match).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub says: Option<String>,
+    /// `unless`: the group, and the cells that make a match no finding.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unless: Option<(usize, Vec<String>)>,
 }
 
 /// forge.yaml (`ProjectConfig`).

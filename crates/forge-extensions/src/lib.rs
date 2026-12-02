@@ -18,7 +18,6 @@
 //!
 //! [`support`] holds what several extensions share.
 
-pub mod ai_models;
 pub mod code;
 pub mod docker;
 pub mod docs;

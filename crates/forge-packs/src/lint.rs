@@ -234,11 +234,10 @@ fn matches_words(pattern: &str) -> bool {
 /// A language scope alone keeps a grep on that language's source files.
 fn grep_scope(rule: &Rule, file: &str, defs: &RoleDefs, out: &mut Vec<Finding>) {
     // a pattern without words (a merge conflict marker) cannot match prose by its words
-    if !rule
-        .enforce
-        .iter()
-        .any(|t| matches!(t, Target::Grep(g) if matches_words(&g.pattern)))
-    {
+    if !rule.enforce.iter().any(|t| {
+        matches!(t, Target::Grep(g) if matches_words(&g.pattern)
+            || g.patterns.iter().flatten().any(|p| matches_words(&p.pattern)))
+    }) {
         return;
     }
     // the engine scopes a rule by its files, then by its language's extensions

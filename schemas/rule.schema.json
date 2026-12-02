@@ -351,18 +351,31 @@
             },
             "pattern": {
               "type": "string",
+              "description": "The pattern; none with `patterns`.",
               "pattern": "^[^\\t\\n]+$"
             },
             "ignore_case": {
               "type": "boolean"
+            },
+            "table": {
+              "type": "string",
+              "description": "A tab-separated file beside the pack's `pack.yaml` (beside the rule for a rule in\n`.forge/rules/`): its header is the comment line holding a tab (`#id<TAB>provider…`), its\nrows the other lines that are not empty or comments.",
+              "pattern": "^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$"
+            },
+            "patterns": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/TablePattern"
+              },
+              "description": "Patterns rendered from the table's rows, each with its own finding.",
+              "minItems": 1
             }
           },
           "required": [
             "target",
-            "mode",
-            "pattern"
+            "mode"
           ],
-          "description": "A POSIX extended regular expression matched on the lines of config files."
+          "description": "A POSIX extended regular expression matched on the lines of config files; or, with `table`,\npatterns rendered from the rows of a table of the pack (§6.2)."
         },
         {
           "type": "object",
@@ -967,6 +980,76 @@
         "branch"
       ],
       "description": "What a check target compares the tree with (§6.2): the run's base (`change`, the\ndefault), or where the branch left the default branch (`branch`)."
+    },
+    "TablePattern": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "description": "A POSIX ERE; `{<column>}` is the row's cell, as a literal.",
+          "pattern": "^[^\\t\\n]+$"
+        },
+        "rows": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/CellTest"
+          },
+          "description": "The rows it is rendered for, by their cells (`value`, `!value`, or a list of values);\nwithout it, the pattern is rendered once and names no column."
+        },
+        "unless": {
+          "description": "A match whose group is the cell of one of these rows is not a finding (an allowlist).",
+          "$ref": "#/$defs/TableUnless"
+        },
+        "says": {
+          "type": "string",
+          "description": "The finding; `{<column>}` is the row's cell, `{<n>}` the pattern's group `n`. By default\nthe rule's description.",
+          "pattern": "^[^\\n\\t]+$"
+        }
+      },
+      "required": [
+        "pattern"
+      ],
+      "description": "One of a grep target's `patterns` (§6.2)."
+    },
+    "CellTest": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ],
+      "description": "A row test on one cell: equal to the value, not equal to it (`!value`), or one of a list."
+    },
+    "TableUnless": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "group": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 1
+        },
+        "column": {
+          "type": "string"
+        },
+        "rows": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/CellTest"
+          }
+        }
+      },
+      "required": [
+        "group",
+        "column"
+      ],
+      "description": "`unless`: the pattern's group `group` is the `column` cell of one of the `rows`."
     },
     "KeysFile": {
       "type": "object",
