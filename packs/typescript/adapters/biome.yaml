@@ -98,8 +98,14 @@ switch_off:
   path: [linter, rules, "{2}", "{3}"]
   value: "off"
 
-# How its output names files (§16.5): `biome ci` heads a file's formatting diagnostic with
-# `<path> format ━━━…`.
+# How its output names files (§16.5): a diagnostic's line is `<path>:<line>:<column> <category>`
+# (`biome ci` heads a file's formatting diagnostic with `<path> format`), then `FIXABLE` when a
+# fix exists and a `━━━…` rule; its message is below it, indented, after `×` (an error) or `!` (a
+# warning), then the code frame and `i` hints. Each is read as `<path>:<line>:<column>
+# <category>: <message>` (checked on 1.9.4 and 2.2.4).
 diagnostics:
   lines:
-    - pattern: '^(?P<path>[^\s:(]+) format '
+    - pattern: '^(?P<path>[^\s:(]+) format( |:|$)'
+  messages:
+    - heading: '\s+(FIXABLE\s+)?━+\s*$'
+      text: '^\s+[×!] (?P<text>\S.*)$'

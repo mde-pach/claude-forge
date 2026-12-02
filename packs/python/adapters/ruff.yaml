@@ -215,7 +215,7 @@ provision:
 # How its output names files (§16.5): `ruff format --check` lists each file it would change.
 diagnostics:
   lines:
-    - pattern: '^Would reformat: (?P<path>\S+)'
+    - {pattern: '^Would reformat: (?P<path>\S+)', message: "This file is not formatted as ruff formats it."}
   # what `--show-fixes` says the fix run fixed: "Fixed 2 errors:", "- a.py:",
   # "    1 × I001 (unsorted-imports)"
   fixes:

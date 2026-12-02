@@ -623,6 +623,65 @@ fn failure_text_and_caps() {
     );
 }
 
+/// A whole-project lint run (`--all`) whose output starts with its summary still reads each line
+/// naming a file as a finding there, and a diagnostic whose message is below its line (Biome's)
+/// reads `path:line category: message`; only output naming no file is one finding about none.
+#[test]
+fn located_lines_are_findings_whatever_comes_first() {
+    let d = repo(&[("a.py", "")]);
+    put(d.path(), "a.py", "x == y\n");
+    let biome = "printf 'Found 2 errors.\\n  \\342\\234\\227 Some errors were emitted while running checks.\\n\\na.py:1:3 lint/suspicious/noDoubleEquals  FIXABLE  \\342\\224\\201\\342\\224\\201\\342\\224\\201\\n\\n  \\303\\227 Using == may be unsafe.\\n  \\n  > 1 \\342\\224\\202 x == y\\n\\nb.py format \\342\\224\\201\\342\\224\\201\\n\\n  \\303\\227 File content differs from formatting output\\n'; exit 1";
+    let o = checker(d.path(), vec![check_rule("acme/lint", "lint", biome)])
+        .check(Mode::All, &stop())
+        .unwrap();
+    let f = &o.report.findings;
+    assert_eq!(f.len(), 2, "{f:?}");
+    assert_eq!(f[0].path.as_deref(), Some("a.py"));
+    assert_eq!(f[0].line, Some(1));
+    assert_eq!(
+        f[0].agent_text(),
+        "a.py:1 lint/suspicious/noDoubleEquals: Using == may be unsafe."
+    );
+    assert_eq!(f[1].path.as_deref(), Some("b.py"));
+    assert_eq!(f[1].message, "File content differs from formatting output");
+    // the change's run (a commit, the turn) reads the message too
+    let o = checker(d.path(), vec![check_rule("acme/lint", "lint", biome)])
+        .check(Mode::Changed, &stop())
+        .unwrap();
+    assert_eq!(
+        o.report.findings[0].agent_text(),
+        "a.py:1 lint/suspicious/noDoubleEquals: Using == may be unsafe."
+    );
+    // a line naming a file and nothing else reads as its form's message
+    let o = checker(
+        d.path(),
+        vec![check_rule(
+            "acme/format",
+            "format",
+            "echo '[warn] a.py'; echo '[warn] Code style issues found in the above file.'; exit 1",
+        )],
+    )
+    .check(Mode::All, &stop())
+    .unwrap();
+    assert_eq!(
+        o.report.findings[0].agent_text().lines().next(),
+        Some("a.py This file is not formatted as Prettier writes it.")
+    );
+    // naming no file: one finding about none
+    let o = checker(
+        d.path(),
+        vec![check_rule(
+            "acme/lint",
+            "lint",
+            "echo 'config broken'; echo 'see docs'; echo 'x'; echo 'y'; exit 1",
+        )],
+    )
+    .check(Mode::All, &stop())
+    .unwrap();
+    assert_eq!(o.report.findings.len(), 1, "{:?}", o.report.findings);
+    assert!(o.report.findings[0].path.is_none());
+}
+
 /// A rule with `where` needs the types engine: without one it is a note, never a finding.
 #[test]
 fn a_typed_rule_without_the_types_engine_is_a_note() {

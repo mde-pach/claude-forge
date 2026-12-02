@@ -36,6 +36,26 @@ pub struct Diagnostics {
     /// note on a file the fix changed names.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fixes: Option<Fixes>,
+    /// The diagnostics whose message is on the lines below their own (Biome's `  × <text>` under
+    /// `<path>:<line>:<column> <category>  FIXABLE  ━━━`): each is read as one line,
+    /// `<its line>: <message>`, and the lines below it are dropped.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub messages: Vec<MessageForm>,
+}
+
+/// A diagnostic whose message is below its line (Rust's syntax).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct MessageForm {
+    /// The end of a diagnostic's line that heads its block (`'\s+(FIXABLE\s+)?━+\s*$'`); what
+    /// it matches is noise, removed from the line. The block is the blank and indented lines
+    /// below it, up to the next such line.
+    #[schemars(length(min = 1))]
+    pub heading: String,
+    /// The block's line holding the message, group `text` (`'^\s+[×!] (?P<text>\S.*)$'`); the
+    /// first that matches is taken.
+    #[schemars(length(min = 1))]
+    pub text: String,
 }
 
 /// A fix run's summary (Rust's syntax, on whole lines): it starts at a line matching `start` and
@@ -110,6 +130,10 @@ pub struct DiagLine {
     /// prints relative to the package.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub test: bool,
+    /// What a line naming a file and saying nothing else about it means (`[warn] <path>`:
+    /// `This file is not formatted as Prettier writes it.`): the finding's text there.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub message: Option<String>,
 }
 
 /// The lines a failed run's excerpt shows first: the run's summary, then each failure's lines.
@@ -207,6 +231,10 @@ impl Diagnostics {
                     l.pattern
                 ));
             }
+        }
+        for m in &self.messages {
+            re("messages heading", &m.heading)?;
+            group("messages text", &m.text, "text")?;
         }
         if let Some(u) = &self.unresolved {
             group("unresolved", &u.pattern, "module")?;

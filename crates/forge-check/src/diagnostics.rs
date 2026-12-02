@@ -56,8 +56,11 @@ pub struct Formats {
     headers: Vec<(Regex, Regex)>,
     /// Other forms of location than `path:line[:column]`.
     locations: Vec<Regex>,
-    /// Lines naming a file without a location; whether the line is an error.
-    files: Vec<(Regex, bool)>,
+    /// Lines naming a file without a location; whether the line is an error, and what it means
+    /// when it says nothing else.
+    files: Vec<(Regex, bool, Option<String>)>,
+    /// Diagnostics whose message is below their line: the noise ending the line, the message's.
+    messages: Vec<(Regex, Regex)>,
     /// Lines naming a failing test's file.
     tests: Vec<Regex>,
     /// The run summaries.
@@ -82,7 +85,12 @@ impl Formats {
                     Some(h) => f.headers.extend(re(h).map(|h| (h, p))),
                     None if l.test => f.tests.push(p),
                     None if l.location => f.locations.push(p),
-                    None => f.files.push((p, l.error)),
+                    None => f.files.push((p, l.error, l.message.clone())),
+                }
+            }
+            for m in &d.messages {
+                if let (Some(h), Some(t)) = (re(&m.heading), re(&m.text)) {
+                    f.messages.push((h, t));
                 }
             }
             if let Some(x) = &d.fixes
@@ -189,7 +197,80 @@ impl Formats {
     fn file<'a>(&self, l: &'a str) -> Option<(&'a str, bool)> {
         self.files
             .iter()
-            .find_map(|(re, error)| Some((re.captures(l)?.name("path")?.as_str(), *error)))
+            .find_map(|(re, error, _)| Some((re.captures(l)?.name("path")?.as_str(), *error)))
+    }
+
+    /// The file a line names without a location, and what it says about it: the rest of the
+    /// line, else the form's `message`, else the line.
+    fn file_finding(&self, l: &str) -> Option<(String, String)> {
+        self.files.iter().find_map(|(re, _, message)| {
+            let c = re.captures(l)?;
+            let path = c.name("path")?.as_str().to_string();
+            let rest = l[c.get(0)?.end()..]
+                .trim()
+                .trim_start_matches(':')
+                .trim_start();
+            let text = if !rest.is_empty() {
+                rest.to_string()
+            } else {
+                message.clone().unwrap_or_else(|| l.to_string())
+            };
+            Some((path, text))
+        })
+    }
+
+    /// Whether a line names a file: a location, or a file a form names.
+    pub fn names_a_file(&self, line: &str) -> bool {
+        let line = strip_ansi(line);
+        let l = LEAD.replace(&line, "");
+        self.location(&l).is_some() || self.file(&l).is_some()
+    }
+
+    /// A run's output with each diagnostic whose message is below its line (§16.5 `messages`)
+    /// read as one line, `<its line, less the noise>: <message>`; the lines below it dropped.
+    /// Other lines are kept as they are.
+    pub fn fold(&self, out: &str) -> String {
+        if self.messages.is_empty() {
+            return out.to_string();
+        }
+        let lines: Vec<&str> = out.lines().collect();
+        let heading = |l: &str| self.messages.iter().find(|(h, _)| h.is_match(l));
+        let mut res: Vec<String> = Vec::with_capacity(lines.len());
+        let mut i = 0;
+        while i < lines.len() {
+            let plain = strip_ansi(lines[i]);
+            let Some((h, text)) = heading(&plain) else {
+                res.push(lines[i].to_string());
+                i += 1;
+                continue;
+            };
+            let head = h.replace(&plain, "").trim_end().to_string();
+            let mut msg: Option<String> = None;
+            let mut j = i + 1;
+            while j < lines.len() {
+                let l = strip_ansi(lines[j]);
+                let below = l.trim().is_empty() || l.starts_with(char::is_whitespace);
+                if !below || heading(&l).is_some() {
+                    break;
+                }
+                if msg.is_none()
+                    && let Some(t) = text.captures(&l).and_then(|c| c.name("text"))
+                {
+                    msg = Some(t.as_str().trim().to_string());
+                }
+                j += 1;
+            }
+            res.push(match msg {
+                Some(m) => format!("{head}: {m}"),
+                None => head,
+            });
+            i = j;
+        }
+        let mut s = res.join("\n");
+        if out.ends_with('\n') {
+            s.push('\n');
+        }
+        s
     }
 }
 
@@ -605,7 +686,7 @@ pub fn findings_of(output: &str, rule: &str, root: &Path, f: &Formats) -> Vec<Fi
         if l.trim().is_empty() {
             continue;
         }
-        let trailer = out.iter().any(|x| x.path.is_some()) && parse_location(&l, f).is_none();
+        let trailer = out.iter().any(|x| x.path.is_some()) && !f.names_a_file(&l);
         if (l.starts_with(char::is_whitespace) || trailer)
             && let Some(last) = out.last_mut()
         {
@@ -617,7 +698,12 @@ pub fn findings_of(output: &str, rule: &str, root: &Path, f: &Formats) -> Vec<Fi
             Some((p, ln, rest)) if !rest.is_empty() => {
                 out.push(Finding::error(rule, rest).at(relative(&p, root), ln));
             }
-            _ => out.push(Finding::error(rule, l)),
+            _ => match f.file_finding(&LEAD.replace(&l, "")) {
+                Some((p, text)) => {
+                    out.push(Finding::error(rule, text).at(relative(&p, root), None))
+                }
+                None => out.push(Finding::error(rule, l)),
+            },
         }
     }
     out

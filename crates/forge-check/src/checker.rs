@@ -1562,6 +1562,19 @@ impl Checker {
     /// An unattributed failure: its output as findings when it names locations, else the stage's
     /// header and an excerpt.
     fn failure_findings(&self, id: &str, stage: Stage, out: &str, n: usize) -> Vec<Finding> {
+        // a diagnostics run (lint, typecheck, format): each line naming a file is a finding,
+        // wherever it is in the output and whatever comes before it (a summary)
+        if matches!(stage, Stage::Lint | Stage::Typecheck | Stage::Format) {
+            let f = self.formats();
+            let from: Vec<&str> = out.lines().skip_while(|l| !f.names_a_file(l)).collect();
+            if !from.is_empty() {
+                return cap(
+                    diagnostics::findings_of(&from.join("\n"), id, &self.root, &f),
+                    n,
+                    |_| false,
+                );
+            }
+        }
         let text = diagnostics::excerpt(out, n, &self.formats());
         let first = text.lines().find(|l| !l.trim().is_empty()).unwrap_or("");
         if diagnostics::parse_location(first, &self.formats()).is_some()
@@ -1782,7 +1795,8 @@ impl Checker {
         if !out.is_empty() {
             out.push('\n');
         }
-        (status, out)
+        // a diagnostic whose message is below its line, as one line (§16.5 `messages`)
+        (status, self.formats().fold(&out))
     }
 
     /// [`Self::exec`] for a step that holds the run itself: its notes and time merged back.

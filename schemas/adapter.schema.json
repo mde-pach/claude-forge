@@ -2803,6 +2803,13 @@
             }
           ],
           "description": "The summary a fix run prints of what it fixed: the codes it fixed in each file, which the\nnote on a file the fix changed names."
+        },
+        "messages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MessageForm"
+          },
+          "description": "The diagnostics whose message is on the lines below their own (Biome's `  × <text>` under\n`<path>:<line>:<column> <category>  FIXABLE  ━━━`): each is read as one line,\n`<its line>: <message>`, and the lines below it are dropped."
         }
       },
       "description": "An adapter's `diagnostics`."
@@ -2834,6 +2841,13 @@
         "test": {
           "type": "boolean",
           "description": "It names a failing test's file: no diagnostic, only a path a workspace package's run\nprints relative to the package."
+        },
+        "message": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What a line naming a file and saying nothing else about it means (`[warn] <path>`:\n`This file is not formatted as Prettier writes it.`): the finding's text there."
         }
       },
       "required": [
@@ -3003,6 +3017,27 @@
         "code"
       ],
       "description": "A fix run's summary (Rust's syntax, on whole lines): it starts at a line matching `start` and\nends at an empty line; in it, a line matching `file` names the file (group `path`) the lines\nmatching `code` below it are about (group `code`, one fixed code each)."
+    },
+    "MessageForm": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "heading": {
+          "type": "string",
+          "description": "The end of a diagnostic's line that heads its block (`'\\s+(FIXABLE\\s+)?━+\\s*$'`); what\nit matches is noise, removed from the line. The block is the blank and indented lines\nbelow it, up to the next such line.",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string",
+          "description": "The block's line holding the message, group `text` (`'^\\s+[×!] (?P<text>\\S.*)$'`); the\nfirst that matches is taken.",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "heading",
+        "text"
+      ],
+      "description": "A diagnostic whose message is below its line (Rust's syntax)."
     },
     "Provision": {
       "type": "object",

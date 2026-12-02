@@ -210,7 +210,7 @@ Most checks run an operation and read its output as diagnostics: which files a f
 # How its output names files (§16.5): `ruff format --check` lists each file it would change.
 diagnostics:
   lines:
-    - pattern: '^Would reformat: (?P<path>\S+)'
+    - {pattern: '^Would reformat: (?P<path>\S+)', message: "This file is not formatted as ruff formats it."}
   # what `--show-fixes` says the fix run fixed: "Fixed 2 errors:", "- a.py:",
   # "    1 × I001 (unsorted-imports)"
   fixes:
@@ -228,6 +228,7 @@ diagnostics:
 | `location: true` | a location, with groups `path`, `line`, `column`: findings are placed there, and a typecheck's are compared with the base by it |
 | `header: true` | a file's name alone, its diagnostics the indented lines below it (ESLint's `stylish`) |
 | `test: true` | a failing test's file (`FAIL  <file>`, `FAILED <file>::<test>`) |
+| `message` | what a line naming a file and nothing else means: the finding's text at that file |
 
 ```yaml
 # packs/typescript/adapters/tsc.yaml
@@ -249,6 +250,18 @@ diagnostics:
       - {pattern: '^_{3,} .* _{3,}$', section: true}
       - {pattern: '^E   ', most: 4}
       - pattern: '^[^ :]+\.py:[0-9]+: [A-Za-z]*(Error|Exception)'
+```
+
+`messages` reads a diagnostic whose message is below its own line, so the agent reads `path:line category: message` rather than a bare header. A line whose end matches `heading` (noise, removed) heads a block of the blank and indented lines below it; the first block line matching `text` (group `text`) is the message:
+
+```yaml
+# packs/typescript/adapters/biome.yaml
+diagnostics:
+  lines:
+    - pattern: '^(?P<path>[^\s:(]+) format( |:|$)'
+  messages:
+    - heading: '\s+(FIXABLE\s+)?━+\s*$'
+      text: '^\s+[×!] (?P<text>\S.*)$'
 ```
 
 `fixes` reads a fix run's summary, from a line matching `start` to an empty line: a `file` line names the file, the `code` lines below it the codes fixed there. The note on a file the fix changed then names them. `unresolved` reads an unresolved import's line (ty's), so a module of a declared but uninstalled dependency is a note about the environment, not a finding:
