@@ -1259,8 +1259,8 @@
         },
         {
           "type": "string",
-          "const": "npmrc",
-          "description": "`key=value` lines: key → text, a key set twice (or `key[]`) a list."
+          "const": "kv-lines",
+          "description": "`key=value` lines (`#` and `;` comments): key → text, a key set twice (or written\n`key[]`) a list, a value in quotes without them."
         },
         {
           "type": "string",

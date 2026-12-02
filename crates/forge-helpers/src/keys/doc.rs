@@ -29,7 +29,7 @@ pub fn parse(format: KeysFormat, text: &str) -> Result<Value, String> {
         KeysFormat::Yaml => parse_yaml(text),
         KeysFormat::Toml => parse_toml(text),
         KeysFormat::Ini => ini(text),
-        KeysFormat::Npmrc => Ok(npmrc(text)),
+        KeysFormat::KvLines => Ok(kv_lines(text)),
         KeysFormat::Text => Ok(text
             .lines()
             .map(|l| l.split('#').next().unwrap_or("").trim())
@@ -53,8 +53,8 @@ fn ini(text: &str) -> Result<Value, String> {
     Ok(Value::Object(out))
 }
 
-/// `.npmrc`: key → text; a key set more than once (or as `key[]`) → its texts.
-fn npmrc(text: &str) -> Value {
+/// `key=value` lines: key → text; a key set more than once (or as `key[]`) → its texts.
+fn kv_lines(text: &str) -> Value {
     let mut m: Vec<(String, Vec<String>, bool)> = Vec::new();
     for raw in text.lines() {
         let l = raw.trim();
@@ -169,10 +169,10 @@ pub fn locate(text: &str, format: KeysFormat, name: &str, item: bool) -> Option<
         }
         (KeysFormat::Toml, false) => format!(r"(^\s*{q}{n}{q}\s*=)|(^\s*\[.*\b{n}\]\s*$)"),
         (KeysFormat::Toml, true) => format!(r#"["']{n}["']"#),
-        (KeysFormat::Ini | KeysFormat::Npmrc, false) => {
+        (KeysFormat::Ini | KeysFormat::KvLines, false) => {
             format!(r"(?i)(^\s*{n}(\[\])?\s*[=:])|(^\s*\[{n}\]\s*$)")
         }
-        (KeysFormat::Ini | KeysFormat::Npmrc, true) | (KeysFormat::Text, _) => n.clone(),
+        (KeysFormat::Ini | KeysFormat::KvLines, true) | (KeysFormat::Text, _) => n.clone(),
     };
     let re = regex::Regex::new(&format!("(?m){pattern}")).ok()?;
     let at = re.find(text)?.start();
@@ -188,7 +188,7 @@ mod tests {
     #[test]
     fn formats_read_as_values() {
         assert_eq!(
-            parse(KeysFormat::Npmrc, "a=1\nb[]=x\nc = \"y\"\na=2\n# c\n").unwrap(),
+            parse(KeysFormat::KvLines, "a=1\nb[]=x\nc = \"y\"\na=2\n# c\n").unwrap(),
             json!({"a": ["1", "2"], "b": ["x"], "c": "y"})
         );
         assert_eq!(

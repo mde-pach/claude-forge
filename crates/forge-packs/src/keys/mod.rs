@@ -108,8 +108,9 @@ vocabulary_keys!(
         Toml = "toml",
         /// Sections of `key = value` (Python's configparser): section → key → text.
         Ini = "ini",
-        /// `key=value` lines: key → text, a key set twice (or `key[]`) a list.
-        Npmrc = "npmrc",
+        /// `key=value` lines (`#` and `;` comments): key → text, a key set twice (or written
+        /// `key[]`) a list, a value in quotes without them.
+        KvLines = "kv-lines",
         /// The first line that is not empty or a `#` comment, as one value.
         Text = "text",
     }
