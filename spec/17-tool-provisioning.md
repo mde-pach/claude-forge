@@ -107,9 +107,48 @@ Every provisioning outcome the person must know is a note (§10), never text for
 
 ### 17.8 Serena
 
-Serena (PyPI `serena-agent`, an MCP server over language servers: navigation by symbol and symbol edits) is one of Forge's tools, part of every Forge project's setup. Its tools are under Forge's rules exactly as the built-in tool each stands next to (§8.6, §9.3, §9.4), and every agent of the session has it, Forge's own agents included (§8.13). Its knowledge is pack data of the `code` pack (always active): `packs/code/serena.yaml` holds the language table, what each Serena tool is (`read`, `edit`, `memory`, `config`, `shell`; a tool it does not list may edit any number of files) and the refusals of the `config` and `shell` tools; `code/use-serena` is its reminder and `serena-code` the role of its code files. `forge_packs::serena` reads the table once per process from the embedded file (no pack is loaded); `crates/forge-core/src/serena.rs` holds the files, the launch arguments and the kinds' meaning.
+Serena (PyPI `serena-agent`, an MCP server over language servers: navigation by symbol and symbol edits) is one of Forge's tools, part of every Forge project's setup. Its tools are under Forge's rules exactly as the built-in tool each stands next to (§8.6, §9.3, §9.4), and every agent of the session has it, Forge's own agents included (§8.13).
 
-**Languages.** One table (`serena.yaml` `languages`) says, for each language Serena serves, when the project has it, its source files' extensions and who provides its server; both the current setup and Forge's shared servers (below) read it, so giving Forge a server for a language is one entry there (and one part of the role `serena-code`, which a test keeps in step).
+**A pack's MCP server.** What makes Serena a server of every session is pack data: its adapter's `mcp` section (`packs/code/adapters/serena.yaml`, a built-in adapter's only, with its `provision`; a local adapter with one is refused: `invalid adapter: <tool> has an mcp section; Forge sets up only its built-in packs' MCP servers (§17.8)`). The engine is generic over the section: it writes the server's files and its `.mcp.json` entry, starts it behind `claude-forge mcp <server>`, checks and indexes it at `forge apply`, and puts each of its tools under the rules of the built-in tool it stands next to; writing `.mcp.json` and the settings, and Claude Code's `mcp__<server>__<tool>` names, are the engine's. The section (schema: `schemas/adapter.schema.json`):
+
+```yaml
+mcp:
+  server: serena                 # its .mcp.json name; its tools are mcp__serena__<tool>
+  label: Serena                  # how Forge names it to the person
+  languages:                     # when the project has each (below), and who serves it
+    - {id: python_ty, pack: python, exts: [py], provider: {forge: [ty]}}
+    - {id: typescript, pack: typescript, exts: [ts, …], version: {ecosystem: npm, package: typescript, max: 6, absent: true}, provider: {forge: [typescript-language-server, typescript]}}
+    - {id: go, files: [go.mod], exts: [go], provider: server}
+  files:                         # its files in the repository: templates ({name}, {languages})
+    .serena/project.yml: |
+      project_name: {name}
+      language_servers:
+      {languages}
+      …
+    .serena/.gitignore: "/cache\n/project.local.yml\n"
+  start:
+    args: [start-mcp-server, "{project}", --context, claude-code, …]
+    project: [--project, "{root}"]               # Forge's launcher, on the repository root
+    from_cwd: [--project-from-cwd]               # without Forge, in Claude Code's directory
+    without_forge: [uvx, --python, "{runtime}", --from, "{package}=={version}", "{tool}"]
+  home:                          # <cache>/<tool>/home, named to it by this variable
+    variable: SERENA_HOME
+    settings: {file: serena_config.yml, key: ls_specific_settings, entry: {ls_base_cmd: "{command}", ls_args: []}, required: {projects: []}}
+  index: [project, index, "{root}", --log-level, WARNING]
+  probe: get_symbols_overview    # asked about one file of each language at apply
+  paths: [relative_path, file_path]   # the arguments naming a file, from the repository root
+  tools: {read: […], edit: […], own: […], refused: [{tools: […], says: …}], other: multi-edit}
+  edits:                         # what an edit does to its file, for the test-edit ask
+    replace_content: {replace: {find: needle, with: repl, regex: {mode: regex}, all: allow_multiple_occurrences}}
+    create_text_file: {write: content}
+    replace_symbol_body: {body: {symbol: [name_path, name_path_pattern], separator: "/", text: body}}
+    insert_before_symbol: insert
+  conflicts: {plugins: [serena]} # Claude Code plugins turned off for the project
+```
+
+A language holds when its pack is active or one of its `files` (globs) is at the root, and its `version` condition holds: the project's major version of the package (the installed one, by the ecosystem's `installed` in its environment's directory, else the one its root manifest declares) within `min`/`max`, or `absent` when it has none. `{name}` is the repository directory's name (a YAML double-quoted string); `{languages}`, alone on its line, the project's languages, one `- <id>` line each, and the file holding it is the one the launcher reads them back from. The tool kinds: `read` (as Read, Grep, Glob: the internals refusal on its file), `edit` (as Edit and Write: the test-edit ask before, the checks after), `own` (the server's own notes and instructions: nothing), `refused` (denied with `says`), and `other` for a tool not listed (default `multi-edit`: as a Bash command that edits). The `edits` forms are `replace` (the text, literal or a multi-line regular expression where the arguments have the values of `regex`, once unless `all`), `write` (the argument holding the whole text), `body` (the symbol's path, its names split by `separator`, given the new body) and `insert` (no test changes). The section is checked when the adapter is parsed (a tool of two kinds, an `edits` entry that is not an edit tool, `paths` missing, `{project}` missing from `args`, a language with neither pack nor files). The build indexes each built-in server's name and section (as JSON): a hook tells a server's tools apart by name without reading any section, and reads one only for a call of its tools; the hooks' matchers (§7) are the engine's tools then `|mcp__<server>__.*` per server, a literal of the build. `code/use-serena` is Serena's reminder and `serena-code` the role of its code files (pack data too).
+
+**Languages.** One table (the section's `languages`) says, for each language Serena serves, when the project has it, its source files' extensions and who provides its server; both the current setup and Forge's shared servers (below) read it, so giving Forge a server for a language is one entry there (and one part of the role `serena-code`, which a test keeps in step).
 
 | Serena server | The project has it when | Server |
 |---|---|---|
@@ -135,7 +174,7 @@ Then it installs Serena with the other tools (17.3), starts it once on the proje
 
 **Serena's context is kept.** `claude-code` tells the agent to prefer Serena's tools on code and leaves out the tools Claude Code already has (`read_file`, `create_text_file`, `list_dir`, `find_file`, `search_for_pattern`, `execute_shell_command`). Forge's rules apply to both kinds of tool alike, so following it loses no coverage.
 
-The project's TypeScript version is the installed one (`node_modules/typescript/package.json`), else the first number `package.json` asks for. Using the project's own TypeScript keeps Serena's view of the code the project's (its syntax, its compiler options), the same TypeScript Forge's own checks use; it is the project's installed tooling, not a command its configuration names.
+The project's TypeScript version is the installed one (`node_modules/typescript/package.json`, the npm ecosystem's `installed`), else the version its root `package.json` declares (resolved by the lock, else the lowest the range allows). Using the project's own TypeScript keeps Serena's view of the code the project's (its syntax, its compiler options), the same TypeScript Forge's own checks use; it is the project's installed tooling, not a command its configuration names.
 
 **Forge's shared servers.** `claude-forge lsp <language>` (what Serena runs for a server Forge provides) is a stdio shim to the repository's hub for that language, `claude-forge lsp <language> --hub`, which it starts when none answers on `<state>/<repo>/lsp-<language>.sock` (one starter at a time; the others wait for it). The hub runs one server (`ty server` for `python_ty`; the TypeScript servers of the table) for every client of the repository, Serena in each session. `ty` reads the project's environment itself (its `.venv`, its `requires-python`), so the shared server resolves imports into the project's installed packages:
 
@@ -154,4 +193,4 @@ Forge's type questions (§15) keep their own private ty: they edit documents in 
 - 17.2: `crates/forge-tools/tests/spec_pins.rs` (the generated table is in sync), `crates/forge-cli/src/provisioning.rs` (unit: adapter pins are the catalog's), `crates/forge-packs/tests/adapters.rs` (`only_a_built_in_adapter_provisions`, `a_provision_section_is_checked`).
 - 17.5: `crates/forge-launcher/src/policy.rs` (unit: only SessionStart and apply download Forge), `crates/forge-launcher/src/lib.rs` (unit: `downloads_off_never_fetches_the_pinned_version`), `crates/forge-tools/tests/network.rs` (real downloads from the built-in pins, opt-in with `FORGE_TEST_NETWORK=1`: uv on `path/` and ty; with `FORGE_TEST_NETWORK_ALL=1` too, hadolint, lockfile-lint through Bun, actionlint and osv-scanner). (no test: `FORGE_NO_DOWNLOAD` and the "no download after an edit" path of the resolver are exercised only through the hook and checker tests that run with downloads off.)
 - 17.6: `crates/forge-tools/tests/env_file.rs` (appended once, sourced by `sh`; the file is created), `crates/forge-tools/src/env_file.rs` (unit: quoting).
-- 17.8: `crates/forge-core/src/serena.rs` (unit: the project files, the machine configuration), `crates/forge-packs/src/serena.rs` (unit: the table reads, languages, tool kinds and refusals, the role `serena-code` follows the languages), the reminder's tests under §6.2 (`crates/forge-hooks/tests/spec_hooks.rs`), `crates/forge-engine/src/hub.rs` (unit: frames, positions), `crates/forge-cli/tests/apply.rs` (snapshots: the entries and files), `crates/forge-hooks/tests/spec_hooks.rs` (Serena's tools under the hooks: shell and configuration refused, internals, the test-edit ask on symbol and text edits, edits checked like Bash). (no test: the launcher's restart and handshake replay, the hub's sharing, and the apply-time check, which need a real Serena and ty; checked by hand: two sessions sharing one ty, a killed Serena started again.)
+- 17.8: `crates/forge-packs/src/mcp.rs` (unit: every built-in server reads and checks, the project files, the home's settings, languages by pack, manifest and version, tool names and kinds, refusals, the launch command, the role `serena-code` follows the languages), `crates/forge-packs/tests/adapters.rs` (`only_a_built_in_adapter_sets_up_an_mcp_server`, `an_mcp_section_is_checked`), the reminder's tests under §6.2 (`crates/forge-hooks/tests/spec_hooks.rs`), `crates/forge-engine/src/hub.rs` (unit: frames, positions), `crates/forge-cli/tests/apply.rs` (snapshots: the entries and files), `crates/forge-hooks/tests/spec_hooks.rs` (Serena's tools under the hooks: shell and configuration refused, internals, the test-edit ask on symbol and text edits, edits checked like Bash). (no test: the launcher's restart and handshake replay, the hub's sharing, and the apply-time check, which need a real Serena and ty; checked by hand: two sessions sharing one ty, a killed Serena started again.)

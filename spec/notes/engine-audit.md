@@ -18,29 +18,29 @@ forge/engine-formats): clusters 5 (the tool output formats, now adapters' `diagn
 `sandbox_values` and the docker pack's code in forge-ecosystems), and the offer and apply items.
 
 ## forge-core
-- serena.rs:8-15,105-110 SERVER/TOOL_PREFIX/.serena files (a → serena adapter `mcp:` section)
-- serena.rs:113-147 project_yml keys (a → template in packs/code)
-- serena.rs:152-183 serena_config.yml (a → serena data; YAML merge may be a code extension)
-- serena.rs:191-226 start-mcp-server args, uvx command (a → serena adapter)
-- serena.rs:43-75,85-102 TypeScript ≤6/≥7 gating, reads node_modules/typescript/package.json (a → typescript ecosystem fact ts.major)
+- [x] serena.rs:8-15,105-110 SERVER/TOOL_PREFIX/.serena files (a → serena adapter `mcp:` section) — done (the serena adapter's `mcp`: `server`, `files`; `mcp__<server>__` is Claude Code's naming, the engine's; forge-core's serena.rs is gone)
+- [x] serena.rs:113-147 project_yml keys (a → template in packs/code) — done (`mcp.files` templates with `{name}`, `{languages}`)
+- [x] serena.rs:152-183 serena_config.yml (a → serena data; YAML merge may be a code extension) — done (`mcp.home.settings: {file, key, entry, required}`; the one-key line merge is generic, no extension needed)
+- [x] serena.rs:191-226 start-mcp-server args, uvx command (a → serena adapter) — done (`mcp.start: {args, project, from_cwd, without_forge}`; the `command -v claude-forge … exec claude-forge mcp <server>` wrapper is Forge's launcher)
+- [x] serena.rs:43-75,85-102 TypeScript ≤6/≥7 gating, reads node_modules/typescript/package.json (a → typescript ecosystem fact ts.major) — done (a language's `version: {ecosystem, package, min, max, absent}`: the installed version by the ecosystem's `installed`, else the declared one from detection's deps; `installed_version` moved to forge-detect)
 - [x] docker.rs:45-151 DOCKER_HOST/CONTEXT/CONFIG, context meta.json, socket paths for Docker/Podman/Desktop/OrbStack/Colima/Rancher (a → docker pack data + docker extension) — done (the sockets are builtin data `sandbox_values` `docker-socket.sockets` (docker pack); `DOCKER_HOST`, the context files and the ping are the docker pack's code in forge-ecosystems `docker`, reached by the render layer below the extensions' crate)
 - [x] docker.rs:219-235 Docker API /_ping (a → docker extension) — done (forge-ecosystems `docker::answers`; forge-core's docker.rs is gone)
 - [x] internals.rs:12 `models\.tsv` (a → derive from packs' table files) — done (forge-core's build script lists the rules' `table:` files)
 
 ## forge-render
-- plan.rs:134-200,295-310 Serena's .mcp.json entry, enabledMcpjsonServers, mcp__serena allow, pin, --local warning (a → generic pack-provided MCP server)
-- changes.rs:102-103 .serena/* owned paths (a)
-- hooks.rs:88,91,101 matchers mcp__serena__.* (a)
+- [x] plan.rs:134-200,295-310 Serena's .mcp.json entry, enabledMcpjsonServers, mcp__serena allow, pin, --local warning (a → generic pack-provided MCP server) — done (`mcp_setup` over `forge_packs::mcp::servers()`)
+- [x] changes.rs:102-103 .serena/* owned paths (a) — done (the servers' `files`)
+- [x] hooks.rs:88,91,101 matchers mcp__serena__.* (a) — done (`concat!` with the build's `mcp_tool_matchers!()`)
 - [x] rules.rs:335-339 " with types (ty)" / "(the project's TypeScript)" (a → types-engine adapter name) — done (the language table's `types.says`)
 - [x] rules.rs:480-509 {docker-socket} placeholder + Docker runtimes error (a → value supplied by docker pack) — done (any `{<name>}` of the builtin data `sandbox_values`: its `code` by name, its `missing` warning)
 - [x] precommit.rs:35-41,99-138,142-168,219-282,367-437,515 husky/lefthook/pre-commit detection, install commands, block layouts (a → hook-managers table in a pack; insertion via offers' YAML editing). .git/hooks, core.hooksPath = b. — done (builtin data `hook_managers`: `husky` (typescript), `lefthook` (git), `pre-commit` (pre-commit pack): `rank`, `detect`, `name`, `file`, `installed`, `install`, `block: shell | {yaml: {list, item} | {map, key, entry, unless}}`; the insertion stays render's generic marked-block YAML edit, since the offers' `yaml_items` adds a key to each item of a list, not an item or a nested key; `BlockKind` is the data's key, `hooks` git's)
 
 ## forge-cli
-- mcp.rs:25-115 MCP proxy knows only serena; SERENA_HOME; index command; forge-serena-replay (a → generic MCP proxy over pack server data)
-- mcp.rs:117-230,259-300 .serena/project.yml parsing, probe get_symbols_overview, serena_config.yml (a)
-- mcp.rs:392-443 language servers python_ty/typescript/typescript_tsgo commands, init options, paths (a → `lsp:` entries in python/typescript packs)
+- [x] mcp.rs:25-115 MCP proxy knows only serena; SERENA_HOME; index command; forge-serena-replay (a → generic MCP proxy over pack server data) — done (`claude-forge mcp <server>` over the servers; `home.variable`, `index`)
+- [x] mcp.rs:117-230,259-300 .serena/project.yml parsing, probe get_symbols_overview, serena_config.yml (a) — done (the languages file is the `files` entry holding `{languages}`; `probe`, `paths`)
+- mcp.rs:392-443 language servers python_ty/typescript/typescript_tsgo commands, init options, paths (a → `lsp:` entries in python/typescript packs) — left for stage E: the hub's commands are the types engine's servers (node, tsserver's path, the native compiler's layout, init options), not Serena's data; only its TypeScript version now reads the ecosystem's `installed`
 - [x] test_cmd.rs:357-378 pyproject⇒Python; .venv vs node_modules; uv sync vs bun install (a → ecosystem.yaml install command + env dir) — done (the manifest's ecosystem's `install`, its environment's `dir`)
-- project/apply.rs:222-310 Serena index/check; disables serena@marketplace plugin (a)
+- [x] project/apply.rs:222-310 Serena index/check; disables serena@marketplace plugin (a) — done (per server set up; `conflicts.plugins`)
 - [x] project/apply.rs:530-560 biome.json linter.rules switch-off (a → biome adapter `switch_off`) — done (`switch_off: {expects, files, path, value}`)
 - [x] project/mod.rs:383-392 rule id testcontainers/sandbox-docker + Linux note (a → rule data, note with OS condition) — done (the rule's `notes: [{os: linux, says}]`)
 - [x] offers/mod.rs:284-292,360-364 match Ecosystem::Npm/Pypi, norm_py (a) — done (`declared(<ecosystem id>)`, names normalised by the ecosystem's `names`)
@@ -85,8 +85,8 @@ forge/engine-formats): clusters 5 (the tool output formats, now adapters' `diagn
 
 ## forge-hooks
 - [x] events.rs:567-573; rules.rs:284-288 py/pyi, ts/tsx extensions, Language → engine Lang (a) — done (the language table's `types.edits` and `types.engine`, from the build-time index)
-- guard.rs:77-125,217-224,451-456; agents.rs:342-343 Serena tool handling, relative_path (a → MCP tool-kind data)
-- behaviour.rs:110 (and capabilities digest.rs:141-144) relative_path (a minor)
+- [x] guard.rs:77-125,217-224,451-456; agents.rs:342-343 Serena tool handling, relative_path (a → MCP tool-kind data) — done (`tools: {read, edit, own, refused, other}`, `paths`; testedit.rs's per-tool simulation is `edits` forms `replace`, `write`, `body`, `insert`)
+- [x] behaviour.rs:110 (and capabilities digest.rs:141-144) relative_path (a minor) — done (the servers' `paths`)
 
 ## forge-packs
 - [x] model.rs:40 Language enum (a → language table; grammars stay engine) — done (`Language(String)`, checked against `<pack>/languages/*.yaml`)
@@ -97,7 +97,7 @@ forge/engine-formats): clusters 5 (the tool output formats, now adapters' `diagn
 - [x] ecosystem.rs:26-33 LOCK_READERS (a → parsers as extensions) — done (each ecosystem's `code.locks`, code in forge-ecosystems)
 - [x] ecosystem.rs:170-184 Form: PEP 508, requirements, npm ranges, Poetry/Pipenv (a → extensions; dispatcher generic) — done (each ecosystem's `code.forms`, with a `shape`; forge-detect's `read_source` dispatches)
 - [x] ecosystem.rs:60-63,318-375 compose:, testcontainers: schema sections (a) — done (the builtin data `compose_services`, typed by the docker/compose pack's code)
-- serena.rs (whole) serena.yaml schema (a → generic MCP-server schema)
+- [x] serena.rs (whole) serena.yaml schema (a → generic MCP-server schema) — done (forge-packs `mcp.rs`, an adapter's `mcp`, in schemas/adapter.schema.json; packs/code/serena.yaml is gone)
 - [x] offer.rs:194,233,595 step action pytest (a) — done (`settings`: `SettingsOp`, `SettingsLayout`)
 - [x] validate.rs:556-560 `where deprecated` refused for Python (a → language capability flag) — done (`types.deprecated`)
 - cli.rs:35-70; validate.rs:509 grammar vocabulary Venv, requirements, editable (b weak)
@@ -145,7 +145,7 @@ forge/engine-formats): clusters 5 (the tool output formats, now adapters' `diagn
 
 ## Biggest clusters
 1. The types engine (~3,000+ lines: forge-engine python/typescript/tsscan, checker engine.rs, untyped.rs, pydeps.rs, mcp.rs language servers).
-2. Serena (core, packs, render, cli, hooks).
+2. Serena (core, packs, render, cli, hooks). (Cleared: stage D "mcp"; the hub's language-server commands stay with cluster 1.)
 3. Ecosystem parsing in forge-detect, plus the Language/Ecosystem enums spread over ~15 files, with the extension lists duplicated four times. (Cleared: stages "languages" and "ecosystems".)
 4. Python/JS environments in the checker (tools.rs, base_tree.rs, test_cmd.rs). (Cleared: stage "ecosystems"; pydeps.rs's own environment reading stays with cluster 1.)
 5. Tool output formats in diagnostics.rs. (Cleared: stage "formats".)

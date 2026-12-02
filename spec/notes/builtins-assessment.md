@@ -16,6 +16,69 @@ Each builtin gets:
   - **(2)**: it needs a new small generic mechanism, named by its letter (see *Mechanisms*).
   - **(3)**: it stays a tool-specific extension, because it does real parsing or speaks a protocol. See *Extensions owned by packs*.
 
+## Stage D "mcp": Serena is a pack's MCP server
+
+Audit cluster 2 (`spec/notes/engine-audit.md`, ticked items).
+
+- **The section.** An adapter's `mcp` (§17.8, `schemas/adapter.schema.json`), a built-in
+  adapter's only and with a `provision: package` (Forge launches its pinned copy): `server`,
+  `label`, `languages` (`pack` or root `files`, `exts`, a `version` condition, the `provider`:
+  `server` or `{forge: [<pinned tools>]}`), `files` (templates: `{name}`, `{languages}`),
+  `start` (`args` with the word `{project}`, `project`, `from_cwd`, `without_forge`), `home`
+  (`variable`; `settings: {file, key, entry, required}`), `index`, `probe`, `paths`, `tools`
+  (`read`, `edit`, `own`, `refused: [{tools, says}]`, `other`), `edits` (`replace`, `write`,
+  `body`, `insert`) and `conflicts.plugins`. Serena's is `packs/code/adapters/serena.yaml`;
+  `packs/code/serena.yaml`, forge-core's `serena.rs` and forge-packs' `serena.rs` are gone. The
+  engine (forge-packs `mcp.rs`, about 450 lines with its tests) fills the templates, merges the
+  home's one key, builds the launch command, and reads the kinds; Claude Code's `.mcp.json`,
+  `enabledMcpjsonServers`, `mcp__<server>` names and Forge's launcher wrapper stay the engine's.
+- **TypeScript's 6/7 split** is a language's `version: {ecosystem: npm, package: typescript,
+  max: 6, absent: true}` (and `min: 7`): the installed version by the npm ecosystem's
+  `installed` (`installed_version`, moved to forge-detect for the render layer), else the
+  declared one from detection's dependencies. Not a fact: a fact is a place's named value with
+  signals (§5.4), and nothing else asks for TypeScript's major; a package's version range is a
+  condition any server can state.
+- **The hot paths.** The build indexes each built-in server's name and section (JSON) in the
+  adapters' index; `mcp::tool_of` tells a server's tools apart from the index alone (a
+  `mcp__` prefix and a name), and parses the section once per process, only for a call of its
+  tools. The hooks' matchers are `concat!` literals with the build's `mcp_tool_matchers!()`.
+- **The test-edit ask** read Serena's tools by name (`replace_content`'s `needle`/`repl`/`mode`,
+  `replace_symbol_body`'s `name_path`, …); it is the `edits` forms now, the engine keeping the
+  replacement, the symbol-path rewrite (`/` → ` > `) and the block comparison.
+- **Left.** The hub's language-server commands (`claude-forge lsp`: ty's `server`, Node with
+  typescript-language-server and a `tsserver.js` path, the native compiler's `@typescript/*/lib/tsc`
+  layout, the init options) are the types engine's servers (cluster 1, stage E), not Serena's
+  data: Serena only names the language and Forge's hub answers. Only the hub's TypeScript
+  version reads the ecosystem's `installed` now.
+- **Behaviour.** The same, compared with dc3bfc1c (release builds) on hand-made repositories:
+  `apply`, `plan`, `status`, `remove` and `apply --local` (Python with pytest, Go, a plain
+  repository, the fastapi sample; TypeScript none, declared 7, installed 5, declared 7 with 5
+  installed, declared 5 with 7 installed); the generated `.mcp.json`, settings, `.serena/` files
+  and lock; Serena's tool calls under the hooks (shell and configuration refused, a read, the
+  internals refusal on a read and a lock edit, the test-edit ask on `replace_symbol_body`,
+  `replace_content` as a regular expression and `create_text_file`, an insertion, a rename,
+  a memory, the reviewer's edit, the reminder and its reset); `claude-forge mcp serena` against
+  a fake Serena in Forge's tool cache (its arguments, `SERENA_HOME`, `serena_config.yml`, the
+  handshake passed through); `forge apply`'s check, index and plugin switch-off against it. All
+  equal but commit hashes and repository ids. Invisible: the replayed handshake's id is
+  `forge-mcp-replay` (it was `forge-serena-replay`; the proxy drops its answer), the settings'
+  temporary file `.serena_config.yml.<pid>`. A local adapter with an `mcp` section is refused
+  (there was no way to declare one before).
+- **Budgets.** Release builds of dc3bfc1c (A) and this stage (B), the budget test run with
+  each through the new `FORGE_TEST_BIN` (the same harness), interleaved A B A B then B A B A,
+  load 21 → 3 (the last two rounds of the second set hit a load spike and are left out):
+  post-tool-use overhead A 45.5/46.6/47.9 ms, B 46.1/49.3/46.0 ms; tools A 65.0/66.6/67.9,
+  B 66.7/68.1/69.6 ms; guard deny A 5.4–5.5, B 5.6–5.9 ms; test-edit lookup medians A
+  9.3/10.2/10.2, B 9.5/11.1/9.7 ms; the new case, Serena's `find_symbol`, A 5.9/6.2/6.2, B
+  5.8/6.6/6.5 ms. hyperfine on one repository, 200 runs each, old/new/old/new: a Bash deny
+  5.6/5.5/5.6/5.5 ms, `find_symbol` 6.1/5.7/5.8/5.6 ms, the refused shell 5.4/5.2/5.4/5.3 ms:
+  no regression; an MCP call is slightly faster (the section is the index's JSON, where
+  `serena.yaml` was parsed as YAML). The over-budget set is the baseline's (the test-edit
+  lookup's p99, post-tool-use's overhead).
+- **Tests.** `cargo test --workspace`: 747 passed (746 before; forge-core's and forge-packs'
+  serena unit tests are forge-packs `mcp`'s seven, with `only_a_built_in_adapter_sets_up_an_mcp_server`
+  and `an_mcp_section_is_checked`). `forge test --builtin`: 3538 passed, 0 failed.
+
 ## Stage "formats": tool output formats, hook managers, Docker sockets, offer and apply items
 
 Audit clusters 5 and 6, with the offer and apply items (`spec/notes/engine-audit.md`, ticked items).

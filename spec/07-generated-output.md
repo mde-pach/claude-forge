@@ -71,7 +71,7 @@ User level:
 - The 180 s timeouts leave room for a reviewer when nobody is there to answer an ask (§9.5); the usual answer takes milliseconds.
 - `onFailure: "block"` on the Bash guard makes a crash or a missing binary block the command (§2.3). The wrapper of §7.4 exits 0 when Forge is not installed, so a teammate without Forge is not blocked.
 
-Serena's tools (`mcp__serena__*`, §17.8) are in the file-tool and edit matchers: the guard, the internals refusal and the test-edit ask before them, the checks after their edits.
+The packs' MCP servers' tools (`mcp__<server>__.*` for each built-in adapter's `mcp`, §17.8: Serena's `mcp__serena__.*`) are in the file-tool, edit and reviewer matchers: the guard, the internals refusal and the test-edit ask before them, the checks after their edits. The matchers are the engine's tools followed by the servers', a literal Forge's build makes from the built-in adapters.
 
 ### 7.4 The hook wrapper
 
