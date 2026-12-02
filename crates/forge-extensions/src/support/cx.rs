@@ -4,11 +4,9 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use forge_check::builtins::{CheckCtx, ToolRun};
-use forge_core::builtin::{BuiltinCtx, Scope};
-use forge_core::{Finding, Note, NoteKind, Report};
+use forge_check::builtins::ToolRun;
+use forge_core::{Finding, Note, NoteKind};
 
-use crate::Options;
 
 pub fn lines(s: &str) -> Vec<String> {
     s.lines()
@@ -17,47 +15,16 @@ pub fn lines(s: &str) -> Vec<String> {
         .collect()
 }
 
-/// A builtin's view of its check.
-pub struct Cx<'a> {
-    pub ctx: &'a BuiltinCtx,
-    pub check: &'a CheckCtx,
-    pub opts: &'a Options,
-}
+/// One extension run (`crate::Ext`).
+pub type Cx<'a> = crate::Ext<'a>;
 
-impl<'a> Cx<'a> {
-    pub fn new(ctx: &'a BuiltinCtx, check: &'a CheckCtx, opts: &'a Options) -> Cx<'a> {
-        Cx { ctx, check, opts }
-    }
-
-    pub fn root(&self) -> &Path {
-        &self.ctx.root
-    }
-
-    /// `--all`: the whole project, no base to compare with.
-    pub fn all(&self) -> bool {
-        self.ctx.scope == Scope::All || self.ctx.base.is_none()
-    }
-
-    pub fn path(&self, p: &str) -> PathBuf {
-        self.ctx.root.join(p)
-    }
-
-    pub fn exists(&self, p: &str) -> bool {
-        self.path(p).is_file()
-    }
-
+impl Cx<'_> {
     pub fn now(&self, p: &str) -> Option<String> {
         std::fs::read_to_string(self.path(p)).ok()
     }
 
     pub fn is_changed(&self, p: &str) -> bool {
         self.ctx.changed.iter().any(|c| c == p)
-    }
-
-    /// The base copy of a changed file.
-    pub fn base_path(&self, p: &str) -> Option<PathBuf> {
-        let b = self.ctx.base.as_ref()?.join(p);
-        b.is_file().then_some(b)
     }
 
     /// The file as it was at the base: the file itself when it did not change.
@@ -68,21 +35,6 @@ impl<'a> Cx<'a> {
         } else {
             self.now(p)
         }
-    }
-
-    /// The changed files that exist now.
-    pub fn existing(&self) -> Vec<String> {
-        self.ctx
-            .changed
-            .iter()
-            .filter(|p| self.exists(p))
-            .cloned()
-            .collect()
-    }
-
-    /// Whether `path` is one of the role's files.
-    pub fn role(&self, role: &str, path: &str) -> bool {
-        self.check.roles.matches(role, path)
     }
 
     /// `forge_scope_files`: the check's files; else (`--all`, or a `when_changed` file changed
@@ -131,32 +83,12 @@ impl<'a> Cx<'a> {
         v
     }
 
-    /// A note about the running rule.
-    pub fn note(&self, kind: NoteKind, text: impl Into<String>) -> Note {
-        let n = Note::new(kind, text);
-        if self.ctx.rule.is_empty() {
-            n
-        } else {
-            n.for_rule(self.ctx.rule.clone())
-        }
-    }
-
-    /// The builtin data `name` (§6.4: the packs' `builtins/<name>.yaml`, the project's
-    /// `.forge/builtins/<name>.yaml` keys replacing theirs); Err: a report holding a Forge
-    /// failure note.
-    pub fn data<T: serde::de::DeserializeOwned>(&self, name: &str) -> Result<T, Report> {
-        crate::support::data_of(self.opts, self.root(), name).map_err(|e| Report {
-            findings: vec![],
-            notes: vec![self.note(NoteKind::ForgeFailure, e)],
-        })
-    }
-
     pub fn error(&self, msg: impl Into<String>) -> Finding {
         Finding::error(self.ctx.rule.clone(), msg)
     }
 
     /// A finding at `path:line`; line 0 is about the file as a whole (`path:0 …` on stdout).
-    pub fn at(&self, path: &str, line: u32, msg: impl Into<String>) -> Finding {
+    pub fn at_line(&self, path: &str, line: u32, msg: impl Into<String>) -> Finding {
         self.error(msg).at(path, Some(line))
     }
 
@@ -170,7 +102,7 @@ impl<'a> Cx<'a> {
     }
 
     /// Reads `op` of `tool` through its adapter's reader (§16.5).
-    pub fn read(
+    pub fn read_op(
         &self,
         tool: &str,
         op: &str,

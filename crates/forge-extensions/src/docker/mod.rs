@@ -9,5 +9,5 @@ mod dockerfiles;
 
 /// `forge_docker_nonroot`: the final stage runs as a non-root user.
 pub fn docker_nonroot(x: &Ext<'_>, args: &[String]) -> Report {
-    dockerfiles::nonroot(&x.cx(), args)
+    dockerfiles::nonroot(x, args)
 }

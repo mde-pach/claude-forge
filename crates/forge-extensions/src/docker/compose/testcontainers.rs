@@ -99,7 +99,7 @@ pub fn advice(cx: &Cx<'_>, _args: &[String]) -> Report {
             lang.label, lang.package
         );
         r.findings.push(match &at {
-            Some(p) => cx.at(p, 0, msg),
+            Some(p) => cx.at_line(p, 0, msg),
             None => cx.error(msg),
         });
     }

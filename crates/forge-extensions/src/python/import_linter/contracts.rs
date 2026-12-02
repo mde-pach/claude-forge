@@ -20,7 +20,6 @@ use forge_check::builtins::whole::Located;
 use forge_core::{Finding, NoteKind, Report};
 use forge_packs::adapter::ConfigPlace;
 
-use crate::support::git::git_lines;
 use crate::support::project_tools::{Run, last_line};
 
 /// One import of a chain.
@@ -244,10 +243,10 @@ fn places(run: &Run<'_>) -> Vec<ConfigPlace> {
 fn config_changed(run: &Run<'_>) -> bool {
     places(run)
         .iter()
-        .filter(|p| run.changed(&p.file))
+        .filter(|p| run.is_changed(&p.file))
         .any(|p| {
             let now = std::fs::read_to_string(run.root().join(&p.file)).unwrap_or_default();
-            let before = run.base_text(&p.file).unwrap_or_default();
+            let before = run.base(&p.file).unwrap_or_default();
             config_of(p, &now) != config_of(p, &before)
         })
 }
@@ -267,7 +266,7 @@ pub fn run(run: &Run<'_>) -> Report {
     let env = [("COLUMNS".to_owned(), "10000".to_owned())];
     let out = match run.tool(run.root(), "lint-imports", "lint", &[], &env) {
         Ok(o) => o,
-        Err(n) => return run.only_note(n),
+        Err(n) => return run.only(n),
     };
     if out.status == 0 {
         return Report::default();
@@ -275,7 +274,7 @@ pub fn run(run: &Run<'_>) -> Report {
     let broken = match parse(&out.stdout).or_else(|_| parse(&out.text())) {
         Ok(b) if out.status == 1 => b,
         _ => {
-            return run.only_note(run.note(
+            return run.only(run.note(
                 NoteKind::ForgeFailure,
                 format!(
                     "not checked: import-linter could not run (exit {}: {})",
@@ -286,7 +285,7 @@ pub fn run(run: &Run<'_>) -> Report {
         }
     };
     let every = run.all() || config_changed(run);
-    let files: Vec<String> = git_lines(run.root(), &["ls-files", "-co", "--exclude-standard"])
+    let files: Vec<String> = run.git_files(&["ls-files", "-co", "--exclude-standard"])
         .into_iter()
         .filter(|f| f.ends_with(".py"))
         .collect();
@@ -306,7 +305,7 @@ pub fn run(run: &Run<'_>) -> Report {
                 .collect();
             let at = files
                 .iter()
-                .position(|(f, _)| f.as_deref().is_some_and(|f| run.changed(f)))
+                .position(|(f, _)| f.as_deref().is_some_and(|f| run.is_changed(f)))
                 .or_else(|| files.iter().position(|(f, _)| f.is_some()))
                 .unwrap_or(0);
             PlacedChain { chain, files, at }

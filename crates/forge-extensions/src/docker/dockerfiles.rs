@@ -165,13 +165,13 @@ pub fn nonroot(cx: &Cx<'_>, _args: &[String]) -> Report {
             if exempt.is_match(&b.to_lowercase()) {
                 return;
             }
-            r.findings.push(cx.at(
+            r.findings.push(cx.at_line(
                 df,
                 0,
                 "the final stage has no USER (it runs as root); add a non-root USER",
             ));
         } else if ROOT.is_match(&u) {
-            r.findings.push(cx.at(
+            r.findings.push(cx.at_line(
                 df,
                 0,
                 format!("the final stage runs as USER {u}; use a non-root user"),

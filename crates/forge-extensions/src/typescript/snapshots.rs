@@ -6,13 +6,11 @@ use std::sync::LazyLock;
 
 use ast_grep_core::tree_sitter::LanguageExt;
 use ast_grep_language::Tsx;
-use forge_core::builtin::{BuiltinCtx, Scope};
+use forge_core::builtin::Scope;
 use forge_core::{Finding, Report};
 use regex::Regex;
 
-use crate::support::extra::{Extra, read};
-use crate::support::git::git_lines;
-use forge_check::builtins::CheckBuiltin;
+use crate::Ext;
 
 macro_rules! re {
     ($name:ident, $src:expr) => {
@@ -48,14 +46,9 @@ pub const HINT: &str = "Output-producing code changed but its snapshots did not:
 /// test that compares output with snapshots or golden files, while no snapshot or golden file
 /// changed in the turn. A test that uses only inline snapshots counts as updated when it
 /// changed. Run as advice.
-pub struct SnapshotStale;
-
-impl CheckBuiltin for SnapshotStale {
-    fn name(&self) -> &'static str {
-        "snapshot_stale"
-    }
-
-    fn run(&self, ctx: &BuiltinCtx, x: &Extra, _args: &[String]) -> Report {
+pub fn snapshot_stale(e: &Ext<'_>) -> Report {
+    let (ctx, x) = (e.ctx, e.check);
+    {
         let mut r = Report::default();
         if ctx.scope != Scope::Turn || ctx.changed.iter().any(|f| SNAPSHOT_FILE.is_match(f)) {
             return r;
@@ -65,7 +58,7 @@ impl CheckBuiltin for SnapshotStale {
             .iter()
             .filter(|f| x.has_added(f))
             .filter(|f| {
-                read(&ctx.root, f).is_some_and(|t| output_values_added(&t, |n| x.on_added(f, n)))
+                e.now(f).is_some_and(|t| output_values_added(&t, |n| x.on_added(f, n)))
             })
             .cloned()
             .collect();
@@ -74,11 +67,11 @@ impl CheckBuiltin for SnapshotStale {
         }
         let by_stem: BTreeMap<String, &String> = sources.iter().map(|s| (stem(s), s)).collect();
         let mut out = BTreeSet::new();
-        for t in git_lines(&ctx.root, &["ls-files", "-co", "--exclude-standard"]) {
+        for t in e.git_files(&["ls-files", "-co", "--exclude-standard"]) {
             if !(t.contains(".test.") || t.contains(".spec.") || t.contains("__tests__/")) {
                 continue;
             }
-            let Some(text) = read(&ctx.root, &t) else {
+            let Some(text) = e.now(&t) else {
                 continue;
             };
             if !SNAPSHOT_USE.is_match(&text) {

@@ -8,5 +8,5 @@ mod lint;
 
 /// `forge_helm`: `helm lint --strict`, and `helm template` validated by kubeconform.
 pub fn helm(x: &Ext<'_>, args: &[String]) -> Report {
-    lint::helm(&x.cx(), args)
+    lint::helm(x, args)
 }

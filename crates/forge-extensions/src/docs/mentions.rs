@@ -291,6 +291,6 @@ pub fn docs_mentions(run: &Run<'_>, _args: &[String]) -> Report {
     if hits.len() > 5 {
         msg.push_str(&format!("\n  (and {} more)", hits.len() - 5));
     }
-    r.findings.push(run.finding(msg));
+    r.findings.push(run.error(msg));
     r
 }

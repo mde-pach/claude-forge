@@ -9,7 +9,7 @@ pub mod testcontainers;
 
 /// `forge_testcontainers_advice`: tests beside compose services use Testcontainers.
 pub fn testcontainers_advice(x: &Ext<'_>, args: &[String]) -> Report {
-    testcontainers::advice(&x.cx(), args)
+    testcontainers::advice(x, args)
 }
 
 /// Offer services `compose-services` (§3.5): the root's Compose services that run a third-party

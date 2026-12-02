@@ -143,30 +143,9 @@ pub struct Ext<'a> {
     pub opts: &'a Options,
 }
 
-impl Ext<'_> {
-    /// The view of the extensions ported from the data builtins.
-    pub fn run(&self) -> support::data::Run<'_> {
-        support::data::Run {
-            ctx: self.ctx,
-            check: self.check,
-            opts: self.opts,
-        }
-    }
-
-    /// The view of the extensions ported from the infrastructure builtins.
-    pub fn cx(&self) -> support::cx::Cx<'_> {
-        support::cx::Cx::new(self.ctx, self.check, self.opts)
-    }
-
-    /// The view of the extensions running a project's whole-project tool.
-    pub fn project(&self) -> support::project_tools::Run<'_> {
-        support::project_tools::Run {
-            ctx: self.ctx,
-            x: self.check,
-            opts: self.opts,
-        }
-    }
-}
+// What an extension asks of its check: the repository and the change
+// (support::data), roles, scopes, tools and scratch space (support::cx), a project's
+// whole-project tool (support::project_tools).
 
 /// An extension's code.
 pub type RunFn = fn(&Ext<'_>, &[String]) -> Report;

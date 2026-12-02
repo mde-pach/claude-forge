@@ -5,18 +5,13 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use forge_check::builtins::{CheckCtx, RunMode};
-use forge_core::builtin::{BuiltinCtx, Scope};
+use forge_check::builtins::RunMode;
+use forge_core::builtin::Scope;
 use forge_core::{Finding, Note, NoteKind, Report};
 
-use crate::Options;
 
-/// One builtin run.
-pub struct Run<'a> {
-    pub ctx: &'a BuiltinCtx,
-    pub check: &'a CheckCtx,
-    pub opts: &'a Options,
-}
+/// One extension run (`crate::Ext`).
+pub type Run<'a> = crate::Ext<'a>;
 
 impl Run<'_> {
     pub fn root(&self) -> &Path {
@@ -49,9 +44,10 @@ impl Run<'_> {
             .map(|b| String::from_utf8_lossy(&b).into_owned())
     }
 
-    /// `--all`: no change to compare.
+    /// The whole project, no change to compare with: `--all` (the checker's or the builtin's
+    /// scope), or no base.
     pub fn all(&self) -> bool {
-        self.check.mode == RunMode::All || self.ctx.scope == Scope::All
+        self.check.mode == RunMode::All || self.ctx.scope == Scope::All || self.ctx.base.is_none()
     }
 
     /// The check's files.
@@ -140,12 +136,9 @@ impl Run<'_> {
             .collect()
     }
 
-    pub fn finding(&self, message: impl Into<String>) -> Finding {
-        Finding::error(self.ctx.rule.clone(), message)
-    }
-
+    /// A finding at `path` (and `line`).
     pub fn at(&self, path: &str, line: Option<u32>, message: impl Into<String>) -> Finding {
-        self.finding(message).at(path, line)
+        self.error(message).at(path, line)
     }
 
     pub fn note(&self, kind: NoteKind, text: impl Into<String>) -> Note {

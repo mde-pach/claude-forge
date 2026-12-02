@@ -8,5 +8,5 @@ mod tools;
 
 /// `forge_tflint`: tflint with Forge's config and the providers' rulesets.
 pub fn tflint(x: &Ext<'_>, args: &[String]) -> Report {
-    tools::tflint(&x.cx(), args)
+    tools::tflint(x, args)
 }

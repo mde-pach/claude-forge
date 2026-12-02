@@ -151,7 +151,7 @@ pub fn prisma_drops(run: &Run<'_>, args: &[String]) -> Report {
         }
     }
     Report {
-        findings: out.into_iter().map(|l| run.finding(l)).collect(),
+        findings: out.into_iter().map(|l| run.error(l)).collect(),
         notes: vec![],
     }
 }

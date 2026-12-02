@@ -120,7 +120,7 @@ pub fn tflint(cx: &Cx<'_>, _args: &[String]) -> Report {
     for d in dirs {
         // rulesets are plugin processes reached through a Unix socket under TMPDIR, whose path
         // macOS caps at 104 bytes
-        let read = cx.read(
+        let read = cx.read_op(
             "tflint",
             "lint",
             &Call {
@@ -138,7 +138,7 @@ pub fn tflint(cx: &Cx<'_>, _args: &[String]) -> Report {
         );
         r.notes.extend(read.notes);
         r.findings.extend(read.hits.into_iter().map(|h| {
-            cx.at(
+            cx.at_line(
                 h.path.as_deref().unwrap_or_default(),
                 h.line.unwrap_or(0),
                 h.message,
