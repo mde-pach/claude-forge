@@ -304,6 +304,57 @@ fn ruff_selects_the_active_rules_codes_unless_the_project_configures_it() {
     assert_eq!(code, 0, "{v}");
 }
 
+/// In a commit and in CI (`--changed`, `--since`) Forge writes nothing: a formatter's `changed_run`
+/// that rewrote a file has it put back, and the file is a finding naming the command to run. In
+/// the agent's turn the formatter's rewrite stays and passes.
+#[test]
+fn a_commit_writes_nothing_and_names_the_formatter_command() {
+    // the project's ruff: `format <files>` rewrites each file, as ruff does
+    let ruff = "#!/bin/sh\ncase \"$1\" in --version) echo 'ruff 0.17.1'; exit 0 ;; esac\ncase \"$*\" in *--stdin-filename*) cat; exit 0 ;; esac\ncase \"$1\" in format) shift; for f; do printf 'x = 2\\n' > \"$f\"; done ;; esac\nexit 0\n";
+    let r = Repo::new(&files(&[
+        ("a.py", "x = 1\n"),
+        ("ruff.toml", "line-length = 100\n"),
+    ]));
+    write(
+        r.path(),
+        &files(&[(".venv/bin/ruff", ruff), ("a.py", "x=2\n")]),
+    );
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(
+        r.path().join(".venv/bin/ruff"),
+        std::fs::Permissions::from_mode(0o755),
+    )
+    .unwrap();
+    let (code, v) = r.check(&["--changed"], &["python/format"], PATH);
+    assert_eq!(code, 1, "{v}");
+    assert_eq!(
+        std::fs::read_to_string(r.path().join("a.py")).unwrap(),
+        "x=2\n"
+    );
+    let f = findings_of(&v, "python/format");
+    assert_eq!(f.len(), 1, "{v}");
+    assert_eq!(f[0]["path"], "a.py", "{v}");
+    assert!(
+        f[0]["message"]
+            .as_str()
+            .unwrap()
+            .contains("run `.venv/bin/ruff format a.py`, then add it and commit again"),
+        "{v}"
+    );
+    // a formatted file passes, and stays as it is
+    write(r.path(), &files(&[("a.py", "x = 2\n")]));
+    let (code, v) = r.check(&["--changed"], &["python/format"], PATH);
+    assert_eq!(code, 0, "{v}");
+    // the agent's turn keeps the formatter's rewrite
+    write(r.path(), &files(&[("a.py", "x=2\n")]));
+    let (code, v) = r.turn(&["python/format"]);
+    assert_eq!(code, 0, "{v}");
+    assert_eq!(
+        std::fs::read_to_string(r.path().join("a.py")).unwrap(),
+        "x = 2\n"
+    );
+}
+
 /// Forge's own ruff (the project does not configure ruff) lints but never formats: the format
 /// check does not run it. The project's ruff config turns formatting on.
 #[test]

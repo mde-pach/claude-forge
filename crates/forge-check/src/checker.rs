@@ -233,6 +233,9 @@ struct Ctx<'a> {
     branch: Option<&'a Result<ChangeSet, String>>,
     notes: std::sync::Mutex<Vec<Note>>,
     took: std::sync::Mutex<Duration>,
+    /// In a commit and in CI: a check that may write its files runs alone, and puts them back
+    /// before another check reads the tree.
+    tree: std::sync::RwLock<()>,
 }
 
 impl<'a> Ctx<'a> {
@@ -245,6 +248,7 @@ impl<'a> Ctx<'a> {
             branch: run.branch.as_ref(),
             notes: std::sync::Mutex::new(Vec::new()),
             took: std::sync::Mutex::new(Duration::ZERO),
+            tree: std::sync::RwLock::new(()),
         }
     }
 
@@ -274,6 +278,16 @@ impl<'a> Ctx<'a> {
 
 /// The file role whose files' deletion fails the check (`forge/deleted-test`).
 pub const TEST_FILES: &str = "test-files";
+
+/// The finding of a file a check's command rewrote in a commit or in CI (§10.3).
+fn rewritten_message(fix: Option<&str>) -> String {
+    match fix {
+        Some(cmd) => format!(
+            "This file is not as its formatter or fixer writes it: run `{cmd}`, then add it and commit again."
+        ),
+        None => "This file is not as its formatter or fixer writes it: run them on it, then add it and commit again.".to_string(),
+    }
+}
 
 fn stage_header(stage: Stage) -> &'static str {
     match stage {
@@ -1175,7 +1189,85 @@ impl Checker {
         }
     }
 
+    /// One check's result; in a commit and in CI (`--changed`, `--since`), each file its
+    /// command rewrote (a formatter, a fixer) is put back as it was and is a finding of its
+    /// own: there Forge writes nothing to the tree (§10.3).
     fn check_attributed(&self, run: &Ctx<'_>, c: &Check<'_>) -> CheckResult {
+        let mut rewritten = Vec::new();
+        let result = self.check_ran(run, c, &mut rewritten);
+        if rewritten.is_empty() {
+            return result;
+        }
+        let fix = self.fix_command(c, &rewritten);
+        let mut found: Vec<Finding> = rewritten
+            .iter()
+            .map(|f| Finding::error(c.id(), rewritten_message(fix.as_deref())).at(f.clone(), None))
+            .collect();
+        match result {
+            CheckResult::Pass => {}
+            CheckResult::Fail(f) | CheckResult::Advice(f) => {
+                found.extend(f.into_iter().filter(|x| {
+                    x.path.as_ref().is_none_or(|p| !rewritten.contains(p)) || x.line.is_some()
+                }));
+            }
+        }
+        CheckResult::Fail(cap(found, 15, |x| self.accepted(x)))
+    }
+
+    /// The command a person runs to write what a check's `changed_run` would have written to
+    /// `files`: its tool's operation as its adapter resolves it here (`forge_do <tool> <op>
+    /// {files}`), the tool's path shortened; None for another form of command.
+    fn fix_command(&self, c: &Check<'_>, files: &[String]) -> Option<String> {
+        if c.run_dirs.is_some() {
+            return None;
+        }
+        let cmd = c.target.changed_run.as_deref()?;
+        let words: Vec<&str> = cmd.split_whitespace().collect();
+        let [do_, tool, op, placeholder] = words.as_slice() else {
+            return None;
+        };
+        if *do_ != "forge_do" || *placeholder != "{files}" {
+            return None;
+        }
+        let ctx = crate::adapters::DoCtx {
+            root: &self.root,
+            cwd: &self.root,
+            rule: c.id(),
+            tools: self.tools.as_ref(),
+            stdin: None,
+        };
+        let r = crate::adapters::resolve(tool, op, files, &ctx).ok()?;
+        let words: Vec<String> = r
+            .argv()
+            .iter()
+            .map(|w| {
+                let p = Path::new(w);
+                if !p.is_absolute() {
+                    return w.clone();
+                }
+                match p.strip_prefix(&self.root) {
+                    Ok(rel) => rel.display().to_string(),
+                    // a tool outside the project (PATH, Forge's own): its name
+                    Err(_) => p
+                        .file_name()
+                        .map(|n| n.to_string_lossy().into_owned())
+                        .unwrap_or_else(|| w.clone()),
+                }
+            })
+            .map(|w| {
+                if w.chars()
+                    .all(|ch| ch.is_ascii_alphanumeric() || "-_./=:@+,".contains(ch))
+                {
+                    w
+                } else {
+                    format!("'{}'", w.replace('\'', "'\\''"))
+                }
+            })
+            .collect();
+        Some(words.join(" "))
+    }
+
+    fn check_ran(&self, run: &Ctx<'_>, c: &Check<'_>, rewritten: &mut Vec<String>) -> CheckResult {
         let change = run.change;
         let all = change.mode == Mode::All;
         let mode = change.mode.clone();
@@ -1227,7 +1319,35 @@ impl Checker {
             whole = false;
         }
         let uses_files = !whole && cmd.contains("{files}");
+        // in a commit and in CI nothing is written: the files as they were, to put back; a
+        // command given files runs alone, so what changed them is its own doing
+        let keep = matches!(mode, Mode::Changed | Mode::Since(_));
+        let _alone =
+            (keep && uses_files).then(|| run.tree.write().unwrap_or_else(|e| e.into_inner()));
+        let _shared =
+            (keep && !uses_files).then(|| run.tree.read().unwrap_or_else(|e| e.into_inner()));
+        let kept: Vec<(String, Vec<u8>)> = if keep && uses_files {
+            files
+                .iter()
+                .filter_map(|f| {
+                    std::fs::read(self.root.join(f))
+                        .ok()
+                        .map(|b| (f.clone(), b))
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
         let (exit, out) = self.exec(run, c, &cmd, &files, uses_files, None);
+        for (f, before) in kept {
+            let path = self.root.join(&f);
+            if std::fs::read(&path).ok().as_ref() != Some(&before) {
+                let _ = std::fs::write(&path, &before);
+                rewritten.push(f);
+            }
+        }
+        drop(_alone);
+        drop(_shared);
         match exit {
             Exit::Status(0) => return CheckResult::Pass,
             Exit::Budget(s) => {
