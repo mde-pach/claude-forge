@@ -339,6 +339,7 @@ impl Ini {
         })
     }
 
+    #[cfg(test)]
     pub fn has_section(&self, name: &str) -> bool {
         self.sections.iter().any(|(s, _)| s == name)
     }
@@ -365,11 +366,6 @@ impl Ini {
             .find(|(k, _)| k == key)
             .map(|(_, v)| v)
     }
-}
-
-/// `re.escape` / the JS `esc`: a literal for a regex.
-pub fn esc(s: &str) -> String {
-    regex::escape(s)
 }
 
 /// The first line (from 1) of `text` matching `re`, else 0.

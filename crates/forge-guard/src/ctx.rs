@@ -116,18 +116,6 @@ impl<'a> GuardCtx<'a> {
         self
     }
 
-    pub fn with_lookup<'b>(self, lookup: &'b dyn Lookup) -> GuardCtx<'b> {
-        GuardCtx {
-            root: self.root,
-            cwd: self.cwd,
-            home: self.home,
-            facts: self.facts,
-            grammar: self.grammar,
-            turn: self.turn,
-            lookup,
-        }
-    }
-
     /// Whether `p` is the root or below it.
     pub fn in_repo(&self, p: &Path) -> bool {
         p.starts_with(&self.root)

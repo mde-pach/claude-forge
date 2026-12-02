@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use forge_core::builtin::{BuiltinCtx, Scope};
+use forge_core::builtin::BuiltinCtx;
 
 pub use forge_check::builtins::{CheckCtx as Extra, CheckRule, parse_added};
 pub use forge_check::change::Added;
@@ -21,11 +21,6 @@ pub fn existing(ctx: &BuiltinCtx) -> Vec<String> {
 pub fn base_copy(ctx: &BuiltinCtx, path: &str) -> Option<PathBuf> {
     let p = ctx.base.as_ref()?.join(path);
     p.is_file().then_some(p)
-}
-
-/// `--all`: the whole project, no base to compare with.
-pub fn is_all(ctx: &BuiltinCtx) -> bool {
-    ctx.scope == Scope::All
 }
 
 pub fn read(root: &Path, path: &str) -> Option<String> {

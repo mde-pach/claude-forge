@@ -14,7 +14,6 @@ pub mod data;
 pub mod env;
 pub mod extra;
 pub mod git;
-pub mod pinned;
 pub mod project_tools;
 pub mod pyast;
 pub mod util;

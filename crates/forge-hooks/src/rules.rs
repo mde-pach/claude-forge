@@ -195,10 +195,6 @@ impl HookCache {
         GuardSet::new_lazy(self.guard.iter().cloned().map(GuardRule::from).collect()).ok()
     }
 
-    pub fn has_rule(&self, id: &str) -> bool {
-        self.rules.iter().any(|r| r == id)
-    }
-
     /// The commands' grammars the guard reads: the built-in ones, with the repository's.
     pub fn grammar(&self) -> std::sync::Arc<forge_packs::cli::Commands> {
         if self.grammar.is_empty() {

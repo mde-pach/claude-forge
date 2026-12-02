@@ -1856,34 +1856,6 @@ fn a_project_disables_or_replaces_a_behaviour_rule() {
     }
 }
 
-#[test]
-fn a_history_with_unchanged_starts_again_when_the_working_tree_changed() {
-    let s = Sandbox::new(&[]);
-    let f = Fake::default();
-    std::fs::create_dir_all(s.root.join(".forge/rules")).unwrap();
-    std::fs::write(
-        s.root.join(".forge/rules/same-test-again.yaml"),
-        "id: local/same-test-again\ndescription: \"The tests ran twice on an unchanged tree: read the failure instead of running them again.\"\nscope: {language: any}\nhistory:\n  count:\n    - kind: test\n      limit: 2\n      calls: [{command: {name: pytest}}]\n  unchanged: true\nenforce:\n  - {target: guard, decision: deny, command: {name: pytest}}\n",
-    )
-    .unwrap();
-    lock_local_rules(&s, &["local/same-test-again"]);
-    assert!(!denied(&s.run(&f, "pre-tool-use", bash("pytest -q", "t1"))));
-    // an edit in between: a new run
-    std::fs::write(s.root.join("app/main.py"), "x = 2\n").unwrap();
-    assert!(!denied(&s.run(
-        &f,
-        "pre-tool-use",
-        bash("uv run pytest -q", "t2")
-    )));
-    // nothing changed since: the second of the run is refused (no once: every time)
-    let out = s.run(&f, "pre-tool-use", bash("pytest -q", "t3"));
-    assert_eq!(decision(&out).0, "deny");
-    assert!(decision(&out).1.contains("unchanged tree"));
-    assert!(!denied(&s.run(&f, "pre-tool-use", bash("pytest -q", "t4"))));
-    assert!(denied(&s.run(&f, "pre-tool-use", bash("pytest -q", "t5"))));
-    // other commands are not counted
-    assert!(!denied(&s.run(&f, "pre-tool-use", bash("ls", "t6"))));
-}
 
 #[test]
 fn a_guard_target_given_once_refuses_the_first_matching_command_only() {

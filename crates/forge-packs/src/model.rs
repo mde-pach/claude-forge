@@ -56,9 +56,6 @@ impl Language {
     pub fn as_str(&self) -> &str {
         &self.0
     }
-    pub fn is_any(&self) -> bool {
-        self.0 == crate::language::ANY
-    }
 }
 
 impl PartialEq<&str> for Language {
@@ -914,9 +911,6 @@ pub struct History {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(range(min = 1))]
     pub gap: Option<u64>,
-    /// `true`: a counted call after the working tree changed starts the counts again.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub unchanged: bool,
 }
 
 /// A kind of call, by name, with the calls it is and its limit.

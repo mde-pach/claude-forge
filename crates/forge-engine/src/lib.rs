@@ -35,7 +35,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-use forge_core::{Finding, Note, NoteKind};
+use forge_core::{Note, NoteKind};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -503,14 +503,6 @@ pub fn judge(
             (vec![false; matches.len()], notes)
         }
     }
-}
-
-/// The findings of an edit-time typecheck: one per diagnostic the change added.
-pub fn diagnostic_findings(rule: &str, diags: &[Diagnostic]) -> Vec<Finding> {
-    diags
-        .iter()
-        .map(|d| Finding::error(rule, d.key()).at(&d.path, Some(d.line)))
-        .collect()
 }
 
 #[cfg(test)]

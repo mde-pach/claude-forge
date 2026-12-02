@@ -299,17 +299,8 @@ impl ChangeSet {
         .map_err(|e| e.to_string())
     }
 
-    /// The change made to `files` (edit-time checks): against the turn snapshot when there is
-    /// one, else HEAD.
-    pub fn for_files(
-        root: &Path,
-        files: &[String],
-        snapshot: Option<&Path>,
-    ) -> Result<ChangeSet, ChangeError> {
-        Self::for_files_excluding(root, files, snapshot, Excluded::defaults())
-    }
-
-    /// [`ChangeSet::for_files`] without the paths `excluded` holds.
+    /// The change made to `files` (edit-time checks), without the paths `excluded` holds: against
+    /// the turn snapshot when there is one, else HEAD.
     pub fn for_files_excluding(
         root: &Path,
         files: &[String],

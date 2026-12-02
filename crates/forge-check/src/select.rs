@@ -67,15 +67,6 @@ pub fn project(
     })
 }
 
-/// The rules the check runs in `root` (see [`project`]).
-pub fn active_rules(
-    root: &Path,
-    set: &PackSet,
-    config: Option<&ProjectConfig>,
-) -> Result<Vec<ActiveRule>, String> {
-    project(root, set, config).map(|s| s.rules)
-}
-
 /// The checker's rules of a plan: each active rule with the targets that enforce it here (an
 /// ast-grep target a configured tool covers, a check whose tool is configured nowhere, are
 /// left out), where it applies, and where each of its checks runs.

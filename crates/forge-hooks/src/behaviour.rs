@@ -1,11 +1,10 @@
 //! Behaviour rules (§6.2, §8.6): rules whose guard and `via: hook` permission targets the
 //! PreToolUse hook decides from the session's recent tool calls: a `history` condition (counts of
-//! the calls of each kind, started again by a reset call, a gap or a change of the working tree)
-//! and targets refused `once`.
+//! the calls of each kind, started again by a reset call or a gap) and targets refused `once`.
 //!
 //! The history store is one file per agent (`<session>/history/<agent>.json`: the main agent and
-//! each subagent apart): per active behaviour rule, its counts, the time of its last counted call,
-//! the working tree it saw (`unchanged`) and until when it is quiet (`once`). Its size is bounded
+//! each subagent apart): per active behaviour rule, its counts, the time of its last counted call
+//! and until when it is quiet (`once`). Its size is bounded
 //! by the rules: a few numbers per rule and kind, the entries of rules no longer active dropped
 //! when it is written. A call no rule counts, resets or decides reads and writes nothing; one
 //! that does reads the file and writes it back when something changed.
@@ -31,9 +30,6 @@ pub struct State {
     /// When the last counted call was made (seconds since the epoch).
     #[serde(default)]
     pub last: f64,
-    /// The working tree the last counted call saw (`unchanged`).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub tree: Option<String>,
     /// Until when the rule is quiet after a `once` refusal (`f64::MAX`: the rest of the session).
     #[serde(default)]
     pub quiet_until: f64,
@@ -61,16 +57,10 @@ pub enum Class {
 }
 
 /// A counted call in a rule's history: `true` when it makes the condition hold (the counts
-/// then start again). `tree` is the working tree's hash, for `unchanged`.
-pub fn count(h: &History, st: &mut State, kind: usize, now: f64, tree: Option<String>) -> bool {
+/// then start again).
+pub fn count(h: &History, st: &mut State, kind: usize, now: f64) -> bool {
     if h.gap.is_some_and(|g| now - st.last > g as f64) {
         st.clear();
-    }
-    if h.unchanged {
-        if tree.is_some() && st.tree.is_some() && st.tree != tree {
-            st.clear();
-        }
-        st.tree = tree;
     }
     st.last = now;
     let k = &h.count[kind];
@@ -289,13 +279,7 @@ pub fn check(
                 false
             }
             (Class::Kind(_), _) if st.quiet(t) => false,
-            (Class::Kind(k), Some(h)) => {
-                let tree = h
-                    .unchanged
-                    .then(|| crate::snapshot::status(&p.root).map(|s| s.tree_hash()))
-                    .flatten();
-                count(h, st, *k, t, tree)
-            }
+            (Class::Kind(k), Some(h)) => count(h, st, *k, t),
             (Class::Kind(_), None) => true,
             (Class::None, _) => false,
         };
@@ -364,48 +348,28 @@ mod tests {
         let h = serena();
         let mut st = State::default();
         // three of a kind
-        assert!(!count(&h, &mut st, 0, 10.0, None));
-        assert!(!count(&h, &mut st, 0, 11.0, None));
-        assert!(count(&h, &mut st, 0, 12.0, None));
+        assert!(!count(&h, &mut st, 0, 10.0));
+        assert!(!count(&h, &mut st, 0, 11.0));
+        assert!(count(&h, &mut st, 0, 12.0));
         assert!(st.counts.is_empty(), "the counts start again");
         // four of both
         for (i, k) in [0, 1, 0].into_iter().enumerate() {
-            assert!(!count(&h, &mut st, k, 20.0 + i as f64, None));
+            assert!(!count(&h, &mut st, k, 20.0 + i as f64));
         }
-        assert!(count(&h, &mut st, 1, 30.0, None));
+        assert!(count(&h, &mut st, 1, 30.0));
     }
 
     #[test]
     fn a_gap_starts_the_counts_again() {
         let h = serena();
         let mut st = State::default();
-        assert!(!count(&h, &mut st, 0, 10.0, None));
-        assert!(!count(&h, &mut st, 0, 1000.0, None));
+        assert!(!count(&h, &mut st, 0, 10.0));
+        assert!(!count(&h, &mut st, 0, 1000.0));
         // 1001 s after the last one: the third is the first of a new run
-        assert!(!count(&h, &mut st, 0, 2001.0, None));
+        assert!(!count(&h, &mut st, 0, 2001.0));
         assert_eq!(st.counts["search"], 1);
-        assert!(!count(&h, &mut st, 0, 2002.0, None));
-        assert!(count(&h, &mut st, 0, 2003.0, None));
-    }
-
-    #[test]
-    fn a_changed_tree_starts_the_counts_again_with_unchanged() {
-        let mut h = serena();
-        h.unchanged = true;
-        let mut st = State::default();
-        let tree = |s: &str| Some(s.to_string());
-        assert!(!count(&h, &mut st, 0, 1.0, tree("a")));
-        assert!(!count(&h, &mut st, 0, 2.0, tree("a")));
-        // the working tree changed in between: a new run
-        assert!(!count(&h, &mut st, 0, 3.0, tree("b")));
-        assert!(!count(&h, &mut st, 0, 4.0, tree("b")));
-        assert!(count(&h, &mut st, 0, 5.0, tree("b")));
-        // without unchanged, the tree is not looked at
-        let h = serena();
-        let mut st = State::default();
-        assert!(!count(&h, &mut st, 0, 1.0, tree("a")));
-        assert!(!count(&h, &mut st, 0, 2.0, tree("b")));
-        assert!(count(&h, &mut st, 0, 3.0, tree("c")));
+        assert!(!count(&h, &mut st, 0, 2002.0));
+        assert!(count(&h, &mut st, 0, 2003.0));
     }
 
     #[test]

@@ -87,11 +87,6 @@ impl<'a> Cx<'a> {
         self.check.roles.matches(role, path)
     }
 
-    /// Whether `path` is in the running rule's scope (true when the rule is unknown).
-    pub fn in_rule_scope(&self, path: &str) -> bool {
-        self.check.in_scope(path)
-    }
-
     /// `forge_scope_files`: the check's files; else (`--all`, or a `when_changed` file changed
     /// and none of the check's own) every tracked file in the rule's scope.
     pub fn scope_files(&self) -> Vec<String> {

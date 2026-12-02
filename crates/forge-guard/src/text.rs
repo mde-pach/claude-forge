@@ -78,11 +78,6 @@ impl Rendered {
         }
     }
 
-    /// Whether byte `at` is inside a quoted word, after its opening quote.
-    pub fn in_spaced(&self, at: usize) -> bool {
-        self.spaced.iter().any(|&(a, b)| at > a && at < b)
-    }
-
     /// The texts of `parts` joined by ` | `, with their positions and quoted ranges.
     pub fn join<'a>(parts: impl IntoIterator<Item = &'a Rendered>) -> Rendered {
         let mut out = Rendered::default();

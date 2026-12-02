@@ -160,12 +160,6 @@ pub fn dotted(n: &N) -> Option<String> {
     }
 }
 
-pub fn last_segment(n: &N) -> String {
-    dotted(n)
-        .map(|d| d.rsplit('.').next().unwrap_or_default().to_owned())
-        .unwrap_or_default()
-}
-
 /// The last name of a name, an attribute, a subscript or a call (`last_name` of the helpers).
 pub fn last_name(n: &N) -> String {
     match &*n.kind() {

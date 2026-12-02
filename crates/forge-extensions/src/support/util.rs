@@ -39,6 +39,7 @@ pub fn occurrences<'a>(
     })
 }
 
+#[cfg(test)]
 pub fn py_word(c: char) -> bool {
     c.is_ascii_alphanumeric() || c == '_'
 }

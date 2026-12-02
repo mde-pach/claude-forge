@@ -393,9 +393,6 @@ fn history_text(h: &forge_packs::model::History) -> String {
     if let Some(g) = h.gap {
         let _ = write!(s, ", no gap over {g} s");
     }
-    if h.unchanged {
-        s.push_str(", the working tree unchanged");
-    }
     s
 }
 

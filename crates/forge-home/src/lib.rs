@@ -412,10 +412,6 @@ impl RepoRoot {
         self.path.join(LOCK_FILE)
     }
 
-    pub fn config_path(&self) -> PathBuf {
-        self.path.join(CONFIG_FILE)
-    }
-
     /// The root is already physical, so this does no I/O.
     pub fn id(&self) -> RepoId {
         RepoId::from_physical_path(&self.path)

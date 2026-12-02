@@ -397,48 +397,6 @@ impl BashSnapshots {
             .collect()
     }
 
-    /// Puts the working tree back from `after` to `before`, two trees from [`Self::tree`]: the
-    /// files added since are removed, the ones changed or deleted restored. The index is never
-    /// touched (a private one serves the restore). False when a file could not be put back.
-    pub fn put_back(&self, before: &str, after: &str, cap: Duration) -> bool {
-        let mut restore: Vec<u8> = Vec::new();
-        let mut ok = true;
-        for (status, path) in self.diff(before, after) {
-            if status == "A" {
-                match std::fs::remove_file(self.root.join(&path)) {
-                    Err(e) if e.kind() != std::io::ErrorKind::NotFound => ok = false,
-                    _ => {}
-                }
-            } else {
-                restore.extend_from_slice(path.as_bytes());
-                restore.push(0);
-            }
-        }
-        if restore.is_empty() {
-            return ok;
-        }
-        let Some((objects, _)) = git_paths(&self.root, &self.paths_cache) else {
-            return false;
-        };
-        let (objs, index) = (self.objects(), self.dir.join("put-back.index"));
-        let env: [(&str, &OsStr); 3] = [
-            ("GIT_INDEX_FILE", index.as_os_str()),
-            ("GIT_OBJECT_DIRECTORY", objs.as_os_str()),
-            ("GIT_ALTERNATE_OBJECT_DIRECTORIES", objects.as_os_str()),
-        ];
-        let source = format!("--source={before}");
-        let args = [
-            "restore",
-            source.as_str(),
-            "--worktree",
-            "--pathspec-from-file=-",
-            "--pathspec-file-nul",
-        ];
-        let restored = git_env(&self.root, &args, &env, Some(&restore), cap).is_some_and(|r| r.ok);
-        let _ = std::fs::remove_file(&index);
-        ok && restored
-    }
-
     /// Done with a command's snapshot.
     pub fn drop_key(&self, key: &str) {
         let _ = std::fs::remove_file(self.tree_file(key));

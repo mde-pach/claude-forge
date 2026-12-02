@@ -57,7 +57,6 @@ mod validate;
 pub mod version;
 pub mod yaml;
 
-use std::collections::HashMap;
 use std::path::Path;
 
 use include_dir::{Dir, include_dir};
@@ -765,12 +764,4 @@ impl PackSet {
             })
     }
 
-    /// Findings per lint.
-    pub fn finding_counts(&self) -> HashMap<LintKind, usize> {
-        let mut out = HashMap::new();
-        for f in &self.findings {
-            *out.entry(f.lint).or_default() += 1;
-        }
-        out
-    }
 }

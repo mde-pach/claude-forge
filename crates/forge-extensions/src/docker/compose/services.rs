@@ -201,6 +201,7 @@ pub fn image_matches(entry: &Image, image: &str) -> bool {
         && entry.contains().is_none_or(|c| image.contains(c))
 }
 
+#[cfg(test)]
 /// An image reference's name: its repository's last segment (`docker.io/bitnami/postgresql:17`
 /// → `postgresql`).
 pub fn image_name(image: &str) -> String {

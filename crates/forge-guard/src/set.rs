@@ -170,13 +170,6 @@ impl GuardSet {
         })
     }
 
-    /// The pack rules' guard targets.
-    pub fn from_pack_rules<'a>(
-        rules: impl IntoIterator<Item = &'a forge_packs::Rule>,
-    ) -> Result<Self, String> {
-        GuardSet::new(rules.into_iter().filter_map(GuardRule::from_pack).collect())
-    }
-
     pub fn rules(&self) -> impl Iterator<Item = &GuardRule> {
         self.rules.iter().map(|c| &c.rule)
     }

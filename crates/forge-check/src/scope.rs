@@ -6,7 +6,6 @@
 //! `[0-9]` / `[!x]` one character. ast-grep's own `files` globs (globset) behave the same way.
 
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 use forge_packs::model::{Language, Rule};
 use regex::Regex;
@@ -54,6 +53,7 @@ impl Excluded {
     }
 }
 
+#[cfg(test)]
 /// [`Excluded::defaults`]' verdict on `path`.
 pub fn is_excluded(path: &str) -> bool {
     Excluded::defaults().contains(path)
@@ -389,9 +389,6 @@ pub fn in_dirs(files: &[String], dirs: Option<&[String]>) -> Vec<String> {
 /// The file role of documentation and prose: grep targets never look at its files (a line
 /// explaining what not to write is not that code).
 pub const PROSE: &str = "prose";
-
-/// Shared, cheap to clone.
-pub type SharedRoles = Arc<Roles>;
 
 #[cfg(test)]
 mod tests {
