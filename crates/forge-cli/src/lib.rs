@@ -143,7 +143,27 @@ fn run_by_the_agent() -> bool {
         )
 }
 
+/// A command whose output a person pipes into a reader that stops early (`forge status | head`)
+/// ends quietly, as other command-line tools do, instead of panicking on the broken pipe: the
+/// default SIGPIPE action, which Rust's runtime replaces with "ignore". Not for the long-running
+/// servers and the hooks (`engine`, `mcp`, `lsp`, `hook`, `internal`), whose writes to a socket or pipe
+/// a peer closed are errors they handle.
+fn quiet_on_a_closed_pipe() {
+    let first = std::env::args().nth(1);
+    if matches!(
+        first.as_deref(),
+        Some("engine" | "mcp" | "lsp" | "hook" | "internal")
+    ) {
+        return;
+    }
+    // SAFETY: setting a signal's disposition to its default, before any thread starts
+    unsafe {
+        libc::signal(libc::SIGPIPE, libc::SIG_DFL);
+    }
+}
+
 pub fn main() -> ExitCode {
+    quiet_on_a_closed_pipe();
     if let Some(code) = provisioning::intercept() {
         return code;
     }

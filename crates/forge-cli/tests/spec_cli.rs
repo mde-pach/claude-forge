@@ -1147,6 +1147,27 @@ fn offers_on_the_same_file_keep_each_others_edits() {
     assert!(s.ok(&["status"]).contains("Setup: complete"));
 }
 
+/// Output piped into a reader that stops early (`forge status | head`) ends the command quietly:
+/// no panic about the broken pipe.
+#[test]
+fn a_closed_pipe_ends_a_command_quietly() {
+    // a pipe whose reader is already gone, as after head exits
+    let (reader, writer) = std::io::pipe().unwrap();
+    drop(reader);
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_forge"))
+        .args(["explain", "typescript/format-lint"])
+        .current_dir(std::env::temp_dir())
+        .env_remove("CLAUDECODE")
+        .stdout(writer)
+        .output()
+        .unwrap();
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        !err.contains("panicked") && !err.contains("Broken pipe"),
+        "{err}"
+    );
+}
+
 /// An offer's command that fails after writing (pnpm's `add` refusing on an ignored build,
 /// having written the manifest and the lock) leaves nothing of the offer: the manifests and
 /// locks it may touch, and the files its steps wrote, are put back.
