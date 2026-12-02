@@ -26,3 +26,10 @@ ranges:
       "format": "--write --ignore-unknown"
       "format-check": "--check"
       "format-stdin": "--stdin-filepath {args}"
+
+# How its output names files (§16.5): `--check` lists each unformatted file as `[warn] <path>`
+# (an error: the file fails the check), and a file it cannot parse as `[error] <path>: …`.
+diagnostics:
+  lines:
+    - {pattern: '^\[warn\] (?P<path>\S+)$', error: true}
+    - pattern: '^\[error\] (?P<path>\S+): '

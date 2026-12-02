@@ -29,6 +29,7 @@ pub mod adapter;
 pub mod builtin_data;
 pub mod cache;
 pub mod cli;
+pub mod diagnostics;
 pub mod ecosystem;
 mod error;
 pub mod extension;

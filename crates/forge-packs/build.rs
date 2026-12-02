@@ -157,8 +157,13 @@ fn adapters(packs: &Path, all: &[PathBuf]) {
             .any(|l| l.strip_prefix("session_path:").is_some());
         let pick = text.lines().any(|l| l.strip_prefix("pick:").is_some());
         let is_tool = adapted || text.lines().any(|l| l.starts_with("environment:"));
+        // its `diagnostics` as JSON: the checker reads every adapter's without parsing them
+        let diagnostics = text.lines().any(|l| l == "diagnostics:").then(|| {
+            let doc = yaml::parse_strict(&text).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
+            doc.value["diagnostics"].to_string()
+        });
         src.push_str(&format!(
-            "    BuiltinAdapter {{ tool: {tool:?}, path: {rel:?}, direct: {direct:?}, runner: {runner:?}, named: {named:?}, run_by: &{run_by:?}, adapted: {adapted}, audit: {audit}, types_engine: {types_engine:?}, own_config: {own_config}, session_path: {session_path}, pick: {pick}, is_tool: {is_tool} }},\n"
+            "    BuiltinAdapter {{ tool: {tool:?}, path: {rel:?}, direct: {direct:?}, runner: {runner:?}, named: {named:?}, run_by: &{run_by:?}, adapted: {adapted}, audit: {audit}, types_engine: {types_engine:?}, own_config: {own_config}, session_path: {session_path}, pick: {pick}, is_tool: {is_tool}, diagnostics: {diagnostics:?} }},\n"
         ));
     }
     src.push_str("];\n");

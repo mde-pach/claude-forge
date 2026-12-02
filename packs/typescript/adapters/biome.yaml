@@ -89,3 +89,9 @@ audit:
   places:
     files: [biome.json, biome.jsonc]
     deps: {npm: "@biomejs/biome"}
+
+# How its output names files (§16.5): `biome ci` heads a file's formatting diagnostic with
+# `<path> format ━━━…`.
+diagnostics:
+  lines:
+    - pattern: '^(?P<path>[^\s:(]+) format '

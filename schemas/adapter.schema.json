@@ -218,6 +218,18 @@
       "description": "How an operation's output becomes a check's findings, by operation (§16.5).",
       "default": {}
     },
+    "diagnostics": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Diagnostics"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "How its output names files and failures where a check reads it as diagnostics (§16.5).",
+      "default": null
+    },
     "provision": {
       "anyOf": [
         {
@@ -2179,6 +2191,167 @@
         "key"
       ],
       "description": "The tool reports on the whole project: which findings are the change's (§10.4). A finding\nin or about a file the change touched counts (unless `touched: false`); with `rerun`, the\nrun is repeated on the base copy (`base`) when a finding is in no touched file, and of the\nothers only those the base run did not have count, matched by their file and `key` (never\ntheir line), as many as there are more of them now. The findings are the change's: the\nchecker does not attribute them again."
+    },
+    "Diagnostics": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DiagLine"
+          },
+          "description": "The forms of the lines that name a file, tried in order after the engine's\n`path:line[:column]`."
+        },
+        "excerpt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Excerpt"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The lines a failed run's excerpt shows first."
+        }
+      },
+      "description": "An adapter's `diagnostics`."
+    },
+    "DiagLine": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "description": "The line (without `header`: it names the file, group `path`); with `header`, a\ndiagnostic of the file the header named, reported as `<path>:<the line, unindented>`.",
+          "minLength": 1
+        },
+        "header": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A line naming a file alone (group `path`), its diagnostics on the indented lines below it\nthat match `pattern`; any other line that is not indented ends it."
+        },
+        "location": {
+          "type": "boolean",
+          "description": "The match is a location (groups `path`, `line`, and `column`): what follows it is the\ndiagnostic's text, as after `path:line:column`."
+        },
+        "error": {
+          "type": "boolean",
+          "description": "The line is an error, whatever its words (a formatter's file list)."
+        },
+        "test": {
+          "type": "boolean",
+          "description": "It names a failing test's file: no diagnostic, only a path a workspace package's run\nprints relative to the package."
+        }
+      },
+      "required": [
+        "pattern"
+      ],
+      "description": "A form of line that names a file: a regular expression (Rust's syntax, on the line without\ncolour codes, from its start) whose group `path` is the file."
+    },
+    "Excerpt": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "summary": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Regular expressions: a matching line is the run's summary (`=== 2 failed ===`)."
+        },
+        "failures": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FailureLine"
+          },
+          "description": "A failure's lines, the first form that matches a line taking it."
+        }
+      },
+      "description": "The lines a failed run's excerpt shows first: the run's summary, then each failure's lines."
+    },
+    "FailureLine": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "minLength": 1
+        },
+        "section": {
+          "type": "boolean",
+          "description": "The line begins a failure: the counts of this tool's `most` start again."
+        },
+        "most": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint",
+          "minimum": 1,
+          "description": "At most this many such lines per failure."
+        },
+        "block": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Block"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The line opens a block of the failure's lines, of which only some are shown."
+        }
+      },
+      "required": [
+        "pattern"
+      ],
+      "description": "A form of a failure's line."
+    },
+    "Block": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "until": {
+          "type": "string"
+        },
+        "skip": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lines": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 1
+        },
+        "keep": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "frame": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "frame_not": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "until",
+        "lines"
+      ],
+      "description": "A failure's block: from the line after the one that opened it to a line matching `until` (or\na summary line, or another block's start). Of its lines that `skip` does not match, the first\nand those matching `keep` are shown, `lines` at most; then the first matching `frame` and not\n`frame_not`."
     },
     "Provision": {
       "type": "object",

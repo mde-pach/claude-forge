@@ -29,3 +29,8 @@ ranges:
     ops:
       "test": ""
       "test-changed": "--onlyChanged"
+
+# How its output names failures (§16.5): `FAIL  <file>` heads a failing test file's results.
+diagnostics:
+  lines:
+    - {pattern: '^\s*FAIL +(?P<path>[^\s]+\.[A-Za-z]+)( |::|$)', test: true}

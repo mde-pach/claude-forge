@@ -460,6 +460,9 @@ pub struct Adapter {
     /// How an operation's output becomes a check's findings, by operation (§16.5).
     #[serde(default)]
     pub findings: IndexMap<String, crate::reader::Reader>,
+    /// How its output names files and failures where a check reads it as diagnostics (§16.5).
+    #[serde(default)]
+    pub diagnostics: Option<crate::diagnostics::Diagnostics>,
     /// Where Forge's pinned copy comes from (§17): a built-in adapter's only.
     #[serde(default)]
     pub provision: Option<crate::provision::Provision>,
@@ -583,6 +586,9 @@ impl Adapter {
     /// What is wrong with it beyond its fields' types: ranges oldest first without gaps, the
     /// last one open, a usage pattern, `verified`, the engine's operations its own.
     pub fn check(&self) -> Result<(), String> {
+        if let Some(d) = &self.diagnostics {
+            d.check()?;
+        }
         for (name, cli) in &self.commands {
             cli.check(name).map_err(|e| format!("commands: {e}"))?;
         }
@@ -747,6 +753,8 @@ pub struct BuiltinAdapter {
     /// It has a `pick`.
     pub pick: bool,
     pub is_tool: bool,
+    /// Its `diagnostics`, as JSON.
+    pub diagnostics: Option<&'static str>,
 }
 
 include!(concat!(env!("OUT_DIR"), "/adapters.rs"));

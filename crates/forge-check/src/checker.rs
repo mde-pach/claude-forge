@@ -291,6 +291,11 @@ fn note(kind: NoteKind, rule: &str, text: impl Into<String>) -> Note {
 }
 
 impl Checker {
+    /// The forms of the lines the repository's adapters' tools print (§16.5 `diagnostics`).
+    fn formats(&self) -> Arc<diagnostics::Formats> {
+        diagnostics::Formats::of(&self.root)
+    }
+
     pub fn new(root: PathBuf, rules: Vec<ActiveRule>) -> Checker {
         Checker {
             rules,
@@ -727,14 +732,14 @@ impl Checker {
             }
             let target = DiagTarget::of(run.change);
             let (what, lines) = if diagnostics::attributed(stage, false) {
-                diagnostics::attribute(&out, &self.root, &target, warn)
+                diagnostics::attribute(&out, &self.root, &target, warn, &self.formats())
             } else {
                 (Attribution::None, Vec::new())
             };
             match what {
                 Attribution::Other | Attribution::Warnings | Attribution::Forge => {}
                 Attribution::Changed => run.report.findings.extend(cap(
-                    diagnostics::findings_of(&lines.join("\n"), &id, &self.root),
+                    diagnostics::findings_of(&lines.join("\n"), &id, &self.root, &self.formats()),
                     15,
                     &id,
                 )),
@@ -1234,7 +1239,7 @@ impl Checker {
                     c.id(),
                     format!(
                         "timed out after {s}s and was stopped (a hung test, or a service that never answers?); its output until then:\n{}",
-                        diagnostics::excerpt(&out, 15)
+                        diagnostics::excerpt(&out, 15, &self.formats())
                     ),
                 );
                 f.message = f.message.trim_end().to_string();
@@ -1258,7 +1263,10 @@ impl Checker {
                 out
             } else {
                 run.note(crate::pydeps::missing_note(&missing, c.id()));
-                if !kept.lines().any(diagnostics::is_error_diagnostic) {
+                if !kept
+                    .lines()
+                    .any(|l| diagnostics::is_error_diagnostic(l, &self.formats()))
+                {
                     return CheckResult::Pass;
                 }
                 kept
@@ -1270,7 +1278,7 @@ impl Checker {
         // they are
         if run.files.path(&attributed_name(c.id())).exists() {
             return CheckResult::Fail(cap(
-                diagnostics::findings_of(&out, c.id(), &self.root),
+                diagnostics::findings_of(&out, c.id(), &self.root, &self.formats()),
                 15,
                 c.id(),
             ));
@@ -1278,7 +1286,8 @@ impl Checker {
         let warn = c.target.fail_on_warnings == Some(true);
         if diagnostics::attributed(c.target.stage, whole) {
             let target = DiagTarget::of(run.change);
-            let (what, lines) = diagnostics::attribute(&out, &self.root, &target, warn);
+            let (what, lines) =
+                diagnostics::attribute(&out, &self.root, &target, warn, &self.formats());
             if what == Attribution::Forge {
                 run.note(note(
                     NoteKind::Setup,
@@ -1307,7 +1316,12 @@ impl Checker {
                     // every finding in a file the change touched, old or new
                     Attribution::Changed => {
                         return CheckResult::Fail(cap(
-                            diagnostics::findings_of(&lines.join("\n"), c.id(), &self.root),
+                            diagnostics::findings_of(
+                                &lines.join("\n"),
+                                c.id(),
+                                &self.root,
+                                &self.formats(),
+                            ),
                             15,
                             c.id(),
                         ));
@@ -1424,12 +1438,12 @@ impl Checker {
     /// An unattributed failure: its output as findings when it names locations, else the stage's
     /// header and an excerpt.
     fn failure_findings(&self, id: &str, stage: Stage, out: &str, n: usize) -> Vec<Finding> {
-        let text = diagnostics::excerpt(out, n);
+        let text = diagnostics::excerpt(out, n, &self.formats());
         let first = text.lines().find(|l| !l.trim().is_empty()).unwrap_or("");
-        if diagnostics::parse_location(first).is_some()
+        if diagnostics::parse_location(first, &self.formats()).is_some()
             || text.lines().filter(|l| !l.trim().is_empty()).count() <= 3 && !text.trim().is_empty()
         {
-            return diagnostics::findings_of(&text, id, &self.root);
+            return diagnostics::findings_of(&text, id, &self.root, &self.formats());
         }
         let body = if text.trim().is_empty() {
             "(it printed nothing)".to_string()
@@ -1466,7 +1480,12 @@ impl Checker {
         uses_files: bool,
         out: &str,
     ) -> CheckResult {
-        let now = diagnostics::diag_keys(out, &self.root, &DiagTarget::of(run.change));
+        let now = diagnostics::diag_keys(
+            out,
+            &self.root,
+            &DiagTarget::of(run.change),
+            &self.formats(),
+        );
         let changed: Vec<String> = now
             .iter()
             .filter(|k| k.in_changed)
@@ -1496,12 +1515,22 @@ impl Checker {
                     }
                     Exit::Failed(e) => why = e,
                     Exit::Status(_) => {
-                        let (what, _) =
-                            diagnostics::attribute(&base_out, tree.path(), &target, false);
+                        let (what, _) = diagnostics::attribute(
+                            &base_out,
+                            tree.path(),
+                            &target,
+                            false,
+                            &self.formats(),
+                        );
                         if what == Attribution::None {
                             why = "the run there failed naming no file".into();
                         } else {
-                            let base = diagnostics::diag_keys(&base_out, tree.path(), &target);
+                            let base = diagnostics::diag_keys(
+                                &base_out,
+                                tree.path(),
+                                &target,
+                                &self.formats(),
+                            );
                             let (new, _) = diagnostics::compare_with_base(&now, &base);
                             return self.typecheck_result(c, new);
                         }
@@ -1522,7 +1551,7 @@ impl Checker {
             return CheckResult::Pass;
         }
         CheckResult::Fail(cap(
-            diagnostics::findings_of(&lines.join("\n"), c.id(), &self.root),
+            diagnostics::findings_of(&lines.join("\n"), c.id(), &self.root, &self.formats()),
             15,
             c.id(),
         ))
@@ -1593,7 +1622,7 @@ impl Checker {
             });
             run.add_time(r.took);
             let text = match d {
-                Some(d) => diagnostics::prefix_paths(&r.output, d),
+                Some(d) => diagnostics::prefix_paths(&r.output, d, &self.formats()),
                 None => r.output,
             };
             output.push_str(&text);

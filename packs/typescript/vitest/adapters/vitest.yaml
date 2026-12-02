@@ -28,3 +28,22 @@ ranges:
       "test": "run"
       "test-changed": "run --changed"
       "test-files": "run"
+
+# How its output names failures (§16.5): `FAIL  <file> > <test>` (`FAIL  |<project>| <file>` in
+# a workspace) heads each failure, its lines up to a `⎯` rule: the error, the expected and
+# received values, a diff, and the first stack frame (`❯`) outside node_modules; the summary is
+# `Test Files  1 failed | …` and `Tests  1 failed | …`.
+diagnostics:
+  lines:
+    - {pattern: '^\s*FAIL +(\|[^|]*\| )?(?P<path>[^\s]+\.[A-Za-z]+)( |::|$)', test: true}
+  excerpt:
+    summary: ['^ *Test Files .*failed', '^ *Tests .*failed']
+    failures:
+      - pattern: '^ *FAIL  '
+        block:
+          until: '⎯'
+          skip: '^ *[0-9]*\||^ *$'
+          lines: 5
+          keep: 'Error|Caused by|[Ee]xpected|Received|^ *[-+] |→'
+          frame: '❯'
+          frame_not: 'node_modules'

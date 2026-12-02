@@ -45,3 +45,17 @@ config:
     - {file: pyproject.toml, table: tool.pytest}
     - {file: tox.ini, section: pytest}
     - {file: setup.cfg, section: "tool:pytest"}
+
+# How its output names failures (§16.5): `-q` ends with a `FAILED <file>::<test> - <error>` (or
+# `ERROR`) line per failure and `=== 1 failed, 2 passed in 0.1s ===`; each failure's section is
+# headed `____ <test> ____`, its assertion's lines start with `E   `, and its location is
+# `<file>.py:<line>: <Exception>`.
+diagnostics:
+  lines:
+    - {pattern: '^(FAILED|ERROR) (?P<path>[^\s]+\.[A-Za-z]+)( |::|$)', test: true}
+  excerpt:
+    summary: ['^(FAILED|ERROR) ', '^=+ .*([0-9]+ (failed|errors?)).* =+$']
+    failures:
+      - {pattern: '^_{3,} .* _{3,}$', section: true}
+      - {pattern: '^E   ', most: 4}
+      - pattern: '^[^ :]+\.py:[0-9]+: [A-Za-z]*(Error|Exception)'

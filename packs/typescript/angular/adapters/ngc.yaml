@@ -30,3 +30,9 @@ ranges:
     source: "angular CHANGELOG_ARCHIVE.md 9.0.0: Angular now compiles with Ivy by default (#32219)"
     ops:
       "typecheck": "-p {args} --noEmit"
+
+# How its output names files (§16.5): `--pretty false` (and any run whose output is not a
+# terminal) writes a diagnostic as `<path>(<line>,<column>): error TS<code>: <message>`.
+diagnostics:
+  lines:
+    - {pattern: '^(?P<path>[^\s:(]+)\((?P<line>[0-9]+),(?P<column>[0-9]+)\)', location: true}

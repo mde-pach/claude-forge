@@ -29,3 +29,9 @@ ranges:
     ops:
       "typecheck": "--noEmit"
       "typecheck-build": "--build"
+
+# How its output names files (§16.5): `--pretty false` (and any run whose output is not a
+# terminal) writes a diagnostic as `<path>(<line>,<column>): error TS<code>: <message>`.
+diagnostics:
+  lines:
+    - {pattern: '^(?P<path>[^\s:(]+)\((?P<line>[0-9]+),(?P<column>[0-9]+)\)', location: true}

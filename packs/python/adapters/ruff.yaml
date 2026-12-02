@@ -207,3 +207,8 @@ provision:
   package:
     from: pypi
     name: "ruff"
+
+# How its output names files (§16.5): `ruff format --check` lists each file it would change.
+diagnostics:
+  lines:
+    - pattern: '^Would reformat: (?P<path>\S+)'
