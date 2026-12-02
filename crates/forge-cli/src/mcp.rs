@@ -717,3 +717,40 @@ fn proxy(server: &Server, mut cmd: Command, note: &dyn Fn(String)) -> ExitCode {
     let _ = server.child.kill();
     ExitCode::SUCCESS
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The hub's command is the adapter's `lsp`, its paths the first candidate there: the
+    /// project's own native compiler for `typescript_tsgo`.
+    #[test]
+    fn the_hub_runs_the_adapters_lsp() {
+        let d = tempfile::tempdir().unwrap();
+        let tsc = d
+            .path()
+            .join("node_modules/@typescript/typescript-test/lib/tsc");
+        std::fs::create_dir_all(tsc.parent().unwrap()).unwrap();
+        std::fs::write(&tsc, "").unwrap();
+        let home = forge_home::Home::new(d.path().join("cache"), d.path().join("state"));
+        let (cmd, init) = hub_command(&home, d.path(), "typescript_tsgo").unwrap();
+        assert_eq!(
+            cmd,
+            [
+                tsc.to_string_lossy().into_owned(),
+                "--lsp".into(),
+                "--stdio".into()
+            ]
+        );
+        assert_eq!(init, None);
+        assert!(
+            hub_command(&home, d.path(), "cobol")
+                .unwrap_err()
+                .contains("no server for cobol")
+        );
+        assert_eq!(
+            glob_file(d.path(), "node_modules/@typescript/*/lib/tsc"),
+            Some(tsc)
+        );
+    }
+}
