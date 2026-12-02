@@ -57,6 +57,8 @@ context:                    # optional: what the agent reads while the pack is a
       packs: [pack-id]
 extensions:                 # built-in packs only: the builtins whose code is the pack's (§6.4)
   - {name: string, description: string, data: [name], roles: [role], tools: [tool], rules: [rule-id]}
+settings:                   # forge.yaml sections it declares (§5.5): section → shape
+  <section>: {properties: {<key>: {type, description, enum, items, minLength, properties}}}
 ```
 
 - `requires` and every `when.packs` must name loaded packs; a local pack may require built-in packs.
@@ -235,13 +237,14 @@ accept:                     # findings accepted on purpose, any rule's (§10.5)
     reason: string          # required
 files:                      # file roles (§15.4)
   <role>: {add: [glob], set: [glob]}
-python:
+python:                     # the python pack's section
   untyped-packages: any | source   # installed packages without typing: Any to ty (default), or inferred from their source (§15.2)
-docker:
+docker:                     # the docker/compose pack's section
   compose:
     not-dependencies: [service]    # compose services run from an image that no test depends on (docker/compose/tests-use-testcontainers)
 ```
 
+- Every other key is a section a pack declares in its `pack.yaml` (`settings: {<section>: <shape>}`): the shape a small JSON Schema (`type`: `object`, `array`, `string`, `boolean`, `integer`; `description`, `enum`, `properties`, `items`, `minLength`; an object, one with `properties`, takes no other key). A section is accepted whether its pack is active or not, as `forge.yaml`'s own keys are. The built-in packs' sections (`python`, the python pack's; `docker`, docker/compose's) are indexed at build time and in the published schema (`schemas/forge.schema.json`); a local pack's section is checked against its shape when `forge.yaml` loads (`invalid project: /<section>/<key> …`). No pack declares one of `forge.yaml`'s own keys (`settings: files is one of forge.yaml's own keys`), two built-in packs one section (the build fails), or a local pack a built-in pack's section (`settings: python is the python pack's section`). The code that reads a section is its pack's.
 - A `disable` naming a rule that is not active is a warning; one naming a capability is decided with the capabilities (§20.2).
 - `forge.yaml` is an input: `apply` never writes it. It is behind a permission `ask` (§7.2).
 
@@ -260,6 +263,7 @@ docker:
 ### Tests
 
 - Strict YAML, schemas, layout, local packs and rules, the cache: `crates/forge-packs/tests/loading.rs`, `crates/forge-packs/tests/schemas.rs`, `crates/forge-packs/src/yaml.rs` (unit).
+- forge.yaml's packs' sections: `crates/forge-packs/tests/loading.rs::forge_yaml_sections_are_the_packs`, `crates/forge-packs/src/settings.rs` (unit: `shapes_are_schemas`, `built_in_sections_are_the_packs`).
 - Lints: `crates/forge-packs/tests/lints.rs`, `crates/forge-packs/src/lint.rs` (unit).
 - Role files in packs and `.forge/roles/`: `crates/forge-packs/tests/roles.rs`.
 - Adapter files in packs and `.forge/adapters/`: `crates/forge-packs/tests/adapters.rs`.
