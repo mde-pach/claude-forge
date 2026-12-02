@@ -1,6 +1,6 @@
 # Forge — Specification v0.6
 
-Forge is one installed binary (`forge`, also `claude-forge`). It reads rules grouped in packs, writes a small Claude Code setup into a repository or `~/.claude` (rules files, settings entries, a lock), and answers that setup's hooks. Its machinery lives in the binary and a per-user cache, never in the repository.
+Forge is one installed binary (`forge`, also `claude-forge`). It reads rules grouped in packs, writes a small Claude Code setup into a repository or `~/.claude` (rules files, settings entries, the MCP servers' project files, the commit-time check, a lock; §7 lists all it writes), offers the project's own setup the rules ask of it (§3.5), and answers that setup's hooks. Its machinery lives in the binary and a per-user cache, never in the repository.
 
 The specification is normative: each sentence states what Forge does, in the present tense. Anything not described here is out of scope. Section numbers (`§10.4`) are stable. The implementation is the Rust workspace in `crates/`; where the code and this text disagree, one of them is a bug.
 

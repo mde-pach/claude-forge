@@ -21,9 +21,9 @@ Project level (`.claude/settings.json`, or `.claude/settings.local.json` with `-
 | SessionStart | `startup\|resume\|clear\|compact` | `session-start` | 10 s | |
 | UserPromptSubmit | | `user-prompt-submit` | 10 s | |
 | PreToolUse | `Bash` | `pre-tool-use` | 180 s | `onFailure: "block"` |
-| PreToolUse | `Read\|Edit\|Write\|MultiEdit\|NotebookEdit\|Grep\|Glob` | `pre-tool-use` | 180 s | |
-| PostToolUse | `Edit\|Write\|MultiEdit\|NotebookEdit\|Bash` | `post-tool-use` | 60 s | |
-| PostToolUse | `Edit\|Write\|MultiEdit\|NotebookEdit\|Bash` | `post-tool-use-typecheck` | 300 s | `asyncRewake: true` |
+| PreToolUse | `Read\|Edit\|Write\|MultiEdit\|NotebookEdit\|Grep\|Glob\|mcp__serena__.*` | `pre-tool-use` | 180 s | |
+| PostToolUse | `Edit\|Write\|MultiEdit\|NotebookEdit\|Bash\|mcp__serena__.*` | `post-tool-use` | 60 s | |
+| PostToolUse | `Edit\|Write\|MultiEdit\|NotebookEdit\|Bash\|mcp__serena__.*` | `post-tool-use-typecheck` | 300 s | `asyncRewake: true` |
 | PostToolUseFailure | `Bash` | `post-tool-use-failure` | 60 s | |
 | PostToolUseFailure | `Bash` | `post-tool-use-typecheck` | 300 s | `asyncRewake: true` |
 | PostToolBatch | | `post-tool-batch` | 30 s | |
@@ -40,14 +40,15 @@ User level (`~/.claude/settings.json`):
 | Claude Code event | Matcher | `forge hook` event | Timeout | Options |
 |---|---|---|---|---|
 | PreToolUse | `Bash` | `user-pre-tool-use` | 180 s | `onFailure: "block"` |
-| PreToolUse | `Read\|Edit\|Write\|MultiEdit\|NotebookEdit\|Grep\|Glob` | `user-pre-tool-use` | 180 s | |
+| PreToolUse | `Read\|Edit\|Write\|MultiEdit\|NotebookEdit\|Grep\|Glob\|mcp__serena__.*` | `user-pre-tool-use` | 180 s | |
 | PermissionRequest | | `user-permission-request` | 180 s | |
 | Notification | `permission_prompt\|idle_prompt` | `user-notification` | 5 s | |
-| PreToolUse | `Agent\|Task\|Read\|Grep\|Glob` | `user-agents` | 30 s | |
+| PreToolUse | `Agent\|Task\|Read\|Grep\|Glob\|SubagentHandback\|SendMessage\|mcp__serena__.*` | `user-agents` | 30 s | |
 | PostToolUse | `Agent\|Task` | `user-agents` | 30 s | |
 | SubagentStart | `quality-reviewer` | `user-agents` | 30 s | |
 | SubagentStop | `quality-reviewer` | `user-agents` | 30 s | |
 
+- `mcp__serena__.*` stands for each MCP server the packs declare (§17.8): `|mcp__<server>__.*` is added to the file tools' matchers (`FILE_TOOLS`, `EDITS_AND_BASH`, `REVIEW_TOOLS` in `forge_render::hooks`, from `forge_packs::mcp_tool_matchers!`), so its tools that read and edit files go through the same hooks as Claude Code's own.
 - The `agents` and `user-agents` entries run Forge's reviewer (§8.13). The PreToolUse entry matches every tool: the reviewer's own calls make no edits, and none past its time; any other call gets nothing after one state lookup. `user-agents` handles the reviewer when the user-level setup exists, and the project's `agents` then defers to it.
 - UserPromptSubmit has 10 s: it may make one request to the capability engine, which it waits for 1.5 s at most (§20.3).
 - The `user-` events run the user-level setup's rules, not the project's, so a project that also has a user-level setup runs each set once.
@@ -168,7 +169,7 @@ The entry is `asyncRewake`: Claude Code runs it in the background, and exit 2 wa
 
 ### 8.8 Stop (`stop`)
 
-The Stop check runs the turn's checks (§10) and blocks with the findings: `{"decision": "block", "reason": "<findings>"}`.
+The Stop check runs the turn's checks (§10) and keeps Claude working with the findings, sent as Stop's additional context: `{"hookSpecificOutput": {"hookEventName": "Stop", "additionalContext": "<findings>"}}`. Claude Code shows it to Claude as feedback; a `{"decision": "block", "reason": …}` is shown since Claude Code 2.1.323 as a "blocking error from command" naming the hook's command (commit 2a2ffd7b). "Block" below means this answer.
 
 1. A Stop that is not a continuation of a blocked one (`stop_hook_active` false) starts a new block count.
 2. Nothing changed since the prompt (the tree hash equals the turn snapshot's): no check. Work the user left uncommitted before the turn never blocks Claude.
