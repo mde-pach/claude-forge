@@ -225,6 +225,14 @@ pub struct Code {
     /// What readies a copy of an environment (`environment.base.prepare`): name → description.
     #[serde(default)]
     pub prepare: IndexMap<String, String>,
+    /// What asks a language's types server (an adapter's `types_engine.code`, §15): name →
+    /// description.
+    #[serde(default)]
+    pub types: IndexMap<String, String>,
+    /// What tells the modules a distribution provides (an unresolved import's provider, §10.4):
+    /// name → description; one at most.
+    #[serde(default)]
+    pub modules: IndexMap<String, String>,
 }
 
 /// A manifest entry's form: what its value is (`shape`), for what reads manifests without its
@@ -906,7 +914,9 @@ impl Data {
                 .keys()
                 .map(|n| ("forms", n))
                 .chain(e.code.locks.keys().map(|n| ("locks", n)))
-                .chain(e.code.prepare.keys().map(|n| ("prepare", n)));
+                .chain(e.code.prepare.keys().map(|n| ("prepare", n)))
+                .chain(e.code.types.keys().map(|n| ("types", n)))
+                .chain(e.code.modules.keys().map(|n| ("modules", n)));
             for (kind, name) in named {
                 if find_code(kind, name).is_none() {
                     return Err(format!(

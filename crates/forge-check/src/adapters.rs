@@ -29,7 +29,7 @@ pub fn engine_line(e: &EngineOps, d: &forge_engine::Diagnostic) -> String {
 
 /// The engine language of an adapter's `engine`.
 pub fn engine_lang(e: &EngineOps) -> Option<forge_engine::Lang> {
-    serde_json::from_value(serde_json::Value::String(e.lang.clone())).ok()
+    Some(forge_engine::Lang::new(e.lang.clone()))
 }
 
 /// The adapter's words with the caller's arguments: `{1}`, `{2}`… by rank, `{args}` the others;
@@ -764,7 +764,7 @@ mod tests {
     #[test]
     fn the_engine_takes_the_changed_code_files_and_prints_as_the_tool() {
         let e = Adapter::builtin("tsc").unwrap().engine.clone().unwrap();
-        assert_eq!(engine_lang(&e), Some(forge_engine::Lang::Typescript));
+        assert_eq!(engine_lang(&e), Some(forge_engine::Lang::new("typescript")));
         for name in ["a.ts", "b.tsx", "c.mts"] {
             assert!(EngineOps::matches(&e.files, name), "{name}");
         }

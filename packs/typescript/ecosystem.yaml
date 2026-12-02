@@ -22,6 +22,9 @@ ecosystems:
         pnpm-lock: "pnpm-lock.yaml: each importer's dependencies, the root importer first"
         yarn-lock: "yarn.lock, classic and Berry: the first block of each name"
         bun-lock: "bun.lock (JSONC): `packages: {name: [\"name@1.2.3\", …]}`, nested resolutions skipped"
+      # what the types engine asks the project's TypeScript (tsc's adapter's `types_engine`, §15)
+      types:
+        typescript: "tsserver's protocol and both servers' questions: the declaration scanner (names, heritage, bindings), a declaration's package from node_modules, @types or TypeScript's lib files, deprecated uses, a change's importers"
     # the project's environment: node_modules (its packages' executables in node_modules/.bin)
     environment:
       label: JavaScript

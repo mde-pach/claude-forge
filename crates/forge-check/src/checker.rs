@@ -1258,11 +1258,15 @@ impl Checker {
         // a declared dependency the environment lacks is the environment's state, not the
         // change's: the person is told, and only what remains can fail (§10.4)
         let out = if c.target.stage == Stage::Typecheck {
-            let (kept, missing) = crate::pydeps::Declared::of(&self.root).split(&out);
+            let (kept, missing) = crate::missing::split(
+                &self.root,
+                &out,
+                &forge_packs::diagnostics::of(&crate::adapters::Adapters::of(&self.root)),
+            );
             if missing.is_empty() {
                 out
             } else {
-                run.note(crate::pydeps::missing_note(&missing, c.id()));
+                run.note(crate::missing::missing_note(&missing, c.id()));
                 if !kept
                     .lines()
                     .any(|l| diagnostics::is_error_diagnostic(l, &self.formats()))

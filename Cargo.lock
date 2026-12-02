@@ -680,10 +680,13 @@ dependencies = [
 name = "forge-ecosystems"
 version = "0.6.0-dev"
 dependencies = [
+ "forge-core",
+ "forge-engine",
  "forge-packs",
  "regex",
  "serde",
  "serde_json",
+ "tempfile",
  "toml",
 ]
 

@@ -17,8 +17,34 @@ ranges:
 
 # uvx runs it from PyPI where Forge's tool cache is not given.
 packages: {pypi: "ty"}
-# The types engine's Python server (§15) is this ty.
-types_engine: python
+# The types engine's Python server (§15) is this ty: `ty server` over LSP, asked by the python
+# pack's code `ty` (crates/forge-ecosystems/src/python/types.rs), which gives its settings (the
+# project's environment, the packages without typing as Any, the active rules' levels). A
+# rule's type-checked examples run in a pyproject.toml project declaring their dependencies.
+types_engine:
+  engine: python
+  code: ty
+  label: Python
+  server: ty
+  watch: [py, pyi]
+  servers:
+    - name: ty server
+      run: [pinned]
+      args: [server]
+      protocol: lsp
+      languages: {"*": python}
+      capabilities: {typeDefinition: {linkSupport: true}, definition: {linkSupport: true}, typeHierarchy: {}, diagnostic: {}}
+      configuration: {ty: "{settings}"}
+  examples:
+    files:
+      pyproject.toml:
+        text: "[project]\nname = \"examples\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = [{requirements}]\n"
+    requirement: '"{name}=={version}"'
+# An import ty cannot resolve (`error[unresolved-import] Cannot resolve imported module `bs4``):
+# a module of a PyPI dependency the project declares is the environment's to install, a note
+# (§10.4); a relative import never is.
+diagnostics:
+  unresolved: {pattern: '\[unresolved-import\] Cannot resolve imported module `(?P<module>[^`]+)`', ecosystem: pypi, relative: "."}
 # Where the project configures ty, as ty looks for it from a directory up: `ty.toml`, else
 # pyproject.toml's `[tool.ty]`; the first pyproject.toml found ends the search.
 config: {files: [ty.toml], table: {file: pyproject.toml, key: tool.ty, ends_search: true}, unprefixed: true}
@@ -43,3 +69,10 @@ provision:
   package:
     from: pypi
     name: "ty"
+
+# Forge's language-server hub (§17.8) runs this ty as Serena's `python_ty` server.
+lsp:
+  languages: [python_ty]
+  run: ["{ty}", server]
+  paths:
+    ty: {candidates: [{tool: ty}]}

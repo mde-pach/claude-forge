@@ -24,6 +24,12 @@ ecosystems:
         pipfile-lock: "Pipfile.lock's `default` and `develop`, `{\"version\": \"==1.2.3\"}`"
       prepare:
         python-paths: "a copy's linked virtual environments: the repository paths their .pth files and editable finders add, from the copy (PYTHONPATH); each python imports no project module from the working tree"
+      # the modules a distribution provides: an unresolved import's provider (§10.4)
+      modules:
+        python-modules: "an installed distribution's .dist-info (top_level.txt, else RECORD's top-level entries), else its name (lower case, - and . as _) or the packs' import-names.yaml"
+      # what the types engine asks `ty server` (ty's adapter's `types_engine`, §15)
+      types:
+        ty: "ty's settings (the environment, the packages without typing as Any, the rules' levels) and questions: each expression bound to a fresh name, the type hierarchy, a declaration's package from site-packages, the standard library, typeshed or a -stubs package; typing.Any and ty's Unknown say nothing"
     # the project's environment: a virtualenv (`.venv`, or any directory holding pyvenv.cfg)
     environment:
       label: Python

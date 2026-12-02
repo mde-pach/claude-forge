@@ -10,9 +10,47 @@ use std::process::Command;
 use std::time::{Duration, Instant};
 
 use forge_engine::{
-    Binding, Client, Condition, DiagFile, EngineConfig, Lang, Match, PythonConfig,
-    TypeScriptConfig, Verdict, ensure,
+    Binding, Client, Condition, DiagFile, EngineConfig, Lang, Match, Verdict, ensure,
 };
+
+/// Python's server as the checker configures it: the built-in section, ty's command, its settings.
+fn python_server(
+    ty: Vec<String>,
+    settings: serde_json::Value,
+) -> forge_engine::types::ServerConfig {
+    forge_engine::types::ServerConfig {
+        section: forge_packs::types_engine::builtin("python").unwrap().1,
+        command: ty,
+        runtime: None,
+        package: None,
+        settings,
+    }
+}
+
+/// TypeScript's: the built-in section, the npm ecosystem's installed package, a runtime.
+#[allow(dead_code)]
+fn typescript_server(runtime: Option<std::path::PathBuf>) -> forge_engine::types::ServerConfig {
+    forge_engine::types::ServerConfig {
+        section: forge_packs::types_engine::builtin("typescript").unwrap().1,
+        command: Vec::new(),
+        runtime,
+        package: Some(forge_engine::types::PackageLayout {
+            dir: "node_modules".into(),
+            manifest: "package.json".into(),
+            version: "version".into(),
+        }),
+        settings: serde_json::Value::Null,
+    }
+}
+
+fn py() -> Lang {
+    Lang::new("python")
+}
+
+#[allow(dead_code)]
+fn ts() -> Lang {
+    Lang::new("typescript")
+}
 
 const TY: &str = "0.0.86";
 
@@ -178,7 +216,7 @@ fn start(config: EngineConfig, lang: Lang) -> (Client, Duration) {
     let t = Instant::now();
     let c = config.clone();
     let client = ensure(&config, Some("s1"), Duration::from_secs(120), move || {
-        std::thread::spawn(move || forge_engine::serve(c).unwrap());
+        std::thread::spawn(move || forge_engine::serve(c, forge_ecosystems::types_code).unwrap());
         Ok(())
     })
     .unwrap();
@@ -220,7 +258,7 @@ fn ask_all(client: &Client, lang: Lang, root: &Path, dir: &str, ext: &str, cases
     let paths: Vec<String> = matches.iter().map(|m| m.file.clone()).collect();
     client.changed(&paths).unwrap();
     let t = Instant::now();
-    let verdicts = client.types(lang, &matches).unwrap();
+    let verdicts = client.types(&lang, &matches).unwrap();
     let first = t.elapsed();
     let mut wrong = Vec::new();
     for (c, v) in cases.iter().zip(&verdicts) {
@@ -241,13 +279,13 @@ fn ask_all(client: &Client, lang: Lang, root: &Path, dir: &str, ext: &str, cases
         std::fs::write(&p, text).unwrap();
         let t = Instant::now();
         client.changed(std::slice::from_ref(&m.file)).unwrap();
-        let v = client.types(lang, std::slice::from_ref(m)).unwrap();
+        let v = client.types(&lang, std::slice::from_ref(m)).unwrap();
         warm.push(t.elapsed().as_secs_f64() * 1000.0);
         assert_eq!(verdict_name(&v[0]), cases[0].expect);
     }
     std::fs::write(root.join(&matches[0].file), cases[0].text).unwrap();
     let t = Instant::now();
-    let _ = client.types(lang, &matches).unwrap();
+    let _ = client.types(&lang, &matches).unwrap();
     let all_warm = t.elapsed();
     eprintln!(
         "{lang} ({}): {} matches: first {:.0} ms, all again {:.0} ms; one match after an edit: median {:.1} ms, max {:.1} ms",
@@ -416,21 +454,23 @@ fn python_engine() {
     let mut config = EngineConfig::new(&root, socket("py"));
     config.want = format!("ty {TY}");
     config.log = Some(root.join("engine.log"));
-    config.python = Some(PythonConfig {
-        ty: vec![ty.to_string_lossy().into_owned()],
+    config.servers.insert(
+        py(),
         // an active rule's level, set inline (§11.2): redundant-cast is a warning by default
-        rules: vec!["redundant-cast".into()],
-        ..PythonConfig::default()
-    });
-    let (client, cold) = start(config.clone(), Lang::Python);
+        python_server(
+            vec![ty.to_string_lossy().into_owned()],
+            serde_json::json!({"rules": ["redundant-cast"]}),
+        ),
+    );
+    let (client, cold) = start(config.clone(), py());
     let status = client.ping().unwrap();
     eprintln!(
         "python: daemon and {} ready in {:.0} ms (socket {})",
-        status.servers[&Lang::Python],
+        status.servers[&py()],
         cold.as_secs_f64() * 1000.0,
         forge_engine::socket_addr(&config.socket).display()
     );
-    ask_all(&client, Lang::Python, &root, "cases", "py", &python_cases());
+    ask_all(&client, py(), &root, "cases", "py", &python_cases());
 
     // the edit-time typecheck: only the errors the edit added
     std::fs::create_dir_all(root.join("diag")).unwrap();
@@ -440,7 +480,7 @@ fn python_engine() {
     let t = Instant::now();
     let added = client
         .diagnostics(
-            Lang::Python,
+            &py(),
             &[DiagFile {
                 path: "diag/a.py".into(),
                 base: Some(base),
@@ -465,7 +505,7 @@ fn python_engine() {
     .unwrap();
     let added = client
         .diagnostics(
-            Lang::Python,
+            &py(),
             &[DiagFile {
                 path: "diag/b.py".into(),
                 base: None,
@@ -644,17 +684,14 @@ fn typescript_engine(version: &str) {
     let mut config = EngineConfig::new(&root, socket(&format!("ts{version}")));
     config.want = "typescript (the project's)".into();
     config.log = Some(root.join("engine.log"));
-    config.typescript = Some(TypeScriptConfig {
-        js_runtime: Some(rt),
-        preload: true,
-    });
-    let (client, cold) = start(config, Lang::Typescript);
+    config.servers.insert(ts(), typescript_server(Some(rt)));
+    let (client, cold) = start(config, ts());
     eprintln!(
         "typescript {version}: daemon and {} ready in {:.0} ms",
-        client.ping().unwrap().servers[&Lang::Typescript],
+        client.ping().unwrap().servers[&ts()],
         cold.as_secs_f64() * 1000.0
     );
-    ask_all(&client, Lang::Typescript, &root, "src", "ts", &ts_cases());
+    ask_all(&client, ts(), &root, "src", "ts", &ts_cases());
 
     let base = root.join("base_a.ts.txt");
     std::fs::write(
@@ -671,7 +708,7 @@ fn typescript_engine(version: &str) {
     let t = Instant::now();
     let added = client
         .diagnostics(
-            Lang::Typescript,
+            &ts(),
             &[DiagFile {
                 path: "src/a.ts".into(),
                 base: Some(base),
@@ -716,7 +753,7 @@ fn typescript_engine(version: &str) {
     client.changed(&files).unwrap();
     let t = Instant::now();
     let checked = client.check(
-        Lang::Typescript,
+        &ts(),
         &[DiagFile {
             path: "src/lib.ts".into(),
             base: Some(base),

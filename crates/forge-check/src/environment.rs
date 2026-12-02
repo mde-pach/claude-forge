@@ -53,7 +53,23 @@ pub fn interpreter(root: &Path, eco: &str) -> Option<Interpreter> {
     if !exe.exists() {
         return None;
     }
-    // `lib/python{version}/site-packages`: the directory, the entries' prefix, what follows
+    let (packages, version) = packages_of(&prefix, rt);
+    let version = version.unwrap_or_else(|| rt.version.clone());
+    Some(Interpreter {
+        exe,
+        prefix,
+        packages,
+        version,
+    })
+}
+
+/// The package directories below an environment's `prefix` (its runtime's `packages`:
+/// `lib/python{version}/site-packages`), and the last one's version.
+fn packages_of(
+    prefix: &Path,
+    rt: &forge_packs::ecosystem::Runtime,
+) -> (Vec<PathBuf>, Option<String>) {
+    // the directory, the entries' prefix, what follows
     let (before, after) = rt
         .packages
         .split_once("{version}")
@@ -61,7 +77,7 @@ pub fn interpreter(root: &Path, eco: &str) -> Option<Interpreter> {
     let (parent, start) = before.rsplit_once('/').unwrap_or(("", before));
     let after = after.trim_start_matches('/');
     let mut packages = Vec::new();
-    let mut version = rt.version.clone();
+    let mut version = None;
     if let Ok(rd) = std::fs::read_dir(prefix.join(parent)) {
         for e in rd.flatten() {
             let name = e.file_name().to_string_lossy().into_owned();
@@ -69,17 +85,34 @@ pub fn interpreter(root: &Path, eco: &str) -> Option<Interpreter> {
                 let dir = e.path().join(after);
                 if dir.is_dir() {
                     packages.push(dir);
-                    version = v.to_string();
+                    version = Some(v.to_string());
                 }
             }
         }
     }
-    Some(Interpreter {
-        exe,
-        prefix,
-        packages,
-        version,
-    })
+    (packages, version)
+}
+
+/// The package directories of the project's environments of `eco` (§10.4): the active one's
+/// (its `variable`) and the root's (`dir`), whether or not they hold an interpreter.
+pub fn package_dirs(root: &Path, eco: &str) -> Vec<PathBuf> {
+    let Some(env) = data().environment(eco) else {
+        return Vec::new();
+    };
+    let Some(rt) = env.runtime.as_ref() else {
+        return Vec::new();
+    };
+    let mut prefixes: Vec<PathBuf> = Vec::new();
+    if let Some(v) = env
+        .variable
+        .as_ref()
+        .and_then(std::env::var_os)
+        .filter(|v| !v.is_empty())
+    {
+        prefixes.push(PathBuf::from(v));
+    }
+    prefixes.push(root.join(&env.dir));
+    prefixes.iter().flat_map(|p| packages_of(p, rt).0).collect()
 }
 
 /// The environment `dir` (a directory of the repository, `name` its last segment) is, if any:

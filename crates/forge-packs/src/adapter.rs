@@ -495,9 +495,10 @@ pub struct Adapter {
     pub switch_off: Option<SwitchOff>,
     #[serde(default)]
     pub audit: Option<Audit>,
-    /// The types engine's server for this language (`python`) is this tool (§15).
+    /// The types engine's server it is (§15): which engine, how it starts, what its pack's code
+    /// asks it with. Only a built-in adapter's.
     #[serde(default)]
-    pub types_engine: Option<String>,
+    pub types_engine: Option<crate::types_engine::TypesEngine>,
     /// Forge's own copy of the tool goes on the agent's PATH at session start where the
     /// repository root's facts hold (§8.2, §17): `{facts: {<fact>: [value]}}`.
     #[serde(default)]
@@ -518,6 +519,10 @@ pub struct Adapter {
     /// only, with its `provision`.
     #[serde(default)]
     pub mcp: Option<crate::mcp::Mcp>,
+    /// How Forge's language-server hub runs it for an MCP server's language (§17.8). Only a
+    /// built-in adapter's.
+    #[serde(default)]
+    pub lsp: Option<crate::mcp::Lsp>,
     /// Where it was loaded from (`packs/python/adapters/ruff.yaml`).
     #[serde(skip)]
     pub file: String,
@@ -812,8 +817,9 @@ pub struct BuiltinAdapter {
     pub adapted: bool,
     /// It audits tool targets.
     pub audit: bool,
-    /// The language whose types engine it serves.
+    /// The types engine it serves (its `types_engine.engine`), and the section as JSON.
     pub types_engine: Option<&'static str>,
+    pub types: Option<&'static str>,
     /// It has an `own_config`.
     pub own_config: bool,
     /// It has a `session_path`.
@@ -1074,21 +1080,23 @@ impl Adapters {
         out
     }
 
-    /// The adapter serving the types engine of `lang` (§15), if any.
+    /// The adapter serving the types engine of `lang` (§15), if any: a built-in one (a local
+    /// adapter has no `types_engine`), unless a local adapter replaces its tool.
     pub fn types_engine(&self, lang: &str) -> Option<Arc<Adapter>> {
-        if let Some(a) = self
-            .local
-            .values()
-            .find(|a| a.types_engine.as_deref() == Some(lang))
-        {
-            return Some(a.clone());
-        }
         BUILTIN_ADAPTERS
             .iter()
             .filter(|b| !self.local.contains_key(b.tool))
             .find(|b| b.types_engine == Some(lang))
             .and_then(|b| builtin_adapter(b.tool))
     }
+}
+
+/// The built-in adapter serving the types engine `engine`, and its section as JSON.
+pub fn builtin_types_engine(engine: &str) -> Option<(&'static str, &'static str)> {
+    BUILTIN_ADAPTERS
+        .iter()
+        .find(|b| b.types_engine == Some(engine))
+        .and_then(|b| Some((b.tool, b.types?)))
 }
 
 fn builtin_entry(tool: &str) -> Option<&'static BuiltinAdapter> {
@@ -1129,6 +1137,26 @@ fn read_adapter(tree: &dyn Tree, rel: &str, shown: &str) -> Result<Adapter, Load
 /// A local adapter pins nothing of its own: Forge provisions only the releases the built-in
 /// adapters' `provision` pins (§17), so it has no `provision` and keeps their `pinned`.
 fn check_pins(a: &Adapter, shown: &str) -> Result<(), LoadError> {
+    if a.lsp.is_some() {
+        return Err(LoadError {
+            file: shown.to_string(),
+            kind: ErrorKind::Schema,
+            message: format!(
+                "invalid adapter: {} has an lsp section; Forge's hub runs only its built-in packs' servers (§17.8)",
+                a.tool
+            ),
+        });
+    }
+    if a.types_engine.is_some() {
+        return Err(LoadError {
+            file: shown.to_string(),
+            kind: ErrorKind::Schema,
+            message: format!(
+                "invalid adapter: {} has a types_engine section; the types engine runs only its built-in packs' servers, which their code asks (§15)",
+                a.tool
+            ),
+        });
+    }
     if a.mcp.is_some() {
         return Err(LoadError {
             file: shown.to_string(),

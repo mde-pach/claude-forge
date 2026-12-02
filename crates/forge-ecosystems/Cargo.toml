@@ -1,6 +1,6 @@
 [package]
 name = "forge-ecosystems"
-description = "The built-in packs' code below the checker: what reads an ecosystem's manifest entries and locks, readies a copy of its environment (§5.3), and finds a sandbox value of this machine (§7.2), one module per pack."
+description = "The built-in packs' code below the checker: what reads an ecosystem's manifest entries and locks, readies a copy of its environment (§5.3), finds a sandbox value of this machine (§7.2), and asks a language's types server (§15), one module per pack."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,8 +8,13 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+forge-engine.workspace = true
 forge-packs.workspace = true
 regex.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 toml.workspace = true
+
+[dev-dependencies]
+forge-core.workspace = true
+tempfile.workspace = true

@@ -3,12 +3,51 @@
 use std::time::{Duration, Instant};
 
 use forge_core::NoteKind;
-use forge_engine::{Client, EngineConfig, Lang, PythonConfig, ensure, judge, serve};
+use forge_engine::{Client, EngineConfig, Lang, ensure, judge, serve};
+
+/// Python's server as the checker configures it: the built-in section, ty's command, its settings.
+fn python_server(
+    ty: Vec<String>,
+    settings: serde_json::Value,
+) -> forge_engine::types::ServerConfig {
+    forge_engine::types::ServerConfig {
+        section: forge_packs::types_engine::builtin("python").unwrap().1,
+        command: ty,
+        runtime: None,
+        package: None,
+        settings,
+    }
+}
+
+/// TypeScript's: the built-in section, the npm ecosystem's installed package, a runtime.
+#[allow(dead_code)]
+fn typescript_server(runtime: Option<std::path::PathBuf>) -> forge_engine::types::ServerConfig {
+    forge_engine::types::ServerConfig {
+        section: forge_packs::types_engine::builtin("typescript").unwrap().1,
+        command: Vec::new(),
+        runtime,
+        package: Some(forge_engine::types::PackageLayout {
+            dir: "node_modules".into(),
+            manifest: "package.json".into(),
+            version: "version".into(),
+        }),
+        settings: serde_json::Value::Null,
+    }
+}
+
+fn py() -> Lang {
+    Lang::new("python")
+}
+
+#[allow(dead_code)]
+fn ts() -> Lang {
+    Lang::new("typescript")
+}
 
 fn up(config: &EngineConfig) -> Client {
     let c = config.clone();
     ensure(config, None, Duration::from_secs(10), move || {
-        std::thread::spawn(move || serve(c).unwrap());
+        std::thread::spawn(move || serve(c, forge_ecosystems::types_code).unwrap());
         Ok(())
     })
     .unwrap()
@@ -29,21 +68,21 @@ fn gone(client: &Client, within: Duration) -> bool {
 fn a_server_that_cannot_start_is_a_note() {
     let dir = tempfile::tempdir().unwrap();
     let mut config = EngineConfig::new(dir.path(), dir.path().join("e.sock"));
-    config.python = Some(PythonConfig {
-        ty: vec!["/nonexistent/ty".into()],
-        ..PythonConfig::default()
-    });
+    config.servers.insert(
+        py(),
+        python_server(vec!["/nonexistent/ty".into()], serde_json::Value::Null),
+    );
     let client = up(&config);
-    let answer = client.types(Lang::Python, &[]);
+    let answer = client.types(&py(), &[]);
     assert!(answer.is_err());
     let m: forge_engine::Match = serde_json::from_str(
         r#"{"file": "a.py", "rule": "python/x", "line": 1, "bindings": {}, "where": {}}"#,
     )
     .unwrap();
-    let (keep, notes) = judge(Lang::Python, &[m], &answer, false);
+    let (keep, notes) = judge(&py(), &[m], &answer, false);
     assert_eq!(keep, [false]);
     assert_eq!(notes[0].kind, NoteKind::ForgeFailure);
-    assert!(client.ping().unwrap().failed.contains_key(&Lang::Python));
+    assert!(client.ping().unwrap().failed.contains_key(&py()));
     client.stop().unwrap();
     assert!(gone(&client, Duration::from_secs(2)));
 }

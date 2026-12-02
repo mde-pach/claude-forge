@@ -282,8 +282,7 @@ pub fn typecheck_languages<'a>(rules: impl IntoIterator<Item = &'a Rule>) -> Vec
 fn languages<'a>(rules: impl IntoIterator<Item = &'a Rule>, with_where: bool) -> Vec<Lang> {
     let mut out = Vec::new();
     for r in rules {
-        let Some(lang) =
-            forge_packs::language::engine(r.scope.language.as_str()).and_then(Lang::from_engine)
+        let Some(lang) = forge_packs::language::engine(r.scope.language.as_str()).map(Lang::new)
         else {
             continue;
         };

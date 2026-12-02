@@ -566,7 +566,7 @@ fn failure(what: &str) -> Report {
 /// The types engine whose edit-time check an edited file's language runs (the packs' language
 /// table, indexed at build time: `types.edits`).
 fn lang_of(path: &str) -> Option<Lang> {
-    forge_packs::language::engine_of_path(path).and_then(Lang::from_engine)
+    forge_packs::language::engine_of_path(path).map(Lang::new)
 }
 
 /// Whether Claude Code runs this asyncRewake hook in the foreground: `claude -p` with a prompt
@@ -691,7 +691,7 @@ pub fn typecheck(rt: &Runtime, input: &HookInput) -> Output {
             })
             .collect();
         let Some(client) = &client else { break };
-        match client.diagnostics(lang, &diag_files, false) {
+        match client.diagnostics(&lang, &diag_files, false) {
             Ok(d) => lines.extend(d.iter().map(|d| d.concise())),
             Err(forge_engine::EngineError::Loading) => {}
             Err(e) => notes.push(Note::new(
@@ -701,13 +701,11 @@ pub fn typecheck(rt: &Runtime, input: &HookInput) -> Output {
         }
     }
     // a declared dependency the environment lacks is not the edit's error (§10.4)
-    if lines
-        .iter()
-        .any(|l| forge_check::pydeps::unresolved_module(l).is_some())
-    {
-        let (kept, missing) = forge_check::pydeps::Declared::of(&p.root).split(&lines.join("\n"));
+    if !lines.is_empty() {
+        let formats = forge_packs::diagnostics::of(&forge_packs::adapter::Adapters::builtin());
+        let (kept, missing) = forge_check::missing::split(&p.root, &lines.join("\n"), &formats);
         if !missing.is_empty() {
-            notes.push(forge_check::pydeps::missing_note(&missing, ""));
+            notes.push(forge_check::missing::missing_note(&missing, ""));
             lines = kept.lines().map(str::to_owned).collect();
         }
     }

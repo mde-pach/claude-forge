@@ -10,3 +10,16 @@ provision:
     from: npm
     name: "typescript"
     binary: "tsc"
+
+# Forge's language-server hub runs it as Serena's `typescript_tsgo` server: the project's own
+# native compiler (its `@typescript/<platform>` package), else Forge's pinned one.
+lsp:
+  languages: [typescript_tsgo]
+  run: ["{tsc}", --lsp, --stdio]
+  paths:
+    tsc:
+      candidates:
+        - {project: "node_modules/@typescript/*/lib/tsc"}
+        - {tool: typescript-native, file: "node_modules/typescript/node_modules/@typescript/*/lib/tsc"}
+        - {tool: typescript-native, file: "node_modules/@typescript/*/lib/tsc"}
+      missing: "TypeScript 7's native compiler was not found"

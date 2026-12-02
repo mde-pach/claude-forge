@@ -1,7 +1,9 @@
 //! The built-in packs' ecosystem code (§5.3): what reads an ecosystem's manifest entries
 //! (`forms`) and its lock files (`locks`), the formats that need real parsing (PEP 508, Poetry
 //! constraints, npm ranges, uv's and pnpm's locks …), and what readies a copy of the project
-//! with an environment of it linked (`prepare`, §10.6: Python's `PYTHONPATH`).
+//! with an environment of it linked (`prepare`, §10.6: Python's `PYTHONPATH`), and what asks a
+//! language's types server (`types`, §15: the questions behind forge-engine's generic daemon)
+//! and what tells the modules a distribution provides (`modules`, §10.4).
 //!
 //! Each piece is declared by the ecosystem that owns it, in its pack's `ecosystem.yaml`
 //! (`ecosystems.<id>.code: {forms, locks, prepare}`), and is a function of the module named after
@@ -81,7 +83,22 @@ macro_rules! prepares {
     };
 }
 
+macro_rules! types_codes {
+    ($( ($name:literal, $f:ident, $($seg:ident)::+) ),* $(,)?) => {
+        const TYPES: &[(&str, fn() -> forge_engine::types::Code)] =
+            &[ $( ($name, crate::$($seg)::+::types::$f) ),* ];
+    };
+}
+
+macro_rules! modules_codes {
+    ($( ($name:literal, $f:ident, $($seg:ident)::+) ),* $(,)?) => {
+        const MODULES: &[(&str, fn() -> Modules)] = &[ $( ($name, crate::$($seg)::+::$f) ),* ];
+    };
+}
+
 forge_packs::for_each_form!(forms);
+forge_packs::for_each_modules!(modules_codes);
+forge_packs::for_each_types_code!(types_codes);
 forge_packs::for_each_lock_reader!(lock_readers);
 forge_packs::for_each_prepare!(prepares);
 
@@ -98,6 +115,29 @@ pub fn lock_reader(name: &str) -> Option<LockFn> {
 /// The prepare called `name` (`python-paths`).
 pub fn prepare(name: &str) -> Option<PrepareFn> {
     PREPARES.iter().find(|(n, _)| *n == name).map(|(_, f)| *f)
+}
+
+/// A `modules` code (§10.4): the modules each installed distribution provides, from the
+/// environment's package directories, and those a distribution provides by its name alone.
+#[derive(Debug, Clone, Copy)]
+pub struct Modules {
+    pub installed: fn(
+        &[std::path::PathBuf],
+    )
+        -> std::collections::BTreeMap<String, std::collections::BTreeSet<String>>,
+    pub guess: fn(&str) -> Vec<String>,
+}
+
+/// The modules code called `name` (`python-modules`).
+pub fn modules(name: &str) -> Option<Modules> {
+    MODULES.iter().find(|(n, _)| *n == name).map(|(_, f)| f())
+}
+
+/// The types code called `name` (`ty`, `typescript`: an adapter's `types_engine.code`, §15):
+/// what the engine's daemon starts its server with and asks it through, and what the checker
+/// configures it with.
+pub fn types_code(name: &str) -> Option<forge_engine::types::Code> {
+    TYPES.iter().find(|(n, _)| *n == name).map(|(_, f)| f())
 }
 
 /// A sandbox value's code: its data entry, the environment → the paths it stands for; `None`:
@@ -145,18 +185,39 @@ mod tests {
         }
     }
 
+    /// Each built-in types engine's `code` is its ecosystem's declared types code.
+    #[test]
+    fn every_types_engine_names_its_code() {
+        for l in forge_packs::language::builtin() {
+            let Some(t) = &l.types else { continue };
+            let (tool, section) = forge_packs::types_engine::builtin(t.engine)
+                .unwrap_or_else(|| panic!("no adapter serves the {} types engine", t.engine));
+            assert!(
+                forge_packs::ecosystem::find_code("types", &section.code).is_some(),
+                "{tool}: types_engine.code {} is no ecosystem's code.types",
+                section.code
+            );
+        }
+    }
+
     #[test]
     fn every_declaration_has_its_code() {
         for c in forge_packs::ecosystem::builtin_code() {
             let found = match c.kind {
                 "forms" => super::form(c.name).is_some(),
                 "locks" => super::lock_reader(c.name).is_some(),
+                "types" => super::types_code(c.name).is_some(),
+                "modules" => super::modules(c.name).is_some(),
                 _ => super::prepare(c.name).is_some(),
             };
             assert!(found, "{} {}", c.kind, c.name);
         }
         assert_eq!(
-            super::FORMS.len() + super::LOCKS.len() + super::PREPARES.len(),
+            super::FORMS.len()
+                + super::LOCKS.len()
+                + super::PREPARES.len()
+                + super::TYPES.len()
+                + super::MODULES.len(),
             forge_packs::ecosystem::builtin_code().len()
         );
     }

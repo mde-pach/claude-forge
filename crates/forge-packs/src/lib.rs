@@ -51,6 +51,7 @@ pub mod roles;
 pub mod schema;
 pub mod table;
 pub mod tree;
+pub mod types_engine;
 mod validate;
 pub mod version;
 pub mod yaml;

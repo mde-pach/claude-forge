@@ -1,19 +1,19 @@
-//! The daemon: the socket, the sessions, and one worker thread that owns the servers and answers
-//! questions in order (and loads TypeScript projects when it has nothing else to do).
+//! The daemon: the socket, the sessions, and one worker thread that owns the servers (one slot
+//! per engine, by name) and answers questions in order (and loads the projects of the servers
+//! whose section says `preload` when it has nothing else to do).
 
-use std::collections::{BTreeSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::fs::MetadataExt;
 use std::os::unix::net::{UnixListener, UnixStream};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use crate::python::Python;
-use crate::typescript::TypeScript;
-use crate::{Client, DiagFile, EngineConfig, Lang, Request, Response, Status, added, socket_addr};
+use crate::types::{Code, TypesServer};
+use crate::{Client, EngineConfig, Lang, Request, Response, Status, added, socket_addr};
 
 struct Shared {
     status: Mutex<Status>,
@@ -44,8 +44,9 @@ enum Job {
 
 /// Runs the daemon of `config` until it is stopped, the last session leaves, it is idle for
 /// `config.idle_secs`, or its socket or repository disappears (checked every 10 seconds).
-/// Fails when another daemon answers on the socket or the socket cannot be bound.
-pub fn serve(config: EngineConfig) -> Result<(), String> {
+/// `code` gives the packs' code by the name a section's `code` says. Fails when another daemon
+/// answers on the socket or the socket cannot be bound.
+pub fn serve(config: EngineConfig, code: fn(&str) -> Option<Code>) -> Result<(), String> {
     let addr = socket_addr(&config.socket);
     if Client::new(&config.socket)
         .with_timeout(Duration::from_secs(2))
@@ -95,7 +96,7 @@ pub fn serve(config: EngineConfig) -> Result<(), String> {
         let shared = shared.clone();
         let config = config.clone();
         std::thread::spawn(move || {
-            Worker::new(config, shared).run(rx);
+            Worker::new(config, shared, code).run(rx);
             let _ = done_tx.send(());
         })
     };
@@ -233,9 +234,8 @@ fn answer(req: Request, shared: &Shared, jobs: &Sender<Job>) -> Response {
 }
 
 /// An engine, or why it could not start (and when: it is tried again after a while).
-enum Slot<T> {
-    Empty,
-    Up(Box<T>),
+enum Slot {
+    Up(Box<dyn TypesServer>),
     Failed(String, Instant),
 }
 
@@ -244,21 +244,35 @@ struct Worker {
     /// The files whose change means the servers must start again on the new environment.
     restart: forge_packs::glob::Globs,
     shared: Arc<Shared>,
-    python: Slot<Python>,
-    typescript: Slot<TypeScript>,
+    code: fn(&str) -> Option<Code>,
+    slots: BTreeMap<Lang, Slot>,
     preload: VecDeque<(Lang, PathBuf)>,
 }
 
 const RETRY: Duration = Duration::from_secs(30);
 
+/// How an engine is named to the person ("the Python types engine"), and its server's name
+/// until it answers: its section's, else the built-in one's.
+fn names(config: &EngineConfig, lang: &Lang) -> (String, String) {
+    let section = config
+        .servers
+        .get(lang)
+        .map(|s| s.section.clone())
+        .or_else(|| forge_packs::types_engine::builtin(lang.as_str()).map(|(_, s)| s));
+    match section {
+        Some(s) => (s.label, s.server),
+        None => (lang.to_string(), lang.to_string()),
+    }
+}
+
 impl Worker {
-    fn new(config: EngineConfig, shared: Arc<Shared>) -> Worker {
+    fn new(config: EngineConfig, shared: Arc<Shared>, code: fn(&str) -> Option<Code>) -> Worker {
         Worker {
             restart: forge_packs::glob::Globs::new(&config.restart),
             config,
             shared,
-            python: Slot::Empty,
-            typescript: Slot::Empty,
+            code,
+            slots: BTreeMap::new(),
             preload: VecDeque::new(),
         }
     }
@@ -267,117 +281,86 @@ impl Worker {
         let mut s = self.shared.status.lock().expect("status");
         s.servers.clear();
         s.failed.clear();
-        match &self.python {
-            Slot::Up(p) => {
-                s.servers.insert(Lang::Python, p.name.clone());
+        for (lang, slot) in &self.slots {
+            match slot {
+                Slot::Up(p) => {
+                    s.servers.insert(lang.clone(), p.name());
+                }
+                Slot::Failed(why, _) => {
+                    s.failed.insert(lang.clone(), why.clone());
+                }
             }
-            Slot::Failed(why, _) => {
-                s.failed.insert(Lang::Python, why.clone());
-            }
-            Slot::Empty => {}
         }
-        match &self.typescript {
-            Slot::Up(t) => {
-                s.servers.insert(Lang::Typescript, t.name.clone());
-            }
-            Slot::Failed(why, _) => {
-                s.failed.insert(Lang::Typescript, why.clone());
-            }
-            Slot::Empty => {}
-        }
-        let mut loading: Vec<Lang> = self.preload.iter().map(|p| p.0).collect();
+        let mut loading: Vec<Lang> = self.preload.iter().map(|p| p.0.clone()).collect();
         loading.dedup();
         s.loading = loading;
     }
 
-    fn python(&mut self) -> Result<&mut Python, String> {
-        let dead = matches!(&self.python, Slot::Up(p) if !p.alive());
-        let retry = matches!(&self.python, Slot::Failed(_, at) if at.elapsed() > RETRY);
-        if dead || retry || matches!(self.python, Slot::Empty) {
-            let Some(cfg) = &self.config.python else {
-                return Err("no Python types engine is configured".into());
+    /// The running server of `lang`, started (again) when it is not.
+    fn server(&mut self, lang: &Lang) -> Result<&mut Box<dyn TypesServer>, String> {
+        let restart = match self.slots.get(lang) {
+            None => true,
+            Some(Slot::Up(p)) => !p.alive(),
+            Some(Slot::Failed(_, at)) => at.elapsed() > RETRY,
+        };
+        if restart {
+            let Some(cfg) = self.config.servers.get(lang) else {
+                return Err(format!(
+                    "no {} types engine is configured",
+                    names(&self.config, lang).0
+                ));
             };
             let t = Instant::now();
-            self.python = match Python::start(&self.config.root, cfg, &self.config.log) {
+            let started = match (self.code)(&cfg.section.code) {
+                Some(code) => (code.start)(&self.config.root, cfg, &self.config.log),
+                None => Err(format!("Forge has no code {} for it", cfg.section.code)),
+            };
+            let slot = match started {
                 Ok(p) => {
                     self.shared.log(&format!(
                         "started {} in {} ms",
-                        p.name,
+                        p.name(),
                         t.elapsed().as_millis()
                     ));
-                    Slot::Up(Box::new(p))
-                }
-                Err(e) => {
-                    self.shared.log(&format!("python failed: {e}"));
-                    Slot::Failed(e, Instant::now())
-                }
-            };
-            self.publish();
-        }
-        match &mut self.python {
-            Slot::Up(p) => Ok(p),
-            Slot::Failed(e, _) => Err(format!("did not start: {e}")),
-            Slot::Empty => unreachable!(),
-        }
-    }
-
-    fn typescript(&mut self) -> Result<&mut TypeScript, String> {
-        let dead = matches!(&self.typescript, Slot::Up(p) if !p.alive());
-        let retry = matches!(&self.typescript, Slot::Failed(_, at) if at.elapsed() > RETRY);
-        if dead || retry || matches!(self.typescript, Slot::Empty) {
-            let Some(cfg) = &self.config.typescript else {
-                return Err("no TypeScript types engine is configured".into());
-            };
-            let t = Instant::now();
-            self.typescript = match TypeScript::start(&self.config.root, cfg, &self.config.log) {
-                Ok(ts) => {
-                    self.shared.log(&format!(
-                        "started {} in {} ms",
-                        ts.name,
-                        t.elapsed().as_millis()
-                    ));
-                    if cfg.preload {
-                        self.preload.retain(|p| p.0 != Lang::Typescript);
-                        for f in ts.preload_files() {
-                            self.preload.push_back((Lang::Typescript, f));
+                    if cfg.section.preload {
+                        self.preload.retain(|p| &p.0 != lang);
+                        for f in p.preload_files() {
+                            self.preload.push_back((lang.clone(), f));
                         }
                     }
-                    Slot::Up(Box::new(ts))
+                    Slot::Up(p)
                 }
                 Err(e) => {
-                    self.shared.log(&format!("typescript failed: {e}"));
+                    self.shared.log(&format!("{lang} failed: {e}"));
                     Slot::Failed(e, Instant::now())
                 }
             };
+            self.slots.insert(lang.clone(), slot);
             self.publish();
         }
-        match &mut self.typescript {
-            Slot::Up(p) => Ok(p),
-            Slot::Failed(e, _) => Err(format!("did not start: {e}")),
-            Slot::Empty => unreachable!(),
+        match self.slots.get_mut(lang) {
+            Some(Slot::Up(p)) => Ok(p),
+            Some(Slot::Failed(e, _)) => Err(format!("did not start: {e}")),
+            None => unreachable!(),
         }
     }
 
     fn stop_engines(&mut self) {
-        if let Slot::Up(p) = &mut self.python {
-            p.stop();
+        for slot in self.slots.values_mut() {
+            if let Slot::Up(p) = slot {
+                p.stop();
+            }
         }
-        if let Slot::Up(t) = &mut self.typescript {
-            t.stop();
-        }
-        self.python = Slot::Empty;
-        self.typescript = Slot::Empty;
+        self.slots.clear();
         self.preload.clear();
         self.publish();
     }
 
     fn run(mut self, rx: Receiver<Job>) {
         // the configured engines start at once, so the first question finds them ready
-        if self.config.python.is_some() {
-            let _ = self.python();
-        }
-        if self.config.typescript.is_some() {
-            let _ = self.typescript();
+        let langs: Vec<Lang> = self.config.servers.keys().cloned().collect();
+        for lang in &langs {
+            let _ = self.server(lang);
         }
         loop {
             let wait = if self.preload.is_empty() {
@@ -419,10 +402,8 @@ impl Worker {
             return;
         };
         let t = Instant::now();
-        if lang == Lang::Typescript {
-            if let Slot::Up(ts) = &mut self.typescript {
-                ts.warm(&file);
-            }
+        if let Some(Slot::Up(s)) = self.slots.get_mut(&lang) {
+            s.warm(&file);
         }
         self.shared.log(&format!(
             "loaded the project of {} in {} ms",
@@ -446,13 +427,18 @@ impl Worker {
                     let root = self.config.root.clone();
                     for p in &paths {
                         let path = root.join(p);
-                        if let Slot::Up(py) = &mut self.python {
-                            if p.ends_with(".py") || p.ends_with(".pyi") {
-                                py.changed(&path);
+                        for (lang, slot) in self.slots.iter_mut() {
+                            let Slot::Up(s) = slot else { continue };
+                            let watch = self
+                                .config
+                                .servers
+                                .get(lang)
+                                .map_or(&[][..], |c| c.section.watch.as_slice());
+                            let ext = Path::new(p).extension().and_then(|e| e.to_str());
+                            if watch.is_empty() || ext.is_some_and(|e| watch.iter().any(|w| w == e))
+                            {
+                                s.changed(&path);
                             }
-                        }
-                        if let Slot::Up(ts) = &mut self.typescript {
-                            ts.changed(&path);
                         }
                     }
                 }
@@ -464,10 +450,7 @@ impl Worker {
             }
             Request::Types { lang, matches } => {
                 let n = matches.len();
-                let result = match lang {
-                    Lang::Python => self.python().and_then(|p| p.answer(&matches)),
-                    Lang::Typescript => self.typescript().and_then(|p| p.answer(&matches)),
-                };
+                let result = self.server(&lang).and_then(|p| p.answer(&matches));
                 self.shared.log(&format!(
                     "{lang}: answered {n} matches in {:.1} ms",
                     t.elapsed().as_secs_f64() * 1000.0
@@ -477,7 +460,7 @@ impl Worker {
                         verdicts: Some(v),
                         ..Response::default()
                     },
-                    Err(e) => self.failed(lang, e),
+                    Err(e) => self.failed(&lang, e),
                 }
             }
             Request::Diagnostics {
@@ -485,7 +468,7 @@ impl Worker {
                 files,
                 warnings,
             } => {
-                let result = self.diagnose(lang, &files);
+                let result = self.server(&lang).and_then(|p| p.diagnose(&files));
                 self.shared.log(&format!(
                     "{lang}: diagnosed {} file(s) in {:.1} ms",
                     files.len(),
@@ -501,14 +484,11 @@ impl Worker {
                         ),
                         ..Response::default()
                     },
-                    Err(e) => self.failed(lang, e),
+                    Err(e) => self.failed(&lang, e),
                 }
             }
             Request::Check { lang, files } => {
-                let result = match lang {
-                    Lang::Typescript => self.typescript().and_then(|t| t.check_change(&files)),
-                    Lang::Python => Err("checks Python through ty, not the server".into()),
-                };
+                let result = self.server(&lang).and_then(|t| t.check_change(&files));
                 self.shared.log(&format!(
                     "{lang}: checked {} file(s) and their importers in {:.1} ms",
                     files.len(),
@@ -519,7 +499,7 @@ impl Worker {
                         diagnostics: Some(d),
                         ..Response::default()
                     },
-                    Err(e) => self.failed(lang, e),
+                    Err(e) => self.failed(&lang, e),
                 }
             }
             Request::Ping
@@ -531,29 +511,12 @@ impl Worker {
         r
     }
 
-    fn diagnose(
-        &mut self,
-        lang: Lang,
-        files: &[DiagFile],
-    ) -> Result<Vec<crate::diag::FileDiagnostics>, String> {
-        match lang {
-            Lang::Python => self.python()?.diagnose(files),
-            Lang::Typescript => self.typescript()?.diagnose(files),
-        }
-    }
-
-    fn failed(&mut self, lang: Lang, e: String) -> Response {
+    fn failed(&mut self, lang: &Lang, e: String) -> Response {
         self.shared.log(&format!("{lang}: {e}"));
         // a server that died is started again by the next question
-        let name = match lang {
-            Lang::Python => match &self.python {
-                Slot::Up(p) => p.name.clone(),
-                _ => "ty".into(),
-            },
-            Lang::Typescript => match &self.typescript {
-                Slot::Up(t) => t.name.clone(),
-                _ => "TypeScript".into(),
-            },
+        let name = match self.slots.get(lang) {
+            Some(Slot::Up(p)) => p.name(),
+            _ => names(&self.config, lang).1,
         };
         Response {
             error: Some(format!("{name} {e}")),

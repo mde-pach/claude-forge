@@ -120,7 +120,7 @@ fn engine_do(inv: &Invocation<'_>, tool: &str, op: &str, out: &mut dyn Write) ->
     let socket = forge_engine::socket_addr(&home.engine_socket(&id));
     let diags = forge_engine::Client::new(&socket)
         .with_timeout(std::time::Duration::from_secs(60))
-        .check(crate::adapters::engine_lang(engine)?, &files)
+        .check(&crate::adapters::engine_lang(engine)?, &files)
         .ok()?;
     for d in &diags {
         let _ = writeln!(out, "{}", crate::adapters::engine_line(engine, d));

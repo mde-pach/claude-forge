@@ -4,7 +4,7 @@
 
 use std::collections::HashSet;
 
-use crate::text::{is_word, is_word_start, word_at_index};
+use forge_engine::text::{is_word, is_word_start, word_at_index};
 
 const KEYWORDS: &[&str] = &[
     "export",
@@ -216,7 +216,7 @@ pub struct NameAt {
 }
 
 fn preceded_by_type(text: &str, i: usize) -> bool {
-    let s = &text[crate::text::floor_char(text, i.saturating_sub(64))..i];
+    let s = &text[forge_engine::text::floor_char(text, i.saturating_sub(64))..i];
     let t = s.trim_end_matches(|c: char| c.is_ascii_whitespace());
     t.len() < s.len()
         && t.ends_with("type")

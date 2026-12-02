@@ -1,6 +1,9 @@
 //! The `typescript` pack's ecosystem code (`npm`): package.json's ranges and pinned package
 //! manager, and the locks of npm, pnpm, Yarn and Bun; versions as npm ranges.
 
+pub mod tsscan;
+pub mod types;
+
 use std::sync::LazyLock;
 
 use forge_packs::version::{coerce, lowest};

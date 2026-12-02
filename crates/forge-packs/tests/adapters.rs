@@ -67,7 +67,12 @@ fn every_built_in_adapter_is_its_packs_and_the_index_reads_it() {
         assert_eq!(a.adapted(), b.adapted, "{}", b.tool);
         assert_eq!(a.audit.is_some(), b.audit, "{}", b.tool);
         assert_eq!(a.own_config.is_some(), b.own_config, "{}", b.tool);
-        assert_eq!(a.types_engine.as_deref(), b.types_engine, "{}", b.tool);
+        assert_eq!(
+            a.types_engine.as_ref().map(|t| t.engine.as_str()),
+            b.types_engine,
+            "{}",
+            b.tool
+        );
         assert_eq!(a.is_tool(), b.is_tool, "{}", b.tool);
     }
     // the audited tools and the types engine are data

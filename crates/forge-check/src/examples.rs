@@ -375,9 +375,6 @@ pub fn check(
     out
 }
 
-/// The TypeScript of a type-checked examples' project whose `examples.deps` name none.
-pub const EXAMPLES_TYPESCRIPT: &str = "5.9.3";
-
 /// The project a rule's type-checked examples run in: the manifest declaring `examples.deps`
 /// (and, for TypeScript, a tsconfig with their `@types` packages), and the installed
 /// dependencies' directory to link in (`node_modules` or `.venv`, with its path).
@@ -388,8 +385,9 @@ pub struct Project {
 }
 
 /// The manifest files of the examples' project of `rule`: what an installer writes before
-/// installing (`bun install`, `uv sync`), and what each example's repository holds. `None` for
-/// a rule without a type-checked ast-grep target.
+/// installing (`bun install`, `uv sync`), and what each example's repository holds: its
+/// language's types engine's `examples` (§11.4). `None` for a rule without a type-checked
+/// ast-grep target.
 pub fn project_files(rule: &Rule) -> Option<BTreeMap<String, String>> {
     astgrep::target_of(rule).filter(|t| t.where_.is_some())?;
     let deps = rule
@@ -397,50 +395,21 @@ pub fn project_files(rule: &Rule) -> Option<BTreeMap<String, String>> {
         .as_ref()
         .and_then(|e| e.deps.clone())
         .unwrap_or_default();
-    let version = |d: &forge_packs::model::DepSpec| d.version.clone().unwrap_or_default();
-    let mut files = BTreeMap::new();
-    // the language's ecosystem gives the examples' dependencies; the manifest is its engine's
+    // the language's ecosystem gives the examples' dependencies; the project is its types
+    // engine's (its adapter's `types_engine.examples`)
     let language = forge_packs::language::get(rule.scope.language.as_str());
     let ecosystem = language.and_then(|l| l.ecosystem).unwrap_or_default();
-    match language.and_then(|l| l.types).map(|t| t.engine) {
-        Some("python") => {
-            let reqs: Vec<String> = deps
-                .iter()
-                .filter(|d| d.ecosystem == ecosystem)
-                .map(|d| format!("{:?}", format!("{}=={}", d.name, version(d))))
-                .collect();
-            files.insert(
-                "pyproject.toml".into(),
-                format!(
-                    "[project]\nname = \"examples\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = [{}]\n",
-                    reqs.join(", ")
-                ),
-            );
-        }
-        _ => {
-            let npm: Vec<_> = deps.iter().filter(|d| d.ecosystem == ecosystem).collect();
-            let mut dev: serde_json::Map<String, serde_json::Value> = npm
-                .iter()
-                .map(|d| (d.name.clone(), serde_json::Value::String(version(d))))
-                .collect();
-            // the engine answers with the project's TypeScript: the examples' own, else this one
-            dev.entry("typescript")
-                .or_insert_with(|| serde_json::Value::String(EXAMPLES_TYPESCRIPT.into()));
-            let package =
-                serde_json::json!({"name": "examples", "private": true, "devDependencies": dev});
-            files.insert("package.json".into(), format!("{package:#}\n"));
-            let types: Vec<String> = npm
-                .iter()
-                .filter_map(|d| d.name.strip_prefix("@types/").map(str::to_string))
-                .collect();
-            let tsconfig = serde_json::json!({"compilerOptions": {
-                "strict": true, "target": "es2022", "module": "esnext", "moduleResolution": "bundler",
-                "jsx": "preserve", "lib": ["es2022", "dom"], "skipLibCheck": true, "noEmit": true,
-                "types": types,
-            }});
-            files.insert("tsconfig.json".into(), format!("{tsconfig:#}\n"));
-        }
-    }
+    let deps: Vec<(String, String)> = deps
+        .iter()
+        .filter(|d| d.ecosystem == ecosystem)
+        .map(|d| (d.name.clone(), d.version.clone().unwrap_or_default()))
+        .collect();
+    let files = language
+        .and_then(|l| l.types)
+        .and_then(|t| forge_packs::types_engine::builtin(t.engine))
+        .and_then(|(_, t)| t.examples)
+        .map(|e| e.render(&deps))
+        .unwrap_or_default();
     Some(files)
 }
 

@@ -4,8 +4,12 @@
 //! with its virtual environments linked needs (`python-paths`).
 
 mod environment;
+mod modules;
+pub mod types;
+pub mod untyped;
 
 pub use environment::python_paths;
+pub use modules::{IMPORT_NAMES_FILE, python_modules};
 
 use std::sync::LazyLock;
 

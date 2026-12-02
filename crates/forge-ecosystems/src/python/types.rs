@@ -1,44 +1,124 @@
-//! Python's engine: `ty server` (spec §15.1–§15.2), the port of `types_python.py`.
+//! The python pack's types code `ty` (§15.1–§15.2): what it asks `ty server` (its adapter's
+//! `types_engine`), started by the engine as the section says. Its own: ty's settings (the
+//! project's environment, the packages without typing as Any, the rules' levels), each
+//! expression bound to a fresh name to ask its type, the type hierarchy, a declaration's
+//! package and module from its file (site-packages, the standard library, typeshed, `-stubs`),
+//! `typing.Any` and ty's own Unknown, and Python's import statements.
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
-use serde_json::{Value, json};
-
-use crate::config::PythonConfig;
-use crate::diag::Diagnostic;
-use crate::rpc::{Framing, Handler, Rpc};
-use crate::spec::{Ask, Decl, Found, Match, Verdict, verdicts};
-use crate::text::{
+use forge_engine::DiagFile;
+use forge_engine::Diagnostic;
+use forge_engine::lsp::LspServer;
+use forge_engine::spec::{Ask, Decl, Found, Match, Verdict, verdicts};
+use forge_engine::text::{
     Loc, Pos, as_array, index_of, last_word, next_word, path_of, position, read_text, same_file,
     uri,
 };
-use crate::{DiagFile, log_stdio};
+use forge_engine::types::{Code, Configured, Context, ServerConfig, TypesServer};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+
+/// The code's settings of its server (the engine's configuration holds them).
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct Settings {
+    /// The project's interpreter and its `sys.prefix`, when ty would not find its environment
+    /// itself (given to `ty server` as the active environment).
+    #[serde(default)]
+    pub python: Option<PathBuf>,
+    #[serde(default)]
+    pub prefix: Option<PathBuf>,
+    /// The installed modules without typing the questions' server sees as Any (the list less the
+    /// packages the active rules ask about, spec §15.2).
+    #[serde(default)]
+    pub untyped: Vec<String>,
+    /// The whole list, as `ty check` gets it, for the diagnostics; `None`: the same as `untyped`.
+    #[serde(default)]
+    pub untyped_all: Option<Vec<String>>,
+    /// The ty rules set to error in the servers' inline configuration: the active rules' levels,
+    /// where the project does not configure ty itself (§11.2). Empty: ty's own levels.
+    #[serde(default)]
+    pub rules: Vec<String>,
+}
+
+/// The types code `ty` (the pypi ecosystem's `code.types`).
+pub fn ty() -> Code {
+    Code {
+        start: |root, cfg, log| Ok(Box::new(Python::start(root, cfg, log)?)),
+        configure: Some(configure),
+    }
+}
+
+/// Whether the installed packages without typing are Any to the engine: `forge.yaml`
+/// `python: {untyped-packages: any | source}`, `any` when unset (§15.2).
+pub fn untyped_as_any(root: &Path) -> bool {
+    forge_packs::load_project_config(root)
+        .ok()
+        .flatten()
+        .and_then(|c| c.python)
+        .and_then(|p| p.untyped_packages)
+        .is_none_or(|v| v != "source")
+}
+
+/// ty's settings: the project's environment, the packages without typing (the probe runs ty
+/// itself: only a ty that is one executable; `untyped-packages: source`: ty infers them from
+/// their source), the rules' levels.
+fn configure(ctx: &Context<'_>) -> Configured {
+    let mut s = Settings {
+        rules: ctx.rules.to_vec(),
+        ..Settings::default()
+    };
+    let mut failures = Vec::new();
+    if let Some(env) = ctx.environment {
+        s.python = Some(env.exe.clone());
+        s.prefix = Some(env.prefix.clone());
+        if let Some(exe) = ctx.exe
+            && untyped_as_any(ctx.root)
+        {
+            match super::untyped::untyped_modules(ctx.root, &env.version, &env.packages, exe) {
+                Ok(u) => {
+                    // a package's import name, as the rules name the package
+                    let asked: std::collections::BTreeSet<String> =
+                        ctx.asked.iter().map(|p| p.replace('-', "_")).collect();
+                    s.untyped = u
+                        .modules
+                        .iter()
+                        .filter(|m| !asked.contains(m.split('.').next().unwrap_or(m)))
+                        .cloned()
+                        .collect();
+                    s.untyped_all = Some(u.modules);
+                }
+                Err(e) => failures.push(format!(
+                    "the packages without typing could not be listed ({e}); ty checks them as it infers them"
+                )),
+            }
+        }
+    }
+    Configured {
+        settings: serde_json::to_value(s).unwrap_or_default(),
+        failures,
+    }
+}
 
 /// One `ty server` and what it was shown.
 struct TyServer {
-    rpc: Rpc,
-    versions: HashMap<String, i64>,
+    lsp: LspServer,
     texts: HashMap<PathBuf, String>,
 }
 
 impl TyServer {
     fn start(
-        cfg: &PythonConfig,
+        cfg: &ServerConfig,
+        settings: &Settings,
         root: &Path,
         untyped: &[String],
         log: &Option<PathBuf>,
-    ) -> Result<(TyServer, String), String> {
-        let (program, args) = cfg
-            .ty
-            .split_first()
-            .ok_or_else(|| "no ty command configured".to_owned())?;
-        let mut cmd = Command::new(program);
-        cmd.args(args).arg("server").current_dir(root);
-        let mut settings = serde_json::Map::new();
-        if let (Some(py), Some(prefix)) = (&cfg.python, &cfg.prefix) {
-            settings.insert(
+    ) -> Result<TyServer, String> {
+        let (decl, argv, _) = forge_engine::types::choose(root, cfg)?;
+        let mut ty = serde_json::Map::new();
+        if let (Some(py), Some(prefix)) = (&settings.python, &settings.prefix) {
+            ty.insert(
                 "pythonExtension".into(),
                 json!({"activeEnvironment": {"executable": {"uri": uri(py), "sysPrefix": prefix}}}),
             );
@@ -51,8 +131,8 @@ impl TyServer {
                 .collect();
             inline.insert("analysis".into(), json!({"replace-imports-with-any": any}));
         }
-        if !cfg.rules.is_empty() {
-            let levels: serde_json::Map<String, Value> = cfg
+        if !settings.rules.is_empty() {
+            let levels: serde_json::Map<String, Value> = settings
                 .rules
                 .iter()
                 .map(|r| (r.clone(), json!("error")))
@@ -60,84 +140,23 @@ impl TyServer {
             inline.insert("rules".into(), Value::Object(levels));
         }
         if !inline.is_empty() {
-            settings.insert("configuration".into(), Value::Object(inline));
+            ty.insert("configuration".into(), Value::Object(inline));
         }
-        let settings = if settings.is_empty() {
+        let ty = if ty.is_empty() {
             Value::Null
         } else {
-            Value::Object(settings)
+            Value::Object(ty)
         };
-        let handler: Handler = Box::new(move |method, params| {
-            let items = params.get("items").and_then(Value::as_array);
-            match items {
-                Some(items) if method == "workspace/configuration" => Value::Array(
-                    items
-                        .iter()
-                        .map(|i| {
-                            if i.get("section").and_then(Value::as_str) == Some("ty") {
-                                settings.clone()
-                            } else {
-                                Value::Null
-                            }
-                        })
-                        .collect(),
-                ),
-                Some(items) => Value::Array(vec![Value::Null; items.len()]),
-                None => Value::Null,
-            }
-        });
-        let rpc = Rpc::spawn(cmd, Framing::Lsp, log_stdio(log), Some(handler))?;
-        let root_uri = uri(root);
-        let info = rpc
-            .request(
-                "initialize",
-                json!({
-                    "processId": std::process::id(),
-                    "rootUri": root_uri,
-                    "workspaceFolders": [{"uri": root_uri, "name": "root"}],
-                    "capabilities": {
-                        "general": {"positionEncodings": ["utf-16"]},
-                        "textDocument": {"typeDefinition": {"linkSupport": true}, "definition": {"linkSupport": true}, "typeHierarchy": {}, "diagnostic": {}},
-                        "workspace": {"configuration": true, "workspaceFolders": true},
-                    },
-                }),
-            )
-            .wait()
-            .map_err(|e| format!("ty server did not start: {e}"))?;
-        rpc.notify("initialized", json!({}));
-        let name = info["serverInfo"]["name"].as_str().unwrap_or("ty");
-        let version = info["serverInfo"]["version"]
-            .as_str()
-            .unwrap_or("")
-            .split(' ')
-            .next()
-            .unwrap_or("");
-        Ok((
-            TyServer {
-                rpc,
-                versions: HashMap::new(),
-                texts: HashMap::new(),
-            },
-            format!("{name} {version}").trim().to_owned(),
-        ))
+        let lsp = LspServer::start(root, decl, &argv, &ty, log)?;
+        Ok(TyServer {
+            lsp,
+            texts: HashMap::new(),
+        })
     }
 
     /// Makes the server see `text` as the content of `path` (in memory only).
     fn show(&mut self, path: &Path, text: &str) {
-        let u = uri(path);
-        let v = self.versions.get(&u).copied().unwrap_or(0) + 1;
-        self.versions.insert(u.clone(), v);
-        if v == 1 {
-            self.rpc.notify(
-                "textDocument/didOpen",
-                json!({"textDocument": {"uri": u, "languageId": "python", "version": v, "text": text}}),
-            );
-        } else {
-            self.rpc.notify(
-                "textDocument/didChange",
-                json!({"textDocument": {"uri": u, "version": v}, "contentChanges": [{"text": text}]}),
-            );
-        }
+        self.lsp.show(path, text);
     }
 
     /// The file as it is on disk, shown when it differs from what the server has.
@@ -151,28 +170,18 @@ impl TyServer {
     }
 
     fn changed(&mut self, path: &Path) {
-        if self.versions.contains_key(&uri(path)) {
+        if self.lsp.is_open(path) {
             if path.exists() {
                 let _ = self.sync(path);
             }
             return;
         }
-        let kind = if path.exists() { 2 } else { 3 };
-        self.rpc.notify(
-            "workspace/didChangeWatchedFiles",
-            json!({"changes": [{"uri": uri(path), "type": kind}]}),
-        );
+        self.lsp.changed_unopened(path);
     }
 
     /// The diagnostics of what the server has for `path`.
     fn diagnostics(&self, path: &Path) -> Result<Vec<Value>, String> {
-        let r = self
-            .rpc
-            .request(
-                "textDocument/diagnostic",
-                json!({"textDocument": {"uri": uri(path)}}),
-            )
-            .wait()?;
+        let r = self.lsp.diagnostics(path).wait()?;
         Ok(as_array(&r["items"]))
     }
 
@@ -213,23 +222,27 @@ fn locations(r: &Value) -> Vec<(Loc, Value)> {
         .collect()
 }
 
-pub(crate) struct Python {
+struct Python {
     root: PathBuf,
-    cfg: PythonConfig,
+    cfg: ServerConfig,
+    settings: Settings,
     log: Option<PathBuf>,
     q: TyServer,
     d: Option<TyServer>,
-    pub name: String,
+    name: String,
     cache: HashMap<Loc, HashSet<Decl>>,
 }
 
 impl Python {
-    pub fn start(root: &Path, cfg: &PythonConfig, log: &Option<PathBuf>) -> Result<Python, String> {
+    fn start(root: &Path, cfg: &ServerConfig, log: &Option<PathBuf>) -> Result<Python, String> {
         let root = std::fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
-        let (q, name) = TyServer::start(cfg, &root, &cfg.untyped, log)?;
+        let settings: Settings = serde_json::from_value(cfg.settings.clone()).unwrap_or_default();
+        let q = TyServer::start(cfg, &settings, &root, &settings.untyped, log)?;
+        let name = q.lsp.name();
         Ok(Python {
             root,
             cfg: cfg.clone(),
+            settings,
             log: log.clone(),
             q,
             d: None,
@@ -238,25 +251,7 @@ impl Python {
         })
     }
 
-    pub fn alive(&self) -> bool {
-        self.q.rpc.alive() && self.d.as_ref().is_none_or(|d| d.rpc.alive())
-    }
-
-    pub fn stop(&mut self) {
-        self.q.rpc.stop();
-        if let Some(d) = &self.d {
-            d.rpc.stop();
-        }
-    }
-
-    pub fn changed(&mut self, path: &Path) {
-        self.q.changed(path);
-        if let Some(d) = &mut self.d {
-            d.changed(path);
-        }
-    }
-
-    pub fn answer(&mut self, matches: &[Match]) -> Result<Vec<Verdict>, String> {
+    fn answer(&mut self, matches: &[Match]) -> Result<Vec<Verdict>, String> {
         type Asked = Vec<(usize, String, usize, usize)>;
         let mut by_file: Vec<(String, Asked, Asked)> = Vec::new();
         for (n, m) in matches.iter().enumerate() {
@@ -363,6 +358,7 @@ impl Python {
         let mut seen = HashSet::new();
         let items = self
             .q
+            .lsp
             .rpc
             .request(
                 "textDocument/prepareTypeHierarchy",
@@ -399,6 +395,7 @@ impl Python {
             });
             let sup = self
                 .q
+                .lsp
                 .rpc
                 .request("typeHierarchy/supertypes", json!({"item": item}))
                 .wait()?;
@@ -453,7 +450,7 @@ impl Python {
             self.q.show(path, &overlay);
             // code that is not an expression (a parameter's or a keyword argument's name) makes the
             // binding unparsable: its type cannot be asked (asked with the types, in one go)
-            let syntax = self.q.rpc.request(
+            let syntax = self.q.lsp.rpc.request(
                 "textDocument/diagnostic",
                 json!({"textDocument": {"uri": uri(path)}}),
             );
@@ -462,7 +459,7 @@ impl Python {
                 .map(|n| {
                     (
                         *n,
-                        self.q.rpc.request(
+                        self.q.lsp.rpc.request(
                             "textDocument/typeDefinition",
                             json!({"textDocument": {"uri": uri(path)}, "position": position(&overlay, anchors[n]).json()}),
                         ),
@@ -540,7 +537,7 @@ impl Python {
         named: &[(usize, String, usize, usize)],
     ) -> Result<HashMap<(usize, String), Found>, String> {
         let mut out = HashMap::new();
-        let mut asked: Vec<(usize, crate::rpc::Pending)> = Vec::new();
+        let mut asked: Vec<(usize, forge_engine::rpc::Pending)> = Vec::new();
         let mut at_of: Vec<((usize, String), usize)> = Vec::new();
         for (n, var, s, e) in named {
             let expr = text.get(*s..*e).unwrap_or("");
@@ -560,7 +557,7 @@ impl Python {
             if !asked.iter().any(|a| a.0 == at) {
                 asked.push((
                     at,
-                    self.q.rpc.request(
+                    self.q.lsp.rpc.request(
                         "textDocument/definition",
                         json!({"textDocument": {"uri": uri(path)}, "position": position(text, at).json()}),
                     ),
@@ -617,18 +614,18 @@ impl Python {
 
     /// The diagnostics of each file now and with its base text, from a server that sees every
     /// untyped package as Any (as `ty check` does).
-    pub fn diagnose(
+    fn diagnose(
         &mut self,
         files: &[DiagFile],
-    ) -> Result<Vec<crate::diag::FileDiagnostics>, String> {
+    ) -> Result<Vec<forge_engine::FileDiagnostics>, String> {
         let all = self
-            .cfg
+            .settings
             .untyped_all
             .clone()
-            .unwrap_or_else(|| self.cfg.untyped.clone());
-        let same = all.iter().collect::<HashSet<_>>() == self.cfg.untyped.iter().collect();
+            .unwrap_or_else(|| self.settings.untyped.clone());
+        let same = all.iter().collect::<HashSet<_>>() == self.settings.untyped.iter().collect();
         if !same && self.d.is_none() {
-            let (d, _) = TyServer::start(&self.cfg, &self.root, &all, &self.log)?;
+            let d = TyServer::start(&self.cfg, &self.settings, &self.root, &all, &self.log)?;
             self.d = Some(d);
         }
         let root = self.root.clone();
@@ -662,6 +659,45 @@ impl Python {
             out.push((now_d, base));
         }
         Ok(out)
+    }
+}
+
+impl TypesServer for Python {
+    fn name(&self) -> String {
+        self.name.clone()
+    }
+
+    fn alive(&self) -> bool {
+        self.q.lsp.rpc.alive() && self.d.as_ref().is_none_or(|d| d.lsp.rpc.alive())
+    }
+
+    fn stop(&mut self) {
+        self.q.lsp.rpc.stop();
+        if let Some(d) = &self.d {
+            d.lsp.rpc.stop();
+        }
+    }
+
+    fn changed(&mut self, path: &Path) {
+        self.q.changed(path);
+        if let Some(d) = &mut self.d {
+            d.changed(path);
+        }
+    }
+
+    fn answer(&mut self, matches: &[Match]) -> Result<Vec<Verdict>, String> {
+        Python::answer(self, matches)
+    }
+
+    fn diagnose(
+        &mut self,
+        files: &[DiagFile],
+    ) -> Result<Vec<forge_engine::FileDiagnostics>, String> {
+        Python::diagnose(self, files)
+    }
+
+    fn check_change(&mut self, _files: &[DiagFile]) -> Result<Vec<Diagnostic>, String> {
+        Err("checks Python through ty, not the server".into())
     }
 }
 

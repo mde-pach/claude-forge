@@ -195,11 +195,15 @@
       ]
     },
     "types_engine": {
-      "type": [
-        "string",
-        "null"
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TypesEngine"
+        },
+        {
+          "type": "null"
+        }
       ],
-      "description": "The types engine's server for this language (`python`) is this tool (§15).",
+      "description": "The types engine's server it is (§15): which engine, how it starts, what its pack's code\nasks it with. Only a built-in adapter's.",
       "default": null
     },
     "session_path": {
@@ -262,6 +266,18 @@
         }
       ],
       "description": "The tool is an MCP server every session of a project gets (§17.8): a built-in adapter's\nonly, with its `provision`.",
+      "default": null
+    },
+    "lsp": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Lsp"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "How Forge's language-server hub runs it for an MCP server's language (§17.8). Only a\nbuilt-in adapter's.",
       "default": null
     }
   },
@@ -1130,6 +1146,318 @@
         "without"
       ],
       "description": "Source files without a packaging file of their own (a directory of scripts)."
+    },
+    "TypesEngine": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "type": "string",
+          "description": "The engine it is: the language table's `types.engine` of the languages it serves.",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "code": {
+          "type": "string",
+          "description": "The pack's code that asks it (its ecosystem's `code.types`).",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "label": {
+          "type": "string",
+          "description": "How the engine is named to the person: \"the <label> types engine\"."
+        },
+        "server": {
+          "type": "string",
+          "description": "The server's name until it answers with its own."
+        },
+        "preload": {
+          "type": "boolean",
+          "description": "Load the project in the background once the server started (questions first): one file\nof each project its code lists."
+        },
+        "watch": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The extensions of the changed files it is told of; none: every changed file."
+        },
+        "package": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TypesPackage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The project's package it runs (its servers' `script` and `native` are in it), found as\nthe ecosystem's `environment` and `installed` say, from the repository root up."
+        },
+        "runtimes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The runtimes a `script` runs on, the first on the PATH."
+        },
+        "servers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TypesServer"
+          },
+          "description": "Its servers, the first whose `version` holds for the package's."
+        },
+        "examples": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExamplesProject"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The project a rule's type-checked examples run in (§11.4)."
+        }
+      },
+      "required": [
+        "engine",
+        "code",
+        "label",
+        "server",
+        "servers"
+      ],
+      "description": "The section, as an adapter file writes it."
+    },
+    "TypesPackage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ecosystem": {
+          "type": "string",
+          "description": "The ecosystem id (`npm`)."
+        },
+        "name": {
+          "type": "string"
+        },
+        "missing": {
+          "type": "string",
+          "description": "Why the engine cannot run without it, when the root has it not installed (a note)."
+        },
+        "absent": {
+          "type": "string",
+          "description": "Why the server did not start without it (`{name}`, the package's name)."
+        }
+      },
+      "required": [
+        "ecosystem",
+        "name",
+        "missing",
+        "absent"
+      ],
+      "description": "The project's package an engine runs."
+    },
+    "TypesServer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Its name in \"<name> did not start\"."
+        },
+        "version": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Majors"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "It serves these major versions of the package."
+        },
+        "run": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Run"
+          },
+          "description": "What it runs, the first that is there: Forge's pinned tool of the adapter (`pinned`),\nan executable of the package's installs (`native`), a script of the package on a runtime\n(`script`)."
+        },
+        "missing": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Why it cannot run (`{version}`: the package's), when nothing of `run` is there."
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "protocol": {
+          "type": "string",
+          "description": "How it talks: `lsp` (the engine's), or a protocol of the pack's code."
+        },
+        "languages": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "A document's language id by its extension (`*`: any other)."
+        },
+        "capabilities": {
+          "description": "LSP: the client's `textDocument` capabilities it is told of."
+        },
+        "configuration": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "LSP: the answer to its `workspace/configuration` of each section (`\"{settings}\"`: the\nsettings the pack's code gives)."
+        },
+        "configure": {
+          "description": "Another protocol: what it is configured with once started."
+        }
+      },
+      "required": [
+        "name",
+        "run",
+        "protocol"
+      ],
+      "description": "One server of an engine."
+    },
+    "Majors": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "min": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "max": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "description": "A range of major versions."
+    },
+    "Run": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PinnedWord",
+          "description": "`pinned`: Forge's pinned copy of the adapter's tool."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "native": {
+              "type": "string"
+            },
+            "platforms": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "arches": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "native"
+          ],
+          "description": "An executable below a `node_modules` of the package's directory or of a directory above\nit: `{platform}` and `{arch}` as `platforms` and `arches` name this machine's."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "script": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "script"
+          ],
+          "description": "A script of the package, run by the first of the engine's `runtimes`."
+        }
+      ],
+      "description": "What a server runs."
+    },
+    "PinnedWord": {
+      "type": "string",
+      "enum": [
+        "pinned"
+      ]
+    },
+    "ExamplesProject": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "files": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/ExampleFile"
+          },
+          "description": "Each file, by path: a `text` (`{requirements}`: each dependency as `requirement` says,\njoined by `, `), or a `json` value (a string `\"{dependencies}\"`: the dependencies, name →\nversion, then `defaults`; `\"{types}\"`: the dependencies' names below `types`), written\npretty in the order written."
+        },
+        "requirement": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A dependency in `{requirements}` (`{name}`, `{version}`)."
+        },
+        "defaults": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The dependencies every examples' project has unless its rule names them."
+        },
+        "types": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The prefix of the type packages `{types}` lists, without it (`@types/`)."
+        }
+      },
+      "required": [
+        "files"
+      ],
+      "description": "The project a rule's type-checked examples run in: its files, as templates."
+    },
+    "ExampleFile": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "text"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "json": true
+          },
+          "required": [
+            "json"
+          ]
+        }
+      ]
     },
     "SessionPath": {
       "type": "object",
@@ -2294,6 +2622,17 @@
             }
           ],
           "description": "The lines a failed run's excerpt shows first."
+        },
+        "unresolved": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Unresolved"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A line saying an import was not resolved: when a dependency the project declares\nprovides the module, the environment lacks it (a note, §10.4)."
         }
       },
       "description": "An adapter's `diagnostics`."
@@ -2433,6 +2772,32 @@
         "lines"
       ],
       "description": "A failure's block: from the line after the one that opened it to a line matching `until` (or\na summary line, or another block's start). Of its lines that `skip` does not match, the first\nand those matching `keep` are shown, `lines` at most; then the first matching `frame` and not\n`frame_not`."
+    },
+    "Unresolved": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ecosystem": {
+          "type": "string",
+          "description": "The ecosystem id (`pypi`)."
+        },
+        "relative": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A module starting with this is relative: never a dependency's."
+        }
+      },
+      "required": [
+        "pattern",
+        "ecosystem"
+      ],
+      "description": "An unresolved import's line (Rust's syntax, anywhere in the line), its group `module`; the\nmodule's providers are `ecosystem`'s declared dependencies."
     },
     "Provision": {
       "type": "object",
@@ -2691,7 +3056,7 @@
           "items": {
             "$ref": "#/$defs/McpLanguage"
           },
-          "description": "The languages it serves, the first whose condition holds for each `id`: the project gets\nthe server where it has one of them."
+          "description": "The languages it serves: the project gets the server where it has one of them."
         },
         "files": {
           "type": "object",
@@ -3188,6 +3553,106 @@
         }
       },
       "description": "What turns off where Forge sets the server up."
+    },
+    "Lsp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The MCP servers' language ids it serves (`python_ty`)."
+        },
+        "run": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Its command line."
+        },
+        "init": {
+          "description": "Merged into the first client's `initializationOptions`."
+        },
+        "paths": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/LspPath"
+          },
+          "description": "The paths the templates name, each the first candidate that is there.",
+          "default": {}
+        }
+      },
+      "required": [
+        "languages",
+        "run"
+      ],
+      "description": "How Forge's language-server hub runs a tool as an MCP server's language server (§17.8): an\nadapter's `lsp` section, only the built-in packs'. `run` and `init` are templates whose\n`{<name>}` is the first of `paths.<name>` that is there."
+    },
+    "LspPath": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "candidates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LspCandidate"
+          }
+        },
+        "missing": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Why the server cannot run without it."
+        }
+      },
+      "required": [
+        "candidates"
+      ],
+      "description": "A path the hub's command names: its candidates, and why none is there."
+    },
+    "LspCandidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "project": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "version": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VersionIf"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tool": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "file": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "program": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "description": "Where a path may be: a file of the repository (a `*` matches one directory) when the\nproject's version of a package holds; Forge's pinned tool (its executable, or a file of its\ninstall directory); a program on the PATH."
     }
   }
 }

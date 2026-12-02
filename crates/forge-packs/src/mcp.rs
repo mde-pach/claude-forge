@@ -117,6 +117,52 @@ impl VersionIf {
     }
 }
 
+/// How Forge's language-server hub runs a tool as an MCP server's language server (§17.8): an
+/// adapter's `lsp` section, only the built-in packs'. `run` and `init` are templates whose
+/// `{<name>}` is the first of `paths.<name>` that is there.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Lsp {
+    /// The MCP servers' language ids it serves (`python_ty`).
+    pub languages: Vec<String>,
+    /// Its command line.
+    pub run: Vec<String>,
+    /// Merged into the first client's `initializationOptions`.
+    #[serde(default, skip_serializing_if = "Value::is_null")]
+    pub init: Value,
+    /// The paths the templates name, each the first candidate that is there.
+    #[serde(default)]
+    pub paths: IndexMap<String, LspPath>,
+}
+
+/// A path the hub's command names: its candidates, and why none is there.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct LspPath {
+    pub candidates: Vec<LspCandidate>,
+    /// Why the server cannot run without it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub missing: Option<String>,
+}
+
+/// Where a path may be: a file of the repository (a `*` matches one directory) when the
+/// project's version of a package holds; Forge's pinned tool (its executable, or a file of its
+/// install directory); a program on the PATH.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct LspCandidate {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<VersionIf>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tool: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub program: Option<String>,
+}
+
 /// Who provides a language's server.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(untagged)]

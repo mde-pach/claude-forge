@@ -27,6 +27,40 @@ pub struct Diagnostics {
     /// The lines a failed run's excerpt shows first.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub excerpt: Option<Excerpt>,
+    /// A line saying an import was not resolved: when a dependency the project declares
+    /// provides the module, the environment lacks it (a note, §10.4).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unresolved: Option<Unresolved>,
+}
+
+/// An unresolved import's line (Rust's syntax, anywhere in the line), its group `module`; the
+/// module's providers are `ecosystem`'s declared dependencies.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Unresolved {
+    #[schemars(length(min = 1))]
+    pub pattern: String,
+    /// The ecosystem id (`pypi`).
+    pub ecosystem: String,
+    /// A module starting with this is relative: never a dependency's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub relative: Option<String>,
+}
+
+impl Unresolved {
+    /// `pattern`, compiled once per process.
+    pub fn regex(&self) -> Option<&'static regex::Regex> {
+        use std::collections::HashMap;
+        use std::sync::Mutex;
+        static CACHE: LazyLock<Mutex<HashMap<String, Option<&'static regex::Regex>>>> =
+            LazyLock::new(Mutex::default);
+        let mut cache = CACHE.lock().unwrap_or_else(|e| e.into_inner());
+        *cache.entry(self.pattern.clone()).or_insert_with(|| {
+            regex::Regex::new(&self.pattern)
+                .ok()
+                .map(|r| &*Box::leak(Box::new(r)))
+        })
+    }
 }
 
 /// A form of line that names a file: a regular expression (Rust's syntax, on the line without
@@ -143,6 +177,9 @@ impl Diagnostics {
                     l.pattern
                 ));
             }
+        }
+        if let Some(u) = &self.unresolved {
+            group("unresolved", &u.pattern, "module")?;
         }
         if let Some(e) = &self.excerpt {
             for s in &e.summary {

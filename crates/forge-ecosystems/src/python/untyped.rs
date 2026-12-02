@@ -1,4 +1,4 @@
-//! The installed packages ty is told to check as Any (`untyped_python.py`, SPECS §15.2): those
+//! The installed packages ty is told to check as Any (SPECS §15.2), the python pack's types code's: those
 //! that ship no typing (PEP 561: no py.typed, no .pyi, no `<name>-stubs` installed). ty infers
 //! such a package's types from its source, where mypy treats it as Any; on a library with
 //! runtime magic that gives errors on correct code.
@@ -12,9 +12,40 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use serde_json::Value;
+use std::sync::LazyLock;
 
-use crate::util::{get, obj, parse_toml, regex_static};
+use regex::Regex;
+use serde_json::{Map, Value};
+
+static EMPTY: LazyLock<Map<String, Value>> = LazyLock::new(Map::new);
+
+fn obj(v: Option<&Value>) -> &Map<String, Value> {
+    match v {
+        Some(Value::Object(m)) => m,
+        _ => &EMPTY,
+    }
+}
+
+fn get<'v>(m: &'v Map<String, Value>, k: &str) -> Option<&'v Value> {
+    m.get(k).filter(|v| !v.is_null())
+}
+
+fn parse_toml(text: &str) -> Result<Value, String> {
+    let v: toml::Value = toml::from_str(text).map_err(|e| e.message().to_owned())?;
+    serde_json::to_value(v).map_err(|e| e.to_string())
+}
+
+/// A compiled extension module's file name: `<name>.<tag>.so`, `<name>.pyd` …
+static EXTENSION_MODULE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^([A-Za-z_][A-Za-z0-9_]*)\..*\.(so|pyd)$|^([A-Za-z_][A-Za-z0-9_]*)\.(so|pyd)$")
+        .expect("regex")
+});
+
+/// ty's `reveal_type` of the probe's module: `probe.py:<line>:<col>: info[revealed-type] …`.
+static REVEALED_MODULE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"probe\.py:(\d+):\d+: info\[revealed-type\] Revealed type: `<module '")
+        .expect("regex")
+});
 
 /// What [`untyped_modules`] found.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -136,9 +167,7 @@ fn units(
         .map(|e| e.file_name().to_string_lossy().into_owned())
         .collect();
     entries.sort();
-    let ext = regex_static(
-        r"^([A-Za-z_][A-Za-z0-9_]*)\..*\.(so|pyd)$|^([A-Za-z_][A-Za-z0-9_]*)\.(so|pyd)$",
-    );
+    let ext = &*EXTENSION_MODULE;
     for entry in entries {
         let path = site.join(&entry);
         if entry.starts_with("__") || SKIP_SUFFIXES.iter().any(|s| entry.ends_with(s)) {
@@ -243,7 +272,9 @@ fn resolved_without_environment(
     let tmp = std::env::temp_dir().join(format!(
         "forge-untyped-{}-{}",
         std::process::id(),
-        crate::util::now_secs() as u64
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs())
     ));
     let env = tmp.join("env");
     std::fs::create_dir_all(
@@ -280,7 +311,7 @@ fn resolved_without_environment(
             err.trim().lines().next().unwrap_or("")
         ));
     }
-    let re = regex_static(r"probe\.py:(\d+):\d+: info\[revealed-type\] Revealed type: `<module '");
+    let re = &*REVEALED_MODULE;
     let mut found = vec![];
     for l in String::from_utf8_lossy(&out.stdout).lines() {
         if let Some(c) = re.captures(l)

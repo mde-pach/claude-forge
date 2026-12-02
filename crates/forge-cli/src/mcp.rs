@@ -7,6 +7,7 @@
 //! is started again and the MCP handshake replayed, so the session keeps its tools; the calls that
 //! were in flight are answered with an error, to be made again. Each restart is a note.
 
+use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, ExitCode, Stdio};
@@ -428,59 +429,112 @@ pub fn lsp(language: &str, hub: bool) -> ExitCode {
 }
 
 /// The server the hub runs for `language` in the repository at `root`, and the initialization
-/// options it adds to the first client's: the project's own install where it has one (the
-/// TypeScript it builds with), else Forge's pinned one.
+/// options it adds to the first client's: the built-in adapter whose `lsp` serves it, its
+/// templates filled with the first candidate of each path that is there (the project's own
+/// install where it has one, else Forge's pinned one).
 fn hub_command(
     home: &forge_home::Home,
     root: &Path,
     language: &str,
 ) -> Result<(Vec<String>, Option<Value>), String> {
-    let s = |p: &Path| p.to_string_lossy().into_owned();
-    // a pinned npm tool's install directory (`<dir>/bin/<binary>` is its command)
-    let npm_dir = |tool: &str| -> Result<PathBuf, String> {
-        let bin = install(home, tool)?;
-        bin.parent()
-            .and_then(Path::parent)
-            .map(Path::to_path_buf)
-            .ok_or_else(|| format!("{tool}: no install directory"))
+    let adapters = forge_packs::adapter::Adapters::builtin();
+    let lsp = adapters
+        .all()
+        .map_err(|e| e.to_string())?
+        .into_iter()
+        .find_map(|a| {
+            a.lsp
+                .clone()
+                .filter(|l| l.languages.iter().any(|x| x == language))
+        })
+        .ok_or_else(|| format!("Forge provides no server for {language}"))?;
+    let mut paths: BTreeMap<String, String> = BTreeMap::new();
+    for (name, p) in &lsp.paths {
+        paths.insert(name.clone(), hub_path(home, root, p)?);
+    }
+    let fill = |t: &str| -> String {
+        let mut out = t.to_string();
+        for (k, v) in &paths {
+            out = out.replace(&format!("{{{k}}}"), v);
+        }
+        out
     };
-    match language {
-        "python_ty" => Ok((vec![s(&install(home, "ty")?), "server".into()], None)),
-        "typescript" => {
-            let node =
-                which("node").ok_or("node is not installed (TypeScript's server runs on it)")?;
-            let tls = npm_dir("typescript-language-server")?
-                .join("node_modules/typescript-language-server/lib/cli.mjs");
-            let own = root.join("node_modules/typescript/lib/tsserver.js");
-            let own_major = forge_detect::deps::installed_version(root, "npm", "typescript")
-                .and_then(|v| mcp::major(&v));
-            let tsserver = if own.is_file() && own_major.is_none_or(|m| m <= 6) {
-                own
-            } else {
-                npm_dir("typescript")?.join("node_modules/typescript/lib/tsserver.js")
-            };
-            Ok((
-                vec![s(&node), s(&tls), "--stdio".into()],
-                Some(json!({"tsserver": {"path": s(&tsserver)}})),
-            ))
+    fn fill_json(v: &Value, fill: &dyn Fn(&str) -> String) -> Value {
+        match v {
+            Value::String(s) => Value::String(fill(s)),
+            Value::Array(a) => Value::Array(a.iter().map(|x| fill_json(x, fill)).collect()),
+            Value::Object(m) => Value::Object(
+                m.iter()
+                    .map(|(k, x)| (k.clone(), fill_json(x, fill)))
+                    .collect(),
+            ),
+            x => x.clone(),
         }
-        "typescript_tsgo" => {
-            let native = |base: &Path| -> Option<PathBuf> {
-                std::fs::read_dir(base.join("node_modules/@typescript"))
-                    .ok()?
-                    .flatten()
-                    .map(|e| e.path().join("lib/tsc"))
-                    .find(|p| p.is_file())
-            };
-            let tsc = match native(root) {
-                Some(p) => p,
-                None => native(&npm_dir("typescript-native")?.join("node_modules/typescript"))
-                    .or_else(|| native(&npm_dir("typescript-native").ok()?))
-                    .ok_or("TypeScript 7's native compiler was not found")?,
-            };
-            Ok((vec![s(&tsc), "--lsp".into(), "--stdio".into()], None))
+    }
+    let command = lsp.run.iter().map(|w| fill(w)).collect();
+    let init = (!lsp.init.is_null()).then(|| fill_json(&lsp.init, &fill));
+    Ok((command, init))
+}
+
+/// The first candidate of a hub path that is there; else the first error installing a pinned
+/// tool, else its `missing`.
+fn hub_path(
+    home: &forge_home::Home,
+    root: &Path,
+    path: &forge_packs::mcp::LspPath,
+) -> Result<String, String> {
+    let s = |p: &Path| p.to_string_lossy().into_owned();
+    let mut error: Option<String> = None;
+    for c in &path.candidates {
+        if let Some(rel) = &c.project {
+            let holds = c.version.as_ref().is_none_or(|v| {
+                let installed =
+                    forge_detect::deps::installed_version(root, &v.ecosystem, &v.package);
+                v.holds(installed.and_then(|v| mcp::major(&v)))
+            });
+            if holds && let Some(p) = glob_file(root, rel) {
+                return Ok(s(&p));
+            }
+        } else if let Some(tool) = &c.tool {
+            match install(home, tool) {
+                Ok(bin) => {
+                    let Some(rel) = &c.file else {
+                        return Ok(s(&bin));
+                    };
+                    // a pinned npm tool's install directory (`<dir>/bin/<binary>` is its command)
+                    match bin.parent().and_then(Path::parent) {
+                        Some(dir) => {
+                            if let Some(p) = glob_file(dir, rel) {
+                                return Ok(s(&p));
+                            }
+                        }
+                        None => {
+                            error.get_or_insert(format!("{tool}: no install directory"));
+                        }
+                    }
+                }
+                Err(e) => {
+                    error.get_or_insert(e);
+                }
+            }
+        } else if let Some(p) = c.program.as_deref().and_then(which) {
+            return Ok(s(&p));
         }
-        other => Err(format!("Forge provides no server for {other}")),
+    }
+    Err(error
+        .or_else(|| path.missing.clone())
+        .unwrap_or_else(|| "a path of its command was not found".into()))
+}
+
+/// The file `rel` below `base`, a `*` segment any directory (the first that has the file).
+fn glob_file(base: &Path, rel: &str) -> Option<PathBuf> {
+    match rel.split_once("/*/") {
+        None => Some(base.join(rel)).filter(|p| p.is_file()),
+        Some((dir, rest)) => std::fs::read_dir(base.join(dir))
+            .ok()?
+            .flatten()
+            .map(|e| e.path().join(rest))
+            .find(|p| p.is_file()),
     }
 }
 

@@ -1,5 +1,5 @@
 //! A language server process and its JSON messages: LSP (JSON-RPC with `Content-Length` frames both
-//! ways) or tsserver (newline-delimited requests, `Content-Length` framed responses).
+//! ways, [`Lsp`]) or another [`Protocol`] a pack's code speaks (tsserver's).
 
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -11,30 +11,98 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Framing {
-    Lsp,
-    TsServer,
+/// How a server's messages are shaped. Both ways a message is a JSON value; what the server
+/// sends is framed by `Content-Length` headers (LSP's framing: [`Lsp`]); how the client frames
+/// its own, numbers its requests and reads an answer is the protocol's.
+pub trait Protocol: Send + Sync + 'static {
+    /// A request numbered `id`.
+    fn request(&self, id: i64, method: &str, params: Value) -> Value;
+    /// A notification; `id` a fresh number, for a protocol that numbers every message.
+    fn notification(&self, id: i64, method: &str, params: Value) -> Value;
+    /// Whether a notification takes a number of the requests' sequence.
+    fn numbered_notifications(&self) -> bool {
+        false
+    }
+    /// Writes one message to the server.
+    fn write(&self, w: &mut dyn Write, msg: &Value) -> std::io::Result<()>;
+    /// What a message from the server is.
+    fn incoming(&self, msg: &Value) -> Incoming;
+    /// The reply to the server's request `id`.
+    fn reply(&self, id: &Value, result: Value) -> Value;
+    /// Whether it is asked to end (LSP's `shutdown`, then `exit`) before it is killed.
+    fn shuts_down(&self) -> bool {
+        false
+    }
+}
+
+/// A message from the server.
+pub enum Incoming {
+    /// The answer to request `id` (`null` for an error).
+    Answer(i64, Value),
+    /// The server's own request: its id, method and parameters.
+    Request(Value, String, Value),
+    /// Anything else (events, notifications).
+    Other,
+}
+
+/// LSP: JSON-RPC 2.0 with `Content-Length` frames both ways.
+pub struct Lsp;
+
+impl Protocol for Lsp {
+    fn request(&self, id: i64, method: &str, params: Value) -> Value {
+        json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params})
+    }
+
+    fn notification(&self, _id: i64, method: &str, params: Value) -> Value {
+        json!({"jsonrpc": "2.0", "method": method, "params": params})
+    }
+
+    fn write(&self, w: &mut dyn Write, msg: &Value) -> std::io::Result<()> {
+        let body = serde_json::to_vec(msg)?;
+        write!(w, "Content-Length: {}\r\n\r\n", body.len())?;
+        w.write_all(&body)?;
+        w.flush()
+    }
+
+    fn incoming(&self, msg: &Value) -> Incoming {
+        let request = msg.get("id").is_some_and(|i| !i.is_null());
+        if let (Some(method), true) = (msg.get("method").and_then(Value::as_str), request) {
+            let params = msg.get("params").cloned().unwrap_or(Value::Null);
+            return Incoming::Request(msg["id"].clone(), method.to_owned(), params);
+        }
+        match msg.get("id").and_then(Value::as_i64) {
+            Some(id) => Incoming::Answer(id, msg.get("result").cloned().unwrap_or(Value::Null)),
+            None => Incoming::Other,
+        }
+    }
+
+    fn reply(&self, id: &Value, result: Value) -> Value {
+        json!({"jsonrpc": "2.0", "id": id, "result": result})
+    }
+
+    fn shuts_down(&self) -> bool {
+        true
+    }
 }
 
 /// Answers a request the server sends (LSP `workspace/configuration`, registrations).
-pub(crate) type Handler = Box<dyn Fn(&str, &Value) -> Value + Send + Sync>;
+pub type Handler = Box<dyn Fn(&str, &Value) -> Value + Send + Sync>;
 
 type Waiting = Arc<Mutex<HashMap<i64, Sender<Value>>>>;
 
-pub(crate) struct Rpc {
+pub struct Rpc {
     stdin: Arc<Mutex<ChildStdin>>,
     child: Mutex<Child>,
     waiting: Waiting,
     next: AtomicI64,
     alive: Arc<AtomicBool>,
-    framing: Framing,
+    protocol: Arc<dyn Protocol>,
     /// How long a request may take.
     pub timeout: Duration,
 }
 
 /// A request sent, whose answer is waited for with [`Pending::wait`]: requests can be pipelined.
-pub(crate) struct Pending {
+pub struct Pending {
     rx: Receiver<Value>,
     timeout: Duration,
     what: String,
@@ -50,26 +118,11 @@ impl Pending {
     }
 }
 
-fn write_frame(w: &mut impl Write, framing: Framing, msg: &Value) -> std::io::Result<()> {
-    let body = serde_json::to_vec(msg)?;
-    match framing {
-        Framing::Lsp => {
-            write!(w, "Content-Length: {}\r\n\r\n", body.len())?;
-            w.write_all(&body)?;
-        }
-        Framing::TsServer => {
-            w.write_all(&body)?;
-            w.write_all(b"\n")?;
-        }
-    }
-    w.flush()
-}
-
 impl Rpc {
     /// Starts `cmd` with piped stdio; `stderr` gets the server's stderr (a log file, or null).
     pub fn spawn(
         mut cmd: Command,
-        framing: Framing,
+        protocol: Arc<dyn Protocol>,
         stderr: Stdio,
         handler: Option<Handler>,
     ) -> Result<Rpc, String> {
@@ -88,8 +141,9 @@ impl Rpc {
             let waiting = waiting.clone();
             let alive = alive.clone();
             let stdin = stdin.clone();
+            let protocol = protocol.clone();
             std::thread::spawn(move || {
-                read_loop(stdout, framing, &waiting, &stdin, handler.as_ref());
+                read_loop(stdout, &*protocol, &waiting, &stdin, handler.as_ref());
                 alive.store(false, Ordering::SeqCst);
                 waiting.lock().expect("waiting").clear();
             });
@@ -100,7 +154,7 @@ impl Rpc {
             waiting,
             next: AtomicI64::new(0),
             alive,
-            framing,
+            protocol,
             timeout: Duration::from_secs(60),
         })
     }
@@ -111,20 +165,18 @@ impl Rpc {
 
     fn write(&self, msg: &Value) -> Result<(), String> {
         let mut w = self.stdin.lock().expect("stdin");
-        write_frame(&mut *w, self.framing, msg).map_err(|_| "the language server exited".to_owned())
+        self.protocol
+            .write(&mut *w, msg)
+            .map_err(|_| "the language server exited".to_owned())
     }
 
-    /// An LSP request, or a tsserver command (`method` is the command, `params` its arguments).
+    /// A request (`method` and `params` as the protocol shapes them: a tsserver command and its
+    /// arguments).
     pub fn request(&self, method: &str, params: Value) -> Pending {
         let id = self.next.fetch_add(1, Ordering::SeqCst) + 1;
         let (tx, rx) = mpsc::channel();
         self.waiting.lock().expect("waiting").insert(id, tx);
-        let msg = match self.framing {
-            Framing::Lsp => json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params}),
-            Framing::TsServer => {
-                json!({"seq": id, "type": "request", "command": method, "arguments": params})
-            }
-        };
+        let msg = self.protocol.request(id, method, params);
         if self.write(&msg).is_err() {
             self.waiting.lock().expect("waiting").remove(&id);
         }
@@ -135,21 +187,20 @@ impl Rpc {
         }
     }
 
-    /// An LSP notification, or a tsserver command whose answer is not waited for.
+    /// A notification (a tsserver command whose answer is not waited for).
     pub fn notify(&self, method: &str, params: Value) {
-        let msg = match self.framing {
-            Framing::Lsp => json!({"jsonrpc": "2.0", "method": method, "params": params}),
-            Framing::TsServer => {
-                let id = self.next.fetch_add(1, Ordering::SeqCst) + 1;
-                json!({"seq": id, "type": "request", "command": method, "arguments": params})
-            }
+        let id = if self.protocol.numbered_notifications() {
+            self.next.fetch_add(1, Ordering::SeqCst) + 1
+        } else {
+            0
         };
+        let msg = self.protocol.notification(id, method, params);
         let _ = self.write(&msg);
     }
 
     /// Ends the server: LSP `shutdown` + `exit` (answered within a second), then a kill.
     pub fn stop(&self) {
-        if self.alive() && self.framing == Framing::Lsp {
+        if self.alive() && self.protocol.shuts_down() {
             let p = self.request("shutdown", Value::Null);
             let _ = p.rx.recv_timeout(Duration::from_secs(1));
             self.notify("exit", Value::Null);
@@ -178,7 +229,7 @@ impl Drop for Rpc {
 
 fn read_loop(
     stdout: impl Read,
-    framing: Framing,
+    protocol: &dyn Protocol,
     waiting: &Waiting,
     stdin: &Mutex<ChildStdin>,
     handler: Option<&Handler>,
@@ -213,40 +264,20 @@ fn read_loop(
         let Ok(msg) = serde_json::from_slice::<Value>(&body) else {
             continue;
         };
-        match framing {
-            Framing::Lsp => {
-                let id = msg.get("id").and_then(Value::as_i64);
-                let request = msg.get("id").is_some_and(|i| !i.is_null());
-                if let (Some(method), true) = (msg.get("method").and_then(Value::as_str), request) {
-                    let params = msg.get("params").cloned().unwrap_or(Value::Null);
-                    let result = handler.map(|h| h(method, &params)).unwrap_or(Value::Null);
-                    let reply = json!({"jsonrpc": "2.0", "id": msg["id"], "result": result});
-                    let mut w = stdin.lock().expect("stdin");
-                    let _ = write_frame(&mut *w, framing, &reply);
-                } else if let Some(id) = id {
-                    let tx = waiting.lock().expect("waiting").remove(&id);
-                    if let Some(tx) = tx {
-                        let _ = tx.send(msg.get("result").cloned().unwrap_or(Value::Null));
-                    }
+        match protocol.incoming(&msg) {
+            Incoming::Request(id, method, params) => {
+                let result = handler.map(|h| h(&method, &params)).unwrap_or(Value::Null);
+                let reply = protocol.reply(&id, result);
+                let mut w = stdin.lock().expect("stdin");
+                let _ = protocol.write(&mut *w, &reply);
+            }
+            Incoming::Answer(id, result) => {
+                let tx = waiting.lock().expect("waiting").remove(&id);
+                if let Some(tx) = tx {
+                    let _ = tx.send(result);
                 }
             }
-            Framing::TsServer => {
-                if msg.get("type").and_then(Value::as_str) != Some("response") {
-                    continue;
-                }
-                let Some(id) = msg.get("request_seq").and_then(Value::as_i64) else {
-                    continue;
-                };
-                if let Some(tx) = waiting.lock().expect("waiting").remove(&id) {
-                    let ok = msg.get("success").and_then(Value::as_bool) == Some(true);
-                    let body = if ok {
-                        msg.get("body").cloned().unwrap_or(Value::Null)
-                    } else {
-                        Value::Null
-                    };
-                    let _ = tx.send(body);
-                }
-            }
+            Incoming::Other => {}
         }
     }
 }

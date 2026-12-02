@@ -68,7 +68,7 @@ fn engines_for_type_checks_and_untyped_packages_from_forge_yaml() {
     // SAFETY: this test binary has this one test; no other thread reads the environment.
     unsafe { std::env::remove_var("VIRTUAL_ENV") };
     let rules = typecheck_only();
-    assert!(engine_languages(&rules).contains(&Lang::Python));
+    assert!(engine_languages(&rules).contains(&Lang::new("python")));
 
     // default (`any`): the untyped packages are listed (ty's probe runs) and given to the engine
     let (d, root, ty) = project();
@@ -90,9 +90,8 @@ fn engines_for_type_checks_and_untyped_packages_from_forge_yaml() {
         other.want, cfg.want,
         "another daemon serves other restart files"
     );
-    let py = cfg.python;
-    let py = py.expect("Python's engine");
-    assert_eq!(py.untyped, vec!["magic".to_string()]);
+    let py = &cfg.servers[&Lang::new("python")];
+    assert_eq!(py.settings["untyped"], json!(["magic"]));
     assert!(notes.is_empty(), "{notes:?}");
     assert!(d.path().join("ty-ran").is_file());
 
@@ -104,8 +103,11 @@ fn engines_for_type_checks_and_untyped_packages_from_forge_yaml() {
         "forge: \"0.6\"\npython:\n  untyped-packages: source\n",
     );
     let (cfg, notes) = config(&root, &rules, &Roles::defaults(), &ty, false, "0.0.0");
-    let py = cfg.unwrap().python.unwrap();
-    assert!(py.untyped.is_empty() && py.untyped_all.is_none(), "{py:?}");
+    let py = cfg.unwrap().servers[&Lang::new("python")].settings.clone();
+    assert!(
+        py["untyped"] == json!([]) && py["untyped_all"].is_null(),
+        "{py:?}"
+    );
     assert!(notes.is_empty(), "{notes:?}");
     assert!(!d.path().join("ty-ran").exists());
 
@@ -118,8 +120,8 @@ fn engines_for_type_checks_and_untyped_packages_from_forge_yaml() {
     );
     let (cfg, _) = config(&root, &rules, &Roles::defaults(), &ty, false, "0.0.0");
     assert_eq!(
-        cfg.unwrap().python.unwrap().untyped,
-        vec!["magic".to_string()]
+        cfg.unwrap().servers[&Lang::new("python")].settings["untyped"],
+        json!(["magic"])
     );
 
     // a TypeScript typecheck in a project without node_modules/typescript: the check stage

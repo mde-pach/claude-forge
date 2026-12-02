@@ -1,82 +1,89 @@
-//! TypeScript's engine: the project's own TypeScript (spec §15.1–§15.2, §15.6–§15.8), the port
-//! of `types_typescript.mjs`. TypeScript 7 and later through its language server
-//! (`tsc --lsp --stdio`, the native compiler run directly); 5 and 6 through their tsserver.
+//! The typescript pack's types code `typescript` (§15.1–§15.2, §15.6–§15.8): what it asks the
+//! project's own TypeScript, started by the engine as its adapter's `types_engine` says (7 and
+//! later: the native compiler's language server; 5 and 6: tsserver, whose protocol is this
+//! code's, [`TsServerProtocol`]). Its own: the two servers' requests behind one interface, the
+//! declaration scanner ([`super::tsscan`]) for names, heritage and bindings, a declaration's
+//! package and module from its file (`node_modules`, `@types`, TypeScript's lib files), the
+//! deprecated diagnostics, and a change's importers (tsserver's `fileReferences`).
 
 use std::collections::{HashMap, HashSet};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::Arc;
 
-use serde_json::{Value, json};
-
-use crate::config::TypeScriptConfig;
-use crate::diag::Diagnostic;
-use crate::rpc::{Framing, Handler, Pending, Rpc};
-use crate::spec::{Ask, Decl, Found, Match, Verdict, verdicts};
-use crate::text::{
+use forge_engine::lsp::LspServer;
+use forge_engine::rpc::{Incoming, Pending, Protocol, Rpc};
+use forge_engine::spec::{Ask, Decl, Found, Match, Verdict, verdicts};
+use forge_engine::text::{
     Loc, Pos, as_array, index_of, last_word, path_of, position, read_text, same_file, uri,
     utf16_index,
 };
-use crate::tsscan::{
+use forge_engine::types::{Code, ServerConfig, TypesServer};
+use forge_engine::{DiagFile, Diagnostic};
+use forge_packs::types_engine::TypesServer as ServerDecl;
+use serde_json::{Value, json};
+
+use super::tsscan::{
     alias_members, bindings, heritage, in_import, key_position, name_at, skip_trivia,
     top_level_names,
 };
-use crate::{DiagFile, log_stdio};
+
+/// The types code `typescript` (the npm ecosystem's `code.types`).
+pub fn typescript() -> Code {
+    Code {
+        start: |root, cfg, log| Ok(Box::new(TypeScript::start(root, cfg, log)?)),
+        configure: None,
+    }
+}
 
 /// TypeScript's suggestion diagnostics for a deprecated use.
 const DEPRECATED_CODES: [i64; 2] = [6385, 6387];
 
-/// The project's TypeScript package.
-#[derive(Debug, Clone)]
-pub(crate) struct ProjectTs {
-    pub dir: PathBuf,
-    pub version: String,
-    pub major: u32,
-}
+/// tsserver's protocol (`protocol: tsserver`): a request is a line of JSON (`seq`, `command`,
+/// `arguments`), every message numbered; an answer is a `Content-Length` framed `response` to
+/// its `request_seq`, its `body` when it succeeded.
+pub struct TsServerProtocol;
 
-/// `node_modules/typescript`, resolved from the root as Node resolves it.
-pub(crate) fn project_typescript(root: &Path) -> Result<ProjectTs, String> {
-    for d in root.ancestors() {
-        let pkg = d.join("node_modules/typescript/package.json");
-        if let Some(text) = read_text(&pkg) {
-            let v: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
-            let version = v["version"].as_str().unwrap_or("").to_owned();
-            let major = version
-                .split('.')
-                .next()
-                .and_then(|m| m.parse().ok())
-                .unwrap_or(0);
-            let dir = pkg.parent().expect("package dir").to_path_buf();
-            return Ok(ProjectTs {
-                dir: std::fs::canonicalize(&dir).unwrap_or(dir),
-                version,
-                major,
-            });
-        }
+impl Protocol for TsServerProtocol {
+    fn request(&self, id: i64, method: &str, params: Value) -> Value {
+        json!({"seq": id, "type": "request", "command": method, "arguments": params})
     }
-    Err(
-        "the project has no typescript package (node_modules/typescript): install the project's dependencies"
-            .to_owned(),
-    )
-}
 
-/// TypeScript 7's native compiler: `@typescript/typescript-<platform>-<arch>/lib/tsc`.
-fn native_tsc(ts: &ProjectTs) -> Option<PathBuf> {
-    let platform = match std::env::consts::OS {
-        "macos" => "darwin",
-        "windows" => "win32",
-        o => o,
-    };
-    let arch = match std::env::consts::ARCH {
-        "x86_64" => "x64",
-        "aarch64" => "arm64",
-        a => a,
-    };
-    let pkg = format!("@typescript/typescript-{platform}-{arch}/lib/tsc");
-    ts.dir
-        .ancestors()
-        .map(|d| d.join("node_modules").join(&pkg))
-        .chain(std::iter::once(ts.dir.join("node_modules").join(&pkg)))
-        .find(|p| p.is_file())
+    fn notification(&self, id: i64, method: &str, params: Value) -> Value {
+        self.request(id, method, params)
+    }
+
+    fn numbered_notifications(&self) -> bool {
+        true
+    }
+
+    fn write(&self, w: &mut dyn Write, msg: &Value) -> std::io::Result<()> {
+        let body = serde_json::to_vec(msg)?;
+        w.write_all(&body)?;
+        w.write_all(b"\n")?;
+        w.flush()
+    }
+
+    fn incoming(&self, msg: &Value) -> Incoming {
+        if msg.get("type").and_then(Value::as_str) != Some("response") {
+            return Incoming::Other;
+        }
+        let Some(id) = msg.get("request_seq").and_then(Value::as_i64) else {
+            return Incoming::Other;
+        };
+        let ok = msg.get("success").and_then(Value::as_bool) == Some(true);
+        let body = if ok {
+            msg.get("body").cloned().unwrap_or(Value::Null)
+        } else {
+            Value::Null
+        };
+        Incoming::Answer(id, body)
+    }
+
+    fn reply(&self, _id: &Value, _result: Value) -> Value {
+        Value::Null
+    }
 }
 
 type Later<T> = Box<dyn FnOnce() -> Result<T, String>>;
@@ -90,37 +97,15 @@ struct Hint {
 /// The two servers, through one interface; positions and results as LSP.
 enum Server {
     Lsp {
-        rpc: Rpc,
-        versions: HashMap<String, i64>,
+        lsp: LspServer,
     },
     TsServer {
         rpc: Rpc,
+        decl: ServerDecl,
         open: HashSet<PathBuf>,
         shown: HashMap<PathBuf, String>,
         root: PathBuf,
     },
-}
-
-fn language_id(file: &Path) -> &'static str {
-    let f = file.to_string_lossy();
-    let ts = [".ts", ".tsx", ".mts", ".cts"]
-        .iter()
-        .any(|e| f.ends_with(e));
-    match (ts, f.ends_with('x')) {
-        (true, true) => "typescriptreact",
-        (true, false) => "typescript",
-        (false, true) => "javascriptreact",
-        (false, false) => "javascript",
-    }
-}
-
-fn script_kind(file: &Path) -> &'static str {
-    match language_id(file) {
-        "typescript" => "TS",
-        "typescriptreact" => "TSX",
-        "javascript" => "JS",
-        _ => "JSX",
-    }
 }
 
 fn ts_pos(p: &Value) -> Pos {
@@ -137,134 +122,53 @@ fn file_uri(f: &str) -> String {
 impl Server {
     fn start(
         root: &Path,
-        ts: &ProjectTs,
-        cfg: &TypeScriptConfig,
+        cfg: &ServerConfig,
         log: &Option<PathBuf>,
     ) -> Result<(Server, String), String> {
-        if ts.major >= 7 {
-            let mut cmd = match native_tsc(ts) {
-                Some(exe) => Command::new(exe),
-                None => {
-                    let rt = cfg.js_runtime.clone().ok_or_else(|| {
-                        format!(
-                            "TypeScript {}'s native compiler is not installed and no JavaScript runtime is configured",
-                            ts.version
-                        )
-                    })?;
-                    let mut c = Command::new(rt);
-                    c.arg(ts.dir.join("bin/tsc"));
-                    c
-                }
-            };
-            cmd.args(["--lsp", "--stdio"]).current_dir(root);
-            let handler: Handler = Box::new(|method, params| {
-                let items = params.get("items").and_then(Value::as_array);
-                match items {
-                    Some(items) if method == "workspace/configuration" => Value::Array(
-                        items
-                            .iter()
-                            .map(|i| match i.get("section").and_then(Value::as_str) {
-                                Some("js/ts" | "typescript") => {
-                                    json!({"inlayHints": {"parameterTypes": {"enabled": true}}})
-                                }
-                                _ => Value::Null,
-                            })
-                            .collect(),
-                    ),
-                    Some(items) => Value::Array(vec![Value::Null; items.len()]),
-                    None => Value::Null,
-                }
-            });
-            let rpc = Rpc::spawn(cmd, Framing::Lsp, log_stdio(log), Some(handler))?;
-            let root_uri = uri(root);
-            let info = rpc
-                .request(
-                    "initialize",
-                    json!({
-                        "processId": std::process::id(),
-                        "rootUri": root_uri,
-                        "workspaceFolders": [{"uri": root_uri, "name": "root"}],
-                        "capabilities": {
-                            "general": {"positionEncodings": ["utf-16"]},
-                            "textDocument": {"typeDefinition": {"linkSupport": true}, "definition": {"linkSupport": true}, "inlayHint": {}, "diagnostic": {}, "hover": {"contentFormat": ["markdown"]}},
-                            "workspace": {"configuration": true, "workspaceFolders": true},
-                        },
-                    }),
-                )
-                .wait()
-                .map_err(|e| format!("tsc --lsp did not start: {e}"))?;
-            rpc.notify("initialized", json!({}));
-            let name = format!(
-                "{} {}",
-                info["serverInfo"]["name"].as_str().unwrap_or("tsc"),
-                info["serverInfo"]["version"].as_str().unwrap_or("")
-            );
-            Ok((
-                Server::Lsp {
-                    rpc,
-                    versions: HashMap::new(),
-                },
-                name.trim().to_owned(),
-            ))
-        } else {
-            let rt = cfg.js_runtime.clone().ok_or_else(|| {
-                format!(
-                    "TypeScript {} needs a JavaScript runtime for tsserver, and none is configured",
-                    ts.version
-                )
-            })?;
-            let mut cmd = Command::new(rt);
-            cmd.arg(ts.dir.join("lib/tsserver.js"))
-                .args([
-                    "--disableAutomaticTypingAcquisition",
-                    "--suppressDiagnosticEvents",
-                ])
-                .current_dir(root);
-            let rpc = Rpc::spawn(cmd, Framing::TsServer, log_stdio(log), None)?;
-            rpc.request(
-                "configure",
-                json!({"preferences": {"includeInlayFunctionParameterTypeHints": true, "interactiveInlayHints": true}, "hostInfo": "forge"}),
-            )
-            .wait()
-            .map_err(|e| format!("tsserver did not start: {e}"))?;
-            Ok((
-                Server::TsServer {
-                    rpc,
-                    open: HashSet::new(),
-                    shown: HashMap::new(),
-                    root: root.to_path_buf(),
-                },
-                format!("tsserver {}", ts.version),
-            ))
+        let (decl, argv, package) = forge_engine::types::choose(root, cfg)?;
+        if decl.protocol == "lsp" {
+            let lsp = LspServer::start(root, decl, &argv, &Value::Null, log)?;
+            let name = lsp.name();
+            return Ok((Server::Lsp { lsp }, name));
         }
+        let (program, args) = argv.split_first().expect("a command");
+        let mut cmd = Command::new(program);
+        cmd.args(args).current_dir(root);
+        let rpc = Rpc::spawn(
+            cmd,
+            Arc::new(TsServerProtocol),
+            forge_engine::log_stdio(log),
+            None,
+        )?;
+        rpc.request("configure", decl.configure.clone())
+            .wait()
+            .map_err(|e| format!("{} did not start: {e}", decl.name))?;
+        let version = package.map(|p| p.version).unwrap_or_default();
+        Ok((
+            Server::TsServer {
+                rpc,
+                decl: decl.clone(),
+                open: HashSet::new(),
+                shown: HashMap::new(),
+                root: root.to_path_buf(),
+            },
+            format!("{} {version}", decl.name),
+        ))
     }
 
     fn rpc(&self) -> &Rpc {
         match self {
-            Server::Lsp { rpc, .. } | Server::TsServer { rpc, .. } => rpc,
+            Server::Lsp { lsp } => &lsp.rpc,
+            Server::TsServer { rpc, .. } => rpc,
         }
     }
 
     fn show(&mut self, file: &Path, text: &str) {
         match self {
-            Server::Lsp { rpc, versions } => {
-                let u = uri(file);
-                let v = versions.get(&u).copied().unwrap_or(0) + 1;
-                versions.insert(u.clone(), v);
-                if v == 1 {
-                    rpc.notify(
-                        "textDocument/didOpen",
-                        json!({"textDocument": {"uri": u, "languageId": language_id(file), "version": v, "text": text}}),
-                    );
-                } else {
-                    rpc.notify(
-                        "textDocument/didChange",
-                        json!({"textDocument": {"uri": u, "version": v}, "contentChanges": [{"text": text}]}),
-                    );
-                }
-            }
+            Server::Lsp { lsp } => lsp.show(file, text),
             Server::TsServer {
                 rpc,
+                decl,
                 open,
                 shown,
                 root,
@@ -273,7 +177,7 @@ impl Server {
                 if open.insert(file.to_path_buf()) {
                     rpc.notify(
                         "open",
-                        json!({"file": f, "fileContent": text, "scriptKindName": script_kind(file), "projectRootPath": root}),
+                        json!({"file": f, "fileContent": text, "scriptKindName": decl.language_id(file), "projectRootPath": root}),
                     );
                 } else {
                     // only the span that differs: tsserver reparses less
@@ -316,20 +220,14 @@ impl Server {
 
     fn is_open(&self, file: &Path) -> bool {
         match self {
-            Server::Lsp { versions, .. } => versions.contains_key(&uri(file)),
+            Server::Lsp { lsp } => lsp.is_open(file),
             Server::TsServer { open, .. } => open.contains(file),
         }
     }
 
     fn changed_unopened(&self, file: &Path) {
         match self {
-            Server::Lsp { rpc, .. } => {
-                let kind = if file.exists() { 2 } else { 3 };
-                rpc.notify(
-                    "workspace/didChangeWatchedFiles",
-                    json!({"changes": [{"uri": uri(file), "type": kind}]}),
-                );
-            }
+            Server::Lsp { lsp } => lsp.changed_unopened(file),
             Server::TsServer { rpc, root, .. } => {
                 // a file the server reads from disk: opening and closing it makes it read it again
                 if file.exists() {
@@ -343,7 +241,8 @@ impl Server {
 
     fn locations(&self, method: &str, file: &Path, pos: Pos) -> Later<Vec<Loc>> {
         match self {
-            Server::Lsp { rpc, .. } => {
+            Server::Lsp { lsp } => {
+                let rpc = &lsp.rpc;
                 let p = rpc.request(
                     &format!("textDocument/{method}"),
                     json!({"textDocument": {"uri": uri(file)}, "position": pos.json()}),
@@ -393,18 +292,15 @@ impl Server {
         self.locations("definition", file, pos)
     }
 
-    fn lsp_diagnostics(rpc: &Rpc, file: &Path) -> Pending {
-        rpc.request(
-            "textDocument/diagnostic",
-            json!({"textDocument": {"uri": uri(file)}}),
-        )
+    fn lsp_diagnostics(lsp: &LspServer, file: &Path) -> Pending {
+        lsp.diagnostics(file)
     }
 
     /// The positions of the file's syntax errors (TypeScript's diagnostics 1000–1999).
     fn syntax_errors(&self, file: &Path) -> Result<Vec<Pos>, String> {
         match self {
-            Server::Lsp { rpc, .. } => {
-                let r = Self::lsp_diagnostics(rpc, file).wait()?;
+            Server::Lsp { lsp } => {
+                let r = Self::lsp_diagnostics(lsp, file).wait()?;
                 Ok(as_array(&r["items"])
                     .iter()
                     .filter(|d| {
@@ -426,7 +322,8 @@ impl Server {
 
     fn inlay_hints(&self, file: &Path, start: Pos, end: Pos) -> Result<Vec<Hint>, String> {
         match self {
-            Server::Lsp { rpc, .. } => {
+            Server::Lsp { lsp } => {
+                let rpc = &lsp.rpc;
                 let r = rpc
                     .request(
                         "textDocument/inlayHint",
@@ -496,8 +393,8 @@ impl Server {
 
     fn deprecated_ranges(&self, file: &Path) -> Result<Vec<(Pos, Pos)>, String> {
         match self {
-            Server::Lsp { rpc, .. } => {
-                let r = Self::lsp_diagnostics(rpc, file).wait()?;
+            Server::Lsp { lsp } => {
+                let r = Self::lsp_diagnostics(lsp, file).wait()?;
                 Ok(as_array(&r["items"])
                     .iter()
                     .filter(|d| {
@@ -533,7 +430,8 @@ impl Server {
 
     fn deprecated_at(&self, file: &Path, pos: Pos) -> Result<bool, String> {
         match self {
-            Server::Lsp { rpc, .. } => {
+            Server::Lsp { lsp } => {
+                let rpc = &lsp.rpc;
                 let r = rpc
                     .request(
                         "textDocument/hover",
@@ -589,8 +487,8 @@ impl Server {
     /// The errors and warnings of what the server has for `file`.
     fn diagnostics(&self, file: &Path, rel: &str) -> Result<Vec<Diagnostic>, String> {
         match self {
-            Server::Lsp { rpc, .. } => {
-                let r = Self::lsp_diagnostics(rpc, file).wait()?;
+            Server::Lsp { lsp } => {
+                let r = Self::lsp_diagnostics(lsp, file).wait()?;
                 Ok(as_array(&r["items"])
                     .iter()
                     .filter(|d| d["severity"].as_u64().is_none_or(|s| s <= 2))
@@ -639,12 +537,12 @@ fn key(d: &Diagnostic) -> (String, Option<String>, String) {
     (d.path.clone(), d.code.clone(), d.message.clone())
 }
 
-pub(crate) struct TypeScript {
+struct TypeScript {
     root: PathBuf,
     server: Server,
     texts: HashMap<PathBuf, String>,
     cache: HashMap<Loc, Vec<Decl>>,
-    pub name: String,
+    name: String,
 }
 
 type Item = (usize, String, usize, usize);
@@ -652,12 +550,11 @@ type Item = (usize, String, usize, usize);
 impl TypeScript {
     pub fn start(
         root: &Path,
-        cfg: &TypeScriptConfig,
+        cfg: &ServerConfig,
         log: &Option<PathBuf>,
     ) -> Result<TypeScript, String> {
         let root = std::fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
-        let ts = project_typescript(&root)?;
-        let (server, name) = Server::start(&root, &ts, cfg, log)?;
+        let (server, name) = Server::start(&root, cfg, log)?;
         Ok(TypeScript {
             root,
             server,
@@ -1248,7 +1145,7 @@ impl TypeScript {
     pub fn diagnose(
         &mut self,
         files: &[DiagFile],
-    ) -> Result<Vec<crate::diag::FileDiagnostics>, String> {
+    ) -> Result<Vec<forge_engine::FileDiagnostics>, String> {
         let mut out = Vec::new();
         for f in files {
             let path = self.root.join(&f.path);
@@ -1268,5 +1165,46 @@ impl TypeScript {
             out.push((self.server.diagnostics(&path, &f.path)?, base));
         }
         Ok(out)
+    }
+}
+
+impl TypesServer for TypeScript {
+    fn name(&self) -> String {
+        self.name.clone()
+    }
+
+    fn alive(&self) -> bool {
+        TypeScript::alive(self)
+    }
+
+    fn stop(&mut self) {
+        TypeScript::stop(self);
+    }
+
+    fn changed(&mut self, path: &Path) {
+        TypeScript::changed(self, path);
+    }
+
+    fn answer(&mut self, matches: &[Match]) -> Result<Vec<Verdict>, String> {
+        TypeScript::answer(self, matches)
+    }
+
+    fn diagnose(
+        &mut self,
+        files: &[DiagFile],
+    ) -> Result<Vec<forge_engine::FileDiagnostics>, String> {
+        TypeScript::diagnose(self, files)
+    }
+
+    fn check_change(&mut self, files: &[DiagFile]) -> Result<Vec<Diagnostic>, String> {
+        TypeScript::check_change(self, files)
+    }
+
+    fn preload_files(&self) -> Vec<PathBuf> {
+        TypeScript::preload_files(self)
+    }
+
+    fn warm(&mut self, file: &Path) {
+        TypeScript::warm(self, file);
     }
 }

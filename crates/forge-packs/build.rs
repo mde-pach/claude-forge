@@ -149,7 +149,18 @@ fn adapters(packs: &Path, all: &[PathBuf]) {
         let run_by = top_level_list(&text, "run_by", f);
         let adapted = text.lines().any(|l| l == "ranges:");
         let audit = text.lines().any(|l| l == "audit:");
-        let types_engine = top_level(&text, "types_engine", f);
+        // its `types_engine` as JSON, and the engine it serves
+        let (types_engine, types) = if text.lines().any(|l| l == "types_engine:") {
+            let doc = yaml::parse_strict(&text).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
+            let t = &doc.value["types_engine"];
+            let engine = t["engine"]
+                .as_str()
+                .unwrap_or_else(|| panic!("{}: types_engine: engine is a string", f.display()))
+                .to_string();
+            (Some(engine), Some(t.to_string()))
+        } else {
+            (None, None)
+        };
         let own_config = text
             .lines()
             .any(|l| l.strip_prefix("own_config:").is_some());
@@ -181,7 +192,7 @@ fn adapters(packs: &Path, all: &[PathBuf]) {
             (None, None)
         };
         src.push_str(&format!(
-            "    BuiltinAdapter {{ tool: {tool:?}, path: {rel:?}, direct: {direct:?}, runner: {runner:?}, named: {named:?}, run_by: &{run_by:?}, adapted: {adapted}, audit: {audit}, types_engine: {types_engine:?}, own_config: {own_config}, session_path: {session_path}, pick: {pick}, is_tool: {is_tool}, diagnostics: {diagnostics:?}, mcp_server: {mcp_server:?}, mcp: {mcp:?} }},\n"
+            "    BuiltinAdapter {{ tool: {tool:?}, path: {rel:?}, direct: {direct:?}, runner: {runner:?}, named: {named:?}, run_by: &{run_by:?}, adapted: {adapted}, audit: {audit}, types_engine: {types_engine:?}, types: {types:?}, own_config: {own_config}, session_path: {session_path}, pick: {pick}, is_tool: {is_tool}, diagnostics: {diagnostics:?}, mcp_server: {mcp_server:?}, mcp: {mcp:?} }},\n"
         ));
     }
     src.push_str("];\n");
@@ -690,10 +701,12 @@ const CODE_KINDS: &[(&str, &str)] = &[
     ("forms", "for_each_form"),
     ("locks", "for_each_lock_reader"),
     ("prepare", "for_each_prepare"),
+    ("types", "for_each_types_code"),
+    ("modules", "for_each_modules"),
 ];
 
 /// `$OUT_DIR/ecosystem_code.rs`: `BUILTIN_CODE`, the code the built-in packs' ecosystems declare
-/// (`ecosystems.<id>.code: {forms, locks, prepare}`, by name), and one macro per kind
+/// (`ecosystems.<id>.code: {forms, locks, prepare, types, modules}`, by name), and one macro per kind
 /// (`for_each_form!` …) handing a macro of `forge-ecosystems` each one's name, its function's
 /// name and its pack's module path (`python` → `python`), from which that crate builds its
 /// registry: a declaration without its function does not compile. Checked here: names are unique
@@ -733,7 +746,7 @@ fn ecosystem_code(packs: &Path, all: &[PathBuf]) {
             for (kind, names) in code {
                 let Some(k) = CODE_KINDS.iter().position(|(n, _)| n == kind) else {
                     panic!(
-                        "{}: {eco}: code has no kind {kind} (kinds: forms, locks, prepare)",
+                        "{}: {eco}: code has no kind {kind} (kinds: forms, locks, prepare, types, modules)",
                         f.display()
                     );
                 };

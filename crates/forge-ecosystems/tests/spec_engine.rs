@@ -10,15 +10,53 @@ use std::time::{Duration, Instant};
 
 use forge_core::NoteKind;
 use forge_engine::{
-    Client, EngineConfig, EngineError, Lang, Match, PythonConfig, TypeScriptConfig, Verdict,
-    ensure, judge, serve, socket_addr,
+    Client, EngineConfig, EngineError, Lang, Match, Verdict, ensure, judge, serve, socket_addr,
 };
+
+/// Python's server as the checker configures it: the built-in section, ty's command, its settings.
+fn python_server(
+    ty: Vec<String>,
+    settings: serde_json::Value,
+) -> forge_engine::types::ServerConfig {
+    forge_engine::types::ServerConfig {
+        section: forge_packs::types_engine::builtin("python").unwrap().1,
+        command: ty,
+        runtime: None,
+        package: None,
+        settings,
+    }
+}
+
+/// TypeScript's: the built-in section, the npm ecosystem's installed package, a runtime.
+#[allow(dead_code)]
+fn typescript_server(runtime: Option<std::path::PathBuf>) -> forge_engine::types::ServerConfig {
+    forge_engine::types::ServerConfig {
+        section: forge_packs::types_engine::builtin("typescript").unwrap().1,
+        command: Vec::new(),
+        runtime,
+        package: Some(forge_engine::types::PackageLayout {
+            dir: "node_modules".into(),
+            manifest: "package.json".into(),
+            version: "version".into(),
+        }),
+        settings: serde_json::Value::Null,
+    }
+}
+
+fn py() -> Lang {
+    Lang::new("python")
+}
+
+#[allow(dead_code)]
+fn ts() -> Lang {
+    Lang::new("typescript")
+}
 
 fn up(config: &EngineConfig) -> Client {
     let c = config.clone();
     ensure(config, None, Duration::from_secs(10), move || {
         std::thread::spawn(move || {
-            let _ = serve(c);
+            let _ = serve(c, forge_ecosystems::types_code);
         });
         Ok(())
     })
@@ -45,10 +83,10 @@ fn a_match(rule: &str) -> Match {
 
 fn broken_python(dir: &Path, sock: &str) -> EngineConfig {
     let mut config = EngineConfig::new(dir, dir.join(sock));
-    config.python = Some(PythonConfig {
-        ty: vec!["/nonexistent/ty".into()],
-        ..PythonConfig::default()
-    });
+    config.servers.insert(
+        py(),
+        python_server(vec!["/nonexistent/ty".into()], serde_json::Value::Null),
+    );
     // what the checker gives it: the role `type-environment`, Forge's defaults
     config.restart =
         forge_packs::roles::default_patterns(forge_packs::roles::builtin(), "type-environment");
@@ -59,11 +97,11 @@ fn broken_python(dir: &Path, sock: &str) -> EngineConfig {
 fn a_dependency_file_change_restarts_the_servers_and_a_source_change_does_not() {
     let dir = tempfile::tempdir().unwrap();
     let client = up(&broken_python(dir.path(), "r.sock"));
-    assert!(client.types(Lang::Python, &[a_match("p/x")]).is_err());
-    assert!(client.ping().unwrap().failed.contains_key(&Lang::Python));
+    assert!(client.types(&py(), &[a_match("p/x")]).is_err());
+    assert!(client.ping().unwrap().failed.contains_key(&py()));
     client.changed(&["src/app.py".into()]).unwrap();
     assert!(
-        client.ping().unwrap().failed.contains_key(&Lang::Python),
+        client.ping().unwrap().failed.contains_key(&py()),
         "a source file keeps the servers"
     );
     for dep in [
@@ -81,7 +119,7 @@ fn a_dependency_file_change_restarts_the_servers_and_a_source_change_does_not() 
         "yarn.lock",
         "packages/a/tsconfig.build.json",
     ] {
-        assert!(client.types(Lang::Python, &[a_match("p/x")]).is_err());
+        assert!(client.types(&py(), &[a_match("p/x")]).is_err());
         client.changed(&[dep.into()]).unwrap();
         assert!(
             client.ping().unwrap().failed.is_empty(),
@@ -97,9 +135,9 @@ fn the_restart_files_are_the_configurations() {
     let mut config = broken_python(dir.path(), "x.sock");
     config.restart = vec!["**/deps.txt".into()];
     let client = up(&config);
-    assert!(client.types(Lang::Python, &[a_match("p/x")]).is_err());
+    assert!(client.types(&py(), &[a_match("p/x")]).is_err());
     client.changed(&["uv.lock".into()]).unwrap();
-    assert!(client.ping().unwrap().failed.contains_key(&Lang::Python));
+    assert!(client.ping().unwrap().failed.contains_key(&py()));
     client.changed(&["sub/deps.txt".into()]).unwrap();
     assert!(client.ping().unwrap().failed.is_empty());
     client.stop().unwrap();
@@ -110,7 +148,7 @@ fn one_daemon_per_socket() {
     let dir = tempfile::tempdir().unwrap();
     let config = EngineConfig::new(dir.path(), dir.path().join("o.sock"));
     let client = up(&config);
-    let e = serve(config.clone()).unwrap_err();
+    let e = serve(config.clone(), forge_ecosystems::types_code).unwrap_err();
     assert!(e.contains("already answers"), "{e}");
     // concurrent starters start one daemon
     client.stop().unwrap();
@@ -124,7 +162,7 @@ fn one_daemon_per_socket() {
                 ensure(&config, Some("s"), Duration::from_secs(10), move || {
                     starts.fetch_add(1, Ordering::SeqCst);
                     std::thread::spawn(move || {
-                        let _ = serve(c);
+                        let _ = serve(c, forge_ecosystems::types_code);
                     });
                     Ok(())
                 })
@@ -177,13 +215,10 @@ fn json_lines_several_requests_per_connection() {
 fn a_project_without_its_typescript_is_unchecked_never_passed() {
     let dir = tempfile::tempdir().unwrap();
     let mut config = EngineConfig::new(dir.path(), dir.path().join("t.sock"));
-    config.typescript = Some(TypeScriptConfig {
-        js_runtime: None,
-        preload: true,
-    });
+    config.servers.insert(ts(), typescript_server(None));
     let client = up(&config);
     let m = a_match("typescript/x");
-    let answer = client.types(Lang::Typescript, std::slice::from_ref(&m));
+    let answer = client.types(&ts(), std::slice::from_ref(&m));
     let Err(EngineError::Failed(why)) = &answer else {
         panic!("{answer:?}")
     };
@@ -191,7 +226,7 @@ fn a_project_without_its_typescript_is_unchecked_never_passed() {
         why.contains("the project has no typescript package"),
         "{why}"
     );
-    let (keep, notes) = judge(Lang::Typescript, &[m], &answer, false);
+    let (keep, notes) = judge(&ts(), &[m], &answer, false);
     assert_eq!(keep, [false]);
     assert_eq!(notes[0].kind, NoteKind::ForgeFailure);
     assert_eq!(notes[0].rule.as_deref(), Some("typescript/x"));
@@ -217,7 +252,7 @@ fn judge_drops_what_it_cannot_confirm_and_says_so() {
                 .into(),
         },
     ]);
-    let (keep, notes) = judge(Lang::Python, &ms, &ok, false);
+    let (keep, notes) = judge(&py(), &ms, &ok, false);
     assert_eq!(keep, [true, false]);
     assert_eq!(notes.len(), 1);
     assert_eq!(notes[0].kind, NoteKind::NotEnforced);
@@ -228,13 +263,13 @@ fn judge_drops_what_it_cannot_confirm_and_says_so() {
             .starts_with("not checked: a.py:3: $X is bound to")
     );
     // still loading: silent after an edit, a note at Stop (one per rule)
-    let (keep, notes) = judge(Lang::Python, &ms, &Err(EngineError::Loading), true);
+    let (keep, notes) = judge(&py(), &ms, &Err(EngineError::Loading), true);
     assert_eq!((keep, notes.len()), (vec![false, false], 0));
-    let (_, notes) = judge(Lang::Python, &ms, &Err(EngineError::Loading), false);
+    let (_, notes) = judge(&py(), &ms, &Err(EngineError::Loading), false);
     assert_eq!(notes.len(), 2);
     assert!(notes.iter().all(|n| n.kind == NoteKind::ForgeFailure));
     // an answer of the wrong length is a failure, not a pass
-    let (keep, notes) = judge(Lang::Python, &ms, &Ok(vec![Verdict::Holds]), false);
+    let (keep, notes) = judge(&py(), &ms, &Ok(vec![Verdict::Holds]), false);
     assert_eq!(keep, [false, false]);
     assert!(notes[0].text.contains("incomplete answer"));
 }
