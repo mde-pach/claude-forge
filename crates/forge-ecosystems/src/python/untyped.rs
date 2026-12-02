@@ -30,10 +30,7 @@ fn get<'v>(m: &'v Map<String, Value>, k: &str) -> Option<&'v Value> {
     m.get(k).filter(|v| !v.is_null())
 }
 
-fn parse_toml(text: &str) -> Result<Value, String> {
-    let v: toml::Value = toml::from_str(text).map_err(|e| e.message().to_owned())?;
-    serde_json::to_value(v).map_err(|e| e.to_string())
-}
+use forge_packs::formats::parse_toml;
 
 /// A compiled extension module's file name: `<name>.<tag>.so`, `<name>.pyd` …
 static EXTENSION_MODULE: LazyLock<Regex> = LazyLock::new(|| {

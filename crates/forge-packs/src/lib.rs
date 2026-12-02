@@ -34,6 +34,7 @@ pub mod ecosystem;
 mod error;
 pub mod extension;
 pub mod files;
+pub mod formats;
 pub mod glob;
 pub mod jsonc;
 pub mod keys;

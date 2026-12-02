@@ -816,6 +816,7 @@ dependencies = [
  "nodejs-semver",
  "regex",
  "rmp-serde",
+ "saphyr",
  "saphyr-parser",
  "schemars",
  "serde",
@@ -823,6 +824,7 @@ dependencies = [
  "sha2",
  "tempfile",
  "thiserror",
+ "toml",
 ]
 
 [[package]]

@@ -271,35 +271,7 @@ fn read_source(inputs: &RoleInputs, s: &RoleSource) -> Option<Doc> {
 
 /// A YAML document (its first) as a JSON value; None when it does not parse.
 fn parse_yaml(text: &str) -> Option<Value> {
-    use saphyr::{LoadableYamlNode, ScalarOwned, YamlOwned};
-    fn json(y: YamlOwned) -> Value {
-        match y {
-            YamlOwned::Value(ScalarOwned::Boolean(b)) => Value::Bool(b),
-            YamlOwned::Value(ScalarOwned::Integer(i)) => Value::from(i),
-            YamlOwned::Value(ScalarOwned::FloatingPoint(f)) => {
-                serde_json::Number::from_f64(f.into_inner()).map_or(Value::Null, Value::Number)
-            }
-            YamlOwned::Value(ScalarOwned::String(s)) | YamlOwned::Representation(s, _, _) => {
-                Value::String(s)
-            }
-            YamlOwned::Sequence(s) => Value::Array(s.into_iter().map(json).collect()),
-            YamlOwned::Mapping(m) => Value::Object(
-                m.into_iter()
-                    .map(|(k, v)| {
-                        let key = match json(k) {
-                            Value::String(s) => s,
-                            other => other.to_string(),
-                        };
-                        (key, json(v))
-                    })
-                    .collect(),
-            ),
-            YamlOwned::Tagged(_, inner) => json(*inner),
-            _ => Value::Null,
-        }
-    }
-    let docs = YamlOwned::load_from_str(text).ok()?;
-    Some(docs.into_iter().next().map_or(Value::Null, json))
+    forge_packs::formats::parse_yaml(text).ok()
 }
 
 /// A value as read: absent, or its items (`read` whether it was read non-empty, before its

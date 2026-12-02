@@ -241,40 +241,7 @@ fn merged(service: &Value) -> serde_json::Map<String, Value> {
 }
 
 /// YAML with anchors and aliases resolved (compose files use them), as a JSON value.
-fn parse_yaml(text: &str) -> Result<Value, String> {
-    use saphyr::{LoadableYamlNode, YamlOwned};
-    fn json(y: YamlOwned) -> Value {
-        use saphyr::ScalarOwned;
-        match y {
-            YamlOwned::Value(s) => match s {
-                ScalarOwned::Null => Value::Null,
-                ScalarOwned::Boolean(b) => Value::Bool(b),
-                ScalarOwned::Integer(i) => Value::from(i),
-                ScalarOwned::FloatingPoint(f) => {
-                    serde_json::Number::from_f64(f.into_inner()).map_or(Value::Null, Value::Number)
-                }
-                ScalarOwned::String(s) => Value::String(s),
-            },
-            YamlOwned::Sequence(s) => Value::Array(s.into_iter().map(json).collect()),
-            YamlOwned::Mapping(m) => Value::Object(
-                m.into_iter()
-                    .map(|(k, v)| {
-                        let key = match json(k) {
-                            Value::String(s) => s,
-                            other => other.to_string(),
-                        };
-                        (key, json(v))
-                    })
-                    .collect(),
-            ),
-            YamlOwned::Tagged(_, inner) => json(*inner),
-            YamlOwned::Representation(s, _, _) => Value::String(s),
-            _ => Value::Null,
-        }
-    }
-    let docs = YamlOwned::load_from_str(text).map_err(|e| e.to_string())?;
-    Ok(docs.into_iter().next().map_or(Value::Null, json))
-}
+use forge_packs::formats::parse_yaml;
 
 /// Whether a dependency name is one of the language's Testcontainers packages (`@scope/*`: a
 /// package of that scope).

@@ -89,7 +89,7 @@ pub fn parse_format(format: Format, text: &str) -> Result<Value, String> {
 
 pub fn parse_format_as(format: Format, text: &str, strict: bool) -> Result<Value, String> {
     match format {
-        Format::Toml => parse_toml(text).map_err(|e| format!("not valid TOML: {}", e.message())),
+        Format::Toml => parse_toml(text).map_err(|e| format!("not valid TOML: {e}")),
         Format::Json if strict => {
             serde_json::from_str(text).map_err(|e| format!("not valid JSON: {e}"))
         }
@@ -151,24 +151,7 @@ pub fn read_toml(path: &Path) -> Option<Value> {
     parse_toml(&text).ok()
 }
 
-pub fn parse_toml(text: &str) -> Result<Value, toml::de::Error> {
-    let t: toml::Table = toml::from_str(text)?;
-    Ok(toml_to_json(toml::Value::Table(t)))
-}
-
-pub fn toml_to_json(v: toml::Value) -> Value {
-    match v {
-        toml::Value::String(s) => Value::String(s),
-        toml::Value::Integer(i) => Value::from(i),
-        toml::Value::Float(f) => Value::from(f),
-        toml::Value::Boolean(b) => Value::Bool(b),
-        toml::Value::Datetime(d) => Value::String(d.to_string()),
-        toml::Value::Array(a) => Value::Array(a.into_iter().map(toml_to_json).collect()),
-        toml::Value::Table(t) => {
-            Value::Object(t.into_iter().map(|(k, v)| (k, toml_to_json(v))).collect())
-        }
-    }
-}
+pub use forge_packs::formats::{parse_toml, toml_to_json};
 
 /// A JSON (or JSONC) file (`None` when missing or invalid).
 pub fn read_json(path: &Path) -> Option<Value> {
