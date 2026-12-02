@@ -3,11 +3,19 @@ title: Commit and CI
 description: The same checks in the pre-commit hook and in CI, through forge check.
 ---
 
-`claude-forge check` runs the active rules' checks outside a session. Its output is for people, notes included. Exit codes: 0 passed, 1 failed, 4 only advice was found, 2 a usage or configuration error; `--json` prints the result as JSON.
+`claude-forge check` runs the active rules' checks outside a session. Its output is for people, notes included. Exit codes: 0 passed, 1 failed, 4 only advice was found (0 with `--changed`, so advice never refuses a commit), 2 a usage or configuration error; `--json` prints the result as JSON.
 
 ## Pre-commit
 
 `forge apply` offers to run `claude-forge check --changed` before each commit. Without a hook manager it creates `.git/hooks/pre-commit`. With one (pre-commit, lefthook, Husky, or `core.hooksPath`), it adds the check to the manager's config as a block between `# forge: begin` and `# forge: end`, and leaves the rest of the file as it was; `forge remove` takes the block out. When the check is not installed, `forge apply` and `forge status` say that commits are not checked.
+
+In a commit (and in CI) Forge writes nothing to your files. A formatter or fixer that would rewrite a staged file (Biome's `check --write`, `prettier --write`, `ruff format`) has the file put back as it was, and the commit is refused with the command to run, for example:
+
+```
+typescript/format-lint src/x.ts This file is not as its formatter or fixer writes it: run `bun run --bun biome check --colors=off --write --no-errors-on-unmatched src/x.ts`, then add it and commit again.
+```
+
+The check reads the working tree, like every check, so stage what you ran it on. Advice (a lock file the commit adds that has known vulnerabilities) is printed and never refuses the commit: `--changed` exits 0 when advice is all there is.
 
 ## CI
 
