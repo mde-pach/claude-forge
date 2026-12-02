@@ -62,6 +62,8 @@ present: covered
 # subcommands do (install, run, launch a package), and yarn as the project's package manager.
 commands:
   yarn:
+    local: ["file:", "link:"]
+    environment_var: VIRTUAL_ENV
     options:
       dir: [--cwd]
       # yarn alone installs (alone): from the lock as it is with one of these

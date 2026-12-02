@@ -46,8 +46,9 @@ pub struct Install<'a> {
     pub elsewhere: bool,
 }
 
-fn is_local(a: &str) -> bool {
-    a.starts_with(['.', '/', '~']) || a.starts_with("file:") || a.starts_with("link:")
+/// A path, or an argument with one of the command's `local` prefixes (§9.7).
+fn is_local(a: &str, prefixes: &[String]) -> bool {
+    a.starts_with(['.', '/', '~']) || prefixes.iter().any(|p| a.starts_with(p.as_str()))
 }
 
 /// The command at position `p`, read with its grammar.
@@ -129,8 +130,9 @@ pub fn install_at<'a>(
             }
         }
     }
+    let prefixes = inst.call.cli.local.clone();
     for a in &args.positionals {
-        if is_local(a) {
+        if is_local(a, &prefixes) {
             inst.local = true;
         } else {
             inst.packages.push(a);
@@ -139,7 +141,8 @@ pub fn install_at<'a>(
     if other_environment(parsed, cmd, p, ctx) {
         inst.elsewhere = true;
     }
-    if let Some((_, v)) = cmd.assigns.iter().find(|(n, _)| n == "VIRTUAL_ENV")
+    if let Some(var) = inst.call.cli.environment_var.clone()
+        && let Some((_, v)) = cmd.assigns.iter().find(|(n, _)| *n == var)
         && !inside(ctx, &cmd.dir, v)
     {
         inst.elsewhere = true;

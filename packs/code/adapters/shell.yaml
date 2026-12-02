@@ -4,22 +4,39 @@
 # `+O` take an option's name. The long options other interpreters take inline programs with
 # (`--command`, `--eval`, `--print`) run nothing from stdin here either: a shell rejects them, or
 # (fish's `--command`) runs that text.
+#
+# `shell`: the text a shell runs, which the guard reads as a nested command line (`sh -c '…'`,
+# `-ec '…'`), and, with no script and no script file, what it reads on its input (a heredoc,
+# `echo … | sh`). su runs its user's shell (`su -c '…' user`: the user is no script file);
+# busybox runs its `sh` and `ash` applets.
 
 tool: "shell"
 commands:
   sh:
     stdin: {clusters: true, value: [-o, +o, -O, +O, --rcfile, --init-file], program: [-c, --command, --eval, --print], reads: [-s]}
+    shell: {script: -c}
   bash:
     stdin: {clusters: true, value: [-o, +o, -O, +O, --rcfile, --init-file], program: [-c, --command, --eval, --print], reads: [-s]}
+    shell: {script: -c}
   zsh:
     stdin: {clusters: true, value: [-o, +o, -O, +O, --rcfile, --init-file], program: [-c, --command, --eval, --print], reads: [-s]}
+    shell: {script: -c}
   dash:
     stdin: {clusters: true, value: [-o, +o, -O, +O, --rcfile, --init-file], program: [-c, --command, --eval, --print], reads: [-s]}
+    shell: {script: -c}
   ksh:
     stdin: {clusters: true, value: [-o, +o, -O, +O, --rcfile, --init-file], program: [-c, --command, --eval, --print], reads: [-s]}
+    shell: {script: -c}
   ash:
     stdin: {clusters: true, value: [-o, +o, -O, +O, --rcfile, --init-file], program: [-c, --command, --eval, --print], reads: [-s]}
+    shell: {script: -c}
   mksh:
     stdin: {clusters: true, value: [-o, +o, -O, +O, --rcfile, --init-file], program: [-c, --command, --eval, --print], reads: [-s]}
+    shell: {script: -c}
   fish:
     stdin: {clusters: true, value: [-o, +o, -O, +O, --rcfile, --init-file], program: [-c, --command, --eval, --print], reads: [-s]}
+    shell: {script: -c}
+  su:
+    shell: {script: -c, files: false}
+  busybox:
+    shell: {script: -c, applets: [sh, ash]}

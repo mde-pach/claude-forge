@@ -194,9 +194,11 @@ pub struct Exec {
     /// `create`: the initializer package.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub initializer: Option<Initializer>,
-    /// `create`: a `user/repo` is a template fetched from GitHub; a path, a local one.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub templates: bool,
+    /// `create`: a `user/repo` is a template fetched from this host (`GitHub`); a path, a local
+    /// one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1))]
+    pub templates: Option<String>,
 }
 
 /// A subcommand.
@@ -374,6 +376,45 @@ pub struct Cli {
     /// It is an interpreter that runs what it reads on stdin when given no program.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stdin: Option<Stdin>,
+    /// Prefixes of an argument naming a local package rather than one of a registry (`file:`,
+    /// `link:`); a path (`./x`, `/x`, `~/x`) always does.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub local: Vec<String>,
+    /// The environment variable naming the environment it installs into (`VIRTUAL_ENV`): set
+    /// on its command line to a path outside the repository, that environment is not the
+    /// project's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub environment_var: Option<String>,
+    /// It runs shell text the guard reads as a nested command line (§9.7).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shell: Option<Shell>,
+}
+
+fn yes() -> bool {
+    true
+}
+
+fn is_true(b: &bool) -> bool {
+    *b
+}
+
+/// A shell (§9.7): the value of `script` is shell text the guard parses as a nested command line
+/// (`sh -c '…'`, also in a cluster of short options: `-ec`); given neither that nor a script file
+/// (a positional word), it runs what it reads on its input (a heredoc, `echo … | sh`), which the
+/// guard parses too. Long options are skipped, `--` too.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Shell {
+    /// The short option whose value is the script (`-c`).
+    #[schemars(pattern(r"^-[A-Za-z]$"))]
+    pub script: String,
+    /// A positional word is its script file; `false`: an operand that is not (su's user).
+    #[serde(default = "yes", skip_serializing_if = "is_true")]
+    pub files: bool,
+    /// Its first word names the shell it runs (`busybox sh`): options are read after it, and
+    /// none after another word.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub applets: Vec<String>,
 }
 
 impl Cli {
@@ -404,7 +445,7 @@ impl Cli {
             }
             if exec
                 .as_ref()
-                .is_some_and(|e| e.initializer.is_some() || e.templates)
+                .is_some_and(|e| e.initializer.is_some() || e.templates.is_some())
                 && does != Some(Does::Create)
             {
                 return Err(format!(

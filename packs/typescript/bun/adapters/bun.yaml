@@ -79,6 +79,8 @@ run_by: ["forge_do redocly", "forge_do spectral", "forge_do lockfile-lint", "for
 # subcommands do (install, run, launch a package), and bun as the project's package manager.
 commands:
   bun:
+    local: ["file:", "link:"]
+    environment_var: VIRTUAL_ENV
     # given no script (`bun`, `bun run -`), it runs its program from stdin, as Node does
     stdin: {value: [-r, --require, --import, --loader, --env-file, --cwd, --preload], program: [-e, -p, --eval, --print, --command], before: [run]}
     options:
@@ -106,7 +108,7 @@ commands:
         does: create
         options:
           value: [-w, --workspace, --scope, --init-module]
-        exec: {installed: [{path: "node_modules/.bin/{name}"}, {path: "node_modules/{name}/package.json"}], scoped: true, paths: true, remote: "a version, URL or repository", templates: true, initializer: {name: "create-{name}", scope: "@{scope}/create", scoped: "@{scope}/create-{name}"}}
+        exec: {installed: [{path: "node_modules/.bin/{name}"}, {path: "node_modules/{name}/package.json"}], scoped: true, paths: true, remote: "a version, URL or repository", templates: GitHub, initializer: {name: "create-{name}", scope: "@{scope}/create", scoped: "@{scope}/create-{name}"}}
       - sub: [run, run-script]
         does: run
   bunx:

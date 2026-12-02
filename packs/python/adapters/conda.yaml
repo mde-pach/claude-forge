@@ -5,6 +5,8 @@
 tool: "conda"
 commands:
   conda:
+    local: ["file:", "link:"]
+    environment_var: VIRTUAL_ENV
     managed_by: python.pm
     subcommands:
       - sub: [install]
@@ -16,6 +18,8 @@ commands:
         options:
           value: [-n, --name, -p, --prefix, -e, --environment]
   mamba:
+    local: ["file:", "link:"]
+    environment_var: VIRTUAL_ENV
     managed_by: python.pm
     subcommands:
       - sub: [install]
@@ -27,6 +31,8 @@ commands:
         options:
           value: [-n, --name, -p, --prefix, -e, --environment]
   micromamba:
+    local: ["file:", "link:"]
+    environment_var: VIRTUAL_ENV
     managed_by: python.pm
     subcommands:
       - sub: [install]

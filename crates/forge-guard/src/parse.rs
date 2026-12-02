@@ -7,7 +7,8 @@
 //! `sudo`, `npx` and `cowsay`).
 //!
 //! What runs is followed: lists, pipelines, subshells, `$(…)`, backticks, `<(…)`, `if` /
-//! `while` / `for` / `case` bodies and function bodies; `sh|bash|zsh|dash|ksh -c '…'`, `su -c`,
+//! `while` / `for` / `case` bodies and function bodies; a shell's `-c '…'` (`sh`, `bash`, `su`, …: the
+//! commands' grammars' `shell`, §9.7),
 //! `eval`, `env -S`, each `find -exec|-execdir|-ok|-okdir … ;|+` and the command `xargs` runs;
 //! a shell fed a heredoc, a here-string or `cat`/`echo` through a pipe (`sh <<EOF`,
 //! `cat <<EOF | sh`) runs that text. Other heredoc bodies and quoted text are data: they stay
@@ -895,43 +896,6 @@ impl Walker {
                 }
                 "popd" => cd_to = Some(Dir::Unknown),
                 "eval" => nested_script = Some((join_texts(&words[e + 1..]), true)),
-                "sh" | "bash" | "zsh" | "dash" | "ksh" | "ash" | "busybox" | "su" => {
-                    let from = if b == "busybox" {
-                        if words
-                            .get(e + 1)
-                            .is_some_and(|w| w.text == "sh" || w.text == "ash")
-                        {
-                            e + 2
-                        } else {
-                            n
-                        }
-                    } else {
-                        e + 1
-                    };
-                    let mut script_file = false;
-                    let mut j = from;
-                    while j < n {
-                        let o = &words[j].text;
-                        if o.starts_with('-') && o.len() > 1 && !o.starts_with("--") {
-                            if o[1..].chars().all(|c| c.is_ascii_alphabetic()) && o.contains('c') {
-                                if let Some(s) = words.get(j + 1) {
-                                    nested_script = Some((s.text.clone(), false));
-                                }
-                                break;
-                            }
-                        } else if o == "--" {
-                        } else if !o.starts_with("--") {
-                            if b != "su" {
-                                script_file = true;
-                            }
-                            break;
-                        }
-                        j += 1;
-                    }
-                    if nested_script.is_none() && !script_file && from < n + 1 {
-                        shell_input = true;
-                    }
-                }
                 "find" => {
                     let mut j = e + 1;
                     while j < n {
@@ -951,7 +915,47 @@ impl Walker {
                         j += 1;
                     }
                 }
-                _ => {}
+                // a shell's script and input, as its grammar's `shell` says
+                _ => 'shell: {
+                    let Some(sh) = self.out.grammar.get(b).and_then(|c| c.shell.clone()) else {
+                        break 'shell;
+                    };
+                    let from = if sh.applets.is_empty() {
+                        e + 1
+                    } else if words
+                        .get(e + 1)
+                        .is_some_and(|w| sh.applets.contains(&w.text))
+                    {
+                        e + 2
+                    } else {
+                        n
+                    };
+                    let letter = sh.script.trim_start_matches('-');
+                    let mut script_file = false;
+                    let mut j = from;
+                    while j < n {
+                        let o = &words[j].text;
+                        if o.starts_with('-') && o.len() > 1 && !o.starts_with("--") {
+                            if o[1..].chars().all(|c| c.is_ascii_alphabetic()) && o.contains(letter)
+                            {
+                                if let Some(s) = words.get(j + 1) {
+                                    nested_script = Some((s.text.clone(), false));
+                                }
+                                break;
+                            }
+                        } else if o == "--" {
+                        } else if !o.starts_with("--") {
+                            if sh.files {
+                                script_file = true;
+                            }
+                            break;
+                        }
+                        j += 1;
+                    }
+                    if nested_script.is_none() && !script_file && from < n + 1 {
+                        shell_input = true;
+                    }
+                }
             }
         }
         // what a shell reads on its input: a heredoc, a here-string, or `cat`/`echo` piped in
@@ -1310,6 +1314,44 @@ mod tests {
         assert_eq!(p.commands[3].dir, Dir::Known("/h".into()));
         let p = cmds("cd \"$X\" && ls");
         assert_eq!(p.commands[1].dir, Dir::Unknown);
+    }
+
+    /// §9.7 `shell`: a shell's `-c` text, and with neither it nor a script file its input, are
+    /// nested command lines, as the `shell` adapter's grammar says (fish and mksh included).
+    #[test]
+    fn shells_run_their_script_and_input_as_grammar_says() {
+        let first_after = |line: &str| -> Vec<String> {
+            cmds(line)
+                .commands
+                .iter()
+                .skip(1)
+                .map(|c| c.words[0].text.clone())
+                .collect()
+        };
+        for sh in ["sh", "bash", "zsh", "dash", "ksh", "ash", "mksh", "fish"] {
+            assert_eq!(
+                first_after(&format!("{sh} -ec 'git push -f'")),
+                ["git"],
+                "{sh}"
+            );
+            assert_eq!(
+                first_after(&format!("{sh} script.sh")),
+                Vec::<String>::new(),
+                "{sh}"
+            );
+            assert_eq!(
+                first_after(&format!("{sh} <<'EOF'\nrm -rf x\nEOF")),
+                ["rm"],
+                "{sh}"
+            );
+        }
+        assert_eq!(first_after("su -c 'rm -rf x' bob"), ["rm"]);
+        assert_eq!(first_after("busybox sh -c 'rm -rf x'"), ["rm"]);
+        assert_eq!(
+            first_after("busybox ls -c 'rm -rf x'"),
+            Vec::<String>::new()
+        );
+        assert_eq!(first_after("python -c 'rm -rf x'"), Vec::<String>::new());
     }
 
     #[test]

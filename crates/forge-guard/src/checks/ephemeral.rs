@@ -11,7 +11,7 @@
 //! `late_options` up to `--` (`npm exec`). The command's options before its subcommand are
 //! skipped, its `dir` options move the directory (`npm --prefix`, `pnpm -C`). A `create` runs an
 //! `initializer` package (`create-<name>`, `@scope/create`, `@scope/create-x`), judged as the
-//! launcher would, or always fetched; with `templates`, a `user/repo` is a GitHub template. A
+//! launcher would, or always fetched; with `templates`, a `user/repo` is a template of that host (GitHub). A
 //! module launcher (`fetches`: `deno run`) is flagged on a module named with one of its prefixes
 //! (`npm:`, `jsr:`, a URL). A command name expanded at run time is flagged when the variable
 //! holds a launcher (`N=npx; $N cowsay`), or when its value is unknown and the command line names
@@ -313,15 +313,15 @@ impl Launch<'_, '_> {
             return;
         }
         let mut x = self.t(j).to_owned();
-        if exec.templates && x.starts_with(['.', '/', '~']) {
+        if exec.templates.is_some() && x.starts_with(['.', '/', '~']) {
             return;
         }
-        if exec.templates
+        if let Some(host) = &exec.templates
             && x.split_once('/')
                 .is_some_and(|(a, b)| bare_name(a) && bare_name(b))
         {
             self.out.push(Found::Remote(format!(
-                "{name} {x} fetches the template from GitHub and runs it"
+                "{name} {x} fetches the template from {host} and runs it"
             )));
             return;
         }
