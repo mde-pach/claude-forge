@@ -222,6 +222,17 @@
       },
       "description": "How an operation's output becomes a check's findings, by operation (§16.5).",
       "default": {}
+    },
+    "provision": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Provision"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Where Forge's pinned copy comes from (§17): a built-in adapter's only."
     }
   },
   "required": [
@@ -2090,6 +2101,252 @@
         "key"
       ],
       "description": "The tool reports on the whole project: which findings are the change's (§10.4). A finding\nin or about a file the change touched counts (unless `touched: false`); with `rerun`, the\nrun is repeated on the base copy (`base`) when a finding is in no touched file, and of the\nothers only those the base run did not have count, matched by their file and `key` (never\ntheir line), as many as there are more of them now. The findings are the change's: the\nchecker does not attribute them again."
+    },
+    "Provision": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The pinned version; default: the adapter's `pinned`, else its `fallback`.",
+          "default": null
+        },
+        "release": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReleaseSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A release download: an archive holding its executables, or the executable itself."
+        },
+        "package": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PackageSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A package installed by the pinned tool that `installs` its ecosystem."
+        },
+        "installs": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InstallsSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "It installs an ecosystem's packages, for the pinned tools that are such packages."
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Its executables Forge's PATH directory links to (§17.6): nothing else is there.",
+          "default": []
+        }
+      },
+      "description": "The section, as an adapter file writes it."
+    },
+    "ReleaseSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "The directory of the assets, `https://`, ending in `/`; `{version}` is the version."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The executables it keeps from the archive, the first the one it runs (default: the tool).",
+          "default": []
+        },
+        "assets": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/AssetSpec"
+          },
+          "description": "By platform key (`uname -s`-`uname -m`, `-musl` for a musl build)."
+        }
+      },
+      "required": [
+        "url",
+        "assets"
+      ]
+    },
+    "AssetSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "Its file name below `url` (`{version}` is the version): a `.tar.gz`, a `.zip` or the\nexecutable."
+        },
+        "sha256": {
+          "type": "string",
+          "description": "The file's sha256, lowercase hex, checked against the release's own checksums when pinned."
+        }
+      },
+      "required": [
+        "file",
+        "sha256"
+      ]
+    },
+    "PackageSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/Ecosystem"
+        },
+        "name": {
+          "type": "string",
+          "description": "The package's name in its registry."
+        },
+        "binary": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The executable it runs (default: the tool).",
+          "default": null
+        },
+        "sha256": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "When the package repackages an upstream binary: that binary's sha256 per platform,\nchecked once it is installed.",
+          "default": {}
+        }
+      },
+      "required": [
+        "from",
+        "name"
+      ]
+    },
+    "Ecosystem": {
+      "type": "string",
+      "enum": [
+        "pypi",
+        "npm"
+      ]
+    },
+    "InstallsSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ecosystem": {
+          "$ref": "#/$defs/Ecosystem"
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Its arguments, run from the tool's directory."
+        },
+        "env": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {}
+        },
+        "unset": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Environment variables taken away.",
+          "default": []
+        },
+        "manifest": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ManifestSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A file written into the tool's directory before it runs."
+        },
+        "bin": {
+          "type": "string",
+          "description": "The executable it leaves, below the tool's directory."
+        },
+        "launch": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The words of a launcher written as `bin/<binary>`, run in its place (a script its\nruntime runs); without them, `bin` is run itself.",
+          "default": []
+        },
+        "runtime": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RuntimeSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The runtime the packages run on, pinned with the tools (`forge.lock` names it)."
+        }
+      },
+      "required": [
+        "ecosystem",
+        "args",
+        "bin"
+      ],
+      "description": "How a pinned tool installs a package of its ecosystem into a tool directory. In its texts:\n`{dir}` the tool's directory, `{tools}` Forge's tools directory (the installers' shared\ncaches), `{name}` the tool, `{package}`, `{version}`, `{binary}` the package's, `{runtime}` the\nruntime's version, `{installer}` this tool's executable, `{bin}` the installed executable."
+    },
+    "ManifestSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "text"
+      ]
+    },
+    "RuntimeSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ]
     }
   }
 }

@@ -10,8 +10,8 @@ pub const SERVER: &str = "serena";
 /// The prefix of Serena's tools as Claude Code names them.
 pub const TOOL_PREFIX: &str = "mcp__serena__";
 
-/// The PyPI package and the catalog's tool name.
-pub const PACKAGE: &str = "serena-agent";
+/// The tool's name: its adapter's (`packs/code/adapters/serena.yaml`), whose `provision` pins
+/// its package and version.
 pub const TOOL: &str = "serena";
 
 /// Who provides a language's server. Both phases (Serena running its servers, and later Forge's
@@ -214,13 +214,14 @@ pub fn server_args(project: &str) -> Vec<String> {
 
 /// The `.mcp.json` entry's shell command: Forge's launcher where Forge is installed, else the
 /// same pinned Serena run by uv, with the same arguments on the project around the directory
-/// Claude Code started in (`version`: the pinned one).
-pub fn mcp_command(version: &str) -> String {
+/// Claude Code started in (`package`, `version`: the pinned ones; `python`: the Python Forge's uv
+/// installs its packages on).
+pub fn mcp_command(package: &str, version: &str, python: &str) -> String {
     let args = server_args(".")
         .join(" ")
         .replace("--project .", "--project-from-cwd");
     format!(
-        "command -v claude-forge >/dev/null 2>&1 && exec claude-forge mcp serena; exec uvx --python 3.12 --from {PACKAGE}=={version} serena {args}"
+        "command -v claude-forge >/dev/null 2>&1 && exec claude-forge mcp serena; exec uvx --python {python} --from {package}=={version} serena {args}"
     )
 }
 
@@ -311,7 +312,7 @@ mod tests {
     fn tool_names_and_the_launch_command() {
         assert_eq!(tool_of("mcp__serena__find_symbol"), Some("find_symbol"));
         assert!(
-            mcp_command("2.1.0")
+            mcp_command("serena-agent", "2.1.0", "3.12")
                 .contains("serena-agent==2.1.0 serena start-mcp-server --project-from-cwd")
         );
     }

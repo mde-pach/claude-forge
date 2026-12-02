@@ -1,0 +1,12 @@
+# TypeScript 7, the native compiler, whose own language server (`tsc --lsp --stdio`) serves a
+# TypeScript 7 project that has not installed its own (§17.8). Only where Forge's pinned copy
+# comes from.
+
+tool: "typescript-native"
+
+provision:
+  version: "7.0.2"
+  package:
+    from: npm
+    name: "typescript"
+    binary: "tsc"

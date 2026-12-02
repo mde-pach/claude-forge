@@ -187,10 +187,17 @@ pub fn apply(flags: &Flags, probe: &dyn ToolProbe) -> Result<u8, Error> {
     Ok(0)
 }
 
-/// Installs the tools the lock pins that this setup uses: uv (Forge's PATH directory for the
-/// agent) and the pinned tools the active checks and the types engine run. For the person.
+/// Installs the tools the lock pins that this setup uses: those with executables in Forge's
+/// PATH directory for the agent (uv), Serena, and the pinned tools the active checks and the
+/// types engine run. For the person.
 fn provision(ctx: &Ctx) {
-    let mut names = vec!["uv".to_string(), forge_core::serena::TOOL.to_string()];
+    let mut names: Vec<String> = forge_tools::Catalog::builtin()
+        .tools
+        .iter()
+        .filter(|t| !t.path.is_empty())
+        .map(|t| t.tool.to_string())
+        .collect();
+    names.push(forge_core::serena::TOOL.to_string());
     names.extend(forge_check::probe::pinned_tools(&ctx.plan));
     let report = crate::provisioning::ensure_tools(&names);
     let installed: Vec<String> = report

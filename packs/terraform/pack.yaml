@@ -16,5 +16,5 @@ extensions:
   - name: tflint
     description: "Forge's pinned tflint with Forge's config and the providers' pinned rulesets (plugin provisioning)."
     data: [tflint]
-    tools: [tflint]
+    tools: [tflint, tflint-ruleset-aws, tflint-ruleset-google, tflint-ruleset-azurerm]
     rules: [terraform/tflint]

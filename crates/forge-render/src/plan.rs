@@ -152,11 +152,11 @@ fn serena_setup(
             serena::GITIGNORE.to_string(),
         ),
     ]);
-    let version = forge_tools_pin(serena::TOOL);
+    let (package, version, python) = forge_tools_pin(serena::TOOL);
     // its tools load with the session, not on demand (Claude Code's tool search would hide them)
     let server = serde_json::json!({
         "command": "sh",
-        "args": ["-c", serena::mcp_command(&version)],
+        "args": ["-c", serena::mcp_command(&package, &version, &python)],
         "alwaysLoad": true,
     });
     let settings = vec![
@@ -189,12 +189,25 @@ fn serena_setup(
     (files, settings)
 }
 
-/// A tool's pin in Forge's catalog.
-fn forge_tools_pin(tool: &str) -> String {
-    forge_tools::Catalog::builtin()
-        .get(tool)
-        .map(|t| t.version.to_string())
-        .unwrap_or_default()
+/// A package tool's pin in Forge's catalog (its adapter's `provision`): its package, its version
+/// and the runtime its installer installs it on.
+fn forge_tools_pin(tool: &str) -> (String, String, String) {
+    let cat = forge_tools::Catalog::builtin();
+    let Some(t) = cat.get(tool) else {
+        return Default::default();
+    };
+    let forge_tools::Source::Package(p) = t.source else {
+        return (String::new(), t.version.to_string(), String::new());
+    };
+    let runtime = cat
+        .installer(p.ecosystem)
+        .and_then(|i| i.installs?.runtime)
+        .map_or("", |r| r.1);
+    (
+        p.name.to_string(),
+        t.version.to_string(),
+        runtime.to_string(),
+    )
 }
 
 /// The permission rule that lets the agent run `claude-forge use <name>` (§20.6).

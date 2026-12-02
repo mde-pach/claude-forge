@@ -11,50 +11,50 @@ Under the cache root (`$FORGE_HOME`, else `$XDG_CACHE_HOME/forge`, else `~/.cach
 | `bin/forge-<version>` | Forge binaries the launcher runs (§3, §18) |
 | `tools/<name>/<version>/` | one pinned tool (17.3) |
 | `tools/.uv-cache/`, `tools/.python/`, `tools/.bun-cache/` | uv's cache, uv's managed Pythons, Bun's cache, shared by the installs |
-| `path/` | only `uv` and `uvx`, symlinks to the pinned uv: the directory put on the agent's `PATH` (17.6) |
+| `path/` | only the pinned tools' `path` executables (`uv` and `uvx`, symlinks to the pinned uv): the directory put on the agent's `PATH` (17.6) |
 | `packs/` | the parsed pack cache |
 | `engine/<repo-id>.sock` | the types engine's socket (§15.3) |
 
-Version and tool names are checked before they become path components, so a value from a lock cannot escape its directory. `path/` holds nothing but `uv` and `uvx`: Forge removes any other entry, because everything there lands on the agent's `PATH`.
+Version and tool names are checked before they become path components, so a value from a lock cannot escape its directory. `path/` holds nothing but the pinned tools' `path` executables (`uv` and `uvx`): Forge removes any other entry, because everything there lands on the agent's `PATH`.
 
 ### 17.2 Pins
 
-One table in forge-tools (`catalog.rs`) pins every tool Forge provisions. A pin is the newest release older than 14 days when it was taken. One exception: condor (PyPI `cndr`, Python dead code) is pinned at 0.3.0 the day of its release, because Forge's owner publishes Condor and vouches for that release; its catalog entry says so. `forge apply` writes the whole table into `forge.lock`'s `[tools]`, plus `python = "3.12"`, the Python the uv-installed tools run on (uv installs it as a managed Python, so it never depends on the machine's). A tool adapter that names a `pinned` version (§16) names this table's version: a test checks they agree.
+Each tool Forge provisions is pinned by its built-in adapter's `provision` section (§16.2): its version, its download and each platform's sha256, or its package. `forge-packs`' `build.rs` indexes the sections into one static table, which forge-tools, a generic downloader and verifier, reads: no pack is parsed to find a tool, and no knowledge of a tool is in its code (uv's and Bun's install commands are their adapters' `installs`). forge-tools depends on forge-packs for it; forge-packs depends on neither forge-tools nor anything that does, as for the build-time indexes of the adapters and the extensions. Only the built-in packs' adapters are indexed: a local adapter with a `provision` section is refused when it loads (§16.2), so a repository cannot make Forge download and run a binary. A pin is the newest release older than 14 days when it was taken. One exception: condor (PyPI `cndr`, Python dead code) is pinned at 0.3.0 the day of its release, because Forge's owner publishes Condor and vouches for that release; its adapter says so. `forge apply` writes the whole table into `forge.lock`'s `[tools]`, plus the runtime an installer installs its packages on (uv's `runtime`: `python = "3.12"`, a uv-managed Python, so it never depends on the machine's) and the capability engine's model (`jev`, Forge's own, §20.3). An adapter's `pinned` or `fallback` is its own `provision`'s version: a test checks every pinned adapter has one and every pin is an adapter's.
 
 `forge status` compares the lock's pins with the running Forge's: `Tool pins: as this Forge pins them`, or `Tool pins (forge.lock, then this Forge's; forge apply rewrites them):` and one line per difference (`--json`: `tool_pins`).
 
 <!-- generated: tool pins (crates/forge-tools/tests/spec_pins.rs; FORGE_BLESS=1 rewrites it) -->
 | Tool | Version | From | Checked against |
 |---|---|---|---|
-| uv | 0.13.1 | release asset, `https://github.com/astral-sh/uv/releases/download/0.13.1/` | pinned sha256 per platform: `Linux-x86_64`, `Linux-aarch64`, `Darwin-arm64`, `Darwin-x86_64` |
-| bun | 1.4.3 | release asset, `https://github.com/oven-sh/bun/releases/download/bun-v1.4.3/` | pinned sha256 per platform: `Linux-x86_64`, `Linux-x86_64-musl`, `Linux-aarch64`, `Linux-aarch64-musl`, `Darwin-arm64`, `Darwin-x86_64` |
-| ty | 0.0.86 | PyPI `ty`, installed by Forge's uv | the version only |
-| serena | 2.1.0 | PyPI `serena-agent`, installed by Forge's uv | the version only |
-| ruff | 0.17.1 | PyPI `ruff`, installed by Forge's uv | the version only |
-| zizmor | 1.30.1 | PyPI `zizmor`, installed by Forge's uv | the version only |
-| condor | 0.3.0 | PyPI `cndr`, installed by Forge's uv | the version only |
-| hadolint | 2.15.1 | PyPI `hadolint-bin`, installed by Forge's uv | the upstream binary's sha256 per platform: `Linux-x86_64`, `Linux-aarch64`, `Darwin-arm64`, `Darwin-x86_64` |
-| squawk | 2.70.0 | PyPI `squawk-cli`, installed by Forge's uv | the version only |
-| ast-grep | 0.45.3 | PyPI `ast-grep-cli`, installed by Forge's uv | the version only |
-| typescript-language-server | 6.0.2 | npm `typescript-language-server`, installed by Forge's Bun | the version only |
-| typescript | 6.0.3 | npm `typescript`, installed by Forge's Bun | the version only |
-| typescript-native | 7.0.2 | npm `typescript`, installed by Forge's Bun | the version only |
-| redocly | 2.62.1 | npm `@redocly/cli`, installed by Forge's Bun | the version only |
-| spectral | 6.17.0 | npm `@stoplight/spectral-cli`, installed by Forge's Bun | the version only |
-| lockfile-lint | 5.1.0 | npm `lockfile-lint`, installed by Forge's Bun | the version only |
 | actionlint | 1.7.12 | release asset, `https://github.com/rhysd/actionlint/releases/download/v1.7.12/` | pinned sha256 per platform: `Linux-x86_64`, `Linux-aarch64`, `Darwin-arm64`, `Darwin-x86_64` |
-| gitleaks | 8.30.1 | release asset, `https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/` | pinned sha256 per platform: `Linux-x86_64`, `Linux-aarch64`, `Darwin-arm64`, `Darwin-x86_64` |
-| kubeconform | 0.8.0 | release asset, `https://github.com/yannh/kubeconform/releases/download/v0.8.0/` | pinned sha256 per platform: `Linux-x86_64`, `Linux-aarch64`, `Darwin-arm64`, `Darwin-x86_64` |
-| kube-linter | 0.8.3 | release asset, `https://github.com/stackrox/kube-linter/releases/download/v0.8.3/` | pinned sha256 per platform: `Linux-x86_64`, `Linux-aarch64`, `Darwin-arm64`, `Darwin-x86_64` |
-| tflint | 0.64.0 | release asset, `https://github.com/terraform-linters/tflint/releases/download/v0.64.0/` | pinned sha256 per platform: `Linux-x86_64`, `Linux-aarch64`, `Darwin-arm64`, `Darwin-x86_64` |
-| tflint-ruleset-aws | 0.49.0 | release asset, `https://github.com/terraform-linters/tflint-ruleset-aws/releases/download/v0.49.0/` | pinned sha256 per platform: `Linux-x86_64`, `Linux-aarch64`, `Darwin-arm64`, `Darwin-x86_64` |
-| tflint-ruleset-google | 0.40.0 | release asset, `https://github.com/terraform-linters/tflint-ruleset-google/releases/download/v0.40.0/` | pinned sha256 per platform: `Linux-x86_64`, `Linux-aarch64`, `Darwin-arm64`, `Darwin-x86_64` |
-| tflint-ruleset-azurerm | 0.32.0 | release asset, `https://github.com/terraform-linters/tflint-ruleset-azurerm/releases/download/v0.32.0/` | pinned sha256 per platform: `Linux-x86_64`, `Linux-aarch64`, `Darwin-arm64`, `Darwin-x86_64` |
-| trivy | 0.75.0 | release asset, `https://github.com/aquasecurity/trivy/releases/download/v0.75.0/` | pinned sha256 per platform: `Linux-x86_64`, `Linux-aarch64`, `Darwin-arm64`, `Darwin-x86_64` |
-| osv-scanner | 2.7.0 | release asset, `https://github.com/google/osv-scanner/releases/download/v2.7.0/` | pinned sha256 per platform: `Linux-x86_64`, `Linux-aarch64`, `Darwin-arm64`, `Darwin-x86_64` |
-| oasdiff | 1.33.0 | release asset, `https://github.com/oasdiff/oasdiff/releases/download/v1.33.0/` | pinned sha256 per platform: `Linux-x86_64`, `Linux-aarch64`, `Darwin-arm64`, `Darwin-x86_64` |
+| ast-grep | 0.45.3 | pypi `ast-grep-cli`, installed by Forge's uv | the version only |
+| bun | 1.4.3 | release asset, `https://github.com/oven-sh/bun/releases/download/bun-v1.4.3/` | pinned sha256 per platform: `Linux-x86_64`, `Linux-x86_64-musl`, `Linux-aarch64`, `Linux-aarch64-musl`, `Darwin-arm64`, `Darwin-x86_64` |
+| condor | 0.3.0 | pypi `cndr`, installed by Forge's uv | the version only |
 | editorconfig-checker | 4.0.2 | release asset, `https://github.com/editorconfig-checker/editorconfig-checker/releases/download/v4.0.2/` | pinned sha256 per platform: `Linux-x86_64`, `Linux-aarch64`, `Darwin-arm64`, `Darwin-x86_64` |
-| python | 3.12 | a uv-managed Python, for the PyPI tools | uv's own checks |
+| gitleaks | 8.30.1 | release asset, `https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/` | pinned sha256 per platform: `Linux-x86_64`, `Linux-aarch64`, `Darwin-arm64`, `Darwin-x86_64` |
+| hadolint | 2.15.1 | pypi `hadolint-bin`, installed by Forge's uv | the upstream binary's sha256 per platform: `Linux-x86_64`, `Linux-aarch64`, `Darwin-arm64`, `Darwin-x86_64` |
+| kube-linter | 0.8.3 | release asset, `https://github.com/stackrox/kube-linter/releases/download/v0.8.3/` | pinned sha256 per platform: `Linux-x86_64`, `Linux-aarch64`, `Darwin-arm64`, `Darwin-x86_64` |
+| kubeconform | 0.8.0 | release asset, `https://github.com/yannh/kubeconform/releases/download/v0.8.0/` | pinned sha256 per platform: `Linux-x86_64`, `Linux-aarch64`, `Darwin-arm64`, `Darwin-x86_64` |
+| lockfile-lint | 5.1.0 | npm `lockfile-lint`, installed by Forge's bun | the version only |
+| oasdiff | 1.33.0 | release asset, `https://github.com/oasdiff/oasdiff/releases/download/v1.33.0/` | pinned sha256 per platform: `Linux-x86_64`, `Linux-aarch64`, `Darwin-arm64`, `Darwin-x86_64` |
+| osv-scanner | 2.7.0 | release asset, `https://github.com/google/osv-scanner/releases/download/v2.7.0/` | pinned sha256 per platform: `Linux-x86_64`, `Linux-aarch64`, `Darwin-arm64`, `Darwin-x86_64` |
+| redocly | 2.62.1 | npm `@redocly/cli`, installed by Forge's bun | the version only |
+| ruff | 0.17.1 | pypi `ruff`, installed by Forge's uv | the version only |
+| serena | 2.1.0 | pypi `serena-agent`, installed by Forge's uv | the version only |
+| spectral | 6.17.0 | npm `@stoplight/spectral-cli`, installed by Forge's bun | the version only |
+| squawk | 2.70.0 | pypi `squawk-cli`, installed by Forge's uv | the version only |
+| tflint-ruleset-aws | 0.49.0 | release asset, `https://github.com/terraform-linters/tflint-ruleset-aws/releases/download/v0.49.0/` | pinned sha256 per platform: `Linux-x86_64`, `Linux-aarch64`, `Darwin-arm64`, `Darwin-x86_64` |
+| tflint-ruleset-azurerm | 0.32.0 | release asset, `https://github.com/terraform-linters/tflint-ruleset-azurerm/releases/download/v0.32.0/` | pinned sha256 per platform: `Linux-x86_64`, `Linux-aarch64`, `Darwin-arm64`, `Darwin-x86_64` |
+| tflint-ruleset-google | 0.40.0 | release asset, `https://github.com/terraform-linters/tflint-ruleset-google/releases/download/v0.40.0/` | pinned sha256 per platform: `Linux-x86_64`, `Linux-aarch64`, `Darwin-arm64`, `Darwin-x86_64` |
+| tflint | 0.64.0 | release asset, `https://github.com/terraform-linters/tflint/releases/download/v0.64.0/` | pinned sha256 per platform: `Linux-x86_64`, `Linux-aarch64`, `Darwin-arm64`, `Darwin-x86_64` |
+| trivy | 0.75.0 | release asset, `https://github.com/aquasecurity/trivy/releases/download/v0.75.0/` | pinned sha256 per platform: `Linux-x86_64`, `Linux-aarch64`, `Darwin-arm64`, `Darwin-x86_64` |
+| ty | 0.0.86 | pypi `ty`, installed by Forge's uv | the version only |
+| typescript-language-server | 6.0.2 | npm `typescript-language-server`, installed by Forge's bun | the version only |
+| typescript-native | 7.0.2 | npm `typescript`, installed by Forge's bun | the version only |
+| typescript | 6.0.3 | npm `typescript`, installed by Forge's bun | the version only |
+| uv | 0.13.1 | release asset, `https://github.com/astral-sh/uv/releases/download/0.13.1/` | pinned sha256 per platform: `Linux-x86_64`, `Linux-aarch64`, `Darwin-arm64`, `Darwin-x86_64` |
+| zizmor | 1.30.1 | pypi `zizmor`, installed by Forge's uv | the version only |
+| python | 3.12 | uv's managed runtime, for the pypi packages | uv's own checks |
 | jev | jev-1.14.0 | the capability engine's model (§20.3), named in each request; nothing is downloaded | none |
 <!-- end generated -->
 
@@ -64,10 +64,11 @@ Platform keys are `uname -s`-`uname -m`: `Linux-x86_64`, `Linux-aarch64`, `Darwi
 
 Every install runs under a lock file of the tool version (`tools/<name>/.<version>.lock`), and checks again once it holds the lock, so concurrent processes download once.
 
-- **Release asset** (uv, Bun, and the release binaries in 17.2). Forge downloads the platform's asset into a temporary sibling of the tool directory and computes its sha256 while it streams. A sha256 other than the pinned one installs nothing: `The downloaded <tool> <version> (<url>) does not match its pinned sha256 <want> (got <got>), so it was not installed. The checks that use it are skipped.` Forge then extracts only the named executables (`uv` and `uvx`, `bun`, or the tool's binary) from the `.tar.gz` or `.zip` (or takes a raw binary as is) and renames the directory into place, so `tools/<name>/<version>/` exists only when complete.
-- **PyPI package** (ty, ruff, zizmor, condor, hadolint, squawk, ast-grep, serena). Forge's uv runs `uv tool install --quiet --managed-python --python 3.12 <package>==<version>` from the tool directory, so no project's `uv.toml` or `pyproject.toml` applies, with `UV_TOOL_DIR=<dir>/env`, `UV_TOOL_BIN_DIR=<dir>/bin`, the shared uv cache and Python directory, and `VIRTUAL_ENV`, `UV_PYTHON` and `UV_SYSTEM_PYTHON` removed. The executable is `<dir>/bin/<binary>`. A wheel that repackages an upstream binary (hadolint's `hadolint-bin`) must hold that binary: its sha256 is compared with the upstream release's per platform, and a mismatch removes the install. The package itself comes from PyPI over HTTPS through uv; Forge pins its version, not its hash.
-- **npm package** (redocly, spectral, lockfile-lint). Forge first provisions its pinned Bun, writes a `package.json` with the exact version, runs `bun install --production --ignore-scripts`, and writes `<dir>/bin/<binary>`, a script that runs `bun --bun <the package's bin script>`. Forge pins the version, not the hash.
-- A PyPI or npm install counts as installed only once its `.forge-installed` marker is written, last. An install without its marker is removed and done again.
+- **Release asset** (`release`: uv, Bun, and the release binaries in 17.2). Forge downloads the platform's asset into a temporary sibling of the tool directory and computes its sha256 while it streams. A sha256 other than the pinned one installs nothing: `The downloaded <tool> <version> (<url>) does not match its pinned sha256 <want> (got <got>), so it was not installed. The checks that use it are skipped.` Forge then extracts only the release's `files` (`uv` and `uvx`, `bun`, or the tool's binary) from the `.tar.gz` or `.zip` (or takes a raw binary as is) and renames the directory into place, so `tools/<name>/<version>/` exists only when complete. Nothing is extracted or run before the sha256 matches.
+- **Package** (`package`): installed by the pinned tool whose adapter `installs` its ecosystem, as that section says (its `args`, `env`, `unset`, `manifest`, `bin`, `launch`), after that tool is itself provisioned. The built-in ones:
+- **PyPI package** (ty, ruff, zizmor, condor, hadolint, squawk, ast-grep, serena). Forge's uv runs `uv tool install --quiet --managed-python --python 3.12 <package>==<version>` from the tool directory, so no project's `uv.toml` or `pyproject.toml` applies, with `UV_TOOL_DIR=<dir>/env`, `UV_TOOL_BIN_DIR=<dir>/bin`, the shared uv cache and Python directory, and `VIRTUAL_ENV`, `UV_PYTHON` and `UV_SYSTEM_PYTHON` removed. The executable is `<dir>/bin/<binary>`. A wheel that repackages an upstream binary (hadolint's `hadolint-bin`, its `package.sha256`) must hold that binary: its sha256 is compared with the upstream release's per platform, before the install counts as done, and a mismatch removes the install. The package itself comes from PyPI over HTTPS through uv; Forge pins its version, not its hash.
+- **npm package** (redocly, spectral, lockfile-lint, typescript-language-server, typescript, typescript-native). Forge first provisions its pinned Bun, writes a `package.json` with the exact version, runs `bun install --production --ignore-scripts --no-progress --no-summary` with the shared Bun cache, and writes `<dir>/bin/<binary>`, a script that runs `bun --bun <the package's bin script>`. Forge pins the version, not the hash.
+- A package install counts as installed only once its `.forge-installed` marker is written, last. An install without its marker is removed and done again. An install that leaves no executable: `<installer> installed <package> <version> but it has no `<binary>` executable; the checks that use it are skipped.`
 
 ### 17.4 Downloads
 
@@ -149,8 +150,8 @@ Forge's type questions (§15) keep their own private ty: they edit documents in 
 
 ### Tests
 
-- 17.1, 17.3, 17.4: `crates/forge-tools/tests/provision.rs` (release `.tar.gz`, `.zip` and raw assets; checksum mismatch; network failures as notes; truncated downloads; concurrent installs; unknown tool and missing platform; uv on `path/` and uv tools; markers; repackaged binaries; npm tools through Bun; `ensure_all`), `crates/forge-tools/src/catalog.rs` (unit: the table is well formed; musl lookup), `crates/forge-home/src/lib.rs` (unit: layout, components cannot escape).
-- 17.2: `crates/forge-tools/tests/spec_pins.rs` (the generated table is in sync), `crates/forge-cli/src/provisioning.rs` (unit: adapter pins are the catalog's).
-- 17.5: `crates/forge-launcher/src/policy.rs` (unit: only SessionStart and apply download Forge), `crates/forge-launcher/src/lib.rs` (unit: `downloads_off_never_fetches_the_pinned_version`), `crates/forge-tools/tests/network.rs` (real downloads, opt-in with `FORGE_TEST_NETWORK=1`). (no test: `FORGE_NO_DOWNLOAD` and the "no download after an edit" path of the resolver are exercised only through the hook and checker tests that run with downloads off.)
+- 17.1, 17.3, 17.4: `crates/forge-tools/tests/provision.rs` (release `.tar.gz`, `.zip` and raw assets; checksum mismatch; network failures as notes; truncated downloads; concurrent installs; unknown tool and missing platform; uv on `path/` and uv tools; markers; repackaged binaries; npm tools through Bun; `ensure_all`), `crates/forge-tools/src/catalog.rs` (unit: the pins are well formed, an installer per ecosystem; musl lookup), `crates/forge-home/src/lib.rs` (unit: layout, components cannot escape).
+- 17.2: `crates/forge-tools/tests/spec_pins.rs` (the generated table is in sync), `crates/forge-cli/src/provisioning.rs` (unit: adapter pins are the catalog's), `crates/forge-packs/tests/adapters.rs` (`only_a_built_in_adapter_provisions`, `a_provision_section_is_checked`).
+- 17.5: `crates/forge-launcher/src/policy.rs` (unit: only SessionStart and apply download Forge), `crates/forge-launcher/src/lib.rs` (unit: `downloads_off_never_fetches_the_pinned_version`), `crates/forge-tools/tests/network.rs` (real downloads from the built-in pins, opt-in with `FORGE_TEST_NETWORK=1`: uv on `path/` and ty; with `FORGE_TEST_NETWORK_ALL=1` too, hadolint, lockfile-lint through Bun, actionlint and osv-scanner). (no test: `FORGE_NO_DOWNLOAD` and the "no download after an edit" path of the resolver are exercised only through the hook and checker tests that run with downloads off.)
 - 17.6: `crates/forge-tools/tests/env_file.rs` (appended once, sourced by `sh`; the file is created), `crates/forge-tools/src/env_file.rs` (unit: quoting).
 - 17.8: `crates/forge-core/src/serena.rs` (unit: the project files, the machine configuration), `crates/forge-packs/src/serena.rs` (unit: the table reads, languages, tool kinds and refusals, the role `serena-code` follows the languages), the reminder's tests under §6.2 (`crates/forge-hooks/tests/spec_hooks.rs`), `crates/forge-engine/src/hub.rs` (unit: frames, positions), `crates/forge-cli/tests/apply.rs` (snapshots: the entries and files), `crates/forge-hooks/tests/spec_hooks.rs` (Serena's tools under the hooks: shell and configuration refused, internals, the test-edit ask on symbol and text edits, edits checked like Bash). (no test: the launcher's restart and handshake replay, the hub's sharing, and the apply-time check, which need a real Serena and ty; checked by hand: two sessions sharing one ty, a killed Serena started again.)

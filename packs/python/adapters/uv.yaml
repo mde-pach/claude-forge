@@ -122,3 +122,25 @@ commands:
       value: [-p, --python, -C, --config-setting, --directory, --project, --cache-dir, --config-file, --color, --resolution, --prerelease, --exclude-newer, --index-strategy, --keyring-provider, --link-mode, --constraints, -c, --overrides, --build-constraints, --env-file, --python-preference, --extra, --group, --only-group, --no-group, --package, --script]
       package: [--from, --with, --with-editable, --with-requirements, -w, --index, --index-url, --default-index, --extra-index-url, -i, -f, --find-links]
     exec: {installed: [{path: ".venv/bin/{name}", executable: true}], remote: "a version or source"}
+
+# Forge's own uv (§17.3, §17.6): its executables go in Forge's PATH directory, and it installs
+# the PyPI pinned tools, each in its own directory, from that directory (so no project's uv.toml
+# or pyproject applies), on a uv-managed Python pinned with the tools.
+provision:
+  version: "0.13.1"
+  release:
+    url: "https://github.com/astral-sh/uv/releases/download/{version}/"
+    files: [uv, uvx]
+    assets:
+      Linux-x86_64: {file: "uv-x86_64-unknown-linux-musl.tar.gz", sha256: "6c86040a8f045ab9adc9e3ec4cdafa03fd00e9a988ed2bf28971c7fc2d0debd0"}
+      Linux-aarch64: {file: "uv-aarch64-unknown-linux-musl.tar.gz", sha256: "345a8308e4d1835cdfaadf692836fd3137a6d45864773f05ad7bf59442b1ba16"}
+      Darwin-arm64: {file: "uv-aarch64-apple-darwin.tar.gz", sha256: "cfe454573412ff7380d15fc7dae5997ab53ffce72fce0a78e91ddbc84001acd2"}
+      Darwin-x86_64: {file: "uv-x86_64-apple-darwin.tar.gz", sha256: "bb7b805bdcf3d0bc8c74ceb94569e6b3e8aa35bd492acdbb9d46bf46d9d4ff6b"}
+  path: [uv, uvx]
+  installs:
+    ecosystem: pypi
+    args: [tool, install, --quiet, --managed-python, --python, "{runtime}", "{package}=={version}"]
+    env: {UV_TOOL_DIR: "{dir}/env", UV_TOOL_BIN_DIR: "{dir}/bin", UV_CACHE_DIR: "{tools}/.uv-cache", UV_PYTHON_INSTALL_DIR: "{tools}/.python", UV_NO_PROGRESS: "1"}
+    unset: [VIRTUAL_ENV, UV_PYTHON, UV_SYSTEM_PYTHON]
+    bin: "bin/{binary}"
+    runtime: {name: python, version: "3.12"}

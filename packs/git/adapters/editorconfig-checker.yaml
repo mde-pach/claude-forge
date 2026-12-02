@@ -28,3 +28,13 @@ findings:
     exit: {ok: [0], found: [1]}
     read:
       - pattern: '^(?P<path>[^\s:]+):(?P<line>[0-9]+):(?P<column>[0-9]+): (?:error: )?(?P<message>.*)$'
+
+# Forge's pinned copy (§17): where it is downloaded from and what it is checked against.
+provision:
+  release:
+    url: "https://github.com/editorconfig-checker/editorconfig-checker/releases/download/v{version}/"
+    assets:
+      Linux-x86_64: {file: "editorconfig-checker-linux-amd64.tar.gz", sha256: "44efaef3ed14c6ab52eb87481d78e5e5c204796dccf26e2f4598a61ba17f8003"}
+      Linux-aarch64: {file: "editorconfig-checker-linux-arm64.tar.gz", sha256: "abad76da8c9950fdc2a314bcd66969172aa823e9c595fa7e3a389a91e34d025e"}
+      Darwin-arm64: {file: "editorconfig-checker-darwin-all.tar.gz", sha256: "ff59f57717d95fc62b8e372c8051dbbb766f7d660942409a85d027b0feb2422c"}
+      Darwin-x86_64: {file: "editorconfig-checker-darwin-all.tar.gz", sha256: "ff59f57717d95fc62b8e372c8051dbbb766f7d660942409a85d027b0feb2422c"}

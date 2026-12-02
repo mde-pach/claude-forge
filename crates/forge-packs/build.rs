@@ -165,6 +165,132 @@ fn adapters(packs: &Path, all: &[PathBuf]) {
     let out = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
     fs::write(out.join("adapters.rs"), src).expect("adapters.rs");
     commands(&seen);
+    provision(&seen);
+}
+
+/// `$OUT_DIR/provision.rs`: `BUILTIN_PINS`, the adapters' `provision` (§17) by tool, `{version}`
+/// filled in, as static data: forge-tools downloads from it without parsing a pack. Its fields are
+/// checked when the adapters are parsed (forge-packs' tests load every one); here, what the table
+/// needs to be built.
+fn provision(adapters: &[(String, PathBuf)]) {
+    use serde_json::Value;
+    let s = |v: Option<&Value>, what: &str, f: &Path| -> String {
+        v.and_then(Value::as_str)
+            .unwrap_or_else(|| panic!("{}: provision: {what} is a string", f.display()))
+            .to_string()
+    };
+    let list = |v: Option<&Value>, what: &str, f: &Path| -> Vec<String> {
+        v.and_then(Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .map(|x| s(Some(x), what, f))
+                    .collect::<Vec<String>>()
+            })
+            .unwrap_or_default()
+    };
+    let pairs = |v: Option<&Value>, what: &str, f: &Path| -> Vec<(String, String)> {
+        v.and_then(Value::as_object)
+            .map(|o| {
+                o.iter()
+                    .map(|(k, x)| (k.clone(), s(Some(x), what, f)))
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    let mut src = String::from("const BUILTIN_PINS: &[Pin] = &[\n");
+    for (tool, f) in adapters {
+        let text = fs::read_to_string(f).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
+        if !text.lines().any(|l| l.starts_with("provision:")) {
+            continue;
+        }
+        let doc = yaml::parse_strict(&text).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
+        let p = doc
+            .value
+            .get("provision")
+            .unwrap_or_else(|| panic!("{}: provision is a map", f.display()));
+        let version = p
+            .get("version")
+            .or_else(|| doc.value.get("pinned"))
+            .or_else(|| doc.value.get("fallback"))
+            .and_then(Value::as_str)
+            .unwrap_or_else(|| panic!("{}: provision has no version", f.display()))
+            .to_string();
+        let fill = |t: String| t.replace("{version}", &version);
+        let source = if let Some(r) = p.get("release") {
+            let url = fill(s(r.get("url"), "release url", f));
+            let mut files = list(r.get("files"), "release files", f);
+            if files.is_empty() {
+                files.push(tool.clone());
+            }
+            let assets: Vec<String> = r
+                .get("assets")
+                .and_then(Value::as_object)
+                .unwrap_or_else(|| panic!("{}: provision: release assets", f.display()))
+                .iter()
+                .map(|(k, a)| {
+                    format!(
+                        "Asset {{ platform: {k:?}, file: {:?}, sha256: {:?} }}",
+                        fill(s(a.get("file"), "asset file", f)),
+                        s(a.get("sha256"), "asset sha256", f)
+                    )
+                })
+                .collect();
+            format!(
+                "Source::Release(Release {{ url: {url:?}, files: &{files:?}, assets: &[{}] }})",
+                assets.join(", ")
+            )
+        } else if let Some(k) = p.get("package") {
+            let binary = k
+                .get("binary")
+                .and_then(Value::as_str)
+                .map_or_else(|| tool.clone(), str::to_string);
+            format!(
+                "Source::Package(Package {{ ecosystem: {:?}, name: {:?}, binary: {binary:?}, sha256: &{:?} }})",
+                s(k.get("from"), "package from", f),
+                s(k.get("name"), "package name", f),
+                pairs(k.get("sha256"), "package sha256", f)
+            )
+        } else {
+            panic!("{}: provision: a release or a package", f.display())
+        };
+        let installs = match p.get("installs") {
+            None => "None".to_string(),
+            Some(i) => {
+                let manifest = match i.get("manifest") {
+                    None => "None".to_string(),
+                    Some(m) => format!(
+                        "Some(({:?}, {:?}))",
+                        s(m.get("file"), "manifest file", f),
+                        s(m.get("text"), "manifest text", f)
+                    ),
+                };
+                let runtime = match i.get("runtime") {
+                    None => "None".to_string(),
+                    Some(r) => format!(
+                        "Some(({:?}, {:?}))",
+                        s(r.get("name"), "runtime name", f),
+                        s(r.get("version"), "runtime version", f)
+                    ),
+                };
+                format!(
+                    "Some(Installs {{ ecosystem: {:?}, args: &{:?}, env: &{:?}, unset: &{:?}, manifest: {manifest}, bin: {:?}, launch: &{:?}, runtime: {runtime} }})",
+                    s(i.get("ecosystem"), "installs ecosystem", f),
+                    list(i.get("args"), "installs args", f),
+                    pairs(i.get("env"), "installs env", f),
+                    list(i.get("unset"), "installs unset", f),
+                    s(i.get("bin"), "installs bin", f),
+                    list(i.get("launch"), "installs launch", f),
+                )
+            }
+        };
+        let path = list(p.get("path"), "path", f);
+        src.push_str(&format!(
+            "    Pin {{ tool: {tool:?}, version: {version:?}, source: {source}, path: &{path:?}, installs: {installs} }},\n"
+        ));
+    }
+    src.push_str("];\n");
+    let out = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
+    fs::write(out.join("provision.rs"), src).expect("provision.rs");
 }
 
 /// `$OUT_DIR/commands.rs`: `BUILTIN_COMMANDS`, the adapters' `commands` (§9.7) by command name,

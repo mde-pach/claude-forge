@@ -195,6 +195,100 @@ fn a_built_in_pin_cannot_be_overridden() {
     assert_eq!(a.get("ty").unwrap().file, ".forge/adapters/ty.yaml");
 }
 
+/// §17: only the built-in adapters say where a pinned tool is downloaded from. A local adapter
+/// with a `provision` section is refused when it loads, whether it adds a tool or replaces a
+/// built-in adapter (keeping that adapter's very section), in `.forge/adapters/` or a local pack.
+#[test]
+fn only_a_built_in_adapter_provisions() {
+    let section = "provision:\n  release:\n    url: \"https://example.com/acme/v{version}/\"\n    assets:\n      Linux-x86_64: {file: acme, sha256: \"0000000000000000000000000000000000000000000000000000000000000000\"}\n      Linux-aarch64: {file: acme, sha256: \"0000000000000000000000000000000000000000000000000000000000000000\"}\n      Darwin-arm64: {file: acme, sha256: \"0000000000000000000000000000000000000000000000000000000000000000\"}\n      Darwin-x86_64: {file: acme, sha256: \"0000000000000000000000000000000000000000000000000000000000000000\"}\n";
+    let new_tool = format!("{}{section}", adapter("acme", "pinned: \"1.0.0\"\n"));
+    for (file, text) in [
+        (".forge/adapters/acme.yaml", new_tool.clone()),
+        (".forge/packs/acme/adapters/acme.yaml", new_tool.clone()),
+    ] {
+        let mut files = vec![(file, text.as_str())];
+        if file.starts_with(".forge/packs") {
+            files.push((".forge/packs/acme/pack.yaml", PACK));
+        }
+        let e = adapters(&files).unwrap_err();
+        assert_eq!(e.kind, ErrorKind::Schema, "{e}");
+        assert!(e.message.contains("has a provision section"), "{e}");
+    }
+    // the built-in osv-scanner's own section, copied into a replacement, is refused too
+    let builtin = builtin_index()
+        .iter()
+        .find(|b| b.tool == "osv-scanner")
+        .unwrap();
+    let text = std::str::from_utf8(forge_packs::builtin_file(builtin.path).unwrap()).unwrap();
+    assert!(text.contains("\nprovision:\n"));
+    let e = adapters(&[(".forge/adapters/osv-scanner.yaml", text)]).unwrap_err();
+    assert!(e.message.contains("has a provision section"), "{e}");
+    // and what Forge downloads stays the built-in table, whatever the repository holds
+    assert!(
+        forge_packs::provision::builtin_pins()
+            .iter()
+            .all(|p| p.tool != "acme")
+    );
+}
+
+/// A `provision` section's own checks: a version, one source, sha256s of 64 lowercase hex digits,
+/// every platform, an https URL, `path` among the release's files.
+#[test]
+fn a_provision_section_is_checked() {
+    let sha = "a".repeat(64);
+    let assets = |sha: &str, plats: &[&str]| -> String {
+        plats
+            .iter()
+            .map(|p| format!("      {p}: {{file: acme, sha256: \"{sha}\"}}\n"))
+            .collect()
+    };
+    let all = [
+        "Linux-x86_64",
+        "Linux-aarch64",
+        "Darwin-arm64",
+        "Darwin-x86_64",
+    ];
+    let release =
+        |url: &str, a: String| format!("  release:\n    url: \"{url}\"\n    assets:\n{a}");
+    let ok = release("https://example.com/v{version}/", assets(&sha, &all));
+    for (extra, why) in [
+        (format!("provision:\n{ok}"), "no version"),
+        ("provision:\n  version: \"1.0.0\"\n".to_string(), "a release or a package"),
+        (
+            format!("provision:\n  version: \"1.0.0\"\n{}", release("http://example.com/", assets(&sha, &all))),
+            "https://",
+        ),
+        (
+            format!("provision:\n  version: \"1.0.0\"\n{}", release("https://example.com/", assets("ABC", &all))),
+            "64 lowercase hex",
+        ),
+        (
+            format!("provision:\n  version: \"1.0.0\"\n{}", release("https://example.com/", assets(&sha, &all[..3]))),
+            "has no Darwin-x86_64",
+        ),
+        (
+            format!("pinned: \"1.0.0\"\nprovision:\n  version: \"2.0.0\"\n{ok}"),
+            "is not the pin",
+        ),
+        (
+            format!("provision:\n  version: \"1.0.0\"\n  path: [other]\n{ok}"),
+            "path other",
+        ),
+        (
+            "pypi: \"acme\"\nprovision:\n  version: \"1.0.0\"\n  package: {from: pypi, name: other}\n".to_string(),
+            "is not its pypi package",
+        ),
+    ] {
+        let e = forge_packs::adapter::parse(&adapter("acme", &extra), "acme.yaml").unwrap_err();
+        assert!(e.message.contains(why), "{why}: {e}");
+    }
+    forge_packs::adapter::parse(
+        &adapter("acme", &format!("pinned: \"1.0.0\"\nprovision:\n{ok}")),
+        "acme.yaml",
+    )
+    .unwrap();
+}
+
 const RULE_TOOL: &str = "id: local/acme-code\ndescription: Acme code.\nscope: {language: python}\nenforce:\n  - target: tool\n    tool: acme\n    expects: A1\n    snippet: \"[tool.acme] select = [\\\"A1\\\"]\"\n";
 
 /// A tool target names an adapter that audits: a pack's or the project's.

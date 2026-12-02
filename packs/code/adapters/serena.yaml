@@ -1,0 +1,10 @@
+# Serena (§17.8), the code-navigation MCP server every Forge project's session gets: only where
+# Forge's pinned copy comes from. Its languages and tools are serena.yaml's.
+
+tool: "serena"
+
+provision:
+  version: "2.1.0"
+  package:
+    from: pypi
+    name: "serena-agent"

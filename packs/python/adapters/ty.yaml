@@ -37,3 +37,9 @@ audit:
   places:
     files: [pyproject.toml, ty.toml]
     sources: {files: ["**/*.py"], without: [pyproject.toml, setup.py, setup.cfg, Pipfile]}
+
+# Forge's pinned copy (§17): where it is downloaded from and what it is checked against.
+provision:
+  package:
+    from: pypi
+    name: "ty"

@@ -41,6 +41,7 @@ mod machinery;
 pub mod model;
 pub mod offer;
 pub mod permission;
+pub mod provision;
 pub mod reader;
 pub mod roles;
 pub mod schema;

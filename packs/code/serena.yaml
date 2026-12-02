@@ -4,7 +4,7 @@
 
 # A language is the project's when its pack is active, else when one of its files is at the
 # root; `typescript` picks the server by the project's TypeScript (any, up-to-6, from-7). The
-# server: Forge's hub, which installs these pinned tools of Forge's (catalog names), or Serena's
+# server: Forge's hub, which installs these pinned tools of Forge's (their adapters' `provision`), or Serena's
 # own download. `exts`: its source files' extensions (a server is checked on one of them); the
 # role serena-code lists the same files for the code each language's server reads.
 languages:

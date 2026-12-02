@@ -1,5 +1,5 @@
 # zizmor, Forge's own pinned GitHub Actions auditor (§16.2 pinned tools): one range, the pin
-# (ZIZMOR_VERSION), proven on 1.30.1 through uvx. The github-actions rules call `forge_do zizmor
+# (its `provision`), proven on 1.30.1 through uvx. The github-actions rules call `forge_do zizmor
 # lint <audit>...`: `--offline --no-progress --no-ignores --format github <files>`. Exit: 0 clean,
 # 11-14 findings (the highest severity: 11 informational … 14 high), 1 an error (unreadable input,
 # bad config), 2 a usage error (clap), 3 no inputs collected (an unparsable workflow alone).
@@ -31,3 +31,9 @@ findings:
     read:
       - pattern: '^(?:[^:]*:[0-9]+: )?(?P<message>.*)$'
         says: "{code}: {message}"
+
+# Forge's pinned copy (§17): where it is downloaded from and what it is checked against.
+provision:
+  package:
+    from: pypi
+    name: "zizmor"

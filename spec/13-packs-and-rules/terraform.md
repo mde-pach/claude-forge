@@ -35,7 +35,7 @@ Extensions (§6.4; code: `crates/forge-extensions/src/terraform`):
 
 | Extension | What it decides | Reads | Called by |
 |---|---|---|---|
-| `forge_tflint` | Forge's pinned tflint with Forge's config and the providers' pinned rulesets (plugin provisioning). | builtin data `tflint`; tools `tflint` | `terraform/tflint` |
+| `forge_tflint` | Forge's pinned tflint with Forge's config and the providers' pinned rulesets (plugin provisioning). | builtin data `tflint`; tools `tflint`, `tflint-ruleset-aws`, `tflint-ruleset-google`, `tflint-ruleset-azurerm` | `terraform/tflint` |
 
 | Capability (§20) | Description | Delivered | Relevant when | Active when |
 |---|---|---|---|---|

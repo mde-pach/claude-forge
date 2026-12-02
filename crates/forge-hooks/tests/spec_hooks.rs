@@ -2608,7 +2608,10 @@ fn a_capability_whose_tool_is_installed_is_offered() {
     assert!(engine.requests().is_empty(), "uv is not installed yet");
     let dir = s
         .home
-        .tool_dir("uv", forge_tools::catalog::UV_VERSION)
+        .tool_dir(
+            "uv",
+            forge_tools::Catalog::builtin().get("uv").unwrap().version,
+        )
         .unwrap();
     std::fs::create_dir_all(&dir).unwrap();
     for exe in ["uv", "uvx"] {

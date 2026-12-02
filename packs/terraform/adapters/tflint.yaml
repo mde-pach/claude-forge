@@ -28,3 +28,13 @@ findings:
       - pattern: '^(?P<path>[^\s:]+):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<level>Error|Warning|Notice) - (?P<message>.*)$'
       - pattern: '^(?P<path>[^\s:]+):(?P<line>[0-9]+):(?P<column>[0-9]+): error - (?P<message>.*)$'
         says: "does not parse: {message}"
+
+# Forge's pinned copy (§17): where it is downloaded from and what it is checked against.
+provision:
+  release:
+    url: "https://github.com/terraform-linters/tflint/releases/download/v{version}/"
+    assets:
+      Linux-x86_64: {file: "tflint_linux_amd64.zip", sha256: "cca9d13e2e1d7a2c627af60ff899a3c9b74212899416aeb96ec764d2ef954537"}
+      Linux-aarch64: {file: "tflint_linux_arm64.zip", sha256: "560da89aacf59389d4eb029730dd5b109b7288096c32f2726a0d9e783a5ea8eb"}
+      Darwin-arm64: {file: "tflint_darwin_arm64.zip", sha256: "2496e9cb3d24992d553b45e7c87a0fdc9449ca975233876247a9bfeda857e6c0"}
+      Darwin-x86_64: {file: "tflint_darwin_amd64.zip", sha256: "0f3a9fd17526014646a2dfc3f9122f7b4161abe3d6b0f0f03f9014483ddf4d19"}

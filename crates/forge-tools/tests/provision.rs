@@ -12,7 +12,7 @@ use std::time::Duration;
 use common::{Route, Server, leak, names, sha256, tar_gz, zip};
 use forge_core::NoteKind;
 use forge_home::Home;
-use forge_tools::catalog::{Asset, Catalog, Source, ToolSpec};
+use forge_tools::catalog::{Asset, Catalog, Package, Pin, Release, Source};
 use forge_tools::{Http, Platform, Provisioner};
 
 const SCRIPT: &[u8] = b"#!/bin/sh\necho hi \"$@\"\n";
@@ -24,28 +24,43 @@ fn platform() -> Platform {
 fn assets(name: &str, sha: &str) -> &'static [Asset] {
     let a = Asset {
         platform: leak(platform().lookup_keys()[0].clone()),
-        name: leak(name.to_owned()),
+        file: leak(name.to_owned()),
         sha256: leak(sha.to_owned()),
     };
     Box::leak(Box::new([a]))
 }
 
-fn release(server: &Server, name: &str, asset: &str, body: &[u8], sha: Option<&str>) -> ToolSpec {
-    let path = format!("/{name}/1.0.0/{asset}");
-    server.put(&path, Route::Body(body.to_vec()));
-    let sha = sha.map_or_else(|| sha256(body), str::to_owned);
-    ToolSpec {
-        name: leak(name.to_owned()),
-        version: "1.0.0",
-        source: Source::Release {
-            base: leak(format!("{}/{name}/1.0.0/", server.base())),
-            binary: leak(name.to_owned()),
-            assets: assets(asset, &sha),
-        },
+/// A pin like a built-in adapter's (`provision`), downloaded from the test server.
+fn pin(tool: &'static str, version: &'static str, source: Source) -> Pin {
+    Pin {
+        tool,
+        version,
+        source,
+        path: &[],
+        installs: None,
     }
 }
 
-fn provisioner(home: &Path, tools: Vec<ToolSpec>) -> Provisioner {
+fn files(name: &str) -> &'static [&'static str] {
+    Box::leak(Box::new([leak(name.to_owned())]))
+}
+
+fn release(server: &Server, name: &str, asset: &str, body: &[u8], sha: Option<&str>) -> Pin {
+    let path = format!("/{name}/1.0.0/{asset}");
+    server.put(&path, Route::Body(body.to_vec()));
+    let sha = sha.map_or_else(|| sha256(body), str::to_owned);
+    pin(
+        leak(name.to_owned()),
+        "1.0.0",
+        Source::Release(Release {
+            url: leak(format!("{}/{name}/1.0.0/", server.base())),
+            files: files(name),
+            assets: assets(asset, &sha),
+        }),
+    )
+}
+
+fn provisioner(home: &Path, tools: Vec<Pin>) -> Provisioner {
     let home = Home::new(home.join("cache"), home.join("state"));
     Provisioner::with(
         home,
@@ -142,8 +157,8 @@ fn network_failures_are_notes() {
         .local_addr()
         .unwrap()
         .port();
-    if let Source::Release { base, .. } = &mut spec.source {
-        *base = leak(format!("http://127.0.0.1:{port}/"));
+    if let Source::Release(r) = &mut spec.source {
+        r.url = leak(format!("http://127.0.0.1:{port}/"));
     }
     let p = provisioner(t.path(), vec![spec]);
     let note = p.ensure("mytool").unwrap_err();
@@ -201,8 +216,8 @@ fn concurrent_ensures_download_once() {
 fn unknown_tool_and_missing_platform() {
     let server = Server::start();
     let mut spec = release(&server, "mytool", "m.tar.gz", b"x", None);
-    if let Source::Release { assets, .. } = &mut spec.source {
-        *assets = &[];
+    if let Source::Release(r) = &mut spec.source {
+        r.assets = &[];
     }
     let t = tempfile::tempdir().unwrap();
     let p = provisioner(t.path(), vec![spec]);
@@ -231,19 +246,25 @@ chmod 755 "$UV_TOOL_DIR/$bin"
 ln -s "$UV_TOOL_DIR/$bin" "$UV_TOOL_BIN_DIR/$bin"
 "#;
 
-fn uv_spec(server: &Server) -> ToolSpec {
+/// The built-in uv's pin (its `path` and how it `installs` PyPI packages, from its adapter),
+/// downloaded from the test server: a fake uv.
+fn uv_spec(server: &Server) -> Pin {
     let body = tar_gz(&[
         ("uv-x/uv", FAKE_UV.as_bytes(), 0o755),
         ("uv-x/uvx", b"#!/bin/sh\necho uvx\n", 0o755),
     ]);
     server.put("/uv/uv.tar.gz", Route::Body(body.clone()));
-    ToolSpec {
-        name: "uv",
-        version: "0.13.1",
-        source: Source::Uv {
-            base: leak(format!("{}/uv/", server.base())),
+    let builtin = *Catalog::builtin().get("uv").unwrap();
+    let Source::Release(r) = builtin.source else {
+        panic!("uv is a release")
+    };
+    Pin {
+        source: Source::Release(Release {
+            url: leak(format!("{}/uv/", server.base())),
+            files: r.files,
             assets: assets("uv.tar.gz", &sha256(&body)),
-        },
+        }),
+        ..builtin
     }
 }
 
@@ -251,16 +272,17 @@ fn uv_tool(
     name: &'static str,
     package: &'static str,
     sha: &'static [(&'static str, &'static str)],
-) -> ToolSpec {
-    ToolSpec {
+) -> Pin {
+    pin(
         name,
-        version: "2.0.0",
-        source: Source::UvTool {
-            package,
+        "2.0.0",
+        Source::Package(Package {
+            ecosystem: "pypi",
+            name: package,
             binary: name,
-            binary_sha256: sha,
-        },
-    }
+            sha256: sha,
+        }),
+    )
 }
 
 #[test]
@@ -280,14 +302,13 @@ fn uv_goes_on_path_and_installs_python_tools() {
     fs::create_dir_all(&path_dir).unwrap();
     fs::write(path_dir.join("python"), "stray").unwrap();
 
-    let uv = p.ensure_uv_on_path().unwrap();
+    let uv = p.ensure_on_path("uv").unwrap();
     assert_eq!(names(&path_dir), ["uv", "uvx"]);
     assert_eq!(fs::read_link(path_dir.join("uv")).unwrap(), uv);
     assert_eq!(
         fs::read_link(path_dir.join("uvx")).unwrap(),
         uv.with_file_name("uvx")
     );
-    assert_eq!(p.resolve_uvx(), Some(uv.with_file_name("uvx")));
 
     let exe = p.ensure("squawk").unwrap();
     let dir = p.home().tool_dir("squawk", "2.0.0").unwrap();
@@ -384,22 +405,26 @@ fn npm_tools_run_through_a_provisioned_bun() {
     let server = Server::start();
     let body = zip(&[("bun-x/bun", FAKE_BUN.as_bytes())]);
     server.put("/bun/bun.zip", Route::Body(body.clone()));
-    let bun = ToolSpec {
-        name: "bun",
-        version: "1.4.3",
-        source: Source::Bun {
-            base: leak(format!("{}/bun/", server.base())),
+    // the built-in Bun's pin (how it `installs` npm packages, from its adapter), a fake Bun
+    let builtin = *Catalog::builtin().get("bun").unwrap();
+    let bun = Pin {
+        source: Source::Release(Release {
+            url: leak(format!("{}/bun/", server.base())),
+            files: &["bun"],
             assets: assets("bun.zip", &sha256(&body)),
-        },
+        }),
+        ..builtin
     };
-    let cli = ToolSpec {
-        name: "fakecli",
-        version: "3.0.0",
-        source: Source::Npm {
-            package: "fake-cli",
+    let cli = pin(
+        "fakecli",
+        "3.0.0",
+        Source::Package(Package {
+            ecosystem: "npm",
+            name: "fake-cli",
             binary: "fakecli",
-        },
-    };
+            sha256: &[],
+        }),
+    );
     let t = tempfile::tempdir().unwrap();
     let p = provisioner(t.path(), vec![bun, cli]);
     let exe = p.ensure("fakecli").unwrap();

@@ -19,8 +19,9 @@
 //!   adapter of it.
 //!
 //! Every adapter is available whatever packs are active: a rule of an active pack names it.
-//! A pinned release is provisioned from Forge's tool catalog (§17), so a local adapter may not
-//! pin a release of its own: its `pinned` and `fallback` are the built-in adapter's, or absent.
+//! A pinned release is provisioned from the built-in adapters' `provision` (§17,
+//! [`crate::provision`]), so a local adapter may not pin a release of its own: it has no
+//! `provision`, and its `pinned` and `fallback` are the built-in adapter's, or absent.
 
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap};
@@ -473,6 +474,9 @@ pub struct Adapter {
     /// How an operation's output becomes a check's findings, by operation (§16.5).
     #[serde(default)]
     pub findings: IndexMap<String, crate::reader::Reader>,
+    /// Where Forge's pinned copy comes from (§17): a built-in adapter's only.
+    #[serde(default)]
+    pub provision: Option<crate::provision::Provision>,
     /// Where it was loaded from (`packs/python/adapters/ruff.yaml`).
     #[serde(skip)]
     pub file: String,
@@ -588,6 +592,18 @@ impl Adapter {
     pub fn check(&self) -> Result<(), String> {
         for (name, cli) in &self.commands {
             cli.check(name).map_err(|e| format!("commands: {e}"))?;
+        }
+        if let Some(p) = &self.provision {
+            p.check(self.pinned.as_deref(), self.fallback.as_deref())?;
+            if let (Some(pypi), Some(k)) = (&self.pypi, &p.package)
+                && k.from == crate::model::Ecosystem::Pypi
+                && &k.name != pypi
+            {
+                return Err(format!(
+                    "provision: package {} is not its pypi package {pypi}",
+                    k.name
+                ));
+            }
         }
         if let Some(c) = &self.config
             && !c.places.is_empty()
@@ -1037,9 +1053,19 @@ fn read_adapter(tree: &dyn Tree, rel: &str, shown: &str) -> Result<Adapter, Load
     parse(text, shown)
 }
 
-/// A local adapter pins nothing of its own: Forge provisions only the releases its catalog
-/// pins (§17), which the built-in adapters name.
+/// A local adapter pins nothing of its own: Forge provisions only the releases the built-in
+/// adapters' `provision` pins (§17), so it has no `provision` and keeps their `pinned`.
 fn check_pins(a: &Adapter, shown: &str) -> Result<(), LoadError> {
+    if a.provision.is_some() {
+        return Err(LoadError {
+            file: shown.to_string(),
+            kind: ErrorKind::Schema,
+            message: format!(
+                "invalid adapter: {} has a provision section; Forge downloads only what its built-in packs pin (§17)",
+                a.tool
+            ),
+        });
+    }
     let builtin = builtin_adapter(&a.tool);
     let same = |mine: &Option<String>, theirs: Option<&Option<String>>| {
         mine.is_none() || theirs.is_some_and(|t| t == mine)

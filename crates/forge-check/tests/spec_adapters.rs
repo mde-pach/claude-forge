@@ -123,7 +123,12 @@ fn render(every: &[Arc<Adapter>]) -> String {
         .collect();
     let grammars: Vec<String> = every
         .iter()
-        .filter(|a| !a.is_tool())
+        .filter(|a| !a.is_tool() && !a.commands.is_empty())
+        .map(|a| format!("{} ({})", code(&a.tool), pack(a)))
+        .collect();
+    let provisioned: Vec<String> = every
+        .iter()
+        .filter(|a| !a.is_tool() && a.commands.is_empty() && a.provision.is_some())
         .map(|a| format!("{} ({})", code(&a.tool), pack(a)))
         .collect();
     let mut s = String::new();
@@ -151,10 +156,11 @@ fn render(every: &[Arc<Adapter>]) -> String {
     }
     let _ = writeln!(
         s,
-        "\n{} adapters. Found and reported without an operation: {}. Only commands' grammars for the guard (§9.7): {}.",
+        "\n{} adapters. Found and reported without an operation: {}. Only commands' grammars for the guard (§9.7): {}. Only where Forge's pinned copy comes from (`provision`, §17): {}.",
         all.len(),
         found.join(", "),
-        grammars.join(", ")
+        grammars.join(", "),
+        provisioned.join(", ")
     );
     for a in &all {
         let _ = writeln!(s, "\n#### {}\n", a.tool);

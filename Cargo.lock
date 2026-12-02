@@ -829,6 +829,7 @@ dependencies = [
  "forge-core",
  "forge-home",
  "forge-launcher",
+ "forge-packs",
  "libc",
  "sha2",
  "tar",

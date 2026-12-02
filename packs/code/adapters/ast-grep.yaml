@@ -1,5 +1,5 @@
 # ast-grep, Forge's own pinned structural matcher (§16.2 pinned tools): its version is the pin
-# (AST_GREP_VERSION), so one range, proven on that release (ast-grep-cli through uvx and
+# (its `provision`), so one range, proven on that release (ast-grep-cli through uvx and
 # @ast-grep/cli through bunx, both 0.45.3). Forge's invocations (`forge_do ast-grep scan|scan-meta`: check.sh
 # forge_counts / forge_forbid, post-edit.sh, tests.sh forge_test_blocks / snapshot values):
 # `scan -c <sgconfig> [--inline-rules <yaml>] --filter <re> --json=stream [--include-metadata] <files>`.
@@ -20,3 +20,9 @@ ranges:
 
 # What Forge knows of the tool itself (§16.2).
 pypi: "ast-grep-cli"
+
+# Forge's pinned copy (§17): where it is downloaded from and what it is checked against.
+provision:
+  package:
+    from: pypi
+    name: "ast-grep-cli"
