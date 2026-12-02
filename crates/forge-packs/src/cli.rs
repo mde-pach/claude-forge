@@ -258,9 +258,11 @@ pub struct Manager {
     /// How it installs the project's environment (`uv sync`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sync: Option<String>,
-    /// `add` takes requirements files (`-r <file>`).
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub requirements: bool,
+    /// The option by which `add` takes a requirements file (`-r`: `uv add -r <file>`); without
+    /// it, `add` takes none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1))]
+    pub requirements: Option<String>,
 }
 
 /// A way of declaring dependencies in files with no manager, as a fact names it
@@ -272,11 +274,16 @@ pub struct Declared {
     pub values: Vec<String>,
     pub reason: String,
     /// `{packages}`: the packages, each in backquotes; `{pinned}`: the same, each with `pin`
-    /// and `<version>` when it names no exact version; `{names}`: the packages as written.
+    /// and `<version>` when it names no exact version (its name as `form` reads it); `{names}`:
+    /// the packages as written.
     pub detail: String,
-    /// How a requirement names an exact version (`==`).
+    /// How a requirement names an exact version (`==`): for `{pinned}`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pin: Option<String>,
+    /// The ecosystem form (§5.3 `code.forms`) that reads a requirement as written: for
+    /// `{pinned}`, the package's name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub form: Option<String>,
 }
 
 /// How an interpreter reads its program: given none (no script, no inline program), it runs
@@ -514,6 +521,20 @@ impl Cli {
                 return Err(format!("{name}: a subcommand without a name"));
             }
             exec_ok(s.does, &s.exec, &format!(" {}", s.sub[0]))?;
+        }
+        for d in &self.declared {
+            if d.detail.contains("{pinned}") && (d.pin.is_none() || d.form.is_none()) {
+                return Err(format!(
+                    "{name}: declared: a detail with {{pinned}} needs `pin` and `form`"
+                ));
+            }
+            if let Some(f) = &d.form
+                && crate::ecosystem::find_code("forms", f).is_none()
+            {
+                return Err(format!(
+                    "{name}: declared: form {f} is no ecosystem's (code.forms)"
+                ));
+            }
         }
         Ok(())
     }

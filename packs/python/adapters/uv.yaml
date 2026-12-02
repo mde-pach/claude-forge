@@ -76,7 +76,7 @@ commands:
       reason: "This project uses uv: `uv add <pkg>` (`--dev` for tooling)."
       add: "uv add"
       sync: "uv sync"
-      requirements: true
+      requirements: "-r"
     subcommands:
       - sub: ["pip install"]
         does: install

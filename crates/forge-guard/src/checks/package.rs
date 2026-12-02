@@ -206,11 +206,10 @@ fn manager_detail(m: &Manager, requirements: &[&str], names: &[String]) -> Strin
     if names.is_empty() && requirements.is_empty() {
         return format!("`{sync}` installs the project itself");
     }
-    if requirements.is_empty() || m.requirements {
+    if requirements.is_empty() || m.requirements.is_some() {
         let mut c = add.to_string();
         for r in requirements {
-            c.push_str(" -r ");
-            c.push_str(r);
+            c.push_str(&format!(" {} {r}", m.requirements.as_deref().unwrap_or_default()));
         }
         for n in names {
             c.push(' ');
@@ -299,13 +298,17 @@ fn declared_detail(d: &Declared, packages: &[&str]) -> String {
         let all: Vec<String> = packages.iter().map(|p| format!("`{}`", f(p))).collect();
         list(&all.iter().map(String::as_str).collect::<Vec<_>>())
     };
-    let pin = d.pin.as_deref().unwrap_or("==");
+    let pin = d.pin.as_deref().unwrap_or_default();
+    let form = d.form.as_deref().and_then(forge_ecosystems::form);
     let pinned = quoted(&|p| {
         if p.contains(pin) {
             p.to_string()
         } else {
-            let name = p.split(['<', '>', '=', '!', '~', ';']).next().unwrap_or(p);
-            format!("{}{pin}<version>", name.trim())
+            let read = form.map(|f| f(&serde_json::json!([p]), false));
+            let name = read
+                .and_then(|r| r.deps.into_iter().next())
+                .map_or(p.to_string(), |(n, _)| n);
+            format!("{name}{pin}<version>")
         }
     });
     let names: Vec<String> = packages.iter().map(|p| shell_quote(p)).collect();

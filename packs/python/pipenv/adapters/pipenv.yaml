@@ -12,7 +12,7 @@ commands:
       reason: "This project uses Pipenv: `pipenv install <pkg>` (`--dev` for tooling), and `pipenv install` for its environment."
       add: "pipenv install"
       sync: "pipenv install"
-      requirements: true
+      requirements: "-r"
     subcommands:
       - sub: [install]
         does: add

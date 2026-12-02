@@ -10,6 +10,7 @@ publish = false
 [dependencies]
 forge-core.workspace = true
 forge-detect.workspace = true
+forge-ecosystems.workspace = true
 forge-packs.workspace = true
 regex.workspace = true
 serde.workspace = true
