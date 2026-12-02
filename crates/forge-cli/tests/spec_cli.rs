@@ -982,7 +982,9 @@ fn apply_offers_the_pytest_setup() {
     s.write("pyproject.toml", &bare);
     let status = s.ok(&["status"]);
     assert!(
-        status.contains("  pytest: add pytest-socket, pytest-randomly and pytest-timeout with `uv add --dev`\n"),
+        status.contains(
+            "  pytest: add pytest-socket, pytest-randomly and pytest-timeout with `uv add --dev`\n"
+        ),
         "{status}"
     );
     // a plugin the project switches off is its choice

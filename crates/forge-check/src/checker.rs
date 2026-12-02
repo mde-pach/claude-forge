@@ -2098,7 +2098,9 @@ mod tests {
     #[test]
     fn the_count_past_the_cap_is_the_last_findings() {
         let found: Vec<Finding> = (0..20)
-            .map(|i| Finding::error("supply-chain/vuln-audit", format!("vuln {i}")).at("bun.lock", None))
+            .map(|i| {
+                Finding::error("supply-chain/vuln-audit", format!("vuln {i}")).at("bun.lock", None)
+            })
             .collect();
         let capped = super::cap(found.clone(), 15, |_| false);
         assert_eq!(capped.len(), 15);

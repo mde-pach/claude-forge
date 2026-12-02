@@ -636,7 +636,11 @@ mod tests {
         let out = "pyproject.toml:0 addopts loses --strict-markers\npyproject.toml:0 timeout raised\nRestore it, or ask the user to accept this change.\n";
         let found = findings_of(out, "python/config-ratchet", root, &f);
         assert_eq!(found.len(), 2, "{found:?}");
-        assert!(found.iter().all(|x| x.path.as_deref() == Some("pyproject.toml")));
+        assert!(
+            found
+                .iter()
+                .all(|x| x.path.as_deref() == Some("pyproject.toml"))
+        );
         assert_eq!(
             found[1].message,
             "timeout raised\nRestore it, or ask the user to accept this change."

@@ -809,7 +809,8 @@ fn with_failed(e: String, failed: Option<&str>) -> String {
     }
 }
 
-/// A command run in the project; its last stderr line on failure.
+/// A command run in the project; on failure, the lines of its error output that say error
+/// (else its last line).
 fn command(argv: &[String], dir: &Path) -> Result<(), String> {
     let shown = argv.join(" ");
     match std::process::Command::new(&argv[0])
@@ -820,15 +821,17 @@ fn command(argv: &[String], dir: &Path) -> Result<(), String> {
     {
         Ok(o) if o.status.success() => Ok(()),
         Ok(o) => {
-            let err = String::from_utf8_lossy(&o.stderr);
-            Err(format!("`{shown}` failed ({})", last_line(&err)))
+            let mut err = String::from_utf8_lossy(&o.stderr).into_owned();
+            if err.trim().is_empty() {
+                err = String::from_utf8_lossy(&o.stdout).into_owned();
+            }
+            Err(format!(
+                "`{shown}` failed ({})",
+                forge_core::text::failure(&err)
+            ))
         }
         Err(e) => Err(format!("`{shown}` could not run ({e})")),
     }
-}
-
-fn last_line(text: &str) -> String {
-    forge_core::text::last_line(text).to_string()
 }
 
 /// An adapter's operation as a step: after its `check` failed when it has one, done when it
@@ -870,9 +873,9 @@ fn tool_run(t: &def::ToolOp, s: &OfferStep) -> Box<dyn Fn(&Path) -> Ran> {
                         .rev()
                         .find(|l| l.trim_start().starts_with("error"))
                         .map(|l| l.trim().to_string())
-                        .unwrap_or_else(|| last_line(&o.stderr))
+                        .unwrap_or_else(|| forge_core::text::failure(&o.stderr))
                 } else {
-                    last_line(&o.stderr)
+                    forge_core::text::failure(&o.stderr)
                 };
                 Ran::Failed(with_failed(
                     format!("`{}` failed ({why})", t.shown),
@@ -901,6 +904,54 @@ mod tests {
             .unwrap_or_else(|| panic!("{id}"))
             .steps[i]
             .clone()
+    }
+
+    /// Every offer's command adding a dev dependency is one its package manager takes: pnpm's
+    /// is `--save-dev` (it has no `--dev`), and at a workspace's root it would refuse without
+    /// `--ignore-workspace-root-check`; npm's `install --save-dev`; yarn's and bun's `add --dev`.
+    #[test]
+    fn the_dev_dependency_commands_are_the_package_managers_own() {
+        fn walk(v: &serde_json::Value, out: &mut Vec<(String, Vec<String>)>) {
+            match v {
+                serde_json::Value::Object(m) => {
+                    for (k, x) in m {
+                        if let Some(words) = x.as_array().and_then(|a| {
+                            a.iter()
+                                .map(|w| w.as_str().map(str::to_owned))
+                                .collect::<Option<Vec<_>>>()
+                        }) && k.starts_with("typescript/")
+                        {
+                            out.push((k.clone(), words));
+                        }
+                        walk(x, out);
+                    }
+                }
+                serde_json::Value::Array(a) => a.iter().for_each(|x| walk(x, out)),
+                _ => {}
+            }
+        }
+        let set = forge_packs::load_builtin(forge_packs::Options::default()).unwrap();
+        let mut found = Vec::new();
+        for o in set.packs.values().flat_map(|p| &p.offers) {
+            walk(&serde_json::to_value(o).unwrap(), &mut found);
+        }
+        let want: &[(&str, &[&str])] = &[
+            ("typescript/npm", &["npm", "install", "--save-dev"]),
+            (
+                "typescript/pnpm",
+                &["pnpm", "add", "--save-dev", "--ignore-workspace-root-check"],
+            ),
+            ("typescript/yarn", &["yarn", "add", "--dev"]),
+            ("typescript/bun", &["bun", "add", "--dev"]),
+        ];
+        let mut checked = 0;
+        for (pack, words) in &found {
+            if let Some((_, w)) = want.iter().find(|(p, _)| p == pack) {
+                assert_eq!(words, w, "{pack}");
+                checked += 1;
+            }
+        }
+        assert!(checked >= 8, "{found:?}");
     }
 
     // The package managers' cooldowns, as their offers declare them, through the generic edits.

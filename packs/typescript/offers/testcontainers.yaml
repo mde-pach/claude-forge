@@ -12,7 +12,7 @@ steps:
       packages: [testcontainers]
       with:
         typescript/npm: [npm, install, --save-dev]
-        typescript/pnpm: [pnpm, add, --dev]
+        typescript/pnpm: [pnpm, add, --save-dev, --ignore-workspace-root-check]
         typescript/yarn: [yarn, add, --dev]
         typescript/bun: [bun, add, --dev]
       services:

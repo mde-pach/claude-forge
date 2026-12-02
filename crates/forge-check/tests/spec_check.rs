@@ -601,7 +601,9 @@ fn failure_text_and_caps() {
             "i=1; while [ $i -le 20 ]; do echo \"a.py:$i:1: error E$i\"; i=$((i+1)); done; exit 1",
         )],
     );
-    c.accept = vec![accept(serde_json::json!({"rule": "acme/lint", "file": "a.py", "reason": "r"}))];
+    c.accept = vec![accept(
+        serde_json::json!({"rule": "acme/lint", "file": "a.py", "reason": "r"}),
+    )];
     let o = c.check(Mode::Changed, &stop()).unwrap();
     assert!(o.report.findings.is_empty(), "{:?}", o.report.findings);
     assert_ne!(o.status, Status::Fail);
