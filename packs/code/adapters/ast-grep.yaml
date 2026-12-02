@@ -19,7 +19,7 @@ ranges:
       "scan-meta": "scan --json=stream --include-metadata -c"
 
 # What Forge knows of the tool itself (§16.2).
-pypi: "ast-grep-cli"
+packages: {pypi: "ast-grep-cli"}
 
 # Forge's pinned copy (§17): where it is downloaded from and what it is checked against.
 provision:

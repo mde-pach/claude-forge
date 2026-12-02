@@ -7,7 +7,6 @@
 use std::collections::BTreeSet;
 
 use forge_helpers::test_setup::{self, PytestSetup, Setting};
-use forge_packs::model::Ecosystem;
 use forge_packs::offer::{self as def, OfferStep, PytestOp, StrictKind, TestRunnersOp};
 
 use super::{Env, Part, Step, add_part, and};
@@ -20,7 +19,7 @@ use super::{Env, Part, Step, add_part, and};
 pub fn pytest(env: &Env, s: &OfferStep, op: &PytestOp) -> Option<Part> {
     let places = test_setup::pytest_places(Some(env.base())).ok()?;
     let cfg = test_setup::pytest_config(&|f| env.read(f), &places)?;
-    let deps: BTreeSet<String> = env.declared(Ecosystem::Pypi).into_keys().collect();
+    let deps: BTreeSet<String> = env.declared("pypi").into_keys().collect();
     let add_cmd = env.command(&op.with);
     let mut add: Vec<String> = Vec::new();
     let mut want = PytestSetup::default();
@@ -153,7 +152,7 @@ fn npm_version(env: &Env, deps: &forge_detect::deps::Deps, name: &str) -> String
 /// first reads it. The setup file is created from its template, its package added first.
 pub fn test_runners(env: &Env, o: &def::Offer, s: &OfferStep, op: &TestRunnersOp) -> Option<Part> {
     use forge_detect::versions::satisfies;
-    let deps = env.declared(Ecosystem::Npm);
+    let deps = env.declared("npm");
     let net = &op.network;
     let pm = env.command(&net.with);
     let has_pkg = deps.contains_key(net.package.name());

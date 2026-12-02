@@ -16,7 +16,7 @@
 
 tool: "knip"
 verified: "6.45.1"
-package: "knip"
+packages: {npm: "knip"}
 usage: {exit: [1], pattern: "^Unknown option '"}
 ranges:
   - from: "5.0.0"

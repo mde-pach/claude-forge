@@ -11,7 +11,6 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
-use ast_grep_language::SupportLang;
 use forge_core::{Note, NoteKind};
 use forge_engine::{
     Binding, Client, Condition, EngineConfig, Lang, Match, PythonConfig, TypeScriptConfig,
@@ -31,14 +30,6 @@ pub struct EngineOracle {
     client: Client,
     /// After an edit: an engine still loading is silent (Stop asks again).
     edit: bool,
-}
-
-fn lang_of(lang: SupportLang) -> Option<Lang> {
-    match lang {
-        SupportLang::Python => Some(Lang::Python),
-        SupportLang::Tsx => Some(Lang::Typescript),
-        _ => None,
-    }
 }
 
 /// The engine's conditions of a rule's `where`.
@@ -87,7 +78,7 @@ impl TypeOracle for EngineOracle {
         rule: &Compiled,
         matches: &[AstMatch],
     ) -> (Vec<bool>, Vec<Note>) {
-        let Some(lang) = lang_of(rule.lang) else {
+        let Some(lang) = engine_lang(&rule.rule.scope.language) else {
             return (
                 vec![false; matches.len()],
                 vec![
@@ -125,11 +116,7 @@ pub fn running(root: &Path) -> Option<EngineOracle> {
 }
 
 fn engine_lang(language: &Language) -> Option<Lang> {
-    match language {
-        Language::Python => Some(Lang::Python),
-        Language::Typescript | Language::Tsx => Some(Lang::Typescript),
-        _ => None,
-    }
+    forge_packs::language::engine(language.as_str()).and_then(Lang::from_engine)
 }
 
 /// The languages whose active rules have `where` conditions (the engine confirms their matches).

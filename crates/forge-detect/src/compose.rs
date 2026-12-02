@@ -165,7 +165,7 @@ fn is_testcontainers(lang: &TestLanguage, name: &str) -> bool {
 /// Whether `path` is a manifest of the language's ecosystem (a dependency source's file, in
 /// any directory).
 pub fn is_manifest(path: &str, lang: &TestLanguage) -> bool {
-    crate::deps::manifest_ecosystem(path) == Some(lang.ecosystem)
+    crate::deps::manifest_ecosystem(path) == Some(lang.ecosystem.clone())
 }
 
 /// Whether a manifest's text (`path`: its path, any directory) declares Testcontainers for

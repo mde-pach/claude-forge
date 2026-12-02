@@ -22,6 +22,7 @@ pub const RESERVED: &[&str] = &[
     "capabilities",
     "roles",
     "adapters",
+    "languages",
     "offers",
     "builtins",
 ];
@@ -128,6 +129,8 @@ pub fn load_rule_file(
     // a local rule's facts are the repository's, checked once its packs load
     if let Some(vocab) = builtin_vocab(place) {
         validate::rule_facts(&rule, vocab).map_err(|e| place.err(rel, ErrorKind::Rule, e))?;
+        validate::ecosystems_declared(&rule, &crate::ecosystem::builtin().ecosystem_ids())
+            .map_err(|e| place.err(rel, ErrorKind::Rule, format!("invalid rule: {e}")))?;
     }
     let table = render_tables(place, rel, origin, &mut rule)?;
     rule.file = place.path(rel);
@@ -480,6 +483,7 @@ fn walk(
         }
         capabilities.push(cap);
     }
+    load_languages(place, dir)?;
     let offers_dir = join(dir, "offers");
     let mut offers = Vec::new();
     for (f, is_dir) in place.tree.list(&offers_dir).unwrap_or_default() {
@@ -515,6 +519,13 @@ fn walk(
     }
     validate::validate_pack(&pack, builtin_vocab(place))
         .map_err(|e| place.err(&pack_rel, ErrorKind::Schema, e))?;
+    if place.source == PackSource::Builtin {
+        validate::ecosystems_declared(
+            &(&pack.detect, &pack.context),
+            &crate::ecosystem::builtin().ecosystem_ids(),
+        )
+        .map_err(|e| place.err(&pack_rel, ErrorKind::Schema, format!("invalid pack: {e}")))?;
+    }
     let init_rel = join(dir, "init");
     pack.dir = place.path(dir);
     pack.parent = parent.map(str::to_string);
@@ -549,6 +560,37 @@ fn walk(
         } else if !place.tree.list(&sub).unwrap_or_default().is_empty() {
             return Err(place.err(&sub, ErrorKind::Layout, "not a pack (no pack.yaml)"));
         }
+    }
+    Ok(())
+}
+
+/// A pack's `languages/*.yaml` (§6.1): schema, checks, each file named after its language. The
+/// built-in ones are indexed at build time ([`crate::language`]), which is what rules read; a
+/// local pack declares none.
+fn load_languages(place: &Place, dir: &str) -> Result<(), LoadError> {
+    let lang_dir = join(dir, "languages");
+    for (f, is_dir) in place.tree.list(&lang_dir).unwrap_or_default() {
+        let rel = join(&lang_dir, &f);
+        if place.source == PackSource::Local {
+            return Err(place.err(
+                &rel,
+                ErrorKind::Layout,
+                "a local pack declares no languages: languages are built-in pack data (§6.1)",
+            ));
+        }
+        let Some(name) = f.strip_suffix(".yaml").filter(|_| !is_dir) else {
+            continue;
+        };
+        let text = place
+            .text(&rel)?
+            .ok_or_else(|| place.err(&rel, ErrorKind::Io, "no such file"))?;
+        let (lang, _): (crate::language::LanguageFile, Parsed) =
+            parse_file(place, &rel, &text, Kind::Language)?;
+        if lang.name != name {
+            return Err(place.err(&rel, ErrorKind::Layout, format!("name must be \"{name}\"")));
+        }
+        lang.check()
+            .map_err(|e| place.err(&rel, ErrorKind::Schema, format!("invalid language: {e}")))?;
     }
     Ok(())
 }

@@ -42,20 +42,22 @@
     "environment": {
       "anyOf": [
         {
-          "$ref": "#/$defs/Environment"
+          "$ref": "#/$defs/Ecosystem"
         },
         {
           "type": "null"
         }
-      ]
-    },
-    "pypi": {
-      "type": [
-        "string",
-        "null"
       ],
-      "description": "Its PyPI package: the dependency a project declares it as, and for a pinned tool, what\nuvx runs where Forge's tool cache is not given.",
+      "description": "The ecosystem whose project environment it is installed in (§16.2: `pypi`, the\nproject's Python environment: the active virtualenv, `.venv`, `PATH`; a declared tool it\nlacks runs through uv).",
       "default": null
+    },
+    "packages": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Its package, by ecosystem id: the dependency a project declares it as, and for a pinned\ntool, what runs it where Forge's tool cache is not given (`pypi`: uvx).",
+      "default": {}
     },
     "path_names": {
       "type": "array",
@@ -105,13 +107,6 @@
       "type": "boolean",
       "description": "The version is a CLI plugin's (`docker compose version`): the plugin is installed,\nupgraded or removed without the executable changing, so the version is asked on each run,\nnever cached by the executable.",
       "default": false
-    },
-    "package": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "default": null
     },
     "direct": {
       "type": [
@@ -260,15 +255,10 @@
         }
       ]
     },
-    "Environment": {
-      "oneOf": [
-        {
-          "type": "string",
-          "const": "python",
-          "description": "The project's Python environment: the active virtualenv, `.venv`, `PATH`; a declared\ntool it lacks runs through uv (§16.2)."
-        }
-      ],
-      "description": "An environment the project's tools are installed in."
+    "Ecosystem": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "A package ecosystem (§5.3): an id an `ecosystem.yaml` declares (`ecosystems:`, `pypi`,\n`npm`). Loading checks the id."
     },
     "Named": {
       "oneOf": [
@@ -1016,7 +1006,11 @@
           ]
         },
         "deps": {
-          "$ref": "#/$defs/PlaceDeps"
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {}
         }
       },
       "description": "Where an audited tool applies: a directory with one of `files`, `sources` or a dependency\non the tool (`deps`)."
@@ -1043,27 +1037,6 @@
         "without"
       ],
       "description": "Source files without a packaging file of their own (a directory of scripts)."
-    },
-    "PlaceDeps": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "npm": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "default": null
-        },
-        "pypi": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "default": null
-        }
-      },
-      "description": "Dependencies that place the tool, by ecosystem."
     },
     "SessionPath": {
       "type": "object",
@@ -1174,6 +1147,31 @@
             }
           ],
           "description": "It is an interpreter that runs what it reads on stdin when given no program."
+        },
+        "local": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Prefixes of an argument naming a local package rather than one of a registry (`file:`,\n`link:`); a path (`./x`, `/x`, `~/x`) always does."
+        },
+        "environment_var": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The environment variable naming the environment it installs into (`VIRTUAL_ENV`): set\non its command line to a path outside the repository, that environment is not the\nproject's."
+        },
+        "shell": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Shell"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "It runs shell text the guard reads as a nested command line (§9.7)."
         }
       },
       "description": "A command's grammar."
@@ -1391,8 +1389,12 @@
           "description": "`create`: the initializer package."
         },
         "templates": {
-          "type": "boolean",
-          "description": "`create`: a `user/repo` is a template fetched from GitHub; a path, a local one."
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "`create`: a `user/repo` is a template fetched from this host (`GitHub`); a path, a local\none.",
+          "minLength": 1
         }
       },
       "description": "How a launcher (`does: exec` or `create`) finds what it runs."
@@ -1630,6 +1632,32 @@
         }
       },
       "description": "How an interpreter reads its program: given none (no script, no inline program), it runs\nwhat it reads on stdin (`curl … | bash`). A word `-` is stdin; after `--` the next word is\nthe script; a positional word is the script (or a subcommand); `--x=v` is the option `--x`.\nA word starting with `+` is an option where one of the lists names such an option (`+o`)."
+    },
+    "Shell": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "script": {
+          "type": "string",
+          "description": "The short option whose value is the script (`-c`).",
+          "pattern": "^-[A-Za-z]$"
+        },
+        "files": {
+          "type": "boolean",
+          "description": "A positional word is its script file; `false`: an operand that is not (su's user)."
+        },
+        "applets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Its first word names the shell it runs (`busybox sh`): options are read after it, and\nnone after another word."
+        }
+      },
+      "required": [
+        "script"
+      ],
+      "description": "A shell (§9.7): the value of `script` is shell text the guard parses as a nested command line\n(`sh -c '…'`, also in a cluster of short options: `-ec`); given neither that nor a script file\n(a positional word), it runs what it reads on its input (a heredoc, `echo … | sh`), which the\nguard parses too. Long options are skipped, `--` too."
     },
     "Reader": {
       "type": "object",
@@ -2286,13 +2314,6 @@
       "required": [
         "from",
         "name"
-      ]
-    },
-    "Ecosystem": {
-      "type": "string",
-      "enum": [
-        "pypi",
-        "npm"
       ]
     },
     "InstallsSpec": {

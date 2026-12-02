@@ -77,13 +77,8 @@
     },
     "Language": {
       "type": "string",
-      "enum": [
-        "python",
-        "typescript",
-        "tsx",
-        "yaml",
-        "any"
-      ]
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "A rule's scope language (§6.1): a language the packs declare (`<pack>/languages/<name>.yaml`,\n[`crate::language`]), or `any`. Loading checks the name."
     },
     "Target": {
       "oneOf": [
@@ -853,10 +848,8 @@
     },
     "Ecosystem": {
       "type": "string",
-      "enum": [
-        "pypi",
-        "npm"
-      ]
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "A package ecosystem (§5.3): an id an `ecosystem.yaml` declares (`ecosystems:`, `pypi`,\n`npm`). Loading checks the id."
     },
     "Decision": {
       "type": "string",

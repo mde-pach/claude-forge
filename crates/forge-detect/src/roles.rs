@@ -885,11 +885,7 @@ pub fn expand_globs(
 static MODULE_REF: LazyLock<Regex> =
     LazyLock::new(|| Regex::new("^@([a-z][a-z0-9-]*)$").expect("regex"));
 
-fn role_modules(name: &str, roles: &Roles, python: bool) -> Result<Vec<String>, RoleError> {
-    static PY_EXT: LazyLock<regex::Regex> =
-        LazyLock::new(|| regex::Regex::new(r"\.pyi?$").expect("regex"));
-    static TS_EXT: LazyLock<regex::Regex> =
-        LazyLock::new(|| regex::Regex::new(r"(\.d)?\.[cm]?[jt]sx?$").expect("regex"));
+fn role_modules(name: &str, roles: &Roles, lang: &str) -> Result<Vec<String>, RoleError> {
     let role = roles.get(name).cloned().unwrap_or_default();
     let mut out = Vec::new();
     for p in role.patterns.iter().filter(|p| !p.exclude) {
@@ -899,19 +895,13 @@ fn role_modules(name: &str, roles: &Roles, python: bool) -> Result<Vec<String>, 
                 p.glob
             )));
         }
-        out.push(if python {
-            let s = PY_EXT.replace(&p.glob, "").into_owned();
-            let s = s.strip_suffix("/__init__").unwrap_or(&s);
-            let s = s.strip_prefix("src/").unwrap_or(s);
-            s.replace('/', ".")
-        } else {
-            TS_EXT.replace(&p.glob, "").into_owned()
-        });
+        // the language's module rule (the packs' language table, `modules`)
+        out.push(forge_packs::language::module_path(lang, &p.glob));
     }
     Ok(out)
 }
 
-fn map_where(c: &WhereCondition, roles: &Roles, python: bool) -> Result<WhereCondition, RoleError> {
+fn map_where(c: &WhereCondition, roles: &Roles, lang: &str) -> Result<WhereCondition, RoleError> {
     let map = |t: &TypeSpec| -> Result<TypeSpec, RoleError> {
         let Some(m) = &t.module else {
             return Ok(t.clone());
@@ -924,7 +914,7 @@ fn map_where(c: &WhereCondition, roles: &Roles, python: bool) -> Result<WhereCon
                 .flatten()
                 .and_then(|c| c.get(1))
             {
-                Some(c) => mods.extend(role_modules(c.as_str(), roles, python)?),
+                Some(c) => mods.extend(role_modules(c.as_str(), roles, lang)?),
                 None => mods.push(x.clone()),
             }
         }
@@ -940,9 +930,7 @@ fn map_where(c: &WhereCondition, roles: &Roles, python: bool) -> Result<WhereCon
         })
     };
     Ok(match c {
-        WhereCondition::Not(inner) => {
-            WhereCondition::Not(Box::new(map_where(inner, roles, python)?))
-        }
+        WhereCondition::Not(inner) => WhereCondition::Not(Box::new(map_where(inner, roles, lang)?)),
         WhereCondition::Deprecated(b) => WhereCondition::Deprecated(*b),
         WhereCondition::Type(v) => WhereCondition::Type(specs(v)?),
         WhereCondition::Declared(v) => WhereCondition::Declared(specs(v)?),
@@ -967,7 +955,7 @@ pub fn apply_roles(rule: &Rule, roles: &Roles) -> Result<(Rule, Vec<String>), Ro
     if let Some(files) = &rule.scope.files {
         r.scope.files = Some(list(files)?);
     }
-    let python = rule.scope.language == forge_packs::model::Language::Python;
+    let lang = rule.scope.language.as_str();
     for t in r.enforce.iter_mut() {
         match t {
             Target::Check(c) => {
@@ -982,7 +970,7 @@ pub fn apply_roles(rule: &Rule, roles: &Roles) -> Result<(Rule, Vec<String>), Ro
                 if let Some(w) = &a.where_ {
                     let mut m = indexmap::IndexMap::new();
                     for (k, c) in w {
-                        m.insert(k.clone(), map_where(c, roles, python)?);
+                        m.insert(k.clone(), map_where(c, roles, lang)?);
                     }
                     a.where_ = Some(m);
                 }
@@ -1024,7 +1012,11 @@ mod tests {
                 "!**/.env.example",
                 "!**/.env.sample",
                 "!**/.env.template",
-                "!**/.env.dist"
+                "!**/.env.dist",
+                "!**/.env.*.example",
+                "!**/.env.*.sample",
+                "!**/.env.*.template",
+                "!**/.env.*.dist"
             ]
         );
         let t = tempfile::tempdir().unwrap();

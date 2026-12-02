@@ -31,8 +31,8 @@ ranges:
       "test-files": "-q"
 
 # What Forge knows of the tool itself (§16.2).
-environment: python
-pypi: "pytest"
+environment: pypi
+packages: {pypi: "pytest"}
 
 # Where pytest reads its settings, in its order: the first that holds is the project's (forge
 # apply's pytest setup; the keys targets of config: pytest). A pytest.ini is pytest's config even

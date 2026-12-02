@@ -34,8 +34,8 @@ ranges:
       "upgrade-sql": "upgrade {args} --sql"
 
 # What Forge knows of the tool itself (§16.2).
-environment: python
-pypi: "alembic"
+environment: pypi
+packages: {pypi: "alembic"}
 
 # The command line, for the guard (§9.7): the options that take a value.
 commands:

@@ -16,7 +16,7 @@ ranges:
       "lint": "--reporter gcc -c {config} {files}"
 
 # What Forge knows of the tool itself (§16.2).
-pypi: "squawk-cli"
+packages: {pypi: "squawk-cli"}
 
 # What a check reads of `lint` (§16.5): copies of the given SQL files whose `squawk-ignore`
 # comments are plain comments of the same length, linted with an empty config of Forge's (the

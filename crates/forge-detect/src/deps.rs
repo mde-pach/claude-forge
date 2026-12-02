@@ -20,8 +20,7 @@ pub type Deps = BTreeMap<String, String>;
 
 /// PyPI's name normalisation (PEP 503): lower case, runs of `-_.` as one `-`.
 pub fn norm_py(name: &str) -> String {
-    static RUN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[-_.]+").expect("regex"));
-    RUN.replace_all(&name.to_lowercase(), "-").into_owned()
+    forge_packs::ecosystem::Names::Pep503.normalise(name)
 }
 
 /// A requirement string (`fastapi[all]>=0.110 ; python_version>"3"`): its normalised name and version.
@@ -44,7 +43,11 @@ pub fn declared(file: &str, doc: &Value) -> Deps {
 pub fn declared_with(data: &Data, file: &str, doc: &Value) -> Deps {
     let mut out = Deps::new();
     for s in data.dependencies.iter().filter(|s| reads(s, file)) {
-        merge(&mut out, read_source(s, doc).0, s.replaces);
+        merge(
+            &mut out,
+            read_source(s, doc, data.names(s.ecosystem.as_str())).0,
+            s.replaces,
+        );
     }
     out
 }
@@ -72,7 +75,7 @@ pub fn manifest_ecosystem(path: &str) -> Option<Ecosystem> {
                 .iter()
                 .any(|g| forge_packs::glob::glob_match(&format!("**/{g}"), path))
         })
-        .map(|s| s.ecosystem)
+        .map(|s| s.ecosystem.clone())
 }
 
 /// A manifest's text parsed as the sources reading `file` say (`None`: it does not parse).
@@ -112,11 +115,14 @@ pub fn merge(out: &mut Deps, add: Deps, replaces: bool) {
 
 /// What one source declares in a document (each entry in turn: the last declaration of a name
 /// wins; the package manager pinned last counts, at its version), and that pin.
-pub fn read_source(s: &DepSource, doc: &Value) -> (Deps, Option<(String, String)>) {
+pub fn read_source(
+    s: &DepSource,
+    doc: &Value,
+    names: forge_packs::ecosystem::Names,
+) -> (Deps, Option<(String, String)>) {
     let mut out = Deps::new();
     let mut pin = None;
-    let pypi = s.ecosystem == Ecosystem::Pypi;
-    let name = |n: &str| if pypi { norm_py(n) } else { n.to_string() };
+    let name = |n: &str| names.normalise(n);
     for r in &s.read {
         let v = match &r.key {
             Some(k) => crate::roles::navigate(doc, k),

@@ -172,7 +172,7 @@ impl<'a> DirCtx<'a> {
                 other => self.doc(&path, other),
             };
             let Some(doc) = doc else { continue };
-            let (deps, p) = read_source(s, &doc);
+            let (deps, p) = read_source(s, &doc, self.data.names(s.ecosystem.as_str()));
             merge(&mut out, deps, false);
             if p.is_some() {
                 pin = p;
@@ -187,7 +187,11 @@ impl<'a> DirCtx<'a> {
         let mut out: BTreeMap<Ecosystem, Deps> = BTreeMap::new();
         for s in &self.data.dependencies {
             let (deps, _) = self.source(s, At::Package);
-            merge(out.entry(s.ecosystem).or_default(), deps, s.replaces);
+            merge(
+                out.entry(s.ecosystem.clone()).or_default(),
+                deps,
+                s.replaces,
+            );
         }
         out
     }

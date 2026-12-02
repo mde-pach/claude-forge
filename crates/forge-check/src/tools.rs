@@ -7,13 +7,18 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 pub use forge_core::tools::{ToolCmd, ToolResolver};
-use forge_packs::adapter::{Adapter, Adapters, Environment, Present, Runner};
+use forge_packs::adapter::{Adapter, Adapters, Present, Runner};
+
+/// The ecosystem whose project environment (a virtualenv, uv) this resolver knows how to look
+/// in. Its layout and runners are still the engine's: the checker-environments stage moves them
+/// to the ecosystem data (spec/notes/engine-audit.md).
+pub const PYTHON_ENV: &str = "pypi";
 
 /// The adapter of a tool found in the project's Python environment (its `environment`).
 fn python_adapter(root: &Path, name: &str) -> Option<std::sync::Arc<Adapter>> {
     Adapters::of(root)
         .get(name)
-        .filter(|a| a.environment == Some(Environment::Python))
+        .filter(|a| a.environment.as_ref().is_some_and(|e| *e == PYTHON_ENV))
 }
 
 /// Set (to `1`) for the builtins of a run that may download a missing pinned tool (Stop and
@@ -89,7 +94,9 @@ impl LocalTools {
     fn through_uv(&self, root: &Path, cwd: &Path, name: &str) -> Option<ToolCmd> {
         use forge_detect::deps::{norm_py, pyproject_deps, read_toml};
         // a tool of the Python environment that is a package a project declares
-        let package = python_adapter(root, name)?.pypi.clone()?;
+        let package = python_adapter(root, name)?
+            .environment_package()?
+            .to_string();
         let pyproject = read_toml(&cwd.join("pyproject.toml"));
         let root_pyproject = (cwd != root)
             .then(|| read_toml(&root.join("pyproject.toml")))
@@ -106,7 +113,8 @@ impl LocalTools {
             return None;
         }
         let facts = forge_detect::signals::facts_of(cwd, root, &[]);
-        let how = match facts.get(forge_detect::FACT_PYTHON_PM).map(String::as_str) {
+        let manager = forge_packs::ecosystem::builtin().manager_fact(PYTHON_ENV)?;
+        let how = match facts.get(manager).map(String::as_str) {
             Some("uv") => "--frozen",
             Some("pyproject") => "--isolated",
             _ => return None,
@@ -213,7 +221,7 @@ impl ToolResolver for LocalTools {
         if self.pinned.is_none()
             && let Some(pkg) = Adapter::builtin(name)
                 .filter(|a| a.runner == Runner::Pinned)
-                .and_then(|a| a.pypi.clone())
+                .and_then(|a| a.packages.get(PYTHON_ENV).cloned())
             && let Some(uvx) = self.on_path("uvx")
         {
             return Ok(ToolCmd {

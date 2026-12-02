@@ -66,11 +66,10 @@ fn or_list(items: &[String]) -> String {
     }
 }
 
-fn ecosystem(e: Ecosystem) -> &'static str {
-    match e {
-        Ecosystem::Pypi => "PyPI",
-        Ecosystem::Npm => "npm",
-    }
+fn ecosystem(e: &Ecosystem) -> String {
+    forge_packs::ecosystem::builtin()
+        .label(e.as_str())
+        .to_string()
 }
 
 fn dep(d: &DepSpec) -> String {
@@ -78,7 +77,7 @@ fn dep(d: &DepSpec) -> String {
         Some(v) => code(&format!("{} {v}", d.name)),
         None => code(&d.name),
     };
-    format!("{name} ({})", ecosystem(d.ecosystem))
+    format!("{name} ({})", ecosystem(&d.ecosystem))
 }
 
 fn values(v: &OneOrMany<String>) -> String {
@@ -173,7 +172,7 @@ fn detected_by(p: &Pack) -> String {
         ));
     }
     if let Some(l) = library_any {
-        let ls: Vec<String> = l.iter().map(|e| ecosystem(*e).to_string()).collect();
+        let ls: Vec<String> = l.iter().map(|e| ecosystem(e).to_string()).collect();
         any.push(format!(
             "the project publishes a library to {}",
             or_list(&ls)

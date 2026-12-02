@@ -16,7 +16,7 @@ ranges:
       "typecheck-gitlab": "check --output-format gitlab"
 
 # uvx runs it from PyPI where Forge's tool cache is not given.
-pypi: "ty"
+packages: {pypi: "ty"}
 # The types engine's Python server (§15) is this ty.
 types_engine: python
 # Where the project configures ty, as ty looks for it from a directory up: `ty.toml`, else

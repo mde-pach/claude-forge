@@ -18,7 +18,7 @@ use std::sync::Arc;
 use forge_core::examples::{ExampleKind, ExampleResult, ExampleVerdict};
 use forge_core::{Note, NoteKind};
 use forge_packs::PackSet;
-use forge_packs::model::{Example, Language, Rule, Stage, Target};
+use forge_packs::model::{Example, Rule, Stage, Target};
 
 use crate::scope::Roles;
 use crate::tools::ToolResolver;
@@ -104,13 +104,7 @@ pub fn grep(rule: &Rule, roles: &Roles) -> Vec<ExampleResult> {
 
 /// A concrete path inside the rule's scope, for a code example.
 pub fn example_path(rule: &Rule) -> String {
-    let ext = match rule.scope.language {
-        Language::Python => ".py",
-        Language::Typescript => ".ts",
-        Language::Tsx => ".tsx",
-        Language::Yaml => ".yaml",
-        Language::Any => ".txt",
-    };
+    let ext = forge_packs::language::example_ext(rule.scope.language.as_str());
     let stem = "example";
     let globs = Roles::defaults().expand(rule.scope.files.as_deref().unwrap_or(&[]));
     let Some(g) = globs.iter().find(|g| !g.starts_with('!')) else {
@@ -118,7 +112,7 @@ pub fn example_path(rule: &Rule) -> String {
     };
     let re = |p: &str| regex::Regex::new(p).expect("example path regex");
     let mut p = re(r"\{([^,}]*)[^}]*\}").replace_all(g, "$1").into_owned();
-    p = re(r"\.\*$").replace(&p, ext).into_owned();
+    p = re(r"\.\*$").replace(&p, ext.as_str()).into_owned();
     p = re(r"(^|/)\*\*/").replace_all(&p, "$1").into_owned();
     p = p.replace("**", stem).replace('*', stem).replace('?', "x");
     p = re(r"\[(!?)(.)[^\]]*\]")
@@ -135,7 +129,7 @@ pub fn example_path(rule: &Rule) -> String {
     }
     let base = p.rsplit('/').next().unwrap_or(&p).to_string();
     if !re(r"\.[A-Za-z0-9]+$").is_match(&base) {
-        p.push_str(ext);
+        p.push_str(&ext);
     }
     p
 }
@@ -399,11 +393,14 @@ pub fn project_files(rule: &Rule) -> Option<BTreeMap<String, String>> {
         .unwrap_or_default();
     let version = |d: &forge_packs::model::DepSpec| d.version.clone().unwrap_or_default();
     let mut files = BTreeMap::new();
-    match rule.scope.language {
-        Language::Python => {
+    // the language's ecosystem gives the examples' dependencies; the manifest is its engine's
+    let language = forge_packs::language::get(rule.scope.language.as_str());
+    let ecosystem = language.and_then(|l| l.ecosystem).unwrap_or_default();
+    match language.and_then(|l| l.types).map(|t| t.engine) {
+        Some("python") => {
             let reqs: Vec<String> = deps
                 .iter()
-                .filter(|d| d.ecosystem == forge_packs::model::Ecosystem::Pypi)
+                .filter(|d| d.ecosystem == ecosystem)
                 .map(|d| format!("{:?}", format!("{}=={}", d.name, version(d))))
                 .collect();
             files.insert(
@@ -415,10 +412,7 @@ pub fn project_files(rule: &Rule) -> Option<BTreeMap<String, String>> {
             );
         }
         _ => {
-            let npm: Vec<_> = deps
-                .iter()
-                .filter(|d| d.ecosystem == forge_packs::model::Ecosystem::Npm)
-                .collect();
+            let npm: Vec<_> = deps.iter().filter(|d| d.ecosystem == ecosystem).collect();
             let mut dev: serde_json::Map<String, serde_json::Value> = npm
                 .iter()
                 .map(|d| (d.name.clone(), serde_json::Value::String(version(d))))

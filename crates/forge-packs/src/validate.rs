@@ -7,8 +7,8 @@ use regex::Regex;
 
 use crate::ecosystem::FactValues;
 use crate::model::{
-    Capability, CheckTarget, Decision, GuardCheck, Language, Level, Mode, OneOrMany, Pack,
-    PermissionVia, Role, RoleSource, RoleValue, Rule, Stage, Target, WhereCondition,
+    Capability, CheckTarget, Decision, GuardCheck, Level, Mode, OneOrMany, Pack, PermissionVia,
+    Role, RoleSource, RoleValue, Rule, Stage, Target, WhereCondition,
 };
 use crate::roles::{self, RoleDefs};
 
@@ -183,6 +183,39 @@ pub fn adapter_facts(a: &crate::adapter::Adapter, vocab: &FactValues) -> Result<
 
 /// A rule's guard `fact` (the package-manager check's) is one of `vocab`'s, and its
 /// `when.facts` name facts of `vocab` and their values.
+/// The ecosystem ids a pack, rule or capability names (its `ecosystem:` fields and
+/// `library_any`), found in its JSON form.
+fn named_ecosystems(v: &serde_json::Value, out: &mut Vec<String>) {
+    match v {
+        serde_json::Value::Object(m) => {
+            for (k, x) in m {
+                match (k.as_str(), x) {
+                    ("ecosystem", serde_json::Value::String(e)) => out.push(e.clone()),
+                    ("library_any", serde_json::Value::Array(a)) => {
+                        out.extend(a.iter().filter_map(|e| e.as_str().map(str::to_string)));
+                    }
+                    _ => named_ecosystems(x, out),
+                }
+            }
+        }
+        serde_json::Value::Array(a) => a.iter().for_each(|x| named_ecosystems(x, out)),
+        _ => {}
+    }
+}
+
+/// Every ecosystem `item` names is one `ids` declares (§5.3).
+pub fn ecosystems_declared<T: serde::Serialize>(item: &T, ids: &[&str]) -> Result<(), String> {
+    let mut named = Vec::new();
+    named_ecosystems(&serde_json::to_value(item).unwrap_or_default(), &mut named);
+    match named.iter().find(|e| !ids.contains(&e.as_str())) {
+        Some(e) => Err(format!(
+            "ecosystem {e} is not one the ecosystem data declares ({})",
+            ids.join(", ")
+        )),
+        None => Ok(()),
+    }
+}
+
 pub fn rule_facts(rule: &Rule, vocab: &FactValues) -> Result<(), String> {
     if let Some(w) = &rule.when {
         check_facts(&w.facts, vocab).map_err(|e| format!("invalid rule: when: {e}"))?;
@@ -452,6 +485,15 @@ fn check_behaviour(rule: &Rule) -> Result<(), String> {
 
 /// Checks a rule's targets and roles (beyond the schema).
 pub fn validate_rule(rule: &Rule, known_roles: &RoleDefs) -> Result<(), String> {
+    if !crate::language::is_known(rule.scope.language.as_str()) {
+        let mut names: Vec<&str> = crate::language::builtin().iter().map(|l| l.name).collect();
+        names.push(crate::language::ANY);
+        return Err(format!(
+            "invalid rule: scope.language {} is not a language the packs declare ({})",
+            rule.scope.language,
+            names.join(", ")
+        ));
+    }
     check_fields(rule)?;
     // the checker runs a rule's first ast-grep target and first grep target only (§6)
     for (kind, n) in [
@@ -550,14 +592,18 @@ pub fn validate_rule(rule: &Rule, known_roles: &RoleDefs) -> Result<(), String> 
                 _ => {}
             },
             Target::AstGrep(a) => {
-                // deprecated uses are answered by the TypeScript engine (§15.7)
+                // deprecated uses are answered where the language's types engine says so (§15.7)
                 let where_json = serde_json::to_string(&a.where_.clone().unwrap_or_default())
                     .unwrap_or_default();
-                if rule.scope.language == Language::Python && where_json.contains("\"deprecated\"")
+                if let Some(t) =
+                    crate::language::get(rule.scope.language.as_str()).and_then(|l| l.types)
+                    && !t.deprecated
+                    && where_json.contains("\"deprecated\"")
                 {
-                    return Err(
-                        "invalid rule: where deprecated is answered for TypeScript only (§15.7); Python's deprecations are ty's deprecated rule".into()
-                    );
+                    return Err(format!(
+                        "invalid rule: where deprecated is not answered for {} by its types engine ({}) (§15.7)",
+                        rule.scope.language, t.says
+                    ));
                 }
             }
             _ => {}

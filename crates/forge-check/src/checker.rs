@@ -27,7 +27,7 @@ use crate::builtins::{self, CheckRule};
 use crate::change::{Added, ChangeSet, Mode, added_lines};
 use crate::diagnostics::{self, Attribution, Target as DiagTarget};
 use crate::grep::{self, GrepRule};
-use crate::scope::{Excluded, GlobList, Roles, RuleScope, is_prose};
+use crate::scope::{Excluded, GlobList, PROSE, Roles, RuleScope};
 use crate::shell::{self, Exit, Spec};
 use crate::tools::{self, ToolResolver};
 
@@ -365,7 +365,7 @@ impl Checker {
             .iter()
             .filter(|a| {
                 astgrep::target_of(&a.rule).is_some()
-                    && astgrep::language(a.rule.scope.language)
+                    && astgrep::language(&a.rule.scope.language)
                         .is_some_and(|l| langs.contains(lang_key(l)))
             })
             .collect();
@@ -381,7 +381,7 @@ impl Checker {
                     s.spawn(move || {
                         part.iter()
                             .map(|a| {
-                                let lang = astgrep::language(a.rule.scope.language)?;
+                                let lang = astgrep::language(&a.rule.scope.language)?;
                                 if let Some(files) = only {
                                     let scope = RuleScope::new(
                                         &a.rule,
@@ -813,6 +813,8 @@ impl Checker {
             .into_iter()
             .filter(|c| counted(c.mode()))
             .collect();
+        let prose = self.prose();
+        let is_prose = |f: &str| prose.any(f);
         let greps: Vec<GrepRule> = self
             .grep_rules(&mut notes)
             .into_iter()
@@ -903,6 +905,8 @@ impl Checker {
         let mut notes = Vec::new();
         let wanted = |m: RuleMode| m == RuleMode::Forbid || (edit && m == RuleMode::Advise);
         let mut findings = Vec::new();
+        let prose = self.prose();
+        let is_prose = |f: &str| prose.any(f);
         for g in self
             .grep_rules(&mut notes)
             .into_iter()
@@ -1911,6 +1915,13 @@ pub fn invalidate_format_cache(root: &Path, snap: &Path, configs: &[String]) {
             let _ = std::fs::remove_dir_all(snap.join(d));
         }
         let _ = std::fs::remove_file(snap.join("format.stamp"));
+    }
+}
+
+impl Checker {
+    /// The files of the role `prose`, which grep targets never look at.
+    fn prose(&self) -> GlobList {
+        GlobList::new(self.roles.patterns(PROSE))
     }
 }
 

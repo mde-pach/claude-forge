@@ -37,6 +37,9 @@ pub const LOCK_READERS: &[&str] = &[
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Data {
+    /// The package ecosystems this file declares, by id (§5.3): what `ecosystem:` fields name.
+    #[serde(default)]
+    pub ecosystems: IndexMap<String, EcosystemDecl>,
     /// Facts this file declares (§5.4), in order: a signal's `facts` names earlier ones.
     #[serde(default)]
     pub facts: IndexMap<String, Fact>,
@@ -61,6 +64,73 @@ pub struct Data {
     pub compose: Compose,
     #[serde(default)]
     pub testcontainers: Testcontainers,
+}
+
+/// A package ecosystem: how its package names compare, and the fact naming a place's package
+/// manager of it.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EcosystemDecl {
+    pub description: String,
+    /// How docs and messages name it (default: its id).
+    #[serde(default)]
+    pub label: Option<String>,
+    /// How its package names are normalised before they compare.
+    #[serde(default)]
+    pub names: Names,
+    /// The fact (§5.4) whose value is a place's package manager of this ecosystem.
+    #[serde(default)]
+    pub manager: Option<String>,
+    /// How an installed package says its name and version: the manifest found up from an
+    /// executable's real path (an adapter's `packages` entry of this ecosystem gives the tool's
+    /// version so, §16.3).
+    #[serde(default)]
+    pub installed: Option<Installed>,
+}
+
+/// An installed package's manifest: its file and the keys of its name and version.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Installed {
+    pub manifest: String,
+    pub format: Format,
+    pub name: String,
+    pub version: String,
+}
+
+/// The generic name normalisers an ecosystem picks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Names {
+    /// Names compare as written.
+    #[default]
+    Exact,
+    /// As written; `@scope/*` names any package of a scope (npm's scoped packages).
+    Scoped,
+    /// PEP 503: lowercase, each run of `-`, `_` and `.` one `-`.
+    Pep503,
+}
+
+impl Names {
+    /// The name as it compares.
+    pub fn normalise(self, name: &str) -> String {
+        match self {
+            Names::Exact | Names::Scoped => name.to_string(),
+            Names::Pep503 => {
+                static RUN: LazyLock<regex::Regex> =
+                    LazyLock::new(|| regex::Regex::new(r"[-_.]+").expect("regex"));
+                RUN.replace_all(&name.to_lowercase(), "-").into_owned()
+            }
+        }
+    }
+
+    /// The prefix a wildcard name (`@scope/*`) stands for, when the normaliser has wildcards.
+    pub fn scope(self, name: &str) -> Option<&str> {
+        match self {
+            Names::Scoped => name.strip_suffix('*').filter(|s| s.ends_with('/')),
+            _ => None,
+        }
+    }
 }
 
 /// A fact's declaration: its value when no signal holds.
@@ -409,6 +479,9 @@ impl Data {
     /// replaces it, a fact declared again replaces its declaration, a Testcontainers language
     /// named again replaces it.
     pub fn merge(&mut self, other: Data, local: bool) {
+        for (id, e) in other.ecosystems {
+            self.ecosystems.insert(id, e);
+        }
         for (name, f) in other.facts {
             self.facts.insert(name, f);
         }
@@ -477,6 +550,37 @@ impl Data {
         }
         self.dependencies.sort_by_key(|s| s.rank);
         self.locks.sort_by_key(|l| l.rank);
+    }
+
+    /// The declared ecosystems' ids, in order.
+    pub fn ecosystem_ids(&self) -> Vec<&str> {
+        self.ecosystems.keys().map(String::as_str).collect()
+    }
+
+    /// How the ecosystem's package names compare (an undeclared one: as written).
+    pub fn names(&self, eco: &str) -> Names {
+        self.ecosystems
+            .get(eco)
+            .map(|e| e.names)
+            .unwrap_or_default()
+    }
+
+    /// How docs and messages name the ecosystem.
+    pub fn label<'a>(&'a self, eco: &'a str) -> &'a str {
+        self.ecosystems
+            .get(eco)
+            .and_then(|e| e.label.as_deref())
+            .unwrap_or(eco)
+    }
+
+    /// How an installed package of the ecosystem says its name and version.
+    pub fn installed(&self, eco: &str) -> Option<&Installed> {
+        self.ecosystems.get(eco)?.installed.as_ref()
+    }
+
+    /// The fact naming a place's package manager of the ecosystem.
+    pub fn manager_fact(&self, eco: &str) -> Option<&str> {
+        self.ecosystems.get(eco)?.manager.as_deref()
     }
 
     /// Each declared fact's values: its `otherwise`, then its signals' values.
@@ -586,9 +690,41 @@ impl Data {
                 }
             }
         }
-        for eco in Ecosystem::ALL {
+        for (id, e) in &self.ecosystems {
+            if let Some(m) = &e.manager
+                && !self.facts.contains_key(m)
+            {
+                return Err(format!("ecosystem {id}: manager names undeclared fact {m}"));
+            }
+        }
+        let used = self
+            .dependencies
+            .iter()
+            .map(|s| (&s.ecosystem, s.file.as_str()))
+            .chain(self.locks.iter().map(|l| (&l.ecosystem, l.file.as_str())))
+            .chain(self.libraries.iter().map(|l| (&l.ecosystem, "libraries")))
+            .chain(self.publish.iter().map(|p| (&p.ecosystem, "publish")))
+            .chain(
+                self.testcontainers
+                    .languages
+                    .iter()
+                    .map(|l| (&l.ecosystem, "testcontainers")),
+            );
+        for (eco, at) in used {
+            if !self.ecosystems.contains_key(eco.as_str()) {
+                return Err(format!(
+                    "{at}: ecosystem {eco} is not declared (ecosystems: {})",
+                    self.ecosystem_ids().join(", ")
+                ));
+            }
+        }
+        for eco in self.ecosystems.keys() {
             let mut ranks = BTreeSet::new();
-            for s in self.dependencies.iter().filter(|s| s.ecosystem == *eco) {
+            for s in self
+                .dependencies
+                .iter()
+                .filter(|s| s.ecosystem == eco.as_str())
+            {
                 if !ranks.insert(s.rank) {
                     return Err(format!(
                         "{}: another {eco} dependency source has rank {}",
@@ -597,7 +733,7 @@ impl Data {
                 }
             }
             let mut ranks = BTreeSet::new();
-            for l in self.locks.iter().filter(|l| l.ecosystem == *eco) {
+            for l in self.locks.iter().filter(|l| l.ecosystem == eco.as_str()) {
                 if !ranks.insert(l.rank) {
                     return Err(format!(
                         "{}: another {eco} lock has rank {}",

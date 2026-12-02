@@ -1,5 +1,11 @@
 # What detection knows of Python projects (§5.3, §5.4). The package managers' own marks are
 # their packs' (python/uv, python/poetry, python/pdm, python/pipenv, python/pip).
+ecosystems:
+  pypi:
+    description: "Python packages"
+    label: PyPI
+    names: pep503
+    manager: python.pm
 facts:
   python.pm:
     description: "The place's Python package manager, by its packaging files: the first signal that holds, by rank."

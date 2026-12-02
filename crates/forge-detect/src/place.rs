@@ -98,15 +98,7 @@ fn tools_in(dir: &Path, deps: &DepFacts, audited: &[Arc<Adapter>]) -> BTreeMap<S
             .sources
             .as_ref()
             .is_some_and(|s| !s.without.iter().any(has) && deps.sources(&s.files));
-        let dep = p
-            .deps
-            .npm
-            .as_ref()
-            .is_some_and(|n| deps.npm.contains_key(n))
-            || p.deps
-                .pypi
-                .as_ref()
-                .is_some_and(|n| deps.pypi.contains_key(n));
+        let dep = p.deps.iter().any(|(eco, n)| deps.deps(eco).contains_key(n));
         out.insert(
             a.tool.clone(),
             ToolHere {
@@ -303,7 +295,7 @@ impl<'a> Site<'a> {
         };
         let dirs = self.rule_dirs(rule);
         let spec = |n: &forge_packs::model::Need| forge_packs::model::DepSpec {
-            ecosystem: n.ecosystem,
+            ecosystem: n.ecosystem.clone(),
             name: n.name.clone(),
             version: None,
         };

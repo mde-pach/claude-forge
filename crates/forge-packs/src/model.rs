@@ -37,7 +37,41 @@ macro_rules! vocabulary {
 }
 
 vocabulary!(Level { User = "user", Project = "project" });
-vocabulary!(Language { Python = "python", Typescript = "typescript", Tsx = "tsx", Yaml = "yaml", Any = "any" });
+/// A rule's scope language (§6.1): a language the packs declare (`<pack>/languages/<name>.yaml`,
+/// [`crate::language`]), or `any`. Loading checks the name.
+#[derive(
+    Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, JsonSchema,
+)]
+#[serde(transparent)]
+pub struct Language(#[schemars(pattern(r"^[a-z][a-z0-9-]*$"))] pub String);
+
+impl Language {
+    pub fn new(name: impl Into<String>) -> Language {
+        Language(name.into())
+    }
+    /// `any`: no language.
+    pub fn any() -> Language {
+        Language(crate::language::ANY.to_string())
+    }
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+    pub fn is_any(&self) -> bool {
+        self.0 == crate::language::ANY
+    }
+}
+
+impl PartialEq<&str> for Language {
+    fn eq(&self, other: &&str) -> bool {
+        self.0 == *other
+    }
+}
+
+impl std::fmt::Display for Language {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
 vocabulary!(Decision { Deny = "deny", Ask = "ask" });
 vocabulary!(
     /// Where a permission target is decided: Claude Code's settings (an entry in
@@ -46,7 +80,40 @@ vocabulary!(
     #[derive(Default)]
     PermissionVia { #[default] Settings = "settings", Hook = "hook" }
 );
-vocabulary!(Ecosystem { Pypi = "pypi", Npm = "npm" });
+/// A package ecosystem (§5.3): an id an `ecosystem.yaml` declares (`ecosystems:`, `pypi`,
+/// `npm`). Loading checks the id.
+#[derive(
+    Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, JsonSchema,
+)]
+#[serde(transparent)]
+pub struct Ecosystem(#[schemars(pattern(r"^[a-z][a-z0-9-]*$"))] pub String);
+
+impl Ecosystem {
+    pub fn new(id: impl Into<String>) -> Ecosystem {
+        Ecosystem(id.into())
+    }
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl PartialEq<&str> for Ecosystem {
+    fn eq(&self, other: &&str) -> bool {
+        self.0 == *other
+    }
+}
+
+impl PartialEq<str> for Ecosystem {
+    fn eq(&self, other: &str) -> bool {
+        self.0 == other
+    }
+}
+
+impl std::fmt::Display for Ecosystem {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
 vocabulary!(
     /// check.sh's stages, in the order it runs them (§10.1).
     Stage { Format = "format", Lint = "lint", Codegen = "codegen", Typecheck = "typecheck", Migration = "migration", Test = "test" }

@@ -8,13 +8,13 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
-use forge_packs::ecosystem::{Data, Library, Test};
+use forge_packs::ecosystem::{Data, Library, Names, Test};
 use forge_packs::glob::{glob_match, glob_to_regex};
 use forge_packs::model::{DepSpec, Ecosystem};
 use regex::Regex;
 use serde_json::Value;
 
-use crate::deps::{self, Deps, norm_py};
+use crate::deps::{self, Deps};
 use crate::locks;
 use crate::signals::DirCtx;
 use crate::versions::satisfies;
@@ -27,9 +27,10 @@ const DETECT_READ_MAX: u64 = 1024 * 1024;
 pub struct DepFacts {
     /// The package's directory, relative to the repository ("" for the root).
     pub dir: String,
-    /// name → resolved or lowest declared version ("" when unknown).
-    pub npm: Deps,
-    pub pypi: Deps,
+    /// By ecosystem id (§5.3): name → resolved or lowest declared version ("" when unknown).
+    pub deps: BTreeMap<Ecosystem, Deps>,
+    /// How each ecosystem's names compare (the ecosystem data's `names`).
+    names: BTreeMap<String, Names>,
     /// Ecosystems the project publishes a library to.
     pub library: BTreeSet<Ecosystem>,
     /// Named facts for `when:` conditions, as the ecosystem data declares them (`python.pm`,
@@ -48,12 +49,16 @@ pub struct ProjectFacts {
     pub workspaces: Vec<DepFacts>,
 }
 
-/// The facts the guard's package-manager checks read (§9): the facts themselves, their
-/// signals and values are ecosystem data (§5.4).
-pub const FACT_PYTHON_PM: &str = "python.pm";
-pub const FACT_JS_PM: &str = "js.pm";
-
 impl DepFacts {
+    /// The dependencies declared here in one ecosystem.
+    pub fn deps(&self, eco: &str) -> &Deps {
+        static NONE: Deps = Deps::new();
+        self.deps
+            .iter()
+            .find(|(e, _)| e.as_str() == eco)
+            .map_or(&NONE, |(_, d)| d)
+    }
+
     fn memo(&self, key: String, compute: impl FnOnce() -> bool) -> bool {
         if let Some(v) = self.memo.borrow().get(&key) {
             return *v;
@@ -125,14 +130,15 @@ impl DepFacts {
 
     /// Whether the dependency is declared here, in its range.
     pub fn dep_matches(&self, dep: &DepSpec) -> bool {
-        let (map, name) = match dep.ecosystem {
-            Ecosystem::Npm => (&self.npm, dep.name.clone()),
-            Ecosystem::Pypi => (&self.pypi, norm_py(&dep.name)),
-        };
-        // `@scope/*`: any package of an npm scope (`@testcontainers/postgresql`)
-        if dep.ecosystem == Ecosystem::Npm
-            && let Some(scope) = name.strip_suffix('*').filter(|s| s.ends_with('/'))
-        {
+        let names = self
+            .names
+            .get(dep.ecosystem.as_str())
+            .copied()
+            .unwrap_or_default();
+        let map = self.deps(dep.ecosystem.as_str());
+        let name = names.normalise(&dep.name);
+        // `@scope/*`: any package of a scope (`@testcontainers/postgresql`)
+        if let Some(scope) = names.scope(&name) {
             return map
                 .iter()
                 .any(|(k, v)| k.starts_with(scope) && satisfies(v, dep.version.as_deref()));
@@ -192,8 +198,8 @@ pub fn read_project_facts(repo: &Path, files: &[String]) -> Result<ProjectFacts,
 }
 
 fn resolve(d: &mut DepFacts, locked: &BTreeMap<Ecosystem, Deps>) {
-    for (eco, map) in [(Ecosystem::Npm, &mut d.npm), (Ecosystem::Pypi, &mut d.pypi)] {
-        let Some(lock) = locked.get(&eco) else {
+    for (eco, map) in d.deps.iter_mut() {
+        let Some(lock) = locked.get(eco) else {
             continue;
         };
         for (name, v) in map.iter_mut() {
@@ -226,7 +232,7 @@ fn read_dir_facts(
             message: e.message,
         })?;
     }
-    let mut deps = ctx.dependencies();
+    let deps = ctx.dependencies();
     let mut library = BTreeSet::new();
     for l in &data.libraries {
         let Some(format) = data
@@ -241,15 +247,19 @@ fn read_dir_facts(
             .ok()
             .and_then(|t| deps::parse_format(format, &t).ok());
         if doc.is_some_and(|d| is_library_doc(l, &d, &own, published.contains(&l.ecosystem))) {
-            library.insert(l.ecosystem);
+            library.insert(l.ecosystem.clone());
         }
     }
     let facts = ctx.facts();
     drop(ctx);
     Ok(DepFacts {
         dir: dir.to_string(),
-        npm: deps.remove(&Ecosystem::Npm).unwrap_or_default(),
-        pypi: deps.remove(&Ecosystem::Pypi).unwrap_or_default(),
+        deps,
+        names: data
+            .ecosystems
+            .iter()
+            .map(|(id, e)| (id.clone(), e.names))
+            .collect(),
         library,
         facts,
         files: own,
@@ -260,11 +270,11 @@ fn read_dir_facts(
 
 /// Whether a parsed manifest is a library of `eco` (`libraries:` in the built-in ecosystem
 /// data): `own` are its package's files, `published` whether the project publishes to `eco`.
-pub fn is_library(eco: Ecosystem, doc: &Value, own: &[String], published: bool) -> bool {
+pub fn is_library(eco: &Ecosystem, doc: &Value, own: &[String], published: bool) -> bool {
     forge_packs::ecosystem::builtin()
         .libraries
         .iter()
-        .filter(|l| l.ecosystem == eco)
+        .filter(|l| l.ecosystem == *eco)
         .any(|l| is_library_doc(l, doc, own, published))
 }
 
@@ -316,7 +326,7 @@ fn publish_signals(data: &Data, repo: &Path, files: &[String]) -> BTreeSet<Ecosy
     for p in &data.publish {
         let named = |globs: &[String], f: &str| globs.iter().any(|g| glob_match(g, f));
         if files.iter().any(|f| named(&p.files, f)) {
-            out.insert(p.ecosystem);
+            out.insert(p.ecosystem.clone());
             continue;
         }
         let Some(re) = p.matches.as_ref().and_then(|m| Regex::new(m).ok()) else {
@@ -328,7 +338,7 @@ fn publish_signals(data: &Data, repo: &Path, files: &[String]) -> BTreeSet<Ecosy
             text.push('\n');
         }
         if re.is_match(&text) {
-            out.insert(p.ecosystem);
+            out.insert(p.ecosystem.clone());
         }
     }
     out

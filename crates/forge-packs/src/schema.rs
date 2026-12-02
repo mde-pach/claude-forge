@@ -22,10 +22,11 @@ pub enum Kind {
     Role,
     Offer,
     Adapter,
+    Language,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 7] = [
+    pub const ALL: [Kind; 8] = [
         Kind::Pack,
         Kind::Rule,
         Kind::Project,
@@ -33,6 +34,7 @@ impl Kind {
         Kind::Role,
         Kind::Offer,
         Kind::Adapter,
+        Kind::Language,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -44,6 +46,7 @@ impl Kind {
             Kind::Role => "role",
             Kind::Offer => "offer",
             Kind::Adapter => "adapter",
+            Kind::Language => "language",
         }
     }
 
@@ -57,6 +60,7 @@ impl Kind {
             Kind::Role => "schemas/role.schema.json",
             Kind::Offer => "schemas/offer.schema.json",
             Kind::Adapter => "schemas/adapter.schema.json",
+            Kind::Language => "schemas/language.schema.json",
         }
     }
 }
@@ -108,6 +112,7 @@ pub fn schema(kind: Kind) -> Value {
         Kind::Capability => generate::<Capability>(),
         Kind::Role => generate::<Role>(),
         Kind::Offer => generate::<Offer>(),
+        Kind::Language => generate::<crate::language::LanguageFile>(),
         // an adapter writes `null` on purpose: an operation a range cannot do, no usage errors
         Kind::Adapter => SchemaSettings::draft2020_12()
             .into_generator()
@@ -137,6 +142,7 @@ static CAPABILITY: LazyLock<Validator> = LazyLock::new(|| compile(Kind::Capabili
 static ROLE: LazyLock<Validator> = LazyLock::new(|| compile(Kind::Role));
 static OFFER: LazyLock<Validator> = LazyLock::new(|| compile(Kind::Offer));
 static ADAPTER: LazyLock<Validator> = LazyLock::new(|| compile(Kind::Adapter));
+static LANGUAGE: LazyLock<Validator> = LazyLock::new(|| compile(Kind::Language));
 
 /// Validates `data`; the error lists every problem ("/path message").
 pub fn validate(kind: Kind, data: &Value) -> Result<(), String> {
@@ -148,6 +154,7 @@ pub fn validate(kind: Kind, data: &Value) -> Result<(), String> {
         Kind::Role => &*ROLE,
         Kind::Offer => &*OFFER,
         Kind::Adapter => &*ADAPTER,
+        Kind::Language => &*LANGUAGE,
     };
     if v.is_valid(data) {
         return Ok(());

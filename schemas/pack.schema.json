@@ -160,10 +160,8 @@
     },
     "Ecosystem": {
       "type": "string",
-      "enum": [
-        "pypi",
-        "npm"
-      ]
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "A package ecosystem (§5.3): an id an `ecosystem.yaml` declares (`ecosystems:`, `pypi`,\n`npm`). Loading checks the id."
     },
     "ContentMatch": {
       "type": "object",

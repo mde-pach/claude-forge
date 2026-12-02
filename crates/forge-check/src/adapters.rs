@@ -134,16 +134,16 @@ pub fn exe_version(tool: &str, bin: &Path) -> Option<String> {
         .as_ref()
         .map_or("--version", |a| a.version_args())
         .to_string();
-    let package = adapter.as_ref().and_then(|a| a.package.clone());
+    let packages = adapter
+        .as_ref()
+        .map(|a| a.packages.clone())
+        .unwrap_or_default();
     let cmd = ToolCmd::exe(bin.to_path_buf());
     if adapter.as_ref().is_some_and(|a| a.plugin) {
         return ask_version(&cmd, &args);
     }
     cached_version(bin, &args, || {
-        package
-            .as_deref()
-            .and_then(|p| package_version(bin, p))
-            .or_else(|| ask_version(&cmd, &args))
+        package_version(bin, &packages).or_else(|| ask_version(&cmd, &args))
     })
 }
 
@@ -154,18 +154,22 @@ pub fn first_version(text: &str) -> Option<String> {
     V.find(text).map(|m| m.as_str().to_string())
 }
 
-/// The version an npm package's package.json says, found up from the executable's real path.
-fn package_version(bin: &Path, package: &str) -> Option<String> {
+/// The version an installed package's manifest says (its ecosystem's `installed`: npm's
+/// package.json), found up from the executable's real path, for the adapter's `packages`.
+fn package_version(bin: &Path, packages: &indexmap::IndexMap<String, String>) -> Option<String> {
+    let data = forge_packs::ecosystem::builtin();
+    let (inst, package) = packages
+        .iter()
+        .find_map(|(eco, name)| Some((data.installed(eco)?, name)))?;
     let real = std::fs::canonicalize(bin).ok()?;
     let mut dir = real.parent();
     while let Some(d) = dir {
-        let pj = d.join("package.json");
-        if let Ok(text) = std::fs::read_to_string(&pj)
-            && let Ok(v) = serde_json::from_str::<serde_json::Value>(&text)
-            && v.get("name").and_then(|n| n.as_str()) == Some(package)
+        if let Ok(text) = std::fs::read_to_string(d.join(&inst.manifest))
+            && let Ok(v) = forge_detect::deps::parse_format_as(inst.format, &text, true)
+            && v.get(&inst.name).and_then(|n| n.as_str()) == Some(package.as_str())
         {
             return v
-                .get("version")
+                .get(&inst.version)
                 .and_then(|x| x.as_str())
                 .and_then(first_version);
         }
@@ -325,12 +329,7 @@ pub fn locate(
         Runner::Pinned => tools.pinned(&a.tool, &a.verified)?,
     };
     let args = a.version_args().to_string();
-    let ask = || {
-        a.package
-            .as_deref()
-            .and_then(|p| package_version(&cmd.bin, p))
-            .or_else(|| ask_version(&cmd, &args))
-    };
+    let ask = || package_version(&cmd.bin, &a.packages).or_else(|| ask_version(&cmd, &args));
     // a tool run through `uv run` is asked each time: its executable is uv's; so is a plugin's
     let v = if crate::tools::through_uv(&cmd) || a.plugin {
         ask_version(&cmd, &args)

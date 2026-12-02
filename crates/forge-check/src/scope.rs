@@ -296,18 +296,10 @@ impl GlobList {
     }
 }
 
-/// `LANGUAGE_CASE` (of the TypeScript Forge): the files of a scope language for grep and check
-/// targets.
-pub fn language_globs(lang: Language) -> &'static [&'static str] {
-    match lang {
-        Language::Python => &["*.py", "*.pyi"],
-        Language::Typescript => &[
-            "*.ts", "*.tsx", "*.mts", "*.cts", "*.js", "*.jsx", "*.mjs", "*.cjs",
-        ],
-        Language::Tsx => &["*.tsx", "*.jsx"],
-        Language::Yaml => &["*.yaml", "*.yml"],
-        Language::Any => &[],
-    }
+/// The files of a scope language for grep and check targets (the packs' language table, §6.1;
+/// none for `any`).
+pub fn language_globs(lang: &Language) -> &'static [&'static str] {
+    forge_packs::language::globs(lang.as_str())
 }
 
 /// A rule's scope for grep and check targets (`scopeFunction`): a config file of the check is
@@ -333,7 +325,7 @@ impl RuleScope {
         let config = config_files
             .map(|c| in_dirs(&roles.expand(c), dirs))
             .unwrap_or_default();
-        let lang: Vec<String> = language_globs(rule.scope.language)
+        let lang: Vec<String> = language_globs(&rule.scope.language)
             .iter()
             .map(|s| s.to_string())
             .collect();
@@ -394,29 +386,9 @@ pub fn in_dirs(files: &[String], dirs: Option<&[String]>) -> Vec<String> {
     out
 }
 
-/// Documentation and prose files: grep rules never look at them (a line explaining what not
-/// to write is not that code).
-pub fn is_prose(path: &str) -> bool {
-    static PROSE: std::sync::LazyLock<GlobList> = std::sync::LazyLock::new(|| {
-        GlobList::new(
-            &[
-                "*.md",
-                "*.mdx",
-                "*.rst",
-                "*.markdown",
-                "*.adoc",
-                "docs/**",
-                "doc/**",
-                "README*",
-                "CHANGELOG*",
-                "**/README*",
-                "**/CHANGELOG*",
-            ]
-            .map(String::from),
-        )
-    });
-    PROSE.any(path)
-}
+/// The file role of documentation and prose: grep targets never look at its files (a line
+/// explaining what not to write is not that code).
+pub const PROSE: &str = "prose";
 
 /// Shared, cheap to clone.
 pub type SharedRoles = Arc<Roles>;

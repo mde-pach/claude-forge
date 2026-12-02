@@ -332,16 +332,14 @@ fn plan_rule(
                     continue;
                 }
                 let types = a.where_.as_ref().map(|_| {
-                    if rule.scope.language == forge_packs::model::Language::Python {
-                        " with types (ty)"
-                    } else {
-                        " with types (the project's TypeScript)"
-                    }
+                    forge_packs::language::get(rule.scope.language.as_str())
+                        .and_then(|l| l.types)
+                        .map_or_else(String::new, |t| format!(" with types ({})", t.says))
                 });
                 st.enforced.push(format!(
                     "ast-grep {}{}{}",
                     a.mode,
-                    types.unwrap_or(""),
+                    types.unwrap_or_default(),
                     in_dirs(&dirs)
                 ));
                 st.astgrep = Some(Placed {

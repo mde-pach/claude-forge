@@ -10,7 +10,7 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 
 use crate::glob::glob_to_regex;
-use crate::model::{Capability, Deliver, Language, Pack, Rule, Target};
+use crate::model::{Capability, Deliver, Pack, Rule, Target};
 use crate::roles::{self, RoleDefs};
 use crate::yaml::Scalar;
 
@@ -165,7 +165,8 @@ fn cut_by_comment(
     }
 }
 
-/// Paths a grep scope should not reach: Markdown and documentation.
+/// Paths a grep scope should not reach: Markdown and documentation, each a file of the role
+/// `prose` (a test checks it), which the checker's grep targets skip.
 const DOC_PROBES: &[&str] = &[
     "README.md",
     "CHANGELOG.md",
@@ -240,16 +241,13 @@ fn grep_scope(rule: &Rule, file: &str, defs: &RoleDefs, out: &mut Vec<Finding>) 
     }) {
         return;
     }
-    // the engine scopes a rule by its files, then by its language's extensions
-    let extensions: &[&str] = match rule.scope.language {
-        Language::Python => &[".py", ".pyi"],
-        Language::Typescript => &[".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"],
-        Language::Tsx => &[".tsx", ".jsx"],
-        Language::Yaml => &[".yaml", ".yml"],
-        Language::Any => &[],
-    };
+    // the engine scopes a rule by its files, then by its language's files
+    let language: Vec<String> = crate::language::globs(rule.scope.language.as_str())
+        .iter()
+        .map(|g| g.to_string())
+        .collect();
     let message = match &rule.scope.files {
-        None if extensions.is_empty() => {
+        None if language.is_empty() => {
             "grep target with no scope.files: it reads every file, docs included".to_string()
         }
         None => return,
@@ -258,7 +256,7 @@ fn grep_scope(rule: &Rule, file: &str, defs: &RoleDefs, out: &mut Vec<Finding>) 
             let probes: Vec<&str> = DOC_PROBES
                 .iter()
                 .copied()
-                .filter(|p| extensions.is_empty() || extensions.iter().any(|e| p.ends_with(e)))
+                .filter(|p| language.is_empty() || !reached(&language, &[p]).is_empty())
                 .collect();
             let reached = reached(&globs, &probes);
             if reached.is_empty() {
@@ -615,6 +613,15 @@ pub fn render(findings: &[Finding]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The probes are prose as the role `prose` says, the files the checker's grep skips.
+    #[test]
+    fn doc_probes_are_prose() {
+        let prose = roles::default_patterns(roles::builtin(), "prose");
+        for p in DOC_PROBES {
+            assert_eq!(reached(&prose, &[p]), [*p], "{p}");
+        }
+    }
 
     #[test]
     fn enforcement_phrases() {

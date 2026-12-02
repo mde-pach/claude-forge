@@ -373,7 +373,7 @@ fn library_dirs(run: &Run<'_>) -> Vec<String> {
     };
     std::iter::once(&facts.root)
         .chain(&facts.workspaces)
-        .filter(|f| f.library.contains(&Ecosystem::Pypi))
+        .filter(|f| f.library.contains(&Ecosystem::new("pypi")))
         .map(|f| f.dir.clone())
         .collect()
 }

@@ -351,8 +351,95 @@ fn commands(adapters: &[(String, PathBuf)]) {
     fs::write(out.join("commands.rs"), src).expect("commands.rs");
 }
 
+/// `$OUT_DIR/languages.rs`: `BUILTIN_LANGUAGES`, the packs' languages
+/// (`<pack>/languages/<name>.yaml`, §6.1) as static data, so a hook looks one up without parsing
+/// a pack. Their fields are checked when the packs load (forge-packs' tests load every one);
+/// here, what the table needs: the file is named after its language, one pack declares it.
+fn languages(packs: &Path, all: &[PathBuf]) {
+    use serde_json::Value;
+    let mut files: Vec<&PathBuf> = all
+        .iter()
+        .filter(|p| {
+            p.extension().is_some_and(|x| x == "yaml")
+                && p.parent()
+                    .and_then(|d| d.file_name())
+                    .is_some_and(|n| n == "languages")
+        })
+        .collect();
+    files.sort_by_key(|f| f.file_name().map(|n| n.to_owned()));
+    let s = |v: Option<&Value>| v.and_then(Value::as_str).map(str::to_string);
+    let list = |v: Option<&Value>| -> Vec<String> {
+        v.and_then(Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_string)
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    let mut src = String::from("const BUILTIN_LANGUAGES: &[LanguageDef] = &[\n");
+    let mut seen: Vec<String> = Vec::new();
+    for f in files {
+        let text = fs::read_to_string(f).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
+        let doc = yaml::parse_strict(&text).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
+        let v = &doc.value;
+        let name = s(v.get("name")).unwrap_or_else(|| panic!("{}: no name", f.display()));
+        assert_eq!(
+            f.file_stem().and_then(|s| s.to_str()),
+            Some(name.as_str()),
+            "{}: the file is named after its language",
+            f.display()
+        );
+        assert!(
+            !seen.contains(&name),
+            "{}: language {name} is declared twice: one pack declares a language",
+            f.display()
+        );
+        seen.push(name.clone());
+        let rel = f
+            .strip_prefix(packs)
+            .expect("below packs/")
+            .to_string_lossy()
+            .replace('\\', "/");
+        let modules = match v.get("modules") {
+            None => "None".to_string(),
+            Some(m) => format!(
+                "Some(Modules {{ strip: {:?}, index: {:?}, roots: &{:?}, separator: {:?} }})",
+                s(m.get("strip")).unwrap_or_default(),
+                s(m.get("index")),
+                list(m.get("roots")),
+                s(m.get("separator"))
+            ),
+        };
+        let types = match v.get("types") {
+            None => "None".to_string(),
+            Some(t) => format!(
+                "Some(Types {{ engine: {:?}, says: {:?}, edits: &{:?}, deprecated: {} }})",
+                s(t.get("engine")).unwrap_or_default(),
+                s(t.get("says")).unwrap_or_default(),
+                list(t.get("edits")),
+                t.get("deprecated")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false)
+            ),
+        };
+        src.push_str(&format!(
+            "    LanguageDef {{ name: {name:?}, path: {rel:?}, files: &{:?}, grammar: {:?}, parses: &{:?}, example: {:?}, ecosystem: {:?}, modules: {modules}, types: {types} }},\n",
+            list(v.get("files")),
+            s(v.get("grammar")),
+            list(v.get("parses")),
+            s(v.get("example")).unwrap_or_default(),
+            s(v.get("ecosystem")),
+        ));
+    }
+    src.push_str("];\n");
+    let out = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
+    fs::write(out.join("languages.rs"), src).expect("languages.rs");
+}
+
 /// `$OUT_DIR/data_files.rs`: `DATA_FILES`, the packs' files outside `rules/`, `init/`,
-/// `capabilities/`, `roles/` and `adapters/` other than `pack.yaml` (pack data such as `test-blocks.yaml`),
+/// `capabilities/`, `roles/`, `adapters/` and `languages/` other than `pack.yaml` (pack data such as `test-blocks.yaml`),
 /// by path below `packs/`: found once here, not by walking the embedded tree at run time.
 fn data_files(packs: &Path) {
     let mut all = Vec::new();
@@ -362,9 +449,17 @@ fn data_files(packs: &Path) {
         .filter_map(|p| p.strip_prefix(packs).ok())
         .map(|p| p.to_string_lossy().replace('\\', "/"))
         .filter(|p| {
-            !p.split('/')
-                .any(|s| ["rules", "init", "capabilities", "roles", "adapters"].contains(&s))
-                && !p.ends_with("pack.yaml")
+            !p.split('/').any(|s| {
+                [
+                    "rules",
+                    "init",
+                    "capabilities",
+                    "roles",
+                    "adapters",
+                    "languages",
+                ]
+                .contains(&s)
+            }) && !p.ends_with("pack.yaml")
         })
         .collect();
     rel.sort();
@@ -565,6 +660,7 @@ fn main() {
     files(&packs, &mut pack_files);
     adapters(&packs, &pack_files);
     extensions(&packs, &pack_files);
+    languages(&packs, &pack_files);
     data_files(&packs);
     let inputs = [
         manifest.join("src"),

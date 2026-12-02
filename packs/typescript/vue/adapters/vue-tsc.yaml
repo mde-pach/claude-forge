@@ -21,7 +21,7 @@
 
 tool: "vue-tsc"
 verified: "3.3.13"
-package: "vue-tsc"
+packages: {npm: "vue-tsc"}
 usage: {exit: [1], pattern: "^error TS(5023|5025|5072|5073|6044|6046): "}
 ranges:
   - from: "1.0.0"

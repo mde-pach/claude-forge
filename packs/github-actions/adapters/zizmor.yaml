@@ -16,7 +16,7 @@ ranges:
       "lint": "--offline --no-progress --no-ignores --format github {files}"
 
 # What Forge knows of the tool itself (§16.2).
-pypi: "zizmor"
+packages: {pypi: "zizmor"}
 
 # What a check reads of `lint` (§16.5): the change's in-scope files (every one with --all; none
 # when only a `when_changed` file changed), offline, inline ignores and ignore rules not honoured;

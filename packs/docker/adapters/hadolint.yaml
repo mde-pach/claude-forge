@@ -17,7 +17,7 @@ ranges:
       "lint": "--disable-ignore-pragma --no-fail --no-color -f tty -c {config} {files}"
 
 # What Forge knows of the tool itself (§16.2).
-pypi: "hadolint-bin"
+packages: {pypi: "hadolint-bin"}
 
 # What a check reads of `lint` (§16.5): the in-scope Dockerfiles, with a config of Forge's own
 # (the project's .hadolint.yaml ignores do not apply), linted once per check run for every docker

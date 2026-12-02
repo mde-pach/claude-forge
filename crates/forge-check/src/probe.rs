@@ -11,8 +11,8 @@ use std::process::{Command, Stdio};
 use std::sync::Arc;
 
 use forge_core::Note;
-use forge_packs::adapter::{AuditExample, AuditRead, Environment};
-use forge_packs::model::{Example, Language, Rule, ToolTarget};
+use forge_packs::adapter::{AuditExample, AuditRead};
+use forge_packs::model::{Example, Rule, ToolTarget};
 use forge_render::plan::Plan;
 use forge_render::report::{AuditResult, AuditStatus, ToolProbe};
 
@@ -97,21 +97,16 @@ impl ToolProbe for CheckerProbe {
                 }
             }
         }
-        let typed_python = plan.active.iter().any(|st| {
-            st.rule.scope.language == Language::Python
-                && st
-                    .astgrep
-                    .as_ref()
-                    .is_some_and(|a| a.target.where_.is_some())
-        });
-        // the tool the Python types engine runs (its adapter's `types_engine`)
-        if typed_python
-            && let Some(a) = Adapters::of(root).types_engine("python")
-            && !out.iter().any(|t| *t == a.tool)
-            && let Some(pin) = &a.pinned
-            && self.tools.pinned(&a.tool, pin).is_err()
-        {
-            out.push(format!("{} (types engine)", a.tool));
+        // the tools the typed rules' engines run (their adapters' `types_engine`)
+        let adapters = Adapters::of(root);
+        for engine in typed_engines(plan) {
+            if let Some(a) = adapters.types_engine(engine)
+                && !out.iter().any(|t| *t == a.tool)
+                && let Some(pin) = &a.pinned
+                && self.tools.pinned(&a.tool, pin).is_err()
+            {
+                out.push(format!("{} (types engine)", a.tool));
+            }
         }
         out
     }
@@ -200,7 +195,6 @@ pub fn pinned_tools(plan: &Plan) -> Vec<String> {
         .expect("regex")
     });
     let adapters = Adapters::of(&plan.base);
-    let engine = adapters.types_engine("python").map(|a| a.tool.clone());
     let pinned: Vec<String> = adapters
         .all()
         .unwrap_or_default()
@@ -229,14 +223,14 @@ pub fn pinned_tools(plan: &Plan) -> Vec<String> {
                 }
             }
         }
-        if st.rule.scope.language == Language::Python
-            && st
-                .astgrep
-                .as_ref()
-                .is_some_and(|a| a.target.where_.is_some())
-            && let Some(e) = &engine
+        if st
+            .astgrep
+            .as_ref()
+            .is_some_and(|a| a.target.where_.is_some())
+            && let Some(e) = forge_packs::language::engine(st.rule.scope.language.as_str())
+                .and_then(|e| adapters.types_engine(e))
         {
-            add(e);
+            add(&e.tool);
         }
     }
     out
@@ -279,21 +273,28 @@ fn tool_examples(rule: &Rule, matching: bool) -> Vec<ToolExample> {
         .collect()
 }
 
-fn ext_of(lang: Language) -> &'static str {
-    match lang {
-        Language::Python => ".py",
-        Language::Typescript => ".ts",
-        Language::Tsx => ".tsx",
-        Language::Yaml => ".yaml",
-        Language::Any => ".txt",
+/// The types engine slots of the active rules with a `where` (the language table's `types`).
+fn typed_engines(plan: &Plan) -> Vec<&'static str> {
+    let mut out = Vec::new();
+    for st in &plan.active {
+        if st
+            .astgrep
+            .as_ref()
+            .is_some_and(|a| a.target.where_.is_some())
+            && let Some(e) = forge_packs::language::engine(st.rule.scope.language.as_str())
+            && !out.contains(&e)
+        {
+            out.push(e);
+        }
     }
+    out
 }
 
 /// A concrete relative path inside the rule's scope for an example file (`examplePath`).
 pub fn example_path(rule: &Rule, stem: &str) -> String {
     let files = rule.scope.files.clone().unwrap_or_default();
     let globs = Roles::defaults().expand(&files);
-    let ext = ext_of(rule.scope.language);
+    let ext = forge_packs::language::example_ext(rule.scope.language.as_str());
     let Some(glob) = globs.iter().find(|g| !g.starts_with('!')) else {
         return format!("{stem}{ext}");
     };
@@ -301,7 +302,7 @@ pub fn example_path(rule: &Rule, stem: &str) -> String {
     let mut p = re(r"\{([^,}]*)[^}]*\}")
         .replace_all(glob, "$1")
         .into_owned();
-    p = re(r"\.\*$").replace(&p, ext).into_owned();
+    p = re(r"\.\*$").replace(&p, ext.as_str()).into_owned();
     p = re(r"(^|/)\*\*/").replace_all(&p, "$1").into_owned();
     p = p.replace("**", stem).replace('*', stem).replace('?', "x");
     p = re(r"\[(!?)(.)[^\]]*\]")
@@ -318,7 +319,7 @@ pub fn example_path(rule: &Rule, stem: &str) -> String {
     }
     let base = p.rsplit('/').next().unwrap_or(&p);
     if !re(r"\.[A-Za-z0-9]+$").is_match(base) {
-        p.push_str(ext);
+        p.push_str(&ext);
     }
     p
 }
@@ -646,7 +647,11 @@ pub fn audit_target(
                     "{why} (Forge runs its pinned {name} where the project does not configure it)"
                 )
             } else if why.ends_with("is not installed") {
-                let py = if a.environment == Some(Environment::Python) {
+                let py = if a
+                    .environment
+                    .as_ref()
+                    .is_some_and(|e| *e == crate::tools::PYTHON_ENV)
+                {
                     " or the project's Python environment"
                 } else {
                     ""

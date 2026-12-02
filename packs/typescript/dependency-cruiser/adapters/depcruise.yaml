@@ -18,7 +18,7 @@
 
 tool: "depcruise"
 verified: "18.7.2"
-package: "dependency-cruiser"
+packages: {npm: "dependency-cruiser"}
 usage: {exit: [1], pattern: "^error: (unknown option|too many arguments|option .* argument missing|missing required argument)"}
 ranges:
   - from: "16.0.0"

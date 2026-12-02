@@ -14,7 +14,7 @@ use std::time::UNIX_EPOCH;
 use forge_engine::Lang;
 use forge_guard::{GuardRule, GuardSet, GuardSpec};
 use forge_packs::Rule;
-use forge_packs::model::{Language, Stage, Target};
+use forge_packs::model::{Stage, Target};
 use serde::{Deserialize, Serialize};
 
 use crate::state;
@@ -282,10 +282,10 @@ pub fn typecheck_languages<'a>(rules: impl IntoIterator<Item = &'a Rule>) -> Vec
 fn languages<'a>(rules: impl IntoIterator<Item = &'a Rule>, with_where: bool) -> Vec<Lang> {
     let mut out = Vec::new();
     for r in rules {
-        let lang = match r.scope.language {
-            Language::Python => Lang::Python,
-            Language::Typescript | Language::Tsx => Lang::Typescript,
-            _ => continue,
+        let Some(lang) =
+            forge_packs::language::engine(r.scope.language.as_str()).and_then(Lang::from_engine)
+        else {
+            continue;
         };
         let typed = r.enforce.iter().any(|t| match t {
             Target::AstGrep(a) => with_where && a.where_.as_ref().is_some_and(|w| !w.is_empty()),

@@ -300,7 +300,7 @@ fn where_conditions_are_checked_when_rules_load() {
             "python",
             "forbid",
             "where: {S: {deprecated: true}}",
-            "TypeScript only",
+            "not answered for python",
         ),
         (
             "typescript",

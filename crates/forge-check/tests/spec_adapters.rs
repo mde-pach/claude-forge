@@ -50,8 +50,13 @@ fn version_from(a: &Adapter) -> String {
     if a.pinned.is_some() {
         return "the pin".into();
     }
-    match &a.package {
-        Some(p) => format!("{}'s `package.json`", code(p)),
+    let data = forge_packs::ecosystem::builtin();
+    match a
+        .packages
+        .iter()
+        .find_map(|(eco, p)| Some((p, data.installed(eco)?)))
+    {
+        Some((p, i)) => format!("{}'s `{}`", code(p), i.manifest),
         None => code(&format!("{} {}", a.tool, a.version_args())),
     }
 }

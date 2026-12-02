@@ -17,7 +17,7 @@
 
 tool: "jscpd"
 verified: "5.4.3"
-package: "jscpd"
+packages: {npm: "jscpd"}
 usage: {exit: [1, 2], pattern: "^error: (unknown option|unexpected argument) "}
 ranges:
   - from: "3.0.0"

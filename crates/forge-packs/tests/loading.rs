@@ -416,12 +416,11 @@ fn target_kind_checks() {
             .contains("run bun as \"forge_do bun <operation>\""),
         "{err}"
     );
-    check("forge_helper bun x.mjs").unwrap();
     let ast = "id: acme/dep\ndescription: Deprecated.\nscope: {language: python}\nenforce:\n  - target: ast-grep\n    mode: forbid\n    rule: {pattern: $X}\n    where: {X: {deprecated: true}}\n";
     let err = tree(&[("acme/pack.yaml", PACK), ("acme/rules/dep.yaml", ast)]).unwrap_err();
     assert!(
         err.message
-            .contains("where deprecated is answered for TypeScript only"),
+            .contains("where deprecated is not answered for python by its types engine (ty)"),
         "{err}"
     );
     let err = check("forge_role @no-such-role \"$f\"").unwrap_err();
@@ -844,4 +843,77 @@ fn extensions_a_rule_may_call() {
             .contains("extensions are declared by built-in packs only"),
         "{err}"
     );
+}
+
+/// §6.1: a rule's language is one the built-in packs declare (`languages/<name>.yaml`, indexed
+/// at build time), or `any`; a local pack declares none.
+#[test]
+fn languages_are_built_in_pack_data() {
+    let names: Vec<&str> = forge_packs::language::builtin()
+        .iter()
+        .map(|l| l.name)
+        .collect();
+    assert_eq!(names, ["python", "tsx", "typescript", "yaml"]);
+    let rule = |lang: &str| RULE.replace("language: any", &format!("language: {lang}"));
+    for ok in ["python", "typescript", "tsx", "yaml", "any"] {
+        tree(&[
+            ("acme/pack.yaml", PACK),
+            ("acme/rules/no-todo.yaml", &rule(ok)),
+        ])
+        .unwrap();
+    }
+    let err = error(&[
+        ("acme/pack.yaml", PACK),
+        ("acme/rules/no-todo.yaml", &rule("cobol")),
+    ]);
+    assert!(
+        err.message
+            .contains("scope.language cobol is not a language the packs declare (python, tsx, typescript, yaml, any)"),
+        "{err}"
+    );
+    let err = error(&[
+        ("acme/pack.yaml", PACK),
+        (
+            "acme/languages/cobol.yaml",
+            "name: cobol\ndescription: COBOL\nfiles: [\"*.cbl\"]\nexample: cbl\n",
+        ),
+    ]);
+    assert!(
+        err.message.contains("a local pack declares no languages"),
+        "{err}"
+    );
+}
+
+/// §5.3: the ecosystems a rule or pack names are the ids the ecosystem data declares.
+#[test]
+fn ecosystems_are_declared() {
+    let rule =
+        format!("{RULE}when: {{deps: [{{ecosystem: cargo, name: serde, version: \">=1\"}}]}}\n");
+    let dir = tempfile::tempdir().unwrap();
+    write(
+        &dir.path().join(".forge/packs"),
+        &[("acme/pack.yaml", PACK), ("acme/rules/no-todo.yaml", &rule)],
+    );
+    let err = forge_packs::load(Some(dir.path()), forge_packs::Options::default()).unwrap_err();
+    assert!(
+        err.to_string()
+            .contains("ecosystem cargo is not one the ecosystem data declares (pypi, npm)"),
+        "{err}"
+    );
+    // a local pack's ecosystem.yaml may declare it
+    write(
+        &dir.path().join(".forge/packs"),
+        &[(
+            "acme/ecosystem.yaml",
+            "ecosystems:\n  cargo: {description: Rust crates}\n",
+        )],
+    );
+    forge_packs::load(Some(dir.path()), forge_packs::Options::default()).unwrap();
+    let names = forge_packs::ecosystem::builtin();
+    assert_eq!(
+        names.names("pypi").normalise("Flask_SQL.Alchemy"),
+        "flask-sql-alchemy"
+    );
+    assert_eq!(names.names("npm").scope("@acme/*"), Some("@acme/"));
+    assert_eq!(names.manager_fact("npm"), Some("js.pm"));
 }

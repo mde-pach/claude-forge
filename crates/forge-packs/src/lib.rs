@@ -35,6 +35,7 @@ pub mod extension;
 pub mod files;
 pub mod glob;
 pub mod keys;
+pub mod language;
 pub mod lint;
 pub mod loader;
 mod machinery;
@@ -413,7 +414,30 @@ fn check_local_facts(
     if local.clone().next().is_none() && caps.is_empty() && rules.is_empty() {
         return Ok(());
     }
-    let vocab = ecosystem::of(repo)?.fact_values();
+    let data = ecosystem::of(repo)?;
+    let vocab = data.fact_values();
+    let ids = data.ecosystem_ids();
+    for p in local.clone() {
+        validate::ecosystems_declared(&(&p.detect, &p.context), &ids).map_err(|e| LoadError {
+            file: pack_file_shown(p),
+            kind: ErrorKind::Schema,
+            message: format!("invalid pack: {e}"),
+        })?;
+        for r in &p.rules {
+            validate::ecosystems_declared(r, &ids).map_err(|e| LoadError {
+                file: r.file.clone(),
+                kind: ErrorKind::Rule,
+                message: format!("invalid rule: {e}"),
+            })?;
+        }
+    }
+    for r in rules {
+        validate::ecosystems_declared(r, &ids).map_err(|e| LoadError {
+            file: r.file.clone(),
+            kind: ErrorKind::Rule,
+            message: format!("invalid rule: {e}"),
+        })?;
+    }
     for p in local {
         validate::pack_facts(p, &vocab).map_err(|message| LoadError {
             file: pack_file_shown(p),

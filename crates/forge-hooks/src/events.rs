@@ -564,13 +564,10 @@ fn failure(what: &str) -> Report {
 
 // ---- PostToolUse typecheck (asyncRewake)
 
+/// The types engine whose edit-time check an edited file's language runs (the packs' language
+/// table, indexed at build time: `types.edits`).
 fn lang_of(path: &str) -> Option<Lang> {
-    let ext = Path::new(path).extension()?.to_str()?;
-    match ext {
-        "py" | "pyi" => Some(Lang::Python),
-        "ts" | "tsx" | "mts" | "cts" => Some(Lang::Typescript),
-        _ => None,
-    }
+    forge_packs::language::engine_of_path(path).and_then(Lang::from_engine)
 }
 
 /// Whether Claude Code runs this asyncRewake hook in the foreground: `claude -p` with a prompt

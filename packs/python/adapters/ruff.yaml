@@ -172,8 +172,8 @@ codes:
     "TRY203": {since: "0.1.4", codes: ["TRY203", "TRY302"], names: ["useless-try-except"]}
 
 # Where it is found: the project's Python environment, or through uv when the project declares it.
-environment: python
-pypi: "ruff"
+environment: pypi
+packages: {pypi: "ruff"}
 # Where the project configures ruff, as ruff looks for it from a directory up.
 config: {files: [.ruff.toml, ruff.toml], table: {file: pyproject.toml, key: tool.ruff}}
 # Where it does not: Forge's own config as `--config` overrides (§11.2), one per table, for the

@@ -51,6 +51,17 @@ pub enum Lang {
     Typescript,
 }
 
+impl Lang {
+    /// The engine slot a language's `types.engine` names (the packs' language table).
+    pub fn from_engine(name: &str) -> Option<Lang> {
+        match name {
+            "python" => Some(Lang::Python),
+            "typescript" => Some(Lang::Typescript),
+            _ => None,
+        }
+    }
+}
+
 impl fmt::Display for Lang {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {

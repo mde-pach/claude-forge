@@ -2,7 +2,7 @@
 //!
 //! A rule names an operation of a tool (`forge_do ruff lint {files}`); the adapter of the
 //! installed version says how that version does it, or that it cannot. The adapter also holds
-//! what Forge knows of the tool itself: where it comes from (`runner`, `environment`, `pypi`),
+//! what Forge knows of the tool itself: where it comes from (`runner`, `environment`, `packages`),
 //! how a check command names it (`named`, `run_by`), how a person is told it is missing
 //! (`label`, `present`), where a project configures it (`config`) and what Forge passes where
 //! it does not (`own_config`), how its findings are audited (`audit`), and whether it serves the
@@ -33,6 +33,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 
 use crate::error::{ErrorKind, LoadError};
+use crate::model::Ecosystem;
 use crate::tree::{Disk, Tree, join};
 
 /// Local adapters, relative to the repository.
@@ -93,15 +94,6 @@ pub enum Present {
     Found,
     /// It is found and a range covers its version (an older major release is another tool).
     Covered,
-}
-
-/// An environment the project's tools are installed in.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
-pub enum Environment {
-    /// The project's Python environment: the active virtualenv, `.venv`, `PATH`; a declared
-    /// tool it lacks runs through uv (§16.2).
-    Python,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
@@ -334,15 +326,8 @@ impl AuditRead {
     }
 }
 
-/// Dependencies that place the tool, by ecosystem.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct PlaceDeps {
-    #[serde(default)]
-    pub npm: Option<String>,
-    #[serde(default)]
-    pub pypi: Option<String>,
-}
+/// Dependencies that place the tool: its package, by ecosystem id (§5.3).
+pub type PlaceDeps = IndexMap<String, String>;
 
 /// Source files without a packaging file of their own (a directory of scripts).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
@@ -412,12 +397,15 @@ pub struct Adapter {
     pub verified: String,
     #[serde(default)]
     pub runner: Runner,
+    /// The ecosystem whose project environment it is installed in (§16.2: `pypi`, the
+    /// project's Python environment: the active virtualenv, `.venv`, `PATH`; a declared tool it
+    /// lacks runs through uv).
     #[serde(default)]
-    pub environment: Option<Environment>,
-    /// Its PyPI package: the dependency a project declares it as, and for a pinned tool, what
-    /// uvx runs where Forge's tool cache is not given.
+    pub environment: Option<Ecosystem>,
+    /// Its package, by ecosystem id: the dependency a project declares it as, and for a pinned
+    /// tool, what runs it where Forge's tool cache is not given (`pypi`: uvx).
     #[serde(default)]
-    pub pypi: Option<String>,
+    pub packages: IndexMap<String, String>,
     /// The names it is found as on `PATH`, in order (default: its name).
     #[serde(default)]
     pub path_names: Vec<String>,
@@ -441,8 +429,6 @@ pub struct Adapter {
     /// never cached by the executable.
     #[serde(default)]
     pub plugin: bool,
-    #[serde(default)]
-    pub package: Option<String>,
     #[serde(default)]
     pub direct: Option<String>,
     /// Absent only for a tool without operations.
@@ -507,6 +493,13 @@ pub fn cmp_version(a: &str, b: &str) -> Ordering {
 }
 
 impl Adapter {
+    /// Its package in the ecosystem whose environment it is installed in.
+    pub fn environment_package(&self) -> Option<&str> {
+        self.packages
+            .get(self.environment.as_ref()?.as_str())
+            .map(String::as_str)
+    }
+
     /// The built-in adapter of `tool`.
     pub fn builtin(tool: &str) -> Option<Arc<Adapter>> {
         builtin_adapter(tool)
@@ -595,13 +588,13 @@ impl Adapter {
         }
         if let Some(p) = &self.provision {
             p.check(self.pinned.as_deref(), self.fallback.as_deref())?;
-            if let (Some(pypi), Some(k)) = (&self.pypi, &p.package)
-                && k.from == crate::model::Ecosystem::Pypi
-                && &k.name != pypi
+            if let Some(k) = &p.package
+                && let Some(own) = self.packages.get(k.from.as_str())
+                && &k.name != own
             {
                 return Err(format!(
-                    "provision: package {} is not its pypi package {pypi}",
-                    k.name
+                    "provision: package {} is not its {} package {own}",
+                    k.name, k.from
                 ));
             }
         }

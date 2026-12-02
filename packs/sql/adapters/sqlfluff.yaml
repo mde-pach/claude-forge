@@ -41,8 +41,8 @@ ranges:
       "lint": "lint --format github-annotation-native --nocolor {files}"
 
 # What Forge knows of the tool itself (§16.2).
-environment: python
-pypi: "sqlfluff"
+environment: pypi
+packages: {pypi: "sqlfluff"}
 
 # What a check reads of `lint` (§16.5): where the project configures sqlfluff (.sqlfluff,
 # [tool.sqlfluff] in pyproject.toml, [sqlfluff] in setup.cfg or tox.ini: the dialect and rules

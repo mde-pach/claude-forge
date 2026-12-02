@@ -20,7 +20,7 @@ ranges:
       "dead-code": "--format json"
 
 # What Forge knows of the tool itself (§16.2).
-pypi: "cndr"
+packages: {pypi: "cndr"}
 
 # Forge's pinned copy (§17). An exception to the 14-day rule: 0.3.0 was pinned the day of its
 # release, because Forge's owner publishes Condor and vouches for the release (§17.2).

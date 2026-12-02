@@ -39,7 +39,7 @@ pub fn locked(repo: &Path, data: &Data) -> BTreeMap<Ecosystem, Deps> {
         ) else {
             continue;
         };
-        let into = out.entry(l.ecosystem).or_default();
+        let into = out.entry(l.ecosystem.clone()).or_default();
         for (k, v) in read(&text) {
             into.entry(k).or_insert(v);
         }

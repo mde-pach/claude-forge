@@ -19,7 +19,7 @@ use std::io::IsTerminal;
 use std::path::Path;
 
 use forge_detect::facts::ProjectFacts;
-use forge_packs::model::{Ecosystem, Level};
+use forge_packs::model::Level;
 use forge_packs::offer::{self as def, OfferStage, OfferStep, OfferWhen};
 
 use super::io::{Error, confirm, show_diff, write_text};
@@ -282,12 +282,9 @@ impl<'a> Env<'a> {
     }
 
     /// The dependencies the root declares in an ecosystem: name → version.
-    pub fn declared(&self, eco: Ecosystem) -> forge_detect::deps::Deps {
+    pub fn declared(&self, eco: &str) -> forge_detect::deps::Deps {
         self.facts()
-            .map(|f| match eco {
-                Ecosystem::Npm => f.root.npm.clone(),
-                Ecosystem::Pypi => f.root.pypi.clone(),
-            })
+            .map(|f| f.root.deps(eco).clone())
             .unwrap_or_default()
     }
 
@@ -358,11 +355,10 @@ impl<'a> Env<'a> {
                     })
                 }))
             && w.lacks.iter().all(|d| {
-                let name = match d.ecosystem {
-                    Ecosystem::Pypi => forge_detect::deps::norm_py(&d.name),
-                    Ecosystem::Npm => d.name.clone(),
-                };
-                !self.declared(d.ecosystem).contains_key(&name)
+                let name = forge_packs::ecosystem::builtin()
+                    .names(d.ecosystem.as_str())
+                    .normalise(&d.name);
+                !self.declared(d.ecosystem.as_str()).contains_key(&name)
             })
             && w.pins.as_ref().is_none_or(|p| self.pins(p))
     }

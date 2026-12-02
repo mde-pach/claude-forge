@@ -23,7 +23,7 @@
 
 tool: "ngc"
 verified: "22.2.3"
-package: "@angular/compiler-cli"
+packages: {npm: "@angular/compiler-cli"}
 usage: {exit: [1], pattern: "error.* TS(5023|5025): .*Unknown compiler option .--|error.* TS6044: "}
 ranges:
   - from: "9.0.0"

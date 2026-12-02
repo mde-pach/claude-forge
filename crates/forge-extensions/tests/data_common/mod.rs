@@ -29,7 +29,7 @@ pub const OURS: &[&str] = &[
 /// The Squawk release Forge pins.
 pub const SQUAWK_VERSION: &str = "2.70.0";
 use forge_core::builtin::{BuiltinCtx, Scope};
-use forge_packs::model::{Language, Rule};
+use forge_packs::model::Rule;
 
 pub fn git(dir: &Path, args: &[&str]) {
     let ok = Command::new("git")
@@ -148,18 +148,6 @@ impl Repo {
     }
 }
 
-fn language_globs(l: Language) -> &'static [&'static str] {
-    match l {
-        Language::Python => &["*.py", "*.pyi"],
-        Language::Typescript => &[
-            "*.ts", "*.tsx", "*.mts", "*.cts", "*.js", "*.jsx", "*.mjs", "*.cjs",
-        ],
-        Language::Tsx => &["*.tsx", "*.jsx"],
-        Language::Yaml => &["*.yaml", "*.yml"],
-        Language::Any => &[],
-    }
-}
-
 fn expand(globs: &[String]) -> Vec<String> {
     let mut out = vec![];
     for g in globs {
@@ -195,7 +183,7 @@ fn list_match(globs: &[String], path: &str) -> bool {
 /// Whether a path is in the rule's scope (its files and its language).
 pub fn in_scope(rule: &Rule, path: &str) -> bool {
     let files = expand(rule.scope.files.as_deref().unwrap_or(&[]));
-    let lang: Vec<String> = language_globs(rule.scope.language)
+    let lang: Vec<String> = forge_packs::language::globs(rule.scope.language.as_str())
         .iter()
         .map(|s| s.to_string())
         .collect();

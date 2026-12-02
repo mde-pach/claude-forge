@@ -275,7 +275,7 @@ fn a_provision_section_is_checked() {
             "path other",
         ),
         (
-            "pypi: \"acme\"\nprovision:\n  version: \"1.0.0\"\n  package: {from: pypi, name: other}\n".to_string(),
+            "packages: {pypi: \"acme\"}\nprovision:\n  version: \"1.0.0\"\n  package: {from: pypi, name: other}\n".to_string(),
             "is not its pypi package",
         ),
     ] {

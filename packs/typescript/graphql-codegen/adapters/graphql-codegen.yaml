@@ -19,7 +19,7 @@
 
 tool: "graphql-codegen"
 verified: "7.4.6"
-package: "@graphql-codegen/cli"
+packages: {npm: "@graphql-codegen/cli"}
 usage: null
 ranges:
   - from: "2.0.0"
