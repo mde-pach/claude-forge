@@ -6,7 +6,7 @@ enforce:
   # exclude added, an include removed, extends changed
   - target: keys
     files: [{file: "**/tsconfig*.json"}]
-    hint: "Restore the setting, or ask the user to accept this change."
+    hint: accept
     assert:
       - key: "compilerOptions.{strict,noImplicitAny,strictNullChecks,strictFunctionTypes,strictBindCallApply,strictPropertyInitialization,strictBuiltinIteratorReturn,noImplicitThis,useUnknownInCatchVariables,alwaysStrict,noUncheckedIndexedAccess,exactOptionalPropertyTypes,noImplicitReturns,noFallthroughCasesInSwitch,noImplicitOverride,noPropertyAccessFromIndexSignature,noUnusedLocals,noUnusedParameters,checkJs}"
         op: stays-on
@@ -21,7 +21,7 @@ enforce:
   # order and nock's network block as forge apply sets them up, §3.5)
   - target: keys
     files: [{file: "**/package.json"}]
-    hint: "Restore the setting, or ask the user to accept this change."
+    hint: accept
     assert:
       - {key: "scripts./(?i)test|check|lint|type|e2e|ci|verify/", op: no-removed-entries, says: "scripts.{1} removed"}
       - key: "scripts./(?i)test|check|lint|type|e2e|ci|verify/"
@@ -51,7 +51,7 @@ enforce:
   # lowered (unset is recommended); an ignore, a negated include or an override added
   - target: keys
     files: [{file: "**/biome.json"}, {file: "**/biome.jsonc"}]
-    hint: "Restore the setting, or ask the user to accept this change."
+    hint: accept
     assert:
       - {key: "{linter,formatter}.enabled", op: stays-off, value: false, says: "{1}.enabled true -> false"}
       - {key: linter.rules.recommended, op: stays-off, value: false, says: "linter.rules.recommended true -> false"}

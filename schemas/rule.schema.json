@@ -400,9 +400,8 @@
               "description": "Its findings are advice, under `--turn` only (as `forge_advise`, §10.7)."
             },
             "hint": {
-              "type": "string",
-              "description": "A line said once after its findings (what the agent may do about them).",
-              "pattern": "^[^\\n\\t]+$"
+              "description": "What the agent reads once after its findings: `accept`, the engine's text (restore what\nthe change loosened, or ask the user to accept it).",
+              "$ref": "#/$defs/KeysHint"
             },
             "setup": {
               "description": "The offer step (§3.5) whose edit a file the agent's turn created gets, as `forge apply`\nmakes it, before it is asserted.",
@@ -1045,6 +1044,11 @@
       ],
       "description": "How a file missing on one side of a comparison is read."
     },
+    "KeysHint": {
+      "description": "A keys target's hint.",
+      "type": "string",
+      "const": "accept"
+    },
     "KeysSetup": {
       "type": "object",
       "additionalProperties": false,
@@ -1077,7 +1081,7 @@
         },
         "says": {
           "type": "string",
-          "description": "The finding: `{key}`, `{table}`, `{1}`… (what the wildcards matched), `{entry}`,\n`{entry.<path>}`, `{before}`, `{after}`, `{value}`, `{want}`, `{duration}`, `{pins}`,\n`{range}`, `{range_key}`, `{with}`, `{with_value}`, `{file}`.",
+          "description": "The finding: `{key}`, `{table}`, `{1}`… (what the wildcards matched), `{entry}`,\n`{entry.<path>}`, `{before}`, `{after}`, `{value}`, `{want}`, `{duration}`, `{pins}`,\n`{range}`, `{range_key}`, `{with}`, `{with_value}`, `{file}`, `{setup}` (the target's\nsetup step's value of the key, as it writes it), `{set}` (in-set: the set's `as`).",
           "pattern": "^[^\\n\\t]+$"
         },
         "file": {
@@ -1192,7 +1196,7 @@
         },
         "version": {
           "type": "string",
-          "description": "version-at-least: the first version that holds.",
+          "description": "version-at-least: the first version that holds; none: the target's `setup` step's value\nof the key, read through `pattern` (one source for the setup and the requirement).",
           "minLength": 1
         },
         "pattern": {
@@ -1211,6 +1215,15 @@
         "with": {
           "description": "same-major: the other key paths.",
           "$ref": "#/$defs/OneOrMany2"
+        },
+        "set": {
+          "description": "in-set: the names the entries at `key` (a path ending in a wildcard) are held to.",
+          "$ref": "#/$defs/KeySet"
+        },
+        "allowed": {
+          "type": "string",
+          "description": "in-set: an entry whose value matches this regular expression holds.",
+          "minLength": 1
         }
       },
       "required": [
@@ -1281,6 +1294,11 @@
           "type": "string",
           "const": "same-major",
           "description": "The lowest majors the ranges at `key` and `with` allow are the same."
+        },
+        {
+          "type": "string",
+          "const": "in-set",
+          "description": "An entry whose name is in `set` has a value `allowed` matches."
         }
       ],
       "description": "What an assertion holds (§6.2 `keys`)."
@@ -1352,6 +1370,55 @@
         "key"
       ],
       "description": "A key of another file (`satisfies`' ranges)."
+    },
+    "KeySet": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "format": {
+          "$ref": "#/$defs/KeysFormat"
+        },
+        "workspaces": {
+          "type": "boolean"
+        },
+        "unless": {
+          "$ref": "#/$defs/KeyIf"
+        },
+        "keys": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/KeySetKey"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "file",
+        "keys"
+      ],
+      "description": "A set of names read from another file (`in-set`): the names its `keys` give, the first\nsource of a name winning; `workspaces`: the file is read in each workspace package (§5.3,\n`file` relative to it); `unless`: a file whose key has one of these entries gives no names."
+    },
+    "KeySetKey": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "as": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "as"
+      ],
+      "description": "Names of a set: a path ending in a wildcard gives the names it matches (its last capture);\nanother, the text values at it. `as` is what `{set}` says for them (`{1}`…: the path's\ncaptures)."
     },
     "FileSet": {
       "type": "object",

@@ -27,7 +27,7 @@ pub enum ConfigFound {
 
 /// The configuration a tool would read for `dir`, looking up to `root` as the tool does: one of
 /// its `files`, else its `table` in that file (a file without the table ends the search when
-/// the adapter says so). `None`: the project leaves the tool to its defaults, so Forge's own
+/// the adapter says so), or the first of its `places` that holds. `None`: the project leaves the tool to its defaults, so Forge's own
 /// runs of it pass what the active rules expect (§11.2).
 pub fn tool_config(c: &ToolConfig, dir: &Path, root: &Path) -> Option<ConfigFound> {
     let mut d = dir;
@@ -45,6 +45,24 @@ pub fn tool_config(c: &ToolConfig, dir: &Path, root: &Path) -> Option<ConfigFoun
                 if t.ends_search {
                     return None;
                 }
+            }
+        }
+        for p in &c.places {
+            let file = d.join(&p.file);
+            let Ok(text) = std::fs::read_to_string(&file) else {
+                continue;
+            };
+            let holds = p.always
+                || match (&p.section, &p.table) {
+                    (Some(s), _) => text.lines().any(|l| l.trim() == format!("[{s}]")),
+                    (None, Some(t)) => {
+                        let pointer = format!("/{}", t.replace('.', "/"));
+                        read_toml(&file).is_some_and(|v| v.pointer(&pointer).is_some())
+                    }
+                    (None, None) => true,
+                };
+            if holds {
+                return Some(ConfigFound::File(p.file.clone()));
             }
         }
         if d == root {

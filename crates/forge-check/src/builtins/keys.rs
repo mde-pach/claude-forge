@@ -48,6 +48,10 @@ impl Tree for World<'_> {
         self.inv.ctx.scope == Scope::All
     }
 
+    fn workspaces(&self) -> Vec<String> {
+        forge_detect::facts::workspace_dirs(self.inv.root(), &self.files())
+    }
+
     fn files(&self) -> Vec<String> {
         self.files
             .get_or_init(|| {
@@ -78,32 +82,98 @@ pub(super) fn accepted(accepted: &[String], f: &Finding) -> bool {
     })
 }
 
-/// The places of a target: its `files`, then its tool's config places (§16.2).
+/// The places of a target: its `files`, then its tool's config places (§16.2): in any directory,
+/// or with `pick: first`, the root's, as the tool reads them from there.
 fn places(inv: &Invocation<'_>, t: &KeysTarget) -> Vec<Place> {
     let mut out: Vec<Place> = t.files.iter().map(Place::of).collect();
-    if let Some(tool) = &t.config
-        && let Some(c) = crate::adapters::Adapters::of(inv.root())
+    let Some(c) = t.config.as_ref().and_then(|tool| {
+        crate::adapters::Adapters::of(inv.root())
             .get(tool)
             .and_then(|a| a.config.clone())
-    {
-        for f in &c.files {
-            out.push(Place {
-                file: format!("**/{f}"),
-                format: None,
-                table: None,
-                always: true,
-            });
+    }) else {
+        return out;
+    };
+    let at = |f: &str| {
+        if t.pick == forge_packs::keys::KeysPick::First {
+            f.to_owned()
+        } else {
+            format!("**/{f}")
         }
-        if let Some(tb) = &c.table {
-            out.push(Place {
-                file: format!("**/{}", tb.file),
-                format: None,
-                table: Some(tb.key.clone()),
-                always: tb.ends_search,
-            });
-        }
+    };
+    for f in &c.files {
+        out.push(Place {
+            file: at(f),
+            format: None,
+            table: None,
+            always: true,
+        });
+    }
+    if let Some(tb) = &c.table {
+        out.push(Place {
+            file: at(&tb.file),
+            format: None,
+            table: Some(tb.key.clone()),
+            always: tb.ends_search,
+        });
+    }
+    for p in &c.places {
+        out.push(Place {
+            file: at(&p.file),
+            format: None,
+            table: p.section.clone().or_else(|| p.table.clone()),
+            always: p.always,
+        });
     }
     out
+}
+
+/// The target as it is asserted: an assertion's `{setup}` is its setup step's value of the key
+/// (as the step writes it), and a `version-at-least` without a version takes it from that value
+/// through its `pattern` (§6.2): one source for the setup and the requirement.
+fn with_setup(t: &KeysTarget) -> Result<std::borrow::Cow<'_, KeysTarget>, String> {
+    use forge_packs::keys::KeyOp;
+    use std::borrow::Cow;
+    let Some(s) = &t.setup else {
+        return Ok(Cow::Borrowed(t));
+    };
+    let wants = |a: &forge_packs::keys::KeyAssertion| {
+        (a.op == KeyOp::VersionAtLeast && a.version.is_none()) || a.says.contains("{setup}")
+    };
+    if !t.assert.iter().any(wants) {
+        return Ok(Cow::Borrowed(t));
+    }
+    let step = forge_packs::offer::builtin_step(&s.offer, &s.step)?;
+    let keys = step.toml.map(|x| x.keys).unwrap_or_default();
+    let mut t = t.clone();
+    for a in t.assert.iter_mut().filter(|a| wants(a)) {
+        let key = a.key.as_slice().first().cloned().unwrap_or_default();
+        let raw = keys
+            .get(&key)
+            .ok_or_else(|| format!("offer {} step {}: no value of {key}", s.offer, s.step))?;
+        a.says = a.says.replace("{setup}", raw);
+        if a.op == KeyOp::VersionAtLeast && a.version.is_none() {
+            // the value as TOML text: a string's quotes are the format's
+            let value = raw
+                .trim()
+                .strip_prefix('"')
+                .and_then(|v| v.strip_suffix('"'))
+                .unwrap_or(raw.trim());
+            let version = match a.pattern.as_deref().map(regex::Regex::new) {
+                Some(Ok(re)) => re
+                    .captures(value)
+                    .and_then(|c| c.get(1).or_else(|| c.get(0)))
+                    .map(|m| m.as_str().trim().to_owned()),
+                _ => Some(value.to_owned()),
+            };
+            a.version = Some(version.ok_or_else(|| {
+                format!(
+                    "offer {} step {}: {key} = {raw} does not match the assertion's pattern",
+                    s.offer, s.step
+                )
+            })?);
+        }
+    }
+    Ok(Cow::Owned(t))
 }
 
 /// A target's `setup`: in the agent's turn, the offer step's edit on a file the change created,
@@ -182,17 +252,28 @@ fn keys(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Write) -> i32 
             Ok(None) => {}
             Err(e) => inv.note(NoteKind::ForgeFailure, e),
         }
-        let o = forge_helpers::keys::check(t, &places(inv, t), &run);
+        let asserted = match with_setup(t) {
+            Ok(x) => x,
+            Err(e) => {
+                inv.note(NoteKind::ForgeFailure, e);
+                continue;
+            }
+        };
+        let o = forge_helpers::keys::check(&asserted, &places(inv, t), &run);
         let found: Vec<Finding> = o
             .findings
             .into_iter()
             .filter(|f| !accepted(&inv.ctx.accepted, f))
             .collect();
         if !found.is_empty()
-            && let Some(h) = &t.hint
-            && !hints.contains(h)
+            && let Some(h) = t.hint
         {
-            hints.push(h.clone());
+            let text = match h {
+                forge_packs::keys::KeysHint::Accept => super::ACCEPT_HINT,
+            };
+            if !hints.iter().any(|x| x == text) {
+                hints.push(text.to_owned());
+            }
         }
         report.findings.extend(found);
         report.notes.extend(o.notes);
@@ -212,6 +293,26 @@ fn keys(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Write) -> i32 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_version_comes_from_the_setup_step() {
+        let t: KeysTarget = serde_json::from_value(
+            forge_packs::yaml::parse_strict(
+                r#"
+files: [{file: uv.toml}]
+setup: {offer: python/uv/setup, step: cooldown}
+assert:
+  - {key: required-version, op: version-at-least, pattern: '^\s*>=\s*([0-9.]+)', says: "set it to {setup}"}
+"#,
+            )
+            .unwrap()
+            .value,
+        )
+        .unwrap();
+        let a = &with_setup(&t).unwrap().assert[0];
+        assert_eq!(a.version.as_deref(), Some("0.9.17"));
+        assert_eq!(a.says, "set it to \">=0.9.17\"");
+    }
 
     #[test]
     fn earlier_accept_forms_still_hold() {

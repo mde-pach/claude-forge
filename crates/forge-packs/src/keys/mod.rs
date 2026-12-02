@@ -60,10 +60,10 @@ pub struct KeysTarget {
     /// Its findings are advice, under `--turn` only (as `forge_advise`, §10.7).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub advise: bool,
-    /// A line said once after its findings (what the agent may do about them).
+    /// What the agent reads once after its findings: `accept`, the engine's text (restore what
+    /// the change loosened, or ask the user to accept it).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[schemars(pattern(r"^[^\n\t]+$"))]
-    pub hint: Option<String>,
+    pub hint: Option<KeysHint>,
     /// The offer step (§3.5) whose edit a file the agent's turn created gets, as `forge apply`
     /// makes it, before it is asserted.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -128,6 +128,14 @@ impl KeysPick {
 }
 
 vocabulary_keys!(
+    /// A keys target's hint.
+    KeysHint {
+        /// "Restore it, or ask the user to accept this change."
+        Accept = "accept",
+    }
+);
+
+vocabulary_keys!(
     /// How a file missing on one side of a comparison is read.
     KeysAbsent { Empty = "empty" }
 );
@@ -161,6 +169,8 @@ vocabulary_keys!(
         Satisfies = "satisfies",
         /// The lowest majors the ranges at `key` and `with` allow are the same.
         SameMajor = "same-major",
+        /// An entry whose name is in `set` has a value `allowed` matches.
+        InSet = "in-set",
     }
 );
 
@@ -175,6 +185,7 @@ impl KeyOp {
                 | KeyOp::ContainsAny
                 | KeyOp::Satisfies
                 | KeyOp::SameMajor
+                | KeyOp::InSet
         )
     }
 }
@@ -224,6 +235,36 @@ pub struct KeyRef {
     pub key: OneOrMany<String>,
 }
 
+/// A set of names read from another file (`in-set`): the names its `keys` give, the first
+/// source of a name winning; `workspaces`: the file is read in each workspace package (§5.3,
+/// `file` relative to it); `unless`: a file whose key has one of these entries gives no names.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct KeySet {
+    #[schemars(length(min = 1))]
+    pub file: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub format: Option<KeysFormat>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub workspaces: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unless: Option<KeyIf>,
+    #[schemars(length(min = 1))]
+    pub keys: Vec<KeySetKey>,
+}
+
+/// Names of a set: a path ending in a wildcard gives the names it matches (its last capture);
+/// another, the text values at it. `as` is what `{set}` says for them (`{1}`…: the path's
+/// captures).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct KeySetKey {
+    #[schemars(length(min = 1))]
+    pub key: String,
+    #[serde(rename = "as")]
+    pub as_: String,
+}
+
 /// A precondition on the document (`if`): the key's entries include one of `any`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -249,7 +290,8 @@ pub struct KeyAssertion {
     pub op: KeyOp,
     /// The finding: `{key}`, `{table}`, `{1}`… (what the wildcards matched), `{entry}`,
     /// `{entry.<path>}`, `{before}`, `{after}`, `{value}`, `{want}`, `{duration}`, `{pins}`,
-    /// `{range}`, `{range_key}`, `{with}`, `{with_value}`, `{file}`.
+    /// `{range}`, `{range_key}`, `{with}`, `{with_value}`, `{file}`, `{setup}` (the target's
+    /// setup step's value of the key, as it writes it), `{set}` (in-set: the set's `as`).
     #[schemars(pattern(r"^[^\n\t]+$"))]
     pub says: String,
     /// The file it reads instead of the target's (a repository-relative path).
@@ -338,7 +380,8 @@ pub struct KeyAssertion {
     /// at-least: a value may be a duration (`3d`, `72h`, `7 days`, `P1W`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub durations: bool,
-    /// version-at-least: the first version that holds.
+    /// version-at-least: the first version that holds; none: the target's `setup` step's value
+    /// of the key, read through `pattern` (one source for the setup and the requirement).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1))]
     pub version: Option<String>,
@@ -355,6 +398,13 @@ pub struct KeyAssertion {
     /// same-major: the other key paths.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub with: Option<OneOrMany<String>>,
+    /// in-set: the names the entries at `key` (a path ending in a wildcard) are held to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub set: Option<KeySet>,
+    /// in-set: an entry whose value matches this regular expression holds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1))]
+    pub allowed: Option<String>,
 }
 
 /// A path rather than a glob.
@@ -390,6 +440,9 @@ pub fn check_of(rule: &Rule) -> Option<(usize, CheckTarget)> {
             if let Some(t) = &c.table {
                 add(&format!("**/{}", t.file), &mut when);
             }
+            for p in &c.places {
+                add(&format!("**/{}", p.file), &mut when);
+            }
         }
         for a in &k.assert {
             if let Some(f) = &a.file {
@@ -397,6 +450,16 @@ pub fn check_of(rule: &Rule) -> Option<(usize, CheckTarget)> {
             }
             if let Some(o) = &a.of {
                 add(&o.file, &mut when);
+            }
+            if let Some(set) = &a.set {
+                add(
+                    &if set.workspaces {
+                        format!("**/{}", set.file)
+                    } else {
+                        set.file.clone()
+                    },
+                    &mut when,
+                );
             }
         }
     }
@@ -492,6 +555,10 @@ pub fn validate(t: &KeysTarget) -> Result<(), String> {
         keys.extend(a.with.iter().flat_map(|b| b.as_slice()));
         keys.extend(a.of.iter().flat_map(|o| o.key.as_slice()));
         keys.extend(a.if_.iter().map(|c| &c.key));
+        if let Some(set) = &a.set {
+            keys.extend(set.keys.iter().map(|k| &k.key));
+            keys.extend(set.unless.iter().map(|c| &c.key));
+        }
         for k in keys {
             Path::parse(k)?;
         }
@@ -501,6 +568,7 @@ pub fn validate(t: &KeysTarget) -> Result<(), String> {
             .chain(&a.matching)
             .chain(&a.values_matching)
             .chain(&a.pattern)
+            .chain(&a.allowed)
         {
             if regex::Regex::new(&format!("(?-u:{p})"))
                 .or_else(|_| regex::Regex::new(p))
@@ -521,10 +589,23 @@ pub fn validate(t: &KeysTarget) -> Result<(), String> {
                 a.levels.is_empty() != a.stricter.is_none(),
                 "levels or stricter (one of them)",
             )?,
-            KeyOp::VersionAtLeast => need(a.version.is_some(), "version")?,
+            KeyOp::VersionAtLeast => need(
+                a.version.is_some() || t.setup.is_some(),
+                "version, or the target's setup (whose value of the key gives it)",
+            )?,
             KeyOp::ContainsAny => need(!a.values.is_empty(), "values")?,
             KeyOp::Satisfies => need(a.of.is_some(), "of (the ranges)")?,
             KeyOp::SameMajor => need(a.with.is_some(), "with (the other keys)")?,
+            KeyOp::InSet => {
+                need(a.set.is_some(), "set (where the names are)")?;
+                need(
+                    a.key
+                        .as_slice()
+                        .iter()
+                        .all(|k| Path::parse(k).is_ok_and(|p| p.ends_wild())),
+                    "a key path ending in a wildcard (the entries' names)",
+                )?
+            }
             KeyOp::AtLeast => need(
                 a.unit.is_some() || a.durations,
                 "a unit for bare numbers, or durations",

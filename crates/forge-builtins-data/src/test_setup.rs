@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use forge_packs::builtin_data::ConfigPlace;
+use forge_packs::adapter::ConfigPlace;
 
 use regex::Regex;
 
@@ -136,15 +136,19 @@ impl PytestSetup {
     }
 }
 
-/// Where pytest reads its settings (the builtin data `pytest`'s `config`), for the repository at
-/// `root` (its `.forge/builtins/pytest.yaml` replacing it).
+/// Where pytest reads its settings (its adapter's `config` places, §16.2), for the repository at
+/// `root` (its `.forge/adapters/pytest.yaml` replacing it).
 pub fn pytest_places(root: Option<&std::path::Path>) -> Result<Vec<ConfigPlace>, String> {
-    #[derive(serde::Deserialize)]
-    struct Pytest {
-        config: Vec<ConfigPlace>,
-    }
-    let d: Pytest = forge_packs::builtin_data::read("pytest", root)?;
-    Ok(d.config)
+    let adapters = match root {
+        Some(r) => forge_packs::adapter::Adapters::of(r),
+        None => forge_packs::adapter::Adapters::builtin(),
+    };
+    adapters
+        .get("pytest")
+        .and_then(|a| a.config.clone())
+        .map(|c| c.places)
+        .filter(|p| !p.is_empty())
+        .ok_or_else(|| "pytest's adapter says no config places".to_owned())
 }
 
 /// pytest's settings, from the file pytest reads (the first of `places` that holds); `None`: no

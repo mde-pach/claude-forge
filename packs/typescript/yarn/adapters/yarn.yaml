@@ -3,7 +3,7 @@
 # covers 0.x/1.x. Forge asks two things of it, for `typescript/yarn/lock-sync`: is yarn.lock in
 # sync with the package.json files (`lock-check`), and bring it in sync (`lock`), without running
 # the packages' build scripts. The
-# scripts-ratchet check reads files (pm_policy.mjs) and never runs Yarn. What changed between
+# scripts-ratchet check reads files (a keys target) and never runs Yarn. What changed between
 # releases, for that (yarnpkg/berry CHANGELOG.md):
 #
 # - 2.0.0: `--immutable` (the new name of `--frozen-lockfile`) fails when the install would

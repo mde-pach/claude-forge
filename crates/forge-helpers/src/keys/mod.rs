@@ -6,7 +6,7 @@
 //!   `stays-off`, `unchanged`, `no-loosen`) compare each changed file with its base copy; with
 //!   `--all` there is no base, and nothing to compare;
 //! - **requirements** (`at-least`, `version-at-least`, `contains-any`, `satisfies`,
-//!   `same-major`) are asked of the tree as it is and as it was: what fails now and did not at
+//!   `same-major`, `in-set`) are asked of the tree as it is and as it was: what fails now and did not at
 //!   the base is the change's, and so is what fails in a file the change created; with `--all`
 //!   everything that fails.
 //!
@@ -20,7 +20,8 @@ use std::collections::BTreeMap;
 
 use forge_core::{Finding, Note, NoteKind};
 use forge_packs::keys::{
-    KeyAssertion, KeyIf, KeyOp, KeysAbsent, KeysFile, KeysFormat, KeysPick, KeysTarget, Stricter,
+    KeyAssertion, KeyIf, KeyOp, KeySet, KeysAbsent, KeysFile, KeysFormat, KeysPick, KeysTarget,
+    Stricter,
 };
 use serde_json::{Map, Value};
 
@@ -88,6 +89,11 @@ pub trait Tree {
     fn all(&self) -> bool;
     /// Every file of the project (`--all`).
     fn files(&self) -> Vec<String>;
+
+    /// The workspace packages' directories (§5.3), relative to the root.
+    fn workspaces(&self) -> Vec<String> {
+        Vec::new()
+    }
 
     fn is_changed(&self, path: &str) -> bool {
         self.changed().iter().any(|c| c == path)
@@ -465,6 +471,7 @@ impl Eval<'_, '_> {
                     }
                     satisfies(a, &doc, &l, tree, side)
                 }
+                KeyOp::InSet => in_set(a, &doc, &l, tree, side),
                 KeyOp::SameMajor => {
                     let (h, notes) = same_major(a, &doc, &l, self.run.rule);
                     if side == Side::Now {
@@ -1148,6 +1155,82 @@ fn contains_any(a: &KeyAssertion, doc: &Value, l: &Loaded) -> Vec<Failing> {
         None => Hit::default().var("key", format!("{}{key}", l.table)),
     };
     vec![(key, h, None)]
+}
+
+/// The names of an `in-set` set on a side, each with what `{set}` says for it: its sources in
+/// order, the first giving a name winning.
+fn set_names(set: &KeySet, tree: &dyn Tree, side: Side) -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
+    let files: Vec<String> = if set.workspaces {
+        tree.workspaces()
+            .iter()
+            .map(|d| format!("{d}/{}", set.file))
+            .collect()
+    } else {
+        vec![set.file.clone()]
+    };
+    for f in files {
+        let raw = match side {
+            Side::Now => tree.now(&f),
+            Side::Base => tree.base(&f),
+        };
+        let Some(format) = set.format.or_else(|| format_of(&f)) else {
+            continue;
+        };
+        let Some(doc) = raw.and_then(|t| parse(format, &t).ok()) else {
+            continue;
+        };
+        if set.unless.as_ref().is_some_and(|c| has_any(c, &doc)) {
+            continue;
+        }
+        for k in &set.keys {
+            let Ok(p) = Path::parse(&k.key) else { continue };
+            for m in p.matches(&doc) {
+                let names: Vec<String> = if p.ends_wild() {
+                    m.caps.last().cloned().into_iter().collect()
+                } else {
+                    match &m.value {
+                        Value::Array(a) => a.iter().map(text).collect(),
+                        Value::Null | Value::Object(_) => Vec::new(),
+                        v => vec![text(v)],
+                    }
+                };
+                let said = render(&k.as_, &BTreeMap::new(), &m.caps, None);
+                for n in names {
+                    out.entry(n).or_insert_with(|| said.clone());
+                }
+            }
+        }
+    }
+    out
+}
+
+/// `in-set`: each entry at `key` whose name (its last capture) is in the set, and whose value
+/// `allowed` does not match; `{value}` its value, `{set}` what the set says for its name. What
+/// fails is the entry with its value: a value changed to another one that fails is the change's.
+fn in_set(a: &KeyAssertion, doc: &Value, l: &Loaded, tree: &dyn Tree, side: Side) -> Vec<Failing> {
+    let Some(set) = &a.set else { return Vec::new() };
+    let names = set_names(set, tree, side);
+    if names.is_empty() {
+        return Vec::new();
+    }
+    let allowed = a.allowed.as_deref().and_then(re);
+    let mut out = Vec::new();
+    for (_, m) in all_matches(&paths(a.key.as_slice()), doc) {
+        let Some(said) = m.caps.last().and_then(|n| names.get(n)) else {
+            continue;
+        };
+        let value = text(&m.value);
+        if allowed.as_ref().is_some_and(|r| r.is_match(&value)) {
+            continue;
+        }
+        let what = format!("{}\0{value}", m.keys.join("."));
+        let h = Hit::of(&m, l)
+            .var("value", value.clone())
+            .var("set", said.clone());
+        out.push((what, h, None));
+    }
+    out
 }
 
 /// A version as `satisfies` reads it: `22`, `v22.11`, `22.11.0`; a partial version stands for

@@ -78,6 +78,9 @@ pub enum Named {
     /// Its name where a command starts (after `;`, `&`, `|`, `(`, `then`, `do`, `else`,
     /// `forge_do`): a word others take as an argument (`--type npm`).
     Command,
+    /// Only `forge_do <tool>` names it: a name common words or other commands have (a local
+    /// adapter of a tool called `test` or `build`).
+    ForgeDo,
 }
 
 /// When the tool counts as installed.
@@ -181,7 +184,8 @@ pub struct ConfigTable {
 }
 
 /// Where a project configures the tool, looked for from the directory up to the repository's
-/// root, as the tool does: one of `files`, else `table` in its file.
+/// root, as the tool does: one of `files`, else `table` in its file; or `places`, in the tool's
+/// order.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ToolConfig {
@@ -189,10 +193,32 @@ pub struct ToolConfig {
     pub files: Vec<String>,
     #[serde(default)]
     pub table: Option<ConfigTable>,
+    /// Where the tool reads its settings, in its order: the first that holds is the project's
+    /// (pytest: `pytest.ini`, …, `pyproject.toml`'s `[tool.pytest]`, `setup.cfg`'s
+    /// `[tool:pytest]`). Instead of `files` and `table`.
+    #[serde(default)]
+    pub places: Vec<ConfigPlace>,
     /// The tool's own files name its tables without the shared file's prefix (`[rules]` in
     /// `ty.toml`, `[tool.ty.rules]` in `pyproject.toml`): a snippet shown for one of them drops it.
     #[serde(default)]
     pub unprefixed: bool,
+}
+
+/// A place of a tool's settings: a file and its INI `section` or TOML `table` (dotted); `always`:
+/// the file is the tool's config whether or not it has the section.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ConfigPlace {
+    #[schemars(length(min = 1))]
+    pub file: String,
+    #[serde(default)]
+    #[schemars(length(min = 1))]
+    pub section: Option<String>,
+    #[serde(default)]
+    #[schemars(length(min = 1))]
+    pub table: Option<String>,
+    #[serde(default)]
+    pub always: bool,
 }
 
 /// What a tool target gives Forge's own runs of the tool.
@@ -522,6 +548,20 @@ impl Adapter {
         for (name, cli) in &self.commands {
             cli.check(name).map_err(|e| format!("commands: {e}"))?;
         }
+        if let Some(c) = &self.config
+            && !c.places.is_empty()
+            && (!c.files.is_empty() || c.table.is_some())
+        {
+            return Err("config: places, or files and table".into());
+        }
+        if let Some(p) = self
+            .config
+            .iter()
+            .flat_map(|c| &c.places)
+            .find(|p| p.section.is_some() && p.table.is_some())
+        {
+            return Err(format!("config: {}: a section or a table", p.file));
+        }
         for p in &self.pick {
             if p.files.is_empty() && p.missing.is_none() {
                 return Err(format!("pick {}: it needs files or missing", p.tool));
@@ -703,10 +743,10 @@ impl ToolEntry {
                 "pinned" => Runner::Pinned,
                 _ => Runner::Project,
             },
-            named: if b.named == "command" {
-                Named::Command
-            } else {
-                Named::Word
+            named: match b.named {
+                "command" => Named::Command,
+                "forge-do" => Named::ForgeDo,
+                _ => Named::Word,
             },
             run_by: b.run_by.iter().map(|s| s.to_string()).collect(),
             adapted: b.adapted,
@@ -825,6 +865,17 @@ impl Adapters {
             let a = read_adapter(&own, &f, &shown)?;
             check_pins(&a, &shown)?;
             local.insert(a.tool.clone(), Arc::new(a));
+        }
+        // the facts their commands name are the repository's (its local packs' ecosystem data)
+        if local.values().any(|a| !a.commands.is_empty()) {
+            let vocab = crate::ecosystem::of(repo)?.fact_values();
+            for a in local.values() {
+                crate::validate::adapter_facts(a, &vocab).map_err(|message| LoadError {
+                    file: a.file.clone(),
+                    kind: ErrorKind::Schema,
+                    message: format!("invalid adapter: {message}"),
+                })?;
+            }
         }
         Ok(Adapters { local, error: None })
     }

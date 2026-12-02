@@ -33,3 +33,15 @@ ranges:
 # What Forge knows of the tool itself (§16.2).
 environment: python
 pypi: "pytest"
+
+# Where pytest reads its settings, in its order: the first that holds is the project's (forge
+# apply's pytest setup; the keys targets of config: pytest). A pytest.ini is pytest's config even
+# without the section; pyproject.toml's table is [tool.pytest] (pytest 9) or
+# [tool.pytest.ini_options].
+config:
+  places:
+    - {file: pytest.ini, section: pytest, always: true}
+    - {file: .pytest.ini, section: pytest, always: true}
+    - {file: pyproject.toml, table: tool.pytest}
+    - {file: tox.ini, section: pytest}
+    - {file: setup.cfg, section: "tool:pytest"}

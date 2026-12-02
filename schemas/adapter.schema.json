@@ -270,6 +270,11 @@
           "type": "string",
           "const": "command",
           "description": "Its name where a command starts (after `;`, `&`, `|`, `(`, `then`, `do`, `else`,\n`forge_do`): a word others take as an argument (`--type npm`)."
+        },
+        {
+          "type": "string",
+          "const": "forge-do",
+          "description": "Only `forge_do <tool>` names it: a name common words or other commands have (a local\nadapter of a tool called `test` or `build`)."
         }
       ],
       "description": "How a check command names the tool."
@@ -492,13 +497,20 @@
             }
           ]
         },
+        "places": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ConfigPlace"
+          },
+          "description": "Where the tool reads its settings, in its order: the first that holds is the project's\n(pytest: `pytest.ini`, …, `pyproject.toml`'s `[tool.pytest]`, `setup.cfg`'s\n`[tool:pytest]`). Instead of `files` and `table`."
+        },
         "unprefixed": {
           "type": "boolean",
           "description": "The tool's own files name its tables without the shared file's prefix (`[rules]` in\n`ty.toml`, `[tool.ty.rules]` in `pyproject.toml`): a snippet shown for one of them drops it.",
           "default": false
         }
       },
-      "description": "Where a project configures the tool, looked for from the directory up to the repository's\nroot, as the tool does: one of `files`, else `table` in its file."
+      "description": "Where a project configures the tool, looked for from the directory up to the repository's\nroot, as the tool does: one of `files`, else `table` in its file; or `places`, in the tool's\norder."
     },
     "ConfigTable": {
       "type": "object",
@@ -522,6 +534,40 @@
         "key"
       ],
       "description": "A table of a shared config file that holds the tool's settings (`pyproject.toml`'s\n`tool.ruff`)."
+    },
+    "ConfigPlace": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "section": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "default": null
+        },
+        "table": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "default": null
+        },
+        "always": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": [
+        "file"
+      ],
+      "description": "A place of a tool's settings: a file and its INI `section` or TOML `table` (dotted); `always`:\nthe file is the tool's config whether or not it has the section."
     },
     "OwnConfig": {
       "type": "object",

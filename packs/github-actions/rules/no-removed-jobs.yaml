@@ -6,7 +6,7 @@ enforce:
     files: [{file: ".github/workflows/*.yml"}, {file: ".github/workflows/*.yaml"}]
     # a deleted workflow lost its jobs; a created one gained them (a job moved there is not removed)
     absent: empty
-    hint: "Restore it, or ask the user to accept this change."
+    hint: accept
     assert:
       - key: "jobs.*"
         op: no-removed-entries

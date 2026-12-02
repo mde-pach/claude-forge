@@ -1,12 +1,12 @@
 id: python/config-ratchet
 description: "Python tool configs are not loosened (ruff rules dropped or ignored, ty rule levels lowered, excludes added, pytest paths or coverage thresholds reduced, pytest strictness, network blocking, test-order shuffling, time limits or warnings-as-errors turned off, mypy strictness turned off or errors ignored, pyright checking mode or report levels lowered); loosening one is the user's decision: ask them."
-scope: {language: any, files: ["**/pyproject.toml", "**/ruff.toml", "**/.ruff.toml", "**/ty.toml", "**/mypy.ini", "**/.mypy.ini", "**/pyrightconfig.json", "**/pytest.ini", "**/.pytest.ini", "**/tox.ini", "**/setup.cfg"]}
+scope: {language: any}
 enforce:
   # ruff (its lint settings at the top or under lint): a code the selection had that it no longer
   # covers (by prefix, or ALL); an ignore, a per-file ignore or an excluded path added
   - target: keys
     config: ruff
-    hint: "Restore the setting, or ask the user to accept this change."
+    hint: accept
     assert:
       - {key: "lint.select|select", op: coverage-by-prefix, by: ["lint.select|select", "lint.extend-select|extend-select"], all: ALL, says: "{table}lint.select no longer selects {entry}"}
       - {key: "lint.extend-select|extend-select", op: coverage-by-prefix, by: ["lint.select|select", "lint.extend-select|extend-select"], all: ALL, says: "{table}lint.extend-select no longer selects {entry}"}
@@ -21,13 +21,8 @@ enforce:
   # network; strict options, settings, time limits and warnings-as-errors dropped; test paths
   # removed, ignored directories added
   - target: keys
-    files:
-      - {file: "**/pyproject.toml", table: tool.pytest}
-      - {file: "**/pytest.ini", table: pytest}
-      - {file: "**/.pytest.ini", table: pytest}
-      - {file: "**/tox.ini", table: pytest}
-      - {file: "**/setup.cfg", table: "tool:pytest"}
-    hint: "Restore the setting, or ask the user to accept this change."
+    config: pytest
+    hint: accept
     assert:
       - key: "ini_options.addopts|addopts"
         op: no-new-entries
@@ -50,7 +45,7 @@ enforce:
   # coverage: fail_under lowered; an omitted path or excluded line added
   - target: keys
     files: [{file: "**/pyproject.toml", table: tool.coverage}]
-    hint: "Restore the setting, or ask the user to accept this change."
+    hint: accept
     assert:
       - {key: report.fail_under, op: no-loosen, stricter: higher, says: "{key} {before} -> {after}"}
       - {key: "{run,report}.omit", op: no-new-entries, says: "{key} adds {entry}"}
@@ -61,21 +56,21 @@ enforce:
       - {file: "**/pyproject.toml", table: tool.mypy}
       - {file: "**/mypy.ini", table: mypy}
       - {file: "**/.mypy.ini", table: mypy}
-    hint: "Restore the setting, or ask the user to accept this change."
+    hint: accept
     assert:
       - {key: "/^(?:strict$|disallow_|warn_|strict_)/", op: stays-on, says: "{key} true -> {after}"}
       - {key: "{ignore_missing_imports,ignore_errors}", op: stays-off, says: "{key} {before} -> true"}
       - {key: "overrides[module=*].{ignore_missing_imports,ignore_errors}", op: stays-off, says: "{table}overrides adds {2} for {1}"}
   - target: keys
     files: [{file: "**/mypy.ini"}, {file: "**/.mypy.ini"}]
-    hint: "Restore the setting, or ask the user to accept this change."
+    hint: accept
     assert:
       - {key: "/^mypy-(.+)$/.{ignore_missing_imports,ignore_errors}", op: stays-off, says: "overrides adds {2} for {1}"}
   # ty: a rule's level lowered or unset (lowest first); error-on-warning off; an excluded path or
   # an override added
   - target: keys
     config: ty
-    hint: "Restore the setting, or ask the user to accept this change."
+    hint: accept
     assert:
       - {key: "rules.*", op: no-loosen, levels: [ignore, warn, error], says: "{table}rules.{1} {before} -> {after}"}
       - {key: terminal.error-on-warning, op: stays-on, value: true, says: "{table}terminal.error-on-warning true -> {after}"}
@@ -88,7 +83,7 @@ enforce:
       - {file: "**/pyrightconfig.json"}
       - {file: "**/pyproject.toml", table: tool.pyright}
       - {file: "**/pyproject.toml", table: tool.basedpyright}
-    hint: "Restore the setting, or ask the user to accept this change."
+    hint: accept
     assert:
       - {key: typeCheckingMode, op: no-loosen, levels: ["off", basic, standard, recommended, strict, all], says: "{key} {before} -> {after}"}
       - {key: "/^report/", op: no-loosen, levels: [[none, "false"], information, warning, [error, "true"]], says: "{key} {before} -> {after}"}

@@ -5,7 +5,7 @@ enforce:
   - target: keys
     files: [{file: pnpm-workspace.yaml}]
     absent: empty
-    hint: "Restore it, or ask the user to accept this change."
+    hint: accept
     assert:
       - {key: "allowBuilds.*", op: stays-off, value: true, says: "allowBuilds approves {1} (its install scripts would run); the user approves it, not Claude"}
       - {key: onlyBuiltDependencies, op: no-new-entries, says: "onlyBuiltDependencies adds {entry} (its install scripts would run); the user approves it, not Claude"}

@@ -4,7 +4,7 @@ scope: {language: any, files: [redocly.yaml, .redocly.yaml, .spectral.yaml, .spe
 enforce:
   - target: keys
     files: [{file: redocly.yaml}, {file: .redocly.yaml}, {file: .spectral.yaml}, {file: .spectral.yml}]
-    hint: "Restore the setting, or ask the user to accept this change."
+    hint: accept
     assert:
       - {key: extends, op: no-removed-entries, says: "extends no longer has {entry}"}
       # a rule's level: Redocly's and Spectral's names and numbers, lowest first
@@ -19,7 +19,7 @@ enforce:
       - {key: overrides, op: no-new-entries, says: "overrides gains an entry"}
   - target: keys
     files: [{file: .redocly.lint-ignore.yaml}]
-    hint: "Restore the setting, or ask the user to accept this change."
+    hint: accept
     assert:
       - {key: "*.*.*", op: no-new-entries, says: "ignores {2} in {1} at {entry}"}
 examples:

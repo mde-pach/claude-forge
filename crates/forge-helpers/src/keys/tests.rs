@@ -55,6 +55,13 @@ impl Tree for Mem {
     fn files(&self) -> Vec<String> {
         self.now.keys().cloned().collect()
     }
+    fn workspaces(&self) -> Vec<String> {
+        self.now
+            .keys()
+            .filter_map(|k| k.strip_suffix("/package.json"))
+            .map(str::to_owned)
+            .collect()
+    }
 }
 
 fn target(yaml: &str) -> KeysTarget {
@@ -477,4 +484,84 @@ assert:
         )],
     );
     assert_eq!(run(t, &tree), ["pytest.ini error::X", "pytest.ini:2 b"]);
+}
+
+#[test]
+fn in_set_holds_entries_to_names_read_elsewhere() {
+    let catalog = r#"
+files: [{file: "**/package.json"}]
+assert:
+  - key: "{dependencies,devDependencies}.*"
+    op: in-set
+    set:
+      file: pnpm-workspace.yaml
+      unless: {key: catalogMode, any: [strict]}
+      keys:
+        - {key: "catalog.*", as: "catalog:"}
+        - {key: "catalogs.default.*", as: "catalog:"}
+        - {key: "catalogs.*.*", as: "catalog:{1}"}
+    allowed: '^(catalog|workspace):'
+    says: "{2} is in the pnpm catalog: use \"{set}\" instead of \"{value}\""
+"#;
+    let ws = "catalog:\n  react: ^19.2.0\ncatalogs:\n  test:\n    vitest: 4.0.0\n";
+    let pkg = |deps: &str| format!("{{\n  \"name\": \"ui\",\n  \"dependencies\": {{{deps}}}\n}}\n");
+    let tree = Mem::new(
+        &[
+            ("pnpm-workspace.yaml", ws),
+            ("a/package.json", &pkg("\"react\": \"^19.1.0\"")),
+        ],
+        &[(
+            "a/package.json",
+            &pkg(
+                "\"react\": \"^19.1.0\", \"vitest\": \"4.0.0\", \"zod\": \"^4\", \"left\": \"catalog:\"",
+            ),
+        )],
+    );
+    // react was there at the base: not the change's
+    assert_eq!(
+        run(catalog, &tree),
+        [
+            "a/package.json:3 vitest is in the pnpm catalog: use \"catalog:test\" instead of \"4.0.0\""
+        ]
+    );
+    let changed = Mem::new(
+        &[
+            ("pnpm-workspace.yaml", ws),
+            ("a/package.json", &pkg("\"react\": \"^19.1.0\"")),
+        ],
+        &[("a/package.json", &pkg("\"react\": \"^19.2.0\""))],
+    );
+    assert_eq!(
+        run(catalog, &changed),
+        ["a/package.json:3 react is in the pnpm catalog: use \"catalog:\" instead of \"^19.2.0\""]
+    );
+    let strict = format!("catalogMode: strict\n{ws}");
+    let tree = Mem::new(
+        &[("pnpm-workspace.yaml", &strict)],
+        &[("a/package.json", &pkg("\"react\": \"^19.1.0\""))],
+    );
+    assert!(run(catalog, &tree).is_empty());
+    // the set read in each workspace package: their names
+    let ws = r#"
+files: [{file: "**/package.json"}]
+assert:
+  - key: "dependencies.*"
+    op: in-set
+    set: {file: package.json, workspaces: true, keys: [{key: name, as: "workspace:^"}]}
+    allowed: ':|^\*$'
+    says: "{1} is a package of this workspace: depend on it as \"{set}\""
+"#;
+    let tree = Mem::new(
+        &[("libs/ui/package.json", "{\"name\": \"@acme/ui\"}\n")],
+        &[(
+            "apps/web/package.json",
+            "{\"name\": \"web\", \"dependencies\": {\"@acme/ui\": \"^1.0.0\", \"web\": \"workspace:*\"}}\n",
+        )],
+    );
+    assert_eq!(
+        run(ws, &tree),
+        [
+            "apps/web/package.json:1 @acme/ui is a package of this workspace: depend on it as \"workspace:^\""
+        ]
+    );
 }

@@ -11,22 +11,6 @@ use std::sync::{LazyLock, Mutex};
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
 
-/// Where a tool reads its settings, in builtin data (pytest's `config`): a file's INI
-/// `section`, or a TOML `table` (dotted); `always`: the file is the tool's config whether or not
-/// it has the section. A list of them is in the tool's order: the first that holds is the
-/// project's.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ConfigPlace {
-    pub file: String,
-    #[serde(default)]
-    pub section: Option<String>,
-    #[serde(default)]
-    pub table: Option<String>,
-    #[serde(default)]
-    pub always: bool,
-}
-
 /// The directory of a pack's builtin data.
 pub const DIR: &str = "builtins";
 

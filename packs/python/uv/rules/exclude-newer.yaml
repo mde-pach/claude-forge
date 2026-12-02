@@ -16,12 +16,12 @@ enforce:
         at_least: cooldown
         durations: true
         says: "{key} is {value}; set a relative duration of at least {duration}, e.g. exclude-newer = \"7 days\", so a freshly published (possibly compromised) version is not resolved."
+      # the version is the setup step's (required-version = ">=0.9.17")
       - key: required-version
         op: version-at-least
-        version: "0.9.17"
         required: true
         pattern: '^\s*(?:>=|==|~=|>)\s*([0-9][0-9.]*)'
-        says: "{key} is {value}; set required-version = \">=0.9.17\" (older uv ignores a relative exclude-newer)."
+        says: "{key} is {value}; set required-version = {setup} (older uv ignores a relative exclude-newer)."
 examples:
   match:
     - files: {pyproject.toml: "[project]\nname = \"shop\"\nversion = \"0.1.0\"\n"}

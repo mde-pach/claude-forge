@@ -101,7 +101,7 @@ pub fn could_not_run(rule: &str, why: impl Into<String>) -> Note {
     Note::new(NoteKind::ForgeFailure, why).for_rule(rule)
 }
 
-/// A helper's arguments without the script name a pack wrote (`new_deps.py`, `pm_policy.mjs`).
+/// A helper's arguments without the script name a pack wrote (`new_deps.py`, `public_api.mjs`).
 pub fn strip_script(args: &[String]) -> (Option<Lang>, &[String]) {
     match args.first().map(String::as_str) {
         Some(a) if a.ends_with(".py") || a == "python" || a == "python3" => {

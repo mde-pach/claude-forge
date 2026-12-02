@@ -16,7 +16,6 @@ pub mod edits;
 pub mod fk_index;
 pub mod keys;
 pub mod new_deps;
-pub mod pm_policy;
 pub mod public_api;
 pub mod pyast;
 pub mod untyped;
@@ -72,7 +71,6 @@ pub fn builtins(opts: &Options) -> Vec<Box<dyn Builtin + Send>> {
         Box::new(Accepting(public_api::PublicApi)),
         Box::new(Accepting(drf::DrfPermissions)),
         Box::new(Accepting(fk_index::FkIndex)),
-        Box::new(Accepting(pm_policy::PmPolicy)),
     ]
 }
 
@@ -128,15 +126,9 @@ pub fn name_for_script(script: &str) -> Option<&'static str> {
         .next()?
         .trim_end_matches(".py")
         .trim_end_matches(".mjs");
-    [
-        "new_deps",
-        "public_api",
-        "drf_permissions",
-        "fk_index",
-        "pm_policy",
-    ]
-    .into_iter()
-    .find(|n| *n == stem)
+    ["new_deps", "public_api", "drf_permissions", "fk_index"]
+        .into_iter()
+        .find(|n| *n == stem)
 }
 
 /// Runs a builtin in-process with `ctx`, accepted changes dropped (as [`BuiltinCtx::finish`]).

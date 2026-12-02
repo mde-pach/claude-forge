@@ -1,15 +1,11 @@
 id: python/pytest/drf-deprecations-error
 description: "When djangorestframework is a dependency, pytest's filterwarnings turns DRF's RemovedInNextDRFVersionWarning (what the next DRF release removes) into errors with \"error::rest_framework.deprecation.RemovedInNextDRFVersionWarning\" (or a bare \"error\"): as a warning it lets the tests pass on code the next release breaks."
-scope: {language: any, files: ["**/pyproject.toml", "**/pytest.ini", "**/.pytest.ini", "**/tox.ini", "**/setup.cfg"]}
+scope: {language: any}
 enforce:
   - target: keys
-    # where pytest reads its settings, in its order: the first that holds is the project's
-    files:
-      - {file: pytest.ini, table: pytest, always: true}
-      - {file: .pytest.ini, table: pytest, always: true}
-      - {file: pyproject.toml, table: tool.pytest}
-      - {file: tox.ini, table: pytest}
-      - {file: setup.cfg, table: "tool:pytest"}
+    # where pytest reads its settings (its adapter's config places), in its order: the first
+    # that holds is the project's
+    config: pytest
     pick: first
     assert:
       - key: "ini_options.filterwarnings|filterwarnings"

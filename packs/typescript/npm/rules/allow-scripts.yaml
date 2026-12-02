@@ -5,13 +5,13 @@ enforce:
   - target: keys
     files: [{file: package.json}]
     absent: empty
-    hint: "Restore it, or ask the user to accept this change."
+    hint: accept
     assert:
       - {key: "allowScripts.*", op: stays-off, unless: false, says: "allowScripts approves {1} (its install scripts would run); the user approves it, not Claude"}
   - target: keys
     files: [{file: .npmrc}]
     absent: empty
-    hint: "Restore it, or ask the user to accept this change."
+    hint: accept
     assert:
       - {key: ignore-scripts, op: stays-off, value: false, says: "ignore-scripts=false; the user approves it, not Claude"}
       - {key: dangerously-allow-all-scripts, op: stays-off, value: true, says: "dangerously-allow-all-scripts=true runs every dependency's install scripts; the user approves it, not Claude"}
