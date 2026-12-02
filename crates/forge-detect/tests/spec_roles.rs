@@ -112,6 +112,35 @@ fn alembic_config_moves_the_migrations_and_a_package_resource_is_a_note() {
         None,
     );
     assert_eq!(globs(&r, "alembic-migrations"), ["migrations/versions/**"]);
+    // configparser's %(here)s is the ini file's directory (the role's `here`); another
+    // interpolation is not a path
+    let r = roles_of(
+        &[(
+            "alembic.ini",
+            "[alembic]\nscript_location = %(here)s/db\n",
+        )],
+        None,
+    );
+    assert_eq!(globs(&r, "alembic-migrations"), ["db/versions/**"]);
+    let r = roles_of(
+        &[(
+            "alembic.ini",
+            "[alembic]\nscript_location = db\nversion_locations = %(here)s/a %(here)s\\b\n",
+        )],
+        None,
+    );
+    assert_eq!(globs(&r, "alembic-migrations"), ["a/**", "b/**"]);
+    for bad in ["%(root)s/db", "db/%(x)s"] {
+        let r = roles_of(
+            &[("alembic.ini", &format!("[alembic]\nscript_location = {bad}\n"))],
+            None,
+        );
+        assert_eq!(
+            globs(&r, "alembic-migrations"),
+            ["alembic/versions/**", "migrations/versions/**"],
+            "{bad}"
+        );
+    }
 }
 
 #[test]

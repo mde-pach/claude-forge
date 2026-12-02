@@ -16,6 +16,9 @@ config:
           map: {space: whitespace, os: whitespace, colon: ":", semicolon: ";", newline: "\n"}
           other: ","
           in: [alembic.ini]
+        # configparser's interpolation: %(here)s is the ini file's directory; another is not a path
+        matches: '^(?:%\(here\)s)?(?:[^%]|%+(?:[^%(]|$))*$'
+        here: "%(here)s"
         path: repo
         invalid: fail
         note: "{source}: version_locations {raw} is not a path in the repository"
@@ -28,7 +31,8 @@ config:
       versions: {key: version_locations}
       script:
         key: script_location
-        matches: '^(?s:%\(here\)s.*|[^:]*)$'
+        matches: '^(?s:%\(here\)s(?:[^%]|%+(?:[^%(]|$))*|(?:[^:%]|%+(?:[^%(:]|$))*)$'
+        here: "%(here)s"
         path: repo
         invalid: fail
         note: "{source}: script_location {value} is not a path in the repository (set files: alembic-migrations in forge.yaml)"

@@ -259,6 +259,11 @@
           "type": "boolean",
           "description": "A dotted module name becomes a path (`a.b` → `a/b`)."
         },
+        "here": {
+          "type": "string",
+          "description": "A path starting with this word (a config format's name for the directory paths start\nfrom: `%(here)s`) has it removed, with the separator after it.",
+          "minLength": 1
+        },
         "path": {
           "description": "The item is a path in the repository, relative to it (`repo`) or to the source file's\ndirectory (`file`); one outside it, or absolute, is invalid.",
           "$ref": "#/$defs/RolePathBase"

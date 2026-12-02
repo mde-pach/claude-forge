@@ -1599,6 +1599,11 @@ pub struct RoleValue {
     /// A dotted module name becomes a path (`a.b` → `a/b`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub module_path: bool,
+    /// A path starting with this word (a config format's name for the directory paths start
+    /// from: `%(here)s`) has it removed, with the separator after it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1))]
+    pub here: Option<String>,
     /// The item is a path in the repository, relative to it (`repo`) or to the source file's
     /// directory (`file`); one outside it, or absolute, is invalid.
     #[serde(default, skip_serializing_if = "Option::is_none")]

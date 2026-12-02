@@ -128,19 +128,12 @@ pub fn parse_ini(text: &str) -> BTreeMap<String, BTreeMap<String, String>> {
     out
 }
 
-/// A path from a config file, relative to the repository: "./x/", "%(here)s/x" → "x".
+/// A path from a config file, relative to the repository: "./x/" → "x".
 fn clean_path(p: &str, base: &str) -> Option<String> {
-    let s = p.trim();
-    let s = s
-        .strip_prefix("%(here)s/")
-        .or_else(|| s.strip_prefix("%(here)s\\"))
-        .or_else(|| s.strip_prefix("%(here)s"))
-        .unwrap_or(s)
-        .replace('\\', "/");
+    let s = p.trim().replace('\\', "/");
     if s.is_empty()
         || s.starts_with('/')
         || (s.len() > 1 && s.as_bytes()[1] == b':' && s.as_bytes()[0].is_ascii_alphabetic())
-        || s.contains("%(")
     {
         return None;
     }
@@ -479,6 +472,14 @@ fn transform(item: &str, spec: &RoleValue, doc: &Doc) -> Option<String> {
     };
     if spec.module_path {
         x = x.replace('.', "/");
+    }
+    if let Some(here) = &spec.here
+        && let Some(rest) = x.trim().strip_prefix(here.as_str())
+    {
+        x = rest
+            .strip_prefix(['/', '\\'])
+            .unwrap_or(rest)
+            .to_string();
     }
     if let Some(base) = spec.path {
         let base = match base {
@@ -993,10 +994,6 @@ mod tests {
         assert_eq!(ini["alembic"]["script_location"], "%(here)s/migrations");
         assert_eq!(ini["alembic"]["version_locations"], "a b");
         assert_eq!(clean_path("./x/", "").as_deref(), Some("x"));
-        assert_eq!(
-            clean_path("%(here)s/migrations", "").as_deref(),
-            Some("migrations")
-        );
         assert_eq!(clean_path("../x", ""), None);
         assert_eq!(clean_path("../gen", "prisma").as_deref(), Some("gen"));
     }
