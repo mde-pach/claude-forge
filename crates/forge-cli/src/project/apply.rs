@@ -308,6 +308,64 @@ fn server_ready(ctx: &Ctx, server: &forge_packs::mcp::Server) -> Result<(), Erro
     }
 }
 
+/// `forge remove`: the plugins [`plugins_off`] turned off for this project turned back on (the
+/// `false` it wrote in `.claude/settings.local.json` taken out), where the person's user settings
+/// still enable them; the file deleted when nothing else is left in it.
+pub(super) fn plugins_back(base: &std::path::Path) {
+    let Ok(dir) = super::claude_config_dir() else {
+        return;
+    };
+    let user = std::fs::read_to_string(dir.join("settings.json")).unwrap_or_default();
+    let Ok(Some(serde_json::Value::Object(plugins))) =
+        forge_render::settings::get(&user, "enabledPlugins")
+    else {
+        return;
+    };
+    let file = forge_render::plan::LOCAL_SETTINGS_FILE;
+    let Ok(local) = std::fs::read_to_string(base.join(file)) else {
+        return;
+    };
+    let names: Vec<&String> = forge_packs::mcp::servers()
+        .iter()
+        .flat_map(|s| &s.mcp.conflicts.plugins)
+        .collect();
+    let entries: Vec<forge_render::settings::SettingsEntry> = plugins
+        .iter()
+        .filter(|(id, on)| {
+            **on == serde_json::Value::Bool(true)
+                && !id.contains('.')
+                && id
+                    .split_once('@')
+                    .is_some_and(|(n, _)| names.iter().any(|x| *x == n))
+        })
+        .map(|(id, _)| forge_render::settings::SettingsEntry {
+            file: file.to_string(),
+            path: format!("enabledPlugins.{id}"),
+            value: serde_json::Value::Bool(false),
+        })
+        .collect();
+    let Ok(after) = forge_render::settings::remove_entries(&local, &entries) else {
+        return;
+    };
+    if after.as_deref() == Some(local.as_str()) {
+        return;
+    }
+    let done = match &after {
+        Some(t) => write_text(&base.join(file), t, false).is_ok(),
+        None => super::io::delete_path(base, file).is_ok(),
+    };
+    if done {
+        let ids: Vec<&str> = entries
+            .iter()
+            .map(|e| &e.path["enabledPlugins.".len()..])
+            .collect();
+        println!(
+            "forge: turned the {} plugin back on for this project ({file})",
+            ids.join(", ")
+        );
+    }
+}
+
 /// A plugin the person enabled that gives the agent a second copy of the server (the server's
 /// `conflicts.plugins`, `<name>@<marketplace>` in Claude Code's user settings), outside Forge's
 /// configuration: it is turned off for this project, in `.claude/settings.local.json` (this

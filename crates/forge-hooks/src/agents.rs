@@ -118,6 +118,22 @@ pub fn install(
     Ok(written)
 }
 
+/// Deletes the agents [`install`] wrote into `claude_dir/agents/` (those that are Forge's: a
+/// person's own agent of that name is left); the files deleted.
+pub fn uninstall(claude_dir: &Path) -> std::io::Result<Vec<PathBuf>> {
+    let dir = claude_dir.join("agents");
+    let mut removed = Vec::new();
+    let names = definitions(None, None).into_iter().map(|(f, _)| f);
+    for file in names.chain(OLD_AGENTS.iter().map(|o| format!("{o}.md"))) {
+        let path = dir.join(file);
+        if std::fs::read_to_string(&path).is_ok_and(|t| t.contains(BODY)) {
+            std::fs::remove_file(&path)?;
+            removed.push(path);
+        }
+    }
+    Ok(removed)
+}
+
 // ---- Who a call belongs to
 
 /// Whose event or tool call a hook sees.

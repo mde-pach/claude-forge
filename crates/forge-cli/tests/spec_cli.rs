@@ -351,6 +351,43 @@ fn a_settings_file_forge_created_is_deleted_by_remove() {
     assert!(!s.exists("forge.lock"));
 }
 
+/// remove takes out what apply set up for an MCP server: its files, the state its tool keeps
+/// beside them (what Forge's `.gitignore` there ignores: Serena's cache) and the directory left
+/// empty, and the plugin it turned off for the project, back on. The review agent in Claude
+/// Code's user config is every project's: only the user level's remove deletes it.
+#[test]
+fn remove_takes_out_the_servers_state_and_the_user_agent_at_user_level() {
+    let s = Sandbox::new(PY);
+    s.ok(&["apply", "--yes"]);
+    assert!(s.exists(".serena/project.yml") && s.exists(".serena/.gitignore"));
+    // what Serena and the plugin switch leave there
+    s.write(".serena/cache/python/document_symbols.pkl", "x");
+    std::fs::create_dir_all(s.repo.join(".serena/memories")).unwrap();
+    let claude = s.home.join(".claude");
+    std::fs::write(
+        claude.join("settings.json"),
+        "{\"enabledPlugins\": {\"serena@claude-plugins-official\": true}}\n",
+    )
+    .unwrap();
+    s.write(
+        ".claude/settings.local.json",
+        "{\n  \"enabledPlugins\": {\n    \"serena@claude-plugins-official\": false\n  }\n}\n",
+    );
+    let agent = claude.join("agents/quality-reviewer.md");
+    assert!(agent.is_file());
+    let out = s.ok(&["remove", "--yes"]);
+    assert!(!s.exists(".serena"), "{out}");
+    assert!(!s.exists(".claude/settings.local.json"), "{out}");
+    assert!(
+        out.contains("forge: turned the serena@claude-plugins-official plugin back on"),
+        "{out}"
+    );
+    assert!(agent.is_file(), "a project's remove keeps the user's agent");
+    s.ok(&["apply", "--user", "--yes"]);
+    let out = s.ok(&["remove", "--user", "--yes"]);
+    assert!(!agent.exists(), "{out}");
+}
+
 #[test]
 fn invalid_locks_and_settings_are_refused() {
     let s = Sandbox::new(PY);
