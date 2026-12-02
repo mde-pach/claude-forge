@@ -37,7 +37,7 @@ The docs site (`docs/`, Astro) is built with Bun: `cd docs && bun install && bun
 | The checker: change sets, ast-grep and grep targets, stages, ratchets | `crates/forge-check` |
 | How a release of a tool is invoked, and how its output becomes findings | `packs/<pack>/adapters/<tool>.yaml`, in the pack that owns the tool (§16, §16.5 `findings`) |
 | A builtin a check calls (`forge_tflint`, `forge_condor`, …) | `crates/forge-builtins-{code,data,infra}`, `crates/forge-helpers` |
-| The types engine | `crates/forge-engine` |
+| The types engine | `crates/forge-engine` (the daemon, LSP, the hub), the servers as adapters' `types_engine` (§15.2) and their packs' code in `crates/forge-ecosystems/src/<pack>/types.rs` |
 | Hook behaviour (`claude-forge hook <event>`) | `crates/forge-hooks` |
 | Pinned tools and their downloads | `crates/forge-tools` (the catalog) |
 | A command or its output | `crates/forge-cli` |

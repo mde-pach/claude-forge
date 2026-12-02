@@ -228,7 +228,7 @@ Every hook runs on Claude's path, so Forge's own time is budgeted. The budgets a
 | PostToolUse Edit (Python), Forge overhead | median ≤ 30 ms, p99 ≤ 45 ms; total median ≤ 1 s | 24.9 / 46.1 ms; total 550 / 1505 ms | `hook.rs::budgets` |
 | Stop, Forge overhead | median ≤ 300 ms, p99 ≤ 450 ms | 180.9 / 288.6 ms (tools 2.6 s median) | `hook.rs::budgets` |
 | Edit-time checker overhead (ast-grep rules of the Python packs, one file, debug build) | median < 500 ms | printed | `crates/forge-check/tests/change_set.rs::post_edit_overhead` |
-| Types engine, one answer after an edit, warm | median < 300 ms | printed | `crates/forge-engine/tests/engine.rs::python_engine` and the `typescript_*_engine` tests (skip without uv / the TypeScript versions) |
+| Types engine, one answer after an edit, warm | median < 300 ms | printed | `crates/forge-ecosystems/tests/engine_servers.rs::python_engine` and the `typescript_*_engine` tests (skip without uv / the TypeScript versions) |
 | PermissionRequest, SessionEnd, Notification | none | not measured | (no test: reviewer time dominates; SessionEnd and Notification do no checking) |
 
 Measured on an Apple M2, 2026-10-29, while other builds ran on the machine (not a quiet run; the PostToolUse p99 then went 1 ms over its bound). Measured, not asserted: `hook.rs::budgets` is `#[ignore]` and runs only as `FORGE_BUDGETS=1 cargo test --release -p forge-cli --test hook -- --ignored --nocapture`, on a quiet machine. The other timing tests run with the suite.
