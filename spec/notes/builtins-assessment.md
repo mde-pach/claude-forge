@@ -16,6 +16,58 @@ Each builtin gets:
   - **(2)**: it needs a new small generic mechanism, named by its letter (see *Mechanisms*).
   - **(3)**: it stays a tool-specific extension, because it does real parsing or speaks a protocol. See *Extensions owned by packs*.
 
+## Stage 8b: J, L and the cleanups are done
+
+Item 5 of the plan, and the leftovers of B, A and the earlier engine stages. Each moved a fact
+out of Rust into pack data, under a generic mechanism:
+
+- **L.** A tool a check command names is wrapped where its adapter says Forge finds it (the
+  project's, Forge's pinned release, or the tool its `pick` chooses); `forge_exec_tool` resolves
+  it. `pick` is data (`[{tool, files, contains, missing}]`): OpenTofu's detection and kustomize's
+  fallback to kubectl left Rust (`opentofu_pick`, the `Pick` enum). `forge_ty`,
+  `forge_terraform` and `forge_kustomize` are deleted; no copy of `tf_bin` was left.
+- **J.** `forge_pkg_deps` and the lock check read package.json's sections from the ecosystem
+  data (`peerDependencies` now counts); `new_deps` reads pyproject.toml's dependency entries
+  (PEP 621, groups, uv's and Poetry's tables, their skips) from it; the changeset command is the
+  project's: a file target's text may say `{<data>[<fact>].<key>}`, and the JS lock data gains
+  `exec` (`{lock[js.pm].exec} changeset`).
+- **One lock builtin.** `forge_lock <tool>` replaces `forge_uv_lock` and `forge_js_lock`;
+  `forge_lockfile_updated` is `forge_lock` alone, beside them on the same lock data: the
+  changed-lines fallback where no active lock-sync check keeps the lock (`kept_by`).
+- **helm** runs kubeconform's adapter `validate`; the builtin data `kubeconform` is deleted.
+- **Test blocks** name themselves (`$NAME` in `test-blocks.yaml`): `DEF_NAME`, `DECL_NAME` and
+  `VI_MOCK` are deleted.
+- **Comments by language**: the builtin data `comments` (python's, typescript's) and
+  `compare: {comments: true}`; the untested-change rules use it.
+- **Keys leftovers.** uv's minimum version has one source: a `version-at-least` without
+  `version` takes it from the target's `setup` step (`{setup}` in its text). pytest's places
+  have one source: the adapter `config` gains ordered `places` (INI sections), read by
+  `config: pytest` (the three deprecation rules, the ratchet) and by `forge apply`'s pytest
+  setup; the builtin data `pytest` is deleted. `hint: accept` is the engine's text. A generic
+  `in-set` op (names read from another file's keys, or from each workspace package's file;
+  `unless` on that file; `allowed` values) absorbs pm_policy's pnpm-catalog and pnpm-workspace:
+  `pm_policy` is deleted.
+- **Engine leftovers.** `named: forge-do` (a tool only `forge_do` names, never a shell function);
+  the facts a guard target's `fact` and an adapter's commands name are validated (built-in ones
+  at load and in tests, local ones against the repository's facts).
+
+`BUILTIN_NAMES` 58 → 53; the helper builtins 5 → 4 (`new_deps`, `public_api`, `drf_permissions`, `fk_index`).
+
+Left, and why:
+
+- **Tool pins** (`forge-tools/src/catalog.rs`, ~800 lines of versions and sha256 per platform)
+  stay in Rust: moving them to an adapter `provision:` section makes forge-tools read the
+  adapters (a new crate dependency), keeps the rule that only a built-in adapter may pin, and
+  touches `forge.lock`'s tool pins and §17's generated table. A stage of its own, not a cleanup.
+- **`runs_stdin`** (the guard's shells and interpreters reading their program from stdin) stays:
+  the command grammar would need short-option clusters (`-xc`, `-s`), `+o` options, an
+  interpreter's stdin mode and command-only adapters for eight shells and Node; the guard's hot
+  path depends on it. A grammar stage, not a cleanup.
+- **typescript/drizzle/migration-present** keeps its own `//` skip: its block comments are a
+  compare block, which a line skipped as a comment would not start.
+- **The dependency sections in the pnpm rules' key paths** (`{dependencies,…}.*`) are written in
+  the rules; a key path cannot name the ecosystem data's sections yet.
+
 ## Stage 8b: mechanism B is done
 
 The `keys` target (§6.2, §10.5) asserts what config files say against the change's base, from
@@ -168,8 +220,8 @@ Stage 8a left these out of its moves, on purpose:
 | `accept_hint`, `once`, `advise` | ~100 | the accept hint; output lines as findings; advice once per turn at Stop | typescript/npm/allow-scripts, …; 24 `forge_advise` rules | none | M |
 | `role`, `role_files`, `scope_files`, `state_file` | ~55 | file roles; the check's files; a per-repository state path | typescript/angular/typecheck, typescript/better-auth/schema-check, typescript/typecheck, … | none | M |
 | `toml_get` | ~40 | a one-line TOML value | python/project-table | none | M |
-| `pkg_deps` | ~30 | package.json dependencies as `section\tname\tspec` | typescript/{astro,mcp,nestjs,npm,react}/… | three hardcoded sections (not `peerDependencies`) | M; read them from the ecosystem data like the helpers (`dependency_keys`), noting it adds `peerDependencies` (**J**) |
-| `ty`, `terraform`, `kustomize` | ~20 | named wrappers (`forge_pinned ty`, the picked Terraform CLI, `forge_do kustomize build`) | none | `terraform.rs::tf_bin` repeats the adapter's `pick: opentofu` | (1): delete them; derive the preamble's wrappers from the adapters' `runner` / `pick` (**L**) |
+| `pkg_deps` | ~30 | package.json dependencies as `section\tname\tspec` | typescript/{astro,mcp,nestjs,npm,react}/… | three hardcoded sections (not `peerDependencies`) | done (8b, **J**): the ecosystem data's sections; `peerDependencies` counts |
+| `ty`, `terraform`, `kustomize` | ~20 | named wrappers (`forge_pinned ty`, the picked Terraform CLI, `forge_do kustomize build`) | none | `terraform.rs::tf_bin` repeats the adapter's `pick: opentofu` | done (8b, **L**): deleted; the wrappers come from the adapters' `runner` / `pick`, and `pick` is data |
 | `db_url`, `local_db` | ~65 | DATABASE_URL from the environment, `.env`, `alembic.ini`; whether its host is local | python/sqlalchemy/fk-index, typescript/better-auth/schema-check | `DATABASE_URL`, `.env`, `alembic.ini` `sqlalchemy.url`, the local hosts | (2) **G**: a `db.url` fact whose sources the ecosystem data declares |
 
 ## B. The checker's own (`crates/forge-check/src/builtins/{repo,tests}.rs`)
@@ -177,9 +229,9 @@ Stage 8a left these out of its moves, on purpose:
 | Builtin | LOC | What | Rules | Left | Class |
 |---|---|---|---|---|---|
 | `large_files` | ~55 | a file the change added or took over the limit, not a lock, not in LFS | git/large-files | none (8a: lock names come from the role and builtin data `lock`) | M |
-| `lockfile_updated` | ~110 | a package.json whose dependencies changed needs lock lines naming each | typescript/lockfile-updated | none (8a: builtin data `lock`: rank, install, kept_by) | M; overlaps `js_lock`: retire it where a lock-sync rule is active (it already steps aside) |
+| `lockfile_updated` | ~110 | a package.json whose dependencies changed needs lock lines naming each | typescript/lockfile-updated | none (8a: builtin data `lock`: rank, install, kept_by) | done (8b): `forge_lock` alone, beside the sync check on the same data |
 | `new_files` | ~90 | new files, or those that name an existing sibling once rewritten | code/no-versioned-duplicates | none | M |
-| `test_edits` | ~180 | tests existing at the turn's start keep their text | */no-test-edits | name regexes `DEF_NAME`, `VI_MOCK`, `DECL_NAME` | M; move the name captures into `test-blocks.yaml` (`$NAME`) |
+| `test_edits` | ~180 | tests existing at the turn's start keep their text | */no-test-edits | name regexes `DEF_NAME`, `VI_MOCK`, `DECL_NAME` | done (8b): `$NAME` captures in `test-blocks.yaml`; the regexes are deleted |
 | `untested_change` | ~55 | code changed, no test changed | */untested-change | comment prefixes by extension | done (8b, **C**): a `pair` (the rule's files, comment lines skipped, need a test file); the builtin is deleted |
 | `related_py_tests` | ~55 | the tests of the changed modules (`tests/**/test_<module>.py`) | python/pytest/run | pytest's naming, `conftest.py`, `tests/` | (2) **H** |
 
@@ -204,7 +256,7 @@ Stage 8a left these out of its moves, on purpose:
 | `condor` | ~500 | pinned condor now and at the base, attribution, kind policy | python/no-dead-code | the blocking policy by kind and privacy, `class Meta`, condor's JSON (kinds, roles, tables, hook prefixes, ruff dedup: data) | (3) until **E** |
 | `uv_cooldown` | ~140 | `exclude-newer` ≥ cooldown, `required-version`, base-relative; fills a created pyproject | python/uv/exclude-newer | the two key names, the uv.toml-or-pyproject choice (settings: the offer's) | done (8b, **B**): a `keys` target; the builtin is deleted (`setup` makes the offer step's edit) |
 | `pinned_requirements` | ~50 | an added requirement pins `==` where the file does | python/pip/pinned-requirements | requirements syntax (forge-detect's) | (2) a grep forbid on added lines gated on "the base file's lines all match" |
-| `uv_lock`, `js_lock` | ~145 shared | the lock kept in sync (adapter `lock-check` / `lock`), advice or refusal by mode | python/uv/lock-sync, typescript/*/lock-sync | none (8a: builtin data `lock`) | M; `uv_lock` is `js_lock uv`: keep one name (`forge_lock <tool>`) |
+| `uv_lock`, `js_lock` | ~145 shared | the lock kept in sync (adapter `lock-check` / `lock`), advice or refusal by mode | python/uv/lock-sync, typescript/*/lock-sync | none (8a: builtin data `lock`) | done (8b): `forge_lock <tool>` |
 | `env_example` | ~220 | pydantic-settings / Zod env fields appear in `.env.example` | python/env-example, typescript/env-example | `BaseSettings`, `env_prefix`, aliases, `createEnv`, `z.` chains | (3); the key extraction could become ast-grep + **H** |
 | `version_changed` | ~95 | a changed manifest's version differs from the base | release/no-hand-version | package.json `version`, pyproject `[project] version` | done (8b, **B**): a `keys` target; the builtin is deleted (`unchanged`) |
 | `release_notes` | ~85 | Changesets / towncrier fragments for a changed package | release/changeset-present | `.changeset/`, `private`, `[tool.towncrier] directory`, the four changeset commands | done (8b, **C**): two `pair`s (by the nearest package.json unless private; Python code); roles `changesets`, `towncrier-fragments`; deleted. The command is the text's (**J**) |
@@ -242,7 +294,7 @@ Stage 8a left these out of its moves, on purpose:
 | `docker_ignore` | ~55 | a `.dockerignore` that excludes `.env` | docker/dockerignore | the three locations (pattern: data) | done (8b, **C**): a `pair` with a `companion`; deleted |
 | `chart_version` | ~110 | a changed chart bumps its version | kubernetes/helm/version-bump | `ct.yaml` keys, `charts` | done (8b, **C**): role `chart-testing-charts` (ct.yaml), a `pair` by the nearest Chart.yaml needing its `version` key changed; deleted |
 | `kube_linter` | ~165 | pinned kube-linter with Forge's config | kubernetes/kube-linter, kubernetes/rbac-advice | the reader, manifest sniffing, the ignore annotation | done (8b, **A**): the config rendered from the codes, `own_files`; the manifests listed by `forge_kube_manifests` (a role by content); the annotation is the grep rule `kubernetes/no-lint-ignores` |
-| `helm` | ~160 | `helm lint --strict`, `helm template` piped to kubeconform | kubernetes/helm/lint | helm's messages, Kubernetes' own API groups (schema locations: data). The kubeconform adapter's `validate` op holds the same locations, but the builtin does not use it | (3); run the adapter op |
+| `helm` | ~160 | `helm lint --strict`, `helm template` piped to kubeconform | kubernetes/helm/lint | helm's messages, Kubernetes' own API groups (schema locations: data). The kubeconform adapter's `validate` op holds the same locations, but the builtin does not use it | (3); done (8b): it runs the kubeconform adapter's `validate` |
 | `tf_validate` | ~90 | `validate` per directory | terraform/validate | the init-needed messages; `tf_bin` | done (8b, **A**): per-directory runs, `skips` for `init`, a block reader; the adapter's `pick` replaces `tf_bin` |
 | `tflint` | ~115 | pinned tflint, Forge's config and provider rulesets | terraform/tflint | the plugin layout (config, rulesets: data; pins: forge-tools) | (3) (plugin provisioning); its reader and arguments are the adapter's (8b, **A**) |
 | `trivy_config` | ~120 | pinned trivy now and at the base, new HIGH/CRITICAL | terraform/misconfig | its template, severities | partly done (8b, **A**): template, ignore file, reader and message are the adapter's; the comparison with the base waits for **E** |
@@ -259,12 +311,12 @@ Stage 8a left these out of its moves, on purpose:
 | Helper | LOC | What | Rules | Left | Class |
 |---|---|---|---|---|---|
 | `ratchet` | ~950 | loosened settings of changed tool configs | python/config-ratchet, typescript/config-ratchet | the comparators: ruff selector coverage by prefix, pytest addopts, mypy overrides by module, Biome groups, tsconfig `extends` (files, tables, keys, levels, patterns: data) | done (8b, **B**): a `keys` target; the builtin is deleted; the three `ratchet` data files are deleted |
-| `pm_policy` | ~490 | npm/pnpm/Yarn script approvals, workspace and catalog protocols, overrides | 6 typescript/{npm,pnpm,yarn} rules | every key (`allowScripts`, `onlyBuiltDependencies`, `enableScripts`, …) (dependency sections: ecosystem data) | partly done (8b, **B**): npm-scripts, pnpm-builds, yarn-scripts and pnpm-overrides are `keys` targets; pnpm-workspace and pnpm-catalog stay (below) |
+| `pm_policy` | ~490 | npm/pnpm/Yarn script approvals, workspace and catalog protocols, overrides | 6 typescript/{npm,pnpm,yarn} rules | every key (`allowScripts`, `onlyBuiltDependencies`, `enableScripts`, …) (dependency sections: ecosystem data) | done (8b): the last two modes are `in-set` keys targets; deleted |
 | `pytest_filterwarnings` | ~110 | filterwarnings has the entry or `error` | 3 python/pytest/*-deprecations-error | none (places: data) | done (8b, **B**): a `keys` target; the builtin is deleted (`contains-any`, `pick: first`) |
 | `node_version` | ~90 | `.nvmrc` satisfies `engines.node` | typescript/node-version-file | the files and keys | done (8b, **B**): a `keys` target; the builtin is deleted (`satisfies`) |
 | `drf_permissions` | ~360 | DRF views set permissions unless the default is restrictive | python/django/drf/permission-classes | DRF classes, decorators, settings resolution | (2) a `where` supertype question + **G**; the settings module resolution stays (3)-ish |
 | `fk_index` | ~260 | a new FK column has a leading index | python/sqlalchemy/fk-index | SQLAlchemy calls | (1) ast-grep advice on `mapped_column(...)` with `ForeignKey` without `index=True`; merge with `alembic_fk_index` |
-| `new_deps` | ~690 | new dependency names exist, are not deprecated, not too new | supply-chain/new-{pypi,npm}-dep-exists | registry protocols, pyproject tables (npm sections: ecosystem data) | (3); the pyproject tables could come from the ecosystem data |
+| `new_deps` | ~690 | new dependency names exist, are not deprecated, not too new | supply-chain/new-{pypi,npm}-dep-exists | registry protocols, pyproject tables (npm sections: ecosystem data) | (3); done (8b, **J**): its pyproject tables are the ecosystem data's |
 | `public_api` | ~750 | names leaving the public API keep a deprecation shim | python/library/deprecation-shim, typescript/library/deprecation-shim | deprecation idioms, exports | (3) |
 
 ## Mechanisms
@@ -327,7 +379,7 @@ The proposal makes them declared, pack-owned extensions instead of engine code:
 2. **A adapter-declared readers for checks.** Done in 8b (above): 15 builtins became `forge_do <tool> <op>` with a declared reader; osv, trivy and tflint read through them. It is a prerequisite of E.
 3. **C paired change and D immutable-at-base.** Done in 8b (above): 9 builtins (with `untested_change`); the framework layouts are roles.
 4. **F forbidden files by role.** Done in 8b (above): credential_files, env_files, artifacts and generated_edits are `forbidden` targets, their predicates the target's rather than the roles'.
-5. **J and L, with the duplicate cleanups.** Near-free:
+5. **J and L, with the duplicate cleanups.** Done in 8b (above):
    - pkg_deps' sections from the ecosystem data;
    - `uv_lock` = `js_lock uv`;
    - `tf_bin` → the adapter's `pick`;
