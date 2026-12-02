@@ -100,7 +100,7 @@
       "properties": {
         "engine": {
           "type": "string",
-          "description": "The engine's slot (§15): `python` or `typescript`.",
+          "description": "The engine's slot (§15): one a built-in adapter's `types_engine` serves.",
           "pattern": "^[a-z][a-z0-9-]*$"
         },
         "says": {

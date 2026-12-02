@@ -817,8 +817,9 @@ pub struct BuiltinAdapter {
     pub adapted: bool,
     /// It audits tool targets.
     pub audit: bool,
-    /// The types engine it serves (its `types_engine.engine`), and the section as JSON.
+    /// The types engine it serves (its `types_engine.engine`).
     pub types_engine: Option<&'static str>,
+    /// Its `types_engine` section as JSON.
     pub types: Option<&'static str>,
     /// It has an `own_config`.
     pub own_config: bool,

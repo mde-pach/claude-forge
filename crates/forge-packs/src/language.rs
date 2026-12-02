@@ -85,7 +85,7 @@ pub struct ModulesFile {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct TypesFile {
-    /// The engine's slot (§15): `python` or `typescript`.
+    /// The engine's slot (§15): one a built-in adapter's `types_engine` serves.
     #[schemars(pattern(r"^[a-z][a-z0-9-]*$"))]
     pub engine: String,
     /// What answers, as the rules' docs name it (`ty`).
@@ -99,8 +99,16 @@ pub struct TypesFile {
     pub deprecated: bool,
 }
 
-/// The types engine engine slots Forge has (§15).
-pub const ENGINES: &[&str] = &["python", "typescript"];
+/// The types engine's slots (§15): the engines the built-in adapters' `types_engine` serve.
+pub fn engines() -> Vec<&'static str> {
+    let mut out: Vec<&'static str> = crate::adapter::builtin_index()
+        .iter()
+        .filter_map(|b| b.types_engine)
+        .collect();
+    out.sort_unstable();
+    out.dedup();
+    out
+}
 
 impl LanguageFile {
     /// What the schema cannot say: the grammar is linked, `parses` needs a grammar, the module
@@ -126,12 +134,12 @@ impl LanguageFile {
                 .map_err(|e| format!("modules.strip {:?} does not parse: {e}", m.strip))?;
         }
         if let Some(t) = &self.types
-            && !ENGINES.contains(&t.engine.as_str())
+            && !engines().contains(&t.engine.as_str())
         {
             return Err(format!(
                 "types.engine {} is not one of the types engine's ({})",
                 t.engine,
-                ENGINES.join(", ")
+                engines().join(", ")
             ));
         }
         Ok(())
