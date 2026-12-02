@@ -252,15 +252,20 @@ pub fn finish(inv: &Invocation<'_>, mut report: Report, out: &mut dyn Write) -> 
     for f in &report.findings {
         // advice alone is printed without its prefix: the checker reads the check as advice
         // and writes the prefix itself
-        let text = if fails || f.severity != Severity::Advice {
-            f.agent_text()
+        let mut f = if fails || f.severity != Severity::Advice {
+            f.clone()
         } else {
             forge_core::Finding {
                 severity: Severity::Error,
                 ..f.clone()
             }
-            .agent_text()
         };
+        // a finding about a file as a whole as `<path>:0 …`, so the checker reads its path
+        // back (`<path> …` would be a finding about no file)
+        if f.path.is_some() && f.line.is_none() {
+            f.line = Some(0);
+        }
+        let text = f.agent_text();
         let _ = writeln!(out, "{text}");
     }
     if fails {
