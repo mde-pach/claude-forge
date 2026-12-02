@@ -1,5 +1,6 @@
 # Test blocks (§10.5): pytest test functions (with their decorators) and the classes around them;
-# test support code: top-level functions and classes not named test* / Test*.
+# test support code: top-level functions and classes not named test* / Test*. Each block's name
+# is what `$NAME` captures (the function's or class's name).
 id: forge-test-support
 language: Python
 rule:
@@ -8,22 +9,24 @@ rule:
         - any: [{kind: function_definition}, {kind: class_definition}]
         - inside: {kind: module, stopBy: neighbor}
         - not: {has: {field: name, regex: "^(test|Test)"}}
+        - has: {field: name, pattern: $NAME}
     - all:
         - kind: decorated_definition
         - inside: {kind: module, stopBy: neighbor}
         - not: {has: {field: definition, has: {field: name, regex: "^(test|Test)"}}}
+        - has: {field: definition, has: {field: name, pattern: $NAME}}
 ---
 id: forge-test
 language: Python
 rule:
   any:
     - kind: decorated_definition
-      has: {field: definition, kind: function_definition, has: {field: name, regex: "^test"}}
+      has: {field: definition, kind: function_definition, has: {field: name, regex: "^test", pattern: $NAME}}
     - all:
         - kind: function_definition
-        - has: {field: name, regex: "^test"}
+        - has: {field: name, regex: "^test", pattern: $NAME}
         - not: {inside: {kind: decorated_definition, stopBy: neighbor}}
 ---
 id: forge-test-scope
 language: Python
-rule: {kind: class_definition}
+rule: {kind: class_definition, has: {field: name, pattern: $NAME}}

@@ -8,7 +8,6 @@ use std::sync::LazyLock;
 use ast_grep_config::RuleConfig;
 use ast_grep_language::SupportLang;
 use forge_core::NoteKind;
-use regex::Regex;
 
 use super::{Invocation, Registry};
 use crate::astgrep::{AstMatch, compile_yaml, file_language, scan_configs};
@@ -20,7 +19,8 @@ pub(super) fn register(r: &mut Registry) {
 
 /// A pack's data file of ast-grep rules that cut its language's test files into blocks: ids
 /// `forge-test` (a test), `forge-test-scope` (what groups tests: a class, a `describe` call) and
-/// `forge-test-support` (test support code: fixtures, helpers, mocks).
+/// `forge-test-support` (test support code: fixtures, helpers, mocks), each naming a block by
+/// what it captures as `$NAME`.
 pub const TEST_BLOCKS_FILE: &str = "test-blocks.yaml";
 
 /// The built-in packs' test blocks (`test-blocks.yaml`: pytest's, Vitest's and Playwright's).
@@ -51,15 +51,6 @@ fn fingerprint(text: &str) -> String {
         .replace(",}", "}")
 }
 
-static DEF_NAME: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(def|class)[ ]+([A-Za-z_][A-Za-z0-9_]*)").expect("regex"));
-static VI_MOCK: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^(vi|jest)[.](do)?[mM]ock[(][^,)]*").expect("regex"));
-static DECL_NAME: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(def|class|function\*?|const|let|var)[ ]+([A-Za-z_$][A-Za-z0-9_$]*)")
-        .expect("regex")
-});
-
 fn unquote(s: &str) -> String {
     let s = s.trim();
     if s.len() >= 2 && (s.starts_with(['"', '\'', '`'])) {
@@ -80,15 +71,8 @@ pub fn blocks(path: &str, source: &str) -> Vec<Block> {
         return Vec::new();
     }
     let ms: Vec<AstMatch> = scan_configs(&rules, lang, path, source);
-    let name_of = |m: &AstMatch| -> String {
-        if let Some((n, _)) = m.vars.get("NAME") {
-            return unquote(n);
-        }
-        DEF_NAME
-            .captures(&m.text)
-            .map(|c| c[2].to_string())
-            .unwrap_or_default()
-    };
+    // a block's name is what its rule captured as `$NAME`
+    let name_of = |m: &AstMatch| -> Option<String> { m.vars.get("NAME").map(|(n, _)| unquote(n)) };
     let mut seen: BTreeMap<String, usize> = BTreeMap::new();
     let mut out = Vec::new();
     let mut numbered = |key: String| -> String {
@@ -97,13 +81,7 @@ pub fn blocks(path: &str, source: &str) -> Vec<Block> {
         if *n > 1 { format!("{key} #{n}") } else { key }
     };
     for m in ms.iter().filter(|m| m.rule == "forge-test-support") {
-        let name = if let Some(c) = VI_MOCK.find(&m.text) {
-            format!("{})", c.as_str())
-        } else if let Some(c) = DECL_NAME.captures(&m.text) {
-            c[2].to_string()
-        } else {
-            m.text.chars().take(40).collect()
-        };
+        let name = name_of(m).unwrap_or_else(|| m.text.chars().take(40).collect());
         let key = numbered(format!("support:{name}"));
         out.push(Block {
             key,
@@ -119,10 +97,10 @@ pub fn blocks(path: &str, source: &str) -> Vec<Block> {
         around.sort_by_key(|s| s.byte_start);
         let mut key = String::new();
         for s in around {
-            key.push_str(&name_of(s));
+            key.push_str(&name_of(s).unwrap_or_default());
             key.push_str(" > ");
         }
-        key.push_str(&name_of(m));
+        key.push_str(&name_of(m).unwrap_or_default());
         let key = numbered(key);
         out.push(Block {
             key,
@@ -301,6 +279,23 @@ mod t {
         assert!(keys.contains(&"TestA > test_x"), "{keys:?}");
         assert!(keys.contains(&"test_y"));
         assert!(keys.contains(&"support:db"), "{keys:?}");
+        let py = "import pytest\n\n@pytest.mark.slow\ndef test_z():\n    pass\n\nclass Factory:\n    pass\n\ndef helper():\n    return 1\n";
+        let keys: Vec<String> = blocks("tests/test_b.py", py)
+            .into_iter()
+            .map(|b| b.key)
+            .collect();
+        assert_eq!(keys, ["support:Factory", "support:helper", "test_z"]);
+        // support code is named by its declaration (its first variable), a mock by its module
+        let ts = "import { vi } from \"vitest\";\nvi.mock(\"./db\", () => ({ q: vi.fn() }));\nexport const make = () => 1, other = 2;\nconst { a, b } = setup();\n";
+        let keys: Vec<String> = blocks("a.test.ts", ts).into_iter().map(|b| b.key).collect();
+        assert_eq!(
+            keys,
+            [
+                "support:./db",
+                "support:make",
+                "support:const { a, b } = setup();"
+            ]
+        );
         let ts = "describe('math', () => {\n  it('adds', () => { expect(1 + 1).toBe(2); });\n  it('adds', () => {});\n});\n";
         let b = blocks("a.test.ts", ts);
         let keys: Vec<&str> = b.iter().map(|b| b.key.as_str()).collect();
