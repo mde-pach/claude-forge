@@ -134,16 +134,25 @@ pub fn missing_note(missing: &[String], rule: &str) -> Note {
 }
 
 /// The distributions `root` declares of `ecosystem`, normalised as it says: the files its
-/// dependency sources read, at the root and in `requirements/`.
+/// dependency sources read at the root, and in the directories their globs name
+/// (`requirements/*.txt`).
 fn declared(root: &Path, ecosystem: &str) -> std::collections::BTreeSet<String> {
     let data = forge_packs::ecosystem::builtin();
     let mut out = std::collections::BTreeSet::new();
+    let mut dirs: Vec<String> = vec![String::new()];
+    for s in data.dependencies.iter().filter(|s| s.ecosystem == ecosystem) {
+        for g in s.files.as_slice() {
+            if let Some((d, _)) = g.rsplit_once('/')
+                && !d.contains(['*', '?', '[', '{'])
+                && !dirs.iter().any(|x| x == &format!("{d}/"))
+            {
+                dirs.push(format!("{d}/"));
+            }
+        }
+    }
     let mut own: Vec<String> = Vec::new();
-    for (dir, prefix) in [
-        (root.to_path_buf(), ""),
-        (root.join("requirements"), "requirements/"),
-    ] {
-        if let Ok(rd) = std::fs::read_dir(&dir) {
+    for prefix in &dirs {
+        if let Ok(rd) = std::fs::read_dir(root.join(prefix)) {
             for e in rd.flatten() {
                 own.push(format!("{prefix}{}", e.file_name().to_string_lossy()));
             }
@@ -187,7 +196,10 @@ mod tests {
             "pyproject.toml",
             "[tool.poetry.dependencies]\npython = \"^3.12\"\nscikit-learn = \"^1.5\"\n",
         );
+        // a directory the dependency sources' globs name (requirements/*.txt)
+        write(d.path(), "requirements/dev.txt", "httpx>=0.27\n");
         let x = Declared::of(d.path(), "pypi");
+        assert_eq!(x.provider("httpx"), Some("httpx"));
         assert_eq!(x.provider("bs4"), Some("beautifulsoup4"));
         assert_eq!(x.provider("bs4.element"), Some("beautifulsoup4"));
         assert_eq!(x.provider("yaml"), Some("pyyaml"));
