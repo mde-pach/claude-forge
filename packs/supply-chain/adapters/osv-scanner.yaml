@@ -43,6 +43,8 @@ findings:
       rerun: true
       touched: false
       all: false
+      # a lock file the change adds has no base to compare with: its advisories are advice
+      no_base: advice
     read:
       - pattern: '^\|\s*https://osv\.dev/(?P<id>[^<|\s]+)[^|]*\|[^|]*\|[^|]*\|\s*(?P<package>[^|]*?)\s*\|\s*(?P<version>[^|]*?)\s*\|\s*--\s*\|'
         says: "{package}@{version} has a known vulnerability, {id}, and no release fixes it yet; use another package or version"

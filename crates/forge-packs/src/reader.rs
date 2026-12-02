@@ -221,6 +221,19 @@ pub struct Attribute {
     /// touched and the other is: these fields trade values (`path: other`).
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub swap: IndexMap<String, String>,
+    /// With `rerun`: what the findings of a file (or directory) the base did not have are,
+    /// having nothing to compare with. Default: the change's, as errors; `advice`: advice, never
+    /// blocking (a lock file the change adds: its advisories were not brought in by a bump).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub no_base: Option<NoBase>,
+}
+
+/// What the findings of a unit the base did not have are ([`Attribute::no_base`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum NoBase {
+    /// Advice: shown, never blocking.
+    Advice,
 }
 
 fn yes() -> bool {
@@ -621,6 +634,9 @@ impl Reader {
             }
             if a.rerun && self.base.is_none() {
                 return Err(at("attribute.rerun needs base".into()));
+            }
+            if a.no_base.is_some() && !a.rerun {
+                return Err(at("attribute.no_base needs rerun".into()));
             }
             if !a.touched && !a.rerun {
                 return Err(at("attribute.touched: false needs rerun".into()));

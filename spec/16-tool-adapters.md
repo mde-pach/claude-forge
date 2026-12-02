@@ -783,6 +783,7 @@ findings:
 - A finding in or about a file the change touched counts, old or new: its `path`, or a file one of the fields `about` names (a cycle's members, the other copy of a duplicate; a list field gives each).
 - `rerun`: the same run again on the base copy (`base`, from its root: the files of `{files}` it has; a file or directory it does not have had nothing), made only when a finding is in no touched file; of the others, those that run did not have count, matched by their file and `key` (a text of their fields, never their line, which edits above it move), as many as there are more of them now. What is left of the base in a file the change deleted or renamed is matched by `key` alone, so moved code does not bring its findings along. A base that cannot be made or run leaves the findings of the touched files, with the environment note `its findings in other files could not be compared with the base: <why>; only those in the changed files count`.
 - `touched: false`: a finding in a touched file counts only when new too (a lock file's advisory its base copy already had, under another version, is not the change's).
+- `no_base: advice` (with `rerun`): the findings of a file or directory the base did not have, having nothing to compare with, are advice, never blocking (osv-scanner: a lock file the change adds); without it they are the change's. Test: `crates/forge-check/tests/spec_readers.rs::a_file_without_a_base_gives_advice`.
 - `all: false`: it does not run with `--all`, having no change to attribute to (osv-scanner, trivy); otherwise every finding counts there.
 - `swap: {path: other, line: other_line, …}`: a finding about two places whose own file is not touched and whose `other` is is read from the other side, these fields trading values (jscpd's duplicate, at the copy the change wrote).
 - The findings that count are the change's: the checker takes them as they are (`FORGE_ATTRIBUTED`, §6.4), and advice is given at Stop once per turn (`forge_check::builtins::whole::settled`).
@@ -796,7 +797,7 @@ findings:
     cannot: [{names: ["*.lockb"], says: "{file} is binary, so osv-scanner cannot read it (…)"}]
     on_file: true
     base: {}
-    attribute: {key: "{package}\t{id}", rerun: true, touched: false, all: false}
+    attribute: {key: "{package}\t{id}", rerun: true, touched: false, all: false, no_base: advice}
 ```
 
 **What is kept.** The codes the caller gave and those of `keep` (a builtin data list, `<name>.<key>`: Squawk's blocking rules) keep only their findings; a finding without a code is kept whatever they are. `own_files`: only the findings on the check's own files (`change`), the run having read the others as their context (kube-linter's neighbouring objects). A finding read twice is reported once. `hint`: a line the agent reads after each finding, a finding equal to one of the rule's accepted changes, with or without it, being dropped.

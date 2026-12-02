@@ -2732,12 +2732,33 @@
             "type": "string"
           },
           "description": "A finding about two places is read from the other side when its own file is not\ntouched and the other is: these fields trade values (`path: other`)."
+        },
+        "no_base": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NoBase"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "With `rerun`: what the findings of a file (or directory) the base did not have are,\nhaving nothing to compare with. Default: the change's, as errors; `advice`: advice, never\nblocking (a lock file the change adds: its advisories were not brought in by a bump)."
         }
       },
       "required": [
         "key"
       ],
       "description": "The tool reports on the whole project: which findings are the change's (§10.4). A finding\nin or about a file the change touched counts (unless `touched: false`); with `rerun`, the\nrun is repeated on the base copy (`base`) when a finding is in no touched file, and of the\nothers only those the base run did not have count, matched by their file and `key` (never\ntheir line), as many as there are more of them now. The findings are the change's: the\nchecker does not attribute them again."
+    },
+    "NoBase": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "advice",
+          "description": "Advice: shown, never blocking."
+        }
+      ],
+      "description": "What the findings of a unit the base did not have are ([`Attribute::no_base`])."
     },
     "Diagnostics": {
       "type": "object",

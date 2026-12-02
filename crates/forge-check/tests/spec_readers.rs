@@ -559,6 +559,30 @@ fn new_since_the_base_in_the_touched_file() {
     assert!(r.run(None, &[]).findings.is_empty());
 }
 
+/// `no_base: advice`: a file the base did not have has nothing to compare with, so its findings
+/// are advice (a lock file the change adds); one the base had keeps blocking what is new.
+#[test]
+fn a_file_without_a_base_gives_advice() {
+    let r = Repo::new(
+        "      \"lint\": \"{file}\"\n",
+        "  lint:\n    files: change\n    each: file\n    on_file: true\n    base: {}\n    attribute:\n      key: \"{id}\"\n      rerun: true\n      touched: false\n      all: false\n      no_base: advice\n    read:\n      - pattern: '^(?P<id>[A-Z]+-[0-9]+)$'\n        says: \"advisory {id}\"\n",
+        "cat \"$1\"",
+        &[("a.lock", "GHSA-1\nGHSA-2\n"), ("b.lock", "GHSA-3\n")],
+    );
+    std::fs::create_dir_all(r.root().join(".base")).unwrap();
+    std::fs::write(r.root().join(".base/a.lock"), "GHSA-1\n").unwrap();
+    let rep = r.run(Some(&["a.lock", "b.lock"]), &[]);
+    assert_eq!(texts(&rep), ["a.lock:0 advisory GHSA-2"], "{rep:?}");
+    // the new lock alone: advice, which never fails the check (given at Stop once per turn)
+    let rep = r.run(Some(&["b.lock"]), &[]);
+    assert!(
+        rep.findings
+            .iter()
+            .all(|f| f.severity == forge_core::Severity::Advice),
+        "{rep:?}"
+    );
+}
+
 /// The base copy as the whole tree (`base: {tree: true}`, §10.1's base tree): the same
 /// comparison.
 #[test]

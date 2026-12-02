@@ -1013,7 +1013,14 @@ impl<'a> Run<'a> {
         };
         let root = self.root.clone();
         let gone = |p: &str| !root.join(p).exists();
-        unkeyed(counted(&now, &base, &touched, &gone))
+        let mut hits = unkeyed(counted(&now, &base, &touched, &gone));
+        // nothing to compare with: what the reader says such findings are
+        if !had && a.no_base == Some(forge_packs::reader::NoBase::Advice) {
+            for h in &mut hits {
+                h.advice = true;
+            }
+        }
+        hits
     }
 
     /// One run of the unit, from the repository or (`at`) the base copy.
