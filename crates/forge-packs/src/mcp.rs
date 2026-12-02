@@ -625,15 +625,7 @@ pub fn path_args() -> &'static [String] {
     &ALL
 }
 
-/// The major number of a version (`^7.0.2` → 7).
-pub fn major(version: &str) -> Option<u32> {
-    let digits: String = version
-        .chars()
-        .skip_while(|c| !c.is_ascii_digit())
-        .take_while(char::is_ascii_digit)
-        .collect();
-    digits.parse().ok()
-}
+pub use crate::version::major;
 
 impl Mcp {
     /// The section's own consistency (the loader's check).

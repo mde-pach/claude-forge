@@ -68,11 +68,7 @@ pub fn find_package(root: &Path, name: &str, layout: &PackageLayout) -> Option<P
             .and_then(Value::as_str)
             .unwrap_or("")
             .to_owned();
-        let major = version
-            .split('.')
-            .next()
-            .and_then(|m| m.parse().ok())
-            .unwrap_or(0);
+        let major = forge_packs::version::major(&version).unwrap_or(0);
         return Some(Package {
             dir: std::fs::canonicalize(&pkg).unwrap_or(pkg),
             version,

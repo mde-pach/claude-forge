@@ -460,15 +460,7 @@ pub fn now_secs() -> f64 {
 }
 
 /// `Bun.semver.satisfies`: npm's semver ranges.
-pub fn satisfies(version: &str, range: &str) -> bool {
-    match (
-        nodejs_semver::Version::parse(version),
-        nodejs_semver::Range::parse(range),
-    ) {
-        (Ok(v), Ok(r)) => r.satisfies(&v),
-        _ => false,
-    }
-}
+pub use forge_packs::version::in_range as satisfies;
 
 #[cfg(test)]
 mod tests {

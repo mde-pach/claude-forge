@@ -50,6 +50,24 @@ pub fn satisfies(version: &str, range: Option<&str>) -> bool {
     }
 }
 
+/// Whether `version` (semver) is in the semver `range`; one that does not parse is not.
+pub fn in_range(version: &str, range: &str) -> bool {
+    match (Version::parse(version), Range::parse(range)) {
+        (Ok(v), Ok(r)) => r.satisfies(&v),
+        _ => false,
+    }
+}
+
+/// The major version: the first number of a version as written (`v7.0.1` → 7).
+pub fn major(version: &str) -> Option<u32> {
+    let digits: String = version
+        .chars()
+        .skip_while(|c| !c.is_ascii_digit())
+        .take_while(char::is_ascii_digit)
+        .collect();
+    digits.parse().ok()
+}
+
 /// Compares dotted versions on their first three numbers (1.10.0 > 1.9.3).
 pub fn compare(a: &str, b: &str) -> std::cmp::Ordering {
     let parts = |s: &str| -> [u64; 3] {

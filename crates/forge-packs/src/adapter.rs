@@ -526,17 +526,7 @@ pub enum OpLookup {
 }
 
 /// Compares versions by their first three numbers (`forge_version_lt`).
-pub fn cmp_version(a: &str, b: &str) -> Ordering {
-    let parts = |v: &str| -> [u64; 3] {
-        let mut out = [0; 3];
-        for (i, p) in v.split('.').take(3).enumerate() {
-            let digits: String = p.chars().take_while(|c| c.is_ascii_digit()).collect();
-            out[i] = digits.parse().unwrap_or(0);
-        }
-        out
-    };
-    parts(a).cmp(&parts(b))
-}
+pub use crate::version::compare as cmp_version;
 
 impl Adapter {
     /// Its package in the ecosystem whose environment it is installed in.

@@ -1035,27 +1035,9 @@ pub fn lowest(range: &str) -> Option<String> {
     low
 }
 
-/// a >= b, on numeric dot-separated parts.
+/// a >= b, on their first three numbers.
 pub fn version_ge(a: &str, b: &str) -> bool {
-    let parts = |v: &str| -> Vec<u64> {
-        v.split('.')
-            .map(|x| {
-                let d: String = x.chars().take_while(char::is_ascii_digit).collect();
-                d.parse().unwrap_or(0)
-            })
-            .collect()
-    };
-    let (x, y) = (parts(a), parts(b));
-    for i in 0..x.len().max(y.len()) {
-        let (p, q) = (
-            x.get(i).copied().unwrap_or(0),
-            y.get(i).copied().unwrap_or(0),
-        );
-        if p != q {
-            return p > q;
-        }
-    }
-    true
+    forge_packs::version::compare(a, b) != std::cmp::Ordering::Less
 }
 
 fn version_at_least(a: &KeyAssertion, doc: &Value, l: &Loaded) -> Vec<Failing> {
