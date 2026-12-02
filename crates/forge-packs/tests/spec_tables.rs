@@ -447,6 +447,26 @@ fn target_text(t: &Target) -> String {
             }
             s
         }
+        Target::Related(r) => {
+            let what = match &r.mention {
+                Some(m) => format!("its {} named in one of", code(m)),
+                None => "its names in each of".to_string(),
+            };
+            let related = if r.related.templates.is_empty() {
+                format!(
+                    "the files of {} whose {} is its own",
+                    files_text(&r.related.files),
+                    code(r.related.same.as_deref().unwrap_or_default())
+                )
+            } else {
+                codes_v(&r.related.templates).join(", ")
+            };
+            let mut s = format!("related {}: {what} {related}", files_text(&r.files));
+            if r.advise {
+                s.push_str(" (advice)");
+            }
+            s
+        }
         Target::Forbidden(f) => {
             let mut s = format!("forbidden {}", files_text(&f.files));
             if let Some(a) = &f.attribute {
@@ -497,6 +517,7 @@ fn advisory(r: &Rule) -> bool {
         Target::Pair(p) => p.advise,
         Target::Immutable(m) => m.advise,
         Target::Forbidden(f) => f.advise,
+        Target::Related(r) => r.advise,
         _ => false,
     })
 }

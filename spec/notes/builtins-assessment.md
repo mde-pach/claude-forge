@@ -35,6 +35,33 @@ rule outside a pack calls the extensions of the active packs again).
   (grep `advise`) instead of at Stop (`forge_advise`), and a line naming two ids gives two
   findings, as before.
 
+- **H: related files.** A file target `related` (§6.2): the files asked (`files`, `named` file-name
+  globs), the `names` each declares (sources in order, the first that applies: a pattern's group,
+  in `within` blocks if given, or a block's own name when a line of it matches `has`; `new`
+  against the base copy, with `known` patterns), its related files (path `templates` with
+  `{file}`, `{dir}`, `{name}`, `{stem}`, `{module}`, or the project's `files` whose `same` template
+  reads alike; `{module}` is the path below the outermost `package` directory), and what must
+  hold: every name in each related file, or the file's `mention` in one of them (`established`:
+  where the first related file already names another file of the set that declares names). And
+  a machinery builtin, `forge_related <tool> <file>…`, printing the related files the builtin
+  data `related` describes (`named`, `related` templates, `turn`). They absorbed:
+  `related_py_tests` (`python/pytest`'s `related` data: a test file is its own test, a module's
+  are `tests/**/test_{name}`; the rule calls `forge_related 'pytest' {files}`), `stub_sync`
+  (`python/stub-sync`: `__all__`'s entries or the top-level defs, new against the base, in each
+  `.pyi` of the same `{module}`), `models_registered` (`python/sqlalchemy/alembic/model-registered`:
+  a class whose body sets `__tablename__`, its `{stem}` named in `{dir}/__init__.py` or
+  `alembic/env.py`, outside comments, where `__init__.py` names another model module). About 320
+  lines of extension code left (`stubs.rs` ~125, `pytest/` ~80, `models_registered` ~105 with
+  its helpers) for ~620 of engine (`forge-check/src/builtins/related.rs` ~300, the target in
+  `files.rs` ~150, the model and validation ~165). Prisma's migrations layout is the role
+  `prisma-migrations` (the extension reads its `migration.sql` files, the rule's scope and
+  fallback use the role); `alembic/env.py` is the model rule's template. Behaviour: the registry
+  test reads "`__init__.py` names (as a word, outside comments) another module of the package that
+  maps a table" where the extension parsed its import statements and took any module containing
+  `__tablename__`; `forge_related` lists the project's files (tracked, untracked but not ignored)
+  where the extension walked `tests/` on disk (a git-ignored test file is no longer run); a
+  model file under a directory named `test_*` is now asked.
+
 ## Stage 8b: the extension contract is done
 
 Item 7 of the plan. Every builtin that is not engine machinery is an extension (§6.4): code that
@@ -100,13 +127,12 @@ The extensions, by pack:
 | `kubernetes` | `kube_manifests` |
 | `kubernetes/helm` | `helm` |
 | `openapi` | `openapi_specs` |
-| `python` | `condor`, `stub_sync`, `env_example_py` |
+| `python` | `condor`, `env_example_py` |
 | `python/django/drf` | `drf_permissions` |
 | `python/import-linter` | `import_linter` |
 | `python/library` | `public_api_py` |
 | `python/pip` | `pinned_requirements` |
-| `python/pytest` | `related_py_tests` |
-| `python/sqlalchemy/alembic` | `squawk_alembic`, `alembic_fk_index`, `models_registered` |
+| `python/sqlalchemy/alembic` | `squawk_alembic`, `alembic_fk_index` |
 | `supply-chain` | `osv`, `new_deps` |
 | `terraform` | `tflint`, `trivy_config` |
 | `typescript` | `snapshot_stale` (Vitest's and Jest's rules), `env_example_ts` |
@@ -116,7 +142,7 @@ The extensions, by pack:
 | `typescript/prisma` | `prisma_drops` |
 
 Class (2) builtins waiting for their mechanism (**E**: `osv`, `trivy_config`, `knip`,
-`depcruise`, `jscpd`; **H**: `related_py_tests`, `stub_sync`, `models_registered`; **K**: `docker_secrets`, `docker_locked`, `docker_copy_order`;
+`depcruise`, `jscpd`; **K**: `docker_secrets`, `docker_locked`, `docker_copy_order`;
 `pinned_requirements`; the roles by content `kube_manifests`, `openapi_specs`) are extensions
 too until then: what the engine keeps is machinery only.
 
@@ -134,8 +160,9 @@ Left, and why:
   tool operation instead (`ruff lint` run by an active check) needs the active checks' commands
   in the check context; not done.
 - **Hardcoded layouts in extension code**: Prisma's `prisma/migrations/*/migration.sql`,
-  pytest's `tests/**/test_<module>.py`, `alembic/env.py`. They are the pack's code now; making
-  them roles is H's work.
+  pytest's `tests/**/test_<module>.py`, `alembic/env.py`. Done with **H** (above): pytest's is
+  the `related` data, `alembic/env.py` the model rule's template, Prisma's the role
+  `prisma-migrations`.
 - **The offers' test-runner editors** (`forge-helpers/src/test_setup.rs`) still hold Vitest's,
   Jest's and Bun's keys: offers work, as before.
 - **WASM or subprocess extensions** for local packs: a sentence in §6.4, no code.
@@ -434,7 +461,7 @@ Stage 8a left these out of its moves, on purpose:
 | `new_files` | ~90 | new files, or those that name an existing sibling once rewritten | code/no-versioned-duplicates | none | M |
 | `test_edits` | ~180 | tests existing at the turn's start keep their text | */no-test-edits | name regexes `DEF_NAME`, `VI_MOCK`, `DECL_NAME` | done (8b): `$NAME` captures in `test-blocks.yaml`; the regexes are deleted |
 | `untested_change` | ~55 | code changed, no test changed | */untested-change | comment prefixes by extension | done (8b, **C**): a `pair` (the rule's files, comment lines skipped, need a test file); the builtin is deleted |
-| `related_py_tests` | ~55 | the tests of the changed modules (`tests/**/test_<module>.py`) | python/pytest/run | pytest's naming, `conftest.py`, `tests/` | (2) **H** |
+| `related_py_tests` | ~55 | the tests of the changed modules (`tests/**/test_<module>.py`) | python/pytest/run | pytest's naming, `conftest.py`, `tests/` | done (8b, **H**): `forge_related 'pytest'` over the builtin data `related`; deleted |
 
 ## C. `crates/forge-builtins-data` (now `crates/forge-extensions`, by pack)
 
@@ -447,13 +474,13 @@ Stage 8a left these out of its moves, on purpose:
 | `alembic_batch` | ~95 | on a SQLite-run project, ops outside `batch_alter_table` | python/sqlalchemy/alembic/sqlite-batch | `render_as_batch`, the sqlite URL, the dialect-`if` heuristic (op list: data) | done (8b, **G**): an ast-grep forbid on `op.<op>` (the list in the rule), not under an `if` on the dialect, gated on `alembic.sqlite`; the data and the builtin are deleted |
 | `alembic_fk_index` | ~170 | an FK column of upgrade() gets a leading index | python/sqlalchemy/alembic/fk-index | SQLAlchemy/Alembic call names, `CREATE INDEX`, MySQL | (3); its MySQL test is the rule's gate (8b, **G**); not merged: it correlates columns across statements |
 | `alembic_data_downgrade` | ~90 | an upgrade() that changes rows has a downgrade() that does or raises | python/sqlalchemy/alembic/data-migration-downgrade | row-changing calls and SQL | done (8b, **G** stage): an ast-grep advice (a downgrade() without row changes or raise in a module whose upgrade() changes rows); deleted |
-| `models_registered` | ~110 | a module mapping tables is imported by the registry `__init__.py` or `alembic/env.py` | python/sqlalchemy/alembic/model-registered | `__tablename__`, the registry heuristic, `alembic/env.py` | (2) **H** ("its module is named by a related file") |
-| `prisma_drops` | ~240 | DROP COLUMN/TABLE through Prisma's SQLite redefinitions | typescript/prisma/destructive-migration | Prisma's migration layout and idiom, DDL parsing | (3) |
+| `models_registered` | ~110 | a module mapping tables is imported by the registry `__init__.py` or `alembic/env.py` | python/sqlalchemy/alembic/model-registered | `__tablename__`, the registry heuristic, `alembic/env.py` | done (8b, **H**): a `related` target (`mention: "{stem}"`, `established`); deleted |
+| `prisma_drops` | ~240 | DROP COLUMN/TABLE through Prisma's SQLite redefinitions | typescript/prisma/destructive-migration | Prisma's migration layout and idiom, DDL parsing | (3); its layout is the role `prisma-migrations` (8b, **H** stage) |
 | `drizzle_migration_present` | ~230 | a schema change that reaches the database comes with a migration | typescript/drizzle/migration-present | drizzle.config keys `out` / `schema` / `dialect`, 0.x and 1.x layouts, `relations()` | done (8b, **C**): roles `drizzle-schema` and `drizzle-migrations` read from drizzle.config's text; `relations()` is a `compare` block; the builtin and the config parser are deleted |
 | `drizzle_applied` | ~35 | applied migrations are not edited | typescript/drizzle/applied-migrations | the out folder's layout | done (8b, **D**): `immutable` on `@drizzle-migrations` (read from `out`), `matching` its SQL and snapshots; deleted |
 | `applied_migrations` | ~30 | role files at the base are immutable | 4 applied-migrations rules | none | done (8b, **D**): the `immutable` target; deleted |
 | `typeorm_pending` | ~80 | `migration:run` then `migration:generate --check` | typescript/typeorm/migration-present | the three TypeORM bins by module kind, its output text | done (8b, **A**): `forge_do <cli> migrations-check`, `first: migrate`; the CLI picked in the rule's shell |
-| `stub_sync` | ~125 | new public names of a module appear in its `.pyi` | python/stub-sync | `__all__`, the package walk | (2) **H** |
+| `stub_sync` | ~125 | new public names of a module appear in its `.pyi` | python/stub-sync | `__all__`, the package walk | done (8b, **H**): a `related` target (`new` names, `same: "{module}"`); deleted |
 | `condor` | ~500 | pinned condor now and at the base, attribution, kind policy | python/no-dead-code | the blocking policy by kind and privacy, `class Meta`, condor's JSON (kinds, roles, tables, hook prefixes, ruff dedup: data) | (3) until **E** |
 | `uv_cooldown` | ~140 | `exclude-newer` ≥ cooldown, `required-version`, base-relative; fills a created pyproject | python/uv/exclude-newer | the two key names, the uv.toml-or-pyproject choice (settings: the offer's) | done (8b, **B**): a `keys` target; the builtin is deleted (`setup` makes the offer step's edit) |
 | `pinned_requirements` | ~50 | an added requirement pins `==` where the file does | python/pip/pinned-requirements | requirements syntax (forge-detect's) | (2) a grep forbid on added lines gated on "the base file's lines all match" |
@@ -533,7 +560,7 @@ Stage 8a left these out of its moves, on purpose:
 | **J** | Locks and dependency sources from the ecosystem data | pkg_deps' sections, new_deps' pyproject tables, release's changeset commands | ~100 | L |
 | **L** | Preamble wrappers from the adapters' `runner` / `pick` | ty, terraform, kustomize, `tf_bin` | ~35 | trivial |
 | **I** | done in 8b (above). Table-expanded grep (a pack TSV rendered into patterns, an allowlist for unknown ids) | model_ids | ~170 | L |
-| **H** | Related-file templates ("names must appear in the related file") | related_py_tests, stub_sync, models_registered | ~300 | M |
+| **H** | done in 8b (above). Related-file templates ("names must appear in the related file") | related_py_tests, stub_sync, models_registered | ~300 | M |
 | **K** | Dockerfile logical-record grep (continuations joined, keyed by instruction, stage context) | docker_secrets, docker_locked, docker_copy_order | ~150 | L–M |
 | **E** | Declarative whole-project attribution: a JSON reader → {path, key, about, severity}, a severity policy, an optional base rerun (`whole.rs`, `project_tools.rs` are already generic) | knip, depcruise, jscpd, osv, trivy_config, condor | ~900 | H (after A) |
 
@@ -592,6 +619,6 @@ The proposal makes them declared, pack-owned extensions instead of engine code:
 6. **G `when.facts` gates.** Done in 8b (above): alembic_batch, alembic_data_downgrade and fk_index are ast-grep rules, the database and dialect sniffing is ecosystem data.
 7. **The pack-owned extension contract** for class (3). Done in 8b (above): moves and a build-time registry; no behaviour change.
 8. **I table-expanded grep** (model_ids). Done in 8b (above).
-9. **H related-file templates** (related_py_tests, stub_sync, models_registered).
+9. **H related-file templates** (related_py_tests, stub_sync, models_registered). Done in 8b (above).
 10. **K Dockerfile records.** Low value unless ast-grep gains a Dockerfile grammar, which would also cover docker_nonroot and docker_copy_order.
 11. **E declarative whole-project attribution.** High value, highest effort and risk. Do it after A; condor and import_linter stay extensions until then.

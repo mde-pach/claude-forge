@@ -1,7 +1,7 @@
-//! `forge_files`: the running rule's file targets (§6.2 `pair`, `immutable`, `forbidden`) on
-//! the change. Pairs and immutable files compare the change with its base, so their findings
-//! are the change's as they are (§10.4); forbidden files are attributed by the checker, as
-//! findings in the files they name. The check they run as is [`forge_packs::files::check_of`].
+//! `forge_files`: the running rule's file targets (§6.2 `pair`, `immutable`, `forbidden`,
+//! `related`) on the change. Pairs, immutable files and related files compare the change with
+//! its base, so their findings are the change's as they are (§10.4); forbidden files are
+//! attributed by the checker, as findings in the files they name. The check they run as is [`forge_packs::files::check_of`].
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::io::Write;
@@ -11,6 +11,7 @@ use forge_core::builtin::Scope;
 use forge_core::{Finding, NoteKind, Report};
 use forge_packs::files::{
     Compare, ContentTest, FileSet, ForbiddenTarget, ImmutableTarget, PairReport, PairTarget,
+    RelatedTarget,
 };
 use forge_packs::model::Target;
 use regex::Regex;
@@ -711,6 +712,152 @@ fn forbidden(w: &World<'_>, t: &ForbiddenTarget) -> Vec<(String, String, bool)> 
     out
 }
 
+/// Names that appear in related files (§6.2 `related`): each file of the set (the change's, or
+/// the project's with `--all`) that declares names has them in each related file; or, with
+/// `mention`, that text in one of them.
+fn related(w: &World<'_>, t: &RelatedTarget, rule: &str) -> Vec<Finding> {
+    use super::related::{NameReader, fill, has_word};
+    let sel = w.globs(&t.files);
+    let named = GlobList::new(&t.named);
+    let in_set = |f: &str| {
+        sel.has_include()
+            && sel.matches(f)
+            && named.matches(f.rsplit_once('/').map_or(f, |(_, n)| n))
+    };
+    let files: Vec<String> = if w.all() {
+        w.project()
+            .iter()
+            .filter(|f| in_set(f) && w.exists(f))
+            .cloned()
+            .collect()
+    } else {
+        w.existing().filter(|f| in_set(f)).cloned().collect()
+    };
+    let reader = NameReader::of(&t.names);
+    let exists = |p: &str| w.exists(p);
+    let fill = |tpl: &str, f: &str| fill(tpl, f, &t.package, &exists);
+    let comments = if t.comments {
+        forge_packs::files::comment_table(Some(w.inv.root()))
+    } else {
+        Vec::new()
+    };
+    // a related file's text, its comment lines left out
+    let text_of = |p: &str| -> Option<String> {
+        let text = w.now(p)?;
+        let prefixes = forge_packs::files::comment_prefixes(&comments, p);
+        Some(
+            text.lines()
+                .filter(|l| {
+                    let l = l.trim_start();
+                    !prefixes.iter().any(|c| l.starts_with(c.as_str()))
+                })
+                .collect::<Vec<_>>()
+                .join("\n"),
+        )
+    };
+    let rel = &t.related;
+    let same = GlobList::new(&w.inv.roles.expand(&rel.files));
+    let related_of = |f: &str| -> Vec<String> {
+        match &rel.same {
+            Some(key) => {
+                let mine = fill(key, f);
+                w.project()
+                    .iter()
+                    .filter(|x| same.has_include() && same.matches(x) && w.exists(x))
+                    .filter(|x| fill(key, x) == mine)
+                    .cloned()
+                    .collect()
+            }
+            None => rel.templates.iter().map(|x| fill(x, f)).collect(),
+        }
+    };
+    let dir_of = |f: &str| f.rsplit_once('/').map_or("", |(d, _)| d).to_string();
+    let vars = |f: &str, related: &str| -> Vec<(&'static str, String)> {
+        vec![
+            ("file", f.to_string()),
+            ("dir", dir_of(f)),
+            ("stem", fill("{stem}", f)),
+            ("related", related.to_string()),
+        ]
+    };
+    let says = |vars: &[(&'static str, String)]| {
+        let v: Vec<(&str, &str)> = vars.iter().map(|(k, x)| (*k, x.as_str())).collect();
+        say(&t.says, &v)
+    };
+    let mut out = Vec::new();
+    for f in files {
+        let Some(now) = w.now(&f) else { continue };
+        let base = if w.all() {
+            None
+        } else {
+            w.inv
+                .base_copy(&f)
+                .and_then(|b| std::fs::read_to_string(b).ok())
+        };
+        let names = reader.names(&now, base.as_deref());
+        if names.is_empty() {
+            continue;
+        }
+        let related = related_of(&f);
+        match &t.mention {
+            // the file's mention in one of its related files
+            Some(m) => {
+                let Some(first) = related.first() else {
+                    continue;
+                };
+                if t.established {
+                    // the first related file names another file of the set in this directory
+                    let Some(text) = text_of(first) else { continue };
+                    let d = dir_of(&f);
+                    let others = w.project().iter().filter(|g| {
+                        **g != f && dir_of(g) == d && in_set(g) && has_word(&text, &fill(m, g))
+                    });
+                    let mut in_use = false;
+                    for g in others {
+                        if w.now(g).is_some_and(|x| !reader.names(&x, None).is_empty()) {
+                            in_use = true;
+                            break;
+                        }
+                    }
+                    if !in_use {
+                        continue;
+                    }
+                }
+                let mine = fill(m, &f);
+                if related
+                    .iter()
+                    .any(|r| text_of(r).is_some_and(|x| has_word(&x, &mine)))
+                {
+                    continue;
+                }
+                for (name, line) in names {
+                    let mut v = vars(&f, first);
+                    v.push(("name", name));
+                    out.push(Finding::error(rule, says(&v)).at(f.as_str(), Some(line)));
+                }
+            }
+            // every name in each related file (the related file is not the change's: a finding
+            // about the change as a whole)
+            None => {
+                for r in related.iter().filter(|r| w.exists(r)) {
+                    let text = text_of(r).unwrap_or_default();
+                    let missing: Vec<&str> = names
+                        .iter()
+                        .filter(|(n, _)| !has_word(&text, n))
+                        .map(|(n, _)| n.as_str())
+                        .collect();
+                    if !missing.is_empty() {
+                        let mut v = vars(&f, r);
+                        v.push(("missing", missing.join(", ")));
+                        out.push(Finding::error(rule, says(&v)));
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
 /// `forge_files`: the running rule's file targets on the change.
 fn files(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Write) -> i32 {
     let Some(rule) = inv.check.as_ref().map(|c| c.rule.clone()) else {
@@ -745,6 +892,7 @@ fn files(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Write) -> i32
                 report.findings.extend(found);
             }
             Target::Immutable(m) => report.findings.extend(immutable(&w, m, id)),
+            Target::Related(r) => report.findings.extend(related(&w, r, id)),
             Target::Forbidden(f) => {
                 for (at, m, own) in forbidden(&w, f) {
                     // a path an earlier target placed a finding at is not placed again

@@ -46,5 +46,5 @@ fn pack_examples_hold() {
     eprintln!("{ran} examples ran; skipped (no uvx): {skipped:?}");
     assert!(failures.is_empty(), "{}", failures.join("\n"));
     // forge_lock is the checker's (machinery): its examples run through `forge test --builtin`
-    assert!(ran >= 60, "only {ran} examples ran");
+    assert!(ran >= 50, "only {ran} examples ran");
 }

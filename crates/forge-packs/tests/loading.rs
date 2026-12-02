@@ -719,6 +719,24 @@ fn file_targets_and_what_loading_refuses() {
         "  - {target: forbidden, files: [a], content: {pattern: \"(\"}, says: x}\n",
         "is not a regular expression",
     );
+    // related: a source with a pattern or a block; templates, or files with same; {module}
+    // with package; established with mention
+    refused(
+        "  - {target: related, files: [a], names: {first: [{has: x}]}, related: {templates: [b]}, says: x}\n",
+        "a source has a pattern, or a block",
+    );
+    refused(
+        "  - {target: related, files: [a], names: {first: [{pattern: x}]}, related: {templates: [b], same: c}, says: x}\n",
+        "templates, or files with same",
+    );
+    refused(
+        "  - {target: related, files: [a], names: {first: [{pattern: x}]}, related: {templates: [\"{module}.pyi\"]}, says: x}\n",
+        "{module} needs package",
+    );
+    refused(
+        "  - {target: related, files: [a], names: {first: [{pattern: x}]}, related: {templates: [b]}, established: true, says: x}\n",
+        "established goes with mention",
+    );
     refused(
         "  - {target: forbidden, files: [a], marker: [m], directories: true, says: x}\n",
         "give one",

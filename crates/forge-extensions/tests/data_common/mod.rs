@@ -18,9 +18,7 @@ use forge_extensions::support::data::glob_matches;
 pub const OURS: &[&str] = &[
     "squawk_alembic",
     "alembic_fk_index",
-    "models_registered",
     "prisma_drops",
-    "stub_sync",
     "condor",
     "pinned_requirements",
     "env_example_py",

@@ -607,6 +607,78 @@
             "says"
           ],
           "description": "Files that do not belong in the change (§6.2 `forbidden`): each file of the change in\n`files` for which every predicate holds; with `--all`, each project file."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "target": {
+              "type": "string",
+              "const": "related"
+            },
+            "files": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1
+            },
+            "named": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "File-name globs the files also match (`!` before an exclusion)."
+            },
+            "names": {
+              "$ref": "#/$defs/Names"
+            },
+            "mention": {
+              "type": "string",
+              "description": "A template one related file names instead (`{stem}`): a finding at each name's line.",
+              "minLength": 1
+            },
+            "related": {
+              "$ref": "#/$defs/Related"
+            },
+            "package": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "The files whose presence makes a directory a package (`{module}`)."
+            },
+            "comments": {
+              "type": "boolean",
+              "description": "A related file's lines that are only a comment in its language name nothing (the\nbuiltin data `comments`)."
+            },
+            "established": {
+              "type": "boolean",
+              "description": "With `mention`: a file is asked only where its first related file already names\nanother file of the set in its directory that declares names (the convention is in use)."
+            },
+            "says": {
+              "type": "string",
+              "description": "The finding: `{file}`, `{dir}`, `{stem}`, `{related}`; `{name}` with `mention`,\n`{missing}` without (one finding per related file, about the change as a whole).",
+              "pattern": "^[^\\n\\t]+$"
+            },
+            "advise": {
+              "type": "boolean"
+            },
+            "stage": {
+              "$ref": "#/$defs/Stage"
+            }
+          },
+          "required": [
+            "target",
+            "files",
+            "names",
+            "related",
+            "says"
+          ],
+          "description": "Names that appear in related files (§6.2 `related`): each changed file of `files` (every\nproject file with `--all`) that declares names has them named in its related files: every\none of its names in each related file; or, with `mention`, that text in one of them."
         }
       ],
       "description": "An `enforce` entry (§6.2), by kind."
@@ -1704,6 +1776,83 @@
         "ignored"
       ],
       "description": "A file's sibling (`name`, in its directory) that git ignores, or not."
+    },
+    "Names": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "first": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NameSource"
+          },
+          "description": "The sources, in order: the first that applies gives the names.",
+          "minItems": 1
+        },
+        "new": {
+          "type": "boolean",
+          "description": "Only the names the file's base copy did not have (by any source, or `known`)."
+        },
+        "known": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "With `new`: patterns whose group 1 also names a name of the base copy."
+        }
+      },
+      "required": [
+        "first"
+      ],
+      "description": "The names a file declares (§6.2 `related`)."
+    },
+    "NameSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "within": {
+          "description": "Blocks of the text, as `compare` blocks are read (§6.2): the source reads only them.",
+          "$ref": "#/$defs/Block"
+        },
+        "pattern": {
+          "type": "string",
+          "description": "A regular expression on each line: its group 1 is a name, at that line.",
+          "minLength": 1
+        },
+        "has": {
+          "type": "string",
+          "description": "Without `pattern`: each block's `from` group 1 is a name, at the block's first line, when\na line of the block matches `has` (or always, without it).",
+          "minLength": 1
+        }
+      },
+      "description": "Where a file's names come from: the first source that applies (one with `within` applies\nwhen the text has such a block; one without, always)."
+    },
+    "Related": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "templates": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Path templates: `{file}`, `{dir}`, `{name}` (the file name), `{stem}` (without its last\nextension), `{module}` (with `package`: its path below the outermost package directory,\nwithout its extension)."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "same": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "description": "A file's related files: the templates' files that exist, or the project's files of `files`\nwhose `same` template reads as the file's."
     },
     "Examples": {
       "type": "object",

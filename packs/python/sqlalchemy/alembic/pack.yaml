@@ -22,6 +22,3 @@ extensions:
     description: "A foreign key column of a revision's upgrade() gets an index leading with it (columns correlated across statements)."
     roles: [alembic-migrations]
     rules: [python/sqlalchemy/alembic/fk-index]
-  - name: models_registered
-    description: "A module mapping tables is imported by the registry __init__.py or alembic/env.py, so autogenerate sees it."
-    rules: [python/sqlalchemy/alembic/model-registered]

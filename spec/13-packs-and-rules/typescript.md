@@ -1225,7 +1225,7 @@ Context (in `.claude/rules/forge-*.md`, §7):
 | `typescript/prisma/applied-migrations` | Prisma migrations already on the default branch (file role @prisma-migrations) are not modified or deleted; prisma migrate checksums applied ones, so a change goes in a new migration (prisma migrate dev). A migration this branch added and that is not merged yet may still be edited. | any | immutable `@prisma-migrations` |
 | `typescript/prisma/client-generator` | The Prisma schema uses the prisma-client generator (Prisma 7), not prisma-client-js. | any | check lint: a shell script of 1 lines (when `**/*.prisma` changes)<br>applies where `prisma >=7.0.0` (npm) declared |
 | `typescript/prisma/db-push` | Commands that change a database outside migrations need confirmation. | any | guard ask: command `{name: prisma, sub: [db, push\|execute]}` or `{name: prisma, sub: [migrate, deploy]}` |
-| `typescript/prisma/destructive-migration` | A new Prisma migration does not drop a column or table (a SQLite table redefinition that leaves columns out included) unless the user approved that drop: ask them first, and drop only after a deploy in which no code reads it (expand and contract). | any: `prisma/migrations/**/migration.sql` | check migration: a shell script calling `forge_prisma_drops` (when `prisma/migrations/**` changes) |
+| `typescript/prisma/destructive-migration` | A new Prisma migration does not drop a column or table (a SQLite table redefinition that leaves columns out included) unless the user approved that drop: ask them first, and drop only after a deploy in which no code reads it (expand and contract). | any: `@prisma-migrations` | check migration: a shell script calling `forge_role_files`, `forge_prisma_drops` (when `@prisma-migrations` changes) |
 | `typescript/prisma/generated-client-import` | Import the Prisma client from the generator output path, not @prisma/client. | typescript | ast-grep forbid<br>applies where `prisma >=7.0.0` (npm) declared |
 | `typescript/prisma/generator-output` | A prisma-client generator block sets output (output = "../src/generated/prisma"): the generator writes no client into node_modules, and the code imports it from that path. | any | check lint: a shell script of 7 lines (when `**/*.prisma` changes) |
 | `typescript/prisma/migration-lint` | New migrations do not break the running app during a deploy (no column or table renames, type changes, new required columns or DROP DATABASE); Squawk lints the SQL. | any: `prisma/migrations/**/migration.sql` | check migration: `forge_do squawk lint $(git ls-files 'prisma/migrations/*/migration.sql' \| sort \| tail -n 1)` (when `prisma/migrations/**` changes) |
@@ -1247,7 +1247,7 @@ Extensions (§6.4; code: `crates/forge-extensions/src/typescript/prisma`):
 
 | Extension | What it decides | Reads | Called by |
 |---|---|---|---|
-| `forge_prisma_drops` | The columns and tables a Prisma migration drops, through Prisma's SQLite table redefinitions. | the change | `typescript/prisma/destructive-migration` |
+| `forge_prisma_drops` | The columns and tables a Prisma migration drops, through Prisma's SQLite table redefinitions. | roles `@prisma-migrations` | `typescript/prisma/destructive-migration` |
 
 ### typescript/pulumi
 

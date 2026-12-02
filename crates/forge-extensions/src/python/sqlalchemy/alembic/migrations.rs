@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, HashSet};
 use forge_core::{NoteKind, Report};
 
 use crate::support::data::Run;
-use crate::support::util::{basename, dirname, join, last_line, re};
+use crate::support::util::{last_line, re};
 use forge_check::builtins::ToolRun;
 use forge_check::readers::Call;
 
@@ -321,110 +321,6 @@ pub fn alembic_fk_index(run: &Run<'_>, _args: &[String]) -> Report {
                 Some(line),
                 format!(
                     "foreign key column \"{col}\" gets no index that leads with it in this revision; PostgreSQL and SQLite do not index referencing columns, so joins on it and deletes of the referenced rows scan the table. If it is queried or the parent rows are deleted, add op.create_index(..., [\"{col}\"]) (index=True on the model mapped_column, then autogenerate); otherwise say why not."
-                ),
-            ));
-        }
-    }
-    r
-}
-
-/// `forge_mentions <text> <name>`: the name appears as a word outside comment lines.
-fn mentions(text: &str, name: &str) -> bool {
-    let w = re(&format!(
-        r"(?:^|[^A-Za-z0-9_]){}(?:[^A-Za-z0-9_]|$)",
-        regex::escape(name)
-    ));
-    text.lines()
-        .filter(|l| !re(r"^[ \t]*#").is_match(l))
-        .any(|l| w.is_match(l))
-}
-
-/// The modules an `__init__.py` imports (their last name component).
-fn imported_modules(init: &str) -> Vec<String> {
-    let mut out = vec![];
-    for l in init.lines() {
-        if re(r"^[ \t]*from[ \t]+\.[ \t]+import[ \t]").is_match(l) {
-            let s = re(r"^.*import[ \t]+")
-                .replace(l, "")
-                .replace(['(', ')', ','], " ");
-            out.extend(
-                s.split_whitespace()
-                    .filter(|w| *w != "as")
-                    .map(str::to_owned),
-            );
-        } else if let Some(c) = re(r"^[ \t]*from[ \t]+([A-Za-z0-9_.]+)[ \t]+import").captures(l) {
-            out.push(c[1].rsplit('.').next().unwrap_or("").to_owned());
-        } else if let Some(c) = re(r"^[ \t]*import[ \t]+([A-Za-z0-9_.]+)").captures(l) {
-            out.push(c[1].rsplit('.').next().unwrap_or("").to_owned());
-        }
-    }
-    out
-}
-
-/// `forge_models_registered`: a module of a models package that maps a table is imported by
-/// the package's `__init__.py` when that file is the registry (it imports other modules of the
-/// package that map tables), or by alembic/env.py.
-pub fn models_registered(run: &Run<'_>, _args: &[String]) -> Report {
-    let files: Vec<String> = if !run.files().is_empty() {
-        run.files().to_vec()
-    } else {
-        run.ls_files(&[
-            "-co",
-            "--exclude-standard",
-            "--",
-            "models/*.py",
-            "*/models/*.py",
-        ])
-    };
-    let mut r = Report::default();
-    for f in files {
-        let b = basename(&f);
-        if b == "__init__.py" || b == "conftest.py" || b.starts_with("test_") || !b.ends_with(".py")
-        {
-            continue;
-        }
-        let Some(text) = run.read(&f) else { continue };
-        let d = dirname(&f);
-        let m = b.trim_end_matches(".py");
-        let Some(init) = run.read(&join(&d, "__init__.py")) else {
-            continue;
-        };
-        let mut classes = vec![];
-        let mut cur: Option<(usize, String)> = None;
-        for (i, l) in text.lines().enumerate() {
-            if let Some(c) = re(r"^class[ \t]+([A-Za-z_][A-Za-z0-9_]*)").captures(l) {
-                cur = Some((i + 1, c[1].to_owned()));
-                continue;
-            }
-            if re(r"^[^ \t#\r]").is_match(l) {
-                cur = None;
-            }
-            if cur.is_some() && re(r"^[ \t]+__tablename__[ \t]*[:=]").is_match(l) {
-                classes.extend(cur.take());
-            }
-        }
-        if classes.is_empty() || mentions(&init, m) {
-            continue;
-        }
-        if run.read("alembic/env.py").is_some_and(|t| mentions(&t, m)) {
-            continue;
-        }
-        let registry = imported_modules(&init).iter().any(|x| {
-            x != m
-                && run
-                    .read(&join(&d, &format!("{x}.py")))
-                    .is_some_and(|t| t.contains("__tablename__"))
-        });
-        if !registry {
-            continue;
-        }
-        for (line, class) in classes {
-            r.findings.push(run.at(
-                &f,
-                Some(line as u32),
-                format!(
-                    "model {class} is not imported by {}, which imports the other models: Base.metadata will not have its table, so autogenerate writes no migration for it and alembic check passes. Import it there.",
-                    join(&d, "__init__.py")
                 ),
             ));
         }

@@ -468,7 +468,11 @@ fn plan_rule(
                     dirs: dirs.clone(),
                 });
             }
-            Target::Keys(_) | Target::Pair(_) | Target::Immutable(_) | Target::Forbidden(_) => {}
+            Target::Keys(_)
+            | Target::Pair(_)
+            | Target::Immutable(_)
+            | Target::Forbidden(_)
+            | Target::Related(_) => {}
         }
     }
     Ok(st)

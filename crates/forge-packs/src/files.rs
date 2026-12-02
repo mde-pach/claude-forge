@@ -1,8 +1,8 @@
 //! The file targets (§6.2): `pair` (files changed together, or a file and its companion),
-//! `immutable` (files at the change's base that stay as they are) and `forbidden` (files that do
-//! not belong in the change). Each names its files by globs and roles, narrowed by predicates
-//! that are deterministic facts about a file: its text, a git attribute, a marker file above it,
-//! a sibling git ignores. Which files, which predicates and the text the agent reads are the
+//! `immutable` (files at the change's base that stay as they are), `forbidden` (files that do
+//! not belong in the change) and `related` (names that appear in a file's related files). Each
+//! names its files by globs and roles, narrowed by predicates that are deterministic facts about
+//! a file: its text, a git attribute, a marker file above it, a sibling git ignores. Which files, which predicates and the text the agent reads are the
 //! rule's (pack data); the engine knows only these mechanisms.
 
 use schemars::JsonSchema;
@@ -269,6 +269,100 @@ pub struct ForbiddenTarget {
     pub advise: bool,
 }
 
+/// Where a file's names come from: the first source that applies (one with `within` applies
+/// when the text has such a block; one without, always).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct NameSource {
+    /// Blocks of the text, as `compare` blocks are read (§6.2): the source reads only them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub within: Option<Block>,
+    /// A regular expression on each line: its group 1 is a name, at that line.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1))]
+    pub pattern: Option<String>,
+    /// Without `pattern`: each block's `from` group 1 is a name, at the block's first line, when
+    /// a line of the block matches `has` (or always, without it).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1))]
+    pub has: Option<String>,
+}
+
+/// The names a file declares (§6.2 `related`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Names {
+    /// The sources, in order: the first that applies gives the names.
+    #[schemars(length(min = 1))]
+    pub first: Vec<NameSource>,
+    /// Only the names the file's base copy did not have (by any source, or `known`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub new: bool,
+    /// With `new`: patterns whose group 1 also names a name of the base copy.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(inner(length(min = 1)))]
+    pub known: Vec<String>,
+}
+
+/// A file's related files: the templates' files that exist, or the project's files of `files`
+/// whose `same` template reads as the file's.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Related {
+    /// Path templates: `{file}`, `{dir}`, `{name}` (the file name), `{stem}` (without its last
+    /// extension), `{module}` (with `package`: its path below the outermost package directory,
+    /// without its extension).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(inner(length(min = 1)))]
+    pub templates: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(inner(length(min = 1)))]
+    pub files: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1))]
+    pub same: Option<String>,
+}
+
+/// Names that appear in related files (§6.2 `related`): each changed file of `files` (every
+/// project file with `--all`) that declares names has them named in its related files: every
+/// one of its names in each related file; or, with `mention`, that text in one of them.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RelatedTarget {
+    #[schemars(length(min = 1), inner(length(min = 1)))]
+    pub files: Vec<String>,
+    /// File-name globs the files also match (`!` before an exclusion).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(inner(length(min = 1)))]
+    pub named: Vec<String>,
+    pub names: Names,
+    /// A template one related file names instead (`{stem}`): a finding at each name's line.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1))]
+    pub mention: Option<String>,
+    pub related: Related,
+    /// The files whose presence makes a directory a package (`{module}`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(inner(length(min = 1)))]
+    pub package: Vec<String>,
+    /// A related file's lines that are only a comment in its language name nothing (the
+    /// builtin data `comments`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub comments: bool,
+    /// With `mention`: a file is asked only where its first related file already names
+    /// another file of the set in its directory that declares names (the convention is in use).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub established: bool,
+    /// The finding: `{file}`, `{dir}`, `{stem}`, `{related}`; `{name}` with `mention`,
+    /// `{missing}` without (one finding per related file, about the change as a whole).
+    #[schemars(pattern(r"^[^\n\t]+$"))]
+    pub says: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub advise: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stage: Option<Stage>,
+}
+
 /// What a rule's file targets share, read once: they run as one check.
 struct Common {
     advise: bool,
@@ -293,6 +387,11 @@ fn common(t: &Target) -> Option<Common> {
             stage: Stage::Lint,
             base: None,
         }),
+        Target::Related(r) => Some(Common {
+            advise: r.advise,
+            stage: r.stage.unwrap_or(Stage::Lint),
+            base: None,
+        }),
         _ => None,
     }
 }
@@ -306,7 +405,10 @@ pub fn is_file_target(t: &Target) -> bool {
 /// are the change's as they are (§10.4): pairs and immutable files; forbidden files are
 /// attributed by the checker, as findings in the files they name.
 pub fn self_attributed(t: &Target) -> bool {
-    matches!(t, Target::Pair(_) | Target::Immutable(_))
+    matches!(
+        t,
+        Target::Pair(_) | Target::Immutable(_) | Target::Related(_)
+    )
 }
 
 /// A glob for a template's `{file}` and `{dir}`.
@@ -347,6 +449,7 @@ pub fn check_of(rule: &Rule) -> Option<(usize, CheckTarget)> {
                 _ => when = None,
             },
             Target::Immutable(m) => add(&m.files, &mut when),
+            Target::Related(r) => add(&r.files, &mut when),
             Target::Forbidden(f) if f.files.is_empty() => when = None,
             Target::Forbidden(f) => {
                 add(&f.files, &mut when);
@@ -399,6 +502,7 @@ pub fn globs_of(t: &Target) -> Vec<&String> {
         }
         Target::Immutable(m) => out.extend(&m.files),
         Target::Forbidden(f) => out.extend(f.files.iter().chain(&f.depends_on)),
+        Target::Related(r) => out.extend(r.files.iter().chain(&r.related.files)),
         _ => {}
     }
     out
@@ -539,6 +643,7 @@ pub fn validate(t: &Target) -> Result<(), String> {
                 None => Ok(()),
             }
         }
+        Target::Related(r) => related_ok(r),
         Target::Forbidden(f) => {
             content_ok(&f.content)?;
             let placed = [!f.marker.is_empty(), f.sibling.is_some(), f.directories];
@@ -555,6 +660,57 @@ pub fn validate(t: &Target) -> Result<(), String> {
         }
         _ => Ok(()),
     }
+}
+
+fn related_ok(r: &RelatedTarget) -> Result<(), String> {
+    for s in &r.names.first {
+        if let Some(b) = &s.within {
+            compare_ok(&Compare {
+                blocks: vec![b.clone()],
+                ..Compare::default()
+            })?;
+        }
+        for p in s.pattern.iter().chain(&s.has) {
+            regex_ok("names", p)?;
+        }
+        match (&s.within, &s.pattern, &s.has) {
+            (_, Some(_), None) | (Some(_), None, _) => {}
+            (_, Some(_), Some(_)) => {
+                return Err("related names: has goes with a block's name, not a pattern".into());
+            }
+            (None, None, _) => {
+                return Err("related names: a source has a pattern, or a block (within)".into());
+            }
+        }
+    }
+    for k in &r.names.known {
+        regex_ok("names known", k)?;
+    }
+    if !r.names.new && !r.names.known.is_empty() {
+        return Err("related names: known goes with new".into());
+    }
+    let rel = &r.related;
+    match (rel.templates.is_empty(), rel.files.is_empty(), &rel.same) {
+        (false, true, None) | (true, false, Some(_)) => {}
+        _ => {
+            return Err(
+                "related: templates, or files with same (the template both read alike)".into(),
+            );
+        }
+    }
+    let texts: Vec<&String> = rel
+        .templates
+        .iter()
+        .chain(&rel.same)
+        .chain(&r.mention)
+        .collect();
+    if r.package.is_empty() && texts.iter().any(|t| t.contains("{module}")) {
+        return Err("related: {module} needs package (the files that make a package)".into());
+    }
+    if r.established && r.mention.is_none() {
+        return Err("related: established goes with mention".into());
+    }
+    Ok(())
 }
 
 /// What is wrong with a rule's file targets together: they run as one check, so they agree on
@@ -577,7 +733,8 @@ pub fn validate_rule(rule: &Rule) -> Result<(), String> {
         }
         if self_attributed(t) != self_attributed(t0) {
             return Err(
-                "a rule's forbidden targets do not go with its pair or immutable ones".into(),
+                "a rule's forbidden targets do not go with its pair, immutable or related ones"
+                    .into(),
             );
         }
     }

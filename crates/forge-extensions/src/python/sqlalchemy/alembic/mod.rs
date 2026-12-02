@@ -15,8 +15,3 @@ pub fn squawk_alembic(x: &Ext<'_>, args: &[String]) -> Report {
 pub fn alembic_fk_index(x: &Ext<'_>, args: &[String]) -> Report {
     migrations::alembic_fk_index(&x.run(), args)
 }
-
-/// `forge_models_registered`: a module mapping tables is imported where Alembic sees it.
-pub fn models_registered(x: &Ext<'_>, args: &[String]) -> Report {
-    migrations::models_registered(&x.run(), args)
-}

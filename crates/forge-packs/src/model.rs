@@ -602,6 +602,7 @@ pub enum Target {
     Pair(crate::files::PairTarget),
     Immutable(crate::files::ImmutableTarget),
     Forbidden(crate::files::ForbiddenTarget),
+    Related(crate::files::RelatedTarget),
 }
 
 impl Target {
@@ -618,6 +619,7 @@ impl Target {
             Target::Pair(_) => "pair",
             Target::Immutable(_) => "immutable",
             Target::Forbidden(_) => "forbidden",
+            Target::Related(_) => "related",
         }
     }
 

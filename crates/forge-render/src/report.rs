@@ -230,7 +230,12 @@ fn rule_enforcement(
                 }
             }
             Target::Keys(_) if has_check => push_unique(&mut by, "keys".into()),
-            t @ (Target::Pair(_) | Target::Immutable(_) | Target::Forbidden(_)) if has_check => {
+            t @ (Target::Pair(_)
+            | Target::Immutable(_)
+            | Target::Forbidden(_)
+            | Target::Related(_))
+                if has_check =>
+            {
                 push_unique(&mut by, t.kind().into())
             }
             Target::Check(c) if has_check => {

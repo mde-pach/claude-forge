@@ -16,6 +16,7 @@ mod files;
 mod keys;
 pub mod lock;
 mod machinery;
+mod related;
 pub use context::{CheckCtx, CheckRule, RunMode, parse_added, render_added};
 pub use domain::{
     AdapterTools, BuiltinTools, CheckBuiltin, NoTools, ToolOutput, ToolRun, read_op, rule_note,
@@ -167,6 +168,7 @@ impl Registry {
         machinery::register(&mut r);
         keys::register(&mut r);
         files::register(&mut r);
+        related::register(&mut r);
         lock::register(&mut r);
         repo::register(&mut r);
         tests::register(&mut r);

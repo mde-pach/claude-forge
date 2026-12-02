@@ -1,0 +1,13 @@
+# What forge_related pytest prints (§6.4): the test files pytest runs for a change. A changed
+# file takes the first entry whose `named` its file name matches; `related` are path templates
+# ({file}, {dir}, {name}, {stem}; a glob lists the project's files it matches); `turn`: at Stop,
+# the files of the entry edited during the turn count too, even when the edit was reverted. A
+# project's .forge/builtins/related.yaml replaces a key.
+pytest:
+  # a test file is its own test
+  - named: ["test_*.py", "*_test.py"]
+    related: ["{file}"]
+    turn: true
+  # a module's tests are named after it, anywhere under tests/
+  - named: ["*.py", "!__init__.py", "!conftest.py"]
+    related: ["tests/**/test_{name}"]

@@ -18,6 +18,7 @@ pub const MACHINERY: &[&str] = &[
     "once",
     "pinned",
     "pkg_deps",
+    "related",
     "role",
     "role_files",
     "scope_files",

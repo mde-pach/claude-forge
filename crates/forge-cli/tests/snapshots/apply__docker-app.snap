@@ -229,7 +229,7 @@ Keystores, private keys and auth files (`*.p12`, `*.pfx`, `*.jks`, `*.key`, `id_
 # Generated file: do not edit.
 forge = "<forge version>"
 claude_code_min = "2.1.295"
-rule_set = "2a1da6152a9c9fe15bd32a6feec4c2054974cd758dbccc86d3243c0a58bdb564"
+rule_set = "f9c9474215c433da06ef48d567ca5553eed63163c333f79f5cd4d46160e0ed53"
 
 [rules]
 "code/no-debug-tags-left" = "8979498f322478ae394c2dd584ba35d5e8b6b6f4d939857c8c6e9c056b95d14a"
@@ -373,7 +373,7 @@ rule_set = "2a1da6152a9c9fe15bd32a6feec4c2054974cd758dbccc86d3243c0a58bdb564"
 "python/self-type" = "7d4247c8346d32b948d11e91b0b2e7aa69dda3dd6401f83879479de240a7b4a1"
 "python/ssrf-user-url" = "8a73e493900cfa9f943bb46ba535910f65db8d29a192c03fceef9099218c29ff"
 "python/strict-zip" = "a657834c26cca0bb51b07a18b297238075b337fc30a03ea089e7e10c913fccde"
-"python/stub-sync" = "73da3b9b1b1b66d958d03306e05f26c601377596348f4632fc3f462242f4bafe"
+"python/stub-sync" = "0f5190638821973c6b3a2dc41ac52eb11416c4499355d390fa74889a55807689"
 "python/subprocess-check" = "3b8e572d9f78082ac6eb7df6f0d8ffb1ae9e4a0ec797077fea459d1691e6bd08"
 "python/taskgroup-except-star" = "cac6a24d72d057d9dcf8aa120647e94a330c34c20536836e868f85c452e0f6ad"
 "python/type-checking-imports" = "a3ffea57777c1ccaec2df6487798c5621ed3195313d6114b4b44a34242b97df4"

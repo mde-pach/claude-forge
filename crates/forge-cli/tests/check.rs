@@ -851,6 +851,61 @@ fn failing_tests_fail_whatever_their_cause() {
     }
 }
 
+/// §6.4 `forge_related` (the builtin data `related`): pytest runs the changed test files, the
+/// tests named after the changed modules anywhere under tests/, and at Stop the test files
+/// edited during the turn; not an `__init__.py`'s or a `conftest.py`'s.
+#[test]
+fn pytest_runs_the_related_tests() {
+    let pytest = "#!/bin/sh\ncase \"$1\" in --version) echo 'pytest 8.3.0'; exit 0 ;; esac\necho \"FAILED ran: $*\"\nexit 1\n";
+    let head = files(&[
+        ("app/a.py", "x = 1\n"),
+        ("app/__init__.py", ""),
+        ("conftest.py", ""),
+        ("tests/unit/test_a.py", "def test_a():\n    pass\n"),
+        ("tests/test___init__.py", ""),
+        ("tests/test_b.py", "def test_b():\n    pass\n"),
+        ("tests/test_c.py", "def test_c():\n    pass\n"),
+        ("tests/test_d.py", "def test_d():\n    pass\n"),
+        (".venv/bin/pytest", pytest),
+    ]);
+    let r = Repo::new(&head);
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(
+        r.path().join(".venv/bin/pytest"),
+        std::fs::Permissions::from_mode(0o755),
+    )
+    .unwrap();
+    write(
+        r.path(),
+        &files(&[
+            ("app/a.py", "x = 2\n"),
+            ("app/__init__.py", "X = 1\n"),
+            ("conftest.py", "Y = 1\n"),
+            ("tests/test_b.py", "def test_b():\n    assert 1\n"),
+        ]),
+    );
+    // edited during the turn, then reverted
+    std::fs::write(r.snap.path().join("touched"), "tests/test_c.py\n").unwrap();
+    let id = "python/pytest/run";
+    let (code, v) = r.turn(&[id]);
+    assert_eq!(code, 1, "{v}");
+    let text: String = findings_of(&v, id)
+        .iter()
+        .map(|f| f["agent_text"].as_str().unwrap().to_string())
+        .collect::<Vec<_>>()
+        .join("\n");
+    let ran = text
+        .lines()
+        .find(|l| l.contains("ran:"))
+        .unwrap_or_default();
+    for f in ["tests/unit/test_a.py", "tests/test_b.py", "tests/test_c.py"] {
+        assert!(ran.contains(f), "{f}: {text}");
+    }
+    for f in ["test___init__", "test_d.py", "conftest"] {
+        assert!(!ran.contains(f), "{f}: {text}");
+    }
+}
+
 /// Advice (§10.7) is given once per turn and never fails the run alone (exit 4).
 #[test]
 fn advice_once_per_turn() {

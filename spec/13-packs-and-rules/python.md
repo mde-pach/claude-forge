@@ -117,7 +117,7 @@ Context (in `.claude/rules/forge-*.md`, §7):
 | `python/self-type` | Methods returning their own class use typing.Self, not a TypeVar bound to the class; __enter__, __new__ and in-place operators return Self. | python | tool ruff `PYI019`<br>tool ruff `PYI034` |
 | `python/ssrf-user-url` | A server-side HTTP request (requests, httpx, aiohttp, urlopen) does not go to a URL taken from the request (a query or form value, a route's url / callback / webhook parameter) unless the function checks it against an allowlist first: otherwise a caller makes the server fetch internal addresses (cloud metadata, admin services). Parse the URL and check its scheme and host against the allowed ones (urlparse(url).hostname in ALLOWED_HOSTS) before the call. | python: `!@python-tests` | ast-grep advise (where `$F`: types engine, §15)<br>advice, never blocks |
 | `python/strict-zip` | zip() passes strict= (strict=True when the iterables must have the same length), so a length mismatch is not silently truncated. | python | tool ruff `B905` |
-| `python/stub-sync` | A public name a turn adds to a module (in __all__, or a top-level def or class) also goes into each .pyi stub that mirrors that module elsewhere in the repository; advisory, it blocks Stop once per turn. | python: `**/*.py` | check lint: `forge_advise forge_stub_sync`<br>advice, never blocks |
+| `python/stub-sync` | A public name a turn adds to a module (in __all__, or a top-level def or class) also goes into each .pyi stub that mirrors that module elsewhere in the repository; advisory, it blocks Stop once per turn. | python: `**/*.py` | related `**/*.py`: its names in each of the files of `**/*.pyi` whose `{module}` is its own (advice)<br>advice, never blocks |
 | `python/subprocess-check` | subprocess.run() states check=True (fail on a non-zero exit) or check=False (the caller reads returncode). | python | tool ruff `PLW1510` |
 | `python/taskgroup-except-star` | A try whose body is one task group (asyncio.TaskGroup, anyio task group, trio nursery) catches with except*, ExceptionGroup or Exception: a task group raises an ExceptionGroup, which a plain except SomeError never catches. | python | ast-grep forbid (where `$CM`: types engine, §15) |
 | `python/type-checking-imports` | A name imported only under if TYPE_CHECKING: is not used at run time (it would raise NameError). | python | tool ruff `TC004` |
@@ -134,7 +134,6 @@ Extensions (§6.4; code: `crates/forge-extensions/src/python`):
 | Extension | What it decides | Reads | Called by |
 |---|---|---|---|
 | `forge_condor` | Forge's pinned condor now and at the base: the Python code the change leaves unused, by kind and privacy. | builtin data `condor`; roles `@installed-dependencies`, `@python-environments`; tools `condor`, `ruff` | `python/no-dead-code` |
-| `forge_stub_sync` | New public names of a module appear in its .pyi stub. | the change | `python/stub-sync` |
 | `forge_env_example_py` | A pydantic-settings class's fields in a changed file are in the .env template next to it. | the change | `python/env-example` |
 
 | Capability (§20) | Description | Delivered | Relevant when | Active when |
@@ -816,12 +815,6 @@ Child of `python`: active only where it is.
 | `python/pytest/run` | Tests pass. | python | check test: `forge_do pytest test` (timeout 300 s) |
 | `python/pytest/untested-change` | A turn that changes application code also adds or updates a test, or says why none is needed; advisory, it blocks Stop once per turn. | python: `**/*.py`, `!@python-tests`, `!**/tests/**`, `!@django-migrations`, `!@alembic-migrations` | pair: the rule's files changed needs `**/tests/**`, `**/test/**`, `**/__tests__/**`, `**/e2e/**`, `**/test_*.py`, `**/*_test.py`, `**/conftest.py`, `**/*.test.*`, `**/*.spec.*` (advice)<br>advice, never blocks |
 
-Extensions (§6.4; code: `crates/forge-extensions/src/python/pytest`):
-
-| Extension | What it decides | Reads | Called by |
-|---|---|---|---|
-| `forge_related_py_tests` | The test files of a change: the changed ones, tests/**/test_<module>.py of the changed modules, those edited during the turn. | the change | `python/pytest/run` |
-
 | Capability (§20) | Description | Delivered | Relevant when | Active when |
 |---|---|---|---|---|
 | `python/pytest/coverage-gaps` | Finding the lines of a Python module that no test runs, with pytest-cov. | on-demand | The task asks which code is left uncovered by tests, or to raise test coverage.<br>The task asks to add tests for untested code. | wherever its pack is |
@@ -930,7 +923,7 @@ Context (in `.claude/rules/forge-*.md`, §7):
 | `python/sqlalchemy/alembic/downgrade` | alembic downgrade and stamp change the database's revision; confirm them. | any | guard ask: command `{name: alembic, sub: [downgrade\|stamp]}` |
 | `python/sqlalchemy/alembic/fk-index` | A revision that adds a foreign key also creates an index that leads with its column (the first column of op.create_index, sa.Index, a primary key or unique constraint, or CREATE INDEX; index=True, unique=True or primary_key=True on the column). PostgreSQL and SQLite do not index referencing columns, so joins and deletes of the referenced rows scan the table; PostgreSQL's documentation calls the index often a good idea, not a requirement. Skipped for a MySQL or MariaDB database URL (InnoDB indexes foreign keys). | python: `@alembic-migrations` | check lint: `forge_advise forge_alembic_fk_index`<br>applies where `db.url` is `none`, `postgresql`, `sqlite` or `other`<br>advice, never blocks |
 | `python/sqlalchemy/alembic/migration-lint` | New revisions do not break the running app during a deploy (no column or table renames, type changes, new required columns or DROP DATABASE); Squawk lints the SQL Alembic renders offline. | python: `@alembic-migrations` | check migration: a shell script calling `forge_do alembic heads`, `forge_role_files`, `forge_squawk_alembic` (when `@alembic-migrations` changes) |
-| `python/sqlalchemy/alembic/model-registered` | A new mapped class in a models package is imported where the other models are (the package's __init__.py, or alembic/env.py): otherwise Base.metadata lacks its table, autogenerate writes no migration for it and alembic check still passes. | python: `**/models/**` | check lint: `forge_models_registered` |
+| `python/sqlalchemy/alembic/model-registered` | A new mapped class in a models package is imported where the other models are (the package's __init__.py, or alembic/env.py): otherwise Base.metadata lacks its table, autogenerate writes no migration for it and alembic check still passes. | python: `**/models/**` | related `**/models/**`: its `{stem}` named in one of `{dir}/__init__.py`, `alembic/env.py` |
 | `python/sqlalchemy/alembic/naming-convention` | The declarative base sets metadata = MetaData(naming_convention={...}) (ix, uq, ck, fk, pk): without it autogenerate writes unnamed constraints, which later revisions cannot drop or alter by name, and SQLite batch migrations fail on them. Add the convention when the base is created, before the first revision. | python | ast-grep advise (where `$B`: types engine, §15)<br>advice, never blocks |
 | `python/sqlalchemy/alembic/no-app-model-imports` | Alembic revisions do not import the application's models (from app.models import User, from ..models import ...): a revision runs against the schema at its point in history, and today's models change after it is written, so old revisions break or migrate the wrong columns. Describe the tables a data migration needs with sa.table() / sa.column() inside the revision. | python: `@alembic-migrations` | ast-grep forbid |
 | `python/sqlalchemy/alembic/no-create-all` | No MetaData.create_all() outside tests (Base.metadata.create_all, SQLModel.metadata.create_all, conn.run_sync(Base.metadata.create_all)): Alembic manages the schema, and tables created behind its back diverge between environments and break the next autogenerate. Add a revision instead. | python: `!**/tests/**`, `!**/test_*.py`, `!**/*_test.py`, `!**/conftest.py` | ast-grep forbid (where `$M`: types engine, §15) |
@@ -944,7 +937,6 @@ Extensions (§6.4; code: `crates/forge-extensions/src/python/sqlalchemy/alembic`
 |---|---|---|---|
 | `forge_squawk_alembic` | Squawk on the SQL each changed revision's upgrade renders (alembic upgrade --sql over the revision range, merges included). | roles `@alembic-migrations`; tools `alembic`, `squawk` | `python/sqlalchemy/alembic/migration-lint` |
 | `forge_alembic_fk_index` | A foreign key column of a revision's upgrade() gets an index leading with it (columns correlated across statements). | roles `@alembic-migrations` | `python/sqlalchemy/alembic/fk-index` |
-| `forge_models_registered` | A module mapping tables is imported by the registry __init__.py or alembic/env.py, so autogenerate sees it. | the change | `python/sqlalchemy/alembic/model-registered` |
 
 ### python/sqlalchemy/asyncio
 
