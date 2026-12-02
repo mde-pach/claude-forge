@@ -26,21 +26,36 @@ The docs site (`docs/`, Astro) is built with Bun: `cd docs && bun install && bun
 | You want to change | Where |
 |---|---|
 | A rule, or a new one | `packs/<pack>/rules/<name>.yaml` (YAML only) |
-| A pack, or a new one | `packs/<path>/pack.yaml` (`detect`, `context`), `rules/`, `init/` |
+| A pack, or a new one | `packs/<path>/pack.yaml` (`detect`, `context`, `requires`, `tool_off`), `rules/`, `init/`; a sub-pack is a sub-directory with its own `pack.yaml` |
 | A capability (§20), or the capability file format | `packs/<pack>/capabilities/<name>.yaml`; the format and lints in `crates/forge-packs`, the gates and the capability engine in `crates/forge-capabilities` |
-| The pack format, its schema, the content lints | `crates/forge-packs` (`model.rs`, `lint.rs`) |
+| The pack format, its schema, the content lints | `crates/forge-packs` (`model.rs`, `adapter.rs`, `offer.rs`, `lint.rs`, …); `schemas/*.json` are generated from its types |
 | A file role (`@python-tests`) | `packs/<pack>/roles/<name>.yaml` (and §15.4) |
+| How a release of a tool is invoked, where the project configures it, how its output becomes findings | `packs/<pack>/adapters/<tool>.yaml`, in the pack that owns the tool (§16, §16.5 `findings` and `diagnostics`) |
+| A pinned tool, its version and its downloads | the adapter's `provision:` (§17.2); `crates/forge-tools` is the generic downloader and verifier, and names no tool |
+| What the guard knows of a command (its options, what its subcommands install or run) | the adapter's `commands:` (§9.7); the parser and matcher in `crates/forge-guard` (`checks/`, and `GuardCheck` in `forge-packs/src/model.rs`) |
+| An MCP server every session gets (Serena) | the adapter's `mcp:` (§17.8), `packs/code/adapters/serena.yaml`; the engine in `crates/forge-packs/src/mcp.rs` |
+| A language: its files, grammar, module rule, types engine | `packs/<pack>/languages/<name>.yaml` (§6.1); a new grammar is linked into the binary (`GRAMMARS` in `forge-packs/src/language.rs`, the `ast-grep-language` features in `crates/forge-check`) |
+| An ecosystem: its facts and signals, manifests, locks, environment, launchers | `packs/<pack>/ecosystem.yaml` (§5.3, §5.4); a format that needs real parsing (a lock, a manifest's entries, a version form) is `crates/forge-ecosystems/src/<pack>/`, declared by name in the ecosystem's `code` |
+| The types engine | `crates/forge-engine` (the daemon, LSP, the hub); the servers are adapters' `types_engine` (ty's, tsc's; §15.2), their code `crates/forge-ecosystems/src/<pack>/types.rs`, declared as the ecosystem's `code.types` |
+| Lists and tables a builtin or reader reads (lock files, a tool's config, the comment prefixes) | `packs/<pack>/builtins/<name>.yaml` (§6.4); a project replaces a key in `.forge/builtins/` |
+| A pack's extension (`forge_condor`, `forge_tflint`, …) | declared in its `pack.yaml` `extensions:`, its code a module of `crates/forge-extensions/src/<pack path>/` (§6.4) |
+| A setup offer `forge apply` makes | `packs/<pack>/offers/<name>.yaml` (§3.5); an action the generic forms cannot say is pack code, declared in `pack.yaml` `offer_code:`, in `crates/forge-extensions` (`offer.rs`, the pack's module) |
+| A pack's section of forge.yaml (`python:`, `docker:`) | the pack's `pack.yaml` `settings:`, merged into `schemas/forge.schema.json` |
+| The engine's builtins (`forge_do`, `forge_keys`, `forge_role`, …) | `crates/forge-check/src/builtins/` (the machinery, `forge_packs::extension::MACHINERY`) |
+| Config readers, key assertions, config edits shared by the engine | `crates/forge-helpers` |
 | Project facts, activation, placement | `crates/forge-detect` |
-| A lock or manifest format an ecosystem reads, or how a copy of its environment is readied | `crates/forge-ecosystems/src/<pack>/`, declared in the pack's `ecosystem.yaml` (`code`, §5.3) |
 | What gets written (rules files, settings, the lock, pre-commit) | `crates/forge-render` |
-| How Bash commands are parsed and matched; a built-in guard check | `crates/forge-guard` (`checks/`, and `GuardCheck` in `forge-packs/src/model.rs`) |
-| The checker: change sets, ast-grep and grep targets, stages, ratchets | `crates/forge-check` |
-| How a release of a tool is invoked, and how its output becomes findings | `packs/<pack>/adapters/<tool>.yaml`, in the pack that owns the tool (§16, §16.5 `findings`) |
-| A builtin a check calls (`forge_tflint`, `forge_condor`, …) | `crates/forge-builtins-{code,data,infra}`, `crates/forge-helpers` |
-| The types engine | `crates/forge-engine` (the daemon, LSP, the hub), the servers as adapters' `types_engine` (§15.2) and their packs' code in `crates/forge-ecosystems/src/<pack>/types.rs` |
+| The checker: change sets, ast-grep and grep targets, stages, ratchets, `forge_do`, the readers | `crates/forge-check` |
 | Hook behaviour (`claude-forge hook <event>`) | `crates/forge-hooks` |
-| Pinned tools and their downloads | `crates/forge-tools` (the catalog) |
 | A command or its output | `crates/forge-cli` |
+| The cache and state layout; the launcher | `crates/forge-home`; `crates/forge-launcher` |
+
+### Data or extension?
+
+Forge is the engine: no tool, framework or rule is named in its Rust. When a pack needs something new:
+
+- **Logic several tools share is data**, a section of a schema the engine reads: a reader of line or JSON output (`findings`), config places (`config.places`), a fix summary (`diagnostics.fixes`). Add a field only when a second tool needs it, or when the one that does cannot do without it: a new field used by one file needs a reason in its doc comment and the spec.
+- **One tool's quirk, or real parsing, is code** the pack declares: an extension (`pack.yaml` `extensions:`, `crates/forge-extensions`) for a format or protocol no target expresses (Alembic's revision graph, a registry's API), an offer action (`offer_code:`) for a config that is code, or the ecosystem's `code` (`crates/forge-ecosystems`) for a lock or manifest format.
 
 ## Recipes
 
@@ -52,9 +67,9 @@ Add `packs/<pack>/rules/<name>.yaml` with `id: <pack>/<name>`, a one-sentence `d
 
 Add a directory with a `pack.yaml` (`id` equal to its path, `level`, `detect`, optionally `requires`, `context` and `tool_off`). A child pack is a sub-directory with its own `pack.yaml`; it is active only under an active parent. Context is a list of items, each with an optional `when` (`deps`, `files`, `facts`, `packs`), and true for every machine: it depends only on repository content. Add a sample under `fixtures/samples/` when the pack changes what a typical project gets.
 
-### A new builtin
+### A new extension
 
-Implement `CheckBuiltin` (`forge-check/src/builtins/domain.rs`; a helper port implements `forge_core::builtin::Builtin`) in the crate of its concern and add it to that crate's `builtins()` list, named after the call without `forge_` (`hadolint` for `forge_hadolint`). A check's `run` then calls it by name. Its findings are for the agent (`path:line description`); anything for the person (a tool that could not run, a skip) is a note, which never blocks.
+Declare it in its pack's `pack.yaml` under `extensions:` (`name`, `description`, the builtin `data`, `roles` and `tools` it reads, the `rules` that call it) and write its function in the module of `crates/forge-extensions` named after the pack (`packs/python/sqlalchemy/alembic` → `src/python/sqlalchemy/alembic/`). The build generates the registry from the declarations: a declaration without its function does not compile. A rule's check calls it as `forge_<name>`. Its findings are for the agent (`path:line description`); anything for the person (a tool that could not run, a skip) is a note, which never blocks. A local pack cannot declare one: its code ships with Forge.
 
 ### A tool adapter, or a new release of a tool
 
