@@ -18,8 +18,10 @@ context:
 # to start with Testcontainers.
 settings:
   docker:
+    description: "The docker/compose pack's settings."
     properties:
       compose:
+        description: "How the project's Compose files are read."
         properties:
           not-dependencies:
             type: array

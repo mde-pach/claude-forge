@@ -4,22 +4,26 @@
   "properties": {
     "forge": {
       "type": "string",
+      "description": "The Forge version the file is written for, major and minor (`\"0.5\"`).",
       "pattern": "^\\d+\\.\\d+$"
     },
     "packs": {
+      "description": "Packs to activate or deactivate beyond what detection finds.",
       "$ref": "#/$defs/PackChanges"
     },
     "disable": {
       "type": "array",
       "items": {
         "$ref": "#/$defs/Disable"
-      }
+      },
+      "description": "Rules, capabilities or offers turned off by id, each with its reason."
     },
     "files": {
       "type": "object",
       "additionalProperties": {
         "$ref": "#/$defs/RoleChange"
       },
+      "description": "File roles changed for this project, by role name (`migrations: {set: [\"db/migrations/**\"]}`).",
       "propertyNames": {
         "pattern": "^[a-z][a-z0-9-]*$"
       }
@@ -28,7 +32,8 @@
       "type": "array",
       "items": {
         "$ref": "#/$defs/Accept"
-      }
+      },
+      "description": "Findings accepted on purpose, any rule's (§10.5)."
     },
     "docker": {
       "type": "object",
@@ -46,9 +51,11 @@
               },
               "description": "Compose services that run from an image but that no test depends on (a mock server\nthe developers browse, a log shipper): not third-party services to start with\nTestcontainers."
             }
-          }
+          },
+          "description": "How the project's Compose files are read."
         }
-      }
+      },
+      "description": "The docker/compose pack's settings."
     },
     "python": {
       "type": "object",
@@ -56,13 +63,14 @@
       "properties": {
         "untyped-packages": {
           "type": "string",
-          "description": "\"any\" or \"source\".",
+          "description": "How the types engine takes installed packages without typing: \"any\" (as Any, the default) or \"source\" (inferred from their source).",
           "enum": [
             "any",
             "source"
           ]
         }
-      }
+      },
+      "description": "The python pack's settings."
     }
   },
   "required": [
@@ -82,14 +90,16 @@
           "items": {
             "type": "string",
             "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)*$"
-          }
+          },
+          "description": "Packs activated with their ancestors, detected or not (`[python/django]`)."
         },
         "remove": {
           "type": "array",
           "items": {
             "type": "string",
             "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)*$"
-          }
+          },
+          "description": "Packs deactivated with their whole subtree and every pack that requires them."
         }
       }
     },
@@ -99,10 +109,12 @@
       "properties": {
         "id": {
           "type": "string",
+          "description": "The id of a rule, capability or offer (`python/no-print`).",
           "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)+$"
         },
         "reason": {
           "type": "string",
+          "description": "Why the project turns it off.",
           "minLength": 1
         }
       },
@@ -121,6 +133,7 @@
             "type": "string",
             "minLength": 1
           },
+          "description": "Globs added to the role's effective patterns.",
           "minItems": 1
         },
         "set": {
@@ -129,6 +142,7 @@
             "type": "string",
             "minLength": 1
           },
+          "description": "Globs that replace the role's patterns entirely.",
           "minItems": 1
         }
       },
@@ -140,6 +154,7 @@
       "properties": {
         "rule": {
           "type": "string",
+          "description": "The id of the rule whose finding is accepted.",
           "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)+$"
         },
         "file": {
@@ -150,10 +165,12 @@
         },
         "change": {
           "type": "string",
+          "description": "The finding's text as the agent reads it, with or without its `path:line`.",
           "pattern": "^[^\\n]+$"
         },
         "reason": {
           "type": "string",
+          "description": "Why the finding is accepted.",
           "minLength": 1
         }
       },

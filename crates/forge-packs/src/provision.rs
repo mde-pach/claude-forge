@@ -91,6 +91,7 @@ pub struct InstallsSpec {
     pub ecosystem: Ecosystem,
     /// Its arguments, run from the tool's directory.
     pub args: Vec<String>,
+    /// Environment variables set for it (`UV_TOOL_DIR: "{dir}/env"`).
     #[serde(default)]
     pub env: IndexMap<String, String>,
     /// Environment variables taken away.
@@ -113,14 +114,18 @@ pub struct InstallsSpec {
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ManifestSpec {
+    /// Its file name (`package.json`).
     pub file: String,
+    /// Its text, a template.
     pub text: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RuntimeSpec {
+    /// The runtime's name (`python`).
     pub name: String,
+    /// Its version (`"3.12"`).
     pub version: String,
 }
 

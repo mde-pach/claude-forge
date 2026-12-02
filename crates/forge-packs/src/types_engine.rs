@@ -66,6 +66,7 @@ pub struct TypesEngine {
 pub struct TypesPackage {
     /// The ecosystem id (`npm`).
     pub ecosystem: String,
+    /// The package's name (`typescript`).
     pub name: String,
     /// Why the engine cannot run without it, when the root has it not installed (a note).
     pub missing: String,
@@ -89,6 +90,7 @@ pub struct TypesServer {
     /// Why it cannot run (`{version}`: the package's), when nothing of `run` is there.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub missing: Option<String>,
+    /// The arguments after what it runs (`[server]`, `[--lsp, --stdio]`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub args: Vec<String>,
     /// How it talks: `lsp` (the engine's), or a protocol of the pack's code.
@@ -116,8 +118,10 @@ pub struct TypesServer {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Majors {
+    /// The least major version served (`7`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub min: Option<u32>,
+    /// The greatest major version served (`6`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max: Option<u32>,
 }
@@ -137,14 +141,20 @@ pub enum Run {
     /// An executable below a `node_modules` of the package's directory or of a directory above
     /// it: `{platform}` and `{arch}` as `platforms` and `arches` name this machine's.
     Native {
+        /// The executable's path, `{platform}` and `{arch}` this machine's (`@typescript/typescript-{platform}-{arch}/lib/tsc`).
         native: String,
+        /// The name `{platform}` takes for each Rust OS name (`macos: darwin`).
         #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
         platforms: BTreeMap<String, String>,
+        /// The name `{arch}` takes for each Rust architecture name (`aarch64: arm64`).
         #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
         arches: BTreeMap<String, String>,
     },
     /// A script of the package, run by the first of the engine's `runtimes`.
-    Script { script: String },
+    Script {
+        /// The script's path in the package (`lib/tsserver.js`).
+        script: String,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -176,8 +186,14 @@ pub struct ExamplesProject {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(untagged)]
 pub enum ExampleFile {
-    Text { text: String },
-    Json { json: Value },
+    Text {
+        /// The file's text, a template (`{requirements}`).
+        text: String,
+    },
+    Json {
+        /// The file's JSON value, written pretty (`"{dependencies}"`, `"{types}"` filled).
+        json: Value,
+    },
 }
 
 impl ExamplesProject {

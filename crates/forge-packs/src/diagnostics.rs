@@ -44,10 +44,13 @@ pub struct Diagnostics {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Fixes {
+    /// The line the summary starts at (`'^Fixed (.* )?error'`).
     #[schemars(length(min = 1))]
     pub start: String,
+    /// A line naming a file, group `path` (`'^- (?P<path>.*):$'`).
     #[schemars(length(min = 1))]
     pub file: String,
+    /// A line naming a code fixed in that file, group `code`.
     #[schemars(length(min = 1))]
     pub code: String,
 }
@@ -57,6 +60,7 @@ pub struct Fixes {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Unresolved {
+    /// A regular expression with a group `module` (ty's `Cannot resolve imported module`).
     #[schemars(length(min = 1))]
     pub pattern: String,
     /// The ecosystem id (`pypi`).
@@ -124,6 +128,7 @@ pub struct Excerpt {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct FailureLine {
+    /// A regular expression on the line (`'^ *FAIL  '`).
     #[schemars(length(min = 1))]
     pub pattern: String,
     /// The line begins a failure: the counts of this tool's `most` start again.
@@ -145,15 +150,21 @@ pub struct FailureLine {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Block {
+    /// A regular expression on the line that ends the block (`'⎯'`).
     pub until: String,
+    /// A regular expression on lines passed over (source excerpts, blank lines).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub skip: Option<String>,
+    /// At most this many lines shown.
     #[schemars(range(min = 1))]
     pub lines: usize,
+    /// A regular expression on the lines shown besides the first (`'Error|[Ee]xpected'`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub keep: Option<String>,
+    /// A regular expression on the stack frame line shown last (`'❯'`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub frame: Option<String>,
+    /// A regular expression a shown frame must not match (`node_modules`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub frame_not: Option<String>,
 }

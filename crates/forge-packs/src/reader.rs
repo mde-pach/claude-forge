@@ -133,9 +133,13 @@ pub struct FieldSpec {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Lookup {
+    /// The list's path from the document's root (`summary.ruleSetUsed.*[]`).
     pub list: String,
+    /// The key of an entry compared with the finding's field (`name`).
     pub by: String,
+    /// The finding's field it must equal (`rule`).
     pub is: String,
+    /// The key of that entry whose value is taken (`comment`).
     pub take: String,
 }
 
@@ -159,8 +163,10 @@ pub struct Severity {
     /// The field holding the level (default `level`; `status`: the run's exit status).
     #[serde(default = "level_field")]
     pub field: String,
+    /// The levels that are errors, failing the check (`[error]`; `*`: any).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub error: Vec<String>,
+    /// The levels that are advice, given at Stop once per turn (`[warn]`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub advice: Vec<String>,
 }
@@ -230,7 +236,9 @@ fn is_true(b: &bool) -> bool {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Cannot {
+    /// Globs on the file's name (`["*.lockb"]`).
     pub names: Vec<String>,
+    /// The note for the person, `{file}` its path.
     pub says: String,
 }
 
@@ -279,10 +287,13 @@ impl FailsOn {
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct FileTest {
+    /// Paths: the test holds when one exists (`[.dependency-cruiser.json]`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub exists: Vec<String>,
+    /// Files whose lines `line` is matched on (`[package.json]`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub files: Vec<String>,
+    /// A regular expression a line of one of `files` must match.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub line: Option<String>,
 }
@@ -292,7 +303,9 @@ pub struct FileTest {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct KeptBlocks {
+    /// The project's config files, the first that exists read (`[.github/actionlint.yaml]`).
     pub files: Vec<String>,
+    /// The top-level keys whose blocks are kept (`[self-hosted-runner]`).
     pub keep: Vec<String>,
 }
 
@@ -305,10 +318,13 @@ pub struct KeptBlocks {
 pub struct Written {
     /// Its file name (some tools read a config by its extension).
     pub file: String,
+    /// Its text; a line holding `{code}` is written once per code the caller gave.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
+    /// A builtin data entry as its text (`hadolint.config`), which a project may replace.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub data: Option<String>,
+    /// The kept blocks of the project's YAML config as its text.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blocks: Option<KeptBlocks>,
 }
@@ -320,6 +336,7 @@ pub struct Written {
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Copies {
+    /// Each text replaced by another of the same length in the copies (`squawk-ignore: squawk-IGNORE`).
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub neutralise: IndexMap<String, String>,
 }
@@ -332,8 +349,10 @@ pub struct Copies {
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct BaseCopy {
+    /// Git pathspecs of the other files copied as they were (none: the changed files alone).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub files: Vec<String>,
+    /// `true`: the whole tree as it was, with the project's installed dependencies.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub tree: bool,
 }
@@ -369,7 +388,9 @@ impl Default for Exits {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct First {
+    /// The operation run first (`migrate`).
     pub op: String,
+    /// The environment note when it fails, `{why}` its last line.
     pub says: String,
 }
 
@@ -378,7 +399,9 @@ pub struct First {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Skip {
+    /// A regular expression on the output (`(terraform|tofu) init`).
     pub pattern: String,
+    /// The note for the person (`{dir}`, `{tool}`).
     pub says: String,
 }
 

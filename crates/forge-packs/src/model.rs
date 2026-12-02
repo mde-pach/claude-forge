@@ -195,8 +195,10 @@ impl<T> OneOrMany<T> {
 #[serde(deny_unknown_fields)]
 pub struct DepSpec {
     pub ecosystem: Ecosystem,
+    /// The package's name in that ecosystem (`sqlalchemy`, `@prisma/client`).
     #[schemars(length(min = 1))]
     pub name: String,
+    /// The version range, in the ecosystem's syntax (`">=2.0"`, `"^15"`); any version when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1))]
     pub version: Option<String>,
@@ -243,6 +245,7 @@ pub struct PackDetect {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ContentMatch {
+    /// The globs naming the files whose lines are searched (`["**/requirements*.txt"]`).
     #[schemars(length(min = 1), inner(length(min = 1)))]
     pub files: Vec<String>,
     /// A regular expression, searched in each line.
@@ -260,6 +263,7 @@ pub struct ToolOff {
     /// The diagnostic, as the adapter's `switch_off.expects` says it is named.
     #[schemars(length(min = 1))]
     pub expects: String,
+    /// Why the framework makes this diagnostic harmful, shown by `forge status`.
     #[schemars(length(min = 1))]
     pub reason: String,
 }
@@ -273,8 +277,10 @@ pub struct ContextItem {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(pattern(r"^[a-z][a-z0-9-]*$"))]
     pub id: Option<String>,
+    /// What the agent reads: a norm of the project, true wherever `when` holds.
     #[schemars(length(min = 1))]
     pub text: String,
+    /// Where the item holds; everywhere the pack is active when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub when: Option<ContextWhen>,
 }
@@ -323,9 +329,11 @@ pub struct CapabilityNeeds {
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CapabilityExamples {
+    /// First prompts that must select the capability (`"Fix this issue in this nextjs project"`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[schemars(inner(length(min = 1)))]
     pub selected: Vec<String>,
+    /// First prompts that must not select it, near misses included.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[schemars(inner(length(min = 1)))]
     pub not_selected: Vec<String>,
@@ -341,6 +349,7 @@ pub const DEFAULT_THRESHOLD: f64 = 0.7;
 #[serde(deny_unknown_fields)]
 #[schemars(title = "capability", extend("$id" = "forge:capability"))]
 pub struct Capability {
+    /// `<pack id>/<file name>` (`typescript/nextjs/web-browser`).
     #[schemars(pattern(r"^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)+$"))]
     pub id: String,
     /// One line, for the agent: what it is and what it is for.
@@ -354,6 +363,7 @@ pub struct Capability {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(range(min = 0.0, max = 1.0))]
     pub threshold: Option<f64>,
+    /// How the agent gets the text: `inject` (in the prompt's context) or `on-demand` (one line, loaded with `claude-forge use`).
     pub deliver: Deliver,
     /// What the agent gets.
     #[schemars(length(min = 1))]
@@ -361,8 +371,10 @@ pub struct Capability {
     /// Exactly a context item's `when` (§5.4): repository facts only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub when: Option<ContextWhen>,
+    /// What it needs to be available (`tools`: Forge's pinned tools it uses).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub needs: Option<CapabilityNeeds>,
+    /// Its tests: prompts the capability engine must select it for, and must not (§20.8).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub examples: Option<CapabilityExamples>,
     // ---- added by the loader
@@ -407,15 +419,19 @@ pub struct Pack {
     /// Path in the pack tree ("typescript/nextjs/react").
     #[schemars(pattern(r"^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)*$"))]
     pub id: String,
+    /// One line saying what the pack is for, shown by `forge status` and the docs.
     #[schemars(length(min = 1))]
     pub description: String,
+    /// `project` (detected in a repository) or `user` (every repository of the person); equal to the parent's.
     pub level: Level,
     /// A user-level pack has none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub detect: Option<PackDetect>,
+    /// Tool diagnostics the pack switches off where it is active, because the framework makes their fix harmful.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1))]
     pub tool_off: Option<Vec<ToolOff>>,
+    /// Packs in other branches it needs, activated with it (`[typescript/react]`); the parent is implied.
     #[serde(default)]
     #[schemars(extend("uniqueItems" = true), inner(pattern(r"^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)*$")))]
     pub requires: Vec<String>,
@@ -496,7 +512,9 @@ pub struct Extension {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Scope {
+    /// The language whose files the rule reads (`python`, `typescript`, `yaml`, or `any`).
     pub language: Language,
+    /// Globs or roles narrowing the files (`["app/**"]`, `["!@python-tests"]`); the language's files when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1), inner(length(min = 1)))]
     pub files: Option<Vec<String>>,
@@ -507,14 +525,18 @@ pub struct Scope {
 #[serde(deny_unknown_fields)]
 #[schemars(title = "rule", extend("$id" = "forge:rule"))]
 pub struct Rule {
+    /// `<pack id>/<file name>` (`python/sqlalchemy/no-legacy-query`).
     #[schemars(pattern(r"^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)+$"))]
     pub id: String,
     /// What the agent reads when the rule fires: the norm and its reason, one line.
     #[schemars(pattern(r"^[^\n\t]+$"))]
     pub description: String,
+    /// The files the rule is about: a language and, optionally, globs or roles.
     pub scope: Scope,
+    /// How the rule is enforced: one or more targets (`tool`, `ast-grep`, `grep`, `guard`, `check`, …), §6.2.
     #[schemars(length(min = 1))]
     pub enforce: Vec<Target>,
+    /// The rule's tests: inputs that must trigger it (`match`) and must not (`no_match`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub examples: Option<Examples>,
     /// The question a reviewer answers for an ask nobody is there for (a guard `ask`, or the
@@ -522,8 +544,10 @@ pub struct Rule {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(pattern(r"^[^\n\t]+$"))]
     pub review: Option<String>,
+    /// A gate: the rule is active only where these dependencies are declared and these facts hold.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub when: Option<When>,
+    /// The rule is kept for old configs but replaced by another, which `forge status` names.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deprecated: Option<Deprecated>,
     /// A condition on the session's recent tool calls (§6.2): the rule's guard and `via: hook`
@@ -587,6 +611,7 @@ pub fn facts_hold<'a, 'v>(
 #[serde(deny_unknown_fields)]
 #[schemars(extend("anyOf" = [{"required": ["deps"]}, {"required": ["facts"]}]))]
 pub struct When {
+    /// Every dependency is declared, in its range (`{ecosystem: npm, name: express, version: ">=5"}`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[schemars(length(min = 1))]
     pub deps: Vec<DepSpec>,
@@ -604,6 +629,7 @@ pub struct When {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Deprecated {
+    /// The id of the rule that replaces it.
     #[schemars(pattern(r"^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)+$"))]
     pub replaced_by: String,
 }
@@ -611,8 +637,10 @@ pub struct Deprecated {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Examples {
+    /// Inputs that must trigger the rule.
     #[serde(default, rename = "match", skip_serializing_if = "Option::is_none")]
     pub match_: Option<Vec<Example>>,
+    /// Inputs that must not trigger it, near misses included.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub no_match: Option<Vec<Example>>,
     /// The dependencies the examples' project declares (each with a version).
@@ -657,8 +685,10 @@ pub enum Example {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct FixtureExample {
+    /// The change: files by path and their text, written on top of `head`.
     #[schemars(extend("minProperties" = 1, "propertyNames" = {"pattern": EXAMPLE_PATH}))]
     pub files: Files,
+    /// Files committed first, the base the change is compared with.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(extend("minProperties" = 1, "propertyNames" = {"pattern": EXAMPLE_PATH}))]
     pub head: Option<Files>,
@@ -668,8 +698,10 @@ pub struct FixtureExample {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CommandExample {
+    /// The Bash command the guard judges (`git push --force`).
     #[schemars(length(min = 1))]
     pub command: String,
+    /// Files present in the directory it runs from, by path (a lock file that sets a fact).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(extend("minProperties" = 1, "propertyNames" = {"pattern": EXAMPLE_PATH}))]
     pub files: Option<Files>,
@@ -678,6 +710,7 @@ pub struct CommandExample {
 /// An `enforce` entry (§6.2), by kind.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "target", rename_all = "kebab-case")]
+#[schemars(transform = describe_target_kind)]
 pub enum Target {
     Tool(ToolTarget),
     AstGrep(AstGrepTarget),
@@ -691,6 +724,27 @@ pub enum Target {
     Immutable(crate::files::ImmutableTarget),
     Forbidden(crate::files::ForbiddenTarget),
     Related(crate::files::RelatedTarget),
+}
+
+/// The schema's `target` key of each kind says what it is.
+fn describe_target_kind(schema: &mut schemars::Schema) {
+    let Some(kinds) = schema.get_mut("oneOf").and_then(Value::as_array_mut) else {
+        return;
+    };
+    for kind in kinds {
+        if let Some(tag) = kind
+            .pointer_mut("/properties/target")
+            .and_then(Value::as_object_mut)
+        {
+            tag.insert(
+                "description".into(),
+                Value::String(
+                    "The target's kind, which decides its other fields and what enforces it."
+                        .into(),
+                ),
+            );
+        }
+    }
 }
 
 impl Target {
@@ -737,8 +791,10 @@ pub struct ToolTarget {
     /// The adapter of the tool audited (§11): one with an `audit` (§16).
     #[schemars(length(min = 1))]
     pub tool: String,
+    /// The diagnostic the tool must report, as its current release names it (a ruff code `S307`, a Biome rule `lint/style/useImportType`, a tsc option).
     #[schemars(length(min = 1))]
     pub expects: String,
+    /// The config to add when the audit finds the diagnostic off (a ruff `[tool.ruff.lint]` table, an ESLint `"rules": {…}` entry).
     #[schemars(length(min = 1))]
     pub snippet: String,
 }
@@ -746,12 +802,15 @@ pub struct ToolTarget {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct AstGrepTarget {
+    /// `forbid`, `no-increase`, `no-decrease` or `advise`: what a match means (§6.2 Modes).
     pub mode: Mode,
     /// ast-grep's own rule object, passed through.
     #[schemars(extend("minProperties" = 1))]
     pub rule: Map<String, Value>,
+    /// ast-grep's `constraints` on metavariables, passed through as written.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub constraints: Option<Map<String, Value>>,
+    /// ast-grep's `utils` (named rules the `rule` can reference), passed through as written.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub utils: Option<Map<String, Value>>,
     /// Code questions on metavariables, answered by the types engine (§15.1); `forbid` and
@@ -769,6 +828,7 @@ pub struct AstGrepTarget {
 #[serde(deny_unknown_fields)]
 pub struct Need {
     pub ecosystem: Ecosystem,
+    /// The package the types engine needs installed to answer (`django-stubs`).
     #[schemars(length(min = 1))]
     pub name: String,
 }
@@ -780,7 +840,13 @@ pub struct Need {
 pub enum WhereCondition {
     Type(OneOrMany<TypeSpec>),
     Declared(OneOrMany<TypeSpec>),
-    Deprecated(#[schemars(extend("const" = true))] bool),
+    Deprecated(
+        #[schemars(
+            extend("const" = true),
+            description = "`true`: the name is a use of a declaration marked `@deprecated` (TypeScript only)."
+        )]
+        bool,
+    ),
     Not(Box<WhereCondition>),
 }
 
@@ -789,10 +855,13 @@ pub enum WhereCondition {
 #[serde(deny_unknown_fields)]
 #[schemars(extend("anyOf" = [{"required": ["package"]}, {"required": ["module"]}]))]
 pub struct TypeSpec {
+    /// The installed package that declares the type (`sqlalchemy`, `@prisma/client`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub package: Option<OneOrMany<String>>,
+    /// The declaring module, matched by whole segments (`sqlalchemy.orm`, `zod/v4`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub module: Option<OneOrMany<String>>,
+    /// The type's declared name, or a list of them (`Session`); any type of the package when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<OneOrMany<String>>,
     /// "match" or "no-match".
@@ -804,6 +873,7 @@ pub struct TypeSpec {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct PermissionTarget {
+    /// `deny` or `ask`.
     pub decision: Decision,
     /// A Claude Code permission rule: `Tool` or `Tool(specifier)`.
     #[schemars(pattern(r"^[A-Za-z]+(\(.+\))?$"))]
@@ -830,10 +900,12 @@ fn is_settings(v: &PermissionVia) -> bool {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct GuardTarget {
+    /// `deny` or `ask`.
     pub decision: Decision,
     /// One simple command shape, or a list of them (any matches).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub command: Option<OneOrMany<CommandMatch>>,
+    /// A built-in check that decides (`ephemeral-exec`, `package-add`, `package-manager`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub check: Option<GuardCheck>,
     /// The fact naming the project's package manager (`python.pm`), for `package-manager`.
@@ -885,18 +957,24 @@ impl Once {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct AfterEdit {
+    /// Paths or globs: an edit that changed one of them triggers it (`[package.json]`).
     #[schemars(length(min = 1), inner(length(min = 1)))]
     pub changed: Vec<String>,
+    /// Files that must all exist at the root (`[pnpm-lock.yaml]`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[schemars(inner(length(min = 1)))]
     pub exists: Vec<String>,
+    /// A manifest: skipped when the edit added a dependency to it (the new-dependency checks come first).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1))]
     pub unless_added: Option<String>,
+    /// The command (argv) that says whether the derived file is in sync; `run` runs when it fails.
     #[schemars(length(min = 1), inner(length(min = 1)))]
     pub check: Vec<String>,
+    /// The command (argv) that brings it back in sync (`[pnpm, install, --lockfile-only]`).
     #[schemars(length(min = 1), inner(length(min = 1)))]
     pub run: Vec<String>,
+    /// What the agent reads when `run` succeeded.
     #[schemars(pattern(r"^[^\n\t]+$"))]
     pub says: String,
 }
@@ -927,6 +1005,7 @@ pub struct History {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CallKind {
+    /// The kind's name, for the counts (`search`, `read`).
     #[schemars(pattern(r"^[a-z][a-z0-9-]*$"))]
     pub kind: String,
     /// This many calls of the kind: the condition holds.
@@ -1040,8 +1119,10 @@ pub struct CommandMatch {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SandboxTarget {
+    /// A dotted key under Claude Code's `sandbox` settings (`network.allowUnixSockets`).
     #[schemars(pattern(r"^[A-Za-z][A-Za-z0-9]*(\.[A-Za-z][A-Za-z0-9]*)*$"))]
     pub path: String,
+    /// The value set there; `{docker-socket}` and other `{name}`s are resolved on the machine.
     pub value: Value,
     /// Only where Claude Code's sandbox runs on this system: its sandbox differs by platform
     /// (macOS filters Unix sockets and local ports by path and port; Linux isolates the
@@ -1054,7 +1135,9 @@ pub struct SandboxTarget {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RuleNote {
+    /// The system the note is for: `macos` or `linux`.
     pub os: SandboxOs,
+    /// What the person reads there.
     #[schemars(pattern(r"^[^\n\t]+$"))]
     pub says: String,
 }
@@ -1083,12 +1166,16 @@ impl SandboxOs {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CheckTarget {
+    /// When it runs: `format`, `lint`, `codegen`, `typecheck`, `migration` or `test`.
     pub stage: Stage,
+    /// The shell command for the whole project (`forge_do ruff lint .`).
     #[schemars(length(min = 1))]
     pub run: String,
+    /// The command for the changed files, at `{files}` (`forge_do ruff lint {files}`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1))]
     pub changed_run: Option<String>,
+    /// Safe fixes applied to `{files}` after an edit, before the lint.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1), pattern(r"\{files\}"))]
     pub fix_run: Option<String>,
@@ -1100,6 +1187,7 @@ pub struct CheckTarget {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1), pattern(r"\{file\}"))]
     pub format_stdin: Option<String>,
+    /// Globs or roles: outside `--all`, the check runs only when a changed file matches one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1), inner(length(min = 1)))]
     pub when_changed: Option<Vec<String>>,
@@ -1107,9 +1195,11 @@ pub struct CheckTarget {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1), inner(length(min = 1)))]
     pub config_files: Option<Vec<String>>,
+    /// `true`: warnings fail the check and are attributed like errors.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(extend("const" = true))]
     pub fail_on_warnings: Option<bool>,
+    /// Seconds (1 to 600) after which the check is stopped and fails saying so.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(range(min = 1, max = 600))]
     pub timeout: Option<u32>,
@@ -1148,11 +1238,13 @@ impl CheckTarget {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct GrepTarget {
+    /// `forbid`, `no-increase`, `no-decrease` or `advise`: what a match means (§6.2 Modes).
     pub mode: Mode,
     /// The pattern; none with `patterns`.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     #[schemars(pattern(r"^[^\t\n]+$"))]
     pub pattern: String,
+    /// `true`: the pattern matches without regard to case.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ignore_case: Option<bool>,
     /// A tab-separated file beside the pack's `pack.yaml` (beside the rule for a rule in
@@ -1192,8 +1284,10 @@ pub struct GrepTarget {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RecordAfter {
+    /// The earlier record's keys, any case (`[COPY]`).
     #[schemars(length(min = 1), inner(length(min = 1)))]
     pub key: Vec<String>,
+    /// A POSIX ERE its body must match.
     #[schemars(pattern(r"^[^\t\n]+$"))]
     pub pattern: String,
 }
@@ -1216,7 +1310,9 @@ pub enum InstallsWhich {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RecordInstalls {
+    /// `any` (every install of the project's dependencies) or `unlocked` (those that do not take the lock as it is).
     pub which: InstallsWhich,
+    /// The finding for each kind of install (`sync`, `requirements`, `option`, `instead`, `packages`).
     #[schemars(length(min = 1))]
     pub says: IndexMap<String, String>,
 }
@@ -1272,12 +1368,16 @@ impl CellTest {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct TableUnless {
+    /// The pattern's group compared (`3`).
     #[schemars(range(min = 1))]
     pub group: usize,
+    /// The table's column whose cells allow the match (`id`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub column: Option<String>,
+    /// The rows whose cells count, by their cells (`{provider: anthropic}`); every row when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rows: Option<IndexMap<String, CellTest>>,
+    /// A regular expression the group may match instead.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1))]
     pub matches: Option<String>,
@@ -1309,15 +1409,20 @@ pub struct RenderedPattern {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[schemars(title = "project", extend("$id" = "forge:project"))]
 pub struct ProjectConfig {
+    /// The Forge version the file is written for, major and minor (`"0.5"`).
     #[schemars(pattern(r"^\d+\.\d+$"))]
     pub forge: String,
+    /// Packs to activate or deactivate beyond what detection finds.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub packs: Option<PackChanges>,
+    /// Rules, capabilities or offers turned off by id, each with its reason.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub disable: Option<Vec<Disable>>,
+    /// File roles changed for this project, by role name (`migrations: {set: ["db/migrations/**"]}`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(extend("propertyNames" = {"pattern": "^[a-z][a-z0-9-]*$"}))]
     pub files: Option<IndexMap<String, RoleChange>>,
+    /// Findings accepted on purpose, any rule's (§10.5).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub accept: Option<Vec<Accept>>,
     /// The packs' sections, by name.
@@ -1336,9 +1441,11 @@ impl ProjectConfig {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct PackChanges {
+    /// Packs activated with their ancestors, detected or not (`[python/django]`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(inner(pattern(r"^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)*$")))]
     pub add: Option<Vec<String>>,
+    /// Packs deactivated with their whole subtree and every pack that requires them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(inner(pattern(r"^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)*$")))]
     pub remove: Option<Vec<String>>,
@@ -1347,8 +1454,10 @@ pub struct PackChanges {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Disable {
+    /// The id of a rule, capability or offer (`python/no-print`).
     #[schemars(pattern(r"^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)+$"))]
     pub id: String,
+    /// Why the project turns it off.
     #[schemars(length(min = 1))]
     pub reason: String,
 }
@@ -1357,9 +1466,11 @@ pub struct Disable {
 #[serde(deny_unknown_fields)]
 #[schemars(extend("minProperties" = 1))]
 pub struct RoleChange {
+    /// Globs added to the role's effective patterns.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1), inner(length(min = 1)))]
     pub add: Option<Vec<String>>,
+    /// Globs that replace the role's patterns entirely.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1), inner(length(min = 1)))]
     pub set: Option<Vec<String>>,
@@ -1372,15 +1483,18 @@ pub struct RoleChange {
 /// (as the agent reads it, or its message without `path:line`). At least one of `file` and
 /// `change`; one left out matches any.
 pub struct Accept {
+    /// The id of the rule whose finding is accepted.
     #[schemars(pattern(r"^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)+$"))]
     pub rule: String,
     /// A glob (§6.1) on the finding's repository-relative path.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1), pattern(r"^[^\n]+$"))]
     pub file: Option<String>,
+    /// The finding's text as the agent reads it, with or without its `path:line`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(pattern(r"^[^\n]+$"))]
     pub change: Option<String>,
+    /// Why the finding is accepted.
     #[schemars(length(min = 1))]
     pub reason: String,
 }
@@ -1501,10 +1615,13 @@ pub struct RoleEach {
     #[schemars(length(min = 1))]
     pub matches: Option<String>,
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    /// Named values read from each file: `{name}` in a pattern.
     pub values: IndexMap<String, RoleValue>,
+    /// A file gives patterns only when one of these values was read non-empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[schemars(inner(length(min = 1)))]
     pub when: Vec<String>,
+    /// Pattern templates for each file, `{dir}` its directory and `{value}` its values.
     #[schemars(length(min = 1), inner(length(min = 1)))]
     pub patterns: Vec<String>,
 }
@@ -1557,13 +1674,17 @@ pub struct RoleSource {
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RoleNearest {
+    /// The manifest's file name (`package.json`).
     #[schemars(length(min = 1))]
     pub file: String,
+    /// Directories never searched for it (`[node_modules]`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[schemars(inner(length(min = 1)))]
     pub skip: Vec<String>,
+    /// The JSON key read in each manifest (`type`).
     #[schemars(length(min = 1))]
     pub json: String,
+    /// The value that selects its directory (`module`).
     pub equals: String,
 }
 
@@ -1588,6 +1709,7 @@ pub struct RoleValue {
     /// A list: an array's strings, or a string split (whitespace unless `split` says).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub list: bool,
+    /// How a string is split into a list, when not on whitespace.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub split: Option<RoleSplit>,
     /// Items are trimmed; blank ones are dropped.
@@ -1644,18 +1766,24 @@ pub struct RoleValue {
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RoleSplit {
+    /// The separator (`","`); `whitespace` is any run of whitespace.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1))]
     pub sep: Option<String>,
+    /// A key of the source whose value picks the separator from `map`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1))]
     pub by: Option<String>,
+    /// The separator for each value of the `by` key.
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub map: IndexMap<String, String>,
+    /// The separator when the `by` key's value is not in `map`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub other: Option<String>,
+    /// The separator when the `by` key is absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub default: Option<String>,
+    /// Split this way only for these source files (`[flyway.conf]`); others split on whitespace.
     #[serde(default, rename = "in", skip_serializing_if = "Vec::is_empty")]
     pub in_: Vec<String>,
 }

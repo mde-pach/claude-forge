@@ -3,13 +3,15 @@
   "additionalProperties": false,
   "properties": {
     "tool": {
-      "type": "string"
+      "type": "string",
+      "description": "The tool's name, equal to the file's (`ruff`)."
     },
     "pinned": {
       "type": [
         "string",
         "null"
       ],
+      "description": "Forge's pinned release (`\"0.0.86\"`), run from Forge's tool cache; never asked of the binary.",
       "default": null
     },
     "fallback": {
@@ -37,7 +39,8 @@
       "default": ""
     },
     "runner": {
-      "$ref": "#/$defs/Runner"
+      "$ref": "#/$defs/Runner",
+      "description": "Where the tool comes from: `project` (the default), `path` or `pinned`."
     },
     "environment": {
       "anyOf": [
@@ -68,7 +71,8 @@
       "default": []
     },
     "named": {
-      "$ref": "#/$defs/Named"
+      "$ref": "#/$defs/Named",
+      "description": "How a check command names it: `word` (the default), `command` or `forge-do`."
     },
     "run_by": {
       "type": "array",
@@ -87,7 +91,8 @@
       "default": null
     },
     "present": {
-      "$ref": "#/$defs/Present"
+      "$ref": "#/$defs/Present",
+      "description": "`found` (the default) or `covered`: it counts as installed only when a range covers its version."
     },
     "pick": {
       "type": "array",
@@ -101,6 +106,7 @@
         "string",
         "null"
       ],
+      "description": "The arguments that print its version (default `--version`; `\"version --client\"`).",
       "default": null
     },
     "plugin": {
@@ -113,6 +119,7 @@
         "string",
         "null"
       ],
+      "description": "A regular expression recognising a check command that runs the tool itself, when not just its name (bun's package-manager commands).",
       "default": null
     },
     "usage": {
@@ -141,7 +148,8 @@
         {
           "type": "null"
         }
-      ]
+      ],
+      "description": "The history of the rule codes Forge's rules expect, and the operation listing the release's rules."
     },
     "engine": {
       "anyOf": [
@@ -151,7 +159,8 @@
         {
           "type": "null"
         }
-      ]
+      ],
+      "description": "The operations the running types engine settles for a change, without starting the tool (§15.8)."
     },
     "config": {
       "anyOf": [
@@ -161,7 +170,8 @@
         {
           "type": "null"
         }
-      ]
+      ],
+      "description": "Where a project configures the tool, in the tool's order."
     },
     "own_config": {
       "anyOf": [
@@ -171,7 +181,8 @@
         {
           "type": "null"
         }
-      ]
+      ],
+      "description": "What Forge's runs pass, from the active tool targets, where the project does not configure the tool (§11.2)."
     },
     "switch_off": {
       "anyOf": [
@@ -192,7 +203,8 @@
         {
           "type": "null"
         }
-      ]
+      ],
+      "description": "How a `tool` target is audited (§11); only a tool with one can be a `tool` target's."
     },
     "types_engine": {
       "anyOf": [
@@ -352,6 +364,7 @@
       "properties": {
         "tool": {
           "type": "string",
+          "description": "The tool that drives the check instead (`tofu`).",
           "minLength": 1
         },
         "files": {
@@ -359,6 +372,7 @@
           "items": {
             "type": "string"
           },
+          "description": "Git pathspecs: the repository has a file they match (`[\"*.tofu\"]`).",
           "default": []
         },
         "contains": {
@@ -366,6 +380,7 @@
             "string",
             "null"
           ],
+          "description": "With `files`: one of those files holds this text (`registry.opentofu.org/`).",
           "minLength": 1,
           "default": null
         },
@@ -374,6 +389,7 @@
             "string",
             "null"
           ],
+          "description": "This tool is not on `PATH` (`kustomize`).",
           "minLength": 1,
           "default": null
         }
@@ -392,7 +408,8 @@
           "items": {
             "type": "integer",
             "format": "int32"
-          }
+          },
+          "description": "The exit statuses of a usage error (`[2]`)."
         },
         "pattern": {
           "type": "string",
@@ -409,17 +426,20 @@
       "additionalProperties": false,
       "properties": {
         "from": {
-          "type": "string"
+          "type": "string",
+          "description": "The first release of the range, inclusive (`\"0.2.0\"`)."
         },
         "to": {
           "type": [
             "string",
             "null"
           ],
+          "description": "The first release after it, exclusive; the last range is open.",
           "default": null
         },
         "source": {
-          "type": "string"
+          "type": "string",
+          "description": "The changelog entry or release notes that make this a range."
         },
         "ops": {
           "type": "object",
@@ -428,7 +448,8 @@
               "string",
               "null"
             ]
-          }
+          },
+          "description": "Each operation's arguments after the tool's name, or `null`: this range cannot (`lint: \"check --output-format concise\"`)."
         }
       },
       "required": [
@@ -453,7 +474,8 @@
           "type": "object",
           "additionalProperties": {
             "$ref": "#/$defs/CodeHistory"
-          }
+          },
+          "description": "The history of each code Forge's rules expect, by its current code."
         }
       },
       "required": [
@@ -465,19 +487,22 @@
       "additionalProperties": false,
       "properties": {
         "since": {
-          "type": "string"
+          "type": "string",
+          "description": "The release the code is stable from; an older project tool cannot enforce it."
         },
         "codes": {
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The codes the same rule had, the current one first (`[TC004, TCH004]`)."
         },
         "names": {
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The names the same rule had (`[runtime-import-in-type-checking-block]`)."
         }
       },
       "required": [
@@ -498,7 +523,8 @@
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The operations the engine settles (`[typecheck]`)."
         },
         "files": {
           "type": "array",
@@ -557,6 +583,7 @@
       "properties": {
         "file": {
           "type": "string",
+          "description": "The file's name (`ruff.toml`, `pyproject.toml`).",
           "minLength": 1
         },
         "section": {
@@ -564,6 +591,7 @@
             "string",
             "null"
           ],
+          "description": "The INI section holding the settings (`pytest`, `tool:pytest`).",
           "minLength": 1,
           "default": null
         },
@@ -572,15 +600,18 @@
             "string",
             "null"
           ],
+          "description": "The dotted TOML table holding the settings (`tool.ruff`).",
           "minLength": 1,
           "default": null
         },
         "always": {
           "type": "boolean",
+          "description": "`true`: the file is the tool's config whether or not it has the section or table.",
           "default": false
         },
         "ends_search": {
           "type": "boolean",
+          "description": "`true`: the file found without its table ends the search upward.",
           "default": false
         }
       },
@@ -594,10 +625,12 @@
       "additionalProperties": false,
       "properties": {
         "from": {
-          "$ref": "#/$defs/OwnConfigFrom"
+          "$ref": "#/$defs/OwnConfigFrom",
+          "description": "`expects` (each expected code, one setting each) or `snippets` (the snippets merged, one setting per table)."
         },
         "arg": {
-          "type": "string"
+          "type": "string",
+          "description": "The option each setting follows (`--config`, `--error`)."
         },
         "table": {
           "type": [
@@ -615,7 +648,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "For `snippets`: the key the codes go in and the codes it starts with."
         },
         "ops": {
           "type": [
@@ -685,6 +719,7 @@
           "items": {
             "type": "string"
           },
+          "description": "The init templates the diagnostic is written off in (`[biome.json, biome.jsonc]`).",
           "minItems": 1
         },
         "path": {
@@ -692,9 +727,12 @@
           "items": {
             "type": "string"
           },
+          "description": "The key path, `{1}`, `{2}` … the name's parts (`[linter, rules, \"{2}\", \"{3}\"]`).",
           "minItems": 1
         },
-        "value": true
+        "value": {
+          "description": "The value written there (`\"off\"`)."
+        }
       },
       "required": [
         "expects",
@@ -709,20 +747,24 @@
       "additionalProperties": false,
       "properties": {
         "op": {
-          "type": "string"
+          "type": "string",
+          "description": "The operation run on each example (`lint-json-stdin`)."
         },
         "example": {
-          "$ref": "#/$defs/AuditExample"
+          "$ref": "#/$defs/AuditExample",
+          "description": "How the example is handed to the tool: `stdin`, `file`, `files` or `config: {file, text}`."
         },
         "report": {
-          "$ref": "#/$defs/AuditRead"
+          "$ref": "#/$defs/AuditRead",
+          "description": "How the tool's output is read into diagnostics."
         },
         "unsatisfied": {
           "type": "string",
           "description": "Why a rule is not enforced when the project's config does not report its code."
         },
         "places": {
-          "$ref": "#/$defs/AuditPlaces"
+          "$ref": "#/$defs/AuditPlaces",
+          "description": "Where the tool applies: the directories whose config is audited."
         }
       },
       "required": [
@@ -773,10 +815,12 @@
       "properties": {
         "file": {
           "type": "string",
+          "description": "The config's file name, `{stem}` a name of the example's own (`tsconfig.{stem}.json`).",
           "minLength": 1
         },
         "text": {
-          "type": "string"
+          "type": "string",
+          "description": "The config's text, `{file}` the example's path relative to it."
         }
       },
       "required": [
@@ -791,6 +835,7 @@
       "properties": {
         "format": {
           "$ref": "#/$defs/ReaderFormat",
+          "description": "`lines` (the default) or `json`.",
           "default": "lines"
         },
         "json": {
@@ -802,6 +847,7 @@
               "type": "null"
             }
           ],
+          "description": "With `format: json`: where the diagnostics are and their fields (`code`, `level`).",
           "default": null
         },
         "read": {
@@ -809,6 +855,7 @@
           "items": {
             "$ref": "#/$defs/LinePattern"
           },
+          "description": "Line patterns whose groups give each diagnostic's `code` and `level`.",
           "default": []
         },
         "severity": {
@@ -820,6 +867,7 @@
               "type": "null"
             }
           ],
+          "description": "Which levels are errors and which warnings.",
           "default": null
         },
         "skips": {
@@ -942,16 +990,20 @@
       "additionalProperties": false,
       "properties": {
         "list": {
-          "type": "string"
+          "type": "string",
+          "description": "The list's path from the document's root (`summary.ruleSetUsed.*[]`)."
         },
         "by": {
-          "type": "string"
+          "type": "string",
+          "description": "The key of an entry compared with the finding's field (`name`)."
         },
         "is": {
-          "type": "string"
+          "type": "string",
+          "description": "The finding's field it must equal (`rule`)."
         },
         "take": {
-          "type": "string"
+          "type": "string",
+          "description": "The key of that entry whose value is taken (`comment`)."
         }
       },
       "required": [
@@ -1030,13 +1082,15 @@
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The levels that are errors, failing the check (`[error]`; `*`: any)."
         },
         "advice": {
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The levels that are advice, given at Stop once per turn (`[warn]`)."
         }
       },
       "description": "What a finding's level makes of it: an error (it fails the check) or advice (given at Stop,\nonce per turn, when nothing fails). A finding of another level is not one; `*` is any level."
@@ -1046,13 +1100,16 @@
       "additionalProperties": false,
       "properties": {
         "on": {
-          "type": "string"
+          "type": "string",
+          "description": "The text the pattern is matched on, from the diagnostic's fields (`\"{fatal}\"`)."
         },
         "pattern": {
-          "type": "string"
+          "type": "string",
+          "description": "A regular expression on that text."
         },
         "says": {
-          "type": "string"
+          "type": "string",
+          "description": "The note the skipped audit gives (`{tool}`, `{message}`)."
         }
       },
       "required": [
@@ -1070,6 +1127,7 @@
           "items": {
             "type": "string"
           },
+          "description": "The tool's config files: a directory holding one is a place (`[ruff.toml, pyproject.toml]`).",
           "default": []
         },
         "sources": {
@@ -1080,13 +1138,15 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Source files that make a place without a packaging file."
         },
         "deps": {
           "type": "object",
           "additionalProperties": {
             "type": "string"
           },
+          "description": "A directory declaring the tool's package is a place (`{pypi: ruff}`).",
           "default": {}
         }
       },
@@ -1100,13 +1160,15 @@
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Globs of the source files (`[\"**/*.py\"]`)."
         },
         "without": {
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Packaging files: a directory with one of them is placed by it, not by its sources."
         }
       },
       "required": [
@@ -1203,7 +1265,8 @@
           "description": "The ecosystem id (`npm`)."
         },
         "name": {
-          "type": "string"
+          "type": "string",
+          "description": "The package's name (`typescript`)."
         },
         "missing": {
           "type": "string",
@@ -1259,7 +1322,8 @@
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The arguments after what it runs (`[server]`, `[--lsp, --stdio]`)."
         },
         "protocol": {
           "type": "string",
@@ -1309,7 +1373,8 @@
             "null"
           ],
           "format": "uint32",
-          "minimum": 0
+          "minimum": 0,
+          "description": "The least major version served (`7`)."
         },
         "max": {
           "type": [
@@ -1317,7 +1382,8 @@
             "null"
           ],
           "format": "uint32",
-          "minimum": 0
+          "minimum": 0,
+          "description": "The greatest major version served (`6`)."
         }
       },
       "description": "A range of major versions."
@@ -1332,19 +1398,22 @@
           "type": "object",
           "properties": {
             "native": {
-              "type": "string"
+              "type": "string",
+              "description": "The executable's path, `{platform}` and `{arch}` this machine's (`@typescript/typescript-{platform}-{arch}/lib/tsc`)."
             },
             "platforms": {
               "type": "object",
               "additionalProperties": {
                 "type": "string"
-              }
+              },
+              "description": "The name `{platform}` takes for each Rust OS name (`macos: darwin`)."
             },
             "arches": {
               "type": "object",
               "additionalProperties": {
                 "type": "string"
-              }
+              },
+              "description": "The name `{arch}` takes for each Rust architecture name (`aarch64: arm64`)."
             }
           },
           "required": [
@@ -1356,7 +1425,8 @@
           "type": "object",
           "properties": {
             "script": {
-              "type": "string"
+              "type": "string",
+              "description": "The script's path in the package (`lib/tsserver.js`)."
             }
           },
           "required": [
@@ -1417,7 +1487,8 @@
           "type": "object",
           "properties": {
             "text": {
-              "type": "string"
+              "type": "string",
+              "description": "The file's text, a template (`{requirements}`)."
             }
           },
           "required": [
@@ -1427,7 +1498,9 @@
         {
           "type": "object",
           "properties": {
-            "json": true
+            "json": {
+              "description": "The file's JSON value, written pretty (`\"{dependencies}\"`, `\"{types}\"` filled)."
+            }
           },
           "required": [
             "json"
@@ -1446,7 +1519,8 @@
             "items": {
               "type": "string"
             }
-          }
+          },
+          "description": "Facts of the repository root and their values (`{python.pm: [uv, pyproject, none]}`)."
         }
       },
       "required": [
@@ -1812,7 +1886,8 @@
       "additionalProperties": false,
       "properties": {
         "path": {
-          "type": "string"
+          "type": "string",
+          "description": "The path, `{name}` the command's name (`node_modules/.bin/{name}`)."
         },
         "executable": {
           "type": "boolean",
@@ -1829,13 +1904,16 @@
       "additionalProperties": false,
       "properties": {
         "name": {
-          "type": "string"
+          "type": "string",
+          "description": "The package for a bare name (`create-{name}`)."
         },
         "scope": {
-          "type": "string"
+          "type": "string",
+          "description": "The package for a scope alone (`@{scope}/create`)."
         },
         "scoped": {
-          "type": "string"
+          "type": "string",
+          "description": "The package for a scoped name (`@{scope}/create-{name}`)."
         }
       },
       "required": [
@@ -1902,13 +1980,15 @@
       "additionalProperties": false,
       "properties": {
         "does": {
-          "$ref": "#/$defs/Does"
+          "$ref": "#/$defs/Does",
+          "description": "What the command alone does (`sync`: it installs the project's dependencies)."
         },
         "options": {
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The only options it may have and still count (`[--immutable]`)."
         }
       },
       "required": [
@@ -1921,7 +2001,8 @@
       "additionalProperties": false,
       "properties": {
         "fact": {
-          "type": "string"
+          "type": "string",
+          "description": "The fact naming the project's package manager (`python.pm`)."
         },
         "values": {
           "type": "array",
@@ -1975,16 +2056,19 @@
       "additionalProperties": false,
       "properties": {
         "fact": {
-          "type": "string"
+          "type": "string",
+          "description": "The fact naming how the project declares dependencies (`python.pm`)."
         },
         "values": {
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The fact's values meaning this way (`[pyproject]`)."
         },
         "reason": {
-          "type": "string"
+          "type": "string",
+          "description": "The reason of a refusal: where to declare the package instead."
         },
         "detail": {
           "type": "string",
@@ -2374,19 +2458,22 @@
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Paths: the test holds when one exists (`[.dependency-cruiser.json]`)."
         },
         "files": {
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Files whose lines `line` is matched on (`[package.json]`)."
         },
         "line": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "A regular expression a line of one of `files` must match."
         }
       },
       "description": "A file test: one of `exists` is in the repository, or a line of one of `files` matches\n`line` (a regular expression)."
@@ -2419,7 +2506,8 @@
           "type": "object",
           "additionalProperties": {
             "type": "string"
-          }
+          },
+          "description": "Each text replaced by another of the same length in the copies (`squawk-ignore: squawk-IGNORE`)."
         }
       },
       "description": "The run reads copies of its files, made in a directory of Forge's, from which it runs (the\nwords need not name the files: the tool may read its working directory): the project's\ninline suppressions are made plain text first (`neutralise`: each text replaced by another of\nthe same length)."
@@ -2432,10 +2520,12 @@
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Git pathspecs of the other files copied as they were (none: the changed files alone)."
         },
         "tree": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "`true`: the whole tree as it was, with the project's installed dependencies."
         }
       },
       "description": "The base copy of the repository (`{base}`): the change's files as they were before it, and\nthe others matching `files` (git pathspecs); with `tree`, the whole tree as it was, with the\nproject's installed dependencies (§10.1's base tree). A reader whose words name `{base}`\nruns only on a change (never with `--all`), and a per-file run is skipped for a file the\nbase did not have."
@@ -2448,10 +2538,12 @@
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Globs on the file's name (`[\"*.lockb\"]`)."
         },
         "says": {
-          "type": "string"
+          "type": "string",
+          "description": "The note for the person, `{file}` its path."
         }
       },
       "required": [
@@ -2472,13 +2564,15 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "Its text; a line holding `{code}` is written once per code the caller gave."
         },
         "data": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "A builtin data entry as its text (`hadolint.config`), which a project may replace."
         },
         "blocks": {
           "anyOf": [
@@ -2488,7 +2582,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "The kept blocks of the project's YAML config as its text."
         }
       },
       "required": [
@@ -2504,13 +2599,15 @@
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The project's config files, the first that exists read (`[.github/actionlint.yaml]`)."
         },
         "keep": {
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The top-level keys whose blocks are kept (`[self-hosted-runner]`)."
         }
       },
       "required": [
@@ -2535,10 +2632,12 @@
       "additionalProperties": false,
       "properties": {
         "op": {
-          "type": "string"
+          "type": "string",
+          "description": "The operation run first (`migrate`)."
         },
         "says": {
-          "type": "string"
+          "type": "string",
+          "description": "The environment note when it fails, `{why}` its last line."
         }
       },
       "required": [
@@ -2578,10 +2677,12 @@
       "additionalProperties": false,
       "properties": {
         "pattern": {
-          "type": "string"
+          "type": "string",
+          "description": "A regular expression on the output (`(terraform|tofu) init`)."
         },
         "says": {
-          "type": "string"
+          "type": "string",
+          "description": "The note for the person (`{dir}`, `{tool}`)."
         }
       },
       "required": [
@@ -2746,6 +2847,7 @@
       "properties": {
         "pattern": {
           "type": "string",
+          "description": "A regular expression on the line (`'^ *FAIL  '`).",
           "minLength": 1
         },
         "section": {
@@ -2783,36 +2885,42 @@
       "additionalProperties": false,
       "properties": {
         "until": {
-          "type": "string"
+          "type": "string",
+          "description": "A regular expression on the line that ends the block (`'⎯'`)."
         },
         "skip": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "A regular expression on lines passed over (source excerpts, blank lines)."
         },
         "lines": {
           "type": "integer",
           "format": "uint",
-          "minimum": 1
+          "minimum": 1,
+          "description": "At most this many lines shown."
         },
         "keep": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "A regular expression on the lines shown besides the first (`'Error|[Ee]xpected'`)."
         },
         "frame": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "A regular expression on the stack frame line shown last (`'❯'`)."
         },
         "frame_not": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "A regular expression a shown frame must not match (`node_modules`)."
         }
       },
       "required": [
@@ -2827,6 +2935,7 @@
       "properties": {
         "pattern": {
           "type": "string",
+          "description": "A regular expression with a group `module` (ty's `Cannot resolve imported module`).",
           "minLength": 1
         },
         "ecosystem": {
@@ -2853,14 +2962,17 @@
       "properties": {
         "start": {
           "type": "string",
+          "description": "The line the summary starts at (`'^Fixed (.* )?error'`).",
           "minLength": 1
         },
         "file": {
           "type": "string",
+          "description": "A line naming a file, group `path` (`'^- (?P<path>.*):$'`).",
           "minLength": 1
         },
         "code": {
           "type": "string",
+          "description": "A line naming a code fixed in that file, group `code`.",
           "minLength": 1
         }
       },
@@ -3026,6 +3138,7 @@
           "additionalProperties": {
             "type": "string"
           },
+          "description": "Environment variables set for it (`UV_TOOL_DIR: \"{dir}/env\"`).",
           "default": {}
         },
         "unset": {
@@ -3083,10 +3196,12 @@
       "additionalProperties": false,
       "properties": {
         "file": {
-          "type": "string"
+          "type": "string",
+          "description": "Its file name (`package.json`)."
         },
         "text": {
-          "type": "string"
+          "type": "string",
+          "description": "Its text, a template."
         }
       },
       "required": [
@@ -3099,10 +3214,12 @@
       "additionalProperties": false,
       "properties": {
         "name": {
-          "type": "string"
+          "type": "string",
+          "description": "The runtime's name (`python`)."
         },
         "version": {
-          "type": "string"
+          "type": "string",
+          "description": "Its version (`\"3.12\"`)."
         }
       },
       "required": [
@@ -3265,7 +3382,8 @@
           "description": "The ecosystem id (`npm`)."
         },
         "package": {
-          "type": "string"
+          "type": "string",
+          "description": "The package whose version is read (`typescript`)."
         },
         "min": {
           "type": [
@@ -3273,7 +3391,8 @@
             "null"
           ],
           "format": "uint32",
-          "minimum": 0
+          "minimum": 0,
+          "description": "The least major version (`7`)."
         },
         "max": {
           "type": [
@@ -3281,7 +3400,8 @@
             "null"
           ],
           "format": "uint32",
-          "minimum": 0
+          "minimum": 0,
+          "description": "The greatest major version (`6`)."
         },
         "absent": {
           "type": "boolean",
@@ -3307,7 +3427,8 @@
               "type": "array",
               "items": {
                 "type": "string"
-              }
+              },
+              "description": "Forge's pinned tools installed for the hub (`[ty]`)."
             }
           },
           "required": [
@@ -3396,7 +3517,8 @@
       "additionalProperties": false,
       "properties": {
         "file": {
-          "type": "string"
+          "type": "string",
+          "description": "The settings file in the home (`serena_config.yml`)."
         },
         "key": {
           "type": "string",
@@ -3472,10 +3594,12 @@
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The tools refused (`[execute_shell_command]`)."
         },
         "says": {
-          "type": "string"
+          "type": "string",
+          "description": "What the agent reads instead (`Run commands with Bash in this project.`)."
         }
       },
       "required": [
@@ -3506,6 +3630,7 @@
           "type": "object",
           "properties": {
             "replace": {
+              "description": "The arguments holding the text replaced, its replacement, and how it matches.",
               "$ref": "#/$defs/Replace"
             }
           },
@@ -3519,6 +3644,7 @@
           "type": "object",
           "properties": {
             "write": {
+              "description": "The argument holding the file's whole text (`content`).",
               "type": "string"
             }
           },
@@ -3532,6 +3658,7 @@
           "type": "object",
           "properties": {
             "body": {
+              "description": "The arguments naming the symbol and holding its new body.",
               "$ref": "#/$defs/Body"
             }
           },
@@ -3699,7 +3826,8 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "A repository file, a `*` matching one directory (`node_modules/typescript/lib/tsserver.js`)."
         },
         "version": {
           "anyOf": [
@@ -3709,25 +3837,29 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "With `project`: only when the project's version of a package is in this range."
         },
         "tool": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "Forge's pinned tool: its executable, or with `file` a file of its install directory."
         },
         "file": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "With `tool`: a file of the tool's install directory."
         },
         "program": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "A program found on the PATH (`node`)."
         }
       },
       "description": "Where a path may be: a file of the repository (a `*` matches one directory) when the\nproject's version of a package holds; Forge's pinned tool (its executable, or a file of its\ninstall directory); a program on the PATH."

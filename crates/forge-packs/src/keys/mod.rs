@@ -86,10 +86,13 @@ impl KeysTarget {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct KeysFile {
+    /// A repository-relative glob or path (`pnpm-workspace.yaml`, `**/pyproject.toml`).
     #[schemars(length(min = 1))]
     pub file: String,
+    /// The file's format, when its name does not say it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub format: Option<KeysFormat>,
+    /// The dotted table holding the settings (`tool.uv`); an INI file's section.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1))]
     pub table: Option<String>,
@@ -219,8 +222,10 @@ impl DurationUnit {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct KeysSetup {
+    /// The offer's id (`python/uv/setup`).
     #[schemars(length(min = 1))]
     pub offer: String,
+    /// The step's `id` in that offer.
     #[schemars(length(min = 1))]
     pub step: String,
 }
@@ -229,10 +234,13 @@ pub struct KeysSetup {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct KeyRef {
+    /// The other file, a repository-relative path (`package.json`).
     #[schemars(length(min = 1))]
     pub file: String,
+    /// Its format, when its name does not say it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub format: Option<KeysFormat>,
+    /// The key path, or several, read there (`engines.node`).
     pub key: OneOrMany<String>,
 }
 
@@ -242,14 +250,19 @@ pub struct KeyRef {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct KeySet {
+    /// The file the names are read from (`pnpm-workspace.yaml`).
     #[schemars(length(min = 1))]
     pub file: String,
+    /// Its format, when its name does not say it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub format: Option<KeysFormat>,
+    /// `true`: the file is read in each workspace package, `file` relative to it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub workspaces: bool,
+    /// A file whose key has one of these entries gives no names (`catalogMode: strict`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unless: Option<KeyIf>,
+    /// The paths giving the names, each with what `{set}` says for them.
     #[schemars(length(min = 1))]
     pub keys: Vec<KeySetKey>,
 }
@@ -260,8 +273,10 @@ pub struct KeySet {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct KeySetKey {
+    /// A key path; one ending in a wildcard gives the names it matches (`catalog.*`).
     #[schemars(length(min = 1))]
     pub key: String,
+    /// What `{set}` says for these names (`"catalog:{1}"`).
     #[serde(rename = "as")]
     pub as_: String,
 }
@@ -270,8 +285,10 @@ pub struct KeySetKey {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct KeyIf {
+    /// The key path read (`catalogMode`).
     #[schemars(length(min = 1))]
     pub key: String,
+    /// The entries, one of which it must include (`[strict]`).
     #[schemars(length(min = 1))]
     pub any: Vec<String>,
 }

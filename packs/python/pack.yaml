@@ -27,10 +27,11 @@ context:
 # without typing (§15.2).
 settings:
   python:
+    description: "The python pack's settings."
     properties:
       untyped-packages:
         type: string
-        description: '"any" or "source".'
+        description: 'How the types engine takes installed packages without typing: "any" (as Any, the default) or "source" (inferred from their source).'
         enum: [any, source]
 extensions:
   - name: condor

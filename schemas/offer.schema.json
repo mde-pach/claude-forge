@@ -4,6 +4,7 @@
   "properties": {
     "id": {
       "type": "string",
+      "description": "`<pack id>/<file name>` (`python/uv/setup`).",
       "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)+$"
     },
     "name": {
@@ -165,6 +166,7 @@
         },
         "name": {
           "type": "string",
+          "description": "The package's name in that ecosystem.",
           "minLength": 1
         }
       },
@@ -184,10 +186,12 @@
       "properties": {
         "name": {
           "type": "string",
+          "description": "The package manager pinned (`pnpm`, from `package.json`'s `packageManager`).",
           "minLength": 1
         },
         "version": {
-          "type": "string"
+          "type": "string",
+          "description": "The range the pinned version must be in (`\">=10\"`); any version when absent."
         }
       },
       "required": [
@@ -199,13 +203,16 @@
       "additionalProperties": false,
       "properties": {
         "ask": {
-          "type": "string"
+          "type": "string",
+          "description": "The question asked, with `{what}` and `{why}`."
         },
         "incomplete": {
-          "type": "string"
+          "type": "string",
+          "description": "What is said when it cannot be asked (no terminal, no `--yes`)."
         },
         "done": {
-          "type": "string"
+          "type": "string",
+          "description": "What is said once accepted, with `{done}` (what the steps did)."
         }
       },
       "description": "The standard texts' replacements: `ask` (the question, `{what}`, `{why}`), `incomplete`\n(without a terminal and without `--yes`), `done` (accepted: `{done}`, what the steps did)."
@@ -292,7 +299,8 @@
       "additionalProperties": false,
       "properties": {
         "file": {
-          "type": "string"
+          "type": "string",
+          "description": "The TOML file (`pyproject.toml`)."
         },
         "table": {
           "type": "string",
@@ -302,7 +310,8 @@
           "type": "object",
           "additionalProperties": {
             "type": "string"
-          }
+          },
+          "description": "Each key and its value as TOML text (`exclude-newer: '\"7 days\"'`)."
         }
       },
       "required": [
@@ -317,10 +326,12 @@
       "additionalProperties": false,
       "properties": {
         "file": {
-          "type": "string"
+          "type": "string",
+          "description": "The JSON file (`package.json`)."
         },
         "key": {
-          "type": "string"
+          "type": "string",
+          "description": "The top-level key inserted."
         },
         "value": {
           "type": "string",
@@ -330,7 +341,8 @@
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Other top-level keys: a file that has one of them gets nothing."
         }
       },
       "required": [
@@ -349,22 +361,27 @@
           "description": "The file; or, with `per`, each file of a role's."
         },
         "per": {
+          "description": "Each file of a role, and the file it reads, in place of `file`.",
           "$ref": "#/$defs/PerRole"
         },
         "header": {
-          "type": "string"
+          "type": "string",
+          "description": "A line written before the appended lines (a comment naming why)."
         },
         "skip": {
-          "type": "string"
+          "type": "string",
+          "description": "A regular expression: a file whose text matches it gets nothing."
         },
         "patterns": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "`true`: the lines are ignore-file patterns, so `/x` and `**/x` count as `x`."
         },
         "groups": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/LineGroup"
           },
+          "description": "The lines to add, in groups, each with its own `unless`.",
           "minItems": 1
         }
       },
@@ -378,16 +395,19 @@
       "additionalProperties": false,
       "properties": {
         "role": {
-          "type": "string"
+          "type": "string",
+          "description": "The role whose files are visited (`dockerfile`)."
         },
         "first": {
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Candidate files, the first existing is edited (`{dir}.dockerignore`, `{path}.dockerignore`)."
         },
         "otherwise": {
-          "type": "string"
+          "type": "string",
+          "description": "The file created when none of `first` exists."
         }
       },
       "required": [
@@ -406,6 +426,7 @@
           "items": {
             "type": "string"
           },
+          "description": "The lines the file must have.",
           "minItems": 1
         },
         "unless": {
@@ -422,16 +443,20 @@
       "additionalProperties": false,
       "properties": {
         "file": {
-          "type": "string"
+          "type": "string",
+          "description": "The YAML file (`.github/dependabot.yml`)."
         },
         "list": {
-          "type": "string"
+          "type": "string",
+          "description": "The top-level list whose items are edited (`updates`)."
         },
         "key": {
-          "type": "string"
+          "type": "string",
+          "description": "The key an item must have; an item without it gets `block` (`cooldown`)."
         },
         "block": {
-          "type": "string"
+          "type": "string",
+          "description": "The YAML lines added to such an item, at its keys' indentation."
         }
       },
       "required": [
@@ -447,10 +472,12 @@
       "additionalProperties": false,
       "properties": {
         "file": {
-          "type": "string"
+          "type": "string",
+          "description": "The file created, from the repository's root."
         },
         "from": {
-          "type": "string"
+          "type": "string",
+          "description": "The template's file name, beside the offer file."
         }
       },
       "required": [
@@ -464,10 +491,12 @@
       "additionalProperties": false,
       "properties": {
         "tool": {
-          "type": "string"
+          "type": "string",
+          "description": "The tool whose config is written (`ruff`)."
         },
         "file": {
-          "type": "string"
+          "type": "string",
+          "description": "The config file, also the `init/` template's name (`ruff.toml`)."
         }
       },
       "required": [
@@ -481,10 +510,12 @@
       "additionalProperties": false,
       "properties": {
         "name": {
-          "type": "string"
+          "type": "string",
+          "description": "The tool, by its adapter's name (`npm`)."
         },
         "op": {
-          "type": "string"
+          "type": "string",
+          "description": "The adapter's operation run (`lock`)."
         },
         "shown": {
           "type": "string",
@@ -532,6 +563,7 @@
           "description": "Pack id → the command's words before the packages."
         },
         "services": {
+          "description": "Also add the modules of the services the code depends on, as these say.",
           "$ref": "#/$defs/ServiceModules"
         }
       },
@@ -550,10 +582,12 @@
           "type": "object",
           "properties": {
             "name": {
-              "type": "string"
+              "type": "string",
+              "description": "The package's name (`nock`)."
             },
             "spec": {
-              "type": "string"
+              "type": "string",
+              "description": "What the command is given (`nock@^14`)."
             }
           },
           "required": [
@@ -569,22 +603,26 @@
       "additionalProperties": false,
       "properties": {
         "extras": {
-          "type": "string"
+          "type": "string",
+          "description": "The first package with the modules as extras (`\"{package}[{modules}]\"`)."
         },
         "package": {
-          "type": "string"
+          "type": "string",
+          "description": "One package per module (`\"@testcontainers/{module}\"`)."
         },
         "rename": {
           "type": "object",
           "additionalProperties": {
             "type": "string"
-          }
+          },
+          "description": "A service kind's module name here, when it differs (`postgres: postgresql`)."
         },
         "skip": {
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Service kinds that have no module here."
         }
       },
       "description": "The modules of the services the project's code depends on (§5.3; a service's kind, its\nmodule unless renamed): written into the first package (`extras`, with `{package}` and\n`{modules}`, the modules joined by `,`), or one package each (`package`, with `{module}`).\n`rename`: a module's name here; `skip`: modules without one."

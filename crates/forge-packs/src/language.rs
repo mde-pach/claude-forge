@@ -68,14 +68,18 @@ pub struct LanguageFile {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ModulesFile {
+    /// A regular expression removed from the path first, the extension (`'\.pyi?$'`).
     #[schemars(length(min = 1))]
     pub strip: String,
+    /// A last segment that names its directory's module (`__init__`), removed with its `/`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1))]
     pub index: Option<String>,
+    /// Leading directories that are no part of a module name (`[src]`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[schemars(inner(length(min = 1)))]
     pub roots: Vec<String>,
+    /// The character that replaces `/` (`"."`); the path keeps its `/` when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1, max = 1))]
     pub separator: Option<String>,

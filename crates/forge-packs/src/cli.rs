@@ -147,6 +147,7 @@ impl Options {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Installed {
+    /// The path, `{name}` the command's name (`node_modules/.bin/{name}`).
     pub path: String,
     /// The file must be executable.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -159,8 +160,11 @@ pub struct Installed {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Initializer {
+    /// The package for a bare name (`create-{name}`).
     pub name: String,
+    /// The package for a scope alone (`@{scope}/create`).
     pub scope: String,
+    /// The package for a scoped name (`@{scope}/create-{name}`).
     pub scoped: String,
 }
 
@@ -232,7 +236,9 @@ fn is_default<T: Default + PartialEq>(v: &T) -> bool {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Alone {
+    /// What the command alone does (`sync`: it installs the project's dependencies).
     pub does: Does,
+    /// The only options it may have and still count (`[--immutable]`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub options: Vec<String>,
 }
@@ -242,6 +248,7 @@ pub struct Alone {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Manager {
+    /// The fact naming the project's package manager (`python.pm`).
     pub fact: String,
     /// The fact's values naming it (default: the command's name).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -270,8 +277,11 @@ pub struct Manager {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Declared {
+    /// The fact naming how the project declares dependencies (`python.pm`).
     pub fact: String,
+    /// The fact's values meaning this way (`[pyproject]`).
     pub values: Vec<String>,
+    /// The reason of a refusal: where to declare the package instead.
     pub reason: String,
     /// `{packages}`: the packages, each in backquotes; `{pinned}`: the same, each with `pin`
     /// and `<version>` when it names no exact version (its text before `spec`, extras kept);

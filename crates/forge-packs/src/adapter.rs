@@ -58,13 +58,17 @@ pub enum Runner {
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Pick {
+    /// The tool that drives the check instead (`tofu`).
     #[schemars(length(min = 1))]
     pub tool: String,
+    /// Git pathspecs: the repository has a file they match (`["*.tofu"]`).
     #[serde(default)]
     pub files: Vec<String>,
+    /// With `files`: one of those files holds this text (`registry.opentofu.org/`).
     #[serde(default)]
     #[schemars(length(min = 1))]
     pub contains: Option<String>,
+    /// This tool is not on `PATH` (`kustomize`).
     #[serde(default)]
     #[schemars(length(min = 1))]
     pub missing: Option<String>,
@@ -99,6 +103,7 @@ pub enum Present {
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Usage {
+    /// The exit statuses of a usage error (`[2]`).
     pub exit: Vec<i32>,
     /// A POSIX ERE over one output line.
     pub pattern: String,
@@ -107,18 +112,25 @@ pub struct Usage {
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Range {
+    /// The first release of the range, inclusive (`"0.2.0"`).
     pub from: String,
+    /// The first release after it, exclusive; the last range is open.
     #[serde(default)]
     pub to: Option<String>,
+    /// The changelog entry or release notes that make this a range.
     pub source: String,
+    /// Each operation's arguments after the tool's name, or `null`: this range cannot (`lint: "check --output-format concise"`).
     pub ops: IndexMap<String, Option<String>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CodeHistory {
+    /// The release the code is stable from; an older project tool cannot enforce it.
     pub since: String,
+    /// The codes the same rule had, the current one first (`[TC004, TCH004]`).
     pub codes: Vec<String>,
+    /// The names the same rule had (`[runtime-import-in-type-checking-block]`).
     pub names: Vec<String>,
 }
 
@@ -128,6 +140,7 @@ pub struct Codes {
     /// The operation that lists the installed release's rules, for a tool that has one.
     #[serde(default)]
     pub op: Option<String>,
+    /// The history of each code Forge's rules expect, by its current code.
     pub history: BTreeMap<String, CodeHistory>,
 }
 
@@ -139,6 +152,7 @@ pub struct Codes {
 pub struct EngineOps {
     /// The engine's language (`typescript`).
     pub lang: String,
+    /// The operations the engine settles (`[typecheck]`).
     pub ops: Vec<String>,
     /// The changed files the engine checks, by name (`*.ts`); the others are not its concern.
     pub files: Vec<String>,
@@ -186,16 +200,21 @@ pub struct ToolConfig {
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ConfigPlace {
+    /// The file's name (`ruff.toml`, `pyproject.toml`).
     #[schemars(length(min = 1))]
     pub file: String,
+    /// The INI section holding the settings (`pytest`, `tool:pytest`).
     #[serde(default)]
     #[schemars(length(min = 1))]
     pub section: Option<String>,
+    /// The dotted TOML table holding the settings (`tool.ruff`).
     #[serde(default)]
     #[schemars(length(min = 1))]
     pub table: Option<String>,
+    /// `true`: the file is the tool's config whether or not it has the section or table.
     #[serde(default)]
     pub always: bool,
+    /// `true`: the file found without its table ends the search upward.
     #[serde(default)]
     pub ends_search: bool,
 }
@@ -228,11 +247,14 @@ pub struct Select {
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct OwnConfig {
+    /// `expects` (each expected code, one setting each) or `snippets` (the snippets merged, one setting per table).
     pub from: OwnConfigFrom,
+    /// The option each setting follows (`--config`, `--error`).
     pub arg: String,
     /// For `snippets`: the snippets' table holding the tool's settings (`tool.ruff`).
     #[serde(default)]
     pub table: Option<String>,
+    /// For `snippets`: the key the codes go in and the codes it starts with.
     #[serde(default)]
     pub select: Option<Select>,
     /// The operations that take the settings; absent: every one.
@@ -261,8 +283,10 @@ pub enum AuditExample {
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ExampleConfig {
+    /// The config's file name, `{stem}` a name of the example's own (`tsconfig.{stem}.json`).
     #[schemars(length(min = 1))]
     pub file: String,
+    /// The config's text, `{file}` the example's path relative to it.
     pub text: String,
 }
 
@@ -273,12 +297,16 @@ pub struct ExampleConfig {
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct AuditRead {
+    /// `lines` (the default) or `json`.
     #[serde(default)]
     pub format: crate::reader::ReaderFormat,
+    /// With `format: json`: where the diagnostics are and their fields (`code`, `level`).
     #[serde(default)]
     pub json: Option<crate::reader::JsonRead>,
+    /// Line patterns whose groups give each diagnostic's `code` and `level`.
     #[serde(default)]
     pub read: Vec<crate::reader::LinePattern>,
+    /// Which levels are errors and which warnings.
     #[serde(default)]
     pub severity: Option<crate::reader::Severity>,
     /// A diagnostic whose `on` matches says the example could not be judged (it does not
@@ -290,8 +318,11 @@ pub struct AuditRead {
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct AuditSkip {
+    /// The text the pattern is matched on, from the diagnostic's fields (`"{fatal}"`).
     pub on: String,
+    /// A regular expression on that text.
     pub pattern: String,
+    /// The note the skipped audit gives (`{tool}`, `{message}`).
     pub says: String,
 }
 
@@ -332,10 +363,13 @@ impl AuditRead {
 pub struct SwitchOff {
     /// A regular expression a diagnostic's name matches.
     pub expects: String,
+    /// The init templates the diagnostic is written off in (`[biome.json, biome.jsonc]`).
     #[schemars(length(min = 1))]
     pub files: Vec<String>,
+    /// The key path, `{1}`, `{2}` … the name's parts (`[linter, rules, "{2}", "{3}"]`).
     #[schemars(length(min = 1))]
     pub path: Vec<String>,
+    /// The value written there (`"off"`).
     pub value: serde_json::Value,
 }
 
@@ -363,7 +397,9 @@ pub type PlaceDeps = IndexMap<String, String>;
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct PlaceSources {
+    /// Globs of the source files (`["**/*.py"]`).
     pub files: Vec<String>,
+    /// Packaging files: a directory with one of them is placed by it, not by its sources.
     pub without: Vec<String>,
 }
 
@@ -372,10 +408,13 @@ pub struct PlaceSources {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct AuditPlaces {
+    /// The tool's config files: a directory holding one is a place (`[ruff.toml, pyproject.toml]`).
     #[serde(default)]
     pub files: Vec<String>,
+    /// Source files that make a place without a packaging file.
     #[serde(default)]
     pub sources: Option<PlaceSources>,
+    /// A directory declaring the tool's package is a place (`{pypi: ruff}`).
     #[serde(default)]
     pub deps: PlaceDeps,
 }
@@ -384,6 +423,7 @@ pub struct AuditPlaces {
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SessionPath {
+    /// Facts of the repository root and their values (`{python.pm: [uv, pyproject, none]}`).
     pub facts: IndexMap<String, Vec<String>>,
 }
 
@@ -400,18 +440,24 @@ impl SessionPath {
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Audit {
+    /// The operation run on each example (`lint-json-stdin`).
     pub op: String,
+    /// How the example is handed to the tool: `stdin`, `file`, `files` or `config: {file, text}`.
     pub example: AuditExample,
+    /// How the tool's output is read into diagnostics.
     pub report: AuditRead,
     /// Why a rule is not enforced when the project's config does not report its code.
     pub unsatisfied: String,
+    /// Where the tool applies: the directories whose config is audited.
     pub places: AuditPlaces,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Adapter {
+    /// The tool's name, equal to the file's (`ruff`).
     pub tool: String,
+    /// Forge's pinned release (`"0.0.86"`), run from Forge's tool cache; never asked of the binary.
     #[serde(default)]
     pub pinned: Option<String>,
     /// A project tool's fallback: Forge's pinned release, run where the project does not
@@ -425,6 +471,7 @@ pub struct Adapter {
     /// The newest release it is proven on (required with ranges).
     #[serde(default)]
     pub verified: String,
+    /// Where the tool comes from: `project` (the default), `path` or `pinned`.
     #[serde(default)]
     pub runner: Runner,
     /// The ecosystem whose project environment it is installed in (§16.2: `pypi`, the
@@ -439,6 +486,7 @@ pub struct Adapter {
     /// The names it is found as on `PATH`, in order (default: its name).
     #[serde(default)]
     pub path_names: Vec<String>,
+    /// How a check command names it: `word` (the default), `command` or `forge-do`.
     #[serde(default)]
     pub named: Named,
     /// The builtin calls that run it (`forge_lock npm`), which do not name it.
@@ -447,11 +495,13 @@ pub struct Adapter {
     /// How it is named to the person when missing (default: its name, or its pick's).
     #[serde(default)]
     pub label: Option<String>,
+    /// `found` (the default) or `covered`: it counts as installed only when a range covers its version.
     #[serde(default)]
     pub present: Present,
     /// The tools that drive the check in its place, the first whose conditions hold; else it.
     #[serde(default)]
     pub pick: Vec<Pick>,
+    /// The arguments that print its version (default `--version`; `"version --client"`).
     #[serde(default)]
     pub version_args: Option<String>,
     /// The version is a CLI plugin's (`docker compose version`): the plugin is installed,
@@ -459,6 +509,7 @@ pub struct Adapter {
     /// never cached by the executable.
     #[serde(default)]
     pub plugin: bool,
+    /// A regular expression recognising a check command that runs the tool itself, when not just its name (bun's package-manager commands).
     #[serde(default)]
     pub direct: Option<String>,
     /// Absent only for a tool without operations.
@@ -467,18 +518,23 @@ pub struct Adapter {
     /// Empty for a tool Forge finds and reports but drives no operation of (`python`).
     #[serde(default)]
     pub ranges: Vec<Range>,
+    /// The history of the rule codes Forge's rules expect, and the operation listing the release's rules.
     #[serde(default)]
     pub codes: Option<Codes>,
+    /// The operations the running types engine settles for a change, without starting the tool (§15.8).
     #[serde(default)]
     pub engine: Option<EngineOps>,
+    /// Where a project configures the tool, in the tool's order.
     #[serde(default)]
     pub config: Option<ToolConfig>,
+    /// What Forge's runs pass, from the active tool targets, where the project does not configure the tool (§11.2).
     #[serde(default)]
     pub own_config: Option<OwnConfig>,
     /// How a pack switches one of its diagnostics off (`tool_off`, §5.2): where `forge init`
     /// writes it.
     #[serde(default)]
     pub switch_off: Option<SwitchOff>,
+    /// How a `tool` target is audited (§11); only a tool with one can be a `tool` target's.
     #[serde(default)]
     pub audit: Option<Audit>,
     /// The types engine's server it is (§15): which engine, how it starts, what its pack's code

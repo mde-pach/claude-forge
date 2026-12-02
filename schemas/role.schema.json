@@ -188,6 +188,7 @@
       "properties": {
         "file": {
           "type": "string",
+          "description": "The manifest's file name (`package.json`).",
           "minLength": 1
         },
         "skip": {
@@ -195,14 +196,17 @@
           "items": {
             "type": "string",
             "minLength": 1
-          }
+          },
+          "description": "Directories never searched for it (`[node_modules]`)."
         },
         "json": {
           "type": "string",
+          "description": "The JSON key read in each manifest (`type`).",
           "minLength": 1
         },
         "equals": {
-          "type": "string"
+          "type": "string",
+          "description": "The value that selects its directory (`module`)."
         }
       },
       "required": [
@@ -234,6 +238,7 @@
           "description": "A list: an array's strings, or a string split (whitespace unless `split` says)."
         },
         "split": {
+          "description": "How a string is split into a list, when not on whitespace.",
           "$ref": "#/$defs/RoleSplit"
         },
         "skip_empty": {
@@ -299,29 +304,35 @@
       "properties": {
         "sep": {
           "type": "string",
+          "description": "The separator (`\",\"`); `whitespace` is any run of whitespace.",
           "minLength": 1
         },
         "by": {
           "type": "string",
+          "description": "A key of the source whose value picks the separator from `map`.",
           "minLength": 1
         },
         "map": {
           "type": "object",
           "additionalProperties": {
             "type": "string"
-          }
+          },
+          "description": "The separator for each value of the `by` key."
         },
         "other": {
-          "type": "string"
+          "type": "string",
+          "description": "The separator when the `by` key's value is not in `map`."
         },
         "default": {
-          "type": "string"
+          "type": "string",
+          "description": "The separator when the `by` key is absent."
         },
         "in": {
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Split this way only for these source files (`[flyway.conf]`); others split on whitespace."
         }
       },
       "description": "How a string value is split into a list: by `sep`, or by the separator `map` gives for the\nsource's `by` key (`default` when absent, `other` when not in `map`). `whitespace` is any\nrun of whitespace. With `in`, only for those source files (else whitespace)."
@@ -364,14 +375,16 @@
           "type": "object",
           "additionalProperties": {
             "$ref": "#/$defs/RoleValue"
-          }
+          },
+          "description": "Named values read from each file: `{name}` in a pattern."
         },
         "when": {
           "type": "array",
           "items": {
             "type": "string",
             "minLength": 1
-          }
+          },
+          "description": "A file gives patterns only when one of these values was read non-empty."
         },
         "patterns": {
           "type": "array",
@@ -379,6 +392,7 @@
             "type": "string",
             "minLength": 1
           },
+          "description": "Pattern templates for each file, `{dir}` its directory and `{value}` its values.",
           "minItems": 1
         }
       },

@@ -4,6 +4,7 @@
   "properties": {
     "id": {
       "type": "string",
+      "description": "`<pack id>/<file name>` (`python/sqlalchemy/no-legacy-query`).",
       "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)+$"
     },
     "description": {
@@ -12,16 +13,19 @@
       "pattern": "^[^\\n\\t]+$"
     },
     "scope": {
-      "$ref": "#/$defs/Scope"
+      "$ref": "#/$defs/Scope",
+      "description": "The files the rule is about: a language and, optionally, globs or roles."
     },
     "enforce": {
       "type": "array",
       "items": {
         "$ref": "#/$defs/Target"
       },
+      "description": "How the rule is enforced: one or more targets (`tool`, `ast-grep`, `grep`, `guard`, `check`, …), §6.2.",
       "minItems": 1
     },
     "examples": {
+      "description": "The rule's tests: inputs that must trigger it (`match`) and must not (`no_match`).",
       "$ref": "#/$defs/Examples"
     },
     "review": {
@@ -30,9 +34,11 @@
       "pattern": "^[^\\n\\t]+$"
     },
     "when": {
+      "description": "A gate: the rule is active only where these dependencies are declared and these facts hold.",
       "$ref": "#/$defs/When"
     },
     "deprecated": {
+      "description": "The rule is kept for old configs but replaced by another, which `forge status` names.",
       "$ref": "#/$defs/Deprecated"
     },
     "history": {
@@ -68,7 +74,8 @@
       "additionalProperties": false,
       "properties": {
         "language": {
-          "$ref": "#/$defs/Language"
+          "$ref": "#/$defs/Language",
+          "description": "The language whose files the rule reads (`python`, `typescript`, `yaml`, or `any`)."
         },
         "files": {
           "type": "array",
@@ -76,6 +83,7 @@
             "type": "string",
             "minLength": 1
           },
+          "description": "Globs or roles narrowing the files (`[\"app/**\"]`, `[\"!@python-tests\"]`); the language's files when absent.",
           "minItems": 1
         }
       },
@@ -96,7 +104,8 @@
           "properties": {
             "target": {
               "type": "string",
-              "const": "tool"
+              "const": "tool",
+              "description": "The target's kind, which decides its other fields and what enforces it."
             },
             "tool": {
               "type": "string",
@@ -105,10 +114,12 @@
             },
             "expects": {
               "type": "string",
+              "description": "The diagnostic the tool must report, as its current release names it (a ruff code `S307`, a Biome rule `lint/style/useImportType`, a tsc option).",
               "minLength": 1
             },
             "snippet": {
               "type": "string",
+              "description": "The config to add when the audit finds the diagnostic off (a ruff `[tool.ruff.lint]` table, an ESLint `\"rules\": {…}` entry).",
               "minLength": 1
             }
           },
@@ -125,10 +136,12 @@
           "properties": {
             "target": {
               "type": "string",
-              "const": "ast-grep"
+              "const": "ast-grep",
+              "description": "The target's kind, which decides its other fields and what enforces it."
             },
             "mode": {
-              "$ref": "#/$defs/Mode"
+              "$ref": "#/$defs/Mode",
+              "description": "`forbid`, `no-increase`, `no-decrease` or `advise`: what a match means (§6.2 Modes)."
             },
             "rule": {
               "type": "object",
@@ -138,11 +151,13 @@
             },
             "constraints": {
               "type": "object",
-              "additionalProperties": true
+              "additionalProperties": true,
+              "description": "ast-grep's `constraints` on metavariables, passed through as written."
             },
             "utils": {
               "type": "object",
-              "additionalProperties": true
+              "additionalProperties": true,
+              "description": "ast-grep's `utils` (named rules the `rule` can reference), passed through as written."
             },
             "where": {
               "type": "object",
@@ -176,10 +191,12 @@
           "properties": {
             "target": {
               "type": "string",
-              "const": "permission"
+              "const": "permission",
+              "description": "The target's kind, which decides its other fields and what enforces it."
             },
             "decision": {
-              "$ref": "#/$defs/Decision"
+              "$ref": "#/$defs/Decision",
+              "description": "`deny` or `ask`."
             },
             "rule": {
               "type": "string",
@@ -212,16 +229,19 @@
           "properties": {
             "target": {
               "type": "string",
-              "const": "guard"
+              "const": "guard",
+              "description": "The target's kind, which decides its other fields and what enforces it."
             },
             "decision": {
-              "$ref": "#/$defs/Decision"
+              "$ref": "#/$defs/Decision",
+              "description": "`deny` or `ask`."
             },
             "command": {
               "description": "One simple command shape, or a list of them (any matches).",
               "$ref": "#/$defs/OneOrMany3"
             },
             "check": {
+              "description": "A built-in check that decides (`ephemeral-exec`, `package-add`, `package-manager`).",
               "$ref": "#/$defs/GuardCheck"
             },
             "fact": {
@@ -250,13 +270,17 @@
           "properties": {
             "target": {
               "type": "string",
-              "const": "sandbox"
+              "const": "sandbox",
+              "description": "The target's kind, which decides its other fields and what enforces it."
             },
             "path": {
               "type": "string",
+              "description": "A dotted key under Claude Code's `sandbox` settings (`network.allowUnixSockets`).",
               "pattern": "^[A-Za-z][A-Za-z0-9]*(\\.[A-Za-z][A-Za-z0-9]*)*$"
             },
-            "value": true,
+            "value": {
+              "description": "The value set there; `{docker-socket}` and other `{name}`s are resolved on the machine."
+            },
             "os": {
               "description": "Only where Claude Code's sandbox runs on this system: its sandbox differs by platform\n(macOS filters Unix sockets and local ports by path and port; Linux isolates the\ncommand's whole network).",
               "$ref": "#/$defs/SandboxOs"
@@ -274,21 +298,26 @@
           "properties": {
             "target": {
               "type": "string",
-              "const": "check"
+              "const": "check",
+              "description": "The target's kind, which decides its other fields and what enforces it."
             },
             "stage": {
-              "$ref": "#/$defs/Stage"
+              "$ref": "#/$defs/Stage",
+              "description": "When it runs: `format`, `lint`, `codegen`, `typecheck`, `migration` or `test`."
             },
             "run": {
               "type": "string",
+              "description": "The shell command for the whole project (`forge_do ruff lint .`).",
               "minLength": 1
             },
             "changed_run": {
               "type": "string",
+              "description": "The command for the changed files, at `{files}` (`forge_do ruff lint {files}`).",
               "minLength": 1
             },
             "fix_run": {
               "type": "string",
+              "description": "Safe fixes applied to `{files}` after an edit, before the lint.",
               "minLength": 1,
               "pattern": "\\{files\\}"
             },
@@ -309,6 +338,7 @@
                 "type": "string",
                 "minLength": 1
               },
+              "description": "Globs or roles: outside `--all`, the check runs only when a changed file matches one.",
               "minItems": 1
             },
             "config_files": {
@@ -322,12 +352,14 @@
             },
             "fail_on_warnings": {
               "type": "boolean",
+              "description": "`true`: warnings fail the check and are attributed like errors.",
               "const": true
             },
             "timeout": {
               "type": "integer",
               "format": "uint32",
               "minimum": 1,
+              "description": "Seconds (1 to 600) after which the check is stopped and fails saying so.",
               "maximum": 600
             },
             "base": {
@@ -347,10 +379,12 @@
           "properties": {
             "target": {
               "type": "string",
-              "const": "grep"
+              "const": "grep",
+              "description": "The target's kind, which decides its other fields and what enforces it."
             },
             "mode": {
-              "$ref": "#/$defs/Mode"
+              "$ref": "#/$defs/Mode",
+              "description": "`forbid`, `no-increase`, `no-decrease` or `advise`: what a match means (§6.2 Modes)."
             },
             "pattern": {
               "type": "string",
@@ -358,7 +392,8 @@
               "pattern": "^[^\\t\\n]+$"
             },
             "ignore_case": {
-              "type": "boolean"
+              "type": "boolean",
+              "description": "`true`: the pattern matches without regard to case."
             },
             "table": {
               "type": "string",
@@ -407,7 +442,8 @@
           "properties": {
             "target": {
               "type": "string",
-              "const": "keys"
+              "const": "keys",
+              "description": "The target's kind, which decides its other fields and what enforces it."
             },
             "files": {
               "type": "array",
@@ -461,13 +497,15 @@
           "properties": {
             "target": {
               "type": "string",
-              "const": "pair"
+              "const": "pair",
+              "description": "The target's kind, which decides its other fields and what enforces it."
             },
             "changed": {
               "description": "The files whose change needs the others; none: the rule's scope.",
               "$ref": "#/$defs/FileSet"
             },
             "group": {
+              "description": "Changed files grouped by their nearest directory holding a file; each group is asked on its own (`{dir}`).",
               "$ref": "#/$defs/Group"
             },
             "needs": {
@@ -478,6 +516,7 @@
               "description": "Each set needs a changed file."
             },
             "companion": {
+              "description": "In place of `needs`: each changed file has its own companion file, with a matching line.",
               "$ref": "#/$defs/Companion"
             },
             "if": {
@@ -501,7 +540,8 @@
               "pattern": "^[^\\n\\t]+$"
             },
             "advise": {
-              "type": "boolean"
+              "type": "boolean",
+              "description": "`true`: its findings are advice, at Stop only; a rule's file targets all advise or none."
             },
             "stage": {
               "$ref": "#/$defs/Stage"
@@ -522,7 +562,8 @@
           "properties": {
             "target": {
               "type": "string",
-              "const": "immutable"
+              "const": "immutable",
+              "description": "The target's kind, which decides its other fields and what enforces it."
             },
             "files": {
               "type": "array",
@@ -530,6 +571,7 @@
                 "type": "string",
                 "minLength": 1
               },
+              "description": "Globs or roles of the files that stay as they are (`[\"@django-migrations\"]`).",
               "minItems": 1
             },
             "matching": {
@@ -537,7 +579,8 @@
               "items": {
                 "type": "string",
                 "minLength": 1
-              }
+              },
+              "description": "Globs the files must also match (a role's SQL files)."
             },
             "content": {
               "description": "Asked of the base copy.",
@@ -553,7 +596,8 @@
               "pattern": "^[^\\n\\t]+$"
             },
             "advise": {
-              "type": "boolean"
+              "type": "boolean",
+              "description": "`true`: its findings are advice, at Stop only; a rule's file targets all advise or none."
             },
             "stage": {
               "$ref": "#/$defs/Stage"
@@ -575,7 +619,8 @@
           "properties": {
             "target": {
               "type": "string",
-              "const": "forbidden"
+              "const": "forbidden",
+              "description": "The target's kind, which decides its other fields and what enforces it."
             },
             "files": {
               "type": "array",
@@ -623,7 +668,8 @@
               "pattern": "^[^\\n\\t]+$"
             },
             "advise": {
-              "type": "boolean"
+              "type": "boolean",
+              "description": "`true`: its findings are advice, at Stop only; a rule's file targets all advise or none."
             }
           },
           "required": [
@@ -638,7 +684,8 @@
           "properties": {
             "target": {
               "type": "string",
-              "const": "related"
+              "const": "related",
+              "description": "The target's kind, which decides its other fields and what enforces it."
             },
             "files": {
               "type": "array",
@@ -646,6 +693,7 @@
                 "type": "string",
                 "minLength": 1
               },
+              "description": "Globs or roles of the files whose names are asked (`[\"**/*.py\"]`).",
               "minItems": 1
             },
             "named": {
@@ -689,7 +737,8 @@
               "pattern": "^[^\\n\\t]+$"
             },
             "advise": {
-              "type": "boolean"
+              "type": "boolean",
+              "description": "`true`: its findings are advice, at Stop only; a rule's file targets all advise or none."
             },
             "stage": {
               "$ref": "#/$defs/Stage"
@@ -747,6 +796,7 @@
           "type": "object",
           "properties": {
             "deprecated": {
+              "description": "`true`: the name is a use of a declaration marked `@deprecated` (TypeScript only).",
               "type": "boolean",
               "const": true
             }
@@ -791,12 +841,15 @@
       "additionalProperties": false,
       "properties": {
         "package": {
+          "description": "The installed package that declares the type (`sqlalchemy`, `@prisma/client`).",
           "$ref": "#/$defs/OneOrMany2"
         },
         "module": {
+          "description": "The declaring module, matched by whole segments (`sqlalchemy.orm`, `zod/v4`).",
           "$ref": "#/$defs/OneOrMany2"
         },
         "name": {
+          "description": "The type's declared name, or a list of them (`Session`); any type of the package when absent.",
           "$ref": "#/$defs/OneOrMany2"
         },
         "unknown": {
@@ -846,6 +899,7 @@
         },
         "name": {
           "type": "string",
+          "description": "The package the types engine needs installed to answer (`django-stubs`).",
           "minLength": 1
         }
       },
@@ -1133,19 +1187,23 @@
         "group": {
           "type": "integer",
           "format": "uint",
-          "minimum": 1
+          "minimum": 1,
+          "description": "The pattern's group compared (`3`)."
         },
         "column": {
-          "type": "string"
+          "type": "string",
+          "description": "The table's column whose cells allow the match (`id`)."
         },
         "rows": {
           "type": "object",
           "additionalProperties": {
             "$ref": "#/$defs/CellTest"
-          }
+          },
+          "description": "The rows whose cells count, by their cells (`{provider: anthropic}`); every row when absent."
         },
         "matches": {
           "type": "string",
+          "description": "A regular expression the group may match instead.",
           "minLength": 1
         }
       },
@@ -1164,10 +1222,12 @@
             "type": "string",
             "minLength": 1
           },
+          "description": "The earlier record's keys, any case (`[COPY]`).",
           "minItems": 1
         },
         "pattern": {
           "type": "string",
+          "description": "A POSIX ERE its body must match.",
           "pattern": "^[^\\t\\n]+$"
         }
       },
@@ -1182,13 +1242,15 @@
       "additionalProperties": false,
       "properties": {
         "which": {
-          "$ref": "#/$defs/InstallsWhich"
+          "$ref": "#/$defs/InstallsWhich",
+          "description": "`any` (every install of the project's dependencies) or `unlocked` (those that do not take the lock as it is)."
         },
         "says": {
           "type": "object",
           "additionalProperties": {
             "type": "string"
-          }
+          },
+          "description": "The finding for each kind of install (`sync`, `requirements`, `option`, `instead`, `packages`)."
         }
       },
       "required": [
@@ -1218,13 +1280,16 @@
       "properties": {
         "file": {
           "type": "string",
+          "description": "A repository-relative glob or path (`pnpm-workspace.yaml`, `**/pyproject.toml`).",
           "minLength": 1
         },
         "format": {
+          "description": "The file's format, when its name does not say it.",
           "$ref": "#/$defs/KeysFormat"
         },
         "table": {
           "type": "string",
+          "description": "The dotted table holding the settings (`tool.uv`); an INI file's section.",
           "minLength": 1
         },
         "always": {
@@ -1296,10 +1361,12 @@
       "properties": {
         "offer": {
           "type": "string",
+          "description": "The offer's id (`python/uv/setup`).",
           "minLength": 1
         },
         "step": {
           "type": "string",
+          "description": "The step's `id` in that offer.",
           "minLength": 1
         }
       },
@@ -1550,6 +1617,7 @@
       "properties": {
         "key": {
           "type": "string",
+          "description": "The key path read (`catalogMode`).",
           "minLength": 1
         },
         "any": {
@@ -1557,6 +1625,7 @@
           "items": {
             "type": "string"
           },
+          "description": "The entries, one of which it must include (`[strict]`).",
           "minItems": 1
         }
       },
@@ -1597,13 +1666,16 @@
       "properties": {
         "file": {
           "type": "string",
+          "description": "The other file, a repository-relative path (`package.json`).",
           "minLength": 1
         },
         "format": {
+          "description": "Its format, when its name does not say it.",
           "$ref": "#/$defs/KeysFormat"
         },
         "key": {
-          "$ref": "#/$defs/OneOrMany2"
+          "$ref": "#/$defs/OneOrMany2",
+          "description": "The key path, or several, read there (`engines.node`)."
         }
       },
       "required": [
@@ -1618,15 +1690,19 @@
       "properties": {
         "file": {
           "type": "string",
+          "description": "The file the names are read from (`pnpm-workspace.yaml`).",
           "minLength": 1
         },
         "format": {
+          "description": "Its format, when its name does not say it.",
           "$ref": "#/$defs/KeysFormat"
         },
         "workspaces": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "`true`: the file is read in each workspace package, `file` relative to it."
         },
         "unless": {
+          "description": "A file whose key has one of these entries gives no names (`catalogMode: strict`).",
           "$ref": "#/$defs/KeyIf"
         },
         "keys": {
@@ -1634,6 +1710,7 @@
           "items": {
             "$ref": "#/$defs/KeySetKey"
           },
+          "description": "The paths giving the names, each with what `{set}` says for them.",
           "minItems": 1
         }
       },
@@ -1649,10 +1726,12 @@
       "properties": {
         "key": {
           "type": "string",
+          "description": "A key path; one ending in a wildcard gives the names it matches (`catalog.*`).",
           "minLength": 1
         },
         "as": {
-          "type": "string"
+          "type": "string",
+          "description": "What `{set}` says for these names (`\"catalog:{1}\"`)."
         }
       },
       "required": [
@@ -1682,9 +1761,11 @@
           "description": "The files must also match one of these globs (a role narrowed: its SQL files)."
         },
         "content": {
+          "description": "The file's text must match this.",
           "$ref": "#/$defs/ContentTest"
         },
         "compare": {
+          "description": "What counts as a change of the file; any change when absent.",
           "$ref": "#/$defs/Compare"
         },
         "added": {
@@ -1716,12 +1797,14 @@
       "properties": {
         "pattern": {
           "type": "string",
+          "description": "A regular expression on the file's text.",
           "minLength": 1
         },
         "lines": {
           "type": "integer",
           "format": "uint32",
-          "minimum": 1
+          "minimum": 1,
+          "description": "Only the file's first lines are read (`1`: its first line)."
         }
       },
       "required": [
@@ -1738,23 +1821,28 @@
           "items": {
             "type": "string",
             "minLength": 1
-          }
+          },
+          "description": "Regular expressions: lines matching one are left out (`'^[ \\t]*//'`)."
         },
         "comments": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "`true`: lines that are only a comment in the file's language are left out."
         },
         "blocks": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/Block"
-          }
+          },
+          "description": "Blocks of lines left out (comments, a `relations(...)` call)."
         },
         "only": {
           "type": "string",
+          "description": "A regular expression: only what it matches in the lines is compared.",
           "minLength": 1
         },
         "indent": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "`true`: lines are compared without leading and trailing spaces."
         }
       },
       "description": "What counts as a change of a file: its lines, without blank ones, those `skip` matches, with\n`comments` those that are only a comment in the file's language (the builtin data\n`comments`, by file name), and the `blocks` (a skipped line starts none); without leading\nand trailing spaces with `indent`; with `only`, what it matches in them, match by match\n(spaces as one). Two texts so read alike are no change."
@@ -1765,14 +1853,17 @@
       "properties": {
         "from": {
           "type": "string",
+          "description": "A regular expression on the line the block starts at (`'^[ \\t]*/\\*'`).",
           "minLength": 1
         },
         "through": {
           "type": "string",
+          "description": "A regular expression on the block's last line, included (`'\\*/'`).",
           "minLength": 1
         },
         "until": {
           "type": "string",
+          "description": "A regular expression on the line after the block, not included.",
           "minLength": 1
         },
         "balance": {
@@ -1793,10 +1884,12 @@
       "properties": {
         "nearest": {
           "type": "string",
+          "description": "The file that makes a directory a group (`Chart.yaml`, `package.json`).",
           "minLength": 1
         },
         "unless": {
           "type": "string",
+          "description": "A regular expression: a group whose `nearest` file's text matches it is left out (a private package).",
           "minLength": 1
         }
       },
@@ -1815,14 +1908,17 @@
             "type": "string",
             "minLength": 1
           },
+          "description": "Path templates, the first that exists is the companion (`[\"{file}.dockerignore\", \"{dir}/.dockerignore\"]`).",
           "minItems": 1
         },
         "line": {
           "type": "string",
+          "description": "A regular expression a line of the companion must match.",
           "minLength": 1
         },
         "unmatched": {
           "type": "string",
+          "description": "The finding when the companion has no such line (`{companion}` its path).",
           "pattern": "^[^\\n\\t]+$"
         }
       },
@@ -1854,10 +1950,12 @@
       "properties": {
         "name": {
           "type": "string",
+          "description": "The sibling's file name (`.env`).",
           "minLength": 1
         },
         "ignored": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "`true`: the predicate holds when git ignores the sibling; `false`: when it does not."
         }
       },
       "required": [
@@ -1934,10 +2032,12 @@
           "items": {
             "type": "string",
             "minLength": 1
-          }
+          },
+          "description": "Globs of the candidate related files, with `same` (`[\"**/*.pyi\"]`)."
         },
         "same": {
           "type": "string",
+          "description": "A template that reads alike for the file and its related files (`{module}`).",
           "minLength": 1
         }
       },
@@ -1951,13 +2051,15 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/Example"
-          }
+          },
+          "description": "Inputs that must trigger the rule."
         },
         "no_match": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/Example"
-          }
+          },
+          "description": "Inputs that must not trigger it, near misses included."
         },
         "deps": {
           "type": "array",
@@ -1989,6 +2091,7 @@
       "properties": {
         "command": {
           "type": "string",
+          "description": "The Bash command the guard judges (`git push --force`).",
           "minLength": 1
         },
         "files": {
@@ -1996,6 +2099,7 @@
           "additionalProperties": {
             "type": "string"
           },
+          "description": "Files present in the directory it runs from, by path (a lock file that sets a fact).",
           "minProperties": 1,
           "propertyNames": {
             "pattern": "^(?!/)(?!(.*/)?\\.\\.(/|$)).*[^/]$"
@@ -2016,6 +2120,7 @@
           "additionalProperties": {
             "type": "string"
           },
+          "description": "The change: files by path and their text, written on top of `head`.",
           "minProperties": 1,
           "propertyNames": {
             "pattern": "^(?!/)(?!(.*/)?\\.\\.(/|$)).*[^/]$"
@@ -2026,6 +2131,7 @@
           "additionalProperties": {
             "type": "string"
           },
+          "description": "Files committed first, the base the change is compared with.",
           "minProperties": 1,
           "propertyNames": {
             "pattern": "^(?!/)(?!(.*/)?\\.\\.(/|$)).*[^/]$"
@@ -2046,10 +2152,12 @@
         },
         "name": {
           "type": "string",
+          "description": "The package's name in that ecosystem (`sqlalchemy`, `@prisma/client`).",
           "minLength": 1
         },
         "version": {
           "type": "string",
+          "description": "The version range, in the ecosystem's syntax (`\">=2.0\"`, `\"^15\"`); any version when absent.",
           "minLength": 1
         }
       },
@@ -2068,6 +2176,7 @@
           "items": {
             "$ref": "#/$defs/DepSpec"
           },
+          "description": "Every dependency is declared, in its range (`{ecosystem: npm, name: express, version: \">=5\"}`).",
           "minItems": 1
         },
         "facts": {
@@ -2104,6 +2213,7 @@
       "properties": {
         "replaced_by": {
           "type": "string",
+          "description": "The id of the rule that replaces it.",
           "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)+$"
         }
       },
@@ -2154,6 +2264,7 @@
       "properties": {
         "kind": {
           "type": "string",
+          "description": "The kind's name, for the counts (`search`, `read`).",
           "pattern": "^[a-z][a-z0-9-]*$"
         },
         "limit": {
@@ -2212,6 +2323,7 @@
             "type": "string",
             "minLength": 1
           },
+          "description": "Paths or globs: an edit that changed one of them triggers it (`[package.json]`).",
           "minItems": 1
         },
         "exists": {
@@ -2219,10 +2331,12 @@
           "items": {
             "type": "string",
             "minLength": 1
-          }
+          },
+          "description": "Files that must all exist at the root (`[pnpm-lock.yaml]`)."
         },
         "unless_added": {
           "type": "string",
+          "description": "A manifest: skipped when the edit added a dependency to it (the new-dependency checks come first).",
           "minLength": 1
         },
         "check": {
@@ -2231,6 +2345,7 @@
             "type": "string",
             "minLength": 1
           },
+          "description": "The command (argv) that says whether the derived file is in sync; `run` runs when it fails.",
           "minItems": 1
         },
         "run": {
@@ -2239,10 +2354,12 @@
             "type": "string",
             "minLength": 1
           },
+          "description": "The command (argv) that brings it back in sync (`[pnpm, install, --lockfile-only]`).",
           "minItems": 1
         },
         "says": {
           "type": "string",
+          "description": "What the agent reads when `run` succeeded.",
           "pattern": "^[^\\n\\t]+$"
         }
       },
@@ -2259,10 +2376,12 @@
       "additionalProperties": false,
       "properties": {
         "os": {
-          "$ref": "#/$defs/SandboxOs"
+          "$ref": "#/$defs/SandboxOs",
+          "description": "The system the note is for: `macos` or `linux`."
         },
         "says": {
           "type": "string",
+          "description": "What the person reads there.",
           "pattern": "^[^\\n\\t]+$"
         }
       },

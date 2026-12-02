@@ -97,9 +97,12 @@ pub struct McpLanguage {
 pub struct VersionIf {
     /// The ecosystem id (`npm`).
     pub ecosystem: String,
+    /// The package whose version is read (`typescript`).
     pub package: String,
+    /// The least major version (`7`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub min: Option<u32>,
+    /// The greatest major version (`6`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max: Option<u32>,
     /// Whether it holds when the project has no version of the package.
@@ -157,14 +160,19 @@ pub struct LspPath {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct LspCandidate {
+    /// A repository file, a `*` matching one directory (`node_modules/typescript/lib/tsserver.js`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub project: Option<String>,
+    /// With `project`: only when the project's version of a package is in this range.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub version: Option<VersionIf>,
+    /// Forge's pinned tool: its executable, or with `file` a file of its install directory.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool: Option<String>,
+    /// With `tool`: a file of the tool's install directory.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub file: Option<String>,
+    /// A program found on the PATH (`node`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub program: Option<String>,
 }
@@ -177,7 +185,10 @@ pub enum Provider {
     Named(ProviderName),
     /// Forge's hub runs it (`claude-forge lsp <language>`), shared by every session of the
     /// repository; these pinned tools of Forge's are installed for it.
-    Forge { forge: Vec<String> },
+    Forge {
+        /// Forge's pinned tools installed for the hub (`[ty]`).
+        forge: Vec<String>,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -228,6 +239,7 @@ pub struct Home {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct HomeSettings {
+    /// The settings file in the home (`serena_config.yml`).
     pub file: String,
     /// The key: an entry per language of the project whose server Forge provides.
     pub key: String,
@@ -265,7 +277,9 @@ pub struct Tools {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Refused {
+    /// The tools refused (`[execute_shell_command]`).
     pub tools: Vec<String>,
+    /// What the agent reads instead (`Run commands with Bash in this project.`).
     pub says: String,
 }
 
@@ -285,11 +299,20 @@ pub enum OtherKind {
 #[serde(rename_all = "kebab-case", deny_unknown_fields)]
 pub enum Effect {
     /// Replaces a text in it.
-    Replace(Replace),
+    Replace(
+        #[schemars(
+            description = "The arguments holding the text replaced, its replacement, and how it matches."
+        )]
+        Replace,
+    ),
     /// Writes it whole: the argument holding its text.
-    Write(String),
+    Write(
+        #[schemars(description = "The argument holding the file's whole text (`content`).")] String,
+    ),
     /// Replaces a symbol's body.
-    Body(Body),
+    Body(
+        #[schemars(description = "The arguments naming the symbol and holding its new body.")] Body,
+    ),
     /// Inserts beside a symbol: no test changes.
     Insert,
 }

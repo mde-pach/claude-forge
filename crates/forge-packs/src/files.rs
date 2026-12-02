@@ -48,8 +48,10 @@ impl PairReport {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ContentTest {
+    /// A regular expression on the file's text.
     #[schemars(length(min = 1))]
     pub pattern: String,
+    /// Only the file's first lines are read (`1`: its first line).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(range(min = 1))]
     pub lines: Option<u32>,
@@ -61,11 +63,14 @@ pub struct ContentTest {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Block {
+    /// A regular expression on the line the block starts at (`'^[ \t]*/\*'`).
     #[schemars(length(min = 1))]
     pub from: String,
+    /// A regular expression on the block's last line, included (`'\*/'`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1))]
     pub through: Option<String>,
+    /// A regular expression on the line after the block, not included.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1))]
     pub until: Option<String>,
@@ -83,16 +88,21 @@ pub struct Block {
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Compare {
+    /// Regular expressions: lines matching one are left out (`'^[ \t]*//'`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[schemars(inner(length(min = 1)))]
     pub skip: Vec<String>,
+    /// `true`: lines that are only a comment in the file's language are left out.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub comments: bool,
+    /// Blocks of lines left out (comments, a `relations(...)` call).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub blocks: Vec<Block>,
+    /// A regular expression: only what it matches in the lines is compared.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1))]
     pub only: Option<String>,
+    /// `true`: lines are compared without leading and trailing spaces.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub indent: bool,
 }
@@ -111,8 +121,10 @@ pub struct FileSet {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[schemars(inner(length(min = 1)))]
     pub matching: Vec<String>,
+    /// The file's text must match this.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub content: Option<ContentTest>,
+    /// What counts as a change of the file; any change when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub compare: Option<Compare>,
     /// `needs`: only a file the change created counts.
@@ -137,8 +149,10 @@ pub struct FileSet {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Group {
+    /// The file that makes a directory a group (`Chart.yaml`, `package.json`).
     #[schemars(length(min = 1))]
     pub nearest: String,
+    /// A regular expression: a group whose `nearest` file's text matches it is left out (a private package).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1))]
     pub unless: Option<String>,
@@ -149,10 +163,13 @@ pub struct Group {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Companion {
+    /// Path templates, the first that exists is the companion (`["{file}.dockerignore", "{dir}/.dockerignore"]`).
     #[schemars(length(min = 1), inner(length(min = 1)))]
     pub first: Vec<String>,
+    /// A regular expression a line of the companion must match.
     #[schemars(length(min = 1))]
     pub line: String,
+    /// The finding when the companion has no such line (`{companion}` its path).
     #[schemars(pattern(r"^[^\n\t]+$"))]
     pub unmatched: String,
 }
@@ -166,11 +183,13 @@ pub struct PairTarget {
     /// The files whose change needs the others; none: the rule's scope.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub changed: Option<FileSet>,
+    /// Changed files grouped by their nearest directory holding a file; each group is asked on its own (`{dir}`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group: Option<Group>,
     /// Each set needs a changed file.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub needs: Vec<FileSet>,
+    /// In place of `needs`: each changed file has its own companion file, with a matching line.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub companion: Option<Companion>,
     /// Preconditions: each set has a file in the project (`content`'s first group is `{if}`).
@@ -186,6 +205,7 @@ pub struct PairTarget {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(pattern(r"^[^\n\t]+$"))]
     pub hint: Option<String>,
+    /// `true`: its findings are advice, at Stop only; a rule's file targets all advise or none.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub advise: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -200,8 +220,10 @@ pub struct PairTarget {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ImmutableTarget {
+    /// Globs or roles of the files that stay as they are (`["@django-migrations"]`).
     #[schemars(length(min = 1), inner(length(min = 1)))]
     pub files: Vec<String>,
+    /// Globs the files must also match (a role's SQL files).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[schemars(inner(length(min = 1)))]
     pub matching: Vec<String>,
@@ -214,6 +236,7 @@ pub struct ImmutableTarget {
     /// The finding: `{file}`, `{what}` (`modified`, `deleted`).
     #[schemars(pattern(r"^[^\n\t]+$"))]
     pub says: String,
+    /// `true`: its findings are advice, at Stop only; a rule's file targets all advise or none.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub advise: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -226,8 +249,10 @@ pub struct ImmutableTarget {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Sibling {
+    /// The sibling's file name (`.env`).
     #[schemars(length(min = 1))]
     pub name: String,
+    /// `true`: the predicate holds when git ignores the sibling; `false`: when it does not.
     pub ignored: bool,
 }
 
@@ -265,6 +290,7 @@ pub struct ForbiddenTarget {
     /// The finding: `{file}`.
     #[schemars(pattern(r"^[^\n\t]+$"))]
     pub says: String,
+    /// `true`: its findings are advice, at Stop only; a rule's file targets all advise or none.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub advise: bool,
 }
@@ -315,9 +341,11 @@ pub struct Related {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[schemars(inner(length(min = 1)))]
     pub templates: Vec<String>,
+    /// Globs of the candidate related files, with `same` (`["**/*.pyi"]`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[schemars(inner(length(min = 1)))]
     pub files: Vec<String>,
+    /// A template that reads alike for the file and its related files (`{module}`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1))]
     pub same: Option<String>,
@@ -329,6 +357,7 @@ pub struct Related {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RelatedTarget {
+    /// Globs or roles of the files whose names are asked (`["**/*.py"]`).
     #[schemars(length(min = 1), inner(length(min = 1)))]
     pub files: Vec<String>,
     /// File-name globs the files also match (`!` before an exclusion).
@@ -357,6 +386,7 @@ pub struct RelatedTarget {
     /// `{missing}` without (one finding per related file, about the change as a whole).
     #[schemars(pattern(r"^[^\n\t]+$"))]
     pub says: String,
+    /// `true`: its findings are advice, at Stop only; a rule's file targets all advise or none.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub advise: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -28,9 +28,11 @@ use crate::model::{OneOrMany, Origin};
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct OfferCodeDecl {
+    /// Offer actions by name, each with a one-line description: an offer step whose key is the name runs the pack's function of that name (`settings`).
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     #[schemars(extend("propertyNames" = {"pattern": "^[a-z][a-z0-9_]*$"}))]
     pub actions: IndexMap<String, String>,
+    /// Services code by name, with its description: what knows the services the project's code depends on (`compose-services`).
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     #[schemars(extend("propertyNames" = {"pattern": "^[a-z][a-z0-9-]*$"}))]
     pub services: IndexMap<String, String>,
@@ -87,6 +89,7 @@ impl OfferStage {
 #[serde(deny_unknown_fields)]
 #[schemars(title = "offer", extend("$id" = "forge:offer"))]
 pub struct Offer {
+    /// `<pack id>/<file name>` (`python/uv/setup`).
     #[schemars(pattern(r"^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)+$"))]
     pub id: String,
     /// Whose setup, for the person (`uv`, `test runner`).
@@ -130,10 +133,13 @@ pub struct Offer {
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct OfferTexts {
+    /// The question asked, with `{what}` and `{why}`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ask: Option<String>,
+    /// What is said when it cannot be asked (no terminal, no `--yes`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub incomplete: Option<String>,
+    /// What is said once accepted, with `{done}` (what the steps did).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub done: Option<String>,
 }
@@ -189,6 +195,7 @@ fn is_false(b: &bool) -> bool {
 #[serde(deny_unknown_fields)]
 pub struct DepName {
     pub ecosystem: crate::model::Ecosystem,
+    /// The package's name in that ecosystem.
     #[schemars(length(min = 1))]
     pub name: String,
 }
@@ -196,8 +203,10 @@ pub struct DepName {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Pins {
+    /// The package manager pinned (`pnpm`, from `package.json`'s `packageManager`).
     #[schemars(length(min = 1))]
     pub name: String,
+    /// The range the pinned version must be in (`">=10"`); any version when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub version: Option<String>,
 }
@@ -291,9 +300,11 @@ impl OfferStep {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct TomlKeys {
+    /// The TOML file (`pyproject.toml`).
     pub file: String,
     /// Dotted (`tool.uv`).
     pub table: String,
+    /// Each key and its value as TOML text (`exclude-newer: '"7 days"'`).
     #[schemars(length(min = 1))]
     pub keys: IndexMap<String, String>,
 }
@@ -303,10 +314,13 @@ pub struct TomlKeys {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct JsonKey {
+    /// The JSON file (`package.json`).
     pub file: String,
+    /// The top-level key inserted.
     pub key: String,
     /// JSON text, written as it is.
     pub value: String,
+    /// Other top-level keys: a file that has one of them gets nothing.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unless: Vec<String>,
 }
@@ -321,14 +335,19 @@ pub struct Lines {
     /// The file; or, with `per`, each file of a role's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub file: Option<String>,
+    /// Each file of a role, and the file it reads, in place of `file`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub per: Option<PerRole>,
+    /// A line written before the appended lines (a comment naming why).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub header: Option<String>,
+    /// A regular expression: a file whose text matches it gets nothing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub skip: Option<String>,
+    /// `true`: the lines are ignore-file patterns, so `/x` and `**/x` count as `x`.
     #[serde(default, skip_serializing_if = "is_false")]
     pub patterns: bool,
+    /// The lines to add, in groups, each with its own `unless`.
     #[schemars(length(min = 1))]
     pub groups: Vec<LineGroup>,
 }
@@ -338,14 +357,18 @@ pub struct Lines {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct PerRole {
+    /// The role whose files are visited (`dockerfile`).
     pub role: String,
+    /// Candidate files, the first existing is edited (`{dir}.dockerignore`, `{path}.dockerignore`).
     pub first: Vec<String>,
+    /// The file created when none of `first` exists.
     pub otherwise: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct LineGroup {
+    /// The lines the file must have.
     #[schemars(length(min = 1))]
     pub add: Vec<String>,
     /// A regular expression on the file's text.
@@ -359,9 +382,13 @@ pub struct LineGroup {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct YamlItems {
+    /// The YAML file (`.github/dependabot.yml`).
     pub file: String,
+    /// The top-level list whose items are edited (`updates`).
     pub list: String,
+    /// The key an item must have; an item without it gets `block` (`cooldown`).
     pub key: String,
+    /// The YAML lines added to such an item, at its keys' indentation.
     pub block: String,
 }
 
@@ -369,7 +396,9 @@ pub struct YamlItems {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Template {
+    /// The file created, from the repository's root.
     pub file: String,
+    /// The template's file name, beside the offer file.
     pub from: String,
 }
 
@@ -379,7 +408,9 @@ pub struct Template {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ToolConfig {
+    /// The tool whose config is written (`ruff`).
     pub tool: String,
+    /// The config file, also the `init/` template's name (`ruff.toml`).
     pub file: String,
 }
 
@@ -387,7 +418,9 @@ pub struct ToolConfig {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ToolOp {
+    /// The tool, by its adapter's name (`npm`).
     pub name: String,
+    /// The adapter's operation run (`lock`).
     pub op: String,
     /// The command as the person reads it.
     pub shown: String,
@@ -412,6 +445,7 @@ pub struct AddDeps {
     /// Pack id → the command's words before the packages.
     #[schemars(length(min = 1))]
     pub with: IndexMap<String, Vec<String>>,
+    /// Also add the modules of the services the code depends on, as these say.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub services: Option<ServiceModules>,
 }
@@ -421,7 +455,12 @@ pub struct AddDeps {
 #[serde(untagged)]
 pub enum Package {
     Name(String),
-    Spec { name: String, spec: String },
+    Spec {
+        /// The package's name (`nock`).
+        name: String,
+        /// What the command is given (`nock@^14`).
+        spec: String,
+    },
 }
 
 impl Package {
@@ -445,12 +484,16 @@ impl Package {
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ServiceModules {
+    /// The first package with the modules as extras (`"{package}[{modules}]"`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub extras: Option<String>,
+    /// One package per module (`"@testcontainers/{module}"`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub package: Option<String>,
+    /// A service kind's module name here, when it differs (`postgres: postgresql`).
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub rename: IndexMap<String, String>,
+    /// Service kinds that have no module here.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub skip: Vec<String>,
 }

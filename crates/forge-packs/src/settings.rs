@@ -20,8 +20,10 @@ use crate::tree::{Disk, Tree, join};
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Setting {
+    /// What the key is for, shown in the published forge.yaml schema.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
+    /// `object`, `array`, `string`, `boolean` or `integer`; `object` when `properties` is given.
     #[serde(rename = "type", default, skip_serializing_if = "Option::is_none")]
     pub kind: Option<SettingType>,
     /// The values it takes.
@@ -33,6 +35,7 @@ pub struct Setting {
     /// An array's items.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub items: Option<Box<Setting>>,
+    /// A string's least length (`1`: not empty).
     #[serde(rename = "minLength", default, skip_serializing_if = "Option::is_none")]
     pub min_length: Option<u64>,
 }
