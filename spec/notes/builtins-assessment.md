@@ -16,6 +16,66 @@ Each builtin gets:
   - **(2)**: it needs a new small generic mechanism, named by its letter (see *Mechanisms*).
   - **(3)**: it stays a tool-specific extension, because it does real parsing or speaks a protocol. See *Extensions owned by packs*.
 
+## Stage "formats": tool output formats, hook managers, Docker sockets, offer and apply items
+
+Audit clusters 5 and 6, with the offer and apply items (`spec/notes/engine-audit.md`, ticked items).
+
+- **Step 0: the previous stage's budgets.** Release builds of 54ee32b9 (A) and 425affb9 (B), the
+  budget test interleaved (A B A B, then B A B A) on a busy machine (load 4–20): post-tool-use
+  overhead A 44.1/47.9/49.7/51.4 ms, B 47.0/49.5/52.0/51.5 ms; the tools' time (which holds each
+  `forge_do` process) A 61.5–68.6, B 69.4–76.3 ms; the test-edit lookup's medians equal, its p99
+  noise (A 11.4–15.4, B 10.3–25.1). Real: `forge internal do ruff lint` 17–20 ms (A) against
+  23–24 ms (B), every `forge_do` and hook paying `ecosystem::builtin()`, which parsed the built-in
+  ecosystem.yaml files and checked the merged data (its regular expressions compiled: ~3 ms of
+  6–10 ms in a fresh process). Fixed first (c76c43d0): the built-in data is checked by the test
+  suite, not at run time; `forge_do` 19.8 ms again, the budgets interleaved A C A C: overhead
+  52.9/53.7 (A) against 50.6/54.0 ms, tools 69.8/69.3 against 68.7/72.8 ms.
+- **Formats are the adapters' `diagnostics`** (§16.5): `lines` (a file's line, `error`; a
+  `location`; a `header` and its indented lines; a failing `test`'s file) and `excerpt`
+  (`summary`, `failures` with `section`, `most`, `block`). eslint (stylish), ruff (`Would
+  reformat:`), biome (` format `), prettier (`[warn]` an error, `[error]`), tsc, vue-tsc and ngc
+  (`path(line,col)`), vitest and jest (`FAIL  `), pytest (`FAILED|ERROR`; its sections, `E   `,
+  `.py:N: …Error`), vitest (its FAIL block up to `⎯`, its frame `❯`). The engine keeps
+  `path:line[:col]` and `-->`, Forge's own timeout line, the error-words fallback, placement,
+  attribution and limits. Every adapter's forms apply to every check's output (a command may run
+  any tool), as the engine's did; the built-in ones come from the build's index as JSON.
+- **Hook managers are builtin data `hook_managers`** (§7.6): husky (typescript), lefthook (git),
+  pre-commit (pre-commit pack). The YAML insertion is render's generic marked-block edit over the
+  data's `list`/`item` or `map`/`key`/`entry`: the offers' `yaml_items` adds a key to each item of
+  a list, a different edit, so it is not reused. `core.hooksPath` and `.git/hooks` stay git's.
+- **Sandbox values are builtin data `sandbox_values`** (§7.2): `{<name>}` resolved by the entry's
+  `code`, warned with its `missing`. The docker pack's `docker-socket` lists the sockets; its code
+  (DOCKER_HOST, the context files, `GET /_ping`) is forge-ecosystems `docker`: the render layer
+  plans the settings below forge-extensions (which depends on forge-check, which depends on
+  forge-render), and already reaches forge-ecosystems through forge-detect.
+- **Offer and apply items.** `settings` replaces the `pytest` action (a `layout` and `strict`
+  forms as data; the INI/TOML editors generic); `switch_off` on Biome's adapter replaces
+  apply.rs's Biome code and `ToolOff`'s enum; a rule's `notes: [{os, says}]` replaces
+  project/mod.rs's Testcontainers note; an audit's `example: {config: {file, text}}` replaces
+  `Tsconfig`; the examples' .gitignore is the ecosystems' environment directories.
+- **Left.** The examples' manifests and tsconfig (examples.rs `project_files`): they are the types
+  engine's project (chosen by `types.engine`, its default TypeScript, the `@types` it reads), best
+  moved with cluster 1. The error-words fallback of an excerpt (`error`, `FAIL`, `Traceback`,
+  `panic`, `refused`) and the attribution's `warning`/`error`/`0 errors` words stay the engine's
+  heuristics, not one tool's format.
+- **Behaviour.** In a workspace package's run, Prettier's `[warn] <path>` and `[error] <path>: …`
+  now name the repository's path (`[warn] pkg/src/a.ts`; they named `src/a.ts`, which no changed
+  file matched): every adapter form's path is prefixed, where the engine prefixed only some. The
+  rule `testcontainers/sandbox-docker`'s hash changed (its `notes`): an applied repository's next
+  `apply` lists it as changed. The lock's invalid-block message names the kind as its key
+  (`a husky hook file`, it was `a Husky hook file`). Otherwise the same: compared with the
+  previous binary on hand-made repositories (ESLint, tsc, Vitest, Prettier, Biome, ruff, pytest
+  failures; apply and remove with pre-commit, lefthook, husky and lefthook `jobs`; the pytest
+  offer on pyproject.toml and pytest.ini; the Docker socket entries), outputs and files equal.
+- **Budgets.** Release builds, `FORGE_BUDGETS=1`, interleaved c76c43d0 (C, the step-0 fix) and
+  this stage (N), C N C N, load 30 → 5: post-tool-use overhead C 45.3/44.6 ms, N 45.8/44.8 ms;
+  tools C 68.5/67.0, N 69.2/67.6 ms; the guard 5.2–5.4 ms both (N's first run 10–11 ms under a
+  load spike, its second 5.2 ms); test-edit lookup medians 9.1–10.6 ms both. The over-budget set
+  is the baseline's (the test-edit lookup's p99, post-tool-use's overhead).
+- **Tests.** `cargo test --workspace`: 746 passed (743 before; new: `the_forms_are_the_adapters`,
+  `podman_machines_are_found_by_name`, `every_sandbox_value_has_its_code`). `forge test --builtin`:
+  3538 passed, 0 failed.
+
 ## Stage "ecosystems": the parsers and the checker's environments
 
 Audit clusters 3 (the parsers) and 4 (the checker's environments), with Compose and

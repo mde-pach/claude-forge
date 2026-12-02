@@ -30,6 +30,8 @@ after_edit:                    # optional: keeps a derived file in sync after an
   check: [argv]                # in sync when it succeeds
   run: [argv]                  # else run; its success adds `says`
   says: string                 # one line
+notes:                         # optional: what apply and status say on one system (§7.2)
+  - {os: macos | linux, says: string}
 ```
 
 - `id` is `<pack-id>/<name>`, where `<name>` is the file name without `.yaml`. A rule in a pack whose id does not match is refused.
@@ -45,6 +47,7 @@ when: {facts: {db.host: local}, note: no local database}
 when: {facts: {sql.dialect: postgresql}}
 ```
 - `deprecated`: the rule is not enforced; `forge status` lists it with its replacement.
+- `notes`: while the rule is active at project level, `forge apply` and `forge status` say each note whose `os` is the system Claude Code's sandbox runs on here (`testcontainers/sandbox-docker` on Linux: no sandbox setting reaches the containers' ports).
 - A rule `forge.yaml` disables (`disable: [{id, reason}]`) is not enforced; `forge status` lists it with the reason. Disabling a rule that is not active here is a warning.
 
 **Scope.** `scope.language` picks the files a `grep` or `check` target covers and the ast-grep parser. Languages are pack data: a built-in pack's `languages/<name>.yaml` (`schemas/language.schema.json`), indexed when Forge is built so a hook reads them without parsing a pack. Loading refuses a rule naming a language no pack declares (`invalid rule: scope.language x is not a language the packs declare (…)`) and a local pack with a `languages/` directory (languages are built-in pack data, as pins are, §17.2). `any` is no language: every file, no parser. A language file gives:

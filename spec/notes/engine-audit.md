@@ -12,7 +12,10 @@ Ticked items (`[x]`) are cleared; the note says where they went. Stage "language
 and the minor items. Stage "ecosystems" (branch forge/engine-ecosystems): clusters 3 (the parsers,
 now `forge-ecosystems`, by pack, declared in `ecosystem.yaml` `code`) and 4 (the checker's
 environments, now each ecosystem's `environment`, `launchers`, `run_pinned` and `install`), and
-Compose/Testcontainers (the docker/compose pack's code and builtin data).
+Compose/Testcontainers (the docker/compose pack's code and builtin data). Stage "formats" (branch
+forge/engine-formats): clusters 5 (the tool output formats, now adapters' `diagnostics`) and 6
+(the hook managers, builtin data `hook_managers`; the Docker sockets, builtin data
+`sandbox_values` and the docker pack's code in forge-ecosystems), and the offer and apply items.
 
 ## forge-core
 - serena.rs:8-15,105-110 SERVER/TOOL_PREFIX/.serena files (a → serena adapter `mcp:` section)
@@ -20,8 +23,8 @@ Compose/Testcontainers (the docker/compose pack's code and builtin data).
 - serena.rs:152-183 serena_config.yml (a → serena data; YAML merge may be a code extension)
 - serena.rs:191-226 start-mcp-server args, uvx command (a → serena adapter)
 - serena.rs:43-75,85-102 TypeScript ≤6/≥7 gating, reads node_modules/typescript/package.json (a → typescript ecosystem fact ts.major)
-- docker.rs:45-151 DOCKER_HOST/CONTEXT/CONFIG, context meta.json, socket paths for Docker/Podman/Desktop/OrbStack/Colima/Rancher (a → docker pack data + docker extension)
-- docker.rs:219-235 Docker API /_ping (a → docker extension)
+- [x] docker.rs:45-151 DOCKER_HOST/CONTEXT/CONFIG, context meta.json, socket paths for Docker/Podman/Desktop/OrbStack/Colima/Rancher (a → docker pack data + docker extension) — done (the sockets are builtin data `sandbox_values` `docker-socket.sockets` (docker pack); `DOCKER_HOST`, the context files and the ping are the docker pack's code in forge-ecosystems `docker`, reached by the render layer below the extensions' crate)
+- [x] docker.rs:219-235 Docker API /_ping (a → docker extension) — done (forge-ecosystems `docker::answers`; forge-core's docker.rs is gone)
 - [x] internals.rs:12 `models\.tsv` (a → derive from packs' table files) — done (forge-core's build script lists the rules' `table:` files)
 
 ## forge-render
@@ -29,8 +32,8 @@ Compose/Testcontainers (the docker/compose pack's code and builtin data).
 - changes.rs:102-103 .serena/* owned paths (a)
 - hooks.rs:88,91,101 matchers mcp__serena__.* (a)
 - [x] rules.rs:335-339 " with types (ty)" / "(the project's TypeScript)" (a → types-engine adapter name) — done (the language table's `types.says`)
-- rules.rs:480-509 {docker-socket} placeholder + Docker runtimes error (a → value supplied by docker pack)
-- precommit.rs:35-41,99-138,142-168,219-282,367-437,515 husky/lefthook/pre-commit detection, install commands, block layouts (a → hook-managers table in a pack; insertion via offers' YAML editing). .git/hooks, core.hooksPath = b.
+- [x] rules.rs:480-509 {docker-socket} placeholder + Docker runtimes error (a → value supplied by docker pack) — done (any `{<name>}` of the builtin data `sandbox_values`: its `code` by name, its `missing` warning)
+- [x] precommit.rs:35-41,99-138,142-168,219-282,367-437,515 husky/lefthook/pre-commit detection, install commands, block layouts (a → hook-managers table in a pack; insertion via offers' YAML editing). .git/hooks, core.hooksPath = b. — done (builtin data `hook_managers`: `husky` (typescript), `lefthook` (git), `pre-commit` (pre-commit pack): `rank`, `detect`, `name`, `file`, `installed`, `install`, `block: shell | {yaml: {list, item} | {map, key, entry, unless}}`; the insertion stays render's generic marked-block YAML edit, since the offers' `yaml_items` adds a key to each item of a list, not an item or a nested key; `BlockKind` is the data's key, `hooks` git's)
 
 ## forge-cli
 - mcp.rs:25-115 MCP proxy knows only serena; SERENA_HOME; index command; forge-serena-replay (a → generic MCP proxy over pack server data)
@@ -38,11 +41,11 @@ Compose/Testcontainers (the docker/compose pack's code and builtin data).
 - mcp.rs:392-443 language servers python_ty/typescript/typescript_tsgo commands, init options, paths (a → `lsp:` entries in python/typescript packs)
 - [x] test_cmd.rs:357-378 pyproject⇒Python; .venv vs node_modules; uv sync vs bun install (a → ecosystem.yaml install command + env dir) — done (the manifest's ecosystem's `install`, its environment's `dir`)
 - project/apply.rs:222-310 Serena index/check; disables serena@marketplace plugin (a)
-- project/apply.rs:530-560 biome.json linter.rules switch-off (a → biome adapter `switch_off`)
-- project/mod.rs:383-392 rule id testcontainers/sandbox-docker + Linux note (a → rule data, note with OS condition)
+- [x] project/apply.rs:530-560 biome.json linter.rules switch-off (a → biome adapter `switch_off`) — done (`switch_off: {expects, files, path, value}`)
+- [x] project/mod.rs:383-392 rule id testcontainers/sandbox-docker + Linux note (a → rule data, note with OS condition) — done (the rule's `notes: [{os: linux, says}]`)
 - [x] offers/mod.rs:284-292,360-364 match Ecosystem::Npm/Pypi, norm_py (a) — done (`declared(<ecosystem id>)`, names normalised by the ecosystem's `names`)
 - [x] offers/mod.rs:295-307,645-665 Compose services, Testcontainers modules, forge.yaml docker.compose (a) — done (the builtin data `compose_services` through the docker/compose pack's code; forge.yaml `docker.compose.not-dependencies` stays, see forge-packs model.rs below)
-- offers/named.rs:20-130 named op `pytest` (a → runners-style data like the JS runners, or pytest extension)
+- [x] offers/named.rs:20-130 named op `pytest` (a → runners-style data like the JS runners, or pytest extension) — done (the action `settings` with `tool: pytest` and a `layout`; the strictness forms are `strict[].set`, the plugins' ecosystem the tool's adapter's `environment`)
 - [x] offers/named.rs:141-148 node_modules/{name}/package.json version (a) — done (the ecosystem's `installed` in its environment's `dir`)
 
 ## forge-check
@@ -55,12 +58,12 @@ Compose/Testcontainers (the docker/compose pack's code and builtin data).
 - pydeps.rs:132-247 ty unresolved-import text, deps from pyproject/Pipfile/requirements, .dist-info top_level/RECORD (a; runs every typecheck)
 - [x] base_tree.rs:155-175,200 pyvenv.cfg, node_modules linked, .vite/.vitest/.cache skipped (a → env dirs, tool-caches role) — done (`environment.marker`, `dir`, `base.as`; the caches are the role `tool-caches`, `**/node_modules/.cache` added to js-tool-caches)
 - [x] base_tree.rs:233-347; checker.rs:1550-1562 PY_LEAKS script, .pth, __editable__ finder, PYTHONPATH (a → python extension) — done (python's `code.prepare` `python-paths` in forge-ecosystems, named by `environment.base.prepare`; the checker sets the variables it returns)
-- diagnostics.rs:21-35,119-147 ESLint stylish, "Would reformat:", Biome, Prettier, tsc (l,c) (a → adapter readers)
-- diagnostics.rs:262-310,377-380 Vitest and pytest failure excerpts (a → test adapters' excerpt patterns)
+- [x] diagnostics.rs:21-35,119-147 ESLint stylish, "Would reformat:", Biome, Prettier, tsc (l,c) (a → adapter readers) — done (adapters' `diagnostics.lines`: eslint `header`, ruff, biome, prettier (`error`), tsc/vue-tsc/ngc `location`, vitest/jest/pytest `test`; the engine keeps `path:line[:col]` and `-->`)
+- [x] diagnostics.rs:262-310,377-380 Vitest and pytest failure excerpts (a → test adapters' excerpt patterns) — done (adapters' `diagnostics.excerpt`: `summary`, `failures` with `section`, `most`, `block`; the engine keeps Forge's timeout line and the error-words fallback)
 - [x] examples.rs:105-112; probe.rs:280-288 Language → extension (a → language table) — done (the language table's `example`)
-- examples.rs:193,379,403-441 example-project .gitignore, requires-python, TypeScript 5.9.3, tsconfig (a → example templates in packs)
+- examples.rs:193,379,403-441 example-project .gitignore, requires-python, TypeScript 5.9.3, tsconfig (a → example templates in packs) — partly: the `.gitignore` is the ecosystems' environment `dir`s; left: the manifests and tsconfig are the types engine's project (chosen by `types.engine`, its TypeScript default `EXAMPLES_TYPESCRIPT`, the `@types` the engine reads), best moved with cluster 1
 - [x] probe.rs:101-110,203,232-239 types-engine only for Python (a) — done (any language's `types.engine` whose adapter declares `types_engine`)
-- probe.rs:578-588 (+ forge-packs adapter.rs:268-278) AuditExample::Tsconfig (a)
+- [x] probe.rs:578-588 (+ forge-packs adapter.rs:268-278) AuditExample::Tsconfig (a) — done (`example: {config: {file, text}}`, tsc's tsconfig as data)
 - [x] probe.rs:649-654 message node_modules/.bin, .venv/bin (a) — done (the environments' `bin_dir`, the adapter environment's `label`)
 - [x] scope.rs:300-311 (dup forge-packs lint.rs:244-249) language → globs (a → one language table) — done (the language table's `files`)
 - [x] astgrep.rs:30-38 extension → grammar (a; linked grammars themselves b) — done (the language table's `grammar` and `parses`; `GRAMMARS` stays)
@@ -88,14 +91,14 @@ Compose/Testcontainers (the docker/compose pack's code and builtin data).
 ## forge-packs
 - [x] model.rs:40 Language enum (a → language table; grammars stay engine) — done (`Language(String)`, checked against `<pack>/languages/*.yaml`)
 - [x] model.rs:49 Ecosystem {Pypi, Npm} (a → ecosystems declared in ecosystem.yaml) — done (`Ecosystem(String)`, `ecosystems:` in ecosystem.yaml)
-- model.rs:189-199 ToolOff.tool ["biome"] (a → adapter-declared switch-offs)
+- [x] model.rs:189-199 ToolOff.tool ["biome"] (a → adapter-declared switch-offs) — done (any tool whose adapter has `switch_off`, the name matched against its `expects` when the packs load)
 - model.rs:1226-1250 forge.yaml `python:` untyped-packages, `docker.compose.not-dependencies` (a → pack-declared settings sections) — left: forge.yaml's schema is a static, generated file editors validate against (`schemas/forge.schema.json`), so pack-declared sections need a design of their own (how a pack declares a section's schema, what the published schema says of them, a section of an inactive or local pack); `python.untyped-packages` is the types engine's (cluster 1), best moved with it
 - [x] adapter.rs:98-105,337-345,417-420 Environment::Python, PlaceDeps{npm,pypi}, pypi field (a → maps keyed by ecosystem id) — done (`environment: <ecosystem id>`, `PlaceDeps` a map, `packages: {<id>: …}`)
 - [x] ecosystem.rs:26-33 LOCK_READERS (a → parsers as extensions) — done (each ecosystem's `code.locks`, code in forge-ecosystems)
 - [x] ecosystem.rs:170-184 Form: PEP 508, requirements, npm ranges, Poetry/Pipenv (a → extensions; dispatcher generic) — done (each ecosystem's `code.forms`, with a `shape`; forge-detect's `read_source` dispatches)
 - [x] ecosystem.rs:60-63,318-375 compose:, testcontainers: schema sections (a) — done (the builtin data `compose_services`, typed by the docker/compose pack's code)
 - serena.rs (whole) serena.yaml schema (a → generic MCP-server schema)
-- offer.rs:194,233,595 step action pytest (a)
+- [x] offer.rs:194,233,595 step action pytest (a) — done (`settings`: `SettingsOp`, `SettingsLayout`)
 - [x] validate.rs:556-560 `where deprecated` refused for Python (a → language capability flag) — done (`types.deprecated`)
 - cli.rs:35-70; validate.rs:509 grammar vocabulary Venv, requirements, editable (b weak)
 
@@ -110,7 +113,7 @@ Compose/Testcontainers (the docker/compose pack's code and builtin data).
 
 ## forge-helpers
 - untyped.rs (whole) PEP 561, dist-info, ty.toml, ty --python, revealed-type regex (a → python extension)
-- test_setup.rs:14-500 pytest half (a → runners-style data or pytest extension)
+- [x] test_setup.rs:14-500 pytest half (a → runners-style data or pytest extension) — done (a tool's INI/TOML settings, generic over the layout: `Settings`, `settings`, `with_settings`)
 - [x] util.rs:104-122 strip_script (legacy: delete) — done (deleted, with `util::Lang`)
 - [x] keys/doc.rs:18 .npmrc ⇒ format (a minor → file-name→format table) — done (builtin data `config-formats`)
 
@@ -145,5 +148,5 @@ Compose/Testcontainers (the docker/compose pack's code and builtin data).
 2. Serena (core, packs, render, cli, hooks).
 3. Ecosystem parsing in forge-detect, plus the Language/Ecosystem enums spread over ~15 files, with the extension lists duplicated four times. (Cleared: stages "languages" and "ecosystems".)
 4. Python/JS environments in the checker (tools.rs, base_tree.rs, test_cmd.rs). (Cleared: stage "ecosystems"; pydeps.rs's own environment reading stays with cluster 1.)
-5. Tool output formats in diagnostics.rs.
-6. Hook managers (precommit.rs) and Docker socket discovery (docker.rs).
+5. Tool output formats in diagnostics.rs. (Cleared: stage "formats".)
+6. Hook managers (precommit.rs) and Docker socket discovery (docker.rs). (Cleared: stage "formats".)

@@ -46,7 +46,7 @@ detect:                     # project level only; any one of these detects the p
   sources_any: [glob]
   facts_any: {<fact>: value | [value]}
 tool_off:                   # optional: tool diagnostics the pack switches off where it is active
-  - {tool: biome, expects: lint/<group>/<name>, reason: string}
+  - {tool: <a tool whose adapter has switch_off: biome>, expects: <a diagnostic, as it names them: lint/<group>/<name>>, reason: string}
 context:                    # optional: what the agent reads while the pack is active (§5.4)
   - id: string              # optional; items with the same id are rendered once
     text: string
@@ -60,7 +60,7 @@ extensions:                 # built-in packs only: the builtins whose code is th
 ```
 
 - `requires` and every `when.packs` must name loaded packs; a local pack may require built-in packs.
-- **`tool_off`.** Where the pack is active, no rule's `tool` target with that `tool` and `expects` is audited or demanded (nor its rule's `ast-grep` stand-in). `forge status` lists the rule as `not enforced here: <tool> <expects> switched off by <pack> (<reason>)` and under `Switched off by packs:` (`--json`: `switched_off`, with the rules that asked for it). `forge init` writes the diagnostic as `"off"` in Biome's config (`linter.rules.<group>.<name>`). It is for a diagnostic whose fix is harmful in that framework (NestJS: `useImportType`).
+- **`tool_off`.** Where the pack is active, no rule's `tool` target with that `tool` and `expects` is audited or demanded (nor its rule's `ast-grep` stand-in). `forge status` lists the rule as `not enforced here: <tool> <expects> switched off by <pack> (<reason>)` and under `Switched off by packs:` (`--json`: `switched_off`, with the rules that asked for it). `forge init` writes the diagnostic off where the tool's adapter says (`switch_off`, §16.2: Biome's `linter.rules.<group>.<name>` = `"off"` in `biome.json`). It is for a diagnostic whose fix is harmful in that framework (NestJS: `useImportType`).
 
 ### 5.3 Detection
 
