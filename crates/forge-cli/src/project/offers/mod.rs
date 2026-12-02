@@ -2,7 +2,7 @@
 //! (`<pack>/offers/<name>.yaml`, [`forge_packs::offer`]) and the project's own
 //! (`.forge/offers/`), less those `forge.yaml` disables. This is only the engine: it judges
 //! each offer's conditions, makes its steps' edits (generic forms: [`edits`]; the two named
-//! operations, pytest's settings and the JavaScript test runners' configs: [`named`]), shows
+//! operations, a tool's settings (pytest's) and the JavaScript test runners' configs: [`named`]), shows
 //! them as a diff, asks once (`--yes` accepts), then writes the edits and runs the commands in
 //! order, a failed command stopping the offer there. Declined, or without a terminal and
 //! without `--yes`, a setup offer is left for `forge status` to report ([`pending`]). The setup
@@ -588,8 +588,8 @@ fn step(env: &Env, o: &def::Offer, s: &OfferStep) -> Option<Part> {
         let specs = packages(env, a);
         return Some(add_part(s, &cmd, &specs, s.failed.as_deref()));
     }
-    if let Some(p) = &s.pytest {
-        return named::pytest(env, s, p);
+    if let Some(p) = &s.settings {
+        return named::settings(env, s, p);
     }
     if let Some(t) = &s.test_runners {
         return named::test_runners(env, o, s, t);

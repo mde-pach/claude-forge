@@ -52,8 +52,8 @@ fn the_builtin_offers_load() {
             .chain(
                 o.steps
                     .iter()
-                    .filter_map(|s| s.pytest.as_ref())
-                    .flat_map(|p| p.filterwarnings.keys()),
+                    .filter_map(|s| s.settings.as_ref())
+                    .flat_map(|p| p.entries.keys()),
             )
             .chain(
                 o.steps

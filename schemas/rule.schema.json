@@ -42,6 +42,14 @@
     "after_edit": {
       "description": "What the edit hook does after an edit while the rule is active (§8.7): keep a derived\nfile (a lock) in sync with what the edit changed.",
       "$ref": "#/$defs/AfterEdit"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/RuleNote"
+      },
+      "description": "What `forge apply` and `forge status` say while the rule is active, on the system each\nnote names (§7.2: what its sandbox targets cannot do there).",
+      "minItems": 1
     }
   },
   "required": [
@@ -2249,6 +2257,24 @@
         "says"
       ],
       "description": "After an edit (or a Bash command) that changed one of `changed` (repository paths, globs),\nwhere every `exists` file is there: `check` runs at the root; when it fails, `run` does, and\nits success adds `says` to the hook's output. Skipped when the edit gave the manifest\n`unless_added` a dependency name its copy at the start of the turn lacks (the new-dependency\nchecks come first, at Stop). Commands are argv, run without a shell."
+    },
+    "RuleNote": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "os": {
+          "$ref": "#/$defs/SandboxOs"
+        },
+        "says": {
+          "type": "string",
+          "pattern": "^[^\\n\\t]+$"
+        }
+      },
+      "required": [
+        "os",
+        "says"
+      ],
+      "description": "A note a rule gives the person where Claude Code's sandbox runs on `os`."
     }
   }
 }

@@ -1,30 +1,36 @@
 //! The offers' two named operations: what a generic edit cannot say, because the config is spread
-//! over several files with their own precedence (pytest's) or is code (Vitest's, Jest's).
+//! over several files with their own precedence (a tool's settings: pytest's) or is code
+//! (Vitest's, Jest's).
 //! Everything else is the offer's data: the plugins, settings, package managers, rules, files
 //! and texts. The config readers and editors themselves are
 //! [`forge_helpers::test_setup`]'s.
 
 use std::collections::BTreeSet;
 
-use forge_helpers::test_setup::{self, PytestSetup, Setting};
-use forge_packs::offer::{self as def, OfferStep, PytestOp, StrictKind, TestRunnersOp};
+use forge_helpers::test_setup::{self, Setting, SettingsSetup};
+use forge_packs::offer::{self as def, OfferStep, SettingsOp, TestRunnersOp};
 
 use super::{Env, Part, Step, add_part, and};
 
-/// pytest's settings: each plugin the settings do not turn off and the project has none of the
-/// settings of, declared or added with the package manager's command (with none, only the
-/// plugins it declares), with its settings; the strictness settings it lacks in every form; the
-/// filterwarnings entries the active rules expect. A file it cannot edit: only the plugins that
-/// need no setting.
-pub fn pytest(env: &Env, s: &OfferStep, op: &PytestOp) -> Option<Part> {
-    let places = test_setup::pytest_places(Some(env.base())).ok()?;
-    let cfg = test_setup::pytest_config(&|f| env.read(f), &places)?;
-    let deps: BTreeSet<String> = env.declared("pypi").into_keys().collect();
+/// A tool's settings (pytest's): each plugin the settings do not turn off and the project has
+/// none of the settings of, declared or added with the package manager's command (with none,
+/// only the plugins it declares), with its settings; the strictness settings it lacks in every
+/// form; the list entries the active rules expect. A file it cannot edit: only the plugins
+/// that need no setting.
+pub fn settings(env: &Env, s: &OfferStep, op: &SettingsOp) -> Option<Part> {
+    let layout = &op.layout;
+    let places = test_setup::config_places(&op.tool, Some(env.base())).ok()?;
+    let cfg = test_setup::settings(&|f| env.read(f), &places, layout)?;
+    // the plugins are packages of the ecosystem the tool is installed in
+    let eco = forge_packs::adapter::Adapters::of(env.base())
+        .get(&op.tool)
+        .and_then(|a| a.environment.clone())?;
+    let deps: BTreeSet<String> = env.declared(eco.as_str()).into_keys().collect();
     let add_cmd = env.command(&op.with);
     let mut add: Vec<String> = Vec::new();
-    let mut want = PytestSetup::default();
+    let mut want = SettingsSetup::default();
     // the plugins offered, with whether they bring settings
-    let mut chosen: Vec<(&def::PytestPlugin, bool)> = Vec::new();
+    let mut chosen: Vec<(&def::SettingsPlugin, bool)> = Vec::new();
     for p in &op.plugins {
         if p.unless_deps.iter().any(|d| deps.contains(d)) {
             continue;
@@ -32,50 +38,45 @@ pub fn pytest(env: &Env, s: &OfferStep, op: &PytestOp) -> Option<Part> {
         let set = p.unless_opts.iter().any(|o| cfg.has_opt(o))
             || p.unless_keys.iter().any(|k| cfg.has_key(k));
         let have = deps.contains(&p.package);
-        if cfg.disables(&p.plugin) || set || !(have || add_cmd.is_some()) {
+        if cfg.disables(layout, &p.plugin) || set || !(have || add_cmd.is_some()) {
             continue;
         }
         if !have {
             add.push(p.package.clone());
         }
-        want.addopts.extend(p.addopts.iter().cloned());
-        if !p.local_addopts.is_empty()
+        want.options.extend(p.options.iter().cloned());
+        if !p.local_options.is_empty()
             && (op.local.iter().any(|d| deps.contains(d)) || !env.services().is_empty())
         {
-            want.addopts.extend(p.local_addopts.iter().cloned());
+            want.options.extend(p.local_options.iter().cloned());
         }
         for (k, v) in &p.keys {
             want.keys.push((k.clone(), setting(v)?));
         }
-        let settings = !p.addopts.is_empty() || !p.keys.is_empty();
+        let settings = !p.options.is_empty() || !p.keys.is_empty();
         chosen.push((p, settings));
     }
     let mut strict_why = Vec::new();
     for st in &op.strict {
-        let has = match st.strict {
-            StrictKind::Markers => cfg.strict_markers(),
-            StrictKind::Config => cfg.strict_config(),
-            StrictKind::Xfail => cfg.strict_xfail(),
-        };
-        if has {
+        if cfg.has(&st.set) {
             continue;
         }
-        if let Some(o) = &st.addopt {
-            want.addopts.push(o.clone());
+        if let Some(o) = &st.option {
+            want.options.push(o.clone());
         }
         if let Some(k) = &st.key {
             want.keys.push((k.clone(), Setting::Bool(true)));
         }
         strict_why.push(st.why.clone());
     }
-    for (rule, entry) in &op.filterwarnings {
-        if env.rule_active(rule) && !cfg.filters(entry) {
-            want.filterwarnings.push(entry.clone());
+    for (rule, entry) in &op.entries {
+        if env.rule_active(rule) && !cfg.lists(entry, &layout.covering) {
+            want.entries.push(entry.clone());
         }
     }
     let file = cfg.file.path();
     let before = env.read(file).unwrap_or_default();
-    let after = test_setup::with_pytest_setup(&before, &cfg, &want);
+    let after = test_setup::with_settings(&before, &cfg, layout, &want);
     if after.is_none() {
         // a file it cannot edit: only what needs no setting is offered
         add.retain(|a| {
@@ -83,16 +84,16 @@ pub fn pytest(env: &Env, s: &OfferStep, op: &PytestOp) -> Option<Part> {
                 .iter()
                 .any(|(p, settings)| p.package == *a && !settings)
         });
-        want = PytestSetup::default();
+        want = SettingsSetup::default();
         strict_why.clear();
         if add.is_empty() {
             return None;
         }
     }
-    let mut settings: Vec<String> = want.addopts.clone();
+    let mut settings: Vec<String> = want.options.clone();
     settings.extend(want.keys.iter().map(|(k, _)| k.clone()));
-    if !want.filterwarnings.is_empty() {
-        settings.push("filterwarnings".into());
+    if !want.entries.is_empty() {
+        settings.push(layout.list.clone());
     }
     let mut why: Vec<String> = chosen
         .iter()
@@ -100,8 +101,8 @@ pub fn pytest(env: &Env, s: &OfferStep, op: &PytestOp) -> Option<Part> {
         .map(|(p, _)| p.why.clone())
         .collect();
     why.extend(strict_why);
-    if !want.filterwarnings.is_empty()
-        && let Some(w) = &op.filterwarnings_why
+    if !want.entries.is_empty()
+        && let Some(w) = &op.entries_why
     {
         why.push(w.clone());
     }

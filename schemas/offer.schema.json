@@ -257,8 +257,8 @@
         "add": {
           "$ref": "#/$defs/AddDeps"
         },
-        "pytest": {
-          "$ref": "#/$defs/PytestOp"
+        "settings": {
+          "$ref": "#/$defs/SettingsOp"
         },
         "test_runners": {
           "$ref": "#/$defs/TestRunnersOp"
@@ -592,10 +592,18 @@
       },
       "description": "The Testcontainers modules of the Compose dependency services (§5.3): as extras of the first\npackage (`extras`), or one package each (`package`, with `{module}`). `rename`: a module's\nname here; `skip`: modules without one."
     },
-    "PytestOp": {
+    "SettingsOp": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "tool": {
+          "type": "string",
+          "description": "The tool whose adapter's config places say where it reads its settings.",
+          "minLength": 1
+        },
+        "layout": {
+          "$ref": "#/$defs/SettingsLayout"
+        },
         "with": {
           "type": "object",
           "additionalProperties": {
@@ -609,26 +617,26 @@
         "plugins": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/PytestPlugin"
+            "$ref": "#/$defs/SettingsPlugin"
           }
         },
         "strict": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/PytestStrict"
+            "$ref": "#/$defs/StrictSetting"
           },
-          "description": "pytest's strictness settings, each where the project has it in no form."
+          "description": "Settings the tool has in several forms, each added where the project has it in none."
         },
-        "filterwarnings": {
+        "entries": {
           "type": "object",
           "additionalProperties": {
             "type": "string"
           },
-          "description": "Rule id → the `filterwarnings` entry it expects."
+          "description": "Rule id → the entry of the list setting it expects."
         },
-        "filterwarnings_why": {
+        "entries_why": {
           "type": "string",
-          "description": "Why, for a filterwarnings entry added."
+          "description": "Why, for an entry added."
         },
         "local": {
           "type": "array",
@@ -647,14 +655,65 @@
         }
       },
       "required": [
+        "tool",
+        "layout",
         "with",
         "plugins",
         "what",
         "added"
       ],
-      "description": "Named operation: pytest's settings, in the file pytest reads them from (pytest.ini,\n.pytest.ini, pyproject.toml, tox.ini, setup.cfg), and the plugins they need, added with the\nproject's package manager first."
+      "description": "A tool's settings, in the file it reads them from (its adapter's config places, §16.2:\npytest's pytest.ini, .pytest.ini, pyproject.toml, tox.ini, setup.cfg), and the plugins they\nneed, added with the project's package manager first. How the tool keeps its settings is\n`layout`."
     },
-    "PytestPlugin": {
+    "SettingsLayout": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "options": {
+          "type": "string",
+          "minLength": 1
+        },
+        "list": {
+          "type": "string",
+          "minLength": 1
+        },
+        "legacy": {
+          "type": "string"
+        },
+        "plugin_off": {
+          "$ref": "#/$defs/PluginOff"
+        },
+        "covering": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Entries of the list that cover every other (pytest's bare `error`)."
+        }
+      },
+      "required": [
+        "options",
+        "list"
+      ],
+      "description": "How a tool keeps its settings: `options`, the setting of command-line options (words; a\nlist in a native TOML table), `list`, a setting that is a list of entries (one per line in\nINI), and in a TOML place's table, `legacy`, the sub-table holding INI-style settings (the\noptions one string, numbers as numbers): without it, or where the project has none, the\ntable itself is native (the options a list, a number a string). `plugin_off`: how an\noption switches a plugin off (`-p` `no:{plugin}`, joined or not)."
+    },
+    "PluginOff": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "option": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "option",
+        "value"
+      ],
+      "description": "An option that switches a plugin off: `option` and `value` (`{plugin}`: its name), as two\nwords or one."
+    },
+    "SettingsPlugin": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -682,18 +741,19 @@
             "type": "string"
           }
         },
-        "addopts": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "local_addopts": {
+        "options": {
           "type": "array",
           "items": {
             "type": "string"
           },
-          "description": "More `addopts` where the tests connect to this machine (`local`, or a Compose service)."
+          "description": "Options it adds."
+        },
+        "local_options": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "More options where the tests connect to this machine (`local`, or a Compose service)."
         },
         "keys": {
           "type": "object",
@@ -710,16 +770,16 @@
         "plugin",
         "why"
       ],
-      "description": "A plugin, offered where the settings do not turn it off (`-p no:<plugin>`), the project has\nnone of `unless_opts` / `unless_keys` / `unless_deps`, and it is declared or can be added."
+      "description": "A plugin, offered where the settings do not turn it off (`plugin_off`), the project has\nnone of `unless_opts` / `unless_keys` / `unless_deps`, and it is declared or can be added."
     },
-    "PytestStrict": {
+    "StrictSetting": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "strict": {
-          "$ref": "#/$defs/StrictKind"
+        "set": {
+          "$ref": "#/$defs/SettingsSet"
         },
-        "addopt": {
+        "option": {
           "type": "string"
         },
         "key": {
@@ -730,18 +790,35 @@
         }
       },
       "required": [
-        "strict",
+        "set",
         "why"
       ],
-      "description": "A strictness setting pytest has in several forms (`markers`, `config`, `xfail`: pytest 9's\n`strict` counts for all three), added as an option or a key."
+      "description": "A setting the tool has in several forms (`set`), added as an option or a key where the\nproject has it in none."
     },
-    "StrictKind": {
-      "type": "string",
-      "enum": [
-        "markers",
-        "config",
-        "xfail"
-      ]
+    "SettingsSet": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "on": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "The forms a setting is had in: one of `options`, one of `keys` set to anything, one of `on`\nset true."
     },
     "TestRunnersOp": {
       "type": "object",

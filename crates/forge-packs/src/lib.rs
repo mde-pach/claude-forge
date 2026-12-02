@@ -328,6 +328,7 @@ pub fn load(repo: Option<&Path>, opts: Options) -> Result<PackSet, LoadError> {
     };
     let Some(repo) = repo else {
         check_audited(&set, &adapter::Adapters::builtin())?;
+        check_switch_offs(&set, &adapter::Adapters::builtin())?;
         check_extensions(&set)?;
         set.findings.extend(set_lints(&set));
         return Ok(set);
@@ -369,6 +370,7 @@ pub fn load(repo: Option<&Path>, opts: Options) -> Result<PackSet, LoadError> {
     set.findings.extend(local.findings);
     set.cache.local = Some(local_outcome);
     check_audited(&set, &adapters)?;
+    check_switch_offs(&set, &adapters)?;
     check_extensions(&set)?;
     set.findings.extend(set_lints(&set));
     Ok(set)
@@ -501,6 +503,41 @@ fn check_audited(set: &PackSet, adapters: &adapter::Adapters) -> Result<(), Load
                         t.tool,
                         audited.join(", ")
                     ),
+                });
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Every pack's `tool_off` names a tool whose adapter switches diagnostics off (`switch_off`),
+/// and a diagnostic named as it expects.
+fn check_switch_offs(set: &PackSet, adapters: &adapter::Adapters) -> Result<(), LoadError> {
+    for p in set.packs.values() {
+        for o in p.tool_off.iter().flatten() {
+            let off = adapters.get(&o.tool).and_then(|a| a.switch_off.clone());
+            let why = match &off {
+                None => Some(format!(
+                    "tool_off: {}'s adapter says no switch_off, so its diagnostics cannot be switched off",
+                    o.tool
+                )),
+                Some(off) => (!regex::Regex::new(&off.expects)
+                    .is_ok_and(|r| r.is_match(&o.expects)))
+                .then(|| {
+                    format!(
+                        "tool_off: {} names {}'s diagnostics as {}",
+                        o.expects, o.tool, off.expects
+                    )
+                }),
+            };
+            if let Some(message) = why {
+                return Err(LoadError {
+                    file: match p.source {
+                        PackSource::Builtin => format!("{BUILTIN_PLACE_SHOWN}{}/pack.yaml", p.id),
+                        PackSource::Local => format!("{LOCAL_PACKS_DIR}/{}/pack.yaml", p.id),
+                    },
+                    kind: ErrorKind::Schema,
+                    message: format!("invalid pack: {message}"),
                 });
             }
         }

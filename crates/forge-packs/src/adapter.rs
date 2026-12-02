@@ -255,7 +255,7 @@ pub struct OwnConfig {
 }
 
 /// How an audit hands an example to the tool.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum AuditExample {
     /// On stdin, with its path as the operation's argument.
@@ -264,9 +264,20 @@ pub enum AuditExample {
     File,
     /// Written as files (one, or a fixture of several), their paths the arguments.
     Files,
-    /// Written as one file and listed by a tsconfig extending the project's, the config's path
-    /// the argument.
-    Tsconfig,
+    /// Written as one file and named by a config Forge writes beside it (tsc's, extending the
+    /// project's), the config's path the argument.
+    Config(ExampleConfig),
+}
+
+/// The config an audit writes for its example: `file`, its name (`{stem}`: a name of the
+/// example's own, so examples run side by side), and `text`, its content (`{file}`: the
+/// example's path, relative to the config).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ExampleConfig {
+    #[schemars(length(min = 1))]
+    pub file: String,
+    pub text: String,
 }
 
 /// How an audit reads the tool's output (§11.2): the diagnostics, each a `code` and a `level`,
@@ -323,6 +334,39 @@ impl AuditRead {
             regex::Regex::new(p).map_err(|e| format!("audit.report: {p:?} does not parse: {e}"))?;
         }
         Ok(())
+    }
+}
+
+/// Where a diagnostic a pack switches off (`tool_off`, §5.2) is written off in the tool's
+/// config, by `forge init`: in the init templates named one of `files`, the value `value` at the
+/// key path `path`, whose `{1}`, `{2}` … are the parts of the diagnostic's name split at `/`
+/// (`lint/style/useImportType`: `{2}` is `style`). A name must match `expects`.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SwitchOff {
+    /// A regular expression a diagnostic's name matches.
+    pub expects: String,
+    #[schemars(length(min = 1))]
+    pub files: Vec<String>,
+    #[schemars(length(min = 1))]
+    pub path: Vec<String>,
+    pub value: serde_json::Value,
+}
+
+impl SwitchOff {
+    /// The key path of `name` (`None`: a part it names is missing).
+    pub fn path_of(&self, name: &str) -> Option<Vec<String>> {
+        let parts: Vec<&str> = name.split('/').collect();
+        self.path
+            .iter()
+            .map(|seg| {
+                let mut out = seg.clone();
+                for (i, p) in parts.iter().enumerate() {
+                    out = out.replace(&format!("{{{}}}", i + 1), p);
+                }
+                (!out.contains('{')).then_some(out)
+            })
+            .collect()
     }
 }
 
@@ -445,6 +489,10 @@ pub struct Adapter {
     pub config: Option<ToolConfig>,
     #[serde(default)]
     pub own_config: Option<OwnConfig>,
+    /// How a pack switches one of its diagnostics off (`tool_off`, §5.2): where `forge init`
+    /// writes it.
+    #[serde(default)]
+    pub switch_off: Option<SwitchOff>,
     #[serde(default)]
     pub audit: Option<Audit>,
     /// The types engine's server for this language (`python`) is this tool (§15).
@@ -588,6 +636,10 @@ impl Adapter {
     pub fn check(&self) -> Result<(), String> {
         if let Some(d) = &self.diagnostics {
             d.check()?;
+        }
+        if let Some(o) = &self.switch_off {
+            regex::Regex::new(&o.expects)
+                .map_err(|e| format!("switch_off: expects {:?} does not parse: {e}", o.expects))?;
         }
         for (name, cli) in &self.commands {
             cli.check(name).map_err(|e| format!("commands: {e}"))?;

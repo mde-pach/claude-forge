@@ -1,69 +1,82 @@
-//! The test setup `forge apply` offers (§3.5), as edits of the project's own config files: pytest's
-//! settings (in the file pytest reads them from), and a JavaScript test runner's config, where
-//! the offer's data (`runners`' `edit`) says its keys go.
+//! The test setup `forge apply` offers (§3.5), as edits of the project's own config files: a
+//! tool's settings in the file it reads them from (the `settings` action: pytest's), where its
+//! data (`SettingsOp`'s layout) says how the tool keeps them, and a JavaScript test runner's
+//! config, where the offer's data (`runners`' `edit`) says its keys go.
 //! Each edit only adds: a value the project set is never changed, and a file whose shape is not
 //! the one these edits understand is left alone (`None`).
 
 use std::collections::BTreeMap;
 
 use forge_packs::adapter::ConfigPlace;
-use forge_packs::offer::RunnerEdits;
+use forge_packs::offer::{RunnerEdits, SettingsLayout, SettingsSet};
 
 use regex::Regex;
 
-/// The file pytest reads its settings from, as pytest picks it: the first place of the builtin
-/// data `pytest`'s `config` that holds (pytest.ini, .pytest.ini, pyproject.toml with
-/// `[tool.pytest.ini_options]` or `[tool.pytest]`, pytest 9's native table, tox.ini with
-/// `[pytest]`, setup.cfg with `[tool:pytest]`); else pyproject.toml, where the settings are added
-/// in a new `[tool.pytest.ini_options]` table.
+/// The file a tool reads its settings from, as the tool picks it: the first of its adapter's
+/// config places that holds (an INI file's section, a TOML file's table: pytest's pytest.ini,
+/// .pytest.ini, pyproject.toml `[tool.pytest]`, tox.ini `[pytest]`, setup.cfg `[tool:pytest]`);
+/// else the first TOML place's file, where the settings are added in a new table (its
+/// `legacy` sub-table when the layout has one: `[tool.pytest.ini_options]`).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum PytestFile {
+pub enum SettingsFile {
     Ini {
         file: String,
         section: String,
     },
-    Pyproject {
-        /// `[tool.pytest]` (lists and booleans as such) rather than `[tool.pytest.ini_options]`.
+    Toml {
+        file: String,
+        table: String,
+        /// The table itself holds the settings (lists and strings as such), not its `legacy`
+        /// sub-table.
         native: bool,
     },
-    /// pyproject.toml without pytest settings yet.
-    NewPyproject,
+    /// A TOML file without the tool's table yet.
+    NewToml {
+        file: String,
+        table: String,
+    },
 }
 
-impl PytestFile {
+impl SettingsFile {
     pub fn path(&self) -> &str {
         match self {
-            PytestFile::Ini { file, .. } => file,
-            _ => "pyproject.toml",
+            SettingsFile::Ini { file, .. }
+            | SettingsFile::Toml { file, .. }
+            | SettingsFile::NewToml { file, .. } => file,
         }
     }
 }
 
-/// pytest's settings as the project has them.
+/// A tool's settings as the project has them.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PytestConfig {
-    pub file: PytestFile,
-    /// `addopts`, one token each.
-    pub addopts: Vec<String>,
+pub struct Settings {
+    pub file: SettingsFile,
+    /// The options setting (`addopts`), one token each.
+    pub options: Vec<String>,
     /// The other scalar settings, as text (`xfail_strict` → `true`).
     pub keys: BTreeMap<String, String>,
-    pub filterwarnings: Vec<String>,
+    /// The list setting (`filterwarnings`), one entry each.
+    pub entries: Vec<String>,
 }
 
-impl PytestConfig {
-    /// Whether `addopts` has the option `name` (`--allow-hosts` matches `--allow-hosts=…`).
+impl Settings {
+    /// Whether the options have `name` (`--allow-hosts` matches `--allow-hosts=…`).
     pub fn has_opt(&self, name: &str) -> bool {
-        self.addopts
+        self.options
             .iter()
             .any(|t| t.split('=').next() == Some(name))
     }
 
-    /// Whether `addopts` turns the plugin off (`-p no:<plugin>`, `-pno:<plugin>`).
-    pub fn disables(&self, plugin: &str) -> bool {
-        let off = format!("no:{plugin}");
-        self.addopts.iter().enumerate().any(|(i, t)| {
-            t == &format!("-p{off}")
-                || (t == "-p" && self.addopts.get(i + 1).is_some_and(|n| n == &off))
+    /// Whether the options turn `plugin` off, as the layout's `plugin_off` says (pytest's
+    /// `-p no:<plugin>`, or `-pno:<plugin>`).
+    pub fn disables(&self, layout: &SettingsLayout, plugin: &str) -> bool {
+        let Some(off) = &layout.plugin_off else {
+            return false;
+        };
+        let value = off.value.replace("{plugin}", plugin);
+        self.options.iter().enumerate().any(|(i, t)| {
+            *t == format!("{}{value}", off.option)
+                || (*t == off.option && self.options.get(i + 1).is_some_and(|n| *n == value))
         })
     }
 
@@ -78,32 +91,20 @@ impl PytestConfig {
             .is_some_and(|v| matches!(v.to_lowercase().as_str(), "true" | "1" | "yes" | "on"))
     }
 
-    /// Unknown markers are errors: `--strict-markers` (or `--strict`), or pytest 9's `strict` /
-    /// `strict_markers`.
-    pub fn strict_markers(&self) -> bool {
-        self.has_opt("--strict-markers")
-            || self.has_opt("--strict")
-            || self.key_true("strict")
-            || self.has_key("strict_markers")
+    /// Whether the project has a setting in one of its forms: one of `options`, one of `keys`
+    /// set either way, one of `on` set true.
+    pub fn has(&self, set: &SettingsSet) -> bool {
+        set.options.iter().any(|o| self.has_opt(o))
+            || set.keys.iter().any(|k| self.has_key(k))
+            || set.on.iter().any(|k| self.key_true(k))
     }
 
-    /// Unknown settings are errors: `--strict-config`, or pytest 9's `strict` / `strict_config`.
-    pub fn strict_config(&self) -> bool {
-        self.has_opt("--strict-config") || self.key_true("strict") || self.has_key("strict_config")
-    }
-
-    /// An xfail test that passes fails: `xfail_strict` set either way (the project's choice),
-    /// or pytest 9's `strict` / `strict_xfail`.
-    pub fn strict_xfail(&self) -> bool {
-        self.has_key("xfail_strict") || self.has_key("strict_xfail") || self.key_true("strict")
-    }
-
-    /// Whether filterwarnings has `entry` or a bare `error`.
-    pub fn filters(&self, entry: &str) -> bool {
+    /// Whether the list has `entry`, or one of `covering` (pytest's bare `error`).
+    pub fn lists(&self, entry: &str, covering: &[String]) -> bool {
         let e = entry.replace(' ', "");
-        self.filterwarnings
+        self.entries
             .iter()
-            .any(|f| f.replace(' ', "") == e || f.trim() == "error")
+            .any(|f| f.replace(' ', "") == e || covering.iter().any(|c| f.trim() == c))
     }
 }
 
@@ -123,48 +124,52 @@ impl Setting {
     }
 }
 
-/// What to add to pytest's settings; each item is added as it is (the caller leaves out what the
-/// project has).
+/// What to add to a tool's settings; each item is added as it is (the caller leaves out what
+/// the project has).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct PytestSetup {
-    pub addopts: Vec<String>,
+pub struct SettingsSetup {
+    pub options: Vec<String>,
     pub keys: Vec<(String, Setting)>,
-    pub filterwarnings: Vec<String>,
+    pub entries: Vec<String>,
 }
 
-impl PytestSetup {
+impl SettingsSetup {
     pub fn is_empty(&self) -> bool {
-        self.addopts.is_empty() && self.keys.is_empty() && self.filterwarnings.is_empty()
+        self.options.is_empty() && self.keys.is_empty() && self.entries.is_empty()
     }
 }
 
-/// Where pytest reads its settings (its adapter's `config` places, §16.2), for the repository at
-/// `root` (its `.forge/adapters/pytest.yaml` replacing it).
-pub fn pytest_places(root: Option<&std::path::Path>) -> Result<Vec<ConfigPlace>, String> {
+/// Where `tool` reads its settings (its adapter's `config` places, §16.2), for the repository
+/// at `root` (its `.forge/adapters/<tool>.yaml` replacing it).
+pub fn config_places(
+    tool: &str,
+    root: Option<&std::path::Path>,
+) -> Result<Vec<ConfigPlace>, String> {
     let adapters = match root {
         Some(r) => forge_packs::adapter::Adapters::of(r),
         None => forge_packs::adapter::Adapters::builtin(),
     };
     adapters
-        .get("pytest")
+        .get(tool)
         .and_then(|a| a.config.clone())
         .map(|c| c.places)
         .filter(|p| !p.is_empty())
-        .ok_or_else(|| "pytest's adapter says no config places".to_owned())
+        .ok_or_else(|| format!("{tool}'s adapter says no config places"))
 }
 
-/// pytest's settings, from the file pytest reads (the first of `places` that holds); `None`: no
-/// such file and no pyproject.toml, or a file that does not parse.
-pub fn pytest_config(
+/// The tool's settings, from the file it reads (the first of `places` that holds); `None`: no
+/// such file and no file of a TOML place, or a file that does not parse.
+pub fn settings(
     read: &dyn Fn(&str) -> Option<String>,
     places: &[ConfigPlace],
-) -> Option<PytestConfig> {
+    layout: &SettingsLayout,
+) -> Option<Settings> {
     for p in places {
         let Some(t) = read(&p.file) else { continue };
         match (&p.section, &p.table) {
             (Some(section), _) => {
                 if p.always || section_range(&t, section).is_some() {
-                    return ini_config(&t, &p.file, section);
+                    return ini_config(&t, &p.file, section, layout);
                 }
             }
             (None, Some(table)) => {
@@ -174,27 +179,40 @@ pub fn pytest_config(
                 for k in parts {
                     v = v.and_then(|x| x.get(k));
                 }
-                if let Some(pytest) = v.and_then(toml::Value::as_table) {
-                    let (native, opts) =
-                        match pytest.get("ini_options").and_then(toml::Value::as_table) {
-                            Some(o) => (false, o),
-                            None => (true, pytest),
-                        };
-                    return Some(toml_config(opts, native));
+                if let Some(tool) = v.and_then(toml::Value::as_table) {
+                    let legacy = layout
+                        .legacy
+                        .as_deref()
+                        .and_then(|l| tool.get(l))
+                        .and_then(toml::Value::as_table);
+                    let (native, opts) = match legacy {
+                        Some(o) => (false, o),
+                        None => (true, tool),
+                    };
+                    let file = SettingsFile::Toml {
+                        file: p.file.clone(),
+                        table: table.clone(),
+                        native,
+                    };
+                    return Some(toml_config(opts, file, layout));
                 }
             }
             (None, None) => {}
         }
     }
-    read("pyproject.toml").map(|_| PytestConfig {
-        file: PytestFile::NewPyproject,
-        addopts: Vec::new(),
+    let p = places.iter().find(|p| p.table.is_some())?;
+    read(&p.file).map(|_| Settings {
+        file: SettingsFile::NewToml {
+            file: p.file.clone(),
+            table: p.table.clone().unwrap_or_default(),
+        },
+        options: Vec::new(),
         keys: BTreeMap::new(),
-        filterwarnings: Vec::new(),
+        entries: Vec::new(),
     })
 }
 
-fn toml_config(opts: &toml::Table, native: bool) -> PytestConfig {
+fn toml_config(opts: &toml::Table, file: SettingsFile, layout: &SettingsLayout) -> Settings {
     let lines = |v: Option<&toml::Value>, split: fn(&str) -> Vec<String>| -> Vec<String> {
         match v {
             Some(toml::Value::Array(a)) => a
@@ -213,7 +231,7 @@ fn toml_config(opts: &toml::Table, native: bool) -> PytestConfig {
             .map(str::to_owned)
             .collect()
     };
-    let addopts = match opts.get("addopts") {
+    let options = match opts.get(&layout.options) {
         // a list's items are single arguments, but one may hold several ("-p no:x")
         Some(toml::Value::Array(a)) => a
             .iter()
@@ -225,7 +243,7 @@ fn toml_config(opts: &toml::Table, native: bool) -> PytestConfig {
     };
     let keys = opts
         .iter()
-        .filter(|(k, _)| *k != "addopts" && *k != "filterwarnings")
+        .filter(|(k, _)| **k != layout.options && **k != layout.list)
         .filter_map(|(k, v)| {
             let text = match v {
                 toml::Value::String(s) => s.clone(),
@@ -237,11 +255,11 @@ fn toml_config(opts: &toml::Table, native: bool) -> PytestConfig {
             Some((k.clone(), text))
         })
         .collect();
-    PytestConfig {
-        file: PytestFile::Pyproject { native },
-        addopts,
+    Settings {
+        file,
+        options,
         keys,
-        filterwarnings: lines(opts.get("filterwarnings"), rows),
+        entries: lines(opts.get(&layout.list), rows),
     }
 }
 
@@ -287,54 +305,66 @@ fn ini_value(lines: &[&str], first: usize, last: usize) -> String {
     parts.join("\n")
 }
 
-fn ini_config(text: &str, file: &str, section: &str) -> Option<PytestConfig> {
+fn ini_config(text: &str, file: &str, section: &str, layout: &SettingsLayout) -> Option<Settings> {
     let lines: Vec<&str> = text.lines().collect();
     let (head, end) = section_range(text, section).unwrap_or((usize::MAX, 0));
-    let mut c = PytestConfig {
-        file: PytestFile::Ini {
+    let mut c = Settings {
+        file: SettingsFile::Ini {
             file: file.to_owned(),
             section: section.to_owned(),
         },
-        addopts: Vec::new(),
+        options: Vec::new(),
         keys: BTreeMap::new(),
-        filterwarnings: Vec::new(),
+        entries: Vec::new(),
     };
     if head == usize::MAX {
         return Some(c);
     }
     for (k, first, last) in ini_keys(&lines, head, end) {
         let v = ini_value(&lines, first, last);
-        match k.as_str() {
-            "addopts" => c.addopts = v.split_whitespace().map(str::to_owned).collect(),
-            "filterwarnings" => c.filterwarnings = v.lines().map(str::to_owned).collect(),
-            _ => {
-                c.keys.insert(k, v);
-            }
+        if k == layout.options {
+            c.options = v.split_whitespace().map(str::to_owned).collect();
+        } else if k == layout.list {
+            c.entries = v.lines().map(str::to_owned).collect();
+        } else {
+            c.keys.insert(k, v);
         }
     }
     Some(c)
 }
 
 /// The text of `cfg`'s file with `want` added; `None` when it cannot be edited as such (a
-/// pyproject.toml whose `tool` is not a plain table, an INI file without the section).
-pub fn with_pytest_setup(text: &str, cfg: &PytestConfig, want: &PytestSetup) -> Option<String> {
+/// TOML file whose tables on the way are not plain tables, an INI file without the section).
+pub fn with_settings(
+    text: &str,
+    cfg: &Settings,
+    layout: &SettingsLayout,
+    want: &SettingsSetup,
+) -> Option<String> {
     if want.is_empty() {
         return None;
     }
     match &cfg.file {
-        PytestFile::Ini { section, .. } => ini_with(text, section, want),
-        PytestFile::Pyproject { native } => toml_with(text, *native, want),
-        PytestFile::NewPyproject => toml_with(text, false, want),
+        SettingsFile::Ini { section, .. } => ini_with(text, section, layout, want),
+        SettingsFile::Toml { table, native, .. } => toml_with(text, table, *native, layout, want),
+        SettingsFile::NewToml { table, .. } => {
+            toml_with(text, table, layout.legacy.is_none(), layout, want)
+        }
     }
 }
 
-fn ini_with(text: &str, section: &str, want: &PytestSetup) -> Option<String> {
+fn ini_with(
+    text: &str,
+    section: &str,
+    layout: &SettingsLayout,
+    want: &SettingsSetup,
+) -> Option<String> {
     let lines: Vec<&str> = text.lines().collect();
     let (head, end) = match section_range(text, section) {
         Some(r) => r,
-        // an empty pytest.ini: the section is added
+        // an empty file: the section is added
         None if text.trim().is_empty() => {
-            return ini_with(&format!("[{section}]\n"), section, want);
+            return ini_with(&format!("[{section}]\n"), section, layout, want);
         }
         None => return None,
     };
@@ -356,9 +386,9 @@ fn ini_with(text: &str, section: &str, want: &PytestSetup) -> Option<String> {
             "    ".to_string()
         }
     };
-    if !want.addopts.is_empty() {
-        let opts = want.addopts.join(" ");
-        match find("addopts") {
+    if !want.options.is_empty() {
+        let opts = want.options.join(" ");
+        match find(&layout.options) {
             Some((first, last)) if last == first => {
                 let l = lines[first].trim_end();
                 replace.insert(first, format!("{l} {opts}"));
@@ -366,26 +396,22 @@ fn ini_with(text: &str, section: &str, want: &PytestSetup) -> Option<String> {
             Some((first, last)) => {
                 after.push((last, format!("{}{opts}", cont_indent(first, last))));
             }
-            None => new_keys.push(format!("addopts = {opts}")),
+            None => new_keys.push(format!("{} = {opts}", layout.options)),
         }
     }
     for (k, v) in &want.keys {
         new_keys.push(format!("{k} = {}", v.text()));
     }
-    if !want.filterwarnings.is_empty() {
-        match find("filterwarnings") {
+    if !want.entries.is_empty() {
+        match find(&layout.list) {
             Some((first, last)) => {
                 let ind = cont_indent(first, last);
-                let text: Vec<String> = want
-                    .filterwarnings
-                    .iter()
-                    .map(|f| format!("{ind}{f}"))
-                    .collect();
+                let text: Vec<String> = want.entries.iter().map(|f| format!("{ind}{f}")).collect();
                 after.push((last, text.join("\n")));
             }
             None => {
-                let mut t = "filterwarnings =".to_string();
-                for f in &want.filterwarnings {
+                let mut t = format!("{} =", layout.list);
+                for f in &want.entries {
                     t.push_str(&format!("\n    {f}"));
                 }
                 new_keys.push(t);
@@ -407,7 +433,16 @@ fn ini_with(text: &str, section: &str, want: &PytestSetup) -> Option<String> {
     Some(out)
 }
 
-fn toml_with(text: &str, native: bool, want: &PytestSetup) -> Option<String> {
+/// The settings added in TOML: in the table `table` itself (`native`: the options a list, a
+/// number a string, as pytest 9's `[tool.pytest]` reads them), else in its `legacy`
+/// sub-table (INI-style: the options one string).
+fn toml_with(
+    text: &str,
+    table: &str,
+    native: bool,
+    layout: &SettingsLayout,
+    want: &SettingsSetup,
+) -> Option<String> {
     use toml_edit::{DocumentMut, Item, Table, Value, value};
     let mut doc: DocumentMut = text.parse().ok()?;
     let implicit = || {
@@ -415,19 +450,17 @@ fn toml_with(text: &str, native: bool, want: &PytestSetup) -> Option<String> {
         t.set_implicit(true);
         Item::Table(t)
     };
-    let tool = doc.entry("tool").or_insert_with(implicit).as_table_mut()?;
-    let pytest = tool
-        .entry("pytest")
-        .or_insert_with(implicit)
-        .as_table_mut()?;
-    let t = if native {
-        pytest
-    } else {
-        pytest
-            .entry("ini_options")
+    let mut t: &mut Table = doc.as_table_mut();
+    for part in table.split('.') {
+        t = t.entry(part).or_insert_with(implicit).as_table_mut()?;
+    }
+    if !native {
+        let legacy = layout.legacy.as_deref()?;
+        t = t
+            .entry(legacy)
             .or_insert_with(|| Item::Table(Table::new()))
-            .as_table_mut()?
-    };
+            .as_table_mut()?;
+    }
     // a new item formatted as the array's last one
     let push = |a: &mut toml_edit::Array, s: &str| {
         // the first item's decor has no leading space; a later one's does
@@ -445,14 +478,14 @@ fn toml_with(text: &str, native: bool, want: &PytestSetup) -> Option<String> {
             None => a.push(s),
         }
     };
-    if !want.addopts.is_empty() {
-        match t.get_mut("addopts") {
+    if !want.options.is_empty() {
+        match t.get_mut(&layout.options) {
             Some(item) => {
                 if let Some(s) = item.as_str() {
-                    let joined = format!("{} {}", s.trim_end(), want.addopts.join(" "));
+                    let joined = format!("{} {}", s.trim_end(), want.options.join(" "));
                     *item = value(joined.trim_start());
                 } else if let Some(a) = item.as_array_mut() {
-                    for o in &want.addopts {
+                    for o in &want.options {
                         push(a, o);
                     }
                 } else {
@@ -460,32 +493,32 @@ fn toml_with(text: &str, native: bool, want: &PytestSetup) -> Option<String> {
                 }
             }
             None if native => {
-                let a: toml_edit::Array = want.addopts.iter().map(String::as_str).collect();
-                t.insert("addopts", value(a));
+                let a: toml_edit::Array = want.options.iter().map(String::as_str).collect();
+                t.insert(&layout.options, value(a));
             }
             None => {
-                t.insert("addopts", value(want.addopts.join(" ")));
+                t.insert(&layout.options, value(want.options.join(" ")));
             }
         }
     }
     for (k, v) in &want.keys {
         let item = match (v, native) {
             (Setting::Bool(b), _) => value(*b),
-            // pytest 9's native table wants a plugin's string setting as a string
+            // a native table wants a plugin's string setting as a string
             (Setting::Int(n), true) => value(n.to_string()),
             (Setting::Int(n), false) => value(*n),
         };
         t.insert(k, item);
     }
-    if !want.filterwarnings.is_empty() {
-        match t.get_mut("filterwarnings") {
+    if !want.entries.is_empty() {
+        match t.get_mut(&layout.list) {
             Some(item) => {
                 if let Some(a) = item.as_array_mut() {
-                    for f in &want.filterwarnings {
+                    for f in &want.entries {
                         push(a, f);
                     }
                 } else if let Some(s) = item.as_str() {
-                    let joined = format!("{}\n{}", s.trim_end(), want.filterwarnings.join("\n"));
+                    let joined = format!("{}\n{}", s.trim_end(), want.entries.join("\n"));
                     *item = value(joined);
                 } else {
                     return None;
@@ -493,12 +526,12 @@ fn toml_with(text: &str, native: bool, want: &PytestSetup) -> Option<String> {
             }
             None => {
                 let mut a = toml_edit::Array::new();
-                for f in &want.filterwarnings {
+                for f in &want.entries {
                     a.push_formatted(Value::from(f.as_str()).decorated("\n    ", ""));
                 }
                 a.set_trailing(",\n");
                 a.set_trailing_comma(false);
-                t.insert("filterwarnings", value(a));
+                t.insert(&layout.list, value(a));
             }
         }
     }
@@ -840,33 +873,69 @@ mod tests {
         with_runner_setup(file, Some(text), &e, setup, shuffle)
     }
 
-    fn cfg(files: &[(&str, &str)]) -> Option<PytestConfig> {
+    /// The pytest offer's layout.
+    fn layout() -> SettingsLayout {
+        let set = forge_packs::load_builtin(forge_packs::Options::default()).expect("packs");
+        set.packs
+            .values()
+            .flat_map(|p| &p.offers)
+            .flat_map(|o| &o.steps)
+            .find_map(|s| s.settings.as_ref())
+            .map(|s| s.layout.clone())
+            .expect("the pytest offer")
+    }
+
+    fn cfg(files: &[(&str, &str)]) -> Option<Settings> {
         let m: BTreeMap<String, String> = files
             .iter()
             .map(|(a, b)| (a.to_string(), b.to_string()))
             .collect();
-        let places = pytest_places(None).expect("the pytest data");
-        pytest_config(&|f| m.get(f).cloned(), &places)
+        let places = config_places("pytest", None).expect("the pytest data");
+        settings(&|f| m.get(f).cloned(), &places, &layout())
     }
 
-    fn want() -> PytestSetup {
-        PytestSetup {
-            addopts: vec!["--strict-markers".into(), "--disable-socket".into()],
+    fn with_pytest_setup(text: &str, c: &Settings, want: &SettingsSetup) -> Option<String> {
+        with_settings(text, c, &layout(), want)
+    }
+
+    fn want() -> SettingsSetup {
+        SettingsSetup {
+            options: vec!["--strict-markers".into(), "--disable-socket".into()],
             keys: vec![
                 ("xfail_strict".into(), Setting::Bool(true)),
                 ("timeout".into(), Setting::Int(120)),
             ],
-            filterwarnings: vec!["error::pydantic.warnings.PydanticDeprecationWarning".into()],
+            entries: vec!["error::pydantic.warnings.PydanticDeprecationWarning".into()],
+        }
+    }
+
+    fn set(options: &[&str], keys: &[&str]) -> SettingsSet {
+        let v = |x: &[&str]| x.iter().map(|s| s.to_string()).collect();
+        SettingsSet {
+            options: v(options),
+            keys: v(keys),
+            on: vec!["strict".into()],
         }
     }
 
     #[test]
     fn pytest_reads_the_file_pytest_reads() {
+        let l = layout();
+        let markers = set(&["--strict-markers", "--strict"], &["strict_markers"]);
+        let config = set(&["--strict-config"], &["strict_config"]);
+        let xfail = set(&[], &["xfail_strict", "strict_xfail"]);
         let py = "[project]\nname = \"x\"\n\n[tool.pytest.ini_options]\naddopts = \"-ra -p no:randomly\"\nxfail_strict = true\n";
         let c = cfg(&[("pyproject.toml", py), ("setup.cfg", "[tool:pytest]\n")]).unwrap();
-        assert_eq!(c.file, PytestFile::Pyproject { native: false });
-        assert!(c.disables("randomly") && !c.disables("socket"));
-        assert!(c.strict_xfail() && !c.strict_markers());
+        assert_eq!(
+            c.file,
+            SettingsFile::Toml {
+                file: "pyproject.toml".into(),
+                table: "tool.pytest".into(),
+                native: false
+            }
+        );
+        assert!(c.disables(&l, "randomly") && !c.disables(&l, "socket"));
+        assert!(c.has(&xfail) && !c.has(&markers));
         let c = cfg(&[
             (
                 "pytest.ini",
@@ -876,16 +945,25 @@ mod tests {
         ])
         .unwrap();
         assert_eq!(c.file.path(), "pytest.ini");
-        assert!(c.strict_markers() && c.disables("socket"));
+        assert!(c.has(&markers) && c.disables(&l, "socket"));
         let c = cfg(&[("pyproject.toml", "[tool.pytest]\nstrict = true\n")]).unwrap();
-        assert!(c.strict_markers() && c.strict_config() && c.strict_xfail());
+        assert!(c.has(&markers) && c.has(&config) && c.has(&xfail));
         let c = cfg(&[
             ("pyproject.toml", "[project]\nname = \"x\"\n"),
             ("tox.ini", "[tox]\n"),
         ])
         .unwrap();
-        assert_eq!(c.file, PytestFile::NewPyproject);
+        assert_eq!(
+            c.file,
+            SettingsFile::NewToml {
+                file: "pyproject.toml".into(),
+                table: "tool.pytest".into()
+            }
+        );
         assert!(cfg(&[("setup.py", "")]).is_none());
+        // a bare `error` entry covers every other
+        let c = cfg(&[("pytest.ini", "[pytest]\nfilterwarnings =\n    error\n")]).unwrap();
+        assert!(c.lists("error::X", &l.covering));
     }
 
     #[test]
@@ -925,9 +1003,9 @@ mod tests {
         );
         let cfgfile = "[metadata]\nname = x\n\n[tool:pytest]\naddopts =\n  -ra\n  -q\n";
         let c = cfg(&[("setup.cfg", cfgfile)]).unwrap();
-        let w = PytestSetup {
-            addopts: vec!["--strict-config".into()],
-            ..PytestSetup::default()
+        let w = SettingsSetup {
+            options: vec!["--strict-config".into()],
+            ..SettingsSetup::default()
         };
         assert_eq!(
             with_pytest_setup(cfgfile, &c, &w).unwrap(),

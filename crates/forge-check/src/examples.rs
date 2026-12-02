@@ -183,8 +183,14 @@ impl Turn {
         let root = repo.path();
         git(root, &["init", "-q", "-b", "main"])?;
         let mut head = head.clone();
-        head.entry(".gitignore".into())
-            .or_insert_with(|| "node_modules/\n.venv/\n".into());
+        // the ecosystems' environments (`node_modules`, `.venv`) are installs, not the example's
+        head.entry(".gitignore".into()).or_insert_with(|| {
+            forge_packs::ecosystem::builtin()
+                .environments()
+                .iter()
+                .map(|(_, e)| format!("{}/\n", e.dir))
+                .collect()
+        });
         write(root, &head)?;
         git(root, &["add", "-A"])?;
         git(root, &["commit", "-qm", "head", "--allow-empty"])?;

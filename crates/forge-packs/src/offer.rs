@@ -4,7 +4,7 @@
 //! `what`, `why`), and what accepting does, in order: file edits in a few generic forms
 //! (`toml`, `json`, `lines`, `yaml_items`, `template`, `tool_config`), commands (`run`, `tool`,
 //! `add`), `delete`, and two named operations for config that is code or spread over several
-//! files (`pytest`, `test_runners`). A project's `.forge/offers/<name>.yaml` adds an offer or
+//! files (`settings`, `test_runners`). A project's `.forge/offers/<name>.yaml` adds an offer or
 //! replaces a pack's (by id), and `forge.yaml`'s `disable` turns one off.
 //!
 //! Texts are templates: `{files}` (the files the steps with that `what` edit), `{why}` (the
@@ -191,7 +191,7 @@ pub struct OfferStep {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub add: Option<AddDeps>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pytest: Option<PytestOp>,
+    pub settings: Option<SettingsOp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub test_runners: Option<TestRunnersOp>,
     // ---- texts
@@ -230,7 +230,7 @@ impl OfferStep {
             self.tool.is_some(),
             self.delete.is_some(),
             self.add.is_some(),
-            self.pytest.is_some(),
+            self.settings.is_some(),
             self.test_runners.is_some(),
         ]
         .into_iter()
@@ -408,24 +408,29 @@ pub struct ServiceModules {
     pub skip: Vec<String>,
 }
 
-/// Named operation: pytest's settings, in the file pytest reads them from (pytest.ini,
-/// .pytest.ini, pyproject.toml, tox.ini, setup.cfg), and the plugins they need, added with the
-/// project's package manager first.
+/// A tool's settings, in the file it reads them from (its adapter's config places, §16.2:
+/// pytest's pytest.ini, .pytest.ini, pyproject.toml, tox.ini, setup.cfg), and the plugins they
+/// need, added with the project's package manager first. How the tool keeps its settings is
+/// `layout`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct PytestOp {
+pub struct SettingsOp {
+    /// The tool whose adapter's config places say where it reads its settings.
+    #[schemars(length(min = 1))]
+    pub tool: String,
+    pub layout: SettingsLayout,
     /// Pack id → the command adding a dev dependency.
     pub with: IndexMap<String, Vec<String>>,
-    pub plugins: Vec<PytestPlugin>,
-    /// pytest's strictness settings, each where the project has it in no form.
+    pub plugins: Vec<SettingsPlugin>,
+    /// Settings the tool has in several forms, each added where the project has it in none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub strict: Vec<PytestStrict>,
-    /// Rule id → the `filterwarnings` entry it expects.
+    pub strict: Vec<StrictSetting>,
+    /// Rule id → the entry of the list setting it expects.
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
-    pub filterwarnings: IndexMap<String, String>,
-    /// Why, for a filterwarnings entry added.
+    pub entries: IndexMap<String, String>,
+    /// Why, for an entry added.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub filterwarnings_why: Option<String>,
+    pub entries_why: Option<String>,
     /// Dependencies by which the tests connect to this machine (a datastore, a local server).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub local: Vec<String>,
@@ -435,11 +440,42 @@ pub struct PytestOp {
     pub added: String,
 }
 
-/// A plugin, offered where the settings do not turn it off (`-p no:<plugin>`), the project has
+/// How a tool keeps its settings: `options`, the setting of command-line options (words; a
+/// list in a native TOML table), `list`, a setting that is a list of entries (one per line in
+/// INI), and in a TOML place's table, `legacy`, the sub-table holding INI-style settings (the
+/// options one string, numbers as numbers): without it, or where the project has none, the
+/// table itself is native (the options a list, a number a string). `plugin_off`: how an
+/// option switches a plugin off (`-p` `no:{plugin}`, joined or not).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SettingsLayout {
+    #[schemars(length(min = 1))]
+    pub options: String,
+    #[schemars(length(min = 1))]
+    pub list: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub legacy: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plugin_off: Option<PluginOff>,
+    /// Entries of the list that cover every other (pytest's bare `error`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub covering: Vec<String>,
+}
+
+/// An option that switches a plugin off: `option` and `value` (`{plugin}`: its name), as two
+/// words or one.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PluginOff {
+    pub option: String,
+    pub value: String,
+}
+
+/// A plugin, offered where the settings do not turn it off (`plugin_off`), the project has
 /// none of `unless_opts` / `unless_keys` / `unless_deps`, and it is declared or can be added.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct PytestPlugin {
+pub struct SettingsPlugin {
     pub package: String,
     pub plugin: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -448,11 +484,12 @@ pub struct PytestPlugin {
     pub unless_keys: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unless_deps: Vec<String>,
+    /// Options it adds.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub addopts: Vec<String>,
-    /// More `addopts` where the tests connect to this machine (`local`, or a Compose service).
+    pub options: Vec<String>,
+    /// More options where the tests connect to this machine (`local`, or a Compose service).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub local_addopts: Vec<String>,
+    pub local_options: Vec<String>,
     /// Settings, as integers or booleans.
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub keys: IndexMap<String, serde_json::Value>,
@@ -460,25 +497,30 @@ pub struct PytestPlugin {
     pub why: String,
 }
 
-/// A strictness setting pytest has in several forms (`markers`, `config`, `xfail`: pytest 9's
-/// `strict` counts for all three), added as an option or a key.
+/// A setting the tool has in several forms (`set`), added as an option or a key where the
+/// project has it in none.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct PytestStrict {
-    pub strict: StrictKind,
+pub struct StrictSetting {
+    pub set: SettingsSet,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub addopt: Option<String>,
+    pub option: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub key: Option<String>,
     pub why: String,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-pub enum StrictKind {
-    Markers,
-    Config,
-    Xfail,
+/// The forms a setting is had in: one of `options`, one of `keys` set to anything, one of `on`
+/// set true.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SettingsSet {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub options: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub keys: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub on: Vec<String>,
 }
 
 /// Named operation: the JavaScript test runners' configs, edited where they are data or one of
@@ -592,7 +634,7 @@ pub fn validate(o: &Offer) -> Result<(), String> {
     for (i, s) in o.steps.iter().enumerate() {
         if s.actions() != 1 {
             return Err(format!(
-                "invalid offer: /steps/{i}: give exactly one action (toml, json, lines, yaml_items, template, tool_config, run, tool, delete, add, pytest, test_runners)"
+                "invalid offer: /steps/{i}: give exactly one action (toml, json, lines, yaml_items, template, tool_config, run, tool, delete, add, settings, test_runners)"
             ));
         }
         if let Some(a) = s

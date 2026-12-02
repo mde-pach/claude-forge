@@ -44,7 +44,12 @@ engine:
 # project's, tsc's `error TS<code>` lines.
 audit:
   op: typecheck
-  example: tsconfig
+  # the example is checked as the project's code: one file a tsconfig extending the project's
+  # lists alone
+  example:
+    config:
+      file: "tsconfig.{stem}.json"
+      text: '{"extends":"./tsconfig.json","compilerOptions":{"noEmit":true,"incremental":false,"composite":false},"include":[],"files":["{file}"]}'
   # `error TS<code>` in its output, each an error
   report:
     read:

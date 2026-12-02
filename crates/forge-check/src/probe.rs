@@ -528,7 +528,7 @@ fn first_line(s: &str) -> String {
 /// takes `files` runs such an example (one on stdin, or one file per config, cannot).
 #[allow(clippy::too_many_arguments)]
 fn run_many(
-    example: AuditExample,
+    example: &AuditExample,
     cmd: &ToolCmd,
     words: &str,
     extra: &[String],
@@ -537,7 +537,7 @@ fn run_many(
     files: &[(String, String)],
     n: usize,
 ) -> Option<ToolRun> {
-    if example != AuditExample::Files {
+    if *example != AuditExample::Files {
         return None;
     }
     let stem = stem_of(n);
@@ -561,7 +561,7 @@ fn run_many(
 /// Runs the tool on one example, handed to it as its audit's `example` says.
 #[allow(clippy::too_many_arguments)]
 fn run_example(
-    example: AuditExample,
+    example: &AuditExample,
     cmd: &ToolCmd,
     words: &str,
     extra: &[String],
@@ -576,16 +576,10 @@ fn run_example(
             args.extend(extra.iter().cloned());
             run(cmd, &args, dir, Some(code))
         }
-        AuditExample::Tsconfig => {
-            let cfg = format!("tsconfig.{}.json", stem_of(n));
-            let tsconfig = serde_json::json!({
-                "extends": "./tsconfig.json",
-                "compilerOptions": {"noEmit": true, "incremental": false, "composite": false},
-                "include": [],
-                "files": [rel],
-            })
-            .to_string();
-            let _files = TempFiles::write(dir, &[(rel, code), (&cfg, &tsconfig)])?;
+        AuditExample::Config(c) => {
+            let cfg = c.file.replace("{stem}", &stem_of(n));
+            let text = c.text.replace("{file}", rel);
+            let _files = TempFiles::write(dir, &[(rel, code), (&cfg, &text)])?;
             run(
                 cmd,
                 &build_args(words, std::slice::from_ref(&cfg)),
@@ -757,7 +751,7 @@ pub fn audit_target(
                 };
                 (
                     shown,
-                    run_example(audit.example, &cmd, &words, &extra, &cwd, &rel, code, n),
+                    run_example(&audit.example, &cmd, &words, &extra, &cwd, &rel, code, n),
                 )
             }
             ToolExample::Many(files) => {
@@ -769,7 +763,7 @@ pub fn audit_target(
                     .join(", ");
                 (
                     shown,
-                    run_many(audit.example, &cmd, &words, &extra, &cwd, rule, files, n),
+                    run_many(&audit.example, &cmd, &words, &extra, &cwd, rule, files, n),
                 )
             }
         };

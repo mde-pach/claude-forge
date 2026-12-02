@@ -207,13 +207,13 @@
       "properties": {
         "tool": {
           "type": "string",
-          "enum": [
-            "biome"
-          ]
+          "description": "A tool whose adapter says how its diagnostics are switched off (`switch_off`, §16.2).",
+          "minLength": 1
         },
         "expects": {
           "type": "string",
-          "pattern": "^lint/[a-zA-Z]+/[a-zA-Z]+$"
+          "description": "The diagnostic, as the adapter's `switch_off.expects` says it is named.",
+          "minLength": 1
         },
         "reason": {
           "type": "string",

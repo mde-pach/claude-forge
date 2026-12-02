@@ -90,6 +90,14 @@ audit:
     files: [biome.json, biome.jsonc]
     deps: {npm: "@biomejs/biome"}
 
+# A diagnostic a pack switches off (`tool_off`, §5.2): `forge init` writes it "off" in the init
+# templates of Biome's config, `linter.rules.<group>.<name>` of `lint/<group>/<name>`.
+switch_off:
+  expects: '^lint/[a-zA-Z]+/[a-zA-Z]+$'
+  files: [biome.json, biome.jsonc]
+  path: [linter, rules, "{2}", "{3}"]
+  value: "off"
+
 # How its output names files (§16.5): `biome ci` heads a file's formatting diagnostic with
 # `<path> format ━━━…`.
 diagnostics:

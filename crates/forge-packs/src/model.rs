@@ -257,9 +257,11 @@ pub struct ContentMatch {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ToolOff {
-    #[schemars(extend("enum" = ["biome"]))]
+    /// A tool whose adapter says how its diagnostics are switched off (`switch_off`, §16.2).
+    #[schemars(length(min = 1))]
     pub tool: String,
-    #[schemars(pattern(r"^lint/[a-zA-Z]+/[a-zA-Z]+$"))]
+    /// The diagnostic, as the adapter's `switch_off.expects` says it is named.
+    #[schemars(length(min = 1))]
     pub expects: String,
     #[schemars(length(min = 1))]
     pub reason: String,
@@ -528,6 +530,11 @@ pub struct Rule {
     /// file (a lock) in sync with what the edit changed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub after_edit: Option<AfterEdit>,
+    /// What `forge apply` and `forge status` say while the rule is active, on the system each
+    /// note names (§7.2: what its sandbox targets cannot do there).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(length(min = 1))]
+    pub notes: Vec<RuleNote>,
     // ---- added by the loader
     /// The rule file: below the built-in packs root, or relative to the repository.
     #[serde(default)]
@@ -1030,6 +1037,15 @@ pub struct SandboxTarget {
     /// command's whole network).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub os: Option<SandboxOs>,
+}
+
+/// A note a rule gives the person where Claude Code's sandbox runs on `os`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RuleNote {
+    pub os: SandboxOs,
+    #[schemars(pattern(r"^[^\n\t]+$"))]
+    pub says: String,
 }
 
 /// A system Claude Code's sandbox runs on.

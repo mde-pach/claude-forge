@@ -525,34 +525,26 @@ fn init_files(source: PackSource, base: &std::path::Path, dir: &str) -> Vec<(Str
     out
 }
 
-/// An init template with the diagnostics active packs switch off set to "off" (Biome's
-/// `linter.rules.<group>.<name>`); `None` when none concerns it.
+/// An init template with the diagnostics active packs switch off written off, where the tool's
+/// adapter says (`switch_off`: Biome's `linter.rules.<group>.<name>` = "off"); `None` when none
+/// concerns it.
 fn switch_offs(file: &str, text: &str, ctx: &Ctx) -> Option<String> {
     let name = file.rsplit('/').next().unwrap_or(file);
-    if name != "biome.json" && name != "biome.jsonc" {
-        return None;
-    }
-    let mine: Vec<_> = ctx
-        .plan
-        .switched_off
-        .iter()
-        .filter(|o| o.tool == "biome")
-        .collect();
-    if mine.is_empty() {
-        return None;
-    }
-    let mut out = text.to_string();
-    for o in mine {
-        let parts: Vec<&str> = o.expects.split('/').collect();
-        if parts.len() < 3 {
+    let adapters = forge_packs::adapter::Adapters::of(&ctx.base);
+    let mut out: Option<String> = None;
+    for o in &ctx.plan.switched_off {
+        let Some(off) = adapters.get(&o.tool).and_then(|a| a.switch_off.clone()) else {
+            continue;
+        };
+        if !off.files.iter().any(|f| f == name) {
             continue;
         }
-        out = forge_render::settings::set_value(
-            &out,
-            &["linter", "rules", parts[1], parts[2]],
-            &serde_json::Value::String("off".into()),
-        )
-        .ok()?;
+        let Some(path) = off.path_of(&o.expects) else {
+            continue;
+        };
+        let path: Vec<&str> = path.iter().map(String::as_str).collect();
+        let before = out.as_deref().unwrap_or(text);
+        out = Some(forge_render::settings::set_value(before, &path, &off.value).ok()?);
     }
-    Some(out)
+    out
 }

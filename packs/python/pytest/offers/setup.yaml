@@ -10,7 +10,19 @@ name: pytest
 order: 30
 why: a test then fails when it {why}
 steps:
-  - pytest:
+  # pytest's settings, in the file pytest reads them from (its adapter's config places)
+  - settings:
+      tool: pytest
+      # `addopts` holds options, `filterwarnings` a list of entries (a bare `error` covers every
+      # other); in pyproject.toml the settings are [tool.pytest.ini_options]'s, or pytest 9's
+      # native [tool.pytest] table (lists, and a plugin's number as a string); `-p no:<plugin>`
+      # switches a plugin off
+      layout:
+        options: addopts
+        list: filterwarnings
+        legacy: ini_options
+        plugin_off: {option: "-p", value: "no:{plugin}"}
+        covering: [error]
       with:
         python/uv: [uv, add, --dev]
         python/poetry: [poetry, add, --group, dev]
@@ -20,8 +32,8 @@ steps:
         - package: pytest-socket
           plugin: socket
           unless_opts: [--disable-socket, --allow-hosts, --force-enable-socket]
-          addopts: [--disable-socket, --allow-unix-socket]
-          local_addopts: ["--allow-hosts=127.0.0.1,localhost,::1"]
+          options: [--disable-socket, --allow-unix-socket]
+          local_options: ["--allow-hosts=127.0.0.1,localhost,::1"]
           why: reaches the network
         # on by being installed; pytest-random-order instead is the project's choice
         - package: pytest-randomly
@@ -35,17 +47,24 @@ steps:
           unless_keys: [timeout]
           keys: {timeout: 120}
           why: hangs
+      # each in all its forms: pytest 9's `strict` counts for all three
       strict:
-        - {strict: markers, addopt: --strict-markers, why: uses an unknown marker or setting}
-        - {strict: config, addopt: --strict-config, why: uses an unknown marker or setting}
-        - {strict: xfail, key: xfail_strict, why: is marked xfail and passes}
-      filterwarnings:
+        - set: {options: [--strict-markers, --strict], keys: [strict_markers], on: [strict]}
+          option: --strict-markers
+          why: uses an unknown marker or setting
+        - set: {options: [--strict-config], keys: [strict_config], on: [strict]}
+          option: --strict-config
+          why: uses an unknown marker or setting
+        - set: {keys: [xfail_strict, strict_xfail], on: [strict]}
+          key: xfail_strict
+          why: is marked xfail and passes
+      entries:
         python/pytest/django-deprecations-error: "error::django.utils.deprecation.RemovedInNextVersionWarning"
         python/pytest/drf-deprecations-error: "error::rest_framework.deprecation.RemovedInNextDRFVersionWarning"
         python/pytest/pydantic-deprecations-error: "error::pydantic.warnings.PydanticDeprecationWarning"
-      filterwarnings_why: uses a deprecated API
+      entries_why: uses a deprecated API
       # the tests connect to this machine (a datastore, a broker, a local server): pytest-socket
-      # then allows it (local_addopts), so the offer does not break such a suite
+      # then allows it (local_options), so the offer does not break such a suite
       local: [psycopg, psycopg2, psycopg2-binary, psycopg-binary, asyncpg, aiopg, pymysql,
         mysqlclient, aiomysql, asyncmy, redis, aioredis, valkey, pymongo, motor, beanie,
         elasticsearch, opensearch-py, cassandra-driver, pika, aio-pika, kafka-python, aiokafka,

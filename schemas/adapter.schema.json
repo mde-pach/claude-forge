@@ -173,6 +173,17 @@
         }
       ]
     },
+    "switch_off": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SwitchOff"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "How a pack switches one of its diagnostics off (`tool_off`, §5.2): where `forge init`\nwrites it."
+    },
     "audit": {
       "anyOf": [
         {
@@ -665,6 +676,38 @@
       ],
       "description": "The settings that hold the codes, for `snippets`: the key the codes go in, where its\n`extend-` sibling's codes join it, and the codes it starts with."
     },
+    "SwitchOff": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "expects": {
+          "type": "string",
+          "description": "A regular expression a diagnostic's name matches."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "value": true
+      },
+      "required": [
+        "expects",
+        "files",
+        "path",
+        "value"
+      ],
+      "description": "Where a diagnostic a pack switches off (`tool_off`, §5.2) is written off in the tool's\nconfig, by `forge init`: in the init templates named one of `files`, the value `value` at the\nkey path `path`, whose `{1}`, `{2}` … are the parts of the diagnostic's name split at `/`\n(`lint/style/useImportType`: `{2}` is `style`). A name must match `expects`."
+    },
     "Audit": {
       "type": "object",
       "additionalProperties": false,
@@ -713,12 +756,38 @@
           "description": "Written as files (one, or a fixture of several), their paths the arguments."
         },
         {
-          "type": "string",
-          "const": "tsconfig",
-          "description": "Written as one file and listed by a tsconfig extending the project's, the config's path\nthe argument."
+          "type": "object",
+          "properties": {
+            "config": {
+              "$ref": "#/$defs/ExampleConfig"
+            }
+          },
+          "required": [
+            "config"
+          ],
+          "additionalProperties": false,
+          "description": "Written as one file and named by a config Forge writes beside it (tsc's, extending the\nproject's), the config's path the argument."
         }
       ],
       "description": "How an audit hands an example to the tool."
+    },
+    "ExampleConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "text"
+      ],
+      "description": "The config an audit writes for its example: `file`, its name (`{stem}`: a name of the\nexample's own, so examples run side by side), and `text`, its content (`{file}`: the\nexample's path, relative to the config)."
     },
     "AuditRead": {
       "type": "object",
