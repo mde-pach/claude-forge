@@ -32,8 +32,8 @@ ranges:
     to: "1.7.0"
     source: "CHANGELOG_v1.md 1.1.0 (`// biome-ignore`); 1.7.0 (`--reporter=json`)"
     ops:
-      "ci": "ci"
-      "fix": "check --apply --no-errors-on-unmatched"
+      "ci": "ci --colors=off"
+      "fix": "check --colors=off --apply --no-errors-on-unmatched"
       "format-stdin": "format --stdin-file-path {args}"
       "lint": "lint --colors=off --max-diagnostics=200"
       "lint-json": null
@@ -41,8 +41,8 @@ ranges:
     to: "1.8.0"
     source: "CHANGELOG_v1.md 1.7.0: `--reporter=json` and `--reporter=json-pretty`"
     ops:
-      "ci": "ci"
-      "fix": "check --apply --no-errors-on-unmatched"
+      "ci": "ci --colors=off"
+      "fix": "check --colors=off --apply --no-errors-on-unmatched"
       "format-stdin": "format --stdin-file-path {args}"
       "lint": "lint --colors=off --max-diagnostics=200"
       "lint-json": "lint --reporter=json --max-diagnostics=50"
@@ -50,16 +50,16 @@ ranges:
     to: "1.9.0"
     source: "CHANGELOG_v1.md 1.8.0: new options `--write`, `--fix` and `--unsafe` (`--apply` deprecated, removed in 2.0.0)"
     ops:
-      "ci": "ci"
-      "fix": "check --write --no-errors-on-unmatched"
+      "ci": "ci --colors=off"
+      "fix": "check --colors=off --write --no-errors-on-unmatched"
       "format-stdin": "format --stdin-file-path {args}"
       "lint": "lint --colors=off --max-diagnostics=200"
       "lint-json": "lint --reporter=json --max-diagnostics=50"
   - from: "1.9.0"
     source: "CHANGELOG_v1.md v1.9.0: `--max-diagnostics` accepts `none`"
     ops:
-      "ci": "ci"
-      "fix": "check --write --no-errors-on-unmatched"
+      "ci": "ci --colors=off"
+      "fix": "check --colors=off --write --no-errors-on-unmatched"
       "format-stdin": "format --stdin-file-path {args}"
       "lint": "lint --colors=off --max-diagnostics=none"
       "lint-json": "lint --reporter=json --max-diagnostics=50"

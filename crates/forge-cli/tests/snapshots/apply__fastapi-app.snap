@@ -232,7 +232,7 @@ Keystores, private keys and auth files (`*.p12`, `*.pfx`, `*.jks`, `*.key`, `id_
 # Generated file: do not edit.
 forge = "<forge version>"
 claude_code_min = "2.1.295"
-rule_set = "5a97126f4fbea8b72a3a8452b07d6a5df46d812d63efc3b35a581840f0a71351"
+rule_set = "8e8eb238c9c5c90bc57dac7408bf60b1fcec05ac4ed3f78222fc69fba7f2c0a6"
 
 [rules]
 "code/no-debug-tags-left" = "8979498f322478ae394c2dd584ba35d5e8b6b6f4d939857c8c6e9c056b95d14a"
@@ -254,7 +254,7 @@ rule_set = "5a97126f4fbea8b72a3a8452b07d6a5df46d812d63efc3b35a581840f0a71351"
 "python/aware-datetime" = "10f327faa8c075c17454cc4eee7e935efc299a89db7c18a416d2202f84c2ea9b"
 "python/boolean-trap" = "d9aac5a0f8817ec487ccd27b0a0edbc513e4aab7e63f0f26b347448eb8bbf8f7"
 "python/config-files" = "43d72c29bbb6c2457b962447e8953da4daf3986ab77cc7b8dc05d2a96d199525"
-"python/config-ratchet" = "65e14d9d80f43a7e918fccefea455ac256eb730a9e24fb4a26ecf09bea5dfec9"
+"python/config-ratchet" = "444933d766b8a702951cc3cd818ba593eb35abfd4850f5c5bc1648f5d7d07cb0"
 "python/contextmanager-finally" = "4c7f966205ad9317c478863b230de79f1107f827888cd78038514d5d828b6c55"
 "python/decimal-from-str" = "04cdc6805137a3a06a27ea45cdafc7b5c1cc59ff8a534773cc689bfa73c4e262"
 "python/env-example" = "177e24f300c52f0b56f988b071edcf60254d5676469357cd714c206121aa64a5"
@@ -445,7 +445,7 @@ rule_set = "5a97126f4fbea8b72a3a8452b07d6a5df46d812d63efc3b35a581840f0a71351"
 "supply-chain/no-dependency-confusion-command" = "1225166ba3adbeb2b952df464d12e4908b19c27fd7b33ca72a2e7787b8eb97bc"
 "supply-chain/no-tls-disable" = "405e1d3d9698047dcae7b4bb4842e221967a94bb9134f33b05c081d7461403fe"
 "supply-chain/no-tls-disable-command" = "d3ca763d26bdfd1a436c249e76fb0606a1fc2f644aaa39f110d362bd44fa6972"
-"supply-chain/vuln-audit" = "2c8298c4413cc6dbf80f8c84b98b62217fd8becf7f4f7cdec476be552839ba36"
+"supply-chain/vuln-audit" = "312b8b010ead897254304aae64972bebf58a8c584597855e9bb9aa24d04d02ec"
 
 [capabilities]
 "code/change-impact" = "a2c4e29365abd59f6699c75c9952864dd1e029e95c5dc2adbec3a497efeeac98"

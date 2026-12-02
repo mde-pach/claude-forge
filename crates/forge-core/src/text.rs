@@ -4,12 +4,43 @@
 use std::path::Path;
 use std::sync::LazyLock;
 
-static ANSI: LazyLock<regex::Regex> =
-    LazyLock::new(|| regex::Regex::new("\x1b\\[[0-9;]*[A-Za-z]").expect("regex"));
+/// Terminal escape sequences: CSI (colours, cursor moves: `ESC [ … m`), OSC (hyperlinks, titles:
+/// `ESC ] … BEL` or `ESC ] … ESC \\`), and the two-byte ones.
+static ANSI: LazyLock<regex::Regex> = LazyLock::new(|| {
+    regex::Regex::new(
+        "\x1b\\[[0-?]*[ -/]*[@-~]|\x1b\\][^\x07\x1b]*(?:\x07|\x1b\\\\)|\x1b[@-Z\\\\-_]",
+    )
+    .expect("regex")
+});
 
-/// The text without its terminal escape codes (colours, cursor moves).
+/// The text without its terminal escape codes (colours, cursor moves, hyperlinks).
 pub fn strip_ansi(s: &str) -> String {
     ANSI.replace_all(s, "").into_owned()
+}
+
+/// Why a command failed, from its error output: its lines that say error (`error: …`,
+/// `ERROR …`, `ERR_PNPM_…`, `npm ERR! …`), at most three, joined by `; `; else its last line.
+pub fn failure(s: &str) -> String {
+    let s = strip_ansi(s);
+    let said: Vec<&str> = s
+        .lines()
+        .map(str::trim)
+        .filter(|l| {
+            let lower = l.to_lowercase();
+            lower.starts_with("error")
+                || l.starts_with("ERR")
+                || l.contains("ERR_")
+                || l.contains("ERR!")
+                || lower.starts_with("fatal")
+                || l.starts_with('×')
+        })
+        .take(3)
+        .collect();
+    if said.is_empty() {
+        last_line(&s).to_string()
+    } else {
+        said.join("; ")
+    }
 }
 
 /// The last non-blank line, trimmed (`""`: none): why a tool failed.
@@ -48,6 +79,21 @@ pub fn is_exe(p: &Path) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn escapes_and_failures() {
+        // Biome's coloured, hyperlinked diagnostic
+        let biome = "\x1b[1msrc/a.ts\x1b[0m \x1b]8;;https://biomejs.dev/x\x1b\\format\x1b]8;;\x1b\\ \u{2501}";
+        assert_eq!(strip_ansi(biome), "src/a.ts format \u{2501}");
+        assert_eq!(strip_ansi("\x1b]0;title\x07a"), "a");
+        // pnpm's error, then a hint line
+        let pnpm = " ERROR  Unknown option: 'dev'\nDid you mean 'save-dev'? Use \"--config.unknown=value\" to force an unknown option.\nFor help, run: pnpm help add\n";
+        assert_eq!(failure(pnpm), "ERROR  Unknown option: 'dev'");
+        assert_eq!(
+            failure("resolving\nno version matches\n"),
+            "no version matches"
+        );
+    }
 
     #[test]
     fn helpers() {
