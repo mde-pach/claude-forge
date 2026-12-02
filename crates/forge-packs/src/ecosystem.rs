@@ -943,6 +943,21 @@ fn parse_files<'a>(
     local: bool,
     base: Option<Data>,
 ) -> Result<Data, LoadError> {
+    let data = merge_files(files, local, base)?;
+    data.check().map_err(|message| LoadError {
+        file: FILE.into(),
+        kind: ErrorKind::Schema,
+        message,
+    })?;
+    Ok(data)
+}
+
+/// The files merged, unchecked.
+fn merge_files<'a>(
+    files: impl IntoIterator<Item = (String, Cow<'a, [u8]>)>,
+    local: bool,
+    base: Option<Data>,
+) -> Result<Data, LoadError> {
     let mut data = base.unwrap_or_default();
     for (path, bytes) in files {
         let err = |message: String| LoadError {
@@ -955,21 +970,20 @@ fn parse_files<'a>(
             Data::parse(text, &path).map_err(|e| err(format!("invalid ecosystem data: {e}")))?;
         data.merge(d, local);
     }
-    data.check().map_err(|message| LoadError {
-        file: FILE.into(),
-        kind: ErrorKind::Schema,
-        message,
-    })?;
     Ok(data)
 }
 
-/// The built-in packs' ecosystem data, merged in path order.
+/// The built-in packs' ecosystem data, merged in path order. It is not checked here: its
+/// checks compile every regular expression of it, which costs each process that reads it (a
+/// hook, every `forge_do`) about 10 ms; the test suite checks it
+/// (`tests::the_builtin_data_loads_and_declares_the_package_manager_facts`), and a local
+/// pack's data is checked merged with it ([`of`]).
 pub fn builtin() -> &'static Data {
     static BUILTIN: LazyLock<Data> = LazyLock::new(|| {
         let files = crate::builtin_data_files(FILE)
             .into_iter()
             .map(|(p, b)| (format!("packs/{p}"), Cow::Borrowed(b)));
-        parse_files(files, false, None).expect("the built-in ecosystem data loads")
+        merge_files(files, false, None).expect("the built-in ecosystem data loads")
     });
     &BUILTIN
 }
@@ -1028,6 +1042,7 @@ mod tests {
 
     #[test]
     fn the_builtin_data_loads_and_declares_the_package_manager_facts() {
+        builtin().check().unwrap();
         let v = builtin().fact_values();
         assert_eq!(
             v["python.pm"],
