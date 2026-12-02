@@ -90,6 +90,12 @@ macro_rules! types_codes {
     };
 }
 
+macro_rules! names_codes {
+    ($( ($name:literal, $f:ident, $($seg:ident)::+) ),* $(,)?) => {
+        const NAMES: &[(&str, fn() -> Names)] = &[ $( ($name, crate::$($seg)::+::$f) ),* ];
+    };
+}
+
 macro_rules! modules_codes {
     ($( ($name:literal, $f:ident, $($seg:ident)::+) ),* $(,)?) => {
         const MODULES: &[(&str, fn() -> Modules)] = &[ $( ($name, crate::$($seg)::+::$f) ),* ];
@@ -98,6 +104,7 @@ macro_rules! modules_codes {
 
 forge_packs::for_each_form!(forms);
 forge_packs::for_each_modules!(modules_codes);
+forge_packs::for_each_names!(names_codes);
 forge_packs::for_each_types_code!(types_codes);
 forge_packs::for_each_lock_reader!(lock_readers);
 forge_packs::for_each_prepare!(prepares);
@@ -126,6 +133,53 @@ pub struct Modules {
     )
         -> std::collections::BTreeMap<String, std::collections::BTreeSet<String>>,
     pub guess: fn(&str) -> Vec<String>,
+}
+
+/// A `names` code (§5.3): how an ecosystem's package names compare.
+#[derive(Debug, Clone, Copy)]
+pub struct Names {
+    /// The name as it compares.
+    pub norm: fn(&str) -> String,
+    /// The prefix a wildcard name (`@scope/*`) stands for, where names have scopes.
+    pub wildcard: fn(&str) -> Option<&str>,
+    /// Packages are installed under their scope's directory (`node_modules/@scope/name`).
+    pub scoped: bool,
+}
+
+impl Names {
+    /// Names compare as written.
+    pub const EXACT: Names = Names {
+        norm: str::to_string,
+        wildcard: |_| None,
+        scoped: false,
+    };
+
+    /// The name as it compares.
+    pub fn normalise(&self, name: &str) -> String {
+        (self.norm)(name)
+    }
+
+    /// The prefix a wildcard name (`@scope/*`) stands for.
+    pub fn scope<'a>(&self, name: &'a str) -> Option<&'a str> {
+        (self.wildcard)(name)
+    }
+}
+
+impl Default for Names {
+    fn default() -> Self {
+        Names::EXACT
+    }
+}
+
+/// The names code called `code` (an ecosystem's `names`); none, or an unknown one: as written.
+pub fn names(code: Option<&str>) -> Names {
+    code.and_then(|c| NAMES.iter().find(|(n, _)| *n == c))
+        .map_or(Names::EXACT, |(_, f)| f())
+}
+
+/// How the built-in ecosystem `eco`'s package names compare.
+pub fn names_of(eco: &str) -> Names {
+    names(forge_packs::ecosystem::builtin().names(eco))
 }
 
 /// The modules code called `name` (`python-modules`).
@@ -208,6 +262,7 @@ mod tests {
                 "locks" => super::lock_reader(c.name).is_some(),
                 "types" => super::types_code(c.name).is_some(),
                 "modules" => super::modules(c.name).is_some(),
+                "names" => super::NAMES.iter().any(|(n, _)| *n == c.name),
                 _ => super::prepare(c.name).is_some(),
             };
             assert!(found, "{} {}", c.kind, c.name);
@@ -217,7 +272,8 @@ mod tests {
                 + super::LOCKS.len()
                 + super::PREPARES.len()
                 + super::TYPES.len()
-                + super::MODULES.len(),
+                + super::MODULES.len()
+                + super::NAMES.len(),
             forge_packs::ecosystem::builtin_code().len()
         );
     }

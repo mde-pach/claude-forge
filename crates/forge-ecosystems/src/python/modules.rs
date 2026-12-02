@@ -42,7 +42,7 @@ pub fn guess(dist: &str) -> Vec<String> {
 /// Installed distributions (normalised as the pypi ecosystem's `names` says) → their top-level
 /// import names, from their metadata in the environment's package directories.
 pub fn installed(dirs: &[PathBuf]) -> BTreeMap<String, BTreeSet<String>> {
-    let names = forge_packs::ecosystem::builtin().names("pypi");
+    let names = crate::names_of("pypi");
     let mut out: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for site in dirs {
         let Ok(rd) = std::fs::read_dir(site) else {

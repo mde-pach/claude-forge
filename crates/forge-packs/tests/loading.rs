@@ -910,11 +910,8 @@ fn ecosystems_are_declared() {
     );
     forge_packs::load(Some(dir.path()), forge_packs::Options::default()).unwrap();
     let names = forge_packs::ecosystem::builtin();
-    assert_eq!(
-        names.names("pypi").normalise("Flask_SQL.Alchemy"),
-        "flask-sql-alchemy"
-    );
-    assert_eq!(names.names("npm").scope("@acme/*"), Some("@acme/"));
+    assert_eq!(names.names("pypi"), Some("pep503"));
+    assert_eq!(names.names("npm"), Some("scoped"));
     assert_eq!(names.manager_fact("npm"), Some("js.pm"));
 }
 

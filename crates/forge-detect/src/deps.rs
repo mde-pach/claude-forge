@@ -10,7 +10,8 @@ use std::path::Path;
 
 use serde_json::Value;
 
-use forge_packs::ecosystem::{Data, DepSource, Format, Names};
+use forge_ecosystems::Names;
+use forge_packs::ecosystem::{Data, DepSource, Format};
 use forge_packs::model::Ecosystem;
 
 pub type Deps = BTreeMap<String, String>;
@@ -28,7 +29,7 @@ pub fn declared_with(data: &Data, file: &str, doc: &Value) -> Deps {
     for s in data.dependencies.iter().filter(|s| reads(s, file)) {
         merge(
             &mut out,
-            read_source(s, doc, data.names(s.ecosystem.as_str())).0,
+            read_source(s, doc, forge_ecosystems::names(data.names(s.ecosystem.as_str()))).0,
             s.replaces,
         );
     }

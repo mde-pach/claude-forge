@@ -68,6 +68,18 @@ fn flat_strings(v: &Value) -> Vec<&str> {
     out
 }
 
+/// Names `pep503`: lower case, each run of `-`, `_` and `.` one `-`.
+pub fn pep503() -> crate::Names {
+    fn normalise(name: &str) -> String {
+        static RUN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[-_.]+").expect("regex"));
+        RUN.replace_all(&name.to_lowercase(), "-").into_owned()
+    }
+    crate::Names {
+        norm: normalise,
+        ..crate::Names::EXACT
+    }
+}
+
 /// Form `requirements`: a list of PEP 508 requirement strings (a `*` key: lists of them).
 pub fn requirements(v: &Value, _star: bool) -> Read {
     Read {

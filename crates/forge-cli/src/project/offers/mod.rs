@@ -369,9 +369,7 @@ impl<'a> Env<'a> {
                     })
                 }))
             && w.lacks.iter().all(|d| {
-                let name = forge_packs::ecosystem::builtin()
-                    .names(d.ecosystem.as_str())
-                    .normalise(&d.name);
+                let name = forge_ecosystems::names_of(d.ecosystem.as_str()).normalise(&d.name);
                 !self.declared(d.ecosystem.as_str()).contains_key(&name)
             })
             && w.pins.as_ref().is_none_or(|p| self.pins(p))

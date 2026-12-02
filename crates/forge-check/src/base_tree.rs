@@ -14,7 +14,7 @@
 
 use std::path::{Path, PathBuf};
 
-use forge_packs::ecosystem::{BaseAs, Names};
+use forge_packs::ecosystem::BaseAs;
 
 use crate::change::{ChangeSet, Git, split_z};
 
@@ -178,7 +178,7 @@ pub fn build_at(
                 }
             }
             Some((eco, e)) => {
-                let scoped = crate::environment::data().names(eco) == Names::Scoped;
+                let scoped = forge_ecosystems::names(crate::environment::data().names(eco)).scoped;
                 modules(&root, &f, &dest, &caches, scoped, &e.dir)
                     .map_err(|e| format!("{f} could not be linked ({e})"))?;
             }

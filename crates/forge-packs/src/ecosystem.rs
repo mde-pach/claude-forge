@@ -93,9 +93,10 @@ pub struct EcosystemDecl {
     /// How docs and messages name it (default: its id).
     #[serde(default)]
     pub label: Option<String>,
-    /// How its package names are normalised before they compare.
+    /// How its package names are normalised before they compare: its code of kind `names`
+    /// (PEP 503's, npm's scopes); none: as written.
     #[serde(default)]
-    pub names: Names,
+    pub names: Option<String>,
     /// The fact (§5.4) whose value is a place's package manager of this ecosystem.
     #[serde(default)]
     pub manager: Option<String>,
@@ -233,6 +234,9 @@ pub struct Code {
     /// name → description; one at most.
     #[serde(default)]
     pub modules: IndexMap<String, String>,
+    /// How package names compare (`names`): name → description.
+    #[serde(default)]
+    pub names: IndexMap<String, String>,
 }
 
 /// A manifest entry's form: what its value is (`shape`), for what reads manifests without its
@@ -266,41 +270,6 @@ pub struct Installed {
     pub format: Format,
     pub name: String,
     pub version: String,
-}
-
-/// The generic name normalisers an ecosystem picks.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum Names {
-    /// Names compare as written.
-    #[default]
-    Exact,
-    /// As written; `@scope/*` names any package of a scope (npm's scoped packages).
-    Scoped,
-    /// PEP 503: lowercase, each run of `-`, `_` and `.` one `-`.
-    Pep503,
-}
-
-impl Names {
-    /// The name as it compares.
-    pub fn normalise(self, name: &str) -> String {
-        match self {
-            Names::Exact | Names::Scoped => name.to_string(),
-            Names::Pep503 => {
-                static RUN: LazyLock<regex::Regex> =
-                    LazyLock::new(|| regex::Regex::new(r"[-_.]+").expect("regex"));
-                RUN.replace_all(&name.to_lowercase(), "-").into_owned()
-            }
-        }
-    }
-
-    /// The prefix a wildcard name (`@scope/*`) stands for, when the normaliser has wildcards.
-    pub fn scope(self, name: &str) -> Option<&str> {
-        match self {
-            Names::Scoped => name.strip_suffix('*').filter(|s| s.ends_with('/')),
-            _ => None,
-        }
-    }
 }
 
 /// A fact's declaration: its value when no signal holds.
@@ -630,12 +599,10 @@ impl Data {
         self.ecosystems.keys().map(String::as_str).collect()
     }
 
-    /// How the ecosystem's package names compare (an undeclared one: as written).
-    pub fn names(&self, eco: &str) -> Names {
-        self.ecosystems
-            .get(eco)
-            .map(|e| e.names)
-            .unwrap_or_default()
+    /// The code that says how the ecosystem's package names compare (`forge_ecosystems::names`);
+    /// None: as written.
+    pub fn names(&self, eco: &str) -> Option<&str> {
+        self.ecosystems.get(eco).and_then(|e| e.names.as_deref())
     }
 
     /// How docs and messages name the ecosystem.
@@ -799,6 +766,13 @@ impl Data {
             {
                 return Err(format!(
                     "ecosystem {id}: environment.base.prepare names {p}, not one of its code.prepare"
+                ));
+            }
+            if let Some(n) = &e.names
+                && find_code("names", n).is_none()
+            {
+                return Err(format!(
+                    "ecosystem {id}: names {n} is no ecosystem's code.names"
                 ));
             }
             if !e.run_pinned.is_empty() && !e.run_pinned.iter().any(|w| w.contains("{tool}")) {

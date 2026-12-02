@@ -117,7 +117,7 @@ impl LocalTools {
         }
         // a tool of the environment that is a package a project declares
         let package = a.environment_package()?;
-        let names = data.names(eco);
+        let names = forge_ecosystems::names(data.names(eco));
         let declares = |file: &str, dir: &Path| {
             std::fs::read_to_string(dir.join(file))
                 .ok()

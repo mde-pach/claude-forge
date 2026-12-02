@@ -8,7 +8,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
-use forge_packs::ecosystem::{Data, Library, Names, Test};
+use forge_ecosystems::Names;
+use forge_packs::ecosystem::{Data, Library, Test};
 use forge_packs::glob::{glob_match, glob_to_regex};
 use forge_packs::model::{DepSpec, Ecosystem};
 use regex::Regex;
@@ -258,7 +259,7 @@ fn read_dir_facts(
         names: data
             .ecosystems
             .iter()
-            .map(|(id, e)| (id.clone(), e.names))
+            .map(|(id, e)| (id.clone(), forge_ecosystems::names(e.names.as_deref())))
             .collect(),
         library,
         facts,

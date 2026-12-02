@@ -22,7 +22,7 @@ pub fn locked(repo: &Path, data: &Data) -> BTreeMap<Ecosystem, Deps> {
         ) else {
             continue;
         };
-        let names = data.names(l.ecosystem.as_str());
+        let names = forge_ecosystems::names(data.names(l.ecosystem.as_str()));
         let into = out.entry(l.ecosystem.clone()).or_default();
         for (k, v) in read(&text) {
             into.entry(names.normalise(&k)).or_insert(v);

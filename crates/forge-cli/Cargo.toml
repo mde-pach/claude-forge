@@ -21,6 +21,7 @@ forge-capabilities.workspace = true
 forge-core.workspace = true
 libc.workspace = true
 forge-detect.workspace = true
+forge-ecosystems.workspace = true
 forge-check.workspace = true
 forge-engine.workspace = true
 forge-guard.workspace = true
@@ -41,7 +42,6 @@ serde_json.workspace = true
 toml.workspace = true
 
 [dev-dependencies]
-forge-ecosystems.workspace = true
 insta.workspace = true
 tempfile.workspace = true
 toml.workspace = true

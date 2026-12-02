@@ -703,6 +703,7 @@ const CODE_KINDS: &[(&str, &str)] = &[
     ("prepare", "for_each_prepare"),
     ("types", "for_each_types_code"),
     ("modules", "for_each_modules"),
+    ("names", "for_each_names"),
 ];
 
 /// `$OUT_DIR/ecosystem_code.rs`: `BUILTIN_CODE`, the code the built-in packs' ecosystems declare
@@ -746,7 +747,7 @@ fn ecosystem_code(packs: &Path, all: &[PathBuf]) {
             for (kind, names) in code {
                 let Some(k) = CODE_KINDS.iter().position(|(n, _)| n == kind) else {
                     panic!(
-                        "{}: {eco}: code has no kind {kind} (kinds: forms, locks, prepare, types, modules)",
+                        "{}: {eco}: code has no kind {kind} (kinds: forms, locks, prepare, types, modules, names)",
                         f.display()
                     );
                 };

@@ -12,6 +12,16 @@ use serde_json::Value;
 
 use crate::{Pin, Read};
 
+/// Names `scoped`: as written; `@scope/*` names any package of the scope, and a scope's
+/// packages are installed in its directory.
+pub fn scoped() -> crate::Names {
+    crate::Names {
+        wildcard: |name| name.strip_suffix('*').filter(|s| s.ends_with('/')),
+        scoped: true,
+        ..crate::Names::EXACT
+    }
+}
+
 /// Form `ranges`: name → an npm range (a `*` key: a list of such tables); an entry that is not
 /// a string is no dependency.
 pub fn ranges(v: &Value, star: bool) -> Read {

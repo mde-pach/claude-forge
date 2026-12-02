@@ -172,7 +172,8 @@ impl<'a> DirCtx<'a> {
                 other => self.doc(&path, other),
             };
             let Some(doc) = doc else { continue };
-            let (deps, p) = read_source(s, &doc, self.data.names(s.ecosystem.as_str()));
+            let names = forge_ecosystems::names(self.data.names(s.ecosystem.as_str()));
+            let (deps, p) = read_source(s, &doc, names);
             merge(&mut out, deps, false);
             if p.is_some() {
                 pin = p;
