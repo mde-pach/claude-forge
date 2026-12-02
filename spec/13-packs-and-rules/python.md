@@ -134,7 +134,7 @@ Extensions (§6.4; code: `crates/forge-extensions/src/python`):
 | Extension | What it decides | Reads | Called by |
 |---|---|---|---|
 | `forge_condor` | Forge's pinned condor now and at the base: the Python code the change leaves unused, by kind and privacy. | builtin data `condor`; roles `@installed-dependencies`, `@python-environments`; tools `condor`, `ruff` | `python/no-dead-code` |
-| `forge_env_example_py` | A pydantic-settings class's fields in a changed file are in the .env template next to it. | the change | `python/env-example` |
+| `forge_env_example_py` | A pydantic-settings class's fields in a changed file are in the .env template next to it. | roles `@env-template` | `python/env-example` |
 
 | Capability (§20) | Description | Delivered | Relevant when | Active when |
 |---|---|---|---|---|
@@ -293,7 +293,7 @@ Extensions (§6.4; code: `crates/forge-extensions/src/python/django/drf`):
 
 | Extension | What it decides | Reads | Called by |
 |---|---|---|---|
-| `forge_drf_permissions` | DRF views set permission_classes unless the settings Django runs with set a restrictive default (the settings module resolved). | the change | `python/django/drf/permission-classes` |
+| `forge_drf_permissions` | DRF views set permission_classes unless the settings Django runs with set a restrictive default (the settings module resolved). | roles `@test-files` | `python/django/drf/permission-classes` |
 
 ### python/django/ninja
 
@@ -483,7 +483,7 @@ Extensions (§6.4; code: `crates/forge-extensions/src/python/library`):
 
 | Extension | What it decides | Reads | Called by |
 |---|---|---|---|
-| `forge_public_api_py` | Names that leave a module's __all__ stay importable with a deprecation warning (read from the syntax tree). | the change | `python/library/deprecation-shim` |
+| `forge_public_api_py` | Names that leave a module's __all__ stay importable with a deprecation warning (read from the syntax tree). | roles `@test-files` | `python/library/deprecation-shim` |
 
 ### python/litestar
 

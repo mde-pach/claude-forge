@@ -17,4 +17,4 @@ Extensions (§6.4; code: `crates/forge-extensions/src/docs`):
 
 | Extension | What it decides | Reads | Called by |
 |---|---|---|---|
-| `forge_docs_mentions` | Doc lines that name identifiers the change removed (a heuristic advice). | the change | `docs/changed-identifiers` |
+| `forge_docs_mentions` | Doc lines that name identifiers the change removed (a heuristic advice). | builtin data `docs_mentions`; roles `@test-files`, `@docs` | `docs/changed-identifiers` |

@@ -26,7 +26,7 @@ enforce:
 
 `where` maps single metavariables of the rule (`S` for `$S`; a name of capitals, digits and `_`) to a condition: `{type: <spec>}`, `{declared: <spec>}`, `{deprecated: true}` or `{not: <condition>}`. A condition's spec may be one spec or a list (it holds when one does). A spec has `package` and/or `module` (a string or a list; at least one: a name alone would be a guess), optionally `name` (a string or a list) and `unknown: match | no-match` (default `no-match`).
 
-When a rule loads, Forge rejects: `where` on a mode other than `forbid` or `advise` (`invalid rule: a where target's mode is forbid or advise`); a spec with neither `package` nor `module`; `deprecated` written other than `deprecated: true`; `deprecated` in a Python rule (`invalid rule: where deprecated is answered for TypeScript only (§15.7); Python's deprecations are ty's deprecated rule`); `needs` without `where` (`invalid rule: needs requires where`).
+When a rule loads, Forge rejects: `where` on a mode other than `forbid` or `advise` (`invalid rule: a where target's mode is forbid or advise`); a spec with neither `package` nor `module`; `deprecated` written other than `deprecated: true`; `deprecated` in a rule whose language's types engine does not answer it (its language table entry's `types.deprecated`, §6.1: Python's deprecations are ty's own `deprecated` rule; `invalid rule: where deprecated is not answered for python by its types engine (ty) (§15.7)`); `needs` without `where` (`invalid rule: needs requires where`).
 
 **Semantics.** For each match, each condition is evaluated on the code its metavariable is bound to; the match stands only when all of them hold.
 
@@ -189,14 +189,16 @@ The built-in roles:
 | `django-templates` | `python/django` | `**/templates/**/*.html`, `**/templates/**/*.txt` | — |
 | `credential-files` | `secrets` | `**/*.p12`, `**/*.pfx`, `**/*.jks`, `**/*.keystore`, `**/*.key`, `**/id_rsa`, `**/id_ecdsa`, `**/id_ed25519`, `**/.pypirc`, `**/.netrc`, `**/.git-credentials` | — |
 | `dockerfile` | `docker` | `**/Dockerfile`, `**/Dockerfile.*`, `**/*.Dockerfile`, `**/Containerfile`, `!**/*.dockerignore` | — |
-| `docs` | `docs` | `docs/**/*.{md,mdx,rst}`, `doc/**/*.{md,mdx,rst}`, `README*` | — |
+| `docs` | `docs` | `**/docs/**/*.{md,mdx,rst}`, `**/doc/**/*.{md,mdx,rst}`, `**/README*` | — |
 | `changesets` | `release` | none | with `.changeset/config.json`: `.changeset/*.md`, not `.changeset/README.md` |
 | `chart-testing-charts` | `kubernetes/helm` | none | `ct.yaml` (else `ct.yml`): each `chart-dirs` + `/**` (default `charts/**`); none when `check-version-increment` is `false` |
 | `drizzle-migrations` | `typescript/drizzle` | `drizzle/**` | `drizzle.config.{ts,mts,cts,js,mjs,cjs,json}`'s `out` (read from its text, default `drizzle`) + `/**` |
 | `drizzle-schema` | `typescript/drizzle` | none | `drizzle.config.*`'s `schema` (read from its text: a path or a list of them; a database schema name is left out): each, and each + `/**` |
 | `e2e-tests` | `typescript` | `e2e/**`, `tests/e2e/**` | — (code config) |
 | `env-files` | `code` | `**/.env`, `**/.env.*`, `!@env-template` | — |
-| `env-template` | `code` | `**/.env.example`, `**/.env.sample`, `**/.env.template`, `**/.env.dist` | — |
+| `env-template` | `code` | `**/.env.example`, `**/.env.sample`, `**/.env.template`, `**/.env.dist`, and a variant's: `**/.env.*.example`, `**/.env.*.sample`, `**/.env.*.template`, `**/.env.*.dist` | — |
+| `helm-charts` | `kubernetes/helm` | `**/Chart.yaml` (a chart is the directory holding one) | — |
+| `helm-templates` | `kubernetes/helm` | `**/templates/**` (below a chart's directory: manifests only once rendered) | — |
 | `esm-modules` | `typescript` | `**/*.mts`, `**/*.mjs` | plus `<dir>/**/*.{ts,tsx,js,jsx}` for each `package.json` with `"type": "module"`, less those under a nested `package.json` without it (`nearest`) |
 | `formatter-configs` | `code` | `.editorconfig`; parts: `python-formatter-configs`, `js-formatter-configs` | — |
 | `generated-clients` | `typescript/prisma` | none | each `generator` block's `output` in the Prisma schema (`package.json` `prisma.schema`, a file or the `.prisma` files of a directory; else `prisma/schema.prisma`, `schema.prisma`), relative to it, + `/**` |
@@ -214,8 +216,10 @@ The built-in roles:
 | `node-modules` | `typescript` | `**/node_modules/**`; part of `installed-dependencies`, `vendored` | — |
 | `non-sources` | `code` | `@vendored`, `**/build/**`, `**/dist/**`; part: `python-non-sources` | — |
 | `packaging-files` | `code` | none; parts: `python-packaging-files`, `js-packaging-files` | — |
+| `prisma-migration-sql` | `typescript/prisma` | `prisma/migrations/**/migration.sql` (within `prisma-migrations`) | `package.json` `prisma.schema` (its directory) + `/migrations/**/migration.sql` |
 | `prisma-migrations` | `typescript/prisma` | `prisma/migrations/**` | `package.json` `prisma.schema` (its directory) + `/migrations/**` |
 | `procfile` | `code` | `Procfile`, `Procfile.*` | — |
+| `prose` | `docs` | `**/*.md`, `**/*.mdx`, `**/*.rst`, `**/*.markdown`, `**/*.adoc`, `docs/**`, `doc/**`, `README*`, `CHANGELOG*`, `**/README*`, `**/CHANGELOG*` (grep targets never read them, §6.2) | — |
 | `python-environments` | `python` | `**/.venv/**`, `**/venv/**`, `**/.tox/**`, `**/.nox/**`, `**/site-packages/**` | — |
 | `python-formatter-configs` | `python` | `pyproject.toml`, `ruff.toml`, `.ruff.toml`; part of `formatter-configs` | — |
 | `python-generated` | `python` | `**/*_pb2.py`, `**/*_pb2.pyi`, `**/*_pb2_grpc.py`, `**/*_pb2_grpc.pyi`; part of `generated-sources` | — |

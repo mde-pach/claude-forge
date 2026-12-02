@@ -24,4 +24,4 @@ Extensions (§6.4; code: `crates/forge-extensions/src/supply_chain`):
 
 | Extension | What it decides | Reads | Called by |
 |---|---|---|---|
-| `forge_new_deps` | New dependency names exist on PyPI or npm, are not deprecated or yanked, and are older than the cooldown (the registries' APIs). | the change | `supply-chain/new-npm-dep-exists`, `supply-chain/new-pypi-dep-exists` |
+| `forge_new_deps` | New dependency names exist on PyPI or npm, are not deprecated or yanked, and are older than the cooldown (the registries' APIs). | builtin data `new_deps` | `supply-chain/new-npm-dep-exists`, `supply-chain/new-pypi-dep-exists` |

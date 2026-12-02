@@ -229,7 +229,7 @@ Type-only imports and re-exports use `import type` / `export type`. `JSON.parse`
 # Generated file: do not edit.
 forge = "<forge version>"
 claude_code_min = "2.1.295"
-rule_set = "68f846949b60fe3e5fc4fe9783c550f4c8cb765a6043f10779635cc65cb10379"
+rule_set = "3c39a0cd86b3eca59c73a350d0be5b5423d50c961a7678fc4f794436c6c14b14"
 
 [rules]
 "code/no-debug-tags-left" = "8979498f322478ae394c2dd584ba35d5e8b6b6f4d939857c8c6e9c056b95d14a"
@@ -419,8 +419,8 @@ build-artifacts = ["**/node_modules/**", "**/__pycache__/**", "**/*.pyc", "**/.n
 credential-files = ["**/*.p12", "**/*.pfx", "**/*.jks", "**/*.keystore", "**/*.key", "**/id_rsa", "**/id_ecdsa", "**/id_ed25519", "**/.pypirc", "**/.netrc", "**/.git-credentials"]
 dockerfile = ["**/Dockerfile", "**/Dockerfile.*", "**/*.Dockerfile", "**/Containerfile", "!**/*.dockerignore"]
 e2e-tests = ["e2e/**", "tests/e2e/**"]
-env-files = ["**/.env", "**/.env.*", "!**/.env.example", "!**/.env.sample", "!**/.env.template", "!**/.env.dist"]
-env-template = ["**/.env.example", "**/.env.sample", "**/.env.template", "**/.env.dist"]
+env-files = ["**/.env", "**/.env.*", "!**/.env.example", "!**/.env.sample", "!**/.env.template", "!**/.env.dist", "!**/.env.*.example", "!**/.env.*.sample", "!**/.env.*.template", "!**/.env.*.dist"]
+env-template = ["**/.env.example", "**/.env.sample", "**/.env.template", "**/.env.dist", "**/.env.*.example", "**/.env.*.sample", "**/.env.*.template", "**/.env.*.dist"]
 ts-tests = ["**/*.{test,spec}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}", "**/__tests__/**"]
 
 [tools]

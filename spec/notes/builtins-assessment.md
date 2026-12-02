@@ -16,6 +16,74 @@ Each builtin gets:
   - **(2)**: it needs a new small generic mechanism, named by its letter (see *Mechanisms*).
   - **(3)**: it stays a tool-specific extension, because it does real parsing or speaks a protocol. See *Extensions owned by packs*.
 
+## Stage "languages": the foundation tables
+
+Audit cluster 3, the enum part (`spec/notes/engine-audit.md`, ticked items), with the dead code
+and the minor items. Later stages (ecosystem parsing, checker environments, diagnostics, Serena,
+the types engine) build on these tables.
+
+- **Languages are pack data.** `<pack>/languages/<name>.yaml` (§6.1, `schemas/language.schema.json`):
+  `files`, `grammar` + `parses` (the extensions parsed with it), `example`, `ecosystem`,
+  `modules` (`strip`, `index`, `roots`, `separator`: the `where` module rule), `types` (`engine`,
+  `says`, `edits`, `deprecated`). python (python pack), typescript and tsx (typescript), yaml
+  (code). `forge-packs/build.rs` indexes them (`$OUT_DIR/languages.rs`,
+  `forge_packs::language`), so the hooks read them with no YAML. `model::Language` is a name
+  (`Language(String)`), checked at load against the table (or `any`); a local pack's
+  `languages/` is refused, as a local adapter's `provision` is. The engine keeps `GRAMMARS`
+  (python, typescript, tsx, yaml: what forge-check links) and the types engine's two slots
+  (`Lang::from_engine`). Replaced: scope.rs/lint.rs globs, astgrep.rs's two maps (and
+  checker.rs's `lang_key` input), examples.rs/probe.rs extensions, engine.rs/hooks
+  `engine_lang`/`lang_of`, detect's module rules, validate.rs's Python refusal (now
+  `types.deprecated`), render's "with types (…)" (now `types.says`), probe's Python-only types
+  engine (now any language's `types.engine` whose adapter declares `types_engine`), the
+  extensions' test helper.
+- **Ecosystems are declared.** `ecosystem.yaml` `ecosystems: {<id>: {description, label, names,
+  manager, installed}}` (§5.3): `pypi` (python: `pep503`, `python.pm`, label PyPI), `npm`
+  (typescript: `scoped`, `js.pm`, `installed: package.json name/version`). `model::Ecosystem`
+  is an id (`Ecosystem(String)`), checked against the declarations (a local pack's
+  `ecosystem.yaml` may add one). `DepFacts.deps` and adapters' `deps` / `packages` are maps by
+  id; `environment: pypi`; `FACT_PYTHON_PM` / `FACT_JS_PM` are gone (the ecosystem's
+  `manager`). The normalisers are a small enum (`exact`, `scoped`, `pep503`). The parsers
+  (`deps.rs`, `versions.rs`, `locks.rs`, `Form`, `LOCK_READERS`) are the next stage's.
+- **Roles.** `prose` (docs pack: what grep targets never read), `helm-charts`,
+  `helm-templates`, `prisma-migration-sql`; `env-template` gains variants' templates
+  (`.env.local.example`); `docs` reaches nested docs and READMEs; extensions read `test-files`
+  (public_api_py/ts, drf_permissions, docs_mentions), `docs`, `env-template`.
+- **Data.** builtin data `config-formats` (code; `.npmrc` from typescript/npm), `docs_mentions`
+  (the common names), `new_deps` (the registries' URLs and variables), `tflint` (`used`,
+  `plugin.dir`, `plugin.block`); lint-imports' `config.places`; command grammars' `shell`
+  (`script`, `files`, `applets`: the shells, `su`, `busybox`), `local` (`file:`, `link:`),
+  `environment_var` (`VIRTUAL_ENV`) and `templates: GitHub`; forge-core's build script lists the
+  rules' grep `table:` files as internals (`models.tsv`); the env-file note names the pins with
+  `provision.path`; `forge_lock` alone reads the ranked locks' manifests.
+- **Deleted.** `HELPER_RUNTIME` (forge-detect), `strip_script` and `util::Lang`
+  (forge-helpers), the `new_deps.py` / `new_deps.mjs` names.
+- **Behaviour.** The guard parses `fish -c` / `mksh -c` text and a heredoc or piped text fed to
+  fish or mksh (`fish -c '<command>'` is judged as `<command>`, as `bash -c` was); every other guard decision is
+  the old one (the installers keep `file:`, `link:` and `VIRTUAL_ENV`, su and busybox their
+  forms). `where deprecated` in a Python rule is refused with `… is not answered for python by
+  its types engine (ty) (§15.7)`. A `.env.<variant>.example` is a template, no env file (the
+  roles `env-template` / `env-files`, so the credential rules leave it alone). The extensions'
+  test files are the role `test-files`: a non-test-named file under a nested `tests/` (or
+  `test/`, `e2e/`) directory is now read by public_api_py/ts, drf_permissions and
+  docs_mentions; their docs are the role `docs` (`**/docs/`, `**/README*`: as their regex
+  was). kube_manifests skips any YAML under `templates/` below a chart (it was only the
+  chart's own `templates/`); helm's chart is the nearest directory holding a `helm-charts`
+  file. prisma_drops reads the role `prisma-migration-sql` (a forge.yaml `files:
+  prisma-migrations` change no longer moves it). forge_lock alone skips a manifest in
+  `installed-dependencies` (`.venv/`, `node_modules/`), and the engine's edit-time typecheck
+  every such file (it was node_modules only). A `where` module of a language without
+  `modules` (yaml, any) is its path (it was TypeScript's rule).
+- **Budgets.** Release build, `FORGE_BUDGETS=1`, a busy machine (tests and other builds): before,
+  the guard 5.6 ms median, user-prompt-submit 28.5 ms, post-tool-use overhead 43.5 ms; after
+  (two runs), 5.3–5.7 ms, 28.3 ms, 43.5–44.1 ms. The over-budget set is the baseline's
+  (capability selection's p99, the test-edit lookup's p99, post-tool-use's overhead), noise and
+  standing items, not this stage's.
+- **Tests.** `cargo test --workspace`: 730 passed (725 before; new: the language table's units,
+  `languages_are_built_in_pack_data`, `ecosystems_are_declared`, `doc_probes_are_prose`,
+  `shells_run_their_script_and_input_as_grammar_says`; `a_helpers_runtime_is_not_a_tool`
+  went with HELPER_RUNTIME). `forge test --builtin`: 3538 passed, 0 failed.
+
 ## Stage 8c: tool pins and `runs_stdin` are data
 
 The two leftovers the cleanup stage judged too large (below, under mechanisms I, H and K's "Left").

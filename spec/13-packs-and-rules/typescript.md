@@ -99,7 +99,7 @@ Extensions (§6.4; code: `crates/forge-extensions/src/typescript`):
 | Extension | What it decides | Reads | Called by |
 |---|---|---|---|
 | `forge_snapshot_stale` | Output code changed while the snapshot tests importing it did not (Vitest and Jest snapshots). | the change | `typescript/jest/snapshot-stale`, `typescript/vitest/snapshot-stale` |
-| `forge_env_example_ts` | A Zod env schema's keys in a changed file are in the .env template next to it. | the change | `typescript/env-example` |
+| `forge_env_example_ts` | A Zod env schema's keys in a changed file are in the .env template next to it. | roles `@env-template` | `typescript/env-example` |
 
 | Capability (§20) | Description | Delivered | Relevant when | Active when |
 |---|---|---|---|---|
@@ -746,7 +746,7 @@ Extensions (§6.4; code: `crates/forge-extensions/src/typescript/library`):
 
 | Extension | What it decides | Reads | Called by |
 |---|---|---|---|
-| `forge_public_api_ts` | Names the package's entry points export keep being exported, or carry @deprecated when they became aliases. | the change | `typescript/library/deprecation-shim` |
+| `forge_public_api_ts` | Names the package's entry points export keep being exported, or carry @deprecated when they became aliases. | roles `@test-files` | `typescript/library/deprecation-shim` |
 
 ### typescript/mastra
 
@@ -1235,7 +1235,7 @@ Extensions (§6.4; code: `crates/forge-extensions/src/typescript/prisma`):
 
 | Extension | What it decides | Reads | Called by |
 |---|---|---|---|
-| `forge_prisma_drops` | The columns and tables a Prisma migration drops, through Prisma's SQLite table redefinitions. | roles `@prisma-migrations` | `typescript/prisma/destructive-migration` |
+| `forge_prisma_drops` | The columns and tables a Prisma migration drops, through Prisma's SQLite table redefinitions. | roles `@prisma-migration-sql` | `typescript/prisma/destructive-migration` |
 
 ### typescript/pulumi
 

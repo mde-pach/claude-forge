@@ -232,7 +232,7 @@ Keystores, private keys and auth files (`*.p12`, `*.pfx`, `*.jks`, `*.key`, `id_
 # Generated file: do not edit.
 forge = "<forge version>"
 claude_code_min = "2.1.295"
-rule_set = "62b33decb042cfb12547e395bab5e3a4835b0c6c4f927c9a292843d4d7c1ed92"
+rule_set = "5a97126f4fbea8b72a3a8452b07d6a5df46d812d63efc3b35a581840f0a71351"
 
 [rules]
 "code/no-debug-tags-left" = "8979498f322478ae394c2dd584ba35d5e8b6b6f4d939857c8c6e9c056b95d14a"
@@ -482,8 +482,8 @@ credential-files = ["**/*.p12", "**/*.pfx", "**/*.jks", "**/*.keystore", "**/*.k
 django-migrations = ["**/migrations/[0-9]*.py"]
 django-settings = ["**/settings.py", "**/settings/*.py"]
 dockerfile = ["**/Dockerfile", "**/Dockerfile.*", "**/*.Dockerfile", "**/Containerfile", "!**/*.dockerignore"]
-env-files = ["**/.env", "**/.env.*", "!**/.env.example", "!**/.env.sample", "!**/.env.template", "!**/.env.dist"]
-env-template = ["**/.env.example", "**/.env.sample", "**/.env.template", "**/.env.dist"]
+env-files = ["**/.env", "**/.env.*", "!**/.env.example", "!**/.env.sample", "!**/.env.template", "!**/.env.dist", "!**/.env.*.example", "!**/.env.*.sample", "!**/.env.*.template", "!**/.env.*.dist"]
+env-template = ["**/.env.example", "**/.env.sample", "**/.env.template", "**/.env.dist", "**/.env.*.example", "**/.env.*.sample", "**/.env.*.template", "**/.env.*.dist"]
 gunicorn-config = ["**/gunicorn.conf.py"]
 procfile = ["Procfile", "Procfile.*"]
 python-tests = ["**/test_*.py", "**/*_test.py", "**/conftest.py"]

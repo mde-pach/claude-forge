@@ -26,7 +26,7 @@ Extensions (§6.4; code: `crates/forge-extensions/src/kubernetes`):
 
 | Extension | What it decides | Reads | Called by |
 |---|---|---|---|
-| `forge_kube_manifests` | The Kubernetes manifests of the check's directories, read from their content (apiVersion and kind), for forge_do. | the change | `kubernetes/kube-linter`, `kubernetes/rbac-advice` |
+| `forge_kube_manifests` | The Kubernetes manifests of the check's directories, read from their content (apiVersion and kind), for forge_do. | roles `@helm-charts`, `@helm-templates` | `kubernetes/kube-linter`, `kubernetes/rbac-advice` |
 
 | Capability (§20) | Description | Delivered | Relevant when | Active when |
 |---|---|---|---|---|
@@ -78,7 +78,7 @@ Extensions (§6.4; code: `crates/forge-extensions/src/kubernetes/helm`):
 
 | Extension | What it decides | Reads | Called by |
 |---|---|---|---|
-| `forge_helm` | helm lint --strict on each changed chart, and helm template validated by kubeconform's validate. | tools `helm`, `kubeconform` | `kubernetes/helm/lint` |
+| `forge_helm` | helm lint --strict on each changed chart, and helm template validated by kubeconform's validate. | roles `@helm-charts`; tools `helm`, `kubeconform` | `kubernetes/helm/lint` |
 
 | Capability (§20) | Description | Delivered | Relevant when | Active when |
 |---|---|---|---|---|

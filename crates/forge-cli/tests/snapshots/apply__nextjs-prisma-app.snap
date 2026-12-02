@@ -256,7 +256,7 @@ Type-only imports and re-exports use `import type` / `export type`. `JSON.parse`
 # Generated file: do not edit.
 forge = "<forge version>"
 claude_code_min = "2.1.295"
-rule_set = "9441ff7825ebb8ca864881e3b6a49e4eec852c3aa787e2f6759e8d3562b7325e"
+rule_set = "66859c7c3ecce327bf049910622160b244e8fb93ba087ea4a5653545ccc206f3"
 
 [rules]
 "code/no-debug-tags-left" = "8979498f322478ae394c2dd584ba35d5e8b6b6f4d939857c8c6e9c056b95d14a"
@@ -426,7 +426,7 @@ rule_set = "9441ff7825ebb8ca864881e3b6a49e4eec852c3aa787e2f6759e8d3562b7325e"
 "typescript/prisma/applied-migrations" = "dc59fabfc59dfcc8fb56084cc79b364a03e705fd77ac211199a22ed53e522225"
 "typescript/prisma/client-generator" = "e36992dd526529b7586590c0db4553cb47491bda65155c7c2f9e223b51cb4ba6"
 "typescript/prisma/db-push" = "8e6ec17d53fafd1125feacabd0d2935f456a8f94cf322b699000a8b8eff27c28"
-"typescript/prisma/destructive-migration" = "68b9c6f40055a5c258967467804a8696962dd06b9f266cc7200e2d48b04090a6"
+"typescript/prisma/destructive-migration" = "876f98d7c6596bd255f04d3f0effa31a0b8e25716ccb69e3159e7fa52abffe21"
 "typescript/prisma/generated-client-import" = "64b0f09533dda28fd83514436d4d52ab8c360518b4ad0936eed08bd7176fca68"
 "typescript/prisma/generator-output" = "a20358c06ae066d3c0a3b83c4367b4218960845c0709c24f1a9b5ed4ea936f1e"
 "typescript/prisma/migration-lint" = "6fb50ceaaf661c5c701416424b241828f51d3c98b8561014039d3b66c4991326"
@@ -539,8 +539,8 @@ credential-files = ["**/*.p12", "**/*.pfx", "**/*.jks", "**/*.keystore", "**/*.k
 dockerfile = ["**/Dockerfile", "**/Dockerfile.*", "**/*.Dockerfile", "**/Containerfile", "!**/*.dockerignore"]
 drizzle-migrations = ["drizzle/**"]
 e2e-tests = ["e2e/**", "tests/e2e/**"]
-env-files = ["**/.env", "**/.env.*", "!**/.env.example", "!**/.env.sample", "!**/.env.template", "!**/.env.dist"]
-env-template = ["**/.env.example", "**/.env.sample", "**/.env.template", "**/.env.dist"]
+env-files = ["**/.env", "**/.env.*", "!**/.env.example", "!**/.env.sample", "!**/.env.template", "!**/.env.dist", "!**/.env.*.example", "!**/.env.*.sample", "!**/.env.*.template", "!**/.env.*.dist"]
+env-template = ["**/.env.example", "**/.env.sample", "**/.env.template", "**/.env.dist", "**/.env.*.example", "**/.env.*.sample", "**/.env.*.template", "**/.env.*.dist"]
 generated-clients = ["src/generated/prisma/**"]
 nextjs-public-endpoints = []
 prisma-migrations = ["prisma/migrations/**"]

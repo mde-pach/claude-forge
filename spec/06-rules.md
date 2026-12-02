@@ -8,7 +8,7 @@ A rule is one YAML file: `rules/<name>.yaml` in a pack (built-in or local, §5),
 id: <pack-id>/<name>           # equal to the pack's id and the file name; stable, never reused
 description: string            # one line: the norm and its reason; what the agent reads when the rule fires
 scope:
-  language: python | typescript | tsx | yaml | any
+  language: <a language the packs declare> | any   # python, typescript, tsx, yaml
   files: [glob]                # optional; "!" before an exclusion; @role names a file role (§15.4)
 enforce: [target]              # at least one, see §6.2
 examples:                      # optional, see §6.5
@@ -47,15 +47,37 @@ when: {facts: {sql.dialect: postgresql}}
 - `deprecated`: the rule is not enforced; `forge status` lists it with its replacement.
 - A rule `forge.yaml` disables (`disable: [{id, reason}]`) is not enforced; `forge status` lists it with the reason. Disabling a rule that is not active here is a warning.
 
-**Scope.** `scope.language` picks the files a `grep` or `check` target covers and the ast-grep parser:
+**Scope.** `scope.language` picks the files a `grep` or `check` target covers and the ast-grep parser. Languages are pack data: a built-in pack's `languages/<name>.yaml` (`schemas/language.schema.json`), indexed when Forge is built so a hook reads them without parsing a pack. Loading refuses a rule naming a language no pack declares (`invalid rule: scope.language x is not a language the packs declare (…)`) and a local pack with a `languages/` directory (languages are built-in pack data, as pins are, §17.2). `any` is no language: every file, no parser. A language file gives:
 
-| `language` | Files (grep, check) | ast-grep parser |
-|---|---|---|
-| `python` | `*.py`, `*.pyi` | Python (`.py`, `.pyi`) |
-| `typescript` | `*.ts`, `*.tsx`, `*.mts`, `*.cts`, `*.js`, `*.jsx`, `*.mjs`, `*.cjs` | Tsx (`.ts`, `.tsx`, `.mts`, `.cts`) |
-| `tsx` | `*.tsx`, `*.jsx` | Tsx (`.ts`, `.tsx`, `.mts`, `.cts`) |
-| `yaml` | `*.yaml`, `*.yml` | Yaml |
-| `any` | every file | none: an ast-grep target needs a concrete language |
+- `name`, `description`; `files`: the files of its grep and check targets (globs);
+- `grammar`: the ast-grep grammar its ast-grep targets parse with, one Forge links (`python`, `typescript`, `tsx`, `yaml`: the binary parses only these), and `parses`: the extensions of the files parsed with it (an extension two grammars parse is a build error);
+- `example`: the extension of an example file (§6.5; `any`: `.txt`);
+- `ecosystem`: the ecosystem whose packages its code imports (§5.3): the examples' `deps` of it are installed;
+- `modules`: how a `where` module is written from a file path (§15.4): `strip` (a regular expression) removed, then a trailing `/<index>`, a leading `<root>/` (of `roots`), `/` replaced by `separator`; without it, the path as it is;
+- `types`: what the types engine answers for it (§15): its `engine` slot (`python`, `typescript`), `says` (how docs name it: `ty`), `edits` (the extensions whose edit runs the edit-time type check, §15.5) and `deprecated` (`where deprecated` is answered, §15.7).
+
+The built-in languages:
+
+| `language` | Pack | Files (grep, check) | ast-grep parser (files) | Types engine |
+|---|---|---|---|---|
+| `python` | python | `*.py`, `*.pyi` | Python (`.py`, `.py3`, `.pyi`, `.bzl`, `.bazel`) | ty (`.py`, `.pyi`) |
+| `typescript` | typescript | `*.ts`, `*.tsx`, `*.mts`, `*.cts`, `*.js`, `*.jsx`, `*.mjs`, `*.cjs` | Tsx (`.ts`, `.mts`, `.cts`) | the project's TypeScript (`.ts`, `.mts`, `.cts`), with `deprecated` |
+| `tsx` | typescript | `*.tsx`, `*.jsx` | Tsx (`.tsx`) | the project's TypeScript (`.tsx`), with `deprecated` |
+| `yaml` | code | `*.yaml`, `*.yml` | Yaml (`.yaml`, `.yml`) | none |
+| `any` | — | every file | none: an ast-grep target needs a concrete language | none |
+
+```yaml
+# packs/python/languages/python.yaml
+name: python
+description: "Python sources and stubs"
+files: ["*.py", "*.pyi"]
+grammar: python
+parses: [py, py3, pyi, bzl, bazel]
+example: py
+ecosystem: pypi
+modules: {strip: '\.pyi?$', index: __init__, roots: [src], separator: "."}
+types: {engine: python, says: ty, edits: [py, pyi]}
+```
 
 A file is in a rule's scope when it matches one of `scope.files` (or there are none), matches none of its `!` exclusions, and has one of the language's extensions. Globs are matched against repository-relative paths: `*` matches any run of characters, `/` included; `**/` matches zero or more directories; `?`, `[…]` and `{a,b}` (nesting allowed) are supported. An ast-grep target is limited by `scope.files` only; its parser decides which files it reads. For a pack detected only in some workspace packages, `scope.files` are relative to each of those packages (§5).
 
@@ -89,7 +111,7 @@ Each `enforce` entry has a `target` kind and the fields of that kind. Unknown fi
 
 The agent reads a match as `<path>:<line> <description>`; an `advise` match as `<path>:<line> Advice: <description>`. The `Advice: ` prefix comes from the mode: a description does not write it.
 
-`grep` targets are for text ast-grep does not parse: configuration, comments. Counts are matching lines per file. A grep target never reads documentation or prose files (`*.md`, `*.mdx`, `*.rst`, `*.markdown`, `*.adoc`, `docs/**`, `doc/**`, `README*`, `CHANGELOG*`, at any depth), whatever its scope.
+`grep` targets are for text ast-grep does not parse: configuration, comments. Counts are matching lines per file. A grep target never reads documentation or prose files (the role `prose`, §15.4, of the docs pack: `*.md`, `*.mdx`, `*.rst`, `*.markdown`, `*.adoc`, `docs/**`, `doc/**`, `README*`, `CHANGELOG*`, at any depth), whatever its scope.
 
 **Table-expanded grep.** A grep target can render its patterns from a table of its pack instead of writing one `pattern`: `table` names a tab-separated file beside the pack's `pack.yaml` (beside the rule for a rule in `.forge/rules/`), whose header is the comment line holding a tab (`#id<TAB>provider<TAB>…`) and whose rows are the other lines that are not empty or comments; `patterns` lists what it renders. Each entry has a `pattern` (an ERE; `{<column>}` is the row's cell, as a literal), optionally `rows` (the rows it is rendered for, one pattern each, by their cells: `value`, `!value`, or a list of values; without it the entry is one pattern and names no column), `says` (its finding: `{<column>}` the row's cell, `{<n>}` the pattern's group `n`; by default the rule's description) and `unless` (`{group, column, rows}`: a match whose group `n` is the `column` cell of one of these rows is not a finding, an allowlist). A line gives one finding per distinct `says`. The engine knows cells, row tests and placeholders; which rows, the patterns and the findings are the rule's. The table is read when the rule loads (it is part of the rule file's hash, §12); an unknown column, a row whose cell count is not the header's, or a placeholder in an entry without `rows` refuses the rule. A target has a `pattern` or `patterns`, not both.
 
@@ -424,7 +446,10 @@ A line of a check's output that starts with `forge:` is taken as a note for the 
 | `gitleaks` | gitleaks' reader (§16.5, `writes: {config: {data: gitleaks.config}}`): Forge's gitleaks config | `secrets` |
 | `docker` | `forge_docker_nonroot`: the images that run non-root by default | `docker` |
 | `records` | a grep target's `records` (§6.2): each record syntax's `continued`, `comment`, `head` and `stage` (`dockerfile`) | `docker` |
-| `tflint` | Forge's tflint config and rulesets | `terraform` |
+| `tflint` | Forge's tflint config and rulesets, the lock line that says a ruleset's provider is `used`, its `plugin` directory (below `TFLINT_PLUGIN_DIR`, no `tflint --init`) and config block | `terraform` |
+| `config-formats` | a keys target without a `format` (§6.2) and `forge_files`: the format of a config file by its name (`.npmrc`: `npmrc`) or `*.<extension>` | `code`, `typescript/npm` |
+| `docs_mentions` | `forge_docs_mentions`: the `common` names a removed definition may have that are not looked for in the docs | `docs` |
+| `new_deps` | `forge_new_deps`: each ecosystem's registry, its `url` and the variable replacing it (`FORGE_REGISTRY_PYPI`) | `supply-chain` |
 | `comments` | a file target's `compare: {comments: true}` (§6.2): each language's files (globs of the name) and the prefixes of a line that is only a comment | `python`, `typescript` |
 | `related` | `forge_related <tool> <file>…`: a tool's related files of the given files, which it prints sorted, one per line. Each file takes the first entry whose `named` (globs of its file name) it matches; `related` are path templates (`{file}`, `{dir}`, `{name}`, `{stem}`), and one with a glob lists the project's files it matches; `turn: true`: at Stop the entry's files edited during the turn count too, even reverted (`pytest`: a test file is its own test, a module's are `tests/**/test_{name}`; `python/pytest/run` runs `forge_do pytest test-files $(forge_related 'pytest' {files})`) | `python/pytest` |
 
