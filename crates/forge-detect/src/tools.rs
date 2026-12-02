@@ -200,7 +200,7 @@ mod tests {
     #[test]
     fn builtins_run_their_tools() {
         let a = Adapters::builtin();
-        assert_eq!(tools_of_commands(&a, &["forge_js_lock pnpm"]), ["pnpm"]);
+        assert_eq!(tools_of_commands(&a, &["forge_lock pnpm"]), ["pnpm"]);
         assert_eq!(
             tools_of_commands(&a, &["forge_do redocly lint $specs"]),
             ["redocly", "bun"]

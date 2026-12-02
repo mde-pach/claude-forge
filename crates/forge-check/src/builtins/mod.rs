@@ -21,7 +21,9 @@ pub use domain::{
     AdapterTools, BuiltinTools, CheckBuiltin, NoTools, ToolOutput, ToolRun, read_op, rule_note,
     skipped,
 };
-pub use machinery::{ACCEPT_HINT, database_url, is_local_db, not_reported};
+pub use machinery::{
+    ACCEPT_HINT, database_url, is_local_db, not_reported, npm_sections, package_deps,
+};
 mod repo;
 mod tests;
 pub mod whole;

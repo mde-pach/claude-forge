@@ -329,7 +329,7 @@ A line of a check's output that starts with `forge:` is taken as a note for the 
 | `squawk` | Squawk's reader (§16.5, `keep: squawk.blocking`): the blocking rules; `forge_squawk_role`: whether a plain-SQL tool targets Postgres (`path`, `when` files, `lines`) | `sql` |
 | `alembic` | `forge_alembic_batch`: the operations SQLite cannot ALTER | `python/sqlalchemy/alembic` |
 | `condor` | `forge_condor`: the kinds that are code, the roles not scanned, the config tables, the names a framework calls, the kinds left to another rule's tool | `python` |
-| `lock` | `forge_uv_lock`, `forge_js_lock <tool>`, `forge_lockfile_updated`, `forge_large_files`: each package manager's lock files, the one it creates, its manifest, its command; `rank`, `install`, `kept_by` | `python/uv`, `typescript/{npm,pnpm,yarn,bun}` |
+| `lock` | `forge_lock <tool>`, `forge_lock` alone, `forge_large_files`: each package manager's lock files, the one it creates, its manifest, its command; `rank`, `install`, `kept_by`; `exec`, how it runs a package's command (`{lock[js.pm].exec}`) | `python/uv`, `typescript/{npm,pnpm,yarn,bun}` |
 | `depcruise` | `forge_depcruise`: its config files, the root scripts' extensions | `typescript/dependency-cruiser` |
 | `gitleaks` | gitleaks' reader (§16.5, `writes: {config: {data: gitleaks.config}}`): Forge's gitleaks config | `secrets` |
 | `docker`, `docker_installs` | the Dockerfile builtins: non-root images, secret names; each package manager's install commands (`installs`, `except`, `unlocked`) | `docker`; `typescript/{npm,pnpm,yarn,bun}`, `python/{uv,pip}` |

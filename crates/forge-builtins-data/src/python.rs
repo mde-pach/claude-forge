@@ -176,11 +176,3 @@ pub fn pinned_requirements(run: &Run<'_>, _args: &[String]) -> Report {
     }
     r
 }
-
-/// `forge_uv_lock`: uv.lock matches pyproject.toml, kept so as [`crate::lock::keep`] says.
-pub fn uv_lock(run: &Run<'_>, _args: &[String]) -> Report {
-    match crate::lock::of(run, "uv") {
-        Ok(l) => crate::lock::keep(run, &l),
-        Err(e) => run.only_note(forge_core::NoteKind::ForgeFailure, e),
-    }
-}

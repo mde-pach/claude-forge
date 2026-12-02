@@ -57,7 +57,7 @@ ranges:
       "run-python": "run --no-project --quiet python -I -c"
 
 # What Forge knows of the tool itself (§16.2).
-run_by: [forge_uv_lock]
+run_by: ["forge_lock uv"]
 # Forge's uv on the agent's PATH where the project uses uv, declares itself in a pyproject.toml
 # naming no package manager (the agent runs it with `uv run --isolated`, which writes no lock),
 # or has no Python packaging at all (§8.2).

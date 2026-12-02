@@ -1019,7 +1019,7 @@ Context (in `.claude/rules/forge-*.md`, §7):
 |---|---|---|---|
 | `python/uv/dependency-groups` | Development dependencies live in [dependency-groups] (PEP 735, uv add --dev), not in the deprecated [tool.uv] dev-dependencies. | any: `**/pyproject.toml` | grep forbid `^[[:space:]]*dev-dependencies[[:space:]]*=` |
 | `python/uv/exclude-newer` | uv resolves only versions published at least 3 days ago ([tool.uv] exclude-newer set to a relative duration such as "7 days") and requires uv >= 0.9.17, which understands relative values. | any | keys `exclude-newer` at-least; `required-version` version-at-least in `uv.toml` or `pyproject.toml` |
-| `python/uv/lock-sync` | uv.lock matches pyproject.toml; a stale lock is updated with uv lock. | any | check codegen: `forge_uv_lock` (when `pyproject.toml` or `uv.lock` changes) |
+| `python/uv/lock-sync` | uv.lock matches pyproject.toml; a stale lock is updated with uv lock. | any | check codegen: `forge_lock uv` (when `pyproject.toml` or `uv.lock` changes) |
 | `python/uv/no-requirements-txt` | In a uv project, dependencies go through uv add, not requirements*.txt; when a consumer needs a requirements file (a Docker image, a tool without uv), uv export -o requirements.txt writes it. | any | permission deny `Write(**/requirements*.txt)`<br>permission deny `Edit(**/requirements*.txt)` |
 | `python/uv/no-venv-activate` | Commands run in the project's environment through uv run <command> (uv run pytest, uv run python -m app), not after sourcing .venv/bin/activate: each shell command starts afresh, and uv run also syncs the environment with uv.lock first. | any | guard deny: command `{name: [source, .], arg_regex: '(^\|/)bin/activate(\.[a-z]+)?$'}` |
 

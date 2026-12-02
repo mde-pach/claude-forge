@@ -40,14 +40,13 @@ pub const BUILTIN_NAMES: &[&str] = &[
     "helm",
     "helper",
     "import_linter",
-    "js_lock",
     "jscpd",
     "knip",
     "keys",
     "kube_manifests",
     "large_files",
     "local_db",
-    "lockfile_updated",
+    "lock",
     "model_ids",
     "models_registered",
     "new_files",
@@ -72,7 +71,6 @@ pub const BUILTIN_NAMES: &[&str] = &[
     "tflint",
     "toml_get",
     "trivy_config",
-    "uv_lock",
 ];
 
 /// Forge's one release cooldown (3 days, in seconds), which commands pass to helpers.

@@ -73,7 +73,7 @@
       "items": {
         "type": "string"
       },
-      "description": "The builtin calls that run it (`forge_js_lock npm`), which do not name it.",
+      "description": "The builtin calls that run it (`forge_lock npm`), which do not name it.",
       "default": []
     },
     "label": {

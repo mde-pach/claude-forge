@@ -355,7 +355,7 @@ pub struct Adapter {
     pub path_names: Vec<String>,
     #[serde(default)]
     pub named: Named,
-    /// The builtin calls that run it (`forge_js_lock npm`), which do not name it.
+    /// The builtin calls that run it (`forge_lock npm`), which do not name it.
     #[serde(default)]
     pub run_by: Vec<String>,
     /// How it is named to the person when missing (default: its name, or its pick's).

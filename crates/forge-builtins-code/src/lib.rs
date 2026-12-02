@@ -15,7 +15,7 @@
 //! | `jscpd` | code/jscpd/duplicates (the project's jscpd) |
 //!
 //! The data builtins those files also define (`forge_toml_get`, `forge_pkg_deps`,
-//! `forge_related_py_tests`) and `forge_large_files` / `forge_lockfile_updated` are the checker's.
+//! `forge_related_py_tests`) and `forge_large_files` is the checker's.
 //!
 //! Each builtin is a forge-check [`CheckBuiltin`]: it reads [`BuiltinCtx`] and the checker's
 //! context ([`Extra`], forge-check's `CheckCtx`: the check's files, the added lines, the file

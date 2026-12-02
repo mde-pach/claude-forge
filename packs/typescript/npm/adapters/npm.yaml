@@ -53,7 +53,7 @@ ranges:
 
 # `npm` is a word other commands take (`--type npm`): only a command that starts with it runs it.
 named: command
-run_by: ["forge_js_lock npm"]
+run_by: ["forge_lock npm"]
 
 # The command line, for the guard (§9.7): npm's options before its subcommand, what its
 # subcommands do (install, run, launch a package), and npm as the project's package manager.

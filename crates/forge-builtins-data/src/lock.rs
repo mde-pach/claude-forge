@@ -1,6 +1,8 @@
-//! Derived lock files kept in sync with their manifest (§10.5): uv's `uv.lock` (`forge_uv_lock`)
-//! and the JavaScript package managers' locks (`forge_js_lock <tool>`), as the builtin data
-//! `lock` describes each tool's.
+//! Derived lock files kept in sync with their manifest (§10.5), as the builtin data `lock`
+//! describes each package manager's: `forge_lock <tool>` keeps the tool's lock in sync through
+//! its adapter (uv's `uv.lock`, the JavaScript package managers' locks); `forge_lock` alone asks
+//! a changed package.json's lock for changed lines naming each changed dependency, where no
+//! active check keeps that lock in sync.
 
 use forge_check::builtins::{RunMode, ToolRun};
 use forge_core::{Finding, NoteKind, Report};
@@ -21,8 +23,8 @@ pub struct Lock {
     pub default: String,
     pub manifest: String,
     pub command: String,
-    /// What `forge_lockfile_updated` reads of it (forge-check): the rank its lock is looked
-    /// for in, the install that updates it, the rule that keeps it in sync.
+    /// What `forge_lock` alone reads of it: the rank its lock is looked for in, the install
+    /// that updates it, the rule that keeps it in sync (and so steps in for this one).
     #[serde(default)]
     pub rank: u32,
     #[serde(default)]
@@ -42,19 +44,155 @@ pub fn of(run: &Run<'_>, tool: &str) -> Result<Lock, String> {
             Ok(l)
         }
         None => Err(format!(
-            "forge_js_lock: no lock of {tool:?} in the builtin data (builtins/lock.yaml)"
+            "forge_lock: no lock of {tool:?} in the builtin data (builtins/lock.yaml)"
         )),
     }
 }
 
-/// `forge_js_lock <pm>`: the package manager's lock matches the package.json files, kept so as
-/// [`keep`] says.
-pub(crate) fn js_lock(run: &Run<'_>, args: &[String]) -> Report {
-    let tool = args.first().map(String::as_str).unwrap_or("");
+/// `forge_lock <tool>`: the tool's lock matches its manifest, kept so as [`keep`] says;
+/// `forge_lock`: [`changed_lines`].
+pub(crate) fn lock(run: &Run<'_>, args: &[String]) -> Report {
+    let Some(tool) = args.first() else {
+        return changed_lines(run);
+    };
     match of(run, tool) {
         Ok(l) => keep(run, &l),
         Err(e) => run.only_note(NoteKind::ForgeFailure, e),
     }
+}
+
+/// The locks of package.json in the builtin data, by rank.
+fn package_locks(run: &Run<'_>) -> Vec<Lock> {
+    let m: std::collections::BTreeMap<String, Lock> =
+        forge_packs::builtin_data::read("lock", Some(run.root())).unwrap_or_default();
+    let mut v: Vec<Lock> = m
+        .into_iter()
+        .filter(|(_, l)| l.manifest == "package.json")
+        .map(|(tool, mut l)| {
+            l.tool = tool;
+            l
+        })
+        .collect();
+    v.sort_by_key(|l| l.rank);
+    v
+}
+
+/// A package.json whose dependencies changed since the base needs a lock file whose changed
+/// lines name each changed dependency, when the project has a lock (next to it or at the root,
+/// the first by rank). A lock its package manager's sync check keeps (its `kept_by`, when
+/// active: `forge_lock <tool>`) is left to that check. Each finding is a line, and one line says
+/// what to run.
+fn changed_lines(run: &Run<'_>) -> Report {
+    use forge_check::builtins::{npm_sections, package_deps};
+    let mut r = Report::default();
+    let root = run.root();
+    let mut commands: Vec<String> = Vec::new();
+    let locks = package_locks(run);
+    let sections = npm_sections(root);
+    for f in run.existing() {
+        if !(f == "package.json" || f.ends_with("/package.json"))
+            || format!("/{f}").contains("/node_modules/")
+        {
+            continue;
+        }
+        let dir = std::path::Path::new(&f)
+            .parent()
+            .map(|p| p.to_string_lossy().to_string())
+            .unwrap_or_default();
+        let mut lock = None;
+        'found: for pl in &locks {
+            for l in &pl.files {
+                let near = if dir.is_empty() {
+                    l.to_string()
+                } else {
+                    format!("{dir}/{l}")
+                };
+                if run.exists(&near) {
+                    lock = Some((near, pl));
+                    break 'found;
+                }
+                if run.exists(l) {
+                    lock = Some((l.to_string(), pl));
+                    break 'found;
+                }
+            }
+        }
+        let Some((lock, pl)) = lock else { continue };
+        if pl
+            .kept_by
+            .as_ref()
+            .is_some_and(|k| run.check.checks.contains(k))
+        {
+            continue;
+        }
+        let command = pl.install.clone().unwrap_or_default();
+        let then: Vec<String> = run
+            .base_path(&f)
+            .map(|b| package_deps(&b, &sections))
+            .unwrap_or_default();
+        let now = package_deps(&run.path(&f), &sections);
+        if then == now {
+            continue;
+        }
+        let parse = |v: &[String]| -> std::collections::BTreeMap<String, (String, String)> {
+            v.iter()
+                .filter_map(|l| {
+                    let mut p = l.splitn(3, '\t');
+                    let (s, n, spec) = (p.next()?, p.next()?, p.next()?);
+                    Some((format!("{s} {n}"), (n.to_string(), spec.to_string())))
+                })
+                .collect()
+        };
+        let (t, n) = (parse(&then), parse(&now));
+        let diff = if run.changed().contains(&lock) {
+            forge_check::change::diff_lines(
+                &run.base(&lock).unwrap_or_default(),
+                &run.read(&lock).unwrap_or_default(),
+            )
+            .join("\n")
+        } else {
+            String::new()
+        };
+        let mut missing = Vec::new();
+        for (k, (name, spec)) in &n {
+            let w = match t.get(k) {
+                None => format!("{k} {spec} added"),
+                Some((_, old)) if old != spec => format!("{k} {old} -> {spec}"),
+                _ => continue,
+            };
+            if !diff.contains(name.as_str()) {
+                missing.push(w);
+            }
+        }
+        for (k, (name, _)) in &t {
+            if !n.contains_key(k) && !diff.contains(name.as_str()) {
+                missing.push(format!("{k} removed"));
+            }
+        }
+        missing.sort();
+        if missing.is_empty() {
+            continue;
+        }
+        let what = missing
+            .iter()
+            .take(5)
+            .cloned()
+            .collect::<Vec<_>>()
+            .join("; ");
+        r.findings.push(run.finding(format!(
+            "{f}: {what}, but {lock} has no changed line for it"
+        )));
+        if !commands.contains(&command) {
+            commands.push(command);
+        }
+    }
+    if !r.findings.is_empty() {
+        r.findings.push(run.finding(format!(
+            "Run `{}` to update the lock file; it is not edited by hand. If it cannot run here, tell the user.",
+            commands.join("` or `")
+        )));
+    }
+    r
 }
 
 /// The last non-empty line of a tool's output: its error.

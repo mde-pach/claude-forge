@@ -1,16 +1,12 @@
-//! Repository hygiene builtins of the checker: large files, lock files left behind, new files
-//! beside the file they copy.
+//! Repository hygiene builtins of the checker: large files, new files beside the file they copy.
 
 use std::io::Write;
 use std::process::{Command, Stdio};
 
-use super::machinery::{npm_sections, package_deps};
 use super::{Invocation, Registry};
-use crate::change::diff_lines;
 
 pub(super) fn register(r: &mut Registry) {
     r.register_raw("large_files", large_files);
-    r.register_raw("lockfile_updated", lockfile_updated);
     r.register_raw("new_files", new_files);
 }
 
@@ -38,7 +34,7 @@ fn large_files(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Write) 
         .and_then(|a| a.parse().ok())
         .unwrap_or(1 << 20);
     let mut rc = 0;
-    let locks = package_locks(inv.root(), false);
+    let locks = package_locks(inv.root());
     for f in inv.scope_files() {
         let Ok(m) = std::fs::metadata(inv.root().join(&f)) else {
             continue;
@@ -71,149 +67,19 @@ fn large_files(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Write) 
     rc
 }
 
-/// A package manager's lock, as the builtin data `lock` describes it (§6.4, §10.5: the packs'
-/// `builtins/lock.yaml`).
+/// A package manager's lock, as the builtin data `lock` describes it (§6.4: the packs'
+/// `builtins/lock.yaml`): its names, for `forge_large_files`.
 #[derive(serde::Deserialize)]
 struct PackageLock {
     /// Its possible names.
     files: Vec<String>,
-    manifest: String,
-    /// The order the locks of one manifest are looked for in.
-    #[serde(default)]
-    rank: u32,
-    /// The command that installs and updates the lock, for the agent.
-    #[serde(default)]
-    install: Option<String>,
-    /// The rule that keeps this lock in sync itself.
-    #[serde(default)]
-    kept_by: Option<String>,
 }
 
-/// The package managers' locks (`npm`: of package.json only), by rank; none when the data does
-/// not load (the packs' tests load it).
-fn package_locks(root: &std::path::Path, npm: bool) -> Vec<PackageLock> {
+/// The package managers' locks; none when the data does not load (the packs' tests load it).
+fn package_locks(root: &std::path::Path) -> Vec<PackageLock> {
     let m: std::collections::BTreeMap<String, PackageLock> =
         forge_packs::builtin_data::read("lock", Some(root)).unwrap_or_default();
-    let mut v: Vec<PackageLock> = m
-        .into_values()
-        .filter(|l| !npm || l.manifest == "package.json")
-        .collect();
-    v.sort_by_key(|l| l.rank);
-    v
-}
-
-/// `forge_lockfile_updated`: a package.json whose dependencies changed since the base needs a
-/// lock file whose changed lines name each changed dependency, when the project has a lock
-/// (next to it or at the root; the locks of package.json in the builtin data `lock`). A lock
-/// its package manager's lock-sync check keeps in sync (its `kept_by`, §10.5) is left to that
-/// check.
-fn lockfile_updated(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Write) -> i32 {
-    let root = inv.root();
-    let mut rc = 0;
-    let mut commands: Vec<String> = Vec::new();
-    let locks = package_locks(root, true);
-    let sections = npm_sections(root);
-    for f in inv.existing() {
-        if !(f == "package.json" || f.ends_with("/package.json"))
-            || format!("/{f}").contains("/node_modules/")
-        {
-            continue;
-        }
-        let dir = std::path::Path::new(&f)
-            .parent()
-            .map(|p| p.to_string_lossy().to_string())
-            .unwrap_or_default();
-        let mut lock = None;
-        'found: for pl in &locks {
-            for l in &pl.files {
-                let near = if dir.is_empty() {
-                    l.to_string()
-                } else {
-                    format!("{dir}/{l}")
-                };
-                if root.join(&near).is_file() {
-                    lock = Some((near, pl));
-                    break 'found;
-                }
-                if root.join(l).is_file() {
-                    lock = Some((l.to_string(), pl));
-                    break 'found;
-                }
-            }
-        }
-        let Some((lock, pl)) = lock else { continue };
-        if pl.kept_by.as_ref().is_some_and(|k| inv.checks.contains(k)) {
-            continue;
-        }
-        let command = pl.install.clone().unwrap_or_default();
-        let then: Vec<String> = inv
-            .base_copy(&f)
-            .map(|b| package_deps(&b, &sections))
-            .unwrap_or_default();
-        let now = package_deps(&root.join(&f), &sections);
-        if then == now {
-            continue;
-        }
-        let parse = |v: &[String]| -> std::collections::BTreeMap<String, (String, String)> {
-            v.iter()
-                .filter_map(|l| {
-                    let mut p = l.splitn(3, '\t');
-                    let (s, n, spec) = (p.next()?, p.next()?, p.next()?);
-                    Some((format!("{s} {n}"), (n.to_string(), spec.to_string())))
-                })
-                .collect()
-        };
-        let (t, n) = (parse(&then), parse(&now));
-        let lock_then = inv
-            .base_copy(&lock)
-            .and_then(|b| std::fs::read_to_string(b).ok())
-            .unwrap_or_default();
-        let lock_now = std::fs::read_to_string(root.join(&lock)).unwrap_or_default();
-        let diff = if inv.ctx.changed.contains(&lock) {
-            diff_lines(&lock_then, &lock_now).join("\n")
-        } else {
-            String::new()
-        };
-        let mut missing = Vec::new();
-        for (k, (name, spec)) in &n {
-            let w = match t.get(k) {
-                None => format!("{k} {spec} added"),
-                Some((_, old)) if old != spec => format!("{k} {old} -> {spec}"),
-                _ => continue,
-            };
-            if !diff.contains(name.as_str()) {
-                missing.push(w);
-            }
-        }
-        for (k, (name, _)) in &t {
-            if !n.contains_key(k) && !diff.contains(name.as_str()) {
-                missing.push(format!("{k} removed"));
-            }
-        }
-        missing.sort();
-        if missing.is_empty() {
-            continue;
-        }
-        let what = missing
-            .iter()
-            .take(5)
-            .cloned()
-            .collect::<Vec<_>>()
-            .join("; ");
-        let _ = writeln!(out, "{f}: {what}, but {lock} has no changed line for it");
-        if !commands.contains(&command) {
-            commands.push(command);
-        }
-        rc = 1;
-    }
-    if rc == 1 {
-        let _ = writeln!(
-            out,
-            "Run `{}` to update the lock file; it is not edited by hand. If it cannot run here, tell the user.",
-            commands.join("` or `")
-        );
-    }
-    rc
+    m.into_values().collect()
 }
 
 /// The new files among `files` (`in_base` is false), each with the existing file in its

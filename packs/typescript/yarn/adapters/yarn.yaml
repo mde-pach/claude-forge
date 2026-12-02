@@ -53,7 +53,7 @@ ranges:
 
 # What Forge knows of the tool itself (§16.2).
 named: command
-run_by: ["forge_js_lock yarn"]
+run_by: ["forge_lock yarn"]
 # Yarn 1 is another tool: absent for the checks.
 label: "yarn 2 or later"
 present: covered

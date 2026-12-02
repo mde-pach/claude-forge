@@ -44,7 +44,7 @@ ranges:
 
 # What Forge knows of the tool itself (§16.2).
 named: command
-run_by: ["forge_js_lock pnpm"]
+run_by: ["forge_lock pnpm"]
 
 # The command line, for the guard (§9.7): pnpm's options before its subcommand, what its
 # subcommands do (install, run, launch a package), and pnpm as the project's package manager.

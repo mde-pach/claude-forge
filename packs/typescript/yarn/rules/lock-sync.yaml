@@ -2,11 +2,11 @@ id: typescript/yarn/lock-sync
 description: "yarn.lock matches the package.json files; a stale lock is updated with yarn install --mode=update-lockfile, Yarn 3 and later (checked with yarn install --immutable --mode=skip-build, Yarn 2.4 and later; it fails instead of changing the lock file)."
 scope: {language: any}
 enforce:
-  # Forge keeps the lock in sync (forge_js_lock relocks a stale one; §10.5), after the lint
+  # Forge keeps the lock in sync (forge_lock relocks a stale one; §10.5), after the lint
   # stage's new-dependency checks
   - target: check
     stage: codegen
-    run: forge_js_lock yarn
+    run: forge_lock yarn
     when_changed: ["**/package.json", "yarn.lock", ".yarnrc.yml"]
 examples:
   # a stale lock needs the package manager: crates/forge-cli/tests/check.rs::the_js_lock_is_kept_in_sync

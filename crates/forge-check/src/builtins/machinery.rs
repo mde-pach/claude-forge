@@ -435,14 +435,15 @@ fn pkg_deps(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Write) -> 
 
 /// The sections of a package.json that list dependencies by range, as the repository's
 /// ecosystem data says (§5.3).
-pub(crate) fn npm_sections(root: &Path) -> Vec<String> {
+pub fn npm_sections(root: &Path) -> Vec<String> {
     use forge_packs::ecosystem::{Form, builtin, of};
     of(root)
         .map(|d| d.dependency_keys("package.json", Form::Ranges))
         .unwrap_or_else(|_| builtin().dependency_keys("package.json", Form::Ranges))
 }
 
-pub(crate) fn package_deps(file: &std::path::Path, sections: &[String]) -> Vec<String> {
+/// A package.json's dependencies of `sections`, as `section<TAB>name<TAB>spec`, sorted.
+pub fn package_deps(file: &std::path::Path, sections: &[String]) -> Vec<String> {
     let Ok(text) = std::fs::read_to_string(file) else {
         return Vec::new();
     };

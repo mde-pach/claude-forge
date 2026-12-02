@@ -98,8 +98,7 @@ const ALL: &[(&str, RunFn)] = &[
     ("stub_sync", python::stub_sync),
     ("condor", dead_code::condor),
     ("pinned_requirements", python::pinned_requirements),
-    ("uv_lock", python::uv_lock),
-    ("js_lock", lock::js_lock),
+    ("lock", lock::lock),
     ("env_example", env::env_example),
     ("docs_mentions", docs::docs_mentions),
 ];
