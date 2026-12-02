@@ -79,6 +79,9 @@ pub struct Data {
     /// Evidence that a project publishes to an ecosystem.
     #[serde(default)]
     pub publish: Vec<Publish>,
+    /// How a place's tools run, by rank.
+    #[serde(default)]
+    pub launchers: Vec<Launcher>,
 }
 
 /// A package ecosystem: how its package names compare, and the fact naming a place's package
@@ -104,6 +107,108 @@ pub struct EcosystemDecl {
     /// Its pack's code: what reads its manifests' entries and its locks (by name).
     #[serde(default)]
     pub code: Code,
+    /// The project's environment of it: where its packages and their executables are installed.
+    #[serde(default)]
+    pub environment: Option<Environment>,
+    /// How Forge runs a pinned release of one of its packages without its tool cache: a program
+    /// on PATH, then its arguments (`{package}`, `{version}`, `{tool}`).
+    #[serde(default)]
+    pub run_pinned: Vec<String>,
+    /// What installs an example project's dependencies (§6.5): a tool Forge provisions, then its
+    /// arguments.
+    #[serde(default)]
+    pub install: Vec<String>,
+}
+
+/// A project's environment of an ecosystem (§16.3): a directory of a package holding its
+/// installed packages and their executables.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Environment {
+    /// How messages name it (`Python`: "the project's Python environment").
+    pub label: String,
+    /// Order among the environments (lower first): where a place has several, a tool is looked
+    /// for in this order.
+    pub rank: u32,
+    /// Its directory in a package (`.venv`, `node_modules`).
+    pub dir: String,
+    /// Its executables' directory, below `dir` (`bin`, `.bin`).
+    pub bin: String,
+    /// A file that makes a directory of any name one (`pyvenv.cfg`); without it, a directory
+    /// named `dir` is one.
+    #[serde(default)]
+    pub marker: Option<String>,
+    /// The variable naming an active environment outside the place (`VIRTUAL_ENV`).
+    #[serde(default)]
+    pub variable: Option<String>,
+    /// Its interpreter.
+    #[serde(default)]
+    pub runtime: Option<Runtime>,
+    /// How a copy of the project (a base tree, §10.6) takes it.
+    pub base: Base,
+}
+
+impl Environment {
+    /// Its executables' directory in a package (`node_modules/.bin`).
+    pub fn bin_dir(&self) -> String {
+        format!("{}/{}", self.dir, self.bin)
+    }
+}
+
+/// An environment's interpreter: its executable in the environment's `bin`, the version assumed
+/// when the environment does not say, and where its installed packages are below the
+/// environment (`{version}`: the interpreter's, read from the directory's name).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Runtime {
+    pub exe: String,
+    pub version: String,
+    pub packages: String,
+}
+
+/// How a base tree takes an environment: `link`, the directory whole, then its ecosystem's
+/// `prepare` code; `packages`, a directory of links to its packages (a scoped ecosystem's
+/// `@scope` directories one level deeper), a link to a package of the repository pointing to
+/// that package in the copy.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Base {
+    #[serde(rename = "as")]
+    pub how: BaseAs,
+    #[serde(default)]
+    pub prepare: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum BaseAs {
+    Link,
+    Packages,
+}
+
+/// How a place's tools run (§16.3), by rank. With `lock`: where one of these files is, the
+/// place's tools are its ecosystem's only; an installed one runs through `run` when it has one
+/// (its program on PATH), and with `alone` the root's installs do not count. With `manager`: a
+/// tool of the ecosystem's environment that the place or the root declares in `declared` and the
+/// environment lacks runs through `run` where the ecosystem's manager fact has that value.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Launcher {
+    pub rank: u32,
+    pub ecosystem: Ecosystem,
+    #[serde(default)]
+    pub lock: Vec<String>,
+    #[serde(default)]
+    pub alone: bool,
+    #[serde(default)]
+    pub manager: Option<String>,
+    #[serde(default)]
+    pub declared: Option<String>,
+    /// A program on PATH, then its arguments (`{tool}`: the tool's name).
+    #[serde(default)]
+    pub run: Vec<String>,
+    #[serde(skip)]
+    pub file: String,
 }
 
 /// An ecosystem's code (§5.3), by name: each a function of its pack's module in
@@ -441,6 +546,9 @@ impl Data {
         for l in &mut d.locks {
             l.file = file.to_string();
         }
+        for l in &mut d.launchers {
+            l.file = file.to_string();
+        }
         Ok(d)
     }
 
@@ -485,6 +593,16 @@ impl Data {
         self.workspaces.packages.extend(other.workspaces.packages);
         self.workspaces.skip.extend(other.workspaces.skip);
         self.workspaces.members.extend(other.workspaces.members);
+        for l in other.launchers {
+            match self
+                .launchers
+                .iter_mut()
+                .find(|m| local && m.rank == l.rank)
+            {
+                Some(m) => *m = l,
+                None => self.launchers.push(l),
+            }
+        }
         self.libraries.extend(other.libraries);
         self.publish.extend(other.publish);
         self.order();
@@ -496,6 +614,7 @@ impl Data {
         }
         self.dependencies.sort_by_key(|s| s.rank);
         self.locks.sort_by_key(|l| l.rank);
+        self.launchers.sort_by_key(|l| l.rank);
     }
 
     /// The declared ecosystems' ids, in order.
@@ -522,6 +641,22 @@ impl Data {
     /// How an installed package of the ecosystem says its name and version.
     pub fn installed(&self, eco: &str) -> Option<&Installed> {
         self.ecosystems.get(eco)?.installed.as_ref()
+    }
+
+    /// The ecosystem's environment.
+    pub fn environment(&self, eco: &str) -> Option<&Environment> {
+        self.ecosystems.get(eco)?.environment.as_ref()
+    }
+
+    /// The ecosystems' environments, by rank.
+    pub fn environments(&self) -> Vec<(&str, &Environment)> {
+        let mut out: Vec<(&str, &Environment)> = self
+            .ecosystems
+            .iter()
+            .filter_map(|(id, e)| Some((id.as_str(), e.environment.as_ref()?)))
+            .collect();
+        out.sort_by_key(|(_, e)| e.rank);
+        out
     }
 
     /// The fact naming a place's package manager of the ecosystem.
@@ -651,6 +786,49 @@ impl Data {
             {
                 return Err(format!("ecosystem {id}: manager names undeclared fact {m}"));
             }
+            if let Some(p) = e.environment.as_ref().and_then(|v| v.base.prepare.as_ref())
+                && !e.code.prepare.contains_key(p)
+            {
+                return Err(format!(
+                    "ecosystem {id}: environment.base.prepare names {p}, not one of its code.prepare"
+                ));
+            }
+            if !e.run_pinned.is_empty() && !e.run_pinned.iter().any(|w| w.contains("{tool}")) {
+                return Err(format!("ecosystem {id}: run_pinned names no {{tool}}"));
+            }
+        }
+        let mut ranks = BTreeSet::new();
+        for l in &self.launchers {
+            let at = format!("{}: launcher of rank {}", l.file, l.rank);
+            if !ranks.insert(l.rank) {
+                return Err(format!("{at}: another launcher has this rank"));
+            }
+            let Some(eco) = self.ecosystems.get(l.ecosystem.as_str()) else {
+                return Err(format!("{at}: ecosystem {} is not declared", l.ecosystem));
+            };
+            if eco.environment.is_none() {
+                return Err(format!(
+                    "{at}: ecosystem {} has no environment",
+                    l.ecosystem
+                ));
+            }
+            if l.lock.is_empty() == l.manager.is_none() {
+                return Err(format!("{at}: a launcher has a lock or a manager"));
+            }
+            if !l.run.is_empty() && !l.run.iter().any(|w| w.contains("{tool}")) {
+                return Err(format!("{at}: run names no {{tool}}"));
+            }
+            if let Some(m) = &l.manager {
+                if l.run.is_empty() || l.declared.is_none() || l.alone {
+                    return Err(format!(
+                        "{at}: a manager's launcher has run and declared, and is not alone"
+                    ));
+                }
+                let fact = eco.manager.as_deref().unwrap_or_default();
+                if !values.get(fact).is_some_and(|vs| vs.contains(m)) {
+                    return Err(format!("{at}: {fact} has no value {m:?}"));
+                }
+            }
         }
         let used = self
             .dependencies
@@ -658,7 +836,12 @@ impl Data {
             .map(|s| (&s.ecosystem, s.file.as_str()))
             .chain(self.locks.iter().map(|l| (&l.ecosystem, l.file.as_str())))
             .chain(self.libraries.iter().map(|l| (&l.ecosystem, "libraries")))
-            .chain(self.publish.iter().map(|p| (&p.ecosystem, "publish")));
+            .chain(self.publish.iter().map(|p| (&p.ecosystem, "publish")))
+            .chain(
+                self.launchers
+                    .iter()
+                    .map(|l| (&l.ecosystem, l.file.as_str())),
+            );
         for (eco, at) in used {
             if !self.ecosystems.contains_key(eco.as_str()) {
                 return Err(format!(
@@ -853,6 +1036,44 @@ mod tests {
         assert_eq!(v["js.pm"], ["none", "bun", "pnpm", "yarn", "npm"]);
         assert_eq!(v["js.yarn"], ["none", "berry", "classic"]);
         assert_eq!(v["python.requirements"], ["none", "unpinned", "pinned"]);
+    }
+
+    #[test]
+    fn environments_launchers_and_code_are_checked() {
+        let d = builtin();
+        let envs: Vec<(&str, String)> = d
+            .environments()
+            .into_iter()
+            .map(|(id, e)| (id, e.bin_dir()))
+            .collect();
+        assert_eq!(
+            envs,
+            [
+                ("npm", "node_modules/.bin".into()),
+                ("pypi", ".venv/bin".into())
+            ]
+        );
+        let bad = |yaml: &str| {
+            let mut d = builtin().clone();
+            d.merge(Data::parse(yaml, "x").unwrap(), true);
+            d.check().unwrap_err()
+        };
+        assert!(
+            bad("launchers:\n  - {rank: 99, ecosystem: pypi, manager: hatch, declared: pyproject.toml, run: [hatch, run, \"{tool}\"]}\n")
+                .contains("python.pm has no value \"hatch\"")
+        );
+        assert!(
+            bad("launchers:\n  - {rank: 99, ecosystem: npm, lock: [x.lock], manager: npm}\n")
+                .contains("a lock or a manager")
+        );
+        assert!(
+            bad("ecosystems:\n  x:\n    description: x\n    code: {locks: {nope: \"no code\"}}\n")
+                .contains("no built-in pack's code")
+        );
+        assert!(
+            bad("locks:\n  - {rank: 99, ecosystem: npm, lock: x.lock, reader: toml-packages}\n")
+                .contains("not one of npm's")
+        );
     }
 
     #[test]

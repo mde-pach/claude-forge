@@ -1553,17 +1553,9 @@ impl Checker {
         if tree.is_some() {
             env.insert(ENV_ROOT.into(), root.as_os_str().to_owned());
         }
-        if let Some(t) = tree
-            && !t.pythonpath.is_empty()
-        {
-            let mut pp: Vec<PathBuf> = t.pythonpath.clone();
-            if let Some(old) = std::env::var_os("PYTHONPATH") {
-                pp.extend(std::env::split_paths(&old));
-            }
-            env.insert(
-                "PYTHONPATH".into(),
-                std::env::join_paths(pp).unwrap_or_default(),
-            );
+        // the environments' variables there (`PYTHONPATH`, §10.6)
+        for (k, v) in tree.iter().flat_map(|t| &t.env) {
+            env.insert(k.into(), v.clone());
         }
         let timeout = c.target.timeout.map(|s| Duration::from_secs(s as u64));
         let dirs: Vec<Option<&String>> = match c.run_dirs.as_deref() {

@@ -22,9 +22,6 @@ use crate::checker::ActiveRule;
 use crate::scope::Roles;
 use crate::tools::{ToolResolver, is_exe};
 
-/// The Python the untyped-packages probe assumes when the environment does not say.
-const DEFAULT_PY: &str = "3.12";
-
 /// forge-engine's daemon, as the checker asks it.
 pub struct EngineOracle {
     client: Client,
@@ -192,31 +189,15 @@ fn asked_packages(rules: &[ActiveRule]) -> BTreeSet<String> {
     out
 }
 
-/// The project's virtual environment: its interpreter, prefix and site-packages directories.
+/// The project's environment of the Python engine's language (its ecosystem's `environment`,
+/// §5.3): its interpreter, prefix and package directories, and the interpreter's version.
 fn python_env(root: &Path) -> Option<(PathBuf, PathBuf, Vec<PathBuf>, String)> {
-    let prefix = std::env::var_os("VIRTUAL_ENV")
-        .map(PathBuf::from)
-        .filter(|p| p.join("bin/python").exists())
-        .unwrap_or_else(|| root.join(".venv"));
-    let python = prefix.join("bin/python");
-    if !python.exists() {
-        return None;
-    }
-    let mut sites = Vec::new();
-    let mut version = DEFAULT_PY.to_string();
-    if let Ok(rd) = std::fs::read_dir(prefix.join("lib")) {
-        for e in rd.flatten() {
-            let name = e.file_name().to_string_lossy().into_owned();
-            if let Some(v) = name.strip_prefix("python") {
-                let site = e.path().join("site-packages");
-                if site.is_dir() {
-                    sites.push(site);
-                    version = v.to_string();
-                }
-            }
-        }
-    }
-    Some((python, prefix, sites, version))
+    let eco = forge_packs::language::builtin()
+        .iter()
+        .find(|l| l.types.as_ref().is_some_and(|t| t.engine == "python"))
+        .and_then(|l| l.ecosystem)?;
+    let i = crate::environment::interpreter(root, eco)?;
+    Some((i.exe, i.prefix, i.packages, i.version))
 }
 
 /// The file role whose files' change restarts the types engine's servers (§15.3).

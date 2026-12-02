@@ -22,6 +22,15 @@ ecosystems:
         pnpm-lock: "pnpm-lock.yaml: each importer's dependencies, the root importer first"
         yarn-lock: "yarn.lock, classic and Berry: the first block of each name"
         bun-lock: "bun.lock (JSONC): `packages: {name: [\"name@1.2.3\", …]}`, nested resolutions skipped"
+    # the project's environment: node_modules (its packages' executables in node_modules/.bin)
+    environment:
+      label: JavaScript
+      rank: 10
+      dir: node_modules
+      bin: .bin
+      base: {as: packages}
+    # an example project's install, with Forge's Bun
+    install: [bun, install, --silent]
 facts:
   js.pm:
     description: "The place's JavaScript package manager: the one pinned, else its lock, else its config, else npm with a package.json."

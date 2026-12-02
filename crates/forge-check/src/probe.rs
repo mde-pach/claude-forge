@@ -647,16 +647,23 @@ pub fn audit_target(
                     "{why} (Forge runs its pinned {name} where the project does not configure it)"
                 )
             } else if why.ends_with("is not installed") {
-                let py = if a
+                // where the project installs tools: its environments' executables
+                let data = crate::environment::data();
+                let dirs: Vec<String> = data
+                    .environments()
+                    .iter()
+                    .map(|(_, e)| e.bin_dir())
+                    .collect();
+                let own = a
                     .environment
                     .as_ref()
-                    .is_some_and(|e| *e == crate::tools::PYTHON_ENV)
-                {
-                    " or the project's Python environment"
-                } else {
-                    ""
-                };
-                format!("{name} is configured but not installed (node_modules/.bin, .venv/bin{py})")
+                    .and_then(|eco| data.environment(eco.as_str()))
+                    .map(|e| format!(" or the project's {} environment", e.label))
+                    .unwrap_or_default();
+                format!(
+                    "{name} is configured but not installed ({}{own})",
+                    dirs.join(", ")
+                )
             } else {
                 why
             };

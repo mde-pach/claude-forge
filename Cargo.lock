@@ -600,6 +600,7 @@ dependencies = [
  "fancy-regex",
  "forge-core",
  "forge-detect",
+ "forge-ecosystems",
  "forge-engine",
  "forge-guard",
  "forge-helpers",

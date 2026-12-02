@@ -4,3 +4,7 @@ signals:
     - {rank: 30, value: bun, in: [root], any: [{file: bun.lock}, {file: bun.lockb}]}
 locks:
   - {rank: 10, ecosystem: npm, lock: bun.lock, reader: bun-lock}
+launchers:
+  # where bun's lock is, the place's tools are its installs (node_modules/.bin), run by Bun;
+  # else the root's
+  - {rank: 10, ecosystem: npm, lock: [bun.lock, bun.lockb], run: [bun, run, --bun, "{tool}"]}

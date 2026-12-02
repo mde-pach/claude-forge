@@ -22,6 +22,22 @@ ecosystems:
       locks:
         toml-packages: "`[[package]]` tables with name and version (uv, Poetry, PDM)"
         pipfile-lock: "Pipfile.lock's `default` and `develop`, `{\"version\": \"==1.2.3\"}`"
+      prepare:
+        python-paths: "a copy's linked virtual environments: the repository paths their .pth files and editable finders add, from the copy (PYTHONPATH); each python imports no project module from the working tree"
+    # the project's environment: a virtualenv (`.venv`, or any directory holding pyvenv.cfg)
+    environment:
+      label: Python
+      rank: 20
+      dir: .venv
+      bin: bin
+      marker: pyvenv.cfg
+      variable: VIRTUAL_ENV
+      runtime: {exe: python, version: "3.12", packages: "lib/python{version}/site-packages"}
+      base: {as: link, prepare: python-paths}
+    # a pinned tool PyPI distributes, without Forge's tool cache: the machine's uvx
+    run_pinned: [uvx, -q, --from, "{package}=={version}", "{tool}"]
+    # an example project's install, with Forge's uv
+    install: [uv, sync, --quiet]
 facts:
   python.pm:
     description: "The place's Python package manager, by its packaging files: the first signal that holds, by rank."

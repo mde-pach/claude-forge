@@ -136,12 +136,10 @@ fn setting(v: &serde_json::Value) -> Option<Setting> {
         .or_else(|| v.as_i64().map(Setting::Int))
 }
 
-/// The version of an npm package the project runs: its install's, else the root's declared
-/// one (`""`: unknown).
+/// The version of an npm package the project runs: its install's (the ecosystem's `installed`
+/// manifest in its environment), else the root's declared one (`""`: unknown).
 fn npm_version(env: &Env, deps: &forge_detect::deps::Deps, name: &str) -> String {
-    env.read(&format!("node_modules/{name}/package.json"))
-        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
-        .and_then(|v| v.get("version").and_then(|v| v.as_str()).map(str::to_owned))
+    forge_check::environment::installed_version(env.base(), "npm", name)
         .or_else(|| deps.get(name).cloned())
         .unwrap_or_default()
 }

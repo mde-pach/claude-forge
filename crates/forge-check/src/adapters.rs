@@ -315,7 +315,7 @@ pub fn locate(
             // a copy outside the repository (PATH, an active virtualenv) is the machine's, not the
             // project's: Forge runs its own release, which reads the config Forge wrote (an older
             // one may not)
-            (Some(c), Some(pin)) if !c.bin.starts_with(root) && !crate::tools::through_uv(&c) => {
+            (Some(c), Some(pin)) if !c.bin.starts_with(root) && !crate::tools::launched(&c) => {
                 return Ok((tools.pinned(&a.tool, pin)?, pin.clone()));
             }
             (Some(c), _) => c,
@@ -330,8 +330,9 @@ pub fn locate(
     };
     let args = a.version_args().to_string();
     let ask = || package_version(&cmd.bin, &a.packages).or_else(|| ask_version(&cmd, &args));
-    // a tool run through `uv run` is asked each time: its executable is uv's; so is a plugin's
-    let v = if crate::tools::through_uv(&cmd) || a.plugin {
+    // a tool run through a package manager's launcher (`uv run`) is asked each time: its
+    // executable is the launcher's; so is a plugin's
+    let v = if crate::tools::launched(&cmd) || a.plugin {
         ask_version(&cmd, &args)
     } else {
         cached_version(&cmd.bin, &args, ask)

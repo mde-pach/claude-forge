@@ -1,6 +1,11 @@
 //! The `python` pack's ecosystem code (`pypi`): PEP 508 requirements, pip's requirements
 //! files, Poetry's and Pipenv's constraints, and the locks of uv, Poetry, PDM (`[[package]]`
-//! tables) and Pipenv; versions as PEP 440 and Poetry write them.
+//! tables) and Pipenv; versions as PEP 440 and Poetry write them; and what a copy of a project
+//! with its virtual environments linked needs (`python-paths`).
+
+mod environment;
+
+pub use environment::python_paths;
 
 use std::sync::LazyLock;
 

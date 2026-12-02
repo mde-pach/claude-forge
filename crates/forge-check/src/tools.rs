@@ -9,16 +9,11 @@ use std::sync::Arc;
 pub use forge_core::tools::{ToolCmd, ToolResolver};
 use forge_packs::adapter::{Adapter, Adapters, Present, Runner};
 
-/// The ecosystem whose project environment (a virtualenv, uv) this resolver knows how to look
-/// in. Its layout and runners are still the engine's: the checker-environments stage moves them
-/// to the ecosystem data (spec/notes/engine-audit.md).
-pub const PYTHON_ENV: &str = "pypi";
-
-/// The adapter of a tool found in the project's Python environment (its `environment`).
-fn python_adapter(root: &Path, name: &str) -> Option<std::sync::Arc<Adapter>> {
+/// The adapter of `name` when its tool is a package of `eco`'s environment (its `environment`).
+fn environment_adapter(root: &Path, eco: &str, name: &str) -> Option<Arc<Adapter>> {
     Adapters::of(root)
         .get(name)
-        .filter(|a| a.environment.as_ref().is_some_and(|e| *e == PYTHON_ENV))
+        .filter(|a| a.environment.as_ref().is_some_and(|e| *e == eco))
 }
 
 /// Set (to `1`) for the builtins of a run that may download a missing pinned tool (Stop and
@@ -65,12 +60,32 @@ impl LocalTools {
             .unwrap_or_default()
     }
 
-    /// A tool of the project's Python environment: the active virtualenv's, else on `PATH` (by
-    /// its adapter's `path_names`).
-    fn python_tool(&self, root: &Path, name: &str) -> Option<ToolCmd> {
-        let a = python_adapter(root, name)?;
-        if let Some(venv) = std::env::var_os("VIRTUAL_ENV").filter(|v| !v.is_empty()) {
-            let exe = PathBuf::from(venv).join("bin").join(name);
+    /// `run` (a launcher's) with `tool`, its program found on PATH; `bin`: the executable the
+    /// command stands for (by default the program's).
+    fn launch(&self, run: &[String], tool: &str, bin: Option<PathBuf>) -> Option<ToolCmd> {
+        let (program, args) = run.split_first()?;
+        let program = self.on_path(program)?;
+        let mut argv = vec![program.to_string_lossy().into_owned()];
+        argv.extend(crate::environment::fill(args, &[("tool", tool)]));
+        Some(ToolCmd {
+            argv,
+            bin: bin.unwrap_or(program),
+        })
+    }
+
+    /// A tool of the project's environment of `eco` that the place does not have installed: the
+    /// active environment's (its `variable`), else on `PATH` (by its adapter's `path_names`),
+    /// else through a launcher of the ecosystem's package manager ([`LocalTools::through_manager`]).
+    fn elsewhere(&self, root: &Path, cwd: &Path, eco: &str, name: &str) -> Option<ToolCmd> {
+        let a = environment_adapter(root, eco, name)?;
+        let env = crate::environment::data().environment(eco)?;
+        if let Some(active) = env
+            .variable
+            .as_ref()
+            .and_then(std::env::var_os)
+            .filter(|v| !v.is_empty())
+        {
+            let exe = PathBuf::from(active).join(&env.bin).join(name);
             if is_exe(&exe) {
                 return Some(ToolCmd::exe(exe));
             }
@@ -79,65 +94,82 @@ impl LocalTools {
             .into_iter()
             .find_map(|n| self.on_path(n))
             .map(ToolCmd::exe)
+            .or_else(|| self.through_manager(root, cwd, eco, &a))
     }
-}
 
-impl LocalTools {
-    /// A Python tool the project declares (a dependency, optional or in a group) and its
-    /// environment does not have, run through uv as the project's packaging says (§16):
-    /// `uv run --frozen` where the project uses uv (its environment, its lock as it is: a check
-    /// never rewrites uv.lock), `uv run --isolated` where its pyproject.toml names no package
-    /// manager (a temporary environment with the project and its dev group: no lock is written,
-    /// so the project is not switched to uv). None for a tool it does not declare (uv could not
-    /// run it; the adapter's fallback, Forge's own release, may), for another package manager,
-    /// or without uv.
-    fn through_uv(&self, root: &Path, cwd: &Path, name: &str) -> Option<ToolCmd> {
-        use forge_detect::deps::{declared, read_toml};
-        // a tool of the Python environment that is a package a project declares
-        let package = python_adapter(root, name)?
-            .environment_package()?
-            .to_string();
-        let pyproject = read_toml(&cwd.join("pyproject.toml"));
-        let root_pyproject = (cwd != root)
-            .then(|| read_toml(&root.join("pyproject.toml")))
-            .flatten();
-        let declared = [&pyproject, &root_pyproject]
+    /// A tool the project declares (a dependency, optional or in a group, in a launcher's
+    /// `declared` manifest, here or at the root) and its environment does not have, run as the
+    /// place's package manager says (§16.3), by the ecosystem's launchers with a `manager`:
+    /// uv's `uv run --frozen` where the project uses uv (its environment, its lock as it is: a
+    /// check never rewrites uv.lock), `uv run --isolated` where its pyproject.toml names no
+    /// package manager (no lock is written, so the project is not switched to uv). None for a
+    /// tool it does not declare (the launcher could not run it; the adapter's fallback, Forge's
+    /// own release, may), for another package manager, or without the launcher's program.
+    fn through_manager(&self, root: &Path, cwd: &Path, eco: &str, a: &Adapter) -> Option<ToolCmd> {
+        let data = crate::environment::data();
+        let launchers: Vec<_> = data
+            .launchers
+            .iter()
+            .filter(|l| l.ecosystem == eco && l.manager.is_some())
+            .collect();
+        if launchers.is_empty() {
+            return None;
+        }
+        // a tool of the environment that is a package a project declares
+        let package = a.environment_package()?;
+        let names = data.names(eco);
+        let declares = |file: &str, dir: &Path| {
+            std::fs::read_to_string(dir.join(file))
+                .ok()
+                .and_then(|t| forge_detect::deps::parse_manifest(file, &t))
+                .is_some_and(|doc| {
+                    forge_detect::deps::declared_with(data, file, &doc)
+                        .keys()
+                        .any(|k| names.normalise(k) == names.normalise(package))
+                })
+        };
+        let dirs: Vec<&Path> = if cwd != root {
+            vec![cwd, root]
+        } else {
+            vec![cwd]
+        };
+        let declared: Vec<_> = launchers
             .into_iter()
-            .flatten()
-            .any(|t| {
-                let names = forge_packs::ecosystem::builtin().names(PYTHON_ENV);
-                declared("pyproject.toml", t)
-                    .keys()
-                    .any(|k| names.normalise(k) == names.normalise(&package))
-            });
-        if !declared {
+            .filter(|l| {
+                l.declared
+                    .as_deref()
+                    .is_some_and(|f| dirs.iter().any(|d| declares(f, d)))
+            })
+            .collect();
+        if declared.is_empty() {
             return None;
         }
         let facts = forge_detect::signals::facts_of(cwd, root, &[]);
-        let manager = forge_packs::ecosystem::builtin().manager_fact(PYTHON_ENV)?;
-        let how = match facts.get(manager).map(String::as_str) {
-            Some("uv") => "--frozen",
-            Some("pyproject") => "--isolated",
-            _ => return None,
-        };
-        let uv = self.on_path("uv")?;
-        Some(ToolCmd {
-            argv: vec![
-                uv.to_string_lossy().into_owned(),
-                "run".into(),
-                "-q".into(),
-                how.into(),
-                name.into(),
-            ],
-            bin: uv,
-        })
+        let manager = facts.get(data.manager_fact(eco)?)?;
+        let l = declared
+            .into_iter()
+            .find(|l| l.manager.as_ref() == Some(manager))?;
+        self.launch(&l.run, &a.tool, None)
     }
 }
 
-/// Whether `cmd` runs its tool through `uv run` ([`LocalTools`]): its executable is uv, so the
-/// version cache, which goes by executable, does not tell its tools apart.
-pub fn through_uv(cmd: &ToolCmd) -> bool {
-    cmd.argv.get(1).is_some_and(|w| w == "run") && cmd.bin.file_name().is_some_and(|n| n == "uv")
+/// Whether `cmd` runs its tool through a package manager's launcher ([`LocalTools`]: `uv run`):
+/// its executable is the launcher's, so the version cache, which goes by executable, does not
+/// tell its tools apart.
+pub fn launched(cmd: &ToolCmd) -> bool {
+    crate::environment::data()
+        .launchers
+        .iter()
+        .filter(|l| l.manager.is_some())
+        .any(|l| {
+            let Some((program, args)) = l.run.split_first() else {
+                return false;
+            };
+            let fixed: Vec<&String> = args.iter().take_while(|w| !w.contains('{')).collect();
+            cmd.bin.file_name().is_some_and(|n| n == program.as_str())
+                && cmd.argv.len() > fixed.len()
+                && cmd.argv[1..=fixed.len()].iter().eq(fixed.iter().copied())
+        })
 }
 
 pub fn is_exe(p: &Path) -> bool {
@@ -148,46 +180,42 @@ pub fn is_exe(p: &Path) -> bool {
 }
 
 impl ToolResolver for LocalTools {
+    /// The place's install of `name`, as the ecosystems' environments and launchers say
+    /// (§16.3): where a launcher's lock is (bun.lock, uv.lock), its ecosystem's environment
+    /// only, an installed tool run through the launcher's `run` (bun's `bun run --bun`); else
+    /// each environment by rank (node_modules/.bin, then .venv/bin). In a workspace package, the
+    /// root's install (hoisted by bun, npm and Yarn; uv's .venv), unless the lock's launcher is
+    /// `alone`. Then a tool of an environment the place lacks ([`LocalTools::elsewhere`]).
     fn project(&self, root: &Path, cwd: &Path, name: &str) -> Option<ToolCmd> {
-        let nm = cwd.join("node_modules/.bin").join(name);
-        let venv = cwd.join(".venv/bin").join(name);
-        let bun_repo = cwd.join("bun.lock").is_file() || cwd.join("bun.lockb").is_file();
-        if bun_repo {
-            if is_exe(&nm)
-                && let Some(bun) = self.on_path("bun")
-            {
-                return Some(ToolCmd {
-                    argv: vec![
-                        bun.to_string_lossy().into_owned(),
-                        "run".into(),
-                        "--bun".into(),
-                        name.into(),
-                    ],
-                    bin: nm,
-                });
+        let data = crate::environment::data();
+        let claim = data
+            .launchers
+            .iter()
+            .find(|l| !l.lock.is_empty() && l.lock.iter().any(|f| cwd.join(f).is_file()));
+        let envs: Vec<_> = data
+            .environments()
+            .into_iter()
+            .filter(|(eco, _)| claim.is_none_or(|l| l.ecosystem == *eco))
+            .collect();
+        for (_, e) in &envs {
+            let exe = cwd.join(e.bin_dir()).join(name);
+            if !is_exe(&exe) {
+                continue;
             }
-        } else if cwd.join("uv.lock").is_file() {
-            if is_exe(&venv) {
-                return Some(ToolCmd::exe(venv));
+            match claim.filter(|l| !l.run.is_empty()) {
+                Some(l) => {
+                    if let Some(cmd) = self.launch(&l.run, name, Some(exe)) {
+                        return Some(cmd);
+                    }
+                }
+                None => return Some(ToolCmd::exe(exe)),
             }
-            return self
-                .python_tool(root, name)
-                .or_else(|| self.through_uv(root, cwd, name));
-        } else if is_exe(&nm) {
-            return Some(ToolCmd::exe(nm));
-        } else if is_exe(&venv) {
-            return Some(ToolCmd::exe(venv));
         }
-        // in a workspace package: the root's install (hoisted by bun, npm and Yarn; uv's .venv)
-        if cwd != root {
+        if cwd != root && !claim.is_some_and(|l| l.alone) {
             return self.project(root, root, name);
         }
-        if bun_repo {
-            None
-        } else {
-            self.python_tool(root, name)
-                .or_else(|| self.through_uv(root, cwd, name))
-        }
+        envs.iter()
+            .find_map(|(eco, _)| self.elsewhere(root, cwd, eco, name))
     }
 
     fn on_path(&self, name: &str) -> Option<PathBuf> {
@@ -215,26 +243,26 @@ impl ToolResolver for LocalTools {
                 Err(e) => why = Some(e),
             }
         }
-        // without Forge's cache, the machine's uvx (which may download: never with the cache,
-        // whose own downloads are allowed only where the person waits)
-        // a pinned tool PyPI distributes (its built-in adapter's `pypi`: a pin is the built-in
-        // adapter's, §17)
+        // without Forge's cache, a pinned tool an ecosystem distributes runs as the ecosystem's
+        // `run_pinned` says (PyPI's: the machine's uvx, which may download: never with the
+        // cache, whose own downloads are allowed only where the person waits); its package is the
+        // built-in adapter's (a pin is the built-in adapter's, §17)
         if self.pinned.is_none()
-            && let Some(pkg) = Adapter::builtin(name)
-                .filter(|a| a.runner == Runner::Pinned)
-                .and_then(|a| a.packages.get(PYTHON_ENV).cloned())
-            && let Some(uvx) = self.on_path("uvx")
+            && let Some(a) = Adapter::builtin(name).filter(|a| a.runner == Runner::Pinned)
+            && let Some(cmd) = crate::environment::data()
+                .ecosystems
+                .iter()
+                .filter(|(_, e)| !e.run_pinned.is_empty())
+                .find_map(|(eco, e)| {
+                    let pkg = a.packages.get(eco)?;
+                    let run = crate::environment::fill(
+                        &e.run_pinned,
+                        &[("package", pkg), ("version", version)],
+                    );
+                    self.launch(&run, name, None)
+                })
         {
-            return Ok(ToolCmd {
-                argv: vec![
-                    uvx.to_string_lossy().into_owned(),
-                    "-q".into(),
-                    "--from".into(),
-                    format!("{pkg}=={version}"),
-                    name.to_string(),
-                ],
-                bin: uvx,
-            });
+            return Ok(cmd);
         }
         let why = why.unwrap_or_else(|| format!("{name} {version} is not installed"));
         // a machine's copy stands for Forge's pin only when it is that very release: another one
@@ -360,7 +388,7 @@ mod tests {
         let (_d, root, tools) = project_with(&[("pyproject.toml", PYPROJECT)], true);
         let cmd = tools.project(&root, &root, "pytest").unwrap();
         assert_eq!(cmd.argv[1..].join(" "), "run -q --isolated pytest");
-        assert!(through_uv(&cmd));
+        assert!(launched(&cmd));
         // python itself is never run through uv, nor a tool the project does not declare (the
         // adapter's fallback, Forge's own release, runs it)
         assert_eq!(words(tools.project(&root, &root, "python")), None);
@@ -376,7 +404,41 @@ mod tests {
         std::fs::create_dir_all(root.join(".venv/bin")).unwrap();
         std::fs::copy(root.join("bin/uv"), root.join(".venv/bin/pytest")).unwrap();
         let cmd = tools.project(&root, &root, "pytest").unwrap();
-        assert!(!through_uv(&cmd) && cmd.bin.ends_with(".venv/bin/pytest"));
+        assert!(!launched(&cmd) && cmd.bin.ends_with(".venv/bin/pytest"));
+    }
+
+    #[test]
+    fn installs_are_found_as_the_environments_and_launchers_say() {
+        use std::os::unix::fs::PermissionsExt;
+        let exe = |p: &Path| {
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, "#!/bin/sh\n").unwrap();
+            std::fs::set_permissions(p, std::fs::Permissions::from_mode(0o755)).unwrap();
+        };
+        let (_d, root, tools) = project_with(&[("package.json", "{}")], false);
+        // node_modules/.bin before .venv/bin
+        exe(&root.join("node_modules/.bin/tool"));
+        exe(&root.join(".venv/bin/tool"));
+        let cmd = tools.project(&root, &root, "tool").unwrap();
+        assert!(cmd.bin.ends_with("node_modules/.bin/tool") && cmd.argv.len() == 1);
+        // where bun's lock is: run by bun (the executable stays the tool's), and only
+        // node_modules' (without bun: not run from there)
+        std::fs::write(root.join("bun.lock"), "{}").unwrap();
+        assert!(tools.project(&root, &root, "tool").is_none());
+        exe(&root.join("bin/bun"));
+        let cmd = tools.project(&root, &root, "tool").unwrap();
+        assert_eq!(cmd.argv[1..].join(" "), "run --bun tool");
+        assert!(cmd.bin.ends_with("node_modules/.bin/tool") && !launched(&cmd));
+        std::fs::remove_file(root.join("node_modules/.bin/tool")).unwrap();
+        assert!(tools.project(&root, &root, "tool").is_none());
+        // a workspace package: the root's install; where uv's lock is, never the root's
+        let pkg = root.join("packages/a");
+        std::fs::create_dir_all(&pkg).unwrap();
+        std::fs::remove_file(root.join("bun.lock")).unwrap();
+        let cmd = tools.project(&root, &pkg, "tool").unwrap();
+        assert!(cmd.bin.ends_with(".venv/bin/tool"));
+        std::fs::write(pkg.join("uv.lock"), "").unwrap();
+        assert!(tools.project(&root, &pkg, "tool").is_none());
     }
 
     /// A fake `ruff` on a PATH of its own that says `version`.

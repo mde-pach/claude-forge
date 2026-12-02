@@ -30,6 +30,7 @@ pub mod change;
 pub mod checker;
 pub mod diagnostics;
 pub mod engine;
+pub mod environment;
 pub mod examples;
 pub mod facts;
 pub mod grep;
