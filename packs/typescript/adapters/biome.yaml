@@ -80,7 +80,11 @@ codes:
 audit:
   op: lint-json
   example: files
-  report: biome-json
+  # `diagnostics[]`: `category`, `severity`
+  report:
+    format: json
+    json: {items: "diagnostics[]", fields: {code: category, level: severity}}
+    severity: {error: [error], advice: ["*"]}
   unsatisfied: "Biome rules not at error"
   places:
     files: [biome.json, biome.jsonc]

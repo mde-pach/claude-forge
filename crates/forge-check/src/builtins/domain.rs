@@ -115,6 +115,7 @@ pub fn read_op(
                 NoteKind::MissingTool,
                 format!("skipped: {tool} is not installed"),
             )],
+            ..Default::default()
         };
     };
     let env = crate::readers::ReadEnv {

@@ -35,7 +35,14 @@ ranges:
 audit:
   op: lint-json
   example: files
-  report: eslint-json
+  # each file's `messages[]`: `ruleId`, `severity` (2 an error, 1 a warning); a `fatal` message
+  # (the example does not parse) skips the audit
+  report:
+    format: json
+    json: {items: "[].messages[]", fields: {code: ruleId, level: severity, fatal: fatal, message: message}}
+    severity: {error: ["2"], advice: ["*"]}
+    skips:
+      - {on: "{fatal}", pattern: '^true$', says: "{tool} could not parse the example: {message}"}
   unsatisfied: "ESLint rules not at error"
   places:
     files: [eslint.config.js, eslint.config.mjs, eslint.config.cjs, eslint.config.ts, eslint.config.mts, eslint.config.cts]

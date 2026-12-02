@@ -2,8 +2,11 @@
 //! `findings.<op>`. A check calls the operation (`forge_do hadolint lint DL3006`); the
 //! reader says which files it runs on, what Forge writes for it (its own config, a report
 //! template), how often it runs (once, per file, per directory), what its exit statuses mean,
-//! and how each output line becomes a finding. The checker does the reading
-//! (`forge_check::readers`); this module is the data and its load-time checks.
+//! how each output line (or JSON item) becomes a finding, what a finding's level makes of it,
+//! and, for a tool that reports on the whole project, which findings are the change's
+//! (`attribute`). The checker does the reading (`forge_check::readers`); this module is the data
+//! and its load-time checks. An audit's report (§11.2) is read with the same lines, JSON and
+//! severity.
 
 use std::collections::BTreeSet;
 
@@ -38,6 +41,10 @@ pub enum ReaderFiles {
     Change,
     /// The run takes no file: it runs once, on the project.
     None,
+    /// The project's top-level directories and its root's files matching `names`, of the files
+    /// git sees (tracked, or untracked and not ignored), hidden ones left out: what a tool that
+    /// takes paths scans of the project, never `.git` or an ignored `node_modules`.
+    Top,
 }
 
 /// How many times the tool runs.
@@ -66,6 +73,205 @@ pub enum ReaderFormat {
     /// `code` (`title`); `read`'s patterns then match the message, and their groups replace
     /// those fields (a location the tool repeats in its message).
     Annotations,
+    /// One JSON document (the first in the output that parses and holds `json.items`): each
+    /// item of `json.items` is a finding, its fields read as `json.fields` says; `read`'s
+    /// patterns then match their `on` text.
+    Json,
+}
+
+/// A JSON field: a path into the item, the first of several that gives a value, or a spec.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(untagged)]
+pub enum JsonField {
+    Path(String),
+    Paths(Vec<String>),
+    Spec(FieldSpec),
+}
+
+impl JsonField {
+    pub fn spec(&self) -> FieldSpec {
+        match self {
+            JsonField::Path(p) => FieldSpec {
+                at: vec![p.clone()],
+                ..FieldSpec::default()
+            },
+            JsonField::Paths(v) => FieldSpec {
+                at: v.clone(),
+                ..FieldSpec::default()
+            },
+            JsonField::Spec(s) => s.clone(),
+        }
+    }
+}
+
+/// How one field of a JSON item is read. A path is keys separated by `.`; `name[]` (or `[]`
+/// alone) takes each element of a list, `*` each value of an object. A path that gives several
+/// values makes a list field, its values joined by `join` in a text.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct FieldSpec {
+    /// The paths into the item, the first that gives a value.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub at: Vec<String>,
+    /// A list field's values in a text joined by this (default `, `).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub join: Option<String>,
+    /// The field is empty when its value is this other field's (a module's own path).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub except: Option<String>,
+    /// The line of the finding's file (`path`) that first holds this other field's text in
+    /// quotes (an import's specifier); in place of `at`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quoted: Option<String>,
+    /// A value read elsewhere in the document, in place of `at`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lookup: Option<Lookup>,
+}
+
+/// A value of another list of the document: the entry of `list` (a path from the document's
+/// root) whose key `by` is this item's field `is`, its key `take`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Lookup {
+    pub list: String,
+    pub by: String,
+    pub is: String,
+    pub take: String,
+}
+
+/// Where a JSON document's findings are.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct JsonRead {
+    /// The path to the findings (`summary.violations[]`; `[]`: the document is their list).
+    pub items: String,
+    /// The fields of each, in order (a field may name one before it): `path`, `line`, `code`,
+    /// `level`, `message`, and any other a text names.
+    #[serde(default)]
+    pub fields: IndexMap<String, JsonField>,
+}
+
+/// What a finding's level makes of it: an error (it fails the check) or advice (given at Stop,
+/// once per turn, when nothing fails). A finding of another level is not one; `*` is any level.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Severity {
+    /// The field holding the level (default `level`; `status`: the run's exit status).
+    #[serde(default = "level_field")]
+    pub field: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub error: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub advice: Vec<String>,
+}
+
+fn level_field() -> String {
+    "level".into()
+}
+
+impl Severity {
+    /// Whether a finding of `level` is an error (true), advice (false), or none.
+    pub fn of(&self, level: Option<&str>) -> Option<bool> {
+        let is = |v: &[String]| {
+            v.iter()
+                .any(|x| x == "*" || level.is_some_and(|l| l == x.as_str()))
+        };
+        if is(&self.error) {
+            Some(true)
+        } else if is(&self.advice) {
+            Some(false)
+        } else {
+            None
+        }
+    }
+}
+
+/// The tool reports on the whole project: which findings are the change's (§10.4). A finding
+/// in or about a file the change touched counts (unless `touched: false`); with `rerun`, the
+/// run is repeated on the base copy (`base`) when a finding is in no touched file, and of the
+/// others only those the base run did not have count, matched by their file and `key` (never
+/// their line), as many as there are more of them now. The findings are the change's: the
+/// checker does not attribute them again.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Attribute {
+    /// What identifies a finding in two runs besides its file, its fields as `{name}`.
+    pub key: String,
+    /// The fields naming the other files it is about (a cycle's members, the other copy).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub about: Vec<String>,
+    /// Compare with a run on the base copy.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub rerun: bool,
+    /// A finding in a touched file counts (default); false: it counts only when new too (a
+    /// lock file's vulnerability the base already had is not the change's).
+    #[serde(default = "yes", skip_serializing_if = "is_true")]
+    pub touched: bool,
+    /// With `--all` every finding counts (default); false: it does not run with `--all`, having
+    /// no change to attribute to.
+    #[serde(default = "yes", skip_serializing_if = "is_true")]
+    pub all: bool,
+    /// A finding about two places is read from the other side when its own file is not
+    /// touched and the other is: these fields trade values (`path: other`).
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub swap: IndexMap<String, String>,
+}
+
+fn yes() -> bool {
+    true
+}
+
+fn is_true(b: &bool) -> bool {
+    *b
+}
+
+/// A file of the run's the tool cannot read (its name matches `names`): a note for the person
+/// (`says`, `{file}` its path), and it is not run.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Cannot {
+    pub names: Vec<String>,
+    pub says: String,
+}
+
+/// Where the tool writes its report: `true` the file `{report}`; a name, the file of that name
+/// in the directory `{report}`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(untagged)]
+pub enum ReportFile {
+    Is(bool),
+    Named(String),
+}
+
+impl Default for ReportFile {
+    fn default() -> Self {
+        ReportFile::Is(false)
+    }
+}
+
+impl ReportFile {
+    pub fn on(&self) -> bool {
+        !matches!(self, ReportFile::Is(false))
+    }
+
+    fn is_off(&self) -> bool {
+        !self.on()
+    }
+}
+
+/// What a run that could not run is about, for the person.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum FailsOn {
+    #[default]
+    Forge,
+    Environment,
+}
+
+impl FailsOn {
+    fn is_forge(&self) -> bool {
+        *self == FailsOn::Forge
+    }
 }
 
 /// A file test: one of `exists` is in the repository, or a line of one of `files` matches
@@ -118,13 +324,18 @@ pub struct Copies {
     pub neutralise: IndexMap<String, String>,
 }
 
-/// The base copy of the repository (`{base}`): its files matching `files` as they were before
-/// the change. A reader with a base runs only on a change (never with `--all`), and a per-file
-/// run is skipped for a file the base did not have.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+/// The base copy of the repository (`{base}`): the change's files as they were before it, and
+/// the others matching `files` (git pathspecs); with `tree`, the whole tree as it was, with the
+/// project's installed dependencies (§10.1's base tree). A reader whose words name `{base}`
+/// runs only on a change (never with `--all`), and a per-file run is skipped for a file the
+/// base did not have.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct BaseCopy {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub files: Vec<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub tree: bool,
 }
 
 /// What the exit statuses mean; any other: the tool could not run.
@@ -171,18 +382,24 @@ pub struct Skip {
     pub says: String,
 }
 
-/// One kind of output line. Its named groups are fields: `path`, `line`, `column`, `code`,
-/// `level`, `message`, and any other a message names.
+/// One kind of output line (or JSON item). Its named groups are fields: `path`, `line`,
+/// `column`, `code`, `level`, `message`, and any other a message names.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct LinePattern {
-    /// A regular expression (Rust's syntax) over one output line.
+    /// A regular expression (Rust's syntax) over one output line, or over `on`.
     pub pattern: String,
+    /// The text it matches, the fields as `{name}` (`json` format; default `{message}`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub on: Option<String>,
+    /// Fields it gives when it matches, as texts of the fields and its groups.
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub sets: IndexMap<String, String>,
     /// The finding's text, its fields as `{name}` (default `{message}`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub says: Option<String>,
-    /// It only adds the fields it captured, and that the pending finding (one a `start` line
-    /// began) lacks, to it.
+    /// It only adds the fields it captured or sets, and that the pending finding (one a `start`
+    /// line began, or the JSON item) lacks, to it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub adds: bool,
     /// It begins a finding, which the next `start` or `end` line, or the output's end, closes.
@@ -229,12 +446,16 @@ pub struct Reader {
     pub copies: Option<Copies>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub base: Option<BaseCopy>,
+    /// The files of the run it cannot read.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cannot: Vec<Cannot>,
     /// The files Forge writes for the run, by placeholder name.
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub writes: IndexMap<String, Written>,
-    /// The tool writes its report to `{report}`, which is read in place of its output.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub report: bool,
+    /// The tool writes its report to `{report}` (or to the file of this name in the directory
+    /// `{report}`), which is read in place of its output.
+    #[serde(default, skip_serializing_if = "ReportFile::is_off")]
+    pub report: ReportFile,
     /// One run per check run for the same files: the output is kept in the run's scratch
     /// directory for the other checks that read it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -245,15 +466,25 @@ pub struct Reader {
     pub exit: Exits,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub skips: Vec<Skip>,
-    /// The note when it could not run (`{why}`: the tool's last line); default
-    /// `<tool> could not run ({why})`.
+    /// The note when it could not run (`{why}`: the tool's last line, `{status}` its exit
+    /// status); default `<tool> could not run ({why})`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fails: Option<String>,
+    /// What that note is about: Forge (the default) or the environment (a service the tool
+    /// asks, unreachable).
+    #[serde(default, skip_serializing_if = "FailsOn::is_forge")]
+    pub fails_on: FailsOn,
     #[serde(default)]
     pub format: ReaderFormat,
-    /// Only the lines whose `level` is one of these.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub levels: Vec<String>,
+    /// With `format: json`: where its findings are.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub json: Option<JsonRead>,
+    /// What a finding's level makes of it; without, every finding is an error.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub severity: Option<Severity>,
+    /// The tool reports on the whole project: which of its findings are the change's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attribute: Option<Attribute>,
     /// A finding whose line names no file is about the run's file (`each: file`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub on_file: bool,
@@ -276,10 +507,12 @@ pub struct Reader {
     pub hint: Option<String>,
 }
 
-/// The placeholders a reader's operation words may hold besides its written files'.
+/// The placeholders a reader's operation words may hold besides its written files': the files,
+/// the run's file or directory, the base copy, the report, Forge's scratch directory, a
+/// directory of Forge's cache for the tool (kept between runs), and the caller's arguments.
 pub const PLACEHOLDERS: &[&str] = &[
-    "files", "file", "dir", "base", "report", "scratch", "1", "2", "3", "4", "5", "6", "7", "8",
-    "9",
+    "files", "file", "dir", "base", "report", "scratch", "cache", "1", "2", "3", "4", "5", "6",
+    "7", "8", "9",
 ];
 
 /// The `{name}`s of a text.
@@ -316,6 +549,10 @@ impl Reader {
         if self.read.is_empty() {
             return Err(at("read: at least one pattern".into()));
         }
+        let json = self.format == ReaderFormat::Json;
+        if json != self.json.is_some() {
+            return Err(at("format: json and json go together".into()));
+        }
         for p in &self.read {
             regex("pattern", &p.pattern)?;
             if p.start && p.end {
@@ -327,15 +564,65 @@ impl Reader {
                     p.pattern
                 )));
             }
-            if p.adds && !self.read.iter().any(|q| q.start) {
+            if json && (p.start || p.end) {
+                return Err(at(format!(
+                    "pattern {:?}: a JSON item is a finding of its own (no start or end)",
+                    p.pattern
+                )));
+            }
+            if p.adds && !json && !self.read.iter().any(|q| q.start) {
                 return Err(at(format!(
                     "pattern {:?}: adds needs a start pattern",
+                    p.pattern
+                )));
+            }
+            if p.on.is_some() && !json {
+                return Err(at(format!(
+                    "pattern {:?}: on needs format: json",
                     p.pattern
                 )));
             }
             if p.once && !self.shared {
                 return Err(at(format!("pattern {:?}: once needs shared", p.pattern)));
             }
+        }
+        if let Some(j) = &self.json {
+            check_json(j).map_err(at)?;
+        }
+        if json && self.each == ReaderEach::Dir {
+            return Err(at("format: json runs once or per file".into()));
+        }
+        if let Some(a) = &self.attribute {
+            if a.key.contains("{line}") {
+                return Err(at("attribute.key: never the line, which edits move".into()));
+            }
+            if a.rerun && self.base.is_none() {
+                return Err(at("attribute.rerun needs base".into()));
+            }
+            if !a.touched && !a.rerun {
+                return Err(at("attribute.touched: false needs rerun".into()));
+            }
+            if a.rerun && self.copies.is_some() {
+                return Err(at("attribute.rerun: not with copies".into()));
+            }
+            if self.own_files {
+                return Err(at("attribute and own_files: one or the other".into()));
+            }
+        }
+        if self
+            .base
+            .as_ref()
+            .is_some_and(|b| b.tree && !b.files.is_empty())
+        {
+            return Err(at("base: files or tree".into()));
+        }
+        for c in &self.cannot {
+            if c.names.is_empty() {
+                return Err(at("cannot: names".into()));
+            }
+        }
+        if !self.cannot.is_empty() && self.each != ReaderEach::File {
+            return Err(at("cannot needs each: file".into()));
         }
         for s in &self.skips {
             regex("skip", &s.pattern)?;
@@ -379,11 +666,13 @@ impl Reader {
                 return Err(at(format!("writes.{name}: a placeholder's name")));
             }
         }
-        if self.report && self.each != ReaderEach::Run {
+        if self.report.on() && self.each != ReaderEach::Run {
             return Err(at("report: with each: run only".into()));
         }
-        if self.files == ReaderFiles::None && self.each != ReaderEach::Run {
-            return Err(at("files: none runs once (each: run)".into()));
+        if matches!(self.files, ReaderFiles::None | ReaderFiles::Top)
+            && self.each != ReaderEach::Run
+        {
+            return Err(at("files: none and top run once (each: run)".into()));
         }
         let known: BTreeSet<String> = PLACEHOLDERS
             .iter()
@@ -405,13 +694,19 @@ impl Reader {
             if has("dir") && self.each != ReaderEach::Dir {
                 return Err(at("{dir} needs each: dir".into()));
             }
-            if has("base") != self.base.is_some() {
-                return Err(at("{base} and base go together".into()));
+            if has("base") && self.base.is_none() {
+                return Err(at("{base} needs base".into()));
             }
-            if has("report") != self.report {
+            if self.base.is_some()
+                && !has("base")
+                && !self.attribute.as_ref().is_some_and(|a| a.rerun)
+            {
+                return Err(at("base: for {base}, or attribute.rerun".into()));
+            }
+            if has("report") != self.report.on() {
                 return Err(at("{report} and report go together".into()));
             }
-            if self.files != ReaderFiles::None
+            if !matches!(self.files, ReaderFiles::None)
                 && self.each != ReaderEach::Dir
                 && self.copies.is_none()
                 && !has("files")
@@ -422,4 +717,36 @@ impl Reader {
         }
         Ok(())
     }
+}
+
+/// What is wrong with a JSON reading: its fields read only fields before them.
+pub fn check_json(j: &JsonRead) -> Result<(), String> {
+    let mut seen: Vec<&str> = Vec::new();
+    for (name, f) in &j.fields {
+        let s = f.spec();
+        let sources =
+            (!s.at.is_empty()) as u8 + s.quoted.is_some() as u8 + s.lookup.is_some() as u8;
+        if sources != 1 {
+            return Err(format!(
+                "json.fields.{name}: one of a path, quoted or lookup"
+            ));
+        }
+        let named = [
+            s.except.as_deref(),
+            s.quoted.as_deref(),
+            s.lookup.as_ref().map(|l| l.is.as_str()),
+        ];
+        for n in named.into_iter().flatten() {
+            if !seen.contains(&n) {
+                return Err(format!("json.fields.{name}: {n} is no field before it"));
+            }
+        }
+        if s.quoted.is_some() && !seen.contains(&"path") {
+            return Err(format!(
+                "json.fields.{name}: quoted needs a path field before it"
+            ));
+        }
+        seen.push(name);
+    }
+    Ok(())
 }

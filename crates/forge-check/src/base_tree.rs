@@ -125,7 +125,7 @@ pub fn build(change: &ChangeSet, caches: &[String]) -> Result<BaseTree, String> 
 
 /// [`build`] from the pieces of a change a builtin has (its root, which files changed, those
 /// in the base and their base copies, the caches' patterns): for a whole-project tool a builtin runs a second time
-/// at the base (`forge_knip`, `forge_depcruise`).
+/// at the base (a reader's `base: {tree: true}`, §16.5: knip, dependency-cruiser).
 pub fn build_at(
     root: &Path,
     is_changed: &dyn Fn(&str) -> bool,

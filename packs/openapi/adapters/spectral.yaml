@@ -20,7 +20,7 @@ ranges:
 findings:
   lint:
     exit: {ok: [0], found: [1]}
-    levels: [error]
+    severity: {error: [error]}
     read:
       - pattern: '^(?P<path>\S+):(?P<line>[0-9]+):(?P<column>[0-9]+) (?P<level>error|warning|information|hint) (?P<code>\S+) "?(?P<message>.*?)"?\s*$'
         says: "{code}: {message}"

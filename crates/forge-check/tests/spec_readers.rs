@@ -237,7 +237,7 @@ fn written_files_blocks_and_hints() {
 fn annotations() {
     let r = Repo::new(
         "      \"lint\": \"check {files}\"\n",
-        "  lint:\n    args: codes\n    format: annotations\n    levels: [error]\n    read:\n      - pattern: '^(?:[^:]*:[0-9]+: )?(?P<message>.*)$'\n        says: \"{code}: {message}\"\n",
+        "  lint:\n    args: codes\n    format: annotations\n    severity: {error: [error]}\n    read:\n      - pattern: '^(?:[^:]*:[0-9]+: )?(?P<message>.*)$'\n        says: \"{code}: {message}\"\n",
         "echo '::group::x'; echo '::error file=./a.yml,line=3,title=pinning::a.yml:3: not pinned'; echo '::warning file=a.yml,line=4,title=pinning::a.yml:4: meh'",
         &[("a.yml", "on: push\n")],
     );
@@ -406,4 +406,177 @@ fn own_files_roles_and_unmatched_lines() {
         texts(&r.run(None, &["a.yaml"])),
         ["a.yaml:0 wrong", "something else"]
     );
+}
+
+/// A stand-in whole-project tool: a JSON report, after a progress line, of every `unused <name>`
+/// a `.ts` file of the directory it runs in holds that no other file `uses`; `warn` in the file
+/// makes it minor, `info` a level the reader drops.
+const WHOLE: &str = r#"printf 'scanning\n['; sep=''
+for f in *.ts; do
+  [ -f "$f" ] || continue
+  for w in $(grep -o 'unused [a-z]*' "$f" | cut -d' ' -f2); do
+    grep -l "uses $w" *.ts | grep -qv "^$f$" && continue
+    sev=major; grep -q warn "$f" && sev=minor; grep -q info "$f" && sev=info
+    printf '%s{"file":"%s","what":"%s","sev":"%s"}' "$sep" "$f" "$w" "$sev"; sep=','
+  done
+done
+printf ']\n'"#;
+
+const WHOLE_READER: &str = "  lint:\n    files: none\n    format: json\n    json:\n      items: \"[]\"\n      fields: {path: file, what: what, level: sev}\n    severity: {error: [major], advice: [minor]}\n    base: {files: [\"*.ts\"]}\n    attribute:\n      key: \"{what}\"\n      rerun: true\n    read:\n      - {on: \"{what}\", pattern: '', says: \"{what} is unused\"}\n";
+
+/// §16.5 `format: json`, `severity` and `attribute`: a whole-project tool's findings in a touched
+/// file count, and elsewhere those a run on the base copy did not have; with `--all` every one.
+/// The findings are marked as the change's.
+#[test]
+fn whole_project_json_findings_are_attributed_to_the_change() {
+    let r = Repo::new(
+        "      \"lint\": \"run\"\n",
+        WHOLE_READER,
+        WHOLE,
+        &[
+            ("a.ts", "unused f\n"),
+            ("b.ts", "unused g\n"),
+            ("c.ts", "unused h\n"),
+            ("d.ts", "unused i info\n"),
+        ],
+    );
+    // the base: a.ts used h
+    std::fs::create_dir_all(r.root().join(".base")).unwrap();
+    std::fs::write(r.root().join(".base/a.ts"), "uses h\nunused f\n").unwrap();
+    let tmp = tempfile::tempdir().unwrap();
+    let check = CheckCtx {
+        attributed: Some(tmp.path().join("attributed")),
+        ..CheckCtx::default()
+    };
+    let rep = r.run_with(Some(&["a.ts"]), &[], &check);
+    // a.ts touched; c.ts's is new (the change removed its use); b.ts's was there
+    assert_eq!(texts(&rep), ["a.ts f is unused", "c.ts h is unused"]);
+    assert!(rep.notes.is_empty(), "{rep:?}");
+    assert!(tmp.path().join("attributed").exists());
+    // --all: every finding of a level the reader keeps
+    let rep = r.run(None, &[]);
+    assert_eq!(
+        texts(&rep),
+        ["a.ts f is unused", "b.ts g is unused", "c.ts h is unused"]
+    );
+}
+
+/// Advice: a minor finding alone is advice, which only a turn reports (once); an error drops it.
+#[test]
+fn whole_project_advice() {
+    let r = Repo::new(
+        "      \"lint\": \"run\"\n",
+        WHOLE_READER,
+        WHOLE,
+        &[("a.ts", "unused f warn\n")],
+    );
+    std::fs::create_dir_all(r.root().join(".base")).unwrap();
+    std::fs::write(r.root().join(".base/a.ts"), "\n").unwrap();
+    // a commit-time check: advice is not reported
+    assert!(r.run(Some(&["a.ts"]), &[]).findings.is_empty());
+    let tmp = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(tmp.path().join("snapshot")).unwrap();
+    let check = CheckCtx {
+        mode: forge_check::builtins::RunMode::Turn,
+        snapshot: Some(tmp.path().join("snapshot")),
+        ..CheckCtx::default()
+    };
+    let rep = r.run_with(Some(&["a.ts"]), &[], &check);
+    assert_eq!(texts(&rep), ["a.ts Advice: f is unused"]);
+}
+
+/// A finding about two places is at the one the change touched (`swap`), read from a report
+/// file in a directory of Forge's (`report: <name>`).
+#[test]
+fn a_pair_is_reported_at_its_touched_side() {
+    let r = Repo::new(
+        "      \"lint\": \"--out {report}\"\n",
+        "  lint:\n    files: none\n    report: rep.json\n    format: json\n    json:\n      items: \"pairs[]\"\n      fields: {path: a.name, line: a.at, other: {at: [b.name], except: path}, other_line: b.at}\n    attribute:\n      key: \"{other}\"\n      about: [other]\n      swap: {path: other, line: other_line}\n    read:\n      - {on: \"{other}\", pattern: '^$', says: \"line {line} repeats line {other_line}\"}\n      - {on: \"{other}\", pattern: '', says: \"line {line} repeats {other}:{other_line}\"}\n",
+        r#"echo '{"pairs":[{"a":{"name":"x.ts","at":1},"b":{"name":"y.ts","at":7}},{"a":{"name":"z.ts","at":2},"b":{"name":"z.ts","at":9}},{"a":{"name":"q.ts","at":1},"b":{"name":"w.ts","at":1}}]}' > "$2/rep.json""#,
+        &[("x.ts", "\n"), ("y.ts", "\n"), ("z.ts", "\n")],
+    );
+    let rep = r.run(Some(&["y.ts", "z.ts"]), &[]);
+    assert_eq!(
+        texts(&rep),
+        [
+            "y.ts:7 line 7 repeats x.ts:1",
+            "z.ts:2 line 2 repeats line 9"
+        ]
+    );
+}
+
+/// `files: top`: the top-level directories and the root's files of `names` git sees, hidden
+/// ones left out; `cannot`: a file the tool cannot read is a note, not a run.
+#[test]
+fn top_level_paths_and_files_it_cannot_read() {
+    let r = Repo::new(
+        "      \"lint\": \"{files}\"\n",
+        "  lint:\n    files: top\n    names: [\"*.ts\"]\n    read:\n      - pattern: '^(?P<message>.+)$'\n",
+        "for a in \"$@\"; do echo \"saw $a\"; done",
+        &[
+            ("src/a.ts", "\n"),
+            ("lib/deep/b.ts", "\n"),
+            ("main.ts", "\n"),
+            ("README.md", "\n"),
+            (".github/x.yml", "\n"),
+        ],
+    );
+    assert_eq!(
+        texts(&r.run(Some(&["src/a.ts"]), &[])),
+        ["saw lib", "saw main.ts", "saw src"]
+    );
+    let r = Repo::new(
+        "      \"lint\": \"{file}\"\n",
+        "  lint:\n    files: change\n    each: file\n    cannot:\n      - {names: [\"*.lockb\"], says: \"{file} is binary\"}\n    read:\n      - pattern: '^(?P<message>.+)$'\n",
+        "echo \"read $1\"",
+        &[("bun.lockb", "\n"), ("bun.lock", "\n")],
+    );
+    let rep = r.run(Some(&["bun.lockb", "bun.lock"]), &[]);
+    assert_eq!(texts(&rep), ["read bun.lock"]);
+    assert_eq!(rep.notes.len(), 1);
+    assert_eq!(rep.notes[0].kind, NoteKind::NotEnforced);
+    assert_eq!(rep.notes[0].text, "bun.lockb is binary");
+}
+
+/// A comparison with the base by key alone, in the touched files too (`touched: false`): a lock
+/// file's advisory the base copy had is not new; not with `--all`.
+#[test]
+fn new_since_the_base_in_the_touched_file() {
+    let r = Repo::new(
+        "      \"lint\": \"{file}\"\n",
+        "  lint:\n    files: change\n    each: file\n    on_file: true\n    base: {}\n    attribute:\n      key: \"{id}\"\n      rerun: true\n      touched: false\n      all: false\n    read:\n      - pattern: '^(?P<id>[A-Z]+-[0-9]+)$'\n        says: \"advisory {id}\"\n",
+        "cat \"$1\"",
+        &[("a.lock", "GHSA-1\nGHSA-2\n"), ("b.lock", "GHSA-3\n")],
+    );
+    std::fs::create_dir_all(r.root().join(".base")).unwrap();
+    std::fs::write(r.root().join(".base/a.lock"), "GHSA-1\n").unwrap();
+    // b.lock is new: everything in it is
+    let rep = r.run(Some(&["a.lock", "b.lock"]), &[]);
+    assert_eq!(
+        texts(&rep),
+        ["a.lock:0 advisory GHSA-2", "b.lock:0 advisory GHSA-3"]
+    );
+    assert!(r.run(None, &[]).findings.is_empty());
+}
+
+/// The base copy as the whole tree (`base: {tree: true}`, §10.1's base tree): the same
+/// comparison.
+#[test]
+fn whole_project_findings_against_the_base_tree() {
+    let reader = WHOLE_READER.replace("base: {files: [\"*.ts\"]}", "base: {tree: true}");
+    let r = Repo::new(
+        "      \"lint\": \"run\"\n",
+        &reader,
+        WHOLE,
+        &[
+            ("a.ts", "unused f\n"),
+            ("b.ts", "unused g\n"),
+            ("c.ts", "unused h\n"),
+        ],
+    );
+    std::fs::create_dir_all(r.root().join(".base")).unwrap();
+    std::fs::write(r.root().join(".base/a.ts"), "uses h\nunused f\n").unwrap();
+    let rep = r.run(Some(&["a.ts"]), &[]);
+    assert_eq!(texts(&rep), ["a.ts f is unused", "c.ts h is unused"]);
+    assert!(rep.notes.is_empty(), "{rep:?}");
 }

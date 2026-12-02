@@ -45,7 +45,10 @@ engine:
 audit:
   op: typecheck
   example: tsconfig
-  report: error-lines
+  # `error TS<code>` in its output, each an error
+  report:
+    read:
+      - pattern: '\berror (?P<code>TS[0-9]+)\b'
   unsatisfied: "tsc options not set"
   places:
     files: [tsconfig.json]

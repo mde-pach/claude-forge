@@ -205,7 +205,7 @@ fn a_tool_target_names_an_audited_adapter() {
     let e = forge_packs::load(Some(dir.path()), Options::default()).unwrap_err();
     assert_eq!(e.kind, ErrorKind::Rule);
     assert!(e.message.contains("no adapter audits acme"), "{e}");
-    let audit = "audit:\n  op: lint\n  example: file\n  report: codes-json\n  unsatisfied: \"acme codes not selected\"\n  places: {files: [acme.toml]}\n";
+    let audit = "audit:\n  op: lint\n  example: file\n  report: {format: json, json: {items: \"[]\", fields: {code: code}}}\n  unsatisfied: \"acme codes not selected\"\n  places: {files: [acme.toml]}\n";
     write(
         dir.path(),
         &[(".forge/adapters/acme.yaml", &adapter("acme", audit))],

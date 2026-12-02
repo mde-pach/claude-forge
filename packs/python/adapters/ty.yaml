@@ -28,7 +28,11 @@ own_config: {from: expects, arg: "--error"}
 audit:
   op: typecheck-gitlab
   example: file
-  report: gitlab
+  # a GitLab Code Quality report: `check_name`, `severity` (major, critical, blocker: an error)
+  report:
+    format: json
+    json: {items: "[]", fields: {code: check_name, level: severity}}
+    severity: {error: [major, critical, blocker], advice: ["*"]}
   unsatisfied: "ty rules not at error"
   places:
     files: [pyproject.toml, ty.toml]

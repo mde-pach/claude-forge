@@ -192,7 +192,10 @@ own_config:
 audit:
   op: lint-json-stdin
   example: stdin
-  report: codes-json
+  # a JSON list of diagnostics, each an error (ruff has no warning level)
+  report:
+    format: json
+    json: {items: "[]", fields: {code: code}}
   unsatisfied: "ruff codes not selected"
   places:
     files: [ruff.toml, .ruff.toml, pyproject.toml]

@@ -276,20 +276,61 @@ pub enum AuditExample {
     Tsconfig,
 }
 
-/// The output format an audit reads.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
-pub enum AuditReport {
-    /// A JSON list of diagnostics with a `code`, each one an error.
-    CodesJson,
-    /// ESLint's JSON formatter.
-    EslintJson,
-    /// Biome's JSON reporter.
-    BiomeJson,
-    /// A GitLab Code Quality report (`check_name`, `severity`).
-    Gitlab,
-    /// Lines `error <code>`, each one an error.
-    ErrorLines,
+/// How an audit reads the tool's output (§11.2): the diagnostics, each a `code` and a `level`,
+/// read as a check's findings are (§16.5): lines matched by `read`'s patterns, or a JSON
+/// document's items and fields. Without `severity` every diagnostic is an error; a diagnostic
+/// that is advice under it is a warning.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct AuditRead {
+    #[serde(default)]
+    pub format: crate::reader::ReaderFormat,
+    #[serde(default)]
+    pub json: Option<crate::reader::JsonRead>,
+    #[serde(default)]
+    pub read: Vec<crate::reader::LinePattern>,
+    #[serde(default)]
+    pub severity: Option<crate::reader::Severity>,
+    /// A diagnostic whose `on` matches says the example could not be judged (it does not
+    /// parse): the audit is skipped with `says`.
+    #[serde(default)]
+    pub skips: Vec<AuditSkip>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct AuditSkip {
+    pub on: String,
+    pub pattern: String,
+    pub says: String,
+}
+
+impl AuditRead {
+    fn check(&self) -> Result<(), String> {
+        use crate::reader::ReaderFormat;
+        let json = self.format == ReaderFormat::Json;
+        if json != self.json.is_some() {
+            return Err("audit.report: format: json and json go together".into());
+        }
+        if self.format == ReaderFormat::Annotations {
+            return Err("audit.report: lines or json".into());
+        }
+        if !json && self.read.is_empty() {
+            return Err("audit.report: lines need read".into());
+        }
+        if let Some(j) = &self.json {
+            crate::reader::check_json(j).map_err(|e| format!("audit.report: {e}"))?;
+        }
+        for p in self
+            .read
+            .iter()
+            .map(|p| &p.pattern)
+            .chain(self.skips.iter().map(|s| &s.pattern))
+        {
+            regex::Regex::new(p).map_err(|e| format!("audit.report: {p:?} does not parse: {e}"))?;
+        }
+        Ok(())
+    }
 }
 
 /// Dependencies that place the tool, by ecosystem.
@@ -345,7 +386,7 @@ impl SessionPath {
 pub struct Audit {
     pub op: String,
     pub example: AuditExample,
-    pub report: AuditReport,
+    pub report: AuditRead,
     /// Why a rule is not enforced when the project's config does not report its code.
     pub unsatisfied: String,
     pub places: AuditPlaces,
@@ -596,13 +637,14 @@ impl Adapter {
                 return Err(format!("engine: operation {op} is not one of the tool's"));
             }
         }
-        if let Some(a) = &self.audit
-            && !ops.contains(&a.op)
-        {
-            return Err(format!(
-                "audit: operation {} is not one of the tool's",
-                a.op
-            ));
+        if let Some(a) = &self.audit {
+            if !ops.contains(&a.op) {
+                return Err(format!(
+                    "audit: operation {} is not one of the tool's",
+                    a.op
+                ));
+            }
+            a.report.check()?;
         }
         if let Some(o) = &self.own_config
             && o.from == OwnConfigFrom::Snippets

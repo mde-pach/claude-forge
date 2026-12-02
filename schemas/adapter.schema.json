@@ -663,7 +663,7 @@
           "$ref": "#/$defs/AuditExample"
         },
         "report": {
-          "$ref": "#/$defs/AuditReport"
+          "$ref": "#/$defs/AuditRead"
         },
         "unsatisfied": {
           "type": "string",
@@ -707,35 +707,281 @@
       ],
       "description": "How an audit hands an example to the tool."
     },
-    "AuditReport": {
+    "AuditRead": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "$ref": "#/$defs/ReaderFormat",
+          "default": "lines"
+        },
+        "json": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JsonRead"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "read": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LinePattern"
+          },
+          "default": []
+        },
+        "severity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Severity"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "skips": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AuditSkip"
+          },
+          "description": "A diagnostic whose `on` matches says the example could not be judged (it does not\nparse): the audit is skipped with `says`."
+        }
+      },
+      "description": "How an audit reads the tool's output (§11.2): the diagnostics, each a `code` and a `level`,\nread as a check's findings are (§16.5): lines matched by `read`'s patterns, or a JSON\ndocument's items and fields. Without `severity` every diagnostic is an error; a diagnostic\nthat is advice under it is a warning."
+    },
+    "ReaderFormat": {
       "oneOf": [
         {
           "type": "string",
-          "const": "codes-json",
-          "description": "A JSON list of diagnostics with a `code`, each one an error."
+          "const": "lines",
+          "description": "Each line matched against `read`'s patterns."
         },
         {
           "type": "string",
-          "const": "eslint-json",
-          "description": "ESLint's JSON formatter."
+          "const": "annotations",
+          "description": "GitHub annotations (`::error file=…,line=…,title=…::message`): the fields `level`,\n`message`, each `key=value` of the annotation, `path` (its `file`), `column` (`col`) and\n`code` (`title`); `read`'s patterns then match the message, and their groups replace\nthose fields (a location the tool repeats in its message)."
         },
         {
           "type": "string",
-          "const": "biome-json",
-          "description": "Biome's JSON reporter."
-        },
-        {
-          "type": "string",
-          "const": "gitlab",
-          "description": "A GitLab Code Quality report (`check_name`, `severity`)."
-        },
-        {
-          "type": "string",
-          "const": "error-lines",
-          "description": "Lines `error <code>`, each one an error."
+          "const": "json",
+          "description": "One JSON document (the first in the output that parses and holds `json.items`): each\nitem of `json.items` is a finding, its fields read as `json.fields` says; `read`'s\npatterns then match their `on` text."
         }
       ],
-      "description": "The output format an audit reads."
+      "description": "The output's line format."
+    },
+    "JsonRead": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "type": "string",
+          "description": "The path to the findings (`summary.violations[]`; `[]`: the document is their list)."
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonField"
+          },
+          "description": "The fields of each, in order (a field may name one before it): `path`, `line`, `code`,\n`level`, `message`, and any other a text names.",
+          "default": {}
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "description": "Where a JSON document's findings are."
+    },
+    "JsonField": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "$ref": "#/$defs/FieldSpec"
+        }
+      ],
+      "description": "A JSON field: a path into the item, the first of several that gives a value, or a spec."
+    },
+    "FieldSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The paths into the item, the first that gives a value."
+        },
+        "join": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A list field's values in a text joined by this (default `, `)."
+        },
+        "except": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The field is empty when its value is this other field's (a module's own path)."
+        },
+        "quoted": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The line of the finding's file (`path`) that first holds this other field's text in\nquotes (an import's specifier); in place of `at`."
+        },
+        "lookup": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Lookup"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A value read elsewhere in the document, in place of `at`."
+        }
+      },
+      "description": "How one field of a JSON item is read. A path is keys separated by `.`; `name[]` (or `[]`\nalone) takes each element of a list, `*` each value of an object. A path that gives several\nvalues makes a list field, its values joined by `join` in a text."
+    },
+    "Lookup": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "list": {
+          "type": "string"
+        },
+        "by": {
+          "type": "string"
+        },
+        "is": {
+          "type": "string"
+        },
+        "take": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "list",
+        "by",
+        "is",
+        "take"
+      ],
+      "description": "A value of another list of the document: the entry of `list` (a path from the document's\nroot) whose key `by` is this item's field `is`, its key `take`."
+    },
+    "LinePattern": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "description": "A regular expression (Rust's syntax) over one output line, or over `on`."
+        },
+        "on": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The text it matches, the fields as `{name}` (`json` format; default `{message}`)."
+        },
+        "sets": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Fields it gives when it matches, as texts of the fields and its groups."
+        },
+        "says": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The finding's text, its fields as `{name}` (default `{message}`)."
+        },
+        "adds": {
+          "type": "boolean",
+          "description": "It only adds the fields it captured or sets, and that the pending finding (one a `start`\nline began, or the JSON item) lacks, to it."
+        },
+        "start": {
+          "type": "boolean",
+          "description": "It begins a finding, which the next `start` or `end` line, or the output's end, closes."
+        },
+        "end": {
+          "type": "boolean",
+          "description": "It closes the pending finding."
+        },
+        "once": {
+          "type": "boolean",
+          "description": "Its finding is reported once per check run, by the first check that reads it (with\n`shared`)."
+        },
+        "output": {
+          "type": "boolean",
+          "description": "The finding carries the run's output, one indented line each."
+        }
+      },
+      "required": [
+        "pattern"
+      ],
+      "description": "One kind of output line (or JSON item). Its named groups are fields: `path`, `line`,\n`column`, `code`, `level`, `message`, and any other a message names."
+    },
+    "Severity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "type": "string",
+          "description": "The field holding the level (default `level`; `status`: the run's exit status).",
+          "default": "level"
+        },
+        "error": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "advice": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "What a finding's level makes of it: an error (it fails the check) or advice (given at Stop,\nonce per turn, when nothing fails). A finding of another level is not one; `*` is any level."
+    },
+    "AuditSkip": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "on": {
+          "type": "string"
+        },
+        "pattern": {
+          "type": "string"
+        },
+        "says": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "on",
+        "pattern",
+        "says"
+      ]
     },
     "AuditPlaces": {
       "type": "object",
@@ -1392,6 +1638,13 @@
             }
           ]
         },
+        "cannot": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Cannot"
+          },
+          "description": "The files of the run it cannot read."
+        },
         "writes": {
           "type": "object",
           "additionalProperties": {
@@ -1400,8 +1653,8 @@
           "description": "The files Forge writes for the run, by placeholder name."
         },
         "report": {
-          "type": "boolean",
-          "description": "The tool writes its report to `{report}`, which is read in place of its output."
+          "$ref": "#/$defs/ReportFile",
+          "description": "The tool writes its report to `{report}` (or to the file of this name in the directory\n`{report}`), which is read in place of its output."
         },
         "shared": {
           "type": "boolean",
@@ -1436,18 +1689,48 @@
             "string",
             "null"
           ],
-          "description": "The note when it could not run (`{why}`: the tool's last line); default\n`<tool> could not run ({why})`."
+          "description": "The note when it could not run (`{why}`: the tool's last line, `{status}` its exit\nstatus); default `<tool> could not run ({why})`."
+        },
+        "fails_on": {
+          "$ref": "#/$defs/FailsOn",
+          "description": "What that note is about: Forge (the default) or the environment (a service the tool\nasks, unreachable)."
         },
         "format": {
           "$ref": "#/$defs/ReaderFormat",
           "default": "lines"
         },
-        "levels": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Only the lines whose `level` is one of these."
+        "json": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JsonRead"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "With `format: json`: where its findings are."
+        },
+        "severity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Severity"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What a finding's level makes of it; without, every finding is an error."
+        },
+        "attribute": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Attribute"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The tool reports on the whole project: which of its findings are the change's."
         },
         "on_file": {
           "type": "boolean",
@@ -1527,6 +1810,11 @@
           "type": "string",
           "const": "none",
           "description": "The run takes no file: it runs once, on the project."
+        },
+        {
+          "type": "string",
+          "const": "top",
+          "description": "The project's top-level directories and its root's files matching `names`, of the files\ngit sees (tracked, or untracked and not ignored), hidden ones left out: what a tool that\ntakes paths scans of the project, never `.git` or an ignored `node_modules`."
         }
       ],
       "description": "The files of a run when the caller gives none."
@@ -1598,12 +1886,32 @@
           "items": {
             "type": "string"
           }
+        },
+        "tree": {
+          "type": "boolean"
+        }
+      },
+      "description": "The base copy of the repository (`{base}`): the change's files as they were before it, and\nthe others matching `files` (git pathspecs); with `tree`, the whole tree as it was, with the\nproject's installed dependencies (§10.1's base tree). A reader whose words name `{base}`\nruns only on a change (never with `--all`), and a per-file run is skipped for a file the\nbase did not have."
+    },
+    "Cannot": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "says": {
+          "type": "string"
         }
       },
       "required": [
-        "files"
+        "names",
+        "says"
       ],
-      "description": "The base copy of the repository (`{base}`): its files matching `files` as they were before\nthe change. A reader with a base runs only on a change (never with `--all`), and a per-file\nrun is skipped for a file the base did not have."
+      "description": "A file of the run's the tool cannot read (its name matches `names`): a note for the person\n(`says`, `{file}` its path), and it is not run."
     },
     "Written": {
       "type": "object",
@@ -1663,6 +1971,17 @@
         "keep"
       ],
       "description": "The project's YAML config, of which Forge keeps some top-level blocks: the first of\n`files` that exists, its blocks named in `keep`."
+    },
+    "ReportFile": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "description": "Where the tool writes its report: `true` the file `{report}`; a name, the file of that name\nin the directory `{report}`."
     },
     "First": {
       "type": "object",
@@ -1724,61 +2043,53 @@
       ],
       "description": "Output, on a run that did not exit `ok`, saying the tool cannot judge here (an\nuninitialised directory): the note `says` for the person, no finding."
     },
-    "ReaderFormat": {
-      "oneOf": [
-        {
-          "type": "string",
-          "const": "lines",
-          "description": "Each line matched against `read`'s patterns."
-        },
-        {
-          "type": "string",
-          "const": "annotations",
-          "description": "GitHub annotations (`::error file=…,line=…,title=…::message`): the fields `level`,\n`message`, each `key=value` of the annotation, `path` (its `file`), `column` (`col`) and\n`code` (`title`); `read`'s patterns then match the message, and their groups replace\nthose fields (a location the tool repeats in its message)."
-        }
+    "FailsOn": {
+      "type": "string",
+      "enum": [
+        "forge",
+        "environment"
       ],
-      "description": "The output's line format."
+      "description": "What a run that could not run is about, for the person."
     },
-    "LinePattern": {
+    "Attribute": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "pattern": {
+        "key": {
           "type": "string",
-          "description": "A regular expression (Rust's syntax) over one output line."
+          "description": "What identifies a finding in two runs besides its file, its fields as `{name}`."
         },
-        "says": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The finding's text, its fields as `{name}` (default `{message}`)."
+        "about": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The fields naming the other files it is about (a cycle's members, the other copy)."
         },
-        "adds": {
+        "rerun": {
           "type": "boolean",
-          "description": "It only adds the fields it captured, and that the pending finding (one a `start` line\nbegan) lacks, to it."
+          "description": "Compare with a run on the base copy."
         },
-        "start": {
+        "touched": {
           "type": "boolean",
-          "description": "It begins a finding, which the next `start` or `end` line, or the output's end, closes."
+          "description": "A finding in a touched file counts (default); false: it counts only when new too (a\nlock file's vulnerability the base already had is not the change's)."
         },
-        "end": {
+        "all": {
           "type": "boolean",
-          "description": "It closes the pending finding."
+          "description": "With `--all` every finding counts (default); false: it does not run with `--all`, having\nno change to attribute to."
         },
-        "once": {
-          "type": "boolean",
-          "description": "Its finding is reported once per check run, by the first check that reads it (with\n`shared`)."
-        },
-        "output": {
-          "type": "boolean",
-          "description": "The finding carries the run's output, one indented line each."
+        "swap": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "A finding about two places is read from the other side when its own file is not\ntouched and the other is: these fields trade values (`path: other`)."
         }
       },
       "required": [
-        "pattern"
+        "key"
       ],
-      "description": "One kind of output line. Its named groups are fields: `path`, `line`, `column`, `code`,\n`level`, `message`, and any other a message names."
+      "description": "The tool reports on the whole project: which findings are the change's (§10.4). A finding\nin or about a file the change touched counts (unless `touched: false`); with `rerun`, the\nrun is repeated on the base copy (`base`) when a finding is in no touched file, and of the\nothers only those the base run did not have count, matched by their file and `key` (never\ntheir line), as many as there are more of them now. The findings are the change's: the\nchecker does not attribute them again."
     }
   }
 }

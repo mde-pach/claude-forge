@@ -33,6 +33,7 @@ pub mod engine;
 pub mod examples;
 pub mod facts;
 pub mod grep;
+pub mod jsonread;
 pub mod output;
 pub mod own_config;
 pub mod probe;

@@ -21,7 +21,7 @@ findings:
   lint:
     exit: {ok: [0], found: [1]}
     format: annotations
-    levels: [error]
+    severity: {error: [error]}
     read:
       - pattern: '^(?P<message>.*?)(?:%0A.*)?$'
         says: "{code}: {message}"

@@ -1,7 +1,8 @@
-//! Whole-project tools a builtin attributes to the change itself (§10.4): condor, and the
-//! project's own knip, dependency-cruiser, import-linter and jscpd. Such a tool reports on the
-//! whole project, so the builtin keeps what counts, tells the checker its findings are already
-//! the change's ([`CheckCtx::mark_attributed`]), and gives the rest as advice at Stop.
+//! Whole-project tools whose findings are attributed to the change where they are read (§10.4):
+//! the readers with `attribute` (§16.5: knip, dependency-cruiser, jscpd, osv-scanner, trivy) and
+//! the extensions condor and import-linter. Such a tool reports on the whole project, so what
+//! counts is kept here, the checker is told the findings are already the change's
+//! ([`CheckCtx::mark_attributed`]), and advice is given at Stop.
 //!
 //! - A finding counts when it is in a file the change touched, old or new, or about one (a
 //!   cycle's members, a duplicate's other copy, the modules of an import chain).
@@ -102,9 +103,23 @@ pub fn attributed_report(
     errors: Vec<Finding>,
     advice: Vec<Finding>,
 ) -> Report {
+    settled(ctx, check, errors, advice, true)
+}
+
+/// [`attributed_report`] for findings that may not be attributed yet (`attributed` false: the
+/// checker attributes the errors by touched file).
+pub fn settled(
+    ctx: &BuiltinCtx,
+    check: &CheckCtx,
+    errors: Vec<Finding>,
+    advice: Vec<Finding>,
+    attributed: bool,
+) -> Report {
     let mut r = Report::default();
     if !errors.is_empty() {
-        check.mark_attributed();
+        if attributed {
+            check.mark_attributed();
+        }
         r.findings = errors;
         return r;
     }

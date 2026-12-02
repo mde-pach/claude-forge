@@ -11,11 +11,10 @@ use std::process::{Command, Stdio};
 use std::sync::Arc;
 
 use forge_core::Note;
-use forge_packs::adapter::{AuditExample, AuditReport, Environment};
+use forge_packs::adapter::{AuditExample, AuditRead, Environment};
 use forge_packs::model::{Example, Language, Rule, ToolTarget};
 use forge_render::plan::Plan;
 use forge_render::report::{AuditResult, AuditStatus, ToolProbe};
-use serde_json::Value;
 
 use crate::adapters::{Adapters, OpLookup, build_args, cmp_version, locate, picked};
 use crate::scope::Roles;
@@ -429,101 +428,89 @@ enum Verdict {
     Absent,
 }
 
-fn parse_json(text: &str) -> Result<Value, String> {
-    let start = text
-        .find(['[', '{'])
-        .ok_or_else(|| "no JSON in the output".to_string())?;
-    serde_json::from_str(&text[start..]).map_err(|e| e.to_string())
-}
-
-fn judge(expects: &str, diags: &[(String, String)]) -> Verdict {
-    let mine: Vec<&(String, String)> = diags.iter().filter(|(id, _)| id == expects).collect();
+fn judge(expects: &str, diags: &[(String, bool)]) -> Verdict {
+    let mine: Vec<&(String, bool)> = diags.iter().filter(|(id, _)| id == expects).collect();
     if mine.is_empty() {
         Verdict::Absent
-    } else if mine.iter().any(|(_, s)| s == "error") {
+    } else if mine.iter().any(|(_, error)| *error) {
         Verdict::Fails
     } else {
         Verdict::Warning
     }
 }
 
-/// Whether the run reported `expects`, and at which level, read in the adapter's report format.
-fn verdict(report: AuditReport, name: &str, expects: &str, r: &ToolRun) -> Result<Verdict, String> {
-    let s = |v: &Value, k: &str| v.get(k).and_then(Value::as_str).unwrap_or("").to_string();
-    match report {
-        AuditReport::ErrorLines => {
-            let re = regex::Regex::new(&format!(r"\berror {}\b", regex::escape(expects)))
-                .map_err(|e| e.to_string())?;
-            Ok(if re.is_match(&format!("{}{}", r.stdout, r.stderr)) {
-                Verdict::Fails
+/// Why an audit's output was not judged: a skip of the report's (said), or output that is not
+/// the report.
+#[derive(Debug, PartialEq, Eq)]
+enum Unread {
+    Said(String),
+    Unreadable,
+}
+
+/// Whether the run reported `expects`, and at which level, read as the adapter's `report`
+/// says (§11.2): each diagnostic a `code`, an error or (under its `severity`) a warning.
+fn verdict(report: &AuditRead, name: &str, expects: &str, r: &ToolRun) -> Result<Verdict, Unread> {
+    use forge_packs::reader::ReaderFormat;
+    let mut items: Vec<std::collections::BTreeMap<String, String>> = Vec::new();
+    if report.format == ReaderFormat::Json {
+        let Some(spec) = &report.json else {
+            return Err(Unread::Unreadable);
+        };
+        let doc =
+            crate::jsonread::document(&r.stdout, &spec.items).map_err(|_| Unread::Unreadable)?;
+        let patterns: Vec<(regex::Regex, &forge_packs::reader::LinePattern)> = report
+            .read
+            .iter()
+            .filter_map(|p| regex::Regex::new(&p.pattern).ok().map(|re| (re, p)))
+            .collect();
+        for item in crate::jsonread::items(&doc, spec, &|t| t.to_string(), &|_, _| None) {
+            let fields = if patterns.is_empty() {
+                item.fields
             } else {
-                Verdict::Absent
-            })
+                match crate::jsonread::matched(&patterns, item.fields) {
+                    Some((f, _)) => f,
+                    None => continue,
+                }
+            };
+            items.push(fields);
         }
-        AuditReport::CodesJson => {
-            let v = parse_json(&r.stdout)?;
-            let any = v
-                .as_array()
-                .ok_or("not a list")?
-                .iter()
-                .any(|d| d.get("code").and_then(Value::as_str) == Some(expects));
-            Ok(if any { Verdict::Fails } else { Verdict::Absent })
-        }
-        AuditReport::EslintJson => {
-            let v = parse_json(&r.stdout)?;
-            let mut diags = Vec::new();
-            for f in v.as_array().ok_or("not a list")? {
-                for m in f
-                    .get("messages")
-                    .and_then(Value::as_array)
-                    .into_iter()
-                    .flatten()
-                {
-                    if m.get("fatal").and_then(Value::as_bool) == Some(true) {
-                        return Err(format!(
-                            "{name} could not parse the example: {}",
-                            s(m, "message")
-                        ));
+    } else {
+        for l in format!("{}{}", r.stdout, r.stderr).lines() {
+            for p in &report.read {
+                let Ok(re) = regex::Regex::new(&p.pattern) else {
+                    continue;
+                };
+                for c in re.captures_iter(l) {
+                    let mut f = std::collections::BTreeMap::new();
+                    for n in re.capture_names().flatten() {
+                        if let Some(m) = c.name(n) {
+                            f.insert(n.to_string(), m.as_str().to_string());
+                        }
                     }
-                    let sev = match m.get("severity").and_then(Value::as_i64) {
-                        Some(2) => "error",
-                        Some(1) => "warning",
-                        _ => "",
-                    };
-                    diags.push((s(m, "ruleId"), sev.to_string()));
+                    items.push(f);
                 }
             }
-            Ok(judge(expects, &diags))
-        }
-        AuditReport::BiomeJson => {
-            let v = parse_json(&r.stdout)?;
-            let diags: Vec<(String, String)> = v
-                .get("diagnostics")
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
-                .map(|d| (s(d, "category"), s(d, "severity")))
-                .collect();
-            Ok(judge(expects, &diags))
-        }
-        AuditReport::Gitlab => {
-            let v = parse_json(&r.stdout)?;
-            let diags: Vec<(String, String)> = v
-                .as_array()
-                .ok_or("not a list")?
-                .iter()
-                .map(|d| {
-                    let sev = match s(d, "severity").as_str() {
-                        "major" | "critical" | "blocker" => "error".to_string(),
-                        "minor" => "warning".to_string(),
-                        o => o.to_string(),
-                    };
-                    (s(d, "check_name"), sev)
-                })
-                .collect();
-            Ok(judge(expects, &diags))
         }
     }
+    let mut diags: Vec<(String, bool)> = Vec::new();
+    for mut f in items {
+        f.insert("tool".into(), name.to_string());
+        for sk in &report.skips {
+            let on = crate::jsonread::render(&sk.on, &f);
+            if regex::Regex::new(&sk.pattern).is_ok_and(|re| re.is_match(&on)) {
+                return Err(Unread::Said(crate::jsonread::render(&sk.says, &f)));
+            }
+        }
+        let error = match &report.severity {
+            None => true,
+            Some(sev) => match sev.of(f.get(&sev.field).map(String::as_str)) {
+                Some(e) => e,
+                None => continue,
+            },
+        };
+        diags.push((f.get("code").cloned().unwrap_or_default(), error));
+    }
+    Ok(judge(expects, &diags))
 }
 
 fn first_line(s: &str) -> String {
@@ -781,10 +768,10 @@ pub fn audit_target(
                 None,
             );
         };
-        let v = match verdict(audit.report, name, &t.expects, &r) {
+        let v = match verdict(&audit.report, name, &t.expects, &r) {
             Ok(v) => v,
             Err(e) => {
-                let said = if e.contains(" could not parse the example") {
+                let said = if let Unread::Said(e) = e {
                     Some(e)
                 } else {
                     format!("{}{}", r.stdout, r.stderr)
@@ -889,12 +876,18 @@ mod tests {
             stdout: r#"[{"code": "S307"}]"#.into(),
             stderr: String::new(),
         };
+        let report = |tool: &str| {
+            forge_packs::adapter::Adapter::builtin(tool)
+                .and_then(|a| a.audit.clone())
+                .expect("an audit")
+                .report
+        };
         assert_eq!(
-            verdict(AuditReport::CodesJson, "ruff", "S307", &r),
+            verdict(&report("ruff"), "ruff", "S307", &r),
             Ok(Verdict::Fails)
         );
         assert_eq!(
-            verdict(AuditReport::CodesJson, "ruff", "S101", &r),
+            verdict(&report("ruff"), "ruff", "S101", &r),
             Ok(Verdict::Absent)
         );
         let r = ToolRun {
@@ -902,8 +895,57 @@ mod tests {
             stderr: String::new(),
         };
         assert_eq!(
-            verdict(AuditReport::BiomeJson, "biome", "lint/x", &r),
+            verdict(&report("biome"), "biome", "lint/x", &r),
             Ok(Verdict::Warning)
+        );
+        let r = ToolRun {
+            stdout: r#"[{"messages": [{"ruleId": "no-x", "severity": 2}, {"ruleId": "no-y", "severity": 1}]}]"#.into(),
+            stderr: String::new(),
+        };
+        let eslint = report("eslint");
+        assert_eq!(verdict(&eslint, "eslint", "no-x", &r), Ok(Verdict::Fails));
+        assert_eq!(verdict(&eslint, "eslint", "no-y", &r), Ok(Verdict::Warning));
+        let r = ToolRun {
+            stdout: r#"[{"messages": [{"ruleId": null, "fatal": true, "severity": 2, "message": "Parsing error: x"}]}]"#.into(),
+            stderr: String::new(),
+        };
+        assert_eq!(
+            verdict(&eslint, "eslint", "no-x", &r),
+            Err(Unread::Said(
+                "eslint could not parse the example: Parsing error: x".into()
+            ))
+        );
+        let r = ToolRun {
+            stdout: r#"[{"check_name": "invalid-argument-type", "severity": "major"}, {"check_name": "possibly-unresolved-reference", "severity": "minor"}]"#.into(),
+            stderr: String::new(),
+        };
+        let ty = report("ty");
+        assert_eq!(
+            verdict(&ty, "ty", "invalid-argument-type", &r),
+            Ok(Verdict::Fails)
+        );
+        assert_eq!(
+            verdict(&ty, "ty", "possibly-unresolved-reference", &r),
+            Ok(Verdict::Warning)
+        );
+        let r = ToolRun {
+            stdout: "a.ts(1,7): error TS7006: Parameter 'x' implicitly has an 'any' type.\n".into(),
+            stderr: String::new(),
+        };
+        let tsc = report("tsc");
+        assert_eq!(verdict(&tsc, "tsc", "TS7006", &r), Ok(Verdict::Fails));
+        assert_eq!(verdict(&tsc, "tsc", "TS7030", &r), Ok(Verdict::Absent));
+        assert_eq!(
+            verdict(
+                &report("ruff"),
+                "ruff",
+                "S101",
+                &ToolRun {
+                    stdout: "error: x".into(),
+                    stderr: String::new()
+                }
+            ),
+            Err(Unread::Unreadable)
         );
     }
 }

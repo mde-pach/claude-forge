@@ -10,7 +10,7 @@ use std::process::{Command, Stdio};
 
 use forge_core::{Note, NoteKind};
 pub use forge_packs::adapter::{
-    Adapter, Adapters, Audit, AuditExample, AuditReport, CodeHistory, Codes, EngineOps, OpLookup,
+    Adapter, Adapters, Audit, AuditExample, AuditRead, CodeHistory, Codes, EngineOps, OpLookup,
     OwnConfig, OwnConfigFrom, Pick, Range, Runner, Usage, cmp_version,
 };
 use serde::Deserialize;

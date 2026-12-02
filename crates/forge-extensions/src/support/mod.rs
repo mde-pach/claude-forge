@@ -83,6 +83,7 @@ pub fn read_op(
                 forge_core::NoteKind::ForgeFailure,
                 why,
             )],
+            ..Default::default()
         };
     }
     forge_check::builtins::read_op(opts.tools.as_ref(), ctx, check, tool, op, call)
