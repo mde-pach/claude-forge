@@ -169,7 +169,7 @@ impl Sel {
             globs: (!files.is_empty()).then(|| w.globs(&files)),
             matching: (!s.matching.is_empty()).then(|| GlobList::new(&s.matching)),
             content: content_of(&s.content),
-            compare: s.compare.as_ref().map(Lines::of),
+            compare: s.compare.as_ref().map(|c| Lines::of(c, w.inv.root())),
         }
     }
 
@@ -212,6 +212,8 @@ fn test(c: &Option<(Regex, Option<u32>)>, text: Option<&str>) -> Option<Option<S
 /// What counts as a change of a file (`compare`), compiled.
 struct Lines {
     skip: Vec<Regex>,
+    /// The languages' line comments, with `comments`.
+    comments: Vec<forge_packs::files::CommentSyntax>,
     blocks: Vec<(Regex, End)>,
     only: Option<Regex>,
     indent: bool,
@@ -224,10 +226,15 @@ enum End {
 }
 
 impl Lines {
-    fn of(c: &Compare) -> Lines {
+    fn of(c: &Compare, root: &std::path::Path) -> Lines {
         let re = |s: &str| Regex::new(s).ok();
         Lines {
             skip: c.skip.iter().filter_map(|s| re(s)).collect(),
+            comments: if c.comments {
+                forge_packs::files::comment_table(Some(root))
+            } else {
+                Vec::new()
+            },
             blocks: c
                 .blocks
                 .iter()
@@ -248,8 +255,13 @@ impl Lines {
         }
     }
 
-    /// The lines that count, in order.
-    fn read(&self, text: Option<&str>) -> Vec<String> {
+    /// The lines of `path` that count, in order.
+    fn read(&self, path: &str, text: Option<&str>) -> Vec<String> {
+        let comments = forge_packs::files::comment_prefixes(&self.comments, path);
+        let comment = |l: &str| {
+            let t = l.trim_start();
+            comments.iter().any(|p| t.starts_with(p.as_str()))
+        };
         let mut out = Vec::new();
         let mut open: Option<(&End, i64)> = None;
         for l in text.unwrap_or("").lines() {
@@ -277,7 +289,7 @@ impl Lines {
                 }
             }
             // a skipped line starts no block (`// relations(` is a comment)
-            if l.trim().is_empty() || self.skip.iter().any(|r| r.is_match(l)) {
+            if l.trim().is_empty() || self.skip.iter().any(|r| r.is_match(l)) || comment(l) {
                 continue;
             }
             if let Some((_, end)) = self.blocks.iter().find(|(from, _)| from.is_match(l)) {
@@ -311,7 +323,7 @@ fn count(l: &str, c: char) -> i64 {
 /// Whether a changed file's change counts: its texts differ as `compare` reads them.
 fn differs(w: &World<'_>, lines: &Option<Lines>, p: &str) -> bool {
     match lines {
-        Some(l) => l.read(w.base(p).as_deref()) != l.read(w.now(p).as_deref()),
+        Some(l) => l.read(p, w.base(p).as_deref()) != l.read(p, w.now(p).as_deref()),
         None => true,
     }
 }
@@ -602,7 +614,7 @@ fn immutable(w: &World<'_>, t: &ImmutableTarget, rule: &str) -> Vec<Finding> {
     };
     let sel = Sel::of(w, &set, None);
     let content = content_of(&t.content);
-    let lines = t.compare.as_ref().map(Lines::of);
+    let lines = t.compare.as_ref().map(|c| Lines::of(c, w.inv.root()));
     let mut out = Vec::new();
     for f in &w.inv.ctx.changed {
         if !sel.has(f) {
@@ -617,7 +629,7 @@ fn immutable(w: &World<'_>, t: &ImmutableTarget, rule: &str) -> Vec<Finding> {
             None => "deleted",
             Some(now) => {
                 let same = match &lines {
-                    Some(l) => l.read(Some(&was)) == l.read(Some(&now)),
+                    Some(l) => l.read(f, Some(&was)) == l.read(f, Some(&now)),
                     None => was == now,
                 };
                 if same {
@@ -799,13 +811,14 @@ mod tests {
     }
 
     fn lines(c: Compare, text: &str) -> Vec<String> {
-        Lines::of(&c).read(Some(text))
+        Lines::of(&c, std::path::Path::new(".")).read("x.ts", Some(text))
     }
 
     #[test]
     fn compare_leaves_out_lines_and_blocks() {
         let c = Compare {
             skip: vec![r"^\s*//".into()],
+            comments: false,
             blocks: vec![
                 forge_packs::files::Block {
                     from: r"^\s*/\*".into(),

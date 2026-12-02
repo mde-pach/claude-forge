@@ -4,7 +4,7 @@ scope: {language: python, files: ["**/*.py", "!@python-tests", "!**/tests/**", "
 enforce:
   - target: pair
     # code changed: a line that is not blank or only a comment
-    changed: {compare: {skip: ['^\s*#']}}
+    changed: {compare: {comments: true}}
     # a test file added or changed
     needs: [{files: ["**/tests/**", "**/test/**", "**/__tests__/**", "**/e2e/**", "**/test_*.py", "**/*_test.py", "**/conftest.py", "**/*.test.*", "**/*.spec.*"]}]
     report: once

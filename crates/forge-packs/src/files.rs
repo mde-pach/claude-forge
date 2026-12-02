@@ -75,16 +75,19 @@ pub struct Block {
     pub balance: Option<String>,
 }
 
-/// What counts as a change of a file: its lines, without blank ones, those `skip` matches and
-/// the `blocks` (a skipped line starts none); without leading and trailing spaces with `indent`;
-/// with `only`, what it matches in them, match by match (spaces as one). Two texts so read
-/// alike are no change.
+/// What counts as a change of a file: its lines, without blank ones, those `skip` matches, with
+/// `comments` those that are only a comment in the file's language (the builtin data
+/// `comments`, by file name), and the `blocks` (a skipped line starts none); without leading
+/// and trailing spaces with `indent`; with `only`, what it matches in them, match by match
+/// (spaces as one). Two texts so read alike are no change.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Compare {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[schemars(inner(length(min = 1)))]
     pub skip: Vec<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub comments: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub blocks: Vec<Block>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -580,4 +583,30 @@ pub fn validate_rule(rule: &Rule) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// A language's line comments (the builtin data `comments`, by language): the file names it
+/// covers (globs), and what starts a line that is only a comment.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CommentSyntax {
+    pub files: Vec<String>,
+    pub prefixes: Vec<String>,
+}
+
+/// The languages' line comments, from the repository's builtin data `comments`.
+pub fn comment_table(repo: Option<&std::path::Path>) -> Vec<CommentSyntax> {
+    let table: std::collections::BTreeMap<String, CommentSyntax> =
+        crate::builtin_data::read("comments", repo).unwrap_or_default();
+    table.into_values().collect()
+}
+
+/// The comment prefixes of a file, by its name: the first language of `table` whose `files`
+/// match it; none when no language covers it.
+pub fn comment_prefixes<'t>(table: &'t [CommentSyntax], path: &str) -> &'t [String] {
+    let name = path.rsplit('/').next().unwrap_or(path);
+    table
+        .iter()
+        .find(|c| c.files.iter().any(|g| crate::glob::glob_match(g, name)))
+        .map_or(&[], |c| c.prefixes.as_slice())
 }
