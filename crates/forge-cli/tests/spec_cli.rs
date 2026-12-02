@@ -384,8 +384,13 @@ fn remove_takes_out_the_servers_state_and_the_user_agent_at_user_level() {
     );
     assert!(agent.is_file(), "a project's remove keeps the user's agent");
     s.ok(&["apply", "--user", "--yes"]);
+    // the agent counts among what apply wrote and remove removed
+    std::fs::remove_file(&agent).unwrap();
+    let out = s.ok(&["apply", "--user", "--yes"]);
+    assert!(out.contains("forge: applied (1 written,"), "{out}");
     let out = s.ok(&["remove", "--user", "--yes"]);
     assert!(!agent.exists(), "{out}");
+    assert!(!out.contains("removed 0 file(s)"), "{out}");
 }
 
 #[test]

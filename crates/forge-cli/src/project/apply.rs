@@ -161,7 +161,7 @@ pub fn apply(flags: &Flags, probe: &dyn ToolProbe) -> Result<u8, Error> {
         ch = ctx.changes()?;
     }
     write(&ctx, &ch)?;
-    install_agents()?;
+    let agents = install_agents()?;
     if ctx.level == Level::User {
         super::engine_setup::offer(flags)?;
     }
@@ -173,10 +173,10 @@ pub fn apply(flags: &Flags, probe: &dyn ToolProbe) -> Result<u8, Error> {
     for o in &ch.overridden {
         eprintln!("forge: {o}");
     }
-    if ch.any() {
+    if ch.any() || agents > 0 {
         println!(
             "forge: applied ({} written, {} deleted, {} settings file(s) updated)",
-            ch.writes.len() + ch.blocks.len(),
+            ch.writes.len() + ch.blocks.len() + agents,
             ch.deletes.len() + ch.old_deletes.len(),
             ch.settings.len()
         );
@@ -420,8 +420,9 @@ fn plugins_off(base: &std::path::Path, server: &forge_packs::mcp::Server) {
 
 /// Forge's own agent, the reviewer, in Claude Code's user config directory, with
 /// `FORGE_REVIEW_MODEL` as its model when it is set and `FORGE_REVIEW_EFFORT` as its effort (else
-/// medium); rewritten when it differs. The former step agent's file is removed.
-fn install_agents() -> Result<(), Error> {
+/// medium); rewritten when it differs. The former step agent's file is removed. How many files it
+/// wrote.
+fn install_agents() -> Result<usize, Error> {
     let dir = super::claude_config_dir()?;
     let model = std::env::var("FORGE_REVIEW_MODEL").ok();
     let effort = std::env::var("FORGE_REVIEW_EFFORT").ok();
@@ -438,7 +439,7 @@ fn install_agents() -> Result<(), Error> {
             dir.join("agents").display()
         );
     }
-    Ok(())
+    Ok(written.len())
 }
 
 fn write(ctx: &Ctx, ch: &Changes) -> Result<(), Error> {

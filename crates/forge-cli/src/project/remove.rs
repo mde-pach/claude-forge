@@ -175,18 +175,20 @@ pub fn remove(flags: &Flags) -> Result<u8, Error> {
     }
     // the review agent apply writes into Claude Code's user config: shared by every project, so
     // only the user level's remove deletes it
+    let mut agents = 0;
     if level == Level::User
         && let Ok(dir) = super::claude_config_dir()
     {
         for p in forge_hooks::agents::uninstall(&dir).unwrap_or_default() {
             println!("forge: removed {}", p.display());
+            agents += 1;
         }
     }
     let n = entries.len();
     let from: Vec<&str> = blocks.iter().map(|(b, _, _)| b.file.as_str()).collect();
     println!(
         "forge: removed {} file(s) and {n} settings entr{}{}",
-        files.len(),
+        files.len() + agents,
         if n == 1 { "y" } else { "ies" },
         if from.is_empty() {
             String::new()
