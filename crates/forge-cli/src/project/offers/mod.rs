@@ -203,6 +203,8 @@ fn make(ctx: &Ctx, flags: &Flags, o: Offer) -> Result<bool, Error> {
     if !confirm(&question, flags.yes)? {
         return Ok(false);
     }
+    // what its commands may change, as it was: a failed command leaves none of the offer
+    let kept = keep_files(&ctx.base, &o);
     let mut done = Vec::new();
     let mut written: Vec<String> = Vec::new();
     for s in &o.steps {
@@ -236,7 +238,10 @@ fn make(ctx: &Ctx, flags: &Flags, o: Offer) -> Result<bool, Error> {
                 Ran::Done(d) => done.push(d),
                 Ran::Nothing => {}
                 Ran::Failed(why) => {
+                    put_back(&ctx.base, &kept);
                     println!("forge: {why}");
+                    done.clear();
+                    written.clear();
                     break;
                 }
             },
@@ -255,6 +260,79 @@ fn make(ctx: &Ctx, flags: &Flags, o: Offer) -> Result<bool, Error> {
         println!("forge: {}", render(t, &vars));
     }
     Ok(!done.is_empty())
+}
+
+/// The files an offer's commands may change, with their content now (None: absent): the
+/// manifests the ecosystem data's dependency sources name and the locks and manifests of the
+/// builtin data `lock`, at the project's root (a name with wildcards, the root's files it
+/// matches), and the files the offer's own steps write. Only an offer with a command has any.
+fn keep_files(base: &Path, o: &Offer) -> Vec<(String, Option<Vec<u8>>)> {
+    if !o.steps.iter().any(|s| matches!(s, Step::Run(_))) {
+        return Vec::new();
+    }
+    let mut names: BTreeSet<String> = BTreeSet::new();
+    let mut globs: Vec<String> = Vec::new();
+    let mut add = |n: &str| {
+        if n.contains('/') {
+            return;
+        }
+        if n.contains(['*', '?', '[', '{']) {
+            globs.push(n.to_string());
+        } else {
+            names.insert(n.to_string());
+        }
+    };
+    for d in &forge_packs::ecosystem::builtin().dependencies {
+        for f in d.files.as_slice() {
+            add(f);
+        }
+    }
+    let locks: BTreeMap<String, serde_json::Value> =
+        forge_packs::builtin_data::read("lock", Some(base)).unwrap_or_default();
+    for l in locks.values() {
+        for f in l["files"].as_array().into_iter().flatten() {
+            add(f.as_str().unwrap_or_default());
+        }
+        for k in ["default", "manifest"] {
+            add(l[k].as_str().unwrap_or_default());
+        }
+    }
+    if !globs.is_empty() {
+        for e in std::fs::read_dir(base).into_iter().flatten().flatten() {
+            let n = e.file_name().to_string_lossy().into_owned();
+            if globs.iter().any(|g| forge_packs::glob::glob_match(g, &n)) {
+                names.insert(n);
+            }
+        }
+    }
+    for s in &o.steps {
+        if let Step::Write { file, .. } = s {
+            names.insert(file.clone());
+        }
+    }
+    names.remove("");
+    names
+        .into_iter()
+        .map(|f| {
+            let now = std::fs::read(base.join(&f)).ok();
+            (f, now)
+        })
+        .collect()
+}
+
+/// The kept files put back as they were: rewritten, or removed when they were absent.
+fn put_back(base: &Path, kept: &[(String, Option<Vec<u8>>)]) {
+    for (f, before) in kept {
+        let p = base.join(f);
+        let now = std::fs::read(&p).ok();
+        if now == *before {
+            continue;
+        }
+        let _ = match before {
+            Some(b) => std::fs::write(&p, b),
+            None => std::fs::remove_file(&p),
+        };
+    }
 }
 
 /// The repository as the offers read it, each part read once.

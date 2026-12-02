@@ -1147,6 +1147,42 @@ fn offers_on_the_same_file_keep_each_others_edits() {
     assert!(s.ok(&["status"]).contains("Setup: complete"));
 }
 
+/// An offer's command that fails after writing (pnpm's `add` refusing on an ignored build,
+/// having written the manifest and the lock) leaves nothing of the offer: the manifests and
+/// locks it may touch, and the files its steps wrote, are put back.
+#[test]
+fn a_failed_offer_command_leaves_no_half_edit() {
+    let pkg: &str = "{\n  \"name\": \"shop\",\n  \"devDependencies\": {\"typescript\": \"5.9.3\", \"vitest\": \"3.2.4\"}\n}\n";
+    let lock = "{\"lockfileVersion\": 3}\n";
+    let config = "import { defineConfig } from \"vitest/config\";\n\nexport default defineConfig({\n  test: {\n    environment: \"node\",\n  },\n});\n";
+    let s = Sandbox::new(&[
+        ("package.json", pkg),
+        ("package-lock.json", lock),
+        (".npmrc", "min-release-age=7\n"),
+        ("tsconfig.json", "{}\n"),
+        ("vitest.config.ts", config),
+        (
+            "src/sum.test.ts",
+            "import { expect, it } from \"vitest\";\n\nit(\"adds\", () => {\n  expect(1 + 1).toBe(2);\n});\n",
+        ),
+    ]);
+    exe(
+        &s.bin.join("npm"),
+        "#!/bin/sh\ncase \"$1 $2\" in --version*) echo '11.12.0' ;; 'install --save-dev') echo '{\"name\": \"shop\", \"devDependencies\": {\"nock\": \"^14.0.17\"}}' > package.json; echo '{\"nock\": 1}' > package-lock.json; echo 'ERR_IGNORED_BUILDS esbuild' >&2; exit 1 ;; esac\n",
+    );
+    let out = s.ok(&["apply", "--yes"]);
+    assert!(out.contains("the test setup was not changed"), "{out}");
+    // as the earlier offer (npm's) left it, without nock
+    let now = s.read("package.json").unwrap();
+    assert!(
+        now.contains("\"vitest\": \"3.2.4\"") && !now.contains("nock"),
+        "{now}"
+    );
+    assert_eq!(s.read("package-lock.json").unwrap(), lock);
+    assert_eq!(s.read("vitest.config.ts").unwrap(), config);
+    assert!(s.read("test/no-network.ts").is_none(), "{out}");
+}
+
 /// apply offers the JavaScript test runner's setup: Vitest's config gets the no-network setup
 /// file (nock, added with the package manager) and a random test order.
 #[test]
