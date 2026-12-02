@@ -64,6 +64,8 @@ pub struct Formats {
     summary: Vec<Regex>,
     /// Each tool's failure forms.
     failures: Vec<Vec<Failure>>,
+    /// Each tool's fix summary: its start, file and code lines.
+    fixes: Vec<[Regex; 3]>,
 }
 
 impl Formats {
@@ -82,6 +84,11 @@ impl Formats {
                     None if l.location => f.locations.push(p),
                     None => f.files.push((p, l.error)),
                 }
+            }
+            if let Some(x) = &d.fixes
+                && let (Some(s), Some(file), Some(code)) = (re(&x.start), re(&x.file), re(&x.code))
+            {
+                f.fixes.push([s, file, code]);
             }
             let Some(e) = &d.excerpt else { continue };
             f.summary.extend(e.summary.iter().filter_map(|s| re(s)));
@@ -150,6 +157,32 @@ impl Formats {
                 let line = c.name("line").map_or("", |m| m.as_str());
                 Some((path, line, c.get(0)?.end()))
             })
+    }
+
+    /// What a fix run's output says it fixed, by the tools' fix summaries: (file, code) pairs.
+    pub fn fixed(&self, out: &str) -> Vec<(String, String)> {
+        let mut res = Vec::new();
+        for [start, file, code] in &self.fixes {
+            let mut on = false;
+            let mut path = String::new();
+            for l in out.lines() {
+                if start.is_match(l) {
+                    on = true;
+                    continue;
+                }
+                if on && let Some(p) = file.captures(l).and_then(|c| c.name("path")) {
+                    path = p.as_str().to_string();
+                    continue;
+                }
+                if on && let Some(c) = code.captures(l).and_then(|c| c.name("code")) {
+                    res.push((path.clone(), c.as_str().to_string()));
+                }
+                if l.is_empty() {
+                    on = false;
+                }
+            }
+        }
+        res
     }
 
     /// The file a line names without a location, and whether the line is an error.

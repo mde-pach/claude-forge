@@ -642,7 +642,7 @@ impl Checker {
             }
             let cmd = c.target.fix_run.clone().unwrap_or_default();
             let (exit, out) = self.exec_run(run, c, &cmd, &files);
-            for (f, code) in ruff_fixes(&out) {
+            for (f, code) in self.formats().fixed(&out) {
                 fixed_codes.entry(f).or_default().insert(code);
             }
             if c.target.fix_lints == Some(true) {
@@ -2010,34 +2010,6 @@ fn fix_linted_or_fixed(checks: &[Check<'_>], f: &str) -> bool {
         .any(|c| c.target.stage == Stage::Lint && c.target.fix_run.is_some() && c.scope.matches(f))
 }
 
-/// ruff's `--show-fixes` summary: "Fixed N errors:", "- <path>:", "    1 × I001 (unsorted-imports)".
-fn ruff_fixes(out: &str) -> Vec<(String, String)> {
-    let code = regex::Regex::new(r"([A-Z]+[0-9]+) \(").expect("regex");
-    let mut on = false;
-    let mut file = String::new();
-    let mut res = Vec::new();
-    for l in out.lines() {
-        if l.starts_with("Fixed ") && l.contains(" error") {
-            on = true;
-            continue;
-        }
-        if on && l.starts_with("- ") && l.ends_with(':') {
-            file = l[2..l.len() - 1].to_string();
-            continue;
-        }
-        if on
-            && l.starts_with(' ')
-            && let Some(c) = code.captures(l)
-        {
-            res.push((file.clone(), c[1].to_string()));
-        }
-        if l.is_empty() {
-            on = false;
-        }
-    }
-    res
-}
-
 fn cap(mut f: Vec<Finding>, n: usize, rule: &str) -> Vec<Finding> {
     if f.len() > n {
         let more = f.len() - n;
@@ -2064,17 +2036,27 @@ fn dedupe_notes(notes: &mut Vec<Note>) {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-
+    // ruff's `--show-fixes` summary, read by its adapter's `diagnostics.fixes`
     #[test]
     fn ruff_fix_summary() {
+        let fixed = |out: &str| crate::diagnostics::Formats::builtin().fixed(out);
         let out = "Fixed 2 errors:\n- app/a.py:\n    1 × I001 (unsorted-imports)\n    1 × UP006 (non-pep585-annotation)\n\nFound 2 errors (2 fixed, 0 remaining).\n";
         assert_eq!(
-            ruff_fixes(out),
+            fixed(out),
             [
                 ("app/a.py".to_string(), "I001".to_string()),
                 ("app/a.py".to_string(), "UP006".to_string())
             ]
         );
+        // ruff 0.9's own output, the remaining diagnostics first
+        let out = "a.py:3:1: UP035 `typing.List` is deprecated, use `list` instead\na.py:6:10: UP006 Use `list` instead of `List` for type annotation\n\nFixed 2 errors:\n- a.py:\n    1 × I001 (unsorted-imports)\n- b.py:\n    1 × I001 (unsorted-imports)\n\nFound 8 errors (2 fixed, 6 remaining).\nNo fixes available (4 hidden fixes can be enabled with the `--unsafe-fixes` option).\n";
+        assert_eq!(
+            fixed(out),
+            [
+                ("a.py".to_string(), "I001".to_string()),
+                ("b.py".to_string(), "I001".to_string())
+            ]
+        );
+        assert!(fixed("Found 1 error.\n- a.py:\n    1 × I001 (x)\n").is_empty());
     }
 }

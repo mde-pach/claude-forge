@@ -7,7 +7,8 @@
 //! - `lines`: a line that names a file (`Would reformat: <path>`), a location of another form
 //!   (`<path>(<line>,<column>)`), a file's diagnostics listed below it (ESLint's `stylish`), or a
 //!   failing test's file;
-//! - `excerpt`: the lines a failed run's excerpt shows first: the summary, then each failure's.
+//! - `excerpt`: the lines a failed run's excerpt shows first: the summary, then each failure's;
+//! - `fixes`: the summary of what a fix run fixed, file by file (ruff's `--show-fixes`).
 
 use std::sync::{Arc, LazyLock};
 
@@ -31,6 +32,24 @@ pub struct Diagnostics {
     /// provides the module, the environment lacks it (a note, §10.4).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unresolved: Option<Unresolved>,
+    /// The summary a fix run prints of what it fixed: the codes it fixed in each file, which the
+    /// note on a file the fix changed names.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fixes: Option<Fixes>,
+}
+
+/// A fix run's summary (Rust's syntax, on whole lines): it starts at a line matching `start` and
+/// ends at an empty line; in it, a line matching `file` names the file (group `path`) the lines
+/// matching `code` below it are about (group `code`, one fixed code each).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Fixes {
+    #[schemars(length(min = 1))]
+    pub start: String,
+    #[schemars(length(min = 1))]
+    pub file: String,
+    #[schemars(length(min = 1))]
+    pub code: String,
 }
 
 /// An unresolved import's line (Rust's syntax, anywhere in the line), its group `module`; the
@@ -180,6 +199,11 @@ impl Diagnostics {
         }
         if let Some(u) = &self.unresolved {
             group("unresolved", &u.pattern, "module")?;
+        }
+        if let Some(f) = &self.fixes {
+            re("fixes start", &f.start)?;
+            group("fixes file", &f.file, "path")?;
+            group("fixes code", &f.code, "code")?;
         }
         if let Some(e) = &self.excerpt {
             for s in &e.summary {
