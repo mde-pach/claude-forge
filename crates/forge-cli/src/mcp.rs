@@ -438,26 +438,40 @@ fn hub_command(
     language: &str,
 ) -> Result<(Vec<String>, Option<Value>), String> {
     let adapters = forge_packs::adapter::Adapters::builtin();
-    let lsp = adapters
+    let (adapter, lsp) = adapters
         .all()
         .map_err(|e| e.to_string())?
         .into_iter()
         .find_map(|a| {
-            a.lsp
+            let l = a
+                .lsp
                 .clone()
-                .filter(|l| l.languages.iter().any(|x| x == language))
+                .filter(|l| l.languages.iter().any(|x| x == language))?;
+            Some((a, l))
         })
         .ok_or_else(|| format!("Forge provides no server for {language}"))?;
+    // the adapter's types engine server: Forge's pinned tool, then its args
+    if let Some(name) = &lsp.server {
+        let server = adapter
+            .types_engine
+            .iter()
+            .flat_map(|t| &t.servers)
+            .find(|s| s.name == *name)
+            .ok_or_else(|| format!("{}: no types engine server {name}", adapter.tool))?;
+        let mut command = vec![install(home, &adapter.tool)?.to_string_lossy().into_owned()];
+        command.extend(server.args.iter().cloned());
+        return Ok((command, None));
+    }
     let mut paths: BTreeMap<String, String> = BTreeMap::new();
     for (name, p) in &lsp.paths {
         paths.insert(name.clone(), hub_path(home, root, p)?);
     }
     let fill = |t: &str| -> String {
-        let mut out = t.to_string();
-        for (k, v) in &paths {
-            out = out.replace(&format!("{{{k}}}"), v);
-        }
-        out
+        forge_core::template::fill(
+            t,
+            &|n| paths.get(n).cloned(),
+            forge_core::template::Unknown::Keep,
+        )
     };
     fn fill_json(v: &Value, fill: &dyn Fn(&str) -> String) -> Value {
         match v {
@@ -490,7 +504,7 @@ fn hub_path(
             let holds = c.version.as_ref().is_none_or(|v| {
                 let installed =
                     forge_detect::deps::installed_version(root, &v.ecosystem, &v.package);
-                v.holds(installed.and_then(|v| mcp::major(&v)))
+                v.holds(installed.and_then(|v| forge_packs::version::major(&v)))
             });
             if holds && let Some(p) = glob_file(root, rel) {
                 return Ok(s(&p));

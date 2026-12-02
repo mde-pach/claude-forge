@@ -74,6 +74,18 @@ pub fn installed_version(dir: &std::path::Path, eco: &str, name: &str) -> Option
         .map(str::to_owned)
 }
 
+/// The version of package `name` the project at `dir` runs: its install's (the ecosystem's
+/// `installed` manifest in its environment), else the one `declared` (the root's dependencies)
+/// gives.
+pub fn project_version(
+    dir: &std::path::Path,
+    eco: &str,
+    name: &str,
+    declared: &Deps,
+) -> Option<String> {
+    installed_version(dir, eco, name).or_else(|| declared.get(name).cloned())
+}
+
 /// A manifest's text parsed as the sources reading `file` say (`None`: it does not parse).
 pub fn parse_manifest(file: &str, text: &str) -> Option<Value> {
     let data = forge_packs::ecosystem::builtin();

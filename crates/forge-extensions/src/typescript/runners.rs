@@ -125,9 +125,7 @@ pub struct RunnerTexts {
 /// The version of a package the project runs: its install's (the ecosystem's `installed`
 /// manifest in its environment), else the root's declared one (`""`: unknown).
 fn version(env: &dyn Env, eco: &str, deps: &forge_detect::deps::Deps, name: &str) -> String {
-    forge_check::environment::installed_version(env.base(), eco, name)
-        .or_else(|| deps.get(name).cloned())
-        .unwrap_or_default()
+    forge_detect::deps::project_version(env.base(), eco, name, deps).unwrap_or_default()
 }
 
 /// The JavaScript test runners' configs, for each runner whose rule is active: the setup file

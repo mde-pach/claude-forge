@@ -3642,7 +3642,14 @@
           "items": {
             "type": "string"
           },
-          "description": "Its command line."
+          "description": "Its command line; or, with `server`, none."
+        },
+        "server": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The adapter's types engine server (`types_engine.servers[].name`) it is: that server's\ncommand (Forge's pinned tool, then its args), described once."
         },
         "init": {
           "description": "Merged into the first client's `initializationOptions`."
@@ -3657,8 +3664,7 @@
         }
       },
       "required": [
-        "languages",
-        "run"
+        "languages"
       ],
       "description": "How Forge's language-server hub runs a tool as an MCP server's language server (§17.8): an\nadapter's `lsp` section, only the built-in packs'. `run` and `init` are templates whose\n`{<name>}` is the first of `paths.<name>` that is there."
     },

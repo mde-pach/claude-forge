@@ -662,6 +662,24 @@ impl Adapter {
         {
             return Err(format!("config: {}: a section or a table", p.file));
         }
+        if let Some(l) = &self.lsp {
+            match &l.server {
+                None if l.run.is_empty() => return Err("lsp: run, or a server".into()),
+                Some(_) if !l.run.is_empty() => return Err("lsp: run, or a server".into()),
+                Some(name) => {
+                    let s = self
+                        .types_engine
+                        .iter()
+                        .flat_map(|t| &t.servers)
+                        .find(|s| s.name == *name)
+                        .ok_or_else(|| format!("lsp: server {name} is no types_engine server"))?;
+                    if !matches!(s.run.as_slice(), [crate::types_engine::Run::Pinned(_)]) {
+                        return Err(format!("lsp: server {name} does not run the pinned tool"));
+                    }
+                }
+                None => {}
+            }
+        }
         if let Some(p) = self
             .config
             .iter()

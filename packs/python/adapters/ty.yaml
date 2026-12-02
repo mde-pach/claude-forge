@@ -74,9 +74,8 @@ provision:
     from: pypi
     name: "ty"
 
-# Forge's language-server hub (§17.8) runs this ty as Serena's `python_ty` server.
+# Forge's language-server hub (§17.8) runs this ty as Serena's `python_ty` server: the types
+# engine's `ty server`, described once.
 lsp:
   languages: [python_ty]
-  run: ["{ty}", server]
-  paths:
-    ty: {candidates: [{tool: ty}]}
+  server: ty server

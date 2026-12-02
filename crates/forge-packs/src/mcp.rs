@@ -110,10 +110,11 @@ pub struct VersionIf {
 impl VersionIf {
     /// Whether it holds for the project's `major` version of the package.
     pub fn holds(&self, major: Option<u32>) -> bool {
-        match major {
-            None => self.absent,
-            Some(m) => self.min.is_none_or(|n| m >= n) && self.max.is_none_or(|n| m <= n),
-        }
+        let majors = crate::types_engine::Majors {
+            min: self.min,
+            max: self.max,
+        };
+        major.map_or(self.absent, |m| majors.holds(m))
     }
 }
 
@@ -125,8 +126,13 @@ impl VersionIf {
 pub struct Lsp {
     /// The MCP servers' language ids it serves (`python_ty`).
     pub languages: Vec<String>,
-    /// Its command line.
+    /// Its command line; or, with `server`, none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub run: Vec<String>,
+    /// The adapter's types engine server (`types_engine.servers[].name`) it is: that server's
+    /// command (Forge's pinned tool, then its args), described once.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub server: Option<String>,
     /// Merged into the first client's `initializationOptions`.
     #[serde(default, skip_serializing_if = "Value::is_null")]
     pub init: Value,
@@ -626,8 +632,6 @@ pub fn path_args() -> &'static [String] {
     &ALL
 }
 
-pub use crate::version::major;
-
 impl Mcp {
     /// The section's own consistency (the loader's check).
     pub fn check(&self) -> Result<(), String> {
@@ -830,9 +834,9 @@ mod tests {
 
     #[test]
     fn versions_by_major() {
-        assert_eq!(major("^7.0.2"), Some(7));
-        assert_eq!(major("5.9.3"), Some(5));
-        assert_eq!(major("latest"), None);
+        assert_eq!(crate::version::major("^7.0.2"), Some(7));
+        assert_eq!(crate::version::major("5.9.3"), Some(5));
+        assert_eq!(crate::version::major("latest"), None);
         let up_to_6 = VersionIf {
             ecosystem: "npm".into(),
             package: "typescript".into(),

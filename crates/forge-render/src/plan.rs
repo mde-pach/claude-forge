@@ -189,13 +189,10 @@ fn package_major(
     eco: &str,
     package: &str,
 ) -> Option<u32> {
-    if let Some(v) = forge_detect::deps::installed_version(base, eco, package)
-        && let Some(m) = forge_packs::mcp::major(&v)
-    {
-        return Some(m);
-    }
-    let declared = facts?.root.deps(eco).get(package)?;
-    forge_packs::mcp::major(declared)
+    use forge_packs::version::major;
+    forge_detect::deps::installed_version(base, eco, package)
+        .and_then(|v| major(&v))
+        .or_else(|| major(facts?.root.deps(eco).get(package)?))
 }
 
 /// A package tool's pin in Forge's catalog (its adapter's `provision`): its package, its version
