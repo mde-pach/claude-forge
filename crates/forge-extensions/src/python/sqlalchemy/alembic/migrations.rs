@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, HashSet};
 use forge_core::{NoteKind, Report};
 
 use crate::support::data::Run;
-use crate::support::util::{last_line, re};
+use crate::support::util::re;
 use forge_check::builtins::ToolRun;
 use forge_check::readers::Call;
 
@@ -75,7 +75,7 @@ pub fn squawk_alembic(run: &Run<'_>, args: &[String]) -> Report {
                 NoteKind::Environment,
                 format!(
                     "{f} is not linted: alembic upgrade {range} --sql failed ({})",
-                    last_line(&out.stderr)
+                    forge_core::text::last_line(&out.stderr)
                 ),
             ));
             continue;

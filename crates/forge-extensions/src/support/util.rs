@@ -48,36 +48,13 @@ pub fn js_word(c: char) -> bool {
     c.is_ascii_alphanumeric() || c == '_' || c == '$'
 }
 
-/// The last non-blank line of a tool's output (why it could not run).
-pub fn last_line(text: &str) -> String {
-    text.lines()
-        .rev()
-        .find(|l| !l.trim().is_empty())
-        .unwrap_or("")
-        .trim()
-        .to_owned()
-}
-
-/// `dirname`: "." for a top-level path.
-pub fn dirname(p: &str) -> String {
-    match p.rsplit_once('/') {
-        Some((d, _)) if !d.is_empty() => d.to_owned(),
-        _ => ".".to_owned(),
-    }
-}
+pub use forge_core::text::dir as dirname;
 
 pub fn basename(p: &str) -> &str {
     p.rsplit('/').next().unwrap_or(p)
 }
 
-/// `dir/name`, or `name` when `dir` is ".".
-pub fn join(dir: &str, name: &str) -> String {
-    if dir == "." || dir.is_empty() {
-        name.to_owned()
-    } else {
-        format!("{dir}/{name}")
-    }
-}
+pub use forge_core::text::join;
 
 #[cfg(test)]
 mod tests {

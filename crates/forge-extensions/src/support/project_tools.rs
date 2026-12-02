@@ -126,11 +126,9 @@ impl Run<'_> {
 
 /// The last non-blank line of a tool's output, without colours.
 pub fn last_line(text: &str) -> String {
-    let ansi = regex::Regex::new(r"\x1b\[[0-9;]*[A-Za-z]").expect("regex");
-    ansi.replace_all(text, "")
-        .lines()
-        .rfind(|l| !l.trim().is_empty())
-        .unwrap_or("no output")
-        .trim()
-        .to_owned()
+    let s = forge_core::text::strip_ansi(text);
+    match forge_core::text::last_line(&s) {
+        "" => "no output".to_owned(),
+        l => l.to_owned(),
+    }
 }

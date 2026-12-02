@@ -685,11 +685,7 @@ pub struct DoCtx<'a> {
     pub stdin: Option<Vec<u8>>,
 }
 
-pub fn strip_ansi(s: &str) -> String {
-    static ANSI: std::sync::LazyLock<regex::Regex> =
-        std::sync::LazyLock::new(|| regex::Regex::new("\x1b\\[[0-9;]*[A-Za-z]").expect("regex"));
-    ANSI.replace_all(s, "").into_owned()
-}
+pub use forge_core::text::strip_ansi;
 
 #[cfg(test)]
 mod tests {

@@ -495,21 +495,7 @@ fn data_list(root: &Path, at: &str) -> Result<Vec<String>, String> {
     }
 }
 
-/// The directory part of a repository path ("." for a file at the root).
-fn dir_of(p: &str) -> String {
-    match p.rfind('/') {
-        Some(i) => p[..i].to_string(),
-        None => ".".to_string(),
-    }
-}
-
-fn join(dir: &str, name: &str) -> String {
-    if dir == "." || dir.is_empty() {
-        name.to_string()
-    } else {
-        format!("{dir}/{name}")
-    }
-}
+use forge_core::text::{dir as dir_of, join};
 
 /// Where a run keeps what Forge writes for it: the run's scratch directory for a shared reader
 /// (so the next check of the run finds its output), else a temporary one.

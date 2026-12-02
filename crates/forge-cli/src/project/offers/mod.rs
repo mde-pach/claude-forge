@@ -782,12 +782,7 @@ fn command(argv: &[String], dir: &Path) -> Result<(), String> {
 }
 
 fn last_line(text: &str) -> String {
-    text.lines()
-        .rev()
-        .find(|l| !l.trim().is_empty())
-        .unwrap_or("")
-        .trim()
-        .to_string()
+    forge_core::text::last_line(text).to_string()
 }
 
 /// An adapter's operation as a step: after its `check` failed when it has one, done when it

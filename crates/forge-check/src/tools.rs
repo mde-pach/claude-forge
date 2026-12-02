@@ -172,12 +172,7 @@ pub fn launched(cmd: &ToolCmd) -> bool {
         })
 }
 
-pub fn is_exe(p: &Path) -> bool {
-    use std::os::unix::fs::PermissionsExt;
-    p.metadata()
-        .map(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
-        .unwrap_or(false)
-}
+pub use forge_core::text::is_exe;
 
 impl ToolResolver for LocalTools {
     /// The place's install of `name`, as the ecosystems' environments and launchers say

@@ -3,12 +3,10 @@
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::LazyLock;
 
 use forge_check::builtins::{CheckCtx, ToolRun};
 use forge_core::builtin::{BuiltinCtx, Scope};
 use forge_core::{Finding, Note, NoteKind, Report};
-use regex::Regex;
 
 use crate::Options;
 
@@ -294,28 +292,11 @@ pub fn path_arg(p: &Path) -> String {
     p.to_string_lossy().into_owned()
 }
 
-static ANSI: LazyLock<Regex> = LazyLock::new(|| Regex::new("\x1b\\[[0-9;]*m").expect("regex"));
+pub use forge_core::text::{is_exe, strip_ansi};
 
-pub fn strip_ansi(s: &str) -> String {
-    ANSI.replace_all(s, "").into_owned()
-}
-
-/// The last non-blank line (why a tool could not run).
+/// The last non-blank line, without colours (why a tool could not run).
 pub fn last_line(s: &str) -> String {
-    strip_ansi(s)
-        .lines()
-        .rev()
-        .find(|l| !l.trim().is_empty())
-        .unwrap_or("")
-        .trim()
-        .to_string()
-}
-
-pub fn is_exe(p: &Path) -> bool {
-    use std::os::unix::fs::PermissionsExt;
-    p.metadata()
-        .map(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
-        .unwrap_or(false)
+    forge_core::text::last_line(&strip_ansi(s)).to_string()
 }
 
 /// The directory part of a repository path ("." for a file at the root).
@@ -340,21 +321,7 @@ pub fn nearest_with_role(cx: &Cx<'_>, role: &str, dir: &str) -> Option<String> {
     }
 }
 
-pub fn dir_of(p: &str) -> String {
-    match p.rfind('/') {
-        Some(i) => p[..i].to_string(),
-        None => ".".to_string(),
-    }
-}
-
-/// `dir/name`, or `name` in ".".
-pub fn join(dir: &str, name: &str) -> String {
-    if dir == "." || dir.is_empty() {
-        name.to_string()
-    } else {
-        format!("{dir}/{name}")
-    }
-}
+pub use forge_core::text::{dir as dir_of, join};
 
 /// The words of a pinned tool, then `args`.
 pub fn with(words: &[String], args: Vec<String>) -> Vec<String> {

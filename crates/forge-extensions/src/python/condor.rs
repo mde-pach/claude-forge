@@ -43,7 +43,7 @@ use forge_core::{NoteKind, Report};
 use forge_packs::model::Ecosystem;
 
 use crate::support::data::Run;
-use crate::support::util::{last_line, re};
+use crate::support::util::re;
 
 /// What the agent reads after a finding of code left unused.
 pub const UNUSED_HINT: &str = "use it where the request needs it, otherwise remove it. If it is used dynamically (a framework hook, an entry point), ask the user.";
@@ -288,9 +288,9 @@ fn scan(run: &Run<'_>, data: &CondorData, root: &Path) -> Result<Scan, (NoteKind
             let json_ok = matches!(o.status, 0 | 3) || (o.status == 1 && !unparsed.is_empty());
             if !json_ok {
                 let why = if o.stderr.trim().is_empty() {
-                    last_line(&o.stdout)
+                    forge_core::text::last_line(&o.stdout)
                 } else {
-                    last_line(&o.stderr)
+                    forge_core::text::last_line(&o.stderr)
                 };
                 return Err((
                     NoteKind::ForgeFailure,

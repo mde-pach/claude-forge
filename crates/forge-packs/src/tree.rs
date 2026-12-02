@@ -38,13 +38,7 @@ pub trait Tree {
     }
 }
 
-pub fn join(dir: &str, name: &str) -> String {
-    if dir.is_empty() {
-        name.to_string()
-    } else {
-        format!("{dir}/{name}")
-    }
-}
+pub use forge_core::text::join;
 
 /// The packs of a tree (a pack is a directory with a `pack.yaml`; a sub-pack one inside a pack,
 /// not in a reserved directory), each before its sub-packs, in listing order.
