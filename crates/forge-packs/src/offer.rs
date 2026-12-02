@@ -3,13 +3,15 @@
 //! offers write) is one question: when it applies (`when`), what it proposes (the steps'
 //! `what`, `why`), and what accepting does, in order: file edits in a few generic forms
 //! (`toml`, `json`, `lines`, `yaml_items`, `template`, `tool_config`), commands (`run`, `tool`,
-//! `add`), `delete`, and two named operations for config that is code or spread over several
-//! files (`settings`, `test_runners`). A project's `.forge/offers/<name>.yaml` adds an offer or
-//! replaces a pack's (by id), and `forge.yaml`'s `disable` turns one off.
+//! `add`), `delete`, and the actions a built-in pack's code makes for config that is code or
+//! spread over several files (a step whose key names an action of a pack's `offer_code`:
+//! pytest's `settings`, the JavaScript runners' `test_runners`). A project's
+//! `.forge/offers/<name>.yaml` adds an offer or replaces a pack's (by id), and `forge.yaml`'s
+//! `disable` turns one off.
 //!
 //! Texts are templates: `{files}` (the files the steps with that `what` edit), `{why}` (the
-//! steps' reasons), `{from}` (the pack a `tool_config` template came from), `{settings}`,
-//! `{file}`, `{added}`, `{setup}`, `{module}`.
+//! steps' reasons), `{from}` (the pack a `tool_config` template came from), `{services}`, and
+//! an action's own.
 
 use std::collections::BTreeMap;
 
@@ -18,6 +20,50 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::model::{OneOrMany, Origin};
+
+/// A pack's offer code (pack.yaml `offer_code`, §3.5), by kind, each name → its description:
+/// `actions`, what an offer step whose key is the name makes (the function of that name in the
+/// pack's module of the extensions' crate), and `services`, what knows the services the project's
+/// code depends on (`when.services`, `{services}`, `add.services`).
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct OfferCodeDecl {
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    #[schemars(extend("propertyNames" = {"pattern": "^[a-z][a-z0-9_]*$"}))]
+    pub actions: IndexMap<String, String>,
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    #[schemars(extend("propertyNames" = {"pattern": "^[a-z][a-z0-9-]*$"}))]
+    pub services: IndexMap<String, String>,
+}
+
+impl OfferCodeDecl {
+    pub fn is_empty(&self) -> bool {
+        self.actions.is_empty() && self.services.is_empty()
+    }
+}
+
+/// A built-in pack's offer code, as the build indexed it (`kind`: `actions` or `services`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OfferCode {
+    pub kind: &'static str,
+    pub name: &'static str,
+    pub pack: &'static str,
+    pub description: &'static str,
+}
+
+include!(concat!(env!("OUT_DIR"), "/offer_code.rs"));
+
+/// The built-in packs' offer code.
+pub fn builtin_code() -> &'static [OfferCode] {
+    BUILTIN_OFFER_CODE
+}
+
+/// The offer action called `name`, when a built-in pack declares one.
+pub fn find_action(name: &str) -> Option<&'static OfferCode> {
+    BUILTIN_OFFER_CODE
+        .iter()
+        .find(|c| c.kind == "actions" && c.name == name)
+}
 
 /// When an offer is asked: after Forge's files are written (`setup`, the default, which
 /// `forge status` lists while it is open), or before they are planned (`plan`: what it writes
@@ -157,9 +203,10 @@ pub struct Pins {
 }
 
 /// One step: its condition, exactly one action, and its texts. A step that has nothing to do
-/// (an edit adding nothing) is left out; an offer none of whose steps applies is not made.
+/// (an edit adding nothing) is left out; an offer none of whose steps applies is not made. An
+/// action is one of the generic forms, or a key naming a pack's offer action (its value is the
+/// action's, read by its code).
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
 pub struct OfferStep {
     /// For a later step's `when.after`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -190,10 +237,6 @@ pub struct OfferStep {
     pub delete: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub add: Option<AddDeps>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub settings: Option<SettingsOp>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub test_runners: Option<TestRunnersOp>,
     // ---- texts
     /// What it does, in the question and `forge status` (steps with the same `what` are said
     /// once, `{files}` naming all their files).
@@ -214,6 +257,10 @@ pub struct OfferStep {
     /// A command: what to do when it failed, after its error.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub failed: Option<String>,
+    /// A pack's offer action (`offer_code.actions`) by its name, with its value.
+    #[serde(flatten)]
+    #[schemars(with = "BTreeMap<String, serde_json::Map<String, serde_json::Value>>")]
+    pub action: IndexMap<String, serde_json::Value>,
 }
 
 impl OfferStep {
@@ -230,12 +277,11 @@ impl OfferStep {
             self.tool.is_some(),
             self.delete.is_some(),
             self.add.is_some(),
-            self.settings.is_some(),
-            self.test_runners.is_some(),
         ]
         .into_iter()
         .filter(|b| *b)
         .count()
+            + self.action.len()
     }
 }
 
@@ -392,14 +438,15 @@ impl Package {
     }
 }
 
-/// The Testcontainers modules of the Compose dependency services (§5.3): as extras of the first
-/// package (`extras`), or one package each (`package`, with `{module}`). `rename`: a module's
-/// name here; `skip`: modules without one.
+/// The modules of the services the project's code depends on (§5.3; a service's kind, its
+/// module unless renamed): written into the first package (`extras`, with `{package}` and
+/// `{modules}`, the modules joined by `,`), or one package each (`package`, with `{module}`).
+/// `rename`: a module's name here; `skip`: modules without one.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ServiceModules {
-    #[serde(default, skip_serializing_if = "is_false")]
-    pub extras: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extras: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub package: Option<String>,
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
@@ -408,233 +455,19 @@ pub struct ServiceModules {
     pub skip: Vec<String>,
 }
 
-/// A tool's settings, in the file it reads them from (its adapter's config places, §16.2:
-/// pytest's pytest.ini, .pytest.ini, pyproject.toml, tox.ini, setup.cfg), and the plugins they
-/// need, added with the project's package manager first. How the tool keeps its settings is
-/// `layout`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct SettingsOp {
-    /// The tool whose adapter's config places say where it reads its settings.
-    #[schemars(length(min = 1))]
-    pub tool: String,
-    pub layout: SettingsLayout,
-    /// Pack id → the command adding a dev dependency.
-    pub with: IndexMap<String, Vec<String>>,
-    pub plugins: Vec<SettingsPlugin>,
-    /// Settings the tool has in several forms, each added where the project has it in none.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub strict: Vec<StrictSetting>,
-    /// Rule id → the entry of the list setting it expects.
-    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
-    pub entries: IndexMap<String, String>,
-    /// Why, for an entry added.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub entries_why: Option<String>,
-    /// Dependencies by which the tests connect to this machine (a datastore, a local server).
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub local: Vec<String>,
-    /// `set {settings} in {file}`.
-    pub what: String,
-    /// `pytest's {settings}`.
-    pub added: String,
-}
-
-/// How a tool keeps its settings: `options`, the setting of command-line options (words; a
-/// list in a native TOML table), `list`, a setting that is a list of entries (one per line in
-/// INI), and in a TOML place's table, `legacy`, the sub-table holding INI-style settings (the
-/// options one string, numbers as numbers): without it, or where the project has none, the
-/// table itself is native (the options a list, a number a string). `plugin_off`: how an
-/// option switches a plugin off (`-p` `no:{plugin}`, joined or not).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct SettingsLayout {
-    #[schemars(length(min = 1))]
-    pub options: String,
-    #[schemars(length(min = 1))]
-    pub list: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub legacy: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub plugin_off: Option<PluginOff>,
-    /// Entries of the list that cover every other (pytest's bare `error`).
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub covering: Vec<String>,
-}
-
-/// An option that switches a plugin off: `option` and `value` (`{plugin}`: its name), as two
-/// words or one.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct PluginOff {
-    pub option: String,
-    pub value: String,
-}
-
-/// A plugin, offered where the settings do not turn it off (`plugin_off`), the project has
-/// none of `unless_opts` / `unless_keys` / `unless_deps`, and it is declared or can be added.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct SettingsPlugin {
-    pub package: String,
-    pub plugin: String,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub unless_opts: Vec<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub unless_keys: Vec<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub unless_deps: Vec<String>,
-    /// Options it adds.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub options: Vec<String>,
-    /// More options where the tests connect to this machine (`local`, or a Compose service).
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub local_options: Vec<String>,
-    /// Settings, as integers or booleans.
-    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
-    pub keys: IndexMap<String, serde_json::Value>,
-    /// What a test then fails on.
-    pub why: String,
-}
-
-/// A setting the tool has in several forms (`set`), added as an option or a key where the
-/// project has it in none.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct StrictSetting {
-    pub set: SettingsSet,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub option: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub key: Option<String>,
-    pub why: String,
-}
-
-/// The forms a setting is had in: one of `options`, one of `keys` set to anything, one of `on`
-/// set true.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct SettingsSet {
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub options: Vec<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub keys: Vec<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub on: Vec<String>,
-}
-
-/// Named operation: the JavaScript test runners' configs, edited where they are data or one of
-/// the few shapes of code understood: a setup file loaded before each test file (`network`),
-/// and a random order (`shuffle`).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct TestRunnersOp {
-    pub runners: Vec<TestRunner>,
-    pub network: Network,
-    /// Why, for a random order.
-    pub shuffle_why: String,
-    /// `add {added} to {file}`.
-    pub what: String,
-    /// `create {file} with {added}`.
-    pub what_created: String,
-}
-
-/// The setup file's dependency, added with the project's package manager; not where the project
-/// declares one of `unless`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct Network {
-    pub package: Package,
-    pub with: IndexMap<String, Vec<String>>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub unless: Vec<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub failed: Option<String>,
-    pub why: String,
-}
-
-/// A runner, where `rule` is active: its config (the first of `configs` that exists, else
-/// `otherwise`, which is created when `create`), edited by its editor.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct TestRunner {
-    /// How its config is edited.
-    pub edit: RunnerEdits,
-    pub rule: String,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub configs: Vec<String>,
-    pub otherwise: String,
-    #[serde(default, skip_serializing_if = "is_false")]
-    pub create: bool,
-    /// The setup file: created from the template, named in the config as `as`.
-    pub setup: SetupFile,
-    /// The runner's npm package, and the versions that first read the setup file and the
-    /// random order.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub version: Option<RunnerVersion>,
-    /// What the settings are called, `{setup}` naming the file; `prefix` before both where the
-    /// config is in the manifest.
-    pub texts: RunnerTexts,
-}
-
-/// Where a runner's settings go in its config, by the config's kind: JSON (`.json`: the object
-/// `under` names for the file, else the root), TOML (`.toml`: `table`), else code (the keys go
-/// first in the one object the expression `object` opens, which ends at its `{`; a config the
-/// offer creates is `created`, `{members}` on a line of its own). `setup` is the list key that
-/// loads the setup file, `shuffle` the key (a dotted path in code) turned on for a random
-/// order; a config with a `skip` key gets nothing.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct RunnerEdits {
-    pub setup: String,
-    pub shuffle: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub object: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub created: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub table: Option<String>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub under: BTreeMap<String, String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub skip: Vec<String>,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct SetupFile {
-    pub file: String,
-    pub template: String,
-    #[serde(rename = "as")]
-    pub as_: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct RunnerVersion {
-    pub package: String,
-    pub setup: String,
-    pub shuffle: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct RunnerTexts {
-    pub setup: String,
-    pub shuffle: String,
-    /// Manifest file → the prefix (`package.json: "jest."`).
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub prefix: BTreeMap<String, String>,
-}
-
-/// What loading checks beyond the schema: one action per step, `after` naming earlier steps,
-/// templates as file names beside the offer.
+/// What loading checks beyond the schema: one action per step, an action key naming a pack's
+/// offer action, `after` naming earlier steps, templates as file names beside the offer.
 pub fn validate(o: &Offer) -> Result<(), String> {
     let mut ids: Vec<&str> = Vec::new();
     for (i, s) in o.steps.iter().enumerate() {
+        if let Some(k) = s.action.keys().find(|k| find_action(k).is_none()) {
+            return Err(format!(
+                "invalid offer: /steps/{i}: {k} is neither a step's key nor an action a built-in pack's offer_code declares"
+            ));
+        }
         if s.actions() != 1 {
             return Err(format!(
-                "invalid offer: /steps/{i}: give exactly one action (toml, json, lines, yaml_items, template, tool_config, run, tool, delete, add, settings, test_runners)"
+                "invalid offer: /steps/{i}: give exactly one action (toml, json, lines, yaml_items, template, tool_config, run, tool, delete, add, or a pack's offer action)"
             ));
         }
         if let Some(a) = s
@@ -663,13 +496,10 @@ pub fn validate(o: &Offer) -> Result<(), String> {
             serde_json::from_str::<serde_json::Value>(&j.value)
                 .map_err(|e| format!("invalid offer: /steps/{i}/json/value: {e}"))?;
         }
-        let templates = s.template.iter().map(|t| &t.from).chain(
-            s.test_runners
-                .iter()
-                .flat_map(|t| t.runners.iter().map(|r| &r.setup.template)),
-        );
-        if let Some(t) = templates
-            .into_iter()
+        if let Some(t) = s
+            .template
+            .iter()
+            .map(|t| &t.from)
             .find(|t| t.contains('/') || !t.contains('.'))
         {
             return Err(format!(

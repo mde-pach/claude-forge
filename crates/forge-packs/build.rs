@@ -798,6 +798,83 @@ fn ecosystem_code(packs: &Path, all: &[PathBuf]) {
     fs::write(out.join("ecosystem_code.rs"), src).expect("ecosystem_code.rs");
 }
 
+/// `$OUT_DIR/offer_code.rs`: `BUILTIN_OFFER_CODE`, the offer code the built-in packs declare
+/// (pack.yaml `offer_code: {actions, services}`, by name), and the macros `for_each_offer_action!`
+/// and `for_each_offer_services!` handing a macro of the extensions' crate each one's name, its
+/// function's name and its pack's module path, from which that crate builds its registry: a
+/// declaration without its function does not compile. Checked here: names are unique per kind.
+fn offer_code(packs: &Path, all: &[PathBuf]) {
+    const KINDS: &[(&str, &str)] = &[
+        ("actions", "for_each_offer_action"),
+        ("services", "for_each_offer_services"),
+    ];
+    let mut manifests: Vec<&PathBuf> = all
+        .iter()
+        .filter(|p| p.file_name().is_some_and(|n| n == "pack.yaml"))
+        .collect();
+    manifests.sort();
+    let mut src = String::from("const BUILTIN_OFFER_CODE: &[OfferCode] = &[\n");
+    let mut macros: Vec<String> = vec![String::new(); KINDS.len()];
+    let mut seen: Vec<(String, String)> = Vec::new();
+    for f in manifests {
+        let text = fs::read_to_string(f).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
+        if !text.lines().any(|l| l.starts_with("offer_code:")) {
+            continue;
+        }
+        let pack = f
+            .parent()
+            .expect("dir")
+            .strip_prefix(packs)
+            .expect("below packs/")
+            .to_string_lossy()
+            .replace('\\', "/");
+        let doc = yaml::parse_strict(&text).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
+        let code = doc.value["offer_code"]
+            .as_object()
+            .unwrap_or_else(|| panic!("{}: offer_code is a map", f.display()));
+        for (kind, names) in code {
+            let Some(k) = KINDS.iter().position(|(n, _)| n == kind) else {
+                panic!(
+                    "{}: offer_code has no kind {kind} (kinds: actions, services)",
+                    f.display()
+                );
+            };
+            let names = names.as_object().unwrap_or_else(|| {
+                panic!("{}: offer_code.{kind} is a map by name", f.display())
+            });
+            for (name, description) in names {
+                let key = format!("{kind} {name}");
+                if let Some((_, other)) = seen.iter().find(|(n, _)| *n == key) {
+                    panic!(
+                        "{}: offer code {key} is also pack {other}'s: names are global",
+                        f.display()
+                    );
+                }
+                seen.push((key, pack.clone()));
+                let description = description.as_str().unwrap_or_else(|| {
+                    panic!("{}: offer_code.{kind}.{name}: a description", f.display())
+                });
+                src.push_str(&format!(
+                    "    OfferCode {{ kind: {kind:?}, name: {name:?}, pack: {pack:?}, description: {description:?} }},\n"
+                ));
+                let module = pack.replace('-', "_").replace('/', "::");
+                macros[k].push_str(&format!(
+                    "            ({name:?}, {}, {module}),\n",
+                    name.replace('-', "_")
+                ));
+            }
+        }
+    }
+    src.push_str("];\n");
+    for ((kind, mac), entries) in KINDS.iter().zip(&macros) {
+        src.push_str(&format!(
+            "\n/// Hands `$m` the packs' offer code of kind `{kind}` as `(name, function, pack::module)`.\n#[macro_export]\nmacro_rules! {mac} {{\n    ($m:ident) => {{\n        $m! {{\n{entries}        }}\n    }};\n}}\n"
+        ));
+    }
+    let out = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
+    fs::write(out.join("offer_code.rs"), src).expect("offer_code.rs");
+}
+
 /// `$OUT_DIR/settings.rs`: `BUILTIN_SETTINGS`, the forge.yaml sections the built-in packs
 /// declare (`settings:` in pack.yaml, §5.1): (section, pack, its shape as JSON). A section two
 /// packs declare, or one of forge.yaml's own keys, fails the build.
@@ -860,6 +937,7 @@ fn main() {
     extensions(&packs, &pack_files);
     languages(&packs, &pack_files);
     ecosystem_code(&packs, &pack_files);
+    offer_code(&packs, &pack_files);
     settings(&packs, &pack_files);
     data_files(&packs);
     let inputs = [

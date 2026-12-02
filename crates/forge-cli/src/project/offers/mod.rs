@@ -1,9 +1,9 @@
 //! The setup `forge apply` offers a project (§3.5), as the active packs' offers
 //! (`<pack>/offers/<name>.yaml`, [`forge_packs::offer`]) and the project's own
 //! (`.forge/offers/`), less those `forge.yaml` disables. This is only the engine: it judges
-//! each offer's conditions, makes its steps' edits (generic forms: [`edits`]; the two named
-//! operations, a tool's settings (pytest's) and the JavaScript test runners' configs: [`named`]), shows
-//! them as a diff, asks once (`--yes` accepts), then writes the edits and runs the commands in
+//! each offer's conditions, makes its steps' edits (generic forms: [`edits`]; a pack's offer
+//! actions, pytest's settings and the JavaScript test runners' configs, by their declared names:
+//! [`forge_extensions::offer`]), shows them as a diff, asks once (`--yes` accepts), then writes the edits and runs the commands in
 //! order, a failed command stopping the offer there. Declined, or without a terminal and
 //! without `--yes`, a setup offer is left for `forge status` to report ([`pending`]). The setup
 //! is the person's: the agent is never sent to add it (a change is held only to what it broke,
@@ -11,7 +11,6 @@
 //! turning it off.
 
 use forge_helpers::edits;
-mod named;
 
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -19,6 +18,7 @@ use std::io::IsTerminal;
 use std::path::Path;
 
 use forge_detect::facts::ProjectFacts;
+use forge_extensions::offer::{Service, and};
 use forge_packs::model::Level;
 use forge_packs::offer::{self as def, OfferStage, OfferStep, OfferWhen};
 
@@ -64,7 +64,7 @@ pub struct Offer {
 /// What one step contributes: the `what` texts (each with the files its `{files}` names),
 /// reasons and steps.
 #[derive(Default)]
-pub(super) struct Part {
+struct Part {
     pub what: Vec<(String, Vec<String>)>,
     pub why: Vec<String>,
     pub steps: Vec<Step>,
@@ -225,24 +225,9 @@ fn make(ctx: &Ctx, flags: &Flags, o: Offer) -> Result<bool, Error> {
     Ok(!done.is_empty())
 }
 
-/// A list for the person: `a`, `a and b`, `a, b and c`.
-pub(super) fn and(items: &[String]) -> String {
-    match items {
-        [] => String::new(),
-        [a] => a.clone(),
-        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
-    }
-}
-
-/// A Compose service the code depends on (the docker/compose pack's code reads them), and what
-/// Testcontainers calls it (`postgres`; None: a generic container).
-pub(super) struct Service {
-    pub name: String,
-    pub kind: Option<String>,
-}
 
 /// The repository as the offers read it, each part read once.
-pub(super) struct Env<'a> {
+struct Env<'a> {
     pub ctx: &'a Ctx,
     facts: OnceCell<Option<ProjectFacts>>,
     files: OnceCell<Vec<String>>,
@@ -295,25 +280,10 @@ impl<'a> Env<'a> {
             .unwrap_or_default()
     }
 
-    /// The Compose services the code depends on, less those `forge.yaml` says are not: the
-    /// docker/compose pack's builtin data and code (`compose_services`).
+    /// The services the code depends on: the packs' offer code of kind `services`'s.
     pub fn services(&self) -> &[Service] {
-        use forge_extensions::docker::compose::services::Data;
         self.services.get_or_init(|| {
-            let not: Vec<String> = self
-                .ctx
-                .config
-                .as_ref()
-                .map(forge_extensions::docker::compose::testcontainers::not_dependencies_of)
-                .unwrap_or_default();
-            let data = Data::of(&self.ctx.base).unwrap_or_default();
-            data.dependency_services(&self.ctx.base, &not)
-                .iter()
-                .map(|s| Service {
-                    name: s.name.clone(),
-                    kind: data.service_kind(&s.image).map(str::to_owned),
-                })
-                .collect()
+            forge_extensions::offer::services(&self.ctx.base, self.ctx.config.as_ref())
         })
     }
 
@@ -393,6 +363,70 @@ impl<'a> Env<'a> {
             ..Cond::default()
         };
         dir.holds(&cond, &[At::Root])
+    }
+}
+
+/// The repository as a pack's offer action reads it, for one offer (its templates).
+struct ActionEnv<'a, 'e> {
+    env: &'e Env<'a>,
+    offer: &'e def::Offer,
+}
+
+impl forge_extensions::offer::Env for ActionEnv<'_, '_> {
+    fn base(&self) -> &Path {
+        self.env.base()
+    }
+    fn read(&self, file: &str) -> Option<String> {
+        self.env.read(file)
+    }
+    fn rule_active(&self, id: &str) -> bool {
+        self.env.rule_active(id)
+    }
+    fn declared(&self, ecosystem: &str) -> forge_detect::deps::Deps {
+        self.env.declared(ecosystem)
+    }
+    fn services(&self) -> &[Service] {
+        self.env.services()
+    }
+    fn command(&self, with: &indexmap::IndexMap<String, Vec<String>>) -> Option<Vec<String>> {
+        self.env.command(with)
+    }
+    fn template(&self, name: &str) -> Option<Vec<u8>> {
+        forge_packs::offer_file(self.offer, self.env.base(), name)
+    }
+}
+
+/// A pack's offer action's part as a step's: its edits, its commands run as `add`'s.
+fn action_part(p: forge_extensions::offer::Part) -> Part {
+    use forge_extensions::offer::Edit;
+    let steps = p
+        .edits
+        .into_iter()
+        .map(|e| match e {
+            Edit::Write {
+                file,
+                before,
+                after,
+                added,
+            } => Step::Write {
+                file,
+                before,
+                after,
+                added,
+                done: None,
+            },
+            Edit::Add {
+                command,
+                packages,
+                failed,
+            } => add_step(&command, &packages, failed),
+        })
+        .collect();
+    Part {
+        what: p.what.into_iter().map(|w| (w, Vec::new())).collect(),
+        why: p.why,
+        steps,
+        vars: BTreeMap::new(),
     }
 }
 
@@ -584,13 +618,15 @@ fn step(env: &Env, o: &def::Offer, s: &OfferStep) -> Option<Part> {
         let specs = packages(env, a);
         return Some(add_part(s, &cmd, &specs, s.failed.as_deref()));
     }
-    if let Some(p) = &s.settings {
-        return named::settings(env, s, p);
+    let (name, value) = s.action.first()?;
+    let act = forge_extensions::offer::action(name)?;
+    match act(&ActionEnv { env, offer: o }, s, value) {
+        Ok(part) => part.map(action_part),
+        Err(e) => {
+            eprintln!("forge: offer {}: {name}: {e}", o.id);
+            None
+        }
     }
-    if let Some(t) = &s.test_runners {
-        return named::test_runners(env, o, s, t);
-    }
-    None
 }
 
 /// `lines`, on its file or on each file of a role's.
@@ -671,11 +707,13 @@ fn packages(env: &Env, a: &def::AddDeps) -> Vec<(String, String)> {
         .collect::<BTreeSet<_>>()
         .into_iter()
         .collect();
-    if m.extras
+    if let Some(t) = &m.extras
         && !modules.is_empty()
         && let Some(first) = out.first_mut()
     {
-        let with = format!("{}[{}]", first.0, modules.join(","));
+        let with = t
+            .replace("{package}", &first.0)
+            .replace("{modules}", &modules.join(","));
         *first = (with.clone(), with);
     }
     if let Some(t) = &m.package {
@@ -691,27 +729,31 @@ fn packages(env: &Env, a: &def::AddDeps) -> Vec<(String, String)> {
 
 /// Dependencies added with the package manager's command: `add <names> with `<command>``,
 /// done `<names> added`.
-pub(super) fn add_part(
+fn add_part(
     s: &OfferStep,
     cmd: &[String],
     packages: &[(String, String)],
     failed: Option<&str>,
 ) -> Part {
     let names: Vec<String> = packages.iter().map(|(n, _)| n.clone()).collect();
-    let list = and(&names);
-    let mut argv = cmd.to_vec();
-    argv.extend(packages.iter().map(|(_, spec)| spec.clone()));
-    let done = format!("{list} added");
-    let failed = failed.map(str::to_owned);
     Part {
-        what: vec![(format!("add {list} with `{}`", cmd.join(" ")), Vec::new())],
+        what: vec![(forge_extensions::offer::add_what(&names, cmd), Vec::new())],
         why: s.why.iter().cloned().collect(),
-        steps: vec![Step::Run(Box::new(move |dir| match command(&argv, dir) {
-            Ok(()) => Ran::Done(done.clone()),
-            Err(e) => Ran::Failed(with_failed(e, failed.as_deref())),
-        }))],
+        steps: vec![add_step(cmd, packages, failed.map(str::to_owned))],
         vars: BTreeMap::new(),
     }
+}
+
+/// The command adding the packages; done `<names> added`.
+fn add_step(cmd: &[String], packages: &[(String, String)], failed: Option<String>) -> Step {
+    let names: Vec<String> = packages.iter().map(|(n, _)| n.clone()).collect();
+    let mut argv = cmd.to_vec();
+    argv.extend(packages.iter().map(|(_, spec)| spec.clone()));
+    let done = format!("{} added", and(&names));
+    Step::Run(Box::new(move |dir| match command(&argv, dir) {
+        Ok(()) => Ran::Done(done.clone()),
+        Err(e) => Ran::Failed(with_failed(e, failed.as_deref())),
+    }))
 }
 
 fn with_failed(e: String, failed: Option<&str>) -> String {

@@ -17,6 +17,6 @@ steps:
         python/pdm: [pdm, add, -dG, dev]
         python/pipenv: [pipenv, install, --dev]
       services:
-        extras: true
+        extras: "{package}[{modules}]"
         rename: {mariadb: mysql}
     why: the tests then start {services} themselves, in a throwaway container, instead of needing one already running

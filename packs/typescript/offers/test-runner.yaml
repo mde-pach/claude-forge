@@ -12,6 +12,8 @@ order: 40
 why: a test then fails when it {why}
 steps:
   - test_runners:
+      # the ecosystem the runners and the setup file's package are packages of
+      ecosystem: npm
       network:
         package: {name: nock, spec: "nock@^14"}
         with:

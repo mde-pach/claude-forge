@@ -21,6 +21,7 @@
 pub mod docker;
 pub mod docs;
 pub mod kubernetes;
+pub mod offer;
 pub mod openapi;
 pub mod python;
 pub mod supply_chain;

@@ -432,6 +432,10 @@ pub struct Pack {
     /// The forge.yaml sections it declares (§5.1), by name: each one's shape.
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub settings: IndexMap<String, crate::settings::Setting>,
+    /// The offers' code it ships (§3.5): actions an offer step names, and what knows the
+    /// services the project's code depends on. Built-in packs only.
+    #[serde(default, skip_serializing_if = "crate::offer::OfferCodeDecl::is_empty")]
+    pub offer_code: crate::offer::OfferCodeDecl,
     // ---- added by the loader (never in pack.yaml: the schema leaves them out)
     /// The pack's directory: below the built-in packs root, or relative to the repository.
     #[serde(default)]

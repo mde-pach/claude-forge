@@ -25,6 +25,11 @@ settings:
             type: array
             items: {type: string, minLength: 1}
             description: "Compose services that run from an image but that no test depends on (a mock server\nthe developers browse, a log shipper): not third-party services to start with\nTestcontainers."
+# The offers' code (§3.5): the services the code depends on, the third-party services the root's
+# Compose files run (when.services, {services}, add.services).
+offer_code:
+  services:
+    compose-services: "the root's Compose services that run a third-party image the code depends on (builtin data compose_services), less forge.yaml's docker.compose.not-dependencies, each with its Testcontainers module"
 extensions:
   - name: testcontainers_advice
     description: "Where compose runs third-party services, each language's tests use Testcontainers (compose services read; images and languages: builtin data compose_services)."

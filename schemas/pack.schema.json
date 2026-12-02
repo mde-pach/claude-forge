@@ -54,6 +54,10 @@
         "$ref": "#/$defs/Setting"
       },
       "description": "The forge.yaml sections it declares (§5.1), by name: each one's shape."
+    },
+    "offer_code": {
+      "$ref": "#/$defs/OfferCodeDecl",
+      "description": "The offers' code it ships (§3.5): actions an offer step names, and what knows the\nservices the project's code depends on. Built-in packs only."
     }
   },
   "required": [
@@ -398,6 +402,31 @@
         "boolean",
         "integer"
       ]
+    },
+    "OfferCodeDecl": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "actions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]*$"
+          }
+        },
+        "services": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9-]*$"
+          }
+        }
+      },
+      "description": "A pack's offer code (pack.yaml `offer_code`, §3.5), by kind, each name → its description:\n`actions`, what an offer step whose key is the name makes (the function of that name in the\npack's module of the extensions' crate), and `services`, what knows the services the project's\ncode depends on (`when.services`, `{services}`, `add.services`)."
     }
   }
 }

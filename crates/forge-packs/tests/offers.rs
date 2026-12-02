@@ -48,32 +48,14 @@ fn the_builtin_offers_load() {
             .when
             .iter()
             .chain(o.steps.iter().filter_map(|s| s.when.as_ref()))
-            .flat_map(|w| &w.rules)
-            .chain(
-                o.steps
-                    .iter()
-                    .filter_map(|s| s.settings.as_ref())
-                    .flat_map(|p| p.entries.keys()),
-            )
-            .chain(
-                o.steps
-                    .iter()
-                    .filter_map(|s| s.test_runners.as_ref())
-                    .flat_map(|t| t.runners.iter().map(|r| &r.rule)),
-            );
+            .flat_map(|w| &w.rules);
         for r in named {
             assert!(rules.contains(&r.as_str()), "{}: unknown rule {r}", o.id);
         }
         let templates = o
             .steps
             .iter()
-            .filter_map(|s| s.template.as_ref().map(|t| t.from.clone()))
-            .chain(
-                o.steps
-                    .iter()
-                    .filter_map(|s| s.test_runners.as_ref())
-                    .flat_map(|t| t.runners.iter().map(|r| r.setup.template.clone())),
-            );
+            .filter_map(|s| s.template.as_ref().map(|t| t.from.clone()));
         for t in templates {
             assert!(
                 forge_packs::offer_file(o, tmp.path(), &t).is_some(),
@@ -104,7 +86,8 @@ fn the_vocabulary_is_checked() {
             "  - template: {file: a.txt, from: ../a.txt}\n",
             "is a file name beside the offer",
         ),
-        ("  - frobnicate: true\n", "invalid offer"),
+        ("  - frobnicate: {a: 1}\n", "nor an action a built-in pack's offer_code declares"),
+        ("  - settings: true\n", "/steps/0/settings true is not of type \"object\""),
         (
             "  - json: {file: package.json, key: a, value: \"{not json\"}\n",
             "/steps/0/json/value",

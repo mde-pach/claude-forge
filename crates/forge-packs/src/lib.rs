@@ -390,6 +390,13 @@ fn check_extensions(set: &PackSet) -> Result<(), LoadError> {
                 message: "invalid pack: extensions are declared by built-in packs only (their code ships with Forge, §6.4)".into(),
             });
         }
+        if p.source == PackSource::Local && !p.offer_code.is_empty() {
+            return Err(LoadError {
+                file: pack_file_shown(p),
+                kind: ErrorKind::Schema,
+                message: "invalid pack: offer_code is declared by built-in packs only (its code ships with Forge, §3.5)".into(),
+            });
+        }
     }
     let rules = set
         .packs

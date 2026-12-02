@@ -203,6 +203,87 @@ pub fn yaml_items(text: &str, list: &str, key: &str, block: &str) -> Option<Stri
         .then_some(out)
 }
 
+/// The lines of an INI file's section: (its header line, its end line exclusive).
+pub fn ini_section(text: &str, section: &str) -> Option<(usize, usize)> {
+    let lines: Vec<&str> = text.lines().collect();
+    let head = lines
+        .iter()
+        .position(|l| l.trim() == format!("[{section}]"))?;
+    let end = lines[head + 1..]
+        .iter()
+        .position(|l| l.trim_start().starts_with('['))
+        .map_or(lines.len(), |i| head + 1 + i);
+    Some((head, end))
+}
+
+/// Each key of an INI section: (key, first line, last line of its value).
+pub fn ini_keys(lines: &[&str], head: usize, end: usize) -> Vec<(String, usize, usize)> {
+    let key = regex::Regex::new(r"^([A-Za-z0-9_.-]+)\s*[=:]").expect("regex");
+    let mut out: Vec<(String, usize, usize)> = Vec::new();
+    for (i, l) in lines.iter().enumerate().take(end).skip(head + 1) {
+        if let Some(c) = key.captures(l) {
+            out.push((c[1].to_string(), i, i));
+        } else if (l.starts_with(' ') || l.starts_with('\t'))
+            && !l.trim().is_empty()
+            && let Some(last) = out.last_mut()
+            && last.2 + 1 == i
+        {
+            last.2 = i;
+        }
+    }
+    out
+}
+
+/// The value of an INI key whose lines are `first..=last`: the text after `=` or `:`, then its
+/// continuation lines, trimmed, one per line.
+pub fn ini_value(lines: &[&str], first: usize, last: usize) -> String {
+    let head = lines[first]
+        .split_once(['=', ':'])
+        .map_or("", |(_, v)| v)
+        .trim();
+    let mut parts = vec![head.to_string()];
+    parts.extend(lines[first + 1..=last].iter().map(|l| l.trim().to_string()));
+    parts.retain(|p| !p.is_empty());
+    parts.join("\n")
+}
+
+
+/// `t` with `items` inserted as the first members of the object or array whose opening bracket
+/// ends at `at`: on lines of their own, indented as the next line, when the members are on lines
+/// of their own; inline otherwise. `sep` follows each one but the last of an empty object
+/// (`","`; JSON's last member takes none).
+pub fn insert_members(t: &str, at: usize, items: &[String], sep: &str) -> String {
+    let rest = &t[at..];
+    let spaces = rest.len() - rest.trim_start_matches([' ', '\t']).len();
+    let next = &rest[spaces..];
+    let empty = next.starts_with(['}', ']']);
+    let (insert, skip) = if empty {
+        (format!(" {} ", items.join(", ")), spaces)
+    } else if next.starts_with('\n') || next.starts_with("\r\n") {
+        let line = next.trim_start_matches(['\r', '\n']);
+        let mut indent: String = line
+            .chars()
+            .take_while(|c| *c == ' ' || *c == '\t')
+            .collect();
+        if line.trim_start().starts_with(['}', ']']) {
+            indent.push_str("  ");
+            let last = items.len() - 1;
+            let text: String = items
+                .iter()
+                .enumerate()
+                .map(|(i, x)| format!("\n{indent}{x}{}", if i < last { "," } else { sep }))
+                .collect();
+            (text, 0)
+        } else {
+            let text: String = items.iter().map(|i| format!("\n{indent}{i},")).collect();
+            (text, 0)
+        }
+    } else {
+        (format!(" {},", items.join(", ")), 0)
+    };
+    format!("{}{insert}{}", &t[..at], &t[at + skip..])
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

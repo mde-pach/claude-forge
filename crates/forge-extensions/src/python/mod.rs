@@ -10,6 +10,7 @@ mod env_fields;
 pub mod import_linter;
 pub mod library;
 pub mod pip;
+pub mod pytest;
 pub mod sqlalchemy;
 
 pub use condor::{Hit, counted_hits, in_class_body, parse_json, unparsed};
