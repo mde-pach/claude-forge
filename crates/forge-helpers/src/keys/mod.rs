@@ -682,6 +682,10 @@ fn entries(a: &KeyAssertion, v: Option<&Value>) -> Vec<Entry> {
             })
             .collect();
     }
+    // a value the allowlist holds is not an entry the comparisons count
+    if let Some(r) = a.allowed.as_deref().and_then(re) {
+        raw.retain(|(s, _)| !r.is_match(s));
+    }
     let mut out: Vec<Entry> = Vec::new();
     for (s, v) in raw {
         let s = if a.ignore_space {

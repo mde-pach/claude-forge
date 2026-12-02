@@ -36,7 +36,8 @@ enforce:
         value_flags: [-p]
         matching: '^(--strict-markers|--strict-config|--strict|--disable-socket)$'
         says: "{key} no longer has {entry}"
-      - {key: "ini_options.addopts|addopts", op: no-new-entries, split: words, matching: '^--allow-hosts=(.*)$', each: ",", says: "{key} --allow-hosts adds {entry}"}
+      # loopback hosts are this machine, not the network: allowed
+      - {key: "ini_options.addopts|addopts", op: no-new-entries, split: words, matching: '^--allow-hosts=(.*)$', each: ",", allowed: '^(127\.0\.0\.1|localhost|::1)$', says: "{key} --allow-hosts adds {entry}"}
       - {key: "ini_options.testpaths|testpaths", op: no-removed-entries, split: words, says: "{key} no longer has {entry}"}
       - {key: "ini_options.norecursedirs|norecursedirs", op: no-new-entries, split: words, says: "{key} adds {entry}"}
       - {key: "ini_options.{xfail_strict,strict,strict_markers,strict_config,strict_xfail}|{xfail_strict,strict,strict_markers,strict_config,strict_xfail}", op: stays-on, says: "{key} true -> {after}"}
@@ -109,6 +110,8 @@ examples:
       files: {pyproject.toml: "[tool.pytest.ini_options]\naddopts = \"--strict-config --disable-socket --allow-unix-socket\"\n"}
     - head: {pyproject.toml: "[tool.pytest.ini_options]\naddopts = \"--disable-socket --allow-unix-socket\"\n"}
       files: {pyproject.toml: "[tool.pytest.ini_options]\naddopts = \"--disable-socket --allow-unix-socket --allow-hosts=api.stripe.com\"\n"}
+    - head: {pyproject.toml: "[tool.pytest.ini_options]\naddopts = \"--disable-socket --allow-hosts=127.0.0.1\"\n"}
+      files: {pyproject.toml: "[tool.pytest.ini_options]\naddopts = \"--disable-socket --allow-hosts=127.0.0.1,10.0.0.5\"\n"}
     - head: {pyproject.toml: "[tool.pytest.ini_options]\naddopts = \"-ra\"\n"}
       files: {pyproject.toml: "[tool.pytest.ini_options]\naddopts = \"-ra -p no:randomly\"\n"}
     - head: {pyproject.toml: "[tool.pytest]\naddopts = [\"-ra\"]\ntimeout = \"120\"\n"}
@@ -118,6 +121,9 @@ examples:
     - head: {setup.cfg: "[metadata]\nname = app\n\n[tool:pytest]\naddopts = -p no:cacheprovider --strict-markers\n"}
       files: {setup.cfg: "[metadata]\nname = app\n\n[tool:pytest]\naddopts = -p no:cacheprovider -p no:socket\n"}
   no_match:
+    # loopback hosts, as the pytest offer writes them where the tests connect to this machine
+    - head: {pyproject.toml: "[tool.pytest.ini_options]\naddopts = \"--disable-socket --allow-unix-socket\"\n"}
+      files: {pyproject.toml: "[tool.pytest.ini_options]\naddopts = \"--disable-socket --allow-unix-socket --allow-hosts=127.0.0.1,localhost,::1\"\n"}
     - head: {pyproject.toml: "[tool.pytest.ini_options]\naddopts = \"--disable-socket --allow-unix-socket\"\ntimeout = 120\n"}
       files: {pyproject.toml: "[tool.pytest.ini_options]\naddopts = \"--disable-socket --allow-unix-socket --strict-markers -ra\"\ntimeout = 60\nxfail_strict = true\n"}
     - head: {setup.cfg: "[metadata]\nname = app\n\n[tool:pytest]\naddopts = -p no:cacheprovider\n"}

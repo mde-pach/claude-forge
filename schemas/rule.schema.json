@@ -1530,7 +1530,7 @@
         },
         "allowed": {
           "type": "string",
-          "description": "in-set: an entry whose value matches this regular expression holds.",
+          "description": "in-set: an entry whose value matches this regular expression holds. The entries\ncomparisons (`no-new-entries`, `no-removed-entries`): an entry it matches (after\n`matching` and `each`) is not counted, a value allowlist (pytest's `--allow-hosts`\nloopback hosts).",
           "minLength": 1
         }
       },

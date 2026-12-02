@@ -419,7 +419,10 @@ pub struct KeyAssertion {
     /// in-set: the names the entries at `key` (a path ending in a wildcard) are held to.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub set: Option<KeySet>,
-    /// in-set: an entry whose value matches this regular expression holds.
+    /// in-set: an entry whose value matches this regular expression holds. The entries
+    /// comparisons (`no-new-entries`, `no-removed-entries`): an entry it matches (after
+    /// `matching` and `each`) is not counted, a value allowlist (pytest's `--allow-hosts`
+    /// loopback hosts).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1))]
     pub allowed: Option<String>,
