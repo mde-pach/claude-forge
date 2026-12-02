@@ -31,11 +31,13 @@ pub mod cache;
 pub mod cli;
 pub mod ecosystem;
 mod error;
+pub mod extension;
 pub mod files;
 pub mod glob;
 pub mod keys;
 pub mod lint;
 pub mod loader;
+mod machinery;
 pub mod model;
 pub mod offer;
 pub mod permission;
@@ -320,6 +322,7 @@ pub fn load(repo: Option<&Path>, opts: Options) -> Result<PackSet, LoadError> {
     };
     let Some(repo) = repo else {
         check_audited(&set, &adapter::Adapters::builtin())?;
+        check_extensions(&set)?;
         set.findings.extend(set_lints(&set));
         return Ok(set);
     };
@@ -360,8 +363,40 @@ pub fn load(repo: Option<&Path>, opts: Options) -> Result<PackSet, LoadError> {
     set.findings.extend(local.findings);
     set.cache.local = Some(local_outcome);
     check_audited(&set, &adapters)?;
+    check_extensions(&set)?;
     set.findings.extend(set_lints(&set));
     Ok(set)
+}
+
+/// Extensions (§6.4): only a built-in pack declares them (their code ships with Forge), and a
+/// rule calls only the builtins the engine has and the extensions of the packs active wherever
+/// its own is.
+fn check_extensions(set: &PackSet) -> Result<(), LoadError> {
+    for p in set.packs.values() {
+        if p.source == PackSource::Local && !p.extensions.is_empty() {
+            return Err(LoadError {
+                file: pack_file_shown(p),
+                kind: ErrorKind::Schema,
+                message: "invalid pack: extensions are declared by built-in packs only (their code ships with Forge, §6.4)".into(),
+            });
+        }
+    }
+    let rules = set
+        .packs
+        .values()
+        .flat_map(|p| p.rules.iter().map(move |r| (r, p.source)))
+        .chain(set.local_rules.iter().map(|r| (r, PackSource::Local)));
+    for (rule, source) in rules {
+        extension::check_rule(rule, &set.packs, source).map_err(|message| LoadError {
+            file: match source {
+                PackSource::Builtin => format!("{BUILTIN_PLACE_SHOWN}{}", rule.file),
+                PackSource::Local => rule.file.clone(),
+            },
+            kind: ErrorKind::Rule,
+            message,
+        })?;
+    }
+    Ok(())
 }
 
 /// The local packs', rules' and capabilities' facts name facts the repository's ecosystem data

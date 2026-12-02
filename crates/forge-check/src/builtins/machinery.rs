@@ -1,5 +1,5 @@
 //! The checker's machinery: running tools (`forge_do`, `forge_exec_tool`, the pinned ones),
-//! advice once per turn (`forge_once`, `forge_advise`), engine helpers, file roles,
+//! advice once per turn (`forge_once`, `forge_advise`), file roles,
 //! and the small readers commands use (`forge_toml_get`, `forge_pkg_deps`, `forge_fact`…).
 
 use std::io::Write;
@@ -19,7 +19,6 @@ pub(super) fn register(r: &mut Registry) {
     r.register_raw("do", forge_do);
     r.register_raw("exec_tool", exec_tool);
     r.register_raw("pinned", pinned);
-    r.register_raw("helper", helper);
     r.register_raw("accept_hint", accept_hint);
     r.register_raw("once", once);
     r.register_raw("advise", advise);
@@ -184,24 +183,6 @@ fn pinned(inv: &Invocation<'_>, _out: &mut dyn Write, _err: &mut dyn Write) -> i
     run_pinned(inv, tool, &inv.args[1..])
 }
 
-/// `forge_helper <runtime> <script> [args…]`: an engine helper (a Rust port of
-/// `.forge/helpers/<script>`; the runtime is no longer needed).
-fn helper(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Write) -> i32 {
-    let Some(script) = inv.args.get(1) else {
-        return 2;
-    };
-    let Some(h) = inv.registry.helper(script) else {
-        inv.note(
-            NoteKind::NotEnforced,
-            format!("not enforced: the engine helper {script} is not available yet in this Forge"),
-        );
-        return 0;
-    };
-    // the script's name first: it picks the Python or the JavaScript half of a helper
-    let report = h.run(&inv.ctx, &inv.args[1..]);
-    finish(inv, report, out)
-}
-
 /// `forge_accept_hint`: after a finding the user may accept ("… || forge_accept_hint").
 fn accept_hint(_inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Write) -> i32 {
     let _ = writeln!(out, "{ACCEPT_HINT}");
@@ -214,7 +195,7 @@ fn run_words(inv: &Invocation<'_>, words: &[String]) -> (i32, String) {
         return (0, String::new());
     };
     if let Some(name) = first.strip_prefix("forge_")
-        && (inv.registry.has(name) || crate::shell::BUILTIN_NAMES.contains(&name))
+        && (inv.registry.has(name) || crate::shell::builtin_names().any(|n| n == name))
     {
         let sub = inv.with_args(words[1..].to_vec());
         let mut out = Vec::new();

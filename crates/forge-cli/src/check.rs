@@ -48,42 +48,22 @@ pub struct InternalArgs {
     args: Vec<String>,
 }
 
-/// How the helpers that ask package registries behave: answers cached in Forge's cache.
-fn helper_options() -> forge_helpers::Options {
-    forge_helpers::Options {
-        cache_dir: forge_home::Home::from_env()
-            .ok()
-            .map(|h| h.cache_root().join("registry")),
-        ..forge_helpers::Options::default()
-    }
-}
-
-/// The builtins `forge internal` runs: the checker's machinery, the helpers (forge-helpers:
-/// `forge_helper <runtime> <file>`, `forge_ratchet <runtime> <file>`), and the domain
-/// builtins (forge-builtins-data, -infra, -code), whose tools are `tools` through the checker's
-/// adapters. A crate of builtins is one line here.
+/// The builtins `forge internal` runs: the checker's machinery and the packs' extensions
+/// (forge-extensions, §6.4), whose tools are `tools` through the checker's adapters and whose
+/// registry answers are cached in Forge's cache.
 pub fn default_registry(tools: Arc<dyn ToolResolver>) -> Registry {
     let mut r = Registry::new();
-    for b in forge_helpers::builtins(&helper_options()) {
-        r.register_helper(b);
-    }
     let tools: Arc<dyn BuiltinTools> = Arc::new(AdapterTools::new(tools, forge_tools::lock_pins()));
-    let data = forge_builtins_data::Options {
-        tools: tools.clone(),
-        ..forge_builtins_data::Options::default()
+    let home = forge_home::Home::from_env().ok();
+    let opts = forge_extensions::Options {
+        cache_dir: home.as_ref().map(|h| h.cache_root().join("infra")),
+        registries: forge_extensions::Registries {
+            cache_dir: home.as_ref().map(|h| h.cache_root().join("registry")),
+            ..forge_extensions::Registries::default()
+        },
+        ..forge_extensions::Options::new(tools)
     };
-    let infra = forge_builtins_infra::Options {
-        tools: tools.clone(),
-        cache_dir: forge_home::Home::from_env()
-            .ok()
-            .map(|h| h.cache_root().join("infra")),
-    };
-    let code = forge_builtins_code::Options { tools };
-    for b in forge_builtins_data::builtins(data)
-        .into_iter()
-        .chain(forge_builtins_infra::builtins(&infra))
-        .chain(forge_builtins_code::builtins(&code))
-    {
+    for b in forge_extensions::builtins(opts) {
         r.register_check(b);
     }
     r
@@ -452,17 +432,13 @@ mod tests {
             .collect();
         assert!(missing.is_empty(), "unregistered builtins: {missing:?}");
         // a check command reaches a builtin through the preamble's shell functions
+        let names: Vec<&str> = forge_check::shell::builtin_names().collect();
         let undefined: Vec<&String> = used
             .iter()
-            .filter(|n| {
-                !forge_check::shell::BUILTIN_NAMES.contains(&n.trim_start_matches("forge_"))
-            })
+            .filter(|n| !names.contains(&n.trim_start_matches("forge_")))
             .collect();
         assert!(undefined.is_empty(), "no shell function for: {undefined:?}");
-        let dead: Vec<&&str> = forge_check::shell::BUILTIN_NAMES
-            .iter()
-            .filter(|n| !registry.has(n))
-            .collect();
+        let dead: Vec<&&str> = names.iter().filter(|n| !registry.has(n)).collect();
         assert!(
             dead.is_empty(),
             "shell functions no builtin answers: {dead:?}"

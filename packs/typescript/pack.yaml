@@ -13,3 +13,10 @@ context:
       `!` non-null assertions and `as unknown as T` are not used: narrow with a check, or parse with a schema.
   - text: |
       Type-only imports and re-exports use `import type` / `export type`. `JSON.parse` and `res.json()` results stay `unknown` until a schema validates them; literals take `satisfies T` or an annotation, not `as T`.
+extensions:
+  - name: snapshot_stale
+    description: "Output code changed while the snapshot tests importing it did not (Vitest and Jest snapshots)."
+    rules: [typescript/jest/snapshot-stale, typescript/vitest/snapshot-stale]
+  - name: env_example_ts
+    description: "A Zod env schema's keys in a changed file are in the .env template next to it."
+    rules: [typescript/env-example]

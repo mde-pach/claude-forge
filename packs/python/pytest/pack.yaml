@@ -3,3 +3,7 @@ description: pytest runs and test integrity.
 level: project
 detect:
   deps_any: [{ecosystem: pypi, name: pytest}]
+extensions:
+  - name: related_py_tests
+    description: "The test files of a change: the changed ones, tests/**/test_<module>.py of the changed modules, those edited during the turn."
+    rules: [python/pytest/run]

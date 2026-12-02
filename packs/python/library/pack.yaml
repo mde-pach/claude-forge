@@ -14,3 +14,7 @@ context:
       `pyproject.toml`: `license` is an SPDX string with `license-files` (PEP 639; the build backend must support it: setuptools >= 77, hatchling >= 1.27, flit-core >= 3.12, pdm-backend >= 2.4, uv_build) and there are no `License ::` classifiers; `requires-python` has no upper bound.
   - text: |
       Library code never configures logging (`logging.basicConfig()`, handlers on the root logger); it logs through `logging.getLogger(__name__)`.
+extensions:
+  - name: public_api_py
+    description: "Names that leave a module's __all__ stay importable with a deprecation warning (read from the syntax tree)."
+    rules: [python/library/deprecation-shim]

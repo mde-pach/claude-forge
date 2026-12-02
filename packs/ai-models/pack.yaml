@@ -18,3 +18,7 @@ detect:
     - {ecosystem: npm, name: "@langchain/openai"}
     - {ecosystem: pypi, name: ollama}
     - {ecosystem: npm, name: ollama}
+extensions:
+  - name: model_ids
+    description: "Deprecated and unknown Claude model ids on the change's lines (the table: models.tsv)."
+    rules: [ai-models/deprecated-model-ids]

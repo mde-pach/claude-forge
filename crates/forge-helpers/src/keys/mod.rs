@@ -1271,7 +1271,7 @@ fn satisfies(
         let range = text(&r.value);
         if version
             .as_deref()
-            .is_some_and(|v| crate::new_deps::satisfies(v, &range))
+            .is_some_and(|v| crate::util::satisfies(v, &range))
         {
             continue;
         }

@@ -485,6 +485,17 @@ pub fn now_secs() -> f64 {
         .map_or(0.0, |d| d.as_secs_f64())
 }
 
+/// `Bun.semver.satisfies`: npm's semver ranges.
+pub fn satisfies(version: &str, range: &str) -> bool {
+    match (
+        nodejs_semver::Version::parse(version),
+        nodejs_semver::Range::parse(range),
+    ) {
+        (Ok(v), Ok(r)) => r.satisfies(&v),
+        _ => false,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

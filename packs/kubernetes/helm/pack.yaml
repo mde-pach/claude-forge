@@ -3,3 +3,8 @@ description: Helm charts, linted and rendered.
 level: project
 detect:
   files_any: ["**/Chart.yaml"]
+extensions:
+  - name: helm
+    description: "helm lint --strict on each changed chart, and helm template validated by kubeconform's validate."
+    tools: [helm, kubeconform]
+    rules: [kubernetes/helm/lint]

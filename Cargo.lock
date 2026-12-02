@@ -575,57 +575,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
 
 [[package]]
-name = "forge-builtins-code"
-version = "0.6.0-dev"
-dependencies = [
- "ast-grep-core",
- "ast-grep-language",
- "forge-check",
- "forge-core",
- "forge-home",
- "forge-packs",
- "forge-tools",
- "regex",
- "serde",
- "serde_json",
- "tempfile",
- "toml",
-]
-
-[[package]]
-name = "forge-builtins-data"
-version = "0.6.0-dev"
-dependencies = [
- "forge-check",
- "forge-core",
- "forge-detect",
- "forge-packs",
- "forge-tools",
- "regex",
- "serde",
- "serde_json",
- "tempfile",
- "toml",
- "toml_edit",
-]
-
-[[package]]
-name = "forge-builtins-infra"
-version = "0.6.0-dev"
-dependencies = [
- "forge-check",
- "forge-core",
- "forge-detect",
- "forge-home",
- "forge-packs",
- "forge-tools",
- "regex",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
 name = "forge-capabilities"
 version = "0.6.0-dev"
 dependencies = [
@@ -672,14 +621,12 @@ name = "forge-cli"
 version = "0.6.0-dev"
 dependencies = [
  "clap",
- "forge-builtins-code",
- "forge-builtins-data",
- "forge-builtins-infra",
  "forge-capabilities",
  "forge-check",
  "forge-core",
  "forge-detect",
  "forge-engine",
+ "forge-extensions",
  "forge-guard",
  "forge-helpers",
  "forge-home",
@@ -739,6 +686,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "forge-extensions"
+version = "0.6.0-dev"
+dependencies = [
+ "ast-grep-core",
+ "ast-grep-language",
+ "forge-check",
+ "forge-core",
+ "forge-detect",
+ "forge-helpers",
+ "forge-home",
+ "forge-packs",
+ "forge-tools",
+ "nodejs-semver",
+ "regex",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "toml",
+ "ureq",
+]
+
+[[package]]
 name = "forge-guard"
 version = "0.6.0-dev"
 dependencies = [
@@ -757,8 +726,6 @@ dependencies = [
 name = "forge-helpers"
 version = "0.6.0-dev"
 dependencies = [
- "ast-grep-core",
- "ast-grep-language",
  "forge-core",
  "forge-packs",
  "globset",
@@ -770,7 +737,7 @@ dependencies = [
  "serde_json",
  "tempfile",
  "toml",
- "ureq",
+ "toml_edit",
 ]
 
 [[package]]

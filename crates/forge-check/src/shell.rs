@@ -15,59 +15,13 @@ use std::time::{Duration, Instant};
 
 use wait_timeout::ChildExt;
 
-/// Every builtin the packs' check commands call (`grep -rhoE "forge_[a-z_]+" packs | sort -u`),
-/// and the ones the engine itself provides to commands.
-pub const BUILTIN_NAMES: &[&str] = &[
-    "accept_hint",
-    "advise",
-    "alembic_fk_index",
-    "condor",
-    "depcruise",
-    "do",
-    "docker_copy_order",
-    "docker_locked",
-    "docker_nonroot",
-    "docker_secrets",
-    "docs_mentions",
-    "env_example",
-    "exec_tool",
-    "fact",
-    "files",
-    "helm",
-    "helper",
-    "import_linter",
-    "jscpd",
-    "knip",
-    "keys",
-    "kube_manifests",
-    "large_files",
-    "lock",
-    "model_ids",
-    "models_registered",
-    "new_files",
-    "once",
-    "openapi_specs",
-    "osv",
-    "pinned",
-    "pinned_requirements",
-    "pkg_deps",
-    "prisma_drops",
-    "related_py_tests",
-    "role",
-    "role_files",
-    "scope_files",
-    "snapshot_stale",
-    "squawk_alembic",
-    "state_file",
-    "stub_sync",
-    "test_edits",
-    "testcontainers_advice",
-    "tflint",
-    "toml_get",
-    "trivy_config",
-];
+/// Every builtin a check command can call: the engine's machinery
+/// ([`forge_packs::extension::MACHINERY`]) and the extensions the built-in packs declare (§6.4).
+pub fn builtin_names() -> impl Iterator<Item = &'static str> {
+    forge_packs::extension::all_names()
+}
 
-/// Forge's one release cooldown (3 days, in seconds), which commands pass to helpers.
+/// Forge's one release cooldown (3 days, in seconds), which commands pass to extensions (`forge_new_deps`).
 pub const COOLDOWN_SECONDS: u64 = 259_200;
 
 fn sh_quote(s: &str) -> String {
@@ -80,7 +34,7 @@ fn sh_quote(s: &str) -> String {
 /// other tools (on `PATH`) run as they are, or through `forge_do`.
 pub fn preamble(rule: &str, tools: &[String], adapters: &forge_packs::adapter::Adapters) -> String {
     let mut out = String::from("IFS='\n'\nset -f\n");
-    for n in BUILTIN_NAMES {
+    for n in builtin_names() {
         out.push_str(&format!(
             "forge_{n}() {{ \"$FORGE_EXE\" internal {n} \"$@\"; }}\n"
         ));

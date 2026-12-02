@@ -1,6 +1,5 @@
 # Bun as the project's package manager and test runner, found on PATH (§16). Forge also runs
-# bun as its own JavaScript runtime (`forge_helper bun x.mjs`, `forge_ratchet bun …`,
-# `bun --no-install -e '…'`, `bun -e`, `bun <helper>.mjs`, `bunx <pinned tool>`): those stay
+# bun as its own JavaScript runtime (`bun --no-install -e '…'`, `bun -e`, `bunx <pinned tool>`): those stay
 # direct, so `direct` matches only bun's package-manager and test subcommands.
 #
 # What Forge asks of it: `lock-check` and `lock` (typescript/bun/lock-sync: is bun.lock in sync

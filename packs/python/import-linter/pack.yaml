@@ -11,3 +11,9 @@ detect:
 context:
   - text: |
       The project's import-linter contracts (`[importlinter]` / `[tool.importlinter]`) declare which packages may import which: read them before adding an import across packages.
+extensions:
+  - name: import_linter
+    description: "The project's lint-imports: its broken contracts, each chain placed on the files it goes through."
+    roles: [tool-caches]
+    tools: [lint-imports]
+    rules: [python/import-linter/contracts]

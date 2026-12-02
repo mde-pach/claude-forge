@@ -16,3 +16,24 @@ context:
   - text: |
       Base images name a version tag or a digest (not `latest`). A new Dockerfile comes with a `.dockerignore` (next to it or at the root) that excludes `.env` files, and a `.dockerignore` keeps excluding them.
     when: {files: ["**/Dockerfile", "**/Dockerfile.*", "**/*.Dockerfile", "**/Containerfile"]}
+extensions:
+  - name: docker_nonroot
+    description: "A Dockerfile's final stage runs as a non-root USER (the stage graph; images exempt: data)."
+    data: [docker]
+    roles: [dockerfile]
+    rules: [docker/non-root-user]
+  - name: docker_secrets
+    description: "No ARG or ENV of a Dockerfile is named like a secret (Dockerfile records)."
+    data: [docker]
+    roles: [dockerfile]
+    rules: [docker/no-secret-arg-env]
+  - name: docker_locked
+    description: "A Dockerfile's dependency installs follow the lock (the package managers' install commands: data)."
+    data: [docker_installs]
+    roles: [dockerfile]
+    rules: [docker/locked-install]
+  - name: docker_copy_order
+    description: "A Dockerfile installs dependencies before COPY . (the stage's records)."
+    data: [docker_installs]
+    roles: [dockerfile]
+    rules: [docker/deps-before-copy]

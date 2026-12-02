@@ -11,7 +11,7 @@
 //! - [`adapters`]: `forge_do` over the packs' tool adapters (`<pack>/adapters/<tool>.yaml`);
 //! - [`readers`]: findings read from a tool's output, as its adapter's `findings` declares;
 //! - [`builtins`]: what `forge internal <name>` dispatches (the `forge_*` functions of check
-//!   commands), with a [`builtins::Registry`] other crates add domain builtins and helpers to;
+//!   commands), with a [`builtins::Registry`] other crates add the packs' extensions to;
 //! - [`tools`]: where a tool is (forge-core's [`tools::ToolResolver`], answered by
 //!   [`tools::LocalTools`] and, for Forge's pinned tools, forge-tools' cache);
 //! - [`select`]: which rules apply: forge-detect's facts and placement, forge-render's plan;

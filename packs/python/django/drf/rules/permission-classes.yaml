@@ -4,8 +4,8 @@ scope: {language: python, files: ["!@django-migrations", "!**/tests/**", "!**/te
 enforce:
   - target: check
     stage: lint
-    run: "forge_helper python drf_permissions.py"
-    changed_run: "forge_helper python drf_permissions.py {files}"
+    run: "forge_drf_permissions"
+    changed_run: "forge_drf_permissions {files}"
 examples:
   match:
     - files: {shop/views.py: "from rest_framework import viewsets\nfrom rest_framework.decorators import api_view\nfrom rest_framework.response import Response\n\nfrom .models import Order\nfrom .serializers import OrderSerializer\n\n\nclass OrderViewSet(viewsets.ModelViewSet):\n    queryset = Order.objects.all()\n    serializer_class = OrderSerializer\n\n\n@api_view([\"POST\"])\ndef refund(request, pk):\n    return Response(status=204)\n"}

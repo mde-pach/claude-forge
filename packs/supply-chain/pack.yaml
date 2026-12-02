@@ -3,3 +3,11 @@ description: Package sources and their verification (TLS, package indexes, vulne
 level: project
 detect:
   files_any: ["**/package.json", "**/pyproject.toml", "**/requirements*.txt", "**/Pipfile", "**/setup.py", "**/Cargo.lock"]
+extensions:
+  - name: osv
+    description: "Forge's pinned osv-scanner on the changed lock files and their base copies: the advisories the change brought."
+    tools: [osv-scanner]
+    rules: [supply-chain/vuln-audit]
+  - name: new_deps
+    description: "New dependency names exist on PyPI or npm, are not deprecated or yanked, and are older than the cooldown (the registries' APIs)."
+    rules: [supply-chain/new-npm-dep-exists, supply-chain/new-pypi-dep-exists]

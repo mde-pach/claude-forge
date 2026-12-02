@@ -2,11 +2,11 @@
 //! over several files with their own precedence (pytest's) or is code (Vitest's, Jest's).
 //! Everything else is the offer's data: the plugins, settings, package managers, rules, files
 //! and texts. The config readers and editors themselves are
-//! [`forge_builtins_data::test_setup`]'s.
+//! [`forge_helpers::test_setup`]'s.
 
 use std::collections::BTreeSet;
 
-use forge_builtins_data::test_setup::{self, PytestSetup, Setting};
+use forge_helpers::test_setup::{self, PytestSetup, Setting};
 use forge_packs::model::Ecosystem;
 use forge_packs::offer::{
     self as def, OfferStep, PytestOp, RunnerEditor, StrictKind, TestRunnersOp,

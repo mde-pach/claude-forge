@@ -4,7 +4,7 @@ scope: {language: any, files: ["**/package.json"]}
 enforce:
   - target: check
     stage: lint
-    run: "forge_helper bun new_deps.mjs $FORGE_COOLDOWN_SECONDS"
+    run: "forge_new_deps npm $FORGE_COOLDOWN_SECONDS"
     when_changed: ["**/package.json"]
 examples:
   match:

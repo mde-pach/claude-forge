@@ -1,12 +1,11 @@
 //! The builtins pack checks call from their `run` commands (`forge_do ruff lint {files}`,
-//! `forge_helper python new_deps.py`, `forge_tflint`, …), dispatched by
-//! `forge internal <name> [args…]`.
+//! `forge_keys`, `forge_tflint`, …), dispatched by `forge internal <name> [args…]`.
 //!
-//! The checker implements the machinery builtins (adapters, advice, helpers, config keys,
-//! roles, test integrity…). Domain builtins (docker, sql, kubernetes, …) and the Rust ports of
-//! the engine helpers plug in through [`Registry::register`] and [`Registry::register_helper`]
-//! as [`forge_core::builtin::Builtin`]s. A builtin nobody registered writes a note ("not
-//! available yet") and exits 0: Forge's own gaps never fail a check.
+//! The checker implements the machinery builtins (adapters, advice, config keys, locks, roles,
+//! test integrity…: [`forge_packs::extension::MACHINERY`]). The packs' extensions (§6.4:
+//! forge-extensions, declared in their packs' `pack.yaml`) plug in through
+//! [`Registry::register_check`] as [`CheckBuiltin`]s. A builtin nobody registered writes a note
+//! ("not available yet") and exits 0: Forge's own gaps never fail a check.
 //!
 //! Context, beyond [`BuiltinCtx`] (forge-core's protocol), comes from the variables below,
 //! which the checker sets for each check command.
@@ -15,6 +14,7 @@ mod context;
 mod domain;
 mod files;
 mod keys;
+pub mod lock;
 mod machinery;
 pub use context::{CheckCtx, CheckRule, RunMode, parse_added, render_added};
 pub use domain::{
@@ -148,7 +148,6 @@ pub struct Registry {
     raw: BTreeMap<&'static str, RawFn>,
     builtins: BTreeMap<&'static str, Box<dyn Builtin + Send>>,
     domain: BTreeMap<&'static str, Box<dyn CheckBuiltin>>,
-    helpers: BTreeMap<String, Box<dyn Builtin + Send>>,
 }
 
 impl Default for Registry {
@@ -164,11 +163,11 @@ impl Registry {
             raw: BTreeMap::new(),
             builtins: BTreeMap::new(),
             domain: BTreeMap::new(),
-            helpers: BTreeMap::new(),
         };
         machinery::register(&mut r);
         keys::register(&mut r);
         files::register(&mut r);
+        lock::register(&mut r);
         repo::register(&mut r);
         tests::register(&mut r);
         r
@@ -178,46 +177,25 @@ impl Registry {
         self.raw.insert(name, f);
     }
 
-    /// A domain builtin (`forge_<name>`); replaces one of the same name.
+    /// A builtin of forge-core's protocol (`forge_<name>`); replaces one of the same name.
     pub fn register(&mut self, b: Box<dyn Builtin + Send>) {
         self.raw.remove(b.name());
         self.domain.remove(b.name());
         self.builtins.insert(b.name(), b);
     }
 
-    /// A domain crate's builtin (`forge_<name>`), which also reads the checker's context;
-    /// replaces one of the same name.
+    /// An extension (`forge_<name>`, §6.4), which also reads the checker's context; replaces
+    /// one of the same name.
     pub fn register_check(&mut self, b: Box<dyn CheckBuiltin>) {
         self.raw.remove(b.name());
         self.builtins.remove(b.name());
         self.domain.insert(b.name(), b);
     }
 
-    /// An engine helper (forge-helpers' builtins), by its name: the stem of the script packs
-    /// name (`forge_helper python new_deps.py` runs the helper `new_deps`).
-    pub fn register_helper(&mut self, b: Box<dyn Builtin + Send>) {
-        self.helpers.insert(b.name().to_string(), b);
-    }
-
     pub fn has(&self, name: &str) -> bool {
         self.raw.contains_key(name)
             || self.builtins.contains_key(name)
             || self.domain.contains_key(name)
-    }
-
-    /// The helper a pack's script name stands for (`new_deps.py`, `new_deps.mjs`, `new_deps`).
-    pub fn helper(&self, script: &str) -> Option<&(dyn Builtin + Send)> {
-        let stem = script.rsplit('/').next().unwrap_or(script);
-        let stem = stem
-            .strip_suffix(".py")
-            .or_else(|| stem.strip_suffix(".mjs"))
-            .unwrap_or(stem);
-        self.helpers.get(stem).map(|b| b.as_ref())
-    }
-
-    /// The helpers it has, by name.
-    pub fn helper_names(&self) -> Vec<&str> {
-        self.helpers.keys().map(String::as_str).collect()
     }
 
     /// The names it implements.

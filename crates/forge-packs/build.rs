@@ -15,6 +15,10 @@ use std::path::{Path, PathBuf};
 #[path = "src/yaml.rs"]
 mod yaml;
 
+/// The engine's own builtins: an extension may not take one of their names.
+#[path = "src/machinery.rs"]
+mod machinery;
+
 fn files(dir: &Path, out: &mut Vec<PathBuf>) {
     let Ok(entries) = fs::read_dir(dir) else {
         return;
@@ -247,6 +251,186 @@ fn data_files(packs: &Path) {
     fs::write(out.join("data_files.rs"), src).expect("data_files.rs");
 }
 
+/// Whether `text` calls `forge_<name>` (a whole word).
+fn calls(text: &str, name: &str) -> bool {
+    let needle = format!("forge_{name}");
+    let word = |c: u8| c.is_ascii_alphanumeric() || c == b'_';
+    let b = text.as_bytes();
+    text.match_indices(&needle).any(|(i, _)| {
+        let end = i + needle.len();
+        (i == 0 || !word(b[i - 1])) && (end == b.len() || !word(b[end]))
+    })
+}
+
+fn strings(v: Option<&serde_json::Value>, what: &str, file: &Path) -> Vec<String> {
+    match v {
+        None => Vec::new(),
+        Some(serde_json::Value::Array(a)) => a
+            .iter()
+            .map(|x| {
+                x.as_str()
+                    .unwrap_or_else(|| panic!("{}: {what} is a list of names", file.display()))
+                    .to_string()
+            })
+            .collect(),
+        Some(_) => panic!("{}: {what} is a list of names", file.display()),
+    }
+}
+
+/// `$OUT_DIR/extensions.rs`: `BUILTIN_EXTENSIONS`, the packs' `extensions:` (§6.4) by name, and
+/// the macro `for_each_extension!`, which hands a macro of the extensions' crate each one's name
+/// and its pack's module path (`python/sqlalchemy/alembic` → `python::sqlalchemy::alembic`), from
+/// which that crate builds its registry: a declared extension without its function there does
+/// not compile. Checked here: names are unique and not the machinery's; each data name is some
+/// pack's `builtins/<name>.yaml` and the data of one pack's extensions only (other packs may give
+/// keys of it, as §6.4 merges them); each role and tool exists in some pack; the rules listed are
+/// exactly the rule files that call `forge_<name>`.
+fn extensions(packs: &Path, all: &[PathBuf]) {
+    let rel = |p: &Path| {
+        p.strip_prefix(packs)
+            .expect("below packs/")
+            .to_string_lossy()
+            .replace('\\', "/")
+    };
+    let named = |dir: &str, ext: &str| -> Vec<String> {
+        all.iter()
+            .filter(|p| {
+                p.extension().is_some_and(|x| x == ext)
+                    && p.parent()
+                        .and_then(|d| d.file_name())
+                        .is_some_and(|n| n == dir)
+            })
+            .filter_map(|p| p.file_stem().map(|s| s.to_string_lossy().into_owned()))
+            .collect()
+    };
+    let roles = named("roles", "yaml");
+    let data_names = named("builtins", "yaml");
+    let mut data_owner: Vec<(String, String)> = Vec::new();
+    let tools = named("adapters", "yaml");
+    let rule_files: Vec<(String, String)> = all
+        .iter()
+        .filter(|p| {
+            p.extension().is_some_and(|x| x == "yaml")
+                && p.parent()
+                    .and_then(|d| d.file_name())
+                    .is_some_and(|n| n == "rules")
+        })
+        .map(|p| {
+            let r = rel(p);
+            let id = r
+                .strip_suffix(".yaml")
+                .expect("yaml")
+                .replacen("/rules/", "/", 1);
+            (id, fs::read_to_string(p).unwrap_or_default())
+        })
+        .collect();
+    let mut manifests: Vec<&PathBuf> = all
+        .iter()
+        .filter(|p| p.file_name().is_some_and(|n| n == "pack.yaml"))
+        .collect();
+    manifests.sort();
+    let mut src = String::from("const BUILTIN_EXTENSIONS: &[BuiltinExtension] = &[\n");
+    let mut mac = String::new();
+    let mut seen: Vec<(String, String)> = Vec::new();
+    for f in manifests {
+        let text = fs::read_to_string(f).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
+        if !text.lines().any(|l| l.starts_with("extensions:")) {
+            continue;
+        }
+        let pack = rel(f.parent().expect("dir"));
+        let doc = yaml::parse_strict(&text).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
+        let Some(list) = doc.value.get("extensions").and_then(|e| e.as_array()) else {
+            panic!("{}: extensions is a list", f.display());
+        };
+        for e in list {
+            let name = e
+                .get("name")
+                .and_then(|n| n.as_str())
+                .unwrap_or_else(|| panic!("{}: an extension has no name", f.display()))
+                .to_string();
+            assert!(
+                !machinery::MACHINERY.contains(&name.as_str()),
+                "{}: extension {name} takes the name of one of the engine's builtins",
+                f.display()
+            );
+            if let Some((_, other)) = seen.iter().find(|(n, _)| *n == name) {
+                panic!(
+                    "{}: extension {name} is also pack {other}'s: extension names are global",
+                    f.display()
+                );
+            }
+            seen.push((name.clone(), pack.clone()));
+            let description = e
+                .get("description")
+                .and_then(|n| n.as_str())
+                .unwrap_or_default()
+                .to_string();
+            let data = strings(e.get("data"), "data", f);
+            for d in &data {
+                assert!(
+                    data_names.contains(d),
+                    "{}: extension {name} reads builtin data {d}, which no pack gives (builtins/{d}.yaml)",
+                    f.display()
+                );
+                if let Some((_, other)) = data_owner.iter().find(|(n, p)| n == d && *p != pack) {
+                    panic!(
+                        "{}: extension {name} reads builtin data {d}, which is pack {other}'s extensions' data",
+                        f.display()
+                    );
+                }
+                data_owner.push((d.clone(), pack.clone()));
+            }
+            let ext_roles = strings(e.get("roles"), "roles", f);
+            for r in &ext_roles {
+                assert!(
+                    roles.contains(r),
+                    "{}: extension {name} reads role {r}, which no pack defines",
+                    f.display()
+                );
+            }
+            let ext_tools = strings(e.get("tools"), "tools", f);
+            for t in &ext_tools {
+                assert!(
+                    tools.contains(t),
+                    "{}: extension {name} runs {t}, which no pack adapts",
+                    f.display()
+                );
+            }
+            let rules = strings(e.get("rules"), "rules", f);
+            let calling: Vec<&String> = rule_files
+                .iter()
+                .filter(|(_, t)| calls(t, &name))
+                .map(|(id, _)| id)
+                .collect();
+            for r in &rules {
+                assert!(
+                    calling.contains(&r),
+                    "{}: extension {name} lists rule {r}, which does not call forge_{name}",
+                    f.display()
+                );
+            }
+            for r in &calling {
+                assert!(
+                    rules.contains(r),
+                    "{}: rule {r} calls forge_{name}: list it in the extension's rules",
+                    f.display()
+                );
+            }
+            src.push_str(&format!(
+                "    BuiltinExtension {{ name: {name:?}, pack: {pack:?}, description: {description:?}, data: &{data:?}, roles: &{ext_roles:?}, tools: &{ext_tools:?}, rules: &{rules:?} }},\n"
+            ));
+            let module = pack.replace('-', "_").replace('/', "::");
+            mac.push_str(&format!("        ({name}, {module}),\n"));
+        }
+    }
+    src.push_str("];\n\n");
+    src.push_str("/// Hands `$m` every extension as `(name, pack::module::path)` (§6.4).\n#[macro_export]\nmacro_rules! for_each_extension {\n    ($m:ident) => {\n        $m! {\n");
+    src.push_str(&mac);
+    src.push_str("        }\n    };\n}\n");
+    let out = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
+    fs::write(out.join("extensions.rs"), src).expect("extensions.rs");
+}
+
 fn main() {
     let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
     let root = manifest.join("../..");
@@ -254,6 +438,7 @@ fn main() {
     let mut pack_files = Vec::new();
     files(&packs, &mut pack_files);
     adapters(&packs, &pack_files);
+    extensions(&packs, &pack_files);
     data_files(&packs);
     let inputs = [
         manifest.join("src"),

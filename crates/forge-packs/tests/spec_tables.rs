@@ -581,6 +581,42 @@ fn render_pack(out: &mut String, set: &PackSet, p: &Pack) {
         }
         out.push('\n');
     }
+    if !p.extensions.is_empty() {
+        let module = p.id.replace('-', "_");
+        let _ = writeln!(
+            out,
+            "Extensions (§6.4; code: `crates/forge-extensions/src/{module}`):\n"
+        );
+        let _ = writeln!(out, "| Extension | What it decides | Reads | Called by |");
+        let _ = writeln!(out, "|---|---|---|---|");
+        for e in &p.extensions {
+            let mut reads: Vec<String> = Vec::new();
+            if !e.data.is_empty() {
+                reads.push(format!("builtin data {}", codes(&e.data)));
+            }
+            if !e.roles.is_empty() {
+                let roles: Vec<String> = e.roles.iter().map(|r| format!("@{r}")).collect();
+                reads.push(format!("roles {}", codes(&roles)));
+            }
+            if !e.tools.is_empty() {
+                reads.push(format!("tools {}", codes(&e.tools)));
+            }
+            let reads = if reads.is_empty() {
+                "the change".to_string()
+            } else {
+                reads.join("; ")
+            };
+            let _ = writeln!(
+                out,
+                "| {} | {} | {} | {} |",
+                code(&format!("forge_{}", e.name)),
+                cell(&e.description),
+                reads,
+                codes(&e.rules)
+            );
+        }
+        out.push('\n');
+    }
     if !p.capabilities.is_empty() {
         let _ = writeln!(
             out,

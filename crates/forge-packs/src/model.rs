@@ -356,6 +356,10 @@ pub struct Pack {
     /// What the agent reads while the pack is active.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub context: Vec<ContextItem>,
+    /// The pack's extensions (§6.4): builtins whose code ships with Forge and belongs to this
+    /// pack. Built-in packs only.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub extensions: Vec<Extension>,
     // ---- added by the loader (never in pack.yaml: the schema leaves them out)
     /// The pack's directory: below the built-in packs root, or relative to the repository.
     #[serde(default)]
@@ -385,6 +389,35 @@ pub struct Pack {
     #[serde(default, skip_serializing_if = "PackSource::is_builtin")]
     #[schemars(skip)]
     pub source: PackSource,
+}
+
+/// An extension a pack declares (§6.4): a builtin (`forge_<name>`) whose code is the pack's, what
+/// it reads, and the rules that call it. A rule calls it only when its pack is the extension's,
+/// or a pack active wherever the rule's is (an ancestor, a pack it requires).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Extension {
+    /// The builtin's name: a check command calls `forge_<name>`.
+    #[schemars(pattern(r"^[a-z][a-z0-9_]*$"))]
+    pub name: String,
+    /// What it decides, one line.
+    #[schemars(pattern(r"^[^\n\t]+$"))]
+    pub description: String,
+    /// The builtin data it reads (`builtins/<name>.yaml` of this pack).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(extend("uniqueItems" = true), inner(pattern(r"^[a-z][a-z0-9_-]*$")))]
+    pub data: Vec<String>,
+    /// The file roles it reads (§15.4).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(extend("uniqueItems" = true), inner(pattern(r"^[a-z][a-z0-9-]*$")))]
+    pub roles: Vec<String>,
+    /// The tools it runs, through their adapters (§16).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(extend("uniqueItems" = true), inner(length(min = 1)))]
+    pub tools: Vec<String>,
+    /// The rules whose checks call it.
+    #[schemars(length(min = 1), extend("uniqueItems" = true), inner(pattern(r"^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)+$")))]
+    pub rules: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]

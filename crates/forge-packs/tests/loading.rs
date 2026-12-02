@@ -755,3 +755,76 @@ fn file_targets_and_what_loading_refuses() {
         Some(&["migrations/**".to_owned(), "old/x".to_owned()][..])
     );
 }
+
+/// §6.4: a check command calls the engine's builtins and the extensions of the packs active
+/// wherever its rule's pack is (its own, an ancestor, a pack required); only built-in packs
+/// declare extensions.
+#[test]
+fn extensions_a_rule_may_call() {
+    let check = |id: &str, run: &str| {
+        format!(
+            "id: {id}\ndescription: A check.\nscope: {{language: any}}\nenforce: [{{target: check, stage: lint, run: \"{run}\"}}]\n"
+        )
+    };
+    let load =
+        |files: &[(&str, &str)]| forge_packs::load(Some(repo(files).path()), Options::default());
+    // machinery, and an extension of a pack the local pack requires
+    let rule = check("acme/helm", "forge_role_files @dockerfile; forge_helm");
+    let pack = PACK.replace("detect: {always: true}\n", "requires: [kubernetes/helm]\n");
+    assert!(
+        load(&[
+            (".forge/packs/acme/pack.yaml", &pack),
+            (".forge/packs/acme/rules/helm.yaml", &rule),
+        ])
+        .is_ok()
+    );
+    // a local rule in a built-in pack's namespace calls that pack's extensions (an ancestor's too)
+    let rule = check("kubernetes/helm/mine", "forge_helm && forge_kube_manifests");
+    assert!(load(&[(".forge/rules/mine.yaml", &rule)]).is_ok());
+    // not required
+    let rule = check("acme/helm", "forge_helm");
+    let err = load(&[
+        (".forge/packs/acme/pack.yaml", PACK),
+        (".forge/packs/acme/rules/helm.yaml", &rule),
+    ])
+    .unwrap_err();
+    assert_eq!(err.kind, ErrorKind::Rule);
+    assert!(
+        err.message.contains(
+            "forge_helm is an extension of pack kubernetes/helm, which local pack acme does not require"
+        ),
+        "{err}"
+    );
+    // outside any pack
+    let rule = check("nowhere/x", "forge_tflint");
+    let err = load(&[(".forge/rules/x.yaml", &rule)]).unwrap_err();
+    assert!(
+        err.message.contains(
+            "an extension of pack terraform, which a rule outside a pack does not require"
+        ),
+        "{err}"
+    );
+    // neither machinery nor declared
+    let rule = check("acme/x", "forge_helper python x.py");
+    let err = load(&[
+        (".forge/packs/acme/pack.yaml", PACK),
+        (".forge/packs/acme/rules/x.yaml", &rule),
+    ])
+    .unwrap_err();
+    assert!(
+        err.message.contains(
+            "forge_helper is neither one of the engine's builtins nor an extension a built-in pack declares"
+        ),
+        "{err}"
+    );
+    // a local pack declares none
+    let pack = format!(
+        "{PACK}extensions:\n  - {{name: ours, description: Ours., rules: [acme/no-todo]}}\n"
+    );
+    let err = load(&[(".forge/packs/acme/pack.yaml", &pack)]).unwrap_err();
+    assert!(
+        err.message
+            .contains("extensions are declared by built-in packs only"),
+        "{err}"
+    );
+}

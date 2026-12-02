@@ -40,6 +40,13 @@
         "$ref": "#/$defs/ContextItem"
       },
       "description": "What the agent reads while the pack is active."
+    },
+    "extensions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Extension"
+      },
+      "description": "The pack's extensions (§6.4): builtins whose code ships with Forge and belongs to this\npack. Built-in packs only."
     }
   },
   "required": [
@@ -281,6 +288,65 @@
       },
       "description": "When a context item holds. Every condition given must hold, in one place the pack applies\nto (the root or a workspace package); `packs` is about the whole repository.",
       "minProperties": 1
+    },
+    "Extension": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The builtin's name: a check command calls `forge_<name>`.",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "description": {
+          "type": "string",
+          "description": "What it decides, one line.",
+          "pattern": "^[^\\n\\t]+$"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]*$"
+          },
+          "description": "The builtin data it reads (`builtins/<name>.yaml` of this pack).",
+          "uniqueItems": true
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "description": "The file roles it reads (§15.4).",
+          "uniqueItems": true
+        },
+        "tools": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "The tools it runs, through their adapters (§16).",
+          "uniqueItems": true
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)+$"
+          },
+          "description": "The rules whose checks call it.",
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "name",
+        "description",
+        "rules"
+      ],
+      "description": "An extension a pack declares (§6.4): a builtin (`forge_<name>`) whose code is the pack's, what\nit reads, and the rules that call it. A rule calls it only when its pack is the extension's,\nor a pack active wherever the rule's is (an ancestor, a pack it requires)."
     }
   }
 }
