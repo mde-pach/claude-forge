@@ -150,3 +150,35 @@ forge/engine-formats): clusters 5 (the tool output formats, now adapters' `diagn
 4. Python/JS environments in the checker (tools.rs, base_tree.rs, test_cmd.rs). (Cleared: stage "ecosystems"; pydeps.rs's own environment reading stays with cluster 1.)
 5. Tool output formats in diagnostics.rs. (Cleared: stage "formats".)
 6. Hook managers (precommit.rs) and Docker socket discovery (docker.rs). (Cleared: stage "formats".)
+
+## Re-audit (stage F, branch forge/engine-final, from 9d7599b3)
+
+A second read-only sweep after stage E found the items below; stage F cleared them.
+
+### a: leaks
+- [x] forge-check checker.rs `ruff_fixes` (ruff's `--show-fixes` summary parsed in the engine) — done (ruff's adapter `diagnostics.fixes: {start, file, code}`, read generically by `Formats::fixed`)
+- [x] forge-check missing.rs `requirements/` — done (the directories the ecosystem's dependency sources' globs name)
+- [x] forge-guard package.rs `" -r "` — done (the manager's `requirements: "-r"`, uv's and Pipenv's data)
+- [x] forge-guard package.rs default pin `==` and the PEP 508 split — done (`declared.pin` and `declared.form` required for `{pinned}`; the name is read by the ecosystem's form code)
+- [x] forge-cli offers/named.rs `"npm"` — done (the code moved to the typescript pack; the op names its `ecosystem`)
+- [x] forge-cli offers/mod.rs `[extras]` — done (`add.services.extras` is a template, `"{package}[{modules}]"`)
+- [x] forge-cli offers/mod.rs imports `forge_extensions::docker::compose` by path — done (pack.yaml `offer_code.services`, docker/compose's `compose-services`, reached through the build-generated registry)
+- [x] forge-packs language.rs `ENGINES` — done (the engines the built-in adapters' `types_engine` serve, from the build index)
+- [x] forge-packs ecosystem.rs `Names::Pep503` / `Names::Scoped` — done (ecosystem code of kind `names`, `pep503` (python) and `scoped` (typescript), selected by `names:`)
+- [x] forge-packs keys `npmrc` format — done (the generic `kv-lines`; `.npmrc` mapped to it in npm's `config-formats` data)
+- [x] forge-detect roles.rs `%(here)s` — done (a role value's `here`, alembic's data; the other interpolations are refused by its `matches`)
+- [x] Cluster A, the offers' named operations (named.rs, forge-helpers test_setup.rs, offer.rs SettingsOp/SettingsLayout/TestRunnersOp/RunnerEdits) — done: pack.yaml `offer_code: {actions, services}`, indexed at build time (`for_each_offer_action!`, `for_each_offer_services!`); a step whose key names an action hands its value to the pack's function in forge-extensions (`python::pytest::settings`, `typescript::test_runners`, with the JS object-literal writer), which reads it with its own serde types through `offer::Env` and returns `offer::Part` (writes, dependency adds, texts). The engine keeps the generic forms and the file editors (INI keys and an object's members moved to `forge_helpers::edits`). The offer YAML is unchanged but for `extras` and the runners' `ecosystem`.
+
+### c: tables in the extension crates
+- [x] forge-ecosystems typescript/types.rs `DEPRECATED_CODES` — done (tsc's servers' `deprecated: [6385, 6387]`)
+- [x] forge-ecosystems python/untyped.rs ty's config places — done (ty's adapter `config.places`)
+- [x] forge-extensions supply_chain `Registries {pypi, npm}` and the `pypi|npm` argument — done (registries by ecosystem id from `new_deps` data; the argument names one; the protocols table keyed by id)
+- python modules' `*.py` filters, condor's `pyproject.toml`, kubernetes/openapi/terraform extension lists, `SKIP_SUFFIXES`, public_api's `migrations/` and categories — left (weak: the extensions' own format knowledge)
+
+### Decided engine-level (not leaks)
+- The role-name vocabulary the engine names (`installed-dependencies`, `prose`, `tool-caches`, `test-files`, `formatter-configs`, `type-environment`, `lockfiles`, `vendored`, `non-sources`, `generated-sources`, `packaging-files`): slots of the engine's contract, filled by packs.
+- The guard's package-manager model (`EphemeralExec`, `PackageAdd`, `PackageManager`; `Does`, option classes): a generic grammar every manager is data of.
+- node-semver as Forge's range language (`forge_packs::version`): Forge's own normal form; ecosystems convert to it.
+- The terminal escape (`TERM_PROGRAM` → OSC 9 / 777): terminal knowledge, not project tooling.
+- The grammar list and TypeScript compiled as TSX: linked grammars.
+- The environment model (interpreter, prefix, packages): every value is the ecosystems' data.

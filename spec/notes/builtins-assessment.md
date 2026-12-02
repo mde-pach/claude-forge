@@ -16,6 +16,64 @@ Each builtin gets:
   - **(2)**: it needs a new small generic mechanism, named by its letter (see *Mechanisms*).
   - **(3)**: it stays a tool-specific extension, because it does real parsing or speaks a protocol. See *Extensions owned by packs*.
 
+## Stage F "final": the re-audit cleared, the stages' duplicates cut
+
+Branch forge/engine-final (from 9d7599b3). The re-audit's leaks (spec/notes/engine-audit.md,
+"Re-audit") are cleared, then the consolidation review's proposals.
+
+- **Offer actions are pack code.** pack.yaml `offer_code: {actions: {<name>: <description>},
+  services: {<name>: <description>}}`, built-in packs only, indexed by build.rs
+  (`BUILTIN_OFFER_CODE`, `for_each_offer_action!`, `for_each_offer_services!`). An offer step's
+  key that is no generic form names an action (`OfferStep.action`, flattened; an undeclared key is
+  a load error); forge-cli hands the value to the pack's function (`forge_extensions::offer::ActionFn
+  = fn(&dyn Env, &OfferStep, &Value) -> Result<Option<Part>, String>`), which reads it with its own
+  serde types and returns `Part {what, why, edits: [Write | Add]}`. python/pytest's `settings`
+  (`python/pytest/config.rs`, was forge-helpers test_setup.rs and cli named.rs), typescript's
+  `test_runners` (`typescript/runners.rs`, the JS object-literal writer with it), docker/compose's
+  services `compose-services`. The offer YAML is as it was but for `extras` (a template) and the
+  runners' `ecosystem`.
+- **Point leaks**: ruff's fix summary (`diagnostics.fixes`), the dependency directories (source
+  globs), the guard's `-r` / `==` / PEP 508 split (`requirements`, `pin`, `form`), the types
+  engine's slots (from the adapter index), `%(here)s` (a role value's `here`), `kv-lines`, the
+  names normalisers (ecosystem code `names`), tsc's deprecated codes, ty's config places, the
+  supply chain's registries by ecosystem id.
+- **Consolidation**: dead code and `History.unchanged`; one extension context (`Ext`; `all()` is
+  `--all` or no base); `forge_packs::formats` (TOML/YAML/JSONC); `forge_core::text` (strip_ansi,
+  last_line, dir, join, is_exe); build.rs parses each file once (generated sources byte-identical);
+  `forge_packs::version` (compare, in_range, major); `forge_core::template` (one-pass filling:
+  a value holding `{x}` is no longer filled again); `tree::pack_dirs`; `builtins::blocks`;
+  `glob::source(glob, Mode::{Path, Case})`; `model::facts_hold` and offers' facts validated;
+  offers' `exists` / `exists_any` (was `files` / `any_files`, migrated); `ToolConfig` is `places`
+  only (ruff, ty migrated; `ends_search` on a place); `forge_core::builtin::accepts`, the one accept
+  matcher; ty's `lsp.server` names its types_engine server; `deps::project_version`.
+- **Skipped**: one key-path language (P7): `roles::navigate`, `jsonread::values` and
+  `keys::path::Path` select differently (names reaching into lists of maps; `*` returning a list
+  and `|` per segment; `[]` stepping into lists only) over ~60 shipped keys in ecosystem, role,
+  reader and keys data: a data-language change, not a cut. The INI readers stay two (detection's
+  is lenient, the keys target's is configparser's). `diagnostics.lines` into the reader (P13):
+  med-high, left. The regex caches (P17) were not asked for.
+- **Lines** (non-test Rust, `testlines.py`): production 74,881 → 74,831; inline tests 7,540 →
+  7,650 (82,421 → 82,481 together). The cuts (~1,150 lines: forge-helpers −884, forge-cli −221,
+  forge-check −131, the rest) pay for cluster A's move into pack code (forge-extensions +1,104:
+  the actions' serde types, the `offer` registry and `Env`, the moved editors) and the shared
+  modules (forge-core +154).
+- **Behaviour**: release builds of 9d7599b3 and this stage on hand-made repositories (pytest on
+  pyproject.toml with uv and Compose, pytest.ini, pytest 9's native table with Poetry; Vitest
+  with and without a config, Jest in package.json and jest.config.js, Bun; Compose/Testcontainers
+  for both languages; guard decisions on pip/uv/pipenv/npm commands in five project kinds;
+  apply/remove; accept entries in six forms): identical but for the accept matcher, which now
+  holds every form for every finding (an entry holding the text, `<path>: <msg>`, `<path>:0 <msg>`
+  were the extensions' or the keys builtin's only): more entries hold, none fewer. The guard's
+  `{pinned}` names a requirement by the ecosystem's form (`requests[security]>=2` gives
+  `requests==<version>`, was `requests[security]==<version>`). Unit-tested: ruff's real summary,
+  `requirements/` sources, alembic's `%(here)s` paths.
+- **Budgets** (release, interleaved new/old/new/old on a loaded machine): guard 5.3/5.3 ms vs
+  5.0/5.3; test-edit lookup 9.0/9.2 vs 8.5/9.0; post-tool-use overhead 45.5/42.3 vs 42.3/46.0
+  (tools 64.1/63.4 vs 63.9/65.4); no regression (post-tool-use's overhead is over its 30 ms
+  budget for both builds under this load).
+- **Tests**: `cargo test --workspace` green, clippy `-D warnings`, fmt; `forge test --builtin`
+  3538 passed, 0 failed.
+
 ## Stage E "types": the types engine is generic, forge.yaml's sections are the packs'
 
 Audit cluster 1 and the remaining items (`spec/notes/engine-audit.md`, ticked items).
