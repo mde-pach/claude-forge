@@ -9,11 +9,14 @@ const schemas = [
   { id: "forge", title: "forge.yaml", file: "forge.schema.json" },
   { id: "capability", title: "Capability file", file: "capability.schema.json" },
   { id: "offer", title: "Offer file", file: "offer.schema.json" },
+  { id: "adapter", title: "Adapter file", file: "adapter.schema.json" },
+  { id: "role", title: "Role file", file: "role.schema.json" },
+  { id: "language", title: "Language file", file: "language.schema.json" },
 ] as const;
 ---
 
 <StarlightPage
-  frontmatter={{ title: "Schemas", description: "The JSON Schemas (2020-12) Forge validates packs, rules, capabilities and forge.yaml against." }}
+  frontmatter={{ title: "Schemas", description: "The JSON Schemas (2020-12) Forge validates its inputs against: packs, rules, capabilities, offers, adapters, roles, languages and forge.yaml." }}
   headings={schemas.map((s) => ({ depth: 2, slug: s.id, text: s.title }))}
 >
   <p>

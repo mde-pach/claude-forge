@@ -12,12 +12,14 @@ Forge is one Rust binary, built from the Cargo workspace in `crates/`:
 | `forge-render` | the rules files, the settings entries, the lock, the pre-commit block, the person's report |
 | `forge-guard` | Bash command parsing (tree-sitter-bash) and the structural guard matcher |
 | `forge-check` | the change set, ast-grep and grep targets, `forge_do` over the packs' tool adapters (`packs/**/adapters/*.yaml`), stages, ratchets |
-| `forge-extensions` | the packs' extensions, the checks packs call by name (`forge_tflint`, `forge_condor`, …), one module per pack that declares them |
+| `forge-extensions` | the packs' code: the extensions checks call by name (`forge_tflint`, `forge_condor`, …) and the offer actions (`settings`, `test_runners`), one module per pack that declares them |
 | `forge-helpers` | code the engine shares: config readers and key assertions, config edits |
-| `forge-engine` | the types engine (§15, code questions): LSP clients for ty and TypeScript, a per-repository daemon |
+| `forge-engine` | the types engine (§15, code questions): a per-repository daemon, the LSP client and the language-server hub; the servers are adapters' `types_engine` sections |
 | `forge-capabilities` | capabilities: availability, the capability engine (its trait and the Jev client), the digest of the task, the text Claude reads, the log |
 | `forge-hooks` | `claude-forge hook <event>`: the guard, snapshots, post-edit, Stop, the reviewer, capabilities on each prompt |
-| `forge-tools`, `forge-home` | provisioning of uv and the pinned tools; the cache and state layout |
+| `forge-ecosystems` | the ecosystems' code their `ecosystem.yaml` declares: manifest forms, lock readers, a copy's environment, the types engine's questions (one module per pack) |
+| `forge-tools`, `forge-home` | the generic downloader and verifier of the adapters' `provision` pins; the cache and state layout |
+| `forge-core` | what every crate shares: notes and reports, the builtin context, templates, text helpers |
 | `forge-launcher`, `forge-cli` | the launcher (runs the locked version) and the commands |
 
 ## Generator samples

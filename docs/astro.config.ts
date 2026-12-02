@@ -63,6 +63,10 @@ function sidebar(): SidebarItem[] {
       label: "Contributing",
       items: [
         { label: "Writing packs", link: "/contributing/writing-packs/" },
+        { label: "Rule targets", link: "/contributing/rule-targets/" },
+        { label: "Tool adapters", link: "/contributing/adapters/" },
+        { label: "Ecosystems and languages", link: "/contributing/ecosystems-and-languages/" },
+        { label: "Offers, extensions, data", link: "/contributing/offers-and-extensions/" },
         { label: "Internals", link: "/contributing/internals/" },
       ],
     },

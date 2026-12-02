@@ -184,6 +184,26 @@ function targetEvents(rule: Rule, t: Target, siblings: Target[]): LifecycleEvent
       return checkEvents(rule, t);
     case "permission":
       return [];
+    case "keys":
+    case "pair":
+    case "immutable":
+    case "forbidden":
+    case "related": {
+      const what = t.target === "keys" ? "the config settings below" : `the change's files (a ${code(t.target)} target)`;
+      if (t.advise)
+        return [
+          { step: "stop", effect: "blocks", text: `Advisory: checks ${what} against the start of the turn; a finding blocks Stop once per turn.` },
+          { step: "commit", effect: "inactive", text: "Not checked: the advice is for Claude's turn." },
+          { step: "ci", effect: "inactive", text: "Not checked: the advice is for Claude's turn." },
+        ];
+      return [
+        { step: "stop", effect: "blocks", text: `Checks ${what} against the start of the turn; what the turn broke blocks Stop.` },
+        { step: "commit", effect: "blocks", text: `Checks ${what} against \`HEAD\`; what the commit breaks fails it.` },
+        { step: "ci", effect: "blocks", text: "With `--since`, what the branch broke fails CI." },
+      ];
+    }
+    default:
+      return [];
   }
 }
 
