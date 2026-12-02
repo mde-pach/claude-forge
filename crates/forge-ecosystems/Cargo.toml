@@ -1,0 +1,14 @@
+[package]
+name = "forge-ecosystems"
+description = "The built-in packs' ecosystem code: what reads an ecosystem's manifest entries and locks, and readies a copy of its environment (§5.3), one module per pack."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+forge-packs.workspace = true
+regex.workspace = true
+serde_json.workspace = true
+toml.workspace = true

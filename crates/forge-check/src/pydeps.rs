@@ -15,10 +15,18 @@ use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
 use forge_core::{Note, NoteKind};
-use forge_detect::deps::{
-    norm_py, pipfile_deps, pyproject_deps, read_toml, requirements_deps, requirements_files,
-};
+use forge_detect::deps::{declared as declared_in, parse_manifest, reads};
 use regex::Regex;
+
+/// The ecosystem whose distributions these are (its dependency sources, its name normaliser).
+const PYPI: &str = "pypi";
+
+/// A distribution's name as it compares (the ecosystem's `names`: PEP 503).
+fn norm_py(name: &str) -> String {
+    forge_packs::ecosystem::builtin()
+        .names(PYPI)
+        .normalise(name)
+}
 
 /// The packs' data file of distributions whose import names are not their normalised name.
 pub const IMPORT_NAMES_FILE: &str = "import-names.yaml";
@@ -140,13 +148,8 @@ pub fn unresolved_module(line: &str) -> Option<&str> {
 
 /// The distributions `root` declares, PEP 503-normalised.
 fn declared(root: &Path) -> BTreeSet<String> {
+    let data = forge_packs::ecosystem::builtin();
     let mut out = BTreeSet::new();
-    if let Some(t) = read_toml(&root.join("pyproject.toml")) {
-        out.extend(pyproject_deps(&t).into_keys());
-    }
-    if let Some(t) = read_toml(&root.join("Pipfile")) {
-        out.extend(pipfile_deps(&t).into_keys());
-    }
     let mut own: Vec<String> = Vec::new();
     for (dir, prefix) in [
         (root.to_path_buf(), ""),
@@ -158,9 +161,19 @@ fn declared(root: &Path) -> BTreeSet<String> {
             }
         }
     }
-    for f in requirements_files(&own) {
-        let text = std::fs::read_to_string(root.join(f)).unwrap_or_default();
-        out.extend(requirements_deps(&text).into_keys());
+    // the files the ecosystem's dependency sources read (pyproject.toml, Pipfile, requirements
+    // files)
+    for f in own.iter().filter(|f| {
+        data.dependencies
+            .iter()
+            .any(|s| s.ecosystem == PYPI && reads(s, f))
+    }) {
+        if let Some(doc) = std::fs::read_to_string(root.join(f))
+            .ok()
+            .and_then(|t| parse_manifest(f, &t))
+        {
+            out.extend(declared_in(f, &doc).into_keys());
+        }
     }
     out
 }

@@ -15,14 +15,15 @@ pub mod activate;
 pub mod compose;
 pub mod deps;
 pub mod facts;
-pub mod jsonc;
 pub mod locks;
 pub mod place;
 pub mod roles;
 pub mod signals;
 pub mod tools;
-pub mod versions;
 pub mod when;
+
+pub use forge_packs::jsonc;
+pub use forge_packs::version as versions;
 
 use std::path::{Path, PathBuf};
 use std::process::Command;

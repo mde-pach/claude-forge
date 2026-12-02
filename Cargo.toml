@@ -45,6 +45,7 @@ nodejs-semver = "7"
 saphyr = "0.3"
 forge-engine = { path = "crates/forge-engine" }
 forge-detect = { path = "crates/forge-detect" }
+forge-ecosystems = { path = "crates/forge-ecosystems" }
 forge-render = { path = "crates/forge-render" }
 forge-guard = { path = "crates/forge-guard" }
 forge-hooks = { path = "crates/forge-hooks" }

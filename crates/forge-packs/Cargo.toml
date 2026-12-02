@@ -14,6 +14,7 @@ fancy-regex.workspace = true
 include_dir.workspace = true
 indexmap.workspace = true
 jsonschema.workspace = true
+nodejs-semver.workspace = true
 regex.workspace = true
 rmp-serde.workspace = true
 saphyr-parser.workspace = true

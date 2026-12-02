@@ -1,5 +1,7 @@
-//! Versions as detection compares them (`src/core/versions.ts`): every declared or locked
-//! version becomes semver, and a pack's `version` is an npm range checked against it.
+//! Versions as Forge compares them: every declared or locked version becomes semver, and a
+//! pack's `version` is a semver range (npm's syntax) checked against it. What an ecosystem's own
+//! specifiers mean (PEP 440, Poetry constraints, npm ranges) is its pack's code
+//! (`forge-ecosystems`), which turns each into the lowest version it admits with these.
 
 use std::sync::LazyLock;
 
@@ -8,8 +10,6 @@ use regex::Regex;
 
 static COERCE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(\d{1,16})(?:\.(\d{1,16}))?(?:\.(\d{1,16}))?").expect("regex"));
-static PEP440: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?:===|==|>=|~=)\s*([0-9][0-9A-Za-z.]*)").expect("regex"));
 
 /// A version string as semver (`v1.2` → `1.2.0`); `""` when it has no number (node-semver's `coerce`).
 pub fn coerce(v: &str) -> String {
@@ -26,36 +26,13 @@ pub fn coerce(v: &str) -> String {
     format!("{}.{}.{}", n(1), n(2), n(3))
 }
 
-/// The lowest version an npm range admits (`""` when it is not a semver range: `workspace:*`, a URL).
-pub fn from_range(range: &str) -> String {
+/// The lowest version a semver range admits (`""` when it is not one: `workspace:*`, a URL).
+pub fn lowest(range: &str) -> String {
     Range::parse(range)
         .ok()
         .and_then(|r| r.min_version())
         .map(|v| v.to_string())
         .unwrap_or_default()
-}
-
-/// The version a PEP 440 specifier pins or starts from (`==`, `>=`, `~=`, `===`), as semver; `""` without one.
-pub fn from_pep440(spec: &str) -> String {
-    PEP440
-        .captures(spec)
-        .map(|c| coerce(&c[1]))
-        .unwrap_or_default()
-}
-
-/// A Poetry or Pipenv constraint (`^2.0`, `~1.4`, `>=1,<2`, `1.2.3`, `*`): its lowest version.
-pub fn from_poetry(spec: &str) -> String {
-    let s = spec.trim();
-    if s.is_empty() || s == "*" {
-        return String::new();
-    }
-    if (s.starts_with('^') || s.starts_with('~')) && !s.starts_with("~=") {
-        return from_range(s);
-    }
-    if s.starts_with(|c: char| c.is_ascii_digit()) {
-        return coerce(s);
-    }
-    from_pep440(s)
 }
 
 /// Whether a declared version is in `range`; an unknown version (`""`, `workspace:*`, a git URL) is accepted.
@@ -94,16 +71,10 @@ mod tests {
     fn conversions() {
         assert_eq!(coerce("v1.2"), "1.2.0");
         assert_eq!(coerce("x"), "");
-        assert_eq!(from_range("^14.2.1"), "14.2.1");
-        assert_eq!(from_range(">=5 <7"), "5.0.0");
-        assert_eq!(from_range("*"), "0.0.0");
-        assert_eq!(from_range("workspace:*"), "");
-        assert_eq!(from_pep440(">=0.110,<1"), "0.110.0");
-        assert_eq!(from_pep440(""), "");
-        assert_eq!(from_poetry("^2.0"), "2.0.0");
-        assert_eq!(from_poetry("1.4.2"), "1.4.2");
-        assert_eq!(from_poetry(">=3.1,<4"), "3.1.0");
-        assert_eq!(from_poetry("*"), "");
+        assert_eq!(lowest("^14.2.1"), "14.2.1");
+        assert_eq!(lowest(">=5 <7"), "5.0.0");
+        assert_eq!(lowest("*"), "0.0.0");
+        assert_eq!(lowest("workspace:*"), "");
     }
 
     #[test]

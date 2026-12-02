@@ -7,7 +7,7 @@ use std::cell::{OnceCell, RefCell};
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
-use forge_packs::ecosystem::{At, Cond, Data, DepSource, Form, Format, Kind, Signal};
+use forge_packs::ecosystem::{At, Cond, Data, DepSource, Format, Kind, Shape, Signal};
 use forge_packs::glob::glob_match;
 use forge_packs::model::Ecosystem;
 use serde_json::Value;
@@ -199,12 +199,11 @@ impl<'a> DirCtx<'a> {
     /// The package manager the place's manifest pins (the last pin found).
     pub fn pin(&self, at: At) -> Option<(String, String)> {
         let mut pin = None;
-        for s in self
-            .data
-            .dependencies
-            .iter()
-            .filter(|s| s.read.iter().any(|r| r.form == Form::Pin))
-        {
+        for s in self.data.dependencies.iter().filter(|s| {
+            s.read
+                .iter()
+                .any(|r| self.data.shape(s.ecosystem.as_str(), &r.form) == Some(Shape::Pin))
+        }) {
             if let (_, Some(p)) = self.source(s, at) {
                 pin = Some(p);
             }

@@ -11,6 +11,7 @@ publish = false
 forge-core.workspace = true
 forge-check.workspace = true
 forge-detect.workspace = true
+forge-ecosystems.workspace = true
 forge-helpers.workspace = true
 forge-home.workspace = true
 forge-packs.workspace = true

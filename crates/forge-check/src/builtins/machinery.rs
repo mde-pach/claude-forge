@@ -420,13 +420,13 @@ fn pkg_deps(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Write) -> 
     0
 }
 
-/// The sections of a manifest (`package.json`) that list dependencies by range, as the
-/// repository's ecosystem data says (§5.3).
+/// The sections of a manifest (`package.json`) that list dependencies as name → specifier
+/// tables, as the repository's ecosystem data says (§5.3).
 pub fn manifest_sections(root: &Path, manifest: &str) -> Vec<String> {
-    use forge_packs::ecosystem::{Form, builtin, of};
+    use forge_packs::ecosystem::{Shape, builtin, of};
     of(root)
-        .map(|d| d.dependency_keys(manifest, Form::Ranges))
-        .unwrap_or_else(|_| builtin().dependency_keys(manifest, Form::Ranges))
+        .map(|d| d.dependency_keys(manifest, Shape::Table))
+        .unwrap_or_else(|_| builtin().dependency_keys(manifest, Shape::Table))
 }
 
 /// A JSON manifest's dependencies of `sections`, as `section<TAB>name<TAB>spec`, sorted.

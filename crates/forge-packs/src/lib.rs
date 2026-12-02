@@ -34,6 +34,7 @@ mod error;
 pub mod extension;
 pub mod files;
 pub mod glob;
+pub mod jsonc;
 pub mod keys;
 pub mod language;
 pub mod lint;
@@ -50,6 +51,7 @@ pub mod serena;
 pub mod table;
 pub mod tree;
 mod validate;
+pub mod version;
 pub mod yaml;
 
 use std::collections::HashMap;

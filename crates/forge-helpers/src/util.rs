@@ -436,11 +436,12 @@ fn civil_from_days(z: i64) -> (i64, i64, i64) {
 }
 
 /// A compiled regex, cached for the life of the process.
-/// The sections of a manifest that list dependencies by range (the ecosystem data's; for
-/// package.json: dependencies, devDependencies, optionalDependencies, peerDependencies).
+/// The sections of a manifest that list dependencies as name → specifier tables (the ecosystem
+/// data's; for package.json: dependencies, devDependencies, optionalDependencies,
+/// peerDependencies).
 pub fn manifest_sections(manifest: &str) -> Vec<String> {
     forge_packs::ecosystem::builtin()
-        .dependency_keys(manifest, forge_packs::ecosystem::Form::Ranges)
+        .dependency_keys(manifest, forge_packs::ecosystem::Shape::Table)
 }
 
 pub fn regex_static(pattern: &'static str) -> &'static regex::Regex {

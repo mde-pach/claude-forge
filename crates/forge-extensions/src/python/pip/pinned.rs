@@ -22,7 +22,7 @@ pub fn pinned_requirements(run: &Run<'_>, _args: &[String]) -> Report {
         let base = run.base(f);
         if base
             .as_deref()
-            .is_some_and(|b| forge_detect::deps::requirements_pinned(b) == Some(false))
+            .is_some_and(|b| forge_ecosystems::python::requirements_pinned(b) == Some(false))
         {
             continue;
         }
@@ -38,7 +38,7 @@ pub fn pinned_requirements(run: &Run<'_>, _args: &[String]) -> Report {
                 *k -= 1;
                 continue;
             }
-            if !forge_detect::deps::unpinned_requirement(line) {
+            if !forge_ecosystems::python::unpinned_requirement(line) {
                 continue;
             }
             let entry = line.split(" #").next().unwrap_or(line).trim();

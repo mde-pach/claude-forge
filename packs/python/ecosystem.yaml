@@ -6,6 +6,22 @@ ecosystems:
     label: PyPI
     names: pep503
     manager: python.pm
+    # the python pack's code (crates/forge-ecosystems/src/python): what reads the entries of
+    # its manifests and its locks; versions as PEP 440 and Poetry write them
+    code:
+      forms:
+        requirements:
+          description: "PEP 508 requirement strings (`fastapi[all]>=0.110 ; python_version>'3'`)"
+          shape: list
+        requirements-file:
+          description: "a requirements file's lines, pip's format (options, includes, editable installs and URLs skipped)"
+          shape: text
+        constraints:
+          description: "name → a Poetry or Pipenv constraint (`^2.0`, `{version = \"~5.3\"}`, or a list of them: the first)"
+          shape: table
+      locks:
+        toml-packages: "`[[package]]` tables with name and version (uv, Poetry, PDM)"
+        pipfile-lock: "Pipfile.lock's `default` and `develop`, `{\"version\": \"==1.2.3\"}`"
 facts:
   python.pm:
     description: "The place's Python package manager, by its packaging files: the first signal that holds, by rank."

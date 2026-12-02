@@ -23,15 +23,34 @@ use crate::tree::{Disk, Tree, join};
 /// The packs' data file.
 pub const FILE: &str = "ecosystem.yaml";
 
-/// The lock readers detection has (`locks[].reader`): formats that need real parsing.
-pub const LOCK_READERS: &[&str] = &[
-    "toml-packages",
-    "pipfile-lock",
-    "bun-lock",
-    "pnpm-lock",
-    "yarn-lock",
-    "npm-lock",
-];
+/// Code a built-in pack's ecosystem declares (`ecosystems.<id>.code.<kind>.<name>`), as the build
+/// script indexed it: what reads the ecosystem's manifest entries (`forms`), its locks (`locks`)
+/// and readies a copy of its environment (`prepare`). The code is the declaring pack's, in
+/// `forge-ecosystems` (`crates/forge-ecosystems/src/<pack>/`), registered from these
+/// declarations ([`crate::for_each_form`], [`crate::for_each_lock_reader`],
+/// [`crate::for_each_prepare`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EcosystemCode {
+    pub kind: &'static str,
+    pub name: &'static str,
+    pub ecosystem: &'static str,
+    pub pack: &'static str,
+    pub description: &'static str,
+}
+
+include!(concat!(env!("OUT_DIR"), "/ecosystem_code.rs"));
+
+/// The code the built-in packs' ecosystems declare.
+pub fn builtin_code() -> &'static [EcosystemCode] {
+    BUILTIN_CODE
+}
+
+/// The built-in code of `kind` called `name`.
+pub fn find_code(kind: &str, name: &str) -> Option<&'static EcosystemCode> {
+    BUILTIN_CODE
+        .iter()
+        .find(|c| c.kind == kind && c.name == name)
+}
 
 /// One `ecosystem.yaml`, or several merged.
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -86,6 +105,48 @@ pub struct EcosystemDecl {
     /// version so, §16.3).
     #[serde(default)]
     pub installed: Option<Installed>,
+    /// Its pack's code: what reads its manifests' entries and its locks (by name).
+    #[serde(default)]
+    pub code: Code,
+}
+
+/// An ecosystem's code (§5.3), by name: each a function of its pack's module in
+/// `forge-ecosystems`. A local pack's ecosystem names only built-in code.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Code {
+    /// What reads a manifest's entry (`dependencies[].read[].form`).
+    #[serde(default)]
+    pub forms: IndexMap<String, FormDecl>,
+    /// What reads a lock file (`locks[].reader`): name → description.
+    #[serde(default)]
+    pub locks: IndexMap<String, String>,
+    /// What readies a copy of an environment (`environment.base.prepare`): name → description.
+    #[serde(default)]
+    pub prepare: IndexMap<String, String>,
+}
+
+/// A manifest entry's form: what its value is (`shape`), for what reads manifests without its
+/// code (the sections that list dependencies, the keys a check compares).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FormDecl {
+    pub description: String,
+    pub shape: Shape,
+}
+
+/// What a form reads.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Shape {
+    /// A list of entries (a `*` key: lists).
+    List,
+    /// Name → specifier (a `*` key: tables).
+    Table,
+    /// The file's text.
+    Text,
+    /// The package manager pinned: the last found wins and counts as a dependency at its version.
+    Pin,
 }
 
 /// An installed package's manifest: its file and the keys of its name and version.
@@ -236,23 +297,6 @@ pub enum Format {
     Text,
 }
 
-/// How a manifest's entry lists dependencies.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum Form {
-    /// PEP 508 requirement strings (a list; a `*` key: lists).
-    Requirements,
-    /// A requirements file's lines (pip's format).
-    RequirementsFile,
-    /// name → npm semver range.
-    Ranges,
-    /// name → Poetry/Pipenv constraint (a string, `{version}`, or a list of them).
-    Constraints,
-    /// The package manager pinned: `name@version`, or `{name, version}`. The last found wins
-    /// and counts as a dependency at that version.
-    Pin,
-}
-
 /// Where a package declares dependencies: the `files` (globs over its own files; a name
 /// without wildcards is read from disk), each read entry by entry. Entries of one file: the
 /// last wins. Across files and sources: the first wins, unless `replaces`.
@@ -281,13 +325,14 @@ pub struct DepRead {
     /// Dotted key (`*`: every entry); none: the whole file.
     #[serde(default)]
     pub key: Option<String>,
-    pub form: Form,
+    /// One of the source's ecosystem's `code.forms`.
+    pub form: String,
     /// Names left out (any case).
     #[serde(default)]
     pub skip: Vec<String>,
 }
 
-/// A lock file at the root, read by a named reader ([`LOCK_READERS`]).
+/// A lock file at the root, read by one of its ecosystem's `code.locks`.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Lock {
@@ -600,16 +645,25 @@ impl Data {
         out
     }
 
-    /// The keys of `file` (a manifest's name: `package.json`) that list dependencies in the
-    /// form `form` (`ranges`: dependencies, devDependencies, …), in the sources' order.
-    pub fn dependency_keys(&self, file: &str, form: Form) -> Vec<String> {
+    /// The shape of a form of the ecosystem (None: it declares no such form).
+    pub fn shape(&self, eco: &str, form: &str) -> Option<Shape> {
+        Some(self.ecosystems.get(eco)?.code.forms.get(form)?.shape)
+    }
+
+    /// The keys of `file` (a manifest's name: `package.json`) whose forms read `shape`
+    /// (`table` in package.json: dependencies, devDependencies, …), in the sources' order.
+    pub fn dependency_keys(&self, file: &str, shape: Shape) -> Vec<String> {
         let mut out: Vec<String> = Vec::new();
         for s in self
             .dependencies
             .iter()
             .filter(|s| s.files.as_slice().iter().any(|f| f == file))
         {
-            for r in s.read.iter().filter(|r| r.form == form) {
+            for r in s
+                .read
+                .iter()
+                .filter(|r| self.shape(s.ecosystem.as_str(), &r.form) == Some(shape))
+            {
                 if let Some(k) = &r.key
                     && !out.contains(k)
                 {
@@ -740,13 +794,45 @@ impl Data {
                         l.file, l.rank
                     ));
                 }
-                if !LOCK_READERS.contains(&l.reader.as_str()) {
+                let readers = &self.ecosystems[eco.as_str()].code.locks;
+                if !readers.contains_key(&l.reader) {
                     return Err(format!(
-                        "{}: {}: unknown reader {:?} (known: {})",
+                        "{}: {}: reader {:?} is not one of {eco}'s (code.locks: {})",
                         l.file,
                         l.path,
                         l.reader,
-                        LOCK_READERS.join(", ")
+                        readers.keys().cloned().collect::<Vec<_>>().join(", ")
+                    ));
+                }
+            }
+        }
+        for s in &self.dependencies {
+            let forms = &self.ecosystems[s.ecosystem.as_str()].code.forms;
+            for r in &s.read {
+                if !forms.contains_key(&r.form) {
+                    return Err(format!(
+                        "{}: dependency source of rank {}: form {:?} is not one of {}'s (code.forms: {})",
+                        s.file,
+                        s.rank,
+                        r.form,
+                        s.ecosystem,
+                        forms.keys().cloned().collect::<Vec<_>>().join(", ")
+                    ));
+                }
+            }
+        }
+        for (id, e) in &self.ecosystems {
+            let named = e
+                .code
+                .forms
+                .keys()
+                .map(|n| ("forms", n))
+                .chain(e.code.locks.keys().map(|n| ("locks", n)))
+                .chain(e.code.prepare.keys().map(|n| ("prepare", n)));
+            for (kind, name) in named {
+                if find_code(kind, name).is_none() {
+                    return Err(format!(
+                        "ecosystem {id}: code.{kind} names {name}, which no built-in pack's code is (§5.3)"
                     ));
                 }
             }

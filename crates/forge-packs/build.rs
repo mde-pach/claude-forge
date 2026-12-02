@@ -652,6 +652,106 @@ fn extensions(packs: &Path, all: &[PathBuf]) {
     fs::write(out.join("extensions.rs"), src).expect("extensions.rs");
 }
 
+/// The kinds of code an ecosystem declares (`ecosystems.<id>.code.<kind>` in `ecosystem.yaml`),
+/// each with the macro that hands it to the ecosystems' crate.
+const CODE_KINDS: &[(&str, &str)] = &[
+    ("forms", "for_each_form"),
+    ("locks", "for_each_lock_reader"),
+    ("prepare", "for_each_prepare"),
+];
+
+/// `$OUT_DIR/ecosystem_code.rs`: `BUILTIN_CODE`, the code the built-in packs' ecosystems declare
+/// (`ecosystems.<id>.code: {forms, locks, prepare}`, by name), and one macro per kind
+/// (`for_each_form!` …) handing a macro of `forge-ecosystems` each one's name, its function's
+/// name and its pack's module path (`python` → `python`), from which that crate builds its
+/// registry: a declaration without its function does not compile. Checked here: names are unique
+/// across kinds and ecosystems.
+fn ecosystem_code(packs: &Path, all: &[PathBuf]) {
+    let mut files: Vec<&PathBuf> = all
+        .iter()
+        .filter(|p| p.file_name().is_some_and(|n| n == "ecosystem.yaml"))
+        .collect();
+    files.sort();
+    let mut src = String::from("const BUILTIN_CODE: &[EcosystemCode] = &[\n");
+    let mut macros: Vec<String> = vec![String::new(); CODE_KINDS.len()];
+    let mut seen: Vec<(String, String)> = Vec::new();
+    for f in files {
+        let text = fs::read_to_string(f).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
+        if !text.contains("code:") {
+            continue;
+        }
+        let pack = f
+            .parent()
+            .expect("dir")
+            .strip_prefix(packs)
+            .expect("below packs/")
+            .to_string_lossy()
+            .replace('\\', "/");
+        let doc = yaml::parse_strict(&text).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
+        let Some(ecos) = doc.value.get("ecosystems").and_then(|e| e.as_object()) else {
+            continue;
+        };
+        for (eco, decl) in ecos {
+            let Some(code) = decl.get("code") else {
+                continue;
+            };
+            let code = code
+                .as_object()
+                .unwrap_or_else(|| panic!("{}: {eco}: code is a map", f.display()));
+            for (kind, names) in code {
+                let Some(k) = CODE_KINDS.iter().position(|(n, _)| n == kind) else {
+                    panic!(
+                        "{}: {eco}: code has no kind {kind} (kinds: forms, locks, prepare)",
+                        f.display()
+                    );
+                };
+                let names = names.as_object().unwrap_or_else(|| {
+                    panic!("{}: {eco}: code.{kind} is a map by name", f.display())
+                });
+                for (name, description) in names {
+                    assert!(
+                        !name.is_empty()
+                            && name
+                                .bytes()
+                                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-'),
+                        "{}: {eco}: code name {name:?} is lower-case words joined by -",
+                        f.display()
+                    );
+                    if let Some((_, other)) = seen.iter().find(|(n, _)| n == name) {
+                        panic!(
+                            "{}: code {name} is also {other}'s: the ecosystems' code names are global",
+                            f.display()
+                        );
+                    }
+                    seen.push((name.clone(), pack.clone()));
+                    let description = description
+                        .as_str()
+                        .or_else(|| description.get("description").and_then(|d| d.as_str()))
+                        .unwrap_or_else(|| {
+                            panic!("{}: {eco}: code {name}: a description", f.display())
+                        });
+                    src.push_str(&format!(
+                        "    EcosystemCode {{ kind: {kind:?}, name: {name:?}, ecosystem: {eco:?}, pack: {pack:?}, description: {description:?} }},\n"
+                    ));
+                    let module = pack.replace('-', "_").replace('/', "::");
+                    macros[k].push_str(&format!(
+                        "            ({name:?}, {}, {module}),\n",
+                        name.replace('-', "_")
+                    ));
+                }
+            }
+        }
+    }
+    src.push_str("];\n");
+    for ((kind, mac), entries) in CODE_KINDS.iter().zip(&macros) {
+        src.push_str(&format!(
+            "\n/// Hands `$m` the ecosystems' code of kind `{kind}` as `(name, function, pack::module)`.\n#[macro_export]\nmacro_rules! {mac} {{\n    ($m:ident) => {{\n        $m! {{\n{entries}        }}\n    }};\n}}\n"
+        ));
+    }
+    let out = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
+    fs::write(out.join("ecosystem_code.rs"), src).expect("ecosystem_code.rs");
+}
+
 fn main() {
     let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
     let root = manifest.join("../..");
@@ -661,6 +761,7 @@ fn main() {
     adapters(&packs, &pack_files);
     extensions(&packs, &pack_files);
     languages(&packs, &pack_files);
+    ecosystem_code(&packs, &pack_files);
     data_files(&packs);
     let inputs = [
         manifest.join("src"),

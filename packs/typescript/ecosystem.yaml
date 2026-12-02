@@ -7,6 +7,21 @@ ecosystems:
     manager: js.pm
     # an installed package (node_modules/<name>/package.json) names itself and its version
     installed: {manifest: package.json, format: json, name: name, version: version}
+    # the typescript pack's code (crates/forge-ecosystems/src/typescript): what reads the
+    # entries of package.json and the package managers' locks; versions as npm ranges
+    code:
+      forms:
+        ranges:
+          description: "name → an npm range (`^15.1.0`; `workspace:*`, a URL: version unknown)"
+          shape: table
+        pin:
+          description: "the package manager pinned: `name@version` (`pnpm@9.1.0+sha…`), or `{name, version}`"
+          shape: pin
+      locks:
+        npm-lock: "package-lock.json: v2/v3 `packages[\"node_modules/<name>\"]`, v1 `dependencies`"
+        pnpm-lock: "pnpm-lock.yaml: each importer's dependencies, the root importer first"
+        yarn-lock: "yarn.lock, classic and Berry: the first block of each name"
+        bun-lock: "bun.lock (JSONC): `packages: {name: [\"name@1.2.3\", …]}`, nested resolutions skipped"
 facts:
   js.pm:
     description: "The place's JavaScript package manager: the one pinned, else its lock, else its config, else npm with a package.json."

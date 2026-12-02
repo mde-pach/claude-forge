@@ -285,24 +285,23 @@ struct PyprojectReads {
 }
 
 fn pyproject_reads() -> &'static PyprojectReads {
-    use forge_packs::ecosystem::Form;
+    use forge_packs::ecosystem::Shape;
     static R: std::sync::LazyLock<PyprojectReads> = std::sync::LazyLock::new(|| {
         let mut r = PyprojectReads {
             requirements: Vec::new(),
             tables: Vec::new(),
         };
-        for src in forge_packs::ecosystem::builtin()
+        let data = forge_packs::ecosystem::builtin();
+        for src in data
             .dependencies
             .iter()
             .filter(|s| s.files.as_slice().iter().any(|f| f == "pyproject.toml"))
         {
             for read in &src.read {
                 let Some(k) = &read.key else { continue };
-                match read.form {
-                    Form::Requirements => r.requirements.push(k.clone()),
-                    Form::Constraints | Form::Ranges => {
-                        r.tables.push((k.clone(), read.skip.clone()))
-                    }
+                match data.shape(src.ecosystem.as_str(), &read.form) {
+                    Some(Shape::List) => r.requirements.push(k.clone()),
+                    Some(Shape::Table) => r.tables.push((k.clone(), read.skip.clone())),
                     _ => {}
                 }
             }

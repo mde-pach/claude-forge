@@ -92,7 +92,7 @@ impl LocalTools {
     /// run it; the adapter's fallback, Forge's own release, may), for another package manager,
     /// or without uv.
     fn through_uv(&self, root: &Path, cwd: &Path, name: &str) -> Option<ToolCmd> {
-        use forge_detect::deps::{norm_py, pyproject_deps, read_toml};
+        use forge_detect::deps::{declared, read_toml};
         // a tool of the Python environment that is a package a project declares
         let package = python_adapter(root, name)?
             .environment_package()?
@@ -105,9 +105,10 @@ impl LocalTools {
             .into_iter()
             .flatten()
             .any(|t| {
-                pyproject_deps(t)
+                let names = forge_packs::ecosystem::builtin().names(PYTHON_ENV);
+                declared("pyproject.toml", t)
                     .keys()
-                    .any(|k| norm_py(k) == norm_py(&package))
+                    .any(|k| names.normalise(k) == names.normalise(&package))
             });
         if !declared {
             return None;
