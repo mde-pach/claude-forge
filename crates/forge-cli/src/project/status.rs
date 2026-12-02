@@ -5,7 +5,7 @@ use forge_packs::glob::glob_to_regex;
 use forge_packs::model::{Level, Origin, PackSource};
 use forge_render::changes::role_summary;
 use forge_render::report::{
-    ToolProbe, audit_rules, enforcement, enforcement_summary, format_audits,
+    ToolProbe, audit_rules, enforcement, enforcement_summary, format_audits, with_audit,
 };
 use serde::Serialize;
 use serde_json::json;
@@ -255,7 +255,7 @@ pub fn status(flags: &Flags, json_out: bool, probe: &dyn ToolProbe) -> Result<u8
         };
         println!("  {}{local}", st.rule.id);
         for e in &st.enforced {
-            println!("    {e}");
+            println!("    {}", with_audit(e, &st.rule.id, &audits));
         }
         for n in &st.not_enforced {
             println!("    {n}");
@@ -461,8 +461,13 @@ pub fn explain(id: &str, flags: &Flags, probe: &dyn ToolProbe) -> Result<u8, Err
         );
     } else if let Some(st) = p.active.iter().find(|s| s.rule.id == id) {
         println!("Enforced here:");
+        let audits = if ctx.level == Level::Project {
+            audit_rules(p, probe)
+        } else {
+            Vec::new()
+        };
         for e in &st.enforced {
-            println!("  {e}");
+            println!("  {}", with_audit(e, &st.rule.id, &audits));
         }
         for n in &st.not_enforced {
             println!("  {n}");
@@ -471,7 +476,6 @@ pub fn explain(id: &str, flags: &Flags, probe: &dyn ToolProbe) -> Result<u8, Err
             println!("  nowhere");
         }
         if ctx.level == Level::Project {
-            let audits = audit_rules(p, probe);
             let mine: Vec<_> = audits.iter().filter(|a| a.rule == id).collect();
             if !mine.is_empty() {
                 println!("{}", format_audits(mine));
