@@ -1191,27 +1191,13 @@ fn check_pins(a: &Adapter, shown: &str) -> Result<(), LoadError> {
 /// Every `adapters/*.yaml` of the packs in a tree (a pack is a directory with a `pack.yaml`),
 /// in path order.
 pub(crate) fn pack_adapter_files(tree: &dyn Tree) -> Vec<String> {
-    fn visit(tree: &dyn Tree, dir: &str, out: &mut Vec<String>) {
-        let adapters = join(dir, "adapters");
+    let mut out = Vec::new();
+    for dir in crate::tree::pack_dirs(tree) {
+        let adapters = join(&dir, "adapters");
         for (f, is_dir) in tree.list(&adapters).unwrap_or_default() {
             if !is_dir && f.ends_with(".yaml") {
                 out.push(join(&adapters, &f));
             }
-        }
-        for (name, is_dir) in tree.list(dir).unwrap_or_default() {
-            let sub = join(dir, &name);
-            if is_dir
-                && !crate::loader::RESERVED.contains(&name.as_str())
-                && matches!(tree.read(&join(&sub, "pack.yaml")), Ok(Some(_)))
-            {
-                visit(tree, &sub, out);
-            }
-        }
-    }
-    let mut out = Vec::new();
-    for (name, is_dir) in tree.list("").unwrap_or_default() {
-        if is_dir && matches!(tree.read(&join(&name, "pack.yaml")), Ok(Some(_))) {
-            visit(tree, &name, &mut out);
         }
     }
     out

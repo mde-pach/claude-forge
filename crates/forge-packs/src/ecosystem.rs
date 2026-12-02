@@ -975,28 +975,10 @@ pub fn builtin() -> &'static Data {
 /// The local packs' `ecosystem.yaml` files, by path below the repository.
 fn local_files(repo: &Path) -> Vec<String> {
     let tree = Disk(repo.join(crate::LOCAL_PACKS_DIR));
-    let mut out = Vec::new();
-    fn visit(tree: &dyn Tree, dir: &str, out: &mut Vec<String>) {
-        let f = join(dir, FILE);
-        if matches!(tree.read(&f), Ok(Some(_))) {
-            out.push(f);
-        }
-        for (name, is_dir) in tree.list(dir).unwrap_or_default() {
-            let sub = join(dir, &name);
-            if is_dir
-                && !crate::loader::RESERVED.contains(&name.as_str())
-                && matches!(tree.read(&join(&sub, "pack.yaml")), Ok(Some(_)))
-            {
-                visit(tree, &sub, out);
-            }
-        }
-    }
-    for (name, is_dir) in tree.list("").unwrap_or_default() {
-        if is_dir && matches!(tree.read(&join(&name, "pack.yaml")), Ok(Some(_))) {
-            visit(&tree, &name, &mut out);
-        }
-    }
-    out.into_iter()
+    crate::tree::pack_dirs(&tree)
+        .into_iter()
+        .map(|d| join(&d, FILE))
+        .filter(|f| matches!(tree.read(f), Ok(Some(_))))
         .map(|f| format!("{}/{f}", crate::LOCAL_PACKS_DIR))
         .collect()
 }

@@ -46,6 +46,30 @@ pub fn join(dir: &str, name: &str) -> String {
     }
 }
 
+/// The packs of a tree (a pack is a directory with a `pack.yaml`; a sub-pack one inside a pack,
+/// not in a reserved directory), each before its sub-packs, in listing order.
+pub fn pack_dirs(tree: &dyn Tree) -> Vec<String> {
+    fn visit(tree: &dyn Tree, dir: &str, out: &mut Vec<String>) {
+        out.push(dir.to_string());
+        for (name, is_dir) in tree.list(dir).unwrap_or_default() {
+            let sub = join(dir, &name);
+            if is_dir
+                && !crate::loader::RESERVED.contains(&name.as_str())
+                && matches!(tree.read(&join(&sub, "pack.yaml")), Ok(Some(_)))
+            {
+                visit(tree, &sub, out);
+            }
+        }
+    }
+    let mut out = Vec::new();
+    for (name, is_dir) in tree.list("").unwrap_or_default() {
+        if is_dir && matches!(tree.read(&join(&name, "pack.yaml")), Ok(Some(_))) {
+            visit(tree, &name, &mut out);
+        }
+    }
+    out
+}
+
 /// The packs compiled into the binary, indexed by path (include_dir's own lookups compare
 /// paths component by component, entry by entry).
 pub struct Embedded {

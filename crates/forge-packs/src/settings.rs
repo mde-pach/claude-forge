@@ -115,31 +115,17 @@ pub fn is_builtin(key: &str) -> bool {
 pub fn local(repo: &Path) -> Vec<(String, String, Setting)> {
     let tree = Disk(repo.join(crate::LOCAL_PACKS_DIR));
     let mut out = Vec::new();
-    fn visit(tree: &dyn Tree, dir: &str, out: &mut Vec<(String, String, Setting)>) {
-        if let Ok(Some(bytes)) = tree.read(&join(dir, "pack.yaml"))
+    for dir in crate::tree::pack_dirs(&tree) {
+        if let Ok(Some(bytes)) = tree.read(&join(&dir, "pack.yaml"))
             && let Ok(text) = std::str::from_utf8(&bytes)
             && let Ok(doc) = crate::yaml::parse_strict(text)
             && let Some(m) = doc.value.get("settings").and_then(Value::as_object)
         {
             for (section, shape) in m {
                 if let Ok(s) = serde_json::from_value::<Setting>(shape.clone()) {
-                    out.push((section.clone(), dir.to_string(), s));
+                    out.push((section.clone(), dir.clone(), s));
                 }
             }
-        }
-        for (name, is_dir) in tree.list(dir).unwrap_or_default() {
-            let sub = join(dir, &name);
-            if is_dir
-                && !crate::loader::RESERVED.contains(&name.as_str())
-                && matches!(tree.read(&join(&sub, "pack.yaml")), Ok(Some(_)))
-            {
-                visit(tree, &sub, out);
-            }
-        }
-    }
-    for (name, is_dir) in tree.list("").unwrap_or_default() {
-        if is_dir && matches!(tree.read(&join(&name, "pack.yaml")), Ok(Some(_))) {
-            visit(&tree, &name, &mut out);
         }
     }
     out
