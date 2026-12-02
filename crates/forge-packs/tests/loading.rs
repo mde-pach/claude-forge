@@ -795,15 +795,14 @@ fn extensions_a_rule_may_call() {
         ),
         "{err}"
     );
-    // outside any pack
-    let rule = check("nowhere/x", "forge_tflint");
+    // outside any pack: any pack's extensions (planning leaves it out where that pack is not
+    // active, crates/forge-render/tests: `a_rule_outside_a_pack_calls_active_extensions`)
+    let rule = check("nowhere/x", "forge_tflint && forge_helm");
+    assert!(load(&[(".forge/rules/x.yaml", &rule)]).is_ok());
+    // still a declared one
+    let rule = check("nowhere/x", "forge_nonesuch");
     let err = load(&[(".forge/rules/x.yaml", &rule)]).unwrap_err();
-    assert!(
-        err.message.contains(
-            "an extension of pack terraform, which a rule outside a pack does not require"
-        ),
-        "{err}"
-    );
+    assert!(err.message.contains("forge_nonesuch is neither"), "{err}");
     // neither machinery nor declared
     let rule = check("acme/x", "forge_helper python x.py");
     let err = load(&[

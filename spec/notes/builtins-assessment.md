@@ -43,7 +43,8 @@ extensions:
 - **Refused at load.** A check command calling a `forge_<name>` that is neither machinery nor
   declared, or an extension of a pack not active wherever the rule's pack is (its own, its
   ancestors, what they require, transitively), is an invalid rule; a local pack declaring
-  `extensions` is refused. A local rule outside a pack (`.forge/rules/`) is its id's pack's.
+  `extensions` is refused. A local rule (`.forge/rules/`) is its id's pack's; one outside any
+  pack calls any active pack's extensions (planning decides which are active).
 - **One crate, a module per pack.** `crates/forge-extensions`, its modules the pack tree
   (`src/python/sqlalchemy/alembic/`, `src/typescript/prisma/`, `src/supply_chain/`…), replaces
   `forge-builtins-{data,infra,code}` and the helper half of `forge-helpers` (which keeps the
@@ -122,11 +123,13 @@ Left, and why:
   Jest's and Bun's keys: offers work, as before.
 - **WASM or subprocess extensions** for local packs: a sentence in §6.4, no code.
 - **The forbid and advise attribution.** §6.2 said a match counts on a line the change added;
-  §10.3 and §10.8 say every line of a changed file, and the checker does that on every path
-  (the edit hook, Stop, `forge check --changed`/`--since`). That is the owner's design of
-  commit 954dead4 ("Attribution by touched file: every issue in a file the change touched
-  counts", which renamed `forbid_on_added_lines_only` to `forbid_in_changed_files`); §6.2's
-  sentence predates it and was not updated. Not changed in this stage: a question for the owner.
+  §10.3 and §10.8 say every line of a changed file, and the checker does that on every path. That
+  is the owner's design of commit 954dead4 ("Attribution by touched file"). Done in the next
+  stage: §6.2's `forbid` and `advise` now say a match in a file the change touched counts, and
+  `--all` counts every file; no behaviour changed.
+- **A local rule outside a pack** (`nowhere/x`) called no extension after this stage. Done in the
+  next stage: it calls the extensions of any active pack again (as before this stage); it loads,
+  and planning leaves it not enforced where the pack of one it calls is not active.
 
 ## Stage 8b: mechanism G is done
 
@@ -194,8 +197,8 @@ Left, and why:
   counts on a line the change added; the checker takes every match in a changed file (it did
   before this stage too). `python/sqlalchemy/fk-index`, an advice now, therefore names a foreign
   key column already in an edited model (the helper named only the columns the change added).
-  A fix belongs to the checker, not to G. (Item 7 found the checker's behaviour to be the design
-  of commit 954dead4, attribution by touched file; see the extension stage above.)
+  That is the design of commit 954dead4, attribution by touched file; §6.2 says so since the
+  stage after item 7.
 
 ## Stage 8b: J, L and the cleanups are done
 

@@ -5,7 +5,8 @@
 //!
 //! The loader refuses a rule whose check command calls a `forge_<name>` that is neither machinery
 //! nor a declared extension, or an extension of a pack that is not active wherever the rule's
-//! pack is (the rule's own pack, an ancestor, a pack one of them requires, transitively).
+//! pack is (the rule's own pack, an ancestor, a pack one of them requires, transitively). A local
+//! rule outside a pack calls the extensions of the active packs, which planning decides.
 
 use std::collections::BTreeSet;
 
@@ -117,14 +118,16 @@ pub fn check_rule(
                         "invalid rule: forge_{name} is neither one of the engine's builtins nor an extension a built-in pack declares (§6.4)"
                     ));
                 };
+                // a local rule outside a pack calls the extensions of any pack: which are
+                // active is known when the repository is planned ([`outside_inactive`])
+                if source == PackSource::Local && !packs.contains_key(&rule.pack) {
+                    continue;
+                }
                 let active = active.get_or_insert_with(|| active_with(&rule.pack, packs));
                 if !active.contains(ext.pack) {
                     let what = match source {
                         PackSource::Builtin => format!("pack {}", rule.pack),
-                        PackSource::Local if packs.contains_key(&rule.pack) => {
-                            format!("local pack {}", rule.pack)
-                        }
-                        PackSource::Local => "a rule outside a pack".to_string(),
+                        PackSource::Local => format!("local pack {}", rule.pack),
                     };
                     return Err(format!(
                         "invalid rule: forge_{name} is an extension of pack {}, which {what} does not require (§6.4: a rule calls the extensions of its own pack, its ancestors and the packs they require)",
@@ -135,6 +138,20 @@ pub fn check_rule(
         }
     }
     Ok(())
+}
+
+/// For a rule outside any pack (a local rule whose id's pack is none), the first extension a
+/// command calls whose pack is not among `active`: such a rule calls the extensions of the active
+/// packs, and is not enforced where one it calls is not active.
+pub fn outside_inactive<'c>(
+    commands: impl IntoIterator<Item = &'c str>,
+    active: &dyn Fn(&str) -> bool,
+) -> Option<&'static BuiltinExtension> {
+    commands
+        .into_iter()
+        .flat_map(called)
+        .filter_map(find)
+        .find(|e| !active(e.pack))
 }
 
 #[cfg(test)]

@@ -35,10 +35,10 @@ const verdict = (() => {
   return "fails";
 })();
 const MODE: Record<string, string> = {
-  forbid: "A match on an added line fails (any match, in CI with --all).",
+  forbid: "A match in a file the change touched fails, at any line of it (in any file, in CI with --all).",
   "no-increase": "A changed file may not have more matches than in the base (the start of the turn, HEAD, or the merge base).",
   "no-decrease": "A changed file may not have fewer matches than in the base (the start of the turn, HEAD, or the merge base).",
-  advise: "A match on a line added during the turn is reported to Claude after the edit; it never fails Stop, a commit or CI.",
+  advise: "A match in a file Claude edited is reported to Claude after the edit; it never fails Stop, a commit or CI.",
 };
 ---
 <div class="forge-rule" data-forge-page>

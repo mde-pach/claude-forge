@@ -420,6 +420,22 @@ fn plan_rule(
                     warnings.push(format!("{}: check targets are project-level only", rule.id));
                     continue;
                 }
+                // a local rule outside a pack calls the extensions of the active packs (§6.4)
+                let outside = !site.set.packs.contains_key(&rule.pack);
+                let inactive = outside
+                    .then(|| {
+                        forge_packs::extension::outside_inactive(c.commands(), &|p| {
+                            site.active.packs.iter().any(|a| a.id == p)
+                        })
+                    })
+                    .flatten();
+                if let Some(ext) = inactive {
+                    st.not_enforced.push(format!(
+                        "not enforced here: forge_{} is an extension of pack {}, which is not active here",
+                        ext.name, ext.pack
+                    ));
+                    continue;
+                }
                 let place = site.check_place(&rule, c);
                 if !place.absent.is_empty() {
                     let names: Vec<&str> = place.absent.iter().map(String::as_str).collect();

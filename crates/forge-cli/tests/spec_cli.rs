@@ -523,6 +523,33 @@ fn status_lists_the_rules_facts_leave_out_here() {
     );
 }
 
+/// §6.4: a local rule outside a pack (`nowhere/…`) calls the extensions of any active pack, and
+/// is not enforced where the pack of one it calls is not active.
+#[test]
+fn a_rule_outside_a_pack_calls_active_extensions() {
+    let s = Sandbox::new(PY);
+    let rule = |id: &str, run: &str| {
+        format!(
+            "id: {id}\ndescription: A check.\nscope: {{language: python}}\nenforce: [{{target: check, stage: lint, run: \"{run}\"}}]\n"
+        )
+    };
+    s.write(
+        ".forge/rules/dead.yaml",
+        &rule("nowhere/dead", "forge_condor"),
+    );
+    s.write(".forge/rules/tf.yaml", &rule("nowhere/tf", "forge_tflint"));
+    s.ok(&["apply", "--yes"]);
+    let out = s.ok(&["explain", "nowhere/dead"]);
+    assert!(out.contains("check lint: forge_condor"), "{out}");
+    let out = s.ok(&["explain", "nowhere/tf"]);
+    assert!(
+        out.contains(
+            "not enforced here: forge_tflint is an extension of pack terraform, which is not active here"
+        ),
+        "{out}"
+    );
+}
+
 #[test]
 fn status_json_keys_and_tool_versions() {
     let s = Sandbox::new(PY);
