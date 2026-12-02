@@ -61,6 +61,18 @@ pub fn manifest_ecosystem(path: &str) -> Option<Ecosystem> {
         .map(|s| s.ecosystem.clone())
 }
 
+/// The version of package `name` installed in `dir`'s environment of `eco`, as its manifest
+/// says (the ecosystem's `installed`: `node_modules/<name>/package.json`'s `version`).
+pub fn installed_version(dir: &std::path::Path, eco: &str, name: &str) -> Option<String> {
+    let d = forge_packs::ecosystem::builtin();
+    let (env, inst) = (d.environment(eco)?, d.installed(eco)?);
+    let text = std::fs::read_to_string(dir.join(&env.dir).join(name).join(&inst.manifest)).ok()?;
+    let doc = parse_format_as(inst.format, &text, true).ok()?;
+    crate::roles::navigate(&doc, &inst.version)?
+        .as_str()
+        .map(str::to_owned)
+}
+
 /// A manifest's text parsed as the sources reading `file` say (`None`: it does not parse).
 pub fn parse_manifest(file: &str, text: &str) -> Option<Value> {
     let data = forge_packs::ecosystem::builtin();

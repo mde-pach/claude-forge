@@ -22,17 +22,7 @@ pub fn fill(run: &[String], vars: &[(&str, &str)]) -> Vec<String> {
         .collect()
 }
 
-/// The version of package `name` installed in `dir`'s environment of `eco`, as its manifest
-/// says (the ecosystem's `installed`: `node_modules/<name>/package.json`'s `version`).
-pub fn installed_version(dir: &Path, eco: &str, name: &str) -> Option<String> {
-    let d = data();
-    let (env, inst) = (d.environment(eco)?, d.installed(eco)?);
-    let text = std::fs::read_to_string(dir.join(&env.dir).join(name).join(&inst.manifest)).ok()?;
-    let doc = forge_detect::deps::parse_format_as(inst.format, &text, true).ok()?;
-    forge_detect::roles::navigate(&doc, &inst.version)?
-        .as_str()
-        .map(str::to_owned)
-}
+pub use forge_detect::deps::installed_version;
 
 /// An environment's interpreter, found.
 #[derive(Debug, Clone, PartialEq, Eq)]
