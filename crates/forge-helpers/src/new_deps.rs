@@ -1,8 +1,8 @@
 //! New dependencies exist on their registry (`new_deps.py`, `new_deps.mjs`).
 //!
-//! PyPI: for each changed pyproject.toml, the names its `[project]` dependencies and
-//! optional-dependencies, `[dependency-groups]`, `[tool.uv] dev-dependencies` and
-//! `[tool.poetry.*dependencies]` gain over the base copy are looked up: a name that does not
+//! PyPI: for each changed pyproject.toml, the names its dependency entries (the ecosystem data's:
+//! `[project]` dependencies and optional-dependencies, `[dependency-groups]`, uv's and Poetry's
+//! tables) gain over the base copy are looked up: a name that does not
 //! exist, every release yanked, and a first upload less than the cooldown ago are findings. Names
 //! a private index serves (`[tool.uv.sources]` pinned to an explicit `[[tool.uv.index]]`, Poetry
 //! sources of priority explicit; path, git and URL sources) are not looked up.
@@ -249,17 +249,77 @@ pub fn norm(n: &str) -> String {
     regex_static(r"[-_.]+").replace_all(n, "-").to_lowercase()
 }
 
-fn poetry_tables(poetry: &Map<String, Value>) -> Vec<&Map<String, Value>> {
-    let mut t = vec![
-        obj(get(poetry, "dependencies")),
-        obj(get(poetry, "dev-dependencies")),
-    ];
-    for g in obj(get(poetry, "group")).values() {
-        if let Value::Object(g) = g {
-            t.push(obj(get(g, "dependencies")));
+/// The values at a dotted key of a document (`*`: every entry of a table).
+fn at_key<'v>(doc: &'v Map<String, Value>, key: &str) -> Vec<&'v Value> {
+    let mut parts = key.split('.');
+    let first = parts.next().unwrap_or("");
+    let mut cur: Vec<&Value> = if first == "*" {
+        doc.values().collect()
+    } else {
+        doc.get(first).into_iter().collect()
+    };
+    for part in parts {
+        cur = cur
+            .into_iter()
+            .flat_map(|x| -> Vec<&Value> {
+                match (part, x) {
+                    ("*", Value::Object(o)) => o.values().collect(),
+                    (k, Value::Object(o)) => o.get(k).into_iter().collect(),
+                    _ => Vec::new(),
+                }
+            })
+            .collect();
+    }
+    cur
+}
+
+/// The keys of pyproject.toml that declare dependencies, as the ecosystem data's sources
+/// reading it say (§5.3): lists of requirement strings, and tables of name → constraint with
+/// the names they skip.
+struct PyprojectReads {
+    requirements: Vec<String>,
+    tables: Vec<(String, Vec<String>)>,
+}
+
+fn pyproject_reads() -> &'static PyprojectReads {
+    use forge_packs::ecosystem::Form;
+    static R: std::sync::LazyLock<PyprojectReads> = std::sync::LazyLock::new(|| {
+        let mut r = PyprojectReads {
+            requirements: Vec::new(),
+            tables: Vec::new(),
+        };
+        for src in forge_packs::ecosystem::builtin()
+            .dependencies
+            .iter()
+            .filter(|s| s.files.as_slice().iter().any(|f| f == "pyproject.toml"))
+        {
+            for read in &src.read {
+                let Some(k) = &read.key else { continue };
+                match read.form {
+                    Form::Requirements => r.requirements.push(k.clone()),
+                    Form::Constraints | Form::Ranges => {
+                        r.tables.push((k.clone(), read.skip.clone()))
+                    }
+                    _ => {}
+                }
+            }
+        }
+        r
+    });
+    &R
+}
+
+/// The tables of name → constraint (Poetry's) of a pyproject.toml, each with the names it skips.
+fn constraint_tables(doc: &Map<String, Value>) -> Vec<(&Map<String, Value>, &'static [String])> {
+    let mut out = Vec::new();
+    for (k, skip) in &pyproject_reads().tables {
+        for v in at_key(doc, k) {
+            if let Value::Object(t) = v {
+                out.push((t, skip.as_slice()));
+            }
         }
     }
-    t
+    out
 }
 
 /// Normalized names a private index (or a source that is not an index) serves.
@@ -299,7 +359,7 @@ fn private(doc: &Map<String, Value>) -> HashSet<String> {
                 .flatten()
         })
         .collect();
-    for table in poetry_tables(poetry) {
+    for (table, _) in constraint_tables(doc) {
         for (name, spec) in table {
             for s in list(Some(spec)) {
                 if let Value::Object(s) = s
@@ -314,23 +374,25 @@ fn private(doc: &Map<String, Value>) -> HashSet<String> {
     out
 }
 
-/// The dependency names of a pyproject.toml, sorted.
+/// The dependency names of a pyproject.toml, sorted: the requirement strings and the
+/// constraint tables the ecosystem data reads (a requirement naming a URL is not looked up).
 fn py_deps(doc: Option<&Map<String, Value>>) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
     let Some(doc) = doc else { return out };
-    let project = obj(get(doc, "project"));
-    let mut strings: Vec<&Value> = list(get(project, "dependencies"));
-    for v in obj(get(project, "optional-dependencies")).values() {
-        strings.extend(list(Some(v)));
+    let mut strings: Vec<&str> = Vec::new();
+    for k in &pyproject_reads().requirements {
+        for v in at_key(doc, k) {
+            for item in list(Some(v)) {
+                match item {
+                    Value::String(s) => strings.push(s),
+                    Value::Array(a) => strings.extend(a.iter().filter_map(Value::as_str)),
+                    _ => {}
+                }
+            }
+        }
     }
-    for v in obj(get(doc, "dependency-groups")).values() {
-        strings.extend(list(Some(v)).into_iter().filter(|x| x.is_string()));
-    }
-    let tool = obj(get(doc, "tool"));
-    strings.extend(list(get(obj(get(tool, "uv")), "dev-dependencies")));
     let name_re = regex_static(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)");
     for s in strings {
-        let Some(s) = s.as_str() else { continue };
         if s.split(';').next().unwrap_or("").contains('@') {
             continue;
         }
@@ -338,8 +400,13 @@ fn py_deps(doc: Option<&Map<String, Value>>) -> BTreeSet<String> {
             out.insert(c[1].to_owned());
         }
     }
-    for table in poetry_tables(obj(get(tool, "poetry"))) {
-        out.extend(table.keys().filter(|k| norm(k) != "python").cloned());
+    for (table, skip) in constraint_tables(doc) {
+        out.extend(
+            table
+                .keys()
+                .filter(|k| !skip.iter().any(|x| norm(x) == norm(k)))
+                .cloned(),
+        );
     }
     out
 }

@@ -193,6 +193,7 @@ A **file set** is `files` (globs, `@role`s, `!` exclusions; a role with no patte
 | | `companion` | instead of `needs`: `{first, line, unmatched}`: each file of `changed` has the first of `first` that exists (`{file}`, `{dir}`: its path and directory), with a line `line` matches. A file with none is `says`; one whose companion has no such line is `unmatched` (`{companion}`). Every file of the set is asked when a companion may have changed, and one is reported when the change touched it, its companion or a candidate before it |
 | | `report` | `each` (the default): a finding at each changed file of a unit that misses a need (`{file}`), or one per group (`{dir}`, `{value}`: the key's value); `once`: one finding for them all (`{files}`: three, then how many more; `{groups}`: every group) |
 | | `hint` | a line the agent reads once after the findings (`{if}`) |
+| | (texts) | in any file target's texts, `{<data>[<fact>].<key>}` is the builtin data `<data>`'s entry (§6.4) named by the repository root's fact `<fact>` (§5.4), its `<key>`, else the fact's value: `{lock[js.pm].exec}` is how the project's package manager runs a package's command (`npx`, `pnpm`, `yarn`, `bunx`) |
 | `immutable` | `files`, `matching` | the files the base had that the change modified or deleted (`{what}`: `modified`, `deleted`) |
 | | `content` | asked of the base copy: an ADR whose base says it is accepted |
 | | `compare` | what may change: the lines it leaves out (an ADR's status) |

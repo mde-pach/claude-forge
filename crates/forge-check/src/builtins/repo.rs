@@ -4,7 +4,7 @@
 use std::io::Write;
 use std::process::{Command, Stdio};
 
-use super::machinery::package_deps;
+use super::machinery::{npm_sections, package_deps};
 use super::{Invocation, Registry};
 use crate::change::diff_lines;
 
@@ -112,6 +112,7 @@ fn lockfile_updated(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Wr
     let mut rc = 0;
     let mut commands: Vec<String> = Vec::new();
     let locks = package_locks(root, true);
+    let sections = npm_sections(root);
     for f in inv.existing() {
         if !(f == "package.json" || f.ends_with("/package.json"))
             || format!("/{f}").contains("/node_modules/")
@@ -147,9 +148,9 @@ fn lockfile_updated(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Wr
         let command = pl.install.clone().unwrap_or_default();
         let then: Vec<String> = inv
             .base_copy(&f)
-            .map(|b| package_deps(&b))
+            .map(|b| package_deps(&b, &sections))
             .unwrap_or_default();
-        let now = package_deps(&root.join(&f));
+        let now = package_deps(&root.join(&f), &sections);
         if then == now {
             continue;
         }

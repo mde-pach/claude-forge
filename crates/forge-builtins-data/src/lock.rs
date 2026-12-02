@@ -29,6 +29,9 @@ pub struct Lock {
     pub install: Option<String>,
     #[serde(default)]
     pub kept_by: Option<String>,
+    /// How it runs a package's command (`npx`), which texts name as `{lock[js.pm].exec}`.
+    #[serde(default)]
+    pub exec: Option<String>,
 }
 
 /// The lock of `tool`, from the builtin data `lock`; Err: a note's text.

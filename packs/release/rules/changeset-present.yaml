@@ -10,7 +10,7 @@ enforce:
     report: once
     advise: true
     base: branch
-    says: "The change touches published packages ({groups}) and adds no changeset; add one (.changeset/<name>.md, e.g. with npx changeset, or pnpm, yarn or bunx changeset) describing it, or say why it needs no release note"
+    says: "The change touches published packages ({groups}) and adds no changeset; add one (.changeset/<name>.md, e.g. with {lock[js.pm].exec} changeset) describing it, or say why it needs no release note"
   # towncrier: Python code outside the tests
   - target: pair
     changed: {files: ["**/*.py", "!@python-tests", "!@towncrier-fragments"]}

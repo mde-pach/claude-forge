@@ -333,6 +333,27 @@ fn say(t: &str, vars: &[(&str, &str)]) -> String {
     s
 }
 
+/// A text with each `{<data>[<fact>].<key>}` filled (§6.2): the builtin data `<data>`'s entry
+/// named by the repository root's fact `<fact>` (§5.4), its `<key>`; the fact's value where the
+/// entry has none (`{lock[js.pm].exec}`: `pnpm` where pnpm is the package manager).
+fn fact_data(root: &std::path::Path, text: &str) -> String {
+    static RE: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| {
+        Regex::new(r"\{([a-z_]+)\[([a-z0-9_.]+)\]\.([a-z_]+)\}").expect("regex")
+    });
+    if !RE.is_match(text) {
+        return text.to_owned();
+    }
+    let facts = forge_detect::signals::facts_of(root, root, &[]);
+    RE.replace_all(text, |c: &regex::Captures<'_>| {
+        let value = facts.get(&c[2]).cloned().unwrap_or_default();
+        forge_packs::builtin_data::of(&c[1], Some(root))
+            .ok()
+            .and_then(|d| d.get(&value)?.get(&c[3])?.as_str().map(str::to_owned))
+            .unwrap_or(value)
+    })
+    .into_owned()
+}
+
 /// The value at a dotted key of a file, as text.
 fn key_value(text: Option<&str>, path: &str, key: &str) -> Option<String> {
     let format = forge_helpers::keys::doc::format_of(path)?;
@@ -740,6 +761,13 @@ fn files(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Write) -> i32
             f.at(at, None)
         });
     }
+    // the texts' `{<data>[<fact>].<key>}`, from the root's facts
+    for f in &mut report.findings {
+        f.message = fact_data(inv.root(), &f.message);
+    }
+    for h in &mut hints {
+        *h = fact_data(inv.root(), h);
+    }
     report
         .findings
         .retain(|f| !super::keys::accepted(&inv.ctx.accepted, f));
@@ -758,6 +786,17 @@ fn files(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Write) -> i32
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn texts_name_data_by_a_fact() {
+        let d = tempfile::tempdir().unwrap();
+        std::fs::write(d.path().join("package.json"), "{\"name\": \"x\"}\n").unwrap();
+        let t = "run {lock[js.pm].exec} changeset";
+        assert_eq!(fact_data(d.path(), t), "run npx changeset");
+        std::fs::write(d.path().join("bun.lock"), "{}\n").unwrap();
+        assert_eq!(fact_data(d.path(), t), "run bunx changeset");
+        assert_eq!(fact_data(d.path(), "no {file} here"), "no {file} here");
+    }
 
     fn lines(c: Compare, text: &str) -> Vec<String> {
         Lines::of(&c).read(Some(text))

@@ -420,19 +420,29 @@ pub(crate) fn toml_value(text: &str, want: &str, key: &str) -> Option<String> {
     None
 }
 
-/// `forge_pkg_deps <package.json>`: `section<TAB>name<TAB>spec` for each dependency,
-/// devDependency and optionalDependency, sorted.
+/// `forge_pkg_deps <package.json>`: `section<TAB>name<TAB>spec` for each dependency of the
+/// sections the ecosystem data reads package.json's ranges from (dependencies,
+/// devDependencies, optionalDependencies, peerDependencies), sorted.
 fn pkg_deps(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Write) -> i32 {
     let Some(file) = inv.args.first() else {
         return 0;
     };
-    for l in package_deps(&inv.cwd.join(file)) {
+    for l in package_deps(&inv.cwd.join(file), &npm_sections(inv.root())) {
         let _ = writeln!(out, "{l}");
     }
     0
 }
 
-pub(crate) fn package_deps(file: &std::path::Path) -> Vec<String> {
+/// The sections of a package.json that list dependencies by range, as the repository's
+/// ecosystem data says (§5.3).
+pub(crate) fn npm_sections(root: &Path) -> Vec<String> {
+    use forge_packs::ecosystem::{Form, builtin, of};
+    of(root)
+        .map(|d| d.dependency_keys("package.json", Form::Ranges))
+        .unwrap_or_else(|_| builtin().dependency_keys("package.json", Form::Ranges))
+}
+
+pub(crate) fn package_deps(file: &std::path::Path, sections: &[String]) -> Vec<String> {
     let Ok(text) = std::fs::read_to_string(file) else {
         return Vec::new();
     };
@@ -440,7 +450,7 @@ pub(crate) fn package_deps(file: &std::path::Path) -> Vec<String> {
         return Vec::new();
     };
     let mut out = Vec::new();
-    for s in ["dependencies", "devDependencies", "optionalDependencies"] {
+    for s in sections {
         if let Some(m) = v.get(s).and_then(|x| x.as_object()) {
             for (name, spec) in m {
                 out.push(format!("{s}\t{name}\t{}", spec.as_str().unwrap_or("")));
