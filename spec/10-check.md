@@ -29,7 +29,7 @@ forge check [--changed | --since <ref> | --all] [--json]
 |---|---|
 | 0 | pass |
 | 1 | a finding fails |
-| 4 | advice was the only thing reported (§10.7) |
+| 4 | advice was the only thing reported (§10.7); with `--changed` (the commit-time check) such a run exits 0: advice is shown and never refuses a commit (`--json`'s `status` stays `advice-only`, its `exit` 0) |
 | 2 | the check could not run: not a repository, no merge base, the packs did not load |
 
 **Output.** Without `--json`, `forge check` prints each finding with its rule id (`<rule-id> <path>:<line> <message>`), errors first, then advice, then `Notes:` and one note per line (`<rule-id>: <text>`). With `--json` it prints one object: `status` (`pass`, `fail`, `unverified`, `advice-only`), `exit`, `findings` (`rule`, `severity`, `path`, `line`, `message`, `agent_text`), `notes` (`kind`, `rule`, `text`), `unverified`, `timings_ms` (`forge`, `tools`).
@@ -129,7 +129,8 @@ Advice is a finding that never fails a run alone (exit 4 when it is all there is
 - `advise`-mode ast-grep and grep rules, after an edit only (§10.8);
 - `forge_once <command>`: each line the command prints is a finding. Under `--turn` it is advice, given once per finding and turn (the turn snapshot's `reported` file); elsewhere any output fails the check;
 - `forge_advise <command>`: `forge_once` under `--turn` only; the commit-time check and CI never run it;
-- a builtin whose findings are all advice (`forge_condor` gives its advice under `--turn` only, once per finding and turn, like `forge_once`).
+- a builtin whose findings are all advice (`forge_condor` gives its advice under `--turn` only, once per finding and turn, like `forge_once`);
+- a reader's advice (§16.5: a severity it reads as advice, `no_base: advice`): under `--turn` once per finding and turn; at commit (`--changed`) every time, to the person, without refusing the commit; in CI (`--since`, `--all`) not reported. Test: `crates/forge-check/tests/spec_readers.rs::a_file_without_a_base_gives_advice`.
 
 The agent reads advice as `<path>:<line> Advice: <message>`.
 

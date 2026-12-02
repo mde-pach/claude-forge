@@ -391,7 +391,7 @@ pub fn run(args: CheckArgs) -> ExitCode {
                     );
                 }
             }
-            ExitCode::from(o.status.exit_code() as u8)
+            ExitCode::from(o.exit as u8)
         }
         Err(e) => {
             eprintln!("forge check: {e}");

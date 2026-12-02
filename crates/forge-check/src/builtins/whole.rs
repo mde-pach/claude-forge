@@ -95,8 +95,8 @@ pub fn counted<T: Located + Clone>(
 }
 
 /// The report of findings already attributed to the change: the errors fail the check, taken as
-/// they are; without one, the advice is given at Stop, once per turn (§10.7), and neither the
-/// commit-time check nor CI reports it.
+/// they are; without one, the advice is given at Stop, once per turn (§10.7), and to the person
+/// at commit (`--changed`, never refusing it); CI does not report it.
 pub fn attributed_report(
     ctx: &BuiltinCtx,
     check: &CheckCtx,
@@ -123,13 +123,6 @@ pub fn settled(
         r.findings = errors;
         return r;
     }
-    let Some(snap) = check
-        .snapshot
-        .as_ref()
-        .filter(|_| check.mode == RunMode::Turn)
-    else {
-        return r;
-    };
     let advice: Vec<Finding> = advice
         .into_iter()
         .map(|mut f| {
@@ -137,6 +130,18 @@ pub fn settled(
             f
         })
         .collect();
+    // a commit shows it to the person, without refusing the commit (§10.7)
+    if check.mode == RunMode::Changed {
+        r.findings = advice;
+        return r;
+    }
+    let Some(snap) = check
+        .snapshot
+        .as_ref()
+        .filter(|_| check.mode == RunMode::Turn)
+    else {
+        return r;
+    };
     let texts: Vec<String> = advice.iter().map(Finding::agent_text).collect();
     let fresh = not_reported(snap, &ctx.rule, &texts);
     r.findings = advice

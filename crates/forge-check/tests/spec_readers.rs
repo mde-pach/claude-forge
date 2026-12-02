@@ -581,6 +581,23 @@ fn a_file_without_a_base_gives_advice() {
             .all(|f| f.severity == forge_core::Severity::Advice),
         "{rep:?}"
     );
+    // a commit shows it to the person (advice, never refusing it); CI does not report it
+    let at = |mode| forge_check::builtins::CheckCtx {
+        mode,
+        ..Default::default()
+    };
+    let rep = r.run_with(
+        Some(&["b.lock"]),
+        &[],
+        &at(forge_check::builtins::RunMode::Changed),
+    );
+    assert_eq!(texts(&rep), ["b.lock:0 Advice: advisory GHSA-3"], "{rep:?}");
+    let rep = r.run_with(
+        Some(&["b.lock"]),
+        &[],
+        &at(forge_check::builtins::RunMode::Since),
+    );
+    assert!(rep.findings.is_empty(), "{rep:?}");
 }
 
 /// The base copy as the whole tree (`base: {tree: true}`, §10.1's base tree): the same

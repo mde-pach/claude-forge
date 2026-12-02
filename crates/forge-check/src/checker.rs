@@ -128,6 +128,9 @@ pub struct Timings {
 pub struct Outcome {
     pub report: Report,
     pub status: Status,
+    /// The exit status: the status's (§10.1), except that advice alone passes a commit
+    /// (`--changed`, the commit-time check): it is shown, and never refuses the commit.
+    pub exit: i32,
     pub timings: Timings,
 }
 
@@ -568,9 +571,15 @@ impl Checker {
             status
         };
         dedupe_notes(&mut report.notes);
+        let exit = if status == Status::AdviceOnly && run.change.mode == Mode::Changed {
+            0
+        } else {
+            status.exit_code()
+        };
         Outcome {
             report,
             status,
+            exit,
             timings: Timings {
                 forge: Duration::ZERO,
                 tools: run.tool_time,

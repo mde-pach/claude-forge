@@ -38,7 +38,7 @@ pub fn person_text(o: &Outcome) -> String {
 pub fn json(o: &Outcome) -> serde_json::Value {
     json!({
         "status": o.status,
-        "exit": o.status.exit_code(),
+        "exit": o.exit,
         "findings": o.report.findings.iter().map(|f| json!({
             "rule": f.rule, "severity": f.severity, "path": f.path, "line": f.line,
             "message": f.message, "agent_text": f.agent_text(),
