@@ -16,6 +16,76 @@ Each builtin gets:
   - **(2)**: it needs a new small generic mechanism, named by its letter (see *Mechanisms*).
   - **(3)**: it stays a tool-specific extension, because it does real parsing or speaks a protocol. See *Extensions owned by packs*.
 
+## Stage E "types": the types engine is generic, forge.yaml's sections are the packs'
+
+Audit cluster 1 and the remaining items (`spec/notes/engine-audit.md`, ticked items).
+
+- **The engine is a registry.** forge-engine keeps the daemon, the client, `judge`, the hub, LSP
+  (`lsp.rs`: start, `initialize` with the section's capabilities, `workspace/configuration`
+  answers, documents and versions) and an rpc `Protocol` trait (LSP's; tsserver's is the
+  typescript code's). `Lang` is the language table's `types.engine` (a name, serialised as
+  before); `EngineConfig.servers: {<engine>: ServerConfig {section, command, runtime, package,
+  settings}}`; each slot holds a `Box<dyn TypesServer>` (`name`, `alive`, `stop`, `changed`,
+  `answer`, `diagnose`, `check_change`, `preload_files`, `warm`), started by the code the
+  section's `code` names (`types::Code {start, configure}`), `forge_ecosystems::types_code`.
+- **The servers are data**: an adapter's `types_engine` (ty's, tsc's): `engine`, `code`,
+  `label`, `server`, `preload`, `watch`, `package` (`{ecosystem, name, missing, absent}`, found as
+  the ecosystem's `environment`/`installed` say), `runtimes: [node, bun]`, `servers` (by
+  `version: {min, max}` of the package's major: `run` (`pinned`, `native` with npm's
+  `platforms`/`arches`, `script`), `missing`, `args`, `protocol`, `languages` by extension,
+  `capabilities`, `configuration` (`"{settings}"`), `configure`) and `examples`. A local adapter
+  cannot have one (or `lsp`): the code is built in.
+- **The code**: forge-ecosystems, declared as `code.types` (`ty` under pypi, `typescript` under
+  npm) and `code.modules` (`python-modules`), registered by the build's macros like the forms:
+  `python/types.rs` (ty's settings and configure, the bound expressions, hierarchy,
+  site-packages/typeshed/-stubs, `typing.Any`/`ty_extensions`, import spans), `python/untyped.rs`
+  (from forge-helpers), `python/modules.rs`, `typescript/types.rs` (both servers' requests,
+  tsserver's protocol), `typescript/tsscan.rs`. The real-server tests moved with them
+  (`forge-ecosystems/tests/{engine_servers,engine_daemon,spec_engine}.rs`).
+- **The checker's config** is generic over the sections (the pinned tool, the package layout and
+  its `missing` note, the runtime, `own_config` lines, the language's environment) and calls the
+  code's `configure` (python's lists the untyped packages, reading its pack's forge.yaml section).
+- **The hub** (`claude-forge lsp`) runs the built-in adapter whose `lsp` lists the language:
+  `run`/`init` templates and `paths` candidates (`project` + `version`, `tool` + `file`,
+  `program`). ty, typescript-language-server, typescript-native.
+- **Unresolved imports**: ty's adapter's `diagnostics.unresolved: {pattern, ecosystem,
+  relative}`; `forge-check/src/missing.rs` (was pydeps.rs) reads the ecosystem's dependency
+  sources and its `modules` code only when a line matches (it used to read the manifests and
+  site-packages on every typecheck stage's output).
+- **Examples' projects**: `types_engine.examples` (ty: pyproject.toml; tsc: package.json with
+  TypeScript 5.9.3 by default and tsconfig with the `@types`); `EXAMPLES_TYPESCRIPT` is gone.
+- **forge.yaml sections**: pack.yaml `settings: {<section>: <shape>}` (a JSON Schema subset),
+  indexed at build time, merged into the generated `schemas/forge.schema.json` (python's,
+  docker/compose's `docker`); a local pack's section checked at load; own keys and (locally)
+  built-in sections refused. `ProjectConfig.settings` keeps them as written.
+- **Guard wrappers**: grammar `wrapper: {value, chdir, split, operand, lookup}` on the shell
+  adapter's 15 commands; `WRAPPERS` and `wrapper_option` are gone.
+- **Left**: the guard's grammar vocabulary (`does: venv`, option classes: generic); cd/eval/
+  find -exec/export (shell syntax); the capability engine's URL (Forge's own service, already a
+  machine-config override); DeprecationWarning categories; public_api_ts's resolution order.
+- **Behaviour.** Release builds of 80182d9b (A) and this stage (B), `forge check --all --json`
+  with every typed Python and TypeScript rule on hand-made repositories (a .venv with SQLAlchemy,
+  an untyped package, a `-stubs` package, a declared missing import `requests`, an undeclared
+  `numpy`, type errors; TypeScript 6.0.3 through tsserver, 7.0.2 native), cold and warm: outputs
+  identical (timings aside); the guard on 12 wrapper commands: identical. The real servers' suites
+  (ty 0.0.86, TypeScript 5.9.3, 6.0.3, 7.0.2) pass with the same verdicts. Invisible changes: the
+  daemon's `want` hash (a running daemon of the old build is replaced), a TypeScript 7 server's
+  name is its version's first word, the engine's package dirs for unresolved imports no longer
+  look in `lib64`/`Lib` (a venv's `lib64` is a link to `lib`), a local adapter replacing ty's or
+  tsc's tool takes its types engine away (a local adapter cannot declare one).
+- **Budgets.** Release builds of 80182d9b (A) and this stage (B), the budget test run with each
+  through `FORGE_TEST_BIN`, interleaved A B A B then B A B A, load 12 → 5: guard deny A
+  6.1/7.0/8.0/8.0, B 6.4/6.3/6.8/7.0 ms; test-edit lookup A 12.2/11.4/13.2/12.1, B
+  11.3/10.9/12.2/11.8 ms; Serena's `find_symbol` A 6.7/6.3/7.4/7.3, B 6.9/6.6/9.7/7.7 ms;
+  post-tool-use overhead A 54.4/54.4/62.0/56.6, B 52.9/54.8/62.5/58.6 ms; tools A
+  76/76/80/79, B 74/77/82/78 ms. `forge check --all` with every typed rule, A then B twice
+  (daemon cold, then warm): Python cold 831/833 vs 726/731 ms, warm 557/732 vs 568/574 ms;
+  TypeScript 6 (tsserver) cold 2363/2538 vs 2346/2501, warm 1668/1688 vs 1647/1684 ms;
+  TypeScript 7 cold 1361/1436 vs 1343/1364, warm 697/716 vs 662/670 ms. No regression; the
+  over-budget set is the baseline's (test-edit lookup's p99, post-tool-use's overhead, at times
+  the guard's p99 under load).
+- **Tests.** `cargo test --workspace`: 753 passed (747 before; new: `examples_render_their_dependencies`, `every_types_engine_names_its_code`, `forge_yaml_sections_are_the_packs`, `shapes_are_schemas`, `built_in_sections_are_the_packs`, `the_hub_runs_the_adapters_lsp`; the moved real-server suites pass against ty 0.0.86 and TypeScript 5.9.3, 6.0.3, 7.0.2). `forge test --builtin`: 3538 passed, 0 failed. clippy and fmt clean.
+
 ## Stage D "mcp": Serena is a pack's MCP server
 
 Audit cluster 2 (`spec/notes/engine-audit.md`, ticked items).

@@ -15,7 +15,7 @@ environments, now each ecosystem's `environment`, `launchers`, `run_pinned` and 
 Compose/Testcontainers (the docker/compose pack's code and builtin data). Stage "formats" (branch
 forge/engine-formats): clusters 5 (the tool output formats, now adapters' `diagnostics`) and 6
 (the hook managers, builtin data `hook_managers`; the Docker sockets, builtin data
-`sandbox_values` and the docker pack's code in forge-ecosystems), and the offer and apply items.
+`sandbox_values` and the docker pack's code in forge-ecosystems), and the offer and apply items. Stage D "mcp" (branch forge/engine-mcp): cluster 2. Stage E "types" (branch forge/engine-types): cluster 1 (the types engine: adapters' `types_engine` and `lsp`, the packs' types code in forge-ecosystems), forge.yaml's pack-declared sections, the guard's wrappers.
 
 ## forge-core
 - [x] serena.rs:8-15,105-110 SERVER/TOOL_PREFIX/.serena files (a → serena adapter `mcp:` section) — done (the serena adapter's `mcp`: `server`, `files`; `mcp__<server>__` is Claude Code's naming, the engine's; forge-core's serena.rs is gone)
@@ -38,7 +38,7 @@ forge/engine-formats): clusters 5 (the tool output formats, now adapters' `diagn
 ## forge-cli
 - [x] mcp.rs:25-115 MCP proxy knows only serena; SERENA_HOME; index command; forge-serena-replay (a → generic MCP proxy over pack server data) — done (`claude-forge mcp <server>` over the servers; `home.variable`, `index`)
 - [x] mcp.rs:117-230,259-300 .serena/project.yml parsing, probe get_symbols_overview, serena_config.yml (a) — done (the languages file is the `files` entry holding `{languages}`; `probe`, `paths`)
-- mcp.rs:392-443 language servers python_ty/typescript/typescript_tsgo commands, init options, paths (a → `lsp:` entries in python/typescript packs) — left for stage E: the hub's commands are the types engine's servers (node, tsserver's path, the native compiler's layout, init options), not Serena's data; only its TypeScript version now reads the ecosystem's `installed`
+- [x] mcp.rs:392-443 language servers python_ty/typescript/typescript_tsgo commands, init options, paths (a → `lsp:` entries in python/typescript packs) — done (stage E: adapters' `lsp: {languages, run, init, paths: {<name>: {candidates: [{project, version} | {tool, file} | {program}], missing}}}` on ty, typescript-language-server, typescript-native; the hub fills the templates)
 - [x] test_cmd.rs:357-378 pyproject⇒Python; .venv vs node_modules; uv sync vs bun install (a → ecosystem.yaml install command + env dir) — done (the manifest's ecosystem's `install`, its environment's `dir`)
 - [x] project/apply.rs:222-310 Serena index/check; disables serena@marketplace plugin (a) — done (per server set up; `conflicts.plugins`)
 - [x] project/apply.rs:530-560 biome.json linter.rules switch-off (a → biome adapter `switch_off`) — done (`switch_off: {expects, files, path, value}`)
@@ -54,14 +54,14 @@ forge/engine-formats): clusters 5 (the tool output formats, now adapters' `diagn
 - [x] tools.rs:141-182 node_modules/.bin, .venv/bin, bun.lock ⇒ bun run --bun, uv.lock, hoisting (a) — done (the environments by `rank`; bun's and uv's `launchers` with a `lock`, uv's `alone`)
 - [x] tools.rs:200-228 fallback `uvx -q --from` (a → provision data) — done (the ecosystem's `run_pinned`)
 - [x] engine.rs:25,207-233 DEFAULT_PY 3.12, venv, site-packages (a) — done (`environment.runtime`, `variable`, `dir`; the ecosystem of the language whose `types.engine` is python)
-- engine.rs:36-42,125-132,261-345 engine languages Python/TypeScript, ty, node_modules/typescript, node else bun (a)
-- pydeps.rs:132-247 ty unresolved-import text, deps from pyproject/Pipfile/requirements, .dist-info top_level/RECORD (a; runs every typecheck)
+- [x] engine.rs:36-42,125-132,261-345 engine languages Python/TypeScript, ty, node_modules/typescript, node else bun (a) — done (stage E: generic over the adapters' `types_engine`: `run: [pinned]`, `package` (the ecosystem's `environment`/`installed`, its `missing` note), `runtimes: [node, bun]`, the pack code's `configure`)
+- [x] pydeps.rs:132-247 ty unresolved-import text, deps from pyproject/Pipfile/requirements, .dist-info top_level/RECORD (a; runs every typecheck) — done (stage E: ty's `diagnostics.unresolved: {pattern, ecosystem, relative}`, the ecosystem's dependency sources, python's `code.modules` `python-modules`; forge-check `missing.rs` reads nothing unless a line matches)
 - [x] base_tree.rs:155-175,200 pyvenv.cfg, node_modules linked, .vite/.vitest/.cache skipped (a → env dirs, tool-caches role) — done (`environment.marker`, `dir`, `base.as`; the caches are the role `tool-caches`, `**/node_modules/.cache` added to js-tool-caches)
 - [x] base_tree.rs:233-347; checker.rs:1550-1562 PY_LEAKS script, .pth, __editable__ finder, PYTHONPATH (a → python extension) — done (python's `code.prepare` `python-paths` in forge-ecosystems, named by `environment.base.prepare`; the checker sets the variables it returns)
 - [x] diagnostics.rs:21-35,119-147 ESLint stylish, "Would reformat:", Biome, Prettier, tsc (l,c) (a → adapter readers) — done (adapters' `diagnostics.lines`: eslint `header`, ruff, biome, prettier (`error`), tsc/vue-tsc/ngc `location`, vitest/jest/pytest `test`; the engine keeps `path:line[:col]` and `-->`)
 - [x] diagnostics.rs:262-310,377-380 Vitest and pytest failure excerpts (a → test adapters' excerpt patterns) — done (adapters' `diagnostics.excerpt`: `summary`, `failures` with `section`, `most`, `block`; the engine keeps Forge's timeout line and the error-words fallback)
 - [x] examples.rs:105-112; probe.rs:280-288 Language → extension (a → language table) — done (the language table's `example`)
-- examples.rs:193,379,403-441 example-project .gitignore, requires-python, TypeScript 5.9.3, tsconfig (a → example templates in packs) — partly: the `.gitignore` is the ecosystems' environment `dir`s; left: the manifests and tsconfig are the types engine's project (chosen by `types.engine`, its TypeScript default `EXAMPLES_TYPESCRIPT`, the `@types` the engine reads), best moved with cluster 1
+- [x] examples.rs:193,379,403-441 example-project .gitignore, requires-python, TypeScript 5.9.3, tsconfig (a → example templates in packs) — done (the `.gitignore` is the ecosystems' environment `dir`s; stage E: the types engine's `examples: {files: {<path>: {text} | {json}}, requirement, defaults, types}`, ty's pyproject.toml, tsc's package.json (TypeScript 5.9.3 default) and tsconfig)
 - [x] probe.rs:101-110,203,232-239 types-engine only for Python (a) — done (any language's `types.engine` whose adapter declares `types_engine`)
 - [x] probe.rs:578-588 (+ forge-packs adapter.rs:268-278) AuditExample::Tsconfig (a) — done (`example: {config: {file, text}}`, tsc's tsconfig as data)
 - [x] probe.rs:649-654 message node_modules/.bin, .venv/bin (a) — done (the environments' `bin_dir`, the adapter environment's `label`)
@@ -74,14 +74,14 @@ forge/engine-formats): clusters 5 (the tool output formats, now adapters' `diagn
 - [x] adapters.rs:157-174 npm version from package.json (a minor) — done (the ecosystem's `installed`; adapters' `package` is `packages: {npm: …}`)
 
 ## forge-engine (types engine)
-- python.rs:33-110 ty server, init options, languageId (a)
-- python.rs:290-350,410 site-packages, typeshed, src/, -stubs (a)
-- python.rs:519-523,677-735 typing.Any, ty_extensions, Python text scanning (a)
-- typescript.rs:30-80 node_modules/typescript, native tsgo platform paths (a)
-- typescript.rs:100-237 (+ rpc.rs Framing::TsServer) languageIds, tsserver protocol, tsc --lsp (a; Framing::Lsp is b)
-- typescript.rs:715-735,785-820,884,1172,1195 extensions, .d.ts, tsconfig, node_modules (a)
-- tsscan.rs (672 lines) TS declaration scanner (a → typescript extension; parsing allowed there)
-- daemon.rs:247-261,293-360,449-451,510,549-555; lib.rs:50-58; config.rs:29-62 fixed python/typescript slots, PythonConfig/TypeScriptConfig (a → registry keyed by pack-declared languages)
+- [x] python.rs:33-110 ty server, init options, languageId (a) — done (stage E: ty's `types_engine.servers`: `run`, `args`, `protocol: lsp`, `languages`, `capabilities`, `configuration: {ty: "{settings}"}`; the settings are python's code `ty`)
+- [x] python.rs:290-350,410 site-packages, typeshed, src/, -stubs (a) — done (stage E: python's types code, forge-ecosystems `python/types.rs`)
+- [x] python.rs:519-523,677-735 typing.Any, ty_extensions, Python text scanning (a) — done (stage E: python's types code)
+- [x] typescript.rs:30-80 node_modules/typescript, native tsgo platform paths (a) — done (stage E: tsc's `types_engine.package` and `run: [{native, platforms, arches}, {script}]`, found by forge-engine `types::choose`)
+- [x] typescript.rs:100-237 (+ rpc.rs Framing::TsServer) languageIds, tsserver protocol, tsc --lsp (a; Framing::Lsp is b) — done (stage E: `languages` by extension, `version` gates, `configure`; rpc's `Protocol` trait, LSP the engine's, tsserver's typescript's code `TsServerProtocol`)
+- [x] typescript.rs:715-735,785-820,884,1172,1195 extensions, .d.ts, tsconfig, node_modules (a) — done (stage E: typescript's types code, forge-ecosystems `typescript/types.rs`: its preload, declaration modules and importers are its own TypeScript knowledge)
+- [x] tsscan.rs (672 lines) TS declaration scanner (a → typescript extension; parsing allowed there) — done (stage E: forge-ecosystems `typescript/tsscan.rs`)
+- [x] daemon.rs:247-261,293-360,449-451,510,549-555; lib.rs:50-58; config.rs:29-62 fixed python/typescript slots, PythonConfig/TypeScriptConfig (a → registry keyed by pack-declared languages) — done (stage E: `Lang` is the engine's name, `EngineConfig.servers` by it, `ServerConfig {section, command, runtime, package, settings}`, slots of `Box<dyn TypesServer>`, the code by `code.types` name)
 
 ## forge-hooks
 - [x] events.rs:567-573; rules.rs:284-288 py/pyi, ts/tsx extensions, Language → engine Lang (a) — done (the language table's `types.edits` and `types.engine`, from the build-time index)
@@ -92,7 +92,7 @@ forge/engine-formats): clusters 5 (the tool output formats, now adapters' `diagn
 - [x] model.rs:40 Language enum (a → language table; grammars stay engine) — done (`Language(String)`, checked against `<pack>/languages/*.yaml`)
 - [x] model.rs:49 Ecosystem {Pypi, Npm} (a → ecosystems declared in ecosystem.yaml) — done (`Ecosystem(String)`, `ecosystems:` in ecosystem.yaml)
 - [x] model.rs:189-199 ToolOff.tool ["biome"] (a → adapter-declared switch-offs) — done (any tool whose adapter has `switch_off`, the name matched against its `expects` when the packs load)
-- model.rs:1226-1250 forge.yaml `python:` untyped-packages, `docker.compose.not-dependencies` (a → pack-declared settings sections) — left: forge.yaml's schema is a static, generated file editors validate against (`schemas/forge.schema.json`), so pack-declared sections need a design of their own (how a pack declares a section's schema, what the published schema says of them, a section of an inactive or local pack); `python.untyped-packages` is the types engine's (cluster 1), best moved with it
+- [x] model.rs:1226-1250 forge.yaml `python:` untyped-packages, `docker.compose.not-dependencies` (a → pack-declared settings sections) — done (stage E: pack.yaml `settings: {<section>: <shape>}`, indexed at build time and merged into the generated schema; a local pack's section checked at load; python's and docker/compose's)
 - [x] adapter.rs:98-105,337-345,417-420 Environment::Python, PlaceDeps{npm,pypi}, pypi field (a → maps keyed by ecosystem id) — done (`environment: <ecosystem id>`, `PlaceDeps` a map, `packages: {<id>: …}`)
 - [x] ecosystem.rs:26-33 LOCK_READERS (a → parsers as extensions) — done (each ecosystem's `code.locks`, code in forge-ecosystems)
 - [x] ecosystem.rs:170-184 Form: PEP 508, requirements, npm ranges, Poetry/Pipenv (a → extensions; dispatcher generic) — done (each ecosystem's `code.forms`, with a `shape`; forge-detect's `read_source` dispatches)
@@ -100,7 +100,7 @@ forge/engine-formats): clusters 5 (the tool output formats, now adapters' `diagn
 - [x] serena.rs (whole) serena.yaml schema (a → generic MCP-server schema) — done (forge-packs `mcp.rs`, an adapter's `mcp`, in schemas/adapter.schema.json; packs/code/serena.yaml is gone)
 - [x] offer.rs:194,233,595 step action pytest (a) — done (`settings`: `SettingsOp`, `SettingsLayout`)
 - [x] validate.rs:556-560 `where deprecated` refused for Python (a → language capability flag) — done (`types.deprecated`)
-- cli.rs:35-70; validate.rs:509 grammar vocabulary Venv, requirements, editable (b weak)
+- cli.rs:35-70; validate.rs:509 grammar vocabulary Venv, requirements, editable (b weak) — left (stage E): it is the guard's vocabulary of what a package command does (`does: venv`, option classes), which every tool's data uses; no tool's name or option is in it
 
 ## forge-detect
 - [x] compose.rs (whole) image reference grammar, Compose, Testcontainers (a → docker/compose extension) — done (forge-extensions `docker/compose/services.rs`)
@@ -112,7 +112,7 @@ forge/engine-formats): clusters 5 (the tool output formats, now adapters' `diagn
 - [x] tools.rs:62-66 forge_(helper|ratchet) runtimes (dead code: delete) — done (deleted)
 
 ## forge-helpers
-- untyped.rs (whole) PEP 561, dist-info, ty.toml, ty --python, revealed-type regex (a → python extension)
+- [x] untyped.rs (whole) PEP 561, dist-info, ty.toml, ty --python, revealed-type regex (a → python extension) — done (stage E: forge-ecosystems `python/untyped.rs`, python's types code's `configure`)
 - [x] test_setup.rs:14-500 pytest half (a → runners-style data or pytest extension) — done (a tool's INI/TOML settings, generic over the layout: `Settings`, `settings`, `with_settings`)
 - [x] util.rs:104-122 strip_script (legacy: delete) — done (deleted, with `util::Lang`)
 - [x] keys/doc.rs:18 .npmrc ⇒ format (a minor → file-name→format table) — done (builtin data `config-formats`)
@@ -120,7 +120,7 @@ forge/engine-formats): clusters 5 (the tool output formats, now adapters' `diagn
 ## forge-guard
 - Stage "ecosystems": the installers' `local` and `environment_var` narrowed to their managers (`link:` for pnpm, Yarn and Bun; `VIRTUAL_ENV` for pip, uv, Poetry, PDM and Pipenv; `CONDA_PREFIX` for the conda family; pipx none).
 - [x] parse.rs:898-934 shells and their -c (a → shell adapter grammar beside its stdin; list also misses fish, mksh) — done (grammar `shell` in code's `shell` adapter, with fish, mksh, su, busybox)
-- parse.rs:1085-1180 WRAPPERS and option tables (b weak; chronic/caffeinate and option tables are grammar-shaped data)
+- [x] parse.rs:1085-1180 WRAPPERS and option tables (b weak; chronic/caffeinate and option tables are grammar-shaped data) — done (stage E: grammar `wrapper: {value, chdir, split, operand, lookup}` in code's `shell` adapter)
 - parse.rs:884-897,935-950; rule.rs:331 cd/eval/find -exec/export (b)
 - [x] checks/package.rs:142 VIRTUAL_ENV= (a) — done (grammar `environment_var` of Python's installers)
 - [x] checks/package.rs:50 file:/link: (a) — done (grammar `local`)
@@ -128,7 +128,7 @@ forge/engine-formats): clusters 5 (the tool output formats, now adapters' `diagn
 
 ## forge-tools, forge-capabilities, forge-launcher
 - [x] forge-tools env_file.rs:1-6,77 "Forge's uv" text (a minor) — done (the pins with `provision.path`)
-- jev / Forge release / typesafe URL (b; typesafe URL is a hardcoded third-party endpoint)
+- jev / Forge release / typesafe URL (b; typesafe URL is a hardcoded third-party endpoint) — left (stage E): the capability engine is Forge's own service (§20), not a pack's tool; its base URL is already the machine configuration's `base` override (forge-capabilities machine.rs). An owner question whether it should move further
 
 ## forge-extensions (c)
 - [x] lib.rs:67-68 pypi.org, registry.npmjs.org (→ supply-chain data) — done (builtin data `new_deps`)
@@ -144,7 +144,7 @@ forge/engine-formats): clusters 5 (the tool output formats, now adapters' `diagn
 - [x] typescript/prisma/drops.rs:94 /migration.sql (→ prisma-migrations role) — done (role `prisma-migration-sql`, part of `prisma-migrations`)
 
 ## Biggest clusters
-1. The types engine (~3,000+ lines: forge-engine python/typescript/tsscan, checker engine.rs, untyped.rs, pydeps.rs, mcp.rs language servers).
+1. The types engine (~3,000+ lines: forge-engine python/typescript/tsscan, checker engine.rs, untyped.rs, pydeps.rs, mcp.rs language servers). (Cleared: stage E "types".)
 2. Serena (core, packs, render, cli, hooks). (Cleared: stage D "mcp"; the hub's language-server commands stay with cluster 1.)
 3. Ecosystem parsing in forge-detect, plus the Language/Ecosystem enums spread over ~15 files, with the extension lists duplicated four times. (Cleared: stages "languages" and "ecosystems".)
 4. Python/JS environments in the checker (tools.rs, base_tree.rs, test_cmd.rs). (Cleared: stage "ecosystems"; pydeps.rs's own environment reading stays with cluster 1.)
