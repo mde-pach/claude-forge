@@ -138,6 +138,19 @@ pub fn report(env: &ReadEnv<'_>, reader: &Reader, read: Read) -> Report {
             notes: read.notes,
         };
     }
+    // a commit shows a reader's advice to the person, without refusing the commit (§10.7)
+    if errors.is_empty() && env.check.mode == crate::builtins::RunMode::Changed {
+        return Report {
+            findings: advice
+                .into_iter()
+                .map(|mut f| {
+                    f.severity = forge_core::Severity::Advice;
+                    f
+                })
+                .collect(),
+            notes: read.notes,
+        };
+    }
     let mut r =
         crate::builtins::whole::settled(env.ctx, env.check, errors, advice, read.attributed);
     r.notes.extend(read.notes);
