@@ -52,7 +52,10 @@ pub fn json(o: &Outcome) -> serde_json::Value {
 /// `accept:` entry that would accept each failing finding instead of fixing it (§10.5), by rule
 /// and file, or by its text when it names no file. Empty when nothing failed or nothing can be
 /// named precisely (a multi-line failure with no file). Never part of the agent's text.
-pub fn accept_hint(o: &Outcome) -> String {
+/// `config`: the repository's forge.yaml as it is (None: it has none), so the snippet pastes into
+/// it as it stands: a whole file with its `forge: "<version>"` where there is none, the entries
+/// for its `accept:` list where it has one, the list where it has not.
+pub fn accept_hint(o: &Outcome, config: Option<&str>, version: &str) -> String {
     let q = |s: &str| serde_json::to_string(s).unwrap_or_default();
     let mut entries: Vec<String> = Vec::new();
     for f in o
@@ -81,8 +84,23 @@ pub fn accept_hint(o: &Outcome) -> String {
     if entries.is_empty() {
         return String::new();
     }
-    format!(
-        "\nTo accept one of these instead of fixing it, add its entry to forge.yaml, with your reason (it then holds for that rule in that file):\naccept:\n{}\n",
-        entries.join("\n")
-    )
+    let why = "with your reason (it then holds for that rule in that file)";
+    let has_accept = config.is_some_and(|t| {
+        t.lines()
+            .any(|l| l.trim_end() == "accept:" || l.starts_with("accept:"))
+    });
+    match config {
+        None => format!(
+            "\nTo accept one of these instead of fixing it, create forge.yaml with its entry, {why}:\nforge: \"{version}\"\naccept:\n{}\n",
+            entries.join("\n")
+        ),
+        Some(_) if has_accept => format!(
+            "\nTo accept one of these instead of fixing it, add its entry to the accept: list of forge.yaml, {why}:\n{}\n",
+            entries.join("\n")
+        ),
+        Some(_) => format!(
+            "\nTo accept one of these instead of fixing it, add this to forge.yaml, {why}:\naccept:\n{}\n",
+            entries.join("\n")
+        ),
+    }
 }

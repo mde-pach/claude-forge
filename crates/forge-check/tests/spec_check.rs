@@ -878,10 +878,41 @@ fn a_refused_commit_says_how_to_accept() {
     )
     .check(Mode::Changed, &stop())
     .unwrap();
-    let hint = forge_check::output::accept_hint(&o);
+    // no forge.yaml: the whole file, with the version it needs
+    let hint = forge_check::output::accept_hint(&o, None, "0.6");
     assert_eq!(
         hint,
-        "\nTo accept one of these instead of fixing it, add its entry to forge.yaml, with your reason (it then holds for that rule in that file):\naccept:\n  - {rule: acme/no-print, file: \"app/a.py\", reason: \"<why>\"}\n"
+        "\nTo accept one of these instead of fixing it, create forge.yaml with its entry, with your reason (it then holds for that rule in that file):\nforge: \"0.6\"\naccept:\n  - {rule: acme/no-print, file: \"app/a.py\", reason: \"<why>\"}\n"
+    );
+    let entry = "  - {rule: acme/no-print, file: \"app/a.py\", reason: \"<why>\"}\n";
+    // a forge.yaml without accept: the list to add; with one, the entry for it
+    let hint = forge_check::output::accept_hint(&o, Some("forge: \"0.6\"\n"), "0.6");
+    assert!(hint.ends_with(&format!(":\naccept:\n{entry}")), "{hint}");
+    let hint = forge_check::output::accept_hint(
+        &o,
+        Some("forge: \"0.6\"\naccept:\n  - {rule: x/y, file: a, reason: r}\n"),
+        "0.6",
+    );
+    assert!(
+        hint.contains("add its entry to the accept: list of forge.yaml"),
+        "{hint}"
+    );
+    assert!(
+        hint.ends_with(&format!(":\n{entry}")) && !hint.contains("\naccept:\n"),
+        "{hint}"
+    );
+    // pasted into an empty repository, the snippet is a valid forge.yaml
+    let snippet = forge_check::output::accept_hint(&o, None, "0.6");
+    let yaml = snippet
+        .split_once(":\n")
+        .unwrap()
+        .1
+        .replace("<why>", "a CLI");
+    put(d.path(), "forge.yaml", &yaml);
+    assert!(
+        forge_packs::load_project_config(d.path())
+            .unwrap()
+            .is_some()
     );
     assert!(!o.report.agent_text(40).contains("forge.yaml"));
     // the entry it gives, filled in, accepts the finding

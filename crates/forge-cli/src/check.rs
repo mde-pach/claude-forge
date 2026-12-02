@@ -379,7 +379,16 @@ pub fn run(args: CheckArgs) -> ExitCode {
                 let _ = write!(out, "{}", forge_check::output::person_text(&o));
                 // a commit refused: how the person accepts what they mean to keep
                 if args.changed && o.status == forge_check::checker::Status::Fail {
-                    let _ = write!(out, "{}", forge_check::output::accept_hint(&o));
+                    let config = repo_root()
+                        .ok()
+                        .and_then(|r| std::fs::read_to_string(r.join("forge.yaml")).ok());
+                    let v = env!("CARGO_PKG_VERSION");
+                    let version: String = v.split('.').take(2).collect::<Vec<_>>().join(".");
+                    let _ = write!(
+                        out,
+                        "{}",
+                        forge_check::output::accept_hint(&o, config.as_deref(), &version)
+                    );
                 }
             }
             ExitCode::from(o.status.exit_code() as u8)
