@@ -108,7 +108,18 @@ locks:
 
 ### 5.4 Facts and context items
 
-Facts are named values read from the repository's files, the same on every machine. Each place (the root, each workspace package) has its own. A fact is ecosystem data (§5.3): an `ecosystem.yaml` declares it (`facts: {<name>: {description, otherwise}}`) and packs give it signals; its value is the first signal that holds, by rank, else `otherwise`. Its values (what `detect.facts_any`, `when.facts` and an adapter's `session_path` may name) are `otherwise` and its signals' values. A local pack may declare facts and add signals; its packs and capabilities are checked against the repository's facts.
+Facts are named values read from the repository's files. Each place (the root, each workspace package) has its own. A fact is ecosystem data (§5.3): an `ecosystem.yaml` declares it (`facts: {<name>: {description, otherwise}}`) and packs give it signals; its value is the first signal that holds, by rank, else `otherwise`. Its values (what `detect.facts_any`, `when.facts` and an adapter's `session_path` may name) are `otherwise` and its signals' values. A local pack may declare facts and add signals; its packs, capabilities and rules are checked against the repository's facts.
+
+Most facts read committed files and are the same on every machine. A signal may also read the environment (`env:`) or a file git ignores (`.env`): the database facts do, so their values are this machine's. Those are named only by a rule's `when.facts` (§6.1), which is judged when the rule runs and never changes the plan, the lock or the rules files; `detect.facts_any`, a context item's `when.facts` and a capability's `when` are judged when the repository is planned: the built-in packs name only facts that read committed files there, since a machine's fact would make the rules files differ between machines.
+
+A project overrides a fact with a local pack's `ecosystem.yaml` (§5.6): a signal of a lower rank decides first, one with a built-in signal's rank replaces it, and one without `any` always holds:
+
+```yaml
+# .forge/packs/acme/ecosystem.yaml (with .forge/packs/acme/pack.yaml)
+signals:
+  sql.dialect:
+    - {rank: 1, value: postgresql}        # our migrations target Postgres, whatever the URL says
+```
 
 ```yaml
 signals:
@@ -125,7 +136,7 @@ signals:
     - {rank: 10, pinned: true, in: [package, root]}   # the pinned manager, when it is a value of the fact
 ```
 
-Other conditions: `files: [glob]` (the package's own files; with `regex`, one whose text matches), `declares: <source>` (the named dependency source declares a dependency there). The built-in facts:
+Other conditions: `file` may list several files (one of them), and a name ending with `/` is a directory that exists; `files: [glob]` (the package's own files; with `regex`, one whose text matches), `declares: <source>` (the named dependency source declares a dependency there), `env: <VARIABLE>` (the variable is set and not empty; with `regex`, its value matches; `in` does not apply). The built-in facts:
 
 **`python.pm`** (`python`; signals of `python/uv`, `python/poetry`, `python/pdm`, `python/pipenv`, `python/pip`), first match wins:
 
@@ -149,6 +160,14 @@ uv is the package manager only once it has left its mark (`uv.lock`, or its sett
 **`js.pm`** (`typescript`; signals of `typescript/npm`, `typescript/pnpm`, `typescript/yarn`, `typescript/bun`): the package manager pinned by `packageManager` or `devEngines.packageManager` (the package's, then the root's); else the lock file (`bun.lock`/`bun.lockb` → `bun`, `pnpm-lock.yaml` → `pnpm`, `yarn.lock` → `yarn`, `package-lock.json`/`npm-shrinkwrap.json` → `npm`, in this order; the package's directory, then the root); else the package manager's config (`pnpm-workspace.yaml` → `pnpm`, `.yarnrc.yml` → `yarn`); else `npm` when there is a `package.json`; else `none`. The package-manager packs (`typescript/npm`, `typescript/pnpm`, `typescript/yarn`, `typescript/bun`) are detected by it, so exactly one is active.
 
 **`js.yarn`** (`typescript`; signals of `typescript/yarn`): where `js.pm` is `yarn`, `berry` (Yarn 2 and later: a `.yarnrc.yml` in the package's directory or the root, or a pinned Yarn 2 or later), else `classic`; `none` for another package manager. `typescript/yarn` is detected by `js.yarn: berry`: Yarn 1 projects have no package-manager pack.
+
+**`db.url`** (`sql`; signals of `python/sqlalchemy/alembic`): the kind of database the project's database URL names, from the first source that sets one: `DATABASE_URL` in the environment, else in `.env` (the place's, else the root's; `export` and quotes allowed), else `sqlalchemy.url` in `alembic.ini`. `postgresql` (`postgres://`, `postgresql://`, with a `+driver` too), `mysql` (`mysql…`, `mariadb…`), `sqlite`, `other` (any other URL), `none` (no source sets one). This machine's.
+
+**`db.host`** (`sql`; signals of `python/sqlalchemy/alembic`): whether the host of that URL is on this machine: `local` for `localhost`, `127.0.0.1`, `::1`, no host, or a Unix socket (`host=/…`, `%2F…`), an empty `sqlalchemy.url` included; `remote` for another; `none` without a URL. This machine's.
+
+**`sql.dialect`** (`sql`; signals of `typescript/drizzle`): the SQL dialect the project's migrations target, from the first migration tool whose config says so: a `supabase/migrations/` directory (`postgresql`); Flyway's `flyway.url` (`flyway.conf`, `conf/flyway.conf`) or `url` (`flyway.toml`) naming `jdbc:postgresql:` (`postgresql`), else `other` where Flyway is configured; Sqitch's `engine = pg` (`postgresql`), else `other` with a `sqitch.plan`; Atlas's `url` or `dev` naming Postgres (`postgresql`), else `other` with an `atlas.hcl`; drizzle.config's `dialect` (`postgresql`, `sqlite` for `sqlite` and `turso`, `mysql`), else `other` with a drizzle.config; else `db.url`'s (`postgresql`, `mysql`, `sqlite`, `other`); else `none`. This machine's where `db.url` decides.
+
+**`alembic.sqlite`** (`python/sqlalchemy/alembic`): `yes` when the project's Alembic migrations also run on SQLite: `alembic/env.py` sets `render_as_batch=True` on a line that is not a comment, or `alembic.ini`'s `sqlalchemy.url` is a `sqlite` URL (the place's, else the root's); else `no`.
 
 **Context items.** Each active pack's `context` items are rendered into its rules file (§7.1), in pack-id order:
 
@@ -205,6 +224,7 @@ docker:
 - Adapter files in packs and `.forge/adapters/`: `crates/forge-packs/tests/adapters.rs`.
 - Detection kinds, dependencies, `forge.yaml` add/remove and its warnings, workspaces, libraries and publishing evidence, vendored directories, wildcards never reaching hidden or environment directories: `crates/forge-detect/tests/spec_inputs.rs` (`wildcards_never_reach_hidden_or_environment_directories`), `crates/forge-detect/src/facts.rs` (unit, `wildcards_reach_hidden_and_vendored_directories_only_by_name`); `crates/forge-detect/src/*.rs` (unit); the generator samples in `crates/forge-cli/tests/apply.rs`.
 - `forge.yaml` validation, local packs' context, `tool_off`: `crates/forge-cli/tests/spec_cli.rs`.
+- `db.url`, `db.host`, `sql.dialect` and `alembic.sqlite`, and one fact computed alone: `crates/forge-detect/src/signals.rs::database_facts`, `::one_fact_on_its_own` (unit).
 - `python.pm`, `python.requirements`, `js.pm` and `js.yarn`: `crates/forge-detect/src/signals.rs::python_pm_table`, `::requirements_entries`, `::js_pm_cases`, `::the_package_lock_comes_before_the_root_lock`, `::yarn_lines` (unit); `crates/forge-detect/tests/spec_inputs.rs::package_manager_facts`, `::one_package_manager_pack_follows_js_pm`.
 - Ecosystem data: `crates/forge-packs/src/ecosystem.rs` (unit: the built-in facts and values, ranks, a local entry replacing one); `crates/forge-detect/tests/spec_inputs.rs::a_local_pack_adds_and_replaces_ecosystem_data`; `crates/forge-packs/tests/loading.rs::context_is_pack_yaml_only` (a local pack's facts, a local fact); `crates/forge-detect/src/locks.rs::every_named_reader_exists` (unit).
 - Context items and `when`: `crates/forge-render/tests/context.rs`, `crates/forge-render/tests/builtin_context.rs`.

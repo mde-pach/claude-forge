@@ -16,6 +16,74 @@ Each builtin gets:
   - **(2)**: it needs a new small generic mechanism, named by its letter (see *Mechanisms*).
   - **(3)**: it stays a tool-specific extension, because it does real parsing or speaks a protocol. See *Extensions owned by packs*.
 
+## Stage 8b: mechanism G is done
+
+Item 6 of the plan. A rule's `when.facts` (§6.1) gates it on facts (§5.4), and the database and
+dialect sniffing left Rust for ecosystem data:
+
+- **The gate.** `when: {facts: {<fact>: value | [values]}, note}` beside `when.deps`. It is
+  judged when the rule runs, on this machine, never when the repository is planned: `db.url`
+  reads `DATABASE_URL` and `.env`, so a plan-time gate would make the lock and the rules files
+  differ between machines (a fresh clone without `.env`, CI without a local database). The rule
+  stays in the plan and the lock; the checker leaves it out where its facts do not hold
+  (silently, or with `skipped: <note>` for a check that was due); `forge status` lists it under
+  `Left out here (facts on this machine):` (`gated_here`), `forge explain` says why. Only the
+  facts a gate names are computed, from the ecosystem data, once per place and check run, and
+  only when one of the rule's targets is about to run: the hooks' cached plan holds no fact, so
+  nothing is added to its key. A project overrides a fact with a local pack's signal (a lower
+  rank decides first). Names and values are validated like the guard's `fact`.
+- **The facts** (ecosystem data): `db.url` (`none`, `postgresql`, `mysql`, `sqlite`, `other`:
+  `DATABASE_URL` in the environment, `.env`, `alembic.ini`'s `sqlalchemy.url`), `db.host`
+  (`none`, `local`, `remote`: the local hosts as regular expressions), `sql.dialect` (Supabase's
+  directory, Flyway, Sqitch, Atlas, drizzle.config's `dialect`, then `db.url`), `alembic.sqlite`
+  (`render_as_batch=True`, a sqlite URL). Signals gained `env:` (a variable, with `regex`), a
+  `file` list, and a directory (`supabase/migrations/`). `forge_fact <name>` prints a fact to a
+  command (better-auth's adapter-or-local-database test).
+- **Absorbed.** `db_url`, `local_db` and the check field `requires_local_db` (the four
+  migration checks gate on `db.host: local` with the note `no local database`); `squawk_role`
+  and its Postgres deciders (the `squawk` data's `postgres`: `sql/migration-lint` gates on
+  `sql.dialect: postgresql` and runs `forge_do squawk lint`); `drizzle_squawk` and Drizzle's
+  dialect reader (the same gate, the role's files); `alembic_files` (the rule's
+  `grep -lE "^revision…"` over `forge_role_files @alembic-migrations`); `alembic_batch` and its
+  data (an ast-grep forbid gated on `alembic.sqlite`, `op.<op>` from the list in the rule, not
+  under an `if`/`elif` on the dialect); `alembic_data_downgrade` (an ast-grep advice: a
+  `downgrade()` that neither changes rows nor raises in a module whose `upgrade()` does, or no
+  `downgrade()`; the composition held, no code was needed); the helper `fk_index` (an ast-grep
+  advice on `mapped_column(...)` / `Column(...)` with a `ForeignKey(...)` and no `index`,
+  `unique` or `primary_key=True`, gated on `db.url` not `mysql`); `alembic_fk_index`'s MySQL
+  test (the rule's gate).
+
+`BUILTIN_NAMES` 53 → 47 (`forge_fact` added; `alembic_batch`, `alembic_data_downgrade`,
+`alembic_files`, `db_url`, `drizzle_squawk`, `local_db`, `squawk_role` deleted); the helper
+builtins 4 → 3 (`new_deps`, `public_api`, `drf_permissions`). About 640 lines of Rust left
+(`sql.rs` ~430, the helper ~260, the machinery's ~75, `ctx.rs`' ~40) for ~150 of engine
+(`forge-check/src/facts.rs`, the signals' `env`, lists and lazy listing, the status lines).
+
+Left, and why:
+
+- **`alembic_fk_index` stays code** (class 3), not merged with the `fk_index` rewrite: it
+  correlates columns across statements of `upgrade()` (a `ForeignKeyConstraint` or
+  `create_foreign_key` naming a column, an `op.create_index` or `CREATE INDEX` leading with it
+  later). An ast-grep rule sees one call at a time: on what autogenerate writes
+  (`sa.Column("author_id", …)`, `sa.ForeignKeyConstraint(…)`, then
+  `op.create_index(op.f("ix_posts_author_id"), …)`) it would advise on every indexed column, and
+  miss the constraint forms. Only its MySQL test moved to the gate.
+- **`drf_permissions`**: G covers no part of it. Its gate ("the settings Django runs with set a
+  restrictive `DEFAULT_PERMISSION_CLASSES`") needs the settings module resolution
+  (`DJANGO_SETTINGS_MODULE` from manage.py, wsgi.py or asgi.py, star imports followed), which no
+  signal condition expresses: a regular expression over settings files would pick
+  `tests/settings_test.py` or `settings/prod.py` instead of the module Django runs with (its
+  examples hold both cases). The view-class walk through the project's ancestors is the
+  `where` supertype question (§15), not G. It stays class (3)-ish, as the plan said.
+- **Plan-time conditions do not name a machine's fact.** `detect.facts_any`, a context item's
+  `when.facts` and a capability's `when` are judged when the repository is planned; the
+  built-in packs name no `db.*` or `sql.dialect` there (stated in §5.4, not enforced).
+- **The added-lines filter of `forbid` and `advise`.** §6.2 says a forbid or advise match
+  counts on a line the change added; the checker takes every match in a changed file (it did
+  before this stage too). `python/sqlalchemy/fk-index`, an advice now, therefore names a foreign
+  key column already in an edited model (the helper named only the columns the change added).
+  A fix belongs to the checker, not to G.
+
 ## Stage 8b: J, L and the cleanups are done
 
 Item 5 of the plan, and the leftovers of B, A and the earlier engine stages. Each moved a fact
@@ -129,7 +197,7 @@ Left, and why:
   document's top-level `apiVersion` and `kind`, outside a chart's `templates/`), which no file role
   says. A role by content is not A; the two builtins only list files for `forge_do`.
 - **`squawk_role`'s and `drizzle_squawk`'s Postgres deciders** (**G**), and Drizzle's config
-  reader: they pick the files, then read through Squawk's reader.
+  reader: they pick the files, then read through Squawk's reader. Done with **G** (above).
 - **`squawk_alembic`'s revision range** (class 3): `down_revision` parsing and merge revisions.
 - **The attribution of `osv` and `trivy_config`** (**E**), and **tflint's plugin provisioning**
   (class 3): they compare or prepare the runs; the runs are read by the adapters.
@@ -165,7 +233,7 @@ Left, and why:
 - **The changeset command in the release note's text** (`npx`, `pnpm`, `yarn`, `bunx changeset`
   by lock file): the text names all four. Picking the project's is **J** (the package managers'
   commands from the ecosystem data).
-- **Drizzle's `dialect`** stays read by `drizzle_squawk`, a Postgres decider (**G**).
+- **Drizzle's `dialect`** stays read by `drizzle_squawk`, a Postgres decider (**G**). Done with **G** (above): a signal of `sql.dialect`.
 - **Which YAML is an OpenAPI document** is the pair's content test now; `forge_openapi_specs`
   (the linters' file list) still sniffs it in Rust, as A left it.
 
@@ -222,7 +290,7 @@ Stage 8a left these out of its moves, on purpose:
 | `toml_get` | ~40 | a one-line TOML value | python/project-table | none | M |
 | `pkg_deps` | ~30 | package.json dependencies as `section\tname\tspec` | typescript/{astro,mcp,nestjs,npm,react}/… | three hardcoded sections (not `peerDependencies`) | done (8b, **J**): the ecosystem data's sections; `peerDependencies` counts |
 | `ty`, `terraform`, `kustomize` | ~20 | named wrappers (`forge_pinned ty`, the picked Terraform CLI, `forge_do kustomize build`) | none | `terraform.rs::tf_bin` repeats the adapter's `pick: opentofu` | done (8b, **L**): deleted; the wrappers come from the adapters' `runner` / `pick`, and `pick` is data |
-| `db_url`, `local_db` | ~65 | DATABASE_URL from the environment, `.env`, `alembic.ini`; whether its host is local | python/sqlalchemy/fk-index, typescript/better-auth/schema-check | `DATABASE_URL`, `.env`, `alembic.ini` `sqlalchemy.url`, the local hosts | (2) **G**: a `db.url` fact whose sources the ecosystem data declares |
+| `db_url`, `local_db` | ~65 | DATABASE_URL from the environment, `.env`, `alembic.ini`; whether its host is local | python/sqlalchemy/fk-index, typescript/better-auth/schema-check | `DATABASE_URL`, `.env`, `alembic.ini` `sqlalchemy.url`, the local hosts | done (8b, **G**): the facts `db.url` and `db.host`; `requires_local_db` is `when.facts: {db.host: local}`; `forge_fact` for commands; deleted |
 
 ## B. The checker's own (`crates/forge-check/src/builtins/{repo,tests}.rs`)
 
@@ -240,12 +308,12 @@ Stage 8a left these out of its moves, on purpose:
 | Builtin | LOC | What | Rules | Left | Class |
 |---|---|---|---|---|---|
 | `sqlfluff` | ~80 | the project's sqlfluff lint where it is configured | sql/sqlfluff | the GitHub-annotation reader (config places: data) | done (8b, **A**): `forge_do sqlfluff lint`, an annotations reader; its config test is the reader's `requires` |
-| `squawk_files`, `squawk_role`, `drizzle_squawk` | ~130 shared | the pinned Squawk, `squawk-ignore` neutralised, gcc output, blocking rules only; on Postgres targets | typescript/prisma/migration-lint, sql/migration-lint, typescript/drizzle/migration-lint | the gcc reader, the pragma neutralising, Drizzle's `dialect` (rules and Postgres deciders: data) | done (8b, **A**): `forge_do squawk lint` (copies, `squawk-ignore` neutralised, gcc lines from 0, `keep: squawk.blocking`); `squawk_role` and `drizzle_squawk` keep their Postgres deciders (**G**) and read through it |
-| `alembic_files` | ~30 | revision ids on stdin → their files | python/sqlalchemy/alembic/migration-lint | the `revision =` line | (1): `grep -lE "^revision[^=]*= *['\"]$id" $(forge_role_files @alembic-migrations)` |
+| `squawk_files`, `squawk_role`, `drizzle_squawk` | ~130 shared | the pinned Squawk, `squawk-ignore` neutralised, gcc output, blocking rules only; on Postgres targets | typescript/prisma/migration-lint, sql/migration-lint, typescript/drizzle/migration-lint | the gcc reader, the pragma neutralising, Drizzle's `dialect` (rules and Postgres deciders: data) | done (8b, **A**, **G**): `forge_do squawk lint` (copies, `squawk-ignore` neutralised, gcc lines from 0, `keep: squawk.blocking`); the Postgres deciders and Drizzle's dialect are the fact `sql.dialect`, the rules' gate; `squawk_role` and `drizzle_squawk` are deleted |
+| `alembic_files` | ~30 | revision ids on stdin → their files | python/sqlalchemy/alembic/migration-lint | the `revision =` line | done (8b, **G** stage): the rule's `grep -lE` over `forge_role_files @alembic-migrations`; deleted |
 | `squawk_alembic` | ~80 | `alembic upgrade down:rev --sql` piped to Squawk | python/sqlalchemy/alembic/migration-lint | down_revision parsing, merge revisions | (3) small; done for **A**: it reads through Squawk's reader (the rendered SQL as the copy's text); the range computation stays |
-| `alembic_batch` | ~95 | on a SQLite-run project, ops outside `batch_alter_table` | python/sqlalchemy/alembic/sqlite-batch | `render_as_batch`, the sqlite URL, the dialect-`if` heuristic (op list: data) | (1) ast-grep `op.$OP($$$)` with `OP` from the list, `not: {inside: with op.batch_alter_table(...)}`, gated by **G** (`alembic.sqlite`) |
-| `alembic_fk_index` | ~170 | an FK column of upgrade() gets a leading index | python/sqlalchemy/alembic/fk-index | SQLAlchemy/Alembic call names, `CREATE INDEX`, MySQL | (3); merge with helper `fk_index` |
-| `alembic_data_downgrade` | ~90 | an upgrade() that changes rows has a downgrade() that does or raises | python/sqlalchemy/alembic/data-migration-downgrade | row-changing calls and SQL | (1) ast-grep on the module (`has` upgrade with row changes, `not has` such a downgrade); (3) if the composition proves too weak |
+| `alembic_batch` | ~95 | on a SQLite-run project, ops outside `batch_alter_table` | python/sqlalchemy/alembic/sqlite-batch | `render_as_batch`, the sqlite URL, the dialect-`if` heuristic (op list: data) | done (8b, **G**): an ast-grep forbid on `op.<op>` (the list in the rule), not under an `if` on the dialect, gated on `alembic.sqlite`; the data and the builtin are deleted |
+| `alembic_fk_index` | ~170 | an FK column of upgrade() gets a leading index | python/sqlalchemy/alembic/fk-index | SQLAlchemy/Alembic call names, `CREATE INDEX`, MySQL | (3); its MySQL test is the rule's gate (8b, **G**); not merged: it correlates columns across statements |
+| `alembic_data_downgrade` | ~90 | an upgrade() that changes rows has a downgrade() that does or raises | python/sqlalchemy/alembic/data-migration-downgrade | row-changing calls and SQL | done (8b, **G** stage): an ast-grep advice (a downgrade() without row changes or raise in a module whose upgrade() changes rows); deleted |
 | `models_registered` | ~110 | a module mapping tables is imported by the registry `__init__.py` or `alembic/env.py` | python/sqlalchemy/alembic/model-registered | `__tablename__`, the registry heuristic, `alembic/env.py` | (2) **H** ("its module is named by a related file") |
 | `prisma_drops` | ~240 | DROP COLUMN/TABLE through Prisma's SQLite redefinitions | typescript/prisma/destructive-migration | Prisma's migration layout and idiom, DDL parsing | (3) |
 | `drizzle_migration_present` | ~230 | a schema change that reaches the database comes with a migration | typescript/drizzle/migration-present | drizzle.config keys `out` / `schema` / `dialect`, 0.x and 1.x layouts, `relations()` | done (8b, **C**): roles `drizzle-schema` and `drizzle-migrations` read from drizzle.config's text; `relations()` is a `compare` block; the builtin and the config parser are deleted |
@@ -314,8 +382,8 @@ Stage 8a left these out of its moves, on purpose:
 | `pm_policy` | ~490 | npm/pnpm/Yarn script approvals, workspace and catalog protocols, overrides | 6 typescript/{npm,pnpm,yarn} rules | every key (`allowScripts`, `onlyBuiltDependencies`, `enableScripts`, …) (dependency sections: ecosystem data) | done (8b): the last two modes are `in-set` keys targets; deleted |
 | `pytest_filterwarnings` | ~110 | filterwarnings has the entry or `error` | 3 python/pytest/*-deprecations-error | none (places: data) | done (8b, **B**): a `keys` target; the builtin is deleted (`contains-any`, `pick: first`) |
 | `node_version` | ~90 | `.nvmrc` satisfies `engines.node` | typescript/node-version-file | the files and keys | done (8b, **B**): a `keys` target; the builtin is deleted (`satisfies`) |
-| `drf_permissions` | ~360 | DRF views set permissions unless the default is restrictive | python/django/drf/permission-classes | DRF classes, decorators, settings resolution | (2) a `where` supertype question + **G**; the settings module resolution stays (3)-ish |
-| `fk_index` | ~260 | a new FK column has a leading index | python/sqlalchemy/fk-index | SQLAlchemy calls | (1) ast-grep advice on `mapped_column(...)` with `ForeignKey` without `index=True`; merge with `alembic_fk_index` |
+| `drf_permissions` | ~360 | DRF views set permissions unless the default is restrictive | python/django/drf/permission-classes | DRF classes, decorators, settings resolution | (2) a `where` supertype question; G covers none of it (8b): the gate needs the settings module resolution, (3)-ish |
+| `fk_index` | ~260 | a new FK column has a leading index | python/sqlalchemy/fk-index | SQLAlchemy calls | done (8b, **G**): an ast-grep advice gated on `db.url`; deleted. Not merged with `alembic_fk_index` |
 | `new_deps` | ~690 | new dependency names exist, are not deprecated, not too new | supply-chain/new-{pypi,npm}-dep-exists | registry protocols, pyproject tables (npm sections: ecosystem data) | (3); done (8b, **J**): its pyproject tables are the ecosystem data's |
 | `public_api` | ~750 | names leaving the public API keep a deprecation shim | python/library/deprecation-shim, typescript/library/deprecation-shim | deprecation idioms, exports | (3) |
 
@@ -328,7 +396,7 @@ Stage 8a left these out of its moves, on purpose:
 | **C** | done in 8b (above): `pair`. Paired change: files of A changed (meaningfully) ⇒ files of B changed or added; a companion file exists and matches | drizzle_migration_present, release_notes, openapi_sync, docker_ignore, chart_version (with B) | ~450 | L |
 | **D** | done in 8b (above): `immutable`, its `compare` the `allow_diff`, its `content` the base precondition. Immutable at the base on a role | drizzle_applied, adr_edits | ~180 | L |
 | **F** | done in 8b (above): `forbidden`, the predicates the target's. Forbidden files by role (git attribute, header regex, an ancestor's marker file, a sibling git-ignored) | credential_files, env_files, artifacts, generated_edits | ~200 | L |
-| **G** | `when.facts` on rules, with content facts in the ecosystem data (sql.dialect, alembic.sqlite, db.url and its sources) | the Postgres deciders, Drizzle's dialect, db_url, local_db, the gates of alembic_batch, fk_index, drf | ~150, and unlocks the ast-grep rewrites (~300) | L–M |
+| **G** | done in 8b (above): `when.facts` on rules, judged when they run, with content facts in the ecosystem data (sql.dialect, alembic.sqlite, db.url, db.host) | the Postgres deciders, Drizzle's dialect, db_url, local_db, requires_local_db, alembic_files, alembic_batch, alembic_data_downgrade, fk_index | ~640 | L–M |
 | **J** | Locks and dependency sources from the ecosystem data | pkg_deps' sections, new_deps' pyproject tables, release's changeset commands | ~100 | L |
 | **L** | Preamble wrappers from the adapters' `runner` / `pick` | ty, terraform, kustomize, `tf_bin` | ~35 | trivial |
 | **I** | Table-expanded grep (a pack TSV rendered into patterns, an allowlist for unknown ids) | model_ids | ~170 | L |
@@ -341,7 +409,7 @@ Stage 8a left these out of its moves, on purpose:
 These are the builtins that stay code:
 
 - squawk_alembic
-- alembic_fk_index and fk_index, merged
+- alembic_fk_index (fk_index is an ast-grep rule; the two did not merge)
 - prisma_drops
 - condor, until E exists
 - env_example
@@ -385,7 +453,7 @@ The proposal makes them declared, pack-owned extensions instead of engine code:
    - `tf_bin` → the adapter's `pick`;
    - helm runs the kubeconform adapter's op;
    - lockfile_updated folds into the lock-sync checks.
-6. **G `when.facts` gates.** A small engine change. It turns alembic_batch, alembic_data_downgrade and fk_index into ast-grep rules and removes the database and dialect sniffing.
+6. **G `when.facts` gates.** Done in 8b (above): alembic_batch, alembic_data_downgrade and fk_index are ast-grep rules, the database and dialect sniffing is ecosystem data.
 7. **The pack-owned extension contract** for class (3). Mostly moves and a build-time registry; no behaviour change.
 8. **I table-expanded grep** (model_ids).
 9. **H related-file templates** (related_py_tests, stub_sync, models_registered).

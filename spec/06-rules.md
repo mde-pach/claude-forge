@@ -16,8 +16,10 @@ examples:                      # optional, see §6.5
   no_match: [example]
   deps: [{ecosystem: pypi | npm, name, version}]   # the packages the examples' project declares
 review: string                 # optional, one line: the question a reviewer answers for an ask (§9)
-when:                          # optional version gate
+when:                          # optional: where the rule applies (deps and/or facts)
   deps: [{ecosystem, name, version}]               # every one declared, in its range
+  facts: {<fact>: value | [value]}                 # every fact at one of its values, on this machine (§5.4)
+  note: string                                     # optional, with facts: a skipped check's note
 deprecated:                    # optional
   replaced_by: <rule-id>
 history:                       # optional: a condition on the session's recent tool calls, see §6.2
@@ -34,6 +36,14 @@ after_edit:                    # optional: keeps a derived file in sync after an
 - `description` and `review` are single lines (no newline, no tab).
 - A local rule whose `id` equals a pack rule's replaces it entirely. A local rule of a pack that exists but is not active is ignored, with a warning. A local rule whose pack does not exist applies.
 - `when.deps`: the rule applies only where every listed dependency is declared in its range, read as detection reads dependencies (§5): at the root for a pack that applies to the whole repository, else in the workspace packages where its pack was detected. A rule its gate leaves out is listed by `forge status` as gated, with what it needs. Each dependency in `when.deps` and `examples.deps` has a `version`.
+- `when.facts`: the rule runs only where every named fact (§5.4) has one of its values, in one of the places it applies to (the root, or the workspace packages of `when.deps`). It is judged when the rule runs, on this machine, never when the repository is planned: a fact may read the environment or an ignored file (`db.url` reads `DATABASE_URL` and `.env`), so the rule stays in the plan, the lock and the rules files on every machine, and the checker leaves it out where its facts do not hold. Only the facts a gate names are computed, from the files and variables their signals name, once per place and check run, and only when one of the rule's targets is about to run (a file in its scope changed, its check is due): the hooks' cached plan holds none, so an edited `.env` counts from the next run. A target left out says nothing, except a check that was due when the rule gives `note`: `skipped: <note>` (§10.3). `forge status` lists the active rules their facts leave out here under `Left out here (facts on this machine):`, `<id>: <fact> is <value> (it needs <values>)` (`gated_here` in `--json`), and `forge explain` says `Left out here: <fact> is <value> on this machine; the rule needs <values>.` Each fact and value is one the ecosystem data declares: a built-in rule's against the built-in data, a local rule's against the repository's (`invalid rule: when: unknown fact …`). A project changes a fact for its rules with a local pack's signal (§5.4).
+
+```yaml
+# packs/python/sqlalchemy/alembic/rules/check.yaml
+when: {facts: {db.host: local}, note: no local database}
+# packs/sql/rules/migration-lint.yaml: Squawk lints Postgres only
+when: {facts: {sql.dialect: postgresql}}
+```
 - `deprecated`: the rule is not enforced; `forge status` lists it with its replacement.
 - A rule `forge.yaml` disables (`disable: [{id, reason}]`) is not enforced; `forge status` lists it with the reason. Disabling a rule that is not active here is a warning.
 
@@ -96,7 +106,6 @@ A rule has at most one `ast-grep` target and at most one `grep` target: a patter
 | `format_stdin` | optional, `format` and `lint` only, `{file}` required: the formatter as a filter on stdin, formatting it as `{file}` would be; used to compute added lines (§10.2) |
 | `when_changed` | optional globs or roles: the check runs (outside `--all`) only when a changed file matches one |
 | `config_files` | optional, `lint` only, globs or roles: the tool's own config files it also lints; a changed one is in the check's scope |
-| `requires_local_db` | optional: the check runs only when the configured database is on this machine (§10.3) |
 | `fail_on_warnings` | optional, `true`: warnings fail the check and are attributed like errors |
 | `timeout` | optional, 1 to 600 seconds: the check is stopped past it and fails saying so (§10.4) |
 | `base` | optional, `change` (the default) or `branch`: what its builtins compare with. `branch` is for a rule about the branch as a whole (one version bump, one changeset per branch; a migration the branch added and that is not merged yet may still be edited): at Stop and with `--changed`, its builtins see the files changed since the merge base of HEAD with the default branch, and their copies there (§10.2) |
@@ -327,8 +336,7 @@ A line of a check's output that starts with `forge:` is taken as a note for the 
 
 | Data | Read by | Packs |
 |---|---|---|
-| `squawk` | Squawk's reader (§16.5, `keep: squawk.blocking`): the blocking rules; `forge_squawk_role`: whether a plain-SQL tool targets Postgres (`path`, `when` files, `lines`) | `sql` |
-| `alembic` | `forge_alembic_batch`: the operations SQLite cannot ALTER | `python/sqlalchemy/alembic` |
+| `squawk` | Squawk's reader (§16.5, `keep: squawk.blocking`): the blocking rules | `sql` |
 | `condor` | `forge_condor`: the kinds that are code, the roles not scanned, the config tables, the names a framework calls, the kinds left to another rule's tool | `python` |
 | `lock` | `forge_lock <tool>`, `forge_lock` alone, `forge_large_files`: each package manager's lock files, the one it creates, its manifest, its command; `rank`, `install`, `kept_by`; `exec`, how it runs a package's command (`{lock[js.pm].exec}`) | `python/uv`, `typescript/{npm,pnpm,yarn,bun}` |
 | `depcruise` | `forge_depcruise`: its config files, the root scripts' extensions | `typescript/dependency-cruiser` |
@@ -337,7 +345,7 @@ A line of a check's output that starts with `forge:` is taken as a note for the 
 | `tflint` | Forge's tflint config and rulesets | `terraform` |
 | `comments` | a file target's `compare: {comments: true}` (§6.2): each language's files (globs of the name) and the prefixes of a line that is only a comment | `python`, `typescript` |
 
-The dependency sections of a package.json the helpers read are the ecosystem data's (§5.3), and `forge_model_ids` reads `packs/ai-models/models.tsv`. What a config file's settings must say (the cooldowns, the install-script approvals, the config ratchets) is not builtin data: it is the rules' `keys` targets (§6.2). Which files go together, stay as they were or do not belong (a migration with its schema change, a `.dockerignore` excluding `.env` files, a credential file, build output, a generated file) is not builtin data either: it is the rules' file targets (§6.2), and the layouts they read are roles (§15.4). How a tool's output becomes findings (its arguments, Forge's own config for it, its line formats, the codes kept, its messages) is not builtin data either: it is the tool's adapter's `findings` (§16.5); a reader names builtin data only for a text or a list a project may replace (`gitleaks.config`, `squawk.blocking`). A builtin that runs a tool runs its adapter's operation (`forge_helm` validates with kubeconform's `validate`, whose arguments hold the schema locations).
+The dependency sections of a package.json the helpers read are the ecosystem data's (§5.3), whether a project's migrations target Postgres or run on SQLite, and where its database is, are facts (§5.4: `sql.dialect`, `alembic.sqlite`, `db.url`, `db.host`) that rules gate on (`when.facts`, §6.1) and commands read (`forge_fact <name>` prints a fact's value in the place the command runs in), and `forge_model_ids` reads `packs/ai-models/models.tsv`. What a config file's settings must say (the cooldowns, the install-script approvals, the config ratchets) is not builtin data: it is the rules' `keys` targets (§6.2). Which files go together, stay as they were or do not belong (a migration with its schema change, a `.dockerignore` excluding `.env` files, a credential file, build output, a generated file) is not builtin data either: it is the rules' file targets (§6.2), and the layouts they read are roles (§15.4). How a tool's output becomes findings (its arguments, Forge's own config for it, its line formats, the codes kept, its messages) is not builtin data either: it is the tool's adapter's `findings` (§16.5); a reader names builtin data only for a text or a list a project may replace (`gitleaks.config`, `squawk.blocking`). A builtin that runs a tool runs its adapter's operation (`forge_helm` validates with kubeconform's `validate`, whose arguments hold the schema locations).
 
 ### 6.5 Examples
 
@@ -390,6 +398,7 @@ examples:
 
 - §6.1 file format, strict YAML, layout, ids, local rules: `crates/forge-packs/tests/loading.rs`, `crates/forge-packs/tests/schemas.rs`, `crates/forge-packs/src/yaml.rs` (unit).
 - §6.1 scope and globs: `crates/forge-check/src/scope.rs` (unit), `crates/forge-packs/src/glob.rs` (unit).
+- §6.1 `when.facts`: `crates/forge-check/tests/spec_check.rs::facts_gate_a_rule_when_it_runs` (judged when the rule runs, the note), `crates/forge-cli/tests/spec_cli.rs::status_lists_the_rules_facts_leave_out_here` (the lock keeps it; status, `--json`, explain; an unknown fact refused).
 - §6.2 targets, modes, prose files, tool stand-in: `crates/forge-check/tests/spec_check.rs`, `crates/forge-cli/tests/check.rs`, `crates/forge-check/tests/pack_examples.rs`; file targets: `crates/forge-packs/tests/loading.rs::file_targets_and_what_loading_refuses`, `crates/forge-cli/tests/check.rs::file_targets_with_all_and_accepted`, `::a_chart_is_bumped_once_per_branch`, `::a_migration_the_branch_added_may_be_edited`, `crates/forge-check/src/builtins/files.rs` (unit: `compare`, templates), the rules' examples; guard format: `crates/forge-packs/tests/schemas.rs::guard_targets_are_structural`, `crates/forge-guard/tests/corpus.rs`.
 - §6.3 refusals: `crates/forge-check/tests/spec_rules.rs`, `crates/forge-packs/tests/loading.rs::target_kind_checks`, `crates/forge-packs/src/validate.rs` (unit).
 - §6.2 behaviour (`history`, `once`): `crates/forge-hooks/src/behaviour.rs` (unit: limits and total, the gap, `unchanged`, calls by tool, command and file), `crates/forge-hooks/tests/spec_hooks.rs` (`a_run_of_reads_and_searches_of_code_without_serena_is_reminded_once`, `the_reminder_counts_three_of_a_kind_per_agent_and_is_quiet_two_minutes`, `a_project_disables_or_replaces_a_behaviour_rule`, `a_history_with_unchanged_starts_again_when_the_working_tree_changed`, `a_guard_target_given_once_refuses_the_first_matching_command_only`), `crates/forge-packs/tests/loading.rs::behaviour_rules_load_and_what_they_refuse`.
