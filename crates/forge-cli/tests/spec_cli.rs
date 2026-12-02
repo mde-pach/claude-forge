@@ -1087,7 +1087,7 @@ fn an_offline_apply_is_notes_and_the_rest_applied() {
     );
     assert_eq!(text.matches("Could not download uv ").count(), 1, "{text}");
     assert!(
-        text.contains("forge: note: Serena was not installed or checked: it could not be installed (the note above); `forge apply` tries again"),
+        text.contains("forge: note: Serena was not installed or checked: uv could not be installed (its note above); `forge apply` tries again"),
         "{text}"
     );
     assert!(text.contains("forge: applied"), "{text}");

@@ -246,10 +246,18 @@ fn mcp_ready(ctx: &Ctx, said: &[String]) -> Result<(), Error> {
     let home = forge_home::Home::from_env().map_err(|e| Error::new(format!("forge: {e}")))?;
     for server in crate::mcp::set_up(&ctx.base) {
         if let Err(why) = crate::mcp::installed(server, &home) {
-            let why = if said.iter().any(|n| why.contains(n.as_str())) {
-                "it could not be installed (the note above)".to_string()
-            } else {
-                why
+            // the note already said why: named by the tool that could not be had
+            let why = match said.iter().find(|n| why.contains(n.as_str())) {
+                Some(n) => {
+                    let tool = forge_tools::Catalog::builtin()
+                        .tools
+                        .iter()
+                        .map(|t| t.tool.to_string())
+                        .find(|t| n.contains(&format!(" {t} ")))
+                        .unwrap_or_else(|| server.tool.to_string());
+                    format!("{tool} could not be installed (its note above)")
+                }
+                None => why,
             };
             println!(
                 "forge: note: {} was not installed or checked: {why}; `forge apply` tries again",
