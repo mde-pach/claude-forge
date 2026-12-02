@@ -87,8 +87,8 @@ enum Lookup<T> {
 }
 
 /// The registries' protocols this code speaks, by ecosystem id: PyPI's JSON API, npm's registry.
-type Lookup = fn(&Change, &str, u64, &Registry, &mut Report, &mut Option<String>);
-const PROTOCOLS: &[(&str, Lookup)] = &[("pypi", pypi), ("npm", npm)];
+type Protocol = fn(&Change, &str, u64, &Registry, &mut Report, &mut Option<String>);
+const PROTOCOLS: &[(&str, Protocol)] = &[("pypi", pypi), ("npm", npm)];
 
 struct Registry {
     agent: ureq::Agent,
