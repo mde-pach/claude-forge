@@ -256,7 +256,7 @@ Type-only imports and re-exports use `import type` / `export type`. `JSON.parse`
 # Generated file: do not edit.
 forge = "<forge version>"
 claude_code_min = "2.1.295"
-rule_set = "cea839ea65cdcd571cc5196f2a644f90308637bb501b04db562fe0c7587d8d8d"
+rule_set = "65d50bc02dac23c38542e97b365f87235ebb08f499f93c41a3c0611a115079d8"
 
 [rules]
 "code/no-debug-tags-left" = "8979498f322478ae394c2dd584ba35d5e8b6b6f4d939857c8c6e9c056b95d14a"
@@ -272,7 +272,7 @@ rule_set = "cea839ea65cdcd571cc5196f2a644f90308637bb501b04db562fe0c7587d8d8d"
 "git/no-build-artifacts" = "c8394492227bd8af3e56d2d123dfc7a3f713d9b956dafab72fede0d04d0ac91b"
 "git/no-conflict-markers" = "e1769e9d0b267c4d916b2358659269b3db45edfa4e7a92c7855fca6ce74c22a7"
 "git/no-token-in-remote-url" = "8f28e0331f33ac40779b4a53deac64b8475070835479e5158fa79e707bef503f"
-"secrets/env-not-committed" = "85e2a380ef4fa7594bcb572a43772b1cd93442490a89de253c9a1b4b9b6fee91"
+"secrets/env-not-committed" = "5a158aceaec3564059c9c6e628c7b91cdca4c0a2cba89a7db9b00c3abef73e7f"
 "secrets/gitleaks" = "358047208d1390db28da6473c1f938568256348d26ed1c6bb6305b5529405e93"
 "secrets/no-credential-files" = "f292854e7d75ea521f405e9196b17b12c1c0ba4c3240e93d35687dad5f6a3be0"
 "supply-chain/audit-ignore-ratchet" = "82a2babb74414d41b371004b17f3bdf779527c67debfe682963c7c1442cea2c6"

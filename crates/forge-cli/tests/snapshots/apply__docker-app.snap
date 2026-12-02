@@ -229,7 +229,7 @@ Keystores, private keys and auth files (`*.p12`, `*.pfx`, `*.jks`, `*.key`, `id_
 # Generated file: do not edit.
 forge = "<forge version>"
 claude_code_min = "2.1.295"
-rule_set = "608cedb4c1f6ee11312e09eef082406b3a8fbdc4b5afc444ca1b38f5fe29fdf6"
+rule_set = "b4f29c997c0d21b5bf75872a9ce634e0640345df6567fefa41fbaed3d03caac3"
 
 [rules]
 "code/no-debug-tags-left" = "8979498f322478ae394c2dd584ba35d5e8b6b6f4d939857c8c6e9c056b95d14a"
@@ -384,7 +384,7 @@ rule_set = "608cedb4c1f6ee11312e09eef082406b3a8fbdc4b5afc444ca1b38f5fe29fdf6"
 "python/valid-pyproject" = "40ad449b8df05d6eb542febf92bfe5178801884677bd23dfde50a8e83ee27241"
 "python/weak-crypto" = "a3c4aafd0fb3a2d2774de0249306bb24ecda5e7fb54dad93e587c112318e1e48"
 "python/with-suffix-dot" = "f35796f1f4dbb25a47fcbefd36295b3de2d3f499f39683dc9e4940ff937ca6f2"
-"secrets/env-not-committed" = "85e2a380ef4fa7594bcb572a43772b1cd93442490a89de253c9a1b4b9b6fee91"
+"secrets/env-not-committed" = "5a158aceaec3564059c9c6e628c7b91cdca4c0a2cba89a7db9b00c3abef73e7f"
 "secrets/gitleaks" = "358047208d1390db28da6473c1f938568256348d26ed1c6bb6305b5529405e93"
 "secrets/no-credential-files" = "f292854e7d75ea521f405e9196b17b12c1c0ba4c3240e93d35687dad5f6a3be0"
 "supply-chain/audit-ignore-ratchet" = "82a2babb74414d41b371004b17f3bdf779527c67debfe682963c7c1442cea2c6"

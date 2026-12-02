@@ -15,7 +15,7 @@ Every rule's `examples` run as tests, by target kind, so the built-in packs are 
 
 ### 14.2 Generator samples
 
-`fixtures/samples/` holds six sample repositories: `fastapi-app`, `nextjs-prisma-app`, `astro-app`, `eslint-app`, `docker-app`, `pnpm-workspace-app`. For each one (`crates/forge-cli/tests/apply.rs`):
+`fixtures/samples/` holds six sample repositories: `fastapi-app`, `nextjs-prisma-app`, `astro-app`, `eslint-app`, `docker-app`, `pnpm-workspace-app`. They are realistic, so an end-to-end run shows Forge's behaviour rather than a sample's defect: their locks are the package managers' own (`uv lock`, `bun install --lockfile-only`), each ignores `.env`, and Vitest leaves Playwright's `e2e/` specs alone. For each one (`crates/forge-cli/tests/apply.rs`):
 
 - `forge apply` output matches its golden snapshot (`crates/forge-cli/tests/snapshots/apply__<sample>.snap`): the rules files, the settings file and the lock;
 - a second `apply` prints `forge: up to date` and changes nothing;
