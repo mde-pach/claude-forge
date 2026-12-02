@@ -41,6 +41,7 @@ serde_json.workspace = true
 toml.workspace = true
 
 [dev-dependencies]
+forge-ecosystems.workspace = true
 insta.workspace = true
 tempfile.workspace = true
 toml.workspace = true

@@ -12,10 +12,16 @@
 //! and the checker's base tree call them by the names the data gives; which files, which keys,
 //! and how names compare are the data's, not this code's.
 //!
+//! The same holds of a sandbox value (§7.2, `{docker-socket}`): a value of this machine a
+//! `sandbox` target names, which the render layer, below the extensions' crate, resolves when it
+//! plans the settings. Its data is the builtin data `sandbox_values` (`<name>: {code, missing,
+//! …}`), its code a function of [`values`]' table, by the data's `code` ([`docker`]).
+//!
 //! This is not the extension contract (§6.4) on purpose: detection and the hooks run it on their
 //! hot paths, before any pack is loaded, and the extensions' crate sits above the checker that
 //! detection serves. The code here depends only on the packs' crate, and costs a table lookup.
 
+pub mod docker;
 pub mod python;
 pub mod typescript;
 
@@ -94,8 +100,51 @@ pub fn prepare(name: &str) -> Option<PrepareFn> {
     PREPARES.iter().find(|(n, _)| *n == name).map(|(_, f)| *f)
 }
 
+/// A sandbox value's code: its data entry, the environment → the paths it stands for; `None`:
+/// this machine has none (the data's `missing` says why).
+pub type ValueFn = fn(&Value, Env<'_>) -> Option<Vec<std::path::PathBuf>>;
+
+/// The environment a sandbox value's code reads, by variable name (tests give their own).
+pub type Env<'a> = &'a dyn Fn(&str) -> Option<String>;
+
+/// This process's environment, an empty variable as unset.
+pub fn env_var(var: &str) -> Option<String> {
+    std::env::var(var).ok().filter(|v| !v.is_empty())
+}
+
+/// The sandbox values' code, by the name the data's `code` gives.
+const VALUES: &[(&str, ValueFn)] = &[("docker-socket", docker::docker_socket as ValueFn)];
+
+/// The sandbox value code called `name` (`docker-socket`).
+pub fn value(name: &str) -> Option<ValueFn> {
+    VALUES.iter().find(|(n, _)| *n == name).map(|(_, f)| *f)
+}
+
+/// What the builtin data `sandbox_values` gives of each value.
+pub mod values {
+    /// The builtin data of the sandbox values.
+    pub const DATA: &str = "sandbox_values";
+}
+
 #[cfg(test)]
 mod tests {
+    /// Each sandbox value of the built-in packs' data names code of [`super::VALUES`], and each
+    /// such code is named.
+    #[test]
+    fn every_sandbox_value_has_its_code() {
+        let data = forge_packs::builtin_data::builtin(super::values::DATA).unwrap();
+        let named: Vec<&str> = data
+            .values()
+            .map(|v| v["code"].as_str().expect("code"))
+            .collect();
+        for n in &named {
+            assert!(super::value(n).is_some(), "sandbox value code {n}");
+        }
+        for (n, _) in super::VALUES {
+            assert!(named.contains(n), "{n} is no sandbox value's code");
+        }
+    }
+
     #[test]
     fn every_declaration_has_its_code() {
         for c in forge_packs::ecosystem::builtin_code() {

@@ -53,7 +53,7 @@ pub fn offer(ctx: &mut Ctx, flags: &Flags) -> Result<bool, Error> {
     if before.as_deref().is_some_and(runs_forge_check) {
         return Ok(false);
     }
-    let Some(after) = insert_block(m.kind, before.as_deref()) else {
+    let Some(after) = insert_block(&ctx.base, &m.kind, before.as_deref()) else {
         return Ok(false);
     };
     show_diff(before.as_deref(), Some(&after), &file);
@@ -62,7 +62,7 @@ pub fn offer(ctx: &mut Ctx, flags: &Flags) -> Result<bool, Error> {
     }
     ctx.blocks.push(LockBlock {
         file,
-        kind: m.kind,
+        kind: m.kind.clone(),
         created: before.is_none(),
         hash: block_hash(&after).unwrap_or_default(),
     });
@@ -135,9 +135,11 @@ pub fn hint(ctx: &Ctx) -> String {
             "run forge apply interactively (or with --yes) to create {pc}, or add \"{CHECK}\" to your hook manager"
         ),
         Some(m) => match &m.file {
-            Some(f) if insert_block(m.kind, read(ctx, f).as_deref()).is_some() => format!(
-                "run forge apply interactively (or with --pre-commit) to add \"{CHECK}\" to {f}, or add it yourself"
-            ),
+            Some(f) if insert_block(&ctx.base, &m.kind, read(ctx, f).as_deref()).is_some() => {
+                format!(
+                    "run forge apply interactively (or with --pre-commit) to add \"{CHECK}\" to {f}, or add it yourself"
+                )
+            }
             _ => format!("add \"{CHECK}\" to {}", m.name),
         },
     }

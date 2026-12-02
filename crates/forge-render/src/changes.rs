@@ -135,14 +135,15 @@ fn lock_problems(
     }
     for b in blocks {
         let allowed = level == Level::Project
-            && match b.kind {
-                crate::precommit::BlockKind::Hooks => hook_manager(base)
-                    .is_some_and(|m| m.kind == b.kind && m.file.as_deref() == Some(&b.file)),
-                k => block_files(k).contains(&b.file.as_str()),
+            && if b.kind.is_hooks() {
+                hook_manager(base)
+                    .is_some_and(|m| m.kind == b.kind && m.file.as_deref() == Some(&b.file))
+            } else {
+                block_files(base, &b.kind).contains(&b.file)
             };
         if !allowed || !inside(base, level, &b.file) {
             out.push(format!(
-                "blocks: {:?} is not a {:?} hook file forge adds its block to",
+                "blocks: {:?} is not a {} hook file forge adds its block to",
                 b.file, b.kind
             ));
         }
@@ -449,8 +450,8 @@ pub fn compute(
             Some(text) if has_block(text) => {
                 if block_hash(text).as_deref() != Some(b.hash.as_str()) {
                     ch.block_drift.push(b.file.clone());
-                } else if let Some(after) = remove_block(b.kind, text)
-                    .and_then(|without| insert_block(b.kind, Some(&without)))
+                } else if let Some(after) = remove_block(base, &b.kind, text)
+                    .and_then(|without| insert_block(base, &b.kind, Some(&without)))
                 {
                     if after != text {
                         rec.hash = block_hash(&after).unwrap_or_default();
@@ -469,7 +470,7 @@ pub fn compute(
                     ));
                 }
             }
-            _ => match insert_block(b.kind, before.as_deref()) {
+            _ => match insert_block(base, &b.kind, before.as_deref()) {
                 Some(after) => {
                     rec.hash = block_hash(&after).unwrap_or_default();
                     ch.blocks.push(BlockWrite {

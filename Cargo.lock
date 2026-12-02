@@ -627,6 +627,7 @@ dependencies = [
  "forge-check",
  "forge-core",
  "forge-detect",
+ "forge-ecosystems",
  "forge-engine",
  "forge-extensions",
  "forge-guard",
@@ -681,6 +682,7 @@ version = "0.6.0-dev"
 dependencies = [
  "forge-packs",
  "regex",
+ "serde",
  "serde_json",
  "toml",
 ]
@@ -824,6 +826,7 @@ version = "0.6.0-dev"
 dependencies = [
  "forge-core",
  "forge-detect",
+ "forge-ecosystems",
  "forge-launcher",
  "forge-packs",
  "forge-tools",

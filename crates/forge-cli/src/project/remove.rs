@@ -86,7 +86,7 @@ pub fn remove(flags: &Flags) -> Result<u8, Error> {
         let Some(before) = read(&b.file).filter(|t| has_block(t)) else {
             continue;
         };
-        match remove_block(b.kind, &before) {
+        match remove_block(&base, &b.kind, &before) {
             None => stuck.push(b.file.clone()),
             Some(after) => {
                 let after = (!(b.created && only_forge(&after))).then_some(after);

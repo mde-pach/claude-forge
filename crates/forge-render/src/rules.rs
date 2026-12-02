@@ -476,32 +476,45 @@ fn plan_rule(
     Ok(st)
 }
 
-/// A sandbox target's value with this machine's values in place of its placeholders:
-/// `{docker-socket}` is each path of the Docker socket found here (§7.2), and an error says why
-/// there is none.
+/// A sandbox target's value with this machine's values in place of its placeholders: a value
+/// `{<name>}` naming one of the packs' sandbox values (the builtin data `sandbox_values`,
+/// §7.2: `{docker-socket}`) is each path its code finds here, a path under the home directory
+/// written `~/…`; an error, the data's `missing`, says why there is none.
 fn sandbox_value(v: &serde_json::Value) -> Result<Vec<serde_json::Value>, String> {
-    if v.as_str() != Some(DOCKER_SOCKET) {
+    let Some(name) = v
+        .as_str()
+        .and_then(|s| s.strip_prefix('{'))
+        .and_then(|s| s.strip_suffix('}'))
+    else {
         return Ok(vec![v.clone()]);
-    }
-    let env = forge_core::docker::Env::current();
-    match forge_core::docker::socket(&env) {
-        // `~/…` under the home directory (Claude Code expands it): the same entry, and the same
-        // lock, for each teammate on the same runtime
-        Some(sock) => Ok(forge_core::docker::sandbox_paths(&env, &sock)
-            .into_iter()
-            .map(|p| {
-                let home = env.home.as_deref().and_then(|h| p.strip_prefix(h).ok());
-                serde_json::Value::String(match home {
-                    Some(rest) => format!("~/{}", rest.display()),
-                    None => p.display().to_string(),
-                })
+    };
+    let values =
+        forge_packs::builtin_data::builtin(forge_ecosystems::values::DATA).unwrap_or_default();
+    let Some(data) = values.get(name) else {
+        return Ok(vec![v.clone()]);
+    };
+    let code = data["code"].as_str().unwrap_or_default();
+    let Some(find) = forge_ecosystems::value(code) else {
+        return Err(format!("sandbox value {name}: no code {code}"));
+    };
+    let missing = || {
+        data["missing"]
+            .as_str()
+            .unwrap_or("this machine has no such value")
+            .to_string()
+    };
+    let home = forge_ecosystems::env_var("HOME").map(std::path::PathBuf::from);
+    let paths = find(data, &forge_ecosystems::env_var).ok_or_else(missing)?;
+    // `~/…` under the home directory (Claude Code expands it): the same entry, and the same
+    // lock, for each teammate with the same layout
+    Ok(paths
+        .into_iter()
+        .map(|p| {
+            let rest = home.as_deref().and_then(|h| p.strip_prefix(h).ok());
+            serde_json::Value::String(match rest {
+                Some(rest) => format!("~/{}", rest.display()),
+                None => p.display().to_string(),
             })
-            .collect()),
-        None => Err(
-            "no Docker socket found on this machine (DOCKER_HOST, rootless Docker, Podman, the Docker context, Docker Desktop, OrbStack, Colima, /var/run/docker.sock): Claude's sandboxed commands cannot reach Docker; start Docker and run forge apply again".into(),
-        ),
-    }
+        })
+        .collect())
 }
-
-/// The placeholder a sandbox target's value names the Docker socket by.
-pub const DOCKER_SOCKET: &str = "{docker-socket}";
