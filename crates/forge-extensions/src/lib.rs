@@ -52,20 +52,39 @@ pub struct Registries {
     pub npm: String,
 }
 
+/// A registry as the supply-chain pack's data gives it (`builtins/new_deps.yaml`).
+#[derive(serde::Deserialize, Default)]
+struct RegistryData {
+    url: String,
+    env: Option<String>,
+}
+
+#[derive(serde::Deserialize, Default)]
+struct NewDepsData {
+    #[serde(default)]
+    registries: std::collections::BTreeMap<String, RegistryData>,
+}
+
 impl Default for Registries {
+    /// The registries of the builtin data `new_deps`, each replaced by its environment variable
+    /// when set.
     fn default() -> Self {
-        let env = |k: &str, d: &str| {
-            std::env::var(k)
-                .ok()
+        let data: NewDepsData =
+            forge_packs::builtin_data::read("new_deps", None).unwrap_or_default();
+        let url = |eco: &str| {
+            let r = data.registries.get(eco);
+            r.and_then(|r| r.env.as_deref())
+                .and_then(|k| std::env::var(k).ok())
                 .filter(|v| !v.is_empty())
-                .unwrap_or_else(|| d.to_owned())
+                .or_else(|| r.map(|r| r.url.clone()))
+                .unwrap_or_default()
         };
         Registries {
             cache_dir: None,
             timeout: Duration::from_secs(5),
             cache_ttl: Duration::from_secs(3600),
-            pypi: env("FORGE_REGISTRY_PYPI", "https://pypi.org"),
-            npm: env("FORGE_REGISTRY_NPM", "https://registry.npmjs.org"),
+            pypi: url("pypi"),
+            npm: url("npm"),
         }
     }
 }

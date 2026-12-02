@@ -1,0 +1,5 @@
+# What forge_new_deps reads (§6.4): each ecosystem's registry, its base URL and the environment
+# variable that replaces it (a mirror; the tests).
+registries:
+  pypi: {url: "https://pypi.org", env: FORGE_REGISTRY_PYPI}
+  npm: {url: "https://registry.npmjs.org", env: FORGE_REGISTRY_NPM}

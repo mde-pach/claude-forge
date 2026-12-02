@@ -22,13 +22,14 @@ use crate::support::pyast::{
     self, N, Root, args, assign, bases, body, decorators, dotted, ident, is_class, is_def, name_of,
     string, strings,
 };
+use forge_check::scope::GlobList;
 use forge_helpers::util::{Change, at, regex_static};
 
 /// `forge_public_api_py`: names that left a module's `__all__` keep a deprecation shim.
-pub fn public_api(ctx: &BuiltinCtx) -> Report {
+pub fn public_api(ctx: &BuiltinCtx, tests: &GlobList) -> Report {
     let ch = Change::new(ctx);
     let mut r = Report::default();
-    python(&ch, &ctx.rule, &mut r);
+    python(&ch, &ctx.rule, &mut r, tests);
     r
 }
 
@@ -43,8 +44,9 @@ const CATEGORIES: &[&str] = &[
     "PendingDeprecationWarning",
 ];
 
-fn skip_py() -> &'static regex::Regex {
-    regex_static(r"(^|/)(tests?/|test_[^/]*$|[^/]*_test\.py$|conftest\.py$|migrations/)")
+/// Test files (the role `test-files`) and migrations are no module's API.
+fn skip_py(tests: &GlobList, path: &str) -> bool {
+    tests.matches(path) || regex_static(r"(^|/)migrations/").is_match(path)
 }
 
 /// The literal names of `__all__` (assignments, `+=`, `.extend`, `.append`), or None.
@@ -301,11 +303,11 @@ fn shimmed(ix: &Index, tree: &N, name: &str) -> bool {
     false
 }
 
-fn python(ch: &Change, rule: &str, r: &mut Report) {
+fn python(ch: &Change, rule: &str, r: &mut Report, tests: &GlobList) {
     let mut index: Option<Index> = None;
     let mut project: Option<Vec<Root>> = None;
     for path in ch.changed {
-        if !path.ends_with(".py") || skip_py().is_match(path) || !ch.in_base(path) {
+        if !path.ends_with(".py") || skip_py(tests, path) || !ch.in_base(path) {
             continue;
         }
         let Some(base_tree) = ch.base_copy(path).and_then(|t| pyast::parse(&t)) else {

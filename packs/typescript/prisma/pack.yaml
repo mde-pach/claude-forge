@@ -30,5 +30,5 @@ context:
 extensions:
   - name: prisma_drops
     description: "The columns and tables a Prisma migration drops, through Prisma's SQLite table redefinitions."
-    roles: [prisma-migrations]
+    roles: [prisma-migration-sql]
     rules: [typescript/prisma/destructive-migration]

@@ -305,6 +305,15 @@ impl Pin {
 
 include!(concat!(env!("OUT_DIR"), "/provision.rs"));
 
+/// The pinned tools whose executables Forge puts on the agent's PATH (their `provision.path`).
+pub fn path_tools() -> Vec<&'static str> {
+    BUILTIN_PINS
+        .iter()
+        .filter(|p| !p.path.is_empty())
+        .map(|p| p.tool)
+        .collect()
+}
+
 /// Every tool the built-in packs pin, by tool name.
 pub fn builtin_pins() -> &'static [Pin] {
     BUILTIN_PINS

@@ -2,25 +2,25 @@
 
 use std::collections::{BTreeSet, HashSet};
 use std::process::{Command, Stdio};
-use std::sync::LazyLock;
 
 use forge_core::Report;
 
 use crate::support::data::Run;
 use crate::support::util::{has_word, js_word, occurrences, re};
 
-/// Test files: their identifiers are not documented.
-const TEST_PATH: &str = r"(^|/)(tests?|__tests__|e2e)/|(^|/)(test_[^/]*|[^/]*_test|conftest)\.py$|\.(test|spec)\.[^/]*$";
+/// Test files (the role `test-files`): their identifiers are not documented.
+const TESTS: &str = crate::support::TEST_FILES;
 
-/// Documentation: Markdown, MDX and reStructuredText under a docs/ or doc/ directory, and
-/// README files.
-const DOC: &str = r"(^|/)(docs?/(.*/)?[^/]*\.(md|mdx|rst)|README[^/]*)$";
+/// Documentation (the role `docs`): Markdown, MDX and reStructuredText under a docs/ or doc/
+/// directory, and README files.
+const DOCS: &str = "docs";
 
-static STOP: LazyLock<HashSet<&'static str>> = LazyLock::new(|| {
-    "self cls this args kwargs props options opts config settings params param value values data name type kind keys item items result results error errors message path file files input output default index count size text body request response context event callback handler children model state status client server string number boolean object array true false none null undefined return async await const function class export import from init main test start stop update create delete call load save open close read write parse format info debug warn logger user node tree root parent child source target mode level headers method query schema field fields label title description content length list dict tuple bool float bytes json None True False Exception ValueError TypeError KeyError RuntimeError else elif while with pass yield raise assert except finally lambda global nonlocal case break continue Args Returns Raises Yields Example Examples Note Notes Attributes"
-        .split(' ')
-        .collect()
-});
+/// The builtin data `docs_mentions`: the common names that are no identifier worth a mention.
+#[derive(serde::Deserialize, Default)]
+struct Data {
+    #[serde(default)]
+    common: Vec<String>,
+}
 
 /// `-<text>` / `+<text>` for each line removed or added since the base (a file new or deleted
 /// in the change counts fully).
@@ -83,23 +83,21 @@ struct ChangedIds {
 /// methods with a modifier. A name counts when a definition line of it was removed and not
 /// added back as it was; a parameter only when it is gone from the function. Private (_x),
 /// short (< 4) and common names are dropped.
-fn changed_ids(run: &Run<'_>) -> ChangedIds {
-    let keep = |id: &str| id.len() >= 4 && !id.starts_with('_') && !STOP.contains(id);
+fn changed_ids(run: &Run<'_>, common: &HashSet<String>) -> ChangedIds {
+    let keep = |id: &str| id.len() >= 4 && !id.starts_with('_') && !common.contains(id);
     let mut minus: HashSet<(String, String)> = HashSet::new();
     let mut plus: HashSet<(String, String)> = HashSet::new();
     let mut pminus: HashSet<String> = HashSet::new();
     let mut pplus: HashSet<String> = HashSet::new();
     let files: Vec<String> = run.files().iter().cloned().chain(run.deleted()).collect();
     for f in files {
-        if re(TEST_PATH).is_match(&f) {
+        if run.role(TESTS, &f) {
             continue;
         }
-        let py = if f.ends_with(".py") || f.ends_with(".pyi") {
+        // the identifiers are read as the language's (the packs' language table)
+        let py = if forge_packs::language::matches("python", &f) {
             true
-        } else if [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"]
-            .iter()
-            .any(|e| f.ends_with(e))
-        {
+        } else if forge_packs::language::matches("typescript", &f) {
             false
         } else {
             continue;
@@ -237,16 +235,21 @@ fn split_ticks(s: &str, inside: bool) -> String {
 /// uses it (`name=`, `name(`, `.name`): common words fill configuration and shell examples.
 pub fn docs_mentions(run: &Run<'_>, _args: &[String]) -> Report {
     let mut r = Report::default();
-    if run.changed().iter().any(|f| re(DOC).is_match(f)) {
+    if run.changed().iter().any(|f| run.role(DOCS, f)) {
         return r;
     }
-    let ChangedIds { ids, params } = changed_ids(run);
+    let data: Data = match run.data("docs_mentions") {
+        Ok(d) => d,
+        Err(report) => return report,
+    };
+    let common: HashSet<String> = data.common.into_iter().collect();
+    let ChangedIds { ids, params } = changed_ids(run, &common);
     if ids.is_empty() {
         return r;
     }
     let mut hits = vec![];
     for f in run.ls_files(&["--cached", "--others", "--exclude-standard"]) {
-        if !re(DOC).is_match(&f) {
+        if !run.role(DOCS, &f) {
             continue;
         }
         let Some(text) = run.read(&f) else { continue };

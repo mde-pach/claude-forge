@@ -59,16 +59,7 @@ fn with_patterns<T>(adapters: &Adapters, f: impl FnOnce(&[Patterns]) -> T) -> T 
     }
 }
 
-/// The runtime word a pack writes after a helper (`forge_helper python new_deps.py`): the
-/// helpers are builtins of Forge, so it names no tool the check needs.
-static HELPER_RUNTIME: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"\b(forge_(?:helper|ratchet))[\t ]+(?:python3?|bun|node)(?=$|[\s;&|)`])")
-        .expect("helper runtime regex")
-});
-
 fn named_in(pats: &[Patterns], cmd: &str) -> Vec<String> {
-    let cmd = HELPER_RUNTIME.replace_all(cmd, "$1");
-    let cmd = cmd.as_ref();
     let mut found: Vec<(usize, &str)> = pats
         .iter()
         .filter_map(|p| {
@@ -198,23 +189,6 @@ mod tests {
         );
         assert!(named("echo the pnpm field").is_empty());
         assert_eq!(named("cd x && pnpm install"), ["pnpm"]);
-    }
-
-    /// The helpers are builtins: the runtime word after them is an argument, not a tool.
-    #[test]
-    fn a_helpers_runtime_is_not_a_tool() {
-        assert!(named("forge_helper python new_deps.py $FORGE_COOLDOWN_SECONDS").is_empty());
-        assert!(named("forge_advise forge_helper bun public_api.mjs").is_empty());
-        assert!(named("forge_ratchet bun ratchet.mjs").is_empty());
-        assert!(named("forge_ratchet python ratchet.py").is_empty());
-        assert_eq!(
-            named("forge_helper python fk_index.py && python -m x"),
-            ["python"]
-        );
-        assert!(
-            tools_of_commands(&Adapters::builtin(), &["forge_helper bun new_deps.mjs 0"])
-                .is_empty()
-        );
     }
 
     /// A builtin that runs a tool names it (its adapter's `run_by`).

@@ -19,4 +19,5 @@ extensions:
     rules: [typescript/jest/snapshot-stale, typescript/vitest/snapshot-stale]
   - name: env_example_ts
     description: "A Zod env schema's keys in a changed file are in the .env template next to it."
+    roles: [env-template]
     rules: [typescript/env-example]

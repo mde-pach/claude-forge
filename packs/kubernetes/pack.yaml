@@ -21,5 +21,6 @@ context:
       RBAC grants named verbs and resources, not `*`, and does not bind `cluster-admin`.
 extensions:
   - name: kube_manifests
+    roles: [helm-charts, helm-templates]
     description: "The Kubernetes manifests of the check's directories, read from their content (apiVersion and kind), for forge_do."
     rules: [kubernetes/kube-linter, kubernetes/rbac-advice]

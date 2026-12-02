@@ -10,26 +10,23 @@ use forge_core::Report;
 use forge_core::builtin::BuiltinCtx;
 use serde_json::Value;
 
+use forge_check::scope::GlobList;
 use forge_helpers::util::{Change, at, regex_static};
 
 const MAJOR: &str =
     "if the removal is intended for a major version, ask the user to accept this change";
 
 /// `forge_public_api_ts`: exported names keep a deprecation.
-pub fn public_api(ctx: &BuiltinCtx) -> Report {
+pub fn public_api(ctx: &BuiltinCtx, tests: &GlobList) -> Report {
     let ch = Change::new(ctx);
     let mut r = Report::default();
-    npm(&ch, &ctx.rule, &mut r);
+    npm(&ch, &ctx.rule, &mut r, tests);
     r
 }
 
 // ---------------------------------------------------------------- npm
 
 const SOURCE: &[&str] = &[".ts", ".tsx", ".mts", ".cts", ".js", ".mjs", ".jsx"];
-
-fn skip_js() -> &'static regex::Regex {
-    regex_static(r"(^|/)(__tests__|e2e)/|\.(test|spec)\.[cm]?[jt]sx?$")
-}
 
 /// `path.normalize` for a relative path: `.` and `..` resolved, `./` dropped.
 fn normalize(p: &str) -> String {
@@ -355,7 +352,7 @@ fn strip_comments(t: &str) -> String {
         .into_owned()
 }
 
-fn npm(ch: &Change, rule: &str, r: &mut Report) {
+fn npm(ch: &Change, rule: &str, r: &mut Report, tests: &GlobList) {
     let js = Js {
         ch,
         has_base: ch.base.is_some_and(Path::is_dir),
@@ -376,7 +373,8 @@ fn npm(ch: &Change, rule: &str, r: &mut Report) {
         let now_map: HashMap<&str, &Export> = now.iter().map(|(k, v)| (k.as_str(), v)).collect();
         let was_map: HashMap<&str, &Export> = was.iter().map(|(k, v)| (k.as_str(), v)).collect();
         for (name, info) in &was {
-            if skip_js().is_match(&info.file) {
+            // test files (the role `test-files`) are no package's API
+            if tests.matches(&info.file) {
                 continue;
             }
             match now_map.get(name.as_str()) {

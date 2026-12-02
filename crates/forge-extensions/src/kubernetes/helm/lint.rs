@@ -7,7 +7,7 @@ use std::sync::LazyLock;
 use forge_core::{NoteKind, Report};
 use regex::Regex;
 
-use crate::support::cx::{self, Cx, dir_of, join, path_arg};
+use crate::support::cx::{self, Cx, dir_of, path_arg};
 
 macro_rules! re {
     ($name:ident, $src:expr) => {
@@ -17,18 +17,10 @@ macro_rules! re {
 
 // ---------------------------------------------------------------- chart versions
 
-/// The nearest directory holding a Chart.yaml at or above `p`'s directory.
+/// The nearest chart directory (holding a file of the role `helm-charts`) at or above `p`'s
+/// directory.
 fn chart_of(cx: &Cx<'_>, p: &str) -> Option<String> {
-    let mut d = dir_of(p);
-    loop {
-        if cx.exists(&join(&d, "Chart.yaml")) {
-            return Some(d);
-        }
-        if d == "." {
-            return None;
-        }
-        d = dir_of(&d);
-    }
+    crate::support::cx::nearest_with_role(cx, "helm-charts", &dir_of(p))
 }
 
 // ---------------------------------------------------------------- Helm

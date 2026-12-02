@@ -42,7 +42,7 @@ const RULE_ON_X: &str = "id: local/no-x\ndescription: No x.\nscope: {language: a
 #[test]
 fn the_built_in_roles_are_pack_data() {
     let roles = builtin();
-    assert_eq!(roles.len(), 60);
+    assert_eq!(roles.len(), 64);
     let placed = |name: &str| roles[name].pack.clone();
     assert_eq!(placed("python-tests"), "python/pytest");
     assert_eq!(placed("alembic-migrations"), "python/sqlalchemy/alembic");
@@ -61,7 +61,11 @@ fn the_built_in_roles_are_pack_data() {
             "!**/.env.example",
             "!**/.env.sample",
             "!**/.env.template",
-            "!**/.env.dist"
+            "!**/.env.dist",
+            "!**/.env.*.example",
+            "!**/.env.*.sample",
+            "!**/.env.*.template",
+            "!**/.env.*.dist"
         ]
     );
     // every pack's roles are known, active or not: the pack set carries them all

@@ -1,0 +1,2 @@
+# npm's config: `key=value` lines, a key set twice (or `key[]`) a list (§6.2 keys).
+.npmrc: npmrc

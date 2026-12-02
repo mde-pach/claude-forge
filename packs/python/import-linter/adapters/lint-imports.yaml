@@ -29,6 +29,13 @@ ranges:
 
 # What Forge knows of the tool itself (§16.2).
 # its PyPI package is import-linter
-environment: python
-pypi: "import-linter"
+environment: pypi
+packages: {pypi: "import-linter"}
+# Where the contracts are: the whole .importlinter, setup.cfg's [importlinter] and
+# [importlinter:contract:…] sections, pyproject.toml's [tool.importlinter].
+config:
+  places:
+    - {file: .importlinter, always: true}
+    - {file: setup.cfg, section: importlinter}
+    - {file: pyproject.toml, table: tool.importlinter}
 run_by: [forge_import_linter]

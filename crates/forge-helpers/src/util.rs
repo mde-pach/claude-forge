@@ -101,26 +101,6 @@ pub fn could_not_run(rule: &str, why: impl Into<String>) -> Note {
     Note::new(NoteKind::ForgeFailure, why).for_rule(rule)
 }
 
-/// A helper's arguments without the script name a pack wrote (`new_deps.py`, `public_api.mjs`).
-pub fn strip_script(args: &[String]) -> (Option<Lang>, &[String]) {
-    match args.first().map(String::as_str) {
-        Some(a) if a.ends_with(".py") || a == "python" || a == "python3" => {
-            (Some(Lang::Python), &args[1..])
-        }
-        Some(a) if a.ends_with(".mjs") || a.ends_with(".js") || a == "bun" || a == "node" => {
-            (Some(Lang::Js), &args[1..])
-        }
-        _ => (None, args),
-    }
-}
-
-/// Which original helper a call stands for, when two share a name.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Lang {
-    Python,
-    Js,
-}
-
 // ---- values
 
 pub static EMPTY: std::sync::LazyLock<Map<String, Value>> = std::sync::LazyLock::new(Map::new);
@@ -456,14 +436,11 @@ fn civil_from_days(z: i64) -> (i64, i64, i64) {
 }
 
 /// A compiled regex, cached for the life of the process.
-/// The sections of a package.json that list dependencies by range (the ecosystem data's:
-/// dependencies, devDependencies, optionalDependencies, peerDependencies).
-pub fn npm_sections() -> &'static [String] {
-    static S: std::sync::LazyLock<Vec<String>> = std::sync::LazyLock::new(|| {
-        forge_packs::ecosystem::builtin()
-            .dependency_keys("package.json", forge_packs::ecosystem::Form::Ranges)
-    });
-    &S
+/// The sections of a manifest that list dependencies by range (the ecosystem data's; for
+/// package.json: dependencies, devDependencies, optionalDependencies, peerDependencies).
+pub fn manifest_sections(manifest: &str) -> Vec<String> {
+    forge_packs::ecosystem::builtin()
+        .dependency_keys(manifest, forge_packs::ecosystem::Form::Ranges)
 }
 
 pub fn regex_static(pattern: &'static str) -> &'static regex::Regex {

@@ -2,7 +2,7 @@
 source: crates/forge-packs/tests/loading.rs
 expression: "local.join(\"\\n\")"
 ---
-.forge/packs/acme/rules/docs.yaml: acme/docs [grep-scope] grep target whose scope.files reaches docs (README.md, docs/index.md, docs/guide.mdx, docs/api.rst, doc/notes.md)
+.forge/packs/acme/rules/docs.yaml: acme/docs [grep-scope] grep target whose scope.files reaches docs (README.md, docs/index.md, docs/guide.mdx, docs/api.rst, doc/notes.md, packages/app/README.md)
 .forge/packs/acme/rules/docs.yaml:2: acme/docs [forge-internals] description names Forge's internals: forge apply
 .forge/packs/acme/rules/docs.yaml:2: acme/docs [forge-internals] description names Forge's internals: .forge
 .forge/packs/acme/rules/docs.yaml:2: acme/docs [forge-internals] description names Forge's internals: FORGE_DEBUG

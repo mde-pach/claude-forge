@@ -324,6 +324,27 @@ pub fn is_exe(p: &Path) -> bool {
 }
 
 /// The directory part of a repository path ("." for a file at the root).
+/// The nearest directory at or above `dir` holding a file of `role` (a Helm chart: a
+/// `helm-charts` file), as `cx` sees the repository.
+pub fn nearest_with_role(cx: &Cx<'_>, role: &str, dir: &str) -> Option<String> {
+    let mut d = dir.to_string();
+    loop {
+        let holds = std::fs::read_dir(cx.path(&d)).ok().is_some_and(|rd| {
+            rd.flatten()
+                .filter(|e| e.path().is_file())
+                .filter_map(|e| e.file_name().into_string().ok())
+                .any(|n| cx.role(role, &join(&d, &n)))
+        });
+        if holds {
+            return Some(d);
+        }
+        if d == "." || d.is_empty() {
+            return None;
+        }
+        d = dir_of(&d);
+    }
+}
+
 pub fn dir_of(p: &str) -> String {
     match p.rfind('/') {
         Some(i) => p[..i].to_string(),

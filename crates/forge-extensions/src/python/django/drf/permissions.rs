@@ -18,14 +18,21 @@ use crate::support::pyast::{
     self, N, Root, args, assign, bases, body, decorators, elements, ident, is_class, is_def,
     last_name, name_of, string, walk,
 };
-use forge_helpers::util::{Change, at, could_not_run, line, regex_static, strip_script};
+use forge_check::scope::GlobList;
+use forge_helpers::util::{Change, at, could_not_run, line, regex_static};
 
-pub struct DrfPermissions;
+pub struct DrfPermissions {
+    /// The test files (the role `test-files`) and migrations: no views of the project's.
+    pub tests: GlobList,
+}
 
 pub const HINT: &str = "Set permission_classes on the view (IsAuthenticated, or the project's permission), or a restrictive REST_FRAMEWORK DEFAULT_PERMISSION_CLASSES in settings; a public endpoint is the user's call";
 
-fn tests_re() -> &'static regex::Regex {
-    regex_static(r"(^|/)(tests?/|test_[^/]*$|[^/]*_test\.py$|conftest\.py$|migrations/)")
+impl DrfPermissions {
+    /// A test file (the role `test-files`) or a Django migration.
+    fn is_test(&self, p: &str) -> bool {
+        self.tests.matches(p) || regex_static(r"(^|/)migrations/").is_match(p)
+    }
 }
 
 impl Builtin for DrfPermissions {
@@ -34,7 +41,6 @@ impl Builtin for DrfPermissions {
     }
 
     fn run(&self, ctx: &BuiltinCtx, args: &[String]) -> Report {
-        let (_, args) = strip_script(args);
         let ch = Change::new(ctx);
         let mut r = Report::default();
         let tracked = match ch.ls_files(&["*.py"]) {
@@ -52,11 +58,11 @@ impl Builtin for DrfPermissions {
         if paths.is_empty() {
             paths = tracked.clone();
         }
-        paths.retain(|p| !tests_re().is_match(p));
+        paths.retain(|p| !self.is_test(p));
         if paths.is_empty() {
             return r;
         }
-        let parsed = Parsed::new(&ch, &tracked);
+        let parsed = Parsed::new(&ch, &tracked, self);
         if default_is_restricted(&parsed, &tracked) {
             return r;
         }
@@ -89,17 +95,22 @@ impl Builtin for DrfPermissions {
 }
 
 /// The project's Python files, parsed once.
-struct Parsed {
+struct Parsed<'d> {
     trees: HashMap<String, Root>,
+    drf: &'d DrfPermissions,
 }
 
-impl Parsed {
-    fn new(ch: &Change, files: &[String]) -> Self {
+impl<'d> Parsed<'d> {
+    fn new(ch: &Change, files: &[String], drf: &'d DrfPermissions) -> Self {
         let trees = files
             .iter()
             .filter_map(|f| Some((f.clone(), pyast::parse(&ch.now(f)?)?)))
             .collect();
-        Parsed { trees }
+        Parsed { trees, drf }
+    }
+
+    fn is_test(&self, p: &str) -> bool {
+        self.drf.is_test(p)
     }
 
     fn get(&self, p: &str) -> Option<N<'_>> {
@@ -165,9 +176,7 @@ fn settings_modules(parsed: &Parsed, files: &[String]) -> Vec<String> {
     if found.is_empty() {
         let mut s: Vec<String> = files
             .iter()
-            .filter(|p| {
-                regex_static(r"(^|/)settings(\.py$|/)").is_match(p) && !tests_re().is_match(p)
-            })
+            .filter(|p| regex_static(r"(^|/)settings(\.py$|/)").is_match(p) && !parsed.is_test(p))
             .cloned()
             .collect();
         s.sort();
@@ -313,7 +322,7 @@ impl<'p> Classes<'p> {
     fn new(parsed: &'p Parsed, files: &[String]) -> Self {
         let mut by_name: HashMap<String, Vec<N<'p>>> = HashMap::new();
         for path in files {
-            if tests_re().is_match(path) {
+            if parsed.is_test(path) {
                 continue;
             }
             let Some(tree) = parsed.get(path) else {

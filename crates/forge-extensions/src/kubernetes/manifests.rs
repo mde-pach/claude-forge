@@ -24,13 +24,9 @@ fn kube_manifest(cx: &Cx<'_>, p: &str) -> bool {
     if !(p.ends_with(".yaml") || p.ends_with(".yml")) {
         return false;
     }
-    let t = if p.starts_with("templates/") {
-        Some(0)
-    } else {
-        p.find("/templates/").map(|i| i + 1)
-    };
-    if let Some(i) = t
-        && cx.exists(&format!("{}Chart.yaml", &p[..i]))
+    // a chart's templates (the roles `helm-templates` below a `helm-charts` file's directory)
+    if cx.role("helm-templates", p)
+        && crate::support::cx::nearest_with_role(cx, "helm-charts", &dir_of(p)).is_some()
     {
         return false;
     }

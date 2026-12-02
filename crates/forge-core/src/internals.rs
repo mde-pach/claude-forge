@@ -5,11 +5,19 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
-/// The term is group 1 or 2 (`.forge` as a name of its own: not `x.forge`, not `.forgejo`).
+include!(concat!(env!("OUT_DIR"), "/tables.rs"));
+
+/// The term is group 1 or 2 (`.forge` as a name of its own: not `x.forge`, not `.forgejo`). The
+/// packs' grep tables (`TABLE_FILES`, read from the rules at build time) are internals too.
 static INTERNALS: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(concat!(
+    let tables: String = TABLE_FILES
+        .iter()
+        .map(|t| format!("|{}(?-u:\\b)", regex::escape(t)))
+        .collect();
+    Regex::new(&format!(
+        "{}{}{tables}|accept:)",
         r"(?:^|[^\w.-])(\.forge)(?:$|[^\w-])",
-        r"|(?-u:\b)(check\.sh(?-u:\b)|forge\.yaml(?-u:\b)|forge\.lock(?-u:\b)|forge (?:apply|diff|check|status|hook)(?-u:\b)|claude-forge(?-u:\b)|FORGE_[A-Z0-9_]+|forge-state(?-u:\b)|models\.tsv(?-u:\b)|accept:)",
+        r"|(?-u:\b)(check\.sh(?-u:\b)|forge\.yaml(?-u:\b)|forge\.lock(?-u:\b)|forge (?:apply|diff|check|status|hook)(?-u:\b)|claude-forge(?-u:\b)|FORGE_[A-Z0-9_]+|forge-state(?-u:\b)",
     ))
     .expect("regex")
 });

@@ -201,7 +201,11 @@ mod tests {
                 "!**/.env.example",
                 "!**/.env.sample",
                 "!**/.env.template",
-                "!**/.env.dist"
+                "!**/.env.dist",
+                "!**/.env.*.example",
+                "!**/.env.*.sample",
+                "!**/.env.*.template",
+                "!**/.env.*.dist"
             ]
         );
     }

@@ -15,7 +15,10 @@ pub struct Field {
     pub class: String,
 }
 
-/// The .env templates of a directory, by name.
+/// The role of the .env templates.
+const TEMPLATES: &str = "env-template";
+
+/// The .env templates of a directory (the role `env-template`), by name.
 fn templates_in(run: &Run<'_>, dir: &str) -> Vec<String> {
     let Ok(rd) = std::fs::read_dir(run.path(dir)) else {
         return vec![];
@@ -24,7 +27,7 @@ fn templates_in(run: &Run<'_>, dir: &str) -> Vec<String> {
         .filter_map(|e| e.ok())
         .filter(|e| e.path().is_file())
         .filter_map(|e| e.file_name().into_string().ok())
-        .filter(|n| re(r"^\.env(\.[A-Za-z0-9_-]+)?\.(example|template|sample|dist)$").is_match(n))
+        .filter(|n| run.role(TEMPLATES, &join(dir, n)))
         .collect();
     v.sort();
     v

@@ -97,7 +97,10 @@ fn engine_do(inv: &Invocation<'_>, tool: &str, op: &str, out: &mut dyn Write) ->
         if EngineOps::matches(&engine.whole, name) {
             return None;
         }
-        if !EngineOps::matches(&engine.files, name) || p.split('/').any(|c| c == "node_modules") {
+        // installed dependencies (the role) are no file of the change
+        if !EngineOps::matches(&engine.files, name)
+            || inv.roles.matches(crate::scope::INSTALLED_DEPENDENCIES, p)
+        {
             continue;
         }
         // a deleted file breaks its importers, which the server can no longer name
@@ -400,29 +403,33 @@ pub(crate) fn toml_value(text: &str, want: &str, key: &str) -> Option<String> {
     None
 }
 
-/// `forge_pkg_deps <package.json>`: `section<TAB>name<TAB>spec` for each dependency of the
-/// sections the ecosystem data reads package.json's ranges from (dependencies,
+/// `forge_pkg_deps <manifest>`: `section<TAB>name<TAB>spec` for each dependency of the sections
+/// the ecosystem data reads that manifest's ranges from (package.json: dependencies,
 /// devDependencies, optionalDependencies, peerDependencies), sorted.
 fn pkg_deps(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Write) -> i32 {
     let Some(file) = inv.args.first() else {
         return 0;
     };
-    for l in package_deps(&inv.cwd.join(file), &npm_sections(inv.root())) {
+    let manifest = file.rsplit('/').next().unwrap_or(file);
+    for l in package_deps(
+        &inv.cwd.join(file),
+        &manifest_sections(inv.root(), manifest),
+    ) {
         let _ = writeln!(out, "{l}");
     }
     0
 }
 
-/// The sections of a package.json that list dependencies by range, as the repository's
-/// ecosystem data says (§5.3).
-pub fn npm_sections(root: &Path) -> Vec<String> {
+/// The sections of a manifest (`package.json`) that list dependencies by range, as the
+/// repository's ecosystem data says (§5.3).
+pub fn manifest_sections(root: &Path, manifest: &str) -> Vec<String> {
     use forge_packs::ecosystem::{Form, builtin, of};
     of(root)
-        .map(|d| d.dependency_keys("package.json", Form::Ranges))
-        .unwrap_or_else(|_| builtin().dependency_keys("package.json", Form::Ranges))
+        .map(|d| d.dependency_keys(manifest, Form::Ranges))
+        .unwrap_or_else(|_| builtin().dependency_keys(manifest, Form::Ranges))
 }
 
-/// A package.json's dependencies of `sections`, as `section<TAB>name<TAB>spec`, sorted.
+/// A JSON manifest's dependencies of `sections`, as `section<TAB>name<TAB>spec`, sorted.
 pub fn package_deps(file: &std::path::Path, sections: &[String]) -> Vec<String> {
     let Ok(text) = std::fs::read_to_string(file) else {
         return Vec::new();

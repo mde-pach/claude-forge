@@ -18,7 +18,7 @@ enforce:
       set -f
       # each migration's SQL (prisma/migrations/<name>/migration.sql, where the role says)
       _dm_files=$(printf '%s\n' $FORGE_FILES | grep '/migration\.sql$')
-      [ -n "$_dm_files" ] || _dm_files=$(forge_role_files @prisma-migrations | grep '/migration\.sql$' | sort | tail -n 1)
+      [ -n "$_dm_files" ] || _dm_files=$(forge_role_files @prisma-migration-sql | sort | tail -n 1)
       [ -n "$_dm_files" ] || { set +f; return 0; }
       # shellcheck disable=SC2086
       forge_prisma_drops $_dm_files > "$FORGE_TMP/drops"

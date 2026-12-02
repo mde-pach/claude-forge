@@ -1,8 +1,8 @@
 //! Derived lock files kept in sync with their manifest (§10.5), as the builtin data `lock`
 //! describes each package manager's: `forge_lock <tool>` keeps the tool's lock in sync through
 //! its adapter (uv's `uv.lock`, the JavaScript package managers' locks); `forge_lock` alone asks
-//! a changed package.json's lock for changed lines naming each changed dependency, where no
-//! active check keeps that lock in sync.
+//! a changed manifest's lock (the ranked locks' manifests: package.json) for changed lines naming
+//! each changed dependency, where no active check keeps that lock in sync.
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -155,13 +155,14 @@ fn lock(run: &Run<'_>, args: &[String]) -> Report {
     }
 }
 
-/// The locks of package.json in the builtin data, by rank.
-fn package_locks(run: &Run<'_>) -> Vec<Lock> {
+/// The locks `forge_lock` alone reads (the builtin data `lock`'s entries with a `rank`), by
+/// rank.
+fn ranked_locks(run: &Run<'_>) -> Vec<Lock> {
     let m: std::collections::BTreeMap<String, Lock> =
         forge_packs::builtin_data::read("lock", Some(run.root())).unwrap_or_default();
     let mut v: Vec<Lock> = m
         .into_iter()
-        .filter(|(_, l)| l.manifest == "package.json")
+        .filter(|(_, l)| l.rank > 0)
         .map(|(tool, mut l)| {
             l.tool = tool;
             l
@@ -171,30 +172,36 @@ fn package_locks(run: &Run<'_>) -> Vec<Lock> {
     v
 }
 
-/// A package.json whose dependencies changed since the base needs a lock file whose changed
-/// lines name each changed dependency, when the project has a lock (next to it or at the root,
-/// the first by rank). A lock its package manager's sync check keeps (its `kept_by`, when
-/// active: `forge_lock <tool>`) is left to that check. Each finding is a line, and one line says
-/// what to run.
+/// A manifest (a ranked lock's `manifest`: package.json) whose dependencies changed since the
+/// base needs a lock file whose changed lines name each changed dependency, when the project has
+/// a lock of it (next to it or at the root, the first by rank). A lock its package manager's sync
+/// check keeps (its `kept_by`, when active: `forge_lock <tool>`) is left to that check. Installed
+/// dependencies (the role `installed-dependencies`) are not the project's manifests. Each
+/// finding is a line, and one line says what to run.
 fn changed_lines(run: &Run<'_>) -> Report {
-    use super::{npm_sections, package_deps};
+    use super::{manifest_sections, package_deps};
     let mut r = Report::default();
     let root = run.root();
     let mut commands: Vec<String> = Vec::new();
-    let locks = package_locks(run);
-    let sections = npm_sections(root);
+    let all_locks = ranked_locks(run);
     for f in run.existing() {
-        if !(f == "package.json" || f.ends_with("/package.json"))
-            || format!("/{f}").contains("/node_modules/")
+        let name = f.rsplit('/').next().unwrap_or(&f);
+        let locks: Vec<&Lock> = all_locks.iter().filter(|l| l.manifest == name).collect();
+        if locks.is_empty()
+            || run
+                .check
+                .roles
+                .matches(crate::scope::INSTALLED_DEPENDENCIES, &f)
         {
             continue;
         }
+        let sections = manifest_sections(root, name);
         let dir = std::path::Path::new(&f)
             .parent()
             .map(|p| p.to_string_lossy().to_string())
             .unwrap_or_default();
         let mut lock = None;
-        'found: for pl in &locks {
+        'found: for pl in locks {
             for l in &pl.files {
                 let near = if dir.is_empty() {
                     l.to_string()

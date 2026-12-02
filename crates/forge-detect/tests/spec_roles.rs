@@ -377,7 +377,11 @@ fn a_role_includes_another_with_its_exclusions() {
             "!**/.env.example",
             "!**/.env.sample",
             "!**/.env.template",
-            "!**/.env.dist"
+            "!**/.env.dist",
+            "!**/.env.*.example",
+            "!**/.env.*.sample",
+            "!**/.env.*.template",
+            "!**/.env.*.dist"
         ]
     );
     // !@role excludes its files; a role with exclusions cannot be negated

@@ -18,6 +18,23 @@ struct TflintData {
     /// The provider rulesets Forge pins (their versions are forge-tools'), by the provider a
     /// lock file names (`hashicorp/<provider>`).
     rulesets: Vec<String>,
+    /// A lock file's line naming the provider (`{provider}`).
+    used: String,
+    plugin: Plugin,
+}
+
+/// Where tflint finds a ruleset's plugin, and its config block (`{name}`, `{provider}`,
+/// `{version}`).
+#[derive(serde::Deserialize)]
+struct Plugin {
+    dir: String,
+    block: String,
+}
+
+fn fill(t: &str, name: &str, provider: &str, version: &str) -> String {
+    t.replace("{name}", name)
+        .replace("{provider}", provider)
+        .replace("{version}", version)
 }
 
 /// `forge_tf_dirs`: the directories of the in-scope .tf / .tofu files.
@@ -65,10 +82,16 @@ pub fn tflint(cx: &Cx<'_>, _args: &[String]) -> Report {
         .collect();
     let catalog = forge_tools::Catalog::builtin();
     for p in &data.rulesets {
-        let used = Regex::new(&format!(
-            r#"provider "registry\.(terraform\.io|opentofu\.org)/hashicorp/{p}""#
-        ))
-        .expect("regex");
+        let Ok(used) = Regex::new(&data.used.replace("{provider}", p)) else {
+            r.notes.push(cx.note(
+                NoteKind::ForgeFailure,
+                format!(
+                    "tflint data: used {:?} is not a regular expression",
+                    data.used
+                ),
+            ));
+            return r;
+        };
         if !locks.iter().any(|t| used.is_match(t)) {
             continue;
         }
@@ -85,16 +108,10 @@ pub fn tflint(cx: &Cx<'_>, _args: &[String]) -> Report {
             }
         };
         // where tflint looks for an installed plugin: no tflint --init (GitHub's API)
-        let dir = plugins
-            .join("github.com/terraform-linters")
-            .join(&name)
-            .join(spec.version);
+        let dir = plugins.join(fill(&data.plugin.dir, &name, p, spec.version));
         let _ = std::fs::create_dir_all(&dir);
         let _ = std::os::unix::fs::symlink(cx::exe_path(&path), dir.join(&name));
-        hcl.push_str(&format!(
-            "plugin \"{p}\" {{\n  enabled = true\n  version = \"{}\"\n  source  = \"github.com/terraform-linters/{name}\"\n}}\n",
-            spec.version
-        ));
+        hcl.push_str(&fill(&data.plugin.block, &name, p, spec.version));
     }
     let cfg = base.join("tflint.hcl");
     let _ = std::fs::write(&cfg, hcl);

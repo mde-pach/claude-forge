@@ -80,18 +80,17 @@ struct Dropped {
 }
 
 /// `forge_prisma_drops <file>...`: `<file>:<line>: <statement>` for each DROP COLUMN or DROP
-/// TABLE in the given Prisma migrations. Every migration.sql of the role `prisma-migrations`
+/// TABLE in the given Prisma migrations. Every migration.sql (the role `prisma-migration-sql`)
 /// (sorted) is read to follow the
 /// tables' columns, so a SQLite table redefinition (CREATE TABLE "new_X", DROP TABLE "X",
 /// ALTER TABLE "new_X" RENAME TO "X") is a drop only of the columns "new_X" lacks. A redefined
 /// table that no earlier migration creates is not reported.
 pub fn prisma_drops(run: &Run<'_>, args: &[String]) -> Report {
     let targets: HashSet<&str> = args.iter().map(String::as_str).collect();
-    // the migrations' SQL: each migration directory's migration.sql, where the role says
+    // the migrations' SQL: each migration directory's migration.sql (the role)
     let mut history: BTreeSet<String> = run
-        .role_files("@prisma-migrations")
+        .role_files("@prisma-migration-sql")
         .into_iter()
-        .filter(|f| f.ends_with("/migration.sql"))
         .collect();
     history.extend(args.iter().filter(|a| !a.is_empty()).cloned());
     let mut out: Vec<String> = vec![];

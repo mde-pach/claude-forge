@@ -1,4 +1,4 @@
-//! New dependencies exist on their registry (`new_deps.py`, `new_deps.mjs`).
+//! New dependencies exist on their registry (PyPI's, npm's).
 //!
 //! PyPI: for each changed pyproject.toml, the names its dependency entries (the ecosystem data's:
 //! `[project]` dependencies and optional-dependencies, `[dependency-groups]`, uv's and Poetry's
@@ -27,8 +27,7 @@ use serde_json::{Map, Value};
 
 use crate::Registries as Options;
 use forge_helpers::util::{
-    Change, Lang, at, date_of, get, list, now_secs, obj, parse_iso8601, parse_toml, regex_static,
-    strip_script,
+    Change, at, date_of, get, list, now_secs, obj, parse_iso8601, parse_toml, regex_static,
 };
 
 pub struct NewDeps {
@@ -47,16 +46,20 @@ impl Builtin for NewDeps {
     }
 
     fn run(&self, ctx: &BuiltinCtx, args: &[String]) -> Report {
-        let (lang, rest) = strip_script(args);
+        // `<pypi|npm> <cooldown>`: one registry; `<cooldown>` alone: both
+        let (only, rest) = match args.first().map(String::as_str) {
+            Some(e @ ("pypi" | "npm")) => (Some(e), &args[1..]),
+            _ => (None, args),
+        };
         let cooldown: u64 = rest.first().and_then(|a| a.parse().ok()).unwrap_or(0);
         let ch = Change::new(ctx);
         let reg = Registry::new(&self.opts);
         let mut r = Report::default();
         let mut unreachable = None;
-        if lang != Some(Lang::Js) {
+        if only != Some("npm") {
             pypi(&ch, &ctx.rule, cooldown, &reg, &mut r, &mut unreachable);
         }
-        if lang != Some(Lang::Python) {
+        if only != Some("pypi") {
             npm(&ch, &ctx.rule, cooldown, &reg, &mut r, &mut unreachable);
         }
         if let Some(why) = unreachable {
@@ -539,7 +542,7 @@ pub fn npm_deps(text: Option<&str>) -> Vec<(String, String)> {
     let Some(Ok(Value::Object(pkg))) = text.map(serde_json::from_str::<Value>) else {
         return out;
     };
-    for s in forge_helpers::util::npm_sections() {
+    for s in &forge_helpers::util::manifest_sections("package.json") {
         for (k, v) in obj(pkg.get(s.as_str())) {
             if let Some(v) = v.as_str()
                 && !out.iter().any(|(n, _)| n == k)

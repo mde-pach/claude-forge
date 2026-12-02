@@ -29,6 +29,9 @@ use forge_packs::extension::BuiltinExtension;
 
 use crate::Options;
 
+/// The file role of test files (§15.4): what extensions leave out of the code they judge.
+pub const TEST_FILES: &str = "test-files";
+
 /// The builtin data `name` for the repository at `root` (§6.4: the packs' `builtins/<name>.yaml`,
 /// the project's `.forge/builtins/<name>.yaml` keys replacing theirs), read as `T`; Err (for a
 /// Forge failure note) when the running extension does not declare it.

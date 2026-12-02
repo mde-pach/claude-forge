@@ -18,6 +18,7 @@
 
 use forge_check::builtins::whole::Located;
 use forge_core::{Finding, NoteKind, Report};
+use forge_packs::adapter::ConfigPlace;
 
 use crate::support::git::git_lines;
 use crate::support::project_tools::{Run, last_line};
@@ -197,44 +198,57 @@ impl Chain {
     }
 }
 
-/// The import-linter config of a file's text, as it compares between two versions: the whole
-/// `.importlinter`, the `[importlinter…]` sections of `setup.cfg`, `[tool.importlinter]` of
-/// `pyproject.toml`.
-pub fn config_of(file: &str, text: &str) -> String {
-    match file {
-        "pyproject.toml" => text
+/// The contracts in a config place's text (the adapter's `config.places`), as they compare
+/// between two versions: a TOML `table`; an INI `section` with its `section:…` subsections
+/// (`[importlinter:contract:layers]`); else the whole file.
+pub fn config_of(place: &ConfigPlace, text: &str) -> String {
+    if let Some(t) = &place.table {
+        return text
             .parse::<toml::Table>()
             .ok()
-            .and_then(|t| t.get("tool")?.get("importlinter").cloned())
+            .and_then(|doc| {
+                t.split('.')
+                    .try_fold(toml::Value::Table(doc), |v, k| v.get(k).cloned())
+            })
             .map(|v| v.to_string())
-            .unwrap_or_default(),
-        "setup.cfg" => {
-            let mut keep = false;
-            let mut out = String::new();
-            for l in text.lines() {
-                if l.starts_with('[') {
-                    keep = l.starts_with("[importlinter");
-                }
-                if keep {
-                    out.push_str(l);
-                    out.push('\n');
-                }
-            }
-            out
-        }
-        _ => text.to_owned(),
+            .unwrap_or_default();
     }
+    let Some(section) = &place.section else {
+        return text.to_owned();
+    };
+    let (whole, sub) = (format!("[{section}]"), format!("[{section}:"));
+    let mut keep = false;
+    let mut out = String::new();
+    for l in text.lines() {
+        if l.starts_with('[') {
+            keep = l.starts_with(&whole) || l.starts_with(&sub);
+        }
+        if keep {
+            out.push_str(l);
+            out.push('\n');
+        }
+    }
+    out
+}
+
+/// The places of the contracts: lint-imports' adapter's `config.places`.
+fn places(run: &Run<'_>) -> Vec<ConfigPlace> {
+    forge_packs::adapter::Adapters::of(run.root())
+        .get("lint-imports")
+        .and_then(|a| a.config.clone())
+        .map(|c| c.places)
+        .unwrap_or_default()
 }
 
 /// Whether the change edited the contracts.
 fn config_changed(run: &Run<'_>) -> bool {
-    [".importlinter", "setup.cfg", "pyproject.toml"]
+    places(run)
         .iter()
-        .filter(|f| run.changed(f))
-        .any(|f| {
-            let now = std::fs::read_to_string(run.root().join(f)).unwrap_or_default();
-            let before = run.base_text(f).unwrap_or_default();
-            config_of(f, &now) != config_of(f, &before)
+        .filter(|p| run.changed(&p.file))
+        .any(|p| {
+            let now = std::fs::read_to_string(run.root().join(&p.file)).unwrap_or_default();
+            let before = run.base_text(&p.file).unwrap_or_default();
+            config_of(p, &now) != config_of(p, &before)
         })
 }
 
@@ -425,14 +439,19 @@ mod tests {
     fn only_the_contracts_compare() {
         let a = "[project]\nname = \"x\"\n\n[tool.importlinter]\nroot_package = \"shop\"\n";
         let b = "[project]\nname = \"y\"\n\n[tool.importlinter]\nroot_package = \"shop\"\n";
+        let place = |file: &str, section: Option<&str>, table: Option<&str>| ConfigPlace {
+            file: file.into(),
+            section: section.map(Into::into),
+            table: table.map(Into::into),
+            always: false,
+        };
+        let toml = place("pyproject.toml", None, Some("tool.importlinter"));
+        assert_eq!(config_of(&toml, a), config_of(&toml, b));
+        assert_ne!(config_of(&toml, a), "");
+        let c = "[metadata]\nname = x\n\n[importlinter]\nroot_package = shop\n[importlinter:contract:x]\nname = y\n";
         assert_eq!(
-            config_of("pyproject.toml", a),
-            config_of("pyproject.toml", b)
-        );
-        let c = "[metadata]\nname = x\n\n[importlinter]\nroot_package = shop\n";
-        assert_eq!(
-            config_of("setup.cfg", c),
-            "[importlinter]\nroot_package = shop\n"
+            config_of(&place("setup.cfg", Some("importlinter"), None), c),
+            "[importlinter]\nroot_package = shop\n[importlinter:contract:x]\nname = y\n"
         );
     }
 }

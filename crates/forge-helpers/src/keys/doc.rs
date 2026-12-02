@@ -6,18 +6,19 @@ use serde_json::{Map, Value};
 
 use crate::util::{Ini, parse_jsonc, parse_toml, parse_yaml};
 
-/// The format a file name implies.
+/// The format a file name implies: the builtin data `config-formats` (§6.4), by the file's name,
+/// else by `*.<extension>`.
 pub fn format_of(path: &str) -> Option<KeysFormat> {
+    static FORMATS: std::sync::LazyLock<std::collections::BTreeMap<String, KeysFormat>> =
+        std::sync::LazyLock::new(|| {
+            forge_packs::builtin_data::read("config-formats", None).unwrap_or_default()
+        });
     let name = path.rsplit('/').next().unwrap_or(path);
     let ext = name.rsplit_once('.').map(|x| x.1).unwrap_or("");
-    Some(match ext {
-        "json" | "jsonc" | "json5" => KeysFormat::Jsonc,
-        "yaml" | "yml" => KeysFormat::Yaml,
-        "toml" => KeysFormat::Toml,
-        "ini" | "cfg" => KeysFormat::Ini,
-        _ if name == ".npmrc" => KeysFormat::Npmrc,
-        _ => return None,
-    })
+    FORMATS
+        .get(name)
+        .or_else(|| FORMATS.get(&format!("*.{ext}")))
+        .copied()
 }
 
 /// A file's text as a value.
