@@ -234,12 +234,19 @@ pub(super) fn and(items: &[String]) -> String {
     }
 }
 
+/// A Compose service the code depends on (the docker/compose pack's code reads them), and what
+/// Testcontainers calls it (`postgres`; None: a generic container).
+pub(super) struct Service {
+    pub name: String,
+    pub kind: Option<String>,
+}
+
 /// The repository as the offers read it, each part read once.
 pub(super) struct Env<'a> {
     pub ctx: &'a Ctx,
     facts: OnceCell<Option<ProjectFacts>>,
     files: OnceCell<Vec<String>>,
-    services: OnceCell<Vec<forge_detect::compose::ComposeService>>,
+    services: OnceCell<Vec<Service>>,
 }
 
 impl<'a> Env<'a> {
@@ -288,8 +295,10 @@ impl<'a> Env<'a> {
             .unwrap_or_default()
     }
 
-    /// The Compose services the code depends on, less those `forge.yaml` says are not.
-    pub fn services(&self) -> &[forge_detect::compose::ComposeService] {
+    /// The Compose services the code depends on, less those `forge.yaml` says are not: the
+    /// docker/compose pack's builtin data and code (`compose_services`).
+    pub fn services(&self) -> &[Service] {
+        use forge_extensions::docker::compose::services::Data;
         self.services.get_or_init(|| {
             let not: Vec<String> = self
                 .ctx
@@ -299,7 +308,14 @@ impl<'a> Env<'a> {
                 .and_then(|d| d.compose.as_ref())
                 .and_then(|c| c.not_dependencies.clone())
                 .unwrap_or_default();
-            forge_detect::compose::dependency_services(&self.ctx.base, &not)
+            let data = Data::of(&self.ctx.base).unwrap_or_default();
+            data.dependency_services(&self.ctx.base, &not)
+                .iter()
+                .map(|s| Service {
+                    name: s.name.clone(),
+                    kind: data.service_kind(&s.image).map(str::to_owned),
+                })
+                .collect()
         })
     }
 
@@ -650,7 +666,7 @@ fn packages(env: &Env, a: &def::AddDeps) -> Vec<(String, String)> {
     let kinds: BTreeSet<&str> = env
         .services()
         .iter()
-        .filter_map(|s| forge_detect::compose::service_kind(&s.image))
+        .filter_map(|s| s.kind.as_deref())
         .collect();
     let modules: Vec<String> = kinds
         .iter()

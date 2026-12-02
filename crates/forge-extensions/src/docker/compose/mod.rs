@@ -4,6 +4,7 @@ use forge_core::Report;
 
 use crate::Ext;
 
+pub mod services;
 mod testcontainers;
 
 /// `forge_testcontainers_advice`: tests beside compose services use Testcontainers.

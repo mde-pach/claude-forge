@@ -1,18 +1,174 @@
 //! Compose files' third-party services, and whether a project's tests use Testcontainers: what
-//! `docker/compose/tests-use-testcontainers` and the test checks' Docker check ask (§10).
+//! `docker/compose/tests-use-testcontainers` (`forge_testcontainers_advice`) and `forge apply`'s
+//! Testcontainers offers (§3.5) ask.
 //!
 //! A third-party service is one the project runs from someone else's image (`image:` and no
 //! `build:`) that its code depends on: a database, a broker, a cache. A reverse proxy, an admin
-//! UI or an observability stack also runs from an image, but no test needs it: the ecosystem
-//! data's `compose.not_dependencies` (`packs/docker/compose/ecosystem.yaml`) lists those, and
-//! `forge.yaml` `docker.compose.not-dependencies` names a project's own. Testcontainers' modules
-//! and the languages whose tests use it are `testcontainers:` there
-//! (`packs/testcontainers/ecosystem.yaml`).
+//! UI or an observability stack also runs from an image, but no test needs it. What is read is
+//! the builtin data [`DATA`] (§6.4): `compose` (`packs/docker/compose/builtins/`: the files
+//! Compose reads by default, the images that are not dependencies) and `testcontainers`
+//! (`packs/testcontainers/builtins/`: its modules by image, the languages whose tests use it);
+//! `forge.yaml` `docker.compose.not-dependencies` names a project's own services.
 
 use std::path::Path;
 
-use forge_packs::ecosystem::{Image, TestLanguage};
+use forge_packs::model::Ecosystem;
+use indexmap::IndexMap;
+use serde::Deserialize;
 use serde_json::Value;
+
+/// The builtin data this code reads.
+pub const DATA: &str = "compose_services";
+
+/// The builtin data [`DATA`].
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Data {
+    #[serde(default)]
+    pub compose: Compose,
+    #[serde(default)]
+    pub testcontainers: Testcontainers,
+}
+
+/// Compose: the files Docker Compose reads by default, and the images that run beside an
+/// application without being one of its dependencies.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Compose {
+    #[serde(default)]
+    pub files: Vec<String>,
+    #[serde(default)]
+    pub not_dependencies: Vec<Image>,
+}
+
+/// An image by name: its repository's last segment, or its whole repository; with `contains`,
+/// only when the image reference contains that text.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(untagged)]
+pub enum Image {
+    Name(String),
+    Qualified {
+        name: String,
+        #[serde(default)]
+        contains: Option<String>,
+    },
+}
+
+impl Image {
+    pub fn name(&self) -> &str {
+        match self {
+            Image::Name(n) | Image::Qualified { name: n, .. } => n,
+        }
+    }
+    pub fn contains(&self) -> Option<&str> {
+        match self {
+            Image::Name(_) => None,
+            Image::Qualified { contains, .. } => contains.as_deref(),
+        }
+    }
+}
+
+/// Testcontainers: its modules by the images they start, and the languages whose tests use it.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Testcontainers {
+    #[serde(default)]
+    pub modules: IndexMap<String, Vec<Image>>,
+    #[serde(default)]
+    pub languages: Vec<TestLanguage>,
+}
+
+/// A language whose tests can use Testcontainers.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TestLanguage {
+    pub language: String,
+    /// How the advice names it (`JS/TS`).
+    pub label: String,
+    /// The package, as its registry names it, for the advice.
+    pub package: String,
+    /// The role of its test files.
+    pub tests: String,
+    /// The role of its test runners' setup files, also part of the suite.
+    #[serde(default)]
+    pub setup: Option<String>,
+    pub ecosystem: Ecosystem,
+    /// Dependency names (`@scope/*`: a scope's packages).
+    pub declares: Vec<String>,
+    /// An import of it in a source file's text.
+    pub imports: String,
+    /// `imports` is matched line by line.
+    #[serde(default)]
+    pub by_line: bool,
+}
+
+impl Data {
+    /// The data of the repository at `root` (a project's `.forge/builtins/compose_services.yaml`
+    /// replacing the keys it gives), or why it does not load.
+    pub fn of(root: &Path) -> Result<Data, String> {
+        forge_packs::builtin_data::read(DATA, Some(root))
+    }
+
+    /// Whether an image runs beside an application without being one of its dependencies.
+    pub fn is_non_dependency_image(&self, image: &str) -> bool {
+        self.compose
+            .not_dependencies
+            .iter()
+            .any(|n| image_matches(n, image))
+    }
+
+    /// The third-party services of a compose file's text: `image:` and no `build:`, not a
+    /// [non-dependency image](Data::is_non_dependency_image), not named in `excluded`. A file
+    /// that does not parse has none.
+    pub fn third_party_services(&self, text: &str, excluded: &[String]) -> Vec<ComposeService> {
+        let Ok(doc) = parse_yaml(text) else {
+            return Vec::new();
+        };
+        let Some(services) = doc.get("services").and_then(Value::as_object) else {
+            return Vec::new();
+        };
+        let mut out = Vec::new();
+        for (name, s) in services {
+            let s = merged(s);
+            let Some(image) = s.get("image").and_then(Value::as_str) else {
+                continue;
+            };
+            if s.contains_key("build")
+                || self.is_non_dependency_image(image)
+                || excluded.contains(name)
+            {
+                continue;
+            }
+            out.push(ComposeService {
+                name: name.clone(),
+                image: image.to_string(),
+            });
+        }
+        out
+    }
+
+    /// The third-party services of `dir`'s default Compose files (`compose.files`), as
+    /// [`Data::third_party_services`] reads each: what `forge apply`'s Testcontainers offer adds
+    /// modules for. `excluded`: service names the project says are not dependencies.
+    pub fn dependency_services(&self, dir: &Path, excluded: &[String]) -> Vec<ComposeService> {
+        self.compose
+            .files
+            .iter()
+            .filter_map(|f| std::fs::read_to_string(dir.join(f)).ok())
+            .flat_map(|text| self.third_party_services(&text, excluded))
+            .collect()
+    }
+
+    /// What a dependency service is, as Testcontainers names its modules (`postgres`, `redis` …:
+    /// `testcontainers.modules`); `None` for any other (a generic container).
+    pub fn service_kind(&self, image: &str) -> Option<&str> {
+        self.testcontainers
+            .modules
+            .iter()
+            .find(|(_, images)| images.iter().any(|i| image_matches(i, image)))
+            .map(|(kind, _)| kind.as_str())
+    }
+}
 
 /// An image's repository: no registry host, tag or digest (`ghcr.io/acme/db:1@sha256:…` →
 /// `acme/db`), lower case.
@@ -45,13 +201,11 @@ pub fn image_matches(entry: &Image, image: &str) -> bool {
         && entry.contains().is_none_or(|c| image.contains(c))
 }
 
-/// Whether an image runs beside an application without being one of its dependencies.
-pub fn is_non_dependency_image(image: &str) -> bool {
-    forge_packs::ecosystem::builtin()
-        .compose
-        .not_dependencies
-        .iter()
-        .any(|n| image_matches(n, image))
+/// An image reference's name: its repository's last segment (`docker.io/bitnami/postgresql:17`
+/// → `postgresql`).
+pub fn image_name(image: &str) -> String {
+    let repo = image_repository(image);
+    repo.rsplit('/').next().unwrap_or(&repo).to_string()
 }
 
 /// A compose service that runs a third party's image.
@@ -81,33 +235,6 @@ fn merged(service: &Value) -> serde_json::Map<String, Value> {
         if k != "<<" {
             out.insert(k.clone(), v.clone());
         }
-    }
-    out
-}
-
-/// The third-party services of a compose file's text: `image:` and no `build:`, not a
-/// [non-dependency image](is_non_dependency_image), not named in `excluded`. A file that does
-/// not parse has none.
-pub fn third_party_services(text: &str, excluded: &[String]) -> Vec<ComposeService> {
-    let Ok(doc) = parse_yaml(text) else {
-        return Vec::new();
-    };
-    let Some(services) = doc.get("services").and_then(Value::as_object) else {
-        return Vec::new();
-    };
-    let mut out = Vec::new();
-    for (name, s) in services {
-        let s = merged(s);
-        let Some(image) = s.get("image").and_then(Value::as_str) else {
-            continue;
-        };
-        if s.contains_key("build") || is_non_dependency_image(image) || excluded.contains(name) {
-            continue;
-        }
-        out.push(ComposeService {
-            name: name.clone(),
-            image: image.to_string(),
-        });
     }
     out
 }
@@ -148,11 +275,6 @@ fn parse_yaml(text: &str) -> Result<Value, String> {
     Ok(docs.into_iter().next().map_or(Value::Null, json))
 }
 
-/// The languages whose tests can use Testcontainers, in order.
-pub fn test_languages() -> &'static [TestLanguage] {
-    &forge_packs::ecosystem::builtin().testcontainers.languages
-}
-
 /// Whether a dependency name is one of the language's Testcontainers packages (`@scope/*`: a
 /// package of that scope).
 fn is_testcontainers(lang: &TestLanguage, name: &str) -> bool {
@@ -165,7 +287,7 @@ fn is_testcontainers(lang: &TestLanguage, name: &str) -> bool {
 /// Whether `path` is a manifest of the language's ecosystem (a dependency source's file, in
 /// any directory).
 pub fn is_manifest(path: &str, lang: &TestLanguage) -> bool {
-    crate::deps::manifest_ecosystem(path) == Some(lang.ecosystem.clone())
+    forge_detect::deps::manifest_ecosystem(path) == Some(lang.ecosystem.clone())
 }
 
 /// Whether a manifest's text (`path`: its path, any directory) declares Testcontainers for
@@ -181,12 +303,16 @@ pub fn declares_testcontainers(path: &str, text: &str, lang: &TestLanguage) -> b
         .match_indices('/')
         .map(|(i, _)| &path[i + 1..])
         .chain(std::iter::once(path))
-        .find(|p| data.dependencies.iter().any(|s| crate::deps::reads(s, p)))
+        .find(|p| {
+            data.dependencies
+                .iter()
+                .any(|s| forge_detect::deps::reads(s, p))
+        })
         .unwrap_or(name);
-    let Some(doc) = crate::deps::parse_manifest(rel, text) else {
+    let Some(doc) = forge_detect::deps::parse_manifest(rel, text) else {
         return false;
     };
-    crate::deps::declared_with(data, rel, &doc)
+    forge_detect::deps::declared_with(data, rel, &doc)
         .keys()
         .any(|k| is_testcontainers(lang, k))
 }
@@ -204,46 +330,33 @@ pub fn imports_testcontainers(text: &str, lang: &TestLanguage) -> bool {
     }
 }
 
-/// The Compose files Docker Compose reads by default, at a directory's top level.
-pub fn compose_files() -> &'static [String] {
-    &forge_packs::ecosystem::builtin().compose.files
-}
-
-/// An image reference's name: its repository's last segment (`docker.io/bitnami/postgresql:17`
-/// → `postgresql`).
-pub fn image_name(image: &str) -> String {
-    let repo = image_repository(image);
-    repo.rsplit('/').next().unwrap_or(&repo).to_string()
-}
-
-/// The third-party services of `dir`'s default Compose files ([`compose_files`]), as
-/// [`third_party_services`] reads each: what `forge apply`'s Testcontainers offer (§3.5) adds
-/// modules for. `excluded`: service names the project says are not dependencies.
-pub fn dependency_services(dir: &Path, excluded: &[String]) -> Vec<ComposeService> {
-    compose_files()
-        .iter()
-        .filter_map(|f| std::fs::read_to_string(dir.join(f)).ok())
-        .flat_map(|text| third_party_services(&text, excluded))
-        .collect()
-}
-
-/// What a dependency service is, as Testcontainers names its modules (`postgres`, `redis` …:
-/// `testcontainers.modules` in the ecosystem data); `None` for any other (a generic container).
-pub fn service_kind(image: &str) -> Option<&'static str> {
-    forge_packs::ecosystem::builtin()
-        .testcontainers
-        .modules
-        .iter()
-        .find(|(_, images)| images.iter().any(|i| image_matches(i, image)))
-        .map(|(kind, _)| kind.as_str())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    fn builtin() -> Data {
+        forge_packs::builtin_data::read(DATA, None).expect("the built-in data loads")
+    }
+
+    #[test]
+    fn the_builtin_data_loads_and_its_expressions_compile() {
+        let d = builtin();
+        assert!(!d.compose.files.is_empty());
+        for l in &d.testcontainers.languages {
+            regex::Regex::new(&l.imports).unwrap();
+            assert!(
+                forge_packs::ecosystem::builtin()
+                    .ecosystems
+                    .contains_key(l.ecosystem.as_str()),
+                "{}",
+                l.ecosystem
+            );
+        }
+    }
+
     #[test]
     fn repositories() {
+        let d = builtin();
         assert_eq!(image_repository("postgres:17"), "postgres");
         assert_eq!(
             image_repository("docker.io/library/redis:7@sha256:ab"),
@@ -251,76 +364,84 @@ mod tests {
         );
         assert_eq!(image_repository("ghcr.io/acme/db:1"), "acme/db");
         assert_eq!(image_repository("localhost:5000/nginx"), "nginx");
-        assert!(is_non_dependency_image("nginx:1.27-alpine"));
-        assert!(is_non_dependency_image("jaegertracing/all-in-one:1.60"));
-        assert!(is_non_dependency_image("dpage/pgadmin4"));
-        assert!(is_non_dependency_image(
-            "otel/opentelemetry-collector-contrib:0.110.0"
-        ));
-        assert!(!is_non_dependency_image("postgres:17"));
-        assert!(!is_non_dependency_image("bitnami/kafka:3.8"));
-        assert!(!is_non_dependency_image("acme/all-in-one"));
+        assert!(d.is_non_dependency_image("nginx:1.27-alpine"));
+        assert!(d.is_non_dependency_image("jaegertracing/all-in-one:1.60"));
+        assert!(d.is_non_dependency_image("dpage/pgadmin4"));
+        assert!(d.is_non_dependency_image("otel/opentelemetry-collector-contrib:0.110.0"));
+        assert!(!d.is_non_dependency_image("postgres:17"));
+        assert!(!d.is_non_dependency_image("bitnami/kafka:3.8"));
+        assert!(!d.is_non_dependency_image("acme/all-in-one"));
     }
 
     #[test]
     fn third_party_services_of_a_compose_file() {
         let text = "x-db: &db\n  image: postgres:17\nservices:\n  api:\n    build: .\n    image: acme/api\n  db:\n    <<: *db\n  cache:\n    image: redis:7\n  proxy:\n    image: nginx:1.27\n  queue:\n    image: rabbitmq:4\n";
-        let names: Vec<String> = third_party_services(text, &["queue".into()])
+        let d = builtin();
+        let names: Vec<String> = d
+            .third_party_services(text, &["queue".into()])
             .into_iter()
             .map(|s| s.name)
             .collect();
         assert_eq!(names, ["db", "cache"]);
-        assert!(third_party_services("services: [", &[]).is_empty());
+        assert!(d.third_party_services("services: [", &[]).is_empty());
     }
 
     #[test]
     fn declarations_and_imports() {
-        let lang = |n: &str| test_languages().iter().find(|l| l.language == n).unwrap();
+        let d = builtin();
+        let lang = |n: &str| {
+            d.testcontainers
+                .languages
+                .iter()
+                .find(|l| l.language == n)
+                .unwrap()
+                .clone()
+        };
         let (python, ts) = (lang("python"), lang("typescript"));
         assert!(declares_testcontainers(
             "pyproject.toml",
             "[dependency-groups]\ndev = [\"testcontainers[postgres]>=4.8\"]\n",
-            python
+            &python
         ));
         assert!(declares_testcontainers(
             "svc/requirements/test.txt",
             "testcontainers==4.8.0\n",
-            python
+            &python
         ));
         assert!(!declares_testcontainers(
             "pyproject.toml",
             "[project]\nname = \"x\"\ndependencies = [\"psycopg\"]\n",
-            python
+            &python
         ));
         assert!(declares_testcontainers(
             "package.json",
             r#"{"devDependencies":{"@testcontainers/postgresql":"^10.13.0"}}"#,
-            ts
+            &ts
         ));
         assert!(!declares_testcontainers(
             "pyproject.toml",
             r#"{"devDependencies":{"testcontainers":"^10.13.0"}}"#,
-            ts
+            &ts
         ));
         assert!(imports_testcontainers(
             "import pytest\nfrom testcontainers.postgres import PostgresContainer\n",
-            python
+            &python
         ));
         assert!(!imports_testcontainers(
             "# testcontainers later\nimport os\n",
-            python
+            &python
         ));
         assert!(imports_testcontainers(
             "import { PostgreSqlContainer } from \"@testcontainers/postgresql\";\n",
-            ts
+            &ts
         ));
         assert!(imports_testcontainers(
             "const { GenericContainer } = require('testcontainers');\n",
-            ts
+            &ts
         ));
         assert!(!imports_testcontainers(
             "import x from \"testcontainers-ish\";\n",
-            ts
+            &ts
         ));
         let setup = forge_packs::glob::Globs::new(&forge_packs::roles::default_patterns(
             forge_packs::roles::builtin(),
@@ -337,27 +458,29 @@ mod tests {
 
     #[test]
     fn dependency_services_leave_out_built_and_surrounding_ones() {
-        let d = tempfile::tempdir().unwrap();
+        let dir = tempfile::tempdir().unwrap();
         std::fs::write(
-            d.path().join("compose.yaml"),
+            dir.path().join("compose.yaml"),
             "services:\n  app:\n    build: .\n    image: shop:dev\n  db:\n    image: postgres:17\n  cache:\n    image: docker.io/library/redis:7-alpine\n  proxy:\n    image: nginx:1.27\n  ui:\n    image: dpage/pgadmin4\n  mail:\n    image: axllent/mailpit\n  search:\n    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.0\n",
         )
         .unwrap();
-        let names: Vec<String> = dependency_services(d.path(), &["search".into()])
+        let d = builtin();
+        let names: Vec<String> = d
+            .dependency_services(dir.path(), &["search".into()])
             .into_iter()
             .map(|s| s.name)
             .collect();
         // a mail catcher (mailpit) is a service the code sends to: a dependency
         assert_eq!(names, ["db", "cache", "mail"]);
         assert_eq!(
-            service_kind("docker.io/library/redis:7-alpine"),
+            d.service_kind("docker.io/library/redis:7-alpine"),
             Some("redis")
         );
         assert_eq!(
-            service_kind("mcr.microsoft.com/mssql/server:2022-latest"),
+            d.service_kind("mcr.microsoft.com/mssql/server:2022-latest"),
             Some("mssql")
         );
-        assert_eq!(service_kind("ghcr.io/acme/thing:1"), None);
+        assert_eq!(d.service_kind("ghcr.io/acme/thing:1"), None);
         assert_eq!(image_name("bitnami/postgresql@sha256:abc"), "postgresql");
     }
 }

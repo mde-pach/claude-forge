@@ -3,13 +3,11 @@
 
 use std::path::Path;
 
-use forge_core::Report;
-use forge_detect::compose::{
-    ComposeService, declares_testcontainers, imports_testcontainers, is_manifest, test_languages,
-    third_party_services,
+use super::services::{
+    ComposeService, DATA, Data, declares_testcontainers, imports_testcontainers, is_manifest,
 };
-
 use crate::support::cx::Cx;
+use forge_core::Report;
 
 /// The compose services `forge.yaml` says are not dependencies (`docker.compose.not-dependencies`).
 fn not_dependencies(root: &Path) -> Vec<String> {
@@ -23,12 +21,16 @@ fn not_dependencies(root: &Path) -> Vec<String> {
 }
 
 /// `forge_testcontainers_advice`: where the repository has tests and a compose file runs a
-/// third-party service, each language whose tests exist (the ecosystem data's
+/// third-party service, each language whose tests exist (the builtin data's
 /// `testcontainers.languages`) declares Testcontainers as a dependency and its test suite
 /// imports it (a file of its tests' role, or of its setup role: a vitest/jest/bun setup file).
 /// One line per language that does not, at the first of the check's files (a test file the turn
 /// touched).
 pub fn advice(cx: &Cx<'_>, _args: &[String]) -> Report {
+    let data: Data = match cx.data(DATA) {
+        Ok(d) => d,
+        Err(r) => return r,
+    };
     let mut r = Report::default();
     let files = cx.repo_files(&[]);
     let files: Vec<&String> = files
@@ -38,7 +40,7 @@ pub fn advice(cx: &Cx<'_>, _args: &[String]) -> Report {
     let excluded = not_dependencies(cx.root());
     let mut services: Vec<ComposeService> = Vec::new();
     for f in files.iter().filter(|f| cx.role("compose", f)) {
-        for s in third_party_services(&cx.now(f).unwrap_or_default(), &excluded) {
+        for s in data.third_party_services(&cx.now(f).unwrap_or_default(), &excluded) {
             if !services.iter().any(|x| x.name == s.name) {
                 services.push(s);
             }
@@ -48,7 +50,7 @@ pub fn advice(cx: &Cx<'_>, _args: &[String]) -> Report {
         return r;
     }
     let at = cx.change_files().into_iter().next();
-    for lang in test_languages() {
+    for lang in &data.testcontainers.languages {
         let tests: Vec<&&String> = files.iter().filter(|f| cx.role(&lang.tests, f)).collect();
         if tests.is_empty() {
             continue;

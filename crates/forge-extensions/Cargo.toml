@@ -18,8 +18,10 @@ forge-packs.workspace = true
 forge-tools.workspace = true
 ast-grep-core.workspace = true
 ast-grep-language = { workspace = true, features = ["tree-sitter-python", "tree-sitter-typescript"] }
+indexmap.workspace = true
 nodejs-semver.workspace = true
 regex.workspace = true
+saphyr.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true

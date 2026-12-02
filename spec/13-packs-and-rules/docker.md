@@ -71,4 +71,4 @@ Extensions (§6.4; code: `crates/forge-extensions/src/docker/compose`):
 
 | Extension | What it decides | Reads | Called by |
 |---|---|---|---|
-| `forge_testcontainers_advice` | Where compose runs third-party services, each language's tests use Testcontainers (compose services read; languages: ecosystem data). | roles `@compose` | `docker/compose/tests-use-testcontainers` |
+| `forge_testcontainers_advice` | Where compose runs third-party services, each language's tests use Testcontainers (compose services read; images and languages: builtin data compose_services). | builtin data `compose_services`; roles `@compose` | `docker/compose/tests-use-testcontainers` |

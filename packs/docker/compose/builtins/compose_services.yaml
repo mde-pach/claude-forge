@@ -1,3 +1,6 @@
+# The docker/compose pack's part of the builtin data `compose_services` (§6.4), read by its
+# code (crates/forge-extensions/src/docker/compose/services.rs): forge_testcontainers_advice and
+# forge apply's Testcontainers offers.
 compose:
   # the files Docker Compose reads by default, at a directory's top level
   files: [compose.yaml, compose.yml, docker-compose.yaml, docker-compose.yml]

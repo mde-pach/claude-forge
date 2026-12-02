@@ -1,5 +1,5 @@
 //! Ecosystem data (§5.3, §5.4): what detection knows of package managers, manifests, locks,
-//! workspaces, libraries, Compose and Testcontainers. Each pack holding such knowledge has an
+//! workspaces and libraries. Each pack holding such knowledge has an
 //! `ecosystem.yaml` (`packs/python/uv/ecosystem.yaml`); a local pack may have one too
 //! (`.forge/packs/<id>/ecosystem.yaml`). Detection runs before packs are selected, so these
 //! files are read on their own, never with the packs: the built-in ones once per process from
@@ -79,10 +79,6 @@ pub struct Data {
     /// Evidence that a project publishes to an ecosystem.
     #[serde(default)]
     pub publish: Vec<Publish>,
-    #[serde(default)]
-    pub compose: Compose,
-    #[serde(default)]
-    pub testcontainers: Testcontainers,
 }
 
 /// A package ecosystem: how its package names compare, and the fact naming a place's package
@@ -428,78 +424,6 @@ pub struct Publish {
     pub files: Vec<String>,
 }
 
-/// Compose: the files Docker Compose reads by default, and the images that run beside an
-/// application without being one of its dependencies.
-#[derive(Debug, Clone, Default, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Compose {
-    #[serde(default)]
-    pub files: Vec<String>,
-    #[serde(default)]
-    pub not_dependencies: Vec<Image>,
-}
-
-/// An image by name: its repository's last segment, or its whole repository; with `contains`,
-/// only when the image reference contains that text.
-#[derive(Debug, Clone, PartialEq, Deserialize)]
-#[serde(untagged)]
-pub enum Image {
-    Name(String),
-    Qualified {
-        name: String,
-        #[serde(default)]
-        contains: Option<String>,
-    },
-}
-
-impl Image {
-    pub fn name(&self) -> &str {
-        match self {
-            Image::Name(n) | Image::Qualified { name: n, .. } => n,
-        }
-    }
-    pub fn contains(&self) -> Option<&str> {
-        match self {
-            Image::Name(_) => None,
-            Image::Qualified { contains, .. } => contains.as_deref(),
-        }
-    }
-}
-
-/// Testcontainers: its modules by the images they start, and the languages whose tests use it.
-#[derive(Debug, Clone, Default, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Testcontainers {
-    #[serde(default)]
-    pub modules: IndexMap<String, Vec<Image>>,
-    #[serde(default)]
-    pub languages: Vec<TestLanguage>,
-}
-
-/// A language whose tests can use Testcontainers.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct TestLanguage {
-    pub language: String,
-    /// How the advice names it (`JS/TS`).
-    pub label: String,
-    /// The package, as its registry names it, for the advice.
-    pub package: String,
-    /// The role of its test files.
-    pub tests: String,
-    /// The role of its test runners' setup files, also part of the suite.
-    #[serde(default)]
-    pub setup: Option<String>,
-    pub ecosystem: Ecosystem,
-    /// Dependency names (`@scope/*`: a scope's packages).
-    pub declares: Vec<String>,
-    /// An import of it in a source file's text.
-    pub imports: String,
-    /// `imports` is matched line by line.
-    #[serde(default)]
-    pub by_line: bool,
-}
-
 /// The facts' values: each declared fact's `otherwise` and its signals' values.
 pub type FactValues = IndexMap<String, Vec<String>>;
 
@@ -521,8 +445,7 @@ impl Data {
     }
 
     /// Adds `other` (a later file). `local`: an entry with the rank of one already here
-    /// replaces it, a fact declared again replaces its declaration, a Testcontainers language
-    /// named again replaces it.
+    /// replaces it, a fact declared again replaces its declaration.
     pub fn merge(&mut self, other: Data, local: bool) {
         for (id, e) in other.ecosystems {
             self.ecosystems.insert(id, e);
@@ -564,28 +487,6 @@ impl Data {
         self.workspaces.members.extend(other.workspaces.members);
         self.libraries.extend(other.libraries);
         self.publish.extend(other.publish);
-        self.compose.files.extend(other.compose.files);
-        self.compose
-            .not_dependencies
-            .extend(other.compose.not_dependencies);
-        for (kind, images) in other.testcontainers.modules {
-            self.testcontainers
-                .modules
-                .entry(kind)
-                .or_default()
-                .extend(images);
-        }
-        for l in other.testcontainers.languages {
-            match self
-                .testcontainers
-                .languages
-                .iter_mut()
-                .find(|m| m.language == l.language)
-            {
-                Some(m) if local => *m = l,
-                _ => self.testcontainers.languages.push(l),
-            }
-        }
         self.order();
     }
 
@@ -757,13 +658,7 @@ impl Data {
             .map(|s| (&s.ecosystem, s.file.as_str()))
             .chain(self.locks.iter().map(|l| (&l.ecosystem, l.file.as_str())))
             .chain(self.libraries.iter().map(|l| (&l.ecosystem, "libraries")))
-            .chain(self.publish.iter().map(|p| (&p.ecosystem, "publish")))
-            .chain(
-                self.testcontainers
-                    .languages
-                    .iter()
-                    .map(|l| (&l.ecosystem, "testcontainers")),
-            );
+            .chain(self.publish.iter().map(|p| (&p.ecosystem, "publish")));
         for (eco, at) in used {
             if !self.ecosystems.contains_key(eco.as_str()) {
                 return Err(format!(
@@ -855,9 +750,6 @@ impl Data {
             for t in &l.all {
                 walk(t, &|r| re(r, "libraries"))?;
             }
-        }
-        for l in &self.testcontainers.languages {
-            re(&l.imports, &format!("testcontainers {}", l.language))?;
         }
         Ok(())
     }
