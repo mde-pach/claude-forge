@@ -86,6 +86,13 @@ rule outside a pack calls the extensions of the active packs again).
   `--immutable`/`--frozen-lockfile` and no subcommand is no install for the grammar; the guard
   now knows `uv sync` (a `sync`): in a Poetry or Pipenv project it is refused as `uv add` is.
 
+- **The offers' test-runner editors.** Vitest's, Jest's and Bun's keys left
+  `forge-helpers/src/test_setup.rs` for the offer's data (`runners`' `edit`: `object`,
+  `created`, `table`, `under`, `setup`, `shuffle`, `skip`): one generic editor
+  (`with_runner_setup`) inserts members in code, edits a TOML table, or edits JSON in place, by
+  the config's kind; the `editor: vitest|bunfig|jest` enum is gone. Its tests are the old ones,
+  driven by the offer's data, with the same outputs; no behaviour changed.
+
 ## Stage 8b: the extension contract is done
 
 Item 7 of the plan. Every builtin that is not engine machinery is an extension (§6.4): code that
@@ -186,8 +193,8 @@ Left, and why:
   pytest's `tests/**/test_<module>.py`, `alembic/env.py`. Done with **H** (above): pytest's is
   the `related` data, `alembic/env.py` the model rule's template, Prisma's the role
   `prisma-migrations`.
-- **The offers' test-runner editors** (`forge-helpers/src/test_setup.rs`) still hold Vitest's,
-  Jest's and Bun's keys: offers work, as before.
+- **The offers' test-runner editors** (`forge-helpers/src/test_setup.rs`) still held Vitest's,
+  Jest's and Bun's keys. Done in the next stage: the offer's `runners` data.
 - **WASM or subprocess extensions** for local packs: a sentence in §6.4, no code.
 - **The forbid and advise attribution.** §6.2 said a match counts on a line the change added;
   §10.3 and §10.8 say every line of a changed file, and the checker does that on every path. That
@@ -345,7 +352,8 @@ Left, and why:
   **C** (below): the gates are a role, the Chart.yaml side a need's `key`.
 - **The test-runner editors' keys** (`test_setup.rs`). They are offers' code-shape editors; B's
   edit side is only the `setup` of a created file (the offers' edits, now shared from
-  `forge-helpers`). Moving their keys into the offer's `runners` is offers work.
+  `forge-helpers`). Moving their keys into the offer's `runners` is offers work. Done later in 8b
+  (the I, H and K stage): the `runners`' `edit`.
 
 
 ## Stage 8b: mechanism A is done
@@ -454,7 +462,7 @@ The first five items of the plan:
 Stage 8a left these out of its moves, on purpose:
 
 - **The per-tool comparators** of the ratchet and of pm_policy. Their *keys* are data now; their *logic* is mechanism B.
-- **The test-runner config editors** (`test_setup.rs`: Vitest `setupFiles` / `sequence.shuffle`, bunfig `[test] preload` / `randomize`, Jest `setupFilesAfterEnv` / `randomize`). They are code-shape editors, and the keys only mean something to them. Moving the keys into the offer's `runners` is part of B's "edit" side. pytest's config places are data now (`pytest.config`).
+- **The test-runner config editors** (`test_setup.rs`: Vitest `setupFiles` / `sequence.shuffle`, bunfig `[test] preload` / `randomize`, Jest `setupFilesAfterEnv` / `randomize`). They are code-shape editors, and the keys only mean something to them. Moving the keys into the offer's `runners` is part of B's "edit" side (done in the I, H and K stage: the `runners`' `edit`). pytest's config places are data now (`pytest.config`).
 - **SQL and Python idioms inside parsers**: the Alembic call names, the Prisma redefinition idiom, the env readers. Moving these is class (3) work.
 - **`docs_mentions`' stop words and doc/test regexes.** This builtin's place is questioned below.
 - **The spectral config names, the Kubernetes API group rule and the helm messages** in infra.

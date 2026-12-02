@@ -516,7 +516,8 @@ pub struct Network {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct TestRunner {
-    pub editor: RunnerEditor,
+    /// How its config is edited.
+    pub edit: RunnerEdits,
     pub rule: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub configs: Vec<String>,
@@ -534,12 +535,27 @@ pub struct TestRunner {
     pub texts: RunnerTexts,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-pub enum RunnerEditor {
-    Vitest,
-    Bunfig,
-    Jest,
+/// Where a runner's settings go in its config, by the config's kind: JSON (`.json`: the object
+/// `under` names for the file, else the root), TOML (`.toml`: `table`), else code (the keys go
+/// first in the one object the expression `object` opens, which ends at its `{`; a config the
+/// offer creates is `created`, `{members}` on a line of its own). `setup` is the list key that
+/// loads the setup file, `shuffle` the key (a dotted path in code) turned on for a random
+/// order; a config with a `skip` key gets nothing.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RunnerEdits {
+    pub setup: String,
+    pub shuffle: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub object: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub created: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub table: Option<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub under: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub skip: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]

@@ -784,8 +784,9 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "editor": {
-          "$ref": "#/$defs/RunnerEditor"
+        "edit": {
+          "$ref": "#/$defs/RunnerEdits",
+          "description": "How its config is edited."
         },
         "rule": {
           "type": "string"
@@ -816,7 +817,7 @@
         }
       },
       "required": [
-        "editor",
+        "edit",
         "rule",
         "otherwise",
         "setup",
@@ -824,13 +825,43 @@
       ],
       "description": "A runner, where `rule` is active: its config (the first of `configs` that exists, else\n`otherwise`, which is created when `create`), edited by its editor."
     },
-    "RunnerEditor": {
-      "type": "string",
-      "enum": [
-        "vitest",
-        "bunfig",
-        "jest"
-      ]
+    "RunnerEdits": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "setup": {
+          "type": "string"
+        },
+        "shuffle": {
+          "type": "string"
+        },
+        "object": {
+          "type": "string"
+        },
+        "created": {
+          "type": "string"
+        },
+        "table": {
+          "type": "string"
+        },
+        "under": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "skip": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "setup",
+        "shuffle"
+      ],
+      "description": "Where a runner's settings go in its config, by the config's kind: JSON (`.json`: the object\n`under` names for the file, else the root), TOML (`.toml`: `table`), else code (the keys go\nfirst in the one object the expression `object` opens, which ends at its `{`; a config the\noffer creates is `created`, `{members}` on a line of its own). `setup` is the list key that\nloads the setup file, `shuffle` the key (a dotted path in code) turned on for a random\norder; a config with a `skip` key gets nothing."
     },
     "SetupFile": {
       "type": "object",

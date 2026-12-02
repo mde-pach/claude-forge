@@ -27,8 +27,19 @@ steps:
       what_created: create {file} with {added}
       runners:
         # Vitest's config is code: the keys go at the start of its one `test: {…}` object
-        - editor: vitest
-          rule: typescript/vitest/run
+        - rule: typescript/vitest/run
+          edit:
+            object: '(?m)(?:^|[\s,{])test\s*:\s*\{'
+            setup: setupFiles
+            shuffle: sequence.shuffle
+            created: |
+              import { defineConfig } from "vitest/config";
+
+              export default defineConfig({
+                test: {
+                  {members}
+                },
+              });
           configs: [vitest.config.ts, vitest.config.mts, vitest.config.cts, vitest.config.js,
             vitest.config.mjs, vitest.config.cjs, vite.config.ts, vite.config.mts,
             vite.config.cts, vite.config.js, vite.config.mjs, vite.config.cjs]
@@ -36,8 +47,8 @@ steps:
           create: true
           setup: {file: test/no-network.ts, template: no-network.ts, as: ./test/no-network.ts}
           texts: {setup: "test.setupFiles {setup}", shuffle: test.sequence.shuffle}
-        - editor: bunfig
-          rule: typescript/bun/test
+        - rule: typescript/bun/test
+          edit: {table: test, setup: preload, shuffle: randomize}
           configs: [bunfig.toml]
           otherwise: bunfig.toml
           create: true
@@ -46,8 +57,16 @@ steps:
         # jest.config.* first: Jest refuses a project with both it and package.json's "jest".
         # The setup file is CommonJS, which Jest loads untransformed in every project, from Jest
         # 28 (whose node environment first has the fetch globals nock needs); randomize from 29.5.
-        - editor: jest
-          rule: typescript/jest/run
+        # a jest.config.* module is code: the keys go at the start of its one exported object
+        # (module.exports = {, export default {, defineConfig({, or one const config = {); a
+        # config with projects (each has its own setup) gets nothing
+        - rule: typescript/jest/run
+          edit:
+            object: '(?m)(?:module\.exports\s*=|export\s+default|defineConfig\(|^\s*(?:export\s+)?(?:const|let|var)\s+[A-Za-z_$][\w$]*(?:\s*:\s*[\w.<>]+)?\s*=)\s*\{'
+            under: {package.json: jest}
+            setup: setupFilesAfterEnv
+            shuffle: randomize
+            skip: [projects]
           configs: [jest.config.ts, jest.config.js, jest.config.mjs, jest.config.cjs,
             jest.config.cts, jest.config.mts, jest.config.json]
           otherwise: package.json

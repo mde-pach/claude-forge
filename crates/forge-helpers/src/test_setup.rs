@@ -1,11 +1,13 @@
 //! The test setup `forge apply` offers (§3.5), as edits of the project's own config files: pytest's
-//! settings (in the file pytest reads them from), Vitest's config and bunfig.toml's `[test]`.
+//! settings (in the file pytest reads them from), and a JavaScript test runner's config, where
+//! the offer's data (`runners`' `edit`) says its keys go.
 //! Each edit only adds: a value the project set is never changed, and a file whose shape is not
 //! the one these edits understand is left alone (`None`).
 
 use std::collections::BTreeMap;
 
 use forge_packs::adapter::ConfigPlace;
+use forge_packs::offer::RunnerEdits;
 
 use regex::Regex;
 
@@ -512,54 +514,143 @@ pub struct RunnerEdit {
     pub shuffle: bool,
 }
 
-/// A Vitest config (`None`: there is none) with `test.setupFiles` loading `setup` and
-/// `test.sequence.shuffle` on, where it has neither: inserted at the start of its one
-/// `test: {` object. A config with no such object, or several, is code Forge does not edit.
-pub fn with_vitest_setup(
+/// A test runner's config (`text`, `None`: there is none) with its setup file loaded and a random
+/// order on, as the offer's `edit` says (`forge_packs::offer::RunnerEdits`): where it has
+/// neither. By the file's kind: JSON (`.json`: the object `under` names for the file, else the
+/// root), TOML (`.toml`: the `table`), else code (the keys go first in the one object `object`
+/// opens; a created one is `created`). A key the config has (in code, any word of its path) is
+/// left alone, a config with a `skip` key gets nothing, and a file whose shape is not one of these
+/// is left alone (`None`).
+pub fn with_runner_setup(
+    file: &str,
     text: Option<&str>,
+    edit: &RunnerEdits,
     setup: Option<&str>,
     shuffle: bool,
 ) -> Option<RunnerEdit> {
+    if file.ends_with(".json") {
+        let under = edit.under.get(file).map(String::as_str);
+        return json_runner(text.unwrap_or(""), under, edit, setup, shuffle);
+    }
+    if file.ends_with(".toml") {
+        return toml_runner(text.unwrap_or(""), edit, setup, shuffle);
+    }
+    code_runner(text, edit, setup, shuffle)
+}
+
+/// A key path's member in code: `a.b` with `v` is `a: { b: v }`.
+fn code_member(path: &str, value: &str) -> String {
+    let parts: Vec<&str> = path.split('.').collect();
+    let mut m = value.to_string();
+    for (i, p) in parts.iter().enumerate().rev() {
+        m = if i + 1 == parts.len() {
+            format!("{p}: {m}")
+        } else {
+            format!("{p}: {{ {m} }}")
+        };
+    }
+    m
+}
+
+fn code_runner(
+    text: Option<&str>,
+    edit: &RunnerEdits,
+    setup: Option<&str>,
+    shuffle: bool,
+) -> Option<RunnerEdit> {
+    let member_setup = |s: &str| code_member(&edit.setup, &format!("[\"{s}\"]"));
+    let member_shuffle = || code_member(&edit.shuffle, "true");
     let Some(t) = text else {
+        // a created config: the members on lines of their own, where `{members}` is
+        let created = edit.created.as_deref()?;
         let mut items = Vec::new();
         if let Some(s) = setup {
-            items.push(format!("    setupFiles: [\"{s}\"],\n"));
+            items.push(member_setup(s));
         }
         if shuffle {
-            items.push("    sequence: { shuffle: true },\n".to_string());
+            items.push(member_shuffle());
         }
         if items.is_empty() {
             return None;
         }
+        let line = created.lines().find(|l| l.contains("{members}"))?;
+        let indent = &line[..line.len() - line.trim_start().len()];
+        let block: String = items.iter().map(|i| format!("{indent}{i},\n")).collect();
         return Some(RunnerEdit {
-            text: format!(
-                "import {{ defineConfig }} from \"vitest/config\";\n\nexport default defineConfig({{\n  test: {{\n{}  }},\n}});\n",
-                items.concat()
-            ),
+            text: created.replace(&format!("{line}\n"), &block),
             setup: setup.is_some(),
             shuffle,
         });
     };
-    let re = Regex::new(r"(?m)(?:^|[\s,{])test\s*:\s*\{").expect("regex");
+    let word = |w: &str| {
+        Regex::new(&format!(r"\b{}\b", regex::escape(w)))
+            .expect("regex")
+            .is_match(t)
+    };
+    if edit.skip.iter().any(|k| word(k)) {
+        return None;
+    }
+    let re = Regex::new(edit.object.as_deref()?).ok()?;
     let found: Vec<_> = re.find_iter(t).collect();
     let [m] = found.as_slice() else {
         return None;
     };
-    let word = |w: &str| Regex::new(&format!(r"\b{w}\b")).expect("regex").is_match(t);
-    let setup = setup.filter(|_| !word("setupFiles"));
-    let shuffle = shuffle && !word("shuffle") && !word("sequence");
+    let has = |path: &str| path.split('.').any(&word);
+    let setup = setup.filter(|_| !has(&edit.setup));
+    let shuffle = shuffle && !has(&edit.shuffle);
     let mut items = Vec::new();
     if let Some(s) = setup {
-        items.push(format!("setupFiles: [\"{s}\"]"));
+        items.push(member_setup(s));
     }
     if shuffle {
-        items.push("sequence: { shuffle: true }".to_string());
+        items.push(member_shuffle());
     }
     if items.is_empty() {
         return None;
     }
     Some(RunnerEdit {
         text: insert_members(t, m.end(), &items, ","),
+        setup: setup.is_some(),
+        shuffle,
+    })
+}
+
+fn toml_runner(
+    text: &str,
+    edit: &RunnerEdits,
+    setup: Option<&str>,
+    shuffle: bool,
+) -> Option<RunnerEdit> {
+    use toml_edit::{Array, DocumentMut, Item, Table, value};
+    let mut doc: DocumentMut = text.parse().ok()?;
+    let mut t = doc.as_table_mut();
+    for part in edit.table.as_deref()?.split('.') {
+        t = t
+            .entry(part)
+            .or_insert_with(|| Item::Table(Table::new()))
+            .as_table_mut()?;
+    }
+    if edit.skip.iter().any(|k| t.contains_key(k)) {
+        return None;
+    }
+    let setup = setup.filter(|_| !t.contains_key(&edit.setup));
+    let shuffle = shuffle && !t.contains_key(&edit.shuffle);
+    if setup.is_none() && !shuffle {
+        return None;
+    }
+    if let Some(s) = setup {
+        let a: Array = [s].into_iter().collect();
+        t.insert(&edit.setup, value(a));
+    }
+    if shuffle {
+        t.insert(&edit.shuffle, value(true));
+    }
+    let mut out = doc.to_string();
+    if text.is_empty() {
+        out = out.trim_start().to_string();
+    }
+    Some(RunnerEdit {
+        text: out,
         setup: setup.is_some(),
         shuffle,
     })
@@ -601,102 +692,21 @@ fn insert_members(t: &str, at: usize, items: &[String], sep: &str) -> String {
     format!("{}{insert}{}", &t[..at], &t[at + skip..])
 }
 
-/// bunfig.toml (`""`: none yet) with `[test] preload` loading `setup` and `randomize = true`,
-/// where it has neither; `None`: nothing to add, or a file it cannot read as TOML.
-pub fn with_bun_test_setup(text: &str, setup: Option<&str>, randomize: bool) -> Option<RunnerEdit> {
-    use toml_edit::{Array, DocumentMut, Item, Table, value};
-    let mut doc: DocumentMut = text.parse().ok()?;
-    let test = doc
-        .entry("test")
-        .or_insert_with(|| Item::Table(Table::new()))
-        .as_table_mut()?;
-    let setup = setup.filter(|_| !test.contains_key("preload"));
-    let randomize = randomize && !test.contains_key("randomize");
-    if setup.is_none() && !randomize {
-        return None;
-    }
-    if let Some(s) = setup {
-        let a: Array = [s].into_iter().collect();
-        test.insert("preload", value(a));
-    }
-    if randomize {
-        test.insert("randomize", value(true));
-    }
-    let mut out = doc.to_string();
-    if text.is_empty() {
-        out = out.trim_start().to_string();
-    }
-    Some(RunnerEdit {
-        text: out,
-        setup: setup.is_some(),
-        shuffle: randomize,
-    })
-}
-
-/// Jest's config with `setupFilesAfterEnv` loading `setup` and `randomize: true`, where it has
-/// neither. `file` says which config it is: package.json (its `jest` object, added when it has
-/// none), `jest.config.json` (the whole file), else a `jest.config.*` module, which is code:
-/// the keys go at the start of its one exported object (`module.exports = {`, `export default {`,
-/// `defineConfig({`, or one `const config = {`), and an existing `setupFilesAfterEnv` is left
-/// alone. In JSON the file is prepended to an existing `setupFilesAfterEnv` list. A config with
-/// `projects` (each project has its own setup) gets nothing.
-pub fn with_jest_setup(
-    file: &str,
+/// [`with_runner_setup`] on JSON: the edit is made in the text (its formatting kept) and then
+/// checked: the file must parse to what it was, with only these keys added. `under`: the key of
+/// the object the settings go in (added when the file has none), else the root.
+fn json_runner(
     text: &str,
-    setup: Option<&str>,
-    randomize: bool,
-) -> Option<RunnerEdit> {
-    if file.ends_with(".json") {
-        return jest_json(text, file == "package.json", setup, randomize);
-    }
-    let word = |w: &str| {
-        Regex::new(&format!(r"\b{w}\b"))
-            .expect("regex")
-            .is_match(text)
-    };
-    if word("projects") {
-        return None;
-    }
-    let re = Regex::new(
-        r"(?m)(?:module\.exports\s*=|export\s+default|defineConfig\(|^\s*(?:export\s+)?(?:const|let|var)\s+[A-Za-z_$][\w$]*(?:\s*:\s*[\w.<>]+)?\s*=)\s*\{",
-    )
-    .expect("regex");
-    let found: Vec<_> = re.find_iter(text).collect();
-    let [m] = found.as_slice() else {
-        return None;
-    };
-    let setup = setup.filter(|_| !word("setupFilesAfterEnv"));
-    let randomize = randomize && !word("randomize");
-    let mut items = Vec::new();
-    if let Some(s) = setup {
-        items.push(format!("setupFilesAfterEnv: [\"{s}\"]"));
-    }
-    if randomize {
-        items.push("randomize: true".to_string());
-    }
-    if items.is_empty() {
-        return None;
-    }
-    Some(RunnerEdit {
-        text: insert_members(text, m.end(), &items, ","),
-        setup: setup.is_some(),
-        shuffle: randomize,
-    })
-}
-
-/// [`with_jest_setup`] on JSON: the edit is made in the text (its formatting kept) and then
-/// checked: the file must parse to what it was, with only these keys added.
-fn jest_json(
-    text: &str,
-    package: bool,
+    under: Option<&str>,
+    edit: &RunnerEdits,
     setup: Option<&str>,
     randomize: bool,
 ) -> Option<RunnerEdit> {
     use serde_json::{Value, json};
     let before: Value = serde_json::from_str(text).ok()?;
     let root = before.as_object()?;
-    let cfg = if package {
-        match root.get("jest") {
+    let cfg = if let Some(key) = under {
+        match root.get(key) {
             Some(Value::Object(o)) => Some(o),
             Some(_) => return None,
             None => None,
@@ -704,74 +714,77 @@ fn jest_json(
     } else {
         Some(root)
     };
-    if cfg.is_some_and(|c| c.contains_key("projects")) {
+    if cfg.is_some_and(|c| edit.skip.iter().any(|k| c.contains_key(k))) {
         return None;
     }
-    let list = cfg.and_then(|c| c.get("setupFilesAfterEnv"));
+    let (list_key, on_key) = (edit.setup.as_str(), edit.shuffle.as_str());
+    let list = cfg.and_then(|c| c.get(list_key));
     let setup = match list {
         None => setup,
         Some(Value::Array(a)) => setup.filter(|s| !a.iter().any(|x| x.as_str() == Some(*s))),
         Some(_) => None,
     };
-    let randomize = randomize && !cfg.is_some_and(|c| c.contains_key("randomize"));
+    let randomize = randomize && !cfg.is_some_and(|c| c.contains_key(on_key));
     if setup.is_none() && !randomize {
         return None;
     }
     let mut want = before.clone();
-    let target = if package {
+    let target = if let Some(key) = under {
         want.as_object_mut()?
-            .entry("jest")
+            .entry(key)
             .or_insert_with(|| json!({}))
     } else {
         &mut want
     };
     let t = target.as_object_mut()?;
     if let Some(s) = setup {
-        match t.get_mut("setupFilesAfterEnv") {
+        match t.get_mut(list_key) {
             Some(Value::Array(a)) => a.insert(0, json!(s)),
             _ => {
-                t.insert("setupFilesAfterEnv".into(), json!([s]));
+                t.insert(list_key.into(), json!([s]));
             }
         }
     }
     if randomize {
-        t.insert("randomize".into(), json!(true));
+        t.insert(on_key.into(), json!(true));
     }
     let quoted = |s: &str| serde_json::to_string(s).unwrap_or_default();
     let mut new_keys = Vec::new();
     let mut out = text.to_string();
     // the file goes first in an existing list
     if let (Some(s), Some(Value::Array(_))) = (setup, list) {
-        let re = Regex::new(r#""setupFilesAfterEnv"\s*:\s*\["#).expect("regex");
+        let re = Regex::new(&format!(r#"{}\s*:\s*\["#, regex::escape(&quoted(list_key))))
+            .expect("regex");
         let found: Vec<_> = re.find_iter(&out).collect();
         let [m] = found.as_slice() else {
             return None;
         };
         out = insert_members(&out, m.end(), &[quoted(s)], "");
     } else if let Some(s) = setup {
-        new_keys.push(format!("\"setupFilesAfterEnv\": [{}]", quoted(s)));
+        new_keys.push(format!("{}: [{}]", quoted(list_key), quoted(s)));
     }
     if randomize {
-        new_keys.push("\"randomize\": true".to_string());
+        new_keys.push(format!("{}: true", quoted(on_key)));
     }
     if !new_keys.is_empty() {
-        let at = match (package, cfg) {
-            (true, None) => {
-                // a new "jest" object, as the root's first member
+        let at = match (under, cfg) {
+            (Some(key), None) => {
+                // a new object, as the root's first member
                 let open = out.find('{')? + 1;
-                let inner = format!("\"jest\": {{{}}}", new_keys.join(", "));
+                let inner = format!("{}: {{{}}}", quoted(key), new_keys.join(", "));
                 out = insert_members(&out, open, &[inner], "");
                 None
             }
-            (true, Some(_)) => {
-                let re = Regex::new(r#""jest"\s*:\s*\{"#).expect("regex");
+            (Some(key), Some(_)) => {
+                let re = Regex::new(&format!(r#"{}\s*:\s*\{{"#, regex::escape(&quoted(key))))
+                    .expect("regex");
                 let found: Vec<_> = re.find_iter(&out).collect();
                 let [m] = found.as_slice() else {
                     return None;
                 };
                 Some(m.end())
             }
-            (false, _) => Some(out.find('{')? + 1),
+            (None, _) => Some(out.find('{')? + 1),
         };
         if let Some(at) = at {
             out = insert_members(&out, at, &new_keys, "");
@@ -788,6 +801,44 @@ fn jest_json(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The offer's edit of the runner whose rule is `rule` (packs/typescript/offers).
+    fn edits(rule: &str) -> RunnerEdits {
+        let set = forge_packs::load_builtin(forge_packs::Options::default()).expect("packs");
+        set.packs
+            .values()
+            .flat_map(|p| &p.offers)
+            .flat_map(|o| &o.steps)
+            .filter_map(|s| s.test_runners.as_ref())
+            .flat_map(|t| &t.runners)
+            .find(|r| r.rule == rule)
+            .map(|r| r.edit.clone())
+            .expect("the runner")
+    }
+
+    fn with_vitest_setup(
+        text: Option<&str>,
+        setup: Option<&str>,
+        shuffle: bool,
+    ) -> Option<RunnerEdit> {
+        let e = edits("typescript/vitest/run");
+        with_runner_setup("vitest.config.ts", text, &e, setup, shuffle)
+    }
+
+    fn with_bun_test_setup(text: &str, setup: Option<&str>, shuffle: bool) -> Option<RunnerEdit> {
+        let e = edits("typescript/bun/test");
+        with_runner_setup("bunfig.toml", Some(text), &e, setup, shuffle)
+    }
+
+    fn with_jest_setup(
+        file: &str,
+        text: &str,
+        setup: Option<&str>,
+        shuffle: bool,
+    ) -> Option<RunnerEdit> {
+        let e = edits("typescript/jest/run");
+        with_runner_setup(file, Some(text), &e, setup, shuffle)
+    }
 
     fn cfg(files: &[(&str, &str)]) -> Option<PytestConfig> {
         let m: BTreeMap<String, String> = files

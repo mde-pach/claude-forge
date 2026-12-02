@@ -8,9 +8,7 @@ use std::collections::BTreeSet;
 
 use forge_helpers::test_setup::{self, PytestSetup, Setting};
 use forge_packs::model::Ecosystem;
-use forge_packs::offer::{
-    self as def, OfferStep, PytestOp, RunnerEditor, StrictKind, TestRunnersOp,
-};
+use forge_packs::offer::{self as def, OfferStep, PytestOp, StrictKind, TestRunnersOp};
 
 use super::{Env, Part, Step, add_part, and};
 
@@ -185,17 +183,8 @@ pub fn test_runners(env: &Env, o: &def::Offer, s: &OfferStep, op: &TestRunnersOp
             None => (true, true),
         };
         let setup = (network && setup_ok).then_some(r.setup.as_.as_str());
-        let edit = match r.editor {
-            RunnerEditor::Vitest => {
-                test_setup::with_vitest_setup(text.as_deref(), setup, shuffle_ok)
-            }
-            RunnerEditor::Bunfig => {
-                test_setup::with_bun_test_setup(text.as_deref().unwrap_or(""), setup, shuffle_ok)
-            }
-            RunnerEditor::Jest => {
-                test_setup::with_jest_setup(&file, text.as_deref().unwrap_or(""), setup, shuffle_ok)
-            }
-        };
+        let edit =
+            test_setup::with_runner_setup(&file, text.as_deref(), &r.edit, setup, shuffle_ok);
         if let Some(e) = edit {
             edits.push((r, file, text, e));
         }
