@@ -15,7 +15,7 @@ In a commit (and in CI) Forge writes nothing to your files. A formatter or fixer
 typescript/format-lint src/x.ts This file is not as its formatter or fixer writes it: run `bun run --bun biome check --colors=off --write --no-errors-on-unmatched src/x.ts`, then add it and commit again.
 ```
 
-The check reads what the commit holds: each staged file as you staged it. Edits you have not staged are set aside while it runs and put back after (saved first in `.git/forge-unstaged.patch`, so an interrupted check never loses them), and files you have not added are not checked. Advice (a lock file the commit adds that has known vulnerabilities) is printed and never refuses the commit: `--changed` exits 0 when advice is all there is.
+The check reads what the commit holds: each staged file as you staged it. Edits you have not staged are set aside while it runs and put back after (saved first in `.git/forge-unstaged.patch`, so an interrupted check never loses them, and never put back over a file that changed while the check ran), and files you have not added are not checked. Ctrl-C stops the check and its tools at once and refuses the commit. Advice (a lock file the commit adds that has known vulnerabilities) is printed and never refuses the commit: `--changed` exits 0 when advice is all there is.
 
 ## CI
 

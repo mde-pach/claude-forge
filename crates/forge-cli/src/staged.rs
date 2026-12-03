@@ -1,7 +1,9 @@
 //! The commit check reads what the commit holds (§10.1): the edits not staged are put aside for
 //! its run and put back after, as the pre-commit framework does. They are saved first as a patch
 //! in the git directory, so an interrupted check never loses them; a patch left there by one
-//! stops the next commit check until the person has put it back.
+//! stops the next commit check until the person has put it back. Putting them back never
+//! overwrites a file: one that changed during the check (an editor's save, a relocked lock) and
+//! that the patch no longer applies over keeps its content, and the patch is kept.
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -10,11 +12,10 @@ use std::process::{Command, Stdio};
 /// The patch's name in the git directory.
 const PATCH: &str = "forge-unstaged.patch";
 
-/// The edits put aside: the patch that holds them and the paths it touches.
+/// The edits put aside: the patch that holds them.
 pub struct Unstaged {
     root: PathBuf,
     patch: PathBuf,
-    paths: Vec<String>,
     restored: bool,
 }
 
@@ -159,18 +160,16 @@ pub fn hide(root: &Path) -> Result<Option<Unstaged>, String> {
     let unstaged = Unstaged {
         root: root.to_path_buf(),
         patch,
-        paths,
         restored: false,
     };
     // the patch is saved: from here a failure puts the edits back (Drop)
-    checkout_index(root, &unstaged.paths)?;
+    checkout_index(root, &paths)?;
     Ok(Some(unstaged))
 }
 
 impl Unstaged {
-    /// Puts the edits back. A file the check wrote meanwhile (a relocked lock) is given its
-    /// index copy first when the patch does not apply over it, as the pre-commit framework does.
-    /// Err: they could not be, and are still in the patch.
+    /// Puts the edits back. Err: the patch does not apply (a file it touches changed during the
+    /// check): nothing is overwritten, and the edits are still in the patch.
     pub fn restore(mut self) -> Result<(), String> {
         self.put_back()
     }
@@ -180,13 +179,14 @@ impl Unstaged {
             return Ok(());
         }
         self.restored = true;
-        let ok = apply(&self.root, &self.patch)
-            || (checkout_index(&self.root, &self.paths).is_ok() && apply(&self.root, &self.patch));
-        if ok {
+        if apply(&self.root, &self.patch) {
             let _ = std::fs::remove_file(&self.patch);
             Ok(())
         } else {
-            Err(kept(&self.root, &self.patch))
+            Err(format!(
+                "forge: a file with unstaged changes changed during the check (an editor, or a relocked lock), so they were not put back over it.\n{}",
+                kept(&self.root, &self.patch)
+            ))
         }
     }
 }
@@ -200,13 +200,17 @@ impl Drop for Unstaged {
 }
 
 /// Keeps this process alive through Ctrl-C, a hang-up or a TERM while the edits are aside, so it
-/// puts them back: the check's tools still stop (a handler is not inherited by the programs it
-/// starts). Returns what puts the default handling back.
+/// puts them back: the signal interrupts the check, whose tools stop at once (they run in process
+/// groups of their own, which a terminal's Ctrl-C does not reach). Returns what puts the default
+/// handling back.
 pub fn hold_signals() -> impl Drop {
-    extern "C" fn noted(_: libc::c_int) {}
+    extern "C" fn noted(_: libc::c_int) {
+        // an atomic store: safe in a handler
+        forge_check::shell::interrupt();
+    }
     const SIGNALS: [libc::c_int; 3] = [libc::SIGINT, libc::SIGTERM, libc::SIGHUP];
     for s in SIGNALS {
-        // SAFETY: an empty handler, installed before any thread the check starts reads signals
+        // SAFETY: a handler that only stores an atomic, installed before any thread the check starts reads signals
         unsafe {
             libc::signal(s, noted as extern "C" fn(libc::c_int) as libc::sighandler_t);
         }

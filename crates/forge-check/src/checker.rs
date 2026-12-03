@@ -1242,11 +1242,10 @@ impl Checker {
 
     /// The command a person runs to write what a check's `changed_run` would have written to
     /// `files`: its tool's operation as its adapter resolves it here (`forge_do <tool> <op>
-    /// {files}`), the tool's path shortened; None for another form of command.
+    /// {files}`), the tool's path shortened; in a check run per directory (a workspace's
+    /// packages), `(cd <dir> && …)` for each directory the files are in. None for another form
+    /// of command.
     fn fix_command(&self, c: &Check<'_>, files: &[String]) -> Option<String> {
-        if c.run_dirs.is_some() {
-            return None;
-        }
         let cmd = c.target.changed_run.as_deref()?;
         let words: Vec<&str> = cmd.split_whitespace().collect();
         let [do_, tool, op, placeholder] = words.as_slice() else {
@@ -1255,14 +1254,51 @@ impl Checker {
         if *do_ != "forge_do" || *placeholder != "{files}" {
             return None;
         }
+        let Some(dirs) = c.run_dirs.as_deref() else {
+            return self.fix_in(c, tool, op, None, files);
+        };
+        // each file in the deepest of the directories that holds it
+        let mut by_dir: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+        for f in files {
+            let d = dirs
+                .iter()
+                .filter(|d| f.starts_with(&format!("{d}/")))
+                .max_by_key(|d| d.len())?;
+            by_dir
+                .entry(d)
+                .or_default()
+                .push(f[d.len() + 1..].to_string());
+        }
+        let cmds: Option<Vec<String>> = by_dir
+            .iter()
+            .map(|(d, fs)| {
+                self.fix_in(c, tool, op, Some(d), fs)
+                    .map(|cmd| format!("(cd {d} && {cmd})"))
+            })
+            .collect();
+        Some(cmds?.join(" && "))
+    }
+
+    /// [`Self::fix_command`] in one directory (None: the root), `files` relative to it.
+    fn fix_in(
+        &self,
+        c: &Check<'_>,
+        tool: &str,
+        op: &str,
+        dir: Option<&str>,
+        files: &[String],
+    ) -> Option<String> {
+        let cwd = dir.map_or_else(|| self.root.clone(), |d| self.root.join(d));
         let ctx = crate::adapters::DoCtx {
             root: &self.root,
-            cwd: &self.root,
+            cwd: &cwd,
             rule: c.id(),
             tools: self.tools.as_ref(),
             stdin: None,
         };
         let r = crate::adapters::resolve(tool, op, files, &ctx).ok()?;
+        // from the directory, the root is this many levels up
+        let up = dir.map_or(0, |d| d.split('/').count());
         let words: Vec<String> = r
             .argv()
             .iter()
@@ -1271,8 +1307,11 @@ impl Checker {
                 if !p.is_absolute() {
                     return w.clone();
                 }
+                if let Ok(rel) = p.strip_prefix(&cwd) {
+                    return rel.display().to_string();
+                }
                 match p.strip_prefix(&self.root) {
-                    Ok(rel) => rel.display().to_string(),
+                    Ok(rel) => format!("{}{}", "../".repeat(up), rel.display()),
                     // a tool outside the project (PATH, Forge's own): its name
                     Err(_) => p
                         .file_name()

@@ -19,7 +19,8 @@ pub fn strip_ansi(s: &str) -> String {
 }
 
 /// Why a command failed, from its error output: its lines that say error (`error: …`,
-/// `ERROR …`, `ERR_PNPM_…`, `npm ERR! …`), at most three, joined by `; `; else its last line.
+/// `ERROR …`, `ERR_PNPM_…`, `npm ERR! …`, a `× …` report and its `╰─▶ …` cause), at most
+/// three, joined by `; `; else its last line.
 pub fn failure(s: &str) -> String {
     let s = strip_ansi(s);
     let said: Vec<&str> = s
@@ -33,6 +34,7 @@ pub fn failure(s: &str) -> String {
                 || l.contains("ERR!")
                 || lower.starts_with("fatal")
                 || l.starts_with('×')
+                || l.starts_with("╰─▶")
         })
         .take(3)
         .collect();
@@ -89,6 +91,12 @@ mod tests {
         // pnpm's error, then a hint line
         let pnpm = " ERROR  Unknown option: 'dev'\nDid you mean 'save-dev'? Use \"--config.unknown=value\" to force an unknown option.\nFor help, run: pnpm help add\n";
         assert_eq!(failure(pnpm), "ERROR  Unknown option: 'dev'");
+        // pnpm 12: the cause is on the report's `╰─▶` line
+        let pnpm = "Error: ERR_PNPM_IGNORED_BUILDS\n\n  × adding a new package\n  ╰─▶ Ignored build scripts: esbuild@0.28.2\n";
+        assert_eq!(
+            failure(pnpm),
+            "Error: ERR_PNPM_IGNORED_BUILDS; × adding a new package; ╰─▶ Ignored build scripts: esbuild@0.28.2"
+        );
         assert_eq!(
             failure("resolving\nno version matches\n"),
             "no version matches"

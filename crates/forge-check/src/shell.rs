@@ -3,7 +3,8 @@
 //! names as wrappers of `internal exec_tool`, and the context in the environment.
 //!
 //! A command runs in its own process group with its output (stdout and stderr, interleaved as
-//! they come) in one file; past its time limit the whole group is stopped.
+//! they come) in one file; past its time limit, or once the run is interrupted ([`interrupt`]),
+//! the whole group is stopped.
 
 use std::collections::BTreeMap;
 use std::ffi::OsString;
@@ -11,6 +12,7 @@ use std::io::Read;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use wait_timeout::ChildExt;
@@ -98,9 +100,29 @@ pub struct Spec {
     pub budget: Option<Duration>,
 }
 
+static INTERRUPTED: AtomicBool = AtomicBool::new(false);
+
+/// Stops the run: the commands running stop (their process group, which a terminal's Ctrl-C does
+/// not reach) and the next ones do not start. Safe in a signal handler.
+pub fn interrupt() {
+    INTERRUPTED.store(true, Ordering::SeqCst);
+}
+
+/// Whether [`interrupt`] was called.
+pub fn interrupted() -> bool {
+    INTERRUPTED.load(Ordering::SeqCst)
+}
+
 /// Runs `sh -c <script>`.
 pub fn run(spec: &Spec) -> Run {
     let started = Instant::now();
+    if interrupted() {
+        return Run {
+            exit: Exit::Failed("interrupted".into()),
+            output: String::new(),
+            took: Duration::ZERO,
+        };
+    }
     let (limit, by_budget) = match (spec.timeout, spec.budget) {
         (Some(t), Some(b)) if b < t => (Some(b), true),
         (None, Some(b)) => (Some(b), true),
@@ -169,24 +191,31 @@ pub fn run(spec: &Spec) -> Run {
         });
     }
     let pid = child.id() as i32;
-    let exit = match limit {
-        Some(l) => match child.wait_timeout(l) {
-            Ok(Some(st)) => Exit::Status(status_code(st)),
+    // waits in slices, so an interrupt stops the group at once (wait_timeout returns as soon as the
+    // command ends: no slice is waited out)
+    let exit = loop {
+        match child.wait_timeout(Duration::from_millis(50)) {
+            Ok(Some(st)) => break Exit::Status(status_code(st)),
             Ok(None) => {
-                kill_group(pid);
-                let _ = child.wait();
-                if by_budget {
-                    Exit::Budget(l.as_secs())
-                } else {
-                    Exit::TimedOut(l.as_secs())
+                if interrupted() {
+                    kill_group(pid);
+                    let _ = child.wait();
+                    break Exit::Failed("interrupted".into());
+                }
+                if let Some(l) = limit
+                    && started.elapsed() >= l
+                {
+                    kill_group(pid);
+                    let _ = child.wait();
+                    break if by_budget {
+                        Exit::Budget(l.as_secs())
+                    } else {
+                        Exit::TimedOut(l.as_secs())
+                    };
                 }
             }
-            Err(e) => Exit::Failed(e.to_string()),
-        },
-        None => match child.wait() {
-            Ok(st) => Exit::Status(status_code(st)),
-            Err(e) => Exit::Failed(e.to_string()),
-        },
+            Err(e) => break Exit::Failed(e.to_string()),
+        }
     };
     // what is left of the group (a background job of the command) goes too
     kill_group(pid);

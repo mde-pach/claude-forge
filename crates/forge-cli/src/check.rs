@@ -366,6 +366,13 @@ pub fn run(args: CheckArgs) -> ExitCode {
         };
         let checked = checker.check(mode, &opts).map_err(|e| e.to_string());
         let put_back = unstaged.map_or(Ok(()), crate::staged::Unstaged::restore);
+        if forge_check::shell::interrupted() {
+            // interrupted (Ctrl-C at the commit): the edits are back, nothing else is said
+            if let Err(e) = put_back {
+                eprintln!("{e}");
+            }
+            return Err("the check was interrupted".into());
+        }
         let mut o = checked?;
         if let Err(e) = put_back {
             // never a commit while the person's edits are not where they were

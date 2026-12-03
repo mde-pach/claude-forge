@@ -386,6 +386,48 @@ fn a_commit_writes_nothing_and_names_the_formatter_command() {
     );
 }
 
+/// A check run in a workspace package's directory names its command from there:
+/// `(cd <dir> && …)`.
+#[test]
+fn a_package_formatter_command_runs_from_its_directory() {
+    // the package's Biome: `check … <files>` rewrites each file
+    let biome = "#!/bin/sh\ncase \"$1\" in --version) echo 'Version: 2.6.3'; exit 0 ;; esac\ncase \"$*\" in *--stdin-file-path*) cat; exit 0 ;; esac\ncase \"$1\" in check) shift; for f; do case \"$f\" in -*) ;; *) printf 'export const x = 1;\\n' > \"$f\" ;; esac; done ;; esac\nexit 0\n";
+    let r = Repo::new(&files(&[
+        ("package.json", "{\"name\": \"mono\", \"private\": true}\n"),
+        ("pnpm-workspace.yaml", "packages:\n  - packages/*\n"),
+        (
+            "packages/core/package.json",
+            "{\"name\": \"core\", \"devDependencies\": {\"@biomejs/biome\": \"2.6.3\"}}\n",
+        ),
+        ("packages/core/biome.json", "{}\n"),
+        ("packages/core/tsconfig.json", "{}\n"),
+        ("packages/core/src/index.ts", "export const x = 1;\n"),
+    ]));
+    write(
+        r.path(),
+        &files(&[
+            ("packages/core/node_modules/.bin/biome", biome),
+            ("packages/core/src/index.ts", "export const x=1\n"),
+        ]),
+    );
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(
+        r.path().join("packages/core/node_modules/.bin/biome"),
+        std::fs::Permissions::from_mode(0o755),
+    )
+    .unwrap();
+    // every rule: the plan says where each check runs
+    let (code, v) = r.check(&["--changed"], &[], PATH);
+    assert_eq!(code, 1, "{v}");
+    let f = findings_of(&v, "typescript/format-lint");
+    assert_eq!(f[0]["path"], "packages/core/src/index.ts", "{v}");
+    let m = f[0]["message"].as_str().unwrap();
+    assert!(
+        m.contains("run `(cd packages/core && node_modules/.bin/biome check --colors=off --write --no-errors-on-unmatched src/index.ts)`"),
+        "{v}"
+    );
+}
+
 /// The commit check reads what the commit holds (§10.1): a staged file as staged, whatever the
 /// working tree has since; the edits not staged are put back as they were; a file not added is
 /// not checked. An interrupted check's saved edits stop the next one until they are put back.
@@ -446,6 +488,92 @@ fn the_commit_check_reads_what_is_staged() {
     assert_eq!(out.status.code(), Some(2));
     let err = String::from_utf8_lossy(&out.stderr);
     assert!(err.contains("git apply .git/forge-unstaged.patch"), "{err}");
+    std::fs::remove_file(&patch).unwrap();
+
+    // Ctrl-C during a slow check: its tools stop at once, and a file edited during the check
+    // (over the edits put aside) is not overwritten: the edits stay in the patch
+    let slow =
+        "#!/bin/sh\ncase \"$1\" in --version) echo 'ruff 0.17.1'; exit 0 ;; esac\nsleep 30\n";
+    write(r.path(), &files(&[(".venv/bin/ruff", slow)]));
+    write(r.path(), &files(&[("a.py", "x=4\n")]));
+    git(r.path(), &["add", "a.py"]);
+    write(r.path(), &files(&[("a.py", "x = 4\n# unstaged\n")]));
+    let started = std::time::Instant::now();
+    let child = Command::new(exe())
+        .current_dir(r.path())
+        .args(["check", "--changed", "--rules=python/format"])
+        .env("PATH", PATH)
+        .env("FORGE_HOME", r.home.path())
+        .env("FORGE_NO_DOWNLOAD", "1")
+        .env_remove("VIRTUAL_ENV")
+        .env_remove("CLAUDECODE")
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    while !patch.exists() && started.elapsed().as_secs() < 20 {
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    std::thread::sleep(std::time::Duration::from_millis(500));
+    assert_eq!(read("a.py"), "x=4\n", "the index copy, for the check");
+    write(
+        r.path(),
+        &files(&[("a.py", "x = 4  # saved during the check\n")]),
+    );
+    let killed = Command::new("kill")
+        .args(["-INT", &child.id().to_string()])
+        .status()
+        .unwrap();
+    assert!(killed.success());
+    let out = child.wait_with_output().unwrap();
+    assert!(
+        started.elapsed().as_secs() < 15,
+        "the tool was stopped, not waited out"
+    );
+    assert_eq!(out.status.code(), Some(2));
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(err.contains("interrupted"), "{err}");
+    assert!(err.contains("git apply .git/forge-unstaged.patch"), "{err}");
+    assert_eq!(read("a.py"), "x = 4  # saved during the check\n");
+    assert!(
+        std::fs::read_to_string(&patch)
+            .unwrap()
+            .contains("+# unstaged")
+    );
+
+    // Ctrl-C with nothing changed meanwhile: the edits are back
+    std::fs::remove_file(&patch).unwrap();
+    write(r.path(), &files(&[("a.py", "x = 4\n# unstaged\n")]));
+    let started = std::time::Instant::now();
+    let child = Command::new(exe())
+        .current_dir(r.path())
+        .args(["check", "--changed", "--rules=python/format"])
+        .env("PATH", PATH)
+        .env("FORGE_HOME", r.home.path())
+        .env("FORGE_NO_DOWNLOAD", "1")
+        .env_remove("VIRTUAL_ENV")
+        .env_remove("CLAUDECODE")
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    while !patch.exists() && started.elapsed().as_secs() < 20 {
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    std::thread::sleep(std::time::Duration::from_millis(500));
+    Command::new("kill")
+        .args(["-INT", &child.id().to_string()])
+        .status()
+        .unwrap();
+    let out = child.wait_with_output().unwrap();
+    assert!(started.elapsed().as_secs() < 15);
+    assert_eq!(out.status.code(), Some(2));
+    assert_eq!(
+        read("a.py"),
+        "x = 4\n# unstaged\n",
+        "the unstaged edit is back"
+    );
+    assert!(!patch.exists());
 }
 
 /// Forge's own ruff (the project does not configure ruff) lints but never formats: the format
