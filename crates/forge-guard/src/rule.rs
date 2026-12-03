@@ -281,14 +281,15 @@ impl Matcher {
                 .any(|g| g.0.len() == 2 && g.0.iter().all(String::is_empty));
             if !next.starts.iter().any(|&i| {
                 (star || self.pipe_to.iter().any(|g| g.matches(next.name_at(i))))
-                    && (!self.pipe_runs_stdin || crate::runners::runs_stdin(&next.words, i))
+                    && (!self.pipe_runs_stdin
+                        || crate::runners::runs_stdin(&parsed.grammar, &next.words, i))
             }) {
                 return false;
             }
         }
         if self.names.is_empty() {
             return match cmd.effective() {
-                Some(e) => self.matches_at(cmd, e),
+                Some(e) => self.matches_at(cmd, e, parsed),
                 None => !self.needs_args && self.arg_regex.is_none() && self.words.is_none(),
             };
         }
@@ -299,7 +300,7 @@ impl Matcher {
                     || cmd.starts[..k]
                         .iter()
                         .any(|&w| self.wrapped_by.iter().any(|g| g.matches(cmd.name_at(w)))))
-                && self.matches_at(cmd, p)
+                && self.matches_at(cmd, p, parsed)
         })
     }
 
@@ -333,10 +334,14 @@ impl Matcher {
             .any(|w| w.text.split_once('=').is_some_and(|(n, v)| named(n, v)))
     }
 
-    fn matches_at(&self, cmd: &SimpleCommand, p: usize) -> bool {
+    fn matches_at(&self, cmd: &SimpleCommand, p: usize, parsed: &Parsed) -> bool {
         let rest = &cmd.words[p + 1..];
         if self.needs_args {
-            let args = Args::read(basename(&cmd.words[p].text), rest, &self.value_flags);
+            let cli = parsed.grammar.get(basename(&cmd.words[p].text));
+            let args = Args::read(rest, |o| {
+                cli.as_ref().is_some_and(|c| c.options.takes_value(o))
+                    || self.value_flags.iter().any(|x| x == o)
+            });
             for (i, alts) in self.sub.iter().enumerate() {
                 match args.positionals.get(i) {
                     Some(a) if alts.matches(a) => {}

@@ -7,7 +7,8 @@
 //! `sudo`, `npx` and `cowsay`).
 //!
 //! What runs is followed: lists, pipelines, subshells, `$(…)`, backticks, `<(…)`, `if` /
-//! `while` / `for` / `case` bodies and function bodies; `sh|bash|zsh|dash|ksh -c '…'`, `su -c`,
+//! `while` / `for` / `case` bodies and function bodies; a shell's `-c '…'` (`sh`, `bash`, `su`, …: the
+//! commands' grammars' `shell`, §9.7),
 //! `eval`, `env -S`, each `find -exec|-execdir|-ok|-okdir … ;|+` and the command `xargs` runs;
 //! a shell fed a heredoc, a here-string or `cat`/`echo` through a pipe (`sh <<EOF`,
 //! `cat <<EOF | sh`) runs that text. Other heredoc bodies and quoted text are data: they stay
@@ -20,6 +21,9 @@
 
 use std::cell::RefCell;
 use std::path::{Component, Path, PathBuf};
+use std::sync::Arc;
+
+use forge_packs::cli::{Commands, Wrapper};
 
 use tree_sitter::{Node, Parser};
 
@@ -160,6 +164,8 @@ impl SimpleCommand {
 #[derive(Debug, Clone, Default)]
 pub struct Parsed {
     pub commands: Vec<SimpleCommand>,
+    /// The commands' grammars it was parsed with (§9.7).
+    pub grammar: Arc<Commands>,
     /// tree-sitter found a syntax error: the commands come from the plain tokenizer.
     pub fallback: bool,
     /// `NAME=value` assignments that are statements of their own (`N=npx; $N cowsay`).
@@ -184,11 +190,29 @@ impl Parsed {
     }
 }
 
-/// Where parsing starts.
+/// Where parsing starts, and the commands' grammars (§9.7) that say where a runner's command
+/// starts.
 #[derive(Debug, Clone)]
 pub struct Start {
     pub cwd: Dir,
     pub home: Option<PathBuf>,
+    pub grammar: Arc<Commands>,
+}
+
+impl Start {
+    /// From `cwd`, with the built-in commands' grammars.
+    pub fn new(cwd: Dir, home: Option<PathBuf>) -> Self {
+        Start {
+            cwd,
+            home,
+            grammar: Commands::builtin(),
+        }
+    }
+
+    pub fn with_grammar(mut self, grammar: Arc<Commands>) -> Self {
+        self.grammar = grammar;
+        self
+    }
 }
 
 thread_local! {
@@ -212,7 +236,10 @@ fn with_parser<T>(f: impl FnOnce(&mut Parser) -> T) -> T {
 /// Parses `command`, run from `start`.
 pub fn parse(command: &str, start: &Start) -> Parsed {
     let mut w = Walker {
-        out: Parsed::default(),
+        out: Parsed {
+            grammar: start.grammar.clone(),
+            ..Parsed::default()
+        },
         dir: start.cwd.clone(),
         home: start.home.clone(),
         depth: 0,
@@ -768,14 +795,17 @@ impl Walker {
         'wrappers: while k < n {
             starts.push(k);
             let b = basename(&words[k].text);
-            if !WRAPPERS.contains(&b) {
+            // a command that runs the one after its options (its grammar's `wrapper`)
+            let Some(cli) = self.out.grammar.get(b) else {
                 break;
-            }
-            // `command -v x`, `command -V x` only look a name up
-            if b == "command"
-                && words
-                    .get(k + 1)
-                    .is_some_and(|w| w.text == "-v" || w.text == "-V")
+            };
+            let Some(wrap) = cli.wrapper.as_ref() else {
+                break;
+            };
+            // `command -v x` only looks a name up
+            if words
+                .get(k + 1)
+                .is_some_and(|w| wrap.lookup.contains(&w.text))
             {
                 break;
             }
@@ -786,15 +816,11 @@ impl Walker {
                     k += 1;
                     break;
                 }
-                if b == "env" && (o == "-S" || o == "--split-string") {
+                if wrap.split.iter().any(|x| x == o) {
                     nested_script = Some((join_texts(&words[k + 1..]), false));
                     break 'wrappers;
                 }
-                if b == "env" && (o.starts_with("-S") || o.starts_with("--split-string=")) {
-                    let first = o
-                        .strip_prefix("--split-string=")
-                        .or_else(|| o.strip_prefix("-S"))
-                        .unwrap_or_default();
+                if let Some(first) = Wrapper::joined(&wrap.split, o) {
                     let mut s = first.to_owned();
                     for w in &words[k + 1..] {
                         s.push(' ');
@@ -803,23 +829,16 @@ impl Walker {
                     nested_script = Some((s, false));
                     break 'wrappers;
                 }
-                let t = wrapper_option(b, o);
-                if t == 2 {
+                let takes = wrap.chdir.iter().any(|x| x == o) || wrap.value.iter().any(|x| x == o);
+                if wrap.chdir.iter().any(|x| x == o) {
                     dir = match words.get(k + 1) {
                         Some(w) => self.chdir(&dir, w),
                         None => Dir::Unknown,
                     };
-                } else if (b == "sudo" && (o.starts_with("-D") || o.starts_with("--chdir=")))
-                    || (b == "env" && (o.starts_with("-C") || o.starts_with("--chdir=")))
-                {
-                    let t = o
-                        .strip_prefix("--chdir=")
-                        .or_else(|| o.strip_prefix("-D"))
-                        .or_else(|| o.strip_prefix("-C"))
-                        .unwrap_or_default();
+                } else if let Some(t) = Wrapper::joined(&wrap.chdir, o) {
                     dir = self.chdir(&dir, &Word::plain(t));
                 }
-                if t > 0 {
+                if takes {
                     k += 1;
                 }
                 k += 1;
@@ -830,7 +849,7 @@ impl Walker {
                 assigns.push((a.to_owned(), v.to_owned()));
                 k += 1;
             }
-            if b == "timeout" && k < n {
+            if wrap.operand && k < n {
                 k += 1;
             }
         }
@@ -840,7 +859,7 @@ impl Walker {
         let effective = starts.last().copied().filter(|&s| s < n);
         // runners: npx X, uv run X, python X.py…
         if let Some(mut e) = effective {
-            while let Some(i) = crate::runners::inner(&words, e) {
+            while let Some(i) = crate::runners::inner(&self.out.grammar, &words, e) {
                 if i >= n || starts.contains(&i) {
                     break;
                 }
@@ -869,43 +888,6 @@ impl Walker {
                 }
                 "popd" => cd_to = Some(Dir::Unknown),
                 "eval" => nested_script = Some((join_texts(&words[e + 1..]), true)),
-                "sh" | "bash" | "zsh" | "dash" | "ksh" | "ash" | "busybox" | "su" => {
-                    let from = if b == "busybox" {
-                        if words
-                            .get(e + 1)
-                            .is_some_and(|w| w.text == "sh" || w.text == "ash")
-                        {
-                            e + 2
-                        } else {
-                            n
-                        }
-                    } else {
-                        e + 1
-                    };
-                    let mut script_file = false;
-                    let mut j = from;
-                    while j < n {
-                        let o = &words[j].text;
-                        if o.starts_with('-') && o.len() > 1 && !o.starts_with("--") {
-                            if o[1..].chars().all(|c| c.is_ascii_alphabetic()) && o.contains('c') {
-                                if let Some(s) = words.get(j + 1) {
-                                    nested_script = Some((s.text.clone(), false));
-                                }
-                                break;
-                            }
-                        } else if o == "--" {
-                        } else if !o.starts_with("--") {
-                            if b != "su" {
-                                script_file = true;
-                            }
-                            break;
-                        }
-                        j += 1;
-                    }
-                    if nested_script.is_none() && !script_file && from < n + 1 {
-                        shell_input = true;
-                    }
-                }
                 "find" => {
                     let mut j = e + 1;
                     while j < n {
@@ -925,7 +907,47 @@ impl Walker {
                         j += 1;
                     }
                 }
-                _ => {}
+                // a shell's script and input, as its grammar's `shell` says
+                _ => 'shell: {
+                    let Some(sh) = self.out.grammar.get(b).and_then(|c| c.shell.clone()) else {
+                        break 'shell;
+                    };
+                    let from = if sh.applets.is_empty() {
+                        e + 1
+                    } else if words
+                        .get(e + 1)
+                        .is_some_and(|w| sh.applets.contains(&w.text))
+                    {
+                        e + 2
+                    } else {
+                        n
+                    };
+                    let letter = sh.script.trim_start_matches('-');
+                    let mut script_file = false;
+                    let mut j = from;
+                    while j < n {
+                        let o = &words[j].text;
+                        if o.starts_with('-') && o.len() > 1 && !o.starts_with("--") {
+                            if o[1..].chars().all(|c| c.is_ascii_alphabetic()) && o.contains(letter)
+                            {
+                                if let Some(s) = words.get(j + 1) {
+                                    nested_script = Some((s.text.clone(), false));
+                                }
+                                break;
+                            }
+                        } else if o == "--" {
+                        } else if !o.starts_with("--") {
+                            if sh.files {
+                                script_file = true;
+                            }
+                            break;
+                        }
+                        j += 1;
+                    }
+                    if nested_script.is_none() && !script_file && from < n + 1 {
+                        shell_input = true;
+                    }
+                }
             }
         }
         // what a shell reads on its input: a heredoc, a here-string, or `cat`/`echo` piped in
@@ -1055,97 +1077,6 @@ pub fn normalize(p: &Path) -> PathBuf {
     out
 }
 
-/// Commands that run the command after their own options.
-pub const WRAPPERS: &[&str] = &[
-    "sudo",
-    "doas",
-    "env",
-    "time",
-    "nohup",
-    "nice",
-    "ionice",
-    "exec",
-    "command",
-    "builtin",
-    "xargs",
-    "stdbuf",
-    "timeout",
-    "chronic",
-    "caffeinate",
-];
-
-/// 1 when the wrapper's option takes the next word as its argument, 2 when that argument is a
-/// directory the command then runs in.
-fn wrapper_option(b: &str, o: &str) -> u8 {
-    let one = |set: &[&str]| u8::from(set.contains(&o));
-    match b {
-        "sudo" => {
-            if o == "-D" || o == "--chdir" {
-                2
-            } else {
-                one(&[
-                    "-u",
-                    "-g",
-                    "-p",
-                    "-C",
-                    "-r",
-                    "-t",
-                    "-U",
-                    "-h",
-                    "-R",
-                    "-T",
-                    "--user",
-                    "--group",
-                    "--prompt",
-                    "--close-from",
-                    "--role",
-                    "--type",
-                    "--other-user",
-                    "--host",
-                    "--command-timeout",
-                ])
-            }
-        }
-        "doas" => one(&["-u", "-C"]),
-        "env" => {
-            if o == "-C" || o == "--chdir" {
-                2
-            } else {
-                one(&["-u", "--unset", "-P"])
-            }
-        }
-        "nice" => one(&["-n", "--adjustment"]),
-        "ionice" => one(&["-c", "-n", "-p"]),
-        "timeout" => one(&["-s", "--signal", "-k", "--kill-after"]),
-        "time" => one(&["-f", "--format", "-o", "--output"]),
-        "exec" => one(&["-a"]),
-        "xargs" => one(&[
-            "-I",
-            "-i",
-            "-L",
-            "-n",
-            "-P",
-            "-s",
-            "-d",
-            "-E",
-            "-e",
-            "-a",
-            "-J",
-            "-R",
-            "--arg-file",
-            "--max-args",
-            "--max-procs",
-            "--max-chars",
-            "--delimiter",
-            "--eof",
-            "--replace",
-            "--max-lines",
-        ]),
-        "stdbuf" => one(&["-i", "-o", "-e"]),
-        _ => 0,
-    }
-}
-
 pub fn is_assignment(s: &str) -> bool {
     let Some((name, _)) = s.split_once('=') else {
         return false;
@@ -1249,13 +1180,7 @@ mod tests {
     use super::*;
 
     fn cmds(s: &str) -> Parsed {
-        parse(
-            s,
-            &Start {
-                cwd: Dir::Known("/r".into()),
-                home: Some("/h".into()),
-            },
-        )
+        parse(s, &Start::new(Dir::Known("/r".into()), Some("/h".into())))
     }
 
     fn words(p: &Parsed) -> Vec<Vec<&str>> {
@@ -1290,6 +1215,44 @@ mod tests {
         assert_eq!(p.commands[3].dir, Dir::Known("/h".into()));
         let p = cmds("cd \"$X\" && ls");
         assert_eq!(p.commands[1].dir, Dir::Unknown);
+    }
+
+    /// §9.7 `shell`: a shell's `-c` text, and with neither it nor a script file its input, are
+    /// nested command lines, as the `shell` adapter's grammar says (fish and mksh included).
+    #[test]
+    fn shells_run_their_script_and_input_as_grammar_says() {
+        let first_after = |line: &str| -> Vec<String> {
+            cmds(line)
+                .commands
+                .iter()
+                .skip(1)
+                .map(|c| c.words[0].text.clone())
+                .collect()
+        };
+        for sh in ["sh", "bash", "zsh", "dash", "ksh", "ash", "mksh", "fish"] {
+            assert_eq!(
+                first_after(&format!("{sh} -ec 'git push -f'")),
+                ["git"],
+                "{sh}"
+            );
+            assert_eq!(
+                first_after(&format!("{sh} script.sh")),
+                Vec::<String>::new(),
+                "{sh}"
+            );
+            assert_eq!(
+                first_after(&format!("{sh} <<'EOF'\nrm -rf x\nEOF")),
+                ["rm"],
+                "{sh}"
+            );
+        }
+        assert_eq!(first_after("su -c 'rm -rf x' bob"), ["rm"]);
+        assert_eq!(first_after("busybox sh -c 'rm -rf x'"), ["rm"]);
+        assert_eq!(
+            first_after("busybox ls -c 'rm -rf x'"),
+            Vec::<String>::new()
+        );
+        assert_eq!(first_after("python -c 'rm -rf x'"), Vec::<String>::new());
     }
 
     #[test]

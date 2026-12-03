@@ -1,0 +1,8 @@
+name: towncrier-fragments
+description: "towncrier's news fragments: [tool.towncrier] directory"
+default: []
+config:
+  - from: [{file: towncrier.toml, toml: tool.towncrier}, {file: pyproject.toml, toml: tool.towncrier}]
+    values:
+      dir: {key: directory, path: repo, nonempty: true}
+    patterns: ["{dir}/**"]

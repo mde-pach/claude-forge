@@ -2,10 +2,12 @@
 //!
 //! At Stop and for `forge check`, in order, stopping after the first failing step:
 //! 1. tests and counts: deleted test files; `no-increase` / `no-decrease` counts against the base;
-//! 2. forbid rules (ast-grep, grep) on the added lines (every line with `--all`);
+//! 2. forbid rules (ast-grep, grep) on every line of the changed files (of every file with
+//!    `--all`);
 //! 3. the `check` stages: format, lint, codegen, typecheck, migration, test.
 //!
-//! Advice never stops the steps after it. After an edit: the edited files are formatted
+//! With `--all` (the whole project's audit) every step runs and nothing is capped. Advice never
+//! stops the steps after it. After an edit: the edited files are formatted
 //! (silently), the lint checks' safe fixes applied, the files linted, and the forbid and advise
 //! rules run on their added lines.
 
@@ -27,7 +29,7 @@ use crate::builtins::{self, CheckRule};
 use crate::change::{Added, ChangeSet, Mode, added_lines};
 use crate::diagnostics::{self, Attribution, Target as DiagTarget};
 use crate::grep::{self, GrepRule};
-use crate::scope::{GlobList, Roles, RuleScope, is_prose};
+use crate::scope::{Excluded, GlobList, PROSE, Roles, RuleScope};
 use crate::shell::{self, Exit, Spec};
 use crate::tools::{self, ToolResolver};
 
@@ -52,33 +54,37 @@ impl ActiveRule {
     }
 }
 
-/// The ty rules the active rules' `tool: ty` targets expect at error, sorted and once each: what
-/// Forge's own runs of ty set where the project does not configure ty (§11.2).
-pub fn ty_rule_levels(rules: &[ActiveRule]) -> Vec<String> {
-    let set: BTreeSet<String> = rules
+/// The active rules' tool targets.
+pub fn tool_targets(rules: &[ActiveRule]) -> impl Iterator<Item = &forge_packs::model::ToolTarget> {
+    rules
         .iter()
         .flat_map(|a| a.rule.enforce.iter())
         .filter_map(|t| match t {
-            Target::Tool(t) if t.tool == forge_packs::model::AuditedTool::Ty => {
-                Some(t.expects.clone())
-            }
+            Target::Tool(t) => Some(t),
             _ => None,
         })
-        .collect();
-    set.into_iter().collect()
 }
 
-/// Forge's own ruff config, from the active rules' `tool: ruff` targets' snippets: what its
-/// runs of ruff use where the project does not configure ruff (§11.2).
-pub fn ruff_overrides(rules: &[ActiveRule]) -> Vec<String> {
-    crate::ruff_config::overrides(rules.iter().flat_map(|a| a.rule.enforce.iter()).filter_map(
-        |t| match t {
-            Target::Tool(t) if t.tool == forge_packs::model::AuditedTool::Ruff => {
-                Some(t.snippet.as_str())
-            }
-            _ => None,
-        },
-    ))
+/// What Forge's own runs of the tools a check runs take where the project does not configure
+/// them (§11.2: their adapters' `own_config`), as the variables `forge_do` reads: the active
+/// rules' settings, for each tool that has some.
+pub fn own_configs(
+    root: &std::path::Path,
+    tools: &[String],
+    rules: &[ActiveRule],
+) -> Vec<(String, String)> {
+    let adapters = crate::adapters::Adapters::of(root);
+    adapters
+        .entries()
+        .into_iter()
+        .filter(|e| e.own_config && tools.contains(&e.tool))
+        .filter_map(|e| adapters.get(&e.tool))
+        .filter_map(|a| {
+            let lines = crate::adapters::own_config_lines(&a, tool_targets(rules));
+            (!lines.is_empty())
+                .then(|| (crate::adapters::own_config_env(&a.tool), lines.join("\n")))
+        })
+        .collect()
 }
 
 /// When the checker runs.
@@ -124,7 +130,13 @@ pub struct Timings {
 pub struct Outcome {
     pub report: Report,
     pub status: Status,
+    /// The exit status: the status's (§10.1), except that advice alone passes a commit
+    /// (`--changed`, the commit-time check): it is shown, and never refuses the commit.
+    pub exit: i32,
     pub timings: Timings,
+    /// The rules whose checks ran (a tool missing, a fact that does not hold: not run), for the
+    /// whole project's audit to say what it covered.
+    pub checked: Vec<String>,
 }
 
 /// What a run may spend and with which executable builtins run.
@@ -135,6 +147,12 @@ pub struct Options {
     pub exe: PathBuf,
     /// The cap on the project's checks (their own time, not Forge's).
     pub budget: Duration,
+    /// `Mode::Changed` is what the commit holds: the staged paths, not every uncommitted one
+    /// (the commit check, whose caller has put the working tree as the index has it).
+    pub staged: bool,
+    /// The whole project's audit (`forge check --all`): every step runs whatever failed before
+    /// it, no check's findings are capped, and advice is reported.
+    pub audit: bool,
 }
 
 impl Options {
@@ -144,6 +162,32 @@ impl Options {
             phase: Phase::Stop,
             exe,
             budget: Duration::from_secs(300),
+            staged: false,
+            audit: false,
+        }
+    }
+
+    /// `forge check --all`, the whole project's audit: as [`Options::stop`], every step run,
+    /// nothing capped, and 30 minutes for the project's checks (a full test suite, a whole
+    /// type check).
+    pub fn audit(exe: PathBuf) -> Options {
+        Options {
+            budget: Duration::from_secs(1800),
+            audit: true,
+            ..Options::stop(exe)
+        }
+    }
+
+    /// How many of a check's findings are listed: `n`, or all of them in an audit.
+    fn cap(&self, n: usize) -> usize {
+        if self.audit { usize::MAX } else { n }
+    }
+
+    /// The commit check (`forge check --changed`): as [`Options::stop`], on the staged paths.
+    pub fn commit(exe: PathBuf) -> Options {
+        Options {
+            staged: true,
+            ..Options::stop(exe)
         }
     }
 
@@ -153,6 +197,8 @@ impl Options {
             phase: Phase::PostEdit,
             exe,
             budget: Duration::from_secs(45),
+            staged: false,
+            audit: false,
         }
     }
 }
@@ -166,12 +212,14 @@ pub struct Checker {
     pub accept: Vec<Accept>,
     pub tools: Arc<dyn ToolResolver>,
     pub types: Option<Arc<dyn TypeOracle>>,
+    /// The facts the rules' `when.facts` name, computed as they run (§6.1).
+    pub facts: Arc<crate::facts::Facts>,
 }
 
 /// A check target of an active rule.
 struct Check<'a> {
     active: &'a ActiveRule,
-    target: &'a CheckTarget,
+    target: std::borrow::Cow<'a, CheckTarget>,
     scope: RuleScope,
     tools: Vec<String>,
     /// The workspace packages it runs in; `None`: the root.
@@ -215,6 +263,8 @@ struct Run<'a> {
     /// The branch's change, for `base: branch` checks: computed on first use; Err: why there is
     /// none (the run's own change is used).
     branch: Option<Result<ChangeSet, String>>,
+    /// The rules whose checks ran.
+    checked: BTreeSet<String>,
 }
 
 /// What a check reads of the run, and where it leaves its notes and its tools' time: shared by the
@@ -227,6 +277,11 @@ struct Ctx<'a> {
     branch: Option<&'a Result<ChangeSet, String>>,
     notes: std::sync::Mutex<Vec<Note>>,
     took: std::sync::Mutex<Duration>,
+    /// The rules whose checks ran.
+    ran: std::sync::Mutex<BTreeSet<String>>,
+    /// In a commit and in CI: a check that may write its files runs alone, and puts them back
+    /// before another check reads the tree.
+    tree: std::sync::RwLock<()>,
 }
 
 impl<'a> Ctx<'a> {
@@ -239,7 +294,16 @@ impl<'a> Ctx<'a> {
             branch: run.branch.as_ref(),
             notes: std::sync::Mutex::new(Vec::new()),
             took: std::sync::Mutex::new(Duration::ZERO),
+            ran: std::sync::Mutex::new(BTreeSet::new()),
+            tree: std::sync::RwLock::new(()),
         }
+    }
+
+    fn ran(&self, id: &str) {
+        self.ran
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(id.to_string());
     }
 
     fn note(&self, n: Note) {
@@ -257,27 +321,28 @@ impl<'a> Ctx<'a> {
         *self.took.lock().unwrap_or_else(|e| e.into_inner()) += d;
     }
 
-    /// Its notes and time, for the run.
-    fn finish(self) -> (Vec<Note>, Duration) {
+    /// Its notes, time and the rules whose checks ran, for the run.
+    fn finish(self) -> (Vec<Note>, Duration, BTreeSet<String>) {
         (
             self.notes.into_inner().unwrap_or_else(|e| e.into_inner()),
             self.took.into_inner().unwrap_or_else(|e| e.into_inner()),
+            self.ran.into_inner().unwrap_or_else(|e| e.into_inner()),
         )
     }
 }
 
-const DELETED_TESTS: &[&str] = &[
-    "test_*.py",
-    "*/test_*.py",
-    "*_test.py",
-    "*/conftest.py",
-    "conftest.py",
-    "tests/*",
-    "*.test.*",
-    "*.spec.*",
-    "*/__tests__/*",
-    "e2e/*",
-];
+/// The file role whose files' deletion fails the check (`forge/deleted-test`).
+pub const TEST_FILES: &str = "test-files";
+
+/// The finding of a file a check's command rewrote in a commit or in CI (§10.3).
+fn rewritten_message(fix: Option<&str>) -> String {
+    match fix {
+        Some(cmd) => format!(
+            "This file is not as its formatter or fixer writes it: run `{cmd}`, then add it and commit again."
+        ),
+        None => "This file is not as its formatter or fixer writes it: run them on it, then add it and commit again.".to_string(),
+    }
+}
 
 fn stage_header(stage: Stage) -> &'static str {
     match stage {
@@ -295,15 +360,26 @@ fn note(kind: NoteKind, rule: &str, text: impl Into<String>) -> Note {
 }
 
 impl Checker {
+    /// The forms of the lines the repository's adapters' tools print (§16.5 `diagnostics`).
+    fn formats(&self) -> Arc<diagnostics::Formats> {
+        diagnostics::Formats::of(&self.root)
+    }
+
     pub fn new(root: PathBuf, rules: Vec<ActiveRule>) -> Checker {
         Checker {
-            root,
             rules,
             roles: Roles::defaults(),
             accept: Vec::new(),
             tools: Arc::new(tools::LocalTools::default()),
             types: None,
+            facts: Arc::new(crate::facts::Facts::new(&root)),
+            root,
         }
+    }
+
+    /// Whether the rule's `when.facts` leave it out here (§6.1).
+    fn gated(&self, a: &ActiveRule) -> Option<crate::facts::Unmet> {
+        self.facts.unmet(&a.rule, a.dirs.as_deref())
     }
 
     fn checks(&self) -> Vec<Check<'_>> {
@@ -314,10 +390,19 @@ impl Checker {
     fn checks_where(&self, keep: impl Fn(&CheckTarget) -> bool) -> Vec<Check<'_>> {
         let mut out = Vec::new();
         for a in &self.rules {
+            // a rule's keys targets run as one check, and its file targets as another, each at
+            // the first one's index (§10.5)
+            let synth = forge_packs::model::synthesized_checks(&a.rule);
             for (i, t) in a.rule.enforce.iter().enumerate() {
-                if let Target::Check(c) = t
-                    && keep(c)
-                {
+                let c: std::borrow::Cow<'_, CheckTarget> = match t {
+                    Target::Check(c) => std::borrow::Cow::Borrowed(c),
+                    t if t.synthesized() => match forge_packs::model::synthesized_at(&synth, i) {
+                        Some(c) => std::borrow::Cow::Owned(c.clone()),
+                        None => continue,
+                    },
+                    _ => continue,
+                };
+                if keep(&c) {
                     let run_dirs = a.check_dirs.get(&i).cloned().unwrap_or(a.dirs.clone());
                     let scope_dirs = run_dirs.clone().or(a.dirs.clone());
                     let scope = RuleScope::new(
@@ -326,11 +411,12 @@ impl Checker {
                         scope_dirs.as_deref(),
                         c.config_files.as_deref(),
                     );
+                    let tools = tools::check_tools(&self.root, &c.commands().collect::<Vec<_>>());
                     out.push(Check {
                         active: a,
                         target: c,
                         scope,
-                        tools: tools::check_tools(&c.commands().collect::<Vec<_>>()),
+                        tools,
                         run_dirs,
                         scope_dirs,
                     });
@@ -353,7 +439,7 @@ impl Checker {
             .iter()
             .filter(|a| {
                 astgrep::target_of(&a.rule).is_some()
-                    && astgrep::language(a.rule.scope.language)
+                    && astgrep::language(&a.rule.scope.language)
                         .is_some_and(|l| langs.contains(lang_key(l)))
             })
             .collect();
@@ -369,7 +455,7 @@ impl Checker {
                     s.spawn(move || {
                         part.iter()
                             .map(|a| {
-                                let lang = astgrep::language(a.rule.scope.language)?;
+                                let lang = astgrep::language(&a.rule.scope.language)?;
                                 if let Some(files) = only {
                                     let scope = RuleScope::new(
                                         &a.rule,
@@ -385,6 +471,9 @@ impl Checker {
                                     }
                                 }
                                 let t = astgrep::target_of(&a.rule)?;
+                                if self.gated(a).is_some() {
+                                    return None;
+                                }
                                 Some(
                                     astgrep::compile(&a.rule, t, &self.roles, a.dirs.as_deref())
                                         .map_err(|e| (a.rule.id.clone(), e)),
@@ -419,7 +508,10 @@ impl Checker {
             let Some(t) = grep::target_of(&a.rule) else {
                 continue;
             };
-            match grep::compile(&a.rule, t, &self.roles, a.dirs.as_deref()) {
+            if self.gated(a).is_some() {
+                continue;
+            }
+            match grep::compile(&a.rule, t, &self.roles, a.dirs.as_deref(), Some(&self.root)) {
                 Ok(g) => out.push(g),
                 Err(e) => notes.push(note(
                     NoteKind::ForgeFailure,
@@ -434,7 +526,12 @@ impl Checker {
     /// Computes the change for `mode` and checks it.
     pub fn check(&self, mode: Mode, opts: &Options) -> Result<Outcome, crate::change::ChangeError> {
         let started = Instant::now();
-        let mut change = ChangeSet::compute(&self.root, mode)?;
+        let excluded = Excluded::of(&self.roles);
+        let mut change = if opts.staged {
+            ChangeSet::compute_staged(&self.root, mode, &excluded)?
+        } else {
+            ChangeSet::compute_excluding(&self.root, mode, &excluded)?
+        };
         let mut o = self.check_change(&mut change, opts);
         o.timings.forge = started.elapsed().saturating_sub(o.timings.tools);
         Ok(o)
@@ -449,7 +546,12 @@ impl Checker {
         opts: &Options,
     ) -> Result<Outcome, crate::change::ChangeError> {
         let started = Instant::now();
-        let mut change = ChangeSet::for_files(&self.root, files, snapshot)?;
+        let mut change = ChangeSet::for_files_excluding(
+            &self.root,
+            files,
+            snapshot,
+            &Excluded::of(&self.roles),
+        )?;
         let mut o = self.check_change(&mut change, opts);
         o.timings.forge = started.elapsed().saturating_sub(o.timings.tools);
         Ok(o)
@@ -472,6 +574,7 @@ impl Checker {
             report: Report::default(),
             advice: Vec::new(),
             branch: None,
+            checked: BTreeSet::new(),
         };
         // shared files the builtins read
         let roles: BTreeMap<String, Vec<String>> = self.roles.map().clone();
@@ -486,7 +589,15 @@ impl Checker {
                 a.rule
                     .enforce
                     .iter()
-                    .filter(|t| matches!(t, Target::Check(_)))
+                    .enumerate()
+                    .filter(|(i, t)| {
+                        matches!(t, Target::Check(_))
+                            || forge_packs::model::synthesized_at(
+                                &forge_packs::model::synthesized_checks(&a.rule),
+                                *i,
+                            )
+                            .is_some()
+                    })
                     .map(|_| a.rule.id.as_str())
             })
             .collect();
@@ -517,31 +628,55 @@ impl Checker {
             status
         };
         dedupe_notes(&mut report.notes);
+        let exit =
+            if status == Status::AdviceOnly && (run.change.mode == Mode::Changed || opts.audit) {
+                0
+            } else {
+                status.exit_code()
+            };
         Outcome {
             report,
             status,
+            exit,
             timings: Timings {
                 forge: Duration::ZERO,
                 tools: run.tool_time,
             },
+            checked: std::mem::take(&mut run.checked).into_iter().collect(),
         }
     }
 
     fn stop_steps(&self, run: &mut Run<'_>) -> Status {
         self.format_added_lines(run);
         self.write_change_files(run);
+        // an audit runs every step: it reports all there is, not the first failure
+        let every = run.opts.audit;
         let mut failed = false;
         failed |= self.step_counts(run);
-        if !failed {
+        if !failed || every {
             failed |= self.step_forbid(run, false);
         }
-        if !failed {
+        if !failed || every {
             for stage in Stage::ALL {
                 if self.run_stage(run, *stage) {
                     failed = true;
-                    break;
+                    if !every {
+                        break;
+                    }
                 }
             }
+        }
+        if every {
+            self.not_applicable(run);
+            // a rule that only judges a change did not check the project: not counted as run
+            let inapplicable: Vec<String> = run
+                .report
+                .notes
+                .iter()
+                .filter(|n| n.kind == NoteKind::NotApplicable)
+                .filter_map(|n| n.rule.clone())
+                .collect();
+            run.checked.retain(|r| !inapplicable.contains(r));
         }
         if failed {
             Status::Fail
@@ -549,6 +684,38 @@ impl Checker {
             Status::AdviceOnly
         } else {
             Status::Pass
+        }
+    }
+
+    /// An audit's note for each rule that only holds what a change does: every check it has
+    /// compares with a base (a ratchet, a `no-decrease` count, a pair or an immutable file) or
+    /// gives advice in the agent's turn only, so the whole project tells it nothing.
+    fn not_applicable(&self, run: &mut Run<'_>) {
+        for a in &self.rules {
+            let mut checks = 0;
+            let mut relative = 0;
+            for t in &a.rule.enforce {
+                let r = match t {
+                    Target::AstGrep(x) => Some(x.mode == RuleMode::NoDecrease),
+                    Target::Grep(x) => Some(x.mode == RuleMode::NoDecrease),
+                    Target::Keys(k) => Some(k.advise || k.assert.iter().all(|x| x.op.compares())),
+                    Target::Check(c) => Some(c.commands().all(|cmd| cmd.contains("forge_advise"))),
+                    Target::Pair(_) | Target::Immutable(_) => Some(true),
+                    Target::Forbidden(_) | Target::Related(_) => Some(false),
+                    _ => None,
+                };
+                if let Some(r) = r {
+                    checks += 1;
+                    relative += usize::from(r);
+                }
+            }
+            if checks > 0 && relative == checks {
+                run.report.notes.push(note(
+                    NoteKind::NotApplicable,
+                    &a.rule.id,
+                    "not applicable to the whole project: it holds what a change does, against what was there before",
+                ));
+            }
         }
     }
 
@@ -605,7 +772,7 @@ impl Checker {
             }
             let cmd = c.target.fix_run.clone().unwrap_or_default();
             let (exit, out) = self.exec_run(run, c, &cmd, &files);
-            for (f, code) in ruff_fixes(&out) {
+            for (f, code) in self.formats().fixed(&out) {
                 fixed_codes.entry(f).or_default().insert(code);
             }
             if c.target.fix_lints == Some(true) {
@@ -695,21 +862,21 @@ impl Checker {
             }
             let target = DiagTarget::of(run.change);
             let (what, lines) = if diagnostics::attributed(stage, false) {
-                diagnostics::attribute(&out, &self.root, &target, warn)
+                diagnostics::attribute(&out, &self.root, &target, warn, &self.formats())
             } else {
                 (Attribution::None, Vec::new())
             };
             match what {
                 Attribution::Other | Attribution::Warnings | Attribution::Forge => {}
                 Attribution::Changed => run.report.findings.extend(cap(
-                    diagnostics::findings_of(&lines.join("\n"), &id, &self.root),
+                    diagnostics::findings_of(&lines.join("\n"), &id, &self.root, &self.formats()),
                     15,
-                    &id,
+                    |x| self.accepted(x),
                 )),
                 Attribution::None => run
                     .report
                     .findings
-                    .extend(self.failure_findings(&id, stage, &out, 15)),
+                    .extend(self.failure_findings(&id, stage, &out, 15, 15)),
             }
         }
         // forbid and advise rules on the edited files
@@ -752,14 +919,8 @@ impl Checker {
     fn step_counts(&self, run: &mut Run<'_>) -> bool {
         let change = &*run.change;
         let mut failed = false;
-        let tests = GlobList::new(
-            &DELETED_TESTS
-                .iter()
-                .map(|s| s.to_string())
-                .collect::<Vec<_>>(),
-        );
         for f in &change.deleted {
-            if tests.any(f) {
+            if self.roles.matches(TEST_FILES, f) {
                 run.report.findings.push(
                     Finding::error("forge/deleted-test", "This test file was deleted: restore it (removing tests is the user's decision: ask them).").at(f.clone(), None),
                 );
@@ -787,6 +948,8 @@ impl Checker {
             .into_iter()
             .filter(|c| counted(c.mode()))
             .collect();
+        let prose = self.prose();
+        let is_prose = |f: &str| prose.any(f);
         let greps: Vec<GrepRule> = self
             .grep_rules(&mut notes)
             .into_iter()
@@ -804,12 +967,16 @@ impl Checker {
             }
             for g in &greps {
                 for f in files {
-                    if !g.scope.matches(f) || is_prose(f) {
+                    if !g.scope.matches(f) || is_prose(f) && !g.target.prose {
                         continue;
                     }
                     let Ok(text) = std::fs::read(dir.join(f)) else {
                         continue;
                     };
+                    // a binary file (an image, an executable) holds no line a rule reads
+                    if text.contains(&0) {
+                        continue;
+                    }
                     let n = g.count(&String::from_utf8_lossy(&text));
                     out.insert((g.rule.id.clone(), f.clone()), n);
                 }
@@ -867,27 +1034,49 @@ impl Checker {
 
     // ---------------------------------------------------------------- step 2: forbid
 
-    /// Forbid rules (and, after an edit, advise rules) on the changed files.
+    /// Forbid rules (and, after an edit, advise rules) on the changed files. An audit also lists
+    /// the advise rules' matches and each match of a `no-increase` rule, as advice: what there
+    /// is to improve.
     fn step_forbid(&self, run: &mut Run<'_>, edit: bool) -> bool {
+        let audit = run.opts.audit;
         let change = &*run.change;
         let scope: Vec<String> = change.scope_files().to_vec();
         if scope.is_empty() {
             return false;
         }
         let mut notes = Vec::new();
-        let wanted = |m: RuleMode| m == RuleMode::Forbid || (edit && m == RuleMode::Advise);
+        let mut ran: BTreeSet<String> = BTreeSet::new();
+        let wanted = |m: RuleMode| {
+            m == RuleMode::Forbid
+                || ((edit || audit) && m == RuleMode::Advise)
+                || (audit && m == RuleMode::NoIncrease)
+        };
         let mut findings = Vec::new();
+        let prose = self.prose();
+        let is_prose = |f: &str| prose.any(f);
         for g in self
             .grep_rules(&mut notes)
             .into_iter()
             .filter(|g| wanted(g.target.mode))
         {
-            for f in scope.iter().filter(|f| g.scope.matches(f) && !is_prose(f)) {
+            ran.insert(g.rule.id.clone());
+            for f in scope
+                .iter()
+                .filter(|f| g.scope.matches(f) && (g.target.prose || !is_prose(f)))
+            {
                 let Ok(text) = std::fs::read(self.root.join(f)) else {
                     continue;
                 };
-                for n in g.matching_lines(&String::from_utf8_lossy(&text)) {
-                    findings.push(rule_finding(&g.rule, g.target.mode, f, n));
+                // a binary file (an image, an executable) holds no line a rule reads
+                if text.contains(&0) {
+                    continue;
+                }
+                for (n, says) in g.findings(&String::from_utf8_lossy(&text)) {
+                    let mut finding = rule_finding(&g.rule, g.target.mode, f, n);
+                    if let Some(says) = says {
+                        finding.message = says;
+                    }
+                    findings.push(finding);
                 }
             }
         }
@@ -901,6 +1090,11 @@ impl Checker {
             .into_iter()
             .filter(|c| wanted(c.mode()))
             .collect();
+        ran.extend(
+            ast.iter()
+                .filter(|c| !c.typed() || self.types.is_some())
+                .map(|c| c.id().to_string()),
+        );
         let refs: Vec<&Compiled> = ast.iter().collect();
         let matches: Vec<AstMatch> = astgrep::scan_files(&refs, &self.root, &scope)
             .into_iter()
@@ -938,6 +1132,7 @@ impl Checker {
             }
         }
         run.report.notes.extend(notes);
+        run.checked.extend(ran);
         findings.retain(|f| !self.accepted(f));
         let failed = findings.iter().any(|f| f.severity == Severity::Error);
         for f in findings {
@@ -985,9 +1180,10 @@ impl Checker {
                 });
             }
         });
-        let (notes, took) = cx.finish();
+        let (notes, took, ran) = cx.finish();
         run.report.notes.extend(notes);
         run.tool_time += took;
+        run.checked.extend(ran);
         let mut failed = false;
         for (c, slot) in checks.iter().zip(slots) {
             let Some((result, elapsed)) = slot.into_inner().unwrap_or_else(|e| e.into_inner())
@@ -1075,7 +1271,7 @@ impl Checker {
             return false;
         }
         if run.branch.is_none() {
-            let b = ChangeSet::branch(&self.root);
+            let b = ChangeSet::branch_excluding(&self.root, &Excluded::of(&self.roles));
             if let Ok(b) = &b {
                 let mut files: BTreeSet<&str> = b.changed.iter().map(String::as_str).collect();
                 files.extend(run.change.changed.iter().map(String::as_str));
@@ -1136,7 +1332,124 @@ impl Checker {
         }
     }
 
+    /// One check's result; in a commit and in CI (`--changed`, `--since`), each file its
+    /// command rewrote (a formatter, a fixer) is put back as it was and is a finding of its
+    /// own: there Forge writes nothing to the tree (§10.3).
     fn check_attributed(&self, run: &Ctx<'_>, c: &Check<'_>) -> CheckResult {
+        let mut rewritten = Vec::new();
+        let result = self.check_ran(run, c, &mut rewritten);
+        if rewritten.is_empty() {
+            return result;
+        }
+        let fix = self.fix_command(c, &rewritten);
+        let mut found: Vec<Finding> = rewritten
+            .iter()
+            .map(|f| Finding::error(c.id(), rewritten_message(fix.as_deref())).at(f.clone(), None))
+            .collect();
+        match result {
+            CheckResult::Pass => {}
+            CheckResult::Fail(f) | CheckResult::Advice(f) => {
+                found.extend(f.into_iter().filter(|x| {
+                    x.path.as_ref().is_none_or(|p| !rewritten.contains(p)) || x.line.is_some()
+                }));
+            }
+        }
+        CheckResult::Fail(cap(found, run.opts.cap(15), |x| self.accepted(x)))
+    }
+
+    /// The command a person runs to write what a check's `changed_run` would have written to
+    /// `files`: its tool's operation as its adapter resolves it here (`forge_do <tool> <op>
+    /// {files}`), the tool's path shortened; in a check run per directory (a workspace's
+    /// packages), `(cd <dir> && …)` for each directory the files are in. None for another form
+    /// of command.
+    fn fix_command(&self, c: &Check<'_>, files: &[String]) -> Option<String> {
+        let cmd = c.target.changed_run.as_deref()?;
+        let words: Vec<&str> = cmd.split_whitespace().collect();
+        let [do_, tool, op, placeholder] = words.as_slice() else {
+            return None;
+        };
+        if *do_ != "forge_do" || *placeholder != "{files}" {
+            return None;
+        }
+        let Some(dirs) = c.run_dirs.as_deref() else {
+            return self.fix_in(c, tool, op, None, files);
+        };
+        // each file in the deepest of the directories that holds it
+        let mut by_dir: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+        for f in files {
+            let d = dirs
+                .iter()
+                .filter(|d| f.starts_with(&format!("{d}/")))
+                .max_by_key(|d| d.len())?;
+            by_dir
+                .entry(d)
+                .or_default()
+                .push(f[d.len() + 1..].to_string());
+        }
+        let cmds: Option<Vec<String>> = by_dir
+            .iter()
+            .map(|(d, fs)| {
+                self.fix_in(c, tool, op, Some(d), fs)
+                    .map(|cmd| format!("(cd {d} && {cmd})"))
+            })
+            .collect();
+        Some(cmds?.join(" && "))
+    }
+
+    /// [`Self::fix_command`] in one directory (None: the root), `files` relative to it.
+    fn fix_in(
+        &self,
+        c: &Check<'_>,
+        tool: &str,
+        op: &str,
+        dir: Option<&str>,
+        files: &[String],
+    ) -> Option<String> {
+        let cwd = dir.map_or_else(|| self.root.clone(), |d| self.root.join(d));
+        let ctx = crate::adapters::DoCtx {
+            root: &self.root,
+            cwd: &cwd,
+            rule: c.id(),
+            tools: self.tools.as_ref(),
+            stdin: None,
+        };
+        let r = crate::adapters::resolve(tool, op, files, &ctx).ok()?;
+        // from the directory, the root is this many levels up
+        let up = dir.map_or(0, |d| d.split('/').count());
+        let words: Vec<String> = r
+            .argv()
+            .iter()
+            .map(|w| {
+                let p = Path::new(w);
+                if !p.is_absolute() {
+                    return w.clone();
+                }
+                if let Ok(rel) = p.strip_prefix(&cwd) {
+                    return rel.display().to_string();
+                }
+                match p.strip_prefix(&self.root) {
+                    Ok(rel) => format!("{}{}", "../".repeat(up), rel.display()),
+                    // a tool outside the project (PATH, Forge's own): its name
+                    Err(_) => p
+                        .file_name()
+                        .map(|n| n.to_string_lossy().into_owned())
+                        .unwrap_or_else(|| w.clone()),
+                }
+            })
+            .map(|w| {
+                if w.chars()
+                    .all(|ch| ch.is_ascii_alphanumeric() || "-_./=:@+,".contains(ch))
+                {
+                    w
+                } else {
+                    format!("'{}'", w.replace('\'', "'\\''"))
+                }
+            })
+            .collect();
+        Some(words.join(" "))
+    }
+
+    fn check_ran(&self, run: &Ctx<'_>, c: &Check<'_>, rewritten: &mut Vec<String>) -> CheckResult {
         let change = run.change;
         let all = change.mode == Mode::All;
         let mode = change.mode.clone();
@@ -1172,14 +1485,13 @@ impl Checker {
             ));
             return CheckResult::Pass;
         }
-        if c.target.requires_local_db == Some(true) && !builtins::is_local_db(&self.root) {
-            run.note(note(
-                NoteKind::Environment,
-                c.id(),
-                "skipped: no local database",
-            ));
+        if self.gated(c.active).is_some() {
+            if let Some(n) = c.active.rule.when.as_ref().and_then(|w| w.note.as_ref()) {
+                run.note(note(NoteKind::Environment, c.id(), format!("skipped: {n}")));
+            }
             return CheckResult::Pass;
         }
+        run.ran(c.id());
         let mut cmd = c.target.run.clone();
         let mut whole = true;
         if matches!(mode, Mode::Changed | Mode::Since(_) | Mode::Turn(_))
@@ -1190,7 +1502,35 @@ impl Checker {
             whole = false;
         }
         let uses_files = !whole && cmd.contains("{files}");
+        // in a commit and in CI nothing is written: the files as they were, to put back; a
+        // command given files runs alone, so what changed them is its own doing
+        let keep = matches!(mode, Mode::Changed | Mode::Since(_));
+        let _alone =
+            (keep && uses_files).then(|| run.tree.write().unwrap_or_else(|e| e.into_inner()));
+        let _shared =
+            (keep && !uses_files).then(|| run.tree.read().unwrap_or_else(|e| e.into_inner()));
+        let kept: Vec<(String, Vec<u8>)> = if keep && uses_files {
+            files
+                .iter()
+                .filter_map(|f| {
+                    std::fs::read(self.root.join(f))
+                        .ok()
+                        .map(|b| (f.clone(), b))
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
         let (exit, out) = self.exec(run, c, &cmd, &files, uses_files, None);
+        for (f, before) in kept {
+            let path = self.root.join(&f);
+            if std::fs::read(&path).ok().as_ref() != Some(&before) {
+                let _ = std::fs::write(&path, &before);
+                rewritten.push(f);
+            }
+        }
+        drop(_alone);
+        drop(_shared);
         match exit {
             Exit::Status(0) => return CheckResult::Pass,
             Exit::Budget(s) => {
@@ -1202,7 +1542,7 @@ impl Checker {
                     c.id(),
                     format!(
                         "timed out after {s}s and was stopped (a hung test, or a service that never answers?); its output until then:\n{}",
-                        diagnostics::excerpt(&out, 15)
+                        diagnostics::excerpt(&out, 15, &self.formats())
                     ),
                 );
                 f.message = f.message.trim_end().to_string();
@@ -1221,12 +1561,19 @@ impl Checker {
         // a declared dependency the environment lacks is the environment's state, not the
         // change's: the person is told, and only what remains can fail (§10.4)
         let out = if c.target.stage == Stage::Typecheck {
-            let (kept, missing) = crate::pydeps::Declared::of(&self.root).split(&out);
+            let (kept, missing) = crate::missing::split(
+                &self.root,
+                &out,
+                &forge_packs::diagnostics::of(&crate::adapters::Adapters::of(&self.root)),
+            );
             if missing.is_empty() {
                 out
             } else {
-                run.note(crate::pydeps::missing_note(&missing, c.id()));
-                if !kept.lines().any(diagnostics::is_error_diagnostic) {
+                run.note(crate::missing::missing_note(&missing, c.id()));
+                if !kept
+                    .lines()
+                    .any(|l| diagnostics::is_error_diagnostic(l, &self.formats()))
+                {
                     return CheckResult::Pass;
                 }
                 kept
@@ -1238,15 +1585,16 @@ impl Checker {
         // they are
         if run.files.path(&attributed_name(c.id())).exists() {
             return CheckResult::Fail(cap(
-                diagnostics::findings_of(&out, c.id(), &self.root),
-                15,
-                c.id(),
+                diagnostics::findings_of(&out, c.id(), &self.root, &self.formats()),
+                run.opts.cap(15),
+                |x| self.accepted(x),
             ));
         }
         let warn = c.target.fail_on_warnings == Some(true);
         if diagnostics::attributed(c.target.stage, whole) {
             let target = DiagTarget::of(run.change);
-            let (what, lines) = diagnostics::attribute(&out, &self.root, &target, warn);
+            let (what, lines) =
+                diagnostics::attribute(&out, &self.root, &target, warn, &self.formats());
             if what == Attribution::Forge {
                 run.note(note(
                     NoteKind::Setup,
@@ -1275,9 +1623,14 @@ impl Checker {
                     // every finding in a file the change touched, old or new
                     Attribution::Changed => {
                         return CheckResult::Fail(cap(
-                            diagnostics::findings_of(&lines.join("\n"), c.id(), &self.root),
-                            15,
-                            c.id(),
+                            diagnostics::findings_of(
+                                &lines.join("\n"),
+                                c.id(),
+                                &self.root,
+                                &self.formats(),
+                            ),
+                            run.opts.cap(15),
+                            |x| self.accepted(x),
                         ));
                     }
                     _ => {}
@@ -1291,7 +1644,7 @@ impl Checker {
         } else {
             15
         };
-        CheckResult::Fail(self.failure_findings(c.id(), c.target.stage, &out, n))
+        CheckResult::Fail(self.failure_findings(c.id(), c.target.stage, &out, n, run.opts.cap(n)))
     }
 
     /// A failure whose findings are all in files the change did not touch (§10.4): the check run
@@ -1320,13 +1673,22 @@ impl Checker {
             return CheckResult::Pass;
         }
         let base_name = run.change.base_name();
-        let why = match crate::base_tree::build(run.change) {
+        let why = match crate::base_tree::build(
+            run.change,
+            self.roles.patterns(crate::base_tree::TOOL_CACHES),
+        ) {
             Err(w) => w,
             Ok(tree) => {
                 let (exit, base_out) = self.exec(run, c, cmd, files, uses_files, Some(&tree));
                 match exit {
                     Exit::Status(0) => {
-                        return CheckResult::Fail(self.failure_findings(c.id(), stage, now, n));
+                        return CheckResult::Fail(self.failure_findings(
+                            c.id(),
+                            stage,
+                            now,
+                            n,
+                            run.opts.cap(n),
+                        ));
                     }
                     Exit::Status(_) => {
                         let tree_path = tree.path().display().to_string();
@@ -1369,6 +1731,7 @@ impl Checker {
                             stage,
                             &new.join("\n"),
                             n,
+                            run.opts.cap(n),
                         ));
                     }
                     Exit::TimedOut(s) | Exit::Budget(s) => {
@@ -1383,18 +1746,42 @@ impl Checker {
             c.id(),
             format!("could not be compared with {base_name}: {why}; all of it counts"),
         ));
-        CheckResult::Fail(self.failure_findings(c.id(), stage, now, n))
+        CheckResult::Fail(self.failure_findings(c.id(), stage, now, n, run.opts.cap(n)))
     }
 
     /// An unattributed failure: its output as findings when it names locations, else the stage's
     /// header and an excerpt.
-    fn failure_findings(&self, id: &str, stage: Stage, out: &str, n: usize) -> Vec<Finding> {
-        let text = diagnostics::excerpt(out, n);
+    /// `n`: the lines of an excerpt; `limit`: the findings listed.
+    fn failure_findings(
+        &self,
+        id: &str,
+        stage: Stage,
+        out: &str,
+        n: usize,
+        limit: usize,
+    ) -> Vec<Finding> {
+        // a launcher's or a tool's lines about the whole run (`error: "playwright" exited with
+        // code 1`) say nothing the failure does not
+        let out = &self.formats().without_totals(out);
+        // a diagnostics run (lint, typecheck, format): each line naming a file is a finding,
+        // wherever it is in the output and whatever comes before it (a summary)
+        if matches!(stage, Stage::Lint | Stage::Typecheck | Stage::Format) {
+            let f = self.formats();
+            let from: Vec<&str> = out.lines().skip_while(|l| !f.names_a_file(l)).collect();
+            if !from.is_empty() {
+                return cap(
+                    diagnostics::findings_of(&from.join("\n"), id, &self.root, &f),
+                    limit,
+                    |_| false,
+                );
+            }
+        }
+        let text = diagnostics::excerpt(out, n, &self.formats());
         let first = text.lines().find(|l| !l.trim().is_empty()).unwrap_or("");
-        if diagnostics::parse_location(first).is_some()
+        if diagnostics::parse_location(first, &self.formats()).is_some()
             || text.lines().filter(|l| !l.trim().is_empty()).count() <= 3 && !text.trim().is_empty()
         {
-            return diagnostics::findings_of(&text, id, &self.root);
+            return diagnostics::findings_of(&text, id, &self.root, &self.formats());
         }
         let body = if text.trim().is_empty() {
             "(it printed nothing)".to_string()
@@ -1431,7 +1818,12 @@ impl Checker {
         uses_files: bool,
         out: &str,
     ) -> CheckResult {
-        let now = diagnostics::diag_keys(out, &self.root, &DiagTarget::of(run.change));
+        let now = diagnostics::diag_keys(
+            out,
+            &self.root,
+            &DiagTarget::of(run.change),
+            &self.formats(),
+        );
         let changed: Vec<String> = now
             .iter()
             .filter(|k| k.in_changed)
@@ -1439,11 +1831,14 @@ impl Checker {
             .collect();
         // nothing elsewhere to tell apart: no base run
         if now.iter().all(|k| k.in_changed) || run.opts.phase == Phase::PostEdit {
-            return self.typecheck_result(c, changed);
+            return self.typecheck_result(c, changed, run.opts.cap(15));
         }
         let base_name = run.change.base_name();
         let why;
-        match crate::base_tree::build(run.change) {
+        match crate::base_tree::build(
+            run.change,
+            self.roles.patterns(crate::base_tree::TOOL_CACHES),
+        ) {
             Err(w) => why = w,
             Ok(tree) => {
                 let (exit, base_out) = self.exec(run, c, cmd, files, uses_files, Some(&tree));
@@ -1451,21 +1846,31 @@ impl Checker {
                 match exit {
                     Exit::Status(0) => {
                         let (new, _) = diagnostics::compare_with_base(&now, &[]);
-                        return self.typecheck_result(c, new);
+                        return self.typecheck_result(c, new, run.opts.cap(15));
                     }
                     Exit::TimedOut(s) | Exit::Budget(s) => {
                         why = format!("the run there was stopped after {s}s")
                     }
                     Exit::Failed(e) => why = e,
                     Exit::Status(_) => {
-                        let (what, _) =
-                            diagnostics::attribute(&base_out, tree.path(), &target, false);
+                        let (what, _) = diagnostics::attribute(
+                            &base_out,
+                            tree.path(),
+                            &target,
+                            false,
+                            &self.formats(),
+                        );
                         if what == Attribution::None {
                             why = "the run there failed naming no file".into();
                         } else {
-                            let base = diagnostics::diag_keys(&base_out, tree.path(), &target);
+                            let base = diagnostics::diag_keys(
+                                &base_out,
+                                tree.path(),
+                                &target,
+                                &self.formats(),
+                            );
                             let (new, _) = diagnostics::compare_with_base(&now, &base);
-                            return self.typecheck_result(c, new);
+                            return self.typecheck_result(c, new, run.opts.cap(15));
                         }
                     }
                 }
@@ -1476,17 +1881,17 @@ impl Checker {
             c.id(),
             format!("its errors in other files could not be compared with {base_name}: {why}; only those in the changed files count"),
         ));
-        self.typecheck_result(c, changed)
+        self.typecheck_result(c, changed, run.opts.cap(15))
     }
 
-    fn typecheck_result(&self, c: &Check<'_>, lines: Vec<String>) -> CheckResult {
+    fn typecheck_result(&self, c: &Check<'_>, lines: Vec<String>, limit: usize) -> CheckResult {
         if lines.is_empty() {
             return CheckResult::Pass;
         }
         CheckResult::Fail(cap(
-            diagnostics::findings_of(&lines.join("\n"), c.id(), &self.root),
-            15,
-            c.id(),
+            diagnostics::findings_of(&lines.join("\n"), c.id(), &self.root, &self.formats()),
+            limit,
+            |x| self.accepted(x),
         ))
     }
 
@@ -1507,7 +1912,7 @@ impl Checker {
         // a function body, as check.sh rendered each command (`return` works in it)
         let script = format!(
             "{}\nforge_check_cmd() {{\n{}\n}}\nforge_check_cmd",
-            shell::preamble(c.id(), &c.tools),
+            shell::preamble(c.id(), &c.tools, &crate::adapters::Adapters::of(&self.root),),
             shell::fill(cmd)
         );
         let mut env = self.env_for(run, c);
@@ -1515,17 +1920,9 @@ impl Checker {
         if tree.is_some() {
             env.insert(ENV_ROOT.into(), root.as_os_str().to_owned());
         }
-        if let Some(t) = tree
-            && !t.pythonpath.is_empty()
-        {
-            let mut pp: Vec<PathBuf> = t.pythonpath.clone();
-            if let Some(old) = std::env::var_os("PYTHONPATH") {
-                pp.extend(std::env::split_paths(&old));
-            }
-            env.insert(
-                "PYTHONPATH".into(),
-                std::env::join_paths(pp).unwrap_or_default(),
-            );
+        // the environments' variables there (`PYTHONPATH`, §10.6)
+        for (k, v) in tree.iter().flat_map(|t| &t.env) {
+            env.insert(k.into(), v.clone());
         }
         let timeout = c.target.timeout.map(|s| Duration::from_secs(s as u64));
         let dirs: Vec<Option<&String>> = match c.run_dirs.as_deref() {
@@ -1563,7 +1960,7 @@ impl Checker {
             });
             run.add_time(r.took);
             let text = match d {
-                Some(d) => diagnostics::prefix_paths(&r.output, d),
+                Some(d) => diagnostics::prefix_paths(&r.output, d, &self.formats()),
                 None => r.output,
             };
             output.push_str(&text);
@@ -1599,7 +1996,8 @@ impl Checker {
         if !out.is_empty() {
             out.push('\n');
         }
-        (status, out)
+        // a diagnostic whose message is below its line, as one line (§16.5 `messages`)
+        (status, self.formats().fold(&out))
     }
 
     /// [`Self::exec`] for a step that holds the run itself: its notes and time merged back.
@@ -1612,9 +2010,10 @@ impl Checker {
     ) -> (Exit, String) {
         let cx = Ctx::of(run);
         let r = self.exec(&cx, c, cmd, files, true, None);
-        let (notes, took) = cx.finish();
+        let (notes, took, ran) = cx.finish();
         run.report.notes.extend(notes);
         run.tool_time += took;
+        run.checked.extend(ran);
         r
     }
 
@@ -1682,14 +2081,9 @@ impl Checker {
         env.insert(builtins::ENV_ROLES.into(), s(&run.files.path("roles.json")));
         env.insert(builtins::ENV_ADDED.into(), s(&run.files.path("added")));
         env.insert(builtins::ENV_CHECKS.into(), s(&run.files.path("checks")));
-        let ty_rules = ty_rule_levels(&self.rules);
-        if !ty_rules.is_empty() {
-            env.insert(builtins::ENV_TY_RULES.into(), ty_rules.join("\n").into());
+        for (var, value) in own_configs(&self.root, &c.tools, &self.rules) {
+            env.insert(var, value.into());
         }
-        env.insert(
-            builtins::ENV_RUFF_CONFIG.into(),
-            ruff_overrides(&self.rules).join("\n").into(),
-        );
         let rule_file = run.files.path(&format!("rule.{}.json", safe(c.id())));
         if !rule_file.exists() {
             let _ = std::fs::write(
@@ -1707,6 +2101,56 @@ impl Checker {
 
     // ---------------------------------------------------------------- added lines and formatting
 
+    /// Formats files Forge wrote into the project (its settings, an offer's edits) as the
+    /// project's formatters would: each file through the `format_stdin` filter of each check
+    /// covering it (the adapters' `format-stdin` operation), so the project's own format check
+    /// does not fail on them. A file no filter covers, one a filter fails on, and a `.json` file
+    /// the filters would no longer leave valid JSON are left as they are. The files rewritten.
+    pub fn format_files(&self, files: &[String], opts: &Options) -> Vec<String> {
+        if files.is_empty() || self.checks_where(|t| t.format_stdin.is_some()).is_empty() {
+            return Vec::new();
+        }
+        let Ok(mut change) =
+            ChangeSet::for_files_excluding(&self.root, &[], None, &Excluded::of(&self.roles))
+        else {
+            return Vec::new();
+        };
+        let Ok(dir) = tempfile::Builder::new().prefix("forge-format.").tempdir() else {
+            return Vec::new();
+        };
+        let mut run = Run {
+            change: &mut change,
+            opts,
+            files: RunFiles { dir },
+            deadline: Instant::now() + opts.budget,
+            tool_time: Duration::ZERO,
+            report: Report::default(),
+            advice: Vec::new(),
+            branch: None,
+            checked: BTreeSet::new(),
+        };
+        let mut out = Vec::new();
+        for f in files {
+            let path = self.root.join(f);
+            let Ok(text) = std::fs::read(&path) else {
+                continue;
+            };
+            let Some(formatted) = self.format_copy(&mut run, f, &text) else {
+                continue;
+            };
+            if formatted == text
+                || (f.ends_with(".json")
+                    && serde_json::from_slice::<serde_json::Value>(&formatted).is_err())
+            {
+                continue;
+            }
+            if std::fs::write(&path, &formatted).is_ok() {
+                out.push(f.clone());
+            }
+        }
+        out
+    }
+
     /// `forge_format_copy`: `content` formatted as `path` would be, by the `format_stdin` filter
     /// of each check covering it, in check order; None when no filter applies or one fails.
     fn format_copy(&self, run: &mut Run<'_>, path: &str, content: &[u8]) -> Option<Vec<u8>> {
@@ -1723,7 +2167,7 @@ impl Checker {
             let cmd = c.target.format_stdin.clone().unwrap_or_default();
             let script = format!(
                 "{}\n{}",
-                shell::preamble(c.id(), &c.tools),
+                shell::preamble(c.id(), &c.tools, &crate::adapters::Adapters::of(&self.root),),
                 shell::fill(&cmd)
             );
             let mut env = self.env_for(&Ctx::of(run), c);
@@ -1769,7 +2213,7 @@ impl Checker {
             })
             .collect();
         if let Some(s) = &run.change.snapshot {
-            invalidate_format_cache(&self.root, s);
+            invalidate_format_cache(&self.root, s, self.roles.patterns(FORMATTER_CONFIGS));
         }
         for (path, raw) in todo {
             let Some(base) = run.change.base_copy(&path) else {
@@ -1828,23 +2272,8 @@ enum Cached {
     Formatted(Vec<u8>),
 }
 
-const FORMATTER_CONFIGS: &[&str] = &[
-    "pyproject.toml",
-    "ruff.toml",
-    ".ruff.toml",
-    "biome.json",
-    "biome.jsonc",
-    ".prettierrc",
-    ".prettierrc.json",
-    ".prettierrc.yaml",
-    ".prettierrc.yml",
-    ".prettierrc.toml",
-    "prettier.config.js",
-    "prettier.config.mjs",
-    ".editorconfig",
-    "package.json",
-    "dprint.json",
-];
+/// The file role whose files at the root, newer than the formatted base copies, drop them.
+pub const FORMATTER_CONFIGS: &str = "formatter-configs";
 
 fn cached_format(snap: &Path, path: &str) -> Option<Cached> {
     if !snap.join("format.stamp").is_file() {
@@ -1875,21 +2304,35 @@ fn store_format(snap: &Path, path: &str, formatted: Option<&[u8]>, base: &[u8]) 
     let _ = std::fs::write(to, bytes);
 }
 
-/// Drops the formatted base copies when a formatter's config at the root is newer than them.
-pub fn invalidate_format_cache(root: &Path, snap: &Path) {
+/// Drops the formatted base copies when a formatter's config at the root (an entry whose name
+/// matches one of `configs`, the role `formatter-configs`) is newer than them.
+pub fn invalidate_format_cache(root: &Path, snap: &Path, configs: &[String]) {
     let Ok(t) = std::fs::metadata(snap.join("format.stamp")).and_then(|m| m.modified()) else {
         return;
     };
-    let newer = FORMATTER_CONFIGS.iter().any(|f| {
-        std::fs::metadata(root.join(f))
-            .and_then(|m| m.modified())
-            .is_ok_and(|m| m >= t)
-    });
+    let globs = forge_packs::glob::Globs::new(configs);
+    let newer = std::fs::read_dir(root)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .any(|e| {
+            e.file_name().to_str().is_some_and(|n| globs.matches(n))
+                && std::fs::metadata(e.path())
+                    .and_then(|m| m.modified())
+                    .is_ok_and(|m| m >= t)
+        });
     if newer {
         for d in ["formatted", "unformattable", "same"] {
             let _ = std::fs::remove_dir_all(snap.join(d));
         }
         let _ = std::fs::remove_file(snap.join("format.stamp"));
+    }
+}
+
+impl Checker {
+    /// The files of the role `prose`, which grep targets never look at.
+    fn prose(&self) -> GlobList {
+        GlobList::new(self.roles.patterns(PROSE))
     }
 }
 
@@ -1927,7 +2370,8 @@ fn attributed_name(id: &str) -> String {
 }
 
 fn rule_finding(rule: &Rule, mode: RuleMode, path: &str, line: u32) -> Finding {
-    let f = if mode == RuleMode::Advise {
+    // a no-increase rule's match is listed only by an audit: something to improve, not a failure
+    let f = if matches!(mode, RuleMode::Advise | RuleMode::NoIncrease) {
         Finding::advice(&rule.id, rule.description.clone())
     } else {
         Finding::error(&rule.id, rule.description.clone())
@@ -1953,39 +2397,17 @@ fn fix_linted_or_fixed(checks: &[Check<'_>], f: &str) -> bool {
         .any(|c| c.target.stage == Stage::Lint && c.target.fix_run.is_some() && c.scope.matches(f))
 }
 
-/// ruff's `--show-fixes` summary: "Fixed N errors:", "- <path>:", "    1 × I001 (unsorted-imports)".
-fn ruff_fixes(out: &str) -> Vec<(String, String)> {
-    let code = regex::Regex::new(r"([A-Z]+[0-9]+) \(").expect("regex");
-    let mut on = false;
-    let mut file = String::new();
-    let mut res = Vec::new();
-    for l in out.lines() {
-        if l.starts_with("Fixed ") && l.contains(" error") {
-            on = true;
-            continue;
-        }
-        if on && l.starts_with("- ") && l.ends_with(':') {
-            file = l[2..l.len() - 1].to_string();
-            continue;
-        }
-        if on
-            && l.starts_with(' ')
-            && let Some(c) = code.captures(l)
-        {
-            res.push((file.clone(), c[1].to_string()));
-        }
-        if l.is_empty() {
-            on = false;
-        }
-    }
-    res
-}
-
-fn cap(mut f: Vec<Finding>, n: usize, rule: &str) -> Vec<Finding> {
+/// The first `n` findings; the count of the others said at the end of the last, never as a
+/// finding of its own about no file (which an accept of the file would not cover). The accepted
+/// findings are dropped first, so the count is of those left.
+fn cap(mut f: Vec<Finding>, n: usize, accepted: impl Fn(&Finding) -> bool) -> Vec<Finding> {
+    f.retain(|x| !accepted(x));
     if f.len() > n {
         let more = f.len() - n;
         f.truncate(n);
-        f.push(Finding::error(rule, format!("... and {more} more")));
+        if let Some(last) = f.last_mut() {
+            last.message.push_str(&format!("\n... and {more} more"));
+        }
     }
     f
 }
@@ -2007,17 +2429,46 @@ fn dedupe_notes(notes: &mut Vec<Note>) {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use forge_core::Finding;
 
+    /// The findings past the cap are counted at the end of the last one kept, not as a finding
+    /// about no file; the accepted ones are dropped first (an accept of the file clears them all).
+    #[test]
+    fn the_count_past_the_cap_is_the_last_findings() {
+        let found: Vec<Finding> = (0..20)
+            .map(|i| {
+                Finding::error("supply-chain/vuln-audit", format!("vuln {i}")).at("bun.lock", None)
+            })
+            .collect();
+        let capped = super::cap(found.clone(), 15, |_| false);
+        assert_eq!(capped.len(), 15);
+        assert!(capped.iter().all(|f| f.path.as_deref() == Some("bun.lock")));
+        assert_eq!(capped[14].message, "vuln 14\n... and 5 more");
+        let accepted = |f: &Finding| f.path.as_deref() == Some("bun.lock");
+        assert!(super::cap(found, 15, accepted).is_empty());
+    }
+
+    // ruff's `--show-fixes` summary, read by its adapter's `diagnostics.fixes`
     #[test]
     fn ruff_fix_summary() {
+        let fixed = |out: &str| crate::diagnostics::Formats::builtin().fixed(out);
         let out = "Fixed 2 errors:\n- app/a.py:\n    1 × I001 (unsorted-imports)\n    1 × UP006 (non-pep585-annotation)\n\nFound 2 errors (2 fixed, 0 remaining).\n";
         assert_eq!(
-            ruff_fixes(out),
+            fixed(out),
             [
                 ("app/a.py".to_string(), "I001".to_string()),
                 ("app/a.py".to_string(), "UP006".to_string())
             ]
         );
+        // ruff 0.9's own output, the remaining diagnostics first
+        let out = "a.py:3:1: UP035 `typing.List` is deprecated, use `list` instead\na.py:6:10: UP006 Use `list` instead of `List` for type annotation\n\nFixed 2 errors:\n- a.py:\n    1 × I001 (unsorted-imports)\n- b.py:\n    1 × I001 (unsorted-imports)\n\nFound 8 errors (2 fixed, 6 remaining).\nNo fixes available (4 hidden fixes can be enabled with the `--unsafe-fixes` option).\n";
+        assert_eq!(
+            fixed(out),
+            [
+                ("a.py".to_string(), "I001".to_string()),
+                ("b.py".to_string(), "I001".to_string())
+            ]
+        );
+        assert!(fixed("Found 1 error.\n- a.py:\n    1 × I001 (x)\n").is_empty());
     }
 }

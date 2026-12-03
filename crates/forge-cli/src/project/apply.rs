@@ -1,7 +1,5 @@
 //! `forge apply`, `forge diff` and `forge init`.
 
-use std::io::IsTerminal;
-
 use forge_packs::model::{Level, PackSource};
 use forge_render::changes::{Changes, line_diff};
 use forge_render::plan::display_path;
@@ -155,7 +153,7 @@ pub fn apply(flags: &Flags, probe: &dyn ToolProbe) -> Result<u8, Error> {
         println!("forge: {file} (this machine's settings, not committed):");
         show_diff(Some(&s.before), s.after.as_deref(), &file);
     }
-    if offer_ruff_config(&ctx, flags)? {
+    if offers::ask_plan(&ctx, flags)? {
         ctx = context(flags)?;
         ch = ctx.changes()?;
     }
@@ -163,22 +161,33 @@ pub fn apply(flags: &Flags, probe: &dyn ToolProbe) -> Result<u8, Error> {
         ch = ctx.changes()?;
     }
     write(&ctx, &ch)?;
-    install_agents()?;
+    let agents = install_agents()?;
     if ctx.level == Level::User {
         super::engine_setup::offer(flags)?;
     }
     if ctx.level == Level::Project {
-        provision(&ctx);
-        serena_ready(&ctx)?;
+        let said = provision(&ctx);
+        mcp_ready(&ctx, &said)?;
     }
     offers::ask(&ctx, flags)?;
+    // the committed settings files as the project's formatters would write them: last, as an
+    // offer may have just installed the formatter (a fresh clone's Biome)
+    if ctx.level == Level::Project {
+        let shared: Vec<String> = ch
+            .settings
+            .iter()
+            .filter(|s| s.shared && s.after.is_some())
+            .map(|s| s.file.clone())
+            .collect();
+        format_written(&ctx, &shared);
+    }
     for o in &ch.overridden {
         eprintln!("forge: {o}");
     }
-    if ch.any() {
+    if ch.any() || agents > 0 {
         println!(
             "forge: applied ({} written, {} deleted, {} settings file(s) updated)",
-            ch.writes.len() + ch.blocks.len(),
+            ch.writes.len() + ch.blocks.len() + agents,
             ch.deletes.len() + ch.old_deletes.len(),
             ch.settings.len()
         );
@@ -189,51 +198,22 @@ pub fn apply(flags: &Flags, probe: &dyn ToolProbe) -> Result<u8, Error> {
     Ok(0)
 }
 
-/// Offers a ruff config of the project's where the Python checks run and the project has none:
-/// Forge's own ruff only lints such a project (§11.2); with the project's config, ruff also
-/// formats it and applies its safe fixes after an edit. The config is the active pack's `init/`
-/// template, as `forge init` writes it. Without a terminal and without `--yes`, it is left to the
-/// person. Returns whether it was created (the plan changes: ruff is configured).
-fn offer_ruff_config(ctx: &Ctx, flags: &Flags) -> Result<bool, Error> {
-    const RUFF: &str = "ruff.toml";
-    let active = |id: &str| ctx.plan.active.iter().any(|st| st.rule.id == id);
-    if ctx.level != Level::Project
-        || flags.dry_run
-        || !(active("python/lint") || active("python/format"))
-        || forge_detect::place::ruff_config(&ctx.base, &ctx.base)
-    {
-        return Ok(false);
-    }
-    let template = ctx.plan.packs.iter().find_map(|pk| {
-        let pack = &ctx.set.packs[&pk.id];
-        let dir = pack.init_dir.as_ref()?;
-        init_files(pack.source, &ctx.base, dir)
-            .into_iter()
-            .find(|(rel, _)| rel == RUFF)
-            .map(|(_, bytes)| (pk.id.clone(), bytes))
-    });
-    let Some((pack, bytes)) = template else {
-        return Ok(false);
-    };
-    let what = "the project does not configure ruff, so Forge's ruff lints its Python files but does not format them or apply safe fixes";
-    if !flags.yes && !std::io::stdin().is_terminal() {
-        println!("forge: {what}; re-run with --yes to create {RUFF}");
-        return Ok(false);
-    }
-    if !confirm(&format!("{what}; create {RUFF} (from {pack})?"), flags.yes)? {
-        return Ok(false);
-    }
-    let template = String::from_utf8_lossy(&bytes).into_owned();
-    let text = ruff_file(ctx, &template).unwrap_or(template);
-    write_text(&ctx.base.join(RUFF), &text, false)?;
-    println!("forge: created {RUFF} (from {pack}); commit it with Forge's files");
-    Ok(true)
-}
-
-/// Installs the tools the lock pins that this setup uses: uv (Forge's PATH directory for the
-/// agent) and the pinned tools the active checks and the types engine run. For the person.
-fn provision(ctx: &Ctx) {
-    let mut names = vec!["uv".to_string(), forge_core::serena::TOOL.to_string()];
+/// Installs the tools the lock pins that this setup uses: those with executables in Forge's
+/// PATH directory for the agent (uv), the packs' MCP servers, and the pinned tools the active checks and the
+/// types engine run. For the person: each note once (a download several tools need fails once
+/// for each). The notes said.
+fn provision(ctx: &Ctx) -> Vec<String> {
+    let mut names: Vec<String> = forge_tools::Catalog::builtin()
+        .tools
+        .iter()
+        .filter(|t| !t.path.is_empty())
+        .map(|t| t.tool.to_string())
+        .collect();
+    names.extend(
+        forge_packs::mcp::servers()
+            .iter()
+            .map(|s| s.tool.to_string()),
+    );
     names.extend(forge_check::probe::pinned_tools(&ctx.plan));
     let report = crate::provisioning::ensure_tools(&names);
     let installed: Vec<String> = report
@@ -245,65 +225,175 @@ fn provision(ctx: &Ctx) {
     if !installed.is_empty() {
         println!("forge: installed {}", installed.join(", "));
     }
+    let mut said: Vec<String> = Vec::new();
     for n in &report.notes {
-        println!("forge: note: {n}");
+        let text = n.to_string();
+        if !said.contains(&text) {
+            println!("forge: note: {text}");
+            said.push(text);
+        }
     }
     // On a first apply, uv was not in Forge's PATH directory when main put it on PATH.
     crate::provisioning::use_forge_path();
+    said
 }
 
-/// Serena (§17.8): started once on the project, each language's server asked for one file's
-/// symbols. A server that cannot start stops the apply, as a missing tool would: a session never
-/// begins with code tools known to be broken. With downloads turned off, it is a note.
-fn serena_ready(ctx: &Ctx) -> Result<(), Error> {
+/// The packs' MCP servers set up in the project (§17.8): each started once on the project, each
+/// language's server asked about one of its files, then its index built. A server that cannot
+/// start stops the apply, as a missing tool would: a session never begins with code tools known to
+/// be broken. With downloads turned off, or a server that could not be installed (a download that
+/// failed: offline), it is a note, and the rest is applied. `said`: the notes already printed.
+fn mcp_ready(ctx: &Ctx, said: &[String]) -> Result<(), Error> {
     if crate::provisioning::downloads_off() {
-        println!(
-            "forge: note: Serena was not installed or checked: downloads are turned off ({})",
-            crate::provisioning::ENV_NO_DOWNLOAD
-        );
+        for server in forge_packs::mcp::servers() {
+            println!(
+                "forge: note: {} was not installed or checked: downloads are turned off ({})",
+                server.mcp.label,
+                crate::provisioning::ENV_NO_DOWNLOAD
+            );
+        }
         return Ok(());
-    }
-    if !ctx.base.join(forge_core::serena::PROJECT_FILE).is_file() {
-        return Ok(());
-    }
-    serena_plugin_off(&ctx.base);
-    let ignored = std::process::Command::new("git")
-        .args(["check-ignore", "-q", forge_core::serena::PROJECT_FILE])
-        .current_dir(&ctx.base)
-        .status()
-        .is_ok_and(|s| s.success());
-    if ignored {
-        println!(
-            "forge: note: git ignores .serena/ here (a .gitignore or your global excludes file): commit .serena/project.yml and .serena/.gitignore with `git add -f`, or remove that ignore, so every clone gets Serena's project settings"
-        );
     }
     let home = forge_home::Home::from_env().map_err(|e| Error::new(format!("forge: {e}")))?;
-    match crate::mcp::check(&home, &ctx.base) {
+    for server in crate::mcp::set_up(&ctx.base) {
+        if let Err(why) = crate::mcp::installed(server, &home) {
+            // the note already said why: named by the tool that could not be had
+            let why = match said.iter().find(|n| why.contains(n.as_str())) {
+                Some(n) => {
+                    let tool = forge_tools::Catalog::builtin()
+                        .tools
+                        .iter()
+                        .map(|t| t.tool.to_string())
+                        .find(|t| n.contains(&format!(" {t} ")))
+                        .unwrap_or_else(|| server.tool.to_string());
+                    format!("{tool} could not be installed (its note above)")
+                }
+                None => why,
+            };
+            println!(
+                "forge: note: {} was not installed or checked: {why}; `forge apply` tries again",
+                server.mcp.label
+            );
+            continue;
+        }
+        server_ready(ctx, server)?;
+    }
+    Ok(())
+}
+
+fn server_ready(ctx: &Ctx, server: &forge_packs::mcp::Server) -> Result<(), Error> {
+    let m = &server.mcp;
+    let label = &m.label;
+    plugins_off(&ctx.base, server);
+    if let Some(file) = m.languages_file() {
+        let ignored = std::process::Command::new("git")
+            .args(["check-ignore", "-q", file])
+            .current_dir(&ctx.base)
+            .status()
+            .is_ok_and(|s| s.success());
+        if ignored {
+            let dir = file.split_once('/').map_or(file, |(d, _)| d);
+            let files: Vec<&str> = m.files.keys().map(String::as_str).collect();
+            println!(
+                "forge: note: git ignores {dir}/ here (a .gitignore or your global excludes file): commit {} with `git add -f`, or remove that ignore, so every clone gets {label}'s project settings",
+                files.join(" and ")
+            );
+        }
+    }
+    let home = forge_home::Home::from_env().map_err(|e| Error::new(format!("forge: {e}")))?;
+    match crate::mcp::check(server, &home, &ctx.base) {
         Ok(ok) if ok.is_empty() => Ok(()),
         Ok(ok) => {
-            println!("forge: Serena's language servers start ({})", ok.join(", "));
-            match crate::mcp::index(&home, &ctx.base) {
-                Ok(took) => println!(
-                    "forge: Serena indexed the project's symbols ({:.0}s)",
+            println!(
+                "forge: {label}'s language servers start ({})",
+                ok.join(", ")
+            );
+            match crate::mcp::index(server, &home, &ctx.base) {
+                None => {}
+                Some(Ok(took)) => println!(
+                    "forge: {label} indexed the project's symbols ({:.0}s)",
                     took.as_secs_f64()
                 ),
-                Err(e) => println!(
-                    "forge: note: Serena could not index the project's symbols (its first queries will be slower):\n    {e}"
+                Some(Err(e)) => println!(
+                    "forge: note: {label} could not index the project's symbols (its first queries will be slower):\n    {e}"
                 ),
             }
             Ok(())
         }
         Err(failed) => Err(Error::new(format!(
-            "forge: Serena's code tools cannot start on this project:\n  {}\nfix it and re-run forge apply",
+            "forge: {label}'s code tools cannot start on this project:\n  {}\nfix it and re-run forge apply",
             failed.join("\n  ")
         ))),
     }
 }
 
-/// A Serena plugin the person enabled (`serena@<marketplace>` in Claude Code's user settings)
-/// would give the agent a second Serena with its own tools, outside Forge's configuration: it is
-/// turned off for this project, in `.claude/settings.local.json` (this machine's, not committed).
-fn serena_plugin_off(base: &std::path::Path) {
+/// `forge remove`: the plugins [`plugins_off`] turned off for this project turned back on (the
+/// `false` it wrote in `.claude/settings.local.json` taken out), where the person's user settings
+/// still enable them; the file deleted when nothing else is left in it.
+pub(super) fn plugins_back(base: &std::path::Path) {
+    let Ok(dir) = super::claude_config_dir() else {
+        return;
+    };
+    let user = std::fs::read_to_string(dir.join("settings.json")).unwrap_or_default();
+    let Ok(Some(serde_json::Value::Object(plugins))) =
+        forge_render::settings::get(&user, "enabledPlugins")
+    else {
+        return;
+    };
+    let file = forge_render::plan::LOCAL_SETTINGS_FILE;
+    let Ok(local) = std::fs::read_to_string(base.join(file)) else {
+        return;
+    };
+    let names: Vec<&String> = forge_packs::mcp::servers()
+        .iter()
+        .flat_map(|s| &s.mcp.conflicts.plugins)
+        .collect();
+    let entries: Vec<forge_render::settings::SettingsEntry> = plugins
+        .iter()
+        .filter(|(id, on)| {
+            **on == serde_json::Value::Bool(true)
+                && !id.contains('.')
+                && id
+                    .split_once('@')
+                    .is_some_and(|(n, _)| names.iter().any(|x| *x == n))
+        })
+        .map(|(id, _)| forge_render::settings::SettingsEntry {
+            file: file.to_string(),
+            path: format!("enabledPlugins.{id}"),
+            value: serde_json::Value::Bool(false),
+        })
+        .collect();
+    let Ok(after) = forge_render::settings::remove_entries(&local, &entries) else {
+        return;
+    };
+    if after.as_deref() == Some(local.as_str()) {
+        return;
+    }
+    let done = match &after {
+        Some(t) => write_text(&base.join(file), t, false).is_ok(),
+        None => super::io::delete_path(base, file).is_ok(),
+    };
+    if done {
+        let ids: Vec<&str> = entries
+            .iter()
+            .map(|e| &e.path["enabledPlugins.".len()..])
+            .collect();
+        println!(
+            "forge: turned the {} plugin back on for this project ({file})",
+            ids.join(", ")
+        );
+    }
+}
+
+/// A plugin the person enabled that gives the agent a second copy of the server (the server's
+/// `conflicts.plugins`, `<name>@<marketplace>` in Claude Code's user settings), outside Forge's
+/// configuration: it is turned off for this project, in `.claude/settings.local.json` (this
+/// machine's, not committed).
+fn plugins_off(base: &std::path::Path, server: &forge_packs::mcp::Server) {
+    let names = &server.mcp.conflicts.plugins;
+    if names.is_empty() {
+        return;
+    }
     let Ok(dir) = super::claude_config_dir() else {
         return;
     };
@@ -317,7 +407,10 @@ fn serena_plugin_off(base: &std::path::Path) {
     let mut local = std::fs::read_to_string(&local_file).unwrap_or_default();
     let mut off = Vec::new();
     for (id, on) in plugins {
-        if !(id.starts_with("serena@") && on == serde_json::Value::Bool(true)) || id.contains('.') {
+        let named = id
+            .split_once('@')
+            .is_some_and(|(n, _)| names.iter().any(|x| x == n));
+        if !(named && on == serde_json::Value::Bool(true)) || id.contains('.') {
             continue;
         }
         let path = ["enabledPlugins", id.as_str()];
@@ -337,16 +430,18 @@ fn serena_plugin_off(base: &std::path::Path) {
     }
     if !off.is_empty() && write_text(&local_file, &local, false).is_ok() {
         println!(
-            "forge: turned off the {} plugin for this project (.claude/settings.local.json): Serena is already part of this project's setup",
-            off.join(", ")
+            "forge: turned off the {} plugin for this project (.claude/settings.local.json): {} is already part of this project's setup",
+            off.join(", "),
+            server.mcp.label
         );
     }
 }
 
 /// Forge's own agent, the reviewer, in Claude Code's user config directory, with
 /// `FORGE_REVIEW_MODEL` as its model when it is set and `FORGE_REVIEW_EFFORT` as its effort (else
-/// medium); rewritten when it differs. The former step agent's file is removed.
-fn install_agents() -> Result<(), Error> {
+/// medium); rewritten when it differs. The former step agent's file is removed. How many files it
+/// wrote.
+fn install_agents() -> Result<usize, Error> {
     let dir = super::claude_config_dir()?;
     let model = std::env::var("FORGE_REVIEW_MODEL").ok();
     let effort = std::env::var("FORGE_REVIEW_EFFORT").ok();
@@ -363,7 +458,7 @@ fn install_agents() -> Result<(), Error> {
             dir.join("agents").display()
         );
     }
-    Ok(())
+    Ok(written.len())
 }
 
 fn write(ctx: &Ctx, ch: &Changes) -> Result<(), Error> {
@@ -396,6 +491,22 @@ fn write(ctx: &Ctx, ch: &Changes) -> Result<(), Error> {
         prune_dirs(&base.join(".forge"), base);
     }
     Ok(())
+}
+
+/// Formats files Forge wrote into the project with the project's own formatters (the active
+/// checks' `format_stdin`, its adapters' `format-stdin`), so its format check does not fail on
+/// them; at project level only, and only where a formatter covers the file.
+pub(super) fn format_written(ctx: &Ctx, files: &[String]) {
+    if ctx.level != Level::Project || files.is_empty() {
+        return;
+    }
+    let (Ok(checker), Ok(exe)) = (
+        crate::check::checker_with(&ctx.base, None, false),
+        std::env::current_exe(),
+    ) else {
+        return;
+    };
+    checker.format_files(files, &forge_check::Options::stop(exe));
 }
 
 /// What apply tells the person after writing: audits, the commit-time check, missing tools,
@@ -462,11 +573,7 @@ pub fn init(flags: &Flags, probe: &dyn ToolProbe) -> Result<u8, Error> {
                 println!("forge: would create {rel} (from {})", pk.id);
             } else {
                 let text = String::from_utf8_lossy(&bytes).into_owned();
-                let text = if rel == "ruff.toml" {
-                    ruff_file(&ctx, &text).unwrap_or(text)
-                } else {
-                    text
-                };
+                let text = tool_file(&ctx, &rel, &text).unwrap_or(text);
                 let text = switch_offs(&rel, &text, &ctx).unwrap_or(text);
                 write_text(&dest, &text, false)?;
                 println!("forge: created {rel} (from {})", pk.id);
@@ -476,21 +583,49 @@ pub fn init(flags: &Flags, probe: &dyn ToolProbe) -> Result<u8, Error> {
     apply(flags, probe)
 }
 
-/// A ruff.toml from the pack's template with what the active `tool: ruff` targets' snippets need
-/// (the codes they expect, their settings), so every such rule is enforced by the file.
-fn ruff_file(ctx: &Ctx, template: &str) -> Option<String> {
-    use forge_packs::model::{AuditedTool, Target};
+/// A config file of a tool's that an active offer writes (a `tool_config` step: `ruff.toml`,
+/// §3.5), as that offer writes it: with what the active `tool:` targets' snippets for the tool
+/// need (the codes they expect, their settings), so every such rule is enforced by the file.
+/// `None`: no offer writes it, or a template it cannot merge into.
+fn tool_file(ctx: &Ctx, rel: &str, template: &str) -> Option<String> {
+    let tool = offers::tool_config_of(ctx, rel)?;
+    let adapter = forge_check::adapters::Adapters::of(&ctx.base).get(&tool)?;
+    merged(ctx, &adapter, template)
+}
+
+fn merged(ctx: &Ctx, tool: &forge_packs::adapter::Adapter, template: &str) -> Option<String> {
+    use forge_packs::model::Target;
     let snippets: Vec<&str> = ctx
         .plan
         .active
         .iter()
         .flat_map(|st| st.rule.enforce.iter())
         .filter_map(|t| match t {
-            Target::Tool(t) if t.tool == AuditedTool::Ruff => Some(t.snippet.as_str()),
+            Target::Tool(t) if t.tool == tool.tool => Some(t.snippet.as_str()),
             _ => None,
         })
         .collect();
-    forge_check::ruff_config::file_config(template, snippets)
+    forge_check::own_config::file_config(tool.own_config.as_ref()?, template, snippets)
+}
+
+/// A tool's config file `file` for an offer (§3.5): the first active pack's `init/` template of
+/// that name, with the active rules' snippets for the tool merged in (as `forge init` writes
+/// it). The pack it came from, and the text.
+pub(super) fn tool_config_file(ctx: &Ctx, tool: &str, file: &str) -> Option<(String, String)> {
+    let (pack, bytes) = ctx.plan.packs.iter().find_map(|pk| {
+        let pack = &ctx.set.packs[&pk.id];
+        let dir = pack.init_dir.as_ref()?;
+        init_files(pack.source, &ctx.base, dir)
+            .into_iter()
+            .find(|(rel, _)| rel == file)
+            .map(|(_, bytes)| (pk.id.clone(), bytes))
+    })?;
+    let template = String::from_utf8_lossy(&bytes).into_owned();
+    let text = forge_check::adapters::Adapters::of(&ctx.base)
+        .get(tool)
+        .and_then(|a| merged(ctx, &a, &template))
+        .unwrap_or(template);
+    Some((pack, text))
 }
 
 /// The files of an `init/` directory: path below it → content, sorted.
@@ -537,34 +672,26 @@ fn init_files(source: PackSource, base: &std::path::Path, dir: &str) -> Vec<(Str
     out
 }
 
-/// An init template with the diagnostics active packs switch off set to "off" (Biome's
-/// `linter.rules.<group>.<name>`); `None` when none concerns it.
+/// An init template with the diagnostics active packs switch off written off, where the tool's
+/// adapter says (`switch_off`: Biome's `linter.rules.<group>.<name>` = "off"); `None` when none
+/// concerns it.
 fn switch_offs(file: &str, text: &str, ctx: &Ctx) -> Option<String> {
     let name = file.rsplit('/').next().unwrap_or(file);
-    if name != "biome.json" && name != "biome.jsonc" {
-        return None;
-    }
-    let mine: Vec<_> = ctx
-        .plan
-        .switched_off
-        .iter()
-        .filter(|o| o.tool == "biome")
-        .collect();
-    if mine.is_empty() {
-        return None;
-    }
-    let mut out = text.to_string();
-    for o in mine {
-        let parts: Vec<&str> = o.expects.split('/').collect();
-        if parts.len() < 3 {
+    let adapters = forge_packs::adapter::Adapters::of(&ctx.base);
+    let mut out: Option<String> = None;
+    for o in &ctx.plan.switched_off {
+        let Some(off) = adapters.get(&o.tool).and_then(|a| a.switch_off.clone()) else {
+            continue;
+        };
+        if !off.files.iter().any(|f| f == name) {
             continue;
         }
-        out = forge_render::settings::set_value(
-            &out,
-            &["linter", "rules", parts[1], parts[2]],
-            &serde_json::Value::String("off".into()),
-        )
-        .ok()?;
+        let Some(path) = off.path_of(&o.expects) else {
+            continue;
+        };
+        let path: Vec<&str> = path.iter().map(String::as_str).collect();
+        let before = out.as_deref().unwrap_or(text);
+        out = Some(forge_render::settings::set_value(before, &path, &off.value).ok()?);
     }
-    Some(out)
+    out
 }

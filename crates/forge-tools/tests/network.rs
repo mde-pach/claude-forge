@@ -5,7 +5,6 @@ use std::process::Command;
 
 use forge_home::Home;
 use forge_tools::Provisioner;
-use forge_tools::catalog::UV_VERSION;
 
 fn enabled() -> bool {
     if std::env::var_os("FORGE_TEST_NETWORK").is_some_and(|v| v == "1") {
@@ -29,9 +28,10 @@ fn installs_uv_and_ty() {
     let home = Home::new(t.path().join("cache"), t.path().join("state"));
     let p = Provisioner::new(home);
 
-    let uv = p.ensure_uv_on_path().unwrap_or_else(|n| panic!("{n}"));
-    assert!(version_of(&uv).contains(UV_VERSION));
-    assert!(version_of(&p.home().path_dir().join("uvx")).contains(UV_VERSION));
+    let uv_version = p.catalog().get("uv").unwrap().version;
+    let uv = p.ensure_on_path("uv").unwrap_or_else(|n| panic!("{n}"));
+    assert!(version_of(&uv).contains(uv_version));
+    assert!(version_of(&p.home().path_dir().join("uvx")).contains(uv_version));
 
     let ty = p.ensure("ty").unwrap_or_else(|n| panic!("{n}"));
     let spec = p.catalog().get("ty").unwrap();
@@ -44,7 +44,7 @@ fn installs_uv_and_ty() {
 }
 
 /// The other kinds of source: a repackaged binary checked against upstream (hadolint), an
-/// npm-only tool through Bun (lockfile-lint), a release binary (actionlint).
+/// npm-only tool through Bun (lockfile-lint), release binaries (actionlint, osv-scanner).
 #[test]
 fn installs_one_of_each_other_kind() {
     if !enabled() {
@@ -56,7 +56,7 @@ fn installs_one_of_each_other_kind() {
     }
     let t = tempfile::tempdir().unwrap();
     let p = Provisioner::new(Home::new(t.path().join("cache"), t.path().join("state")));
-    for tool in ["hadolint", "lockfile-lint", "actionlint"] {
+    for tool in ["hadolint", "lockfile-lint", "actionlint", "osv-scanner"] {
         let exe = p.ensure(tool).unwrap_or_else(|n| panic!("{n}"));
         let out = Command::new(&exe).arg("--version").output().unwrap();
         let text = String::from_utf8_lossy(&out.stdout).into_owned()

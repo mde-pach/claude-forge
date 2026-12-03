@@ -82,7 +82,17 @@ impl Repo {
         self.dir.path()
     }
 
+    /// `--changed` checks what the commit holds: everything is staged first, as the person
+    /// does before committing (the unstaged cases stage by hand, with [`Repo::check_staged`]).
     fn check(&self, mode: &[&str], rules: &[&str], path: &str) -> (i32, Value) {
+        if mode.contains(&"--changed") {
+            git(self.path(), &["add", "-A"]);
+        }
+        self.check_staged(mode, rules, path)
+    }
+
+    /// `forge check` with the index as it is.
+    fn check_staged(&self, mode: &[&str], rules: &[&str], path: &str) -> (i32, Value) {
         let mut args: Vec<String> = vec!["check".into(), "--json".into()];
         args.extend(mode.iter().map(|s| s.to_string()));
         if !rules.is_empty() {
@@ -302,6 +312,350 @@ fn ruff_selects_the_active_rules_codes_unless_the_project_configures_it() {
     );
     let (code, v) = r.check(&["--turn", &snap], &rules, &path);
     assert_eq!(code, 0, "{v}");
+}
+
+/// A nested .gitignore holds only for its directory and below: changing one asks again only the
+/// templates there (`depends_on`), never a template elsewhere whose .env it cannot ignore.
+#[test]
+fn a_nested_gitignore_asks_only_its_own_directory() {
+    let r = Repo::new(&files(&[
+        (".env.example", "X=\n"),
+        ("api/.env.example", "Y=\n"),
+    ]));
+    std::fs::remove_file(r.path().join(".gitignore")).unwrap();
+    git(r.path(), &["commit", "-qam", "no ignore"]);
+    write(r.path(), &files(&[("web/.gitignore", "dist/\n")]));
+    let (code, v) = r.check(&["--changed"], &["secrets/env-not-committed"], PATH);
+    assert_eq!(code, 0, "{v}");
+    write(r.path(), &files(&[("api/.gitignore", "dist/\n")]));
+    let (code, v) = r.check(&["--changed"], &["secrets/env-not-committed"], PATH);
+    assert_eq!(code, 1, "{v}");
+    let f = findings_of(&v, "secrets/env-not-committed");
+    assert_eq!(f.len(), 1, "{v}");
+    assert_eq!(f[0]["path"], "api/.env", "{v}");
+}
+
+/// In a commit and in CI (`--changed`, `--since`) Forge writes nothing: a formatter's `changed_run`
+/// that rewrote a file has it put back, and the file is a finding naming the command to run. In
+/// the agent's turn the formatter's rewrite stays and passes.
+#[test]
+fn a_commit_writes_nothing_and_names_the_formatter_command() {
+    // the project's ruff: `format <files>` rewrites each file, as ruff does
+    let ruff = "#!/bin/sh\ncase \"$1\" in --version) echo 'ruff 0.17.1'; exit 0 ;; esac\ncase \"$*\" in *--stdin-filename*) cat; exit 0 ;; esac\ncase \"$1\" in format) shift; for f; do printf 'x = 2\\n' > \"$f\"; done ;; esac\nexit 0\n";
+    let r = Repo::new(&files(&[
+        ("a.py", "x = 1\n"),
+        ("ruff.toml", "line-length = 100\n"),
+    ]));
+    write(
+        r.path(),
+        &files(&[(".venv/bin/ruff", ruff), ("a.py", "x=2\n")]),
+    );
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(
+        r.path().join(".venv/bin/ruff"),
+        std::fs::Permissions::from_mode(0o755),
+    )
+    .unwrap();
+    let (code, v) = r.check(&["--changed"], &["python/format"], PATH);
+    assert_eq!(code, 1, "{v}");
+    assert_eq!(
+        std::fs::read_to_string(r.path().join("a.py")).unwrap(),
+        "x=2\n"
+    );
+    let f = findings_of(&v, "python/format");
+    assert_eq!(f.len(), 1, "{v}");
+    assert_eq!(f[0]["path"], "a.py", "{v}");
+    assert!(
+        f[0]["message"]
+            .as_str()
+            .unwrap()
+            .contains("run `.venv/bin/ruff format a.py`, then add it and commit again"),
+        "{v}"
+    );
+    // a formatted file passes, and stays as it is
+    write(r.path(), &files(&[("a.py", "x = 2\n")]));
+    let (code, v) = r.check(&["--changed"], &["python/format"], PATH);
+    assert_eq!(code, 0, "{v}");
+    // the agent's turn keeps the formatter's rewrite
+    write(r.path(), &files(&[("a.py", "x=2\n")]));
+    let (code, v) = r.turn(&["python/format"]);
+    assert_eq!(code, 0, "{v}");
+    assert_eq!(
+        std::fs::read_to_string(r.path().join("a.py")).unwrap(),
+        "x = 2\n"
+    );
+}
+
+/// A check run in a workspace package's directory names its command from there:
+/// `(cd <dir> && …)`.
+#[test]
+fn a_package_formatter_command_runs_from_its_directory() {
+    // the package's Biome: `check … <files>` rewrites each file
+    let biome = "#!/bin/sh\ncase \"$1\" in --version) echo 'Version: 2.6.3'; exit 0 ;; esac\ncase \"$*\" in *--stdin-file-path*) cat; exit 0 ;; esac\ncase \"$1\" in check) shift; for f; do case \"$f\" in -*) ;; *) printf 'export const x = 1;\\n' > \"$f\" ;; esac; done ;; esac\nexit 0\n";
+    let r = Repo::new(&files(&[
+        ("package.json", "{\"name\": \"mono\", \"private\": true}\n"),
+        ("pnpm-workspace.yaml", "packages:\n  - packages/*\n"),
+        (
+            "packages/core/package.json",
+            "{\"name\": \"core\", \"devDependencies\": {\"@biomejs/biome\": \"2.6.3\"}}\n",
+        ),
+        ("packages/core/biome.json", "{}\n"),
+        ("packages/core/tsconfig.json", "{}\n"),
+        ("packages/core/src/index.ts", "export const x = 1;\n"),
+    ]));
+    write(
+        r.path(),
+        &files(&[
+            ("packages/core/node_modules/.bin/biome", biome),
+            ("packages/core/src/index.ts", "export const x=1\n"),
+        ]),
+    );
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(
+        r.path().join("packages/core/node_modules/.bin/biome"),
+        std::fs::Permissions::from_mode(0o755),
+    )
+    .unwrap();
+    // every rule: the plan says where each check runs
+    let (code, v) = r.check(&["--changed"], &[], PATH);
+    assert_eq!(code, 1, "{v}");
+    let f = findings_of(&v, "typescript/format-lint");
+    assert_eq!(f[0]["path"], "packages/core/src/index.ts", "{v}");
+    let m = f[0]["message"].as_str().unwrap();
+    assert!(
+        m.contains("run `(cd packages/core && node_modules/.bin/biome check --colors=off --write --no-errors-on-unmatched src/index.ts)`"),
+        "{v}"
+    );
+}
+
+/// The whole project's audit (`forge check --all`): every step runs whatever failed before it,
+/// no check's findings are capped, binary files are not read, and the report counts the
+/// findings per rule, says a shared message once, and names the rules that only judge a change.
+#[test]
+fn the_audit_reports_everything() {
+    // the project's ruff: every one of 20 files is unformatted
+    let ruff = "#!/bin/sh\ncase \"$1\" in --version) echo 'ruff 0.17.1'; exit 0 ;; esac\ncase \"$1\" in format) for f in f*.py; do echo \"$f:1:1: unformatted: File would be reformatted\"; done; exit 1 ;; esac\nexit 0\n";
+    let mut head = vec![
+        ("ruff.toml".to_string(), "line-length = 100\n".to_string()),
+        // a conflict marker: the forbid step fails first
+        ("notes.txt".to_string(), "<<<<<<< HEAD\n".to_string()),
+    ];
+    for i in 0..20 {
+        head.push((format!("f{i}.py"), "x=1\n".to_string()));
+    }
+    let head: BTreeMap<String, String> = head.into_iter().collect();
+    let r = Repo::new(&head);
+    write(r.path(), &files(&[(".venv/bin/ruff", ruff)]));
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(
+        r.path().join(".venv/bin/ruff"),
+        std::fs::Permissions::from_mode(0o755),
+    )
+    .unwrap();
+    // a binary file with the marker's bytes is not read
+    std::fs::write(r.path().join("blob.bin"), b"\0\n<<<<<<< HEAD\n").unwrap();
+    let rules = [
+        "git/no-conflict-markers",
+        "python/format",
+        "python/config-ratchet",
+    ];
+    let (code, v) = r.check(&["--all"], &rules, PATH);
+    assert_eq!(code, 1, "{v}");
+    let markers = findings_of(&v, "git/no-conflict-markers");
+    assert_eq!(markers.len(), 1, "{v}");
+    assert_eq!(markers[0]["path"], "notes.txt", "{v}");
+    assert_eq!(
+        findings_of(&v, "python/format").len(),
+        20,
+        "not capped: {v}"
+    );
+    assert!(
+        notes_of(&v, "python/config-ratchet")
+            .iter()
+            .any(|n| n["kind"] == "not-applicable"),
+        "{v}"
+    );
+    // the report a person reads
+    let out = Command::new(exe())
+        .current_dir(r.path())
+        .args(["check", "--all", &format!("--rules={}", rules.join(","))])
+        .env("PATH", PATH)
+        .env("FORGE_HOME", r.home.path())
+        .env("FORGE_NO_DOWNLOAD", "1")
+        .env_remove("VIRTUAL_ENV")
+        .env_remove("CLAUDECODE")
+        .output()
+        .unwrap();
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        text.starts_with("Audit: 21 errors, 0 advice, from 2 rules, in 21 files."),
+        "{text}"
+    );
+    assert!(text.contains("Checked: 2 rules ran, 0 passed\n"), "{text}");
+    assert!(
+        text.contains(
+            "Not applicable without a change (they hold what a change does): python/config-ratchet"
+        ),
+        "{text}"
+    );
+    assert!(
+        text.contains("  python/format            20 errors in 20 files"),
+        "{text}"
+    );
+    assert_eq!(
+        text.matches("File would be reformatted").count(),
+        1,
+        "said once: {text}"
+    );
+    assert!(text.contains("    - f7.py:1"), "{text}");
+}
+
+/// The commit check reads what the commit holds (§10.1): a staged file as staged, whatever the
+/// working tree has since; the edits not staged are put back as they were; a file not added is
+/// not checked. An interrupted check's saved edits stop the next one until they are put back.
+#[test]
+fn the_commit_check_reads_what_is_staged() {
+    // the project's ruff: `format <files>` rewrites each file, as ruff does
+    let ruff = "#!/bin/sh\ncase \"$1\" in --version) echo 'ruff 0.17.1'; exit 0 ;; esac\ncase \"$*\" in *--stdin-filename*) cat; exit 0 ;; esac\ncase \"$1\" in format) shift; for f; do printf 'x = 2\\n' > \"$f\"; done ;; esac\nexit 0\n";
+    let r = Repo::new(&files(&[
+        ("a.py", "x = 1\n"),
+        ("ruff.toml", "line-length = 100\n"),
+        (".gitignore", ".venv/\n"),
+    ]));
+    write(r.path(), &files(&[(".venv/bin/ruff", ruff)]));
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(
+        r.path().join(".venv/bin/ruff"),
+        std::fs::Permissions::from_mode(0o755),
+    )
+    .unwrap();
+    let read = |p: &str| std::fs::read_to_string(r.path().join(p)).unwrap();
+    let patch = r.path().join(".git/forge-unstaged.patch");
+
+    // staged unformatted, fixed in the tree since: the commit would hold the unformatted copy
+    write(r.path(), &files(&[("a.py", "x=2\n")]));
+    git(r.path(), &["add", "a.py"]);
+    write(r.path(), &files(&[("a.py", "x = 2\n# more\n")]));
+    let (code, v) = r.check_staged(&["--changed"], &["python/format"], PATH);
+    assert_eq!(code, 1, "{v}");
+    assert_eq!(findings_of(&v, "python/format")[0]["path"], "a.py", "{v}");
+    assert_eq!(read("a.py"), "x = 2\n# more\n", "the unstaged edit is back");
+    assert!(!patch.exists());
+
+    // staged formatted, unformatted in the tree since: the commit is fine
+    write(r.path(), &files(&[("a.py", "x = 2\n")]));
+    git(r.path(), &["add", "a.py"]);
+    write(r.path(), &files(&[("a.py", "x=3\n")]));
+    let (code, v) = r.check_staged(&["--changed"], &["python/format"], PATH);
+    assert_eq!(code, 0, "{v}");
+    assert_eq!(read("a.py"), "x=3\n");
+
+    // a file not added is not in the commit
+    write(r.path(), &files(&[("a.py", "x = 2\n"), ("b.py", "y=1\n")]));
+    let (code, v) = r.check_staged(&["--changed"], &["python/format"], PATH);
+    assert_eq!(code, 0, "{v}");
+    assert_eq!(read("b.py"), "y=1\n");
+
+    // an earlier check's saved edits: refused until they are put back
+    std::fs::write(&patch, "").unwrap();
+    let out = Command::new(exe())
+        .current_dir(r.path())
+        .args(["check", "--changed"])
+        .env("PATH", PATH)
+        .env("FORGE_HOME", r.home.path())
+        .env("FORGE_NO_DOWNLOAD", "1")
+        .env_remove("CLAUDECODE")
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(2));
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(err.contains("git apply .git/forge-unstaged.patch"), "{err}");
+    std::fs::remove_file(&patch).unwrap();
+
+    // Ctrl-C during a slow check: its tools stop at once, and a file edited during the check
+    // (over the edits put aside) is not overwritten: the edits stay in the patch
+    let slow =
+        "#!/bin/sh\ncase \"$1\" in --version) echo 'ruff 0.17.1'; exit 0 ;; esac\nsleep 30\n";
+    write(r.path(), &files(&[(".venv/bin/ruff", slow)]));
+    write(r.path(), &files(&[("a.py", "x=4\n")]));
+    git(r.path(), &["add", "a.py"]);
+    write(r.path(), &files(&[("a.py", "x = 4\n# unstaged\n")]));
+    let started = std::time::Instant::now();
+    let child = Command::new(exe())
+        .current_dir(r.path())
+        .args(["check", "--changed", "--rules=python/format"])
+        .env("PATH", PATH)
+        .env("FORGE_HOME", r.home.path())
+        .env("FORGE_NO_DOWNLOAD", "1")
+        .env_remove("VIRTUAL_ENV")
+        .env_remove("CLAUDECODE")
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    while !patch.exists() && started.elapsed().as_secs() < 20 {
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    std::thread::sleep(std::time::Duration::from_millis(500));
+    assert_eq!(read("a.py"), "x=4\n", "the index copy, for the check");
+    write(
+        r.path(),
+        &files(&[("a.py", "x = 4  # saved during the check\n")]),
+    );
+    let killed = Command::new("kill")
+        .args(["-INT", &child.id().to_string()])
+        .status()
+        .unwrap();
+    assert!(killed.success());
+    let out = child.wait_with_output().unwrap();
+    assert!(
+        started.elapsed().as_secs() < 15,
+        "the tool was stopped, not waited out"
+    );
+    assert_eq!(out.status.code(), Some(2));
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(err.contains("interrupted"), "{err}");
+    assert!(err.contains("git apply .git/forge-unstaged.patch"), "{err}");
+    assert_eq!(read("a.py"), "x = 4  # saved during the check\n");
+    assert!(
+        std::fs::read_to_string(&patch)
+            .unwrap()
+            .contains("+# unstaged")
+    );
+
+    // Ctrl-C with nothing changed meanwhile: the edits are back
+    std::fs::remove_file(&patch).unwrap();
+    write(r.path(), &files(&[("a.py", "x = 4\n# unstaged\n")]));
+    let started = std::time::Instant::now();
+    let child = Command::new(exe())
+        .current_dir(r.path())
+        .args(["check", "--changed", "--rules=python/format"])
+        .env("PATH", PATH)
+        .env("FORGE_HOME", r.home.path())
+        .env("FORGE_NO_DOWNLOAD", "1")
+        .env_remove("VIRTUAL_ENV")
+        .env_remove("CLAUDECODE")
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    while !patch.exists() && started.elapsed().as_secs() < 20 {
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    std::thread::sleep(std::time::Duration::from_millis(500));
+    Command::new("kill")
+        .args(["-INT", &child.id().to_string()])
+        .status()
+        .unwrap();
+    let out = child.wait_with_output().unwrap();
+    assert!(started.elapsed().as_secs() < 15);
+    assert_eq!(out.status.code(), Some(2));
+    assert_eq!(
+        read("a.py"),
+        "x = 4\n# unstaged\n",
+        "the unstaged edit is back"
+    );
+    assert!(!patch.exists());
 }
 
 /// Forge's own ruff (the project does not configure ruff) lints but never formats: the format
@@ -714,7 +1068,7 @@ fn the_js_cooldowns_block_only_what_the_change_broke() {
         f[0]["agent_text"]
             .as_str()
             .unwrap()
-            .contains(".npmrc: min-release-age is 1"),
+            .contains(".npmrc:1 min-release-age is 1"),
         "{v}"
     );
     // pnpm: a pnpm-workspace.yaml the change created without the setting
@@ -731,7 +1085,7 @@ fn the_js_cooldowns_block_only_what_the_change_broke() {
             .as_str()
             .unwrap()
             .contains(
-                "pnpm-workspace.yaml: minimumReleaseAge is unset; set minimumReleaseAge: 4320"
+                "pnpm-workspace.yaml minimumReleaseAge is unset; set minimumReleaseAge: 4320"
             ),
         "{v}"
     );
@@ -851,6 +1205,61 @@ fn failing_tests_fail_whatever_their_cause() {
     }
 }
 
+/// §6.4 `forge_related` (the builtin data `related`): pytest runs the changed test files, the
+/// tests named after the changed modules anywhere under tests/, and at Stop the test files
+/// edited during the turn; not an `__init__.py`'s or a `conftest.py`'s.
+#[test]
+fn pytest_runs_the_related_tests() {
+    let pytest = "#!/bin/sh\ncase \"$1\" in --version) echo 'pytest 8.3.0'; exit 0 ;; esac\necho \"FAILED ran: $*\"\nexit 1\n";
+    let head = files(&[
+        ("app/a.py", "x = 1\n"),
+        ("app/__init__.py", ""),
+        ("conftest.py", ""),
+        ("tests/unit/test_a.py", "def test_a():\n    pass\n"),
+        ("tests/test___init__.py", ""),
+        ("tests/test_b.py", "def test_b():\n    pass\n"),
+        ("tests/test_c.py", "def test_c():\n    pass\n"),
+        ("tests/test_d.py", "def test_d():\n    pass\n"),
+        (".venv/bin/pytest", pytest),
+    ]);
+    let r = Repo::new(&head);
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(
+        r.path().join(".venv/bin/pytest"),
+        std::fs::Permissions::from_mode(0o755),
+    )
+    .unwrap();
+    write(
+        r.path(),
+        &files(&[
+            ("app/a.py", "x = 2\n"),
+            ("app/__init__.py", "X = 1\n"),
+            ("conftest.py", "Y = 1\n"),
+            ("tests/test_b.py", "def test_b():\n    assert 1\n"),
+        ]),
+    );
+    // edited during the turn, then reverted
+    std::fs::write(r.snap.path().join("touched"), "tests/test_c.py\n").unwrap();
+    let id = "python/pytest/run";
+    let (code, v) = r.turn(&[id]);
+    assert_eq!(code, 1, "{v}");
+    let text: String = findings_of(&v, id)
+        .iter()
+        .map(|f| f["agent_text"].as_str().unwrap().to_string())
+        .collect::<Vec<_>>()
+        .join("\n");
+    let ran = text
+        .lines()
+        .find(|l| l.contains("ran:"))
+        .unwrap_or_default();
+    for f in ["tests/unit/test_a.py", "tests/test_b.py", "tests/test_c.py"] {
+        assert!(ran.contains(f), "{f}: {text}");
+    }
+    for f in ["test___init__", "test_d.py", "conftest"] {
+        assert!(!ran.contains(f), "{f}: {text}");
+    }
+}
+
 /// Advice (§10.7) is given once per turn and never fails the run alone (exit 4).
 #[test]
 fn advice_once_per_turn() {
@@ -926,7 +1335,7 @@ fn a_chart_is_bumped_once_per_branch() {
     let (code, v) = r.check(&["--changed"], &[id], PATH);
     assert_eq!(code, 0, "{v}");
     // on a branch that never bumped it, the turn's change is reported
-    git(r.path(), &["checkout", "-q", "--", "."]);
+    git(r.path(), &["reset", "-q", "--hard"]);
     git(r.path(), &["checkout", "-qb", "other", "main"]);
     r.start_turn();
     write(
@@ -1006,6 +1415,7 @@ fn a_refused_commit_names_the_accept_entry() {
     let r = Repo::new(&files(&[("app/a.py", "x = 1\n")]));
     let swallow = "import asyncio\n\n\nasync def a(q):\n    try:\n        await q.get()\n    except asyncio.CancelledError:\n        pass\n";
     write(r.path(), &files(&[("app/a.py", swallow)]));
+    git(r.path(), &["add", "-A"]);
     let person = || {
         let out = Command::new(exe())
             .current_dir(r.path())
@@ -1081,4 +1491,56 @@ fn engine_examples() {
         .collect();
     eprintln!("forge test --builtin --engine: {summary}");
     assert!(fail.is_empty(), "{}", fail.join("\n"));
+}
+
+/// File targets (§6.2): with `--all` there is no change, so pairs and immutable files assert
+/// nothing, while forbidden files are every project file of their set; a forbidden file the
+/// person accepted is dropped, and one a later target would place again is placed once.
+#[test]
+fn file_targets_with_all_and_accepted() {
+    let r = Repo::new(&files(&[
+        ("ct.yaml", "target-branch: main\n"),
+        (
+            "charts/web/Chart.yaml",
+            "apiVersion: v2\nname: web\nversion: 1.2.0\n",
+        ),
+        ("alembic.ini", "[alembic]\nscript_location = alembic\n"),
+        ("alembic/versions/0001_init.py", "revision = \"0001\"\n"),
+        (".env", "A=1\n"),
+        ("api/.env", "B=2\n"),
+        ("venv/pyvenv.cfg", "home = /usr/bin\n"),
+        ("venv/lib/node_modules/x.js", "1\n"),
+    ]));
+    let ids = [
+        "kubernetes/helm/version-bump",
+        "python/sqlalchemy/alembic/applied-migrations",
+        "secrets/env-not-committed",
+        "git/no-build-artifacts",
+    ];
+    let (code, v) = r.check(&["--all"], &ids, PATH);
+    assert_eq!(code, 1, "{v}");
+    assert!(findings_of(&v, ids[0]).is_empty(), "{v}");
+    assert!(findings_of(&v, ids[1]).is_empty(), "{v}");
+    let env: Vec<&str> = findings_of(&v, ids[2])
+        .iter()
+        .map(|f| f["path"].as_str().unwrap_or("-"))
+        .collect();
+    assert_eq!(env, [".env", "api/.env"], "{v}");
+    // the virtualenv's marker and node_modules/ under it: one finding, the shallowest directory
+    let out: Vec<&str> = findings_of(&v, ids[3])
+        .iter()
+        .map(|f| f["agent_text"].as_str().unwrap().split(' ').next().unwrap())
+        .collect();
+    assert_eq!(out, ["venv/"], "{v}");
+    std::fs::write(
+        r.path().join("forge.yaml"),
+        "forge: \"0.6\"\naccept:\n  - {rule: secrets/env-not-committed, file: \"api/.env\", reason: a fixture}\n",
+    )
+    .unwrap();
+    let (_, v) = r.check(&["--all"], &[ids[2]], PATH);
+    let env: Vec<&str> = findings_of(&v, ids[2])
+        .iter()
+        .map(|f| f["path"].as_str().unwrap_or("-"))
+        .collect();
+    assert_eq!(env, [".env"], "{v}");
 }

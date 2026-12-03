@@ -1,0 +1,10 @@
+# The format a config file is read in when a keys target names none (§6.2 keys), by its file name
+# (`.npmrc`) or `*.<extension>`: the file name first. A pack gives the names of its tools' files.
+"*.json": jsonc
+"*.jsonc": jsonc
+"*.json5": jsonc
+"*.yaml": yaml
+"*.yml": yaml
+"*.toml": toml
+"*.ini": ini
+"*.cfg": ini

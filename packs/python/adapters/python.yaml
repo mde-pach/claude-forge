@@ -1,0 +1,36 @@
+# python, the project's interpreter (§16): Forge drives no operation of it, so it has no
+# ranges. A check that runs `python` runs the project's own: its environment's (the active
+# virtualenv, `.venv`), else python3 or python on PATH.
+
+tool: "python"
+environment: pypi
+path_names: [python3, python]
+
+# The command line, for the guard (§9.7): an interpreter runs its script or module (`python -m
+# pip` is pip); run by a path, it is that environment's. Given no script, module or `-c`, it runs
+# its program from stdin (`stdin`). `venv` and `virtualenv` create one.
+commands:
+  python:
+    versioned: true
+    environment: true
+    does: run
+    options:
+      value: [-W, -X, --check-hash-based-pycs]
+      module: [-m]
+      program: [-c, "-"]
+    stdin: {value: [-W, -X, --check-hash-based-pycs], program: [-c, -m, --eval, --print, --command]}
+  pypy:
+    versioned: true
+    environment: true
+    does: run
+    options:
+      value: [-W, -X, --check-hash-based-pycs]
+      module: [-m]
+      program: [-c, "-"]
+    stdin: {value: [-W, -X, --check-hash-based-pycs], program: [-c, -m, --eval, --print, --command]}
+  venv:
+    managed_by: python.pm
+    does: venv
+  virtualenv:
+    managed_by: python.pm
+    does: venv

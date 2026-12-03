@@ -1,9 +1,13 @@
 //! What the daemon runs with. Serializable, so the process that starts the daemon can hand it over
 //! (an argument, a file, the environment): the caller decides.
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
+
+use crate::Lang;
+use crate::types::ServerConfig;
 
 fn idle_default() -> u64 {
     1800
@@ -25,10 +29,13 @@ pub struct EngineConfig {
     /// whose `want` differs stops it and starts another.
     #[serde(default)]
     pub want: String,
+    /// The engines it runs, by the language table's `types.engine`.
     #[serde(default)]
-    pub python: Option<PythonConfig>,
+    pub servers: BTreeMap<Lang, ServerConfig>,
+    /// Globs of repository paths whose change restarts the servers on the new environment
+    /// (the role `type-environment`: lock files, manifests, the type checkers' configs).
     #[serde(default)]
-    pub typescript: Option<TypeScriptConfig>,
+    pub restart: Vec<String>,
 }
 
 impl EngineConfig {
@@ -39,50 +46,8 @@ impl EngineConfig {
             idle_secs: idle_default(),
             log: None,
             want: String::new(),
-            python: None,
-            typescript: None,
+            servers: BTreeMap::new(),
+            restart: Vec::new(),
         }
     }
-}
-
-/// Python's engine: the pinned ty.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
-pub struct PythonConfig {
-    /// The command that runs ty: its path, or a launcher and its arguments
-    /// (`["uvx", "-q", "--from", "ty==0.0.86", "ty"]`). `server` is appended.
-    pub ty: Vec<String>,
-    /// The project's interpreter and its `sys.prefix`, when ty would not find its environment
-    /// itself (given to `ty server` as the active environment).
-    #[serde(default)]
-    pub python: Option<PathBuf>,
-    #[serde(default)]
-    pub prefix: Option<PathBuf>,
-    /// The installed modules without typing the questions' server sees as Any (the list less the
-    /// packages the active rules ask about, spec §15.2).
-    #[serde(default)]
-    pub untyped: Vec<String>,
-    /// The whole list, as `ty check` gets it, for the diagnostics; `None`: the same as `untyped`.
-    #[serde(default)]
-    pub untyped_all: Option<Vec<String>>,
-    /// The ty rules set to error in the servers' inline configuration: the active rules' levels,
-    /// where the project does not configure ty itself (§11.2). Empty: ty's own levels.
-    #[serde(default)]
-    pub rules: Vec<String>,
-}
-
-/// TypeScript's engine: the project's own TypeScript (`node_modules/typescript`, resolved from the
-/// root): 7 and later through its language server, 5 and 6 through tsserver.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
-pub struct TypeScriptConfig {
-    /// A JavaScript runtime (node, bun) for tsserver (TypeScript 5, 6) and for TypeScript 7's
-    /// launcher when its native compiler is not found.
-    #[serde(default)]
-    pub js_runtime: Option<PathBuf>,
-    /// Load the project's tsconfig projects in the background once started (questions first).
-    #[serde(default = "yes")]
-    pub preload: bool,
-}
-
-fn yes() -> bool {
-    true
 }

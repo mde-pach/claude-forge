@@ -1,0 +1,5 @@
+# bat, for the guard (§9.7): Forge runs no operation of it; it only reads.
+
+tool: "bat"
+commands:
+  bat: {does: read}

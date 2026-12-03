@@ -1,43 +1,33 @@
 //! The types engine as the checker's [`TypeOracle`]: forge-engine's daemon, asked over its socket.
 //!
-//! `forge check` and Stop start the daemon when none answers ([`start`]): its configuration is
-//! the pinned ty (installed first when the run may download), the project's Python environment
-//! and the installed packages without typing (forge-helpers' `untyped`), and the project's own
-//! TypeScript. After an edit, only a daemon already running is asked ([`running`]): starting one
-//! takes seconds.
+//! `forge check` and Stop start the daemon when none answers ([`start`]): its configuration is,
+//! for each language the active rules need an engine for, its adapter's `types_engine` section
+//! with what it runs resolved here (Forge's pinned tool, installed first when the run may
+//! download; the project's package; a runtime), the project's environment, and what the pack's
+//! types code configures (forge-ecosystems: ty's packages without typing). After an edit, only a
+//! daemon already running is asked ([`running`]): starting one takes seconds.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
-use ast_grep_language::SupportLang;
 use forge_core::{Note, NoteKind};
-use forge_engine::{
-    Binding, Client, Condition, EngineConfig, Lang, Match, PythonConfig, TypeScriptConfig,
-};
+use forge_engine::types::{Context, Environment, PackageLayout, ServerConfig};
+use forge_engine::{Binding, Client, Condition, EngineConfig, Lang, Match};
 use forge_packs::model::{Language, Rule, Stage, Target, WhereCondition};
+use forge_packs::types_engine::Run;
 
 use crate::astgrep::{AstMatch, Compiled, TypeOracle, target_of};
 use crate::checker::ActiveRule;
+use crate::scope::Roles;
 use crate::tools::{ToolResolver, is_exe};
-
-/// The Python the untyped-packages probe assumes when the environment does not say.
-const DEFAULT_PY: &str = "3.12";
 
 /// forge-engine's daemon, as the checker asks it.
 pub struct EngineOracle {
     client: Client,
     /// After an edit: an engine still loading is silent (Stop asks again).
     edit: bool,
-}
-
-fn lang_of(lang: SupportLang) -> Option<Lang> {
-    match lang {
-        SupportLang::Python => Some(Lang::Python),
-        SupportLang::Tsx => Some(Lang::Typescript),
-        _ => None,
-    }
 }
 
 /// The engine's conditions of a rule's `where`.
@@ -86,7 +76,7 @@ impl TypeOracle for EngineOracle {
         rule: &Compiled,
         matches: &[AstMatch],
     ) -> (Vec<bool>, Vec<Note>) {
-        let Some(lang) = lang_of(rule.lang) else {
+        let Some(lang) = engine_lang(&rule.rule.scope.language) else {
             return (
                 vec![false; matches.len()],
                 vec![
@@ -100,8 +90,8 @@ impl TypeOracle for EngineOracle {
         };
         let conds = conditions(rule);
         let ms: Vec<Match> = matches.iter().map(|m| engine_match(m, &conds)).collect();
-        let answer = self.client.types(lang, &ms);
-        forge_engine::judge(lang, &ms, &answer, self.edit)
+        let answer = self.client.types(&lang, &ms);
+        forge_engine::judge(&lang, &ms, &answer, self.edit)
     }
 }
 
@@ -124,11 +114,7 @@ pub fn running(root: &Path) -> Option<EngineOracle> {
 }
 
 fn engine_lang(language: &Language) -> Option<Lang> {
-    match language {
-        Language::Python => Some(Lang::Python),
-        Language::Typescript | Language::Tsx => Some(Lang::Typescript),
-        _ => None,
-    }
+    forge_packs::language::engine(language.as_str()).map(Lang::new)
 }
 
 /// The languages whose active rules have `where` conditions (the engine confirms their matches).
@@ -163,17 +149,6 @@ pub fn engine_languages(rules: &[ActiveRule]) -> BTreeSet<Lang> {
     out
 }
 
-/// Whether the installed packages without typing are Any to the engine: `forge.yaml`
-/// `python: {untyped-packages: any | source}`, `any` when unset (§15.2).
-pub fn untyped_as_any(root: &Path) -> bool {
-    forge_packs::load_project_config(root)
-        .ok()
-        .flatten()
-        .and_then(|c| c.python)
-        .and_then(|p| p.untyped_packages)
-        .is_none_or(|v| v != "source")
-}
-
 fn target_of_rule(rule: &Rule) -> Option<&forge_packs::model::AstGrepTarget> {
     target_of(rule)
 }
@@ -185,7 +160,7 @@ fn asked_packages(rules: &[ActiveRule]) -> BTreeSet<String> {
             WhereCondition::Type(s) | WhereCondition::Declared(s) => {
                 for spec in s.as_slice() {
                     for p in spec.package.iter().flat_map(|p| p.as_slice()) {
-                        out.insert(p.replace('-', "_"));
+                        out.insert(p.clone());
                     }
                 }
             }
@@ -204,32 +179,24 @@ fn asked_packages(rules: &[ActiveRule]) -> BTreeSet<String> {
     out
 }
 
-/// The project's virtual environment: its interpreter, prefix and site-packages directories.
-fn python_env(root: &Path) -> Option<(PathBuf, PathBuf, Vec<PathBuf>, String)> {
-    let prefix = std::env::var_os("VIRTUAL_ENV")
-        .map(PathBuf::from)
-        .filter(|p| p.join("bin/python").exists())
-        .unwrap_or_else(|| root.join(".venv"));
-    let python = prefix.join("bin/python");
-    if !python.exists() {
-        return None;
-    }
-    let mut sites = Vec::new();
-    let mut version = DEFAULT_PY.to_string();
-    if let Ok(rd) = std::fs::read_dir(prefix.join("lib")) {
-        for e in rd.flatten() {
-            let name = e.file_name().to_string_lossy().into_owned();
-            if let Some(v) = name.strip_prefix("python") {
-                let site = e.path().join("site-packages");
-                if site.is_dir() {
-                    sites.push(site);
-                    version = v.to_string();
-                }
-            }
-        }
-    }
-    Some((python, prefix, sites, version))
+/// The project's environment of an engine's language (its ecosystem's `environment`, §5.3):
+/// its interpreter, prefix and package directories, and the interpreter's version.
+fn environment(root: &Path, lang: &Lang) -> Option<Environment> {
+    let eco = forge_packs::language::builtin()
+        .iter()
+        .find(|l| l.types.as_ref().is_some_and(|t| t.engine == lang.as_str()))
+        .and_then(|l| l.ecosystem)?;
+    let i = crate::environment::interpreter(root, eco)?;
+    Some(Environment {
+        exe: i.exe,
+        prefix: i.prefix,
+        packages: i.packages,
+        version: i.version,
+    })
 }
+
+/// The file role whose files' change restarts the types engine's servers (§15.3).
+pub const TYPE_ENVIRONMENT: &str = "type-environment";
 
 /// The engine's configuration for the active rules of `root`, and what it could not set up
 /// (notes). `None` when no language the engine serves (typed rules, type checks) can have one
@@ -239,6 +206,7 @@ fn python_env(root: &Path) -> Option<(PathBuf, PathBuf, Vec<PathBuf>, String)> {
 pub fn config(
     root: &Path,
     rules: &[ActiveRule],
+    roles: &Roles,
     tools: &dyn ToolResolver,
     download: bool,
     forge_version: &str,
@@ -246,101 +214,125 @@ pub fn config(
     let mut notes = Vec::new();
     let langs = engine_languages(rules);
     let typed = typed_languages(rules);
-    let mut note = |lang: Lang, n: Note| {
-        if typed.contains(&lang) {
-            notes.push(n);
-        }
-    };
     let Some(socket) = socket(root) else {
         return (None, Vec::new());
     };
     let mut cfg = EngineConfig::new(root, socket);
-    if langs.contains(&Lang::Python) {
-        let pin = crate::adapters::Adapter::load("ty").and_then(|a| a.pinned);
-        let ty = pin.as_deref().map(|v| {
-            if download {
-                tools.ensure("ty", v)
+    let adapters = crate::adapters::Adapters::of(root);
+    let asked = asked_packages(rules);
+    let ecosystems = forge_packs::ecosystem::builtin();
+    for lang in &langs {
+        let mut note = |n: Note| {
+            if typed.contains(lang) {
+                notes.push(n);
+            }
+        };
+        // the tool serving it (its adapter's `types_engine`)
+        let Some(adapter) = adapters.types_engine(lang.as_str()) else {
+            continue;
+        };
+        let Some(section) = adapter.types_engine.clone() else {
+            continue;
+        };
+        let mut server = ServerConfig {
+            section,
+            command: Vec::new(),
+            runtime: None,
+            package: None,
+            settings: serde_json::Value::Null,
+        };
+        let section = &server.section;
+        // Forge's pinned release, where a server runs it
+        let mut exe = None;
+        let pinned = section
+            .servers
+            .iter()
+            .any(|s| s.run.iter().any(|r| matches!(r, Run::Pinned(_))));
+        if pinned {
+            let Some(v) = adapter.pinned.as_deref() else {
+                continue;
+            };
+            let cmd = if download {
+                tools.ensure(&adapter.tool, v)
             } else {
-                tools.pinned("ty", v)
-            }
-        });
-        match ty {
-            Some(Ok(cmd)) => {
-                let mut py = PythonConfig {
-                    ty: cmd.argv.clone(),
-                    ..PythonConfig::default()
-                };
-                if forge_detect::place::ty_config(root, root).is_none() {
-                    py.rules = crate::checker::ty_rule_levels(rules);
-                }
-                if let Some((python, prefix, sites, version)) = python_env(root) {
-                    py.python = Some(python);
-                    py.prefix = Some(prefix);
-                    // the probe runs ty itself: only a ty that is one executable
-                    // `untyped-packages: source`: ty infers them from their source
-                    if untyped_as_any(root) && cmd.argv.len() == 1 && is_exe(&cmd.bin) {
-                        match forge_helpers::untyped::untyped_modules(
-                            root, &version, &sites, &cmd.bin,
-                        ) {
-                            Ok(u) => {
-                                let asked = asked_packages(rules);
-                                py.untyped = u
-                                    .modules
-                                    .iter()
-                                    .filter(|m| !asked.contains(m.split('.').next().unwrap_or(m)))
-                                    .cloned()
-                                    .collect();
-                                py.untyped_all = Some(u.modules);
-                            }
-                            Err(e) => note(
-                                Lang::Python,
-                                Note::new(
-                                    NoteKind::ForgeFailure,
-                                    format!(
-                                        "the packages without typing could not be listed ({e}); ty checks them as it infers them"
-                                    ),
-                                ),
-                            ),
-                        }
+                tools.pinned(&adapter.tool, v)
+            };
+            match cmd {
+                Ok(cmd) => {
+                    // the code may run it itself: only a tool that is one executable
+                    if cmd.argv.len() == 1 && is_exe(&cmd.bin) {
+                        exe = Some(cmd.bin.clone());
                     }
+                    server.command = cmd.argv;
                 }
-                cfg.python = Some(py);
+                Err(why) => {
+                    note(Note::new(
+                        NoteKind::MissingTool,
+                        format!(
+                            "the {} types engine needs {}: {why}; the rules that ask for types are not checked",
+                            section.label, adapter.tool
+                        ),
+                    ));
+                    continue;
+                }
             }
-            Some(Err(why)) => note(
-                Lang::Python,
-                Note::new(
-                    NoteKind::MissingTool,
-                    format!(
-                        "the Python types engine needs ty: {why}; the rules that ask for types are not checked"
-                    ),
-                ),
-            ),
-            None => {}
         }
-    }
-    if langs.contains(&Lang::Typescript) {
-        if root.join("node_modules/typescript/package.json").is_file() {
-            cfg.typescript = Some(TypeScriptConfig {
-                js_runtime: tools.on_path("node").or_else(|| tools.on_path("bun")),
-                preload: true,
-            });
+        // the project's package it runs, installed at the root as its ecosystem says
+        if let Some(p) = &section.package {
+            let layout = ecosystems
+                .environment(&p.ecosystem)
+                .zip(ecosystems.installed(&p.ecosystem))
+                .map(|(env, inst)| PackageLayout {
+                    dir: env.dir.clone(),
+                    manifest: inst.manifest.clone(),
+                    version: inst.version.clone(),
+                });
+            let installed = layout
+                .as_ref()
+                .is_some_and(|l| root.join(&l.dir).join(&p.name).join(&l.manifest).is_file());
+            if !installed {
+                note(Note::new(NoteKind::MissingTool, p.missing.clone()));
+                continue;
+            }
+            server.package = layout;
+        }
+        server.runtime = section.runtimes.iter().find_map(|r| tools.on_path(r));
+        // the active rules' levels where the project does not configure the tool itself
+        let own = if adapter.own_config.is_some()
+            && !forge_detect::place::configures(&adapter, root, root)
+        {
+            crate::adapters::own_config_lines(&adapter, crate::checker::tool_targets(rules))
         } else {
-            note(
-                Lang::Typescript,
-                Note::new(
-                    NoteKind::MissingTool,
-                    "the TypeScript types engine needs the project's TypeScript installed (node_modules/typescript); the rules that ask for types are not checked",
-                ),
-            );
+            Vec::new()
+        };
+        if let Some(configure) =
+            forge_ecosystems::types_code(&section.code).and_then(|c| c.configure)
+        {
+            let env = environment(root, lang);
+            let done = configure(&Context {
+                root,
+                section,
+                command: &server.command,
+                exe: exe.as_deref(),
+                environment: env.as_ref(),
+                asked: &asked,
+                rules: &own,
+            });
+            for f in done.failures {
+                note(Note::new(NoteKind::ForgeFailure, f));
+            }
+            server.settings = done.settings;
         }
+        cfg.servers.insert(lang.clone(), server);
     }
-    if cfg.python.is_none() && cfg.typescript.is_none() {
+    if cfg.servers.is_empty() {
         return (None, notes);
     }
+    cfg.restart = roles.patterns(TYPE_ENVIRONMENT).to_vec();
     let want = serde_json::json!({
         "forge": forge_version,
-        "python": cfg.python,
-        "typescript": cfg.typescript,
+        "servers": cfg.servers,
+        "restart": cfg.restart,
     });
     cfg.want = forge_engine_want(&want.to_string());
     if let Ok(home) = forge_home::Home::from_env()
@@ -372,9 +364,11 @@ fn config_file(root: &Path) -> Option<PathBuf> {
 ///
 /// A session's engine also serves the type checks (their edit-time diagnostics); a check only
 /// asks it about typed rules, so without one it does not start (or wait for) an engine.
+#[allow(clippy::too_many_arguments)]
 pub fn start(
     root: &Path,
     rules: &[ActiveRule],
+    roles: &Roles,
     tools: &dyn ToolResolver,
     download: bool,
     exe: &Path,
@@ -388,7 +382,7 @@ pub fn start(
     if needed.is_empty() {
         return (None, Vec::new());
     }
-    let (cfg, mut notes) = config(root, rules, tools, download, forge_version);
+    let (cfg, mut notes) = config(root, rules, roles, tools, download, forge_version);
     let Some(cfg) = cfg else {
         return (None, notes);
     };
@@ -454,5 +448,5 @@ fn write_atomic(path: &Path, bytes: &[u8]) -> bool {
 pub fn serve(file: &Path) -> Result<(), String> {
     let bytes = std::fs::read(file).map_err(|e| format!("{}: {e}", file.display()))?;
     let cfg: EngineConfig = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
-    forge_engine::serve(cfg)
+    forge_engine::serve(cfg, forge_ecosystems::types_code)
 }

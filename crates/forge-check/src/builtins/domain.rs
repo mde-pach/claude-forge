@@ -1,4 +1,4 @@
-//! The seam the domain builtins (forge-builtins-data, -infra, -code) plug in through: a
+//! The seam the extensions (forge-extensions: code, data and infra) plug in through: a
 //! [`CheckBuiltin`] gets forge-core's context and the checker's ([`CheckCtx`]), and reaches
 //! tools through one [`BuiltinTools`], which [`AdapterTools`] answers with the checker's
 //! adapters and tool resolver.
@@ -89,6 +89,41 @@ pub trait BuiltinTools: Send + Sync {
     fn available(&self, _root: &Path, _cwd: &Path, _tool: &str, _op: &str) -> bool {
         false
     }
+
+    /// Where the tools are, for an operation whose adapter reads its findings (§16.5); None:
+    /// no tool at all.
+    fn resolver(&self) -> Option<&dyn ToolResolver> {
+        None
+    }
+}
+
+/// Reads `op` of `tool` through its adapter's reader (§16.5): the findings and their fields,
+/// and notes; a note when there is no tool at all.
+pub fn read_op(
+    tools: &dyn BuiltinTools,
+    ctx: &BuiltinCtx,
+    check: &CheckCtx,
+    tool: &str,
+    op: &str,
+    call: &crate::readers::Call,
+) -> crate::readers::Read {
+    let Some(resolver) = tools.resolver() else {
+        return crate::readers::Read {
+            hits: Vec::new(),
+            notes: vec![rule_note(
+                ctx,
+                NoteKind::MissingTool,
+                format!("skipped: {tool} is not installed"),
+            )],
+            ..Default::default()
+        };
+    };
+    let env = crate::readers::ReadEnv {
+        ctx,
+        check,
+        tools: resolver,
+    };
+    crate::readers::read(tool, op, call, &env)
 }
 
 /// The checker's adapters over a tool resolver.
@@ -165,12 +200,16 @@ impl BuiltinTools for AdapterTools {
         resolve(tool, op, &[], &ctx).is_ok()
     }
 
+    fn resolver(&self) -> Option<&dyn ToolResolver> {
+        Some(self.resolver.as_ref())
+    }
+
     fn pinned(&self, tool: &str) -> Result<Vec<String>, String> {
         let version = self
             .pins
             .get(tool)
             .cloned()
-            .or_else(|| Adapter::load(tool).and_then(|a| a.pinned))
+            .or_else(|| Adapter::builtin(tool).and_then(|a| a.pinned.clone()))
             .ok_or_else(|| format!("Forge does not pin {tool}"))?;
         self.resolver.pinned(tool, &version).map(|c| c.argv)
     }

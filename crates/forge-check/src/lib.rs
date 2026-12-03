@@ -8,9 +8,10 @@
 //! - [`checker`]: the steps and `check` stages, attribution of tool diagnostics to the change,
 //!   comparisons with the base, the edit-time run; [`checker::Checker::check_files`] is what the
 //!   hooks call;
-//! - [`adapters`]: the tool adapters as data (`adapters/<tool>.yaml`);
+//! - [`adapters`]: `forge_do` over the packs' tool adapters (`<pack>/adapters/<tool>.yaml`);
+//! - [`readers`]: findings read from a tool's output, as its adapter's `findings` declares;
 //! - [`builtins`]: what `forge internal <name>` dispatches (the `forge_*` functions of check
-//!   commands), with a [`builtins::Registry`] other crates add domain builtins and helpers to;
+//!   commands), with a [`builtins::Registry`] other crates add the packs' extensions to;
 //! - [`tools`]: where a tool is (forge-core's [`tools::ToolResolver`], answered by
 //!   [`tools::LocalTools`] and, for Forge's pinned tools, forge-tools' cache);
 //! - [`select`]: which rules apply: forge-detect's facts and placement, forge-render's plan;
@@ -29,12 +30,16 @@ pub mod change;
 pub mod checker;
 pub mod diagnostics;
 pub mod engine;
+pub mod environment;
 pub mod examples;
+pub mod facts;
 pub mod grep;
+pub mod jsonread;
+pub mod missing;
 pub mod output;
+pub mod own_config;
 pub mod probe;
-pub mod pydeps;
-pub mod ruff_config;
+pub mod readers;
 pub mod scope;
 pub mod select;
 pub mod shell;

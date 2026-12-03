@@ -2,7 +2,22 @@ id: python/stub-sync
 description: A public name a turn adds to a module (in __all__, or a top-level def or class) also goes into each .pyi stub that mirrors that module elsewhere in the repository; advisory, it blocks Stop once per turn.
 scope: {language: python, files: ["**/*.py"]}
 enforce:
-  - {target: check, stage: lint, run: "forge_advise forge_stub_sync"}
+  - target: related
+    advise: true
+    files: ["**/*.py"]
+    names:
+      # the public names: __all__'s entries when it has one, else the top-level defs and classes
+      first:
+        - within: {from: '^__all__[ \t]*(:[^=]*)?\+?=', through: '[\])]'}
+          pattern: '["'']([A-Za-z_][A-Za-z0-9_]*)["'']'
+        - pattern: '^(?:(?:async[ \t]+)?def|class)[ \t]+([A-Za-z][A-Za-z0-9_]*)'
+      # those the module did not have, private ones included
+      new: true
+      known: ['^(?:(?:async[ \t]+)?def|class)[ \t]+([A-Za-z_][A-Za-z0-9_]*)']
+    # each .pyi in the repository with the module's path inside its top-level package
+    related: {files: ["**/*.pyi"], same: "{module}"}
+    package: [__init__.py, __init__.pyi]
+    says: "The stub {related} does not have {missing}, new in {file}; add it there too."
 examples:
   match:
     - head:

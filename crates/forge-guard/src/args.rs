@@ -2,7 +2,7 @@
 //!
 //! An argument starting with `-` (not `-` alone) is an option, up to a `--`, after which all
 //! are positionals. An option written `--name=value` is `--name` with that value. An option
-//! listed as taking a value (per command, [`value_options`], plus a rule's own `value_flags`)
+//! that takes a value (the command's grammar says which, §9.7, plus a rule's own `value_flags`)
 //! takes the next word as its value. A single-dash word of letters and digits (`-rf`, `-uf`,
 //! `-0pi`) is also read as a cluster of one-letter options.
 
@@ -16,8 +16,9 @@ pub struct Args<'a> {
 }
 
 impl<'a> Args<'a> {
-    pub fn read(name: &str, words: &'a [Word], extra_value: &[String]) -> Self {
-        let table = value_options(name);
+    /// `words` read as options and positionals; `takes_value`: whether an option takes the next
+    /// word as its value.
+    pub fn read(words: &'a [Word], takes_value: impl Fn(&str) -> bool) -> Self {
         let mut a = Args::default();
         let mut i = 0;
         while i < words.len() {
@@ -30,7 +31,7 @@ impl<'a> Args<'a> {
             if w.starts_with('-') && w.len() > 1 {
                 if let Some((n, v)) = w.split_once('=') {
                     a.options.push((n, Some(v)));
-                } else if table.contains(&w) || extra_value.iter().any(|x| x == w) {
+                } else if takes_value(w) {
                     a.options
                         .push((w, words.get(i + 1).map(|w| w.text.as_str())));
                     i += 1;
@@ -76,155 +77,6 @@ impl<'a> Args<'a> {
     }
 }
 
-/// Options that take the next word as their value, per command name: enough to find a
-/// command's subcommand and positionals.
-pub fn value_options(name: &str) -> &'static [&'static str] {
-    match name {
-        "git" => &[
-            "-C",
-            "-c",
-            "--git-dir",
-            "--work-tree",
-            "--namespace",
-            "--exec-path",
-            "--config-env",
-        ],
-        "kubectl" => &[
-            "-n",
-            "--namespace",
-            "--context",
-            "--kubeconfig",
-            "--cluster",
-            "--user",
-            "-l",
-            "--selector",
-            "-o",
-            "--output",
-            "-f",
-            "--filename",
-            "-c",
-            "--container",
-            "-s",
-            "--server",
-            "--token",
-            "--as",
-            "--field-selector",
-            "-p",
-            "--patch",
-            "--type",
-            "--timeout",
-            "--grace-period",
-        ],
-        "helm" => &[
-            "-n",
-            "--namespace",
-            "--kube-context",
-            "--kubeconfig",
-            "-f",
-            "--values",
-            "--set",
-            "--version",
-            "--timeout",
-        ],
-        "aws" => &[
-            "--profile",
-            "--region",
-            "--output",
-            "--endpoint-url",
-            "--query",
-            "--color",
-            "--ca-bundle",
-            "--cli-read-timeout",
-            "--cli-connect-timeout",
-        ],
-        "gcloud" | "az" | "doctl" => &[
-            "--project",
-            "--zone",
-            "--region",
-            "--account",
-            "--configuration",
-            "-o",
-            "--output",
-            "--subscription",
-            "-g",
-            "--resource-group",
-            "--context",
-            "-t",
-            "--access-token",
-            "--format",
-        ],
-        "docker" | "docker-compose" | "podman" => &[
-            "-H",
-            "--host",
-            "--context",
-            "--config",
-            "-l",
-            "--log-level",
-            "-f",
-            "--file",
-            "-p",
-            "--project-name",
-            "--profile",
-            "--env-file",
-            "--project-directory",
-        ],
-        "pulumi" => &["-s", "--stack", "-C", "--cwd", "--config-file"],
-        "cdk" => &[
-            "--profile",
-            "-c",
-            "--context",
-            "-a",
-            "--app",
-            "-o",
-            "--output",
-        ],
-        "npm" => &[
-            "-w",
-            "--workspace",
-            "--prefix",
-            "--registry",
-            "--cache",
-            "--userconfig",
-            "--globalconfig",
-            "--loglevel",
-            "--omit",
-            "--include",
-            "--tag",
-        ],
-        "pnpm" => &["-C", "--dir", "-F", "--filter", "--reporter", "--loglevel"],
-        "yarn" => &["--cwd"],
-        "bun" => &["--cwd", "-c", "--config", "--env-file", "-r", "--preload"],
-        "alembic" => &["-c", "--config", "-n", "--name", "-x"],
-        "redis-cli" => &["-n", "-h", "-p", "-a", "-u", "--user", "--pass"],
-        "fly" | "flyctl" => &["-a", "--app", "-c", "--config", "-r", "--region"],
-        "wrangler" => &["-e", "--env", "-c", "--config"],
-        "railway" => &["-s", "--service", "-e", "--environment"],
-        "terraform" | "tofu" => &[],
-        "prisma" => &["--schema"],
-        "drizzle-kit" => &["--config"],
-        "mikro-orm"
-        | "mikro-orm-esm"
-        | "typeorm"
-        | "typeorm-ts-node-esm"
-        | "typeorm-ts-node-commonjs" => &["-d", "--dataSource", "--config"],
-        "psql" => &[
-            "-U",
-            "-h",
-            "-p",
-            "-d",
-            "-f",
-            "--username",
-            "--host",
-            "--port",
-            "--dbname",
-        ],
-        "mysql" | "mariadb" => &["-u", "-h", "-P", "-D", "--user", "--host", "--port"],
-        "chown" | "chmod" => &["--reference"],
-        "rm" => &[],
-        _ => &[],
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -236,14 +88,14 @@ mod tests {
     #[test]
     fn options_values_and_clusters() {
         let w = words("-C x push -uf --force-with-lease=main origin -- -n");
-        let a = Args::read("git", &w, &[]);
+        let a = Args::read(&w, |o| o == "-C");
         assert_eq!(a.positionals, ["push", "origin", "-n"]);
         assert!(a.has("-f") && a.has("-u") && a.has("--force-with-lease"));
         assert!(!a.has("--force") && !a.has("-n"));
         let w = words("deploy --require-approval never");
-        let a = Args::read("cdk", &w, &["--require-approval".into()]);
+        let a = Args::read(&w, |o| o == "--require-approval");
         assert!(a.has("--require-approval=never"));
         let w = words("-i.bak -e s/x/y/ uv.lock");
-        assert!(Args::read("sed", &w, &[]).has("-i"));
+        assert!(Args::read(&w, |_| false).has("-i"));
     }
 }

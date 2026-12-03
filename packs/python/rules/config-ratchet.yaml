@@ -1,13 +1,100 @@
 id: python/config-ratchet
 description: "Python tool configs are not loosened (ruff rules dropped or ignored, ty rule levels lowered, excludes added, pytest paths or coverage thresholds reduced, pytest strictness, network blocking, test-order shuffling, time limits or warnings-as-errors turned off, mypy strictness turned off or errors ignored, pyright checking mode or report levels lowered); loosening one is the user's decision: ask them."
-scope: {language: any, files: ["**/pyproject.toml", "**/ruff.toml", "**/.ruff.toml", "**/ty.toml", "**/mypy.ini", "**/.mypy.ini", "**/pyrightconfig.json", "**/pytest.ini", "**/.pytest.ini", "**/tox.ini", "**/setup.cfg"]}
+scope: {language: any}
 enforce:
-  - target: check
-    stage: lint
-    run: "forge_ratchet python ratchet.py"
-    when_changed: ["**/pyproject.toml", "**/ruff.toml", "**/.ruff.toml", "**/ty.toml", "**/mypy.ini", "**/.mypy.ini", "**/pyrightconfig.json", "**/pytest.ini", "**/.pytest.ini", "**/tox.ini", "**/setup.cfg"]
+  # ruff (its lint settings at the top or under lint): a code the selection had that it no longer
+  # covers (by prefix, or ALL); an ignore or a per-file ignore added for a code the selection had
+  # (ruff's default selection without one: ignoring a code nothing selected loosens nothing, as
+  # in the same change that selects it); an excluded path added
+  - target: keys
+    config: ruff
+    hint: accept
+    assert:
+      - {key: "lint.select|select", op: coverage-by-prefix, by: ["lint.select|select", "lint.extend-select|extend-select"], all: ALL, says: "{table}lint.select no longer selects {entry}"}
+      - {key: "lint.extend-select|extend-select", op: coverage-by-prefix, by: ["lint.select|select", "lint.extend-select|extend-select"], all: ALL, says: "{table}lint.extend-select no longer selects {entry}"}
+      - {key: "lint.ignore|ignore", op: no-new-entries, by: ["lint.select|select", "lint.extend-select|extend-select"], all: ALL, by_default: [E4, E7, E9, F], says: "{table}lint.ignore adds {entry}"}
+      - {key: "lint.extend-ignore|extend-ignore", op: no-new-entries, by: ["lint.select|select", "lint.extend-select|extend-select"], all: ALL, by_default: [E4, E7, E9, F], says: "{table}lint.extend-ignore adds {entry}"}
+      - {key: "lint.per-file-ignores.*.*|per-file-ignores.*.*", op: no-new-entries, by: ["lint.select|select", "lint.extend-select|extend-select"], all: ALL, by_default: [E4, E7, E9, F], says: "{table}lint.per-file-ignores adds {2} for {1}"}
+      - {key: "lint.extend-per-file-ignores.*.*|extend-per-file-ignores.*.*", op: no-new-entries, by: ["lint.select|select", "lint.extend-select|extend-select"], all: ALL, by_default: [E4, E7, E9, F], says: "{table}lint.extend-per-file-ignores adds {2} for {1}"}
+      - {key: "{exclude,extend-exclude}", op: no-new-entries, says: "{table}{1} adds {entry}"}
+      - {key: "lint.{exclude,extend-exclude}", op: no-new-entries, says: "{table}lint.{1} adds {entry}"}
+  # pytest (pyproject.toml's [tool.pytest], or its [tool.pytest.ini_options]; its INI files):
+  # addopts that run fewer tests, switch a plugin off, pin the order or let tests reach the
+  # network; strict options, settings, time limits and warnings-as-errors dropped; test paths
+  # removed, ignored directories added
+  - target: keys
+    config: pytest
+    hint: accept
+    assert:
+      - key: "ini_options.addopts|addopts"
+        op: no-new-entries
+        split: words
+        value_flags: [-p]
+        matching: '^((--ignore(-glob)?|--deselect|-k|-m|--continue-on-collection-errors|--lf|--last-failed|--sw|--stepwise|-p ?no:.*|--randomly-seed|--randomly-dont-reorganize|--force-enable-socket)(=.*)?)$'
+        says: "{key} adds {entry}"
+      - key: "ini_options.addopts|addopts"
+        op: no-removed-entries
+        split: words
+        value_flags: [-p]
+        matching: '^(--strict-markers|--strict-config|--strict|--disable-socket)$'
+        says: "{key} no longer has {entry}"
+      # loopback hosts are this machine, not the network: allowed
+      - {key: "ini_options.addopts|addopts", op: no-new-entries, split: words, matching: '^--allow-hosts=(.*)$', each: ",", allowed: '^(127\.0\.0\.1|localhost|::1)$', says: "{key} --allow-hosts adds {entry}"}
+      - {key: "ini_options.testpaths|testpaths", op: no-removed-entries, split: words, says: "{key} no longer has {entry}"}
+      - {key: "ini_options.norecursedirs|norecursedirs", op: no-new-entries, split: words, says: "{key} adds {entry}"}
+      - {key: "ini_options.{xfail_strict,strict,strict_markers,strict_config,strict_xfail}|{xfail_strict,strict,strict_markers,strict_config,strict_xfail}", op: stays-on, says: "{key} true -> {after}"}
+      - {key: "ini_options.timeout|timeout", op: no-loosen, stricter: lower, says: "{key} {before} -> {after}"}
+      - {key: "ini_options.filterwarnings|filterwarnings", op: no-removed-entries, split: lines, ignore_space: true, matching: '^error', says: "{key} no longer has {entry}"}
+  # coverage: fail_under lowered; an omitted path or excluded line added
+  - target: keys
+    files: [{file: "**/pyproject.toml", table: tool.coverage}]
+    hint: accept
+    assert:
+      - {key: report.fail_under, op: no-loosen, stricter: higher, says: "{key} {before} -> {after}"}
+      - {key: "{run,report}.omit", op: no-new-entries, says: "{key} adds {entry}"}
+      - {key: "report.{exclude_lines,exclude_also}", op: no-new-entries, says: "{key} adds {entry}"}
+  # mypy: a strictness setting turned off; a loosening setting turned on, globally or for a module
+  - target: keys
+    files:
+      - {file: "**/pyproject.toml", table: tool.mypy}
+      - {file: "**/mypy.ini", table: mypy}
+      - {file: "**/.mypy.ini", table: mypy}
+    hint: accept
+    assert:
+      - {key: "/^(?:strict$|disallow_|warn_|strict_)/", op: stays-on, says: "{key} true -> {after}"}
+      - {key: "{ignore_missing_imports,ignore_errors}", op: stays-off, says: "{key} {before} -> true"}
+      - {key: "overrides[module=*].{ignore_missing_imports,ignore_errors}", op: stays-off, says: "{table}overrides adds {2} for {1}"}
+  - target: keys
+    files: [{file: "**/mypy.ini"}, {file: "**/.mypy.ini"}]
+    hint: accept
+    assert:
+      - {key: "/^mypy-(.+)$/.{ignore_missing_imports,ignore_errors}", op: stays-off, says: "overrides adds {2} for {1}"}
+  # ty: a rule's level lowered or unset (lowest first); error-on-warning off; an excluded path or
+  # an override added
+  - target: keys
+    config: ty
+    hint: accept
+    assert:
+      - {key: "rules.*", op: no-loosen, levels: [ignore, warn, error], says: "{table}rules.{1} {before} -> {after}"}
+      - {key: terminal.error-on-warning, op: stays-on, value: true, says: "{table}terminal.error-on-warning true -> {after}"}
+      - {key: src.exclude, op: no-new-entries, says: "{table}src.exclude adds {entry}"}
+      - {key: overrides, op: no-new-entries, says: "{table}overrides adds an entry"}
+  # pyright and basedpyright: the checking mode lowered, a diagnostic setting (report*) lowered or
+  # unset (lowest first)
+  - target: keys
+    files:
+      - {file: "**/pyrightconfig.json"}
+      - {file: "**/pyproject.toml", table: tool.pyright}
+      - {file: "**/pyproject.toml", table: tool.basedpyright}
+    hint: accept
+    assert:
+      - {key: typeCheckingMode, op: no-loosen, levels: ["off", basic, standard, recommended, strict, all], says: "{key} {before} -> {after}"}
+      - {key: "/^report/", op: no-loosen, levels: [[none, "false"], information, warning, [error, "true"]], says: "{key} {before} -> {after}"}
 examples:
   match:
+    # no selection: ruff's default one (E4, E7, E9, F)
+    - head: {ruff.toml: "line-length = 100\n"}
+      files: {ruff.toml: "line-length = 100\n\n[lint]\nignore = [\"F841\"]\n"}
     - head: {pyproject.toml: "[tool.ruff.lint]\nselect = [\"E\", \"F\"]\n"}
       files: {pyproject.toml: "[tool.ruff.lint]\nselect = [\"E\", \"F\"]\nignore = [\"F401\"]\n"}
     - head: {pyproject.toml: "[tool.ty.rules]\ndeprecated = \"error\"\n"}
@@ -28,6 +115,8 @@ examples:
       files: {pyproject.toml: "[tool.pytest.ini_options]\naddopts = \"--strict-config --disable-socket --allow-unix-socket\"\n"}
     - head: {pyproject.toml: "[tool.pytest.ini_options]\naddopts = \"--disable-socket --allow-unix-socket\"\n"}
       files: {pyproject.toml: "[tool.pytest.ini_options]\naddopts = \"--disable-socket --allow-unix-socket --allow-hosts=api.stripe.com\"\n"}
+    - head: {pyproject.toml: "[tool.pytest.ini_options]\naddopts = \"--disable-socket --allow-hosts=127.0.0.1\"\n"}
+      files: {pyproject.toml: "[tool.pytest.ini_options]\naddopts = \"--disable-socket --allow-hosts=127.0.0.1,10.0.0.5\"\n"}
     - head: {pyproject.toml: "[tool.pytest.ini_options]\naddopts = \"-ra\"\n"}
       files: {pyproject.toml: "[tool.pytest.ini_options]\naddopts = \"-ra -p no:randomly\"\n"}
     - head: {pyproject.toml: "[tool.pytest]\naddopts = [\"-ra\"]\ntimeout = \"120\"\n"}
@@ -37,6 +126,12 @@ examples:
     - head: {setup.cfg: "[metadata]\nname = app\n\n[tool:pytest]\naddopts = -p no:cacheprovider --strict-markers\n"}
       files: {setup.cfg: "[metadata]\nname = app\n\n[tool:pytest]\naddopts = -p no:cacheprovider -p no:socket\n"}
   no_match:
+    # the codes a change selects, with the tests' exceptions to them: nothing selected them before
+    - head: {pyproject.toml: "[tool.ruff.lint]\nselect = [\"E\", \"F\"]\n"}
+      files: {pyproject.toml: "[tool.ruff.lint]\nselect = [\"E\", \"F\"]\nextend-select = [\"S\"]\n\n[tool.ruff.lint.per-file-ignores]\n\"tests/**\" = [\"S108\", \"S105\"]\n"}
+    # loopback hosts, as the pytest offer writes them where the tests connect to this machine
+    - head: {pyproject.toml: "[tool.pytest.ini_options]\naddopts = \"--disable-socket --allow-unix-socket\"\n"}
+      files: {pyproject.toml: "[tool.pytest.ini_options]\naddopts = \"--disable-socket --allow-unix-socket --allow-hosts=127.0.0.1,localhost,::1\"\n"}
     - head: {pyproject.toml: "[tool.pytest.ini_options]\naddopts = \"--disable-socket --allow-unix-socket\"\ntimeout = 120\n"}
       files: {pyproject.toml: "[tool.pytest.ini_options]\naddopts = \"--disable-socket --allow-unix-socket --strict-markers -ra\"\ntimeout = 60\nxfail_strict = true\n"}
     - head: {setup.cfg: "[metadata]\nname = app\n\n[tool:pytest]\naddopts = -p no:cacheprovider\n"}

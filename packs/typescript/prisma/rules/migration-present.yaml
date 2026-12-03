@@ -5,9 +5,9 @@
 id: typescript/prisma/migration-present
 description: Schema changes come with a migration (not in a db push workflow - no prisma/migrations and a package.json script running prisma db push).
 scope: {language: any}
+when: {facts: {db.host: local}, note: no local database}
 enforce:
   - target: check
     stage: migration
     run: 'if [ ! -d prisma/migrations ] && grep -qE "prisma[[:space:]]+db[[:space:]]+push" package.json 2>/dev/null; then :; elif ! grep -q shadowDatabaseUrl prisma.config.ts 2>/dev/null; then echo "forge:typescript/prisma/migration-present skipped: no shadowDatabaseUrl in prisma.config.ts"; else forge_do prisma migrations-check; case $? in 0) ;; 2) false ;; *) printf ''forge:%s skipped: prisma migrate diff could not compare the migrations with the schema\n'' "$c_id" ;; esac; fi'
     when_changed: [prisma/schema.prisma]
-    requires_local_db: true

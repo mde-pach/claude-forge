@@ -6,23 +6,57 @@
 //! `[0-9]` / `[!x]` one character. ast-grep's own `files` globs (globset) behave the same way.
 
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 use forge_packs::model::{Language, Rule};
 use regex::Regex;
 
-/// Paths that are never part of a change or of `--all`'s scope: git's, dependencies, virtual
-/// environments, nested worktrees (Claude Code's `.claude/worktrees/`), and `.forge/` (local
-/// packs and rules hold the rules' own patterns).
-pub fn is_excluded(path: &str) -> bool {
-    const DIRS: &[&str] = &[".git", "node_modules", ".venv"];
-    if path.starts_with(".claude/worktrees/")
-        || path == ".claude/worktrees"
-        || path.starts_with(".forge/")
-    {
-        return true;
+/// The file role whose files are never part of a change, of `--all`'s scope, nor checked
+/// after an edit (§10.1, §8.6).
+pub const INSTALLED_DEPENDENCIES: &str = "installed-dependencies";
+
+/// Paths that are never part of a change or of `--all`'s scope: git's (any `.git` directory),
+/// nested worktrees (Claude Code's `.claude/worktrees/`), `.forge/` (local packs and rules hold
+/// the rules' own patterns), and the files of the role `installed-dependencies` (dependencies,
+/// virtual environments: pack data), a top-level path naming one of its directories included.
+#[derive(Debug, Clone, Default)]
+pub struct Excluded {
+    roles: GlobList,
+}
+
+impl Excluded {
+    /// With the roles' effective patterns.
+    pub fn of(roles: &Roles) -> Excluded {
+        Excluded {
+            roles: GlobList::new(roles.patterns(INSTALLED_DEPENDENCIES)),
+        }
     }
-    path.split('/').rev().skip(1).any(|seg| DIRS.contains(&seg)) || DIRS.contains(&path)
+
+    /// With the roles' Forge defaults.
+    pub fn defaults() -> &'static Excluded {
+        static DEFAULTS: std::sync::LazyLock<Excluded> =
+            std::sync::LazyLock::new(|| Excluded::of(&Roles::defaults()));
+        &DEFAULTS
+    }
+
+    pub fn contains(&self, path: &str) -> bool {
+        if path.starts_with(".claude/worktrees/")
+            || path == ".claude/worktrees"
+            || path.starts_with(".forge/")
+            || path == ".git"
+            || path.split('/').rev().skip(1).any(|seg| seg == ".git")
+        {
+            return true;
+        }
+        self.roles.has_include()
+            && (self.roles.matches(path)
+                || (!path.contains('/') && self.roles.matches(&format!("{path}/"))))
+    }
+}
+
+#[cfg(test)]
+/// [`Excluded::defaults`]' verdict on `path`.
+pub fn is_excluded(path: &str) -> bool {
+    Excluded::defaults().contains(path)
 }
 
 /// The glob as an anchored regular expression with shell `case` semantics.
@@ -43,91 +77,7 @@ pub fn glob_regex(glob: &str) -> Regex {
 }
 
 fn glob_source(glob: &str) -> String {
-    let g: Vec<char> = glob.chars().collect();
-    let mut out = String::new();
-    let mut i = 0;
-    while i < g.len() {
-        let c = g[i];
-        match c {
-            '*' => {
-                // `**/`: zero or more directories; any other run of `*`: anything
-                let mut j = i;
-                while j < g.len() && g[j] == '*' {
-                    j += 1;
-                }
-                if j - i >= 2 && g.get(j) == Some(&'/') {
-                    out.push_str("(?:.*/)?");
-                    i = j + 1;
-                    continue;
-                }
-                out.push_str(".*");
-                i = j;
-                continue;
-            }
-            '?' => out.push('.'),
-            '[' => {
-                let close = g
-                    .iter()
-                    .skip(i + 2)
-                    .position(|&x| x == ']')
-                    .map(|p| p + i + 2);
-                match close {
-                    Some(end) => {
-                        let mut body: String = g[i + 1..end].iter().collect();
-                        let neg = body.starts_with('!') || body.starts_with('^');
-                        if neg {
-                            body.remove(0);
-                        }
-                        let body: String = body
-                            .chars()
-                            .map(|ch| {
-                                if matches!(ch, '\\' | ']' | '^' | '[' | '&' | '~') {
-                                    format!("\\{ch}")
-                                } else {
-                                    ch.to_string()
-                                }
-                            })
-                            .collect();
-                        out.push_str(&format!("[{}{body}]", if neg { "^" } else { "" }));
-                        i = end;
-                    }
-                    None => out.push_str("\\["),
-                }
-            }
-            '{' => {
-                let mut alts = Vec::new();
-                let mut depth = 0;
-                let mut start = i + 1;
-                let mut end = None;
-                let mut k = i + 1;
-                while k < g.len() && end.is_none() {
-                    match g[k] {
-                        '{' => depth += 1,
-                        '}' if depth > 0 => depth -= 1,
-                        '}' => end = Some(k),
-                        ',' if depth == 0 => {
-                            alts.push(g[start..k].iter().collect::<String>());
-                            start = k + 1;
-                        }
-                        _ => {}
-                    }
-                    k += 1;
-                }
-                match end {
-                    None => out.push_str("\\{"),
-                    Some(end) => {
-                        alts.push(g[start..end].iter().collect());
-                        let parts: Vec<String> = alts.iter().map(|a| glob_source(a)).collect();
-                        out.push_str(&format!("(?:{})", parts.join("|")));
-                        i = end;
-                    }
-                }
-            }
-            c => out.push_str(&regex::escape(&c.to_string())),
-        }
-        i += 1;
-    }
-    out
+    forge_packs::glob::source(glob, forge_packs::glob::Mode::Case)
 }
 
 /// Every file role's effective patterns ("!" before an exclusion), by name.
@@ -139,9 +89,10 @@ pub struct Roles {
 impl Roles {
     /// Forge's default patterns.
     pub fn defaults() -> Roles {
-        let map = forge_packs::roles::ROLES
-            .iter()
-            .map(|(n, _)| (n.to_string(), forge_packs::roles::default_patterns(n)))
+        let defs = forge_packs::roles::builtin();
+        let map = defs
+            .keys()
+            .map(|n| (n.clone(), forge_packs::roles::default_patterns(defs, n)))
             .collect();
         Roles { map }
     }
@@ -176,6 +127,13 @@ impl Roles {
 
     pub fn map(&self) -> &BTreeMap<String, Vec<String>> {
         &self.map
+    }
+
+    /// A role's patterns ("!" before an exclusion); none for an unknown role.
+    pub fn patterns(&self, role: &str) -> &[String] {
+        self.map
+            .get(role.trim_start_matches('@'))
+            .map_or(&[], Vec::as_slice)
     }
 
     /// A glob list with each `@role` / `!@role` entry replaced by the role's patterns.
@@ -254,18 +212,10 @@ impl GlobList {
     }
 }
 
-/// `LANGUAGE_CASE` (of the TypeScript Forge): the files of a scope language for grep and check
-/// targets.
-pub fn language_globs(lang: Language) -> &'static [&'static str] {
-    match lang {
-        Language::Python => &["*.py", "*.pyi"],
-        Language::Typescript => &[
-            "*.ts", "*.tsx", "*.mts", "*.cts", "*.js", "*.jsx", "*.mjs", "*.cjs",
-        ],
-        Language::Tsx => &["*.tsx", "*.jsx"],
-        Language::Yaml => &["*.yaml", "*.yml"],
-        Language::Any => &[],
-    }
+/// The files of a scope language for grep and check targets (the packs' language table, §6.1;
+/// none for `any`).
+pub fn language_globs(lang: &Language) -> &'static [&'static str] {
+    forge_packs::language::globs(lang.as_str())
 }
 
 /// A rule's scope for grep and check targets (`scopeFunction`): a config file of the check is
@@ -291,7 +241,7 @@ impl RuleScope {
         let config = config_files
             .map(|c| in_dirs(&roles.expand(c), dirs))
             .unwrap_or_default();
-        let lang: Vec<String> = language_globs(rule.scope.language)
+        let lang: Vec<String> = language_globs(&rule.scope.language)
             .iter()
             .map(|s| s.to_string())
             .collect();
@@ -352,32 +302,9 @@ pub fn in_dirs(files: &[String], dirs: Option<&[String]>) -> Vec<String> {
     out
 }
 
-/// Documentation and prose files: grep rules never look at them (a line explaining what not
-/// to write is not that code).
-pub fn is_prose(path: &str) -> bool {
-    static PROSE: std::sync::LazyLock<GlobList> = std::sync::LazyLock::new(|| {
-        GlobList::new(
-            &[
-                "*.md",
-                "*.mdx",
-                "*.rst",
-                "*.markdown",
-                "*.adoc",
-                "docs/**",
-                "doc/**",
-                "README*",
-                "CHANGELOG*",
-                "**/README*",
-                "**/CHANGELOG*",
-            ]
-            .map(String::from),
-        )
-    });
-    PROSE.any(path)
-}
-
-/// Shared, cheap to clone.
-pub type SharedRoles = Arc<Roles>;
+/// The file role of documentation and prose: grep targets never look at its files (a line
+/// explaining what not to write is not that code).
+pub const PROSE: &str = "prose";
 
 #[cfg(test)]
 mod tests {
@@ -408,6 +335,11 @@ mod tests {
         assert!(is_excluded(".venv/lib/a.py"));
         assert!(!is_excluded("src/venv.py"));
         assert!(!is_excluded(".claude/settings.json"));
+        // as before roles: a top-level path naming the directory, any .git directory
+        assert!(is_excluded("node_modules"));
+        assert!(!is_excluded("a/node_modules"));
+        assert!(is_excluded("a/.git/config") && is_excluded(".git"));
+        assert!(!is_excluded("src/.venv.py"));
     }
 
     #[test]

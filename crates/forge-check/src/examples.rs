@@ -18,7 +18,7 @@ use std::sync::Arc;
 use forge_core::examples::{ExampleKind, ExampleResult, ExampleVerdict};
 use forge_core::{Note, NoteKind};
 use forge_packs::PackSet;
-use forge_packs::model::{Example, Language, Rule, Stage, Target};
+use forge_packs::model::{Example, Rule, Stage, Target};
 
 use crate::scope::Roles;
 use crate::tools::ToolResolver;
@@ -79,7 +79,7 @@ pub fn grep(rule: &Rule, roles: &Roles) -> Vec<ExampleResult> {
     let Some(t) = grep::target_of(rule) else {
         return Vec::new();
     };
-    let compiled = grep::compile(rule, t, roles, None);
+    let compiled = grep::compile(rule, t, roles, None, None);
     code_examples(rule)
         .into_iter()
         .map(|(kind, n, code)| {
@@ -104,13 +104,7 @@ pub fn grep(rule: &Rule, roles: &Roles) -> Vec<ExampleResult> {
 
 /// A concrete path inside the rule's scope, for a code example.
 pub fn example_path(rule: &Rule) -> String {
-    let ext = match rule.scope.language {
-        Language::Python => ".py",
-        Language::Typescript => ".ts",
-        Language::Tsx => ".tsx",
-        Language::Yaml => ".yaml",
-        Language::Any => ".txt",
-    };
+    let ext = forge_packs::language::example_ext(rule.scope.language.as_str());
     let stem = "example";
     let globs = Roles::defaults().expand(rule.scope.files.as_deref().unwrap_or(&[]));
     let Some(g) = globs.iter().find(|g| !g.starts_with('!')) else {
@@ -118,7 +112,7 @@ pub fn example_path(rule: &Rule) -> String {
     };
     let re = |p: &str| regex::Regex::new(p).expect("example path regex");
     let mut p = re(r"\{([^,}]*)[^}]*\}").replace_all(g, "$1").into_owned();
-    p = re(r"\.\*$").replace(&p, ext).into_owned();
+    p = re(r"\.\*$").replace(&p, ext.as_str()).into_owned();
     p = re(r"(^|/)\*\*/").replace_all(&p, "$1").into_owned();
     p = p.replace("**", stem).replace('*', stem).replace('?', "x");
     p = re(r"\[(!?)(.)[^\]]*\]")
@@ -135,7 +129,7 @@ pub fn example_path(rule: &Rule) -> String {
     }
     let base = p.rsplit('/').next().unwrap_or(&p).to_string();
     if !re(r"\.[A-Za-z0-9]+$").is_match(&base) {
-        p.push_str(ext);
+        p.push_str(&ext);
     }
     p
 }
@@ -189,8 +183,14 @@ impl Turn {
         let root = repo.path();
         git(root, &["init", "-q", "-b", "main"])?;
         let mut head = head.clone();
-        head.entry(".gitignore".into())
-            .or_insert_with(|| "node_modules/\n.venv/\n".into());
+        // the ecosystems' environments (`node_modules`, `.venv`) are installs, not the example's
+        head.entry(".gitignore".into()).or_insert_with(|| {
+            forge_packs::ecosystem::builtin()
+                .environments()
+                .iter()
+                .map(|(_, e)| format!("{}/\n", e.dir))
+                .collect()
+        });
         write(root, &head)?;
         git(root, &["add", "-A"])?;
         git(root, &["commit", "-qm", "head", "--allow-empty"])?;
@@ -255,6 +255,7 @@ fn check_one(
         let (oracle, notes) = crate::engine::start(
             &root,
             &checker.rules,
+            &checker.roles,
             checker.tools.as_ref(),
             true,
             exe,
@@ -312,9 +313,10 @@ pub fn check(
     exe: &Path,
     tools: &Arc<dyn ToolResolver>,
 ) -> Vec<ExampleResult> {
-    let Some(stage) = rule.enforce.iter().find_map(|t| match t {
+    let synth = forge_packs::model::synthesized_checks(rule);
+    let Some(stage) = rule.enforce.iter().enumerate().find_map(|(i, t)| match t {
         Target::Check(c) => Some(c.stage),
-        _ => None,
+        _ => forge_packs::model::synthesized_at(&synth, i).map(|c| c.stage),
     }) else {
         return Vec::new();
     };
@@ -373,9 +375,6 @@ pub fn check(
     out
 }
 
-/// The TypeScript of a type-checked examples' project whose `examples.deps` name none.
-pub const EXAMPLES_TYPESCRIPT: &str = "5.9.3";
-
 /// The project a rule's type-checked examples run in: the manifest declaring `examples.deps`
 /// (and, for TypeScript, a tsconfig with their `@types` packages), and the installed
 /// dependencies' directory to link in (`node_modules` or `.venv`, with its path).
@@ -386,8 +385,9 @@ pub struct Project {
 }
 
 /// The manifest files of the examples' project of `rule`: what an installer writes before
-/// installing (`bun install`, `uv sync`), and what each example's repository holds. `None` for
-/// a rule without a type-checked ast-grep target.
+/// installing (`bun install`, `uv sync`), and what each example's repository holds: its
+/// language's types engine's `examples` (§11.4). `None` for a rule without a type-checked
+/// ast-grep target.
 pub fn project_files(rule: &Rule) -> Option<BTreeMap<String, String>> {
     astgrep::target_of(rule).filter(|t| t.where_.is_some())?;
     let deps = rule
@@ -395,50 +395,21 @@ pub fn project_files(rule: &Rule) -> Option<BTreeMap<String, String>> {
         .as_ref()
         .and_then(|e| e.deps.clone())
         .unwrap_or_default();
-    let version = |d: &forge_packs::model::DepSpec| d.version.clone().unwrap_or_default();
-    let mut files = BTreeMap::new();
-    match rule.scope.language {
-        Language::Python => {
-            let reqs: Vec<String> = deps
-                .iter()
-                .filter(|d| d.ecosystem == forge_packs::model::Ecosystem::Pypi)
-                .map(|d| format!("{:?}", format!("{}=={}", d.name, version(d))))
-                .collect();
-            files.insert(
-                "pyproject.toml".into(),
-                format!(
-                    "[project]\nname = \"examples\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = [{}]\n",
-                    reqs.join(", ")
-                ),
-            );
-        }
-        _ => {
-            let npm: Vec<_> = deps
-                .iter()
-                .filter(|d| d.ecosystem == forge_packs::model::Ecosystem::Npm)
-                .collect();
-            let mut dev: serde_json::Map<String, serde_json::Value> = npm
-                .iter()
-                .map(|d| (d.name.clone(), serde_json::Value::String(version(d))))
-                .collect();
-            // the engine answers with the project's TypeScript: the examples' own, else this one
-            dev.entry("typescript")
-                .or_insert_with(|| serde_json::Value::String(EXAMPLES_TYPESCRIPT.into()));
-            let package =
-                serde_json::json!({"name": "examples", "private": true, "devDependencies": dev});
-            files.insert("package.json".into(), format!("{package:#}\n"));
-            let types: Vec<String> = npm
-                .iter()
-                .filter_map(|d| d.name.strip_prefix("@types/").map(str::to_string))
-                .collect();
-            let tsconfig = serde_json::json!({"compilerOptions": {
-                "strict": true, "target": "es2022", "module": "esnext", "moduleResolution": "bundler",
-                "jsx": "preserve", "lib": ["es2022", "dom"], "skipLibCheck": true, "noEmit": true,
-                "types": types,
-            }});
-            files.insert("tsconfig.json".into(), format!("{tsconfig:#}\n"));
-        }
-    }
+    // the language's ecosystem gives the examples' dependencies; the project is its types
+    // engine's (its adapter's `types_engine.examples`)
+    let language = forge_packs::language::get(rule.scope.language.as_str());
+    let ecosystem = language.and_then(|l| l.ecosystem).unwrap_or_default();
+    let deps: Vec<(String, String)> = deps
+        .iter()
+        .filter(|d| d.ecosystem == ecosystem)
+        .map(|d| (d.name.clone(), d.version.clone().unwrap_or_default()))
+        .collect();
+    let files = language
+        .and_then(|l| l.types)
+        .and_then(|t| forge_packs::types_engine::builtin(t.engine))
+        .and_then(|(_, t)| t.examples)
+        .map(|e| e.render(&deps))
+        .unwrap_or_default();
     Some(files)
 }
 

@@ -1,5 +1,5 @@
 //! Builtins: the `forge_*` functions that pack checks call from their `run` commands
-//! (`forge_do ruff lint {files}`, `forge_helper python ratchet.py`, `forge_hadolint`, …).
+//! (`forge_do ruff lint {files}`, `forge_tflint`, …).
 //!
 //! A check's `run` is shell. The checker runs it with `sh -c`, after a preamble that defines each
 //! builtin as a shell function calling `<forge executable> internal <name> "$@"`, so builtins compose
@@ -114,9 +114,17 @@ impl BuiltinCtx {
 
     /// Prints a builtin's report by the protocol above and returns its exit status.
     pub fn finish(&self, mut report: Report) -> i32 {
-        report
-            .findings
-            .retain(|f| !self.accepted.iter().any(|a| *a == f.agent_text()));
+        report.findings.retain(|f| {
+            !self.accepted.iter().any(|a| {
+                accepts(
+                    a,
+                    &f.agent_text(),
+                    &f.message,
+                    f.path.as_deref(),
+                    Loose::default(),
+                )
+            })
+        });
         self.write_notes(&report.notes);
         let out = report
             .findings
@@ -136,4 +144,123 @@ pub trait Builtin: Sync {
     /// The name without the `forge_` prefix (`do`, `helper`, `hadolint`, …).
     fn name(&self) -> &'static str;
     fn run(&self, ctx: &BuiltinCtx, args: &[String]) -> Report;
+}
+
+/// The forms of an accepted change that do not name the finding's path, which each caller allows
+/// as it did before the matchers were one: the bare message (forge.yaml `accept:` entries, §10.5,
+/// and a `keys` check's own filter), and an entry holding the text (the extensions' filter).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Loose {
+    /// The entry may be the finding's message alone, without `<path>:<line> `.
+    pub message: bool,
+    /// The entry may hold the finding's text as a part of it.
+    pub contains: bool,
+}
+
+/// Whether an accepted change (a forge.yaml `accept:` entry's `change`, §10.5) covers a finding.
+/// Always: the finding's text, or a form naming its path that earlier releases wrote,
+/// `<path>: <message>`, `<path>:0 <message>` or `<path>:0 <rest>` for the text `<path> <rest>` (a
+/// finding about a file as a whole). The path-less forms only where `loose` allows them.
+/// The one matcher of accepted changes: the checker's, the builtins' and the extensions'.
+pub fn accepts(change: &str, text: &str, message: &str, path: Option<&str>, loose: Loose) -> bool {
+    let (c, text, message) = (change.trim(), text.trim(), message.trim());
+    if c == text
+        || (loose.message && c == message)
+        || (loose.contains && !text.is_empty() && c.contains(text))
+    {
+        return true;
+    }
+    if let Some(p) = path.filter(|p| !p.is_empty())
+        && (c == format!("{p}: {message}") || c == format!("{p}:0 {message}"))
+    {
+        return true;
+    }
+    // `<path>:0 <text>`: the text of a finding about the file as a whole, as written then
+    c.split_once(":0 ")
+        .is_some_and(|(p, rest)| !p.contains(char::is_whitespace) && format!("{p} {rest}") == text)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const TEXT: &str = "src/cli.py:12 print() call";
+    const MESSAGE: &str = "print() call";
+    const PATH: Option<&str> = Some("src/cli.py");
+    /// forge.yaml `accept:` entries (the checker's `Accept::holds`).
+    const ACCEPT_ENTRY: Loose = Loose {
+        message: true,
+        contains: false,
+    };
+
+    fn holds(entry: &str, loose: Loose) -> bool {
+        accepts(entry, TEXT, MESSAGE, PATH, loose)
+    }
+
+    #[test]
+    fn every_finding_is_accepted_by_its_text_and_its_path_forms() {
+        for loose in [Loose::default(), ACCEPT_ENTRY] {
+            for a in [
+                TEXT,
+                "  src/cli.py:12 print() call ",
+                "src/cli.py: print() call",
+                "src/cli.py:0 print() call",
+            ] {
+                assert!(holds(a, loose), "{a} {loose:?}");
+            }
+            // a finding about the file as a whole, by `<path>:0 <message>`
+            assert!(accepts(
+                "src/cli.py:0 print() call",
+                "src/cli.py print() call",
+                MESSAGE,
+                PATH,
+                loose
+            ));
+            // another file's, or another message, never
+            for a in [
+                "lib/x.py: print() call",
+                "lib/x.py:0 print() call",
+                "src/cli.py:13 print() call",
+                "src/cli.py: other",
+            ] {
+                assert!(!holds(a, loose), "{a} {loose:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_bare_message_holds_only_where_allowed() {
+        assert!(holds(MESSAGE, ACCEPT_ENTRY));
+        // a builtin's own filter of a generic check: the finding stays reported
+        assert!(!holds(MESSAGE, Loose::default()));
+        assert!(holds(
+            MESSAGE,
+            Loose {
+                message: true,
+                contains: false
+            }
+        ));
+    }
+
+    #[test]
+    fn an_entry_holding_the_text_holds_only_where_allowed() {
+        let entry = "accepted: src/cli.py:12 print() call, for the CLI";
+        assert!(!holds(entry, Loose::default()));
+        assert!(!holds(entry, ACCEPT_ENTRY));
+        assert!(holds(
+            entry,
+            Loose {
+                message: false,
+                contains: true
+            }
+        ));
+        // containing the message only is not containing the text
+        assert!(!holds(
+            "print() call everywhere",
+            Loose {
+                message: false,
+                contains: true
+            }
+        ));
+    }
 }

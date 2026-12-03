@@ -1,6 +1,6 @@
 //! The checker's machinery: running tools (`forge_do`, `forge_exec_tool`, the pinned ones),
-//! advice once per turn (`forge_once`, `forge_advise`), engine helpers and ratchets, file roles,
-//! and the small readers commands use (`forge_toml_get`, `forge_pkg_deps`, `forge_db_url`…).
+//! advice once per turn (`forge_once`, `forge_advise`), file roles,
+//! and the small readers commands use (`forge_toml_get`, `forge_pkg_deps`, `forge_fact`…).
 
 use std::io::Write;
 use std::path::Path;
@@ -14,18 +14,11 @@ use crate::tools::ToolCmd;
 
 /// What the agent reads after a finding it may restore or have accepted (`forge_accept_hint`).
 pub const ACCEPT_HINT: &str = "Restore it, or ask the user to accept this change.";
-/// The same after a loosened setting (`forge_ratchet`).
-pub const RATCHET_HINT: &str = "Restore the setting, or ask the user to accept this change.";
 
 pub(super) fn register(r: &mut Registry) {
     r.register_raw("do", forge_do);
     r.register_raw("exec_tool", exec_tool);
-    r.register_raw("ty", ty);
-    r.register_raw("terraform", terraform);
-    r.register_raw("kustomize", kustomize);
     r.register_raw("pinned", pinned);
-    r.register_raw("helper", helper);
-    r.register_raw("ratchet", ratchet);
     r.register_raw("accept_hint", accept_hint);
     r.register_raw("once", once);
     r.register_raw("advise", advise);
@@ -35,8 +28,7 @@ pub(super) fn register(r: &mut Registry) {
     r.register_raw("scope_files", scope_files);
     r.register_raw("toml_get", toml_get);
     r.register_raw("pkg_deps", pkg_deps);
-    r.register_raw("db_url", db_url);
-    r.register_raw("local_db", local_db);
+    r.register_raw("fact", fact);
 }
 
 fn exec(cmd: &ToolCmd, args: &[String], cwd: &std::path::Path) -> i32 {
@@ -59,6 +51,15 @@ fn forge_do(inv: &Invocation<'_>, out: &mut dyn Write, err: &mut dyn Write) -> i
     };
     if let Some(status) = engine_do(inv, tool, op, out) {
         return status;
+    }
+    // an operation whose adapter reads its findings (§16.5)
+    let env = crate::readers::ReadEnv {
+        ctx: &inv.ctx,
+        check: &inv.cx,
+        tools: inv.tools.as_ref(),
+    };
+    if let Some(report) = crate::readers::forge_do(tool, op, &inv.args[2..], &env) {
+        return finish(inv, report, out);
     }
     let ctx = DoCtx {
         root: inv.root(),
@@ -84,7 +85,8 @@ fn engine_do(inv: &Invocation<'_>, tool: &str, op: &str, out: &mut dyn Write) ->
         return None;
     }
     let root = inv.root();
-    let adapter = Adapter::load(&picked(tool, root, inv.tools.as_ref()))?;
+    let adapter =
+        crate::adapters::Adapters::of(root).get(&picked(tool, root, inv.tools.as_ref()))?;
     let engine = adapter
         .engine
         .as_ref()
@@ -95,7 +97,10 @@ fn engine_do(inv: &Invocation<'_>, tool: &str, op: &str, out: &mut dyn Write) ->
         if EngineOps::matches(&engine.whole, name) {
             return None;
         }
-        if !EngineOps::matches(&engine.files, name) || p.split('/').any(|c| c == "node_modules") {
+        // installed dependencies (the role) are no file of the change
+        if !EngineOps::matches(&engine.files, name)
+            || inv.roles.matches(crate::scope::INSTALLED_DEPENDENCIES, p)
+        {
             continue;
         }
         // a deleted file breaks its importers, which the server can no longer name
@@ -115,22 +120,42 @@ fn engine_do(inv: &Invocation<'_>, tool: &str, op: &str, out: &mut dyn Write) ->
     let socket = forge_engine::socket_addr(&home.engine_socket(&id));
     let diags = forge_engine::Client::new(&socket)
         .with_timeout(std::time::Duration::from_secs(60))
-        .check(engine.lang, &files)
+        .check(&crate::adapters::engine_lang(engine)?, &files)
         .ok()?;
     for d in &diags {
-        let _ = writeln!(out, "{}", engine.print(d));
+        let _ = writeln!(out, "{}", crate::adapters::engine_line(engine, d));
     }
     // what the change caused in other files is already settled
     inv.mark_attributed();
     Some(i32::from(!diags.is_empty()))
 }
 
-/// `forge_exec_tool <name> [args…]`: the project's own tool; 127 when absent.
+/// `forge_exec_tool <name> [args…]`: the tool where its adapter says Forge finds it (§16.1):
+/// Forge's pinned release, the one on `PATH` its `pick` chooses, else the project's own; 127
+/// when absent.
 fn exec_tool(inv: &Invocation<'_>, _out: &mut dyn Write, err: &mut dyn Write) -> i32 {
     let Some(name) = inv.args.first() else {
         return 2;
     };
-    match inv.tools.project(inv.root(), &inv.cwd, name) {
+    let root = inv.root();
+    let adapter = crate::adapters::Adapters::of(root).get(name);
+    let cmd = match adapter.as_ref() {
+        Some(a) if a.pinned.is_some() || a.runner == crate::adapters::Runner::Pinned => {
+            return run_pinned(inv, name, &inv.args[1..]);
+        }
+        Some(a) if a.runner == crate::adapters::Runner::Path => {
+            let bin = picked(name, root, inv.tools.as_ref());
+            match inv.tools.on_path(&bin) {
+                Some(p) => Some(ToolCmd::exe(p)),
+                None => {
+                    let _ = writeln!(err, "forge: {bin} not installed");
+                    return 127;
+                }
+            }
+        }
+        _ => inv.tools.project(root, &inv.cwd, name),
+    };
+    match cmd {
         Some(cmd) => exec(&cmd, &inv.args[1..], &inv.cwd),
         None => {
             let _ = writeln!(err, "forge: {name} not installed");
@@ -141,8 +166,8 @@ fn exec_tool(inv: &Invocation<'_>, _out: &mut dyn Write, err: &mut dyn Write) ->
 
 /// Runs Forge's pinned `tool`; 127, and a note, when it cannot be had.
 fn run_pinned(inv: &Invocation<'_>, tool: &str, args: &[String]) -> i32 {
-    let version = Adapter::load(tool)
-        .and_then(|a| a.pinned)
+    let version = Adapter::builtin(tool)
+        .and_then(|a| a.pinned.clone())
         .unwrap_or_default();
     match inv.tools.pinned(tool, &version) {
         Ok(cmd) => exec(&cmd, args, &inv.cwd),
@@ -153,79 +178,12 @@ fn run_pinned(inv: &Invocation<'_>, tool: &str, args: &[String]) -> i32 {
     }
 }
 
-/// `forge_ty [args…]`: Forge's pinned ty (§15.2).
-fn ty(inv: &Invocation<'_>, _out: &mut dyn Write, _err: &mut dyn Write) -> i32 {
-    run_pinned(inv, "ty", &inv.args)
-}
-
 /// `forge_pinned <tool> [args…]`.
 fn pinned(inv: &Invocation<'_>, _out: &mut dyn Write, _err: &mut dyn Write) -> i32 {
     let Some(tool) = inv.args.first() else {
         return 2;
     };
     run_pinned(inv, tool, &inv.args[1..])
-}
-
-/// `forge_terraform [args…]`: the project's Terraform CLI (tofu in an OpenTofu project) from PATH.
-fn terraform(inv: &Invocation<'_>, _out: &mut dyn Write, err: &mut dyn Write) -> i32 {
-    let bin = picked("terraform", inv.root(), inv.tools.as_ref());
-    match inv.tools.on_path(&bin) {
-        Some(p) => exec(&ToolCmd::exe(p), &inv.args, &inv.cwd),
-        None => {
-            let _ = writeln!(err, "forge: {bin} not installed");
-            127
-        }
-    }
-}
-
-/// `forge_kustomize <dir>`: the kustomization's build (kustomize, else `kubectl kustomize`).
-fn kustomize(inv: &Invocation<'_>, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
-    let mut args = vec!["kustomize".to_string(), "build".to_string()];
-    args.extend(inv.args.iter().cloned());
-    forge_do(&inv.with_args(args), out, err)
-}
-
-fn run_helper(inv: &Invocation<'_>, out: &mut dyn Write, hint: Option<&str>) -> i32 {
-    let Some(script) = inv.args.get(1) else {
-        return 2;
-    };
-    let Some(h) = inv.registry.helper(script) else {
-        inv.note(
-            NoteKind::NotEnforced,
-            format!("not enforced: the engine helper {script} is not available yet in this Forge"),
-        );
-        return 0;
-    };
-    // the script's name first: it picks the Python or the JavaScript half of a helper
-    let mut report = h.run(&inv.ctx, &inv.args[1..]);
-    if hint.is_some() {
-        // the ratchet's own hint gives way to the one said after its findings
-        report
-            .findings
-            .retain(|f| !(f.path.is_none() && f.message == ACCEPT_HINT));
-    }
-    let mut buf = Vec::new();
-    let code = finish(inv, report, &mut buf);
-    let _ = out.write_all(&buf);
-    if code == 1
-        && let Some(hint) = hint
-        && !buf.is_empty()
-    {
-        let _ = writeln!(out, "{hint}");
-    }
-    code
-}
-
-/// `forge_helper <runtime> <script> [args…]`: an engine helper (a Rust port of
-/// `.forge/helpers/<script>`; the runtime is no longer needed).
-fn helper(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Write) -> i32 {
-    run_helper(inv, out, None)
-}
-
-/// `forge_ratchet <runtime> <script>`: the config ratchet (§10.4); each finding is a loosened
-/// setting, unless the user accepted it.
-fn ratchet(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Write) -> i32 {
-    run_helper(inv, out, Some(RATCHET_HINT))
 }
 
 /// `forge_accept_hint`: after a finding the user may accept ("… || forge_accept_hint").
@@ -240,7 +198,7 @@ fn run_words(inv: &Invocation<'_>, words: &[String]) -> (i32, String) {
         return (0, String::new());
     };
     if let Some(name) = first.strip_prefix("forge_")
-        && (inv.registry.has(name) || crate::shell::BUILTIN_NAMES.contains(&name))
+        && (inv.registry.has(name) || crate::shell::builtin_names().any(|n| n == name))
     {
         let sub = inv.with_args(words[1..].to_vec());
         let mut out = Vec::new();
@@ -250,7 +208,7 @@ fn run_words(inv: &Invocation<'_>, words: &[String]) -> (i32, String) {
     }
     let script = format!(
         "{}\n{}",
-        crate::shell::preamble(inv.rule(), &[]),
+        crate::shell::preamble(inv.rule(), &[], &crate::adapters::Adapters::builtin(),),
         words
             .iter()
             .map(|w| format!("'{}'", w.replace('\'', "'\\''")))
@@ -445,19 +403,34 @@ pub(crate) fn toml_value(text: &str, want: &str, key: &str) -> Option<String> {
     None
 }
 
-/// `forge_pkg_deps <package.json>`: `section<TAB>name<TAB>spec` for each dependency,
-/// devDependency and optionalDependency, sorted.
+/// `forge_pkg_deps <manifest>`: `section<TAB>name<TAB>spec` for each dependency of the sections
+/// the ecosystem data reads that manifest's ranges from (package.json: dependencies,
+/// devDependencies, optionalDependencies, peerDependencies), sorted.
 fn pkg_deps(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Write) -> i32 {
     let Some(file) = inv.args.first() else {
         return 0;
     };
-    for l in package_deps(&inv.cwd.join(file)) {
+    let manifest = file.rsplit('/').next().unwrap_or(file);
+    for l in package_deps(
+        &inv.cwd.join(file),
+        &manifest_sections(inv.root(), manifest),
+    ) {
         let _ = writeln!(out, "{l}");
     }
     0
 }
 
-pub(crate) fn package_deps(file: &std::path::Path) -> Vec<String> {
+/// The sections of a manifest (`package.json`) that list dependencies as name → specifier
+/// tables, as the repository's ecosystem data says (§5.3).
+pub fn manifest_sections(root: &Path, manifest: &str) -> Vec<String> {
+    use forge_packs::ecosystem::{Shape, builtin, of};
+    of(root)
+        .map(|d| d.dependency_keys(manifest, Shape::Table))
+        .unwrap_or_else(|_| builtin().dependency_keys(manifest, Shape::Table))
+}
+
+/// A JSON manifest's dependencies of `sections`, as `section<TAB>name<TAB>spec`, sorted.
+pub fn package_deps(file: &std::path::Path, sections: &[String]) -> Vec<String> {
     let Ok(text) = std::fs::read_to_string(file) else {
         return Vec::new();
     };
@@ -465,7 +438,7 @@ pub(crate) fn package_deps(file: &std::path::Path) -> Vec<String> {
         return Vec::new();
     };
     let mut out = Vec::new();
-    for s in ["dependencies", "devDependencies", "optionalDependencies"] {
+    for s in sections {
         if let Some(m) = v.get(s).and_then(|x| x.as_object()) {
             for (name, spec) in m {
                 out.push(format!("{s}\t{name}\t{}", spec.as_str().unwrap_or("")));
@@ -476,76 +449,29 @@ pub(crate) fn package_deps(file: &std::path::Path) -> Vec<String> {
     out
 }
 
-pub fn database_url(cwd: &std::path::Path) -> Option<String> {
-    if let Ok(u) = std::env::var("DATABASE_URL")
-        && !u.is_empty()
-    {
-        return Some(u);
-    }
-    if let Ok(env) = std::fs::read_to_string(cwd.join(".env")) {
-        let mut last = None;
-        for l in env.lines() {
-            let t = l.trim_start();
-            let t = t.strip_prefix("export").map(str::trim_start).unwrap_or(t);
-            if let Some(rest) = t.strip_prefix("DATABASE_URL") {
-                let rest = rest.trim_start();
-                if let Some(v) = rest.strip_prefix('=') {
-                    let v = v.trim();
-                    let v = v
-                        .strip_prefix('"')
-                        .and_then(|x| x.strip_suffix('"'))
-                        .or_else(|| v.strip_prefix('\'').and_then(|x| x.strip_suffix('\'')))
-                        .unwrap_or(v);
-                    last = Some(v.to_string());
-                }
-            }
+/// `forge_fact <name>`: a fact's value (§5.4) in the place the command runs in (the root, or
+/// a workspace package), on this machine; nothing for a fact no ecosystem data declares.
+fn fact(inv: &Invocation<'_>, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
+    let Some(name) = inv.args.first() else {
+        let _ = writeln!(err, "usage: forge_fact <name>");
+        return 2;
+    };
+    let root = inv.root();
+    let dir = inv
+        .cwd
+        .strip_prefix(root)
+        .map(|d| d.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    match crate::facts::Facts::new(root).value(&dir, name) {
+        Some(v) => {
+            let _ = write!(out, "{v}");
+            0
         }
-        if let Some(v) = last.filter(|v| !v.is_empty()) {
-            return Some(v);
+        None => {
+            let _ = writeln!(err, "forge_fact: unknown fact {name}");
+            2
         }
     }
-    let ini = std::fs::read_to_string(cwd.join("alembic.ini")).ok()?;
-    ini.lines().find_map(|l| {
-        let t = l.trim_start().strip_prefix("sqlalchemy.url")?.trim_start();
-        Some(t.strip_prefix('=')?.trim().to_string())
-    })
-}
-
-/// `forge_db_url`: DATABASE_URL from the environment, then .env, then alembic.ini.
-fn db_url(inv: &Invocation<'_>, out: &mut dyn Write, _err: &mut dyn Write) -> i32 {
-    if let Some(u) = database_url(&inv.cwd) {
-        let _ = write!(out, "{u}");
-    }
-    0
-}
-
-/// Whether the configured database is on this machine (localhost, 127.0.0.1, ::1, an empty host
-/// or a Unix socket).
-pub fn is_local_db(cwd: &std::path::Path) -> bool {
-    let Some(url) = database_url(cwd) else {
-        return false;
-    };
-    if url.contains("host=/") || url.to_ascii_lowercase().contains("host=%2f") {
-        return true;
-    }
-    let rest = match url.find("://") {
-        Some(i) => &url[i + 3..],
-        None => url.as_str(),
-    };
-    let rest = rest.split(['/', '?']).next().unwrap_or("");
-    let host = rest.rsplit('@').next().unwrap_or("");
-    let host = if let Some(h) = host.strip_prefix('[') {
-        h.split(']').next().unwrap_or("").to_string()
-    } else {
-        host.split(':').next().unwrap_or("").to_string()
-    };
-    matches!(host.as_str(), "" | "localhost" | "127.0.0.1" | "::1")
-        || host.to_ascii_lowercase().starts_with("%2f")
-}
-
-/// `forge_local_db`: status 0 when the database is local.
-fn local_db(inv: &Invocation<'_>, _out: &mut dyn Write, _err: &mut dyn Write) -> i32 {
-    if is_local_db(&inv.cwd) { 0 } else { 1 }
 }
 
 impl<'a> Invocation<'a> {
@@ -574,22 +500,5 @@ mod tests {
         );
         assert_eq!(toml_value(t, "tool.x", "k").as_deref(), Some("3"));
         assert_eq!(toml_value(t, "project", "nope"), None);
-    }
-
-    #[test]
-    fn local_databases() {
-        let d = tempfile::tempdir().unwrap();
-        for (url, local) in [
-            ("postgresql://u:p@localhost:5432/db", true),
-            ("postgresql://u:p@db.example.com/db", false),
-            ("postgresql:///db?host=/var/run/postgresql", true),
-            ("mysql://[::1]:3306/x", true),
-        ] {
-            std::fs::write(d.path().join(".env"), format!("DATABASE_URL=\"{url}\"\n")).unwrap();
-            // the process environment would win: these tests run without it
-            if std::env::var_os("DATABASE_URL").is_none() {
-                assert_eq!(is_local_db(d.path()), local, "{url}");
-            }
-        }
     }
 }

@@ -60,6 +60,18 @@ pub fn is_file_rule(rule: &str) -> bool {
     )
 }
 
+/// Whether `rule` names a search tool by itself (`Grep`, `Glob`): decided by the hook only for a
+/// rule with `history` (§6.2), on any call of the tool.
+pub fn is_search_rule(rule: &str) -> bool {
+    matches!(rule, "Grep" | "Glob")
+}
+
+/// The tool a rule the hook decides covers, by name alone: a search tool's, or a file tool's
+/// rule without a path.
+pub fn tool_only(rule: &str) -> Option<&str> {
+    (is_search_rule(rule) || (is_file_rule(rule) && !rule.contains('('))).then_some(rule)
+}
+
 fn glob_regex(glob: &str) -> Regex {
     let mut re = String::from("^");
     let b = glob.as_bytes();

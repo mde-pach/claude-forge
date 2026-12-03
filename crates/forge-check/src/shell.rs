@@ -3,7 +3,8 @@
 //! names as wrappers of `internal exec_tool`, and the context in the environment.
 //!
 //! A command runs in its own process group with its output (stdout and stderr, interleaved as
-//! they come) in one file; past its time limit the whole group is stopped.
+//! they come) in one file; past its time limit, or once the run is interrupted ([`interrupt`]),
+//! the whole group is stopped.
 
 use std::collections::BTreeMap;
 use std::ffi::OsString;
@@ -11,134 +12,39 @@ use std::io::Read;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use wait_timeout::ChildExt;
 
-/// Every builtin the packs' check commands call (`grep -rhoE "forge_[a-z_]+" packs | sort -u`),
-/// and the ones the engine itself provides to commands.
-pub const BUILTIN_NAMES: &[&str] = &[
-    "accept_hint",
-    "actionlint",
-    "adr_edits",
-    "advise",
-    "alembic_batch",
-    "alembic_data_downgrade",
-    "alembic_files",
-    "alembic_fk_index",
-    "applied_migrations",
-    "artifacts",
-    "bun_cooldown",
-    "chart_version",
-    "condor",
-    "ci_jobs",
-    "credential_files",
-    "db_url",
-    "depcruise",
-    "dep_major_match",
-    "do",
-    "docker_copy_order",
-    "docker_ignore",
-    "docker_locked",
-    "docker_nonroot",
-    "docker_secrets",
-    "docs_mentions",
-    "drizzle_applied",
-    "drizzle_migration_present",
-    "drizzle_squawk",
-    "editorconfig",
-    "env_example",
-    "env_files",
-    "exec_tool",
-    "generated_edits",
-    "gitleaks",
-    "hadolint",
-    "helm",
-    "helper",
-    "import_linter",
-    "js_lock",
-    "jscpd",
-    "knip",
-    "kube_linter",
-    "kustomize",
-    "large_files",
-    "local_db",
-    "lockfile_lint",
-    "lockfile_updated",
-    "model_ids",
-    "models_registered",
-    "new_files",
-    "npm_cooldown",
-    "oasdiff",
-    "once",
-    "openapi_lint",
-    "openapi_ratchet",
-    "openapi_sync",
-    "osv",
-    "pinned",
-    "pinned_requirements",
-    "pkg_deps",
-    "pnpm_cooldown",
-    "prisma_drops",
-    "ratchet",
-    "related_py_tests",
-    "release_notes",
-    "role",
-    "role_files",
-    "scope_files",
-    "snapshot_stale",
-    "sqlfluff",
-    "squawk_alembic",
-    "squawk_files",
-    "squawk_role",
-    "state_file",
-    "stub_sync",
-    "terraform",
-    "test_edits",
-    "testcontainers_advice",
-    "tf_validate",
-    "tflint",
-    "toml_get",
-    "trivy_config",
-    "trusted_deps",
-    "ty",
-    "typeorm_pending",
-    "untested_change",
-    "uv_cooldown",
-    "uv_lock",
-    "version_changed",
-    "yarn_cooldown",
-    "zizmor",
-];
+/// Every builtin a check command can call: the engine's machinery
+/// ([`forge_packs::extension::MACHINERY`]) and the extensions the built-in packs declare (§6.4).
+pub fn builtin_names() -> impl Iterator<Item = &'static str> {
+    forge_packs::extension::all_names()
+}
 
-/// Forge's one release cooldown (3 days, in seconds), which commands pass to helpers.
+/// Forge's one release cooldown (3 days, in seconds), which commands pass to extensions (`forge_new_deps`).
 pub const COOLDOWN_SECONDS: u64 = 259_200;
 
 fn sh_quote(s: &str) -> String {
     format!("'{}'", s.replace('\'', "'\\''"))
 }
 
-/// The preamble of a check command: builtins, tool wrappers, the check's id.
-pub fn preamble(rule: &str, tools: &[String]) -> String {
+/// The preamble of a check command: builtins, tool wrappers, the check's id. A tool the command
+/// names is wrapped where its adapter says Forge finds it (§16.1): the project's own, Forge's
+/// pinned release, or the tool its `pick` chooses; its name then runs `forge_exec_tool`. The
+/// other tools (on `PATH`) run as they are, or through `forge_do`.
+pub fn preamble(rule: &str, tools: &[String], adapters: &forge_packs::adapter::Adapters) -> String {
     let mut out = String::from("IFS='\n'\nset -f\n");
-    for n in BUILTIN_NAMES {
+    for n in builtin_names() {
         out.push_str(&format!(
             "forge_{n}() {{ \"$FORGE_EXE\" internal {n} \"$@\"; }}\n"
         ));
     }
     for t in tools {
         // a POSIX function name has no "-": those tools are run as `forge_exec_tool <name>`
-        if t.contains('-') {
-            continue;
-        }
-        match t.as_str() {
-            "ty" => out.push_str("ty() { forge_ty \"$@\"; }\n"),
-            "terraform" => out.push_str("terraform() { forge_terraform \"$@\"; }\n"),
-            "kustomize" => out.push_str("kustomize() { forge_kustomize \"$@\"; }\n"),
-            t if crate::tools::PROJECT_TOOLS.contains(&t) => {
-                out.push_str(&format!("{t}() {{ forge_exec_tool {t} \"$@\"; }}\n"))
-            }
-            _ => {}
+        if !t.contains('-') && forge_detect::tools::wrapped_tool(adapters, t) {
+            out.push_str(&format!("{t}() {{ forge_exec_tool {t} \"$@\"; }}\n"));
         }
     }
     out.push_str(&format!("c_id={}\n", sh_quote(rule)));
@@ -148,8 +54,10 @@ pub fn preamble(rule: &str, tools: &[String]) -> String {
 
 /// A check command with `{files}` and `{file}` filled (`$FORGE_FILES`, `"$FORGE_FILE"`).
 pub fn fill(cmd: &str) -> String {
-    cmd.replace("{files}", "$FORGE_FILES")
-        .replace("{file}", "\"$FORGE_FILE\"")
+    forge_core::template::fill_with(
+        cmd,
+        &[("files", "$FORGE_FILES"), ("file", "\"$FORGE_FILE\"")],
+    )
 }
 
 /// How a run ended.
@@ -192,9 +100,29 @@ pub struct Spec {
     pub budget: Option<Duration>,
 }
 
+static INTERRUPTED: AtomicBool = AtomicBool::new(false);
+
+/// Stops the run: the commands running stop (their process group, which a terminal's Ctrl-C does
+/// not reach) and the next ones do not start. Safe in a signal handler.
+pub fn interrupt() {
+    INTERRUPTED.store(true, Ordering::SeqCst);
+}
+
+/// Whether [`interrupt`] was called.
+pub fn interrupted() -> bool {
+    INTERRUPTED.load(Ordering::SeqCst)
+}
+
 /// Runs `sh -c <script>`.
 pub fn run(spec: &Spec) -> Run {
     let started = Instant::now();
+    if interrupted() {
+        return Run {
+            exit: Exit::Failed("interrupted".into()),
+            output: String::new(),
+            took: Duration::ZERO,
+        };
+    }
     let (limit, by_budget) = match (spec.timeout, spec.budget) {
         (Some(t), Some(b)) if b < t => (Some(b), true),
         (None, Some(b)) => (Some(b), true),
@@ -263,24 +191,31 @@ pub fn run(spec: &Spec) -> Run {
         });
     }
     let pid = child.id() as i32;
-    let exit = match limit {
-        Some(l) => match child.wait_timeout(l) {
-            Ok(Some(st)) => Exit::Status(status_code(st)),
+    // waits in slices, so an interrupt stops the group at once (wait_timeout returns as soon as the
+    // command ends: no slice is waited out)
+    let exit = loop {
+        match child.wait_timeout(Duration::from_millis(50)) {
+            Ok(Some(st)) => break Exit::Status(status_code(st)),
             Ok(None) => {
-                kill_group(pid);
-                let _ = child.wait();
-                if by_budget {
-                    Exit::Budget(l.as_secs())
-                } else {
-                    Exit::TimedOut(l.as_secs())
+                if interrupted() {
+                    kill_group(pid);
+                    let _ = child.wait();
+                    break Exit::Failed("interrupted".into());
+                }
+                if let Some(l) = limit
+                    && started.elapsed() >= l
+                {
+                    kill_group(pid);
+                    let _ = child.wait();
+                    break if by_budget {
+                        Exit::Budget(l.as_secs())
+                    } else {
+                        Exit::TimedOut(l.as_secs())
+                    };
                 }
             }
-            Err(e) => Exit::Failed(e.to_string()),
-        },
-        None => match child.wait() {
-            Ok(st) => Exit::Status(status_code(st)),
-            Err(e) => Exit::Failed(e.to_string()),
-        },
+            Err(e) => break Exit::Failed(e.to_string()),
+        }
     };
     // what is left of the group (a background job of the command) goes too
     kill_group(pid);
@@ -351,10 +286,24 @@ mod tests {
 
     #[test]
     fn preamble_defines_builtins() {
-        let p = preamble("x/y", &["ruff".into(), "vue-tsc".into()]);
+        let p = preamble(
+            "x/y",
+            &[
+                "ruff".into(),
+                "vue-tsc".into(),
+                "ty".into(),
+                "terraform".into(),
+                "helm".into(),
+            ],
+            &forge_packs::adapter::Adapters::builtin(),
+        );
         assert!(p.contains("forge_do() { \"$FORGE_EXE\" internal do \"$@\"; }"));
         assert!(p.contains("ruff() { forge_exec_tool ruff \"$@\"; }"));
         assert!(!p.contains("vue-tsc()"));
+        // Forge's pinned release, and the tool a pick chooses; helm runs from PATH as it is
+        assert!(p.contains("ty() { forge_exec_tool ty \"$@\"; }"));
+        assert!(p.contains("terraform() { forge_exec_tool terraform \"$@\"; }"));
+        assert!(!p.contains("\nhelm()"));
         assert!(p.contains("c_id='x/y'"));
     }
 }

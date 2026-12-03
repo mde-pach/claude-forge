@@ -367,7 +367,7 @@ mod tests {
             ],
             blocks: vec![LockBlock {
                 file: ".husky/pre-commit".into(),
-                kind: BlockKind::Husky,
+                kind: BlockKind("husky".into()),
                 created: true,
                 hash: "h3".into(),
             }],

@@ -1,0 +1,24 @@
+# The hook managers Forge adds its commit-time check to (§10.3), each by its key: where it is
+# found, how to tell it is installed in this clone, and where Forge's block goes. The other
+# packs give theirs (typescript: husky; git: lefthook); a project's
+# .forge/builtins/hook_managers.yaml replaces or adds one. Managers are looked for by `rank`,
+# before git's own core.hooksPath.
+
+# pre-commit (pre-commit.com): a local hook appended to `repos`; `pre-commit install` writes a
+# .git/hooks/pre-commit that names pre-commit.com and runs the pre_commit module.
+pre-commit:
+  rank: 3
+  detect: [.pre-commit-config.yaml]
+  installed: {hook: 'pre-commit\.com|pre_commit'}
+  install: pre-commit install
+  block:
+    yaml:
+      list: repos
+      item: |
+        repo: local
+        hooks:
+          - id: forge-check
+            name: forge check
+            entry: {check}
+            language: system
+            pass_filenames: false

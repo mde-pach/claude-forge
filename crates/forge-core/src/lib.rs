@@ -9,10 +9,10 @@
 //! A failure of Forge itself is always a note: it never fails a check and never blocks the agent.
 
 pub mod builtin;
-pub mod docker;
 pub mod examples;
 pub mod internals;
-pub mod serena;
+pub mod template;
+pub mod text;
 pub mod tools;
 
 use std::fmt;
@@ -104,6 +104,9 @@ pub enum NoteKind {
     Environment,
     /// Forge's own files or versions (integrity, version pins).
     Setup,
+    /// A rule that holds what a change does (a ratchet, a pair of files) has nothing to say on
+    /// the whole project (`forge check --all`).
+    NotApplicable,
 }
 
 /// Information for the person. Never shown to the agent.

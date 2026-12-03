@@ -4,7 +4,7 @@ scope: {language: typescript, files: ["!@ts-tests", "!@e2e-tests"]}
 enforce:
   - target: check
     stage: lint
-    run: "forge_helper bun public_api.mjs removed"
+    run: "forge_public_api_ts"
     when_changed: ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.js", "**/*.mjs", "package.json"]
 examples:
   match:

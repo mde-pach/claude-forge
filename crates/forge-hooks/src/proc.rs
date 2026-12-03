@@ -133,11 +133,7 @@ pub fn git_env(
     run(&mut cmd, input, cap)
 }
 
-fn is_exe(p: &Path) -> bool {
-    use std::os::unix::fs::PermissionsExt;
-    p.metadata()
-        .is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
-}
+use forge_core::text::is_exe;
 
 /// The git executable: the one on PATH, except macOS's `/usr/bin/git` shim (which looks up the
 /// developer tools on every call, ~10 ms), replaced by the git it runs. The answer is kept in the

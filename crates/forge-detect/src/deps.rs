@@ -1,239 +1,165 @@
-//! Dependencies a directory declares: package.json, pyproject.toml (PEP 621, dependency
-//! groups, uv's dev dependencies and Poetry's tables), requirements files and Pipfile. Each
-//! name maps to the lowest version its specifier admits (`""` when unknown).
+//! Dependencies a directory declares, where the ecosystem data's dependency sources say
+//! (`dependencies:` in the packs' `ecosystem.yaml`: package.json, pyproject.toml, requirements
+//! files, Pipfile …). Each entry is read by the form its source names, which is code of the
+//! ecosystem's pack (`forge-ecosystems`: PEP 508 requirements, npm ranges …); the names are
+//! normalised as the ecosystem says (`names`). Each name maps to the lowest version its specifier
+//! admits (`""` when unknown).
 
 use std::collections::BTreeMap;
 use std::path::Path;
-use std::sync::LazyLock;
 
-use regex::Regex;
 use serde_json::Value;
 
-use crate::versions::{coerce, from_pep440, from_poetry, from_range};
+use forge_ecosystems::Names;
+use forge_packs::ecosystem::{Data, DepSource, Format};
+use forge_packs::model::Ecosystem;
 
 pub type Deps = BTreeMap<String, String>;
 
-/// PyPI's name normalisation (PEP 503): lower case, runs of `-_.` as one `-`.
-pub fn norm_py(name: &str) -> String {
-    static RUN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[-_.]+").expect("regex"));
-    RUN.replace_all(&name.to_lowercase(), "-").into_owned()
+/// What the dependency sources reading `file` (a path relative to its package: `pyproject.toml`,
+/// `requirements/dev.txt`) declare in its parsed document (a file of format `text`: its text as
+/// a string), from the built-in ecosystem data.
+pub fn declared(file: &str, doc: &Value) -> Deps {
+    declared_with(forge_packs::ecosystem::builtin(), file, doc)
 }
 
-/// A requirement string (`fastapi[all]>=0.110 ; python_version>"3"`): its normalised name and version.
-pub fn parse_requirement(req: &str) -> Option<(String, String)> {
-    static REQ: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)\s*(?:\[[^\]]*\])?\s*(.*)$").expect("regex")
-    });
-    let c = REQ.captures(req)?;
-    Some((norm_py(&c[1]), from_pep440(&c[2])))
-}
-
-/// What a package.json declares, the package manager it pins included (corepack's
-/// `packageManager`, `devEngines.packageManager`).
-pub fn npm_deps(pkg: &Value) -> Deps {
+/// [`declared`], with the given ecosystem data.
+pub fn declared_with(data: &Data, file: &str, doc: &Value) -> Deps {
     let mut out = Deps::new();
-    for key in [
-        "dependencies",
-        "devDependencies",
-        "optionalDependencies",
-        "peerDependencies",
-    ] {
-        if let Some(m) = pkg.get(key).and_then(Value::as_object) {
-            for (name, range) in m {
-                if let Some(r) = range.as_str() {
-                    out.insert(name.clone(), from_range(r));
-                }
-            }
-        }
-    }
-    if let Some((name, version)) = package_manager(pkg) {
-        let v = from_range(&version);
-        out.insert(name, if v.is_empty() { coerce(&version) } else { v });
+    for s in data.dependencies.iter().filter(|s| reads(s, file)) {
+        merge(
+            &mut out,
+            read_source(
+                s,
+                doc,
+                forge_ecosystems::names(data.names(s.ecosystem.as_str())),
+            )
+            .0,
+            s.replaces,
+        );
     }
     out
 }
 
-/// The package manager a package.json pins: `packageManager` (`pnpm@9.1.0+sha…`), else
-/// `devEngines.packageManager` (`{name, version}`).
-pub fn package_manager(pkg: &Value) -> Option<(String, String)> {
-    static SPEC: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"^(@?[^@\s]+)@([^+\s]*)").expect("regex"));
-    let dev = pkg.pointer("/devEngines/packageManager").and_then(|p| {
-        let name = p.get("name")?.as_str()?;
-        Some(format!(
-            "{name}@{}",
-            p.get("version").and_then(Value::as_str).unwrap_or("")
-        ))
-    });
-    let specs = [
-        pkg.get("packageManager")
-            .and_then(Value::as_str)
-            .map(str::to_owned),
-        dev,
-    ];
-    let mut found = None;
-    for spec in specs.into_iter().flatten() {
-        if let Some(c) = SPEC.captures(&spec) {
-            // the later one wins, as in the TypeScript reader (both set the same map entry)
-            found = Some((c[1].to_string(), c[2].to_string()));
+/// Whether a dependency source reads `file` (relative to its package).
+pub fn reads(s: &DepSource, file: &str) -> bool {
+    s.files.as_slice().iter().any(|g| {
+        if g.contains(['*', '?', '[', '{']) {
+            forge_packs::glob::glob_match(g, file)
+        } else {
+            g == file
+        }
+    })
+}
+
+/// The ecosystem whose manifest `path` is (any directory: `svc/package.json`), from the
+/// built-in ecosystem data.
+pub fn manifest_ecosystem(path: &str) -> Option<Ecosystem> {
+    let data = forge_packs::ecosystem::builtin();
+    data.dependencies
+        .iter()
+        .find(|s| {
+            s.files
+                .as_slice()
+                .iter()
+                .any(|g| forge_packs::glob::glob_match(&format!("**/{g}"), path))
+        })
+        .map(|s| s.ecosystem.clone())
+}
+
+/// The version of package `name` installed in `dir`'s environment of `eco`, as its manifest
+/// says (the ecosystem's `installed`: `node_modules/<name>/package.json`'s `version`).
+pub fn installed_version(dir: &std::path::Path, eco: &str, name: &str) -> Option<String> {
+    let d = forge_packs::ecosystem::builtin();
+    let (env, inst) = (d.environment(eco)?, d.installed(eco)?);
+    let text = std::fs::read_to_string(dir.join(&env.dir).join(name).join(&inst.manifest)).ok()?;
+    let doc = parse_format_as(inst.format, &text, true).ok()?;
+    crate::roles::navigate(&doc, &inst.version)?
+        .as_str()
+        .map(str::to_owned)
+}
+
+/// The version of package `name` the project at `dir` runs: its install's (the ecosystem's
+/// `installed` manifest in its environment), else the one `declared` (the root's dependencies)
+/// gives.
+pub fn project_version(
+    dir: &std::path::Path,
+    eco: &str,
+    name: &str,
+    declared: &Deps,
+) -> Option<String> {
+    installed_version(dir, eco, name).or_else(|| declared.get(name).cloned())
+}
+
+/// A manifest's text parsed as the sources reading `file` say (`None`: it does not parse).
+pub fn parse_manifest(file: &str, text: &str) -> Option<Value> {
+    let data = forge_packs::ecosystem::builtin();
+    let s = data.dependencies.iter().find(|s| reads(s, file))?;
+    parse_format(s.format, text).ok()
+}
+
+/// A text in a manifest format (JSON: with comments, unless `strict`); the error says why it
+/// is not one.
+pub fn parse_format(format: Format, text: &str) -> Result<Value, String> {
+    parse_format_as(format, text, false)
+}
+
+pub fn parse_format_as(format: Format, text: &str, strict: bool) -> Result<Value, String> {
+    match format {
+        Format::Toml => parse_toml(text).map_err(|e| format!("not valid TOML: {e}")),
+        Format::Json if strict => {
+            serde_json::from_str(text).map_err(|e| format!("not valid JSON: {e}"))
+        }
+        Format::Json => crate::jsonc::parse(text).map_err(|e| format!("not valid JSON: {e}")),
+        Format::Text => Ok(Value::String(text.to_string())),
+    }
+}
+
+/// Adds a file's declarations: the first declaration of a name stays, unless `replaces`.
+pub fn merge(out: &mut Deps, add: Deps, replaces: bool) {
+    for (k, v) in add {
+        if replaces {
+            out.insert(k, v);
+        } else {
+            out.entry(k).or_insert(v);
         }
     }
-    found
 }
 
-fn strings(v: Option<&Value>) -> impl Iterator<Item = &str> {
-    v.and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .filter_map(Value::as_str)
-}
-
-/// What a pyproject.toml declares: `[project]` dependencies and optional ones, dependency
-/// groups, `[tool.uv] dev-dependencies`, and Poetry's dependency tables.
-pub fn pyproject_deps(toml: &Value) -> Deps {
+/// What one source declares in a document (each entry in turn, read by its form: the last
+/// declaration of a name wins; the package manager pinned last counts, at its version), and that
+/// pin (its name and version as written). A form no built-in code has reads nothing.
+pub fn read_source(s: &DepSource, doc: &Value, names: Names) -> (Deps, Option<(String, String)>) {
     let mut out = Deps::new();
-    let mut reqs: Vec<&str> = Vec::new();
-    reqs.extend(strings(toml.pointer("/project/dependencies")));
-    if let Some(opt) = toml
-        .pointer("/project/optional-dependencies")
-        .and_then(Value::as_object)
-    {
-        for v in opt.values() {
-            reqs.extend(strings(Some(v)));
-        }
-    }
-    if let Some(groups) = toml.get("dependency-groups").and_then(Value::as_object) {
-        for v in groups.values() {
-            reqs.extend(strings(Some(v)));
-        }
-    }
-    reqs.extend(strings(toml.pointer("/tool/uv/dev-dependencies")));
-    for r in reqs {
-        if let Some((name, v)) = parse_requirement(r) {
-            out.insert(name, v);
-        }
-    }
-    for (name, v) in poetry_deps(toml) {
-        out.entry(name).or_insert(v);
-    }
-    out
-}
-
-/// `[tool.poetry.dependencies]`, `[tool.poetry.dev-dependencies]` and
-/// `[tool.poetry.group.<g>.dependencies]`, without `python` itself.
-pub fn poetry_deps(toml: &Value) -> Deps {
-    let mut out = Deps::new();
-    let Some(poetry) = toml.pointer("/tool/poetry") else {
-        return out;
-    };
-    let mut tables: Vec<&Value> = Vec::new();
-    tables.extend(poetry.get("dependencies"));
-    tables.extend(poetry.get("dev-dependencies"));
-    if let Some(groups) = poetry.get("group").and_then(Value::as_object) {
-        for g in groups.values() {
-            tables.extend(g.get("dependencies"));
-        }
-    }
-    for t in tables {
-        for (name, spec) in t.as_object().into_iter().flatten() {
-            if name.eq_ignore_ascii_case("python") {
+    let mut pin = None;
+    for r in &s.read {
+        let v = match &r.key {
+            Some(k) => crate::roles::navigate(doc, k),
+            None => Some(doc.clone()),
+        };
+        let (Some(v), Some(form)) = (v, forge_ecosystems::form(&r.form)) else {
+            continue;
+        };
+        let star = r.key.as_deref().is_some_and(|k| k.contains('*'));
+        let read = form(&v, star);
+        for (n, ver) in read.deps {
+            let name = names.normalise(&n);
+            if r.skip
+                .iter()
+                .any(|x| x.eq_ignore_ascii_case(&n) || x.eq_ignore_ascii_case(&name))
+            {
                 continue;
             }
-            out.insert(norm_py(name), table_spec(spec));
+            out.insert(name, ver);
+        }
+        if read.pin.is_some() {
+            pin = read.pin;
         }
     }
-    out
-}
-
-/// A Poetry or Pipenv dependency value: a constraint string, or a table with `version`
-/// (a list of tables, for multiple constraints: the first).
-fn table_spec(spec: &Value) -> String {
-    match spec {
-        Value::String(s) => from_poetry(s),
-        Value::Object(o) => o
-            .get("version")
-            .and_then(Value::as_str)
-            .map(from_poetry)
-            .unwrap_or_default(),
-        Value::Array(a) => a.first().map(table_spec).unwrap_or_default(),
-        _ => String::new(),
+    if let Some(p) = &pin {
+        out.insert(p.name.clone(), p.version.clone());
     }
-}
-
-/// Whether `[tool.poetry]` declares dependencies (beyond `python`).
-pub fn poetry_declares_deps(toml: &Value) -> bool {
-    !poetry_deps(toml).is_empty()
-}
-
-/// Pipfile's `[packages]` and `[dev-packages]`.
-pub fn pipfile_deps(toml: &Value) -> Deps {
-    let mut out = Deps::new();
-    for key in ["packages", "dev-packages"] {
-        for (name, spec) in toml
-            .get(key)
-            .and_then(Value::as_object)
-            .into_iter()
-            .flatten()
-        {
-            out.insert(norm_py(name), table_spec(spec));
-        }
-    }
-    out
-}
-
-/// A requirements file's requirements (options, includes, editable installs and URLs skipped).
-pub fn requirements_deps(text: &str) -> Deps {
-    let mut out = Deps::new();
-    for raw in text.lines() {
-        let line = match raw.find(" #") {
-            Some(i) => &raw[..i],
-            None => raw,
-        }
-        .trim();
-        let line = line.split(';').next().unwrap_or("");
-        let line = line.split(" @ ").next().unwrap_or("").trim();
-        if line.is_empty() || line.starts_with('#') || line.starts_with('-') || line.contains("://")
-        {
-            continue;
-        }
-        if let Some((name, v)) = parse_requirement(line) {
-            out.insert(name, v);
-        }
-    }
-    out
-}
-
-/// Whether a requirements-file line is a package entry without an exact version: a bare name
-/// or a range (`requests`, `django>=5.0`, `uvicorn[standard]~=0.30`). Pinned entries
-/// (`name==1.2.3`), URL and VCS references, options (`-r`, `-e`, `--hash`), comments and blank
-/// lines are not.
-pub fn unpinned_requirement(line: &str) -> bool {
-    static UNPINNED: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"^\s*[A-Za-z0-9][A-Za-z0-9._-]*(\[[^\]]*\])?\s*($|[;#<>!~])").expect("regex")
-    });
-    UNPINNED.is_match(line)
-}
-
-/// Whether a requirements file pins every package entry to an exact version; None when it has
-/// no entry (only options, comments, includes).
-pub fn requirements_pinned(text: &str) -> Option<bool> {
-    let mut entries = text
-        .lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty() && !l.starts_with('#') && !l.starts_with('-'))
-        .peekable();
-    entries.peek()?;
-    Some(!entries.any(unpinned_requirement))
-}
-
-/// The requirements files of a directory: `requirements*.txt` there and `requirements/*.txt`.
-pub fn requirements_files(own: &[String]) -> impl Iterator<Item = &String> {
-    own.iter().filter(|f| {
-        let name_ok = |n: &str| n.ends_with(".txt");
-        (f.starts_with("requirements") && !f.contains('/') && name_ok(f))
-            || f.strip_prefix("requirements/")
-                .is_some_and(|rest| !rest.contains('/') && name_ok(rest))
-    })
+    (out, pin.map(|p| (p.name, p.written)))
 }
 
 /// A TOML file as JSON (`None` when missing or not TOML).
@@ -242,24 +168,7 @@ pub fn read_toml(path: &Path) -> Option<Value> {
     parse_toml(&text).ok()
 }
 
-pub fn parse_toml(text: &str) -> Result<Value, toml::de::Error> {
-    let t: toml::Table = toml::from_str(text)?;
-    Ok(toml_to_json(toml::Value::Table(t)))
-}
-
-pub fn toml_to_json(v: toml::Value) -> Value {
-    match v {
-        toml::Value::String(s) => Value::String(s),
-        toml::Value::Integer(i) => Value::from(i),
-        toml::Value::Float(f) => Value::from(f),
-        toml::Value::Boolean(b) => Value::Bool(b),
-        toml::Value::Datetime(d) => Value::String(d.to_string()),
-        toml::Value::Array(a) => Value::Array(a.into_iter().map(toml_to_json).collect()),
-        toml::Value::Table(t) => {
-            Value::Object(t.into_iter().map(|(k, v)| (k, toml_to_json(v))).collect())
-        }
-    }
-}
+pub use forge_packs::formats::{parse_toml, toml_to_json};
 
 /// A JSON (or JSONC) file (`None` when missing or invalid).
 pub fn read_json(path: &Path) -> Option<Value> {
@@ -291,7 +200,7 @@ pytest-django = "4.8.0"
 "#,
         )
         .unwrap();
-        let d = pyproject_deps(&t);
+        let d = declared("pyproject.toml", &t);
         assert_eq!(d["fastapi"], "0.110.0");
         assert_eq!(d["sqlalchemy"], "2.0.30");
         assert_eq!(d["httpx"], "0.27.0");
@@ -304,14 +213,18 @@ pytest-django = "4.8.0"
 
     #[test]
     fn requirements_and_npm() {
-        let d = requirements_deps(
-            "# c\n-r base.txt\nrequests==2.31.0 ; python_version > '3'\nflask  # web\n-e .\ngit+https://x/y\npkg @ https://x\n",
+        let d = declared(
+            "requirements/dev.txt",
+            &json!(
+                "# c\n-r base.txt\nrequests==2.31.0 ; python_version > '3'\nflask  # web\n-e .\ngit+https://x/y\npkg @ https://x\n"
+            ),
         );
         assert_eq!(d["requests"], "2.31.0");
         assert_eq!(d["flask"], "");
         assert_eq!(d["pkg"], "");
         assert_eq!(d.len(), 3);
-        let n = npm_deps(
+        let n = declared(
+            "package.json",
             &json!({"dependencies": {"next": "^15.1.0", "x": "workspace:*"}, "packageManager": "pnpm@9.1.0+sha256.abc"}),
         );
         assert_eq!(n["next"], "15.1.0");

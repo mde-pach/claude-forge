@@ -69,15 +69,18 @@ fn grep_examples() {
 /// its rule unenforced without a word.
 #[test]
 fn ruff_snippets_select_their_codes() {
-    use forge_packs::model::{AuditedTool, Target};
+    use forge_packs::model::Target;
+    let ruff = forge_check::adapters::Adapter::builtin("ruff").unwrap();
+    let own = ruff.own_config.as_ref().unwrap();
     let mut checked = 0;
     for rule in rules() {
         for t in &rule.enforce {
             let Target::Tool(t) = t else { continue };
-            if t.tool != AuditedTool::Ruff {
+            if t.tool != "ruff" {
                 continue;
             }
-            let text = forge_check::ruff_config::file_config(
+            let text = forge_check::own_config::file_config(
+                own,
                 "[lint]\nselect = []\n",
                 [t.snippet.as_str()],
             )

@@ -5,72 +5,53 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use std::sync::Arc;
+
 use forge_packs::PackSet;
-use forge_packs::model::{AstGrepTarget, AuditedTool, CheckTarget, Level, Rule};
+use forge_packs::adapter::{Adapter, Adapters, ToolConfig};
+use forge_packs::model::{AstGrepTarget, CheckTarget, Level, Rule};
 
 use crate::activate::{Activation, detect_pack};
 use crate::deps::read_toml;
 use crate::facts::{DepFacts, ProjectFacts};
 use crate::tools::{audited_tools, per_package};
 
-/// ESLint's flat config files (ESLint 9 and later read nothing else).
-pub const ESLINT_CONFIGS: &[&str] = &[
-    "eslint.config.js",
-    "eslint.config.mjs",
-    "eslint.config.cjs",
-    "eslint.config.ts",
-    "eslint.config.mts",
-    "eslint.config.cts",
-];
-
-/// Whether a project configures ruff itself for `dir`, looking up to `root` as ruff does:
-/// `.ruff.toml`, `ruff.toml`, or a `pyproject.toml` with a `[tool.ruff]` table (one without it
-/// does not end the search). `false`: Forge's own runs of ruff select the codes the active
-/// rules expect (§11.2).
-pub fn ruff_config(dir: &Path, root: &Path) -> bool {
-    let mut d = dir;
-    loop {
-        if d.join(".ruff.toml").is_file() || d.join("ruff.toml").is_file() {
-            return true;
-        }
-        let py = d.join("pyproject.toml");
-        if py.is_file() && read_toml(&py).is_some_and(|p| p.pointer("/tool/ruff").is_some()) {
-            return true;
-        }
-        if d == root {
-            return false;
-        }
-        match d.parent() {
-            Some(p) => d = p,
-            None => return false,
-        }
-    }
+/// Where a project configures a tool (its adapter's `config`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ConfigFound {
+    /// One of the tool's own files (`ruff.toml`, `ty.toml`).
+    File(String),
+    /// Its table in a shared file (`pyproject.toml`'s `[tool.ruff]`).
+    Table,
 }
 
-/// Where a project configures ty itself.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TyConfig {
-    /// `ty.toml` (its tables have no `tool.ty.` prefix).
-    TyToml,
-    /// A `[tool.ty]` table in `pyproject.toml`.
-    Pyproject,
-}
-
-/// The ty configuration ty would read for `dir`, looking up to `root` as ty does: `ty.toml`,
-/// else a `[tool.ty]` table of `pyproject.toml`; the first `pyproject.toml` found ends the
-/// search. `None`: the project leaves ty to its defaults, so Forge's own runs of its pinned ty
-/// set the rule levels the active rules need (§11.2).
-pub fn ty_config(dir: &Path, root: &Path) -> Option<TyConfig> {
+/// The configuration a tool would read for `dir`, looking up to `root` as the tool does: the
+/// first of its `places` that holds (a file without its table ends the search where the place
+/// says so). `None`: the project leaves the tool to its defaults, so Forge's own runs of it pass
+/// what the active rules expect (§11.2).
+pub fn tool_config(c: &ToolConfig, dir: &Path, root: &Path) -> Option<ConfigFound> {
     let mut d = dir;
     loop {
-        if d.join("ty.toml").is_file() {
-            return Some(TyConfig::TyToml);
-        }
-        let py = d.join("pyproject.toml");
-        if py.is_file() {
-            return read_toml(&py)
-                .is_some_and(|p| p.pointer("/tool/ty").is_some())
-                .then_some(TyConfig::Pyproject);
+        for p in &c.places {
+            let file = d.join(&p.file);
+            let Ok(text) = std::fs::read_to_string(&file) else {
+                continue;
+            };
+            let holds = p.always
+                || match (&p.section, &p.table) {
+                    (Some(s), _) => text.lines().any(|l| l.trim() == format!("[{s}]")),
+                    (None, Some(t)) => {
+                        let pointer = format!("/{}", t.replace('.', "/"));
+                        read_toml(&file).is_some_and(|v| v.pointer(&pointer).is_some())
+                    }
+                    (None, None) => true,
+                };
+            match (holds, &p.table) {
+                (true, Some(_)) => return Some(ConfigFound::Table),
+                (true, None) => return Some(ConfigFound::File(p.file.clone())),
+                (false, _) if p.ends_search => return None,
+                _ => {}
+            }
         }
         if d == root {
             return None;
@@ -79,90 +60,77 @@ pub fn ty_config(dir: &Path, root: &Path) -> Option<TyConfig> {
     }
 }
 
+/// Whether the project configures `a`'s tool itself for `dir` (a tool without a config notion:
+/// yes).
+pub fn configures(a: &Adapter, dir: &Path, root: &Path) -> bool {
+    a.config
+        .as_ref()
+        .is_none_or(|c| tool_config(c, dir, root).is_some())
+}
+
 #[derive(Debug, Clone, Copy, Default)]
 struct ToolHere {
     config: bool,
     dep: bool,
 }
 
-fn tools_in(dir: &Path, deps: &DepFacts) -> BTreeMap<AuditedTool, ToolHere> {
-    let has = |f: &str| dir.join(f).exists();
-    let py = read_toml(&dir.join("pyproject.toml"));
-    let scripts = !["pyproject.toml", "setup.py", "setup.cfg", "Pipfile"]
-        .iter()
-        .any(|f| has(f))
-        && deps.sources(&["**/*.py".to_string()]);
-    let ruff_cfg = py
-        .as_ref()
-        .is_some_and(|p| p.pointer("/tool/ruff").is_some());
+/// Each audited tool here: whether `dir` has one of its places' files (or sources without a
+/// packaging file), and whether it depends on the tool.
+fn tools_in(dir: &Path, deps: &DepFacts, audited: &[Arc<Adapter>]) -> BTreeMap<String, ToolHere> {
+    let has = |f: &String| dir.join(f).exists();
     let mut out = BTreeMap::new();
-    out.insert(
-        AuditedTool::Biome,
-        ToolHere {
-            config: has("biome.json") || has("biome.jsonc"),
-            dep: deps.npm.contains_key("@biomejs/biome"),
-        },
-    );
-    // without a ruff config of the project's, Forge's runs select the active rules' codes (§11.2)
-    out.insert(
-        AuditedTool::Ruff,
-        ToolHere {
-            config: has("ruff.toml")
-                || has(".ruff.toml")
-                || ruff_cfg
-                || has("pyproject.toml")
-                || scripts,
-            dep: deps.pypi.contains_key("ruff"),
-        },
-    );
-    out.insert(
-        AuditedTool::Ty,
-        ToolHere {
-            config: has("pyproject.toml") || has("ty.toml") || scripts,
-            dep: false,
-        },
-    );
-    out.insert(
-        AuditedTool::Tsc,
-        ToolHere {
-            config: has("tsconfig.json"),
-            dep: deps.npm.contains_key("typescript"),
-        },
-    );
-    out.insert(
-        AuditedTool::Eslint,
-        ToolHere {
-            config: ESLINT_CONFIGS.iter().any(|f| has(f)),
-            dep: deps.npm.contains_key("eslint"),
-        },
-    );
+    for a in audited {
+        let Some(audit) = &a.audit else { continue };
+        let p = &audit.places;
+        let sources = p
+            .sources
+            .as_ref()
+            .is_some_and(|s| !s.without.iter().any(has) && deps.sources(&s.files));
+        let dep = p.deps.iter().any(|(eco, n)| deps.deps(eco).contains_key(n));
+        out.insert(
+            a.tool.clone(),
+            ToolHere {
+                config: p.files.iter().any(has) || sources,
+                dep,
+            },
+        );
+    }
     out
 }
 
 /// Where each audited tool is configured or depended on: "" for the root, else workspace
 /// package directories. A root that only depends on a tool does not count when a workspace
 /// package has the tool's config file.
-pub fn tool_places(repo: &Path, facts: &ProjectFacts) -> BTreeMap<AuditedTool, Vec<String>> {
-    let root = tools_in(repo, &facts.root);
-    let ws: Vec<(&str, BTreeMap<AuditedTool, ToolHere>)> = facts
+pub fn tool_places(
+    repo: &Path,
+    facts: &ProjectFacts,
+    adapters: &Adapters,
+) -> BTreeMap<String, Vec<String>> {
+    let audited: Vec<Arc<Adapter>> = adapters
+        .entries()
+        .into_iter()
+        .filter(|e| e.audit)
+        .filter_map(|e| adapters.get(&e.tool))
+        .collect();
+    let root = tools_in(repo, &facts.root, &audited);
+    let ws: Vec<(&str, BTreeMap<String, ToolHere>)> = facts
         .workspaces
         .iter()
-        .map(|w| (w.dir.as_str(), tools_in(&repo.join(&w.dir), w)))
+        .map(|w| (w.dir.as_str(), tools_in(&repo.join(&w.dir), w, &audited)))
         .collect();
     let mut out = BTreeMap::new();
-    for &t in AuditedTool::ALL {
-        let r = root[&t];
-        let at_root = r.config || (r.dep && !ws.iter().any(|(_, w)| w[&t].config));
+    for (t, r) in &root {
+        let at_root = r.config || (r.dep && !ws.iter().any(|(_, w)| w[t].config));
         let mut places = Vec::new();
         if at_root {
             places.push(String::new());
         }
         places.extend(
             ws.iter()
-                .filter(|(_, w)| w[&t].config || w[&t].dep)
+                .filter(|(_, w)| w[t].config || w[t].dep)
                 .map(|(d, _)| d.to_string()),
         );
-        out.insert(t, places);
+        out.insert(t.clone(), places);
     }
     out
 }
@@ -173,7 +141,9 @@ pub struct Site<'a> {
     pub facts: Option<&'a ProjectFacts>,
     pub active: &'a Activation,
     /// Where each audited tool is configured (project level).
-    pub places: Option<BTreeMap<AuditedTool, Vec<String>>>,
+    pub places: Option<BTreeMap<String, Vec<String>>>,
+    /// The repository's tool adapters (§16).
+    pub adapters: Arc<Adapters>,
 }
 
 impl<'a> Site<'a> {
@@ -184,8 +154,12 @@ impl<'a> Site<'a> {
         facts: Option<&'a ProjectFacts>,
         active: &'a Activation,
     ) -> Site<'a> {
+        let adapters = match level {
+            Level::Project => Adapters::of(repo),
+            Level::User => Adapters::builtin(),
+        };
         let places = match (level, facts) {
-            (Level::Project, Some(f)) => Some(tool_places(repo, f)),
+            (Level::Project, Some(f)) => Some(tool_places(repo, f, &adapters)),
             _ => None,
         };
         Site {
@@ -193,6 +167,7 @@ impl<'a> Site<'a> {
             facts: if level == Level::Project { facts } else { None },
             active,
             places,
+            adapters,
         }
     }
 
@@ -201,15 +176,15 @@ impl<'a> Site<'a> {
     }
 
     /// Whether an audited tool is configured anywhere.
-    pub fn tool_present(&self, t: AuditedTool) -> bool {
+    pub fn tool_present(&self, t: &str) -> bool {
         self.places
             .as_ref()
-            .is_some_and(|p| p.get(&t).is_some_and(|v| !v.is_empty()))
+            .is_some_and(|p| p.get(t).is_some_and(|v| !v.is_empty()))
     }
 
     /// Where each audited tool's audits run: its places, or the root when it has none.
-    pub fn tool_dirs(&self, t: AuditedTool) -> Vec<String> {
-        match self.places.as_ref().and_then(|p| p.get(&t)) {
+    pub fn tool_dirs(&self, t: &str) -> Vec<String> {
+        match self.places.as_ref().and_then(|p| p.get(t)) {
             Some(v) if !v.is_empty() => v.clone(),
             _ => vec![String::new()],
         }
@@ -308,7 +283,7 @@ impl<'a> Site<'a> {
         };
         let dirs = self.rule_dirs(rule);
         let spec = |n: &forge_packs::model::Need| forge_packs::model::DepSpec {
-            ecosystem: n.ecosystem,
+            ecosystem: n.ecosystem.clone(),
             name: n.name.clone(),
             version: None,
         };
@@ -331,23 +306,25 @@ impl<'a> Site<'a> {
     /// Where a check runs: at the root (`dirs: None`), or in workspace packages; `absent`: the
     /// audited tools it needs that are configured nowhere it could run.
     pub fn check_place(&self, rule: &Rule, t: &CheckTarget) -> CheckPlace {
-        let audited = audited_tools(t);
-        let absent: Vec<AuditedTool> = audited
+        let audited = audited_tools(&self.adapters, t);
+        let absent: Vec<String> = audited
             .iter()
-            .copied()
-            .filter(|x| !self.tool_present(*x))
+            .filter(|x| !self.tool_present(x))
+            .cloned()
             .collect();
         let (Some(places), Some(_)) = (&self.places, self.facts) else {
             return CheckPlace { dirs: None, absent };
         };
-        if !absent.is_empty() || self.workspaces().is_empty() || !per_package(t) {
+        if !absent.is_empty() || self.workspaces().is_empty() || !per_package(&self.adapters, t) {
             return CheckPlace { dirs: None, absent };
         }
         let where_ = self.rule_dirs(rule);
         if where_.is_none()
-            && audited
-                .iter()
-                .all(|x| places[x].iter().any(|d| d.is_empty()))
+            && audited.iter().all(|x| {
+                places
+                    .get(x)
+                    .is_some_and(|p| p.iter().any(|d| d.is_empty()))
+            })
         {
             return CheckPlace::default();
         }
@@ -356,7 +333,9 @@ impl<'a> Site<'a> {
             .iter()
             .filter(|w| {
                 where_.as_ref().is_none_or(|d| d.contains(&w.dir))
-                    && audited.iter().all(|x| places[x].contains(&w.dir))
+                    && audited
+                        .iter()
+                        .all(|x| places.get(x).is_some_and(|p| p.contains(&w.dir)))
             })
             .map(|w| w.dir.clone())
             .collect();
@@ -377,5 +356,5 @@ impl<'a> Site<'a> {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct CheckPlace {
     pub dirs: Option<Vec<String>>,
-    pub absent: Vec<AuditedTool>,
+    pub absent: Vec<String>,
 }

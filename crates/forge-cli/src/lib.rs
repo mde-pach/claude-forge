@@ -12,6 +12,7 @@ mod hook;
 pub mod mcp;
 pub mod project;
 pub mod provisioning;
+mod staged;
 pub mod test_cmd;
 mod use_cmd;
 
@@ -56,10 +57,10 @@ enum Command {
     /// Starts one of Forge's MCP servers (what the project's `.mcp.json` runs).
     #[command(hide = true)]
     Mcp {
-        /// The server (`serena`).
+        /// The server (a pack's, `serena`).
         server: String,
     },
-    /// Forge's language-server hub for this repository (what Serena starts as its server).
+    /// Forge's language-server hub for this repository (what an MCP server, Serena, starts as its server).
     #[command(hide = true)]
     Lsp {
         /// The language (`python_ty`).
@@ -143,7 +144,29 @@ fn run_by_the_agent() -> bool {
         )
 }
 
+/// A command whose output a person pipes into a reader that stops early (`forge status | head`)
+/// ends quietly instead of panicking on the broken pipe: `println!`'s panic on a closed stdout
+/// exits at once, with the status a SIGPIPE gives (141). SIGPIPE itself stays ignored (Rust's
+/// default), so a write to a child or a socket that closed is an error Forge handles, never its
+/// death.
+fn quiet_on_a_closed_pipe() {
+    let default = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let text = info
+            .payload()
+            .downcast_ref::<String>()
+            .map(String::as_str)
+            .or_else(|| info.payload().downcast_ref::<&str>().copied())
+            .unwrap_or("");
+        if text.starts_with("failed printing to stdout") && text.contains("Broken pipe") {
+            std::process::exit(141);
+        }
+        default(info);
+    }));
+}
+
 pub fn main() -> ExitCode {
+    quiet_on_a_closed_pipe();
     if let Some(code) = provisioning::intercept() {
         return code;
     }

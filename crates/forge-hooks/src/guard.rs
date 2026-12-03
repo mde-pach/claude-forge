@@ -4,8 +4,9 @@
 use std::path::{Path, PathBuf};
 
 use forge_core::{Note, NoteKind};
+use forge_guard::grammar::Call;
 use forge_guard::parse::{self, Dir, Parsed, Start};
-use forge_guard::{GuardCtx, Outcome, PythonPm};
+use forge_guard::{GuardCtx, Outcome};
 
 use crate::agents::{self, Who};
 use crate::input::HookInput;
@@ -13,7 +14,7 @@ use crate::review::{self, Ask};
 use crate::rules::{self, HookCache};
 use crate::snapshot::BashSnapshots;
 use crate::{INTERNAL_REASON, Output, RUN_REASON, Runtime, pre_decision, testedit};
-use forge_core::serena;
+use forge_packs::mcp::{self, Kind};
 
 pub fn pre_tool_use(rt: &Runtime, input: &HookInput, user: bool) -> Output {
     let cwd = rt.cwd(input);
@@ -23,14 +24,37 @@ pub fn pre_tool_use(rt: &Runtime, input: &HookInput, user: bool) -> Output {
     // not snapshotted for the checks
     let mine = agents::who(input) == Who::Reviewer;
     let checks = !mine;
+    // the project's rules, read once for this call
+    let project = if user { None } else { rt.project(input) };
+    let cache = std::cell::OnceCell::new();
+    let rules = || {
+        cache
+            .get_or_init(|| project.as_ref().and_then(|p| p.rules(&rt.home)))
+            .as_ref()
+    };
+    // at user level, the project's facts and commands' grammars (its hooks' cache)
+    let project_cache: Option<HookCache> = match (user, tool) {
+        (true, "Bash") => rt.project(input).and_then(|p| {
+            std::fs::read(p.state.join("hook-cache.json"))
+                .ok()
+                .and_then(|b| serde_json::from_slice(&b).ok())
+        }),
+        _ => None,
+    };
     let parsed = match (tool, input.command()) {
-        ("Bash", Some(cmd)) => Some(parse::parse(
-            cmd,
-            &Start {
-                cwd: Dir::Known(parse::normalize(&cwd)),
-                home: rt.env.home_dir.clone(),
-            },
-        )),
+        ("Bash", Some(cmd)) => {
+            // the repository's commands' grammars (§9.7): its own adapters' with the packs'
+            let grammar = if user {
+                project_cache.as_ref().map(HookCache::grammar)
+            } else {
+                rules().map(HookCache::grammar)
+            };
+            Some(parse::parse(
+                cmd,
+                &Start::new(Dir::Known(parse::normalize(&cwd)), rt.env.home_dir.clone())
+                    .with_grammar(grammar.unwrap_or_else(forge_packs::cli::Commands::builtin)),
+            ))
+        }
         _ => None,
     };
     if names_internal(rt, input, &cwd, parsed.as_ref()) {
@@ -39,53 +63,56 @@ pub fn pre_tool_use(rt: &Runtime, input: &HookInput, user: bool) -> Output {
     if parsed.as_ref().is_some_and(|p| runs_forge(rt, p)) {
         return pre_decision("deny", RUN_REASON);
     }
-    // a run of searches and reads of code without Serena: reminded once (§17.8)
-    if !user {
-        if let Some(out) = rt
-            .project(input)
-            .and_then(|p| crate::serena_remind::check(&p, input, parsed.as_ref()))
-        {
-            return out;
-        }
-    }
-    // a permission target decided here, with its reason (`via: hook`)
-    if let Some(out) = file_rule(rt, input, &cwd, user) {
+    // the behaviour rules: a run of calls, a refusal given once (§6.2)
+    if let Some(p) = &project
+        && let Some(c) = rules()
+        && let Some(out) = crate::behaviour::check(rt, p, c, input, parsed.as_ref(), &cwd)
+    {
         return out;
     }
-    if let Some(st) = serena::tool_of(tool) {
-        return serena_call(rt, input, &cwd, st, user, mine, checks);
+    // a permission target decided here, with its reason (`via: hook`)
+    if let Some(out) = file_rule(rt, input, &cwd, user, rules) {
+        return out;
+    }
+    if let Some((server, st)) = mcp::tool_of(tool) {
+        return mcp_call(rt, input, &cwd, &server.mcp, st, user, mine, checks);
     }
     match (tool, parsed) {
-        ("Bash", Some(parsed)) => bash(rt, input, &cwd, &parsed, user, checks),
+        ("Bash", Some(parsed)) => {
+            bash(rt, input, &cwd, &parsed, user, checks, rules, project_cache)
+        }
         ("Edit" | "Write" | "MultiEdit", _) if !user && !mine => testedit::pre(rt, input, &cwd),
         _ => Output::silent(),
     }
 }
 
-/// A Serena tool (§17.8), under the rules of the built-in tool it stands next to: its shell and
-/// configuration refused; an edit of one file gets the test-edit ask; every edit, the working tree
-/// snapshotted before it (`snapshot`), for the checks after it, as for a Bash command.
-fn serena_call(
+/// A pack's MCP server's tool (§17.8), under the rules of the built-in tool it stands next to:
+/// the refused ones refused; an edit of one file gets the test-edit ask; every edit, the working
+/// tree snapshotted before it (`snapshot`), for the checks after it, as for a Bash command.
+#[allow(clippy::too_many_arguments)]
+fn mcp_call(
     rt: &Runtime,
     input: &HookInput,
     cwd: &Path,
+    server: &mcp::Mcp,
     tool: &str,
     user: bool,
     mine: bool,
     snapshot: bool,
 ) -> Output {
-    let kind = serena::kind(tool);
+    let kind = server.kind(tool);
+    if kind == Kind::Refused {
+        return pre_decision("deny", server.refusal(tool).unwrap_or_default());
+    }
     match kind {
-        serena::Kind::Shell => return pre_decision("deny", serena::SHELL_REASON),
-        serena::Kind::Config => return pre_decision("deny", serena::CONFIG_REASON),
-        serena::Kind::Read | serena::Kind::Memory => return Output::silent(),
-        serena::Kind::Edit | serena::Kind::MultiEdit => {}
+        Kind::Edit | Kind::MultiEdit => {}
+        _ => return Output::silent(),
     }
     if user || mine {
         return Output::silent();
     }
-    let answer = if kind == serena::Kind::Edit {
-        testedit::pre_serena(rt, input, cwd, tool)
+    let answer = if kind == Kind::Edit {
+        testedit::pre_mcp(rt, input, cwd, server, tool)
     } else {
         Output::silent()
     };
@@ -98,14 +125,17 @@ fn serena_call(
 }
 
 /// The guard on a Bash command, then (`snapshot`) the working tree before it runs, for the
-/// checks after it.
-fn bash(
+/// checks after it. `project_cache`: at user level, the project's hooks' cache (its facts).
+#[allow(clippy::too_many_arguments)]
+fn bash<'c>(
     rt: &Runtime,
     input: &HookInput,
     cwd: &Path,
     parsed: &Parsed,
     user: bool,
     snapshot: bool,
+    rules: impl Fn() -> Option<&'c HookCache>,
+    project_cache: Option<HookCache>,
 ) -> Output {
     let command = input.command().unwrap_or("");
     let project = rt.project(input);
@@ -131,31 +161,16 @@ fn bash(
         let Some(p) = project.as_ref() else {
             return Output::silent();
         };
-        (p.rules(&rt.home), p.root.clone())
+        (rules().cloned(), p.root.clone())
     };
     // the project's facts (package managers) also serve the user-level rules
-    let facts: Option<HookCache> = if user {
-        project.as_ref().and_then(|p| {
-            std::fs::read(p.state.join("hook-cache.json"))
-                .ok()
-                .and_then(|b| serde_json::from_slice(&b).ok())
-        })
-    } else {
-        cache.clone()
-    };
+    let facts: Option<HookCache> = if user { project_cache } else { cache.clone() };
     let outcome = match cache.as_ref().and_then(HookCache::guard_set) {
         Some(set) => {
             let ctx = GuardCtx::new(&root, cwd)
                 .with_home(rt.env.home_dir.clone())
-                .with_python_pm(
-                    facts
-                        .as_ref()
-                        .and_then(|f| f.python_pm.as_deref())
-                        .and_then(PythonPm::from_fact),
-                )
-                .with_js_pm(rules::js_pm(
-                    facts.as_ref().and_then(|f| f.js_pm.as_deref()),
-                ))
+                .with_facts(facts.map(|f| f.facts).unwrap_or_default())
+                .with_grammar(parsed.grammar.clone())
                 // what was uncommitted at the start of the turn: the person's work
                 .with_turn(project.as_ref().and_then(|p| p.snapshot()));
             set.evaluate_parsed(parsed, command, &ctx)
@@ -198,17 +213,17 @@ fn bash(
 }
 
 /// The file tool a call stands for and the path it names, for the permission targets the hook
-/// decides: the built-in file tools, and Serena's reads and edits of one file (their path relative
-/// to the project root).
-fn file_call(input: &HookInput, cwd: &Path) -> Option<(&'static str, PathBuf)> {
-    if let Some(tool) = serena::tool_of(input.tool()) {
-        let as_tool = match serena::kind(tool) {
-            serena::Kind::Read => "Read",
-            serena::Kind::Edit => "Edit",
+/// decides: the built-in file tools, and the MCP servers' reads and edits of one file (their path
+/// relative to the project root).
+pub(crate) fn file_call(input: &HookInput, cwd: &Path) -> Option<(&'static str, PathBuf)> {
+    if let Some((server, tool)) = mcp::tool_of(input.tool()) {
+        let as_tool = match server.mcp.kind(tool) {
+            Kind::Read => "Read",
+            Kind::Edit => "Edit",
             _ => return None,
         };
         let root = git_root(cwd).unwrap_or_else(|| cwd.to_path_buf());
-        let p = input.input_str("relative_path")?;
+        let p = input.input_str(server.mcp.path_arg()?)?;
         return Some((as_tool, root.join(p)));
     }
     let (tool, key) = match input.tool() {
@@ -234,7 +249,13 @@ fn file_call(input: &HookInput, cwd: &Path) -> Option<(&'static str, PathBuf)> {
 /// A permission target the hook decides (`via: hook`) on a file tool: denied or asked with the
 /// rule's reason, which the agent reads (a settings entry would refuse it without one). The
 /// project's rules at project level, the user-level setup's at user level.
-fn file_rule(rt: &Runtime, input: &HookInput, cwd: &Path, user: bool) -> Option<Output> {
+fn file_rule<'c>(
+    rt: &Runtime,
+    input: &HookInput,
+    cwd: &Path,
+    user: bool,
+    rules: impl Fn() -> Option<&'c HookCache>,
+) -> Option<Output> {
     let (tool, path) = file_call(input, cwd)?;
     let project = rt.project(input);
     let (cache, root) = if user {
@@ -255,7 +276,7 @@ fn file_rule(rt: &Runtime, input: &HookInput, cwd: &Path, user: bool) -> Option<
         (cache, root)
     } else {
         let p = project.as_ref()?;
-        (p.rules(&rt.home)?, p.root.clone())
+        (rules()?.clone(), p.root.clone())
     };
     if cache.files.is_empty() {
         return None;
@@ -315,7 +336,7 @@ fn bash_snapshot(rt: &Runtime, input: &HookInput, p: &crate::Project) {
     crate::state::write_atomic(&snaps.tree_file(&key), format!("{text}\n").as_bytes());
 }
 
-fn git_root(cwd: &Path) -> Option<PathBuf> {
+pub(crate) fn git_root(cwd: &Path) -> Option<PathBuf> {
     cwd.ancestors()
         .find(|d| d.join(".git").exists())
         .map(Path::to_path_buf)
@@ -388,14 +409,6 @@ fn is_forge(rt: &Runtime, word: &str) -> bool {
         || rt.exe.canonicalize().is_ok_and(|e| e == target)
 }
 
-/// Commands that only read the files they are given (`sed` without `-i`, `git` with
-/// [`GIT_READS`]).
-const READERS: &[&str] = &[
-    "cat", "head", "tail", "less", "more", "bat", "nl", "grep", "egrep", "fgrep", "rg", "wc",
-    "diff", "cmp", "ls", "stat", "file", "sort", "uniq", "cut", "sed", "git",
-];
-const GIT_READS: &[&str] = &["diff", "show", "log", "blame", "status", "grep", "ls-files"];
-
 /// A word naming a path: its value after any `NAME=`, when it has a `/`, starts with `~` or is a
 /// lock's name.
 fn named(w: &str) -> Option<&str> {
@@ -403,21 +416,23 @@ fn named(w: &str) -> Option<&str> {
     (w.contains('/') || w.starts_with('~') || LOCKS.contains(&w)).then_some(w)
 }
 
-/// Whether word `wi` of `c` is an argument of a command that only reads it.
-fn only_read(c: &parse::SimpleCommand, wi: usize) -> bool {
+/// Whether word `wi` of `c` is an argument of a command that only reads it: its grammar (§9.7)
+/// says the command or its subcommand `does: read`, and no `writes` option is given (`sed -i`).
+fn only_read(parsed: &Parsed, c: &parse::SimpleCommand, wi: usize) -> bool {
     let Some(&s) = c.starts.iter().filter(|&&i| i < wi).max() else {
         return false;
     };
-    let args = &c.words[s + 1..];
-    match c.name_at(s) {
-        "sed" => !args.iter().any(|w| {
-            w.text.starts_with("-i") || w.text == "--in-place" || w.text.starts_with("--in-place=")
-        }),
-        "git" => args
-            .first()
-            .is_some_and(|w| GIT_READS.contains(&w.text.as_str())),
-        name => READERS.contains(&name),
+    let Some(call) = Call::at(&parsed.grammar, &c.words, s, &c.dir, None) else {
+        return false;
+    };
+    if call.does() != Some(forge_packs::cli::Does::Read) {
+        return false;
     }
+    let writes = &call.options().writes;
+    let args = forge_guard::args::Args::read(&c.words[call.at.min(c.words.len())..], |o| {
+        call.options().takes_value(o)
+    });
+    !writes.iter().any(|w| args.has(w))
 }
 
 /// Whether the tool call names a file in Forge's cache or state, or changes one of its locks.
@@ -435,11 +450,13 @@ fn names_internal(rt: &Runtime, input: &HookInput, cwd: &Path, parsed: Option<&P
     };
     // a call that changes the file it names
     let changes = |s: &str, base: &Path| internal(s, base) || lock(s, base);
-    if let Some(tool) = serena::tool_of(input.tool()) {
-        // Serena's paths are relative to the project root
+    if let Some((server, tool)) = mcp::tool_of(input.tool()) {
+        // an MCP server's paths are relative to the project root
         let root = git_root(cwd).unwrap_or_else(|| cwd.to_path_buf());
-        let reads = serena::kind(tool) == serena::Kind::Read;
-        return ["relative_path", "file_path"]
+        let reads = server.mcp.kind(tool) == Kind::Read;
+        return server
+            .mcp
+            .paths
             .iter()
             .filter_map(|k| input.input_str(k))
             .any(|p| {
@@ -489,8 +506,9 @@ fn names_internal(rt: &Runtime, input: &HookInput, cwd: &Path, parsed: Option<&P
             parsed.commands.iter().any(|c| {
                 let base = c.dir.known().unwrap_or(cwd);
                 let words = c.words.iter().enumerate().any(|(i, w)| {
-                    named(&w.text)
-                        .is_some_and(|w| internal(w, base) || (lock(w, base) && !only_read(c, i)))
+                    named(&w.text).is_some_and(|w| {
+                        internal(w, base) || (lock(w, base) && !only_read(parsed, c, i))
+                    })
                 });
                 let redirects = c.redirects.iter().any(|r| {
                     named(&r.target.text)

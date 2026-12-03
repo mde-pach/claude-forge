@@ -66,6 +66,9 @@ impl Sample {
             .env("HOME", &self.home)
             .env("FORGE_HOME", &self.forge_home)
             .env("FORGE_NO_DOWNLOAD", "1")
+            // uv's own downloads too: a sample's locked tools would otherwise be installed by
+            // `uv run`, from an empty cache in each sandbox's HOME
+            .env("UV_OFFLINE", "1")
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env_remove("XDG_CACHE_HOME")
             .env_remove("XDG_STATE_HOME")
@@ -263,6 +266,8 @@ fn violation_then_fix(sample: &str, file: &str, bad: &str, rule: &str, agent_tex
 
     let clean = s.read(file);
     s.write(file, &format!("{clean}{bad}"));
+    // the commit check reads what is staged
+    s.git(&["add", "-A"]);
     let out = s.forge(&["check", "--changed"]);
     let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
     assert_eq!(out.status.code(), Some(1), "check: {}", text(&out));
@@ -314,6 +319,7 @@ fn violation_then_fix(sample: &str, file: &str, bad: &str, rule: &str, agent_tex
     }
 
     s.write(file, &clean);
+    s.git(&["add", "-A"]);
     let out = s.forge(&["check", "--changed"]);
     assert_eq!(out.status.code(), Some(0), "after the fix: {}", text(&out));
 }
@@ -359,7 +365,8 @@ fn status_reports_tools_and_pin_differences() {
     let st = text(&out);
     assert!(st.contains("Tool pins (forge.lock"), "{st}");
     assert!(st.contains("uv: 0.0.1 -> "), "{st}");
-    assert!(st.contains("Missing tools:\n  ruff"), "{st}");
+    let missing = st.split("Missing tools:\n").nth(1).unwrap_or_default();
+    assert!(missing.lines().any(|l| l == "  ruff"), "{st}");
     let out = s.forge(&["status", "--json"]);
     let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!(v["tool_pins"][0]["tool"], "uv");

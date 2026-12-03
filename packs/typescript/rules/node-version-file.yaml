@@ -2,10 +2,14 @@ id: typescript/node-version-file
 description: "The root .nvmrc / .node-version is a Node version (not an alias like lts/*) that satisfies package.json engines.node and devEngines.runtime (name node); a partial version (22) stands for the newest release of that line."
 scope: {language: any, files: [.nvmrc, .node-version, package.json]}
 enforce:
-  - target: check
-    stage: lint
-    run: "forge_helper bun node_version.mjs"
-    when_changed: [.nvmrc, .node-version, package.json]
+  - target: keys
+    files: [{file: .nvmrc, format: text}, {file: .node-version, format: text}]
+    pick: first
+    assert:
+      - key: "."
+        op: satisfies
+        of: {file: package.json, key: [engines.node, "devEngines.runtime[name=node].version"]}
+        says: "{file} ({value}) does not satisfy package.json {range_key} \"{range}\"; change one so they agree"
 examples:
   match:
     - head: {package.json: "{\"name\": \"shop\", \"engines\": {\"node\": \">=22.12\"}}\n"}

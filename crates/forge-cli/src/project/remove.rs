@@ -80,13 +80,16 @@ pub fn remove(flags: &Flags) -> Result<u8, Error> {
         .keys()
         .filter(|f| base.join(f).exists())
         .collect();
+    // what a .gitignore of Forge's ignores in its directory is the runtime state of the tool it
+    // set up there (Serena's `.serena/cache/`): Forge's to remove with it
+    let state = ignored_state(&base, &lock.files.keys().cloned().collect::<Vec<_>>());
     let mut blocks = Vec::new();
     let mut stuck = Vec::new();
     for b in &lock.blocks {
         let Some(before) = read(&b.file).filter(|t| has_block(t)) else {
             continue;
         };
-        match remove_block(b.kind, &before) {
+        match remove_block(&base, &b.kind, &before) {
             None => stuck.push(b.file.clone()),
             Some(after) => {
                 let after = (!(b.created && only_forge(&after))).then_some(after);
@@ -101,6 +104,9 @@ pub fn remove(flags: &Flags) -> Result<u8, Error> {
     }
     if flags.dry_run {
         for f in &files {
+            println!("--- {f} (deleted)");
+        }
+        for f in &state {
             println!("--- {f} (deleted)");
         }
         println!("--- {} (deleted)", show(lock_file));
@@ -130,6 +136,18 @@ pub fn remove(flags: &Flags) -> Result<u8, Error> {
         }
         delete_path(&base, f)?;
     }
+    for f in &state {
+        delete_path(&base, f)?;
+    }
+    // a directory Forge set up a tool in (its .gitignore): left empty, it goes too
+    for d in lock
+        .files
+        .keys()
+        .filter_map(|f| f.strip_suffix("/.gitignore"))
+    {
+        remove_empty_dirs(&base.join(d));
+        prune_dirs(&base.join(d), &base);
+    }
     for (file, _, after) in &settings {
         write_settings(&base, file, after.as_deref())?;
         if let Some(dir) = base.join(file).parent() {
@@ -152,11 +170,25 @@ pub fn remove(flags: &Flags) -> Result<u8, Error> {
     if let Some(path) = &record {
         let _ = std::fs::remove_file(path);
     }
+    if level == Level::Project {
+        super::apply::plugins_back(&base);
+    }
+    // the review agent apply writes into Claude Code's user config: shared by every project, so
+    // only the user level's remove deletes it
+    let mut agents = 0;
+    if level == Level::User
+        && let Ok(dir) = super::claude_config_dir()
+    {
+        for p in forge_hooks::agents::uninstall(&dir).unwrap_or_default() {
+            println!("forge: removed {}", p.display());
+            agents += 1;
+        }
+    }
     let n = entries.len();
     let from: Vec<&str> = blocks.iter().map(|(b, _, _)| b.file.as_str()).collect();
     println!(
         "forge: removed {} file(s) and {n} settings entr{}{}",
-        files.len(),
+        files.len() + agents,
         if n == 1 { "y" } else { "ies" },
         if from.is_empty() {
             String::new()
@@ -165,4 +197,45 @@ pub fn remove(flags: &Flags) -> Result<u8, Error> {
         }
     );
     Ok(u8::from(!stuck.is_empty()))
+}
+
+/// The paths a `.gitignore` Forge wrote ignores in its directory, that exist: its literal
+/// patterns (`/cache`, `/project.local.yml`), read before the file is deleted.
+fn ignored_state(base: &std::path::Path, owned: &[String]) -> Vec<String> {
+    let mut out = Vec::new();
+    for f in owned.iter().filter(|f| f.ends_with("/.gitignore")) {
+        let dir = f.trim_end_matches(".gitignore");
+        let Ok(text) = std::fs::read_to_string(base.join(f)) else {
+            continue;
+        };
+        for l in text.lines().map(str::trim) {
+            if l.is_empty()
+                || l.starts_with('#')
+                || l.starts_with('!')
+                || l.contains(['*', '?', '['])
+            {
+                continue;
+            }
+            let rel = format!("{dir}{}", l.trim_matches('/'));
+            if !rel.contains("..") && base.join(&rel).exists() && !owned.contains(&rel) {
+                out.push(rel);
+            }
+        }
+    }
+    out
+}
+
+/// Removes the empty directories under `dir` (deepest first) and `dir` itself when it is left
+/// empty; a directory holding a file is kept.
+fn remove_empty_dirs(dir: &std::path::Path) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for e in entries.flatten() {
+        let p = e.path();
+        if p.is_dir() && !p.is_symlink() {
+            remove_empty_dirs(&p);
+        }
+    }
+    let _ = std::fs::remove_dir(dir);
 }

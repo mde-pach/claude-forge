@@ -89,10 +89,17 @@ export interface CheckTarget {
 export interface GrepTarget {
   target: "grep";
   mode: Mode;
-  pattern: string;
+  /** Absent when the target reads a table (`table`, `patterns`) or records (`records`, `installs`). */
+  pattern?: string;
   ignore_case?: boolean;
 }
-export type Target = ToolTarget | AstGrepTarget | PermissionTarget | GuardTarget | SandboxTarget | CheckTarget | GrepTarget;
+/** A `keys` target or a file target (`pair`, `immutable`, `forbidden`, `related`): checked against the change's base. */
+export interface ChangeTarget {
+  target: "keys" | "pair" | "immutable" | "forbidden" | "related";
+  advise?: boolean;
+  [field: string]: unknown;
+}
+export type Target = ToolTarget | AstGrepTarget | PermissionTarget | GuardTarget | SandboxTarget | CheckTarget | GrepTarget | ChangeTarget;
 
 export type Example = string | { files: Record<string, string>; head?: Record<string, string> } | { command: string; files?: Record<string, string> };
 

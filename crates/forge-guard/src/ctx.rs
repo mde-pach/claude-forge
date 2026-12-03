@@ -1,63 +1,10 @@
 //! What the guard knows about the project, filled by the hook runtime.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
-use serde::{Deserialize, Serialize};
-
-/// How the project manages its Python packages (the `python.pm` fact).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum PythonPm {
-    Uv,
-    Poetry,
-    Pdm,
-    Pipenv,
-    /// A `pyproject.toml` declaring the project, no manager's mark (no lock, no uv settings).
-    Pyproject,
-    /// `requirements*.txt`, no packaging metadata.
-    Pip,
-    /// Python files and no packaging file at all.
-    Scripts,
-}
-
-impl PythonPm {
-    /// The fact's value as forge-detect writes it.
-    pub fn from_fact(s: &str) -> Option<Self> {
-        Some(match s {
-            "uv" => PythonPm::Uv,
-            "poetry" => PythonPm::Poetry,
-            "pdm" => PythonPm::Pdm,
-            "pipenv" => PythonPm::Pipenv,
-            "pyproject" => PythonPm::Pyproject,
-            "pip" => PythonPm::Pip,
-            "scripts" | "none" => PythonPm::Scripts,
-            _ => return None,
-        })
-    }
-}
-
-/// The project's JavaScript package manager (the `js.pm` fact).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum JsPm {
-    Npm,
-    Pnpm,
-    Yarn,
-    Bun,
-}
-
-impl JsPm {
-    /// The `js.pm` fact's value (`none`: no package manager, None).
-    pub fn from_fact(s: &str) -> Option<JsPm> {
-        Some(match s {
-            "npm" => JsPm::Npm,
-            "pnpm" => JsPm::Pnpm,
-            "yarn" => JsPm::Yarn,
-            "bun" => JsPm::Bun,
-            _ => return None,
-        })
-    }
-}
+use forge_packs::cli::Commands;
 
 /// File lookups the checks make (is `tsc` in `node_modules/.bin`?); the hook runtime may
 /// answer them from a cache.
@@ -97,8 +44,10 @@ pub struct GuardCtx<'a> {
     pub cwd: PathBuf,
     /// `~` and `$HOME`; None: a `cd ~` cannot be followed.
     pub home: Option<PathBuf>,
-    pub python_pm: Option<PythonPm>,
-    pub js_pm: Option<JsPm>,
+    /// The root's facts the checks read (`python.pm: uv`, §5.4).
+    pub facts: BTreeMap<String, String>,
+    /// The commands' grammars (§9.7): the built-in ones, or the repository's.
+    pub grammar: Arc<Commands>,
     /// The turn snapshot (§10.2), when the turn has one: the paths uncommitted at its start are
     /// read from it when a check needs them ([`pre_turn_changes`]). None: the turn is not known.
     pub turn: Option<PathBuf>,
@@ -132,8 +81,8 @@ impl GuardCtx<'static> {
             home: std::env::var_os("HOME")
                 .filter(|h| !h.is_empty())
                 .map(PathBuf::from),
-            python_pm: None,
-            js_pm: None,
+            facts: BTreeMap::new(),
+            grammar: Commands::builtin(),
             turn: None,
             lookup: &FsLookup,
         }
@@ -141,13 +90,19 @@ impl GuardCtx<'static> {
 }
 
 impl<'a> GuardCtx<'a> {
-    pub fn with_python_pm(mut self, pm: Option<PythonPm>) -> Self {
-        self.python_pm = pm;
+    /// With the root's fact `name` (`python.pm`) set to `value`.
+    pub fn with_fact(mut self, name: &str, value: &str) -> Self {
+        self.facts.insert(name.to_string(), value.to_string());
         self
     }
 
-    pub fn with_js_pm(mut self, pm: Option<JsPm>) -> Self {
-        self.js_pm = pm;
+    pub fn with_facts(mut self, facts: BTreeMap<String, String>) -> Self {
+        self.facts = facts;
+        self
+    }
+
+    pub fn with_grammar(mut self, grammar: Arc<Commands>) -> Self {
+        self.grammar = grammar;
         self
     }
 
@@ -159,18 +114,6 @@ impl<'a> GuardCtx<'a> {
     pub fn with_home(mut self, home: Option<PathBuf>) -> Self {
         self.home = home;
         self
-    }
-
-    pub fn with_lookup<'b>(self, lookup: &'b dyn Lookup) -> GuardCtx<'b> {
-        GuardCtx {
-            root: self.root,
-            cwd: self.cwd,
-            home: self.home,
-            python_pm: self.python_pm,
-            js_pm: self.js_pm,
-            turn: self.turn,
-            lookup,
-        }
     }
 
     /// Whether `p` is the root or below it.

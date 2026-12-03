@@ -23,6 +23,6 @@ Forge is one installed binary. It reads rules grouped in packs, writes a small C
 ### Tests
 
 - Finding and Note types: `crates/forge-core/src/lib.rs` (unit).
-- No internals in agent text: `crates/forge-core/src/internals.rs` (unit); `crates/forge-cli/tests/apply.rs::rules_files_name_no_internals`; `crates/forge-cli/tests/hook.rs`; `crates/forge-hooks/tests/events.rs`; `crates/forge-guard/tests/corpus.rs`; the pack-example tests of `crates/forge-builtins-*/tests/`.
+- No internals in agent text: `crates/forge-core/src/internals.rs` (unit); `crates/forge-cli/tests/apply.rs::rules_files_name_no_internals`; `crates/forge-cli/tests/hook.rs`; `crates/forge-hooks/tests/events.rs`; `crates/forge-guard/tests/corpus.rs`; the pack-example tests of `crates/forge-extensions/tests/`.
 - Forge failures never block: `crates/forge-hooks/tests/events.rs`; §8 and §10 tests.
 - Budgets: §8.11.

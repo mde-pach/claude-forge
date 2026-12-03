@@ -13,7 +13,7 @@ use super::{
     ENV_ROLES, ENV_SNAPSHOT, ENV_TMP, ENV_WS_ROOT,
 };
 use crate::change::Added;
-use crate::scope::{Roles, RuleScope, is_excluded};
+use crate::scope::{Excluded, Roles, RuleScope};
 
 /// The running check's rule, as the checker hands it to builtins.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -148,10 +148,11 @@ impl CheckCtx {
         };
         if ctx.scope != Scope::All {
             let scope = cx.scope();
+            let excluded = Excluded::of(&cx.roles);
             cx.files = ctx
                 .changed
                 .iter()
-                .filter(|p| ctx.root.join(p).is_file() && !is_excluded(p))
+                .filter(|p| ctx.root.join(p).is_file() && !excluded.contains(p))
                 .filter(|p| scope.as_ref().is_none_or(|s| s.matches(p)))
                 .cloned()
                 .collect();
@@ -178,8 +179,9 @@ impl CheckCtx {
         }
         let git = crate::change::Git::new(root);
         let scope = self.scope();
+        let excluded = Excluded::of(&self.roles);
         crate::change::split_z(&git.run(&["ls-files", "-z"]).unwrap_or_default())
-            .filter(|p| !is_excluded(p) && root.join(p).is_file())
+            .filter(|p| !excluded.contains(p) && root.join(p).is_file())
             .filter(|p| scope.as_ref().is_none_or(|s| s.matches(p)))
             .collect()
     }

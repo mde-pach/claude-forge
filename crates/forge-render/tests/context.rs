@@ -45,7 +45,7 @@ fn when_filters_items() {
         ..Activation::default()
     };
     let dep = |v: &str| DepSpec {
-        ecosystem: Ecosystem::Pypi,
+        ecosystem: Ecosystem::new("pypi"),
         name: "pydantic".into(),
         version: Some(v.into()),
     };

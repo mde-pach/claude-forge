@@ -52,7 +52,8 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           FORGE_TEST_INSTALL_TOOLS: "1"
-        run: cargo test --locked -p forge-builtins-code -p forge-builtins-data -p forge-builtins-infra
+          FORGE_TEST_TOOLS: download
+        run: cargo test --locked -p forge-extensions --test code_examples --test data_examples --test infra_examples
       - name: Type-checked rules' examples through the types engine
         if: ${{ !cancelled() }}
         env:

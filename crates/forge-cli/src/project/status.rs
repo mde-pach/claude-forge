@@ -5,7 +5,7 @@ use forge_packs::glob::glob_to_regex;
 use forge_packs::model::{Level, Origin, PackSource};
 use forge_render::changes::role_summary;
 use forge_render::report::{
-    ToolProbe, audit_rules, enforcement, enforcement_summary, format_audits,
+    ToolProbe, audit_rules, enforcement, enforcement_summary, format_audits, with_audit,
 };
 use serde::Serialize;
 use serde_json::json;
@@ -25,6 +25,36 @@ struct RoleFiles {
     matching: usize,
     notes: Vec<String>,
     rules: Vec<String>,
+}
+
+/// An active rule its `when.facts` leave out on this machine (§6.1): judged as the checker
+/// judges it when the rule runs, so it stays in the plan and the lock.
+#[derive(Debug, Serialize)]
+struct GatedHere {
+    id: String,
+    fact: String,
+    value: String,
+    needs: Vec<String>,
+}
+
+fn gated_here(ctx: &Ctx) -> Vec<GatedHere> {
+    if ctx.level != Level::Project {
+        return Vec::new();
+    }
+    let facts = forge_check::facts::Facts::new(&ctx.base);
+    ctx.plan
+        .active
+        .iter()
+        .filter_map(|st| {
+            let u = facts.unmet(&st.rule, st.dirs.as_deref())?;
+            Some(GatedHere {
+                id: st.rule.id.clone(),
+                fact: u.fact,
+                value: u.value,
+                needs: u.want,
+            })
+        })
+        .collect()
 }
 
 fn role_files(ctx: &Ctx) -> Vec<RoleFiles> {
@@ -161,6 +191,7 @@ pub fn status(flags: &Flags, json_out: bool, probe: &dyn ToolProbe) -> Result<u8
     let setup = super::offers::pending(&ctx);
     let pins = pin_differences(&ctx);
     let caps = super::capabilities::statuses(&ctx);
+    let here = gated_here(&ctx);
     if json_out {
         let enforced = rules.iter().filter(|r| r.enforced).count();
         let v = json!({
@@ -174,6 +205,7 @@ pub fn status(flags: &Flags, json_out: bool, probe: &dyn ToolProbe) -> Result<u8
             "rules": rules,
             "disabled": p.disabled,
             "gated": p.gated,
+            "gated_here": here,
             "switched_off": p.switched_off,
             "deprecated": p.deprecated,
             "capabilities": caps,
@@ -223,7 +255,7 @@ pub fn status(flags: &Flags, json_out: bool, probe: &dyn ToolProbe) -> Result<u8
         };
         println!("  {}{local}", st.rule.id);
         for e in &st.enforced {
-            println!("    {e}");
+            println!("    {}", with_audit(e, &st.rule.id, &audits));
         }
         for n in &st.not_enforced {
             println!("    {n}");
@@ -239,6 +271,18 @@ pub fn status(flags: &Flags, json_out: bool, probe: &dyn ToolProbe) -> Result<u8
         println!("\nInactive (version gate):");
         for g in &p.gated {
             println!("  {}: needs {}", g.id, g.needs);
+        }
+    }
+    if !here.is_empty() {
+        println!("\nLeft out here (facts on this machine):");
+        for g in &here {
+            println!(
+                "  {}: {} is {} (it needs {})",
+                g.id,
+                g.fact,
+                g.value,
+                g.needs.join(" or ")
+            );
         }
     }
     if !p.switched_off.is_empty() {
@@ -408,10 +452,22 @@ pub fn explain(id: &str, flags: &Flags, probe: &dyn ToolProbe) -> Result<u8, Err
         println!("Disabled here: {}", d.reason);
     } else if let Some(g) = p.gated.iter().find(|g| g.id == id) {
         println!("Not active here: the rule needs {}.", g.needs);
+    } else if let Some(g) = gated_here(&ctx).into_iter().find(|g| g.id == id) {
+        println!(
+            "Left out here: {} is {} on this machine; the rule needs {}.",
+            g.fact,
+            g.value,
+            g.needs.join(" or ")
+        );
     } else if let Some(st) = p.active.iter().find(|s| s.rule.id == id) {
         println!("Enforced here:");
+        let audits = if ctx.level == Level::Project {
+            audit_rules(p, probe)
+        } else {
+            Vec::new()
+        };
         for e in &st.enforced {
-            println!("  {e}");
+            println!("  {}", with_audit(e, &st.rule.id, &audits));
         }
         for n in &st.not_enforced {
             println!("  {n}");
@@ -420,7 +476,6 @@ pub fn explain(id: &str, flags: &Flags, probe: &dyn ToolProbe) -> Result<u8, Err
             println!("  nowhere");
         }
         if ctx.level == Level::Project {
-            let audits = audit_rules(p, probe);
             let mine: Vec<_> = audits.iter().filter(|a| a.rule == id).collect();
             if !mine.is_empty() {
                 println!("{}", format_audits(mine));

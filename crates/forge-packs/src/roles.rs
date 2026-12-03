@@ -1,152 +1,49 @@
-//! File roles (§15.4) as the loader needs them: which role names exist, Forge's default
-//! patterns, and the roles a rule names. Mirrors `ROLES` and `rolesOfRule` in
-//! `src/roles.ts` (the tool-config readers stay with the planner).
+//! File roles (§15.4) as the loader needs them: which roles exist, their default patterns,
+//! and the roles a rule names. Roles are pack data (`packs/<pack>/roles/<name>.yaml`,
+//! `.forge/roles/<name>.yaml`); reading the tools' configs is `forge_detect::roles`.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 
 use fancy_regex::Regex;
 
-use crate::model::{Rule, Target, WhereCondition};
+use crate::model::{Role, Rule, Target, WhereCondition};
 
-/// Every role and Forge's default patterns, sorted by name (`src/roles.ts` ROLES).
-pub const ROLES: &[(&str, &[&str])] = &[
-    ("adr", &["docs/adr/**", "doc/adr/**", "docs/decisions/**"]),
-    (
-        "alembic-migrations",
-        &["alembic/versions/**", "migrations/versions/**"],
-    ),
-    ("angular-tsconfig", &["**/tsconfig.app.json"]),
-    (
-        "better-auth-config",
-        &[
-            "{,src/,app/}{,lib/server/,server/auth/,server/,auth/,lib/,utils/}{auth,auth/index}{.ts,.tsx,.js,.jsx,.server.js,.server.ts}",
-        ],
-    ),
-    (
-        "build-artifacts",
-        &[
-            "**/node_modules/**",
-            "**/__pycache__/**",
-            "**/*.pyc",
-            "**/.next/**",
-            "**/.nuxt/**",
-            "**/.svelte-kit/**",
-            "**/.turbo/**",
-            "**/.coverage",
-            "**/.DS_Store",
-        ],
-    ),
-    (
-        "compose",
-        &[
-            "**/compose*.yaml",
-            "**/compose*.yml",
-            "**/docker-compose*.yaml",
-            "**/docker-compose*.yml",
-        ],
-    ),
-    ("django-migrations", &["**/migrations/[0-9]*.py"]),
-    ("django-settings", &["**/settings.py", "**/settings/*.py"]),
-    (
-        "django-templates",
-        &["**/templates/**/*.html", "**/templates/**/*.txt"],
-    ),
-    (
-        "docs",
-        &["docs/**/*.{md,mdx,rst}", "doc/**/*.{md,mdx,rst}", "README*"],
-    ),
-    (
-        "dockerfile",
-        &[
-            "**/Dockerfile",
-            "**/Dockerfile.*",
-            "**/*.Dockerfile",
-            "**/Containerfile",
-            "!**/*.dockerignore",
-        ],
-    ),
-    ("drizzle-migrations", &["drizzle/**"]),
-    ("e2e-tests", &["e2e/**", "tests/e2e/**"]),
-    ("env-files", &["**/.env", "**/.env.*", "!@env-template"]),
-    (
-        "env-template",
-        &[
-            "**/.env.example",
-            "**/.env.sample",
-            "**/.env.template",
-            "**/.env.dist",
-        ],
-    ),
-    ("esm-modules", &["**/*.mts", "**/*.mjs"]),
-    ("generated-clients", &[]),
-    ("gunicorn-config", &["**/gunicorn.conf.py"]),
-    (
-        "lockfiles",
-        &[
-            "uv.lock",
-            "bun.lock",
-            "bun.lockb",
-            "package-lock.json",
-            "pnpm-lock.yaml",
-            "yarn.lock",
-        ],
-    ),
-    ("nextjs-public-endpoints", &[]),
-    ("prisma-migrations", &["prisma/migrations/**"]),
-    ("procfile", &["Procfile", "Procfile.*"]),
-    (
-        "python-tests",
-        &["**/test_*.py", "**/*_test.py", "**/conftest.py"],
-    ),
-    (
-        "sql-migrations",
-        &[
-            "db/migration/**/*.sql",
-            "supabase/migrations/*.sql",
-            "db/migrations/*.sql",
-        ],
-    ),
-    (
-        "ts-tests",
-        &[
-            "**/*.{test,spec}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
-            "**/__tests__/**",
-        ],
-    ),
-    ("typeorm-datasource", &[]),
-    (
-        "wrangler-config",
-        &["**/wrangler.toml", "**/wrangler.json", "**/wrangler.jsonc"],
-    ),
-    ("wrangler-types", &["worker-configuration.d.ts"]),
-];
+/// Every known role, by name.
+pub type RoleDefs = BTreeMap<String, Role>;
 
-pub fn is_role(name: &str) -> bool {
-    ROLES.iter().any(|(n, _)| *n == name)
+/// The built-in packs' roles (for callers without a loaded pack set: defaults only).
+pub fn builtin() -> &'static RoleDefs {
+    static BUILTIN: LazyLock<RoleDefs> =
+        LazyLock::new(|| crate::builtin_roles().expect("the built-in roles load"));
+    &BUILTIN
+}
+
+pub fn is_role(defs: &RoleDefs, name: &str) -> bool {
+    defs.contains_key(name)
 }
 
 /// A role's default patterns, other roles expanded ("!" before an exclusion).
-pub fn default_patterns(name: &str) -> Vec<String> {
+pub fn default_patterns(defs: &RoleDefs, name: &str) -> Vec<String> {
     let mut out = Vec::new();
-    expand(name, false, &mut out, 0);
+    expand(defs, name, false, &mut out, 0);
     out
 }
 
-fn expand(name: &str, negate: bool, out: &mut Vec<String>, depth: usize) {
-    let Some((_, globs)) = ROLES.iter().find(|(n, _)| *n == name) else {
+fn expand(defs: &RoleDefs, name: &str, negate: bool, out: &mut Vec<String>, depth: usize) {
+    let Some(role) = defs.get(name) else {
         return;
     };
-    if depth > ROLES.len() {
+    if depth > defs.len() {
         return;
     }
-    for g in *globs {
+    for g in &role.default {
         let (neg, glob) = match g.strip_prefix('!') {
             Some(rest) => (!negate, rest),
-            None => (negate, *g),
+            None => (negate, g.as_str()),
         };
         if let Some(role) = glob.strip_prefix('@') {
-            expand(role, neg, out, depth + 1);
+            expand(defs, role, neg, out, depth + 1);
         } else {
             out.push(if neg {
                 format!("!{glob}")
@@ -155,6 +52,17 @@ fn expand(name: &str, negate: bool, out: &mut Vec<String>, depth: usize) {
             });
         }
     }
+    for part in parts(defs, name) {
+        expand(defs, part, negate, out, depth + 1);
+    }
+}
+
+/// The roles whose `part_of` names `name`: their files are also its files (in name order).
+pub fn parts<'a>(defs: &'a RoleDefs, name: &str) -> Vec<&'a str> {
+    defs.values()
+        .filter(|r| r.part_of.iter().any(|p| p == name))
+        .map(|r| r.name.as_str())
+        .collect()
 }
 
 /// `@role` or `!@role` as an entry of a glob list.
@@ -209,17 +117,56 @@ pub fn roles_of_rule(rule: &Rule) -> Vec<String> {
                     }
                 }
             }
+            t if crate::files::is_file_target(t) => {
+                for g in crate::files::globs_of(t) {
+                    if let Some((_, name)) = role_ref(g) {
+                        out.insert(name);
+                    }
+                }
+            }
             _ => {}
         }
     }
     out.into_iter().collect()
 }
 
-/// The roles a rule names that Forge does not know.
-pub fn unknown_roles(rule: &Rule) -> Vec<String> {
-    roles_of_rule(rule)
-        .into_iter()
-        .filter(|r| !is_role(r))
+/// The roles a rule names that are not in `defs`.
+pub fn unknown_roles(rule: &Rule, defs: &RoleDefs) -> Vec<String> {
+    let mut names = roles_of_rule(rule);
+    for r in history_roles(rule) {
+        if !names.contains(&r) {
+            names.push(r);
+        }
+    }
+    names.into_iter().filter(|r| !is_role(defs, r)).collect()
+}
+
+/// The file roles a rule's `history` names (its calls' `files`). They are resolved by the hooks
+/// when they select the rules, not recorded with the roles the rule's files name.
+pub fn history_roles(rule: &Rule) -> Vec<String> {
+    let mut out = BTreeSet::new();
+    for c in rule
+        .history
+        .iter()
+        .flat_map(|h| h.count.iter().flat_map(|k| &k.calls).chain(&h.reset))
+    {
+        for g in c.files.iter().flatten() {
+            if let Some((_, name)) = role_ref(g) {
+                out.insert(name);
+            }
+        }
+    }
+    out.into_iter().collect()
+}
+
+/// The roles a role's defaults and `part_of` name that are not in `defs`.
+pub fn unknown_default_refs(role: &Role, defs: &RoleDefs) -> Vec<String> {
+    role.default
+        .iter()
+        .filter_map(|g| role_ref(g))
+        .map(|(_, name)| name)
+        .chain(role.part_of.iter().cloned())
+        .filter(|n| !is_role(defs, n))
         .collect()
 }
 
@@ -247,14 +194,18 @@ mod tests {
     #[test]
     fn role_defaults_expand_references() {
         assert_eq!(
-            default_patterns("env-files"),
+            default_patterns(builtin(), "env-files"),
             [
                 "**/.env",
                 "**/.env.*",
                 "!**/.env.example",
                 "!**/.env.sample",
                 "!**/.env.template",
-                "!**/.env.dist"
+                "!**/.env.dist",
+                "!**/.env.*.example",
+                "!**/.env.*.sample",
+                "!**/.env.*.template",
+                "!**/.env.*.dist"
             ]
         );
     }

@@ -19,7 +19,7 @@ use crate::provisioning;
 #[derive(Args, Debug)]
 #[command(group = clap::ArgGroup::new("mode").multiple(false))]
 pub struct CheckArgs {
-    /// Uncommitted changes against HEAD (pre-commit).
+    /// What the next commit holds: the staged changes against HEAD, as staged (pre-commit).
     #[arg(long, group = "mode")]
     changed: bool,
     /// Everything since `git merge-base <REF> HEAD` (CI on a pull request).
@@ -48,45 +48,22 @@ pub struct InternalArgs {
     args: Vec<String>,
 }
 
-/// How the helpers that ask package registries behave: answers cached in Forge's cache.
-fn helper_options() -> forge_helpers::Options {
-    forge_helpers::Options {
-        cache_dir: forge_home::Home::from_env()
-            .ok()
-            .map(|h| h.cache_root().join("registry")),
-        ..forge_helpers::Options::default()
-    }
-}
-
-/// The builtins `forge internal` runs: the checker's machinery, the helpers (forge-helpers:
-/// `forge_helper <runtime> <file>`, `forge_ratchet <runtime> <file>`), and the domain
-/// builtins (forge-builtins-data, -infra, -code), whose tools are `tools` through the checker's
-/// adapters. A crate of builtins is one line here.
+/// The builtins `forge internal` runs: the checker's machinery and the packs' extensions
+/// (forge-extensions, §6.4), whose tools are `tools` through the checker's adapters and whose
+/// registry answers are cached in Forge's cache.
 pub fn default_registry(tools: Arc<dyn ToolResolver>) -> Registry {
     let mut r = Registry::new();
-    for b in forge_helpers::builtins(&helper_options()) {
-        r.register_helper(b);
-    }
     let tools: Arc<dyn BuiltinTools> = Arc::new(AdapterTools::new(tools, forge_tools::lock_pins()));
-    let data = forge_builtins_data::Options {
-        tools: tools.clone(),
-        ..forge_builtins_data::Options::default()
+    let home = forge_home::Home::from_env().ok();
+    let opts = forge_extensions::Options {
+        cache_dir: home.as_ref().map(|h| h.cache_root().join("infra")),
+        registries: forge_extensions::Registries {
+            cache_dir: home.as_ref().map(|h| h.cache_root().join("registry")),
+            ..forge_extensions::Registries::default()
+        },
+        ..forge_extensions::Options::new(tools)
     };
-    let infra = forge_builtins_infra::Options {
-        tools: tools.clone(),
-        cache_dir: forge_home::Home::from_env()
-            .ok()
-            .map(|h| h.cache_root().join("infra")),
-    };
-    let code = forge_builtins_code::Options {
-        tools,
-        ..forge_builtins_code::Options::default()
-    };
-    for b in forge_builtins_data::builtins(data)
-        .into_iter()
-        .chain(forge_builtins_infra::builtins(&infra))
-        .chain(forge_builtins_code::builtins(&code))
-    {
+    for b in forge_extensions::builtins(opts) {
         r.register_check(b);
     }
     r
@@ -119,6 +96,10 @@ fn repo_root() -> Result<PathBuf, String> {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Selected {
     pub rules: Vec<ActiveRule>,
+    /// What the project's tool configs lack for the active rules (`forge apply`'s audits),
+    /// for the whole project's audit to name; computed only when asked (`audits`).
+    #[serde(default, skip)]
+    pub unsatisfied: Vec<Note>,
     pub roles: BTreeMap<String, Vec<String>>,
     pub accept: Vec<forge_packs::model::Accept>,
     /// The rules files the active packs give now, for the hooks to tell a pack that became
@@ -129,6 +110,11 @@ pub struct Selected {
 
 /// Plans the repository as `forge apply` does (`only`: these rule ids, whatever the detection).
 pub fn select(root: &Path, only: Option<&str>) -> Result<Selected, String> {
+    select_with(root, only, false)
+}
+
+/// [`select`]; with `audits`, what the tool configs lack for each active rule as notes.
+fn select_with(root: &Path, only: Option<&str>, audits: bool) -> Result<Selected, String> {
     let cache = forge_home::Home::from_env().ok().map(|h| h.packs_dir());
     let set = forge_packs::load(
         Some(root),
@@ -154,8 +140,30 @@ pub fn select(root: &Path, only: Option<&str>) -> Result<Selected, String> {
         None => selection.rules,
     };
     let context = context_now(root, &set, &selection.plan);
+    let unsatisfied = if audits {
+        let probe = forge_check::probe::CheckerProbe::new(probe_tools(false));
+        forge_render::report::audit_rules(&selection.plan, &probe)
+            .into_iter()
+            .filter(|a| a.status == forge_render::report::AuditStatus::Unsatisfied)
+            .filter(|a| rules.iter().any(|r| r.rule.id == a.rule))
+            .map(|a| {
+                let dir = a.dir.map(|d| format!(" in {d}")).unwrap_or_default();
+                Note::new(
+                    forge_core::NoteKind::NotEnforced,
+                    format!(
+                        "not enforced: the {} config{dir} lacks {} (forge apply says what to add)",
+                        a.tool, a.expects
+                    ),
+                )
+                .for_rule(a.rule)
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
     Ok(Selected {
         rules,
+        unsatisfied,
         roles: selection.roles.map().clone(),
         accept: config.and_then(|c| c.accept).unwrap_or_default(),
         context,
@@ -303,6 +311,7 @@ pub fn with_engine(checker: &mut Checker, exe: &Path, start: bool) -> Vec<Note> 
         let (oracle, notes) = forge_check::engine::start(
             &checker.root,
             &checker.rules,
+            &checker.roles,
             checker.tools.as_ref(),
             !provisioning::downloads_off(),
             exe,
@@ -346,6 +355,7 @@ pub fn engine_start(root: &Path, session: &str, exe: &Path) -> Vec<Note> {
     let (_, notes) = forge_check::engine::start(
         root,
         &selected.rules,
+        &forge_check::scope::Roles::from_map(selected.roles),
         tools.as_ref(),
         !provisioning::downloads_off(),
         exe,
@@ -370,14 +380,43 @@ pub fn run(args: CheckArgs) -> ExitCode {
     } else {
         Mode::All
     };
+    let mode_all = mode == Mode::All;
     let result = repo_root().and_then(|root| {
-        let mut checker = checker_for(&root, args.rules.as_deref())?;
+        let selected = select_with(&root, args.rules.as_deref(), mode_all)?;
+        let unsatisfied = selected.unsatisfied.clone();
+        let mut checker = checker_of(&root, selected, true);
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
         let notes = with_engine(&mut checker, &exe, true);
-        let mut o = checker
-            .check(mode, &Options::stop(exe))
-            .map_err(|e| e.to_string())?;
+        // the commit check reads what the commit holds: the unstaged edits aside meanwhile
+        let (_signals, unstaged, opts) = if args.changed {
+            let signals = crate::staged::hold_signals();
+            (
+                Some(signals),
+                crate::staged::hide(&root)?,
+                Options::commit(exe),
+            )
+        } else if mode == Mode::All {
+            (None, None, Options::audit(exe))
+        } else {
+            (None, None, Options::stop(exe))
+        };
+        let checked = checker.check(mode, &opts).map_err(|e| e.to_string());
+        let put_back = unstaged.map_or(Ok(()), crate::staged::Unstaged::restore);
+        if forge_check::shell::interrupted() {
+            // interrupted (Ctrl-C at the commit): the edits are back, nothing else is said
+            if let Err(e) = put_back {
+                eprintln!("{e}");
+            }
+            return Err("the check was interrupted".into());
+        }
+        let mut o = checked?;
+        if let Err(e) = put_back {
+            // never a commit while the person's edits are not where they were
+            eprintln!("{e}");
+            o.exit = o.exit.max(2);
+        }
         o.report.notes.extend(notes);
+        o.report.notes.extend(unsatisfied);
         Ok(o)
     });
     match result {
@@ -397,13 +436,27 @@ pub fn run(args: CheckArgs) -> ExitCode {
                     let _ = writeln!(out, "{text}");
                 }
             } else {
-                let _ = write!(out, "{}", forge_check::output::person_text(&o));
+                let text = if mode_all {
+                    forge_check::output::audit_text(&o)
+                } else {
+                    forge_check::output::person_text(&o)
+                };
+                let _ = write!(out, "{text}");
                 // a commit refused: how the person accepts what they mean to keep
                 if args.changed && o.status == forge_check::checker::Status::Fail {
-                    let _ = write!(out, "{}", forge_check::output::accept_hint(&o));
+                    let config = repo_root()
+                        .ok()
+                        .and_then(|r| std::fs::read_to_string(r.join("forge.yaml")).ok());
+                    let v = env!("CARGO_PKG_VERSION");
+                    let version: String = v.split('.').take(2).collect::<Vec<_>>().join(".");
+                    let _ = write!(
+                        out,
+                        "{}",
+                        forge_check::output::accept_hint(&o, config.as_deref(), &version)
+                    );
                 }
             }
-            ExitCode::from(o.status.exit_code() as u8)
+            ExitCode::from(o.exit as u8)
         }
         Err(e) => {
             eprintln!("forge check: {e}");
@@ -432,28 +485,34 @@ mod tests {
                 if p.is_dir() {
                     stack.push(p);
                 } else if let Ok(text) = std::fs::read_to_string(&p) {
+                    // an adapter's comments tell its history (the shell functions it replaced);
+                    // its `run_by` names builtins
+                    let text = if d.ends_with("adapters") {
+                        text.lines()
+                            .filter(|l| !l.trim_start().starts_with('#'))
+                            .collect::<Vec<_>>()
+                            .join("\n")
+                    } else {
+                        text
+                    };
                     used.extend(re.find_iter(&text).map(|m| m.as_str().to_string()));
                 }
             }
         }
-        assert!(used.len() > 50, "{used:?}");
+        assert!(used.len() > 30, "{used:?}");
         let missing: Vec<&String> = used
             .iter()
             .filter(|n| !registry.has(n.trim_start_matches("forge_")))
             .collect();
         assert!(missing.is_empty(), "unregistered builtins: {missing:?}");
         // a check command reaches a builtin through the preamble's shell functions
+        let names: Vec<&str> = forge_check::shell::builtin_names().collect();
         let undefined: Vec<&String> = used
             .iter()
-            .filter(|n| {
-                !forge_check::shell::BUILTIN_NAMES.contains(&n.trim_start_matches("forge_"))
-            })
+            .filter(|n| !names.contains(&n.trim_start_matches("forge_")))
             .collect();
         assert!(undefined.is_empty(), "no shell function for: {undefined:?}");
-        let dead: Vec<&&str> = forge_check::shell::BUILTIN_NAMES
-            .iter()
-            .filter(|n| !registry.has(n))
-            .collect();
+        let dead: Vec<&&str> = names.iter().filter(|n| !registry.has(n)).collect();
         assert!(
             dead.is_empty(),
             "shell functions no builtin answers: {dead:?}"

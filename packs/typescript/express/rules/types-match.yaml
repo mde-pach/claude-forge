@@ -2,10 +2,13 @@ id: typescript/express/types-match
 description: "@types/express (and @types/express-serve-static-core) has the major version of express in the same package.json: v4 types on Express 5 hide every Express 5 change from the typecheck."
 scope: {language: any}
 enforce:
-  - target: check
-    stage: lint
-    run: "forge_dep_major_match express @types/express @types/express-serve-static-core"
-    when_changed: ["**/package.json"]
+  - target: keys
+    files: [{file: "**/package.json"}]
+    assert:
+      - key: "{dependencies,devDependencies,optionalDependencies}.express"
+        op: same-major
+        with: ['{dependencies,devDependencies,optionalDependencies}."@types/express"', '{dependencies,devDependencies,optionalDependencies}."@types/express-serve-static-core"']
+        says: "{with} \"{with_value}\" (major {with_major}) describes another API than {name} \"{value}\" (major {major}): declare {with}@^{major}.0.0 (or the {name} release you run)"
 examples:
   match:
     - head:

@@ -1,0 +1,326 @@
+---
+title: Rule targets
+description: Each enforce target, with a real minimal example from packs/ and when to pick it.
+---
+
+A rule's `enforce` is a list of targets. Each target is one way the rule is enforced: by the project's own tool, by a pattern Forge matches, by a command Forge runs, by a hook decision, or by a setting Forge writes. This page shows each target with the smallest real rule that uses it. The full field lists are the [rule schema](../../reference/schemas/#rule) and spec §6.2.
+
+## Which target
+
+Prefer the first one that can express the rule:
+
+| The rule is about | Target | Runs |
+|---|---|---|
+| a diagnostic the project's linter or type checker already has | `tool` (with an `ast-grep` stand-in) | the project's tool, audited (§11) |
+| a code shape | `ast-grep` | after each edit, at Stop, pre-commit, CI |
+| text ast-grep cannot parse (comments, config text, `.astro`) | `grep` | the same |
+| what a config file says (a setting not loosened, an approval not added) | `keys` | at Stop, pre-commit, CI, against the base |
+| which files a change touches together, or must not touch | `pair`, `immutable`, `forbidden`, `related` | the same |
+| a tool's whole-project result (tests, a migration check, a linter with a reader) | `check` | its stage |
+| a Bash command | `guard` | before the command runs |
+| a file Claude may read or edit | `permission` | Claude Code's settings, or Forge's hook |
+| what Claude's sandbox allows | `sandbox` | Claude Code's settings |
+
+`ast-grep`, `grep`, `check`, `keys` and the file targets are project level only. A rule has at most one `ast-grep` and one `grep` target.
+
+## `tool`
+
+The project's own linter already reports it: the rule names the tool and the code, and Forge audits the project's config instead of matching anything itself.
+
+```yaml
+# packs/python/rules/no-bare-except.yaml
+id: python/no-bare-except
+description: No bare except. Catch the exceptions you expect.
+scope: {language: python}
+enforce:
+  - target: tool
+    tool: ruff
+    expects: E722
+    snippet: '[tool.ruff.lint] extend-select = ["E722"]'
+examples:
+  match: ["try:\n    pass\nexcept:\n    pass\n"]
+  no_match: ["try:\n    pass\nexcept ValueError:\n    pass\n"]
+```
+
+`tool` must be a tool whose [adapter](../adapters/#audit-how-a-tool-target-is-checked) has an `audit` (built in: `ruff`, `ty`, `biome`, `tsc`, `eslint`). `expects` is the code as the tool's current release names it; `snippet` is the config to add when the audit is unsatisfied. The examples are what the audit runs.
+
+Add an `ast-grep` target to the same rule as a **stand-in**: it runs only where the tool is not configured.
+
+```yaml
+# packs/typescript/rules/no-explicit-any.yaml
+enforce:
+  - target: tool
+    tool: biome
+    expects: lint/suspicious/noExplicitAny
+    snippet: '"linter": {"rules": {"suspicious": {"noExplicitAny": "error"}}}'
+  - target: ast-grep
+    mode: forbid
+    rule: {any: [{pattern: "$A as any"}, {kind: predefined_type, regex: "^any$"}]}
+```
+
+## `ast-grep`
+
+A code shape, in the grammar of `scope.language`.
+
+```yaml
+# packs/python/sqlalchemy/rules/no-declarative-base.yaml
+id: python/sqlalchemy/no-declarative-base
+description: No declarative_base(). Subclass DeclarativeBase.
+scope: {language: python}
+enforce:
+  - target: ast-grep
+    mode: forbid
+    rule: {pattern: "declarative_base($$$)"}
+examples:
+  match: ["Base = declarative_base()"]
+  no_match: ["class Base(DeclarativeBase):\n    pass\n"]
+```
+
+`rule` is ast-grep's rule object, as written; `constraints` and `utils` pass through too. `mode: advise` reports a match to Claude after an edit and never fails Stop, a commit or CI: for heuristics that need judgement. When a match depends on what an expression *is* (a SQLAlchemy `Session`, not anything called `session`), add `where`: see [code questions](../writing-packs/#asking-the-types-engine-code-questions).
+
+## `grep`
+
+A POSIX extended regular expression, line by line, for text ast-grep cannot parse.
+
+```yaml
+# packs/typescript/turbo/rules/tasks-key.yaml
+id: typescript/turbo/tasks-key
+description: turbo.json declares its tasks under tasks; Turborepo 2 rejects the old pipeline key.
+scope: {language: any, files: ["**/turbo.json"]}
+enforce:
+  - target: grep
+    mode: forbid
+    pattern: '"pipeline"[[:space:]]*:'
+```
+
+`table` and `patterns` render one pattern per row of a data file (`models.tsv`); `records` reads logical records of a syntax instead of lines (a Dockerfile's continued `RUN`).
+
+## `keys`
+
+What a config file says, compared with the change's base: the engine knows formats, key paths and operations; the rule says which file, which key and what must hold.
+
+```yaml
+# packs/typescript/pnpm/rules/allow-builds.yaml
+enforce:
+  - target: keys
+    files: [{file: pnpm-workspace.yaml}]
+    absent: empty
+    hint: accept
+    assert:
+      - {key: "allowBuilds.*", op: stays-off, value: true, says: "allowBuilds approves {1} (its install scripts would run); the user approves it, not Claude"}
+      - {key: onlyBuiltDependencies, op: no-new-entries, says: "onlyBuiltDependencies adds {entry} (its install scripts would run); the user approves it, not Claude"}
+      # …
+```
+
+`hint: accept` makes the agent read, once after the findings, `Restore it, or ask the user to accept this change.`: the right answer to a setting the user may loosen on purpose (they then add it to `forge.yaml`'s `accept`). `absent: empty` compares a file the change created or deleted as an empty one.
+
+A requirement instead of a comparison:
+
+```yaml
+# packs/typescript/bun/rules/release-age.yaml
+enforce:
+  - target: keys
+    files: [{file: bunfig.toml}]
+    assert:
+      - {key: install.minimumReleaseAge, op: at-least, at_least: cooldown, unit: seconds, says: "[install] minimumReleaseAge is {value}; set it to at least {want} ({duration}, in seconds) so a freshly published (possibly compromised) version is not installed. Packages you must update sooner go in minimumReleaseAgeExcludes."}
+```
+
+The operations:
+
+| `op` | A finding for |
+|---|---|
+| `no-new-entries` | each entry the base did not have (`{entry}`); with `by`, only one the base's `by` entries covered (`by_default` when it sets none) |
+| `no-removed-entries` | each entry the base had and the file no longer has |
+| `coverage-by-prefix` | each entry of the base no entry covers now (itself, a prefix, or `all`) |
+| `stays-on`, `stays-off` | a value that was on and is not, or is on and was not |
+| `unchanged` | a value that differs from the base's |
+| `no-loosen` | a value lower than the base's on `levels`, or as a number (`stricter`) |
+| `at-least` | a duration below `at_least` (`cooldown`: three days) |
+| `version-at-least` | a version range whose lowest allowed version is below `version` |
+| `contains-any` | a list with none of `values` |
+| `satisfies` | a version outside each range at `of` |
+| `same-major` | ranges at `key` and `with` that allow different lowest majors |
+| `in-set` | an entry whose name is in `set` and whose value `allowed` does not match |
+
+`files` lists the places (`file`, `format`, `table`); `config: <tool>` takes them from the tool's adapter instead (`config: ruff`), with `pick: first` for the place the tool itself would read. Key paths take `*`, `/regex/`, `{a,b}` and `[k=v]`; what they matched is `{1}`, `{2}`, … in `says`.
+
+## File targets: `pair`, `immutable`, `forbidden`, `related`
+
+What a change does to files. They name files by globs and [roles](../writing-packs/#files-by-role) (`@dockerfile`, `@alembic-migrations`), so they follow a project that moved its files.
+
+### `pair`
+
+A changed file needs another: a schema change its migration, a chart change its version bump, a Dockerfile its `.dockerignore`.
+
+```yaml
+# packs/docker/rules/dockerignore.yaml
+scope: {language: any, files: ["@dockerfile"]}
+enforce:
+  - target: pair
+    changed: {files: ["@dockerfile"]}
+    companion:
+      first: ["{file}.dockerignore", "{dir}/.dockerignore", ".dockerignore"]
+      # a line that excludes .env files from the build context
+      line: '^\s*((\*\*/)?\.env(\*|\.\*)?|\*\.env|\*|\*\*)\s*$'
+      unmatched: "{companion} does not exclude .env files; add .env* to it"
+    says: "has no .dockerignore (next to it or at the root); add one that excludes .env files"
+```
+
+`needs` (sets that each need a changed file) is the other form: the Drizzle schema needs a new migration. `compare` says which edits count (comments and imports do not reach the database).
+
+### `immutable`
+
+Files the base had stay as they were.
+
+```yaml
+# packs/python/sqlalchemy/alembic/rules/applied-migrations.yaml
+enforce:
+  - {target: immutable, files: ["@alembic-migrations"], stage: migration, base: branch, says: "an existing migration was {what}; it may already be applied somewhere, so write a new migration instead"}
+```
+
+`base: branch` compares with the merge base of the default branch, so a migration this branch added and has not merged may still be edited.
+
+### `forbidden`
+
+Files that do not belong in the change.
+
+```yaml
+# packs/secrets/rules/env-not-committed.yaml
+enforce:
+  - target: forbidden
+    files: ["@env-files"]
+    says: "is a dotenv file; keep it out of the repository (git rm --cached, .gitignore) and commit a template (.env.example) instead"
+  # a template's .env: a .gitignore that changed may stop ignoring it
+  - target: forbidden
+    files: ["@env-template"]
+    sibling: {name: .env, ignored: false}
+    depends_on: ["**/.gitignore"]
+    says: "is not git-ignored next to its template {file}; add .env to .gitignore"
+```
+
+A forbidden set can also be files whose text matches (`content`) or that git marks with an attribute (`attribute: linguist-generated`, `git/generated-files`).
+
+### `related`
+
+Names a file declares that its related files must name too.
+
+```yaml
+# packs/python/rules/stub-sync.yaml
+enforce:
+  - target: related
+    advise: true
+    files: ["**/*.py"]
+    names:
+      # the public names: __all__'s entries when it has one, else the top-level defs and classes
+      first:
+        - within: {from: '^__all__[ \t]*(:[^=]*)?\+?=', through: '[\])]'}
+          pattern: '["'']([A-Za-z_][A-Za-z0-9_]*)["'']'
+        - pattern: '^(?:(?:async[ \t]+)?def|class)[ \t]+([A-Za-z][A-Za-z0-9_]*)'
+      # those the module did not have, private ones included
+      new: true
+      known: ['^(?:(?:async[ \t]+)?def|class)[ \t]+([A-Za-z_][A-Za-z0-9_]*)']
+    # each .pyi in the repository with the module's path inside its top-level package
+    related: {files: ["**/*.pyi"], same: "{module}"}
+    package: [__init__.py, __init__.pyi]
+    says: "The stub {related} does not have {missing}, new in {file}; add it there too."
+```
+
+All four take `says`, `advise` (advice at Stop only), `stage` and `base`. Their examples are fixtures: `head` files committed first, then `files` as the change.
+
+## `check`
+
+A command Forge runs in a stage (`format`, `lint`, `codegen`, `typecheck`, `migration`, `test`). It names tools through their adapters, never by their command line.
+
+```yaml
+# packs/typescript/prisma/rules/validate.yaml
+id: typescript/prisma/validate
+description: The Prisma schema is valid.
+scope: {language: any}
+enforce:
+  - {target: check, stage: migration, run: "forge_do prisma validate", when_changed: [prisma/schema.prisma]}
+```
+
+`run` is the whole-project command; `changed_run` the one for the changed files (`{files}`); `fix_run` safe fixes after an edit; `when_changed` the files whose change makes it due. A check can call the engine's builtins (`forge_keys`, `forge_role`, …) and its pack's [extensions](../offers-and-extensions/#pack-extensions). Pick a check when a tool's result is the rule: a test run, a migration check, a linter whose output a [reader](../adapters/#findings-readers) turns into findings.
+
+## `guard`
+
+A Bash command, matched on its parsed form, never its raw text.
+
+```yaml
+# packs/safety/rules/git-stash-drop.yaml
+id: safety/git-stash-drop
+description: Dropping a stash needs confirmation; it deletes work that no branch references.
+scope: {language: any}
+enforce:
+  - target: guard
+    decision: ask
+    command: {name: git, sub: [stash, drop]}
+examples:
+  match: ["git stash drop", "git stash drop stash@{2}"]
+  no_match: ["git stash list", "git stash pop"]
+```
+
+A built-in `check` decides what a command pattern cannot: `package-manager` refuses an install by any manager but the one a fact names. What the guard knows of a command (its options, what `uv add` installs) is its adapter's [`commands`](../adapters/#commands-what-the-guard-knows).
+
+```yaml
+# packs/python/rules/pip-install.yaml
+enforce:
+  - target: guard
+    decision: deny
+    check: package-manager
+    fact: python.pm
+examples:
+  match:
+    - {command: "pip install requests", files: {pyproject.toml: "[project]\nname = \"x\"\n", uv.lock: ""}}
+    # …
+```
+
+## `permission`
+
+A Claude Code permission rule.
+
+```yaml
+# packs/typescript/vitest/rules/config-file.yaml
+enforce:
+  - {target: permission, decision: ask, via: hook, rule: "Edit(**/vitest.config.*)"}
+examples:
+  match: ["Edit(vitest.config.ts)", "Edit(vitest.config.mts)"]
+  no_match: ["Edit(src/config.ts)"]
+```
+
+By default (`via: settings`) it is written into Claude Code's settings: it holds even where Forge does not run, but Claude Code refuses in its own words, without the reason. `via: hook` lets Forge's hook decide it, and Claude reads the rule's description. Keep `settings` for what must hold without Forge (secret files).
+
+## `sandbox`
+
+A key under Claude Code's `sandbox` settings.
+
+```yaml
+# packs/testcontainers/rules/sandbox-docker.yaml
+enforce:
+  - {target: sandbox, os: macos, path: network.allowUnixSockets, value: ["{docker-socket}"]}
+  - {target: sandbox, os: macos, path: network.allowLocalBinding, value: true}
+```
+
+`{docker-socket}` is a value Forge resolves on the machine (builtin data `sandbox_values`). From a user-level pack it goes to `~/.claude/settings.json`; from a project-level one to the project's `.claude/settings.local.json`, never committed.
+
+## Gates: `when.deps` and `when.facts`
+
+A rule about one version of a library, or one kind of project, carries a gate.
+
+```yaml
+# packs/python/sqlalchemy/alembic/rules/check.yaml
+id: python/sqlalchemy/alembic/check
+description: Model changes come with a migration (alembic check passes).
+scope: {language: python}
+when: {facts: {db.host: local}, note: no local database}
+enforce:
+  - target: check
+    stage: migration
+    run: "forge_do alembic migrations-check"
+    when_changed: ["**/models/**", "**/models.py", "@alembic-migrations"]
+```
+
+- `when.deps`: every listed dependency is declared, in its range (`{ecosystem: npm, name: express, version: ">=5"}`). Judged when the repository is planned; `forge status` lists a gated rule with what it needs.
+- `when.facts`: every named fact has one of its values (facts are [ecosystem data](../ecosystems-and-languages/#facts-and-signals)). Judged on this machine when the rule runs, since a fact may read the environment (`db.host` reads `DATABASE_URL` and `.env`). The rule stays in the plan and the rules files everywhere; `note` is what a skipped check says.
+
+A gate is a fact about the project, never a judgement: the engine never decides whether a rule applies.

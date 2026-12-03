@@ -1,24 +1,29 @@
 //! The builtins pack checks call from their `run` commands (`forge_do ruff lint {files}`,
-//! `forge_helper python ratchet.py`, `forge_hadolint DL3020`, …), dispatched by
-//! `forge internal <name> [args…]`.
+//! `forge_keys`, `forge_tflint`, …), dispatched by `forge internal <name> [args…]`.
 //!
-//! The checker implements the machinery builtins (adapters, advice, helpers and ratchets,
-//! roles, test integrity…). Domain builtins (docker, sql, kubernetes, …) and the Rust ports of
-//! the engine helpers plug in through [`Registry::register`] and [`Registry::register_helper`]
-//! as [`forge_core::builtin::Builtin`]s. A builtin nobody registered writes a note ("not
-//! available yet") and exits 0: Forge's own gaps never fail a check.
+//! The checker implements the machinery builtins (adapters, advice, config keys, locks, roles,
+//! test integrity…: [`forge_packs::extension::MACHINERY`]). The packs' extensions (§6.4:
+//! forge-extensions, declared in their packs' `pack.yaml`) plug in through
+//! [`Registry::register_check`] as [`CheckBuiltin`]s. A builtin nobody registered writes a note
+//! ("not available yet") and exits 0: Forge's own gaps never fail a check.
 //!
 //! Context, beyond [`BuiltinCtx`] (forge-core's protocol), comes from the variables below,
 //! which the checker sets for each check command.
 
+mod blocks;
 mod context;
 mod domain;
+mod files;
+mod keys;
+pub mod lock;
 mod machinery;
+mod related;
 pub use context::{CheckCtx, CheckRule, RunMode, parse_added, render_added};
 pub use domain::{
-    AdapterTools, BuiltinTools, CheckBuiltin, NoTools, ToolOutput, ToolRun, rule_note, skipped,
+    AdapterTools, BuiltinTools, CheckBuiltin, NoTools, ToolOutput, ToolRun, read_op, rule_note,
+    skipped,
 };
-pub use machinery::{ACCEPT_HINT, RATCHET_HINT, database_url, is_local_db, not_reported};
+pub use machinery::{ACCEPT_HINT, manifest_sections, not_reported, package_deps};
 mod repo;
 mod tests;
 pub mod whole;
@@ -59,12 +64,6 @@ pub const ENV_MODE: &str = "FORGE_MODE";
 pub const ENV_WS_ROOT: &str = "FORGE_WS_ROOT";
 /// The run's scratch directory, shared by the checks of one run.
 pub const ENV_TMP: &str = "FORGE_TMP";
-/// The ty rules the active rules need at error, one per line (§11.2): `forge_do ty` passes
-/// them as `--error <rule>` where the project does not configure ty itself.
-pub const ENV_TY_RULES: &str = "FORGE_TY_RULES";
-/// Forge's own ruff config, one `--config` override per line (§11.2, [`crate::ruff_config`]):
-/// `forge_do ruff` passes them where the project does not configure ruff itself.
-pub const ENV_RUFF_CONFIG: &str = "FORGE_RUFF_CONFIG";
 
 /// What a builtin call knows: forge-core's context, the checker's ([`CheckCtx`], which the
 /// invocation derefs to), its arguments, and where tools are.
@@ -151,7 +150,6 @@ pub struct Registry {
     raw: BTreeMap<&'static str, RawFn>,
     builtins: BTreeMap<&'static str, Box<dyn Builtin + Send>>,
     domain: BTreeMap<&'static str, Box<dyn CheckBuiltin>>,
-    helpers: BTreeMap<String, Box<dyn Builtin + Send>>,
 }
 
 impl Default for Registry {
@@ -167,9 +165,12 @@ impl Registry {
             raw: BTreeMap::new(),
             builtins: BTreeMap::new(),
             domain: BTreeMap::new(),
-            helpers: BTreeMap::new(),
         };
         machinery::register(&mut r);
+        keys::register(&mut r);
+        files::register(&mut r);
+        related::register(&mut r);
+        lock::register(&mut r);
         repo::register(&mut r);
         tests::register(&mut r);
         r
@@ -179,46 +180,25 @@ impl Registry {
         self.raw.insert(name, f);
     }
 
-    /// A domain builtin (`forge_<name>`); replaces one of the same name.
+    /// A builtin of forge-core's protocol (`forge_<name>`); replaces one of the same name.
     pub fn register(&mut self, b: Box<dyn Builtin + Send>) {
         self.raw.remove(b.name());
         self.domain.remove(b.name());
         self.builtins.insert(b.name(), b);
     }
 
-    /// A domain crate's builtin (`forge_<name>`), which also reads the checker's context;
-    /// replaces one of the same name.
+    /// An extension (`forge_<name>`, §6.4), which also reads the checker's context; replaces
+    /// one of the same name.
     pub fn register_check(&mut self, b: Box<dyn CheckBuiltin>) {
         self.raw.remove(b.name());
         self.builtins.remove(b.name());
         self.domain.insert(b.name(), b);
     }
 
-    /// An engine helper (forge-helpers' builtins), by its name: the stem of the script packs
-    /// name (`forge_helper python ratchet.py` runs the helper `ratchet`).
-    pub fn register_helper(&mut self, b: Box<dyn Builtin + Send>) {
-        self.helpers.insert(b.name().to_string(), b);
-    }
-
     pub fn has(&self, name: &str) -> bool {
         self.raw.contains_key(name)
             || self.builtins.contains_key(name)
             || self.domain.contains_key(name)
-    }
-
-    /// The helper a pack's script name stands for (`ratchet.py`, `new_deps.mjs`, `ratchet`).
-    pub fn helper(&self, script: &str) -> Option<&(dyn Builtin + Send)> {
-        let stem = script.rsplit('/').next().unwrap_or(script);
-        let stem = stem
-            .strip_suffix(".py")
-            .or_else(|| stem.strip_suffix(".mjs"))
-            .unwrap_or(stem);
-        self.helpers.get(stem).map(|b| b.as_ref())
-    }
-
-    /// The helpers it has, by name.
-    pub fn helper_names(&self) -> Vec<&str> {
-        self.helpers.keys().map(String::as_str).collect()
     }
 
     /// The names it implements.
@@ -266,21 +246,26 @@ impl Registry {
 pub fn finish(inv: &Invocation<'_>, mut report: Report, out: &mut dyn Write) -> i32 {
     report
         .findings
-        .retain(|f| !inv.ctx.accepted.iter().any(|a| *a == f.agent_text()));
+        .retain(|f| !keys::accepted(&inv.ctx.accepted, f));
     inv.ctx.write_notes(&report.notes);
     let fails = report.fails();
     for f in &report.findings {
         // advice alone is printed without its prefix: the checker reads the check as advice
         // and writes the prefix itself
-        let text = if fails || f.severity != Severity::Advice {
-            f.agent_text()
+        let mut f = if fails || f.severity != Severity::Advice {
+            f.clone()
         } else {
             forge_core::Finding {
                 severity: Severity::Error,
                 ..f.clone()
             }
-            .agent_text()
         };
+        // a finding about a file as a whole as `<path>:0 …`, so the checker reads its path
+        // back (`<path> …` would be a finding about no file)
+        if f.path.is_some() && f.line.is_none() {
+            f.line = Some(0);
+        }
+        let text = f.agent_text();
         let _ = writeln!(out, "{text}");
     }
     if fails {

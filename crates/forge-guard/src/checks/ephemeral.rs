@@ -1,59 +1,67 @@
-//! `ephemeral-exec`: a package launcher that would fetch what it runs from a registry.
+//! `ephemeral-exec`: a package launcher that would fetch what it runs from a registry, as the
+//! commands' grammars say (§9.7: `does: exec` and `create`, and their `exec`).
 //!
-//! Flagged: `pnpm dlx`, `pnpx`, `yarn dlx` and `pipx run` always; `npx`, `bunx`, `bun x`,
-//! `npm exec` / `npm x`, `uvx` and `uv tool run` when given a package option before the
-//! command name (`-p`, `--package`, `-c`, `--call`; uv's `--from`, `--with*`, index options),
-//! a spec that is not a bare name (`name@version`, `name==version`, a URL, `user/repo`), or a
-//! command not installed where it runs: `node_modules/.bin/<name>` (or
-//! `node_modules/<name>/package.json`) for the Node launchers, `.venv/bin/<name>` for uv, from
-//! that directory up to the repository root. Only options before the command name belong to
-//! the launcher (`npx tsc --noEmit -p tsconfig.json` runs tsc's `-p`); `npm exec` also reads
-//! its options after the name, up to `--`, unless `--` precedes it. A package manager's own
-//! options before its subcommand are skipped (`npm --yes exec`; `--prefix`, `-C`, `--cwd` move
-//! the directory). The create forms run an initializer package `create-<name>` (`@scope` →
-//! `@scope/create`, `@scope/x` → `@scope/create-x`): `npm create` / `npm init <x>` and
-//! `bun create <x>` are judged as `npm exec` / `bunx create-<x>` (a GitHub `user/repo`
-//! template is fetched), `pnpm create` and `yarn create` always fetch; `npm init` without an
-//! initializer is not flagged. `deno run|x|serve` on an `npm:`, `jsr:` or URL module is
-//! flagged. A command name expanded at run time is flagged when the variable holds a launcher
-//! (`N=npx; $N cowsay`), or when its value is unknown and the command line names a launcher.
+//! Flagged: a launcher that always fetches (`pnpm dlx`, `pnpx`, `yarn dlx`, `pipx run`); one
+//! given a `package` option before the command name (`npx -p`, `uvx --from`), a spec that is not
+//! a bare name (`name@version`, a URL, `user/repo`; a scoped `@scope/name` is a name where the
+//! launcher's `scoped` says so, a path runs a local file where its `paths` says so), or a command
+//! installed in none of its `installed` places (`node_modules/.bin/<name>`, `.venv/bin/<name>`),
+//! from the directory it runs in up to the repository root. Only options before the command name
+//! belong to the launcher (`npx tsc --noEmit -p tsconfig.json` runs tsc's `-p`), unless it reads
+//! `late_options` up to `--` (`npm exec`). The command's options before its subcommand are
+//! skipped, its `dir` options move the directory (`npm --prefix`, `pnpm -C`). A `create` runs an
+//! `initializer` package (`create-<name>`, `@scope/create`, `@scope/create-x`), judged as the
+//! launcher would, or always fetched; with `templates`, a `user/repo` is a template of that host (GitHub). A
+//! module launcher (`fetches`: `deno run`) is flagged on a module named with one of its prefixes
+//! (`npm:`, `jsr:`, a URL). A command name expanded at run time is flagged when the variable
+//! holds a launcher (`N=npx; $N cowsay`), or when its value is unknown and the command line names
+//! one.
 //!
 //! Every command position is checked: `uv run npx cowsay` is `npx cowsay`.
 
 use std::path::Path;
-use std::sync::LazyLock;
 
-use regex::Regex;
+use forge_packs::cli::{Cli, Does, Exec, Installed, Options};
 
 use crate::ctx::GuardCtx;
-use crate::parse::{Dir, Parsed, SimpleCommand, Word, basename, chdir};
-use crate::runners::{NODE_LAUNCHER_VALUE, UV_VALUE, pm_option};
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Kind {
-    Node,
-    Npm,
-    Uv,
-    /// Always fetches.
-    Dlx,
-}
+use crate::grammar::{Call, is_option};
+use crate::parse::{Dir, Parsed, SimpleCommand, Word, basename};
 
 enum Found {
     Remote(String),
-    /// Fetched unless installed: (node or python, where it runs, the name, the launcher).
-    Lookup(bool, Dir, String, String),
+    /// Fetched unless installed: (where, where it runs, the name, the launcher).
+    Lookup(Vec<Installed>, Dir, String, String),
 }
 
-const LAUNCHERS: &[&str] = &[
-    "npx", "bunx", "pnpx", "uvx", "pipx", "npm", "pnpm", "yarn", "bun", "deno", "uv",
-];
+/// Whether a command launches packages: itself, or one of its subcommands.
+fn launches(cli: &Cli) -> bool {
+    let l = |d: Option<Does>| matches!(d, Some(Does::Exec | Does::Create));
+    l(cli.does) || cli.subcommands.iter().any(|s| l(s.does))
+}
 
-/// The command line names a launcher somewhere (the old pre-filter, for a command name whose
-/// value is unknown).
-static NAMES_LAUNCHER: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(npx|pnpx|bunx|dlx|uvx|uv\s+tool|pipx|deno\s|(npm|pnpm|yarn|bun)\s(.*\s)?(exec|x|create|init|innit)(\s|$))")
-        .expect("regex")
-});
+/// Whether the command line names a launcher somewhere: a launching command, followed (for one
+/// whose subcommands launch) by one of those subcommands' first words.
+fn names_launcher(parsed: &Parsed, raw: &str) -> bool {
+    let words: Vec<&str> = raw
+        .split(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | '/')))
+        .filter(|w| !w.is_empty())
+        .collect();
+    words.iter().enumerate().any(|(i, w)| {
+        let Some(cli) = parsed.grammar.get(basename(w)) else {
+            return false;
+        };
+        if matches!(cli.does, Some(Does::Exec | Does::Create)) {
+            return true;
+        }
+        let subs: Vec<&str> = cli
+            .subcommands
+            .iter()
+            .filter(|s| matches!(s.does, Some(Does::Exec | Does::Create)))
+            .flat_map(|s| s.sub.iter().filter_map(|n| n.split(' ').next()))
+            .collect();
+        words[i + 1..].iter().any(|x| subs.contains(x))
+    })
+}
 
 /// The finding for the first launcher of `parsed` that would fetch what it runs.
 pub fn check(parsed: &Parsed, raw: &str, ctx: &GuardCtx) -> Option<String> {
@@ -69,32 +77,31 @@ pub fn check(parsed: &Parsed, raw: &str, ctx: &GuardCtx) -> Option<String> {
             if cmd.words[s].dynamic {
                 continue;
             }
-            at(cmd, s, ctx, &mut found);
+            at(parsed, cmd, s, ctx, &mut found);
         }
         for f in found {
             match f {
                 Found::Remote(m) => return Some(m),
-                Found::Lookup(node, dir, name, launcher) => {
+                Found::Lookup(places, dir, name, launcher) => {
                     let Dir::Known(d) = dir else {
                         return Some(format!(
                             "{launcher} {name} runs in a directory that is not known in advance, so whether {name} is installed there is unknown: give `cd` a literal path"
                         ));
                     };
-                    if installed(node, &d, &name, ctx) {
+                    if installed(&places, &d, &name, ctx) {
                         continue;
                     }
-                    let w = if node {
-                        "node_modules/.bin"
-                    } else {
-                        ".venv/bin"
-                    };
+                    let first = places
+                        .first()
+                        .map(|i| i.path.replace("{name}", &name))
+                        .unwrap_or_default();
                     let place = if d == ctx.root {
                         "in the repository root".to_owned()
                     } else {
                         format!("from {} up to the repository root", ctx.shown(&d))
                     };
                     return Some(format!(
-                        "{name} is not installed where the command runs (no {w}/{name} {place}), so {launcher} would fetch it from a registry and run it"
+                        "{name} is not installed where the command runs (no {first} {place}), so {launcher} would fetch it from a registry and run it"
                     ));
                 }
             }
@@ -121,26 +128,29 @@ fn dynamic_name(cmd: &SimpleCommand, e: usize, parsed: &Parsed, raw: &str) -> Op
     let flagged = match value {
         Some(v) => {
             let first = v.split_whitespace().next().unwrap_or("");
-            LAUNCHERS.contains(&basename(first))
+            parsed
+                .grammar
+                .get(basename(first))
+                .is_some_and(|c| launches(&c))
         }
-        None => NAMES_LAUNCHER.is_match(raw),
+        None => names_launcher(parsed, raw),
     };
     flagged.then(|| {
         format!("the command name {t} is expanded when the command runs, so what it runs cannot be checked")
     })
 }
 
-fn installed(node: bool, start: &Path, name: &str, ctx: &GuardCtx) -> bool {
+fn installed(places: &[Installed], start: &Path, name: &str, ctx: &GuardCtx) -> bool {
     let mut d = start.to_path_buf();
     loop {
-        let hit = if node {
-            ctx.lookup.exists(&d.join("node_modules/.bin").join(name))
-                || ctx
-                    .lookup
-                    .exists(&d.join("node_modules").join(name).join("package.json"))
-        } else {
-            ctx.lookup.is_executable(&d.join(".venv/bin").join(name))
-        };
+        let hit = places.iter().any(|i| {
+            let p = d.join(i.path.replace("{name}", name));
+            if i.executable {
+                ctx.lookup.is_executable(&p)
+            } else {
+                ctx.lookup.exists(&p)
+            }
+        });
         if hit {
             return true;
         }
@@ -150,55 +160,28 @@ fn installed(node: bool, start: &Path, name: &str, ctx: &GuardCtx) -> bool {
     }
 }
 
-fn at(cmd: &SimpleCommand, k: usize, ctx: &GuardCtx, out: &mut Vec<Found>) {
-    let w = &cmd.words;
-    let t = |i: usize| w.get(i).map(|x| x.text.as_str()).unwrap_or("");
-    let mut ld = cmd.dir.clone();
-    let b = basename(t(k));
+fn at(parsed: &Parsed, cmd: &SimpleCommand, k: usize, ctx: &GuardCtx, out: &mut Vec<Found>) {
+    let Some(call) = Call::at(
+        &parsed.grammar,
+        &cmd.words,
+        k,
+        &cmd.dir,
+        ctx.home.as_deref(),
+    ) else {
+        return;
+    };
+    let Some(exec) = call.exec() else { return };
     let mut l = Launch {
-        w,
-        ld: ld.clone(),
+        w: &cmd.words,
+        ld: call.dir.clone(),
         out,
     };
-    match b {
-        "npx" | "bunx" => return l.launcher(k + 1, b, Kind::Node),
-        "pnpx" => return l.launcher(k + 1, b, Kind::Dlx),
-        "uvx" => return l.launcher(k + 1, b, Kind::Uv),
-        "uv" if t(k + 1) == "tool" && t(k + 2) == "run" => {
-            return l.launcher(k + 3, "uv tool run", Kind::Uv);
+    match call.does() {
+        Some(Does::Exec) if !exec.fetches.is_empty() => {
+            l.module(call.at, &call.name, exec, call.options())
         }
-        "pipx" if t(k + 1) == "run" => return l.launcher(k + 2, "pipx run", Kind::Dlx),
-        "deno" => return l.deno(k + 1),
-        "npm" | "pnpm" | "yarn" | "bun" => {}
-        _ => return,
-    }
-    let mut j = k + 1;
-    while j < w.len() && t(j).starts_with('-') && t(j).len() > 1 {
-        let o = t(j);
-        let opt = pm_option(b, o);
-        if opt == 2 {
-            ld = match w.get(j + 1) {
-                Some(x) => chdir(&ld, x, ctx.home.as_deref()),
-                None => Dir::Unknown,
-            };
-        } else if let Some(v) = ["--prefix=", "--dir=", "--cwd="]
-            .iter()
-            .find_map(|p| o.strip_prefix(p))
-        {
-            ld = chdir(&ld, &Word::plain(v), ctx.home.as_deref());
-        }
-        if opt > 0 {
-            j += 1;
-        }
-        j += 1;
-    }
-    l.ld = ld;
-    let x = t(j);
-    match (b, x) {
-        ("npm", "exec" | "x") => l.launcher(j + 1, "npm exec", Kind::Npm),
-        ("bun", "x") => l.launcher(j + 1, "bun x", Kind::Node),
-        ("pnpm" | "yarn", "dlx") => l.launcher(j + 1, &format!("{b} dlx"), Kind::Dlx),
-        (_, "create") | ("npm", "init" | "innit") => l.initializer(j + 1, &format!("{b} {x}"), b),
+        Some(Does::Exec) => l.launcher(call.at, &call.launcher(), exec, call.options()),
+        Some(Does::Create) => l.initializer(call.at, &call.typed, exec, call.options()),
         _ => {}
     }
 }
@@ -215,26 +198,22 @@ fn bare_name(s: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
 }
 
+/// Whether `o` is one of `list`, or `--x=…` for a long one.
+fn one_of(list: &[String], o: &str) -> bool {
+    list.iter().any(|p| {
+        p == o
+            || (p.starts_with("--")
+                && o.strip_prefix(p.as_str())
+                    .is_some_and(|r| r.starts_with('=')))
+    })
+}
+
 impl Launch<'_, '_> {
     fn t(&self, i: usize) -> &str {
         self.w.get(i).map(|x| x.text.as_str()).unwrap_or("")
     }
 
-    fn launcher(&mut self, mut j: usize, name: &str, kind: Kind) {
-        const UV_PKG: &[&str] = &[
-            "--from",
-            "--with",
-            "--with-editable",
-            "--with-requirements",
-            "-w",
-            "--index",
-            "--index-url",
-            "--default-index",
-            "--extra-index-url",
-            "-i",
-            "-f",
-            "--find-links",
-        ];
+    fn launcher(&mut self, mut j: usize, name: &str, exec: &Exec, opts: &Options) {
         let n = self.w.len();
         let mut pkg: Option<String> = None;
         let mut dd = false;
@@ -248,41 +227,29 @@ impl Launch<'_, '_> {
             if !o.starts_with('-') || o == "-" {
                 break;
             }
-            if kind == Kind::Uv {
-                if UV_PKG.contains(&o.as_str()) {
-                    pkg = Some(o);
-                    j += 1;
-                } else if UV_PKG
-                    .iter()
-                    .any(|p| p.starts_with("--") && o.starts_with(&format!("{p}=")))
-                {
-                    pkg = Some(o);
-                } else if UV_VALUE.contains(&o.as_str()) {
-                    j += 1;
-                }
-            } else if matches!(o.as_str(), "-p" | "--package" | "-c" | "--call") {
+            if opts.package.contains(&o) {
                 pkg = Some(o);
                 j += 1;
-            } else if o.starts_with("--package=") || o.starts_with("--call=") {
+            } else if one_of(&opts.package, &o) {
                 pkg = Some(o);
-            } else if NODE_LAUNCHER_VALUE.contains(&o.as_str()) {
+            } else if opts.takes_value(&o) {
                 j += 1;
             }
             j += 1;
         }
         let cmd = self.t(j).to_owned();
-        if kind == Kind::Npm && !dd {
+        if exec.late_options && !dd {
             for o in self.w.iter().skip(j + 1).map(|x| x.text.as_str()) {
                 if o == "--" {
                     break;
                 }
                 let head = o.split('=').next().unwrap_or(o);
-                if matches!(head, "-p" | "--package" | "-c" | "--call") {
+                if opts.package.iter().any(|p| p == head) {
                     pkg = Some(o.to_owned());
                 }
             }
         }
-        if kind == Kind::Dlx {
+        if exec.always || (exec.installed.is_empty() && !cmd.is_empty() && pkg.is_none()) {
             let what = if cmd.is_empty() { "a package" } else { &cmd };
             self.out.push(Found::Remote(format!(
                 "{name} fetches {what} from a registry and runs it"
@@ -299,47 +266,34 @@ impl Launch<'_, '_> {
         if cmd.is_empty() {
             return;
         }
-        self.classify(&cmd, name, kind);
+        self.classify(&cmd, name, exec);
     }
 
-    fn classify(&mut self, cmd: &str, name: &str, kind: Kind) {
-        if kind == Kind::Uv {
-            if bare_name(cmd) {
-                self.out.push(Found::Lookup(
-                    false,
-                    self.ld.clone(),
-                    cmd.to_owned(),
-                    name.to_owned(),
-                ));
-            } else {
-                self.out.push(Found::Remote(format!(
-                    "{name} {cmd} names a version or source that is fetched from a registry"
-                )));
-            }
+    fn classify(&mut self, cmd: &str, name: &str, exec: &Exec) {
+        if exec.paths && cmd.starts_with(['.', '/', '~']) {
             return;
         }
-        if cmd.starts_with(['.', '/', '~']) {
-            return;
-        }
-        let scoped = cmd
-            .strip_prefix('@')
-            .and_then(|r| r.split_once('/'))
-            .is_some_and(|(a, b)| bare_name(a) && bare_name(b));
+        let scoped = exec.scoped
+            && cmd
+                .strip_prefix('@')
+                .and_then(|r| r.split_once('/'))
+                .is_some_and(|(a, b)| bare_name(a) && bare_name(b));
         if scoped || bare_name(cmd) {
             self.out.push(Found::Lookup(
-                true,
+                exec.installed.clone(),
                 self.ld.clone(),
                 cmd.to_owned(),
                 name.to_owned(),
             ));
         } else {
+            let what = exec.remote.as_deref().unwrap_or("a version or source");
             self.out.push(Found::Remote(format!(
-                "{name} {cmd} names a version, URL or repository that is fetched from a registry"
+                "{name} {cmd} names {what} that is fetched from a registry"
             )));
         }
     }
 
-    fn initializer(&mut self, mut j: usize, name: &str, pm: &str) {
+    fn initializer(&mut self, mut j: usize, name: &str, exec: &Exec, opts: &Options) {
         let n = self.w.len();
         while j < n {
             let o = self.t(j);
@@ -347,10 +301,10 @@ impl Launch<'_, '_> {
                 j += 1;
                 break;
             }
-            if !(o.starts_with('-') && o.len() > 1) {
+            if !is_option(o) {
                 break;
             }
-            if matches!(o, "-w" | "--workspace" | "--scope" | "--init-module") {
+            if opts.takes_value(o) {
                 j += 1;
             }
             j += 1;
@@ -359,18 +313,21 @@ impl Launch<'_, '_> {
             return;
         }
         let mut x = self.t(j).to_owned();
-        if pm == "bun" && x.starts_with(['.', '/', '~']) {
+        if exec.templates.is_some() && x.starts_with(['.', '/', '~']) {
             return;
         }
-        if pm == "bun"
+        if let Some(host) = &exec.templates
             && x.split_once('/')
                 .is_some_and(|(a, b)| bare_name(a) && bare_name(b))
         {
             self.out.push(Found::Remote(format!(
-                "{name} {x} fetches the template from GitHub and runs it"
+                "{name} {x} fetches the template from {host} and runs it"
             )));
             return;
         }
+        let Some(init) = &exec.initializer else {
+            return;
+        };
         let mut v = String::new();
         if let Some(i) = x[1.min(x.len())..].find('@').map(|i| i + 1) {
             v = x[i..].to_owned();
@@ -378,62 +335,42 @@ impl Launch<'_, '_> {
         }
         let pkg = if let Some(scope) = x.strip_prefix('@') {
             match scope.split_once('/') {
-                None => format!("@{scope}/create"),
-                Some((s, rest)) => format!("@{s}/create-{rest}"),
+                None => init.scope.replace("{scope}", scope),
+                Some((s, rest)) => init.scoped.replace("{scope}", s).replace("{name}", rest),
             }
         } else {
-            format!("create-{x}")
+            init.name.replace("{name}", &x)
         };
-        if pm == "pnpm" || pm == "yarn" {
+        if exec.always {
             self.out.push(Found::Remote(format!(
                 "{name} fetches {pkg} from a registry and runs it"
             )));
             return;
         }
-        self.classify(&format!("{pkg}{v}"), name, Kind::Node);
+        self.classify(&format!("{pkg}{v}"), name, exec);
     }
 
-    fn deno(&mut self, mut j: usize) {
-        if !matches!(self.t(j), "run" | "x" | "serve") {
-            return;
-        }
+    /// A module launcher (`deno run`): a module named with one of its prefixes is fetched.
+    fn module(&mut self, mut j: usize, name: &str, exec: &Exec, opts: &Options) {
         let n = self.w.len();
-        j += 1;
         while j < n {
             let o = self.t(j);
             if o == "--" {
                 j += 1;
                 break;
             }
-            if !(o.starts_with('-') && o.len() > 1) {
+            if !is_option(o) {
                 break;
             }
-            if matches!(
-                o,
-                "-c" | "--config"
-                    | "--import-map"
-                    | "--lock"
-                    | "--cert"
-                    | "--location"
-                    | "--seed"
-                    | "--ext"
-                    | "--env-file"
-                    | "--inspect"
-                    | "--watch"
-            ) && !self.t(j + 1).starts_with('-')
-            {
+            if opts.takes_value(o) && !self.t(j + 1).starts_with('-') {
                 j += 1;
             }
             j += 1;
         }
         let m = self.t(j);
-        if j < n
-            && ["npm:", "jsr:", "http:", "https:"]
-                .iter()
-                .any(|p| m.starts_with(p))
-        {
+        if j < n && exec.fetches.iter().any(|p| m.starts_with(p.as_str())) {
             self.out.push(Found::Remote(format!(
-                "deno {m} fetches the module from a registry and runs it"
+                "{name} {m} fetches the module from a registry and runs it"
             )));
         }
     }

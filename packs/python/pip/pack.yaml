@@ -10,3 +10,7 @@ context:
   - text: |
       Dependencies are listed in the requirements files: a new dependency goes there, written as the file writes its other entries, then `pip install -r <file>` installs it.
     when: {facts: {python.requirements: unpinned}}
+extensions:
+  - name: pinned_requirements
+    description: "An entry added to a requirements file pins == where the file does."
+    rules: [python/pip/pinned-requirements]

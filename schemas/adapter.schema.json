@@ -1,0 +1,3942 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "tool": {
+      "type": "string",
+      "description": "The tool's name, equal to the file's (`ruff`)."
+    },
+    "pinned": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Forge's pinned release (`\"0.0.86\"`), run from Forge's tool cache; never asked of the binary.",
+      "default": null
+    },
+    "fallback": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "A project tool's fallback: Forge's pinned release, run where the project does not\nconfigure the tool, with Forge's config (ruff, §11.2).",
+      "default": null
+    },
+    "fallback_ops": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "description": "What the fallback does of an operation: another operation in its place, or nothing\n(`null`); an operation not listed runs as it is.",
+      "default": {}
+    },
+    "verified": {
+      "type": "string",
+      "description": "The newest release it is proven on (required with ranges).",
+      "default": ""
+    },
+    "runner": {
+      "$ref": "#/$defs/Runner",
+      "description": "Where the tool comes from: `project` (the default), `path` or `pinned`."
+    },
+    "node": {
+      "type": "boolean",
+      "description": "It runs on Node's runtime only: a launcher with a runtime of its own runs it through its\n`node_run` (Playwright's test runner under bun's runtime exits 0 having run nothing)."
+    },
+    "environment": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Ecosystem"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The ecosystem whose project environment it is installed in (§16.2: `pypi`, the\nproject's Python environment: the active virtualenv, `.venv`, `PATH`; a declared tool it\nlacks runs through uv).",
+      "default": null
+    },
+    "packages": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Its package, by ecosystem id: the dependency a project declares it as, and for a pinned\ntool, what runs it where Forge's tool cache is not given (`pypi`: uvx).",
+      "default": {}
+    },
+    "path_names": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The names it is found as on `PATH`, in order (default: its name).",
+      "default": []
+    },
+    "named": {
+      "$ref": "#/$defs/Named",
+      "description": "How a check command names it: `word` (the default), `command` or `forge-do`."
+    },
+    "run_by": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The builtin calls that run it (`forge_lock npm`), which do not name it.",
+      "default": []
+    },
+    "label": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "How it is named to the person when missing (default: its name, or its pick's).",
+      "default": null
+    },
+    "present": {
+      "$ref": "#/$defs/Present",
+      "description": "`found` (the default) or `covered`: it counts as installed only when a range covers its version."
+    },
+    "pick": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Pick"
+      },
+      "description": "The tools that drive the check in its place, the first whose conditions hold; else it."
+    },
+    "version_args": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The arguments that print its version (default `--version`; `\"version --client\"`).",
+      "default": null
+    },
+    "plugin": {
+      "type": "boolean",
+      "description": "The version is a CLI plugin's (`docker compose version`): the plugin is installed,\nupgraded or removed without the executable changing, so the version is asked on each run,\nnever cached by the executable.",
+      "default": false
+    },
+    "direct": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "A regular expression recognising a check command that runs the tool itself, when not just its name (bun's package-manager commands).",
+      "default": null
+    },
+    "usage": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Usage"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Absent only for a tool without operations."
+    },
+    "ranges": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Range"
+      },
+      "description": "Empty for a tool Forge finds and reports but drives no operation of (`python`)."
+    },
+    "codes": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Codes"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The history of the rule codes Forge's rules expect, and the operation listing the release's rules."
+    },
+    "engine": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EngineOps"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The operations the running types engine settles for a change, without starting the tool (§15.8)."
+    },
+    "config": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ToolConfig"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Where a project configures the tool, in the tool's order."
+    },
+    "own_config": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/OwnConfig"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "What Forge's runs pass, from the active tool targets, where the project does not configure the tool (§11.2)."
+    },
+    "switch_off": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SwitchOff"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "How a pack switches one of its diagnostics off (`tool_off`, §5.2): where `forge init`\nwrites it."
+    },
+    "audit": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Audit"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "How a `tool` target is audited (§11); only a tool with one can be a `tool` target's."
+    },
+    "types_engine": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TypesEngine"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The types engine's server it is (§15): which engine, how it starts, what its pack's code\nasks it with. Only a built-in adapter's.",
+      "default": null
+    },
+    "session_path": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SessionPath"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Forge's own copy of the tool goes on the agent's PATH at session start where the\nrepository root's facts hold (§8.2, §17): `{facts: {<fact>: [value]}}`."
+    },
+    "commands": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Cli"
+      },
+      "description": "The grammar of its commands, by command name (§9.7).",
+      "default": {}
+    },
+    "findings": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Reader"
+      },
+      "description": "How an operation's output becomes a check's findings, by operation (§16.5).",
+      "default": {}
+    },
+    "diagnostics": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Diagnostics"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "How its output names files and failures where a check reads it as diagnostics (§16.5).",
+      "default": null
+    },
+    "provision": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Provision"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Where Forge's pinned copy comes from (§17): a built-in adapter's only."
+    },
+    "mcp": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Mcp"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The tool is an MCP server every session of a project gets (§17.8): a built-in adapter's\nonly, with its `provision`.",
+      "default": null
+    },
+    "lsp": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Lsp"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "How Forge's language-server hub runs it for an MCP server's language (§17.8). Only a\nbuilt-in adapter's.",
+      "default": null
+    }
+  },
+  "required": [
+    "tool"
+  ],
+  "title": "Adapter",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Runner": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "project",
+          "description": "The project's own install (`node_modules/.bin`, `.venv/bin`, its Python environment)."
+        },
+        {
+          "type": "string",
+          "const": "path",
+          "description": "The executable on `PATH`."
+        },
+        {
+          "type": "string",
+          "const": "pinned",
+          "description": "Forge's pinned release (§17)."
+        }
+      ]
+    },
+    "Ecosystem": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "A package ecosystem (§5.3): an id an `ecosystem.yaml` declares (`ecosystems:`, `pypi`,\n`npm`). Loading checks the id."
+    },
+    "Named": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "word",
+          "description": "Its name as a word of the command."
+        },
+        {
+          "type": "string",
+          "const": "command",
+          "description": "Its name where a command starts (after `;`, `&`, `|`, `(`, `then`, `do`, `else`,\n`forge_do`): a word others take as an argument (`--type npm`)."
+        },
+        {
+          "type": "string",
+          "const": "forge-do",
+          "description": "Only `forge_do <tool>` names it: a name common words or other commands have (a local\nadapter of a tool called `test` or `build`)."
+        }
+      ],
+      "description": "How a check command names the tool."
+    },
+    "Present": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "found",
+          "description": "It is found."
+        },
+        {
+          "type": "string",
+          "const": "covered",
+          "description": "It is found and a range covers its version (an older major release is another tool)."
+        }
+      ],
+      "description": "When the tool counts as installed."
+    },
+    "Pick": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "type": "string",
+          "description": "The tool that drives the check instead (`tofu`).",
+          "minLength": 1
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Git pathspecs: the repository has a file they match (`[\"*.tofu\"]`).",
+          "default": []
+        },
+        "contains": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "With `files`: one of those files holds this text (`registry.opentofu.org/`).",
+          "minLength": 1,
+          "default": null
+        },
+        "missing": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "This tool is not on `PATH` (`kustomize`).",
+          "minLength": 1,
+          "default": null
+        }
+      },
+      "required": [
+        "tool"
+      ],
+      "description": "Another tool that drives the check in this tool's place, when its conditions hold (all of\nthose given): `files`, the repository has a file these git pathspecs match (tracked, or\nuntracked and not ignored), with `contains`, one whose text has it; `missing`, that tool is\nnot on `PATH`."
+    },
+    "Usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "exit": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "description": "The exit statuses of a usage error (`[2]`)."
+        },
+        "pattern": {
+          "type": "string",
+          "description": "A POSIX ERE over one output line."
+        }
+      },
+      "required": [
+        "exit",
+        "pattern"
+      ]
+    },
+    "Range": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "type": "string",
+          "description": "The first release of the range, inclusive (`\"0.2.0\"`)."
+        },
+        "to": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The first release after it, exclusive; the last range is open.",
+          "default": null
+        },
+        "source": {
+          "type": "string",
+          "description": "The changelog entry or release notes that make this a range."
+        },
+        "ops": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": "Each operation's arguments after the tool's name, or `null`: this range cannot (`lint: \"check --output-format concise\"`)."
+        }
+      },
+      "required": [
+        "from",
+        "source",
+        "ops"
+      ]
+    },
+    "Codes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The operation that lists the installed release's rules, for a tool that has one.",
+          "default": null
+        },
+        "history": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/CodeHistory"
+          },
+          "description": "The history of each code Forge's rules expect, by its current code."
+        }
+      },
+      "required": [
+        "history"
+      ]
+    },
+    "CodeHistory": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "since": {
+          "type": "string",
+          "description": "The release the code is stable from; an older project tool cannot enforce it."
+        },
+        "codes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The codes the same rule had, the current one first (`[TC004, TCH004]`)."
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The names the same rule had (`[runtime-import-in-type-checking-block]`)."
+        }
+      },
+      "required": [
+        "since",
+        "codes",
+        "names"
+      ]
+    },
+    "EngineOps": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "lang": {
+          "type": "string",
+          "description": "The engine's language (`typescript`)."
+        },
+        "ops": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The operations the engine settles (`[typecheck]`)."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The changed files the engine checks, by name (`*.ts`); the others are not its concern."
+        },
+        "whole": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "A changed file named so needs the tool itself (`tsconfig*.json`, `*.d.ts`)."
+        },
+        "line": {
+          "type": "string",
+          "description": "One diagnostic as the tool prints it: `{path}`, `{line}`, `{column}`, `{code}`,\n`{message}`."
+        }
+      },
+      "required": [
+        "lang",
+        "ops",
+        "files",
+        "whole",
+        "line"
+      ],
+      "description": "The operations of a tool that the repository's running types engine settles for a change, in\nthe tool's place (§15, §16): the errors of the changed files and those the change caused in\nthe files that import them, without starting the tool."
+    },
+    "ToolConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "places": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ConfigPlace"
+          },
+          "description": "Where the tool reads its settings, in its order: the first that holds is the project's\n(ruff: `.ruff.toml`, `ruff.toml`, `pyproject.toml`'s `[tool.ruff]`; pytest: `pytest.ini`,\n…, `pyproject.toml`'s `[tool.pytest]`, `setup.cfg`'s `[tool:pytest]`).",
+          "minItems": 1
+        },
+        "unprefixed": {
+          "type": "boolean",
+          "description": "The tool's own files name its tables without the shared file's prefix (`[rules]` in\n`ty.toml`, `[tool.ty.rules]` in `pyproject.toml`): a snippet shown for one of them drops it.",
+          "default": false
+        }
+      },
+      "required": [
+        "places"
+      ],
+      "description": "Where a project configures the tool, looked for from the directory up to the repository's\nroot, as the tool does."
+    },
+    "ConfigPlace": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "The file's name (`ruff.toml`, `pyproject.toml`).",
+          "minLength": 1
+        },
+        "section": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The INI section holding the settings (`pytest`, `tool:pytest`).",
+          "minLength": 1,
+          "default": null
+        },
+        "table": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The dotted TOML table holding the settings (`tool.ruff`).",
+          "minLength": 1,
+          "default": null
+        },
+        "always": {
+          "type": "boolean",
+          "description": "`true`: the file is the tool's config whether or not it has the section or table.",
+          "default": false
+        },
+        "ends_search": {
+          "type": "boolean",
+          "description": "`true`: the file found without its table ends the search upward.",
+          "default": false
+        }
+      },
+      "required": [
+        "file"
+      ],
+      "description": "A place of a tool's settings: a file (the tool's own: it holds whenever it exists), or its INI\n`section` or TOML `table` (dotted) in a shared file; `always`: the file is the tool's config\nwhether or not it has the section; `ends_search`: the file found without its table ends the\nsearch (the tool reads no file above it)."
+    },
+    "OwnConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/OwnConfigFrom",
+          "description": "`expects` (each expected code, one setting each) or `snippets` (the snippets merged, one setting per table)."
+        },
+        "arg": {
+          "type": "string",
+          "description": "The option each setting follows (`--config`, `--error`)."
+        },
+        "table": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "For `snippets`: the snippets' table holding the tool's settings (`tool.ruff`).",
+          "default": null
+        },
+        "select": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Select"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For `snippets`: the key the codes go in and the codes it starts with."
+        },
+        "ops": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "The operations that take the settings; absent: every one.",
+          "default": null
+        }
+      },
+      "required": [
+        "from",
+        "arg"
+      ],
+      "description": "Where the project does not configure the tool (`config`), Forge's runs of it pass what the\nactive rules' tool targets expect, each setting after `arg` (§11.2)."
+    },
+    "OwnConfigFrom": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "expects",
+          "description": "The code each target expects, as one setting (`--error <code>`)."
+        },
+        {
+          "type": "string",
+          "const": "snippets",
+          "description": "The targets' snippets merged, one setting per table (`--config 'lint.select = [...]'`)."
+        }
+      ],
+      "description": "What a tool target gives Forge's own runs of the tool."
+    },
+    "Select": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "The dotted key below the snippets' table (`lint.select`)."
+        },
+        "baseline": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The codes selected whatever the rules expect, named so a release's own defaults do not\nchange what Forge checks.",
+          "default": []
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "description": "The settings that hold the codes, for `snippets`: the key the codes go in, where its\n`extend-` sibling's codes join it, and the codes it starts with."
+    },
+    "SwitchOff": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "expects": {
+          "type": "string",
+          "description": "A regular expression a diagnostic's name matches."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The init templates the diagnostic is written off in (`[biome.json, biome.jsonc]`).",
+          "minItems": 1
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The key path, `{1}`, `{2}` … the name's parts (`[linter, rules, \"{2}\", \"{3}\"]`).",
+          "minItems": 1
+        },
+        "value": {
+          "description": "The value written there (`\"off\"`)."
+        }
+      },
+      "required": [
+        "expects",
+        "files",
+        "path",
+        "value"
+      ],
+      "description": "Where a diagnostic a pack switches off (`tool_off`, §5.2) is written off in the tool's\nconfig, by `forge init`: in the init templates named one of `files`, the value `value` at the\nkey path `path`, whose `{1}`, `{2}` … are the parts of the diagnostic's name split at `/`\n(`lint/style/useImportType`: `{2}` is `style`). A name must match `expects`."
+    },
+    "Audit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "type": "string",
+          "description": "The operation run on each example (`lint-json-stdin`)."
+        },
+        "example": {
+          "$ref": "#/$defs/AuditExample",
+          "description": "How the example is handed to the tool: `stdin`, `file`, `files` or `config: {file, text}`."
+        },
+        "report": {
+          "$ref": "#/$defs/AuditRead",
+          "description": "How the tool's output is read into diagnostics."
+        },
+        "unsatisfied": {
+          "type": "string",
+          "description": "Why a rule is not enforced when the project's config does not report its code."
+        },
+        "places": {
+          "$ref": "#/$defs/AuditPlaces",
+          "description": "Where the tool applies: the directories whose config is audited."
+        }
+      },
+      "required": [
+        "op",
+        "example",
+        "report",
+        "unsatisfied",
+        "places"
+      ],
+      "description": "The audit of a `tool` target (§11): the tool run on the rule's examples."
+    },
+    "AuditExample": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "stdin",
+          "description": "On stdin, with its path as the operation's argument."
+        },
+        {
+          "type": "string",
+          "const": "file",
+          "description": "Written as one file, its path the argument."
+        },
+        {
+          "type": "string",
+          "const": "files",
+          "description": "Written as files (one, or a fixture of several), their paths the arguments."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "config": {
+              "$ref": "#/$defs/ExampleConfig"
+            }
+          },
+          "required": [
+            "config"
+          ],
+          "additionalProperties": false,
+          "description": "Written as one file and named by a config Forge writes beside it (tsc's, extending the\nproject's), the config's path the argument."
+        }
+      ],
+      "description": "How an audit hands an example to the tool."
+    },
+    "ExampleConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "The config's file name, `{stem}` a name of the example's own (`tsconfig.{stem}.json`).",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string",
+          "description": "The config's text, `{file}` the example's path relative to it."
+        }
+      },
+      "required": [
+        "file",
+        "text"
+      ],
+      "description": "The config an audit writes for its example: `file`, its name (`{stem}`: a name of the\nexample's own, so examples run side by side), and `text`, its content (`{file}`: the\nexample's path, relative to the config)."
+    },
+    "AuditRead": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "$ref": "#/$defs/ReaderFormat",
+          "description": "`lines` (the default) or `json`.",
+          "default": "lines"
+        },
+        "json": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JsonRead"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "With `format: json`: where the diagnostics are and their fields (`code`, `level`).",
+          "default": null
+        },
+        "read": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LinePattern"
+          },
+          "description": "Line patterns whose groups give each diagnostic's `code` and `level`.",
+          "default": []
+        },
+        "severity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Severity"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Which levels are errors and which warnings.",
+          "default": null
+        },
+        "skips": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AuditSkip"
+          },
+          "description": "A diagnostic whose `on` matches says the example could not be judged (it does not\nparse): the audit is skipped with `says`."
+        }
+      },
+      "description": "How an audit reads the tool's output (§11.2): the diagnostics, each a `code` and a `level`,\nread as a check's findings are (§16.5): lines matched by `read`'s patterns, or a JSON\ndocument's items and fields. Without `severity` every diagnostic is an error; a diagnostic\nthat is advice under it is a warning."
+    },
+    "ReaderFormat": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "lines",
+          "description": "Each line matched against `read`'s patterns."
+        },
+        {
+          "type": "string",
+          "const": "annotations",
+          "description": "GitHub annotations (`::error file=…,line=…,title=…::message`): the fields `level`,\n`message`, each `key=value` of the annotation, `path` (its `file`), `column` (`col`) and\n`code` (`title`); `read`'s patterns then match the message, and their groups replace\nthose fields (a location the tool repeats in its message)."
+        },
+        {
+          "type": "string",
+          "const": "json",
+          "description": "One JSON document (the first in the output that parses and holds `json.items`): each\nitem of `json.items` is a finding, its fields read as `json.fields` says; `read`'s\npatterns then match their `on` text."
+        }
+      ],
+      "description": "The output's line format."
+    },
+    "JsonRead": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "type": "string",
+          "description": "The path to the findings (`summary.violations[]`; `[]`: the document is their list)."
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonField"
+          },
+          "description": "The fields of each, in order (a field may name one before it): `path`, `line`, `code`,\n`level`, `message`, and any other a text names.",
+          "default": {}
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "description": "Where a JSON document's findings are."
+    },
+    "JsonField": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "$ref": "#/$defs/FieldSpec"
+        }
+      ],
+      "description": "A JSON field: a path into the item, the first of several that gives a value, or a spec."
+    },
+    "FieldSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The paths into the item, the first that gives a value."
+        },
+        "join": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A list field's values in a text joined by this (default `, `)."
+        },
+        "except": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The field is empty when its value is this other field's (a module's own path)."
+        },
+        "quoted": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The line of the finding's file (`path`) that first holds this other field's text in\nquotes (an import's specifier); in place of `at`."
+        },
+        "lookup": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Lookup"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A value read elsewhere in the document, in place of `at`."
+        }
+      },
+      "description": "How one field of a JSON item is read. A path is keys separated by `.`; `name[]` (or `[]`\nalone) takes each element of a list, `*` each value of an object. A path that gives several\nvalues makes a list field, its values joined by `join` in a text."
+    },
+    "Lookup": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "list": {
+          "type": "string",
+          "description": "The list's path from the document's root (`summary.ruleSetUsed.*[]`)."
+        },
+        "by": {
+          "type": "string",
+          "description": "The key of an entry compared with the finding's field (`name`)."
+        },
+        "is": {
+          "type": "string",
+          "description": "The finding's field it must equal (`rule`)."
+        },
+        "take": {
+          "type": "string",
+          "description": "The key of that entry whose value is taken (`comment`)."
+        }
+      },
+      "required": [
+        "list",
+        "by",
+        "is",
+        "take"
+      ],
+      "description": "A value of another list of the document: the entry of `list` (a path from the document's\nroot) whose key `by` is this item's field `is`, its key `take`."
+    },
+    "LinePattern": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "description": "A regular expression (Rust's syntax) over one output line, or over `on`."
+        },
+        "on": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The text it matches, the fields as `{name}` (`json` format; default `{message}`)."
+        },
+        "sets": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Fields it gives when it matches, as texts of the fields and its groups."
+        },
+        "says": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The finding's text, its fields as `{name}` (default `{message}`)."
+        },
+        "adds": {
+          "type": "boolean",
+          "description": "It only adds the fields it captured or sets, and that the pending finding (one a `start`\nline began, or the JSON item) lacks, to it."
+        },
+        "start": {
+          "type": "boolean",
+          "description": "It begins a finding, which the next `start` or `end` line, or the output's end, closes."
+        },
+        "end": {
+          "type": "boolean",
+          "description": "It closes the pending finding."
+        },
+        "once": {
+          "type": "boolean",
+          "description": "Its finding is reported once per check run, by the first check that reads it (with\n`shared`)."
+        },
+        "output": {
+          "type": "boolean",
+          "description": "The finding carries the run's output, one indented line each."
+        }
+      },
+      "required": [
+        "pattern"
+      ],
+      "description": "One kind of output line (or JSON item). Its named groups are fields: `path`, `line`,\n`column`, `code`, `level`, `message`, and any other a message names."
+    },
+    "Severity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "type": "string",
+          "description": "The field holding the level (default `level`; `status`: the run's exit status).",
+          "default": "level"
+        },
+        "error": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The levels that are errors, failing the check (`[error]`; `*`: any)."
+        },
+        "advice": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The levels that are advice, given at Stop once per turn (`[warn]`)."
+        }
+      },
+      "description": "What a finding's level makes of it: an error (it fails the check) or advice (given at Stop,\nonce per turn, when nothing fails). A finding of another level is not one; `*` is any level."
+    },
+    "AuditSkip": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "on": {
+          "type": "string",
+          "description": "The text the pattern is matched on, from the diagnostic's fields (`\"{fatal}\"`)."
+        },
+        "pattern": {
+          "type": "string",
+          "description": "A regular expression on that text."
+        },
+        "says": {
+          "type": "string",
+          "description": "The note the skipped audit gives (`{tool}`, `{message}`)."
+        }
+      },
+      "required": [
+        "on",
+        "pattern",
+        "says"
+      ]
+    },
+    "AuditPlaces": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The tool's config files: a directory holding one is a place (`[ruff.toml, pyproject.toml]`).",
+          "default": []
+        },
+        "sources": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PlaceSources"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Source files that make a place without a packaging file."
+        },
+        "deps": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "A directory declaring the tool's package is a place (`{pypi: ruff}`).",
+          "default": {}
+        }
+      },
+      "description": "Where an audited tool applies: a directory with one of `files`, `sources` or a dependency\non the tool (`deps`)."
+    },
+    "PlaceSources": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Globs of the source files (`[\"**/*.py\"]`)."
+        },
+        "without": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Packaging files: a directory with one of them is placed by it, not by its sources."
+        }
+      },
+      "required": [
+        "files",
+        "without"
+      ],
+      "description": "Source files without a packaging file of their own (a directory of scripts)."
+    },
+    "TypesEngine": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "type": "string",
+          "description": "The engine it is: the language table's `types.engine` of the languages it serves.",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "code": {
+          "type": "string",
+          "description": "The pack's code that asks it (its ecosystem's `code.types`).",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "label": {
+          "type": "string",
+          "description": "How the engine is named to the person: \"the <label> types engine\"."
+        },
+        "server": {
+          "type": "string",
+          "description": "The server's name until it answers with its own."
+        },
+        "preload": {
+          "type": "boolean",
+          "description": "Load the project in the background once the server started (questions first): one file\nof each project its code lists."
+        },
+        "watch": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The extensions of the changed files it is told of; none: every changed file."
+        },
+        "package": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TypesPackage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The project's package it runs (its servers' `script` and `native` are in it), found as\nthe ecosystem's `environment` and `installed` say, from the repository root up."
+        },
+        "runtimes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The runtimes a `script` runs on, the first on the PATH."
+        },
+        "servers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TypesServer"
+          },
+          "description": "Its servers, the first whose `version` holds for the package's."
+        },
+        "examples": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExamplesProject"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The project a rule's type-checked examples run in (§11.4)."
+        }
+      },
+      "required": [
+        "engine",
+        "code",
+        "label",
+        "server",
+        "servers"
+      ],
+      "description": "The section, as an adapter file writes it."
+    },
+    "TypesPackage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ecosystem": {
+          "type": "string",
+          "description": "The ecosystem id (`npm`)."
+        },
+        "name": {
+          "type": "string",
+          "description": "The package's name (`typescript`)."
+        },
+        "missing": {
+          "type": "string",
+          "description": "Why the engine cannot run without it, when the root has it not installed (a note)."
+        },
+        "absent": {
+          "type": "string",
+          "description": "Why the server did not start without it (`{name}`, the package's name)."
+        }
+      },
+      "required": [
+        "ecosystem",
+        "name",
+        "missing",
+        "absent"
+      ],
+      "description": "The project's package an engine runs."
+    },
+    "TypesServer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Its name in \"<name> did not start\"."
+        },
+        "version": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Majors"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "It serves these major versions of the package."
+        },
+        "run": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Run"
+          },
+          "description": "What it runs, the first that is there: Forge's pinned tool of the adapter (`pinned`),\nan executable of the package's installs (`native`), a script of the package on a runtime\n(`script`)."
+        },
+        "missing": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Why it cannot run (`{version}`: the package's), when nothing of `run` is there."
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The arguments after what it runs (`[server]`, `[--lsp, --stdio]`)."
+        },
+        "protocol": {
+          "type": "string",
+          "description": "How it talks: `lsp` (the engine's), or a protocol of the pack's code."
+        },
+        "languages": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "A document's language id by its extension (`*`: any other)."
+        },
+        "capabilities": {
+          "description": "LSP: the client's `textDocument` capabilities it is told of."
+        },
+        "configuration": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "LSP: the answer to its `workspace/configuration` of each section (`\"{settings}\"`: the\nsettings the pack's code gives)."
+        },
+        "configure": {
+          "description": "Another protocol: what it is configured with once started."
+        },
+        "deprecated": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "description": "The codes of its diagnostics that mark a deprecated use (`where deprecated`, §15.7),\nfor a pack's code that reads them so."
+        }
+      },
+      "required": [
+        "name",
+        "run",
+        "protocol"
+      ],
+      "description": "One server of an engine."
+    },
+    "Majors": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "min": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0,
+          "description": "The least major version served (`7`)."
+        },
+        "max": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0,
+          "description": "The greatest major version served (`6`)."
+        }
+      },
+      "description": "A range of major versions."
+    },
+    "Run": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PinnedWord",
+          "description": "`pinned`: Forge's pinned copy of the adapter's tool."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "native": {
+              "type": "string",
+              "description": "The executable's path, `{platform}` and `{arch}` this machine's (`@typescript/typescript-{platform}-{arch}/lib/tsc`)."
+            },
+            "platforms": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "The name `{platform}` takes for each Rust OS name (`macos: darwin`)."
+            },
+            "arches": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "The name `{arch}` takes for each Rust architecture name (`aarch64: arm64`)."
+            }
+          },
+          "required": [
+            "native"
+          ],
+          "description": "An executable below a `node_modules` of the package's directory or of a directory above\nit: `{platform}` and `{arch}` as `platforms` and `arches` name this machine's."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "script": {
+              "type": "string",
+              "description": "The script's path in the package (`lib/tsserver.js`)."
+            }
+          },
+          "required": [
+            "script"
+          ],
+          "description": "A script of the package, run by the first of the engine's `runtimes`."
+        }
+      ],
+      "description": "What a server runs."
+    },
+    "PinnedWord": {
+      "type": "string",
+      "enum": [
+        "pinned"
+      ]
+    },
+    "ExamplesProject": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "files": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/ExampleFile"
+          },
+          "description": "Each file, by path: a `text` (`{requirements}`: each dependency as `requirement` says,\njoined by `, `), or a `json` value (a string `\"{dependencies}\"`: the dependencies, name →\nversion, then `defaults`; `\"{types}\"`: the dependencies' names below `types`), written\npretty in the order written."
+        },
+        "requirement": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A dependency in `{requirements}` (`{name}`, `{version}`)."
+        },
+        "defaults": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The dependencies every examples' project has unless its rule names them."
+        },
+        "types": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The prefix of the type packages `{types}` lists, without it (`@types/`)."
+        }
+      },
+      "required": [
+        "files"
+      ],
+      "description": "The project a rule's type-checked examples run in: its files, as templates."
+    },
+    "ExampleFile": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string",
+              "description": "The file's text, a template (`{requirements}`)."
+            }
+          },
+          "required": [
+            "text"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "json": {
+              "description": "The file's JSON value, written pretty (`\"{dependencies}\"`, `\"{types}\"` filled)."
+            }
+          },
+          "required": [
+            "json"
+          ]
+        }
+      ]
+    },
+    "SessionPath": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "facts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "description": "Facts of the repository root and their values (`{python.pm: [uv, pyproject, none]}`)."
+        }
+      },
+      "required": [
+        "facts"
+      ],
+      "description": "When Forge's copy of a tool is on the agent's PATH: every fact has one of its values."
+    },
+    "Cli": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "versioned": {
+          "type": "boolean",
+          "description": "Also run as its name followed by a version (`python3.12`, `pip3`)."
+        },
+        "options": {
+          "$ref": "#/$defs/Options",
+          "description": "Its options: before its subcommand, or all of them for a command without subcommands."
+        },
+        "does": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Does"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the command does itself (one without subcommands: `npx`, `cat`)."
+        },
+        "exec": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Exec"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "subcommands": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Sub"
+          }
+        },
+        "bins": {
+          "type": "boolean",
+          "description": "A word in its subcommand's place that is none of them runs the project's binary of that\nname (`pnpm vitest`)."
+        },
+        "alone": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Alone"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "environment": {
+          "type": "boolean",
+          "description": "Run by a path, that path names the environment it installs into (`/tmp/venv/bin/pip`);\nso does a runner of it (`/tmp/venv/bin/python -m pip`)."
+        },
+        "managed_by": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What it installs are the project's packages, which the manager this fact names owns."
+        },
+        "manager": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Manager"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "declared": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Declared"
+          }
+        },
+        "stdin": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Stdin"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "It is an interpreter that runs what it reads on stdin when given no program."
+        },
+        "local": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Prefixes of an argument naming a local package rather than one of a registry (`file:`,\n`link:`); a path (`./x`, `/x`, `~/x`) always does."
+        },
+        "environment_var": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The environment variable naming the environment it installs into (`VIRTUAL_ENV`): set\non its command line to a path outside the repository, that environment is not the\nproject's."
+        },
+        "shell": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Shell"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "It runs shell text the guard reads as a nested command line (§9.7)."
+        },
+        "wrapper": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Wrapper"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "It runs the command that follows its own options (§9.7: `sudo`, `env`, `xargs`)."
+        }
+      },
+      "description": "A command's grammar."
+    },
+    "Options": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Takes a value."
+        },
+        "dir": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Takes a value: a directory the command then runs in (`npm --prefix`, `git -C`)."
+        },
+        "requirements": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Takes a value: a requirements file whose packages it installs."
+        },
+        "editable": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Installs a local directory (`pip install -e`); add the option to `value` when it takes one."
+        },
+        "with": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Takes a value: a package installed along with the one it names (`pipx install --with`)."
+        },
+        "elsewhere": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Aims it at another place than the project's environment (`--target`, `-g`); add the\noption to `value` when it takes one."
+        },
+        "interpreter": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Takes a value: the interpreter whose environment it installs into; a path outside the\nrepository is another environment."
+        },
+        "dry_run": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Does nothing (`--dry-run`)."
+        },
+        "package": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Takes a value: the package a launcher fetches to run its command (`npx --package`)."
+        },
+        "module": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Takes a value: a module run as the command (`python -m`)."
+        },
+        "program": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The program is the option's text, not a command (`python -c`, `-` for stdin)."
+        },
+        "files_from": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Takes a value: a file listing the paths it acts on (`--pathspec-from-file`)."
+        },
+        "writes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Makes a command that reads write the files it names (`sed -i`): also as `-i.bak`."
+        },
+        "locked": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Makes an install take the lock file as it is (`--frozen-lockfile`, `--locked`): a `sync`\nwithout this class follows the lock by itself (`npm ci`); one with it, only with one of\nthem."
+        }
+      },
+      "description": "Option classes: each lists options as written (`-r`, `--requirement`); `--name=value` is the\noption with its value. An option of a class marked \"takes a value\" takes the next word."
+    },
+    "Does": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "install",
+          "description": "Puts the packages it names straight into the project's environment (`pip install`)."
+        },
+        {
+          "type": "string",
+          "const": "add",
+          "description": "Adds the packages it names to the project's declared dependencies, and installs them\n(`uv add`, `npm install <pkg>`)."
+        },
+        {
+          "type": "string",
+          "const": "sync",
+          "description": "Installs the declared dependencies (`npm ci`, `poetry install`)."
+        },
+        {
+          "type": "string",
+          "const": "change",
+          "description": "Updates or removes declared dependencies (`pnpm update`)."
+        },
+        {
+          "type": "string",
+          "const": "tool-install",
+          "description": "Installs a tool in an environment of its own (`pipx install`)."
+        },
+        {
+          "type": "string",
+          "const": "venv",
+          "description": "Creates an environment (`python -m venv`, `virtualenv`); its first positional is where."
+        },
+        {
+          "type": "string",
+          "const": "run",
+          "description": "Runs the command that follows its options (`uv run`, `npm run`, `python <script>`)."
+        },
+        {
+          "type": "string",
+          "const": "exec",
+          "description": "Runs a package's binary, fetched from a registry unless installed ([`Exec`])."
+        },
+        {
+          "type": "string",
+          "const": "create",
+          "description": "Runs a package's initializer, named after its first positional ([`Exec::initializer`])."
+        },
+        {
+          "type": "string",
+          "const": "read",
+          "description": "Only reads the files it names."
+        }
+      ],
+      "description": "What a command (or one of its subcommands) does."
+    },
+    "Exec": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "always": {
+          "type": "boolean",
+          "description": "It fetches what it runs every time."
+        },
+        "installed": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Installed"
+          },
+          "description": "Where a command it runs is installed (the first one shown in findings); not installed, it\nis fetched."
+        },
+        "scoped": {
+          "type": "boolean",
+          "description": "A scoped name (`@scope/name`) names a package."
+        },
+        "paths": {
+          "type": "boolean",
+          "description": "A path (`./x`, `/x`, `~/x`) runs a local file."
+        },
+        "remote": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What a spec that is not a bare name names, in findings (`a version, URL or repository`)."
+        },
+        "fetches": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "It runs a module, fetched only when named with one of these prefixes (`npm:`, `https:`);\nany other is a local file. Its module is no command."
+        },
+        "late_options": {
+          "type": "boolean",
+          "description": "Its options also follow the command's name, up to `--` (`npm exec`)."
+        },
+        "initializer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Initializer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`create`: the initializer package."
+        },
+        "templates": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "`create`: a `user/repo` is a template fetched from this host (`GitHub`); a path, a local\none.",
+          "minLength": 1
+        }
+      },
+      "description": "How a launcher (`does: exec` or `create`) finds what it runs."
+    },
+    "Installed": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "The path, `{name}` the command's name (`node_modules/.bin/{name}`)."
+        },
+        "executable": {
+          "type": "boolean",
+          "description": "The file must be executable."
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "description": "Where a launcher's command counts as installed: a path from the directory the command runs in\nup to the repository root, `{name}` the command's name."
+    },
+    "Initializer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The package for a bare name (`create-{name}`)."
+        },
+        "scope": {
+          "type": "string",
+          "description": "The package for a scope alone (`@{scope}/create`)."
+        },
+        "scoped": {
+          "type": "string",
+          "description": "The package for a scoped name (`@{scope}/create-{name}`)."
+        }
+      },
+      "required": [
+        "name",
+        "scope",
+        "scoped"
+      ],
+      "description": "A package's initializer, by the name `create` is given: `{name}` (`vite` → `create-vite`);\na scope alone (`@scope` → `@scope/create`) and a scoped name (`@scope/x` →\n`@scope/create-x`)."
+    },
+    "Sub": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sub": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Its names, the first one shown; a name of several words is a nested subcommand\n(`pip install`, `global add`)."
+        },
+        "does": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Does"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "options": {
+          "$ref": "#/$defs/Options",
+          "description": "Its options, after it."
+        },
+        "exec": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Exec"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "elsewhere": {
+          "type": "boolean",
+          "description": "It installs outside the project (`yarn global add`)."
+        },
+        "leading": {
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0,
+          "maximum": 255,
+          "description": "Positionals before the paths it acts on, when paths follow them (`git checkout <ref>\n<path>`)."
+        }
+      },
+      "required": [
+        "sub"
+      ],
+      "description": "A subcommand."
+    },
+    "Alone": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "does": {
+          "$ref": "#/$defs/Does",
+          "description": "What the command alone does (`sync`: it installs the project's dependencies)."
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The only options it may have and still count (`[--immutable]`)."
+        }
+      },
+      "required": [
+        "does"
+      ],
+      "description": "The command alone, with no subcommand and only some options (`yarn`, `yarn --immutable`)."
+    },
+    "Manager": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fact": {
+          "type": "string",
+          "description": "The fact naming the project's package manager (`python.pm`)."
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The fact's values naming it (default: the command's name)."
+        },
+        "reason": {
+          "type": "string",
+          "description": "The reason of a refusal; `{other}`: the refused command's name."
+        },
+        "detail": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The detail of every refusal: `{command}` (as written: `npm ci`), `{other}`. Without it,\nthe detail names `add` or `sync` for what the refused command would have done."
+        },
+        "add": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "How it adds a package (`uv add`)."
+        },
+        "sync": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "How it installs the project's environment (`uv sync`)."
+        },
+        "requirements": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The option by which `add` takes a requirements file (`-r`: `uv add -r <file>`); without\nit, `add` takes none.",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "fact",
+        "reason"
+      ],
+      "description": "The project's package manager, as a fact names it (`python.pm: uv`): what the guard's\n`package-manager` check holds other ways into the project's packages to."
+    },
+    "Declared": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fact": {
+          "type": "string",
+          "description": "The fact naming how the project declares dependencies (`python.pm`)."
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The fact's values meaning this way (`[pyproject]`)."
+        },
+        "reason": {
+          "type": "string",
+          "description": "The reason of a refusal: where to declare the package instead."
+        },
+        "detail": {
+          "type": "string",
+          "description": "`{packages}`: the packages, each in backquotes; `{pinned}`: the same, each with `pin`\nand `<version>` when it names no exact version (its text before `spec`, extras kept);\n`{names}`: the packages as written."
+        },
+        "pin": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "How a requirement names an exact version (`==`): for `{pinned}`."
+        },
+        "spec": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Where a requirement's version constraint starts, a regular expression (`[<>=!~;]`): for\n`{pinned}`, the requirement before it (`requests[security]>=2` → `requests[security]`)."
+        }
+      },
+      "required": [
+        "fact",
+        "values",
+        "reason",
+        "detail"
+      ],
+      "description": "A way of declaring dependencies in files with no manager, as a fact names it\n(`python.pm: pyproject`): an install naming a package is refused, the package declared first."
+    },
+    "Stdin": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Options that take the next word as their value (`-o`, `+o`, `--rcfile`)."
+        },
+        "program": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Options with which it runs no program from stdin: an inline program (`-c`, `-e`,\n`--eval`), or an option it rejects."
+        },
+        "reads": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Options with which it reads its program from stdin whatever follows (a shell's `-s`)."
+        },
+        "clusters": {
+          "type": "boolean",
+          "description": "A short option word of several letters is that many options (`-xc`: `-x` and `-c`);\notherwise its first letter is the option and the rest its value (`-cprint(1)`)."
+        },
+        "before": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Words that may come once before the script (`bun run -`)."
+        }
+      },
+      "description": "How an interpreter reads its program: given none (no script, no inline program), it runs\nwhat it reads on stdin (`curl … | bash`). A word `-` is stdin; after `--` the next word is\nthe script; a positional word is the script (or a subcommand); `--x=v` is the option `--x`.\nA word starting with `+` is an option where one of the lists names such an option (`+o`)."
+    },
+    "Shell": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "script": {
+          "type": "string",
+          "description": "The short option whose value is the script (`-c`).",
+          "pattern": "^-[A-Za-z]$"
+        },
+        "files": {
+          "type": "boolean",
+          "description": "A positional word is its script file; `false`: an operand that is not (su's user)."
+        },
+        "applets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Its first word names the shell it runs (`busybox sh`): options are read after it, and\nnone after another word."
+        }
+      },
+      "required": [
+        "script"
+      ],
+      "description": "A shell (§9.7): the value of `script` is shell text the guard parses as a nested command line\n(`sh -c '…'`, also in a cluster of short options: `-ec`); given neither that nor a script file\n(a positional word), it runs what it reads on its input (a heredoc, `echo … | sh`), which the\nguard parses too. Long options are skipped, `--` too."
+    },
+    "Wrapper": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Its options that take the next word."
+        },
+        "chdir": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Its options naming the directory the command runs in: the next word, or joined\n(`-D/x`, `--chdir=/x`)."
+        },
+        "split": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Its options whose value, and the words after it, are a command line the guard reads\n(`env -S '…'`; also joined: `-S…`, `--split-string=…`)."
+        },
+        "operand": {
+          "type": "boolean",
+          "description": "Its first operand is its own (`timeout 5 <command>`)."
+        },
+        "lookup": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Followed by one of these, it runs nothing: it looks a name up (`command -v`)."
+        }
+      },
+      "description": "A command that runs another (§9.7): the guard reads the command after its options. An option\nnot listed takes no value."
+    },
+    "Reader": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "$ref": "#/$defs/ReaderArgs",
+          "default": "files"
+        },
+        "files": {
+          "$ref": "#/$defs/ReaderFiles",
+          "default": "given"
+        },
+        "role": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Only the files of this role (`@dockerfile`)."
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Only the files whose name matches one of these globs (`*.sql`, `package-lock.json`)."
+        },
+        "unformatted": {
+          "type": "boolean",
+          "description": "Only the files no active `format` check formats (a formatter owns the others)."
+        },
+        "requires": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FileTest"
+          },
+          "description": "It runs only where one of these holds (the project configures the tool)."
+        },
+        "all": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "With `--all` and no file: these arguments in place of the files (`.`)."
+        },
+        "each": {
+          "$ref": "#/$defs/ReaderEach",
+          "default": "run"
+        },
+        "copies": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Copies"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "base": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BaseCopy"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cannot": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Cannot"
+          },
+          "description": "The files of the run it cannot read."
+        },
+        "writes": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Written"
+          },
+          "description": "The files Forge writes for the run, by placeholder name."
+        },
+        "report": {
+          "$ref": "#/$defs/ReportFile",
+          "description": "The tool writes its report to `{report}` (or to the file of this name in the directory\n`{report}`), which is read in place of its output."
+        },
+        "shared": {
+          "type": "boolean",
+          "description": "One run per check run for the same files: the output is kept in the run's scratch\ndirectory for the other checks that read it."
+        },
+        "first": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/First"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "exit": {
+          "$ref": "#/$defs/Exits",
+          "default": {
+            "ok": [
+              0
+            ]
+          }
+        },
+        "skips": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Skip"
+          }
+        },
+        "fails": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The note when it could not run (`{why}`: the tool's last line, `{status}` its exit\nstatus); default `<tool> could not run ({why})`."
+        },
+        "fails_on": {
+          "$ref": "#/$defs/FailsOn",
+          "description": "What that note is about: Forge (the default) or the environment (a service the tool\nasks, unreachable)."
+        },
+        "format": {
+          "$ref": "#/$defs/ReaderFormat",
+          "default": "lines"
+        },
+        "json": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JsonRead"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "With `format: json`: where its findings are."
+        },
+        "severity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Severity"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What a finding's level makes of it; without, every finding is an error."
+        },
+        "attribute": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Attribute"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The tool reports on the whole project: which of its findings are the change's."
+        },
+        "on_file": {
+          "type": "boolean",
+          "description": "A finding whose line names no file is about the run's file (`each: file`)."
+        },
+        "zero_based": {
+          "type": "boolean",
+          "description": "The tool counts lines and columns from 0."
+        },
+        "read": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LinePattern"
+          }
+        },
+        "unmatched": {
+          "type": "boolean",
+          "description": "A line no pattern matches is a finding of its own, without a location."
+        },
+        "keep": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Only the codes of this builtin data entry (`<name>.<key>`, a list, §6.4) are kept."
+        },
+        "own_files": {
+          "type": "boolean",
+          "description": "Only the findings on the check's own files (`change`) are kept: the run read others as\ntheir context."
+        },
+        "hint": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What the agent reads after each finding (what it may do about it)."
+        }
+      },
+      "required": [
+        "read"
+      ],
+      "description": "How the output of an operation becomes findings (§16.5)."
+    },
+    "ReaderArgs": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "files",
+          "description": "The files to run on."
+        },
+        {
+          "type": "string",
+          "const": "codes",
+          "description": "The codes whose findings are kept (a line read without a code is kept whatever they are)."
+        }
+      ],
+      "description": "What the caller's arguments are, after those the operation's `{1}`, `{2}`… take. Before a\n`--` they are codes and after it files, whatever this says."
+    },
+    "ReaderFiles": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "given",
+          "description": "Only the caller's: none given, nothing runs."
+        },
+        {
+          "type": "string",
+          "const": "scope",
+          "description": "The check's files; else (`--all`, or only a `when_changed` file changed) every tracked\nfile in the rule's scope."
+        },
+        {
+          "type": "string",
+          "const": "change",
+          "description": "The check's files in a change (none when only a `when_changed` file changed: nothing of\nits own to check); every file in the rule's scope with `--all`."
+        },
+        {
+          "type": "string",
+          "const": "none",
+          "description": "The run takes no file: it runs once, on the project."
+        },
+        {
+          "type": "string",
+          "const": "top",
+          "description": "The project's top-level directories and its root's files matching `names`, of the files\ngit sees (tracked, or untracked and not ignored), hidden ones left out: what a tool that\ntakes paths scans of the project, never `.git` or an ignored `node_modules`."
+        }
+      ],
+      "description": "The files of a run when the caller gives none."
+    },
+    "FileTest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "exists": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Paths: the test holds when one exists (`[.dependency-cruiser.json]`)."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Files whose lines `line` is matched on (`[package.json]`)."
+        },
+        "line": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A regular expression a line of one of `files` must match."
+        }
+      },
+      "description": "A file test: one of `exists` is in the repository, or a line of one of `files` matches\n`line` (a regular expression)."
+    },
+    "ReaderEach": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "run",
+          "description": "Once, on every file (`{files}`)."
+        },
+        {
+          "type": "string",
+          "const": "file",
+          "description": "Once per file (`{file}`)."
+        },
+        {
+          "type": "string",
+          "const": "dir",
+          "description": "Once per directory of the files, from that directory (`{dir}`); paths it prints are\nrelative to it."
+        }
+      ],
+      "description": "How many times the tool runs."
+    },
+    "Copies": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "neutralise": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Each text replaced by another of the same length in the copies (`squawk-ignore: squawk-IGNORE`)."
+        }
+      },
+      "description": "The run reads copies of its files, made in a directory of Forge's, from which it runs (the\nwords need not name the files: the tool may read its working directory): the project's\ninline suppressions are made plain text first (`neutralise`: each text replaced by another of\nthe same length)."
+    },
+    "BaseCopy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Git pathspecs of the other files copied as they were (none: the changed files alone)."
+        },
+        "tree": {
+          "type": "boolean",
+          "description": "`true`: the whole tree as it was, with the project's installed dependencies."
+        }
+      },
+      "description": "The base copy of the repository (`{base}`): the change's files as they were before it, and\nthe others matching `files` (git pathspecs); with `tree`, the whole tree as it was, with the\nproject's installed dependencies (§10.1's base tree). A reader whose words name `{base}`\nruns only on a change (never with `--all`), and a per-file run is skipped for a file the\nbase did not have."
+    },
+    "Cannot": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Globs on the file's name (`[\"*.lockb\"]`)."
+        },
+        "says": {
+          "type": "string",
+          "description": "The note for the person, `{file}` its path."
+        }
+      },
+      "required": [
+        "names",
+        "says"
+      ],
+      "description": "A file of the run's the tool cannot read (its name matches `names`): a note for the person\n(`says`, `{file}` its path), and it is not run."
+    },
+    "Written": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "Its file name (some tools read a config by its extension)."
+        },
+        "text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Its text; a line holding `{code}` is written once per code the caller gave."
+        },
+        "data": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A builtin data entry as its text (`hadolint.config`), which a project may replace."
+        },
+        "blocks": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/KeptBlocks"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The kept blocks of the project's YAML config as its text."
+        }
+      },
+      "required": [
+        "file"
+      ],
+      "description": "A file Forge writes for the run (its own config, a report template): `{<name>}` in the\noperation's words is its path. Its text is `text` (a line holding `{code}` is written once\nper code the caller gave), a builtin data entry (`data: <name>.<key>`, §6.4, which a project\nmay replace), or the `blocks` of the project's config."
+    },
+    "KeptBlocks": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The project's config files, the first that exists read (`[.github/actionlint.yaml]`)."
+        },
+        "keep": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The top-level keys whose blocks are kept (`[self-hosted-runner]`)."
+        }
+      },
+      "required": [
+        "files",
+        "keep"
+      ],
+      "description": "The project's YAML config, of which Forge keeps some top-level blocks: the first of\n`files` that exists, its blocks named in `keep`."
+    },
+    "ReportFile": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "description": "Where the tool writes its report: `true` the file `{report}`; a name, the file of that name\nin the directory `{report}`."
+    },
+    "First": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "type": "string",
+          "description": "The operation run first (`migrate`)."
+        },
+        "says": {
+          "type": "string",
+          "description": "The environment note when it fails, `{why}` its last line."
+        }
+      },
+      "required": [
+        "op",
+        "says"
+      ],
+      "description": "An operation run before the reader's, with the same arguments, that must exit 0 (a\nmigration run before the check of what it left): otherwise the note `says` (`{why}`: the\ntool's last line) and nothing else."
+    },
+    "Exits": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ok": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "description": "It ran: its output is read, and may hold nothing.",
+          "default": [
+            0
+          ]
+        },
+        "found": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "description": "It found something: its output is read, and when nothing is read the tool could not run."
+        }
+      },
+      "description": "What the exit statuses mean; any other: the tool could not run."
+    },
+    "Skip": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "description": "A regular expression on the output (`(terraform|tofu) init`)."
+        },
+        "says": {
+          "type": "string",
+          "description": "The note for the person (`{dir}`, `{tool}`)."
+        }
+      },
+      "required": [
+        "pattern",
+        "says"
+      ],
+      "description": "Output, on a run that did not exit `ok`, saying the tool cannot judge here (an\nuninitialised directory): the note `says` for the person, no finding."
+    },
+    "FailsOn": {
+      "type": "string",
+      "enum": [
+        "forge",
+        "environment"
+      ],
+      "description": "What a run that could not run is about, for the person."
+    },
+    "Attribute": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "What identifies a finding in two runs besides its file, its fields as `{name}`."
+        },
+        "about": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The fields naming the other files it is about (a cycle's members, the other copy)."
+        },
+        "rerun": {
+          "type": "boolean",
+          "description": "Compare with a run on the base copy."
+        },
+        "touched": {
+          "type": "boolean",
+          "description": "A finding in a touched file counts (default); false: it counts only when new too (a\nlock file's vulnerability the base already had is not the change's)."
+        },
+        "all": {
+          "type": "boolean",
+          "description": "With `--all` every finding counts (default); false: having no change to attribute to,\nits findings there are advice (the audit, §10.10)."
+        },
+        "swap": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "A finding about two places is read from the other side when its own file is not\ntouched and the other is: these fields trade values (`path: other`)."
+        },
+        "no_base": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NoBase"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "With `rerun`: what the findings of a file (or directory) the base did not have are,\nhaving nothing to compare with. Default: the change's, as errors; `advice`: advice, never\nblocking (a lock file the change adds: its advisories were not brought in by a bump)."
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "description": "The tool reports on the whole project: which findings are the change's (§10.4). A finding\nin or about a file the change touched counts (unless `touched: false`); with `rerun`, the\nrun is repeated on the base copy (`base`) when a finding is in no touched file, and of the\nothers only those the base run did not have count, matched by their file and `key` (never\ntheir line), as many as there are more of them now. The findings are the change's: the\nchecker does not attribute them again."
+    },
+    "NoBase": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "advice",
+          "description": "Advice: shown, never blocking."
+        }
+      ],
+      "description": "What the findings of a unit the base did not have are ([`Attribute::no_base`])."
+    },
+    "Diagnostics": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DiagLine"
+          },
+          "description": "The forms of the lines that name a file, tried in order after the engine's\n`path:line[:column]`."
+        },
+        "excerpt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Excerpt"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The lines a failed run's excerpt shows first."
+        },
+        "unresolved": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Unresolved"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A line saying an import was not resolved: when a dependency the project declares\nprovides the module, the environment lacks it (a note, §10.4)."
+        },
+        "fixes": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Fixes"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The summary a fix run prints of what it fixed: the codes it fixed in each file, which the\nnote on a file the fix changed names."
+        },
+        "messages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MessageForm"
+          },
+          "description": "The diagnostics whose message is on the lines below their own (Biome's `  × <text>` under\n`<path>:<line>:<column> <category>  FIXABLE  ━━━`): each is read as one line,\n`<its line>: <message>`, and the lines below it are dropped."
+        },
+        "totals": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Regular expressions (Rust's syntax, on the line without colour codes): the lines a run\nprints about the whole run, not about one finding (ruff's `Found 2 errors.`, Biome's\n`Checked 12 files in 3ms.`, a launcher's `error: \"tsc\" exited with code 2`). They are\ndropped from the findings, not added to the last one."
+        }
+      },
+      "description": "An adapter's `diagnostics`."
+    },
+    "DiagLine": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "description": "The line (without `header`: it names the file, group `path`); with `header`, a\ndiagnostic of the file the header named, reported as `<path>:<the line, unindented>`.",
+          "minLength": 1
+        },
+        "header": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A line naming a file alone (group `path`), its diagnostics on the indented lines below it\nthat match `pattern`; any other line that is not indented ends it."
+        },
+        "location": {
+          "type": "boolean",
+          "description": "The match is a location (groups `path`, `line`, and `column`): what follows it is the\ndiagnostic's text, as after `path:line:column`."
+        },
+        "error": {
+          "type": "boolean",
+          "description": "The line is an error, whatever its words (a formatter's file list)."
+        },
+        "test": {
+          "type": "boolean",
+          "description": "It names a failing test's file: no diagnostic, only a path a workspace package's run\nprints relative to the package."
+        },
+        "message": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What a line naming a file and saying nothing else about it means (`[warn] <path>`:\n`This file is not formatted as Prettier writes it.`): the finding's text there."
+        }
+      },
+      "required": [
+        "pattern"
+      ],
+      "description": "A form of line that names a file: a regular expression (Rust's syntax, on the line without\ncolour codes, from its start) whose group `path` is the file."
+    },
+    "Excerpt": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "summary": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Regular expressions: a matching line is the run's summary (`=== 2 failed ===`)."
+        },
+        "failures": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FailureLine"
+          },
+          "description": "A failure's lines, the first form that matches a line taking it."
+        }
+      },
+      "description": "The lines a failed run's excerpt shows first: the run's summary, then each failure's lines."
+    },
+    "FailureLine": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "description": "A regular expression on the line (`'^ *FAIL  '`).",
+          "minLength": 1
+        },
+        "section": {
+          "type": "boolean",
+          "description": "The line begins a failure: the counts of this tool's `most` start again."
+        },
+        "most": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint",
+          "minimum": 1,
+          "description": "At most this many such lines per failure."
+        },
+        "block": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Block"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The line opens a block of the failure's lines, of which only some are shown."
+        }
+      },
+      "required": [
+        "pattern"
+      ],
+      "description": "A form of a failure's line."
+    },
+    "Block": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "until": {
+          "type": "string",
+          "description": "A regular expression on the line that ends the block (`'⎯'`)."
+        },
+        "skip": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A regular expression on lines passed over (source excerpts, blank lines)."
+        },
+        "lines": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 1,
+          "description": "At most this many lines shown."
+        },
+        "keep": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A regular expression on the lines shown besides the first (`'Error|[Ee]xpected'`)."
+        },
+        "frame": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A regular expression on the stack frame line shown last (`'❯'`)."
+        },
+        "frame_not": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A regular expression a shown frame must not match (`node_modules`)."
+        }
+      },
+      "required": [
+        "until",
+        "lines"
+      ],
+      "description": "A failure's block: from the line after the one that opened it to a line matching `until` (or\na summary line, or another block's start). Of its lines that `skip` does not match, the first\nand those matching `keep` are shown, `lines` at most; then the first matching `frame` and not\n`frame_not`."
+    },
+    "Unresolved": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "description": "A regular expression with a group `module` (ty's `Cannot resolve imported module`).",
+          "minLength": 1
+        },
+        "ecosystem": {
+          "type": "string",
+          "description": "The ecosystem id (`pypi`)."
+        },
+        "relative": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A module starting with this is relative: never a dependency's."
+        }
+      },
+      "required": [
+        "pattern",
+        "ecosystem"
+      ],
+      "description": "An unresolved import's line (Rust's syntax, anywhere in the line), its group `module`; the\nmodule's providers are `ecosystem`'s declared dependencies."
+    },
+    "Fixes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "type": "string",
+          "description": "The line the summary starts at (`'^Fixed (.* )?error'`).",
+          "minLength": 1
+        },
+        "file": {
+          "type": "string",
+          "description": "A line naming a file, group `path` (`'^- (?P<path>.*):$'`).",
+          "minLength": 1
+        },
+        "code": {
+          "type": "string",
+          "description": "A line naming a code fixed in that file, group `code`.",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "start",
+        "file",
+        "code"
+      ],
+      "description": "A fix run's summary (Rust's syntax, on whole lines): it starts at a line matching `start` and\nends at an empty line; in it, a line matching `file` names the file (group `path`) the lines\nmatching `code` below it are about (group `code`, one fixed code each)."
+    },
+    "MessageForm": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "heading": {
+          "type": "string",
+          "description": "The end of a diagnostic's line that heads its block (`'\\s+(FIXABLE\\s+)?━+\\s*$'`); what\nit matches is noise, removed from the line. The block is the blank and indented lines\nbelow it, up to the next such line.",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string",
+          "description": "The block's line holding the message, group `text` (`'^\\s+[×!] (?P<text>\\S.*)$'`); the\nfirst that matches is taken.",
+          "minLength": 1
+        },
+        "info": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A block line saying the block is a notice, not a diagnostic (Biome's `  i <text>` in a\nblock with no `×` or `!` line: a configuration's schema version, a suggestion): such a\nblock is dropped. Rust's syntax."
+        }
+      },
+      "required": [
+        "heading",
+        "text"
+      ],
+      "description": "A diagnostic whose message is below its line (Rust's syntax)."
+    },
+    "Provision": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The pinned version; default: the adapter's `pinned`, else its `fallback`.",
+          "default": null
+        },
+        "release": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReleaseSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A release download: an archive holding its executables, or the executable itself."
+        },
+        "package": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PackageSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A package installed by the pinned tool that `installs` its ecosystem."
+        },
+        "installs": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InstallsSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "It installs an ecosystem's packages, for the pinned tools that are such packages."
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Its executables Forge's PATH directory links to (§17.6): nothing else is there.",
+          "default": []
+        }
+      },
+      "description": "The section, as an adapter file writes it."
+    },
+    "ReleaseSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "The directory of the assets, `https://`, ending in `/`; `{version}` is the version."
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The executables it keeps from the archive, the first the one it runs (default: the tool).",
+          "default": []
+        },
+        "assets": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/AssetSpec"
+          },
+          "description": "By platform key (`uname -s`-`uname -m`, `-musl` for a musl build)."
+        }
+      },
+      "required": [
+        "url",
+        "assets"
+      ]
+    },
+    "AssetSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "Its file name below `url` (`{version}` is the version): a `.tar.gz`, a `.zip` or the\nexecutable."
+        },
+        "sha256": {
+          "type": "string",
+          "description": "The file's sha256, lowercase hex, checked against the release's own checksums when pinned."
+        }
+      },
+      "required": [
+        "file",
+        "sha256"
+      ]
+    },
+    "PackageSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/Ecosystem"
+        },
+        "name": {
+          "type": "string",
+          "description": "The package's name in its registry."
+        },
+        "binary": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The executable it runs (default: the tool).",
+          "default": null
+        },
+        "sha256": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "When the package repackages an upstream binary: that binary's sha256 per platform,\nchecked once it is installed.",
+          "default": {}
+        }
+      },
+      "required": [
+        "from",
+        "name"
+      ]
+    },
+    "InstallsSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ecosystem": {
+          "$ref": "#/$defs/Ecosystem"
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Its arguments, run from the tool's directory."
+        },
+        "env": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Environment variables set for it (`UV_TOOL_DIR: \"{dir}/env\"`).",
+          "default": {}
+        },
+        "unset": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Environment variables taken away.",
+          "default": []
+        },
+        "manifest": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ManifestSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A file written into the tool's directory before it runs."
+        },
+        "bin": {
+          "type": "string",
+          "description": "The executable it leaves, below the tool's directory."
+        },
+        "launch": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The words of a launcher written as `bin/<binary>`, run in its place (a script its\nruntime runs); without them, `bin` is run itself.",
+          "default": []
+        },
+        "runtime": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RuntimeSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The runtime the packages run on, pinned with the tools (`forge.lock` names it)."
+        }
+      },
+      "required": [
+        "ecosystem",
+        "args",
+        "bin"
+      ],
+      "description": "How a pinned tool installs a package of its ecosystem into a tool directory. In its texts:\n`{dir}` the tool's directory, `{tools}` Forge's tools directory (the installers' shared\ncaches), `{name}` the tool, `{package}`, `{version}`, `{binary}` the package's, `{runtime}` the\nruntime's version, `{installer}` this tool's executable, `{bin}` the installed executable."
+    },
+    "ManifestSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "Its file name (`package.json`)."
+        },
+        "text": {
+          "type": "string",
+          "description": "Its text, a template."
+        }
+      },
+      "required": [
+        "file",
+        "text"
+      ]
+    },
+    "RuntimeSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The runtime's name (`python`)."
+        },
+        "version": {
+          "type": "string",
+          "description": "Its version (`\"3.12\"`)."
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ]
+    },
+    "Mcp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "server": {
+          "type": "string",
+          "description": "Its name in `.mcp.json`; Claude Code names its tools `mcp__<server>__<tool>`.",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "label": {
+          "type": "string",
+          "description": "How it is named to the person (`Serena`)."
+        },
+        "languages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/McpLanguage"
+          },
+          "description": "The languages it serves: the project gets the server where it has one of them."
+        },
+        "files": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Its files in the repository, by path, as templates: `{name}` is the repository directory's\nname (a YAML double-quoted string), `{languages}` (alone on its line) the project's\nlanguages' ids, one `- <id>` line each at that line's indent. A file holding `{languages}` is the one the\nlauncher reads the project's languages back from.",
+          "default": {}
+        },
+        "start": {
+          "$ref": "#/$defs/Start"
+        },
+        "home": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Home"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its home in Forge's cache (`<cache>/<tool>/home`), shared by every repository.",
+          "default": null
+        },
+        "index": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "`forge apply`: the arguments of its index of the project (`{root}`: the repository root);\nnone, no index.",
+          "default": []
+        },
+        "probe": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "`forge apply`: the tool asked about one source file of each language (named by its first\n`paths` argument), so a session never starts with a language it cannot serve.",
+          "default": null
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The arguments naming a file, relative to the repository root; the first is the file an\nedit or a read names.",
+          "default": []
+        },
+        "tools": {
+          "$ref": "#/$defs/Tools"
+        },
+        "edits": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Effect"
+          },
+          "description": "What each `edit` tool does to its file, for the test-edit ask before it runs (§9.4); an\nedit tool not here has its tests checked after it only.",
+          "default": {}
+        },
+        "conflicts": {
+          "$ref": "#/$defs/Conflicts",
+          "description": "What turns off where Forge sets it up.",
+          "default": {
+            "plugins": []
+          }
+        }
+      },
+      "required": [
+        "server",
+        "label",
+        "languages",
+        "start",
+        "tools"
+      ],
+      "description": "The section, as an adapter file writes it."
+    },
+    "McpLanguage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The server's name for it."
+        },
+        "pack": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The project has it when this pack is active…"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "… or when one of these files (globs) is at the repository root."
+        },
+        "exts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Its source files' extensions (the probe asks about one of them)."
+        },
+        "version": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VersionIf"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "And when the project's version of a package is in a range."
+        },
+        "provider": {
+          "$ref": "#/$defs/Provider"
+        }
+      },
+      "required": [
+        "id",
+        "exts",
+        "provider"
+      ],
+      "description": "A language the server serves."
+    },
+    "VersionIf": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ecosystem": {
+          "type": "string",
+          "description": "The ecosystem id (`npm`)."
+        },
+        "package": {
+          "type": "string",
+          "description": "The package whose version is read (`typescript`)."
+        },
+        "min": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0,
+          "description": "The least major version (`7`)."
+        },
+        "max": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0,
+          "description": "The greatest major version (`6`)."
+        },
+        "absent": {
+          "type": "boolean",
+          "description": "Whether it holds when the project has no version of the package."
+        }
+      },
+      "required": [
+        "ecosystem",
+        "package"
+      ],
+      "description": "The project's version of a package (the installed one, the ecosystem's `installed`, else\nthe one its manifest declares) by its major number."
+    },
+    "Provider": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ProviderName",
+          "description": "`server`: the MCP server runs its own."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "forge": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Forge's pinned tools installed for the hub (`[ty]`)."
+            }
+          },
+          "required": [
+            "forge"
+          ],
+          "description": "Forge's hub runs it (`claude-forge lsp <language>`), shared by every session of the\nrepository; these pinned tools of Forge's are installed for it."
+        }
+      ],
+      "description": "Who provides a language's server."
+    },
+    "ProviderName": {
+      "type": "string",
+      "enum": [
+        "server"
+      ]
+    },
+    "Start": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Its arguments; the word `{project}` is `project` (Forge's launcher) or `from_cwd`."
+        },
+        "project": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The arguments naming the project for Forge's launcher (`{root}`: the repository root).",
+          "default": []
+        },
+        "from_cwd": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The arguments naming the project where `.mcp.json` starts it without Forge, in the\ndirectory Claude Code started in.",
+          "default": []
+        },
+        "without_forge": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The command running the pinned copy without Forge (a teammate's clone): `{runtime}` is\nthe runtime Forge's installer installs it on, `{package}`, `{version}`, `{tool}` its pin."
+        }
+      },
+      "required": [
+        "args",
+        "without_forge"
+      ],
+      "description": "How it starts."
+    },
+    "Home": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "variable": {
+          "type": "string",
+          "description": "The environment variable naming it to the server."
+        },
+        "settings": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HomeSettings"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A YAML settings file in it whose one top-level key Forge writes, the rest as it is.",
+          "default": null
+        }
+      },
+      "required": [
+        "variable"
+      ],
+      "description": "Its home in Forge's cache."
+    },
+    "HomeSettings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "The settings file in the home (`serena_config.yml`)."
+        },
+        "key": {
+          "type": "string",
+          "description": "The key: an entry per language of the project whose server Forge provides."
+        },
+        "entry": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "The language's entry, as keys and values; the value `{command}` is the server's command\n(`[<claude-forge>, \"lsp\", \"<language>\"]`)."
+        },
+        "required": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Top-level keys the file must have (added before the rest when it does not).",
+          "default": {}
+        }
+      },
+      "required": [
+        "file",
+        "key",
+        "entry"
+      ]
+    },
+    "Tools": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "read": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Reads or navigates (as Read, Grep, Glob): the internals refusal on the file it names.",
+          "default": []
+        },
+        "edit": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Edits the one file it names (as Edit and Write): the test-edit ask before, the checks\nafter.",
+          "default": []
+        },
+        "own": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The server's own state (its notes, its instructions): nothing more.",
+          "default": []
+        },
+        "refused": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Refused"
+          },
+          "description": "Refused, with what the agent reads.",
+          "default": []
+        },
+        "other": {
+          "$ref": "#/$defs/OtherKind",
+          "description": "A tool not listed (a newer server).",
+          "default": "multi-edit"
+        }
+      },
+      "description": "What each of its tools is under Forge's rules (§8.6, §9.3, §9.4), as the built-in tool it\nstands next to."
+    },
+    "Refused": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tools": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The tools refused (`[execute_shell_command]`)."
+        },
+        "says": {
+          "type": "string",
+          "description": "What the agent reads instead (`Run commands with Bash in this project.`)."
+        }
+      },
+      "required": [
+        "tools",
+        "says"
+      ]
+    },
+    "OtherKind": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "read",
+            "own"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "multi-edit",
+          "description": "May edit any number of files (as a Bash command that edits)."
+        }
+      ],
+      "description": "What a tool the section does not list is taken as."
+    },
+    "Effect": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "replace": {
+              "description": "The arguments holding the text replaced, its replacement, and how it matches.",
+              "$ref": "#/$defs/Replace"
+            }
+          },
+          "required": [
+            "replace"
+          ],
+          "additionalProperties": false,
+          "description": "Replaces a text in it."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "write": {
+              "description": "The argument holding the file's whole text (`content`).",
+              "type": "string"
+            }
+          },
+          "required": [
+            "write"
+          ],
+          "additionalProperties": false,
+          "description": "Writes it whole: the argument holding its text."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "body": {
+              "description": "The arguments naming the symbol and holding its new body.",
+              "$ref": "#/$defs/Body"
+            }
+          },
+          "required": [
+            "body"
+          ],
+          "additionalProperties": false,
+          "description": "Replaces a symbol's body."
+        },
+        {
+          "type": "string",
+          "const": "insert",
+          "description": "Inserts beside a symbol: no test changes."
+        }
+      ],
+      "description": "What an edit tool does to the file it names, from its arguments."
+    },
+    "Replace": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "find": {
+          "type": "string",
+          "description": "The argument holding the text replaced."
+        },
+        "with": {
+          "type": "string",
+          "description": "The argument holding its replacement."
+        },
+        "regex": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The text is a regular expression (multi-line, `.` matching newlines) when these\narguments have these values.",
+          "default": {}
+        },
+        "all": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The boolean argument allowing several matches (else a text matching more than once is\nrefused by the server, and no test is known).",
+          "default": null
+        }
+      },
+      "required": [
+        "find",
+        "with"
+      ]
+    },
+    "Body": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "symbol": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The arguments naming the symbol, the first present."
+        },
+        "separator": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1,
+          "description": "The separator of its path's names (`Class/method`)."
+        },
+        "text": {
+          "type": "string",
+          "description": "The argument holding the new body."
+        }
+      },
+      "required": [
+        "symbol",
+        "separator",
+        "text"
+      ]
+    },
+    "Conflicts": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "plugins": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Claude Code plugins (`<name>@<marketplace>` in the person's settings) giving the agent a\nsecond copy of the server: turned off for the project.",
+          "default": []
+        }
+      },
+      "description": "What turns off where Forge sets the server up."
+    },
+    "Lsp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The MCP servers' language ids it serves (`python_ty`)."
+        },
+        "run": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Its command line; or, with `server`, none."
+        },
+        "server": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The adapter's types engine server (`types_engine.servers[].name`) it is: that server's\ncommand (Forge's pinned tool, then its args), described once."
+        },
+        "init": {
+          "description": "Merged into the first client's `initializationOptions`."
+        },
+        "paths": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/LspPath"
+          },
+          "description": "The paths the templates name, each the first candidate that is there.",
+          "default": {}
+        }
+      },
+      "required": [
+        "languages"
+      ],
+      "description": "How Forge's language-server hub runs a tool as an MCP server's language server (§17.8): an\nadapter's `lsp` section, only the built-in packs'. `run` and `init` are templates whose\n`{<name>}` is the first of `paths.<name>` that is there."
+    },
+    "LspPath": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "candidates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LspCandidate"
+          }
+        },
+        "missing": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Why the server cannot run without it."
+        }
+      },
+      "required": [
+        "candidates"
+      ],
+      "description": "A path the hub's command names: its candidates, and why none is there."
+    },
+    "LspCandidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "project": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A repository file, a `*` matching one directory (`node_modules/typescript/lib/tsserver.js`)."
+        },
+        "version": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VersionIf"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "With `project`: only when the project's version of a package is in this range."
+        },
+        "tool": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Forge's pinned tool: its executable, or with `file` a file of its install directory."
+        },
+        "file": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "With `tool`: a file of the tool's install directory."
+        },
+        "program": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A program found on the PATH (`node`)."
+        }
+      },
+      "description": "Where a path may be: a file of the repository (a `*` matches one directory) when the\nproject's version of a package holds; Forge's pinned tool (its executable, or a file of its\ninstall directory); a program on the PATH."
+    }
+  }
+}

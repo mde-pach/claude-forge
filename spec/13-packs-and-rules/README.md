@@ -13,7 +13,7 @@ Only the text outside the generated markers of this file is written by hand.
 - One file per root pack. Headings are pack ids, in tree order: a pack, then its children. A rule sits under the pack whose `rules/` directory holds it; its id is `<pack id>/<file name>`.
 - **Detected by** renders the pack's `detect` (§5.1): any one of the listed facts detects it. A child pack is active only where its parent is active and it is detected itself. A pack with no `detect` is active only when `forge.yaml` adds it or an active pack requires it. User-level packs are not detected: `forge apply --user` installs them.
 - **Context** lists the pack's context items (§5.1): the text the agent reads in `.claude/rules/forge-*.md` while the pack is active, each with its condition (`when`) when it has one. An item with an `id` is rendered once even when several active packs carry it.
-- **Scope** is the rule's `scope`: its language and, when given, its file globs (`@role` names a file role, §15.4).
+- **Scope** is the rule's `scope`: its language and, when given, its file globs (`@role` names a file role, §15.4). File roles are a pack's `roles/<name>.yaml` files; a rule may name the role of any pack, active or not. §15.4 lists the built-in roles with their packs.
 - **Enforced by** lists the rule's targets in order (§6.2):
   - `tool <tool> <code>`: an audit of the project's own tool config (§11).
   - `ast-grep <mode>`: an ast-grep rule run by the checker; `where` conditions are answered by the types engine (§15).
@@ -34,7 +34,7 @@ Only the text outside the generated markers of this file is written by hand.
 | [azure](azure.md) | project | 3 | 0 |
 | [chrome-extension](chrome-extension.md) | project | 1 | 0 |
 | [cloudformation](cloudformation.md) | project | 1 | 0 |
-| [code](code.md) | project | 2 | 7 |
+| [code](code.md) | project | 2 | 8 |
 | [confluent-flink](confluent-flink.md) | project | 1 | 0 |
 | [dart](dart.md) | project | 2 | 0 |
 | [datadog](datadog.md) | project | 2 | 0 |
@@ -55,7 +55,7 @@ Only the text outside the generated markers of this file is written by hand.
 | [java](java.md) | project | 2 | 0 |
 | [k6](k6.md) | project | 1 | 0 |
 | [kotlin](kotlin.md) | project | 2 | 0 |
-| [kubernetes](kubernetes.md) | project | 7 | 7 |
+| [kubernetes](kubernetes.md) | project | 7 | 8 |
 | [mcp](mcp.md) | project | 1 | 0 |
 | [mongodb](mongodb.md) | project | 1 | 0 |
 | [neon](neon.md) | project | 1 | 0 |
@@ -82,12 +82,12 @@ Only the text outside the generated markers of this file is written by hand.
 | [typescript](typescript.md) | project | 89 | 484 |
 | [windmill](windmill.md) | project | 1 | 0 |
 
-230 packs, 922 rules.
+230 packs, 924 rules.
 <!-- /generated:packs -->
 
 ### Tests
 
 - The tables: `crates/forge-packs/tests/spec_tables.rs` (`spec_13_is_generated_from_the_packs`, `every_rule_sits_under_its_own_pack`).
 - Every rule has examples (§6.1): `crates/forge-packs/tests/spec_tables.rs::every_built_in_rule_has_examples`.
-- Every rule's examples behave as declared: `crates/forge-check/tests/pack_examples.rs` (ast-grep and grep), `crates/forge-guard/tests/examples.rs` (guard), `crates/forge-cli/tests/check.rs::check_examples` (check targets whose tools are installed), `crates/forge-builtins-code/tests/pack_examples.rs`, `crates/forge-builtins-data/tests/examples.rs`, `crates/forge-builtins-infra/tests/examples.rs` (the builtins' rules).
+- Every rule's examples behave as declared: `crates/forge-check/tests/pack_examples.rs` (ast-grep and grep), `crates/forge-guard/tests/examples.rs` (guard), `crates/forge-cli/tests/check.rs::check_examples` (check targets whose tools are installed), `crates/forge-extensions/tests/code_examples.rs`, `crates/forge-extensions/tests/data_examples.rs`, `crates/forge-extensions/tests/infra_examples.rs` (the builtins' rules).
 - Permission and tool-target examples: (no test: the TypeScript Forge's `forge test` matched permission strings against examples and audited tool targets on them; `forge test` has no Rust counterpart yet, and tool-target audits run only in `forge status`, §11).

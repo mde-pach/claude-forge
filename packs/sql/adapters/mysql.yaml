@@ -1,0 +1,10 @@
+# The MySQL and MariaDB clients, for the guard (§9.7): Forge runs no operation of them; the options that take a value.
+
+tool: "mysql"
+commands:
+  mysql:
+    options:
+      value: [-u, -h, -P, -D, --user, --host, --port]
+  mariadb:
+    options:
+      value: [-u, -h, -P, -D, --user, --host, --port]

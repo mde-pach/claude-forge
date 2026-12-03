@@ -1,0 +1,7 @@
+# Podman, for the guard (§9.7): Forge runs no operation of it; the options that take a value.
+
+tool: "podman"
+commands:
+  podman:
+    options:
+      value: [-H, --host, --context, --config, -l, --log-level, -f, --file, -p, --project-name, --profile, --env-file, --project-directory]

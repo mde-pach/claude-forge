@@ -357,8 +357,22 @@ fn install(
 ) -> Result<forge_check::examples::Project, String> {
     let home = forge_home::Home::from_env().map_err(|e| e.to_string())?;
     let dir = home.cache_root().join("example-projects").join(key);
-    let python = files.contains_key("pyproject.toml");
-    let link = if python { ".venv" } else { "node_modules" };
+    // the ecosystem whose manifest the example has installs it (its `install`), into its
+    // environment's directory
+    let data = forge_packs::ecosystem::builtin();
+    let (install, link) = data
+        .ecosystems
+        .iter()
+        .filter(|(_, e)| !e.install.is_empty())
+        .find_map(|(id, e)| {
+            let reads = files.keys().any(|f| {
+                data.dependencies
+                    .iter()
+                    .any(|s| s.ecosystem == id.as_str() && forge_detect::deps::reads(s, f))
+            });
+            reads.then_some((&e.install, e.environment.as_ref()?.dir.as_str()))
+        })
+        .ok_or_else(|| "no ecosystem installs the example project's dependencies".to_string())?;
     let ready = dir.join(".ready");
     if !ready.is_file() {
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
@@ -366,13 +380,8 @@ fn install(
             std::fs::write(dir.join(f), t).map_err(|e| format!("{f}: {e}"))?;
         }
         let provisioner = forge_tools::provision::Provisioner::new(home.clone());
-        let tool = if python { "uv" } else { "bun" };
+        let (tool, args) = install.split_first().expect("an install names its tool");
         let exe = provisioner.ensure(tool).map_err(|n| n.text)?;
-        let args: &[&str] = if python {
-            &["sync", "--quiet"]
-        } else {
-            &["install", "--silent"]
-        };
         let out = std::process::Command::new(&exe)
             .args(args)
             .current_dir(&dir)
@@ -381,7 +390,7 @@ fn install(
         if !out.status.success() {
             return Err(format!(
                 "{tool} {}: {}",
-                args[0],
+                args.first().map(String::as_str).unwrap_or_default(),
                 String::from_utf8_lossy(&out.stderr).trim()
             ));
         }

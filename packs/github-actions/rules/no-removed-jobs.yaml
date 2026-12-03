@@ -2,10 +2,16 @@ id: github-actions/no-removed-jobs
 description: "A job removed from a workflow that runs on push or pull_request (the whole workflow deleted included; one moved to another such workflow, or a renamed workflow, is not removed) is reported: restore it rather than switching a check off; removing a check is the user's decision: ask them."
 scope: {language: any, files: [".github/workflows/*.yml", ".github/workflows/*.yaml"]}
 enforce:
-  - target: check
-    stage: lint
-    run: forge_ci_jobs
-    when_changed: [".github/workflows/*.yml", ".github/workflows/*.yaml"]
+  - target: keys
+    files: [{file: ".github/workflows/*.yml"}, {file: ".github/workflows/*.yaml"}]
+    # a deleted workflow lost its jobs; a created one gained them (a job moved there is not removed)
+    absent: empty
+    hint: accept
+    assert:
+      - key: "jobs.*"
+        op: no-removed-entries
+        if: {key: "on", any: [push, pull_request]}
+        says: "job {entry} was removed from a workflow that runs on push or pull_request"
 examples:
   match:
     - head: {.github/workflows/ci.yml: "name: ci\non:\n  pull_request:\n  push:\n    branches: [main]\njobs:\n  lint:\n    runs-on: ubuntu-latest\n    steps:\n      - run: npm run lint\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: npm test\n"}

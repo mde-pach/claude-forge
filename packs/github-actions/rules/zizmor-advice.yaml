@@ -4,7 +4,7 @@ scope: {language: any, files: [".github/workflows/*.yml", ".github/workflows/*.y
 enforce:
   - target: check
     stage: lint
-    run: "forge_advise forge_zizmor adhoc-packages unpinned-tools superfluous-actions"
+    run: "forge_advise forge_do zizmor lint adhoc-packages unpinned-tools superfluous-actions"
     when_changed: [".github/workflows/**", ".github/actions/**", "action.yml", "action.yaml"]
 examples:
   match:

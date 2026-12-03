@@ -11,14 +11,14 @@ use std::process::{Command, Stdio};
 use std::sync::Arc;
 
 use forge_core::Note;
-use forge_packs::model::{AuditedTool, Example, Language, Rule, ToolTarget};
+use forge_packs::adapter::{AuditExample, AuditRead};
+use forge_packs::model::{Example, Rule, ToolTarget};
 use forge_render::plan::Plan;
 use forge_render::report::{AuditResult, AuditStatus, ToolProbe};
-use serde_json::Value;
 
-use crate::adapters::{Adapter, OpLookup, build_args, cmp_version, locate, picked};
+use crate::adapters::{Adapters, OpLookup, build_args, cmp_version, locate, picked};
 use crate::scope::Roles;
-use crate::tools::{self, ToolCmd, ToolResolver, check_tools, has_tool, tool_label};
+use crate::tools::{ToolCmd, ToolResolver, check_tools, has_tool, tool_label};
 
 /// The checker's answers about the machine's tools.
 pub struct CheckerProbe {
@@ -28,16 +28,6 @@ pub struct CheckerProbe {
 impl CheckerProbe {
     pub fn new(tools: Arc<dyn ToolResolver>) -> CheckerProbe {
         CheckerProbe { tools }
-    }
-}
-
-/// The adapter operation each audited tool runs on the examples (§11, §16).
-fn audit_op(tool: AuditedTool) -> &'static str {
-    match tool {
-        AuditedTool::Ruff => "lint-json-stdin",
-        AuditedTool::Biome | AuditedTool::Eslint => "lint-json",
-        AuditedTool::Tsc => "typecheck",
-        AuditedTool::Ty => "typecheck-gitlab",
     }
 }
 
@@ -58,7 +48,7 @@ fn major_minor(v: &str) -> String {
 impl ToolProbe for CheckerProbe {
     fn version(&self, repo: &Path, tool: &str) -> Option<String> {
         let name = picked(tool, repo, self.tools.as_ref());
-        let a = Adapter::load(&name)?;
+        let a = Adapters::of(repo).get(&name)?;
         locate(&a, self.tools.as_ref(), repo, repo)
             .ok()
             .map(|(_, v)| v)
@@ -89,7 +79,7 @@ impl ToolProbe for CheckerProbe {
         for st in &plan.active {
             for c in &st.checks {
                 let commands: Vec<&str> = c.target.commands().collect();
-                for t in check_tools(&commands) {
+                for t in check_tools(root, &commands) {
                     match &c.dirs {
                         Some(dirs) => {
                             for d in dirs {
@@ -107,19 +97,16 @@ impl ToolProbe for CheckerProbe {
                 }
             }
         }
-        let typed_python = plan.active.iter().any(|st| {
-            st.rule.scope.language == Language::Python
-                && st
-                    .astgrep
-                    .as_ref()
-                    .is_some_and(|a| a.target.where_.is_some())
-        });
-        if typed_python
-            && !out.iter().any(|t| t == "ty")
-            && let Some(pin) = Adapter::load("ty").and_then(|a| a.pinned)
-            && self.tools.pinned("ty", &pin).is_err()
-        {
-            out.push("ty (types engine)".into());
+        // the tools the typed rules' engines run (their adapters' `types_engine`)
+        let adapters = Adapters::of(root);
+        for engine in typed_engines(plan) {
+            if let Some(a) = adapters.types_engine(engine)
+                && !out.iter().any(|t| *t == a.tool)
+                && let Some(pin) = &a.pinned
+                && self.tools.pinned(&a.tool, pin).is_err()
+            {
+                out.push(format!("{} (types engine)", a.tool));
+            }
         }
         out
     }
@@ -151,7 +138,7 @@ impl ToolProbe for CheckerProbe {
                 continue;
             }
             let name = picked(&tool, root, self.tools.as_ref());
-            let Some(a) = Adapter::load(&name) else {
+            let Some(a) = Adapters::of(root).get(&name) else {
                 continue;
             };
             let version = match locate(&a, self.tools.as_ref(), root, root) {
@@ -198,8 +185,8 @@ impl ToolProbe for CheckerProbe {
 }
 
 /// Forge's pinned tools (adapters with a `pinned` version) the plan's checks run — by
-/// `forge_do <tool>`, `forge_pinned <tool>`, a `forge_<tool>` builtin or by name — and ty when
-/// a Python rule asks for types: what `forge apply` installs.
+/// `forge_do <tool>`, `forge_pinned <tool>`, a `forge_<tool>` builtin or by name — and the
+/// Python types engine's tool when a Python rule asks for types: what `forge apply` installs.
 pub fn pinned_tools(plan: &Plan) -> Vec<String> {
     static WORDS: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
         regex::Regex::new(
@@ -207,14 +194,16 @@ pub fn pinned_tools(plan: &Plan) -> Vec<String> {
         )
         .expect("regex")
     });
-    let pinned: Vec<String> = Adapter::all()
+    let adapters = Adapters::of(&plan.base);
+    let pinned: Vec<String> = adapters
+        .all()
         .unwrap_or_default()
         .into_iter()
         .filter(|a| {
             // a fallback runs where the project does not configure the tool, or does not install it
             a.pinned.is_some() || a.fallback.is_some()
         })
-        .map(|a| a.tool)
+        .map(|a| a.tool.clone())
         .collect();
     let mut out: Vec<String> = Vec::new();
     let mut add = |t: &str| {
@@ -234,13 +223,14 @@ pub fn pinned_tools(plan: &Plan) -> Vec<String> {
                 }
             }
         }
-        if st.rule.scope.language == Language::Python
-            && st
-                .astgrep
-                .as_ref()
-                .is_some_and(|a| a.target.where_.is_some())
+        if st
+            .astgrep
+            .as_ref()
+            .is_some_and(|a| a.target.where_.is_some())
+            && let Some(e) = forge_packs::language::engine(st.rule.scope.language.as_str())
+                .and_then(|e| adapters.types_engine(e))
         {
-            add("ty");
+            add(&e.tool);
         }
     }
     out
@@ -283,21 +273,28 @@ fn tool_examples(rule: &Rule, matching: bool) -> Vec<ToolExample> {
         .collect()
 }
 
-fn ext_of(lang: Language) -> &'static str {
-    match lang {
-        Language::Python => ".py",
-        Language::Typescript => ".ts",
-        Language::Tsx => ".tsx",
-        Language::Yaml => ".yaml",
-        Language::Any => ".txt",
+/// The types engine slots of the active rules with a `where` (the language table's `types`).
+fn typed_engines(plan: &Plan) -> Vec<&'static str> {
+    let mut out = Vec::new();
+    for st in &plan.active {
+        if st
+            .astgrep
+            .as_ref()
+            .is_some_and(|a| a.target.where_.is_some())
+            && let Some(e) = forge_packs::language::engine(st.rule.scope.language.as_str())
+            && !out.contains(&e)
+        {
+            out.push(e);
+        }
     }
+    out
 }
 
 /// A concrete relative path inside the rule's scope for an example file (`examplePath`).
 pub fn example_path(rule: &Rule, stem: &str) -> String {
     let files = rule.scope.files.clone().unwrap_or_default();
     let globs = Roles::defaults().expand(&files);
-    let ext = ext_of(rule.scope.language);
+    let ext = forge_packs::language::example_ext(rule.scope.language.as_str());
     let Some(glob) = globs.iter().find(|g| !g.starts_with('!')) else {
         return format!("{stem}{ext}");
     };
@@ -305,7 +302,7 @@ pub fn example_path(rule: &Rule, stem: &str) -> String {
     let mut p = re(r"\{([^,}]*)[^}]*\}")
         .replace_all(glob, "$1")
         .into_owned();
-    p = re(r"\.\*$").replace(&p, ext).into_owned();
+    p = re(r"\.\*$").replace(&p, ext.as_str()).into_owned();
     p = re(r"(^|/)\*\*/").replace_all(&p, "$1").into_owned();
     p = p.replace("**", stem).replace('*', stem).replace('?', "x");
     p = re(r"\[(!?)(.)[^\]]*\]")
@@ -322,7 +319,7 @@ pub fn example_path(rule: &Rule, stem: &str) -> String {
     }
     let base = p.rsplit('/').next().unwrap_or(&p);
     if !re(r"\.[A-Za-z0-9]+$").is_match(base) {
-        p.push_str(ext);
+        p.push_str(&ext);
     }
     p
 }
@@ -432,101 +429,89 @@ enum Verdict {
     Absent,
 }
 
-fn parse_json(text: &str) -> Result<Value, String> {
-    let start = text
-        .find(['[', '{'])
-        .ok_or_else(|| "no JSON in the output".to_string())?;
-    serde_json::from_str(&text[start..]).map_err(|e| e.to_string())
-}
-
-fn judge(expects: &str, diags: &[(String, String)]) -> Verdict {
-    let mine: Vec<&(String, String)> = diags.iter().filter(|(id, _)| id == expects).collect();
+fn judge(expects: &str, diags: &[(String, bool)]) -> Verdict {
+    let mine: Vec<&(String, bool)> = diags.iter().filter(|(id, _)| id == expects).collect();
     if mine.is_empty() {
         Verdict::Absent
-    } else if mine.iter().any(|(_, s)| s == "error") {
+    } else if mine.iter().any(|(_, error)| *error) {
         Verdict::Fails
     } else {
         Verdict::Warning
     }
 }
 
-/// Whether the run reported `expects`, and at which level.
-fn verdict(tool: AuditedTool, expects: &str, r: &ToolRun) -> Result<Verdict, String> {
-    let s = |v: &Value, k: &str| v.get(k).and_then(Value::as_str).unwrap_or("").to_string();
-    match tool {
-        AuditedTool::Tsc => {
-            let re = regex::Regex::new(&format!(r"\berror {}\b", regex::escape(expects)))
-                .map_err(|e| e.to_string())?;
-            Ok(if re.is_match(&format!("{}{}", r.stdout, r.stderr)) {
-                Verdict::Fails
+/// Why an audit's output was not judged: a skip of the report's (said), or output that is not
+/// the report.
+#[derive(Debug, PartialEq, Eq)]
+enum Unread {
+    Said(String),
+    Unreadable,
+}
+
+/// Whether the run reported `expects`, and at which level, read as the adapter's `report`
+/// says (§11.2): each diagnostic a `code`, an error or (under its `severity`) a warning.
+fn verdict(report: &AuditRead, name: &str, expects: &str, r: &ToolRun) -> Result<Verdict, Unread> {
+    use forge_packs::reader::ReaderFormat;
+    let mut items: Vec<std::collections::BTreeMap<String, String>> = Vec::new();
+    if report.format == ReaderFormat::Json {
+        let Some(spec) = &report.json else {
+            return Err(Unread::Unreadable);
+        };
+        let doc =
+            crate::jsonread::document(&r.stdout, &spec.items).map_err(|_| Unread::Unreadable)?;
+        let patterns: Vec<(regex::Regex, &forge_packs::reader::LinePattern)> = report
+            .read
+            .iter()
+            .filter_map(|p| regex::Regex::new(&p.pattern).ok().map(|re| (re, p)))
+            .collect();
+        for item in crate::jsonread::items(&doc, spec, &|t| t.to_string(), &|_, _| None) {
+            let fields = if patterns.is_empty() {
+                item.fields
             } else {
-                Verdict::Absent
-            })
+                match crate::jsonread::matched(&patterns, item.fields) {
+                    Some((f, _)) => f,
+                    None => continue,
+                }
+            };
+            items.push(fields);
         }
-        AuditedTool::Ruff => {
-            let v = parse_json(&r.stdout)?;
-            let any = v
-                .as_array()
-                .ok_or("not a list")?
-                .iter()
-                .any(|d| d.get("code").and_then(Value::as_str) == Some(expects));
-            Ok(if any { Verdict::Fails } else { Verdict::Absent })
-        }
-        AuditedTool::Eslint => {
-            let v = parse_json(&r.stdout)?;
-            let mut diags = Vec::new();
-            for f in v.as_array().ok_or("not a list")? {
-                for m in f
-                    .get("messages")
-                    .and_then(Value::as_array)
-                    .into_iter()
-                    .flatten()
-                {
-                    if m.get("fatal").and_then(Value::as_bool) == Some(true) {
-                        return Err(format!(
-                            "eslint could not parse the example: {}",
-                            s(m, "message")
-                        ));
+    } else {
+        for l in format!("{}{}", r.stdout, r.stderr).lines() {
+            for p in &report.read {
+                let Ok(re) = regex::Regex::new(&p.pattern) else {
+                    continue;
+                };
+                for c in re.captures_iter(l) {
+                    let mut f = std::collections::BTreeMap::new();
+                    for n in re.capture_names().flatten() {
+                        if let Some(m) = c.name(n) {
+                            f.insert(n.to_string(), m.as_str().to_string());
+                        }
                     }
-                    let sev = match m.get("severity").and_then(Value::as_i64) {
-                        Some(2) => "error",
-                        Some(1) => "warning",
-                        _ => "",
-                    };
-                    diags.push((s(m, "ruleId"), sev.to_string()));
+                    items.push(f);
                 }
             }
-            Ok(judge(expects, &diags))
-        }
-        AuditedTool::Biome => {
-            let v = parse_json(&r.stdout)?;
-            let diags: Vec<(String, String)> = v
-                .get("diagnostics")
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
-                .map(|d| (s(d, "category"), s(d, "severity")))
-                .collect();
-            Ok(judge(expects, &diags))
-        }
-        AuditedTool::Ty => {
-            let v = parse_json(&r.stdout)?;
-            let diags: Vec<(String, String)> = v
-                .as_array()
-                .ok_or("not a list")?
-                .iter()
-                .map(|d| {
-                    let sev = match s(d, "severity").as_str() {
-                        "major" | "critical" | "blocker" => "error".to_string(),
-                        "minor" => "warning".to_string(),
-                        o => o.to_string(),
-                    };
-                    (s(d, "check_name"), sev)
-                })
-                .collect();
-            Ok(judge(expects, &diags))
         }
     }
+    let mut diags: Vec<(String, bool)> = Vec::new();
+    for mut f in items {
+        f.insert("tool".into(), name.to_string());
+        for sk in &report.skips {
+            let on = crate::jsonread::render(&sk.on, &f);
+            if regex::Regex::new(&sk.pattern).is_ok_and(|re| re.is_match(&on)) {
+                return Err(Unread::Said(crate::jsonread::render(&sk.says, &f)));
+            }
+        }
+        let error = match &report.severity {
+            None => true,
+            Some(sev) => match sev.of(f.get(&sev.field).map(String::as_str)) {
+                Some(e) => e,
+                None => continue,
+            },
+        };
+        diags.push((f.get("code").cloned().unwrap_or_default(), error));
+    }
+    Ok(judge(expects, &diags))
 }
 
 fn first_line(s: &str) -> String {
@@ -539,11 +524,11 @@ fn first_line(s: &str) -> String {
 }
 
 /// A fixture of several files, written under a directory of its own inside the rule's scope
-/// (their paths kept, so they can import each other) and run together. Ruff reads one file on
-/// stdin and tsc one file per config, so only Biome and ESLint run such an example.
+/// (their paths kept, so they can import each other) and run together: only a tool whose audit
+/// takes `files` runs such an example (one on stdin, or one file per config, cannot).
 #[allow(clippy::too_many_arguments)]
 fn run_many(
-    tool: AuditedTool,
+    example: &AuditExample,
     cmd: &ToolCmd,
     words: &str,
     extra: &[String],
@@ -552,7 +537,7 @@ fn run_many(
     files: &[(String, String)],
     n: usize,
 ) -> Option<ToolRun> {
-    if matches!(tool, AuditedTool::Ruff | AuditedTool::Tsc | AuditedTool::Ty) {
+    if *example != AuditExample::Files {
         return None;
     }
     let stem = stem_of(n);
@@ -573,10 +558,10 @@ fn run_many(
     run(cmd, &args, dir, None)
 }
 
-/// Runs the tool on one example.
+/// Runs the tool on one example, handed to it as its audit's `example` says.
 #[allow(clippy::too_many_arguments)]
 fn run_example(
-    tool: AuditedTool,
+    example: &AuditExample,
     cmd: &ToolCmd,
     words: &str,
     extra: &[String],
@@ -585,22 +570,16 @@ fn run_example(
     code: &str,
     n: usize,
 ) -> Option<ToolRun> {
-    match tool {
-        AuditedTool::Ruff => {
+    match example {
+        AuditExample::Stdin => {
             let mut args = build_args(words, &[rel.to_string()]);
             args.extend(extra.iter().cloned());
             run(cmd, &args, dir, Some(code))
         }
-        AuditedTool::Tsc => {
-            let cfg = format!("tsconfig.{}.json", stem_of(n));
-            let tsconfig = serde_json::json!({
-                "extends": "./tsconfig.json",
-                "compilerOptions": {"noEmit": true, "incremental": false, "composite": false},
-                "include": [],
-                "files": [rel],
-            })
-            .to_string();
-            let _files = TempFiles::write(dir, &[(rel, code), (&cfg, &tsconfig)])?;
+        AuditExample::Config(c) => {
+            let cfg = c.file.replace("{stem}", &stem_of(n));
+            let text = c.text.replace("{file}", rel);
+            let _files = TempFiles::write(dir, &[(rel, code), (&cfg, &text)])?;
             run(
                 cmd,
                 &build_args(words, std::slice::from_ref(&cfg)),
@@ -608,7 +587,7 @@ fn run_example(
                 None,
             )
         }
-        _ => {
+        AuditExample::File | AuditExample::Files => {
             let _files = TempFiles::write(dir, &[(rel, code)])?;
             let mut args = build_args(words, &[rel.to_string()]);
             args.extend(extra.iter().cloned());
@@ -626,8 +605,7 @@ pub fn audit_target(
     t: &ToolTarget,
     dir: &str,
 ) -> AuditResult {
-    let tool = t.tool;
-    let name = tool.as_str();
+    let name = t.tool.as_str();
     let cwd = if dir.is_empty() {
         repo.to_path_buf()
     } else {
@@ -643,7 +621,10 @@ pub fn audit_target(
             detail,
             snippet,
         };
-    let Some(a) = Adapter::load(name) else {
+    let Some((a, audit)) = Adapters::of(repo)
+        .get(name)
+        .and_then(|a| a.audit.clone().map(|au| (a, au)))
+    else {
         return result(
             AuditStatus::Unavailable,
             Some(format!("Forge has no adapter for {name}")),
@@ -653,26 +634,37 @@ pub fn audit_target(
     let (cmd, version) = match locate(&a, tools, repo, &cwd) {
         Ok(x) => x,
         Err(why) => {
-            let detail = if tool == AuditedTool::Ty {
-                format!("{why} (Forge runs its pinned ty)")
+            let detail = if a.pinned.is_some() {
+                format!("{why} (Forge runs its pinned {name})")
             } else if crate::adapters::fallback_pin(&a, &cwd, repo).is_some() {
                 format!(
                     "{why} (Forge runs its pinned {name} where the project does not configure it)"
                 )
             } else if why.ends_with("is not installed") {
-                let py = if tools::PYTHON_TOOLS.contains(&name) {
-                    " or the project's Python environment"
-                } else {
-                    ""
-                };
-                format!("{name} is configured but not installed (node_modules/.bin, .venv/bin{py})")
+                // where the project installs tools: its environments' executables
+                let data = crate::environment::data();
+                let dirs: Vec<String> = data
+                    .environments()
+                    .iter()
+                    .map(|(_, e)| e.bin_dir())
+                    .collect();
+                let own = a
+                    .environment
+                    .as_ref()
+                    .and_then(|eco| data.environment(eco.as_str()))
+                    .map(|e| format!(" or the project's {} environment", e.label))
+                    .unwrap_or_default();
+                format!(
+                    "{name} is configured but not installed ({}{own})",
+                    dirs.join(", ")
+                )
             } else {
                 why
             };
             return result(AuditStatus::Skipped, Some(detail), None);
         }
     };
-    let op = audit_op(tool);
+    let op = audit.op.as_str();
     let words = match a.lookup(&version, op) {
         OpLookup::Args(w) => w,
         OpLookup::NotCovered { first } => {
@@ -708,23 +700,27 @@ pub fn audit_target(
             None,
         );
     }
-    // ty: where the project leaves it to its defaults, Forge's checks run its pinned ty with the
-    // active rules' levels, so the audit does too; where the project configures it, its config
-    // decides, and the snippet is written for the file it uses
+    // where the project leaves the tool to its defaults, Forge's checks run it with the active
+    // rules' settings (its adapter's `own_config`), so the audit does too, with this target's;
+    // where the project configures it, its config decides, and the snippet is written for the
+    // file it uses
     let mut extra = Vec::new();
     let mut snippet = t.snippet.clone();
-    if tool == AuditedTool::Ruff && !forge_detect::place::ruff_config(&cwd, repo) {
-        extra =
-            crate::ruff_config::config_args(crate::ruff_config::overrides([t.snippet.as_str()]));
-    }
-    if tool == AuditedTool::Ty {
-        match forge_detect::place::ty_config(&cwd, repo) {
-            None => extra = crate::adapters::error_args([t.expects.as_str()]),
-            Some(forge_detect::place::TyConfig::TyToml) => {
-                snippet = snippet.replace("[tool.ty.", "[")
-            }
-            Some(forge_detect::place::TyConfig::Pyproject) => {}
+    let found = a
+        .config
+        .as_ref()
+        .and_then(|c| forge_detect::place::tool_config(c, &cwd, repo));
+    match (&found, &a.config, &a.own_config) {
+        (None, Some(_), Some(oc)) => {
+            let lines = crate::adapters::own_config_lines(&a, [t]);
+            extra = crate::adapters::own_config_pairs(oc, lines.iter().map(String::as_str));
         }
+        (Some(forge_detect::place::ConfigFound::File(_)), Some(c), _) if c.unprefixed => {
+            if let Some(table) = c.places.iter().find_map(|p| p.table.as_ref()) {
+                snippet = snippet.replace(&format!("[{table}."), "[");
+            }
+        }
+        _ => {}
     }
     let matching = tool_examples(rule, true);
     let not_matching = tool_examples(rule, false);
@@ -755,7 +751,7 @@ pub fn audit_target(
                 };
                 (
                     shown,
-                    run_example(tool, &cmd, &words, &extra, &cwd, &rel, code, n),
+                    run_example(&audit.example, &cmd, &words, &extra, &cwd, &rel, code, n),
                 )
             }
             ToolExample::Many(files) => {
@@ -767,7 +763,7 @@ pub fn audit_target(
                     .join(", ");
                 (
                     shown,
-                    run_many(tool, &cmd, &words, &extra, &cwd, rule, files, n),
+                    run_many(&audit.example, &cmd, &words, &extra, &cwd, rule, files, n),
                 )
             }
         };
@@ -778,10 +774,10 @@ pub fn audit_target(
                 None,
             );
         };
-        let v = match verdict(tool, &t.expects, &r) {
+        let v = match verdict(&audit.report, name, &t.expects, &r) {
             Ok(v) => v,
             Err(e) => {
-                let said = if e.starts_with("eslint could not parse") {
+                let said = if let Unread::Said(e) = e {
                     Some(e)
                 } else {
                     format!("{}{}", r.stdout, r.stderr)
@@ -886,15 +882,76 @@ mod tests {
             stdout: r#"[{"code": "S307"}]"#.into(),
             stderr: String::new(),
         };
-        assert_eq!(verdict(AuditedTool::Ruff, "S307", &r), Ok(Verdict::Fails));
-        assert_eq!(verdict(AuditedTool::Ruff, "S101", &r), Ok(Verdict::Absent));
+        let report = |tool: &str| {
+            forge_packs::adapter::Adapter::builtin(tool)
+                .and_then(|a| a.audit.clone())
+                .expect("an audit")
+                .report
+        };
+        assert_eq!(
+            verdict(&report("ruff"), "ruff", "S307", &r),
+            Ok(Verdict::Fails)
+        );
+        assert_eq!(
+            verdict(&report("ruff"), "ruff", "S101", &r),
+            Ok(Verdict::Absent)
+        );
         let r = ToolRun {
             stdout: r#"{"diagnostics": [{"category": "lint/x", "severity": "warning"}]}"#.into(),
             stderr: String::new(),
         };
         assert_eq!(
-            verdict(AuditedTool::Biome, "lint/x", &r),
+            verdict(&report("biome"), "biome", "lint/x", &r),
             Ok(Verdict::Warning)
+        );
+        let r = ToolRun {
+            stdout: r#"[{"messages": [{"ruleId": "no-x", "severity": 2}, {"ruleId": "no-y", "severity": 1}]}]"#.into(),
+            stderr: String::new(),
+        };
+        let eslint = report("eslint");
+        assert_eq!(verdict(&eslint, "eslint", "no-x", &r), Ok(Verdict::Fails));
+        assert_eq!(verdict(&eslint, "eslint", "no-y", &r), Ok(Verdict::Warning));
+        let r = ToolRun {
+            stdout: r#"[{"messages": [{"ruleId": null, "fatal": true, "severity": 2, "message": "Parsing error: x"}]}]"#.into(),
+            stderr: String::new(),
+        };
+        assert_eq!(
+            verdict(&eslint, "eslint", "no-x", &r),
+            Err(Unread::Said(
+                "eslint could not parse the example: Parsing error: x".into()
+            ))
+        );
+        let r = ToolRun {
+            stdout: r#"[{"check_name": "invalid-argument-type", "severity": "major"}, {"check_name": "possibly-unresolved-reference", "severity": "minor"}]"#.into(),
+            stderr: String::new(),
+        };
+        let ty = report("ty");
+        assert_eq!(
+            verdict(&ty, "ty", "invalid-argument-type", &r),
+            Ok(Verdict::Fails)
+        );
+        assert_eq!(
+            verdict(&ty, "ty", "possibly-unresolved-reference", &r),
+            Ok(Verdict::Warning)
+        );
+        let r = ToolRun {
+            stdout: "a.ts(1,7): error TS7006: Parameter 'x' implicitly has an 'any' type.\n".into(),
+            stderr: String::new(),
+        };
+        let tsc = report("tsc");
+        assert_eq!(verdict(&tsc, "tsc", "TS7006", &r), Ok(Verdict::Fails));
+        assert_eq!(verdict(&tsc, "tsc", "TS7030", &r), Ok(Verdict::Absent));
+        assert_eq!(
+            verdict(
+                &report("ruff"),
+                "ruff",
+                "S101",
+                &ToolRun {
+                    stdout: "error: x".into(),
+                    stderr: String::new()
+                }
+            ),
+            Err(Unread::Unreadable)
         );
     }
 }

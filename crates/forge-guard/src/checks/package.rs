@@ -1,282 +1,148 @@
-//! `package-add` and `python-pm`: commands that install packages.
+//! `package-add` and `package-manager`: commands that install packages, read with their
+//! grammars (§9.7).
 //!
-//! An install is read from a command position: `npm|pnpm|yarn|bun install|i|add`, `yarn|pnpm
-//! global add`, `pip|pip3|pipX.Y install`, `python -m pip install`, `uv pip install`,
-//! `uv|poetry|pdm add`, `pipenv install`, `pipx install`, `uv tool install` (through wrappers
-//! and runners: `sudo pip install`, `uv run pip install`). Its packages are its positionals
-//! that are not local paths (`.`, `./pkg`, `/x`, `~/x`, `file:`, `link:`); requirement and
-//! constraint files (`-r`, `-c`) and editable installs (`-e`) name no package. `--dry-run`
-//! installs nothing. Read-only subcommands (`pip show|list|freeze|download|index|inspect`,
-//! `npm ls|view|outdated`, `uv pip list|tree|show|freeze`, `uv tree`…) are not installs.
+//! An install is a command or subcommand that `does: install | add | sync | tool-install`
+//! (`pip install`, `uv add`, `npm ci`, `pipx install`), at a command position (through wrappers
+//! and runners: `sudo pip install`, `uv run pip install`, `python -m pip install`). Its packages
+//! are its positionals that are not local paths (`.`, `./pkg`, `/x`, `~/x`, `file:`, `link:`) and
+//! its `with` options' values; its `requirements` options name files, an `editable` option a
+//! local package, a `dry_run` option installs nothing. It is aimed at another environment than
+//! the project's with an `elsewhere` option (before or after its subcommand) or subcommand, an
+//! `interpreter` option naming a path outside the repository, a command of an `environment` (or
+//! its runner) run by a path outside the repository (`/tmp/venv/bin/pip`), `VIRTUAL_ENV=` outside
+//! the repository, or when it runs from outside the repository.
 //!
 //! - `package-add` flags an install that names a package.
-//! - `python-pm` holds what goes into the project's environment to the project's way of declaring
-//!   dependencies (`python.pm`). Where a manager owns the packages (`uv`, `poetry`, `pdm`,
-//!   `pipenv`), it refuses every other way in, and names the manager's command for it: pip
-//!   (`pip install`, `python -m pip install`, `uv pip install`, a package, a requirements file
-//!   or the project itself), another manager's `add` or `install` (`uv add` in a Poetry project,
-//!   `poetry install` in a uv one), `conda|mamba|micromamba install`, and a hand-made virtualenv
-//!   (`python -m venv`, `virtualenv`). Where a `pyproject.toml` declares the project and no
-//!   manager has left its mark (`pyproject`), or nothing declares dependencies yet (`scripts`),
-//!   a pip install that names a package is refused (the package is declared first); the
-//!   project's own installs pass (`pip install -e .`, `pip install -r requirements-dev.txt`).
-//!   An install aimed at another environment is not the project's and passes: `--target`,
-//!   `--prefix`, `--root`, `--system`, `--python <path>` / `-p <path>` outside the repository,
-//!   a pip or python run by a path outside the repository (`/tmp/venv/bin/pip install x`),
-//!   `VIRTUAL_ENV=` outside the repository, a virtualenv made outside it, or a command run from
-//!   outside the repository. (`package-add` still asks about those.)
-//! - `js-pm` flags an install with a JavaScript package manager that is not the project's
-//!   (`js.pm`): `npm install|i|ci|add`, `pnpm add|install|i|update|up|remove|rm`, `yarn` alone (or
-//!   with `--immutable` / `--frozen-lockfile`) and `yarn add|install|up|upgrade|remove`, `bun
-//!   install|i|add|a`. Global installs, and commands run from outside the repository, pass.
+//! - `package-manager` holds what goes into the project's packages to the way the target's fact
+//!   (`python.pm`, `js.pm`) names. Where it names a command's `manager`, the commands `managed_by`
+//!   that fact other than the manager's own `add`, `sync` and `change` are refused: an `install`
+//!   naming something (a package, a requirements file, a local path), another manager's `add`,
+//!   `sync` or `change`, and an environment made in the repository (`venv`). The detail is the
+//!   manager's `detail`, else its `add` or `sync` for what the command would have done. Where the
+//!   fact's value is `declared` (dependencies declared in files, no manager), an `install` naming a
+//!   package is refused, its detail the declaration's. Installs aimed elsewhere pass (`package-add`
+//!   still asks about those).
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use forge_packs::cli::{Cli, Declared, Does, Manager};
 
 use crate::args::Args;
-use crate::ctx::{GuardCtx, JsPm, PythonPm};
-use crate::parse::{Dir, Parsed, SimpleCommand, basename, normalize};
-use crate::runners::{UV_VALUE, is_python, pm_option};
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Tool {
-    Node,
-    /// pip, pip3, python -m pip.
-    Pip,
-    UvPip,
-    /// uv add, poetry add, pdm add, pipenv install.
-    ProjectAdd,
-    /// pipx install, uv tool install.
-    ToolInstall,
-}
+use crate::ctx::GuardCtx;
+use crate::grammar::Call;
+use crate::parse::{Dir, Parsed, SimpleCommand, normalize};
 
 #[derive(Debug, Clone)]
 pub struct Install<'a> {
-    pub tool: Tool,
-    /// `pip install`, `uv add`…: what the command is.
-    pub what: String,
+    pub call: Call,
+    pub does: Does,
     pub packages: Vec<&'a str>,
     pub requirements: Vec<&'a str>,
-    /// `-e`, or a local path.
+    /// An `editable` option, or a local path.
     pub local: bool,
     pub dry_run: bool,
     /// Aimed at an environment that is not the project's.
     pub elsewhere: bool,
 }
 
-const PIP_VALUE: &[&str] = &[
-    "-r",
-    "--requirement",
-    "-c",
-    "--constraint",
-    "-e",
-    "--editable",
-    "-i",
-    "--index-url",
-    "--extra-index-url",
-    "-f",
-    "--find-links",
-    "-t",
-    "--target",
-    "--prefix",
-    "--root",
-    "--python",
-    "-p",
-    "--src",
-    "--upgrade-strategy",
-    "--platform",
-    "--python-version",
-    "--implementation",
-    "--abi",
-    "--only-binary",
-    "--no-binary",
-    "--progress-bar",
-    "--log",
-    "--cache-dir",
-    "--trusted-host",
-    "--proxy",
-    "--retries",
-    "--timeout",
-    "--exists-action",
-    "--cert",
-    "--client-cert",
-    "--global-option",
-    "--config-settings",
-    "-C",
-    "--report",
-    "--index-strategy",
-    "--keyring-provider",
-    "--resolution",
-    "--prerelease",
-    "--exclude-newer",
-    "--link-mode",
-    "--override",
-    "--overrides",
-    "--constraints",
-    "--build-constraints",
-    "--extra",
-    "--group",
-    "--default-index",
-    "--index",
-    "--python-platform",
-    "--torch-backend",
-    "--directory",
-    "--project",
-];
-
-const NODE_INSTALL_VALUE: &[&str] = &[
-    "-w",
-    "--workspace",
-    "--prefix",
-    "--registry",
-    "--save-prefix",
-    "--tag",
-    "--omit",
-    "--include",
-    "--min-release-age",
-    "--cache",
-    "-F",
-    "--filter",
-    "-C",
-    "--dir",
-    "--cwd",
-    "--reporter",
-    "--network-concurrency",
-    "--allow-scripts",
-    "--install-strategy",
-];
-
-const ADD_VALUE: &[&str] = &[
-    "--group",
-    "-G",
-    "--optional",
-    "--extra",
-    "--package",
-    "--index",
-    "--rev",
-    "--tag",
-    "--branch",
-    "--source",
-    "--python",
-    "-p",
-    "--directory",
-    "--project",
-    "-r",
-    "--requirements",
-    "--constraints",
-    "-c",
-    "--marker",
-    "-m",
-    "--bounds",
-    "--categories",
-    "--suffix",
-    "--pip-args",
-    "--index-url",
-];
-
-fn is_pip(b: &str) -> bool {
-    b.strip_prefix("pip")
-        .is_some_and(|r| r.chars().all(|c| c.is_ascii_digit() || c == '.'))
+/// A path, or an argument with one of the command's `local` prefixes (§9.7).
+fn is_local(a: &str, prefixes: &[String]) -> bool {
+    a.starts_with(['.', '/', '~']) || prefixes.iter().any(|p| a.starts_with(p.as_str()))
 }
 
-fn is_local(a: &str) -> bool {
-    a.starts_with(['.', '/', '~']) || a.starts_with("file:") || a.starts_with("link:")
+/// The command at position `p`, read with its grammar.
+fn call_at(parsed: &Parsed, cmd: &SimpleCommand, p: usize, ctx: &GuardCtx) -> Option<Call> {
+    Call::at(
+        &parsed.grammar,
+        &cmd.words,
+        p,
+        &cmd.dir,
+        ctx.home.as_deref(),
+    )
 }
 
-/// The install at command position `p`, if there is one.
-pub fn install_at<'a>(cmd: &'a SimpleCommand, p: usize, ctx: &GuardCtx) -> Option<Install<'a>> {
-    let w = &cmd.words;
-    let t = |i: usize| w.get(i).map(|x| x.text.as_str()).unwrap_or("");
-    let b = basename(t(p));
-    let (tool, what, from, table): (Tool, String, usize, &[&str]) = if is_pip(b) {
-        (t(p + 1) == "install").then_some(())?;
-        (Tool::Pip, format!("{b} install"), p + 2, PIP_VALUE)
-    } else if is_python(b) && t(p + 1) == "-m" && is_pip(t(p + 2)) {
-        (t(p + 3) == "install").then_some(())?;
-        (Tool::Pip, format!("{b} -m pip install"), p + 4, PIP_VALUE)
-    } else if b == "uv" && t(p + 1) == "pip" {
-        (t(p + 2) == "install").then_some(())?;
-        (Tool::UvPip, "uv pip install".into(), p + 3, PIP_VALUE)
-    } else if b == "uv" && t(p + 1) == "tool" && t(p + 2) == "install" {
-        (Tool::ToolInstall, "uv tool install".into(), p + 3, UV_VALUE)
-    } else if matches!(b, "uv" | "poetry" | "pdm") && t(p + 1) == "add" {
-        (Tool::ProjectAdd, format!("{b} add"), p + 2, ADD_VALUE)
-    } else if b == "pipenv" && t(p + 1) == "install" {
-        (Tool::ProjectAdd, "pipenv install".into(), p + 2, ADD_VALUE)
-    } else if b == "pipx" && t(p + 1) == "install" {
-        (Tool::ToolInstall, "pipx install".into(), p + 2, ADD_VALUE)
-    } else if matches!(b, "npm" | "pnpm" | "yarn" | "bun") {
-        let mut j = p + 1;
-        while t(j).starts_with('-') && t(j).len() > 1 {
-            j += if pm_option(b, t(j)) > 0 { 2 } else { 1 };
-        }
-        let mut sub = t(j);
-        if matches!(b, "yarn" | "pnpm") && sub == "global" {
-            j += 1;
-            sub = t(j);
-            (sub == "add").then_some(())?;
-        }
-        let ok = match b {
-            "npm" => matches!(
-                sub,
-                "install"
-                    | "i"
-                    | "add"
-                    | "in"
-                    | "ins"
-                    | "inst"
-                    | "insta"
-                    | "instal"
-                    | "isnt"
-                    | "isnta"
-                    | "isntal"
-                    | "isntall"
-            ),
-            "bun" => matches!(sub, "install" | "i" | "add" | "a"),
-            _ => matches!(sub, "install" | "i" | "add"),
-        };
-        ok.then_some(())?;
-        (Tool::Node, format!("{b} {sub}"), j + 1, NODE_INSTALL_VALUE)
-    } else {
+/// Whether the command at `p` (or a runner before it) is an environment's, run by a path outside
+/// the repository: that environment is not the project's.
+fn other_environment(parsed: &Parsed, cmd: &SimpleCommand, p: usize, ctx: &GuardCtx) -> bool {
+    cmd.starts.iter().filter(|&&q| q <= p).any(|&q| {
+        let word = cmd.words[q].text.as_str();
+        word.contains('/')
+            && parsed
+                .grammar
+                .get(cmd.name_at(q))
+                .is_some_and(|c| c.environment)
+            && !inside(ctx, &cmd.dir, word)
+    })
+}
+
+/// The install at command position `p`, if there is one (`change` included: it rewrites the
+/// declared packages).
+pub fn install_at<'a>(
+    parsed: &Parsed,
+    cmd: &'a SimpleCommand,
+    p: usize,
+    ctx: &GuardCtx,
+) -> Option<Install<'a>> {
+    let call = call_at(parsed, cmd, p, ctx)?;
+    let does = call.does()?;
+    if !matches!(
+        does,
+        Does::Install | Does::Add | Does::Sync | Does::Change | Does::ToolInstall
+    ) {
         return None;
+    }
+    let w = &cmd.words;
+    let opts = call.options().clone();
+    let has = |list: &[String], o: &str| {
+        list.iter().any(|x| {
+            x == o
+                || (x.starts_with("--")
+                    && o.strip_prefix(x.as_str())
+                        .is_some_and(|r| r.starts_with('=')))
+        })
     };
-    let extra: Vec<String> = table.iter().map(|s| s.to_string()).collect();
-    let args = Args::read("", &w[from.min(w.len())..], &extra);
+    let args = Args::read(&w[call.at.min(w.len())..], |o| opts.takes_value(o));
     let mut inst = Install {
-        tool,
-        what,
+        does,
         packages: vec![],
         requirements: vec![],
         local: false,
-        dry_run: args.options.iter().any(|(o, _)| *o == "--dry-run"),
-        elsewhere: false,
+        dry_run: args.options.iter().any(|(o, _)| has(&opts.dry_run, o)),
+        elsewhere: call.subcommand().is_some_and(|s| s.elsewhere)
+            || call.pre.iter().any(|&i| {
+                has(&opts.elsewhere, &w[i].text) || has(&call.cli.options.elsewhere, &w[i].text)
+            }),
+        call,
     };
     for &(o, v) in &args.options {
-        match (o, v) {
-            ("-r" | "--requirement" | "--requirements", Some(v)) => inst.requirements.push(v),
-            ("-e" | "--editable", _) => inst.local = true,
-            ("--with", Some(v)) if tool == Tool::ToolInstall => inst.packages.push(v),
-            ("--target" | "-t" | "--prefix" | "--root" | "--system", _) => inst.elsewhere = true,
-            ("--python" | "-p", Some(v)) if v.contains('/') => {
-                if !inside(ctx, &cmd.dir, v) {
-                    inst.elsewhere = true;
-                }
+        if let Some(v) = v.filter(|_| has(&opts.requirements, o)) {
+            inst.requirements.push(v);
+        } else if has(&opts.editable, o) {
+            inst.local = true;
+        } else if let Some(v) = v.filter(|_| has(&opts.with, o)) {
+            inst.packages.push(v);
+        } else if has(&opts.elsewhere, o) {
+            inst.elsewhere = true;
+        } else if let Some(v) = v.filter(|v| has(&opts.interpreter, o) && v.contains('/')) {
+            if !inside(ctx, &cmd.dir, v) {
+                inst.elsewhere = true;
             }
-            _ => {}
         }
     }
+    let prefixes = inst.call.cli.local.clone();
     for a in &args.positionals {
-        if is_local(a) {
+        if is_local(a, &prefixes) {
             inst.local = true;
         } else {
             inst.packages.push(a);
         }
     }
-    // the tool itself run by a path outside the repository (a venv elsewhere)
-    let run_by = if is_python(b) || is_pip(b) { t(p) } else { "" };
-    if run_by.contains('/') && !inside(ctx, &cmd.dir, run_by) {
+    if other_environment(parsed, cmd, p, ctx) {
         inst.elsewhere = true;
     }
-    if let Some((_, v)) = cmd.assigns.iter().find(|(n, _)| n == "VIRTUAL_ENV")
+    if let Some(var) = inst.call.cli.environment_var.clone()
+        && let Some((_, v)) = cmd.assigns.iter().find(|(n, _)| *n == var)
         && !inside(ctx, &cmd.dir, v)
     {
         inst.elsewhere = true;
@@ -310,10 +176,11 @@ fn inside(ctx: &GuardCtx, dir: &Dir, path: &str) -> bool {
 }
 
 fn installs<'a>(parsed: &'a Parsed, ctx: &'a GuardCtx) -> impl Iterator<Item = Install<'a>> {
-    parsed
-        .commands
-        .iter()
-        .flat_map(move |c| c.starts.iter().filter_map(move |&p| install_at(c, p, ctx)))
+    parsed.commands.iter().flat_map(move |c| {
+        c.starts
+            .iter()
+            .filter_map(move |&p| install_at(parsed, c, p, ctx))
+    })
 }
 
 fn list(names: &[&str]) -> String {
@@ -327,40 +194,25 @@ fn list(names: &[&str]) -> String {
 /// `package-add`: the first install that adds a named package.
 pub fn package_add(parsed: &Parsed, ctx: &GuardCtx) -> Option<String> {
     installs(parsed, ctx)
-        .find(|i| !i.dry_run && !i.packages.is_empty())
+        .find(|i| i.does != Does::Change && !i.dry_run && !i.packages.is_empty())
         .map(|i| format!("it adds {}", list(&i.packages)))
 }
 
-/// A package manager's own commands, where one manages the project's packages: its name in a
-/// reason, how it adds a package, how it installs the environment, and its flag for tooling.
-fn manager(pm: PythonPm) -> Option<(&'static str, &'static str, &'static str, &'static str)> {
-    Some(match pm {
-        PythonPm::Uv => ("uv", "uv add", "uv sync", "--dev"),
-        PythonPm::Poetry => ("Poetry", "poetry add", "poetry install", "--group dev"),
-        PythonPm::Pdm => ("PDM", "pdm add", "pdm install", "-dG dev"),
-        PythonPm::Pipenv => ("Pipenv", "pipenv install", "pipenv install", "--dev"),
-        _ => return None,
-    })
-}
-
-/// The manager's command for what the install would have done: add its packages, take a
+/// The manager's command for what an install would have done: add its packages, take a
 /// requirements file, or install the project itself.
-fn manager_detail(
-    pm: PythonPm,
-    add: &str,
-    sync: &str,
-    requirements: &[&str],
-    names: &[String],
-) -> String {
-    let takes_r = matches!(pm, PythonPm::Uv | PythonPm::Pipenv);
+fn manager_detail(m: &Manager, requirements: &[&str], names: &[String]) -> String {
+    let add = m.add.as_deref().unwrap_or_default();
+    let sync = m.sync.as_deref().unwrap_or(add);
     if names.is_empty() && requirements.is_empty() {
         return format!("`{sync}` installs the project itself");
     }
-    if requirements.is_empty() || takes_r {
+    if requirements.is_empty() || m.requirements.is_some() {
         let mut c = add.to_string();
         for r in requirements {
-            c.push_str(" -r ");
-            c.push_str(r);
+            c.push_str(&format!(
+                " {} {r}",
+                m.requirements.as_deref().unwrap_or_default()
+            ));
         }
         for n in names {
             c.push(' ');
@@ -379,210 +231,136 @@ fn manager_detail(
     }
 }
 
-/// What the command at position `p` puts into a managed project's environment another way than
-/// its manager: pip, another manager's add or install, conda, or a hand-made virtualenv. The
-/// detail names the manager's command for it.
-fn bypass_at(cmd: &SimpleCommand, p: usize, ctx: &GuardCtx, pm: PythonPm) -> Option<String> {
-    let (_, add, sync, _) = manager(pm)?;
+/// What the command at position `p` puts into the project's packages another way than the
+/// manager `m` (the command `manager`) owns: the detail of the refusal.
+fn bypass_at(
+    parsed: &Parsed,
+    cmd: &SimpleCommand,
+    p: usize,
+    ctx: &GuardCtx,
+    fact: &str,
+    (manager, m): (&str, &Manager),
+) -> Option<(String, String)> {
     if let Dir::Known(d) = &cmd.dir
         && !ctx.in_repo(d)
     {
         return None;
     }
-    let w = &cmd.words;
-    let t = |i: usize| w.get(i).map(|x| x.text.as_str()).unwrap_or("");
-    let b = basename(t(p));
-    if let Some(i) = install_at(cmd, p, ctx) {
-        let other = match i.tool {
-            Tool::Pip | Tool::UvPip => {
-                !i.packages.is_empty() || !i.requirements.is_empty() || i.local
-            }
-            Tool::ProjectAdd => i.what != add,
-            Tool::Node | Tool::ToolInstall => false,
-        };
-        if !other || i.dry_run || i.elsewhere {
-            return None;
-        }
-        let names: Vec<String> = i.packages.iter().map(|p| shell_quote(p)).collect();
-        return Some(manager_detail(pm, add, sync, &i.requirements, &names));
-    }
-    // another manager installing its own environment
-    if matches!(b, "poetry" | "pdm") && t(p + 1) == "install" && !add.starts_with(b) {
-        return Some(format!("`{sync}` installs the project's environment"));
-    }
-    if matches!(b, "conda" | "mamba" | "micromamba") && t(p + 1) == "install" {
-        let mut names = Vec::new();
-        let mut j = p + 2;
-        while j < w.len() {
-            let a = t(j);
-            if matches!(
-                a,
-                "-c" | "--channel" | "-n" | "--name" | "-p" | "--prefix" | "--file"
-            ) {
-                j += 2;
-                continue;
-            }
-            if !a.starts_with('-') {
-                names.push(shell_quote(a));
-            }
-            j += 1;
-        }
-        return Some(manager_detail(pm, add, sync, &[], &names));
-    }
-    if matches!(b, "venv" | "virtualenv") {
-        let target = w[p + 1..]
-            .iter()
-            .map(|x| x.text.as_str())
-            .find(|a| !a.starts_with('-'));
-        if target.is_some_and(|d| !inside(ctx, &cmd.dir, d)) {
-            return None;
-        }
-        return Some(format!(
-            "`{sync}` creates and fills the project's environment"
-        ));
-    }
-    None
-}
-
-/// `python-pm`: the reason and the detail for packages put into the project's environment
-/// around the way the project declares them.
-pub fn python_pm(parsed: &Parsed, ctx: &GuardCtx) -> Option<(String, String)> {
-    let pm = ctx.python_pm?;
-    if let Some((name, add, sync, tooling)) = manager(pm) {
-        let detail = parsed
-            .commands
-            .iter()
-            .find_map(|c| c.starts.iter().find_map(|&p| bypass_at(c, p, ctx, pm)))?;
-        let reason = if pm == PythonPm::Uv {
-            "This project uses uv: `uv add <pkg>` (`--dev` for tooling).".to_string()
-        } else {
-            format!(
-                "This project uses {name}: `{add} <pkg>` (`{tooling}` for tooling), and `{sync}` for its environment."
-            )
-        };
-        return Some((reason, detail));
-    }
-    if !matches!(pm, PythonPm::Pyproject | PythonPm::Scripts) {
+    let call = call_at(parsed, cmd, p, ctx)?;
+    if call.cli.managed_by.as_deref() != Some(fact) {
         return None;
     }
+    let does = call.does()?;
+    if call.name == manager && matches!(does, Does::Add | Does::Sync | Does::Change) {
+        return None;
+    }
+    let reason = m.reason.replace("{other}", &call.name);
+    let detail = |computed: &dyn Fn() -> String| match &m.detail {
+        Some(d) => d
+            .replace("{command}", &call.typed)
+            .replace("{other}", &call.name),
+        None => computed(),
+    };
+    let sync = m.sync.as_deref().or(m.add.as_deref()).unwrap_or_default();
+    match does {
+        Does::Install | Does::Add | Does::Sync | Does::Change => {
+            let i = install_at(parsed, cmd, p, ctx)?;
+            let named = !i.packages.is_empty() || !i.requirements.is_empty() || i.local;
+            if i.dry_run || i.elsewhere || (does == Does::Install && !named) {
+                return None;
+            }
+            let names: Vec<String> = i.packages.iter().map(|p| shell_quote(p)).collect();
+            Some((
+                reason,
+                detail(&|| match does {
+                    Does::Sync => format!("`{sync}` installs the project's environment"),
+                    _ => manager_detail(m, &i.requirements, &names),
+                }),
+            ))
+        }
+        Does::Venv => {
+            let target = cmd.words[call.at.min(cmd.words.len())..]
+                .iter()
+                .map(|x| x.text.as_str())
+                .find(|a| !a.starts_with('-'));
+            if target.is_some_and(|d| !inside(ctx, &cmd.dir, d)) {
+                return None;
+            }
+            Some((
+                reason,
+                detail(&|| format!("`{sync}` creates and fills the project's environment")),
+            ))
+        }
+        _ => None,
+    }
+}
+
+/// The detail of a declaration's refusal, from its template.
+fn declared_detail(d: &Declared, packages: &[&str]) -> String {
+    let quoted = |f: &dyn Fn(&str) -> String| -> String {
+        let all: Vec<String> = packages.iter().map(|p| format!("`{}`", f(p))).collect();
+        list(&all.iter().map(String::as_str).collect::<Vec<_>>())
+    };
+    let pin = d.pin.as_deref().unwrap_or_default();
+    let spec = d.spec.as_deref().and_then(|s| regex::Regex::new(s).ok());
+    let pinned = quoted(&|p| {
+        if p.contains(pin) {
+            p.to_string()
+        } else {
+            // the requirement before its version constraint, extras kept
+            let name = spec
+                .as_ref()
+                .and_then(|re| re.find(p))
+                .map_or(p, |m| &p[..m.start()]);
+            format!("{}{pin}<version>", name.trim())
+        }
+    });
+    let names: Vec<String> = packages.iter().map(|p| shell_quote(p)).collect();
+    d.detail
+        .replace("{packages}", &quoted(&|p| p.to_string()))
+        .replace("{pinned}", &pinned)
+        .replace("{names}", &names.join(" "))
+}
+
+/// `package-manager`: the reason and the detail for packages put into the project's packages
+/// around the way its `fact` names.
+pub fn package_manager(parsed: &Parsed, ctx: &GuardCtx, fact: &str) -> Option<(String, String)> {
+    let value = ctx.facts.get(fact)?;
+    let candidates: Vec<(String, Arc<Cli>)> = parsed.grammar.managing(fact);
+    let names = |n: &str, values: &[String]| {
+        if values.is_empty() {
+            n == value
+        } else {
+            values.iter().any(|v| v == value)
+        }
+    };
+    let manager = candidates.iter().find_map(|(n, c)| {
+        c.manager
+            .as_ref()
+            .filter(|m| m.fact == fact && names(n, &m.values))
+            .map(|m| (n.as_str(), m))
+    });
+    if let Some(m) = manager {
+        return parsed.commands.iter().find_map(|c| {
+            c.starts
+                .iter()
+                .find_map(|&p| bypass_at(parsed, c, p, ctx, fact, m))
+        });
+    }
+    let declared = candidates
+        .iter()
+        .flat_map(|(_, c)| c.declared.iter())
+        .find(|d| d.fact == fact && d.values.iter().any(|v| v == value))?;
     let i = installs(parsed, ctx).find(|i| {
-        matches!(i.tool, Tool::Pip | Tool::UvPip)
+        i.does == Does::Install
+            && i.call.cli.managed_by.as_deref() == Some(fact)
             && !i.dry_run
             && !i.elsewhere
             && !i.packages.is_empty()
     })?;
-    let names: Vec<String> = i.packages.iter().map(|p| shell_quote(p)).collect();
-    let quoted = |f: &dyn Fn(&str) -> String| -> String {
-        let all: Vec<String> = i.packages.iter().map(|p| format!("`{}`", f(p))).collect();
-        list(&all.iter().map(String::as_str).collect::<Vec<_>>())
-    };
-    Some(match pm {
-        PythonPm::Pyproject => (
-            "This project declares its dependencies in pyproject.toml: add the package to `[project] dependencies` there (tooling: `[dependency-groups]`), then install the project.".into(),
-            format!(
-                "add {} to [project] dependencies in pyproject.toml",
-                quoted(&|p| p.to_string())
-            ),
-        ),
-        _ => (
-            "This project declares no dependencies yet; declare the package first: add `<pkg>==<version>` to requirements.txt, then `pip install -r requirements.txt`; or create the project with `uv init --bare`, then `uv add <pkg>`.".into(),
-            format!(
-                "add {} to requirements.txt, then `pip install -r requirements.txt`; or `uv init --bare && uv add {}`",
-                quoted(&|p| if p.contains("==") {
-                    p.to_string()
-                } else {
-                    let name = p.split(['<', '>', '=', '!', '~', ';']).next().unwrap_or(p);
-                    format!("{}==<version>", name.trim())
-                }),
-                names.join(" ")
-            ),
-        ),
-    })
-}
-
-/// `js-pm`: the reason and the detail for an install with another JavaScript package manager.
-pub fn js_pm(parsed: &Parsed, ctx: &GuardCtx) -> Option<(String, String)> {
-    let pm = match ctx.js_pm? {
-        JsPm::Npm => "npm",
-        JsPm::Pnpm => "pnpm",
-        JsPm::Yarn => "yarn",
-        JsPm::Bun => "bun",
-    };
-    let (other, what) = parsed.commands.iter().find_map(|c| {
-        if let Dir::Known(d) = &c.dir
-            && !ctx.in_repo(d)
-        {
-            return None;
-        }
-        c.starts.iter().find_map(|&p| {
-            let w = &c.words;
-            let t = |i: usize| w.get(i).map(|x| x.text.as_str()).unwrap_or("");
-            let b = basename(t(p));
-            if !matches!(b, "npm" | "pnpm" | "yarn" | "bun") || b == pm {
-                return None;
-            }
-            let mut j = p + 1;
-            let mut flags = Vec::new();
-            while t(j).starts_with('-') && t(j).len() > 1 {
-                flags.push(t(j));
-                j += if pm_option(b, t(j)) > 0 { 2 } else { 1 };
-            }
-            let sub = t(j);
-            let installs = match b {
-                "npm" => matches!(
-                    sub,
-                    "install"
-                        | "i"
-                        | "ci"
-                        | "add"
-                        | "in"
-                        | "ins"
-                        | "inst"
-                        | "insta"
-                        | "instal"
-                        | "isnt"
-                        | "isnta"
-                        | "isntal"
-                        | "isntall"
-                ),
-                "pnpm" => matches!(
-                    sub,
-                    "add" | "install" | "i" | "update" | "up" | "remove" | "rm"
-                ),
-                "yarn" => {
-                    matches!(sub, "add" | "install" | "up" | "upgrade" | "remove")
-                        || (j >= w.len()
-                            && flags
-                                .iter()
-                                .all(|f| matches!(*f, "--immutable" | "--frozen-lockfile")))
-                }
-                _ => matches!(sub, "install" | "i" | "add" | "a"),
-            };
-            // a global install is not the project's
-            let global = flags.iter().any(|f| matches!(*f, "-g" | "--global"))
-                || w.iter()
-                    .skip(j + 1)
-                    .any(|x| matches!(x.text.as_str(), "-g" | "--global"));
-            let installs = installs && !global;
-            let shown = if sub.is_empty() {
-                b.to_string()
-            } else {
-                format!("{b} {sub}")
-            };
-            installs.then_some((b, shown))
-        })
-    })?;
-    let use_ = match pm {
-        "npm" => "`npm install` (`npm install <pkg>` to add one)",
-        "pnpm" => "`pnpm install` (`pnpm add <pkg>` to add one)",
-        "yarn" => "`yarn install` (`yarn add <pkg>` to add one)",
-        _ => "`bun install` (`bun add <pkg>` to add one)",
-    };
     Some((
-        format!(
-            "This project's packages are managed with {pm}: {use_}; installing with {other} would write another lock file."
-        ),
-        format!("`{what}` installs with {other}"),
+        declared.reason.clone(),
+        declared_detail(declared, &i.packages),
     ))
 }
 

@@ -1,23 +1,18 @@
-//! The ai-models data file (packs/ai-models/models.tsv) rendered into the rules that need it.
+//! The ai-models data file (packs/ai-models/models.tsv) rendered into the ast-grep rules that
+//! need it (the grep rules render it themselves when they load: `table: models.tsv`, §6.2).
 //! A rule line that follows a `# models.tsv: <kind>` comment holds the rendered value; this test
 //! fails while a rule differs from the data file, and rewrites the rules after an edit of the
 //! data file with `FORGE_BLESS=1 cargo test -p forge-packs --test models_tsv`.
 //!
 //! Kinds:
-//! - `retired`: grep ERE, a quoted retired id (pydantic-ai / LiteLLM prefixes allowed);
-//! - `rejects <feature>`: ast-grep regex, a string literal naming a model that rejects <feature>;
-//! - `advise`: the check command, `forge_advise forge_model_ids <deprecated> <known>`; a
-//!   `retired-ambiguous` id is one of the deprecated, retiring `retired`.
+//! - `rejects <feature>`: ast-grep regex, a string literal naming a model that rejects <feature>.
 
 use std::path::{Path, PathBuf};
 
 struct Row {
     id: String,
-    provider: String,
-    status: String,
-    retires: String,
-    replacement: String,
     rejects: Vec<String>,
+    suffixed: bool,
 }
 
 fn root() -> PathBuf {
@@ -32,9 +27,10 @@ fn load(text: &str) -> Vec<Row> {
         }
         let f: Vec<&str> = l.split('\t').collect();
         assert!(
-            f.len() == 6
-                && ["active", "deprecated", "retired", "retired-ambiguous"].contains(&f[2]),
-            "models.tsv: line {}: id<TAB>provider<TAB>active|deprecated|retired|retired-ambiguous<TAB>retires<TAB>replacement<TAB>rejects",
+            f.len() == 7
+                && ["active", "deprecated", "retired", "retired-ambiguous"].contains(&f[2])
+                && ["-", "suffixed"].contains(&f[6]),
+            "models.tsv: line {}: id<TAB>provider<TAB>active|deprecated|retired|retired-ambiguous<TAB>retires<TAB>replacement<TAB>rejects<TAB>suffixed|-",
             i + 1
         );
         assert!(
@@ -44,25 +40,24 @@ fn load(text: &str) -> Vec<Row> {
         );
         out.push(Row {
             id: f[0].into(),
-            provider: f[1].into(),
-            status: f[2].into(),
-            retires: f[3].into(),
-            replacement: f[4].into(),
             rejects: if f[5] == "-" {
                 vec![]
             } else {
                 f[5].split(',').map(str::to_owned).collect()
             },
+            suffixed: f[6] == "suffixed",
         });
     }
     out
 }
 
-/// An id as a regex alternative: a trailing `*` also covers the suffixed variants.
-fn alternative(id: &str) -> String {
-    match id.strip_suffix('*') {
-        Some(stem) => format!("{}(-[a-z0-9-]+)?", stem.replace('.', "\\.")),
-        None => id.replace('.', "\\."),
+/// A row's id as a regex alternative, with its suffixed variants.
+fn alternative(r: &Row) -> String {
+    let id = r.id.replace('.', "\\.");
+    if r.suffixed {
+        format!("{id}(-[a-z0-9-]+)?")
+    } else {
+        id
     }
 }
 
@@ -73,45 +68,15 @@ fn render(kind: &str, rows: &[Row]) -> String {
     let alts = |keep: &dyn Fn(&Row) -> bool| {
         rows.iter()
             .filter(|r| keep(r))
-            .map(|r| alternative(&r.id))
+            .map(alternative)
             .collect::<Vec<_>>()
             .join("|")
     };
     match name {
-        "retired" => format!(
-            "[\"'`]((anthropic|openai)[:/])?({})[\"'`]",
-            alts(&|r| r.status == "retired")
-        ),
         "rejects" => {
             let ids = alts(&|r| r.rejects.iter().any(|x| x == arg));
             assert!(!ids.is_empty(), "models.tsv: no model rejects {arg:?}");
             format!("^[\"'](anthropic\\.)?({ids})[\"']$")
-        }
-        "advise" => {
-            let dep: Vec<String> = rows
-                .iter()
-                .filter(|r| r.status == "deprecated" || r.status == "retired-ambiguous")
-                .map(|r| match r.status.as_str() {
-                    "deprecated" => format!("{}|{}|{}", r.id, r.retires, r.replacement),
-                    _ => format!("{}|retired|{}", r.id, r.replacement),
-                })
-                .collect();
-            let known: Vec<&str> = rows
-                .iter()
-                .filter(|r| r.provider == "anthropic")
-                .map(|r| r.id.as_str())
-                .collect();
-            for s in dep.iter().map(String::as_str).chain(known.iter().copied()) {
-                assert!(
-                    !s.contains(['\'', '"', ';', '\\']),
-                    "models.tsv: {s} holds a quote, \";\" or \"\\\""
-                );
-            }
-            format!(
-                "forge_advise forge_model_ids '{}' '{}'",
-                dep.join(";"),
-                known.join(" ")
-            )
         }
         _ => panic!("unknown models.tsv kind {kind:?}"),
     }
@@ -159,7 +124,7 @@ fn rules_are_rendered_from_models_tsv() {
     let rows = load(&std::fs::read_to_string(root().join("ai-models/models.tsv")).unwrap());
     let mut files = vec![];
     rule_files(&root(), &mut files);
-    assert!(files.len() >= 4, "marked rule files: {files:?}");
+    assert!(files.len() >= 3, "marked rule files: {files:?}");
     let bless = std::env::var_os("FORGE_BLESS").is_some();
     let mut stale = vec![];
     for f in files {

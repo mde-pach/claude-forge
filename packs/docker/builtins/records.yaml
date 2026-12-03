@@ -1,0 +1,11 @@
+# What a grep target with `records: <name>` reads as one record (§6.2, §6.4): a line `continued`
+# matches goes on with the next (what it matched dropped), a line `comment` matches is left out
+# (inside a record too, and blank lines between records), `head` is a record's start, its group 1
+# the record's key (any case) and the rest its body, and a record whose key is `stage` starts a
+# stage. A project's .forge/builtins/records.yaml replaces a key.
+dockerfile:
+  continued: '\\[ \t]*$'
+  comment: '^[ \t]*#'
+  # the instruction, and the --flags that lead its arguments (RUN --mount=…, COPY --chown=…)
+  head: '^([A-Za-z]+)([ \t]+--[^ \t]+)*[ \t]*'
+  stage: FROM

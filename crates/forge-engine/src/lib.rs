@@ -1,6 +1,8 @@
 //! The types engine (spec §15): one daemon per repository, on a Unix socket, that keeps the type
-//! checkers' servers running (`ty server` for Python; the project's own TypeScript: `tsc --lsp` for
-//! 7 and later, tsserver for 5 and 6) and answers what the checker asks:
+//! checkers' servers running (one per language the packs' language table gives a `types.engine`,
+//! each as its adapter's `types_engine` section declares it: `ty server` for Python, the
+//! project's own TypeScript for TypeScript) and answers what the checker asks, through the
+//! server's pack's code ([`types::TypesServer`]):
 //!
 //! - the type of an expression, or the declaration a name refers to, or whether a name is a
 //!   deprecated use, for the matches of rules with `where` ([`Request::Types`]);
@@ -19,12 +21,11 @@ mod config;
 mod daemon;
 mod diag;
 pub mod hub;
-mod python;
-mod rpc;
-mod spec;
-mod text;
-mod tsscan;
-mod typescript;
+pub mod lsp;
+pub mod rpc;
+pub mod spec;
+pub mod text;
+pub mod types;
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -34,29 +35,33 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-use forge_core::{Finding, Note, NoteKind};
+use forge_core::{Note, NoteKind};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-pub use config::{EngineConfig, PythonConfig, TypeScriptConfig};
+pub use config::EngineConfig;
 pub use daemon::serve;
-pub use diag::{Diagnostic, added};
+pub use diag::{Diagnostic, FileDiagnostics, added};
 pub use spec::{Binding, Condition, Match, OneOrMany, Spec, Unknown, Verdict};
 
-/// A language with a types engine.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Lang {
-    Python,
-    Typescript,
+/// A language's types engine: the language table's `types.engine` (`python`, `typescript`).
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct Lang(String);
+
+impl Lang {
+    pub fn new(name: impl Into<String>) -> Lang {
+        Lang(name.into())
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
 }
 
 impl fmt::Display for Lang {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            Lang::Python => "python",
-            Lang::Typescript => "typescript",
-        })
+        f.write_str(&self.0)
     }
 }
 
@@ -78,8 +83,8 @@ pub enum Request {
     Unregister {
         session: String,
     },
-    /// Files changed on disk (repository-relative). A dependency or configuration file (a lock
-    /// file, `pyproject.toml`, `ty.toml`, `package.json`, `tsconfig*.json`) restarts the servers.
+    /// Files changed on disk (repository-relative). One the configuration's `restart` globs
+    /// match (a lock file, a manifest, a type checker's config) restarts the servers.
     Changed {
         paths: Vec<String>,
     },
@@ -184,7 +189,7 @@ pub fn socket_addr(path: &Path) -> PathBuf {
     tmp.join(name)
 }
 
-pub(crate) fn log_stdio(log: &Option<PathBuf>) -> Stdio {
+pub fn log_stdio(log: &Option<PathBuf>) -> Stdio {
     log.as_ref()
         .and_then(|p| {
             std::fs::OpenOptions::new()
@@ -283,9 +288,9 @@ impl Client {
     }
 
     /// The verdict of each match. A timeout while the project loads is [`EngineError::Loading`].
-    pub fn types(&self, lang: Lang, matches: &[Match]) -> Result<Vec<Verdict>, EngineError> {
+    pub fn types(&self, lang: &Lang, matches: &[Match]) -> Result<Vec<Verdict>, EngineError> {
         let r = self.checked(&Request::Types {
-            lang,
+            lang: lang.clone(),
             matches: matches.to_vec(),
         });
         match r {
@@ -296,7 +301,7 @@ impl Client {
                     timeout: Duration::from_secs(1),
                 }
                 .ping()
-                .is_ok_and(|s| s.loading.contains(&lang));
+                .is_ok_and(|s| s.loading.contains(lang));
                 Err(if loading {
                     EngineError::Loading
                 } else {
@@ -310,12 +315,12 @@ impl Client {
     /// The diagnostics each change added (errors; warnings too with `warnings`).
     pub fn diagnostics(
         &self,
-        lang: Lang,
+        lang: &Lang,
         files: &[DiagFile],
         warnings: bool,
     ) -> Result<Vec<Diagnostic>, EngineError> {
         self.checked(&Request::Diagnostics {
-            lang,
+            lang: lang.clone(),
             files: files.to_vec(),
             warnings,
         })
@@ -323,9 +328,9 @@ impl Client {
     }
 
     /// The Stop check's typecheck through the server ([`Request::Check`]).
-    pub fn check(&self, lang: Lang, files: &[DiagFile]) -> Result<Vec<Diagnostic>, EngineError> {
+    pub fn check(&self, lang: &Lang, files: &[DiagFile]) -> Result<Vec<Diagnostic>, EngineError> {
         self.checked(&Request::Check {
-            lang,
+            lang: lang.clone(),
             files: files.to_vec(),
         })
         .map(|r| r.diagnostics.unwrap_or_default())
@@ -448,7 +453,7 @@ pub fn ensure(
 /// dropped and a note says which rules were not checked; at edit time (`edit`), an engine still
 /// loading is silent (the Stop check asks again).
 pub fn judge(
-    lang: Lang,
+    lang: &Lang,
     matches: &[Match],
     answer: &Result<Vec<Verdict>, EngineError>,
     edit: bool,
@@ -500,14 +505,6 @@ pub fn judge(
     }
 }
 
-/// The findings of an edit-time typecheck: one per diagnostic the change added.
-pub fn diagnostic_findings(rule: &str, diags: &[Diagnostic]) -> Vec<Finding> {
-    diags
-        .iter()
-        .map(|d| Finding::error(rule, d.key()).at(&d.path, Some(d.line)))
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -534,7 +531,7 @@ mod tests {
             conditions: BTreeMap::new(),
         };
         let (keep, notes) = judge(
-            Lang::Python,
+            &Lang::new("python"),
             std::slice::from_ref(&m),
             &Err(EngineError::Failed("ty server did not start".into())),
             false,
@@ -542,7 +539,7 @@ mod tests {
         assert_eq!(keep, [false]);
         assert_eq!(notes[0].kind, NoteKind::ForgeFailure);
         assert!(forge_core::internals::find(&notes[0].text).is_empty());
-        let (keep, notes) = judge(Lang::Python, &[m], &Err(EngineError::Loading), true);
+        let (keep, notes) = judge(&Lang::new("python"), &[m], &Err(EngineError::Loading), true);
         assert_eq!(keep, [false]);
         assert!(notes.is_empty());
     }

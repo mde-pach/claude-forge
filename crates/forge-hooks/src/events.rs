@@ -41,16 +41,16 @@ pub fn session_start(rt: &Runtime, input: &HookInput) -> Output {
     }
     let cache = p.rules(&rt.home);
     let mut notes = Vec::new();
-    // Forge's uv on the agent's PATH where the project uses uv, declares itself in a
-    // pyproject.toml naming no tool (the agent runs it with `uv run --isolated`, which writes no
-    // lock), or has no packaging at all
+    // Forge's tools on the agent's PATH where their adapters' `session_path` holds (the cache
+    // decided it from the root's facts)
     if let (Some(c), Some(file)) = (&cache, &rt.env.env_file) {
-        if matches!(c.python_pm.as_deref(), Some("uv" | "pyproject" | "none")) {
+        if !c.path_tools.is_empty() {
             if let Err(e) = forge_tools::append_path_export(file, &rt.home.path_dir()) {
                 notes.push(Note::new(
                     NoteKind::Setup,
                     format!(
-                        "Could not put Forge's uv on the session's PATH ({}: {e}).",
+                        "Could not put Forge's {} on the session's PATH ({}: {e}).",
+                        c.path_tools.join(", "),
                         file.display()
                     ),
                 ));
@@ -253,13 +253,13 @@ pub fn prompt(rt: &Runtime, input: &HookInput) -> Output {
 /// The files the tool call changed (repository-relative), for the edit-time checks.
 fn changed_files(rt: &Runtime, input: &HookInput, p: &Project) -> Vec<String> {
     let cwd = rt.cwd(input);
-    if let Some(rel) = serena_edit(input) {
+    if let Some(rel) = mcp_edit(input) {
         // its pending tests were approved: it ran
         if let Some(rel) = rel.and_then(|f| p.rel(&p.root.join(f).to_string_lossy(), &cwd)) {
             testedit::post(p, input, &rel);
         }
     }
-    let tool = if serena_edit(input).is_some() {
+    let tool = if mcp_edit(input).is_some() {
         "Bash"
     } else {
         input.tool()
@@ -278,7 +278,7 @@ fn changed_files(rt: &Runtime, input: &HookInput, p: &Project) -> Vec<String> {
             } else {
                 match snaps.tree(&key, false, rt.env.snapshot_cap) {
                     Some(after) => snaps
-                        .changed(&before, &after)
+                        .changed(&before, &after, &p.excluded(&rt.home))
                         .into_iter()
                         .filter(|f| p.root.join(f).is_file())
                         .collect(),
@@ -299,7 +299,8 @@ fn changed_files(rt: &Runtime, input: &HookInput, p: &Project) -> Vec<String> {
                 return Vec::new();
             };
             testedit::post(p, input, &rel);
-            if snapshot::excluded(&rel) || !p.root.join(&rel).is_file() {
+            // Forge's own directories; the checker's change leaves out installed dependencies
+            if !p.root.join(&rel).is_file() || snapshot::excluded(&rel, &Default::default()) {
                 return Vec::new();
             }
             vec![rel]
@@ -334,13 +335,13 @@ fn written_paths(rt: &Runtime, input: &HookInput) -> Vec<PathBuf> {
     }
 }
 
-/// A Serena tool that edits (§17.8): checked like a Bash command, from the snapshot taken before
-/// it; with the one file it names, if any.
-fn serena_edit(input: &HookInput) -> Option<Option<&str>> {
-    use forge_core::serena::{Kind, kind, tool_of};
-    let tool = tool_of(input.tool())?;
-    match kind(tool) {
-        Kind::Edit => Some(input.input_str("relative_path")),
+/// An MCP server's tool that edits (§17.8): checked like a Bash command, from the snapshot taken
+/// before it; with the one file it names, if any.
+fn mcp_edit(input: &HookInput) -> Option<Option<&str>> {
+    use forge_packs::mcp::{Kind, tool_of};
+    let (server, tool) = tool_of(input.tool())?;
+    match server.mcp.kind(tool) {
+        Kind::Edit => Some(server.mcp.path_arg().and_then(|k| input.input_str(k))),
         Kind::MultiEdit => Some(None),
         _ => None,
     }
@@ -562,13 +563,10 @@ fn failure(what: &str) -> Report {
 
 // ---- PostToolUse typecheck (asyncRewake)
 
+/// The types engine whose edit-time check an edited file's language runs (the packs' language
+/// table, indexed at build time: `types.edits`).
 fn lang_of(path: &str) -> Option<Lang> {
-    let ext = Path::new(path).extension()?.to_str()?;
-    match ext {
-        "py" | "pyi" => Some(Lang::Python),
-        "ts" | "tsx" | "mts" | "cts" => Some(Lang::Typescript),
-        _ => None,
-    }
+    forge_packs::language::engine_of_path(path).map(Lang::new)
 }
 
 /// Whether Claude Code runs this asyncRewake hook in the foreground: `claude -p` with a prompt
@@ -628,7 +626,7 @@ pub fn typecheck(rt: &Runtime, input: &HookInput) -> Output {
         return Output::silent();
     }
     let cwd = rt.cwd(input);
-    let files: Vec<String> = if input.tool() == "Bash" || serena_edit(input).is_some() {
+    let files: Vec<String> = if input.tool() == "Bash" || mcp_edit(input).is_some() {
         let Some(key) = input.tool_key() else {
             return Output::silent();
         };
@@ -647,13 +645,18 @@ pub fn typecheck(rt: &Runtime, input: &HookInput) -> Output {
             .collect()
     } else {
         match input.input_str("file_path").and_then(|f| p.rel(f, &cwd)) {
-            Some(f) if !snapshot::excluded(&f) => vec![f],
-            _ => Vec::new(),
+            Some(f) => vec![f],
+            None => Vec::new(),
         }
     };
     let Some(cache) = p.rules(&rt.home) else {
         return Output::silent();
     };
+    let deps = forge_check::scope::GlobList::new(&cache.excluded);
+    let files: Vec<String> = files
+        .into_iter()
+        .filter(|f| !snapshot::excluded(f, &deps))
+        .collect();
     let relocked = relock(&p, &cache, &files);
     let mut by_lang: Vec<(Lang, Vec<String>)> = Vec::new();
     for f in files {
@@ -688,7 +691,7 @@ pub fn typecheck(rt: &Runtime, input: &HookInput) -> Output {
             })
             .collect();
         let Some(client) = &client else { break };
-        match client.diagnostics(lang, &diag_files, false) {
+        match client.diagnostics(&lang, &diag_files, false) {
             Ok(d) => lines.extend(d.iter().map(|d| d.concise())),
             Err(forge_engine::EngineError::Loading) => {}
             Err(e) => notes.push(Note::new(
@@ -698,13 +701,11 @@ pub fn typecheck(rt: &Runtime, input: &HookInput) -> Output {
         }
     }
     // a declared dependency the environment lacks is not the edit's error (§10.4)
-    if lines
-        .iter()
-        .any(|l| forge_check::pydeps::unresolved_module(l).is_some())
-    {
-        let (kept, missing) = forge_check::pydeps::Declared::of(&p.root).split(&lines.join("\n"));
+    if !lines.is_empty() {
+        let formats = forge_packs::diagnostics::of(&forge_packs::adapter::Adapters::builtin());
+        let (kept, missing) = forge_check::missing::split(&p.root, &lines.join("\n"), &formats);
         if !missing.is_empty() {
-            notes.push(forge_check::pydeps::missing_note(&missing, ""));
+            notes.push(forge_check::missing::missing_note(&missing, ""));
             lines = kept.lines().map(str::to_owned).collect();
         }
     }
@@ -734,55 +735,67 @@ pub fn typecheck(rt: &Runtime, input: &HookInput) -> Output {
     }
 }
 
-/// After an edit to the uv config, a stale `uv.lock` relocked (`python/uv/lock-sync`): the lock
-/// is derived, so Forge keeps it in sync instead of reporting it (§10.5). Only a lock the project
-/// has: creating one is setup (`forge apply`). A pyproject.toml that does not resolve is left to
-/// the Stop check, which reports uv's error. Nor does it relock when the edit gave pyproject.toml
-/// a dependency name its base copy lacks: at Stop the lock is updated only after the
-/// new-dependency checks (`supply-chain/new-pypi-dep-exists`), so a name that does not exist or
-/// is too new is never resolved.
-fn relock(p: &Project, cache: &crate::rules::HookCache, files: &[String]) -> Option<&'static str> {
-    if !cache.has_rule("python/uv/lock-sync")
-        || !files
-            .iter()
-            .any(|f| f == "pyproject.toml" || f == "uv.toml")
-        || !p.root.join("uv.lock").is_file()
-        || adds_dependency(p)
-    {
-        return None;
+/// After an edit, the active rules' `after_edit` actions (§8.7): a derived file (a lock) kept in
+/// sync instead of reported (§10.5). Each runs when the edit changed one of its files and its
+/// `exists` files are there (creating a lock is setup: `forge apply`), its `check` fails and its
+/// `run` succeeds; a manifest that does not resolve is left to the Stop check, which reports the
+/// tool's error. Nor does one run when the edit gave its `unless_added` manifest a dependency
+/// name its base copy lacks: at Stop the lock is updated only after the new-dependency checks
+/// (`supply-chain/new-pypi-dep-exists`), so a name that does not exist or is too new is never
+/// resolved.
+fn relock(p: &Project, cache: &crate::rules::HookCache, files: &[String]) -> Option<String> {
+    let mut said = Vec::new();
+    for a in &cache.after_edit {
+        let changed = files.iter().any(|f| {
+            a.changed
+                .iter()
+                .any(|g| forge_packs::glob::glob_match(g, f))
+        });
+        if !changed
+            || !a.exists.iter().all(|f| p.root.join(f).is_file())
+            || a.unless_added
+                .as_ref()
+                .is_some_and(|m| adds_dependency(p, m))
+        {
+            continue;
+        }
+        let run = |argv: &[String]| {
+            let Some((cmd, args)) = argv.split_first() else {
+                return false;
+            };
+            Command::new(cmd)
+                .args(args)
+                .current_dir(&p.root)
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .status()
+                .is_ok_and(|s| s.success())
+        };
+        if run(&a.check) || !run(&a.run) {
+            continue;
+        }
+        said.push(a.says.clone());
     }
-    let uv = |args: &[&str]| {
-        Command::new("uv")
-            .args(args)
-            .current_dir(&p.root)
-            .stdin(std::process::Stdio::null())
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .status()
-            .is_ok_and(|s| s.success())
-    };
-    if uv(&["lock", "--check"]) || !uv(&["lock", "--quiet"]) {
-        return None;
-    }
-    Some("uv.lock was updated to match pyproject.toml.")
+    (!said.is_empty()).then(|| said.join("\n"))
 }
 
-/// Whether `pyproject.toml` declares a dependency name its copy at the start of the turn does not
-/// (every name, when the file is new).
-fn adds_dependency(p: &Project) -> bool {
+/// Whether the manifest `file` declares a dependency name its copy at the start of the turn does
+/// not (every name, when the file is new).
+fn adds_dependency(p: &Project, file: &str) -> bool {
     let names = |path: &Path| {
         std::fs::read_to_string(path)
             .ok()
-            .and_then(|t| forge_detect::deps::parse_toml(&t).ok())
-            .map(|v| forge_detect::deps::pyproject_deps(&v))
+            .and_then(|t| forge_detect::deps::parse_manifest(file, &t))
+            .map(|v| forge_detect::deps::declared(file, &v))
             .unwrap_or_default()
     };
-    let now = names(&p.root.join("pyproject.toml"));
+    let now = names(&p.root.join(file));
     if now.is_empty() {
         return false;
     }
     let tmp = p.session_dir.join(format!("relock.{}", std::process::id()));
-    let before = base_copy(p, "pyproject.toml", &tmp)
+    let before = base_copy(p, file, &tmp)
         .map(|b| names(&b))
         .unwrap_or_default();
     let _ = std::fs::remove_dir_all(&tmp);

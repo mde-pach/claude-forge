@@ -12,3 +12,17 @@ description: Inspect the setup, preview changes, and take it out again.
 ## Removing
 
 `forge remove` deletes what the lock records: the rules files, exactly the settings entries Forge appended, the pre-commit hook or the hook manager block, and the lock itself. Your own settings entries stay.
+
+It also takes out what apply set up for an MCP server: its project files (`.serena/project.yml`, `.serena/.gitignore`), the state the server keeps beside them (what Forge's `.gitignore` there ignores: `.serena/cache/`, `.serena/project.local.yml`), the directory once nothing else is left in it (your own files there, such as Serena memories you wrote, are kept), and the plugin Forge turned off for the project because it duplicated the server (its `false` in `.claude/settings.local.json`), which comes back on.
+
+Forge's review agent, `~/.claude/agents/quality-reviewer.md`, is in your Claude Code user config and shared by every project: `forge remove` in a project leaves it, `forge remove --user` deletes it (a file of that name that is not Forge's is left).
+
+### What stays after remove
+
+The setup offers you accepted during `forge apply` changed the project's own files, and they stay: they are the project's from then on, part of its history, and other tools and people may now rely on them. Forge removes only what it owns. These are, depending on the stack:
+
+- dependencies added with your package manager (pytest-socket, pytest-randomly and pytest-timeout; nock; Testcontainers) and the lock files that commands such as `uv lock` or `npm install --package-lock-only` created or updated;
+- settings written into your tool configs: pytest's `addopts`, `timeout`, `xfail_strict` and `filterwarnings` entries; the test runner's setup file (`test/no-network.ts`) and its config keys (Vitest, Jest, bunfig); the package managers' cooldowns (`[tool.uv]`, `.npmrc`, `pnpm-workspace.yaml`, `.yarnrc.yml`, `bunfig.toml`, `devEngines`); Dependabot's cooldown;
+- tool configs Forge created from the packs' templates (`ruff.toml`, `biome.json`).
+
+Undo any of them as you would any other change to your project (`git revert`, or remove the dependency with your package manager).

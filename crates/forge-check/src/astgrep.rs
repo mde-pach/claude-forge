@@ -1,9 +1,9 @@
 //! ast-grep targets, with ast-grep linked as a library: each rule's `rule`, `constraints` and
 //! `utils` become an ast-grep rule config in memory (no files), compiled once per run.
 //!
-//! Languages are ast-grep's, as the TypeScript Forge's sgconfig set them: a
-//! `python` rule is Python (`.py`, `.pyi`, …), `typescript` and `tsx` rules are Tsx (`.tsx`,
-//! and `.ts`, `.mts`, `.cts` through `languageGlobs`), `yaml` is Yaml.
+//! A rule's language parses with the grammar the packs' language table gives it (`python`:
+//! Python; `typescript` and `tsx`: Tsx; `yaml`: Yaml), and a file with the grammar of the
+//! language whose `parses` lists its extension. The grammars are the ones Forge links.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -16,25 +16,25 @@ use serde_json::{Map, Value};
 
 use crate::scope::{Roles, RuleScope};
 
-/// The ast-grep language of a rule's scope language.
-pub fn language(lang: Language) -> Option<SupportLang> {
-    match lang {
-        Language::Python => Some(SupportLang::Python),
-        Language::Typescript | Language::Tsx => Some(SupportLang::Tsx),
-        Language::Yaml => Some(SupportLang::Yaml),
-        Language::Any => None,
+/// A grammar Forge links (`forge_packs::language::GRAMMARS`) as ast-grep's language.
+pub fn grammar(name: &str) -> Option<SupportLang> {
+    match name {
+        "python" => Some(SupportLang::Python),
+        "typescript" => Some(SupportLang::TypeScript),
+        "tsx" => Some(SupportLang::Tsx),
+        "yaml" => Some(SupportLang::Yaml),
+        _ => None,
     }
 }
 
-/// The ast-grep language a file is parsed as (sgconfig's `languageGlobs` included).
+/// The ast-grep language of a rule's scope language (its `grammar` in the language table).
+pub fn language(lang: &Language) -> Option<SupportLang> {
+    forge_packs::language::grammar(lang.as_str()).and_then(grammar)
+}
+
+/// The ast-grep language a file is parsed as (the language table's `parses`).
 pub fn file_language(path: &str) -> Option<SupportLang> {
-    let ext = path.rsplit_once('.').map(|(_, e)| e)?;
-    match ext {
-        "py" | "py3" | "pyi" | "bzl" | "bazel" => Some(SupportLang::Python),
-        "tsx" | "ts" | "mts" | "cts" => Some(SupportLang::Tsx),
-        "yaml" | "yml" => Some(SupportLang::Yaml),
-        _ => None,
-    }
+    forge_packs::language::grammar_of_path(path).and_then(grammar)
 }
 
 /// One compiled ast-grep target.
@@ -104,7 +104,7 @@ pub fn compile(
     roles: &Roles,
     dirs: Option<&[String]>,
 ) -> Result<Compiled, String> {
-    let lang = language(rule.scope.language).ok_or_else(|| {
+    let lang = language(&rule.scope.language).ok_or_else(|| {
         format!(
             "{}: ast-grep targets need a concrete scope.language",
             rule.id
@@ -278,7 +278,10 @@ mod tests {
 
     #[test]
     fn compiles_and_matches() {
-        let r = rule(serde_json::json!({"pattern": "eval($X)"}), Language::Python);
+        let r = rule(
+            serde_json::json!({"pattern": "eval($X)"}),
+            Language::new("python"),
+        );
         let c = compile(&r, target_of(&r).unwrap(), &Roles::defaults(), None).unwrap();
         assert!(example_matches(&c, "eval(x)\n"));
         assert!(!example_matches(&c, "evaluate(x)\n"));

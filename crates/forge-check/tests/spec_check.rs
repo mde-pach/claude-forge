@@ -572,7 +572,7 @@ fn an_uninstalled_declared_dependency_is_a_note() {
 }
 
 /// A failure that names no location is shown under the stage's header with an excerpt; more
-/// than 15 attributed findings are capped with a count.
+/// than 15 attributed findings are capped, the count said at the end of the last one kept.
 #[test]
 fn failure_text_and_caps() {
     let d = repo(&[("a.py", "")]);
@@ -588,8 +588,25 @@ fn failure_text_and_caps() {
     )
     .check(Mode::Changed, &stop())
     .unwrap();
-    assert_eq!(o.report.findings.len(), 16);
-    assert_eq!(o.report.findings[15].message, "... and 5 more");
+    // the count at the end of the last one kept, at its file: an accept of the file covers it
+    assert_eq!(o.report.findings.len(), 15);
+    assert_eq!(o.report.findings[14].message, "error E15\n... and 5 more");
+    assert_eq!(o.report.findings[14].path.as_deref(), Some("a.py"));
+    // accepted for the file: every one, the count with them
+    let mut c = checker(
+        d.path(),
+        vec![check_rule(
+            "acme/lint",
+            "lint",
+            "i=1; while [ $i -le 20 ]; do echo \"a.py:$i:1: error E$i\"; i=$((i+1)); done; exit 1",
+        )],
+    );
+    c.accept = vec![accept(
+        serde_json::json!({"rule": "acme/lint", "file": "a.py", "reason": "r"}),
+    )];
+    let o = c.check(Mode::Changed, &stop()).unwrap();
+    assert!(o.report.findings.is_empty(), "{:?}", o.report.findings);
+    assert_ne!(o.status, Status::Fail);
     let o = checker(
         d.path(),
         vec![check_rule(
@@ -604,6 +621,65 @@ fn failure_text_and_caps() {
         o.report.findings[0].message,
         "Tests failed (expected: acme/tests):\none\ntwo\nthree\nfour"
     );
+}
+
+/// A whole-project lint run (`--all`) whose output starts with its summary still reads each line
+/// naming a file as a finding there, and a diagnostic whose message is below its line (Biome's)
+/// reads `path:line category: message`; only output naming no file is one finding about none.
+#[test]
+fn located_lines_are_findings_whatever_comes_first() {
+    let d = repo(&[("a.py", "")]);
+    put(d.path(), "a.py", "x == y\n");
+    let biome = "printf 'Found 2 errors.\\n  \\342\\234\\227 Some errors were emitted while running checks.\\n\\na.py:1:3 lint/suspicious/noDoubleEquals  FIXABLE  \\342\\224\\201\\342\\224\\201\\342\\224\\201\\n\\n  \\303\\227 Using == may be unsafe.\\n  \\n  > 1 \\342\\224\\202 x == y\\n\\nb.py format \\342\\224\\201\\342\\224\\201\\n\\n  \\303\\227 File content differs from formatting output\\n'; exit 1";
+    let o = checker(d.path(), vec![check_rule("acme/lint", "lint", biome)])
+        .check(Mode::All, &stop())
+        .unwrap();
+    let f = &o.report.findings;
+    assert_eq!(f.len(), 2, "{f:?}");
+    assert_eq!(f[0].path.as_deref(), Some("a.py"));
+    assert_eq!(f[0].line, Some(1));
+    assert_eq!(
+        f[0].agent_text(),
+        "a.py:1 lint/suspicious/noDoubleEquals: Using == may be unsafe."
+    );
+    assert_eq!(f[1].path.as_deref(), Some("b.py"));
+    assert_eq!(f[1].message, "File content differs from formatting output");
+    // the change's run (a commit, the turn) reads the message too
+    let o = checker(d.path(), vec![check_rule("acme/lint", "lint", biome)])
+        .check(Mode::Changed, &stop())
+        .unwrap();
+    assert_eq!(
+        o.report.findings[0].agent_text(),
+        "a.py:1 lint/suspicious/noDoubleEquals: Using == may be unsafe."
+    );
+    // a line naming a file and nothing else reads as its form's message
+    let o = checker(
+        d.path(),
+        vec![check_rule(
+            "acme/format",
+            "format",
+            "echo '[warn] a.py'; echo '[warn] Code style issues found in the above file.'; exit 1",
+        )],
+    )
+    .check(Mode::All, &stop())
+    .unwrap();
+    assert_eq!(
+        o.report.findings[0].agent_text().lines().next(),
+        Some("a.py This file is not formatted as Prettier writes it.")
+    );
+    // naming no file: one finding about none
+    let o = checker(
+        d.path(),
+        vec![check_rule(
+            "acme/lint",
+            "lint",
+            "echo 'config broken'; echo 'see docs'; echo 'x'; echo 'y'; exit 1",
+        )],
+    )
+    .check(Mode::All, &stop())
+    .unwrap();
+    assert_eq!(o.report.findings.len(), 1, "{:?}", o.report.findings);
+    assert!(o.report.findings[0].path.is_none());
 }
 
 /// A rule with `where` needs the types engine: without one it is a note, never a finding.
@@ -861,10 +937,41 @@ fn a_refused_commit_says_how_to_accept() {
     )
     .check(Mode::Changed, &stop())
     .unwrap();
-    let hint = forge_check::output::accept_hint(&o);
+    // no forge.yaml: the whole file, with the version it needs
+    let hint = forge_check::output::accept_hint(&o, None, "0.6");
     assert_eq!(
         hint,
-        "\nTo accept one of these instead of fixing it, add its entry to forge.yaml, with your reason (it then holds for that rule in that file):\naccept:\n  - {rule: acme/no-print, file: \"app/a.py\", reason: \"<why>\"}\n"
+        "\nTo accept one of these instead of fixing it, create forge.yaml with its entry, with your reason (it then holds for that rule in that file):\nforge: \"0.6\"\naccept:\n  - {rule: acme/no-print, file: \"app/a.py\", reason: \"<why>\"}\n"
+    );
+    let entry = "  - {rule: acme/no-print, file: \"app/a.py\", reason: \"<why>\"}\n";
+    // a forge.yaml without accept: the list to add; with one, the entry for it
+    let hint = forge_check::output::accept_hint(&o, Some("forge: \"0.6\"\n"), "0.6");
+    assert!(hint.ends_with(&format!(":\naccept:\n{entry}")), "{hint}");
+    let hint = forge_check::output::accept_hint(
+        &o,
+        Some("forge: \"0.6\"\naccept:\n  - {rule: x/y, file: a, reason: r}\n"),
+        "0.6",
+    );
+    assert!(
+        hint.contains("add its entry to the accept: list of forge.yaml"),
+        "{hint}"
+    );
+    assert!(
+        hint.ends_with(&format!(":\n{entry}")) && !hint.contains("\naccept:\n"),
+        "{hint}"
+    );
+    // pasted into an empty repository, the snippet is a valid forge.yaml
+    let snippet = forge_check::output::accept_hint(&o, None, "0.6");
+    let yaml = snippet
+        .split_once(":\n")
+        .unwrap()
+        .1
+        .replace("<why>", "a CLI");
+    put(d.path(), "forge.yaml", &yaml);
+    assert!(
+        forge_packs::load_project_config(d.path())
+            .unwrap()
+            .is_some()
     );
     assert!(!o.report.agent_text(40).contains("forge.yaml"));
     // the entry it gives, filled in, accepts the finding
@@ -918,4 +1025,113 @@ fn a_failing_test_counts_whatever_its_cause() {
         !text.contains("start of the turn") && !text.contains("environmental"),
         "{text}"
     );
+}
+
+/// The checker with the roles forge.yaml's `files:` makes of Forge's defaults.
+fn checker_with_files(root: &Path, rules: Vec<Rule>, files: Value) -> Checker {
+    let cfg: indexmap::IndexMap<String, forge_packs::model::RoleChange> =
+        serde_json::from_value(files).unwrap();
+    let roles = forge_detect::roles::resolve_roles(forge_packs::roles::builtin(), None, Some(&cfg))
+        .unwrap();
+    let mut c = checker(root, rules);
+    c.roles = forge_check::scope::Roles::from_map(
+        roles.iter().map(|(n, r)| (n.clone(), r.globs())).collect(),
+    );
+    c
+}
+
+/// What is never part of a change (the role `installed-dependencies`) and which deleted files
+/// are tests (the role `test-files`) are pack data a project changes in forge.yaml.
+#[test]
+fn excluded_paths_and_deleted_tests_are_roles_a_project_changes() {
+    let d = repo(&[("checks/c.py", "x = 1\n"), ("tests/t.py", "y = 1\n")]);
+    put(d.path(), "deps/a.py", "eval(x)\n");
+    put(d.path(), "node_modules/m/a.py", "eval(x)\n");
+    std::fs::remove_file(d.path().join("checks/c.py")).unwrap();
+    let forbid = || {
+        rule(json!({
+            "id": "acme/no-eval", "description": "No eval().",
+            "scope": {"language": "any"},
+            "enforce": [{"target": "grep", "mode": "forbid", "pattern": "eval\\("}],
+        }))
+    };
+    let texts = |o: &forge_check::Outcome| -> Vec<String> {
+        o.report.findings.iter().map(|f| f.agent_text()).collect()
+    };
+    // Forge's defaults: node_modules is left out, deps/ is checked, checks/c.py is no test
+    let o = checker(d.path(), vec![forbid()])
+        .check(Mode::Changed, &stop())
+        .unwrap();
+    assert_eq!(texts(&o), ["deps/a.py:1 No eval()."]);
+    // the project's: deps/ is installed dependencies, checks/ holds tests
+    let c = checker_with_files(
+        d.path(),
+        vec![forbid()],
+        json!({"installed-dependencies": {"add": ["deps/**"]}, "test-files": {"add": ["checks/*"]}}),
+    );
+    let o = c.check(Mode::Changed, &stop()).unwrap();
+    assert_eq!(
+        texts(&o),
+        [
+            "checks/c.py This test file was deleted: restore it (removing tests is the user's decision: ask them)."
+        ]
+    );
+}
+
+/// A rule's `when.facts` (§6.1) is judged when it runs, on this machine: `db.url` and
+/// `db.host` read `.env` here. A rule the facts leave out does not run; a check target with a
+/// `note` is reported skipped.
+#[test]
+fn facts_gate_a_rule_when_it_runs() {
+    if std::env::var_os("DATABASE_URL").is_some() {
+        // the process environment decides db.url before .env
+        return;
+    }
+    let d = repo(&[
+        (".env", "DATABASE_URL=mysql://app@db.example.com/app\n"),
+        ("a.py", "a = 1\n"),
+    ]);
+    put(d.path(), "a.py", "a = 1\nprint(a)\n");
+    let forbid = rule(json!({
+        "id": "acme/no-print", "description": "No print().",
+        "scope": {"language": "python"},
+        "when": {"facts": {"db.url": ["none", "postgresql"]}},
+        "enforce": [{"target": "grep", "mode": "forbid", "pattern": "print\\("}],
+    }));
+    let local = rule(json!({
+        "id": "acme/migrations", "description": "Migrations run.",
+        "scope": {"language": "python"},
+        "when": {"facts": {"db.host": "local"}, "note": "no local database"},
+        "enforce": [{"target": "check", "stage": "lint", "run": "touch migrations-ran"}],
+    }));
+    let o = checker(d.path(), vec![forbid.clone(), local.clone()])
+        .check(Mode::Changed, &stop())
+        .unwrap();
+    assert!(o.report.findings.is_empty(), "{:?}", o.report);
+    assert!(!ran(d.path(), "migrations-ran"));
+    let n = o
+        .report
+        .notes
+        .iter()
+        .find(|n| n.rule.as_deref() == Some("acme/migrations"))
+        .expect("the skip note");
+    assert_eq!(
+        (n.kind, n.text.as_str()),
+        (NoteKind::Environment, "skipped: no local database")
+    );
+    // a local Postgres: both run
+    put(
+        d.path(),
+        ".env",
+        "export DATABASE_URL=\"postgresql://app@localhost:5432/app\"\n",
+    );
+    let o = checker(d.path(), vec![forbid])
+        .check(Mode::Changed, &stop())
+        .unwrap();
+    assert_eq!(o.report.agent_text(20), "a.py:2 No print().");
+    let o = checker(d.path(), vec![local])
+        .check(Mode::Changed, &stop())
+        .unwrap();
+    assert!(o.report.notes.is_empty(), "{:?}", o.report);
+    assert!(ran(d.path(), "migrations-ran"));
 }

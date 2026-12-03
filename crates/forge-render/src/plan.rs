@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use forge_detect::roles::{RolePattern, Roles};
 use forge_detect::{Activation, PackStatus, ProjectFacts, Site, active_packs};
 use forge_packs::PackSet;
-use forge_packs::model::{AuditedTool, Capability, Disable, Level, ProjectConfig};
+use forge_packs::model::{Capability, Disable, Level, ProjectConfig};
 use serde::Serialize;
 
 use crate::capabilities::{CapabilityOff, select_capabilities};
@@ -20,7 +20,7 @@ use crate::settings::{DesiredEntry, SettingsEntry};
 
 pub const SETTINGS_FILE: &str = ".claude/settings.json";
 pub const LOCAL_SETTINGS_FILE: &str = ".claude/settings.local.json";
-/// The project's MCP servers, where Forge registers Serena.
+/// The project's MCP servers, where Forge registers its packs' (§17.8).
 pub const MCP_FILE: &str = ".mcp.json";
 /// The user level's settings, relative to Claude Code's config directory.
 pub const USER_SETTINGS_FILE: &str = "settings.json";
@@ -122,7 +122,7 @@ pub struct Plan {
     /// The roles' globs, as the lock records them.
     pub role_globs: BTreeMap<String, Vec<String>>,
     /// Where each audited tool's audits run ("" is the root).
-    pub tool_dirs: BTreeMap<AuditedTool, Vec<String>>,
+    pub tool_dirs: BTreeMap<String, Vec<String>>,
     pub rule_set: String,
     /// The active capabilities (§20.2, gate 1), by id.
     pub capabilities: Vec<Capability>,
@@ -130,41 +130,33 @@ pub struct Plan {
     pub inactive_capabilities: Vec<CapabilityOff>,
 }
 
-/// Serena, every session's (§17.8): its project files in `.serena/`, its server in `.mcp.json`,
-/// and the setting that lets Claude Code start it without asking.
-fn serena_setup(
+/// A pack's MCP server, every session's (§17.8): its files, its entry in `.mcp.json`, and the
+/// settings that let Claude Code start it and run its tools without asking.
+fn mcp_setup(
     base: &Path,
     settings_file: &str,
-    languages: &[forge_core::serena::Language],
+    server: &forge_packs::mcp::Server,
+    languages: &[&forge_packs::mcp::McpLanguage],
 ) -> (BTreeMap<String, String>, Vec<DesiredEntry>) {
-    use forge_core::serena;
+    let m = &server.mcp;
     let name = base
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| "project".into());
-    let files = BTreeMap::from([
-        (
-            serena::PROJECT_FILE.to_string(),
-            serena::project_yml(&name, languages),
-        ),
-        (
-            serena::GITIGNORE_FILE.to_string(),
-            serena::GITIGNORE.to_string(),
-        ),
-    ]);
-    let version = forge_tools_pin(serena::TOOL);
+    let files = m.project_files(&name, languages);
+    let (package, version, runtime) = forge_tools_pin(server.tool);
     // its tools load with the session, not on demand (Claude Code's tool search would hide them)
-    let server = serde_json::json!({
+    let entry = serde_json::json!({
         "command": "sh",
-        "args": ["-c", serena::mcp_command(&version)],
+        "args": ["-c", m.launch_command(server.tool, &package, &version, &runtime)],
         "alwaysLoad": true,
     });
     let settings = vec![
         DesiredEntry {
             entry: SettingsEntry {
                 file: MCP_FILE.into(),
-                path: format!("mcpServers.{}", serena::SERVER),
-                value: server,
+                path: format!("mcpServers.{}", m.server),
+                value: entry,
             },
             append: false,
         },
@@ -172,7 +164,7 @@ fn serena_setup(
             entry: SettingsEntry {
                 file: settings_file.into(),
                 path: "enabledMcpjsonServers".into(),
-                value: serde_json::Value::String(serena::SERVER.into()),
+                value: serde_json::Value::String(m.server.clone()),
             },
             append: true,
         },
@@ -181,7 +173,7 @@ fn serena_setup(
             entry: SettingsEntry {
                 file: settings_file.into(),
                 path: "permissions.allow".into(),
-                value: serde_json::Value::String(format!("mcp__{}", serena::SERVER)),
+                value: serde_json::Value::String(format!("mcp__{}", m.server)),
             },
             append: true,
         },
@@ -189,12 +181,39 @@ fn serena_setup(
     (files, settings)
 }
 
-/// A tool's pin in Forge's catalog.
-fn forge_tools_pin(tool: &str) -> String {
-    forge_tools::Catalog::builtin()
-        .get(tool)
-        .map(|t| t.version.to_string())
-        .unwrap_or_default()
+/// The project's major version of a package: the installed one (the ecosystem's `installed`),
+/// else the one its root manifest declares.
+fn package_major(
+    base: &Path,
+    facts: Option<&ProjectFacts>,
+    eco: &str,
+    package: &str,
+) -> Option<u32> {
+    use forge_packs::version::major;
+    forge_detect::deps::installed_version(base, eco, package)
+        .and_then(|v| major(&v))
+        .or_else(|| major(facts?.root.deps(eco).get(package)?))
+}
+
+/// A package tool's pin in Forge's catalog (its adapter's `provision`): its package, its version
+/// and the runtime its installer installs it on.
+fn forge_tools_pin(tool: &str) -> (String, String, String) {
+    let cat = forge_tools::Catalog::builtin();
+    let Some(t) = cat.get(tool) else {
+        return Default::default();
+    };
+    let forge_tools::Source::Package(p) = t.source else {
+        return (String::new(), t.version.to_string(), String::new());
+    };
+    let runtime = cat
+        .installer(p.ecosystem)
+        .and_then(|i| i.installs?.runtime)
+        .map_or("", |r| r.1);
+    (
+        p.name.to_string(),
+        t.version.to_string(),
+        runtime.to_string(),
+    )
 }
 
 /// The permission rule that lets the agent run `claude-forge use <name>` (§20.6).
@@ -279,22 +298,28 @@ pub fn plan(input: &PlanInput) -> Result<Plan, String> {
             })
             .collect();
         files = render_rules_files(&contexts, input.facts, &activation);
-        let languages = forge_core::serena::languages(
-            |pack| activation.packs.iter().any(|p| p.id == pack),
-            |glob| input.facts.is_some_and(|f| f.root.has_files(glob)),
-            forge_core::serena::typescript_major(input.base),
-        );
-        // Serena where it has a language to serve; never with --local, which writes no shared
-        // file (.mcp.json is one, and Claude Code takes MCP servers from nowhere else)
-        if input.local && !languages.is_empty() {
-            warnings.push(
-                "Serena is not set up with --local: its server goes in .mcp.json, a shared file; run forge apply without --local to set it up".into(),
+        for server in forge_packs::mcp::servers() {
+            let languages = server.mcp.languages(
+                |pack| activation.packs.iter().any(|p| p.id == pack),
+                |glob| input.facts.is_some_and(|f| f.root.has_files(glob)),
+                |eco, package| package_major(input.base, input.facts, eco, package),
             );
-        } else if !languages.is_empty() {
-            let (serena_files, serena_settings) =
-                serena_setup(input.base, settings_file, &languages);
-            files.extend(serena_files);
-            settings.extend(serena_settings);
+            // where it has a language to serve; never with --local, which writes no shared
+            // file (.mcp.json is one, and Claude Code takes MCP servers from nowhere else)
+            if languages.is_empty() {
+                continue;
+            }
+            if input.local {
+                warnings.push(format!(
+                    "{} is not set up with --local: its server goes in .mcp.json, a shared file; run forge apply without --local to set it up",
+                    server.mcp.label
+                ));
+                continue;
+            }
+            let (mcp_files, mcp_settings) =
+                mcp_setup(input.base, settings_file, server, &languages);
+            files.extend(mcp_files);
+            settings.extend(mcp_settings);
         }
     }
 
@@ -338,9 +363,15 @@ pub fn plan(input: &PlanInput) -> Result<Plan, String> {
         })
         .collect();
     let pack_ids: Vec<String> = activation.packs.iter().map(|p| p.id.clone()).collect();
-    let tool_dirs = AuditedTool::ALL
-        .iter()
-        .map(|t| (*t, site.tool_dirs(*t)))
+    let tool_dirs = site
+        .adapters
+        .entries()
+        .into_iter()
+        .filter(|e| e.audit)
+        .map(|e| {
+            let dirs = site.tool_dirs(&e.tool);
+            (e.tool, dirs)
+        })
         .collect();
     Ok(Plan {
         level,

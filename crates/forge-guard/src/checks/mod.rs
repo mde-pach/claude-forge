@@ -9,17 +9,18 @@ use crate::parse::{Parsed, SimpleCommand};
 use crate::rule::Check;
 
 /// What a check found: the detail shown after the reason ("Here: …"), and a reason of its own
-/// when the check words it (python-pm, js-pm).
+/// when the check words it (package-manager).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Hit {
     pub reason: Option<String>,
     pub detail: String,
 }
 
-/// Runs `check` on the command line; `matched`: the simple commands the target's `command`
-/// matched (empty without one).
+/// Runs `check` on the command line; `fact`: the target's (package-manager); `matched`: the
+/// simple commands the target's `command` matched (empty without one).
 pub fn run(
     check: Check,
+    fact: Option<&str>,
     parsed: &Parsed,
     matched: &[&SimpleCommand],
     raw: &str,
@@ -38,13 +39,11 @@ pub fn run(
             reason: None,
             detail,
         }),
-        Check::PythonPm => package::python_pm(parsed, ctx).map(|(reason, detail)| Hit {
-            reason: Some(reason),
-            detail,
-        }),
-        Check::JsPm => package::js_pm(parsed, ctx).map(|(reason, detail)| Hit {
-            reason: Some(reason),
-            detail,
-        }),
+        Check::PackageManager => {
+            package::package_manager(parsed, ctx, fact?).map(|(reason, detail)| Hit {
+                reason: Some(reason),
+                detail,
+            })
+        }
     }
 }

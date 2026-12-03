@@ -4,7 +4,7 @@ scope: {language: any, files: ["**/*.tf", "**/*.tofu"]}
 enforce:
   - target: check
     stage: typecheck
-    run: forge_tf_validate
+    run: forge_do terraform validate
 examples:
   match:
     - files: {infra/main.tf: "resource \"terraform_data\" \"build\" {\n  input   = \"v1\"\n  trigger = \"always\"\n}\n"}

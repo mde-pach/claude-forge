@@ -28,10 +28,7 @@ fn holds_in(w: &ContextWhen, f: &DepFacts) -> bool {
                     .iter()
                     .any(|x| crate::facts::reaches(g, x) && re.is_match(x).unwrap_or(false))
             }))
-        && w.facts.iter().all(|(name, want)| {
-            f.fact(name)
-                .is_some_and(|v| want.as_slice().iter().any(|w| w == v))
-        })
+        && forge_packs::model::facts_hold(&w.facts, |n| f.fact(n))
 }
 
 impl Site<'_> {

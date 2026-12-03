@@ -1,0 +1,4 @@
+name: python-vendored
+description: "Python environments, installed packages and bytecode"
+default: ["**/venv/**", "**/virtualenv/**", "**/site-packages/**", "**/dist-packages/**", "**/__pycache__/**", "**/*.egg-info/**"]
+part_of: [vendored]

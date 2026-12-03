@@ -6,7 +6,9 @@
 //! commit messages and heredoc bodies are data, so `git commit -m "remove chmod 777"` or
 //! `gh pr create --body "… git push --force …"` trip nothing. A rule's guard targets are
 //! written in the structural form ([`rule::CommandMatch`]), with or without a built-in check
-//! ([`checks`]: `ephemeral-exec`, `package-add`, `python-pm`, `js-pm`, `pre-turn-changes`).
+//! ([`checks`]: `ephemeral-exec`, `package-add`, `package-manager`, `pre-turn-changes`). What it
+//! knows of each command (its options, subcommands, what they do) is the command's grammar, pack
+//! data (§9.7, [`grammar`]).
 //!
 //! The answer is deny, ask or nothing. Its reason is the rule's description, plus "Here: …"
 //! when a check found something: no rule id, nothing about Forge itself.
@@ -19,6 +21,7 @@ pub mod checks;
 pub mod converted;
 pub mod ctx;
 pub mod examples;
+pub mod grammar;
 mod lex;
 pub mod parse;
 pub mod rule;
@@ -26,7 +29,7 @@ pub mod runners;
 pub mod set;
 pub mod text;
 
-pub use ctx::{FsLookup, GuardCtx, JsPm, Lookup, PythonPm};
+pub use ctx::{FsLookup, GuardCtx, Lookup};
 pub use rule::{Check, CommandMatch, Decision, GuardSpec, OneOrMany};
 pub use set::{GuardRule, GuardSet, Outcome, Verdict};
 

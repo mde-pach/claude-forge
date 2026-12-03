@@ -66,11 +66,10 @@ fn or_list(items: &[String]) -> String {
     }
 }
 
-fn ecosystem(e: Ecosystem) -> &'static str {
-    match e {
-        Ecosystem::Pypi => "PyPI",
-        Ecosystem::Npm => "npm",
-    }
+fn ecosystem(e: &Ecosystem) -> String {
+    forge_packs::ecosystem::builtin()
+        .label(e.as_str())
+        .to_string()
 }
 
 fn dep(d: &DepSpec) -> String {
@@ -78,7 +77,7 @@ fn dep(d: &DepSpec) -> String {
         Some(v) => code(&format!("{} {v}", d.name)),
         None => code(&d.name),
     };
-    format!("{name} ({})", ecosystem(d.ecosystem))
+    format!("{name} ({})", ecosystem(&d.ecosystem))
 }
 
 fn values(v: &OneOrMany<String>) -> String {
@@ -173,7 +172,7 @@ fn detected_by(p: &Pack) -> String {
         ));
     }
     if let Some(l) = library_any {
-        let ls: Vec<String> = l.iter().map(|e| ecosystem(*e).to_string()).collect();
+        let ls: Vec<String> = l.iter().map(|e| ecosystem(e).to_string()).collect();
         any.push(format!(
             "the project publishes a library to {}",
             or_list(&ls)
@@ -232,6 +231,79 @@ fn calls(run: &str) -> Vec<String> {
     out
 }
 
+/// A keys target (§6.2): its assertions (key, operation) and where.
+fn keys_text(k: &forge_packs::keys::KeysTarget) -> String {
+    let asserts: Vec<String> = k
+        .assert
+        .iter()
+        .map(|a| format!("{} {}", codes(a.key.as_slice().iter().cloned()), a.op))
+        .collect();
+    let mut places: Vec<String> = k.files.iter().map(|f| code(&f.file)).collect();
+    if let Some(t) = &k.config {
+        places.push(format!("{t}'s config"));
+    }
+    let mut s = format!("keys {} in {}", asserts.join("; "), or_list(&places));
+    if k.advise {
+        s.push_str(" (advice)");
+    }
+    s
+}
+
+fn codes_v(items: &[String]) -> Vec<String> {
+    items.iter().map(|x| code(x)).collect()
+}
+
+fn files_text(files: &[String]) -> String {
+    if files.is_empty() {
+        "the rule's files".into()
+    } else {
+        codes(files)
+    }
+}
+
+fn set_text(s: &forge_packs::files::FileSet) -> String {
+    if !s.any.is_empty() {
+        let alts: Vec<String> = s.any.iter().map(set_text).collect();
+        return format!("one of ({})", alts.join("; "));
+    }
+    let mut t = files_text(&s.files);
+    if !s.matching.is_empty() {
+        let _ = write!(t, " matching {}", or_list(&codes_v(&s.matching)));
+    }
+    if let Some(k) = &s.key {
+        let _ = write!(t, " (its {})", code(k));
+    }
+    if s.added {
+        t.push_str(" (added)");
+    }
+    t
+}
+
+fn pair_text(p: &forge_packs::files::PairTarget) -> String {
+    let changed = p
+        .changed
+        .as_ref()
+        .map_or_else(|| "the rule's files".to_owned(), set_text);
+    let mut s = match &p.companion {
+        Some(c) => format!(
+            "pair: each of {changed} has the first of {} with a line matching {}",
+            codes(&c.first),
+            code(&c.line)
+        ),
+        None => {
+            let needs: Vec<String> = p.needs.iter().map(set_text).collect();
+            format!("pair: {changed} changed needs {}", needs.join(" and "))
+        }
+    };
+    if let Some(g) = &p.group {
+        let _ = write!(s, ", by the nearest {}", code(&g.nearest));
+    }
+    if p.advise {
+        s.push_str(" (advice)");
+    }
+    s
+}
+
 fn check_text(c: &CheckTarget) -> String {
     let mut s = format!("check {}: ", c.stage);
     let run = c.run.trim();
@@ -254,9 +326,6 @@ fn check_text(c: &CheckTarget) -> String {
     }
     if c.fix_run.is_some() {
         extra.push("safe fixes after an edit".into());
-    }
-    if c.requires_local_db == Some(true) {
-        extra.push("needs a local database".into());
     }
     if c.fail_on_warnings == Some(true) {
         extra.push("fails on warnings".into());
@@ -287,6 +356,43 @@ fn guard_text(g: &GuardTarget) -> String {
     if !parts.is_empty() {
         let _ = write!(s, ": {}", parts.join(", decided by "));
     }
+    s.push_str(&once_text(g.once));
+    s
+}
+
+fn once_text(once: Option<forge_packs::model::Once>) -> String {
+    match once.map(forge_packs::model::Once::quiet) {
+        None => String::new(),
+        Some(None) => " once per session".into(),
+        Some(Some(q)) => format!(" once, then quiet {q} s"),
+    }
+}
+
+/// A rule's history (§6.2): its kinds with their limits, the total, the gap.
+fn history_text(h: &forge_packs::model::History) -> String {
+    let mut parts: Vec<String> = h
+        .count
+        .iter()
+        .map(|k| match k.limit {
+            Some(l) => format!("{l} {}", k.kind),
+            None => k.kind.clone(),
+        })
+        .collect();
+    if let Some(t) = h.total {
+        parts.push(format!("{t} in all"));
+    }
+    let mut s = format!("after {}", parts.join(", "));
+    if !h.reset.is_empty() {
+        let tools: Vec<String> = h
+            .reset
+            .iter()
+            .map(|c| c.tool.clone().unwrap_or_else(|| "a command".into()))
+            .collect();
+        let _ = write!(s, " without {}", codes(tools.iter().cloned()));
+    }
+    if let Some(g) = h.gap {
+        let _ = write!(s, ", no gap over {g} s");
+    }
     s
 }
 
@@ -304,7 +410,12 @@ fn target_text(t: &Target) -> String {
             }
             s
         }
-        Target::Permission(p) => format!("permission {} {}", p.decision, code(&p.rule)),
+        Target::Permission(p) => format!(
+            "permission {} {}{}",
+            p.decision,
+            code(&p.rule),
+            once_text(p.once)
+        ),
         Target::Guard(g) => guard_text(g),
         Target::Sandbox(s) => format!(
             "sandbox {} = {}{}",
@@ -317,8 +428,94 @@ fn target_text(t: &Target) -> String {
             }
         ),
         Target::Check(c) => check_text(c),
+        Target::Keys(k) => keys_text(k),
+        Target::Pair(p) => pair_text(p),
+        Target::Immutable(m) => {
+            let mut s = format!("immutable {}", files_text(&m.files));
+            if m.content.is_some() {
+                s.push_str(" whose base copy matches its content test");
+            }
+            if m.compare.is_some() {
+                s.push_str(", but for the lines its compare leaves out");
+            }
+            if m.advise {
+                s.push_str(" (advice)");
+            }
+            s
+        }
+        Target::Related(r) => {
+            let what = match &r.mention {
+                Some(m) => format!("its {} named in one of", code(m)),
+                None => "its names in each of".to_string(),
+            };
+            let related = if r.related.templates.is_empty() {
+                format!(
+                    "the files of {} whose {} is its own",
+                    files_text(&r.related.files),
+                    code(r.related.same.as_deref().unwrap_or_default())
+                )
+            } else {
+                codes_v(&r.related.templates).join(", ")
+            };
+            let mut s = format!("related {}: {what} {related}", files_text(&r.files));
+            if r.advise {
+                s.push_str(" (advice)");
+            }
+            s
+        }
+        Target::Forbidden(f) => {
+            let mut s = format!("forbidden {}", files_text(&f.files));
+            if let Some(a) = &f.attribute {
+                let _ = write!(s, " with git attribute {}", code(a));
+            }
+            if let Some(c) = &f.content {
+                let _ = write!(s, " whose text matches {}", code(&c.pattern));
+            }
+            if !f.marker.is_empty() {
+                let _ = write!(
+                    s,
+                    " under a directory holding {}",
+                    or_list(&codes_v(&f.marker))
+                );
+            }
+            if let Some(x) = &f.sibling {
+                let not = if x.ignored { "" } else { "not " };
+                let _ = write!(s, " whose sibling {} git does {not}ignore", code(&x.name));
+            }
+            if f.advise {
+                s.push_str(" (advice)");
+            }
+            s
+        }
         Target::Grep(g) => {
-            let mut s = format!("grep {} {}", g.mode, code(&g.pattern));
+            let mut s = match (&g.table, &g.patterns) {
+                (Some(t), _) => format!(
+                    "grep {} {} patterns rendered from {}",
+                    g.mode,
+                    g.rendered.len(),
+                    code(t)
+                ),
+                (None, Some(p)) => format!("grep {} {} patterns", g.mode, p.len()),
+                (None, None) if g.installs.is_some() => format!(
+                    "grep {} on the installs the adapters' command grammars read",
+                    g.mode
+                ),
+                (None, None) => format!("grep {} {}", g.mode, code(&g.pattern)),
+            };
+            if let Some(r) = &g.records {
+                let _ = write!(s, " over {} records", code(r));
+                if !g.key.is_empty() {
+                    let _ = write!(s, " ({})", codes_v(&g.key).join(", "));
+                }
+                if let Some(a) = &g.after {
+                    let _ = write!(
+                        s,
+                        " after a {} matching {}",
+                        or_list(&codes_v(&a.key)),
+                        code(&a.pattern)
+                    );
+                }
+            }
             if g.ignore_case == Some(true) {
                 s.push_str(" (ignoring case)");
             }
@@ -332,6 +529,10 @@ fn advisory(r: &Rule) -> bool {
         Target::AstGrep(a) => a.mode == Mode::Advise,
         Target::Grep(g) => g.mode == Mode::Advise,
         Target::Check(c) => c.commands().any(|x| x.contains("forge_advise")),
+        Target::Pair(p) => p.advise,
+        Target::Immutable(m) => m.advise,
+        Target::Forbidden(f) => f.advise,
+        Target::Related(r) => r.advise,
         _ => false,
     })
 }
@@ -346,11 +547,21 @@ fn scope_text(r: &Rule) -> String {
 
 fn rule_row(r: &Rule) -> String {
     let mut how: Vec<String> = r.enforce.iter().map(target_text).collect();
+    if let Some(h) = &r.history {
+        how.push(history_text(h));
+    }
     if let Some(w) = &r.when {
-        how.push(format!(
-            "applies where {} declared",
-            w.deps.iter().map(dep).collect::<Vec<_>>().join(" and ")
-        ));
+        let mut all = Vec::new();
+        if !w.deps.is_empty() {
+            all.push(format!(
+                "{} declared",
+                w.deps.iter().map(dep).collect::<Vec<_>>().join(" and ")
+            ));
+        }
+        for (k, v) in &w.facts {
+            all.push(format!("{} is {}", code(k), values(v)));
+        }
+        how.push(format!("applies where {}", all.join(" and ")));
     }
     if advisory(r) {
         how.push("advice, never blocks".into());
@@ -411,6 +622,42 @@ fn render_pack(out: &mut String, set: &PackSet, p: &Pack) {
         let _ = writeln!(out, "|---|---|---|---|");
         for r in &p.rules {
             let _ = writeln!(out, "{}", rule_row(r));
+        }
+        out.push('\n');
+    }
+    if !p.extensions.is_empty() {
+        let module = p.id.replace('-', "_");
+        let _ = writeln!(
+            out,
+            "Extensions (§6.4; code: `crates/forge-extensions/src/{module}`):\n"
+        );
+        let _ = writeln!(out, "| Extension | What it decides | Reads | Called by |");
+        let _ = writeln!(out, "|---|---|---|---|");
+        for e in &p.extensions {
+            let mut reads: Vec<String> = Vec::new();
+            if !e.data.is_empty() {
+                reads.push(format!("builtin data {}", codes(&e.data)));
+            }
+            if !e.roles.is_empty() {
+                let roles: Vec<String> = e.roles.iter().map(|r| format!("@{r}")).collect();
+                reads.push(format!("roles {}", codes(&roles)));
+            }
+            if !e.tools.is_empty() {
+                reads.push(format!("tools {}", codes(&e.tools)));
+            }
+            let reads = if reads.is_empty() {
+                "the change".to_string()
+            } else {
+                reads.join("; ")
+            };
+            let _ = writeln!(
+                out,
+                "| {} | {} | {} | {} |",
+                code(&format!("forge_{}", e.name)),
+                cell(&e.description),
+                reads,
+                codes(&e.rules)
+            );
         }
         out.push('\n');
     }
@@ -586,7 +833,8 @@ fn every_rule_sits_under_its_own_pack() {
 /// target has both `match` and `no_match` examples. A rule of check targets only may go
 /// without when it needs a whole project: its tests (stage `test`), its migrations (stage
 /// `migration`), `astro check`, the Angular compiler, a lock-file check, or the file-size
-/// check (whose files do not fit in an example).
+/// check (whose files do not fit in an example). A rule with `history` has none: one call makes
+/// no run.
 #[test]
 fn every_built_in_rule_has_examples() {
     use forge_packs::model::Stage;
@@ -605,6 +853,10 @@ fn every_built_in_rule_has_examples() {
             // a settings value: nothing to run an example against
             continue;
         }
+        if r.history.is_some() {
+            // one call makes no run of calls: its tests are the hooks' (§6.2, §8)
+            continue;
+        }
         if !checks_only {
             if !(m && n) {
                 bad.push(format!("{}: needs match and no_match examples", r.id));
@@ -620,8 +872,7 @@ fn every_built_in_rule_has_examples() {
                 || c.commands().any(|x| {
                     [
                         "lock-check",
-                        "forge_uv_lock",
-                        "forge_js_lock",
+                        "forge_lock ",
                         "forge_do astro check",
                         "forge_do ngc",
                         "forge_large_files",

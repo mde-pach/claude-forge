@@ -12,3 +12,13 @@ context:
     when: {packs: [python/sqlalchemy/asyncio]}
   - text: |
       Alembic owns the schema: tables are created by revisions, and `metadata.create_all()` is not called outside tests.
+extensions:
+  - name: squawk_alembic
+    description: "Squawk on the SQL each changed revision's upgrade renders (alembic upgrade --sql over the revision range, merges included)."
+    roles: [alembic-migrations]
+    tools: [alembic, squawk]
+    rules: [python/sqlalchemy/alembic/migration-lint]
+  - name: alembic_fk_index
+    description: "A foreign key column of a revision's upgrade() gets an index leading with it (columns correlated across statements)."
+    roles: [alembic-migrations]
+    rules: [python/sqlalchemy/alembic/fk-index]

@@ -835,6 +835,59 @@ fn typecheck_reports_the_edited_files_errors_through_the_engine() {
     assert_eq!(out, Output::silent());
 }
 
+/// A rule's `after_edit` (§8.7) is data: a local rule keeps its own derived file in sync after an
+/// edit, and says so; an edit to another file, or a derived file the project lacks, runs
+/// nothing.
+#[test]
+fn a_local_rules_after_edit_keeps_its_derived_file_in_sync() {
+    let s = Sandbox::new(&["local/derived-sync"]);
+    std::fs::create_dir_all(s.root.join(".forge/rules")).unwrap();
+    std::fs::write(
+        s.root.join(".forge/rules/derived-sync.yaml"),
+        "id: local/derived-sync\ndescription: derived.txt follows spec.txt.\nscope: {language: any}\nenforce:\n  - {target: check, stage: codegen, run: \"cmp -s spec.txt derived.txt\", when_changed: [spec.txt]}\nafter_edit:\n  changed: [spec.txt]\n  exists: [derived.txt]\n  check: [cmp, -s, spec.txt, derived.txt]\n  run: [cp, spec.txt, derived.txt]\n  says: derived.txt was updated to match spec.txt.\n",
+    )
+    .unwrap();
+    std::fs::write(s.root.join("spec.txt"), "a\n").unwrap();
+    std::fs::write(s.root.join("derived.txt"), "a\n").unwrap();
+    sh(&s.root, "git add -A && git commit -qm derived");
+    let edit = |f: &str| json!({"tool_name": "Edit", "tool_input": {"file_path": s.root.join(f)}});
+    std::fs::write(s.root.join("spec.txt"), "b\n").unwrap();
+    let out = s.run(
+        &Fake::default(),
+        "post-tool-use-typecheck",
+        edit("spec.txt"),
+    );
+    assert_eq!(out.code, 2, "{}", out.stderr);
+    assert_eq!(out.stderr, "derived.txt was updated to match spec.txt.\n");
+    assert_eq!(
+        std::fs::read_to_string(s.root.join("derived.txt")).unwrap(),
+        "b\n"
+    );
+    // in sync: nothing to say
+    let out = s.run(
+        &Fake::default(),
+        "post-tool-use-typecheck",
+        edit("spec.txt"),
+    );
+    assert_eq!(out, Output::silent());
+    // another file, or no derived file: nothing runs
+    std::fs::write(s.root.join("spec.txt"), "c\n").unwrap();
+    let out = s.run(
+        &Fake::default(),
+        "post-tool-use-typecheck",
+        edit("app/main.py"),
+    );
+    assert_eq!(out, Output::silent());
+    std::fs::remove_file(s.root.join("derived.txt")).unwrap();
+    let out = s.run(
+        &Fake::default(),
+        "post-tool-use-typecheck",
+        edit("spec.txt"),
+    );
+    assert_eq!(out, Output::silent());
+    assert!(!s.root.join("derived.txt").exists());
+}
+
 /// Forge's reviewer agent runs and answers `decision`: the main agent's Agent call, the agent's
 /// start, its final message. Returns the prompt Forge gave it.
 fn review(s: &Sandbox, env: &Env, hook: &str, decision: &str, reason: &str) -> String {

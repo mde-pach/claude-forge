@@ -1,0 +1,85 @@
+# ty, Forge's own pinned type checker (§15.2, §16): its version is the pin, so one range,
+# proven by the spec tests on that release (ty's CLI: `ty check --output-format concise |
+# gitlab`, docs.astral.sh/ty/reference/cli/). Where the project does not configure ty, forge_do
+# appends `--error <rule>` for the active rules' ty levels (§11.1; `ty check --error <RULE>`).
+
+tool: "ty"
+pinned: "0.0.86"
+verified: "0.0.86"
+runner: pinned
+usage: {exit: [2], pattern: "^For more information, try .--help."}
+ranges:
+  - from: "0.0.86"
+    source: "ty 0.0.86: ty check --help"
+    ops:
+      "typecheck": "check --output-format concise"
+      "typecheck-gitlab": "check --output-format gitlab"
+
+# uvx runs it from PyPI where Forge's tool cache is not given.
+packages: {pypi: "ty"}
+# The types engine's Python server (§15) is this ty: `ty server` over LSP, asked by the python
+# pack's code `ty` (crates/forge-ecosystems/src/python/types.rs), which gives its settings (the
+# project's environment, the packages without typing as Any, the active rules' levels). A
+# rule's type-checked examples run in a pyproject.toml project declaring their dependencies.
+types_engine:
+  engine: python
+  code: ty
+  label: Python
+  server: ty
+  watch: [py, pyi]
+  servers:
+    - name: ty server
+      run: [pinned]
+      args: [server]
+      protocol: lsp
+      languages: {"*": python}
+      capabilities: {typeDefinition: {linkSupport: true}, definition: {linkSupport: true}, typeHierarchy: {}, diagnostic: {}}
+      configuration: {ty: "{settings}"}
+  examples:
+    files:
+      pyproject.toml:
+        text: "[project]\nname = \"examples\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = [{requirements}]\n"
+    requirement: '"{name}=={version}"'
+# An import ty cannot resolve (`error[unresolved-import] Cannot resolve imported module `bs4``):
+# a module of a PyPI dependency the project declares is the environment's to install, a note
+# (§10.4); a relative import never is.
+diagnostics:
+  # lines about the whole run, not one finding: dropped from the findings
+  totals:
+    - '^Found [0-9]+ diagnostics?$'
+    - '^All checks passed!$'
+  unresolved: {pattern: '\[unresolved-import\] Cannot resolve imported module `(?P<module>[^`]+)`', ecosystem: pypi, relative: "."}
+# Where the project configures ty, as ty looks for it from a directory up: `ty.toml`, else
+# pyproject.toml's `[tool.ty]`; the first pyproject.toml found ends the search.
+config:
+  places:
+    - {file: ty.toml}
+    - {file: pyproject.toml, table: tool.ty, ends_search: true}
+  unprefixed: true
+# Where it does not: `--error <rule>` for the active rules' ty levels (§11.2).
+own_config: {from: expects, arg: "--error"}
+# The audit of a `tool: ty` target (§11): each example a file, ty's GitLab report.
+audit:
+  op: typecheck-gitlab
+  example: file
+  # a GitLab Code Quality report: `check_name`, `severity` (major, critical, blocker: an error)
+  report:
+    format: json
+    json: {items: "[]", fields: {code: check_name, level: severity}}
+    severity: {error: [major, critical, blocker], advice: ["*"]}
+  unsatisfied: "ty rules not at error"
+  places:
+    files: [pyproject.toml, ty.toml]
+    sources: {files: ["**/*.py"], without: [pyproject.toml, setup.py, setup.cfg, Pipfile]}
+
+# Forge's pinned copy (§17): where it is downloaded from and what it is checked against.
+provision:
+  package:
+    from: pypi
+    name: "ty"
+
+# Forge's language-server hub (§17.8) runs this ty as Serena's `python_ty` server: the types
+# engine's `ty server`, described once.
+lsp:
+  languages: [python_ty]
+  server: ty server

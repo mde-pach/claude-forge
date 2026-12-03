@@ -40,7 +40,11 @@ pub fn use_forge_path() {
         return;
     };
     let dir = home.path_dir();
-    if !dir.join("uv").is_file() {
+    if !forge_tools::Catalog::builtin()
+        .path_names()
+        .iter()
+        .any(|n| dir.join(n).is_file())
+    {
         return;
     }
     let path = std::env::var("PATH").unwrap_or_default();
@@ -113,22 +117,39 @@ pub fn ensure_tools(names: &[String]) -> ProvisionReport {
 
 #[cfg(test)]
 mod tests {
-    use forge_check::adapters::Adapter;
+    use forge_check::adapters::Adapters;
     use forge_tools::Catalog;
 
-    /// The adapters' `pinned` and `fallback` versions (what the checker asks for) are the cache's pins (what
-    /// apply installs and the lock records): one table, checked here.
+    /// The adapters' `pinned` and `fallback` versions (what the checker asks for) are the cache's
+    /// pins (what apply installs and the lock records): their own `provision`, indexed at build
+    /// time; every pin is an adapter's.
     #[test]
     fn adapter_pins_are_the_catalog_pins() {
         let catalog = Catalog::builtin();
-        for a in Adapter::all().unwrap() {
+        let all = Adapters::builtin().all().unwrap();
+        for a in &all {
             let Some(pin) = a.pinned.as_ref().or(a.fallback.as_ref()) else {
                 continue;
             };
+            assert!(
+                a.provision.is_some(),
+                "{} is pinned without a provision",
+                a.tool
+            );
             let spec = catalog
                 .get(&a.tool)
                 .unwrap_or_else(|| panic!("{} is pinned but not in Forge's tool table", a.tool));
             assert_eq!(spec.version, pin, "{}", a.tool);
+        }
+        for t in &catalog.tools {
+            let a = all.iter().find(|a| a.tool == t.tool).unwrap();
+            let p = a.provision.as_ref().unwrap();
+            assert_eq!(
+                p.version_of(a.pinned.as_deref(), a.fallback.as_deref()),
+                Some(t.version),
+                "{}",
+                t.tool
+            );
         }
     }
 }

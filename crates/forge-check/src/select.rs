@@ -38,8 +38,12 @@ pub fn project(
         repo: root,
         files: &files,
     };
-    let roles = resolve_roles(Some(&inputs), config.and_then(|c| c.files.as_ref()))
-        .map_err(|e| e.to_string())?;
+    let roles = resolve_roles(
+        &set.roles,
+        Some(&inputs),
+        config.and_then(|c| c.files.as_ref()),
+    )
+    .map_err(|e| e.to_string())?;
     let p = plan(&PlanInput {
         level: Level::Project,
         base: root,
@@ -63,15 +67,6 @@ pub fn project(
     })
 }
 
-/// The rules the check runs in `root` (see [`project`]).
-pub fn active_rules(
-    root: &Path,
-    set: &PackSet,
-    config: Option<&ProjectConfig>,
-) -> Result<Vec<ActiveRule>, String> {
-    project(root, set, config).map(|s| s.rules)
-}
-
 /// The checker's rules of a plan: each active rule with the targets that enforce it here (an
 /// ast-grep target a configured tool covers, a check whose tool is configured nowhere, are
 /// left out), where it applies, and where each of its checks runs.
@@ -83,10 +78,26 @@ fn active_rule(st: &RuleStatus) -> ActiveRule {
     let mut rule = st.rule.clone();
     let mut check_dirs = BTreeMap::new();
     let mut enforce = Vec::new();
+    let synth = forge_packs::model::synthesized_checks(&st.rule);
     for t in std::mem::take(&mut rule.enforce) {
         let keep = match &t {
             Target::AstGrep(_) => st.astgrep.is_some(),
             Target::Grep(_) => !st.greps.is_empty(),
+            t if t.synthesized() => {
+                // the first keys target stands for the check of them all, and the first file
+                // target for theirs (§10.5)
+                let first = |x: &Target| {
+                    matches!(x, Target::Keys(_)) == matches!(t, Target::Keys(_)) && x.synthesized()
+                };
+                if !enforce.iter().any(first)
+                    && let Some(i) = st.rule.enforce.iter().position(first)
+                    && let Some(c) = forge_packs::model::synthesized_at(&synth, i)
+                    && let Some(p) = st.checks.iter().find(|p| p.target == *c)
+                {
+                    check_dirs.insert(enforce.len(), p.dirs.clone());
+                }
+                true
+            }
             Target::Check(c) => match st.checks.iter().find(|p| p.target == *c) {
                 Some(p) => {
                     check_dirs.insert(enforce.len(), p.dirs.clone());

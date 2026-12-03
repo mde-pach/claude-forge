@@ -141,3 +141,5 @@ Key for the "Per command" column:
   its mark (`pyproject`), only an install that names a package is denied, with both ways to
   declare it (requirements.txt or `uv init --bare`) or `[project] dependencies`; the project's
   own installs (`-r`, `-e .`) pass.
+
+Later: `python-pm` and `js-pm` became one check, `package-manager`, whose target names its fact (`fact: python.pm`, `fact: js.pm`); what the checks know of commands moved to the adapters' `commands` (spec §9.7).

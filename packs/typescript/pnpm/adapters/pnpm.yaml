@@ -1,0 +1,110 @@
+# pnpm, the project's package manager, found on PATH (§16). Forge asks two things of it, for
+# `typescript/pnpm/lock-sync`: is pnpm-lock.yaml in sync with the package.json files
+# (`lock-check`), and bring it in sync (`lock`), both without linking node_modules. The pnpm policy checks (allow-builds, catalog, overrides,
+# workspace-protocol, settings-location) read files with Forge's own helpers and never run
+# pnpm. What changed between releases, for that:
+#
+# - 8.6.12 made `--frozen-lockfile` hold under `--lockfile-only` (pnpm/CHANGELOG.md 8.6.12:
+#   "`pnpm install --frozen-lockfile --lockfile-only` should fail if the lockfile is not up to
+#   date with the `package.json` files", #6913). Before, the pair resolves again and REWRITES
+#   pnpm-lock.yaml, exit 0 (verified 8.6.11: stale lock → exit 0, lock changed; 8.0.0 also
+#   rewrites it). pnpm 7.4.1 had made that deliberate ("Never skip lockfile resolution when the
+#   lockfile is not up-to-date and `--lockfile-only` is used. Even if `frozen-lockfile` is
+#   `true`", #4951). No other pnpm 8 invocation checks the lock without installing, so older
+#   releases cannot.
+# - `lock`: `install --lockfile-only` resolves and writes pnpm-lock.yaml only ("Dependencies are
+#   not downloaded. Only pnpm-lock.yaml is updated", `pnpm install --help`; verified on 8.15.1:
+#   an added dependency lands in the lock, no node_modules, no lifecycle script), with
+#   `--ignore-scripts` on every covered release. It is not asked where `lock-check` cannot run.
+# - The oldest covered release is 8.0.0 (pnpm 7 and older are end of life and behave as 8.0.0
+#   here). pnpm 8.0.0–8.3.0 cannot reach the registry on Node.js 20+ (ERR_INVALID_THIS, fixed
+#   in 8.3.1, #6424); irrelevant since that range cannot lock-check anyway.
+# - Usage errors: 8.x–10.x print ` ERROR  Unknown option: 'x'` (thin spaces around ERROR),
+#   11.x `[ERROR] Unknown option: 'x'`, both exit 1; pnpm 12 (a native binary,
+#   @pnpm/exe.<platform>) uses clap: exit 2, `For more information, try '--help'.`. One exit
+#   status cannot cover 12 (see the report: ToolAdapter.usage needs a per-range status).
+
+tool: "pnpm"
+verified: "12.16.1"
+runner: path
+direct: "(^|[;&|`!{]|\\$\\(|\\b(?:then|do|else|exec|time)\\s)\\s*pnpm(?=$|[\\s;&|)`])"
+usage: {exit: [1, 2], pattern: "(ERROR[^A-Za-z]{1,8}Unknown options?: |^For more information, try .--help.)"}
+ranges:
+  - from: "8.0.0"
+    to: "8.6.12"
+    source: "pnpm/CHANGELOG.md 8.6.12 (#6913: --frozen-lockfile --lockfile-only fails on a stale lock); 7.4.1 (#4951)"
+    ops:
+      "lock": "install --lockfile-only --ignore-scripts"
+      "lock-check": null
+  - from: "8.6.12"
+    source: "pnpm/CHANGELOG.md 8.6.12 (#6913)"
+    ops:
+      "lock": "install --lockfile-only --ignore-scripts"
+      "lock-check": "install --frozen-lockfile --lockfile-only"
+
+# What Forge knows of the tool itself (§16.2).
+named: command
+run_by: ["forge_lock pnpm"]
+
+# The command line, for the guard (§9.7): pnpm's options before its subcommand, what its
+# subcommands do (install, run, launch a package), and pnpm as the project's package manager.
+commands:
+  pnpm:
+    local: ["file:", "link:"]
+    options:
+      value: [-F, --filter, --reporter, --loglevel, --workspace-concurrency]
+      dir: [-C, --dir]
+    managed_by: js.pm
+    manager:
+      fact: js.pm
+      reason: "This project's packages are managed with pnpm: `pnpm install` (`pnpm add <pkg>` to add one); installing with {other} would write another lock file."
+      detail: "`{command}` installs with {other}"
+    subcommands:
+      - sub: [add]
+        does: add
+        options:
+          value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --cache, -F, --filter, -C, --dir, --cwd, --reporter, --network-concurrency, --allow-scripts, --install-strategy]
+          elsewhere: [-g, --global]
+      - sub: [install, i]
+        does: sync
+        options:
+          value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --cache, -F, --filter, -C, --dir, --cwd, --reporter, --network-concurrency, --allow-scripts, --install-strategy]
+          elsewhere: [-g, --global]
+          locked: [--frozen-lockfile]
+      - sub: [update, up, remove, rm]
+        does: change
+        options:
+          value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --cache, -F, --filter, -C, --dir, --cwd, --reporter, --network-concurrency, --allow-scripts, --install-strategy]
+          elsewhere: [-g, --global]
+      - sub: ["global add"]
+        does: add
+        options:
+          value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --cache, -F, --filter, -C, --dir, --cwd, --reporter, --network-concurrency, --allow-scripts, --install-strategy]
+          elsewhere: [-g, --global]
+        elsewhere: true
+      - sub: [exec]
+        does: run
+        options:
+          value: [-w, --workspace, --prefix, --registry, --cache, --userconfig, --allow-scripts, --loglevel]
+          package: [-p, --package, -c, --call]
+      - sub: [dlx]
+        does: exec
+        options:
+          value: [-w, --workspace, --prefix, --registry, --cache, --userconfig, --allow-scripts, --loglevel]
+          package: [-p, --package, -c, --call]
+        exec: {always: true}
+      - sub: [create]
+        does: create
+        options:
+          value: [-w, --workspace, --scope, --init-module]
+        exec: {always: true, initializer: {name: "create-{name}", scope: "@{scope}/create", scoped: "@{scope}/create-{name}"}}
+      - sub: [run, run-script]
+        does: run
+      - sub: [uninstall, un, upgrade, test, t, start, init, list, ls, why, outdated, audit, publish, pack, link, unlink, store, config, set, get, info, view, import, rebuild, prune, patch, patch-commit, deploy, fetch, env, setup, workspaces, workspace, cache, dedupe, licenses, bin, root, server, approve-builds, self-update, node, help, version, versions, login, logout, owner, tag, team, npm, constraints, plugin, explain, search, stage, unplug, recursive]
+    bins: true
+  pnpx:
+    does: exec
+    options:
+      value: [-w, --workspace, --prefix, --registry, --cache, --userconfig, --allow-scripts, --loglevel]
+      package: [-p, --package, -c, --call]
+    exec: {always: true}

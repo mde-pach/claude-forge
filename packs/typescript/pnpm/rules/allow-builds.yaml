@@ -2,7 +2,15 @@ id: typescript/pnpm/allow-builds
 description: "No new build approvals in pnpm-workspace.yaml: no allowBuilds entry set to true (pnpm 11) or onlyBuiltDependencies entry (pnpm 10) is added, dangerouslyAllowAllBuilds is not turned on, and strictDepBuilds and blockExoticSubdeps are not turned off. Install scripts are the main npm malware vector; the user approves them, not Claude."
 scope: {language: any}
 enforce:
-  - {target: check, stage: lint, run: "forge_helper bun pm_policy.mjs pnpm-builds || forge_accept_hint", when_changed: [pnpm-workspace.yaml]}
+  - target: keys
+    files: [{file: pnpm-workspace.yaml}]
+    absent: empty
+    hint: accept
+    assert:
+      - {key: "allowBuilds.*", op: stays-off, value: true, says: "allowBuilds approves {1} (its install scripts would run); the user approves it, not Claude"}
+      - {key: onlyBuiltDependencies, op: no-new-entries, says: "onlyBuiltDependencies adds {entry} (its install scripts would run); the user approves it, not Claude"}
+      - {key: dangerouslyAllowAllBuilds, op: stays-off, value: true, says: "dangerouslyAllowAllBuilds: true runs every dependency's install scripts; the user approves it, not Claude"}
+      - {key: "{strictDepBuilds,blockExoticSubdeps}", op: stays-off, value: false, says: "{1}: false; the user approves it, not Claude"}
 examples:
   match:
     - head: {pnpm-workspace.yaml: "packages:\n  - packages/*\nallowBuilds:\n  esbuild: true\n"}

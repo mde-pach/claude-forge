@@ -10,7 +10,9 @@ publish = false
 [dependencies]
 forge-core.workspace = true
 forge-detect.workspace = true
+forge-ecosystems.workspace = true
 forge-engine.workspace = true
+forge-guard.workspace = true
 forge-helpers.workspace = true
 forge-home.workspace = true
 forge-packs.workspace = true
@@ -20,7 +22,6 @@ ast-grep-core.workspace = true
 ast-grep-language = { workspace = true, features = ["tree-sitter-python", "tree-sitter-typescript", "tree-sitter-yaml"] }
 fancy-regex.workspace = true
 imara-diff.workspace = true
-include_dir.workspace = true
 indexmap.workspace = true
 libc.workspace = true
 regex.workspace = true

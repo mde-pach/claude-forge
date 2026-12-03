@@ -133,8 +133,9 @@ pub fn select(
         {
             if by_id.shift_remove(&d.id).is_some() {
                 out.disabled.push(d.clone());
-            } else if crate::capabilities::is_capability(set, &d.id) {
-                // a capability's disable: decided with the capabilities (§20.2)
+            } else if crate::capabilities::is_capability(set, &d.id) || set.is_offer(&d.id) {
+                // a capability's disable: decided with the capabilities (§20.2); an offer's,
+                // by apply's offers (§3.5)
             } else {
                 warnings.push(format!(
                     "forge.yaml: disable: rule \"{}\" is not active here",
@@ -235,6 +236,14 @@ fn plan_rule(
         ));
         return Ok(st);
     }
+    if rule.is_behaviour() && level == Level::User {
+        // decided from a project's session (§8.6): the user-level hook has none
+        warnings.push(format!(
+            "{}: history and once targets are project-level only",
+            rule.id
+        ));
+        return Ok(st);
+    }
     if rule
         .enforce
         .iter()
@@ -262,7 +271,24 @@ fn plan_rule(
             .iter()
             .position(|o| o.tool == t.tool.as_str() && o.expects == t.expects)
     };
+    // a rule's keys targets run as one check, and its file targets as another, each at the
+    // first one's place (§10.5)
+    let checks = forge_packs::model::synthesized_checks(&rule);
     for t in targets {
+        let synth;
+        let t = match t {
+            t if t.synthesized() => {
+                let at = rule.enforce.iter().position(|x| std::ptr::eq(x, t));
+                match at.and_then(|i| forge_packs::model::synthesized_at(&checks, i)) {
+                    Some(c) => {
+                        synth = Target::Check(c.clone());
+                        &synth
+                    }
+                    None => continue,
+                }
+            }
+            t => t,
+        };
         match t {
             Target::Tool(t) => {
                 if let Some(i) = switched(out, t) {
@@ -272,7 +298,7 @@ fn plan_rule(
                         "not enforced here: {} {} switched off by {} ({})",
                         t.tool, t.expects, o.pack, o.reason
                     ));
-                } else if site.tool_present(t.tool) {
+                } else if site.tool_present(&t.tool) {
                     st.audits.push(t.clone());
                     st.enforced
                         .push(format!("{} ({}), audited", t.tool, t.expects));
@@ -286,7 +312,7 @@ fn plan_rule(
             }
             Target::AstGrep(a) => {
                 let tool_covers = tools.iter().any(|t| switched(out, t).is_some())
-                    || (!tools.is_empty() && tools.iter().any(|t| site.tool_present(t.tool)));
+                    || (!tools.is_empty() && tools.iter().any(|t| site.tool_present(&t.tool)));
                 if tool_covers {
                     continue;
                 }
@@ -306,16 +332,14 @@ fn plan_rule(
                     continue;
                 }
                 let types = a.where_.as_ref().map(|_| {
-                    if rule.scope.language == forge_packs::model::Language::Python {
-                        " with types (ty)"
-                    } else {
-                        " with types (the project's TypeScript)"
-                    }
+                    forge_packs::language::get(rule.scope.language.as_str())
+                        .and_then(|l| l.types)
+                        .map_or_else(String::new, |t| format!(" with types ({})", t.says))
                 });
                 st.enforced.push(format!(
                     "ast-grep {}{}{}",
                     a.mode,
-                    types.unwrap_or(""),
+                    types.unwrap_or_default(),
                     in_dirs(&dirs)
                 ));
                 st.astgrep = Some(Placed {
@@ -394,9 +418,25 @@ fn plan_rule(
                     warnings.push(format!("{}: check targets are project-level only", rule.id));
                     continue;
                 }
+                // a local rule outside a pack calls the extensions of the active packs (§6.4)
+                let outside = !site.set.packs.contains_key(&rule.pack);
+                let inactive = outside
+                    .then(|| {
+                        forge_packs::extension::outside_inactive(c.commands(), &|p| {
+                            site.active.packs.iter().any(|a| a.id == p)
+                        })
+                    })
+                    .flatten();
+                if let Some(ext) = inactive {
+                    st.not_enforced.push(format!(
+                        "not enforced here: forge_{} is an extension of pack {}, which is not active here",
+                        ext.name, ext.pack
+                    ));
+                    continue;
+                }
                 let place = site.check_place(&rule, c);
                 if !place.absent.is_empty() {
-                    let names: Vec<&str> = place.absent.iter().map(|a| a.as_str()).collect();
+                    let names: Vec<&str> = place.absent.iter().map(String::as_str).collect();
                     st.not_enforced.push(format!(
                         "not enforced here: {} not configured",
                         names.join(", ")
@@ -426,37 +466,55 @@ fn plan_rule(
                     dirs: dirs.clone(),
                 });
             }
+            Target::Keys(_)
+            | Target::Pair(_)
+            | Target::Immutable(_)
+            | Target::Forbidden(_)
+            | Target::Related(_) => {}
         }
     }
     Ok(st)
 }
 
-/// A sandbox target's value with this machine's values in place of its placeholders:
-/// `{docker-socket}` is each path of the Docker socket found here (§7.2), and an error says why
-/// there is none.
+/// A sandbox target's value with this machine's values in place of its placeholders: a value
+/// `{<name>}` naming one of the packs' sandbox values (the builtin data `sandbox_values`,
+/// §7.2: `{docker-socket}`) is each path its code finds here, a path under the home directory
+/// written `~/…`; an error, the data's `missing`, says why there is none.
 fn sandbox_value(v: &serde_json::Value) -> Result<Vec<serde_json::Value>, String> {
-    if v.as_str() != Some(DOCKER_SOCKET) {
+    let Some(name) = v
+        .as_str()
+        .and_then(|s| s.strip_prefix('{'))
+        .and_then(|s| s.strip_suffix('}'))
+    else {
         return Ok(vec![v.clone()]);
-    }
-    let env = forge_core::docker::Env::current();
-    match forge_core::docker::socket(&env) {
-        // `~/…` under the home directory (Claude Code expands it): the same entry, and the same
-        // lock, for each teammate on the same runtime
-        Some(sock) => Ok(forge_core::docker::sandbox_paths(&env, &sock)
-            .into_iter()
-            .map(|p| {
-                let home = env.home.as_deref().and_then(|h| p.strip_prefix(h).ok());
-                serde_json::Value::String(match home {
-                    Some(rest) => format!("~/{}", rest.display()),
-                    None => p.display().to_string(),
-                })
+    };
+    let values =
+        forge_packs::builtin_data::builtin(forge_ecosystems::values::DATA).unwrap_or_default();
+    let Some(data) = values.get(name) else {
+        return Ok(vec![v.clone()]);
+    };
+    let code = data["code"].as_str().unwrap_or_default();
+    let Some(find) = forge_ecosystems::value(code) else {
+        return Err(format!("sandbox value {name}: no code {code}"));
+    };
+    let missing = || {
+        data["missing"]
+            .as_str()
+            .unwrap_or("this machine has no such value")
+            .to_string()
+    };
+    let home = forge_ecosystems::env_var("HOME").map(std::path::PathBuf::from);
+    let paths = find(data, &forge_ecosystems::env_var).ok_or_else(missing)?;
+    // `~/…` under the home directory (Claude Code expands it): the same entry, and the same
+    // lock, for each teammate with the same layout
+    Ok(paths
+        .into_iter()
+        .map(|p| {
+            let rest = home.as_deref().and_then(|h| p.strip_prefix(h).ok());
+            serde_json::Value::String(match rest {
+                Some(rest) => format!("~/{}", rest.display()),
+                None => p.display().to_string(),
             })
-            .collect()),
-        None => Err(
-            "no Docker socket found on this machine (DOCKER_HOST, rootless Docker, Podman, the Docker context, Docker Desktop, OrbStack, Colima, /var/run/docker.sock): Claude's sandboxed commands cannot reach Docker; start Docker and run forge apply again".into(),
-        ),
-    }
+        })
+        .collect())
 }
-
-/// The placeholder a sandbox target's value names the Docker socket by.
-pub const DOCKER_SOCKET: &str = "{docker-socket}";

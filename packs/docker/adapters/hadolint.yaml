@@ -1,0 +1,51 @@
+# hadolint, Forge's own pinned Dockerfile linter (§16.2 pinned tools): one range, the pin
+# (its `provision`), proven on 2.15.1 (the hadolint-bin wheel through uvx; its binary's sha256 is
+# the upstream release's, `provision.package.sha256`). The docker rules call `forge_do hadolint lint
+# <code>...`: `--disable-ignore-pragma --no-fail --no-color -f tty -c <yaml> <files>`. With
+# --no-fail the exit is 0 whatever it finds; 1 is a usage error or an unreadable file; a config it
+# cannot parse is printed and ignored (exit 0).
+
+tool: "hadolint"
+pinned: "2.15.1"
+verified: "2.15.1"
+runner: pinned
+usage: {exit: [1], pattern: "^(Invalid (option|argument) |option -.*: cannot parse value )"}
+ranges:
+  - from: "2.15.1"
+    source: "hadolint 2.15.1: https://github.com/hadolint/hadolint/releases/tag/v2.15.1; hadolint --help"
+    ops:
+      "lint": "--disable-ignore-pragma --no-fail --no-color -f tty -c {config} {files}"
+
+# What Forge knows of the tool itself (§16.2).
+packages: {pypi: "hadolint-bin"}
+
+# What a check reads of `lint` (§16.5): the in-scope Dockerfiles, with a config of Forge's own
+# (the project's .hadolint.yaml ignores do not apply), linted once per check run for every docker
+# rule; each rule keeps its codes ("path:line CODE level: message"). A Dockerfile hadolint cannot
+# parse ("path:line:column message") is reported once per run, whatever the codes.
+findings:
+  lint:
+    args: codes
+    files: scope
+    role: "@dockerfile"
+    writes:
+      config: {file: hadolint.yaml, text: "ignored: []\n"}
+    shared: true
+    read:
+      - pattern: '^(?P<path>\S+):(?P<line>[0-9]+):(?P<column>[0-9]+) (?P<message>.*)$'
+        says: "this Dockerfile does not parse (column {column}: {message}); fix its syntax"
+        once: true
+      - pattern: '^(?P<path>\S+):(?P<line>[0-9]+) (?P<code>[A-Z]+[0-9]+) [a-z]+: (?P<message>.*)$'
+        says: "{code}: {message}"
+
+# Forge's pinned copy (§17): the hadolint-bin wheel, whose binary must be the upstream release's
+# (https://github.com/hadolint/hadolint/releases/tag/v2.15.1).
+provision:
+  package:
+    from: pypi
+    name: "hadolint-bin"
+    sha256:
+      Linux-x86_64: "c7187db94eeeeca956519a6af171adc31453941a1e777961f6e680f697c8c507"
+      Linux-aarch64: "f6198ef8090f404dbb771abfee086eb8c48ac177f30da7fd3510aca35b344b5d"
+      Darwin-arm64: "5c09f3213f8e40406abe048233d985eebef336d4a6a20021be47fadb6cf480a2"
+      Darwin-x86_64: "ffe9bb18b23d5ed1eae50237aecdbb523d016e96da0bd4e7aa432040acfc3fde"

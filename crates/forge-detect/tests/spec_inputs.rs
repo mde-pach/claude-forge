@@ -4,9 +4,12 @@
 
 use std::path::Path;
 
-use forge_detect::facts::{is_npm_library, is_py_library};
-use forge_detect::{FACT_JS_PM, FACT_JS_YARN, FACT_PYTHON_PM, active_packs, read_project_facts};
-use forge_packs::model::{Level, ProjectConfig};
+use forge_detect::facts::is_library;
+use forge_detect::{active_packs, read_project_facts};
+
+const FACT_PYTHON_PM: &str = "python.pm";
+const FACT_JS_PM: &str = "js.pm";
+use forge_packs::model::{Ecosystem, Level, ProjectConfig};
 use serde_json::json;
 
 fn write(root: &Path, files: &[(&str, &str)]) {
@@ -503,11 +506,7 @@ fn package_manager_facts() {
         let dir = tempfile::tempdir().unwrap();
         write(dir.path(), files);
         let f = read_project_facts(dir.path(), &files_of(dir.path())).unwrap();
-        assert_eq!(
-            f.root.fact(forge_detect::FACT_PYTHON_REQUIREMENTS),
-            Some(want),
-            "{files:?}"
-        );
+        assert_eq!(f.root.fact("python.requirements"), Some(want), "{files:?}");
     }
     // a workspace package sees the root's lock
     let dir = tempfile::tempdir().unwrap();
@@ -621,7 +620,7 @@ fn one_package_manager_pack_follows_js_pm() {
     let dir = tempfile::tempdir().unwrap();
     write(dir.path(), &[("package.json", "{}"), ("yarn.lock", "")]);
     let f = read_project_facts(dir.path(), &files_of(dir.path())).unwrap();
-    assert_eq!(f.root.fact(FACT_JS_YARN), Some("classic"));
+    assert_eq!(f.root.fact("js.yarn"), Some("classic"));
 }
 
 /// The root's package.json and pyproject.toml must parse; a package's broken one is skipped.
@@ -645,6 +644,21 @@ fn malformed_root_manifests_are_errors() {
         ],
     );
     assert!(read_project_facts(dir.path(), &files_of(dir.path())).is_ok());
+}
+
+/// A Python library's manifest, its package having a manage.py or not, the project publishing
+/// to PyPI or not.
+fn is_py_library(doc: &serde_json::Value, manage_py: bool, published: bool) -> bool {
+    let own: Vec<String> = if manage_py {
+        vec!["manage.py".into()]
+    } else {
+        Vec::new()
+    };
+    is_library(&Ecosystem::new("pypi"), doc, &own, published)
+}
+
+fn is_npm_library(doc: &serde_json::Value, published: bool) -> bool {
+    is_library(&Ecosystem::new("npm"), doc, &[], published)
 }
 
 /// §13.4 libraries: what counts as a published Python or npm library.
@@ -720,13 +734,13 @@ fn publishing_evidence_comes_from_ci_and_changesets() {
         f.root
             .library
             .iter()
-            .map(|e| format!("{e:?}"))
+            .map(|e| e.to_string())
             .collect::<Vec<_>>()
     };
     assert!(lib_of(&[("package.json", pkg)]).is_empty());
     assert_eq!(
         lib_of(&[("package.json", pkg), (".changeset/config.json", "{}")]),
-        ["Npm"]
+        ["npm"]
     );
     assert_eq!(
         lib_of(&[
@@ -736,7 +750,7 @@ fn publishing_evidence_comes_from_ci_and_changesets() {
                 "jobs:\n  r:\n    steps:\n      - run: pnpm publish\n"
             )
         ]),
-        ["Npm"]
+        ["npm"]
     );
     assert_eq!(
         lib_of(&[
@@ -746,7 +760,7 @@ fn publishing_evidence_comes_from_ci_and_changesets() {
                 "jobs:\n  r:\n    steps:\n      - run: uv build && uv publish\n"
             )
         ]),
-        ["Pypi"]
+        ["pypi"]
     );
 }
 
@@ -889,4 +903,62 @@ fn atlas_has_its_own_pack() {
         builtin,
     );
     assert_eq!(got, ["sql"]);
+}
+
+/// §5.4: the facts, manifests and locks detection reads are ecosystem data; a local pack's
+/// `ecosystem.yaml` adds signals, sources and locks, and its entry with a built-in entry's rank
+/// replaces it.
+#[test]
+fn a_local_pack_adds_and_replaces_ecosystem_data() {
+    let dir = tempfile::tempdir().unwrap();
+    let eco = "\
+signals:
+  python.pm:
+    # before uv's lock
+    - {rank: 5, value: pixi, any: [{file: pixi.lock}]}
+    # replaces the built-in `setup.py` signal
+    - {rank: 90, value: setuptools, any: [{file: setup.py}]}
+dependencies:
+  - {rank: 60, ecosystem: pypi, files: [\"requirements*.in\"], format: text, read: [{form: requirements-file}]}
+locks:
+  - {rank: 50, ecosystem: pypi, lock: pylock.toml, reader: toml-packages}
+";
+    write(
+        dir.path(),
+        &[
+            (
+                ".forge/packs/acme/pack.yaml",
+                "id: acme\ndescription: Acme.\nlevel: project\n",
+            ),
+            (".forge/packs/acme/ecosystem.yaml", eco),
+            ("pixi.lock", ""),
+            ("uv.lock", ""),
+            ("requirements.in", "Flask>=3\n"),
+            (
+                "pylock.toml",
+                "[[package]]\nname = \"flask\"\nversion = \"3.1.2\"\n",
+            ),
+        ],
+    );
+    let f = read_project_facts(dir.path(), &files_of(dir.path())).unwrap();
+    assert_eq!(f.root.fact(FACT_PYTHON_PM), Some("pixi"));
+    assert_eq!(
+        f.root.deps("pypi").get("flask").map(String::as_str),
+        Some("3.1.2")
+    );
+    std::fs::remove_file(dir.path().join("pixi.lock")).unwrap();
+    std::fs::remove_file(dir.path().join("uv.lock")).unwrap();
+    write(dir.path(), &[("setup.py", "")]);
+    let f = read_project_facts(dir.path(), &files_of(dir.path())).unwrap();
+    assert_eq!(f.root.fact(FACT_PYTHON_PM), Some("setuptools"));
+    // a local entry that clashes with another local one, or is malformed, is an error
+    write(
+        dir.path(),
+        &[(
+            ".forge/packs/acme/ecosystem.yaml",
+            "signals:\n  os.family: []\n",
+        )],
+    );
+    let err = read_project_facts(dir.path(), &files_of(dir.path())).unwrap_err();
+    assert!(err.message.contains("undeclared fact os.family"), "{err}");
 }

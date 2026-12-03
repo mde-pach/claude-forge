@@ -1,0 +1,137 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "The name rules write in `scope.language`: its file name.",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "description": {
+      "type": "string",
+      "description": "What the language's files are, in a few words.",
+      "pattern": "^[^\\n\\t]+$"
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "The files a rule of the language looks at (grep and check targets; shell `case` globs).",
+      "minItems": 1
+    },
+    "grammar": {
+      "type": "string",
+      "description": "The ast-grep grammar its ast-grep targets parse with: one Forge links."
+    },
+    "parses": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+$"
+      },
+      "description": "The file extensions (no dot) parsed with `grammar`.",
+      "uniqueItems": true
+    },
+    "example": {
+      "type": "string",
+      "description": "The extension (no dot) of an example file of a rule in this language.",
+      "pattern": "^[a-z0-9]+$"
+    },
+    "ecosystem": {
+      "type": "string",
+      "description": "The ecosystem whose packages its code imports (an `ecosystem.yaml` id): the examples'\ndependencies of that ecosystem are installed for it.",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "modules": {
+      "description": "How a `where` module (§15.4) is written from a file path (`@role` modules); none: the\npath as it is.",
+      "$ref": "#/$defs/ModulesFile"
+    },
+    "types": {
+      "description": "What the types engine answers for it (§15); none: no `where` is answered.",
+      "$ref": "#/$defs/TypesFile"
+    }
+  },
+  "required": [
+    "name",
+    "description",
+    "files",
+    "example"
+  ],
+  "title": "language",
+  "description": "A language file as written (`<pack>/languages/<name>.yaml`).",
+  "$id": "forge:language",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "ModulesFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "strip": {
+          "type": "string",
+          "description": "A regular expression removed from the path first, the extension (`'\\.pyi?$'`).",
+          "minLength": 1
+        },
+        "index": {
+          "type": "string",
+          "description": "A last segment that names its directory's module (`__init__`), removed with its `/`.",
+          "minLength": 1
+        },
+        "roots": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Leading directories that are no part of a module name (`[src]`)."
+        },
+        "separator": {
+          "type": "string",
+          "description": "The character that replaces `/` (`\".\"`); the path keeps its `/` when absent.",
+          "minLength": 1,
+          "maxLength": 1
+        }
+      },
+      "required": [
+        "strip"
+      ],
+      "description": "A module path from a file path: `strip` (a regular expression) removed, then a trailing\n`/<index>`, then a leading `<root>/`, then `/` replaced by `separator`."
+    },
+    "TypesFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "type": "string",
+          "description": "The engine's slot (§15): one a built-in adapter's `types_engine` serves.",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "says": {
+          "type": "string",
+          "description": "What answers, as the rules' docs name it (`ty`).",
+          "pattern": "^[^\\n\\t]+$"
+        },
+        "edits": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+$"
+          },
+          "description": "The file extensions (no dot) whose edit runs the edit-time type check.",
+          "minItems": 1
+        },
+        "deprecated": {
+          "type": "boolean",
+          "description": "`where deprecated` is answered (§15.7)."
+        }
+      },
+      "required": [
+        "engine",
+        "says",
+        "edits"
+      ],
+      "description": "The types engine of a language."
+    }
+  }
+}

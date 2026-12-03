@@ -1,4 +1,4 @@
-//! The JSON Schemas packs, rules and forge.yaml are validated against. They are generated from
+//! The JSON Schemas packs, rules, adapters and forge.yaml are validated against. They are generated from
 //! the Rust model ([`crate::model`]); `schemas/*.schema.json` are those schemas as committed
 //! files, for editors (a test keeps them in step: [`file_text`]).
 
@@ -9,7 +9,9 @@ use schemars::generate::SchemaSettings;
 use schemars::{JsonSchema, Schema};
 use serde_json::Value;
 
-use crate::model::{Capability, Pack, ProjectConfig, Rule};
+use crate::adapter::Adapter;
+use crate::model::{Capability, Pack, ProjectConfig, Role, Rule};
+use crate::offer::Offer;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
@@ -17,10 +19,23 @@ pub enum Kind {
     Rule,
     Project,
     Capability,
+    Role,
+    Offer,
+    Adapter,
+    Language,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 4] = [Kind::Pack, Kind::Rule, Kind::Project, Kind::Capability];
+    pub const ALL: [Kind; 8] = [
+        Kind::Pack,
+        Kind::Rule,
+        Kind::Project,
+        Kind::Capability,
+        Kind::Role,
+        Kind::Offer,
+        Kind::Adapter,
+        Kind::Language,
+    ];
 
     pub fn as_str(self) -> &'static str {
         match self {
@@ -28,6 +43,10 @@ impl Kind {
             Kind::Rule => "rule",
             Kind::Project => "project",
             Kind::Capability => "capability",
+            Kind::Role => "role",
+            Kind::Offer => "offer",
+            Kind::Adapter => "adapter",
+            Kind::Language => "language",
         }
     }
 
@@ -38,6 +57,10 @@ impl Kind {
             Kind::Rule => "schemas/rule.schema.json",
             Kind::Project => "schemas/forge.schema.json",
             Kind::Capability => "schemas/capability.schema.json",
+            Kind::Role => "schemas/role.schema.json",
+            Kind::Offer => "schemas/offer.schema.json",
+            Kind::Adapter => "schemas/adapter.schema.json",
+            Kind::Language => "schemas/language.schema.json",
         }
     }
 }
@@ -85,8 +108,27 @@ pub fn schema(kind: Kind) -> Value {
     let s = match kind {
         Kind::Pack => generate::<Pack>(),
         Kind::Rule => generate::<Rule>(),
-        Kind::Project => generate::<ProjectConfig>(),
+        Kind::Project => {
+            // forge.yaml's own keys, and the built-in packs' sections (§5.1)
+            let mut s = generate::<ProjectConfig>();
+            if let Some(obj) = s.as_object_mut() {
+                obj.shift_insert(1, "additionalProperties".into(), Value::Bool(false));
+                if let Some(Value::Object(props)) = obj.get_mut("properties") {
+                    for (section, _, shape) in crate::settings::builtin() {
+                        props.insert((*section).to_string(), shape.schema());
+                    }
+                }
+            }
+            s
+        }
         Kind::Capability => generate::<Capability>(),
+        Kind::Role => generate::<Role>(),
+        Kind::Offer => generate::<Offer>(),
+        Kind::Language => generate::<crate::language::LanguageFile>(),
+        // an adapter writes `null` on purpose: an operation a range cannot do, no usage errors
+        Kind::Adapter => SchemaSettings::draft2020_12()
+            .into_generator()
+            .into_root_schema_for::<Adapter>(),
     };
     s.to_value()
 }
@@ -109,6 +151,10 @@ static PACK: LazyLock<Validator> = LazyLock::new(|| compile(Kind::Pack));
 static RULE: LazyLock<Validator> = LazyLock::new(|| compile(Kind::Rule));
 static PROJECT: LazyLock<Validator> = LazyLock::new(|| compile(Kind::Project));
 static CAPABILITY: LazyLock<Validator> = LazyLock::new(|| compile(Kind::Capability));
+static ROLE: LazyLock<Validator> = LazyLock::new(|| compile(Kind::Role));
+static OFFER: LazyLock<Validator> = LazyLock::new(|| compile(Kind::Offer));
+static ADAPTER: LazyLock<Validator> = LazyLock::new(|| compile(Kind::Adapter));
+static LANGUAGE: LazyLock<Validator> = LazyLock::new(|| compile(Kind::Language));
 
 /// Validates `data`; the error lists every problem ("/path message").
 pub fn validate(kind: Kind, data: &Value) -> Result<(), String> {
@@ -117,6 +163,10 @@ pub fn validate(kind: Kind, data: &Value) -> Result<(), String> {
         Kind::Rule => &*RULE,
         Kind::Project => &*PROJECT,
         Kind::Capability => &*CAPABILITY,
+        Kind::Role => &*ROLE,
+        Kind::Offer => &*OFFER,
+        Kind::Adapter => &*ADAPTER,
+        Kind::Language => &*LANGUAGE,
     };
     if v.is_valid(data) {
         return Ok(());

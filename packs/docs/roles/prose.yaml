@@ -1,0 +1,3 @@
+name: prose
+description: "documentation and prose: grep targets never look at them (a line explaining what not to write is not that code)"
+default: ["**/*.md", "**/*.mdx", "**/*.rst", "**/*.markdown", "**/*.adoc", "docs/**", "doc/**", "README*", "CHANGELOG*", "**/README*", "**/CHANGELOG*"]

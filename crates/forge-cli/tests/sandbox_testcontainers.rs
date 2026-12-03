@@ -185,7 +185,10 @@ fn testcontainers_tests_pass_with_the_sandbox_entries_apply_writes() {
     let image = std::env::var("FORGE_TEST_SANDBOX_IMAGE")
         .unwrap_or_else(|_| "postgres:17-alpine".to_string());
     let had_image = image_present(&image);
-    let socket = forge_core::docker::socket(&forge_core::docker::Env::current())
+    let data = forge_packs::builtin_data::builtin("sandbox_values").unwrap();
+    let data: forge_ecosystems::docker::Data =
+        serde_json::from_value(data["docker-socket"].clone()).unwrap();
+    let socket = forge_ecosystems::docker::socket(&data, &forge_ecosystems::env_var)
         .expect("a Docker socket on this machine");
     // srt's commands get TMPDIR=/tmp/claude, which Claude Code creates
     std::fs::create_dir_all("/tmp/claude").unwrap();

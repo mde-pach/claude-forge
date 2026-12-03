@@ -4,7 +4,7 @@ scope: {language: any, files: ["**/*.tf", "**/*.tofu"]}
 enforce:
   - target: check
     stage: lint
-    run: forge_trivy_config
+    run: forge_do trivy scan
 examples:
   match:
     - head: {infra/network.tf: "resource \"aws_security_group\" \"web\" {\n  name        = \"web\"\n  description = \"Web servers\"\n}\n"}

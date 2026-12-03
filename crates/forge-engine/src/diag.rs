@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 /// A file's diagnostics now and with its base text.
-pub(crate) type FileDiagnostics = (Vec<Diagnostic>, Vec<Diagnostic>);
+pub type FileDiagnostics = (Vec<Diagnostic>, Vec<Diagnostic>);
 
 /// One diagnostic of a file, as `ty check --output-format concise` prints it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

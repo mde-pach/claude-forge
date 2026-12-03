@@ -4,7 +4,7 @@ scope: {language: any, files: ["**/*.yaml", "**/*.yml", "**/*.json"]}
 enforce:
   - target: check
     stage: lint
-    run: forge_once forge_oasdiff
+    run: forge_once forge_do oasdiff diff $(forge_openapi_specs)
     when_changed: ["**/*.yaml", "**/*.yml", "**/*.json"]
 examples:
   match:

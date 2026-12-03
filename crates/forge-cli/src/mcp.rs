@@ -1,11 +1,13 @@
-//! `claude-forge mcp serena` (§17.8): what the project's `.mcp.json` runs to start Serena.
+//! `claude-forge mcp <server>` (§17.8): what the project's `.mcp.json` runs to start a pack's
+//! MCP server (its adapter's `mcp`).
 //!
-//! It installs the pinned Serena when it is missing, writes the machine-dependent settings
-//! (Serena's machine configuration: the paths of the servers Forge provides), and stays between
-//! Claude Code and Serena as a line pass-through. When Serena exits during the session it is
-//! started again and the MCP handshake replayed, so the session keeps its tools; the calls that
+//! It installs the pinned server when it is missing, writes the machine-dependent settings (its
+//! home's settings file: the commands of the language servers Forge provides), and stays between
+//! Claude Code and the server as a line pass-through. When the server exits during the session it
+//! is started again and the MCP handshake replayed, so the session keeps its tools; the calls that
 //! were in flight are answered with an error, to be made again. Each restart is a note.
 
+use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, ExitCode, Stdio};
@@ -14,24 +16,28 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use forge_core::serena::{self, Provider};
 use forge_core::{Note, NoteKind};
+use forge_packs::mcp::{self, Server};
 use serde_json::{Value, json};
 
 /// Restarts allowed within [`RESTART_WINDOW`] before the launcher gives up.
 const RESTARTS_MAX: usize = 5;
 const RESTART_WINDOW: Duration = Duration::from_secs(300);
 /// The id of a replayed `initialize`, whose answer Claude Code must not see.
-const REPLAY_ID: &str = "forge-serena-replay";
+const REPLAY_ID: &str = "forge-mcp-replay";
 
-pub fn run(server: &str) -> ExitCode {
-    if server != serena::SERVER {
+pub fn run(name: &str) -> ExitCode {
+    let Some(server) = mcp::servers().iter().find(|s| s.mcp.server == name) else {
+        let known: Vec<&str> = mcp::servers()
+            .iter()
+            .map(|s| s.mcp.server.as_str())
+            .collect();
         eprintln!(
-            "forge: unknown MCP server {server:?} (known: {})",
-            serena::SERVER
+            "forge: unknown MCP server {name:?} (known: {})",
+            known.join(", ")
         );
         return ExitCode::from(2);
-    }
+    };
     let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
     let root = match forge_home::find_repo_root(&cwd) {
         Ok(Some(r)) => r.path().to_path_buf(),
@@ -53,77 +59,112 @@ pub fn run(server: &str) -> ExitCode {
             forge_hooks::state::record_notes(s, &[Note::new(NoteKind::Environment, text)]);
         }
     };
-    let cmd = match command(&home, &root, &note) {
+    let cmd = match command(server, &home, &root, &note) {
         Ok(c) => c,
         Err(e) => {
             note(e);
             return ExitCode::from(1);
         }
     };
-    proxy(cmd, &note)
+    proxy(server, cmd, &note)
 }
 
-/// Serena on the project, as the session runs it: the pinned install (installed when missing),
-/// the local settings written, Serena's home in Forge's cache, piped stdin and stdout.
+/// The server on the project, as the session runs it: the pinned install (installed when
+/// missing), the local settings written, its home in Forge's cache, piped stdin and stdout.
 pub fn command(
+    server: &Server,
     home: &forge_home::Home,
     root: &Path,
     note: &dyn Fn(String),
 ) -> Result<Command, String> {
-    let bin =
-        install(home, serena::TOOL).map_err(|e| format!("Serena could not be installed: {e}"))?;
-    write_config(home, root, note);
-    let serena_home = serena_home(home);
-    let _ = std::fs::create_dir_all(&serena_home);
-    let mut cmd = Command::new(&bin);
-    cmd.args(serena::server_args(&root.to_string_lossy()))
-        .current_dir(root)
-        .env("SERENA_HOME", &serena_home)
+    let mut cmd = base_command(server, home, root, note)?;
+    cmd.args(server.mcp.start_args(&root.to_string_lossy()))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
     Ok(cmd)
 }
 
-/// `forge apply`: Serena's symbol index of the project (`serena project index`, its cache in
-/// `.serena/cache/`, not committed), so a session's first symbol queries do not wait for the
-/// language servers to read every file. Returns how long it took.
-pub fn index(home: &forge_home::Home, root: &Path) -> Result<Duration, String> {
+/// The pinned server's executable in `root`, its home's settings written and its home named.
+fn base_command(
+    server: &Server,
+    home: &forge_home::Home,
+    root: &Path,
+    note: &dyn Fn(String),
+) -> Result<Command, String> {
+    let label = &server.mcp.label;
     let bin =
-        install(home, serena::TOOL).map_err(|e| format!("Serena could not be installed: {e}"))?;
-    write_config(home, root, &|_| {});
-    let started = Instant::now();
-    let out = Command::new(&bin)
-        .args(["project", "index"])
-        .arg(root)
-        .args(["--log-level", "WARNING"])
-        .current_dir(root)
-        .env("SERENA_HOME", serena_home(home))
-        .stdin(Stdio::null())
-        .output()
-        .map_err(|e| format!("Serena could not run: {e}"))?;
-    if out.status.success() {
-        Ok(started.elapsed())
-    } else {
-        let err = String::from_utf8_lossy(&out.stderr);
-        let tail: Vec<&str> = err.lines().rev().take(4).collect();
-        Err(tail.into_iter().rev().collect::<Vec<_>>().join("\n    "))
+        install(home, server.tool).map_err(|e| format!("{label} could not be installed: {e}"))?;
+    write_config(server, home, root, note);
+    let dir = server_home(server, home);
+    let _ = std::fs::create_dir_all(&dir);
+    let mut cmd = Command::new(&bin);
+    cmd.current_dir(root);
+    if let Some(h) = &server.mcp.home {
+        cmd.env(&h.variable, &dir);
     }
+    Ok(cmd)
 }
 
-/// `forge apply`: starts Serena once and asks each language's server for the symbols of one of
-/// the project's files, so a session never begins with a server that cannot start. Downloads what
-/// Serena runs for a language on the way. `Err`: the languages whose server failed, and why.
-pub fn check(home: &forge_home::Home, root: &Path) -> Result<Vec<String>, Vec<String>> {
-    let listed = std::fs::read_to_string(root.join(serena::PROJECT_FILE)).unwrap_or_default();
-    let langs: Vec<&serena::Language> = serena::LANGUAGES
+/// The servers set up in the project at `root`: those whose languages file is there.
+pub fn set_up(root: &Path) -> Vec<&'static Server> {
+    mcp::servers()
         .iter()
-        .filter(|l| {
-            listed
-                .lines()
-                .any(|line| line.trim() == format!("- {}", l.id))
+        .filter(|s| {
+            s.mcp
+                .languages_file()
+                .is_some_and(|f| root.join(f).is_file())
         })
-        .collect();
+        .collect()
+}
+
+/// `forge apply`: the server's index of the project (its `index` arguments), so a session's
+/// first queries do not wait for the language servers to read every file. Returns how long it
+/// took; None: the server has no index.
+pub fn index(
+    server: &Server,
+    home: &forge_home::Home,
+    root: &Path,
+) -> Option<Result<Duration, String>> {
+    if server.mcp.index.is_empty() {
+        return None;
+    }
+    let run = || -> Result<Duration, String> {
+        let mut cmd = base_command(server, home, root, &|_| {})?;
+        let started = Instant::now();
+        let out = cmd
+            .args(server.mcp.index_args(&root.to_string_lossy()))
+            .stdin(Stdio::null())
+            .output()
+            .map_err(|e| format!("{} could not run: {e}", server.mcp.label))?;
+        if out.status.success() {
+            Ok(started.elapsed())
+        } else {
+            let err = String::from_utf8_lossy(&out.stderr);
+            let tail: Vec<&str> = err.lines().rev().take(4).collect();
+            Err(tail.into_iter().rev().collect::<Vec<_>>().join("\n    "))
+        }
+    };
+    Some(run())
+}
+
+/// `forge apply`: starts the server once and asks it (its `probe` tool) about one of the
+/// project's files of each language, so a session never begins with a language server that
+/// cannot start. Downloads what the server runs for a language on the way. `Err`: the languages
+/// whose server failed, and why.
+pub fn check(
+    server: &Server,
+    home: &forge_home::Home,
+    root: &Path,
+) -> Result<Vec<String>, Vec<String>> {
+    let m = &server.mcp;
+    let label = &m.label;
+    let (Some(probe), Some(path_arg), Some(file)) = (&m.probe, m.path_arg(), m.languages_file())
+    else {
+        return Ok(Vec::new());
+    };
+    let listed = std::fs::read_to_string(root.join(file)).unwrap_or_default();
+    let langs = m.listed(&listed);
     if langs.is_empty() {
         return Ok(Vec::new());
     }
@@ -134,16 +175,18 @@ pub fn check(home: &forge_home::Home, root: &Path) -> Result<Vec<String>, Vec<St
         .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
         .unwrap_or_default();
     let notes = std::cell::RefCell::new(Vec::new());
-    let mut cmd = command(home, root, &|n| notes.borrow_mut().push(n)).map_err(|e| vec![e])?;
-    // Serena's own errors, quoted when it does not start
-    let err_log = serena_home(home).join("logs").join("forge-check.stderr");
-    let _ = std::fs::create_dir_all(serena_home(home).join("logs"));
+    let mut cmd =
+        command(server, home, root, &|n| notes.borrow_mut().push(n)).map_err(|e| vec![e])?;
+    // the server's own errors, quoted when it does not start
+    let logs = server_home(server, home).join("logs");
+    let err_log = logs.join("forge-check.stderr");
+    let _ = std::fs::create_dir_all(&logs);
     if let Ok(f) = std::fs::File::create(&err_log) {
         cmd.stderr(f);
     }
     let mut child = cmd
         .spawn()
-        .map_err(|e| vec![format!("Serena could not start: {e}")])?;
+        .map_err(|e| vec![format!("{label} could not start: {e}")])?;
     let mut stdin = child.stdin.take().expect("piped");
     let (tx, rx) = channel::<String>();
     let stdout = child.stdout.take().expect("piped");
@@ -159,7 +202,7 @@ pub fn check(home: &forge_home::Home, root: &Path) -> Result<Vec<String>, Vec<St
         |id: u64, method: &str, params: Value, wait: Duration| -> Result<Value, String> {
             let msg = json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params});
             if !send(&mut stdin, &msg.to_string()) {
-                return Err("Serena stopped".into());
+                return Err(format!("{label} stopped"));
             }
             let until = Instant::now() + wait;
             loop {
@@ -193,10 +236,10 @@ pub fn check(home: &forge_home::Home, root: &Path) -> Result<Vec<String>, Vec<St
             let tail: Vec<&str> = text.lines().rev().take(6).collect();
             let tail: Vec<&str> = tail.into_iter().rev().collect();
             failed.push(if tail.is_empty() {
-                format!("Serena did not start: {e}")
+                format!("{label} did not start: {e}")
             } else {
                 format!(
-                    "Serena did not start: {e}; it said:\n    {}",
+                    "{label} did not start: {e}; it said:\n    {}",
                     tail.join("\n    ")
                 )
             });
@@ -205,12 +248,11 @@ pub fn check(home: &forge_home::Home, root: &Path) -> Result<Vec<String>, Vec<St
             for (n, l) in langs.iter().enumerate() {
                 let Some(file) = files.split('\0').find(|f| {
                     f.rsplit_once('.')
-                        .is_some_and(|(_, ext)| l.exts.contains(&ext))
+                        .is_some_and(|(_, ext)| l.exts.iter().any(|e| e == ext))
                 }) else {
                     continue;
                 };
-                let args =
-                    json!({"name": "get_symbols_overview", "arguments": {"relative_path": file}});
+                let args = json!({"name": probe, "arguments": {path_arg: file}});
                 match call(n as u64 + 2, "tools/call", args, Duration::from_secs(600)) {
                     Ok(r) if r.get("isError").and_then(Value::as_bool) != Some(true) => {
                         ok.push(l.id.to_string());
@@ -235,6 +277,12 @@ pub fn check(home: &forge_home::Home, root: &Path) -> Result<Vec<String>, Vec<St
     }
 }
 
+/// The server's executable, installed when missing; Err: why it could not be (a download that
+/// failed), said in full.
+pub fn installed(server: &Server, home: &forge_home::Home) -> Result<PathBuf, String> {
+    install(home, server.tool)
+}
+
 /// The pinned tool's executable, installed when missing (downloads allowed unless turned off).
 fn install(home: &forge_home::Home, tool: &str) -> Result<PathBuf, String> {
     let p = forge_tools::Provisioner::new(home.clone());
@@ -251,62 +299,62 @@ fn install(home: &forge_home::Home, tool: &str) -> Result<PathBuf, String> {
     p.ensure(tool).map_err(|n| n.to_string())
 }
 
-/// Serena's machine configuration in its home (Forge's): for each language of the project (those
-/// `.serena/project.yml` lists) whose server Forge provides, the command Serena starts it with,
-/// `claude-forge lsp <language>`: the shim to Forge's hub, so every Serena of the repository
-/// shares one server. Serena takes a server's command only from this file (Forge trusts no
-/// project in Serena's sense).
-fn write_config(home: &forge_home::Home, root: &Path, note: &dyn Fn(String)) {
-    let listed = std::fs::read_to_string(root.join(serena::PROJECT_FILE)).unwrap_or_default();
+/// The settings file in the server's home (its `home.settings`): for each language of the
+/// project (those its languages file lists) whose server Forge provides, the command the server
+/// starts it with, `claude-forge lsp <language>`: the shim to Forge's hub, so every session of
+/// the repository shares one language server.
+fn write_config(server: &Server, home: &forge_home::Home, root: &Path, note: &dyn Fn(String)) {
+    let m = &server.mcp;
+    let Some(settings) = m.home.as_ref().and_then(|h| h.settings.as_ref()) else {
+        return;
+    };
+    let listed = m
+        .languages_file()
+        .and_then(|f| std::fs::read_to_string(root.join(f)).ok())
+        .unwrap_or_default();
     let exe = std::env::current_exe()
         .map(|p| p.to_string_lossy().into_owned())
         .unwrap_or_else(|_| "claude-forge".into());
     let mut servers: Vec<(&str, Vec<String>)> = Vec::new();
-    for l in serena::LANGUAGES {
-        let Provider::Forge(tools) = l.provider else {
+    for l in m.listed(&listed) {
+        let Some(tools) = l.provider.forge() else {
             continue;
         };
-        if !listed
-            .lines()
-            .any(|line| line.trim() == format!("- {}", l.id))
-        {
-            continue;
-        }
         match tools.iter().try_for_each(|t| install(home, t).map(|_| ())) {
-            Ok(()) => servers.push((l.id, vec![exe.clone(), "lsp".into(), l.id.into()])),
+            Ok(()) => servers.push((&l.id, vec![exe.clone(), "lsp".into(), l.id.clone()])),
             Err(e) => note(format!(
-                "Forge's server for {} could not be installed for Serena ({e}); Serena uses its own",
-                l.id
+                "Forge's server for {} could not be installed for {} ({e}); {} uses its own",
+                l.id, m.label, m.label
             )),
         }
     }
-    let home_dir = serena_home(home);
-    let path = home_dir.join("serena_config.yml");
+    let home_dir = server_home(server, home);
+    let path = home_dir.join(&settings.file);
     let before = std::fs::read_to_string(&path).unwrap_or_default();
-    let text = serena::global_config(&before, &servers);
+    let text = mcp::home_settings(settings, &before, &servers);
     if before != text {
         let _ = std::fs::create_dir_all(&home_dir);
-        let tmp = home_dir.join(format!(".serena_config.{}", std::process::id()));
+        let tmp = home_dir.join(format!(".{}.{}", settings.file, std::process::id()));
         if std::fs::write(&tmp, &text).is_ok() {
             let _ = std::fs::rename(&tmp, &path);
         }
     }
 }
 
-/// Serena's home: its machine configuration, the servers it downloads, its logs.
-fn serena_home(home: &forge_home::Home) -> PathBuf {
-    home.cache_root().join("serena").join("home")
+/// The server's home: its settings, what it downloads, its logs.
+fn server_home(server: &Server, home: &forge_home::Home) -> PathBuf {
+    home.cache_root().join(server.tool).join("home")
 }
 
 /// `claude-forge lsp <language>`: the shim between a language-server client (Serena) and Forge's
 /// hub for this repository and language, which it starts when none answers. With `hub`, this
 /// process is the hub.
 pub fn lsp(language: &str, hub: bool) -> ExitCode {
-    let Some(lang) = serena::language(language) else {
+    let Some((_, lang)) = mcp::language(language) else {
         eprintln!("forge: unknown language server {language:?}");
         return ExitCode::from(2);
     };
-    if !matches!(lang.provider, Provider::Forge(_)) {
+    if lang.provider.forge().is_none() {
         eprintln!("forge: Forge does not provide the {language} server");
         return ExitCode::from(2);
     }
@@ -387,58 +435,126 @@ pub fn lsp(language: &str, hub: bool) -> ExitCode {
 }
 
 /// The server the hub runs for `language` in the repository at `root`, and the initialization
-/// options it adds to the first client's: the project's own install where it has one (the
-/// TypeScript it builds with), else Forge's pinned one.
+/// options it adds to the first client's: the built-in adapter whose `lsp` serves it, its
+/// templates filled with the first candidate of each path that is there (the project's own
+/// install where it has one, else Forge's pinned one).
 fn hub_command(
     home: &forge_home::Home,
     root: &Path,
     language: &str,
 ) -> Result<(Vec<String>, Option<Value>), String> {
-    let s = |p: &Path| p.to_string_lossy().into_owned();
-    // a pinned npm tool's install directory (`<dir>/bin/<binary>` is its command)
-    let npm_dir = |tool: &str| -> Result<PathBuf, String> {
-        let bin = install(home, tool)?;
-        bin.parent()
-            .and_then(Path::parent)
-            .map(Path::to_path_buf)
-            .ok_or_else(|| format!("{tool}: no install directory"))
+    let adapters = forge_packs::adapter::Adapters::builtin();
+    let (adapter, lsp) = adapters
+        .all()
+        .map_err(|e| e.to_string())?
+        .into_iter()
+        .find_map(|a| {
+            let l = a
+                .lsp
+                .clone()
+                .filter(|l| l.languages.iter().any(|x| x == language))?;
+            Some((a, l))
+        })
+        .ok_or_else(|| format!("Forge provides no server for {language}"))?;
+    // the adapter's types engine server: Forge's pinned tool, then its args
+    if let Some(name) = &lsp.server {
+        let server = adapter
+            .types_engine
+            .iter()
+            .flat_map(|t| &t.servers)
+            .find(|s| s.name == *name)
+            .ok_or_else(|| format!("{}: no types engine server {name}", adapter.tool))?;
+        let mut command = vec![install(home, &adapter.tool)?.to_string_lossy().into_owned()];
+        command.extend(server.args.iter().cloned());
+        return Ok((command, None));
+    }
+    let mut paths: BTreeMap<String, String> = BTreeMap::new();
+    for (name, p) in &lsp.paths {
+        paths.insert(name.clone(), hub_path(home, root, p)?);
+    }
+    let fill = |t: &str| -> String {
+        forge_core::template::fill(
+            t,
+            &|n| paths.get(n).cloned(),
+            forge_core::template::Unknown::Keep,
+        )
     };
-    match language {
-        "python_ty" => Ok((vec![s(&install(home, "ty")?), "server".into()], None)),
-        "typescript" => {
-            let node =
-                which("node").ok_or("node is not installed (TypeScript's server runs on it)")?;
-            let tls = npm_dir("typescript-language-server")?
-                .join("node_modules/typescript-language-server/lib/cli.mjs");
-            let own = root.join("node_modules/typescript/lib/tsserver.js");
-            let tsserver = if own.is_file() && serena::typescript_major(root).is_none_or(|m| m <= 6)
-            {
-                own
-            } else {
-                npm_dir("typescript")?.join("node_modules/typescript/lib/tsserver.js")
-            };
-            Ok((
-                vec![s(&node), s(&tls), "--stdio".into()],
-                Some(json!({"tsserver": {"path": s(&tsserver)}})),
-            ))
+    fn fill_json(v: &Value, fill: &dyn Fn(&str) -> String) -> Value {
+        match v {
+            Value::String(s) => Value::String(fill(s)),
+            Value::Array(a) => Value::Array(a.iter().map(|x| fill_json(x, fill)).collect()),
+            Value::Object(m) => Value::Object(
+                m.iter()
+                    .map(|(k, x)| (k.clone(), fill_json(x, fill)))
+                    .collect(),
+            ),
+            x => x.clone(),
         }
-        "typescript_tsgo" => {
-            let native = |base: &Path| -> Option<PathBuf> {
-                std::fs::read_dir(base.join("node_modules/@typescript"))
-                    .ok()?
-                    .flatten()
-                    .map(|e| e.path().join("lib/tsc"))
-                    .find(|p| p.is_file())
-            };
-            let tsc = match native(root) {
-                Some(p) => p,
-                None => native(&npm_dir("typescript-native")?.join("node_modules/typescript"))
-                    .or_else(|| native(&npm_dir("typescript-native").ok()?))
-                    .ok_or("TypeScript 7's native compiler was not found")?,
-            };
-            Ok((vec![s(&tsc), "--lsp".into(), "--stdio".into()], None))
+    }
+    let command = lsp.run.iter().map(|w| fill(w)).collect();
+    let init = (!lsp.init.is_null()).then(|| fill_json(&lsp.init, &fill));
+    Ok((command, init))
+}
+
+/// The first candidate of a hub path that is there; else the first error installing a pinned
+/// tool, else its `missing`.
+fn hub_path(
+    home: &forge_home::Home,
+    root: &Path,
+    path: &forge_packs::mcp::LspPath,
+) -> Result<String, String> {
+    let s = |p: &Path| p.to_string_lossy().into_owned();
+    let mut error: Option<String> = None;
+    for c in &path.candidates {
+        if let Some(rel) = &c.project {
+            let holds = c.version.as_ref().is_none_or(|v| {
+                let installed =
+                    forge_detect::deps::installed_version(root, &v.ecosystem, &v.package);
+                v.holds(installed.and_then(|v| forge_packs::version::major(&v)))
+            });
+            if holds && let Some(p) = glob_file(root, rel) {
+                return Ok(s(&p));
+            }
+        } else if let Some(tool) = &c.tool {
+            match install(home, tool) {
+                Ok(bin) => {
+                    let Some(rel) = &c.file else {
+                        return Ok(s(&bin));
+                    };
+                    // a pinned npm tool's install directory (`<dir>/bin/<binary>` is its command)
+                    match bin.parent().and_then(Path::parent) {
+                        Some(dir) => {
+                            if let Some(p) = glob_file(dir, rel) {
+                                return Ok(s(&p));
+                            }
+                        }
+                        None => {
+                            error.get_or_insert(format!("{tool}: no install directory"));
+                        }
+                    }
+                }
+                Err(e) => {
+                    error.get_or_insert(e);
+                }
+            }
+        } else if let Some(p) = c.program.as_deref().and_then(which) {
+            return Ok(s(&p));
         }
-        other => Err(format!("Forge provides no server for {other}")),
+    }
+    Err(error
+        .or_else(|| path.missing.clone())
+        .unwrap_or_else(|| "a path of its command was not found".into()))
+}
+
+/// The file `rel` below `base`, a `*` segment any directory (the first that has the file).
+fn glob_file(base: &Path, rel: &str) -> Option<PathBuf> {
+    match rel.split_once("/*/") {
+        None => Some(base.join(rel)).filter(|p| p.is_file()),
+        Some((dir, rest)) => std::fs::read_dir(base.join(dir))
+            .ok()?
+            .flatten()
+            .map(|e| e.path().join(rest))
+            .find(|p| p.is_file()),
     }
 }
 
@@ -458,9 +574,9 @@ enum Event {
     Client(String),
     /// Claude Code closed its end: the session is over.
     ClientClosed,
-    /// A line from Serena (generation, line).
+    /// A line from the server (generation, line).
     Server(u64, String),
-    /// Serena's output closed (generation).
+    /// The server's output closed (generation).
     ServerClosed(u64),
 }
 
@@ -506,8 +622,9 @@ fn to_client(out: &Arc<Mutex<std::io::Stdout>>, line: &str) {
     let _ = o.flush();
 }
 
-fn proxy(mut cmd: Command, note: &dyn Fn(String)) -> ExitCode {
-    // Serena's log on stderr reaches Claude Code's MCP log
+fn proxy(server: &Server, mut cmd: Command, note: &dyn Fn(String)) -> ExitCode {
+    let label = &server.mcp.label;
+    // the server's log on stderr reaches Claude Code's MCP log
     cmd.stderr(Stdio::inherit());
     let (tx, rx): (Sender<Event>, Receiver<Event>) = channel();
     let client_tx = tx.clone();
@@ -526,7 +643,7 @@ fn proxy(mut cmd: Command, note: &dyn Fn(String)) -> ExitCode {
     let mut server = match spawn(&mut cmd, generation, &tx) {
         Ok(s) => s,
         Err(e) => {
-            note(format!("Serena could not start: {e}"));
+            note(format!("{label} could not start: {e}"));
             return ExitCode::from(1);
         }
     };
@@ -575,7 +692,7 @@ fn proxy(mut cmd: Command, note: &dyn Fn(String)) -> ExitCode {
                 restarts.retain(|t| now.duration_since(*t) < RESTART_WINDOW);
                 if restarts.len() >= RESTARTS_MAX {
                     note(format!(
-                        "Serena stopped {RESTARTS_MAX} times within {} minutes; it was not started again this session",
+                        "{label} stopped {RESTARTS_MAX} times within {} minutes; it was not started again this session",
                         RESTART_WINDOW.as_secs() / 60
                     ));
                     return ExitCode::from(1);
@@ -589,11 +706,13 @@ fn proxy(mut cmd: Command, note: &dyn Fn(String)) -> ExitCode {
                 server = match spawn(&mut cmd, generation, &tx) {
                     Ok(s) => s,
                     Err(e) => {
-                        note(format!("Serena could not be started again: {e}"));
+                        note(format!("{label} could not be started again: {e}"));
                         return ExitCode::from(1);
                     }
                 };
-                note("Serena stopped during a session and was started again".into());
+                note(format!(
+                    "{label} stopped during a session and was started again"
+                ));
                 if let Some(h) = &handshake {
                     if let Ok(mut m) = serde_json::from_str::<Value>(h) {
                         m["id"] = json!(REPLAY_ID);
@@ -617,4 +736,41 @@ fn proxy(mut cmd: Command, note: &dyn Fn(String)) -> ExitCode {
     }
     let _ = server.child.kill();
     ExitCode::SUCCESS
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The hub's command is the adapter's `lsp`, its paths the first candidate there: the
+    /// project's own native compiler for `typescript_tsgo`.
+    #[test]
+    fn the_hub_runs_the_adapters_lsp() {
+        let d = tempfile::tempdir().unwrap();
+        let tsc = d
+            .path()
+            .join("node_modules/@typescript/typescript-test/lib/tsc");
+        std::fs::create_dir_all(tsc.parent().unwrap()).unwrap();
+        std::fs::write(&tsc, "").unwrap();
+        let home = forge_home::Home::new(d.path().join("cache"), d.path().join("state"));
+        let (cmd, init) = hub_command(&home, d.path(), "typescript_tsgo").unwrap();
+        assert_eq!(
+            cmd,
+            [
+                tsc.to_string_lossy().into_owned(),
+                "--lsp".into(),
+                "--stdio".into()
+            ]
+        );
+        assert_eq!(init, None);
+        assert!(
+            hub_command(&home, d.path(), "cobol")
+                .unwrap_err()
+                .contains("no server for cobol")
+        );
+        assert_eq!(
+            glob_file(d.path(), "node_modules/@typescript/*/lib/tsc"),
+            Some(tsc)
+        );
+    }
 }

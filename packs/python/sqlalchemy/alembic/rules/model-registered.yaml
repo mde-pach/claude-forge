@@ -2,7 +2,21 @@ id: python/sqlalchemy/alembic/model-registered
 description: "A new mapped class in a models package is imported where the other models are (the package's __init__.py, or alembic/env.py): otherwise Base.metadata lacks its table, autogenerate writes no migration for it and alembic check still passes."
 scope: {language: python, files: ["**/models/**"]}
 enforce:
-  - {target: check, stage: lint, run: "forge_models_registered"}
+  - target: related
+    files: ["**/models/**"]
+    named: ["*.py", "!__init__.py", "!conftest.py", "!test_*"]
+    names:
+      # a class whose body sets __tablename__ maps a table
+      first:
+        - within: {from: '^class[ \t]+([A-Za-z_][A-Za-z0-9_]*)', until: '^[^ \t#\r]'}
+          has: '^[ \t]+__tablename__[ \t]*[:=]'
+    # its module is imported by the package's __init__.py or by Alembic's env.py
+    mention: "{stem}"
+    related: {templates: ["{dir}/__init__.py", "alembic/env.py"]}
+    comments: true
+    # only where __init__.py is the registry: it imports another module of the package that maps a table
+    established: true
+    says: "model {name} is not imported by {related}, which imports the other models: Base.metadata will not have its table, so autogenerate writes no migration for it and alembic check passes. Import it there."
 examples:
   match:
     - head:

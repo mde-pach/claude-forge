@@ -24,6 +24,7 @@
 
 pub mod agents;
 mod batch;
+mod behaviour;
 mod capabilities;
 pub mod checker;
 pub mod engine;
@@ -34,7 +35,6 @@ mod outside;
 pub mod proc;
 mod review;
 pub mod rules;
-mod serena_remind;
 pub mod snapshot;
 pub mod state;
 mod testedit;
@@ -190,6 +190,18 @@ impl Project {
 
     pub fn rules(&self, home: &Home) -> Option<rules::HookCache> {
         rules::load(&self.state, &self.source(home))
+    }
+
+    /// The patterns of the files the edit-time checks never look at (the role
+    /// `installed-dependencies`): the hooks' cache's, else Forge's defaults.
+    pub fn excluded(&self, home: &Home) -> forge_check::scope::GlobList {
+        let patterns = match self.rules(home) {
+            Some(c) => c.excluded,
+            None => forge_check::scope::Roles::defaults()
+                .patterns(forge_check::scope::INSTALLED_DEPENDENCIES)
+                .to_vec(),
+        };
+        forge_check::scope::GlobList::new(&patterns)
     }
 
     pub fn note(&self, notes: &[forge_core::Note]) {

@@ -35,10 +35,10 @@ const verdict = (() => {
   return "fails";
 })();
 const MODE: Record<string, string> = {
-  forbid: "A match on an added line fails (any match, in CI with --all).",
+  forbid: "A match in a file the change touched fails, at any line of it (in any file, in CI with --all).",
   "no-increase": "A changed file may not have more matches than in the base (the start of the turn, HEAD, or the merge base).",
   "no-decrease": "A changed file may not have fewer matches than in the base (the start of the turn, HEAD, or the merge base).",
-  advise: "A match on a line added during the turn is reported to Claude after the edit; it never fails Stop, a commit or CI.",
+  advise: "A match in a file Claude edited is reported to Claude after the edit; it never fails Stop, a commit or CI.",
 };
 ---
 <div class="forge-rule" data-forge-page>
@@ -134,7 +134,11 @@ const MODE: Record<string, string> = {
           return (
             <>
               <p><strong>grep {t.mode}</strong>: POSIX ERE matched line by line in the rule's files. {MODE[t.mode]}</p>
-              <Code code={t.pattern} lang="txt" />
+              {t.pattern ? (
+                <Code code={t.pattern} lang="txt" />
+              ) : (
+                <Code code={stringify(Object.fromEntries(Object.entries(t).filter(([k]) => !["target", "mode", "rendered"].includes(k))))} lang="yaml" />
+              )}
             </>
           );
         if (t.target === "permission")
@@ -153,6 +157,13 @@ const MODE: Record<string, string> = {
           );
         if (t.target === "sandbox")
           return <p><strong>sandbox</strong> <code>sandbox.{t.path}</code> = <code>{JSON.stringify(t.value)}</code></p>;
+        if (t.target === "keys" || t.target === "pair" || t.target === "immutable" || t.target === "forbidden" || t.target === "related")
+          return (
+            <>
+              <p><strong>{t.target}</strong>{t.target === "keys" ? ": config settings, compared with the change's base" : ": the change's files, compared with its base"}{t.advise ? " (advice)" : ""}.</p>
+              <Code code={stringify(Object.fromEntries(Object.entries(t).filter(([k]) => k !== "target")))} lang="yaml" />
+            </>
+          );
         return (
           <>
             <p><strong>check · {t.stage}</strong></p>

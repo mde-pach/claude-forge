@@ -3,3 +3,9 @@ description: Documentation kept in step with the code it describes.
 level: project
 detect:
   files_any: ["**/docs/**/*.{md,mdx,rst}", "**/doc/**/*.{md,mdx,rst}", "README*", "packages/*/README*"]
+extensions:
+  - name: docs_mentions
+    roles: [test-files, docs]
+    data: [docs_mentions]
+    description: "Doc lines that name identifiers the change removed (a heuristic advice)."
+    rules: [docs/changed-identifiers]

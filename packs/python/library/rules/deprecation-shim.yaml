@@ -4,7 +4,7 @@ scope: {language: python, files: ["!**/tests/**", "!**/test_*.py", "!**/conftest
 enforce:
   - target: check
     stage: lint
-    run: "forge_helper python public_api.py"
+    run: "forge_public_api_py"
     when_changed: ["**/*.py", "pyproject.toml"]
 examples:
   match:

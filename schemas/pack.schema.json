@@ -9,10 +9,12 @@
     },
     "description": {
       "type": "string",
+      "description": "One line saying what the pack is for, shown by `forge status` and the docs.",
       "minLength": 1
     },
     "level": {
-      "$ref": "#/$defs/Level"
+      "$ref": "#/$defs/Level",
+      "description": "`project` (detected in a repository) or `user` (every repository of the person); equal to the parent's."
     },
     "detect": {
       "description": "A user-level pack has none.",
@@ -23,6 +25,7 @@
       "items": {
         "$ref": "#/$defs/ToolOff"
       },
+      "description": "Tool diagnostics the pack switches off where it is active, because the framework makes their fix harmful.",
       "minItems": 1
     },
     "requires": {
@@ -31,6 +34,7 @@
         "type": "string",
         "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)*$"
       },
+      "description": "Packs in other branches it needs, activated with it (`[typescript/react]`); the parent is implied.",
       "default": [],
       "uniqueItems": true
     },
@@ -40,6 +44,24 @@
         "$ref": "#/$defs/ContextItem"
       },
       "description": "What the agent reads while the pack is active."
+    },
+    "extensions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Extension"
+      },
+      "description": "The pack's extensions (§6.4): builtins whose code ships with Forge and belongs to this\npack. Built-in packs only."
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Setting"
+      },
+      "description": "The forge.yaml sections it declares (§5.1), by name: each one's shape."
+    },
+    "offer_code": {
+      "$ref": "#/$defs/OfferCodeDecl",
+      "description": "The offers' code it ships (§3.5): actions an offer step names, and what knows the\nservices the project's code depends on. Built-in packs only."
     }
   },
   "required": [
@@ -138,10 +160,12 @@
         },
         "name": {
           "type": "string",
+          "description": "The package's name in that ecosystem (`sqlalchemy`, `@prisma/client`).",
           "minLength": 1
         },
         "version": {
           "type": "string",
+          "description": "The version range, in the ecosystem's syntax (`\">=2.0\"`, `\"^15\"`); any version when absent.",
           "minLength": 1
         }
       },
@@ -153,10 +177,8 @@
     },
     "Ecosystem": {
       "type": "string",
-      "enum": [
-        "pypi",
-        "npm"
-      ]
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "A package ecosystem (§5.3): an id an `ecosystem.yaml` declares (`ecosystems:`, `pypi`,\n`npm`). Loading checks the id."
     },
     "ContentMatch": {
       "type": "object",
@@ -168,6 +190,7 @@
             "type": "string",
             "minLength": 1
           },
+          "description": "The globs naming the files whose lines are searched (`[\"**/requirements*.txt\"]`).",
           "minItems": 1
         },
         "pattern": {
@@ -202,16 +225,17 @@
       "properties": {
         "tool": {
           "type": "string",
-          "enum": [
-            "biome"
-          ]
+          "description": "A tool whose adapter says how its diagnostics are switched off (`switch_off`, §16.2).",
+          "minLength": 1
         },
         "expects": {
           "type": "string",
-          "pattern": "^lint/[a-zA-Z]+/[a-zA-Z]+$"
+          "description": "The diagnostic, as the adapter's `switch_off.expects` says it is named.",
+          "minLength": 1
         },
         "reason": {
           "type": "string",
+          "description": "Why the framework makes this diagnostic harmful, shown by `forge status`.",
           "minLength": 1
         }
       },
@@ -233,9 +257,11 @@
         },
         "text": {
           "type": "string",
+          "description": "What the agent reads: a norm of the project, true wherever `when` holds.",
           "minLength": 1
         },
         "when": {
+          "description": "Where the item holds; everywhere the pack is active when absent.",
           "$ref": "#/$defs/ContextWhen"
         }
       },
@@ -281,6 +307,141 @@
       },
       "description": "When a context item holds. Every condition given must hold, in one place the pack applies\nto (the root or a workspace package); `packs` is about the whole repository.",
       "minProperties": 1
+    },
+    "Extension": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The builtin's name: a check command calls `forge_<name>`.",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "description": {
+          "type": "string",
+          "description": "What it decides, one line.",
+          "pattern": "^[^\\n\\t]+$"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]*$"
+          },
+          "description": "The builtin data it reads (`builtins/<name>.yaml` of this pack).",
+          "uniqueItems": true
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "description": "The file roles it reads (§15.4).",
+          "uniqueItems": true
+        },
+        "tools": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "The tools it runs, through their adapters (§16).",
+          "uniqueItems": true
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)+$"
+          },
+          "description": "The rules whose checks call it.",
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "name",
+        "description",
+        "rules"
+      ],
+      "description": "An extension a pack declares (§6.4): a builtin (`forge_<name>`) whose code is the pack's, what\nit reads, and the rules that call it. A rule calls it only when its pack is the extension's,\nor a pack active wherever the rule's is (an ancestor, a pack it requires)."
+    },
+    "Setting": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "type": "string",
+          "description": "What the key is for, shown in the published forge.yaml schema."
+        },
+        "type": {
+          "description": "`object`, `array`, `string`, `boolean` or `integer`; `object` when `properties` is given.",
+          "$ref": "#/$defs/SettingType"
+        },
+        "enum": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The values it takes."
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Setting"
+          },
+          "description": "An object's keys (it takes no other)."
+        },
+        "items": {
+          "description": "An array's items.",
+          "$ref": "#/$defs/Setting"
+        },
+        "minLength": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "description": "A string's least length (`1`: not empty)."
+        }
+      },
+      "description": "A section's (or a key's) shape."
+    },
+    "SettingType": {
+      "type": "string",
+      "enum": [
+        "object",
+        "array",
+        "string",
+        "boolean",
+        "integer"
+      ]
+    },
+    "OfferCodeDecl": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "actions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Offer actions by name, each with a one-line description: an offer step whose key is the name runs the pack's function of that name (`settings`).",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]*$"
+          }
+        },
+        "services": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Services code by name, with its description: what knows the services the project's code depends on (`compose-services`).",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9-]*$"
+          }
+        }
+      },
+      "description": "A pack's offer code (pack.yaml `offer_code`, §3.5), by kind, each name → its description:\n`actions`, what an offer step whose key is the name makes (the function of that name in the\npack's module of the extensions' crate), and `services`, what knows the services the project's\ncode depends on (`when.services`, `{services}`, `add.services`)."
     }
   }
 }

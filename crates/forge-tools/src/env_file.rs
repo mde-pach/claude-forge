@@ -1,9 +1,10 @@
-//! Putting Forge's uv on the agent's PATH through `CLAUDE_ENV_FILE`.
+//! Putting Forge's tools that ask for it (a pin's `provision.path`: uv) on the agent's PATH
+//! through `CLAUDE_ENV_FILE`.
 //!
 //! Claude Code gives SessionStart hooks a file whose `export` lines run before each Bash
 //! command of the session. The SessionStart hook appends one line that prepends
-//! `<cache>/path` (which holds only `uv` and `uvx`), so the agent's `uv` is Forge's
-//! pinned one even when the machine has none.
+//! `<cache>/path` (which holds only those executables: `uv` and `uvx`), so the agent's `uv` is
+//! Forge's pinned one even when the machine has none.
 
 use std::fs::OpenOptions;
 use std::io::{self, Read, Seek, SeekFrom, Write};
@@ -69,12 +70,14 @@ pub fn append_path_export(env_file: &Path, dir: &Path) -> io::Result<bool> {
 /// by hand). A failure is a note for the person; the session goes on without Forge's uv.
 pub fn add_forge_path_to_session(home: &Home) -> Option<Note> {
     let file = std::env::var_os(CLAUDE_ENV_FILE).filter(|v| !v.is_empty())?;
+    // the pinned tools whose `provision.path` the directory holds (uv)
+    let tools = forge_packs::provision::path_tools().join(" and ");
     match append_path_export(Path::new(&file), &home.path_dir()) {
         Ok(_) => None,
         Err(e) => Some(Note::new(
             NoteKind::Setup,
             format!(
-                "Could not put Forge's uv on the session's PATH ({}: {e}); the agent uses the machine's uv, if any.",
+                "Could not put Forge's {tools} on the session's PATH ({}: {e}); the agent uses the machine's {tools}, if any.",
                 Path::new(&file).display()
             ),
         )),

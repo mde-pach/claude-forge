@@ -96,6 +96,8 @@ impl Sandbox {
         cmd.env_remove("CLAUDECODE");
         cmd.env_remove("TYPESAFE_API_KEY");
         cmd.env_remove("FORGE_CAPABILITIES");
+        // the database facts read it before .env (§5.4)
+        cmd.env_remove("DATABASE_URL");
         cmd.args(args)
             .current_dir(dir)
             .env("PATH", self.path())
@@ -349,6 +351,48 @@ fn a_settings_file_forge_created_is_deleted_by_remove() {
     assert!(!s.exists("forge.lock"));
 }
 
+/// remove takes out what apply set up for an MCP server: its files, the state its tool keeps
+/// beside them (what Forge's `.gitignore` there ignores: Serena's cache) and the directory left
+/// empty, and the plugin it turned off for the project, back on. The review agent in Claude
+/// Code's user config is every project's: only the user level's remove deletes it.
+#[test]
+fn remove_takes_out_the_servers_state_and_the_user_agent_at_user_level() {
+    let s = Sandbox::new(PY);
+    s.ok(&["apply", "--yes"]);
+    assert!(s.exists(".serena/project.yml") && s.exists(".serena/.gitignore"));
+    // what Serena and the plugin switch leave there
+    s.write(".serena/cache/python/document_symbols.pkl", "x");
+    std::fs::create_dir_all(s.repo.join(".serena/memories")).unwrap();
+    let claude = s.home.join(".claude");
+    std::fs::write(
+        claude.join("settings.json"),
+        "{\"enabledPlugins\": {\"serena@claude-plugins-official\": true}}\n",
+    )
+    .unwrap();
+    s.write(
+        ".claude/settings.local.json",
+        "{\n  \"enabledPlugins\": {\n    \"serena@claude-plugins-official\": false\n  }\n}\n",
+    );
+    let agent = claude.join("agents/quality-reviewer.md");
+    assert!(agent.is_file());
+    let out = s.ok(&["remove", "--yes"]);
+    assert!(!s.exists(".serena"), "{out}");
+    assert!(!s.exists(".claude/settings.local.json"), "{out}");
+    assert!(
+        out.contains("forge: turned the serena@claude-plugins-official plugin back on"),
+        "{out}"
+    );
+    assert!(agent.is_file(), "a project's remove keeps the user's agent");
+    s.ok(&["apply", "--user", "--yes"]);
+    // the agent counts among what apply wrote and remove removed
+    std::fs::remove_file(&agent).unwrap();
+    let out = s.ok(&["apply", "--user", "--yes"]);
+    assert!(out.contains("forge: applied (1 written,"), "{out}");
+    let out = s.ok(&["remove", "--user", "--yes"]);
+    assert!(!agent.exists(), "{out}");
+    assert!(!out.contains("removed 0 file(s)"), "{out}");
+}
+
 #[test]
 fn invalid_locks_and_settings_are_refused() {
     let s = Sandbox::new(PY);
@@ -483,6 +527,71 @@ fn status_reports_packs_disabled_local_and_changed_rules() {
     );
 }
 
+/// A rule's `when.facts` is judged on this machine (§6.1): the rule stays in the plan and the
+/// lock, and `status` and `explain` say what leaves it out here.
+#[test]
+fn status_lists_the_rules_facts_leave_out_here() {
+    let s = Sandbox::new(PY);
+    let local = "id: python/pg-only\ndescription: Postgres only.\nscope: {language: python}\nwhen: {facts: {sql.dialect: postgresql}}\nenforce:\n  - {target: grep, mode: forbid, pattern: \"print\\\\(\"}\nexamples:\n  match: [\"print(1)\"]\n  no_match: [\"log(1)\"]\n";
+    s.write(".forge/rules/pg-only.yaml", local);
+    s.write(".env", "DATABASE_URL=mysql://app@localhost/app\n");
+    s.ok(&["apply", "--yes"]);
+    assert!(s.read("forge.lock").unwrap().contains("\"python/pg-only\""));
+    let st = s.ok(&["status"]);
+    assert!(
+        st.contains("\nLeft out here (facts on this machine):\n  python/pg-only: sql.dialect is mysql (it needs postgresql)\n"),
+        "{st}"
+    );
+    let js: serde_json::Value = serde_json::from_str(&s.ok(&["status", "--json"])).unwrap();
+    assert_eq!(js["gated_here"][0]["id"], "python/pg-only");
+    assert_eq!(js["gated_here"][0]["value"], "mysql");
+    let out = s.ok(&["explain", "python/pg-only"]);
+    assert!(
+        out.contains(
+            "Left out here: sql.dialect is mysql on this machine; the rule needs postgresql."
+        ),
+        "{out}"
+    );
+    // a fact no ecosystem data declares refuses the rule
+    s.write(
+        ".forge/rules/pg-only.yaml",
+        &local.replace("sql.dialect", "sql.dialects"),
+    );
+    let out = s.forge(&["status"]);
+    assert!(
+        stderr(&out).contains("unknown fact \"sql.dialects\""),
+        "{}",
+        stderr(&out)
+    );
+}
+
+/// §6.4: a local rule outside a pack (`nowhere/…`) calls the extensions of any active pack, and
+/// is not enforced where the pack of one it calls is not active.
+#[test]
+fn a_rule_outside_a_pack_calls_active_extensions() {
+    let s = Sandbox::new(PY);
+    let rule = |id: &str, run: &str| {
+        format!(
+            "id: {id}\ndescription: A check.\nscope: {{language: python}}\nenforce: [{{target: check, stage: lint, run: \"{run}\"}}]\n"
+        )
+    };
+    s.write(
+        ".forge/rules/dead.yaml",
+        &rule("nowhere/dead", "forge_condor"),
+    );
+    s.write(".forge/rules/tf.yaml", &rule("nowhere/tf", "forge_tflint"));
+    s.ok(&["apply", "--yes"]);
+    let out = s.ok(&["explain", "nowhere/dead"]);
+    assert!(out.contains("check lint: forge_condor"), "{out}");
+    let out = s.ok(&["explain", "nowhere/tf"]);
+    assert!(
+        out.contains(
+            "not enforced here: forge_tflint is an extension of pack terraform, which is not active here"
+        ),
+        "{out}"
+    );
+}
+
 #[test]
 fn status_json_keys_and_tool_versions() {
     let s = Sandbox::new(PY);
@@ -508,6 +617,7 @@ fn status_json_keys_and_tool_versions() {
             "rules",
             "disabled",
             "gated",
+            "gated_here",
             "switched_off",
             "deprecated",
             "capabilities",
@@ -815,10 +925,35 @@ fn apply_adds_the_npm_cooldown() {
     assert!(s.read(".npmrc").is_none());
 }
 
+/// Yarn's cooldown is offered only where package.json pins Yarn 4.10 or later (the offer's `pins`),
+/// since an older Yarn rejects a setting it does not know.
+#[test]
+fn the_yarn_cooldown_needs_a_yarn_that_reads_it() {
+    for (pin, offered) in [("4.12.0", true), ("4.9.0", false)] {
+        let s = Sandbox::new(&[
+            (
+                "package.json",
+                &format!("{{\n  \"name\": \"shop\",\n  \"packageManager\": \"yarn@{pin}\"\n}}\n"),
+            ),
+            (".yarnrc.yml", "nodeLinker: node-modules\n"),
+            ("yarn.lock", "__metadata:\n  version: 8\n"),
+            ("tsconfig.json", "{}\n"),
+        ]);
+        let status = s.ok(&["status"]);
+        assert_eq!(
+            status.contains("  yarn: add yarn's cooldown to .yarnrc.yml\n"),
+            offered,
+            "{pin}: {status}"
+        );
+    }
+}
+
 /// apply offers pytest's setup where the pytest pack is active: the plugins that make hidden
 /// problems fail, added with the project's package manager (`uv add --dev`), and their settings
-/// with strict markers, settings and xfail in the file pytest reads. Without a terminal and
+/// with strict markers, settings and xfail in the file pytest reads, on the file as the package
+/// manager left it (§3.2: plugins first, settings once they are there). Without a terminal and
 /// without `--yes`: a note, nothing written, and `forge status` lists it; once there, nothing more.
+/// Settings there without their plugin: the plugin is offered alone.
 #[test]
 fn apply_offers_the_pytest_setup() {
     let s = Sandbox::new(&[
@@ -835,7 +970,8 @@ fn apply_offers_the_pytest_setup() {
     ]);
     exe(
         &s.bin.join("uv"),
-        "#!/bin/sh\ncase \"$1\" in --version) echo 'uv 0.13.1' ;; add) echo \"$@\" > uv-add.txt ;; esac\n",
+        // as uv does, it declares them in pyproject.toml
+        "#!/bin/sh\ncase \"$1\" in --version) echo 'uv 0.13.1' ;; add) echo \"$@\" > uv-add.txt; sed 's/^dev = \\[\"pytest>=8.3\"\\]$/dev = [\"pytest>=8.3\", \"pytest-socket>=0.7\", \"pytest-randomly>=3.16\", \"pytest-timeout>=2.3\"]/' pyproject.toml > p.tmp && mv p.tmp pyproject.toml ;; esac\n",
     );
     let original = s.read("pyproject.toml").unwrap();
     let what = "add pytest-socket, pytest-randomly and pytest-timeout with `uv add --dev` and set --disable-socket, --allow-unix-socket, --allow-hosts=127.0.0.1,localhost,::1, --strict-markers, --strict-config, timeout and xfail_strict in pyproject.toml";
@@ -856,6 +992,11 @@ fn apply_offers_the_pytest_setup() {
         "add --dev pytest-socket pytest-randomly pytest-timeout\n"
     );
     let py = s.read("pyproject.toml").unwrap();
+    // what uv added is kept
+    assert!(
+        py.contains("dev = [\"pytest>=8.3\", \"pytest-socket>=0.7\", \"pytest-randomly>=3.16\", \"pytest-timeout>=2.3\"]\n"),
+        "{py}"
+    );
     assert!(
         py.ends_with("\n[tool.pytest.ini_options]\naddopts = \"--disable-socket --allow-unix-socket --allow-hosts=127.0.0.1,localhost,::1 --strict-markers --strict-config\"\ntimeout = 120\nxfail_strict = true\n"),
         "{py}"
@@ -872,12 +1013,22 @@ fn apply_offers_the_pytest_setup() {
     );
     assert!(!s.exists("uv-add.txt"));
     assert_eq!(s.read("pyproject.toml").unwrap(), original);
-    // the plugins declared (as uv add does), nothing more is offered
-    s.write(
-        "pyproject.toml",
-        &py.replace("dev = [\"pytest>=8.3\"]", "dev = [\"pytest>=8.3\", \"pytest-socket>=0.7\", \"pytest-randomly>=3.16\", \"pytest-timeout>=2.3\"]"),
-    );
+    // the plugins declared and their settings there, nothing more is offered
+    s.write("pyproject.toml", &py);
     assert!(s.ok(&["status"]).contains("Setup: complete"));
+    // the settings there without their plugins: pytest refuses them, the plugins are offered
+    let bare = py.replace(
+        "dev = [\"pytest>=8.3\", \"pytest-socket>=0.7\", \"pytest-randomly>=3.16\", \"pytest-timeout>=2.3\"]",
+        "dev = [\"pytest>=8.3\"]",
+    );
+    s.write("pyproject.toml", &bare);
+    let status = s.ok(&["status"]);
+    assert!(
+        status.contains(
+            "  pytest: add pytest-socket, pytest-randomly and pytest-timeout with `uv add --dev`\n"
+        ),
+        "{status}"
+    );
     // a plugin the project switches off is its choice
     let s = Sandbox::new(&[
         (
@@ -889,9 +1040,173 @@ fn apply_offers_the_pytest_setup() {
     ]);
     let out = s.ok(&["status"]);
     assert!(
-        out.contains("  pytest: add pytest-socket with `uv add --dev` and set --disable-socket and --allow-unix-socket in pyproject.toml\n"),
+        // pytest-timeout too: its `timeout` is there without it
+        out.contains("  pytest: add pytest-socket and pytest-timeout with `uv add --dev` and set --disable-socket and --allow-unix-socket in pyproject.toml\n"),
         "{out}"
     );
+}
+
+/// Offline, with nothing in Forge's cache: every download fails, which apply treats as
+/// `FORGE_NO_DOWNLOAD` would: notes (each once, though several tools need uv), the MCP server
+/// not installed or checked, the rest applied, exit 0.
+#[test]
+fn an_offline_apply_is_notes_and_the_rest_applied() {
+    let s = Sandbox::new(&[
+        (
+            "pyproject.toml",
+            "[project]\nname = \"x\"\nversion = \"0\"\nrequires-python = \">=3.12\"\n",
+        ),
+        ("app/main.py", "def main() -> None:\n    pass\n"),
+    ]);
+    let out = Command::new(env!("CARGO_BIN_EXE_forge"))
+        .args(["apply", "--yes"])
+        .current_dir(&s.repo)
+        .env_remove("CLAUDECODE")
+        .env_remove("CLAUDE_CONFIG_DIR")
+        .env_remove("FORGE_NO_DOWNLOAD")
+        .env_remove("XDG_CACHE_HOME")
+        .env_remove("XDG_STATE_HOME")
+        .env_remove("FORGE_LAUNCHED_VERSION")
+        .env_remove("VIRTUAL_ENV")
+        .env("PATH", s.path())
+        .env("HOME", &s.home)
+        .env("FORGE_HOME", &s.forge_home)
+        // a closed port: every download fails at once
+        .env("HTTPS_PROXY", "http://127.0.0.1:9")
+        .env("HTTP_PROXY", "http://127.0.0.1:9")
+        .env("ALL_PROXY", "http://127.0.0.1:9")
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        out.status.success(),
+        "{text}\n{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert_eq!(text.matches("Could not download uv ").count(), 1, "{text}");
+    assert!(
+        text.contains("forge: note: Serena was not installed or checked: uv could not be installed (its note above); `forge apply` tries again"),
+        "{text}"
+    );
+    assert!(text.contains("forge: applied"), "{text}");
+}
+
+/// The files apply writes into a project are formatted as the project's own formatter would
+/// (its checks' `format_stdin`, the adapter's `format-stdin`): Biome's `ci` then does not fail
+/// on Forge's `.claude/settings.json`, which stays valid JSON.
+#[test]
+fn apply_formats_what_it_writes_with_the_projects_formatter() {
+    let s = Sandbox::new(&[
+        (
+            "package.json",
+            "{\n  \"name\": \"shop\",\n  \"devDependencies\": {\"@biomejs/biome\": \"2.2.4\", \"typescript\": \"5.9.3\"}\n}\n",
+        ),
+        ("package-lock.json", "{\"lockfileVersion\": 3}\n"),
+        (".npmrc", "min-release-age=7\n"),
+        ("tsconfig.json", "{}\n"),
+        ("biome.json", "{}\n"),
+        ("src/a.ts", "export const a = 1;\n"),
+    ]);
+    // a Biome that indents with tabs
+    exe(
+        &s.repo.join("node_modules/.bin/biome"),
+        "#!/bin/sh\ncase \"$1\" in --version) echo 'Version: 2.2.4' ;; format) sed 's/^  /\t/' ;; *) exit 0 ;; esac\n",
+    );
+    s.ok(&["apply", "--yes"]);
+    let text = s.read(".claude/settings.json").unwrap();
+    assert!(text.contains("\n\t\""), "{text}");
+    serde_json::from_str::<serde_json::Value>(&text).expect("valid JSON");
+}
+
+/// Two offers editing the same manifest: uv's cooldown, then pytest's plugins (added by uv) and
+/// settings. Each offer is made on the file as the earlier one left it: none of them is lost.
+#[test]
+fn offers_on_the_same_file_keep_each_others_edits() {
+    let s = Sandbox::new(&[
+        (
+            "pyproject.toml",
+            "[project]\nname = \"x\"\nversion = \"0\"\nrequires-python = \">=3.12\"\n\n[dependency-groups]\ndev = [\"pytest>=8.3\"]\n",
+        ),
+        ("uv.lock", "version = 1\n"),
+        ("ruff.toml", "line-length = 100\n"),
+        (
+            "tests/test_app.py",
+            "def test_app() -> None:\n    assert True\n",
+        ),
+    ]);
+    exe(
+        &s.bin.join("uv"),
+        "#!/bin/sh\ncase \"$1\" in --version) echo 'uv 0.13.1' ;; add) sed 's/^dev = \\[\"pytest>=8.3\"\\]$/dev = [\"pytest>=8.3\", \"pytest-socket>=0.7\", \"pytest-randomly>=3.16\", \"pytest-timeout>=2.3\"]/' pyproject.toml > p.tmp && mv p.tmp pyproject.toml ;; esac\n",
+    );
+    let out = s.ok(&["apply", "--yes"]);
+    let py = s.read("pyproject.toml").unwrap();
+    for part in [
+        "[tool.uv]\nexclude-newer = \"7 days\"\nrequired-version = \">=0.9.17\"\n",
+        "dev = [\"pytest>=8.3\", \"pytest-socket>=0.7\", \"pytest-randomly>=3.16\", \"pytest-timeout>=2.3\"]\n",
+        "addopts = \"--disable-socket --allow-unix-socket --strict-markers --strict-config\"\n",
+    ] {
+        assert!(py.contains(part), "{part}\n---\n{py}\n---\n{out}");
+    }
+    assert!(s.ok(&["status"]).contains("Setup: complete"));
+}
+
+/// Output piped into a reader that stops early (`forge status | head`) ends the command quietly:
+/// no panic about the broken pipe.
+#[test]
+fn a_closed_pipe_ends_a_command_quietly() {
+    // a pipe whose reader is already gone, as after head exits
+    let (reader, writer) = std::io::pipe().unwrap();
+    drop(reader);
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_forge"))
+        .args(["explain", "typescript/format-lint"])
+        .current_dir(std::env::temp_dir())
+        .env_remove("CLAUDECODE")
+        .stdout(writer)
+        .output()
+        .unwrap();
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        !err.contains("panicked") && !err.contains("Broken pipe"),
+        "{err}"
+    );
+}
+
+/// An offer's command that fails after writing (pnpm's `add` refusing on an ignored build,
+/// having written the manifest and the lock) leaves nothing of the offer: the manifests and
+/// locks it may touch, and the files its steps wrote, are put back.
+#[test]
+fn a_failed_offer_command_leaves_no_half_edit() {
+    let pkg: &str = "{\n  \"name\": \"shop\",\n  \"devDependencies\": {\"typescript\": \"5.9.3\", \"vitest\": \"3.2.4\"}\n}\n";
+    let lock = "{\"lockfileVersion\": 3}\n";
+    let config = "import { defineConfig } from \"vitest/config\";\n\nexport default defineConfig({\n  test: {\n    environment: \"node\",\n  },\n});\n";
+    let s = Sandbox::new(&[
+        ("package.json", pkg),
+        ("package-lock.json", lock),
+        (".npmrc", "min-release-age=7\n"),
+        ("tsconfig.json", "{}\n"),
+        ("vitest.config.ts", config),
+        (
+            "src/sum.test.ts",
+            "import { expect, it } from \"vitest\";\n\nit(\"adds\", () => {\n  expect(1 + 1).toBe(2);\n});\n",
+        ),
+    ]);
+    exe(
+        &s.bin.join("npm"),
+        "#!/bin/sh\ncase \"$1 $2\" in --version*) echo '11.12.0' ;; 'install --save-dev') echo '{\"name\": \"shop\", \"devDependencies\": {\"nock\": \"^14.0.17\"}}' > package.json; echo '{\"nock\": 1}' > package-lock.json; echo 'ERR_IGNORED_BUILDS esbuild' >&2; exit 1 ;; esac\n",
+    );
+    let out = s.ok(&["apply", "--yes"]);
+    assert!(out.contains("the test setup was not changed"), "{out}");
+    // as the earlier offer (npm's) left it, without nock
+    let now = s.read("package.json").unwrap();
+    assert!(
+        now.contains("\"vitest\": \"3.2.4\"") && !now.contains("nock"),
+        "{now}"
+    );
+    assert_eq!(s.read("package-lock.json").unwrap(), lock);
+    assert_eq!(s.read("vitest.config.ts").unwrap(), config);
+    assert!(s.read("test/no-network.ts").is_none(), "{out}");
 }
 
 /// apply offers the JavaScript test runner's setup: Vitest's config gets the no-network setup
@@ -991,9 +1306,10 @@ fn apply_offers_the_jest_setup() {
         setup.contains("nock.disableNetConnect();")
             && setup.contains("afterAll(() => nock.restore());")
     );
+    // npm's cooldown offer, made before, keeps its devEngines
     assert_eq!(
         s.read("package.json").unwrap(),
-        "{\n  \"name\": \"shop\",\n  \"devDependencies\": {\n    \"jest\": \"30.2.0\",\n    \"typescript\": \"5.9.3\"\n  },\n  \"jest\": {\n    \"setupFilesAfterEnv\": [\"<rootDir>/test/no-network.cjs\"],\n    \"randomize\": true,\n    \"testEnvironment\": \"node\"\n  }\n}\n"
+        "{\n  \"devEngines\": {\"packageManager\": {\"name\": \"npm\", \"version\": \">=11.10.0\", \"onFail\": \"warn\"}},\n  \"name\": \"shop\",\n  \"devDependencies\": {\n    \"jest\": \"30.2.0\",\n    \"typescript\": \"5.9.3\"\n  },\n  \"jest\": {\n    \"setupFilesAfterEnv\": [\"<rootDir>/test/no-network.cjs\"],\n    \"randomize\": true,\n    \"testEnvironment\": \"node\"\n  }\n}\n"
     );
     assert!(!s.ok(&["status"]).contains("test runner:"));
     // Jest 29.4 does not read randomize: only the no-network file is offered
@@ -1155,6 +1471,63 @@ fn apply_offers_the_dependabot_cooldown() {
             .ends_with("      interval: \"weekly\"\n    cooldown:\n      default-days: 7\n")
     );
     assert!(s.ok(&["status"]).contains("Setup: complete"));
+}
+
+/// A project turns a pack's offer off with forge.yaml's `disable`, as a rule, and adds its own in
+/// `.forge/offers/` (§3.5): status lists it, apply makes it, and the next status has none open.
+#[test]
+fn a_project_disables_an_offer_and_adds_its_own() {
+    let s = Sandbox::new(&[
+        (
+            ".github/workflows/ci.yml",
+            "on: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n",
+        ),
+        (
+            ".github/dependabot.yml",
+            "version: 2\nupdates:\n  - package-ecosystem: \"github-actions\"\n    directory: \"/\"\n    schedule:\n      interval: \"weekly\"\n",
+        ),
+        (
+            "forge.yaml",
+            "forge: \"0.6\"\ndisable:\n  - id: github-actions/dependabot-cooldown\n    reason: Renovate proposes our updates\n",
+        ),
+        (
+            ".forge/offers/gitattributes.yaml",
+            "id: local/gitattributes\nname: git\norder: 1\nsteps:\n  - lines:\n      file: .gitattributes\n      groups: [{add: [\"* text=auto eol=lf\"]}]\n    what: normalize line endings in {files}\n    why: a diff then shows only what changed\n    added: \"* text=auto eol=lf\"\n",
+        ),
+    ]);
+    let status = s.ok(&["status"]);
+    assert!(
+        status.contains(
+            "Setup (forge apply offers it):\n  git: normalize line endings in .gitattributes\n"
+        ),
+        "{status}"
+    );
+    assert!(!status.contains("Dependabot"), "{status}");
+    let out = s.ok(&["apply", "--yes"]);
+    assert!(!out.contains("is not active here"), "{out}");
+    assert!(
+        out.contains(
+            "forge: .gitattributes: added * text=auto eol=lf; commit them with Forge's files"
+        ),
+        "{out}"
+    );
+    assert_eq!(s.read(".gitattributes").unwrap(), "* text=auto eol=lf\n");
+    assert!(
+        !s.read(".github/dependabot.yml")
+            .unwrap()
+            .contains("cooldown")
+    );
+    assert!(s.ok(&["status"]).contains("Setup: complete"));
+    // a local offer with a pack offer's id replaces it
+    s.write("forge.yaml", "forge: \"0.6\"\n");
+    s.write(
+        ".forge/offers/dependabot.yaml",
+        "id: github-actions/dependabot-cooldown\nname: Dependabot\norder: 60\nsteps:\n  - yaml_items: {file: .github/dependabot.yml, list: updates, key: cooldown, block: \"cooldown:\\n  default-days: 3\"}\n    what: add a 3-day cooldown to {files}\n    added: cooldown default-days 3\n",
+    );
+    assert!(
+        s.ok(&["status"])
+            .contains("  Dependabot: add a 3-day cooldown to .github/dependabot.yml\n")
+    );
 }
 
 /// Inside a Claude Code agent's command (`CLAUDECODE` set), Forge's command line refuses to run:

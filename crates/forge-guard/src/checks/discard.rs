@@ -6,60 +6,42 @@
 //! is there). When the turn is not known (no snapshot, or a command whose paths cannot be
 //! known), the check finds it, as the rule decided before turns were known.
 
-use std::path::PathBuf;
-
 use crate::args::Args;
 use crate::ctx::{GuardCtx, pre_turn_changes};
+use crate::grammar::Call;
 use crate::parse::{self, SimpleCommand};
 
-/// git's options that take a value, besides its global ones, for `checkout` and `restore`.
-const VALUE: &[&str] = &[
-    "-s",
-    "--source",
-    "--conflict",
-    "--pathspec-from-file",
-    "-b",
-    "-B",
-    "--orphan",
-    "--unified",
-    "-U",
-    "--inter-hunk-context",
-];
-
 /// What a matched command discards: the directories and files its pathspecs name, relative to
-/// the repository root ("" is the whole repository). None when that cannot be known (a
-/// directory not known in advance, `--pathspec-from-file`, a path outside the repository).
+/// the repository root ("" is the whole repository). The command is the first one whose grammar
+/// (§9.7) knows its subcommand; its directory options move where it runs (`git -C`), its
+/// subcommand's `leading` positionals come before the paths (`git checkout <ref> <path>`). None
+/// when that cannot be known (a directory not known in advance, a `files_from` option such as
+/// `--pathspec-from-file`, a path outside the repository).
 fn discarded(cmd: &SimpleCommand, ctx: &GuardCtx) -> Option<Vec<String>> {
-    let p = *cmd.starts.iter().find(|&&i| cmd.name_at(i) == "git")?;
-    let mut dir: PathBuf = cmd.dir.known()?.to_path_buf();
-    let words = &cmd.words[p + 1..];
-    let args = Args::read(
-        "git",
-        words,
-        &VALUE.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
-    );
+    let call = cmd.starts.iter().find_map(|&i| {
+        Call::at(&ctx.grammar, &cmd.words, i, &cmd.dir, ctx.home.as_deref())
+            .filter(|c| c.sub.is_some())
+    })?;
+    let sub = call.subcommand()?;
+    let dir = call.dir.known()?.to_path_buf();
+    let words = &cmd.words[call.at.min(cmd.words.len())..];
+    let args = Args::read(words, |o| sub.options.takes_value(o));
     if args
         .options
         .iter()
-        .any(|(o, _)| *o == "--pathspec-from-file")
+        .any(|(o, _)| sub.options.files_from.iter().any(|f| f == o))
     {
         return None;
     }
-    // `git -C <dir>` before the subcommand
-    for (o, v) in &args.options {
-        if *o == "-C" {
-            dir = dir.join((*v)?);
-        }
-    }
-    let sub = *args.positionals.first()?;
     let specs: Vec<&str> = match words.iter().position(|w| w.text == "--") {
         Some(i) => words[i + 1..].iter().map(|w| w.text.as_str()).collect(),
         None => {
-            let rest = &args.positionals[1..];
-            match sub {
-                // `git checkout <ref> <path>…`, `git checkout .`
-                "checkout" if rest.len() > 1 => rest[1..].to_vec(),
-                _ => rest.to_vec(),
+            let rest = &args.positionals;
+            let lead = usize::from(sub.leading);
+            if rest.len() > lead {
+                rest[lead..].to_vec()
+            } else {
+                rest.to_vec()
             }
         }
     };

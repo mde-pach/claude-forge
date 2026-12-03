@@ -104,6 +104,18 @@ fn context_is_pack_yaml_only() {
     let err = error(&[("acme/pack.yaml", PACK), ("acme/context.md", "ctx\n")]);
     assert_eq!(err.kind, ErrorKind::Layout);
     assert!(err.to_string().contains("context:"), "{err}");
+    let err = error(&[(
+        "acme/pack.yaml",
+        &format!("{PACK}context: [{{id: a, text: x}}, {{id: a, text: y}}]\n"),
+    )]);
+    assert!(err.to_string().contains("another text"), "{err}");
+    // a local pack's facts are the repository's: the built-in ecosystem data's, and its local
+    // packs' (§5.4)
+    let local = |files: &[(&str, &str)]| {
+        let dir = tempfile::tempdir().unwrap();
+        write(&dir.path().join(".forge/packs"), files);
+        forge_packs::load(Some(dir.path()), forge_packs::Options::default())
+    };
     for (ctx, want) in [
         (
             "[{text: x, when: {facts: {python.pm: conda}}}]",
@@ -113,11 +125,20 @@ fn context_is_pack_yaml_only() {
             "[{text: x, when: {facts: {os: linux}}}]",
             "unknown fact \"os\"",
         ),
-        ("[{id: a, text: x}, {id: a, text: y}]", "another text"),
     ] {
-        let err = error(&[("acme/pack.yaml", &format!("{PACK}context: {ctx}\n"))]);
+        let err = local(&[("acme/pack.yaml", &format!("{PACK}context: {ctx}\n"))]).unwrap_err();
         assert!(err.to_string().contains(want), "{ctx}: {err}");
     }
+    let os = "facts:\n  os.family: {description: The OS family a project targets., otherwise: any}\nsignals:\n  os.family:\n    - {rank: 10, value: linux, any: [{file: Containerfile}]}\n  python.pm:\n    - {rank: 75, value: conda, any: [{file: environment.yml}]}\n";
+    let set = local(&[
+        (
+            "acme/pack.yaml",
+            &format!("{PACK}context: [{{text: x, when: {{facts: {{os.family: linux, python.pm: conda}}}}}}]\n"),
+        ),
+        ("acme/ecosystem.yaml", os),
+    ])
+    .unwrap();
+    assert!(set.packs.contains_key("acme"));
 }
 
 #[test]
@@ -277,17 +298,93 @@ fn a_guard_check_takes_its_own_decision() {
     for (check, right, wrong) in [
         ("package-add", "ask", "deny"),
         ("ephemeral-exec", "ask", "deny"),
-        ("python-pm", "deny", "ask"),
+        ("package-manager\n    fact: python.pm", "deny", "ask"),
     ] {
         guard(check, right).unwrap_or_else(|e| panic!("{check} {right}: {e}"));
         let err = guard(check, wrong).unwrap_err();
         assert_eq!(err.kind, ErrorKind::Rule);
+        let name = check.lines().next().unwrap_or(check);
         assert!(
             err.message.contains(&format!(
-                "the {check} check's decision is {right}, not {wrong}"
+                "the {name} check's decision is {right}, not {wrong}"
             )),
             "{err}"
         );
+    }
+    // package-manager names the fact naming the manager, and only it does
+    let err = guard("package-manager", "deny").unwrap_err();
+    assert!(err.message.contains("names its fact"), "{err}");
+    let err = guard("package-add\n    fact: js.pm", "ask").unwrap_err();
+    assert!(err.message.contains("names its fact"), "{err}");
+    // the fact is a declared one (the repository's)
+    let rule = "id: acme/pm\ndescription: Guarded.\nscope: {language: any}\nenforce:\n  - target: guard\n    decision: deny\n    check: package-manager\n    fact: python.pms\n";
+    let r = repo(&[(".forge/rules/pm.yaml", rule)]);
+    let err = forge_packs::load(Some(r.path()), Options::default()).unwrap_err();
+    assert!(err.message.contains("unknown fact \"python.pms\""), "{err}");
+}
+
+#[test]
+fn behaviour_rules_load_and_what_they_refuse() {
+    let rule = |body: &str| {
+        let rule = format!("id: acme/runs\ndescription: Runs.\nscope: {{language: any}}\n{body}");
+        tree(&[("acme/pack.yaml", PACK), ("acme/rules/runs.yaml", &rule)])
+    };
+    let history = "history:\n  count:\n    - {kind: search, limit: 3, calls: [{tool: Grep}, {command: {name: rg}}]}\n  gap: 60\n";
+    rule(&format!(
+        "{history}enforce:\n  - {{target: guard, decision: deny, once: {{quiet: 120}}}}\n  - {{target: permission, decision: deny, rule: Grep, via: hook, once: true}}\n"
+    ))
+    .unwrap();
+    // once without history, on a guard command
+    rule("enforce:\n  - {target: guard, decision: deny, command: {name: rg}, once: true}\n")
+        .unwrap();
+    for (body, why) in [
+        (
+            format!("{history}enforce:\n  - {{target: grep, mode: forbid, pattern: x}}\n"),
+            "its targets are guard targets and permission targets with via: hook",
+        ),
+        (
+            "enforce:\n  - {target: guard, decision: ask, command: {name: rg}, once: true}\n".into(),
+            "once is for a deny the hook decides",
+        ),
+        (
+            "enforce:\n  - {target: permission, decision: deny, rule: Read, once: true}\n".into(),
+            "once is for a deny the hook decides",
+        ),
+        (
+            "enforce:\n  - {target: guard, decision: deny, command: {name: rg}, once: false}\n".into(),
+            "invalid rule",
+        ),
+        (
+            "enforce:\n  - {target: permission, decision: deny, rule: Grep, via: hook}\n".into(),
+            "Grep and Glob with history",
+        ),
+        (
+            format!("{history}enforce:\n  - {{target: guard, decision: deny, check: package-add}}\n"),
+            "a guard check is judged by the guard",
+        ),
+        (
+            "history:\n  count:\n    - {kind: a, calls: [{tool: Grep}]}\nenforce:\n  - {target: guard, decision: deny}\n".into(),
+            "needs a limit or a total",
+        ),
+        (
+            "history:\n  count:\n    - {kind: a, limit: 1, calls: [{tool: Grep, command: {name: rg}}]}\nenforce:\n  - {target: guard, decision: deny}\n".into(),
+            "a tool or a command, one of them",
+        ),
+        (
+            "history:\n  count:\n    - {kind: a, limit: 1, calls: [{tool: Bash}]}\nenforce:\n  - {target: guard, decision: deny}\n".into(),
+            "a Bash call in history is a command",
+        ),
+        (
+            "history:\n  count:\n    - {kind: a, limit: 1, calls: [{tool: Grep}]}\n    - {kind: a, limit: 2, calls: [{tool: Glob}]}\nenforce:\n  - {target: guard, decision: deny}\n".into(),
+            "counted twice",
+        ),
+        (
+            "history:\n  count:\n    - {kind: a, limit: 1, calls: [{tool: Read, files: [\"@no-such-role\"]}]}\nenforce:\n  - {target: guard, decision: deny}\n".into(),
+            "unknown file role @no-such-role",
+        ),
+    ] {
+        let err = rule(&body).unwrap_err();
+        assert!(err.message.contains(why), "{body}: {err}");
     }
 }
 
@@ -319,12 +416,11 @@ fn target_kind_checks() {
             .contains("run bun as \"forge_do bun <operation>\""),
         "{err}"
     );
-    check("forge_helper bun x.mjs").unwrap();
     let ast = "id: acme/dep\ndescription: Deprecated.\nscope: {language: python}\nenforce:\n  - target: ast-grep\n    mode: forbid\n    rule: {pattern: $X}\n    where: {X: {deprecated: true}}\n";
     let err = tree(&[("acme/pack.yaml", PACK), ("acme/rules/dep.yaml", ast)]).unwrap_err();
     assert!(
         err.message
-            .contains("where deprecated is answered for TypeScript only"),
+            .contains("where deprecated is not answered for python by its types engine (ty)"),
         "{err}"
     );
     let err = check("forge_role @no-such-role \"$f\"").unwrap_err();
@@ -480,6 +576,17 @@ fn project_config() {
         forge_packs::load_project_config(r.path()).unwrap_err().kind,
         ErrorKind::Yaml
     );
+    // an empty file says nothing; so does a key left empty (its entries removed)
+    write(r.path(), &[("forge.yaml", "")]);
+    assert_eq!(forge_packs::load_project_config(r.path()).unwrap(), None);
+    write(r.path(), &[("forge.yaml", "# nothing yet\n")]);
+    assert_eq!(forge_packs::load_project_config(r.path()).unwrap(), None);
+    write(
+        r.path(),
+        &[("forge.yaml", "forge: \"0.6\"\naccept:\ndisable:\n")],
+    );
+    let config = forge_packs::load_project_config(r.path()).unwrap().unwrap();
+    assert!(config.accept.is_none() && config.disable.is_none());
 }
 
 #[test]
@@ -577,4 +684,307 @@ fn lints_on_a_local_pack() {
         .map(ToString::to_string)
         .collect();
     insta::assert_snapshot!(local.join("\n"));
+}
+
+/// File targets (§6.3): what loading refuses beyond the schema, and the check a rule's file
+/// targets run as.
+#[test]
+fn file_targets_and_what_loading_refuses() {
+    let rule = |targets: &str| {
+        format!(
+            "id: acme/files\ndescription: Files.\nscope: {{language: any}}\nenforce:\n{targets}"
+        )
+    };
+    let load = |targets: &str| {
+        tree(&[
+            ("acme/pack.yaml", PACK),
+            ("acme/rules/files.yaml", &rule(targets)),
+        ])
+    };
+    let refused = |targets: &str, why: &str| {
+        let err = load(targets).unwrap_err();
+        assert!(err.message.contains(why), "{why}: {err}");
+    };
+    refused(
+        "  - {target: pair, changed: {files: [a]}, says: x}\n",
+        "a pair has needs or a companion",
+    );
+    refused(
+        "  - {target: pair, needs: [{files: [\"{dir}/b\"]}], says: x}\n",
+        "{dir} needs a group",
+    );
+    refused(
+        "  - {target: pair, needs: [{files: [b], deleted: true}], says: x}\n",
+        "deleted is for changed",
+    );
+    refused(
+        "  - {target: pair, needs: [{files: [\"b/*\"], key: version}], says: x}\n",
+        "a set with key names one file",
+    );
+    refused(
+        "  - {target: immutable, files: [a], compare: {blocks: [{from: x}]}, says: x}\n",
+        "give one of through, until or balance",
+    );
+    refused(
+        "  - {target: forbidden, files: [a], content: {pattern: \"(\"}, says: x}\n",
+        "is not a regular expression",
+    );
+    // related: a source with a pattern or a block; templates, or files with same; {module}
+    // with package; established with mention
+    refused(
+        "  - {target: related, files: [a], names: {first: [{has: x}]}, related: {templates: [b]}, says: x}\n",
+        "a source has a pattern, or a block",
+    );
+    refused(
+        "  - {target: related, files: [a], names: {first: [{pattern: x}]}, related: {templates: [b], same: c}, says: x}\n",
+        "templates, or files with same",
+    );
+    refused(
+        "  - {target: related, files: [a], names: {first: [{pattern: x}]}, related: {templates: [\"{module}.pyi\"]}, says: x}\n",
+        "{module} needs package",
+    );
+    refused(
+        "  - {target: related, files: [a], names: {first: [{pattern: x}]}, related: {templates: [b]}, established: true, says: x}\n",
+        "established goes with mention",
+    );
+    refused(
+        "  - {target: forbidden, files: [a], marker: [m], directories: true, says: x}\n",
+        "give one",
+    );
+    refused(
+        "  - {target: forbidden, files: [\"@nope\"], says: x}\n",
+        "unknown file role @nope",
+    );
+    refused(
+        "  - {target: immutable, files: [a], says: x}\n  - {target: immutable, files: [b], says: y, advise: true}\n",
+        "all advise, or none",
+    );
+    refused(
+        "  - {target: immutable, files: [a], says: x}\n  - {target: forbidden, files: [b], says: y}\n",
+        "do not go with",
+    );
+    refused(
+        "  - {target: immutable, files: [a], says: x, wat: 1}\n",
+        "wat",
+    );
+    let set = load(
+        "  - {target: immutable, files: [\"migrations/**\"], stage: migration, base: branch, says: \"was {what}\"}\n  - {target: immutable, files: [old/x], stage: migration, base: branch, says: y}\n",
+    )
+    .unwrap();
+    let r = &set.packs["acme"].rules[0];
+    let checks = forge_packs::model::synthesized_checks(r);
+    assert_eq!(checks.len(), 1);
+    let (i, c) = &checks[0];
+    assert_eq!(*i, 0);
+    assert_eq!(c.run, "forge_files");
+    assert_eq!(c.stage, forge_packs::model::Stage::Migration);
+    assert_eq!(
+        c.when_changed.as_deref(),
+        Some(&["migrations/**".to_owned(), "old/x".to_owned()][..])
+    );
+}
+
+/// §6.4: a check command calls the engine's builtins and the extensions of the packs active
+/// wherever its rule's pack is (its own, an ancestor, a pack required); only built-in packs
+/// declare extensions.
+#[test]
+fn extensions_a_rule_may_call() {
+    let check = |id: &str, run: &str| {
+        format!(
+            "id: {id}\ndescription: A check.\nscope: {{language: any}}\nenforce: [{{target: check, stage: lint, run: \"{run}\"}}]\n"
+        )
+    };
+    let load =
+        |files: &[(&str, &str)]| forge_packs::load(Some(repo(files).path()), Options::default());
+    // machinery, and an extension of a pack the local pack requires
+    let rule = check("acme/helm", "forge_role_files @dockerfile; forge_helm");
+    let pack = PACK.replace("detect: {always: true}\n", "requires: [kubernetes/helm]\n");
+    assert!(
+        load(&[
+            (".forge/packs/acme/pack.yaml", &pack),
+            (".forge/packs/acme/rules/helm.yaml", &rule),
+        ])
+        .is_ok()
+    );
+    // a local rule in a built-in pack's namespace calls that pack's extensions (an ancestor's too)
+    let rule = check("kubernetes/helm/mine", "forge_helm && forge_kube_manifests");
+    assert!(load(&[(".forge/rules/mine.yaml", &rule)]).is_ok());
+    // not required
+    let rule = check("acme/helm", "forge_helm");
+    let err = load(&[
+        (".forge/packs/acme/pack.yaml", PACK),
+        (".forge/packs/acme/rules/helm.yaml", &rule),
+    ])
+    .unwrap_err();
+    assert_eq!(err.kind, ErrorKind::Rule);
+    assert!(
+        err.message.contains(
+            "forge_helm is an extension of pack kubernetes/helm, which local pack acme does not require"
+        ),
+        "{err}"
+    );
+    // outside any pack: any pack's extensions (planning leaves it out where that pack is not
+    // active, crates/forge-render/tests: `a_rule_outside_a_pack_calls_active_extensions`)
+    let rule = check("nowhere/x", "forge_tflint && forge_helm");
+    assert!(load(&[(".forge/rules/x.yaml", &rule)]).is_ok());
+    // still a declared one
+    let rule = check("nowhere/x", "forge_nonesuch");
+    let err = load(&[(".forge/rules/x.yaml", &rule)]).unwrap_err();
+    assert!(err.message.contains("forge_nonesuch is neither"), "{err}");
+    // neither machinery nor declared
+    let rule = check("acme/x", "forge_helper python x.py");
+    let err = load(&[
+        (".forge/packs/acme/pack.yaml", PACK),
+        (".forge/packs/acme/rules/x.yaml", &rule),
+    ])
+    .unwrap_err();
+    assert!(
+        err.message.contains(
+            "forge_helper is neither one of the engine's builtins nor an extension a built-in pack declares"
+        ),
+        "{err}"
+    );
+    // a local pack declares none
+    let pack = format!(
+        "{PACK}extensions:\n  - {{name: ours, description: Ours., rules: [acme/no-todo]}}\n"
+    );
+    let err = load(&[(".forge/packs/acme/pack.yaml", &pack)]).unwrap_err();
+    assert!(
+        err.message
+            .contains("extensions are declared by built-in packs only"),
+        "{err}"
+    );
+}
+
+/// §6.1: a rule's language is one the built-in packs declare (`languages/<name>.yaml`, indexed
+/// at build time), or `any`; a local pack declares none.
+#[test]
+fn languages_are_built_in_pack_data() {
+    let names: Vec<&str> = forge_packs::language::builtin()
+        .iter()
+        .map(|l| l.name)
+        .collect();
+    assert_eq!(names, ["python", "tsx", "typescript", "yaml"]);
+    let rule = |lang: &str| RULE.replace("language: any", &format!("language: {lang}"));
+    for ok in ["python", "typescript", "tsx", "yaml", "any"] {
+        tree(&[
+            ("acme/pack.yaml", PACK),
+            ("acme/rules/no-todo.yaml", &rule(ok)),
+        ])
+        .unwrap();
+    }
+    let err = error(&[
+        ("acme/pack.yaml", PACK),
+        ("acme/rules/no-todo.yaml", &rule("cobol")),
+    ]);
+    assert!(
+        err.message
+            .contains("scope.language cobol is not a language the packs declare (python, tsx, typescript, yaml, any)"),
+        "{err}"
+    );
+    let err = error(&[
+        ("acme/pack.yaml", PACK),
+        (
+            "acme/languages/cobol.yaml",
+            "name: cobol\ndescription: COBOL\nfiles: [\"*.cbl\"]\nexample: cbl\n",
+        ),
+    ]);
+    assert!(
+        err.message.contains("a local pack declares no languages"),
+        "{err}"
+    );
+}
+
+/// §5.3: the ecosystems a rule or pack names are the ids the ecosystem data declares.
+#[test]
+fn ecosystems_are_declared() {
+    let rule =
+        format!("{RULE}when: {{deps: [{{ecosystem: cargo, name: serde, version: \">=1\"}}]}}\n");
+    let dir = tempfile::tempdir().unwrap();
+    write(
+        &dir.path().join(".forge/packs"),
+        &[("acme/pack.yaml", PACK), ("acme/rules/no-todo.yaml", &rule)],
+    );
+    let err = forge_packs::load(Some(dir.path()), forge_packs::Options::default()).unwrap_err();
+    assert!(
+        err.to_string()
+            .contains("ecosystem cargo is not one the ecosystem data declares (pypi, npm)"),
+        "{err}"
+    );
+    // a local pack's ecosystem.yaml may declare it
+    write(
+        &dir.path().join(".forge/packs"),
+        &[(
+            "acme/ecosystem.yaml",
+            "ecosystems:\n  cargo: {description: Rust crates}\n",
+        )],
+    );
+    forge_packs::load(Some(dir.path()), forge_packs::Options::default()).unwrap();
+    let names = forge_packs::ecosystem::builtin();
+    assert_eq!(names.names("pypi"), Some("pep503"));
+    assert_eq!(names.names("npm"), Some("scoped"));
+    assert_eq!(names.manager_fact("npm"), Some("js.pm"));
+}
+
+/// forge.yaml's sections are the packs' (§5.1): the built-in ones validate as they did, a local
+/// pack's against its shape, and a pack cannot take forge.yaml's own key or, locally, a built-in
+/// pack's section.
+#[test]
+fn forge_yaml_sections_are_the_packs() {
+    let load = |forge_yaml: &str, extra: &[(&str, &str)]| {
+        let mut files = vec![("forge.yaml", forge_yaml)];
+        files.extend_from_slice(extra);
+        let r = repo(&files);
+        forge_packs::load_project_config(r.path())
+    };
+    let c = load(
+        "forge: \"0.6\"\npython:\n  untyped-packages: source\ndocker:\n  compose:\n    not-dependencies: [mock]\n",
+        &[],
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(
+        c.setting("python").unwrap()["untyped-packages"],
+        serde_json::json!("source")
+    );
+    assert_eq!(
+        c.setting("docker").unwrap()["compose"]["not-dependencies"],
+        serde_json::json!(["mock"])
+    );
+    for bad in [
+        "forge: \"0.6\"\npython:\n  untyped-packages: maybe\n",
+        "forge: \"0.6\"\npython:\n  other: 1\n",
+        "forge: \"0.6\"\ndocker:\n  compose:\n    not-dependencies: [\"\"]\n",
+        "forge: \"0.6\"\nnope: 1\n",
+    ] {
+        let e = load(bad, &[]).unwrap_err();
+        assert_eq!(e.kind, ErrorKind::Schema, "{bad}: {e:?}");
+    }
+    // a local pack's section
+    let acme = (
+        ".forge/packs/acme/pack.yaml",
+        "id: acme\ndescription: Ours.\nlevel: project\nsettings:\n  acme:\n    properties:\n      level: {type: integer}\n",
+    );
+    let c = load("forge: \"0.6\"\nacme:\n  level: 3\n", &[acme])
+        .unwrap()
+        .unwrap();
+    assert_eq!(c.setting("acme").unwrap()["level"], 3);
+    for bad in [
+        "forge: \"0.6\"\nacme:\n  level: high\n",
+        "forge: \"0.6\"\nacme:\n  other: 1\n",
+    ] {
+        let e = load(bad, &[acme]).unwrap_err();
+        assert!(e.message.contains("/acme"), "{bad}: {e:?}");
+    }
+    // a local pack cannot declare a built-in pack's section, nor forge.yaml's own keys
+    let e = error(&[(
+        "acme/pack.yaml",
+        "id: acme\ndescription: Ours.\nlevel: project\nsettings:\n  python:\n    properties: {x: {type: string}}\n",
+    )]);
+    assert!(e.message.contains("python pack's section"), "{e:?}");
+    let e = error(&[(
+        "acme/pack.yaml",
+        "id: acme\ndescription: Ours.\nlevel: project\nsettings:\n  files: {type: string}\n",
+    )]);
+    assert!(e.message.contains("own keys"), "{e:?}");
 }

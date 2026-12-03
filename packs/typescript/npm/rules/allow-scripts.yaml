@@ -2,7 +2,20 @@ id: typescript/npm/allow-scripts
 description: "No new install-script approvals: package.json allowScripts gains no entry that is not false, and .npmrc gains no ignore-scripts=false, allow-scripts entry or dangerously-allow-all-scripts=true. npm 12 blocks dependency install scripts by default; the user approves them, not Claude."
 scope: {language: any}
 enforce:
-  - {target: check, stage: lint, run: "forge_helper bun pm_policy.mjs npm-scripts || forge_accept_hint", when_changed: [package.json, .npmrc]}
+  - target: keys
+    files: [{file: package.json}]
+    absent: empty
+    hint: accept
+    assert:
+      - {key: "allowScripts.*", op: stays-off, unless: false, says: "allowScripts approves {1} (its install scripts would run); the user approves it, not Claude"}
+  - target: keys
+    files: [{file: .npmrc}]
+    absent: empty
+    hint: accept
+    assert:
+      - {key: ignore-scripts, op: stays-off, value: false, says: "ignore-scripts=false; the user approves it, not Claude"}
+      - {key: dangerously-allow-all-scripts, op: stays-off, value: true, says: "dangerously-allow-all-scripts=true runs every dependency's install scripts; the user approves it, not Claude"}
+      - {key: allow-scripts, op: no-new-entries, split: ",", says: "allow-scripts adds {entry} (its install scripts would run); the user approves it, not Claude"}
 examples:
   match:
     - head: {package.json: "{\n  \"name\": \"shop\",\n  \"allowScripts\": {\"esbuild@0.25.0\": true}\n}\n"}

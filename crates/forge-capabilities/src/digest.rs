@@ -103,10 +103,10 @@ fn subcommand(w: &parse::Word) -> Option<&str> {
 fn bash_target(command: &str, places: &Places) -> Option<String> {
     let parsed = parse::parse(
         command,
-        &Start {
-            cwd: Dir::Known(places.root.to_path_buf()),
-            home: places.home.map(Path::to_path_buf),
-        },
+        &Start::new(
+            Dir::Known(places.root.to_path_buf()),
+            places.home.map(Path::to_path_buf),
+        ),
     );
     let mut out: Vec<String> = Vec::new();
     for c in parsed.commands.iter().filter(|c| !c.nested) {
@@ -138,9 +138,10 @@ fn target(tool: &str, input: &Value, places: &Places) -> Option<String> {
     if tool == "Bash" {
         return s("command").and_then(|c| bash_target(c, places));
     }
+    // the MCP servers' tools name their file by their `paths` arguments (§17.8)
     s("file_path")
         .or_else(|| s("notebook_path"))
-        .or_else(|| s("relative_path"))
+        .or_else(|| forge_packs::mcp::path_args().iter().find_map(|k| s(k)))
         .or_else(|| s("path"))
         .map(|p| places.show(p))
 }
@@ -347,7 +348,7 @@ mod tests {
         assert_eq!(d.previous_answer.unwrap().len(), ANSWER_MAX);
     }
 
-    // Serena's `relative_path` and NotebookEdit's `notebook_path` are targets; the compaction
+    // an MCP server's path argument (Serena's `relative_path`) and NotebookEdit's `notebook_path` are targets; the compaction
     // summary is no prompt and no answer; a prompt given as text blocks starts a turn.
     #[test]
     fn other_targets_and_records() {

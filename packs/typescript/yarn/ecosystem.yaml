@@ -1,0 +1,17 @@
+signals:
+  js.pm:
+    - {rank: 22, value: yarn, any: [{file: yarn.lock}]}
+    - {rank: 32, value: yarn, in: [root], any: [{file: yarn.lock}]}
+    - {rank: 41, value: yarn, any: [{file: .yarnrc.yml}]}
+    - {rank: 51, value: yarn, in: [root], any: [{file: .yarnrc.yml}]}
+  js.yarn:
+    - rank: 10
+      value: berry
+      facts: {js.pm: yarn}
+      in: [package, root]
+      any:
+        - {file: .yarnrc.yml}
+        - {pin: yarn, version: ">=2"}
+    - {rank: 20, value: classic, facts: {js.pm: yarn}}
+locks:
+  - {rank: 30, ecosystem: npm, lock: yarn.lock, reader: yarn-lock}

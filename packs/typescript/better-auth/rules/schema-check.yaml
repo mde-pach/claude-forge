@@ -9,7 +9,7 @@ enforce:
       _ba_cfg=$(forge_role_files @better-auth-config | head -n 1)
       if [ -z "$_ba_cfg" ]; then
         printf 'forge:%s skipped: no Better Auth config (file role @better-auth-config names no file; set it in forge.yaml: files: {better-auth-config: {set: [src/lib/auth.ts]}})\n' "$c_id"
-      elif ! grep -Eq 'better-auth/adapters/drizzle|better-auth/adapters/prisma|@better-auth/drizzle-adapter|@better-auth/prisma-adapter' "$_ba_cfg" && ! forge_local_db; then
+      elif ! grep -Eq 'better-auth/adapters/drizzle|better-auth/adapters/prisma|@better-auth/drizzle-adapter|@better-auth/prisma-adapter' "$_ba_cfg" && [ "$(forge_fact db.host)" != local ]; then
         printf 'forge:%s skipped: no local database (the Better Auth adapter of %s checks the live database)\n' "$c_id" "$_ba_cfg"
       else
         forge_do better-auth schema-check "$_ba_cfg" > "$FORGE_TMP/better-auth.out" 2>&1

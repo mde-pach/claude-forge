@@ -10,8 +10,8 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 
 use crate::glob::glob_to_regex;
-use crate::model::{Capability, Deliver, Language, Pack, Rule, Target};
-use crate::roles;
+use crate::model::{Capability, Deliver, Pack, Rule, Target};
+use crate::roles::{self, RoleDefs};
 use crate::yaml::Scalar;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -165,7 +165,8 @@ fn cut_by_comment(
     }
 }
 
-/// Paths a grep scope should not reach: Markdown and documentation.
+/// Paths a grep scope should not reach: Markdown and documentation, each a file of the role
+/// `prose` (a test checks it), which the checker's grep targets skip.
 const DOC_PROBES: &[&str] = &[
     "README.md",
     "CHANGELOG.md",
@@ -178,12 +179,12 @@ const DOC_PROBES: &[&str] = &[
 ];
 
 /// The rule's file globs with roles expanded to Forge's defaults.
-fn expanded_scope(globs: &[String]) -> Vec<String> {
+fn expanded_scope(globs: &[String], defs: &RoleDefs) -> Vec<String> {
     let mut out = Vec::new();
     for g in globs {
         match roles::role_ref(g) {
             Some((neg, name)) => {
-                for p in roles::default_patterns(&name) {
+                for p in roles::default_patterns(defs, &name) {
                     let excluded = p.starts_with('!');
                     let bare = p.trim_start_matches('!').to_string();
                     out.push(if excluded != neg {
@@ -232,34 +233,30 @@ fn matches_words(pattern: &str) -> bool {
 
 /// (b) grep targets that read prose: no scope at all, or a scope reaching Markdown or docs.
 /// A language scope alone keeps a grep on that language's source files.
-fn grep_scope(rule: &Rule, file: &str, out: &mut Vec<Finding>) {
+fn grep_scope(rule: &Rule, file: &str, defs: &RoleDefs, out: &mut Vec<Finding>) {
     // a pattern without words (a merge conflict marker) cannot match prose by its words
-    if !rule
-        .enforce
-        .iter()
-        .any(|t| matches!(t, Target::Grep(g) if matches_words(&g.pattern)))
-    {
+    if !rule.enforce.iter().any(|t| {
+        matches!(t, Target::Grep(g) if matches_words(&g.pattern)
+            || g.patterns.iter().flatten().any(|p| matches_words(&p.pattern)))
+    }) {
         return;
     }
-    // the engine scopes a rule by its files, then by its language's extensions
-    let extensions: &[&str] = match rule.scope.language {
-        Language::Python => &[".py", ".pyi"],
-        Language::Typescript => &[".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"],
-        Language::Tsx => &[".tsx", ".jsx"],
-        Language::Yaml => &[".yaml", ".yml"],
-        Language::Any => &[],
-    };
+    // the engine scopes a rule by its files, then by its language's files
+    let language: Vec<String> = crate::language::globs(rule.scope.language.as_str())
+        .iter()
+        .map(|g| g.to_string())
+        .collect();
     let message = match &rule.scope.files {
-        None if extensions.is_empty() => {
+        None if language.is_empty() => {
             "grep target with no scope.files: it reads every file, docs included".to_string()
         }
         None => return,
         Some(globs) => {
-            let globs = expanded_scope(globs);
+            let globs = expanded_scope(globs, defs);
             let probes: Vec<&str> = DOC_PROBES
                 .iter()
                 .copied()
-                .filter(|p| extensions.is_empty() || extensions.iter().any(|e| p.ends_with(e)))
+                .filter(|p| language.is_empty() || !reached(&language, &[p]).is_empty())
                 .collect();
             let reached = reached(&globs, &probes);
             if reached.is_empty() {
@@ -391,10 +388,16 @@ fn field_lines(scalars: &[Scalar], pointer: &str) -> (usize, usize) {
 }
 
 /// The findings of one rule file (`file` as findings name it).
-pub fn lint_rule(rule: &Rule, file: &str, source: &str, scalars: &[Scalar]) -> Vec<Finding> {
+pub fn lint_rule(
+    rule: &Rule,
+    file: &str,
+    source: &str,
+    scalars: &[Scalar],
+    roles: &RoleDefs,
+) -> Vec<Finding> {
     let mut out = Vec::new();
     cut_by_comment(file, &rule.id, source, scalars, rule_text_field, &mut out);
-    grep_scope(rule, file, &mut out);
+    grep_scope(rule, file, roles, &mut out);
     let reasons = rule
         .enforce
         .iter()
@@ -610,6 +613,15 @@ pub fn render(findings: &[Finding]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The probes are prose as the role `prose` says, the files the checker's grep skips.
+    #[test]
+    fn doc_probes_are_prose() {
+        let prose = roles::default_patterns(roles::builtin(), "prose");
+        for p in DOC_PROBES {
+            assert_eq!(reached(&prose, &[p]), [*p], "{p}");
+        }
+    }
 
     #[test]
     fn enforcement_phrases() {

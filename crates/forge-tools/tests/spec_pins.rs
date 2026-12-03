@@ -1,10 +1,11 @@
-//! spec/17-tool-provisioning.md's table of pinned tools is rendered from Forge's tool table
-//! (`catalog.rs`), so the two cannot drift. `FORGE_BLESS=1 cargo test -p forge-tools --test
-//! spec_pins` rewrites the table.
+//! spec/17-tool-provisioning.md's table of pinned tools is rendered from the built-in adapters'
+//! `provision` sections (the catalog forge-packs indexes), so the two cannot drift.
+//! `FORGE_BLESS=1 cargo test -p forge-tools --test spec_pins` rewrites the table.
 
 use std::path::PathBuf;
 
-use forge_tools::catalog::{CAPABILITY_MODEL, Source, TOOLS, TOOLS_PYTHON};
+use forge_tools::Catalog;
+use forge_tools::catalog::{CAPABILITY_MODEL, Source};
 
 const BEGIN: &str = "<!-- generated: tool pins (crates/forge-tools/tests/spec_pins.rs; FORGE_BLESS=1 rewrites it) -->";
 const END: &str = "<!-- end generated -->";
@@ -13,53 +14,54 @@ fn spec_file() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../spec/17-tool-provisioning.md")
 }
 
-fn platforms(keys: impl Iterator<Item = &'static str>) -> String {
+fn platforms<'a>(keys: impl Iterator<Item = &'a str>) -> String {
     keys.map(|k| format!("`{k}`"))
         .collect::<Vec<_>>()
         .join(", ")
 }
 
 fn table() -> String {
+    let cat = Catalog::builtin();
     let mut out = String::from("| Tool | Version | From | Checked against |\n|---|---|---|---|\n");
-    for t in TOOLS {
+    for t in &cat.tools {
         let (from, checked) = match t.source {
-            Source::Uv { base, assets }
-            | Source::Bun { base, assets }
-            | Source::Release { base, assets, .. } => (
-                format!("release asset, `{base}`"),
+            Source::Release(r) => (
+                format!("release asset, `{}`", r.url),
                 format!(
                     "pinned sha256 per platform: {}",
-                    platforms(assets.iter().map(|a| a.platform))
+                    platforms(r.assets.iter().map(|a| a.platform))
                 ),
             ),
-            Source::UvTool {
-                package,
-                binary_sha256,
-                ..
-            } => (
-                format!("PyPI `{package}`, installed by Forge's uv"),
-                if binary_sha256.is_empty() {
-                    "the version only".to_owned()
-                } else {
-                    format!(
-                        "the upstream binary's sha256 per platform: {}",
-                        platforms(binary_sha256.iter().map(|(p, _)| *p))
-                    )
-                },
-            ),
-            Source::Npm { package, .. } => (
-                format!("npm `{package}`, installed by Forge's Bun"),
-                "the version only".to_owned(),
-            ),
+            Source::Package(p) => {
+                let by = cat.installer(p.ecosystem).map_or("", |i| i.tool);
+                (
+                    format!("{} `{}`, installed by Forge's {by}", p.ecosystem, p.name),
+                    if p.sha256.is_empty() {
+                        "the version only".to_owned()
+                    } else {
+                        format!(
+                            "the upstream binary's sha256 per platform: {}",
+                            platforms(p.sha256.iter().map(|(k, _)| *k))
+                        )
+                    },
+                )
+            }
         };
         out.push_str(&format!(
             "| {} | {} | {from} | {checked} |\n",
-            t.name, t.version
+            t.tool, t.version
         ));
     }
-    out.push_str(&format!(
-        "| python | {TOOLS_PYTHON} | a uv-managed Python, for the PyPI tools | uv's own checks |\n"
-    ));
+    for t in &cat.tools {
+        if let Some(i) = t.installs
+            && let Some((name, version)) = i.runtime
+        {
+            out.push_str(&format!(
+                "| {name} | {version} | {}'s managed runtime, for the {} packages | {}'s own checks |\n",
+                t.tool, i.ecosystem, t.tool
+            ));
+        }
+    }
     out.push_str(&format!(
         "| jev | {CAPABILITY_MODEL} | the capability engine's model (§20.3), named in each request; nothing is downloaded | none |\n"
     ));
@@ -79,6 +81,6 @@ fn the_spec_table_of_pins_is_the_catalog() {
     }
     assert!(
         text == want,
-        "spec/17's tool pins differ from catalog.rs: run FORGE_BLESS=1 cargo test -p forge-tools --test spec_pins"
+        "spec/17's tool pins differ from the adapters' provision: run FORGE_BLESS=1 cargo test -p forge-tools --test spec_pins"
     );
 }

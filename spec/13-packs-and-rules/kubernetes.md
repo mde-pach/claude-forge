@@ -17,9 +17,16 @@ Context (in `.claude/rules/forge-*.md`, §7):
 
 | Rule | Description | Scope | Enforced by |
 |---|---|---|---|
-| `kubernetes/kube-linter` | Changed workloads pass kube-linter's run-as-non-root, privilege-escalation-container, privileged-container, no-read-only-root-fs, unset-memory-requirements, latest-tag, host-network, host-pid, host-ipc, docker-sock, sensitive-host-mounts, drop-net-raw-capability, mismatching-selector, dangling-service, deprecated-service-account-field, invalid-target-ports, liveness-port, readiness-port, startup-port, unsafe-sysctls and duplicate-env-var checks, and gain no ignore-check.kube-linter.io annotations. | any: `**/*.yaml`, `**/*.yml` | check lint: a shell script calling `forge_kube_linter` |
+| `kubernetes/kube-linter` | Changed workloads pass kube-linter's run-as-non-root, privilege-escalation-container, privileged-container, no-read-only-root-fs, unset-memory-requirements, latest-tag, host-network, host-pid, host-ipc, docker-sock, sensitive-host-mounts, drop-net-raw-capability, mismatching-selector, dangling-service, deprecated-service-account-field, invalid-target-ports, liveness-port, readiness-port, startup-port, unsafe-sysctls and duplicate-env-var checks. | any: `**/*.yaml`, `**/*.yml` | check lint: a shell script calling `forge_do kube-linter lint`, `forge_kube_manifests` |
+| `kubernetes/no-lint-ignores` | Changed manifests gain no ignore-check.kube-linter.io annotations: a kube-linter finding is fixed in the manifest, not silenced; a changed file may not have more than it had. | any: `**/*.yaml`, `**/*.yml` | grep no-increase `ignore-check\.kube-linter\.io/` |
 | `kubernetes/no-plain-secret` | No committed v1 Secret with data or stringData (base64 is not encryption) unless the document is SOPS-encrypted (a top-level sops key); use SealedSecret, ExternalSecret or SOPS. | yaml: `**/*.yaml`, `**/*.yml`, `!**/templates/**` | ast-grep forbid |
-| `kubernetes/rbac-advice` | Changed RBAC objects pass kube-linter's wildcard-in-rules and cluster-admin-role-binding checks (grant named verbs and resources, not * or cluster-admin). | any: `**/*.yaml`, `**/*.yml` | check lint: `forge_advise forge_kube_linter wildcard-in-rules cluster-admin-role-binding`<br>advice, never blocks |
+| `kubernetes/rbac-advice` | Changed RBAC objects pass kube-linter's wildcard-in-rules and cluster-admin-role-binding checks (grant named verbs and resources, not * or cluster-admin). | any: `**/*.yaml`, `**/*.yml` | check lint: a shell script calling `forge_do kube-linter lint`, `forge_advise`, `forge_kube_manifests`<br>advice, never blocks |
+
+Extensions (§6.4; code: `crates/forge-extensions/src/kubernetes`):
+
+| Extension | What it decides | Reads | Called by |
+|---|---|---|---|
+| `forge_kube_manifests` | The Kubernetes manifests of the check's directories, read from their content (apiVersion and kind), for forge_do. | roles `@helm-charts`, `@helm-templates` | `kubernetes/kube-linter`, `kubernetes/rbac-advice` |
 
 | Capability (§20) | Description | Delivered | Relevant when | Active when |
 |---|---|---|---|---|
@@ -65,7 +72,13 @@ Child of `kubernetes`: active only where it is.
 |---|---|---|---|
 | `kubernetes/helm/chart-api-v2` | Chart.yaml declares apiVersion: v2 (Helm 3); v1 with requirements.yaml is the Helm 2 format. | any: `**/Chart.yaml` | grep forbid `^apiVersion:[[:space:]]*["']?v1["']?[[:space:]]*$` |
 | `kubernetes/helm/lint` | A changed chart passes helm lint --strict, and its helm template output validates with kubeconform in strict mode (no unknown fields, no apiVersion current Kubernetes no longer serves). | any | check lint: `forge_helm` |
-| `kubernetes/helm/version-bump` | In a chart-testing repository (ct.yaml or ct.yml; check-version-increment not false), a chart under its chart-dirs (default charts/) with changed files bumps its Chart.yaml version; one bump per branch is enough. | any | check lint: `forge_chart_version` |
+| `kubernetes/helm/version-bump` | In a chart-testing repository (ct.yaml or ct.yml; check-version-increment not false), a chart under its chart-dirs (default charts/) with changed files bumps its Chart.yaml version; one bump per branch is enough. | any | pair: `@chart-testing-charts` changed needs `{dir}/Chart.yaml` (its `version`), by the nearest `Chart.yaml` |
+
+Extensions (§6.4; code: `crates/forge-extensions/src/kubernetes/helm`):
+
+| Extension | What it decides | Reads | Called by |
+|---|---|---|---|
+| `forge_helm` | helm lint --strict on each changed chart, and helm template validated by kubeconform's validate. | roles `@helm-charts`; tools `helm`, `kubeconform` | `kubernetes/helm/lint` |
 
 | Capability (§20) | Description | Delivered | Relevant when | Active when |
 |---|---|---|---|---|

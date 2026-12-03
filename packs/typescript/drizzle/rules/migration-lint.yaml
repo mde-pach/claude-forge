@@ -1,11 +1,19 @@
 id: typescript/drizzle/migration-lint
 description: With the postgresql dialect, new migrations in the out folder do not break the running app during a deploy (no column or table renames, type changes, new required columns or DROP DATABASE); Squawk lints the SQL.
 scope: {language: any, files: ["**/*.sql"]}
+# Squawk lints Postgres only
+when: {facts: {sql.dialect: postgresql}}
 enforce:
   - target: check
     stage: migration
-    run: forge_drizzle_squawk
-    changed_run: "forge_drizzle_squawk {files}"
+    # the SQL of the out folder (role @drizzle-migrations); the whole project (--all, --since):
+    # the newest migration by name
+    run: |
+      _sql=$(forge_role_files @drizzle-migrations | grep '\.sql$' | LC_ALL=C sort | tail -n 1)
+      [ -z "$_sql" ] || forge_do squawk lint "$_sql"
+    changed_run: |
+      _sql=$(for _f in {files}; do forge_role @drizzle-migrations "$_f" && printf '%s\n' "$_f"; done)
+      [ -z "$_sql" ] || forge_do squawk lint $_sql
     when_changed: ["**/*.sql"]
 examples:
   match:

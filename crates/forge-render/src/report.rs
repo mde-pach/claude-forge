@@ -11,6 +11,8 @@ use forge_core::Note;
 use forge_packs::model::{Rule, Target, ToolTarget};
 use serde::Serialize;
 
+use forge_packs::adapter::Adapters;
+
 use crate::plan::Plan;
 use crate::rules::RuleStatus;
 
@@ -126,20 +128,57 @@ pub struct Enforcement {
     pub not_enforced: Vec<String>,
 }
 
-fn unsatisfied_reason(tool: &str) -> String {
-    match tool {
-        "ruff" => "ruff codes not selected".into(),
-        "biome" => "Biome rules not at error".into(),
-        "ty" => "ty rules not at error".into(),
-        "tsc" => "tsc options not set".into(),
-        "eslint" => "ESLint rules not at error".into(),
-        t => format!("{t} not configured"),
-    }
+/// Why a rule is not enforced when the project's config of `tool` does not report its code (the
+/// adapter's `audit.unsatisfied`).
+fn unsatisfied_reason(adapters: &Adapters, tool: &str) -> String {
+    adapters
+        .get(tool)
+        .and_then(|a| a.audit.as_ref().map(|au| au.unsatisfied.clone()))
+        .unwrap_or_else(|| format!("{tool} not configured"))
 }
 
 fn push_unique(v: &mut Vec<String>, s: String) {
     if !v.contains(&s) {
         v.push(s);
+    }
+}
+
+/// A rule's enforcement line as the audit found it: `<tool> (<expects>), audited` (as planned)
+/// followed by what the audit of that diagnostic said here, the worst across the packages
+/// audited (`: satisfied`, `: unsatisfied (…)`, `audit skipped (…)`, `not in the installed …`);
+/// any other line, or one no audit ran for, as it is.
+pub fn with_audit(line: &str, rule: &str, audits: &[AuditResult]) -> String {
+    let Some((tool, expects)) = line
+        .strip_suffix(", audited")
+        .and_then(|t| t.split_once(" ("))
+        .and_then(|(tool, rest)| rest.strip_suffix(')').map(|e| (tool, e)))
+    else {
+        return line.to_string();
+    };
+    let rank = |s: &AuditStatus| match s {
+        AuditStatus::Unsatisfied => 3,
+        AuditStatus::Skipped => 2,
+        AuditStatus::Unavailable => 1,
+        AuditStatus::Satisfied => 0,
+    };
+    let Some(a) = audits
+        .iter()
+        .filter(|a| a.rule == rule && a.tool == tool && a.expects == expects)
+        .max_by_key(|a| rank(&a.status))
+    else {
+        return line.to_string();
+    };
+    let detail = a
+        .detail
+        .as_deref()
+        .map(|d| format!(" ({d})"))
+        .unwrap_or_default();
+    let head = format!("{tool} ({expects})");
+    match a.status {
+        AuditStatus::Satisfied => format!("{head}, audited: satisfied"),
+        AuditStatus::Unsatisfied => format!("{head}, audited: unsatisfied{detail}"),
+        AuditStatus::Skipped => format!("{head}, audit skipped{detail}"),
+        AuditStatus::Unavailable => format!("{head}, not in the installed {tool}{detail}"),
     }
 }
 
@@ -149,13 +188,15 @@ pub fn enforcement(plan: &Plan, audits: &[AuditResult], missing: &[String]) -> V
         .iter()
         .map(|m| m.split(" (").next().unwrap_or(m).to_string())
         .collect();
+    let adapters = Adapters::of(&plan.base);
     plan.active
         .iter()
-        .map(|st| rule_enforcement(st, audits, &absent))
+        .map(|st| rule_enforcement(&adapters, st, audits, &absent))
         .collect()
 }
 
 fn rule_enforcement(
+    adapters: &Adapters,
     st: &RuleStatus,
     audits: &[AuditResult],
     absent: &BTreeSet<String>,
@@ -181,7 +222,7 @@ fn rule_enforcement(
                 push_unique(&mut by, format!("{tool} {}", avail[0].expects))
             }
             Some(b) if b.status == AuditStatus::Unsatisfied => {
-                push_unique(&mut not, unsatisfied_reason(tool))
+                push_unique(&mut not, unsatisfied_reason(adapters, tool))
             }
             Some(b) => push_unique(
                 &mut not,
@@ -227,10 +268,19 @@ fn rule_enforcement(
                     push_unique(&mut by, format!("ast-grep {}", a.target.mode));
                 }
             }
+            Target::Keys(_) if has_check => push_unique(&mut by, "keys".into()),
+            t @ (Target::Pair(_)
+            | Target::Immutable(_)
+            | Target::Forbidden(_)
+            | Target::Related(_))
+                if has_check =>
+            {
+                push_unique(&mut by, t.kind().into())
+            }
             Target::Check(c) if has_check => {
-                let gone: Vec<&str> = forge_detect::tools::check_tools(c)
+                let gone: Vec<String> = forge_detect::tools::check_tools(adapters, c)
                     .into_iter()
-                    .filter(|x| absent.contains(*x))
+                    .filter(|x| absent.contains(x))
                     .collect();
                 if gone.is_empty() {
                     push_unique(&mut by, format!("check {}", c.stage));
@@ -452,4 +502,52 @@ pub fn format_audit(a: &AuditResult) -> String {
         s.push_str(&format!("\n  add to the {} config: {sn}", a.tool));
     }
     s
+}
+
+#[cfg(test)]
+mod audit_line_tests {
+    use super::*;
+
+    fn audit(status: AuditStatus, dir: Option<&str>, detail: Option<&str>) -> AuditResult {
+        AuditResult {
+            rule: "python/no-print".into(),
+            tool: "ruff".into(),
+            expects: "T201".into(),
+            status,
+            dir: dir.map(str::to_owned),
+            detail: detail.map(str::to_owned),
+            snippet: None,
+        }
+    }
+
+    /// The per-rule line says what the audit found, the worst across packages; with none, the
+    /// plan's line.
+    #[test]
+    fn a_rule_line_says_what_its_audit_found() {
+        let line = "ruff (T201), audited";
+        assert_eq!(with_audit(line, "python/no-print", &[]), line);
+        let ok = audit(AuditStatus::Satisfied, None, None);
+        assert_eq!(
+            with_audit(line, "python/no-print", std::slice::from_ref(&ok)),
+            "ruff (T201), audited: satisfied"
+        );
+        let bad = audit(
+            AuditStatus::Unsatisfied,
+            Some("api"),
+            Some("T201 not reported"),
+        );
+        assert_eq!(
+            with_audit(line, "python/no-print", &[ok, bad]),
+            "ruff (T201), audited: unsatisfied (T201 not reported)"
+        );
+        let skipped = audit(AuditStatus::Skipped, None, Some("ruff is not installed"));
+        assert_eq!(
+            with_audit(line, "python/no-print", &[skipped]),
+            "ruff (T201), audit skipped (ruff is not installed)"
+        );
+        assert_eq!(
+            with_audit("ast-grep x", "python/no-print", &[]),
+            "ast-grep x"
+        );
+    }
 }
