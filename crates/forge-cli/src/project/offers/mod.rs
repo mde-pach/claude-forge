@@ -944,6 +944,11 @@ fn tool_run(t: &def::ToolOp, s: &OfferStep) -> Box<dyn Fn(&Path) -> Ran> {
                     .map_or(Ran::Nothing, |d| Ran::Done(d.replace("{file}", &file)))
             }
             ToolRun::Ran(o) => {
+                // its error output, else its output: pnpm says why on stdout
+                let said = || match forge_core::text::failure(&o.stderr) {
+                    w if w.trim().is_empty() => forge_core::text::failure(&o.stdout),
+                    w => w,
+                };
                 let why = if t.error_lines {
                     o.stderr
                         .lines()
@@ -951,9 +956,9 @@ fn tool_run(t: &def::ToolOp, s: &OfferStep) -> Box<dyn Fn(&Path) -> Ran> {
                         .rev()
                         .find(|l| l.trim_start().starts_with("error"))
                         .map(|l| l.trim().to_string())
-                        .unwrap_or_else(|| forge_core::text::failure(&o.stderr))
+                        .unwrap_or_else(said)
                 } else {
-                    forge_core::text::failure(&o.stderr)
+                    said()
                 };
                 Ran::Failed(with_failed(
                     format!("`{}` failed ({why})", t.shown),

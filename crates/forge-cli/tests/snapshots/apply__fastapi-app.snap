@@ -232,7 +232,7 @@ Keystores, private keys and auth files (`*.p12`, `*.pfx`, `*.jks`, `*.key`, `id_
 # Generated file: do not edit.
 forge = "<forge version>"
 claude_code_min = "2.1.295"
-rule_set = "52f24ee9a6904825666ba7a465963742a6fc2562b340f42d2cbb17b737e02283"
+rule_set = "e29a35bd946f1195503fa15814fbf02dd8955f01ea8091f0165bb56831e4bc10"
 
 [rules]
 "code/no-debug-tags-left" = "8979498f322478ae394c2dd584ba35d5e8b6b6f4d939857c8c6e9c056b95d14a"
@@ -254,7 +254,7 @@ rule_set = "52f24ee9a6904825666ba7a465963742a6fc2562b340f42d2cbb17b737e02283"
 "python/aware-datetime" = "10f327faa8c075c17454cc4eee7e935efc299a89db7c18a416d2202f84c2ea9b"
 "python/boolean-trap" = "d9aac5a0f8817ec487ccd27b0a0edbc513e4aab7e63f0f26b347448eb8bbf8f7"
 "python/config-files" = "43d72c29bbb6c2457b962447e8953da4daf3986ab77cc7b8dc05d2a96d199525"
-"python/config-ratchet" = "444933d766b8a702951cc3cd818ba593eb35abfd4850f5c5bc1648f5d7d07cb0"
+"python/config-ratchet" = "33f947e4d6e77b11f6bb6e4f70520c9c3435a305d04c5d6a3784f42c5666d472"
 "python/contextmanager-finally" = "4c7f966205ad9317c478863b230de79f1107f827888cd78038514d5d828b6c55"
 "python/decimal-from-str" = "04cdc6805137a3a06a27ea45cdafc7b5c1cc59ff8a534773cc689bfa73c4e262"
 "python/env-example" = "177e24f300c52f0b56f988b071edcf60254d5676469357cd714c206121aa64a5"
@@ -473,7 +473,7 @@ rule_set = "52f24ee9a6904825666ba7a465963742a6fc2562b340f42d2cbb17b737e02283"
 ".claude/rules/forge-secrets.md" = "ed4ada1a3c08ba09dc61b53f67b4b7dd06d880ecf82409d553bedf685c1bc44a"
 ".git/hooks/pre-commit" = "af9ddc067165aebcf75561d59aa1bdd5518d0828a325a1cc80be32fde129b9fd"
 ".serena/.gitignore" = "21d5dcb497df8b257d94919bdadcfe75b75d085d0f7b77ac2d8a813a9ca6e758"
-".serena/project.yml" = "4eea543477408bb04cca2bab2b2418841dcdd0f8ed922da1d467329e56c73115"
+".serena/project.yml" = "51e6ebc6415ad7d799007fbdee09aadae23648574655c2a2ab61fe291bbaa17e"
 
 [roles]
 alembic-migrations = ["alembic/versions/**"]

@@ -350,13 +350,19 @@ pub struct KeyAssertion {
     /// Entries compared without their spaces.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub ignore_space: bool,
-    /// coverage-by-prefix: the key paths whose entries cover now.
+    /// coverage-by-prefix: the key paths whose entries cover now. no-new-entries: a new entry
+    /// counts only when the base's entries of these key paths covered it (by prefix, or `all`):
+    /// ignoring a code the selection did not have loosens nothing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub by: Option<OneOrMany<String>>,
-    /// coverage-by-prefix: the entry that covers every other.
+    /// coverage-by-prefix and no-new-entries: the entry that covers every other.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1))]
     pub all: Option<String>,
+    /// no-new-entries with `by`: what covers when the base sets none of `by` (the tool's default
+    /// selection: ruff's `E4`, `E7`, `E9`, `F`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub by_default: Vec<String>,
     /// contains-any: the entries one of which the list has.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub values: Vec<String>,
@@ -608,6 +614,9 @@ pub fn validate(t: &KeysTarget) -> Result<(), String> {
                 "version, or the target's setup (whose value of the key gives it)",
             )?,
             KeyOp::ContainsAny => need(!a.values.is_empty(), "values")?,
+            _ if !a.by_default.is_empty() && (op != KeyOp::NoNewEntries || a.by.is_none()) => {
+                need(false, "no by_default: it goes with no-new-entries and by")?
+            }
             KeyOp::Satisfies => need(a.of.is_some(), "of (the ranges)")?,
             KeyOp::SameMajor => need(a.with.is_some(), "with (the other keys)")?,
             KeyOp::InSet => {

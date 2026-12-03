@@ -1443,13 +1443,20 @@
           "description": "Entries compared without their spaces."
         },
         "by": {
-          "description": "coverage-by-prefix: the key paths whose entries cover now.",
+          "description": "coverage-by-prefix: the key paths whose entries cover now. no-new-entries: a new entry\ncounts only when the base's entries of these key paths covered it (by prefix, or `all`):\nignoring a code the selection did not have loosens nothing.",
           "$ref": "#/$defs/OneOrMany2"
         },
         "all": {
           "type": "string",
-          "description": "coverage-by-prefix: the entry that covers every other.",
+          "description": "coverage-by-prefix and no-new-entries: the entry that covers every other.",
           "minLength": 1
+        },
+        "by_default": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "no-new-entries with `by`: what covers when the base sets none of `by` (the tool's default\nselection: ruff's `E4`, `E7`, `E9`, `F`)."
         },
         "values": {
           "type": "array",

@@ -40,7 +40,7 @@ pub struct Mcp {
     pub languages: Vec<McpLanguage>,
     /// Its files in the repository, by path, as templates: `{name}` is the repository directory's
     /// name (a YAML double-quoted string), `{languages}` (alone on its line) the project's
-    /// languages' ids, one `- <id>` line each. A file holding `{languages}` is the one the
+    /// languages' ids, one `- <id>` line each at that line's indent. A file holding `{languages}` is the one the
     /// launcher reads the project's languages back from.
     #[serde(default)]
     pub files: IndexMap<String, String>,
@@ -436,14 +436,21 @@ impl Mcp {
         languages: &[&McpLanguage],
     ) -> BTreeMap<String, String> {
         let quoted = serde_json::to_string(name).unwrap_or_else(|_| "\"\"".into());
-        let ids: String = languages.iter().map(|l| format!("- {}\n", l.id)).collect();
         self.files
             .iter()
             .map(|(path, text)| {
-                let text = text
-                    .replace("{languages}\n", &ids)
-                    .replace("{name}", &quoted);
-                (path.clone(), text)
+                // the `{languages}` line's indent is each item's
+                let text: String = text
+                    .split_inclusive('\n')
+                    .map(|line| match line.trim_end().strip_suffix("{languages}") {
+                        Some(indent) if indent.trim().is_empty() => languages
+                            .iter()
+                            .map(|l| format!("{indent}- {}\n", l.id))
+                            .collect(),
+                        _ => line.to_string(),
+                    })
+                    .collect();
+                (path.clone(), text.replace("{name}", &quoted))
             })
             .collect()
     }
@@ -739,7 +746,7 @@ mod tests {
         let files = m.project_files("app", &langs);
         let y = &files[".serena/project.yml"];
         assert!(y.contains("project_name: \"app\"\n"));
-        assert!(y.contains("language_servers:\n- python_ty\n"));
+        assert!(y.contains("language_servers:\n  - python_ty\n"));
         assert!(y.contains("activation_command_timeout: 180.0\n"));
         assert_eq!(m.languages_file(), Some(".serena/project.yml"));
         assert_eq!(
@@ -843,7 +850,7 @@ mod tests {
         assert_eq!(parts.len(), langs.len());
         for (l, part) in langs.iter().zip(parts) {
             let re = part["from"][0]["regex"].as_str().unwrap();
-            assert!(re.ends_with(&format!("^- {}$", l.id)), "{re}");
+            assert!(re.ends_with(&format!("^\\s*- {}$", l.id)), "{re}");
             let want: Vec<String> = l.exts.iter().map(|e| format!("*[!/].{e}")).collect();
             let got: Vec<String> = part["patterns"]
                 .as_array()

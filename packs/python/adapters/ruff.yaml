@@ -40,11 +40,28 @@ ranges:
       "rules": "rule --all --output-format json"
       "settings-warnings": null
   - from: "0.2.0"
+    to: "0.16.0"
     source: "changelogs/0.2.x.md 0.2.0 (concise output format; settings moved under lint)"
     ops:
       "fix": "check --fix --fixable I,UP --show-fixes --output-format concise"
       "format": "format"
       "format-check": "format --check"
+      "format-stdin": "format --stdin-filename {args} -"
+      "lint": "check --output-format concise"
+      "lint-json": "check --output-format json"
+      "lint-json-stdin": "check --no-cache --no-fix --output-format json --stdin-filename {args} -"
+      "rules": "rule --all --output-format json"
+      "settings-warnings": "check --exit-zero --no-cache"
+  # 0.16.0: `format --check` prints each file as a full diagnostic (`unformatted: File would be
+  # reformatted`, ` --> a.py:1:2`, the diff) where 0.15 printed `Would reformat: a.py`; its
+  # `--output-format`, preview-only before, gives one `a.py:1:2: unformatted: …` line, a located
+  # finding (verified 0.15.0, 0.16.0, 0.17.3, 0.17.6)
+  - from: "0.16.0"
+    source: "ruff format --check on 0.15.0 and 0.16.0 (the formatter's diagnostics output)"
+    ops:
+      "fix": "check --fix --fixable I,UP --show-fixes --output-format concise"
+      "format": "format"
+      "format-check": "format --check --output-format concise"
       "format-stdin": "format --stdin-filename {args} -"
       "lint": "check --output-format concise"
       "lint-json": "check --output-format json"

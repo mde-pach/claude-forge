@@ -207,7 +207,7 @@ A **key path** is dot-separated: a name (`"a.b"` quoted when it holds a dot), `*
 
 | `op` | A finding for | Parameters |
 |---|---|---|
-| `no-new-entries` | each entry the base did not have (`{entry}`) | below |
+| `no-new-entries` | each entry the base did not have (`{entry}`); with `by`, only one the base's entries of `by` covered (itself, a prefix, or `all`; `by_default` when the base sets none): ignoring a code nothing selected loosens nothing | below; `by`, `all`, `by_default` |
 | `no-removed-entries` | each entry the base had and the file no longer has; an entry the change moved to another file of the target is not removed | below |
 | `coverage-by-prefix` | each entry of the base that no entry of `by` (default: `key`) covers now: itself, a prefix of it, or `all` (ruff's `ALL`) | `by`, `all` |
 | `stays-on` | a value that was on and is not (turned off, or removed) | `value` (what is on; default: `true` or a text reading true: `true`, `1`, `yes`, `on`), or `unless` (on: set to anything but this) |

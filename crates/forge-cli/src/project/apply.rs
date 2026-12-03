@@ -170,6 +170,17 @@ pub fn apply(flags: &Flags, probe: &dyn ToolProbe) -> Result<u8, Error> {
         mcp_ready(&ctx, &said)?;
     }
     offers::ask(&ctx, flags)?;
+    // the committed settings files as the project's formatters would write them: last, as an
+    // offer may have just installed the formatter (a fresh clone's Biome)
+    if ctx.level == Level::Project {
+        let shared: Vec<String> = ch
+            .settings
+            .iter()
+            .filter(|s| s.shared && s.after.is_some())
+            .map(|s| s.file.clone())
+            .collect();
+        format_written(&ctx, &shared);
+    }
     for o in &ch.overridden {
         eprintln!("forge: {o}");
     }
@@ -469,16 +480,6 @@ fn write(ctx: &Ctx, ch: &Changes) -> Result<(), Error> {
     }
     for s in &ch.settings {
         write_settings(base, &s.file, s.after.as_deref())?;
-    }
-    // the committed settings files as the project's formatters would write them
-    if ctx.level == Level::Project {
-        let shared: Vec<String> = ch
-            .settings
-            .iter()
-            .filter(|s| s.shared && s.after.is_some())
-            .map(|s| s.file.clone())
-            .collect();
-        format_written(ctx, &shared);
     }
     if !ch.old_modified.is_empty() || !ch.old_deletes.is_empty() {
         for d in ch.old_modified.iter().chain(&ch.old_deletes) {

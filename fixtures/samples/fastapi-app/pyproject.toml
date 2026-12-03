@@ -17,6 +17,7 @@ dev = ["pytest>=8.3", "ruff>=0.8"]
 select = ["E", "F", "ANN401", "E722"]
 
 [tool.pytest.ini_options]
+pythonpath = ["."]
 filterwarnings = ["error::pydantic.warnings.PydanticDeprecationWarning"]
 
 

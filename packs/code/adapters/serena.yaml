@@ -43,7 +43,7 @@ mcp:
       ignore_all_files_in_gitignore: true
       read_only: false
       language_servers:
-      {languages}
+        {languages}
       default_modes:
       added_modes:
       included_apis: []
@@ -60,9 +60,9 @@ mcp:
       ls_specific_settings: {}
       ignored_paths: []
       ls_workspace_folders:
-      - .
+        - .
       ls_additional_workspace_folders: []
-      initial_prompt: ''
+      initial_prompt: ""
       encoding: utf-8
       activation_command:
       activation_command_timeout: 180.0

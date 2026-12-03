@@ -728,12 +728,37 @@ fn entries_hits(a: &KeyAssertion, from: &Value, to: &Value, l: &Loaded, new: boo
         return Vec::new();
     }
     let ps = paths(a.key.as_slice());
+    // `by` on a new entry: only what the base's selection covered counts
+    let selected: Option<Vec<String>> = (new && a.op == KeyOp::NoNewEntries)
+        .then_some(a.by.as_ref())
+        .flatten()
+        .map(|by| {
+            let set: Vec<String> = all_matches(&paths(by.as_slice()), from)
+                .iter()
+                .flat_map(|(_, m)| entries(a, Some(&m.value)))
+                .map(|e| e.key)
+                .collect();
+            if set.is_empty() {
+                a.by_default.clone()
+            } else {
+                set
+            }
+        });
+    let counts = |entry: &str| {
+        selected.as_ref().is_none_or(|sel| {
+            sel.iter()
+                .any(|s| a.all.as_deref() == Some(s.as_str()) || entry.starts_with(s.as_str()))
+        })
+    };
     let mut out = Vec::new();
     let (bm, nm) = (all_matches(&ps, from), all_matches(&ps, to));
     for (i, m) in &nm {
         let had = bm.iter().find(|(j, x)| j == i && x.caps == m.caps);
         if by_match(a, &ps[*i]) {
             if had.is_some() {
+                continue;
+            }
+            if !counts(&text(read(a, &m.value))) && !counts(m.caps.last().map_or("", |c| c)) {
                 continue;
             }
             if new
@@ -758,7 +783,7 @@ fn entries_hits(a: &KeyAssertion, from: &Value, to: &Value, l: &Loaded, new: boo
         }
         let had: Vec<Entry> = entries(a, had.map(|x| &x.1.value));
         for e in entries(a, Some(&m.value)) {
-            if !had.iter().any(|h| h.key == e.key) {
+            if !had.iter().any(|h| h.key == e.key) && counts(&e.key) {
                 out.push(Hit::of(m, l).entry(&e.shown, &e.value));
             }
         }

@@ -3,17 +3,19 @@ description: "Python tool configs are not loosened (ruff rules dropped or ignore
 scope: {language: any}
 enforce:
   # ruff (its lint settings at the top or under lint): a code the selection had that it no longer
-  # covers (by prefix, or ALL); an ignore, a per-file ignore or an excluded path added
+  # covers (by prefix, or ALL); an ignore or a per-file ignore added for a code the selection had
+  # (ruff's default selection without one: ignoring a code nothing selected loosens nothing, as
+  # in the same change that selects it); an excluded path added
   - target: keys
     config: ruff
     hint: accept
     assert:
       - {key: "lint.select|select", op: coverage-by-prefix, by: ["lint.select|select", "lint.extend-select|extend-select"], all: ALL, says: "{table}lint.select no longer selects {entry}"}
       - {key: "lint.extend-select|extend-select", op: coverage-by-prefix, by: ["lint.select|select", "lint.extend-select|extend-select"], all: ALL, says: "{table}lint.extend-select no longer selects {entry}"}
-      - {key: "lint.ignore|ignore", op: no-new-entries, says: "{table}lint.ignore adds {entry}"}
-      - {key: "lint.extend-ignore|extend-ignore", op: no-new-entries, says: "{table}lint.extend-ignore adds {entry}"}
-      - {key: "lint.per-file-ignores.*.*|per-file-ignores.*.*", op: no-new-entries, says: "{table}lint.per-file-ignores adds {2} for {1}"}
-      - {key: "lint.extend-per-file-ignores.*.*|extend-per-file-ignores.*.*", op: no-new-entries, says: "{table}lint.extend-per-file-ignores adds {2} for {1}"}
+      - {key: "lint.ignore|ignore", op: no-new-entries, by: ["lint.select|select", "lint.extend-select|extend-select"], all: ALL, by_default: [E4, E7, E9, F], says: "{table}lint.ignore adds {entry}"}
+      - {key: "lint.extend-ignore|extend-ignore", op: no-new-entries, by: ["lint.select|select", "lint.extend-select|extend-select"], all: ALL, by_default: [E4, E7, E9, F], says: "{table}lint.extend-ignore adds {entry}"}
+      - {key: "lint.per-file-ignores.*.*|per-file-ignores.*.*", op: no-new-entries, by: ["lint.select|select", "lint.extend-select|extend-select"], all: ALL, by_default: [E4, E7, E9, F], says: "{table}lint.per-file-ignores adds {2} for {1}"}
+      - {key: "lint.extend-per-file-ignores.*.*|extend-per-file-ignores.*.*", op: no-new-entries, by: ["lint.select|select", "lint.extend-select|extend-select"], all: ALL, by_default: [E4, E7, E9, F], says: "{table}lint.extend-per-file-ignores adds {2} for {1}"}
       - {key: "{exclude,extend-exclude}", op: no-new-entries, says: "{table}{1} adds {entry}"}
       - {key: "lint.{exclude,extend-exclude}", op: no-new-entries, says: "{table}lint.{1} adds {entry}"}
   # pytest (pyproject.toml's [tool.pytest], or its [tool.pytest.ini_options]; its INI files):
@@ -90,6 +92,9 @@ enforce:
       - {key: "/^report/", op: no-loosen, levels: [[none, "false"], information, warning, [error, "true"]], says: "{key} {before} -> {after}"}
 examples:
   match:
+    # no selection: ruff's default one (E4, E7, E9, F)
+    - head: {ruff.toml: "line-length = 100\n"}
+      files: {ruff.toml: "line-length = 100\n\n[lint]\nignore = [\"F841\"]\n"}
     - head: {pyproject.toml: "[tool.ruff.lint]\nselect = [\"E\", \"F\"]\n"}
       files: {pyproject.toml: "[tool.ruff.lint]\nselect = [\"E\", \"F\"]\nignore = [\"F401\"]\n"}
     - head: {pyproject.toml: "[tool.ty.rules]\ndeprecated = \"error\"\n"}
@@ -121,6 +126,9 @@ examples:
     - head: {setup.cfg: "[metadata]\nname = app\n\n[tool:pytest]\naddopts = -p no:cacheprovider --strict-markers\n"}
       files: {setup.cfg: "[metadata]\nname = app\n\n[tool:pytest]\naddopts = -p no:cacheprovider -p no:socket\n"}
   no_match:
+    # the codes a change selects, with the tests' exceptions to them: nothing selected them before
+    - head: {pyproject.toml: "[tool.ruff.lint]\nselect = [\"E\", \"F\"]\n"}
+      files: {pyproject.toml: "[tool.ruff.lint]\nselect = [\"E\", \"F\"]\nextend-select = [\"S\"]\n\n[tool.ruff.lint.per-file-ignores]\n\"tests/**\" = [\"S108\", \"S105\"]\n"}
     # loopback hosts, as the pytest offer writes them where the tests connect to this machine
     - head: {pyproject.toml: "[tool.pytest.ini_options]\naddopts = \"--disable-socket --allow-unix-socket\"\n"}
       files: {pyproject.toml: "[tool.pytest.ini_options]\naddopts = \"--disable-socket --allow-unix-socket --allow-hosts=127.0.0.1,localhost,::1\"\n"}

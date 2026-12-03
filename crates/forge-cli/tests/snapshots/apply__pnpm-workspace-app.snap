@@ -377,7 +377,7 @@ rule_set = "36f09d81d7802566f97befa525712a4e4819482ef72b3d3f4e82f5da498228d6"
 ".claude/rules/forge-typescript.md" = "cece6d22e979749132c98244cd1c7a5bcfb5dffd30ed565f8b500318a0a3ae13"
 ".git/hooks/pre-commit" = "af9ddc067165aebcf75561d59aa1bdd5518d0828a325a1cc80be32fde129b9fd"
 ".serena/.gitignore" = "21d5dcb497df8b257d94919bdadcfe75b75d085d0f7b77ac2d8a813a9ca6e758"
-".serena/project.yml" = "8874caa458b5d6b861fd68fbf7d9fd4d74fd1bfca2b9bb6888b1c014484b8ecd"
+".serena/project.yml" = "3b5ed75b58b2ce640f01c5f4ed21e509777a3e7ea3fcb4e3ed3a23744920f05b"
 
 [roles]
 build-artifacts = ["**/node_modules/**", "**/__pycache__/**", "**/*.pyc", "**/.next/**", "**/.nuxt/**", "**/.svelte-kit/**", "**/.turbo/**", "**/.coverage", "**/.DS_Store"]

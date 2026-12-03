@@ -496,20 +496,21 @@ FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters
 
 #### ruff
 
-| Operation | 0.1.4 – 0.2.0 | 0.2.0 – |
-|---|---|---|
-| `fix` | `check --fix --fixable I,UP --show-fixes --output-format text` | `check --fix --fixable I,UP --show-fixes --output-format concise` |
-| `format` | `format` | `format` |
-| `format-check` | `format --check` | `format --check` |
-| `format-stdin` | `format --stdin-filename {args} -` | `format --stdin-filename {args} -` |
-| `lint` | `check --output-format text` | `check --output-format concise` |
-| `lint-json` | `check --output-format json` | `check --output-format json` |
-| `lint-json-stdin` | `check --no-cache --no-fix --output-format json --stdin-filename {args} -` | `check --no-cache --no-fix --output-format json --stdin-filename {args} -` |
-| `rules` | `rule --all --output-format json` | `rule --all --output-format json` |
-| `settings-warnings` | cannot | `check --exit-zero --no-cache` |
+| Operation | 0.1.4 – 0.2.0 | 0.2.0 – 0.16.0 | 0.16.0 – |
+|---|---|---|---|
+| `fix` | `check --fix --fixable I,UP --show-fixes --output-format text` | `check --fix --fixable I,UP --show-fixes --output-format concise` | `check --fix --fixable I,UP --show-fixes --output-format concise` |
+| `format` | `format` | `format` | `format` |
+| `format-check` | `format --check` | `format --check` | `format --check --output-format concise` |
+| `format-stdin` | `format --stdin-filename {args} -` | `format --stdin-filename {args} -` | `format --stdin-filename {args} -` |
+| `lint` | `check --output-format text` | `check --output-format concise` | `check --output-format concise` |
+| `lint-json` | `check --output-format json` | `check --output-format json` | `check --output-format json` |
+| `lint-json-stdin` | `check --no-cache --no-fix --output-format json --stdin-filename {args} -` | `check --no-cache --no-fix --output-format json --stdin-filename {args} -` | `check --no-cache --no-fix --output-format json --stdin-filename {args} -` |
+| `rules` | `rule --all --output-format json` | `rule --all --output-format json` | `rule --all --output-format json` |
+| `settings-warnings` | cannot | `check --exit-zero --no-cache` | `check --exit-zero --no-cache` |
 
 - 0.1.4 – 0.2.0: changelogs/0.1.x.md 0.1.4 (#8203); changelogs/0.2.x.md 0.2.0 Deprecations
-- 0.2.0 –: changelogs/0.2.x.md 0.2.0 (concise output format; settings moved under lint)
+- 0.2.0 – 0.16.0: changelogs/0.2.x.md 0.2.0 (concise output format; settings moved under lint)
+- 0.16.0 –: ruff format --check on 0.15.0 and 0.16.0 (the formatter's diagnostics output)
 - Codes: the history of 116 codes Forge's rules expect (§16.3); `rules` lists the release's rules.
 - Where Forge's own release runs (the project does not configure it): `fix` runs as `lint`, `format` does not run, `format-check` does not run, `format-stdin` does not run.
 
