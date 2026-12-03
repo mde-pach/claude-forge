@@ -181,18 +181,28 @@ pub fn read_project_facts(repo: &Path, files: &[String]) -> Result<ProjectFacts,
         message: e.message.clone(),
     })?;
     let data: &Data = &data;
-    let ws_dirs = workspace_dirs_with(data, repo, files);
+    let places = workspace_places(data, repo, files);
+    PLACES
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .insert(repo.to_path_buf(), places.clone());
+    let ws_dirs: Vec<String> = places.iter().map(|p| p.dir.clone()).collect();
     let mut own = files_by_package(files, &ws_dirs);
     let published = publish_signals(data, repo, files);
-    let locked = locks::locked(repo, data);
+    // versions from the locks of each package's project root
+    let mut locked: BTreeMap<String, BTreeMap<Ecosystem, Deps>> = BTreeMap::new();
+    locked.insert(String::new(), locks::locked(repo, data));
     let root_own = own.remove("").unwrap_or_default();
     let mut root = read_dir_facts(data, repo, repo, "", root_own, true, &published)?;
-    resolve(&mut root, &locked);
+    resolve(&mut root, &locked[""]);
     let mut workspaces = Vec::new();
-    for dir in ws_dirs {
-        let mine = own.remove(&dir).unwrap_or_default();
-        let mut w = read_dir_facts(data, repo, &repo.join(&dir), &dir, mine, false, &published)?;
-        resolve(&mut w, &locked);
+    for p in places {
+        let mine = own.remove(&p.dir).unwrap_or_default();
+        let mut w = read_dir_facts(data, repo, &repo.join(&p.dir), &p.dir, mine, false, &published)?;
+        let lock = locked
+            .entry(p.root.clone())
+            .or_insert_with(|| locks::locked(&repo.join(&p.root), data));
+        resolve(&mut w, lock);
         workspaces.push(w);
     }
     Ok(ProjectFacts { root, workspaces })
@@ -351,13 +361,136 @@ pub fn workspace_dirs(repo: &Path, files: &[String]) -> Vec<String> {
     workspace_dirs_with(forge_packs::ecosystem::builtin(), repo, files)
 }
 
-/// The workspace packages (`workspaces:` in the ecosystem data): directories holding one of its
-/// `packages` files (package.json, pyproject.toml) that a `members` declaration matches
-/// (pnpm-workspace.yaml `packages`, package.json `workspaces`, `[tool.uv.workspace]`,
-/// lerna.json), less its exclusions, and not under a `skip` directory.
 pub fn workspace_dirs_with(data: &Data, repo: &Path, files: &[String]) -> Vec<String> {
+    workspace_places(data, repo, files)
+        .into_iter()
+        .map(|p| p.dir)
+        .collect()
+}
+
+/// A workspace package, and the root of the project it belongs to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Place {
+    /// Relative to the repository.
+    pub dir: String,
+    /// The project's root, relative to the repository ("": the repository's root): where its
+    /// workspace is declared and its locks are, what a signal's `in: root` reads. A project
+    /// of its own (below the root, in no declared workspace) is its own root.
+    pub root: String,
+}
+
+/// The workspace packages (`workspaces:` in the ecosystem data): directories holding one of its
+/// `packages` files (package.json, pyproject.toml), not under a `skip` directory, a hidden or
+/// vendored one.
+///
+/// A project root's declarations (`members`: pnpm-workspace.yaml `packages`, package.json
+/// `workspaces`, `[tool.uv.workspace]`, lerna.json), read relative to it, name its packages,
+/// less its exclusions; a directory under a root that declares a workspace and does not name it
+/// is not one. The repository's root is a project root; so is each directory holding a
+/// `packages` file under a root that declares no workspace (a monorepo of projects side by side,
+/// `server/` with its pyproject.toml and `clients/` with its pnpm workspace): it is a package,
+/// and its own declarations name packages under it.
+pub fn workspace_places(data: &Data, repo: &Path, files: &[String]) -> Vec<Place> {
+    static SAFE: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^[A-Za-z0-9._@+/-]+$").expect("regex"));
+    let mut manifests = BTreeSet::new();
+    for f in files {
+        let Some((dir, name)) = f.rsplit_once('/') else {
+            continue;
+        };
+        if !data.workspaces.packages.iter().any(|p| p == name) {
+            continue;
+        }
+        let skipped = dir.split('/').any(|seg| {
+            data.workspaces.skip.iter().any(|s| s == seg) || seg.starts_with('.') || VENDORED.holds(seg)
+        });
+        if !skipped && SAFE.is_match(dir) {
+            manifests.insert(dir.to_string());
+        }
+    }
+    // shallow first, so a directory's project root is known before it is judged
+    let mut ordered: Vec<&String> = manifests.iter().collect();
+    ordered.sort_by_key(|d| (d.matches('/').count(), d.as_str()));
+    let mut roots: BTreeMap<String, Option<Declared>> = BTreeMap::new();
+    roots.insert(String::new(), declared(data, repo, ""));
+    let mut out: Vec<Place> = Vec::new();
+    for dir in ordered {
+        // the nearest project root above it
+        let root = dir
+            .match_indices('/')
+            .map(|(i, _)| &dir[..i])
+            .rev()
+            .chain(std::iter::once(""))
+            .find(|a| roots.contains_key(*a))
+            .unwrap_or("")
+            .to_string();
+        let under = |d: &str| {
+            if root.is_empty() {
+                d.to_string()
+            } else {
+                d.strip_prefix(&format!("{root}/")).unwrap_or(d).to_string()
+            }
+        };
+        match &roots[&root] {
+            Some(decl) => {
+                if decl.names(&under(dir)) {
+                    out.push(Place { dir: dir.clone(), root });
+                }
+            }
+            None => {
+                out.push(Place { dir: dir.clone(), root: dir.clone() });
+                roots.insert(dir.clone(), declared(data, repo, dir));
+            }
+        }
+    }
+    out.sort_by(|a, b| a.dir.cmp(&b.dir));
+    out
+}
+
+/// Each repository's workspace packages, as planning last read them.
+static PLACES: LazyLock<std::sync::Mutex<HashMap<PathBuf, Vec<Place>>>> =
+    LazyLock::new(Default::default);
+
+/// The root of the project `dir` (a directory of `repo`) belongs to: its workspace package's
+/// (`Place::root`), else the repository's. The places are computed once per repository.
+pub fn project_root(data: &Data, repo: &Path, dir: &Path) -> PathBuf {
+    let Ok(rel) = dir.strip_prefix(repo) else {
+        return repo.to_path_buf();
+    };
+    let rel = rel.to_string_lossy().trim_end_matches('/').to_string();
+    let mut cache = PLACES.lock().unwrap_or_else(|e| e.into_inner());
+    let places = cache
+        .entry(repo.to_path_buf())
+        .or_insert_with(|| workspace_places(data, repo, &crate::list_repo_files(repo)));
+    // the package holding it, the deepest first
+    places
+        .iter()
+        .filter(|p| rel == p.dir || rel.starts_with(&format!("{}/", p.dir)))
+        .max_by_key(|p| p.dir.len())
+        .map_or_else(|| repo.to_path_buf(), |p| repo.join(&p.root))
+}
+
+/// A project root's workspace declaration: the globs of its packages, and the excluded ones.
+struct Declared {
+    include: Vec<String>,
+    exclude: Vec<String>,
+}
+
+impl Declared {
+    fn names(&self, dir: &str) -> bool {
+        let excluded = self
+            .exclude
+            .iter()
+            .any(|g| glob_match(g, dir) || glob_match(g, &format!("{dir}/")));
+        self.include.iter().any(|g| glob_match(g, dir)) && !excluded
+    }
+}
+
+/// The workspace `base` declares (relative to the repository), if it declares one.
+fn declared(data: &Data, repo: &Path, base: &str) -> Option<Declared> {
     let mut include: Vec<String> = Vec::new();
     let mut exclude: Vec<String> = Vec::new();
+    let mut any = false;
     let clean = |g: &str| g.trim_start_matches("./").trim_end_matches('/').to_string();
     let mut docs: HashMap<(String, u8), Option<Value>> = HashMap::new();
     for m in &data.workspaces.members {
@@ -370,7 +503,7 @@ pub fn workspace_dirs_with(data: &Data, repo: &Path, files: &[String]) -> Vec<St
         let doc = docs
             .entry((m.file.clone(), kind))
             .or_insert_with(|| {
-                let text = std::fs::read_to_string(repo.join(&m.file)).ok()?;
+                let text = std::fs::read_to_string(repo.join(base).join(&m.file)).ok()?;
                 match kind {
                     0 => forge_packs::yaml::parse_strict(&text).ok().map(|p| p.value),
                     1 => crate::jsonc::parse(&text).ok(),
@@ -387,38 +520,21 @@ pub fn workspace_dirs_with(data: &Data, repo: &Path, files: &[String]) -> Vec<St
                 .collect(),
             _ => m.default.clone(),
         };
+        if globs.is_empty() {
+            continue;
+        }
         for g in globs {
             match g.strip_prefix('!') {
                 Some(rest) => exclude.push(clean(rest)),
                 None if m.exclude => exclude.push(clean(&g)),
-                None => include.push(clean(&g)),
+                None => {
+                    any = true;
+                    include.push(clean(&g))
+                }
             }
         }
     }
-    static SAFE: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"^[A-Za-z0-9._@+/-]+$").expect("regex"));
-    let mut dirs = BTreeSet::new();
-    for f in files {
-        let Some((dir, name)) = f.rsplit_once('/') else {
-            continue;
-        };
-        if !data.workspaces.packages.iter().any(|p| p == name) {
-            continue;
-        }
-        let skipped = f
-            .split('/')
-            .any(|seg| data.workspaces.skip.iter().any(|s| s == seg));
-        if skipped || !SAFE.is_match(dir) {
-            continue;
-        }
-        let excluded = exclude
-            .iter()
-            .any(|g| glob_match(g, dir) || glob_match(g, &format!("{dir}/")));
-        if include.iter().any(|g| glob_match(g, dir)) && !excluded {
-            dirs.insert(dir.to_string());
-        }
-    }
-    dirs.into_iter().collect()
+    any.then_some(Declared { include, exclude })
 }
 
 /// Each file under the workspace packages holding it (nested packages: each of them),
