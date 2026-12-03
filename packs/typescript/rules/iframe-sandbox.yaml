@@ -6,6 +6,10 @@ enforce:
     tool: biome
     expects: "lint/nursery/noUnsafeIframeSandbox"
     snippet: "\"linter\": {\"rules\": {\"nursery\": {\"noUnsafeIframeSandbox\": \"error\"}}}"
+  - target: tool
+    tool: oxlint
+    expects: "react(iframe-missing-sandbox)"
+    snippet: '"plugins": ["typescript", "unicorn", "oxc", "react"], "rules": {"react/iframe-missing-sandbox": "error"}'
 examples:
   match:
     - "export function Preview({ src }: { src: string }) {\n  return <iframe title=\"preview\" src={src} sandbox=\"allow-scripts allow-same-origin\" />;\n}\n"

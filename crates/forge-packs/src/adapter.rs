@@ -357,7 +357,9 @@ impl AuditRead {
 /// Where a diagnostic a pack switches off (`tool_off`, §5.2) is written off in the tool's
 /// config, by `forge init`: in the init templates named one of `files`, the value `value` at the
 /// key path `path`, whose `{1}`, `{2}` … are the parts of the diagnostic's name split at `/`
-/// (`lint/style/useImportType`: `{2}` is `style`). A name must match `expects`.
+/// (`lint/style/useImportType`: `{2}` is `style`), or, when `expects` has groups, its groups
+/// (`^([a-z]+)\(([a-z-]+)\)$` on `typescript(consistent-type-imports)`: `{1}` is `typescript`).
+/// A name must match `expects`.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SwitchOff {
@@ -366,7 +368,8 @@ pub struct SwitchOff {
     /// The init templates the diagnostic is written off in (`[biome.json, biome.jsonc]`).
     #[schemars(length(min = 1))]
     pub files: Vec<String>,
-    /// The key path, `{1}`, `{2}` … the name's parts (`[linter, rules, "{2}", "{3}"]`).
+    /// The key path, `{1}`, `{2}` … the name's parts, or the groups of `expects` when it has
+    /// some (`[linter, rules, "{2}", "{3}"]`).
     #[schemars(length(min = 1))]
     pub path: Vec<String>,
     /// The value written there (`"off"`).
@@ -374,9 +377,19 @@ pub struct SwitchOff {
 }
 
 impl SwitchOff {
-    /// The key path of `name` (`None`: a part it names is missing).
+    /// The key path of `name` (`None`: a part it names is missing, or `expects` has groups and
+    /// does not match it).
     pub fn path_of(&self, name: &str) -> Option<Vec<String>> {
-        let parts: Vec<&str> = name.split('/').collect();
+        let re = regex::Regex::new(&self.expects).ok()?;
+        let parts: Vec<&str> = if re.captures_len() > 1 {
+            let c = re.captures(name)?;
+            c.iter()
+                .skip(1)
+                .map(|g| g.map_or("", |m| m.as_str()))
+                .collect()
+        } else {
+            name.split('/').collect()
+        };
         self.path
             .iter()
             .map(|seg| {
@@ -1269,4 +1282,47 @@ pub(crate) fn pack_adapter_files(tree: &dyn Tree) -> Vec<String> {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn off(expects: &str, path: &[&str]) -> SwitchOff {
+        SwitchOff {
+            expects: expects.into(),
+            files: vec!["x.json".into()],
+            path: path.iter().map(|s| s.to_string()).collect(),
+            value: serde_json::json!("off"),
+        }
+    }
+
+    #[test]
+    fn a_switch_off_path_from_the_name_parts_or_the_groups() {
+        // no group: the name's parts split at `/` (Biome's)
+        let biome = off(
+            "^lint/[a-zA-Z]+/[a-zA-Z]+$",
+            &["linter", "rules", "{2}", "{3}"],
+        );
+        assert_eq!(
+            biome.path_of("lint/style/useImportType"),
+            Some(vec![
+                "linter".into(),
+                "rules".into(),
+                "style".into(),
+                "useImportType".into()
+            ])
+        );
+        assert_eq!(biome.path_of("lint/style"), None);
+        // groups: `expects`'s groups (oxlint's `<plugin>(<rule>)`)
+        let oxlint = off(r"^(typescript|react)\(([a-z-]+)\)$", &["rules", "{1}/{2}"]);
+        assert_eq!(
+            oxlint.path_of("typescript(consistent-type-imports)"),
+            Some(vec![
+                "rules".into(),
+                "typescript/consistent-type-imports".into()
+            ])
+        );
+        assert_eq!(oxlint.path_of("next(no-img-element)"), None);
+    }
 }

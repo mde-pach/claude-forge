@@ -10,6 +10,10 @@ enforce:
     tool: eslint
     expects: "no-useless-catch"
     snippet: '"rules": {"no-useless-catch": "error"}'
+  - target: tool
+    tool: oxlint
+    expects: "eslint(no-useless-catch)"
+    snippet: '"rules": {"no-useless-catch": "error"}'
 examples:
   match:
     - "export async function load(url: string): Promise<unknown> {\n  try {\n    const r = await fetch(url);\n    return await r.json();\n  } catch (e) {\n    throw e;\n  }\n}\n"

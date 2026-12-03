@@ -1,6 +1,6 @@
 # oxlint, the project's own (§16), with its type-aware rules run by oxlint-tsgolint. What
 # changed between its releases, for what Forge asks of it (`--type-aware --deny-warnings
-# --format unix`):
+# --format unix`, and the audit's `--type-aware --format json`):
 #
 # - 1.11.0 added `--type-aware` (apps/oxlint/CHANGELOG.md 1.11.0: "oxlint: Add `tsgolint`
 #   integration" #12485); 1.10.0 rejects it (`Error: `--type-aware` is not expected in
@@ -20,12 +20,74 @@
 #   couldn't parse `bogus`: 'bogus' is not a known format`). Findings print `path:l:c:
 #   message [Warning/...]` on stdout; a bad config prints `Failed to parse configuration
 #   file.`; neither starts with `Error: `.
+# - 1.63.0 renamed the diagnostics' codes (CHANGELOG.md 1.63.0: "linter: Remove eslint
+#   prefixes from plugin names in diagnostics" #21806): `typescript-eslint(no-floating-promises)`
+#   became `typescript(no-floating-promises)`, `eslint-plugin-react-hooks(rules-of-hooks)`
+#   `react-hooks(rules-of-hooks)`, `eslint-plugin-next(…)` `next(…)`, and likewise for import,
+#   unicorn, react and node (verified 1.61.0, 1.62.0: the old codes; 1.63.0: the new ones). The
+#   audit matches the code a rule expects, as the current release names it, so it runs from
+#   1.63.0: `lint-json` is null before. The JSON format itself (`diagnostics[]`: `code`,
+#   `severity`, `message`) is the same from 1.11.2 to 1.90.0.
 
 tool: "oxlint"
 verified: "1.90.0"
 usage: {exit: [1], pattern: "^Error: "}
 ranges:
   - from: "1.11.2"
+    to: "1.63.0"
     source: "oxc apps/oxlint/CHANGELOG.md 1.11.0 (#12485 `--type-aware`); 1.11.2 (#12984 error when tsgolint cannot spawn)"
     ops:
       "lint": "--type-aware --deny-warnings --format unix"
+      "lint-json": null
+  - from: "1.63.0"
+    source: "oxc apps/oxlint/CHANGELOG.md 1.63.0: Remove eslint prefixes from plugin names in diagnostics (#21806)"
+    ops:
+      "lint": "--type-aware --deny-warnings --format unix"
+      "lint-json": "--type-aware --format json"
+codes:
+  # A rule newer than 1.63.0 (the oldest release the audit runs on): `since` is the first release
+  # whose `oxlint --rules` lists it (bisected over the releases 1.63.0-1.85.0; CHANGELOG.md
+  # 1.66.0: "Implement react no-object-type-as-default-prop" #22481, "Implement react
+  # no-unstable-nested-components" #22248; 1.79.0: "Split react/react-compiler into
+  # per-category rules" #25500).
+  history:
+    "react(no-unstable-nested-components)": {since: "1.66.0", codes: ["react(no-unstable-nested-components)"], names: ["react/no-unstable-nested-components"]}
+    "react(no-object-type-as-default-prop)": {since: "1.66.0", codes: ["react(no-object-type-as-default-prop)"], names: ["react/no-object-type-as-default-prop"]}
+    "react(set-state-in-effect)": {since: "1.79.0", codes: ["react(set-state-in-effect)"], names: ["react/set-state-in-effect"]}
+    "react(refs)": {since: "1.79.0", codes: ["react(refs)"], names: ["react/refs"]}
+    "react(purity)": {since: "1.79.0", codes: ["react(purity)"], names: ["react/purity"]}
+    "react(immutability)": {since: "1.79.0", codes: ["react(immutability)"], names: ["react/immutability"]}
+
+# The audit of a `tool: oxlint` target (§11): the examples as files, with the type-aware rules
+# (as typescript/oxlint/lint runs it: without oxlint-tsgolint the run fails, and the audit is
+# skipped), oxlint's JSON format. A rule is configured in `.oxlintrc.json` as
+# `<plugin>/<rule>` and reported as `<plugin>(<rule>)`; a rule of a plugin oxlint does not turn
+# on by default (react, jsx-a11y, nextjs, import, node, jest, vitest, …) is ignored, without a
+# word, unless `plugins` names it, and `plugins` replaces the default set (typescript, unicorn,
+# oxc), so the snippets name it in full (verified 1.85.0, 1.90.0).
+audit:
+  op: lint-json
+  example: files
+  # `diagnostics[]`: `code`, `severity` (`error`, `warning`). A warning fails Forge's run of
+  # oxlint as an error does (typescript/oxlint/lint: --deny-warnings), so it enforces the rule.
+  # A file that does not parse gives a diagnostic with no code: the audit is skipped.
+  report:
+    format: json
+    json: {items: "diagnostics[]", fields: {code: code, level: severity, message: message}}
+    severity: {error: [error, warning], advice: ["*"]}
+    skips:
+      - {on: "{code}", pattern: '^$', says: "{tool} could not parse the example: {message}"}
+  unsatisfied: "oxlint rules not enabled"
+  places:
+    files: [.oxlintrc.json, oxlint.config.ts]
+    deps: {npm: oxlint}
+
+# A diagnostic a pack switches off (`tool_off`, §5.2), `<plugin>(<rule>)`: `rules.<plugin>/<rule>`
+# = "off" in `.oxlintrc.json` (Forge has no init template of it, so `forge init` writes none).
+# Only the plugins whose code and config name agree (react-hooks' rules are configured as
+# `react/…`, next's as `nextjs/…`).
+switch_off:
+  expects: '^(eslint|typescript|unicorn|oxc|import|react|node)\(([a-z0-9-]+)\)$'
+  files: [.oxlintrc.json]
+  path: [rules, "{1}/{2}"]
+  value: "off"

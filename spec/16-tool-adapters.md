@@ -44,7 +44,7 @@ A local adapter pins nothing of its own: it has no `provision` section (`invalid
 - `mcp`: the tool is an MCP server every session of a project gets (§17.8), a built-in adapter's only, with a `provision: package`: its `.mcp.json` name and label, the languages it serves, its files, how it starts (with and without Forge), its home and the settings Forge writes there, its index and probe, the arguments naming a file, what each of its tools is (`read`, `edit`, `own`, `refused`, `other`), what each edit does to its file, the plugins it conflicts with. Serena's is the one built-in.
 - `findings`: by operation, how its output becomes a check's findings (16.5).
 - `diagnostics`: how its output names files and failures where a check reads it as diagnostics rather than through a reader (16.5): `lines` (the forms of a line naming a file, a location, a file's block, a failing test), `excerpt` (what a failed run's excerpt shows first) `unresolved` (an unresolved import's line: `pattern` with a group `module`, the `ecosystem` whose declared dependencies may provide it, the `relative` prefix of a module that never is one, §10.4: ty's) and `fixes` (a fix run's summary, from a line matching `start` to an empty line: a line matching `file` names the file, group `path`, the lines matching `code` below it the codes it fixed, group `code`; the note on a file the fix changed names them: ruff's `--show-fixes`).
-- `switch_off`: how a pack switches one of its diagnostics off (`tool_off`, §5.2): the name's form (`expects`, a regular expression), the init templates it is written in (`files`), the key path (`path`, `{1}`, `{2}` … the name's parts split at `/`) and the `value`. Biome's: `lint/<group>/<name>` → `linter.rules.<group>.<name>` = `"off"` in `biome.json`/`biome.jsonc`. A pack's `tool_off` naming a tool without one, or a name of another form, is refused when the packs load.
+- `switch_off`: how a pack switches one of its diagnostics off (`tool_off`, §5.2): the name's form (`expects`, a regular expression), the init templates it is written in (`files`), the key path (`path`, `{1}`, `{2}` … the name's parts split at `/`, or the groups of `expects` when it has some) and the `value`. Biome's: `lint/<group>/<name>` → `linter.rules.<group>.<name>` = `"off"` in `biome.json`/`biome.jsonc`; oxlint's: `<plugin>(<rule>)` (the plugins whose code and config name agree) → `rules.<plugin>/<rule>` = `"off"` in `.oxlintrc.json`. A pack's `tool_off` naming a tool without one, or a name of another form, is refused when the packs load.
 - `engine`: the operations (`ops`) the repository's running types engine of `lang` settles for a change in the tool's place (§15.8), without starting the tool: the changed files named like `files` (`*.ts`) go to the engine; a changed file named like `whole` (`tsconfig*.json`, `*.d.ts`, `package.json`) reaches the whole project and the tool runs. `line` prints each diagnostic as the tool would (`{path}`, `{line}`, `{column}`, `{code}`, `{message}`), so the check reads the engine's answer as the tool's output.
 
 ### 16.3 Selection and notes
@@ -431,11 +431,14 @@ FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters
 
 #### oxlint
 
-| Operation | 1.11.2 – |
-|---|---|
-| `lint` | `--type-aware --deny-warnings --format unix` |
+| Operation | 1.11.2 – 1.63.0 | 1.63.0 – |
+|---|---|---|
+| `lint` | `--type-aware --deny-warnings --format unix` | `--type-aware --deny-warnings --format unix` |
+| `lint-json` | cannot | `--type-aware --format json` |
 
-- 1.11.2 –: oxc apps/oxlint/CHANGELOG.md 1.11.0 (#12485 `--type-aware`); 1.11.2 (#12984 error when tsgolint cannot spawn)
+- 1.11.2 – 1.63.0: oxc apps/oxlint/CHANGELOG.md 1.11.0 (#12485 `--type-aware`); 1.11.2 (#12984 error when tsgolint cannot spawn)
+- 1.63.0 –: oxc apps/oxlint/CHANGELOG.md 1.63.0: Remove eslint prefixes from plugin names in diagnostics (#21806)
+- Codes: the history of 6 codes Forge's rules expect (§16.3).
 
 #### playwright
 

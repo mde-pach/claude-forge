@@ -6,6 +6,10 @@ enforce:
     tool: biome
     expects: lint/suspicious/noTsIgnore
     snippet: '"linter": {"rules": {"suspicious": {"noTsIgnore": "error"}}}'
+  - target: tool
+    tool: oxlint
+    expects: "typescript(ban-ts-comment)"
+    snippet: '"rules": {"typescript/ban-ts-comment": "error"}'
   - target: ast-grep
     mode: forbid
     rule: {kind: comment, regex: "^(//|/\\*)[[:space:]]*@ts-ignore"}

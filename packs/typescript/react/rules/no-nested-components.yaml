@@ -10,6 +10,10 @@ enforce:
     tool: biome
     expects: "lint/nursery/noComponentHookFactories"
     snippet: "\"linter\": {\"rules\": {\"correctness\": {\"noNestedComponentDefinitions\": \"error\"}, \"nursery\": {\"noComponentHookFactories\": \"error\"}}}"
+  - target: tool
+    tool: oxlint
+    expects: "react(no-unstable-nested-components)"
+    snippet: '"plugins": ["typescript", "unicorn", "oxc", "react"], "rules": {"react/no-unstable-nested-components": "error"}'
 examples:
   match:
     - "export function makeRow(label: string) {\n  return function Row() {\n    return <li>{label}</li>;\n  };\n}\n\nexport function Page() {\n  function Row() {\n    return <li>row</li>;\n  }\n  return <ul><Row /></ul>;\n}\n"

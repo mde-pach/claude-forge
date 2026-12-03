@@ -10,6 +10,10 @@ enforce:
     tool: biome
     expects: "lint/correctness/noUnusedVariables"
     snippet: "\"linter\": {\"rules\": {\"correctness\": {\"noUnusedImports\": \"error\", \"noUnusedVariables\": \"error\"}}}"
+  - target: tool
+    tool: oxlint
+    expects: "eslint(no-unused-vars)"
+    snippet: '"rules": {"no-unused-vars": "error"}'
 examples:
   match:
     - "import { readFile } from \"node:fs/promises\";\n\nexport function total(items: number[]): number {\n  const count = items.length;\n  return items.reduce((a, b) => a + b, 0);\n}\n"

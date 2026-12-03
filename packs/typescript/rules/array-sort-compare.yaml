@@ -10,6 +10,10 @@ enforce:
     tool: eslint
     expects: "@typescript-eslint/require-array-sort-compare"
     snippet: '"rules": {"@typescript-eslint/require-array-sort-compare": ["error", {"ignoreStringArrays": false}]}'
+  - target: tool
+    tool: oxlint
+    expects: "typescript(require-array-sort-compare)"
+    snippet: '"rules": {"typescript/require-array-sort-compare": ["error", {"ignoreStringArrays": false}]}'
 examples:
   match: ["export function ranked(scores: number[]): number[] {\n  return scores.toSorted();\n}\n"]
   no_match: ["export function ranked(scores: number[]): number[] {\n  return scores.toSorted((a, b) => a - b);\n}\n"]

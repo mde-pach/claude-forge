@@ -6,6 +6,10 @@ enforce:
     tool: biome
     expects: "lint/correctness/noReactPropAssignments"
     snippet: "\"linter\": {\"rules\": {\"correctness\": {\"noReactPropAssignments\": \"error\"}}}"
+  - target: tool
+    tool: oxlint
+    expects: "react(immutability)"
+    snippet: '"plugins": ["typescript", "unicorn", "oxc", "react"], "rules": {"react/immutability": "error"}'
 examples:
   match:
     - "export function Card(props: { title: string }) {\n  props.title = props.title.trim();\n  return <h2>{props.title}</h2>;\n}\n"

@@ -731,7 +731,7 @@
           "items": {
             "type": "string"
           },
-          "description": "The key path, `{1}`, `{2}` … the name's parts (`[linter, rules, \"{2}\", \"{3}\"]`).",
+          "description": "The key path, `{1}`, `{2}` … the name's parts, or the groups of `expects` when it has\nsome (`[linter, rules, \"{2}\", \"{3}\"]`).",
           "minItems": 1
         },
         "value": {
@@ -744,7 +744,7 @@
         "path",
         "value"
       ],
-      "description": "Where a diagnostic a pack switches off (`tool_off`, §5.2) is written off in the tool's\nconfig, by `forge init`: in the init templates named one of `files`, the value `value` at the\nkey path `path`, whose `{1}`, `{2}` … are the parts of the diagnostic's name split at `/`\n(`lint/style/useImportType`: `{2}` is `style`). A name must match `expects`."
+      "description": "Where a diagnostic a pack switches off (`tool_off`, §5.2) is written off in the tool's\nconfig, by `forge init`: in the init templates named one of `files`, the value `value` at the\nkey path `path`, whose `{1}`, `{2}` … are the parts of the diagnostic's name split at `/`\n(`lint/style/useImportType`: `{2}` is `style`), or, when `expects` has groups, its groups\n(`^([a-z]+)\\(([a-z-]+)\\)$` on `typescript(consistent-type-imports)`: `{1}` is `typescript`).\nA name must match `expects`."
     },
     "Audit": {
       "type": "object",

@@ -10,6 +10,10 @@ enforce:
     tool: eslint
     expects: "@typescript-eslint/await-thenable"
     snippet: '"rules": {"@typescript-eslint/await-thenable": "error"}'
+  - target: tool
+    tool: oxlint
+    expects: "typescript(await-thenable)"
+    snippet: '"rules": {"typescript/await-thenable": "error"}'
 examples:
   match:
     - "function total(items: number[]): number {\n  return items.reduce((a, b) => a + b, 0);\n}\n\nexport async function report(items: number[]): Promise<string> {\n  const sum = await total(items);\n  return `${sum}`;\n}\n"
