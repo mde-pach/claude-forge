@@ -227,7 +227,7 @@ Type-only imports and re-exports use `import type` / `export type`. `JSON.parse`
 # Generated file: do not edit.
 forge = "<forge version>"
 claude_code_min = "2.1.295"
-rule_set = "c0a10af1304b5d2ab75acd838f33f83690f01728be5b6404e0a8e108022694b1"
+rule_set = "4d30a2771c3d15e310124da07f154ee6715f01eb347b3e9d98ebd867b59a2b20"
 
 [rules]
 "code/no-debug-tags-left" = "8979498f322478ae394c2dd584ba35d5e8b6b6f4d939857c8c6e9c056b95d14a"
@@ -324,7 +324,7 @@ rule_set = "c0a10af1304b5d2ab75acd838f33f83690f01728be5b6404e0a8e108022694b1"
 "typescript/pnpm/lock-sync" = "c1a0164e4eae63a1115d2c786441574affb5e5099f71f8b06b3223e127c82829"
 "typescript/pnpm/overrides" = "44ff531db89d7d1e98293aa2975866ddd4a0cf87f105cd3490f62b7dab3334b9"
 "typescript/pnpm/release-age" = "879269f85f0cfc7e3fc010baaf1cd8d527942efe03885c743fbf622b75f7001b"
-"typescript/pnpm/settings-location" = "f6c3bcef4daaa8ae30aee10ea685c5598ebb49429d45210c73b3f75d5db78ae8"
+"typescript/pnpm/settings-location" = "ef4d93500449e946e04356abf7bf5eb82604f2dd3b640d5bc615f2a28ee20c4f"
 "typescript/pnpm/workspace-protocol" = "f92b8ad15d018e6b045b75bd66dee7012375036917115063d2f8e1de6df15989"
 "typescript/postmessage-origin" = "9a3e7264a3eb2d45f3e4ece3e34406a6e2239c8b85f63a2f6022ee58ce742c1c"
 "typescript/strict-function-types" = "7c8945ced7b73b7738f9a5bf3eb864c5cdb35c1eb55b7c3ad606b1db3b6a8263"

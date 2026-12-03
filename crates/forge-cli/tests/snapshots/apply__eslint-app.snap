@@ -217,7 +217,7 @@ Type-only imports and re-exports use `import type` / `export type`. `JSON.parse`
 # Generated file: do not edit.
 forge = "<forge version>"
 claude_code_min = "2.1.295"
-rule_set = "707bb4719712d4e592499edd022f990e5fc434ae78804996727c3dd6a787e06a"
+rule_set = "17719d99dca903164a1dc5f97b983f48b68cf985517366088b5858b98e1454c8"
 
 [rules]
 "code/no-debug-tags-left" = "8979498f322478ae394c2dd584ba35d5e8b6b6f4d939857c8c6e9c056b95d14a"
@@ -258,7 +258,7 @@ rule_set = "707bb4719712d4e592499edd022f990e5fc434ae78804996727c3dd6a787e06a"
 "typescript/eslint/flat-config-only" = "913199086960e6c0ec90426bed92d2e4641d83ad6bce7e46406062e452d1a51e"
 "typescript/eslint/lint" = "50eb11a13db0ce93ab745a78c9b16c536872b61bd186438d920dd1ac9f2f60d6"
 "typescript/eslint/no-eslint-env" = "b54ca84ee55da71baaa665db975edbbe114ccc1c3a2f72c32ae3f2b3b140c548"
-"typescript/eslint/ts-version" = "215ef1bc2210b02d4cf38a854d43de688fe78eeb7bcffee24ebd1fe99ea3a50d"
+"typescript/eslint/ts-version" = "ee1eec1e2f68a5d8e39e2bc6d5793ef15a6fee6ddee74bbd57b6a7b0d45ec333"
 "typescript/eslint/type-checked" = "e50c18f6e49210e7feec701e5831aa02d0214d0c775d05dab3141da3b876fb1e"
 "typescript/exhaustive-switch" = "f4120de8acdc4890c0657771b70a9f0c4fa675ebb0357907d03ddeb4ed137b31"
 "typescript/format-lint" = "8188257ec07e1dc97002948e9813ee3c3f81a0808cdd1651f423f9c912c88c72"
