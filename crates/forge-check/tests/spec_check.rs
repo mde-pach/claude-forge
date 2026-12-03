@@ -571,6 +571,42 @@ fn an_uninstalled_declared_dependency_is_a_note() {
     );
 }
 
+/// An unresolved import of a declared dependency that is installed in the project's environment
+/// is the checker's verdict (a module that release does not have, or makes only at run time):
+/// a finding, never "not installed".
+#[test]
+fn an_installed_dependency_s_unresolved_import_is_a_finding() {
+    let d = repo(&[
+        ("app.py", "x = 1\n"),
+        ("requirements.txt", "stripe==14.4.1\nbeautifulsoup4==4.12.3\n"),
+        (
+            ".venv/lib/python3.12/site-packages/stripe-14.4.1.dist-info/top_level.txt",
+            "stripe\n",
+        ),
+    ]);
+    put(
+        d.path(),
+        "app.py",
+        "from stripe.params._modify_customer_params import P\nfrom bs4 import BeautifulSoup\n",
+    );
+    let ty = "st=0; for m in stripe.params._modify_customer_params bs4; do st=1; echo \"app.py:1:6: error[unresolved-import] Cannot resolve imported module \\`$m\\`\"; done; exit $st";
+    let o = checker(d.path(), vec![check_rule("acme/types", "typecheck", ty)])
+        .check(Mode::Changed, &stop())
+        .unwrap();
+    assert_eq!(o.status, Status::Fail, "{:?}", o.report);
+    let text = o.report.agent_text(20);
+    assert!(
+        text.contains("`stripe.params._modify_customer_params`") && !text.contains("`bs4`"),
+        "{text}"
+    );
+    assert!(
+        o.report.notes.iter().any(|n| n.text
+            == "dependencies are not installed in the environment Forge type-checks with: beautifulsoup4 (bs4); their imports are not checked until they are"),
+        "{:?}",
+        o.report.notes
+    );
+}
+
 /// A failure that names no location is shown under the stage's header with an excerpt; more
 /// than 15 attributed findings are capped, the count said at the end of the last one kept.
 #[test]
