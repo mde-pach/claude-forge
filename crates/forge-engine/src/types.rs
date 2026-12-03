@@ -37,12 +37,14 @@ pub struct ServerConfig {
 }
 
 /// An ecosystem's installed package: `<dir>/<name>/<manifest>`, its version at the key
-/// `version` of the manifest (JSON).
+/// `version` of the manifest (JSON), its own name at the key `name` (empty: not read).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PackageLayout {
     pub dir: String,
     pub manifest: String,
     pub version: String,
+    #[serde(default)]
+    pub name: String,
 }
 
 /// The project's installed package a server runs.
@@ -54,28 +56,71 @@ pub struct Package {
 }
 
 /// The package `name` installed as `layout` says, from `root` up (as Node resolves it).
+///
+/// A package is the one whose manifest names it. A dependency can install another package
+/// under the name and the package itself under an alias: TypeScript 7's migration installs
+/// `typescript` as an alias of `@typescript/typescript6` (the 6.x API, no server) and the
+/// compiler as `"@typescript/native": "npm:typescript@7"`. In each directory, the folder `name`
+/// is taken when its manifest names it; otherwise another folder there whose manifest does
+/// (`<dir>/<x>`, `<dir>/@<scope>/<x>`); otherwise the folder `name` as it is.
 pub fn find_package(root: &Path, name: &str, layout: &PackageLayout) -> Option<Package> {
-    for d in root.ancestors() {
-        let pkg = d.join(&layout.dir).join(name);
-        let Some(text) = crate::text::read_text(&pkg.join(&layout.manifest)) else {
-            continue;
-        };
-        let v: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
-        let version = layout
-            .version
-            .split('.')
-            .try_fold(&v, |v, k| v.get(k))
-            .and_then(Value::as_str)
-            .unwrap_or("")
-            .to_owned();
-        let major = forge_packs::version::major(&version).unwrap_or(0);
-        return Some(Package {
-            dir: std::fs::canonicalize(&pkg).unwrap_or(pkg),
-            version,
-            major,
-        });
+    root.ancestors().find_map(|d| package_in(d, name, layout))
+}
+
+/// The package `name` installed in `dir`'s environment (`<dir>/<layout.dir>`), as
+/// [`find_package`] tells it from an alias, without looking further up.
+pub fn package_in(dir: &Path, name: &str, layout: &PackageLayout) -> Option<Package> {
+    let modules = dir.join(&layout.dir);
+    let (pkg, v) = manifest(&modules.join(name), layout)?;
+    let found = if layout.name.is_empty() || key(&v, &layout.name) == name {
+        (pkg, v)
+    } else {
+        aliased(&modules, name, layout).unwrap_or((pkg, v))
+    };
+    Some(package(found, layout))
+}
+
+fn key<'v>(v: &'v Value, path: &str) -> &'v str {
+    path.split('.')
+        .try_fold(v, |v, k| v.get(k))
+        .and_then(Value::as_str)
+        .unwrap_or("")
+}
+
+fn manifest(pkg: &Path, layout: &PackageLayout) -> Option<(PathBuf, Value)> {
+    let text = crate::text::read_text(&pkg.join(&layout.manifest))?;
+    Some((pkg.to_path_buf(), serde_json::from_str(&text).unwrap_or(Value::Null)))
+}
+
+/// The folder of `modules` (or of one of its `@scope` folders) whose manifest names `name`.
+fn aliased(modules: &Path, name: &str, layout: &PackageLayout) -> Option<(PathBuf, Value)> {
+    let mut dirs: Vec<PathBuf> = Vec::new();
+    for e in std::fs::read_dir(modules).ok()?.flatten() {
+        let p = e.path();
+        match e.file_name().to_str() {
+            Some(n) if n.starts_with('@') => {
+                if let Ok(r) = std::fs::read_dir(&p) {
+                    dirs.extend(r.flatten().map(|e| e.path()));
+                }
+            }
+            Some(n) if !n.starts_with('.') => dirs.push(p),
+            _ => {}
+        }
     }
-    None
+    dirs.sort();
+    dirs.into_iter()
+        .filter_map(|p| manifest(&p, layout))
+        .find(|(_, v)| key(v, &layout.name) == name)
+}
+
+fn package((pkg, v): (PathBuf, Value), layout: &PackageLayout) -> Package {
+    let version = key(&v, &layout.version).to_owned();
+    let major = forge_packs::version::major(&version).unwrap_or(0);
+    Package {
+        dir: std::fs::canonicalize(&pkg).unwrap_or(pkg),
+        version,
+        major,
+    }
 }
 
 /// The server of `cfg` to run in `root`: the first whose `version` holds for the project's
@@ -211,4 +256,58 @@ pub struct Configured {
 pub struct Code {
     pub start: Start,
     pub configure: Option<fn(&Context<'_>) -> Configured>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn layout() -> PackageLayout {
+        PackageLayout {
+            dir: "node_modules".into(),
+            manifest: "package.json".into(),
+            version: "version".into(),
+            name: "name".into(),
+        }
+    }
+
+    fn put(root: &Path, folder: &str, name: &str, version: &str) {
+        let d = root.join("node_modules").join(folder);
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(
+            d.join("package.json"),
+            format!(r#"{{"name": "{name}", "version": "{version}"}}"#),
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn a_package_is_the_one_its_manifest_names() {
+        let t = tempfile::tempdir().unwrap();
+        let app = t.path().join("apps/web");
+        std::fs::create_dir_all(&app).unwrap();
+        // TypeScript 7's migration: `typescript` is the 6.x API, the compiler an alias
+        put(&app, "typescript", "@typescript/typescript6", "6.0.2");
+        put(&app, "@typescript/native", "typescript", "7.0.2");
+        put(&app, "react", "react", "19.0.0");
+        let p = find_package(&app, "typescript", &layout()).unwrap();
+        assert_eq!((p.version.as_str(), p.major), ("7.0.2", 7));
+        assert!(p.dir.ends_with("node_modules/@typescript/native"), "{:?}", p.dir);
+
+        // the folder itself when its manifest names it
+        put(&app, "typescript", "typescript", "5.9.3");
+        assert_eq!(find_package(&app, "typescript", &layout()).unwrap().version, "5.9.3");
+
+        // an aliased folder and no package of the name: the folder as it is
+        put(&app, "typescript", "@typescript/typescript6", "6.0.2");
+        std::fs::remove_dir_all(app.join("node_modules/@typescript")).unwrap();
+        assert_eq!(find_package(&app, "typescript", &layout()).unwrap().version, "6.0.2");
+
+        // from the root up, as Node resolves it; a layout that reads no name takes the folder
+        put(t.path(), "typescript", "typescript", "5.8.0");
+        std::fs::remove_dir_all(app.join("node_modules")).unwrap();
+        assert_eq!(find_package(&app, "typescript", &layout()).unwrap().version, "5.8.0");
+        let unnamed = PackageLayout { name: String::new(), ..layout() };
+        assert_eq!(find_package(t.path(), "typescript", &unnamed).unwrap().major, 5);
+    }
 }

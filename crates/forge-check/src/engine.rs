@@ -286,6 +286,7 @@ pub fn config(
                     dir: env.dir.clone(),
                     manifest: inst.manifest.clone(),
                     version: inst.version.clone(),
+                    name: inst.name.clone(),
                 });
             let installed = layout
                 .as_ref()

@@ -38,6 +38,7 @@ fn typescript_server(runtime: Option<std::path::PathBuf>) -> forge_engine::types
             dir: "node_modules".into(),
             manifest: "package.json".into(),
             version: "version".into(),
+            name: "name".into(),
         }),
         settings: serde_json::Value::Null,
     }
