@@ -335,9 +335,9 @@ pub(crate) fn keep(run: &Run<'_>, l: &Lock) -> Report {
         }
     } else if now.is_none() {
         r.findings.push(run.finding(format!(
-            "{lock} is missing: create it with `{}` and commit it, so every install resolves the same versions.",
+            "is missing: create it with `{}` and commit it, so every install resolves the same versions.",
             l.command
-        )));
+        )).at(lock.clone(), None));
         return r;
     }
     match run.tools.run(root, root, &l.tool, "lock-check", &[]) {
@@ -353,22 +353,31 @@ pub(crate) fn keep(run: &Run<'_>, l: &Lock) -> Report {
             return r;
         }
     }
-    let stale = format!(
-        "{lock} does not match {}: run `{}` and commit the result.",
-        l.manifest, l.command
-    );
+    // at the lock: the audit counts its file, an accept of the file covers it
+    let stale = run
+        .finding(format!(
+            "does not match {}: run `{}` and commit the result.",
+            l.manifest, l.command
+        ))
+        .at(lock.clone(), None);
     if ci {
-        r.findings.push(run.finding(stale));
+        r.findings.push(stale);
         return r;
     }
     match run.tools.run(root, root, &l.tool, "lock", &[]) {
         ToolRun::Ran(o) if o.status == 0 => {
-            let text = format!("{lock} was updated to match {}.", l.manifest);
+            let text = format!("was updated to match {}.", l.manifest);
             if run.check.mode == RunMode::Changed {
-                r.findings
-                    .push(run.finding(format!("{text} Add it and commit again.")));
+                r.findings.push(
+                    run.finding(format!("{text} Add it and commit again."))
+                        .at(lock.clone(), None),
+                );
             } else {
-                r.findings.push(Finding::advice(run.ctx.rule.clone(), text));
+                // the agent's turn: said as a sentence (advice names no path)
+                r.findings.push(Finding::advice(
+                    run.ctx.rule.clone(),
+                    format!("{lock} {text}"),
+                ));
             }
         }
         ToolRun::Ran(o) => {
@@ -389,7 +398,7 @@ pub(crate) fn keep(run: &Run<'_>, l: &Lock) -> Report {
         // this release checks the lock but cannot update it alone: the stale lock is the
         // change's to fix
         ToolRun::Unsupported(why) => {
-            r.findings.push(run.finding(stale));
+            r.findings.push(stale);
             r.notes.push(run.note(NoteKind::NotEnforced, why));
         }
     }
