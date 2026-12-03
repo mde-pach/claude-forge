@@ -232,7 +232,7 @@ Keystores, private keys and auth files (`*.p12`, `*.pfx`, `*.jks`, `*.key`, `id_
 # Generated file: do not edit.
 forge = "<forge version>"
 claude_code_min = "2.1.295"
-rule_set = "e71eef15d341c7fa83664ea975222ecec94e7035a1489c315e8206cf37554d30"
+rule_set = "ee99c70f070e2bf54abcfa3d8435b5c0fc93f65e264dcd2e72fc0df7b4fb0525"
 
 [rules]
 "code/no-debug-tags-left" = "8979498f322478ae394c2dd584ba35d5e8b6b6f4d939857c8c6e9c056b95d14a"
@@ -356,7 +356,7 @@ rule_set = "e71eef15d341c7fa83664ea975222ecec94e7035a1489c315e8206cf37554d30"
 "python/no-useless-try" = "2b26c37730777ecc9d8b657bafba15e5037ead286a08f3b1dc120dcc27eb00d3"
 "python/no-weak-hash" = "c089bf6b94415d3a015f154c82037e28b4755268e6f219fb77dd7dc832fc1c03"
 "python/open-with-context" = "7fb9bfbcdd625d4c9c75878c8d5b3c7c889ed8991b49602cc5f28bebe1b22056"
-"python/override-decorator" = "92dea8b42d6c25df4875b5bf77d28a495f5bd878dc0053d502962c63389d2089"
+"python/override-decorator" = "48f8acb78b9e067f670d254d2cee447610c3b98833da5b8c8f53448c1070d370"
 "python/path-traversal" = "ada9539d922c1145186804b6e0e0dd125d040f6a51064ebf3e8d78520db65c9a"
 "python/pip-install" = "6dfb0e55c832aeb7c0e68eae5e523b387487fa74158000c8d9b3961bb9d923ff"
 "python/project-table" = "748116d0ee0fe5cfd75c37b51cee66548cf4319910c8f77d5b05bb4107a72327"
