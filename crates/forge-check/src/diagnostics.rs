@@ -240,7 +240,8 @@ impl Formats {
         if kept.iter().all(|l| l.trim().is_empty()) {
             return out.to_string();
         }
-        kept.join("\n")
+        // no blank lines left where the dropped ones ended it
+        kept.join("\n").trim_end().to_string()
     }
 
     pub fn names_a_file(&self, line: &str) -> bool {
@@ -780,6 +781,7 @@ mod tests {
         // a failure's output loses the launcher's line about the run
         let out = "  1) e2e/a.spec.ts:3:1 › opens\n    Error: expect(received)\nerror: \"playwright\" exited with code 1";
         assert!(!f.without_totals(out).contains("exited with code"));
+        assert!(!f.without_totals(&format!("{out}\n\n")).ends_with('\n'));
         assert_eq!(
             f.without_totals("error: \"x\" exited with code 1"),
             "error: \"x\" exited with code 1"
