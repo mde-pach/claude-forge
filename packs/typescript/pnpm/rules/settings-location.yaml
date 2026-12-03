@@ -13,7 +13,7 @@ enforce:
             _pf="$_pf$(grep -nE '^[[:space:]]*(minimum-release-age|minimum-release-age-exclude|only-built-dependencies|only-built-dependencies-file|never-built-dependencies|ignored-built-dependencies|allow-builds|strict-dep-builds|dangerously-allow-all-builds|node-linker|shamefully-hoist|hoist|hoist-pattern|public-hoist-pattern|auto-install-peers|strict-peer-dependencies|dedupe-peer-dependents|resolve-peers-from-workspace-root|link-workspace-packages|prefer-workspace-packages|save-workspace-protocol|shared-workspace-lockfile|inject-workspace-packages|catalog-mode|resolution-mode|package-import-method|virtual-store-dir|modules-dir|store-dir|side-effects-cache|enable-pre-post-scripts)[[:space:]]*=' "$_f" | sed "s|^\([0-9]*\):[[:space:]]*\([^=[:space:]]*\).*|$_f:\1 \2 is a pnpm setting: pnpm 11 reads it only from pnpm-workspace.yaml (camelCase), .npmrc keeps registry and auth|")
       " ;;
           *)
-            _pf="$_pf$(bun --no-install -e '
+            _pf="$_pf$(node -e '
               const f = process.argv[1], t = require("fs").readFileSync(f, "utf8");
               let d = 0, line = 1;
               for (let i = 0; i < t.length; i++) {
