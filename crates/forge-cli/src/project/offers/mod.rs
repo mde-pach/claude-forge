@@ -113,14 +113,27 @@ fn selected(ctx: &Ctx, stage: OfferStage) -> Vec<&def::Offer> {
         .collect()
 }
 
+/// What the accepted offers did: whether one was made, and the project's files they changed.
+#[derive(Debug, Default)]
+pub struct Made {
+    pub any: bool,
+    pub files: Vec<String>,
+}
+
 /// Asks the offers of the stage in order, each made from the repository as the earlier ones
-/// left it (an earlier offer edits the same manifest, adds the dependency a later one checks);
-/// whether one was made.
-fn ask_each(ctx: &Ctx, flags: &Flags, stage: OfferStage) -> Result<bool, Error> {
-    let mut made = false;
+/// left it (an earlier offer edits the same manifest, adds the dependency a later one checks).
+fn ask_each(ctx: &Ctx, flags: &Flags, stage: OfferStage) -> Result<Made, Error> {
+    let mut made = Made::default();
     for o in selected(ctx, stage) {
-        if let Some(o) = build(&Env::new(ctx), o) {
-            made |= make(ctx, flags, o)?;
+        if let Some(o) = build(&Env::new(ctx), o)
+            && let Some(files) = make(ctx, flags, o)?
+        {
+            made.any = true;
+            for f in files {
+                if !made.files.contains(&f) {
+                    made.files.push(f);
+                }
+            }
         }
     }
     Ok(made)
@@ -147,15 +160,14 @@ pub fn pending(ctx: &Ctx) -> Vec<String> {
 }
 
 /// Asks each setup offer and makes the accepted ones.
-pub fn ask(ctx: &Ctx, flags: &Flags) -> Result<(), Error> {
-    ask_each(ctx, flags, OfferStage::Setup).map(|_| ())
+pub fn ask(ctx: &Ctx, flags: &Flags) -> Result<Made, Error> {
+    ask_each(ctx, flags, OfferStage::Setup)
 }
 
-/// Asks the offers whose files change the plan (`stage: plan`), before it is written; whether
-/// one was made.
-pub fn ask_plan(ctx: &Ctx, flags: &Flags) -> Result<bool, Error> {
+/// Asks the offers whose files change the plan (`stage: plan`), before it is written.
+pub fn ask_plan(ctx: &Ctx, flags: &Flags) -> Result<Made, Error> {
     if flags.dry_run {
-        return Ok(false);
+        return Ok(Made::default());
     }
     ask_each(ctx, flags, OfferStage::Plan)
 }
@@ -169,8 +181,9 @@ fn render(t: &str, vars: &BTreeMap<&'static str, String>) -> String {
     )
 }
 
-/// Whether it made any step.
-fn make(ctx: &Ctx, flags: &Flags, o: Offer) -> Result<bool, Error> {
+/// The project's files it changed when it made any step (its writes, and the manifests and
+/// locks its commands changed), else None.
+fn make(ctx: &Ctx, flags: &Flags, o: Offer) -> Result<Option<Vec<String>>, Error> {
     let mut vars = o.vars.clone();
     vars.insert("name", o.name.clone());
     vars.insert("what", o.what.clone());
@@ -182,7 +195,7 @@ fn make(ctx: &Ctx, flags: &Flags, o: Offer) -> Result<bool, Error> {
             .as_deref()
             .unwrap_or("the project's {name} setup is incomplete; re-run with --yes to {what}");
         println!("forge: {}", render(t, &vars));
-        return Ok(false);
+        return Ok(None);
     }
     for s in &o.steps {
         if let Step::Write {
@@ -201,7 +214,7 @@ fn make(ctx: &Ctx, flags: &Flags, o: Offer) -> Result<bool, Error> {
         (None, None) => format!("{}?", o.what),
     };
     if !confirm(&question, flags.yes)? {
-        return Ok(false);
+        return Ok(None);
     }
     // what its commands may change, as it was: a failed command leaves none of the offer
     let kept = keep_files(&ctx.base, &o);
@@ -259,7 +272,16 @@ fn make(ctx: &Ctx, flags: &Flags, o: Offer) -> Result<bool, Error> {
             .unwrap_or("{done}; commit them with Forge's files");
         println!("forge: {}", render(t, &vars));
     }
-    Ok(!done.is_empty())
+    if done.is_empty() {
+        return Ok(None);
+    }
+    // the files its commands changed: those it kept a copy of that differ now
+    for (f, was) in &kept {
+        if std::fs::read(ctx.base.join(f)).ok() != *was && !written.contains(f) {
+            written.push(f.clone());
+        }
+    }
+    Ok(Some(written))
 }
 
 /// The files an offer's commands may change, with their content now (None: absent): the

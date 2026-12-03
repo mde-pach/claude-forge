@@ -24,7 +24,7 @@ You need Claude Code 2.1.295 or later and `git`. Forge needs no Python, Node or 
 ```sh
 forge apply --user          # once per machine: permissions and the sandbox in ~/.claude
 cd my-app && forge apply    # in each repository; --yes answers its questions
-git add forge.lock .claude && git commit -m "Add Forge"
+# then commit the files apply lists on its last line (forge: to commit: git add -- …)
 ```
 
 | Command | Does |

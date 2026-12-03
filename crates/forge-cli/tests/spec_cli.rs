@@ -1421,9 +1421,10 @@ fn apply_offers_testcontainers() {
             "services:\n  app:\n    build: .\n  db:\n    image: postgres:17\n  cache:\n    image: redis:7\n  proxy:\n    image: nginx:1.27\n",
         ),
     ]);
+    // `uv add` declares the dependency as uv does
     exe(
         &s.bin.join("uv"),
-        "#!/bin/sh\ncase \"$1\" in --version) echo 'uv 0.13.1' ;; add) echo \"$@\" > uv-add.txt ;; esac\n",
+        "#!/bin/sh\ncase \"$1\" in --version) echo 'uv 0.13.1' ;; add) echo \"$@\" > uv-add.txt; sed -i.bak 's/\"pytest-timeout\"]/\"pytest-timeout\", \"testcontainers[postgres,redis]\"]/' pyproject.toml; rm -f pyproject.toml.bak ;; esac\n",
     );
     let out = s.ok(&["status"]);
     assert!(
@@ -1438,6 +1439,25 @@ fn apply_offers_testcontainers() {
     assert_eq!(
         s.read("uv-add.txt").unwrap(),
         "add --dev testcontainers[postgres,redis]\n"
+    );
+    // the dependency makes the testcontainers pack active: the same apply writes its rules
+    assert!(s.read(".claude/rules/forge-testcontainers.md").is_some(), "{out}");
+    let status = s.ok(&["status"]);
+    assert!(status.contains("testcontainers (detected)"), "{status}");
+    assert!(status.contains("Drift: none"), "{status}");
+    assert!(s.ok(&["apply", "--yes"]).contains("forge: up to date"));
+    // what to commit: Forge's files, and the manifest the offer changed; not git's hook
+    let line = out
+        .lines()
+        .find(|l| l.starts_with("forge: to commit: git add -- "))
+        .unwrap_or_else(|| panic!("{out}"));
+    for f in [".claude/rules/forge-testcontainers.md", "forge.lock", "pyproject.toml", ".claude/settings.json"] {
+        assert!(line.split(' ').any(|w| w == f), "{f}: {line}");
+    }
+    assert!(!line.contains(".git/"), "{line}");
+    assert!(
+        out.contains("forge: pre-commit: .git/hooks/pre-commit runs \"claude-forge check --changed\", so commits are checked"),
+        "{out}"
     );
 }
 

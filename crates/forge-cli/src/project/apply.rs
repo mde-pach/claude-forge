@@ -153,7 +153,8 @@ pub fn apply(flags: &Flags, probe: &dyn ToolProbe) -> Result<u8, Error> {
         println!("forge: {file} (this machine's settings, not committed):");
         show_diff(Some(&s.before), s.after.as_deref(), &file);
     }
-    if offers::ask_plan(&ctx, flags)? {
+    let mut offered = offers::ask_plan(&ctx, flags)?.files;
+    if !offered.is_empty() {
         ctx = context(flags)?;
         ch = ctx.changes()?;
     }
@@ -161,6 +162,7 @@ pub fn apply(flags: &Flags, probe: &dyn ToolProbe) -> Result<u8, Error> {
         ch = ctx.changes()?;
     }
     write(&ctx, &ch)?;
+    let mut committed = to_commit(&ctx, &ch);
     let agents = install_agents()?;
     if ctx.level == Level::User {
         super::engine_setup::offer(flags)?;
@@ -169,33 +171,138 @@ pub fn apply(flags: &Flags, probe: &dyn ToolProbe) -> Result<u8, Error> {
         let said = provision(&ctx);
         mcp_ready(&ctx, &said)?;
     }
-    offers::ask(&ctx, flags)?;
+    // an accepted offer can make packs active (Testcontainers' dependency, its pack): their
+    // rules are written now, and their own offers asked, until no offer is made
+    let mut overridden = ch.overridden.clone();
+    let mut any = ch.any() || agents > 0;
+    let (mut written, mut deleted, mut settings) = (
+        ch.writes.len() + ch.blocks.len() + agents,
+        ch.deletes.len() + ch.old_deletes.len(),
+        ch.settings.len(),
+    );
+    let mut shared = shared_settings(&ch);
+    for _ in 0..3 {
+        let made = offers::ask(&ctx, flags)?;
+        offered.extend(made.files);
+        if !made.any || flags.dry_run {
+            break;
+        }
+        ctx = context(flags)?;
+        let again = ctx.changes()?;
+        if !again.any() {
+            break;
+        }
+        write(&ctx, &again)?;
+        if ctx.level == Level::Project {
+            let said = provision(&ctx);
+            mcp_ready(&ctx, &said)?;
+        }
+        any = true;
+        written += again.writes.len() + again.blocks.len();
+        deleted += again.deletes.len() + again.old_deletes.len();
+        settings += again.settings.len();
+        overridden.extend(again.overridden.iter().cloned());
+        shared.extend(shared_settings(&again));
+        committed.extend(to_commit(&ctx, &again));
+    }
     // the committed settings files as the project's formatters would write them: last, as an
     // offer may have just installed the formatter (a fresh clone's Biome)
     if ctx.level == Level::Project {
-        let shared: Vec<String> = ch
-            .settings
-            .iter()
-            .filter(|s| s.shared && s.after.is_some())
-            .map(|s| s.file.clone())
-            .collect();
+        shared.sort();
+        shared.dedup();
         format_written(&ctx, &shared);
     }
-    for o in &ch.overridden {
+    overridden.dedup();
+    for o in &overridden {
         eprintln!("forge: {o}");
     }
-    if ch.any() || agents > 0 {
-        println!(
-            "forge: applied ({} written, {} deleted, {} settings file(s) updated)",
-            ch.writes.len() + ch.blocks.len() + agents,
-            ch.deletes.len() + ch.old_deletes.len(),
-            ch.settings.len()
-        );
+    if any {
+        println!("forge: applied ({written} written, {deleted} deleted, {settings} settings file(s) updated)");
     } else {
         println!("forge: up to date");
     }
+    if ctx.level == Level::Project {
+        committed.extend(offered);
+        if let Some(line) = commit_line(&ctx.base, committed) {
+            println!("forge: to commit: {line}");
+        }
+    }
     report(&ctx, probe);
     Ok(0)
+}
+
+/// The committed settings files a change writes (not this machine's).
+fn shared_settings(ch: &Changes) -> Vec<String> {
+    ch.settings
+        .iter()
+        .filter(|s| s.shared && s.after.is_some())
+        .map(|s| s.file.clone())
+        .collect()
+}
+
+/// The project's files a change wrote or deleted that belong in a commit: Forge's files, the
+/// committed settings and the lock; not git's own hooks, not this machine's settings.
+fn to_commit(ctx: &Ctx, ch: &Changes) -> Vec<String> {
+    if ctx.level != Level::Project {
+        return Vec::new();
+    }
+    let mut out: Vec<String> = ch
+        .writes
+        .iter()
+        .map(|w| w.path.clone())
+        .chain(ch.blocks.iter().map(|b| b.path.clone()))
+        .chain(ch.deletes.iter().cloned())
+        .chain(ch.old_deletes.iter().cloned())
+        .chain(shared_settings(ch))
+        .collect();
+    if ch.lock_changed {
+        out.push(ctx.plan.lock_path.clone());
+    }
+    out
+}
+
+/// `git add -- <files>` for what apply changed that git does not ignore: the files that exist,
+/// and the deleted ones git tracks; None when there is nothing, or no git.
+fn commit_line(base: &std::path::Path, files: Vec<String>) -> Option<String> {
+    let mut files: Vec<String> = files
+        .into_iter()
+        .filter(|f| !f.starts_with(".git/") && !f.contains("/.git/"))
+        .collect();
+    files.sort();
+    files.dedup();
+    if files.is_empty() {
+        return None;
+    }
+    let git = |args: &[&str]| {
+        std::process::Command::new("git")
+            .args(args)
+            .args(&files)
+            .current_dir(base)
+            .stderr(std::process::Stdio::null())
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .map(|o| {
+                String::from_utf8_lossy(&o.stdout)
+                    .lines()
+                    .map(str::to_owned)
+                    .collect::<std::collections::BTreeSet<_>>()
+            })
+    };
+    let tracked = git(&["ls-files", "--"])?;
+    let ignored = git(&["check-ignore", "--no-index", "--"]).unwrap_or_default();
+    let keep: Vec<String> = files
+        .into_iter()
+        .filter(|f| !ignored.contains(f))
+        .filter(|f| base.join(f).exists() || tracked.contains(f))
+        .map(|f| {
+            let plain = f
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || "._/-@+,=".contains(c));
+            if plain { f } else { forge_tools::env_file::sh_quote(&f) }
+        })
+        .collect();
+    (!keep.is_empty()).then(|| format!("git add -- {}", keep.join(" ")))
 }
 
 /// Installs the tools the lock pins that this setup uses: those with executables in Forge's
@@ -522,7 +629,14 @@ fn report(ctx: &Ctx, probe: &dyn ToolProbe) {
             println!("{}", format_audits(unsatisfied));
         }
         let pre = precommit::state(ctx);
-        if pre.activate.is_some() {
+        if pre.installed
+            && let Some(f) = &pre.file
+        {
+            println!(
+                "forge: pre-commit: {f} runs \"{}\", so commits are checked",
+                forge_render::precommit::CHECK
+            );
+        } else if pre.activate.is_some() {
             println!("forge: pre-commit: {}", precommit::not_checked(ctx, &pre));
         } else if !pre.installed {
             println!(
