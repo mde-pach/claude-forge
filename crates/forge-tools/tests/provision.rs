@@ -330,7 +330,10 @@ fn uv_goes_on_path_and_installs_python_tools() {
         p.home().tools_dir().join(".uv-cache").display()
     )));
     // Forge's own Python is downloaded whatever the person's uv settings say about theirs
-    assert!(log.contains("downloads=automatic\npreference=unset\n"), "{log}");
+    assert!(
+        log.contains("downloads=automatic\npreference=unset\n"),
+        "{log}"
+    );
 
     let n = p.ensure("broken").unwrap_err();
     assert_eq!(n.kind, NoteKind::Environment);

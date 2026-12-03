@@ -1441,7 +1441,10 @@ fn apply_offers_testcontainers() {
         "add --dev testcontainers[postgres,redis]\n"
     );
     // the dependency makes the testcontainers pack active: the same apply writes its rules
-    assert!(s.read(".claude/rules/forge-testcontainers.md").is_some(), "{out}");
+    assert!(
+        s.read(".claude/rules/forge-testcontainers.md").is_some(),
+        "{out}"
+    );
     let status = s.ok(&["status"]);
     assert!(status.contains("testcontainers (detected)"), "{status}");
     assert!(status.contains("Drift: none"), "{status}");
@@ -1451,7 +1454,12 @@ fn apply_offers_testcontainers() {
         .lines()
         .find(|l| l.starts_with("forge: to commit: git add -- "))
         .unwrap_or_else(|| panic!("{out}"));
-    for f in [".claude/rules/forge-testcontainers.md", "forge.lock", "pyproject.toml", ".claude/settings.json"] {
+    for f in [
+        ".claude/rules/forge-testcontainers.md",
+        "forge.lock",
+        "pyproject.toml",
+        ".claude/settings.json",
+    ] {
         assert!(line.split(' ').any(|w| w == f), "{f}: {line}");
     }
     assert!(!line.contains(".git/"), "{line}");

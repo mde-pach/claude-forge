@@ -198,7 +198,15 @@ pub fn read_project_facts(repo: &Path, files: &[String]) -> Result<ProjectFacts,
     let mut workspaces = Vec::new();
     for p in places {
         let mine = own.remove(&p.dir).unwrap_or_default();
-        let mut w = read_dir_facts(data, repo, &repo.join(&p.dir), &p.dir, mine, false, &published)?;
+        let mut w = read_dir_facts(
+            data,
+            repo,
+            &repo.join(&p.dir),
+            &p.dir,
+            mine,
+            false,
+            &published,
+        )?;
         let lock = locked
             .entry(p.root.clone())
             .or_insert_with(|| locks::locked(&repo.join(&p.root), data));
@@ -402,7 +410,9 @@ pub fn workspace_places(data: &Data, repo: &Path, files: &[String]) -> Vec<Place
             continue;
         }
         let skipped = dir.split('/').any(|seg| {
-            data.workspaces.skip.iter().any(|s| s == seg) || seg.starts_with('.') || VENDORED.holds(seg)
+            data.workspaces.skip.iter().any(|s| s == seg)
+                || seg.starts_with('.')
+                || VENDORED.holds(seg)
         });
         if !skipped && SAFE.is_match(dir) {
             manifests.insert(dir.to_string());
@@ -434,11 +444,17 @@ pub fn workspace_places(data: &Data, repo: &Path, files: &[String]) -> Vec<Place
         match &roots[&root] {
             Some(decl) => {
                 if decl.names(&under(dir)) {
-                    out.push(Place { dir: dir.clone(), root });
+                    out.push(Place {
+                        dir: dir.clone(),
+                        root,
+                    });
                 }
             }
             None => {
-                out.push(Place { dir: dir.clone(), root: dir.clone() });
+                out.push(Place {
+                    dir: dir.clone(),
+                    root: dir.clone(),
+                });
                 roots.insert(dir.clone(), declared(data, repo, dir));
             }
         }

@@ -578,7 +578,10 @@ fn an_uninstalled_declared_dependency_is_a_note() {
 fn an_installed_dependency_s_unresolved_import_is_a_finding() {
     let d = repo(&[
         ("app.py", "x = 1\n"),
-        ("requirements.txt", "stripe==14.4.1\nbeautifulsoup4==4.12.3\n"),
+        (
+            "requirements.txt",
+            "stripe==14.4.1\nbeautifulsoup4==4.12.3\n",
+        ),
         (
             ".venv/lib/python3.12/site-packages/stripe-14.4.1.dist-info/top_level.txt",
             "stripe\n",

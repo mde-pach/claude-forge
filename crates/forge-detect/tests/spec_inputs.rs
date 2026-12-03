@@ -430,12 +430,24 @@ fn projects_below_the_root_are_found() {
         dir.path(),
         &[
             ("README.md", "polar\n"),
-            ("server/pyproject.toml", "[project]\nname = \"server\"\ndependencies = [\"fastapi\"]\n"),
+            (
+                "server/pyproject.toml",
+                "[project]\nname = \"server\"\ndependencies = [\"fastapi\"]\n",
+            ),
             ("server/uv.lock", "version = 1\n"),
-            ("clients/package.json", "{\"name\": \"clients\", \"private\": true, \"packageManager\": \"pnpm@10.12.0\"}"),
-            ("clients/pnpm-workspace.yaml", "packages:\n  - 'apps/*'\n  - 'packages/*'\n"),
+            (
+                "clients/package.json",
+                "{\"name\": \"clients\", \"private\": true, \"packageManager\": \"pnpm@10.12.0\"}",
+            ),
+            (
+                "clients/pnpm-workspace.yaml",
+                "packages:\n  - 'apps/*'\n  - 'packages/*'\n",
+            ),
             ("clients/pnpm-lock.yaml", "lockfileVersion: '9.0'\n"),
-            ("clients/apps/web/package.json", "{\"name\": \"web\", \"dependencies\": {\"next\": \"16.0.1\"}}"),
+            (
+                "clients/apps/web/package.json",
+                "{\"name\": \"web\", \"dependencies\": {\"next\": \"16.0.1\"}}",
+            ),
             ("clients/packages/ui/package.json", "{\"name\": \"ui\"}"),
             // under a root that declares a workspace and does not name it: not a package
             ("clients/examples/demo/package.json", "{\"name\": \"demo\"}"),
@@ -444,7 +456,10 @@ fn projects_below_the_root_are_found() {
     let files = files_of(dir.path());
     let data = forge_packs::ecosystem::builtin();
     let places = forge_detect::facts::workspace_places(data, dir.path(), &files);
-    let got: Vec<(&str, &str)> = places.iter().map(|p| (p.dir.as_str(), p.root.as_str())).collect();
+    let got: Vec<(&str, &str)> = places
+        .iter()
+        .map(|p| (p.dir.as_str(), p.root.as_str()))
+        .collect();
     assert_eq!(
         got,
         [

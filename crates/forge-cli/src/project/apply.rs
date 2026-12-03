@@ -217,7 +217,9 @@ pub fn apply(flags: &Flags, probe: &dyn ToolProbe) -> Result<u8, Error> {
         eprintln!("forge: {o}");
     }
     if any {
-        println!("forge: applied ({written} written, {deleted} deleted, {settings} settings file(s) updated)");
+        println!(
+            "forge: applied ({written} written, {deleted} deleted, {settings} settings file(s) updated)"
+        );
     } else {
         println!("forge: up to date");
     }
@@ -299,7 +301,11 @@ fn commit_line(base: &std::path::Path, files: Vec<String>) -> Option<String> {
             let plain = f
                 .chars()
                 .all(|c| c.is_ascii_alphanumeric() || "._/-@+,=".contains(c));
-            if plain { f } else { forge_tools::env_file::sh_quote(&f) }
+            if plain {
+                f
+            } else {
+                forge_tools::env_file::sh_quote(&f)
+            }
         })
         .collect();
     (!keep.is_empty()).then(|| format!("git add -- {}", keep.join(" ")))

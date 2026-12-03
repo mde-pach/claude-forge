@@ -89,7 +89,10 @@ fn key<'v>(v: &'v Value, path: &str) -> &'v str {
 
 fn manifest(pkg: &Path, layout: &PackageLayout) -> Option<(PathBuf, Value)> {
     let text = crate::text::read_text(&pkg.join(&layout.manifest))?;
-    Some((pkg.to_path_buf(), serde_json::from_str(&text).unwrap_or(Value::Null)))
+    Some((
+        pkg.to_path_buf(),
+        serde_json::from_str(&text).unwrap_or(Value::Null),
+    ))
 }
 
 /// The folder of `modules` (or of one of its `@scope` folders) whose manifest names `name`.
@@ -292,22 +295,43 @@ mod tests {
         put(&app, "react", "react", "19.0.0");
         let p = find_package(&app, "typescript", &layout()).unwrap();
         assert_eq!((p.version.as_str(), p.major), ("7.0.2", 7));
-        assert!(p.dir.ends_with("node_modules/@typescript/native"), "{:?}", p.dir);
+        assert!(
+            p.dir.ends_with("node_modules/@typescript/native"),
+            "{:?}",
+            p.dir
+        );
 
         // the folder itself when its manifest names it
         put(&app, "typescript", "typescript", "5.9.3");
-        assert_eq!(find_package(&app, "typescript", &layout()).unwrap().version, "5.9.3");
+        assert_eq!(
+            find_package(&app, "typescript", &layout()).unwrap().version,
+            "5.9.3"
+        );
 
         // an aliased folder and no package of the name: the folder as it is
         put(&app, "typescript", "@typescript/typescript6", "6.0.2");
         std::fs::remove_dir_all(app.join("node_modules/@typescript")).unwrap();
-        assert_eq!(find_package(&app, "typescript", &layout()).unwrap().version, "6.0.2");
+        assert_eq!(
+            find_package(&app, "typescript", &layout()).unwrap().version,
+            "6.0.2"
+        );
 
         // from the root up, as Node resolves it; a layout that reads no name takes the folder
         put(t.path(), "typescript", "typescript", "5.8.0");
         std::fs::remove_dir_all(app.join("node_modules")).unwrap();
-        assert_eq!(find_package(&app, "typescript", &layout()).unwrap().version, "5.8.0");
-        let unnamed = PackageLayout { name: String::new(), ..layout() };
-        assert_eq!(find_package(t.path(), "typescript", &unnamed).unwrap().major, 5);
+        assert_eq!(
+            find_package(&app, "typescript", &layout()).unwrap().version,
+            "5.8.0"
+        );
+        let unnamed = PackageLayout {
+            name: String::new(),
+            ..layout()
+        };
+        assert_eq!(
+            find_package(t.path(), "typescript", &unnamed)
+                .unwrap()
+                .major,
+            5
+        );
     }
 }
