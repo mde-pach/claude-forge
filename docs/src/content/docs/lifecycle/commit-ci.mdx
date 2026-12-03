@@ -19,7 +19,7 @@ The check reads what the commit holds: each staged file as you staged it. Edits 
 
 ## CI
 
-On a pull request, run `claude-forge check --since origin/<default branch>`: it checks what the branch changed since its merge base, with the same added-lines rule as Stop. The checkout needs the base branch's history (`fetch-depth: 0`). On the default branch, `claude-forge check --all` checks the whole project.
+On a pull request, run `claude-forge check --since origin/<default branch>`: it checks what the branch changed since its merge base, as Stop does: a file the branch touched must pass as a whole. The checkout needs the base branch's history (`fetch-depth: 0`). On the default branch, `claude-forge check --all` checks the whole project (see [Audit the whole project](#audit-the-whole-project)).
 
 ```yaml
 - uses: actions/checkout@<sha>
@@ -33,3 +33,23 @@ On a pull request, run `claude-forge check --since origin/<default branch>`: it 
 ```
 
 The installed launcher runs the version `forge.lock` records.
+
+## Audit the whole project
+
+`claude-forge check --all` (the default of `claude-forge check`) runs every active rule on every file of the project, to see where it stands and what to improve first. It needs no `forge apply`: it picks the rules as apply would. Unlike a commit, it reports everything: every step runs even after one fails, no check's list is cut short, and advice (known vulnerabilities in the locks, the matches of the rules that ask for no more of something) is listed too, without failing.
+
+Install the project's dependencies first (`uv sync`, `pnpm install`…): a check whose tool is missing is skipped, and the report lists it under **Not covered**. The report starts with a count per rule, then each rule's findings, a message they share said once with its places:
+
+```
+Audit: 8 errors, 8 advice, from 7 rules, in 4 files.
+
+Not applicable without a change (they hold what a change does): python/config-ratchet, python/pytest/no-fewer-asserts
+
+By rule:
+  python/lint                2 errors in 1 file
+  python/no-dead-code        2 errors in 2 files
+  supply-chain/vuln-audit    8 advice in 1 file
+...
+```
+
+The rules that judge a change against what was there before (the config ratchets, "no fewer asserts") have nothing to say on the whole project: the report names them instead of counting them as passed. The project's checks get 30 minutes in all. It exits 1 when there is an error, 0 otherwise.

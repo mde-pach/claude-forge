@@ -34,6 +34,161 @@ pub fn person_text(o: &Outcome) -> String {
     out
 }
 
+/// The whole project's audit (`forge check --all`) for a person: what was not covered first
+/// (rules skipped or not enforced, rules that only judge a change), then a count per rule, then
+/// every finding grouped by rule, errors before advice, then the other notes.
+pub fn audit_text(o: &Outcome) -> String {
+    use forge_core::NoteKind;
+    use std::collections::{BTreeMap, BTreeSet};
+    let mut out = String::new();
+    let findings = &o.report.findings;
+    let errors = findings
+        .iter()
+        .filter(|f| f.severity == Severity::Error)
+        .count();
+    let advice = findings.len() - errors;
+    // per rule: errors, advice, files; errors' rules first, each in the order met
+    let mut order: Vec<&str> = Vec::new();
+    let mut by_rule: BTreeMap<&str, (usize, usize, BTreeSet<&str>)> = BTreeMap::new();
+    for sev in [Severity::Error, Severity::Advice] {
+        for f in findings.iter().filter(|f| f.severity == sev) {
+            let e = by_rule.entry(f.rule.as_str()).or_insert_with(|| {
+                order.push(f.rule.as_str());
+                (0, 0, BTreeSet::new())
+            });
+            if sev == Severity::Error {
+                e.0 += 1;
+            } else {
+                e.1 += 1;
+            }
+            if let Some(p) = &f.path {
+                e.2.insert(p.as_str());
+            }
+        }
+    }
+    let files: BTreeSet<&str> = findings.iter().filter_map(|f| f.path.as_deref()).collect();
+    out.push_str(&format!(
+        "Audit: {errors} {}, {advice} advice, from {} {}, in {} {}.\n",
+        plural(errors, "error", "errors"),
+        order.len(),
+        plural(order.len(), "rule", "rules"),
+        files.len(),
+        plural(files.len(), "file", "files"),
+    ));
+    let uncovered = |k: NoteKind| {
+        matches!(
+            k,
+            NoteKind::MissingTool | NoteKind::NotEnforced | NoteKind::ForgeFailure
+        )
+    };
+    let section = |out: &mut String, title: &str, notes: &[&forge_core::Note]| {
+        if notes.is_empty() {
+            return;
+        }
+        out.push_str(&format!("\n{title}\n"));
+        for n in notes {
+            out.push_str(&format!("  {n}\n"));
+        }
+    };
+    let notes = &o.report.notes;
+    let not_covered: Vec<&forge_core::Note> = notes.iter().filter(|n| uncovered(n.kind)).collect();
+    section(
+        &mut out,
+        "Not covered (install what is missing, then run it again):",
+        &not_covered,
+    );
+    let na: Vec<&str> = notes
+        .iter()
+        .filter(|n| n.kind == NoteKind::NotApplicable)
+        .filter_map(|n| n.rule.as_deref())
+        .collect();
+    if !na.is_empty() {
+        out.push_str(&format!(
+            "\nNot applicable without a change (they hold what a change does): {}\n",
+            na.join(", ")
+        ));
+    }
+    if !order.is_empty() {
+        out.push_str("\nBy rule:\n");
+        let width = order.iter().map(|r| r.len()).max().unwrap_or(0);
+        for r in &order {
+            let (e, a, fs) = &by_rule[r];
+            let mut what = Vec::new();
+            if *e > 0 {
+                what.push(format!("{e} {}", plural(*e, "error", "errors")));
+            }
+            if *a > 0 {
+                what.push(format!("{a} advice"));
+            }
+            let n = fs.len();
+            let inf = if n > 0 {
+                format!(" in {n} {}", plural(n, "file", "files"))
+            } else {
+                String::new()
+            };
+            out.push_str(&format!("  {r:<width$}  {}{inf}\n", what.join(", ")));
+        }
+        for r in &order {
+            let (e, a, _) = &by_rule[r];
+            out.push_str(&format!("\n{r} ({})\n", e + a));
+            for sev in [Severity::Error, Severity::Advice] {
+                // a message several findings share is said once, then where each is
+                let mut groups: Vec<(&str, Vec<&forge_core::Finding>)> = Vec::new();
+                for f in findings
+                    .iter()
+                    .filter(|f| f.rule == *r && f.severity == sev)
+                {
+                    match groups.iter_mut().find(|(m, _)| *m == f.message) {
+                        Some((_, fs)) => fs.push(f),
+                        None => groups.push((f.message.as_str(), vec![f])),
+                    }
+                }
+                for (message, fs) in groups {
+                    if let [f] = fs.as_slice() {
+                        for (i, l) in f.agent_text().lines().enumerate() {
+                            out.push_str(if i == 0 { "  " } else { "    " });
+                            out.push_str(l);
+                            out.push('\n');
+                        }
+                        continue;
+                    }
+                    let advice = if sev == Severity::Advice {
+                        "Advice: "
+                    } else {
+                        ""
+                    };
+                    for (i, l) in message.lines().enumerate() {
+                        out.push_str(if i == 0 { "  " } else { "    " });
+                        if i == 0 {
+                            out.push_str(advice);
+                        }
+                        out.push_str(l);
+                        out.push('\n');
+                    }
+                    for f in fs {
+                        let at = match (&f.path, f.line) {
+                            (Some(p), Some(l)) => format!("{p}:{l}"),
+                            (Some(p), None) => p.clone(),
+                            _ => continue,
+                        };
+                        out.push_str(&format!("    - {at}\n"));
+                    }
+                }
+            }
+        }
+    }
+    let rest: Vec<&forge_core::Note> = notes
+        .iter()
+        .filter(|n| !uncovered(n.kind) && n.kind != NoteKind::NotApplicable)
+        .collect();
+    section(&mut out, "Notes:", &rest);
+    out
+}
+
+fn plural<'a>(n: usize, one: &'a str, many: &'a str) -> &'a str {
+    if n == 1 { one } else { many }
+}
+
 /// The run as JSON: status, exit code, findings (with their agent text), notes.
 pub fn json(o: &Outcome) -> serde_json::Value {
     json!({

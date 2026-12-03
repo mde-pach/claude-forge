@@ -2724,7 +2724,7 @@
         },
         "all": {
           "type": "boolean",
-          "description": "With `--all` every finding counts (default); false: it does not run with `--all`, having\nno change to attribute to."
+          "description": "With `--all` every finding counts (default); false: having no change to attribute to,\nits findings there are advice (the audit, §10.10)."
         },
         "swap": {
           "type": "object",

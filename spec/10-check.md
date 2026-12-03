@@ -12,7 +12,7 @@ forge check [--changed | --since <ref> | --all] [--json]
 |---|---|---|---|
 | `--changed` | the commit-time check (§7), a person | what the commit holds: the paths the index changes against HEAD (`git diff --cached`; every staged path before the first commit), read as staged | `HEAD` |
 | `--since <ref>` | CI on a pull request | `git diff --name-only <base>`, plus untracked files | `git merge-base <ref> HEAD` |
-| `--all` (the default) | CI on the default branch | every project file: tracked, and untracked but not ignored | `HEAD`, for the counts |
+| `--all` (the default) | the whole project's audit (§10.10); CI on the default branch | every project file: tracked, and untracked but not ignored | `HEAD`, for the counts |
 | `--turn <dir>` | the Stop hook (§8), through the library | the files whose content differs from the turn snapshot `<dir>` | the tree at the start of the turn |
 
 - The modes exclude each other.
@@ -21,7 +21,7 @@ forge check [--changed | --since <ref> | --all] [--json]
 - Never part of a change or of `--all`: `.forge/`, `.claude/worktrees/`, any path inside a `.git` directory, and the files of the role `installed-dependencies` (§15.4: by default inside a `node_modules` or `.venv` directory; a top-level path naming one of its directories too).
 - `--since` a ref that has no merge base with `HEAD` fails with `forge check: no merge base for <ref> and HEAD (fetch it: git fetch origin <branch>, or check out with fetch-depth: 0)`.
 - `forge check` may install a missing pinned tool (§17) unless `FORGE_NO_DOWNLOAD` is set, and starts the types engine when a rule needs it (§15).
-- Its project checks share a budget of 5 minutes (§10.4).
+- Its project checks share a budget of 5 minutes (§10.4); 30 minutes with `--all`.
 
 **Exit status.**
 
@@ -29,7 +29,7 @@ forge check [--changed | --since <ref> | --all] [--json]
 |---|---|
 | 0 | pass |
 | 1 | a finding fails |
-| 4 | advice was the only thing reported (§10.7); with `--changed` (the commit-time check) such a run exits 0: advice is shown and never refuses a commit (`--json`'s `status` stays `advice-only`, its `exit` 0) |
+| 4 | advice was the only thing reported (§10.7); with `--changed` (the commit-time check) and `--all` (the audit) such a run exits 0: advice is shown and never refuses a commit or fails the audit (`--json`'s `status` stays `advice-only`, its `exit` 0) |
 | 2 | the check could not run: not a repository, no merge base, the packs did not load |
 
 **Output.** Without `--json`, `forge check` prints each finding with its rule id (`<rule-id> <path>:<line> <message>`), errors first, then advice, then `Notes:` and one note per line (`<rule-id>: <text>`). With `--json` it prints one object: `status` (`pass`, `fail`, `unverified`, `advice-only`), `exit`, `findings` (`rule`, `severity`, `path`, `line`, `message`, `agent_text`), `notes` (`kind`, `rule`, `text`), `unverified`, `timings_ms` (`forge`, `tools`).
@@ -46,7 +46,7 @@ The change is computed once per run: the changed paths, which exist now, which w
 
 ### 10.3 Steps
 
-At Stop and with `forge check`, the steps run in order, and the run stops after the first step that fails:
+At Stop and with `forge check`, the steps run in order, and the run stops after the first step that fails (with `--all` every step runs, §10.10):
 
 1. **Tests and counts.** A deleted test file fails (`<path> This test file was deleted: restore it (removing tests is the user's decision: ask them).`, rule `forge/deleted-test`). Test files are the files of the role `test-files` (§15.4: `test_*.py`, `*/test_*.py`, `*_test.py`, `conftest.py`, `*/conftest.py`, `tests/*`, `*.test.*`, `*.spec.*`, `*/__tests__/*`, `e2e/*`), where `*` also matches `/`. Then every `no-increase` and `no-decrease` rule (ast-grep and grep) compares its total over the changed files, deleted ones included (counted at the base), with the base's: moving a match to another file is no change, deleting the file that held it is. A failure reads `<path> <description> (<before> -> <after>)` when one file's count moved, else `<description> (<before> -> <after>) in <paths>`.
 2. **Forbid rules.** ast-grep and grep `forbid` rules on every line of the changed files (of every file with `--all`): `<path>:<line> <description>`. `ast-grep-ignore` comments apply. A rule with `where` keeps only the matches the types engine confirms (§15); without the engine it is a note (`not enforced: its matches need the types engine, which is not available`). A rule that does not compile is a note.
@@ -68,14 +68,14 @@ Advice never stops the steps after it.
 
 - **Exit 0** passes.
 - **Its own `timeout`.** A check past it is stopped with its process group and fails: `timed out after <n>s and was stopped (a hung test, or a service that never answers?); its output until then:` and an excerpt.
-- **The run's budget.** The project checks of one run share a budget: 5 minutes at Stop and for `forge check`, 45 seconds after an edit. A check the budget stops passes with the note `not checked: the run's time budget ran out after <n>s, before this check finished`. Forge's own time is not counted.
+- **The run's budget.** The project checks of one run share a budget: 5 minutes at Stop and for `forge check` (30 minutes with `--all`), 45 seconds after an edit. A check the budget stops passes with the note `not checked: the run's time budget ran out after <n>s, before this check finished`. Forge's own time is not counted.
 - **A check that cannot start** passes with the note `not checked: the check could not start (<why>)`.
 - **Attribution.** Outside `--all`, a finding counts when it is in a file the change touched, whether the change brought it or the file already had it, or when the change caused it in another file. The diagnostics of a failing `lint` or `typecheck` run (or a whole-project `format` run) are attributed by the file they name. Locations are read from the tools' plain output: `path:line[:col]` and `--> path:line:col` (the engine's), and every form the adapters' `diagnostics` declare (§16.5): tsc's `path(line,col)`, ESLint's stylish blocks (an absolute path alone on a line, then `line:col  error|warning  …` lines), ruff's `Would reformat: path`, Biome's `path format`, Prettier's `[warn] path` and `[error] path: …`. Absolute paths under the repository are made relative.
   - A diagnostic in a changed file counts, at any line.
   - Only warnings and no error → it passes with the note `ok: only warnings`. With `fail_on_warnings`, warnings count as errors.
   - **Only other files are named.** The run's findings are all in files the change did not touch: it runs again on the base tree (§10.1 step 4) at Stop and with `forge check`, and only the output lines the base did not print count, as what the change caused there (lines compared with their digits left out, so a count or a line the edit shifted is not new). Nothing new: it passes with the note `ok for this change: what it reports was already there at <base>`. The base run passing: everything counts. No base tree: the note `could not be compared with <base>: <why>; all of it counts`, and everything counts. After an edit there is no base run: the note `failed naming no added line; the Stop check compares it with the base`. The base run's `FORGE_ROOT` is the base tree. Tests: `crates/forge-check/tests/spec_check.rs::findings_in_other_files_count_when_the_change_caused_them`, `::a_whole_file_finding_of_a_changed_file_counts`, `::counts_are_totals_deleted_files_included`.
   - Only Forge's own files are named → it passes with a note.
-  - Otherwise the diagnostics that count are the findings, less those forge.yaml accepts, at most 15, the last one ending `... and <n> more` (at its file: never a finding about no file, so an accept of a file covers all its findings). A line of the output that names no location once a finding has named one (a tool's summary, the `Restore it, or ask the user to accept this change.` said after a ratchet's findings) ends the finding before it; only before any is it a finding of its own (`diagnostics::findings_of`). Tests: `crates/forge-check/src/diagnostics.rs::a_trailer_belongs_to_the_last_finding`, `crates/forge-check/tests/spec_check.rs::failure_text_and_caps`.
+  - Otherwise the diagnostics that count are the findings, less those forge.yaml accepts, at most 15 (all of them with `--all`), the last one ending `... and <n> more` (at its file: never a finding about no file, so an accept of a file covers all its findings). A line of the output that names no location once a finding has named one (a tool's summary, the `Restore it, or ask the user to accept this change.` said after a ratchet's findings) ends the finding before it; only before any is it a finding of its own (`diagnostics::findings_of`). Tests: `crates/forge-check/src/diagnostics.rs::a_trailer_belongs_to_the_last_finding`, `crates/forge-check/tests/spec_check.rs::failure_text_and_caps`.
   - `--all` fails on any error.
   - A builtin that created `FORGE_ATTRIBUTED` (§6.4) compared with the base itself: its findings count as they are, wherever they are, at most 15. So does a whole-project tool's reader (§16.5 `attribute`: knip, dependency-cruiser, jscpd, osv-scanner, trivy), which keeps a finding in or about a touched file and, from a run on the base copy, what the change caused elsewhere. So do `forge_keys` (§6.2 `keys`) and `forge_files` for pairs and immutable files (§6.2); `forge_files`' forbidden files are attributed by the file they name.
 - **Dependencies not installed.** A `typecheck` run's unresolved import (a line an adapter's `diagnostics.unresolved` matches, §16.5: ty's ``[unresolved-import] Cannot resolve imported module `<m>` ``, of the `pypi` ecosystem, `.`-relative modules never a dependency's) for a module that a dependency the project declares of that ecosystem provides (its dependency sources at the root and in the directories their globs name: `pyproject.toml`, Poetry's tables, `requirements*.txt` and `requirements/*.txt`, `Pipfile`) is the environment's state, not the change's: it is dropped from the output, and the note `dependencies are not installed in the environment Forge type-checks with: <dist> (<module>), …; their imports are not checked until they are` tells the person. The project's declarations are read only when a line names an unresolved import. A distribution's modules are its ecosystem's code (`code.modules`, §5.3: python's `python-modules`): from its installed metadata in the project's environments (the ecosystem's `environment`: `$VIRTUAL_ENV` and `.venv`, their `runtime.packages`; `top_level.txt`, else `RECORD`), else from its name (lower case, `-` and `.` as `_`, and a table of the common names that differ: `beautifulsoup4` → `bs4`, `pyyaml` → `yaml`, `pillow` → `PIL`, `scikit-learn` → `sklearn`, `python-dateutil` → `dateutil`, `opencv-python` → `cv2`, …). A run with no error left passes. An import of a package the project does not declare stays a finding.
@@ -131,7 +131,7 @@ Advice is a finding that never fails a run alone (exit 4 when it is all there is
 - `forge_once <command>`: each line the command prints is a finding. Under `--turn` it is advice, given once per finding and turn (the turn snapshot's `reported` file); elsewhere any output fails the check;
 - `forge_advise <command>`: `forge_once` under `--turn` only; the commit-time check and CI never run it;
 - a builtin whose findings are all advice (`forge_condor` gives its advice under `--turn` only, once per finding and turn, like `forge_once`);
-- a reader's advice (§16.5: a severity it reads as advice, `no_base: advice`): under `--turn` once per finding and turn; at commit (`--changed`) every time, to the person, without refusing the commit; in CI (`--since`, `--all`) not reported. Test: `crates/forge-check/tests/spec_readers.rs::a_file_without_a_base_gives_advice`.
+- a reader's advice (§16.5: a severity it reads as advice, `no_base: advice`): under `--turn` once per finding and turn; at commit (`--changed`) and in the audit (`--all`) every time, to the person, without failing; on a pull request (`--since`) not reported. Test: `crates/forge-check/tests/spec_readers.rs::a_file_without_a_base_gives_advice`.
 
 The agent reads advice as `<path>:<line> Advice: <message>`.
 
@@ -151,9 +151,22 @@ A check whose tool is missing is skipped silently. Typechecks run in the separat
 Every output of a run is one of two types:
 
 - A **finding** is for the agent: a problem in its change that it can fix. Its text is `<path>:<line> <message>` (`<path> <message>` without a line; the message alone without a path), with `Advice: ` before an advice message. It never holds the rule id. Hook output and Stop reasons are made of findings only (§8).
-- A **note** is for the person: a missing tool, what an installed release cannot do, a failure of Forge itself, the environment. Kinds: `missing-tool`, `not-enforced`, `forge-failure`, `environment`, `setup`. Notes go to `forge check`'s output, and from the hooks to the state directory, which `forge status` prints (§3). They never reach the agent.
+- A **note** is for the person: a missing tool, what an installed release cannot do, a failure of Forge itself, the environment. Kinds: `missing-tool`, `not-enforced`, `forge-failure`, `environment`, `not-applicable` (§10.10), `setup`. Notes go to `forge check`'s output, and from the hooks to the state directory, which `forge status` prints (§3). They never reach the agent.
 
 A failure of Forge itself (a rule that does not compile, a builtin that broke, a budget that ran out, a types engine that did not start) is a note and never fails a check.
+
+### 10.10 The whole project's audit (`--all`)
+
+`forge check --all` checks every project file with every active rule (no `forge apply` needed: it selects the rules as apply would), to see where a project stands and what to improve first. It reports all there is, not the first failure:
+
+- **Every step runs** (§10.3), whatever failed before it.
+- **Nothing is capped**: every finding of every check is listed (§10.4's 15 is for a change).
+- **Advice is reported**: a reader's advice (§10.7), the advise-mode rules' matches, and each match of a `no-increase` rule (what a change may not add to: what there is to reduce). A reader that has nothing to attribute to without a change (`attribute.all: false`, §16.5: osv-scanner's advisories, trivy's) runs, its findings as advice. Advice alone exits 0.
+- **The project's checks share 30 minutes** (a full test suite, a whole type check); a check's own `timeout` still applies.
+- **What it cannot say is named.** A rule whose every check holds what a change does is the note `not applicable to the whole project: it holds what a change does, against what was there before` (kind `not-applicable`): a `keys` target whose assertions all compare with a base (the config ratchets) or that is `advise`, a `no-decrease` count, a pair or immutable file target, a check that only runs `forge_advise`.
+- A binary file (one holding a NUL byte) is never read by a grep rule, here or in a change.
+
+Without `--json` the person reads: `Audit: <n> errors, <n> advice, from <n> rules, in <n> files.`; then `Not covered (install what is missing, then run it again):` with the `missing-tool`, `not-enforced` and `forge-failure` notes (a check skipped is not a pass: the project's dependencies installed, the project's own tools run); then `Not applicable without a change (they hold what a change does): <rules>`; then `By rule:`, each rule's count of errors and advice and of the files they are in, errors' rules first; then each rule's findings (`<rule> (<n>)`), a message several share said once with its places below (`- <path>:<line>`); then the other notes. `--json` is the usual object. Test: `crates/forge-cli/tests/check.rs::the_audit_reports_everything`.
 
 ### Tests
 

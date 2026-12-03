@@ -138,15 +138,21 @@ pub fn report(env: &ReadEnv<'_>, reader: &Reader, read: Read) -> Report {
             notes: read.notes,
         };
     }
-    // a commit shows a reader's advice to the person, without refusing the commit (§10.7)
-    if errors.is_empty() && env.check.mode == crate::builtins::RunMode::Changed {
+    // a commit and the whole project's audit show a reader's advice to the person, without
+    // failing (§10.7)
+    let audit = env.check.mode == crate::builtins::RunMode::All
+        && env.ctx.scope == forge_core::builtin::Scope::All;
+    if audit || errors.is_empty() && env.check.mode == crate::builtins::RunMode::Changed {
+        if audit && read.attributed && !errors.is_empty() {
+            env.check.mark_attributed();
+        }
         return Report {
-            findings: advice
+            findings: errors
                 .into_iter()
-                .map(|mut f| {
+                .chain(advice.into_iter().map(|mut f| {
                     f.severity = forge_core::Severity::Advice;
                     f
-                })
+                }))
                 .collect(),
             notes: read.notes,
         };
@@ -199,7 +205,12 @@ pub fn read(tool: &str, op: &str, call: &Call, env: &ReadEnv<'_>) -> Read {
     let given: Vec<String> = given.into_iter().filter(|f| !f.is_empty()).collect();
     let attribute = reader.attribute.as_ref();
     let uses_base = words.iter().any(|w| placeholders(w).contains("base"));
-    if (uses_base || attribute.is_some_and(|a| !a.all)) && all(env) {
+    // the whole project (`--all`, an audit): a reader with nothing to attribute to (`all: false`:
+    // osv-scanner's advisories) still runs, its findings as advice; without a base otherwise
+    // (a first commit) it does not
+    let whole = env.ctx.scope == forge_core::builtin::Scope::All;
+    let unattributed = attribute.is_some_and(|a| !a.all);
+    if uses_base && all(env) || unattributed && all(env) && !whole {
         return out;
     }
     if !reader.requires.is_empty() && !reader.requires.iter().any(|t| holds(&root, t)) {
@@ -300,10 +311,15 @@ pub fn read(tool: &str, op: &str, call: &Call, env: &ReadEnv<'_>) -> Read {
                 break;
             }
         };
-        let hits = match attribute {
+        let mut hits = match attribute {
             Some(a) if !all(env) => run.attribute(a, u, now),
             _ => now,
         };
+        if unattributed && whole {
+            for h in &mut hits {
+                h.advice = true;
+            }
+        }
         run.read.hits.extend(hits);
     }
     let mut read = std::mem::take(&mut run.read);

@@ -104,6 +104,9 @@ pub enum NoteKind {
     Environment,
     /// Forge's own files or versions (integrity, version pins).
     Setup,
+    /// A rule that holds what a change does (a ratchet, a pair of files) has nothing to say on
+    /// the whole project (`forge check --all`).
+    NotApplicable,
 }
 
 /// Information for the person. Never shown to the agent.

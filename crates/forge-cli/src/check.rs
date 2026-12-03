@@ -349,6 +349,7 @@ pub fn run(args: CheckArgs) -> ExitCode {
     } else {
         Mode::All
     };
+    let mode_all = mode == Mode::All;
     let result = repo_root().and_then(|root| {
         let mut checker = checker_for(&root, args.rules.as_deref())?;
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
@@ -361,6 +362,8 @@ pub fn run(args: CheckArgs) -> ExitCode {
                 crate::staged::hide(&root)?,
                 Options::commit(exe),
             )
+        } else if mode == Mode::All {
+            (None, None, Options::audit(exe))
         } else {
             (None, None, Options::stop(exe))
         };
@@ -399,7 +402,12 @@ pub fn run(args: CheckArgs) -> ExitCode {
                     let _ = writeln!(out, "{text}");
                 }
             } else {
-                let _ = write!(out, "{}", forge_check::output::person_text(&o));
+                let text = if mode_all {
+                    forge_check::output::audit_text(&o)
+                } else {
+                    forge_check::output::person_text(&o)
+                };
+                let _ = write!(out, "{text}");
                 // a commit refused: how the person accepts what they mean to keep
                 if args.changed && o.status == forge_check::checker::Status::Fail {
                     let config = repo_root()

@@ -539,7 +539,7 @@ fn top_level_paths_and_files_it_cannot_read() {
 }
 
 /// A comparison with the base by key alone, in the touched files too (`touched: false`): a lock
-/// file's advisory the base copy had is not new; not with `--all`.
+/// file's advisory the base copy had is not new; with `--all` (the audit) each is advice.
 #[test]
 fn new_since_the_base_in_the_touched_file() {
     let r = Repo::new(
@@ -556,7 +556,14 @@ fn new_since_the_base_in_the_touched_file() {
         texts(&rep),
         ["a.lock:0 advisory GHSA-2", "b.lock:0 advisory GHSA-3"]
     );
-    assert!(r.run(None, &[]).findings.is_empty());
+    let all = r.run(None, &[]);
+    assert_eq!(all.findings.len(), 3, "{all:?}");
+    assert!(
+        all.findings
+            .iter()
+            .all(|f| f.severity == forge_core::Severity::Advice),
+        "{all:?}"
+    );
 }
 
 /// `no_base: advice`: a file the base did not have has nothing to compare with, so its findings

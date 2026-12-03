@@ -2,10 +2,12 @@
 //!
 //! At Stop and for `forge check`, in order, stopping after the first failing step:
 //! 1. tests and counts: deleted test files; `no-increase` / `no-decrease` counts against the base;
-//! 2. forbid rules (ast-grep, grep) on the added lines (every line with `--all`);
+//! 2. forbid rules (ast-grep, grep) on every line of the changed files (of every file with
+//!    `--all`);
 //! 3. the `check` stages: format, lint, codegen, typecheck, migration, test.
 //!
-//! Advice never stops the steps after it. After an edit: the edited files are formatted
+//! With `--all` (the whole project's audit) every step runs and nothing is capped. Advice never
+//! stops the steps after it. After an edit: the edited files are formatted
 //! (silently), the lint checks' safe fixes applied, the files linted, and the forbid and advise
 //! rules run on their added lines.
 
@@ -145,6 +147,9 @@ pub struct Options {
     /// `Mode::Changed` is what the commit holds: the staged paths, not every uncommitted one
     /// (the commit check, whose caller has put the working tree as the index has it).
     pub staged: bool,
+    /// The whole project's audit (`forge check --all`): every step runs whatever failed before
+    /// it, no check's findings are capped, and advice is reported.
+    pub audit: bool,
 }
 
 impl Options {
@@ -155,7 +160,24 @@ impl Options {
             exe,
             budget: Duration::from_secs(300),
             staged: false,
+            audit: false,
         }
+    }
+
+    /// `forge check --all`, the whole project's audit: as [`Options::stop`], every step run,
+    /// nothing capped, and 30 minutes for the project's checks (a full test suite, a whole
+    /// type check).
+    pub fn audit(exe: PathBuf) -> Options {
+        Options {
+            budget: Duration::from_secs(1800),
+            audit: true,
+            ..Options::stop(exe)
+        }
+    }
+
+    /// How many of a check's findings are listed: `n`, or all of them in an audit.
+    fn cap(&self, n: usize) -> usize {
+        if self.audit { usize::MAX } else { n }
     }
 
     /// The commit check (`forge check --changed`): as [`Options::stop`], on the staged paths.
@@ -173,6 +195,7 @@ impl Options {
             exe,
             budget: Duration::from_secs(45),
             staged: false,
+            audit: false,
         }
     }
 }
@@ -588,11 +611,12 @@ impl Checker {
             status
         };
         dedupe_notes(&mut report.notes);
-        let exit = if status == Status::AdviceOnly && run.change.mode == Mode::Changed {
-            0
-        } else {
-            status.exit_code()
-        };
+        let exit =
+            if status == Status::AdviceOnly && (run.change.mode == Mode::Changed || opts.audit) {
+                0
+            } else {
+                status.exit_code()
+            };
         Outcome {
             report,
             status,
@@ -607,18 +631,25 @@ impl Checker {
     fn stop_steps(&self, run: &mut Run<'_>) -> Status {
         self.format_added_lines(run);
         self.write_change_files(run);
+        // an audit runs every step: it reports all there is, not the first failure
+        let every = run.opts.audit;
         let mut failed = false;
         failed |= self.step_counts(run);
-        if !failed {
+        if !failed || every {
             failed |= self.step_forbid(run, false);
         }
-        if !failed {
+        if !failed || every {
             for stage in Stage::ALL {
                 if self.run_stage(run, *stage) {
                     failed = true;
-                    break;
+                    if !every {
+                        break;
+                    }
                 }
             }
+        }
+        if every {
+            self.not_applicable(run);
         }
         if failed {
             Status::Fail
@@ -626,6 +657,38 @@ impl Checker {
             Status::AdviceOnly
         } else {
             Status::Pass
+        }
+    }
+
+    /// An audit's note for each rule that only holds what a change does: every check it has
+    /// compares with a base (a ratchet, a `no-decrease` count, a pair or an immutable file) or
+    /// gives advice in the agent's turn only, so the whole project tells it nothing.
+    fn not_applicable(&self, run: &mut Run<'_>) {
+        for a in &self.rules {
+            let mut checks = 0;
+            let mut relative = 0;
+            for t in &a.rule.enforce {
+                let r = match t {
+                    Target::AstGrep(x) => Some(x.mode == RuleMode::NoDecrease),
+                    Target::Grep(x) => Some(x.mode == RuleMode::NoDecrease),
+                    Target::Keys(k) => Some(k.advise || k.assert.iter().all(|x| x.op.compares())),
+                    Target::Check(c) => Some(c.commands().all(|cmd| cmd.contains("forge_advise"))),
+                    Target::Pair(_) | Target::Immutable(_) => Some(true),
+                    Target::Forbidden(_) | Target::Related(_) => Some(false),
+                    _ => None,
+                };
+                if let Some(r) = r {
+                    checks += 1;
+                    relative += usize::from(r);
+                }
+            }
+            if checks > 0 && relative == checks {
+                run.report.notes.push(note(
+                    NoteKind::NotApplicable,
+                    &a.rule.id,
+                    "not applicable to the whole project: it holds what a change does, against what was there before",
+                ));
+            }
         }
     }
 
@@ -786,7 +849,7 @@ impl Checker {
                 Attribution::None => run
                     .report
                     .findings
-                    .extend(self.failure_findings(&id, stage, &out, 15)),
+                    .extend(self.failure_findings(&id, stage, &out, 15, 15)),
             }
         }
         // forbid and advise rules on the edited files
@@ -883,6 +946,10 @@ impl Checker {
                     let Ok(text) = std::fs::read(dir.join(f)) else {
                         continue;
                     };
+                    // a binary file (an image, an executable) holds no line a rule reads
+                    if text.contains(&0) {
+                        continue;
+                    }
                     let n = g.count(&String::from_utf8_lossy(&text));
                     out.insert((g.rule.id.clone(), f.clone()), n);
                 }
@@ -940,15 +1007,22 @@ impl Checker {
 
     // ---------------------------------------------------------------- step 2: forbid
 
-    /// Forbid rules (and, after an edit, advise rules) on the changed files.
+    /// Forbid rules (and, after an edit, advise rules) on the changed files. An audit also lists
+    /// the advise rules' matches and each match of a `no-increase` rule, as advice: what there
+    /// is to improve.
     fn step_forbid(&self, run: &mut Run<'_>, edit: bool) -> bool {
+        let audit = run.opts.audit;
         let change = &*run.change;
         let scope: Vec<String> = change.scope_files().to_vec();
         if scope.is_empty() {
             return false;
         }
         let mut notes = Vec::new();
-        let wanted = |m: RuleMode| m == RuleMode::Forbid || (edit && m == RuleMode::Advise);
+        let wanted = |m: RuleMode| {
+            m == RuleMode::Forbid
+                || ((edit || audit) && m == RuleMode::Advise)
+                || (audit && m == RuleMode::NoIncrease)
+        };
         let mut findings = Vec::new();
         let prose = self.prose();
         let is_prose = |f: &str| prose.any(f);
@@ -961,6 +1035,10 @@ impl Checker {
                 let Ok(text) = std::fs::read(self.root.join(f)) else {
                     continue;
                 };
+                // a binary file (an image, an executable) holds no line a rule reads
+                if text.contains(&0) {
+                    continue;
+                }
                 for (n, says) in g.findings(&String::from_utf8_lossy(&text)) {
                     let mut finding = rule_finding(&g.rule, g.target.mode, f, n);
                     if let Some(says) = says {
@@ -1237,7 +1315,7 @@ impl Checker {
                 }));
             }
         }
-        CheckResult::Fail(cap(found, 15, |x| self.accepted(x)))
+        CheckResult::Fail(cap(found, run.opts.cap(15), |x| self.accepted(x)))
     }
 
     /// The command a person runs to write what a check's `changed_run` would have written to
@@ -1468,7 +1546,7 @@ impl Checker {
         if run.files.path(&attributed_name(c.id())).exists() {
             return CheckResult::Fail(cap(
                 diagnostics::findings_of(&out, c.id(), &self.root, &self.formats()),
-                15,
+                run.opts.cap(15),
                 |x| self.accepted(x),
             ));
         }
@@ -1511,7 +1589,7 @@ impl Checker {
                                 &self.root,
                                 &self.formats(),
                             ),
-                            15,
+                            run.opts.cap(15),
                             |x| self.accepted(x),
                         ));
                     }
@@ -1526,7 +1604,7 @@ impl Checker {
         } else {
             15
         };
-        CheckResult::Fail(self.failure_findings(c.id(), c.target.stage, &out, n))
+        CheckResult::Fail(self.failure_findings(c.id(), c.target.stage, &out, n, run.opts.cap(n)))
     }
 
     /// A failure whose findings are all in files the change did not touch (§10.4): the check run
@@ -1564,7 +1642,13 @@ impl Checker {
                 let (exit, base_out) = self.exec(run, c, cmd, files, uses_files, Some(&tree));
                 match exit {
                     Exit::Status(0) => {
-                        return CheckResult::Fail(self.failure_findings(c.id(), stage, now, n));
+                        return CheckResult::Fail(self.failure_findings(
+                            c.id(),
+                            stage,
+                            now,
+                            n,
+                            run.opts.cap(n),
+                        ));
                     }
                     Exit::Status(_) => {
                         let tree_path = tree.path().display().to_string();
@@ -1607,6 +1691,7 @@ impl Checker {
                             stage,
                             &new.join("\n"),
                             n,
+                            run.opts.cap(n),
                         ));
                     }
                     Exit::TimedOut(s) | Exit::Budget(s) => {
@@ -1621,12 +1706,20 @@ impl Checker {
             c.id(),
             format!("could not be compared with {base_name}: {why}; all of it counts"),
         ));
-        CheckResult::Fail(self.failure_findings(c.id(), stage, now, n))
+        CheckResult::Fail(self.failure_findings(c.id(), stage, now, n, run.opts.cap(n)))
     }
 
     /// An unattributed failure: its output as findings when it names locations, else the stage's
     /// header and an excerpt.
-    fn failure_findings(&self, id: &str, stage: Stage, out: &str, n: usize) -> Vec<Finding> {
+    /// `n`: the lines of an excerpt; `limit`: the findings listed.
+    fn failure_findings(
+        &self,
+        id: &str,
+        stage: Stage,
+        out: &str,
+        n: usize,
+        limit: usize,
+    ) -> Vec<Finding> {
         // a diagnostics run (lint, typecheck, format): each line naming a file is a finding,
         // wherever it is in the output and whatever comes before it (a summary)
         if matches!(stage, Stage::Lint | Stage::Typecheck | Stage::Format) {
@@ -1635,7 +1728,7 @@ impl Checker {
             if !from.is_empty() {
                 return cap(
                     diagnostics::findings_of(&from.join("\n"), id, &self.root, &f),
-                    n,
+                    limit,
                     |_| false,
                 );
             }
@@ -1695,7 +1788,7 @@ impl Checker {
             .collect();
         // nothing elsewhere to tell apart: no base run
         if now.iter().all(|k| k.in_changed) || run.opts.phase == Phase::PostEdit {
-            return self.typecheck_result(c, changed);
+            return self.typecheck_result(c, changed, run.opts.cap(15));
         }
         let base_name = run.change.base_name();
         let why;
@@ -1710,7 +1803,7 @@ impl Checker {
                 match exit {
                     Exit::Status(0) => {
                         let (new, _) = diagnostics::compare_with_base(&now, &[]);
-                        return self.typecheck_result(c, new);
+                        return self.typecheck_result(c, new, run.opts.cap(15));
                     }
                     Exit::TimedOut(s) | Exit::Budget(s) => {
                         why = format!("the run there was stopped after {s}s")
@@ -1734,7 +1827,7 @@ impl Checker {
                                 &self.formats(),
                             );
                             let (new, _) = diagnostics::compare_with_base(&now, &base);
-                            return self.typecheck_result(c, new);
+                            return self.typecheck_result(c, new, run.opts.cap(15));
                         }
                     }
                 }
@@ -1745,16 +1838,16 @@ impl Checker {
             c.id(),
             format!("its errors in other files could not be compared with {base_name}: {why}; only those in the changed files count"),
         ));
-        self.typecheck_result(c, changed)
+        self.typecheck_result(c, changed, run.opts.cap(15))
     }
 
-    fn typecheck_result(&self, c: &Check<'_>, lines: Vec<String>) -> CheckResult {
+    fn typecheck_result(&self, c: &Check<'_>, lines: Vec<String>, limit: usize) -> CheckResult {
         if lines.is_empty() {
             return CheckResult::Pass;
         }
         CheckResult::Fail(cap(
             diagnostics::findings_of(&lines.join("\n"), c.id(), &self.root, &self.formats()),
-            15,
+            limit,
             |x| self.accepted(x),
         ))
     }
@@ -2232,7 +2325,8 @@ fn attributed_name(id: &str) -> String {
 }
 
 fn rule_finding(rule: &Rule, mode: RuleMode, path: &str, line: u32) -> Finding {
-    let f = if mode == RuleMode::Advise {
+    // a no-increase rule's match is listed only by an audit: something to improve, not a failure
+    let f = if matches!(mode, RuleMode::Advise | RuleMode::NoIncrease) {
         Finding::advice(&rule.id, rule.description.clone())
     } else {
         Finding::error(&rule.id, rule.description.clone())

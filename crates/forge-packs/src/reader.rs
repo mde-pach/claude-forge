@@ -213,8 +213,8 @@ pub struct Attribute {
     /// lock file's vulnerability the base already had is not the change's).
     #[serde(default = "yes", skip_serializing_if = "is_true")]
     pub touched: bool,
-    /// With `--all` every finding counts (default); false: it does not run with `--all`, having
-    /// no change to attribute to.
+    /// With `--all` every finding counts (default); false: having no change to attribute to,
+    /// its findings there are advice (the audit, §10.10).
     #[serde(default = "yes", skip_serializing_if = "is_true")]
     pub all: bool,
     /// A finding about two places is read from the other side when its own file is not

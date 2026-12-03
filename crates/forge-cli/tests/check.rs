@@ -428,6 +428,87 @@ fn a_package_formatter_command_runs_from_its_directory() {
     );
 }
 
+/// The whole project's audit (`forge check --all`): every step runs whatever failed before it,
+/// no check's findings are capped, binary files are not read, and the report counts the
+/// findings per rule, says a shared message once, and names the rules that only judge a change.
+#[test]
+fn the_audit_reports_everything() {
+    // the project's ruff: every one of 20 files is unformatted
+    let ruff = "#!/bin/sh\ncase \"$1\" in --version) echo 'ruff 0.17.1'; exit 0 ;; esac\ncase \"$1\" in format) for f in f*.py; do echo \"$f:1:1: unformatted: File would be reformatted\"; done; exit 1 ;; esac\nexit 0\n";
+    let mut head = vec![
+        ("ruff.toml".to_string(), "line-length = 100\n".to_string()),
+        // a conflict marker: the forbid step fails first
+        ("notes.txt".to_string(), "<<<<<<< HEAD\n".to_string()),
+    ];
+    for i in 0..20 {
+        head.push((format!("f{i}.py"), "x=1\n".to_string()));
+    }
+    let head: BTreeMap<String, String> = head.into_iter().collect();
+    let r = Repo::new(&head);
+    write(r.path(), &files(&[(".venv/bin/ruff", ruff)]));
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(
+        r.path().join(".venv/bin/ruff"),
+        std::fs::Permissions::from_mode(0o755),
+    )
+    .unwrap();
+    // a binary file with the marker's bytes is not read
+    std::fs::write(r.path().join("blob.bin"), b"\0\n<<<<<<< HEAD\n").unwrap();
+    let rules = [
+        "git/no-conflict-markers",
+        "python/format",
+        "python/config-ratchet",
+    ];
+    let (code, v) = r.check(&["--all"], &rules, PATH);
+    assert_eq!(code, 1, "{v}");
+    let markers = findings_of(&v, "git/no-conflict-markers");
+    assert_eq!(markers.len(), 1, "{v}");
+    assert_eq!(markers[0]["path"], "notes.txt", "{v}");
+    assert_eq!(
+        findings_of(&v, "python/format").len(),
+        20,
+        "not capped: {v}"
+    );
+    assert!(
+        notes_of(&v, "python/config-ratchet")
+            .iter()
+            .any(|n| n["kind"] == "not-applicable"),
+        "{v}"
+    );
+    // the report a person reads
+    let out = Command::new(exe())
+        .current_dir(r.path())
+        .args(["check", "--all", &format!("--rules={}", rules.join(","))])
+        .env("PATH", PATH)
+        .env("FORGE_HOME", r.home.path())
+        .env("FORGE_NO_DOWNLOAD", "1")
+        .env_remove("VIRTUAL_ENV")
+        .env_remove("CLAUDECODE")
+        .output()
+        .unwrap();
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        text.starts_with("Audit: 21 errors, 0 advice, from 2 rules, in 21 files."),
+        "{text}"
+    );
+    assert!(
+        text.contains(
+            "Not applicable without a change (they hold what a change does): python/config-ratchet"
+        ),
+        "{text}"
+    );
+    assert!(
+        text.contains("  python/format            20 errors in 20 files"),
+        "{text}"
+    );
+    assert_eq!(
+        text.matches("File would be reformatted").count(),
+        1,
+        "said once: {text}"
+    );
+    assert!(text.contains("    - f7.py:1"), "{text}");
+}
+
 /// The commit check reads what the commit holds (§10.1): a staged file as staged, whatever the
 /// working tree has since; the edits not staged are put back as they were; a file not added is
 /// not checked. An interrupted check's saved edits stop the next one until they are put back.
