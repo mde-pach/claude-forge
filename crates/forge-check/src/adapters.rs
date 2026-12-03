@@ -728,7 +728,7 @@ mod tests {
             .into_iter()
             .filter(|a| a.is_tool())
             .collect();
-        assert_eq!(all.len(), 57);
+        assert_eq!(all.len(), 58);
         for a in all.iter().filter(|a| a.tool != "python") {
             assert!(!a.ranges.is_empty(), "{}", a.tool);
             // oldest first, without gaps

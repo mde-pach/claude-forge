@@ -125,6 +125,7 @@ FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters
 | [lockfile-lint](#lockfile-lint) | `typescript/npm` | Forge's pin `5.1.0` | the pin | `5.1.0` | exit 1, a line matching `^Missing required argument` |  |
 | [mikro-orm](#mikro-orm) | `typescript/mikro-orm` | the project's own | `mikro-orm --version` | `7.2.5` | exit 1, a line matching `^Unknown arguments?: ` |  |
 | [ngc](#ngc) | `typescript/angular` | the project's own | `@angular/compiler-cli`'s `package.json` | `22.2.3` | exit 1, a line matching `error.* TS(5023\|5025): .*Unknown compiler option .--\|error.* TS6044: ` |  |
+| [node](#node) | `typescript` | `PATH` | `node --version` | `24.3.0` | none (no signature distinct from findings) |  |
 | [npm](#npm) | `typescript/npm` | `PATH` | `npm --version` | `12.2.1` | exit 1, a line matching `^(npm (error\|ERR!) code EUNKNOWNCONFIG\|Unknown command: )` |  |
 | [oasdiff](#oasdiff) | `openapi` | Forge's pin `1.33.0` | the pin | `1.33.0` | exit 100, a line matching `^Error: (unknown (shorthand )?flag\|unknown command\|invalid argument)` |  |
 | [osv-scanner](#osv-scanner) | `supply-chain` | Forge's pin `2.7.0` | the pin | `2.7.0` | exit 127, a line matching `^Incorrect Usage: ` |  |
@@ -155,7 +156,7 @@ FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters
 | [yarn](#yarn) | `typescript/yarn` | `PATH` | `yarn --version` | `4.18.1` | exit 1, a line matching `(Unknown Syntax Error\|Usage Error)` |  |
 | [zizmor](#zizmor) | `github-actions` | Forge's pin `1.30.1` | the pin | `1.30.1` | exit 2, a line matching `^For more information, try .--help.` |  |
 
-56 adapters. Found and reported without an operation: `python` (`python`). Only commands' grammars for the guard (§9.7): `aws` (`safety`), `az` (`azure`), `bat` (`code`), `cdk` (`typescript/aws-cdk`), `conda` (`python`), `coreutils` (`code`), `deno` (`typescript`), `docker-compose` (`docker/compose`), `doctl` (`safety`), `drizzle-kit` (`typescript/drizzle`), `flyctl` (`safety`), `gcloud` (`safety`), `git` (`git`), `grep` (`code`), `hatch` (`python`), `mysql` (`sql`), `node` (`typescript`), `pdm` (`python/pdm`), `pip` (`python/pip`), `pipenv` (`python/pipenv`), `pipx` (`python`), `pixi` (`python`), `podman` (`docker`), `poetry` (`python/poetry`), `psql` (`sql`), `pulumi` (`typescript/pulumi`), `railway` (`safety`), `redis-cli` (`safety`), `rg` (`code`), `rye` (`python`), `sed` (`code`), `shell` (`code`). Only where Forge's pinned copy comes from (`provision`, §17): `serena` (`code`), `tflint-ruleset-aws` (`terraform`), `tflint-ruleset-azurerm` (`terraform`), `tflint-ruleset-google` (`terraform`), `typescript` (`typescript`), `typescript-language-server` (`typescript`), `typescript-native` (`typescript`).
+57 adapters. Found and reported without an operation: `python` (`python`). Only commands' grammars for the guard (§9.7): `aws` (`safety`), `az` (`azure`), `bat` (`code`), `cdk` (`typescript/aws-cdk`), `conda` (`python`), `coreutils` (`code`), `deno` (`typescript`), `docker-compose` (`docker/compose`), `doctl` (`safety`), `drizzle-kit` (`typescript/drizzle`), `flyctl` (`safety`), `gcloud` (`safety`), `git` (`git`), `grep` (`code`), `hatch` (`python`), `mysql` (`sql`), `pdm` (`python/pdm`), `pip` (`python/pip`), `pipenv` (`python/pipenv`), `pipx` (`python`), `pixi` (`python`), `podman` (`docker`), `poetry` (`python/poetry`), `psql` (`sql`), `pulumi` (`typescript/pulumi`), `railway` (`safety`), `redis-cli` (`safety`), `rg` (`code`), `rye` (`python`), `sed` (`code`), `shell` (`code`). Only where Forge's pinned copy comes from (`provision`, §17): `serena` (`code`), `tflint-ruleset-aws` (`terraform`), `tflint-ruleset-azurerm` (`terraform`), `tflint-ruleset-google` (`terraform`), `typescript` (`typescript`), `typescript-language-server` (`typescript`), `typescript-native` (`typescript`).
 
 #### actionlint
 
@@ -401,6 +402,14 @@ FORGE_BLESS=1 cargo test -p forge-check --test spec_adapters
 | `typecheck` | `-p {args} --noEmit` |
 
 - 9.0.0 –: angular CHANGELOG_ARCHIVE.md 9.0.0: Angular now compiles with Ivy by default (#32219)
+
+#### node
+
+| Operation | 12.2.0 – |
+|---|---|
+| `eval` | `-e` |
+
+- 12.2.0 –: Node CHANGELOG v12.2.0: module.createRequire (#27405)
 
 #### npm
 

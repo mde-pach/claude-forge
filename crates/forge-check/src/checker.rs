@@ -1929,14 +1929,24 @@ impl Checker {
             Some(d) => d.iter().map(Some).collect(),
             None => vec![None],
         };
+        let all_dirs: &[String] = c.run_dirs.as_deref().unwrap_or(&[]);
         let mut status = Exit::Status(0);
         let mut output = String::new();
         for d in dirs {
             let (cwd, fs, mut env) = match d {
                 Some(d) => {
+                    // each file in the deepest of the directories that holds it (a package
+                    // inside another, `clients/apps/web` in `clients`), so it is checked once
                     let prefix = format!("{d}/");
                     let fs: Vec<String> = files
                         .iter()
+                        .filter(|f| {
+                            !all_dirs.iter().any(|o| {
+                                o.len() > d.len()
+                                    && o.starts_with(&prefix)
+                                    && f.starts_with(&format!("{o}/"))
+                            })
+                        })
                         .filter_map(|f| f.strip_prefix(&prefix).map(str::to_string))
                         .collect();
                     if uses_files && fs.is_empty() {

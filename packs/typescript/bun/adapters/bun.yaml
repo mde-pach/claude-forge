@@ -1,5 +1,5 @@
 # Bun as the project's package manager and test runner, found on PATH (§16). Forge's own
-# scripts in checks run on Node (`node -e`, what an npm, pnpm or Yarn project has) and its pinned
+# scripts in checks run on Node (`forge_do node eval`, what an npm, pnpm or Yarn project has) and its pinned
 # npm tools on Forge's own Bun (`provision` below); `direct` matches only bun's package-manager
 # and test subcommands.
 #

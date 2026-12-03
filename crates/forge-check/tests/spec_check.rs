@@ -571,6 +571,43 @@ fn an_uninstalled_declared_dependency_is_a_note() {
     );
 }
 
+/// A check that runs in workspace packages gets each changed file in the deepest package that
+/// holds it: a package inside another (`clients/apps/web` in `clients`) is checked once.
+#[test]
+fn a_file_of_a_nested_package_is_checked_once() {
+    let d = repo(&[
+        ("clients/package.json", "{}"),
+        ("clients/apps/web/package.json", "{}"),
+        ("clients/apps/web/a.py", "x = 1\n"),
+        ("clients/b.py", "x = 1\n"),
+    ]);
+    put(d.path(), "clients/apps/web/a.py", "x = 2\n");
+    put(d.path(), "clients/b.py", "x = 2\n");
+    let mut r = ActiveRule::new(rule(json!({
+        "id": "acme/lint", "description": "acme/lint.",
+        "scope": {"language": "python"},
+        "enforce": [{"target": "check", "stage": "lint", "run": "true", "changed_run": "for f in {files}; do echo \"$f:1: error: bad\"; done; exit 1"}],
+    })));
+    r.dirs = Some(vec!["clients".into(), "clients/apps/web".into()]);
+    let o = Checker::new(d.path().to_path_buf(), vec![r])
+        .check(Mode::Changed, &stop())
+        .unwrap();
+    assert_eq!(o.status, Status::Fail, "{:?}", o.report);
+    let mut paths: Vec<String> = o
+        .report
+        .findings
+        .iter()
+        .filter_map(|f| f.path.clone())
+        .collect();
+    paths.sort();
+    assert_eq!(
+        paths,
+        ["clients/apps/web/a.py", "clients/b.py"],
+        "{:?}",
+        o.report
+    );
+}
+
 /// An unresolved import of a declared dependency that is installed in the project's environment
 /// is the checker's verdict (a module that release does not have, or makes only at run time):
 /// a finding, never "not installed".
