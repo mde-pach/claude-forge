@@ -142,6 +142,9 @@ pub struct Options {
     pub exe: PathBuf,
     /// The cap on the project's checks (their own time, not Forge's).
     pub budget: Duration,
+    /// `Mode::Changed` is what the commit holds: the staged paths, not every uncommitted one
+    /// (the commit check, whose caller has put the working tree as the index has it).
+    pub staged: bool,
 }
 
 impl Options {
@@ -151,6 +154,15 @@ impl Options {
             phase: Phase::Stop,
             exe,
             budget: Duration::from_secs(300),
+            staged: false,
+        }
+    }
+
+    /// The commit check (`forge check --changed`): as [`Options::stop`], on the staged paths.
+    pub fn commit(exe: PathBuf) -> Options {
+        Options {
+            staged: true,
+            ..Options::stop(exe)
         }
     }
 
@@ -160,6 +172,7 @@ impl Options {
             phase: Phase::PostEdit,
             exe,
             budget: Duration::from_secs(45),
+            staged: false,
         }
     }
 }
@@ -474,8 +487,12 @@ impl Checker {
     /// Computes the change for `mode` and checks it.
     pub fn check(&self, mode: Mode, opts: &Options) -> Result<Outcome, crate::change::ChangeError> {
         let started = Instant::now();
-        let mut change =
-            ChangeSet::compute_excluding(&self.root, mode, &Excluded::of(&self.roles))?;
+        let excluded = Excluded::of(&self.roles);
+        let mut change = if opts.staged {
+            ChangeSet::compute_staged(&self.root, mode, &excluded)?
+        } else {
+            ChangeSet::compute_excluding(&self.root, mode, &excluded)?
+        };
         let mut o = self.check_change(&mut change, opts);
         o.timings.forge = started.elapsed().saturating_sub(o.timings.tools);
         Ok(o)

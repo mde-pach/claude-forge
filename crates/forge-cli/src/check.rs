@@ -19,7 +19,7 @@ use crate::provisioning;
 #[derive(Args, Debug)]
 #[command(group = clap::ArgGroup::new("mode").multiple(false))]
 pub struct CheckArgs {
-    /// Uncommitted changes against HEAD (pre-commit).
+    /// What the next commit holds: the staged changes against HEAD, as staged (pre-commit).
     #[arg(long, group = "mode")]
     changed: bool,
     /// Everything since `git merge-base <REF> HEAD` (CI on a pull request).
@@ -353,9 +353,25 @@ pub fn run(args: CheckArgs) -> ExitCode {
         let mut checker = checker_for(&root, args.rules.as_deref())?;
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
         let notes = with_engine(&mut checker, &exe, true);
-        let mut o = checker
-            .check(mode, &Options::stop(exe))
-            .map_err(|e| e.to_string())?;
+        // the commit check reads what the commit holds: the unstaged edits aside meanwhile
+        let (_signals, unstaged, opts) = if args.changed {
+            let signals = crate::staged::hold_signals();
+            (
+                Some(signals),
+                crate::staged::hide(&root)?,
+                Options::commit(exe),
+            )
+        } else {
+            (None, None, Options::stop(exe))
+        };
+        let checked = checker.check(mode, &opts).map_err(|e| e.to_string());
+        let put_back = unstaged.map_or(Ok(()), crate::staged::Unstaged::restore);
+        let mut o = checked?;
+        if let Err(e) = put_back {
+            // never a commit while the person's edits are not where they were
+            eprintln!("{e}");
+            o.exit = o.exit.max(2);
+        }
         o.report.notes.extend(notes);
         Ok(o)
     });

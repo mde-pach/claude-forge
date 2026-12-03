@@ -175,6 +175,26 @@ impl ChangeSet {
         mode: Mode,
         excluded: &Excluded,
     ) -> Result<ChangeSet, ChangeError> {
+        Self::compute_with(root, mode, excluded, false)
+    }
+
+    /// [`ChangeSet::compute_excluding`] where `Mode::Changed` is what the commit holds: the
+    /// paths the index changes against HEAD (all of it before the first commit), not the
+    /// unstaged or untracked ones.
+    pub fn compute_staged(
+        root: &Path,
+        mode: Mode,
+        excluded: &Excluded,
+    ) -> Result<ChangeSet, ChangeError> {
+        Self::compute_with(root, mode, excluded, true)
+    }
+
+    fn compute_with(
+        root: &Path,
+        mode: Mode,
+        excluded: &Excluded,
+        staged: bool,
+    ) -> Result<ChangeSet, ChangeError> {
         let git = Git::new(root);
         let (base_rev, snapshot) = match &mode {
             Mode::Turn(snap) => {
@@ -221,6 +241,7 @@ impl ChangeSet {
                         .unwrap_or_default(),
                 ));
             }
+            Mode::Changed if staged => paths.extend(git.staged_paths()?),
             Mode::Changed | Mode::All => paths.extend(git.status_paths()?),
         }
         paths.retain(|p| !p.is_empty() && !p.ends_with('/') && !excluded.contains(p));
@@ -736,6 +757,15 @@ impl Git {
             .ok()
             .map(|o| String::from_utf8_lossy(&o).trim().to_string())
             .filter(|s| !s.is_empty())
+    }
+
+    /// The paths the index changes against HEAD (every staged path before the first commit);
+    /// renames as delete + add.
+    pub fn staged_paths(&self) -> Result<Vec<String>, ChangeError> {
+        let out = self
+            .run(&["diff", "--cached", "--name-only", "-z", "--no-renames"])
+            .map_err(|_| ChangeError::NotARepository(self.root.clone()))?;
+        Ok(split_z(&out).collect())
     }
 
     /// Changed paths: staged, unstaged, untracked; renames as delete + add.

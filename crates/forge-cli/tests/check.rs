@@ -82,7 +82,17 @@ impl Repo {
         self.dir.path()
     }
 
+    /// `--changed` checks what the commit holds: everything is staged first, as the person
+    /// does before committing (the unstaged cases stage by hand, with [`Repo::check_staged`]).
     fn check(&self, mode: &[&str], rules: &[&str], path: &str) -> (i32, Value) {
+        if mode.contains(&"--changed") {
+            git(self.path(), &["add", "-A"]);
+        }
+        self.check_staged(mode, rules, path)
+    }
+
+    /// `forge check` with the index as it is.
+    fn check_staged(&self, mode: &[&str], rules: &[&str], path: &str) -> (i32, Value) {
         let mut args: Vec<String> = vec!["check".into(), "--json".into()];
         args.extend(mode.iter().map(|s| s.to_string()));
         if !rules.is_empty() {
@@ -374,6 +384,68 @@ fn a_commit_writes_nothing_and_names_the_formatter_command() {
         std::fs::read_to_string(r.path().join("a.py")).unwrap(),
         "x = 2\n"
     );
+}
+
+/// The commit check reads what the commit holds (§10.1): a staged file as staged, whatever the
+/// working tree has since; the edits not staged are put back as they were; a file not added is
+/// not checked. An interrupted check's saved edits stop the next one until they are put back.
+#[test]
+fn the_commit_check_reads_what_is_staged() {
+    // the project's ruff: `format <files>` rewrites each file, as ruff does
+    let ruff = "#!/bin/sh\ncase \"$1\" in --version) echo 'ruff 0.17.1'; exit 0 ;; esac\ncase \"$*\" in *--stdin-filename*) cat; exit 0 ;; esac\ncase \"$1\" in format) shift; for f; do printf 'x = 2\\n' > \"$f\"; done ;; esac\nexit 0\n";
+    let r = Repo::new(&files(&[
+        ("a.py", "x = 1\n"),
+        ("ruff.toml", "line-length = 100\n"),
+        (".gitignore", ".venv/\n"),
+    ]));
+    write(r.path(), &files(&[(".venv/bin/ruff", ruff)]));
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(
+        r.path().join(".venv/bin/ruff"),
+        std::fs::Permissions::from_mode(0o755),
+    )
+    .unwrap();
+    let read = |p: &str| std::fs::read_to_string(r.path().join(p)).unwrap();
+    let patch = r.path().join(".git/forge-unstaged.patch");
+
+    // staged unformatted, fixed in the tree since: the commit would hold the unformatted copy
+    write(r.path(), &files(&[("a.py", "x=2\n")]));
+    git(r.path(), &["add", "a.py"]);
+    write(r.path(), &files(&[("a.py", "x = 2\n# more\n")]));
+    let (code, v) = r.check_staged(&["--changed"], &["python/format"], PATH);
+    assert_eq!(code, 1, "{v}");
+    assert_eq!(findings_of(&v, "python/format")[0]["path"], "a.py", "{v}");
+    assert_eq!(read("a.py"), "x = 2\n# more\n", "the unstaged edit is back");
+    assert!(!patch.exists());
+
+    // staged formatted, unformatted in the tree since: the commit is fine
+    write(r.path(), &files(&[("a.py", "x = 2\n")]));
+    git(r.path(), &["add", "a.py"]);
+    write(r.path(), &files(&[("a.py", "x=3\n")]));
+    let (code, v) = r.check_staged(&["--changed"], &["python/format"], PATH);
+    assert_eq!(code, 0, "{v}");
+    assert_eq!(read("a.py"), "x=3\n");
+
+    // a file not added is not in the commit
+    write(r.path(), &files(&[("a.py", "x = 2\n"), ("b.py", "y=1\n")]));
+    let (code, v) = r.check_staged(&["--changed"], &["python/format"], PATH);
+    assert_eq!(code, 0, "{v}");
+    assert_eq!(read("b.py"), "y=1\n");
+
+    // an earlier check's saved edits: refused until they are put back
+    std::fs::write(&patch, "").unwrap();
+    let out = Command::new(exe())
+        .current_dir(r.path())
+        .args(["check", "--changed"])
+        .env("PATH", PATH)
+        .env("FORGE_HOME", r.home.path())
+        .env("FORGE_NO_DOWNLOAD", "1")
+        .env_remove("CLAUDECODE")
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(2));
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(err.contains("git apply .git/forge-unstaged.patch"), "{err}");
 }
 
 /// Forge's own ruff (the project does not configure ruff) lints but never formats: the format
@@ -1053,7 +1125,7 @@ fn a_chart_is_bumped_once_per_branch() {
     let (code, v) = r.check(&["--changed"], &[id], PATH);
     assert_eq!(code, 0, "{v}");
     // on a branch that never bumped it, the turn's change is reported
-    git(r.path(), &["checkout", "-q", "--", "."]);
+    git(r.path(), &["reset", "-q", "--hard"]);
     git(r.path(), &["checkout", "-qb", "other", "main"]);
     r.start_turn();
     write(
@@ -1133,6 +1205,7 @@ fn a_refused_commit_names_the_accept_entry() {
     let r = Repo::new(&files(&[("app/a.py", "x = 1\n")]));
     let swallow = "import asyncio\n\n\nasync def a(q):\n    try:\n        await q.get()\n    except asyncio.CancelledError:\n        pass\n";
     write(r.path(), &files(&[("app/a.py", swallow)]));
+    git(r.path(), &["add", "-A"]);
     let person = || {
         let out = Command::new(exe())
             .current_dir(r.path())

@@ -12,6 +12,7 @@ mod hook;
 pub mod mcp;
 pub mod project;
 pub mod provisioning;
+mod staged;
 pub mod test_cmd;
 mod use_cmd;
 

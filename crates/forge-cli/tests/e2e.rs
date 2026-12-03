@@ -266,6 +266,8 @@ fn violation_then_fix(sample: &str, file: &str, bad: &str, rule: &str, agent_tex
 
     let clean = s.read(file);
     s.write(file, &format!("{clean}{bad}"));
+    // the commit check reads what is staged
+    s.git(&["add", "-A"]);
     let out = s.forge(&["check", "--changed"]);
     let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
     assert_eq!(out.status.code(), Some(1), "check: {}", text(&out));
@@ -317,6 +319,7 @@ fn violation_then_fix(sample: &str, file: &str, bad: &str, rule: &str, agent_tex
     }
 
     s.write(file, &clean);
+    s.git(&["add", "-A"]);
     let out = s.forge(&["check", "--changed"]);
     assert_eq!(out.status.code(), Some(0), "after the fix: {}", text(&out));
 }
