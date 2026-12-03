@@ -6,6 +6,10 @@ enforce:
     tool: biome
     expects: lint/style/useErrorCause
     snippet: '"linter": {"rules": {"style": {"useErrorCause": "error"}}}'
+  - target: tool
+    tool: oxlint
+    expects: "eslint(preserve-caught-error)"
+    snippet: '"rules": {"preserve-caught-error": "error"}'
 examples:
   match: ["export function parse(text: string): unknown {\n  try {\n    return JSON.parse(text);\n  } catch (err) {\n    throw new Error(`invalid config: ${String(err)}`);\n  }\n}\n"]
   no_match: ["export function parse(text: string): unknown {\n  try {\n    return JSON.parse(text);\n  } catch (err) {\n    throw new Error(\"invalid config\", { cause: err });\n  }\n}\n"]

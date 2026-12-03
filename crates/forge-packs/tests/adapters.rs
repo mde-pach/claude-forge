@@ -82,7 +82,7 @@ fn every_built_in_adapter_is_its_packs_and_the_index_reads_it() {
         .filter(|e| e.audit)
         .map(|e| e.tool)
         .collect();
-    assert_eq!(audited, ["biome", "eslint", "ruff", "tsc", "ty"]);
+    assert_eq!(audited, ["biome", "eslint", "oxlint", "ruff", "tsc", "ty"]);
     assert_eq!(
         Adapters::builtin().types_engine("python").unwrap().tool,
         "ty"

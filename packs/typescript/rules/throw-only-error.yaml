@@ -10,6 +10,10 @@ enforce:
     tool: eslint
     expects: "@typescript-eslint/only-throw-error"
     snippet: '"rules": {"@typescript-eslint/only-throw-error": "error"}'
+  - target: tool
+    tool: oxlint
+    expects: "typescript(only-throw-error)"
+    snippet: '"rules": {"typescript/only-throw-error": "error"}'
 examples:
   match:
     - "export function parse(text: string): number {\n  const n = Number(text);\n  if (Number.isNaN(n)) {\n    throw \"not a number\";\n  }\n  return n;\n}\n"

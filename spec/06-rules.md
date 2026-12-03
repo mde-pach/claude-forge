@@ -90,7 +90,7 @@ Each `enforce` entry has a `target` kind and the fields of that kind. Unknown fi
 
 | Target | Fields | What enforces it |
 |---|---|---|
-| `tool` | `tool`: a tool whose adapter audits (§16.2 `audit`; built in: `biome`, `ruff`, `ty`, `tsc`, `eslint`), `expects` (the diagnostic: a ruff code, a Biome rule `lint/<group>/<name>`, a ty rule, a tsc option, an ESLint rule), `snippet` (the config to add when the audit is unsatisfied) | the project's own tool and config, audited (§11) |
+| `tool` | `tool`: a tool whose adapter audits (§16.2 `audit`; built in: `biome`, `ruff`, `ty`, `tsc`, `eslint`, `oxlint`), `expects` (the diagnostic: a ruff code, a Biome rule `lint/<group>/<name>`, a ty rule, a tsc option, an ESLint rule, an oxlint diagnostic `<plugin>(<rule>)`), `snippet` (the config to add when the audit is unsatisfied) | the project's own tool and config, audited (§11) |
 | `ast-grep` | `mode`, `rule` (ast-grep's rule object), `constraints`, `utils` (passed to ast-grep as written), `where` (optional: code questions on metavariables, answered by the types engine, §15), `needs` (optional, with `where`: packages the types engine needs installed) | the checker, with ast-grep linked in (§10) |
 | `grep` | `mode`, `pattern` (a POSIX extended regular expression, one line), `ignore_case` (optional); or `table` and `patterns`; `records`, `key`, `after`, `installs` (below) | the checker, line by line, or record by record (§10) |
 | `check` | see below | the checker runs the command (§10) |

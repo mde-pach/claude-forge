@@ -10,6 +10,10 @@ enforce:
     tool: eslint
     expects: "@typescript-eslint/no-misused-promises"
     snippet: '"rules": {"@typescript-eslint/no-misused-promises": "error"}'
+  - target: tool
+    tool: oxlint
+    expects: "typescript(no-misused-promises)"
+    snippet: '"rules": {"typescript/no-misused-promises": "error"}'
 examples:
   match:
     - "async function isAdmin(id: string): Promise<boolean> {\n  const r = await fetch(`/users/${id}`);\n  return r.ok;\n}\n\nexport function guard(id: string): string {\n  if (isAdmin(id)) {\n    return \"admin\";\n  }\n  return \"user\";\n}\n"

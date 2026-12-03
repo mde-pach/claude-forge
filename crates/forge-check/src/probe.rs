@@ -941,6 +941,38 @@ mod tests {
         let tsc = report("tsc");
         assert_eq!(verdict(&tsc, "tsc", "TS7006", &r), Ok(Verdict::Fails));
         assert_eq!(verdict(&tsc, "tsc", "TS7030", &r), Ok(Verdict::Absent));
+        // oxlint fails Forge's run on a warning too (--deny-warnings): both are errors
+        let r = ToolRun {
+            stdout: r#"{ "diagnostics": [{"message": "m","code": "eslint(no-console)","severity": "warning"},
+{"message": "m","code": "typescript(no-floating-promises)","severity": "error"}],
+              "number_of_files": 1 }"#
+                .into(),
+            stderr: String::new(),
+        };
+        let oxlint = report("oxlint");
+        assert_eq!(
+            verdict(&oxlint, "oxlint", "eslint(no-console)", &r),
+            Ok(Verdict::Fails)
+        );
+        assert_eq!(
+            verdict(&oxlint, "oxlint", "typescript(no-floating-promises)", &r),
+            Ok(Verdict::Fails)
+        );
+        assert_eq!(
+            verdict(&oxlint, "oxlint", "eslint(no-eval)", &r),
+            Ok(Verdict::Absent)
+        );
+        let r = ToolRun {
+            stdout: r#"{ "diagnostics": [{"message": "Unexpected token","severity": "error","filename": "a.ts"}] }"#
+                .into(),
+            stderr: String::new(),
+        };
+        assert_eq!(
+            verdict(&oxlint, "oxlint", "eslint(no-console)", &r),
+            Err(Unread::Said(
+                "oxlint could not parse the example: Unexpected token".into()
+            ))
+        );
         assert_eq!(
             verdict(
                 &report("ruff"),

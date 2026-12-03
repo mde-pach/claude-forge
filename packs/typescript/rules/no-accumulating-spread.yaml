@@ -6,6 +6,10 @@ enforce:
     tool: biome
     expects: lint/performance/noAccumulatingSpread
     snippet: '"linter": {"rules": {"performance": {"noAccumulatingSpread": "error"}}}'
+  - target: tool
+    tool: oxlint
+    expects: "oxc(no-accumulating-spread)"
+    snippet: '"rules": {"oxc/no-accumulating-spread": "error"}'
 examples:
   match:
     - "export function byId(users: { id: string }[]): Record<string, { id: string }> {\n  return users.reduce((acc, u) => ({ ...acc, [u.id]: u }), {});\n}\n"

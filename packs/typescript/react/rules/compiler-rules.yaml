@@ -6,6 +6,18 @@ enforce:
     tool: biome
     expects: "lint/nursery/useReactCompiler"
     snippet: "\"linter\": {\"rules\": {\"nursery\": {\"useReactCompiler\": {\"level\": \"error\", \"options\": {\"compilationMode\": \"infer\"}}}}}"
+  - target: tool
+    tool: oxlint
+    expects: "react(set-state-in-effect)"
+    snippet: '"plugins": ["typescript", "unicorn", "oxc", "react"], "rules": {"react/set-state-in-effect": "error", "react/refs": "error", "react/purity": "error"}'
+  - target: tool
+    tool: oxlint
+    expects: "react(refs)"
+    snippet: '"plugins": ["typescript", "unicorn", "oxc", "react"], "rules": {"react/set-state-in-effect": "error", "react/refs": "error", "react/purity": "error"}'
+  - target: tool
+    tool: oxlint
+    expects: "react(purity)"
+    snippet: '"plugins": ["typescript", "unicorn", "oxc", "react"], "rules": {"react/set-state-in-effect": "error", "react/refs": "error", "react/purity": "error"}'
 examples:
   match:
     - "import { useEffect, useRef, useState } from \"react\";\n\nexport function Clock({ start }: { start: number }) {\n  const [now, setNow] = useState(start);\n  const renders = useRef(0);\n  renders.current += 1;\n  useEffect(() => {\n    setNow(Date.now());\n  }, []);\n  return <p>{now} {Math.random()} {renders.current}</p>;\n}\n"

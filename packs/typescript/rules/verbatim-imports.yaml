@@ -10,6 +10,14 @@ enforce:
     tool: biome
     expects: lint/style/useExportType
     snippet: '"linter": {"rules": {"style": {"useImportType": "error", "useExportType": "error"}}}'
+  - target: tool
+    tool: oxlint
+    expects: "typescript(consistent-type-imports)"
+    snippet: '"rules": {"typescript/consistent-type-imports": "error", "typescript/consistent-type-exports": "error"}'
+  - target: tool
+    tool: oxlint
+    expects: "typescript(consistent-type-exports)"
+    snippet: '"rules": {"typescript/consistent-type-imports": "error", "typescript/consistent-type-exports": "error"}'
 examples:
   match:
     - "import type { Role } from \"./role\";\nimport { User } from \"./user\";\n\nexport { Role };\n\nexport function label(user: User): string {\n  return user.name;\n}\n"

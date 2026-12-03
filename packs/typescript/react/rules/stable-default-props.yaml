@@ -6,6 +6,10 @@ enforce:
     tool: biome
     expects: "lint/nursery/noReactObjectTypeAsDefaultProp"
     snippet: "\"linter\": {\"rules\": {\"nursery\": {\"noReactObjectTypeAsDefaultProp\": \"error\"}}}"
+  - target: tool
+    tool: oxlint
+    expects: "react(no-object-type-as-default-prop)"
+    snippet: '"plugins": ["typescript", "unicorn", "oxc", "react"], "rules": {"react/no-object-type-as-default-prop": "error"}'
 examples:
   match:
     - "export function List({ items = [], style = {}, onPick = () => {} }: { items?: string[]; style?: object; onPick?: () => void }) {\n  return <ul style={style} onClick={onPick}>{items.map((i) => <li key={i}>{i}</li>)}</ul>;\n}\n"

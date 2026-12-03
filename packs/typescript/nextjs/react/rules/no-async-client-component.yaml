@@ -6,6 +6,10 @@ enforce:
     tool: biome
     expects: "lint/correctness/noNextAsyncClientComponent"
     snippet: "\"linter\": {\"rules\": {\"correctness\": {\"noNextAsyncClientComponent\": \"error\"}}}"
+  - target: tool
+    tool: oxlint
+    expects: "next(no-async-client-component)"
+    snippet: '"plugins": ["typescript", "unicorn", "oxc", "nextjs"], "rules": {"nextjs/no-async-client-component": "error"}'
 examples:
   match:
     - "\"use client\";\n\nexport default async function Profile({ id }: { id: string }) {\n  const r = await fetch(`/api/u/${id}`);\n  return <p>{r.status}</p>;\n}\n"
