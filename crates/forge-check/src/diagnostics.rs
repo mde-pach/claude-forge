@@ -224,6 +224,25 @@ impl Formats {
     }
 
     /// Whether a line names a file: a location, or a file a form names.
+    /// `out` without the lines about the whole run (the adapters' `totals`); `out` itself when
+    /// nothing else is left.
+    pub fn without_totals(&self, out: &str) -> String {
+        if self.totals.is_empty() {
+            return out.to_string();
+        }
+        let kept: Vec<&str> = out
+            .lines()
+            .filter(|l| {
+                let l = strip_ansi(l);
+                !self.totals.iter().any(|t| t.is_match(l.trim_start()))
+            })
+            .collect();
+        if kept.iter().all(|l| l.trim().is_empty()) {
+            return out.to_string();
+        }
+        kept.join("\n")
+    }
+
     pub fn names_a_file(&self, line: &str) -> bool {
         let line = strip_ansi(line);
         let l = LEAD.replace(&line, "");
@@ -758,6 +777,13 @@ mod tests {
         // nothing but totals: what the run said is kept
         let found = findings_of("Found 3 errors.\n", "python/lint", root, &f);
         assert_eq!(found.len(), 1);
+        // a failure's output loses the launcher's line about the run
+        let out = "  1) e2e/a.spec.ts:3:1 › opens\n    Error: expect(received)\nerror: \"playwright\" exited with code 1";
+        assert!(!f.without_totals(out).contains("exited with code"));
+        assert_eq!(
+            f.without_totals("error: \"x\" exited with code 1"),
+            "error: \"x\" exited with code 1"
+        );
     }
 
     #[test]

@@ -81,20 +81,8 @@ pub fn audit_text(o: &Outcome) -> String {
         .filter(|f| f.severity == Severity::Error)
         .map(|f| f.rule.as_str())
         .collect();
-    // a rule that only judges a change is named below, not counted as a pass
-    let inapplicable: BTreeSet<&str> = o
-        .report
-        .notes
-        .iter()
-        .filter(|n| n.kind == NoteKind::NotApplicable)
-        .filter_map(|n| n.rule.as_deref())
-        .collect();
-    let ran: Vec<&str> = o
-        .checked
-        .iter()
-        .map(String::as_str)
-        .filter(|r| !inapplicable.contains(r))
-        .collect();
+    // the checker counts no rule that only judges a change (named below)
+    let ran: Vec<&str> = o.checked.iter().map(String::as_str).collect();
     let passed: Vec<&str> = ran
         .iter()
         .copied()

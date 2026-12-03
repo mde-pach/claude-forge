@@ -32,7 +32,7 @@ forge check [--changed | --since <ref> | --all] [--json]
 | 4 | advice was the only thing reported (§10.7); with `--changed` (the commit-time check) and `--all` (the audit) such a run exits 0: advice is shown and never refuses a commit or fails the audit (`--json`'s `status` stays `advice-only`, its `exit` 0) |
 | 2 | the check could not run: not a repository, no merge base, the packs did not load |
 
-**Output.** Without `--json`, `forge check` prints each finding with its rule id (`<rule-id> <path>:<line> <message>`), errors first, then advice, then `Notes:` and one note per line (`<rule-id>: <text>`). With `--json` it prints one object: `status` (`pass`, `fail`, `advice-only`), `exit`, `findings` (`rule`, `severity`, `path`, `line`, `message`, `agent_text`), `notes` (`kind`, `rule`, `text`), `checked` (the rules whose checks ran: a missing tool, a fact that does not hold, does not run one), `timings_ms` (`forge`, `tools`).
+**Output.** Without `--json`, `forge check` prints each finding with its rule id (`<rule-id> <path>:<line> <message>`), errors first, then advice, then `Notes:` and one note per line (`<rule-id>: <text>`). With `--json` it prints one object: `status` (`pass`, `fail`, `advice-only`), `exit`, `findings` (`rule`, `severity`, `path`, `line`, `message`, `agent_text`), `notes` (`kind`, `rule`, `text`), `checked` (the rules whose checks ran: a missing tool, a fact that does not hold, does not run one; with `--all`, a rule that is not applicable to the whole project is not counted), `timings_ms` (`forge`, `tools`).
 
 ### 10.2 The change and its base
 

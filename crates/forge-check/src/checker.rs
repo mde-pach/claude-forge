@@ -668,6 +668,15 @@ impl Checker {
         }
         if every {
             self.not_applicable(run);
+            // a rule that only judges a change did not check the project: not counted as run
+            let inapplicable: Vec<String> = run
+                .report
+                .notes
+                .iter()
+                .filter(|n| n.kind == NoteKind::NotApplicable)
+                .filter_map(|n| n.rule.clone())
+                .collect();
+            run.checked.retain(|r| !inapplicable.contains(r));
         }
         if failed {
             Status::Fail
@@ -1751,6 +1760,9 @@ impl Checker {
         n: usize,
         limit: usize,
     ) -> Vec<Finding> {
+        // a launcher's or a tool's lines about the whole run (`error: "playwright" exited with
+        // code 1`) say nothing the failure does not
+        let out = &self.formats().without_totals(out);
         // a diagnostics run (lint, typecheck, format): each line naming a file is a finding,
         // wherever it is in the output and whatever comes before it (a summary)
         if matches!(stage, Stage::Lint | Stage::Typecheck | Stage::Format) {
