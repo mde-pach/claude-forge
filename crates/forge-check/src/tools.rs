@@ -488,11 +488,12 @@ mod tests {
             check_tools(root, &["forge_do sqlfluff lint {files}"]),
             ["sqlfluff"]
         );
-        // Forge's pinned npm tools run through bun (its run_by)
+        // Forge's pinned npm tools run on Forge's own Bun, installed with them: no bun on PATH
         assert_eq!(
             check_tools(root, &["forge_do lockfile-lint lint"]),
-            ["lockfile-lint", "bun"]
+            ["lockfile-lint"]
         );
+        assert_eq!(check_tools(root, &["forge_lock bun"]), ["bun"]);
         assert!(check_tools(root, &["forge_large_files 1048576"]).is_empty());
     }
 }
