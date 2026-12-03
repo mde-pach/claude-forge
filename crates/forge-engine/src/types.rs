@@ -31,6 +31,10 @@ pub struct ServerConfig {
     /// Where the section's `package` is installed, as its ecosystem says.
     #[serde(default)]
     pub package: Option<PackageLayout>,
+    /// The workspace packages (relative to the root) the package is looked for in when the
+    /// root has none (a project below the repository's root: `clients/apps/web`).
+    #[serde(default)]
+    pub package_dirs: Vec<String>,
     /// What the pack's code configured it with ([`Code::configure`]).
     #[serde(default)]
     pub settings: Value,
@@ -71,11 +75,12 @@ pub fn find_package(root: &Path, name: &str, layout: &PackageLayout) -> Option<P
 /// [`find_package`] tells it from an alias, without looking further up.
 pub fn package_in(dir: &Path, name: &str, layout: &PackageLayout) -> Option<Package> {
     let modules = dir.join(&layout.dir);
-    let (pkg, v) = manifest(&modules.join(name), layout)?;
-    let found = if layout.name.is_empty() || key(&v, &layout.name) == name {
-        (pkg, v)
-    } else {
-        aliased(&modules, name, layout).unwrap_or((pkg, v))
+    let found = match manifest(&modules.join(name), layout) {
+        Some((pkg, v)) if layout.name.is_empty() || key(&v, &layout.name) == name => (pkg, v),
+        Some(folder) => aliased(&modules, name, layout).unwrap_or(folder),
+        // installed only under an alias
+        None if !layout.name.is_empty() && modules.is_dir() => aliased(&modules, name, layout)?,
+        None => return None,
     };
     Some(package(found, layout))
 }
@@ -126,6 +131,18 @@ fn package((pkg, v): (PathBuf, Value), layout: &PackageLayout) -> Package {
     }
 }
 
+/// The package `name` installed in the workspace packages `dirs` of `root`: the newest version.
+pub fn in_packages(
+    root: &Path,
+    dirs: &[String],
+    name: &str,
+    layout: &PackageLayout,
+) -> Option<Package> {
+    dirs.iter()
+        .filter_map(|d| find_package(&root.join(d), name, layout))
+        .max_by(|a, b| forge_packs::version::compare(&a.version, &b.version))
+}
+
 /// The server of `cfg` to run in `root`: the first whose `version` holds for the project's
 /// package, its command line, and the package. Err: why none can run.
 pub fn choose<'a>(
@@ -136,6 +153,7 @@ pub fn choose<'a>(
     let package = match (&s.package, &cfg.package) {
         (Some(p), Some(layout)) => Some(
             find_package(root, &p.name, layout)
+                .or_else(|| in_packages(root, &cfg.package_dirs, &p.name, layout))
                 .ok_or_else(|| p.absent.replace("{name}", &p.name))?,
         ),
         (Some(p), None) => return Err(p.absent.replace("{name}", &p.name)),
@@ -333,5 +351,30 @@ mod tests {
                 .major,
             5
         );
+    }
+
+    #[test]
+    fn a_package_only_in_workspace_packages_is_the_newest_there() {
+        let t = tempfile::tempdir().unwrap();
+        put(
+            &t.path().join("clients/apps/web"),
+            "@typescript/native",
+            "typescript",
+            "7.0.2",
+        );
+        put(
+            &t.path().join("clients/packages/ui"),
+            "typescript",
+            "typescript",
+            "5.9.3",
+        );
+        assert!(find_package(t.path(), "typescript", &layout()).is_none());
+        let dirs = [
+            "clients/packages/ui".to_string(),
+            "clients/apps/web".to_string(),
+        ];
+        let p = in_packages(t.path(), &dirs, "typescript", &layout()).unwrap();
+        assert_eq!(p.version, "7.0.2");
+        assert!(in_packages(t.path(), &[], "typescript", &layout()).is_none());
     }
 }
