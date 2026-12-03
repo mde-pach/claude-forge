@@ -198,6 +198,7 @@ mod tests {
             mode: Mode::Advise,
             pattern: String::new(),
             ignore_case: None,
+            prose: false,
             table: Some("t.tsv".into()),
             patterns: Some(patterns),
             rendered: Vec::new(),

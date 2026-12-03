@@ -18,7 +18,8 @@
 #   `--max-diagnostics` now accept a `none` value, which lifts the limit of diagnostics
 #   shown"). Before, `none` is a usage error and the largest value every older release
 #   accepts is 200 (1.0.x-1.1.x cap it at 200: "maximum accepted 200"; 1.7/1.8 at 65535), so
-#   `lint` lists at most 200 diagnostics there.
+#   `lint` and `ci` list at most 200 diagnostics there (by default Biome stops at 20, which
+#   would cut the whole project's check short).
 # - Usage errors exit 1, like findings; the line tells them apart: 1.1.x prints the
 #   `flags/invalid` diagnostic ("Failed to parse CLI arguments."), later releases bpaf's
 #   `Error: ...` (unknown flag, bad value) on stderr. Findings and configuration errors never
@@ -32,7 +33,7 @@ ranges:
     to: "1.7.0"
     source: "CHANGELOG_v1.md 1.1.0 (`// biome-ignore`); 1.7.0 (`--reporter=json`)"
     ops:
-      "ci": "ci --colors=off"
+      "ci": "ci --colors=off --max-diagnostics=200"
       "fix": "check --colors=off --apply --no-errors-on-unmatched"
       "format-stdin": "format --stdin-file-path {args}"
       "lint": "lint --colors=off --max-diagnostics=200"
@@ -41,7 +42,7 @@ ranges:
     to: "1.8.0"
     source: "CHANGELOG_v1.md 1.7.0: `--reporter=json` and `--reporter=json-pretty`"
     ops:
-      "ci": "ci --colors=off"
+      "ci": "ci --colors=off --max-diagnostics=200"
       "fix": "check --colors=off --apply --no-errors-on-unmatched"
       "format-stdin": "format --stdin-file-path {args}"
       "lint": "lint --colors=off --max-diagnostics=200"
@@ -50,7 +51,7 @@ ranges:
     to: "1.9.0"
     source: "CHANGELOG_v1.md 1.8.0: new options `--write`, `--fix` and `--unsafe` (`--apply` deprecated, removed in 2.0.0)"
     ops:
-      "ci": "ci --colors=off"
+      "ci": "ci --colors=off --max-diagnostics=200"
       "fix": "check --colors=off --write --no-errors-on-unmatched"
       "format-stdin": "format --stdin-file-path {args}"
       "lint": "lint --colors=off --max-diagnostics=200"
@@ -58,7 +59,7 @@ ranges:
   - from: "1.9.0"
     source: "CHANGELOG_v1.md v1.9.0: `--max-diagnostics` accepts `none`"
     ops:
-      "ci": "ci --colors=off"
+      "ci": "ci --colors=off --max-diagnostics=none"
       "fix": "check --colors=off --write --no-errors-on-unmatched"
       "format-stdin": "format --stdin-file-path {args}"
       "lint": "lint --colors=off --max-diagnostics=none"
@@ -104,8 +105,20 @@ switch_off:
 # warning), then the code frame and `i` hints. Each is read as `<path>:<line>:<column>
 # <category>: <message>` (checked on 1.9.4 and 2.2.4).
 diagnostics:
+  # lines about the whole run, not one finding: dropped from the findings
+  totals:
+    - '^(ci|check|lint|format)( ━+)?$'
+    - '^(ci|check|lint|format) ━+'
+    - '^Some errors were emitted while'
+    - '^(ci|check|lint|format): Some errors were emitted'
+    - '^Checked [0-9]+ files? in '
+    - '^Found [0-9]+ (errors?|warnings?|infos?)\.$'
+    - '^Skipped [0-9]+ suggested fixes'
+    - '^The number of diagnostics exceeds'
   lines:
     - pattern: '^(?P<path>[^\s:(]+) format( |:|$)'
   messages:
     - heading: '\s+(FIXABLE\s+)?━+\s*$'
       text: '^\s+[×!] (?P<text>\S.*)$'
+      # an info block (`  i The configuration schema version does not match…`): not a finding
+      info: '^\s+i \S'

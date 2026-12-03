@@ -23,6 +23,9 @@
 
 tool: "prisma"
 verified: "7.10.1"
+# its version from the installed package: `prisma --version` loads prisma.config.ts, which fails
+# without the project's DATABASE_URL (7.x)
+packages: {npm: "prisma"}
 usage: {exit: [1], pattern: "^(! )?unknown or unexpected option: "}
 ranges:
   - from: "4.0.0"

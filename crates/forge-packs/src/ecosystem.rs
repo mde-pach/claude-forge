@@ -208,6 +208,10 @@ pub struct Launcher {
     /// A program on PATH, then its arguments (`{tool}`: the tool's name).
     #[serde(default)]
     pub run: Vec<String>,
+    /// `run` for a tool whose adapter says `node: true` (it needs Node's runtime, not the
+    /// launcher's own: bun's `bun run {tool}` without `--bun`); empty: `run`.
+    #[serde(default)]
+    pub node_run: Vec<String>,
     #[serde(skip)]
     pub file: String,
 }

@@ -231,6 +231,13 @@ provision:
 
 # How its output names files (§16.5): `ruff format --check` lists each file it would change.
 diagnostics:
+  # lines about the whole run, not one finding: dropped from the findings
+  totals:
+    - '^Found [0-9]+ errors?( \([0-9]+ fixed, [0-9]+ remaining\))?\.$'
+    - '^\[\*\] [0-9]+ fixable with'
+    - '^No fixes available \('
+    - '^[0-9]+ files? (would be reformatted|already formatted|reformatted|left unchanged)'
+    - '^All checks passed!$'
   lines:
     - {pattern: '^Would reformat: (?P<path>\S+)', message: "This file is not formatted as ruff formats it."}
   # what `--show-fixes` says the fix run fixed: "Fixed 2 errors:", "- a.py:",

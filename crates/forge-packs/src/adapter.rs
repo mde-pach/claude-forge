@@ -474,6 +474,10 @@ pub struct Adapter {
     /// Where the tool comes from: `project` (the default), `path` or `pinned`.
     #[serde(default)]
     pub runner: Runner,
+    /// It runs on Node's runtime only: a launcher with a runtime of its own runs it through its
+    /// `node_run` (Playwright's test runner under bun's runtime exits 0 having run nothing).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub node: bool,
     /// The ecosystem whose project environment it is installed in (§16.2: `pypi`, the
     /// project's Python environment: the active virtualenv, `.venv`, `PATH`; a declared tool it
     /// lacks runs through uv).

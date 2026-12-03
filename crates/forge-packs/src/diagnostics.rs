@@ -41,6 +41,12 @@ pub struct Diagnostics {
     /// `<its line>: <message>`, and the lines below it are dropped.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub messages: Vec<MessageForm>,
+    /// Regular expressions (Rust's syntax, on the line without colour codes): the lines a run
+    /// prints about the whole run, not about one finding (ruff's `Found 2 errors.`, Biome's
+    /// `Checked 12 files in 3ms.`, a launcher's `error: "tsc" exited with code 2`). They are
+    /// dropped from the findings, not added to the last one.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub totals: Vec<String>,
 }
 
 /// A diagnostic whose message is below its line (Rust's syntax).
@@ -56,6 +62,11 @@ pub struct MessageForm {
     /// first that matches is taken.
     #[schemars(length(min = 1))]
     pub text: String,
+    /// A block line saying the block is a notice, not a diagnostic (Biome's `  i <text>` in a
+    /// block with no `×` or `!` line: a configuration's schema version, a suggestion): such a
+    /// block is dropped. Rust's syntax.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub info: Option<String>,
 }
 
 /// A fix run's summary (Rust's syntax, on whole lines): it starts at a line matching `start` and

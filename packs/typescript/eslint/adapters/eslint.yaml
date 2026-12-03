@@ -51,6 +51,10 @@ audit:
 # How its output names files (§16.5): the default `stylish` formatter writes each file's
 # absolute path alone on a line, then its diagnostics indented below it (`  3:5  error  …`).
 diagnostics:
+  # lines about the whole run, not one finding: dropped from the findings
+  totals:
+    - '^✖ [0-9]+ problems? \('
+    - '^[0-9]+ errors? and [0-9]+ warnings? potentially fixable'
   lines:
     - header: '^(?P<path>/\S*)$'
       pattern: '^\s+[0-9]+:[0-9]+\s+(error|warning)\s'

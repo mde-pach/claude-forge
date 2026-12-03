@@ -30,6 +30,10 @@ ranges:
 # How its output names files (§16.5): `--check` lists each unformatted file as `[warn] <path>`
 # (an error: the file fails the check), and a file it cannot parse as `[error] <path>: …`.
 diagnostics:
+  # lines about the whole run, not one finding: dropped from the findings
+  totals:
+    - '^\[warn\] Code style issues (found|were found) in'
+    - '^Checking formatting\.\.\.$'
   lines:
     - {pattern: '^\[warn\] (?P<path>\S+)$', error: true, message: "This file is not formatted as Prettier writes it."}
     - pattern: '^\[error\] (?P<path>\S+): '

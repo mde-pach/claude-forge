@@ -395,6 +395,10 @@
               "type": "boolean",
               "description": "`true`: the pattern matches without regard to case."
             },
+            "prose": {
+              "type": "boolean",
+              "description": "`true`: it reads the documentation and prose files too (the role `prose`), which a grep\ntarget leaves out by default (they quote what the rules forbid): what it forbids is wrong\nwherever it is (a merge conflict marker)."
+            },
             "table": {
               "type": "string",
               "description": "A tab-separated file beside the pack's `pack.yaml` (beside the rule for a rule in\n`.forge/rules/`): its header is the comment line holding a tab (`#id<TAB>provider…`), its\nrows the other lines that are not empty or comments.",

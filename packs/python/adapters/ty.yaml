@@ -44,6 +44,10 @@ types_engine:
 # a module of a PyPI dependency the project declares is the environment's to install, a note
 # (§10.4); a relative import never is.
 diagnostics:
+  # lines about the whole run, not one finding: dropped from the findings
+  totals:
+    - '^Found [0-9]+ diagnostics?$'
+    - '^All checks passed!$'
   unresolved: {pattern: '\[unresolved-import\] Cannot resolve imported module `(?P<module>[^`]+)`', ecosystem: pypi, relative: "."}
 # Where the project configures ty, as ty looks for it from a directory up: `ty.toml`, else
 # pyproject.toml's `[tool.ty]`; the first pyproject.toml found ends the search.

@@ -75,6 +75,39 @@ pub fn audit_text(o: &Outcome) -> String {
         files.len(),
         plural(files.len(), "file", "files"),
     ));
+    // what ran, so a pass says what it covered
+    let failing: BTreeSet<&str> = findings
+        .iter()
+        .filter(|f| f.severity == Severity::Error)
+        .map(|f| f.rule.as_str())
+        .collect();
+    // a rule that only judges a change is named below, not counted as a pass
+    let inapplicable: BTreeSet<&str> = o
+        .report
+        .notes
+        .iter()
+        .filter(|n| n.kind == NoteKind::NotApplicable)
+        .filter_map(|n| n.rule.as_deref())
+        .collect();
+    let ran: Vec<&str> = o
+        .checked
+        .iter()
+        .map(String::as_str)
+        .filter(|r| !inapplicable.contains(r))
+        .collect();
+    let passed: Vec<&str> = ran
+        .iter()
+        .copied()
+        .filter(|r| !failing.contains(r))
+        .collect();
+    out.push_str(&format!(
+        "Checked: {} {} ran, {} passed{}{}\n",
+        ran.len(),
+        plural(ran.len(), "rule", "rules"),
+        passed.len(),
+        if passed.is_empty() { "" } else { ": " },
+        passed.join(", ")
+    ));
     let uncovered = |k: NoteKind| {
         matches!(
             k,
@@ -199,6 +232,7 @@ pub fn json(o: &Outcome) -> serde_json::Value {
             "message": f.message, "agent_text": f.agent_text(),
         })).collect::<Vec<_>>(),
         "notes": o.report.notes,
+        "checked": o.checked,
         "timings_ms": {"forge": o.timings.forge.as_millis() as u64, "tools": o.timings.tools.as_millis() as u64},
     })
 }

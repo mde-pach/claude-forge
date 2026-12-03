@@ -42,6 +42,10 @@
       "$ref": "#/$defs/Runner",
       "description": "Where the tool comes from: `project` (the default), `path` or `pinned`."
     },
+    "node": {
+      "type": "boolean",
+      "description": "It runs on Node's runtime only: a launcher with a runtime of its own runs it through its\n`node_run` (Playwright's test runner under bun's runtime exits 0 having run nothing)."
+    },
     "environment": {
       "anyOf": [
         {
@@ -2810,6 +2814,13 @@
             "$ref": "#/$defs/MessageForm"
           },
           "description": "The diagnostics whose message is on the lines below their own (Biome's `  × <text>` under\n`<path>:<line>:<column> <category>  FIXABLE  ━━━`): each is read as one line,\n`<its line>: <message>`, and the lines below it are dropped."
+        },
+        "totals": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Regular expressions (Rust's syntax, on the line without colour codes): the lines a run\nprints about the whole run, not about one finding (ruff's `Found 2 errors.`, Biome's\n`Checked 12 files in 3ms.`, a launcher's `error: \"tsc\" exited with code 2`). They are\ndropped from the findings, not added to the last one."
         }
       },
       "description": "An adapter's `diagnostics`."
@@ -3031,6 +3042,13 @@
           "type": "string",
           "description": "The block's line holding the message, group `text` (`'^\\s+[×!] (?P<text>\\S.*)$'`); the\nfirst that matches is taken.",
           "minLength": 1
+        },
+        "info": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A block line saying the block is a notice, not a diagnostic (Biome's `  i <text>` in a\nblock with no `×` or `!` line: a configuration's schema version, a suggestion): such a\nblock is dropped. Rust's syntax."
         }
       },
       "required": [

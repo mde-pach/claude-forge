@@ -15,6 +15,9 @@
 #   module '<name>'`, exit 1), indistinguishable from a configuration error.
 
 tool: "playwright"
+# its test runner needs Node's runtime: under bun's (`bun run --bun playwright test`) it exits 0
+# having run nothing, so bun runs it with Node (`bun run playwright`)
+node: true
 verified: "1.64.1"
 usage: {exit: [1], pattern: "^error: unknown option "}
 ranges:

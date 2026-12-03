@@ -134,6 +134,9 @@ pub struct Outcome {
     /// (`--changed`, the commit-time check): it is shown, and never refuses the commit.
     pub exit: i32,
     pub timings: Timings,
+    /// The rules whose checks ran (a tool missing, a fact that does not hold: not run), for the
+    /// whole project's audit to say what it covered.
+    pub checked: Vec<String>,
 }
 
 /// What a run may spend and with which executable builtins run.
@@ -260,6 +263,8 @@ struct Run<'a> {
     /// The branch's change, for `base: branch` checks: computed on first use; Err: why there is
     /// none (the run's own change is used).
     branch: Option<Result<ChangeSet, String>>,
+    /// The rules whose checks ran.
+    checked: BTreeSet<String>,
 }
 
 /// What a check reads of the run, and where it leaves its notes and its tools' time: shared by the
@@ -272,6 +277,8 @@ struct Ctx<'a> {
     branch: Option<&'a Result<ChangeSet, String>>,
     notes: std::sync::Mutex<Vec<Note>>,
     took: std::sync::Mutex<Duration>,
+    /// The rules whose checks ran.
+    ran: std::sync::Mutex<BTreeSet<String>>,
     /// In a commit and in CI: a check that may write its files runs alone, and puts them back
     /// before another check reads the tree.
     tree: std::sync::RwLock<()>,
@@ -287,8 +294,16 @@ impl<'a> Ctx<'a> {
             branch: run.branch.as_ref(),
             notes: std::sync::Mutex::new(Vec::new()),
             took: std::sync::Mutex::new(Duration::ZERO),
+            ran: std::sync::Mutex::new(BTreeSet::new()),
             tree: std::sync::RwLock::new(()),
         }
+    }
+
+    fn ran(&self, id: &str) {
+        self.ran
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(id.to_string());
     }
 
     fn note(&self, n: Note) {
@@ -306,11 +321,12 @@ impl<'a> Ctx<'a> {
         *self.took.lock().unwrap_or_else(|e| e.into_inner()) += d;
     }
 
-    /// Its notes and time, for the run.
-    fn finish(self) -> (Vec<Note>, Duration) {
+    /// Its notes, time and the rules whose checks ran, for the run.
+    fn finish(self) -> (Vec<Note>, Duration, BTreeSet<String>) {
         (
             self.notes.into_inner().unwrap_or_else(|e| e.into_inner()),
             self.took.into_inner().unwrap_or_else(|e| e.into_inner()),
+            self.ran.into_inner().unwrap_or_else(|e| e.into_inner()),
         )
     }
 }
@@ -558,6 +574,7 @@ impl Checker {
             report: Report::default(),
             advice: Vec::new(),
             branch: None,
+            checked: BTreeSet::new(),
         };
         // shared files the builtins read
         let roles: BTreeMap<String, Vec<String>> = self.roles.map().clone();
@@ -625,6 +642,7 @@ impl Checker {
                 forge: Duration::ZERO,
                 tools: run.tool_time,
             },
+            checked: std::mem::take(&mut run.checked).into_iter().collect(),
         }
     }
 
@@ -940,7 +958,7 @@ impl Checker {
             }
             for g in &greps {
                 for f in files {
-                    if !g.scope.matches(f) || is_prose(f) {
+                    if !g.scope.matches(f) || is_prose(f) && !g.target.prose {
                         continue;
                     }
                     let Ok(text) = std::fs::read(dir.join(f)) else {
@@ -1018,6 +1036,7 @@ impl Checker {
             return false;
         }
         let mut notes = Vec::new();
+        let mut ran: BTreeSet<String> = BTreeSet::new();
         let wanted = |m: RuleMode| {
             m == RuleMode::Forbid
                 || ((edit || audit) && m == RuleMode::Advise)
@@ -1031,7 +1050,11 @@ impl Checker {
             .into_iter()
             .filter(|g| wanted(g.target.mode))
         {
-            for f in scope.iter().filter(|f| g.scope.matches(f) && !is_prose(f)) {
+            ran.insert(g.rule.id.clone());
+            for f in scope
+                .iter()
+                .filter(|f| g.scope.matches(f) && (g.target.prose || !is_prose(f)))
+            {
                 let Ok(text) = std::fs::read(self.root.join(f)) else {
                     continue;
                 };
@@ -1058,6 +1081,11 @@ impl Checker {
             .into_iter()
             .filter(|c| wanted(c.mode()))
             .collect();
+        ran.extend(
+            ast.iter()
+                .filter(|c| !c.typed() || self.types.is_some())
+                .map(|c| c.id().to_string()),
+        );
         let refs: Vec<&Compiled> = ast.iter().collect();
         let matches: Vec<AstMatch> = astgrep::scan_files(&refs, &self.root, &scope)
             .into_iter()
@@ -1095,6 +1123,7 @@ impl Checker {
             }
         }
         run.report.notes.extend(notes);
+        run.checked.extend(ran);
         findings.retain(|f| !self.accepted(f));
         let failed = findings.iter().any(|f| f.severity == Severity::Error);
         for f in findings {
@@ -1142,9 +1171,10 @@ impl Checker {
                 });
             }
         });
-        let (notes, took) = cx.finish();
+        let (notes, took, ran) = cx.finish();
         run.report.notes.extend(notes);
         run.tool_time += took;
+        run.checked.extend(ran);
         let mut failed = false;
         for (c, slot) in checks.iter().zip(slots) {
             let Some((result, elapsed)) = slot.into_inner().unwrap_or_else(|e| e.into_inner())
@@ -1452,6 +1482,7 @@ impl Checker {
             }
             return CheckResult::Pass;
         }
+        run.ran(c.id());
         let mut cmd = c.target.run.clone();
         let mut whole = true;
         if matches!(mode, Mode::Changed | Mode::Since(_) | Mode::Turn(_))
@@ -1967,9 +1998,10 @@ impl Checker {
     ) -> (Exit, String) {
         let cx = Ctx::of(run);
         let r = self.exec(&cx, c, cmd, files, true, None);
-        let (notes, took) = cx.finish();
+        let (notes, took, ran) = cx.finish();
         run.report.notes.extend(notes);
         run.tool_time += took;
+        run.checked.extend(ran);
         r
     }
 
@@ -2083,6 +2115,7 @@ impl Checker {
             report: Report::default(),
             advice: Vec::new(),
             branch: None,
+            checked: BTreeSet::new(),
         };
         let mut out = Vec::new();
         for f in files {

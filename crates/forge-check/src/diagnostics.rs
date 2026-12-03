@@ -59,12 +59,15 @@ pub struct Formats {
     /// Lines naming a file without a location; whether the line is an error, and what it means
     /// when it says nothing else.
     files: Vec<(Regex, bool, Option<String>)>,
-    /// Diagnostics whose message is below their line: the noise ending the line, the message's.
-    messages: Vec<(Regex, Regex)>,
+    /// Diagnostics whose message is below their line: the noise ending the line, the message's,
+    /// a notice's (the block dropped).
+    messages: Vec<(Regex, Regex, Option<Regex>)>,
     /// Lines naming a failing test's file.
     tests: Vec<Regex>,
     /// The run summaries.
     summary: Vec<Regex>,
+    /// The lines about the whole run (the adapters' `totals`), dropped from findings.
+    totals: Vec<Regex>,
     /// Each tool's failure forms.
     failures: Vec<Vec<Failure>>,
     /// Each tool's fix summary: its start, file and code lines.
@@ -88,9 +91,10 @@ impl Formats {
                     None => f.files.push((p, l.error, l.message.clone())),
                 }
             }
+            f.totals.extend(d.totals.iter().filter_map(|t| re(t)));
             for m in &d.messages {
                 if let (Some(h), Some(t)) = (re(&m.heading), re(&m.text)) {
-                    f.messages.push((h, t));
+                    f.messages.push((h, t, m.info.as_deref().and_then(re)));
                 }
             }
             if let Some(x) = &d.fixes
@@ -234,18 +238,19 @@ impl Formats {
             return out.to_string();
         }
         let lines: Vec<&str> = out.lines().collect();
-        let heading = |l: &str| self.messages.iter().find(|(h, _)| h.is_match(l));
+        let heading = |l: &str| self.messages.iter().find(|(h, _, _)| h.is_match(l));
         let mut res: Vec<String> = Vec::with_capacity(lines.len());
         let mut i = 0;
         while i < lines.len() {
             let plain = strip_ansi(lines[i]);
-            let Some((h, text)) = heading(&plain) else {
+            let Some((h, text, info)) = heading(&plain) else {
                 res.push(lines[i].to_string());
                 i += 1;
                 continue;
             };
             let head = h.replace(&plain, "").trim_end().to_string();
             let mut msg: Option<String> = None;
+            let mut notice = false;
             let mut j = i + 1;
             while j < lines.len() {
                 let l = strip_ansi(lines[j]);
@@ -258,7 +263,13 @@ impl Formats {
                 {
                     msg = Some(t.as_str().trim().to_string());
                 }
+                notice |= info.as_ref().is_some_and(|r| r.is_match(&l));
                 j += 1;
+            }
+            // a notice (no diagnostic's line in its block) is no finding
+            if msg.is_none() && notice {
+                i = j;
+                continue;
             }
             res.push(match msg {
                 Some(m) => format!("{head}: {m}"),
@@ -681,9 +692,15 @@ pub fn is_error_diagnostic(line: &str, f: &Formats) -> bool {
 /// would not cover; before any, such a line is a finding of its own (a failure naming no file).
 pub fn findings_of(output: &str, rule: &str, root: &Path, f: &Formats) -> Vec<Finding> {
     let mut out: Vec<Finding> = Vec::new();
+    let mut totals: Vec<String> = Vec::new();
     for l in output.lines() {
         let l = strip_ansi(l);
         if l.trim().is_empty() {
+            continue;
+        }
+        // a line about the whole run (a count, how to fix them all) is no finding's
+        if f.totals.iter().any(|t| t.is_match(l.trim_start())) {
+            totals.push(l.trim().to_string());
             continue;
         }
         let trailer = out.iter().any(|x| x.path.is_some()) && !f.names_a_file(&l);
@@ -706,6 +723,10 @@ pub fn findings_of(output: &str, rule: &str, root: &Path, f: &Formats) -> Vec<Fi
             },
         }
     }
+    // nothing but totals: they are what the run said, not nothing
+    if out.is_empty() && !totals.is_empty() {
+        out.push(Finding::error(rule, totals.join("\n")));
+    }
     out
 }
 
@@ -715,6 +736,30 @@ mod tests {
 
     /// A line naming no file after the findings (the ratchet's hint, a summary) is part of the
     /// last finding, not a finding about no file; before any finding names one, it stands alone.
+    /// Biome's output (2.5.15, `ci`): a notice block (`  i …`) is no finding; each diagnostic
+    /// is its line and message; the run's totals (`Checked …`, `Found …`) are dropped.
+    #[test]
+    fn biome_notices_and_totals_are_no_findings() {
+        let root = Path::new("/r");
+        let f = Formats::builtin();
+        let out = "biome.json:1:12 deserialize ━━━━━━━━━━━━━━━━━━━━\n\n  i The configuration schema version does not match the CLI version 2.5.15\n  \n  > 1 │ {}\n\n  i Run the command biome migrate to migrate the configuration file.\n\na.ts format ━━━━━━━━━━━━━━━━━━━━\n\n  × File content differs from formatting output\n  \n    1 │ export·const·x·=·1;\n\nChecked 2 files in 7ms. No fixes applied.\nFound 2 errors.\nFound 1 info.\nci ━━━━━━━━━━━━━━━━━━━━\n";
+        let found = findings_of(&f.fold(out), "typescript/format-lint", root, &f);
+        let texts: Vec<String> = found.iter().map(|x| x.agent_text()).collect();
+        assert_eq!(
+            texts,
+            ["a.ts File content differs from formatting output"],
+            "{texts:?}"
+        );
+        // ruff's totals
+        let out = "a.py:1:1: F401 `os` imported but unused\nFound 1 error.\n[*] 1 fixable with the `--fix` option.\n";
+        let found = findings_of(out, "python/lint", root, &f);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].message, "F401 `os` imported but unused");
+        // nothing but totals: what the run said is kept
+        let found = findings_of("Found 3 errors.\n", "python/lint", root, &f);
+        assert_eq!(found.len(), 1);
+    }
+
     #[test]
     fn a_trailer_belongs_to_the_last_finding() {
         let root = Path::new("/r");

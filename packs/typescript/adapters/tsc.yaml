@@ -116,5 +116,10 @@ audit:
 # How its output names files (§16.5): `--pretty false` (and any run whose output is not a
 # terminal) writes a diagnostic as `<path>(<line>,<column>): error TS<code>: <message>`.
 diagnostics:
+  # lines about the whole run, not one finding: dropped from the findings
+  totals:
+    - '^Found [0-9]+ errors?( in [0-9]+ files)?\.$'
+    - '^Found [0-9]+ errors? in \S+:[0-9]+$'
+    - '^Errors +Files$'
   lines:
     - {pattern: '^(?P<path>[^\s:(]+)\((?P<line>[0-9]+),(?P<column>[0-9]+)\)', location: true}

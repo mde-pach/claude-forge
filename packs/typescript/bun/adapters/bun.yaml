@@ -139,3 +139,8 @@ provision:
     env: {BUN_INSTALL_CACHE_DIR: "{tools}/.bun-cache", NO_COLOR: "1"}
     bin: "node_modules/.bin/{binary}"
     launch: ["{installer}", --bun, "{bin}"]
+# `bun run` says why a script or a binary it ran failed: about the run, not a finding
+diagnostics:
+  totals:
+    - '^error: "[^"]+" exited with code [0-9]+$'
+    - '^error: script "[^"]+" exited with code [0-9]+$'

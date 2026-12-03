@@ -1247,6 +1247,11 @@ pub struct GrepTarget {
     /// `true`: the pattern matches without regard to case.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ignore_case: Option<bool>,
+    /// `true`: it reads the documentation and prose files too (the role `prose`), which a grep
+    /// target leaves out by default (they quote what the rules forbid): what it forbids is wrong
+    /// wherever it is (a merge conflict marker).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub prose: bool,
     /// A tab-separated file beside the pack's `pack.yaml` (beside the rule for a rule in
     /// `.forge/rules/`): its header is the comment line holding a tab (`#id<TAB>provider…`), its
     /// rows the other lines that are not empty or comments.

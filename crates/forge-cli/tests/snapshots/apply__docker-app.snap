@@ -229,7 +229,7 @@ Keystores, private keys and auth files (`*.p12`, `*.pfx`, `*.jks`, `*.key`, `id_
 # Generated file: do not edit.
 forge = "<forge version>"
 claude_code_min = "2.1.295"
-rule_set = "45d4a796eb5dee99ef78c68ba28d02df8b5240a854e4b40902bf2e620e9322a3"
+rule_set = "b1f24c1152079923025e9048d435e0ecbe46ac143414af3ed3a2f26b6398353e"
 
 [rules]
 "code/no-debug-tags-left" = "8979498f322478ae394c2dd584ba35d5e8b6b6f4d939857c8c6e9c056b95d14a"
@@ -267,7 +267,7 @@ rule_set = "45d4a796eb5dee99ef78c68ba28d02df8b5240a854e4b40902bf2e620e9322a3"
 "git/generated-files" = "89e01ddfbf87ffc563a9c396fba68ce7368431316a5bd78892b82a8d549b2fac"
 "git/large-files" = "8db4e3c59cb1f2d2d83bf5cdadbb0ac7ba4cde3eb0f3622ce31c666d198499eb"
 "git/no-build-artifacts" = "c8394492227bd8af3e56d2d123dfc7a3f713d9b956dafab72fede0d04d0ac91b"
-"git/no-conflict-markers" = "e1769e9d0b267c4d916b2358659269b3db45edfa4e7a92c7855fca6ce74c22a7"
+"git/no-conflict-markers" = "6259c3c464b11ea5287c50cef38312d017bcf2130623b2426a3811673bb2f94b"
 "git/no-token-in-remote-url" = "8f28e0331f33ac40779b4a53deac64b8475070835479e5158fa79e707bef503f"
 "github-actions/actionlint" = "93c67b9fa238899b8198a4adf2d3249d20e07d8d983d8a0767b2f593ddbf95fd"
 "github-actions/ai-action-dangerous-sandbox" = "d42f5c0c76e9706d2324a5763a5b313baa9473929084d69ea1cfd56cccd47d24"

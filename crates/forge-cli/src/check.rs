@@ -96,6 +96,10 @@ fn repo_root() -> Result<PathBuf, String> {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Selected {
     pub rules: Vec<ActiveRule>,
+    /// What the project's tool configs lack for the active rules (`forge apply`'s audits),
+    /// for the whole project's audit to name; computed only when asked (`audits`).
+    #[serde(default, skip)]
+    pub unsatisfied: Vec<Note>,
     pub roles: BTreeMap<String, Vec<String>>,
     pub accept: Vec<forge_packs::model::Accept>,
     /// The rules files the active packs give now, for the hooks to tell a pack that became
@@ -106,6 +110,11 @@ pub struct Selected {
 
 /// Plans the repository as `forge apply` does (`only`: these rule ids, whatever the detection).
 pub fn select(root: &Path, only: Option<&str>) -> Result<Selected, String> {
+    select_with(root, only, false)
+}
+
+/// [`select`]; with `audits`, what the tool configs lack for each active rule as notes.
+fn select_with(root: &Path, only: Option<&str>, audits: bool) -> Result<Selected, String> {
     let cache = forge_home::Home::from_env().ok().map(|h| h.packs_dir());
     let set = forge_packs::load(
         Some(root),
@@ -131,8 +140,30 @@ pub fn select(root: &Path, only: Option<&str>) -> Result<Selected, String> {
         None => selection.rules,
     };
     let context = context_now(root, &set, &selection.plan);
+    let unsatisfied = if audits {
+        let probe = forge_check::probe::CheckerProbe::new(probe_tools(false));
+        forge_render::report::audit_rules(&selection.plan, &probe)
+            .into_iter()
+            .filter(|a| a.status == forge_render::report::AuditStatus::Unsatisfied)
+            .filter(|a| rules.iter().any(|r| r.rule.id == a.rule))
+            .map(|a| {
+                let dir = a.dir.map(|d| format!(" in {d}")).unwrap_or_default();
+                Note::new(
+                    forge_core::NoteKind::NotEnforced,
+                    format!(
+                        "not enforced: the {} config{dir} lacks {} (forge apply says what to add)",
+                        a.tool, a.expects
+                    ),
+                )
+                .for_rule(a.rule)
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
     Ok(Selected {
         rules,
+        unsatisfied,
         roles: selection.roles.map().clone(),
         accept: config.and_then(|c| c.accept).unwrap_or_default(),
         context,
@@ -351,7 +382,9 @@ pub fn run(args: CheckArgs) -> ExitCode {
     };
     let mode_all = mode == Mode::All;
     let result = repo_root().and_then(|root| {
-        let mut checker = checker_for(&root, args.rules.as_deref())?;
+        let selected = select_with(&root, args.rules.as_deref(), mode_all)?;
+        let unsatisfied = selected.unsatisfied.clone();
+        let mut checker = checker_of(&root, selected, true);
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
         let notes = with_engine(&mut checker, &exe, true);
         // the commit check reads what the commit holds: the unstaged edits aside meanwhile
@@ -383,6 +416,7 @@ pub fn run(args: CheckArgs) -> ExitCode {
             o.exit = o.exit.max(2);
         }
         o.report.notes.extend(notes);
+        o.report.notes.extend(unsatisfied);
         Ok(o)
     });
     match result {

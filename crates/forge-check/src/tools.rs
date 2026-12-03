@@ -199,7 +199,13 @@ impl ToolResolver for LocalTools {
             }
             match claim.filter(|l| !l.run.is_empty()) {
                 Some(l) => {
-                    if let Some(cmd) = self.launch(&l.run, name, Some(exe)) {
+                    // a tool that needs Node's runtime (its adapter's `node`)
+                    let node = !l.node_run.is_empty()
+                        && crate::adapters::Adapters::of(root)
+                            .get(name)
+                            .is_some_and(|a| a.node);
+                    let run = if node { &l.node_run } else { &l.run };
+                    if let Some(cmd) = self.launch(run, name, Some(exe)) {
                         return Some(cmd);
                     }
                 }
@@ -424,6 +430,10 @@ mod tests {
         let cmd = tools.project(&root, &root, "tool").unwrap();
         assert_eq!(cmd.argv[1..].join(" "), "run --bun tool");
         assert!(cmd.bin.ends_with("node_modules/.bin/tool") && !launched(&cmd));
+        // a tool that needs Node's runtime (its adapter's `node`): bun runs it without --bun
+        exe(&root.join("node_modules/.bin/playwright"));
+        let cmd = tools.project(&root, &root, "playwright").unwrap();
+        assert_eq!(cmd.argv[1..].join(" "), "run playwright");
         std::fs::remove_file(root.join("node_modules/.bin/tool")).unwrap();
         assert!(tools.project(&root, &root, "tool").is_none());
         // a workspace package: the root's install; where uv's lock is, never the root's

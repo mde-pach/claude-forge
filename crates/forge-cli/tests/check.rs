@@ -491,6 +491,7 @@ fn the_audit_reports_everything() {
         text.starts_with("Audit: 21 errors, 0 advice, from 2 rules, in 21 files."),
         "{text}"
     );
+    assert!(text.contains("Checked: 2 rules ran, 0 passed\n"), "{text}");
     assert!(
         text.contains(
             "Not applicable without a change (they hold what a change does): python/config-ratchet"
