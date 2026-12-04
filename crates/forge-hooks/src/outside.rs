@@ -132,18 +132,23 @@ const SCAN_ENTRIES: usize = 5000;
 const SCAN_DEPTH: usize = 6;
 const SCAN_TIME: std::time::Duration = std::time::Duration::from_millis(200);
 
-/// The files changed in the session's scratch directories since `since` (the command's start),
-/// newest first: what a command wrote outside the repository however it named the file. Hidden
-/// directories and the installed dependencies' (`node_modules`, a virtualenv) are not entered.
-pub(crate) fn changed_since(
-    rt: &Runtime,
-    p: &Project,
-    since: std::time::SystemTime,
-) -> Vec<PathBuf> {
+/// What the search of the scratch directories found after a command.
+pub(crate) struct Changed {
+    /// The files changed since the command started, newest first.
+    pub files: Vec<PathBuf>,
+    /// The search stopped before it had seen everything (its entries, depth or time ran out).
+    pub cut: bool,
+}
+
+/// The files changed in the session's scratch directories since `since` (the command's start):
+/// what a command wrote outside the repository however it named the file. Hidden directories and
+/// the installed dependencies' (`node_modules`, a virtualenv) are not entered.
+pub(crate) fn changed_since(rt: &Runtime, p: &Project, since: std::time::SystemTime) -> Changed {
     let until = std::time::Instant::now() + SCAN_TIME;
     let deps = p.excluded(&rt.home);
     let mut found: Vec<(std::time::SystemTime, PathBuf)> = Vec::new();
     let mut seen = 0usize;
+    let mut cut = false;
     let mut stack: Vec<(PathBuf, usize)> =
         scratch_roots(rt, p).into_iter().map(|r| (r, 0)).collect();
     'walk: while let Some((d, depth)) = stack.pop() {
@@ -153,6 +158,7 @@ pub(crate) fn changed_since(
         for e in rd.flatten() {
             seen += 1;
             if seen > SCAN_ENTRIES || std::time::Instant::now() > until {
+                cut = true;
                 break 'walk;
             }
             let Ok(t) = e.file_type() else { continue };
@@ -164,8 +170,13 @@ pub(crate) fn changed_since(
                     .to_string_lossy()
                     .trim_start_matches('/')
                     .to_string();
-                if depth < SCAN_DEPTH && !hidden && !snapshot::excluded(&inside, &deps) {
+                if hidden || snapshot::excluded(&inside, &deps) {
+                    continue;
+                }
+                if depth < SCAN_DEPTH {
                     stack.push((path, depth + 1));
+                } else {
+                    cut = true;
                 }
             } else if t.is_file()
                 && let Ok(m) = e.metadata()
@@ -177,11 +188,23 @@ pub(crate) fn changed_since(
         }
     }
     found.sort_by(|a, b| b.0.cmp(&a.0));
-    found
+    let files = found
         .into_iter()
         .map(|(_, f)| f)
         .filter(|f| applies(rt, p, f))
-        .collect()
+        .collect();
+    Changed { files, cut }
+}
+
+/// The person's note when the search stopped early: files the command wrote may be unchecked.
+pub(crate) fn cut_note() -> forge_core::Note {
+    forge_core::Note::new(
+        forge_core::NoteKind::Environment,
+        format!(
+            "The temporary directories where Claude Code's commands write were too large to search fully after a command (more than {SCAN_ENTRIES} entries, {SCAN_DEPTH} levels or {} ms), so some files the agent wrote outside the repository may not have been checked. The files a command names (`> /tmp/x.py`) and those written with Edit or Write are still checked.",
+            SCAN_TIME.as_millis()
+        ),
+    )
 }
 
 /// The real paths of this turn's copies in the mirror `m`.

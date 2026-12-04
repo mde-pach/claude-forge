@@ -2202,6 +2202,36 @@ fn a_file_a_command_writes_in_the_sessions_scratch_directories_is_checked() {
     assert_eq!(got, want);
 }
 
+// A search of the scratch directories that stops before it has seen everything (a directory
+// deeper than it goes) says so to the person once: files written there may be unchecked.
+#[test]
+fn a_search_cut_short_is_said_once() {
+    use std::os::unix::fs::MetadataExt;
+    let s = Sandbox::new(&[]);
+    let uid = std::fs::metadata(&s.base).unwrap().uid();
+    let deep = s.base.join(format!("cc-tmp/claude-{uid}/a/b/c/d/e/f/g"));
+    std::fs::create_dir_all(&deep).unwrap();
+    let f = Fake::default();
+    s.run(&f, "user-prompt-submit", json!({"prompt": "go"}));
+    for key in ["b1", "b2"] {
+        s.run(&f, "pre-tool-use", bash("python3 gen.py", key));
+        std::fs::write(deep.join(format!("{key}.py")), "print(1)\n").unwrap();
+        s.run(&f, "post-tool-use", post_bash("python3 gen.py", key));
+    }
+    assert!(
+        f.asked_post.borrow().is_empty(),
+        "{:?}",
+        f.asked_post.borrow()
+    );
+    let notes: Vec<Note> = s
+        .notes()
+        .into_iter()
+        .filter(|n| n.text.contains("too large to search fully"))
+        .collect();
+    assert_eq!(notes.len(), 1, "{notes:?}");
+    assert_eq!(notes[0].kind, NoteKind::Environment);
+}
+
 // A scratch directory that holds the repository, or the home directory, is never searched: its
 // changes are the repository's, or not the session's alone.
 #[test]

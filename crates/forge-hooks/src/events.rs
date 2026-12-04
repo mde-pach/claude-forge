@@ -403,7 +403,11 @@ pub fn post_tool_use(rt: &Runtime, input: &HookInput) -> Output {
             .iter()
             .map(|f| std::fs::canonicalize(f).unwrap_or_else(|_| f.clone()))
             .collect();
-        for f in crate::outside::changed_since(rt, &p, since) {
+        let changed = crate::outside::changed_since(rt, &p, since);
+        if changed.cut {
+            p.note(&[crate::outside::cut_note()]);
+        }
+        for f in changed.files {
             if !named.contains(&f) {
                 outside.push(f);
             }
