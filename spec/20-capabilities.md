@@ -210,13 +210,7 @@ Verified on Claude Code 2.1.331 with `claude -p` (not on 2.1.323, the benchmark'
 
 ### 20.10 Not built yet
 
-Kept here so they are not forgotten; none is in Forge yet.
-
 - **Model and effort conditions.** A capability considered only for some models or effort levels (`models: [sonnet-5.5]`, `effort: [low, medium]`): Anthropic's guidance on verification differs by model and effort (Opus 5 over-verifies when told to verify; Sonnet 5.5 skips checks at low effort). Not `when`, which holds on repository facts only, the same on every machine (§20.2); the hooks would need the session's model and effort from their input.
-- **Two delivery thresholds.** A line to load at one value and the text injected at a higher one, so a text that can mislead when it is not needed is injected only with more confidence; each threshold set per capability on labelled prompts.
-- **Turning a moment off.** A `forge.yaml` `disable` entry for a moment of `lifecycle/moments.yaml` (§20.5), with its reason.
-- **Code over a stale instruction file.** When `CLAUDE.md`, `AGENTS.md` or the docs describe a convention the code no longer follows, agents follow the document (Xu & Wu, arXiv 2610.30571: 90% of choices; one sentence always in context moved it to 91% code-following). Not a capability: what makes it relevant is in the files' content, which the digest never holds (§20.4), so the engine could select it only when the prompt says the file is out of date; and an always-present sentence is generic context. It needs a deterministic signal first.
-- **A subagent's start.** A moment when Claude starts a subagent, with the subagent's task as its request: SubagentStart's input has no task, and PreToolUse of the Agent tool, which has it, gives context to the main agent, not the subagent.
 
 ### Tests
 

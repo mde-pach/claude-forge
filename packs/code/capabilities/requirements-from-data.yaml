@@ -1,0 +1,21 @@
+id: code/requirements-from-data
+description: Settling what a computation must produce from the project's data before writing it, when the request leaves room for readings.
+relevant:
+  - The task's result is a value, table or file computed from data files or configuration that the project provides.
+  - The request can be read in more than one way, and the readings give different results on the project's data.
+threshold: 0.85
+deliver: inject
+text: |
+  Before writing the change, settle what it must compute.
+  1. Go through each sentence and example of the request, and each input the project provides (each field of each data file, each setting, each parameter). Each ends as a requirement, a decision you state, or shown by a run to change nothing. An input the request does not mention is not a reason to ignore it.
+  2. Where the result depends on interpretation, write down the readings a practitioner would consider, compute what each gives on the project's data, and keep the one that contradicts none of the evidence and uses most of what is given.
+  3. Measure any value the project lets you measure instead of assuming it.
+  4. Write what must hold as checkable statements (an input and its expected output, or a command), and check the change against them.
+  In your final answer, name any point no run could settle.
+examples:
+  selected:
+    - "Using the measurements in data/, compute the monthly peak load per substation and write it to results.csv."
+    - "Apply the tariff rules in config/tariffs.yaml to last year's usage and report the yearly cost per customer."
+  not_selected:
+    - "Rename the load column to peak_load in the CSV writer."
+    - "Add a unit test for the tariff parser."

@@ -816,8 +816,11 @@ fn capabilities_through_the_real_client() {
         .as_str()
         .unwrap();
     assert!(
-        context
-            .starts_with("Check pages in the browser.\n\nWhen fixing a reported bug, prove you found the real cause"),
+        context.starts_with("Check pages in the browser.\n\n"),
+        "{context}"
+    );
+    assert!(
+        context.contains("When fixing a reported bug, prove you found the real cause"),
         "{context}"
     );
     let req = requests.recv_timeout(Duration::from_secs(5)).unwrap();
