@@ -11,7 +11,7 @@ use forge_home::{Home, RepoId};
 use forge_hooks::{
     Checker, EVENTS, Env, Output, Runtime, StopOutcome, StopStatus, TestBlock, TestEditRule,
 };
-use forge_render::hooks::{PROJECT_HOOKS, USER_HOOKS};
+use forge_render::hooks::USER_HOOKS;
 use serde_json::{Value, json};
 
 /// The capability engine of the tests that do not use it: off, as on a machine without consent.
@@ -348,8 +348,9 @@ fn hook_entries_wire_every_event() {
             })
             .collect()
     };
+    let project = forge_render::hooks::groups(forge_packs::model::Level::Project);
     assert_eq!(
-        row(PROJECT_HOOKS),
+        row(&project),
         [
             "SessionStart startup|resume|clear|compact session-start 10",
             "UserPromptSubmit - user-prompt-submit 10",
@@ -367,6 +368,10 @@ fn hook_entries_wire_every_event() {
             "PostToolUse Agent|Task agents 30",
             "SubagentStart quality-reviewer agents 30",
             "SubagentStop quality-reviewer agents 30",
+            // lifecycle/moments.yaml's, but the prompt's (its own entry asks)
+            "TaskCreated - moment 10",
+            "PostToolUse TaskUpdate moment 10",
+            "PostToolUse TodoWrite moment 10",
         ]
     );
     assert_eq!(
@@ -383,7 +388,7 @@ fn hook_entries_wire_every_event() {
         ]
     );
     // every rendered event is one forge hook answers, and the other way round
-    let mut rendered: Vec<&str> = PROJECT_HOOKS
+    let mut rendered: Vec<&str> = project
         .iter()
         .chain(USER_HOOKS)
         .flat_map(|g| g.commands.iter().map(|c| c.event))
@@ -2339,6 +2344,24 @@ impl Sandbox {
             input,
         )
     }
+
+    /// A `moment` hook call (TaskCreated, or PostToolUse of a task-list tool) with `engine`.
+    fn task_with(
+        &self,
+        engine: &forge_capabilities::Scripted,
+        session: &str,
+        mut input: Value,
+    ) -> Output {
+        input["session_id"] = json!(session);
+        self.run_with(
+            &Fake::default(),
+            engine,
+            self.caps_env(),
+            Vec::new(),
+            "moment",
+            input,
+        )
+    }
 }
 
 const WEB: &str = "The task involves a web page.";
@@ -2389,6 +2412,107 @@ fn a_prompt_gets_the_selected_capabilities_once_per_session() {
     // another session gets it again
     let out = s.prompt_with(&engine, s.caps_env(), "s2", "Fix the login page", None);
     assert_eq!(context(&out), "Use the web when the task needs it.");
+}
+
+// lifecycle/moments.yaml's task moments: a task the agent starts (a task of its task list set in
+// progress) is put to the engine as a prompt is; its title and description, kept from its
+// creation, are the request; the selected capabilities not given yet this session are the call's
+// context. A task starts once.
+#[test]
+fn a_task_the_agent_starts_gets_its_capabilities() {
+    let s = Sandbox::new(&[]);
+    s.with_capabilities(&[
+        ("web", capability("web", "inject", WEB, "")),
+        ("db", capability("db", "inject", DB, "")),
+    ]);
+    let engine = forge_capabilities::Scripted::answering(&[(WEB, 0.1), (DB, 0.9)]);
+    let created = json!({"hook_event_name": "TaskCreated", "task_id": "3",
+        "task_subject": "Add the orders table", "task_description": "A migration for orders."});
+    assert_eq!(s.task_with(&engine, "s1", created), Output::silent());
+    assert!(engine.requests().is_empty());
+    let start = json!({"hook_event_name": "PostToolUse", "tool_name": "TaskUpdate",
+        "tool_input": {"taskId": "3", "status": "in_progress"}, "tool_response": {}});
+    let out = s.task_with(&engine, "s1", start.clone());
+    assert_eq!(
+        json_out(&out)["hookSpecificOutput"]["hookEventName"],
+        "PostToolUse"
+    );
+    assert_eq!(context(&out), "Use the db when the task needs it.");
+    assert_eq!(
+        serde_json::to_value(&engine.digests.lock().unwrap()[0]).unwrap(),
+        json!({"request": "Add the orders table\n\nA migration for orders."})
+    );
+    // started again: nothing is asked
+    assert_eq!(s.task_with(&engine, "s1", start), Output::silent());
+    assert_eq!(engine.requests().len(), 1);
+    // another update (done, a title change) starts nothing
+    let done = json!({"hook_event_name": "PostToolUse", "tool_name": "TaskUpdate",
+        "tool_input": {"taskId": "3", "status": "completed"}, "tool_response": {}});
+    assert_eq!(s.task_with(&engine, "s1", done), Output::silent());
+    assert_eq!(engine.requests().len(), 1);
+}
+
+// Where the task tools are off, a `TodoWrite` item set in progress starts its task; the
+// capabilities a prompt already gave are not asked about again.
+#[test]
+fn a_todo_set_in_progress_starts_its_task() {
+    let s = Sandbox::new(&[]);
+    s.with_capabilities(&[
+        ("web", capability("web", "inject", WEB, "")),
+        ("db", capability("db", "on-demand", DB, "")),
+    ]);
+    let at_prompt = forge_capabilities::Scripted::answering(&[(WEB, 0.9), (DB, 0.1)]);
+    let out = s.prompt_with(&at_prompt, s.caps_env(), "s1", "Fix the login page", None);
+    let engine = forge_capabilities::Scripted::answering(&[(WEB, 0.9), (DB, 0.9)]);
+    assert!(context(&out).contains("Use the web"));
+    let todos = |second: &str| {
+        json!({"hook_event_name": "PostToolUse", "tool_name": "TodoWrite",
+        "tool_input": {"todos": [
+            {"content": "Fix the form", "status": "completed", "activeForm": "Fixing"},
+            {"content": "Add the sessions table", "status": second, "activeForm": "Adding"}]},
+        "tool_response": {}})
+    };
+    assert_eq!(
+        s.task_with(&engine, "s1", todos("pending")),
+        Output::silent()
+    );
+    let out = s.task_with(&engine, "s1", todos("in_progress"));
+    assert!(context(&out).contains("db"), "{}", context(&out));
+    assert_eq!(engine.requests().last().unwrap(), &["acme/db#0"]);
+    assert_eq!(
+        serde_json::to_value(engine.digests.lock().unwrap().last().unwrap()).unwrap()["request"],
+        "Add the sessions table"
+    );
+    assert_eq!(
+        s.task_with(&engine, "s1", todos("in_progress")),
+        Output::silent()
+    );
+}
+
+// A capability yields to a more specific one for the same job: not given when that one is
+// selected at the same moment, or was given before this session.
+#[test]
+fn a_capability_yields_to_a_more_specific_one() {
+    const PAGE: &str = "The task changes a page.";
+    let s = Sandbox::new(&[]);
+    s.with_capabilities(&[
+        ("web", capability("web", "inject", WEB, "")),
+        (
+            "generic",
+            capability("generic", "inject", PAGE, "yields_to: [acme/web]\n"),
+        ),
+    ]);
+    let both = forge_capabilities::Scripted::answering(&[(WEB, 0.9), (PAGE, 0.9)]);
+    let out = s.prompt_with(&both, s.caps_env(), "s1", "Fix the login page", None);
+    assert_eq!(context(&out), "Use the web when the task needs it.");
+    // given before: the generic one is not even asked about
+    let generic = forge_capabilities::Scripted::answering(&[(WEB, 0.1), (PAGE, 0.9)]);
+    let out = s.prompt_with(&generic, s.caps_env(), "s1", "Now the cart page", None);
+    assert_eq!(out, Output::silent());
+    assert!(generic.requests().is_empty());
+    // without the specific one, the generic one is given
+    let out = s.prompt_with(&generic, s.caps_env(), "s2", "Now the cart page", None);
+    assert_eq!(context(&out), "Use the generic when the task needs it.");
 }
 
 // Without a threshold of its own, a capability needs a value of at least 0.7, TypeSafe's

@@ -22,7 +22,10 @@
 //! | PostToolUse        | [`AGENT_TOOL`]                               | `agents`                  | 30 s    |                  |
 //! | SubagentStart      | [`FORGE_AGENTS`]                             | `agents`                  | 30 s    |                  |
 //! | SubagentStop       | [`FORGE_AGENTS`]                             | `agents`                  | 30 s    |                  |
+//! | each moment's      | its `tools`                                  | `moment`                  | 10 s    |                  |
 //!
+//! The last rows come from `lifecycle/moments.yaml` ([`MOMENT_HOOKS`]): a moment on an event of
+//! [`ANSWERS_MOMENTS`] is answered by that event's own entry.
 //! The `agents` entries run Forge's own agent, the reviewer (a native subagent): its own calls
 //! (every tool: no edits, nothing past its time), the main agent's Agent call, and the reviewer's
 //! start and end. UserPromptSubmit has 10 s: it may ask the capability engine (§20.3, 1.5 s).
@@ -38,6 +41,8 @@
 //! answers; the usual answer takes milliseconds.
 
 use forge_packs::model::Level;
+use std::sync::LazyLock;
+
 use serde_json::{Map, Value, json};
 
 use crate::settings::{DesiredEntry, SettingsEntry};
@@ -228,10 +233,46 @@ pub const USER_HOOKS: &[HookGroup] = &[
     },
 ];
 
-pub fn groups(level: Level) -> &'static [HookGroup] {
+/// The events whose own entry asks the capability engine at their moments: UserPromptSubmit's
+/// (its turn bookkeeping and the request are one process). Every other moment gets a `moment`
+/// entry.
+pub const ANSWERS_MOMENTS: &[&str] = &["UserPromptSubmit"];
+
+const MOMENT: &[HookCommand] = &[cmd("moment", 10)];
+
+/// The `moment` entries of `lifecycle/moments.yaml` (§20.5): one per event and tools, each
+/// making at most the capability engine's one bounded request.
+pub static MOMENT_HOOKS: LazyLock<Vec<HookGroup>> = LazyLock::new(|| {
+    let mut out: Vec<HookGroup> = Vec::new();
+    for m in forge_packs::moments::MOMENTS.iter() {
+        if ANSWERS_MOMENTS.contains(&m.event.as_str()) {
+            continue;
+        }
+        let matcher = (!m.tools.is_empty()).then(|| m.tools.join("|"));
+        if out
+            .iter()
+            .any(|g| g.event == m.event && g.matcher.map(str::to_string) == matcher)
+        {
+            continue;
+        }
+        out.push(HookGroup {
+            event: Box::leak(m.event.clone().into_boxed_str()),
+            matcher: matcher.map(|t| &*Box::leak(t.into_boxed_str())),
+            commands: MOMENT,
+        });
+    }
+    out
+});
+
+/// A level's entries: the fixed ones, then (project level) the moments'.
+pub fn groups(level: Level) -> Vec<HookGroup> {
     match level {
-        Level::Project => PROJECT_HOOKS,
-        Level::User => USER_HOOKS,
+        Level::Project => PROJECT_HOOKS
+            .iter()
+            .chain(MOMENT_HOOKS.iter())
+            .copied()
+            .collect(),
+        Level::User => USER_HOOKS.to_vec(),
     }
 }
 

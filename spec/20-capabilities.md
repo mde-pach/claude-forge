@@ -25,6 +25,7 @@ needs:                     # optional
 examples:                  # optional
   selected: ["Fix this issue in this nextjs project"]
   not_selected: ["Bump the version in package.json"]
+yields_to: [<capability id>]  # optional
 ```
 
 - `id`: `<pack id>/<file name>` for a pack's file; loading refuses another (`id must be "<pack>/<name>"`). The agent names a capability by its id's last segment (§20.6).
@@ -36,11 +37,12 @@ examples:                  # optional
 - `when`: exactly a context item's `when` (§5.4): `deps`, `files`, `facts`, `packs`, judged on the repository's facts in the places the capability's pack applies to. A `when.facts` naming an unknown fact or value, and a `when.packs` naming an unknown pack, refuse the file.
 - `needs.tools`: tools Forge pins (§17.2), each named once.
 - `examples`: prompts the capability engine selects it for (`selected`) and does not (`not_selected`).
+- `yields_to`: capabilities for the same job that are more specific (a stack's own upgrade procedure for a general one): when one of them is selected at the same moment, or was given this session, this one is not given (§20.5). Each id once; one that is no capability is the `yields-to` lint.
 - Unknown fields are refused.
 
 `forge.yaml` `disable` (§5.5) takes a capability id with its reason, as it takes a rule id: the capability is not active here, and `forge status` lists it under `Disabled:`.
 
-The content lints (§6.6) read `description` and `text` as agent-facing text (`cut-by-comment`, `forge-internals`, `enforcement-claim`, `enforcement-limit`), and add four of their own: `inject-size`, `relevant-statement`, `threshold-examples` and `duplicate-relevant` (the one lint across files: it compares every loaded capability's statements, the built-in and local ones together).
+The content lints (§6.6) read `description` and `text` as agent-facing text (`cut-by-comment`, `forge-internals`, `enforcement-claim`, `enforcement-limit`), and add five of their own: `inject-size`, `relevant-statement`, `threshold-examples`, `duplicate-relevant` and `yields-to` (`duplicate-relevant` and `yields-to` read across files: every loaded capability, the built-in and local ones together).
 
 ### 20.2 The gates
 
@@ -88,7 +90,7 @@ Each decision is logged (§20.7).
 | 401 | nothing | one `setup` note: give the engine another key with `forge apply --user` |
 | Any other status, an answer that is not JSON | nothing | one `ForgeFailure` note |
 
-**Consent and the key.** The digest leaves the machine, so `forge apply --user` asks for consent once per machine, after showing what is sent: "On each prompt that has capabilities to offer, Forge asks TypeSafe's capability engine (api.typesafe.ai) which ones the task needs. Each request sends the prompt's first 8,000 characters, Claude's last answer's first 2,000, the newest 30 tool calls of the last turn (each as the tool and its file, or a command's program and subcommand) and the capabilities' relevance statements; never a file's content, a command's arguments or a tool's output." A `y` at the terminal, or `--capability-engine`, consents; otherwise capabilities stay off here and apply goes on. A new text of the disclosure asks again. Then the key: from `TYPESAFE_API_KEY` in apply's own environment (the variable TypeSafe's documentation suggests), else typed at the terminal with its echo off; a later `forge apply --user` with another `TYPESAFE_API_KEY` replaces it. Both are stored in the user-level state, `<state>/user/capabilities/` (`consent`, `key`; the directory mode 0700, the files 0600), never in a repository or `~/.claude`. The hooks never read the key from the session's environment, and the agent cannot read the file (the state root is refused, §9.3). The key goes in the `Authorization` header only: never on a command line, in a log, a note or an error.
+**Consent and the key.** The digest leaves the machine, so `forge apply --user` asks for consent once per machine, after showing what is sent: "On each prompt, and each task Claude starts from its task list, that has capabilities to offer, Forge asks TypeSafe's capability engine (api.typesafe.ai) which ones the task needs. Each request sends the first 8,000 characters of the prompt (or of the task's title and description), Claude's last answer's first 2,000, the newest 30 tool calls of the last turn (each as the tool and its file, or a command's program and subcommand) and the capabilities' relevance statements; never a file's content, a command's arguments or a tool's output." A `y` at the terminal, or `--capability-engine`, consents; otherwise capabilities stay off here and apply goes on. A new text of the disclosure asks again. Then the key: from `TYPESAFE_API_KEY` in apply's own environment (the variable TypeSafe's documentation suggests), else typed at the terminal with its echo off; a later `forge apply --user` with another `TYPESAFE_API_KEY` replaces it. Both are stored in the user-level state, `<state>/user/capabilities/` (`consent`, `key`; the directory mode 0700, the files 0600), never in a repository or `~/.claude`. The hooks never read the key from the session's environment, and the agent cannot read the file (the state root is refused, §9.3). The key goes in the `Authorization` header only: never on a command line, in a log, a note or an error.
 
 `forge status` says whether the engine is asked here, in the `Capabilities` heading: `capability engine: on, on this machine (jev-1.14.0)`, or why not (`capabilities are off on this machine: nobody consented to the capability engine (forge apply --user asks)`, `… has no key …`, `capabilities are off: FORGE_CAPABILITIES=off`); `--json`: `capability_engine`.
 
@@ -98,7 +100,7 @@ Each decision is logged (§20.7).
 
 What the capability engine reads about the task (`forge_capabilities::digest`), from the hook input's `prompt` and the session's transcript (Claude Code's JSON lines at `transcript_path`):
 
-- `request`: the new prompt, its first 8,000 characters;
+- `request`: what the moment holds (the new prompt, a started task's text, §20.5), its first 8,000 characters;
 - `previous_answer`: the agent's last message, its first 2,000 characters;
 - `recent_actions`: the previous turn's tool calls, the newest 30, each as `tool` and `target`. A target is a file path (`file_path`, `notebook_path`, Serena's `relative_path`, a `path`), relative to the repository inside it and `~/…` under the home directory; or, for Bash, each command the guard parses (§9.1), by its program and subcommand, `; `-separated, at most 5 (`git status && uv run pytest -q` reads `git status; pytest`). A subcommand is the word after the program when it is an unquoted lowercase word known before the command runs (letters, digits, `-`); a flag, a path, a file name or quoted text never is. Shell setup (`cd`, `export`, …) is left out. A call with neither has no target.
 - Never an argument beyond that word, a file's content or a tool's output.
@@ -107,7 +109,37 @@ On a first prompt the transcript does not exist, and the digest is the request a
 
 ### 20.5 Delivery
 
-Everything goes in the UserPromptSubmit hook's `additionalContext`:
+The engine is asked at **moments**, each with the capabilities not given yet this session. A moment is a Claude Code hook event read from its input; which ones there are is Forge's own configuration of Claude Code's lifecycle, `lifecycle/moments.yaml` (embedded in Forge; not a pack: it holds in every project). The engine knows no event: the file says which hook input is a moment and where its request comes from (`forge_packs::moments`).
+
+```yaml
+moments:
+  - id: task-start
+    event: PostToolUse            # the hook event
+    tools: [TaskUpdate]           # a tool event's tools: the entry's matcher
+    each: <path>                  # optional: read on each item of this array
+    match:                        # optional: paths and the string each must equal
+      tool_input.status: in_progress
+    request:                      # alternatives, in order: the first giving text is the request
+      - [tool_input.subject, tool_input.description]
+      - [{kept: task-created, key: tool_input.taskId}]
+    once: tool_input.taskId       # optional: holds once per session for each value
+  - id: task-created
+    event: TaskCreated
+    keep: {key: task_id, text: [task_subject, task_description]}   # kept for a later moment; no request
+```
+
+Paths are dot paths into the hook's input JSON (or into one item of `each`); a value is a string or a number. The parts of an alternative are joined with a blank line; several items or moments holding on one input are one request. A moment has exactly one of `request` and `keep`; a `kept` source names a moment that keeps; unknown fields are refused. Kept text is `<session>/capabilities/kept/<moment>/<key>`, the once-held keys `<session>/capabilities/once`.
+
+The built-in moments:
+
+- `prompt` (UserPromptSubmit): the prompt.
+- `task-created` (TaskCreated): keeps the task's title and description.
+- `task-start` (PostToolUse of `TaskUpdate` setting a task `in_progress`): its own title and description, else those it was made with; once per task.
+- `todo-start` (PostToolUse of `TodoWrite`, where the task tools are off): each item `in_progress`, its `content`; once per item.
+
+At a moment after a prompt, the agent's last message and its calls so far this turn are read as at a prompt (§20.4), so a statement about what the agent has already seen or tried can hold. Forge's reviewer holds no moment. Each moment but the prompt's has a `moment` hook entry (§8.2), generated from the file; the prompt's is answered by the `user-prompt-submit` entry, which keeps the turn in the same process.
+
+What is given goes in that hook's `additionalContext` (a PostToolUse one reaches the agent with the call's result):
 
 - `inject`: the capability's `text`, the selected ones in pack-id order, separated by a blank line;
 - `on-demand`: one line with its name, its description and the command, under a heading after the injected texts.
@@ -123,9 +155,10 @@ Available if the task turns out to need them:
 
 The heading and the "To use it, run:" suffix are the only words Forge writes itself. The name is the id's last segment when no other active capability has it, else the whole id (§20.6).
 
+- **Stepping aside.** A selected capability whose `yields_to` names one selected at the same moment, or given before this session, is not given (its decision is still logged as selected); it may be given at a later moment when neither holds.
 - **Once per session.** Each capability is given once per session (`<session>/capabilities/given`), as its text or as its line.
 - **After a compaction.** Text a hook injected does not survive a compaction (§20.9), so SessionStart `compact` gives the current turn's capabilities again, as the agent read them (`<session>/capabilities/turn`, replaced when a new turn starts, added to by a prompt that continues the turn; §8.4).
-- **Size.** A prompt's total stays within 8,000 characters (Claude Code cuts hook context at 10,000). Forge handles overflow itself: injected capabilities that do not fit, in pack-id order, are given as on-demand lines for that prompt, and the person gets an `environment` note naming them ("Capabilities given as a line to load rather than their text, …"). A line that does not fit either is left out, not marked given, with a note.
+- **Size.** A prompt's or a task's total stays within 8,000 characters. Claude Code moves a hook's `additionalContext` over 10,000 characters to a file in the session directory and gives Claude only the path and a 2,000-character preview, without asking it to read the file (Claude Code's hooks documentation, "JSON output": the cap has no setting to raise it); 8,000 leaves room under that cap. The 1,500 characters of the `inject-size` lint (§6.6) are Forge's own guide for one injected text, not a limit of Claude Code. Forge handles overflow itself: injected capabilities that do not fit, in pack-id order, are given as on-demand lines for that prompt, and the person gets an `environment` note naming them ("Capabilities given as a line to load rather than their text, …"). A line that does not fit either is left out, not marked given, with a note.
 
 ### 20.6 `claude-forge use <name>`
 
@@ -166,7 +199,17 @@ Verified on Claude Code 2.1.331 with `claude -p` (not on 2.1.323, the benchmark'
 - The allow entry `Bash(claude-forge use *)` (and the older `Bash(claude-forge use:*)`) lets `claude-forge use <name>` run without a permission prompt in the `default`, `acceptEdits`, `dontAsk` and `bypassPermissions` modes, and with Claude Code's sandbox on (`default` and `dontAsk`; the real command, on macOS); without it the command is refused in `default`, `acceptEdits` and `dontAsk`. In `plan` mode nothing refused it, but the agent did not run it: plan mode tells it not to act. Project settings, this entry among them, load only in a trusted workspace (§8.12).
 
 - When UserPromptSubmit runs, the transcript at `transcript_path` holds the previous prompts and the agent's messages and tool calls, with their inputs, as `user` and `assistant` records (`message.content` blocks of type `text`, `tool_use`, `tool_result`); it does not hold the new prompt yet. On a session's first prompt the file does not exist yet. Other record types (`attachment`, `api-request-blob`, `last-prompt`, …) share the file.
+- From Claude Code's hooks documentation (not verified by hand): TaskCreated fires when a task is made with `TaskCreate`, with `task_id`, `task_subject` and optionally `task_description`, and fires only in a session that has the task tools; its output cannot add context. A PostToolUse hook's `additionalContext` is added to Claude's context with the tool's result. `TaskUpdate`'s input has `taskId`, `status` (`pending`, `in_progress`, `completed`), and optionally `subject` and `description`; `TodoWrite`'s has `todos`, each with `content`, `status` and `activeForm` (Claude Code 2.1.336's tool schemas).
 - Text a UserPromptSubmit hook injected does not survive a compaction (`/compact`): the summary dropped it, and nothing after the compaction boundary held it (the agent found it again only by searching the old transcript file with a tool).
+
+### 20.10 Not built yet
+
+Kept here so they are not forgotten; none is in Forge yet.
+
+- **Model and effort conditions.** A capability considered only for some models or effort levels (`models: [sonnet-5.5]`, `effort: [low, medium]`): Anthropic's guidance on verification differs by model and effort (Opus 5 over-verifies when told to verify; Sonnet 5.5 skips checks at low effort). Not `when`, which holds on repository facts only, the same on every machine (§20.2); the hooks would need the session's model and effort from their input.
+- **Two delivery thresholds.** A line to load at one value and the text injected at a higher one, so a text that can mislead when it is not needed is injected only with more confidence; each threshold set per capability on labelled prompts.
+- **Turning a moment off.** A `forge.yaml` `disable` entry for a moment of `lifecycle/moments.yaml` (§20.5), with its reason.
+- **A subagent's start.** A moment when Claude starts a subagent, with the subagent's task as its request: SubagentStart's input has no task, and PreToolUse of the Agent tool, which has it, gives context to the main agent, not the subagent.
 
 ### Tests
 
@@ -174,7 +217,7 @@ Verified on Claude Code 2.1.331 with `claude -p` (not on 2.1.323, the benchmark'
 - §20.2 availability: `crates/forge-capabilities/src/available.rs` (unit); the active gate, `disable`, status, explain, diff, the lock and the dump: `crates/forge-cli/tests/spec_cli.rs::capabilities_in_status_explain_diff_and_dump`, `::a_capabilitys_when_and_pack_decide_whether_it_is_active`; the former step agent's sandbox entry taken out: `::apply_user_takes_out_the_former_step_directory`.
 - §20.3 the engine: thresholds (0.7 when a capability sets none: `crates/forge-packs/tests/capabilities.rs::the_default_threshold_is_seven_tenths`) and one request, `crates/forge-capabilities/src/engine.rs` (unit); the Jev client's request and each failure kind against a local server, `crates/forge-capabilities/src/jev.rs` (unit); consent and key, `crates/forge-capabilities/src/setup.rs` (unit), `crates/forge-cli/tests/spec_cli.rs::the_capability_engine_is_set_up_at_apply_user`; selection in the hook, once per session, no request without candidates, `FORGE_CAPABILITIES=off`, each failure's silence and note, a disabled one, an installed tool, Claude Code's own messages, the hooks' cache and its lock fallback: `crates/forge-hooks/tests/spec_hooks.rs` (`a_prompt_gets_the_selected_capabilities_once_per_session`, `a_middling_value_selects_nothing_by_default`, `no_request_without_candidates`, `each_failure_is_silence_and_a_note`, `a_disabled_capability_is_never_offered`, `a_capability_whose_tool_is_installed_is_offered`, `claude_codes_own_messages_ask_nothing`, `the_active_capabilities_follow_the_hooks_cache`); the consent and key prompts at the terminal: `crates/forge-cli/src/project/engine_setup.rs` (unit, a scripted person; the echo-off read itself needs a real terminal and has no test); the hook through the real client and the stored key: `crates/forge-cli/tests/hook.rs::capabilities_through_the_real_client`.
 - §20.4 the digest from a transcript fixture: `crates/forge-capabilities/src/digest.rs` (unit, `tests/fixtures/transcript.jsonl`); from the hook input: `spec_hooks.rs::the_digest_comes_from_the_transcript`.
-- §20.5 the shape, names, overflow: `crates/forge-capabilities/src/render.rs` (unit); in the hook: `spec_hooks.rs` (`a_prompt_gets_the_selected_capabilities_once_per_session`, `on_demand_capabilities_are_one_line_each`, `injected_texts_that_do_not_fit_become_lines`, `a_compaction_gives_the_turns_capabilities_again`, `a_prompt_continuing_the_turn_adds_to_its_capabilities`, `a_capability_that_cannot_fit_is_left_out_with_a_note`).
+- §20.5 the shape, names, overflow: `crates/forge-capabilities/src/render.rs` (unit); in the hook: `spec_hooks.rs` (`a_prompt_gets_the_selected_capabilities_once_per_session`, `on_demand_capabilities_are_one_line_each`, `injected_texts_that_do_not_fit_become_lines`, `a_compaction_gives_the_turns_capabilities_again`, `a_prompt_continuing_the_turn_adds_to_its_capabilities`, `a_capability_that_cannot_fit_is_left_out_with_a_note`); the moments: `crates/forge-packs/src/moments.rs` (unit: the built-in moments on Claude Code's inputs, the file's checks), `spec_hooks.rs::a_task_the_agent_starts_gets_its_capabilities`, `::a_todo_set_in_progress_starts_its_task`, their entries `::hook_entries_wire_every_event`.
 - §20.6 the command, its names, its refusal, writing nothing, the allow entry in the lock: `crates/forge-cli/tests/spec_cli.rs::the_use_command_prints_a_capabilitys_text`; the guard's exception and the load: `spec_hooks.rs::the_use_command_is_let_through_and_its_load_logged`, `::the_use_command_through_the_forge_name`; the internals check's one exception: `crates/forge-core/src/internals.rs` (unit).
 - §20.7 the log and its counts: `crates/forge-capabilities/src/log.rs` (unit).
 - §20.8 examples: `crates/forge-capabilities/src/examples.rs` (unit), `crates/forge-cli/tests/forge_test.rs::capability_examples_run_on_this_machines_engine` (a fake engine on localhost), `::capability_examples_against_the_real_engine` (opt-in).

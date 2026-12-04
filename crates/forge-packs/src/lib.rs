@@ -44,6 +44,7 @@ pub mod loader;
 mod machinery;
 pub mod mcp;
 pub mod model;
+pub mod moments;
 pub mod offer;
 pub mod permission;
 pub mod provision;
@@ -554,7 +555,8 @@ fn check_switch_offs(set: &PackSet, adapters: &adapter::Adapters) -> Result<(), 
     Ok(())
 }
 
-/// The lints across files: capabilities sharing a `relevant` statement.
+/// The lints across files: capabilities sharing a `relevant` statement, a `yields_to` naming no
+/// capability.
 fn set_lints(set: &PackSet) -> Vec<Finding> {
     let caps: Vec<(&Capability, String)> = set
         .packs
@@ -570,7 +572,9 @@ fn set_lints(set: &PackSet) -> Vec<Finding> {
         })
         .chain(set.local_capabilities.iter().map(|c| (c, c.file.clone())))
         .collect();
-    lint::duplicate_relevant(&caps)
+    let mut out = lint::duplicate_relevant(&caps);
+    out.extend(lint::yields_to(&caps));
+    out
 }
 
 /// `loadProjectConfig`: the repository's forge.yaml, if it has one.

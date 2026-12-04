@@ -1868,7 +1868,7 @@ fn the_capability_engine_is_set_up_at_apply_user() {
     let s = Sandbox::new(PY);
     let out = s.ok(&["apply", "--user", "--yes"]);
     assert!(
-        out.contains("forge: capabilities: On each prompt that has capabilities to offer"),
+        out.contains("forge: capabilities: On each prompt, and each task Claude starts from its task list, that has capabilities to offer"),
         "{out}"
     );
     assert!(

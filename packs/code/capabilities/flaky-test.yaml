@@ -13,6 +13,8 @@ text: |
   3. Run it under load or with a lower timeout (several workers, `-n 8`, a slower machine) to bring out timing: a missing `await`, a fixed sleep, an order of async events.
   4. Read what differs between a failing and a passing run (time, order, seed, the other tests that ran) and name the cause before fixing it.
   5. After the fix, rerun step 1's loop: no failure in 50 runs.
+
+  When threads, goroutines or processes are involved, add a race detector or a dump to the loop: `go test -race -count=50`, a `-fsanitize=thread` build, `py-spy dump --pid <pid>` or `jstack <pid>` on a hung run. A fix is credible when the test then passes for many more runs than it took to fail before.
 examples:
   selected:
     - "test_checkout_flow fails about one run in ten on CI, figure out why."

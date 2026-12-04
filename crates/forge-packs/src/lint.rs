@@ -41,10 +41,12 @@ pub enum LintKind {
     /// A `relevant` statement another capability has too (case, spacing and the final stop
     /// aside): both are selected for the same tasks, two texts for one job.
     DuplicateRelevant,
+    /// A `yields_to` id that is no capability: it never steps aside.
+    YieldsTo,
 }
 
 impl LintKind {
-    pub const ALL: [LintKind; 10] = [
+    pub const ALL: [LintKind; 11] = [
         LintKind::CutByComment,
         LintKind::GrepScope,
         LintKind::ForgeInternals,
@@ -55,6 +57,7 @@ impl LintKind {
         LintKind::RelevantStatement,
         LintKind::ThresholdExamples,
         LintKind::DuplicateRelevant,
+        LintKind::YieldsTo,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -69,6 +72,7 @@ impl LintKind {
             LintKind::RelevantStatement => "relevant-statement",
             LintKind::ThresholdExamples => "threshold-examples",
             LintKind::DuplicateRelevant => "duplicate-relevant",
+            LintKind::YieldsTo => "yields-to",
         }
     }
 }
@@ -591,6 +595,25 @@ pub fn duplicate_relevant(caps: &[(&Capability, String)]) -> Vec<Finding> {
                 None => {
                     first.insert(key, &cap.id);
                 }
+            }
+        }
+    }
+    out
+}
+
+/// The set's capabilities whose `yields_to` names no capability of the set.
+pub fn yields_to(caps: &[(&Capability, String)]) -> Vec<Finding> {
+    let mut out = Vec::new();
+    for (cap, file) in caps {
+        for (i, id) in cap.yields_to.iter().enumerate() {
+            if id == &cap.id || !caps.iter().any(|(c, _)| &c.id == id) {
+                out.push(Finding {
+                    lint: LintKind::YieldsTo,
+                    file: file.clone(),
+                    line: None,
+                    subject: cap.id.clone(),
+                    message: format!("yields_to/{i} {id} is no other capability"),
+                });
             }
         }
     }

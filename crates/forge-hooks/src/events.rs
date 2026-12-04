@@ -350,6 +350,26 @@ fn mcp_edit(input: &HookInput) -> Option<Option<&str>> {
 /// Most files one edit-time run checks; the Stop check covers the rest.
 const EDIT_FILES_MAX: usize = 20;
 
+/// A moment of `lifecycle/moments.yaml` other than the prompt (§20.5): what it keeps is kept, and
+/// the capabilities selected for what it holds are this hook's context.
+pub fn moment(rt: &Runtime, input: &HookInput) -> Output {
+    let Some(p) = rt.project(input) else {
+        return Output::silent();
+    };
+    if crate::agents::who(input) == crate::agents::Who::Reviewer {
+        return Output::silent();
+    }
+    match crate::capabilities::on_moment(rt, input, &p) {
+        Some(text) => Output::json(json!({
+            "hookSpecificOutput": {
+                "hookEventName": input.hook_event_name.as_deref().unwrap_or(""),
+                "additionalContext": text
+            }
+        })),
+        None => Output::silent(),
+    }
+}
+
 pub fn post_tool_use(rt: &Runtime, input: &HookInput) -> Output {
     let Some(p) = rt.project(input) else {
         return Output::silent();

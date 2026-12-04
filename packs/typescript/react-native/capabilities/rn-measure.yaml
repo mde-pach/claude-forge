@@ -14,6 +14,8 @@ text: |
   2. Renders and frames: with the app running in development on a simulator, profile the interaction in React Native DevTools (`j` in Metro opens it; Profiler tab, record, interact, stop): read the slowest commits and the components that re-render. Where `agent-device` is installed, `agent-device react-devtools profile start`, drive the interaction, then `profile stop`, `profile slow --limit 5` and `profile rerenders --limit 5` give the same from the command line. The Perf Monitor (Dev Menu) shows the JS and UI thread FPS.
   3. Startup: measure cold starts of a release build (`react-native-performance` marks, or the time to the first screen over several launches), not of a development build.
   4. After the change, repeat the same measurement on the same device and build type, and compare the numbers.
+
+  Run each measurement several times, before and after, and report the spread with the numbers: a difference inside the run-to-run spread is not a result.
 examples:
   selected:
     - "Scrolling the feed drops frames on Android, make it smooth."

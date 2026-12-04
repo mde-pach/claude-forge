@@ -13,6 +13,8 @@ text: |
   3. Run `next build`. What still fails is request-time code at module or render level (`new Date()`, `Math.random()`, …): fix those by hand.
   4. Then one route or feature at a time, top-down: remove its `instant = false`, run `next dev`, open the route, and read the overlay or the dev log for blocking errors (each links its fix). Wrap request-time reads in `<Suspense>`, or cache them with `'use cache'`. Check the page in the browser, then `next build --debug-build-paths="app/<path>/page.tsx"`.
   5. Stop after each feature and say which routes are done and which still opt out.
+
+  After the codemod or tool finishes, search the repository again for every old API, import and option it targets. The upgrade is done when none remain except those you name in your answer with the reason.
 examples:
   selected:
     - "Enable cacheComponents in our Next.js app and migrate the routes."

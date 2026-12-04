@@ -11,6 +11,8 @@ text: |
   2. Run `npx @modelcontextprotocol/codemod@latest v1-to-v2 .`. It rewrites imports to the v2 packages, renamed symbols (`McpError` to `ProtocolError`, …), `.tool()` to `registerTool`, `setRequestHandler(Schema, …)` to method strings, and `extra.*` to `ctx.*`; manifest changes are reported.
   3. Read `git diff`, then find what it could not rewrite: `grep -rn '@mcp-codemod-error' .`. Each marker says what changed; fix each by hand, following the SDK's migration guide (https://ts.sdk.modelcontextprotocol.io/v2/migration/upgrade-to-v2), and remove the marker.
   4. Update `package.json` to the v2 packages it reported, install, type-check and run the tests.
+
+  After the codemod or tool finishes, search the repository again for every old API, import and option it targets. The upgrade is done when none remain except those you name in your answer with the reason.
 examples:
   selected:
     - "Migrate our MCP server to version 2 of the TypeScript SDK."

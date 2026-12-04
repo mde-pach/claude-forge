@@ -13,6 +13,8 @@ text: |
   2. A running process (a server, a worker): `py-spy top --pid <pid>`, or `py-spy record -o /tmp/profile.svg --pid <pid> --duration 30` for a flame graph; `py-spy dump --pid <pid>` shows where a stuck process is.
   3. Memory: wrap the run with `tracemalloc` (`tracemalloc.start()`, then `tracemalloc.take_snapshot().statistics('lineno')[:15]`) to see the lines that allocate most.
   4. Change the hot spot only, rerun the same measurement, and report both numbers.
+
+  Run each measurement several times, before and after, and report the spread with the numbers: a difference inside the run-to-run spread is not a result.
 examples:
   selected:
     - "The nightly import script got three times slower, find where the time goes."

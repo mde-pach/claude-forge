@@ -1,6 +1,7 @@
-//! Capabilities in UserPromptSubmit (§20.3, §20.5): the active, available capabilities not given
-//! yet this session are put to the capability engine, which reads the task's digest; the selected
-//! ones are the prompt's `additionalContext`. Failures never reach the agent and never hold the
+//! Capabilities (§20.3, §20.5): at each moment of `lifecycle/moments.yaml` (a prompt, a task the
+//! agent starts, …), the active, available capabilities not given yet this session are put to the
+//! capability engine, which reads the task's digest; the selected ones are that hook's
+//! `additionalContext`. Failures never reach the agent and never hold the
 //! prompt: nothing is selected, and the person may get a note.
 
 use std::path::PathBuf;
@@ -10,6 +11,7 @@ use forge_capabilities::render::{Give, display_name, render, resolve};
 use forge_capabilities::{Places, digest, log};
 use forge_core::{Note, NoteKind};
 use forge_packs::model::{Capability, Deliver};
+use forge_packs::moments::Held;
 
 use crate::input::HookInput;
 use crate::{Project, Runtime, state};
@@ -51,6 +53,8 @@ fn candidates(rt: &Runtime, p: &Project, active: &[Capability]) -> Vec<Capabilit
     let mut out: Vec<Capability> = active
         .iter()
         .filter(|c| !given.contains(&c.id))
+        // it would step aside for one given already (§20.5)
+        .filter(|c| !c.yields_to.iter().any(|o| given.contains(o)))
         .filter(|c| forge_capabilities::available(c, Some(&provisioner)).is_available())
         .cloned()
         .collect();
@@ -59,8 +63,8 @@ fn candidates(rt: &Runtime, p: &Project, active: &[Capability]) -> Vec<Capabilit
 }
 
 /// The note for the person when the engine gave no answer; `None`: no note (off here).
-fn failure_note(e: &EngineError) -> Option<Note> {
-    let tail = "so no capability was selected for this prompt.";
+fn failure_note(e: &EngineError, what: &str) -> Option<Note> {
+    let tail = format!("so no capability was selected for this {what}.");
     match e {
         EngineError::Off => None,
         EngineError::Environment(why) => {
@@ -99,18 +103,31 @@ pub(crate) fn on_prompt(
     if new_turn {
         let _ = std::fs::remove_file(turn_file(p));
     }
+    // this hook is UserPromptSubmit's, whatever its input says
+    let (request, what) = moments_request(p, input, "UserPromptSubmit")?;
     if !rt.env.capabilities {
         return None;
     }
+    give_for(rt, input, p, &request, &what)
+}
+
+/// The capabilities the engine selects for `request` (what a moment holds), as
+/// the agent reads them; `None` when none is given. `what` names the request in the person's notes.
+fn give_for(
+    rt: &Runtime,
+    input: &HookInput,
+    p: &Project,
+    request: &str,
+    what: &str,
+) -> Option<String> {
     let active = active(rt, p);
     let caps = candidates(rt, p, &active);
     if caps.is_empty() {
         return None;
     }
-    let prompt = input.prompt.as_deref().unwrap_or("");
     let transcript = input.transcript_path.as_deref().map(std::path::Path::new);
     let d = digest(
-        prompt,
+        request,
         transcript,
         &Places {
             root: &p.root,
@@ -128,7 +145,7 @@ pub(crate) fn on_prompt(
     let decisions = match rt.capabilities.select(&d, &cands) {
         Ok(d) => d,
         Err(e) => {
-            if let Some(n) = failure_note(&e) {
+            if let Some(n) = failure_note(&e, what) {
                 p.note(&[n]);
             }
             return None;
@@ -138,9 +155,13 @@ pub(crate) fn on_prompt(
     for dec in &decisions {
         log::decision(&log_file, &p.session, &dec.id, &dec.values, dec.selected);
     }
+    let picked = |id: &str| decisions.iter().any(|d| d.id == id && d.selected);
+    let given = given(p);
+    // a capability steps aside for a more specific one selected now or given before
     let selected: Vec<&Capability> = caps
         .iter()
-        .filter(|c| decisions.iter().any(|d| d.id == c.id && d.selected))
+        .filter(|c| picked(&c.id))
+        .filter(|c| !c.yields_to.iter().any(|o| picked(o) || given.contains(o)))
         .collect();
     let inject: Vec<Give> = selected
         .iter()
@@ -157,7 +178,7 @@ pub(crate) fn on_prompt(
         p.note(&[Note::new(
             NoteKind::Environment,
             format!(
-                "Capabilities given as a line to load rather than their text, the prompt's capabilities being over 8,000 characters together: {}.",
+                "Capabilities given as a line to load rather than their text, the {what}'s capabilities being over 8,000 characters together: {}.",
                 r.as_lines.join(", ")
             ),
         )]);
@@ -166,7 +187,7 @@ pub(crate) fn on_prompt(
         p.note(&[Note::new(
             NoteKind::Environment,
             format!(
-                "Capabilities left out of a prompt, its capabilities being over 8,000 characters together: {}.",
+                "Capabilities left out of a {what}, its capabilities being over 8,000 characters together: {}.",
                 r.left_out.join(", ")
             ),
         )]);
@@ -186,6 +207,80 @@ pub(crate) fn on_prompt(
         state::write_atomic(&turn_file(p), turn.as_bytes());
     }
     Some(r.text)
+}
+
+/// `<session>/capabilities/kept/<moment>/<key>`: text a moment kept for a later one.
+fn kept_file(p: &Project, moment: &str, key: &str) -> PathBuf {
+    let safe = !key.is_empty()
+        && key.len() <= 64
+        && key
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    let name = if safe {
+        key.to_string()
+    } else {
+        use sha2::{Digest, Sha256};
+        Sha256::digest(key.as_bytes())[..8]
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect::<String>()
+    };
+    dir(p).join("kept").join(moment).join(name)
+}
+
+/// `<session>/capabilities/once`: the keys of the moments that hold once per session and held,
+/// one per line.
+fn once_file(p: &Project) -> PathBuf {
+    dir(p).join("once")
+}
+
+/// The request the moments (§20.5) about this hook input hold, joined, and the first one's name
+/// for the person's notes; text a moment keeps is kept. A request held once already this
+/// session is left out.
+fn moments_request(p: &Project, input: &HookInput, event: &str) -> Option<(String, String)> {
+    let kept = |m: &str, k: &str| std::fs::read_to_string(kept_file(p, m, k)).ok();
+    let done = std::fs::read_to_string(once_file(p)).unwrap_or_default();
+    let mut texts: Vec<String> = Vec::new();
+    let mut what = String::new();
+    for m in forge_packs::moments::MOMENTS
+        .iter()
+        .filter(|m| m.about(event, input.tool()))
+    {
+        for held in m.read(&input.raw, &kept) {
+            match held {
+                Held::Keep { key, text } => {
+                    let f = kept_file(p, &m.id, &key);
+                    if f.parent().is_some_and(state::ensure_dir) {
+                        state::write_atomic(&f, text.as_bytes());
+                    }
+                }
+                Held::Request { text, once } => {
+                    if let Some(k) = &once {
+                        if done.lines().any(|l| l == k) || !state::ensure_dir(&dir(p)) {
+                            continue;
+                        }
+                        state::append_line(&once_file(p), k);
+                    }
+                    if what.is_empty() {
+                        what = m.id.replace('-', " ");
+                    }
+                    texts.push(text);
+                }
+            }
+        }
+    }
+    (!texts.is_empty()).then(|| (texts.join("\n\n"), what))
+}
+
+/// A moment other than the prompt (§20.5): the capabilities the engine selects for what it
+/// holds, as the agent reads them.
+pub(crate) fn on_moment(rt: &Runtime, input: &HookInput, p: &Project) -> Option<String> {
+    let event = input.hook_event_name.as_deref().unwrap_or("");
+    let (request, what) = moments_request(p, input, event)?;
+    if !rt.env.capabilities {
+        return None;
+    }
+    give_for(rt, input, p, &request, &what)
 }
 
 /// After a compaction (SessionStart `compact`): the current turn's capabilities again, as the

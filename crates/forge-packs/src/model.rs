@@ -377,6 +377,11 @@ pub struct Capability {
     /// Its tests: prompts the capability engine must select it for, and must not (§20.8).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub examples: Option<CapabilityExamples>,
+    /// Capabilities for the same job, more specific: when one of them is selected at the same
+    /// moment, or was given this session, this one is not given (§20.5).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(extend("uniqueItems" = true), inner(pattern(r"^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)+$")))]
+    pub yields_to: Vec<String>,
     // ---- added by the loader
     /// The capability file: below the built-in packs root, or relative to the repository.
     #[serde(default)]

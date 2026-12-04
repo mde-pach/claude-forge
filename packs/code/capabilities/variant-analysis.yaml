@@ -4,6 +4,7 @@ id: code/variant-analysis
 description: Finding the other places where a known bug or vulnerability occurs, from one instance.
 relevant:
   - The task is to find or fix other occurrences of a bug or vulnerability already found in one place.
+  - The agent has just fixed a security vulnerability and other code may contain the same pattern.
 deliver: on-demand
 text: |
   Start from the known instance and widen the search one step at a time:

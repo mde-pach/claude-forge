@@ -34,6 +34,9 @@ Project level (`.claude/settings.json`, or `.claude/settings.local.json` with `-
 | PostToolUse | `Agent\|Task` | `agents` | 30 s | |
 | SubagentStart | `quality-reviewer` | `agents` | 30 s | |
 | SubagentStop | `quality-reviewer` | `agents` | 30 s | |
+| TaskCreated | | `moment` | 10 s | |
+| PostToolUse | `TaskUpdate` | `moment` | 10 s | |
+| PostToolUse | `TodoWrite` | `moment` | 10 s | |
 
 User level (`~/.claude/settings.json`):
 
@@ -51,6 +54,7 @@ User level (`~/.claude/settings.json`):
 - `mcp__serena__.*` stands for each MCP server the packs declare (§17.8): `|mcp__<server>__.*` is added to the file tools' matchers (`FILE_TOOLS`, `EDITS_AND_BASH`, `REVIEW_TOOLS` in `forge_render::hooks`, from `forge_packs::mcp_tool_matchers!`), so its tools that read and edit files go through the same hooks as Claude Code's own.
 - The `agents` and `user-agents` entries run Forge's reviewer (§8.13). The PreToolUse entry matches every tool: the reviewer's own calls make no edits, and none past its time; any other call gets nothing after one state lookup. `user-agents` handles the reviewer when the user-level setup exists, and the project's `agents` then defers to it.
 - UserPromptSubmit has 10 s: it may make one request to the capability engine, which it waits for 1.5 s at most (§20.3).
+- The `moment` entries are generated from `lifecycle/moments.yaml`, one per event and tools of a moment other than the prompt's (§20.5): each keeps text or makes the capability engine's one request, 1.5 s at most, under its 10 s.
 - The `user-` events run the user-level setup's rules, not the project's, so a project that also has a user-level setup runs each set once.
 - `onFailure: "block"` makes the guard fail closed: a guard process that crashes blocks the command. This needs Claude Code ≥ 2.1.295 (§2).
 - The PreToolUse entry for Bash runs the guard and the Bash snapshot in one process. The other PreToolUse entry runs the internals refusal and the test-edit ask (§9.3, §9.4).

@@ -483,6 +483,7 @@ Loading never fails on these; `forge packs lint` prints them and exits 1 when th
 | `relevant-statement` | a capability's `relevant` statement that spans lines or is negated (`not`, `no`, `never`, `without`, `n't`, …): the capability engine reads one positive statement about the task |
 | `threshold-examples` | a capability `threshold` set without both `examples.selected` and `examples.not_selected` to show it |
 | `duplicate-relevant` | a capability `relevant` statement another capability has too (case, spacing and the final stop aside), across packs: both would be selected for the same tasks |
+| `yields-to` | a capability's `yields_to` id that is no other loaded capability: it never steps aside (§20.5) |
 
 ### 6.7 Example
 

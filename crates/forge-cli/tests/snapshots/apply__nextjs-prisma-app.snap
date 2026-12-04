@@ -159,6 +159,26 @@ Type-only imports and re-exports use `import type` / `export type`. `JSON.parse`
             "timeout": 30
           }
         ]
+      },
+      {
+        "matcher": "TaskUpdate",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook moment'",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "TodoWrite",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook moment'",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "PostToolUseFailure": [
@@ -243,6 +263,17 @@ Type-only imports and re-exports use `import type` / `export type`. `JSON.parse`
             "type": "command",
             "command": "sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook agents'",
             "timeout": 30
+          }
+        ]
+      }
+    ],
+    "TaskCreated": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook moment'",
+            "timeout": 10
           }
         ]
       }
@@ -504,15 +535,22 @@ rule_set = "a372f7e044ce13d0242bd0748efe061a933895095419f7382686eb9d4750b98c"
 
 [capabilities]
 "code/change-impact" = "a2c4e29365abd59f6699c75c9952864dd1e029e95c5dc2adbec3a497efeeac98"
+"code/codemod-sweep" = "dd0cc7ef5a74a189cc6e187ff34091220b9129d4797628cd0f72374901b69f8d"
 "code/duplicate-intent" = "ac9437ff8bd908a51daca49a6d1933d33af5a8540b28e174afe381f4b450a83a"
-"code/flaky-test" = "15fbf5c30e0d460dd91da6d56c541fc94e6abfc4ee21bc77daec980d5f663679"
+"code/flaky-test" = "9f8bfef9c5292a29664128b571acfbedc7aa7834f6b1aca6f2b601c4a0c226a6"
 "code/http-check" = "fc32a2fc3c15613d95df36eb0dec31e15ea23cd3691ff2c7f942954307010954"
+"code/noise-aware-compare" = "90b0755a8729c7bc349d9c9fc8b74ff5dd9a646ec1f5fd333f98ce5bcd697879"
 "code/pr-review-comments" = "066aaf50e0ca5e2c3b99652e649eeacbea57bd33f4215a20a9b21812dfe3cb71"
 "code/prototype" = "46b372edf1fba8abe715d7a8afd088c2db3db5b4113f82a16545c2be3ca76548"
-"code/reproduce-first" = "b5fac336430938b827f020a65fe40286acbfa81356c408024ca1a87bedb16094"
+"code/race-evidence" = "fda435b16eb33f58b01d796feb497ae5eba6711b7e7ddd091176337879e8b57e"
+"code/reproduce-first" = "cb0556d0f017b328b32d5334b2de9d0667860d8232bb844807463cc7374d061b"
+"code/spec-over-tests" = "cbb31d0de41f33ec96bebda582cd85babbe5be6a82e1dd28fc5f01b46d3b046d"
 "code/test-first" = "a294c49f4fcceef50c45f3368eb680ca961612f84a3d09cf848b8c0ab4335cb7"
 "code/test-strength" = "aa48297826b5e4095bfd96b92a6d04fc31174d62caea4325964903b7078a55f9"
-"code/variant-analysis" = "909b53a21c743ff21681d5f7bf69977673d5416fae785f86c53e099606daab56"
+"code/upgrade-repair" = "24ac4e2c5d230af4ec0285fd45ae823790adbc92c21bb9bf032e11996ef4300c"
+"code/variant-analysis" = "9c2d4d17d6992c1f7295ef57843f58b556ad737b42c026c616bfc0f5963da83e"
+"code/version-matched-api" = "14b890885e9f2755ae77c3eda0bcc3149cbfae961eccfc6d45ac3f1cf2a31bf7"
+"code/vuln-fix-beyond-poc" = "e6a0924f6d46e0f3a63d349e242165e0aee849bfce086a6ca9df4faf1ad100f0"
 "typescript/page-performance" = "5501de76a328bfc69bc4fb808787e2f77e23a2086295a1e5088c7a2c6ffc42b4"
 "typescript/playwright/accessibility-check" = "997cd064a3b4e5348ff9ae2e19aedb2777593c3811dacab0c8e70ba5bba4138e"
 "typescript/playwright/browser-check" = "401349dc9f3a8fb7da739d97ec1fdfe48f3cddf1ae6b7b6a46d4374cdc011604"
@@ -667,6 +705,21 @@ json = """{"matcher":"quality-reviewer","hooks":[{"type":"command","command":"sh
 file = ".claude/settings.json"
 path = "hooks.SubagentStop"
 json = """{"matcher":"quality-reviewer","hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook agents'","timeout":30}]}"""
+
+[[settings]]
+file = ".claude/settings.json"
+path = "hooks.TaskCreated"
+json = """{"hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook moment'","timeout":10}]}"""
+
+[[settings]]
+file = ".claude/settings.json"
+path = "hooks.PostToolUse"
+json = """{"matcher":"TaskUpdate","hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook moment'","timeout":10}]}"""
+
+[[settings]]
+file = ".claude/settings.json"
+path = "hooks.PostToolUse"
+json = """{"matcher":"TodoWrite","hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook moment'","timeout":10}]}"""
 
 [[settings]]
 file = ".claude/settings.json"

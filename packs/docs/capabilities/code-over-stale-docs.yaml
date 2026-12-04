@@ -1,0 +1,20 @@
+# After Xu & Wu, arXiv 2610.30571 (2026): agents followed a stale instruction file over the code
+# in 90% of choices, and one sentence moved code-following from 4% to 91%; wording original.
+id: docs/code-over-stale-docs
+description: When project instruction files and the existing code disagree, follow the code and report the gap.
+relevant:
+  - The agent's last answer or a file it read shows that CLAUDE.md, AGENTS.md or project docs describe a convention that differs from the one the existing code follows.
+  - The task asks the agent to work in a repository whose instruction file is known to be out of date.
+threshold: 0.8
+deliver: inject
+text: |
+  When a project's instruction files or documentation (CLAUDE.md, AGENTS.md, README, docs/) describe a convention that the existing code no longer follows, follow the conventions of the existing code. Do not rewrite working code to match the document. In your final message, list each disagreement you found, with the file and the convention, so the document can be corrected. If the task itself is to move the code to the documented convention, the document is the target and this does not apply.
+examples:
+  selected:
+    - "CLAUDE.md says we use requests but everything I see uses httpx. Add a new API client anyway."
+    - "Our AGENTS.md is from last year, ignore anything weird in it and add the export endpoint."
+    - "The docs say errors are returned as tuples but the code raises exceptions; add input validation to the importer."
+  not_selected:
+    - "Update CLAUDE.md to describe how we run the tests."
+    - "Migrate the remaining modules to the logging convention described in docs/conventions.md."
+    - "Add a new API client using httpx."
