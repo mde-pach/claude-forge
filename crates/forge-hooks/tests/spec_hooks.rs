@@ -2721,7 +2721,8 @@ fn on_demand_capabilities_are_one_line_each() {
 }
 
 // A `claude-forge` command other than `use` (`--help`) is refused with what the agent can load:
-// the capabilities given so far, each with its command; none is listed beyond them.
+// the on-demand capabilities given so far, each with its command; those injected in full are
+// named as nothing to load. None is listed beyond them.
 #[test]
 fn a_forge_command_is_refused_with_the_capabilities_given_so_far() {
     let s = Sandbox::new(&[]);
@@ -2745,8 +2746,11 @@ fn a_forge_command_is_refused_with_the_capabilities_given_so_far() {
     );
     let (d, reason) = decision(&out);
     assert_eq!(d, "deny");
-    assert!(reason.ends_with("none has been given so far."), "{reason}");
-    let engine = forge_capabilities::Scripted::answering(&[(WEB, 0.9)]);
+    assert!(
+        reason.ends_with("none is listed beyond them: none so far."),
+        "{reason}"
+    );
+    let engine = forge_capabilities::Scripted::answering(&[(WEB, 0.9), (DB, 0.9)]);
     s.prompt_with(&engine, s.caps_env(), "s1", "Fix the login page", None);
     let out = s.run_with(
         &Fake::default(),
@@ -2758,7 +2762,7 @@ fn a_forge_command_is_refused_with_the_capabilities_given_so_far() {
     );
     let (_, reason) = decision(&out);
     assert!(
-        reason.ends_with("selected for this task as it went, and none is listed beyond them: `claude-forge use web-browser`."),
+        reason.ends_with("selected for this task as it went, and none is listed beyond them: `claude-forge use web-browser`. Already given to you in full, nothing to load: db."),
         "{reason}"
     );
 }

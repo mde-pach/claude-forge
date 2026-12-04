@@ -302,16 +302,30 @@ pub(crate) fn given_line(rt: &Runtime, p: &Project) -> Option<String> {
     }
     let lead = "The capabilities you can load were selected for this task as it went, and none is listed beyond them:";
     let active = active(rt, p);
-    let names: Vec<String> = given(p)
+    let given: Vec<&Capability> = given(p)
         .iter()
         .filter_map(|id| active.iter().find(|c| &c.id == id))
-        .map(|c| format!("`claude-forge use {}`", display_name(c, &active)))
         .collect();
-    Some(if names.is_empty() {
-        format!("{lead} none has been given so far.")
-    } else {
-        format!("{lead} {}.", names.join(", "))
-    })
+    let named = |deliver: Deliver, f: &dyn Fn(&str) -> String| -> Vec<String> {
+        given
+            .iter()
+            .filter(|c| c.deliver == deliver)
+            .map(|c| f(display_name(c, &active)))
+            .collect()
+    };
+    let load = named(Deliver::OnDemand, &|n| format!("`claude-forge use {n}`"));
+    let full = named(Deliver::Inject, &|n| n.to_string());
+    let mut line = match load.is_empty() {
+        true => format!("{lead} none so far."),
+        false => format!("{lead} {}.", load.join(", ")),
+    };
+    if !full.is_empty() {
+        line.push_str(&format!(
+            " Already given to you in full, nothing to load: {}.",
+            full.join(", ")
+        ));
+    }
+    Some(line)
 }
 
 /// PreToolUse of a Bash command that loads capabilities (`claude-forge use <name>`): each load

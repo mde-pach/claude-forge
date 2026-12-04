@@ -717,11 +717,7 @@ fn a_script_outside_the_repository_is_checked_with_the_projects_tools() {
     let tmp = s.repo.parent().unwrap().join("tmpdir");
     std::fs::create_dir_all(&tmp).unwrap();
     let fit = tmp.join("fit.py");
-    std::fs::write(
-        &fit,
-        SCRATCH,
-    )
-    .unwrap();
+    std::fs::write(&fit, SCRATCH).unwrap();
     let env = [("TMPDIR", tmp.to_str().unwrap())];
     s.hook_env("post-tool-use", &write(&fit, "w3"), &env);
     let end = s.hook_env("post-tool-batch", &batch("w3"), &env);
