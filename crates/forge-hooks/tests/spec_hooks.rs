@@ -159,6 +159,8 @@ impl Sandbox {
             home_dir: Some(self.user_home.clone()),
             env_file: Some(self.env_file.clone()),
             snapshot_cap: Duration::from_secs(10),
+            // Claude Code's temporary files in the sandbox, never this machine's /tmp/claude-<uid>
+            claude_code_tmpdir: Some(self.base.join("cc-tmp")),
             ..Env::default()
         }
     }
@@ -2120,7 +2122,8 @@ fn claude_codes_own_files_outside_the_repository_are_not_checked() {
 }
 
 // A script written by a shell redirection (`cat > /tmp/x.py <<EOF`) is the agent's work as much
-// as one written with Write; a target known only when the command runs is left out.
+// as one written with Write; a redirection whose target is known only when the command runs names
+// nothing (the scratch directories' search finds such a file once it is written).
 #[test]
 fn a_file_a_command_writes_outside_the_repository_is_checked() {
     let s = Sandbox::new(&[]);
@@ -2138,6 +2141,96 @@ fn a_file_a_command_writes_outside_the_repository_is_checked() {
     assert_eq!(
         f.asked_post.borrow().as_slice(),
         [vec![format!("_outside{}", script.display())]]
+    );
+}
+
+// The rules follow the session wherever it writes: a file a command writes without naming it
+// (`$TMPDIR/…`, which Claude Code sets only in the command's own shell; a script that writes its
+// output) is found in the session's scratch directories by what changed while the command ran.
+// Claude Code's own temporary directory (`claude-<uid>` under `CLAUDE_CODE_TMPDIR`) and the
+// hooks' `TMPDIR` are searched; a file older than the command, one in a hidden directory, and
+// one under installed dependencies are not taken.
+#[test]
+fn a_file_a_command_writes_in_the_sessions_scratch_directories_is_checked() {
+    use std::os::unix::fs::MetadataExt;
+    let s = Sandbox::new(&[]);
+    let uid = std::fs::metadata(&s.base).unwrap().uid();
+    let cc = s.base.join(format!("cc-tmp/claude-{uid}"));
+    let tmp = s.base.join("tmpdir");
+    for d in [
+        cc.join("work"),
+        cc.join(".cache"),
+        cc.join("node_modules/x"),
+        tmp.clone(),
+    ] {
+        std::fs::create_dir_all(d).unwrap();
+    }
+    let old = cc.join("work/old.py");
+    std::fs::write(&old, "print(0)\n").unwrap();
+    let env = Env {
+        tmpdir: Some(tmp.clone()),
+        ..s.env()
+    };
+    let f = Fake::default();
+    s.run_env(
+        &f,
+        env.clone(),
+        "user-prompt-submit",
+        json!({"prompt": "go"}),
+    );
+    let cmd = "cat > \"$TMPDIR/work/fit.py\" <<'EOF'\nprint(1)\nEOF\npython3 gen.py";
+    s.run_env(&f, env.clone(), "pre-tool-use", bash(cmd, "b1"));
+    std::thread::sleep(Duration::from_millis(20));
+    // what the command wrote: one file through $TMPDIR, one its script wrote in the hooks' TMPDIR
+    let fit = cc.join("work/fit.py");
+    let out = tmp.join("out.py");
+    for (f, text) in [(&fit, "print(1)\n"), (&out, "print(2)\n")] {
+        std::fs::write(f, text).unwrap();
+    }
+    std::fs::write(cc.join(".cache/c.py"), "x = 1\n").unwrap();
+    std::fs::write(cc.join("node_modules/x/i.js"), "x\n").unwrap();
+    s.run_env(&f, env, "post-tool-use", post_bash(cmd, "b1"));
+    let asked = f.asked_post.borrow();
+    assert_eq!(asked.len(), 1, "{asked:?}");
+    let mut got = asked[0].clone();
+    got.sort();
+    let mut want: Vec<String> = [&fit, &out]
+        .iter()
+        .map(|p| format!("_outside{}", std::fs::canonicalize(p).unwrap().display()))
+        .collect();
+    want.sort();
+    assert_eq!(got, want);
+}
+
+// A scratch directory that holds the repository, or the home directory, is never searched: its
+// changes are the repository's, or not the session's alone.
+#[test]
+fn a_scratch_directory_holding_the_repository_is_not_searched() {
+    let s = Sandbox::new(&[]);
+    let env = Env {
+        tmpdir: Some(s.base.clone()),
+        ..s.env()
+    };
+    let f = Fake::default();
+    s.run_env(
+        &f,
+        env.clone(),
+        "user-prompt-submit",
+        json!({"prompt": "go"}),
+    );
+    s.run_env(
+        &f,
+        env.clone(),
+        "pre-tool-use",
+        bash("python3 gen.py", "b1"),
+    );
+    std::thread::sleep(Duration::from_millis(20));
+    std::fs::write(s.base.join("beside.py"), "print(1)\n").unwrap();
+    s.run_env(&f, env, "post-tool-use", post_bash("python3 gen.py", "b1"));
+    assert!(
+        f.asked_post.borrow().is_empty(),
+        "{:?}",
+        f.asked_post.borrow()
     );
 }
 

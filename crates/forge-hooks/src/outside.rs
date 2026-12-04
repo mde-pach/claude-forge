@@ -84,6 +84,130 @@ pub(crate) fn bash_targets(rt: &Runtime, command: &str, cwd: &Path) -> Vec<PathB
     out
 }
 
+/// Where the session writes files a command does not name (`$TMPDIR/x.py`, a script that writes
+/// its output, `cp`, `tee`): the temporary directory Claude Code gives each command in its sandbox
+/// (`<CLAUDE_CODE_TMPDIR, else /tmp>/claude-<uid>`; Claude Code tells the agent to write its
+/// temporary files there, and sets that `TMPDIR` only in the command's shell, never in its own
+/// environment, which the hooks inherit), the `TMPDIR` the hooks run with (the command's own
+/// when the sandbox is off), and the directories of the files the session already wrote outside
+/// the repository this turn. Never a directory holding the repository, nor the home directory
+/// itself or above it.
+fn scratch_roots(rt: &Runtime, p: &Project) -> Vec<PathBuf> {
+    use std::os::unix::fs::MetadataExt;
+    let mut out: Vec<PathBuf> = Vec::new();
+    if let Ok(uid) = std::fs::metadata(&p.state).map(|m| m.uid()) {
+        let base = rt
+            .env
+            .claude_code_tmpdir
+            .clone()
+            .unwrap_or_else(|| "/tmp".into());
+        out.push(base.join(format!("claude-{uid}")));
+    }
+    out.extend(rt.env.tmpdir.clone());
+    out.extend(
+        copied(&dir(p))
+            .iter()
+            .filter_map(|f| f.parent().map(Path::to_path_buf)),
+    );
+    let home = rt.env.home_dir.clone();
+    let mut roots: Vec<PathBuf> = Vec::new();
+    for r in out {
+        let Ok(r) = std::fs::canonicalize(&r) else {
+            continue;
+        };
+        let too_wide = p.root.starts_with(&r)
+            || r.parent().is_none()
+            || home.as_ref().is_some_and(|h| h.starts_with(&r));
+        if !too_wide && !roots.iter().any(|k| r.starts_with(k)) {
+            roots.retain(|k| !k.starts_with(&r));
+            roots.push(r);
+        }
+    }
+    roots
+}
+
+/// The most entries, the deepest level and the longest time a search of the scratch directories
+/// takes after a command: a temporary directory can hold much more than the session's files.
+const SCAN_ENTRIES: usize = 5000;
+const SCAN_DEPTH: usize = 6;
+const SCAN_TIME: std::time::Duration = std::time::Duration::from_millis(200);
+
+/// The files changed in the session's scratch directories since `since` (the command's start),
+/// newest first: what a command wrote outside the repository however it named the file. Hidden
+/// directories and the installed dependencies' (`node_modules`, a virtualenv) are not entered.
+pub(crate) fn changed_since(
+    rt: &Runtime,
+    p: &Project,
+    since: std::time::SystemTime,
+) -> Vec<PathBuf> {
+    let until = std::time::Instant::now() + SCAN_TIME;
+    let deps = p.excluded(&rt.home);
+    let mut found: Vec<(std::time::SystemTime, PathBuf)> = Vec::new();
+    let mut seen = 0usize;
+    let mut stack: Vec<(PathBuf, usize)> =
+        scratch_roots(rt, p).into_iter().map(|r| (r, 0)).collect();
+    'walk: while let Some((d, depth)) = stack.pop() {
+        let Ok(rd) = std::fs::read_dir(&d) else {
+            continue;
+        };
+        for e in rd.flatten() {
+            seen += 1;
+            if seen > SCAN_ENTRIES || std::time::Instant::now() > until {
+                break 'walk;
+            }
+            let Ok(t) = e.file_type() else { continue };
+            let path = e.path();
+            if t.is_dir() {
+                let hidden = e.file_name().to_string_lossy().starts_with('.');
+                let inside = path
+                    .join("_")
+                    .to_string_lossy()
+                    .trim_start_matches('/')
+                    .to_string();
+                if depth < SCAN_DEPTH && !hidden && !snapshot::excluded(&inside, &deps) {
+                    stack.push((path, depth + 1));
+                }
+            } else if t.is_file()
+                && let Ok(m) = e.metadata()
+                && let Ok(at) = m.modified()
+                && at >= since
+            {
+                found.push((at, path));
+            }
+        }
+    }
+    found.sort_by(|a, b| b.0.cmp(&a.0));
+    found
+        .into_iter()
+        .map(|(_, f)| f)
+        .filter(|f| applies(rt, p, f))
+        .collect()
+}
+
+/// The real paths of this turn's copies in the mirror `m`.
+fn copied(m: &Path) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    let mut stack = vec![m.join(PREFIX)];
+    while let Some(d) = stack.pop() {
+        let Ok(rd) = std::fs::read_dir(&d) else {
+            continue;
+        };
+        for e in rd.flatten() {
+            let path = e.path();
+            if e.file_type().is_ok_and(|t| t.is_dir()) {
+                stack.push(path);
+            } else if let Some(real) = path
+                .strip_prefix(m)
+                .ok()
+                .and_then(|r| real_path(&r.to_string_lossy()))
+            {
+                out.push(real);
+            }
+        }
+    }
+    out
+}
+
 /// The copy's repository-relative path in the mirror.
 fn virtual_path(abs: &Path) -> String {
     format!("{PREFIX}{}", abs.display())

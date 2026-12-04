@@ -362,6 +362,16 @@ pub fn post_tool_use(rt: &Runtime, input: &HookInput) -> Output {
         Some("PostToolUseFailure") => "PostToolUseFailure",
         _ => "PostToolUse",
     };
+    // when the command started: its snapshot was written just before it ran
+    let since = (input.tool() == "Bash")
+        .then(|| input.tool_key())
+        .flatten()
+        .and_then(|k| {
+            let snaps = BashSnapshots::new(&p.root, &p.session_dir, &p.state);
+            std::fs::metadata(snaps.tree_file(&k))
+                .and_then(|m| m.modified())
+                .ok()
+        });
     let mut files = changed_files(rt, input, &p);
     // packs that became active (packaging files created during the session): their context,
     // once, after the findings
@@ -383,10 +393,22 @@ pub fn post_tool_use(rt: &Runtime, input: &HookInput) -> Output {
         }))
     };
     // files the agent wrote outside the repository: the project's rules apply to them too
+    // (a command's: those it names, then those it changed in the session's scratch directories)
     let mut outside: Vec<PathBuf> = written_paths(rt, input)
         .into_iter()
         .filter(|a| crate::outside::applies(rt, &p, a))
         .collect();
+    if let Some(since) = since {
+        let named: Vec<PathBuf> = outside
+            .iter()
+            .map(|f| std::fs::canonicalize(f).unwrap_or_else(|_| f.clone()))
+            .collect();
+        for f in crate::outside::changed_since(rt, &p, since) {
+            if !named.contains(&f) {
+                outside.push(f);
+            }
+        }
+    }
     if files.is_empty() && outside.is_empty() {
         return answer(String::new());
     }
