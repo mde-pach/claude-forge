@@ -643,6 +643,9 @@ fn check_budgets(s: &Sandbox) -> Vec<String> {
 /// `ruff.toml` selects `ANN401`, which ruff's defaults leave out), the real formatter's fix written back to the file,
 /// the findings under its real path, given when the batch of calls ends. A file over 1 MiB is
 /// not checked.
+/// A scratch script: unformatted (`x=1`), with an `Any` and a `return` in `finally` (line 8).
+const SCRATCH: &str = "from typing import Any\nx=1\n\ndef ident(a: Any) -> int:\n    try:\n        return a\n    finally:\n        return 0\n";
+
 #[test]
 fn a_script_outside_the_repository_is_checked_with_the_projects_tools() {
     // plain scripts with their own ruff.toml (no packaging, as in a repository of scripts): the
@@ -716,7 +719,7 @@ fn a_script_outside_the_repository_is_checked_with_the_projects_tools() {
     let fit = tmp.join("fit.py");
     std::fs::write(
         &fit,
-        "from typing import Any\n\n\ndef ident(a: Any) -> int:\n    try:\n        return a\n    finally:\n        return 0\n",
+        SCRATCH,
     )
     .unwrap();
     let env = [("TMPDIR", tmp.to_str().unwrap())];
@@ -731,6 +734,8 @@ fn a_script_outside_the_repository_is_checked_with_the_projects_tools() {
         "{text}"
     );
     assert!(!text.contains("ANN401"), "{text}");
+    // no formatter runs on it: the agent's file is as it wrote it
+    assert_eq!(std::fs::read_to_string(&fit).unwrap(), SCRATCH);
 }
 
 /// A fake capability engine on localhost: answers every request with `noul` for each of its

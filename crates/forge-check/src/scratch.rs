@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use forge_core::Finding;
-use forge_packs::model::Target;
+use forge_packs::model::{Stage, Target};
 
 use crate::checker::ActiveRule;
 
@@ -45,8 +45,11 @@ pub fn select(root: &Path, rules: Vec<ActiveRule>) -> (Vec<ActiveRule>, Scratch)
                 .rule
                 .enforce
                 .iter()
+                // a check that reports diagnostics; a formatter's would rewrite the agent's files
                 .filter_map(|t| match t {
-                    Target::Check(c) => Some(c),
+                    Target::Check(c) if matches!(c.stage, Stage::Lint | Stage::Typecheck) => {
+                        Some(c)
+                    }
                     _ => None,
                 })
                 .flat_map(|c| {
@@ -69,15 +72,19 @@ pub fn select(root: &Path, rules: Vec<ActiveRule>) -> (Vec<ActiveRule>, Scratch)
 
 impl Scratch {
     /// Whether a finding of a scratch file is reported: one of a tool's run is when a scratch
-    /// rule expects its diagnostic (its message's first word: `B012 return inside finally…`).
+    /// rule expects its diagnostic, named in its first line (`B012 return inside finally…`,
+    /// `error[unused-awaitable] …`).
     pub fn keeps(&self, f: &Finding) -> bool {
         match self.runners.get(&f.rule) {
             None => true,
             Some(codes) => f
                 .message
-                .split_whitespace()
+                .lines()
                 .next()
-                .is_some_and(|code| codes.contains(code)),
+                .unwrap_or("")
+                .split(|c: char| c.is_whitespace() || matches!(c, '[' | ']' | ','))
+                .map(|w| w.trim_end_matches(':'))
+                .any(|w| codes.contains(w)),
         }
     }
 }
@@ -96,6 +103,18 @@ mod tests {
             "B006 Do not use mutable defaults"
         )));
         assert!(!s.keeps(&Finding::error("python/lint", "E702 Multiple statements")));
+        s.runners.insert(
+            "python/typecheck".into(),
+            ["unused-awaitable".to_string()].into(),
+        );
+        assert!(s.keeps(&Finding::error(
+            "python/typecheck",
+            "error[unused-awaitable]: Object of type `CoroutineType` is not awaited"
+        )));
+        assert!(!s.keeps(&Finding::error(
+            "python/typecheck",
+            "error[invalid-argument-type]: x"
+        )));
         assert!(s.keeps(&Finding::error(
             "python/no-new-suppressions",
             "No new suppression"
