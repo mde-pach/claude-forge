@@ -643,8 +643,9 @@ fn check_budgets(s: &Sandbox) -> Vec<String> {
 /// `ruff.toml` selects `ANN401`, which ruff's defaults leave out), the real formatter's fix written back to the file,
 /// the findings under its real path, given when the batch of calls ends. A file over 1 MiB is
 /// not checked.
-/// A scratch script: unformatted (`x=1`), with an `Any` and a `return` in `finally` (line 8).
-const SCRATCH: &str = "from typing import Any\nx=1\n\ndef ident(a: Any) -> int:\n    try:\n        return a\n    finally:\n        return 0\n";
+/// A scratch script: unsorted imports (I001, which ruff's safe fixes sort), unformatted (`x=1`),
+/// with an `Any` and a `return` in `finally` (line 10).
+const SCRATCH: &str = "import sys\nimport os\nfrom typing import Any\nx=1\n\ndef ident(a: Any) -> int:\n    try:\n        return a\n    finally:\n        return 0\n";
 
 #[test]
 fn a_script_outside_the_repository_is_checked_with_the_projects_tools() {
@@ -657,7 +658,7 @@ fn a_script_outside_the_repository_is_checked_with_the_projects_tools() {
         std::fs::remove_dir_all(repo.join("alembic")).unwrap();
         std::fs::write(
             repo.join("ruff.toml"),
-            "[lint]\nselect = [\"E\", \"F\", \"ANN401\", \"B012\"]\n",
+            "[lint]\nselect = [\"E\", \"F\", \"I\", \"ANN401\", \"B012\"]\n",
         )
         .unwrap();
     });
@@ -726,11 +727,12 @@ fn a_script_outside_the_repository_is_checked_with_the_projects_tools() {
         .as_str()
         .unwrap();
     assert!(
-        text.contains(&format!("{}:8 B012", fit.display())),
+        text.contains(&format!("{}:10 B012", fit.display())),
         "{text}"
     );
     assert!(!text.contains("ANN401"), "{text}");
-    // no formatter runs on it: the agent's file is as it wrote it
+    assert!(!text.contains("safe fixes"), "{text}");
+    // no formatter and no safe fix runs on it: the agent's file is as it wrote it
     assert_eq!(std::fs::read_to_string(&fit).unwrap(), SCRATCH);
 }
 
