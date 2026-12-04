@@ -1,6 +1,6 @@
 id: python/no-mutable-defaults
 description: "No mutable defaults: function arguments (B006), ContextVar defaults (B039), dataclass fields (RUF008) and no function call as a dataclass default (RUF009); __post_init__ parameters take no defaults (RUF033: put them on the InitVar field)."
-scope: {language: python}
+scope: {language: python, scratch: true}
 enforce:
   - target: tool
     tool: ruff

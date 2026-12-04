@@ -41,6 +41,7 @@ pub mod own_config;
 pub mod probe;
 pub mod readers;
 pub mod scope;
+pub mod scratch;
 pub mod select;
 pub mod shell;
 pub mod tools;

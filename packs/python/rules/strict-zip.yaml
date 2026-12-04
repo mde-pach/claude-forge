@@ -1,6 +1,6 @@
 id: python/strict-zip
 description: zip() passes strict= (strict=True when the iterables must have the same length), so a length mismatch is not silently truncated.
-scope: {language: python}
+scope: {language: python, scratch: true}
 enforce:
   - target: tool
     tool: ruff

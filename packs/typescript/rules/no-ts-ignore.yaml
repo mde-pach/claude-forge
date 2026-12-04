@@ -1,6 +1,6 @@
 id: typescript/no-ts-ignore
 description: No @ts-ignore. Fix the type, or use @ts-expect-error with a reason.
-scope: {language: typescript}
+scope: {language: typescript, scratch: true}
 enforce:
   - target: tool
     tool: biome

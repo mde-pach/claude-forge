@@ -1,6 +1,6 @@
 id: python/misplaced-bare-raise
 description: A bare raise is only used inside an exception handler.
-scope: {language: python}
+scope: {language: python, scratch: true}
 enforce:
   - target: tool
     tool: ruff

@@ -641,7 +641,7 @@ fn check_budgets(s: &Sandbox) -> Vec<String> {
 /// A file the agent writes outside the repository (a script in a scratch directory) is checked
 /// with the project's own rules and tools (§8.6): the project's ruff configuration (its
 /// `ruff.toml` selects `ANN401`, which ruff's defaults leave out), the real formatter's fix written back to the file,
-/// the findings under its real path as advice, given when the batch of calls ends. A file over 1 MiB is
+/// the findings under its real path, given when the batch of calls ends. A file over 1 MiB is
 /// not checked.
 #[test]
 fn a_script_outside_the_repository_is_checked_with_the_projects_tools() {
@@ -654,7 +654,7 @@ fn a_script_outside_the_repository_is_checked_with_the_projects_tools() {
         std::fs::remove_dir_all(repo.join("alembic")).unwrap();
         std::fs::write(
             repo.join("ruff.toml"),
-            "[lint]\nselect = [\"E\", \"F\", \"ANN401\"]\n",
+            "[lint]\nselect = [\"E\", \"F\", \"ANN401\", \"B006\"]\n",
         )
         .unwrap();
     });
@@ -688,8 +688,7 @@ fn a_script_outside_the_repository_is_checked_with_the_projects_tools() {
         .as_str()
         .unwrap();
     assert!(
-        // advice: the script is not the project's, so it fails nothing
-        text.starts_with(&format!("{}:6 Advice: ANN401", script.display())),
+        text.starts_with(&format!("{}:6 ANN401", script.display())),
         "{text}"
     );
     assert!(!text.contains("_outside"), "{text}");
@@ -709,6 +708,29 @@ fn a_script_outside_the_repository_is_checked_with_the_projects_tools() {
     );
     assert!(s.hook("post-tool-batch", &batch("w2")).stdout.is_empty());
     assert_eq!(std::fs::read_to_string(&big).unwrap(), body);
+    // the same script in the session's temporary directory (the hooks' TMPDIR) is the agent's
+    // scratch: only the rules with scope.scratch judge it, so `Any` is not a finding there, and
+    // a mutable default (python/no-mutable-defaults) is
+    let tmp = s.repo.parent().unwrap().join("tmpdir");
+    std::fs::create_dir_all(&tmp).unwrap();
+    let fit = tmp.join("fit.py");
+    std::fs::write(
+        &fit,
+        "from typing import Any\n\n\ndef ident(a: Any, seen: list = []) -> int:\n    return a\n",
+    )
+    .unwrap();
+    let env = [("TMPDIR", tmp.to_str().unwrap())];
+    s.hook_env("post-tool-use", &write(&fit, "w3"), &env);
+    let end = s.hook_env("post-tool-batch", &batch("w3"), &env);
+    let v: Value = serde_json::from_slice(&end.stdout).unwrap();
+    let text = v["hookSpecificOutput"]["additionalContext"]
+        .as_str()
+        .unwrap();
+    assert!(
+        text.contains(&format!("{}:4 B006", fit.display())),
+        "{text}"
+    );
+    assert!(!text.contains("ANN401"), "{text}");
 }
 
 /// A fake capability engine on localhost: answers every request with `noul` for each of its

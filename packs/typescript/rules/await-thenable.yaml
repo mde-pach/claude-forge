@@ -1,6 +1,6 @@
 id: typescript/await-thenable
 description: "await is only applied to a promise (or another thenable): awaiting a plain value usually means the called API is not what the code assumes."
-scope: {language: typescript}
+scope: {language: typescript, scratch: true}
 enforce:
   - target: tool
     tool: biome

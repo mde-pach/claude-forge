@@ -1,6 +1,6 @@
 id: typescript/no-misused-promises
 description: "A promise is not used where a value is expected: if (isAdmin(id)) on an async function is always true, and an async callback passed to filter or forEach is never awaited. Await it first."
-scope: {language: typescript}
+scope: {language: typescript, scratch: true}
 enforce:
   - target: tool
     tool: biome

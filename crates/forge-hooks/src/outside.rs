@@ -1,8 +1,9 @@
 //! Files the agent writes outside the repository (a script in `/tmp`, a scratch test): the
 //! project's rules apply to them too, since they follow the agent, not the repository's root. They
-//! are checked as the agent writes them, and their findings are advice: they are not the project's
-//! files, so they never fail anything, and Stop does not check them. A rule whose `scope.paths`
-//! is anchored at the repository's root (`/**`: the git rules) does not apply to them.
+//! are checked as the agent writes them; they are not the project's files, so Stop does not check
+//! them and they never hold it. A rule whose `scope.paths` is anchored at the repository's root
+//! (`/**`: the git rules) does not apply to them. The agent's scratch files (in the session's
+//! temporary directories) are judged only by the rules with `scope.scratch`.
 //!
 //! The checker works on a git repository and repository-relative paths, so these files are
 //! checked in a mirror: a session-owned git repository whose top-level entries link to the
@@ -105,17 +106,7 @@ pub(crate) fn bash_targets(rt: &Runtime, command: &str, cwd: &Path) -> Vec<PathB
 /// the repository this turn. Never a directory holding the repository, nor the home directory
 /// itself or above it.
 fn scratch_roots(rt: &Runtime, p: &Project) -> Vec<PathBuf> {
-    use std::os::unix::fs::MetadataExt;
-    let mut out: Vec<PathBuf> = Vec::new();
-    if let Ok(uid) = std::fs::metadata(&p.state).map(|m| m.uid()) {
-        let base = rt
-            .env
-            .claude_code_tmpdir
-            .clone()
-            .unwrap_or_else(|| "/tmp".into());
-        out.push(base.join(format!("claude-{uid}")));
-    }
-    out.extend(rt.env.tmpdir.clone());
+    let mut out = tmp_roots(rt, p);
     out.extend(
         copied(&dir(p))
             .iter()
@@ -136,6 +127,28 @@ fn scratch_roots(rt: &Runtime, p: &Project) -> Vec<PathBuf> {
         }
     }
     roots
+}
+
+/// The session's temporary directories: the one Claude Code gives each command
+/// (`<CLAUDE_CODE_TMPDIR, else /tmp>/claude-<uid>`) and the `TMPDIR` the hooks run with, as they
+/// exist (resolved). A file under one of them is the agent's scratch.
+fn tmp_roots(rt: &Runtime, p: &Project) -> Vec<PathBuf> {
+    use std::os::unix::fs::MetadataExt;
+    let mut out: Vec<PathBuf> = Vec::new();
+    if let Ok(uid) = std::fs::metadata(&p.state).map(|m| m.uid()) {
+        let base = rt
+            .env
+            .claude_code_tmpdir
+            .clone()
+            .unwrap_or_else(|| "/tmp".into());
+        out.push(base.join(format!("claude-{uid}")));
+    }
+    out.extend(rt.env.tmpdir.clone());
+    out.into_iter()
+        .filter_map(|r| std::fs::canonicalize(r).ok())
+        // never a directory holding the repository
+        .filter(|r| !p.root.starts_with(r))
+        .collect()
 }
 
 /// The most entries, the deepest level and the longest time a search of the scratch directories
@@ -352,16 +365,32 @@ pub(crate) fn post_edit(rt: &Runtime, p: &Project, files: &[PathBuf]) -> Report 
     let Some(m) = mirror(p) else {
         return Report::default();
     };
-    let copies: Vec<(String, Vec<u8>)> = files.iter().filter_map(|f| copy_in(&m, f)).collect();
+    let pairs: Vec<(&PathBuf, (String, Vec<u8>))> = files
+        .iter()
+        .filter_map(|f| copy_in(&m, f).map(|c| (f, c)))
+        .collect();
+    let copies: Vec<(String, Vec<u8>)> = pairs.iter().map(|(_, c)| c.clone()).collect();
     if copies.is_empty() {
         return Report::default();
     }
-    let virt: Vec<String> = copies.iter().map(|(v, _)| v.clone()).collect();
-    let mut report = rt.checker.post_edit_outside(&m, &virt);
-    write_back(&m, &copies);
-    for f in &mut report.findings {
-        f.severity = forge_core::Severity::Advice;
+    let tmp = tmp_roots(rt, p);
+    let is_scratch =
+        |abs: &Path| std::fs::canonicalize(abs).is_ok_and(|c| tmp.iter().any(|r| c.starts_with(r)));
+    let mut report = Report::default();
+    for scratch in [true, false] {
+        let virt: Vec<String> = pairs
+            .iter()
+            .filter(|(f, _)| is_scratch(f) == scratch)
+            .map(|(_, (v, _))| v.clone())
+            .collect();
+        if virt.is_empty() {
+            continue;
+        }
+        let r = rt.checker.post_edit_outside(&m, &virt, scratch);
+        report.findings.extend(r.findings);
+        report.notes.extend(r.notes);
     }
+    write_back(&m, &copies);
     to_real(report)
 }
 

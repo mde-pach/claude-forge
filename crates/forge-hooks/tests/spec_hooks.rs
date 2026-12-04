@@ -24,6 +24,8 @@ struct Fake {
     panic: bool,
     asked_post: RefCell<Vec<Vec<String>>>,
     asked_stop: RefCell<Vec<Option<PathBuf>>>,
+    /// The outside files asked after an edit, and whether as the agent's scratch.
+    asked_outside: RefCell<Vec<(Vec<String>, bool)>>,
     context: Vec<forge_hooks::PackContextNow>,
 }
 
@@ -32,6 +34,13 @@ impl Checker for Fake {
         assert!(!self.panic, "checker crashed");
         self.asked_post.borrow_mut().push(files.to_vec());
         self.post.clone()
+    }
+
+    fn post_edit_outside(&self, root: &Path, files: &[String], scratch: bool) -> Report {
+        self.asked_outside
+            .borrow_mut()
+            .push((files.to_vec(), scratch));
+        self.post_edit(root, files, None)
     }
 
     fn stop(&self, _: &Path, snapshot: Option<&Path>) -> StopOutcome {
@@ -2056,12 +2065,15 @@ fn a_file_written_outside_the_repository_is_checked_with_the_projects_rules() {
     let text = out["hookSpecificOutput"]["additionalContext"]
         .as_str()
         .unwrap();
-    // advice: the file is not the project's, so it fails nothing
+    // the rule's own severity: Stop never checks the file, so it holds nothing up anyway
     assert!(
-        text.contains(&format!("{}:1", script.display())) && text.contains("`print` found."),
+        text.starts_with(&format!("{}:1 `print` found.", script.display())),
         "{text}"
     );
-    assert!(text.contains("Advice"), "{text}");
+    assert_eq!(
+        f.asked_outside.borrow().as_slice(),
+        [(vec![copy.clone()], false)]
+    );
     // the mirror holds a copy, never the file itself
     let mirror = s.session().join("outside");
     assert_eq!(
@@ -2087,6 +2099,35 @@ fn stop_does_not_check_the_turns_outside_files() {
     assert!(f.asked_stop.borrow().is_empty());
     s.run(&f, "user-prompt-submit", json!({"prompt": "next"}));
     assert!(!s.session().join("outside/_outside").exists());
+}
+
+// A file in the session's temporary directories (Claude Code's `<CLAUDE_CODE_TMPDIR>/claude-<uid>`)
+// is the agent's scratch: it is asked of the checker as scratch, which only the rules with
+// `scope.scratch` judge; a file elsewhere outside the repository is the work, judged by every rule.
+#[test]
+fn a_scratch_file_is_judged_as_scratch() {
+    use std::os::unix::fs::MetadataExt;
+    let s = Sandbox::new(&[]);
+    let f = Fake::default();
+    s.run(&f, "user-prompt-submit", json!({"prompt": "go"}));
+    let uid = std::fs::metadata(s.session()).unwrap().uid();
+    let scratch = s.base.join(format!("cc-tmp/claude-{uid}/work/fit.py"));
+    std::fs::create_dir_all(scratch.parent().unwrap()).unwrap();
+    std::fs::write(&scratch, "print(1)\n").unwrap();
+    let work = s.base.join("other/tool.py");
+    std::fs::create_dir_all(work.parent().unwrap()).unwrap();
+    std::fs::write(&work, "print(1)\n").unwrap();
+    s.run(&f, "post-tool-use", write_call(&scratch));
+    s.run(&f, "post-tool-use", write_call(&work));
+    let asked = f.asked_outside.borrow();
+    let as_scratch = |p: &Path| {
+        asked
+            .iter()
+            .find(|(files, _)| files.iter().any(|v| v.ends_with(&p.display().to_string())))
+            .map(|(_, sc)| *sc)
+    };
+    assert_eq!(as_scratch(&scratch), Some(true), "{asked:?}");
+    assert_eq!(as_scratch(&work), Some(false), "{asked:?}");
 }
 
 // A binary file outside the repository (bytecode a command wrote) is not code the rules read: it

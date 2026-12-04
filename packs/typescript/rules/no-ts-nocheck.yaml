@@ -1,6 +1,6 @@
 id: typescript/no-ts-nocheck
 description: No @ts-nocheck. It turns off type checking for the whole file.
-scope: {language: typescript}
+scope: {language: typescript, scratch: true}
 enforce:
   - target: ast-grep
     mode: forbid

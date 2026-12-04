@@ -530,6 +530,11 @@ pub struct Scope {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1), inner(length(min = 1)))]
     pub paths: Option<Vec<String>>,
+    /// Whether the rule also judges the agent's scratch files (what it writes in the session's
+    /// temporary directories, §8.6): only a rule that catches code computing something other
+    /// than it says, an error hidden, or a secret written out. Off by default.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub scratch: bool,
 }
 
 /// A rule: its file as written plus what loading adds (file, hash, origin, pack).

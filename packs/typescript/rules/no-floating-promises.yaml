@@ -1,6 +1,6 @@
 id: typescript/no-floating-promises
 description: "A promise is awaited, returned, or handled with .catch(); a call left floating loses its rejection and lets the caller continue before the write it started has finished."
-scope: {language: typescript}
+scope: {language: typescript, scratch: true}
 enforce:
   - target: tool
     tool: biome

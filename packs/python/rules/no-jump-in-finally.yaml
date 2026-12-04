@@ -1,6 +1,6 @@
 id: python/no-jump-in-finally
 description: "No return, break or continue inside finally: it swallows the exception in flight."
-scope: {language: python}
+scope: {language: python, scratch: true}
 enforce:
   - target: tool
     tool: ruff

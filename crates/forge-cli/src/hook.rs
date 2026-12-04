@@ -62,18 +62,27 @@ fn forge_failure(what: String) -> Report {
 }
 
 impl HookChecker {
-    /// The checks after an edit; `download`: a missing pinned tool may be installed.
+    /// The checks after an edit; `download`: a missing pinned tool may be installed; `scratch`:
+    /// only the rules that judge the agent's scratch files (`scope.scratch`).
     fn after_edit(
         &self,
         root: &Path,
         files: &[String],
         snapshot: Option<&Path>,
         download: bool,
+        scratch: bool,
     ) -> Report {
-        let selected = match crate::check::select_cached(root) {
+        let mut selected = match crate::check::select_cached(root) {
             Ok(s) => s,
             Err(e) => return forge_failure(format!("The checks after an edit did not run: {e}.")),
         };
+        let mut filter = None;
+        if scratch {
+            let (rules, f) =
+                forge_check::scratch::select(root, std::mem::take(&mut selected.rules));
+            selected.rules = rules;
+            filter = Some(f);
+        }
         let mut checker = crate::check::checker_of(root, selected, download);
         let mut notes = crate::check::with_engine(&mut checker, &self.exe, false);
         let mut report = match checker.check_files(
@@ -88,19 +97,22 @@ impl HookChecker {
             Err(e) => forge_failure(format!("The checks after an edit did not run: {e}.")),
         };
         report.notes.append(&mut notes);
+        if let Some(f) = filter {
+            report.findings.retain(|x| f.keeps(x));
+        }
         report
     }
 }
 
 impl Checker for HookChecker {
     fn post_edit(&self, root: &Path, files: &[String], snapshot: Option<&Path>) -> Report {
-        self.after_edit(root, files, snapshot, false)
+        self.after_edit(root, files, snapshot, false, false)
     }
 
-    fn post_edit_outside(&self, root: &Path, files: &[String]) -> Report {
+    fn post_edit_outside(&self, root: &Path, files: &[String], scratch: bool) -> Report {
         // the project's own tools are there; the outside files' may not be (a Python script by
         // a project without Python): installed on first use, as at Stop
-        self.after_edit(root, files, None, true)
+        self.after_edit(root, files, None, true, scratch)
     }
 
     fn stop(&self, root: &Path, snapshot: Option<&Path>) -> StopOutcome {

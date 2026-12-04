@@ -1,6 +1,6 @@
 id: python/no-useless-lock
 description: "A lock is shared, not created in its own with statement (with threading.Lock(): protects nothing)."
-scope: {language: python}
+scope: {language: python, scratch: true}
 enforce:
   - target: tool
     tool: ruff
