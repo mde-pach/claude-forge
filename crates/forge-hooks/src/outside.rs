@@ -1,5 +1,8 @@
 //! Files the agent writes outside the repository (a script in `/tmp`, a scratch test): the
-//! project's rules apply to them too, since they follow the agent, not the repository's root.
+//! project's rules apply to them too, since they follow the agent, not the repository's root. They
+//! are checked as the agent writes them, and their findings are advice: they are not the project's
+//! files, so they never fail anything, and Stop does not check them. A rule whose `scope.paths`
+//! is anchored at the repository's root (`/**`: the git rules) does not apply to them.
 //!
 //! The checker works on a git repository and repository-relative paths, so these files are
 //! checked in a mirror: a session-owned git repository whose top-level entries link to the
@@ -12,7 +15,6 @@ use std::path::{Path, PathBuf};
 
 use forge_core::Report;
 
-use crate::checker::StopOutcome;
 use crate::proc::{GIT_CAP, git, git_env};
 use crate::{Project, Runtime, snapshot, state};
 
@@ -29,7 +31,7 @@ fn dir(p: &Project) -> PathBuf {
 pub(crate) fn applies(rt: &Runtime, p: &Project, abs: &Path) -> bool {
     // a large output (a log) is not code the rules are about, and is not copied
     let small = std::fs::metadata(abs).is_ok_and(|m| m.is_file() && m.len() <= snapshot::COPY_MAX);
-    if !abs.is_absolute() || abs.starts_with(&p.root) || !small {
+    if !abs.is_absolute() || abs.starts_with(&p.root) || !small || binary(abs) {
         return false;
     }
     let s = abs.to_string_lossy();
@@ -51,6 +53,16 @@ pub(crate) fn applies(rt: &Runtime, p: &Project, abs: &Path) -> bool {
         own.push(d);
     }
     !own.iter().any(|d| abs.starts_with(d))
+}
+
+/// Whether `abs` holds binary data (a NUL byte in its first 8 KiB, as git tells): bytecode, an
+/// image, an archive; not code the rules read.
+fn binary(abs: &Path) -> bool {
+    use std::io::Read;
+    let mut head = [0u8; 8192];
+    std::fs::File::open(abs)
+        .and_then(|mut f| f.read(&mut head))
+        .is_ok_and(|n| head[..n].contains(&0))
 }
 
 /// The files a Bash command writes through a redirection (`cat > /tmp/x.py <<EOF`, `>>`), as
@@ -306,43 +318,6 @@ fn copy_in(m: &Path, abs: &Path) -> Option<(String, Vec<u8>)> {
     Some((virt, bytes))
 }
 
-/// The copies of this turn, refreshed from their real files (a deleted one is dropped).
-fn refresh(m: &Path) -> Vec<(String, Vec<u8>)> {
-    let mut out = Vec::new();
-    let mut stack = vec![m.join(PREFIX)];
-    while let Some(d) = stack.pop() {
-        let Ok(rd) = std::fs::read_dir(&d) else {
-            continue;
-        };
-        for e in rd.flatten() {
-            let path = e.path();
-            if e.file_type().is_ok_and(|t| t.is_dir()) {
-                stack.push(path);
-                continue;
-            }
-            let Some(virt) = path
-                .strip_prefix(m)
-                .ok()
-                .map(|r| r.to_string_lossy().into_owned())
-            else {
-                continue;
-            };
-            match real_path(&virt).filter(|r| r.is_file()) {
-                Some(real) => {
-                    if let Some(c) = copy_in(m, &real) {
-                        out.push(c);
-                    }
-                }
-                None => {
-                    let _ = std::fs::remove_file(&path);
-                }
-            }
-        }
-    }
-    out.sort();
-    out
-}
-
 /// What the checks changed in the copies goes back to the real files.
 fn write_back(m: &Path, copies: &[(String, Vec<u8>)]) {
     for (virt, before) in copies {
@@ -382,25 +357,12 @@ pub(crate) fn post_edit(rt: &Runtime, p: &Project, files: &[PathBuf]) -> Report 
         return Report::default();
     }
     let virt: Vec<String> = copies.iter().map(|(v, _)| v.clone()).collect();
-    let report = rt.checker.post_edit(&m, &virt, None);
+    let mut report = rt.checker.post_edit_outside(&m, &virt);
     write_back(&m, &copies);
+    for f in &mut report.findings {
+        f.severity = forge_core::Severity::Advice;
+    }
     to_real(report)
-}
-
-/// The Stop checks of the turn's outside files; None when the turn wrote none.
-pub(crate) fn stop(rt: &Runtime, p: &Project) -> Option<StopOutcome> {
-    let m = dir(p);
-    if !m.join(PREFIX).is_dir() || !m.join(".git").is_dir() {
-        return None;
-    }
-    let copies = refresh(&m);
-    if copies.is_empty() {
-        return None;
-    }
-    let mut outcome = rt.checker.stop(&m, None);
-    write_back(&m, &copies);
-    outcome.report = to_real(outcome.report);
-    Some(outcome)
 }
 
 #[cfg(test)]

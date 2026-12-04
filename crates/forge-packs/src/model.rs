@@ -523,6 +523,13 @@ pub struct Scope {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1), inner(length(min = 1)))]
     pub files: Option<Vec<String>>,
+    /// Where the rule applies at all, by path: globs a file's path must match for any of the
+    /// rule's targets to judge it (`["/**"]`). A glob starting with `/` is anchored at the
+    /// repository's root and matches only the repository's own files, never one the agent wrote
+    /// outside it; another glob matches an outside file by its absolute path.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1), inner(length(min = 1)))]
+    pub paths: Option<Vec<String>>,
 }
 
 /// A rule: its file as written plus what loading adds (file, hash, origin, pack).

@@ -611,7 +611,9 @@ impl Checker {
         // what each step reported is already less the accepted findings; this covers the rest
         // (after an edit)
         let before = report.findings.len();
-        report.findings.retain(|f| !self.accepted(f));
+        report
+            .findings
+            .retain(|f| !self.accepted(f) && self.within_paths(f));
         let status = if status == Status::Fail
             && report.findings.len() < before
             && !report
@@ -1206,6 +1208,18 @@ impl Checker {
     }
 
     /// Whether a forge.yaml `accept:` entry holds for the finding (§10.5).
+    /// Whether the finding is where its rule applies (`scope.paths`, §6.1): one about a file the
+    /// rule's paths do not admit is not the rule's.
+    fn within_paths(&self, f: &Finding) -> bool {
+        let Some(path) = f.path.as_deref() else {
+            return true;
+        };
+        self.rules
+            .iter()
+            .find(|a| a.rule.id == f.rule)
+            .is_none_or(|a| crate::scope::Paths::new(a.rule.scope.paths.as_deref()).admits(path))
+    }
+
     fn accepted(&self, f: &Finding) -> bool {
         let paths: Vec<&str> = f.path.as_deref().into_iter().collect();
         self.accepts(&f.rule, &paths, f)

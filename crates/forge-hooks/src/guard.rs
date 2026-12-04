@@ -61,7 +61,14 @@ pub fn pre_tool_use(rt: &Runtime, input: &HookInput, user: bool) -> Output {
         return pre_decision("deny", INTERNAL_REASON);
     }
     if parsed.as_ref().is_some_and(|p| runs_forge(rt, p)) {
-        return pre_decision("deny", RUN_REASON);
+        let given = rt
+            .project(input)
+            .and_then(|p| crate::capabilities::given_line(rt, &p));
+        let reason = match given {
+            Some(g) => format!("{RUN_REASON} {g}"),
+            None => RUN_REASON.to_string(),
+        };
+        return pre_decision("deny", &reason);
     }
     // the behaviour rules: a run of calls, a refusal given once (§6.2)
     if let Some(p) = &project

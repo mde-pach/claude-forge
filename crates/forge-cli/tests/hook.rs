@@ -641,7 +641,7 @@ fn check_budgets(s: &Sandbox) -> Vec<String> {
 /// A file the agent writes outside the repository (a script in a scratch directory) is checked
 /// with the project's own rules and tools (§8.6): the project's ruff configuration (its
 /// `ruff.toml` selects `ANN401`, which ruff's defaults leave out), the real formatter's fix written back to the file,
-/// the findings under its real path, given when the batch of calls ends. A file over 1 MiB is
+/// the findings under its real path as advice, given when the batch of calls ends. A file over 1 MiB is
 /// not checked.
 #[test]
 fn a_script_outside_the_repository_is_checked_with_the_projects_tools() {
@@ -688,7 +688,8 @@ fn a_script_outside_the_repository_is_checked_with_the_projects_tools() {
         .as_str()
         .unwrap();
     assert!(
-        text.starts_with(&format!("{}:6 ANN401", script.display())),
+        // advice: the script is not the project's, so it fails nothing
+        text.starts_with(&format!("{}:6 Advice: ANN401", script.display())),
         "{text}"
     );
     assert!(!text.contains("_outside"), "{text}");

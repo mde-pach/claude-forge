@@ -61,13 +61,20 @@ fn forge_failure(what: String) -> Report {
     }
 }
 
-impl Checker for HookChecker {
-    fn post_edit(&self, root: &Path, files: &[String], snapshot: Option<&Path>) -> Report {
+impl HookChecker {
+    /// The checks after an edit; `download`: a missing pinned tool may be installed.
+    fn after_edit(
+        &self,
+        root: &Path,
+        files: &[String],
+        snapshot: Option<&Path>,
+        download: bool,
+    ) -> Report {
         let selected = match crate::check::select_cached(root) {
             Ok(s) => s,
             Err(e) => return forge_failure(format!("The checks after an edit did not run: {e}.")),
         };
-        let mut checker = crate::check::checker_of(root, selected, false);
+        let mut checker = crate::check::checker_of(root, selected, download);
         let mut notes = crate::check::with_engine(&mut checker, &self.exe, false);
         let mut report = match checker.check_files(
             files,
@@ -82,6 +89,18 @@ impl Checker for HookChecker {
         };
         report.notes.append(&mut notes);
         report
+    }
+}
+
+impl Checker for HookChecker {
+    fn post_edit(&self, root: &Path, files: &[String], snapshot: Option<&Path>) -> Report {
+        self.after_edit(root, files, snapshot, false)
+    }
+
+    fn post_edit_outside(&self, root: &Path, files: &[String]) -> Report {
+        // the project's own tools are there; the outside files' may not be (a Python script by
+        // a project without Python): installed on first use, as at Stop
+        self.after_edit(root, files, None, true)
     }
 
     fn stop(&self, root: &Path, snapshot: Option<&Path>) -> StopOutcome {

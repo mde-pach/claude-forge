@@ -85,6 +85,15 @@
           },
           "description": "Globs or roles narrowing the files (`[\"app/**\"]`, `[\"!@python-tests\"]`); the language's files when absent.",
           "minItems": 1
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Where the rule applies at all, by path: globs a file's path must match for any of the\nrule's targets to judge it (`[\"/**\"]`). A glob starting with `/` is anchored at the\nrepository's root and matches only the repository's own files, never one the agent wrote\noutside it; another glob matches an outside file by its absolute path.",
+          "minItems": 1
         }
       },
       "required": [

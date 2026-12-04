@@ -69,6 +69,12 @@ pub trait Checker {
     /// snapshot when there is one (else HEAD). Forge's `check_files(files, snapshot, PostEdit)`.
     fn post_edit(&self, root: &Path, files: &[String], snapshot: Option<&Path>) -> Report;
 
+    /// After an edit, of files the agent wrote outside the repository, copied into the mirror
+    /// `root` (§8.6): as [`Checker::post_edit`], a missing tool being installed.
+    fn post_edit_outside(&self, root: &Path, files: &[String]) -> Report {
+        self.post_edit(root, files, None)
+    }
+
     /// At Stop: what changed during the turn (`snapshot`), or every uncommitted change when there
     /// is no snapshot. Forge's `check(Turn(snapshot) | Changed, Stop)`.
     fn stop(&self, root: &Path, snapshot: Option<&Path>) -> StopOutcome;

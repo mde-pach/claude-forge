@@ -2056,10 +2056,12 @@ fn a_file_written_outside_the_repository_is_checked_with_the_projects_rules() {
     let text = out["hookSpecificOutput"]["additionalContext"]
         .as_str()
         .unwrap();
+    // advice: the file is not the project's, so it fails nothing
     assert!(
-        text.starts_with(&format!("{}:1 `print` found.", script.display())),
+        text.contains(&format!("{}:1", script.display())) && text.contains("`print` found."),
         "{text}"
     );
+    assert!(text.contains("Advice"), "{text}");
     // the mirror holds a copy, never the file itself
     let mirror = s.session().join("outside");
     assert_eq!(
@@ -2069,48 +2071,36 @@ fn a_file_written_outside_the_repository_is_checked_with_the_projects_rules() {
     assert!(mirror.join("app").is_symlink());
 }
 
-// At Stop, the turn's outside files are checked once the repository's change passed; the same
-// findings block once, and a new turn starts without the last turn's files.
+// Stop checks the project's files only: what the agent wrote outside the repository was checked
+// as it wrote it, and is not what the task delivers; a new turn drops the last turn's copies.
 #[test]
-fn stop_checks_the_turns_outside_files_once() {
+fn stop_does_not_check_the_turns_outside_files() {
     let s = Sandbox::new(&[]);
     let script = s.base.join("scratch/stress.py");
     std::fs::create_dir_all(script.parent().unwrap()).unwrap();
     std::fs::write(&script, "print(1)\n").unwrap();
-    let copy = format!("_outside{}", script.display());
-    let f = Fake {
-        stop: Some(StopOutcome {
-            report: Report {
-                findings: vec![
-                    Finding::error("python/no-print", "`print` found.").at(&copy, Some(1)),
-                ],
-                notes: vec![],
-            },
-            status: StopStatus::Fail,
-        }),
-        ..Fake::default()
-    };
+    let f = Fake::default();
     s.run(&f, "user-prompt-submit", json!({"prompt": "go"}));
     s.run(&f, "post-tool-use", write_call(&script));
-    // nothing changed in the repository: only the outside file is checked
-    let v = json_out(&s.run(&f, "stop", json!({})));
-    let reason = v["hookSpecificOutput"]["additionalContext"]
-        .as_str()
-        .unwrap();
-    assert!(
-        reason.starts_with(&format!("{}:1", script.display())),
-        "{reason}"
-    );
-    assert_eq!(f.asked_stop.borrow().as_slice(), [None]);
-    // shown once and left: the stop goes through, and the turn ends
-    assert_eq!(
-        s.run(&f, "stop", json!({"stop_hook_active": true})),
-        Output::silent()
-    );
-    assert!(s.session().join("turn/ended").is_file());
+    assert!(s.session().join("outside/_outside").exists());
+    assert_eq!(s.run(&f, "stop", json!({})), Output::silent());
+    assert!(f.asked_stop.borrow().is_empty());
     s.run(&f, "user-prompt-submit", json!({"prompt": "next"}));
     assert!(!s.session().join("outside/_outside").exists());
-    assert_eq!(s.run(&f, "stop", json!({})), Output::silent());
+}
+
+// A binary file outside the repository (bytecode a command wrote) is not code the rules read: it
+// is not copied nor checked.
+#[test]
+fn a_binary_file_outside_the_repository_is_not_checked() {
+    let s = Sandbox::new(&[]);
+    let pyc = s.base.join("scratch/__pycache__/stress.cpython-312.pyc");
+    std::fs::create_dir_all(pyc.parent().unwrap()).unwrap();
+    std::fs::write(&pyc, b"\x00\x01bytecode").unwrap();
+    let f = Fake::default();
+    s.run(&f, "user-prompt-submit", json!({"prompt": "go"}));
+    s.run(&f, "post-tool-use", write_call(&pyc));
+    assert!(f.asked_post.borrow().is_empty());
 }
 
 // Claude Code's own files (its config directory: memory, plans) are not the agent's work.
@@ -2686,6 +2676,49 @@ fn on_demand_capabilities_are_one_line_each() {
     assert_eq!(
         context(&out),
         "Use the db when the task needs it.\n\nAvailable if the task turns out to need them:\n- web-browser: The web-browser capability. To use it, run: claude-forge use web-browser"
+    );
+}
+
+// A `claude-forge` command other than `use` (`--help`) is refused with what the agent can load:
+// the capabilities given so far, each with its command; none is listed beyond them.
+#[test]
+fn a_forge_command_is_refused_with_the_capabilities_given_so_far() {
+    let s = Sandbox::new(&[]);
+    s.with_capabilities(&[
+        (
+            "web-browser",
+            capability("web-browser", "on-demand", WEB, ""),
+        ),
+        ("db", capability("db", "inject", DB, "")),
+    ]);
+    let help = json!({"hook_event_name": "PreToolUse", "tool_name": "Bash", "session_id": "s1",
+        "tool_input": {"command": "claude-forge --help"}});
+    let none = forge_capabilities::Scripted::answering(&[]);
+    let out = s.run_with(
+        &Fake::default(),
+        &none,
+        s.caps_env(),
+        Vec::new(),
+        "pre-tool-use",
+        help.clone(),
+    );
+    let (d, reason) = decision(&out);
+    assert_eq!(d, "deny");
+    assert!(reason.ends_with("none has been given so far."), "{reason}");
+    let engine = forge_capabilities::Scripted::answering(&[(WEB, 0.9)]);
+    s.prompt_with(&engine, s.caps_env(), "s1", "Fix the login page", None);
+    let out = s.run_with(
+        &Fake::default(),
+        &none,
+        s.caps_env(),
+        Vec::new(),
+        "pre-tool-use",
+        help,
+    );
+    let (_, reason) = decision(&out);
+    assert!(
+        reason.ends_with("selected for this task as it went, and none is listed beyond them: `claude-forge use web-browser`."),
+        "{reason}"
     );
 }
 

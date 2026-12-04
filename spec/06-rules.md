@@ -82,6 +82,8 @@ modules: {strip: '\.pyi?$', index: __init__, roots: [src], separator: "."}
 types: {engine: python, says: ty, edits: [py, pyi]}
 ```
 
+`scope.paths` says where a rule applies at all: a finding about a file whose path matches none of its globs (or one of its `!` exclusions) is not the rule's, whatever the target. A glob starting with `/` is anchored at the repository's root (as in `.gitignore`) and matches only the repository's own files, never one the agent wrote outside it (§8.6); another glob matches an outside file by its absolute path. The rules about what a repository holds (the `git` pack's, a committed dotenv or credential file) have `paths: ["/**"]`. Without `paths`, a rule applies wherever its targets look.
+
 A file is in a rule's scope when it matches one of `scope.files` (or there are none), matches none of its `!` exclusions, and has one of the language's extensions. Globs are matched against repository-relative paths: `*` matches any run of characters, `/` included; `**/` matches zero or more directories; `?`, `[…]` and `{a,b}` (nesting allowed) are supported. An ast-grep target is limited by `scope.files` only; its parser decides which files it reads. For a pack detected only in some workspace packages, `scope.files` are relative to each of those packages (§5).
 
 ### 6.2 Targets
@@ -507,7 +509,7 @@ examples:
 
 ### Tests
 
-- §6.1 file format, strict YAML, layout, ids, local rules: `crates/forge-packs/tests/loading.rs`, `crates/forge-packs/tests/schemas.rs`, `crates/forge-packs/src/yaml.rs` (unit).
+- §6.1 file format, strict YAML, layout, ids, local rules, `scope.paths`: `crates/forge-check/src/scope.rs` (unit: `anchored_paths_admit_only_the_repository_s_files`), `crates/forge-packs/tests/loading.rs`, `crates/forge-packs/tests/schemas.rs`, `crates/forge-packs/src/yaml.rs` (unit).
 - §6.1 scope and globs: `crates/forge-check/src/scope.rs` (unit), `crates/forge-packs/src/glob.rs` (unit).
 - §6.1 `when.facts`: `crates/forge-check/tests/spec_check.rs::facts_gate_a_rule_when_it_runs` (judged when the rule runs, the note), `crates/forge-cli/tests/spec_cli.rs::status_lists_the_rules_facts_leave_out_here` (the lock keeps it; status, `--json`, explain; an unknown fact refused).
 - §6.2 targets, modes, prose files, tool stand-in: `crates/forge-check/tests/spec_check.rs`, `crates/forge-cli/tests/check.rs`, `crates/forge-check/tests/pack_examples.rs`; file targets: `crates/forge-packs/tests/loading.rs::file_targets_and_what_loading_refuses`, `crates/forge-cli/tests/check.rs::file_targets_with_all_and_accepted`, `::a_chart_is_bumped_once_per_branch`, `::a_migration_the_branch_added_may_be_edited`, `crates/forge-check/src/builtins/files.rs` (unit: `compare`, templates), the rules' examples; guard format: `crates/forge-packs/tests/schemas.rs::guard_targets_are_structural`, `crates/forge-guard/tests/corpus.rs`.

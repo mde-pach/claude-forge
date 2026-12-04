@@ -211,7 +211,6 @@ pub fn prompt(rt: &Runtime, input: &HookInput) -> Output {
             }
         }
         let _ = std::fs::remove_file(p.session_dir.join("blocks"));
-        let _ = std::fs::remove_file(p.session_dir.join(OUTSIDE_SEEN));
         crate::outside::new_turn(&p);
         if let Some(prompt) = &input.prompt {
             let cut: String = prompt.chars().take(PROMPT_MAX).collect();
@@ -886,17 +885,10 @@ const MAX_BLOCKS: u32 = 3;
 /// In the turn snapshot: Claude stopped, so the next prompt starts a new turn.
 const TURN_ENDED: &str = "ended";
 
-/// In the session: the outside files' findings the agent was last shown at Stop.
-const OUTSIDE_SEEN: &str = "outside-shown";
-
 pub fn stop(rt: &Runtime, input: &HookInput) -> Output {
-    let mut out = stop_check(rt, input);
-    if out.stdout.is_empty()
-        && out.code == 0
-        && let Some(p) = rt.project(input)
-    {
-        out = stop_outside(rt, &p, input).unwrap_or(out);
-    }
+    // the project's files only: what the agent wrote outside it was checked as it wrote it, and
+    // is not what the task delivers (§8.6)
+    let out = stop_check(rt, input);
     // a stop that is let through ends the turn
     if out.stdout.is_empty()
         && out.code == 0
@@ -905,44 +897,6 @@ pub fn stop(rt: &Runtime, input: &HookInput) -> Output {
         state::write_atomic(&t.join(TURN_ENDED), b"");
     }
     out
-}
-
-/// The Stop check of the files the turn wrote outside the repository, once the repository's
-/// passed: blocks with their findings, at most once for the same findings, and within the turn's
-/// block count.
-fn stop_outside(rt: &Runtime, p: &Project, input: &HookInput) -> Option<Output> {
-    let outcome = std::panic::catch_unwind(AssertUnwindSafe(|| crate::outside::stop(rt, p)))
-        .ok()
-        .flatten()?;
-    p.note(&outcome.report.notes);
-    let blocks = match outcome.status {
-        StopStatus::Fail => outcome.report.fails(),
-        StopStatus::AdviceOnly => !outcome.report.findings.is_empty(),
-        StopStatus::Pass => false,
-    };
-    if !blocks {
-        return None;
-    }
-    let text = cap(&outcome.report.agent_text(40));
-    let seen = p.session_dir.join(OUTSIDE_SEEN);
-    if state::read_trim(&seen).as_deref() == Some(text.trim()) {
-        // shown once and left: Claude chose to keep them
-        return None;
-    }
-    let counter = p.session_dir.join("blocks");
-    let count: u32 = if input.stop_hook_active {
-        state::read_trim(&counter)
-            .and_then(|c| c.parse().ok())
-            .unwrap_or(0)
-    } else {
-        0
-    };
-    if count >= MAX_BLOCKS {
-        return None;
-    }
-    state::write_atomic(&counter, (count + 1).to_string().as_bytes());
-    state::write_atomic(&seen, text.as_bytes());
-    Some(crate::stop_continue(&text))
 }
 
 fn stop_check(rt: &Runtime, input: &HookInput) -> Output {

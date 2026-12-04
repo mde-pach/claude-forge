@@ -294,6 +294,26 @@ pub(crate) fn after_compaction(rt: &Runtime, p: &Project) -> Option<String> {
         .filter(|t| !t.trim().is_empty())
 }
 
+/// For the refusal of a `claude-forge` command other than `use` (`--help`, `list`): what the
+/// agent can load, which is only what it was given; `None` when capabilities are off here.
+pub(crate) fn given_line(rt: &Runtime, p: &Project) -> Option<String> {
+    if !rt.env.capabilities {
+        return None;
+    }
+    let lead = "The capabilities you can load were selected for this task as it went, and none is listed beyond them:";
+    let active = active(rt, p);
+    let names: Vec<String> = given(p)
+        .iter()
+        .filter_map(|id| active.iter().find(|c| &c.id == id))
+        .map(|c| format!("`claude-forge use {}`", display_name(c, &active)))
+        .collect();
+    Some(if names.is_empty() {
+        format!("{lead} none has been given so far.")
+    } else {
+        format!("{lead} {}.", names.join(", "))
+    })
+}
+
 /// PreToolUse of a Bash command that loads capabilities (`claude-forge use <name>`): each load
 /// is logged (§20.7), by the id its name resolves to among the active capabilities.
 pub(crate) fn record_loads(rt: &Runtime, p: &Project, names: &[String]) {

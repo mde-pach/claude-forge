@@ -1,6 +1,6 @@
 id: git/generated-files
 description: "A changed file marked generated (linguist-generated in .gitattributes, or @generated or \"Code generated ... DO NOT EDIT.\" in its first 15 lines) is regenerated from its source, not edited by hand."
-scope: {language: any}
+scope: {language: any, paths: ["/**"]}
 enforce:
   - target: forbidden
     attribute: linguist-generated
