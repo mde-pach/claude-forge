@@ -33,6 +33,9 @@ pub struct Moment {
     /// Paths and the string each must equal.
     #[serde(default, rename = "match")]
     pub matches: BTreeMap<String, String>,
+    /// Paths and a string each must not equal (an absent value is not equal).
+    #[serde(default)]
+    pub unless: BTreeMap<String, String>,
     /// Alternatives, in order: the first giving text is the request.
     #[serde(default)]
     pub request: Vec<Vec<Source>>,
@@ -143,6 +146,10 @@ impl Moment {
                 self.matches
                     .iter()
                     .all(|(p, want)| at(it, p).as_deref() == Some(want.as_str()))
+                    && self
+                        .unless
+                        .iter()
+                        .all(|(p, not)| at(it, p).as_deref() != Some(not.as_str()))
             })
             .filter_map(|it| {
                 if let Some(k) = &self.keep {
@@ -212,6 +219,34 @@ mod tests {
         );
         let done = json!({"tool_input": {"taskId": "3", "status": "completed"}});
         assert!(moment("task-start").read(&done, &kept).is_empty());
+        let plan = json!({"tool_input": {"plan": "1. Add the table"}});
+        assert_eq!(
+            moment("plan-approved").read(&plan, &none),
+            [Held::Request {
+                text: "1. Add the table".into(),
+                once: None
+            }]
+        );
+        let sub =
+            |t: &str| json!({"tool_input": {"subagent_type": t, "prompt": "Find the callers"}});
+        assert_eq!(
+            moment("subagent-start").read(&sub("Explore"), &none).len(),
+            1
+        );
+        assert!(
+            moment("subagent-start")
+                .read(&sub("quality-reviewer"), &none)
+                .is_empty()
+        );
+        let failed =
+            json!({"tool_input": {"command": "pytest -q", "description": "Run the tests"}});
+        assert_eq!(
+            moment("command-failed").read(&failed, &none),
+            [Held::Request {
+                text: "Run the tests".into(),
+                once: None
+            }]
+        );
         let todos = json!({"tool_input": {"todos": [
             {"content": "A", "status": "completed"}, {"content": "B", "status": "in_progress"}]}});
         assert_eq!(

@@ -37,6 +37,9 @@ Project level (`.claude/settings.json`, or `.claude/settings.local.json` with `-
 | TaskCreated | | `moment` | 10 s | |
 | PostToolUse | `TaskUpdate` | `moment` | 10 s | |
 | PostToolUse | `TodoWrite` | `moment` | 10 s | |
+| PostToolUse | `ExitPlanMode` | `moment` | 10 s | |
+| PreToolUse | `Agent\|Task` | `moment` | 10 s | |
+| PostToolUseFailure | `Bash` | `moment` | 10 s | |
 
 User level (`~/.claude/settings.json`):
 

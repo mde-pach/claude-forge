@@ -119,6 +119,7 @@ moments:
     each: <path>                  # optional: read on each item of this array
     match:                        # optional: paths and the string each must equal
       tool_input.status: in_progress
+    unless: {<path>: <string>}    # optional: paths and a string each must not equal
     request:                      # alternatives, in order: the first giving text is the request
       - [tool_input.subject, tool_input.description]
       - [{kept: task-created, key: tool_input.taskId}]
@@ -136,6 +137,11 @@ The built-in moments:
 - `task-created` (TaskCreated): keeps the task's title and description.
 - `task-start` (PostToolUse of `TaskUpdate` setting a task `in_progress`): its own title and description, else those it was made with; once per task.
 - `todo-start` (PostToolUse of `TodoWrite`, where the task tools are off): each item `in_progress`, its `content`; once per item.
+- `plan-approved` (PostToolUse of `ExitPlanMode`): the plan the agent wrote.
+- `subagent-start` (PreToolUse of the Agent tool, but for Forge's reviewer): the task it gives the subagent (`description`, `prompt`). The context reaches the agent that wrote the task, with the call's result, not the subagent.
+- `command-failed` (PostToolUseFailure of Bash): the command's `description`, what the agent meant it to do; never its output.
+
+The task tools (`TaskCreate`, `TaskUpdate`, …, `TodoWrite`) are not offered on Opus 4.8, Sonnet 5 and later models unless `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` (Claude Code's tools reference, "Task tool availability"; changelog 2.1.233, 2.1.268), so on those models the task moments do not hold; Forge does not turn the tools on (their definitions and reminders are generic context).
 
 At a moment after a prompt, the agent's last message and its calls so far this turn are read as at a prompt (§20.4), so a statement about what the agent has already seen or tried can hold. Forge's reviewer holds no moment. Each moment but the prompt's has a `moment` hook entry (§8.2), generated from the file; the prompt's is answered by the `user-prompt-submit` entry, which keeps the turn in the same process.
 
@@ -199,7 +205,7 @@ Verified on Claude Code 2.1.331 with `claude -p` (not on 2.1.323, the benchmark'
 - The allow entry `Bash(claude-forge use *)` (and the older `Bash(claude-forge use:*)`) lets `claude-forge use <name>` run without a permission prompt in the `default`, `acceptEdits`, `dontAsk` and `bypassPermissions` modes, and with Claude Code's sandbox on (`default` and `dontAsk`; the real command, on macOS); without it the command is refused in `default`, `acceptEdits` and `dontAsk`. In `plan` mode nothing refused it, but the agent did not run it: plan mode tells it not to act. Project settings, this entry among them, load only in a trusted workspace (§8.12).
 
 - When UserPromptSubmit runs, the transcript at `transcript_path` holds the previous prompts and the agent's messages and tool calls, with their inputs, as `user` and `assistant` records (`message.content` blocks of type `text`, `tool_use`, `tool_result`); it does not hold the new prompt yet. On a session's first prompt the file does not exist yet. Other record types (`attachment`, `api-request-blob`, `last-prompt`, …) share the file.
-- From Claude Code's hooks documentation (not verified by hand): TaskCreated fires when a task is made with `TaskCreate`, with `task_id`, `task_subject` and optionally `task_description`, and fires only in a session that has the task tools; its output cannot add context. A PostToolUse hook's `additionalContext` is added to Claude's context with the tool's result. `TaskUpdate`'s input has `taskId`, `status` (`pending`, `in_progress`, `completed`), and optionally `subject` and `description`; `TodoWrite`'s has `todos`, each with `content`, `status` and `activeForm` (Claude Code 2.1.336's tool schemas).
+- From Claude Code's hooks documentation (not verified by hand): TaskCreated fires when a task is made with `TaskCreate`, with `task_id`, `task_subject` and optionally `task_description`, and fires only in a session that has the task tools; its output cannot add context. A PostToolUse hook's `additionalContext` is added to Claude's context with the tool's result. `TaskUpdate`'s input has `taskId`, `status` (`pending`, `in_progress`, `completed`), and optionally `subject` and `description`; `TodoWrite`'s has `todos`, each with `content`, `status` and `activeForm`; `ExitPlanMode`'s has `plan`, read by Claude Code from the plan file; the Agent tool's has `description`, `prompt` and `subagent_type`; Bash's an optional `description` (Claude Code 2.1.336's tool schemas). A PreToolUse hook's `additionalContext` is added to Claude's context with the tool's result (Claude Code's hooks documentation).
 - Text a UserPromptSubmit hook injected does not survive a compaction (`/compact`): the summary dropped it, and nothing after the compaction boundary held it (the agent found it again only by searching the old transcript file with a tool).
 
 ### 20.10 Not built yet

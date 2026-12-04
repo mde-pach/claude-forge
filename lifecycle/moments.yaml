@@ -41,3 +41,29 @@ moments:
     request:
       - [content]
     once: content
+
+  # The agent leaves plan mode: the plan it wrote (ExitPlanMode's plan, read by Claude Code from the
+  # plan file) says what it is about to do.
+  - id: plan-approved
+    event: PostToolUse
+    tools: [ExitPlanMode]
+    request:
+      - [tool_input.plan]
+
+  # The agent starts a subagent: the task it gives it (the Agent tool's prompt). The context reaches
+  # the agent that wrote that task, with the call's result. Forge's own reviewer is not one.
+  - id: subagent-start
+    event: PreToolUse
+    tools: [Agent, Task]
+    unless:
+      tool_input.subagent_type: quality-reviewer
+    request:
+      - [tool_input.description, tool_input.prompt]
+
+  # A command fails: what the agent meant it to do (Bash's description; never its output). The
+  # agent's last message and its calls this turn go with it, as at every moment.
+  - id: command-failed
+    event: PostToolUseFailure
+    tools: [Bash]
+    request:
+      - [tool_input.description]

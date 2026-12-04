@@ -372,6 +372,9 @@ fn hook_entries_wire_every_event() {
             "TaskCreated - moment 10",
             "PostToolUse TaskUpdate moment 10",
             "PostToolUse TodoWrite moment 10",
+            "PostToolUse ExitPlanMode moment 10",
+            "PreToolUse Agent|Task moment 10",
+            "PostToolUseFailure Bash moment 10",
         ]
     );
     assert_eq!(

@@ -104,6 +104,16 @@ Type-only imports and re-exports use `import type` / `export type`. `JSON.parse`
             "timeout": 30
           }
         ]
+      },
+      {
+        "matcher": "Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook moment'",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -152,6 +162,16 @@ Type-only imports and re-exports use `import type` / `export type`. `JSON.parse`
             "timeout": 10
           }
         ]
+      },
+      {
+        "matcher": "ExitPlanMode",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook moment'",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "PostToolUseFailure": [
@@ -168,6 +188,16 @@ Type-only imports and re-exports use `import type` / `export type`. `JSON.parse`
             "command": "sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook post-tool-use-typecheck'",
             "timeout": 300,
             "asyncRewake": true
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook moment'",
+            "timeout": 10
           }
         ]
       }
@@ -597,6 +627,21 @@ json = """{"matcher":"TaskUpdate","hooks":[{"type":"command","command":"sh -c 'c
 file = ".claude/settings.json"
 path = "hooks.PostToolUse"
 json = """{"matcher":"TodoWrite","hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook moment'","timeout":10}]}"""
+
+[[settings]]
+file = ".claude/settings.json"
+path = "hooks.PostToolUse"
+json = """{"matcher":"ExitPlanMode","hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook moment'","timeout":10}]}"""
+
+[[settings]]
+file = ".claude/settings.json"
+path = "hooks.PreToolUse"
+json = """{"matcher":"Agent|Task","hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook moment'","timeout":10}]}"""
+
+[[settings]]
+file = ".claude/settings.json"
+path = "hooks.PostToolUseFailure"
+json = """{"matcher":"Bash","hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook moment'","timeout":10}]}"""
 
 [[settings]]
 file = ".claude/settings.json"
