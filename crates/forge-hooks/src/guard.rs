@@ -57,10 +57,13 @@ pub fn pre_tool_use(rt: &Runtime, input: &HookInput, user: bool) -> Output {
         }
         _ => None,
     };
-    if names_internal(rt, input, &cwd, parsed.as_ref()) {
+    // the built-in refusals (Forge's internal files, a `claude-forge` command) are given once:
+    // by the user level when it is set up, which runs in every directory, else by the project's
+    let refusals_here = user || !rt.user_lock().is_some_and(|l| l.is_file());
+    if refusals_here && names_internal(rt, input, &cwd, parsed.as_ref()) {
         return pre_decision("deny", INTERNAL_REASON);
     }
-    if parsed.as_ref().is_some_and(|p| runs_forge(rt, p)) {
+    if refusals_here && parsed.as_ref().is_some_and(|p| runs_forge(rt, p)) {
         let given = rt
             .project(input)
             .and_then(|p| crate::capabilities::given_line(rt, &p));

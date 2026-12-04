@@ -1601,6 +1601,33 @@ fn serena_never_reads_forges_internals() {
     assert_eq!(decision(&out).0, "deny");
 }
 
+/// The built-in refusals (a read of Forge's internal files, a `claude-forge` command) are given
+/// once: by the user level when it is set up, the project's hook then saying nothing.
+#[test]
+fn a_built_in_refusal_is_given_once_when_both_levels_are_set_up() {
+    let s = Sandbox::new(&[]);
+    let f = Fake::default();
+    let internal = format!("ls {}", s.home.cache_root().join("path").display());
+    // the project level alone refuses
+    assert_eq!(
+        decision(&s.run(&f, "pre-tool-use", bash(&internal, "b1"))).0,
+        "deny"
+    );
+    std::fs::write(s.user_home.join(".claude/forge-user.lock"), lock(&[])).unwrap();
+    for (cmd, id) in [(internal.as_str(), "b2"), ("claude-forge --help", "b3")] {
+        assert_eq!(
+            s.run(&f, "pre-tool-use", bash(cmd, id)),
+            Output::silent(),
+            "{cmd}"
+        );
+        assert_eq!(
+            decision(&s.run(&f, "user-pre-tool-use", bash(cmd, id))).0,
+            "deny",
+            "{cmd}"
+        );
+    }
+}
+
 #[test]
 fn serenas_edits_of_a_test_ask_like_edit() {
     let s = Sandbox::new(&[]);
