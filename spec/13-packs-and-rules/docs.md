@@ -18,7 +18,3 @@ Extensions (§6.4; code: `crates/forge-extensions/src/docs`):
 | Extension | What it decides | Reads | Called by |
 |---|---|---|---|
 | `forge_docs_mentions` | Doc lines that name identifiers the change removed (a heuristic advice). | builtin data `docs_mentions`; roles `@test-files`, `@docs` | `docs/changed-identifiers` |
-
-| Capability (§20) | Description | Delivered | Relevant when | Active when |
-|---|---|---|---|---|
-| `docs/code-over-stale-docs` | When project instruction files and the existing code disagree, follow the code and report the gap. | inject | The agent's last answer or a file it read shows that CLAUDE.md, AGENTS.md or project docs describe a convention that differs from the one the existing code follows.<br>The task asks the agent to work in a repository whose instruction file is known to be out of date. | wherever its pack is |

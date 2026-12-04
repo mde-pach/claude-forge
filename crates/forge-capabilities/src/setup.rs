@@ -11,7 +11,7 @@ use forge_home::Home;
 pub const DISCLOSURE: &str = "On each prompt, and each task Claude starts from its task list, that has capabilities to offer, Forge asks TypeSafe's capability engine (api.typesafe.ai) which ones the task needs. Each request sends the first 8,000 characters of the prompt (or of the task's title and description), Claude's last answer's first 2,000, the newest 30 tool calls of the last turn (each as the tool and its file, or a command's program and subcommand) and the capabilities' relevance statements; never a file's content, a command's arguments or a tool's output.";
 
 /// The version of [`DISCLOSURE`] a consent was given to: a new text asks again.
-pub const DISCLOSURE_VERSION: u32 = 2;
+pub const DISCLOSURE_VERSION: u32 = 1;
 
 /// `FORGE_CAPABILITIES=off` turns the whole thing off.
 pub const OFF_VAR: &str = "FORGE_CAPABILITIES";
