@@ -1607,7 +1607,7 @@ fn serena_never_reads_forges_internals() {
 fn a_built_in_refusal_is_given_once_when_both_levels_are_set_up() {
     let s = Sandbox::new(&[]);
     let f = Fake::default();
-    let internal = format!("ls {}", s.home.cache_root().join("path").display());
+    let internal = format!("ls {}", s.home.cache_root().join("bin").display());
     // the project level alone refuses
     assert_eq!(
         decision(&s.run(&f, "pre-tool-use", bash(&internal, "b1"))).0,

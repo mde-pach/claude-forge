@@ -191,6 +191,12 @@ impl Home {
         self.cache.join("path")
     }
 
+    /// Whether `p` is the PATH directory or lies in it (`..` resolved): what Forge puts on the
+    /// agent's PATH, which the agent may read, as it may list any directory of its PATH.
+    pub fn is_in_path_dir(&self, p: &Path) -> bool {
+        p.is_absolute() && normalize_lexically(p).starts_with(self.path_dir())
+    }
+
     /// `<cache>/packs`.
     pub fn packs_dir(&self) -> PathBuf {
         self.cache.join("packs")

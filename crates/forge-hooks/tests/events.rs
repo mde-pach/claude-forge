@@ -386,6 +386,36 @@ fn forge_files_are_refused_neutrally() {
     assert_eq!(ok.stdout, "");
 }
 
+/// The directory Forge puts on the agent's PATH is the agent's to read (`which uv` shows it), as
+/// any directory of its PATH; changing it, or reading past it in Forge's cache, stays refused.
+#[test]
+fn the_path_directory_is_readable_not_changeable() {
+    let s = Sandbox::new(&[]);
+    let f = Fake::default();
+    let dir = s.home.path_dir();
+    let uv = dir.join("uv");
+    let silent = [
+        bash(&format!("ls {}", dir.display()), "p1"),
+        bash(&format!("ls -la {} | head", dir.display()), "p2"),
+        json!({"tool_name": "Read", "tool_input": {"file_path": uv}}),
+        json!({"tool_name": "Glob", "tool_input": {"pattern": "*", "path": dir}}),
+    ];
+    for c in silent {
+        assert_eq!(s.run(&f, "pre-tool-use", c.clone()).stdout, "", "{c}");
+    }
+    let refused = [
+        bash(&format!("rm {}", uv.display()), "p3"),
+        bash(&format!("echo x > {}", uv.display()), "p4"),
+        bash(&format!("ls {}/../tools", dir.display()), "p5"),
+        json!({"tool_name": "Write", "tool_input": {"file_path": uv, "content": ""}}),
+        json!({"tool_name": "Read", "tool_input": {"file_path": dir.join("../bin/forge-0.6.0")}}),
+    ];
+    for c in refused {
+        let v = json_out(&s.run(&f, "pre-tool-use", c.clone()));
+        assert_eq!(v["hookSpecificOutput"]["permissionDecision"], "deny", "{c}");
+    }
+}
+
 fn failing(rule: &str, msg: &str) -> Report {
     Report {
         findings: vec![Finding::error(rule, msg).at("app/main.py", Some(1))],
