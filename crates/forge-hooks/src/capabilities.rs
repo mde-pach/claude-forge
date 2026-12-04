@@ -294,38 +294,30 @@ pub(crate) fn after_compaction(rt: &Runtime, p: &Project) -> Option<String> {
         .filter(|t| !t.trim().is_empty())
 }
 
-/// For the refusal of a `claude-forge` command other than `use` (`--help`, `list`): what the
-/// agent can load, which is only what it was given; `None` when capabilities are off here.
+/// For the refusal of a `claude-forge` command other than `use` (`--help`, `list`): the
+/// on-demand capabilities given this session, as the prompt offered them (what each does, how to
+/// load it); `None` when capabilities are off here.
 pub(crate) fn given_line(rt: &Runtime, p: &Project) -> Option<String> {
     if !rt.env.capabilities {
         return None;
     }
-    let lead = "The capabilities you can load were selected for this task as it went, and none is listed beyond them:";
     let active = active(rt, p);
-    let given: Vec<&Capability> = given(p)
+    // the on-demand ones given: an injected one is in the agent's context already
+    let lines: Vec<String> = given(p)
         .iter()
         .filter_map(|id| active.iter().find(|c| &c.id == id))
+        .filter(|c| c.deliver == Deliver::OnDemand)
+        .map(|c| forge_capabilities::render::line(&give(c, &active)))
         .collect();
-    let named = |deliver: Deliver, f: &dyn Fn(&str) -> String| -> Vec<String> {
-        given
-            .iter()
-            .filter(|c| c.deliver == deliver)
-            .map(|c| f(display_name(c, &active)))
-            .collect()
-    };
-    let load = named(Deliver::OnDemand, &|n| format!("`claude-forge use {n}`"));
-    let full = named(Deliver::Inject, &|n| n.to_string());
-    let mut line = match load.is_empty() {
-        true => format!("{lead} none so far."),
-        false => format!("{lead} {}.", load.join(", ")),
-    };
-    if !full.is_empty() {
-        line.push_str(&format!(
-            " Already given to you in full, nothing to load: {}.",
-            full.join(", ")
-        ));
-    }
-    Some(line)
+    Some(if lines.is_empty() {
+        "No capability has been offered to load for this task so far; they are selected as it goes."
+            .to_string()
+    } else {
+        format!(
+            "The capabilities offered to load for this task, selected as it went (none is listed beyond them):\n{}",
+            lines.join("\n")
+        )
+    })
 }
 
 /// PreToolUse of a Bash command that loads capabilities (`claude-forge use <name>`): each load

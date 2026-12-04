@@ -2721,8 +2721,8 @@ fn on_demand_capabilities_are_one_line_each() {
 }
 
 // A `claude-forge` command other than `use` (`--help`) is refused with what the agent can load:
-// the on-demand capabilities given so far, each with its command; those injected in full are
-// named as nothing to load. None is listed beyond them.
+// the on-demand capabilities given so far, as the prompt offered them (what each does, its
+// command); one injected is in the agent's context already and is not listed.
 #[test]
 fn a_forge_command_is_refused_with_the_capabilities_given_so_far() {
     let s = Sandbox::new(&[]);
@@ -2747,7 +2747,7 @@ fn a_forge_command_is_refused_with_the_capabilities_given_so_far() {
     let (d, reason) = decision(&out);
     assert_eq!(d, "deny");
     assert!(
-        reason.ends_with("none is listed beyond them: none so far."),
+        reason.ends_with("No capability has been offered to load for this task so far; they are selected as it goes."),
         "{reason}"
     );
     let engine = forge_capabilities::Scripted::answering(&[(WEB, 0.9), (DB, 0.9)]);
@@ -2762,9 +2762,10 @@ fn a_forge_command_is_refused_with_the_capabilities_given_so_far() {
     );
     let (_, reason) = decision(&out);
     assert!(
-        reason.ends_with("selected for this task as it went, and none is listed beyond them: `claude-forge use web-browser`. Already given to you in full, nothing to load: db."),
+        reason.ends_with("The capabilities offered to load for this task, selected as it went (none is listed beyond them):\n- web-browser: The web-browser capability. To use it, run: claude-forge use web-browser"),
         "{reason}"
     );
+    assert!(!reason.contains("db"), "{reason}");
 }
 
 // Injected texts that do not fit under 8,000 characters are given as on-demand lines for that

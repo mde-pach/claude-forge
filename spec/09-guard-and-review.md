@@ -46,7 +46,7 @@ A Bash command that runs Forge's command line (`claude-forge`, or a `forge` that
 
 > This project's checks run by themselves after each edit and when you stop; they are not run by hand.
 
-Where capabilities are on (§20), the reason goes on with what the agent can load, the capabilities given this session, since `claude-forge use` is the one command left to it and nothing lists more: "The capabilities you can load were selected for this task as it went, and none is listed beyond them: `claude-forge use <name>`, …." (or "… none so far."), the on-demand ones given; those given in full follow as nothing to load ("Already given to you in full, nothing to load: <name>, ….").
+Where capabilities are on (§20), the reason goes on with what the agent can load, since `claude-forge use` is the one command left to it and nothing lists more: the on-demand capabilities given this session, as the prompt offered them, "The capabilities offered to load for this task, selected as it went (none is listed beyond them):" then one `- <name>: <description> To use it, run: claude-forge use <name>` line each (or "No capability has been offered to load for this task so far; they are selected as it goes."). An injected capability is not listed: its text is in the agent's context already.
 
 The command line refuses it too (§3.1). Neither reason names Forge.
 

@@ -54,7 +54,7 @@ pub struct Rendered {
     pub left_out: Vec<String>,
 }
 
-fn line(g: &Give) -> String {
+pub fn line(g: &Give) -> String {
     format!(
         "- {}: {} To use it, run: {COMMAND} {}",
         g.name,
