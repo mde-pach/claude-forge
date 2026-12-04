@@ -13,6 +13,8 @@ text: |
   3. Per project: change the target framework, then `dotnet restore` and `dotnet build -warnaserror-` and read the errors and the new warnings: `NU1xxx` (a package without a compatible version), `CS0618`/`SYSLIB` (obsolete APIs, with the replacement in the message).
   4. Packages: `dotnet list package --outdated` and `dotnet list package --vulnerable --include-transitive`; raise only the packages the build or the report asks for.
   5. `dotnet test` after each project, then the next one. Update the SDK in `global.json`, Dockerfiles and CI (`actions/setup-dotnet`, `UseDotNet@2`) at the end.
+
+  After the codemod or tool finishes, search the repository again for every old API, import and option it targets. The upgrade is done when none remain except those you name in your answer with the reason.
 examples:
   selected:
     - "Upgrade the solution from net6.0 to net8.0."

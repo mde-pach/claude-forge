@@ -34,6 +34,9 @@ pub struct HookInput {
     pub agent_transcript_path: Option<String>,
     /// The session's transcript (Claude Code's JSON lines), every event.
     pub transcript_path: Option<String>,
+    /// The whole input, as Claude Code wrote it (the moments read it, §20.5).
+    #[serde(skip)]
+    pub raw: Value,
     /// PostToolBatch: the batch's calls, in the order they ran (`tool_name`, `tool_input`,
     /// `tool_use_id`, `tool_response`).
     pub tool_calls: Vec<Value>,
@@ -42,7 +45,10 @@ pub struct HookInput {
 impl HookInput {
     /// The input, or an empty one when it is not JSON.
     pub fn parse(bytes: &[u8]) -> HookInput {
-        serde_json::from_slice(bytes).unwrap_or_default()
+        let raw: Value = serde_json::from_slice(bytes).unwrap_or_default();
+        let mut input: HookInput = serde_json::from_value(raw.clone()).unwrap_or_default();
+        input.raw = raw;
+        input
     }
 
     pub fn tool(&self) -> &str {

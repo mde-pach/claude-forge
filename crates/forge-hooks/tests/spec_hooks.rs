@@ -11,7 +11,7 @@ use forge_home::{Home, RepoId};
 use forge_hooks::{
     Checker, EVENTS, Env, Output, Runtime, StopOutcome, StopStatus, TestBlock, TestEditRule,
 };
-use forge_render::hooks::{PROJECT_HOOKS, USER_HOOKS};
+use forge_render::hooks::USER_HOOKS;
 use serde_json::{Value, json};
 
 /// The capability engine of the tests that do not use it: off, as on a machine without consent.
@@ -24,6 +24,8 @@ struct Fake {
     panic: bool,
     asked_post: RefCell<Vec<Vec<String>>>,
     asked_stop: RefCell<Vec<Option<PathBuf>>>,
+    /// The outside files asked after an edit, and whether as the agent's scratch.
+    asked_outside: RefCell<Vec<(Vec<String>, bool)>>,
     context: Vec<forge_hooks::PackContextNow>,
 }
 
@@ -32,6 +34,13 @@ impl Checker for Fake {
         assert!(!self.panic, "checker crashed");
         self.asked_post.borrow_mut().push(files.to_vec());
         self.post.clone()
+    }
+
+    fn post_edit_outside(&self, root: &Path, files: &[String], scratch: bool) -> Report {
+        self.asked_outside
+            .borrow_mut()
+            .push((files.to_vec(), scratch));
+        self.post_edit(root, files, None)
     }
 
     fn stop(&self, _: &Path, snapshot: Option<&Path>) -> StopOutcome {
@@ -159,6 +168,8 @@ impl Sandbox {
             home_dir: Some(self.user_home.clone()),
             env_file: Some(self.env_file.clone()),
             snapshot_cap: Duration::from_secs(10),
+            // Claude Code's temporary files in the sandbox, never this machine's /tmp/claude-<uid>
+            claude_code_tmpdir: Some(self.base.join("cc-tmp")),
             ..Env::default()
         }
     }
@@ -346,8 +357,9 @@ fn hook_entries_wire_every_event() {
             })
             .collect()
     };
+    let project = forge_render::hooks::groups(forge_packs::model::Level::Project);
     assert_eq!(
-        row(PROJECT_HOOKS),
+        row(&project),
         [
             "SessionStart startup|resume|clear|compact session-start 10",
             "UserPromptSubmit - user-prompt-submit 10",
@@ -365,6 +377,13 @@ fn hook_entries_wire_every_event() {
             "PostToolUse Agent|Task agents 30",
             "SubagentStart quality-reviewer agents 30",
             "SubagentStop quality-reviewer agents 30",
+            // lifecycle/moments.yaml's, but the prompt's (its own entry asks)
+            "TaskCreated - moment 10",
+            "PostToolUse TaskUpdate moment 10",
+            "PostToolUse TodoWrite moment 10",
+            "PostToolUse ExitPlanMode moment 10",
+            "PreToolUse Agent|Task moment 10",
+            "PostToolUseFailure Bash moment 10",
         ]
     );
     assert_eq!(
@@ -381,7 +400,7 @@ fn hook_entries_wire_every_event() {
         ]
     );
     // every rendered event is one forge hook answers, and the other way round
-    let mut rendered: Vec<&str> = PROJECT_HOOKS
+    let mut rendered: Vec<&str> = project
         .iter()
         .chain(USER_HOOKS)
         .flat_map(|g| g.commands.iter().map(|c| c.event))
@@ -2046,9 +2065,14 @@ fn a_file_written_outside_the_repository_is_checked_with_the_projects_rules() {
     let text = out["hookSpecificOutput"]["additionalContext"]
         .as_str()
         .unwrap();
+    // the rule's own severity: Stop never checks the file, so it holds nothing up anyway
     assert!(
         text.starts_with(&format!("{}:1 `print` found.", script.display())),
         "{text}"
+    );
+    assert_eq!(
+        f.asked_outside.borrow().as_slice(),
+        [(vec![copy.clone()], false)]
     );
     // the mirror holds a copy, never the file itself
     let mirror = s.session().join("outside");
@@ -2059,48 +2083,65 @@ fn a_file_written_outside_the_repository_is_checked_with_the_projects_rules() {
     assert!(mirror.join("app").is_symlink());
 }
 
-// At Stop, the turn's outside files are checked once the repository's change passed; the same
-// findings block once, and a new turn starts without the last turn's files.
+// Stop checks the project's files only: what the agent wrote outside the repository was checked
+// as it wrote it, and is not what the task delivers; a new turn drops the last turn's copies.
 #[test]
-fn stop_checks_the_turns_outside_files_once() {
+fn stop_does_not_check_the_turns_outside_files() {
     let s = Sandbox::new(&[]);
     let script = s.base.join("scratch/stress.py");
     std::fs::create_dir_all(script.parent().unwrap()).unwrap();
     std::fs::write(&script, "print(1)\n").unwrap();
-    let copy = format!("_outside{}", script.display());
-    let f = Fake {
-        stop: Some(StopOutcome {
-            report: Report {
-                findings: vec![
-                    Finding::error("python/no-print", "`print` found.").at(&copy, Some(1)),
-                ],
-                notes: vec![],
-            },
-            status: StopStatus::Fail,
-        }),
-        ..Fake::default()
-    };
+    let f = Fake::default();
     s.run(&f, "user-prompt-submit", json!({"prompt": "go"}));
     s.run(&f, "post-tool-use", write_call(&script));
-    // nothing changed in the repository: only the outside file is checked
-    let v = json_out(&s.run(&f, "stop", json!({})));
-    let reason = v["hookSpecificOutput"]["additionalContext"]
-        .as_str()
-        .unwrap();
-    assert!(
-        reason.starts_with(&format!("{}:1", script.display())),
-        "{reason}"
-    );
-    assert_eq!(f.asked_stop.borrow().as_slice(), [None]);
-    // shown once and left: the stop goes through, and the turn ends
-    assert_eq!(
-        s.run(&f, "stop", json!({"stop_hook_active": true})),
-        Output::silent()
-    );
-    assert!(s.session().join("turn/ended").is_file());
+    assert!(s.session().join("outside/_outside").exists());
+    assert_eq!(s.run(&f, "stop", json!({})), Output::silent());
+    assert!(f.asked_stop.borrow().is_empty());
     s.run(&f, "user-prompt-submit", json!({"prompt": "next"}));
     assert!(!s.session().join("outside/_outside").exists());
-    assert_eq!(s.run(&f, "stop", json!({})), Output::silent());
+}
+
+// A file in the session's temporary directories (Claude Code's `<CLAUDE_CODE_TMPDIR>/claude-<uid>`)
+// is the agent's scratch: it is asked of the checker as scratch, which only the rules with
+// `scope.scratch` judge; a file elsewhere outside the repository is the work, judged by every rule.
+#[test]
+fn a_scratch_file_is_judged_as_scratch() {
+    use std::os::unix::fs::MetadataExt;
+    let s = Sandbox::new(&[]);
+    let f = Fake::default();
+    s.run(&f, "user-prompt-submit", json!({"prompt": "go"}));
+    let uid = std::fs::metadata(s.session()).unwrap().uid();
+    let scratch = s.base.join(format!("cc-tmp/claude-{uid}/work/fit.py"));
+    std::fs::create_dir_all(scratch.parent().unwrap()).unwrap();
+    std::fs::write(&scratch, "print(1)\n").unwrap();
+    let work = s.base.join("other/tool.py");
+    std::fs::create_dir_all(work.parent().unwrap()).unwrap();
+    std::fs::write(&work, "print(1)\n").unwrap();
+    s.run(&f, "post-tool-use", write_call(&scratch));
+    s.run(&f, "post-tool-use", write_call(&work));
+    let asked = f.asked_outside.borrow();
+    let as_scratch = |p: &Path| {
+        asked
+            .iter()
+            .find(|(files, _)| files.iter().any(|v| v.ends_with(&p.display().to_string())))
+            .map(|(_, sc)| *sc)
+    };
+    assert_eq!(as_scratch(&scratch), Some(true), "{asked:?}");
+    assert_eq!(as_scratch(&work), Some(false), "{asked:?}");
+}
+
+// A binary file outside the repository (bytecode a command wrote) is not code the rules read: it
+// is not copied nor checked.
+#[test]
+fn a_binary_file_outside_the_repository_is_not_checked() {
+    let s = Sandbox::new(&[]);
+    let pyc = s.base.join("scratch/__pycache__/stress.cpython-312.pyc");
+    std::fs::create_dir_all(pyc.parent().unwrap()).unwrap();
+    std::fs::write(&pyc, b"\x00\x01bytecode").unwrap();
+    let f = Fake::default();
+    s.run(&f, "user-prompt-submit", json!({"prompt": "go"}));
+    s.run(&f, "post-tool-use", write_call(&pyc));
+    assert!(f.asked_post.borrow().is_empty());
 }
 
 // Claude Code's own files (its config directory: memory, plans) are not the agent's work.
@@ -2120,7 +2161,8 @@ fn claude_codes_own_files_outside_the_repository_are_not_checked() {
 }
 
 // A script written by a shell redirection (`cat > /tmp/x.py <<EOF`) is the agent's work as much
-// as one written with Write; a target known only when the command runs is left out.
+// as one written with Write; a redirection whose target is known only when the command runs names
+// nothing (the scratch directories' search finds such a file once it is written).
 #[test]
 fn a_file_a_command_writes_outside_the_repository_is_checked() {
     let s = Sandbox::new(&[]);
@@ -2138,6 +2180,126 @@ fn a_file_a_command_writes_outside_the_repository_is_checked() {
     assert_eq!(
         f.asked_post.borrow().as_slice(),
         [vec![format!("_outside{}", script.display())]]
+    );
+}
+
+// The rules follow the session wherever it writes: a file a command writes without naming it
+// (`$TMPDIR/…`, which Claude Code sets only in the command's own shell; a script that writes its
+// output) is found in the session's scratch directories by what changed while the command ran.
+// Claude Code's own temporary directory (`claude-<uid>` under `CLAUDE_CODE_TMPDIR`) and the
+// hooks' `TMPDIR` are searched; a file older than the command, one in a hidden directory, and
+// one under installed dependencies are not taken.
+#[test]
+fn a_file_a_command_writes_in_the_sessions_scratch_directories_is_checked() {
+    use std::os::unix::fs::MetadataExt;
+    let s = Sandbox::new(&[]);
+    let uid = std::fs::metadata(&s.base).unwrap().uid();
+    let cc = s.base.join(format!("cc-tmp/claude-{uid}"));
+    let tmp = s.base.join("tmpdir");
+    for d in [
+        cc.join("work"),
+        cc.join(".cache"),
+        cc.join("node_modules/x"),
+        tmp.clone(),
+    ] {
+        std::fs::create_dir_all(d).unwrap();
+    }
+    let old = cc.join("work/old.py");
+    std::fs::write(&old, "print(0)\n").unwrap();
+    let env = Env {
+        tmpdir: Some(tmp.clone()),
+        ..s.env()
+    };
+    let f = Fake::default();
+    s.run_env(
+        &f,
+        env.clone(),
+        "user-prompt-submit",
+        json!({"prompt": "go"}),
+    );
+    let cmd = "cat > \"$TMPDIR/work/fit.py\" <<'EOF'\nprint(1)\nEOF\npython3 gen.py";
+    s.run_env(&f, env.clone(), "pre-tool-use", bash(cmd, "b1"));
+    std::thread::sleep(Duration::from_millis(20));
+    // what the command wrote: one file through $TMPDIR, one its script wrote in the hooks' TMPDIR
+    let fit = cc.join("work/fit.py");
+    let out = tmp.join("out.py");
+    for (f, text) in [(&fit, "print(1)\n"), (&out, "print(2)\n")] {
+        std::fs::write(f, text).unwrap();
+    }
+    std::fs::write(cc.join(".cache/c.py"), "x = 1\n").unwrap();
+    std::fs::write(cc.join("node_modules/x/i.js"), "x\n").unwrap();
+    s.run_env(&f, env, "post-tool-use", post_bash(cmd, "b1"));
+    let asked = f.asked_post.borrow();
+    assert_eq!(asked.len(), 1, "{asked:?}");
+    let mut got = asked[0].clone();
+    got.sort();
+    let mut want: Vec<String> = [&fit, &out]
+        .iter()
+        .map(|p| format!("_outside{}", std::fs::canonicalize(p).unwrap().display()))
+        .collect();
+    want.sort();
+    assert_eq!(got, want);
+}
+
+// A search of the scratch directories that stops before it has seen everything (a directory
+// deeper than it goes) says so to the person once: files written there may be unchecked.
+#[test]
+fn a_search_cut_short_is_said_once() {
+    use std::os::unix::fs::MetadataExt;
+    let s = Sandbox::new(&[]);
+    let uid = std::fs::metadata(&s.base).unwrap().uid();
+    let deep = s.base.join(format!("cc-tmp/claude-{uid}/a/b/c/d/e/f/g"));
+    std::fs::create_dir_all(&deep).unwrap();
+    let f = Fake::default();
+    s.run(&f, "user-prompt-submit", json!({"prompt": "go"}));
+    for key in ["b1", "b2"] {
+        s.run(&f, "pre-tool-use", bash("python3 gen.py", key));
+        std::fs::write(deep.join(format!("{key}.py")), "print(1)\n").unwrap();
+        s.run(&f, "post-tool-use", post_bash("python3 gen.py", key));
+    }
+    assert!(
+        f.asked_post.borrow().is_empty(),
+        "{:?}",
+        f.asked_post.borrow()
+    );
+    let notes: Vec<Note> = s
+        .notes()
+        .into_iter()
+        .filter(|n| n.text.contains("too large to search fully"))
+        .collect();
+    assert_eq!(notes.len(), 1, "{notes:?}");
+    assert_eq!(notes[0].kind, NoteKind::Environment);
+}
+
+// A scratch directory that holds the repository, or the home directory, is never searched: its
+// changes are the repository's, or not the session's alone.
+#[test]
+fn a_scratch_directory_holding_the_repository_is_not_searched() {
+    let s = Sandbox::new(&[]);
+    let env = Env {
+        tmpdir: Some(s.base.clone()),
+        ..s.env()
+    };
+    let f = Fake::default();
+    s.run_env(
+        &f,
+        env.clone(),
+        "user-prompt-submit",
+        json!({"prompt": "go"}),
+    );
+    s.run_env(
+        &f,
+        env.clone(),
+        "pre-tool-use",
+        bash("python3 gen.py", "b1"),
+    );
+    std::thread::sleep(Duration::from_millis(20));
+    std::fs::write(s.base.join("beside.py"), "print(1)\n").unwrap();
+    s.run_env(&f, env, "post-tool-use", post_bash("python3 gen.py", "b1"));
+    assert!(
+        f.asked_post.borrow().is_empty(),
+        "{:?}",
+        f.asked_post.borrow()
     );
 }
 
@@ -2216,6 +2378,24 @@ impl Sandbox {
             input,
         )
     }
+
+    /// A `moment` hook call (TaskCreated, or PostToolUse of a task-list tool) with `engine`.
+    fn task_with(
+        &self,
+        engine: &forge_capabilities::Scripted,
+        session: &str,
+        mut input: Value,
+    ) -> Output {
+        input["session_id"] = json!(session);
+        self.run_with(
+            &Fake::default(),
+            engine,
+            self.caps_env(),
+            Vec::new(),
+            "moment",
+            input,
+        )
+    }
 }
 
 const WEB: &str = "The task involves a web page.";
@@ -2266,6 +2446,107 @@ fn a_prompt_gets_the_selected_capabilities_once_per_session() {
     // another session gets it again
     let out = s.prompt_with(&engine, s.caps_env(), "s2", "Fix the login page", None);
     assert_eq!(context(&out), "Use the web when the task needs it.");
+}
+
+// lifecycle/moments.yaml's task moments: a task the agent starts (a task of its task list set in
+// progress) is put to the engine as a prompt is; its title and description, kept from its
+// creation, are the request; the selected capabilities not given yet this session are the call's
+// context. A task starts once.
+#[test]
+fn a_task_the_agent_starts_gets_its_capabilities() {
+    let s = Sandbox::new(&[]);
+    s.with_capabilities(&[
+        ("web", capability("web", "inject", WEB, "")),
+        ("db", capability("db", "inject", DB, "")),
+    ]);
+    let engine = forge_capabilities::Scripted::answering(&[(WEB, 0.1), (DB, 0.9)]);
+    let created = json!({"hook_event_name": "TaskCreated", "task_id": "3",
+        "task_subject": "Add the orders table", "task_description": "A migration for orders."});
+    assert_eq!(s.task_with(&engine, "s1", created), Output::silent());
+    assert!(engine.requests().is_empty());
+    let start = json!({"hook_event_name": "PostToolUse", "tool_name": "TaskUpdate",
+        "tool_input": {"taskId": "3", "status": "in_progress"}, "tool_response": {}});
+    let out = s.task_with(&engine, "s1", start.clone());
+    assert_eq!(
+        json_out(&out)["hookSpecificOutput"]["hookEventName"],
+        "PostToolUse"
+    );
+    assert_eq!(context(&out), "Use the db when the task needs it.");
+    assert_eq!(
+        serde_json::to_value(&engine.digests.lock().unwrap()[0]).unwrap(),
+        json!({"request": "Add the orders table\n\nA migration for orders."})
+    );
+    // started again: nothing is asked
+    assert_eq!(s.task_with(&engine, "s1", start), Output::silent());
+    assert_eq!(engine.requests().len(), 1);
+    // another update (done, a title change) starts nothing
+    let done = json!({"hook_event_name": "PostToolUse", "tool_name": "TaskUpdate",
+        "tool_input": {"taskId": "3", "status": "completed"}, "tool_response": {}});
+    assert_eq!(s.task_with(&engine, "s1", done), Output::silent());
+    assert_eq!(engine.requests().len(), 1);
+}
+
+// Where the task tools are off, a `TodoWrite` item set in progress starts its task; the
+// capabilities a prompt already gave are not asked about again.
+#[test]
+fn a_todo_set_in_progress_starts_its_task() {
+    let s = Sandbox::new(&[]);
+    s.with_capabilities(&[
+        ("web", capability("web", "inject", WEB, "")),
+        ("db", capability("db", "on-demand", DB, "")),
+    ]);
+    let at_prompt = forge_capabilities::Scripted::answering(&[(WEB, 0.9), (DB, 0.1)]);
+    let out = s.prompt_with(&at_prompt, s.caps_env(), "s1", "Fix the login page", None);
+    let engine = forge_capabilities::Scripted::answering(&[(WEB, 0.9), (DB, 0.9)]);
+    assert!(context(&out).contains("Use the web"));
+    let todos = |second: &str| {
+        json!({"hook_event_name": "PostToolUse", "tool_name": "TodoWrite",
+        "tool_input": {"todos": [
+            {"content": "Fix the form", "status": "completed", "activeForm": "Fixing"},
+            {"content": "Add the sessions table", "status": second, "activeForm": "Adding"}]},
+        "tool_response": {}})
+    };
+    assert_eq!(
+        s.task_with(&engine, "s1", todos("pending")),
+        Output::silent()
+    );
+    let out = s.task_with(&engine, "s1", todos("in_progress"));
+    assert!(context(&out).contains("db"), "{}", context(&out));
+    assert_eq!(engine.requests().last().unwrap(), &["acme/db#0"]);
+    assert_eq!(
+        serde_json::to_value(engine.digests.lock().unwrap().last().unwrap()).unwrap()["request"],
+        "Add the sessions table"
+    );
+    assert_eq!(
+        s.task_with(&engine, "s1", todos("in_progress")),
+        Output::silent()
+    );
+}
+
+// A capability yields to a more specific one for the same job: not given when that one is
+// selected at the same moment, or was given before this session.
+#[test]
+fn a_capability_yields_to_a_more_specific_one() {
+    const PAGE: &str = "The task changes a page.";
+    let s = Sandbox::new(&[]);
+    s.with_capabilities(&[
+        ("web", capability("web", "inject", WEB, "")),
+        (
+            "generic",
+            capability("generic", "inject", PAGE, "yields_to: [acme/web]\n"),
+        ),
+    ]);
+    let both = forge_capabilities::Scripted::answering(&[(WEB, 0.9), (PAGE, 0.9)]);
+    let out = s.prompt_with(&both, s.caps_env(), "s1", "Fix the login page", None);
+    assert_eq!(context(&out), "Use the web when the task needs it.");
+    // given before: the generic one is not even asked about
+    let generic = forge_capabilities::Scripted::answering(&[(WEB, 0.1), (PAGE, 0.9)]);
+    let out = s.prompt_with(&generic, s.caps_env(), "s1", "Now the cart page", None);
+    assert_eq!(out, Output::silent());
+    assert!(generic.requests().is_empty());
+    // without the specific one, the generic one is given
+    let out = s.prompt_with(&generic, s.caps_env(), "s2", "Now the cart page", None);
+    assert_eq!(context(&out), "Use the generic when the task needs it.");
 }
 
 // Without a threshold of its own, a capability needs a value of at least 0.7, TypeSafe's
@@ -2437,6 +2718,54 @@ fn on_demand_capabilities_are_one_line_each() {
         context(&out),
         "Use the db when the task needs it.\n\nAvailable if the task turns out to need them:\n- web-browser: The web-browser capability. To use it, run: claude-forge use web-browser"
     );
+}
+
+// A `claude-forge` command other than `use` (`--help`) is refused with what the agent can load:
+// the on-demand capabilities given so far, as the prompt offered them (what each does, its
+// command); one injected is in the agent's context already and is not listed.
+#[test]
+fn a_forge_command_is_refused_with_the_capabilities_given_so_far() {
+    let s = Sandbox::new(&[]);
+    s.with_capabilities(&[
+        (
+            "web-browser",
+            capability("web-browser", "on-demand", WEB, ""),
+        ),
+        ("db", capability("db", "inject", DB, "")),
+    ]);
+    let help = json!({"hook_event_name": "PreToolUse", "tool_name": "Bash", "session_id": "s1",
+        "tool_input": {"command": "claude-forge --help"}});
+    let none = forge_capabilities::Scripted::answering(&[]);
+    let out = s.run_with(
+        &Fake::default(),
+        &none,
+        s.caps_env(),
+        Vec::new(),
+        "pre-tool-use",
+        help.clone(),
+    );
+    let (d, reason) = decision(&out);
+    assert_eq!(d, "deny");
+    assert!(
+        reason.ends_with("No capability has been offered to load for this task so far; they are selected as it goes."),
+        "{reason}"
+    );
+    let engine = forge_capabilities::Scripted::answering(&[(WEB, 0.9), (DB, 0.9)]);
+    s.prompt_with(&engine, s.caps_env(), "s1", "Fix the login page", None);
+    let out = s.run_with(
+        &Fake::default(),
+        &none,
+        s.caps_env(),
+        Vec::new(),
+        "pre-tool-use",
+        help,
+    );
+    let (_, reason) = decision(&out);
+    assert!(
+        reason.ends_with("The capabilities offered to load for this task, selected as it went (none is listed beyond them):\n- web-browser: The web-browser capability. To use it, run: claude-forge use web-browser"),
+        "{reason}"
+    );
+    assert!(!reason.contains("db"), "{reason}");
 }
 
 // Injected texts that do not fit under 8,000 characters are given as on-demand lines for that

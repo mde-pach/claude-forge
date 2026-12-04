@@ -571,6 +571,82 @@ fn an_uninstalled_declared_dependency_is_a_note() {
     );
 }
 
+/// A check that runs in workspace packages gets each changed file in the deepest package that
+/// holds it: a package inside another (`clients/apps/web` in `clients`) is checked once.
+#[test]
+fn a_file_of_a_nested_package_is_checked_once() {
+    let d = repo(&[
+        ("clients/package.json", "{}"),
+        ("clients/apps/web/package.json", "{}"),
+        ("clients/apps/web/a.py", "x = 1\n"),
+        ("clients/b.py", "x = 1\n"),
+    ]);
+    put(d.path(), "clients/apps/web/a.py", "x = 2\n");
+    put(d.path(), "clients/b.py", "x = 2\n");
+    let mut r = ActiveRule::new(rule(json!({
+        "id": "acme/lint", "description": "acme/lint.",
+        "scope": {"language": "python"},
+        "enforce": [{"target": "check", "stage": "lint", "run": "true", "changed_run": "for f in {files}; do echo \"$f:1: error: bad\"; done; exit 1"}],
+    })));
+    r.dirs = Some(vec!["clients".into(), "clients/apps/web".into()]);
+    let o = Checker::new(d.path().to_path_buf(), vec![r])
+        .check(Mode::Changed, &stop())
+        .unwrap();
+    assert_eq!(o.status, Status::Fail, "{:?}", o.report);
+    let mut paths: Vec<String> = o
+        .report
+        .findings
+        .iter()
+        .filter_map(|f| f.path.clone())
+        .collect();
+    paths.sort();
+    assert_eq!(
+        paths,
+        ["clients/apps/web/a.py", "clients/b.py"],
+        "{:?}",
+        o.report
+    );
+}
+
+/// An unresolved import of a declared dependency that is installed in the project's environment
+/// is the checker's verdict (a module that release does not have, or makes only at run time):
+/// a finding, never "not installed".
+#[test]
+fn an_installed_dependency_s_unresolved_import_is_a_finding() {
+    let d = repo(&[
+        ("app.py", "x = 1\n"),
+        (
+            "requirements.txt",
+            "stripe==14.4.1\nbeautifulsoup4==4.12.3\n",
+        ),
+        (
+            ".venv/lib/python3.12/site-packages/stripe-14.4.1.dist-info/top_level.txt",
+            "stripe\n",
+        ),
+    ]);
+    put(
+        d.path(),
+        "app.py",
+        "from stripe.params._modify_customer_params import P\nfrom bs4 import BeautifulSoup\n",
+    );
+    let ty = "st=0; for m in stripe.params._modify_customer_params bs4; do st=1; echo \"app.py:1:6: error[unresolved-import] Cannot resolve imported module \\`$m\\`\"; done; exit $st";
+    let o = checker(d.path(), vec![check_rule("acme/types", "typecheck", ty)])
+        .check(Mode::Changed, &stop())
+        .unwrap();
+    assert_eq!(o.status, Status::Fail, "{:?}", o.report);
+    let text = o.report.agent_text(20);
+    assert!(
+        text.contains("`stripe.params._modify_customer_params`") && !text.contains("`bs4`"),
+        "{text}"
+    );
+    assert!(
+        o.report.notes.iter().any(|n| n.text
+            == "dependencies are not installed in the environment Forge type-checks with: beautifulsoup4 (bs4); their imports are not checked until they are"),
+        "{:?}",
+        o.report.notes
+    );
+}
+
 /// A failure that names no location is shown under the stage's header with an excerpt; more
 /// than 15 attributed findings are capped, the count said at the end of the last one kept.
 #[test]

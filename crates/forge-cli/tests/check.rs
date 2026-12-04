@@ -1094,7 +1094,7 @@ fn the_js_cooldowns_block_only_what_the_change_broke() {
 /// The minimal PATH, then the directories holding `bun`, `uv` and `uvx` on the caller's PATH.
 fn path_with_runners() -> String {
     let mut dirs: Vec<std::path::PathBuf> = std::env::split_paths(PATH).collect();
-    for tool in ["bun", "uv", "uvx"] {
+    for tool in ["bun", "node", "uv", "uvx"] {
         let found = std::env::var_os("PATH")
             .into_iter()
             .flat_map(|p| std::env::split_paths(&p).collect::<Vec<_>>())
@@ -1109,8 +1109,8 @@ fn path_with_runners() -> String {
 /// Every built-in rule example behaves as declared, through `forge test --builtin` (the guard,
 /// the ast-grep and grep patterns, the check stages on fixtures): a `match` example is caught, a
 /// `no_match` example passes. Examples whose tool or builtin is not available are skipped, as
-/// the results' structure says. Bun and uv, which CI installs for the pack examples' checks,
-/// are kept from the caller's PATH: without them those examples never run.
+/// the results' structure says. Bun, Node and uv, which CI installs for the pack examples'
+/// checks, are kept from the caller's PATH: without them those examples never run.
 #[test]
 fn check_examples() {
     let home = tempfile::tempdir().unwrap();

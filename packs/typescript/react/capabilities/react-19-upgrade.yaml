@@ -12,6 +12,8 @@ text: |
   3. Run the code codemods: `npx codemod@latest react/19/migration-recipe` (`ReactDOM.render` to `createRoot`, string refs, `propTypes` and `defaultProps` on functions, `act` from `react`).
   4. With TypeScript, the types codemods: `npx types-react-codemod@latest preset-19 ./src`.
   5. Read `git diff` file by file, then type-check and run the tests and the app; fix what is left by hand (React 19's upgrade guide lists the removed APIs: https://react.dev/blog/2024/04/25/react-19-upgrade-guide).
+
+  After the codemod or tool finishes, search the repository again for every old API, import and option it targets. The upgrade is done when none remain except those you name in your answer with the reason.
 examples:
   selected:
     - "Upgrade the app to React 19."

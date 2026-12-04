@@ -20,6 +20,8 @@ pub struct DirCtx<'a> {
     /// The place's directory.
     pub dir: &'a Path,
     pub repo: &'a Path,
+    /// The root of the project the place belongs to (§5.3 workspaces): what `in: root` reads.
+    root: PathBuf,
     /// Its own files, relative to `dir`: given, or listed (git's) when a condition first needs
     /// them.
     own: Own<'a>,
@@ -54,10 +56,16 @@ fn format_key(f: Format) -> u8 {
 
 impl<'a> DirCtx<'a> {
     pub fn new(data: &'a Data, dir: &'a Path, repo: &'a Path, own: &'a [String]) -> DirCtx<'a> {
+        let root = if dir == repo {
+            repo.to_path_buf()
+        } else {
+            crate::facts::project_root(data, repo, dir)
+        };
         DirCtx {
             data,
             dir,
             repo,
+            root,
             own: Own::Given(own),
             docs: RefCell::new(HashMap::new()),
             known: RefCell::new(BTreeMap::new()),
@@ -97,7 +105,7 @@ impl<'a> DirCtx<'a> {
     fn base(&self, at: At) -> &Path {
         match at {
             At::Package => self.dir,
-            At::Root => self.repo,
+            At::Root => &self.root,
         }
     }
 

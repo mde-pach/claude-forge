@@ -212,6 +212,62 @@ impl GlobList {
     }
 }
 
+/// A rule's `scope.paths` (§6.1): where it applies at all. A glob starting with `/` is anchored
+/// at the repository's root and admits only the repository's own files; a copy of a file the
+/// agent wrote outside the repository (under the mirror's `_outside/`) is matched by its absolute
+/// path, against the other globs only.
+#[derive(Debug, Clone, Default)]
+pub struct Paths {
+    anchored: GlobList,
+    any: GlobList,
+    set: bool,
+}
+
+impl Paths {
+    pub fn new(globs: Option<&[String]>) -> Paths {
+        let Some(globs) = globs else {
+            return Paths::default();
+        };
+        let anchored: Vec<String> = globs
+            .iter()
+            .filter_map(|g| match g.strip_prefix('!') {
+                Some(b) => b.strip_prefix('/').map(|b| format!("!{b}")),
+                None => g.strip_prefix('/').map(str::to_string),
+            })
+            .collect();
+        let any: Vec<String> = globs
+            .iter()
+            .filter(|g| !g.trim_start_matches('!').starts_with('/'))
+            .cloned()
+            .collect();
+        Paths {
+            anchored: GlobList::new(&anchored),
+            any: GlobList::new(&any),
+            set: true,
+        }
+    }
+
+    /// Whether the rule applies to `path` (repository-relative, or a mirror copy's).
+    pub fn admits(&self, path: &str) -> bool {
+        if !self.set {
+            return true;
+        }
+        let outside = path
+            .strip_prefix(forge_detect::facts::OUTSIDE_DIR)
+            .filter(|r| r.starts_with('/'));
+        let (p, anchored) = match outside {
+            Some(abs) => (abs, false),
+            None => (path, true),
+        };
+        let excluded = |l: &GlobList| l.exclude.iter().any(|r| r.is_match(p));
+        if excluded(&self.any) || (anchored && excluded(&self.anchored)) {
+            return false;
+        }
+        let includes = self.any.has_include() || self.anchored.has_include();
+        !includes || self.any.any(p) || (anchored && self.anchored.any(p))
+    }
+}
+
 /// The files of a scope language for grep and check targets (the packs' language table, §6.1;
 /// none for `any`).
 pub fn language_globs(lang: &Language) -> &'static [&'static str] {
@@ -309,6 +365,22 @@ pub const PROSE: &str = "prose";
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn anchored_paths_admit_only_the_repository_s_files() {
+        let p = Paths::new(Some(&["/**".to_string()]));
+        assert!(p.admits("app/__pycache__/a.pyc"));
+        assert!(!p.admits("_outside/tmp/roy/__pycache__/a.pyc"));
+        assert!(!p.admits("_outside/tmp/roy/__pycache__/"));
+        let p = Paths::new(Some(&["**/*.py".to_string(), "!/vendor/**".to_string()]));
+        assert!(p.admits("_outside/tmp/x.py"));
+        assert!(p.admits("app/x.py"));
+        assert!(!p.admits("vendor/x.py"));
+        assert!(!p.admits("app/x.ts"));
+        let p = Paths::new(Some(&["!/vendor/**".to_string()]));
+        assert!(p.admits("app/x.ts") && !p.admits("vendor/x.ts") && p.admits("_outside/vendor/x"));
+        assert!(Paths::new(None).admits("_outside/tmp/x"));
+    }
 
     #[test]
     fn case_semantics() {

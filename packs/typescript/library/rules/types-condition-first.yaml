@@ -9,7 +9,7 @@ enforce:
       _tf=''
       for _f in ${FORGE_FILES:-$(git ls-files -- package.json '*/package.json')}; do
         [ -f "$_f" ] || continue
-        _tf="$_tf$(bun --no-install -e '
+        _tf="$_tf$(forge_do node eval '
           const f = process.argv[1], t = require("fs").readFileSync(f, "utf8");
           let pkg; try { pkg = JSON.parse(t); } catch { process.exit(0); }
           if (!pkg || typeof pkg.exports !== "object" || pkg.exports === null) process.exit(0);

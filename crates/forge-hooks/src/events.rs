@@ -211,7 +211,6 @@ pub fn prompt(rt: &Runtime, input: &HookInput) -> Output {
             }
         }
         let _ = std::fs::remove_file(p.session_dir.join("blocks"));
-        let _ = std::fs::remove_file(p.session_dir.join(OUTSIDE_SEEN));
         crate::outside::new_turn(&p);
         if let Some(prompt) = &input.prompt {
             let cut: String = prompt.chars().take(PROMPT_MAX).collect();
@@ -350,6 +349,26 @@ fn mcp_edit(input: &HookInput) -> Option<Option<&str>> {
 /// Most files one edit-time run checks; the Stop check covers the rest.
 const EDIT_FILES_MAX: usize = 20;
 
+/// A moment of `lifecycle/moments.yaml` other than the prompt (§20.5): what it keeps is kept, and
+/// the capabilities selected for what it holds are this hook's context.
+pub fn moment(rt: &Runtime, input: &HookInput) -> Output {
+    let Some(p) = rt.project(input) else {
+        return Output::silent();
+    };
+    if crate::agents::who(input) == crate::agents::Who::Reviewer {
+        return Output::silent();
+    }
+    match crate::capabilities::on_moment(rt, input, &p) {
+        Some(text) => Output::json(json!({
+            "hookSpecificOutput": {
+                "hookEventName": input.hook_event_name.as_deref().unwrap_or(""),
+                "additionalContext": text
+            }
+        })),
+        None => Output::silent(),
+    }
+}
+
 pub fn post_tool_use(rt: &Runtime, input: &HookInput) -> Output {
     let Some(p) = rt.project(input) else {
         return Output::silent();
@@ -362,6 +381,16 @@ pub fn post_tool_use(rt: &Runtime, input: &HookInput) -> Output {
         Some("PostToolUseFailure") => "PostToolUseFailure",
         _ => "PostToolUse",
     };
+    // when the command started: its snapshot was written just before it ran
+    let since = (input.tool() == "Bash")
+        .then(|| input.tool_key())
+        .flatten()
+        .and_then(|k| {
+            let snaps = BashSnapshots::new(&p.root, &p.session_dir, &p.state);
+            std::fs::metadata(snaps.tree_file(&k))
+                .and_then(|m| m.modified())
+                .ok()
+        });
     let mut files = changed_files(rt, input, &p);
     // packs that became active (packaging files created during the session): their context,
     // once, after the findings
@@ -383,10 +412,26 @@ pub fn post_tool_use(rt: &Runtime, input: &HookInput) -> Output {
         }))
     };
     // files the agent wrote outside the repository: the project's rules apply to them too
+    // (a command's: those it names, then those it changed in the session's scratch directories)
     let mut outside: Vec<PathBuf> = written_paths(rt, input)
         .into_iter()
         .filter(|a| crate::outside::applies(rt, &p, a))
         .collect();
+    if let Some(since) = since {
+        let named: Vec<PathBuf> = outside
+            .iter()
+            .map(|f| std::fs::canonicalize(f).unwrap_or_else(|_| f.clone()))
+            .collect();
+        let changed = crate::outside::changed_since(rt, &p, since);
+        if changed.cut {
+            p.note(&[crate::outside::cut_note()]);
+        }
+        for f in changed.files {
+            if !named.contains(&f) {
+                outside.push(f);
+            }
+        }
+    }
     if files.is_empty() && outside.is_empty() {
         return answer(String::new());
     }
@@ -840,17 +885,10 @@ const MAX_BLOCKS: u32 = 3;
 /// In the turn snapshot: Claude stopped, so the next prompt starts a new turn.
 const TURN_ENDED: &str = "ended";
 
-/// In the session: the outside files' findings the agent was last shown at Stop.
-const OUTSIDE_SEEN: &str = "outside-shown";
-
 pub fn stop(rt: &Runtime, input: &HookInput) -> Output {
-    let mut out = stop_check(rt, input);
-    if out.stdout.is_empty()
-        && out.code == 0
-        && let Some(p) = rt.project(input)
-    {
-        out = stop_outside(rt, &p, input).unwrap_or(out);
-    }
+    // the project's files only: what the agent wrote outside it was checked as it wrote it, and
+    // is not what the task delivers (§8.6)
+    let out = stop_check(rt, input);
     // a stop that is let through ends the turn
     if out.stdout.is_empty()
         && out.code == 0
@@ -859,44 +897,6 @@ pub fn stop(rt: &Runtime, input: &HookInput) -> Output {
         state::write_atomic(&t.join(TURN_ENDED), b"");
     }
     out
-}
-
-/// The Stop check of the files the turn wrote outside the repository, once the repository's
-/// passed: blocks with their findings, at most once for the same findings, and within the turn's
-/// block count.
-fn stop_outside(rt: &Runtime, p: &Project, input: &HookInput) -> Option<Output> {
-    let outcome = std::panic::catch_unwind(AssertUnwindSafe(|| crate::outside::stop(rt, p)))
-        .ok()
-        .flatten()?;
-    p.note(&outcome.report.notes);
-    let blocks = match outcome.status {
-        StopStatus::Fail => outcome.report.fails(),
-        StopStatus::AdviceOnly => !outcome.report.findings.is_empty(),
-        StopStatus::Pass => false,
-    };
-    if !blocks {
-        return None;
-    }
-    let text = cap(&outcome.report.agent_text(40));
-    let seen = p.session_dir.join(OUTSIDE_SEEN);
-    if state::read_trim(&seen).as_deref() == Some(text.trim()) {
-        // shown once and left: Claude chose to keep them
-        return None;
-    }
-    let counter = p.session_dir.join("blocks");
-    let count: u32 = if input.stop_hook_active {
-        state::read_trim(&counter)
-            .and_then(|c| c.parse().ok())
-            .unwrap_or(0)
-    } else {
-        0
-    };
-    if count >= MAX_BLOCKS {
-        return None;
-    }
-    state::write_atomic(&counter, (count + 1).to_string().as_bytes());
-    state::write_atomic(&seen, text.as_bytes());
-    Some(crate::stop_continue(&text))
 }
 
 fn stop_check(rt: &Runtime, input: &HookInput) -> Output {

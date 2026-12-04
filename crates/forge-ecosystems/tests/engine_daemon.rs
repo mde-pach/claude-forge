@@ -11,6 +11,7 @@ fn python_server(
     settings: serde_json::Value,
 ) -> forge_engine::types::ServerConfig {
     forge_engine::types::ServerConfig {
+        package_dirs: Vec::new(),
         section: forge_packs::types_engine::builtin("python").unwrap().1,
         command: ty,
         runtime: None,
@@ -23,6 +24,7 @@ fn python_server(
 #[allow(dead_code)]
 fn typescript_server(runtime: Option<std::path::PathBuf>) -> forge_engine::types::ServerConfig {
     forge_engine::types::ServerConfig {
+        package_dirs: Vec::new(),
         section: forge_packs::types_engine::builtin("typescript").unwrap().1,
         command: Vec::new(),
         runtime,
@@ -30,6 +32,7 @@ fn typescript_server(runtime: Option<std::path::PathBuf>) -> forge_engine::types
             dir: "node_modules".into(),
             manifest: "package.json".into(),
             version: "version".into(),
+            name: "name".into(),
         }),
         settings: serde_json::Value::Null,
     }

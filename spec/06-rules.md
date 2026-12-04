@@ -82,6 +82,10 @@ modules: {strip: '\.pyi?$', index: __init__, roots: [src], separator: "."}
 types: {engine: python, says: ty, edits: [py, pyi]}
 ```
 
+`scope.paths` says where a rule applies at all: a finding about a file whose path matches none of its globs (or one of its `!` exclusions) is not the rule's, whatever the target. A glob starting with `/` is anchored at the repository's root (as in `.gitignore`) and matches only the repository's own files, never one the agent wrote outside it (§8.6); another glob matches an outside file by its absolute path. The rules about what a repository holds (the `git` pack's, a committed dotenv or credential file) have `paths: ["/**"]`. Without `paths`, a rule applies wherever its targets look.
+
+`scope.scratch: true` says the rule also judges the agent's scratch files, the ones it writes in the session's temporary directories (§8.6); without it, a rule leaves them alone. A scratch script is worth only the result it produces, so a rule is set to judge it when every finding it reports is a wrong result produced silently or an error hidden from the run: a coroutine never awaited, `Decimal(0.1)`, a `return` in `finally`, a condition always true (`if obj.method:`, an async call tested as a value), a suppression comment, a bidirectional character. A rule whose pattern is only sometimes a bug (a closure over a loop variable, a mutable default, `zip` without `strict=`, an `except` that continues) stays a norm of the project's code; so does one whose error the run shows anyway (an exception), and one about the code as a product (style, annotations, logging, secrets in a file nobody commits). A tool's diagnostics come from the one check that runs it (`python/lint` runs ruff): on scratch files that check still runs, and reports only the diagnostics a scratch rule's `tool` target `expects` (a finding's first word, `B012`); where the project does not configure the tool, Forge's own configuration is built from the scratch rules alone.
+
 A file is in a rule's scope when it matches one of `scope.files` (or there are none), matches none of its `!` exclusions, and has one of the language's extensions. Globs are matched against repository-relative paths: `*` matches any run of characters, `/` included; `**/` matches zero or more directories; `?`, `[…]` and `{a,b}` (nesting allowed) are supported. An ast-grep target is limited by `scope.files` only; its parser decides which files it reads. For a pack detected only in some workspace packages, `scope.files` are relative to each of those packages (§5).
 
 ### 6.2 Targets
@@ -90,7 +94,7 @@ Each `enforce` entry has a `target` kind and the fields of that kind. Unknown fi
 
 | Target | Fields | What enforces it |
 |---|---|---|
-| `tool` | `tool`: a tool whose adapter audits (§16.2 `audit`; built in: `biome`, `ruff`, `ty`, `tsc`, `eslint`), `expects` (the diagnostic: a ruff code, a Biome rule `lint/<group>/<name>`, a ty rule, a tsc option, an ESLint rule), `snippet` (the config to add when the audit is unsatisfied) | the project's own tool and config, audited (§11) |
+| `tool` | `tool`: a tool whose adapter audits (§16.2 `audit`; built in: `biome`, `ruff`, `ty`, `tsc`, `eslint`, `oxlint`), `expects` (the diagnostic: a ruff code, a Biome rule `lint/<group>/<name>`, a ty rule, a tsc option, an ESLint rule, an oxlint diagnostic `<plugin>(<rule>)`), `snippet` (the config to add when the audit is unsatisfied) | the project's own tool and config, audited (§11) |
 | `ast-grep` | `mode`, `rule` (ast-grep's rule object), `constraints`, `utils` (passed to ast-grep as written), `where` (optional: code questions on metavariables, answered by the types engine, §15), `needs` (optional, with `where`: packages the types engine needs installed) | the checker, with ast-grep linked in (§10) |
 | `grep` | `mode`, `pattern` (a POSIX extended regular expression, one line), `ignore_case` (optional); or `table` and `patterns`; `records`, `key`, `after`, `installs` (below) | the checker, line by line, or record by record (§10) |
 | `check` | see below | the checker runs the command (§10) |
@@ -483,6 +487,7 @@ Loading never fails on these; `forge packs lint` prints them and exits 1 when th
 | `relevant-statement` | a capability's `relevant` statement that spans lines or is negated (`not`, `no`, `never`, `without`, `n't`, …): the capability engine reads one positive statement about the task |
 | `threshold-examples` | a capability `threshold` set without both `examples.selected` and `examples.not_selected` to show it |
 | `duplicate-relevant` | a capability `relevant` statement another capability has too (case, spacing and the final stop aside), across packs: both would be selected for the same tasks |
+| `yields-to` | a capability's `yields_to` id that is no other loaded capability: it never steps aside (§20.5) |
 
 ### 6.7 Example
 
@@ -506,7 +511,7 @@ examples:
 
 ### Tests
 
-- §6.1 file format, strict YAML, layout, ids, local rules: `crates/forge-packs/tests/loading.rs`, `crates/forge-packs/tests/schemas.rs`, `crates/forge-packs/src/yaml.rs` (unit).
+- §6.1 file format, strict YAML, layout, ids, local rules, `scope.paths`, `scope.scratch`: `crates/forge-check/src/scope.rs` (unit: `anchored_paths_admit_only_the_repository_s_files`), `crates/forge-check/src/scratch.rs` (unit), `crates/forge-cli/tests/hook.rs::a_script_outside_the_repository_is_checked_with_the_projects_tools`, `crates/forge-packs/tests/loading.rs`, `crates/forge-packs/tests/schemas.rs`, `crates/forge-packs/src/yaml.rs` (unit).
 - §6.1 scope and globs: `crates/forge-check/src/scope.rs` (unit), `crates/forge-packs/src/glob.rs` (unit).
 - §6.1 `when.facts`: `crates/forge-check/tests/spec_check.rs::facts_gate_a_rule_when_it_runs` (judged when the rule runs, the note), `crates/forge-cli/tests/spec_cli.rs::status_lists_the_rules_facts_leave_out_here` (the lock keeps it; status, `--json`, explain; an unknown fact refused).
 - §6.2 targets, modes, prose files, tool stand-in: `crates/forge-check/tests/spec_check.rs`, `crates/forge-cli/tests/check.rs`, `crates/forge-check/tests/pack_examples.rs`; file targets: `crates/forge-packs/tests/loading.rs::file_targets_and_what_loading_refuses`, `crates/forge-cli/tests/check.rs::file_targets_with_all_and_accepted`, `::a_chart_is_bumped_once_per_branch`, `::a_migration_the_branch_added_may_be_edited`, `crates/forge-check/src/builtins/files.rs` (unit: `compare`, templates), the rules' examples; guard format: `crates/forge-packs/tests/schemas.rs::guard_targets_are_structural`, `crates/forge-guard/tests/corpus.rs`.

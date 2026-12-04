@@ -1,6 +1,6 @@
 id: git/no-conflict-markers
 description: "No line starts with a merge conflict marker (<<<<<<< , >>>>>>> , ||||||| ), in any file, documentation included."
-scope: {language: any}
+scope: {language: any, paths: ["/**"]}
 enforce:
   # a conflict marker is a broken merge wherever it is: documentation too
   - {target: grep, mode: forbid, prose: true, pattern: "^(<<<<<<<|>>>>>>>|\\|\\|\\|\\|\\|\\|\\|)( |$)"}

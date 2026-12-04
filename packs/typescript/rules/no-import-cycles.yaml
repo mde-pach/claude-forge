@@ -6,6 +6,10 @@ enforce:
     tool: biome
     expects: lint/suspicious/noImportCycles
     snippet: '"linter": {"rules": {"suspicious": {"noImportCycles": "error"}}}'
+  - target: tool
+    tool: oxlint
+    expects: "import(no-cycle)"
+    snippet: '"plugins": ["typescript", "unicorn", "oxc", "import"], "rules": {"import/no-cycle": "error"}'
 examples:
   match:
     - files:

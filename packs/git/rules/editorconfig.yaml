@@ -1,6 +1,6 @@
 id: git/editorconfig
 description: "When the repository has an .editorconfig, changed files that no formatter of this setup formats respect it."
-scope: {language: any}
+scope: {language: any, paths: ["/**"]}
 enforce:
   - target: check
     stage: lint

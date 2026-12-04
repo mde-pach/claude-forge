@@ -1,6 +1,7 @@
-# Bun as the project's package manager and test runner, found on PATH (§16). Forge also runs
-# bun as its own JavaScript runtime (`bun --no-install -e '…'`, `bun -e`, `bunx <pinned tool>`): those stay
-# direct, so `direct` matches only bun's package-manager and test subcommands.
+# Bun as the project's package manager and test runner, found on PATH (§16). Forge's own
+# scripts in checks run on Node (`forge_do node eval`, what an npm, pnpm or Yarn project has) and its pinned
+# npm tools on Forge's own Bun (`provision` below); `direct` matches only bun's package-manager
+# and test subcommands.
 #
 # What Forge asks of it: `lock-check` and `lock` (typescript/bun/lock-sync: is bun.lock in sync
 # with the package.json files, and bring it in sync, without installing) and `test-files`
@@ -72,8 +73,10 @@ ranges:
       "test-files": "test"
       "text-lock": "install --save-text-lockfile --frozen-lockfile --lockfile-only"
 
-# the calls that run Forge's pinned npm tools (bunx) or bun itself
-run_by: ["forge_do redocly", "forge_do spectral", "forge_do lockfile-lint", "forge_lock bun"]
+# the calls that run the project's bun. Forge's pinned npm tools (redocly, spectral,
+# lockfile-lint) run on Forge's own Bun (`provision` below), which their pin installs with them:
+# they need no bun on the PATH.
+run_by: ["forge_lock bun"]
 
 # The command line, for the guard (§9.7): bun's options before its subcommand, what its
 # subcommands do (install, run, launch a package), and bun as the project's package manager.

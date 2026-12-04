@@ -1,6 +1,6 @@
 id: python/no-forgotten-call
 description: No truthiness test of a method, a callable or an iterable; call the method, compare with None, or use a sequence.
-scope: {language: python}
+scope: {language: python, scratch: true}
 enforce:
   - target: tool
     tool: ty

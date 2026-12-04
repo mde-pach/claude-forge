@@ -48,6 +48,15 @@
     "examples": {
       "description": "Its tests: prompts the capability engine must select it for, and must not (§20.8).",
       "$ref": "#/$defs/CapabilityExamples"
+    },
+    "yields_to": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)+$"
+      },
+      "description": "Capabilities for the same job, more specific: when one of them is selected at the same\nmoment, or was given this session, this one is not given (§20.5).",
+      "uniqueItems": true
     }
   },
   "required": [

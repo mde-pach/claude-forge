@@ -5,7 +5,9 @@
 //! dependency the project declares (its ecosystem's dependency sources: pyproject.toml,
 //! requirements files, Pipfile, Poetry's tables), the code is right and the environment is not
 //! set up: that is the person's to fix, a note, never a finding. An import of a package the
-//! project does not declare stays a finding.
+//! project does not declare stays a finding, and so does one of a declared dependency that is
+//! installed: the checker's verdict on a module that package does not hold where it looks (a
+//! module that does not exist in that release, or one the package only makes at run time).
 //!
 //! A distribution's modules are its ecosystem's code (`code.modules`): from its installed
 //! metadata in the project's environment when it has it, else from its name. Nothing is read
@@ -37,6 +39,8 @@ pub fn unresolved_module<'a>(
 pub struct Declared {
     /// Import name (top-level module) → the distribution that provides it.
     by_module: BTreeMap<String, String>,
+    /// The declared distributions installed in the project's environment.
+    installed: std::collections::BTreeSet<String>,
 }
 
 impl Declared {
@@ -57,7 +61,11 @@ impl Declared {
         };
         let installed = (code.installed)(&crate::environment::package_dirs(root, ecosystem));
         let mut by_module = BTreeMap::new();
+        let mut present = std::collections::BTreeSet::new();
         for d in dists {
+            if installed.contains_key(&d) {
+                present.insert(d.clone());
+            }
             let names: Vec<String> = match installed.get(&d) {
                 Some(n) if !n.is_empty() => n.iter().cloned().collect(),
                 _ => (code.guess)(&d),
@@ -66,7 +74,15 @@ impl Declared {
                 by_module.entry(n).or_insert_with(|| d.clone());
             }
         }
-        Declared { by_module }
+        Declared {
+            by_module,
+            installed: present,
+        }
+    }
+
+    /// Whether the declared distribution `dist` is installed in the project's environment.
+    pub fn installed(&self, dist: &str) -> bool {
+        self.installed.contains(dist)
     }
 
     /// The declared distribution providing `module` (`bs4.element` → `beautifulsoup4`).
@@ -102,7 +118,7 @@ pub fn split(
             let d = declared
                 .entry(u.ecosystem.clone())
                 .or_insert_with(|| Declared::of(root, &u.ecosystem));
-            if let Some(d) = d.provider(m) {
+            if let Some(d) = d.provider(m).filter(|p| !d.installed(p)) {
                 let top = m.split('.').next().unwrap_or(m);
                 let item = if top == d {
                     d.to_string()

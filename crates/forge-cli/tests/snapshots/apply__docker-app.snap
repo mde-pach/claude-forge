@@ -104,6 +104,16 @@ Keystores, private keys and auth files (`*.p12`, `*.pfx`, `*.jks`, `*.key`, `id_
             "timeout": 30
           }
         ]
+      },
+      {
+        "matcher": "Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook moment'",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -132,6 +142,36 @@ Keystores, private keys and auth files (`*.p12`, `*.pfx`, `*.jks`, `*.key`, `id_
             "timeout": 30
           }
         ]
+      },
+      {
+        "matcher": "TaskUpdate",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook moment'",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "TodoWrite",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook moment'",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "ExitPlanMode",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook moment'",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "PostToolUseFailure": [
@@ -148,6 +188,16 @@ Keystores, private keys and auth files (`*.p12`, `*.pfx`, `*.jks`, `*.key`, `id_
             "command": "sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook post-tool-use-typecheck'",
             "timeout": 300,
             "asyncRewake": true
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook moment'",
+            "timeout": 10
           }
         ]
       }
@@ -219,6 +269,17 @@ Keystores, private keys and auth files (`*.p12`, `*.pfx`, `*.jks`, `*.key`, `id_
           }
         ]
       }
+    ],
+    "TaskCreated": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook moment'",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   },
   "enabledMcpjsonServers": [
@@ -229,7 +290,7 @@ Keystores, private keys and auth files (`*.p12`, `*.pfx`, `*.jks`, `*.key`, `id_
 # Generated file: do not edit.
 forge = "<forge version>"
 claude_code_min = "2.1.295"
-rule_set = "b1f24c1152079923025e9048d435e0ecbe46ac143414af3ed3a2f26b6398353e"
+rule_set = "2ac5a7c46354131b96cb9b412454a438dd9e200fd7736c55d09e618f18c94371"
 
 [rules]
 "code/no-debug-tags-left" = "8979498f322478ae394c2dd584ba35d5e8b6b6f4d939857c8c6e9c056b95d14a"
@@ -263,12 +324,12 @@ rule_set = "b1f24c1152079923025e9048d435e0ecbe46ac143414af3ed3a2f26b6398353e"
 "docker/pin-base-image" = "78b19e7a221c5400e24d2a00142f678cbbf8c2cc245f8a35aeaf3a266041c352"
 "docker/pipefail" = "cca95918ae14f53e3446c26abd041e085e899311d489fafc6656fed6182459a5"
 "docker/workdir" = "36bec06732a5280affe017a248b489e6bf0afe895c1cd1d4cc69cb27030450f2"
-"git/editorconfig" = "68e3a7d20fd8e497885175eb3842aea11961ab63f7e8802bc6ecb4940507939c"
-"git/generated-files" = "89e01ddfbf87ffc563a9c396fba68ce7368431316a5bd78892b82a8d549b2fac"
-"git/large-files" = "8db4e3c59cb1f2d2d83bf5cdadbb0ac7ba4cde3eb0f3622ce31c666d198499eb"
-"git/no-build-artifacts" = "c8394492227bd8af3e56d2d123dfc7a3f713d9b956dafab72fede0d04d0ac91b"
-"git/no-conflict-markers" = "6259c3c464b11ea5287c50cef38312d017bcf2130623b2426a3811673bb2f94b"
-"git/no-token-in-remote-url" = "8f28e0331f33ac40779b4a53deac64b8475070835479e5158fa79e707bef503f"
+"git/editorconfig" = "b51ae9607c41792a621c4493acc255f4be34cd4f066ddf78e812f53bcf356c1b"
+"git/generated-files" = "5012e80d6184f06ee3114ce63206aa5df582a6ff193e8fdd5f4d3aa321a38b20"
+"git/large-files" = "eac82049529a995b74780b3d52fc8b23e76f6096f7533f479d735ea8372ce307"
+"git/no-build-artifacts" = "0597237f0e12c9eb04bbd4abd57a14e1cadd7e1d8d17e41463496c8f187c2941"
+"git/no-conflict-markers" = "993a5ce736449f3f42b34536990e700621d25046664eae74ba3fb9b9e6a842a7"
+"git/no-token-in-remote-url" = "e40d2318d73b10d053d743348ca243d2dc770294d842fa1f3922689327a61712"
 "github-actions/actionlint" = "93c67b9fa238899b8198a4adf2d3249d20e07d8d983d8a0767b2f593ddbf95fd"
 "github-actions/ai-action-dangerous-sandbox" = "d42f5c0c76e9706d2324a5763a5b313baa9473929084d69ea1cfd56cccd47d24"
 "github-actions/ai-action-wildcard-users" = "4644b06b5902acb451462d93c32557786fbfcbae2189ce9ebc2f73a7e92807e0"
@@ -283,9 +344,9 @@ rule_set = "b1f24c1152079923025e9048d435e0ecbe46ac143414af3ed3a2f26b6398353e"
 "python/config-files" = "43d72c29bbb6c2457b962447e8953da4daf3986ab77cc7b8dc05d2a96d199525"
 "python/config-ratchet" = "33f947e4d6e77b11f6bb6e4f70520c9c3435a305d04c5d6a3784f42c5666d472"
 "python/contextmanager-finally" = "4c7f966205ad9317c478863b230de79f1107f827888cd78038514d5d828b6c55"
-"python/decimal-from-str" = "04cdc6805137a3a06a27ea45cdafc7b5c1cc59ff8a534773cc689bfa73c4e262"
+"python/decimal-from-str" = "ebc1e7e5c7d28158a9cf8a73e134f17c6b79db05e7c942346559efee4532b1fd"
 "python/env-example" = "177e24f300c52f0b56f988b071edcf60254d5676469357cd714c206121aa64a5"
-"python/env-misuse" = "5a5cc025a0ab1b58dc61ab934840895b9e91f856ca683b8d3b4bc7fcd23de339"
+"python/env-misuse" = "54525282b0a5f112531a734f6379bd92546db3dc0dc36414b3578a4d4b6791c9"
 "python/exhaustive-match" = "70f4c12dee27fdd29c25f1ce016b2ad7a85cfa39efde8d1a45c8ded773d54b10"
 "python/format" = "8318b1f65f2c50fda053034fcbaef0c48b4556e32441cf08d04dda2153928f33"
 "python/generic-type-args" = "e5482c9180512f5108b343c341e7838779923ee5737812bc6a659766a33af3e4"
@@ -303,13 +364,13 @@ rule_set = "b1f24c1152079923025e9048d435e0ecbe46ac143414af3ed3a2f26b6398353e"
 "python/misplaced-bare-raise" = "3ec155d69ba703dffb70514813dd85b83a189886baf07838963bdc95b2ac8a2c"
 "python/no-async-timeout" = "4cb4ebed582e7c990d9205d07ea88d943bf3356edeb9f9162bb900fcfa352ffe"
 "python/no-bare-except" = "1ea911085040c162828227d499b90871d6a395de928351c6bd4b1843c31b26ca"
-"python/no-bidi-chars" = "4e06bbba9bfeb852b50bfd5de1d2037f1516f79591e3461d302e6dcbba6445e4"
+"python/no-bidi-chars" = "b4ed613f226d8c73fb4287917f00d12c3b5e796b7d404d3ca27462e7e7563dca"
 "python/no-blanket-noqa" = "8e80247d900e6ab1d3205281b3e0b352f983cec7180e6ff904fe9b3dc7af03d1"
 "python/no-blind-except" = "4f3bfd74f11c5b6e2357af09286afde64c0bf2370be519dd68e79be42fe5e7f5"
 "python/no-blocking-in-async" = "c9720ff9c61c7d427764aed8bb2917d3fb9bde7e15aa3a844de81a13832f23f3"
 "python/no-cached-method" = "9dcf97f5f700521455c82f0bdb5020b0e9cb0b69259fe254bcceeb01600d07c4"
 "python/no-commented-out-code" = "487d2f33d65136e87513575b109b4b569117c2d674531283b5832f79d92cb101"
-"python/no-commonprefix" = "7cbe29348a97eaaf7ebf9e045bddd7ebd01b65f01f8d9aea07cb9dfcc8c885d3"
+"python/no-commonprefix" = "0274c997211aa2f5e5d87920b8ed4bbb0440edce8a12aa5d5cf32be45f30673d"
 "python/no-dangling-task" = "c09a3fd256995061f4760b21789aecc7588fdb4b3ef80458eb79a15d3ecba901"
 "python/no-dead-code" = "a72ecc3098b6ba36d238cc96ac864f881e7992ff70aed6608dceebf8b72d2759"
 "python/no-debugger" = "164e5665b19459d1d4fd670ef634ee12ed0ee35d20700ca3c3fafed08f281b7b"
@@ -320,15 +381,15 @@ rule_set = "b1f24c1152079923025e9048d435e0ecbe46ac143414af3ed3a2f26b6398353e"
 "python/no-explicit-any" = "e3510c58cd582e5c40bd7eb02d4606708cc1f92e17bb3ac555f264c4e2e5e46b"
 "python/no-float-amount" = "bf0358fce38317f3bd6e728b8d6fb8949a27fea349371c12bf651fdf8e9ed0f1"
 "python/no-float-money" = "3277e7e53bffd29822f7922ac77370beb835c2f5f2d407012636b6180373e4dd"
-"python/no-forgotten-call" = "dc244142f38dbc163fec9b03b13687f1291d072400e5f9a944a53c6138421f2c"
+"python/no-forgotten-call" = "0526d5c440fd7f99d1dd9a4c05c6da4d02c618639f69f36091ebd4199b6e08f1"
 "python/no-get-event-loop" = "72c8a9a8df88f46797dce49e8c8aa208a87b4031c8f2ab87c47a4f77be8eeb99"
 "python/no-global-statement" = "19d5b2acc7c201af57b1c29fdd6c7b9cb515caa6db46d5ec747a02c649d83f2a"
 "python/no-hardcoded-password" = "d209f33885ad20af5c9fcf483c4537703dff0b26551c922e531bdef8e202c36e"
-"python/no-jump-in-finally" = "7a0cfb2d8894b112ab04f6b4bf01e7888e97640bb80c5462b12c03f61e120746"
+"python/no-jump-in-finally" = "da3a98acb395473f29ae9059bdf6d2ca3671348202f3182c4da6e33b8cb6661a"
 "python/no-localhost-in-src" = "5152181d7161ae2841a80921250007c93e61d5e5cc77374c2ceeb2da6f0759c6"
 "python/no-mutable-defaults" = "9b431e94f8974c5ab1b937f224674196aa31520649925e40579908702af678a5"
 "python/no-nest-asyncio" = "42bd48664c16e28b8b2761b7b9e872b71bcf1f756c2474ca4a7f06342892d12f"
-"python/no-new-suppressions" = "1dcdd508c0db4dafb6bb73a23bfc644e15606923ba717965756ee646a7c7a8bb"
+"python/no-new-suppressions" = "97eeab56bd2ed10e495ef8da25bd5dc9bd7483c1df382f07573877f4a018f93c"
 "python/no-parent-relative-imports" = "ad34d2eb6ee3ec58b85bc7ef3c92d5c0d741c2e723fd09e42a7803cc2179136f"
 "python/no-passlib" = "c0485f2eb0ab87bcd139cd46d4b69dc3476d31c065cd94089fbb5e459822153d"
 "python/no-pickle" = "9c351dae94ee08822dae165aa3162647da126477b5c75b8cf49f8dcaef858b6b"
@@ -350,9 +411,9 @@ rule_set = "b1f24c1152079923025e9048d435e0ecbe46ac143414af3ed3a2f26b6398353e"
 "python/no-ssl-verify-off" = "6c5003d2ba0db73b551ff147fe024749d9c8908811840c84a867521e90af04db"
 "python/no-stale-ignore" = "025c59ddb4f717e8f1cdb657b3c4dc20d9956546d59bd263f40bf7ab3f55a6aa"
 "python/no-stub" = "b2b4943b8db051e5e64d410b2a3a6538c71c931c7bc8e474dfa2883dc6993a50"
-"python/no-swallowed-cancel" = "86e42ec8b2f39f0b68b032cea2591268f0adf076b78571691c8ee012bed5cc67"
+"python/no-swallowed-cancel" = "9dab89d9140f3a00894541bca18c3fcc9569de2ef6702cfcad9e150f207b46e3"
 "python/no-tls-bypass" = "50f40612ba7d0bccc6df25dc918b467429f7fb120f9d8a9d74389dcb9eddcab4"
-"python/no-unawaited-coroutine" = "f8c54678f05d37ca91b302b9513ba4290521c927748f95d2684edf4a62511012"
+"python/no-unawaited-coroutine" = "89b73fff82c1dc8e7ce250beb1cf354dbc6d519c1eef1a7bde70380bb9e58cb3"
 "python/no-unknown" = "338e97ad56332dc9b8a0f04db8b6bac86eacbe5be0a639ad11d6d0633f6bd820"
 "python/no-unsafe-markup" = "36cc21c3e5ad54bb0b7c5a1e5b6ed3cd3be645008967dcecdaa0d99b49c4e6f3"
 "python/no-unsafe-yaml" = "3a1aa90fcb8512a33df1c4afff6717b4cb4e95f77c634409f7f7b6221eabad92"
@@ -360,11 +421,11 @@ rule_set = "b1f24c1152079923025e9048d435e0ecbe46ac143414af3ed3a2f26b6398353e"
 "python/no-unused-args" = "f9581d5227911b978ccddedb552372edf436218e640e07a0ab57d03c947dc9c5"
 "python/no-unused-noqa" = "451c4baa594552fae0c808e39002665ddfe1a86dd3d9ba95ebc22def6d80edd6"
 "python/no-useless-cast" = "69e12c7922cfc0c6a2d6c9d2baa84e04b5746e11393627a6bc1b6076fe300421"
-"python/no-useless-lock" = "443e98c84edc59f69d9d85f01b983d2cdeb58dd67a0b9b743f92666963f3c4b6"
+"python/no-useless-lock" = "2ab9663e8cadb792c5086b8c050d3bd179c719c3e45a6e3a6201285723cf4574"
 "python/no-useless-try" = "2b26c37730777ecc9d8b657bafba15e5037ead286a08f3b1dc120dcc27eb00d3"
 "python/no-weak-hash" = "c089bf6b94415d3a015f154c82037e28b4755268e6f219fb77dd7dc832fc1c03"
 "python/open-with-context" = "7fb9bfbcdd625d4c9c75878c8d5b3c7c889ed8991b49602cc5f28bebe1b22056"
-"python/override-decorator" = "92dea8b42d6c25df4875b5bf77d28a495f5bd878dc0053d502962c63389d2089"
+"python/override-decorator" = "48f8acb78b9e067f670d254d2cee447610c3b98833da5b8c8f53448c1070d370"
 "python/path-traversal" = "ada9539d922c1145186804b6e0e0dd125d040f6a51064ebf3e8d78520db65c9a"
 "python/pip-install" = "6dfb0e55c832aeb7c0e68eae5e523b387487fa74158000c8d9b3961bb9d923ff"
 "python/project-table" = "748116d0ee0fe5cfd75c37b51cee66548cf4319910c8f77d5b05bb4107a72327"
@@ -384,9 +445,9 @@ rule_set = "b1f24c1152079923025e9048d435e0ecbe46ac143414af3ed3a2f26b6398353e"
 "python/valid-pyproject" = "40ad449b8df05d6eb542febf92bfe5178801884677bd23dfde50a8e83ee27241"
 "python/weak-crypto" = "a3c4aafd0fb3a2d2774de0249306bb24ecda5e7fb54dad93e587c112318e1e48"
 "python/with-suffix-dot" = "f35796f1f4dbb25a47fcbefd36295b3de2d3f499f39683dc9e4940ff937ca6f2"
-"secrets/env-not-committed" = "5a158aceaec3564059c9c6e628c7b91cdca4c0a2cba89a7db9b00c3abef73e7f"
+"secrets/env-not-committed" = "171152b08af69e0bcb37211c8d147d11d2e35ec92efe020396b564074f840ab9"
 "secrets/gitleaks" = "358047208d1390db28da6473c1f938568256348d26ed1c6bb6305b5529405e93"
-"secrets/no-credential-files" = "f292854e7d75ea521f405e9196b17b12c1c0ba4c3240e93d35687dad5f6a3be0"
+"secrets/no-credential-files" = "a08b60db3683bfbd7a02144d494b6789b5b1063363e24aceab69656f62f01432"
 "supply-chain/audit-ignore-ratchet" = "82a2babb74414d41b371004b17f3bdf779527c67debfe682963c7c1442cea2c6"
 "supply-chain/insecure-download" = "e1f9edbbfa16c6ab1204560b746fb3406d8e53a13ec114b326242bc948953d3c"
 "supply-chain/new-npm-dep-exists" = "d44a18116bc6869898fa803c66e709bacc66ac7a0a296a30d86069989826aebb"
@@ -399,17 +460,27 @@ rule_set = "b1f24c1152079923025e9048d435e0ecbe46ac143414af3ed3a2f26b6398353e"
 
 [capabilities]
 "code/change-impact" = "a2c4e29365abd59f6699c75c9952864dd1e029e95c5dc2adbec3a497efeeac98"
+"code/codemod-sweep" = "dd0cc7ef5a74a189cc6e187ff34091220b9129d4797628cd0f72374901b69f8d"
 "code/duplicate-intent" = "ac9437ff8bd908a51daca49a6d1933d33af5a8540b28e174afe381f4b450a83a"
-"code/flaky-test" = "15fbf5c30e0d460dd91da6d56c541fc94e6abfc4ee21bc77daec980d5f663679"
+"code/flaky-test" = "9f8bfef9c5292a29664128b571acfbedc7aa7834f6b1aca6f2b601c4a0c226a6"
 "code/http-check" = "fc32a2fc3c15613d95df36eb0dec31e15ea23cd3691ff2c7f942954307010954"
+"code/infeasible-adjust" = "e4bb1510d4657edbadf93af98530496390c37c09d5b30c324a48defe2f5bdf38"
+"code/match-by-identity" = "eb499b43f6bb128fc4dbaa2fa6c9f15ba15dee92c49a2466cebd564a6e4979d3"
+"code/noise-aware-compare" = "90b0755a8729c7bc349d9c9fc8b74ff5dd9a646ec1f5fd333f98ce5bcd697879"
 "code/pr-review-comments" = "066aaf50e0ca5e2c3b99652e649eeacbea57bd33f4215a20a9b21812dfe3cb71"
 "code/prototype" = "46b372edf1fba8abe715d7a8afd088c2db3db5b4113f82a16545c2be3ca76548"
-"code/reproduce-first" = "b5fac336430938b827f020a65fe40286acbfa81356c408024ca1a87bedb16094"
+"code/race-evidence" = "fda435b16eb33f58b01d796feb497ae5eba6711b7e7ddd091176337879e8b57e"
+"code/reproduce-first" = "cb0556d0f017b328b32d5334b2de9d0667860d8232bb844807463cc7374d061b"
+"code/requirements-from-data" = "434e69f435f54397ba7055f0018db198085870dacff3bcfb2b907bed9e329de4"
+"code/spec-over-tests" = "cbb31d0de41f33ec96bebda582cd85babbe5be6a82e1dd28fc5f01b46d3b046d"
 "code/test-first" = "a294c49f4fcceef50c45f3368eb680ca961612f84a3d09cf848b8c0ab4335cb7"
 "code/test-strength" = "aa48297826b5e4095bfd96b92a6d04fc31174d62caea4325964903b7078a55f9"
-"code/variant-analysis" = "909b53a21c743ff21681d5f7bf69977673d5416fae785f86c53e099606daab56"
+"code/upgrade-repair" = "24ac4e2c5d230af4ec0285fd45ae823790adbc92c21bb9bf032e11996ef4300c"
+"code/variant-analysis" = "9c2d4d17d6992c1f7295ef57843f58b556ad737b42c026c616bfc0f5963da83e"
+"code/version-matched-api" = "14b890885e9f2755ae77c3eda0bcc3149cbfae961eccfc6d45ac3f1cf2a31bf7"
+"code/vuln-fix-beyond-poc" = "e6a0924f6d46e0f3a63d349e242165e0aee849bfce086a6ca9df4faf1ad100f0"
 "github-actions/ci-failure-logs" = "81119e0d1d892e0442804b292506453406570f452b2a61c98b60db461a343737"
-"python/profile" = "686657142166f0b2459de3b3b34f16e66552a152fb87bc4d6c60dbe0372d0542"
+"python/profile" = "467118a43803e44967fbf8b6b867c23a480c4d9b03add31c496f7b82d5431154"
 
 [files]
 ".claude/rules/forge-code.md" = "b1ddea99271ac2b8f0419f0d0c89232573c9ee29093ae41f8d33abbb06104c9f"
@@ -558,6 +629,36 @@ json = """{"matcher":"quality-reviewer","hooks":[{"type":"command","command":"sh
 file = ".claude/settings.json"
 path = "hooks.SubagentStop"
 json = """{"matcher":"quality-reviewer","hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook agents'","timeout":30}]}"""
+
+[[settings]]
+file = ".claude/settings.json"
+path = "hooks.TaskCreated"
+json = """{"hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook moment'","timeout":10}]}"""
+
+[[settings]]
+file = ".claude/settings.json"
+path = "hooks.PostToolUse"
+json = """{"matcher":"TaskUpdate","hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook moment'","timeout":10}]}"""
+
+[[settings]]
+file = ".claude/settings.json"
+path = "hooks.PostToolUse"
+json = """{"matcher":"TodoWrite","hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook moment'","timeout":10}]}"""
+
+[[settings]]
+file = ".claude/settings.json"
+path = "hooks.PostToolUse"
+json = """{"matcher":"ExitPlanMode","hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook moment'","timeout":10}]}"""
+
+[[settings]]
+file = ".claude/settings.json"
+path = "hooks.PreToolUse"
+json = """{"matcher":"Agent|Task","hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook moment'","timeout":10}]}"""
+
+[[settings]]
+file = ".claude/settings.json"
+path = "hooks.PostToolUseFailure"
+json = """{"matcher":"Bash","hooks":[{"type":"command","command":"sh -c 'command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge hook moment'","timeout":10}]}"""
 
 [[settings]]
 file = ".claude/settings.json"

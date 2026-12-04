@@ -110,10 +110,13 @@ After writing, `apply` prints, for the person only:
 - `forge: applied (<n> written, <m> deleted, <k> settings file(s) updated)` or `forge: up to date`;
 - `forge: installed <tool> <version>, …` for tools it provisioned now, and `forge: note: <text>` for provisioning notes (§17);
 - each unsatisfied audit (§11);
-- the commit-time check's state: `forge: pre-commit: …` (§7.6);
+- the commit-time check's state (§7.6): `forge: pre-commit: <file> runs "claude-forge check --changed", so commits are checked`, or why not and how to install it;
 - `forge: missing tools (checks using them are skipped): <names>`;
 - `forge: tool versions (what they cannot do is not enforced):` and one line per tool (§16);
-- `forge: note: <text>` for each note left by the launcher, the hooks or the tool probe.
+- `forge: note: <text>` for each note left by the launcher, the hooks or the tool probe;
+- at project level, `forge: to commit: git add -- <files>`: what this apply wrote or deleted that belongs in a commit (the rules files, the committed settings, `.mcp.json` and `.serena/`, the lock) and the project's files the accepted offers changed (their writes, and the manifests and locks their commands changed), less what git ignores and git's own hooks; a deleted file only when git tracks it. Test: `crates/forge-cli/tests/spec_cli.rs::apply_offers_testcontainers`.
+
+An accepted offer can make packs active (Testcontainers' dependency activates the `testcontainers` pack): apply then plans again and writes what they add, provisions their tools and asks their own offers, in the same run, so one apply leaves the repository up to date (at most three rounds). Test: `crates/forge-cli/tests/spec_cli.rs::apply_offers_testcontainers`.
 
 ### 3.6 What `status` reports
 

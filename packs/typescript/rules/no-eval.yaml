@@ -6,6 +6,10 @@ enforce:
     tool: biome
     expects: lint/security/noGlobalEval
     snippet: '"linter": {"rules": {"security": {"noGlobalEval": "error"}}}'
+  - target: tool
+    tool: oxlint
+    expects: "eslint(no-eval)"
+    snippet: '"rules": {"no-eval": "error"}'
   - target: ast-grep
     mode: forbid
     rule: {any: [{pattern: "eval($$$)"}, {pattern: "globalThis.eval($$$)"}, {pattern: "window.eval($$$)"}]}

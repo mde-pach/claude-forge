@@ -1,6 +1,6 @@
 id: python/no-swallowed-cancel
 description: "An except handler that catches asyncio.CancelledError (alone or in a tuple) re-raises it: swallowing it breaks cancellation, timeouts and task group shutdown."
-scope: {language: python}
+scope: {language: python, scratch: true}
 enforce:
   - target: ast-grep
     mode: forbid

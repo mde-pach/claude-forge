@@ -665,6 +665,7 @@ version = "0.6.0-dev"
 dependencies = [
  "fancy-regex",
  "forge-ecosystems",
+ "forge-engine",
  "forge-packs",
  "indexmap",
  "regex",

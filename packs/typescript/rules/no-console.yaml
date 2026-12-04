@@ -6,6 +6,10 @@ enforce:
     tool: biome
     expects: "lint/suspicious/noConsole"
     snippet: "\"linter\": {\"rules\": {\"suspicious\": {\"noConsole\": {\"level\": \"error\", \"options\": {\"allow\": [\"warn\", \"error\"]}}}}}"
+  - target: tool
+    tool: oxlint
+    expects: "eslint(no-console)"
+    snippet: '"rules": {"no-console": ["error", {"allow": ["warn", "error"]}]}'
 examples:
   match:
     - "export function checkout(total: number): void {\n  console.log(\"total\", total);\n}\n"

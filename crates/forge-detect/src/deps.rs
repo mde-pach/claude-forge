@@ -72,6 +72,16 @@ pub fn manifest_ecosystem(path: &str) -> Option<Ecosystem> {
 pub fn installed_version(dir: &std::path::Path, eco: &str, name: &str) -> Option<String> {
     let d = forge_packs::ecosystem::builtin();
     let (env, inst) = (d.environment(eco)?, d.installed(eco)?);
+    if inst.format == Format::Json {
+        // the package its manifest names, which an alias can install under another folder
+        let layout = forge_engine::types::PackageLayout {
+            dir: env.dir.clone(),
+            manifest: inst.manifest.clone(),
+            version: inst.version.clone(),
+            name: inst.name.clone(),
+        };
+        return forge_engine::types::package_in(dir, name, &layout).map(|p| p.version);
+    }
     let text = std::fs::read_to_string(dir.join(&env.dir).join(name).join(&inst.manifest)).ok()?;
     let doc = parse_format_as(inst.format, &text, true).ok()?;
     crate::roles::navigate(&doc, &inst.version)?

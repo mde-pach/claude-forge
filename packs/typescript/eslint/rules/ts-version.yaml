@@ -5,7 +5,7 @@ enforce:
   - target: check
     stage: lint
     run: |
-      bun --no-install -e '
+      forge_do node eval '
         const { createRequire } = require("module");
         const { dirname } = require("path");
         const from = (base, name) => { try { return createRequire(base).resolve(name); } catch { return undefined; } };

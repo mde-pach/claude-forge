@@ -8,7 +8,7 @@ enforce:
       _em=''
       for _f in ${FORGE_FILES:-$(git ls-files -- package.json '*/package.json')}; do
         [ -f "$_f" ] || continue
-        _em="$_em$(bun --no-install -e '
+        _em="$_em$(forge_do node eval '
           const f = process.argv[1], t = require("fs").readFileSync(f, "utf8");
           let pkg; try { pkg = JSON.parse(t); } catch { process.exit(0); }
           if (!pkg || pkg.private === true || "exports" in pkg) process.exit(0);

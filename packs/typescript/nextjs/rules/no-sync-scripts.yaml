@@ -6,6 +6,10 @@ enforce:
     tool: biome
     expects: "lint/performance/noSyncScripts"
     snippet: "\"linter\": {\"rules\": {\"performance\": {\"noSyncScripts\": \"error\"}}}"
+  - target: tool
+    tool: oxlint
+    expects: "next(no-sync-scripts)"
+    snippet: '"plugins": ["typescript", "unicorn", "oxc", "nextjs"], "rules": {"nextjs/no-sync-scripts": "error"}'
 examples:
   match:
     - "export default function Layout({ children }: { children: React.ReactNode }) {\n  return (\n    <html lang=\"en\">\n      <body>\n        <script src=\"https://cdn.example.com/analytics.js\" />\n        {children}\n      </body>\n    </html>\n  );\n}\n"

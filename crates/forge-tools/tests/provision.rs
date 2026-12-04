@@ -233,7 +233,7 @@ const FAKE_UV: &str = r#"#!/bin/sh
 log="$UV_TOOL_DIR/../uv.log"
 mkdir -p "$UV_TOOL_DIR" "$UV_TOOL_BIN_DIR"
 printf '%s\n' "$*" > "$log"
-printf 'cwd=%s\ncache=%s\npython=%s\n' "$(pwd -P)" "$UV_CACHE_DIR" "$UV_PYTHON_INSTALL_DIR" >> "$log"
+printf 'cwd=%s\ncache=%s\npython=%s\ndownloads=%s\npreference=%s\n' "$(pwd -P)" "$UV_CACHE_DIR" "$UV_PYTHON_INSTALL_DIR" "${UV_PYTHON_DOWNLOADS-unset}" "${UV_PYTHON_PREFERENCE-unset}" >> "$log"
 for last; do :; done
 pkg=${last%%==*}
 case $pkg in
@@ -329,6 +329,11 @@ fn uv_goes_on_path_and_installs_python_tools() {
         "cache={}",
         p.home().tools_dir().join(".uv-cache").display()
     )));
+    // Forge's own Python is downloaded whatever the person's uv settings say about theirs
+    assert!(
+        log.contains("downloads=automatic\npreference=unset\n"),
+        "{log}"
+    );
 
     let n = p.ensure("broken").unwrap_err();
     assert_eq!(n.kind, NoteKind::Environment);

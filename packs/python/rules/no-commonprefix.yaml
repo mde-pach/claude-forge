@@ -1,6 +1,6 @@
 id: python/no-commonprefix
 description: "Use os.path.commonpath, not os.path.commonprefix, for paths: commonprefix compares characters (/usr/lib and /usr/local give /usr/l)."
-scope: {language: python}
+scope: {language: python, scratch: true}
 enforce:
   - target: tool
     tool: ruff

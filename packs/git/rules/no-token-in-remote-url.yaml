@@ -1,6 +1,6 @@
 id: git/no-token-in-remote-url
 description: "A git remote URL carries no credentials (https://user:token@host, https://<token>@host, ?token=): git stores the URL in .git/config in clear text and prints it in its output. Authenticate through a credential helper (gh auth setup-git, git credential-manager) or SSH."
-scope: {language: any}
+scope: {language: any, paths: ["/**"]}
 enforce:
   - target: guard
     decision: deny

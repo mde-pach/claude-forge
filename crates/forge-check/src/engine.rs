@@ -235,6 +235,7 @@ pub fn config(
             continue;
         };
         let mut server = ServerConfig {
+            package_dirs: Vec::new(),
             section,
             command: Vec::new(),
             runtime: None,
@@ -286,15 +287,22 @@ pub fn config(
                     dir: env.dir.clone(),
                     manifest: inst.manifest.clone(),
                     version: inst.version.clone(),
+                    name: inst.name.clone(),
                 });
-            let installed = layout
-                .as_ref()
-                .is_some_and(|l| root.join(&l.dir).join(&p.name).join(&l.manifest).is_file());
+            // at the root, else in a workspace package (a project below the root)
+            let dirs =
+                forge_detect::facts::workspace_dirs(root, &forge_detect::list_repo_files(root));
+            let installed = layout.as_ref().is_some_and(|l| {
+                forge_engine::types::find_package(root, &p.name, l)
+                    .or_else(|| forge_engine::types::in_packages(root, &dirs, &p.name, l))
+                    .is_some()
+            });
             if !installed {
                 note(Note::new(NoteKind::MissingTool, p.missing.clone()));
                 continue;
             }
             server.package = layout;
+            server.package_dirs = dirs;
         }
         server.runtime = section.runtimes.iter().find_map(|r| tools.on_path(r));
         // the active rules' levels where the project does not configure the tool itself

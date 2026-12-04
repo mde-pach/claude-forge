@@ -10,6 +10,10 @@ enforce:
     tool: eslint
     expects: "@next/next/no-img-element"
     snippet: '"rules": {"@next/next/no-img-element": "error"}'
+  - target: tool
+    tool: oxlint
+    expects: "next(no-img-element)"
+    snippet: '"plugins": ["typescript", "unicorn", "oxc", "nextjs"], "rules": {"nextjs/no-img-element": "error"}'
 examples:
   match:
     - "export function Hero() {\n  return <img src=\"/hero.png\" alt=\"Red sneakers\" width={800} height={600} />;\n}\n"

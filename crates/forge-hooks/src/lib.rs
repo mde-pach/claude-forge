@@ -65,6 +65,7 @@ pub const EVENTS: &[&str] = &[
     "post-tool-use-failure",
     "post-tool-use-typecheck",
     "post-tool-batch",
+    "moment",
     "stop",
     "permission-request",
     "session-end",
@@ -89,6 +90,10 @@ pub struct Env {
     pub home_dir: Option<PathBuf>,
     /// `$CLAUDE_CONFIG_DIR`.
     pub claude_config_dir: Option<PathBuf>,
+    /// `$TMPDIR`: a Bash command's own when Claude Code's sandbox is off.
+    pub tmpdir: Option<PathBuf>,
+    /// `$CLAUDE_CODE_TMPDIR`: where Claude Code keeps its temporary files (else `/tmp`).
+    pub claude_code_tmpdir: Option<PathBuf>,
     /// `CLAUDE_PROJECT_DIR`.
     pub project_dir: Option<PathBuf>,
     /// `FORGE_EDIT_TYPECHECK`: `always`, `never`, else auto.
@@ -111,6 +116,8 @@ impl Env {
             term_program: var("TERM_PROGRAM"),
             home_dir: var("HOME").map(PathBuf::from),
             claude_config_dir: var("CLAUDE_CONFIG_DIR").map(PathBuf::from),
+            tmpdir: var("TMPDIR").map(PathBuf::from),
+            claude_code_tmpdir: var("CLAUDE_CODE_TMPDIR").map(PathBuf::from),
             project_dir: var("CLAUDE_PROJECT_DIR").map(PathBuf::from),
             edit_typecheck: var("FORGE_EDIT_TYPECHECK"),
             snapshot_cap: Duration::from_secs(
@@ -287,6 +294,7 @@ fn dispatch(rt: &Runtime, event: &str, input: &HookInput) -> Output {
         "post-tool-use" | "post-tool-use-failure" => events::post_tool_use(rt, input),
         "post-tool-use-typecheck" => events::typecheck(rt, input),
         "post-tool-batch" => events::post_tool_batch(rt, input),
+        "moment" => events::moment(rt, input),
         "stop" => events::stop(rt, input),
         "permission-request" => review::permission_request(rt, input, false),
         "user-permission-request" => review::permission_request(rt, input, true),

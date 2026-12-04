@@ -198,8 +198,9 @@ mod tests {
         assert_eq!(tools_of_commands(&a, &["forge_lock pnpm"]), ["pnpm"]);
         assert_eq!(
             tools_of_commands(&a, &["forge_do redocly lint $specs"]),
-            ["redocly", "bun"]
+            ["redocly"]
         );
+        assert_eq!(tools_of_commands(&a, &["forge_lock bun"]), ["bun"]);
         assert_eq!(
             tools_of_commands(&a, &["forge_import_linter"]),
             ["lint-imports"]

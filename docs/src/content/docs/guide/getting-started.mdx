@@ -31,10 +31,11 @@ Forge shows what it appends to `~/.claude/settings.json` and asks before writing
 ```sh
 cd my-app
 forge apply
-git add forge.lock .claude && git commit -m "Add Forge"
+# forge: to commit: git add -- .claude/rules/forge-python.md .claude/settings.json .mcp.json forge.lock pyproject.toml …
+git add -- <the files apply listed> && git commit -m "Add Forge"
 ```
 
-Forge detects your stack, writes `.claude/rules/forge-*.md` and the hook entries in `.claude/settings.json` (asking first), records it all in `forge.lock`, and audits your tool configs. Commit the result: everyone who clones the repository gets the same setup. A clone without Forge installed sees one message at session start saying the checks are off and how to install it; every other hook does nothing.
+Forge detects your stack, writes `.claude/rules/forge-*.md` and the hook entries in `.claude/settings.json` (asking first), the MCP servers' entries (`.mcp.json`, `.serena/`), records it all in `forge.lock`, and audits your tool configs. The setup it offers changes your own files too (pytest's plugins in `pyproject.toml` and the lock, a `.dockerignore`). Its last line, `forge: to commit: git add -- …`, lists every file it wrote or changed that belongs in a commit. Commit them: everyone who clones the repository gets the same setup. A clone without Forge installed sees one message at session start saying the checks are off and how to install it; every other hook does nothing.
 
 - **Questions.** `forge apply` asks before changing a shared settings file and before creating a pre-commit hook. `--yes` answers yes to both; without a terminal and without `--yes`, a settings change stops apply with a message. `--yes` never edits a hook manager's config (a file your team tracks); `--pre-commit` does.
 - **The pre-commit hook.** Without a hook manager Forge creates `.git/hooks/pre-commit`, which runs `claude-forge check --changed`. With one (pre-commit, lefthook, Husky, `core.hooksPath`), it adds a marked block to its config, which `forge remove` takes out. A repository's own existing hook is never touched: add `claude-forge check --changed` to it. `forge status` says whether commits are checked.

@@ -14,6 +14,8 @@ text: |
   3. Apply each file's hunks by hand, with the app's own names (`RnDiffApp` and `com.rndiffapp` in the diff are the app's name and package): `package.json` versions, `android/` Gradle files, `ios/Podfile` and the AppDelegate, Metro and Babel config.
   4. Install: the package manager's install, then `cd ios && bundle exec pod install` (or `pod install`).
   5. Read the release notes of each version in between for breaking API changes in the libraries used, then build both platforms (`npx react-native run-android`, `run-ios`, or the project's scripts) and run the tests.
+
+  After the codemod or tool finishes, search the repository again for every old API, import and option it targets. The upgrade is done when none remain except those you name in your answer with the reason.
 examples:
   selected:
     - "Upgrade React Native from 0.76 to 0.78."

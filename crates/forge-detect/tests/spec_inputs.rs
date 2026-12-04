@@ -402,13 +402,86 @@ fn workspaces_are_judged_package_by_package() {
         forge_detect::facts::workspace_dirs(dir.path(), &files_of(dir.path())),
         ["packages/core"]
     );
-    // without any declaration there are no workspace packages
+    // under a root that declares no workspace, a directory with its own manifest is a project
+    // of its own (installed dependencies and hidden directories are not)
     let dir = tempfile::tempdir().unwrap();
     write(
         dir.path(),
-        &[("package.json", "{}"), ("packages/core/package.json", "{}")],
+        &[
+            ("package.json", "{}"),
+            ("packages/core/package.json", "{}"),
+            ("packages/core/node_modules/x/package.json", "{}"),
+            (".devcontainer/package.json", "{}"),
+        ],
     );
-    assert!(forge_detect::facts::workspace_dirs(dir.path(), &files_of(dir.path())).is_empty());
+    assert_eq!(
+        forge_detect::facts::workspace_dirs(dir.path(), &files_of(dir.path())),
+        ["packages/core"]
+    );
+}
+
+/// Projects side by side below a root that declares nothing (Polar: `server/` a uv project,
+/// `clients/` a pnpm workspace): each is a project of its own, its own declaration names its
+/// packages, and a package's facts read its project's root, not the repository's.
+#[test]
+fn projects_below_the_root_are_found() {
+    let dir = tempfile::tempdir().unwrap();
+    write(
+        dir.path(),
+        &[
+            ("README.md", "polar\n"),
+            (
+                "server/pyproject.toml",
+                "[project]\nname = \"server\"\ndependencies = [\"fastapi\"]\n",
+            ),
+            ("server/uv.lock", "version = 1\n"),
+            (
+                "clients/package.json",
+                "{\"name\": \"clients\", \"private\": true, \"packageManager\": \"pnpm@10.12.0\"}",
+            ),
+            (
+                "clients/pnpm-workspace.yaml",
+                "packages:\n  - 'apps/*'\n  - 'packages/*'\n",
+            ),
+            ("clients/pnpm-lock.yaml", "lockfileVersion: '9.0'\n"),
+            (
+                "clients/apps/web/package.json",
+                "{\"name\": \"web\", \"dependencies\": {\"next\": \"16.0.1\"}}",
+            ),
+            ("clients/packages/ui/package.json", "{\"name\": \"ui\"}"),
+            // under a root that declares a workspace and does not name it: not a package
+            ("clients/examples/demo/package.json", "{\"name\": \"demo\"}"),
+        ],
+    );
+    let files = files_of(dir.path());
+    let data = forge_packs::ecosystem::builtin();
+    let places = forge_detect::facts::workspace_places(data, dir.path(), &files);
+    let got: Vec<(&str, &str)> = places
+        .iter()
+        .map(|p| (p.dir.as_str(), p.root.as_str()))
+        .collect();
+    assert_eq!(
+        got,
+        [
+            ("clients", "clients"),
+            ("clients/apps/web", "clients"),
+            ("clients/packages/ui", "clients"),
+            ("server", "server"),
+        ]
+    );
+    let facts = forge_detect::facts::read_project_facts(dir.path(), &files).unwrap();
+    let fact = |d: &str, f: &str| {
+        facts
+            .workspaces
+            .iter()
+            .find(|w| w.dir == d)
+            .and_then(|w| w.facts.get(f).cloned())
+            .unwrap_or_default()
+    };
+    // the web app's package manager is its workspace's (the pnpm files are in clients/)
+    assert_eq!(fact("clients/apps/web", "js.pm"), "pnpm");
+    assert_eq!(fact("clients", "js.pm"), "pnpm");
+    assert_eq!(fact("server", "python.pm"), "uv");
 }
 
 /// `python.pm` and `js.pm` for each packaging case, read from the repository's files.

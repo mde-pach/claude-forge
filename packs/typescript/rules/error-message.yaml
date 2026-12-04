@@ -6,6 +6,10 @@ enforce:
     tool: biome
     expects: lint/suspicious/useErrorMessage
     snippet: '"linter": {"rules": {"suspicious": {"useErrorMessage": "error"}}}'
+  - target: tool
+    tool: oxlint
+    expects: "unicorn(error-message)"
+    snippet: '"rules": {"unicorn/error-message": "error"}'
 examples:
   match:
     - "export function parse(text: string): number {\n  const n = Number(text);\n  if (Number.isNaN(n)) {\n    throw new Error();\n  }\n  return n;\n}\n"

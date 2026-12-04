@@ -10,6 +10,7 @@ publish = false
 [dependencies]
 forge-packs.workspace = true
 forge-ecosystems.workspace = true
+forge-engine.workspace = true
 fancy-regex.workspace = true
 indexmap.workspace = true
 regex.workspace = true

@@ -1,6 +1,6 @@
 id: python/no-bidi-chars
 description: No bidirectional-control or zero-width-space characters in source (they make code read differently from how it runs).
-scope: {language: python}
+scope: {language: python, scratch: true}
 enforce:
   - target: tool
     tool: ruff

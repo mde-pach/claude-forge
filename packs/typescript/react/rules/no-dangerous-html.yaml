@@ -6,6 +6,10 @@ enforce:
     tool: biome
     expects: lint/security/noDangerouslySetInnerHtml
     snippet: '"linter": {"rules": {"security": {"noDangerouslySetInnerHtml": "error"}}}'
+  - target: tool
+    tool: oxlint
+    expects: "react(no-danger)"
+    snippet: '"plugins": ["typescript", "unicorn", "oxc", "react"], "rules": {"react/no-danger": "error"}'
   - target: ast-grep
     mode: forbid
     rule: {kind: jsx_attribute, has: {kind: property_identifier, regex: "^dangerouslySetInnerHTML$"}}

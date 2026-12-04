@@ -6,6 +6,10 @@ enforce:
     tool: biome
     expects: lint/style/noProcessEnv
     snippet: '"linter": {"rules": {"style": {"noProcessEnv": "error"}}}, "overrides": [{"includes": ["**/env.ts", "**/env.mjs", "**/env.js", "**/*.config.*"], "linter": {"rules": {"style": {"noProcessEnv": "off"}}}}]'
+  - target: tool
+    tool: oxlint
+    expects: "node(no-process-env)"
+    snippet: '"plugins": ["typescript", "unicorn", "oxc", "node"], "rules": {"node/no-process-env": "error"}, "overrides": [{"files": ["**/env.ts", "**/env.mjs", "**/env.js", "**/*.config.*"], "rules": {"node/no-process-env": "off"}}]'
 examples:
   match: ["export const stripe = process.env.STRIPE_SECRET_KEY;\n"]
   no_match: ["import { env } from \"./env\";\n\nexport const stripe = env.STRIPE_SECRET_KEY;\n"]

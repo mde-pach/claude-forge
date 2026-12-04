@@ -377,6 +377,11 @@ pub struct Capability {
     /// Its tests: prompts the capability engine must select it for, and must not (§20.8).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub examples: Option<CapabilityExamples>,
+    /// Capabilities for the same job, more specific: when one of them is selected at the same
+    /// moment, or was given this session, this one is not given (§20.5).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(extend("uniqueItems" = true), inner(pattern(r"^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)+$")))]
+    pub yields_to: Vec<String>,
     // ---- added by the loader
     /// The capability file: below the built-in packs root, or relative to the repository.
     #[serde(default)]
@@ -518,6 +523,18 @@ pub struct Scope {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1), inner(length(min = 1)))]
     pub files: Option<Vec<String>>,
+    /// Where the rule applies at all, by path: globs a file's path must match for any of the
+    /// rule's targets to judge it (`["/**"]`). A glob starting with `/` is anchored at the
+    /// repository's root and matches only the repository's own files, never one the agent wrote
+    /// outside it; another glob matches an outside file by its absolute path.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1), inner(length(min = 1)))]
+    pub paths: Option<Vec<String>>,
+    /// Whether the rule also judges the agent's scratch files (what it writes in the session's
+    /// temporary directories, §8.6): only a rule that catches code computing something other
+    /// than it says, an error hidden, or a secret written out. Off by default.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub scratch: bool,
 }
 
 /// A rule: its file as written plus what loading adds (file, hash, origin, pack).

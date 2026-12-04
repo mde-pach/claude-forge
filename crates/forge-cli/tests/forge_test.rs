@@ -242,7 +242,11 @@ examples:
 fn consent(home: &Path, key: &str) {
     let dir = home.join("state/user/capabilities");
     std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join("consent"), "1\n").unwrap();
+    std::fs::write(
+        dir.join("consent"),
+        format!("{}\n", forge_capabilities::setup::DISCLOSURE_VERSION),
+    )
+    .unwrap();
     std::fs::write(dir.join("key"), format!("{key}\n")).unwrap();
 }
 

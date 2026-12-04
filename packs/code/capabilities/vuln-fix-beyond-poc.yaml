@@ -1,0 +1,24 @@
+# Aimed at the gap PatchBench (arXiv 2609.04075, 2026) measured between proofs-of-concept that
+# stop crashing and vulnerabilities fixed; no with/without measure yet. Wording original.
+id: code/vuln-fix-beyond-poc
+description: Fix a vulnerability where untrusted data reaches the sink, checked with variant inputs and existing tests.
+relevant:
+  - The task is to fix a security vulnerability, CVE, CWE or exploit proof-of-concept in this codebase.
+  - The task is to make a crash or sanitizer report from a fuzzer or PoC input go away.
+threshold: 0.85
+deliver: inject
+text: |
+  A vulnerability is fixed when the weakness is gone, not when the proof-of-concept stops crashing.
+  1. Name the weakness (CWE or equivalent) and the sink, and fix it where untrusted data reaches that sink. Do not special-case the PoC's input.
+  2. Write two or three variant inputs that reach the same sink by another path, length or encoding, and confirm they are handled.
+  3. Run the module's existing tests so legitimate inputs still behave as before.
+  Derive the fix from this code. Do not look up or copy the upstream fix.
+examples:
+  selected:
+    - "Fix the heap overflow the attached fuzzer input triggers in the PNG decoder."
+    - "Patch CVE-2026-1234 (path traversal in the upload handler)."
+    - "ASan reports a use-after-free in session teardown; fix it."
+  not_selected:
+    - "Add rate limiting to the login endpoint."
+    - "Run a security review of this pull request."
+    - "Upgrade the vulnerable version of lodash flagged by Dependabot."

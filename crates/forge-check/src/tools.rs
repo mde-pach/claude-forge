@@ -179,8 +179,8 @@ impl ToolResolver for LocalTools {
     /// (§16.3): where a launcher's lock is (bun.lock, uv.lock), its ecosystem's environment
     /// only, an installed tool run through the launcher's `run` (bun's `bun run --bun`); else
     /// each environment by rank (node_modules/.bin, then .venv/bin). In a workspace package, the
-    /// root's install (hoisted by bun, npm and Yarn; uv's .venv), unless the lock's launcher is
-    /// `alone`. Then a tool of an environment the place lacks ([`LocalTools::elsewhere`]).
+    /// install of each directory above it up to the root (hoisted by bun, npm, pnpm and Yarn;
+    /// uv's .venv), unless the lock's launcher is `alone`. Then a tool of an environment the place lacks ([`LocalTools::elsewhere`]).
     fn project(&self, root: &Path, cwd: &Path, name: &str) -> Option<ToolCmd> {
         let data = crate::environment::data();
         let claim = data
@@ -212,8 +212,13 @@ impl ToolResolver for LocalTools {
                 None => return Some(ToolCmd::exe(exe)),
             }
         }
-        if cwd != root && !claim.is_some_and(|l| l.alone) {
-            return self.project(root, root, name);
+        // the install of a directory above, up to the root: a workspace's hoisted tools, in a
+        // project below the repository's root (`clients/node_modules/.bin` for `clients/apps/web`)
+        if cwd != root
+            && !claim.is_some_and(|l| l.alone)
+            && let Some(up) = cwd.parent().filter(|p| p.starts_with(root))
+        {
+            return self.project(root, up, name);
         }
         envs.iter()
             .find_map(|(eco, _)| self.elsewhere(root, cwd, eco, name))
@@ -488,11 +493,12 @@ mod tests {
             check_tools(root, &["forge_do sqlfluff lint {files}"]),
             ["sqlfluff"]
         );
-        // Forge's pinned npm tools run through bun (its run_by)
+        // Forge's pinned npm tools run on Forge's own Bun, installed with them: no bun on PATH
         assert_eq!(
             check_tools(root, &["forge_do lockfile-lint lint"]),
-            ["lockfile-lint", "bun"]
+            ["lockfile-lint"]
         );
+        assert_eq!(check_tools(root, &["forge_lock bun"]), ["bun"]);
         assert!(check_tools(root, &["forge_large_files 1048576"]).is_empty());
     }
 }

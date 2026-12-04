@@ -6,6 +6,10 @@ enforce:
     tool: biome
     expects: lint/style/noNonNullAssertion
     snippet: '"linter": {"rules": {"style": {"noNonNullAssertion": "error"}}}'
+  - target: tool
+    tool: oxlint
+    expects: "typescript(no-non-null-assertion)"
+    snippet: '"rules": {"typescript/no-non-null-assertion": "error"}'
   - target: ast-grep
     mode: forbid
     rule: {kind: non_null_expression}
