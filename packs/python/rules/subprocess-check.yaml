@@ -1,6 +1,6 @@
 id: python/subprocess-check
 description: subprocess.run() states check=True (fail on a non-zero exit) or check=False (the caller reads returncode).
-scope: {language: python, scratch: true}
+scope: {language: python}
 enforce:
   - target: tool
     tool: ruff

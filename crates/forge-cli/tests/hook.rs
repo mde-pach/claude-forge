@@ -654,7 +654,7 @@ fn a_script_outside_the_repository_is_checked_with_the_projects_tools() {
         std::fs::remove_dir_all(repo.join("alembic")).unwrap();
         std::fs::write(
             repo.join("ruff.toml"),
-            "[lint]\nselect = [\"E\", \"F\", \"ANN401\", \"B006\"]\n",
+            "[lint]\nselect = [\"E\", \"F\", \"ANN401\", \"B012\"]\n",
         )
         .unwrap();
     });
@@ -710,13 +710,13 @@ fn a_script_outside_the_repository_is_checked_with_the_projects_tools() {
     assert_eq!(std::fs::read_to_string(&big).unwrap(), body);
     // the same script in the session's temporary directory (the hooks' TMPDIR) is the agent's
     // scratch: only the rules with scope.scratch judge it, so `Any` is not a finding there, and
-    // a mutable default (python/no-mutable-defaults) is
+    // a `return` in `finally` (python/no-jump-in-finally: an exception swallowed) is
     let tmp = s.repo.parent().unwrap().join("tmpdir");
     std::fs::create_dir_all(&tmp).unwrap();
     let fit = tmp.join("fit.py");
     std::fs::write(
         &fit,
-        "from typing import Any\n\n\ndef ident(a: Any, seen: list = []) -> int:\n    return a\n",
+        "from typing import Any\n\n\ndef ident(a: Any) -> int:\n    try:\n        return a\n    finally:\n        return 0\n",
     )
     .unwrap();
     let env = [("TMPDIR", tmp.to_str().unwrap())];
@@ -727,7 +727,7 @@ fn a_script_outside_the_repository_is_checked_with_the_projects_tools() {
         .as_str()
         .unwrap();
     assert!(
-        text.contains(&format!("{}:4 B006", fit.display())),
+        text.contains(&format!("{}:8 B012", fit.display())),
         "{text}"
     );
     assert!(!text.contains("ANN401"), "{text}");

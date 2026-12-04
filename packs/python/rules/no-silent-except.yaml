@@ -1,6 +1,6 @@
 id: python/no-silent-except
 description: "No except that only passes or continues: handle the error, log it, or let it propagate."
-scope: {language: "python", scratch: true}
+scope: {language: "python"}
 enforce:
   - target: tool
     tool: ruff

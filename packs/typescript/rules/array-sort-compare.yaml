@@ -1,6 +1,6 @@
 id: typescript/array-sort-compare
 description: .sort() and .toSorted() always get a compare function (strings too, (a, b) => a.localeCompare(b)); the default compares as strings, so [10, 9].sort() is [10, 9].
-scope: {language: typescript, scratch: true}
+scope: {language: typescript}
 enforce:
   - target: tool
     tool: biome

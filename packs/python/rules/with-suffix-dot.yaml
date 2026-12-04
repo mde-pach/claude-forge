@@ -1,6 +1,6 @@
 id: python/with-suffix-dot
 description: Path.with_suffix() gets a suffix with its dot (".txt").
-scope: {language: python, scratch: true}
+scope: {language: python}
 enforce:
   - target: tool
     tool: ruff

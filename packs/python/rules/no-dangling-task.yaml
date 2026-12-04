@@ -1,6 +1,6 @@
 id: python/no-dangling-task
 description: "asyncio.create_task results are kept: an unreferenced task can be garbage-collected mid-flight."
-scope: {language: "python", scratch: true}
+scope: {language: "python"}
 enforce:
   - target: tool
     tool: ruff

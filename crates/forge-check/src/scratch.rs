@@ -69,7 +69,7 @@ pub fn select(root: &Path, rules: Vec<ActiveRule>) -> (Vec<ActiveRule>, Scratch)
 
 impl Scratch {
     /// Whether a finding of a scratch file is reported: one of a tool's run is when a scratch
-    /// rule expects its diagnostic (its message's first word: `B006 Do not use…`).
+    /// rule expects its diagnostic (its message's first word: `B012 return inside finally…`).
     pub fn keeps(&self, f: &Finding) -> bool {
         match self.runners.get(&f.rule) {
             None => true,

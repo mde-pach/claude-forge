@@ -1,6 +1,6 @@
 id: python/type-checking-imports
 description: "A name imported only under if TYPE_CHECKING: is not used at run time (it would raise NameError)."
-scope: {language: python, scratch: true}
+scope: {language: python}
 enforce:
   - target: tool
     tool: ruff
