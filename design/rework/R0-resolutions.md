@@ -194,3 +194,12 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
 103. `eslint-flat` is a listed dialect; owned-key values are written in the file's own types (TOML numbers/bools
      unquoted); `include.dot` is specified in 06.
 104. A project override of a pinned tool keeps the bundled pin unless it states its own.
+
+## From forge-extensions (R3)
+
+105. Code entries declare the data and roles they read in their pack (`data: [..]`, `roles: [..]` on the code entry);
+     migrate.py adds them (squawk-alembic, compose-services, testcontainers-advice).
+106. The SDK gives pack code: the unit's file listing (by role and glob), the pack's settings, and tool invocation
+     through forge-tools' operations (pack code never builds a tool's argv or parses its output by hand: it names an
+     operation and a reader).
+107. `test-blocks` is engine data (03.56) read by the engine function `test-edits`.

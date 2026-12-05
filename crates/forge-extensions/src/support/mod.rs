@@ -1,0 +1,252 @@
+//! What the extensions share: one call's view of its request ([`Call`], [`Setup`]), the crate's failures
+//! ([`ExtError`]) and how they become a response, running a declared tool ([`tools`]), lenient readers of the
+//! project's own files ([`formats`]) and small text helpers ([`text`]).
+//!
+//! An extension sees only its request: the files, change, roles, data and tools its code entry declared (spec
+//! 08.57). It reads the repository through [`FileView`]s of the unit and of the change's base copies, never outside
+//! them, and reaches processes only through [`Ports`].
+
+pub(crate) mod env_template;
+pub(crate) mod formats;
+pub(crate) mod pyast;
+pub(crate) mod text;
+pub(crate) mod tools;
+pub(crate) mod walk;
+
+use forge_core::world::proc::ProcError;
+use forge_sdk::Ports;
+use forge_sdk::SdkError;
+use forge_sdk::action::{
+    ActionRequest, ActionResponse, Attribution, Candidate, Change, Coverage, Location, Note, NoteKind, Severity,
+};
+use forge_sdk::files::FileView;
+use forge_sdk::setup::{SetupRequest, SetupResponse};
+use serde::de::DeserializeOwned;
+
+/// A regular expression literal compiled once: `regex!(r"^\s*#")` is a `&'static Regex`.
+macro_rules! regex {
+    ($src:expr) => {{
+        static RE: std::sync::LazyLock<regex::Regex> =
+            std::sync::LazyLock::new(|| regex::Regex::new($src).expect("a valid regex"));
+        &*RE
+    }};
+}
+pub(crate) use regex;
+
+/// Why an extension could not do its work. A check answers it as a skip or a `forge-failure` note (spec 08.60),
+/// a setup action as `Failed`; neither fails the run.
+#[derive(Debug, thiserror::Error)]
+pub(crate) enum ExtError {
+    /// The SDK refused (an undeclared role, data or tool; data of the wrong shape; a file it cannot read).
+    #[error(transparent)]
+    Sdk(#[from] SdkError),
+    /// A declared tool could not be started.
+    #[error(transparent)]
+    Proc(#[from] ProcError),
+    /// A declared tool ran and failed in a way that says nothing about the code.
+    #[error("{tool} could not run ({why})")]
+    ToolFailed {
+        /// The tool.
+        tool: String,
+        /// Its last line of output, or its exit.
+        why: String,
+    },
+    /// Pack data or a `with`/`value` the code cannot use (a pattern that does not compile).
+    #[error("{what}: {why}")]
+    Unusable {
+        /// What was read.
+        what: String,
+        /// Why it cannot be used.
+        why: String,
+    },
+    /// A temporary file of the call's own could not be written.
+    #[error("could not write {}: {source}", .path.display())]
+    Write {
+        /// The path.
+        path: std::path::PathBuf,
+        /// The error.
+        source: std::io::Error,
+    },
+}
+
+impl ExtError {
+    /// The response a check gives for it: a skip for a tool that is not here, else a `forge-failure` note.
+    fn into_response(self) -> ActionResponse {
+        match self {
+            ExtError::Sdk(SdkError::ToolUnavailable { tool, why }) => {
+                ActionResponse::skipped(format!("{tool} is unavailable: {why}"))
+            }
+            other => ActionResponse::ran(Vec::new(), Attribution::ByFile)
+                .with_note(Note { kind: NoteKind::ForgeFailure, text: other.to_string() }),
+        }
+    }
+}
+
+/// What a check's own code returns: its response, or why it could not do its work.
+pub(crate) type Answer = Result<ActionResponse, ExtError>;
+
+/// Runs a check's code on its request and answers its response; its failure becomes a skip or a note.
+pub(crate) fn respond(request: &ActionRequest, ports: &Ports<'_>, code: fn(&Call<'_>) -> Answer) -> ActionResponse {
+    code(&Call::new(request, ports)).unwrap_or_else(ExtError::into_response)
+}
+
+/// Runs a setup action's code on its request; its failure becomes `Failed` with the reason.
+pub(crate) fn propose(request: &SetupRequest, code: fn(&Setup<'_>) -> Result<SetupResponse, ExtError>) -> SetupResponse {
+    code(&Setup::new(request)).unwrap_or_else(|e| SetupResponse::Failed(e.to_string()))
+}
+
+/// One call of a check: its request, its ports, and views of the unit and of the base copies.
+pub(crate) struct Call<'a> {
+    /// The request.
+    pub(crate) req: &'a ActionRequest,
+    /// The ports.
+    pub(crate) ports: &'a Ports<'a>,
+    unit: FileView,
+    base: Option<FileView>,
+}
+
+impl<'a> Call<'a> {
+    fn new(req: &'a ActionRequest, ports: &'a Ports<'a>) -> Call<'a> {
+        let base = match &req.change {
+            Coverage::Change(c) => Some(FileView::new(&c.base_copies)),
+            Coverage::Whole => None,
+        };
+        Call { req, ports, unit: FileView::new(req.unit_dir()), base }
+    }
+
+    /// The unit's files.
+    pub(crate) fn unit(&self) -> &FileView {
+        &self.unit
+    }
+
+    /// The run's files for this action, unit-relative: the changed files in scope, or every one in the whole
+    /// project.
+    pub(crate) fn files(&self) -> &'a [String] {
+        &self.req.files
+    }
+
+    /// The change, `None` for the whole project.
+    pub(crate) fn change(&self) -> Option<&'a Change> {
+        match &self.req.change {
+            Coverage::Change(c) => Some(c),
+            Coverage::Whole => None,
+        }
+    }
+
+    /// Whether `rel` is one of the change's paths (deleted ones included).
+    pub(crate) fn is_changed(&self, rel: &str) -> bool {
+        self.change().is_some_and(|c| c.changed.iter().any(|p| p == rel))
+    }
+
+    /// The text of `rel` now; `None` when there is no such file.
+    pub(crate) fn read(&self, rel: &str) -> Result<Option<String>, ExtError> {
+        Ok(self.unit.read_text(rel)?)
+    }
+
+    /// The text of `rel` at the base: its base copy when the change touched it, the file itself when not; `None`
+    /// when the base has no such file (or there is no base).
+    pub(crate) fn before(&self, rel: &str) -> Result<Option<String>, ExtError> {
+        match (&self.base, self.is_changed(rel)) {
+            (Some(base), true) => Ok(base.read_text(rel)?),
+            (Some(_), false) => self.read(rel),
+            (None, _) => Ok(None),
+        }
+    }
+
+    /// The base copies' view, `None` for the whole project.
+    pub(crate) fn base(&self) -> Option<&FileView> {
+        self.base.as_ref()
+    }
+
+    /// The files of the declared role `name`, unit-relative.
+    pub(crate) fn role(&self, name: &str) -> Result<&'a [String], ExtError> {
+        Ok(self.req.role(name)?)
+    }
+
+    /// Whether `rel` is a file of the declared role `name`.
+    pub(crate) fn in_role(&self, name: &str, rel: &str) -> Result<bool, ExtError> {
+        Ok(self.role(name)?.iter().any(|f| f == rel))
+    }
+
+    /// The declared data `name`, read as `T`.
+    pub(crate) fn data<T: DeserializeOwned>(&self, name: &str) -> Result<T, ExtError> {
+        Ok(self.req.data.get(name)?)
+    }
+
+    /// The action's `with`, read as `T`.
+    pub(crate) fn with<T: DeserializeOwned>(&self) -> Result<T, ExtError> {
+        Ok(self.req.with()?)
+    }
+
+    /// The rule's severity: what a candidate weighs unless the extension says otherwise.
+    pub(crate) fn severity(&self) -> Severity {
+        self.req.rule.severity
+    }
+
+    /// A candidate of the rule's severity at a line of `file` (line 0: the file as a whole).
+    pub(crate) fn at_line(&self, file: &str, line: u32, message: impl Into<String>) -> Candidate {
+        let location = match line {
+            0 => Location::File { file: file.to_owned() },
+            line => Location::Line { file: file.to_owned(), line },
+        };
+        candidate(location, message, self.severity())
+    }
+
+    /// A candidate of the rule's severity about `file` as a whole.
+    pub(crate) fn at_file(&self, file: &str, message: impl Into<String>) -> Candidate {
+        candidate(Location::File { file: file.to_owned() }, message, self.severity())
+    }
+}
+
+/// A candidate at `location`.
+pub(crate) fn candidate(location: Location, message: impl Into<String>, severity: Severity) -> Candidate {
+    Candidate { location, message: message.into(), code: None, severity }
+}
+
+/// A note of `kind`.
+pub(crate) fn note(kind: NoteKind, text: impl Into<String>) -> Note {
+    Note { kind, text: text.into() }
+}
+
+/// One call of a setup action: its request and a view of the unit. Setup actions propose; they run nothing.
+pub(crate) struct Setup<'a> {
+    /// The request.
+    pub(crate) req: &'a SetupRequest,
+    unit: FileView,
+}
+
+impl<'a> Setup<'a> {
+    fn new(req: &'a SetupRequest) -> Setup<'a> {
+        Setup { req, unit: FileView::new(req.unit_dir()) }
+    }
+
+    /// The unit's files.
+    pub(crate) fn unit(&self) -> &FileView {
+        &self.unit
+    }
+
+    /// The text of `rel`; `None` when there is no such file.
+    pub(crate) fn read(&self, rel: &str) -> Result<Option<String>, ExtError> {
+        Ok(self.unit.read_text(rel)?)
+    }
+
+    /// The action's value, read as `T`.
+    pub(crate) fn value<T: DeserializeOwned>(&self) -> Result<T, ExtError> {
+        Ok(self.req.value()?)
+    }
+
+    /// The declared data `name`, read as `T`.
+    pub(crate) fn data<T: DeserializeOwned>(&self, name: &str) -> Result<T, ExtError> {
+        Ok(self.req.data.get(name)?)
+    }
+
+    /// The unit's dependencies of `ecosystem`: name (normalised) → version as written; none when it has none.
+    pub(crate) fn dependencies(&self, ecosystem: &str) -> impl Iterator<Item = (&'a str, &'a str)> {
+        self.req.dependencies.get(ecosystem).into_iter().flatten().map(|(n, v)| (n.as_str(), v.as_str()))
+    }
+
+    /// Whether the unit declares the dependency `name` in `ecosystem`.
+    pub(crate) fn depends_on(&self, ecosystem: &str, name: &str) -> bool {
+        self.req.dependencies.get(ecosystem).is_some_and(|d| d.contains_key(name))
+    }
+}

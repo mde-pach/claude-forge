@@ -1,0 +1,34 @@
+[package]
+name = "forge-extensions"
+description = "Layer 3 of Forge, pack code: the bundled packs' extensions (every `check` and `setup-action` their `code:` lists bind), one module per extension, written against forge-sdk."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+forge-core.workspace = true
+forge-sdk.workspace = true
+ast-grep-core.workspace = true
+ast-grep-language = { workspace = true, features = ["tree-sitter-python", "tree-sitter-typescript"] }
+regex.workspace = true
+saphyr.workspace = true
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+toml.workspace = true
+toml_edit.workspace = true
+
+[dev-dependencies]
+forge-ecosystems.workspace = true
+forge-packs.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
