@@ -69,6 +69,7 @@
   "role markers": 10,
   "role patterns naming a role -> part_of / negated patterns (03.44)": 2,
   "roles": 64,
+  "round-2 pack fixes (ty relative imports, ruff on PATH)": 2,
   "rule when -> Condition": 65,
   "rules": 729,
   "rules calling a renamed format operation (R118)": 4,
@@ -82,6 +83,7 @@
   "run: function action": 10,
   "run: shell kept (mechanical fixes)": 35,
   "run: tool action": 46,
+  "scope of ! entries alone given ** first (04.7)": 30,
   "scope.paths -> scope.files": 7,
   "serve.mcp runtime (R176)": 1,
   "serve.types.code (R66)": 2,
@@ -98,7 +100,9 @@
   "test cases dropped (no turn-end run passes them)": 4,
   "test fixtures: forge.yaml updated": 8,
   "test-blocks.yaml -> data/test-blocks.yaml": 2,
+  "tests.deps added (rule and pack conditions, project tools; R190)": 270,
   "tests.deps from when.dep": 35,
+  "tests.deps versions no release has, replaced": 3,
   "text case -> fixture at a path in scope (R157)": 2687,
   "text case -> fixture at its format's file": 3,
   "tool enforcement codes dropped (R98)": 1,
@@ -672,6 +676,26 @@
    {
     "file": "packs/code/roles/vendored.yaml",
     "what": "part_of non-sources (was non-sources's @vendored, 03.44)"
+   },
+   {
+    "file": "packs/python/airflow/rules/airflow3.yaml",
+    "what": "tests.deps: no version for apache-airflow None"
+   },
+   {
+    "file": "packs/python/prefect/rules/no-removed-v2-api.yaml",
+    "what": "tests.deps: no version for prefect None"
+   },
+   {
+    "file": "packs/python/torch/rules/no-unsafe-load-env.yaml",
+    "what": "tests.deps: no version for torch None"
+   },
+   {
+    "file": "packs/python/torch/rules/no-unsafe-load.yaml",
+    "what": "tests.deps: no version for torch None"
+   },
+   {
+    "file": "packs/python/torch/rules/save-state-dict.yaml",
+    "what": "tests.deps: no version for torch None"
    }
   ],
   "model": [

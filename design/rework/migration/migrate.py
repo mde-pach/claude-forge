@@ -2689,9 +2689,11 @@ def migrate() -> None:
     apply_role_composition()
     apply_pin_resolutions()
     apply_write_deps()
+    apply_round2_pack_fixes()
     overlay()
     apply_added_tests()
     apply_text_case_paths()
+    apply_case_deps()
     write_log()
 
 
@@ -2766,7 +2768,8 @@ ADDED_TESTS = {
     },
     "python/ruff": {
         "match": [fixture({"src/calc.py": "def run(text):\n    return eval(text)\n"})],
-        "no_match": [fixture({"src/calc.py": "def run(a, b):\n    return a + b\n"})],
+        # annotated: the rule's ANN codes report an unannotated function (s06_111_a)
+        "no_match": [fixture({"src/calc.py": "def run(a: int, b: int) -> int:\n    return a + b\n"})],
     },
     "python/sqlalchemy/alembic/migration-lint": {
         "match": [fixture({"migrations/versions/a1.py": revision("a1", None, "op.add_column(\"users\", sa.Column(\"age\", sa.Integer(), nullable=False))")}, ALEMBIC)],
@@ -3219,6 +3222,210 @@ def apply_pin_resolutions() -> None:
     )
     dump(d, p)
     COUNT["tools given a pinned source (R191)"] += 1
+
+
+# A `>=` range's lower bound that no release has: the release the case declares instead.
+DEP_VERSION_FIXES = {
+    ("npm", "typescript", "6.0.0"): "6.0.2",
+    ("npm", "drizzle-orm", "1.0.0-beta.0"): "1.0.0-beta.22",
+}
+
+# A package a condition names without a lower bound (`*`, or no version): the release a case declares (each
+# registry's latest on 2026-12-05). torch, apache-airflow and prefect are left out: too large to install per case.
+DEP_VERSIONS = {
+    ('npm', '@anthropic-ai/sdk'): '1.17.0',
+    ('npm', '@apollo/server'): '5.5.4',
+    ('npm', '@aws-sdk/client-s3'): '3.1185.0',
+    ('npm', '@graphql-codegen/cli'): '8.0.0',
+    ('npm', '@mikro-orm/core'): '7.2.13',
+    ('npm', '@modelcontextprotocol/sdk'): '1.32.2',
+    ('npm', '@nestjs/core'): '12.6.3',
+    ('npm', '@opentelemetry/api'): '1.10.0',
+    ('npm', '@playwright/test'): '1.65.2',
+    ('npm', '@pulumi/pulumi'): '3.279.0',
+    ('npm', '@sveltejs/kit'): '3.5.0',
+    ('npm', '@t3-oss/env-core'): '0.13.11',
+    ('npm', '@temporalio/workflow'): '1.27.0',
+    ('npm', '@testing-library/react'): '16.3.3',
+    ('npm', '@trpc/server'): '11.36.5',
+    ('npm', '@types/aws-lambda'): '8.10.164',
+    ('npm', '@types/node'): '26.6.11',
+    ('npm', '@upstash/ratelimit'): '2.2.4',
+    ('npm', 'ai'): '7.1.1',
+    ('npm', 'astro'): '7.4.14',
+    ('npm', 'bcrypt'): '6.0.0',
+    ('npm', 'better-auth'): '1.7.29',
+    ('npm', 'bullmq'): '6.7.12',
+    ('npm', 'effect'): '4.2.0',
+    ('npm', 'elysia'): '1.4.32',
+    ('npm', 'express'): '5.3.0',
+    ('npm', 'graphql-yoga'): '6.1.1',
+    ('npm', 'hono'): '4.13.23',
+    ('npm', 'ioredis'): '6.1.1',
+    ('npm', 'jest'): '30.5.2',
+    ('npm', 'jsonwebtoken'): '9.0.3',
+    ('npm', 'kysely'): '0.29.9',
+    ('npm', 'langchain'): '1.6.10',
+    ('npm', 'mongoose'): '9.13.2',
+    ('npm', 'msw'): '3.0.9',
+    ('npm', 'nock'): '15.0.7',
+    ('npm', 'openapi-typescript'): '7.13.0',
+    ('npm', 'pinia'): '4.1.0',
+    ('npm', 'resend'): '6.42.0',
+    ('npm', 'stripe'): '23.2.0',
+    ('npm', 'typeorm'): '1.1.4',
+    ('npm', 'vite'): '8.4.1',
+    ('npm', 'vitest'): '5.1.2',
+    ('npm', 'zod'): '4.6.7',
+    ('pypi', 'asyncpg'): '0.32.0',
+    ('pypi', 'attrs'): '26.1.0',
+    ('pypi', 'celery'): '5.7.0',
+    ('pypi', 'django'): '6.1.4',
+    ('pypi', 'django-ninja'): '1.8.0',
+    ('pypi', 'djangorestframework'): '3.18.3',
+    ('pypi', 'fastapi'): '0.165.2',
+    ('pypi', 'flask'): '3.1.3',
+    ('pypi', 'flask-sqlalchemy'): '3.1.1',
+    ('pypi', 'langchain-core'): '1.9.1',
+    ('pypi', 'litestar'): '2.25.0',
+    ('pypi', 'llama-index-core'): '0.14.26',
+    ('pypi', 'loguru'): '0.8.0',
+    ('pypi', 'mcp'): '2.3.0',
+    ('pypi', 'msgspec'): '0.23.0',
+    ('pypi', 'numpy'): '2.5.5',
+    ('pypi', 'opentelemetry-sdk'): '1.46.1',
+    ('pypi', 'pandera'): '0.36.0',
+    ('pypi', 'piccolo'): '1.40.0',
+    ('pypi', 'polars'): '2.2.0',
+    ('pypi', 'psycopg'): '3.3.9',
+    ('pypi', 'pydantic-settings'): '2.16.4',
+    ('pypi', 'pyjwt'): '2.15.1',
+    ('pypi', 'pytest'): '9.2.0',
+    ('pypi', 'pytest-asyncio'): '1.5.0',
+    ('pypi', 'redis'): '8.2.0',
+    ('pypi', 'sentry-sdk'): '3.0.2',
+    ('pypi', 'strawberry-graphql'): '0.345.0',
+    ('pypi', 'structlog'): '26.1.0',
+    ('pypi', 'temporalio'): '1.37.0',
+    ('pypi', 'tortoise-orm'): '1.1.9',
+    ('pypi', 'transformers'): '5.26.0',
+    ('pypi', 'typer'): '0.29.3',
+    ('pypi', 'uvicorn'): '0.55.0',
+    ('pypi', 'websockets'): '17.4',
+}
+
+
+def dep_atoms_of(w) -> list:
+    """The `dep` atoms a condition needs: one atom, or an `all` of conditions (recursively); an `any` needs none
+    of them for sure, so it gives none."""
+    if not isinstance(w, dict):
+        return []
+    if set(w) == {"dep"}:
+        return [w["dep"]]
+    if set(w) == {"all"}:
+        return [a for x in w["all"] for a in dep_atoms_of(x)]
+    return []
+
+
+def apply_case_deps() -> None:
+    """R190: a case's project declares what the rule needs to apply and to run (04.83 `tests.deps`):
+    - the packages its own `when` and its packs' `when`s need (a pack chain's `dep` atoms; the first name of a
+      list), at the range's lower bound, added to deps written by hand that left them out;
+    - the package of each project-sourced tool it runs (no pin, not on PATH: only the project's install has it),
+      at the tool file's verified version;
+    - a lower bound no release has is replaced by a release (DEP_VERSION_FIXES)."""
+    packs = {}
+    for p in NEW.rglob("pack.yaml"):
+        packs[str(p.parent.relative_to(NEW))] = load(p)
+    tools = {}
+    for p in NEW.rglob("tools/*.yaml"):
+        tools[p.stem] = load(p)
+    for p in sorted(NEW.rglob("rules/*.yaml")):
+        d = load(p)
+        tests = d.get("tests")
+        if not tests or not (tests.get("match") or tests.get("no_match")):
+            continue
+        rel = p.relative_to(NEW)
+        pid = str(rel.parent.parent)
+        where = f"packs/{rel}"
+        wanted = []
+        atoms = dep_atoms_of(d.get("when"))
+        chain = pid.split("/")
+        for i in range(len(chain), 0, -1):
+            atoms += dep_atoms_of((packs.get("/".join(chain[:i])) or {}).get("when"))
+        for a in atoms:
+            eco = str(a.get("ecosystem"))
+            name = a.get("name")
+            name = str(name[0] if isinstance(name, list) else name)
+            v = dep_lower_bound(str(a.get("version", ""))) or DEP_VERSIONS.get((eco, name))
+            if v is None:
+                log("manual-check", where, f"tests.deps: no version for {name} {a.get('version')!r}")
+                continue
+            wanted.append((eco, name, v))
+        for e in d.get("enforce") or []:
+            tool = None
+            if isinstance(e, dict) and isinstance(e.get("tool"), dict):
+                tool = e["tool"].get("tool")
+            elif isinstance(e, dict) and isinstance(e.get("run"), dict):
+                for k in ("whole", "files"):
+                    a = e["run"].get(k)
+                    if isinstance(a, dict) and a.get("tool"):
+                        tool = a["tool"]
+            t = tools.get(str(tool)) if tool else None
+            if not t:
+                continue
+            sources = t.get("source") or []
+            if any(isinstance(x, str) for x in sources) or not sources:
+                continue
+            verified = str(((t.get("versions") or {}).get("verified")) or "")
+            for eco, name in (t.get("packages") or {}).items():
+                if verified:
+                    wanted.append((str(eco), str(name), verified))
+        deps = tests.get("deps")
+        have = {(str(x["ecosystem"]), str(x["name"])) for x in deps or []}
+        changed = False
+        for eco, name, v in wanted:
+            if (eco, name) in have:
+                continue
+            if deps is None:
+                deps = tests["deps"] = flow(CS([]))
+            deps.append(flow(cm(("ecosystem", eco), ("name", name), ("version", v))))
+            have.add((eco, name))
+            COUNT["tests.deps added (rule and pack conditions, project tools; R190)"] += 1
+            changed = True
+        for x in deps or []:
+            fixed = DEP_VERSION_FIXES.get((str(x["ecosystem"]), str(x["name"]), str(x["version"])))
+            if fixed:
+                x["version"] = fixed
+                COUNT["tests.deps versions no release has, replaced"] += 1
+                changed = True
+        if changed:
+            dump(d, p)
+
+
+def apply_round2_pack_fixes() -> None:
+    """Pack data the round-2 behaviour tests found wrong:
+    - ty's `diagnostics.unresolved.relative` is a regex of relative module names (06.82): v1's prefix `.` matched
+      every name, so no unresolved import was ever the machine's (s08_45); a relative import starts with a dot;
+    - ruff, which `python/ruff` runs in a session, is on the agent's PATH like ty (`provision.path`, 06.101, s09_26)."""
+    # 04.7: a file is in scope when it matches an entry and no `!` entry, so a `scope.files` of `!` entries alone
+    # matches nothing; v1 read such a list as "the language's files but these". The language's files are `**`.
+    for p in sorted(NEW.rglob("rules/*.yaml")):
+        d = load(p)
+        files = (d.get("scope") or {}).get("files")
+        if files and all(str(f).startswith("!") for f in files):
+            files.insert(0, "**")
+            dump(d, p)
+            COUNT["scope of ! entries alone given ** first (04.7)"] += 1
+    p = NEW / "python" / "tools" / "ty.yaml"
+    d = load(p)
+    d["diagnostics"]["unresolved"]["relative"] = "^\\."
+    dump(d, p)
+    p = NEW / "python" / "tools" / "ruff.yaml"
+    d = load(p)
+    d["provision"]["path"] = flow(CS(["ruff"]))
+    dump(d, p)
+    COUNT["round-2 pack fixes (ty relative imports, ruff on PATH)"] += 2
 
 
 # R156/R190: each ecosystem the bundled rules' `tests.deps` name declares the code writing a test project's manifest

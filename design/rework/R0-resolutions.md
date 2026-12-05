@@ -351,3 +351,6 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
 193. 08.20 wins over s11_26's single run (settled by the code: `RunPolicy.after_failure` is `stop` for commit,
      turn-end and pull-request runs, and the ratchets step comes before the patterns step, 08.19). 11.26 states only
      the JSON's shape; the behaviour test shows `related` and the other fields from two commit runs.
+194. `forge pack test` reuses one case repository per (language, declared deps): each case's files are written, run
+     and removed in turn, so one type service per language serves all its cases (cases of a language run in sequence;
+     languages run in parallel). A case's own `forge.yaml` or packs make it run in a fresh repository instead.
