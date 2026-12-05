@@ -60,6 +60,7 @@ ureq = { version = "3.5", default-features = false, features = ["rustls", "platf
 wait-timeout = "0.2"
 zip = { version = "9.1", default-features = false, features = ["deflate-flate2"] }
 anyhow = "1"
+signal-hook = "0.3"
 
 # Every crate opts in with `[lints] workspace = true`. The rules of design/rework/PLAN.md §6 that a lint can check.
 [workspace.lints.rust]

@@ -27,7 +27,7 @@ imara-diff.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 # INT, HUP and TERM during a commit run (08.38): forge-core has no signal port yet.
-signal-hook = "0.3"
+signal-hook.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
