@@ -672,8 +672,7 @@ fn failing(n: usize) -> Report {
     Report {
         findings: (0..n)
             .map(|i| {
-                Finding::error("python/no-eval", format!("No eval() {i}."))
-                    .at("app/main.py", Some(1))
+                Finding::error("python/ruff", format!("No eval() {i}.")).at("app/main.py", Some(1))
             })
             .collect(),
         notes: vec![],
@@ -825,7 +824,7 @@ fn a_blocked_stop_keeps_the_turn_and_a_stop_let_through_ends_it() {
         stop: Some(StopOutcome {
             report: Report {
                 findings: vec![
-                    Finding::error("python/no-eval", "No eval().").at("app/main.py", Some(1)),
+                    Finding::error("python/ruff", "No eval().").at("app/main.py", Some(1)),
                 ],
                 notes: vec![],
             },
@@ -906,9 +905,7 @@ fn a_pack_that_became_active_gives_its_context_once() {
     };
     let f = Fake {
         post: Report {
-            findings: vec![
-                Finding::error("python/no-eval", "No eval().").at("app/main.py", Some(1)),
-            ],
+            findings: vec![Finding::error("python/ruff", "No eval().").at("app/main.py", Some(1))],
             notes: vec![],
         },
         context: vec![
@@ -2081,7 +2078,7 @@ fn a_file_written_outside_the_repository_is_checked_with_the_projects_rules() {
     let copy = format!("_outside{}", script.display());
     let f = Fake {
         post: Report {
-            findings: vec![Finding::error("python/no-print", "`print` found.").at(&copy, Some(1))],
+            findings: vec![Finding::error("python/ruff", "`print` found.").at(&copy, Some(1))],
             notes: vec![],
         },
         ..Fake::default()

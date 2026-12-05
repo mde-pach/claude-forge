@@ -361,8 +361,8 @@ fn status_and_explain_report_the_plan() {
     assert!(out.contains("Drift: none"), "{out}");
     let json: serde_json::Value = serde_json::from_str(&s.ok(&["status", "--json"])).unwrap();
     assert!(json["counts"]["active"].as_u64().unwrap() > 10);
-    let out = s.ok(&["explain", "python/no-eval"]);
-    assert!(out.starts_with("# python/rules/no-eval.yaml"), "{out}");
+    let out = s.ok(&["explain", "python/ruff"]);
+    assert!(out.starts_with("# python/rules/ruff.yaml"), "{out}");
     assert!(out.contains("Enforced here:"), "{out}");
 }
 

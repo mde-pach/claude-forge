@@ -829,8 +829,9 @@ fn every_rule_sits_under_its_own_pack() {
     }
 }
 
-/// §6.1: every rule has examples. A rule with an ast-grep, grep, guard, permission or tool
-/// target has both `match` and `no_match` examples. A rule of check targets only may go
+/// §6.1: every rule has examples. A rule with an ast-grep, grep, guard or permission target has
+/// both `match` and `no_match` examples. A rule of tool targets only has none: it switches on the
+/// tool's own checks, which the tool's release tests. A rule of check targets only may go
 /// without when it needs a whole project: its tests (stage `test`), its migrations (stage
 /// `migration`), `astro check`, the Angular compiler, a lock-file check, or the file-size
 /// check (whose files do not fit in an example). A rule with `history` has none: one call makes
@@ -855,6 +856,10 @@ fn every_built_in_rule_has_examples() {
         }
         if r.history.is_some() {
             // one call makes no run of calls: its tests are the hooks' (§6.2, §8)
+            continue;
+        }
+        if r.enforce.iter().all(|t| matches!(t, Target::Tool(_))) {
+            // the tool's own checks, switched on: the tool's release tests them (§6.1)
             continue;
         }
         if !checks_only {

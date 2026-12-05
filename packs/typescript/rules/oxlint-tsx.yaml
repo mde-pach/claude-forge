@@ -1,0 +1,9 @@
+id: typescript/oxlint-tsx
+description: "The oxlint checks switched on on TSX files report as errors: fix what oxlint says."
+scope: {"language": "tsx"}
+enforce:
+  # No iframe sandbox with both allow-scripts and allow-same-origin: together they let the framed page remove its own sandbox.
+  - target: tool
+    tool: oxlint
+    expects: "react(iframe-missing-sandbox)"
+    snippet: "\"plugins\": [\"typescript\", \"unicorn\", \"oxc\", \"react\"], \"rules\": {\"react/iframe-missing-sandbox\": \"error\"}"

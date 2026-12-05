@@ -1,0 +1,14 @@
+id: typescript/nextjs/oxlint
+description: "The oxlint checks switched on for nextjs report as errors: fix what oxlint says."
+scope: {"language": "tsx"}
+enforce:
+  # No <img> in a Next.js app: use next/image, which sizes, lazy-loads and optimises the image (LCP and layout shift).
+  - target: tool
+    tool: oxlint
+    expects: "next(no-img-element)"
+    snippet: "\"plugins\": [\"typescript\", \"unicorn\", \"oxc\", \"nextjs\"], \"rules\": {\"nextjs/no-img-element\": \"error\"}"
+  # No synchronous <script src> in JSX; it blocks rendering. Use next/script (or async / defer).
+  - target: tool
+    tool: oxlint
+    expects: "next(no-sync-scripts)"
+    snippet: "\"plugins\": [\"typescript\", \"unicorn\", \"oxc\", \"nextjs\"], \"rules\": {\"nextjs/no-sync-scripts\": \"error\"}"

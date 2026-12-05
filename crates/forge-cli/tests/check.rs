@@ -191,7 +191,7 @@ fn deleted_tests_and_counts() {
         ("a.py", "x = 1\n"),
     ]));
     std::fs::remove_file(r.path().join("tests/test_a.py")).unwrap();
-    let (code, v) = r.turn(&["python/no-eval"]);
+    let (code, v) = r.turn(&["python/ruff"]);
     assert_eq!(code, 1, "{v}");
     assert_eq!(findings_of(&v, "forge/deleted-test").len(), 1, "{v}");
 }
@@ -250,7 +250,7 @@ fn ty_runs_at_the_active_rules_levels_unless_the_project_configures_it() {
     let path = format!("{}:{PATH}", bin.path().display());
     let snap = r.snap.path().display().to_string();
     write(r.path(), &files(&[("a.py", "x = cast(int, 1)\n")]));
-    let rules = ["python/typecheck", "python/no-useless-cast"];
+    let rules = ["python/typecheck", "python/ty"];
     let (code, v) = r.check(&["--turn", &snap], &rules, &path);
     assert_eq!(code, 1, "{v}");
     assert!(
@@ -292,7 +292,7 @@ fn ruff_selects_the_active_rules_codes_unless_the_project_configures_it() {
     let path = format!("{}:{PATH}", bin.path().display());
     let snap = r.snap.path().display().to_string();
     write(r.path(), &files(&[("a.py", "x = eval('1')\n")]));
-    let rules = ["python/lint", "python/no-eval"];
+    let rules = ["python/lint", "python/ruff"];
     let (code, v) = r.check(&["--turn", &snap], &rules, &path);
     assert_eq!(code, 1, "{v}");
     assert!(

@@ -383,13 +383,13 @@ fn unsatisfied_audits_suggest_one_block() {
     };
     let audits = [
         a(
-            "python/no-useless-cast",
+            "python/ty",
             "ty",
             "redundant-cast",
             "[tool.ty.rules] redundant-cast = \"error\"",
         ),
         a(
-            "python/no-deprecated",
+            "python/ty",
             "ty",
             "deprecated",
             "[tool.ty.rules] deprecated = \"error\"",
@@ -409,8 +409,8 @@ fn unsatisfied_audits_suggest_one_block() {
     ];
     assert_eq!(
         format_audits(&audits),
-        "forge: python/no-useless-cast ty redundant-cast: unsatisfied (redundant-cast not reported for: x)
-forge: python/no-deprecated ty deprecated: unsatisfied (deprecated not reported for: x)
+        "forge: python/ty ty redundant-cast: unsatisfied (redundant-cast not reported for: x)
+forge: python/ty ty deprecated: unsatisfied (deprecated not reported for: x)
 forge: python/a ruff S110: unsatisfied (S110 not reported for: x)
 forge: python/b ruff TID251: unsatisfied (TID251 not reported for: x)
 forge: add to the ty config:

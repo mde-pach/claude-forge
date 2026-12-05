@@ -714,7 +714,7 @@ fn a_script_outside_the_repository_is_checked_with_the_projects_tools() {
     assert_eq!(std::fs::read_to_string(&big).unwrap(), body);
     // the same script in the session's temporary directory (the hooks' TMPDIR) is the agent's
     // scratch: only the rules with scope.scratch judge it, so `Any` is not a finding there, and
-    // a `return` in `finally` (python/no-jump-in-finally: an exception swallowed) is
+    // a `return` in `finally` (python/ruff-wrong-results: an exception swallowed) is
     let tmp = s.repo.parent().unwrap().join("tmpdir");
     std::fs::create_dir_all(&tmp).unwrap();
     let fit = tmp.join("fit.py");

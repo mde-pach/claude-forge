@@ -81,7 +81,7 @@ pub enum ProjectCommand {
     },
     /// A rule's file and where it is enforced here.
     Explain {
-        /// The rule id (python/no-eval).
+        /// The rule id (python/ruff).
         id: String,
         #[command(flatten)]
         flags: Flags,

@@ -510,7 +510,7 @@ mod audit_line_tests {
 
     fn audit(status: AuditStatus, dir: Option<&str>, detail: Option<&str>) -> AuditResult {
         AuditResult {
-            rule: "python/no-print".into(),
+            rule: "python/ruff".into(),
             tool: "ruff".into(),
             expects: "T201".into(),
             status,
@@ -525,10 +525,10 @@ mod audit_line_tests {
     #[test]
     fn a_rule_line_says_what_its_audit_found() {
         let line = "ruff (T201), audited";
-        assert_eq!(with_audit(line, "python/no-print", &[]), line);
+        assert_eq!(with_audit(line, "python/ruff", &[]), line);
         let ok = audit(AuditStatus::Satisfied, None, None);
         assert_eq!(
-            with_audit(line, "python/no-print", std::slice::from_ref(&ok)),
+            with_audit(line, "python/ruff", std::slice::from_ref(&ok)),
             "ruff (T201), audited: satisfied"
         );
         let bad = audit(
@@ -537,17 +537,14 @@ mod audit_line_tests {
             Some("T201 not reported"),
         );
         assert_eq!(
-            with_audit(line, "python/no-print", &[ok, bad]),
+            with_audit(line, "python/ruff", &[ok, bad]),
             "ruff (T201), audited: unsatisfied (T201 not reported)"
         );
         let skipped = audit(AuditStatus::Skipped, None, Some("ruff is not installed"));
         assert_eq!(
-            with_audit(line, "python/no-print", &[skipped]),
+            with_audit(line, "python/ruff", &[skipped]),
             "ruff (T201), audit skipped (ruff is not installed)"
         );
-        assert_eq!(
-            with_audit("ast-grep x", "python/no-print", &[]),
-            "ast-grep x"
-        );
+        assert_eq!(with_audit("ast-grep x", "python/ruff", &[]), "ast-grep x");
     }
 }

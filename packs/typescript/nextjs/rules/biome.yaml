@@ -1,0 +1,14 @@
+id: typescript/nextjs/biome
+description: "The Biome checks switched on for nextjs report as errors: fix what Biome says."
+scope: {"language": "tsx"}
+enforce:
+  # No <img> in a Next.js app: use next/image, which sizes, lazy-loads and optimises the image (LCP and layout shift).
+  - target: tool
+    tool: biome
+    expects: "lint/performance/noImgElement"
+    snippet: "\"linter\": {\"rules\": {\"performance\": {\"noImgElement\": \"error\"}}}"
+  # No synchronous <script src> in JSX; it blocks rendering. Use next/script (or async / defer).
+  - target: tool
+    tool: biome
+    expects: "lint/performance/noSyncScripts"
+    snippet: "\"linter\": {\"rules\": {\"performance\": {\"noSyncScripts\": \"error\"}}}"

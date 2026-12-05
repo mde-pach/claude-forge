@@ -1,0 +1,14 @@
+id: typescript/svelte/biome
+description: "The Biome checks switched on for svelte report as errors: fix what Biome says."
+scope: {"files": ["**/*.svelte"], "language": "any"}
+enforce:
+  # An {#each} block has a key ({#each items as item (item.id)}), so Svelte can track each item instead of patching in place.
+  - target: tool
+    tool: biome
+    expects: "lint/nursery/useSvelteRequireEachKey"
+    snippet: "\"html\": {\"experimentalFullSupportEnabled\": true}, \"linter\": {\"rules\": {\"nursery\": {\"useSvelteRequireEachKey\": \"error\"}}}"
+  # No {@debug} tag is left in a .svelte file: it pauses the browser's devtools on every update.
+  - target: tool
+    tool: biome
+    expects: "lint/nursery/noSvelteAtDebugTags"
+    snippet: "\"html\": {\"experimentalFullSupportEnabled\": true}, \"linter\": {\"rules\": {\"nursery\": {\"noSvelteAtDebugTags\": \"error\"}}}"

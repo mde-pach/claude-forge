@@ -1,0 +1,9 @@
+id: typescript/oxlint-wrong-results
+description: "The oxlint checks switched on report as errors: fix what oxlint says."
+scope: {"language": "typescript", "scratch": true}
+enforce:
+  # A promise is not used where a value is expected: if (isAdmin(id)) on an async function is always true, and an async callback passed to filter or forEach is never awaited. Await it first.
+  - target: tool
+    tool: oxlint
+    expects: "typescript(no-misused-promises)"
+    snippet: "\"rules\": {\"typescript/no-misused-promises\": \"error\"}"

@@ -15,7 +15,7 @@ select = [
     "SIM115", "T100", "TC004", "TID251", "TRY002", "TRY201", "TRY203",
 ]
 
-# modules and functions the python packs ban (python/no-pytz, python/no-removed-stdlib, ...)
+# modules and functions the python packs ban (python/ruff and the packages' ruff rules)
 [lint.flake8-tidy-imports.banned-api]
 "asyncio.get_event_loop".msg = "use asyncio.run() at the entry point and asyncio.get_running_loop() inside coroutines"
 "asyncio.ensure_future".msg = "use asyncio.create_task() or a TaskGroup"

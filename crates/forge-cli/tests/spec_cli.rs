@@ -443,7 +443,7 @@ fn forge_yaml_is_validated() {
         ("an unknown key", "forge: \"0.6\"\nextra: 1\n", "extra"),
         (
             "a disable without a reason",
-            "forge: \"0.6\"\ndisable:\n  - id: python/no-eval\n",
+            "forge: \"0.6\"\ndisable:\n  - id: python/ruff\n",
             "reason",
         ),
         (
@@ -466,7 +466,7 @@ fn status_reports_packs_disabled_local_and_changed_rules() {
     let s = Sandbox::new(PY);
     s.write(
         "forge.yaml",
-        "forge: \"0.6\"\ndisable:\n  - id: python/no-eval\n    reason: we sandbox eval ourselves\n",
+        "forge: \"0.6\"\ndisable:\n  - id: python/ruff\n    reason: we run ruff ourselves\n",
     );
     let local = "id: python/no-print\ndescription: Our print rule.\nscope: {language: python}\nenforce:\n  - {target: grep, mode: forbid, pattern: \"print\\\\(\"}\nexamples:\n  match: [\"print(1)\"]\n  no_match: [\"log(1)\"]\n";
     s.write(".forge/rules/no-print.yaml", local);
@@ -475,7 +475,7 @@ fn status_reports_packs_disabled_local_and_changed_rules() {
     assert!(st.contains("Packs:\n"), "{st}");
     assert!(st.contains("  python (detected)"), "{st}");
     assert!(
-        st.contains("\nDisabled:\n  python/no-eval: we sandbox eval ourselves"),
+        st.contains("\nDisabled:\n  python/ruff: we run ruff ourselves"),
         "{st}"
     );
     assert!(st.contains("  python/no-print (local)"), "{st}");
@@ -484,9 +484,9 @@ fn status_reports_packs_disabled_local_and_changed_rules() {
         st.contains("CI step, the default branch: claude-forge check --all"),
         "{st}"
     );
-    let out = s.ok(&["explain", "python/no-eval"]);
+    let out = s.ok(&["explain", "python/ruff"]);
     assert!(
-        out.contains("Disabled here: we sandbox eval ourselves"),
+        out.contains("Disabled here: we run ruff ourselves"),
         "{out}"
     );
     let out = s.ok(&["explain", "python/no-print"]);
@@ -523,7 +523,7 @@ fn status_reports_packs_disabled_local_and_changed_rules() {
     assert!(
         s.read("forge.yaml")
             .unwrap()
-            .contains("we sandbox eval ourselves")
+            .contains("we run ruff ourselves")
     );
 }
 
@@ -854,7 +854,7 @@ fn apply_offers_a_ruff_config() {
     );
     let ruff = s.read("ruff.toml").unwrap();
     assert!(ruff.starts_with("line-length = 100\n"), "{ruff}");
-    // every code the active rules expect, whatever the template lists (S113: python/http-timeout)
+    // every code the active rules expect, whatever the template lists (S113: python/ruff)
     assert!(ruff.contains("\"S113\""), "{ruff}");
     assert!(!s.ok(&["apply", "--yes"]).contains("ruff.toml"));
     // removed, and apply run without a terminal and without --yes: said, not written

@@ -36,7 +36,7 @@ When a rule loads, Forge rejects: `where` on a mode other than `forbid` or `advi
 4. **Generics.** Type arguments are ignored: `list[Session]` is `list`.
 5. **Where a declaration is** decides its package and module. Python: under `site-packages` or `dist-packages`, the package is the first path segment (`<pkg>-stubs` counts as `<pkg>`) and the module the dotted path without `__init__`; typeshed's `stdlib/` and `stubs/<dist>/` likewise; the standard library's own sources (`lib/python3.X/`) too. TypeScript: under the innermost `node_modules/`, the package is `<name>` or `@scope/name` (`@types/x` counts as `x`) and the module `<package>/<path without extension>`; TypeScript's own `lib.*.d.ts` are package `typescript`, module `typescript/lib/<name>`. A declaration in the project has no package; its module is its path (Python: dotted, without a leading `src.`; TypeScript: without the extension).
 6. **A spec holds** when one declaration or supertype has the package (one of the list), the module (equal, or a prefix by whole segments: `.` in Python, `/` in TypeScript) and the name (one of the list) the spec gives. With a union, one member is enough.
-7. **Unknown types.** When the checker does not know the type (Python `Any` or `Unknown`; TypeScript `any`, `unknown`, an error: no declaration), a spec does not hold unless it says `unknown: match`. Type conditions therefore rely on typed code, which the typing rules enforce (`python/no-unknown`, `python/no-explicit-any`, `typescript/no-implicit-any`, `typescript/no-explicit-any`).
+7. **Unknown types.** When the checker does not know the type (Python `Any` or `Unknown`; TypeScript `any`, `unknown`, an error: no declaration), a spec does not hold unless it says `unknown: match`. Type conditions therefore rely on typed code, which the typing rules enforce (`python/ruff`, `python/ruff`, `typescript/tsc`, `typescript/no-explicit-any`).
 8. `not` inverts its condition. A metavariable the match did not bind is not evaluated.
 9. **Code that is not an expression.** A metavariable bound to code that cannot be bound as an expression (a parameter's or a keyword argument's name, a type) makes the server report a syntax error in the code the binding inserts. Its type cannot be asked: the match is dropped and the person gets the note `not checked: <file>:<line>: $<VAR> is bound to `<code>`, which is not an expression: its type cannot be asked` for the rule. The file's other matches are still answered.
 
@@ -281,7 +281,7 @@ A rule may mix `type` and `declared` conditions on different metavariables.
 2. **Object literal keys**, which TypeScript checks but never reports: a name in a key's position holds when the server documents the property as deprecated (tsserver's `quickinfo` kind modifiers; the language server's hover, which renders the tag as `*@deprecated*`) and its definition is not the name itself.
 3. A declaration is never a use.
 
-Only TypeScript's types engine answers it; Python's deprecations are ty's own `deprecated` rule (`python/no-deprecated`).
+Only TypeScript's types engine answers it; Python's deprecations are ty's own `deprecated` rule (`python/ty`).
 
 ### 15.8 The change's typecheck
 

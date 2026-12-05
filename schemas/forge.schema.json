@@ -109,7 +109,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "The id of a rule, capability or offer (`python/no-print`).",
+          "description": "The id of a rule, capability or offer (`python/ruff`).",
           "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)+$"
         },
         "reason": {

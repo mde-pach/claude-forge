@@ -1,0 +1,13 @@
+id: typescript/biome-markup
+description: "The Biome checks switched on on markup (accessibility) report as errors: fix what Biome says."
+scope: {"files": ["**/*.{tsx,jsx,vue,svelte,astro,html}"], "language": "any"}
+enforce:
+  # Biome's accessibility rules are errors in JSX and in Vue, Svelte, Astro and HTML templates (the European Accessibility Act applies to e-commerce since June 2025); Biome lints templates with html.experimentalFullSupportEnabled.
+  - target: tool
+    tool: biome
+    expects: "lint/a11y/useAltText"
+    snippet: "\"html\": {\"experimentalFullSupportEnabled\": true}, \"linter\": {\"rules\": {\"a11y\": \"error\"}}"
+  - target: tool
+    tool: biome
+    expects: "lint/a11y/useButtonType"
+    snippet: "\"html\": {\"experimentalFullSupportEnabled\": true}, \"linter\": {\"rules\": {\"a11y\": \"error\"}}"

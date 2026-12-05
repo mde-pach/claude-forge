@@ -1,0 +1,9 @@
+id: python/langchain/ruff
+description: "The ruff checks switched on for langchain report as errors: fix what ruff says."
+scope: {"language": "python"}
+enforce:
+  # No langchain_classic imports (LLMChain, ConversationChain, RetrievalQA, initialize_agent, AgentExecutor, ...): the legacy chains and agents left langchain 1.0. Compose LCEL runnables, or use langchain.agents.create_agent or LangGraph.
+  - target: tool
+    tool: ruff
+    expects: "TID251"
+    snippet: "[tool.ruff.lint]\nextend-select = [\"TID251\"]\n\n[tool.ruff.lint.flake8-tidy-imports.banned-api]\n\"langchain_classic\".msg = \"legacy chains and agents; use LCEL runnables, langchain.agents.create_agent or LangGraph\"\n"

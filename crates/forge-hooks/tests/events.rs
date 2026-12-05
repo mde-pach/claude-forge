@@ -434,7 +434,7 @@ fn stop_blocks_on_findings_not_on_notes() {
     // nothing changed during the turn: no check
     let f = Fake {
         stop: Some(StopOutcome {
-            report: failing("python/no-eval", "No eval()."),
+            report: failing("python/ruff", "No eval()."),
             status: StopStatus::Fail,
         }),
         ..Fake::default()
@@ -536,7 +536,7 @@ fn post_tool_use_reports_findings_on_the_changed_files() {
     assert_eq!(quiet.asked_post.borrow()[0], ["app/main.py"]);
 
     let f = Fake {
-        post: failing("python/no-eval", "No eval()."),
+        post: failing("python/ruff", "No eval()."),
         ..Fake::default()
     };
     let v = json_out(&s.run(&f, "post-tool-use", edit));
@@ -592,7 +592,7 @@ fn a_batchs_findings_are_those_of_each_files_last_check() {
     let other = Fake {
         post: Report {
             findings: vec![
-                Finding::error("python/no-eval", "No eval().").at("tests/test_cart.py", Some(3)),
+                Finding::error("python/ruff", "No eval().").at("tests/test_cart.py", Some(3)),
             ],
             notes: vec![],
         },

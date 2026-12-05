@@ -1,0 +1,9 @@
+id: typescript/biome-wrong-results
+description: "The Biome checks switched on report as errors: fix what Biome says."
+scope: {"language": "typescript", "scratch": true}
+enforce:
+  # A promise is not used where a value is expected: if (isAdmin(id)) on an async function is always true, and an async callback passed to filter or forEach is never awaited. Await it first.
+  - target: tool
+    tool: biome
+    expects: "lint/nursery/noMisusedPromises"
+    snippet: "\"linter\": {\"rules\": {\"nursery\": {\"noMisusedPromises\": \"error\"}}}"

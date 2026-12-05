@@ -1,0 +1,46 @@
+id: python/ruff-wrong-results
+description: "The ruff checks switched on report as errors: fix what ruff says."
+scope: {"language": "python", "scratch": true}
+enforce:
+  # Decimal is built from a string or an int (Decimal("0.1")), not from a float literal (Decimal(0.1) is 0.1000000000000000055...).
+  - target: tool
+    tool: ruff
+    expects: "RUF032"
+    snippet: "[tool.ruff.lint] extend-select = [\"RUF032\"]"
+  # No assignment to os.environ (it is a mapping: set keys), os.getenv defaults are strings, and os.environ is copied with .copy(), not copy.copy().
+  - target: tool
+    tool: ruff
+    expects: "B003"
+    snippet: "[tool.ruff.lint] extend-select = [\"B003\"]"
+  - target: tool
+    tool: ruff
+    expects: "PLW1508"
+    snippet: "[tool.ruff.lint] extend-select = [\"PLW1508\"]"
+  - target: tool
+    tool: ruff
+    expects: "PLW1507"
+    snippet: "[tool.ruff.lint] extend-select = [\"PLW1507\"]"
+  # No bidirectional-control or zero-width-space characters in source (they make code read differently from how it runs).
+  - target: tool
+    tool: ruff
+    expects: "PLE2502"
+    snippet: "[tool.ruff.lint] extend-select = [\"PLE2502\"]"
+  - target: tool
+    tool: ruff
+    expects: "PLE2515"
+    snippet: "[tool.ruff.lint] extend-select = [\"PLE2515\"]"
+  # Use os.path.commonpath, not os.path.commonprefix, for paths: commonprefix compares characters (/usr/lib and /usr/local give /usr/l).
+  - target: tool
+    tool: ruff
+    expects: "RUF071"
+    snippet: "[tool.ruff.lint] extend-select = [\"RUF071\"]"
+  # No return, break or continue inside finally: it swallows the exception in flight.
+  - target: tool
+    tool: ruff
+    expects: "B012"
+    snippet: "[tool.ruff.lint] extend-select = [\"B012\"]"
+  # A lock is shared, not created in its own with statement (with threading.Lock(): protects nothing).
+  - target: tool
+    tool: ruff
+    expects: "PLW2101"
+    snippet: "[tool.ruff.lint] extend-select = [\"PLW2101\"]"

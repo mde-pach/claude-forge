@@ -1,0 +1,9 @@
+id: python/llamaindex/ruff
+description: "The ruff checks switched on for llamaindex report as errors: fix what ruff says."
+scope: {"language": "python"}
+enforce:
+  # No llama_index.experimental (PandasQueryEngine, PolarsQueryEngine, JSONalyzeQueryEngine): the package is deprecated and unmaintained, and its pandas and polars engines eval model-written code.
+  - target: tool
+    tool: ruff
+    expects: "TID251"
+    snippet: "[tool.ruff.lint]\nextend-select = [\"TID251\"]\n\n[tool.ruff.lint.flake8-tidy-imports.banned-api]\n\"llama_index.experimental\".msg = \"deprecated and unmaintained (its query engines eval model-written code)\"\n"

@@ -1476,7 +1476,7 @@ pub struct PackChanges {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Disable {
-    /// The id of a rule, capability or offer (`python/no-print`).
+    /// The id of a rule, capability or offer (`python/ruff`).
     #[schemars(pattern(r"^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)+$"))]
     pub id: String,
     /// Why the project turns it off.

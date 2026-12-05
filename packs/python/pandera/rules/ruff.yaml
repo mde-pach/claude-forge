@@ -1,0 +1,9 @@
+id: python/pandera/ruff
+description: "The ruff checks switched on for pandera report as errors: fix what ruff says."
+scope: {"language": "python"}
+enforce:
+  # pandas schemas come from pandera.pandas (import pandera.pandas as pa), not the top-level pandera namespace, which pandera deprecated for them: DataFrameSchema, SeriesSchema, Column, Index, MultiIndex, DataFrameModel, infer_schema, check_types, check_input, check_output, check_io. Check, Field, check, dataframe_check and parser stay top-level.
+  - target: tool
+    tool: ruff
+    expects: "TID251"
+    snippet: "[tool.ruff.lint]\nextend-select = [\"TID251\"]\n\n[tool.ruff.lint.flake8-tidy-imports.banned-api]\n\"pandera.DataFrameSchema\".msg = \"import it from pandera.pandas\"\n\"pandera.SeriesSchema\".msg = \"import it from pandera.pandas\"\n\"pandera.Column\".msg = \"import it from pandera.pandas\"\n\"pandera.Index\".msg = \"import it from pandera.pandas\"\n\"pandera.MultiIndex\".msg = \"import it from pandera.pandas\"\n\"pandera.DataFrameModel\".msg = \"import it from pandera.pandas\"\n\"pandera.infer_schema\".msg = \"import it from pandera.pandas\"\n\"pandera.check_types\".msg = \"import it from pandera.pandas\"\n\"pandera.check_input\".msg = \"import it from pandera.pandas\"\n\"pandera.check_output\".msg = \"import it from pandera.pandas\"\n\"pandera.check_io\".msg = \"import it from pandera.pandas\"\n"

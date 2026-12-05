@@ -1,0 +1,9 @@
+id: typescript/biome-tsx
+description: "The Biome checks switched on on TSX files report as errors: fix what Biome says."
+scope: {"language": "tsx"}
+enforce:
+  # No iframe sandbox with both allow-scripts and allow-same-origin: together they let the framed page remove its own sandbox.
+  - target: tool
+    tool: biome
+    expects: "lint/nursery/noUnsafeIframeSandbox"
+    snippet: "\"linter\": {\"rules\": {\"nursery\": {\"noUnsafeIframeSandbox\": \"error\"}}}"

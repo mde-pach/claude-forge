@@ -1,0 +1,42 @@
+id: typescript/react/biome
+description: "The Biome checks switched on for react report as errors: fix what Biome says."
+scope: {"language": "tsx"}
+enforce:
+  # Components and hooks pass React Compiler's checks: no setState called synchronously in an effect (derive the value while rendering), no ref read or written while rendering, no impure call (Date.now(), Math.random()) while rendering.
+  - target: tool
+    tool: biome
+    expects: "lint/nursery/useReactCompiler"
+    snippet: "\"linter\": {\"rules\": {\"nursery\": {\"useReactCompiler\": {\"level\": \"error\", \"options\": {\"compilationMode\": \"infer\"}}}}}"
+  # Hooks run at the top level of a component or hook, and effects list every dependency they read.
+  - target: tool
+    tool: biome
+    expects: "lint/correctness/useHookAtTopLevel"
+    snippet: "\"linter\": {\"rules\": {\"correctness\": {\"useHookAtTopLevel\": \"error\", \"useExhaustiveDependencies\": \"error\"}}}"
+  - target: tool
+    tool: biome
+    expects: "lint/correctness/useExhaustiveDependencies"
+    snippet: "\"linter\": {\"rules\": {\"correctness\": {\"useHookAtTopLevel\": \"error\", \"useExhaustiveDependencies\": \"error\"}}}"
+  # No component defined inside another component, and no function that defines and returns a component or hook (a factory): each render or call makes a new component type, which remounts.
+  - target: tool
+    tool: biome
+    expects: "lint/correctness/noNestedComponentDefinitions"
+    snippet: "\"linter\": {\"rules\": {\"correctness\": {\"noNestedComponentDefinitions\": \"error\"}, \"nursery\": {\"noComponentHookFactories\": \"error\"}}}"
+  - target: tool
+    tool: biome
+    expects: "lint/nursery/noComponentHookFactories"
+    snippet: "\"linter\": {\"rules\": {\"correctness\": {\"noNestedComponentDefinitions\": \"error\"}, \"nursery\": {\"noComponentHookFactories\": \"error\"}}}"
+  # Props are never assigned to (props.x = ...): they are read-only, and a mutation breaks rendering and memoization. Derive a local value instead.
+  - target: tool
+    tool: biome
+    expects: "lint/correctness/noReactPropAssignments"
+    snippet: "\"linter\": {\"rules\": {\"correctness\": {\"noReactPropAssignments\": \"error\"}}}"
+  # Destructured props do not default to an object, array or function literal ({ items = [] }): it is a new value on every render, which defeats memo and re-runs effects. Hoist the default to a module constant.
+  - target: tool
+    tool: biome
+    expects: "lint/nursery/noReactObjectTypeAsDefaultProp"
+    snippet: "\"linter\": {\"rules\": {\"nursery\": {\"noReactObjectTypeAsDefaultProp\": \"error\"}}}"
+  # List keys are stable ids, never the array index.
+  - target: tool
+    tool: biome
+    expects: "lint/suspicious/noArrayIndexKey"
+    snippet: "\"linter\": {\"rules\": {\"suspicious\": {\"noArrayIndexKey\": \"error\"}}}"
