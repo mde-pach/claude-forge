@@ -1,7 +1,7 @@
 # Proposal: who a rule is enforced for, and how its tool is set up
 
-Status: stages 1 and 2 (§10) are implemented and in the spec (§5.5, §4, §11, §16); stages 3 and
-4 are not yet. Sections of the spec it changes are named in brackets.
+Status: stages 1 to 3 (§10) are implemented and in the spec (§5.5, §4, §8.2, §11, §16, §17.6); stage
+4 is not yet. Sections of the spec it changes are named in brackets.
 
 Found while implementing stage 2: a ruff `select` in the project's config replaces the codes of
 the file it extends (checked on ruff 0.17.1), so apply names that key (the adapter's `replaces`);

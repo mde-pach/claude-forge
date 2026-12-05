@@ -222,13 +222,15 @@ impl Provision {
                 return Err("provision: installs manifest is a file name".into());
             }
         }
-        let files: Vec<&str> = match &self.release {
-            Some(r) if !r.files.is_empty() => r.files.iter().map(String::as_str).collect(),
+        // a release's files, or a package's executable (its `binary`, by default its name)
+        let files: Vec<&str> = match (&self.release, &self.package) {
+            (Some(r), _) if !r.files.is_empty() => r.files.iter().map(String::as_str).collect(),
+            (_, Some(p)) => vec![p.binary.as_deref().unwrap_or(p.name.as_str())],
             _ => Vec::new(),
         };
         if let Some(p) = self.path.iter().find(|p| !files.contains(&p.as_str())) {
             return Err(format!(
-                "provision: path {p} is none of the release's files"
+                "provision: path {p} is none of the release's files or the package's executable"
             ));
         }
         Ok(())

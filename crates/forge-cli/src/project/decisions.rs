@@ -141,17 +141,24 @@ pub fn record(base: &Path, answers: &[(String, Answer)]) -> Result<(), Error> {
         .map(|(id, _)| format!("  {id}: local"))
         .collect();
     if !mine.is_empty() {
-        let file = base.join(LOCAL_CONFIG);
-        let dir = file.parent().expect("a directory");
-        std::fs::create_dir_all(dir).map_err(|e| Error::new(format!("forge: {e}")))?;
-        let ignore = dir.join(".gitignore");
-        if !ignore.exists() {
-            std::fs::write(&ignore, "# this person's own: never committed\n*\n")
-                .map_err(|e| Error::new(format!("forge: {e}")))?;
-        }
-        write_entries(&file, &mine, false)?;
+        local_dir(base)?;
+        write_entries(&base.join(LOCAL_CONFIG), &mine, false)?;
     }
     Ok(())
+}
+
+/// `.forge/local/`, this person's, made with the `.gitignore` that keeps it out of the
+/// repository.
+pub fn local_dir(base: &Path) -> Result<std::path::PathBuf, Error> {
+    let dir = base.join(LOCAL_CONFIG);
+    let dir = dir.parent().expect("a directory").to_path_buf();
+    std::fs::create_dir_all(&dir).map_err(|e| Error::new(format!("forge: {e}")))?;
+    let ignore = dir.join(".gitignore");
+    if !ignore.exists() {
+        std::fs::write(&ignore, "# this person's own: never committed\n*\n")
+            .map_err(|e| Error::new(format!("forge: {e}")))?;
+    }
+    Ok(dir)
 }
 
 /// Adds `entries` (indented `id: value` lines) to the `enforce:` block of the YAML file `path`,

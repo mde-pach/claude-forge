@@ -107,7 +107,7 @@ packages: {pypi: "ruff"}
 | `version_args` | the arguments that print the version (default `--version`; kube-linter's is `version`) |
 | `pick` | the tool is one of several, and the first entry whose conditions hold drives the check: Terraform's runs `tofu` where a `*.tofu` file is |
 | `direct` | a regular expression saying when a check command runs the tool itself, when the bare name is not enough (`bun` counts only as `bun install`, `bun add`, …) |
-| `named`, `run_by`, `label`, `present`, `plugin`, `path_names`, `session_path` | rarer: how a check names the tool, the calls that run it without naming it, how a missing tool is named, whether an uncovered release counts as installed, a CLI plugin's version, the executables to look for, and when Forge's copy goes on the agent's `PATH` (uv's) |
+| `named`, `run_by`, `label`, `present`, `plugin`, `path_names`, `session_path` | rarer: how a check names the tool, the calls that run it without naming it, how a missing tool is named, whether an uncovered release counts as installed, a CLI plugin's version, the executables to look for, and when Forge's copy goes on the agent's `PATH` without a check running it (uv's) |
 
 ```yaml
 # packs/terraform/adapters/terraform.yaml
@@ -161,6 +161,8 @@ Several things read these places, so one list serves them all: where Forge inclu
 | `owned` | for a tool that includes no other file (ty): the `table` of the project's config Forge writes each expected code into, at `level` |
 | `replaces` | keys of the project's config that replace what the included file sets, each with the key that adds instead; apply names the change |
 | `create` | the project config created, with only the include, where the tool is used and configured nowhere |
+| `local_arg` | the option Forge's runs pass with a person's file of their own rules' settings, `.forge/local/tools/<file>` (ruff `--config`, ty `--config-file`); none: no local layer |
+| `local_env` | the variable the tool reads that path from, set in the agent's session (`TY_CONFIG_FILE`) |
 
 ```yaml
 # packs/python/adapters/ty.yaml: ty's config includes no other file

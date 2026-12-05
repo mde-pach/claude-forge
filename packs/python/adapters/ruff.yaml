@@ -209,6 +209,8 @@ forge_config:
   # a project `select` replaces the codes the extended file selects; `extend-select` adds to them
   replaces: {lint.select: lint.extend-select}
   create: ruff.toml
+  # this person's own rules: `.forge/local/tools/ruff.toml`, which extends the project's config
+  local_arg: "--config"
 # The audit of a `tool: ruff` target (§11): each example on stdin, ruff's JSON diagnostics.
 audit:
   op: lint-json-stdin
@@ -232,6 +234,9 @@ provision:
   package:
     from: pypi
     name: "ruff"
+  # on the agent's PATH in a session where an active check runs it (§8.2): the agent runs the
+  # ruff Forge runs
+  path: [ruff]
 
 # How its output names files (§16.5): `ruff format --check` lists each file it would change.
 diagnostics:

@@ -184,6 +184,11 @@ impl ToolProbe for CheckerProbe {
     }
 }
 
+/// The tools a check command runs (`forge_do <tool> <op>`).
+pub fn do_tools(command: &str) -> Vec<String> {
+    do_uses(command).into_iter().map(|(t, _)| t).collect()
+}
+
 /// The tools the plan's active checks run (`forge_do <tool> <op>`).
 pub fn run_tools(plan: &Plan) -> BTreeSet<String> {
     plan.active
@@ -710,9 +715,10 @@ pub fn audit_target(
             None,
         );
     }
-    // the project's config decides (it includes Forge's settings, §11.1); a snippet is shown as
-    // written for the file it uses
-    let extra: Vec<String> = Vec::new();
+    // the project's config decides (it includes Forge's settings, §11.1), with this person's own
+    // layer where they have one, as Forge's runs read it; a snippet is shown as written for the
+    // file it uses
+    let extra: Vec<String> = crate::adapters::local_args(&a, repo, &cwd);
     let mut snippet = t.snippet.clone();
     let found = a
         .config
@@ -894,7 +900,9 @@ fn effective_on(
             } else {
                 None
             };
-            let r = run(cmd, &build_args(&words, &[rel.clone()]), cwd, None)
+            let mut args = build_args(&words, &[rel.clone()]);
+            args.extend(crate::adapters::local_args(a, repo, cwd));
+            let r = run(cmd, &args, cwd, None)
                 .ok_or_else(|| format!("{name} could not print its config"))?;
             if let Some(tx) = &eff.text {
                 let re = regex::Regex::new(&tx.code).map_err(|e| e.to_string())?;
@@ -929,7 +937,10 @@ fn effective_on(
                 .config
                 .as_ref()
                 .ok_or_else(|| format!("Forge does not know where {name} is configured"))?;
-            match forge_detect::place::tool_config_file(c, cwd, repo) {
+            let found = crate::adapters::local_config(a, repo, cwd)
+                .map(|f| (f, None))
+                .or_else(|| forge_detect::place::tool_config_file(c, cwd, repo));
+            match found {
                 Some((file, table)) => read_chain(a, &file, table.as_deref(), 0)
                     .ok_or_else(|| format!("could not read {}", file.display()))?,
                 None => return Ok(false),

@@ -671,6 +671,22 @@
           "type": "string",
           "description": "The project config Forge creates in a directory where the tool is used and configured\nnowhere (`ruff.toml`, `biome.json`).",
           "minLength": 1
+        },
+        "local_arg": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The option that makes the tool read another config, which Forge's runs pass with this\nperson's file of their own rules' settings, `.forge/local/tools/<file>` (§11.1: ruff\n`--config`, ty `--config-file`); none: the tool takes no local layer.",
+          "default": null
+        },
+        "local_env": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The environment variable the tool reads that config's path from: set in the agent's\nsession, so its plain run of the tool agrees with Forge's (`TY_CONFIG_FILE`).",
+          "default": null
         }
       },
       "required": [

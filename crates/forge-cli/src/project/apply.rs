@@ -221,6 +221,7 @@ pub fn apply(flags: &Flags, probe: &dyn ToolProbe) -> Result<u8, Error> {
         for m in &ctx.tools.manual {
             println!("forge: {m}");
         }
+        write_local_tools(&ctx)?;
     }
     // the committed settings files as the project's formatters would write them: last, as an
     // offer may have just installed the formatter (a fresh clone's Biome)
@@ -248,6 +249,53 @@ pub fn apply(flags: &Flags, probe: &dyn ToolProbe) -> Result<u8, Error> {
     }
     report(&ctx, probe);
     Ok(0)
+}
+
+/// This person's files of their own rules' settings (§11.1), `.forge/local/tools/`: written as
+/// their rules ask, the ones they no longer need removed; never committed.
+fn write_local_tools(ctx: &Ctx) -> Result<(), Error> {
+    let want = super::tool_configs::local(&ctx.base, &ctx.plan);
+    let dir = ctx.base.join(forge_check::adapters::LOCAL_TOOLS);
+    let mut have: Vec<String> = Vec::new();
+    if dir.is_dir() {
+        for e in walkdir_files(&dir) {
+            if let Ok(rel) = e.strip_prefix(&ctx.base) {
+                have.push(rel.to_string_lossy().replace('\\', "/"));
+            }
+        }
+    }
+    for gone in have.iter().filter(|h| !want.contains_key(*h)) {
+        delete_path(&ctx.base, gone)?;
+        println!("forge: {gone}: removed (no rule of yours needs it)");
+    }
+    if !want.is_empty() {
+        super::decisions::local_dir(&ctx.base)?;
+    }
+    for (rel, text) in &want {
+        let path = ctx.base.join(rel);
+        if std::fs::read_to_string(&path).is_ok_and(|t| t == *text) {
+            continue;
+        }
+        write_text(&path, text, false)?;
+        println!("forge: {rel}: your own rules' settings (never committed)");
+    }
+    Ok(())
+}
+
+fn walkdir_files(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
+    let mut out = Vec::new();
+    let Ok(rd) = std::fs::read_dir(dir) else {
+        return out;
+    };
+    for e in rd.flatten() {
+        let p = e.path();
+        if p.is_dir() {
+            out.extend(walkdir_files(&p));
+        } else {
+            out.push(p);
+        }
+    }
+    out
 }
 
 /// The committed settings files a change writes (not this machine's).

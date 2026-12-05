@@ -1,10 +1,11 @@
-//! Putting Forge's tools that ask for it (a pin's `provision.path`: uv) on the agent's PATH
-//! through `CLAUDE_ENV_FILE`.
+//! Putting Forge's tools that ask for it (a pin's `provision.path`: uv, ty, ruff) on the agent's
+//! PATH, and a tool's config path the agent's run reads (`TY_CONFIG_FILE`), through
+//! `CLAUDE_ENV_FILE`.
 //!
 //! Claude Code gives SessionStart hooks a file whose `export` lines run before each Bash
 //! command of the session. The SessionStart hook appends one line that prepends
-//! `<cache>/path` (which holds only those executables: `uv` and `uvx`), so the agent's `uv` is
-//! Forge's pinned one even when the machine has none.
+//! `<cache>/path` (which holds only those executables), so the agent's `uv` is Forge's pinned
+//! one even when the machine has none.
 
 use std::fs::OpenOptions;
 use std::io::{self, Read, Seek, SeekFrom, Write};
@@ -44,6 +45,21 @@ pub fn export_line(dir: &Path) -> Option<String> {
 pub fn append_path_export(env_file: &Path, dir: &Path) -> io::Result<bool> {
     let line = export_line(dir)
         .ok_or_else(|| io::Error::other("the path is not UTF-8 text without NUL bytes"))?;
+    append_line(env_file, &line)
+}
+
+/// Appends `export <name>='<value>'` to `env_file` unless it has that exact line (a tool's
+/// config path the agent's session reads: `TY_CONFIG_FILE`). Returns whether it appended.
+pub fn append_export(env_file: &Path, name: &str, value: &Path) -> io::Result<bool> {
+    let v = value
+        .to_str()
+        .filter(|s| !s.contains('\0'))
+        .ok_or_else(|| io::Error::other("the path is not UTF-8 text without NUL bytes"))?;
+    append_line(env_file, &format!("export {name}={}", sh_quote(v)))
+}
+
+fn append_line(env_file: &Path, line: &str) -> io::Result<bool> {
+    let line = line.to_string();
     let mut f = OpenOptions::new()
         .read(true)
         .append(true)

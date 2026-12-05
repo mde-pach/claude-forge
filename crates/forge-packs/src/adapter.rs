@@ -264,6 +264,25 @@ pub struct ForgeConfig {
     /// nowhere (`ruff.toml`, `biome.json`).
     #[schemars(length(min = 1))]
     pub create: String,
+    /// The option that makes the tool read another config, which Forge's runs pass with this
+    /// person's file of their own rules' settings, `.forge/local/tools/<file>` (§11.1: ruff
+    /// `--config`, ty `--config-file`); none: the tool takes no local layer.
+    #[serde(default)]
+    pub local_arg: Option<String>,
+    /// The environment variable the tool reads that config's path from: set in the agent's
+    /// session, so its plain run of the tool agrees with Forge's (`TY_CONFIG_FILE`).
+    #[serde(default)]
+    pub local_env: Option<String>,
+}
+
+impl ForgeConfig {
+    /// The name of Forge's files of the tool's settings, below `.forge/tools/` and
+    /// `.forge/local/tools/`: the included file's, else the config the tool reads (`ty.toml`).
+    pub fn file(&self) -> &str {
+        self.include
+            .as_ref()
+            .map_or(self.create.as_str(), |i| i.file.as_str())
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]

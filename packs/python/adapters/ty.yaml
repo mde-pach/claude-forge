@@ -64,6 +64,10 @@ forge_config:
   table: tool.ty
   owned: {table: rules, level: "\"error\""}
   create: ty.toml
+  # this person's own rules: `.forge/local/tools/ty.toml`, a copy of the project's ty config with
+  # their levels (ty's config file replaces the project's, it does not add to it)
+  local_arg: "--config-file"
+  local_env: TY_CONFIG_FILE
 # The audit of a `tool: ty` target (§11): each example a file, ty's GitLab report.
 audit:
   op: typecheck-gitlab
@@ -87,6 +91,9 @@ provision:
   package:
     from: pypi
     name: "ty"
+  # on the agent's PATH in a session where an active check runs it (§8.2): the agent runs the
+  # ty Forge runs
+  path: [ty]
 
 # Forge's language-server hub (§17.8) runs this ty as Serena's `python_ty` server: the types
 # engine's `ty server`, described once.

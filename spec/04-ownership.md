@@ -10,13 +10,13 @@
 │   ├── packs/<id>/…              input: local packs (optional, §5.6)
 │   ├── rules/<name>.yaml         input: local rules (optional, §5.6)
 │   ├── tools/<file>              owned: the project rules' settings of each tool (§11.1)
-│   └── local/                    this person's: decisions (§5.5), never committed
+│   └── local/                    this person's, never committed: decisions (§5.5), tools/ (§11.1)
 └── .claude/
     ├── settings.json             appended: hook and permission entries (§7.2, §7.3)
     └── rules/forge-<pack>.md     owned: the context the agent reads (§7.1)
 ```
 
-Forge generates two things in `.forge/`: `.forge/tools/`, Forge's file of each tool's settings, generated from the rules the project enforces and included by the project's own config of the tool (§11.1), committed and recorded in the lock like the rules files; and `.forge/local/`, this person's decisions (§5.5), which `apply` writes from their answers, with a `.gitignore` of `*` so the directory is never committed. There are no scripts, helpers, manifests or state in the repository; `apply` deletes empty directories it leaves under `.forge/`.
+Forge generates two things in `.forge/`: `.forge/tools/`, Forge's file of each tool's settings, generated from the rules the project enforces and included by the project's own config of the tool (§11.1), committed and recorded in the lock like the rules files; and `.forge/local/`, this person's: their decisions (§5.5), which `apply` writes from their answers, and their own rules' settings of each tool (`.forge/local/tools/`, §11.1), with a `.gitignore` of `*` so the directory is never committed. There are no scripts, helpers, manifests or state in the repository; `apply` deletes empty directories it leaves under `.forge/`.
 
 ### 4.2 Categories
 
@@ -45,7 +45,7 @@ A relative or empty value of these variables is ignored. With none of them set, 
 ```
 <cache>/bin/forge-<version>              the Forge binaries the launcher runs (§3.4)
 <cache>/tools/<name>/<version>/          tools Forge provisions, sha256-checked (§17)
-<cache>/path/                            only uv and uvx: put on the agent's PATH (§17.6)
+<cache>/path/                            only the pinned tools' executables (uv, uvx, ty, ruff): put on the agent's PATH (§17.6)
 <cache>/packs/                           the parsed-packs cache, built-in and local separately (§5.1)
 <cache>/engine/<repo-id>.sock            the types engine's socket (§15.3)
 <cache>/registry/, <cache>/infra/        cached answers of package registries and infra helpers

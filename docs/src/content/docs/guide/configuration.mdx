@@ -33,6 +33,14 @@ enforce:
 
 Those rules are enforced by your hooks and your pre-commit hook only, never in CI, and `forge status` lists them `(just me)`. The local file only adds: it cannot turn off a rule the project enforces.
 
+### Where the tools' settings go
+
+The settings of the rules your project enforces (ruff's codes, ty's levels, Biome's, oxlint's and ESLint's rules, tsc's options) are in `.forge/tools/`, which `forge apply` writes and your project's own config includes: one line it adds once (`extend = ".forge/tools/ruff.toml"`, `"extends": ["./.forge/tools/biome.settings.json"]`), or the config it creates where you have none. ty's config includes no other file, so its levels are written in `ty.toml` or `[tool.ty.rules]`. Commit `.forge/tools/` with the rest. Running `ruff check` or `biome lint` yourself then gives the same verdict as Forge's checks.
+
+Your own config stays the authority: a setting of yours that turns a project rule's code off wins, and `forge apply` and `forge status` say so (a ruff `select` replaces what the file it extends selects: make it `extend-select`).
+
+Your own rules' settings go in `.forge/local/tools/`, which includes the project's config and is never committed. Forge's checks pass it to the tool; in your agent's session, `TY_CONFIG_FILE` and `BIOME_CONFIG_PATH` point to it, and for the other tools the agent is told the option to pass.
+
 `accept` answers the config ratchet (`python/config-ratchet`, `typescript/config-ratchet`): when a tool config is loosened (a lint rule lowered, a strict flag removed, a path excluded, a coverage threshold lowered), the check fails at Stop, at pre-commit and in CI with one line per setting. Copying that line into `accept` with a reason records the change as deliberate. When the commit-time check refuses a commit, it prints the entry to paste: a whole `forge.yaml` (with its `forge:` line) where the repository has none, else the entry for its `accept:` list. The file format is in [Schemas](../../reference/schemas/#forge).
 
 ### Compose services that are not test dependencies

@@ -89,6 +89,8 @@ forge_config:
   format: json
   include: {file: biome.settings.json, key: extends, list: true, dot: true}
   create: biome.json
+  local_arg: "--config-path"
+  local_env: BIOME_CONFIG_PATH
 audit:
   op: lint-json
   example: files

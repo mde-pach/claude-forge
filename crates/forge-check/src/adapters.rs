@@ -425,6 +425,7 @@ impl Resolved {
 pub fn resolve(tool: &str, op: &str, args: &[String], ctx: &DoCtx<'_>) -> Result<Resolved, Note> {
     let (mut r, words) = resolve_words(tool, op, ctx)?;
     r.args = build_args(&words, args);
+    r.args.extend(local_args(&r.adapter, ctx.root, ctx.cwd));
     Ok(r)
 }
 
@@ -483,6 +484,38 @@ pub fn resolve_words(tool: &str, op: &str, ctx: &DoCtx<'_>) -> Result<(Resolved,
         },
         words,
     ))
+}
+
+/// Where this person's own rules' settings of the tool are kept, below the repository (§11.1).
+pub const LOCAL_TOOLS: &str = ".forge/local/tools";
+
+/// This person's file of their own rules' settings for `a`'s tool in `cwd`: the nearest
+/// `.forge/local/tools/<directory>/<file>` from `cwd` up to `root` (`None`: they have none, or
+/// the tool takes no local layer).
+pub fn local_config(a: &Adapter, root: &Path, cwd: &Path) -> Option<PathBuf> {
+    let fc = a.forge_config.as_ref().filter(|f| f.local_arg.is_some())?;
+    let mut d = cwd.strip_prefix(root).ok()?.to_path_buf();
+    loop {
+        let f = root.join(LOCAL_TOOLS).join(&d).join(fc.file());
+        if f.is_file() {
+            return Some(f);
+        }
+        if !d.pop() {
+            return None;
+        }
+    }
+}
+
+/// The arguments that make Forge's run of `a`'s tool read this person's config: the adapter's
+/// `local_arg` and their file, where they have one.
+pub fn local_args(a: &Adapter, root: &Path, cwd: &Path) -> Vec<String> {
+    match (
+        local_config(a, root, cwd),
+        a.forge_config.as_ref().and_then(|f| f.local_arg.clone()),
+    ) {
+        (Some(f), Some(arg)) => vec![arg, f.to_string_lossy().into_owned()],
+        _ => Vec::new(),
+    }
 }
 
 /// `forge_do <tool> <op> [args]` (§16.1): runs `op` by the installed tool as its adapter says,

@@ -29,7 +29,7 @@ pub mod platform;
 pub mod provision;
 
 pub use catalog::{Catalog, Pin, Source, lock_pins, pin_differences};
-pub use env_file::{add_forge_path_to_session, append_path_export};
+pub use env_file::{add_forge_path_to_session, append_export, append_path_export};
 pub use forge_release::{ReleaseFetcher, run_background_fetch};
 pub use http::Http;
 pub use platform::Platform;

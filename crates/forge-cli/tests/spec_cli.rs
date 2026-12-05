@@ -809,6 +809,54 @@ fn the_project_rules_settings_reach_each_tool_through_its_config() {
     assert!(!s.ok(&["status"]).contains("does not take Forge's settings"));
 }
 
+// §11.1: a rule a person enforces just for themselves has its settings in their own file of each
+// tool's, `.forge/local/tools/`, which includes the project's config (ty's is a copy of it with
+// their levels); the project's files do not have them, and it goes when the rule does.
+#[test]
+fn a_persons_own_rules_have_a_tool_config_of_their_own() {
+    let s = Sandbox::new(PY);
+    s.write(
+        "forge.yaml",
+        "forge: \"0.6\"\nenforce:\n  python/silent-errors: local\n",
+    );
+    s.write(
+        ".forge/local/forge.yaml",
+        "enforce:\n  python/silent-errors: local\n",
+    );
+    let out = s.ok(&["apply", "--yes"]);
+    assert!(
+        out.contains(".forge/local/tools/ruff.toml: your own rules' settings"),
+        "{out}"
+    );
+    let project = s.read(".forge/tools/ruff.toml").unwrap();
+    assert!(!project.contains("RUF032"), "{project}");
+    let mine = s.read(".forge/local/tools/ruff.toml").unwrap();
+    // the project's config, which apply created (the pyproject.toml has no [tool.ruff])
+    assert!(mine.contains("extend = \"../../../ruff.toml\""), "{mine}");
+    assert!(mine.contains("\"RUF032\""), "{mine}");
+    let ty = s.read(".forge/local/tools/ty.toml").unwrap();
+    assert!(ty.contains("unused-awaitable = \"error\""), "{ty}");
+    assert!(
+        ty.contains("deprecated = \"error\""),
+        "the project's levels too: {ty}"
+    );
+    assert!(!s.read("ty.toml").unwrap().contains("unused-awaitable"));
+    assert!(s.exists(".forge/local/.gitignore"));
+    // the rule back to the project: their file goes, the project's takes the codes
+    s.write(
+        "forge.yaml",
+        "forge: \"0.6\"\nenforce:\n  python/silent-errors: project\n",
+    );
+    s.write(".forge/local/forge.yaml", "enforce: {}\n");
+    let out = s.ok(&["apply", "--yes"]);
+    assert!(
+        out.contains(".forge/local/tools/ruff.toml: removed"),
+        "{out}"
+    );
+    assert!(!s.exists(".forge/local/tools/ruff.toml"));
+    assert!(s.read(".forge/tools/ruff.toml").unwrap().contains("RUF032"));
+}
+
 #[test]
 fn user_level_setup() {
     let s = Sandbox::new(PY);

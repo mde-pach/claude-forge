@@ -76,6 +76,7 @@ forge_config:
   format: json
   include: {file: oxlintrc.json, key: extends, list: true, dot: true}
   create: .oxlintrc.json
+  local_arg: "-c"
 audit:
   op: lint-json
   example: files

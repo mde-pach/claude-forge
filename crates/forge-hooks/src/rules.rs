@@ -415,6 +415,19 @@ fn rebuild(source: &Source, lock: &forge_render::lock::Lock) -> Option<HookCache
     });
     let role = |r: &str| roles.get(r).cloned().unwrap_or_default();
     let fact = |name: &str| root_facts.get(name).cloned();
+    // Forge's copies on the agent's PATH: where their adapter's `session_path` holds (uv), and
+    // every provisioned tool with executables of its own there that an active check runs (ty,
+    // ruff: the agent runs what Forge runs)
+    let run: std::collections::BTreeSet<String> = active
+        .iter()
+        .flat_map(|r| r.enforce.iter())
+        .filter_map(|t| match t {
+            forge_packs::model::Target::Check(c) => Some(c),
+            _ => None,
+        })
+        .flat_map(|c| c.commands())
+        .flat_map(forge_check::probe::do_tools)
+        .collect();
     let path_tools = match source.repo {
         None => Vec::new(),
         Some(repo) => {
@@ -422,12 +435,13 @@ fn rebuild(source: &Source, lock: &forge_render::lock::Lock) -> Option<HookCache
             adapters
                 .entries()
                 .into_iter()
-                .filter(|e| e.session_path)
                 .filter_map(|e| adapters.get(&e.tool))
                 .filter(|a| {
                     a.session_path
                         .as_ref()
                         .is_some_and(|p| p.holds(&root_facts))
+                        || (run.contains(&a.tool)
+                            && a.provision.as_ref().is_some_and(|p| !p.path.is_empty()))
                 })
                 .map(|a| a.tool.clone())
                 .collect()
