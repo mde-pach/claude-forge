@@ -62,7 +62,8 @@ pub(crate) struct Ctx<'a> {
     pub(crate) code: BTreeMap<(CodeKind, CodeName), CodeEntry>,
     /// Data names some consumer reads (02.38).
     pub(crate) data_consumed: BTreeSet<DataName>,
-    pub(crate) data_names: BTreeSet<DataName>,
+    /// Every data name loaded, with its keys.
+    pub(crate) data_keys: BTreeMap<DataName, BTreeSet<String>>,
     pub(crate) tool_ids: BTreeSet<ToolId>,
     pub(crate) role_names: BTreeMap<RoleName, ()>,
     /// Code entries' raw `data`, `roles` and `tools`, checked once every name is known (02.45).
@@ -113,7 +114,7 @@ impl Ctx<'_> {
 
     pub(crate) fn data_name(&mut self, s: &str, file: &FileRef, pointer: String) -> Option<DataName> {
         match DataName::parse(s) {
-            Ok(d) if self.data_names.contains(&d) => {
+            Ok(d) if self.data_keys.contains_key(&d) => {
                 self.data_consumed.insert(d.clone());
                 Some(d)
             }
@@ -126,6 +127,20 @@ impl Ctx<'_> {
                 None
             }
         }
+    }
+
+    /// A data entry named `<data>.<key>`: the data is loaded and has the key; it counts as read (02.38).
+    pub(crate) fn data_entry(&mut self, s: &str, file: &FileRef, pointer: String) -> Option<(DataName, String)> {
+        let Some((name, key)) = s.split_once('.') else {
+            self.issues.error(file, pointer, format!("{s:?} is not <data>.<key>"));
+            return None;
+        };
+        let name = self.data_name(name, file, pointer.clone())?;
+        if !self.data_keys.get(&name).is_some_and(|keys| keys.contains(key)) {
+            self.issues.error(file, pointer, format!("the data {name} has no key {key} (02.54)"));
+            return None;
+        }
+        Some((name, key.to_owned()))
     }
 
     pub(crate) fn at<'f>(&self, file: &'f FileRef, pointer: String, site: Site) -> At<'f> {
@@ -145,7 +160,7 @@ pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog
         project_packs: layout.packs.iter().filter(|(_, d)| d.origin == Origin::Project).map(|(id, _)| id.clone()).collect(),
         code: BTreeMap::new(),
         data_consumed: BTreeSet::new(),
-        data_names: BTreeSet::new(),
+        data_keys: BTreeMap::new(),
         tool_ids: BTreeSet::new(),
         role_names: BTreeMap::new(),
         pending_code: BTreeMap::new(),
@@ -191,7 +206,7 @@ pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog
     let tools_found = support::gather_tools(&layout, &mut ctx);
     ctx.tool_ids = tools_found.keys().cloned().collect();
     let (data, data_files) = read_data(&layout, &mut ctx);
-    ctx.data_names = data.keys().cloned().collect();
+    ctx.data_keys = data.iter().map(|(n, m)| (n.clone(), m.keys().cloned().collect())).collect();
 
     // Compile.
     let mut packs = compile_packs(&layout, pack_wire, &mut ctx);
