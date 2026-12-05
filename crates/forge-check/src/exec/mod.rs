@@ -8,6 +8,7 @@ pub(crate) mod files;
 pub(crate) mod filter;
 pub(crate) mod keys;
 pub(crate) mod pattern;
+pub(crate) mod records;
 pub(crate) mod shell;
 
 use std::collections::BTreeMap;
@@ -199,6 +200,28 @@ pub(crate) struct Job<'c> {
     /// The judged files, repository-relative (absolute outside the repository): changed and in scope, or every file
     /// in scope in the full report.
     pub(crate) files: Vec<String>,
+    /// Which diagnostics of its tool are candidates.
+    pub(crate) codes: Codes,
+}
+
+/// Which diagnostics of a `run` job's tool are candidates (08.26).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Codes {
+    /// Every one its reader reads.
+    Every,
+    /// Only these codes' (a scratch run: the codes scratch rules switch on); Forge's configuration of the tool
+    /// is built from them.
+    Only(std::collections::BTreeSet<String>),
+}
+
+impl Codes {
+    /// Whether a diagnostic with `code` is a candidate.
+    pub(crate) fn keeps(&self, code: Option<&str>) -> bool {
+        match self {
+            Codes::Every => true,
+            Codes::Only(codes) => code.is_some_and(|c| codes.contains(c)),
+        }
+    }
 }
 
 /// What a job gave.

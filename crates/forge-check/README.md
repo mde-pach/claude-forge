@@ -7,7 +7,8 @@ becomes, and gives the run result and exit code.
 ## API
 
 ```rust
-let check = Check { plan, decisions, settings, tools, registry, functions, world, machine, git, repo_state, only, ledger };
+let functions = Engine::new(&catalog, &code, &active_rules, &approved_tests);
+let check = Check { plan, decisions, settings, tools, registry, functions: &functions, code: &code, world, machine, git, repo_state, only, ledger };
 let result: RunResult = check.run(&Request::Commit)?;   // Err(CheckError) = `not-run`
 std::process::exit(result.exit_code());
 ```
@@ -31,7 +32,10 @@ std::process::exit(result.exit_code());
 - Ports:
   - `Tools`: tool binding and resolution, with `ToolBench` built over forge-tools' resolver and the process's tool table (resolved per process, never stored, R101).
   - `UnitViews`.
-  - `EngineFunctions`, with `NoEngineFunctions` as the default.
+  - `EngineFunctions`: `Engine` is the real one (`lock-sync`, `lock-updated`, `test-edits`, in `functions/`);
+    `NoEngineFunctions` skips each call.
+  - forge-model's `EcosystemCode`, to read a manifest's dependencies at two moments (`manifest.rs`:
+    `unless_new_dependency`, `lock-updated`).
   - The forge-sdk `Registry`, for pack extensions.
 - `AstGrammars` holds the linked ast-grep grammars, plus the rule check the loader needs. Its type is
   `forge_sdk::Grammars`.
@@ -40,21 +44,31 @@ std::process::exit(result.exit_code());
 
 | Kind | Where | Notes |
 |---|---|---|
-| `grep` | `exec/pattern.rs` | patterns, `table`/`rows`/`says`/`unless`, prose, ratchets |
+| `grep` | `exec/pattern.rs`, `exec/records.rs` | patterns, `table`/`rows`/`says`/`unless`, prose, ratchets; `records` with `key`/`after`/`installs` (forge-guard's command models) |
 | `ast-grep` | `exec/astgrep.rs` | linked library, forbid and ratchets; `where` is skipped (type service) |
 | `run`, tool op | `exec/action.rs` | reader `writes`/`files`/`names`/`cannot`/`each`/`keep`/report, plain diagnostics, restore on commit |
 | `run`, shell | `exec/shell.rs` | placeholders quoted, tool launchers on PATH, exit 0/1/77 |
 | `run`, function / extension | `exec/action.rs` | `ActionRequest` with only what the entry declared; tools through `forge_tools::sdk::PackTools` |
-| fix | `exec/action.rs` | applied, not applied, or the `needed` finding naming the command |
-| `keys`, `files` | `exec/keys.rs`, `exec/files.rs` | not yet run: skipped with a note |
+| fix | `exec/action.rs` | applied, not applied, or the `needed` finding naming the command; `when_changed`, `requires`, `unless_new_dependency` |
+| `keys` | `exec/keys.rs`, `exec/keys/` | key paths, every op and `present`, formats, `config: <tool>` places; 04.54's setup edit is not written (only its value is read) |
+| `files` | `exec/files.rs`, `exec/files/` | `pair`, `immutable`, `forbidden`, `related`, file sets and `compare` |
+| `format_stdin` | `exec/filter.rs` | a tool's `format` operation through forge-tools' `Formatters`, or a shell filter; base copies' added lines (08.13; not cached with the turn snapshot, 08.14) |
 
 The steps run in 08.19 order. Inside a step, the following run alone and in rule-id order: fixes, format runs,
 and, where rewrites are restored, any action that is given files. The other jobs run concurrently, at most one per
 core, and their results are collected in rule-id order. The budget is a deadline, and each action's timeout is cut
 to the time that remains.
 
+When a `run`'s diagnostics name only unchanged files in a turn-end, commit or pull-request run, its action runs again
+on a copy of the base tree (`base_tree.rs`, 08.43, 08.44) and only its new output counts; a copy whose environments
+need variables (a `prepare`'s `PYTHONPATH`) cannot be given to a tool operation, so that comparison falls back to the
+08.44 note. Files a fix rewrote join the change (08.34). In a scratch run, a `lint` run runs only for tools scratch
+rules give codes, and only those codes count (08.26).
+
 A commit run sets unstaged edits aside in `.git/forge-unstaged.patch` and puts them back afterwards (08.36,
-08.37). The run's scratch directory is `<state>/<repo-id>/runs/<id>/`, and it is removed when the run ends.
+08.37). INT, HUP or TERM during a commit run kills the actions' process groups, puts the edits back and ends `not-run`
+(08.38, `interrupt.rs`): forge-core has no signal port, so forge-check takes the signals itself (signal-hook), once
+per process; outside a commit run they end the process as by default. The run's scratch directory is `<state>/<repo-id>/runs/<id>/`, and it is removed when the run ends.
 
 ## Example
 
@@ -62,6 +76,7 @@ A commit run sets unstaged edits aside in `.git/forge-unstaged.patch` and puts t
 cargo run -p forge-check --example check -- [<work dir>]
 ```
 
-The example writes a small Python project and commits it as the base, then edits it. It then runs a turn-end check,
-a commit check (one file staged) and the full report. All three use this repository's packs, with tools resolved for
+The example writes a small Python project and commits it as the base, then edits it (a coverage threshold lowered, a
+versioned copy of a module, an existing test weakened). It then runs an after-edit check, a turn-end check, a commit
+check (two files staged) and the full report. All three use this repository's packs, with tools resolved for
 real.

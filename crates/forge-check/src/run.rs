@@ -27,7 +27,7 @@ use serde_json::Value;
 
 use crate::change::{Coverage, EditPart, Ground, Request};
 use crate::error::CheckError;
-use crate::exec::{self, ActionMode, Done, EngineFunctions, Exec, Job, UnitData, Voice, Work};
+use crate::exec::{self, ActionMode, Codes, Done, EngineFunctions, Exec, Job, UnitData, Voice, Work};
 use crate::outcome::{Candidate, Origin, Part, Ran, RuleRun, RuleRunRecord, Skip};
 use crate::policy::{
     AdviceRules, AfterFailure, BaseComparison, Elsewhere, Fixes, InEdit, PhaseMode, Relative, RuleSet, RunPolicy,
@@ -206,6 +206,15 @@ fn needs_unit_data(rule: &Rule) -> bool {
     }) || rule.fix.as_ref().is_some_and(|f| action_needs(&f.apply) || f.check.as_ref().is_some_and(action_needs))
 }
 
+/// Where a run's jobs execute: the same for every step.
+struct Seat<'e> {
+    root: &'e Path,
+    scratch: &'e Path,
+    policy: &'e RunPolicy,
+    trigger: Trigger,
+    deadline: std::time::Instant,
+}
+
 /// What the steps gave.
 struct Steps<'c> {
     planned: Vec<Planned<'c>>,
@@ -259,6 +268,27 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         Ok(result)
     }
 
+    /// The view every job of a step shares, over `coverage`.
+    fn exec<'e>(&'e self, seat: &Seat<'e>, coverage: &'e Coverage) -> Exec<'e> {
+        Exec {
+            root: seat.root,
+            repo: seat.root,
+            env: &[],
+            coverage,
+            policy: seat.policy,
+            trigger: seat.trigger,
+            tools: self.tools,
+            world: self.world,
+            registry: self.registry,
+            functions: self.functions,
+            manifests: crate::manifest::Manifests { catalog: self.catalog(), code: self.code },
+            catalog: self.catalog(),
+            scratch: seat.scratch,
+            rules_state: self.repo_state.join("rules"),
+            deadline: seat.deadline,
+        }
+    }
+
     fn judge(&self, request: &Request, policy: &RunPolicy, root: &Path, scratch: &Path) -> Result<RunResult, CheckError> {
         let facts = self.facts();
         let excluded = |p: &str| facts.is_marked(RoleMarker::Excluded, p);
@@ -275,25 +305,10 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             .map(|p| p.job.rule.id.clone())
             .collect();
         let deadline = self.world.clock.instant() + policy.budget;
-        let exec_on = |coverage: &'_ Coverage| Exec {
-            root,
-            repo: root,
-            env: &[],
-            coverage,
-            policy,
-            trigger: request.trigger(),
-            tools: self.tools,
-            world: self.world,
-            registry: self.registry,
-            functions: self.functions,
-            manifests: crate::manifest::Manifests { catalog: self.catalog(), code: self.code },
-            catalog: self.catalog(),
-            scratch,
-            rules_state: self.repo_state.join("rules"),
-            deadline,
-        };
+        let seat = Seat { root, scratch, policy, trigger: request.trigger(), deadline };
         if let Coverage::Change(change) = &mut coverage {
-            let formatted = self.formatted_added(&exec_on(&Coverage::Change(change.clone())), change);
+            let whole = Coverage::Change(change.clone());
+            let formatted = self.formatted_added(&self.exec(&seat, &whole), change);
             for (path, lines) in formatted {
                 change.added.insert(path, lines);
             }
@@ -318,11 +333,14 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                 continue;
             }
             let started = self.world.clock.instant();
-            let exec = exec_on(&coverage);
-            self.run_step(&exec, &mut planned, &indices);
-            for &i in &indices {
-                if let Some(done) = planned[i].done.as_mut() {
-                    self.compare_with_base(&exec, &base_tree, &planned[i].job, done);
+            {
+                let exec = self.exec(&seat, &coverage);
+                self.run_step(&exec, &mut planned, &indices);
+                for &i in &indices {
+                    if let Some(mut done) = planned[i].done.take() {
+                        self.compare_with_base(&exec, &base_tree, &planned[i].job, &mut done);
+                        planned[i].done = Some(done);
+                    }
                 }
             }
             timings.push((step, self.world.clock.instant().saturating_duration_since(started)));
@@ -471,6 +489,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                             step: Step::Phase(r.phase),
                             work: Work::Decided,
                             files: vec![path.clone()],
+                            codes: Codes::Every,
                         };
                         filters.push((job, action));
                     }
@@ -563,6 +582,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         let judge = self.plan.judge_at_run(self.machine);
         let mut unit_cache: BTreeMap<UnitId, (Vec<String>, BTreeMap<String, String>)> = BTreeMap::new();
         let mut out = Vec::new();
+        let scratch_codes = self.scratch_codes(policy);
         for pr in self.plan.rules() {
             let rule = pr.rule;
             if self.only.is_some_and(|o| !o.contains(&rule.id)) || pr.units.is_empty() {
@@ -571,9 +591,16 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             if policy.advice_rules == AdviceRules::Skipped && rule.severity == RuleSeverity::Advice {
                 continue;
             }
-            if policy.rules == RuleSet::ScratchRules && rule.scope.scratch != ScopeScratch::Included {
-                continue;
-            }
+            // 08.26: in a scratch run, a rule that does not judge scratch files runs only its `lint` runs whose tool
+            // scratch rules give codes, and only those codes' diagnostics are candidates.
+            let codes = match policy.rules {
+                RuleSet::ScratchRules if rule.scope.scratch != ScopeScratch::Included => {
+                    let Some(codes) = scratch_lint_tool(rule).and_then(|t| scratch_codes.get(t)) else { continue };
+                    Codes::Only(codes.clone())
+                }
+                RuleSet::ScratchRules | RuleSet::AllActive => Codes::Every,
+            };
+            let lint_only = codes != Codes::Every;
             for ru in &pr.units {
                 let unit_dir = facts.units().get(ru.unit).dir().to_owned();
                 let files = self.files_in_scope(pr, ru, coverage);
@@ -615,13 +642,14 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                 let mut push = |part: Part, step: Step, work: Work<'c>, files: Vec<String>, done: Option<Done>| {
                     let done = done.or_else(|| gate.clone().map(Done::skipped));
                     out.push(Planned {
-                        job: Job { rule, unit: data.clone(), part, step, work, files },
+                        job: Job { rule, unit: data.clone(), part, step, work, files, codes: codes.clone() },
                         done,
                         unit: ru.unit,
                     });
                 };
                 if let Some(fix) = &rule.fix
                     && policy.fixes != Fixes::NotApplied
+                    && !lint_only
                 {
                     let due = !files.is_empty() || matches!(coverage, Coverage::Whole(_));
                     let not_due = (!due).then(|| Done::of(RuleRun::NotDue));
@@ -631,7 +659,9 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                 for (i, here) in ru.enforcements.iter().enumerate() {
                     let e = here.enforcement;
                     let Some(step) = step_of(e) else { continue };
-                    if matches!(here.effect, Effect::NotInEffect(_)) {
+                    if matches!(here.effect, Effect::NotInEffect(_))
+                        || (lint_only && !matches!(e, Enforcement::Run(r) if r.phase == Phase::Lint))
+                    {
                         continue;
                     }
                     let part = Part::Enforcement(i);
@@ -687,6 +717,23 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                 }
             }
         }
+        out
+    }
+
+    /// The codes each tool's `tool` enforcements of scratch rules switch on (08.26); empty outside scratch runs.
+    fn scratch_codes(&self, policy: &RunPolicy) -> BTreeMap<forge_core::ids::ToolId, BTreeSet<String>> {
+        let mut out: BTreeMap<forge_core::ids::ToolId, BTreeSet<String>> = BTreeMap::new();
+        if policy.rules != RuleSet::ScratchRules {
+            return out;
+        }
+        for pr in self.plan.rules().filter(|r| !r.units.is_empty() && r.rule.scope.scratch == ScopeScratch::Included) {
+            for e in &pr.rule.enforce {
+                if let Enforcement::Tool(t) = e {
+                    out.entry(t.tool.clone()).or_default().extend(t.codes.iter().cloned());
+                }
+            }
+        }
+        out.retain(|_, codes| !codes.is_empty());
         out
     }
 
@@ -832,7 +879,6 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         let mut records = Vec::new();
         let mut runs = Vec::new();
         let mut rewrote = Vec::new();
-        let base_label = coverage.change().map(|c| c.base.label());
         for p in planned {
             let Planned { job, done, .. } = p;
             let Some(mut done) = done else { continue };
@@ -850,7 +896,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                     Work::Run { check, .. } => Some(check.phase),
                     _ => None,
                 };
-                elsewhere(policy, phase, cands, base_label.as_deref(), (&job, &mut done.notes));
+                elsewhere(policy, phase, cands, (&job, &mut done.notes));
                 if cands.is_empty() {
                     done.run = RuleRun::Ran(Ran::Clean);
                 }
@@ -942,6 +988,18 @@ fn uses_tool_op(check: &RunCheck, mode: ActionMode) -> bool {
     matches!(action, Action::Tool { .. })
 }
 
+/// The tool a rule's `lint` run enforcement runs, if it has one (08.26).
+fn scratch_lint_tool(rule: &Rule) -> Option<&forge_core::ids::ToolId> {
+    rule.enforce.iter().find_map(|e| match e {
+        Enforcement::Run(r) if r.phase == Phase::Lint => match r.files.as_ref().unwrap_or(&r.whole) {
+            Action::Tool { tool, .. } => Some(tool),
+            Action::Shell { read: Some((tool, _)), .. } => Some(tool),
+            Action::Shell { .. } | Action::Function { .. } | Action::Extension { .. } => None,
+        },
+        _ => None,
+    })
+}
+
 /// The work of an enforcement.
 fn work_of(e: &Enforcement, mode: ActionMode, voice: Voice) -> Work<'_> {
     match e {
@@ -955,7 +1013,7 @@ fn work_of(e: &Enforcement, mode: ActionMode, voice: Voice) -> Work<'_> {
 
 /// What becomes of the candidates a run's diagnostics give only in unchanged files (08.43, 08.44): the policy says
 /// whether they are dropped (with a note or not), compared with the base, or all count.
-fn elsewhere(policy: &RunPolicy, phase: Option<Phase>, cands: &mut Vec<Candidate>, base: Option<&str>, done: (&Job<'_>, &mut Vec<Note>)) {
+fn elsewhere(policy: &RunPolicy, phase: Option<Phase>, cands: &mut Vec<Candidate>, done: (&Job<'_>, &mut Vec<Note>)) {
     let Some(phase) = phase else { return };
     let (job, notes) = done;
     let only_elsewhere = !cands.is_empty() && cands.iter().all(|c| c.origin == Origin::InUnchangedFile);
@@ -963,7 +1021,6 @@ fn elsewhere(policy: &RunPolicy, phase: Option<Phase>, cands: &mut Vec<Candidate
         return;
     }
     let about = NoteSubject::Rule(job.rule.id.clone());
-    let base = base.unwrap_or("the base");
     match (policy.elsewhere, traits(phase).elsewhere) {
         (Elsewhere::AllCount, _) | (_, BaseComparison::None) => {}
         (Elsewhere::Dropped, _) => cands.clear(),

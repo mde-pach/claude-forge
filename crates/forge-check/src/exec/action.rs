@@ -24,7 +24,7 @@ use serde::Deserialize;
 use super::{ActionMode, Done, Exec, Job, Voice, shell};
 use crate::change::Coverage;
 use crate::outcome::{Candidate, Origin, Ran, RuleRun, Skip};
-use crate::policy::{ByFile, Fixes, Rewrites, traits};
+use crate::policy::{ByFile, Fixes, PhaseMode, Rewrites, traits};
 
 /// How an action ended, before the run decides what its output means.
 #[derive(Debug)]
@@ -182,7 +182,7 @@ fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, budget: Budget<'_>) ->
     placeholders.insert("report".to_owned(), report.to_string_lossy().into_owned());
     let codes = rule_codes(job, &call.tool);
     if let Some(r) = reader
-        && let Err(why) = write_files(exec, r, &codes, &work, &mut placeholders)
+        && let Err(why) = write_files(exec, (r, &exec.unit_dir(&job.unit.dir)), &codes, &work, &mut placeholders)
     {
         return Performed::ended(Ended::Skipped(Skip::ByAction(why)));
     }
@@ -336,6 +336,7 @@ fn run_once(
                             findings: hits
                                 .iter()
                                 .filter(|h| kept.as_ref().is_none_or(|k| h.code.as_ref().is_some_and(|c| k.contains(c))))
+                                .filter(|h| job.codes.keeps(h.code.as_deref()))
                                 .map(|h| hit_finding(exec, job, h, &bound.resolved().tool))
                                 .collect(),
                             status,
@@ -349,7 +350,11 @@ fn run_once(
                 None => {
                     let hits = read_plain(&[&spec.diagnostics], &output);
                     Ended::Read {
-                        findings: hits.iter().map(|h| hit_finding(exec, job, h, &bound.resolved().tool)).collect(),
+                        findings: hits
+                            .iter()
+                            .filter(|h| job.codes.keeps(h.code.as_deref()))
+                            .map(|h| hit_finding(exec, job, h, &bound.resolved().tool))
+                            .collect(),
                         status,
                         output,
                         attribution: Attribution::ByFile,
@@ -369,8 +374,11 @@ fn run_once(
     (ended, command)
 }
 
-/// The codes the rule's `tool` enforcements of `tool` switch on.
+/// The codes the rule's `tool` enforcements of `tool` switch on; in a scratch run, the scratch rules' (08.26).
 fn rule_codes(job: &Job<'_>, tool: &ToolId) -> Vec<String> {
+    if let super::Codes::Only(codes) = &job.codes {
+        return codes.iter().cloned().collect();
+    }
     job.rule
         .enforce
         .iter()
@@ -400,7 +408,7 @@ fn data_list(exec: &Exec<'_>, entry: &str) -> Vec<String> {
 /// The reader's `writes` (06 Formats, "Runs"), each under `work` and named by its placeholder.
 fn write_files(
     exec: &Exec<'_>,
-    r: &forge_tools::read::ReaderSpec,
+    (r, unit): (&forge_tools::read::ReaderSpec, &Path),
     codes: &[String],
     work: &Path,
     placeholders: &mut BTreeMap<String, String>,
@@ -414,15 +422,35 @@ fn write_files(
                 serde_json::Value::String(s) => s,
                 other => other.to_string(),
             },
-            WrittenFrom::Blocks { .. } => {
-                return Err("its reader writes kept blocks of the project's files, which this Forge does not yet".to_owned());
-            }
+            WrittenFrom::Blocks { files, keep } => files
+                .iter()
+                .find_map(|f| std::fs::read_to_string(unit.join(f)).ok())
+                .map(|text| kept_blocks(&text, keep))
+                .unwrap_or_default(),
         };
         let path = work.join(&w.file);
         std::fs::write(&path, text).map_err(|e| format!("{}: {e}", path.display()))?;
         placeholders.insert(name.clone(), path.to_string_lossy().into_owned());
     }
     Ok(())
+}
+
+/// The top-level blocks of a YAML file whose key is one of `keep`, as written (a block: its key's line and the
+/// indented, blank or comment lines after it).
+fn kept_blocks(text: &str, keep: &[String]) -> String {
+    let mut out = String::new();
+    let mut kept = false;
+    for line in text.split_inclusive('\n') {
+        let top = !line.starts_with([' ', '\t', '#', '\n', '\r']) && !line.trim().is_empty();
+        if top {
+            let key = line.split_once(':').map_or("", |(k, _)| k.trim().trim_matches(['"', '\'']));
+            kept = keep.iter().any(|k| k == key);
+        }
+        if kept {
+            out.push_str(line);
+        }
+    }
+    out
 }
 
 /// `text` with each line naming `{code}` written once per code.
@@ -744,6 +772,8 @@ fn restore(root: &Path, before: &[(String, Option<Vec<u8>>)]) -> Vec<String> {
 /// The options of a fix (04.78–04.81).
 #[derive(Deserialize, Default)]
 struct FixOptions {
+    when_changed: Option<Vec<String>>,
+    unless_new_dependency: Option<String>,
     requires: Option<Vec<String>>,
     applied: Option<String>,
     needed: Option<String>,
@@ -754,6 +784,19 @@ pub(crate) fn fix(exec: &Exec<'_>, job: &Job<'_>, fix: &Fix) -> Done {
     let options: FixOptions = serde_json::from_value(fix.options.value().clone()).unwrap_or_default();
     let unit_dir = exec.unit_dir(&job.unit.dir);
     if options.requires.iter().flatten().any(|p| !unit_dir.join(p).exists()) {
+        return Done::of(RuleRun::NotDue);
+    }
+    let unmatched = options
+        .when_changed
+        .as_ref()
+        .is_some_and(|globs| exec.coverage.change().is_some() && changed_matching(exec, job, globs).is_empty());
+    if unmatched {
+        return Done::of(RuleRun::NotDue);
+    }
+    if let Some(manifest) = &options.unless_new_dependency
+        && exec.policy.phase_mode == PhaseMode::AfterEdit
+        && gives_new_dependency(exec, job, manifest)
+    {
         return Done::of(RuleRun::NotDue);
     }
     let own = exec.policy.default_timeout;
@@ -832,6 +875,37 @@ pub(crate) fn fix(exec: &Exec<'_>, job: &Job<'_>, fix: &Fix) -> Done {
             Done { run: RuleRun::Ran(run), notes, rewrote }
         }
     }
+}
+
+/// The changed files of the job's unit (unit-relative) that match one of `globs`.
+fn changed_matching(exec: &Exec<'_>, job: &Job<'_>, globs: &[String]) -> Vec<String> {
+    use forge_core::glob::{Dialect, Glob};
+    let Some(change) = exec.coverage.change() else { return Vec::new() };
+    let globs: Vec<Glob> = globs.iter().filter_map(|g| Glob::new(g, Dialect::FILES).ok()).collect();
+    change
+        .changed
+        .iter()
+        .filter(|p| job.unit.dir.is_empty() || p.starts_with(&format!("{}/", job.unit.dir)))
+        .map(|p| job.unit.relative(p))
+        .filter(|rel| globs.iter().any(|g| g.is_match(rel)))
+        .collect()
+}
+
+/// Whether the change gave a manifest matching `manifest` a dependency name its base copy (the turn-start copy, in
+/// an after-edit run) lacked (04.79).
+fn gives_new_dependency(exec: &Exec<'_>, job: &Job<'_>, manifest: &str) -> bool {
+    let Some(change) = exec.coverage.change() else { return false };
+    changed_matching(exec, job, std::slice::from_ref(&manifest.to_owned())).iter().any(|rel| {
+        let path = job.unit.repo_path(rel);
+        let Ok(now) = std::fs::read_to_string(exec.root.join(&path)) else { return false };
+        let Some(now) = exec.manifests.declared(rel, &now) else { return false };
+        let before = change
+            .base_copy(&path)
+            .and_then(|c| std::fs::read_to_string(c).ok())
+            .and_then(|t| exec.manifests.declared(rel, &t))
+            .unwrap_or_default();
+        now.keys().any(|k| !before.contains_key(k))
+    })
 }
 
 /// The codes a fix run fixed, as its tool's fix summary says (06.81); `safe fixes` when it says none.

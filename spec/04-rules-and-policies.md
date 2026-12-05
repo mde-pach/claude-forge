@@ -267,7 +267,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   rule's pack composes (its parent chain, the pack its condition names); otherwise refused at load. A project pack
   binds no code (chapter 02).
 - **04.72** Engine functions: `lock-sync` (a unit's lock matches its manifest, from the `locks` data, 03.57;
-  `with: {tool}`), `lock-updated` (a changed manifest's lock changed for each changed dependency), `test-edits`
+  `with: {tool}`, whose operations `lock-check` and `lock` it runs), `lock-updated` (a changed manifest's lock changed for each changed dependency), `test-edits`
   (tests in files of roles marked `tests` that existed at the turn's start and were changed or removed without
   approval, the tests found by the `test-blocks` data, 03.63; it also drives the test-edit ask, 09.50). A `function` naming another is refused at load.
 - **04.73** A shell command runs with `sh -c`, from the unit's directory, with each tool of `tools` (resolved by the

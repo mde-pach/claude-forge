@@ -7,6 +7,7 @@
 //! (after an edit, at turn end) and for forge-app / forge-cli (`forge check`, `--changed`, `--since`, `--all`).
 #![warn(missing_docs)]
 
+mod base_tree;
 mod change;
 mod error;
 mod exec;
@@ -25,7 +26,7 @@ pub use change::{AtTurnStart, Base, Change, Coverage, EditPart, Edited, Lines, R
 pub use error::CheckError;
 pub use exec::astgrep::AstGrammars;
 pub use exec::{EngineFunctions, NoEngineFunctions};
-pub use functions::Engine;
+pub use functions::{ApprovedTests, Engine, TestBlocks, TestEdit, TestEditKind};
 pub use outcome::{Candidate, Origin, Part, Ran, RuleRun, RuleRunRecord, Skip};
 pub use policy::{
     AdviceRules, AdviceShown, AfterFailure, Area, BaseComparison, BranchBase, ByFile, Cap, Downloads, Elsewhere,

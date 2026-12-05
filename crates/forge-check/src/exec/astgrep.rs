@@ -18,12 +18,12 @@ use crate::outcome::{Ran, RuleRun, Skip};
 const LINKED: [SupportLang; 4] = [SupportLang::Python, SupportLang::Tsx, SupportLang::TypeScript, SupportLang::Yaml];
 
 /// The grammar named `name`, when this build links it.
-fn grammar(name: &str) -> Option<SupportLang> {
+pub(crate) fn grammar(name: &str) -> Option<SupportLang> {
     name.parse::<SupportLang>().ok().filter(|l| LINKED.contains(l))
 }
 
 /// The rule object as an ast-grep rule configuration.
-fn compile(id: &str, lang: SupportLang, rule: &Map<String, Value>) -> Result<RuleConfig<SupportLang>, String> {
+pub(crate) fn compile(id: &str, lang: SupportLang, rule: &Map<String, Value>) -> Result<RuleConfig<SupportLang>, String> {
     let mut doc = rule.clone();
     doc.insert("id".into(), Value::String(id.to_owned()));
     doc.insert("language".into(), Value::String(lang.to_string()));

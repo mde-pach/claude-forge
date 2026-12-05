@@ -41,16 +41,20 @@ struct Options {
     ignore_case: bool,
     says: Option<String>,
     records: Option<String>,
+    #[serde(default)]
+    key: Vec<String>,
+    after: Option<super::records::After>,
+    installs: Option<super::records::Installs>,
 }
 
 /// One pattern ready to match: rendered for its record, compiled.
-struct Compiled {
-    regex: Regex,
+pub(crate) struct Compiled {
+    pub(crate) regex: Regex,
     says: Option<String>,
     /// The record it was rendered for: its key and fields.
     record: Option<(String, Value)>,
     unless: Option<(usize, UnlessTest)>,
-    at: Option<usize>,
+    pub(crate) at: Option<usize>,
 }
 
 enum UnlessTest {
@@ -168,7 +172,7 @@ fn patterns(exec: &Exec<'_>, g: &Grep, o: &Options) -> Result<Vec<Compiled>, Str
 }
 
 /// The message of a match (04.35).
-fn message(c: &Compiled, caps: &Captures<'_, str>, description: &str) -> String {
+pub(crate) fn message(c: &Compiled, caps: &Captures<'_, str>, description: &str) -> String {
     let Some(says) = &c.says else { return description.to_owned() };
     let mut text = match &c.record {
         Some((k, f)) => render(says, k, f, str::to_owned),
@@ -181,7 +185,7 @@ fn message(c: &Compiled, caps: &Captures<'_, str>, description: &str) -> String 
     text
 }
 
-fn dropped(c: &Compiled, caps: &Captures<'_, str>) -> bool {
+pub(crate) fn dropped(c: &Compiled, caps: &Captures<'_, str>) -> bool {
     let Some((group, test)) = &c.unless else { return false };
     let Some(m) = caps.get(*group) else { return false };
     match test {
@@ -216,12 +220,34 @@ pub(crate) fn grep(exec: &Exec<'_>, job: &Job<'_>, g: &Grep) -> Done {
         Ok(o) => o,
         Err(e) => return Done::skipped(Skip::DoesNotCompile(e.to_string())),
     };
-    if options.records.is_some() {
-        return Done::skipped(Skip::ByAction("`records` greps are not run by this Forge yet".to_owned()));
-    }
     let compiled = match patterns(exec, g, &options) {
         Ok(c) => c,
         Err(e) => return Done::skipped(Skip::DoesNotCompile(e)),
+    };
+    let syntax = match options.records.as_deref().map(|name| record_syntax(exec, name)).transpose() {
+        Ok(s) => s,
+        Err(e) => return Done::skipped(Skip::DoesNotCompile(e)),
+    };
+    let models = match &syntax {
+        Some(_) if options.installs.is_some() => match forge_guard::CommandModels::from_catalog(exec.catalog) {
+            Ok(m) => m,
+            Err(e) => return Done::skipped(Skip::DoesNotCompile(e.to_string())),
+        },
+        _ => forge_guard::CommandModels::none(),
+    };
+    let cwd = exec.unit_dir(&job.unit.dir);
+    let asks = syntax.as_ref().map(|syntax| super::records::Asks {
+        syntax,
+        keys: &options.key,
+        after: options.after.as_ref(),
+        installs: options.installs.as_ref(),
+        models: &models,
+        cwd: &cwd,
+    });
+    let scan = |text: &str, compiled: &[Compiled], description: &str| match &asks {
+        // A record syntax that reads nothing gives nothing; its patterns compiled already.
+        Some(a) => super::records::scan(a, text, compiled, description).unwrap_or_default(),
+        None => scan(text, compiled, description),
     };
     let read = |path: &std::path::Path| {
         std::fs::read(path).ok().filter(|b| !super::is_binary(b)).map(|b| String::from_utf8_lossy(&b).into_owned())
@@ -256,6 +282,13 @@ pub(crate) fn grep(exec: &Exec<'_>, job: &Job<'_>, g: &Grep) -> Done {
             ratchet(exec, job, mode, &per_file, severity)
         }
     }
+}
+
+/// The record syntax of the data `name` (04.38).
+fn record_syntax(exec: &Exec<'_>, name: &str) -> Result<super::records::Syntax, String> {
+    let data = exec.catalog.all_data().find(|d| d.name.as_str() == name).ok_or_else(|| format!("no data {name}"))?;
+    let entries = data.entries.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
+    super::records::Syntax::of(&entries)
 }
 
 /// A ratchet over the change's files: the count before and after, one finding when it moved the wrong way, at the

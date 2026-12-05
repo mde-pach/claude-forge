@@ -3,16 +3,18 @@
 //!
 //! The fixture (a Python project) is written to `<work dir>/repo` (default: a directory under the system's temp
 //! directory), committed as the base, then edited; the example runs a turn-end check of the edit, a commit check of
-//! the staged part, and the full report, and prints each run's result. Tools resolve for real (found on this machine
+//! the staged part, and the full report (keys and files enforcements and the engine functions among them), and prints each run's result. Tools resolve for real (found on this machine
 //! or provisioned into the Forge home). The ecosystem code is a stand-in that reads manifests naively and no lock.
 #![allow(missing_docs, clippy::disallowed_methods, clippy::print_stdout, clippy::print_stderr)]
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use forge_check::{
-    AdviceLedger, AstGrammars, Check, NoEngineFunctions, Request, RunResult, ToolBench, UnitViews,
+    AdviceLedger, ApprovedTests, Area, AstGrammars, Check, EditPart, Edited, Engine, Request, RunResult, ToolBench,
+    UnitViews,
 };
+use forge_core::ids::RuleId;
 use forge_core::platform::Platform;
 use forge_core::version::{Version, VersionRange};
 use forge_core::world::World;
@@ -37,19 +39,27 @@ use serde_json::Value;
 const BASE: &[(&str, &str)] = &[
     (
         "pyproject.toml",
-        "[project]\nname = \"shop\"\nversion = \"0.1.0\"\nrequires-python = \">=3.11\"\ndependencies = []\n\n[tool.ruff]\nline-length = 100\n",
+        "[project]\nname = \"shop\"\nversion = \"0.1.0\"\nrequires-python = \">=3.11\"\ndependencies = []\n\n[dependency-groups]\ndev = [\"pytest>=8\"]\n\n[tool.ruff]\nline-length = 100\n\n[tool.coverage.report]\nfail_under = 90\n",
     ),
     ("shop/__init__.py", ""),
     ("shop/cart.py", "def total(prices: list[float]) -> float:\n    return sum(prices)\n"),
+    ("tests/test_cart.py", "from shop.cart import total\n\n\ndef test_total():\n    assert total([40, 60]) == 100\n"),
 ];
 
-/// The edit: (path, content).
+/// The edit: (path, content). It loosens the coverage threshold (a `keys` ratchet), copies a module under a
+/// versioned name (a `files` `forbidden` set), and weakens an existing test (the engine function `test-edits`).
 const EDIT: &[(&str, &str)] = &[
+    (
+        "pyproject.toml",
+        "[project]\nname = \"shop\"\nversion = \"0.1.0\"\nrequires-python = \">=3.11\"\ndependencies = []\n\n[dependency-groups]\ndev = [\"pytest>=8\"]\n\n[tool.ruff]\nline-length = 100\n\n[tool.coverage.report]\nfail_under = 75\n",
+    ),
     (
         "shop/cart.py",
         "import os\n\n\ndef total(prices: list[float]) -> float:\n    breakpoint()\n    return sum(prices)\n",
     ),
+    ("shop/cart_v2.py", "def total(prices: list[float]) -> float:\n    return sum(prices)\n"),
     ("shop/pay.py", "def pay(amount):\n    try:\n        return amount * 2\n    except:\n        pass\n"),
+    ("tests/test_cart.py", "from shop.cart import total\n\n\ndef test_total():\n    assert total([40, 60]) == 90\n"),
 ];
 
 /// The registry's code and grammars, plus every code entry the packs declare that this build does not compile in
@@ -273,13 +283,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let repo_state = world.home.repo_state_dir(&repo_id);
     let settings = BTreeMap::new();
     let ledger = AdviceLedger::new();
+    let active: BTreeSet<RuleId> = plan.rules().filter(|r| !r.units.is_empty()).map(|r| r.rule.id.clone()).collect();
+    let approved = ApprovedTests::new();
+    let engine = Engine::new(&catalog, &Naive, &active, &approved);
     let check = Check {
         plan: &plan,
         decisions: &decisions,
         settings: &settings,
         tools: &tools,
         registry: &registry,
-        functions: &NoEngineFunctions,
+        functions: &engine,
         code: &Naive,
         world: &world,
         machine: &machine,
@@ -290,11 +303,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     println!("{} rules active", plan.rules().filter(|r| !r.units.is_empty()).count());
 
+    // After the edit: the run goes on after a failing step, so every step's enforcements speak.
+    let edited = EDIT.iter().map(|(p, _)| Edited { path: (*p).to_owned(), previous: None }).collect();
+    let after_edit =
+        check.run(&Request::AfterEdit { area: Area::Repo, files: edited, turn: None, part: EditPart::Immediate })?;
+    print("after-edit", &after_edit);
     let turn_end = check.run(&Request::TurnEnd { turn: None })?;
     print("turn-end", &turn_end);
-    git.run(&["add", "shop/pay.py"])?;
+    git.run(&["add", "shop/pay.py", "pyproject.toml"])?;
     let commit = check.run(&Request::Commit)?;
-    print("commit (shop/pay.py staged)", &commit);
+    print("commit (shop/pay.py and pyproject.toml staged)", &commit);
     let report = check.run(&Request::FullReport)?;
     print("full report", &report);
     resolver.finish();
