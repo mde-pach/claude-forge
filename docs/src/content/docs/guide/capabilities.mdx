@@ -13,7 +13,7 @@ The capabilities Forge ships are listed in [All capabilities](../../packs/capabi
 
 Three gates, each with one owner:
 
-1. **Active**: its pack is active in the repository and its `when` holds (the same conditions as a pack's context: dependencies, files, facts, packs). `forge.yaml` can disable it.
+1. **Active**: its pack is active in the repository and its `when` holds (the same conditions as a pack's context: dependencies, files, facts, packs). `forge.yaml` can turn it off (`enforce: {<id>: {off: <reason>}}`).
 2. **Available**: the pinned tools it needs are installed on this machine. An unavailable capability is never offered here; `forge status` says why.
 3. **Relevant**: on each prompt, the **capability engine** reads a short digest of the task and decides which capabilities it needs.
 

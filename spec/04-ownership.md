@@ -14,7 +14,7 @@
     └── rules/forge-<pack>.md     owned: the context the agent reads (§7.1)
 ```
 
-Nothing Forge generates goes in `.forge/`. There are no scripts, helpers, manifests or state in the repository; `apply` deletes empty directories it leaves under `.forge/`.
+Nothing Forge generates goes in `.forge/`, except `.forge/local/`: this person's decisions (§5.5), which `apply` writes from their answers, with a `.gitignore` of `*` so the directory is never committed. There are no scripts, helpers, manifests or state in the repository; `apply` deletes empty directories it leaves under `.forge/`.
 
 ### 4.2 Categories
 

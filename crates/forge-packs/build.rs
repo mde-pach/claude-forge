@@ -773,7 +773,7 @@ fn offer_code(manifests: &[&File]) {
 /// declare (`settings:` in pack.yaml, §5.1): (section, pack, its shape as JSON). A section two
 /// packs declare, or one of forge.yaml's own keys, fails the build.
 fn settings(manifests: &[&File]) {
-    const OWN: &[&str] = &["forge", "packs", "disable", "files", "accept"];
+    const OWN: &[&str] = &["forge", "packs", "enforce", "files", "accept"];
     let mut seen: Vec<(String, String)> = Vec::new();
     let mut src = String::from("const BUILTIN_SETTINGS: &[(&str, &str, &str)] = &[\n");
     for f in manifests {

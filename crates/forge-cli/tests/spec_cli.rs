@@ -442,9 +442,9 @@ fn forge_yaml_is_validated() {
     for (what, yaml, want) in [
         ("an unknown key", "forge: \"0.6\"\nextra: 1\n", "extra"),
         (
-            "a disable without a reason",
-            "forge: \"0.6\"\ndisable:\n  - id: python/ruff\n",
-            "reason",
+            "an enforce that is no decision",
+            "forge: \"0.6\"\nenforce:\n  python/ruff: maybe\n",
+            "enforce",
         ),
         (
             "duplicate keys",
@@ -461,12 +461,70 @@ fn forge_yaml_is_validated() {
     }
 }
 
+/// §5.1: a rule the project leaves to each person (`enforce: local`) is off for the project, and
+/// enforced for whoever takes it in their `.forge/local/forge.yaml`: listed `(just me)`, never in
+/// the shared lock. The local file only takes rules, it turns none off.
+#[test]
+fn a_rule_left_to_each_person_is_enforced_for_those_who_take_it() {
+    let s = Sandbox::new(PY);
+    s.write(
+        "forge.yaml",
+        "forge: \"0.6\"\nenforce:\n  python/ruff: local\n",
+    );
+    s.ok(&["apply", "--yes"]);
+    let st = s.ok(&["status"]);
+    assert!(
+        st.contains("\nOff:\n  python/ruff: left to each person (enforce: local)"),
+        "{st}"
+    );
+    assert!(st.contains("Undecided (enforced for the project"), "{st}");
+    s.write(
+        ".forge/local/forge.yaml",
+        "enforce:\n  python/ruff: local\n",
+    );
+    let st = s.ok(&["status"]);
+    assert!(st.contains("\n  python/ruff (just me)\n"), "{st}");
+    assert!(!st.contains("python/ruff: left to each person"), "{st}");
+    s.ok(&["apply", "--yes"]);
+    let lock = s.read("forge.lock").unwrap();
+    assert!(!lock.contains("\"python/ruff\" ="), "{lock}");
+    // enforced for this person: their check fails on it; with no local file, nobody's does
+    s.write(
+        "forge.yaml",
+        "forge: \"0.6\"\nenforce:\n  code/no-debug-tags-left: local\n",
+    );
+    s.write("app/debug.py", "print(\"[DEBUG-a4f2] total\")\n");
+    assert_eq!(s.forge(&["check", "--all"]).status.code(), Some(0));
+    s.write(
+        ".forge/local/forge.yaml",
+        "enforce:\n  code/no-debug-tags-left: local\n",
+    );
+    let out = s.forge(&["check", "--all"]);
+    assert_eq!(out.status.code(), Some(1), "{}", stdout(&out));
+    assert!(
+        stdout(&out).contains("code/no-debug-tags-left"),
+        "{}",
+        stdout(&out)
+    );
+    s.write(
+        ".forge/local/forge.yaml",
+        "enforce:\n  python/ruff: project\n",
+    );
+    let out = s.forge(&["status"]);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(
+        stderr(&out).contains("only `local` is decided here"),
+        "{}",
+        stderr(&out)
+    );
+}
+
 #[test]
 fn status_reports_packs_disabled_local_and_changed_rules() {
     let s = Sandbox::new(PY);
     s.write(
         "forge.yaml",
-        "forge: \"0.6\"\ndisable:\n  - id: python/ruff\n    reason: we run ruff ourselves\n",
+        "forge: \"0.6\"\nenforce:\n  python/ruff: {off: we run ruff ourselves}\n",
     );
     let local = "id: python/no-print\ndescription: Our print rule.\nscope: {language: python}\nenforce:\n  - {target: grep, mode: forbid, pattern: \"print\\\\(\"}\nexamples:\n  match: [\"print(1)\"]\n  no_match: [\"log(1)\"]\n";
     s.write(".forge/rules/no-print.yaml", local);
@@ -475,7 +533,7 @@ fn status_reports_packs_disabled_local_and_changed_rules() {
     assert!(st.contains("Packs:\n"), "{st}");
     assert!(st.contains("  python (detected)"), "{st}");
     assert!(
-        st.contains("\nDisabled:\n  python/ruff: we run ruff ourselves"),
+        st.contains("\nOff:\n  python/ruff: we run ruff ourselves"),
         "{st}"
     );
     assert!(st.contains("  python/no-print (local)"), "{st}");
@@ -485,10 +543,7 @@ fn status_reports_packs_disabled_local_and_changed_rules() {
         "{st}"
     );
     let out = s.ok(&["explain", "python/ruff"]);
-    assert!(
-        out.contains("Disabled here: we run ruff ourselves"),
-        "{out}"
-    );
+    assert!(out.contains("Off here: we run ruff ourselves"), "{out}");
     let out = s.ok(&["explain", "python/no-print"]);
     assert!(out.starts_with("# .forge/rules/no-print.yaml\n"), "{out}");
     let out = s.forge(&["explain", "nope/nothing"]);
@@ -615,7 +670,9 @@ fn status_json_keys_and_tool_versions() {
             "inactive_packs",
             "counts",
             "rules",
-            "disabled",
+            "off",
+            "undecided",
+            "just_me",
             "gated",
             "gated_here",
             "switched_off",
@@ -1516,7 +1573,7 @@ fn a_project_disables_an_offer_and_adds_its_own() {
         ),
         (
             "forge.yaml",
-            "forge: \"0.6\"\ndisable:\n  - id: github-actions/dependabot-cooldown\n    reason: Renovate proposes our updates\n",
+            "forge: \"0.6\"\nenforce:\n  github-actions/dependabot-cooldown: {off: Renovate proposes our updates}\n",
         ),
         (
             ".forge/offers/gitattributes.yaml",
@@ -1750,7 +1807,7 @@ fn capabilities_in_status_explain_diff_and_dump() {
     let s = Sandbox::new(PY);
     s.write(
         "forge.yaml",
-        "forge: \"0.6\"\ndisable:\n  - id: acme/off\n    reason: we have our own\n",
+        "forge: \"0.6\"\nenforce:\n  acme/off: {off: we have our own}\n",
     );
     s.write(
         ".forge/packs/acme/pack.yaml",
@@ -1828,7 +1885,7 @@ fn capabilities_in_status_explain_diff_and_dump() {
         "{out}"
     );
     let out = s.ok(&["explain", "acme/off"]);
-    assert!(out.contains("\nDisabled here: we have our own"), "{out}");
+    assert!(out.contains("\nOff here: we have our own"), "{out}");
 
     let dump: serde_json::Value =
         serde_json::from_str(&s.ok(&["packs", "dump", "--json", "--repo", "."])).unwrap();

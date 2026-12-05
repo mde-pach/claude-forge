@@ -94,22 +94,23 @@ fn offers_of(ctx: &Ctx, stage: OfferStage) -> Vec<Offer> {
         .collect()
 }
 
-/// The offers of the stage the active packs have, less those forge.yaml disables.
+/// The offers of the stage the active packs have, less those forge.yaml does not enforce for
+/// the project: an offer changes the project's files, so it is never one person's.
 fn selected(ctx: &Ctx, stage: OfferStage) -> Vec<&def::Offer> {
+    use forge_packs::model::Decided;
     if ctx.level != Level::Project {
         return Vec::new();
     }
-    let disabled: Vec<&str> = ctx
-        .config
-        .iter()
-        .flat_map(|c| c.disable.iter().flatten())
-        .map(|d| d.id.as_str())
-        .collect();
     let active: Vec<&str> = ctx.plan.packs.iter().map(|p| p.id.as_str()).collect();
     ctx.set
         .select_offers(&active, ctx.level)
         .into_iter()
-        .filter(|o| o.stage == stage && !disabled.contains(&o.id.as_str()))
+        .filter(|o| {
+            o.stage == stage
+                && ctx.config.as_ref().is_none_or(|c| {
+                    matches!(c.decided(&o.id), Decided::Project | Decided::Undecided)
+                })
+        })
         .collect()
 }
 

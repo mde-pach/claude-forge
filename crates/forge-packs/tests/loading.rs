@@ -556,12 +556,15 @@ fn project_config() {
         r.path(),
         &[(
             "forge.yaml",
-            "forge: \"0.5\"\npacks: {add: [docker]}\ndisable: [{id: git/large-files, reason: we vendor}]\n",
+            "forge: \"0.5\"\npacks: {add: [docker]}\nenforce: {git/large-files: {off: we vendor}}\n",
         )],
     );
     let config = forge_packs::load_project_config(r.path()).unwrap().unwrap();
     assert_eq!(config.forge, "0.5");
-    assert_eq!(config.disable.unwrap()[0].id, "git/large-files");
+    assert_eq!(
+        config.decided("git/large-files"),
+        forge_packs::model::Decided::Off("we vendor".into())
+    );
     // 0.5 unquoted is a number: the schema wants a string
     write(r.path(), &[("forge.yaml", "forge: 0.5\n")]);
     assert_eq!(
@@ -583,10 +586,10 @@ fn project_config() {
     assert_eq!(forge_packs::load_project_config(r.path()).unwrap(), None);
     write(
         r.path(),
-        &[("forge.yaml", "forge: \"0.6\"\naccept:\ndisable:\n")],
+        &[("forge.yaml", "forge: \"0.6\"\naccept:\nenforce:\n")],
     );
     let config = forge_packs::load_project_config(r.path()).unwrap().unwrap();
-    assert!(config.accept.is_none() && config.disable.is_none());
+    assert!(config.accept.is_none() && config.enforce.is_none());
 }
 
 #[test]

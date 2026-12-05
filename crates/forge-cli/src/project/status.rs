@@ -203,7 +203,9 @@ pub fn status(flags: &Flags, json_out: bool, probe: &dyn ToolProbe) -> Result<u8
             "inactive_packs": p.removed_packs,
             "counts": {"active": rules.len(), "enforced": enforced, "not_enforced": rules.len() - enforced},
             "rules": rules,
-            "disabled": p.disabled,
+            "off": p.disabled,
+            "undecided": p.undecided,
+            "just_me": p.active.iter().filter(|st| st.just_me).map(|st| &st.rule.id).collect::<Vec<_>>(),
             "gated": p.gated,
             "gated_here": here,
             "switched_off": p.switched_off,
@@ -253,7 +255,8 @@ pub fn status(flags: &Flags, json_out: bool, probe: &dyn ToolProbe) -> Result<u8
         } else {
             ""
         };
-        println!("  {}{local}", st.rule.id);
+        let mine = if st.just_me { " (just me)" } else { "" };
+        println!("  {}{local}{mine}", st.rule.id);
         for e in &st.enforced {
             println!("    {}", with_audit(e, &st.rule.id, &audits));
         }
@@ -262,10 +265,16 @@ pub fn status(flags: &Flags, json_out: bool, probe: &dyn ToolProbe) -> Result<u8
         }
     }
     if !p.disabled.is_empty() {
-        println!("\nDisabled:");
+        println!("\nOff:");
         for d in &p.disabled {
             println!("  {}: {}", d.id, d.reason);
         }
+    }
+    if !p.undecided.is_empty() {
+        println!(
+            "\nUndecided (enforced for the project until someone decides; forge apply asks): {}",
+            p.undecided.join(", ")
+        );
     }
     if !p.gated.is_empty() {
         println!("\nInactive (version gate):");
@@ -449,7 +458,7 @@ pub fn explain(id: &str, flags: &Flags, probe: &dyn ToolProbe) -> Result<u8, Err
     let ctx = context(flags)?;
     let p = &ctx.plan;
     if let Some(d) = p.disabled.iter().find(|d| d.id == id) {
-        println!("Disabled here: {}", d.reason);
+        println!("Off here: {}", d.reason);
     } else if let Some(g) = p.gated.iter().find(|g| g.id == id) {
         println!("Not active here: the rule needs {}.", g.needs);
     } else if let Some(g) = gated_here(&ctx).into_iter().find(|g| g.id == id) {
@@ -516,7 +525,7 @@ fn explain_capability(
     let ctx = context(flags)?;
     let p = &ctx.plan;
     if let Some(d) = p.disabled.iter().find(|d| d.id == cap.id) {
-        println!("Disabled here: {}", d.reason);
+        println!("Off here: {}", d.reason);
     } else if let Some(off) = p.inactive_capabilities.iter().find(|c| c.id == cap.id) {
         println!("Not active here: {}.", off.why);
     } else if p.capabilities.iter().any(|c| c.id == cap.id) {

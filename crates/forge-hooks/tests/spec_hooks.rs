@@ -1865,7 +1865,7 @@ fn a_project_disables_or_replaces_a_behaviour_rule() {
     set_up_serena(&s);
     std::fs::write(
         s.root.join("forge.yaml"),
-        "disable:\n  - {id: code/use-serena, reason: we read whole files}\n",
+        "enforce:\n  code/use-serena: {off: we read whole files}\n",
     )
     .unwrap();
     for i in 0..6 {
@@ -2357,16 +2357,11 @@ impl Sandbox {
             .packs
             .values()
             .flat_map(|p| &p.capabilities)
-            .map(|c| {
-                format!(
-                    "  - id: {}\n    reason: the tests' own capabilities only\n",
-                    c.id
-                )
-            })
+            .map(|c| format!("  {}: {{off: the tests' own capabilities only}}\n", c.id))
             .collect();
-        let text = match text.find("disable:\n") {
+        let text = match text.find("enforce:\n") {
             Some(i) => format!("{}{off}{}", &text[..i + 9], &text[i + 9..]),
-            None => format!("{text}disable:\n{off}"),
+            None => format!("{text}enforce:\n{off}"),
         };
         std::fs::write(&config, text).unwrap();
         sh(&self.root, "git add -A && git commit -qm caps");
@@ -2908,7 +2903,7 @@ fn a_disabled_capability_is_never_offered() {
     let s = Sandbox::new(&[]);
     std::fs::write(
         s.root.join("forge.yaml"),
-        "forge: \"0.6\"\ndisable:\n  - id: acme/web\n    reason: we have our own\n",
+        "forge: \"0.6\"\nenforce:\n  acme/web: {off: we have our own}\n",
     )
     .unwrap();
     s.with_capabilities(&[

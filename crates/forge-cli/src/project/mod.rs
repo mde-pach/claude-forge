@@ -3,6 +3,7 @@
 
 mod apply;
 mod capabilities;
+mod decisions;
 mod engine_setup;
 mod io;
 mod offers;

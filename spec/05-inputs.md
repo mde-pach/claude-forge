@@ -227,9 +227,8 @@ forge: "0.5"                # required: ^\d+\.\d+$
 packs:
   add: [pack-id]
   remove: [pack-id]
-disable:
-  - id: <rule-id>           # or a capability id (§20.1)
-    reason: string          # required
+enforce:                    # who each rule is enforced for (below)
+  <pack-id or id>: project | local | {off: reason}   # a rule's, capability's or offer's id
 accept:                     # findings accepted on purpose, any rule's (§10.5)
   - rule: <rule-id>
     file: glob              # the finding's file; file, change or both
@@ -245,16 +244,30 @@ docker:                     # the docker/compose pack's section
 ```
 
 - Every other key is a section a pack declares in its `pack.yaml` (`settings: {<section>: <shape>}`): the shape a small JSON Schema (`type`: `object`, `array`, `string`, `boolean`, `integer`; `description`, `enum`, `properties`, `items`, `minLength`; an object, one with `properties`, takes no other key). A section is accepted whether its pack is active or not, as `forge.yaml`'s own keys are. The built-in packs' sections (`python`, the python pack's; `docker`, docker/compose's) are indexed at build time and in the published schema (`schemas/forge.schema.json`); a local pack's section is checked against its shape when `forge.yaml` loads (`invalid project: /<section>/<key> …`). No pack declares one of `forge.yaml`'s own keys (`settings: files is one of forge.yaml's own keys`), two built-in packs one section (the build fails), or a local pack a built-in pack's section (`settings: python is the python pack's section`). The code that reads a section is its pack's.
-- A `disable` naming a rule that is not active is a warning; one naming a capability is decided with the capabilities (§20.2).
-- `forge.yaml` is an input: `apply` never writes it. It is behind a permission `ask` (§7.2).
+- An `enforce` entry naming no pack, rule, capability or offer Forge knows is a warning; one naming something not active here says nothing.
+- `forge.yaml` is an input: `apply` writes it only to record the person's answers about who rules are enforced for (below), in its `enforce` block, and nothing else. It is behind a permission `ask` (§7.2).
 - An empty `forge.yaml` (nothing, or only comments) is as if there were none, and a key left empty (`accept:` with its entries removed) as if it were absent. Test: `crates/forge-packs/tests/loading.rs::project_config`.
+
+**Who a rule is enforced for.** Each active rule takes one decision, whatever enforces it:
+
+| Decision | Binds | Recorded in | Enforced by |
+|---|---|---|---|
+| `project` | everyone on the repository | `forge.yaml` (committed) | every person's hooks, the pre-commit hook, CI |
+| `local` | each person who takes it | `forge.yaml` says the project leaves it to each person; `.forge/local/forge.yaml` (never committed) says this person takes it | that person's hooks and pre-commit hook; never CI |
+| `{off: <reason>}` | everyone | `forge.yaml` | nothing |
+
+- An entry names a pack or an id; the most specific entry decides (the rule's own, else its nearest pack's: `python` decides `python/django`'s rules that have none of their own). An active rule with no entry is **undecided**: it is enforced for the project, as the packs propose, and `forge status` lists it until someone decides.
+- `off` turns the convention off, not what runs it: a tool rule's settings are no longer required, while the tool keeps running for every other setting that is on, and Forge never switches a setting off in the tool.
+- `.forge/local/forge.yaml` (`enforce: {<pack or id>: local}`, `local` only: `invalid local config: … only \`local\` is decided here`) is read with `forge.yaml`. It takes what the project leaves to each person or turns off; it turns nothing off, so a project rule stays enforced for everyone. A rule enforced for this person only is listed `(just me)` by `forge status` and stays out of everything the project shares: the lock's `[rules]` (§12) and the shared settings entries (§7.2). The directory holds a `.gitignore` of `*`, written by `apply`.
+- An offer changes the project's files (§3.5): it is asked only when it is enforced for the project (decided `project`, or undecided). A capability is active unless it is off here (§20.2).
+- `forge apply` asks at the terminal about the undecided rules, a pack at a time (a child pack before its parent), and on request a pack's rules one by one: `Enforce them? [p]roject / [l]ocal (just me) / [o]ff / [c]hoose per rule`; `o` asks the reason. It records each answer in `forge.yaml`'s `enforce` block (created when absent; one written another way is not rewritten, the entries are printed to add) and a `local` one also in `.forge/local/forge.yaml`, then plans again. With `--yes`, `--dry-run` or no terminal nothing is asked. Tests: `crates/forge-cli/src/project/decisions.rs` (unit: where the answers are recorded), `crates/forge-cli/tests/spec_cli.rs::a_rule_left_to_each_person_is_enforced_for_those_who_take_it`.
 
 ### 5.6 Local packs and rules
 
 - `.forge/packs/<id>/` holds local packs, laid out as built-in packs are (§5.2). A local pack's id may not be a built-in pack's id: `pack id "<id>" is a built-in pack's; a local pack needs an id of its own`.
 - `.forge/rules/<name>.yaml` holds standalone rules. A local rule whose `id` equals an active pack rule's `id` replaces it entirely. A local rule is kept when its pack is active or is not a known pack at all; one for a known pack that is not active is ignored, with the warning `<file>: pack "<pack>" is not active here; rule <id> is ignored`.
 - `.forge/capabilities/<name>.yaml` holds standalone capabilities, which replace and add to the packs' as local rules do (§20.1).
-- `.forge/offers/<name>.yaml` holds standalone offers (§3.5), which replace and add to the packs' as local rules do (one for a known pack that is not active is left out); `forge.yaml`'s `disable` turns an offer off by id, as a rule. Their templates are files beside them.
+- `.forge/offers/<name>.yaml` holds standalone offers (§3.5), which replace and add to the packs' as local rules do (one for a known pack that is not active is left out); `forge.yaml`'s `enforce` turns an offer off by id, as a rule. Their templates are files beside them.
 - `.forge/roles/<name>.yaml` holds standalone file roles (§15.4): one adds a role, or replaces the pack role of its name whether that pack is active or not. A local pack's role may not have a built-in role's name.
 - A local pack's `ecosystem.yaml` adds to the built-in ecosystem data (§5.3, §5.4): its facts, signals, dependency sources and locks join the built-in ones, and one with a built-in entry's rank replaces it; detection reads it whether the pack is active or not.
 - `.forge/adapters/<tool>.yaml` holds the project's tool adapters (§16.2): one adds a tool, or replaces the pack adapter of its name. A local pack's adapter may not have the name of a built-in or another local pack's adapter: `adapter <tool> is also <file>'s; replace an adapter in .forge/adapters/`.

@@ -9,8 +9,8 @@ use forge_detect::Site;
 use forge_detect::roles::{Roles, apply_roles};
 use forge_packs::PackSet;
 use forge_packs::model::{
-    AstGrepTarget, CheckTarget, Disable, GrepTarget, GuardTarget, Level, ProjectConfig, Rule,
-    SandboxOs, Target, ToolTarget,
+    AstGrepTarget, CheckTarget, Decided, Disable, GrepTarget, GuardTarget, Level, ProjectConfig,
+    Rule, SandboxOs, Target, ToolTarget,
 };
 use forge_packs::roles::roles_of_rule;
 use serde::Serialize;
@@ -36,6 +36,8 @@ pub struct RuleStatus {
     pub checks: Vec<Placed<CheckTarget>>,
     pub greps: Vec<Placed<GrepTarget>>,
     pub guards: Vec<GuardTarget>,
+    /// Enforced for this person only (§5.1): out of the lock and the shared settings.
+    pub just_me: bool,
 }
 
 /// A target and the workspace packages it runs in (`None`: where the rule applies).
@@ -79,6 +81,8 @@ pub struct Selected {
     pub role_use: BTreeMap<String, Vec<String>>,
     /// Settings entries the targets want (permissions, sandbox).
     pub settings: Vec<DesiredEntry>,
+    /// The active rules nobody decided (§5.1): enforced for the project until someone does.
+    pub undecided: Vec<String>,
 }
 
 fn phase(t: &Target) -> u8 {
@@ -125,24 +129,23 @@ pub fn select(
         rules.into_iter().map(|r| (r.id.clone(), r)).collect();
 
     let mut out = Selected::default();
-    if project {
-        for d in config
-            .and_then(|c| c.disable.as_ref())
-            .into_iter()
-            .flatten()
-        {
-            if by_id.shift_remove(&d.id).is_some() {
-                out.disabled.push(d.clone());
-            } else if crate::capabilities::is_capability(set, &d.id) || set.is_offer(&d.id) {
-                // a capability's disable: decided with the capabilities (§20.2); an offer's,
-                // by apply's offers (§3.5)
-            } else {
-                warnings.push(format!(
-                    "forge.yaml: disable: rule \"{}\" is not active here",
-                    d.id
-                ));
+    let mut just_me = std::collections::BTreeSet::new();
+    if project && let Some(c) = config {
+        decisions_name_something(set, c, warnings);
+        by_id.retain(|id, _| match c.decided(id) {
+            Decided::Off(reason) => {
+                out.disabled.push(Disable {
+                    id: id.clone(),
+                    reason,
+                });
+                false
             }
-        }
+            Decided::JustMe => {
+                just_me.insert(id.clone());
+                true
+            }
+            Decided::Project | Decided::Undecided => true,
+        });
     }
     by_id.retain(|id, r| match &r.deprecated {
         Some(d) => {
@@ -198,10 +201,48 @@ pub fn select(
             out.role_use.entry(name).or_default().push(r.id.clone());
         }
         let (rule, empty) = apply_roles(r, roles).map_err(|e| format!("{}: {e}", r.file))?;
-        let st = plan_rule(rule, &empty, site, level, settings, &mut out, warnings)?;
+        let before = out.settings.len();
+        let mut st = plan_rule(rule, &empty, site, level, settings, &mut out, warnings)?;
+        if just_me.contains(&st.rule.id) {
+            // this person's: nothing of it goes in a file the project shares
+            st.just_me = true;
+            out.settings.truncate(before);
+        } else if project && config.is_none_or(|c| c.decided(&st.rule.id) == Decided::Undecided) {
+            out.undecided.push(st.rule.id.clone());
+        }
         out.active.push(st);
     }
     Ok(out)
+}
+
+/// Warns of a decision that names nothing Forge knows: no pack, rule, capability or offer.
+fn decisions_name_something(set: &PackSet, c: &ProjectConfig, warnings: &mut Vec<String>) {
+    let known = |id: &str| {
+        set.packs.contains_key(id)
+            || set
+                .packs
+                .values()
+                .any(|p| p.rules.iter().any(|r| r.id == id))
+            || crate::capabilities::is_capability(set, id)
+            || set.is_offer(id)
+    };
+    let project = c
+        .enforce
+        .iter()
+        .flat_map(|e| e.keys())
+        .map(|k| ("forge.yaml", k));
+    let local = c
+        .local
+        .iter()
+        .flat_map(|l| l.enforce.keys())
+        .map(|k| (forge_packs::LOCAL_CONFIG, k));
+    for (file, id) in project.chain(local) {
+        if !known(id) {
+            warnings.push(format!(
+                "{file}: enforce: \"{id}\" names no pack, rule, capability or offer"
+            ));
+        }
+    }
 }
 
 fn plan_rule(
@@ -226,6 +267,7 @@ fn plan_rule(
         checks: Vec::new(),
         greps: Vec::new(),
         guards: Vec::new(),
+        just_me: false,
     };
     if !empty_roles.is_empty() {
         let names: Vec<String> = empty_roles.iter().map(|e| format!("@{e}")).collect();

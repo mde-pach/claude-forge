@@ -91,6 +91,10 @@ pub fn apply(flags: &Flags, probe: &dyn ToolProbe) -> Result<u8, Error> {
     for w in &ctx.plan.warnings {
         eprintln!("forge: {w}");
     }
+    // who the undecided rules are enforced for (§5.1): the answers change the plan
+    if super::decisions::ask(&ctx, flags)? {
+        ctx = context(flags)?;
+    }
     let mut ch = ctx.changes()?;
     let stuck = !ch.drift.is_empty() || !ch.conflicts.is_empty() || !ch.old_modified.is_empty();
     if stuck && !flags.force {

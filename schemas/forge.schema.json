@@ -11,12 +11,15 @@
       "description": "Packs to activate or deactivate beyond what detection finds.",
       "$ref": "#/$defs/PackChanges"
     },
-    "disable": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/Disable"
+    "enforce": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Enforcement"
       },
-      "description": "Rules, capabilities or offers turned off by id, each with its reason."
+      "description": "Who each rule is enforced for, by pack or by id (a rule's, a capability's or an offer's):\n`project` (everyone), `local` (left to each person: their `.forge/local/forge.yaml`) or\n`{off: <reason>}`. The most specific entry decides; an active rule without one is\nenforced for the project, and undecided.",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)*$"
+      }
     },
     "files": {
       "type": "object",
@@ -103,24 +106,45 @@
         }
       }
     },
-    "Disable": {
+    "Enforcement": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DecisionWord",
+          "description": "`project` or `local`."
+        },
+        {
+          "$ref": "#/$defs/OffDecision",
+          "description": "`{off: <reason>}`."
+        }
+      ],
+      "description": "A decision of `forge.yaml`'s `enforce` (§5.1)."
+    },
+    "DecisionWord": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "project",
+          "description": "Enforced for everyone on the repository."
+        },
+        {
+          "type": "string",
+          "const": "local",
+          "description": "Left to each person: enforced for those whose `.forge/local/forge.yaml` takes it."
+        }
+      ]
+    },
+    "OffDecision": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "id": {
+        "off": {
           "type": "string",
-          "description": "The id of a rule, capability or offer (`python/ruff`).",
-          "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)+$"
-        },
-        "reason": {
-          "type": "string",
-          "description": "Why the project turns it off.",
+          "description": "Why the project does not enforce it.",
           "minLength": 1
         }
       },
       "required": [
-        "id",
-        "reason"
+        "off"
       ]
     },
     "RoleChange": {
