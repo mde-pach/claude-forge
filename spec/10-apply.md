@@ -47,6 +47,9 @@ chapter 06.
 - **10.1** `forge apply` computes the change set of the level's desired state, writes its changes, and writes the
   record; it writes nothing that is not a change of the change set.
 - **10.2** A second `forge apply` with nothing changed prints `forge: up to date`, writes nothing, and exits 0.
+- **10.74** An apply that wrote changes or accepted setups ends with one line, `forge: applied <n> change(s)`, where
+  `<n>` counts the change set's changes written; when accepted setups changed project files, the line goes on with
+  `; to commit: <file>, <file>…`, those files repository-relative, sorted, each once.
 - **10.3** The desired state depends only on the repository, the decisions, and this machine's facts; two runs
   on the same inputs give the same change set.
 - **10.4** Shared artifacts depend only on the repository's content: two clones with the same commit and the same
@@ -117,7 +120,14 @@ chapter 06.
 
 - **10.32** For each active tool with a server facet, apply adds its server to `.mcp.json`
   (`mcpServers.<server>`), and `enabledMcpjsonServers` `<server>` and `permissions.allow` `mcp__<server>` to
-  `.claude/settings.json`; these are shared entries.
+  `.claude/settings.json`; these are shared entries. A tool is active here when its pack is active (or it is the
+  project's own). The `.mcp.json` entry is `{"command": "sh", "args": ["-c", <line>], "alwaysLoad": true}`, its
+  line `command -v claude-forge >/dev/null 2>&1 && exec claude-forge serve mcp <server>; exec <without_forge>
+  <args>`: `<without_forge>` is `start.without_forge` with `{tool}`, `{package}`, `{version}` (the tool's pin) and
+  `{runtime}` (its installer's pinned runtime) filled, `<args>` is `start.args` with `{project}` replaced by
+  `start.from_cwd`, each word quoted for `sh` when it needs it. `{name}` in a facet file is the repository
+  directory's name as a JSON string, and a `{languages}` line is one `- <id>` line per language that holds (06.141),
+  at its indent.
 - **10.33** The server's project files the facet names are owned shared files; the directories it names as its
   runtime state are recorded as runtime.
 - **10.34** With `--settings-local`, no `.mcp.json` entry is written, and apply says the server is not set up.
@@ -137,7 +147,8 @@ chapter 06.
   (else `medium`), `background: false`, no `tools`, and a fixed short system prompt.
 - **10.38** A file of that name Forge did not record is not Forge's: apply stops on it (10.5).
 - **10.39** `forge remove` deletes the definition only when no other level applied on this machine still records
-  it, as read from the user record and every machine record under the state root.
+  it, as read from the user record and every machine record under the state root. When another record keeps it, the
+  file stays and its entry leaves this level's record (it is released); a record left empty is deleted.
 
 ### The commit-time check
 

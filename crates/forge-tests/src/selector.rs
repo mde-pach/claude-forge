@@ -1,33 +1,35 @@
-//! `Selector`: the real capability selector for a test (chapter 05, "the selector"). No fake: the test's Forge talks
-//! to the service the shipped selector configuration names (`crates/forge-capabilities/data/selector.yaml`), with
-//! the key read from the variable that configuration names (`key_variable`) in the test process's environment.
+//! `Selector`: a loopback capability selector for one test (chapter 05, "the selector"; R0 164). Tests never call
+//! the real selector and never need its key: the harness serves the protocol the shipped selector configuration
+//! names (`crates/forge-capabilities/data/selector.yaml`) on 127.0.0.1, answers each statement with the value the
+//! test scripted, and records every request. The test's Forge is pointed at it through `<config>/selector.yaml`
+//! (05.47; plain http is allowed on loopback), with a dummy key.
 //!
-//! A test that needs it and finds no key FAILS, saying which variable to set; it is never skipped. Answers `forge
-//! pack test` gets are kept under the cache root (`<cache>/selector/<request hash>.json`, 05.64), which every test
-//! shares ([`crate::paths::shared_cache`]): a rerun with the same inputs costs no call.
+//! A statement no script names is answered 0 (it does not hold). [`Selector::status`] and [`Selector::body`] make
+//! every later answer a refusal or a body that is not an answer.
 
 use std::fs;
+use std::io::Write;
+use std::net::TcpListener;
 use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+
+use serde_json::{Map, Value, json};
 
 use crate::paths;
 use crate::project::Project;
+use crate::release::{Request, read_request};
 use crate::run::Run;
 
 /// The selector configuration Forge ships, relative to the workspace root.
 pub const SHIPPED_CONFIG: &str = "crates/forge-capabilities/data/selector.yaml";
-
-/// The real selector, with the key from the test environment.
-pub struct Selector {
-    variable: String,
-    key: String,
-}
-
-impl std::fmt::Debug for Selector {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        // Never the key.
-        write!(f, "Selector {{ variable: {} }}", self.variable)
-    }
-}
+/// The variable the loopback configuration reads its key from.
+pub const KEY_VARIABLE: &str = "FORGE_TEST_SELECTOR_KEY";
+/// The dummy key a test's Forge is given.
+pub const DUMMY_KEY: &str = "sk-forge-test-loopback";
+/// The path selector calls are posted to.
+const CALL_PATH: &str = "/select";
+/// The protocol the harness speaks.
+const PROTOCOL: &str = "noul";
 
 /// A value of the shipped selector configuration (`<field>: <value>` at the top level).
 #[track_caller]
@@ -48,47 +50,171 @@ pub fn shipped_config_path() -> PathBuf {
     paths::workspace_root().join(SHIPPED_CONFIG)
 }
 
-impl Selector {
-    /// The real selector. Panics, failing the test, when the key variable the shipped configuration names is unset
-    /// or empty in the test environment.
-    #[track_caller]
-    pub fn real() -> Selector {
-        let variable = shipped("key_variable");
-        let key = std::env::var(&variable).ok().filter(|v| !v.trim().is_empty());
-        match key {
-            Some(key) => Selector { variable, key },
-            None => panic!(
-                "this test asks the real capability selector ({}), and ${variable} is not set.\n\
-                 Set {variable} to a selector key in the environment that runs the tests (the variable is the \
-                 `key_variable` of {SHIPPED_CONFIG}). The tests never fake the selector and never skip; answers \
-                 are kept under the shared cache, so a rerun costs no call.",
-                shipped("endpoint")
-            ),
+/// One scripted value: `statement` gets `value` (`None`: left out of the answer) when the call's request contains
+/// `needle` (any request when `None`).
+#[derive(Debug, Clone)]
+struct Scripted {
+    needle: Option<String>,
+    statement: String,
+    value: Option<f64>,
+}
+
+/// What the selector answers.
+#[derive(Debug, Default)]
+struct Script {
+    values: Vec<Scripted>,
+    status: Option<u16>,
+    body: Option<String>,
+}
+
+impl Script {
+    /// The value of `statement` for a call whose request is `request`: the last scripted one that matches, else 0.
+    fn value(&self, request: &str, statement: &str) -> Option<f64> {
+        self.values
+            .iter()
+            .rev()
+            .find(|s| s.statement == statement && s.needle.as_deref().is_none_or(|n| request.contains(n)))
+            .map_or(Some(0.0), |s| s.value)
+    }
+
+    /// The reply to `body`: status and body.
+    fn reply(&self, body: &str) -> (u16, String) {
+        if let Some(status) = self.status {
+            return (status, String::new());
         }
+        if let Some(text) = &self.body {
+            return (200, text.clone());
+        }
+        let Ok(call) = serde_json::from_str::<Value>(body) else {
+            return (400, String::new());
+        };
+        let request = call["state"]["user_message"].as_str().unwrap_or_default();
+        let mut answers = Map::new();
+        for (key, question) in call["questions"].as_object().into_iter().flatten() {
+            let statement = question["instructions"]["statement"].as_str().unwrap_or_default();
+            if let Some(v) = self.value(request, statement) {
+                answers.insert(key.clone(), json!({ PROTOCOL: v }));
+            }
+        }
+        (200, json!({ "answers": answers }).to_string())
+    }
+}
+
+/// The loopback selector of one test: scripted answers, every request recorded.
+pub struct Selector {
+    /// `http://127.0.0.1:<port>`.
+    pub url: String,
+    requests: Arc<Mutex<Vec<Request>>>,
+    script: Arc<Mutex<Script>>,
+}
+
+impl std::fmt::Debug for Selector {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Selector {{ url: {} }}", self.url)
+    }
+}
+
+impl Selector {
+    /// Starts a loopback selector answering 0 to every statement. Panics when the shipped configuration names a
+    /// protocol the harness does not speak.
+    #[track_caller]
+    pub fn start() -> Selector {
+        let protocol = shipped("protocol");
+        assert_eq!(protocol, PROTOCOL, "the harness's loopback selector speaks {PROTOCOL}, not {protocol}");
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap_or_else(|e| panic!("cannot bind loopback: {e}"));
+        let url = format!("http://{}", listener.local_addr().unwrap_or_else(|e| panic!("no local address: {e}")));
+        let requests = Arc::new(Mutex::new(Vec::new()));
+        let script = Arc::new(Mutex::new(Script::default()));
+        let (seen, answering) = (Arc::clone(&requests), Arc::clone(&script));
+        std::thread::spawn(move || {
+            for stream in listener.incoming().flatten() {
+                let Some(request) = read_request(&stream) else { continue };
+                let (status, body) = if request.path == CALL_PATH {
+                    answering.lock().unwrap_or_else(|e| e.into_inner()).reply(&request.body)
+                } else {
+                    (404, String::new())
+                };
+                seen.lock().unwrap_or_else(|e| e.into_inner()).push(request);
+                let mut stream = stream;
+                let _ = stream
+                    .write_all(
+                        format!(
+                            "HTTP/1.1 {status} Scripted\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\
+                             Connection: close\r\n\r\n{body}",
+                            body.len()
+                        )
+                        .as_bytes(),
+                    )
+                    .and_then(|()| stream.flush());
+            }
+        });
+        Selector { url, requests, script }
     }
 
-    /// The variable the key is read from.
-    pub fn variable(&self) -> &str {
-        &self.variable
-    }
-
-    /// Gives `p`'s Forge the key: the variable is set for every later run of the project (as a person's shell
-    /// would have it), so `forge apply --user` reads it (05.39).
-    pub fn key_for(&self, p: &Project) -> &Self {
-        p.env(&self.variable, &self.key);
+    fn script(&self, f: impl FnOnce(&mut Script)) -> &Self {
+        f(&mut self.script.lock().unwrap_or_else(|e| e.into_inner()));
         self
     }
 
-    /// Consents on `p`'s machine to the shipped selector with the key: `forge apply --user --yes
-    /// --capability-selector`, the key in apply's environment (05.37, 05.39). Returns apply's run, which must
-    /// succeed.
+    /// Answers `value` to `statement` in every call whose request (the digest's `user_message`) contains `needle`.
+    pub fn answers(&self, needle: &str, statement: &str, value: f64) -> &Self {
+        self.script(|s| {
+            s.values.push(Scripted { needle: Some(needle.into()), statement: statement.into(), value: Some(value) });
+        })
+    }
+
+    /// Answers `value` to `statement` in every call (a value outside 0 to 1 included).
+    pub fn always(&self, statement: &str, value: f64) -> &Self {
+        self.script(|s| s.values.push(Scripted { needle: None, statement: statement.into(), value: Some(value) }))
+    }
+
+    /// Leaves `statement` out of every answer.
+    pub fn omits(&self, statement: &str) -> &Self {
+        self.script(|s| s.values.push(Scripted { needle: None, statement: statement.into(), value: None }))
+    }
+
+    /// Answers every later call with HTTP `status` and no body.
+    pub fn status(&self, status: u16) -> &Self {
+        self.script(|s| s.status = Some(status))
+    }
+
+    /// Answers every later call with `body` (200).
+    pub fn body(&self, body: &str) -> &Self {
+        self.script(|s| s.body = Some(body.into()))
+    }
+
+    /// Every request so far, in order.
+    pub fn requests(&self) -> Vec<Request> {
+        self.requests.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    /// The bodies of the selector calls so far, in order.
+    pub fn calls(&self) -> Vec<String> {
+        self.requests().into_iter().filter(|r| r.path == CALL_PATH).map(|r| r.body).collect()
+    }
+
+    /// The one selector call made, panicking when there is not exactly one.
+    #[track_caller]
+    pub fn one_call(&self) -> String {
+        let calls = self.calls();
+        assert_eq!(calls.len(), 1, "selector calls: {calls:#?}");
+        calls.into_iter().next().unwrap_or_default()
+    }
+
+    /// Points `p`'s Forge at this selector: `<config>/selector.yaml` with this endpoint and the shipped model, the
+    /// key read from [`KEY_VARIABLE`], which is set to [`DUMMY_KEY`] for every later run of `p`.
+    pub fn configure(&self, p: &Project) -> &Self {
+        write_selector_config(p, &format!("{}{CALL_PATH}", self.url), KEY_VARIABLE, 3000);
+        p.env(KEY_VARIABLE, DUMMY_KEY);
+        self
+    }
+
+    /// Consents on `p`'s machine to this selector with the dummy key: `forge apply --user --yes
+    /// --capability-selector` (05.37, 05.39). Returns apply's run, which must succeed.
     #[track_caller]
     pub fn consent(&self, p: &Project) -> Run {
-        self.key_for(p);
-        let run = p
-            .forge_cmd()
-            .args(["apply", "--user", "--yes", "--capability-selector"])
-            .run();
+        self.configure(p);
+        let run = p.forge_cmd().args(["apply", "--user", "--yes", "--capability-selector"]).run();
         run.success();
         assert!(
             p.selector_dir().join("consent").exists() && p.selector_dir().join("key").exists(),
@@ -98,8 +224,8 @@ impl Selector {
         run
     }
 
-    /// A project on a machine that consented to the real selector, its packs applied: `pack`s are written,
-    /// committed, and `forge apply --yes` runs after consent.
+    /// A project on a machine that consented to this selector, its packs applied: `pack`s are written, committed,
+    /// and `forge apply --yes` runs after consent.
     #[track_caller]
     pub fn project(&self, packs: &[crate::Pack]) -> Project {
         let p = Project::new();

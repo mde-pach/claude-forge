@@ -126,7 +126,9 @@ repository pins, the per-user cache, state and config roots, and how an install 
 ### Updating
 
 - **12.36** `forge self update` replaces the installed `claude-forge` with the latest release (or `--version <v>`)
-  for this platform, verified as in 12.31, through a temporary file and a rename; the `forge` symlink is kept.
+  for this platform, verified as in 12.31, through a temporary file and a rename; the `forge` symlink is kept. The
+  latest release is the version that the text file `<download base>/latest` (`FORGE_DOWNLOAD_URL/latest`) holds on
+  its one line.
 - **12.37** An install already at that version prints `forge: claude-forge <v> is up to date` and exits 0.
 - **12.38** `forge self update` recognises the install by its install marker. An install npm or PyPI made is not
   replaced: it prints the package manager's command (`npm install -g @maximedepachtere/claude-forge@latest`,
@@ -187,7 +189,6 @@ repository pins, the per-user cache, state and config roots, and how an install 
 | `servers/<tool>/home/` | The home a tool's server keeps its own settings and state in (06.138). |
 | `registry/` | Cached answers of package registries. |
 | `test-projects/<hash>/` | The projects `forge pack test` installs for test cases that need dependencies, once per set of manifests. |
-| `selector/<request hash>.json` | One capability selector answer kept for `forge pack test` (05.64; mode 0600). |
 
 ### Config root
 

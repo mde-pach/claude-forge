@@ -82,7 +82,7 @@
 
 ### Layout
 
-- **02.34** A pack directory holds only `pack.yaml`, `ecosystem.yaml`, the reserved directories `rules/`, `policies/`, `capabilities/`, `roles/`, `tools/`, `commands/`, `setups/`, `data/`, and child pack directories; any other file is rejected.
+- **02.34** A pack directory holds only `pack.yaml`, `ecosystem.yaml`, the reserved directories `rules/`, `policies/`, `capabilities/`, `roles/`, `tools/`, `commands/`, `setups/`, `data/`, and child pack directories; any other file is rejected. `capabilities/` also holds each capability's recorded answers, `<name>.answers.json` (05.64), which the loader does not read.
 - **02.35** A non-reserved subdirectory without a `pack.yaml` is rejected; a child pack cannot be named after a reserved directory.
 - **02.36** Each `setups/<name>/` holds one `setup.yaml`; its other files are that setup's templates, read only by it.
 - **02.37** `data/<name>.yaml` of every loaded pack, active or not, are merged by top-level key into one value per data name; a key defined by two packs is rejected. A data file is a map (key → entry), and merging maps by key is the only way data combines: a table of records is a map keyed by each record's key (04.33), never a list.
@@ -125,11 +125,12 @@
 ### `forge pack test`
 
 - **02.62** `forge pack test` runs every test case of every loaded rule, policy and capability; `forge pack test <id>…` runs those of the named packs (with their subtrees) and items.
-- **02.63** A rule case runs the rule's enforcements as a run does (chapter 08), with the real tools; a policy case runs its decider; a capability case runs the capability selector (chapter 05).
+- **02.63** A rule case runs the rule's enforcements as a run does (chapter 08), with the real tools; a policy case runs its decider; a capability case replays the capability selector's recorded answer (05.64); only `forge pack test --record <id>…` asks the selector.
 - **02.64** A case passes when a `match` case gives a finding and a `no_match` case none (`selected` / `not_selected` for capabilities).
 - **02.65** A case whose tool is unavailable fails with the tool's reason; no case is skipped.
 - **02.66** `forge pack test` prints each failing case with its item id, case index and what happened, and exits 1 if and only if a case fails.
 - **02.67** `forge pack test --json` prints one JSON object per case with `item`, `case`, `expect`, `outcome` and `detail`.
+- **02.70** `forge pack test --record <id>…` runs only the capability cases of the named packs and items: it asks the configured selector each one (with this machine's consent and key, 05.39), reports them as a test does, and writes each capability's recording (05.64). It is the one command whose test cases call the selector; it is run by a person, never by a test suite or CI.
 
 ## Formats
 
@@ -142,6 +143,7 @@ packs/<pack>[/<child>…]/              (bundled)    .forge/packs/<pack>[/<child
   rules/<name>.yaml         one rule (chapter 04)
   policies/<name>.yaml      one policy (chapter 04)
   capabilities/<name>.yaml  one capability (chapter 05)
+  capabilities/<name>.answers.json  its recorded selector answers, written by `forge pack test --record` (05.64)
   roles/<name>.yaml         one file role (chapter 03)
   tools/<tool>.yaml         one tool (chapter 06)
   commands/<cmd>.yaml       one command model (chapter 06)
@@ -152,7 +154,7 @@ packs/<pack>[/<child>…]/              (bundled)    .forge/packs/<pack>[/<child
 .forge/                                          (project layer)
   rules/[<pack id>/]<name>.yaml
   policies/[<pack id>/]<name>.yaml
-  capabilities/[<pack id>/]<name>.yaml
+  capabilities/[<pack id>/]<name>.yaml           and its <name>.answers.json (05.64)
   setups/[<pack id>/]<name>/setup.yaml
   roles/<name>.yaml
   commands/<cmd>.yaml
@@ -207,6 +209,7 @@ Tool off:
 | `type-service` | a tool's `serve.types.code` (chapter 06) | Answers type questions through a language server it opens with the engine's language client. |
 | `setup-action` | a setup step (chapter 05) | Performs a setup step. |
 | `sandbox-value` | a sandbox policy value (chapter 04) | Finds a machine value a sandbox setting needs. |
+| `write-deps` | an ecosystem's `write_deps` (chapter 03) | Writes the manifest of a rule test's project declaring its `tests.deps` (04.83). |
 
 ### Item files (shape)
 

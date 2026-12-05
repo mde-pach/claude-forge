@@ -234,22 +234,29 @@ setup is decided `off` in `forge.yaml` with the person's reason.
 - **05.58** `claude-forge use` writes nothing, downloads nothing, and finds the project from the working
   directory.
 - **05.59** `claude-forge use` with a name that is not active, not available, ambiguous or unknown, or
-  outside a project, prints `No capability named "<name>" is available here.` on stderr and exits 1.
+  outside a project, prints `forge: No capability named "<name>" is available here.` on stderr (11.13) and exits 1.
 - **05.60** A Bash call the guard lets through that runs `claude-forge use <name>` logs a load of the
   capability the name resolves to.
 - **05.61** No capability text, line or selector outcome ever blocks, asks or fails a hook.
 
 ### Capabilities: tests
 
-- **05.62** `forge pack test` asks the selector each capability's `tests.selected` and
-  `tests.not_selected` prompts as a first prompt (the request alone), with the capability as the only
-  candidate capability; a selected prompt not selected, or a not-selected prompt selected, fails as
+- **05.62** `forge pack test` decides each capability's `tests.selected` and `tests.not_selected`
+  prompts as a first prompt (the request alone), with the capability as the only candidate
+  capability, from the selector's answer for that call; a selected prompt not selected, or a
+  not-selected prompt selected, fails as
   `FAIL <capability id> selected|not_selected "<prompt>": values <v,…>, threshold <t>`.
-- **05.63** A capability test case the selector cannot answer (no consent or key on this machine, a
-  failure) fails as `FAIL <capability id> "<prompt>": <why>`; no case is skipped (02.65).
-- **05.64** `forge pack test` keeps each selector answer in `<cache>/selector/<request hash>.json`
-  (chapter 12), keyed by the sha256 of the whole call (digest, statements, selector configuration); a
-  call whose hash is kept is answered from it, and any changed input makes a real call.
+- **05.63** A capability test case without an answer fails as `FAIL <capability id> "<prompt>": <why>`;
+  no case is skipped (02.65). Without a recorded answer the reason is
+  `record again: forge pack test --record <capability id>`; when recording, it is why the selector
+  could not answer (no consent or key on this machine, a failure).
+- **05.64** A capability's selector answers are recorded beside its file in
+  `capabilities/<name>.answers.json`, keyed by the sha256 of the whole call (digest, statements, and the
+  selector configuration's protocol, endpoint and model). `forge pack test` replays the answer recorded
+  for a case's call and never calls the selector; a missing recording, or one without the call's hash
+  (any changed input), fails the case (05.63). `forge pack test --record <id>…` asks the selector each
+  named capability's cases and replaces its recording with their answers (02.70); a bundled capability is
+  recorded in a Forge checkout, the next build embeds the file.
 - **05.65** Two capabilities with a `relevant` statement of the same text fail the pack lint
   `duplicate-relevant`.
 
@@ -264,7 +271,9 @@ setup is decided `off` in `forge.yaml` with the person's reason.
 - **05.69** Open setups are proposed in `order`, then id; each is made from the repository as earlier
   setups left it.
 - **05.70** A proposal shows the diff of its edits and the commands its actions run, then asks one
-  question: `forge: <what>, <what>… (<why>)? [y/N]`.
+  question: `forge: <what>, <what>… (<why>)? [y/N]`. `<why>` is the setup's `why` with `{why}` replaced by the
+  `why` of the actions that make a change, joined by `; `; without a setup `why`, it is those joined. A `why` whose
+  `{why}` no action fills is not said, and the question ends at the last `<what>`.
 - **05.71** `--yes` accepts every open setup without asking.
 - **05.72** Without a terminal and without `--yes`, nothing is written for an open setup, and apply
   prints `forge: the project's <title> setup is incomplete; re-run with --yes to <what>`.

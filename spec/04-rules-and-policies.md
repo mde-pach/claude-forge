@@ -338,9 +338,12 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.82** A rule has `tests` with at least one `match` case, except: a rule whose enforcements are all `tool`
   enforcements without `settings`; a rule whose `when` reads a machine fact. A missing `tests` otherwise is refused at
   load.
-- **04.83** A test case is a string (a file of that content, written at a path in the rule's scope with the
-  language's test extension), or a fixture `{head, files}`: `head` committed first, `files` written over it as the
-  change. `tests.deps` lists the packages (`{ecosystem, name, version}`) the case's project declares.
+- **04.83** A test case is a text case `{text, path}` (a file of that content, written at `path`, which must be in
+  the rule's scope), or a fixture `{head, files}`: `head` committed first, `files` written over it as the change. A
+  text case may leave out `path` only when the rule's scope is one literal path, where it is written; a text case
+  without `path` otherwise is refused at load. `tests.deps` lists the packages (`{ecosystem, name, version}`) the
+  case's project declares; the case's manifest declaring them is written by the ecosystem's `write-deps` code (02
+  Code kinds), never by the engine.
 - **04.84** A case is judged by a turn-end run (chapter 08) of the rule alone on a temporary repository; a `match`
   case passes when the rule reports at least one finding (advice counts), a `no_match` case when it reports no error;
   a case whose rule run is skipped fails.

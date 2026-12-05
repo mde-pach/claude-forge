@@ -49,8 +49,10 @@ report of `forge check`, the exit codes, and every command and flag.
 - **11.8** A command that renders a report (`forge check`, `forge status`, `forge explain`) prints its notes in that
   report on stdout, never on stderr: as text under `Notes:` (11.25, 11.19), as JSON under the report's `notes` key
   (11.26, Formats). Every other command (`forge apply`, `forge diff`, `forge remove`, `forge use`, `forge pack …`,
-  `forge self update`, the version launcher) prints each of its notes on stderr as one line `forge: note: <about>:
-  <text>`, or `forge: note: <text>` for a note about no item.
+  `forge self update`) prints each of its notes on stderr as one line `forge: note: <about>: <text>`, or
+  `forge: note: <text>` for a note about no item. The version launcher's note (12.26–12.29) goes with the command it
+  ran: in the report of a report command, on stderr for the others, and as the SessionStart message for a hook
+  (09.30).
 - **11.9** A hook records its notes in the repository's state (chapter 12); `forge status` and `forge apply` print
   them and then clear them.
 - **11.10** A note recorded again with the same kind and subject replaces the earlier one: a hook repeated a
@@ -159,7 +161,8 @@ report of `forge check`, the exit codes, and every command and flag.
 | `forge check [--changed \| --since <ref> \| --all] [--rules <ids>] [--json]` | Runs the active rules on a change, or on the whole project (`--all`, the default), and prints the run report. | 08 |
 | `forge use <name>` | Prints an active, available capability's text (05.57). | 05 |
 | `forge pack validate [<dir>] [--json]` | Loads the bundled and project packs (or `<dir>` as a packs directory) and prints every load issue and warning (02.58–02.61). | 02 |
-| `forge pack test [<id>…] [--json]` | Runs the test cases of every loaded rule, policy and capability, or of the packs and items named (02.62–02.67, 05.62–05.63). | 02, 05 |
+| `forge pack test [<id>…] [--json]` | Runs the test cases of every loaded rule, policy and capability, or of the packs and items named; capability cases replay recorded selector answers (02.62–02.67, 05.62–05.64). | 02, 05 |
+| `forge pack test --record <id>…` | Asks the capability selector the named capabilities' cases and writes their recordings (02.70, 05.64); needs the selector key, never run by a test suite. | 02, 05 |
 | `forge pack dump` | Prints the loaded packs as JSON (11.38). | 02 |
 | `forge self update [--version <v>]` | Replaces the installed binary with a release. | 12 |
 | `forge hook [--user] <event>` | Hidden. Answers one Claude Code hook call, at project level or (`--user`) user level: input on stdin, response on stdout. | 09 |

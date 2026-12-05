@@ -218,6 +218,7 @@ Ecosystem:
 | `label` | string | no | How outputs name it (`PyPI`). |
 | `names` | `names` code name | no | How package names compare; absent: as written. |
 | `modules` | `modules` code name | no | What modules an installed distribution provides. |
+| `write_deps` | `write-deps` code name | no | Writes a rule test project's manifest declaring its `tests.deps` (04.83). |
 | `import_names` | map distribution → [module] | no | Modules a distribution provides when its metadata does not say. |
 | `manager` | fact name | no | The fact naming a unit's package manager of this ecosystem. |
 | `installed` | `{manifest, format, name, version}` | no | How an installed package names itself and its version. |

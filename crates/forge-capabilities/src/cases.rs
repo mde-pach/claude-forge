@@ -1,63 +1,84 @@
-//! Capability tests (05.62–05.64): each `tests.selected` and `tests.not_selected` prompt asked of the configured
-//! selector for real, as a first prompt with the capability as the only candidate. Answers are kept in the
-//! answer cache, keyed by the hash of the whole call; any changed input makes a real call.
+//! Capability tests (05.62–05.64): each `tests.selected` and `tests.not_selected` prompt asked as a first prompt
+//! with the capability as the only candidate. A case replays the answer recorded for its call in the capability's
+//! [`Recording`] (`capabilities/<name>.answers.json`), keyed by the hash of the call; a missing or stale recording
+//! fails the case. Only recording ([`Answers::Record`]) asks the configured selector (R0 164, 165).
 
+use std::collections::BTreeMap;
 use std::fmt;
-use std::path::PathBuf;
 
-use forge_core::fs::{Mode, write_atomic_mode};
 use forge_core::hash::Sha256Hex;
-use forge_core::ids::{CapabilityId, PathComponent};
-use forge_core::world::home::Home;
+use forge_core::ids::CapabilityId;
 use forge_packs::model::items::Capability;
+use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use crate::config::SelectorConfig;
 use crate::digest::{Digest, DigestLimits};
-use crate::error::StoreError;
 use crate::select::{Verdict, call_for, decide_one};
-use crate::selector::{SelectorAnswer, SelectorCall};
+use crate::selector::{SelectorAnswer, SelectorCall, StatementKey};
 use crate::session::SelectorHere;
 
-/// A kept answer's mode (spec 12).
-const FILE_MODE: u32 = 0o600;
-
-/// The hash a selector answer is kept under: the sha256 of the call (digest and statements) and the selector
-/// configuration (05.64).
+/// The hash a recorded answer is kept under: the sha256 of the call (digest and statements) and of what in the
+/// selector configuration shapes an answer (protocol, endpoint, model) (05.64).
 pub fn request_hash(config: &SelectorConfig, call: &SelectorCall) -> Sha256Hex {
-    let whole = json!({"configuration": config.as_value(), "call": call});
+    let selector = json!({"protocol": config.protocol, "endpoint": config.endpoint, "model": config.model});
+    let whole = json!({"selector": selector, "call": call});
     Sha256Hex::of_bytes(whole.to_string().as_bytes())
 }
 
-/// The selector answers kept for `forge pack test`, `<cache>/selector/<request hash>.json`. A value with an
-/// owner, not a global (R0 23).
-#[derive(Debug, Clone)]
-pub struct AnswerCache<'h> {
-    home: &'h Home,
+/// One recorded answer: the prompt it was asked for (for the reader) and the values.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Recorded {
+    /// The test prompt.
+    pub prompt: String,
+    /// The values, by statement key.
+    pub values: BTreeMap<StatementKey, f64>,
 }
 
-impl<'h> AnswerCache<'h> {
-    /// The cache under `home`'s cache root.
-    pub fn new(home: &'h Home) -> AnswerCache<'h> {
-        AnswerCache { home }
+/// A capability's recorded selector answers, `capabilities/<name>.answers.json` beside its file: an object from
+/// request hash to [`Recorded`] (05.64).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct Recording {
+    answers: BTreeMap<String, Recorded>,
+}
+
+impl Recording {
+    /// The recording in `bytes`; the message when they are not one.
+    pub fn parse(bytes: &[u8]) -> Result<Recording, String> {
+        serde_json::from_slice(bytes).map_err(|e| e.to_string())
     }
 
-    fn path(&self, hash: &Sha256Hex) -> Option<PathBuf> {
-        PathComponent::parse(hash.as_str()).ok().map(|c| self.home.selector_answer(&c))
+    /// The file's bytes: pretty JSON, keys sorted, ending in a newline.
+    pub fn to_bytes(&self) -> Vec<u8> {
+        let mut out = serde_json::to_vec_pretty(self).unwrap_or_default();
+        out.push(b'\n');
+        out
     }
 
-    /// The answer kept for `hash`; `None` when none is (or the file does not parse: it is asked again).
+    /// The answer recorded for `hash`.
     pub fn get(&self, hash: &Sha256Hex) -> Option<SelectorAnswer> {
-        let bytes = std::fs::read(self.path(hash)?).ok()?;
-        serde_json::from_slice(&bytes).ok()
+        self.answers.get(hash.as_str()).map(|r| SelectorAnswer { values: r.values.clone() })
     }
 
-    /// Keeps `answer` for `hash`.
-    pub fn put(&self, hash: &Sha256Hex, answer: &SelectorAnswer) -> Result<(), StoreError> {
-        let Some(path) = self.path(hash) else { return Ok(()) };
-        let bytes = serde_json::to_vec(answer).unwrap_or_default();
-        write_atomic_mode(&path, &bytes, Mode::Set(FILE_MODE)).map_err(|e| StoreError::Write { path: e.path, source: e.source })
+    fn put(&mut self, hash: &Sha256Hex, prompt: &str, answer: &SelectorAnswer) {
+        self.answers.insert(hash.as_str().to_owned(), Recorded { prompt: prompt.to_owned(), values: answer.values.clone() });
     }
+
+    /// Whether it holds no answer.
+    pub fn is_empty(&self) -> bool {
+        self.answers.is_empty()
+    }
+}
+
+/// Where a capability's cases get their answers.
+#[derive(Debug, Clone, Copy)]
+pub enum Answers<'a> {
+    /// Replayed from the capability's recording: `None` when it has none, `Err` when it does not parse.
+    Replay(Option<Result<&'a Recording, &'a str>>),
+    /// Asked of the selector, each answer recorded (`forge pack test --record`).
+    Record(SelectorHere<'a>),
 }
 
 /// Which list a test case is in.
@@ -86,13 +107,13 @@ impl CaseKind {
     }
 }
 
-/// Whether the call was made or the answer kept.
+/// Whether the answer was replayed or asked for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Answered {
-    /// A real selector call.
+    /// A real selector call, recorded.
     Called,
-    /// From the answer cache.
-    Kept,
+    /// From the recording.
+    Replayed,
 }
 
 /// How one case ended.
@@ -110,7 +131,8 @@ pub enum CaseOutcome {
         /// The threshold.
         threshold: f64,
     },
-    /// The selector could not answer (05.63): no consent or key here, or a failure. Never skipped.
+    /// No answer (05.63): none recorded for the call, or, when recording, the selector could not answer. Never
+    /// skipped.
     NotAnswered(String),
 }
 
@@ -151,24 +173,24 @@ impl fmt::Display for CaseResult {
     }
 }
 
-/// The results of a capability's cases, and what could not be kept in the answer cache.
+/// The results of a capability's cases and, when recording, the recording made.
 #[derive(Debug, Default)]
 pub struct CaseRun {
     /// One per case, selected ones first, each list in file order.
     pub results: Vec<CaseResult>,
-    /// Answers that could not be kept (the next run asks again).
-    pub not_kept: Vec<StoreError>,
+    /// The answers asked for, one per case the selector answered (recording only).
+    pub recorded: Option<Recording>,
 }
 
-/// Runs `capability`'s test cases against `selector`, through `cache`.
-pub fn run_cases(
-    capability: &Capability,
-    selector: SelectorHere<'_>,
-    config: &SelectorConfig,
-    cache: &AnswerCache<'_>,
-    limits: &DigestLimits,
-) -> CaseRun {
+/// What a case without a recorded answer says (R0 165).
+pub fn record_again(capability: &CapabilityId) -> String {
+    format!("record again: forge pack test --record {capability}")
+}
+
+/// Runs `capability`'s test cases with `answers`.
+pub fn run_cases(capability: &Capability, answers: Answers<'_>, config: &SelectorConfig, limits: &DigestLimits) -> CaseRun {
     let mut run = CaseRun::default();
+    let mut recording = Recording::default();
     let cases = capability
         .selected
         .iter()
@@ -176,33 +198,37 @@ pub fn run_cases(
         .chain(capability.not_selected.iter().map(|p| (CaseKind::NotSelected, p)));
     for (kind, prompt) in cases {
         let call = call_for(Digest::first_prompt(prompt, limits), &[capability]);
-        let outcome = match selector {
-            SelectorHere::Off(why) => CaseOutcome::NotAnswered(why.to_string()),
-            SelectorHere::On(s) => {
-                let hash = request_hash(config, &call);
-                let answer = match cache.get(&hash) {
-                    Some(a) => Ok((a, Answered::Kept)),
-                    None => s.answer(&call).map(|a| {
-                        if let Err(e) = cache.put(&hash, &a) {
-                            run.not_kept.push(e);
-                        }
-                        (a, Answered::Called)
-                    }),
-                };
-                match answer {
-                    Err(e) => CaseOutcome::NotAnswered(e.to_string()),
-                    Ok((answer, answered)) => {
-                        let d = decide_one(capability, &answer);
-                        if d.verdict == kind.wants() {
-                            CaseOutcome::Pass { answered }
-                        } else {
-                            CaseOutcome::Fail { values: d.values_text(), threshold: d.threshold }
-                        }
-                    }
+        let hash = request_hash(config, &call);
+        let answer = match answers {
+            Answers::Replay(None) => Err(record_again(&capability.id)),
+            Answers::Replay(Some(Err(why))) => Err(format!("{why}; {}", record_again(&capability.id))),
+            Answers::Replay(Some(Ok(r))) => {
+                r.get(&hash).map(|a| (a, Answered::Replayed)).ok_or_else(|| record_again(&capability.id))
+            }
+            Answers::Record(SelectorHere::Off(why)) => Err(why.to_string()),
+            Answers::Record(SelectorHere::On(s)) => match s.answer(&call) {
+                Ok(a) => {
+                    recording.put(&hash, prompt, &a);
+                    Ok((a, Answered::Called))
+                }
+                Err(e) => Err(e.to_string()),
+            },
+        };
+        let outcome = match answer {
+            Err(why) => CaseOutcome::NotAnswered(why),
+            Ok((answer, answered)) => {
+                let d = decide_one(capability, &answer);
+                if d.verdict == kind.wants() {
+                    CaseOutcome::Pass { answered }
+                } else {
+                    CaseOutcome::Fail { values: d.values_text(), threshold: d.threshold }
                 }
             }
         };
         run.results.push(CaseResult { capability: capability.id.clone(), kind, prompt: prompt.clone(), outcome });
+    }
+    if matches!(answers, Answers::Record(_)) {
+        run.recorded = Some(recording);
     }
     run
 }

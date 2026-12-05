@@ -7,7 +7,6 @@ use std::path::Path;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 
 use crate::digest::DigestLimits;
 use crate::error::{ConfigError, Origin};
@@ -98,11 +97,6 @@ impl SelectorConfig {
             key_variable: file.key_variable,
             timeout: Duration::from_millis(timeout_ms),
         })
-    }
-
-    /// The configuration as it enters a request hash (05.64): every field, the key excepted (it is not here).
-    pub(crate) fn as_value(&self) -> Value {
-        serde_json::to_value(self).unwrap_or(Value::Null)
     }
 
     /// The disclosure the person consents to (spec 05 Formats, "The disclosure"): what each selector call sends,

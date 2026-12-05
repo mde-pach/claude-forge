@@ -574,7 +574,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 
 - **06.118** Each restart and each `gave-up` gives a note (`machine`). A server that gave up is not started again in that
   session. A server's notes are part of its state: there is no separate note store, and `forge status` shows them in
-  its `servers` section (chapter 11).
+  its `servers` section (chapter 11). They are the notes of its supervision record (the newest ten), then those a
+  running server gives in its `ping` status (`notes`).
 - **06.119** `FORGE_SERVERS=off` switches every server off. No type service, LSP hub, MCP server or language server is
   started by any Forge process, and each one that would have been started is reported `disabled` in `forge status`.
   The servers that would have been started are the plan's: a type service per unit where an active pack's language

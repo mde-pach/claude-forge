@@ -13,7 +13,7 @@
 //! - [`Running`]: a command in the background, to interrupt it mid-run ([`Forge::spawn`]).
 //! - [`Served`]: `forge serve <…>` for one test, and its socket ([`Project::serve`]).
 //! - [`state`]: where Forge keeps a project's state (spec 12), and `status`/`pack validate` JSON accessors.
-//! - [`Selector`]: the real capability selector, its key from the test environment.
+//! - [`Selector`]: a loopback capability selector with scripted answers, recording each request (R0 164).
 //! - [`release`]: local releases over loopback HTTP, launcher stubs.
 //! - [`gg`]: the `gg` test tool (git) and its rules; [`report`]: note, finding and section assertions;
 //!   [`record`]: record readers; [`files`]: hashes, tree snapshots, waiting.

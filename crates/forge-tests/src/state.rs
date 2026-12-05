@@ -93,11 +93,6 @@ impl Project {
         self.sandbox().join("config/forge")
     }
 
-    /// `<cache>/selector/`: the capability selector's kept answers (05.64).
-    pub fn selector_cache(&self) -> PathBuf {
-        self.cache_root().join("selector")
-    }
-
     /// A type service socket of this repository where 06.124 puts it, when one exists: `<cache>/types/<repo-id>-<unit
     /// id>.sock`, else (a path longer than 103 bytes) `$TMPDIR/forge-<16 hex>.sock`.
     pub fn types_socket(&self) -> Option<PathBuf> {
