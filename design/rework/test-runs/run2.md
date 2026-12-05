@@ -4,7 +4,7 @@ Clean build (`cargo clean`, tool cache kept), no selector key set.
 
 ## forge binary (behaviour tests)
 
-837 passed, 19 failed, 8 minutes (run 1: 552/854).
+837 passed, 18 failed, 8 minutes (run 1: 552/854).
 
 | Group | Tests | Owner |
 |---|---|---|
