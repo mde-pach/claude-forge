@@ -304,10 +304,14 @@ pub(crate) fn compile_tools(found: BTreeMap<ToolId, (Found, Origin)>, ctx: &mut 
             let mut data: Vec<DataName> = Vec::new();
             for (k, written) in r.writes.iter().flatten() {
                 if let Some(d) = &written.data
-                    && let Some(d) = ctx.data_name(d.split_once('.').map_or(d.as_str(), |(n, _)| n), &file, format!("{p}/writes/{k}/data")) {
+                    && let Some((d, _)) = ctx.data_entry(d, &file, format!("{p}/writes/{k}/data")) {
                         data.push(d);
                     }
             }
+            if let Some(keep) = &r.keep
+                && let Some((d, _)) = ctx.data_entry(keep, &file, ptr(&p, "keep")) {
+                    data.push(d);
+                }
             if let Some(role) = &r.role
                 && RoleName::parse(role.strip_prefix('@').unwrap_or(role)).map_or(true, |n| !ctx.role_names.contains_key(&n)) {
                     ctx.issues.error(&file, ptr(&p, "role"), format!("no role {role} is loaded (02.54)"));

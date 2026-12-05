@@ -14,7 +14,7 @@ use crate::load::{globs, Ctx, Found, FoundSetup};
 use crate::model::code::kind;
 use crate::model::condition::{AtomKind, Site};
 use crate::model::items::{
-    Action, AstGrep, Behaviour, BaseRef, Capability, Decider, Decision, Deliver, EngineFunction, Enforcement, FilesCheck, FilesForm,
+    Action, AstGrep, Behaviour, BaseRef, Capability, Decider, Decision, Deliver, EngineFunction, Enforcement, FilesCheck, FilesForm, FilesVia,
     DeciderRef, Fix, Grep, Guard, GuardMatch, Hint, KeyAssert, KeyCheck, KeyOp, Keys, Need, Os, OsNote, Pack, PackageSpec, PatternMode, Permission,
     Phase, Policy, PolicyBody, PolicyCase, PolicyTests, Presence, Rule, RuleCase, RuleTests, RunCheck, SandboxEntry, SandboxValue,
     Scope, ScopeFiles, Scratch, Setup, SetupAction, SetupStep, Severity, StandIn, TestDep, ToolCheck, TypeTest, Via,
@@ -498,14 +498,25 @@ fn rule(id: RuleId, (f, w, raw): (&Found, wr::RuleFile, &Value), env: &Env<'_>, 
                 let config_files = patterns(r.config_files.as_ref(), file, ptr(&p, "config_files"), ctx);
                 let at = At { file, pointer: ptr(&p, "when"), site: Site::Enforcement, default_file: None };
                 let when = cond::run(r.when.as_ref(), &at, &ctx.names, &mut ctx.issues);
-                match &r.files_via {
-                    // `{data: <key>}` names a key of a data section the spec does not name yet; kept as written.
-                    Some(wr::FilesVia::Data(_)) => {}
-                    Some(wr::FilesVia::Tool(_)) if !matches!(whole, Some(Action::Tool { .. })) => {
-                        ctx.issues.error(file, ptr(&p, "files_via"), "files_via: tool needs a tool operation (resolution 68)");
+                let files_via = match &r.files_via {
+                    None => FilesVia::Changed,
+                    Some(wr::FilesVia::Data(d)) => {
+                        let at = ptr(&ptr(&p, "files_via"), "data");
+                        match ctx.data_entry(&format!("{}.{RELATED_KEY}", d.data), file, at) {
+                            Some((name, _)) => {
+                                ctx.related_data.insert(name.clone());
+                                FilesVia::Data(name)
+                            }
+                            None => FilesVia::Changed,
+                        }
                     }
-                    _ => {}
-                }
+                    Some(wr::FilesVia::Tool(_)) => {
+                        if !matches!(whole, Some(Action::Tool { .. })) {
+                            ctx.issues.error(file, ptr(&p, "files_via"), "files_via: tool needs a tool operation (resolution 68)");
+                        }
+                        FilesVia::Tool
+                    }
+                };
                 whole.map(|whole| {
                     Enforcement::Run(Box::new(RunCheck {
                         phase: phase(r.phase),
@@ -517,6 +528,7 @@ fn rule(id: RuleId, (f, w, raw): (&Found, wr::RuleFile, &Value), env: &Env<'_>, 
                         timeout: Duration::from_secs(u64::from(r.timeout.unwrap_or(DEFAULT_TIMEOUT_SECS))),
                         base: base(r.base),
                         when,
+                        files_via,
                         options: section(raw, &p),
                     }))
                 })
@@ -568,6 +580,9 @@ fn rule(id: RuleId, (f, w, raw): (&Found, wr::RuleFile, &Value), env: &Env<'_>, 
 
 /// A `run` enforcement's timeout when it gives none (the spec gives only the bounds).
 const DEFAULT_TIMEOUT_SECS: u32 = 300;
+
+/// The key of a data `files_via` names that holds its mapping rules (04.129).
+pub(crate) const RELATED_KEY: &str = "related";
 
 fn key_op(op: wr::KeyOp) -> KeyOp {
     match op {

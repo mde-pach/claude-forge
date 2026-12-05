@@ -62,6 +62,8 @@ pub(crate) struct Ctx<'a> {
     pub(crate) code: BTreeMap<(CodeKind, CodeName), CodeEntry>,
     /// Data names some consumer reads (02.38).
     pub(crate) data_consumed: BTreeSet<DataName>,
+    /// The data `files_via` names: their `related` entries are checked once read (04.129).
+    pub(crate) related_data: BTreeSet<DataName>,
     /// Every data name loaded, with its keys.
     pub(crate) data_keys: BTreeMap<DataName, BTreeSet<String>>,
     pub(crate) tool_ids: BTreeSet<ToolId>,
@@ -161,6 +163,7 @@ pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog
         code: BTreeMap::new(),
         data_consumed: BTreeSet::new(),
         data_keys: BTreeMap::new(),
+        related_data: BTreeSet::new(),
         tool_ids: BTreeSet::new(),
         role_names: BTreeMap::new(),
         pending_code: BTreeMap::new(),
@@ -185,6 +188,7 @@ pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog
     let capabilities_found = gather(&layout, ItemKind::Capability, &mut gather_issues);
     let setups_found = gather_setups(&layout, &mut gather_issues);
     ctx.issues.extend(gather_issues);
+    check_id_collisions(&layout, [&rules_found, &policies_found, &capabilities_found], &setups_found, &mut ctx.issues);
 
     // Names.
     let roles = support::gather_roles(&layout, &mut ctx);
@@ -256,6 +260,16 @@ pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog
         code,
         warnings: issues,
     })
+}
+
+/// Resolution 76: no pack id is also a rule, policy, capability or setup id (decision keys stay unambiguous).
+fn check_id_collisions(layout: &Layout, items: [&Vec<Found>; 3], setups: &[FoundSetup], issues: &mut Issues) {
+    let found = items.into_iter().flatten().chain(setups.iter().map(|s| &s.found));
+    for f in found {
+        if layout.packs.keys().any(|p| p.as_str() == f.id) {
+            issues.error(&f.file.file, "", format!("{} is both a pack id and an item id (02.5)", f.id));
+        }
+    }
 }
 
 /// 02.15: no two packs nest the same two names in opposite orders.
@@ -754,6 +768,14 @@ fn check_data(data: &BTreeMap<DataName, BTreeMap<String, serde_json::Value>>, fi
                 ctx.issues.error(file, "", format!("no code entry, rule enforcement or tool reader reads the data {name} (02.38)"));
             }
             continue;
+        }
+        if ctx.related_data.contains(name) {
+            for (file, value) in list {
+                let Some(rules) = value.get(items::RELATED_KEY) else { continue };
+                if let Err(e) = serde_json::from_value::<Vec<wire::rule::RelatedRule>>(rules.clone()) {
+                    ctx.issues.error(file, ptr("", items::RELATED_KEY), format!("{e} (04.129)"));
+                }
+            }
         }
         let Some(schema) = ctx.inventory.data_schema(name) else { continue };
         let Ok(validator) = jsonschema::validator_for(&schema) else { continue };

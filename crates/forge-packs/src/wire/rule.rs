@@ -174,7 +174,6 @@ pub(crate) struct RowPresent {
 pub(crate) struct GrepUnless {
     pub(crate) group: u32,
     pub(crate) field: Option<String>,
-    pub(crate) column: Option<String>,
     pub(crate) matches: Option<String>,
     pub(crate) rows: Option<IndexMap<String, RowTest>>,
 }
@@ -611,6 +610,17 @@ pub(crate) enum FilesVia {
 #[serde(deny_unknown_fields)]
 pub(crate) struct FilesViaData {
     pub(crate) data: String,
+}
+
+/// One rule of a `files_via` data's `related` entry: a file whose name matches `named` is replaced by the files its
+/// `related` templates name (04.129).
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct RelatedRule {
+    #[schemars(length(min = 1))]
+    pub(crate) named: Vec<String>,
+    #[schemars(length(min = 1))]
+    pub(crate) related: Vec<String>,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]

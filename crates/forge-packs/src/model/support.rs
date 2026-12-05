@@ -203,7 +203,7 @@ pub struct Codes {
 pub struct Reader {
     /// Where it applies, at run time.
     pub when: Condition<Run>,
-    /// The data it writes into, if any.
+    /// The data it reads: the data its `keep` names and the data its `writes` write out.
     pub data: Vec<DataName>,
     /// The rest, as validated.
     pub spec: Section,

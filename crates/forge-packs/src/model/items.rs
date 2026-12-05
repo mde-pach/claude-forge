@@ -348,6 +348,17 @@ pub enum BaseRef {
     Branch,
 }
 
+/// Which files a run's `files` action gets (04.129).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FilesVia {
+    /// The run's files themselves.
+    Changed,
+    /// The run's files mapped through the `related` entry of this data.
+    Data(DataName),
+    /// None: the tool finds the change's files itself.
+    Tool,
+}
+
 /// A `files` enforcement.
 #[derive(Debug, Clone)]
 pub struct FilesCheck {
@@ -446,7 +457,9 @@ pub struct RunCheck {
     pub base: BaseRef,
     /// Where it runs, at run time.
     pub when: Condition<Run>,
-    /// The rest (`fail_on_warnings`, `files_via`), as validated.
+    /// Which files its `files` action gets.
+    pub files_via: FilesVia,
+    /// The rest (`fail_on_warnings`), as validated.
     pub options: Section,
 }
 

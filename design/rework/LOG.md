@@ -43,3 +43,4 @@ Newest last. Each entry: what was done, by whom (me / agent), what's next. Decis
   Playwright-under-Bun runtime — revisit when porting the playwright pack's run.
 - R2: forge-model, forge-guard committed (guard: 790/792 policy tests pass; 47 need facts). Resolutions 84–96. Queued after the forge-packs follow-up: guard follow-up for 89–96 (packs format + guard + migrate.py).
 - forge-tools committed (ruff via uv and gitleaks via verified release resolved for real). Resolutions 97–104; queued with 89–96 for the follow-up after the forge-packs follow-up.
+- Wave 4 (L4) running: forge-check · forge-services · forge-capabilities · forge-apply. Also running: forge-extensions port, forge-packs/core follow-up (R76/79/85/86). Queued: guard+tools follow-up (R89–104).
