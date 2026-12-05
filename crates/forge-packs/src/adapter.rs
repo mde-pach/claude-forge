@@ -4,9 +4,9 @@
 //! installed version says how that version does it, or that it cannot. The adapter also holds
 //! what Forge knows of the tool itself: where it comes from (`runner`, `environment`, `packages`),
 //! how a check command names it (`named`, `run_by`), how a person is told it is missing
-//! (`label`, `present`), where a project configures it (`config`) and what Forge passes where
-//! it does not (`own_config`), how its findings are audited (`audit`), and whether it serves the
-//! types engine (`types_engine`).
+//! (`label`, `present`), where a project configures it (`config`) and how the project rules'
+//! settings reach that config (`forge_config`), how its findings are audited (`audit`), and
+//! whether it serves the types engine (`types_engine`).
 //!
 //! Three sources, one registry ([`Adapters`]):
 //!
@@ -219,47 +219,81 @@ pub struct ConfigPlace {
     pub ends_search: bool,
 }
 
-/// What a tool target gives Forge's own runs of the tool.
+/// The format of a tool's config file, and of its rules' snippets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
-pub enum OwnConfigFrom {
-    /// The code each target expects, as one setting (`--error <code>`).
-    Expects,
-    /// The targets' snippets merged, one setting per table (`--config 'lint.select = [...]'`).
-    Snippets,
+pub enum ConfigFormat {
+    /// TOML; a snippet is a table under the shared file's prefix (`[tool.ruff.lint] …`).
+    Toml,
+    /// JSON (or JSONC); a snippet is the members of the top object (`"rules": {…}`).
+    Json,
+    /// An ESLint flat config: JavaScript exporting an array of config objects, each written as
+    /// JSON; a snippet is the members of one object (`"rules": {…}`).
+    EslintFlat,
 }
 
-/// The settings that hold the codes, for `snippets`: the key the codes go in, where its
-/// `extend-` sibling's codes join it, and the codes it starts with.
+/// How the project rules' settings reach the tool (§11.1): Forge's own file of them, which the
+/// project's config includes, or, for a tool that includes no other file, the keys Forge owns in
+/// the project's config.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct Select {
-    /// The dotted key below the snippets' table (`lint.select`).
-    pub key: String,
-    /// The codes selected whatever the rules expect, named so a release's own defaults do not
-    /// change what Forge checks.
-    #[serde(default)]
-    pub baseline: Vec<String>,
-}
-
-/// Where the project does not configure the tool (`config`), Forge's runs of it pass what the
-/// active rules' tool targets expect, each setting after `arg` (§11.2).
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct OwnConfig {
-    /// `expects` (each expected code, one setting each) or `snippets` (the snippets merged, one setting per table).
-    pub from: OwnConfigFrom,
-    /// The option each setting follows (`--config`, `--error`).
-    pub arg: String,
-    /// For `snippets`: the snippets' table holding the tool's settings (`tool.ruff`).
+pub struct ForgeConfig {
+    /// The format of the tool's config and of its rules' snippets.
+    pub format: ConfigFormat,
+    /// TOML: the snippets' table holding the tool's settings (`tool.ruff`); Forge's file and the
+    /// tool's own files hold them at the top.
     #[serde(default)]
     pub table: Option<String>,
-    /// For `snippets`: the key the codes go in and the codes it starts with.
+    /// What Forge's file starts with, in the tool's format, before the rules' snippets
+    /// (ruff's classic rule set, named so a release's defaults do not change what is checked).
     #[serde(default)]
-    pub select: Option<Select>,
-    /// The operations that take the settings; absent: every one.
+    pub base: Option<String>,
+    /// How the project's config includes Forge's file `.forge/tools/<file>`.
     #[serde(default)]
-    pub ops: Option<Vec<String>>,
+    pub include: Option<Include>,
+    /// For a tool that includes no other file: the table of the project's config Forge writes
+    /// each expected code into, at `level` (ty: `rules`, `"error"`).
+    #[serde(default)]
+    pub owned: Option<Owned>,
+    /// Keys of the project's config that replace, rather than add to, what the file it includes
+    /// sets, each with the key that adds instead (ruff: `lint.select` → `lint.extend-select`):
+    /// apply names the change, as the project's own config decides.
+    #[serde(default)]
+    pub replaces: IndexMap<String, String>,
+    /// The project config Forge creates in a directory where the tool is used and configured
+    /// nowhere (`ruff.toml`, `biome.json`).
+    #[schemars(length(min = 1))]
+    pub create: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Include {
+    /// The name of Forge's file below `.forge/tools/` (`ruff.toml`, `biome.json`).
+    #[schemars(length(min = 1))]
+    pub file: String,
+    /// The key of the project's config that names it, at the top of the tool's settings
+    /// (`extend`, `extends`); none for an ESLint flat config (an import and a spread).
+    #[serde(default)]
+    pub key: Option<String>,
+    /// The key holds a list of files (Biome's and oxlint's `extends`); a single file otherwise.
+    #[serde(default)]
+    pub list: bool,
+    /// The path names a file relative to the config's directory with a leading `./` (tsconfig,
+    /// Biome).
+    #[serde(default)]
+    pub dot: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Owned {
+    /// The table below the tool's settings holding one key per code (`rules`).
+    #[schemars(length(min = 1))]
+    pub table: String,
+    /// The value each code is set to, as written in the file (`"error"`).
+    #[schemars(length(min = 1))]
+    pub level: String,
 }
 
 /// How an audit hands an example to the tool.
@@ -463,6 +497,52 @@ pub struct Audit {
     pub unsatisfied: String,
     /// Where the tool applies: the directories whose config is audited.
     pub places: AuditPlaces,
+    /// How the config the tool runs with says a code is on (§11): a rule without examples is
+    /// audited by it.
+    #[serde(default)]
+    pub effective: Option<Effective>,
+}
+
+/// The config the tool runs with: printed by an operation, or read by Forge from the project's
+/// config and the files it includes (the adapter's `forge_config.include`), and where each code's
+/// level is in it.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Effective {
+    /// The operation that prints it (`{args}`: an empty file of the rule's scope, which Forge
+    /// writes); absent: Forge reads the files.
+    #[serde(default)]
+    pub op: Option<String>,
+    /// The operation prints text: the codes on are those `code` captures (its `code` group) on
+    /// the lines after the one starting `after`, up to the one starting `until`.
+    #[serde(default)]
+    pub text: Option<EffectiveText>,
+    /// The config is JSON (TOML read as JSON): where a code's level is, by the code's form.
+    #[serde(default)]
+    pub at: Vec<CodeAt>,
+    /// The levels at which a code is on and blocks (`error`, `deny`, `2`); a list's first item
+    /// and an object's `level` are read as the level.
+    #[serde(default)]
+    pub on: Vec<serde_json::Value>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct EffectiveText {
+    pub after: String,
+    pub until: String,
+    pub code: String,
+}
+
+/// A form of code (`code`, a pattern; its named groups fill the pointers), and where its level
+/// is: JSON pointers tried in order, the first present decides (`/linter/rules/{group}/{name}`,
+/// then the group's own level).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CodeAt {
+    pub code: String,
+    #[schemars(length(min = 1))]
+    pub pointers: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
@@ -477,10 +557,6 @@ pub struct Adapter {
     /// configure the tool, with Forge's config (ruff, §11.2).
     #[serde(default)]
     pub fallback: Option<String>,
-    /// What the fallback does of an operation: another operation in its place, or nothing
-    /// (`null`); an operation not listed runs as it is.
-    #[serde(default)]
-    pub fallback_ops: IndexMap<String, Option<String>>,
     /// The newest release it is proven on (required with ranges).
     #[serde(default)]
     pub verified: String,
@@ -544,9 +620,9 @@ pub struct Adapter {
     /// Where a project configures the tool, in the tool's order.
     #[serde(default)]
     pub config: Option<ToolConfig>,
-    /// What Forge's runs pass, from the active tool targets, where the project does not configure the tool (§11.2).
+    /// How the project rules' settings reach the tool through the project's config (§11.1).
     #[serde(default)]
-    pub own_config: Option<OwnConfig>,
+    pub forge_config: Option<ForgeConfig>,
     /// How a pack switches one of its diagnostics off (`tool_off`, §5.2): where `forge init`
     /// writes it.
     #[serde(default)]
@@ -803,12 +879,13 @@ impl Adapter {
                 ));
             }
             a.report.check()?;
-        }
-        if let Some(o) = &self.own_config
-            && o.from == OwnConfigFrom::Snippets
-            && o.table.is_none()
-        {
-            return Err("own_config: snippets need the table holding the tool's settings".into());
+            if let Some(op) = a.effective.as_ref().and_then(|e| e.op.as_ref())
+                && !ops.contains(op)
+            {
+                return Err(format!(
+                    "audit: effective: operation {op} is not one of the tool's"
+                ));
+            }
         }
         for (op, reader) in &self.findings {
             if !ops.contains(op) {
@@ -890,8 +967,6 @@ pub struct BuiltinAdapter {
     pub types_engine: Option<&'static str>,
     /// Its `types_engine` section as JSON.
     pub types: Option<&'static str>,
-    /// It has an `own_config`.
-    pub own_config: bool,
     /// It has a `session_path`.
     pub session_path: bool,
     /// A tool Forge runs or finds (ranges or an environment), not only commands' grammar.
@@ -935,7 +1010,6 @@ pub struct ToolEntry {
     pub adapted: bool,
     pub direct: Option<String>,
     pub audit: bool,
-    pub own_config: bool,
     pub session_path: bool,
     /// It has a `pick` (another tool may drive its checks).
     pub pick: bool,
@@ -959,7 +1033,6 @@ impl ToolEntry {
             adapted: b.adapted,
             direct: b.direct.map(str::to_string),
             audit: b.audit,
-            own_config: b.own_config,
             session_path: b.session_path,
             pick: b.pick,
         }
@@ -974,7 +1047,6 @@ impl ToolEntry {
             adapted: a.adapted(),
             direct: a.direct.clone(),
             audit: a.audit.is_some(),
-            own_config: a.own_config.is_some(),
             session_path: a.session_path.is_some(),
             pick: !a.pick.is_empty(),
         }

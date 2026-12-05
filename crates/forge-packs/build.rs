@@ -85,7 +85,7 @@ fn emit(name: &str, src: &str) {
 
 /// `$OUT_DIR/adapters.rs`: `BUILTIN_ADAPTERS`, the packs' adapters (`<pack>/adapters/<tool>.yaml`)
 /// by tool, with what the loader and the registry read of them unparsed: the `direct` pattern,
-/// `runner`, `named`, `run_by`, whether it has ranges, an `audit`, an `own_config`, a
+/// `runner`, `named`, `run_by`, whether it has ranges, an `audit`, a
 /// `session_path` and a `pick`, and its `types_engine`. Two
 /// packs adapting one tool is an error here.
 fn adapters(all: &[File]) {
@@ -141,7 +141,6 @@ fn adapters(all: &[File]) {
             }
             None => (None, None),
         };
-        let own_config = has("own_config");
         let session_path = has("session_path");
         let pick = has("pick");
         let is_tool = adapted || has("environment");
@@ -164,7 +163,7 @@ fn adapters(all: &[File]) {
             None => (None, None),
         };
         src.push_str(&format!(
-            "    BuiltinAdapter {{ tool: {tool:?}, path: {rel:?}, direct: {direct:?}, runner: {runner:?}, named: {named:?}, run_by: &{run_by:?}, adapted: {adapted}, audit: {audit}, types_engine: {types_engine:?}, types: {types:?}, own_config: {own_config}, session_path: {session_path}, pick: {pick}, is_tool: {is_tool}, diagnostics: {diagnostics:?}, mcp_server: {mcp_server:?}, mcp: {mcp:?} }},\n"
+            "    BuiltinAdapter {{ tool: {tool:?}, path: {rel:?}, direct: {direct:?}, runner: {runner:?}, named: {named:?}, run_by: &{run_by:?}, adapted: {adapted}, audit: {audit}, types_engine: {types_engine:?}, types: {types:?}, session_path: {session_path}, pick: {pick}, is_tool: {is_tool}, diagnostics: {diagnostics:?}, mcp_server: {mcp_server:?}, mcp: {mcp:?} }},\n"
         ));
     }
     src.push_str("];\n");

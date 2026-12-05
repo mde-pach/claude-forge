@@ -176,6 +176,19 @@ pub fn status(flags: &Flags, json_out: bool, probe: &dyn ToolProbe) -> Result<u8
         ));
     }
     drift.extend(ch.overridden.iter().cloned());
+    // the project's tool configs: a change apply makes, or one the project makes itself (§11.1)
+    for e in &ctx.tools.edits {
+        drift.push(format!(
+            "{}: {} (apply does it)",
+            e.path,
+            if e.before.is_some() {
+                "does not take Forge's settings of the project's rules"
+            } else {
+                "missing: the tool's config with Forge's settings"
+            }
+        ));
+    }
+    drift.extend(ctx.tools.manual.iter().cloned());
     if ctx.migration.is_some() {
         drift.push(
             "the repository has forge 0.5's layout (forge apply moves it to the new one)".into(),

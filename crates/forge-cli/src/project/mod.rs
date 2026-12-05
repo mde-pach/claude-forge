@@ -10,6 +10,7 @@ mod offers;
 mod precommit;
 mod remove;
 mod status;
+mod tool_configs;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -126,6 +127,9 @@ pub struct Ctx {
     pub migration: Option<Migration>,
     /// Forge's blocks in hook managers' files: the previous ones, plus one apply adds.
     pub blocks: Vec<LockBlock>,
+    /// The project's tool configs: Forge's files of the project rules' settings (in
+    /// `plan.files`), and the changes that make the project's configs take them (§11.1).
+    pub tools: tool_configs::Setup,
 }
 
 /// Claude Code's user config directory: `$CLAUDE_CONFIG_DIR`, else `~/.claude`.
@@ -235,6 +239,13 @@ pub fn context(flags: &Flags) -> Result<Ctx, Error> {
     }
     keep_pre_commit_hook(&mut p, &prev);
     let blocks = prev.blocks.clone();
+    let tools = if level == Level::Project {
+        let t = tool_configs::plan(&base, &p);
+        p.files.extend(t.files.clone());
+        t
+    } else {
+        tool_configs::Setup::default()
+    };
     Ok(Ctx {
         level,
         base,
@@ -245,6 +256,7 @@ pub fn context(flags: &Flags) -> Result<Ctx, Error> {
         prev,
         migration,
         blocks,
+        tools,
     })
 }
 

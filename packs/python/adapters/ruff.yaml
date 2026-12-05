@@ -16,13 +16,9 @@
 #   tables.
 
 tool: "ruff"
-# Forge's pinned ruff, run where the project does not configure ruff, with Forge's own config
-# as `--config` overrides (§11.2).
+# Forge's pinned ruff, run where the project does not configure ruff (before `forge apply`
+# writes its config).
 fallback: "0.17.1"
-# what that release does there: it lints, and never rewrites the project's files. The safe fixes
-# run as a lint, and the formatting operations do not run (`forge apply` offers a ruff config of
-# the project's, which turns them on).
-fallback_ops: {fix: lint, format: null, format-check: null, format-stdin: null}
 verified: "0.17.3"
 usage: {exit: [2], pattern: "^For more information, try .--help."}
 ranges:
@@ -38,6 +34,7 @@ ranges:
       "lint-json": "check --output-format json"
       "lint-json-stdin": "check --no-cache --no-fix --output-format json --stdin-filename {args} -"
       "rules": "rule --all --output-format json"
+      "settings": "check --show-settings {args}"
       "settings-warnings": null
   - from: "0.2.0"
     to: "0.16.0"
@@ -51,6 +48,7 @@ ranges:
       "lint-json": "check --output-format json"
       "lint-json-stdin": "check --no-cache --no-fix --output-format json --stdin-filename {args} -"
       "rules": "rule --all --output-format json"
+      "settings": "check --show-settings {args}"
       "settings-warnings": "check --exit-zero --no-cache"
   # 0.16.0: `format --check` prints each file as a full diagnostic (`unformatted: File would be
   # reformatted`, ` --> a.py:1:2`, the diff) where 0.15 printed `Would reformat: a.py`; its
@@ -67,6 +65,7 @@ ranges:
       "lint-json": "check --output-format json"
       "lint-json-stdin": "check --no-cache --no-fix --output-format json --stdin-filename {args} -"
       "rules": "rule --all --output-format json"
+      "settings": "check --show-settings {args}"
       "settings-warnings": "check --exit-zero --no-cache"
 codes:
   op: "rules"
@@ -197,18 +196,19 @@ config:
     - {file: .ruff.toml}
     - {file: ruff.toml}
     - {file: pyproject.toml, table: tool.ruff}
-# Where it does not: Forge's own config as `--config` overrides (§11.2), one per table, for the
-# operations that lint: ruff's classic rule set (the rules ruff selected by default before
-# 0.17.0: pyflakes and the pycodestyle errors no formatter fixes, named so a release's own
-# defaults do not change what Forge checks) and what the active `tool: ruff` targets' snippets
-# add. Their `extend-select` codes join `lint.select`: ruff 0.17 drops an `extend-select`
-# override given next to a `select` one.
-own_config:
-  from: snippets
-  arg: "--config"
+# How the project rules' settings reach ruff (§11.1): Forge's `.forge/tools/ruff.toml`, which the
+# project's config extends (`extend`); it starts from ruff's classic rule set (the rules ruff
+# selected by default before 0.17.0, named so a release's own defaults do not change what is
+# checked). A project `select` or `ignore` that drops a code a project rule needs is a conflict
+# the audit reports.
+forge_config:
+  format: toml
   table: tool.ruff
-  select: {key: lint.select, baseline: [E4, E7, E9, F]}
-  ops: [fix, lint, lint-json, lint-json-stdin]
+  base: "[lint]\nselect = [\"E4\", \"E7\", \"E9\", \"F\"]\n"
+  include: {file: ruff.toml, key: extend}
+  # a project `select` replaces the codes the extended file selects; `extend-select` adds to them
+  replaces: {lint.select: lint.extend-select}
+  create: ruff.toml
 # The audit of a `tool: ruff` target (§11): each example on stdin, ruff's JSON diagnostics.
 audit:
   op: lint-json-stdin
@@ -218,6 +218,10 @@ audit:
     format: json
     json: {items: "[]", fields: {code: code}}
   unsatisfied: "ruff codes not selected"
+  # a rule without examples: the codes ruff selects for a file of the rule's scope
+  effective:
+    op: settings
+    text: {after: "linter.rules.enabled = [", until: "]", code: '\((?P<code>[A-Z]+[0-9]+)\),?$'}
   places:
     files: [ruff.toml, .ruff.toml, pyproject.toml]
     sources: {files: ["**/*.py"], without: [pyproject.toml, setup.py, setup.cfg, Pipfile]}

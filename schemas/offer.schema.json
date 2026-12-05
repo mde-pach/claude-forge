@@ -128,10 +128,6 @@
           "type": "boolean",
           "description": "The root's Compose files run a service the code depends on (§5.3)."
         },
-        "unconfigured": {
-          "type": "string",
-          "description": "The project does not configure this tool at its root (its adapter's `config`, §16)."
-        },
         "after": {
           "type": "array",
           "items": {
@@ -241,9 +237,6 @@
         },
         "template": {
           "$ref": "#/$defs/Template"
-        },
-        "tool_config": {
-          "$ref": "#/$defs/ToolConfig"
         },
         "run": {
           "type": "array",
@@ -485,25 +478,6 @@
         "from"
       ],
       "description": "A file created from a template beside the offer file, where it does not exist."
-    },
-    "ToolConfig": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "tool": {
-          "type": "string",
-          "description": "The tool whose config is written (`ruff`)."
-        },
-        "file": {
-          "type": "string",
-          "description": "The config file, also the `init/` template's name (`ruff.toml`)."
-        }
-      },
-      "required": [
-        "tool",
-        "file"
-      ],
-      "description": "A tool's config file created from the first active pack's `init/` template of that name,\nwith every active `tool:` target's snippet for the tool merged in (its adapter's\n`own_config`, §16)."
     },
     "ToolOp": {
       "type": "object",

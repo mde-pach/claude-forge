@@ -66,7 +66,6 @@ An offer's `when` and a step's `when` take the same conditions; all must hold.
 | `lacks` | the root does not declare these dependencies (`{ecosystem, name}`) |
 | `pins` | the root's manifest pins a package manager in a range |
 | `services` | the root's Compose files run a service the code depends on |
-| `unconfigured` | the project does not configure this tool at its root (its adapter's `config`) |
 | `after` | (a step's) earlier steps, by `id`, made an edit |
 
 ### Steps
@@ -80,7 +79,6 @@ A step has one action. The generic ones are edits the engine knows, never a tool
 | `lines` | appends lines a text file lacks, in groups each with an `unless` expression; `per` a role's files |
 | `yaml_items` | adds a block after each item of a top-level list that lacks a key |
 | `template` | creates a file from one beside the offer |
-| `tool_config` | writes a tool's config from the first active pack's `init/` template, the active `tool:` targets' snippets merged in |
 | `run` | runs a command found on `PATH` |
 | `tool` | runs an adapter's operation (`check`: only where it fails; `creates`: done once the file exists) |
 | `delete` | deletes a file |

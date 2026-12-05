@@ -8,27 +8,30 @@
 ├── forge.lock                    owned: written by forge apply (§12)
 ├── .forge/
 │   ├── packs/<id>/…              input: local packs (optional, §5.6)
-│   └── rules/<name>.yaml         input: local rules (optional, §5.6)
+│   ├── rules/<name>.yaml         input: local rules (optional, §5.6)
+│   ├── tools/<file>              owned: the project rules' settings of each tool (§11.1)
+│   └── local/                    this person's: decisions (§5.5), never committed
 └── .claude/
     ├── settings.json             appended: hook and permission entries (§7.2, §7.3)
     └── rules/forge-<pack>.md     owned: the context the agent reads (§7.1)
 ```
 
-Nothing Forge generates goes in `.forge/`, except `.forge/local/`: this person's decisions (§5.5), which `apply` writes from their answers, with a `.gitignore` of `*` so the directory is never committed. There are no scripts, helpers, manifests or state in the repository; `apply` deletes empty directories it leaves under `.forge/`.
+Forge generates two things in `.forge/`: `.forge/tools/`, Forge's file of each tool's settings, generated from the rules the project enforces and included by the project's own config of the tool (§11.1), committed and recorded in the lock like the rules files; and `.forge/local/`, this person's decisions (§5.5), which `apply` writes from their answers, with a `.gitignore` of `*` so the directory is never committed. There are no scripts, helpers, manifests or state in the repository; `apply` deletes empty directories it leaves under `.forge/`.
 
 ### 4.2 Categories
 
 | Category | Paths | Forge does |
 |---|---|---|
-| **Owned** | `forge.lock`; `.claude/rules/forge-*.md`; git's pre-commit hook when Forge created it (§7.6). User level: `~/.claude/forge-user.lock`. | Regenerates them. Each owned file's sha256 is recorded in the lock's `[files]`, except the lock itself. |
+| **Owned** | `forge.lock`; `.claude/rules/forge-*.md`; `.forge/tools/<file>` (§11.1); git's pre-commit hook when Forge created it (§7.6). User level: `~/.claude/forge-user.lock`. | Regenerates them. Each owned file's sha256 is recorded in the lock's `[files]`, except the lock itself. |
 | **Input** | `forge.yaml`, `.forge/packs/**`, `.forge/rules/**` | Reads them; never writes them. |
 | **Appended** | `.claude/settings.json` (or `.claude/settings.local.json` with `--local`); user level: `~/.claude/settings.json` | Adds entries only, with consent for a shared file; records each entry in the lock's `[[settings]]`, or, for `.claude/settings.local.json`, in this machine's state (`local-settings.json`, §12); never changes or removes an entry it did not add. A settings file it created and that ends up empty is deleted on `remove`. |
 | **Marked block** | A hook manager's config: `.pre-commit-config.yaml`, `lefthook.yml` (and its variants), `.husky/pre-commit`, `<core.hooksPath>/pre-commit` (§7.6) | Adds one block between `# forge: begin (forge remove deletes this block)` and `# forge: end`, only with `--pre-commit` or a yes at the prompt; records it in the lock's `[[blocks]]`; `remove` takes it out; never changes the rest of the file. |
-| **Audited** | Tool configs (`biome.json`, `pyproject.toml`, `tsconfig.json`, ESLint configs, …), `package.json`, dependencies | Reads them and tests what they enforce (§11); never writes them. |
+| **Included** | The project's config of a tool an active check runs (`ruff.toml` or `pyproject.toml`'s `[tool.ruff]`, `biome.json`, `.oxlintrc.json`, `tsconfig.json`, `eslint.config.*`) | Adds the one key that includes Forge's file of the tool's settings (§11.1), once, or creates the config with it where there is none; ty's (`ty.toml`, `[tool.ty]`), which includes no other file, gets the project rules' levels in its `rules` table. Never changes another setting: a setting that turns a project rule's code off is the project's, and the audit reports it (§11). |
+| **Audited** | `package.json`, dependencies, and what the tools' configs enforce | Reads them and tests what they enforce (§11); never writes them. |
 | **Created once** | The active packs' `init/` templates | `forge init` creates each one only when it does not exist (§3.2). |
 | **Untouched** | `CLAUDE.md`, other `.claude/rules/*`, `.claude/skills/*`, git config, other hooks, CI files | Nothing. |
 
-The lock is validated before use. A lock that names an owned file Forge does not write (outside `.claude/rules/forge-*.md` and git's pre-commit hook), a settings file other than the level's, or a block in a file Forge does not add blocks to, is refused as a whole: `forge.lock: refused: <problems>`. Paths must be relative, without `.`, `..`, empty segments or backslashes, and must resolve inside the repository with symbolic links followed.
+The lock is validated before use. A lock that names an owned file Forge does not write (outside `.claude/rules/forge-*.md`, `.forge/tools/` and git's pre-commit hook), a settings file other than the level's, or a block in a file Forge does not add blocks to, is refused as a whole: `forge.lock: refused: <problems>`. Paths must be relative, without `.`, `..`, empty segments or backslashes, and must resolve inside the repository with symbolic links followed.
 
 ### 4.3 The per-user cache and state
 

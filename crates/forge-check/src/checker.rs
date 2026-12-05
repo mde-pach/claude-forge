@@ -65,28 +65,6 @@ pub fn tool_targets(rules: &[ActiveRule]) -> impl Iterator<Item = &forge_packs::
         })
 }
 
-/// What Forge's own runs of the tools a check runs take where the project does not configure
-/// them (§11.2: their adapters' `own_config`), as the variables `forge_do` reads: the active
-/// rules' settings, for each tool that has some.
-pub fn own_configs(
-    root: &std::path::Path,
-    tools: &[String],
-    rules: &[ActiveRule],
-) -> Vec<(String, String)> {
-    let adapters = crate::adapters::Adapters::of(root);
-    adapters
-        .entries()
-        .into_iter()
-        .filter(|e| e.own_config && tools.contains(&e.tool))
-        .filter_map(|e| adapters.get(&e.tool))
-        .filter_map(|a| {
-            let lines = crate::adapters::own_config_lines(&a, tool_targets(rules));
-            (!lines.is_empty())
-                .then(|| (crate::adapters::own_config_env(&a.tool), lines.join("\n")))
-        })
-        .collect()
-}
-
 /// When the checker runs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Phase {
@@ -2105,9 +2083,6 @@ impl Checker {
         env.insert(builtins::ENV_ROLES.into(), s(&run.files.path("roles.json")));
         env.insert(builtins::ENV_ADDED.into(), s(&run.files.path("added")));
         env.insert(builtins::ENV_CHECKS.into(), s(&run.files.path("checks")));
-        for (var, value) in own_configs(&self.root, &c.tools, &self.rules) {
-            env.insert(var, value.into());
-        }
         let rule_file = run.files.path(&format!("rule.{}.json", safe(c.id())));
         if !rule_file.exists() {
             let _ = std::fs::write(

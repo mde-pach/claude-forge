@@ -140,18 +140,6 @@ fn ask_each(ctx: &Ctx, flags: &Flags, stage: OfferStage) -> Result<Made, Error> 
     Ok(made)
 }
 
-/// The tool whose config `file` an active offer writes (a `tool_config` step), for `forge init`.
-pub fn tool_config_of(ctx: &Ctx, file: &str) -> Option<String> {
-    let active: Vec<&str> = ctx.plan.packs.iter().map(|p| p.id.as_str()).collect();
-    ctx.set
-        .select_offers(&active, ctx.level)
-        .into_iter()
-        .flat_map(|o| &o.steps)
-        .filter_map(|s| s.tool_config.as_ref())
-        .find(|t| t.file == file)
-        .map(|t| t.tool.clone())
-}
-
 /// What `forge status` reports: each setup offer still open, `<name>: <what>`.
 pub fn pending(ctx: &Ctx) -> Vec<String> {
     offers(ctx)
@@ -457,11 +445,6 @@ impl<'a> Env<'a> {
             && w.after.iter().all(|a| made.contains(&a.as_str()))
             && (w.roles.is_empty() || w.roles.iter().any(|r| !self.role_files(r).is_empty()))
             && (!w.services || !self.services().is_empty())
-            && w.unconfigured.as_ref().is_none_or(|tool| {
-                forge_check::adapters::Adapters::of(base)
-                    .get(tool)
-                    .is_some_and(|a| !forge_detect::place::configures(&a, base, base))
-            })
             && (w.facts.is_empty()
                 || self
                     .facts()
@@ -719,12 +702,6 @@ fn step(env: &Env, o: &def::Offer, s: &OfferStep) -> Option<Part> {
             String::from_utf8_lossy(&text).into_owned(),
             None,
         ));
-    }
-    if let Some(t) = &s.tool_config {
-        let (pack, text) = super::apply::tool_config_file(env.ctx, &t.tool, &t.file)?;
-        let mut part = write_part(s, &t.file, None, text, None);
-        part.vars.insert("from", pack);
-        return Some(part);
     }
     if let Some(argv) = &s.run {
         let argv = argv.clone();

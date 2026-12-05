@@ -457,12 +457,18 @@ fn python_engine() {
     let mut config = EngineConfig::new(&root, socket("py"));
     config.want = format!("ty {TY}");
     config.log = Some(root.join("engine.log"));
+    // an active rule's level, in the project's ty config where Forge writes it (§11.1):
+    // redundant-cast is a warning by default
+    std::fs::write(
+        root.join("ty.toml"),
+        "[rules]\nredundant-cast = \"error\"\n",
+    )
+    .unwrap();
     config.servers.insert(
         py(),
-        // an active rule's level, set inline (§11.2): redundant-cast is a warning by default
         python_server(
             vec![ty.to_string_lossy().into_owned()],
-            serde_json::json!({"rules": ["redundant-cast"]}),
+            serde_json::json!({}),
         ),
     );
     let (client, cold) = start(config.clone(), py());

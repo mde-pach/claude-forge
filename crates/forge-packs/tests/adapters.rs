@@ -66,7 +66,6 @@ fn every_built_in_adapter_is_its_packs_and_the_index_reads_it() {
         assert_eq!(a.run_by, b.run_by, "{}", b.tool);
         assert_eq!(a.adapted(), b.adapted, "{}", b.tool);
         assert_eq!(a.audit.is_some(), b.audit, "{}", b.tool);
-        assert_eq!(a.own_config.is_some(), b.own_config, "{}", b.tool);
         assert_eq!(
             a.types_engine.as_ref().map(|t| t.engine.as_str()),
             b.types_engine,
@@ -89,8 +88,8 @@ fn every_built_in_adapter_is_its_packs_and_the_index_reads_it() {
     );
     // ruff's baseline is its adapter's
     let ruff = Adapter::builtin("ruff").unwrap();
-    let sel = ruff.own_config.as_ref().unwrap().select.as_ref().unwrap();
-    assert_eq!(sel.baseline, ["E4", "E7", "E9", "F"]);
+    let base = ruff.forge_config.as_ref().unwrap().base.as_deref().unwrap();
+    assert!(base.contains("\"E4\", \"E7\", \"E9\", \"F\""), "{base}");
 }
 
 #[test]

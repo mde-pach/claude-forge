@@ -37,13 +37,13 @@ pub mod grep;
 pub mod jsonread;
 pub mod missing;
 pub mod output;
-pub mod own_config;
 pub mod probe;
 pub mod readers;
 pub mod scope;
 pub mod scratch;
 pub mod select;
 pub mod shell;
+pub mod tool_settings;
 pub mod tools;
 
 pub use change::{ChangeSet, Mode};

@@ -56,8 +56,14 @@ config:
     - {file: ty.toml}
     - {file: pyproject.toml, table: tool.ty, ends_search: true}
   unprefixed: true
-# Where it does not: `--error <rule>` for the active rules' ty levels (§11.2).
-own_config: {from: expects, arg: "--error"}
+# How the project rules' levels reach ty (§11.1): ty's config includes no other file, so Forge
+# owns the project rules' keys of its `rules` table (`ty.toml`, or pyproject.toml's
+# `[tool.ty.rules]`), each at error.
+forge_config:
+  format: toml
+  table: tool.ty
+  owned: {table: rules, level: "\"error\""}
+  create: ty.toml
 # The audit of a `tool: ty` target (§11): each example a file, ty's GitLab report.
 audit:
   op: typecheck-gitlab
@@ -68,6 +74,10 @@ audit:
     json: {items: "[]", fields: {code: check_name, level: severity}}
     severity: {error: [major, critical, blocker], advice: ["*"]}
   unsatisfied: "ty rules not at error"
+  # a rule without examples: its level in the project's ty config, where Forge writes it
+  effective:
+    at: [{code: '^(?P<rule>.+)$', pointers: ["/rules/{rule}"]}]
+    on: ["error"]
   places:
     files: [pyproject.toml, ty.toml]
     sources: {files: ["**/*.py"], without: [pyproject.toml, setup.py, setup.cfg, Pipfile]}

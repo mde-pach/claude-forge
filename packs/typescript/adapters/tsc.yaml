@@ -96,6 +96,16 @@ engine:
 
 # The audit of a `tool: tsc` target (§11): each example listed by a tsconfig extending the
 # project's, tsc's `error TS<code>` lines.
+# Where the project configures tsc, and how the project rules' options reach it (§11.1): Forge's
+# `.forge/tools/tsconfig.json`, in the project tsconfig's `extends` (a list since TypeScript 5.0;
+# a single base is made a list with Forge's after it).
+config:
+  places:
+    - {file: tsconfig.json}
+forge_config:
+  format: json
+  include: {file: tsconfig.json, key: extends, list: true, dot: true}
+  create: tsconfig.json
 audit:
   op: typecheck
   # the example is checked as the project's code: one file a tsconfig extending the project's

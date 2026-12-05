@@ -251,9 +251,6 @@ pub struct Context<'a> {
     pub environment: Option<&'a Environment>,
     /// The packages the active rules' `where` conditions name.
     pub asked: &'a BTreeSet<String>,
-    /// The adapter's own configuration lines for the active rules (`own_config`), where the
-    /// project does not configure the tool itself.
-    pub rules: &'a [String],
 }
 
 /// A project's environment: its interpreter, prefix, package directories and version.

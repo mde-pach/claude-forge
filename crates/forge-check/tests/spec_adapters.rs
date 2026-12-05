@@ -209,19 +209,29 @@ fn render(every: &[Arc<Adapter>]) -> String {
                 ),
             };
         }
-        if a.fallback.is_some() && !a.fallback_ops.is_empty() {
-            let ops: Vec<String> = a
-                .fallback_ops
-                .iter()
-                .map(|(op, to)| match to {
-                    Some(to) => format!("{} runs as {}", code(op), code(to)),
-                    None => format!("{} does not run", code(op)),
-                })
-                .collect();
+        if let Some(fc) = &a.forge_config {
+            let how = match (&fc.include, &fc.owned) {
+                (Some(i), _) => match &i.key {
+                    Some(k) => format!(
+                        "Forge's {}, in the project config's {}",
+                        code(&format!(".forge/tools/{}", i.file)),
+                        code(k)
+                    ),
+                    None => format!(
+                        "Forge's {}, imported and spread by the project's config",
+                        code(&format!(".forge/tools/{}", i.file))
+                    ),
+                },
+                (None, Some(o)) => format!(
+                    "Forge's keys in the project config's {} table",
+                    code(&o.table)
+                ),
+                (None, None) => String::new(),
+            };
             let _ = writeln!(
                 s,
-                "- Where Forge's own release runs (the project does not configure it): {}.",
-                ops.join(", ")
+                "- The project rules' settings (§11.1): {how}; created as {} where there is none.",
+                code(&fc.create)
             );
         }
         if let Some(d) = &a.direct {
@@ -534,55 +544,6 @@ impl ToolResolver for FakePinned {
     fn pinned(&self, _: &str, _: &str) -> Result<ToolCmd, String> {
         Ok(ToolCmd::exe(self.bin.clone()))
     }
-}
-
-/// Where the project does not configure ruff, Forge's own ruff lints only: its safe fixes run as
-/// a lint, and formatting does not run (a note for the person). The project's ruff config turns
-/// them on.
-#[test]
-fn forges_own_ruff_only_lints() {
-    let (d, fake) = fake("0.17.1", "echo \"ran: $*\"; exit 0");
-    std::fs::remove_file(d.path().join("ruff.toml")).unwrap();
-    let tools = FakePinned { bin: fake.bin };
-    let (mut out, mut err) = (Vec::new(), Vec::new());
-    for op in ["format", "format-check", "format-stdin"] {
-        let o = run_do(
-            "ruff",
-            op,
-            &args(&["a.py"]),
-            &do_ctx(d.path(), &tools),
-            &mut out,
-            &mut err,
-        );
-        assert_eq!(o.status, 0, "{op}");
-        assert!(out.is_empty() && err.is_empty(), "{op}: the tool ran");
-        assert_eq!(o.notes[0].kind, NoteKind::NotEnforced, "{op}");
-        assert_eq!(
-            o.notes[0].text,
-            format!(
-                "not run (ruff {op}): the project does not configure ruff, and Forge's own ruff only lints; `forge apply` offers a ruff config"
-            )
-        );
-    }
-    let r = resolve("ruff", "fix", &args(&["a.py"]), &do_ctx(d.path(), &tools)).unwrap();
-    assert_eq!(
-        r.args[..4],
-        args(&["check", "--output-format", "concise", "a.py"])
-    );
-    assert!(!r.args.iter().any(|a| a == "--fix"), "{:?}", r.args);
-    // the project's config: its ruff formats and fixes
-    std::fs::write(d.path().join("ruff.toml"), "line-length = 100\n").unwrap();
-    let r = resolve("ruff", "fix", &args(&["a.py"]), &do_ctx(d.path(), &tools)).unwrap();
-    assert!(r.args.iter().any(|a| a == "--fix"), "{:?}", r.args);
-    assert!(
-        resolve(
-            "ruff",
-            "format",
-            &args(&["a.py"]),
-            &do_ctx(d.path(), &tools)
-        )
-        .is_ok()
-    );
 }
 
 #[test]

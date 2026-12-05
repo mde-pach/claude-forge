@@ -30,7 +30,6 @@ fn the_builtin_offers_load() {
         .collect();
     let offers: Vec<_> = set.packs.values().flat_map(|p| &p.offers).collect();
     for id in [
-        "python/ruff-config",
         "python/uv/setup",
         "python/pytest/setup",
         "typescript/npm/setup",

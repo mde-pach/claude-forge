@@ -1,7 +1,13 @@
 # Proposal: who a rule is enforced for, and how its tool is set up
 
-Status: proposal, for review. Nothing here is implemented. Sections of the spec it changes are
-named in brackets; §-numbers are the current spec's.
+Status: stages 1 and 2 (§10) are implemented and in the spec (§5.5, §4, §11, §16); stages 3 and
+4 are not yet. Sections of the spec it changes are named in brackets.
+
+Found while implementing stage 2: a ruff `select` in the project's config replaces the codes of
+the file it extends (checked on ruff 0.17.1), so apply names that key (the adapter's `replaces`);
+Biome takes any `biome.json` below the root for a nested root config, so Forge's file is
+`.forge/tools/biome.settings.json`; oxlint prints only the rules of its enabled plugins, so the
+snippets' `plugins` lists are joined.
 
 ## 1. The problem it solves
 

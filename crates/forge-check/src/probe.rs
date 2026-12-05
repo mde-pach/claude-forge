@@ -184,6 +184,16 @@ impl ToolProbe for CheckerProbe {
     }
 }
 
+/// The tools the plan's active checks run (`forge_do <tool> <op>`).
+pub fn run_tools(plan: &Plan) -> BTreeSet<String> {
+    plan.active
+        .iter()
+        .flat_map(|st| &st.checks)
+        .flat_map(|c| c.target.commands())
+        .flat_map(|cmd| do_uses(cmd).into_iter().map(|(t, _)| t))
+        .collect()
+}
+
 /// Forge's pinned tools (adapters with a `pinned` version) the plan's checks run — by
 /// `forge_do <tool>`, `forge_pinned <tool>`, a `forge_<tool>` builtin or by name — and the
 /// Python types engine's tool when a Python rule asks for types: what `forge apply` installs.
@@ -700,36 +710,47 @@ pub fn audit_target(
             None,
         );
     }
-    // where the project leaves the tool to its defaults, Forge's checks run it with the active
-    // rules' settings (its adapter's `own_config`), so the audit does too, with this target's;
-    // where the project configures it, its config decides, and the snippet is written for the
-    // file it uses
-    let mut extra = Vec::new();
+    // the project's config decides (it includes Forge's settings, §11.1); a snippet is shown as
+    // written for the file it uses
+    let extra: Vec<String> = Vec::new();
     let mut snippet = t.snippet.clone();
     let found = a
         .config
         .as_ref()
         .and_then(|c| forge_detect::place::tool_config(c, &cwd, repo));
-    match (&found, &a.config, &a.own_config) {
-        (None, Some(_), Some(oc)) => {
-            let lines = crate::adapters::own_config_lines(&a, [t]);
-            extra = crate::adapters::own_config_pairs(oc, lines.iter().map(String::as_str));
-        }
-        (Some(forge_detect::place::ConfigFound::File(_)), Some(c), _) if c.unprefixed => {
-            if let Some(table) = c.places.iter().find_map(|p| p.table.as_ref()) {
-                snippet = snippet.replace(&format!("[{table}."), "[");
+    if let (Some(forge_detect::place::ConfigFound::File(_)), Some(c)) = (&found, &a.config)
+        && c.unprefixed
+        && let Some(table) = c.places.iter().find_map(|p| p.table.as_ref())
+    {
+        snippet = snippet.replace(&format!("[{table}."), "[");
+    }
+    // the config the tool runs with: the code on, at a level that blocks
+    if let Some(eff) = &audit.effective {
+        match effective_on(&a, eff, &cmd, &version, repo, &cwd, rule, &t.expects) {
+            Ok(true) => {}
+            Ok(false) => {
+                return result(
+                    AuditStatus::Unsatisfied,
+                    Some(format!(
+                        "not on at a level that blocks in the config {name} runs with here: the project's config switches it off, or does not include Forge's settings (forge apply says what to change)"
+                    )),
+                    None,
+                );
             }
+            Err(why) => return result(AuditStatus::Skipped, Some(why), None),
         }
-        _ => {}
     }
     let matching = tool_examples(rule, true);
     let not_matching = tool_examples(rule, false);
     if matching.is_empty() {
-        return result(
-            AuditStatus::Skipped,
-            Some("the rule has no match examples".into()),
-            None,
-        );
+        return match audit.effective {
+            Some(_) => result(AuditStatus::Satisfied, None, None),
+            None => result(
+                AuditStatus::Skipped,
+                Some("the rule has no match examples".into()),
+                None,
+            ),
+        };
     }
     let mut n = 0;
     let mut seen = BTreeSet::new();
@@ -837,6 +858,171 @@ pub fn audit_target(
         }
     }
     result(AuditStatus::Satisfied, None, None)
+}
+
+/// Whether `code` is on, at a level that blocks, in the config the tool runs with in `cwd`: as
+/// its `effective` operation prints it, or as Forge reads it from the project's config and the
+/// files it includes.
+#[allow(clippy::too_many_arguments)]
+fn effective_on(
+    a: &forge_packs::adapter::Adapter,
+    eff: &forge_packs::adapter::Effective,
+    cmd: &ToolCmd,
+    version: &str,
+    repo: &Path,
+    cwd: &Path,
+    rule: &Rule,
+    code: &str,
+) -> Result<bool, String> {
+    let name = &a.tool;
+    let config: serde_json::Value = match &eff.op {
+        Some(op) => {
+            let words = match a.lookup(version, op) {
+                OpLookup::Args(w) => w,
+                _ => {
+                    return Err(format!(
+                        "{name} {version} cannot print the config it runs with"
+                    ));
+                }
+            };
+            let rel = example_path(rule, &stem_of(0));
+            let _files = if words.contains("{args}") {
+                Some(
+                    TempFiles::write(cwd, &[(rel.as_str(), "")])
+                        .ok_or_else(|| format!("{name}: could not write {rel}"))?,
+                )
+            } else {
+                None
+            };
+            let r = run(cmd, &build_args(&words, &[rel.clone()]), cwd, None)
+                .ok_or_else(|| format!("{name} could not print its config"))?;
+            if let Some(tx) = &eff.text {
+                let re = regex::Regex::new(&tx.code).map_err(|e| e.to_string())?;
+                let mut inside = false;
+                for l in r.stdout.lines() {
+                    let t = l.trim();
+                    if !inside {
+                        inside = t.starts_with(&tx.after);
+                        continue;
+                    }
+                    if t.starts_with(&tx.until) {
+                        break;
+                    }
+                    if re
+                        .captures(t)
+                        .is_some_and(|c| c.name("code").is_some_and(|m| m.as_str() == code))
+                    {
+                        return Ok(true);
+                    }
+                }
+                return Ok(false);
+            }
+            serde_json::from_str(&r.stdout).map_err(|_| {
+                format!(
+                    "could not read the config {name} prints: {}",
+                    first_line(&format!("{}{}", r.stderr, r.stdout))
+                )
+            })?
+        }
+        None => {
+            let c = a
+                .config
+                .as_ref()
+                .ok_or_else(|| format!("Forge does not know where {name} is configured"))?;
+            match forge_detect::place::tool_config_file(c, cwd, repo) {
+                Some((file, table)) => read_chain(a, &file, table.as_deref(), 0)
+                    .ok_or_else(|| format!("could not read {}", file.display()))?,
+                None => return Ok(false),
+            }
+        }
+    };
+    for at in &eff.at {
+        let re = regex::Regex::new(&at.code).map_err(|e| e.to_string())?;
+        let Some(caps) = re.captures(code) else {
+            continue;
+        };
+        for p in &at.pointers {
+            let mut ptr = p.clone();
+            for n in re.capture_names().flatten() {
+                if let Some(m) = caps.name(n) {
+                    ptr = ptr.replace(
+                        &format!("{{{n}}}"),
+                        &m.as_str().replace('~', "~0").replace('/', "~1"),
+                    );
+                }
+            }
+            if let Some(v) = config.pointer(&ptr) {
+                let level = match v {
+                    serde_json::Value::Array(items) => items.first().unwrap_or(v),
+                    serde_json::Value::Object(o) => o.get("level").unwrap_or(v),
+                    _ => v,
+                };
+                return Ok(eff.on.contains(level));
+            }
+        }
+        return Ok(false);
+    }
+    Err(format!("Forge does not know where {name} keeps {code}"))
+}
+
+/// A config file read as JSON (TOML too; a shared file's `table` taken out), with the files it
+/// includes (the adapter's `forge_config.include` key, relative paths only) under it: theirs
+/// first, in order, then its own settings, objects merged deeply.
+fn read_chain(
+    a: &forge_packs::adapter::Adapter,
+    file: &Path,
+    table: Option<&str>,
+    depth: usize,
+) -> Option<serde_json::Value> {
+    let text = std::fs::read_to_string(file).ok()?;
+    let mut v: serde_json::Value = if file.extension().is_some_and(|e| e == "toml") {
+        serde_json::to_value(text.parse::<toml::Table>().ok()?).ok()?
+    } else {
+        serde_json::from_str(&text).ok()?
+    };
+    if let Some(t) = table {
+        v = v.pointer(&format!("/{}", t.replace('.', "/")))?.clone();
+    }
+    let key = a
+        .forge_config
+        .as_ref()
+        .and_then(|f| f.include.as_ref())
+        .and_then(|i| i.key.as_deref());
+    let mut out = serde_json::Value::Object(serde_json::Map::new());
+    if let (Some(key), true) = (key, depth < 8) {
+        let named: Vec<String> = match v.get(key) {
+            Some(serde_json::Value::String(s)) => vec![s.clone()],
+            Some(serde_json::Value::Array(items)) => items
+                .iter()
+                .filter_map(|i| i.as_str().map(str::to_string))
+                .collect(),
+            _ => Vec::new(),
+        };
+        let dir = file.parent()?;
+        for n in named.iter().filter(|n| n.starts_with('.')) {
+            if let Some(ext) = read_chain(a, &dir.join(n), None, depth + 1) {
+                merge_json(&mut out, ext);
+            }
+        }
+    }
+    merge_json(&mut out, v);
+    Some(out)
+}
+
+fn merge_json(into: &mut serde_json::Value, from: serde_json::Value) {
+    match (into, from) {
+        (serde_json::Value::Object(a), serde_json::Value::Object(b)) => {
+            for (k, v) in b {
+                match a.get_mut(&k) {
+                    Some(x) if x.is_object() && v.is_object() => merge_json(x, v),
+                    _ => {
+                        a.insert(k, v);
+                    }
+                }
+            }
+        }
+        (into, from) => *into = from,
+    }
 }
 
 #[cfg(test)]

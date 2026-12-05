@@ -2,7 +2,7 @@
 //! `offers/<name>.yaml` (id `<pack>/<name>`; the directory's other files are the templates its
 //! offers write) is one question: when it applies (`when`), what it proposes (the steps'
 //! `what`, `why`), and what accepting does, in order: file edits in a few generic forms
-//! (`toml`, `json`, `lines`, `yaml_items`, `template`, `tool_config`), commands (`run`, `tool`,
+//! (`toml`, `json`, `lines`, `yaml_items`, `template`), commands (`run`, `tool`,
 //! `add`), `delete`, and the actions a built-in pack's code makes for config that is code or
 //! spread over several files (a step whose key names an action of a pack's `offer_code`:
 //! pytest's `settings`, the JavaScript runners' `test_runners`). A project's
@@ -179,9 +179,6 @@ pub struct OfferWhen {
     /// The root's Compose files run a service the code depends on (§5.3).
     #[serde(default, skip_serializing_if = "is_false")]
     pub services: bool,
-    /// The project does not configure this tool at its root (its adapter's `config`, §16).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub unconfigured: Option<String>,
     /// (A step's.) Each of these earlier steps, by id, makes an edit.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub after: Vec<String>,
@@ -233,8 +230,6 @@ pub struct OfferStep {
     pub yaml_items: Option<YamlItems>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub template: Option<Template>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub tool_config: Option<ToolConfig>,
     /// A command run in the repository (found on PATH).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1))]
@@ -281,7 +276,6 @@ impl OfferStep {
             self.lines.is_some(),
             self.yaml_items.is_some(),
             self.template.is_some(),
-            self.tool_config.is_some(),
             self.run.is_some(),
             self.tool.is_some(),
             self.delete.is_some(),
@@ -402,18 +396,6 @@ pub struct Template {
     pub from: String,
 }
 
-/// A tool's config file created from the first active pack's `init/` template of that name,
-/// with every active `tool:` target's snippet for the tool merged in (its adapter's
-/// `own_config`, §16).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct ToolConfig {
-    /// The tool whose config is written (`ruff`).
-    pub tool: String,
-    /// The config file, also the `init/` template's name (`ruff.toml`).
-    pub file: String,
-}
-
 /// An adapter's operation (§16) run in the repository.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -510,7 +492,7 @@ pub fn validate(o: &Offer) -> Result<(), String> {
         }
         if s.actions() != 1 {
             return Err(format!(
-                "invalid offer: /steps/{i}: give exactly one action (toml, json, lines, yaml_items, template, tool_config, run, tool, delete, add, or a pack's offer action)"
+                "invalid offer: /steps/{i}: give exactly one action (toml, json, lines, yaml_items, template, run, tool, delete, add, or a pack's offer action)"
             ));
         }
         if let Some(a) = s

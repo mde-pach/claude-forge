@@ -16,7 +16,7 @@ packs/python/
 ├── roles/                    # file roles: python-environments.yaml, python-venv.yaml, …
 ├── rules/                    # one rule per file: no-bare-except.yaml, …
 ├── capabilities/             # profile.yaml
-├── offers/                   # ruff-config.yaml, testcontainers.yaml
+├── offers/                   # testcontainers.yaml
 ├── builtins/                 # builtin data: comments.yaml, condor.yaml
 ├── init/                     # forge init's templates: ruff.toml, ty.toml
 ├── uv/                       # python/uv: a sub-pack, with its own pack.yaml, ecosystem.yaml, …
@@ -37,7 +37,7 @@ Every entry but `pack.yaml` is optional.
 | `capabilities/<name>.yaml` | one [capability](../../guide/capabilities/) each; its id is `<pack id>/<name>` | [schema](../../reference/schemas/#capability) |
 | `offers/<name>.yaml` | one setup offer `forge apply` makes; the directory's other files are its templates | [Offers](../offers-and-extensions/#offers) |
 | `builtins/<name>.yaml` | builtin data: the lists and tables a builtin or reader reads, one top-level key per tool | [Builtin data](../offers-and-extensions/#builtin-data) |
-| `init/` | templates `forge init` and the `tool_config` offer write | |
+| `init/` | templates `forge init` writes | |
 | `<child>/` | sub-packs | |
 
 `detect` is any one of: `always: true`, `files_any`, `deps_any`, `library_any`, `content_any` (a line of a literal config file matches a pattern), `yaml_keys` (a YAML file's first document has these top-level keys), `sources_any` (a source file of the project's own, outside vendored, generated and virtual-environment directories), `facts_any` (a project fact has one of the values: `python.pm: [poetry]`).
@@ -130,7 +130,7 @@ A check never runs a tool's command line itself: it asks the tool's adapter for 
 
 What detection knows of an ecosystem is the pack's `ecosystem.yaml` (SPECS §5.3, §5.4): the facts it declares (`python.pm`) and the signals that set them (`uv.lock` → `uv`), where a package declares dependencies, which lock files resolve versions and with which reader, workspace declarations, what makes a library, the ecosystem's environment (`.venv`, `node_modules`) and how a place's tools run (`launchers`). A format that needs real parsing (a lock, a manifest's entries) is the pack's code in `crates/forge-ecosystems/src/<pack>/`, declared by name in the ecosystem's `code`. Entries from several packs are ordered by `rank`; a new package manager is a new pack with its own signals at a rank between the others'. A local pack's `ecosystem.yaml` adds to the built-in data, and replaces an entry of the same rank. A rule that keeps a derived file in sync after an edit (a lock) says how with `after_edit` (SPECS §8.7). See [Ecosystems and languages](../ecosystems-and-languages/).
 
-The setup `forge apply` proposes to the person (a cooldown, a lock, test plugins, a config file) is the pack's `offers/<name>.yaml` (SPECS §3.5): when it applies (active rules, facts, files present or absent, roles, dependencies), what it says, and what accepting does, as generic edits (`toml`, `json`, `lines`, `yaml_items`, `template`, `tool_config`) and commands (`run`, an adapter's operation, `add` with the project's package manager). A project turns one off with `forge.yaml`'s `enforce` (`{off: <reason>}`), and adds or replaces one in `.forge/offers/`. See [Offers, extensions and builtin data](../offers-and-extensions/).
+The setup `forge apply` proposes to the person (a cooldown, a lock, test plugins, a config file) is the pack's `offers/<name>.yaml` (SPECS §3.5): when it applies (active rules, facts, files present or absent, roles, dependencies), what it says, and what accepting does, as generic edits (`toml`, `json`, `lines`, `yaml_items`, `template`) and commands (`run`, an adapter's operation, `add` with the project's package manager). A project turns one off with `forge.yaml`'s `enforce` (`{off: <reason>}`), and adds or replaces one in `.forge/offers/`. See [Offers, extensions and builtin data](../offers-and-extensions/).
 
 
 ## Asking the types engine: code questions

@@ -744,7 +744,11 @@ fn init_creates_missing_tool_configs_then_applies_once() {
     assert!(out.contains("forge: ruff.toml exists, kept"), "{out}");
     assert!(out.contains("forge: created "), "{out}");
     assert!(out.contains("forge: applied"), "{out}");
-    assert_eq!(s.read("ruff.toml").unwrap(), "line-length = 120\n");
+    // kept, and made to include Forge's settings of the project's rules (§11.1)
+    assert_eq!(
+        s.read("ruff.toml").unwrap(),
+        "extend = \".forge/tools/ruff.toml\"\nline-length = 120\n"
+    );
     assert!(s.exists("forge.lock"));
     let out = s.forge(&["init", "--yes"]);
     assert_eq!(out.status.code(), Some(1));
@@ -755,6 +759,54 @@ fn init_creates_missing_tool_configs_then_applies_once() {
         "{}",
         stderr(&out)
     );
+}
+
+// §11.1: the project rules' settings are Forge's file of each tool's, owned and locked; the
+// project's config includes it (created where there is none), ty's gets the levels, a key that
+// replaces the included settings is named, and nothing runs with settings of its own.
+#[test]
+fn the_project_rules_settings_reach_each_tool_through_its_config() {
+    let s = Sandbox::new(PY);
+    s.write(
+        "pyproject.toml",
+        &format!(
+            "{}\n[tool.ruff.lint]\nselect = [\"E\"]\n",
+            s.read("pyproject.toml").unwrap()
+        ),
+    );
+    let out = s.ok(&["apply", "--yes"]);
+    let forge = s.read(".forge/tools/ruff.toml").unwrap();
+    assert!(
+        forge.contains("select = [\"E4\", \"E7\", \"E9\", \"F\"]"),
+        "{forge}"
+    );
+    assert!(forge.contains("\"S307\""), "{forge}");
+    let py = s.read("pyproject.toml").unwrap();
+    assert!(
+        py.contains("[tool.ruff]\nextend = \".forge/tools/ruff.toml\"")
+            || py.contains("extend = \".forge/tools/ruff.toml\""),
+        "{py}"
+    );
+    assert!(
+        out.contains(
+            "pyproject.toml: tool.ruff.lint.select replaces the settings of .forge/tools/ruff.toml"
+        ),
+        "{out}"
+    );
+    let ty = s.read("ty.toml").unwrap();
+    assert!(ty.contains("deprecated = \"error\""), "{ty}");
+    let lock = s.read("forge.lock").unwrap();
+    assert!(lock.contains(".forge/tools/ruff.toml"), "{lock}");
+    // the project's own select stays its decision: status names it, until it is made to add
+    let st = s.ok(&["status"]);
+    assert!(st.contains("tool.ruff.lint.select replaces"), "{st}");
+    s.write(
+        "pyproject.toml",
+        &py.replace("select = [\"E\"]", "extend-select = [\"E\"]"),
+    );
+    let again = s.ok(&["apply", "--yes"]);
+    assert!(!again.contains("replaces the settings"), "{again}");
+    assert!(!s.ok(&["status"]).contains("does not take Forge's settings"));
 }
 
 #[test]
@@ -896,43 +948,6 @@ fn apply_adds_the_uv_cooldown() {
     );
     // once there, nothing more is offered
     assert!(!s.ok(&["apply", "--yes"]).contains("pyproject.toml: added"));
-}
-
-/// apply offers a ruff config where the Python checks run and the project has none (Forge's own
-/// ruff only lints it): without --yes and without a terminal it says so; with --yes it creates
-/// the python pack's template, and the next apply offers nothing.
-#[test]
-fn apply_offers_a_ruff_config() {
-    let s = Sandbox::new(PY);
-    let out = s.ok(&["apply", "--yes"]);
-    assert!(
-        out.contains("forge: created ruff.toml (from python); commit it with Forge's files"),
-        "{out}"
-    );
-    let ruff = s.read("ruff.toml").unwrap();
-    assert!(ruff.starts_with("line-length = 100\n"), "{ruff}");
-    // every code the active rules expect, whatever the template lists (S113: python/ruff)
-    assert!(ruff.contains("\"S113\""), "{ruff}");
-    assert!(!s.ok(&["apply", "--yes"]).contains("ruff.toml"));
-    // removed, and apply run without a terminal and without --yes: said, not written
-    std::fs::remove_file(s.repo.join("ruff.toml")).unwrap();
-    let out = s.ok(&["apply"]);
-    assert!(
-        out.contains("forge: the project does not configure ruff, so Forge's ruff lints its Python files but does not format them or apply safe fixes; re-run with --yes to create ruff.toml"),
-        "{out}"
-    );
-    assert!(!s.exists("ruff.toml"));
-    // a project that configures ruff itself is not asked
-    let s = Sandbox::new(&[
-        (
-            "pyproject.toml",
-            "[project]\nname = \"app\"\n\n[tool.ruff]\nline-length = 88\n",
-        ),
-        ("app/main.py", "X = 1\n"),
-    ]);
-    let out = s.ok(&["apply", "--yes"]);
-    assert!(!out.contains("configure ruff"), "{out}");
-    assert!(!s.exists("ruff.toml"));
 }
 
 /// apply offers the setup of the project's JavaScript package manager where it lacks it, as for

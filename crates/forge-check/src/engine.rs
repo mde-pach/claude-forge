@@ -305,14 +305,6 @@ pub fn config(
             server.package_dirs = dirs;
         }
         server.runtime = section.runtimes.iter().find_map(|r| tools.on_path(r));
-        // the active rules' levels where the project does not configure the tool itself
-        let own = if adapter.own_config.is_some()
-            && !forge_detect::place::configures(&adapter, root, root)
-        {
-            crate::adapters::own_config_lines(&adapter, crate::checker::tool_targets(rules))
-        } else {
-            Vec::new()
-        };
         if let Some(configure) =
             forge_ecosystems::types_code(&section.code).and_then(|c| c.configure)
         {
@@ -324,7 +316,6 @@ pub fn config(
                 exe: exe.as_deref(),
                 environment: env.as_ref(),
                 asked: &asked,
-                rules: &own,
             });
             for f in done.failures {
                 note(Note::new(NoteKind::ForgeFailure, f));
