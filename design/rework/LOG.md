@@ -26,3 +26,9 @@ Newest last. Each entry: what was done, by whom (me / agent), what's next. Decis
   enforcing PLAN §6 (no env/process/clock outside ports, no bool soup, no unwrap, unreachable_pub).
   Installed cargo-nextest (brew). Agents: forge-core (outputs, ids, World ports, utilities) and forge-tests
   (fixture layer, shared tool cache, hook-session driver, nextest config).
+- R1: forge-core and forge-tests (harness, `cargo t`, shared tool cache under `<target>/forge-test-cache`) committed,
+  clippy-clean. `vars_os`/`current_dir` added to the disallowed methods.
+- R0 consistency pass done and committed (all 48 resolutions applied, glossary ~300 terms, renumbering, 24
+  contradictions settled, spec/README.md, design/benchmark.md). Its 9 leftovers settled as resolutions 49–57.
+- Wave 2 running in parallel: R0 finish (items 49–57 into the spec + ADRs from the candidates), forge-packs (Catalog),
+  pack migration to v2 (packs/, scripts + REPORT in design/rework/migration/), forge-launcher.
