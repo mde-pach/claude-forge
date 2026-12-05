@@ -359,3 +359,5 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
 196. A pack condition reads declared dependencies, so a case project declares every package its rule needs; the
      runner installs only what the case's tools or type service read (never torch, apache-airflow, prefect-scale
      packages). A case never stays inactive for a package that's too large to install.
+197. A launcher whose program is itself a Forge tool (uv, bun) runs from that tool's resolved path; nothing is put
+     on PATH or exposed (06.18/06.102 stand). s05_90's ruff version is read through `uv run` that way.
