@@ -1,0 +1,774 @@
+//! A run (chapter 08): the change and its base, the rule runs of each step in order, attribution, the disposition of
+//! every candidate, and the run result. The one entry point for forge-hooks (after edit, turn end) and forge-app /
+//! forge-cli (`forge check` and its variants, the pre-commit check).
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+use std::time::Duration;
+
+use forge_core::ids::RuleId;
+use forge_core::output::{Note, NoteKind, NoteSubject, Output, Severity};
+use forge_core::world::World;
+use forge_core::world::git::GitRepo;
+use forge_model::{
+    Decisions, Effect, FactValue, Gate, Machine, Plan, PlannedRule, ProjectFacts, RuleInUnit, ScopePath, UnitId,
+};
+use forge_packs::Catalog;
+use forge_packs::ids::PackId;
+use forge_packs::model::Owner;
+use forge_packs::model::items::{
+    Action, Enforcement, PatternMode, Phase, Rule, RunCheck, Scratch as ScopeScratch, Severity as RuleSeverity,
+    StandIn,
+};
+use forge_packs::model::support::RoleMarker;
+use forge_packs::model::values::{FilePattern, FilePatterns, Polarity};
+use forge_sdk::Registry;
+use serde_json::Value;
+
+use crate::change::{Coverage, EditPart, Ground, Request};
+use crate::error::CheckError;
+use crate::exec::{self, ActionMode, Done, EngineFunctions, Exec, Job, UnitData, Voice, Work};
+use crate::outcome::{Candidate, Origin, Part, Ran, RuleRun, RuleRunRecord, Skip};
+use crate::policy::{
+    AdviceRules, AfterFailure, BaseComparison, Elsewhere, Fixes, InEdit, PhaseMode, Relative, RuleSet, RunPolicy,
+    RunStatus, Step, StepTime, Trigger, TriggerPolicy, traits,
+};
+use crate::scratch::Scratch;
+use crate::settle::{AdviceLedger, Dispositions, RunCandidates, Settlement};
+use crate::tools::Tools;
+use crate::writes::Unstaged;
+
+/// Everything a run reads: the plan and decisions it judges with, and the ports it acts through.
+pub struct Check<'a, 'f, 'c> {
+    /// The plan (rules, their units, gates and enforcements in effect).
+    pub plan: &'a Plan<'f, 'c>,
+    /// `forge.yaml`'s and the person's decisions (accept entries).
+    pub decisions: &'a Decisions<'c>,
+    /// Pack settings from `forge.yaml` (07.35).
+    pub settings: &'a BTreeMap<PackId, Value>,
+    /// The tools the actions run.
+    pub tools: &'a dyn Tools,
+    /// The pack extensions compiled into this Forge.
+    pub registry: &'a Registry,
+    /// The engine functions.
+    pub functions: &'a dyn EngineFunctions,
+    /// The world (processes, clock, git).
+    pub world: &'a World,
+    /// This machine, for deferred gates.
+    pub machine: &'a dyn Machine,
+    /// The repository.
+    pub git: &'a GitRepo,
+    /// `<state>/<repo-id>/`: the run's scratch directory and the rules' state directories go under it.
+    pub repo_state: &'a Path,
+    /// Only these rules (`forge check --rules`); `None`: every rule the policy runs.
+    pub only: Option<&'a BTreeSet<RuleId>>,
+    /// The advice already shown this turn (09).
+    pub ledger: &'a AdviceLedger,
+}
+
+impl std::fmt::Debug for Check<'_, '_, '_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Check").field("root", &self.git.root()).finish_non_exhaustive()
+    }
+}
+
+/// What a run gives (08 Definitions: the run result).
+#[derive(Debug, Clone)]
+pub struct RunResult {
+    /// Its trigger.
+    pub trigger: Trigger,
+    /// Its status, after the policy's last row.
+    pub status: RunStatus,
+    /// The findings the agent or person reads, and the notes.
+    pub output: Output,
+    /// Every candidate, settled.
+    pub settlement: Settlement,
+    /// Every rule run.
+    pub rule_runs: Vec<RuleRunRecord>,
+    /// The rules counted as checked (08.32).
+    pub checked: BTreeSet<RuleId>,
+    /// The rules whose every enforcement was not applicable (08.28).
+    pub not_applicable: BTreeSet<RuleId>,
+    /// The rules of steps the policy defers, due in this change (chapter 09 runs them).
+    pub deferred: BTreeSet<RuleId>,
+    /// The files fixes changed (they are the agent's change from now on).
+    pub rewrote: Vec<String>,
+    /// Where each step spent its time.
+    pub timings: Vec<(Step, Duration)>,
+}
+
+impl RunResult {
+    /// The exit code of `forge check` (08.62).
+    pub fn exit_code(&self) -> i32 {
+        self.status.exit_code()
+    }
+
+    /// The result of a run that could not run: `not-run`, the reason as its note.
+    pub fn not_run(trigger: Trigger, why: &CheckError) -> RunResult {
+        let mut output = Output::default();
+        output.note(Note::new(NoteKind::ForgeFailure, why.to_string()));
+        RunResult {
+            trigger,
+            status: RunStatus::NotRun,
+            output,
+            settlement: Settlement::default(),
+            rule_runs: Vec::new(),
+            checked: BTreeSet::new(),
+            not_applicable: BTreeSet::new(),
+            deferred: BTreeSet::new(),
+            rewrote: Vec::new(),
+            timings: Vec::new(),
+        }
+    }
+}
+
+/// The note of a rule whose every enforcement was not applicable (08.28).
+const NOT_APPLICABLE: &str =
+    "not applicable to the whole project: it holds what a change does, against what was there before";
+
+/// The step an enforcement's rule runs belong to (08.19).
+fn step_of(e: &Enforcement) -> Option<Step> {
+    match e {
+        Enforcement::Grep(g) => Some(pattern_step(g.mode)),
+        Enforcement::AstGrep(a) => Some(pattern_step(a.mode)),
+        Enforcement::Run(r) => Some(Step::Phase(r.phase)),
+        Enforcement::Files(f) => Some(Step::Phase(f.phase.unwrap_or(Phase::Lint))),
+        Enforcement::Keys(_) => Some(Step::Ratchets),
+        Enforcement::Tool(_) => None,
+    }
+}
+
+fn pattern_step(mode: PatternMode) -> Step {
+    match mode {
+        PatternMode::Forbid => Step::Patterns,
+        PatternMode::NoIncrease | PatternMode::NoDecrease => Step::Ratchets,
+    }
+}
+
+/// Whether an enforcement compares with the base (08.28).
+fn base_relative(e: &Enforcement) -> bool {
+    match e {
+        Enforcement::Grep(g) => g.mode == PatternMode::NoDecrease,
+        Enforcement::AstGrep(a) => a.mode == PatternMode::NoDecrease,
+        Enforcement::Keys(_) => true,
+        Enforcement::Files(f) => f.form != forge_packs::model::items::FilesForm::Forbidden,
+        Enforcement::Run(_) | Enforcement::Tool(_) => false,
+    }
+}
+
+/// Whether `path` (repository-relative) matches a `when_changed` or `config_files` list in `unit`.
+fn matches_patterns(facts: &ProjectFacts<'_>, patterns: &FilePatterns, unit_dir: &str, path: &str) -> bool {
+    let rel = if unit_dir.is_empty() { path } else { path.strip_prefix(&format!("{unit_dir}/")).unwrap_or(path) };
+    let mut hit = false;
+    for e in patterns.entries() {
+        let (polarity, m) = match e {
+            FilePattern::Glob { polarity, glob, anchor } => {
+                let p = match anchor {
+                    forge_packs::model::values::Anchor::Repository => path,
+                    forge_packs::model::values::Anchor::Unit => rel,
+                };
+                (*polarity, glob.is_match(p))
+            }
+            FilePattern::Role { polarity, role } => (
+                *polarity,
+                facts.roles().get(role).is_some_and(|r| r.matches(facts.files(), facts.units(), path)),
+            ),
+        };
+        if m {
+            hit = polarity == Polarity::Include;
+        }
+    }
+    hit
+}
+
+/// The rule's pack, when an active pack owns it.
+fn pack_of(rule: &Rule) -> Option<&PackId> {
+    match &rule.provenance.owner {
+        Owner::Pack(p) => Some(p),
+        Owner::Project => None,
+    }
+}
+
+/// The `{role:x}` placeholders of a shell script.
+fn shell_roles(script: &str) -> impl Iterator<Item = &str> {
+    script.split("{role:").skip(1).filter_map(|s| s.split_once('}').map(|(r, _)| r))
+}
+
+/// The roles and facts an action needs, if any.
+fn needs_unit_data(rule: &Rule) -> bool {
+    let action_needs = |a: &Action| !matches!(a, Action::Tool { .. });
+    rule.enforce.iter().any(|e| match e {
+        Enforcement::Run(r) => action_needs(&r.whole) || r.files.as_ref().is_some_and(action_needs),
+        _ => false,
+    }) || rule.fix.as_ref().is_some_and(|f| action_needs(&f.apply) || f.check.as_ref().is_some_and(action_needs))
+}
+
+/// What the steps gave.
+struct Steps<'c> {
+    planned: Vec<Planned<'c>>,
+    deferred: BTreeSet<RuleId>,
+    timings: Vec<(Step, Duration)>,
+}
+
+/// A planned job and where it belongs.
+struct Planned<'c> {
+    job: Job<'c>,
+    /// Its result, once known (prepared as not-due, skipped, not-applicable, or after it ran).
+    done: Option<Done>,
+    /// The unit, as the plan names it.
+    unit: UnitId,
+}
+
+impl<'f, 'c> Check<'_, 'f, 'c> {
+    fn facts(&self) -> &'f ProjectFacts<'c> {
+        self.plan.facts()
+    }
+
+    fn catalog(&self) -> &'c Catalog {
+        self.facts().catalog()
+    }
+
+    /// Runs `request`. A run that cannot run is `Err` (its status `not-run`, 08.3, 08.9, 08.37).
+    pub fn run(&self, request: &Request) -> Result<RunResult, CheckError> {
+        let trigger = request.trigger();
+        let policy = trigger.policy();
+        let root = self.git.root().to_path_buf();
+        let run_id = format!("{}-{}", std::process::id(), self.world.clock.since_epoch().as_nanos());
+        let scratch = Scratch::create(self.repo_state, &run_id)?;
+        let unstaged = match request {
+            Request::Commit => Some(Unstaged::set_aside(self.git)?),
+            _ => None,
+        };
+        let result = self.judge(request, &policy, &root, scratch.path());
+        let restored = unstaged.map_or(Ok(()), |u| u.restore(self.git));
+        let mut result = result?;
+        if let Err(e) = restored {
+            result.status = RunStatus::NotRun;
+            result.output.note(Note::new(NoteKind::ForgeFailure, e.to_string()));
+        }
+        Ok(result)
+    }
+
+    fn judge(&self, request: &Request, policy: &RunPolicy, root: &Path, scratch: &Path) -> Result<RunResult, CheckError> {
+        let facts = self.facts();
+        let excluded = |p: &str| facts.is_marked(RoleMarker::Excluded, p);
+        let ground = Ground { root, git: self.git, scratch, excluded: &excluded };
+        let coverage = ground.coverage(request)?;
+        let part = match request {
+            Request::AfterEdit { part, .. } => *part,
+            _ => EditPart::Immediate,
+        };
+        let mut planned = self.prepare(policy, &coverage);
+        let deferred: BTreeSet<RuleId> = planned
+            .iter()
+            .filter(|p| p.done.is_none() && policy.step(p.job.step) == StepTime::Deferred)
+            .map(|p| p.job.rule.id.clone())
+            .collect();
+        let exec = Exec {
+            root,
+            repo: root,
+            coverage: &coverage,
+            policy,
+            trigger: request.trigger(),
+            tools: self.tools,
+            world: self.world,
+            registry: self.registry,
+            functions: self.functions,
+            catalog: self.catalog(),
+            scratch,
+            rules_state: self.repo_state.join("rules"),
+            deadline: self.world.clock.instant() + policy.budget,
+        };
+        let mut timings = Vec::new();
+        let mut stopped = false;
+        for step in Step::ORDER {
+            let runs_now = match (policy.step(step), part) {
+                (StepTime::InOrder, EditPart::Immediate) | (StepTime::Deferred, EditPart::Deferred) => true,
+                (StepTime::InOrder | StepTime::Deferred | StepTime::NotRun, _) => false,
+            };
+            let indices: Vec<usize> =
+                (0..planned.len()).filter(|i| planned[*i].job.step == step && planned[*i].done.is_none()).collect();
+            if indices.is_empty() {
+                continue;
+            }
+            if !runs_now || stopped {
+                for i in indices {
+                    planned[i].done = Some(Done::of(RuleRun::NotDue));
+                }
+                continue;
+            }
+            let started = self.world.clock.instant();
+            self.run_step(&exec, &mut planned, &indices);
+            timings.push((step, self.world.clock.instant().saturating_duration_since(started)));
+            let blocks = indices.iter().any(|i| match planned[*i].done.as_ref().map(|d| &d.run) {
+                Some(RuleRun::Ran(Ran::Found(cs))) => cs.iter().any(|c| {
+                    c.finding.severity == Severity::Error
+                        && c.origin != Origin::InUnchangedFile
+                        && planned[*i].job.rule.severity != RuleSeverity::Advice
+                }),
+                _ => false,
+            });
+            if blocks && policy.after_failure == AfterFailure::Stop {
+                stopped = true;
+            }
+        }
+        Ok(self.finish(policy, request.trigger(), &coverage, Steps { planned, deferred, timings }))
+    }
+
+    /// Runs one step's jobs: fixes and rewriting actions alone, in rule-id order, then the rest concurrently, at
+    /// most one per core (08.21, 08.35, 08.39).
+    fn run_step(&self, exec: &Exec<'_>, planned: &mut [Planned<'c>], indices: &[usize]) {
+        let alone = |j: &Job<'_>| {
+            matches!(j.work, Work::Fix(_))
+                || matches!(j.work, Work::Run { check, .. } if check.phase == Phase::Format)
+                || (exec.policy.rewrites == crate::policy::Rewrites::Restored
+                    && matches!(j.work, Work::Run { mode: ActionMode::Files, .. }))
+        };
+        let mut blocked: BTreeSet<(RuleId, UnitId)> = BTreeSet::new();
+        let first: Vec<usize> = indices.iter().copied().filter(|i| alone(&planned[*i].job)).collect();
+        for i in first {
+            let done = exec::run(exec, &planned[i].job);
+            if exec.policy.fixes == Fixes::Needed
+                && matches!(planned[i].job.work, Work::Fix(_))
+                && matches!(done.run, RuleRun::Ran(Ran::Found(_)))
+            {
+                blocked.insert((planned[i].job.rule.id.clone(), planned[i].unit));
+            }
+            planned[i].done = Some(done);
+        }
+        let mut rest: Vec<usize> = Vec::new();
+        for &i in indices {
+            if planned[i].done.is_some() {
+                continue;
+            }
+            if blocked.contains(&(planned[i].job.rule.id.clone(), planned[i].unit)) {
+                planned[i].done = Some(Done::of(RuleRun::NotDue));
+            } else {
+                rest.push(i);
+            }
+        }
+        let cores = std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get).max(1);
+        let jobs: Vec<&Job<'c>> = rest.iter().map(|i| &planned[*i].job).collect();
+        let results: Vec<Done> = std::thread::scope(|s| {
+            let mut out = Vec::with_capacity(jobs.len());
+            for chunk in jobs.chunks(cores) {
+                let handles: Vec<_> = chunk.iter().map(|job| s.spawn(move || exec::run(exec, job))).collect();
+                for (h, job) in handles.into_iter().zip(chunk) {
+                    out.push(h.join().unwrap_or_else(|_| {
+                        let mut d = Done::of(RuleRun::Ran(Ran::Clean));
+                        d.notes.push(
+                            Note::new(NoteKind::ForgeFailure, format!("{}: the check broke", job.rule.id))
+                                .about(NoteSubject::Rule(job.rule.id.clone())),
+                        );
+                        d
+                    }));
+                }
+            }
+            out
+        });
+        for (i, done) in rest.into_iter().zip(results) {
+            planned[i].done = Some(done);
+        }
+    }
+
+    /// Every job of the run, in rule-id order: what is not due, skipped or not applicable already decided (08.22,
+    /// 08.27–08.29).
+    fn prepare(&self, policy: &RunPolicy, coverage: &Coverage) -> Vec<Planned<'c>> {
+        let facts = self.facts();
+        let judge = self.plan.judge_at_run(self.machine);
+        let mut unit_cache: BTreeMap<UnitId, (Vec<String>, BTreeMap<String, String>)> = BTreeMap::new();
+        let mut out = Vec::new();
+        for pr in self.plan.rules() {
+            let rule = pr.rule;
+            if self.only.is_some_and(|o| !o.contains(&rule.id)) || pr.units.is_empty() {
+                continue;
+            }
+            if policy.advice_rules == AdviceRules::Skipped && rule.severity == RuleSeverity::Advice {
+                continue;
+            }
+            if policy.rules == RuleSet::ScratchRules && rule.scope.scratch != ScopeScratch::Included {
+                continue;
+            }
+            for ru in &pr.units {
+                let unit_dir = facts.units().get(ru.unit).dir().to_owned();
+                let files = self.files_in_scope(pr, ru, coverage);
+                let deleted = coverage
+                    .change()
+                    .map(|c| {
+                        c.deleted
+                            .iter()
+                            .filter(|p| ru.scope.contains(facts, ScopePath::Repository(p)))
+                            .cloned()
+                            .collect::<Vec<_>>()
+                    })
+                    .unwrap_or_default();
+                let gate = match &ru.gate {
+                    Gate::Holds => None,
+                    Gate::Deferred(_) if judge.eval(&rule.when, ru.unit).holds() => None,
+                    Gate::Deferred(_) => Some(Skip::Unmet(rule.unmet.clone())),
+                };
+                let data = if needs_unit_data(rule) {
+                    let (listing, fact_map) = unit_cache.entry(ru.unit).or_insert_with(|| self.unit_listing(ru.unit));
+                    let roles = self.roles_for(rule, ru.unit);
+                    UnitData {
+                        dir: unit_dir.clone(),
+                        listing: listing.clone(),
+                        facts: fact_map.clone(),
+                        roles,
+                        settings: pack_of(rule).and_then(|p| self.settings.get(p)).cloned(),
+                    }
+                } else {
+                    UnitData { dir: unit_dir.clone(), ..UnitData::default() }
+                };
+                let tool_in_effect = ru.enforcements.iter().any(|e| {
+                    matches!(e.enforcement, Enforcement::Tool(_)) && !matches!(e.effect, Effect::NotInEffect(_))
+                });
+                let first_run_phase = rule.enforce.iter().find_map(|e| match e {
+                    Enforcement::Run(r) => Some(r.phase),
+                    _ => None,
+                });
+                let mut push = |part: Part, step: Step, work: Work<'c>, files: Vec<String>, done: Option<Done>| {
+                    let done = done.or_else(|| gate.clone().map(Done::skipped));
+                    out.push(Planned {
+                        job: Job { rule, unit: data.clone(), part, step, work, files },
+                        done,
+                        unit: ru.unit,
+                    });
+                };
+                if let Some(fix) = &rule.fix
+                    && policy.fixes != Fixes::NotApplied
+                {
+                    let due = !files.is_empty() || matches!(coverage, Coverage::Whole(_));
+                    let not_due = (!due).then(|| Done::of(RuleRun::NotDue));
+                    let step = Step::Phase(first_run_phase.unwrap_or(Phase::Lint));
+                    push(Part::Fix, step, Work::Fix(fix), files.clone(), not_due);
+                }
+                for (i, here) in ru.enforcements.iter().enumerate() {
+                    let e = here.enforcement;
+                    let Some(step) = step_of(e) else { continue };
+                    if matches!(here.effect, Effect::NotInEffect(_)) {
+                        continue;
+                    }
+                    let part = Part::Enforcement(i);
+                    if base_relative(e) && policy.relative == Relative::NotApplicable {
+                        push(part, step, work_of(e, ActionMode::Whole, Voice::Reported), Vec::new(), Some(Done::of(RuleRun::NotApplicable)));
+                        continue;
+                    }
+                    match e {
+                        Enforcement::Grep(g) => {
+                            if g.stand_in == StandIn::Allowed && tool_in_effect {
+                                continue;
+                            }
+                            let mut fs = self.without_prose(&files, g.options.get("prose") == Some(&Value::Bool(true)));
+                            if g.mode != PatternMode::Forbid {
+                                fs.extend(deleted.iter().cloned());
+                            }
+                            let not_due = fs.is_empty().then(|| Done::of(RuleRun::NotDue));
+                            push(part, step, Work::Grep(g), fs, not_due);
+                        }
+                        Enforcement::AstGrep(a) => {
+                            if a.stand_in == StandIn::Allowed && tool_in_effect {
+                                continue;
+                            }
+                            let grammar = ru.scope.language().and_then(|l| l.grammar.as_deref());
+                            let Some(grammar) = grammar else {
+                                push(part, step, Work::Decided, Vec::new(), Some(Done::skipped(Skip::DoesNotCompile("its language has no grammar".to_owned()))));
+                                continue;
+                            };
+                            let mut fs = files.clone();
+                            if a.mode != PatternMode::Forbid {
+                                fs.extend(deleted.iter().cloned());
+                            }
+                            let not_due = fs.is_empty().then(|| Done::of(RuleRun::NotDue));
+                            push(part, step, Work::AstGrep(a, grammar), fs, not_due);
+                        }
+                        Enforcement::Run(r) => {
+                            let (mode, voice, fs, due) = self.run_mode(policy, coverage, r, (&unit_dir, &files));
+                            let not_due = (!due).then(|| Done::of(RuleRun::NotDue));
+                            push(part, step, Work::Run { check: r, mode, voice }, fs, not_due);
+                        }
+                        Enforcement::Keys(k) => {
+                            let not_due = (files.is_empty() && coverage.change().is_some()).then(|| Done::of(RuleRun::NotDue));
+                            push(part, step, Work::Keys(k), files.clone(), not_due);
+                        }
+                        Enforcement::Files(f) => {
+                            let mut fs = files.clone();
+                            fs.extend(deleted.iter().cloned());
+                            let not_due = (fs.is_empty() && coverage.change().is_some()).then(|| Done::of(RuleRun::NotDue));
+                            push(part, step, Work::Files(f), fs, not_due);
+                        }
+                        Enforcement::Tool(_) => {}
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    /// The files of the coverage in the rule's scope in this unit: changed and still there, or every file.
+    fn files_in_scope(&self, pr: &PlannedRule<'c>, ru: &RuleInUnit<'c>, coverage: &Coverage) -> Vec<String> {
+        let facts = self.facts();
+        coverage
+            .files()
+            .into_iter()
+            .filter(|p| {
+                if Path::new(p).is_absolute() {
+                    ru.unit == UnitId::ROOT && ru.scope.contains(facts, ScopePath::Outside(p))
+                } else {
+                    ru.scope.contains(facts, ScopePath::Repository(p))
+                }
+            })
+            .filter(|_| !pr.units.is_empty())
+            .map(str::to_owned)
+            .collect()
+    }
+
+    /// Files of roles marked `prose` are left out unless the grep reads prose (04.32).
+    fn without_prose(&self, files: &[String], prose: bool) -> Vec<String> {
+        if prose {
+            return files.to_vec();
+        }
+        files.iter().filter(|f| !self.facts().is_marked(RoleMarker::Prose, f)).cloned().collect()
+    }
+
+    /// Which action a due `run` enforcement runs, how its output is taken, its files, and whether it is due (08.22,
+    /// 08.23, 08.24).
+    fn run_mode(
+        &self,
+        policy: &RunPolicy,
+        coverage: &Coverage,
+        r: &RunCheck,
+        (unit_dir, files): (&str, &[String]),
+    ) -> (ActionMode, Voice, Vec<String>, bool) {
+        let facts = self.facts();
+        let Some(change) = coverage.change() else {
+            return (ActionMode::Whole, Voice::Reported, files.to_vec(), true);
+        };
+        let in_unit = |p: &&String| facts.units().of_path(p) == facts.units().of_dir(unit_dir).unwrap_or(UnitId::ROOT);
+        let configs: Vec<String> = change
+            .existing
+            .iter()
+            .filter(in_unit)
+            .filter(|p| !r.config_files.is_empty() && matches_patterns(facts, &r.config_files, unit_dir, p))
+            .cloned()
+            .collect();
+        let triggered = !r.when_changed.is_empty()
+            && change.changed.iter().any(|p| matches_patterns(facts, &r.when_changed, unit_dir, p));
+        let due = !files.is_empty() || triggered || !configs.is_empty();
+        let in_edit = policy.phase_mode == PhaseMode::AfterEdit;
+        let voice = if in_edit && traits(r.phase).in_edit == InEdit::Silently { Voice::Silent } else { Voice::Reported };
+        match &r.files {
+            Some(_) if configs.is_empty() || in_edit => {
+                let mut fs = files.to_vec();
+                fs.extend(configs);
+                fs.sort();
+                fs.dedup();
+                let due = due && !fs.is_empty();
+                (ActionMode::Files, voice, fs, due)
+            }
+            _ => (ActionMode::Whole, voice, files.to_vec(), due),
+        }
+    }
+
+    /// The unit's files (unit-relative, excluded ones left out) and its known facts.
+    fn unit_listing(&self, unit: UnitId) -> (Vec<String>, BTreeMap<String, String>) {
+        let facts = self.facts();
+        let u = facts.units().get(unit);
+        let listing = u.files().iter().filter(|f| !facts.is_marked(RoleMarker::Excluded, &u.path_of(f))).cloned().collect();
+        let known = facts
+            .facts_of(unit)
+            .into_iter()
+            .filter_map(|(name, v)| match v {
+                FactValue::Known { value, .. } => Some((name.as_str().to_owned(), value)),
+                _ => None,
+            })
+            .collect();
+        (listing, known)
+    }
+
+    /// The roles a rule's actions name (`{role:x}` placeholders, extensions' declared roles), with their files in
+    /// the unit, repository-relative.
+    fn roles_for(&self, rule: &Rule, unit: UnitId) -> BTreeMap<String, Vec<String>> {
+        let facts = self.facts();
+        let mut names: BTreeSet<String> = BTreeSet::new();
+        let mut add = |a: &Action| match a {
+            Action::Shell { script, .. } => names.extend(shell_roles(script).map(str::to_owned)),
+            Action::Extension { code, .. } => {
+                if let Some(entry) = self.catalog().code_entry(forge_packs::CodeKind::Check, code.name()) {
+                    names.extend(entry.roles.iter().map(|r| r.as_str().to_owned()));
+                }
+            }
+            Action::Function { .. } => names.extend(facts.roles().all().map(|r| r.name().as_str().to_owned())),
+            Action::Tool { .. } => {}
+        };
+        for e in &rule.enforce {
+            if let Enforcement::Run(r) = e {
+                add(&r.whole);
+                if let Some(f) = &r.files {
+                    add(f);
+                }
+            }
+        }
+        if let Some(f) = &rule.fix {
+            add(&f.apply);
+            if let Some(c) = &f.check {
+                add(c);
+            }
+        }
+        let u = facts.units().get(unit);
+        names
+            .into_iter()
+            .filter_map(|n| {
+                let role = facts.roles().all().find(|r| r.name().as_str() == n)?;
+                let files = u
+                    .files()
+                    .iter()
+                    .map(|f| u.path_of(f))
+                    .filter(|p| role.matches(facts.files(), facts.units(), p))
+                    .collect();
+                Some((n, files))
+            })
+            .collect()
+    }
+
+    /// Attribution of what only unchanged files hold (08.43, 08.44), the disposition, and the run result.
+    fn finish(&self, policy: &RunPolicy, trigger: Trigger, coverage: &Coverage, steps: Steps<'c>) -> RunResult {
+        let Steps { planned, deferred, timings } = steps;
+        let facts = self.facts();
+        let mut output = Output::default();
+        let mut records = Vec::new();
+        let mut runs = Vec::new();
+        let mut rewrote = Vec::new();
+        let base_label = coverage.change().map(|c| c.base.label());
+        for p in planned {
+            let Planned { job, done, .. } = p;
+            let Some(mut done) = done else { continue };
+            rewrote.extend(done.rewrote.iter().cloned());
+            if let RuleRun::Ran(Ran::Found(cands)) = &mut done.run {
+                let phase = match job.work {
+                    Work::Run { check, .. } => Some(check.phase),
+                    _ => None,
+                };
+                elsewhere(policy, phase, cands, base_label.as_deref(), (&job, &mut done.notes));
+                if cands.is_empty() {
+                    done.run = RuleRun::Ran(Ran::Clean);
+                }
+            }
+            if let RuleRun::Skipped(skip) = &done.run
+                && let Some(n) = skip.note(&job.rule.id)
+            {
+                output.note(n);
+            }
+            for n in &done.notes {
+                output.note(n.clone());
+            }
+            if let RuleRun::Ran(Ran::Found(cands)) = &done.run {
+                runs.push(RunCandidates { severity: job.rule.severity, candidates: cands.clone() });
+            }
+            records.push(RuleRunRecord {
+                rule: job.rule.id.clone(),
+                unit: job.unit.dir.clone(),
+                part: job.part,
+                run: done.run,
+                notes: done.notes,
+            });
+        }
+        let checked: BTreeSet<RuleId> =
+            records.iter().filter(|r| r.run.counts_as_checked()).map(|r| r.rule.clone()).collect();
+        let mut by_rule: BTreeMap<&RuleId, Vec<&RuleRun>> = BTreeMap::new();
+        for r in &records {
+            if r.part != Part::Fix {
+                by_rule.entry(&r.rule).or_default().push(&r.run);
+            }
+        }
+        let not_applicable: BTreeSet<RuleId> = by_rule
+            .into_iter()
+            .filter(|(_, rs)| !rs.is_empty() && rs.iter().all(|r| matches!(r, RuleRun::NotApplicable)))
+            .map(|(id, _)| id.clone())
+            .collect();
+        for id in &not_applicable {
+            output.note(Note::new(NoteKind::NotApplicable, NOT_APPLICABLE).about(NoteSubject::Rule(id.clone())));
+        }
+        let plan = self.plan;
+        let in_scope = |rule: &RuleId, path: &str| {
+            let Some(pr) = plan.rule(rule) else { return true };
+            if Path::new(path).is_absolute() {
+                return pr.units.iter().any(|u| u.scope.contains(facts, ScopePath::Outside(path)));
+            }
+            pr.at_path(facts, path).is_none_or(|u| u.scope.contains(facts, ScopePath::Repository(path)))
+        };
+        let dispositions =
+            Dispositions { policy, accepts: self.decisions.accepts(), ledger: self.ledger, in_scope: &in_scope };
+        let settlement = dispositions.settle(runs);
+        for f in settlement.shown() {
+            output.finding(f.clone());
+        }
+        let status = policy.ends(settlement.status());
+        rewrote.sort();
+        rewrote.dedup();
+        RunResult {
+            trigger,
+            status,
+            output,
+            settlement,
+            rule_runs: records,
+            checked,
+            not_applicable,
+            deferred,
+            rewrote,
+            timings,
+        }
+    }
+}
+
+/// The work of an enforcement.
+fn work_of(e: &Enforcement, mode: ActionMode, voice: Voice) -> Work<'_> {
+    match e {
+        Enforcement::Grep(g) => Work::Grep(g),
+        Enforcement::AstGrep(_) | Enforcement::Tool(_) => Work::Decided,
+        Enforcement::Run(r) => Work::Run { check: r, mode, voice },
+        Enforcement::Keys(k) => Work::Keys(k),
+        Enforcement::Files(f) => Work::Files(f),
+    }
+}
+
+/// What becomes of the candidates a run's diagnostics give only in unchanged files (08.43, 08.44): the policy says
+/// whether they are dropped (with a note or not), compared with the base, or all count.
+fn elsewhere(policy: &RunPolicy, phase: Option<Phase>, cands: &mut Vec<Candidate>, base: Option<&str>, done: (&Job<'_>, &mut Vec<Note>)) {
+    let Some(phase) = phase else { return };
+    let (job, notes) = done;
+    let only_elsewhere = !cands.is_empty() && cands.iter().all(|c| c.origin == Origin::InUnchangedFile);
+    if !only_elsewhere {
+        return;
+    }
+    let about = NoteSubject::Rule(job.rule.id.clone());
+    let base = base.unwrap_or("the base");
+    match (policy.elsewhere, traits(phase).elsewhere) {
+        (Elsewhere::AllCount, _) | (_, BaseComparison::None) => {}
+        (Elsewhere::Dropped, _) => cands.clear(),
+        (Elsewhere::DroppedWithNote, _) => {
+            notes.push(
+                Note::new(NoteKind::NotApplicable, "ok for this change: what it reports is in files it did not change")
+                    .about(about),
+            );
+            cands.clear();
+        }
+        (Elsewhere::ComparedWithBase, comparison) => {
+            let counts = if comparison == BaseComparison::Diagnostics { "only those in the changed files count" } else { "all of it counts" };
+            notes.push(
+                Note::new(
+                    NoteKind::ForgeFailure,
+                    format!("could not be compared with {base}: this Forge does not run actions on a base tree copy yet; {counts}"),
+                )
+                .about(about),
+            );
+            if comparison == BaseComparison::Diagnostics {
+                cands.clear();
+            } else {
+                for c in cands.iter_mut() {
+                    c.origin = Origin::CausedElsewhere;
+                }
+            }
+        }
+    }
+}

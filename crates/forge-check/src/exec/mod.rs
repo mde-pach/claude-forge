@@ -1,0 +1,263 @@
+//! The executors: one per enforcement kind (patterns, runs and their actions, keys, files) and the fix. Each takes
+//! a prepared [`Job`] and gives what became of it as a value ([`Done`]); none decides by the kind of run (the run
+//! policy is read through its fields) and none touches the plan, so jobs run on any thread.
+
+pub(crate) mod action;
+pub(crate) mod astgrep;
+pub(crate) mod files;
+pub(crate) mod keys;
+pub(crate) mod pattern;
+pub(crate) mod shell;
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
+
+use forge_core::ids::RuleId;
+use forge_core::output::{Finding, Location, Note, Severity};
+use forge_core::world::World;
+use forge_packs::Catalog;
+use forge_packs::model::items::{AstGrep, FilesCheck, Fix, Grep, Keys, Rule, RunCheck};
+use forge_sdk::Registry;
+use forge_sdk::action::{ActionRequest, ActionResponse};
+use serde_json::Value;
+
+use crate::change::Coverage;
+use crate::outcome::{Candidate, Origin, Part, RuleRun, Skip};
+use crate::policy::{RunPolicy, Step, Trigger};
+use crate::tools::Tools;
+
+/// The engine functions (04.72), under the one contract of engine functions and pack extensions (08.56): the
+/// composition root gives them.
+pub trait EngineFunctions: Sync {
+    /// Calls `function` (its name as written) with `request`.
+    fn call(&self, function: &str, request: &ActionRequest, ports: &forge_sdk::Ports<'_>) -> ActionResponse;
+}
+
+/// No engine function: each call is skipped, saying so.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct NoEngineFunctions;
+
+impl EngineFunctions for NoEngineFunctions {
+    fn call(&self, function: &str, _: &ActionRequest, _: &forge_sdk::Ports<'_>) -> ActionResponse {
+        ActionResponse::skipped(format!("this Forge has no engine function {function}"))
+    }
+}
+
+/// What every job of a run shares: read-only, so jobs run concurrently.
+pub(crate) struct Exec<'a> {
+    /// The tree the actions run in: the repository, or a copy of its base tree (08.44).
+    pub(crate) root: &'a Path,
+    /// The repository itself (paths of candidates are its).
+    pub(crate) repo: &'a Path,
+    pub(crate) coverage: &'a Coverage,
+    pub(crate) policy: &'a RunPolicy,
+    pub(crate) trigger: Trigger,
+    pub(crate) tools: &'a dyn Tools,
+    pub(crate) world: &'a World,
+    pub(crate) registry: &'a Registry,
+    pub(crate) functions: &'a dyn EngineFunctions,
+    pub(crate) catalog: &'a Catalog,
+    /// The run scratch directory (08.63).
+    pub(crate) scratch: &'a Path,
+    /// `<state>/<repo-id>/rules/` (04.131).
+    pub(crate) rules_state: PathBuf,
+    /// When the run's budget ends.
+    pub(crate) deadline: Instant,
+}
+
+impl Exec<'_> {
+    /// The time left in the budget; `None` when it ran out (08.54).
+    pub(crate) fn remaining(&self) -> Option<Duration> {
+        self.deadline.checked_duration_since(self.world.clock.instant()).filter(|d| !d.is_zero())
+    }
+
+    /// The timeout of one action: its own, cut to the budget left.
+    pub(crate) fn timeout(&self, own: Duration) -> Result<Duration, Skip> {
+        self.remaining().map(|left| left.min(own)).ok_or(Skip::BudgetSpent(self.policy.budget))
+    }
+
+    /// A unit's directory in the tree the actions run in.
+    pub(crate) fn unit_dir(&self, unit: &str) -> PathBuf {
+        if unit.is_empty() { self.root.to_path_buf() } else { self.root.join(unit) }
+    }
+
+    /// Whether the run judges the whole project.
+    pub(crate) fn whole(&self) -> bool {
+        matches!(self.coverage, Coverage::Whole(_))
+    }
+
+    /// The origin of a candidate at `path` (repository-relative), attributed by the file it names (08.41, 08.42).
+    pub(crate) fn origin_by_file(&self, path: Option<&str>) -> Origin {
+        match (self.coverage, path) {
+            (Coverage::Whole(_), _) => Origin::WholeProject,
+            (Coverage::Change(_), None) => Origin::Unlocated,
+            (Coverage::Change(c), Some(p)) if c.changed.iter().any(|x| x == p) => Origin::InChangedFile,
+            (Coverage::Change(_), Some(_)) => Origin::InUnchangedFile,
+        }
+    }
+
+    /// A candidate whose origin is decided by its producer, not by its file (08.48): self-attributed in a change,
+    /// whole-project in the full report.
+    pub(crate) fn self_origin(&self) -> Origin {
+        if self.whole() { Origin::WholeProject } else { Origin::SelfAttributed }
+    }
+}
+
+/// What an action needs of its rule's unit, prepared on the planning thread.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct UnitData {
+    /// The unit, repository-relative (`""`: the root).
+    pub(crate) dir: String,
+    /// The unit's known facts.
+    pub(crate) facts: BTreeMap<String, String>,
+    /// Roles the rule's actions name: their files in the unit, repository-relative.
+    pub(crate) roles: BTreeMap<String, Vec<String>>,
+    /// The unit's files, unit-relative, excluded ones left out (for functions and extensions).
+    pub(crate) listing: Vec<String>,
+    /// The rule's pack's settings (07.35).
+    pub(crate) settings: Option<Value>,
+}
+
+impl UnitData {
+    /// A repository path as the unit's actions see it (08.25).
+    pub(crate) fn relative(&self, path: &str) -> String {
+        if self.dir.is_empty() || Path::new(path).is_absolute() {
+            return path.to_owned();
+        }
+        path.strip_prefix(&format!("{}/", self.dir)).map_or_else(|| path.to_owned(), str::to_owned)
+    }
+
+    /// A unit-relative path as the repository's.
+    pub(crate) fn repo_path(&self, path: &str) -> String {
+        if self.dir.is_empty() || Path::new(path).is_absolute() {
+            path.to_owned()
+        } else {
+            format!("{}/{path}", self.dir)
+        }
+    }
+}
+
+/// What a `run` job runs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ActionMode {
+    /// The `whole` action.
+    Whole,
+    /// The `files` action, on the job's files.
+    Files,
+}
+
+/// How a run job's output is taken.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Voice {
+    /// Its findings are reported.
+    Reported,
+    /// It runs silently: its rewrites are the change, its findings say nothing (format after an edit).
+    Silent,
+}
+
+/// What a job does.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum Work<'c> {
+    /// A `grep` enforcement.
+    Grep(&'c Grep),
+    /// An `ast-grep` enforcement, with its language's grammar.
+    AstGrep(&'c AstGrep, &'c str),
+    /// A `run` enforcement's action.
+    Run {
+        /// The enforcement.
+        check: &'c RunCheck,
+        /// Which action.
+        mode: ActionMode,
+        /// How its output is taken.
+        voice: Voice,
+    },
+    /// A `keys` enforcement.
+    Keys(&'c Keys),
+    /// A `files` enforcement.
+    Files(&'c FilesCheck),
+    /// The rule's fix.
+    Fix(&'c Fix),
+    /// Nothing: the job was decided before it could run (not applicable, skipped).
+    Decided,
+}
+
+/// One unit of work: an enforcement or the fix of one rule in one unit, with the files it judges.
+#[derive(Debug, Clone)]
+pub(crate) struct Job<'c> {
+    pub(crate) rule: &'c Rule,
+    pub(crate) unit: UnitData,
+    pub(crate) part: Part,
+    pub(crate) step: Step,
+    pub(crate) work: Work<'c>,
+    /// The judged files, repository-relative (absolute outside the repository): changed and in scope, or every file
+    /// in scope in the full report.
+    pub(crate) files: Vec<String>,
+}
+
+/// What a job gave.
+#[derive(Debug, Clone)]
+pub(crate) struct Done {
+    pub(crate) run: RuleRun,
+    pub(crate) notes: Vec<Note>,
+    /// The files a fix changed (they are part of the change from now on).
+    pub(crate) rewrote: Vec<String>,
+}
+
+impl Done {
+    pub(crate) fn of(run: RuleRun) -> Done {
+        Done { run, notes: Vec::new(), rewrote: Vec::new() }
+    }
+
+    pub(crate) fn skipped(skip: Skip) -> Done {
+        Done::of(RuleRun::Skipped(skip))
+    }
+}
+
+/// A finding of `rule` about `path` (repository-relative) at `line`, `None` for the whole file.
+pub(crate) fn finding_at(rule: &RuleId, severity: Severity, path: &str, line: Option<u32>, message: String) -> Finding {
+    let location = match line {
+        Some(l) => Location::line(path, l),
+        None => Location::file(path),
+    };
+    Finding::new(rule.clone(), severity, message).at(location)
+}
+
+/// The severity a match of an enforcement of `rule` has before the run's policy: its rule's (04.15).
+pub(crate) fn rule_severity(rule: &Rule) -> Severity {
+    match rule.severity {
+        forge_packs::model::items::Severity::Advice => Severity::Advice,
+        forge_packs::model::items::Severity::Error | forge_packs::model::items::Severity::AdviceInTurn => {
+            Severity::Error
+        }
+    }
+}
+
+/// Whether `bytes` read as binary (04.31: they hold a NUL byte).
+pub(crate) fn is_binary(bytes: &[u8]) -> bool {
+    bytes.contains(&0)
+}
+
+/// Runs one job.
+pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>) -> Done {
+    match job.work {
+        Work::Grep(g) => pattern::grep(exec, job, g),
+        Work::AstGrep(a, grammar) => astgrep::run(exec, job, a, grammar),
+        Work::Run { check, mode, voice } => action::run_check(exec, job, check, mode, voice),
+        Work::Keys(k) => keys::run(exec, job, k),
+        Work::Files(f) => files::run(exec, job, f),
+        Work::Fix(f) => action::fix(exec, job, f),
+        Work::Decided => Done::of(RuleRun::NotDue),
+    }
+}
+
+/// The candidates of a job, each with `origin`.
+pub(crate) fn candidates(findings: Vec<Finding>, origin: impl Fn(&Finding) -> Origin) -> Vec<Candidate> {
+    findings
+        .into_iter()
+        .map(|f| {
+            let o = origin(&f);
+            Candidate { finding: f, origin: o }
+        })
+        .collect()
+}

@@ -1,0 +1,866 @@
+//! Actions (04.67–04.81): a tool operation, an engine function, a pack extension or a shell command, run for a `run`
+//! enforcement or a fix; their output read into candidates (08.41–08.49), their rewrites kept or restored as the run
+//! policy says (08.34, 08.35), their timeouts against the run's budget (08.31, 08.54).
+
+use std::collections::BTreeMap;
+use std::path::Path;
+use std::time::Duration;
+
+use forge_core::ids::ToolId;
+use forge_core::output::{Finding, Location, Note, NoteKind, NoteSubject, Severity};
+use forge_packs::model::code::kind;
+use forge_packs::model::items::{Action, Fix, RunCheck};
+use forge_sdk::action::{
+    ActionRequest, ActionResponse, Attribution, Change as ReqChange, Coverage as ReqCoverage, LineRange,
+    Location as ReqLocation, Outcome, ResolvedTool, RuleRef, ToolSlot,
+};
+use forge_sdk::data::DataSet;
+use forge_tools::read::diagnostics::read_plain;
+use forge_tools::read::{Each, FilesFrom, Hit, ReadContext, ReadOutcome, ReportFile};
+use forge_tools::runner::RunFailure;
+use forge_tools::{OpCall, OpInputs, OpOutcome};
+use serde::Deserialize;
+
+use super::{ActionMode, Done, Exec, Job, Voice, shell};
+use crate::change::Coverage;
+use crate::outcome::{Candidate, Origin, Ran, RuleRun, Skip};
+use crate::policy::{ByFile, Fixes, Rewrites, traits};
+
+/// How an action ended, before the run decides what its output means.
+#[derive(Debug)]
+pub(crate) enum Ended {
+    /// It ran: findings read from its output (or answered), and its exit status.
+    Read {
+        /// The findings, repository-relative.
+        findings: Vec<Finding>,
+        /// Its exit status (`0` for an answered response).
+        status: i32,
+        /// Its output, for an excerpt.
+        output: String,
+        /// Whether its findings are taken as they are.
+        attribution: Attribution,
+        /// Whether a reader decided (its `ok` statuses read as a pass).
+        read: Reading,
+    },
+    /// It did not judge.
+    Skipped(Skip),
+    /// Forge's own failure: a note, never a finding (08.33).
+    Failed(Note),
+    /// It ran past its own timeout (08.31).
+    TimedOut {
+        /// Its timeout.
+        after: Duration,
+        /// What it printed until then.
+        output: String,
+    },
+}
+
+/// Who read an action's output.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Reading {
+    /// The tool's reader, or the function's response: its findings are the result.
+    Decided,
+    /// The diagnostics forms (06.80): the exit status says whether it failed.
+    Plain,
+}
+
+/// One performed action: how it ended, the command line it ran (for messages) and its notes.
+#[derive(Debug)]
+pub(crate) struct Performed {
+    pub(crate) ended: Ended,
+    pub(crate) command: String,
+    pub(crate) notes: Vec<Note>,
+}
+
+impl Performed {
+    fn ended(ended: Ended) -> Performed {
+        Performed { ended, command: String::new(), notes: Vec::new() }
+    }
+}
+
+/// Runs `action` for `job`, given `files` (repository-relative) when it takes some.
+pub(crate) fn perform(exec: &Exec<'_>, job: &Job<'_>, action: &Action, files: &[String], own: Duration) -> Performed {
+    let timeout = match exec.timeout(own) {
+        Ok(t) => t,
+        Err(skip) => return Performed::ended(Ended::Skipped(skip)),
+    };
+    match action {
+        Action::Tool { tool, op, args } => {
+            let call = OpCall { tool: tool.clone(), op: op.clone(), args: args.clone() };
+            tool_op(exec, job, &call, Budget { files, timeout, own })
+        }
+        Action::Shell { script, tools, read } => {
+            shell::run(exec, job, shell::Script { text: script, tools, read: read.as_ref() }, Budget { files, timeout, own })
+        }
+        Action::Function { function, with } => {
+            let request = request(exec, job, files, with, None);
+            let sdk = pack_tools(exec, job, &request);
+            let ports = forge_sdk::Ports::of(exec.world, &sdk);
+            response(exec, job, exec.functions.call(function.as_str(), &request, &ports))
+        }
+        Action::Extension { code, with } => {
+            let entry = exec.catalog.code_entry(forge_packs::CodeKind::Check, code.name());
+            let request = request(exec, job, files, with, Some(entry));
+            match exec.registry.get::<kind::Check>(code) {
+                Ok(f) => {
+                    let sdk = pack_tools(exec, job, &request);
+                    let ports = forge_sdk::Ports::of(exec.world, &sdk);
+                    let answer = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(&request, &ports)));
+                    match answer {
+                        Ok(r) => response(exec, job, r),
+                        Err(_) => Performed::ended(Ended::Failed(failure(job, format!("the extension {} broke", code.name())))),
+                    }
+                }
+                Err(issue) => Performed::ended(Ended::Failed(failure(job, issue.to_string()))),
+            }
+        }
+    }
+}
+
+/// The SDK's tool port for one call: the run's resolutions of the tools the request declares.
+fn pack_tools<'e>(exec: &Exec<'e>, job: &Job<'_>, request: &ActionRequest) -> forge_tools::sdk::PackTools<'e> {
+    let resolved = request
+        .tools
+        .keys()
+        .filter_map(|t| ToolId::parse(t).ok())
+        .filter_map(|t| exec.tools.resolve(&job.unit.dir, &t).ok());
+    forge_tools::sdk::PackTools::new(exec.tools.specs(), exec.tools.runner(), resolved)
+}
+
+fn failure(job: &Job<'_>, text: String) -> Note {
+    Note::new(NoteKind::ForgeFailure, text).about(NoteSubject::Rule(job.rule.id.clone()))
+}
+
+/// A path a tool printed, as the repository's: absolute ones under the tree made relative, relative ones joined to
+/// the unit (08.25).
+fn repo_path(exec: &Exec<'_>, job: &Job<'_>, path: &str) -> String {
+    let p = Path::new(path);
+    if p.is_absolute() {
+        for root in [exec.root, exec.repo] {
+            if let Ok(rel) = p.strip_prefix(root) {
+                return rel.to_string_lossy().into_owned();
+            }
+        }
+        return path.to_owned();
+    }
+    job.unit.repo_path(path.trim_start_matches("./"))
+}
+
+/// What an action is given and how long it may take.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Budget<'a> {
+    /// Its files, repository-relative.
+    pub(crate) files: &'a [String],
+    /// Its timeout, cut to the run's budget.
+    pub(crate) timeout: Duration,
+    /// Its own timeout.
+    pub(crate) own: Duration,
+}
+
+fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, budget: Budget<'_>) -> Performed {
+    let Budget { files, timeout, own } = budget;
+    let bound = match exec.tools.bind(&job.unit.dir, call) {
+        Ok(b) => b,
+        Err(refusal) => return Performed::ended(Ended::Skipped(Skip::Unavailable(refusal.note()))),
+    };
+    let spec = bound.spec();
+    let reader = spec.readers.get(&call.op);
+    let work = exec.scratch.join("calls").join(format!(
+        "{}-{}-{}-{}",
+        job.rule.id.as_str().replace('/', "-"),
+        job.unit.dir.replace('/', "-"),
+        call.tool,
+        call.op
+    ));
+    if let Err(e) = std::fs::create_dir_all(&work) {
+        return Performed::ended(Ended::Skipped(Skip::CouldNotStart(format!("{}: {e}", work.display()))));
+    }
+    let report = work.join("report");
+    let mut placeholders = BTreeMap::new();
+    placeholders.insert("scratch".to_owned(), work.to_string_lossy().into_owned());
+    placeholders.insert("dir".to_owned(), exec.unit_dir(&job.unit.dir).to_string_lossy().into_owned());
+    placeholders.insert("report".to_owned(), report.to_string_lossy().into_owned());
+    let codes = rule_codes(job, &call.tool);
+    if let Some(r) = reader
+        && let Err(why) = write_files(exec, r, &codes, &work, &mut placeholders)
+    {
+        return Performed::ended(Ended::Skipped(Skip::ByAction(why)));
+    }
+    let report = match reader.map(|r| &r.report) {
+        Some(ReportFile::Named(name)) => work.join(name),
+        _ => report,
+    };
+    let (files, mut notes) = reader_files(exec, job, reader, files);
+    let groups: Vec<Group<'_>> = match reader.map(|r| r.each) {
+        Some(Each::File) => files.iter().map(|f| (vec![f.clone()], Some(("file", job.unit.relative(f))))).collect(),
+        Some(Each::Dir) => {
+            let mut dirs: BTreeMap<String, Vec<String>> = BTreeMap::new();
+            for f in &files {
+                let rel = job.unit.relative(f);
+                let dir = rel.rsplit_once('/').map_or(String::new(), |(d, _)| d.to_owned());
+                dirs.entry(dir).or_default().push(f.clone());
+            }
+            dirs.into_iter().map(|(d, fs)| (fs, Some(("dir", d)))).collect()
+        }
+        Some(Each::Run) | None => vec![(files.clone(), None)],
+    };
+    if groups.is_empty() || (files.is_empty() && reader.is_some_and(|r| r.each != Each::Run)) {
+        return Performed { ended: Ended::Skipped(Skip::ByAction("no file for it to read".to_owned())), command: String::new(), notes };
+    }
+    let mut command = String::new();
+    let mut merged: Option<Ended> = None;
+    for (group, extra) in groups {
+        let mut placeholders = placeholders.clone();
+        if let Some((k, v)) = extra {
+            placeholders.insert(k.to_owned(), v);
+        }
+        let one = One { bound: &bound, reader, report: &report, timeout, own };
+        let (ended, line) = run_once(exec, job, &one, &group, placeholders);
+        if command.is_empty() {
+            command = line;
+        }
+        merged = Some(match (merged, ended) {
+            (None, e) => e,
+            (
+                Some(Ended::Read { mut findings, status, mut output, attribution, read }),
+                Ended::Read { findings: more, status: s2, output: o2, .. },
+            ) => {
+                findings.extend(more);
+                output.push_str(&o2);
+                Ended::Read { findings, status: if status != 0 { status } else { s2 }, output, attribution, read }
+            }
+            (Some(Ended::Read { .. }), other) => other,
+            (Some(first), _) => first,
+        });
+    }
+    let ended = merged.unwrap_or(Ended::Skipped(Skip::ByAction("no file for it to read".to_owned())));
+    notes.shrink_to_fit();
+    Performed { ended, command, notes }
+}
+
+/// The files of one run of an operation, and the placeholder naming its file or directory (`each`).
+type Group<'a> = (Vec<String>, Option<(&'a str, String)>);
+
+/// One run of a bound operation.
+struct One<'b> {
+    bound: &'b forge_tools::BoundOp,
+    reader: Option<&'b forge_tools::read::ReaderSpec>,
+    report: &'b Path,
+    timeout: Duration,
+    own: Duration,
+}
+
+/// The files a reader's operation gets: the given ones, or its `files` source, narrowed by `names`, without those
+/// `cannot` names (each with its note).
+fn reader_files(
+    exec: &Exec<'_>,
+    job: &Job<'_>,
+    reader: Option<&forge_tools::read::ReaderSpec>,
+    given: &[String],
+) -> (Vec<String>, Vec<Note>) {
+    use forge_core::glob::{Dialect, Glob};
+    let Some(r) = reader else { return (given.to_vec(), Vec::new()) };
+    let pool: Vec<String> = match r.files {
+        FilesFrom::Given => given.to_vec(),
+        FilesFrom::None => Vec::new(),
+        FilesFrom::Scope | FilesFrom::Change | FilesFrom::Top => {
+            if given.is_empty() { job.files.clone() } else { given.to_vec() }
+        }
+    };
+    let name = |f: &str| f.rsplit('/').next().unwrap_or(f).to_owned();
+    let globs = |pats: &[String]| pats.iter().filter_map(|p| Glob::new(p, Dialect::FILES).ok()).collect::<Vec<_>>();
+    let names = globs(&r.names);
+    let mut notes = Vec::new();
+    let files = pool
+        .into_iter()
+        .filter(|f| names.is_empty() || names.iter().any(|g| g.is_match(&name(f))))
+        .filter(|f| {
+            for (pats, says) in &r.cannot {
+                if globs(pats).iter().any(|g| g.is_match(&name(f))) {
+                    let text = says.replace("{file}", &job.unit.relative(f));
+                    notes.push(Note::new(NoteKind::NotEnforced, text).about(NoteSubject::Rule(job.rule.id.clone())));
+                    return false;
+                }
+            }
+            true
+        })
+        .collect();
+    let _ = exec;
+    (files, notes)
+}
+
+/// Runs the operation once on `files` and reads its output.
+fn run_once(
+    exec: &Exec<'_>,
+    job: &Job<'_>,
+    one: &One<'_>,
+    files: &[String],
+    placeholders: BTreeMap<String, String>,
+) -> (Ended, String) {
+    let One { bound, reader, report, timeout, own } = *one;
+    let spec = bound.spec();
+    let inputs = OpInputs {
+        files: files.iter().map(|f| job.unit.relative(f)).collect(),
+        base: exec.coverage.change().map(|c| c.base_copies.to_string_lossy().into_owned()),
+        reader: placeholders,
+        stdin: None,
+        cwd: Some(exec.unit_dir(&job.unit.dir)),
+        timeout: Some(timeout),
+    };
+    let runner = exec.tools.runner();
+    let command = command_line(&job.unit.dir, &bound.invocation(&runner, &inputs).display());
+    let ended = match bound.run(&runner, &inputs) {
+        OpOutcome::Ran(out) => {
+            let status = out.code().unwrap_or(-1);
+            let output = out.both();
+            match reader {
+                Some(r) => {
+                    let report_text = match &r.report {
+                        ReportFile::Output => None,
+                        ReportFile::Forge | ReportFile::Named(_) => std::fs::read_to_string(report).ok(),
+                    };
+                    let kept = r.keep.as_deref().map(|entry| data_list(exec, entry));
+                    let copies = [exec.root.to_path_buf()];
+                    let ctx = ReadContext {
+                        tool: &bound.resolved().tool,
+                        root: exec.repo,
+                        copies: &copies,
+                        scratch: Some(exec.scratch),
+                        dir: Some(&job.unit.dir),
+                        file: None,
+                        report: report_text.as_deref(),
+                        diagnostics: Some(&spec.diagnostics),
+                    };
+                    match r.read(&out, &ctx) {
+                        ReadOutcome::Hits(hits) => Ended::Read {
+                            findings: hits
+                                .iter()
+                                .filter(|h| kept.as_ref().is_none_or(|k| h.code.as_ref().is_some_and(|c| k.contains(c))))
+                                .map(|h| hit_finding(exec, job, h, &bound.resolved().tool))
+                                .collect(),
+                            status,
+                            output,
+                            attribution: Attribution::ByFile,
+                            read: Reading::Decided,
+                        },
+                        ReadOutcome::Skipped(note) => Ended::Skipped(Skip::Unavailable(note)),
+                    }
+                }
+                None => {
+                    let hits = read_plain(&[&spec.diagnostics], &output);
+                    Ended::Read {
+                        findings: hits.iter().map(|h| hit_finding(exec, job, h, &bound.resolved().tool)).collect(),
+                        status,
+                        output,
+                        attribution: Attribution::ByFile,
+                        read: Reading::Plain,
+                    }
+                }
+            }
+        }
+        OpOutcome::Usage(u) => Ended::Skipped(Skip::Unavailable(u.note())),
+        OpOutcome::Failed(RunFailure::TimedOut { .. }) if timeout < own => {
+            Ended::Skipped(Skip::BudgetSpent(exec.policy.budget))
+        }
+        OpOutcome::Failed(RunFailure::TimedOut { .. }) => Ended::TimedOut { after: own, output: String::new() },
+        OpOutcome::Failed(f @ RunFailure::CouldNotStart { .. }) => Ended::Skipped(Skip::CouldNotStart(f.to_string())),
+        OpOutcome::Failed(f) => Ended::Failed(f.note()),
+    };
+    (ended, command)
+}
+
+/// The codes the rule's `tool` enforcements of `tool` switch on.
+fn rule_codes(job: &Job<'_>, tool: &ToolId) -> Vec<String> {
+    job.rule
+        .enforce
+        .iter()
+        .filter_map(|e| match e {
+            forge_packs::model::items::Enforcement::Tool(t) if &t.tool == tool => Some(t.codes.clone()),
+            _ => None,
+        })
+        .flatten()
+        .collect()
+}
+
+/// The data entry `<data>.<key>`.
+fn data_entry(exec: &Exec<'_>, entry: &str) -> serde_json::Value {
+    let (name, key) = entry.split_once('.').unwrap_or((entry, ""));
+    exec.catalog
+        .all_data()
+        .find(|d| d.name.as_str() == name)
+        .and_then(|d| d.entries.get(key).cloned())
+        .unwrap_or(serde_json::Value::Null)
+}
+
+/// The data entry `<data>.<key>` as a list of strings.
+fn data_list(exec: &Exec<'_>, entry: &str) -> Vec<String> {
+    data_entry(exec, entry).as_array().into_iter().flatten().filter_map(|c| c.as_str().map(str::to_owned)).collect()
+}
+
+/// The reader's `writes` (06 Formats, "Runs"), each under `work` and named by its placeholder.
+fn write_files(
+    exec: &Exec<'_>,
+    r: &forge_tools::read::ReaderSpec,
+    codes: &[String],
+    work: &Path,
+    placeholders: &mut BTreeMap<String, String>,
+) -> Result<(), String> {
+    use forge_tools::read::WrittenFrom;
+    for (name, w) in &r.writes {
+        let text = match &w.from {
+            WrittenFrom::Text(t) => per_code(t, codes),
+            WrittenFrom::Empty => String::new(),
+            WrittenFrom::Data(entry) => match data_entry(exec, entry) {
+                serde_json::Value::String(s) => s,
+                other => other.to_string(),
+            },
+            WrittenFrom::Blocks { .. } => {
+                return Err("its reader writes kept blocks of the project's files, which this Forge does not yet".to_owned());
+            }
+        };
+        let path = work.join(&w.file);
+        std::fs::write(&path, text).map_err(|e| format!("{}: {e}", path.display()))?;
+        placeholders.insert(name.clone(), path.to_string_lossy().into_owned());
+    }
+    Ok(())
+}
+
+/// `text` with each line naming `{code}` written once per code.
+fn per_code(text: &str, codes: &[String]) -> String {
+    let mut out = String::new();
+    for line in text.split_inclusive('\n') {
+        if line.contains("{code}") {
+            for c in codes {
+                out.push_str(&line.replace("{code}", c));
+            }
+        } else {
+            out.push_str(line);
+        }
+    }
+    out
+}
+
+/// The command line as the person runs it: from the unit's directory when it is not the root (08.35).
+pub(crate) fn command_line(unit: &str, line: &str) -> String {
+    if unit.is_empty() { line.to_owned() } else { format!("(cd {unit} && {line})") }
+}
+
+fn hit_finding(exec: &Exec<'_>, job: &Job<'_>, hit: &Hit, tool: &ToolId) -> Finding {
+    let mut f = hit.finding(job.rule.id.clone());
+    if let Some(loc) = &mut f.location {
+        loc.path = repo_path(exec, job, &loc.path);
+    }
+    if let (Some(code), Some(spec)) = (&f.code, exec.tools.spec(tool))
+        && let Ok(Some(version)) = exec.tools.resolve(&job.unit.dir, tool).map(|r| Some(r.version))
+    {
+        f.code = Some(forge_tools::ops::canonical_code(spec, code, &version));
+    }
+    f
+}
+
+/// The action request of an engine function or pack extension (spec 08 Formats): only what it declared (08.57),
+/// never an accept entry (08.61).
+///
+/// `entry` is the extension's code entry (`Some(None)`: an extension whose entry is not loaded, which declared
+/// nothing); an engine function (`None`) reads every data name and the roles its rule's unit was given.
+fn request(
+    exec: &Exec<'_>,
+    job: &Job<'_>,
+    files: &[String],
+    with: &serde_json::Map<String, serde_json::Value>,
+    entry: Option<Option<&forge_packs::model::code::CodeEntry>>,
+) -> ActionRequest {
+    let unit = &job.unit;
+    let declared = match entry {
+        Some(None) => Declared { data: Vec::new(), roles: Vec::new(), tools: Vec::new() },
+        Some(Some(entry)) => Declared {
+            data: entry.data.iter().map(|d| d.as_str().to_owned()).collect(),
+            roles: entry.roles.iter().map(|r| r.as_str().to_owned()).collect(),
+            tools: entry.tools.clone(),
+        },
+        None => Declared {
+            data: exec.catalog.all_data().map(|d| d.name.as_str().to_owned()).collect(),
+            roles: unit.roles.keys().cloned().collect(),
+            tools: Vec::new(),
+        },
+    };
+    let mut data = BTreeMap::new();
+    for name in &declared.data {
+        if let Some(d) = exec.catalog.all_data().find(|d| d.name.as_str() == name) {
+            data.insert(name.clone(), serde_json::Value::Object(d.entries.clone().into_iter().collect()));
+        }
+    }
+    let roles = declared
+        .roles
+        .iter()
+        .filter_map(|r| unit.roles.get(r).map(|fs| (r.clone(), fs.iter().map(|f| unit.relative(f)).collect())))
+        .collect();
+    let tools = declared
+        .tools
+        .iter()
+        .map(|t| {
+            let slot = match exec.tools.resolve(&unit.dir, t) {
+                Ok(r) => {
+                    let (program, args) = r.argv.split_first().map_or((String::new(), Vec::new()), |(p, a)| (p.clone(), a.to_vec()));
+                    ToolSlot::Resolved(ResolvedTool { program: program.into(), args, version: r.version.to_string() })
+                }
+                Err(u) => ToolSlot::Unavailable { why: u.to_string() },
+            };
+            (t.as_str().to_owned(), slot)
+        })
+        .collect();
+    let change = match exec.coverage {
+        Coverage::Whole(_) => ReqCoverage::Whole,
+        Coverage::Change(c) => {
+            let rel = |set: &mut dyn Iterator<Item = &String>| set.map(|p| unit.relative(p)).collect::<Vec<_>>();
+            ReqCoverage::Change(ReqChange {
+                base: c.base.to_request(),
+                changed: rel(&mut c.changed.iter()),
+                existing: rel(&mut c.existing.iter()),
+                deleted: rel(&mut c.deleted.iter()),
+                in_base: rel(&mut c.in_base.iter()),
+                added: c
+                    .added
+                    .iter()
+                    .map(|(p, r)| (unit.relative(p), r.iter().map(|(a, b)| LineRange(*a, *b)).collect()))
+                    .collect(),
+                base_copies: c.base_copies.join(&unit.dir),
+            })
+        }
+    };
+    let tmp = exec.scratch.join("calls").join(format!("{}-{}", job.rule.id.as_str().replace('/', "-"), unit.dir.replace('/', "-")));
+    // A call without its own directory still runs; its code reports what it could not write.
+    let _ = std::fs::create_dir_all(&tmp);
+    ActionRequest {
+        rule: RuleRef {
+            id: job.rule.id.clone(),
+            description: job.rule.description.clone(),
+            severity: match super::rule_severity(job.rule) {
+                Severity::Error => forge_sdk::action::Severity::Error,
+                Severity::Advice => forge_sdk::action::Severity::Advice,
+            },
+        },
+        trigger: exec.trigger,
+        root: exec.root.to_path_buf(),
+        unit: unit.dir.clone(),
+        files: files.iter().map(|f| unit.relative(f)).collect(),
+        change,
+        roles,
+        facts: unit.facts.clone(),
+        data: DataSet::new(data),
+        tools,
+        with: with.clone(),
+        downloads: exec.policy.downloads,
+        tmp,
+        listing: unit.listing.clone(),
+        settings: unit.settings.clone().unwrap_or(serde_json::Value::Null),
+    }
+}
+
+/// What an action's code entry declared.
+struct Declared {
+    data: Vec<String>,
+    roles: Vec<String>,
+    tools: Vec<ToolId>,
+}
+
+/// The response of a function or extension, as the run reads it (08.58–08.60).
+fn response(exec: &Exec<'_>, job: &Job<'_>, r: ActionResponse) -> Performed {
+    let notes = r
+        .notes
+        .iter()
+        .map(|n| Note::new(n.kind.into(), n.text.clone()).about(NoteSubject::Rule(job.rule.id.clone())))
+        .collect();
+    let ended = match r.outcome {
+        Outcome::Skipped(why) => Ended::Skipped(Skip::ByAction(why)),
+        Outcome::Ran => Ended::Read {
+            findings: r
+                .candidates
+                .into_iter()
+                .map(|c| {
+                    let f = Finding::new(job.rule.id.clone(), c.severity.into(), c.message);
+                    let f = match c.code {
+                        Some(code) => f.with_code(code),
+                        None => f,
+                    };
+                    let at = |p: &str| repo_path(exec, job, p);
+                    match c.location {
+                        ReqLocation::Line { file, line } => f.at(Location::line(at(&file), line)),
+                        ReqLocation::File { file } => f.at(Location::file(at(&file))),
+                        ReqLocation::Files { files } => {
+                            let mut paths = files.iter().map(|p| Location::file(at(p)));
+                            match paths.next() {
+                                Some(first) => paths.fold(f.at(first), Finding::also),
+                                None => f,
+                            }
+                        }
+                        ReqLocation::Nowhere(_) => f,
+                    }
+                })
+                .collect(),
+            status: 0,
+            output: String::new(),
+            attribution: r.attribution,
+            read: Reading::Decided,
+        },
+    };
+    Performed { ended, command: String::new(), notes }
+}
+
+/// The `fail_on_warnings` option of a `run` enforcement.
+#[derive(Deserialize, Default)]
+struct RunOptions {
+    fail_on_warnings: Option<bool>,
+}
+
+/// The excerpt of an output: its first non-empty lines, at most `lines` (08.47).
+pub(crate) fn excerpt(output: &str, lines: usize) -> String {
+    let kept: Vec<&str> = output.lines().filter(|l| !l.trim().is_empty()).take(lines).collect();
+    if kept.is_empty() { "(it printed nothing)".to_owned() } else { kept.join("\n") }
+}
+
+/// Runs one action of a `run` enforcement and reads what it means (08.41–08.47).
+pub(crate) fn run_check(exec: &Exec<'_>, job: &Job<'_>, check: &RunCheck, mode: ActionMode, voice: Voice) -> Done {
+    let action = match mode {
+        ActionMode::Whole => &check.whole,
+        ActionMode::Files => check.files.as_ref().unwrap_or(&check.whole),
+    };
+    let files: &[String] = match mode {
+        ActionMode::Whole => &[],
+        ActionMode::Files => &job.files,
+    };
+    let restores = exec.policy.rewrites == Rewrites::Restored && mode == ActionMode::Files;
+    let before = if restores { snapshot(exec.root, files) } else { Vec::new() };
+    let performed = perform(exec, job, action, files, check.timeout);
+    let mut done = Done::of(RuleRun::Ran(Ran::Clean));
+    done.notes = performed.notes;
+    let traits = traits(check.phase);
+    let restored = if restores { restore(exec.root, &before) } else { Vec::new() };
+    let mut candidates: Vec<Candidate> = restored
+        .iter()
+        .map(|p| Candidate {
+            finding: super::finding_at(
+                &job.rule.id,
+                Severity::Error,
+                p,
+                None,
+                format!(
+                    "This file is not as its formatter or fixer writes it: run `{}`, then add it and commit again.",
+                    performed.command
+                ),
+            ),
+            origin: exec.origin_by_file(Some(p)),
+        })
+        .collect();
+    match performed.ended {
+        Ended::Skipped(skip) => done.run = RuleRun::Skipped(skip),
+        Ended::Failed(note) => {
+            done.notes.push(note);
+            done.run = RuleRun::Ran(Ran::Clean);
+        }
+        Ended::TimedOut { after, output } => {
+            let message = format!(
+                "timed out after {}s and was stopped (a hung test, or a service that never answers?); its output until then:\n{}",
+                after.as_secs(),
+                excerpt(&output, traits.excerpt_lines)
+            );
+            candidates.push(Candidate {
+                finding: forge_core::output::Finding::new(job.rule.id.clone(), Severity::Error, message),
+                origin: if exec.whole() { Origin::WholeProject } else { Origin::Unlocated },
+            });
+            done.run = RuleRun::Ran(Ran::Found(candidates));
+        }
+        Ended::Read { .. } if voice == Voice::Silent => done.run = RuleRun::Ran(Ran::Clean),
+        Ended::Read { findings, status, output, attribution, read } => {
+            let options: RunOptions = serde_json::from_value(check.options.value().clone()).unwrap_or_default();
+            let failed = status != 0 || options.fail_on_warnings == Some(true);
+            let by_file = match traits.by_file {
+                ByFile::Yes => true,
+                ByFile::WhenWholeRan => mode == ActionMode::Whole || !exec.whole(),
+                ByFile::No => false,
+            };
+            let origin = |f: &Finding| match attribution {
+                Attribution::SelfAttributed => exec.self_origin(),
+                Attribution::ByFile if exec.whole() => Origin::WholeProject,
+                Attribution::ByFile if by_file => exec.origin_by_file(f.location.as_ref().map(|l| l.path.as_str())),
+                Attribution::ByFile => Origin::Unlocated,
+            };
+            let found = super::candidates(findings, origin);
+            candidates.extend(found);
+            done.run = match (read, failed, candidates.is_empty()) {
+                (_, _, true) if read == Reading::Plain && failed => {
+                    candidates.push(Candidate {
+                        finding: Finding::new(
+                            job.rule.id.clone(),
+                            Severity::Error,
+                            format!("{}\n{}", traits.header, excerpt(&output, traits.excerpt_lines)),
+                        ),
+                        origin: if exec.whole() { Origin::WholeProject } else { Origin::Unlocated },
+                    });
+                    RuleRun::Ran(Ran::Found(candidates))
+                }
+                (_, _, true) => RuleRun::Ran(Ran::Clean),
+                (Reading::Plain, false, false) => {
+                    done.notes.push(
+                        Note::new(NoteKind::NotEnforced, "ok: only warnings").about(NoteSubject::Rule(job.rule.id.clone())),
+                    );
+                    RuleRun::Ran(Ran::OnlyWarnings)
+                }
+                (_, _, false) if candidates.iter().all(|c| forge_file(&c.finding)) => RuleRun::Ran(Ran::OnlyForgeFiles),
+                (_, _, false) => RuleRun::Ran(Ran::Found(candidates)),
+            };
+        }
+    }
+    done
+}
+
+/// Whether a finding is about a file Forge owns (08.30).
+fn forge_file(f: &Finding) -> bool {
+    f.location.as_ref().is_some_and(|l| l.path.starts_with(".forge/") || l.path.starts_with(".claude/"))
+}
+
+/// The bytes of each file, to see what an action rewrote.
+fn snapshot(root: &Path, files: &[String]) -> Vec<(String, Option<Vec<u8>>)> {
+    files.iter().map(|f| (f.clone(), std::fs::read(root.join(f)).ok())).collect()
+}
+
+/// Puts back every file an action changed; the paths it put back (08.35).
+fn restore(root: &Path, before: &[(String, Option<Vec<u8>>)]) -> Vec<String> {
+    let mut out = Vec::new();
+    for (path, bytes) in before {
+        let now = std::fs::read(root.join(path)).ok();
+        if now != *bytes {
+            if let Some(b) = bytes {
+                // A file that cannot be put back stays as the action wrote it; the finding still names it.
+                let _ = std::fs::write(root.join(path), b);
+            }
+            out.push(path.clone());
+        }
+    }
+    out
+}
+
+/// The options of a fix (04.78–04.81).
+#[derive(Deserialize, Default)]
+struct FixOptions {
+    requires: Option<Vec<String>>,
+    applied: Option<String>,
+    needed: Option<String>,
+}
+
+/// Applies, or names, a rule's fix (04.78–04.81, 08.39, 08.40).
+pub(crate) fn fix(exec: &Exec<'_>, job: &Job<'_>, fix: &Fix) -> Done {
+    let options: FixOptions = serde_json::from_value(fix.options.value().clone()).unwrap_or_default();
+    let unit_dir = exec.unit_dir(&job.unit.dir);
+    if options.requires.iter().flatten().any(|p| !unit_dir.join(p).exists()) {
+        return Done::of(RuleRun::NotDue);
+    }
+    let own = exec.policy.default_timeout;
+    let check_fails = |exec: &Exec<'_>| -> Result<(bool, Vec<Note>), Skip> {
+        let Some(check) = &fix.check else { return Ok((true, Vec::new())) };
+        let p = perform(exec, job, check, &job.files, own);
+        match p.ended {
+            Ended::Read { findings, status, .. } => Ok((status != 0 || !findings.is_empty(), p.notes)),
+            Ended::TimedOut { .. } => Ok((true, p.notes)),
+            Ended::Skipped(s) => Err(s),
+            Ended::Failed(n) => Err(Skip::CouldNotStart(n.text)),
+        }
+    };
+    match exec.policy.fixes {
+        Fixes::NotApplied => Done::of(RuleRun::NotDue),
+        Fixes::Needed => {
+            if fix.check.is_none() {
+                return Done::of(RuleRun::NotDue);
+            }
+            match check_fails(exec) {
+                Err(skip) => Done::skipped(skip),
+                Ok((false, notes)) => Done { notes, ..Done::of(RuleRun::Ran(Ran::Clean)) },
+                Ok((true, notes)) => {
+                    let command = apply_command(exec, job, &fix.apply);
+                    let needed = options.needed.unwrap_or_else(|| job.rule.description.clone());
+                    let message = format!("{needed}: run `{command}`, then add it and commit again.");
+                    let c = Candidate {
+                        finding: Finding::new(job.rule.id.clone(), Severity::Error, message),
+                        origin: exec.self_origin(),
+                    };
+                    Done { notes, ..Done::of(RuleRun::Ran(Ran::Found(vec![c]))) }
+                }
+            }
+        }
+        Fixes::Applied => {
+            let (fails, mut notes) = match check_fails(exec) {
+                Err(skip) => return Done::skipped(skip),
+                Ok(x) => x,
+            };
+            if !fails {
+                return Done { notes, ..Done::of(RuleRun::Ran(Ran::Clean)) };
+            }
+            let mut watched: Vec<String> = job.files.clone();
+            watched.extend(options.requires.iter().flatten().map(|p| job.unit.repo_path(p)));
+            let before = snapshot(exec.root, &watched);
+            let p = perform(exec, job, &fix.apply, &job.files, own);
+            notes.extend(p.notes);
+            let changed: Vec<String> = before
+                .iter()
+                .filter(|(path, bytes)| std::fs::read(exec.root.join(path)).ok() != *bytes)
+                .map(|(path, _)| path.clone())
+                .collect();
+            let (findings, output) = match p.ended {
+                Ended::Read { findings, output, .. } => (findings, output),
+                Ended::Skipped(s) => return Done { notes, ..Done::skipped(s) },
+                Ended::Failed(n) => {
+                    notes.push(n);
+                    (Vec::new(), String::new())
+                }
+                Ended::TimedOut { output, .. } => (Vec::new(), output),
+            };
+            // What the fixer still reports is the rule's enforcements' to say.
+            let _ = findings;
+            let mut candidates: Vec<Candidate> = Vec::new();
+            if !changed.is_empty() {
+                let codes = fixed_codes(exec, &fix.apply, &output);
+                let text = options.applied.as_deref().unwrap_or("Forge applied {codes} to {files}.");
+                let message = text.replace("{files}", &changed.join(", ")).replace("{codes}", &codes);
+                candidates.push(Candidate {
+                    finding: Finding::new(job.rule.id.clone(), Severity::Advice, message),
+                    origin: exec.self_origin(),
+                });
+            }
+            let run = if candidates.is_empty() { Ran::Clean } else { Ran::Found(candidates) };
+            Done { run: RuleRun::Ran(run), notes, rewrote: changed }
+        }
+    }
+}
+
+/// The codes a fix run fixed, as its tool's fix summary says (06.81); `safe fixes` when it says none.
+fn fixed_codes(exec: &Exec<'_>, apply: &Action, output: &str) -> String {
+    let Action::Tool { tool, .. } = apply else { return "safe fixes".to_owned() };
+    let mut codes: Vec<String> =
+        exec.tools.spec(tool).map(|s| s.diagnostics.fixed(output)).unwrap_or_default().into_iter().flat_map(|(_, c)| c).collect();
+    codes.sort();
+    codes.dedup();
+    if codes.is_empty() { "safe fixes".to_owned() } else { codes.join(", ") }
+}
+
+/// The command line of a fix's apply action, as the person runs it (04.80).
+fn apply_command(exec: &Exec<'_>, job: &Job<'_>, action: &Action) -> String {
+    match action {
+        Action::Tool { tool, op, args } => {
+            let call = OpCall { tool: tool.clone(), op: op.clone(), args: args.clone() };
+            match exec.tools.bind(&job.unit.dir, &call) {
+                Ok(b) => {
+                    let inputs = OpInputs {
+                        files: job.files.iter().map(|f| job.unit.relative(f)).collect(),
+                        ..OpInputs::default()
+                    };
+                    let words: Vec<String> = b.resolved().argv.iter().cloned().chain(b.words(&inputs)).collect();
+                    command_line(&job.unit.dir, &forge_core::shell::join(&words))
+                }
+                Err(_) => command_line(&job.unit.dir, &format!("{tool} {op}")),
+            }
+        }
+        Action::Shell { script, .. } => command_line(&job.unit.dir, script),
+        Action::Function { function, .. } => format!("forge internal {}", function.as_str()),
+        Action::Extension { code, .. } => format!("forge internal {}", code.name()),
+    }
+}

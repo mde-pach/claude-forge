@@ -1,0 +1,35 @@
+[package]
+name = "forge-check"
+description = "Layer 4 of Forge: runs. The trigger and its run policy, the change and its base, the executors of each enforcement kind, rule runs, attribution and the disposition of every finding."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+forge-core.workspace = true
+forge-packs.workspace = true
+forge-model.workspace = true
+forge-sdk.workspace = true
+forge-tools.workspace = true
+# The grammars this Forge parses sources with: the ones the bundled packs' languages name.
+ast-grep-config.workspace = true
+ast-grep-core.workspace = true
+ast-grep-language = { workspace = true, features = ["tree-sitter-python", "tree-sitter-typescript", "tree-sitter-yaml"] }
+fancy-regex.workspace = true
+imara-diff.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+forge-extensions.workspace = true
+forge-ecosystems.workspace = true
+
+[lints]
+workspace = true
