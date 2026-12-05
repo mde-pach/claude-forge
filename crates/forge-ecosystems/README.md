@@ -17,4 +17,4 @@ forge-services) and every `check` and `setup-action` (forge-extensions).
 - Formats only: which files, keys, order, and which ecosystem uses which code are the packs' data.
 - One module per pack; no module looks at another's.
 - A lock that does not parse is `Unreadable`, never an empty success.
-- The machine is reached through `Ports` (environment, processes); the Docker ping is a local socket probe.
+- The machine is reached through `Ports` (environment, processes); the Docker socket lookup is forge-sdk's `docker` helper.

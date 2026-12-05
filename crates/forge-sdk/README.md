@@ -32,10 +32,13 @@ crate and forge-core, nothing else (ARCHITECTURE invariant 5). It depends on for
 - `version`: `DepVersion` (`Known(Version)` | `Unknown`, which satisfies every range), npm ranges, PEP 440,
   Poetry constraints, PEP 508 `Requirement`, `requirements_lines`, `unpinned_requirement`, `requirements_pinning`.
 - `data::DataSet`: declared data read as the registered type; `SdkError::Undeclared` for anything else (08.57).
+- `docker`: Docker's socket lookup (`DOCKER_HOST`, the CLI's current context, `is_socket`, `answers` to `GET /_ping`);
+  the one place pack code opens a Unix socket (resolution 82).
 
 ## Invariants
 
 - One signature per code kind; the kind of a reference and the function's type agree by `Contract`.
-- Pack code never reads the environment, runs a process or opens HTTP except through `Ports`.
+- Pack code never reads the environment, runs a process or opens HTTP except through `Ports`; it opens a Unix
+  socket only through `docker::answers`.
 - Requests hold only what the code entry declared; accessors refuse the rest.
 - No unit tests or doctests: behaviour is tested through the binary.

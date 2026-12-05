@@ -37,3 +37,7 @@ Newest last. Each entry: what was done, by whom (me / agent), what's next. Decis
 - R4 groundwork: packs/ migrated to v2 by script (design/rework/migration/migrate.py rebuilds from old/packs; 1,443 files: 231 packs, 720 rules, 92 policies, 146 capabilities, 65 tools, 68 command models, 18 setups) and committed. 11 format gaps settled as resolutions 63–73 (sent to the forge-packs agent). Agent folding 58–73 into the spec, re-running the migration with the new forms, writing REPORT.md.
 - Spec has 58–74; migration clean (check.py ok); REPORT.md written (41 code: entries to port). R64 settled as `in: unit | project`.
 - R2: forge-packs committed (Catalog::load collects all issues; packs/ loads with 56 errors, 41 of them 'code not compiled' pending the registry). Its gaps settled as 75–80. Wave 3 running: packs+spec to load clean · forge-model · forge-guard · forge-sdk+forge-ecosystems · forge-tools.
+- Packs load with only 02.40 (unported code) + 4 × 02.38. TODO forge-packs follow-up: reader `keep` and
+  `files_via: {data}` count as reading data; R76 id-collision check; document grep `column`; align R79 with 04.129;
+  `test-blocks` data must be named by its consumer (extension) or dropped. Dropped `tool_runs.node_run` loses
+  Playwright-under-Bun runtime — revisit when porting the playwright pack's run.
