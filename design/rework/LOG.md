@@ -91,3 +91,4 @@ Newest last. Each entry: what was done, by whom (me / agent), what's next. Decis
   s06_96_d fixture (cold apply --yes with FORGE_NO_DOWNLOAD=1); forge-app pack.rs:562 clippy; run 2 of the full
   suite + pack cases; `cargo clean` (target 12 GB, disk 95%); then R5 (docs, README, CI with nextest, guard test
   against unit tests, benchmark, delete old/, merge).
+- s04_54 + s06_96_d fixed and committed. Unasked side change in that commit: `toml` setup keys read string values as TOML text — review in round-2 triage. Stopped a 3h `--test packs` nextest run (each trial process re-ran the whole pack test: harness cache has no lock; lock fix drafted, awaiting owner).
