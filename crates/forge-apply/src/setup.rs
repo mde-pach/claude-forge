@@ -179,6 +179,18 @@ fn json_to_toml(v: &Value) -> Option<toml_edit::Value> {
     })
 }
 
+/// A `toml` action's value: a string is TOML text (`'"7 days"'`, `604800 # 7 days`), a string that is not is the
+/// string itself; any other value as it is.
+fn toml_value(v: &Value) -> Option<toml_edit::Value> {
+    if let Value::String(text) = v
+        && let Ok(doc) = format!("v = {text}\n").parse::<DocumentMut>()
+        && let Some(Item::Value(x)) = doc.get("v")
+    {
+        return Some(x.clone());
+    }
+    json_to_toml(v)
+}
+
 /// Adds to a TOML table the keys it lacks, deeply (05.81).
 fn toml_add(t: &mut Table, keys: &Map<String, Value>) {
     for (k, v) in keys {
@@ -191,7 +203,7 @@ fn toml_add(t: &mut Table, keys: &Map<String, Value>) {
                 t.insert(k, Item::Table(child));
             }
             (None, v) => {
-                if let Some(x) = json_to_toml(v) {
+                if let Some(x) = toml_value(v) {
                     t.insert(k, Item::Value(x));
                 }
             }
@@ -707,4 +719,171 @@ pub fn accept(p: &SetupProposal, bases: &Bases, runner: &dyn SetupRunner) -> Res
 
 fn error_text(e: &WriteError) -> String {
     e.to_string()
+}
+
+/// The file a setup action's edit writes in a unit (`toml`, `json`, `yaml` and `ini` actions), repository-relative;
+/// `None` for an action that edits no single file, or an unknown action.
+pub fn action_file(setup: &Setup, action: &ActionId, unit: &str) -> Option<String> {
+    let step = &setup.actions.iter().find(|a| a.id.as_ref() == Some(action))?.step;
+    match step {
+        SetupStep::Toml(sec) | SetupStep::Json(sec) | SetupStep::Yaml(sec) | SetupStep::Ini(sec) => {
+            s(sec.value(), "file").map(|f| join(unit, f))
+        }
+        _ => None,
+    }
+}
+
+/// One setup action's edit, written.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ActionWritten {
+    /// The file it changed, repository-relative.
+    pub file: String,
+    /// Each key it added with the action's value, in the action's order (04.54): a `toml` or `ini` key as `keys`
+    /// names it, a `json` pointer without its leading `/` and with `/` read as `.`, a `yaml` key; a string value as
+    /// it is, any other as JSON.
+    pub added: Vec<(String, String)>,
+}
+
+impl ActionWritten {
+    /// The advice the agent reads (04.54): `<file>: added <key> = <value>, ….`
+    pub fn advice(&self) -> String {
+        let keys: Vec<String> = self.added.iter().map(|(k, v)| format!("{k} = {v}")).collect();
+        format!("{}: added {}.", self.file, keys.join(", "))
+    }
+}
+
+fn shown(v: &Value) -> String {
+    match v {
+        Value::String(s) => s.clone(),
+        other => other.to_string(),
+    }
+}
+
+/// The keys of a file-editing step that `before` lacks, with the step's values.
+fn lacking(step: &SetupStep, before: Option<&str>) -> Vec<(String, String)> {
+    match step {
+        SetupStep::Toml(sec) => {
+            let v = sec.value();
+            let doc = before.unwrap_or_default().parse::<DocumentMut>().ok();
+            let mut table = doc.as_ref().map(DocumentMut::as_table);
+            for seg in s(v, "table").map(|t| t.split('.').collect::<Vec<_>>()).unwrap_or_default() {
+                table = table.and_then(|t| t.get(seg)).and_then(Item::as_table);
+            }
+            field(v, "keys")
+                .and_then(Value::as_object)
+                .map(|keys| {
+                    keys.iter()
+                        .filter(|(k, _)| !table.is_some_and(|t| t.contains_key(k)))
+                        .map(|(k, x)| (k.clone(), shown(x)))
+                        .collect()
+                })
+                .unwrap_or_default()
+        }
+        SetupStep::Ini(sec) => {
+            let v = sec.value();
+            let section = s(v, "section").unwrap_or_default();
+            let ini = forge_core::ini::Ini::parse(before.unwrap_or_default(), forge_core::ini::KeyCase::Lower).ok();
+            field(v, "keys")
+                .and_then(Value::as_object)
+                .map(|keys| {
+                    keys.iter()
+                        .filter(|(k, _)| ini.as_ref().and_then(|i| i.get(section, &k.to_lowercase())).is_none())
+                        .map(|(k, x)| (k.clone(), shown(x)))
+                        .collect()
+                })
+                .unwrap_or_default()
+        }
+        SetupStep::Json(sec) => {
+            let v = sec.value();
+            let pointer = s(v, "pointer").unwrap_or_default();
+            let has = JsonDoc::parse(before).ok().and_then(|d| d.get(pointer_path(pointer).segments())).is_some();
+            if has {
+                return Vec::new();
+            }
+            let key = pointer.trim_start_matches('/').replace('/', ".");
+            vec![(key, shown(field(v, "value").unwrap_or(&Value::Null)))]
+        }
+        SetupStep::Yaml(sec) => {
+            let v = sec.value();
+            let Some(key) = s(v, "key") else { return Vec::new() };
+            let text = before.unwrap_or_default();
+            let doc =
+                if text.trim().is_empty() { Value::Null } else { forge_core::yaml::parse_strict(text).map(|d| d.value).unwrap_or(Value::Null) };
+            let lacks = match s(v, "list") {
+                None => doc.get(key).is_none(),
+                Some(list) => doc.get(list).and_then(Value::as_array).is_some_and(|items| items.iter().any(|i| i.get(key).is_none())),
+            };
+            if lacks { vec![(key.to_owned(), shown(field(v, "value").unwrap_or(&Value::Null)))] } else { Vec::new() }
+        }
+        _ => Vec::new(),
+    }
+}
+
+/// Performs one setup action's file edit now (04.54: a file the change created gets the edit of the action a
+/// `keys` enforcement names before it is asserted): one [`Ownership::SetupWritten`] change written by the one
+/// writer and, like an accepted setup's, never recorded (05.78). `Ok(None)`: the file already has what the action
+/// adds, or the action edits no single file. `unit` is the unit's directory.
+pub fn write_action(setup: &Setup, action: &ActionId, unit: &str, bases: &Bases) -> Result<Option<ActionWritten>, String> {
+    let Some(found) = setup.actions.iter().find(|a| a.id.as_ref() == Some(action)) else {
+        return Err(format!("{}: no action {action}", setup.id));
+    };
+    let Some(file) = action_file(setup, action, unit) else { return Ok(None) };
+    let path = ArtifactPath::base(&file).map_err(|e| e.to_string())?;
+    let actual = Actual::new(bases.clone());
+    let before = actual.text(&path).map_err(|e| e.to_string())?;
+    let added = lacking(&found.step, before.as_deref());
+    if added.is_empty() {
+        return Ok(None);
+    }
+    let mut overlay = Overlay { actual: &actual, files: BTreeMap::new() };
+    let mut doing = Doing {
+        overlay: &mut overlay,
+        unit,
+        specs: &ToolSpecs::default(),
+        runner: &NoRunner,
+        unit_files: &|_| Vec::new(),
+        changed: Vec::new(),
+        commands: Vec::new(),
+    };
+    doing.step(setup, &found.step)?;
+    let Some(Some(after)) = overlay.files.remove(&file) else { return Ok(None) };
+    let change = Change {
+        path,
+        ownership: Ownership::SetupWritten,
+        audience: Audience::Shared,
+        consent: Consent::None,
+        edits: vec![Edit::WriteFile],
+        after: After::Text { text: after, mode: FileMode::Plain },
+        before,
+        stuck: false,
+        record: Vec::new(),
+    };
+    if let (_, Some(e)) = perform_all(std::iter::once(&change), bases) {
+        return Err(error_text(&e));
+    }
+    Ok(Some(ActionWritten { file, added }))
+}
+
+/// The runner of a single file edit, which runs nothing.
+struct NoRunner;
+
+impl SetupRunner for NoRunner {
+    fn missing_packages(&self, _: &str, _: &[DevPackage]) -> Vec<DevPackage> {
+        Vec::new()
+    }
+    fn tool_package(&self, _: &str, _: &ToolId) -> Option<DevPackage> {
+        None
+    }
+    fn add_packages(&self, _: &str, _: &[DevPackage]) -> Result<(), String> {
+        Err("no packages are added here".into())
+    }
+    fn operation(&self, _: &str, _: &ToolId, _: &OpName) -> Result<(), String> {
+        Err("no operation runs here".into())
+    }
+    fn touches(&self, _: &str) -> Vec<String> {
+        Vec::new()
+    }
+    fn extension(&self, _: &CodeRef<kind::SetupAction>, _: &str, _: &Value) -> SetupResponse {
+        SetupResponse::Failed("no extension runs here".into())
+    }
 }

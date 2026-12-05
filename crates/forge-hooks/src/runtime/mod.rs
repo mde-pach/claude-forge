@@ -120,7 +120,12 @@ impl<'a> Live<'a> {
 
     fn run(&self, asked: Asked<'_>, turn: TurnView<'_>) -> Result<RunSummary, HookError> {
         let store = &self.planning.scope.store;
-        checks::run(
+        let written = match asked {
+            Asked::AfterEdit(files) => self.setup_edits(Some(files), turn.base)?,
+            Asked::TurnEnd => self.setup_edits(None, turn.base)?,
+            Asked::Outside(_) => Vec::new(),
+        };
+        let mut summary = checks::run(
             self.planning,
             &RunAsk {
                 asked,
@@ -128,7 +133,93 @@ impl<'a> Live<'a> {
                 bases: &store.bases_dir(),
                 mirror: &store.mirror_dir(),
             },
-        )
+        )?;
+        for w in written.iter().rev() {
+            let advice = w.advice();
+            summary
+                .by_file
+                .entry(w.file.clone())
+                .or_default()
+                .insert(0, advice.clone());
+            summary.text = if summary.text.is_empty() {
+                advice
+            } else {
+                format!("{advice}\n{}", summary.text)
+            };
+        }
+        Ok(summary)
+    }
+
+    /// The setup edits of 04.54, made before a run asserts: each file of a setup action a `keys` enforcement in
+    /// effect names (`setup`) that the change created (absent at the turn's base, present now; with `only`, one of
+    /// those files) gets that action's edit, written by forge-apply's one writer.
+    fn setup_edits(
+        &self,
+        only: Option<&[String]>,
+        base: Option<&TurnBase>,
+    ) -> Result<Vec<forge_apply::setup::ActionWritten>, HookError> {
+        let project = self.project()?;
+        let plan = self.planning.plan()?;
+        let facts = self.planning.facts()?;
+        let catalog = self.planning.catalog()?;
+        let mut wanted: Vec<(&forge_packs::model::items::Setup, &forge_packs::ids::ActionId, String)> =
+            Vec::new();
+        for rule in plan.rules() {
+            for here in &rule.units {
+                let dir = facts.units().get(here.unit).dir().to_owned();
+                for e in &here.enforcements {
+                    let forge_packs::model::items::Enforcement::Keys(keys) = e.enforcement else {
+                        continue;
+                    };
+                    if matches!(e.effect, forge_model::Effect::NotInEffect(_)) {
+                        continue;
+                    }
+                    let Some((setup, action)) = &keys.setup else {
+                        continue;
+                    };
+                    let Some(setup) = catalog.setup(setup) else {
+                        continue;
+                    };
+                    if !wanted
+                        .iter()
+                        .any(|(s, a, d)| s.id == setup.id && *a == action && *d == dir)
+                    {
+                        wanted.push((setup, action, dir.clone()));
+                    }
+                }
+            }
+        }
+        if wanted.is_empty() {
+            return Ok(Vec::new());
+        }
+        let world = self.planning.world;
+        let claude = world
+            .env
+            .claude_config_dir()
+            .unwrap_or_else(|| project.root.join(".claude"));
+        let bases = forge_apply::Bases::project(
+            project.root.clone(),
+            claude,
+            world.home.machine_record(&project.repo),
+        );
+        let mut out = Vec::new();
+        for (setup, action, dir) in wanted {
+            let Some(file) = forge_apply::setup::action_file(setup, action, &dir) else {
+                continue;
+            };
+            if only.is_some_and(|files| !files.contains(&file))
+                || !project.root.join(&file).is_file()
+                || self.base_text(&file, base)?.is_some()
+            {
+                continue;
+            }
+            match forge_apply::setup::write_action(setup, action, &dir, &bases) {
+                Ok(Some(w)) => out.push(w),
+                Ok(None) => {}
+                Err(e) => return Err(HookError::Plan(format!("{file}: {e}"))),
+            }
+        }
+        Ok(out)
     }
 
     /// A repository file's text at the turn's base (HEAD without a turn); `None` when the base did not have it.

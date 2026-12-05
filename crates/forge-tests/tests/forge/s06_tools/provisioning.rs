@@ -315,6 +315,12 @@ fn s06_96_c_session_start_never_downloads() {
 #[test]
 fn s06_96_d_the_stop_hook_may_download() {
     let p = actionlint_project();
+    // applied without downloading, so the Stop hook is the first to install the pin
+    p.cold(["apply", "--yes"])
+        .env("FORGE_NO_DOWNLOAD", "1")
+        .run()
+        .success();
+    assert!(!p.cache_root().join("tools/actionlint").exists());
     p.commit("init");
     p.private_cache();
     let s = p.session().env_remove("FORGE_TOOL_CACHE");
