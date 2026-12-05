@@ -153,3 +153,14 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
     that one helper.
 83. Type-service code (`ty`, `typescript`) is pack code on the SDK; forge-services provides the language-server client
     through an SDK port.
+
+## From forge-model (R2)
+
+84. forge-model's choices stand: a nested package's own files are those outside its nested units; a project-owned
+    replacement applies wherever the item it replaces applies; dep atoms match package names as globs (`@scope/*`);
+    a library atom may appear inside a library's `when`.
+85. Role globs are relative to the unit; `in: project` (as for the `files` atom) makes them relative to the repo root.
+86. A `Finding` has one primary location and `related: [Location]` (07.31's multi-path findings). forge-core changes.
+87. Refusing a setup decided `personal` is a decision check in forge-model (where decisions are applied).
+88. Whether a tool is configured, type-service `needs`, and stand-in choice are forge-tools' answers; forge-model
+    asks through a port.
