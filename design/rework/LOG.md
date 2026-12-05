@@ -58,3 +58,4 @@ Newest last. Each entry: what was done, by whom (me / agent), what's next. Decis
   behaviours (05.19–33, 35, 44, 45, 48, 50–56, 62, 64) written against the real selector (R23: real key in the test
   env, no fake); pty helper for 05.70; harness accessors (status sections/notes, config root). Ambiguities to settle:
   03.54, 04.104 vs 06, 04.94 case format, 04.119, 04.54/59/63 placeholder texts, 05.3 hash input.
+- R117/118/122/123 committed (formatters via forge-tools; dialect remove_include; key paths as segments; ToolTable save/load gone). Note to self: commit with explicit paths only (`git commit -a` for the log swept agents' in-progress files into log commits).
