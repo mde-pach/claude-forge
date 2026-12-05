@@ -1,0 +1,235 @@
+//! `claude-forge` (also installed as `forge`): layer 6 of Forge, the composition root. It builds the World and the
+//! registries once, runs the version launcher, parses the command line, hands the command to its use case
+//! (forge-app), the session (forge-hooks), the servers (forge-services) or the internal entries, and maps what
+//! comes back to the output and exit code of spec 11. No decision is made here.
+
+mod cli;
+mod code;
+mod internal;
+mod serve;
+mod terminal;
+
+use std::ffi::OsString;
+use std::io::{IsTerminal, Read, Write};
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+
+use clap::{CommandFactory, FromArgMatches};
+use forge_app::apply::ApplyFlags;
+use forge_app::check::{CheckFlags, Scope};
+use forge_app::port::NoServers;
+use forge_app::project::Target;
+use forge_app::remove::RemoveFlags;
+use forge_app::status::Render;
+use forge_app::{AppError, Context, Exit};
+use forge_apply::desired::SettingsTarget;
+use forge_check::AstGrammars;
+use forge_core::world::World;
+use forge_core::output::Note;
+use forge_hooks::{Engine, HookInput, Level as HookLevel};
+use forge_launcher::Outcome;
+use forge_sdk::Built;
+
+use crate::cli::{Cli, Command, Level, PackCommand, SelfCommand};
+use crate::code::{FactsUnitsOf, RegistryCode};
+use crate::terminal::{Console, HookNotes, Std, person_lines};
+
+/// The program's name when `argv[0]` says nothing.
+const PROGRAM: &str = "claude-forge";
+
+fn main() -> ExitCode {
+    let args: Vec<OsString> = std::env::args_os().collect();
+    let code = run(&args);
+    ExitCode::from(code)
+}
+
+/// The name the program was invoked as (11.15).
+fn program(args: &[OsString]) -> String {
+    args.first()
+        .and_then(|a| Path::new(a).file_name())
+        .and_then(|n| n.to_str())
+        .map_or_else(|| PROGRAM.to_owned(), str::to_owned)
+}
+
+/// Whether the arguments are a hook call: a hook without a home exits 0 silently (12.43).
+fn is_hook(args: &[OsString]) -> bool {
+    args.iter().skip(1).find(|a| !a.as_encoded_bytes().starts_with(b"-")).is_some_and(|a| a == "hook")
+}
+
+fn say(text: &str) {
+    let _ = std::io::stderr().lock().write_all(person_lines(text).as_bytes());
+}
+
+fn run(args: &[OsString]) -> u8 {
+    let Ok(world) = World::from_process() else {
+        if is_hook(args) {
+            return 0;
+        }
+        say(&AppError::NoHome.to_string());
+        return Exit::CouldNotRun.code();
+    };
+    let name = program(args);
+    let parsed = Cli::command()
+        .name(name.clone())
+        .bin_name(name)
+        .try_get_matches_from(args)
+        .and_then(|m| Cli::from_arg_matches(&m));
+
+    let registry = code::registry();
+    let grammars = AstGrammars;
+    let exe = world.env.current_exe().map_or_else(|| PathBuf::from(PROGRAM), Path::to_path_buf);
+    let ctx = Context {
+        world: &world,
+        registry: &registry,
+        grammars: &grammars,
+        out: &Std,
+        prompt: &Console,
+        servers: &NoServers,
+        notes: &HookNotes { home: &world.home },
+        exe: &exe,
+    };
+
+    // 11.30: the agent's own command is refused before anything else.
+    if let Ok(cli) = &parsed
+        && cli.command.refused_to_the_agent()
+        && let Err(e) = forge_app::check::refuse_agent(&ctx)
+    {
+        return render(&ctx, Err(e));
+    }
+
+    // 11.35: the version launcher runs first; `--user` commands and user-level hooks run the installed Forge (12.51).
+    let at_user_level = parsed.as_ref().is_ok_and(|c| c.command.at_user_level());
+    let launched = if at_user_level { Outcome::Run } else { forge_launcher::launch(&world, args) };
+    let hook = parsed.as_ref().is_ok_and(|c| matches!(c.command, Command::Hook(_)));
+    let launcher_note = match launched {
+        Outcome::Run => None,
+        Outcome::RunNoted(note) => Some(note.to_note()),
+        Outcome::Refused(refusal) => {
+            say(&refusal.to_string());
+            return Exit::No.code();
+        }
+    };
+    if let Some(note) = &launcher_note
+        && !hook
+    {
+        ctx.out.note(note);
+    }
+
+    let cli = match parsed {
+        Ok(cli) => cli,
+        Err(e) => return usage(&e),
+    };
+    command(&ctx, &grammars, cli.command, launcher_note.as_ref())
+}
+
+/// Help and `--version` on stdout, exit 0; a usage error as one `forge: ` line, exit 2 (11.14).
+fn usage(e: &clap::Error) -> u8 {
+    use clap::error::ErrorKind;
+    match e.kind() {
+        ErrorKind::DisplayHelp | ErrorKind::DisplayVersion | ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand => {
+            let _ = e.print();
+            if e.kind() == ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand { 2 } else { 0 }
+        }
+        _ => {
+            let text = e.to_string();
+            let first = text.lines().next().unwrap_or_default();
+            say(first.strip_prefix("error: ").unwrap_or(first));
+            Exit::CouldNotRun.code()
+        }
+    }
+}
+
+/// A use case's end as its exit code; its error as `forge: <error>` (11.14), a closed stdout quietly (11.16).
+fn render(ctx: &Context<'_>, result: Result<Exit, AppError>) -> u8 {
+    match result {
+        Ok(exit) => exit.code(),
+        Err(AppError::StdoutClosed) => Exit::StdoutClosed.code(),
+        Err(e) => {
+            ctx.out.tell(&e.to_string());
+            e.exit().code()
+        }
+    }
+}
+
+fn target(level: &Level) -> Target {
+    match (level.user, level.settings_local) {
+        (true, _) => Target::User,
+        (false, true) => Target::Project(SettingsTarget::Local),
+        (false, false) => Target::Project(SettingsTarget::Shared),
+    }
+}
+
+fn render_as(json: bool) -> Render {
+    if json { Render::Json } else { Render::Text }
+}
+
+/// Runs a command: the session, an internal entry, a server, or a use case.
+fn command(ctx: &Context<'_>, grammars: &AstGrammars, command: Command, launcher: Option<&Note>) -> u8 {
+    let result = match command {
+        Command::Hook(h) => return hook_call(ctx, grammars, &h, launcher),
+        Command::Internal(i) => return internal::run(ctx, &i),
+        Command::Serve(s) => return serve::run(ctx, &s.words),
+        Command::Apply(a) => forge_app::apply::apply(
+            ctx,
+            ApplyFlags {
+                target: target(&a.level),
+                dry_run: a.dry_run,
+                yes: a.yes,
+                force: a.force,
+                pre_commit: a.pre_commit,
+                capability_selector: a.capability_selector,
+                upgrade: a.upgrade,
+            },
+        ),
+        Command::Remove(a) => forge_app::remove::remove(
+            ctx,
+            RemoveFlags { target: target(&a.level), dry_run: a.dry_run, yes: a.yes, force: false },
+        ),
+        Command::Status(a) => forge_app::status::status(ctx, target(&a.level), render_as(a.json)),
+        Command::Diff(a) => forge_app::status::diff(ctx, target(&a.level), render_as(a.json)),
+        Command::Explain(a) => {
+            let level = Level { user: a.user, settings_local: false };
+            forge_app::status::explain(ctx, target(&level), &a.id, render_as(a.json))
+        }
+        Command::Check(a) => {
+            let scope = match (a.changed, a.since) {
+                (true, _) => Scope::Changed,
+                (false, Some(reference)) => Scope::Since(reference),
+                (false, None) => Scope::All,
+            };
+            forge_app::check::check(ctx, &CheckFlags { scope, rules: a.rules, json: a.json })
+        }
+        Command::Use(u) => forge_app::capability::use_named(ctx, &u.name),
+        Command::Pack(PackCommand::Validate { dir, json }) => forge_app::pack::validate(ctx, dir.as_deref(), json),
+        Command::Pack(PackCommand::Test { ids, json }) => forge_app::pack::test(ctx, &ids, json),
+        Command::Pack(PackCommand::Dump) => forge_app::pack::dump(ctx),
+        Command::SelfCmd(SelfCommand::Update { version }) => forge_app::self_update::self_update(ctx, version.as_deref()),
+        Command::Types(t) => forge_app::types::types(ctx, &t.unit, &t.op, stdin_request().as_deref()),
+    };
+    render(ctx, result)
+}
+
+/// The JSON a hidden command was given on stdin; nothing when stdin is a terminal.
+fn stdin_request() -> Option<Vec<u8>> {
+    let stdin = std::io::stdin();
+    if stdin.is_terminal() {
+        return None;
+    }
+    let mut bytes = Vec::new();
+    stdin.lock().read_to_end(&mut bytes).ok().map(|_| bytes)
+}
+
+/// `forge hook [--user] <event>`: Claude Code's input on stdin, the response on stdout (11.33).
+fn hook_call(ctx: &Context<'_>, grammars: &AstGrammars, h: &cli::HookArgs, launcher: Option<&Note>) -> u8 {
+    let (world, registry) = (ctx.world, ctx.registry);
+    let inventory = Built { registry, grammars };
+    let ecosystems = RegistryCode { registry };
+    let units = FactsUnitsOf { env: world.env.clone() };
+    let engine = Engine { inventory: &inventory, ecosystems: &ecosystems, registry, units: &units, forge: ctx.exe };
+    let level = if h.user { HookLevel::User } else { HookLevel::Project };
+    let input = stdin_request().unwrap_or_default();
+    let emitted = forge_hooks::run(world, engine, HookInput { level, event: &h.event, stdin: &input, launcher });
+    let _ = std::io::stdout().lock().write_all(&emitted.stdout);
+    let _ = std::io::stderr().lock().write_all(&emitted.stderr);
+    u8::try_from(emitted.code).unwrap_or(0)
+}

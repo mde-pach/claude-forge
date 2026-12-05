@@ -665,6 +665,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "forge-cli"
+version = "0.7.0-dev"
+dependencies = [
+ "anyhow",
+ "clap",
+ "forge-app",
+ "forge-apply",
+ "forge-check",
+ "forge-core",
+ "forge-ecosystems",
+ "forge-extensions",
+ "forge-hooks",
+ "forge-launcher",
+ "forge-model",
+ "forge-packs",
+ "forge-sdk",
+ "forge-services",
+ "forge-tools",
+ "rustix",
+ "serde_json",
+]
+
+[[package]]
 name = "forge-core"
 version = "0.7.0-dev"
 dependencies = [

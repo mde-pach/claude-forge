@@ -77,6 +77,7 @@ pub enum Timings {
 struct Snapshot {
     vars: BTreeMap<OsString, OsString>,
     cwd: Option<PathBuf>,
+    exe: Option<PathBuf>,
 }
 
 /// The environment and working directory of this process, as they were at start. Cheap to clone.
@@ -89,12 +90,19 @@ impl Env {
     pub fn from_process() -> Env {
         let vars = std::env::vars_os().collect();
         let cwd = std::env::current_dir().ok();
-        Env(Arc::new(Snapshot { vars, cwd }))
+        let exe = std::env::current_exe().ok();
+        Env(Arc::new(Snapshot { vars, cwd, exe }))
     }
 
     /// An environment from explicit values (for a child Forge process built by Forge itself, or a fixture).
     pub fn from_vars(vars: impl IntoIterator<Item = (OsString, OsString)>, cwd: Option<PathBuf>) -> Env {
-        Env(Arc::new(Snapshot { vars: vars.into_iter().collect(), cwd }))
+        Env(Arc::new(Snapshot { vars: vars.into_iter().collect(), cwd, exe: None }))
+    }
+
+    /// This process's executable at start (resolution 62); `None` when it was unreadable, or for an environment
+    /// built from explicit values.
+    pub fn current_exe(&self) -> Option<&Path> {
+        self.0.exe.as_deref()
     }
 
     /// A variable's raw value, set or not (empty included).
