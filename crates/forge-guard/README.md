@@ -1,0 +1,47 @@
+# forge-guard
+
+Layer 2 of Forge: the command model and the policy deciders. It reads a Bash command line into the simple commands
+it runs, judges tool calls against the active policies (permissions, command guards, behaviours), combines the
+answers with the one precedence, and works out the sandbox settings. Normative behaviour: spec chapter 04
+("Policies"), the command model format of chapter 06, and 09.41–09.48 for how PreToolUse uses the answers.
+
+Pure: no file system, process, environment or clock. What a decider needs from the project and the machine comes
+through the caller's `Surroundings`; the moment comes as a `Moment`; behaviour states come in and go out as values.
+
+## Modules
+
+| Module | Holds |
+|---|---|
+| `model` | `CommandModels`: every `commands/<cmd>.yaml`, read once from its validated JSON (from the `Catalog`, or from a build-time index without loading packs, 06.10). Names, aliases, versioned names (`python3.12`). |
+| `line` | `Line::parse`: tree-sitter-bash, then a walk that follows lists, pipelines, subshells, substitutions, compound bodies, `eval`, `-exec … ;`, wrappers (`sudo`, `env -S`, `xargs`, … from the models), runners (`npx`, `uv run`, `python -m`), shells' scripts and input, `cd`; a plain tokenizer when the tree has a syntax error. `Call` reads one command position through its model. |
+| `matcher` (private) | `CommandMatcher`: the structural matcher of guards and call matchers (04.110). |
+| `decider` (private) | The engine deciders `ephemeral-exec`, `package-add`, `package-manager`, `pre-turn-changes`; `installs()` for rules reading install commands (04.40). |
+| `permission` | `PermissionRule`: `Tool(specifier)` read as Claude Code reads it (04.96). A path pattern that does not compile is an error, never a pattern that silently matches nothing. |
+| `behaviour` (private) | Counting per behaviour policy: classify a call without reading state, then step a `BehaviourState`. |
+| `guard` | `Guard`: models + active policies compiled; `decide` → `CallDecision { answer, verdicts, effects }`. |
+| `answer` | `Verdict`, `Reason` (renders ` Here: <detail>.`), `Origin`, `Answer`, and `precedence`. |
+| `sandbox` | `sandbox(policies, os, values)`: the settings under `sandbox.` for this OS, `{name}` values found through the caller's `SandboxValues`. |
+
+## Public API
+
+- `CommandModels::from_catalog(&Catalog)` / `from_json(iter of (&CommandId, &Value))`.
+- `Guard::new(models, active_policies, Permissions::{Hooked, All})` — `Hooked` for PreToolUse (only `via: hook`
+  permissions), `All` for `forge explain` and policy tests.
+- `guard.parse(text, cwd, home) -> Line`; then `guard.decide(&ToolCall { tool, act }, &Context, &dyn BehaviourCounts,
+  Moment) -> CallDecision`. `act` is `Act::Command(&Line)`, `Act::Files(FileTool, paths)` (a file tool, or a tool
+  server's read/edit as `Read`/`Edit`, 04.97) or `Act::Other`. `BehaviourCounts::state` is called only for a
+  behaviour policy the call touches; `effects` are the states to record for the calling agent.
+- `precedence(verdicts) -> Answer`: callers combining other answers (a server tool's refusal, the test-edit ask)
+  add their `Verdict`s and call it again; the result does not depend on order.
+- `sandbox(policies, os, &dyn SandboxValues) -> SandboxSettings`.
+- `installs(&Line, &CommandModels, &Context) -> Vec<Install>`.
+
+## Invariants
+
+- No command, tool or pack name in this crate. The only names it knows are the shell's builtins (`cd`, `pushd`,
+  `popd`, `eval`, `echo`, `export`/`declare`/…) and the `-exec`/`-execdir`/`-ok`/`-okdir … ;|+` form; every other
+  command is known through its model.
+- Parsing never fails; nested scripts are followed 8 levels deep.
+- One policy gives at most one verdict (its deny entries before its ask entries); `precedence` alone combines them.
+- Reasons never carry a rule id: the `Origin` is for the person and the logs.
+- No unit tests or doctests: behaviour is tested through the binary (`forge-tests`).

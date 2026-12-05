@@ -164,3 +164,17 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
 87. Refusing a setup decided `personal` is a decision check in forge-model (where decisions are applied).
 88. Whether a tool is configured, type-service `needs`, and stand-in choice are forge-tools' answers; forge-model
     asks through a port.
+
+## From forge-guard (R2)
+
+89. Command models express nested commands and interpreters (no `find`/`sh` literals in the engine):
+    `nested: {after: <arg>, until: [<arg>…]}` (e.g. find's `-exec … ;`) and `interprets: stdin | argument` (shells,
+    interpreters reading a script). A literal piped into a model that `interprets: stdin` is parsed as a script.
+90. Deciders are the closed built-in set; no pack deciders. The guard's one port is `Surroundings`.
+91. 04.95 is fixed: Grep/Glob permissions live in permission policies; a behaviour policy holds a behaviour alone.
+92. `Bash(<prefix>:*)` settings permissions match the command's leading words as parsed by the command model.
+93. Two sandbox entries setting one key: the deeper pack wins; equal depth is a load error.
+94. A behaviour with neither `count` nor `decides` is a load error.
+95. `stdin.plus` is dropped.
+96. `typescript/node/no-ts-node-command` and `typescript/jest/no-test-path-pattern-command` tests are fixed in
+    migrate.py (commands, not package.json contents).
