@@ -1,0 +1,21 @@
+id: typescript/drizzle/applied-migrations
+description: Migrations already on the default branch (SQL and snapshots in the drizzle.config out folder) are not modified or deleted; a change goes in a new migration. A migration this branch added and that is not merged yet may still be edited.
+scope: {language: any}
+enforce:
+  - target: immutable
+    files: ["@drizzle-migrations"]
+    matching: ["**/*.sql", "**/meta/*_snapshot.json", "**/snapshot.json"]
+    stage: migration
+    base: branch
+    says: "an existing migration was {what}; generate a new migration instead (drizzle-kit generate)"
+examples:
+  match:
+    - head: {drizzle.config.ts: "import { defineConfig } from \"drizzle-kit\";\n\nexport default defineConfig({\n  dialect: \"postgresql\",\n  schema: \"./src/db/schema.ts\",\n  out: \"./drizzle\",\n  dbCredentials: { url: process.env.DATABASE_URL! },\n});\n", src/db/schema.ts: "import { pgTable, serial, text } from \"drizzle-orm/pg-core\";\n\nexport const users = pgTable(\"users\", {\n  id: serial(\"id\").primaryKey(),\n  email: text(\"email\").notNull(),\n});\n", drizzle/meta/_journal.json: "{\"version\": \"7\", \"dialect\": \"postgresql\", \"entries\": [{\"idx\": 0, \"tag\": \"0000_init\"}]}\n", drizzle/0000_init.sql: "CREATE TABLE \"users\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"email\" text NOT NULL\n);\n"}
+      files: {drizzle/0000_init.sql: "CREATE TABLE \"users\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"email\" text NOT NULL,\n\t\"phone\" text\n);\n"}
+    - head: {drizzle.config.ts: "import { defineConfig } from \"drizzle-kit\";\n\nexport default defineConfig({\n  dialect: \"postgresql\",\n  schema: \"./src/db/schema.ts\",\n  out: \"./src/db/migrations\",\n});\n", src/db/migrations/0000_init.sql: "CREATE TABLE \"users\" (\"id\" serial PRIMARY KEY NOT NULL);\n", src/db/migrations/meta/_journal.json: "{\"version\": \"7\", \"entries\": [{\"idx\": 0, \"tag\": \"0000_init\"}]}\n"}
+      files: {src/db/migrations/0000_init.sql: "CREATE TABLE \"users\" (\"id\" serial PRIMARY KEY NOT NULL, \"phone\" text);\n"}
+  no_match:
+    - head: {drizzle.config.ts: "import { defineConfig } from \"drizzle-kit\";\n\nexport default defineConfig({\n  dialect: \"postgresql\",\n  schema: \"./src/db/schema.ts\",\n  out: \"./drizzle\",\n  dbCredentials: { url: process.env.DATABASE_URL! },\n});\n", src/db/schema.ts: "import { pgTable, serial, text } from \"drizzle-orm/pg-core\";\n\nexport const users = pgTable(\"users\", {\n  id: serial(\"id\").primaryKey(),\n  email: text(\"email\").notNull(),\n});\n", drizzle/meta/_journal.json: "{\"version\": \"7\", \"dialect\": \"postgresql\", \"entries\": [{\"idx\": 0, \"tag\": \"0000_init\"}]}\n", drizzle/0000_init.sql: "CREATE TABLE \"users\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"email\" text NOT NULL\n);\n"}
+      files: {src/db/schema.ts: "import { pgTable, serial, text } from \"drizzle-orm/pg-core\";\n\nexport const users = pgTable(\"users\", {\n  id: serial(\"id\").primaryKey(),\n  email: text(\"email\").notNull(),\n  phone: text(\"phone\"),\n});\n", drizzle/0001_phone.sql: "ALTER TABLE \"users\" ADD COLUMN \"phone\" text;\n", drizzle/meta/_journal.json: "{\"version\": \"7\", \"dialect\": \"postgresql\", \"entries\": [{\"idx\": 0, \"tag\": \"0000_init\"}, {\"idx\": 1, \"tag\": \"0001_phone\"}]}\n", drizzle/meta/0001_snapshot.json: "{\"id\": \"b\", \"prevId\": \"a\"}\n"}
+    - head: {drizzle.config.ts: "import { defineConfig } from \"drizzle-kit\";\n\nexport default defineConfig({\n  dialect: \"postgresql\",\n  schema: \"./src/db/schema.ts\",\n  out: \"./src/db/migrations\",\n});\n", src/db/migrations/0000_init.sql: "CREATE TABLE \"users\" (\"id\" serial PRIMARY KEY NOT NULL);\n", src/db/migrations/meta/_journal.json: "{\"version\": \"7\", \"entries\": [{\"idx\": 0, \"tag\": \"0000_init\"}]}\n"}
+      files: {src/db/migrations/0001_phone.sql: "ALTER TABLE \"users\" ADD COLUMN \"phone\" text;\n", src/db/migrations/meta/_journal.json: "{\"version\": \"7\", \"entries\": [{\"idx\": 0, \"tag\": \"0000_init\"}, {\"idx\": 1, \"tag\": \"0001_phone\"}]}\n"}

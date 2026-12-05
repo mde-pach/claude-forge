@@ -1,0 +1,26 @@
+# Aimed at incomplete propagation, the most common failure of whole-repository migrations
+# (DepBench, arXiv 2608.30300; SWE Refactor Bench, arXiv 2608.23564). Wording original.
+id: code/codemod-sweep
+description: Do repeated edits across many files as a previewed structural rewrite, with hand edits only where the pattern cannot decide.
+relevant:
+  - The task is a rename, signature change, import move or API replacement that touches many files.
+  - The task is to replace every use of one function, option or pattern with another across the codebase.
+deliver: on-demand
+yields_to:
+  - go/mechanical-rewrite
+  - typescript/mcp/sdk-v2-codemod
+  - typescript/react/react-19-upgrade
+text: |
+  For one symbol, prefer the language server's rename. For a pattern:
+  1. Preview: `ast-grep run -p '<old pattern>' -r '<new pattern>' -l <lang>` without -U, and compare the match count with `rg -c '<old name>'`.
+  2. Apply with -U, then hand-edit only the sites the pattern could not decide (dynamic access, strings, documentation comments).
+  3. Search again for the old form. Done means no matches except the ones you kept on purpose, each named in your answer.
+examples:
+  selected:
+    - "Rename warn() to warning() everywhere in the logging package and its callers."
+    - "Replace every jest.fn() with vi.fn() across the test suite."
+    - "Change all calls of fetch_user(id) to fetch_user(id, include_deleted=False)."
+  not_selected:
+    - "Rename this local variable to something clearer."
+    - "Split the UserService class into two classes."
+    - "Find where fetch_user is called."

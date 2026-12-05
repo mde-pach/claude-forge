@@ -1,0 +1,48 @@
+id: python/stub-sync
+description: A public name a turn adds to a module (in __all__, or a top-level def or class) also goes into each .pyi stub that mirrors that module elsewhere in the repository; advisory, it blocks Stop once per turn.
+scope: {language: python, files: ["**/*.py"]}
+enforce:
+  - target: related
+    advise: true
+    files: ["**/*.py"]
+    names:
+      # the public names: __all__'s entries when it has one, else the top-level defs and classes
+      first:
+        - within: {from: '^__all__[ \t]*(:[^=]*)?\+?=', through: '[\])]'}
+          pattern: '["'']([A-Za-z_][A-Za-z0-9_]*)["'']'
+        - pattern: '^(?:(?:async[ \t]+)?def|class)[ \t]+([A-Za-z][A-Za-z0-9_]*)'
+      # those the module did not have, private ones included
+      new: true
+      known: ['^(?:(?:async[ \t]+)?def|class)[ \t]+([A-Za-z_][A-Za-z0-9_]*)']
+    # each .pyi in the repository with the module's path inside its top-level package
+    related: {files: ["**/*.pyi"], same: "{module}"}
+    package: [__init__.py, __init__.pyi]
+    says: "The stub {related} does not have {missing}, new in {file}; add it there too."
+examples:
+  match:
+    - head:
+        app/__init__.py: ""
+        app/client.py: "class QueryError(RuntimeError):\n    pass\n"
+        app-api/app_api/__init__.pyi: ""
+        app-api/app_api/client.pyi: "class QueryError(RuntimeError): ...\n"
+      files: {app/client.py: "class QueryError(RuntimeError):\n    pass\n\n\nclass UnexpectedResponseError(RuntimeError):\n    pass\n"}
+    - head:
+        app/__init__.py: "from .client import QueryError\n\n__all__ = [\"QueryError\"]\n"
+        app/client.py: "class QueryError(RuntimeError):\n    pass\n\n\nclass UnexpectedResponseError(RuntimeError):\n    pass\n"
+        app-api/app_api/__init__.pyi: "from .client import QueryError as QueryError\n\n__all__ = ['QueryError']\n"
+      files: {app/__init__.py: "from .client import QueryError, UnexpectedResponseError\n\n__all__ = [\n    \"QueryError\",\n    \"UnexpectedResponseError\",\n]\n"}
+  no_match:
+    - head:
+        app/__init__.py: ""
+        app/client.py: "class QueryError(RuntimeError):\n    pass\n"
+        app-api/app_api/__init__.pyi: ""
+        app-api/app_api/client.pyi: "class QueryError(RuntimeError): ...\n"
+      files:
+        app/client.py: "class QueryError(RuntimeError):\n    pass\n\n\nclass UnexpectedResponseError(RuntimeError):\n    pass\n"
+        app-api/app_api/client.pyi: "class QueryError(RuntimeError): ...\nclass UnexpectedResponseError(RuntimeError): ...\n"
+    - head:
+        app/__init__.py: ""
+        app/client.py: "class QueryError(RuntimeError):\n    pass\n"
+        app-api/app_api/__init__.pyi: ""
+        app-api/app_api/client.pyi: "class QueryError(RuntimeError): ...\n"
+      files: {app/client.py: "class QueryError(RuntimeError):\n    pass\n\n\ndef _retry(n):\n    return n + 1\n"}

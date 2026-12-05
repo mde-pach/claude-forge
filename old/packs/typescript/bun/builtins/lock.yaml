@@ -1,0 +1,15 @@
+# What forge_lock <tool> (and forge_lock alone) read of this package manager (§6.4, §10.5): its lock files
+# (in the order it reads them), the one it creates, the manifest the lock derives from, and the
+# command that writes it, said to the agent; for forge_lock alone (typescript/lockfile-updated), the rank its lock is
+# looked for in, the install that updates it and the rule that keeps it in sync itself; how it
+# runs a package's command (`exec`, which texts name as `{lock[js.pm].exec}`). A
+# project's .forge/builtins/lock.yaml replaces a key.
+bun:
+  files: [bun.lock, bun.lockb]
+  default: bun.lock
+  manifest: package.json
+  command: bun install --lockfile-only
+  rank: 4
+  install: bun install
+  exec: bunx
+  kept_by: typescript/bun/lock-sync

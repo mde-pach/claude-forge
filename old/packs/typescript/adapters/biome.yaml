@@ -1,0 +1,142 @@
+# Biome, the project's own (§16). What changed between its releases, for what Forge asks of it:
+#
+# - 1.1.0 is the oldest covered: it is the first release that reads `// biome-ignore`
+#   (CHANGELOG_v1.md, 1.1.0: "You can use `// biome-ignore` as suppression comment."). 1.0.0
+#   only knows `// rome-ignore`, so a `biome-ignore` comment is no suppression there and
+#   typescript/no-unused-suppressions cannot be expressed (verified: 1.0.0 reports nothing on
+#   an unused `biome-ignore`, 1.1.0 reports `suppressions/unused`). `ci`, `check --apply`,
+#   `--no-errors-on-unmatched` (1.0.0: "Add the new option `--no-errors-on-unmatched`") and
+#   `format --stdin-file-path` all exist from 1.0.0.
+# - 1.7.0 added the JSON reporter (CHANGELOG_v1.md, 1.7.0: "Added two new options to customise
+#   the emitted output of the CLI: `--reporter=json` and `--reporter=json-pretty`"): before it
+#   the audit's `lint-json` cannot run.
+# - 1.8.0 added `--write` (CHANGELOG_v1.md, 1.8.0: "Add new options `--write`, `--fix` (alias
+#   of `--write`) and `--unsafe` to the command `biome lint` and `biome check`"), deprecating
+#   `--apply`, which 2.0.0 removed (packages/@biomejs/biome/CHANGELOG.md, 2.0.0: "Removed
+#   `--apply` and `--apply-unsafe`"). Before 1.8.0 `fix` is `check --apply`.
+# - 1.9.0 made `--max-diagnostics` accept `none` (CHANGELOG_v1.md, v1.9.0: "The option
+#   `--max-diagnostics` now accept a `none` value, which lifts the limit of diagnostics
+#   shown"). Before, `none` is a usage error and the largest value every older release
+#   accepts is 200 (1.0.x-1.1.x cap it at 200: "maximum accepted 200"; 1.7/1.8 at 65535), so
+#   `lint` and `ci` list at most 200 diagnostics there (by default Biome stops at 20, which
+#   would cut the whole project's check short).
+# - Usage errors exit 1, like findings; the line tells them apart: 1.1.x prints the
+#   `flags/invalid` diagnostic ("Failed to parse CLI arguments."), later releases bpaf's
+#   `Error: ...` (unknown flag, bad value) on stderr. Findings and configuration errors never
+#   start a line with either.
+
+tool: "biome"
+verified: "2.6.3"
+usage: {exit: [1], pattern: "^(flags/invalid|Error: )"}
+ranges:
+  - from: "1.1.0"
+    to: "1.7.0"
+    source: "CHANGELOG_v1.md 1.1.0 (`// biome-ignore`); 1.7.0 (`--reporter=json`)"
+    ops:
+      "ci": "ci --colors=off --max-diagnostics=200"
+      "fix": "check --colors=off --apply --no-errors-on-unmatched"
+      "format-stdin": "format --stdin-file-path {args}"
+      "lint": "lint --colors=off --max-diagnostics=200"
+      "lint-json": null
+  - from: "1.7.0"
+    to: "1.8.0"
+    source: "CHANGELOG_v1.md 1.7.0: `--reporter=json` and `--reporter=json-pretty`"
+    ops:
+      "ci": "ci --colors=off --max-diagnostics=200"
+      "fix": "check --colors=off --apply --no-errors-on-unmatched"
+      "format-stdin": "format --stdin-file-path {args}"
+      "lint": "lint --colors=off --max-diagnostics=200"
+      "lint-json": "lint --reporter=json --max-diagnostics=50"
+  - from: "1.8.0"
+    to: "1.9.0"
+    source: "CHANGELOG_v1.md 1.8.0: new options `--write`, `--fix` and `--unsafe` (`--apply` deprecated, removed in 2.0.0)"
+    ops:
+      "ci": "ci --colors=off --max-diagnostics=200"
+      "fix": "check --colors=off --write --no-errors-on-unmatched"
+      "format-stdin": "format --stdin-file-path {args}"
+      "lint": "lint --colors=off --max-diagnostics=200"
+      "lint-json": "lint --reporter=json --max-diagnostics=50"
+  - from: "1.9.0"
+    source: "CHANGELOG_v1.md v1.9.0: `--max-diagnostics` accepts `none`"
+    ops:
+      "ci": "ci --colors=off --max-diagnostics=none"
+      "fix": "check --colors=off --write --no-errors-on-unmatched"
+      "format-stdin": "format --stdin-file-path {args}"
+      "lint": "lint --colors=off --max-diagnostics=none"
+      "lint-json": "lint --reporter=json --max-diagnostics=50"
+codes:
+  # A diagnostic category names the rule's group, so a rule promoted out of nursery is a new
+  # code: `since` is the first release with this category (`biome explain <rule>`, "Diagnostic
+  # category", checked on 1.9.4, 2.0.0, 2.1.0, 2.2.0, 2.3.9, 2.4.0, 2.5.0 and 2.6.3).
+  history:
+    "lint/suspicious/noImportCycles": {since: "2.4.0", codes: ["lint/suspicious/noImportCycles", "lint/nursery/noImportCycles"], names: ["noImportCycles"]}
+    "lint/nursery/noFloatingPromises": {since: "2.0.0", codes: ["lint/nursery/noFloatingPromises"], names: ["noFloatingPromises"]}
+    "lint/nursery/noMisusedPromises": {since: "2.1.0", codes: ["lint/nursery/noMisusedPromises"], names: ["noMisusedPromises"]}
+    "lint/nursery/useAwaitThenable": {since: "2.3.9", codes: ["lint/nursery/useAwaitThenable"], names: ["useAwaitThenable"]}
+    "lint/nursery/useExhaustiveSwitchCases": {since: "2.0.0", codes: ["lint/nursery/useExhaustiveSwitchCases"], names: ["useExhaustiveSwitchCases"]}
+    "lint/performance/noImgElement": {since: "2.0.0", codes: ["lint/performance/noImgElement", "lint/nursery/noImgElement"], names: ["noImgElement"]}
+    "lint/suspicious/noShadow": {since: "2.5.0", codes: ["lint/suspicious/noShadow", "lint/nursery/noShadow"], names: ["noShadow"]}
+
+# The audit of a `tool: biome` target (§11): the examples as files, Biome's JSON reporter.
+# Where the project configures Biome, and how the project rules' settings reach it (§11.1):
+# Forge's `.forge/tools/biome.settings.json`, in the project config's `extends` (not named
+# `biome.json`: Biome takes any `biome.json` below the root for a nested root config, and refuses it).
+config:
+  places:
+    - {file: biome.json}
+    - {file: biome.jsonc}
+forge_config:
+  format: json
+  include: {file: biome.settings.json, key: extends, list: true, dot: true}
+  create: biome.json
+  local_arg: "--config-path"
+  local_env: BIOME_CONFIG_PATH
+audit:
+  op: lint-json
+  example: files
+  # `diagnostics[]`: `category`, `severity`
+  report:
+    format: json
+    json: {items: "diagnostics[]", fields: {code: category, level: severity}}
+    severity: {error: [error], advice: ["*"]}
+  unsatisfied: "Biome rules not at error"
+  # a rule without examples: its level in the project's config and the files it extends (a
+  # group's own level covers its rules)
+  effective:
+    at: [{code: '^lint/(?P<group>[^/]+)/(?P<name>.+)$', pointers: ["/linter/rules/{group}/{name}", "/linter/rules/{group}"]}]
+    on: ["error"]
+  places:
+    files: [biome.json, biome.jsonc]
+    deps: {npm: "@biomejs/biome"}
+
+# A diagnostic a pack switches off (`tool_off`, §5.2): `forge init` writes it "off" in the init
+# templates of Biome's config, `linter.rules.<group>.<name>` of `lint/<group>/<name>`.
+switch_off:
+  expects: '^lint/[a-zA-Z]+/[a-zA-Z]+$'
+  files: [biome.json, biome.jsonc]
+  path: [linter, rules, "{2}", "{3}"]
+  value: "off"
+
+# How its output names files (§16.5): a diagnostic's line is `<path>:<line>:<column> <category>`
+# (`biome ci` heads a file's formatting diagnostic with `<path> format`), then `FIXABLE` when a
+# fix exists and a `━━━…` rule; its message is below it, indented, after `×` (an error) or `!` (a
+# warning), then the code frame and `i` hints. Each is read as `<path>:<line>:<column>
+# <category>: <message>` (checked on 1.9.4 and 2.2.4).
+diagnostics:
+  # lines about the whole run, not one finding: dropped from the findings
+  totals:
+    - '^(ci|check|lint|format)( ━+)?$'
+    - '^(ci|check|lint|format) ━+'
+    - '^Some errors were emitted while'
+    - '^(ci|check|lint|format): Some errors were emitted'
+    - '^Checked [0-9]+ files? in '
+    - '^Found [0-9]+ (errors?|warnings?|infos?)\.$'
+    - '^Skipped [0-9]+ suggested fixes'
+    - '^The number of diagnostics exceeds'
+  lines:
+    - pattern: '^(?P<path>[^\s:(]+) format( |:|$)'
+  messages:
+    - heading: '\s+(FIXABLE\s+)?━+\s*$'
+      text: '^\s+[×!] (?P<text>\S.*)$'
+      # an info block (`  i The configuration schema version does not match…`): not a finding
+      info: '^\s+i \S'

@@ -1,0 +1,22 @@
+# Python distributions whose import names are not their normalised name (§10.4): a declared
+# dependency the environment Forge type-checks with lacks provides these modules, so ty's
+# unresolved-import of one of them is the person's to fix (a note), never a finding. Read where
+# the environment has no metadata of the distribution (`top_level.txt`, `RECORD`).
+
+beautifulsoup4: [bs4]
+pyyaml: [yaml]
+pillow: [PIL]
+scikit-learn: [sklearn]
+scikit-image: [skimage]
+python-dateutil: [dateutil]
+opencv-python: [cv2]
+opencv-python-headless: [cv2]
+opencv-contrib-python: [cv2]
+python-dotenv: [dotenv]
+pyjwt: [jwt]
+psycopg2-binary: [psycopg2]
+protobuf: [google]
+attrs: [attr, attrs]
+python-multipart: [multipart, python_multipart]
+pymupdf: [fitz, pymupdf]
+pycryptodome: [Crypto]

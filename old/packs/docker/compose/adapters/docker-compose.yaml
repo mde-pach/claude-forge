@@ -1,0 +1,7 @@
+# Compose v1's command, for the guard (§9.7): Forge runs no operation of it; the options that take a value.
+
+tool: "docker-compose"
+commands:
+  docker-compose:
+    options:
+      value: [-H, --host, --context, --config, -l, --log-level, -f, --file, -p, --project-name, --profile, --env-file, --project-directory]

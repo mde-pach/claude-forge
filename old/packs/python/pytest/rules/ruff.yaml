@@ -1,0 +1,19 @@
+id: python/pytest/ruff
+description: "The ruff checks switched on in pytest code report as errors: fix what ruff says."
+scope: {"files": ["@python-tests", "!**/conftest.py"], "language": "python"}
+enforce:
+  # No assert inside an except block of a test: when nothing raises, the assert never runs and the test passes. Use pytest.raises(…, match=…).
+  - target: tool
+    tool: ruff
+    expects: "PT017"
+    snippet: "[tool.ruff.lint] extend-select = [\"PT017\"]"
+  # pytest.raises names the exception expected, never bare Exception (which passes on any crash).
+  - target: tool
+    tool: ruff
+    expects: "B017"
+    snippet: "[tool.ruff.lint] extend-select = [\"B017\"]"
+  # A pytest.raises block holds only the statement expected to raise: the setup goes before it, or an earlier statement raising the same exception passes the test.
+  - target: tool
+    tool: ruff
+    expects: "PT012"
+    snippet: "[tool.ruff.lint] extend-select = [\"PT012\"]"

@@ -1,0 +1,27 @@
+id: code/use-serena
+description: "Several searches and reads of code in a row: use Serena's code tools to find and read code by symbol (get_symbols_overview, find_symbol with include_body, find_referencing_symbols). You may make this call again if you still need it."
+scope: {language: any}
+# A run of searches and reads of code with no Serena call (§17.8), per agent: refused once, then
+# left alone for two minutes. Code is the files of the languages Serena serves here (the role
+# serena-code, empty where forge apply did not set Serena up: the rule then counts nothing).
+history:
+  count:
+    - kind: search
+      limit: 3
+      calls:
+        - tool: Grep
+        - command: {name: [grep, rg, ugrep, ag, egrep, fgrep]}
+        - command: {name: git, sub: [grep]}
+    - kind: read
+      limit: 3
+      calls:
+        - {tool: Read, files: ["@serena-code"]}
+        - {command: {name: [cat, head, tail, sed, less, more, nl, bat]}, files: ["@serena-code"]}
+  total: 4
+  reset:
+    - tool: "mcp__serena__*"
+  gap: 1000
+enforce:
+  - {target: guard, decision: deny, once: {quiet: 120}}
+  - {target: permission, decision: deny, rule: Read, via: hook, once: {quiet: 120}}
+  - {target: permission, decision: deny, rule: Grep, via: hook, once: {quiet: 120}}

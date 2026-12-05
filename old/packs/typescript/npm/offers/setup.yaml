@@ -1,0 +1,43 @@
+# npm's cooldown (typescript/npm/release-age, 7 days): .npmrc's min-release-age, and package.json
+# requiring npm 11.10 or later, which reads it, through devEngines where it pins no npm (onFail:
+# warn: an older npm says so and still works, without the cooldown). The lock
+# (typescript/npm/lock-sync): created where there is none, updated where the cooldown changed
+# package.json and the lock no longer matches it.
+id: typescript/npm/setup
+name: npm
+order: 20
+steps:
+  - when: {rules: [typescript/npm/release-age]}
+    lines:
+      file: .npmrc
+      groups:
+        - add: [min-release-age=7]
+          unless: '(?m)^\s*min-release-age(\[\])?\s*='
+    what: add npm's cooldown to {files}
+    why: npm then installs only versions published at least 7 days ago
+    added: min-release-age=7
+  - id: engine
+    when: {rules: [typescript/npm/release-age]}
+    json:
+      file: package.json
+      key: devEngines
+      value: '{"packageManager": {"name": "npm", "version": ">=11.10.0", "onFail": "warn"}}'
+      unless: [packageManager]
+    what: add npm's cooldown to {files}
+    why: npm then installs only versions published at least 7 days ago
+    added: "devEngines.packageManager npm >=11.10.0 (onFail: warn)"
+  - when:
+      rules: [typescript/npm/lock-sync]
+      exists: [package.json]
+      absent: [npm-shrinkwrap.json, package-lock.json]
+    tool: {name: npm, op: lock, shown: npm install --package-lock-only}
+    what: create package-lock.json with `npm install --package-lock-only`
+    done: package-lock.json created
+    failed: run it yourself once package.json resolves
+  - when:
+      rules: [typescript/npm/lock-sync]
+      exists_any: [npm-shrinkwrap.json, package-lock.json]
+      after: [engine]
+    tool: {name: npm, op: lock, check: lock-check, shown: npm install --package-lock-only}
+    done: "{file} updated"
+    failed: run it yourself once package.json resolves

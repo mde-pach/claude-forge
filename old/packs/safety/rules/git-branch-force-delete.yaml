@@ -1,0 +1,12 @@
+id: safety/git-branch-force-delete
+description: Force-deleting a branch needs confirmation; unmerged commits on it are lost.
+scope: {language: any}
+enforce:
+  - target: guard
+    decision: ask
+    command:
+      - {name: git, sub: [branch], flags_any: [-D]}
+      - {name: git, sub: [branch], flags_all: ['-d|--delete', '-f|--force']}
+examples:
+  match: ["git branch -D feat/x", "git branch --delete --force feat/x", "git branch -f -d old"]
+  no_match: ["git branch -d feat/x", "git branch --list", "git branch -f main HEAD~1"]

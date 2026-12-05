@@ -1,0 +1,52 @@
+id: python/ty
+description: "The ty checks switched on report as errors: fix what ty says."
+scope: {"language": "python"}
+enforce:
+  # Generic classes are parameterised in annotations (list[str], re.Match[str]), never bare.
+  - target: tool
+    tool: ty
+    expects: "missing-type-argument"
+    snippet: "[tool.ty.rules] missing-type-argument = \"error\""
+  # No use of APIs their library marks deprecated (PEP 702, typeshed). Use the replacement the warning names.
+  - target: tool
+    tool: ty
+    expects: "deprecated"
+    snippet: "[tool.ty.rules] deprecated = \"error\""
+  # Import the submodule you use (import xml.etree.ElementTree), not only its parent package.
+  - target: tool
+    tool: ty
+    expects: "possibly-missing-submodule"
+    snippet: "[tool.ty.rules] possibly-missing-submodule = \"error\""
+  # No ignore comment that silences nothing (ty: ignore or type: ignore); remove it once the code it covered is fixed.
+  - target: tool
+    tool: ty
+    expects: "unused-ignore-comment"
+    snippet: "[tool.ty.rules] unused-ignore-comment = \"error\""
+  - target: tool
+    tool: ty
+    expects: "unused-type-ignore-comment"
+    snippet: "[tool.ty.rules] unused-type-ignore-comment = \"error\""
+  # Ignore comments name the rule they silence (# ty: ignore[rule]); no blanket ignores.
+  - target: tool
+    tool: ty
+    expects: "blanket-ignore-comment"
+    snippet: "[tool.ty.rules] blanket-ignore-comment = \"error\""
+  # No cast() that is unnecessary or between unrelated types. Narrow with isinstance or validate instead.
+  - target: tool
+    tool: ty
+    expects: "redundant-cast"
+    snippet: "[tool.ty.rules] redundant-cast = \"error\""
+  - target: tool
+    tool: ty
+    expects: "disjoint-cast"
+    snippet: "[tool.ty.rules] disjoint-cast = \"error\""
+  # A method overriding a base-class method carries @override (typing.override from Python 3.12; typing_extensions.override before it).
+  - target: tool
+    tool: ty
+    expects: "missing-override-decorator"
+    snippet: "[tool.ty.rules] missing-override-decorator = \"error\""
+  # Decorators keep the decorated function's type; none returns Unknown or Any.
+  - target: tool
+    tool: ty
+    expects: "dynamic-function-decorator-return"
+    snippet: "[tool.ty.rules] dynamic-function-decorator-return = \"error\""

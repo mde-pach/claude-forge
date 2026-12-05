@@ -1,0 +1,13 @@
+id: python/config-files
+description: "A dedicated Python tool config (ruff, ty, mypy, pyright) decides what every check enforces: editing it needs the user's confirmation."
+scope: {language: any}
+enforce:
+  - {target: permission, decision: ask, via: hook, rule: "Edit(**/ruff.toml)"}
+  - {target: permission, decision: ask, via: hook, rule: "Edit(**/.ruff.toml)"}
+  - {target: permission, decision: ask, via: hook, rule: "Edit(**/ty.toml)"}
+  - {target: permission, decision: ask, via: hook, rule: "Edit(**/mypy.ini)"}
+  - {target: permission, decision: ask, via: hook, rule: "Edit(**/.mypy.ini)"}
+  - {target: permission, decision: ask, via: hook, rule: "Edit(**/pyrightconfig.json)"}
+examples:
+  match: ["Edit(ruff.toml)", "Edit(.ruff.toml)", "Edit(services/api/ty.toml)", "Edit(mypy.ini)", "Edit(.mypy.ini)", "Edit(pyrightconfig.json)"]
+  no_match: ["Edit(pyproject.toml)", "Edit(app/ruff_helpers.py)", "Edit(tsconfig.json)"]

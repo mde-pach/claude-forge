@@ -1,0 +1,12 @@
+id: safety/git-force-push
+description: Force-pushing overwrites remote history. Use --force-with-lease if you must.
+scope: {language: any}
+enforce:
+  - target: guard
+    decision: deny
+    command:
+      - {name: git, sub: [push], flags_any: [--force, -f]}
+      - {name: git, sub: [push], args_any: ['+*']}
+examples:
+  match: ["git push --force origin main", "git push -f", "git push origin +main", "git push -uf origin feat", "git push --force --force-with-lease"]
+  no_match: ["git push", "git push -u origin feat", "git push --force-with-lease", "git push --follow-tags"]

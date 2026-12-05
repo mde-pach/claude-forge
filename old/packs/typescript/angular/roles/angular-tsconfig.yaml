@@ -1,0 +1,9 @@
+name: angular-tsconfig
+description: the tsconfig each Angular application is built with
+default: ["**/tsconfig.app.json"]
+config:
+  - from: [{file: angular.json, json: projects}]
+    values:
+      files: {key: "*.architect|targets.build.options.tsConfig", list: true, path: repo, nonempty: true}
+    when: [files]
+    patterns: ["{files}"]

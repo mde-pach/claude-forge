@@ -1,0 +1,10 @@
+# Evidence that a project publishes its library (§5.3 `library_any`): CI that uploads, or
+# release tooling's files.
+publish:
+  - ecosystem: pypi
+    ci: [".github/workflows/*.yml", ".github/workflows/*.yaml", .gitlab-ci.yml]
+    matches: 'pypa/gh-action-pypi-publish|\b(uv|poetry|hatch|flit|pdm)\s+publish\b|\btwine\s+upload\b'
+  - ecosystem: npm
+    ci: [".github/workflows/*.yml", ".github/workflows/*.yaml", .gitlab-ci.yml]
+    matches: '\b(npm|pnpm|bun)\s+publish\b|\byarn\s+(npm\s+)?publish\b|changesets/action|semantic-release|JS-DevTools/npm-publish'
+    files: [.changeset/config.json]

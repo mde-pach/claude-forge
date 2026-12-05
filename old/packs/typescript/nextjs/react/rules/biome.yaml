@@ -1,0 +1,9 @@
+id: typescript/nextjs/react/biome
+description: "The Biome checks switched on in nextjs react code report as errors: fix what Biome says."
+scope: {"language": "tsx"}
+enforce:
+  # No async component in a 'use client' file; Client Components cannot be async. Fetch in a Server Component, or use a hook.
+  - target: tool
+    tool: biome
+    expects: "lint/correctness/noNextAsyncClientComponent"
+    snippet: "\"linter\": {\"rules\": {\"correctness\": {\"noNextAsyncClientComponent\": \"error\"}}}"

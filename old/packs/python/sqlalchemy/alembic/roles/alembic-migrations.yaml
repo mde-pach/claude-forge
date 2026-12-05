@@ -1,0 +1,40 @@
+name: alembic-migrations
+description: Alembic revision files
+default: ["alembic/versions/**", "migrations/versions/**"]
+config:
+  # version_locations, split as path_separator says
+  - from:
+      - {file: alembic.ini, ini: alembic}
+      - {file: pyproject.toml, toml: tool.alembic}
+    values:
+      versions:
+        key: version_locations
+        list: true
+        split:
+          by: path_separator|version_path_separator
+          default: space
+          map: {space: whitespace, os: whitespace, colon: ":", semicolon: ";", newline: "\n"}
+          other: ","
+          in: [alembic.ini]
+        # configparser's interpolation: %(here)s is the ini file's directory; another is not a path
+        matches: '^(?:%\(here\)s)?(?:[^%]|%+(?:[^%(]|$))*$'
+        here: "%(here)s"
+        path: repo
+        invalid: fail
+        note: "{source}: version_locations {raw} is not a path in the repository"
+    patterns: ["{versions}/**"]
+  # else script_location; a package resource (pkg:dir) is not a path
+  - from:
+      - {file: alembic.ini, ini: alembic}
+      - {file: pyproject.toml, toml: tool.alembic}
+    values:
+      versions: {key: version_locations}
+      script:
+        key: script_location
+        matches: '^(?s:%\(here\)s(?:[^%]|%+(?:[^%(]|$))*|(?:[^:%]|%+(?:[^%(:]|$))*)$'
+        here: "%(here)s"
+        path: repo
+        invalid: fail
+        note: "{source}: script_location {value} is not a path in the repository (set files: alembic-migrations in forge.yaml)"
+    unless: [versions]
+    patterns: ["{script}/versions/**"]

@@ -1,0 +1,10 @@
+id: safety/git-clean
+description: "git clean deletes untracked files for good, the user's new files included: remove the files you created by name (rm <file>), or ask the user to run it. A dry run (-n) is fine."
+scope: {language: any}
+enforce:
+  - target: guard
+    decision: deny
+    command: {name: git, sub: [clean], flags_none: [-n, --dry-run]}
+examples:
+  match: ["git clean -fd", "git clean", "git clean -fdx"]
+  no_match: ["git cleanup-branches", "git status", "git clean -n", "git clean --dry-run -d"]

@@ -1,0 +1,8 @@
+id: typescript/vitest/config-file
+description: "The Vitest config (test paths, coverage thresholds) decides which tests run and what passes: editing it needs the user's confirmation."
+scope: {language: any}
+enforce:
+  - {target: permission, decision: ask, via: hook, rule: "Edit(**/vitest.config.*)"}
+examples:
+  match: ["Edit(vitest.config.ts)", "Edit(vitest.config.mts)"]
+  no_match: ["Edit(src/config.ts)"]

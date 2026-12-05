@@ -1,0 +1,9 @@
+id: typescript/t3-env/oxlint
+description: "The oxlint checks switched on in t3-env code report as errors: fix what oxlint says."
+scope: {"language": "typescript"}
+enforce:
+  # No process.env outside the env module (env.ts, env.mjs) and tool config files; import the validated env instead.
+  - target: tool
+    tool: oxlint
+    expects: "node(no-process-env)"
+    snippet: "\"plugins\": [\"typescript\", \"unicorn\", \"oxc\", \"node\"], \"rules\": {\"node/no-process-env\": \"error\"}, \"overrides\": [{\"files\": [\"**/env.ts\", \"**/env.mjs\", \"**/env.js\", \"**/*.config.*\"], \"rules\": {\"node/no-process-env\": \"off\"}}]"

@@ -1,0 +1,15 @@
+# The world enters through forge-core's ports only (PLAN §6 rule 6). forge-core's port implementations allow these
+# with `#[expect(clippy::disallowed_methods)]` at the one place each is used.
+disallowed-methods = [
+  { path = "std::env::var", reason = "read the environment once, in forge-core's Env port" },
+  { path = "std::env::var_os", reason = "read the environment once, in forge-core's Env port" },
+  { path = "std::env::vars", reason = "read the environment once, in forge-core's Env port" },
+  { path = "std::env::set_var", reason = "never mutate the process environment" },
+  { path = "std::env::remove_var", reason = "never mutate the process environment" },
+  { path = "std::process::Command::new", reason = "run processes through forge-core's Proc port" },
+  { path = "std::time::SystemTime::now", reason = "use forge-core's Clock port" },
+  { path = "std::env::home_dir", reason = "use forge-core's Home" },
+]
+too-many-arguments-threshold = 5
+max-fn-params-bools = 1
+max-struct-bools = 2

@@ -1,0 +1,18 @@
+# TypeScript as a development dependency of the project (§3.5), where a rule the project enforces
+# runs tsc (typescript/typecheck) and the project does not declare it: everyone then type-checks
+# with the same compiler, at a release its adapter drives.
+id: typescript/install-typescript
+name: TypeScript
+order: 15
+when:
+  rules: [typescript/typecheck]
+  lacks: [{ecosystem: npm, name: typescript}]
+steps:
+  - add:
+      packages: [{name: typescript, spec: "typescript@>=4.0.2"}]
+      with:
+        typescript/npm: [npm, install, --save-dev]
+        typescript/pnpm: [pnpm, add, --save-dev, --ignore-workspace-root-check]
+        typescript/yarn: [yarn, add, --dev]
+        typescript/bun: [bun, add, --dev]
+    why: everyone runs the tsc the project's rules are checked with

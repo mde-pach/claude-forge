@@ -1,0 +1,14 @@
+name: typescript
+description: "TypeScript and JavaScript sources"
+files: ["*.ts", "*.tsx", "*.mts", "*.cts", "*.js", "*.jsx", "*.mjs", "*.cjs"]
+grammar: tsx
+parses: [ts, mts, cts]
+example: ts
+ecosystem: npm
+# src/db/index.d.ts → src/db/index
+modules: {strip: '(\.d)?\.[cm]?[jt]sx?$'}
+types:
+  engine: typescript
+  says: "the project's TypeScript"
+  edits: [ts, mts, cts]
+  deprecated: true

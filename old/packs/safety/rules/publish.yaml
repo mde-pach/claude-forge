@@ -1,0 +1,12 @@
+id: safety/publish
+description: "Packages are published by a person, not by Claude: build and check the package (npm pack, uv build), then tell the user it is ready to publish."
+scope: {language: any}
+enforce:
+  - target: guard
+    decision: deny
+    command:
+      - {name: [npm, bun], sub: [publish]}
+      - {name: uv, sub: [publish]}
+examples:
+  match: ["npm publish", "bun publish --access public", "uv publish", "cd pkg && npm publish --tag next"]
+  no_match: ["npm pack", "uv build", "npm run publish-docs"]

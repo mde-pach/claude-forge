@@ -17,3 +17,12 @@ Newest last. Each entry: what was done, by whom (me / agent), what's next. Decis
 - Execution strategy decided for R1–R4: move old crates to `old/crates` (reference only, excluded from the workspace)
   and build the new workspace fresh, contracts first, in waves by layer; behaviour tests written from the spec in
   parallel with the code; pack migration in parallel once the formats are fixed. One shared CARGO_TARGET_DIR.
+- R0 first draft done (12 chapters, ~55k words, ~900 numbered behaviours) and committed. Open questions and
+  conflicts from the six chapter notes resolved by me in `design/rework/R0-resolutions.md` (48 items); a
+  consistency-pass agent applies them across the spec and writes `R0-consistency.md`.
+- R1 started in parallel with the consistency pass: old code moved to `old/` (`old/crates`, `old/schemas`,
+  `old/lifecycle`, a copy of the packs in `old/packs`) — reference only, excluded from the workspace, deleted at R5.
+  New workspace `Cargo.toml` (16 crate names, version 0.7.0-dev) with `[workspace.lints]` and `clippy.toml`
+  enforcing PLAN §6 (no env/process/clock outside ports, no bool soup, no unwrap, unreachable_pub).
+  Installed cargo-nextest (brew). Agents: forge-core (outputs, ids, World ports, utilities) and forge-tests
+  (fixture layer, shared tool cache, hook-session driver, nextest config).
