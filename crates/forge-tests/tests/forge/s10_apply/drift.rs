@@ -1,0 +1,125 @@
+//! 10 "Drift": 10.45–10.51.
+
+use forge_tests::{Pack, Project, Value};
+
+use super::*;
+
+const SANDBOX_ON: &str = "description: The sandbox is on.\nsandbox:\n  - {key: enabled, value: true}\n";
+
+fn drift_json(p: &Project, args: &[&str]) -> Value {
+    let run = p.forge(args.iter().copied().chain(["--json"]));
+    run.json()["drift"].clone()
+}
+
+#[test]
+fn s10_45_every_command_reports_the_same_drift() {
+    let p = fresh();
+    apply(&p);
+    let norms = norms_file(&p);
+    p.file(&norms, "edited by hand\n");
+    let diff = drift_json(&p, &["diff"]);
+    assert_eq!(drift_json(&p, &["status"]), diff);
+    assert!(diff.to_string().contains(&norms), "{diff}");
+    assert!(said(&p.forge(["apply", "--yes"])).contains(&norms));
+    assert!(said(&p.forge(["remove", "--dry-run"])).contains(&norms));
+}
+
+#[test]
+fn s10_46_an_owned_file_with_another_hash_is_modified() {
+    let p = fresh();
+    apply(&p);
+    let norms = norms_file(&p);
+    p.file(&norms, "edited by hand\n");
+    let run = p.forge(["diff"]);
+    run.exit(1);
+    assert!(run.stdout.lines().any(|l| l.contains(&norms) && l.contains("modified")), "{}", run.stdout);
+}
+
+#[test]
+fn s10_47_a_file_where_forge_would_create_one_is_not_forges() {
+    let p = fresh();
+    p.file(".serena/project.yml", "project_name: mine\n").commit("serena");
+    let run = p.forge(["diff"]);
+    run.exit(1);
+    assert!(run.stdout.lines().any(|l| l.contains(".serena/project.yml") && l.contains("not Forge's")), "{}", run.stdout);
+}
+
+#[test]
+fn s10_48_entry_missing_and_entry_overridden() {
+    let p = Project::new();
+    p.pack(&Pack::new("acme").policy("sandbox", SANDBOX_ON));
+    p.commit("init");
+    apply(&p);
+    let mut s = settings(&p);
+    s["permissions"]["ask"].as_array_mut().expect("ask").retain(|v| v != "Edit(forge.lock)");
+    p.file(".claude/settings.json", &s.to_string());
+    let mut local = json_at(&p, ".claude/settings.local.json");
+    local["sandbox"]["enabled"] = false.into();
+    p.file(".claude/settings.local.json", &local.to_string());
+    let out = p.forge(["diff"]).stdout;
+    assert!(out.lines().any(|l| l.contains("entry missing") && l.contains("permissions.ask")), "{out}");
+    assert!(out.lines().any(|l| l.contains("entry overridden") && l.contains("sandbox.enabled")), "{out}");
+}
+
+#[test]
+fn s10_49_a_changed_or_unmarked_block_is_block_modified() {
+    let p = fresh();
+    p.file(".pre-commit-config.yaml", PRE_COMMIT_CONFIG).commit("pre-commit");
+    p.forge(["apply", "--yes", "--pre-commit"]).success();
+    let text = p.read(".pre-commit-config.yaml");
+    p.file(".pre-commit-config.yaml", &text.replace("claude-forge check --changed", "claude-forge check --all"));
+    let out = p.forge(["diff"]).stdout;
+    assert!(out.lines().any(|l| l.contains("block modified") && l.contains(".pre-commit-config.yaml")), "{out}");
+
+    let unmarked: String = text.lines().filter(|l| !l.contains("# forge:")).map(|l| format!("{l}\n")).collect();
+    p.file(".pre-commit-config.yaml", &unmarked);
+    let out = p.forge(["diff"]).stdout;
+    assert!(out.lines().any(|l| l.contains("block modified") && l.contains(".pre-commit-config.yaml")), "{out}");
+}
+
+#[test]
+fn s10_50_include_missing_and_owned_keys_drift() {
+    let p = Project::new();
+    p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\n\n[tool.ruff]\nline-length = 100\n");
+    p.file("shop.py", "def total(xs: list[int]) -> int:\n    return sum(xs)\n");
+    p.commit("init");
+    apply(&p);
+    let pyproject = p.read("pyproject.toml");
+    p.file("pyproject.toml", &pyproject.replace("extend = \".forge/tools/ruff.toml\"\n", ""));
+    let out = p.forge(["diff"]).stdout;
+    assert!(out.lines().any(|l| l.contains("include missing") && l.contains("pyproject.toml")), "{out}");
+    p.forge(["apply"]).exit(1).stderr_has(RERUN_YES);
+    apply(&p);
+    p.assert_file_has("pyproject.toml", "extend = \".forge/tools/ruff.toml\"");
+
+    // Owned keys: one includes entry per key; drift names the file, the key, its recorded and actual value.
+    let includes = record_table(&p.path("forge.lock"), "includes");
+    let owned = includes
+        .iter()
+        .find(|i| i.get("tool").map(String::as_str) == Some("ty") && i.get("path").is_some_and(|k| k.contains('.')))
+        .unwrap_or_else(|| panic!("no owned key of ty recorded: {includes:?}"));
+    let key = owned.get("path").expect("path").clone();
+    let file = owned.get("file").expect("file").clone();
+    let leaf = key.rsplit('.').next().expect("leaf").trim_matches('"').to_string();
+    let text = p.read(&file);
+    p.file(&file, &text.lines().filter(|l| !l.trim_start().starts_with(&leaf)).map(|l| format!("{l}\n")).collect::<String>());
+    let out = p.forge(["diff"]).stdout;
+    assert!(out.lines().any(|l| l.contains(&file) && l.contains(&leaf) && l.contains("absent")), "{out}");
+
+    // The project's own keys in that file are never drift.
+    apply(&p);
+    let text = p.read("pyproject.toml");
+    p.file("pyproject.toml", &text.replace("line-length = 100", "line-length = 120"));
+    p.forge(["diff"]).success();
+}
+
+#[test]
+fn s10_51_machine_artifacts_are_never_drift_on_another_clone() {
+    let a = fresh();
+    apply(&a);
+    a.commit("apply");
+    let b = Project::new();
+    b.git(["pull", "-q", &a.root().display().to_string(), "main"]);
+    let drift = drift_json(&b, &["diff"]);
+    assert_eq!(drift, serde_json::json!([]), "{drift}");
+}

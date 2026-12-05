@@ -1,0 +1,105 @@
+//! 10 "The record" and "`forge diff` and `--dry-run`": 10.52–10.59.
+
+use std::fs;
+
+use super::*;
+
+#[test]
+fn s10_52_each_record_lists_its_audience_exactly() {
+    let p = fresh();
+    apply(&p);
+    let shared = recorded_files(&p.path("forge.lock"));
+    let machine = recorded_files(&machine_record(&p));
+    assert!(shared.iter().any(|f| f.starts_with(".claude/rules/forge-")), "{shared:?}");
+    assert!(!shared.iter().any(|f| f.contains(".git/hooks") || f.contains("quality-reviewer")), "{shared:?}");
+    assert!(machine.contains(&".git/hooks/pre-commit".to_string()), "{machine:?}");
+    assert!(!machine.iter().any(|f| f.starts_with(".claude/rules/")), "{machine:?}");
+    let shared_entries = record_table(&p.path("forge.lock"), "entries");
+    assert!(shared_entries.iter().all(|e| e.get("file").map(String::as_str) != Some(".claude/settings.local.json")));
+}
+
+#[test]
+fn s10_53_the_shared_record_is_the_same_on_every_machine() {
+    let a = fresh();
+    let b = fresh();
+    apply(&a);
+    apply(&b);
+    assert_eq!(a.read("forge.lock"), b.read("forge.lock"));
+    let lock = a.read("forge.lock");
+    assert!(lock.starts_with("# Generated file: do not edit.\nforge = \""), "{lock}");
+    assert!(!lock.contains(&a.sandbox().display().to_string()), "a machine path in the shared record:\n{lock}");
+}
+
+#[test]
+fn s10_54_a_record_listing_nothing_is_deleted() {
+    let p = fresh();
+    apply(&p);
+    p.assert_exists("forge.lock");
+    assert!(machine_record(&p).exists());
+    p.forge(["remove", "--yes"]).success();
+    p.assert_absent("forge.lock");
+    assert!(!machine_record(&p).exists(), "an empty machine record was kept");
+}
+
+#[test]
+fn s10_55_a_record_that_does_not_parse_fails_every_reader() {
+    let p = fresh();
+    apply(&p);
+    p.file("forge.lock", "# Generated file: do not edit.\nforge = \"0.7.0\"\n[[files]\npath = \n");
+    for args in [&["status"][..], &["diff"], &["remove", "--yes"], &["apply", "--yes"]] {
+        let run = p.forge(args.iter().copied());
+        run.exit(2).stderr_has("forge.lock: ").stderr_has("; fix it or delete it");
+    }
+}
+
+#[test]
+fn s10_56_a_record_with_a_bad_entry_is_refused_whole() {
+    for extra in [
+        "mystery = 1\n",
+        "[[files]]\npath = \"../outside.txt\"\nhash = \"00\"\n",
+        "[[files]]\npath = \"a/./b.txt\"\nhash = \"00\"\n",
+        "[[files]]\npath = \"a//b.txt\"\nhash = \"00\"\n",
+        "[[files]]\npath = \"a\\\\b.txt\"\nhash = \"00\"\n",
+        "[[files]]\npath = \"README.txt\"\nhash = \"00\"\n",
+    ] {
+        let p = fresh();
+        apply(&p);
+        let lock = p.read("forge.lock");
+        p.file("forge.lock", &format!("{lock}{extra}"));
+        p.forge(["status"]).exit(2).stderr_has("forge.lock: refused: ");
+    }
+}
+
+#[test]
+fn s10_57_remove_reads_only_the_record_and_the_disk() {
+    let p = fresh();
+    apply(&p);
+    let norms = norms_file(&p);
+    p.remove(".forge");
+    p.forge(["remove", "--yes"]).success();
+    p.assert_absent(&norms).assert_absent("forge.lock").assert_absent(".claude/settings.json");
+}
+
+#[test]
+fn s10_58_apply_dry_run_prints_the_diff_and_writes_nothing() {
+    let p = fresh();
+    let before = tree(p.root(), &[".git"]);
+    let dry = p.forge(["apply", "--dry-run"]);
+    dry.success();
+    assert_eq!(dry.stdout, p.forge(["diff"]).stdout);
+    assert_eq!(tree(p.root(), &[".git"]), before);
+    assert!(!p.user_claude_dir().join("agents").exists());
+}
+
+#[test]
+fn s10_59_remove_dry_run_prints_the_empty_change_set() {
+    let p = fresh();
+    apply(&p);
+    let norms = norms_file(&p);
+    let before = tree(p.root(), &[".git"]);
+    let dry = p.forge(["remove", "--dry-run"]);
+    dry.success();
+    assert!(dry.stdout.contains(&norms) && dry.stdout.contains(".claude/settings.json"), "{}", dry.stdout);
+    assert_eq!(tree(p.root(), &[".git"]), before);
+    assert!(fs::metadata(p.path(".git/hooks/pre-commit")).is_ok());
+}

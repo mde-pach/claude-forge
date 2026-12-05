@@ -1,0 +1,151 @@
+//! 12 "The cache, state and config roots": 12.41–12.43, 12.45–12.49.
+
+use std::fs;
+use std::path::Path;
+
+use forge_tests::Project;
+
+use super::*;
+
+/// Applies `p` with `envs` over its environment; the machine record shows where the state root is.
+fn apply_with(p: &Project, envs: &[(&str, &str)], remove: &[&str]) -> Run {
+    let mut cmd = p.forge_cmd().args(["apply", "--yes"]);
+    for (k, v) in envs {
+        cmd = cmd.env(k, *v);
+    }
+    for k in remove {
+        cmd = cmd.env_remove(k);
+    }
+    cmd.run()
+}
+
+fn record_under(state: &Path, p: &Project) -> bool {
+    state.join(repo_id(p.root())).join("record.toml").is_file()
+}
+
+fn project() -> Project {
+    let p = Project::new();
+    p.file("README.txt", "x\n").pack(&todo_pack()).commit("init");
+    p
+}
+
+#[test]
+fn s12_41_the_cache_root() {
+    let p = project();
+    let home = p.sandbox().join("forge-home");
+    apply_with(&p, &[("FORGE_HOME", &home.display().to_string())], &[]).success();
+    assert!(home.join("packs").is_dir(), "the pack cache is not under FORGE_HOME");
+
+    let p = project();
+    apply_with(&p, &[], &["XDG_CACHE_HOME"]).success();
+    assert!(p.home().join(".cache/forge/packs").is_dir(), "the pack cache is not under ~/.cache/forge");
+}
+
+#[test]
+fn s12_42_the_state_root() {
+    let p = project();
+    let home = p.sandbox().join("forge-home");
+    apply_with(&p, &[("FORGE_HOME", &home.display().to_string())], &[]).success();
+    assert!(record_under(&home.join("state"), &p));
+
+    let p = project();
+    apply(&p);
+    assert!(record_under(&p.state_root(), &p));
+
+    let p = project();
+    apply_with(&p, &[], &["XDG_STATE_HOME"]).success();
+    assert!(record_under(&p.home().join(".local/state/forge"), &p));
+}
+
+#[test]
+fn s12_43_relative_values_are_ignored_and_no_root_fails() {
+    let p = project();
+    apply_with(&p, &[("XDG_STATE_HOME", "relative/state"), ("FORGE_HOME", "")], &[]).success();
+    assert!(record_under(&p.home().join(".local/state/forge"), &p));
+    p.assert_absent("relative");
+
+    let p = project();
+    let none: &[&str] = &["HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME", "FORGE_HOME"];
+    let run = apply_with(&p, &[], none);
+    run.exit(2);
+    assert_eq!(run.stderr, "forge: cannot find a home directory: set HOME or FORGE_HOME to an absolute path\n");
+    let mut hook = p.forge_cmd().args(["hook", "pre-tool"]).stdin("{}");
+    for k in none {
+        hook = hook.env_remove(k);
+    }
+    let hook = hook.run();
+    hook.success().stdout_empty().stderr_empty();
+}
+
+#[test]
+fn s12_45_state_lives_under_the_physical_paths_repo_id() {
+    let a = project();
+    apply(&a);
+    assert!(record_under(&a.state_root(), &a));
+    let id = repo_id(a.root());
+    assert_eq!(id.len(), 16);
+    assert!(id.chars().all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase()));
+
+    let link = a.sandbox().join("repo-link");
+    std::os::unix::fs::symlink(a.root(), &link).expect("link");
+    a.forge_cmd().args(["status"]).in_dir(&link).run().success();
+    let dirs: Vec<String> = fs::read_dir(a.state_root())
+        .expect("state")
+        .flatten()
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .filter(|n| n.len() == 16 && n.chars().all(|c| c.is_ascii_hexdigit()))
+        .collect();
+    assert_eq!(dirs, vec![id], "a symlinked path got its own state");
+
+    let b = project();
+    apply(&b);
+    assert_ne!(repo_id(b.root()), repo_id(a.root()));
+    assert!(record_under(&b.state_root(), &b));
+}
+
+#[test]
+fn s12_46_outside_path_components_cannot_leave_their_directory() {
+    let p = pinned("0.0.1");
+    pin_version(&p, "../../escape");
+    write_stub(&p.cache_root().join("escape"));
+    let run = p.forge(["status"]);
+    assert!(!run.stdout.starts_with("launched"), "{run:?}");
+
+    let s = p.session().unattended().with_id("../../up");
+    s.prompt("go");
+    assert!(!p.state_root().join("up").exists() && !p.sandbox().join("up").exists());
+}
+
+#[test]
+fn s12_47_the_read_only_tool_cache_is_looked_up_first_and_never_written() {
+    let p = pinned("0.0.1");
+    fs::remove_file(cached(&p, "0.0.1")).expect("unstub");
+    let ro = p.sandbox().join("ro-cache");
+    write_stub(&ro.join("bin/forge-0.0.1"));
+    let before = tree(&ro, &[]);
+    let run = p.forge_cmd().args(["status"]).env("FORGE_TOOL_CACHE", ro.display().to_string()).run();
+    assert!(run.stdout.starts_with("launched 0.0.1"), "{run:?}");
+    assert_eq!(tree(&ro, &[]), before);
+}
+
+#[test]
+fn s12_48_deleting_the_cache_root_loses_only_time() {
+    let p = project();
+    p.private_cache();
+    apply(&p);
+    p.file("a.txt", "TODO\n");
+    p.forge(["check", "--all"]).exit(1);
+    fs::remove_dir_all(p.cache_root()).expect("delete cache");
+    p.forge(["check", "--all"]).exit(1).stdout_has("acme/no-todo a.txt:1");
+    p.forge(["apply", "--yes"]).success();
+}
+
+#[test]
+fn s12_49_forge_never_writes_the_config_root() {
+    let p = project();
+    apply(&p);
+    apply_user(&p);
+    p.session().session_start("startup");
+    assert!(tree(&p.sandbox().join("config"), &[]).is_empty(), "Forge wrote into the config root");
+    assert!(!p.home().join(".config/forge").exists());
+}

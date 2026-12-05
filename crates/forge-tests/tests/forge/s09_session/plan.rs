@@ -1,0 +1,75 @@
+//! 09 "The session plan": 09.18–09.22.
+
+use forge_tests::{Pack, Project, json};
+
+use super::support::*;
+
+#[test]
+fn s09_18_a_policy_that_became_active_applies_from_the_next_call() {
+    let p = ready(&[Pack::new("acme")
+        .when(json!({"files": ["release.cfg"]}))
+        .policy("shipit", SHIPIT_DENY)]);
+    let s = p.session();
+    s.session_start("startup");
+    s.pre_tool(&s.bash("shipit now")).no_opinion();
+    p.file("release.cfg", "channel = stable\n");
+    s.pre_tool(&s.bash("shipit now")).denies(SHIPIT_REASON);
+}
+
+#[test]
+fn s09_19_a_new_package_manager_brings_its_guard_at_the_next_call() {
+    let p = Project::new();
+    p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\n");
+    p.file("uv.lock", "version = 1\n");
+    p.file("shop.py", "print(1)\n");
+    p.commit("init");
+    apply(&p);
+    p.commit("apply");
+    let s = p.session();
+    s.pre_tool(&s.bash("poetry add httpx")).denies("");
+    s.pre_tool(&s.bash("uv add httpx")).not_refused();
+
+    p.remove("uv.lock");
+    p.file("pyproject.toml", "[tool.poetry]\nname = \"shop\"\n");
+    p.file("poetry.lock", "");
+    s.pre_tool(&s.bash("poetry add httpx")).not_refused();
+    s.pre_tool(&s.bash("uv add httpx")).denies("");
+}
+
+#[test]
+fn s09_20_the_plan_is_rebuilt_only_when_an_input_changed() {
+    let p = ready(&[acme()]);
+    let s = p.session();
+    s.pre_tool(&s.bash("shipit now")).denies(SHIPIT_REASON);
+    let cache = repo_state(&p).join("plan");
+    let first = mtimes(&cache, &[]);
+    assert!(!first.is_empty(), "no session plan cache under {}", cache.display());
+
+    std::thread::sleep(std::time::Duration::from_millis(1100));
+    p.file("notes.txt", "an unrelated file\n");
+    s.pre_tool(&s.bash("shipit now")).denies(SHIPIT_REASON);
+    assert_eq!(mtimes(&cache, &[]), first, "the plan was rebuilt with no input changed");
+
+    p.forge_yaml("decisions:\n  acme/shipit: {off: shipping is manual here}\n");
+    s.pre_tool(&s.bash("shipit now")).no_opinion();
+    assert_ne!(mtimes(&cache, &[]), first, "the plan was not rebuilt after forge.yaml changed");
+}
+
+#[test]
+fn s09_21_without_a_record_no_policy_is_active() {
+    let p = Project::new();
+    p.pack(&acme());
+    p.commit("init");
+    let s = p.session();
+    s.pre_tool(&s.bash("shipit now")).no_opinion();
+    s.pre_tool(&s.bash("deploy prod")).no_opinion();
+}
+
+#[test]
+fn s09_22_a_plan_that_fails_falls_back_to_the_recorded_policies() {
+    let p = ready(&[acme()]);
+    p.file(".forge/packs/acme/rules/broken.yaml", "description: [unclosed\n");
+    let s = p.session();
+    s.pre_tool(&s.bash("shipit now")).denies(SHIPIT_REASON);
+    p.assert_note("forge-failure");
+}

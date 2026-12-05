@@ -1,0 +1,214 @@
+//! 10 "Apply": 10.1–10.14 (10.8: see the chapter's module).
+
+use std::collections::BTreeSet;
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
+
+use forge_tests::{Pack, Project};
+
+use super::*;
+
+/// Every path a record names (files, entries' files, includes' and blocks' files, runtime paths).
+fn recorded_paths(record: &std::path::Path) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    for table in ["files", "runtime"] {
+        out.extend(record_table(record, table).into_iter().filter_map(|e| e.get("path").cloned()));
+    }
+    for table in ["entries", "includes", "blocks"] {
+        out.extend(record_table(record, table).into_iter().filter_map(|e| e.get("file").cloned()));
+    }
+    out
+}
+
+#[test]
+fn s10_1_apply_writes_the_change_set_and_the_record_only() {
+    let p = fresh();
+    let before = tree(p.root(), &[".git"]);
+    apply(&p);
+    let after = tree(p.root(), &[".git"]);
+
+    let mut allowed = recorded_paths(&p.path("forge.lock"));
+    allowed.extend(recorded_paths(&machine_record(&p)));
+    allowed.insert("forge.lock".into());
+    for (path, bytes) in &after {
+        if before.get(path) != Some(bytes) {
+            assert!(
+                allowed.iter().any(|a| path == a || path.starts_with(&format!("{a}/"))),
+                "apply wrote {path}, which no record lists"
+            );
+        }
+    }
+    assert!(p.exists("forge.lock"));
+    p.forge(["diff"]).success();
+}
+
+#[test]
+fn s10_2_a_second_apply_is_up_to_date() {
+    let p = fresh();
+    apply(&p);
+    let files = tree(p.root(), &[".git/objects", ".git/logs"]);
+    let times = mtimes(p.root(), &[".git/objects", ".git/logs"]);
+    let run = p.forge(["apply", "--yes"]);
+    run.success().stderr_has("forge: up to date");
+    assert_eq!(tree(p.root(), &[".git/objects", ".git/logs"]), files);
+    assert_eq!(mtimes(p.root(), &[".git/objects", ".git/logs"]), times, "a file was rewritten");
+}
+
+#[test]
+fn s10_3_the_same_inputs_give_the_same_change_set() {
+    let p = fresh();
+    let first = p.forge(["diff", "--json"]);
+    let second = p.forge(["diff", "--json"]);
+    assert_eq!(first.json(), second.json());
+    assert_eq!(p.forge(["apply", "--dry-run"]).stdout, p.forge(["apply", "--dry-run"]).stdout);
+}
+
+#[test]
+fn s10_4_two_clones_get_byte_identical_shared_artifacts() {
+    let a = fresh();
+    let b = fresh();
+    assert_eq!(a.head(), b.head(), "the two clones are not at the same commit");
+    apply(&a);
+    apply(&b);
+    let mut shared = recorded_files(&a.path("forge.lock"));
+    shared.extend(["forge.lock".to_string(), ".claude/settings.json".to_string()]);
+    if a.exists(".mcp.json") {
+        shared.push(".mcp.json".into());
+    }
+    for rel in shared {
+        assert_eq!(a.read(&rel), b.read(&rel), "{rel} differs between the clones");
+    }
+}
+
+#[test]
+fn s10_5_stuck_changes_stop_apply() {
+    let p = fresh();
+    apply(&p);
+    let norms = norms_file(&p);
+    p.file(&norms, "edited by hand\n");
+    let run = p.forge(["apply", "--yes"]);
+    run.exit(1).stderr_has(STOPPED);
+    let text = said(&run);
+    assert!(text.contains(&norms) && text.contains("modified"), "{text}");
+    p.assert_file_eq(&norms, "edited by hand\n");
+}
+
+#[test]
+fn s10_6_force_overwrites_but_never_a_block_without_markers() {
+    let p = fresh();
+    apply(&p);
+    let norms = norms_file(&p);
+    let want = p.read(&norms);
+    p.file(&norms, "edited by hand\n");
+    p.forge(["apply", "--yes", "--force"]).success();
+    p.assert_file_eq(&norms, &want);
+
+    let p = fresh();
+    p.file(".pre-commit-config.yaml", PRE_COMMIT_CONFIG).commit("pre-commit");
+    p.forge(["apply", "--yes", "--pre-commit"]).success();
+    let config = p.read(".pre-commit-config.yaml");
+    let unmarked: String = config.lines().filter(|l| !l.contains("forge:")).map(|l| format!("{l}\n")).collect();
+    p.file(".pre-commit-config.yaml", &unmarked);
+    let run = p.forge(["apply", "--yes", "--force", "--pre-commit"]);
+    p.assert_file_eq(".pre-commit-config.yaml", &unmarked);
+    assert!(said(&run).contains(".pre-commit-config.yaml"), "{run:?}");
+}
+
+#[test]
+fn s10_7_a_change_needing_consent_fails_without_it() {
+    let p = fresh();
+    let run = p.forge(["apply"]);
+    run.exit(1).stderr_has(RERUN_YES).stderr_has("forge: ");
+    assert!(run.stdout.contains(".claude/settings.json"), "no diff shown first:\n{}", run.stdout);
+    p.assert_absent("forge.lock").assert_absent(".claude/settings.json");
+}
+
+#[test]
+fn s10_9_machine_changes_need_no_consent() {
+    let p = fresh();
+    let dry = p.forge(["apply", "--dry-run", "--settings-local"]);
+    dry.success().stdout_has("(this machine, not committed)");
+    p.forge(["apply", "--settings-local"]).success();
+    p.assert_exists(".claude/settings.local.json");
+}
+
+#[test]
+fn s10_10_missing_recorded_files_and_entries_are_written_again() {
+    let p = fresh();
+    apply(&p);
+    let norms = norms_file(&p);
+    let content = p.read(&norms);
+    p.remove(&norms);
+    let mut s = settings(&p);
+    let asks = s["permissions"]["ask"].as_array_mut().expect("permissions.ask");
+    asks.retain(|v| v != "Edit(forge.yaml)");
+    p.file(".claude/settings.json", &serde_json::to_string_pretty(&s).expect("json"));
+    p.forge(["apply", "--yes"]).success();
+    p.assert_file_eq(&norms, &content);
+    assert!(strings_at(&settings(&p), "permissions.ask").contains(&"Edit(forge.yaml)".to_string()));
+}
+
+const SANDBOX_ON: &str = "description: The sandbox is on.\nsandbox:\n  - {key: enabled, value: true}\n";
+
+#[test]
+fn s10_11_an_overridden_entry_is_left_and_reported() {
+    let p = Project::new();
+    p.pack(&Pack::new("acme").policy("sandbox", SANDBOX_ON));
+    p.commit("init");
+    apply(&p);
+    let mut local = json_at(&p, ".claude/settings.local.json");
+    assert_eq!(local["sandbox"]["enabled"], true);
+    local["sandbox"]["enabled"] = false.into();
+    p.file(".claude/settings.local.json", &local.to_string());
+    let run = p.forge(["apply", "--yes"]);
+    run.success();
+    assert_eq!(json_at(&p, ".claude/settings.local.json")["sandbox"]["enabled"], false);
+    assert!(said(&run).contains("sandbox.enabled"), "{run:?}");
+}
+
+#[test]
+fn s10_12_a_failed_write_is_recorded_so_remove_undoes_it() {
+    let p = fresh();
+    let before = tree(p.root(), &[".git"]);
+    fs::create_dir_all(p.path(".claude")).expect(".claude");
+    fs::set_permissions(p.path(".claude"), fs::Permissions::from_mode(0o555)).expect("chmod");
+    let run = p.forge(["apply", "--yes"]);
+    fs::set_permissions(p.path(".claude"), fs::Permissions::from_mode(0o755)).expect("chmod");
+    run.exit(1);
+    assert!(run.stderr.contains(".claude"), "the failure is not reported: {run:?}");
+    if p.exists("forge.lock") || machine_record(&p).exists() {
+        p.forge(["remove", "--yes"]);
+    }
+    assert_eq!(tree(p.root(), &[".git", ".claude"]), before.into_iter().filter(|(k, _)| !k.starts_with(".claude")).collect());
+    assert!(!p.user_claude_dir().join("agents/quality-reviewer.md").exists());
+}
+
+#[test]
+fn s10_13_written_json_follows_the_formatter_and_hashes_its_bytes() {
+    let p = Project::new();
+    p.file("package.json", "{\n\t\"name\": \"shop\",\n\t\"devDependencies\": {\"@biomejs/biome\": \"2.2.0\"}\n}\n");
+    p.file("biome.json", "{\n\t\"formatter\": {\"indentStyle\": \"tab\"}\n}\n");
+    p.file("src/index.ts", "export const x = 1;\n");
+    p.commit("init");
+    apply(&p);
+    let text = p.read(".claude/settings.json");
+    assert!(text.lines().any(|l| l.starts_with('\t')), "not formatted with tabs:\n{text}");
+    assert!(!text.lines().any(|l| l.starts_with("  ")), "space indentation left:\n{text}");
+    for file in record_table(&p.path("forge.lock"), "files") {
+        let path = file.get("path").expect("path");
+        assert_eq!(file.get("hash"), Some(&file_sha256(&p.path(path))), "the hash of {path}");
+    }
+}
+
+#[test]
+fn s10_14_apply_deletes_the_directories_it_emptied() {
+    let p = Project::new();
+    p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\n");
+    p.file("shop.py", "print(1)\n");
+    p.commit("init");
+    apply(&p);
+    p.assert_exists(".forge/tools");
+    p.remove("pyproject.toml").remove("shop.py").commit("no more python");
+    p.forge(["apply", "--yes", "--force"]).success();
+    p.assert_absent(".forge/tools");
+}
