@@ -576,50 +576,6 @@ fn the_commit_check_reads_what_is_staged() {
     assert!(!patch.exists());
 }
 
-/// Forge's own ruff (the project does not configure ruff) lints but never formats: the format
-/// check does not run it. The project's ruff config turns formatting on.
-#[test]
-fn forges_own_ruff_does_not_format() {
-    // any ruff here reports every file unformatted, and logs what it was asked
-    let bin = tempfile::tempdir().unwrap();
-    let log = bin.path().join("log");
-    let ruff = format!(
-        "#!/bin/sh\ncase \"$1\" in --version) echo 'ruff 0.17.1'; exit 0 ;; esac\necho \"$*\" >> '{}'\ncase \"$1\" in format) echo 'Would reformat: a.py'; exit 1 ;; esac\nexit 0\n",
-        log.display()
-    );
-    let r = Repo::new(&files(&[("a.py", "x = 1\n")]));
-    write(bin.path(), &files(&[("ruff", &ruff)]));
-    write(r.path(), &files(&[(".venv/bin/ruff", &ruff)]));
-    use std::os::unix::fs::PermissionsExt;
-    for f in [bin.path().join("ruff"), r.path().join(".venv/bin/ruff")] {
-        std::fs::set_permissions(f, std::fs::Permissions::from_mode(0o755)).unwrap();
-    }
-    let path = format!("{}:{PATH}", bin.path().display());
-    let snap = r.snap.path().display().to_string();
-    write(r.path(), &files(&[("a.py", "x=2\n")]));
-    let rules = ["python/format", "python/lint"];
-    let (code, v) = r.check(&["--turn", &snap], &rules, &path);
-    assert_eq!(code, 0, "{v}");
-    let asked = std::fs::read_to_string(&log).unwrap_or_default();
-    assert!(!asked.lines().any(|l| l.starts_with("format")), "{asked}");
-    assert!(
-        asked.lines().any(|l| l.starts_with("check")),
-        "it lints: {asked}"
-    );
-    assert!(
-        notes_of(&v, "python/format").iter().any(|n| n["text"]
-            .as_str()
-            .unwrap()
-            .starts_with("not run (ruff format")),
-        "{v}"
-    );
-    // the project's config: its ruff formats
-    write(r.path(), &files(&[("ruff.toml", "line-length = 100\n")]));
-    let (code, v) = r.check(&["--turn", &snap], &rules, &path);
-    assert_eq!(code, 1, "{v}");
-    assert!(!findings_of(&v, "python/format").is_empty(), "{v}");
-}
-
 /// uv's cooldown in a change: what the change broke is a finding; a setting the project already
 /// lacked is not the agent's to fix (forge apply offers it), even when the change touches the
 /// lock; the whole project (`--all`) reports it.

@@ -92,7 +92,7 @@ provision:
     from: pypi
     name: "ty"
   # on the agent's PATH in a session where an active check runs it (§8.2): the agent runs the
-  # ty Forge runs
+  # ty Forge runs (Forge's own: ty is no project's dependency)
   path: [ty]
 
 # Forge's language-server hub (§17.8) runs this ty as Serena's `python_ty` server: the types

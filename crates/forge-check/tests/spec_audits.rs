@@ -46,7 +46,7 @@ fn ruff(dir: &Path, version: &str, always: bool) {
         dir,
         ".venv/bin/ruff",
         &format!(
-            "#!/bin/sh\ncase \"$1\" in --version) echo 'ruff {version}'; exit 0 ;; esac\nif {test}; then echo '[{{\"code\": \"S307\"}}]'; exit 1; fi\necho '[]'\n"
+            "#!/bin/sh\ncase \"$1\" in --version) echo 'ruff {version}'; exit 0 ;; esac\ncase \" $* \" in *' --show-settings '*) printf 'linter.rules.enabled = [\\n\\tsuspicious-eval-usage (S307),\\n]\\n'; exit 0 ;; esac\nif {test}; then echo '[{{\"code\": \"S307\"}}]'; exit 1; fi\necho '[]'\n"
         ),
     );
 }
@@ -78,7 +78,7 @@ fn ruff_satisfied_unsatisfied_and_noisy() {
     let a = audit(d.path(), &r);
     assert_eq!(a.status, AuditStatus::Satisfied, "{a:?}");
     assert_eq!(format_audit(&a), "forge: acme/r ruff S307: satisfied");
-    // a config that does not select the code: the match example is not reported
+    // a config that does not select the code: the config ruff runs with says so first
     let d = tempfile::tempdir().unwrap();
     std::fs::write(d.path().join("ruff.toml"), "line-length = 100\n").unwrap();
     exe(
@@ -90,7 +90,7 @@ fn ruff_satisfied_unsatisfied_and_noisy() {
     assert_eq!(a.status, AuditStatus::Unsatisfied);
     assert_eq!(
         format_audit(&a),
-        "forge: acme/r ruff S307: unsatisfied (S307 not reported for: eval(x))\n  add to the ruff config: the snippet"
+        "forge: acme/r ruff S307: unsatisfied (not on at a level that blocks in the config ruff runs with here: the project's config switches it off, or does not include Forge's settings (forge apply says what to change))"
     );
     // reported for the no_match example too
     let d = tempfile::tempdir().unwrap();
@@ -207,7 +207,11 @@ fn a_tool_not_installed_is_skipped() {
 fn a_fixture_of_several_files_runs_together() {
     home();
     let d = tempfile::tempdir().unwrap();
-    std::fs::write(d.path().join("biome.json"), "{}\n").unwrap();
+    std::fs::write(
+        d.path().join("biome.json"),
+        "{\"linter\": {\"rules\": {\"suspicious\": {\"noImportCycles\": \"error\"}}}}\n",
+    )
+    .unwrap();
     // reports the cycle when it is given both modules and each imports the other
     exe(
         d.path(),
@@ -248,6 +252,12 @@ fn a_warning_is_unsatisfied() {
         "node_modules/.bin/biome",
         "#!/bin/sh\ncase \"$1\" in --version) echo 'Version: 2.6.3'; exit 0 ;; esac\necho '{\"diagnostics\": [{\"category\": \"lint/suspicious/noExplicitAny\", \"severity\": \"warning\"}]}'\n",
     );
+    // the config has it at error; the tool reports it as a warning all the same
+    std::fs::write(
+        d.path().join("biome.json"),
+        "{\"linter\": {\"rules\": {\"suspicious\": {\"noExplicitAny\": \"error\"}}}}\n",
+    )
+    .unwrap();
     let r = rule(
         "biome",
         "lint/suspicious/noExplicitAny",
@@ -268,7 +278,7 @@ fn a_warning_is_unsatisfied() {
         .unwrap()
         .flatten()
         .map(|e| e.file_name())
-        .filter(|n| n != "node_modules")
+        .filter(|n| n != "node_modules" && n != "biome.json")
         .collect();
     assert!(left.is_empty(), "{left:?}");
 }

@@ -45,7 +45,7 @@ A relative or empty value of these variables is ignored. With none of them set, 
 ```
 <cache>/bin/forge-<version>              the Forge binaries the launcher runs (§3.4)
 <cache>/tools/<name>/<version>/          tools Forge provisions, sha256-checked (§17)
-<cache>/path/                            only the pinned tools' executables (uv, uvx, ty, ruff): put on the agent's PATH (§17.6)
+<cache>/path/<tool>/                     only the pinned tools' executables (uv and uvx, ty): put on the agent's PATH (§17.6)
 <cache>/packs/                           the parsed-packs cache, built-in and local separately (§5.1)
 <cache>/engine/<repo-id>.sock            the types engine's socket (§15.3)
 <cache>/registry/, <cache>/infra/        cached answers of package registries and infra helpers

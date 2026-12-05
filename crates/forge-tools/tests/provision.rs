@@ -302,11 +302,13 @@ fn uv_goes_on_path_and_installs_python_tools() {
     fs::create_dir_all(&path_dir).unwrap();
     fs::write(path_dir.join("python"), "stray").unwrap();
 
+    // each tool's executables in its own directory; the stray file is gone
     let uv = p.ensure_on_path("uv").unwrap();
-    assert_eq!(names(&path_dir), ["uv", "uvx"]);
-    assert_eq!(fs::read_link(path_dir.join("uv")).unwrap(), uv);
+    assert_eq!(names(&path_dir), ["uv"]);
+    assert_eq!(names(&path_dir.join("uv")), ["uv", "uvx"]);
+    assert_eq!(fs::read_link(path_dir.join("uv/uv")).unwrap(), uv);
     assert_eq!(
-        fs::read_link(path_dir.join("uvx")).unwrap(),
+        fs::read_link(path_dir.join("uv/uvx")).unwrap(),
         uv.with_file_name("uvx")
     );
 

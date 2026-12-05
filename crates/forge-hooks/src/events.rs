@@ -77,13 +77,12 @@ pub fn session_start(rt: &Runtime, input: &HookInput) -> Output {
     // Forge's tools on the agent's PATH where their adapters' `session_path` holds (the cache
     // decided it from the root's facts)
     if let (Some(c), Some(file)) = (&cache, &rt.env.env_file) {
-        if !c.path_tools.is_empty() {
-            if let Err(e) = forge_tools::append_path_export(file, &rt.home.path_dir()) {
+        for tool in &c.path_tools {
+            if let Err(e) = forge_tools::append_path_export(file, &rt.home.path_dir().join(tool)) {
                 notes.push(Note::new(
                     NoteKind::Setup,
                     format!(
-                        "Could not put Forge's {} on the session's PATH ({}: {e}).",
-                        c.path_tools.join(", "),
+                        "Could not put Forge's {tool} on the session's PATH ({}: {e}).",
                         file.display()
                     ),
                 ));

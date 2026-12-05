@@ -322,7 +322,7 @@ fn a_pyproject_edit_relocks_a_stale_uv_lock() {
     use std::os::unix::fs::PermissionsExt;
     let s = Sandbox::new("fastapi-app");
     // Forge's own uv (installed by apply) would come before the sandbox's bin on the PATH
-    let _ = std::fs::remove_file(s.forge_home.join("path/uv"));
+    let _ = std::fs::remove_dir_all(s.forge_home.join("path/uv"));
     let log = s.bin.join("uv.log");
     let uv = s.bin.join("uv");
     std::fs::write(

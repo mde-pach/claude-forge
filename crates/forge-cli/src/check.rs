@@ -495,7 +495,12 @@ mod tests {
                     } else {
                         text
                     };
-                    used.extend(re.find_iter(&text).map(|m| m.as_str().to_string()));
+                    // a key of the data (`forge_config:`) is not a call
+                    used.extend(
+                        re.find_iter(&text)
+                            .filter(|m| !text[m.end()..].starts_with(':'))
+                            .map(|m| m.as_str().to_string()),
+                    );
                 }
             }
         }

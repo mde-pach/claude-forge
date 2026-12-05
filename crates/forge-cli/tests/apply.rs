@@ -358,7 +358,16 @@ fn status_and_explain_report_the_plan() {
     s.ok(&["apply", "--yes"]);
     let out = s.ok(&["status"]);
     assert!(out.contains("Packs:\n"), "{out}");
-    assert!(out.contains("Drift: none"), "{out}");
+    // the sample's own ruff `select` replaces what Forge's settings select: the one drift
+    let drift = out.split("Drift:\n").nth(1).unwrap_or_default();
+    let drift: Vec<&str> = drift.lines().take_while(|l| l.starts_with("  ")).collect();
+    assert_eq!(
+        drift,
+        [
+            "  pyproject.toml: tool.ruff.lint.select replaces the settings of .forge/tools/ruff.toml, which it includes, so the project's rules are not enforced: make it tool.ruff.lint.extend-select (it then adds to them)"
+        ],
+        "{out}"
+    );
     let json: serde_json::Value = serde_json::from_str(&s.ok(&["status", "--json"])).unwrap();
     assert!(json["counts"]["active"].as_u64().unwrap() > 10);
     let out = s.ok(&["explain", "python/ruff"]);

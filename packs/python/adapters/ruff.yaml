@@ -234,9 +234,6 @@ provision:
   package:
     from: pypi
     name: "ruff"
-  # on the agent's PATH in a session where an active check runs it (§8.2): the agent runs the
-  # ruff Forge runs
-  path: [ruff]
 
 # How its output names files (§16.5): `ruff format --check` lists each file it would change.
 diagnostics:

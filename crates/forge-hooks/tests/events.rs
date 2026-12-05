@@ -756,8 +756,9 @@ fn session_start_puts_uv_on_the_path_unless_another_tool_manages_the_project() {
             json!({"source": "startup"}),
         );
         let env = std::fs::read_to_string(&s.env_file).unwrap_or_default();
+        // uv's own directory of the PATH directory (ty's goes wherever a check runs it)
         assert_eq!(
-            env.contains(&s.home.path_dir().display().to_string()),
+            env.contains(&s.home.path_dir().join("uv").display().to_string()),
             on_path,
             "{case}: {env}"
         );

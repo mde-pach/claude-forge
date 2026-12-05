@@ -900,7 +900,7 @@ fn effective_on(
             } else {
                 None
             };
-            let mut args = build_args(&words, &[rel.clone()]);
+            let mut args = build_args(&words, std::slice::from_ref(&rel));
             args.extend(crate::adapters::local_args(a, repo, cwd));
             let r = run(cmd, &args, cwd, None)
                 .ok_or_else(|| format!("{name} could not print its config"))?;

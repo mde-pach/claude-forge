@@ -532,20 +532,6 @@ fn a_usage_error_is_a_note_never_a_finding() {
     assert_eq!(String::from_utf8_lossy(&out), "a.py:1:1: F401 unused\n");
 }
 
-/// Every tool is the stand-in script `bin`, Forge's pinned releases included.
-struct FakePinned {
-    bin: PathBuf,
-}
-
-impl ToolResolver for FakePinned {
-    fn project(&self, _: &Path, _: &Path, _: &str) -> Option<ToolCmd> {
-        Some(ToolCmd::exe(self.bin.clone()))
-    }
-    fn pinned(&self, _: &str, _: &str) -> Result<ToolCmd, String> {
-        Ok(ToolCmd::exe(self.bin.clone()))
-    }
-}
-
 #[test]
 fn an_absent_tool_is_skipped_with_a_note() {
     forge_home();

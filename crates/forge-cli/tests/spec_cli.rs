@@ -742,7 +742,8 @@ fn init_creates_missing_tool_configs_then_applies_once() {
     s.write("ruff.toml", "line-length = 120\n");
     let out = s.ok(&["init", "--yes"]);
     assert!(out.contains("forge: ruff.toml exists, kept"), "{out}");
-    assert!(out.contains("forge: created "), "{out}");
+    // ty is used and configured nowhere: apply creates its config with the rules' levels
+    assert!(out.contains("forge: ty.toml: created"), "{out}");
     assert!(out.contains("forge: applied"), "{out}");
     // kept, and made to include Forge's settings of the project's rules (§11.1)
     assert_eq!(
@@ -1079,7 +1080,7 @@ fn apply_offers_the_pytest_setup() {
     let s = Sandbox::new(&[
         (
             "pyproject.toml",
-            "[project]\nname = \"x\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = [\"psycopg>=3.2\"]\n\n[dependency-groups]\ndev = [\"pytest>=8.3\"]\n\n[tool.uv]\nexclude-newer = \"7 days\"\nrequired-version = \">=0.9.17\"\n",
+            "[project]\nname = \"x\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = [\"psycopg>=3.2\", \"ruff>=0.6\"]\n\n[dependency-groups]\ndev = [\"pytest>=8.3\"]\n\n[tool.uv]\nexclude-newer = \"7 days\"\nrequired-version = \">=0.9.17\"\n",
         ),
         ("uv.lock", "version = 1\n"),
         ("ruff.toml", "line-length = 100\n"),
@@ -1247,7 +1248,7 @@ fn offers_on_the_same_file_keep_each_others_edits() {
     let s = Sandbox::new(&[
         (
             "pyproject.toml",
-            "[project]\nname = \"x\"\nversion = \"0\"\nrequires-python = \">=3.12\"\n\n[dependency-groups]\ndev = [\"pytest>=8.3\"]\n",
+            "[project]\nname = \"x\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = [\"ruff>=0.6\"]\n\n[dependency-groups]\ndev = [\"pytest>=8.3\"]\n",
         ),
         ("uv.lock", "version = 1\n"),
         ("ruff.toml", "line-length = 100\n"),
@@ -1528,7 +1529,7 @@ fn apply_offers_testcontainers() {
     let s = Sandbox::new(&[
         (
             "pyproject.toml",
-            "[project]\nname = \"x\"\nversion = \"0\"\nrequires-python = \">=3.12\"\n\n[dependency-groups]\ndev = [\"pytest>=8.3\", \"pytest-socket\", \"pytest-randomly\", \"pytest-timeout\"]\n\n[tool.uv]\nexclude-newer = \"7 days\"\nrequired-version = \">=0.9.17\"\n\n[tool.pytest.ini_options]\naddopts = \"--disable-socket --allow-unix-socket --allow-hosts=127.0.0.1,localhost,::1 --strict-markers --strict-config\"\nxfail_strict = true\ntimeout = 120\n",
+            "[project]\nname = \"x\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = [\"ruff>=0.6\"]\n\n[dependency-groups]\ndev = [\"pytest>=8.3\", \"pytest-socket\", \"pytest-randomly\", \"pytest-timeout\"]\n\n[tool.uv]\nexclude-newer = \"7 days\"\nrequired-version = \">=0.9.17\"\n\n[tool.pytest.ini_options]\naddopts = \"--disable-socket --allow-unix-socket --allow-hosts=127.0.0.1,localhost,::1 --strict-markers --strict-config\"\nxfail_strict = true\ntimeout = 120\n",
         ),
         ("uv.lock", "version = 1\n"),
         ("ruff.toml", "line-length = 100\n"),

@@ -93,10 +93,10 @@ When a pinned tool is not in the cache and may not be downloaded, Forge runs an 
 
 ### 17.6 Forge's tools on the agent's PATH
 
-`<cache>/path` holds the executables the pinned tools' `provision.path` names (uv's `uv` and `uvx`, ty's `ty`, ruff's `ruff`: a package's executable, or a release's files), linked when `forge apply` installs them, and nothing else. Claude Code gives SessionStart hooks a file, `CLAUDE_ENV_FILE`, whose `export` lines run before each Bash command of the session. The directory goes on the agent's PATH where an active check runs one of those tools (§8.2), and where the uv adapter's `session_path` holds (§16.2): the project's `python.pm` fact (§5) is `uv`, `pyproject` (a pyproject.toml that names no tool: the rules text has the agent run its commands with `uv run --isolated`, which writes no lock file, so the project is not switched to uv) or `none` (no packaging yet), the SessionStart hook appends one line:
+`<cache>/path/<tool>/` holds the executables a pinned tool's `provision.path` names (uv's `uv` and `uvx`, ty's `ty`: a package's executable, or a release's files), linked when `forge apply` installs it, and `<cache>/path` nothing else: one directory per tool, so a session puts on the agent's PATH only the tools it should have (ty in a Poetry project, never Forge's uv). A project tool (ruff) is not there: the agent runs the project's own, as Forge does. Claude Code gives SessionStart hooks a file, `CLAUDE_ENV_FILE`, whose `export` lines run before each Bash command of the session. The directory goes on the agent's PATH where an active check runs one of those tools (§8.2), and where the uv adapter's `session_path` holds (§16.2): the project's `python.pm` fact (§5) is `uv`, `pyproject` (a pyproject.toml that names no tool: the rules text has the agent run its commands with `uv run --isolated`, which writes no lock file, so the project is not switched to uv) or `none` (no packaging yet), the SessionStart hook appends one line:
 
 ```sh
-export PATH='<cache>/path'"${PATH:+:$PATH}"
+export PATH='<cache>/path/uv'"${PATH:+:$PATH}"
 ```
 
 The directory comes first and no empty entry is added when `PATH` was empty. The line is appended once: a file that already has it is left alone, and a missing file is created. So the agent's `uv` and `uvx` are Forge's pinned ones, even on a machine without uv; the rules text tells the agent to use uv (§13), never where it lives. A failure is a note: `Could not put Forge's uv on the session's PATH (<file>: <why>).`

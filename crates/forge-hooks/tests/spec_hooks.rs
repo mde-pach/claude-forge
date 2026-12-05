@@ -475,9 +475,10 @@ fn session_start_puts_uv_on_path_only_for_uv_or_unpackaged_projects() {
         "session-start",
         json!({"source": "startup"}),
     );
+    let env = std::fs::read_to_string(&poetry.env_file).unwrap_or_default();
     assert!(
-        !poetry.env_file.exists(),
-        "a Poetry project keeps its own tools"
+        !env.contains(&poetry.home.path_dir().join("uv").display().to_string()),
+        "a Poetry project keeps its own tools: {env}"
     );
 
     let scripts = Sandbox::with_files(&[], &[]);
@@ -488,7 +489,7 @@ fn session_start_puts_uv_on_path_only_for_uv_or_unpackaged_projects() {
     );
     let env = std::fs::read_to_string(&scripts.env_file).unwrap();
     assert!(
-        env.contains(&scripts.home.path_dir().display().to_string()),
+        env.contains(&scripts.home.path_dir().join("uv").display().to_string()),
         "{env}"
     );
 }
