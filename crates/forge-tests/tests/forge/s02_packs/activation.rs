@@ -62,7 +62,7 @@ fn s02_4_roles_tools_and_command_models_are_defined_once_per_kind() {
     q.pack(
         &Pack::new("acme")
             .role("thing", json!({"description": "Thing files.", "files": ["thing/**"]}))
-            .tool("thing", json!({"description": "The thing tool."}))
+            .tool("thing", json!({"description": "The thing tool.", "source": ["path"]}))
             .command("thing", json!({"options": {"value": ["-c"]}})),
     );
     q.assert_loads();
@@ -183,20 +183,25 @@ fn s02_12_a_child_inherits_nothing_from_its_parent() {
 
 #[test]
 fn s02_13_react_and_astro_activate_their_packs() {
+    // the packs' own conditions: `typescript` needs a tsconfig.json (or the typescript dependency),
+    // `typescript/react` React 19, `typescript/astro/react` Astro's React integration
     let react = Project::new();
-    react.file("package.json", r#"{"name": "app", "dependencies": {"react": "^18.2.0"}}"#);
+    react.file("tsconfig.json", "{}\n");
+    react.file("package.json", r#"{"name": "app", "dependencies": {"react": "^19.0.0"}}"#);
     assert!(pack_active(&status(&react), "typescript/react"));
 
     let astro = Project::new();
-    astro.file("package.json", r#"{"name": "site", "dependencies": {"astro": "^4.0.0"}}"#);
+    astro.file("tsconfig.json", "{}\n");
+    astro.file("package.json", r#"{"name": "site", "dependencies": {"astro": "^5.0.0"}}"#);
     let report = status(&astro);
     assert!(pack_active(&report, "typescript/astro"));
     assert!(!pack_active(&report, "typescript/astro/react"));
 
     let both = Project::new();
+    both.file("tsconfig.json", "{}\n");
     both.file(
         "package.json",
-        r#"{"name": "site", "dependencies": {"astro": "^4.0.0", "react": "^18.2.0"}}"#,
+        r#"{"name": "site", "dependencies": {"astro": "^5.0.0", "@astrojs/react": "^4.0.0", "react": "^19.0.0"}}"#,
     );
     let report = status(&both);
     for id in ["typescript/react", "typescript/astro", "typescript/astro/react"] {
@@ -296,7 +301,8 @@ fn s02_18_a_user_level_pack_is_active_only_in_user_plans() {
 fn s02_19_a_user_level_pack_holds_no_project_kinds() {
     let rules = Project::new();
     rules.pack(&Pack::new("mine").user_level().rule("marker", marker_rule()));
-    assert_rejected(&rules, ".forge/packs/mine/rules/marker.yaml", "");
+    // the issue may be about the pack (its `rules/`) or the rule file: the spec names no file
+    assert_rejected(&rules, ".forge/packs/mine/", "");
 
     let norms = Project::new();
     norms.pack(&Pack::new("mine").user_level().norm("Be kind."));
@@ -304,7 +310,7 @@ fn s02_19_a_user_level_pack_holds_no_project_kinds() {
 
     let roles = Project::new();
     roles.pack(&Pack::new("mine").user_level().role("stuff", json!({"description": "Stuff.", "files": ["s/**"]})));
-    assert_rejected(&roles, ".forge/packs/mine/roles/stuff.yaml", "");
+    assert_rejected(&roles, ".forge/packs/mine/", "");
 
     let capability_when = Project::new();
     let mut helper = capability("A helper procedure.", "Do it this way.\n");

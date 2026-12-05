@@ -23,9 +23,9 @@ fn keys_rule(description: &str, keys: Value) -> Value {
     })
 }
 
-/// The `why`/state of a rule's first enforcement in `forge status --json`, as text.
-fn first_enforcement(p: &Project, rule: &str) -> String {
-    text_of(&status_entry(p, "rules", rule)["enforcements"][0])
+/// Whether a rule's first enforcement is enforced, per `forge status --json` (Report JSON: `enforced`, 11).
+fn first_enforced(p: &Project, rule: &str) -> bool {
+    status_entry(p, "rules", rule)["enforcements"][0]["enforced"] == json!(true)
 }
 
 // ----- tool -----
@@ -93,16 +93,16 @@ fn s04_47_a_tool_enforcement_is_in_effect_where_its_tool_is_configured_and_not_s
         ruff_rule(json!({"tool": "ruff", "codes": ["S307"]})),
     ));
     p.file("a.py", "x = 1\n");
-    assert!(first_enforcement(&p, "acme/no-eval").contains("not_enforced"));
+    assert!(!first_enforced(&p, "acme/no-eval"));
 
     p.file("ruff.toml", "line-length = 100\n");
-    assert!(!first_enforcement(&p, "acme/no-eval").contains("not_enforced"));
+    assert!(first_enforced(&p, "acme/no-eval"));
 
     p.pack(&Pack::new("off").field(
         "tool_off",
         json!([{"tool": "ruff", "code": "S307", "reason": "This project evaluates trusted templates."}]),
     ));
-    assert!(first_enforcement(&p, "acme/no-eval").contains("not_enforced"));
+    assert!(!first_enforced(&p, "acme/no-eval"));
 }
 
 #[test]

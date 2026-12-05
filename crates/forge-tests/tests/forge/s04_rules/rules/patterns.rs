@@ -436,7 +436,8 @@ fn records_pack(grep: Value) -> Pack {
 fn s04_38_records_read_logical_records() {
     let p = Project::new();
     p.pack(&records_pack(
-        json!({"records": "acme-script", "pattern": "a MARK"}),
+        // the continued line keeps its indentation: the joined body reads `echo a ` + ` ` + `    MARK`
+        json!({"records": "acme-script", "pattern": "a\\s+MARK"}),
     ));
     p.file(
         "build.script",

@@ -85,7 +85,7 @@ fn s03_18_the_glob_rules_hold_at_every_site() {
     let p = Project::new();
     p.pack(&marked_when("atom", json!({"files": ["**/*.flag"]})));
     p.pack(
-        &Pack::new("roles")
+        &Pack::new("texty")
             .role("texts", json!({"description": "Text files.", "files": ["**/*.txt"]}))
             .rule("in-role", grep_rule("No MARK.", "MARK", &["@texts"], "MARK\n")),
     );
@@ -94,7 +94,7 @@ fn s03_18_the_glob_rules_hold_at_every_site() {
     let run = check(&p);
 
     run.no_finding("atom/marker");
-    assert_eq!(finding_paths(&run, "roles/in-role"), ["ok/a.txt"]);
+    assert_eq!(finding_paths(&run, "texty/in-role"), ["ok/a.txt"]);
 }
 
 // ----- Units -----

@@ -92,15 +92,16 @@ fn s04_59_a_companion_is_the_first_existing_one_holding_the_line() {
             "Each module has its test.",
             json!({"says": "{file} has no test file", "pair": {
                 "changed": {"files": ["src/*.txt"]},
-                "companion": {"first": ["tests/test_{stem}.txt"], "line": "^test ", "unmatched": "{file}'s test file tests nothing"},
+                "companion": {"first": ["{file}.test", "{dir}/shared.test"], "line": "^test ", "unmatched": "{file}'s test file tests nothing"},
             }}),
         ),
     ));
     p.file("src/a.txt", "a\n")
         .file("src/b.txt", "b\n")
         .file("src/c.txt", "c\n");
-    p.file("tests/test_b.txt", "notes only\n")
-        .file("tests/test_c.txt", "test c\n");
+    // `first` templates take `{file}` (the repository path) and `{dir}`; the first existing companion counts
+    p.file("src/b.txt.test", "notes only\n")
+        .file("src/c.txt.test", "test c\n");
     base(&p);
     p.file("src/a.txt", "a2\n")
         .file("src/b.txt", "b2\n")
@@ -228,7 +229,11 @@ fn s04_63_related_files_name_what_a_file_declares() {
 
     p.file("src/cli.txt", "command start\ncommand stop\n")
         .stage_all();
-    check_changed(&p).has_finding_at("acme/documented", "src/cli.txt");
+    // without `mention`, a related file lacking names is one finding with no location (04.63)
+    assert_eq!(
+        finding_messages(&check_changed(&p), "acme/documented"),
+        ["src/cli.txt declares a command its docs do not name"]
+    );
 
     p.file("docs/cli.md", "start: starts it\nstop: stops it\n")
         .stage_all();
@@ -442,7 +447,7 @@ fn s04_73_a_shell_runs_from_the_unit_with_quoted_placeholders() {
     p.forge_yaml("settings:\n  acme:\n    greeting: hello\n");
     p.pack(
         &Pack::new("acme")
-            .field("settings", json!({"type": "object", "properties": {"greeting": {"type": "string"}}}))
+            .field("settings", json!({"properties": {"greeting": {"type": "string"}}}))
             .rule(
                 "seen",
                 json!({

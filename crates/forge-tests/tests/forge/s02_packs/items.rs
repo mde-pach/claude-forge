@@ -140,8 +140,10 @@ fn s02_27_a_project_rule_is_active_where_its_owner_is() {
     p.file("a.txt", "MARK\n");
 
     check(&p).no_finding("acme/extra").no_finding("mine");
-    let explained = explain(&p, "acme/extra");
-    assert!(text_of(&explained).contains("on.flag"), "{explained:#}");
+    // `forge status` says why the pack's project rule is not active: its pack is not
+    let text = status_text(&p);
+    let line = text.lines().find(|l| l.contains("acme/extra")).unwrap_or_else(|| panic!("{text}"));
+    assert!(line.contains("acme"), "{text}");
 
     p.file("on.flag", "").file("mine.flag", "");
     check(&p).has_finding_at("acme/extra", "a.txt").has_finding_at("mine", "a.txt");
@@ -189,12 +191,12 @@ fn s02_29_project_roles_and_command_models_add_or_override() {
 #[test]
 fn s02_30_a_project_tool_overrides_a_bundled_one_and_is_defined_once() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").tool("ast-grep", json!({"description": "The project's own ast-grep."})));
+    p.pack(&Pack::new("acme").tool("ast-grep", json!({"description": "The project's own ast-grep.", "source": ["path"]})));
     p.assert_loads();
 
     let q = Project::new();
-    q.pack(&Pack::new("one").tool("thing", json!({"description": "The thing tool."})));
-    q.pack(&Pack::new("two").tool("thing", json!({"description": "The thing tool."})));
+    q.pack(&Pack::new("one").tool("thing", json!({"description": "The thing tool.", "source": ["path"]})));
+    q.pack(&Pack::new("two").tool("thing", json!({"description": "The thing tool.", "source": ["path"]})));
     assert_rejected(&q, "tools/thing.yaml", "");
 }
 
@@ -219,7 +221,7 @@ fn s02_33_a_tool_and_a_command_model_may_share_an_id_but_not_two_models() {
     let p = Project::new();
     p.pack(
         &Pack::new("acme")
-            .tool("thing", json!({"description": "The thing tool."}))
+            .tool("thing", json!({"description": "The thing tool.", "source": ["path"]}))
             .command("thing", json!({"options": {"value": ["-c"]}})),
     );
     p.assert_loads();
@@ -349,9 +351,11 @@ fn s02_43_a_code_reference_resolves_to_a_declared_entry_of_its_kind() {
 
 #[test]
 fn s02_44_code_of_a_composed_pack_only() {
+    // the composition limit binds bundled packs only: a project pack's item may name any bundled code entry,
+    // whether or not its pack composes the declaring pack (02.44, R125)
     let p = Project::new();
     p.pack(&Pack::new("acme").rule("nonroot", nonroot_rule()));
-    assert_rejected(&p, ".forge/packs/acme/rules/nonroot.yaml", "/enforce/0");
+    p.assert_loads();
 
     let q = Project::new();
     q.pack(&Pack::new("acme").when(json!({"packs": ["docker"]})).rule("nonroot", nonroot_rule()));

@@ -1,27 +1,12 @@
 //! Spec chapter 05, capabilities: what the selector is asked and what its answers deliver (05.19–05.35, 05.44,
 //! 05.45, 05.48, 05.50–05.56, 05.62, 05.64).
 //!
-//! Selection runs against the real capability selector (`forge_tests::Selector`): the key comes from the variable
-//! the shipped selector configuration names, and a test without it fails. The statements and prompts are far
-//! apart on purpose (baking bread, the moons of Jupiter, renaming a variable), so the real answers are clear-cut.
-//!
-//! What Forge *sends* (05.29–05.32, 05.35) is read from a loopback endpoint that records each selector call and
-//! answers none (`forge_tests::HttpServer`): the request is observed, no answer is made up. 05.45 points the
-//! selector at that endpoint serving a body that is not an answer.
-//!
-//! Not arrangeable with the real selector: 05.20 (an answer leaving a statement out, or a value outside 0 to 1:
-//! its answers are not the test's to shape).
+//! The selector is the harness's loopback one (`forge_tests::Selector`, R0 164): it answers the values each test
+//! scripts and records every call, so what Forge *sends* (05.29–05.32, 05.35) is read from its requests. No test
+//! calls the real selector or needs its key.
 
-use std::fs;
-use std::time::Duration;
-
-use forge_tests::selector::{Decision, decisions, shipped, write_selector_config};
-use forge_tests::{HttpServer, Pack, Project, Selector, Session, Value, contexts, json};
-
-use super::apply;
-
-/// The variable the recording endpoint's configuration reads its (dummy) key from.
-const KEY_VAR: &str = "FORGE_TEST_SELECTOR_KEY";
+use forge_tests::selector::{Decision, decisions};
+use forge_tests::{Pack, Project, Selector, Session, Value, contexts, json};
 
 const BREAD_TEXT: &str = "Knead the dough for ten minutes, then bake it at 230 C for forty minutes.";
 const BREAD_STATEMENT: &str = "The task is to bake bread.";
@@ -52,6 +37,17 @@ fn kitchen() -> Pack {
     Pack::new("acme").capability("bread", bread()).capability("orbit", orbit())
 }
 
+/// A value at or above the default threshold.
+const HOLDS: f64 = 0.95;
+
+/// A loopback selector that holds the bread statement for a request mentioning bread and the orbit statement for
+/// one mentioning Jupiter; every other statement gets 0.
+fn kitchen_selector() -> Selector {
+    let selector = Selector::start();
+    selector.answers("bread", BREAD_STATEMENT, HOLDS).answers("Jupiter", ORBIT_STATEMENT, HOLDS);
+    selector
+}
+
 /// A started session.
 fn started(p: &Project) -> Session<'_> {
     let s = p.session();
@@ -59,11 +55,16 @@ fn started(p: &Project) -> Session<'_> {
     s
 }
 
-/// The capability log's decisions of session `s`.
+/// Whether `capability` is one of the tests' own packs (`acme`, `beta`), not an active bundled pack's.
+fn ours(capability: &str) -> bool {
+    capability.starts_with("acme/") || capability.starts_with("beta/")
+}
+
+/// The capability log's decisions of session `s` about the tests' own capabilities.
 fn decided(p: &Project, s: &Session) -> Vec<Decision> {
     decisions(&p.capability_log())
         .into_iter()
-        .filter(|d| d.session == s.id())
+        .filter(|d| d.session == s.id() && ours(&d.capability))
         .collect()
 }
 
@@ -90,48 +91,15 @@ fn post(s: &Session, tool: &str, input: Value) -> String {
 
 // ----- the recording endpoint -----
 
-/// A project holding `packs`, applied, on a machine that consented to a selector at a loopback endpoint that
-/// records each call (and answers 404, or the file `select` of `answers` when given).
-fn recorded(packs: &[Pack], answer: Option<&str>) -> (Project, HttpServer) {
-    let p = Project::new();
-    p.file("README.txt", "A test project.\n");
-    for pack in packs {
-        p.pack(pack);
+/// A project holding `packs`, applied, on a machine that consented to a loopback selector, which records each
+/// call (and answers `body` to each when given).
+fn recorded(packs: &[Pack], body: Option<&str>) -> (Project, Selector) {
+    let selector = kitchen_selector();
+    if let Some(body) = body {
+        selector.body(body);
     }
-    p.commit("init");
-    let dir = p.sandbox().join("endpoint");
-    fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("{e}"));
-    if let Some(body) = answer {
-        fs::write(dir.join("select"), body).unwrap_or_else(|e| panic!("{e}"));
-    }
-    let server = HttpServer::serve(dir);
-    write_selector_config(&p, &format!("{}/select", server.url), KEY_VAR, 3000);
-    p.forge_cmd()
-        .args(["apply", "--user", "--yes", "--capability-selector"])
-        .env(KEY_VAR, "sk-forge-test-recording")
-        .run()
-        .success();
-    apply(&p);
-    p.commit("apply");
-    (p, server)
-}
-
-/// The bodies of the selector calls the endpoint got.
-fn calls(server: &HttpServer) -> Vec<String> {
-    server
-        .requests()
-        .into_iter()
-        .filter(|r| r.path == "/select")
-        .map(|r| r.body)
-        .collect()
-}
-
-/// The one selector call made, panicking when there is not exactly one.
-#[track_caller]
-fn one_call(server: &HttpServer) -> String {
-    let calls = calls(server);
-    assert_eq!(calls.len(), 1, "selector calls: {calls:#?}");
-    calls.into_iter().next().unwrap_or_default()
+    let p = selector.project(packs);
+    (p, selector)
 }
 
 // ----- transcript records, as Claude Code keeps them -----
@@ -159,7 +127,7 @@ fn tool_result(id: &str, output: &str) -> Value {
 
 #[test]
 fn s05_19_a_capability_is_selected_when_a_statement_reaches_its_threshold() {
-    let p = Selector::real().project(&[kitchen()]);
+    let p = kitchen_selector().project(&[kitchen()]);
     let s = started(&p);
 
     let r = s.prompt(BREAD_PROMPT);
@@ -171,11 +139,30 @@ fn s05_19_a_capability_is_selected_when_a_statement_reaches_its_threshold() {
     assert!(!orbit.selected && value(&orbit, 0).is_none_or(|v| v < 0.7), "{orbit:?}");
 }
 
+#[test]
+fn s05_20_a_statement_left_out_or_out_of_range_does_not_hold() {
+    const PASTRY: &str = "The task is to make pastry.";
+    let two = json!({"description": "Bread baking.", "relevant": [BREAD_STATEMENT, PASTRY], "deliver": "inject",
+                     "text": BREAD_TEXT});
+    let selector = Selector::start();
+    selector.omits(BREAD_STATEMENT).always(PASTRY, 1.5).always(ORBIT_STATEMENT, -0.2);
+    let p = selector.project(&[Pack::new("acme").capability("bread", two).capability("orbit", orbit())]);
+    let s = started(&p);
+
+    let r = s.prompt(BREAD_PROMPT);
+
+    r.context_lacks(BREAD_TEXT).context_lacks("orbit");
+    let bread = decision_of(&p, &s, "acme/bread");
+    let orbit = decision_of(&p, &s, "acme/orbit");
+    assert_eq!((bread.values.clone(), bread.selected), (vec!["-".to_string(), "-".to_string()], false), "{bread:?}");
+    assert_eq!((orbit.values.clone(), orbit.selected), (vec!["-".to_string()], false), "{orbit:?}");
+}
+
 // ----- triggers -----
 
 #[test]
 fn s05_21_a_prompt_requests_with_the_prompt() {
-    let p = Selector::real().project(&[kitchen()]);
+    let p = kitchen_selector().project(&[kitchen()]);
     let s = started(&p);
 
     let r = s.prompt(ORBIT_PROMPT);
@@ -187,7 +174,7 @@ fn s05_21_a_prompt_requests_with_the_prompt() {
 
 #[test]
 fn s05_22_claude_codes_own_messages_are_not_triggers() {
-    let p = Selector::real().project(&[kitchen()]);
+    let p = kitchen_selector().project(&[kitchen()]);
     let s = started(&p);
 
     for opening in [
@@ -205,7 +192,7 @@ fn s05_22_claude_codes_own_messages_are_not_triggers() {
 
 #[test]
 fn s05_23_task_created_keeps_its_text_and_asks_nothing() {
-    let p = Selector::real().project(&[kitchen()]);
+    let p = kitchen_selector().project(&[kitchen()]);
     let s = started(&p);
 
     let r = s.trigger(
@@ -219,7 +206,7 @@ fn s05_23_task_created_keeps_its_text_and_asks_nothing() {
 
 #[test]
 fn s05_24_task_started_requests_with_its_text_or_the_kept_one_once_per_task() {
-    let p = Selector::real().project(&[kitchen()]);
+    let p = kitchen_selector().project(&[kitchen()]);
     let s = started(&p);
     s.prompt(NEUTRAL_PROMPT);
     s.trigger(
@@ -245,7 +232,7 @@ fn s05_24_task_started_requests_with_its_text_or_the_kept_one_once_per_task() {
 
 #[test]
 fn s05_25_todo_started_requests_once_per_item_several_items_in_one_request() {
-    let p = Selector::real().project(&[kitchen()]);
+    let p = kitchen_selector().project(&[kitchen()]);
     let s = started(&p);
     s.prompt(NEUTRAL_PROMPT);
     let todo = |items: &[&str]| {
@@ -273,7 +260,7 @@ fn s05_25_todo_started_requests_once_per_item_several_items_in_one_request() {
 
 #[test]
 fn s05_26_plan_approved_requests_with_the_plan() {
-    let p = Selector::real().project(&[kitchen()]);
+    let p = kitchen_selector().project(&[kitchen()]);
     let s = started(&p);
     s.prompt(NEUTRAL_PROMPT);
 
@@ -284,7 +271,7 @@ fn s05_26_plan_approved_requests_with_the_plan() {
 
 #[test]
 fn s05_27_subagent_started_requests_with_its_task_and_gives_to_the_caller() {
-    let p = Selector::real().project(&[kitchen()]);
+    let p = kitchen_selector().project(&[kitchen()]);
     let s = started(&p);
     s.prompt(NEUTRAL_PROMPT);
     let before = decided(&p, &s).len();
@@ -307,7 +294,7 @@ fn s05_27_subagent_started_requests_with_its_task_and_gives_to_the_caller() {
 
 #[test]
 fn s05_28_command_failed_requests_with_the_description_never_the_output() {
-    let p = Selector::real().project(&[kitchen()]);
+    let p = kitchen_selector().project(&[kitchen()]);
     let s = started(&p);
     s.prompt(NEUTRAL_PROMPT);
     let failed = |description: &str, output: &str| {
@@ -347,7 +334,7 @@ fn s05_29_the_digest_is_the_request_the_last_answer_and_the_newest_30_calls_each
 
     s.prompt(&prompt);
 
-    let call = one_call(&server);
+    let call = server.one_call();
     assert!(call.contains("HEADMARK1") && !call.contains("TAILMARK1"), "the request is not cut at 8,000");
     assert!(call.contains("LASTHEAD1") && !call.contains("LASTTAIL1"), "the last answer is not cut at 2,000");
     for i in 0..5 {
@@ -377,7 +364,7 @@ fn s05_30_a_calls_target_is_its_path_or_program_and_subcommand_never_more() {
 
     s.prompt(NEUTRAL_PROMPT);
 
-    let call = one_call(&server);
+    let call = server.one_call();
     assert!(call.contains("src/app.py") && !call.contains(&root_file), "not repository-relative: {call}");
     assert!(call.contains("~/notes/plan.txt"), "not under ~: {call}");
     assert!(call.contains("git") && call.contains("commit"), "no program and subcommand: {call}");
@@ -394,7 +381,7 @@ fn s05_31_on_a_first_prompt_the_digest_is_the_request_alone() {
 
     s.prompt("FIRSTPROMPT1 bake bread");
 
-    let call = one_call(&server);
+    let call = server.one_call();
     assert!(call.contains("FIRSTPROMPT1"), "{call}");
 }
 
@@ -415,7 +402,7 @@ fn s05_32_subagent_meta_and_summary_records_are_not_read() {
 
     s.prompt(NEUTRAL_PROMPT);
 
-    let call = one_call(&server);
+    let call = server.one_call();
     for text in ["SUMMARYTEXT1", "METATEXT1", "SIDECHAINTEXT1", "sidechain-file1.txt"] {
         assert!(!call.contains(text), "{text} was read into the digest: {call}");
     }
@@ -428,14 +415,14 @@ fn s05_35_one_call_carries_the_digest_and_every_candidates_statements() {
 
     s.prompt(BREAD_PROMPT);
 
-    let call = one_call(&server);
+    let call = server.one_call();
     assert!(call.contains(BREAD_PROMPT), "{call}");
     assert!(call.contains(BREAD_STATEMENT) && call.contains(ORBIT_STATEMENT), "{call}");
 }
 
 #[test]
 fn s05_33_with_no_candidate_left_the_selector_is_not_asked() {
-    let p = Selector::real().project(&[Pack::new("acme").capability("bread", bread())]);
+    let p = kitchen_selector().project(&[Pack::new("acme").capability("bread", bread())]);
     let s = started(&p);
     s.prompt(BREAD_PROMPT).has_context(BREAD_TEXT);
     let after_first = decided(&p, &s).len();
@@ -449,11 +436,9 @@ fn s05_33_with_no_candidate_left_the_selector_is_not_asked() {
 
 #[test]
 fn s05_44_a_refused_key_selects_nothing_and_leaves_one_config_note() {
-    let p = Project::new();
-    p.pack(&kitchen()).commit("init");
-    p.env(&shipped("key_variable"), "sk-forge-test-refused-key");
-    p.forge(["apply", "--user", "--yes", "--capability-selector"]).success();
-    apply(&p);
+    let selector = kitchen_selector();
+    selector.status(401);
+    let p = selector.project(&[kitchen()]);
     let s = started(&p);
 
     s.prompt(BREAD_PROMPT).context_lacks(BREAD_TEXT);
@@ -472,7 +457,7 @@ fn s05_45_an_answer_that_does_not_parse_leaves_one_forge_failure_note() {
     s.prompt(BREAD_PROMPT).context_lacks(BREAD_TEXT);
     s.prompt(ORBIT_PROMPT).context_lacks(ORBIT_LINE);
 
-    assert_eq!(calls(&server).len(), 2, "each trigger made its call (no retry)");
+    assert_eq!(server.calls().len(), 2, "each trigger made its call (no retry)");
     let notes = p.take_notes_of("forge-failure");
     assert_eq!(notes.len(), 1, "{notes:#?}");
 }
@@ -481,13 +466,14 @@ fn s05_45_an_answer_that_does_not_parse_leaves_one_forge_failure_note() {
 fn s05_48_each_decision_is_one_capability_log_line() {
     let two = json!({"description": "Bread baking.", "relevant": [BREAD_STATEMENT, "The task is to make pastry."],
                      "deliver": "inject", "text": BREAD_TEXT});
-    let p = Selector::real().project(&[Pack::new("acme").capability("bread", two).capability("orbit", orbit())]);
+    let p = kitchen_selector().project(&[Pack::new("acme").capability("bread", two).capability("orbit", orbit())]);
     let s = started(&p);
 
     s.prompt(BREAD_PROMPT);
 
     let log = p.capability_log();
-    let lines: Vec<&str> = log.lines().filter(|l| l.contains("\tdecision\t")).collect();
+    let lines: Vec<&str> =
+        log.lines().filter(|l| l.contains("\tdecision\t") && l.split('\t').nth(3).is_some_and(ours)).collect();
     assert_eq!(lines.len(), 2, "{log}");
     for line in lines {
         let fields: Vec<&str> = line.split('\t').collect();
@@ -510,7 +496,7 @@ fn s05_48_each_decision_is_one_capability_log_line() {
 #[test]
 fn s05_50_injected_texts_in_pack_order_then_the_on_demand_lines() {
     const RYE_TEXT: &str = "Use rye flour and a long proof.";
-    let p = Selector::real().project(&[
+    let p = kitchen_selector().project(&[
         kitchen(),
         Pack::new("beta").capability(
             "rye",
@@ -528,7 +514,7 @@ fn s05_50_injected_texts_in_pack_order_then_the_on_demand_lines() {
 
 #[test]
 fn s05_51_an_on_demand_line_names_the_command() {
-    let p = Selector::real().project(&[kitchen()]);
+    let p = kitchen_selector().project(&[kitchen()]);
     let s = started(&p);
 
     let r = s.prompt(ORBIT_PROMPT);
@@ -541,7 +527,7 @@ fn s05_51_an_on_demand_line_names_the_command() {
 #[test]
 fn s05_52_a_capability_yielding_to_one_selected_is_not_given_but_logged_selected() {
     const ANY_TEXT: &str = "Any bread: flour, water, salt, yeast.";
-    let p = Selector::real().project(&[kitchen().capability(
+    let p = kitchen_selector().project(&[kitchen().capability(
         "any-bread",
         json!({"description": "Any bread.", "relevant": [BREAD_STATEMENT], "deliver": "inject", "text": ANY_TEXT,
                "yields_to": ["acme/bread"]}),
@@ -556,7 +542,7 @@ fn s05_52_a_capability_yielding_to_one_selected_is_not_given_but_logged_selected
 
 #[test]
 fn s05_53_a_capability_is_given_at_most_once_per_session() {
-    let p = Selector::real().project(&[kitchen()]);
+    let p = kitchen_selector().project(&[kitchen()]);
     let s = started(&p);
     s.prompt(BREAD_PROMPT).has_context(BREAD_TEXT);
 
@@ -571,11 +557,12 @@ fn s05_53_a_capability_is_given_at_most_once_per_session() {
 
 #[test]
 fn s05_54_after_a_compaction_the_turns_capabilities_are_given_again() {
-    let p = Selector::real().project(&[kitchen()]);
+    let p = kitchen_selector().project(&[kitchen()]);
     let s = started(&p);
     s.prompt(BREAD_PROMPT).has_context(BREAD_TEXT);
 
     let compacted = s.session_start("compact");
+    s.stop();
     s.prompt(NEUTRAL_PROMPT);
     let later = s.session_start("compact");
 
@@ -586,7 +573,7 @@ fn s05_54_after_a_compaction_the_turns_capabilities_are_given_again() {
 #[test]
 fn s05_55_injected_texts_over_8000_characters_become_on_demand_lines_with_a_note() {
     let big = |word: &str| format!("{word} ").repeat(1000);
-    let p = Selector::real().project(&[
+    let p = kitchen_selector().project(&[
         Pack::new("acme").capability(
             "bread",
             json!({"description": "Bread baking.", "relevant": [BREAD_STATEMENT], "deliver": "inject", "text": big("knead")}),
@@ -613,26 +600,23 @@ fn s05_55_injected_texts_over_8000_characters_become_on_demand_lines_with_a_note
 
 #[test]
 fn s05_56_an_on_demand_line_that_does_not_fit_is_left_out_named_and_not_given() {
-    let long = format!("Moon orbit tables{}.", " and ephemerides".repeat(30));
-    let p = Selector::real().project(&[Pack::new("acme")
-        .capability(
-            "bread",
-            json!({"description": "Bread baking.", "relevant": [BREAD_STATEMENT], "deliver": "inject",
-                   "text": "knead ".repeat(1330)}),
-        )
-        .capability(
-            "orbit",
-            json!({"description": long, "relevant": [ORBIT_STATEMENT], "deliver": "on-demand", "text": "Tables."}),
-        )]);
+    // Two on-demand lines of about 4,500 characters each: one fits the 8,000, the other does not.
+    let long = |what: &str| json!({"description": format!("{what}{}.", " and ephemerides".repeat(280)),
+                                   "relevant": [ORBIT_STATEMENT], "deliver": "on-demand", "text": "Tables."});
+    let p = kitchen_selector()
+        .project(&[Pack::new("acme").capability("almanac", long("Almanac")).capability("orbit", long("Orbit"))]);
     let s = started(&p);
+    let use_line = |name: &str| format!("To use it, run: claude-forge use {name}");
 
-    let first = s.prompt(&format!("{BREAD_PROMPT} Then compute the orbital period of Io, the moon of Jupiter."));
+    let first = s.prompt(ORBIT_PROMPT);
     let left_out = p.take_notes();
     let second = s.prompt(ORBIT_PROMPT);
 
-    first.has_context("knead knead").context_lacks("claude-forge use orbit");
-    assert!(left_out.iter().any(|n| n.to_string().contains("orbit")), "{left_out:#?}");
-    second.has_context("claude-forge use orbit");
+    let context = first.context().unwrap_or_default();
+    let (given, out) = if context.contains(&use_line("almanac")) { ("almanac", "orbit") } else { ("orbit", "almanac") };
+    assert!(context.contains(&use_line(given)) && !context.contains(&use_line(out)), "{context}");
+    assert!(left_out.iter().any(|n| n.to_string().contains(out)), "{left_out:#?}");
+    second.has_context(&use_line(out)).context_lacks(&use_line(given));
 }
 
 // ----- tests against the selector -----
@@ -644,63 +628,82 @@ fn tested(selected: &[&str], not_selected: &[&str]) -> Pack {
     Pack::new("acme").capability("bread", cap)
 }
 
-#[test]
-fn s05_62_pack_test_asks_the_selector_each_prompt_and_fails_a_wrong_one() {
-    let selector = Selector::real();
+/// The recording of `acme/bread`'s answers (05.64).
+const RECORDING: &str = ".forge/packs/acme/capabilities/bread.answers.json";
+
+/// A project holding `tested(selected, not_selected)` on a machine that consented to `selector`.
+fn tested_project(selector: &Selector, selected: &[&str], not_selected: &[&str]) -> Project {
     let p = Project::new();
-    p.pack(&tested(&[BREAD_PROMPT], &[ORBIT_PROMPT]));
+    p.pack(&tested(selected, not_selected));
+    p.commit("init");
     selector.consent(&p);
+    p
+}
 
-    p.forge(["pack", "test", "acme/bread"]).success();
-
-    p.pack(&tested(&[ORBIT_PROMPT], &[]));
-    let run = p.forge(["pack", "test", "acme/bread"]);
-    run.exit(1);
-    let text = format!("{}{}", run.stdout, run.stderr);
-    assert!(
-        text.contains(&format!("FAIL acme/bread selected \"{ORBIT_PROMPT}\": values ")) && text.contains(", threshold 0.7"),
-        "{run:?}"
-    );
+/// `forge pack test [--record] acme/bread`.
+fn pack_test(p: &Project, record: bool) -> forge_tests::Run {
+    let mut args = vec!["pack", "test"];
+    if record {
+        args.push("--record");
+    }
+    args.push("acme/bread");
+    p.forge(args)
 }
 
 #[test]
-fn s05_64_pack_test_keeps_each_answer_under_its_request_hash() {
-    let selector = Selector::real();
-    let p = Project::new();
-    p.private_cache();
-    p.pack(&tested(&[BREAD_PROMPT], &[ORBIT_PROMPT]));
-    selector.consent(&p);
-    let kept = || -> Vec<(String, std::time::SystemTime)> {
-        let mut out: Vec<_> = fs::read_dir(p.selector_cache())
-            .into_iter()
-            .flatten()
-            .flatten()
-            .map(|e| {
-                let modified = e.metadata().and_then(|m| m.modified()).unwrap_or(std::time::UNIX_EPOCH);
-                (e.file_name().to_string_lossy().into_owned(), modified)
-            })
-            .collect();
-        out.sort();
-        out
+fn s05_62_pack_test_asks_the_selector_each_prompt_and_fails_a_wrong_one() {
+    let selector = kitchen_selector();
+    let p = tested_project(&selector, &[BREAD_PROMPT], &[ORBIT_PROMPT]);
+
+    pack_test(&p, true).success();
+    pack_test(&p, false).success();
+
+    p.pack(&tested(&[ORBIT_PROMPT], &[]));
+    let recording = pack_test(&p, true);
+    let replay = pack_test(&p, false);
+    let want = format!("FAIL acme/bread selected \"{ORBIT_PROMPT}\": values 0.000, threshold 0.7");
+    for run in [&recording, &replay] {
+        run.exit(1);
+        assert!(format!("{}{}", run.stdout, run.stderr).contains(&want), "{run:?}");
+    }
+    let asked: Vec<String> = selector.calls();
+    assert_eq!(asked.len(), 3, "only --record asks the selector: {asked:#?}");
+    assert!(asked.iter().all(|c| !c.contains(BREAD_TEXT)), "the capability's text was sent");
+}
+
+#[test]
+fn s05_64_pack_test_replays_each_answer_recorded_under_its_request_hash() {
+    let selector = kitchen_selector();
+    let p = tested_project(&selector, &[BREAD_PROMPT], &[ORBIT_PROMPT]);
+    let recorded = || -> Value {
+        serde_json::from_str(&p.read(RECORDING)).unwrap_or_else(|e| panic!("{RECORDING} is not JSON: {e}"))
     };
 
-    p.forge(["pack", "test", "acme/bread"]).success();
-    let first = kept();
-    std::thread::sleep(Duration::from_millis(1100));
-    p.forge(["pack", "test", "acme/bread"]).success();
-    let rerun = kept();
+    let missing = pack_test(&p, false);
+    pack_test(&p, true).success();
+    let first = recorded();
+    let calls_after_record = selector.calls().len();
+    pack_test(&p, false).success();
+    let calls_after_replay = selector.calls().len();
     p.pack(&tested(&["Bake a baguette for the picnic."], &[ORBIT_PROMPT]));
-    p.forge(["pack", "test", "acme/bread"]).success();
-    let changed = kept();
+    let stale = pack_test(&p, false);
+    pack_test(&p, true).success();
+    let second = recorded();
 
-    assert_eq!(first.len(), 2, "one answer per prompt: {first:?}");
-    let re = regex::Regex::new(r"^[0-9a-f]{64}\.json$").unwrap_or_else(|e| panic!("{e}"));
-    for (name, _) in &first {
-        assert!(re.is_match(name), "{name}");
-        use std::os::unix::fs::PermissionsExt;
-        let mode = fs::metadata(p.selector_cache().join(name)).map(|m| m.permissions().mode() & 0o777);
-        assert_eq!(mode.ok(), Some(0o600), "{name}");
-    }
-    assert_eq!(rerun, first, "a kept answer was asked again");
-    assert_eq!(changed.len(), 3, "a changed prompt was not asked: {changed:?}");
+    let again = "record again: forge pack test --record acme/bread";
+    missing.exit(1);
+    assert!(missing.stdout.contains(&format!("FAIL acme/bread \"{BREAD_PROMPT}\": {again}")), "{missing:?}");
+    let first = first.as_object().cloned().unwrap_or_default();
+    assert_eq!(first.len(), 2, "one answer per prompt: {first:#?}");
+    let hash = regex::Regex::new(r"^[0-9a-f]{64}$").unwrap_or_else(|e| panic!("{e}"));
+    assert!(first.keys().all(|k| hash.is_match(k)), "not keyed by request hash: {first:#?}");
+    assert_eq!(calls_after_record, 2);
+    assert_eq!(calls_after_replay, calls_after_record, "a replay asked the selector");
+    stale.exit(1);
+    let stale_text = format!("{}{}", stale.stdout, stale.stderr);
+    assert!(stale_text.contains(&format!("\"Bake a baguette for the picnic.\": {again}")), "{stale:?}");
+    assert!(!stale_text.contains(ORBIT_PROMPT), "an unchanged prompt was not replayed: {stale:?}");
+    let second = second.as_object().cloned().unwrap_or_default();
+    assert_eq!(second.len(), 2, "the stale answer was kept: {second:#?}");
+    assert_eq!(first.keys().filter(|k| second.contains_key(*k)).count(), 1, "{first:#?}\n{second:#?}");
 }

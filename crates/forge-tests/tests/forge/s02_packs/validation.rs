@@ -174,7 +174,8 @@ fn s02_56_settings_is_one_shape_of_the_subset() {
     let p = Project::new();
     p.pack(&Pack::new("acme").field(
         "settings",
-        json!({"type": "object", "properties": {"level": {"type": "string", "enum": ["low", "high"]}}}),
+        // an object with `properties` takes no other key, `type` included
+        json!({"properties": {"level": {"type": "string", "enum": ["low", "high"]}}}),
     ));
     p.assert_loads();
 
@@ -331,11 +332,16 @@ fn s02_65_a_case_whose_tool_is_unavailable_fails() {
     p.file("../empty-tool-cache/.keep", "");
     p.pack(&Pack::new("acme").rule(
         "no-eval",
+        // ruff is a pinned tool, run through the tool table; ast-grep patterns run inside Forge and never lack a tool
         json!({
-            "description": "No eval calls.",
+            "description": "Python files pass ruff check.",
             "scope": {"language": "python"},
-            "enforce": [{"ast-grep": {"rule": {"pattern": "eval($X)"}}}],
-            "tests": {"match": ["eval(x)\n"]},
+            "enforce": [{"run": {
+                "phase": "lint",
+                "whole": {"tool": "ruff", "op": "lint", "args": ["."]},
+                "files": {"tool": "ruff", "op": "lint"},
+            }}],
+            "tests": {"match": ["import os\n"]},
         }),
     ));
 
@@ -350,7 +356,7 @@ fn s02_65_a_case_whose_tool_is_unavailable_fails() {
     let cases = run.json_lines();
     assert_eq!(cases.len(), 1, "{run:?}");
     assert_eq!(cases[0]["outcome"], "fail");
-    assert!(cases[0]["detail"].as_str().is_some_and(|d| d.contains("ast-grep")), "{run:?}");
+    assert!(cases[0]["detail"].as_str().is_some_and(|d| d.contains("ruff")), "{run:?}");
 }
 
 #[test]

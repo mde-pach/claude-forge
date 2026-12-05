@@ -419,7 +419,8 @@ fn s05_49_status_lists_each_active_capability_with_delivery_and_availability() {
     let alpha = capability_status(&p, "acme/alpha");
 
     assert_eq!(alpha["delivery"], "on-demand");
-    assert_eq!(alpha["available"], true);
+    // `available` is a string: `available`, or why not (11, "Report JSON")
+    assert_eq!(alpha["available"], "available");
 }
 
 // ----- `claude-forge use` -----
@@ -546,10 +547,14 @@ fn s05_65_two_capabilities_with_one_statement_fail_the_duplicate_relevant_lint()
 
     let run = validate(&p);
 
+    // a lint is a warning (02.60); the spec fixes no message text, so the warning is found by where it points:
+    // the repeated statement of one capability, naming the other
+    run.success();
     assert!(
-        run.json_lines().iter().any(|i| i["message"]
-            .as_str()
-            .is_some_and(|m| m.contains("duplicate-relevant"))),
+        run.json_lines().iter().any(|i| i["severity"] == "warning"
+            && i["pointer"] == "/relevant/0"
+            && i["file"].as_str().is_some_and(|f| f.ends_with("capabilities/two.yaml") || f.ends_with("capabilities/one.yaml"))
+            && i["message"].as_str().is_some_and(|m| m.contains("acme/one") || m.contains("acme/two"))),
         "{run:?}"
     );
 }

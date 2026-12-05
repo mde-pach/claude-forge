@@ -200,9 +200,11 @@ fn s04_86_status_says_why_an_enforcement_is_not_in_effect() {
     base(&p);
 
     let entry = status_entry(&p, "rules", "acme/marker");
-    let enforcement = text_of(&entry["enforcements"][0]);
+    // Report JSON (11): each enforcement is `{kind, enforced, why?, audit?}`
+    let enforcement = &entry["enforcements"][0];
+    assert_eq!(enforcement["enforced"], json!(false), "{entry:#}");
     assert!(
-        enforcement.contains("not_enforced") && enforcement.contains("acme-empty"),
+        text_of(&enforcement["why"]).contains("acme-empty"),
         "{entry:#}"
     );
 }

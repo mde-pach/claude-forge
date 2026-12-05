@@ -170,7 +170,13 @@ fn s05_71_yes_accepts_every_open_setup_without_asking() {
 
 #[test]
 fn s05_72_without_a_terminal_or_yes_an_open_setup_writes_nothing() {
+    // Forge's own files are applied first (with the setup decided off), so the setup is the only open change:
+    // a write of Forge's own files without a terminal would stop at its own confirmation first (10's).
     let p = ignore_project();
+    p.forge_yaml(json!({"decisions": {"acme/ignore-build": {"off": "later"}}}));
+    p.forge(["apply", "--yes"]).success();
+    p.forge_yaml(json!({}));
+    p.stage_all().commit_staged("applied");
 
     let run = p.forge(["apply"]);
 
@@ -201,7 +207,7 @@ fn s05_74_actions_run_in_order_each_on_the_file_as_it_is() {
                 "conf",
                 json!({"title": "Conf", "actions": [
                     {"template": {"file": "conf.toml", "template": "conf.toml"}, "what": "create conf.toml"},
-                    {"toml": {"file": "conf.toml", "table": "acme", "keys": {"extra": "\"added\""}}, "what": "add acme.extra"},
+                    {"toml": {"file": "conf.toml", "table": "acme", "keys": {"extra": "added"}}, "what": "add acme.extra"},
                 ]}),
             )
             .file("setups/conf/conf.toml", "[acme]\nlevel = \"high\"\n"),
@@ -325,7 +331,7 @@ fn s05_81_an_edit_adds_only_what_the_file_lacks_and_keeps_its_formatting() {
     p.pack(&Pack::new("acme").setup(
         "conf",
         json!({"title": "Conf", "actions": [
-            {"toml": {"file": "conf.toml", "table": "acme", "keys": {"level": "\"low\"", "extra": "\"added\""}}, "what": "set acme"},
+            {"toml": {"file": "conf.toml", "table": "acme", "keys": {"level": "low", "extra": "added"}}, "what": "set acme"},
         ]}),
     ));
     p.file(

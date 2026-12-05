@@ -168,7 +168,8 @@ fn s03_60_apply_uses_the_first_hook_manager_found_by_rank() {
 #[test]
 fn s03_63_test_blocks_find_a_test_files_tests() {
     let p = Project::new();
-    p.file("pyproject.toml", "[project]\nname = \"x\"\nversion = \"0\"\n");
+    // pytest as a dependency activates python/pytest, whose test blocks the rule `code/no-test-edits` reads
+    p.file("pyproject.toml", "[project]\nname = \"x\"\nversion = \"0\"\n\n[dependency-groups]\ndev = [\"pytest>=8\"]\n");
     p.file("tests/test_math.py", "def test_add():\n    assert 1 + 1 == 2\n\n\ndef test_sub():\n    assert 2 - 1 == 1\n");
     p.commit("init");
     p.forge(["apply", "--yes"]).success();

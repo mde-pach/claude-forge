@@ -4,7 +4,7 @@
 //! `capabilities`, setups in `setups`.
 //!
 //! Not observable: none (every behaviour of chapter 05 is said of an output). What the selector is sent and what its
-//! answers deliver are in `selection`, against the real selector (`forge_tests::Selector`).
+//! answers deliver are in `selection`, against the harness's loopback selector (`forge_tests::Selector`).
 
 mod capabilities;
 mod norms;

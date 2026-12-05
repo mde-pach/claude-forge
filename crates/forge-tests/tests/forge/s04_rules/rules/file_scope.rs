@@ -96,14 +96,15 @@ fn s04_5_without_scope_every_file_of_the_unit_is_judged() {
             "MARK\n",
         ),
     ));
+    // outside `docs/` and Markdown: grep never reads files of a role marked `prose` (04.32)
     p.file("a.txt", "MARK\n")
-        .file("docs/b.md", "MARK\n")
+        .file("src/b.cfg", "MARK\n")
         .file("c.cfg", "MARK\n");
 
     let run = check(&p);
     assert_eq!(
         finding_paths(&run, "acme/marker"),
-        ["a.txt", "c.cfg", "docs/b.md"]
+        ["a.txt", "c.cfg", "src/b.cfg"]
     );
 }
 
