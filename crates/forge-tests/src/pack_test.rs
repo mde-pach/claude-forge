@@ -66,6 +66,14 @@ fn case(line: &Value) -> Case {
 /// `(exit code, stdout, stderr)` of `pack test --json`, from the cache when this binary already ran it.
 fn cached_run(bin: &Path) -> (i32, String, String) {
     let file = cache_file(bin);
+    // One process runs `pack test`; the others (nextest runs each trial in its own process) wait on the lock and
+    // then read its result.
+    let _lock = file.parent().and_then(|dir| {
+        fs::create_dir_all(dir).ok()?;
+        let lock = fs::File::create(dir.join(".lock")).ok()?;
+        lock.lock().ok()?;
+        Some(lock)
+    });
     if let Some(cached) = fs::read_to_string(&file)
         .ok()
         .and_then(|t| serde_json::from_str::<Value>(&t).ok())
@@ -85,6 +93,9 @@ fn cached_run(bin: &Path) -> (i32, String, String) {
         let _ = fs::create_dir_all(dir);
         // Earlier builds' results are stale: keep only this one.
         for old in fs::read_dir(dir).into_iter().flatten().flatten() {
+            if old.file_name() == ".lock" {
+                continue;
+            }
             let _ = fs::remove_file(old.path());
         }
         let tmp = dir.join(format!(".{}.tmp", std::process::id()));
