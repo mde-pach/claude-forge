@@ -206,11 +206,19 @@ fn s10_13_written_json_follows_the_formatter_and_hashes_its_bytes() {
     p.file("tsconfig.json", "{\n\t\"compilerOptions\": {\"strict\": true}\n}\n");
     p.file("biome.json", "{\n\t\"formatter\": {\"indentStyle\": \"tab\"}\n}\n");
     p.file("src/index.ts", "export const x = 1;\n");
+    p.file(".gitignore", "node_modules/\n");
+    p.install_npm_tools();
     p.commit("init");
     apply(&p);
+    // The include lines are setups' edits of files in Biome's scope: written as Biome leaves them.
+    for file in ["biome.json", "tsconfig.json"] {
+        let text = p.read(file);
+        assert!(text.lines().any(|l| l.starts_with("\t\"extends\"")), "{file}'s include not formatted with tabs:\n{text}");
+        assert!(!text.lines().any(|l| l.starts_with("  ")), "{file}: space indentation left:\n{text}");
+    }
+    // `.claude/` is in no scope (03.52, R192): its JSON is written as Forge writes it.
     let text = p.read(".claude/settings.json");
-    assert!(text.lines().any(|l| l.starts_with('\t')), "not formatted with tabs:\n{text}");
-    assert!(!text.lines().any(|l| l.starts_with("  ")), "space indentation left:\n{text}");
+    assert!(text.lines().any(|l| l.starts_with("  \"")), "not Forge's own format:\n{text}");
     for file in record_table(&p.path("forge.lock"), "files") {
         let path = file.get("path").expect("path");
         assert_eq!(file.get("hash"), Some(&file_sha256(&p.path(path))), "the hash of {path}");

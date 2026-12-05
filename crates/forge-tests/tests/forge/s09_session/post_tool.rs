@@ -13,7 +13,7 @@ enforce:
 fix:
   apply: {shell: "perl -pi -e 's/TODO/DONE/' {files}"}
 tests:
-  match: ["TODO\n"]
+  match: [{files: {app.py: "TODO\n"}}]
 "#;
 
 const NO_MORE_HACKS: &str = r#"
@@ -33,7 +33,7 @@ enforce:
 fix:
   apply: {shell: "perl -pi -e 's/FIXME/FIXED/' {files}"}
 tests:
-  match: ["FIXME\n"]
+  match: [{files: {app.py: "FIXME\n"}}]
 "#;
 
 const FIXME_RULE: &str = r#"
@@ -41,7 +41,7 @@ description: No FIXME left in code.
 enforce:
   - grep: {pattern: "FIXME"}
 tests:
-  match: ["FIXME\n"]
+  match: [{files: {app.py: "FIXME\n"}}]
 "#;
 
 #[test]

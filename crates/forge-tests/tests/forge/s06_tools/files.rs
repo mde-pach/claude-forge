@@ -115,7 +115,8 @@ fn s06_7_a_tool_file_the_schema_refuses_stops_every_command() {
 fn no_rm() -> forge_tests::Value {
     json!({
         "description": "No rm.",
-        "guards": [{"decision": "deny", "command": {"name": ["rm"]}, "reason": "rm is not used here"}]
+        "guards": [{"decision": "deny", "command": {"name": ["rm"]}, "reason": "rm is not used here"}],
+        "tests": {"match": ["rm -rf build"], "no_match": ["ls"]}
     })
 }
 

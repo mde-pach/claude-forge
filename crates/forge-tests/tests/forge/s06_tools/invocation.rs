@@ -170,7 +170,7 @@ fn s06_51_an_operation_without_a_reader_passes_its_output_through_unchanged() {
             .tool("gg", gg_out(r"printf 'hello\n'", None))
             .rule(
                 "no-todo",
-                shell_rule("lint", r#"test "$({op:gg/out})" = hello || exit 1"#),
+                shell_rule("lint", &or_broken(r#"test "$({op:gg/out})" = hello || exit 1"#)),
             ),
     );
     p.file("app.txt", "x\n");
@@ -196,7 +196,7 @@ fn ruff_project(ruff_text: String, codes: &[&str]) -> Project {
             // Scoped to Python: unscoped, ruff would count as the formatter of every file apply writes (10.13).
             "scope": {"files": ["**/*.py"]},
             "enforce": [{"tool": {"tool": "ruff", "codes": codes}}],
-            "tests": {"match": ["eval('1')\n"], "no_match": ["x = 1\n"]}
+            "tests": {"match": [{"files": {"app.py": "eval('1')\n"}}], "no_match": [{"files": {"app.py": "x = 1\n"}}]}
         }),
     ));
     p.file("ruff.toml", "line-length = 100\n");

@@ -19,14 +19,31 @@ pub(crate) fn marked(id: &str) -> Pack {
     Pack::new(id).rule("marker", marker_rule())
 }
 
-/// A grep rule: `description`, `pattern` over `files`, one `match` case `sample` and one `no_match` case.
+/// A grep rule: `description`, `pattern` over `files`, one `match` case `sample` and one `no_match` case, both
+/// written at a path filled from the shortest glob of `files` ([`grep_rule_at`] for a scope of roles only).
 pub(crate) fn grep_rule(description: &str, pattern: &str, files: &[&str], sample: &str) -> Value {
+    let path = files
+        .iter()
+        .filter(|f| !f.starts_with('@') && !f.starts_with('!'))
+        .map(|g| filled(g))
+        .min_by_key(String::len)
+        .unwrap_or_else(|| panic!("no glob in {files:?}: give the case's path with grep_rule_at"));
+    grep_rule_at(description, pattern, files, &path, sample)
+}
+
+/// [`grep_rule`] with its cases written at `path`, a path `files` holds.
+pub(crate) fn grep_rule_at(description: &str, pattern: &str, files: &[&str], path: &str, sample: &str) -> Value {
     json!({
         "description": description,
         "scope": {"files": files},
         "enforce": [{"grep": {"pattern": pattern}}],
-        "tests": {"match": [sample], "no_match": ["nothing to see\n"]},
+        "tests": {"match": [{"files": {path: sample}}], "no_match": [{"files": {path: "nothing to see\n"}}]},
     })
+}
+
+/// A path the glob `glob` matches: its leading `/` dropped, `**/` dropped, and `**`, `*` and `?` filled.
+fn filled(glob: &str) -> String {
+    glob.trim_start_matches('/').replace("**/", "").replace("**", "a").replace(['*', '?'], "a")
 }
 
 /// A capability delivered on demand, with one statement.

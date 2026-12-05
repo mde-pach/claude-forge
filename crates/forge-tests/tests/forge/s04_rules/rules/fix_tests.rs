@@ -12,7 +12,7 @@ fn fixable(fix: Value) -> Value {
         "scope": {"files": ["**/*.txt"]},
         "enforce": [{"run": {"phase": "lint", "whole": {"shell": "true"}, "files": {"shell": grep_files_shell("MARK")}}}],
         "fix": fix,
-        "tests": {"match": ["MARK\n"]},
+        "tests": {"match": [{"files": {"a.txt": "MARK\n"}}]},
     })
 }
 
@@ -88,7 +88,7 @@ fn s04_81_reports_needs_a_lint_files_action() {
             "description": "No MARK.",
             "enforce": [{"run": {"phase": "test", "whole": {"shell": "true"}}}],
             "fix": {"apply": {"shell": SED_FIX}, "reports": true},
-            "tests": {"match": ["MARK\n"]},
+            "tests": {"match": [{"files": {"a.txt": "MARK\n"}}]},
         }),
     ));
     assert_rejected(&p, "acme/rules/marks.yaml", "/fix");
@@ -104,7 +104,7 @@ fn s04_82_tests_are_required_but_for_tool_only_rules() {
 
     let p = Project::new();
     let mut rule = marker_rule();
-    rule["tests"] = json!({"no_match": ["fine\n"]});
+    rule["tests"] = json!({"no_match": [{"files": {"a.txt": "fine\n"}}]});
     p.pack(&Pack::new("acme").rule("marker", rule));
     assert_rejected(&p, "acme/rules/marker.yaml", "/tests");
 
@@ -143,7 +143,8 @@ fn s04_83_a_fixture_case_commits_head_then_writes_the_change() {
 fn s04_84_a_case_passes_by_its_expectation() {
     let p = Project::new();
     let mut rule = marker_rule();
-    rule["tests"] = json!({"match": ["MARK\n", "fine\n"], "no_match": ["fine\n", "MARK\n"]});
+    let case = |text: &str| json!({"files": {"a.txt": text}});
+    rule["tests"] = json!({"match": [case("MARK\n"), case("fine\n")], "no_match": [case("fine\n"), case("MARK\n")]});
     p.pack(&Pack::new("acme").rule("marker", rule));
 
     let run = pack_test(&p, "acme/marker");
@@ -174,7 +175,7 @@ fn s04_85_a_case_naming_a_code_is_expected_by_the_audit() {
         json!({
             "description": "No eval.",
             "enforce": [{"tool": {"tool": "ruff", "codes": ["S307"]}}],
-            "tests": {"match": [{"code": "S307", "text": "eval('1')\n"}]},
+            "tests": {"match": [{"code": "S307", "files": {"app.py": "eval('1')\n"}}]},
         }),
     ));
 

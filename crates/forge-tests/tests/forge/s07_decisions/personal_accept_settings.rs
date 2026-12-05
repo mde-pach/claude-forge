@@ -197,7 +197,8 @@ fn accepted(accept: Value) -> Project {
         json!({
             "description": "No TODO is left in the text files.",
             "scope": {"files": ["**/*.txt"]},
-            "enforce": [{"grep": {"patterns": [{"pattern": "TODO ([a-z]+)", "says": "TODO {1} is left"}]}}]
+            "enforce": [{"grep": {"patterns": [{"pattern": "TODO ([a-z]+)", "says": "TODO {1} is left"}]}}],
+            "tests": {"match": [file_case("a.txt", "TODO one\n")], "no_match": [file_case("a.txt", "TODO\n")]}
         }),
     ));
     p.file("app.txt", "x\nTODO one\nTODO two\n");
@@ -281,7 +282,7 @@ fn s07_32_a_held_finding_is_dropped_and_later_phases_run() {
     p.pack(
         &Pack::new("t")
             .rule("no-todo", grep_rule("TODO"))
-            .rule("tests", shell_rule("test", "true")),
+            .rule("tests", shell_rule("test", CLEAN_SHELL)),
     );
     p.file("app.txt", "x\n").commit("init");
     p.file("app.txt", "x\nTODO\n").stage(&["app.txt"]);
@@ -328,7 +329,11 @@ fn roles_project(forge_yaml: &str) -> Project {
                 json!({
                     "description": "No TODO in drafts.",
                     "scope": {"files": ["@drafts"]},
-                    "enforce": [{"grep": {"pattern": "TODO"}}]
+                    "enforce": [{"grep": {"pattern": "TODO"}}],
+                    "tests": {
+                        "match": [file_case("drafts/a.txt", "TODO a\n")],
+                        "no_match": [file_case("drafts/a.txt", "fine\n")]
+                    }
                 }),
             ),
     );

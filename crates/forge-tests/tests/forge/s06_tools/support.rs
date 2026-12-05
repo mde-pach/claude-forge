@@ -6,8 +6,8 @@ use std::path::{Path, PathBuf};
 
 pub(crate) use forge_tests::files::{files_below, some_file_has};
 pub(crate) use forge_tests::gg::{
-    git_version, gg, gg_out, gg_project, grep_rule, message_reader, out_reader, real_git, run_rule,
-    shell_rule,
+    CLEAN_SHELL, git_version, gg, gg_out, gg_project, grep_rule, message_reader, or_broken, out_reader, real_git, run_rule,
+    shell_rule, file_case,
 };
 pub(crate) use forge_tests::report::{
     assert_note_starts, assert_one_note, finding_tuples, note_texts, section_has, section_lacks,
@@ -77,7 +77,11 @@ pub(crate) fn actionlint_rule() -> Value {
     json!({
         "description": "Workflows are valid.",
         "scope": {"files": [".github/workflows/*.yml"]},
-        "enforce": [{"run": {"phase": "lint", "whole": {"tool": "actionlint", "op": "lint"}}}]
+        "enforce": [{"run": {"phase": "lint", "whole": {"tool": "actionlint", "op": "lint"}}}],
+        "tests": {
+            "match": [file_case(".github/workflows/ci.yml", BAD_WORKFLOW)],
+            "no_match": [file_case(".github/workflows/ci.yml", "on: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hello\n")]
+        }
     })
 }
 

@@ -33,12 +33,15 @@ cannot be had, the case fails (spec 02.67).
 
 ## The capability selector
 
-Tests of capability selection ask the real selector, never a fake (`Selector::real()`). The key comes from the
-variable that the shipped selector configuration names (`key_variable` in
-`crates/forge-capabilities/data/selector.yaml`), read from the environment that runs the tests. If that variable is
-unset, those tests fail and say which variable to set. They are not skipped. The selector's answers that
-`forge pack test` gets are kept under the shared cache root (`selector/<request hash>.json`), so a rerun with the same
-inputs makes no call.
+Tests never call the real capability selector and never need its key (R0 164). `Selector::start()` runs a loopback
+selector in the test process: it speaks the protocol the shipped configuration names
+(`crates/forge-capabilities/data/selector.yaml`), answers each statement the value the test scripts (`answers`,
+`always`, `omits`; 0 otherwise; `status` and `body` for failures) and records every request (`calls`, `one_call`).
+`configure(&p)` points the project's Forge at it through `<config>/selector.yaml` with a dummy key.
+
+`forge pack test` replays each capability's recorded answers (`capabilities/<name>.answers.json`, R0 165); a missing
+or stale recording fails the case with "record again: forge pack test --record <id>". Only `--record` calls the real
+selector, run by a person with the key, never by the suite.
 
 ## The tool cache
 
@@ -142,11 +145,12 @@ The fixture layer (`src/`):
   `serve::ask_socket(sock, lines)` sends JSON lines and reads one answer line per request.
 - **State accessors** (`state`, spec 12) on `Project`: `repo_id`, `repo_state`, `notes_dir`, `machine_record`,
   `session_store`, `user_session_store`, `rule_state`, `capability_log`, `verdicts_log`, `facts_dir`,
-  `selector_dir`, `install_marker`, `config_root`, `selector_cache` and `types_socket`. The pack checks are
+  `selector_dir`, `install_marker`, `config_root` and `types_socket`. The pack checks are
   `cold(args)` (an empty cache of the test's own with no read-only tool cache), `pack_issues`, `load_errors`,
   `assert_refused` and `assert_loads`. Status reads are `status_section(key)`, `take_notes_of(kind)` and
   `take_note_texts`. On `Run`, `section(key)` reads a section of any `--json` report.
-- **`Selector`**: `Selector::real()`, `consent(&p)`, `key_for(&p)` and `project(&packs)`. The module also holds
+- **`Selector`**: `Selector::start()`, the script (`answers`, `always`, `omits`, `status`, `body`), `calls()`,
+  `one_call()`, `configure(&p)`, `consent(&p)` and `project(&packs)`. The module also holds
   `write_selector_config` and `decisions(log)`, which parses the capability log's decision lines.
 - **Releases** (`release`): `HttpServer::serve(dir)` is a loopback HTTP server of a directory that records each
   request (method, path, user agent, headers, body). The module also holds `release_dir`, `triple`,

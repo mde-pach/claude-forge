@@ -169,7 +169,8 @@ fn s06_39_a_arguments_fill_the_positional_placeholders_then_args() {
     let rule = json!({
         "description": "No FIXME is left.",
         "scope": {"files": ["**/*.txt"]},
-        "enforce": [{"run": {"phase": "lint", "whole": {"tool": "gg", "op": "lint", "args": ["FIXME", "-i"]}}}]
+        "enforce": [{"run": {"phase": "lint", "whole": {"tool": "gg", "op": "lint", "args": ["FIXME", "-i"]}}}],
+        "tests": {"match": [file_case("a.txt", "fixme\n")], "no_match": [file_case("a.txt", "fine\n")]}
     });
     let p = with(tool, rule);
 
@@ -193,7 +194,8 @@ fn s06_39_b_without_args_in_the_template_the_rest_is_appended() {
     tool["read"]["lint"]["files"] = json!("none");
     let rule = json!({
         "description": "No FIXME is left.",
-        "enforce": [{"run": {"phase": "lint", "whole": {"tool": "gg", "op": "lint", "args": ["FIXME", "--", "app.txt"]}}}]
+        "enforce": [{"run": {"phase": "lint", "whole": {"tool": "gg", "op": "lint", "args": ["FIXME", "--", "app.txt"]}}}],
+        "tests": {"match": [file_case("app.txt", "FIXME\n")], "no_match": [file_case("app.txt", "fine\n")]}
     });
     let p = with(tool, rule);
 

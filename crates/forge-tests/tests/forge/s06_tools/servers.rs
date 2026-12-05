@@ -19,7 +19,11 @@ fn typed_project() -> Project {
             "enforce": [{"ast-grep": {
                 "rule": {"pattern": "$S.upper()"},
                 "where": {"S": {"type": {"name": "str"}}}
-            }}]
+            }}],
+            "tests": {
+                "match": [{"files": {"app.py": "x = 'a'.upper()\n"}}],
+                "no_match": [{"files": {"app.py": "x = 1\n"}}]
+            }
         }),
     ));
     p.file(

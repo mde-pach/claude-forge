@@ -19,12 +19,13 @@ pub(super) fn without_python(p: &Project) {
     p.forge_yaml("packs:\n  remove: [python]\n");
 }
 
-/// A rule: `description`, the one `enforce` entry, and a `match` case `sample` (04.82).
+/// A rule: `description`, the one `enforce` entry, and a `match` case `sample` (04.82) written at `src/a.txt` (in
+/// the rule's scope, also where a test narrows it to `src/**`).
 pub(super) fn rule_with(description: &str, enforce: Value, sample: &str) -> Value {
     json!({
         "description": description,
         "enforce": [enforce],
-        "tests": {"match": [sample]},
+        "tests": {"match": [{"files": {"src/a.txt": sample}}]},
     })
 }
 

@@ -10,7 +10,7 @@ fn ruff_rule(tool: Value) -> Value {
     json!({
         "description": "No eval.",
         "enforce": [{"tool": tool}],
-        "tests": {"match": [{"code": "S307", "text": "eval('1')\n"}]},
+        "tests": {"match": [{"code": "S307", "files": {"app.py": "eval('1')\n"}}]},
     })
 }
 

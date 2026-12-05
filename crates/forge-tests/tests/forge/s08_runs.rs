@@ -72,12 +72,14 @@ fn turn(p: &Project) -> forge_tests::Session<'_> {
     s
 }
 
-/// A rule whose `run` enforcement in `phase` has a `files` action `files_shell` and a `whole` action `true`.
+/// A rule whose `run` enforcement in `phase` has a `files` action `files_shell` and a `whole` action
+/// [`CLEAN_SHELL`] (passing on the test projects; its match case a `BROKEN` line).
 fn files_rule(phase: &str, files_shell: &str) -> Value {
     json!({
         "description": "The files check passes.",
         "scope": {"files": ["**/*.txt"]},
-        "enforce": [{"run": {"phase": phase, "whole": {"shell": "true"}, "files": {"shell": files_shell}}}]
+        "enforce": [{"run": {"phase": phase, "whole": {"shell": CLEAN_SHELL}, "files": {"shell": files_shell}}}],
+        "tests": {"match": [file_case("a.txt", "BROKEN\n")]}
     })
 }
 

@@ -15,7 +15,7 @@ fn print_rule(extra: Value) -> Value {
         "description": "No print calls.",
         "scope": {"language": "python"},
         "enforce": [{"ast-grep": entry}],
-        "tests": {"match": ["print(1)\n"], "no_match": ["log(1)\n"]},
+        "tests": {"match": [{"files": {"app.py": "print(1)\n"}}], "no_match": [{"files": {"app.py": "log(1)\n"}}]},
     })
 }
 
@@ -25,7 +25,7 @@ fn grep_entry_rule(description: &str, grep: Value) -> Value {
         "description": description,
         "scope": {"files": ["**/*.txt"]},
         "enforce": [{"grep": grep}],
-        "tests": {"match": ["MARK\n"]},
+        "tests": {"match": [{"files": {"a.txt": "MARK\n"}}]},
     })
 }
 
@@ -427,7 +427,7 @@ fn records_pack(grep: Value) -> Pack {
                 "description": "No MARK in scripts.",
                 "scope": {"files": ["**/*.script"]},
                 "enforce": [{"grep": grep}],
-                "tests": {"match": ["RUN MARK\n"]},
+                "tests": {"match": [{"files": {"a.script": "RUN MARK\n"}}]},
             }),
         )
 }
@@ -526,7 +526,7 @@ fn s04_42_a_stand_in_applies_only_where_the_tool_enforcement_is_not_in_effect() 
             {"tool": {"tool": "ruff", "codes": ["S307"]}},
             {"grep": {"pattern": "eval\\(", "stand_in": true}},
         ],
-        "tests": {"match": ["eval('1')\n"]},
+        "tests": {"match": [{"files": {"app.py": "eval('1')\n"}}]},
     });
     let p = Project::new();
     p.pack(&Pack::new("acme").rule("no-eval", rule.clone()));

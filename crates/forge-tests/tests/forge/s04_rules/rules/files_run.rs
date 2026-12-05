@@ -384,7 +384,7 @@ fn s04_70_a_tool_operation_is_read_by_the_tools_reader() {
             "description": "ruff passes.",
             "scope": {"files": ["**/*.py"]},
             "enforce": [{"run": {"phase": "lint", "whole": {"tool": "ruff", "op": "lint"}}}],
-            "tests": {"match": ["import os\n"]},
+            "tests": {"match": [{"files": {"a.py": "import os\n"}}]},
         }),
     ));
     p.file("a.py", "import os\n");
@@ -455,7 +455,7 @@ fn s04_73_a_shell_runs_from_the_unit_with_quoted_placeholders() {
                     "scope": {"files": ["**/*.txt"]},
                     "enforce": [{"run": {"phase": "lint", "whole": {"shell": "true"}, "files": {"shell":
                         "for f in {files}; do printf '%s:1 %s\\n' \"$f\" {setting.greeting}; done; exit 1"}}}],
-                    "tests": {"match": ["x\n"]},
+                    "tests": {"match": [{"files": {"a.txt": "x\n"}}]},
                 }),
             ),
     );
@@ -623,7 +623,7 @@ fn s04_129_files_via_maps_files_through_related_data() {
                     "description": "Runs the related tests.",
                     "enforce": [{"run": {"phase": "lint", "whole": {"shell": "true"}, "files_via": {"data": "acme-tests"},
                         "files": {"shell": "for f in {files}; do printf '%s:1 got\\n' \"$f\"; done; exit 1"}}}],
-                    "tests": {"match": ["x\n"]},
+                    "tests": {"match": [{"files": {"src/a.txt": "x\n"}}]},
                 }),
             ),
     );

@@ -87,7 +87,7 @@ fn s03_18_the_glob_rules_hold_at_every_site() {
     p.pack(
         &Pack::new("texty")
             .role("texts", json!({"description": "Text files.", "files": ["**/*.txt"]}))
-            .rule("in-role", grep_rule("No MARK.", "MARK", &["@texts"], "MARK\n")),
+            .rule("in-role", grep_rule_at("No MARK.", "MARK", &["@texts"], "a.txt", "MARK\n")),
     );
     p.file(".hidden/on.flag", "").file(".hidden/a.txt", "MARK\n").file("ok/a.txt", "MARK\n");
 

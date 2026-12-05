@@ -238,7 +238,11 @@ fn s07_13_c_a_hook_records_it_and_reads_the_file_without_the_entry() {
     let p = Project::new();
     p.pack(&Pack::new("t").policy(
         "no-rm",
-        json!({"description": "No rm.", "guards": [{"decision": "deny", "command": {"name": ["rm"]}, "reason": "rm is not used here"}]}),
+        json!({
+            "description": "No rm.",
+            "guards": [{"decision": "deny", "command": {"name": ["rm"]}, "reason": "rm is not used here"}],
+            "tests": {"match": ["rm -rf build"], "no_match": ["ls"]}
+        }),
     ));
     p.forge(["apply", "--yes"]).success();
     p.forge_yaml("decisions:\n  t/no-such-rule: {off: \"gone\"}\n");
@@ -352,7 +356,8 @@ fn curl_policy(forge_yaml: &str) -> Project {
         "no-curl",
         json!({
             "description": "No curl.",
-            "permissions": [{"decision": "deny", "rule": "Bash(curl:*)"}]
+            "permissions": [{"decision": "deny", "rule": "Bash(curl:*)"}],
+            "tests": {"match": ["Bash(curl https://example.com)"], "no_match": ["Bash(ls)"]}
         }),
     ));
     if !forge_yaml.is_empty() {

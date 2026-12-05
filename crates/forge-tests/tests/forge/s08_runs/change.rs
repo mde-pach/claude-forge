@@ -297,7 +297,11 @@ fn s08_6_j_the_full_report_lists_no_increase_matches_as_advice() {
     let p = one_rule(json!({
         "description": SAYS,
         "scope": {"files": ["**/*.txt"]},
-        "enforce": [{"grep": {"pattern": "TODO", "mode": "no-increase"}}]
+        "enforce": [{"grep": {"pattern": "TODO", "mode": "no-increase"}}],
+        "tests": {
+            "match": [{"head": {"a.txt": "TODO\n"}, "files": {"a.txt": "TODO\nTODO\n"}}],
+            "no_match": [{"head": {"a.txt": "TODO\n"}, "files": {"a.txt": "TODO\nfine\n"}}]
+        }
     }));
     p.file("app.txt", "TODO\n");
 
@@ -416,7 +420,11 @@ fn s08_11_a_ratchet_counts_the_base_copy_from_the_base_commit() {
     let p = one_rule(json!({
         "description": SAYS,
         "scope": {"files": ["**/*.txt"]},
-        "enforce": [{"grep": {"pattern": "TODO", "mode": "no-increase"}}]
+        "enforce": [{"grep": {"pattern": "TODO", "mode": "no-increase"}}],
+        "tests": {
+            "match": [{"head": {"a.txt": "TODO\n"}, "files": {"a.txt": "TODO\nTODO\n"}}],
+            "no_match": [{"head": {"a.txt": "TODO\n"}, "files": {"a.txt": "TODO\nfine\n"}}]
+        }
     }));
     p.file("app.txt", "TODO one\n").commit("init");
     p.file("app.txt", "TODO one\nTODO two\n")
@@ -447,7 +455,14 @@ fn changelog_rule() -> Value {
                 "needs": [{"files": ["CHANGELOG.md"]}],
                 "report": "each"
             }
-        }}]
+        }}],
+        "tests": {
+            "match": [{"head": {"src/a.txt": "a\n", "CHANGELOG.md": "# Changes\n"}, "files": {"src/a.txt": "a2\n"}}],
+            "no_match": [{
+                "head": {"src/a.txt": "a\n", "CHANGELOG.md": "# Changes\n"},
+                "files": {"src/a.txt": "a2\n", "CHANGELOG.md": "# Changes\n- a2\n"}
+            }]
+        }
     })
 }
 

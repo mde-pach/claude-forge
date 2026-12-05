@@ -45,8 +45,8 @@ description: No TODO left in code.
 enforce:
   - grep: {pattern: "TODO"}
 tests:
-  match: ["x = 1  # TODO\n"]
-  no_match: ["x = 1\n"]
+  match: [{files: {app.py: "x = 1  # TODO\n"}}]
+  no_match: [{files: {app.py: "x = 1\n"}}]
 "#;
 /// The agent text of a `TODO` finding, after its location.
 pub(crate) const TODO_MSG: &str = "No TODO left in code.";
@@ -58,7 +58,7 @@ severity: advice
 enforce:
   - grep: {pattern: "NOTE"}
 tests:
-  match: ["x = 1  # NOTE\n"]
+  match: [{files: {app.py: "x = 1  # NOTE\n"}}]
 "#;
 pub(crate) const NOTE_MSG: &str = "Notes are better kept in the tracker.";
 

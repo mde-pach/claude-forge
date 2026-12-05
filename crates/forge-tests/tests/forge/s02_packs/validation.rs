@@ -35,21 +35,21 @@ fn s02_48_yaml_is_plain_core_schema() {
     let anchors = Project::new();
     anchors.pack(&Pack::new("acme").rule(
         "anchored",
-        "description: &d No MARK.\nhint: *d\nenforce:\n  - grep: {pattern: MARK}\ntests: {match: [\"MARK\\n\"]}\n",
+        "description: &d No MARK.\nhint: *d\nenforce:\n  - grep: {pattern: MARK}\ntests: {match: [{files: {a.txt: \"MARK\\n\"}}]}\n",
     ));
     assert_rejected(&anchors, ".forge/packs/acme/rules/anchored.yaml", "");
 
     let tags = Project::new();
     tags.pack(&Pack::new("acme").rule(
         "tagged",
-        "description: !custom No MARK.\nenforce:\n  - grep: {pattern: MARK}\ntests: {match: [\"MARK\\n\"]}\n",
+        "description: !custom No MARK.\nenforce:\n  - grep: {pattern: MARK}\ntests: {match: [{files: {a.txt: \"MARK\\n\"}}]}\n",
     ));
     assert_rejected(&tags, ".forge/packs/acme/rules/tagged.yaml", "");
 
     let duplicate = Project::new();
     duplicate.pack(&Pack::new("acme").rule(
         "twice",
-        "description: No MARK.\ndescription: No MARK again.\nenforce:\n  - grep: {pattern: MARK}\ntests: {match: [\"MARK\\n\"]}\n",
+        "description: No MARK.\ndescription: No MARK again.\nenforce:\n  - grep: {pattern: MARK}\ntests: {match: [{files: {a.txt: \"MARK\\n\"}}]}\n",
     ));
     assert_rejected(&duplicate, ".forge/packs/acme/rules/twice.yaml", "");
 
@@ -57,7 +57,7 @@ fn s02_48_yaml_is_plain_core_schema() {
     let yes = Project::new();
     yes.pack(&Pack::new("acme").rule(
         "yes",
-        "description: No MARK.\naccept_hint: yes\nenforce:\n  - grep: {pattern: MARK}\ntests: {match: [\"MARK\\n\"]}\n",
+        "description: No MARK.\naccept_hint: yes\nenforce:\n  - grep: {pattern: MARK}\ntests: {match: [{files: {a.txt: \"MARK\\n\"}}]}\n",
     ));
     assert_rejected(&yes, ".forge/packs/acme/rules/yes.yaml", "/accept_hint");
 }
@@ -128,7 +128,7 @@ fn s02_54_a_reference_to_something_unknown_is_refused() {
     assert_rejected(&pack, ".forge/packs/acme/pack.yaml", "/when");
 
     let role = Project::new();
-    role.pack(&Pack::new("acme").rule("in-role", grep_rule("No MARK.", "MARK", &["@no-such-role"], "MARK\n")));
+    role.pack(&Pack::new("acme").rule("in-role", grep_rule_at("No MARK.", "MARK", &["@no-such-role"], "a.txt", "MARK\n")));
     assert_rejected(&role, ".forge/packs/acme/rules/in-role.yaml", "/scope");
 
     let fact = Project::new();
@@ -341,7 +341,7 @@ fn s02_65_a_case_whose_tool_is_unavailable_fails() {
                 "whole": {"tool": "ruff", "op": "lint", "args": ["."]},
                 "files": {"tool": "ruff", "op": "lint"},
             }}],
-            "tests": {"match": ["import os\n"]},
+            "tests": {"match": [{"files": {"app.py": "import os\n"}}]},
         }),
     ));
 

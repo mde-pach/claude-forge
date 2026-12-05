@@ -32,8 +32,19 @@ fn audits_after_apply(p: &Project) -> Value {
     p.status_json()
 }
 
+/// Asserts `t/eval`'s audit has `status` and a `why` starting with `why` (11 Formats: `status` and `why` apart).
+#[track_caller]
+fn eval_audit_is(status: &Value, want: &str, why: &str) {
+    let entry = status["audits"]
+        .as_array()
+        .and_then(|a| a.iter().find(|e| e["rule"] == "t/eval"))
+        .unwrap_or_else(|| panic!("no audit of t/eval: {}", status["audits"]));
+    assert_eq!(entry["status"], want, "{entry}");
+    assert!(entry["why"].as_str().is_some_and(|w| w.starts_with(why)), "{entry}");
+}
+
 fn matching() -> Value {
-    json!({"match": ["eval('1')\n"], "no_match": ["x = 1\n"]})
+    json!({"match": [file_case("app.py", "eval('1')\n")], "no_match": [file_case("app.py", "x = 1\n")]})
 }
 
 #[test]
@@ -100,10 +111,10 @@ fn s06_108_a_code_the_config_switches_off_is_unsatisfied() {
 
     let status = audits_after_apply(&p);
 
-    section_has(
+    eval_audit_is(
         &status,
-        "audits",
-        "unsatisfied: S307 not on at a level that blocks in the config ruff runs with here: the project's config switches it off, or does not include Forge's settings (forge apply says what to change)",
+        "unsatisfied",
+        "S307 not on at a level that blocks in the config ruff runs with here: the project's config switches it off, or does not include Forge's settings (forge apply says what to change)",
     );
 }
 
@@ -131,38 +142,30 @@ fn s06_111_a_every_match_reported_and_no_no_match_is_satisfied() {
 
 #[test]
 fn s06_111_b_a_match_test_without_the_code_is_unsatisfied() {
-    let p = audited(json!({"match": ["x = 1\n"]}), "line-length = 100\n");
+    let p = audited(json!({"match": [file_case("app.py", "x = 1\n")]}), "line-length = 100\n");
 
     let status = audits_after_apply(&p);
 
-    section_has(
-        &status,
-        "audits",
-        "unsatisfied: S307 not reported for: x = 1",
-    );
+    eval_audit_is(&status, "unsatisfied", "S307 not reported for: x = 1");
 }
 
 #[test]
 fn s06_111_c_a_no_match_test_with_the_code_is_unsatisfied_and_long_texts_are_cut() {
     let long = format!("eval('{}')\n", "a".repeat(80));
     let p = audited(
-        json!({"match": ["eval('1')\n"], "no_match": [long.clone()]}),
+        json!({"match": [file_case("app.py", "eval('1')\n")], "no_match": [file_case("app.py", &long)]}),
         "line-length = 100\n",
     );
 
     let status = audits_after_apply(&p);
 
     let cut: String = long.chars().take(57).collect();
-    section_has(
-        &status,
-        "audits",
-        &format!("unsatisfied: S307 reported for a no_match test: {cut}..."),
-    );
+    eval_audit_is(&status, "unsatisfied", &format!("S307 reported for a no_match test: {cut}..."));
 }
 
 #[test]
 fn s06_112_a_rule_without_match_tests_or_effective_is_skipped() {
-    let p = audited(json!({"no_match": ["x = 1\n"]}), "line-length = 100\n");
+    let p = audited(json!({"no_match": [file_case("app.py", "x = 1\n")]}), "line-length = 100\n");
     let ruff = bundled_without_provision(RUFF);
     let start = ruff
         .find("  effective:")

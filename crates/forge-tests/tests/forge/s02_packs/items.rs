@@ -17,7 +17,7 @@ fn words_rule() -> Value {
         "description": "No bad word in text files.",
         "scope": {"files": ["**/*.txt"]},
         "enforce": [{"grep": {"table": "words", "patterns": [{"pattern": "\\b{key}\\b", "rows": {"kind": "bad"}}]}}],
-        "tests": {"match": ["darn\n"], "no_match": ["fine\n"]},
+        "tests": {"match": [{"files": {"a.txt": "darn\n"}}], "no_match": [{"files": {"a.txt": "fine\n"}}]},
     })
 }
 
@@ -174,8 +174,8 @@ fn s02_29_project_roles_and_command_models_add_or_override() {
     p.pack(
         &Pack::new("acme")
             .role("stuff", json!({"description": "Stuff files.", "files": ["old/**"]}))
-            .rule("in-stuff", grep_rule("No MARK in stuff.", "MARK", &["@stuff"], "MARK\n"))
-            .rule("in-extra", grep_rule("No MARK in extra.", "MARK", &["@extra"], "MARK\n")),
+            .rule("in-stuff", grep_rule_at("No MARK in stuff.", "MARK", &["@stuff"], "new/a.txt", "MARK\n"))
+            .rule("in-extra", grep_rule_at("No MARK in extra.", "MARK", &["@extra"], "extra/a.txt", "MARK\n")),
     );
     p.role("stuff", json!({"description": "Stuff files.", "files": ["new/**"]}));
     p.role("extra", json!({"description": "Extra files.", "files": ["extra/**"]}));

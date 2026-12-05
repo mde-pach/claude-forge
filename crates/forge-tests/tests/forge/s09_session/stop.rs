@@ -14,7 +14,7 @@ enforce:
       phase: lint
       whole: {shell: "date >> {state_dir}/runs"}
 tests:
-  match: ["x\n"]
+  match: [{files: {a.txt: "x\n"}}]
 "#;
 
 fn marked() -> Pack {

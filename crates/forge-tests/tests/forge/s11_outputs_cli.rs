@@ -17,7 +17,7 @@ enforce:
       phase: lint
       whole: {shell: "echo 'not here'; exit 77"}
 tests:
-  match: ["x\n"]
+  match: [{files: {a.txt: "x\n"}}]
 "#;
 
 const NO_ORIG: &str = r#"
@@ -59,7 +59,7 @@ enforce:
       whole: {shell: "exit 0"}
       when: {files: [release.cfg]}
 tests:
-  match: ["x\n"]
+  match: [{files: {a.txt: "x\n"}}]
 "#;
 
 const CAPABILITY: &str = r#"

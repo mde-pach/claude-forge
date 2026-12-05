@@ -31,7 +31,11 @@ fn ty_project() -> Project {
         json!({
             "description": "The code type-checks.",
             "scope": {"files": ["**/*.py"]},
-            "enforce": [{"run": {"phase": "typecheck", "whole": {"tool": "ty", "op": "typecheck"}}}]
+            "enforce": [{"run": {"phase": "typecheck", "whole": {"tool": "ty", "op": "typecheck"}}}],
+            "tests": {
+                "match": [file_case("app.py", "x: int = \"a\"\n")],
+                "no_match": [file_case("app.py", "x: int = 1\n")]
+            }
         }),
     ));
     p.file(
@@ -50,7 +54,11 @@ fn hadolint_project() -> Project {
         json!({
             "description": "Dockerfiles follow hadolint.",
             "scope": {"files": ["**/Dockerfile"]},
-            "enforce": [{"run": {"phase": "lint", "whole": {"tool": "hadolint", "op": "lint"}}}]
+            "enforce": [{"run": {"phase": "lint", "whole": {"tool": "hadolint", "op": "lint"}}}],
+            "tests": {
+                "match": [file_case("Dockerfile", "FROM debian:12\nRUN sudo echo hi\n")],
+                "no_match": [file_case("Dockerfile", "FROM debian:12\nRUN echo hi\n")]
+            }
         }),
     ));
     p.file("Dockerfile", "FROM debian:12\nRUN echo hi\n");

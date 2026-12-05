@@ -11,7 +11,7 @@ use forge_tests::{Pack, Project, Value, json};
 
 #[test]
 fn s08_19_a_blocking_pattern_stops_the_commit_check_before_the_phases() {
-    let p = grep_project(&[("lint", shell_rule("lint", "true"))]);
+    let p = grep_project(&[("lint", shell_rule("lint", CLEAN_SHELL))]);
     p.file("app.txt", "x\n").commit("init");
     p.file("app.txt", "TODO\n").stage(&["app.txt"]);
 
@@ -36,7 +36,7 @@ fn s08_20_advice_never_ends_a_step() {
         &Pack::new("t")
             .tool("gg", tool)
             .rule("no-todo", run_rule("gg", "out"))
-            .rule("tests", shell_rule("test", "true")),
+            .rule("tests", shell_rule("test", CLEAN_SHELL)),
     );
     p.file("app.txt", "x\n").commit("init");
     p.file("app.txt", "y\n").stage(&["app.txt"]);
@@ -48,13 +48,13 @@ fn s08_20_advice_never_ends_a_step() {
 
 #[test]
 fn s08_22_a_run_is_due_for_a_changed_file_in_scope_or_when_changed() {
-    let plain = grep_project(&[("lint", shell_rule("lint", "true"))]);
+    let plain = grep_project(&[("lint", shell_rule("lint", CLEAN_SHELL))]);
     plain
         .file("app.txt", "x\n")
         .file("README.md", "r\n")
         .commit("init");
     plain.file("README.md", "r2\n").stage(&["README.md"]);
-    let mut watched = shell_rule("lint", "true");
+    let mut watched = shell_rule("lint", CLEAN_SHELL);
     watched["enforce"][0]["run"]["when_changed"] = json!(["README.md"]);
     let with = grep_project(&[("lint", watched)]);
     with.file("app.txt", "x\n")
@@ -132,7 +132,8 @@ fn s08_24_b_a_failing_codegen_phase_has_its_header() {
 fn s08_25_a_rule_runs_in_each_unit_and_its_paths_are_repository_relative() {
     let p = one_rule(json!({
         "description": "Each unit has its note.",
-        "enforce": [{"run": {"phase": "lint", "whole": {"shell": "echo \"note.txt:1 found\"; exit 1"}}}]
+        "enforce": [{"run": {"phase": "lint", "whole": {"shell": "echo \"note.txt:1 found\"; exit 1"}}}],
+        "tests": {"match": [file_case("note.txt", "x\n")]}
     }));
     p.file(
         "pyproject.toml",
@@ -154,7 +155,7 @@ fn s08_25_a_rule_runs_in_each_unit_and_its_paths_are_repository_relative() {
 
 #[test]
 fn s08_27_a_rule_run_that_is_not_due_says_nothing() {
-    let p = grep_project(&[("lint", shell_rule("lint", "true"))]);
+    let p = grep_project(&[("lint", shell_rule("lint", CLEAN_SHELL))]);
     p.file("app.txt", "x\n")
         .file("README.md", "r\n")
         .commit("init");
@@ -176,7 +177,11 @@ fn s08_28_the_full_report_says_a_base_relative_rule_is_not_applicable() {
         "description": SAYS,
         "scope": {"files": ["**/*.txt"]},
         // `no-decrease`: the full report lists `no-increase` matches as advice (08.6), so it is not the example.
-        "enforce": [{"grep": {"pattern": "TODO", "mode": "no-decrease"}}]
+        "enforce": [{"grep": {"pattern": "TODO", "mode": "no-decrease"}}],
+        "tests": {
+            "match": [{"head": {"a.txt": "TODO\nTODO\n"}, "files": {"a.txt": "TODO\n"}}],
+            "no_match": [{"head": {"a.txt": "TODO\n"}, "files": {"a.txt": "TODO\nTODO\n"}}]
+        }
     }));
     p.file("app.txt", "x\n");
 
@@ -262,7 +267,7 @@ fn s08_32_skipped_rules_are_not_counted_as_checked() {
         &Pack::new("t")
             .tool("gg", tool)
             .rule("no-todo", run_rule("gg", "lint"))
-            .rule("fine", shell_rule("lint", "true")),
+            .rule("fine", shell_rule("lint", CLEAN_SHELL)),
     );
     p.file("app.txt", "x\n");
 
@@ -276,7 +281,7 @@ fn s08_32_skipped_rules_are_not_counted_as_checked() {
 
 #[test]
 fn s08_33_a_broken_action_is_a_forge_failure_note_and_never_fails_the_run() {
-    let p = one_rule(shell_rule("lint", "echo broken >&2; exit 3"));
+    let p = one_rule(shell_rule("lint", &or_broken("echo broken >&2; exit 3")));
     p.file("app.txt", "x\n");
 
     let run = check_all(&p);
@@ -367,7 +372,7 @@ fn s08_38_an_interrupt_stops_the_actions_puts_the_edits_back_and_ends_not_run() 
             w = writing.display(),
             s = started.display()
         );
-        p.pack(&Pack::new("t").rule("slow", shell_rule("lint", &action)));
+        p.pack(&Pack::new("t").rule("slow", shell_rule("lint", &or_broken(&action))));
         p.file("app.txt", "x\n").commit("init");
         p.file("app.txt", "y\n").stage(&["app.txt"]);
         p.file("app.txt", "y\nunstaged\n");
@@ -503,7 +508,11 @@ fn s08_45_an_unresolved_import_of_a_declared_dependency_is_the_machines_state() 
         json!({
             "description": "The code type-checks.",
             "scope": {"files": ["**/*.py"]},
-            "enforce": [{"run": {"phase": "typecheck", "whole": {"tool": "ty", "op": "typecheck"}}}]
+            "enforce": [{"run": {"phase": "typecheck", "whole": {"tool": "ty", "op": "typecheck"}}}],
+            "tests": {
+                "match": [file_case("app.py", "x: int = \"a\"\n")],
+                "no_match": [file_case("app.py", "x: int = 1\n")]
+            }
         }),
     ));
     p.file(
@@ -653,7 +662,7 @@ fn s08_62_the_exit_code_follows_the_run_status() {
 fn s08_63_each_run_has_a_scratch_directory_removed_when_it_ends() {
     let p = one_rule(shell_rule(
         "lint",
-        r#"printf '%s' "{tmp}" > "$HOME/run-tmp"; test -d "{tmp}""#,
+        &or_broken(r#"printf '%s' "{tmp}" > "$HOME/run-tmp"; test -d "{tmp}""#),
     ));
     p.file("app.txt", "x\n");
 

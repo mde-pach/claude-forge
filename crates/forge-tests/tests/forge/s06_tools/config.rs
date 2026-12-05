@@ -17,7 +17,7 @@ fn ruff_rule(codes: &[&str], extra: Value) -> Value {
         // Scoped to Python: unscoped, ruff would count as the formatter of every file apply writes (10.13).
         "scope": {"files": ["**/*.py"]},
         "enforce": [{"tool": tool}],
-        "tests": {"match": [{"code": codes[0], "text": "eval('1')\n"}]}
+        "tests": {"match": [{"code": codes[0], "files": {"app.py": "eval('1')\n"}}]}
     })
 }
 

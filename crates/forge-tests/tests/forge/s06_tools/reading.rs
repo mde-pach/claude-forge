@@ -344,7 +344,8 @@ fn s06_81_the_note_about_a_fixed_file_names_the_codes_fixed() {
             "description": "No TODO is left.",
             "scope": {"files": ["**/*.txt"]},
             "enforce": [{"grep": {"pattern": "TODO"}}],
-            "fix": {"apply": {"tool": "gg", "op": "out"}, "applied": "{files} was fixed: {codes}."}
+            "fix": {"apply": {"tool": "gg", "op": "out"}, "applied": "{files} was fixed: {codes}."},
+            "tests": {"match": [file_case("a.txt", "TODO\n")], "no_match": [file_case("a.txt", "fine\n")]}
         }),
     ));
     p.forge(["apply", "--yes"]).success();
