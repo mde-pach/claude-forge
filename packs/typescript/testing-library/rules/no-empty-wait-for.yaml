@@ -23,3 +23,4 @@ tests:
         example.test.ts: "import { render, screen, waitFor } from \"@testing-library/react\";\n\ntest(\"loads\", async () => {\n  render(<Cart />);\n  await waitFor(() => {\n    expect(screen.getByText(\"Total\")).toBeInTheDocument();\n  });\n});\n"
     - files:
         example.test.ts: "await waitFor(() => expect(spy).toHaveBeenCalled());\n"
+  deps: [{ecosystem: npm, name: '@testing-library/react', version: 16.3.3}]

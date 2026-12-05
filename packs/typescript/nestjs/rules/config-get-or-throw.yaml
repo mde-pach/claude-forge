@@ -31,4 +31,4 @@ tests:
         example.ts: "import { ConfigService } from \"@nestjs/config\";\n\nexport const port = (cfg: ConfigService) => cfg.get<number>(\"PORT\", 3000);\n"
     - files:
         example.ts: "const cache = new Map<string, string>();\n\nexport const t = cache.get(\"session_token\");\n"
-  deps: [{ecosystem: npm, name: "@nestjs/config", version: "4.0.2"}, {ecosystem: npm, name: "@nestjs/common", version: "11.1.6"}, {ecosystem: npm, name: rxjs, version: "7.8.2"}, {ecosystem: npm, name: reflect-metadata, version: "0.2.2"}]
+  deps: [{ecosystem: npm, name: "@nestjs/config", version: "4.0.2"}, {ecosystem: npm, name: "@nestjs/common", version: "11.1.6"}, {ecosystem: npm, name: rxjs, version: "7.8.2"}, {ecosystem: npm, name: reflect-metadata, version: "0.2.2"}, {ecosystem: npm, name: '@nestjs/core', version: 12.6.3}]

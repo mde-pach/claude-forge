@@ -14,3 +14,4 @@ tests:
   no_match:
     - files:
         example.tsx: "import { Inter } from \"next/font/google\";\n\nconst inter = Inter({ subsets: [\"latin\"] });\n\nexport default function RootLayout({ children }: { children: React.ReactNode }) {\n  return (\n    <html lang=\"en\" className={inter.className}>\n      <head>\n        <link rel=\"icon\" href=\"/favicon.ico\" />\n        <link rel=\"stylesheet\" href=\"https://cdn.example.com/fonts.googleapis.com/css\" />\n      </head>\n      <body>{children}</body>\n    </html>\n  );\n}\n"
+  deps: [{ecosystem: npm, name: next, version: 16.0.0}]

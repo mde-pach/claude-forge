@@ -16,3 +16,4 @@ tests:
         Dockerfile: "FROM python:3.13-slim\nCMD [\"gunicorn\", \"app.main:app\", \"-k\", \"uvicorn_worker.UvicornWorker\"]\n"
     - files:
         Dockerfile: "web: uvicorn app.main:app --workers 4\n"
+  deps: [{ecosystem: pypi, name: uvicorn, version: 0.55.0}]

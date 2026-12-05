@@ -7,3 +7,4 @@ enforce:
 tests:
   match: [{head: {tests/test_example.py: "def test_a():\n    assert f() == 1\n"}, files: {tests/test_example.py: ''}}]
   no_match: [files: {test_example.py: "def test_a():\n    f()\n"}]
+  deps: [{ecosystem: pypi, name: pytest, version: 9.2.0}]

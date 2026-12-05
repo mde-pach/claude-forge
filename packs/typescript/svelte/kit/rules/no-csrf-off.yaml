@@ -11,3 +11,4 @@ enforce:
 tests:
   match: [files: {svelte.config.ts: "export default { kit: { csrf: { checkOrigin: false } } };\n"}, files: {svelte.config.ts: "const config = { kit: { csrf: { trustedOrigins: ['*'] } } };\nexport default config;\n"}]
   no_match: [files: {svelte.config.ts: "export default { kit: { csrf: { trustedOrigins: ['https://pay.example.com'] } } };\n"}, files: {svelte.config.ts: "export default { kit: { csrf: { checkOrigin: true } } };\n"}]
+  deps: [{ecosystem: npm, name: '@sveltejs/kit', version: 3.5.0}, {ecosystem: npm, name: svelte, version: 5.0.0}]

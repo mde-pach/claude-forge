@@ -50,3 +50,4 @@ tests:
         example.py: "from urllib3 import PoolManager\n\nhttp = PoolManager(retries=None)\nconfig = {\"max_retries\": None}\n"
     - files:
         example.py: "class Settings:\n    max_retries = None\n"
+  deps: [{ecosystem: pypi, name: celery, version: 5.7.0}]

@@ -1,5 +1,5 @@
 description: "Library code does not configure logging (no logging.basicConfig(), no handler on the root logger): the application that imports it decides; a library logs through logging.getLogger(__name__)."
-scope: {language: python, files: ["!**/tests/**", "!**/test_*.py", "!**/*_test.py", "!**/conftest.py", "!**/__main__.py"]}
+scope: {language: python, files: ['**', "!**/tests/**", "!**/test_*.py", "!**/*_test.py", "!**/conftest.py", "!**/__main__.py"]}
 enforce:
   - ast-grep:
       rule:

@@ -32,3 +32,4 @@ tests:
         example.tsx: "import { useEffect, useState } from \"react\";\n\nexport function LocalTime({ at }: { at: Date }) {\n  const [label, setLabel] = useState(at.toISOString());\n  useEffect(() => {\n    setLabel(at.toLocaleTimeString());\n  }, [at]);\n  return <button type=\"button\" onClick={() => alert(at.toLocaleString())}>{label}</button>;\n}\n"
     - files:
         example.tsx: "export function Stamp({ at, timeZone }: { at: Date; timeZone: string }) {\n  return <time>{at.toLocaleDateString(\"fr-FR\", { timeZone })}</time>;\n}\n"
+  deps: [{ecosystem: npm, name: react, version: 19.0.0}]

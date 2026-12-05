@@ -39,3 +39,4 @@ tests:
         example.tsx: "import { useEffect, useState } from \"react\";\n\nexport function Profile({ id }: { id: string }) {\n  const [user, setUser] = useState<{ name: string } | null>(null);\n  useEffect(() => {\n    const controller = new AbortController();\n    fetch(`/api/users/${id}`, { signal: controller.signal })\n      .then((r) => r.json())\n      .then(setUser)\n      .catch(() => {});\n    return () => controller.abort();\n  }, [id]);\n  return <p>{user?.name}</p>;\n}\n"
     - files:
         example.tsx: "import { useEffect } from \"react\";\n\nexport function Beacon({ page }: { page: string }) {\n  useEffect(() => {\n    const id = setTimeout(() => fetch(\"/api/views\", { method: \"POST\", body: page }), 500);\n    void id;\n  }, [page]);\n  return null;\n}\n"
+  deps: [{ecosystem: npm, name: react, version: 19.0.0}]

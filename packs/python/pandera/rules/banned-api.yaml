@@ -42,3 +42,4 @@ tests:
         example.py: "import pandera.pandas as pa\n\nschema = pa.DataFrameSchema({\"price\": pa.Column(float, pa.Check.ge(0))})\n"
     - files:
         example.py: "import pandera as pa\n\npositive = pa.Check.ge(0)\n"
+  deps: [{ecosystem: pypi, name: pandera, version: 0.36.0}]

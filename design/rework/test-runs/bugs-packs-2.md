@@ -3,7 +3,16 @@
 `target/debug/claude-forge pack test --json`, run from the repository root. Before this round:
 `test-runs/bugs-packs.md` and the run of 19:59 (4,901 cases, 1,945 failing: 757 `NeedsTypeService`, 203 rules not
 active because `tests.deps` was never written, 195 "no finding", 96 text cases with no path in scope, 60 missing
-tools). The counts after this round are in the LOG entry.
+tools). On the owner's instruction (stalled agents) no full run was made after the fixes. Targeted runs:
+
+| Group (rules failing at 19:59) | Cases | Failing before | Failing after |
+|---|---|---|---|
+| "no finding" (75 rules) | 448 | 196 | 113 (scope fix and turn start; the type project and deps fixes came later and were not re-run) |
+| not active / no path / missing tool (96 rules) | 371 | all of these failing cases | 142 with the first build of the deps install (before `apply_case_deps`, the version fixes and the type project) |
+| `python/boolean-trap`, `insecure-random`, `typescript/no-removed-ts-options` | 24 | 24 | 0 |
+
+`typescript/zod/record-key-value` (5 cases, a TypeScript `where` rule that failed with `NeedsTypeService`) now passes 5/5. Its cases take minutes here: bun installs the type project,
+then tsserver starts per case. The machine was shared with about ten other `pack test` processes.
 
 ## Fixed in this round
 

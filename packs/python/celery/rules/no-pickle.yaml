@@ -19,3 +19,4 @@ tests:
         example.py: "from celery import Celery\n\napp = Celery(\"shop\")\napp.conf.task_serializer = \"json\"\napp.conf.accept_content = [\"json\"]\n"
     - files:
         example.py: "import pickle\n\nPICKLE_PROTOCOL = pickle.HIGHEST_PROTOCOL\n"
+  deps: [{ecosystem: pypi, name: celery, version: 5.7.0}]

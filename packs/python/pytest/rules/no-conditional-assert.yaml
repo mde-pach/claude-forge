@@ -28,3 +28,4 @@ tests:
         test_example.py: "from app.users import User\n\n\ndef check_user(user: User | None) -> None:\n    if user is not None:\n        assert user.name\n\n\ndef test_user() -> None:\n    check_user(User(name=\"ada\"))\n"
     - files:
         test_example.py: "import pytest\n\n\ndef test_zero_division() -> None:\n    with pytest.raises(ZeroDivisionError):\n        1 / 0\n"
+  deps: [{ecosystem: pypi, name: pytest, version: 9.2.0}]

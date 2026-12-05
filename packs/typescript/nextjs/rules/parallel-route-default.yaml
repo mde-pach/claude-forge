@@ -13,3 +13,4 @@ tests:
   no_match:
     - files: {app/@modal/page.tsx: "export default function Modal() {\n  return null;\n}\n", app/@modal/default.tsx: "export default function Default() {\n  return null;\n}\n"}
     - files: {app/page.tsx: "export default function Page() {\n  return <p>@home</p>;\n}\n"}
+  deps: [{ecosystem: npm, name: next, version: 16.0.0}]

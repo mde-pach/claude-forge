@@ -11,3 +11,4 @@ enforce:
 tests:
   match: [files: {next.config.ts: "export default { images: { remotePatterns: [{ protocol: \"https\", hostname: \"**\" }] } };\n"}, files: {next.config.ts: "export default { images: { remotePatterns: [{ hostname: '*' }] } };\n"}]
   no_match: [files: {next.config.ts: "export default { images: { remotePatterns: [{ protocol: \"https\", hostname: \"**.example.com\" }, new URL(\"https://cdn.example.com/**\")] } };\n"}]
+  deps: [{ecosystem: npm, name: next, version: 16.0.0}]

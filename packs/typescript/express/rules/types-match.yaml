@@ -25,3 +25,4 @@ tests:
         package.json: "{\"name\": \"api\", \"private\": true, \"dependencies\": {\"express\": \">=5.0.0 <6\", \"@types/node\": \"^24.0.0\"}}\n"
     - files:
         package.json: "{\"name\": \"api\", \"private\": true, \"dependencies\": {\"express\": \"5.x\"}, \"devDependencies\": {\"@types/express\": \"5\"}}\n"
+  deps: [{ecosystem: npm, name: express, version: 5.3.0}]

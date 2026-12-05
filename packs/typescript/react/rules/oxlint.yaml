@@ -18,3 +18,4 @@ tests:
   no_match:
     - files:
         src/list.tsx: "export function List({ xs }: { xs: string[] }) {\n  return <ul>{xs.map((x) => <li key={x}>{x}</li>)}</ul>;\n}\n"
+  deps: [{ecosystem: npm, name: react, version: 19.0.0}]

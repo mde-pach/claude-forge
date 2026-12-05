@@ -10,3 +10,4 @@ enforce:
 tests:
   match: [files: {test_example.py: "def test_a():\n    assert True\n"}, files: {test_example.py: "def test_b():\n    assert 1\n"}, files: {test_example.py: "def test_c():\n    total = f()\n    assert total == total\n"}]
   no_match: [files: {test_example.py: "def test_a():\n    assert f() == 2\n"}, files: {test_example.py: "def test_b():\n    assert not False_positive()\n"}, files: {test_example.py: "def test_c():\n    assert total == expected\n"}]
+  deps: [{ecosystem: pypi, name: pytest, version: 9.2.0}]

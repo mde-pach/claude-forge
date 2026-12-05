@@ -6,3 +6,4 @@ enforce:
 tests:
   match: [files: {middleware.ts: "export function middleware() {}\n"}]
   no_match: [files: {middleware.ts: ""}]
+  deps: [{ecosystem: npm, name: next, version: 16.0.0}]

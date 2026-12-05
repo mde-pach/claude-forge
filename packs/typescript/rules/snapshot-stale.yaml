@@ -3,7 +3,7 @@ when:
   packs: [typescript/jest, typescript/vitest]
 scope:
   language: typescript
-  files: ['!@ts-tests', '!@e2e-tests', '!**/*.d.ts']
+  files: ['**', '!@ts-tests', '!@e2e-tests', '!**/*.d.ts']
 severity: advice
 enforce:
   - run:

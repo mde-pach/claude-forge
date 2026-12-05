@@ -41,3 +41,4 @@ tests:
         app/example.ts: "import { useState } from \"react\";\nexport function useThing() {\n  const [v, setV] = useState(0);\n  return [v, setV] as const;\n}\n"
     - files:
         app/example.ts: "import { useState } from \"react\";\nexport const useToggle = () => {\n  const [on, setOn] = useState(false);\n  return { on, setOn };\n};\n"
+  deps: [{ecosystem: npm, name: react, version: 19.0.0}, {ecosystem: npm, name: next, version: 16.0.0}]

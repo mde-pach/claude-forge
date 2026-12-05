@@ -7,3 +7,4 @@ enforce:
 tests:
   match: [files: {example.py: "from langchain_community.vectorstores import FAISS\n\n\ndef load(embeddings: object) -> object:\n    return FAISS.load_local(\"index\", embeddings, allow_dangerous_deserialization=True)\n"}]
   no_match: [files: {example.py: "from langchain_community.vectorstores import FAISS\n\n\ndef load(embeddings: object) -> object:\n    return FAISS.load_local(\"index\", embeddings)\n"}, files: {example.py: "agent = build(allow_dangerous_code=False)\n"}]
+  deps: [{ecosystem: pypi, name: langchain-core, version: 1.9.1}]

@@ -21,3 +21,4 @@ tests:
         example.py: "from fastapi import FastAPI\nfrom fastapi.middleware.cors import CORSMiddleware\n\napp = FastAPI()\napp.add_middleware(CORSMiddleware, allow_origins=[\"https://shop.example.com\"])\n"
     - files:
         example.py: "from fastapi import FastAPI\nfrom fastapi.middleware.cors import CORSMiddleware\n\napp = FastAPI()\napp.add_middleware(CORSMiddleware, allow_origins=settings.origins, allow_credentials=True)\n"
+  deps: [{ecosystem: pypi, name: fastapi, version: 0.165.2}]

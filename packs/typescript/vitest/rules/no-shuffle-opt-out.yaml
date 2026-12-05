@@ -17,3 +17,4 @@ tests:
         example.test.ts: "import { describe, expect, it } from \"vitest\";\n\ndescribe(\"cart\", { shuffle: true }, () => {\n  it(\"adds\", () => {\n    expect(1).toBe(1);\n  });\n});\n"
     - files:
         example.test.ts: "import { expect, it } from \"vitest\";\n\nit(\"keeps the flag\", () => {\n  const opts = { reshuffle: false };\n  expect(opts.reshuffle).toBe(false);\n});\n"
+  deps: [{ecosystem: npm, name: vitest, version: 5.1.2}]

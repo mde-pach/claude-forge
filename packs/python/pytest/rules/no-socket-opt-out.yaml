@@ -27,3 +27,4 @@ tests:
         test_example.py: "def test_socket_name() -> None:\n    socket_enabled = False\n    assert not socket_enabled\n"
     - files:
         test_example.py: "import pytest\n\n\ndef test_rates(socket_disabled: None, httpx_mock) -> None:\n    assert httpx_mock is not None\n"
+  deps: [{ecosystem: pypi, name: pytest, version: 9.2.0}]

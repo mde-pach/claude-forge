@@ -18,3 +18,4 @@ tests:
   no_match:
     - files:
         app/logo.tsx: "export function Logo() {\n  return <span>logo</span>;\n}\n"
+  deps: [{ecosystem: npm, name: next, version: 16.0.0}]

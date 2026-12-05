@@ -78,3 +78,4 @@ tests:
         example.ts: "'use server';\n\nimport { cookies } from \"next/headers\";\nimport { sessionCookie } from \"@/lib/session\";\n\nexport async function login(token: string) {\n  (await cookies()).set(\"session\", token, sessionCookie);\n  (await cookies()).set({ ...sessionCookie, name: \"session\", value: token });\n}\n"
     - files:
         example.ts: "import type { NextRequest } from \"next/server\";\nimport { NextResponse } from \"next/server\";\n\nexport function proxy(request: NextRequest) {\n  request.cookies.set(\"session-seen\", \"1\");\n  const params = new Map<string, string>();\n  params.set(\"token\", \"x\");\n  return NextResponse.next();\n}\n"
+  deps: [{ecosystem: npm, name: next, version: 16.0.0}]

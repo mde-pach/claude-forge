@@ -27,16 +27,14 @@ tests:
   no_match:
     - files:
         example.ts: "export const home = new URL(\"https://example.com/\");\n"
-    -
     # a deprecated declaration that is not used, and an interface member declaring a deprecated property
-      files:
+    - files:
         example.ts: "export const bytes = Buffer.from(\"payload\");\n"
     - files:
         example.ts: "/** @deprecated use total() */\nexport function sum(a: number, b: number): number {\n  return a + b;\n}\n\nexport interface ConnectOptions {\n  /** @deprecated use timeoutMs */\n  timeout: number;\n  timeoutMs: number;\n}\n"
-    -
     # the overload that is not deprecated
-      files:
+    - files:
         example.ts: "interface ConnectOptions {\n  /** @deprecated use timeoutMs */\n  timeout?: number;\n  timeoutMs?: number;\n}\n\ndeclare function connect(options: ConnectOptions): void;\n\nconnect({ timeoutMs: 5 });\nconst parser = { parse: (s: string) => s };\nexport const p = parser.parse(\"x\");\n"
     - files:
         example.ts: "declare function format(value: string): string;\n/** @deprecated pass a string */\ndeclare function format(value: number): string;\n\nexport const f = format(\"1\");\n"
-  deps: [{ecosystem: npm, name: "@types/node", version: "24.10.1"}]
+  deps: [{ecosystem: npm, name: "@types/node", version: "24.10.1"}, {ecosystem: npm, name: typescript, version: 5.0.0}]

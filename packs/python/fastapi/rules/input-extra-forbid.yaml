@@ -71,4 +71,4 @@ tests:
           class ItemOut(BaseModel):
               id: int
               name: str
-  deps: [{ecosystem: pypi, name: pydantic, version: "2.14.1"}]
+  deps: [{ecosystem: pypi, name: pydantic, version: "2.14.1"}, {ecosystem: pypi, name: fastapi, version: 0.165.2}]

@@ -1,5 +1,5 @@
 description: "No Litestar(debug=True) outside tests: debug mode returns tracebacks (code, settings, local values) to any client that triggers an error."
-scope: {language: python, files: ["!**/tests/**", "!**/test_*.py", "!**/*_test.py", "!**/conftest.py"]}
+scope: {language: python, files: ['**', "!**/tests/**", "!**/test_*.py", "!**/*_test.py", "!**/conftest.py"]}
 enforce:
   - ast-grep:
       rule:

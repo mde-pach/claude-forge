@@ -18,3 +18,4 @@ tests:
   no_match:
     - files:
         example.test.ts: "import nock from \"nock\";\nimport { expect, it } from \"vitest\";\n\nit(\"reads rates\", async () => {\n  nock(\"https://api.example.com\").get(\"/rates\").reply(200, { eur: 1 });\n  const res = await fetch(\"https://api.example.com/rates\");\n  expect(res.ok).toBe(true);\n});\n"
+  deps: [{ecosystem: npm, name: nock, version: 15.0.7}]

@@ -25,3 +25,4 @@ tests:
         example.tsx: "import type { ImgHTMLAttributes } from \"react\";\n\nexport function Picture(props: ImgHTMLAttributes<HTMLImageElement>) {\n  return <img alt=\"\" {...props} />;\n}\n"
     - files:
         example.tsx: "export function Icon() {\n  return <svg width={16} height={16} viewBox=\"0 0 16 16\"><image href=\"/i.png\" /></svg>;\n}\n"
+  deps: [{ecosystem: npm, name: react, version: 19.0.0}]

@@ -31,3 +31,4 @@ tests:
         example.test.ts: "test.each([[1, 1]])(\"total %i\", (a, b) => {\n  expect(total([a])).toBe(b);\n});\n"
     - files:
         example.test.ts: "import { it } from \"vitest\";\n\nit.skip(\"vitest owns this file\", () => {});\n"
+  deps: [{ecosystem: npm, name: jest, version: 30.5.2}]

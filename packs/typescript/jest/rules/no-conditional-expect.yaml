@@ -82,3 +82,4 @@ tests:
         example.test.ts: "if (process.env.CI) {\n  it(\"slow\", () => {\n    expect(run()).toBe(0);\n  });\n}\n"
     - files:
         example.test.ts: "import { expect, it } from \"vitest\";\n\nit(\"parses\", () => {\n  const r = parse(\"1\");\n  if (r.success) {\n    expect(r.data).toBe(1);\n  }\n});\n"
+  deps: [{ecosystem: npm, name: jest, version: 30.5.2}]

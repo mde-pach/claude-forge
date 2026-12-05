@@ -50,3 +50,4 @@ tests:
         example.ts: "import { raw } from \"hono/html\";\n\nconst ICON = \"<svg></svg>\";\nexport const icon = raw(ICON);\nexport const hr = raw(\"<hr>\");\n"
     - files:
         example.ts: "const raw = (s: string) => s;\n\nexport const v = (id: string) => raw(`k:${id}`);\n"
+  deps: [{ecosystem: npm, name: hono, version: 4.13.23}]

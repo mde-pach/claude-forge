@@ -24,3 +24,4 @@ tests:
         app/example.ts: "const revalidate = 60;\n\nexport default async function Page() {\n  return revalidate;\n}\n"
     - files:
         app/example.ts: "import { cacheLife } from \"next/cache\";\n\nexport default async function Page() {\n  \"use cache\";\n  cacheLife(\"hours\");\n  return null;\n}\n"
+  deps: [{ecosystem: npm, name: next, version: 16.0.0}]

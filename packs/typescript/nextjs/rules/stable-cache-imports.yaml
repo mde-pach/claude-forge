@@ -9,3 +9,4 @@ enforce:
 tests:
   match: [files: {example.ts: "import { unstable_cacheLife as cacheLife } from \"next/cache\";"}, files: {example.ts: "import { unstable_cacheTag } from 'next/cache';"}]
   no_match: [files: {example.ts: "import { cacheLife, cacheTag, unstable_cache } from \"next/cache\";"}, files: {example.ts: "import { unstable_cacheTag } from \"./cache\";"}]
+  deps: [{ecosystem: npm, name: next, version: 16.0.0}]

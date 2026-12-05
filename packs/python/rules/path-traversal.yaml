@@ -1,5 +1,5 @@
 description: "A file path is not built from request input (a route's string parameter, a query or form value, an upload's filename) by os.path.join(base, name), base / name or Path(base, name) without a check: a name like ../../etc/passwd or an absolute path escapes base. Resolve the result and check it stays inside base (path = (base / name).resolve(); path.is_relative_to(base.resolve())), take secure_filename(name) or Path(name).name, or serve with send_from_directory."
-scope: {language: python, files: ["!@python-tests"]}
+scope: {language: python, files: ['**', "!@python-tests"]}
 enforce:
   - ast-grep:
       rule:

@@ -15,3 +15,4 @@ enforce:
 tests:
   match: [files: {e2e/example.ts: "test.skip(\"login\", async ({ page }) => {});"}, files: {e2e/example.ts: "test.only(\"a\", async () => {});"}, files: {e2e/example.ts: "test.fail(\"b\", async () => {});"}, files: {e2e/example.ts: "test.describe.skip(\"c\", () => {});"}]
   no_match: [files: {e2e/example.ts: "test(\"login\", async ({ page }) => { await page.goto(\"/\"); });"}]
+  deps: [{ecosystem: npm, name: '@playwright/test', version: 1.65.2}]

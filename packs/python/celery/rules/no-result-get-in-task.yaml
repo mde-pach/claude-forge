@@ -77,3 +77,4 @@ tests:
         example.py: "def view(request, ids):\n    return count_rows.delay(ids).get(timeout=5)\n"
     - files:
         example.py: "@shared_task\ndef report(rows: list[dict[str, int]]) -> list[int]:\n    return [r.get(\"n\", 0) for r in rows]\n"
+  deps: [{ecosystem: pypi, name: celery, version: 5.7.0}]

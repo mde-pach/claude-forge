@@ -19,3 +19,4 @@ enforce:
 tests:
   match: [files: {example.test.ts: "it(\"a\", () => {\n  expect(true).toBe(true);\n});\n"}, files: {example.test.ts: "it(\"b\", () => {\n  expect(1).toEqual(1);\n});\n"}, files: {example.test.ts: "test(\"c\", () => {\n  expect(\"x\").toBeTruthy();\n});\n"}]
   no_match: [files: {example.test.ts: "it(\"a\", () => {\n  expect(sum(1, 1)).toBe(2);\n});\n"}, files: {example.test.ts: "it(\"b\", () => {\n  expect(result).toBe(true);\n});\n"}, files: {example.test.ts: "import { expect, it } from \"vitest\";\n\nit(\"a\", () => {\n  expect(true).toBe(true);\n});\n"}]
+  deps: [{ecosystem: npm, name: jest, version: 30.5.2}]

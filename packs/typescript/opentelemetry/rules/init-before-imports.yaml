@@ -29,3 +29,4 @@ tests:
         example.ts: "import express from \"express\";\nimport { trace } from \"@opentelemetry/api\";\n\nconst tracer = trace.getTracer(\"app\");\nexpress().get(\"/\", (_req, res) => tracer.startActiveSpan(\"x\", (s) => { s.end(); res.send(\"ok\"); }));\n"
     - files:
         example.ts: "import { NodeSDK } from \"@opentelemetry/sdk-node\";\nimport type { Express } from \"express\";\n\nexport const start = (app: Express) => { new NodeSDK().start(); return app; };\n"
+  deps: [{ecosystem: npm, name: '@opentelemetry/api', version: 1.10.0}]

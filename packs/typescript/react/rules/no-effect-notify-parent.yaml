@@ -37,3 +37,4 @@ tests:
         example.tsx: "import { useEffect } from \"react\";\n\nexport function Modal({ onClose }: { onClose: () => void }) {\n  useEffect(() => {\n    const onKey = (e: KeyboardEvent) => {\n      if (e.key === \"Escape\") onClose();\n    };\n    window.addEventListener(\"keydown\", onKey);\n    return () => window.removeEventListener(\"keydown\", onKey);\n  }, [onClose]);\n  return <dialog open />;\n}\n"
     - files:
         example.tsx: "import { useEffect } from \"react\";\n\nexport function Tracker({ page }: { page: string }) {\n  useEffect(() => {\n    trackView(page);\n  }, [page]);\n  return null;\n}\n\ndeclare function trackView(page: string): void;\n"
+  deps: [{ecosystem: npm, name: react, version: 19.0.0}]

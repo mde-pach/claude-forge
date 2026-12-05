@@ -6,3 +6,4 @@ enforce:
 tests:
   match: [files: {example.test.ts: "afterAll(() => {\n  process.exit(0);\n});\n"}]
   no_match: [files: {example.test.ts: "afterAll(() => {\n  process.exitCode = process.exitCode ?? 0;\n});\n"}, files: {example.test.ts: "process.exit(1);\n"}]
+  deps: [{ecosystem: npm, name: jest, version: 30.5.2}]

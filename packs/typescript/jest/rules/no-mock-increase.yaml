@@ -38,3 +38,4 @@ tests:
         example.test.ts: "it(\"reads the zone\", () => {\n  jest.replaceProperty(process, \"env\", { TZ: \"UTC\" });\n  expect(zone()).toBe(\"UTC\");\n});\n"
     - files:
         example.test.ts: "import { expect, it, vi } from \"vitest\";\n\nit(\"charges\", () => {\n  const pay = vi.fn();\n  charge(pay);\n  expect(pay).toHaveBeenCalled();\n});\n"
+  deps: [{ecosystem: npm, name: jest, version: 30.5.2}]

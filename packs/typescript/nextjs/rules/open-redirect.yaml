@@ -90,3 +90,4 @@ tests:
         example.ts: "'use server';\n\nimport { redirect } from \"next/navigation\";\n\nexport async function create(formData: FormData) {\n  const post = await save(formData);\n  redirect(`/posts/${post.id}`);\n}\n"
     - files:
         example.ts: "import { redirect } from \"next/navigation\";\n\nexport default async function Page({ searchParams }: { searchParams: Promise<{ next?: string }> }) {\n  const next = (await searchParams).next;\n  if (next && ALLOWED.includes(next)) redirect(next);\n  redirect(\"/\");\n}\n"
+  deps: [{ecosystem: npm, name: next, version: 16.0.0}]

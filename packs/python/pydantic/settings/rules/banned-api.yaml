@@ -22,3 +22,4 @@ tests:
         example.py: "from pydantic_settings import BaseSettings, SettingsConfigDict\n\n\nclass Settings(BaseSettings):\n    model_config = SettingsConfigDict(env_file=\".env\")\n\n    database_url: str\n"
     - files:
         example.py: "from dotenv import dotenv_values\n\nvalues = dotenv_values(\".env.test\")\n"
+  deps: [{ecosystem: pypi, name: pydantic-settings, version: 2.16.4}]

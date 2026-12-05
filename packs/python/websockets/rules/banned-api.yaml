@@ -20,3 +20,4 @@ tests:
   no_match:
     - files:
         example.py: "from websockets.asyncio.server import serve\n\nserver = serve(handler, \"localhost\", 8765)\n"
+  deps: [{ecosystem: pypi, name: websockets, version: '17.4'}]

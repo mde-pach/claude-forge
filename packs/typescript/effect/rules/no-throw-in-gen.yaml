@@ -47,3 +47,4 @@ tests:
         example.ts: "import { Effect } from \"effect\";\n\nexport const program = Effect.gen(function* () {\n  return yield* Effect.try(() => {\n    throw new Error(\"caught by Effect.try\");\n  });\n});\n"
     - files:
         example.ts: "function* plain() {\n  throw new Error(\"not Effect\");\n}\n\nexport const g = plain;\n"
+  deps: [{ecosystem: npm, name: effect, version: 4.2.0}]

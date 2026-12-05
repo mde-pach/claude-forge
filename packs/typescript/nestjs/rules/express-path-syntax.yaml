@@ -32,4 +32,4 @@ tests:
         example.ts: "import { Controller, Get, type MiddlewareConsumer } from \"@nestjs/common\";\n\n@Controller(\"files\")\nexport class FilesController {\n  @Get(\"*splat\")\n  all() {\n    return [];\n  }\n\n  @Get(\"{*splat}\")\n  rest() {\n    return [];\n  }\n}\n\nexport const mount = (consumer: MiddlewareConsumer) => consumer.apply(() => {}).forRoutes(\"api/*path\");\n"
     - files:
         example.ts: "function Get(path: string) {\n  return (target: object, key: string) => {};\n}\n\nexport class Local {\n  @Get(\"*\")\n  all() {}\n}\n"
-  deps: [{ecosystem: npm, name: "@nestjs/common", version: "11.2.8"}, {ecosystem: npm, name: reflect-metadata, version: "0.2.2"}, {ecosystem: npm, name: rxjs, version: "7.8.2"}]
+  deps: [{ecosystem: npm, name: "@nestjs/common", version: "11.2.8"}, {ecosystem: npm, name: reflect-metadata, version: "0.2.2"}, {ecosystem: npm, name: rxjs, version: "7.8.2"}, {ecosystem: npm, name: '@nestjs/platform-express', version: 11.0.0}, {ecosystem: npm, name: '@nestjs/core', version: 12.6.3}]

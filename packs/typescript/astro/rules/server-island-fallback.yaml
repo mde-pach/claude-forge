@@ -15,3 +15,4 @@ tests:
         example.astro: "---\nimport Avatar from \"../components/Avatar.astro\";\nimport Generic from \"../components/GenericAvatar.astro\";\n---\n<Avatar server:defer>\n  <Generic slot=\"fallback\" />\n</Avatar>\n"
     - files:
         example.astro: "---\nimport Avatar from \"../components/Avatar.astro\";\n---\n<Avatar server:defer><span slot=\"fallback\">…</span></Avatar>\n"
+  deps: [{ecosystem: npm, name: astro, version: 7.4.14}]

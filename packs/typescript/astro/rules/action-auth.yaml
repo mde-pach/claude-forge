@@ -40,3 +40,4 @@ tests:
         example.ts: "import { defineAction } from \"astro:actions\";\nimport { z } from \"astro/zod\";\nimport { db, Post, like } from \"astro:db\";\n\nexport const server = {\n  search: defineAction({\n    input: z.object({ q: z.string() }),\n    handler: async ({ q }) => db.select().from(Post).where(like(Post.title, `%${q}%`)),\n  }),\n};\n"
     - files:
         example.ts: "import { defineAction } from \"astro:actions\";\nimport { z } from \"astro/zod\";\n\nexport const server = {\n  update: defineAction({\n    input: z.object({ id: z.string() }),\n    handler: async ({ id }, { locals }) => {\n      if (!locals.session) return null;\n      return locals.db.posts.update({ where: { id }, data: { seen: true } });\n    },\n  }),\n};\n"
+  deps: [{ecosystem: npm, name: astro, version: 7.4.14}]

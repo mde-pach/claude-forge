@@ -6,3 +6,4 @@ enforce:
 tests:
   match: [files: {example.test.ts: "import { afterAll } from \"vitest\";\n\nafterAll(() => {\n  process.exit(0);\n});\n"}]
   no_match: [files: {example.test.ts: "import { afterAll } from \"vitest\";\n\nafterAll(() => {\n  process.exitCode = process.exitCode ?? 0;\n});\n"}, files: {example.test.ts: "process.exit(1);\n"}]
+  deps: [{ecosystem: npm, name: vitest, version: 5.1.2}]

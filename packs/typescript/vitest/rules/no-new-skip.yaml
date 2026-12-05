@@ -17,3 +17,4 @@ enforce:
 tests:
   match: [files: {example.test.ts: "it.skip(\"a\", () => {});"}, files: {example.test.ts: "test.todo(\"later\");"}, files: {example.test.ts: "describe.only(\"x\", () => {});"}, files: {example.test.ts: "it.skipIf(process.platform === \"win32\")(\"a\", () => {});"}, files: {example.test.ts: "describe.runIf(ci)(\"b\", () => {});"}]
   no_match: [files: {example.test.ts: "it(\"a\", () => { expect(1).toBe(1); });"}]
+  deps: [{ecosystem: npm, name: vitest, version: 5.1.2}]

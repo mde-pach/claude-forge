@@ -14,7 +14,7 @@ use schemars::JsonSchema;
 use serde_json::Value;
 
 use crate::action::{ActionRequest, CheckFn};
-use crate::ecosystem::{FormFn, LockReaderFn, ModulesCode, NamesCode, PrepareFn};
+use crate::ecosystem::{FormFn, LockReaderFn, ModulesCode, NamesCode, PrepareFn, WriteDepsFn};
 use crate::error::SdkError;
 use crate::ports::Ports;
 use crate::sandbox::SandboxValueFn;
@@ -42,6 +42,8 @@ pub enum Code {
     SetupAction(SetupActionFn),
     /// `sandbox-value`.
     SandboxValue(SandboxValueFn),
+    /// `write-deps`.
+    WriteDeps(WriteDepsFn),
 }
 
 impl Code {
@@ -57,6 +59,7 @@ impl Code {
             Code::TypeService(_) => CodeKind::TypeService,
             Code::SetupAction(_) => CodeKind::SetupAction,
             Code::SandboxValue(_) => CodeKind::SandboxValue,
+            Code::WriteDeps(_) => CodeKind::WriteDeps,
         }
     }
 }
@@ -104,6 +107,7 @@ contracts!(
     TypeService => TypeServiceCode,
     SetupAction => SetupActionFn,
     SandboxValue => SandboxValueFn,
+    WriteDeps => WriteDepsFn,
 );
 
 /// A problem of the registry, alone or against the Catalog. Each is a build mistake: the composition root reports

@@ -18,3 +18,4 @@ enforce:
 tests:
   match: [files: {example.test.ts: "it(\"a\", () => { expect(true).toBe(true); });"}, files: {example.test.ts: "it(\"b\", () => { expect(1).toEqual(1); });"}, files: {example.test.ts: "it(\"c\", () => { expect(\"x\").toBeTruthy(); });"}]
   no_match: [files: {example.test.ts: "it(\"a\", () => { expect(sum(1, 1)).toBe(2); });"}, files: {example.test.ts: "it(\"b\", () => { expect(result).toBe(true); });"}]
+  deps: [{ecosystem: npm, name: vitest, version: 5.1.2}]

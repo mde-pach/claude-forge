@@ -2,13 +2,14 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use forge_capabilities::{
     Answers, DigestLimits, ModelSelector, Recording, SelectorConfig, SelectorHere, SelectorState, SelectorStore,
     run_cases,
 };
 use forge_capabilities::cases::CaseKind;
-use forge_check::{AdviceLedger, ApprovedTests, Check, Disposition, Engine, Request, RuleRun, ToolBench};
+use forge_check::{AdviceLedger, ApprovedTests, Check, Disposition, Engine, Request, RuleRun, ToolBench, TurnStart};
 use forge_core::ids::RuleId;
 use forge_core::world::World;
 use forge_core::world::git::Listed;
@@ -20,11 +21,17 @@ use forge_model::ports::WorkTree;
 use forge_model::{Decisions, FactValue, Inactivity, Placement, Plan, ProjectFacts, RepoFiles};
 use forge_packs::model::condition::Atom;
 use forge_packs::ids::{FactName, RoleName};
-use forge_packs::model::items::{Capability, Level, Policy, Rule, RuleCase, ScopeFiles};
+use forge_packs::model::items::{Capability, Enforcement, Level, Phase, Policy, Rule, RuleCase, ScopeFiles};
 use forge_packs::model::values::{FilePattern, Polarity};
 use forge_packs::{Catalog, FileTree, Inputs, Issue, IssueLevel, Origin, PersonalConfig, ProjectConfig};
+use forge_core::hash::Sha256Hex;
+use forge_core::ids::{PathComponent, ToolId};
+use forge_packs::ids::EcosystemId;
+use forge_packs::model::ecosystem::Ecosystem;
 use forge_sdk::Registry;
+use forge_sdk::ecosystem::{TestPackage, WriteDepsInput, WrittenFile};
 use forge_tools::provision::NetPolicy;
+use forge_tools::resolve::ToolResolver;
 use serde_json::{Value, json};
 
 use crate::context::Context;
@@ -441,6 +448,67 @@ fn inactive(plan: &Plan<'_, '_>, id: &RuleId) -> Option<String> {
     }
 }
 
+/// The values a type-service tool's test project files are filled with.
+struct Fill {
+    dependencies: serde_json::Map<String, Value>,
+    types: Vec<Value>,
+    requirements: String,
+}
+
+impl Fill {
+    fn text(&self, t: &str) -> String {
+        t.replace("{requirements}", &self.requirements)
+    }
+
+    fn json(&self, v: &Value) -> Value {
+        match v {
+            Value::String(s) if s == "{dependencies}" => Value::Object(self.dependencies.clone()),
+            Value::String(s) if s == "{types}" => Value::Array(self.types.clone()),
+            Value::String(s) => Value::String(self.text(s)),
+            Value::Array(a) => Value::Array(a.iter().map(|x| self.json(x)).collect()),
+            Value::Object(o) => Value::Object(o.iter().map(|(k, x)| (k.clone(), self.json(x))).collect()),
+            other => other.clone(),
+        }
+    }
+}
+
+/// How long installing a case project's packages may take.
+const INSTALL_TIMEOUT: Duration = Duration::from_secs(600);
+
+/// The hex digits of a test project's hash in its directory name.
+const TEST_PROJECT_HASH_LEN: usize = 16;
+
+/// Written last into a test project: it holds the install's key, and its presence means the install completed.
+const INSTALLED_MARKER: &str = ".forge-installed";
+
+/// An installed environment of a case's packages: its directory name in a project, and where it is.
+struct Installed {
+    dir: String,
+    at: PathBuf,
+}
+
+/// Links each installed environment into the case repository (a case that writes that directory itself keeps
+/// its own), left out of git's listing through `.git/info/exclude`.
+fn link_environments(dir: &Path, installed: &[Installed]) -> std::io::Result<()> {
+    let mut exclude = String::new();
+    for i in installed {
+        let link = dir.join(&i.dir);
+        if link.symlink_metadata().is_err() {
+            std::os::unix::fs::symlink(&i.at, &link)?;
+            exclude.push_str(&format!("/{}\n", i.dir));
+        }
+    }
+    if !exclude.is_empty() {
+        let info = dir.join(".git").join("info");
+        std::fs::create_dir_all(&info)?;
+        let file = info.join("exclude");
+        let mut text = std::fs::read_to_string(&file).unwrap_or_default();
+        text.push_str(&exclude);
+        std::fs::write(file, text)?;
+    }
+    Ok(())
+}
+
 /// Writes `files` under `dir` (repository-relative paths).
 fn write_files(dir: &Path, files: &BTreeMap<String, String>) -> std::io::Result<()> {
     for (rel, text) in files {
@@ -482,17 +550,194 @@ impl RuleCases<'_> {
             .collect()
     }
 
+    /// The case project's declared packages (`tests.deps`, 04.83, resolution 190): each ecosystem's `write-deps`
+    /// code declares them in the case's manifest (the head's, and the change's when the case changes it; a manifest
+    /// only the code writes goes in the head), then [`Self::install`] installs them.
+    fn declare_deps(
+        &self,
+        packages: &[(EcosystemId, TestPackage)],
+        head: &mut BTreeMap<String, String>,
+        files: &mut BTreeMap<String, String>,
+        resolver: &ToolResolver<'_>,
+    ) -> Result<Vec<Installed>, String> {
+        let mut by_ecosystem: Vec<(&EcosystemId, Vec<TestPackage>)> = Vec::new();
+        for (ecosystem, package) in packages {
+            match by_ecosystem.iter_mut().find(|(e, _)| *e == ecosystem) {
+                Some((_, list)) => list.push(package.clone()),
+                None => by_ecosystem.push((ecosystem, vec![package.clone()])),
+            }
+        }
+        let mut out = Vec::new();
+        for (id, deps) in by_ecosystem {
+            let eco = self.catalog.ecosystems().ecosystems.get(id).ok_or_else(|| format!("no ecosystem {id}"))?;
+            let code = eco
+                .write_deps
+                .as_ref()
+                .ok_or_else(|| format!("the ecosystem {id} has no write_deps: the case's tests.deps cannot be declared (04.83)"))?;
+            let write = self.code.get(code).map_err(|e| e.to_string())?;
+            let call = |given: &BTreeMap<String, String>| {
+                write(&WriteDepsInput { deps: &deps, files: given }).map_err(|e| e.to_string())
+            };
+            let mut merged = head.clone();
+            merged.extend(files.iter().map(|(k, v)| (k.clone(), v.clone())));
+            let of_head = call(head)?;
+            for w in call(&merged)? {
+                match files.get_mut(&w.path) {
+                    Some(changed) => {
+                        if let Some(h) = of_head.iter().find(|h| h.path == w.path)
+                            && let Some(committed) = head.get_mut(&h.path)
+                        {
+                            committed.clone_from(&h.text);
+                        }
+                        *changed = w.text;
+                    }
+                    None => {
+                        head.insert(w.path, w.text);
+                    }
+                }
+            }
+            out.push(self.install(id, eco, &call(&BTreeMap::new())?, resolver)?);
+        }
+        Ok(out)
+    }
+
+    /// A rule that asks its language's type service runs in the project its type-service tool's `serve.types.tests`
+    /// describes (06 Formats): its `defaults` join the case's packages (of `package.ecosystem`), and each of its
+    /// `files` the case does not write is written in the head, `{dependencies}`, `{types}` and `{requirements}`
+    /// filled from those packages.
+    fn type_project(
+        &self,
+        rule: &Rule,
+        packages: &mut Vec<(EcosystemId, TestPackage)>,
+        head: &mut BTreeMap<String, String>,
+        files: &BTreeMap<String, String>,
+    ) -> Result<(), String> {
+        let asks = rule.enforce.iter().any(|e| match e {
+            Enforcement::AstGrep(a) => !a.where_.is_empty(),
+            Enforcement::Run(r) => r.phase == Phase::Typecheck,
+            _ => false,
+        });
+        let language = rule.scope.language.as_ref().and_then(|l| self.catalog.ecosystems().languages.get(l));
+        let Some((tool, _)) = language.and_then(|l| l.types.as_ref()).filter(|_| asks) else { return Ok(()) };
+        let Some(types) = self.catalog.tool(tool).and_then(|t| t.serve.as_ref()).and_then(|s| s.get("types")) else {
+            return Ok(());
+        };
+        let Some(tests) = types.get("tests") else { return Ok(()) };
+        let ecosystem = types
+            .pointer("/package/ecosystem")
+            .and_then(Value::as_str)
+            .map(|e| EcosystemId::parse(e).map_err(|e| e.to_string()))
+            .transpose()?
+            .or_else(|| language.and_then(|l| l.ecosystem.clone()));
+        if let Some(eco) = &ecosystem {
+            for (name, version) in tests.get("defaults").and_then(Value::as_object).into_iter().flatten() {
+                if !packages.iter().any(|(e, p)| e == eco && &p.name == name) {
+                    let version = version.as_str().unwrap_or_default().to_owned();
+                    packages.push((eco.clone(), TestPackage { name: name.clone(), version }));
+                }
+            }
+        }
+        let mine: Vec<&TestPackage> =
+            packages.iter().filter(|(e, _)| Some(e) == ecosystem.as_ref()).map(|(_, p)| p).collect();
+        let prefix = tests.get("types").and_then(Value::as_str);
+        let requirement = tests.get("requirement").and_then(Value::as_str).unwrap_or("{name}");
+        let fill = Fill {
+            dependencies: mine.iter().map(|p| (p.name.clone(), Value::String(p.version.clone()))).collect(),
+            types: mine
+                .iter()
+                .filter_map(|p| prefix.and_then(|x| p.name.strip_prefix(x)))
+                .map(|t| Value::String(t.to_owned()))
+                .collect(),
+            requirements: mine
+                .iter()
+                .map(|p| requirement.replace("{name}", &p.name).replace("{version}", &p.version))
+                .collect::<Vec<_>>()
+                .join(", "),
+        };
+        for (path, form) in tests.get("files").and_then(Value::as_object).into_iter().flatten() {
+            if head.contains_key(path) || files.contains_key(path) {
+                continue;
+            }
+            let text = match (form.get("text").and_then(Value::as_str), form.get("json")) {
+                (Some(t), _) => fill.text(t),
+                (None, Some(j)) => format!("{}\n", pretty(&fill.json(j))),
+                (None, None) => return Err(format!("{tool}: serve.types.tests.files.{path} gives no text or json")),
+            };
+            head.insert(path.clone(), text);
+        }
+        Ok(())
+    }
+
+    /// Installs the packages `manifests` declare with the ecosystem's `install` (its first word a tool, run as
+    /// Forge's pin of it), once per set of manifests: `test-projects/<hash>/` under the cache root (spec 12).
+    fn install(
+        &self,
+        id: &EcosystemId,
+        eco: &Ecosystem,
+        manifests: &[WrittenFile],
+        resolver: &ToolResolver<'_>,
+    ) -> Result<Installed, String> {
+        let words: Vec<String> = eco
+            .spec
+            .get("install")
+            .and_then(Value::as_array)
+            .map(|a| a.iter().filter_map(Value::as_str).map(str::to_owned).collect())
+            .unwrap_or_default();
+        let env_dir = eco.spec.value().pointer("/environment/dir").and_then(Value::as_str);
+        let (Some((tool, args)), Some(env_dir)) = (words.split_first(), env_dir) else {
+            return Err(format!("the ecosystem {id} gives no install and environment: the case's tests.deps cannot be installed"));
+        };
+        let mut key = format!("{id}\0{}\0", words.join(" "));
+        for m in manifests {
+            key.push_str(&format!("{}\0{}\0", m.path, m.text));
+        }
+        let hash = Sha256Hex::of_bytes(key.as_bytes());
+        let name = PathComponent::parse(&hash.as_str()[..TEST_PROJECT_HASH_LEN]).map_err(|e| e.to_string())?;
+        let project = self.ctx.world.home.test_project_dir(&name);
+        let marker = project.join(INSTALLED_MARKER);
+        if !marker.is_file() {
+            let io = |e: std::io::Error| format!("{}: {e}", project.display());
+            let _ = std::fs::remove_dir_all(&project);
+            std::fs::create_dir_all(&project).map_err(io)?;
+            for m in manifests {
+                write_files(&project, &BTreeMap::from([(m.path.clone(), m.text.clone())])).map_err(io)?;
+            }
+            let tool = ToolId::parse(tool).map_err(|e| e.to_string())?;
+            let spec = resolver.specs().get(&tool).ok_or_else(|| format!("Forge has no tool {tool}"))?;
+            let pin = spec.pin.as_ref().ok_or_else(|| format!("Forge pins no {tool} to install the case's tests.deps"))?;
+            let exe = resolver.provisioner().ensure(pin).map_err(|e| format!("{tool}: {e}"))?;
+            let argv: Vec<String> = std::iter::once(exe.to_string_lossy().into_owned()).chain(args.iter().cloned()).collect();
+            let runner = resolver.runner();
+            let inv = runner.invocation(spec, &argv).cwd(&project).timeout(INSTALL_TIMEOUT);
+            let out = runner.run(&tool, &inv).map_err(|e| e.to_string())?;
+            if out.code() != Some(0) {
+                return Err(format!("installing the case's tests.deps ({}) failed: {}", words.join(" "), out.both().trim()));
+            }
+            std::fs::write(&marker, key).map_err(io)?;
+        }
+        Ok(Installed { dir: env_dir.to_owned(), at: project.join(env_dir) })
+    }
+
     /// A turn-end run of the rule alone on a temporary repository (04.84).
     fn judge(&self, rule: &Rule, want: bool, case: &RuleCase, dir: &Path) -> Result<(bool, String), String> {
         let world = self.ctx.world;
-        let (head, mut files) = match case {
-            RuleCase::Text { text, .. } => {
-                (BTreeMap::new(), BTreeMap::from([(case_path(self.catalog, rule)?, text.clone())]))
-            }
+        let (mut head, mut files) = match case {
+            RuleCase::Text { path, text, .. } => (BTreeMap::new(), BTreeMap::from([(path.clone(), text.clone())])),
             RuleCase::Fixture { head, files, .. } => (head.clone(), files.clone()),
         };
         let io = |e: std::io::Error| e.to_string();
         std::fs::create_dir_all(dir).map_err(io)?;
+        let repo = forge_core::world::home::RepoId::of_root(dir).map_err(io)?;
+        let tools = ToolBase::new(world, self.catalog, repo.clone());
+        let resolver = tools.resolver(NetPolicy::Allowed);
+        let mut packages: Vec<(EcosystemId, TestPackage)> = rule
+            .tests
+            .deps
+            .iter()
+            .map(|d| (d.ecosystem.clone(), TestPackage { name: d.name.clone(), version: d.version.clone() }))
+            .collect();
+        self.type_project(rule, &mut packages, &mut head, &files)?;
+        let installed = self.declare_deps(&packages, &mut head, &mut files, &resolver)?;
         // The case's own `forge.yaml` (its files over its head) is kept, with the rule's packs and decision added.
         let own = files.remove(PROJECT_FILE).or_else(|| head.get(PROJECT_FILE).cloned());
         let config = case_config(rule, own.as_deref())?;
@@ -507,6 +752,7 @@ impl RuleCases<'_> {
         commit.extend(["commit", "-q", "--no-verify", "-m", "head"]);
         git.run(&commit).map_err(|e| e.to_string())?;
         write_files(dir, &files).map_err(io)?;
+        link_environments(dir, &installed).map_err(io)?;
 
         let parsed = ProjectConfig::parse(self.catalog, PROJECT_FILE, config.as_bytes())
             .map_err(|i| i.iter().map(ToString::to_string).collect::<Vec<_>>().join("; "))?;
@@ -519,9 +765,6 @@ impl RuleCases<'_> {
         if let Some(why) = inactive(&plan, &rule.id) {
             return Ok((false, format!("the rule is not active in the case's project: {why}")));
         }
-        let repo = forge_core::world::home::RepoId::of_root(dir).map_err(io)?;
-        let tools = ToolBase::new(world, self.catalog, repo.clone());
-        let resolver = tools.resolver(NetPolicy::Allowed);
         let here = machine(world, dir);
         let units = FactsUnits::of(&plan, dir, &here);
         let bench = ToolBench::new(&resolver, &units, dir);
@@ -555,8 +798,15 @@ impl RuleCases<'_> {
             units: &units,
             forge: self.ctx.exe,
         };
-        let started = servers.ensure_types(&servers.type_units(|id| *id == rule.id));
-        let result = check.run(&Request::TurnEnd { turn: None }).map_err(|e| e.to_string())?;
+        let typed = servers.type_units(|id| *id == rule.id);
+        let started = servers.ensure_types(&typed);
+        // 04.84: the turn opened at the case's head, with nothing uncommitted.
+        let head_commit = git.run(&["rev-parse", "HEAD"]).map_err(|e| e.to_string())?;
+        let turn = TurnStart { head: Some(String::from_utf8_lossy(&head_commit).trim().to_owned()), uncommitted: BTreeMap::new() };
+        let result = check.run(&Request::TurnEnd { turn: Some(turn) });
+        // The case's repository goes away with it: so do its type services.
+        servers.stop_types(&typed);
+        let result = result.map_err(|e| e.to_string())?;
         let _ = std::fs::remove_dir_all(&repo_state);
         let notes: Vec<String> = started.iter().chain(&result.output.notes).map(ToString::to_string).collect();
         let notes = if notes.is_empty() { "none".to_owned() } else { notes.join("; ") };

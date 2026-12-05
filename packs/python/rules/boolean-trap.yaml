@@ -1,6 +1,6 @@
 description: "A bool parameter is keyword-only (def sync(path: str, *, force: bool = False)): a positional flag reads as sync(path, True) at the call site, where nobody can tell what True means. Put it after * so callers write force=True."
 # tests and fixtures are called by pytest, not by people
-scope: {language: python, files: ["!@python-tests"]}
+scope: {language: python, files: ['**', "!@python-tests"]}
 severity: advice
 enforce:
   # not ruff's FBT001/FBT002 as a tool rule: a project that has not chosen them would be blocked

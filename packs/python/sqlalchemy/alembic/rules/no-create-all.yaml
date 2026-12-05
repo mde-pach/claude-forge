@@ -1,5 +1,5 @@
 description: "No MetaData.create_all() outside tests (Base.metadata.create_all, SQLModel.metadata.create_all, conn.run_sync(Base.metadata.create_all)): Alembic manages the schema, and tables created behind its back diverge between environments and break the next autogenerate. Add a revision instead."
-scope: {language: python, files: ["!**/tests/**", "!**/test_*.py", "!**/*_test.py", "!**/conftest.py"]}
+scope: {language: python, files: ['**', "!**/tests/**", "!**/test_*.py", "!**/*_test.py", "!**/conftest.py"]}
 enforce:
   - ast-grep:
       rule: {kind: attribute, pattern: $M.create_all}

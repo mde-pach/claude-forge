@@ -59,3 +59,4 @@ tests:
         example.ts: "import { Hono } from \"hono\";\nimport * as v from \"valibot\";\n\nconst app = new Hono();\napp.post(\"/p\", async (c) => {\n  const b = v.parse(PostSchema, await c.req.json());\n  return c.json(b);\n});\n"
     - files:
         example.ts: "import { Hono } from \"hono\";\n\nconst app = new Hono();\napp.get(\"/s\", async ({ req }) => Response.json(await search(Search.parse(req.query()))));\n"
+  deps: [{ecosystem: npm, name: hono, version: 4.13.23}]

@@ -7,3 +7,4 @@ enforce:
 tests:
   match: [files: {example.py: "from transformers import AutoModel\n\nmodel = AutoModel.from_pretrained(\"org/model\", trust_remote_code=True)\n"}]
   no_match: [files: {example.py: "from transformers import AutoModel\n\nmodel = AutoModel.from_pretrained(\"org/model\")\n"}, files: {example.py: "from datasets import load_dataset\n\nds = load_dataset(\"org/data\", trust_remote_code=False)\n"}]
+  deps: [{ecosystem: pypi, name: transformers, version: 5.26.0}]

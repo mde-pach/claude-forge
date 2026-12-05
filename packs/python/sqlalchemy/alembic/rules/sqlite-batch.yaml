@@ -26,8 +26,8 @@ tests:
 
           def downgrade() -> None:
               op.alter_column("users", "nick", nullable=True)
-    - # op itself inside the batch block still runs a plain ALTER TABLE
-      files:
+      # op itself inside the batch block still runs a plain ALTER TABLE
+    - files:
         alembic/versions/example.py: |
           revision = "0002"
           down_revision = "0001"
@@ -41,8 +41,8 @@ tests:
               with op.batch_alter_table("users") as batch_op:
                   op.drop_column("users", "legacy")
   no_match:
-    - # dialect-specific code is left alone
-      files:
+      # dialect-specific code is left alone
+    - files:
         alembic/versions/example.py: |
           revision = "0002"
           down_revision = "0001"
@@ -57,8 +57,8 @@ tests:
           def downgrade() -> None:
               with op.batch_alter_table("users") as batch_op:
                   batch_op.drop_column("nick")
-    - # in a comment or a docstring
-      files:
+      # in a comment or a docstring
+    - files:
         alembic/versions/example.py: |
           revision = "0002"
           down_revision = "0001"
@@ -76,3 +76,4 @@ tests:
               """op.drop_column("users", "legacy") would fail on SQLite."""
               # op.alter_column("users", "nick", nullable=False)
               op.create_index("ix_users_team_id", "users", ["team_id"])
+  deps: [{ecosystem: pypi, name: sqlalchemy, version: 2.0.0}]

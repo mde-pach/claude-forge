@@ -58,3 +58,4 @@ tests:
         example.ts: "import { hashSync } from \"bcryptjs\";\n\nexport function seedHash() {\n  return hashSync(\"seed\", 4);\n}\n"
     - files:
         example.ts: "import bcrypt from \"bcrypt\";\n\nexport async function later() {\n  return () => bcrypt.genSaltSync(10);\n}\n"
+  deps: [{ecosystem: npm, name: bcrypt, version: 6.0.0}]

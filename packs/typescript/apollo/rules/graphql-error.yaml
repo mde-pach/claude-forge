@@ -21,3 +21,4 @@ tests:
         example.ts: "import { GraphQLError } from \"graphql\";\n\nexport const resolvers = {\n  Query: {\n    user: (_: unknown, args: { id: string }) => {\n      if (!args.id) throw new GraphQLError(\"id is required\", { extensions: { code: \"BAD_USER_INPUT\" } });\n      return { id: args.id };\n    },\n  },\n};\n"
     - files:
         example.ts: "export function parse(s: string) {\n  if (!s) throw new Error(\"empty\");\n  return s;\n}\n"
+  deps: [{ecosystem: npm, name: '@apollo/server', version: 5.5.4}]

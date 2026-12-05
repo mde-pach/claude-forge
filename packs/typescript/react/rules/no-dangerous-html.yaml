@@ -17,3 +17,4 @@ enforce:
 tests:
   match: [files: {example.tsx: "export const C = ({ comment }: { comment: string }) => <div dangerouslySetInnerHTML={{ __html: comment }} />;\n"}, files: {example.tsx: "export const M = ({ md }: { md: string }) => <p dangerouslySetInnerHTML={{ __html: md }} />;\n"}]
   no_match: [files: {example.tsx: "export const C = ({ comment }: { comment: string }) => <div>{comment}</div>;\n"}, files: {example.tsx: "export const M = ({ md }: { md: string }) => <p title={md} />;\n"}]
+  deps: [{ecosystem: npm, name: react, version: 19.0.0}]

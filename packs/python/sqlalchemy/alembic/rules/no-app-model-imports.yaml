@@ -70,8 +70,8 @@ tests:
           def upgrade() -> None:
               op.drop_table(models.Session.__tablename__)
   no_match:
-    - # a custom column type autogenerate renders by its module path
-      files:
+      # a custom column type autogenerate renders by its module path
+    - files:
         alembic/versions/example.py: |
           import sqlalchemy as sa
           from alembic import op
@@ -104,3 +104,4 @@ tests:
           def upgrade() -> None:
               op.add_column("users", sa.Column("ref", GUID(), nullable=True))
               op.add_column("users", sa.Column("nick", sqlmodel.sql.sqltypes.AutoString(), nullable=True))
+  deps: [{ecosystem: pypi, name: sqlalchemy, version: 2.0.0}]

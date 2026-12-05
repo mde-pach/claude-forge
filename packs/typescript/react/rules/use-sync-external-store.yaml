@@ -47,3 +47,4 @@ tests:
         example.tsx: "import { useEffect, useState } from \"react\";\n\nexport function Shortcuts() {\n  const [last, setLast] = useState(\"\");\n  useEffect(() => {\n    const onKey = (e: KeyboardEvent) => setLast(e.key);\n    window.addEventListener(\"keydown\", onKey);\n    return () => window.removeEventListener(\"keydown\", onKey);\n  }, []);\n  return <kbd>{last}</kbd>;\n}\n"
     - files:
         example.tsx: "import { useEffect } from \"react\";\n\nexport function Autosave({ save }: { save: () => void }) {\n  useEffect(() => {\n    document.addEventListener(\"visibilitychange\", save);\n    return () => document.removeEventListener(\"visibilitychange\", save);\n  }, [save]);\n  return null;\n}\n"
+  deps: [{ecosystem: npm, name: react, version: 19.0.0}]

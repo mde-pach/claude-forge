@@ -10,3 +10,4 @@ enforce:
 tests:
   match: [files: {proxy.ts: "export function middleware() {}\n"}, files: {proxy.ts: "const m = () => {};\nexport { m as middleware };\n"}, files: {proxy.ts: "export const runtime = \"nodejs\";\nexport function proxy() {}\n"}]
   no_match: [files: {proxy.ts: "import { NextResponse } from \"next/server\";\n\nexport function proxy() {\n  return NextResponse.next();\n}\nexport const config = { matcher: \"/a\" };\n"}, files: {proxy.ts: "export default function middleware() {}\n"}, files: {proxy.ts: "const middleware = () => {};\nexport { middleware as proxy };\n"}]
+  deps: [{ecosystem: npm, name: next, version: 16.0.0}]

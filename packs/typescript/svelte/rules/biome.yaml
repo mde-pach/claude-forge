@@ -15,3 +15,4 @@ tests:
   no_match:
     - files:
         src/App.svelte: "<script lang=\"ts\">\n  let n = 1;\n</script>\n\n<p>{n}</p>\n"
+  deps: [{ecosystem: npm, name: svelte, version: 5.0.0}]

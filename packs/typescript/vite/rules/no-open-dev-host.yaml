@@ -17,3 +17,4 @@ tests:
   no_match:
     - files:
         vite.config.ts: "import { defineConfig } from \"vite\";\n\nexport default defineConfig({\n  server: { host: true, allowedHosts: [\".example.com\"] },\n});\n"
+  deps: [{ecosystem: npm, name: vite, version: 8.4.1}]

@@ -95,8 +95,8 @@ tests:
 
           def downgrade() -> None:
               op.execute("UPDATE orders SET status = 'pending' WHERE status = 'paid'")
-    - # schema only
-      files:
+      # schema only
+    - files:
         alembic/versions/example.py: |
           def upgrade() -> None:
               op.execute("DELETE FROM sessions WHERE expires_at < now()")
@@ -124,3 +124,4 @@ tests:
           def downgrade() -> None:
               roles = sa.table("roles", sa.column("name", sa.String))
               op.execute(sa.delete(roles).where(roles.c.name == "admin"))
+  deps: [{ecosystem: pypi, name: sqlalchemy, version: 2.0.0}]

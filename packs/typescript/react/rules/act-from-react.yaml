@@ -6,3 +6,4 @@ enforce:
 tests:
   match: [files: {example.ts: "import { act } from \"react-dom/test-utils\";"}, files: {example.ts: "import * as TestUtils from 'react-dom/test-utils';"}]
   no_match: [files: {example.ts: "import { act } from \"react\";"}, files: {example.ts: "import { render } from \"@testing-library/react\";"}, files: {example.ts: "import { flushSync } from \"react-dom\";"}]
+  deps: [{ecosystem: npm, name: react, version: 19.0.0}]

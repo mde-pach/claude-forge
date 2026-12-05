@@ -33,3 +33,4 @@ tests:
       files:
         schema.graphql: "type Query {\n  hello: String\n  bye: Int\n}\n"
         src/gql/types.ts: "export type bye = unknown;\nexport type hello = unknown;\n"
+  deps: [{ecosystem: npm, name: '@graphql-codegen/cli', version: 8.0.0}]

@@ -819,6 +819,10 @@ pub(crate) fn build(s: Sources<'_, '_, '_>) -> Report {
     let setups = s.setups();
     // 05.90: a declined include setup's line is a `config` note too.
     notes.extend(setups.notes.iter().map(|t| Note::new(forge_core::output::NoteKind::Config, t.clone())));
+    // 11.10: one note per kind, `about` and text, whichever source said it.
+    let mut said = forge_core::output::Output::default();
+    notes.into_iter().for_each(|n| said.note(n));
+    let notes = said.notes;
     Report {
         forge: ForgeLine {
             version: FORGE_VERSION.to_owned(),

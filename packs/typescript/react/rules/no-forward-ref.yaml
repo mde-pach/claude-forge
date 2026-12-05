@@ -8,3 +8,4 @@ enforce:
 tests:
   match: [files: {example.tsx: "import { forwardRef } from \"react\";\n\nexport const Input = forwardRef<HTMLInputElement>((p, ref) => <input ref={ref} {...p} />);\n"}, files: {example.tsx: "import React from \"react\";\n\nexport const Box = React.forwardRef<HTMLDivElement>((p, ref) => <div ref={ref} {...p} />);\n"}]
   no_match: [files: {example.tsx: "export function Input({ ref, ...p }: React.ComponentProps<\"input\">) {\n  return <input ref={ref} {...p} />;\n}\n"}, files: {example.tsx: "import { useRef } from \"react\";\n\nexport function useInput() {\n  return useRef<HTMLInputElement>(null);\n}\n"}]
+  deps: [{ecosystem: npm, name: react, version: 19.0.0}]

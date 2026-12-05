@@ -46,3 +46,4 @@ tests:
         app/route.ts: "import { handlers } from \"@/auth\";\n\nexport const { GET, POST } = handlers;\n"
     - files:
         app/route.ts: "export async function GET() {\n  return Response.json({ status: \"ok\" });\n}\n"
+  deps: [{ecosystem: npm, name: next, version: 16.0.0}]

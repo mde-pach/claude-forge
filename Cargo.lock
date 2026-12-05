@@ -656,6 +656,7 @@ dependencies = [
  "forge-model",
  "forge-packs",
  "forge-sdk",
+ "forge-services",
  "forge-tools",
  "imara-diff",
  "serde",

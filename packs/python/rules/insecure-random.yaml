@@ -1,6 +1,6 @@
 description: "A token, secret, password, nonce, salt or verification code is never made with the random module (random.choice, randint, getrandbits, ...): its generator is predictable from a few outputs. Use secrets (secrets.token_urlsafe(32), secrets.choice(alphabet), secrets.randbelow(10**6))."
 # test data may use random freely
-scope: {language: python, files: ["!@python-tests"]}
+scope: {language: python, files: ['**', "!@python-tests"]}
 enforce:
   # not ruff's S311, which flags every random call (shuffles, jitter, sampling)
   - ast-grep:

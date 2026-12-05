@@ -23,3 +23,4 @@ tests:
         example.ts: "export function track(el: HTMLElement, onMove: (e: TouchEvent) => void) {\n  el.addEventListener(\"touchmove\", onMove, { passive: true });\n  el.addEventListener(\"click\", () => {});\n}\n"
     - files:
         example.ts: "window.addEventListener(\"wheel\", (e) => e.preventDefault(), { passive: false });\n"
+  deps: [{ecosystem: npm, name: react, version: 19.0.0}]

@@ -31,3 +31,4 @@ tests:
         example.py: "from llama_index.core.query_engine import RetrieverQueryEngine\n\nengine = RetrieverQueryEngine.from_args(retriever)\n"
     - files:
         example.py: "from llama_index.core import Settings\n\nSettings.llm = llm\nSettings.chunk_size = 512\n"
+  deps: [{ecosystem: pypi, name: llama-index-core, version: 0.14.26}]

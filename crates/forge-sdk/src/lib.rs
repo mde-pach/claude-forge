@@ -14,7 +14,7 @@
 //! | `type-service` | [`types::TypeServiceCode`]: starts (through [`types::LanguageClients`]) and configures a [`types::TypeServer`] |
 //! | `setup-action` | [`setup::SetupActionFn`]: a [`setup::SetupRequest`] → a [`setup::SetupResponse`] |
 //! | `sandbox-value` | [`sandbox::SandboxValueFn`]: declared data → a [`sandbox::SandboxValue`] |
-//! | `write-deps` | [`ecosystem::WriteDepsFn`]: a rule test's packages → the manifest files declaring them (not yet a registered kind: forge-packs gains it) |
+//! | `write-deps` | [`ecosystem::WriteDepsFn`]: a rule test's packages → the manifest files declaring them |
 //!
 //! The composition root builds one [`Registry`] (each pack-code crate's `register`), checks it against the
 //! [`forge_packs::Catalog`] ([`Registry::check`]) and hands the loader an [`Inventory`](forge_packs::Inventory)

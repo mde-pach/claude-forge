@@ -1,5 +1,5 @@
 description: "A server-side HTTP request (requests, httpx, aiohttp, urlopen) does not go to a URL taken from the request (a query or form value, a route's url / callback / webhook parameter) unless the function checks it against an allowlist first: otherwise a caller makes the server fetch internal addresses (cloud metadata, admin services). Parse the URL and check its scheme and host against the allowed ones (urlparse(url).hostname in ALLOWED_HOSTS) before the call."
-scope: {language: python, files: ["!@python-tests"]}
+scope: {language: python, files: ['**', "!@python-tests"]}
 severity: advice
 enforce:
   - ast-grep:

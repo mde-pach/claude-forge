@@ -28,3 +28,4 @@ tests:
         example.py: "from typing import Annotated\n\nimport typer\n\napp = typer.Typer()\n\n\n@app.command()\ndef greet(name: Annotated[str, typer.Argument()], loud: Annotated[bool, typer.Option(\"--loud\")] = False) -> None:\n    print(name.upper() if loud else name)\n"
     - files:
         example.py: "from dataclasses import dataclass\n\n\n@dataclass\nclass Option:\n    value: int\n\n\ndef make(o: Option = Option(1)) -> Option:\n    return o\n"
+  deps: [{ecosystem: pypi, name: typer, version: 0.29.3}]

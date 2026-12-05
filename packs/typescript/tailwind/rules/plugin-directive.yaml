@@ -6,3 +6,4 @@ enforce:
 tests:
   match: [files: {example.css: "@import \"tailwindcss\";\n@import \"@tailwindcss/typography\";\n"}, files: {example.css: "@import 'daisyui';\n"}]
   no_match: [files: {example.css: "@import \"tailwindcss\";\n@plugin \"@tailwindcss/typography\";\n@plugin \"daisyui\";\n"}, files: {example.css: "@import \"tw-animate-css\";\n"}]
+  deps: [{ecosystem: npm, name: tailwindcss, version: 4.0.0}]

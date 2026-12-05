@@ -117,3 +117,4 @@ tests:
         example.ts: "import { jwtVerify } from \"jose\";\n\nexport const claims = (token: string, key: Uint8Array) => jwtVerify(token, key);\n"
     - files:
         example.ts: "const signer = { verify: (t: string) => t };\n\nexport const v = (t: string) => signer.verify(t);\n"
+  deps: [{ecosystem: npm, name: jsonwebtoken, version: 9.0.3}]

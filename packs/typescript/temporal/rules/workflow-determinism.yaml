@@ -39,3 +39,4 @@ tests:
         example.ts: "import { readFile } from \"node:fs/promises\";\nimport { Context } from \"@temporalio/activity\";\n\nexport async function load(path: string): Promise<string> {\n  Context.current().heartbeat();\n  return readFile(path, \"utf8\");\n}\n"
     - files:
         example.ts: "import type { WorkflowInfo } from \"@temporalio/workflow\";\nimport { createHash } from \"node:crypto\";\n\nexport const id = (info: WorkflowInfo) => createHash(\"sha256\").update(info.workflowId).digest(\"hex\");\n"
+  deps: [{ecosystem: npm, name: '@temporalio/workflow', version: 1.27.0}]

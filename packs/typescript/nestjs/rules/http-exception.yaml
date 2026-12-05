@@ -47,3 +47,4 @@ tests:
         example.ts: "import { Injectable } from \"@nestjs/common\";\n\n@Injectable()\nexport class CatsService {\n  one() {\n    throw new Error(\"service errors are mapped by the controller\");\n  }\n}\n"
     - files:
         example.ts: "import { Controller, Get } from \"@nestjs/common\";\n\n@Controller(\"cats\")\nexport class CatsController {\n  @Get()\n  all() {\n    try {\n      throw new Error(\"retry\");\n    } catch {\n      return [];\n    }\n  }\n}\n"
+  deps: [{ecosystem: npm, name: '@nestjs/core', version: 12.6.3}]

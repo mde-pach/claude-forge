@@ -338,12 +338,14 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.82** A rule has `tests` with at least one `match` case, except: a rule whose enforcements are all `tool`
   enforcements without `settings`; a rule whose `when` reads a machine fact. A missing `tests` otherwise is refused at
   load.
-- **04.83** A test case is a text case `{text, path}` (a file of that content, written at `path`, which must be in
-  the rule's scope), or a fixture `{head, files}`: `head` committed first, `files` written over it as the change. A
-  text case may leave out `path` only when the rule's scope is one literal path, where it is written; a text case
-  without `path` otherwise is refused at load. `tests.deps` lists the packages (`{ecosystem, name, version}`) the
-  case's project declares; the case's manifest declaring them is written by the ecosystem's `write-deps` code (02
-  Code kinds), never by the engine.
+- **04.83** A test case is a fixture `{head, files}`: `head` committed first, `files` written over it as the change;
+  `files` names each path. A plain-text case (a string, or `{code, text}`) is allowed only when the rule's scope is
+  one literal path (a single glob without `*`, `?`, `[` or `{`): it is that file's text. A text case of any other
+  rule is refused at load. `tests.deps` lists the packages (`{ecosystem, name, version}`) the case's project
+  declares: the ecosystem's `write-deps` code (02 Code kinds) declares them in the case's manifest (never the
+  engine), and `forge pack test` installs them with the ecosystem's `install` (its first word a tool, run as Forge's
+  pin of it) once per set of manifests, under the cache root's `test-projects/` (chapter 12), linking the installed
+  environment into the case's repository.
 - **04.84** A case is judged by a turn-end run (chapter 08) of the rule alone on a temporary repository; a `match`
   case passes when the rule reports at least one finding (advice counts), a `no_match` case when it reports no error;
   a case whose rule run is skipped fails.
@@ -665,7 +667,7 @@ order, `named` and `related` each non-empty; templates take `{file}`, `{dir}`, `
 
 | Field | Meaning |
 |---|---|
-| `match`, `no_match` | lists of cases. Rules: a string (a file's text), `{head?, files, code?}` (a fixture: `files` at least one path → text), or `{code, text}` (a file's text whose audit expects the tool code `code`, 04.85). Policies: `Tool(spec)`, command, `{command, files}`, call list |
+| `match`, `no_match` | lists of cases. Rules: `{head?, files, code?}` (a fixture: `files` at least one path → text; `code` the tool code its audit expects, 04.85); where the rule's scope is one literal path only, a string (that file's text) or `{code, text}` (04.83). Policies: `Tool(spec)`, command, `{command, files}`, call list |
 | `deps` | `[{ecosystem, name, version}]`, each with a version |
 
 ### `policies/<name>.yaml`

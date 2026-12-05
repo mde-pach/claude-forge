@@ -18,3 +18,4 @@ tests:
   no_match:
     - files:
         app/page.tsx: "\"use client\";\n\nexport default function Page() {\n  return <div />;\n}\n"
+  deps: [{ecosystem: npm, name: react, version: 19.0.0}, {ecosystem: npm, name: next, version: 16.0.0}]

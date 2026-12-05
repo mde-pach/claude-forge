@@ -44,3 +44,4 @@ tests:
         example.ts: "'use server';\n\nexport async function save() {}\nexport const remove = async (id: string) => id;\nexport const archive = withAuth(async (id: string) => id);\nexport type Result = { ok: boolean };\nexport interface I { a: number }\nexport default async function submit() {}\n"
     - files:
         example.ts: "export const LIMIT = 10;\nexport function f() {}\n"
+  deps: [{ecosystem: npm, name: react, version: 19.0.0}, {ecosystem: npm, name: next, version: 16.0.0}]

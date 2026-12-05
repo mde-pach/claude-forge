@@ -18,3 +18,4 @@ tests:
         example.py: "import msgspec\n\n\nclass User(msgspec.Struct):\n    name: str\n\n\ndef load(raw: bytes) -> User:\n    return msgspec.json.decode(raw, type=User)\n"
     - files:
         example.py: "import msgspec\n\n\ndef load(raw: bytes) -> str:\n    return msgspec.json.encode({\"a\": 1}).decode()\n"
+  deps: [{ecosystem: pypi, name: msgspec, version: 0.23.0}]

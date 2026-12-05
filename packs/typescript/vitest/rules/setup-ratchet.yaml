@@ -10,3 +10,4 @@ tests:
   no_match:
     - files:
         vitest.config.example: "import { defineConfig } from \"vitest/config\";\n\nexport default defineConfig({\n  test: {\n    setupFiles: [\"./test/setup.ts\"],\n    sequence: { shuffle: false },\n  },\n});\n"
+  deps: [{ecosystem: npm, name: vitest, version: 5.1.2}]

@@ -27,3 +27,4 @@ tests:
         app/layout.ts: "import type { Metadata } from \"next\";\n\nexport async function generateMetadata(): Promise<Metadata> {\n  return { title: await siteName() };\n}\n\nexport default function RootLayout({ children }: { children: React.ReactNode }) {\n  return <html lang=\"en\"><body>{children}</body></html>;\n}\n"
     - files:
         app/layout.ts: "import { siteMetadata } from \"@/config\";\n\nexport { siteMetadata as metadata };\n\nexport default function RootLayout({ children }: { children: React.ReactNode }) {\n  return <html lang=\"en\"><body>{children}</body></html>;\n}\n"
+  deps: [{ecosystem: npm, name: next, version: 16.0.0}]

@@ -14,3 +14,4 @@ tests:
   no_match:
     - files: {src/components/Card.svelte: "<div class=\"card\"></div>\n\n<style>\n  @reference \"../app.css\";\n  .card {\n    @apply rounded-lg p-4;\n  }\n</style>\n"}
     - files: {src/components/Plain.vue: "<template>\n  <div class=\"rounded-lg p-4\" />\n</template>\n"}
+  deps: [{ecosystem: npm, name: tailwindcss, version: 4.0.0}]

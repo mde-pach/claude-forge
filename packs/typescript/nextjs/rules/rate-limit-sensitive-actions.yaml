@@ -1,5 +1,5 @@
 description: "A login, sign-up, password-reset, verification or email-sending Server Action is rate limited (by IP or account), or it can be brute-forced or used to spam. Check a limiter before the work (const { success } = await ratelimit.limit(ip); limiter.consume(key)), unless the auth library it calls limits these endpoints itself."
-scope: {language: typescript, files: ["!@ts-tests", "!@e2e-tests"]}
+scope: {language: typescript, files: ['**', "!@ts-tests", "!@e2e-tests"]}
 severity: advice
 enforce:
   - ast-grep:
@@ -48,3 +48,4 @@ tests:
         example.ts: "'use server';\n\nimport { headers } from \"next/headers\";\nimport { auth } from \"@/lib/auth\";\n\nexport async function signUp(email: string, password: string, name: string) {\n  await auth.api.signUpEmail({ body: { email, password, name }, headers: await headers() });\n}\n"
     - files:
         example.ts: "'use server';\n\nexport async function loginHistory() {\n  return [];\n}\nexport async function updateProfile(name: string) {\n  return name;\n}\n"
+  deps: [{ecosystem: npm, name: next, version: 16.0.0}]

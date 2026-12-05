@@ -27,4 +27,4 @@ tests:
         example.ts: "import type { Request, Response } from \"express\";\n\nexport function done(req: Request, res: Response) {\n  res.sendStatus(404);\n  res.status(404).send(\"Not found\");\n  res.send(\"404\");\n  res.redirect(req.get(\"Referrer\") || \"/\");\n}\n"
     - files:
         example.ts: "const socket = { send: (n: number) => n };\nsocket.send(404);\n"
-  deps: [{ecosystem: npm, name: "@types/express", version: "5.0.6"}]
+  deps: [{ecosystem: npm, name: "@types/express", version: "5.0.6"}, {ecosystem: npm, name: express, version: 5.0.0}]

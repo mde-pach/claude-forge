@@ -22,3 +22,4 @@ tests:
         src/lib/example.ts: "export const TAX_RATE = 0.2;\nexport function total(items: number[]) {\n  return items.reduce((a, b) => a + b, 0) * (1 + TAX_RATE);\n}\n"
     - files:
         src/lib/example.ts: "import { getContext, setContext } from \"svelte\";\n\nexport function setCart() {\n  const cart = $state({ items: [] as string[] });\n  setContext(\"cart\", cart);\n  return cart;\n}\nexport const getCart = () => getContext(\"cart\");\n"
+  deps: [{ecosystem: npm, name: '@sveltejs/kit', version: 3.5.0}, {ecosystem: npm, name: svelte, version: 5.0.0}]

@@ -9,3 +9,4 @@ tests:
   no_match:
     - {files: {package.json: "{\"scripts\": {\"seed\": \"tsx prisma/seed.ts\"}}"}}
     - {files: {package.json: "{\"devDependencies\": {\"@types/ts-nodes\": \"1.0.0\"}}"}}
+  deps: [{ecosystem: npm, name: '@types/node', version: 26.6.11}]

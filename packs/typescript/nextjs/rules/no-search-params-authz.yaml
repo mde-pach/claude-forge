@@ -47,3 +47,4 @@ tests:
         example.ts: "import { auth } from \"@/auth\";\n\nexport default async function Page({ searchParams }: { searchParams: Promise<{ role?: string; q?: string }> }) {\n  const session = await auth();\n  const { q } = await searchParams;\n  if (session?.user.role === \"admin\") return <AdminPanel q={q} />;\n  return null;\n}\n"
     - files:
         example.ts: "export async function GET(request: Request) {\n  const url = new URL(request.url);\n  const page = Number(url.searchParams.get(\"page\") ?? 1);\n  const admin = { isAdmin: false };\n  return Response.json({ page, admin: admin.isAdmin });\n}\n"
+  deps: [{ecosystem: npm, name: next, version: 16.0.0}]

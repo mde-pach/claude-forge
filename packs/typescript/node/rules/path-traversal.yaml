@@ -133,3 +133,4 @@ tests:
           export async function loadTemplate(name: string) {
             return readFile(path.join(process.cwd(), "templates", `${name}.html`), "utf8");
           }
+  deps: [{ecosystem: npm, name: '@types/node', version: 26.6.11}]

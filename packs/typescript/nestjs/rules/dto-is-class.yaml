@@ -54,3 +54,4 @@ tests:
         example.ts: "import { Args, Query, Resolver } from \"@nestjs/graphql\";\n\n@Resolver()\nexport class UsersResolver {\n  @Query()\n  users(@Args() args: Record<string, unknown>) {\n    return args;\n  }\n}\n"
     - files:
         example.ts: "import { Body } from \"./decorators\";\n\nexport class Handler {\n  run(@Body() body: object) {\n    return body;\n  }\n}\n"
+  deps: [{ecosystem: npm, name: '@nestjs/core', version: 12.6.3}]

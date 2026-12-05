@@ -1,5 +1,5 @@
 description: "No allowGlobalContext: true in the options of MikroORM.init(…), new MikroORM(…) or defineConfig(…) (bindings imported from @mikro-orm/*) outside test files: one identity map is then shared across requests (data leaks, stale entities); use RequestContext or em.fork()."
-scope: {language: typescript, files: ["!**/*.test.*", "!**/*.spec.*", "!**/__tests__/**", "!e2e/**"]}
+scope: {language: typescript, files: ['**', "!**/*.test.*", "!**/*.spec.*", "!**/__tests__/**", "!e2e/**"]}
 enforce:
   - ast-grep:
       rule:
@@ -42,3 +42,4 @@ tests:
         example.ts: "import { MikroORM } from \"@mikro-orm/postgresql\";\n\nexport const orm = await MikroORM.init({ dbName: \"app\" });\n"
     - files:
         example.ts: "import { defineConfig } from \"./config\";\n\nexport default defineConfig({ allowGlobalContext: true });\n"
+  deps: [{ecosystem: npm, name: '@mikro-orm/core', version: 7.2.13}]

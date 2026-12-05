@@ -2,6 +2,7 @@ description: "A module that imports a database client (Prisma, a Drizzle driver,
 scope:
   language: typescript
   files:
+    - '**'
     - "!@ts-tests"
     - "!@e2e-tests"
     - "!@generated-clients"
@@ -56,3 +57,4 @@ tests:
         example.ts: "'use server';\n\nimport { prisma } from \"@/lib/prisma\";\nimport { Prisma } from \"@prisma/client\";\n\nexport async function remove(id: string) {\n  await prisma.post.delete({ where: { id } });\n}\n"
     - files:
         example.ts: "import type { PrismaClient } from \"@prisma/client\";\nimport { Role } from \"@/generated/prisma/enums\";\nimport { pgTable, text } from \"drizzle-orm/pg-core\";\nimport { eq } from \"drizzle-orm\";\n\nexport const users = pgTable(\"users\", { id: text(\"id\") });\nexport type Db = PrismaClient;\nexport const roles = [Role.ADMIN];\n"
+  deps: [{ecosystem: npm, name: next, version: 16.0.0}]

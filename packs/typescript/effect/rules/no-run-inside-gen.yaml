@@ -48,3 +48,4 @@ tests:
         example.ts: "import { Effect } from \"effect\";\n\nexport const program = Effect.gen(function* () {\n  const later = () => Effect.runFork(Effect.succeed(1));\n  return later;\n});\n"
     - files:
         example.ts: "const Effect = { gen: (f: () => Generator) => f, runSync: (x: number) => x };\n\nexport const p = Effect.gen(function* () {\n  yield Effect.runSync(1);\n});\n"
+  deps: [{ecosystem: npm, name: effect, version: 4.2.0}]

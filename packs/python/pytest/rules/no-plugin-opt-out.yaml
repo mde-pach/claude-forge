@@ -21,3 +21,4 @@ tests:
         .github/workflows/example.yml: "test:\n\tpytest --randomly-seed=last\n"
     - files:
         .github/workflows/example.yml: "commands = pytest -p randomly_extra {posargs}\n"
+  deps: [{ecosystem: pypi, name: pytest, version: 9.2.0}]

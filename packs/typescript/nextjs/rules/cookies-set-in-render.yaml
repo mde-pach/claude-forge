@@ -42,3 +42,4 @@ tests:
         app/page.ts: "import { cookies } from \"next/headers\";\n\nexport default async function Page() {\n  async function accept() {\n    \"use server\";\n    (await cookies()).set(\"ok\", \"1\");\n  }\n  const v = (await cookies()).get(\"ok\");\n  return <form action={accept}>{v?.value}</form>;\n}\n"
     - files:
         app/page.ts: "import { cookies } from \"next/headers\";\n\nexport default async function Page() {\n  const m = new Map<string, string>();\n  m.set(\"a\", \"b\");\n  const jar = await cookies();\n  return <p>{jar.get(\"a\")?.value}</p>;\n}\n"
+  deps: [{ecosystem: npm, name: next, version: 16.0.0}]

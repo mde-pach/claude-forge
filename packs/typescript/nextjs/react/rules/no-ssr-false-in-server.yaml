@@ -17,3 +17,4 @@ enforce:
 tests:
   match: [files: {app/example.ts: "import dynamic from \"next/dynamic\";\n\nconst Map = dynamic(() => import(\"./map\"), { ssr: false });\nexport default Map;\n"}]
   no_match: [files: {app/example.ts: "'use client';\nimport dynamic from \"next/dynamic\";\n\nconst Map = dynamic(() => import(\"./map\"), { ssr: false });\nexport default Map;\n"}, files: {app/example.ts: "import dynamic from \"next/dynamic\";\n\nconst Map = dynamic(() => import(\"./map\"));\nexport default Map;\n"}]
+  deps: [{ecosystem: npm, name: react, version: 19.0.0}, {ecosystem: npm, name: next, version: 16.0.0}]

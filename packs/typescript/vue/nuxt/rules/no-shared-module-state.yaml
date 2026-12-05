@@ -11,3 +11,4 @@ enforce:
 tests:
   match: [files: {composables/example.ts: "import { ref } from \"vue\";\n\nconst user = ref<string | null>(null);\nexport function useUser() {\n  return user;\n}\n"}, files: {composables/example.ts: "export const cart = reactive({ items: [] as string[] });\n"}]
   no_match: [files: {composables/example.ts: "export function useUser() {\n  const user = ref<string | null>(null);\n  return user;\n}\n"}, files: {composables/example.ts: "export const useCart = () => useState(\"cart\", () => [] as string[]);\n"}, files: {composables/example.ts: "export const useFlag = () => {\n  const on = shallowRef(false);\n  return on;\n};\n"}]
+  deps: [{ecosystem: npm, name: nuxt, version: 3.0.0}, {ecosystem: npm, name: vue, version: 3.0.0}]

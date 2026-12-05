@@ -44,3 +44,4 @@ tests:
         example.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function POST(req: Request) {\n  const { id } = (await req.json()) as { id: string };\n  const event = await stripe.events.retrieve(id);\n  return Response.json({ type: event.type });\n}\n"
     - files:
         example.ts: "type AppEvent = { type: string };\n\nexport async function POST(req: Request) {\n  const event = (await req.json()) as AppEvent;\n  return Response.json({ type: event.type });\n}\n"
+  deps: [{ecosystem: npm, name: stripe, version: 23.2.0}]

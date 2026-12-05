@@ -18,3 +18,4 @@ tests:
   no_match:
     - files:
         next.config.ts: "import type { NextConfig } from \"next\";\n\nconst csp = \"default-src 'self'; frame-ancestors 'none'\";\n\nconst nextConfig: NextConfig = {\n  async headers() {\n    return [{ source: \"/(.*)\", headers: [{ key: \"Content-Security-Policy\", value: csp }, { key: \"X-Content-Type-Options\", value: \"nosniff\" }] }];\n  },\n};\n\nexport default nextConfig;\n"
+  deps: [{ecosystem: npm, name: next, version: 16.0.0}]

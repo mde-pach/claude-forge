@@ -37,4 +37,4 @@ tests:
         example.ts: "import { ApolloClient, HttpLink, InMemoryCache } from \"@apollo/client\";\n\nexport function makeClient(uri: string) {\n  return new ApolloClient({ link: new HttpLink({ uri }), cache: new InMemoryCache() });\n}\n"
     - files:
         example.ts: "import { InMemoryCache } from \"@apollo/client\";\n\nexport function Panel() {\n  const cache = new InMemoryCache();\n  return cache;\n}\n"
-  deps: [{ecosystem: npm, name: "@apollo/client", version: "4.3.8"}, {ecosystem: npm, name: graphql, version: "16.14.2"}, {ecosystem: npm, name: rxjs, version: "7.8.2"}]
+  deps: [{ecosystem: npm, name: "@apollo/client", version: "4.3.8"}, {ecosystem: npm, name: graphql, version: "16.14.2"}, {ecosystem: npm, name: rxjs, version: "7.8.2"}, {ecosystem: npm, name: '@apollo/server', version: 5.5.4}]

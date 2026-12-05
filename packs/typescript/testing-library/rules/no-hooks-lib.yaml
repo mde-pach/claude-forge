@@ -18,3 +18,4 @@ tests:
   no_match:
     - files:
         example.ts: "import { renderHook } from \"@testing-library/react\";\n\nrenderHook(() => useCart());\n"
+  deps: [{ecosystem: npm, name: '@testing-library/react', version: 16.3.3}]

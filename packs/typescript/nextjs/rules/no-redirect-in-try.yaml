@@ -34,3 +34,4 @@ tests:
         example.ts: "import { redirect } from \"next/navigation\";\n\nexport async function save() {\n  try {\n    await fetch(\"/x\");\n  } finally {\n    redirect(\"/a\");\n  }\n}\n"
     - files:
         example.ts: "import { notFound } from \"next/navigation\";\n\nexport async function load() {\n  try {\n    await fetch(\"/x\");\n  } catch {\n    notFound();\n  }\n}\n"
+  deps: [{ecosystem: npm, name: next, version: 16.0.0}]

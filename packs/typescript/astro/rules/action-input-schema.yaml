@@ -61,3 +61,4 @@ tests:
         example.ts: "import { defineAction } from \"astro:actions\";\n\nexport const server = {\n  logout: defineAction({\n    handler: async (_input, context) => {\n      context.cookies.delete(\"session\");\n    },\n  }),\n  ping: defineAction({ handler: () => \"pong\" }),\n};\n"
     - files:
         example.ts: "import { defineAction } from \"./my-actions\";\n\nexport const save = defineAction({ handler: (data: unknown) => data });\n"
+  deps: [{ecosystem: npm, name: astro, version: 7.4.14}]

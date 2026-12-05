@@ -22,3 +22,4 @@ tests:
   no_match:
     - files:
         example.ts: "import { useState } from \"react\";\n\nexport function Editor() {\n  const [doc] = useState(() => JSON.parse(localStorage.getItem(\"doc\") ?? \"{}\"));\n  const [n] = useState(0);\n  const [on] = useState(Boolean(doc));\n  return [doc, n, on];\n}\n"
+  deps: [{ecosystem: npm, name: react, version: 19.0.0}]

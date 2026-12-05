@@ -46,3 +46,4 @@ tests:
         example.ts: "import { defineCollection } from \"astro:content\";\nimport { feedLoader } from \"@ascorbic/feed-loader\";\n\nconst releases = defineCollection({\n  loader: feedLoader({ url: \"https://github.com/withastro/astro/releases.atom\" }),\n});\n\nexport const collections = { releases };\n"
     - files:
         example.ts: "import { defineCollection } from \"astro:content\";\nimport { docsLoader } from \"@astrojs/starlight/loaders\";\nimport { docsSchema } from \"@astrojs/starlight/schema\";\n\nconst schema = docsSchema();\n\nexport const collections = { docs: defineCollection({ loader: docsLoader(), schema }) };\n"
+  deps: [{ecosystem: npm, name: astro, version: 7.4.14}]

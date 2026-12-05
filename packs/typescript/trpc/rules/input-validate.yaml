@@ -32,3 +32,4 @@ tests:
     - {files: {example.ts: "const el = form.input(\"name\");"}}
     - {files: {example.ts: "export const u = protectedProcedure.input(z.custom<Foo>((v) => isFoo(v))).mutation(({ input }) => db.x.update(input));"}}
     - {files: {example.ts: "export const u = protectedProcedure.input(z.record(z.string(), z.number())).mutation(({ input }) => db.x.update(input));"}}
+  deps: [{ecosystem: npm, name: '@trpc/server', version: 11.36.5}]

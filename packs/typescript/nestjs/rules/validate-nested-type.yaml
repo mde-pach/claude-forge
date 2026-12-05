@@ -54,3 +54,4 @@ tests:
         example.ts: "import { ValidateNested as Nested } from \"class-validator\";\nimport { Type as As } from \"class-transformer\";\n\nclass Address {}\n\nexport class CreateUserDto {\n  @As(() => Address)\n  @Nested()\n  address!: Address;\n}\n"
     - files:
         example.ts: "import { IsString } from \"class-validator\";\n\nexport class CreateUserDto {\n  @IsString()\n  name!: string;\n}\n"
+  deps: [{ecosystem: npm, name: '@nestjs/core', version: 12.6.3}]

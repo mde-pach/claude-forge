@@ -1,5 +1,5 @@
 description: "A session query (execute, scalars, scalar, get, get_one, refresh, stream) does not run once per item inside a loop or comprehension: one round trip per row is the N+1 pattern. Load the rows in one statement (where(Model.id.in_(ids)), a join, selectinload()) or batch them."
-scope: {language: python, files: ["!@python-tests", "!@alembic-migrations"]}
+scope: {language: python, files: ['**', "!@python-tests", "!@alembic-migrations"]}
 severity: advice
 enforce:
   - ast-grep:

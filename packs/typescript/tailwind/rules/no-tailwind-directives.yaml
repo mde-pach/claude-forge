@@ -6,3 +6,4 @@ enforce:
 tests:
   match: [files: {example.css: "@tailwind base;\n@tailwind components;\n@tailwind utilities;\n"}]
   no_match: [files: {example.css: "@import \"tailwindcss\";\n\n@theme {\n  --color-brand: oklch(0.6 0.2 250);\n}\n"}]
+  deps: [{ecosystem: npm, name: tailwindcss, version: 4.0.0}]

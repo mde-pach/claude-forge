@@ -23,3 +23,4 @@ tests:
         example.ts: "import { readFile } from \"node:fs/promises\";\n\nexport const load = (path: string) => readFile(path, \"utf8\");\n"
     - files:
         example.ts: "import { vm } from \"./view-model\";\n\nexport const title = vm.title;\n"
+  deps: [{ecosystem: npm, name: '@types/node', version: 26.6.11}]

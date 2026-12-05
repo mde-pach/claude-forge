@@ -1,5 +1,5 @@
 description: No Tortoise.generate_schemas() and no generate_schemas=True (register_tortoise, RegisterTortoise) outside tests. Tortoise 1.0 ships migrations; create the schema with tortoise makemigrations and tortoise migrate.
-scope: {language: python, files: ["!**/tests/**", "!**/test_*.py", "!**/*_test.py", "!**/conftest.py"]}
+scope: {language: python, files: ['**', "!**/tests/**", "!**/test_*.py", "!**/*_test.py", "!**/conftest.py"]}
 enforce:
   - ast-grep:
       rule:

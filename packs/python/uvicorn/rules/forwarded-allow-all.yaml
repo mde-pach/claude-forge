@@ -19,3 +19,4 @@ tests:
         Dockerfile: "FROM python:3.13-slim\nCMD [\"uvicorn\", \"app.main:app\", \"--proxy-headers\", \"--forwarded-allow-ips\", \"10.0.0.2\"]\n"
     - files:
         Dockerfile: "forwarded_allow_ips = \"10.0.0.0/8\"\n"
+  deps: [{ecosystem: pypi, name: uvicorn, version: 0.55.0}]

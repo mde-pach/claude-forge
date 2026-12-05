@@ -382,3 +382,4 @@ tests:
         example.py: "from langchain_openai import ChatOpenAI\n\nllm = ChatOpenAI(model=\"gpt-5\")\n"
     - files:
         example.py: "from langchain_community.document_loaders import PyPDFLoader\n\nloader = PyPDFLoader(\"report.pdf\")\n"
+  deps: [{ecosystem: pypi, name: langchain-core, version: 1.9.1}]

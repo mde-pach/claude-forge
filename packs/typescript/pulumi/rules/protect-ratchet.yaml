@@ -13,3 +13,4 @@ tests:
         example.ts: "export const db = new aws.rds.Instance(\"db\", { instanceClass: \"db.t4g.micro\" }, { protect: false });\n"
     - files:
         example.ts: "const opts = { protect: trueish, unprotect: true };\n"
+  deps: [{ecosystem: npm, name: '@pulumi/pulumi', version: 3.279.0}]

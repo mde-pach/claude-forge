@@ -49,7 +49,7 @@ diagnostics:
   summary:
     - '^Found [0-9]+ diagnostics?$'
     - '^All checks passed!$'
-  unresolved: {pattern: '\[unresolved-import\] Cannot resolve imported module `(?P<module>[^`]+)`', ecosystem: pypi, relative: "."}
+  unresolved: {pattern: '\[unresolved-import\] Cannot resolve imported module `(?P<module>[^`]+)`', ecosystem: pypi, relative: "^\\."}
 provision:
   version: "0.0.86"
   package:

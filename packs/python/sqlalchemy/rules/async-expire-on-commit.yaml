@@ -20,3 +20,4 @@ tests:
         example.py: "from sqlalchemy.ext.asyncio import async_sessionmaker\n\nSession = async_sessionmaker(engine, expire_on_commit=False)\n"
     - files:
         example.py: "from sqlalchemy.orm import sessionmaker\n\nSession = sessionmaker(engine)\n"
+  deps: [{ecosystem: pypi, name: sqlalchemy, version: 2.0.0}]

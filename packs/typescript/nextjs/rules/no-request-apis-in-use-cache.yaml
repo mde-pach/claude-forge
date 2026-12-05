@@ -32,3 +32,4 @@ tests:
         example.ts: "import { cookies } from \"next/headers\";\n\nasync function cached(id: string) {\n  \"use cache\";\n  return fetch(`/c/${id}`);\n}\nexport async function getCart() {\n  const id = (await cookies()).get(\"cart\")?.value ?? \"\";\n  return cached(id);\n}\n"
     - files:
         example.ts: "import { cookies } from \"./session\";\n\nexport async function getCart() {\n  \"use cache\";\n  return cookies();\n}\n"
+  deps: [{ecosystem: npm, name: next, version: 16.0.0}]

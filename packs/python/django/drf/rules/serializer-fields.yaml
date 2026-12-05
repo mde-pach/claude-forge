@@ -1,5 +1,5 @@
 description: "A ModelSerializer's Meta lists its fields: fields = \"__all__\" and exclude = [...] would expose (and, unless read-only, accept) every column added to the model later, such as a password hash or an is_staff flag."
-scope: {language: python, files: ["!**/tests/**", "!**/test_*.py"]}
+scope: {language: python, files: ['**', "!**/tests/**", "!**/test_*.py"]}
 enforce:
   - ast-grep:
       rule:
@@ -34,3 +34,4 @@ tests:
         example.py: "class FilterSet(django_filters.FilterSet):\n    class Meta:\n        model = Order\n        fields = \"__all__\"\n"
     - files:
         example.py: "class OrderFilter(django_filters.FilterSet):\n    class Meta:\n        model = Order\n        exclude = [\"secret\"]\n"
+  deps: [{ecosystem: pypi, name: djangorestframework, version: 3.18.3}]

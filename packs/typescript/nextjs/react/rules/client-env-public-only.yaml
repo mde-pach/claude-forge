@@ -13,3 +13,4 @@ enforce:
 tests:
   match: [files: {example.ts: "'use client';\nexport const k = process.env.STRIPE_KEY;\n"}, files: {example.ts: "\"use client\";\nexport function Map() {\n  return <div data-key={process.env.MAPS_API_KEY} />;\n}\n"}]
   no_match: [files: {example.ts: "'use client';\nexport const k = process.env.NEXT_PUBLIC_STRIPE_KEY;\nexport const d = process.env.NODE_ENV === \"development\";\n"}, files: {example.ts: "export const k = process.env.STRIPE_KEY;\n"}]
+  deps: [{ecosystem: npm, name: react, version: 19.0.0}, {ecosystem: npm, name: next, version: 16.0.0}]

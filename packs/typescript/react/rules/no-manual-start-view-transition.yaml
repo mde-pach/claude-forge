@@ -22,3 +22,4 @@ tests:
         example.ts: "import { ViewTransition, startTransition, useState } from \"react\";\n\nexport function useToggle() {\n  const [open, setOpen] = useState(false);\n  return () => startTransition(() => setOpen(!open));\n}\nexport { ViewTransition };\n"
     - files:
         example.ts: "export function swap(update: () => void) {\n  document.startViewTransition(update);\n}\n"
+  deps: [{ecosystem: npm, name: react, version: 19.0.0}]

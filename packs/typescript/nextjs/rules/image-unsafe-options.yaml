@@ -16,3 +16,4 @@ enforce:
 tests:
   match: [files: {next.config.ts: "export default { images: { dangerouslyAllowSVG: true } };\n"}, files: {next.config.ts: "export default { images: { dangerouslyAllowLocalIP: true } };\n"}]
   no_match: [files: {next.config.ts: "export default { images: { dangerouslyAllowSVG: true, contentDispositionType: \"attachment\", contentSecurityPolicy: \"default-src 'self'; script-src 'none'; sandbox;\" } };\n"}, files: {next.config.ts: "export default { images: { dangerouslyAllowLocalIP: false, dangerouslyAllowSVG: false } };\n"}]
+  deps: [{ecosystem: npm, name: next, version: 16.0.0}]

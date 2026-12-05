@@ -24,4 +24,4 @@ tests:
         example.ts: "import { ApolloClient, gql, InMemoryCache } from \"@apollo/client\";\nimport { ApolloProvider, useQuery } from \"@apollo/client/react\";\n"
     - files:
         example.ts: "import { useQuery } from \"@tanstack/react-query\";\n"
-  deps: [{ecosystem: npm, name: '@apollo/client', version: 4.0.0}]
+  deps: [{ecosystem: npm, name: '@apollo/client', version: 4.0.0}, {ecosystem: npm, name: '@apollo/server', version: 5.5.4}]

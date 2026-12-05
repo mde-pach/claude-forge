@@ -18,3 +18,4 @@ enforce:
 tests:
   match: [files: {e2e/example.ts: "import { expect, test } from \"@playwright/test\";\n\ntest(\"home\", async ({ page }) => {\n  await page.goto(\"/\");\n  expect(true).toBe(true);\n});\n"}]
   no_match: [files: {e2e/example.ts: "import { expect, test } from \"@playwright/test\";\n\ntest(\"home\", async ({ page }) => {\n  await page.goto(\"/\");\n  await expect(page.getByRole(\"heading\")).toHaveText(\"Shop\");\n});\n"}]
+  deps: [{ecosystem: npm, name: '@playwright/test', version: 1.65.2}]

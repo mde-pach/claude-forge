@@ -1,5 +1,5 @@
 description: "A Server Action (an exported async function of a 'use server' file, or an inline 'use server' function) is a public endpoint anyone can POST to directly; a page's or proxy's auth check does not cover it. Check the session and the caller's right to act inside the action (auth(), getSession(), currentUser(), a requireUser() helper, a DAL function that does it), or list public action files under the nextjs-public-endpoints file role."
-scope: {language: typescript, files: ["!@nextjs-public-endpoints", "!@ts-tests", "!@e2e-tests"]}
+scope: {language: typescript, files: ['**', "!@nextjs-public-endpoints", "!@ts-tests", "!@e2e-tests"]}
 severity: advice
 enforce:
   - ast-grep:
@@ -55,3 +55,4 @@ tests:
         example.ts: "'use server';\n\nimport { signIn } from \"@/auth\";\n\nexport async function login(formData: FormData) {\n  await signIn(\"credentials\", formData);\n}\n"
     - files:
         example.ts: "export async function deletePost(id: string) {\n  await fetch(`/api/posts/${id}`, { method: \"DELETE\" });\n}\n"
+  deps: [{ecosystem: npm, name: next, version: 16.0.0}]

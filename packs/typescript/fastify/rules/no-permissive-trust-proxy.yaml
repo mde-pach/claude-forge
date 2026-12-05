@@ -45,3 +45,4 @@ tests:
         example.ts: "import Fastify from \"fastify\";\n\nexport const app = Fastify({ trustProxy: \"10.0.0.0/8\" });\n"
     - files:
         example.ts: "import { createServer } from \"./server\";\n\nexport const app = createServer({ trustProxy: true });\n"
+  deps: [{ecosystem: npm, name: fastify, version: 5.0.0}]

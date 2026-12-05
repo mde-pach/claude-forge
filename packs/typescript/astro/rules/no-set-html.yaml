@@ -6,3 +6,4 @@ enforce:
 tests:
   match: [files: {example.astro: "---\nconst { body } = Astro.props;\n---\n<article set:html={body} />\n"}]
   no_match: [files: {example.astro: "---\nconst { body } = Astro.props;\n---\n<article>{body}</article>\n"}, files: {example.astro: "<p>Use set:text for plain strings.</p>\n"}]
+  deps: [{ecosystem: npm, name: astro, version: 7.4.14}]

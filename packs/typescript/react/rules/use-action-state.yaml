@@ -10,3 +10,4 @@ enforce:
 tests:
   match: [files: {example.tsx: "import { useFormState } from \"react-dom\";"}, files: {example.tsx: "import { useFormState as ufs, flushSync } from 'react-dom';"}]
   no_match: [files: {example.tsx: "import { useActionState } from \"react\";"}, files: {example.tsx: "import { useFormState } from \"react-hook-form\";"}]
+  deps: [{ecosystem: npm, name: react, version: 19.0.0}]

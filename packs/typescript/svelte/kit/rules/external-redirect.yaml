@@ -24,4 +24,4 @@ tests:
         example.ts: "import { redirect } from \"@sveltejs/kit\";\n\nexport function load() {\n  redirect(303, \"/login\");\n}\n\nexport function sso() {\n  redirect(303, \"https://accounts.example.com/login\", { external: true });\n}\n"
     - files:
         example.ts: "function redirect(status: number, to: string) {\n  return { status, to };\n}\n\nexport const r = redirect(302, \"https://example.com\");\n"
-  deps: [{ecosystem: npm, name: "@sveltejs/kit", version: "3.1.0"}]
+  deps: [{ecosystem: npm, name: "@sveltejs/kit", version: "3.1.0"}, {ecosystem: npm, name: svelte, version: 5.0.0}]

@@ -39,3 +39,4 @@ tests:
         app/route.ts: "export async function POST(request: Request) {\n  const res = await fetch(\"https://api.example.com\", { method: \"POST\" });\n  const data = await res.json();\n  return Response.json({ url: request.url, data });\n}\n"
     - files:
         app/route.ts: "export async function POST(request: Request) {\n  const raw = await request.json();\n  const input = CreateTodo.parse(raw);\n  return Response.json(input);\n}\n"
+  deps: [{ecosystem: npm, name: next, version: 16.0.0}]

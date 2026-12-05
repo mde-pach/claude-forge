@@ -56,3 +56,4 @@ tests:
           @lru_cache
           def chunk_count(total: int, size: int = 100) -> int:
               return -(-total // size)
+  deps: [{ecosystem: pypi, name: fastapi, version: 0.165.2}]

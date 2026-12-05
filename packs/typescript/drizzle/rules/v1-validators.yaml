@@ -18,4 +18,4 @@ tests:
         example.ts: "import { createInsertSchema } from \"drizzle-orm/zod\";\n"
     - files:
         example.ts: "import { z } from \"zod\";\n"
-  deps: [{ecosystem: npm, name: drizzle-orm, version: 1.0.0-beta.0}]
+  deps: [{ecosystem: npm, name: drizzle-orm, version: 1.0.0-beta.22}]

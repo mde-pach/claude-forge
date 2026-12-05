@@ -78,3 +78,4 @@ tests:
         example.test.ts: "it(\"loads\", async () => {\n  try {\n    expect(await load(\"x\")).toBe(1);\n  } finally {\n    await reset();\n  }\n});\n"
     - files:
         example.test.ts: "if (process.env.CI) {\n  it(\"slow\", () => {\n    expect(run()).toBe(0);\n  });\n}\n"
+  deps: [{ecosystem: npm, name: vitest, version: 5.1.2}]

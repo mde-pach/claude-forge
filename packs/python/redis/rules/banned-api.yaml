@@ -20,3 +20,4 @@ tests:
   no_match:
     - files:
         example.py: "import redis.asyncio as redis\n\nclient = redis.from_url(\"redis://localhost\")\n"
+  deps: [{ecosystem: pypi, name: redis, version: 8.2.0}]

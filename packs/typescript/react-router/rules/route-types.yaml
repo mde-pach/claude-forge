@@ -10,3 +10,4 @@ enforce:
 tests:
   match: [files: {app/routes/example.ts: "import type { LoaderFunctionArgs } from \"react-router\";\n\nexport async function loader({ params }: LoaderFunctionArgs) {\n  return params;\n}\n"}, files: {app/routes/example.ts: "import type { MetaFunction } from \"@remix-run/node\";\n\nexport const meta: MetaFunction = () => [{ title: \"Home\" }];\n"}]
   no_match: [files: {app/routes/example.ts: "import type { Route } from \"./+types/home\";\n\nexport async function loader({ params }: Route.LoaderArgs) {\n  return params;\n}\n"}, files: {app/routes/example.ts: "import { Link, data } from \"react-router\";\n\nexport const links = [Link, data];\n"}]
+  deps: [{ecosystem: npm, name: '@react-router/dev', version: 7.0.0}]

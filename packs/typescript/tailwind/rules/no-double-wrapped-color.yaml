@@ -11,3 +11,4 @@ tests:
     - files: {src/app.css: "@import \"tailwindcss\";\n\n:root {\n  --primary: hsl(220 90% 56%);\n}\n\n@theme inline {\n  --color-primary: hsl(var(--primary));\n}\n"}
   no_match:
     - files: {src/app.css: "@import \"tailwindcss\";\n\n:root {\n  --primary: hsl(220 90% 56%);\n  --ring: 220 90% 56%;\n}\n\n@theme inline {\n  --color-primary: var(--primary);\n  --color-ring: hsl(var(--ring));\n}\n"}
+  deps: [{ecosystem: npm, name: tailwindcss, version: 4.0.0}]

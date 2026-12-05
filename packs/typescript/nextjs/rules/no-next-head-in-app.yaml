@@ -6,3 +6,4 @@ enforce:
 tests:
   match: [files: {app/example.ts: "import Head from \"next/head\";"}, files: {app/example.ts: "import { Html, Main } from 'next/document';"}]
   no_match: [files: {app/example.ts: "import type { Metadata } from \"next\";\n\nexport const metadata: Metadata = { title: \"x\" };\n"}, files: {app/example.ts: "import Script from \"next/script\";"}]
+  deps: [{ecosystem: npm, name: next, version: 16.0.0}]

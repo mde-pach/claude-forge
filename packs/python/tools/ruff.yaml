@@ -257,3 +257,4 @@ provision:
     name: "ruff"
 
 # How its output names files (§16.5): `ruff format --check` lists each file it would change.
+  path: [ruff]

@@ -50,3 +50,4 @@ tests:
         example.ts: "import jwt from \"jsonwebtoken\";\n\nexport const claims = (token: string, key: string) => jwt.verify(token, key, { algorithms: [\"HS256\"] });\n"
     - files:
         example.ts: "export const text = (b: Uint8Array) => new TextDecoder().decode(b);\n"
+  deps: [{ecosystem: npm, name: jsonwebtoken, version: 9.0.3}]

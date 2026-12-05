@@ -36,3 +36,4 @@ tests:
         +page.server.ts: "export async function load() {\n  const items = [1, 2].map((n) => n * 2);\n  return { items };\n}\n"
     - files:
         +page.server.ts: "export const actions = {\n  default: async () => ({ ok: true, run: () => 1 }),\n};\n"
+  deps: [{ecosystem: npm, name: '@sveltejs/kit', version: 3.5.0}, {ecosystem: npm, name: svelte, version: 5.0.0}]

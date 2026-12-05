@@ -57,17 +57,15 @@ tests:
     - files:
         example.ts: "import { Body as Payload, Controller, Post } from \"@nestjs/common\";\nimport { type CreateUserDto as Dto } from \"./create-user.dto\";\n\n@Controller(\"users\")\nexport class UsersController {\n  @Post()\n  create(@Payload() dto: Dto) {\n    return dto;\n  }\n}\n"
   no_match:
-    -
     # a type-only import used elsewhere, not as a decorated parameter's type
-      files:
+    - files:
         example.ts: "import { Body, Controller, Post } from \"@nestjs/common\";\nimport { CreateUserDto } from \"./create-user.dto\";\n\n@Controller(\"users\")\nexport class UsersController {\n  @Post()\n  create(@Body() dto: CreateUserDto) {\n    return dto;\n  }\n}\n"
-    -
     # not Nest's decorator
-      files:
+    - files:
         example.ts: "import { Body, Controller, Post } from \"@nestjs/common\";\nimport { CreateUserDto } from \"./create-user.dto\";\nimport type { User } from \"./user\";\n\n@Controller(\"users\")\nexport class UsersController {\n  @Post()\n  create(@Body() dto: CreateUserDto): User {\n    return { name: dto.name };\n  }\n}\n"
-    -
     # an injected service typed by a type-only import: no validation involved
-      files:
+    - files:
         example.ts: "import { Body } from \"./decorators\";\nimport type { CreateUserDto } from \"./create-user.dto\";\n\nexport class Handler {\n  run(@Body() dto: CreateUserDto) {\n    return dto;\n  }\n}\n"
     - files:
         example.ts: "import { Controller, Get } from \"@nestjs/common\";\nimport type { UsersService } from \"./users\";\n\n@Controller(\"users\")\nexport class UsersController {\n  constructor(private readonly users: UsersService) {}\n\n  @Get()\n  list() {\n    return this.users.list();\n  }\n}\n"
+  deps: [{ecosystem: npm, name: '@nestjs/core', version: 12.6.3}]

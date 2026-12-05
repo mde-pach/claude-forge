@@ -1,5 +1,5 @@
 description: "A Server Action's FormData or object argument comes straight from the client (anyone can POST any value; TypeScript types do not exist at runtime), and this action parses nothing. Validate it with a schema before use (Schema.safeParse(Object.fromEntries(formData)), parse, parseAsync, valibot's parse(Schema, …)), then use the parsed value."
-scope: {language: typescript, files: ["!@ts-tests", "!@e2e-tests"]}
+scope: {language: typescript, files: ['**', "!@ts-tests", "!@e2e-tests"]}
 severity: advice
 enforce:
   - ast-grep:
@@ -60,3 +60,4 @@ tests:
         example.ts: "'use server';\n\nexport async function ping(formData: FormData) {\n  return \"pong\";\n}\n"
     - files:
         example.ts: "async function update(formData: FormData) {\n  return JSON.parse(String(formData.get(\"json\")));\n}\n"
+  deps: [{ecosystem: npm, name: next, version: 16.0.0}]

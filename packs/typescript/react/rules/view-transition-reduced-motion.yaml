@@ -11,3 +11,4 @@ tests:
   no_match:
     - files: {src/App.tsx: "import { ViewTransition } from \"react\";\n\nexport const App = () => <ViewTransition><main /></ViewTransition>;\n", src/index.css: "@media (prefers-reduced-motion: reduce) {\n  ::view-transition-group(*),\n  ::view-transition-old(*),\n  ::view-transition-new(*) {\n    animation: none !important;\n  }\n}\n"}
     - files: {src/App.tsx: "import { useState } from \"react\";\n\nexport const App = () => <main>{String(useState(0)[0])}</main>;\n"}
+  deps: [{ecosystem: npm, name: react, version: 19.0.0}]

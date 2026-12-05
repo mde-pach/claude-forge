@@ -28,3 +28,4 @@ tests:
         example.test.ts: "test(\"loads\", () => {\n  return expect(load(\"ada\")).resolves.toEqual({ name: \"ada\" });\n});\n"
     - files:
         example.test.ts: "test(\"sync\", () => {\n  expect(add(1, 2)).toBe(3);\n});\n"
+  deps: [{ecosystem: npm, name: jest, version: 30.5.2}]

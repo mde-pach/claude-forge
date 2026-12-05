@@ -1,5 +1,5 @@
 description: No stub left behind. A throw of "Not implemented" (or "TODO", "unimplemented"), or a named function or method with an empty body, is a stub; overload signatures, interfaces and constructors with parameter properties are not.
-scope: {language: typescript, files: ["!**/*.d.ts"]}
+scope: {language: typescript, files: ['**', "!**/*.d.ts"]}
 enforce:
   - ast-grep:
       rule:

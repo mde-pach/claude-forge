@@ -33,3 +33,4 @@ tests:
         test_example.py: "import asyncio\nimport time\n\n\nasync def test_queue_yields() -> None:\n    await asyncio.sleep(0)\n\n\ndef wait_until(cond, timeout: float = 5.0) -> None:\n    deadline = time.monotonic() + timeout\n    while not cond():\n        assert time.monotonic() < deadline\n        time.sleep(0.05)\n"
     - files:
         test_example.py: "class FakeClock:\n    def __init__(self) -> None:\n        self.now = 0.0\n\n    def sleep(self, seconds: float) -> None:\n        self.now += seconds\n\n\ndef test_backoff() -> None:\n    clock = FakeClock()\n    clock.sleep(30)\n    assert clock.now == 30\n"
+  deps: [{ecosystem: pypi, name: pytest, version: 9.2.0}]

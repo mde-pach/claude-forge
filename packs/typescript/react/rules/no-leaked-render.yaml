@@ -38,3 +38,4 @@ tests:
         example.tsx: "export function Badge({ unread, show }: { unread: string[]; show: boolean }) {\n  return <div>{show && unread.length > 0 && <span>{unread.length}</span>}</div>;\n}\n"
     - files:
         example.tsx: "import { Panel } from \"./panel\";\n\nexport function Results({ rows }: { rows: string[] }) {\n  const ok = rows.length && rows[0] !== \"\";\n  return <Panel open={rows.length && ok} title=\"Results\" />;\n}\n"
+  deps: [{ecosystem: npm, name: react, version: 19.0.0}]

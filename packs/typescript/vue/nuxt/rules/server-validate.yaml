@@ -26,3 +26,4 @@ tests:
         server/example.ts: "export default defineEventHandler(async (event) => {\n  const { page } = await getValidatedQuery(event, z.object({ page: z.coerce.number() }).parse);\n  return listRecipes(page);\n});\n"
     - files:
         server/example.ts: "export default defineEventHandler(async (event) => {\n  const b = Recipe.parse(await readBody(event));\n  return b;\n});\n"
+  deps: [{ecosystem: npm, name: nuxt, version: 3.0.0}, {ecosystem: npm, name: vue, version: 3.0.0}]

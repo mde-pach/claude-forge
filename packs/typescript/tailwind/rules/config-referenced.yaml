@@ -14,3 +14,4 @@ tests:
   no_match:
     - files: {tailwind.config.ts: "export default { theme: { extend: { colors: { brand: \"#0af\" } } } };\n", src/app.css: "@import \"tailwindcss\";\n@config \"../tailwind.config.ts\";\n"}
     - files: {src/app.css: "@import \"tailwindcss\";\n@theme {\n  --color-brand: #0af;\n}\n"}
+  deps: [{ecosystem: npm, name: tailwindcss, version: 4.0.0}]

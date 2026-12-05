@@ -26,3 +26,4 @@ tests:
     - {ecosystem: npm, name: typescript, version: "5.9.3"}
     - {ecosystem: npm, name: react, version: "19.2.0"}
     - {ecosystem: npm, name: "@types/react", version: "19.2.2"}
+    - {ecosystem: npm, name: babel-plugin-react-compiler, version: 1.0.0}

@@ -6,3 +6,4 @@ enforce:
 tests:
   match: [files: {example.ts: "revalidateTag(\"posts\");"}, files: {example.ts: "revalidateTag(`post-${id}`);"}]
   no_match: [files: {example.ts: "revalidateTag(\"posts\", \"max\");"}, files: {example.ts: "updateTag(\"posts\");"}]
+  deps: [{ecosystem: npm, name: next, version: 16.0.0}]

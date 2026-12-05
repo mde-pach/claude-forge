@@ -20,3 +20,4 @@ tests:
         test_example.py: "import httpx\nimport pytest_asyncio\n\n\n@pytest_asyncio.fixture\nasync def client():\n    async with httpx.AsyncClient() as c:\n        yield c\n"
     - files:
         test_example.py: "import pytest\n\n\n@pytest.fixture\ndef settings():\n    return {\"debug\": True}\n"
+  deps: [{ecosystem: pypi, name: pytest-asyncio, version: 1.5.0}, {ecosystem: pypi, name: pytest, version: 9.2.0}]

@@ -31,4 +31,4 @@ tests:
         example.ts: "import express from \"express\";\n\nconst app = express();\napp.get(\"/files/*splat\", (req, res) => res.send(req.path));\napp.get(\"/file{.:ext}\", (req, res) => res.send(req.path));\napp.get(\"/user/:id\", (req, res) => res.send(req.params.id));\n"
     - files:
         example.ts: "const params = new URLSearchParams();\nparams.get(\"q?\");\n"
-  deps: [{ecosystem: npm, name: "@types/express", version: "5.0.6"}]
+  deps: [{ecosystem: npm, name: "@types/express", version: "5.0.6"}, {ecosystem: npm, name: express, version: 5.0.0}]

@@ -19,3 +19,4 @@ tests:
         example.test.ts: "import { render, screen } from \"@testing-library/react\";\n\ntest(\"renders\", () => {\n  render(<Cart />);\n  expect(screen.getByText(\"Total\")).toBeTruthy();\n});\n"
     - files:
         example.test.ts: "import { cleanup } from \"./db\";\n\nafterEach(cleanup);\n"
+  deps: [{ecosystem: npm, name: '@testing-library/react', version: 16.3.3}]

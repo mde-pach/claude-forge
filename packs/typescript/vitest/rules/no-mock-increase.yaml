@@ -37,3 +37,4 @@ tests:
         example.test.ts: "import { expect, it, vi } from \"vitest\";\n\nit(\"reads the zone\", () => {\n  vi.stubEnv(\"TZ\", \"UTC\");\n  expect(zone()).toBe(\"UTC\");\n});\n"
     - files:
         example.test.ts: "import { expect, it } from \"vitest\";\nimport { fetcher as v } from \"./http\";\n\nit(\"fetches\", async () => {\n  expect(await v.fn()).toBe(1);\n});\n"
+  deps: [{ecosystem: npm, name: vitest, version: 5.1.2}]
