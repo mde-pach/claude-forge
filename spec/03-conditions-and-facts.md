@@ -5,7 +5,7 @@
 - **Condition**: the one `when:` expression, a tree of `all`, `any` and `not` over atoms.
 - **Atom**: a leaf of a condition that tests one thing about a unit, the plan or the machine.
 - **Site**: a place a condition is written (pack `when`, rule `when`, …), which fixes its evaluation time and the atoms it may use.
-- **Evaluation time**: when a condition is judged: **plan time** (while planning: `forge apply`, `forge status`, the session's plan) or **run time** (each time a run, chapter 08, judges a change).
+- **Evaluation time**: when a condition is judged: **plan time** (while planning: `forge apply`, `forge status`, the session plan) or **run time** (each time a run, chapter 08, judges a change).
 - **Plan atom**: an atom judged from the repository's tracked and untracked files and the plan.
 - **Run atom**: an atom that reads the machine (environment variables, files git ignores); judged only at run time.
 - **Truth**: a condition's result: `true`, `false`, or `unknown` (it depends on a run atom and is judged at plan time).
@@ -27,9 +27,9 @@
 - **File role**: a named set of repository files (`python-tests`), defined by a role file and changed by tool configs and `forge.yaml`.
 - **Effective patterns**: a role's patterns after its tool-config parts, its part roles and `forge.yaml` are applied.
 - **Umbrella role**: a role other roles declare themselves part of with `part_of`.
-- **Engine role**: a role Forge relies on itself; bundled packs define it.
+- **Role marker**: a field of a role file (`prose: true`, `excluded: true`, …) that the engine reads; the engine never reads a role's name (03.51).
 - **Hidden directory**: a directory whose name starts with `.`.
-- **Vendored directory**: a directory a path inside which matches the effective `vendored` role.
+- **Vendored directory**: a directory a path inside which matches the effective patterns of a role marked `vendored`.
 
 ## Behaviours
 
@@ -54,7 +54,7 @@
 - **03.14** Repository files are read once per command from git: tracked files and untracked files that are not ignored.
 - **03.15** A glob wildcard (`*`, `**`, `?`, `[…]`, `{a,b}`) never matches into a hidden directory, a vendored directory, or a hidden file name.
 - **03.16** A glob reaches a hidden or vendored path only by naming its segment literally (`.github/workflows/*.yml` reaches `.github/`; `**/compose*.yaml` does not reach `.forge/rules/compose.yaml`).
-- **03.17** `build/`, `dist/` and `env/` are reachable by wildcards unless a role makes them vendored.
+- **03.17** `build/`, `dist/` and `env/` are reachable by wildcards unless a role marked `vendored` matches them.
 - **03.18** These glob rules hold at every site that matches repository files: atoms, roles, scopes, setups and runs.
 
 ### Units
@@ -98,7 +98,7 @@
 
 ### File roles
 
-- **03.43** A role's effective patterns are, in order: its tool-config parts that apply (each in order), else its `files`; then each role that is `part_of` it, by name; then `forge.yaml`'s `add` (chapter 07); `forge.yaml`'s `set` replaces them all.
+- **03.43** A role's effective patterns are, in order: its tool-config parts that apply (each in order), else its `files`; then each role that is `part_of` it, by name; then `forge.yaml`'s `roles.<role>.add` (07.34); `roles.<role>.set` replaces them all.
 - **03.44** `part_of` is the only way roles compose: a role's patterns never name another role.
 - **03.45** A `part_of` naming an unknown role, or a cycle through `part_of`, is rejected.
 - **03.46** A role's tool config is read as data (INI, TOML, JSON, YAML, text); a code config gives only what a `text` or `regex` source reads from it.
@@ -106,7 +106,7 @@
 - **03.48** Roles are computed once per command from the packs, the project layer, the tool configs and `forge.yaml`; every site uses the same effective patterns.
 - **03.49** A role is defined whether its pack is active or not; an item may name any loaded role.
 - **03.50** `forge status` lists each role an active item names, with each pattern's source (`default`, the config file, `forge.yaml`) and `matches no file here` for a role with no file.
-- **03.51** The engine roles are `vendored`, `non-sources`, `generated-sources`, `installed-dependencies`, `test-files`, `formatter-configs`, `tool-caches`, `type-environment` and `packaging-files`; the bundled packs define each, and a missing one is a load issue.
+- **03.51** The engine names no role; it reads only these role markers, each a `true` field of any number of role files: `vendored` (vendored directories, 03.15), `non_source` (never a source: the `sources` atom), `excluded` (never part of a change, 08.5), `tests` (test files: the engine function `test-edits`, 04.72), `prose` (not read by `grep`, 04.32), `tool_cache` (left out of a base tree copy, 08.44), `type_environment` (a change restarts the type service, 06.128) and `packaging` (a change rebuilds the session plan, 09.20). A role field outside this closed list is rejected.
 - **03.52** `.forge/`, `.git/` and `.claude/` are never project sources and are not roles.
 
 ### `ecosystem.yaml`
@@ -124,7 +124,7 @@ Combinators: `all: [Condition]`, `any: [Condition]`, `not: Condition`. A mapping
 | Atom | Value | Time | Holds in a unit when |
 |---|---|---|---|
 | `files` | list of glob | plan | A file of the unit matches one glob; a glob ending in `/` matches a directory holding a file. |
-| `sources` | list of glob | plan | A file of the unit matches one glob and is in no `non-sources` or `generated-sources` role. |
+| `sources` | list of glob | plan | A file of the unit matches one glob and is in no role marked `non_source`. |
 | `content` | `{files: [glob], pattern: regex}` | plan | A line of a matching file of at most 1 MiB matches the pattern (`^`, `$` anchor lines). |
 | `key` | `{file, at, is?, equals?, nonempty?, matches?}` | plan | `file` parses and holds the dotted key `at` (`""`: the file parses), of kind `is` (`string`, `list`, `table`, `bool`, `number`, `null`), equal to `equals`, non-empty, or with an item matching `matches`. |
 | `dep` | `{ecosystem, name: name \| [name], version?: range}` | plan | One of the names is a dependency of the unit, in the range. |
@@ -135,10 +135,11 @@ Combinators: `all: [Condition]`, `any: [Condition]`, `not: Condition`. A mapping
 | `facts` | map fact → value \| [value] | the facts' | Each fact has one of its values in the unit. |
 | `packs` | list of pack id | plan | One of the packs is active in the unit. |
 | `roles` | list of role | plan | One of the roles matches a file of the unit. |
+| `rules` | list of rule id | plan | One of the rules is active in the unit and decided `project` or undecided (05.68); allowed only in a setup's and a setup action's `when`. |
 | `env` | `{var, matches?: regex}` | run | The variable is set, not empty, and its value matches. |
 | `local_file` | `{file, pattern?: regex}` | run | The file exists on this machine (git may ignore it) and a line matches. |
 
-`files`, `content`, `key`, `pin` and `local_file` take `in: [unit | project]` (default `[unit]`): the places looked in, in order; `project` is the unit's project root. `key.format` (`toml`, `json`, `jsonc`, `yaml`, `ini`) defaults from the file's extension. Setup sites add atoms (chapter 05).
+`files`, `content`, `key`, `pin` and `local_file` take `in: [unit | project]` (default `[unit]`): the places looked in, in order; `project` is the unit's project root. `key.format` (`toml`, `json`, `jsonc`, `yaml`, `ini`) defaults from the file's extension.
 
 ### Sites
 
@@ -241,6 +242,7 @@ Language:
 | `files` | list of glob | no | Default patterns (`!glob` excludes); absent: none. |
 | `config` | list of Part | no | Patterns read from a tool's configuration. |
 | `part_of` | list of role | no | Umbrella roles whose patterns include this role's. |
+| `vendored`, `non_source`, `excluded`, `tests`, `prose`, `tool_cache`, `type_environment`, `packaging` | `true` | no | The role markers (03.51). |
 
 Part:
 

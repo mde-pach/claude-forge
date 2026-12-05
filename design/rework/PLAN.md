@@ -56,7 +56,7 @@ Core concepts (what users and pack authors learn):
 | **Rule** | A convention the project holds, decided only by deterministic facts, with the enforcements that check it, the tests that prove it, and optionally a fix. Policies (permission, command guard, sandbox, behaviour) are rules too. |
 | **Norm** | Text every session reads while its pack is active: what is true here, never what is checked. |
 | **Capability** | A procedure or tool the agent may use, selected only when the task needs it (at triggers); it never enforces. |
-| **Setup** | A change Forge proposes to the project's own files (setup actions, templates, the tool-config include line); once accepted the files are the project's. |
+| **Setup** | A change Forge proposes to the project's own files (setup actions, templates, the tool-config include line); once accepted the files are the project's, except the include line, which Forge owns (recorded as `included`) and `forge remove` takes out. |
 | **Tool** | An external program Forge finds or supplies, drives through versioned operations, reads output from, audits configuration of, and may run as a server. |
 | **Project facts** | What Forge reads from the repository (and, marked, the machine) to decide what applies where: units, ecosystems, dependencies, facts, languages, file roles. |
 | **Decision** | Who a rule binds: `project`, `personal` or `off` (with a reason); plus `accept` for one finding. |

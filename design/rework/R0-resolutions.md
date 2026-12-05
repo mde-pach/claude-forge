@@ -87,3 +87,18 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
 47. `forge self update` recognises the install through the install marker its installer writes
     (`<state>/install.toml`: method npm / pypi / script / cargo).
 48. `forge internal <function>` stays, hidden: the one process entry for engine functions and pack extensions.
+
+## After the consistency pass (R0-consistency.md §3)
+
+49. The `setup-service` code kind is dropped (never used).
+50. 03's sites table lists every condition site, including 06's (tool source `when`, substitutes, exposure) and the
+    setup-action `when`.
+51. The `rules` atom in 03 stays.
+52. The selector configuration is a user configuration file: `<config>/selector.yaml`, where `<config>` is
+    `$XDG_CONFIG_HOME/forge` or `~/.config/forge` (12's layout gains a config root); state keeps only consent and keys.
+53. R14 applies to `packs` and `roles` in `forge.yaml` too: an unknown id exits 2.
+54. `forge serve` goes through the version launcher like every other command.
+55. A run's scratch directory is `<state>/<repo-id>/runs/<run-id>/`, removed when the run ends.
+56. 09 references 11's environment table instead of repeating it.
+57. Drift of a file where Forge owns only some keys is reported per key: the file, the owned key and its recorded vs
+    actual value.
