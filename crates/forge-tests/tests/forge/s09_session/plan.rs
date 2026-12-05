@@ -66,10 +66,16 @@ fn s09_21_without_a_record_no_policy_is_active() {
 }
 
 #[test]
-fn s09_22_a_plan_that_fails_falls_back_to_the_recorded_policies() {
+fn s09_22_a_plan_that_fails_answers_no_opinion() {
     let p = ready(&[acme()]);
+    let before = p.session();
+    before.pre_tool(&before.bash("shipit now")).denies(SHIPIT_REASON);
     p.file(".forge/packs/acme/rules/broken.yaml", "description: [unclosed\n");
     let s = p.session();
-    s.pre_tool(&s.bash("shipit now")).denies(SHIPIT_REASON);
+    // No fallback to the recorded policies: no opinion on every tool call.
+    s.pre_tool(&s.bash("shipit now")).no_opinion();
+    s.pre_tool(&s.bash("deploy prod")).no_opinion();
+    // `forge status` (which reads the notes) refuses packs that do not load: mend them first.
+    p.remove(".forge/packs/acme/rules/broken.yaml");
     p.assert_note("forge-failure");
 }

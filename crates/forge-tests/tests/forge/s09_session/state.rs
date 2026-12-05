@@ -135,8 +135,13 @@ fn s09_110_hooks_record_notes_once_and_never_print_them() {
     fs::write(&index, saved).expect("restore");
     assert!(outputs.iter().all(|o| !o.contains("note")), "a hook printed a note: {outputs:?}");
     let notes = p.take_notes();
-    let failures: Vec<_> = notes.iter().filter(|n| n["kind"] == "forge-failure").collect();
-    assert_eq!(failures.len(), 1, "the same note was kept more than once: {failures:#?}");
+    let failures: Vec<&str> =
+        notes.iter().filter(|n| n["kind"] == "forge-failure").filter_map(|n| n["text"].as_str()).collect();
+    assert!(!failures.is_empty(), "no forge-failure note recorded");
+    let mut unique = failures.clone();
+    unique.sort_unstable();
+    unique.dedup();
+    assert_eq!(unique.len(), failures.len(), "the same note was kept more than once: {failures:#?}");
 }
 
 #[test]

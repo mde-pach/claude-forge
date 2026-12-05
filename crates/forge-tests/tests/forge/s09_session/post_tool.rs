@@ -99,6 +99,10 @@ fn s09_58_at_most_20_files_are_judged_per_call() {
     let context = c.batch.context().unwrap_or_default();
     let judged: Vec<String> = (10..35).map(|i| format!("f{i}.txt")).filter(|f| context.contains(f.as_str())).collect();
     assert!(judged.len() <= 20, "{} files judged: {judged:?}", judged.len());
+    // The judged files are cleaned up, so Stop's findings (capped per rule run, 08.51) are only the ones left over.
+    for f in &judged {
+        p.file(f, "clean\n");
+    }
     let stop = s.stop().context().unwrap_or_default();
     let all: Vec<String> = (10..35).map(|i| format!("f{i}.txt")).collect();
     assert!(

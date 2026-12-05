@@ -126,13 +126,12 @@ fn s10_7_a_change_needing_consent_fails_without_it() {
 #[test]
 fn s10_8_answering_no_cancels_and_writes_nothing() {
     let p = fresh();
-    // Decided, so the only question is the consent to write.
-    p.forge_yaml("decisions:\n  acme: project\n").commit("decide");
+    // Decided (the bundled packs' undecided rules too), so the only question is the consent to write.
+    p.forge_yaml("decisions:\n  acme: project\n  code: project\n  docs: project\n  git: project\n  secrets: project\n").commit("decide");
     let before = tree(p.root(), &[".git"]);
 
-    let mut t = p.forge_cmd().arg("apply").terminal();
-    t.answer("[y/N]", "n");
-    let run = t.finish();
+    // No to every question: the commit check's proposal (10.40) comes before the consent to write.
+    let run = p.forge_cmd().arg("apply").terminal().answer_each("[y/N]", "n");
 
     run.exit(1).stdout_has("forge: cancelled; nothing written");
     assert!(run.stdout.contains(".claude/settings.json"), "no diff shown first:\n{}", run.stdout);
@@ -165,7 +164,6 @@ fn s10_10_missing_recorded_files_and_entries_are_written_again() {
     assert!(strings_at(&settings(&p), "permissions.ask").contains(&"Edit(forge.yaml)".to_string()));
 }
 
-const SANDBOX_ON: &str = "description: The sandbox is on.\nsandbox:\n  - {key: enabled, value: true}\n";
 
 #[test]
 fn s10_11_an_overridden_entry_is_left_and_reported() {
@@ -174,13 +172,13 @@ fn s10_11_an_overridden_entry_is_left_and_reported() {
     p.commit("init");
     apply(&p);
     let mut local = json_at(&p, ".claude/settings.local.json");
-    assert_eq!(local["sandbox"]["enabled"], true);
-    local["sandbox"]["enabled"] = false.into();
+    assert_eq!(local["sandbox"][SANDBOX_KEY], true);
+    local["sandbox"][SANDBOX_KEY] = false.into();
     p.file(".claude/settings.local.json", &local.to_string());
     let run = p.forge(["apply", "--yes"]);
     run.success();
-    assert_eq!(json_at(&p, ".claude/settings.local.json")["sandbox"]["enabled"], false);
-    assert!(said(&run).contains("sandbox.enabled"), "{run:?}");
+    assert_eq!(json_at(&p, ".claude/settings.local.json")["sandbox"][SANDBOX_KEY], false);
+    assert!(said(&run).contains(&format!("sandbox.{SANDBOX_KEY}")), "{run:?}");
 }
 
 #[test]
@@ -203,7 +201,9 @@ fn s10_12_a_failed_write_is_recorded_so_remove_undoes_it() {
 #[test]
 fn s10_13_written_json_follows_the_formatter_and_hashes_its_bytes() {
     let p = Project::new();
-    p.file("package.json", "{\n\t\"name\": \"shop\",\n\t\"devDependencies\": {\"@biomejs/biome\": \"2.2.0\"}\n}\n");
+    // A TypeScript project (typescript's `when`: a tsconfig or the typescript package) formatted by Biome.
+    p.file("package.json", "{\n\t\"name\": \"shop\",\n\t\"devDependencies\": {\"@biomejs/biome\": \"2.2.0\", \"typescript\": \"5.9.2\"}\n}\n");
+    p.file("tsconfig.json", "{\n\t\"compilerOptions\": {\"strict\": true}\n}\n");
     p.file("biome.json", "{\n\t\"formatter\": {\"indentStyle\": \"tab\"}\n}\n");
     p.file("src/index.ts", "export const x = 1;\n");
     p.commit("init");

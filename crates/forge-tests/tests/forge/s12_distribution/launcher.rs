@@ -34,7 +34,8 @@ fn s12_21_the_launcher_reads_only_the_first_key() {
 #[test]
 fn s12_22_a_lock_pinning_the_running_version_runs_here() {
     let p = pinned("0.0.1");
-    let v = running_version(&p);
+    // Asked outside the project: inside it, `--version` itself is launched to the 0.0.1 stub.
+    let v = running_version(&Project::without_git());
     pin_version(&p, &v);
     write_stub(&cached(&p, &v));
     assert!(!launched(&p.forge(["status"])));

@@ -54,3 +54,30 @@ pub(crate) const PRE_COMMIT_CONFIG: &str =
 pub(crate) fn settings(p: &Project) -> forge_tests::Value {
     json_at(p, ".claude/settings.json")
 }
+
+/// A record entry's key path (`path = ["a", "b.c"]`, as the record writes it: a list of segments, 10 Formats) with
+/// its segments joined by `.`, as drift lines name it (10.73).
+pub(crate) fn key_path(entry: &forge_tests::record::RecordEntry) -> Option<String> {
+    let raw = entry.get("path")?;
+    let inner = raw.trim().strip_prefix('[')?.strip_suffix(']')?;
+    Some(inner.split(',').map(|s| s.trim().trim_matches('"')).filter(|s| !s.is_empty()).collect::<Vec<_>>().join("."))
+}
+
+/// The project-pack sandbox policy of the tests. Its key is one the bundled `safety/sandbox` policy does not set, so
+/// the two do not set one key from packs at the same depth (resolution 93).
+pub(crate) const SANDBOX_ON: &str =
+    "description: Sandboxed commands run without asking.\nsandbox:\n  - {key: autoAllowBashIfSandboxed, value: true}\n";
+/// The settings key `SANDBOX_ON` sets.
+pub(crate) const SANDBOX_KEY: &str = "autoAllowBashIfSandboxed";
+
+/// `fresh()` plus a Python project, so a language of the bundled Serena server holds (06.141) and apply sets the
+/// server up (10.32–10.36).
+pub(crate) fn served() -> Project {
+    let p = Project::new();
+    p.file("README.txt", "A test project.\n");
+    p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\n");
+    p.file("shop.py", "def total(xs: list[int]) -> int:\n    return sum(xs)\n");
+    p.pack(&normed());
+    p.commit("init");
+    p
+}

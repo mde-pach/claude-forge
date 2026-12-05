@@ -55,7 +55,7 @@ fn s10_31_the_projects_config_includes_forges() {
 
 #[test]
 fn s10_32_a_server_is_added_to_mcp_json_and_allowed() {
-    let p = fresh();
+    let p = served();
     apply(&p);
     assert!(json_at(&p, ".mcp.json")["mcpServers"]["serena"].is_object());
     let s = settings(&p);
@@ -67,7 +67,7 @@ fn s10_32_a_server_is_added_to_mcp_json_and_allowed() {
 
 #[test]
 fn s10_33_server_files_are_owned_and_its_state_is_runtime() {
-    let p = fresh();
+    let p = served();
     apply(&p);
     assert!(recorded_files(&p.path("forge.lock")).contains(&".serena/project.yml".to_string()));
     let runtime = record_table(&p.machine_record(), "runtime");
@@ -76,7 +76,7 @@ fn s10_33_server_files_are_owned_and_its_state_is_runtime() {
 
 #[test]
 fn s10_34_settings_local_sets_up_no_server() {
-    let p = fresh();
+    let p = served();
     let run = p.forge(["apply", "--yes", "--settings-local"]);
     run.success();
     p.assert_absent(".mcp.json");
@@ -85,17 +85,17 @@ fn s10_34_settings_local_sets_up_no_server() {
 
 #[test]
 fn s10_35_a_conflicting_user_plugin_is_switched_off_here() {
-    let p = fresh();
+    let p = served();
     p.file(&p.user_claude_dir().join("settings.json").display().to_string(), "{\"enabledPlugins\": {\"serena@claude-plugins-official\": true}}\n");
     apply(&p);
     assert_eq!(json_at(&p, ".claude/settings.local.json")["enabledPlugins"]["serena@claude-plugins-official"], false);
     let machine = record_table(&p.machine_record(), "entries");
-    assert!(machine.iter().any(|e| e.get("path").is_some_and(|p| p.starts_with("enabledPlugins"))), "{machine:?}");
+    assert!(machine.iter().any(|e| key_path(e).is_some_and(|p| p.starts_with("enabledPlugins."))), "{machine:?}");
 }
 
 #[test]
 fn s10_36_a_plugin_entry_goes_when_the_plugin_does_but_never_the_persons() {
-    let p = fresh();
+    let p = served();
     let user = p.user_claude_dir().join("settings.json").display().to_string();
     p.file(&user, "{\"enabledPlugins\": {\"serena@claude-plugins-official\": true}}\n");
     p.file(".claude/settings.local.json", "{\"enabledPlugins\": {\"serena@other\": false}}\n");

@@ -4,7 +4,6 @@ use forge_tests::{Pack, Project, Value};
 
 use super::*;
 
-const SANDBOX_ON: &str = "description: The sandbox is on.\nsandbox:\n  - {key: enabled, value: true}\n";
 
 fn drift_json(p: &Project, args: &[&str]) -> Value {
     let run = p.forge(args.iter().copied().chain(["--json"]));
@@ -37,11 +36,13 @@ fn s10_46_an_owned_file_with_another_hash_is_modified() {
 
 #[test]
 fn s10_47_a_file_where_forge_would_create_one_is_not_forges() {
+    // The norms file of the `acme` pack is an owned path the desired state claims (10 Formats, "Ownership").
     let p = fresh();
-    p.file(".serena/project.yml", "project_name: mine\n").commit("serena");
+    p.file(".claude/rules/forge-acme.md", "mine\n").commit("mine");
     let run = p.forge(["diff"]);
     run.exit(1);
-    assert!(run.stdout.lines().any(|l| l.contains(".serena/project.yml") && l.contains("not Forge's")), "{}", run.stdout);
+    let line = ".claude/rules/forge-acme.md: not forge's (forge would create it)";
+    assert!(run.stdout.lines().any(|l| l.trim() == line), "{}", run.stdout);
 }
 
 #[test]
@@ -54,11 +55,14 @@ fn s10_48_entry_missing_and_entry_overridden() {
     s["permissions"]["ask"].as_array_mut().expect("ask").retain(|v| v != "Edit(forge.lock)");
     p.file(".claude/settings.json", &s.to_string());
     let mut local = json_at(&p, ".claude/settings.local.json");
-    local["sandbox"]["enabled"] = false.into();
+    local["sandbox"][SANDBOX_KEY] = false.into();
     p.file(".claude/settings.local.json", &local.to_string());
     let out = p.forge(["diff"]).stdout;
-    assert!(out.lines().any(|l| l.contains("entry missing") && l.contains("permissions.ask")), "{out}");
-    assert!(out.lines().any(|l| l.contains("entry overridden") && l.contains("sandbox.enabled")), "{out}");
+    // 10.73: `<file>: <key> <value> is missing`; `<file>: <key> is <actual> (forge wrote <recorded>)`.
+    let missing = ".claude/settings.json: permissions.ask \"Edit(forge.lock)\" is missing";
+    assert!(out.lines().any(|l| l.trim() == missing), "{out}");
+    let overridden = format!(".claude/settings.local.json: sandbox.{SANDBOX_KEY} is false (forge wrote true)");
+    assert!(out.lines().any(|l| l.trim() == overridden), "{out}");
 }
 
 #[test]
@@ -69,12 +73,13 @@ fn s10_49_a_changed_or_unmarked_block_is_block_modified() {
     let text = p.read(".pre-commit-config.yaml");
     p.file(".pre-commit-config.yaml", &text.replace("claude-forge check --changed", "claude-forge check --all"));
     let out = p.forge(["diff"]).stdout;
-    assert!(out.lines().any(|l| l.contains("block modified") && l.contains(".pre-commit-config.yaml")), "{out}");
+    assert!(out.lines().any(|l| l.trim() == ".pre-commit-config.yaml: forge's block was modified"), "{out}");
 
     let unmarked: String = text.lines().filter(|l| !l.contains("# forge:")).map(|l| format!("{l}\n")).collect();
     p.file(".pre-commit-config.yaml", &unmarked);
     let out = p.forge(["diff"]).stdout;
-    assert!(out.lines().any(|l| l.contains("block modified") && l.contains(".pre-commit-config.yaml")), "{out}");
+    let gone = ".pre-commit-config.yaml: forge's block markers are gone; remove its lines by hand";
+    assert!(out.lines().any(|l| l.trim() == gone), "{out}");
 }
 
 #[test]
@@ -87,8 +92,11 @@ fn s10_50_include_missing_and_owned_keys_drift() {
     let pyproject = p.read("pyproject.toml");
     p.file("pyproject.toml", &pyproject.replace("extend = \".forge/tools/ruff.toml\"\n", ""));
     let out = p.forge(["diff"]).stdout;
-    assert!(out.lines().any(|l| l.contains("include missing") && l.contains("pyproject.toml")), "{out}");
-    p.forge(["apply"]).exit(1).stderr_has(RERUN_YES);
+    let gone = "pyproject.toml: tool.ruff.extend is absent (forge wrote \".forge/tools/ruff.toml\")";
+    assert!(out.lines().any(|l| l.trim() == gone), "{out}");
+    // Without a terminal or --yes the include is not written back: 05.72's line; exit 1 (11, "a confirmation was
+    // needed without a terminal").
+    p.forge(["apply"]).exit(1).stderr_has("setup is incomplete; re-run with --yes");
     apply(&p);
     p.assert_file_has("pyproject.toml", "extend = \".forge/tools/ruff.toml\"");
 
@@ -96,9 +104,9 @@ fn s10_50_include_missing_and_owned_keys_drift() {
     let includes = record_table(&p.path("forge.lock"), "includes");
     let owned = includes
         .iter()
-        .find(|i| i.get("tool").map(String::as_str) == Some("ty") && i.get("path").is_some_and(|k| k.contains('.')))
+        .find(|i| i.get("tool").map(String::as_str) == Some("ty") && key_path(i).is_some_and(|k| k.contains('.')))
         .unwrap_or_else(|| panic!("no owned key of ty recorded: {includes:?}"));
-    let key = owned.get("path").expect("path").clone();
+    let key = key_path(owned).expect("path");
     let file = owned.get("file").expect("file").clone();
     let leaf = key.rsplit('.').next().expect("leaf").trim_matches('"').to_string();
     let text = p.read(&file);

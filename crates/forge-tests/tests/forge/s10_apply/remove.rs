@@ -8,7 +8,7 @@ use super::*;
 
 #[test]
 fn s10_60_remove_takes_out_everything_recorded_then_the_record() {
-    let p = fresh();
+    let p = served();
     apply(&p);
     let norms = norms_file(&p);
     fs::create_dir_all(p.path(".serena/cache/python")).expect("runtime");
@@ -64,7 +64,7 @@ fn s10_62_an_include_is_taken_out_or_its_created_config_deleted() {
 
 #[test]
 fn s10_63_remove_never_removes_what_it_did_not_record() {
-    let p = fresh();
+    let p = served();
     apply(&p);
     let mut mcp = json_at(&p, ".mcp.json");
     mcp["mcpServers"]["mine"] = serde_json::json!({"command": "my-server"});

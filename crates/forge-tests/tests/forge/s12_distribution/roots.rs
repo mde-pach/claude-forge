@@ -136,7 +136,7 @@ fn s12_48_deleting_the_cache_root_loses_only_time() {
     p.file("a.txt", "TODO\n");
     p.forge(["check", "--all"]).exit(1);
     fs::remove_dir_all(p.cache_root()).expect("delete cache");
-    p.forge(["check", "--all"]).exit(1).stdout_has("acme/no-todo a.txt:1");
+    p.forge(["check", "--all"]).exit(1).stdout_has("acme/no-todo (1)").stdout_has("- a.txt:1");
     p.forge(["apply", "--yes"]).success();
 }
 

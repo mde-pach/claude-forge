@@ -24,7 +24,6 @@ tests:
   no_match: ["Read(src/app.txt)"]
 "#;
 
-const SANDBOX_ON: &str = "description: The sandbox is on.\nsandbox:\n  - {key: enabled, value: true}\n";
 
 const CAPABILITY: &str = r#"
 description: Checks a web page in a browser.
@@ -162,10 +161,12 @@ fn s10_22_settings_permissions_add_entries_hook_permissions_none() {
 fn s10_23_sandbox_entries_go_to_the_machine_settings() {
     let p = project_with(Pack::new("acme").policy("sandbox", SANDBOX_ON));
     apply(&p);
-    assert_eq!(json_at(&p, ".claude/settings.local.json")["sandbox"]["enabled"], true);
+    assert_eq!(json_at(&p, ".claude/settings.local.json")["sandbox"][SANDBOX_KEY], true);
     assert!(settings(&p).get("sandbox").is_none(), "a sandbox entry went to the shared settings");
-    assert!(record_table(&p.machine_record(), "entries").iter().any(|e| e.get("path").map(String::as_str) == Some("sandbox.enabled")));
+    let key = format!("sandbox.{SANDBOX_KEY}");
+    assert!(record_table(&p.machine_record(), "entries").iter().any(|e| key_path(e).as_deref() == Some(key.as_str())));
 
+    // At user level the project's packs are not read; the bundled user-level pack `safety` sets `sandbox.enabled`.
     apply_user(&p);
     assert_eq!(user_settings(&p)["sandbox"]["enabled"], true);
 }
@@ -207,7 +208,7 @@ fn s10_26_each_hook_row_is_one_recorded_matcher_group() {
             .filter(|g| g["hooks"].as_array().into_iter().flatten().any(|h| h["command"].as_str().unwrap_or_default().contains("claude-forge hook")))
             .count();
         let path = format!("hooks.{event}");
-        let entries = recorded.iter().filter(|e| e.get("path") == Some(&path)).count();
+        let entries = recorded.iter().filter(|e| key_path(e).as_ref() == Some(&path)).count();
         assert_eq!(entries, forge_groups, "{path}: {forge_groups} groups, {entries} recorded entries");
     }
 }

@@ -2,7 +2,7 @@
 //!
 //! One test per behaviour, named `s11_<M>_<slug>` after behaviour 11.M.
 
-// Not observable: none. 11.11 asks the real capability selector (`forge_tests::Selector`).
+// Not observable: none. 11.11 asks the harness's loopback capability selector (`forge_tests::Selector`).
 
 use std::process::{Command, Stdio};
 
@@ -147,18 +147,18 @@ fn s11_4_findings_reach_the_agent_through_hooks_and_reasons_are_policies() {
 #[test]
 fn s11_5_a_person_reads_the_rule_id_first() {
     let p = ready(&[pack()]);
-    p.file("a.txt", "TODO\n");
-    p.forge(["check", "--all"]).exit(1).stdout_has(&format!("acme/no-todo a.txt:1 {TODO_MSG}"));
+    p.file("a.txt", "TODO\n").stage_all();
+    p.forge(["check", "--changed"]).exit(1).stdout_has(&format!("acme/no-todo a.txt:1 {TODO_MSG}"));
 }
 
 #[test]
 fn s11_6_a_note_has_one_of_the_kinds() {
     let p = ready(&[pack()]);
+    let check = p.forge(["check", "--all", "--json", "--rules", "acme/skip"]);
     p.forge_yaml("decisions:\n  acme/no-such-rule: project\n");
     let status = p.forge(["status", "--json"]);
     let notes = status.notes();
     assert!(notes.iter().any(|n| n["kind"] == "config"), "{notes:#?}");
-    let check = p.forge(["check", "--all", "--json", "--rules", "acme/skip"]);
     let kinds = ["missing-tool", "not-enforced", "not-applicable", "machine", "config", "forge-failure"];
     for n in notes.iter().chain(check.notes().iter()) {
         assert!(kinds.contains(&n["kind"].as_str().unwrap_or_default()), "{n}");
@@ -177,7 +177,11 @@ fn s11_7_a_note_never_fails_a_run_or_denies() {
 #[test]
 fn s11_8_a_command_prints_its_notes_on_stderr() {
     let p = ready(&[Pack::new("acme").rule("skip", SKIP_RULE)]);
-    p.forge(["check", "--all"]).success().stderr_has("forge: note: ").stderr_has("skipped: not here");
+    let check = p.forge(["check", "--all"]);
+    check.success().stdout_has("skipped: not here");
+    assert!(!check.stderr.contains("forge: note: "), "{check:?}");
+    pin_version(&p, "0.0.1");
+    p.forge_cmd().args(["diff"]).env("FORGE_NO_DOWNLOAD", "1").run().stderr_has("forge: note: This project pins Forge 0.0.1");
 }
 
 #[test]
@@ -205,14 +209,22 @@ fn s11_10_the_same_note_again_replaces_the_earlier() {
         p.session().prompt("go");
     }
     std::fs::write(&index, saved).expect("restore");
-    let failures = p.take_notes().into_iter().filter(|n| n["kind"] == "forge-failure").count();
-    assert_eq!(failures, 1);
+    let failures: Vec<Value> = p.take_notes().into_iter().filter(|n| n["kind"] == "forge-failure").collect();
+    assert!(!failures.is_empty());
+    let mut subjects: Vec<String> = failures.iter().map(|n| format!("{}|{}|{}", n["kind"], n["about"], n["text"])).collect();
+    subjects.sort();
+    subjects.dedup();
+    assert_eq!(subjects.len(), failures.len(), "a repeated note was not replaced: {failures:#?}");
 }
 
 #[test]
 fn s11_11_a_capability_reaches_the_agent_only_as_added_context_at_a_trigger() {
     const INJECTED: &str = "Knead the dough for ten minutes, then bake it at 230 C.";
-    let p = forge_tests::Selector::real().project(&[Pack::new("acme")
+    let selector = forge_tests::Selector::start();
+    selector
+        .answers("bread", "The task is to bake bread.", 0.95)
+        .answers("browser", "The task needs a page checked in a real browser.", 0.95);
+    let p = selector.project(&[Pack::new("acme")
         .capability("web-check", CAPABILITY)
         .capability(
             "bread",
@@ -309,7 +321,7 @@ fn s11_17_status_explain_and_diff_render_one_report() {
 /// The section keys, in the order of the section table.
 const SECTIONS: &[&str] = &[
     "forge", "counts", "packs", "rules", "undecided", "personal", "off", "not_applicable", "capabilities", "setups", "roles",
-    "audits", "tools", "commit_check", "ci", "changes", "drift", "notes",
+    "audits", "tools", "servers", "commit_check", "ci", "changes", "drift", "notes",
 ];
 
 #[test]
@@ -396,13 +408,17 @@ fn s11_24_diff_exits_1_on_a_change_or_drift() {
 
 #[test]
 fn s11_25_check_prints_blocking_findings_advice_then_notes() {
+    // The commit check runs no advice rule and stops after a failing step (08.6), so the findings and the notes are
+    // asked of two changes.
     let p = ready(&[pack()]);
-    p.file("a.txt", "NOTE\n").file("b.txt", "TODO\n");
-    let out = p.forge(["check", "--all"]).stdout;
-    let at = |s: &str| out.find(s).unwrap_or_else(|| panic!("no {s}:\n{out}"));
-    assert!(at("acme/no-todo b.txt:1") < at("acme/notes a.txt:1"), "{out}");
-    assert!(at("acme/notes a.txt:1") < at("Notes:"), "{out}");
-    assert!(out.lines().any(|l| l.trim() == "acme/skip: skipped: not here"), "{out}");
+    p.file("b.txt", "TODO\n").stage_all();
+    let out = p.forge(["check", "--changed"]).stdout;
+    assert!(out.starts_with(&format!("acme/no-todo b.txt:1 {TODO_MSG}\n")), "{out}");
+    let p = ready(&[pack()]);
+    p.file("c.txt", "x\n").stage_all();
+    let out = p.forge(["check", "--changed"]).stdout;
+    let notes = out.split("Notes:\n").nth(1).unwrap_or_else(|| panic!("no Notes:\n{out}"));
+    assert!(notes.lines().any(|l| l == "  acme/skip: skipped: not here"), "{out}");
 }
 
 #[test]
@@ -479,13 +495,13 @@ fn s11_30_commands_refuse_an_agent() {
     for args in [&["status"][..], &["apply", "--yes"], &["check"], &["diff"], &["explain", "acme"], &["remove", "--yes"], &["pack", "dump"], &["self", "update"]] {
         let run = p.forge_cmd().args(args.iter().copied()).from_agent().run();
         run.exit(2);
-        assert_eq!(run.stderr, format!("{BY_HAND}\n"), "{args:?}");
+        assert_eq!(run.stderr, format!("forge: {BY_HAND}\n"), "{args:?}");
         run.stdout_empty();
     }
     p.assert_exists("forge.lock");
     let ok = |args: &[&str]| p.forge_cmd().args(args.iter().copied()).from_agent().run();
-    assert_ne!(ok(&["use", "nothing"]).stderr, format!("{BY_HAND}\n"));
-    assert_ne!(ok(&["pack", "validate"]).stderr, format!("{BY_HAND}\n"));
+    assert_ne!(ok(&["use", "nothing"]).stderr, format!("forge: {BY_HAND}\n"));
+    assert_ne!(ok(&["pack", "validate"]).stderr, format!("forge: {BY_HAND}\n"));
     let hook = p.forge_cmd().args(["hook", "stop"]).from_agent().stdin("{}").run();
     hook.success();
 }

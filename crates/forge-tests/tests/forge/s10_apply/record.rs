@@ -54,20 +54,27 @@ fn s10_55_a_record_that_does_not_parse_fails_every_reader() {
 
 #[test]
 fn s10_56_a_record_with_a_bad_entry_is_refused_whole() {
+    // A well-formed hash, so the path is the one problem refused.
+    let hash = "0".repeat(64);
+    let mut accepted = Vec::new();
     for extra in [
-        "mystery = 1\n",
-        "[[files]]\npath = \"../outside.txt\"\nhash = \"00\"\n",
-        "[[files]]\npath = \"a/./b.txt\"\nhash = \"00\"\n",
-        "[[files]]\npath = \"a//b.txt\"\nhash = \"00\"\n",
-        "[[files]]\npath = \"a\\\\b.txt\"\nhash = \"00\"\n",
-        "[[files]]\npath = \"README.txt\"\nhash = \"00\"\n",
+        "mystery = 1\n".to_string(),
+        format!("[[files]]\npath = \"../outside.txt\"\nhash = \"{hash}\"\n"),
+        format!("[[files]]\npath = \"a/./b.txt\"\nhash = \"{hash}\"\n"),
+        format!("[[files]]\npath = \"a//b.txt\"\nhash = \"{hash}\"\n"),
+        format!("[[files]]\npath = \"a\\\\b.txt\"\nhash = \"{hash}\"\n"),
+        format!("[[files]]\npath = \"README.txt\"\nhash = \"{hash}\"\n"),
     ] {
         let p = fresh();
         apply(&p);
         let lock = p.read("forge.lock");
         p.file("forge.lock", &format!("{lock}{extra}"));
-        p.forge(["status"]).exit(2).stderr_has("forge.lock: refused: ");
+        let run = p.forge(["status"]);
+        if !(run.code == 2 && run.stderr.contains("forge.lock: refused: ")) {
+            accepted.push(format!("{extra}=> exit {}: {}", run.code, run.stderr.trim()));
+        }
     }
+    assert!(accepted.is_empty(), "not refused as a whole:\n{}", accepted.join("\n"));
 }
 
 #[test]

@@ -111,7 +111,7 @@ fn s09_2_matchers_come_from_the_tool_kind_table() {
         .copied()
         .collect();
     for e in entries.iter().filter(|e| e.hook_event != "trigger" && e.event.contains("Tool")) {
-        for name in matcher_names(e.matcher.as_deref().unwrap_or_default()) {
+        for name in matcher_names(e.matcher.as_deref().unwrap_or_default()).into_iter().filter(|n| !n.is_empty()) {
             assert!(
                 known.contains(&name.as_str()) || name.starts_with("mcp__"),
                 "{} lists {name} by hand",
@@ -123,7 +123,14 @@ fn s09_2_matchers_come_from_the_tool_kind_table() {
 
 #[test]
 fn s09_3_a_server_tool_reaches_the_entries_of_its_kind() {
-    let p = ready(&[todo_pack()]);
+    // A Python project: Serena (the code pack's server) serves its language, so its tool is active.
+    let p = Project::new();
+    p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\n");
+    p.file("shop.py", "print(1)\n");
+    p.pack(&todo_pack());
+    p.commit("init");
+    apply(&p);
+    p.commit("apply");
     let entries = forge_entries(&json_at(&p, ".claude/settings.json"));
     let pre = entries
         .iter()
