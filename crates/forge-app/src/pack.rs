@@ -249,7 +249,9 @@ pub(crate) fn case_path(catalog: &Catalog, rule: &Rule) -> Result<String, String
         }),
         ScopeFiles::All => true,
     };
-    let candidates: Vec<String> = positive.iter().map(|g| fill(g, ext.as_deref())).collect();
+    let mut candidates: Vec<String> =
+        positive.iter().flat_map(|g| alternatives(g)).map(|g| fill(&g, ext.as_deref())).collect();
+    candidates.dedup();
     candidates
         .iter()
         .find(|c| in_scope(c) && in_language(c))
@@ -304,13 +306,52 @@ fn fill(glob: &str, ext: Option<&str>) -> String {
         path.push_str("example");
     }
     let last = path.rsplit('/').next().unwrap_or(&path);
-    if !last.contains('.')
-        && let Some(e) = ext
-    {
-        path.push('.');
-        path.push_str(e);
+    if let Some(e) = ext {
+        if !last.contains('.') {
+            path.push('.');
+            path.push_str(e);
+        } else if let Some(stem) = path.strip_suffix(".example") {
+            path = format!("{stem}.{e}");
+        }
     }
     path
+}
+
+/// Every brace-free glob a glob's brace sets stand for, in order (at most 64).
+fn alternatives(glob: &str) -> Vec<String> {
+    let Some(open) = glob.find('{') else { return vec![glob.to_owned()] };
+    let mut depth = 0;
+    let mut close = None;
+    let mut cuts = Vec::new();
+    for (i, c) in glob[open..].char_indices() {
+        match c {
+            '{' => depth += 1,
+            '}' => {
+                depth -= 1;
+                if depth == 0 {
+                    close = Some(open + i);
+                    break;
+                }
+            }
+            ',' if depth == 1 => cuts.push(open + i),
+            _ => {}
+        }
+    }
+    let Some(close) = close else { return vec![glob.to_owned()] };
+    let mut bounds = vec![open];
+    bounds.extend(cuts);
+    bounds.push(close);
+    let (before, after) = (&glob[..open], &glob[close + 1..]);
+    let mut out = Vec::new();
+    for w in bounds.windows(2) {
+        let alt = &glob[w[0] + 1..w[1]];
+        for rest in alternatives(&format!("{before}{alt}{after}")) {
+            if out.len() < 64 {
+                out.push(rest);
+            }
+        }
+    }
+    out
 }
 
 /// A brace set's first top-level alternative, its own braces resolved the same way.
@@ -818,5 +859,7 @@ mod tests {
         assert_eq!(fill("{app,lib}/{a,b{c,d}}/*", Some("rs")), "app/a/example.rs");
         assert_eq!(fill(".github/workflows/", None), ".github/workflows/example");
         assert_eq!(fill("**/*.[jt]s", None), "example.js");
+        assert_eq!(fill("**/*.test.*", Some("ts")), "example.test.ts");
+        assert_eq!(super::alternatives("next.config.{js,mjs,ts}"), ["next.config.js", "next.config.mjs", "next.config.ts"]);
     }
 }
