@@ -354,3 +354,8 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
 194. `forge pack test` reuses one case repository per (language, declared deps): each case's files are written, run
      and removed in turn, so one type service per language serves all its cases (cases of a language run in sequence;
      languages run in parallel). A case's own `forge.yaml` or packs make it run in a fresh repository instead.
+195. No parsed-pack cache: loading the bundled packs takes ~1 s in a debug build. `packs/` leaves spec 12's cache
+     layout and s12_41 changes its witness.
+196. A pack condition reads declared dependencies, so a case project declares every package its rule needs; the
+     runner installs only what the case's tools or type service read (never torch, apache-airflow, prefect-scale
+     packages). A case never stays inactive for a package that's too large to install.
