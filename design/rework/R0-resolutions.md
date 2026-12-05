@@ -361,3 +361,11 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
      packages). A case never stays inactive for a package that's too large to install.
 197. A launcher whose program is itself a Forge tool (uv, bun) runs from that tool's resolved path; nothing is put
      on PATH or exposed (06.18/06.102 stand). s05_90's ruff version is read through `uv run` that way.
+
+## From round 4 (session start, triggers, facts)
+
+198. A personal rule of a tool that is not configured in the unit is not in effect there (04.86), so apply writes no
+     personal layer for it (06.68) and SessionStart has no variable or option for it (09.27). s09_27/s09_28 give the
+     project a `ty.toml` so that ty is configured; the engine is unchanged.
+199. The capability log has one decision line per capability decided (05.48), the bundled packs' active
+     capabilities included: s09_40 counts the lines of `acme/bread`, one per prompt.

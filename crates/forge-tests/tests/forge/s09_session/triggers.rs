@@ -35,7 +35,11 @@ fn s09_40_every_prompt_is_a_trigger_one_continuing_the_turn_too() {
     let continuing = s.prompt("Also bake a loaf of sourdough bread for dinner.");
 
     continuing.has_context(BREAD_TEXT);
-    let mine: Vec<_> = decisions(&p.capability_log()).into_iter().filter(|d| d.session == s.id()).collect();
+    // One line per capability per decision (05.48): the bundled packs' capabilities are decided too.
+    let mine: Vec<_> = decisions(&p.capability_log())
+        .into_iter()
+        .filter(|d| d.session == s.id() && d.capability == "acme/bread")
+        .collect();
     assert_eq!(mine.len(), 2, "one decision per prompt:\n{}", p.capability_log());
 }
 
