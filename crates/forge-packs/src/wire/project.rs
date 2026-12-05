@@ -49,7 +49,7 @@ pub(crate) struct Off {
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-#[schemars(extend("anyOf" = [{"required": ["file"]}, {"required": ["text"]}]))]
+/// `file`, `text` or both: the loader says so when neither is given (07.29).
 pub(crate) struct Accept {
     pub(crate) rule: String,
     pub(crate) file: Option<String>,

@@ -102,7 +102,7 @@
 
 - **03.43** A role's effective patterns are, in order: its tool-config parts that apply (each in order), else its `files`; then each role that is `part_of` it, by name; then `forge.yaml`'s `roles.<role>.add` (07.34); `roles.<role>.set` replaces them all.
 - **03.62** A role's own globs (`files`, a part's `otherwise`) are relative to the unit holding the file: a repository file is of the role when the glob matches its path within the deepest unit holding it. With `in: project` they are relative to that unit's project root. Patterns read from a tool's configuration and `forge.yaml`'s `roles` are repository paths. Vendored directories are found before units (03.19), so the roles marked `vendored` are matched from the repository root whatever their `in`.
-- **03.44** `part_of` is the only way roles compose: a role's patterns never name another role.
+- **03.44** `part_of` is the only way roles compose: a role's patterns never name another role; a pattern starting with `@` is rejected.
 - **03.45** A `part_of` naming an unknown role, or a cycle through `part_of`, is rejected.
 - **03.46** A role's tool config is read as data (INI, TOML, JSON, YAML, text); a code config gives only what a `text` or `regex` source reads from it.
 - **03.47** A config value that is not a repository path (absolute, leaving the repository, a package resource) is dropped, or makes its part not apply when the value says `invalid: fail`, and shows its note under the role.

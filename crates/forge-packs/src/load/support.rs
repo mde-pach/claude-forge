@@ -59,7 +59,7 @@ pub(crate) fn compile_roles(found: Vec<(RoleName, RoleFound)>, ctx: &mut Ctx<'_>
     let mut edges: BTreeMap<RoleName, Vec<RoleName>> = BTreeMap::new();
     for (name, r) in found {
         let file = r.found.file.file.clone();
-        let files = match globs::files(r.wire.files.as_deref().unwrap_or_default()) {
+        let files = match globs::role_files(r.wire.files.as_deref().unwrap_or_default()) {
             Ok(g) => g,
             Err(e) => {
                 ctx.issues.error(&file, "/files", e);
@@ -184,6 +184,17 @@ pub(crate) fn compile_tools(found: BTreeMap<ToolId, ToolFound>, ctx: &mut Ctx<'_
                 ctx.reader.read_raw::<wt::ToolFile>(Kind::Tool, &b.file.file, b.file.content.as_bytes(), &mut ctx.issues)?;
             compile_provision(wire.provision.as_ref()?, &raw, &b.file.file, ctx)
         });
+        // 06.4: a project tool file holds no provision or serve section, whatever the section holds.
+        if origin == Origin::Project {
+            let value = crate::wire::Reader::yaml(&f.file.file, f.file.content.as_bytes(), &mut crate::issues::Issues::default());
+            for section in ["provision", "serve"].into_iter().filter(|k| value.as_ref().is_some_and(|v| v.get(k).is_some())) {
+                ctx.issues.error(
+                    &f.file.file,
+                    ptr("", section),
+                    format!("invalid tool: {id} has a {section} section; Forge downloads and serves only what its bundled packs declare"),
+                );
+            }
+        }
         if let Some((wire, raw)) = ctx.reader.read_raw::<wt::ToolFile>(Kind::Tool, &f.file.file, f.file.content.as_bytes(), &mut ctx.issues) {
             if (origin == Origin::Bundled && wire.provision.is_some()) || bundled_pin.is_some() {
                 provisioned.insert(id.clone());
@@ -194,21 +205,13 @@ pub(crate) fn compile_tools(found: BTreeMap<ToolId, ToolFound>, ctx: &mut Ctx<'_
     for (id, f, origin, w, raw, bundled_pin) in read {
         let file = f.file.file.clone();
         let owner = f.owner.clone();
-        if origin == Origin::Project {
-            if w.provision.is_some() {
-                ctx.issues.error(&file, "/provision", "a project pack's tool has no provision (06.4)");
-            }
-            if w.serve.is_some() {
-                ctx.issues.error(&file, "/serve", "a project pack's tool has no serve (06.4)");
-            }
-        }
         let mut sources = Vec::new();
         for (i, s) in w.source.iter().enumerate() {
             sources.push(match s {
                 wt::SourceEntry::Bare(wt::SourceKind::Project) => SourceSpec::Project { configured: Configured::Any, runtime: None },
                 wt::SourceEntry::Bare(wt::SourceKind::Pinned) => {
                     if origin == Origin::Project && !provisioned.contains(&id) {
-                        ctx.issues.error(&file, ptr("/source", i), "pinned needs a bundled tool of this id with a provision (06.5)");
+                        ctx.issues.error(&file, ptr("/source", i), format!("invalid tool: {id} pins a release no bundled pack pins"));
                     }
                     if origin == Origin::Bundled && w.provision.is_none() {
                         ctx.issues.error(&file, ptr("/source", i), "pinned needs a provision section");
@@ -288,6 +291,9 @@ pub(crate) fn compile_tools(found: BTreeMap<ToolId, ToolFound>, ctx: &mut Ctx<'_
                     }
                 }
                 spans.push(VersionSpan { from, to, source: r.source.clone(), ops });
+            }
+            if spans.len() == v.ranges.len() {
+                check_ranges(&spans, &operations, &file, ctx);
             }
             Some(Versions { verified, spans })
         });
@@ -382,6 +388,7 @@ pub(crate) fn compile_tools(found: BTreeMap<ToolId, ToolFound>, ctx: &mut Ctx<'_
                     codes: placed(w.audit.as_ref().and_then(|a| a.effective.as_ref()).and_then(|e| e.at.as_ref()).is_some_and(|at| !at.is_empty())),
                     options: placed(w.config.as_ref().is_some_and(|c| c.options_at.is_some())),
                 },
+                code_keys: code_keys(&w),
                 readers,
                 diagnostics: section("diagnostics"),
                 provision,
@@ -409,6 +416,28 @@ fn placed(declared: bool) -> Placed {
 /// The placeholder names a reader declares for its operation's template (06.38): its `writes`, `{report}` when it
 /// reads a report, and the run's `{scratch}`, `{cache}` and `{dir}`.
 const READER_NAMES: &[&str] = &["scratch", "cache", "dir"];
+
+/// 06.33: the ranges are consecutive, oldest first, with no gap or overlap; only the last is open; each gives a
+/// template (words or `null`) for every declared operation.
+fn check_ranges(spans: &[VersionSpan], operations: &BTreeMap<OpName, Operation>, file: &crate::issues::FileRef, ctx: &mut Ctx<'_>) {
+    for (i, s) in spans.iter().enumerate() {
+        let p = ptr("/versions/ranges", i);
+        let last = i + 1 == spans.len();
+        match &s.to {
+            None if !last => ctx.issues.error(file, ptr(&p, "to"), format!("the range from {} is open but not the last (06.33)", s.from)),
+            Some(to) if *to <= s.from => ctx.issues.error(file, ptr(&p, "to"), format!("the range from {} ends before it starts (06.33)", s.from)),
+            _ => {}
+        }
+        if let (Some(to), Some(next)) = (&s.to, spans.get(i + 1))
+            && *to != next.from
+        {
+            ctx.issues.error(file, ptr(&p, "to"), format!("the range from {} ends at {to}, the next starts at {} (06.33)", s.from, next.from));
+        }
+        for name in operations.keys().filter(|n| !s.ops.contains_key(*n)) {
+            ctx.issues.error(file, ptr(&p, "ops"), format!("the range from {} gives no template for {name} (06.33)", s.from));
+        }
+    }
+}
 
 /// 06.38: every placeholder of a template is declared by its operation (or by the operation's reader), and every
 /// declared parameter, file and base is used.
@@ -517,5 +546,25 @@ pub(crate) fn compile_commands(layout: &Layout, ctx: &mut Ctx<'_>) -> BTreeMap<C
         }
         out.insert(id.clone(), CommandModel { id, provenance: f.provenance(), model: Section::new(raw) });
     }
+    out
+}
+
+/// A tool's code locations (04.46), as key segments.
+fn code_keys(w: &wt::ToolFile) -> Vec<Vec<String>> {
+    fn cut(segments: impl Iterator<Item = String>) -> Vec<String> {
+        segments.take_while(|s| s != "-" && !s.contains('{')).collect()
+    }
+    let pointer = |p: &str| cut(p.split('/').skip(1).map(|s| s.replace("~1", "/").replace("~0", "~")));
+    let dotted = |k: &str| cut(k.split('.').map(str::to_owned));
+    let mut out: Vec<Vec<String>> = Vec::new();
+    let at = w.audit.as_ref().and_then(|a| a.effective.as_ref()).and_then(|e| e.at.as_ref());
+    out.extend(at.iter().flat_map(|list| list.iter()).flat_map(|c| c.pointers.iter()).map(|p| pointer(p)));
+    if let Some(c) = &w.config {
+        out.extend(c.options_at.as_deref().map(pointer));
+        out.extend(c.replaces.iter().flatten().flat_map(|(k, v)| [dotted(k), dotted(v)]));
+    }
+    out.retain(|k| !k.is_empty());
+    out.sort();
+    out.dedup();
     out
 }

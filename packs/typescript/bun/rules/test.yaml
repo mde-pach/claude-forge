@@ -5,3 +5,10 @@ enforce:
       phase: test
       whole:
         shell: "_bt=$(git grep -lE \"from[[:space:]]*['\\\"]bun:test['\\\"]\" -- '*.test.*' '*_test.*' '*.spec.*' '*_spec.*' | sed 's|^|./|')\n[ -z \"$_bt\" ] || {op:bun/test-files} $_bt"
+tests:
+  match:
+    - files:
+        src/sum.test.ts: "import { expect, test } from \"bun:test\";\n\ntest(\"sum\", () => {\n  expect(1 + 1).toBe(3);\n});\n"
+  no_match:
+    - files:
+        src/sum.test.ts: "import { expect, test } from \"bun:test\";\n\ntest(\"sum\", () => {\n  expect(1 + 1).toBe(2);\n});\n"

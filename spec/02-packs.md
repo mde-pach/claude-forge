@@ -83,7 +83,7 @@
 ### Layout
 
 - **02.34** A pack directory holds only `pack.yaml`, `ecosystem.yaml`, the reserved directories `rules/`, `policies/`, `capabilities/`, `roles/`, `tools/`, `commands/`, `setups/`, `data/`, and child pack directories; any other file is rejected. `capabilities/` also holds each capability's recorded answers, `<name>.answers.json` (05.64), which the loader does not read.
-- **02.35** A non-reserved subdirectory without a `pack.yaml` is rejected; a child pack cannot be named after a reserved directory.
+- **02.35** A non-reserved subdirectory without a `pack.yaml` is rejected; no pack, top-level or child, can be named after a reserved directory.
 - **02.36** Each `setups/<name>/` holds one `setup.yaml`; its other files are that setup's templates, read only by it.
 - **02.37** `data/<name>.yaml` of every loaded pack, active or not, are merged by top-level key into one value per data name; a key defined by two packs is rejected. A data file is a map (key → entry), and merging maps by key is the only way data combines: a table of records is a map keyed by each record's key (04.33), never a list.
 - **02.38** A data name that no code entry, rule enforcement (`table`, `records`, `files_via`) or tool reader (`keep`, `writes.*.data`) names, and that is not one the engine reads (03.56), is rejected; a data file that does not match its consumer's schema is rejected.
@@ -103,7 +103,7 @@
 ### Validation
 
 - **02.48** YAML anchors, aliases, custom tags and duplicate keys are rejected; scalars follow YAML's core schema.
-- **02.49** A field that a file kind's schema does not define is rejected, `id`, `name` and `tool` included.
+- **02.49** A field that a file kind's schema does not define is rejected, `id`, `name` and `tool` included; its load issue points at the field itself (`/<field>`).
 - **02.50** Each file kind has a JSON Schema in the repository's `schemas/<kind>.schema.json`, generated from the type the loader reads.
 - **02.51** Loading collects every load issue of every file before stopping; it never stops at the first.
 - **02.52** Each load issue is printed as `<file>: <JSON pointer>: <message>`, with the file shown as `packs/…` for a bundled file and as its repository path for a project file.
@@ -119,7 +119,7 @@
 
 - **02.58** `forge pack validate` loads the bundled and project packs, prints every load issue and every warning, and exits 1 if and only if a load issue exists.
 - **02.59** `forge pack validate <dir>` validates `<dir>` as a packs directory added to the bundled packs, laid out as `.forge/packs/`.
-- **02.60** A warning (a content lint of chapters 04 and 05, a rule or capability without `tests`) never stops a command.
+- **02.60** A warning (a content lint of chapters 04 and 05, a capability without `tests`) never stops a command; a rule without `tests` is a load issue (04.82).
 - **02.61** `forge pack validate --json` prints one JSON object per issue with `file`, `pointer`, `severity` and `message`.
 
 ### `forge pack test`
@@ -186,7 +186,7 @@ Code entry:
 | `tools` | list of tool id | no | Tools the code runs. |
 | `shape` | `list` \| `table` \| `text` \| `pin` | `form` only | What a manifest entry read by this form looks like, for readers without the code. |
 
-Shape (`settings`): a JSON Schema subset: `type` (`object`, `array`, `string`, `boolean`, `integer`), `description`, `enum`, `properties`, `items`, `minLength`. An object with `properties` takes no other key.
+Shape (`settings`): a JSON Schema subset: `type` (`object`, `array`, `string`, `boolean`, `integer`), `description`, `enum`, `properties`, `items`, `minLength`. An object with `properties` takes no other key than `type: object` and `description`; its `type` is implied.
 
 Tool off:
 

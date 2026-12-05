@@ -9,3 +9,14 @@ enforce:
           noImplicitReturns: true
           strict: true
           noUncheckedIndexedAccess: true
+tests:
+  match:
+    - head:
+        tsconfig.json: "{\"include\": [\"src\"]}\n"
+      files:
+        src/first.ts: "export function first(xs: number[]): number {\n  return xs[0];\n}\n"
+  no_match:
+    - head:
+        tsconfig.json: "{\"include\": [\"src\"]}\n"
+      files:
+        src/first.ts: "export function first(xs: number[]): number {\n  return xs[0] ?? 0;\n}\n"

@@ -4,6 +4,7 @@
 //! conditions may reference → packs compiled → ecosystems → roles, tools, commands → data → rules, policies,
 //! capabilities, setups → cross-item checks (replaces, cycles, data consumers) → content lints (warnings).
 
+mod checks;
 pub(crate) mod cond;
 mod eco;
 pub(crate) mod globs;
@@ -64,8 +65,8 @@ pub(crate) struct Ctx<'a> {
     pub(crate) data_consumed: BTreeSet<DataName>,
     /// The data `files_via` names: their `related` entries are checked once read (04.129).
     pub(crate) related_data: BTreeSet<DataName>,
-    /// Every data name loaded, with its keys.
-    pub(crate) data_keys: BTreeMap<DataName, BTreeSet<String>>,
+    /// Every data name loaded, with its merged entries by key.
+    pub(crate) data: BTreeMap<DataName, BTreeMap<String, serde_json::Value>>,
     pub(crate) tool_ids: BTreeSet<ToolId>,
     pub(crate) role_names: BTreeMap<RoleName, ()>,
     /// Code entries' raw `data`, `roles` and `tools`, checked once every name is known (02.45).
@@ -116,7 +117,7 @@ impl Ctx<'_> {
 
     pub(crate) fn data_name(&mut self, s: &str, file: &FileRef, pointer: String) -> Option<DataName> {
         match DataName::parse(s) {
-            Ok(d) if self.data_keys.contains_key(&d) => {
+            Ok(d) if self.data.contains_key(&d) => {
                 self.data_consumed.insert(d.clone());
                 Some(d)
             }
@@ -138,7 +139,7 @@ impl Ctx<'_> {
             return None;
         };
         let name = self.data_name(name, file, pointer.clone())?;
-        if !self.data_keys.get(&name).is_some_and(|keys| keys.contains(key)) {
+        if !self.data.get(&name).is_some_and(|entries| entries.contains_key(key)) {
             self.issues.error(file, pointer, format!("the data {name} has no key {key} (02.54)"));
             return None;
         }
@@ -162,7 +163,7 @@ pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog
         project_packs: layout.packs.iter().filter(|(_, d)| d.origin == Origin::Project).map(|(id, _)| id.clone()).collect(),
         code: BTreeMap::new(),
         data_consumed: BTreeSet::new(),
-        data_keys: BTreeMap::new(),
+        data: BTreeMap::new(),
         related_data: BTreeSet::new(),
         tool_ids: BTreeSet::new(),
         role_names: BTreeMap::new(),
@@ -210,7 +211,7 @@ pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog
     let tools_found = support::gather_tools(&layout, &mut ctx);
     ctx.tool_ids = tools_found.keys().cloned().collect();
     let (data, data_files) = read_data(&layout, &mut ctx);
-    ctx.data_keys = data.iter().map(|(n, m)| (n.clone(), m.keys().cloned().collect())).collect();
+    ctx.data.clone_from(&data);
 
     // Compile.
     let mut packs = compile_packs(&layout, pack_wire, &mut ctx);
@@ -543,26 +544,18 @@ fn compile_packs(layout: &Layout, wire: BTreeMap<PackId, wire::pack::PackFile>, 
     out
 }
 
-/// 02.19: what a user-level pack may not hold.
+/// 02.19: what a user-level pack may not hold, one issue per kind: a field at its pointer, a directory or file at
+/// the pack.
 fn user_level_holds(dir: &PackDir, w: &wire::pack::PackFile, file: &FileRef, issues: &mut Issues) {
-    let mut held = Vec::new();
-    if dir.items.get(&ItemKind::Rule).is_some_and(|m| !m.is_empty()) {
-        held.push("rules/");
-    }
-    if !dir.setups.is_empty() {
-        held.push("setups/");
-    }
-    if dir.items.get(&ItemKind::Role).is_some_and(|m| !m.is_empty()) {
-        held.push("roles/");
-    }
-    if dir.ecosystem.is_some() {
-        held.push("ecosystem.yaml");
-    }
-    if w.norms.is_some() {
-        held.push("norms");
-    }
-    if !held.is_empty() {
-        issues.error(file, "", format!("a user-level pack holds no {} (02.19)", held.join(", ")));
+    let held = [
+        ("", "rules/", dir.items.get(&ItemKind::Rule).is_some_and(|m| !m.is_empty())),
+        ("", "setups/", !dir.setups.is_empty()),
+        ("", "roles/", dir.items.get(&ItemKind::Role).is_some_and(|m| !m.is_empty())),
+        ("", "ecosystem.yaml", dir.ecosystem.is_some()),
+        ("/norms", "norms", w.norms.is_some()),
+    ];
+    for (pointer, what, _) in held.into_iter().filter(|(_, _, holds)| *holds) {
+        issues.error(file, pointer, format!("a user-level pack holds no {what} (02.19)"));
     }
 }
 
@@ -634,9 +627,17 @@ fn check_shape(s: &serde_json::Value, pointer: &str, file: &FileRef, issues: &mu
             _ => {}
         }
     }
-    if map.contains_key("properties") && map.keys().any(|k| k != "properties") {
-        issues.error(file, pointer, "an object with properties takes no other key (02.56)");
-        ok = false;
+    // `type` is implied: an object with properties may say `type: object`, and a description (resolution 189).
+    if map.contains_key("properties") {
+        let other = |k: &str, v: &serde_json::Value| match k {
+            "properties" | "description" => false,
+            "type" => v.as_str() != Some("object"),
+            _ => true,
+        };
+        if map.iter().any(|(k, v)| other(k, v)) {
+            issues.error(file, pointer, "an object with properties takes no other key than type: object and description (02.56)");
+            ok = false;
+        }
     }
     ok
 }
@@ -755,12 +756,12 @@ fn read_data(layout: &Layout, ctx: &mut Ctx<'_>) -> (BTreeMap<DataName, BTreeMap
     (out, files)
 }
 
-/// The data sections the engine itself reads (03.56): consumed whatever the packs declare.
-const ENGINE_DATA: &[&str] = &["locks", "comments", "config-formats", "hook-managers", "test-blocks"];
-
 /// 02.38: every data name has a consumer, and each file matches the consumer's schema.
 fn check_data(data: &BTreeMap<DataName, BTreeMap<String, serde_json::Value>>, files: &DataFiles, ctx: &mut Ctx<'_>) {
-    ctx.data_consumed.extend(ENGINE_DATA.iter().filter_map(|n| DataName::parse(n).ok()));
+    // The engine data (03.56): read by the engine, each in its own type.
+    let engine: BTreeMap<DataName, serde_json::Value> =
+        wire::data::engine_data().into_iter().filter_map(|(n, schema)| Some((DataName::parse(n).ok()?, schema))).collect();
+    ctx.data_consumed.extend(engine.keys().cloned());
     for name in data.keys() {
         let list = files.get(name).map(Vec::as_slice).unwrap_or_default();
         if !ctx.data_consumed.contains(name) {
@@ -777,11 +778,11 @@ fn check_data(data: &BTreeMap<DataName, BTreeMap<String, serde_json::Value>>, fi
                 }
             }
         }
-        let Some(schema) = ctx.inventory.data_schema(name) else { continue };
+        let Some(schema) = engine.get(name).cloned().or_else(|| ctx.inventory.data_schema(name)) else { continue };
         let Ok(validator) = jsonschema::validator_for(&schema) else { continue };
         for (file, value) in list {
-            for e in validator.iter_errors(value) {
-                ctx.issues.error(file, e.instance_path().as_str(), e.to_string());
+            for (at, message) in wire::schema_errors(&validator, value) {
+                ctx.issues.error(file, at, message);
             }
         }
     }

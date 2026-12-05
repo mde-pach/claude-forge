@@ -11,3 +11,10 @@ enforce:
           - unicorn
           - oxc
           - react
+tests:
+  match:
+    - files:
+        src/list.tsx: "export function List({ xs }: { xs: string[] }) {\n  return <ul>{xs.map((x, i) => <li key={i}>{x}</li>)}</ul>;\n}\n"
+  no_match:
+    - files:
+        src/list.tsx: "export function List({ xs }: { xs: string[] }) {\n  return <ul>{xs.map((x) => <li key={x}>{x}</li>)}</ul>;\n}\n"

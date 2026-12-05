@@ -625,6 +625,31 @@ pub enum Decider {
     PreTurnChanges,
 }
 
+impl Decider {
+    /// The decision an entry naming it gives (04.111).
+    pub fn decision(self) -> Decision {
+        match self {
+            Decider::EphemeralExec | Decider::PackageAdd => Decision::Ask,
+            Decider::PackageManager | Decider::PreTurnChanges => Decision::Deny,
+        }
+    }
+
+    /// Whether it reads a fact (`fact`, 04.114): only `package-manager` does, and it needs one.
+    pub fn reads_fact(self) -> bool {
+        matches!(self, Decider::PackageManager)
+    }
+
+    /// Its name in a policy file.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Decider::EphemeralExec => "ephemeral-exec",
+            Decider::PackageAdd => "package-add",
+            Decider::PackageManager => "package-manager",
+            Decider::PreTurnChanges => "pre-turn-changes",
+        }
+    }
+}
+
 /// An engine decider a guard names, with the fact it reads.
 #[derive(Debug, Clone)]
 pub struct DeciderRef {

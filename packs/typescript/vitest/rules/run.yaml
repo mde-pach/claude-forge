@@ -7,3 +7,14 @@ enforce:
       files: {tool: vitest, op: test-changed}
       timeout: 300
       files_via: tool
+tests:
+  match:
+    - files:
+        src/sum.test.ts: "import { expect, test } from \"vitest\";\n\ntest(\"sum\", () => {\n  expect(1 + 1).toBe(3);\n});\n"
+  no_match:
+    - files:
+        src/sum.test.ts: "import { expect, test } from \"vitest\";\n\ntest(\"sum\", () => {\n  expect(1 + 1).toBe(2);\n});\n"
+  deps:
+    - ecosystem: npm
+      name: vitest
+      version: 3.2.4

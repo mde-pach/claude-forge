@@ -13,3 +13,16 @@ fix:
   unless_new_dependency: pyproject.toml
   applied: uv.lock was updated to match pyproject.toml.
   needed: uv.lock does not match pyproject.toml
+tests:
+  match:
+    - head:
+        pyproject.toml: "[project]\nname = \"shop\"\nversion = \"0.1.0\"\nrequires-python = \">=3.12\"\ndependencies = []\n"
+        uv.lock: "version = 1\nrevision = 3\nrequires-python = \">=3.12\"\n\n[[package]]\nname = \"shop\"\nversion = \"0.1.0\"\nsource = { virtual = \".\" }\n"
+      files:
+        pyproject.toml: "[project]\nname = \"shop\"\nversion = \"0.1.0\"\nrequires-python = \">=3.12\"\ndependencies = [\"httpx>=0.28\"]\n"
+  no_match:
+    - head:
+        pyproject.toml: "[project]\nname = \"shop\"\nversion = \"0.1.0\"\nrequires-python = \">=3.12\"\ndependencies = []\n"
+        uv.lock: "version = 1\nrevision = 3\nrequires-python = \">=3.12\"\n\n[[package]]\nname = \"shop\"\nversion = \"0.1.0\"\nsource = { virtual = \".\" }\n"
+      files:
+        src/shop/__init__.py: "x = 1\n"

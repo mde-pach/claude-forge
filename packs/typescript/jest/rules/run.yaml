@@ -7,3 +7,18 @@ enforce:
       files: {tool: jest, op: test-changed}
       timeout: 300
       files_via: tool
+tests:
+  match:
+    - head:
+        package.json: "{\"name\": \"shop\", \"private\": true, \"scripts\": {\"test\": \"jest\"}}\n"
+      files:
+        src/sum.test.js: "test(\"sum\", () => {\n  expect(1 + 1).toBe(3);\n});\n"
+  no_match:
+    - head:
+        package.json: "{\"name\": \"shop\", \"private\": true, \"scripts\": {\"test\": \"jest\"}}\n"
+      files:
+        src/sum.test.js: "test(\"sum\", () => {\n  expect(1 + 1).toBe(2);\n});\n"
+  deps:
+    - ecosystem: npm
+      name: jest
+      version: 30.0.0

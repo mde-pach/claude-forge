@@ -19,3 +19,10 @@ enforce:
           allow:
             - warn
             - error
+tests:
+  match:
+    - files:
+        src/log.ts: "export function log(x: string) {\n  console.log(x);\n}\n"
+  no_match:
+    - files:
+        src/log.ts: "export function log(x: string) {\n  console.error(x);\n}\n"

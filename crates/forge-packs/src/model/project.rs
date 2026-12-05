@@ -166,6 +166,10 @@ impl ProjectConfig {
                 issues.error(&file, ptr(&pointer, "reason"), "the reason is empty");
                 continue;
             }
+            if entry.file.is_none() && entry.text.is_none() {
+                issues.error(&file, pointer, "give file, text or both");
+                continue;
+            }
             let rule = match RuleId::parse(&entry.rule) {
                 Ok(r) => r,
                 Err(e) => {
@@ -197,10 +201,7 @@ impl ProjectConfig {
                 (Some(g), Some(t)) => AcceptMatch::FileAndText(g, t),
                 (Some(g), None) => AcceptMatch::File(g),
                 (None, Some(t)) => AcceptMatch::Text(t),
-                (None, None) => {
-                    issues.error(&file, pointer, "give file, text or both");
-                    continue;
-                }
+                (None, None) => continue,
             };
             out.accept.push(Accept { rule, matches, reason: entry.reason });
         }
@@ -254,9 +255,9 @@ impl ProjectConfig {
             match jsonschema::validator_for(shape.schema()) {
                 Ok(v) => {
                     let mut ok = true;
-                    for e in v.iter_errors(&section) {
+                    for (at, message) in crate::wire::schema_errors(&v, &section) {
                         ok = false;
-                        issues.error(&file, format!("{pointer}{}", e.instance_path().as_str()), e.to_string());
+                        issues.error(&file, format!("{pointer}{at}"), message);
                     }
                     if ok {
                         out.settings.insert(id, section);

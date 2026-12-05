@@ -11,3 +11,10 @@ enforce:
           - unicorn
           - oxc
           - nextjs
+tests:
+  match:
+    - files:
+        app/page.tsx: "\"use client\";\n\nexport default async function Page() {\n  return <div />;\n}\n"
+  no_match:
+    - files:
+        app/page.tsx: "\"use client\";\n\nexport default function Page() {\n  return <div />;\n}\n"

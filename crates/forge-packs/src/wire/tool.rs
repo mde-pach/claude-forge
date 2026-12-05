@@ -920,6 +920,8 @@ pub(crate) struct McpServe {
     pub(crate) tools: Option<McpTools>,
     pub(crate) edits: Option<IndexMap<String, Value>>,
     pub(crate) conflicts: Option<McpConflicts>,
+    /// The server's runtime-state directories in the repository (10.33).
+    pub(crate) runtime: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]

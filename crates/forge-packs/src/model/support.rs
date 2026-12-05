@@ -336,6 +336,10 @@ pub struct Tool {
     pub audit: Option<Section>,
     /// Where a rule's codes and their options go in its config.
     pub code_places: CodePlaces,
+    /// The key paths, relative to the tool's table, where codes are switched on or given options (`audit.effective.at`,
+    /// `config.options_at`, both sides of `config.replaces`), each cut before its first placeholder or `-`: `settings`
+    /// never writes under one (04.46).
+    pub code_keys: Vec<Vec<String>>,
     /// Its readers by name.
     pub readers: BTreeMap<String, Reader>,
     /// How its diagnostics are excerpted, as validated.

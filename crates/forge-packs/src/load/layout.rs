@@ -180,7 +180,9 @@ fn read_packs(files: &BTreeMap<String, TreeFile>, origin: Origin, grafts: &BTree
                 break;
             }
             if RESERVED.contains(&name) {
-                issues.error(&file.file, "", "a file outside any pack directory (02.34)");
+                if reported.insert(name.to_owned()) {
+                    issues.error(&file.file, "", format!("{name}/ is a reserved directory name: no pack, top-level or child, takes it (02.35)"));
+                }
                 placed = true;
                 break;
             }

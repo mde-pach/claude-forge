@@ -16,3 +16,10 @@ enforce:
               rules:
                 style:
                   noProcessEnv: off
+tests:
+  match:
+    - files:
+        src/db.ts: "export const url = process.env.DATABASE_URL;\n"
+  no_match:
+    - files:
+        src/env.ts: "export const url = process.env.DATABASE_URL;\n"

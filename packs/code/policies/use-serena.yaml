@@ -16,8 +16,24 @@ behaviour:
         - {tool: Read, files: ["@serena-code"]}
         - {command: {name: [cat, head, tail, sed, less, more, nl, bat]}, files: ["@serena-code"]}
   total: 4
-  reset: [{tool: "mcp__serena__*"}]
+  reset: [tool: "mcp__serena__*"]
   gap: 1000
   decision: deny
-  decides: [{command: {}}, {tool: Read}, {tool: Grep}]
+  decides: [command: {}, tool: Read, tool: Grep]
   quiet: 120
+tests:
+  match:
+    -   - tool: Grep
+          input:
+            pattern: def total
+        - tool: Grep
+          input:
+            pattern: def total
+        - tool: Grep
+          input:
+            pattern: def total
+        - tool: Grep
+          input:
+            pattern: def total
+  no_match:
+    -   - command: ls

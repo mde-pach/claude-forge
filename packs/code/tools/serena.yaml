@@ -123,3 +123,4 @@ serve:
   # A Serena plugin the person enabled would give the agent a second Serena.
     conflicts:
       plugins: [serena]
+    runtime: [.serena/cache]

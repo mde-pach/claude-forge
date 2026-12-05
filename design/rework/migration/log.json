@@ -62,6 +62,7 @@
   "plugin -> version.cached: false": 1,
   "policies": 90,
   "policies from merges": 2,
+  "policies given cases (R166)": 1,
   "policies merged (per-runner duplicates)": 9,
   "ranges -> versions + operations": 57,
   "role markers": 10,
@@ -72,6 +73,7 @@
   "rules calling a renamed format operation (R118)": 4,
   "rules deleted (deprecated)": 2,
   "rules from merges": 3,
+  "rules given cases (R166)": 30,
   "rules merged (per-runner duplicates)": 12,
   "rules renamed off a pack id (R76)": 3,
   "run: ${FORGE_FILES:-\u2026} split into whole + files": 3,
@@ -80,6 +82,7 @@
   "run: shell kept (mechanical fixes)": 35,
   "run: tool action": 46,
   "scope.paths -> scope.files": 7,
+  "serve.mcp runtime (R176)": 1,
   "serve.types.code (R66)": 2,
   "session_path -> provision.expose.when": 1,
   "setup templates": 2,
@@ -98,12 +101,13 @@
   "text case -> fixture at its format's file": 3,
   "tool enforcement codes dropped (R98)": 1,
   "tool enforcement with options (R65)": 5,
-  "tool enforcement with settings": 25,
+  "tool enforcement with settings": 24,
   "tool enforcements": 57,
   "tool files given what pack code knew (R106)": 5,
   "tool files: format-stdin -> format, format -> format-files (R118)": 5,
   "tool targets merged": 285,
   "tools": 65,
+  "tools given a pinned source (R191)": 1,
   "yaml top-level key (R71)": 2,
   "{lock[\u2026]} -> {locks[\u2026]} (R72)": 5
  },
@@ -696,6 +700,14 @@
    {
     "file": "packs/typescript/npm/rules/no-exotic-sources.yaml",
     "what": "split: the guard part is policy typescript/npm/no-exotic-sources-command"
+   },
+   {
+    "file": "packs/typescript/rules/biome.yaml",
+    "what": "biome: linter.rules.a11y: error dropped: a group level switches codes on (04.46)"
+   },
+   {
+    "file": "packs/typescript/rules/biome.yaml",
+    "what": "biome: linter.rules.a11y: error dropped: a group level switches codes on (04.46)"
    },
    {
     "file": "packs/typescript/rules/tsc.yaml",

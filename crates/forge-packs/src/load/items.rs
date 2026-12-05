@@ -14,7 +14,7 @@ use crate::load::{globs, Ctx, Found, FoundSetup};
 use crate::model::code::kind;
 use crate::model::condition::{AtomKind, Site};
 use crate::model::items::{
-    Action, AstGrep, Behaviour, BaseRef, Capability, Decider, Decision, Deliver, EngineFunction, Enforcement, FilesCheck, FilesForm, FilesVia,
+    Action, AstGrep, Behaviour, Level, BaseRef, Capability, Decider, Decision, Deliver, EngineFunction, Enforcement, FilesCheck, FilesForm, FilesVia,
     DeciderRef, Fix, Grep, Guard, GuardMatch, Hint, KeyAssert, KeyCheck, KeyOp, Keys, Need, Os, OsNote, Pack, PackageSpec, PatternMode, Permission,
     Phase, Policy, PolicyBody, PolicyCase, PolicyTests, Presence, Rule, RuleCase, RuleTests, RunCheck, SandboxEntry, SandboxValue,
     Scope, ScopeFiles, Scratch, Setup, SetupAction, SetupStep, Severity, StandIn, TestDep, ToolCheck, TypeTest, Via,
@@ -83,7 +83,7 @@ pub(crate) fn compile(found: Gathered, tools: &BTreeMap<ToolId, Tool>, packs: &B
             items.policies.insert(id, p);
         }
     }
-    check_sandbox_keys(&items.policies, ctx);
+    check_sandbox_keys(&items.policies, packs, ctx);
     for f in found.capabilities {
         let Some(w) = ctx.reader.read::<wc::CapabilityFile>(Kind::Capability, &f.file.file, f.file.content.as_bytes(), &mut ctx.issues) else {
             continue;
@@ -150,13 +150,10 @@ fn check_replaces(list: Vec<(FileRef, Owner, String, ItemClass, Vec<String>)>, i
     }
 }
 
-/// Warnings (02.60): items without tests (02.60), `Advice`-prefixed descriptions (04.17), duplicate `relevant`
-/// statements (05.65).
+/// Warnings (02.60): capabilities without tests (02.60), `Advice`-prefixed descriptions (04.17), duplicate
+/// `relevant` statements (05.65). A rule without tests is a load issue (04.82).
 fn lint(items: &Items, ctx: &mut Ctx<'_>) {
     for r in items.rules.values() {
-        if r.tests.matching.is_empty() && r.tests.not_matching.is_empty() {
-            ctx.issues.warn(&r.provenance.file, "", "the rule has no tests (02.60)");
-        }
         if r.description.starts_with("Advice") {
             ctx.issues.warn(&r.provenance.file, "/description", "a description starting with Advice reads twice in a finding (04.17)");
         }
@@ -285,7 +282,7 @@ fn op(tool: &ToolId, (name, args): (&str, usize), here: &Here<'_>, pointer: Stri
     // A tool whose own file has issues is reported there; its operations are not judged twice.
     let Some(t) = env.tools.get(tool) else { return Some(n) };
     let Some(decl) = t.operations.get(&n) else {
-        ctx.issues.error(file, pointer, format!("the tool {tool} declares no operation {n}"));
+        ctx.issues.error(file, pointer, format!("invalid rule: {tool} has no operation {n}"));
         return None;
     };
     let params = usize::try_from(decl.params).unwrap_or(usize::MAX);
@@ -334,6 +331,7 @@ fn rule(id: RuleId, (f, w, raw): (&Found, wr::RuleFile, &Value), env: &Env<'_>, 
     };
     let at = At { file, pointer: "/when".into(), site: Site::Rule, default_file: None };
     let when = cond::run(w.when.as_ref(), &at, &ctx.names, &mut ctx.issues);
+    super::checks::rule(&w, &super::checks::Subject { file, tools: env.tools, when: &when }, ctx);
     let mut enforce = Vec::new();
     for (i, e) in w.enforce.iter().enumerate() {
         let p = ptr("/enforce", i);
@@ -608,9 +606,10 @@ fn rule(id: RuleId, (f, w, raw): (&Found, wr::RuleFile, &Value), env: &Env<'_>, 
 /// they read (04.95).
 const HOOK_TOOLS: &[&str] = &["Read", "NotebookRead", "Edit", "MultiEdit", "Write", "NotebookEdit", "Grep", "Glob"];
 
-/// Two sandbox entries setting one key from packs at the same depth (resolution 93): which one wins is not
-/// decided, unless both are lists (merged).
-fn check_sandbox_keys(policies: &BTreeMap<RuleId, Policy>, ctx: &mut Ctx<'_>) {
+/// Two sandbox entries setting one key from packs at the same depth of one level (resolutions 93, 175): which
+/// one wins is not decided, unless both are lists (merged). Entries of two levels go to two settings files.
+fn check_sandbox_keys(policies: &BTreeMap<RuleId, Policy>, packs: &BTreeMap<PackId, Pack>, ctx: &mut Ctx<'_>) {
+    let level = |p: &Policy| p.provenance.owner.pack().and_then(|id| packs.get(id)).map_or(Level::Project, |pk| pk.activation.level());
     let mut seen: Vec<(&RuleId, &Policy, &SandboxEntry)> = Vec::new();
     for (id, p) in policies {
         let PolicyBody::Controls { sandbox, .. } = &p.body else { continue };
@@ -618,7 +617,8 @@ fn check_sandbox_keys(policies: &BTreeMap<RuleId, Policy>, ctx: &mut Ctx<'_>) {
             for (other_id, other, o) in &seen {
                 let same_os = e.os.is_none() || o.os.is_none() || e.os == o.os;
                 let lists = matches!((&e.value, &o.value), (SandboxValue::Literal(Value::Array(_)), SandboxValue::Literal(Value::Array(_))));
-                if e.key == o.key && same_os && !lists && p.provenance.owner.depth() == other.provenance.owner.depth() {
+                let same_level = level(p) == level(other);
+                if e.key == o.key && same_os && !lists && same_level && p.provenance.owner.depth() == other.provenance.owner.depth() {
                     ctx.issues.error(
                         &p.provenance.file,
                         "/sandbox",
@@ -675,6 +675,22 @@ fn rule_tests(t: &wr::RuleTests, file: &FileRef, ctx: &mut Ctx<'_>) -> RuleTests
         matching: t.match_.iter().flatten().map(case).collect(),
         not_matching: t.no_match.iter().flatten().map(case).collect(),
         deps,
+    }
+}
+
+fn decider(d: wp::Decider) -> Decider {
+    match d {
+        wp::Decider::EphemeralExec => Decider::EphemeralExec,
+        wp::Decider::PackageAdd => Decider::PackageAdd,
+        wp::Decider::PackageManager => Decider::PackageManager,
+        wp::Decider::PreTurnChanges => Decider::PreTurnChanges,
+    }
+}
+
+fn decision_name(d: Decision) -> &'static str {
+    match d {
+        Decision::Deny => "deny",
+        Decision::Ask => "ask",
     }
 }
 
@@ -737,13 +753,18 @@ fn policy(id: RuleId, f: &Found, w: wp::PolicyFile, raw: &Value, ctx: &mut Ctx<'
                         None => Vec::new(),
                     }
                 });
+                if let Some(d) = g.decider.map(decider) {
+                    if decision(g.decision) != d.decision() {
+                        ctx.issues.error(file, ptr(&p, "decision"), format!("{} decides {} (04.111)", d.as_str(), decision_name(d.decision())));
+                    }
+                    match (d.reads_fact(), g.fact.is_some()) {
+                        (true, false) => ctx.issues.error(file, p.clone(), format!("{} needs fact (04.114)", d.as_str())),
+                        (false, true) => ctx.issues.error(file, ptr(&p, "fact"), format!("{} reads no fact (04.114)", d.as_str())),
+                        _ => {}
+                    }
+                }
                 let decider = g.decider.map(|d| DeciderRef {
-                    decider: match d {
-                        wp::Decider::EphemeralExec => Decider::EphemeralExec,
-                        wp::Decider::PackageAdd => Decider::PackageAdd,
-                        wp::Decider::PackageManager => Decider::PackageManager,
-                        wp::Decider::PreTurnChanges => Decider::PreTurnChanges,
-                    },
+                    decider: decider(d),
                     fact: g.fact.as_deref().and_then(|x| super::eco::fact(x, file, ptr(&p, "fact"), ctx)),
                 });
                 let matches = match (commands, decider) {
@@ -776,6 +797,20 @@ fn policy(id: RuleId, f: &Found, w: wp::PolicyFile, raw: &Value, ctx: &mut Ctx<'
             return None;
         }
     };
+    let asks = match &body {
+        PolicyBody::Behaviour(b) => b.decision == Decision::Ask,
+        PolicyBody::Controls { permissions, guards, .. } => {
+            permissions.iter().any(|p| p.decision == Decision::Ask) || guards.iter().any(|g| g.decision == Decision::Ask)
+        }
+    };
+    if w.review.is_some() && !asks {
+        ctx.issues.error(file, "/review", "review is accepted only on a policy with an ask (04.92)");
+    }
+    let sandbox_only = matches!(&body, PolicyBody::Controls { permissions, guards, .. } if permissions.is_empty() && guards.is_empty());
+    let has_tests = ["/tests/match", "/tests/no_match"].iter().any(|p| raw.pointer(p).and_then(Value::as_array).is_some_and(|a| !a.is_empty()));
+    if !has_tests && !sandbox_only {
+        ctx.issues.error(file, "", "a policy has tests, unless it is made only of sandbox entries (04.125)");
+    }
     let tests = PolicyTests {
         matching: raw.pointer("/tests/match").and_then(Value::as_array).map(|a| a.iter().cloned().map(|v| PolicyCase(Section::new(v))).collect()).unwrap_or_default(),
         not_matching: raw.pointer("/tests/no_match").and_then(Value::as_array).map(|a| a.iter().cloned().map(|v| PolicyCase(Section::new(v))).collect()).unwrap_or_default(),

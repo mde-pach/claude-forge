@@ -29,6 +29,14 @@ pub(crate) fn files<S: AsRef<str>>(patterns: &[S]) -> Result<Globs, String> {
     globs_in(patterns, Dialect::FILES)
 }
 
+/// A role's own globs: `part_of` is the only way roles compose, so a pattern never names a role (03.44).
+pub(crate) fn role_files<S: AsRef<str>>(patterns: &[S]) -> Result<Globs, String> {
+    if let Some(p) = patterns.iter().map(AsRef::as_ref).find(|p| split(p).1.starts_with('@')) {
+        return Err(format!("{p} names a role: a role's patterns never name another role; use part_of (03.44)"));
+    }
+    files(patterns)
+}
+
 /// A file-pattern list (rule scopes, `when_changed`, file sets): globs in the scope dialect, `/`-anchored globs,
 /// `@role` entries naming a known role.
 pub(crate) fn patterns<S: AsRef<str>, V>(list: &[S], roles: &BTreeMap<RoleName, V>) -> Result<FilePatterns, String> {

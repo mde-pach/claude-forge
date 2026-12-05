@@ -23,9 +23,10 @@
 #   text, validate under `Error: Failed to parse command-line flags`), `invalid boolean value
 #   "foo" for -check`.
 
-description: Terraform, from PATH
+description: Terraform, from PATH, else Forge's pin
 source:
   - path
+  - pinned
 substitutes:
   - {tool: tofu, when: {files: ['**/*.tofu']}}
   - {tool: tofu, when: {content: {files: ['**/*.terraform.lock.hcl'], pattern: registry\.opentofu\.org/}}}
@@ -62,3 +63,12 @@ read:
       - {pattern: '^Error: (?P<message>.*)$', start: true, says: "Error: {message}"}
       - {pattern: '^  on (?P<path>\S+) line (?P<line>[0-9]+)', adds: true}
       - {pattern: '^Warning: ', end: true}
+provision:
+  version: 1.17.0
+  release:
+    url: https://releases.hashicorp.com/terraform/{version}/
+    assets:
+      Linux-x86_64: {file: 'terraform_{version}_linux_amd64.zip', sha256: c168cab7c637a8769fdb90089ddd19de701bc6ff8aca64dc2e2185fe46f59f67}
+      Linux-aarch64: {file: 'terraform_{version}_linux_arm64.zip', sha256: f32478134ffc6d710eec474bbd316652cdddc0f4e336973a3745e8d3a3309cdf}
+      Darwin-arm64: {file: 'terraform_{version}_darwin_arm64.zip', sha256: 7472a54cca911d46c0e399a5ebbce44444912d0d4dad7495f37f1fa51e7ca6b7}
+      Darwin-x86_64: {file: 'terraform_{version}_darwin_amd64.zip', sha256: 3773397524196e4ebbf7167e2b9fb478dff1962d555d649f616ba97ca446a143}

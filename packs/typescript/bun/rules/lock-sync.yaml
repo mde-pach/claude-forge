@@ -13,3 +13,14 @@ tests:
         package.json: "{\"name\": \"shop\", \"private\": true}\n"
       files:
         package.json: "{\"name\": \"shop\", \"private\": true, \"dependencies\": {\"zod\": \"4.1.12\"}}\n"
+    - head:
+        package.json: "{\"name\": \"shop\", \"private\": true}\n"
+        bun.lock: "{\n  \"lockfileVersion\": 1,\n  \"workspaces\": {\n    \"\": {\n      \"name\": \"shop\",\n    },\n  },\n  \"packages\": {},\n}\n"
+      files:
+        src/index.ts: "export const x = 1;\n"
+  match:
+    - head:
+        package.json: "{\"name\": \"shop\", \"private\": true}\n"
+        bun.lock: "{\n  \"lockfileVersion\": 1,\n  \"workspaces\": {\n    \"\": {\n      \"name\": \"shop\",\n    },\n  },\n  \"packages\": {},\n}\n"
+      files:
+        package.json: "{\"name\": \"shop\", \"private\": true, \"dependencies\": {\"zod\": \"4.1.12\"}}\n"

@@ -17,3 +17,26 @@ enforce:
           exit 77
       when_changed: ["**/models.py", "**/models/**", "@django-migrations", "@django-settings"]
       timeout: 120
+tests:
+  match:
+    - head:
+        manage.py: "import os\nimport sys\n\nif __name__ == \"__main__\":\n    os.environ.setdefault(\"DJANGO_SETTINGS_MODULE\", \"shop.settings\")\n    from django.core.management import execute_from_command_line\n\n    execute_from_command_line(sys.argv)\n"
+        shop/__init__.py: ''
+        shop/settings.py: "SECRET_KEY = \"test\"\nINSTALLED_APPS = [\"orders\"]\nDATABASES = {\"default\": {\"ENGINE\": \"django.db.backends.sqlite3\", \"NAME\": \"db.sqlite3\"}}\n"
+        orders/__init__.py: ''
+        orders/migrations/__init__.py: ''
+      files:
+        orders/models.py: "from django.db import models\n\n\nclass Order(models.Model):\n    total = models.IntegerField()\n"
+  no_match:
+    - head:
+        manage.py: "import os\nimport sys\n\nif __name__ == \"__main__\":\n    os.environ.setdefault(\"DJANGO_SETTINGS_MODULE\", \"shop.settings\")\n    from django.core.management import execute_from_command_line\n\n    execute_from_command_line(sys.argv)\n"
+        shop/__init__.py: ''
+        shop/settings.py: "SECRET_KEY = \"test\"\nINSTALLED_APPS = [\"orders\"]\nDATABASES = {\"default\": {\"ENGINE\": \"django.db.backends.sqlite3\", \"NAME\": \"db.sqlite3\"}}\n"
+        orders/__init__.py: ''
+        orders/migrations/__init__.py: ''
+      files:
+        orders/models.py: "from django.db import models\n"
+  deps:
+    - ecosystem: pypi
+      name: django
+      version: 5.2.0

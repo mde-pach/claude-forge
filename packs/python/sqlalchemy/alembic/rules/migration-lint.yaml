@@ -6,3 +6,22 @@ enforce:
       whole: {extension: squawk-alembic, with: {revisions: heads}}
       files: {extension: squawk-alembic}
       when_changed: ["@alembic-migrations"]
+tests:
+  match:
+    - head:
+        alembic.ini: "[alembic]\nscript_location = migrations\n"
+        migrations/env.py: "from alembic import context\n\ncontext.configure(url=\"postgresql://localhost/shop\", literal_binds=True)\nwith context.begin_transaction():\n    context.run_migrations()\n"
+        migrations/script.py.mako: "${upgrades if upgrades else \"pass\"}\n"
+      files:
+        migrations/versions/a1.py: "import sqlalchemy as sa\nfrom alembic import op\n\nrevision = \"a1\"\ndown_revision = None\n\n\ndef upgrade():\n    op.add_column(\"users\", sa.Column(\"age\", sa.Integer(), nullable=False))\n"
+  no_match:
+    - head:
+        alembic.ini: "[alembic]\nscript_location = migrations\n"
+        migrations/env.py: "from alembic import context\n\ncontext.configure(url=\"postgresql://localhost/shop\", literal_binds=True)\nwith context.begin_transaction():\n    context.run_migrations()\n"
+        migrations/script.py.mako: "${upgrades if upgrades else \"pass\"}\n"
+      files:
+        migrations/versions/a1.py: "import sqlalchemy as sa\nfrom alembic import op\n\nrevision = \"a1\"\ndown_revision = None\n\n\ndef upgrade():\n    op.add_column(\"users\", sa.Column(\"age\", sa.Integer(), nullable=True))\n"
+  deps:
+    - ecosystem: pypi
+      name: alembic
+      version: 1.16.0

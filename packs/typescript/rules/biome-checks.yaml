@@ -8,15 +8,6 @@ enforce:
       settings:
         html:
           experimentalFullSupportEnabled: true
-        linter:
-          rules:
-            a11y: error
-            correctness:
-              noUnusedVariables: error
-              noUnusedImports: error
-            style:
-              useExportType: error
-              useImportType: error
         overrides:
           - includes:
               - '**/*.test.*'
@@ -33,3 +24,10 @@ enforce:
             - error
         lint/security/noSecrets:
           entropyThreshold: 50
+tests:
+  match:
+    - files:
+        src/log.ts: "export function log(x: string) {\n  console.log(x);\n}\n"
+  no_match:
+    - files:
+        src/log.ts: "export function log(x: string) {\n  console.error(x);\n}\n"

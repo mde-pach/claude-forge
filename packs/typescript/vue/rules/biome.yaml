@@ -8,3 +8,10 @@ enforce:
       settings:
         html:
           experimentalFullSupportEnabled: true
+tests:
+  match:
+    - files:
+        src/List.vue: "<script setup lang=\"ts\">\nconst xs = [1, 2];\n</script>\n\n<template>\n  <ul><li v-for=\"x in xs\">{{ x }}</li></ul>\n</template>\n"
+  no_match:
+    - files:
+        src/List.vue: "<script setup lang=\"ts\">\nconst xs = [1, 2];\n</script>\n\n<template>\n  <ul><li v-for=\"x in xs\" :key=\"x\">{{ x }}</li></ul>\n</template>\n"

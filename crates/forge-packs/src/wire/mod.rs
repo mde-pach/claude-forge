@@ -8,6 +8,7 @@
 pub(crate) mod capability;
 pub(crate) mod command;
 pub(crate) mod condition;
+pub(crate) mod data;
 pub(crate) mod ecosystem;
 pub(crate) mod pack;
 pub(crate) mod policy;
@@ -141,13 +142,45 @@ impl Kind {
     }
 }
 
+/// Every schema error of `value`, as `(pointer, message)`. An undefined field is one error per field, at the
+/// field itself (02.49): jsonschema reports it at the object holding it.
+pub(crate) fn schema_errors(validator: &jsonschema::Validator, value: &Value) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    for e in validator.iter_errors(value) {
+        let at = e.instance_path().as_str().to_owned();
+        match e.kind() {
+            jsonschema::error::ValidationErrorKind::AdditionalProperties { unexpected } => {
+                out.extend(unexpected.iter().map(|key| (crate::issues::ptr(&at, key), undefined_field(key))));
+            }
+            _ => out.push((at, e.to_string())),
+        }
+    }
+    out
+}
+
+/// The message of an undefined field (02.49).
+pub(crate) fn undefined_field(key: &str) -> String {
+    format!("{key} is not a field of this file kind (02.49)")
+}
+
 /// Reports schema errors. An error of `anyOf`/`oneOf` (an untagged or tagged choice) says nothing of why each
 /// branch failed: it is replaced by the deepest errors found inside it, which name the field actually wrong.
 fn report(validator: &jsonschema::Validator, value: &Value, errors: Vec<(String, String)>, file: &FileRef, issues: &mut Issues) {
     let is_choice = |m: &str| m.contains("not valid under any of the schemas listed in the 'anyOf'") || m.contains("listed in the 'oneOf'");
     let leaves: Vec<(String, String)> = if errors.iter().any(|(_, m)| is_choice(m)) {
         let evaluation = validator.evaluate(value);
-        evaluation.iter_errors().map(|e| (e.instance_location.as_str().to_owned(), e.error.to_string())).filter(|(_, m)| !is_choice(m) && !m.ends_with("is not of type \"null\"")).collect()
+        evaluation
+            .iter_errors()
+            .flat_map(|e| {
+                let at = e.instance_location.as_str();
+                match e.error.keyword() {
+                    // The evaluation API keeps only the message: the unexpected keys are its quoted names.
+                    "additionalProperties" => e.error.message().split('\'').skip(1).step_by(2).map(|key| (crate::issues::ptr(at, key), undefined_field(key))).collect(),
+                    _ => vec![(at.to_owned(), e.error.to_string())],
+                }
+            })
+            .filter(|(_, m)| !is_choice(m) && !m.ends_with("is not of type \"null\""))
+            .collect()
     } else {
         Vec::new()
     };
@@ -218,8 +251,7 @@ impl Reader {
     pub(crate) fn value<T: DeserializeOwned>(&mut self, kind: Kind, file: &FileRef, value: Value, issues: &mut Issues) -> Option<T> {
         let validator = self.validators.entry(kind).or_insert_with(|| jsonschema::validator_for(&kind.schema()).ok());
         if let Some(validator) = validator {
-            let errors: Vec<(String, String)> =
-                validator.iter_errors(&value).map(|e| (e.instance_path().as_str().to_owned(), e.to_string())).collect();
+            let errors = schema_errors(validator, &value);
             if !errors.is_empty() {
                 report(validator, &value, errors, file, issues);
                 return None;
