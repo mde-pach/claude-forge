@@ -178,3 +178,19 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
 95. `stdin.plus` is dropped.
 96. `typescript/node/no-ts-node-command` and `typescript/jest/no-test-path-pattern-command` tests are fixed in
     migrate.py (commands, not package.json contents).
+
+## From forge-tools (R4 layer)
+
+97. Undeclared operation placeholders (06.38) are a load error in forge-packs; the 16 tool files declare their params
+    (fixed in migrate.py).
+98. A tool whose codes rules can switch on declares where codes go (`audit.effective.at`, e.g. ruff's
+    `extend-select`); a rule enabling codes of a tool without it is a load error.
+99. A code's options (04.127) are written at the location the tool file declares: `config.options_at: <key path with
+    {code}>`; the value is written as given.
+100. Installer placeholders `{name}`, `{installer}`, `{tools}` are in 06's placeholder table.
+101. Storage: project facts are not stored (recomputed per process); the tool table is resolved per process; the
+     failure memory is `<state>/<repo-id>/tools/failures.json` (12's layout).
+102. 06.29's pin-missing text is the one; 06.25 refers to it. The duplicate 06.143 is renumbered.
+103. `eslint-flat` is a listed dialect; owned-key values are written in the file's own types (TOML numbers/bools
+     unquoted); `include.dot` is specified in 06.
+104. A project override of a pinned tool keeps the bundled pin unless it states its own.
