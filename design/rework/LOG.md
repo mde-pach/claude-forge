@@ -59,3 +59,4 @@ Newest last. Each entry: what was done, by whom (me / agent), what's next. Decis
   env, no fake); pty helper for 05.70; harness accessors (status sections/notes, config root). Ambiguities to settle:
   03.54, 04.104 vs 06, 04.94 case format, 04.119, 04.54/59/63 placeholder texts, 05.3 hash input.
 - R117/118/122/123 committed (formatters via forge-tools; dialect remove_include; key paths as segments; ToolTable save/load gone). Note to self: commit with explicit paths only (`git commit -a` for the log swept agents' in-progress files into log commits).
+- forge-check completion committed (keys, files, test-edits verified for real; signal handling via signal-hook in forge-check). Rate limit hit at ~16:30; hooks/app agents resumed after reset. TODO: OpInputs env vars (PYTHONPATH) so base-tree reruns don't fall back; 04.54 setup edit.
