@@ -41,3 +41,4 @@ Newest last. Each entry: what was done, by whom (me / agent), what's next. Decis
   `files_via: {data}` count as reading data; R76 id-collision check; document grep `column`; align R79 with 04.129;
   `test-blocks` data must be named by its consumer (extension) or dropped. Dropped `tool_runs.node_run` loses
   Playwright-under-Bun runtime — revisit when porting the playwright pack's run.
+- R2: forge-model, forge-guard committed (guard: 790/792 policy tests pass; 47 need facts). Resolutions 84–96. Queued after the forge-packs follow-up: guard follow-up for 89–96 (packs format + guard + migrate.py).
