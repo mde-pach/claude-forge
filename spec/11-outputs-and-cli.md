@@ -159,7 +159,9 @@ report of `forge check`, the exit codes, and every command and flag.
 | `forge self update [--version <v>]` | Replaces the installed binary with a release. | 12 |
 | `forge hook [--user] <event>` | Hidden. Answers one Claude Code hook call, at project level or (`--user`) user level: input on stdin, response on stdout. | 09 |
 | `forge internal <function>` | Hidden. Runs an engine function or pack extension for an enforcement, typed JSON in and out. | 04 |
-| `forge serve types \| lsp <language> \| mcp <server>` | Hidden. The one command that starts every supervised server: a unit's type service (06.124), the language-server hub's stdio proxy (06.133), a bundled tool's MCP server for Claude Code, as `.mcp.json` names it (06.138). | 06 |
+| `forge serve types [<unit>]` | Hidden. Runs a unit's type service (06.124); no `<unit>` is the repository root. `forge serve` is the one command that starts every supervised server. | 06 |
+| `forge serve lsp <language> [--hub]` | Hidden. The stdio proxy to the repository's language-server hub (06.133); with `--hub`, the hub itself, as the proxy starts it. | 06 |
+| `forge serve mcp <server>` | Hidden. A bundled tool's MCP server for Claude Code, as `.mcp.json` names it (06.138). | 06 |
 | `forge types <op>` | Hidden. Asks the unit's running type service one question (06 Formats, "Type service requests"), JSON in and out. | 06 |
 
 Every command takes `--help`; `forge --version` prints the running version (11.15).
@@ -209,6 +211,7 @@ In this order, as text heading and JSON key:
 | `roles` | `Roles:` and `<role>: <patterns>` | effective patterns and where each came from (pack, tool config, `forge.yaml`) |
 | `audits` | `Audits:` | each audited enforcement: its audit status (`satisfied`, `unsatisfied`, `skipped`, `unavailable`), with why |
 | `tools` | `Missing tools:`, `Tool versions:`, `Tool pins:` | `missing`, `versions` (what an installed release cannot do), `pins` (`tool`, `locked`, `forge`) |
+| `servers` | `Servers:` and `<server>: <state>`, then its notes | each of the repository's servers: `name`, `state` (06.114), `why`, and its notes (06.118) |
 | `commit_check` | `Commit check: <state>` | installed, or why not and how to install it |
 | `ci` | `CI:` and the commands to run | `claude-forge check --since origin/<default branch>`, `claude-forge check --all` |
 | `changes` | `<n> file(s) differ from what apply would write (forge diff)` | each change: `path`, `ownership`, `kind`, `diff` |

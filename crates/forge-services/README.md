@@ -38,11 +38,7 @@ forge-tools.
 
 ## Spec gaps
 
-- The command line of the hub process. This crate uses `forge serve lsp <language> --hub`, and 11 lists only the proxy.
-- `forge serve types` takes the unit: `forge serve types [<unit-dir>]`, with no argument meaning the root.
-- The supervision record `<state>/<repo-id>/<server>.supervision.json` and the start lock `<server>.starting/` are missing from 12's layout.
-- How a server's notes reach the person is unspecified. The type service lists them in `status.notes`, the hub in its ping status, and MCP through a sink that the composition root records.
-- The type service's wire adds `failure` (a typed kind next to `error`) and `unit` in `status`.
+None open: resolutions 111–114 put the command shapes in 11, the supervision record and start lock in 12, server notes in `forge status`'s `servers` section, and the type-service wire's `failure` and `status.unit` in 06's formats.
 
 ## Invariants
 

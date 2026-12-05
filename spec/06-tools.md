@@ -514,7 +514,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   | `ready` | idle limit reached, or its repository or socket is gone | `absent` |
   | any | servers switched off | `disabled` |
 
-- **06.115** Starters of the same server are serialised by a lock directory that holds the starter's process id. A lock
+- **06.115** Starters of the same server are serialised by a lock directory (`<state>/<repo-id>/<server>.starting/`,
+  chapter 12) that holds the starter's process id. A lock
   whose process is dead is taken over. A starter that gets the lock checks again whether another starter started the
   server in the meantime.
 - **06.116** A server answering on a socket with another fingerprint is stopped, and a new one is started. A second
@@ -529,7 +530,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   | idle stop | 30 min without a request or a client; an MCP server also stops with its session |
 
 - **06.118** Each restart and each `gave-up` gives a note (`machine`). A server that gave up is not started again in that
-  session.
+  session. A server's notes are part of its state: there is no separate note store, and `forge status` shows them in
+  its `servers` section (chapter 11).
 - **06.119** `FORGE_SERVERS=off` switches every server off. No type service, LSP hub, MCP server or language server is
   started by any Forge process, and each one that would have been started is reported `disabled` in `forge status`.
 - **06.120** A server's executables are resolved through the tool table (06.11) and its launch candidates (06.123), under
@@ -573,7 +575,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 #### The LSP hub
 
 - **06.133** `forge serve lsp <language>` is a stdio proxy to the repository's hub for that language. When no hub
-  answers on `<state>/<repo-id>/lsp-<language>.sock`, it starts the hub (06.115).
+  answers on `<state>/<repo-id>/lsp-<language>.sock`, it starts the hub (06.115), as `forge serve lsp <language> --hub`.
 - **06.134** The hub runs one language server for every client of the repository. The first client's `initialize` starts
   the server with the hub's process id. Later clients get the same `initialize` answer, and their `initialized`,
   `shutdown` and `exit` are not passed on.
@@ -790,7 +792,7 @@ is refused at load (06.38).
 
 | `op` | Fields | Answer |
 |---|---|---|
-| `ping` | | `status`: pid, root, fingerprint, running servers with versions, failed languages and why, loading languages, session count |
+| `ping` | | `status`: pid, root, `unit` (repository-relative), fingerprint, running servers with versions, failed languages and why, loading languages, session count, notes (06.118) |
 | `register`, `unregister` | `session` | `status`; `stopping: true` when the last session left |
 | `changed` | `paths` | nothing (06.128) |
 | `types` | `lang`, `matches` | `verdicts`: `holds` \| `fails` \| `unchecked`, with `why` |
@@ -798,6 +800,10 @@ is refused at load (06.38).
 | `check` | `lang`, `files` | `diagnostics`, or `declined` with its reason (06.130) |
 | `restart` | | servers stop; the next question starts them |
 | `stop` | | answered once the servers have exited |
+
+An answer that fails has `error` (for the person) and `failure`, its kind: `unreadable` (06.127), `loading`
+(06.132), `failed` (the language's server failed or did not start), `unknown-language` (the service is not configured
+for it), `stopping`.
 
 ### `commands/<cmd>.yaml`
 

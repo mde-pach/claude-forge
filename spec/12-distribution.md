@@ -204,6 +204,8 @@ repository pins, the per-user cache, state and config roots, and how an install 
 | `<repo-id>/sessions/<session>/` | One session's state (chapter 09). |
 | `<repo-id>/capabilities.log` | The capability selector's decisions and the agent's loads (chapter 05). |
 | `<repo-id>/<server>.log` | The log of one of the repository's servers (chapter 06). |
+| `<repo-id>/<server>.supervision.json` | One server's supervision record (06.114): its state and recent restarts, kept by its starters and itself. |
+| `<repo-id>/<server>.starting/` | The start lock of one server, holding the starter's process id (06.115). |
 | `<repo-id>/lsp-<language>.sock` | The socket of the repository's language-server hub for one language (chapter 06). |
 | `<repo-id>/timings` | Where the last hook runs spent their time. |
 | `<repo-id>/tools/failures.json` | The repository's failure memory: failed pin installs, by tool and version (06.94). |
