@@ -188,7 +188,47 @@ fn install_dir(resolved: &ResolvedTool) -> Option<PathBuf> {
     Some(if parent.file_name().is_some_and(|n| n == "bin") { parent.parent()?.to_path_buf() } else { parent.to_path_buf() })
 }
 
-/// The first available candidate, in order (06.123). A tool candidate's unavailability is kept, so the server
+/// The first existing file under `base` matching `pattern`, a relative path whose segments may hold `*` (any run of
+/// characters within one name). Matches are tried in name order, so the choice is the same on every machine.
+fn first_match(base: &Path, pattern: &str) -> Option<PathBuf> {
+    let segments: Vec<&str> = pattern.split('/').filter(|s| !s.is_empty() && *s != ".").collect();
+    let mut found = vec![base.to_path_buf()];
+    for seg in segments {
+        let mut next = Vec::new();
+        for dir in &found {
+            if !seg.contains('*') {
+                next.push(dir.join(seg));
+                continue;
+            }
+            let Ok(entries) = std::fs::read_dir(dir) else { continue };
+            let mut names: Vec<String> =
+                entries.filter_map(|e| e.ok()?.file_name().into_string().ok()).filter(|n| wildcard(seg, n)).collect();
+            names.sort();
+            next.extend(names.into_iter().map(|n| dir.join(n)));
+        }
+        found = next;
+    }
+    found.into_iter().find(|p| p.exists())
+}
+
+/// Whether `name` matches `pattern`, where `*` stands for any run of characters.
+fn wildcard(pattern: &str, name: &str) -> bool {
+    let mut parts = pattern.split('*');
+    let first = parts.next().unwrap_or_default();
+    let Some(mut rest) = name.strip_prefix(first) else { return false };
+    let mut parts: Vec<&str> = parts.collect();
+    let Some(last) = parts.pop() else { return rest.is_empty() };
+    for part in parts {
+        match rest.find(part) {
+            Some(i) => rest = &rest[i + part.len()..],
+            None => return false,
+        }
+    }
+    rest.len() >= last.len() && rest.ends_with(last)
+}
+
+/// The first available candidate, in order (06.123). A candidate's file may hold `*` globs (expanded under its base,
+/// first match in name order). A tool candidate's unavailability is kept, so the server
 /// fails with that reason's note when nothing else is available.
 pub fn choose(candidates: &[Candidate], cx: &mut LaunchContext<'_, '_>) -> Result<Launchable, NoLaunch> {
     let mut unavailable: Option<Unavailable> = None;
@@ -198,8 +238,7 @@ pub fn choose(candidates: &[Candidate], cx: &mut LaunchContext<'_, '_>) -> Resul
                 match cx.table.resolve(cx.resolver, cx.unit, tool).clone() {
                     Ok(resolved) => {
                         let Some(f) = file else { return Ok(Launchable::Tool { resolved, file: None }) };
-                        let path = install_dir(&resolved).map(|d| d.join(f));
-                        if let Some(p) = path.filter(|p| p.exists()) {
+                        if let Some(p) = install_dir(&resolved).and_then(|d| first_match(&d, f)) {
                             return Ok(Launchable::Tool { resolved, file: Some(p) });
                         }
                     }
@@ -209,11 +248,10 @@ pub fn choose(candidates: &[Candidate], cx: &mut LaunchContext<'_, '_>) -> Resul
                 }
             }
             Candidate::Project { path, version } => {
-                let p = cx.unit.root().join(path);
                 let holds = version
                     .as_ref()
                     .is_none_or(|v| v.holds((cx.installed)(&v.ecosystem, &v.package).as_ref()));
-                if p.exists() && holds {
+                if holds && let Some(p) = first_match(cx.unit.root(), path) {
                     return Ok(Launchable::File(p));
                 }
             }
@@ -223,17 +261,14 @@ pub fn choose(candidates: &[Candidate], cx: &mut LaunchContext<'_, '_>) -> Resul
                 let pos = platforms.as_ref().map_or(Some(os), |n| n.release_name(os));
                 let arc = arches.as_ref().map_or(Some(arch), |n| n.release_name(arch));
                 let (Some(pos), Some(arc), Some(dir)) = (pos, arc, cx.package_dir) else { continue };
-                let p = dir.join(crate::provision::fill(native, &[("platform", pos), ("arch", arc)]));
-                if p.exists() {
+                let file = crate::provision::fill(native, &[("platform", pos), ("arch", arc)]);
+                if let Some(p) = first_match(dir, &file) {
                     return Ok(Launchable::File(p));
                 }
             }
             Candidate::Script { script } => {
                 let Some(dir) = cx.package_dir else { continue };
-                let p = dir.join(script);
-                if !p.exists() {
-                    continue;
-                }
+                let Some(p) = first_match(dir, script) else { continue };
                 for rt in cx.runtimes {
                     if let Ok(runtime) = cx.table.resolve(cx.resolver, cx.unit, rt).clone() {
                         return Ok(Launchable::Script { runtime, script: p });

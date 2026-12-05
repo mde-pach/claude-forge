@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::Duration;
 
-use forge_core::fs::{WriteError, is_executable, write_atomic};
+use forge_core::fs::is_executable;
 use forge_core::ids::{ReleaseVersion, ToolId};
 use forge_core::output::{Note, NoteKind, NoteSubject};
 use forge_core::platform::Platform;
@@ -566,59 +566,11 @@ impl<'w> ToolResolver<'w> {
 // ---------------------------------------------------------------------------------------------------------------
 // The tool table
 
-/// One entry of a persisted table.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-struct Entry {
-    tool: ToolId,
-    unit: String,
-    resolution: Resolution,
-}
-
-/// The table could not be read or written.
-#[derive(Debug, thiserror::Error)]
-pub enum TableError {
-    /// Reading failed.
-    #[error("cannot read the tool table {}: {source}", path.display())]
-    Read {
-        /// The file.
-        path: PathBuf,
-        /// Why.
-        #[source]
-        source: std::io::Error,
-    },
-    /// The file is not a tool table.
-    #[error("the tool table {} does not read: {source}", path.display())]
-    Parse {
-        /// The file.
-        path: PathBuf,
-        /// Why.
-        #[source]
-        source: serde_json::Error,
-    },
-    /// Writing failed.
-    #[error(transparent)]
-    Write(#[from] WriteError),
-}
-
-/// A run's resolutions, by (tool, unit directory): each made at most once (06.11). A value, persisted in the run
-/// scratch directory so a Forge process started by one of the run's own commands reads it instead of resolving
-/// again (06.32).
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-#[serde(from = "Vec<Entry>", into = "Vec<Entry>")]
+/// A process's resolutions, by (tool, unit directory): each made at most once (06.11). A value, resolved per
+/// process and never stored.
+#[derive(Debug, Clone, Default)]
 pub struct ToolTable {
     entries: BTreeMap<(ToolId, String), Resolution>,
-}
-
-impl From<Vec<Entry>> for ToolTable {
-    fn from(v: Vec<Entry>) -> Self {
-        ToolTable { entries: v.into_iter().map(|e| ((e.tool, e.unit), e.resolution)).collect() }
-    }
-}
-
-impl From<ToolTable> for Vec<Entry> {
-    fn from(t: ToolTable) -> Self {
-        t.entries.into_iter().map(|((tool, unit), resolution)| Entry { tool, unit, resolution }).collect()
-    }
 }
 
 impl ToolTable {
@@ -647,27 +599,6 @@ impl ToolTable {
     /// Whether `tool` runs in the unit (once resolved).
     pub fn is_present(&self, tool: &ToolId, unit_dir: &str) -> bool {
         self.get(tool, unit_dir).is_some_and(Result::is_ok)
-    }
-
-    /// Reads a persisted table; an absent file is an empty table.
-    pub fn load(path: &Path) -> Result<ToolTable, TableError> {
-        match fs::read(path) {
-            Ok(bytes) => serde_json::from_slice(&bytes).map_err(|source| TableError::Parse { path: path.to_path_buf(), source }),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(ToolTable::new()),
-            Err(source) => Err(TableError::Read { path: path.to_path_buf(), source }),
-        }
-    }
-
-    /// Writes the table (the run's own scratch file, 06.32), merging what another process of the run appended
-    /// meanwhile: an entry already there is kept.
-    pub fn save(&self, path: &Path) -> Result<(), TableError> {
-        let mut merged = ToolTable::load(path).unwrap_or_default();
-        for (k, v) in &self.entries {
-            merged.entries.entry(k.clone()).or_insert_with(|| v.clone());
-        }
-        let bytes = serde_json::to_vec(&merged).map_err(|source| TableError::Parse { path: path.to_path_buf(), source })?;
-        write_atomic(path, &bytes)?;
-        Ok(())
     }
 
     /// The note of the version problem of each resolved tool an active rule calls (06.42), for `forge apply` and
