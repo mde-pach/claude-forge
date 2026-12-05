@@ -137,11 +137,22 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   `export <variable>='<path>'` line is appended to `CLAUDE_ENV_FILE`; for the other tools, the context tells the
   agent the option Forge passes (`run ruff with --config .forge/personal/tools/ruff.toml`).
 - **09.28** Without `CLAUDE_ENV_FILE`, the variables of 09.26 and 09.27 are given in the context instead.
-- **09.29** When an active rule needs the type service, the hook registers the session with it, starting it
-  detached (`forge serve types`) when it is not running; a second start is never made while one is in progress;
-  `FORGE_SERVERS=off` never starts it (06.119).
-- **09.30** When the launcher ran another Forge version than the record pins, the person receives the launcher's
-  note as a message (also outside a project).
+- **09.29** A rule needs a unit's type service when, in that unit, an enforcement of it in effect asks a code
+  question (an `ast-grep` `where`, chapter 04) or is a `typecheck` run of a language a type-service tool serves
+  (03 `types`; the type check after an edit asks that service, 09.66). For each unit with an active rule that needs
+  it, the hook registers the session with the unit's type service. When none answers, it takes the service's start
+  lock (06.115; a start in progress is waited for, never doubled), starts it detached (`forge serve types <unit>`)
+  unless one answers by then, and registers the session as soon as it answers, within the type-service start
+  budget: a service started at SessionStart is registered in that same SessionStart. One that does not answer
+  within the budget leaves the `machine` note `The type service of <unit> did not answer within <n> s of the
+  session's start, so the session is not registered with it; the next session start registers it.` (`The type
+  service did not answer …` for the root unit).
+  `FORGE_SERVERS=off` never starts one (06.119).
+- **09.30** When the version launcher ran this Forge instead of the version the record pins, the person receives,
+  as the SessionStart message, the launcher's note (12.26–12.29) with exactly its text, also outside a project
+  (12.52); for example `This project pins Forge 0.8.0, which is not downloaded yet, so Forge 0.7.0 ran instead.
+  Forge 0.8.0 is downloading in the background. Run `forge apply` to get it now.` Without such a note, SessionStart
+  gives no message.
 - **09.31** The hook removes this session's Bash snapshots older than the sweep budget and other sessions' stores
   untouched for longer than the session sweep budget.
 
@@ -157,7 +168,8 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   file up to the copy budget.
 - **09.36** A snapshot that cannot be taken (git fails) leaves the turn none and leaves a `forge-failure` note; it
   never deletes an earlier turn's base.
-- **09.37** Opening a turn resets the stop record, the turn's capabilities and the outside mirror's copies.
+- **09.37** Opening a turn resets the stop record, the turn's capabilities, the approved test edits (09.51) and
+  the outside mirror's copies.
 - **09.38** The turn request keeps the first characters of each prompt, up to the prompt budget.
 - **09.39** When the type service runs, opening a turn tells it the files changed since its last turn.
 - **09.40** Every person's prompt (one that continues the turn too) is a capability trigger (05.21).
@@ -185,10 +197,18 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 - **09.48** A permission policy decided by the hook (chapter 04) refuses or asks with its reason, never with
   Claude Code's own words.
 - **09.49** A server tool its tool's `serve` facet refuses is denied with the facet's reason.
-- **09.50** At project level, where an active rule runs the engine function `test-edits` (04.72), an edit that
-  removes or changes beyond formatting a test that existed when the turn opened asks, naming the file and the
-  tests changed and removed; new tests and support code do not ask.
-- **09.51** A test edit the call then ran is approved for the rest of the turn; Stop does not report it.
+- **09.50** At project level, an edit tool's call on a repository file that an active rule running the engine
+  function `test-edits` (04.72) judges (the file in the rule's scope and in a role marked `tests`) compares the
+  file's text after the edit (Write's content, or Edit's and MultiEdit's replacements applied to the file as it is
+  now) with its text at the turn's base (HEAD before the first prompt), by the `test-blocks` data (03.63). When it
+  removes, or changes beyond formatting, a test the base had and whose edit is not approved (09.51), the call asks
+  with the reason `Changing tests that existed before this turn needs approval: <file>: "<test>" changed, "<test>"
+  removed.` (each such test once, `changed` or `removed`, in the blocks' order), the rule's id and its `review`
+  question. New tests and support code do not ask; an edit whose text after it cannot be told before it runs (a
+  replacement whose text is not in the file, a notebook cell) does not ask.
+- **09.51** When an edit tool's call on such a file ran, the tests the file as it is now changes or removes against
+  the turn's base are approved for the rest of the turn: no later edit asks about them, and neither the call's
+  after-edit run nor Stop reports them. A test changed by any other means (a shell command) is not approved.
 - **09.52** After a shell call or a server edit call that is not denied, the hook snapshots the working tree
   without writing the repository's index or object store.
 - **09.53** A Bash snapshot past the snapshot budget is recorded as skipped and leaves a `machine` note once per
@@ -208,9 +228,12 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 - **09.58** At most the edit-files budget of files are judged per call; Stop judges the rest.
 - **09.59** The collected files are judged by an after-edit run against the turn's base (before the first
   prompt, against HEAD), and the run's fixes are written to the files at once.
-- **09.60** A file the session writes outside the repository is judged with the project's rules in the session's
-  mirror, and its findings are given under its real path; a scratch file (under the session's temporary
-  directories) is judged only by rules with `scope.scratch` and is never rewritten.
+- **09.60** A file an edit tool writes outside the repository is judged by an after-edit run with the project's rules
+  (area `outside`, chapter 08), against its previous copy in the session's outside mirror, and its findings are
+  given under its real path. The mirror takes the previous copy at the PreToolUse of the turn's first edit-tool call
+  that is not denied for that path: the file's content then (up to the copy budget; a larger or unreadable file is
+  judged whole), or that it did not exist. A scratch file (under `CLAUDE_CODE_TMPDIR` or `TMPDIR`, the session's
+  temporary directories) is judged with area `scratch`: only by rules with `scope.scratch`, and never rewritten.
 - **09.61** A call with a `tool_use_id` gives no findings itself: they are held for its batch.
 - **09.62** A call without a `tool_use_id` gives its findings at once, as context.
 - **09.63** A clean run, a run skipped for a missing tool, and a Forge failure give nothing to the agent.
@@ -224,11 +247,18 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 
 ### Asynchronous type check (`post-tool-types`)
 
-- **09.66** For an edited file of a language with an active type check, the hook asks the running type service
-  for the file's errors and, when there are new ones, exits 2 with `The edited files have type errors:` and at
-  most the after-edit lines budget of diagnostic lines on stderr.
-- **09.67** It never starts the type service and never runs a type checker itself; with no service running or a
-  service still loading, it answers no opinion.
+- **09.66** The files a call changed (09.55: an edit tool's file; for a shell or server edit call, the files its
+  `post-tool` collected, waited for within the post-tool wait budget), collected as 09.57 and 09.58 say, are type
+  checked when an active rule's `typecheck` run judges them in a language a type-service tool serves: the hook asks
+  the type service of each file's unit, with the language the tool serves (`serve.types.language`), for the
+  errors the edit added against the file's text at the turn's base (HEAD before the first prompt; a file the base
+  did not have: all its errors), within the type question budget. When there are any, it exits 2 with
+  `The edited files have type errors:` then at most the after-edit lines budget of lines
+  `<path>:<line>:<column>: <message>` (` [<code>]` appended when the diagnostic has a code), `(<n> more lines)`
+  last when cut, on stderr.
+- **09.67** It never starts the type service and never runs a type checker itself; with no service running, or a
+  service still loading the language, it answers no opinion silently. A service that fails to answer otherwise
+  leaves the note of its failure (06.132) and no opinion.
 - **09.68** In an unattended `sdk-cli` session without streaming input, it answers no opinion at once;
   `FORGE_EDIT_TYPECHECK=always` runs it anyway, `never` never runs it.
 
@@ -387,18 +417,34 @@ permission prompt of an `ask`, terminal sequences, and the notes `forge status` 
 
 | Item | Holds | Lifetime |
 |---|---|---|
-| turn | state (none, open, ended), base snapshot, turn request, stop record, advice ledger (chapter 08) | replaced when a turn opens |
+| turn | state (none, open, ended), base snapshot, turn request, stop record, advice ledger (chapter 08), approved test edits (path and test, 09.51) | replaced when a turn opens |
 | reviews | each review: key, prompt, state, reviewer id, start time, answers refused | until closed or the session's sweep |
 | verdicts | per ask key: verdict, reason | the session |
 | reviewers | the ids of the session's reviewers | the session |
 | told | norms given and retracted, capabilities given, the turn's capabilities, trigger memory (kept task texts, once keys) | the session |
 | behaviour counts | per agent and behaviour policy: counts by kind, last counted call, quiet period end | the session |
 | held findings | per `tool_use_id`: files judged, findings | until its batch ends, or the held-findings sweep |
-| Bash snapshots | per `tool_use_id`: before tree, skipped, or changed files | until its post-tool, or the Bash sweep |
-| outside mirror | copies of files written outside the repository this turn | replaced when a turn opens |
+| Bash snapshots | per `tool_use_id`: before tree, or skipped (until its post-tool); the files its post-tool collected, when the plan has a type check and `FORGE_EDIT_TYPECHECK` is not `never` (until its post-tool-types) | as said, or the Bash sweep |
+| outside mirror | per absolute path written outside the repository this turn: its previous copy, absent, or not copied (09.60) | replaced when a turn opens |
+| type-check copies | the base copies one post-tool-types call compares with | that call |
 
-Per repository (`<state>/<repo-id>/`, chapter 12): the session plan cache, notes, the verdict log, the capability
-log, the last runs' timings.
+Per repository (`<state>/<repo-id>/`, chapter 12): the session plan cache, the notes file, the verdict log, the
+capability log, the last runs' timings.
+
+### Notes file
+
+The notes hooks record (09.110): `<state>/<repo-id>/notes/hooks.json` for a repository, `<state>/user/notes/hooks.json`
+outside any project. It is one JSON array, oldest first, of at most the notes budget of objects:
+
+| Field | Value |
+|---|---|
+| `at` | when it was recorded, in whole seconds since the Unix epoch |
+| `kind` | the note's kind (chapter 11 "Note kinds": `missing-tool`, `not-enforced`, `not-applicable`, `machine`, `config`, `forge-failure`) |
+| `about` | the id of the rule, capability or tool it is about, or `null` |
+| `text` | what it says; no two notes of the file have the same text (one recorded again moves to the end) |
+
+It is written privately (0600) through a temporary file and a rename. `forge status` and `forge apply` read it and
+remove it (11.9); a missing file holds no note.
 
 ### Budgets
 
@@ -407,6 +453,9 @@ log, the last runs' timings.
 | stop blocks per turn | 3 |
 | files judged per call | 20 |
 | after-edit lines given (findings, type errors) | 20 |
+| post-tool wait (post-tool-types waiting for its call's post-tool) | the `post-tool` timeout (60 s) |
+| type question after an edit | 120 s, under the entry's 300 s |
+| type-service start at SessionStart (09.29) | 5 s, under the entry's 10 s |
 | stop text | 40 lines, 6000 characters |
 | capabilities per event | 8000 characters |
 | prompt kept per prompt | 8000 characters |

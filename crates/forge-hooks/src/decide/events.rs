@@ -6,9 +6,11 @@ use std::path::{Path, PathBuf};
 use forge_capabilities::HookCall;
 use forge_core::output::{Note, NoteKind};
 use forge_core::relpath::{normalize_lexically, relative_to};
+use forge_core::world::env::Forced;
 
 use super::{
-    Ctx, Decision, Effect, EnvFile, Fresh, Terminal, TypesEffect, capability_effects, failed,
+    Ctx, Decision, Effect, EnvFile, Fresh, Outside, Rewake, Terminal, TestText, TurnView,
+    TypesEffect, capability_effects, failed,
 };
 use crate::cache::ServerTool;
 use crate::event::{Call, Ended, Prompt, StartSource, Tool, ToolUseId};
@@ -16,7 +18,7 @@ use crate::response::Response;
 use crate::review::texts;
 use crate::scope::{Applied, Level, Project};
 use crate::store::{BashSnap, Held};
-use crate::turn::{PromptStep, on_person_prompt};
+use crate::turn::{PromptStep, RunSummary, on_person_prompt};
 use crate::wire::is_reviewer_type;
 
 /// The project of a project-level entry, when it was applied (09.7, 09.21).
@@ -141,12 +143,13 @@ pub(super) fn prompt(ctx: &Ctx<'_>, prompt: &Prompt) -> Decision {
             if let Some(old) = replaced.filter(|o| turn.base().is_none_or(|b| b.id != o.id)) {
                 effects.push(Effect::DropBase(old.id));
             }
-            if let Some(base) = turn.base() {
+            if let Some(base) = turn.base().filter(|b| !b.uncommitted.is_empty()) {
                 effects.push(Effect::Types(TypesEffect::Changed(
                     base.uncommitted.keys().cloned().collect(),
                 )));
             }
             effects.push(Effect::SetTurn(turn));
+            effects.push(Effect::ClearMirror);
             memory = memory.turn_opened();
             effects.push(Effect::Told(memory.clone()));
         }
@@ -166,68 +169,187 @@ fn collectable(path: &str) -> bool {
     !path.split('/').any(|seg| NEVER.contains(&seg))
 }
 
-/// A path a call names, as a repository path; `None` outside the repository.
-fn repo_path(ctx: &Ctx<'_>, root: &Path, written: &str) -> Option<String> {
+/// A path a call names, absolute and normalised.
+pub(super) fn absolute_path(ctx: &Ctx<'_>, written: &str) -> PathBuf {
     let p = PathBuf::from(written);
-    let abs = if p.is_absolute() {
+    normalize_lexically(&if p.is_absolute() {
         p
     } else {
         ctx.scope.cwd.join(p)
+    })
+}
+
+/// A path a call names, as a repository path; `None` outside the repository.
+pub(super) fn repo_path(ctx: &Ctx<'_>, root: &Path, written: &str) -> Option<String> {
+    relative_to(root, &absolute_path(ctx, written))
+}
+
+/// Whether the files a shell or server edit call changed are kept for its `post-tool-types` (09.66): the plan has
+/// a type check and `FORGE_EDIT_TYPECHECK` is not `never`.
+fn kept_for_types(ctx: &Ctx<'_>) -> bool {
+    ctx.fixed.settings.edit_typecheck != Forced::Never
+        && ctx.ports.plan().is_ok_and(|p| !p.type_units.is_empty())
+}
+
+/// The id of a call whose changes a snapshot collects: a shell call, or a server's edit tool (09.55).
+fn snapshot_id<'a>(ctx: &Ctx<'_>, call: &'a Call) -> Option<&'a ToolUseId> {
+    let snapshotted = match &call.tool {
+        Tool::Shell { .. } => true,
+        Tool::Server { server, tool, .. } => matches!(
+            ctx.ports.plan().map(|p| p.server_tool(server, tool)),
+            Ok(ServerTool::Edit)
+        ),
+        _ => false,
     };
-    relative_to(root, &normalize_lexically(&abs))
+    call.id.as_ref().filter(|_| snapshotted)
 }
 
 /// The files a call changed (09.55, 09.56).
 fn changed_files(ctx: &Ctx<'_>, root: &Path, call: &Call) -> (Vec<String>, Vec<Effect>) {
     let mut effects = Vec::new();
-    let from_snapshot = |effects: &mut Vec<Effect>, id: &ToolUseId| -> Vec<String> {
-        effects.push(Effect::DropBash(id.clone()));
-        let before = match ctx.scope.store.bash(id) {
-            Ok(Some(BashSnap::Before { tree })) => tree,
-            Ok(Some(BashSnap::Skipped) | None) => return Vec::new(),
-            Err(e) => {
-                effects.push(failed(&e, "The call's snapshot could not be read"));
-                return Vec::new();
-            }
-        };
-        match ctx
-            .ports
-            .bash_tree(id, Fresh::After)
-            .and_then(|after| ctx.ports.changed(&before, &after))
-        {
-            Ok(files) => files
-                .into_iter()
-                .filter(|f| root.join(f).is_file())
-                .collect(),
-            Err(e) => {
-                effects.push(failed(&e, "The files the call changed could not be found"));
-                Vec::new()
-            }
+    if let Tool::Edit { path: Some(p), .. } = &call.tool {
+        return (repo_path(ctx, root, p).into_iter().collect(), effects);
+    }
+    let Some(id) = snapshot_id(ctx, call) else {
+        return (Vec::new(), effects);
+    };
+    let before = match ctx.scope.store.bash(id) {
+        Ok(Some(BashSnap::Before { tree })) => tree,
+        Ok(Some(BashSnap::Changed { files })) => return (files, effects),
+        Ok(Some(BashSnap::Skipped) | None) => {
+            effects.push(Effect::DropBash(id.clone()));
+            return (Vec::new(), effects);
+        }
+        Err(e) => {
+            effects.push(Effect::DropBash(id.clone()));
+            effects.push(failed(&e, "The call's snapshot could not be read"));
+            return (Vec::new(), effects);
         }
     };
-    let files = match &call.tool {
-        Tool::Edit { path: Some(p) } => repo_path(ctx, root, p).into_iter().collect(),
-        Tool::Shell { .. } => call
-            .id
-            .as_ref()
-            .map(|id| from_snapshot(&mut effects, id))
-            .unwrap_or_default(),
-        Tool::Server { server, tool, .. } => {
-            match ctx.ports.plan().map(|p| p.server_tool(server, tool)) {
-                Ok(ServerTool::Edit) => call
-                    .id
-                    .as_ref()
-                    .map(|id| from_snapshot(&mut effects, id))
-                    .unwrap_or_default(),
-                _ => Vec::new(),
-            }
+    let files = match ctx
+        .ports
+        .bash_tree(id, Fresh::After)
+        .and_then(|after| ctx.ports.changed(&before, &after))
+    {
+        Ok(files) => files
+            .into_iter()
+            .filter(|f| root.join(f).is_file())
+            .collect(),
+        Err(e) => {
+            effects.push(failed(&e, "The files the call changed could not be found"));
+            Vec::new()
         }
-        _ => Vec::new(),
     };
+    effects.push(if kept_for_types(ctx) {
+        Effect::BashChanged(id.clone(), files.clone())
+    } else {
+        Effect::DropBash(id.clone())
+    });
     (files, effects)
 }
 
-/// PostToolUse / PostToolUseFailure (09.55–09.63, 09.95, 05.60).
+/// The files of a call an after-edit run or the type check judges: collectable, not excluded, within the
+/// edit-files budget (09.57, 09.58).
+fn judged(ctx: &Ctx<'_>, files: Vec<String>) -> Vec<String> {
+    let mut files: Vec<String> = files
+        .into_iter()
+        .filter(|f| collectable(f) && !ctx.ports.excluded(f))
+        .collect();
+    files.truncate(ctx.fixed.budgets.edit_files);
+    files
+}
+
+/// The test edits a call that ran approved (09.51): an edit tool's file, as it is now, against the turn's base.
+fn approvals(ctx: &Ctx<'_>, root: &Path, call: &Call, ended: Ended) -> Vec<Effect> {
+    let (Tool::Edit { path: Some(p), .. }, Ended::Ran) = (&call.tool, ended) else {
+        return Vec::new();
+    };
+    let Some(path) = repo_path(ctx, root, p) else {
+        return Vec::new();
+    };
+    if !ctx
+        .ports
+        .plan()
+        .is_ok_and(|plan| plan.test_edits.iter().any(|r| r.at.covers(&path)))
+    {
+        return Vec::new();
+    }
+    match ctx
+        .ports
+        .test_edits(&path, TestText::OnDisk, ctx.state.turn.base())
+    {
+        Ok(Some(found)) if !found.tests.is_empty() => vec![Effect::Approve {
+            tests: found.tests.into_iter().map(|t| t.key).collect(),
+            path,
+        }],
+        Ok(_) => Vec::new(),
+        Err(e) => vec![failed(&e, "The edited tests could not be read")],
+    }
+}
+
+/// How an after-edit run's findings reach the agent: held for the call's batch, or at once without a
+/// `tool_use_id` (09.61, 09.62).
+fn give(
+    ctx: &Ctx<'_>,
+    call: &Call,
+    files: &[String],
+    run: &RunSummary,
+    caps: Option<String>,
+) -> (Response, Vec<Effect>) {
+    let mut effects: Vec<Effect> = run.notes.iter().cloned().map(Effect::Note).collect();
+    if !run.advice.is_empty() {
+        effects.push(Effect::Advice(run.advice.clone()));
+    }
+    let mut by_file: BTreeMap<String, Vec<String>> =
+        files.iter().map(|f| (f.clone(), Vec::new())).collect();
+    by_file.extend(run.by_file.clone());
+    match &call.id {
+        Some(id) => {
+            effects.push(Effect::Hold(
+                id.clone(),
+                Held {
+                    at: ctx.fixed.now,
+                    files: by_file,
+                },
+            ));
+            (Response::context(caps), effects)
+        }
+        None => {
+            let findings =
+                (!run.text.is_empty()).then(|| ctx.fixed.budgets.edit_lines.apply(&run.text));
+            (Response::context(join([findings, caps])), effects)
+        }
+    }
+}
+
+/// A file an edit tool wrote outside the repository, judged with the project's rules against its mirrored copy
+/// (09.60).
+fn outside_edit(ctx: &Ctx<'_>, call: &Call, written: &str, caps: Option<String>) -> Decision {
+    let path = absolute_path(ctx, written);
+    let key = path.to_string_lossy().into_owned();
+    let turn = &ctx.state.turn;
+    let (advice, approved) = (turn.advice(), turn.approved());
+    let view = TurnView {
+        base: turn.base(),
+        advice: &advice,
+        approved: &approved,
+    };
+    let file = Outside {
+        path: &path,
+        area: ctx.ports.outside_area(&path),
+        previous: ctx.state.mirror.get(&key),
+    };
+    match ctx.ports.outside_edit(&file, view) {
+        Ok(run) => {
+            let (response, effects) = give(ctx, call, &[key], &run, caps);
+            Decision::of(response).with(effects)
+        }
+        Err(e) => Decision::of(Response::context(caps))
+            .with([failed(&e, "The after-edit check could not run")]),
+    }
+}
+
+/// PostToolUse / PostToolUseFailure (09.51, 09.55–09.63, 09.95, 05.60).
 pub(super) fn post_tool(ctx: &Ctx<'_>, call: &Call, ended: Ended) -> Decision {
     if super::pre::is_reviewer(ctx) {
         return Decision::none();
@@ -258,48 +380,104 @@ pub(super) fn post_tool(ctx: &Ctx<'_>, call: &Call, ended: Ended) -> Decision {
             effects.push(Effect::CapabilityLog(loads));
         }
     }
+    if let Tool::Edit { path: Some(p), .. } = &call.tool
+        && repo_path(ctx, &project.root, p).is_none()
+    {
+        return outside_edit(ctx, call, p, caps).with(effects);
+    }
     let (files, more) = changed_files(ctx, &project.root, call);
     effects.extend(more);
-    let mut files: Vec<String> = files
-        .into_iter()
-        .filter(|f| collectable(f) && !ctx.ports.excluded(f))
-        .collect();
-    files.truncate(ctx.fixed.budgets.edit_files);
+    let files = judged(ctx, files);
     if files.is_empty() {
         return Decision::of(Response::context(caps)).with(effects);
     }
+    let approve = approvals(ctx, &project.root, call, ended);
     let turn = &ctx.state.turn;
-    let run = match ctx.ports.after_edit(&files, turn.base(), &turn.advice()) {
+    let (advice, mut approved) = (turn.advice(), turn.approved());
+    for a in &approve {
+        if let Effect::Approve { path, tests } = a {
+            for t in tests {
+                approved.approve(path, t);
+            }
+        }
+    }
+    effects.extend(approve);
+    let view = TurnView {
+        base: turn.base(),
+        advice: &advice,
+        approved: &approved,
+    };
+    let run = match ctx.ports.after_edit(&files, view) {
         Ok(r) => r,
         Err(e) => {
             effects.push(failed(&e, "The after-edit check could not run"));
             return Decision::of(Response::context(caps)).with(effects);
         }
     };
-    effects.extend(run.notes.iter().cloned().map(Effect::Note));
-    if !run.advice.is_empty() {
-        effects.push(Effect::Advice(run.advice.clone()));
+    let (response, more) = give(ctx, call, &files, &run, caps);
+    Decision::of(response).with(effects).with(more)
+}
+
+/// The text a wake starts with (09.66).
+const TYPE_ERRORS: &str = "The edited files have type errors:";
+
+/// Whether the asynchronous type check runs for this session (09.68): `FORGE_EDIT_TYPECHECK` decides, else it
+/// gives no opinion at once where Claude Code would wait for it (`claude -p` without streamed input).
+fn types_run(ctx: &Ctx<'_>) -> bool {
+    match ctx.fixed.settings.edit_typecheck {
+        Forced::Always => true,
+        Forced::Never => false,
+        Forced::Auto => match ctx.fixed.settings.rewake {
+            Rewake::Background => true,
+            Rewake::ForegroundUnlessStreaming => ctx.ports.streaming_input(),
+        },
     }
-    let mut by_file: BTreeMap<String, Vec<String>> =
-        files.iter().map(|f| (f.clone(), Vec::new())).collect();
-    by_file.extend(run.by_file.clone());
-    match &call.id {
-        Some(id) => {
-            effects.push(Effect::Hold(
-                id.clone(),
-                Held {
-                    at: ctx.fixed.now,
-                    files: by_file,
-                },
-            ));
-            Decision::of(Response::context(caps)).with(effects)
-        }
-        None => {
-            let findings =
-                (!run.text.is_empty()).then(|| ctx.fixed.budgets.edit_lines.apply(&run.text));
-            Decision::of(Response::context(join([findings, caps]))).with(effects)
-        }
+}
+
+/// The asynchronous type check after a call (09.66–09.68): the running type services' new errors in the files
+/// the call changed wake the agent.
+pub(super) fn post_tool_types(ctx: &Ctx<'_>, call: &Call) -> Decision {
+    if super::pre::is_reviewer(ctx) {
+        return Decision::none();
     }
+    let Some(project) = applied_project(ctx) else {
+        return Decision::none();
+    };
+    let snapshot = snapshot_id(ctx, call);
+    let planned = ctx.ports.plan().is_ok_and(|p| !p.type_units.is_empty());
+    if !planned || !types_run(ctx) {
+        let collected = snapshot
+            .filter(|id| matches!(ctx.scope.store.bash(id), Ok(Some(BashSnap::Changed { .. }))));
+        return Decision::none().with(collected.map(|id| Effect::DropBash(id.clone())));
+    }
+    let mut effects = Vec::new();
+    let files = match (&call.tool, snapshot) {
+        (Tool::Edit { path: Some(p), .. }, _) => {
+            repo_path(ctx, &project.root, p).into_iter().collect()
+        }
+        (_, Some(id)) => {
+            effects.push(Effect::DropBash(id.clone()));
+            match ctx.ports.collected(id) {
+                Ok(files) => files.unwrap_or_default(),
+                Err(e) => {
+                    effects.push(failed(&e, "The files the call changed could not be read"));
+                    Vec::new()
+                }
+            }
+        }
+        _ => Vec::new(),
+    };
+    let files = judged(ctx, files);
+    if files.is_empty() {
+        return Decision::none().with(effects);
+    }
+    let answer = ctx.ports.type_errors(&files, ctx.state.turn.base());
+    effects.extend(answer.notes.into_iter().map(Effect::Note));
+    if answer.lines.is_empty() {
+        return Decision::none().with(effects);
+    }
+    let lines = ctx.fixed.budgets.edit_lines.apply(&answer.lines.join("\n"));
+    Decision::of(Response::Wake(format!("{TYPE_ERRORS}\n{lines}"))).with(effects)
 }
 
 /// PostToolBatch (09.64, 09.65).

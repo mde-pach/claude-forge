@@ -201,6 +201,7 @@ repository pins, the per-user cache, state and config roots, and how an install 
 |---|---|
 | `install.toml` | The install marker (12.38). |
 | `<repo-id>/notes/` | Notes for the person, read and cleared by `forge status` and `forge apply`. |
+| `<repo-id>/notes/hooks.json` | The notes the repository's hooks record (09 Formats, "Notes file"). |
 | `<repo-id>/record.toml` | The machine record (chapter 10). |
 | `<repo-id>/plan/` | The session plan cache (09.20). |
 | `<repo-id>/runs/<run-id>/` | One run's scratch directory, removed when the run ends (08.63). |
@@ -216,4 +217,5 @@ repository pins, the per-user cache, state and config roots, and how an install 
 | `<repo-id>/tools/failures.json` | The repository's failure memory: failed pin installs, by tool and version (06.94). |
 | `facts/` | What each tool executable is and reports (its version, 06.12), shared by every repository. |
 | `user/` | The user level's state; `user/sessions/<session>/` per session (chapter 09). |
+| `user/notes/hooks.json` | The notes hooks record outside any project (09 Formats, "Notes file"). |
 | `user/selector/` | The capability selector's consent and key (05.40). |

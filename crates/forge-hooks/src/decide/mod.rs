@@ -10,7 +10,7 @@ mod stop;
 use std::path::Path;
 
 use forge_capabilities::{CapabilityMemory, HookCall, LogEntry, TriggerOutcome};
-use forge_check::AdviceLedger;
+use forge_check::{AdviceLedger, ApprovedTests, TestEdit};
 use forge_core::ids::RuleId;
 use forge_core::output::Note;
 use forge_core::world::env::Forced;
@@ -19,12 +19,12 @@ use forge_guard::{BehaviourCounts, BehaviourState, CallDecision, Line, Moment, T
 use crate::budgets::Budgets;
 use crate::cache::SessionPlan;
 use crate::error::HookError;
-use crate::event::{Envelope, HookEvent, ToolUseId};
+use crate::event::{EditChange, Envelope, HookEvent, ToolUseId};
 use crate::response::{Response, Verdict};
 use crate::review::{AskKey, Attendance, Review};
 use crate::scope::Scope;
 use crate::snapshot::{RepoSummary, Status};
-use crate::store::{BashSnap, Held, SessionState};
+use crate::store::{BashSnap, Held, Mirrored, SessionState};
 use crate::turn::{RunSummary, Turn, TurnBase};
 
 /// What decision code asks of the world: each a narrow question, answered by the runtime.
@@ -51,18 +51,31 @@ pub(crate) trait Ports {
     /// The files added or modified between two trees.
     fn changed(&self, before: &str, after: &str) -> Result<Vec<String>, HookError>;
     /// An after-edit run of `files` (repository-relative) against the turn's base.
-    fn after_edit(
-        &self,
-        files: &[String],
-        base: Option<&TurnBase>,
-        advice: &AdviceLedger,
-    ) -> Result<RunSummary, HookError>;
+    fn after_edit(&self, files: &[String], turn: TurnView<'_>) -> Result<RunSummary, HookError>;
+    /// An after-edit run of a file the session wrote outside the repository (09.60), against its previous copy.
+    fn outside_edit(&self, file: &Outside<'_>, turn: TurnView<'_>)
+    -> Result<RunSummary, HookError>;
     /// A turn-end run against the turn's base (every uncommitted change without one).
-    fn turn_end(
+    fn turn_end(&self, turn: TurnView<'_>) -> Result<RunSummary, HookError>;
+    /// The tests of a repository file that existed at the turn's base (HEAD without one) and that the file's text
+    /// changes or removes, `text` being the text after a proposed edit or the file as it is now; `None` when no
+    /// active rule running `test-edits` judges the file (09.50, 09.51).
+    fn test_edits(
         &self,
+        path: &str,
+        text: TestText<'_>,
         base: Option<&TurnBase>,
-        advice: &AdviceLedger,
-    ) -> Result<RunSummary, HookError>;
+    ) -> Result<Option<TestEdits>, HookError>;
+    /// The files a shell or server edit call changed, once its `post-tool` collected them (waiting for it within
+    /// the budget); `None` when they will not be collected (skipped, or no snapshot).
+    fn collected(&self, id: &ToolUseId) -> Result<Option<Vec<String>>, HookError>;
+    /// The type errors edits of `files` added against the turn's base, asked of the running type services
+    /// (09.66, 09.67).
+    fn type_errors(&self, files: &[String], base: Option<&TurnBase>) -> TypeAnswer;
+    /// Whether Claude Code reads this session's input as a stream (09.68).
+    fn streaming_input(&self) -> bool;
+    /// Where a file outside the repository is: in the session's temporary directories, or elsewhere (09.60).
+    fn outside_area(&self, path: &Path) -> OutsideArea;
     /// What a call gives at its capability triggers.
     fn trigger(&self, call: &HookCall<'_>, memory: &CapabilityMemory) -> TriggerOutcome;
     /// The capability loads a Bash line makes (05.60).
@@ -75,6 +88,66 @@ pub(crate) trait Ports {
     fn home_dir(&self) -> Option<&Path>;
     /// The PATH directories of the exposed tools (09.26).
     fn path_dirs(&self, tools: &[String]) -> Vec<std::path::PathBuf>;
+}
+
+/// What a run reads of the turn: its base, its advice ledger, its approved test edits.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct TurnView<'a> {
+    /// The base, when a turn has one.
+    pub base: Option<&'a TurnBase>,
+    /// The advice shown.
+    pub advice: &'a AdviceLedger,
+    /// The test edits approved (09.51).
+    pub approved: &'a ApprovedTests,
+}
+
+/// A file the session wrote outside the repository, as an after-edit run judges it (09.60).
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Outside<'a> {
+    /// Its absolute path.
+    pub path: &'a Path,
+    /// Where it is.
+    pub area: OutsideArea,
+    /// Its previous copy in the mirror; `None`: not mirrored this turn.
+    pub previous: Option<&'a Mirrored>,
+}
+
+/// Where a file outside the repository is (chapter 08 "Area").
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum OutsideArea {
+    /// In the session's temporary directories: a scratch file.
+    Scratch,
+    /// Anywhere else.
+    Elsewhere,
+}
+
+/// The text a test-edit question compares with the turn's base.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum TestText<'a> {
+    /// The text after this proposed edit of the file as it is now (PreToolUse).
+    Proposed(&'a EditChange),
+    /// The file as it is now (after the call ran).
+    OnDisk,
+}
+
+/// The test edits of one file, and the rule that judges them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct TestEdits {
+    /// The rule running `test-edits` there.
+    pub rule: RuleId,
+    /// Its review question.
+    pub review: Option<String>,
+    /// The tests (not support code) changed or removed.
+    pub tests: Vec<TestEdit>,
+}
+
+/// What the type services said about edited files (09.66, 09.67).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct TypeAnswer {
+    /// The new errors, one line each.
+    pub lines: Vec<String>,
+    /// Notes for the person (a service that failed; a service not running or loading is silent).
+    pub notes: Vec<Note>,
 }
 
 /// Whether a Bash snapshot starts from the repository's index.
@@ -104,13 +177,17 @@ pub(crate) enum Internal {
 pub struct Settings {
     /// `FORGE_ASK_REVIEW`.
     pub ask_review: Forced,
+    /// `FORGE_EDIT_TYPECHECK` (09.68).
+    pub edit_typecheck: Forced,
     /// `CLAUDE_CODE_ENTRYPOINT`.
     pub attendance: Attendance,
     /// `TERM_PROGRAM`.
     pub terminal: Terminal,
+    /// Whether Claude Code may run the asynchronous type check in the foreground (`CLAUDE_CODE_ENTRYPOINT`, 09.68).
+    pub rewake: Rewake,
     /// `CLAUDE_ENV_FILE`.
     pub env_file: EnvFile,
-    /// The launcher's note when it ran another Forge than the record pins (09.30).
+    /// The version launcher's note when it ran another Forge than the record pins, its text exactly (09.30).
     pub launcher_note: Option<String>,
 }
 
@@ -121,6 +198,15 @@ pub enum Terminal {
     Osc9,
     /// OSC 777.
     Osc777,
+}
+
+/// How Claude Code runs an asynchronous (`asyncRewake`) hook (09.68).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Rewake {
+    /// In the background.
+    Background,
+    /// `claude -p` (`sdk-cli`): in the foreground, every edit waiting for it, unless the input is streamed.
+    ForegroundUnlessStreaming,
 }
 
 /// Whether SessionStart was given an environment file.
@@ -194,6 +280,19 @@ pub(crate) enum Effect {
     Bash(ToolUseId, BashSnap),
     /// Forget a call's snapshot.
     DropBash(ToolUseId),
+    /// Keep the files a call changed for its `post-tool-types`.
+    BashChanged(ToolUseId, Vec<String>),
+    /// Approve the edits of these tests of a repository file for the rest of the turn (09.51).
+    Approve {
+        /// The file.
+        path: String,
+        /// The tests' keys.
+        tests: Vec<String>,
+    },
+    /// Mirror a file outside the repository before the session first writes it this turn (09.60).
+    Mirror(std::path::PathBuf),
+    /// Empty the outside mirror (09.37).
+    ClearMirror,
     /// Append lines to `CLAUDE_ENV_FILE`.
     Export(Vec<String>),
     /// Tell the type service.
@@ -287,7 +386,7 @@ pub(crate) fn decide(ctx: &Ctx<'_>) -> Decision {
         HookEvent::Prompt(p) => events::prompt(ctx, p),
         HookEvent::PreTool(call) => pre::pre_tool(ctx, call),
         HookEvent::PostTool(call, ended) => events::post_tool(ctx, call, *ended),
-        HookEvent::PostToolTypes => Decision::none(),
+        HookEvent::PostToolTypes(call) => events::post_tool_types(ctx, call),
         HookEvent::BatchEnd(ids) => events::batch_end(ctx, ids),
         HookEvent::Stop(continuing) => stop::stop(ctx, *continuing),
         HookEvent::Permission(call) => agents::permission(ctx, call),

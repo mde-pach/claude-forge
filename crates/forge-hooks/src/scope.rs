@@ -143,11 +143,11 @@ pub(crate) fn resolve(world: &World, envelope: &Envelope, level: Level) -> Scope
     let (store, notes) = match &project {
         Some(p) => (
             SessionStore::at(world.home.session_dir(&p.repo, &envelope.session)),
-            NoteStore::in_dir(&world.home.notes_dir(&p.repo)),
+            NoteStore::of_repo(&world.home, &p.repo),
         ),
         None => (
             SessionStore::at(world.home.user_session_dir(&envelope.session)),
-            NoteStore::in_dir(&world.home.user_state_dir().join("notes")),
+            NoteStore::of_user(&world.home),
         ),
     };
     Scope {

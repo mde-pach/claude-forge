@@ -7,16 +7,22 @@ which answers one event and exits.
 
 ```rust
 let engine = Engine { inventory, ecosystems, registry, units, forge };   // the composition root's code and ports
-let out: Emitted = forge_hooks::run(&world, engine, Level::Project, "pre-tool", &stdin);
-// print out.stdout / out.stderr, exit with out.code (always 0 today)
+let input = HookInput { level: Level::Project, event: "pre-tool", stdin: &stdin, launcher: launcher_note.as_ref() };
+let out: Emitted = forge_hooks::run(&world, engine, input);
+// print out.stdout / out.stderr, exit with out.code (2 only for a post-tool-types wake)
 ```
 
 - `Engine`: what forge-cli compiles in. `inventory` (pack loading), `ecosystems` (forge-model's `EcosystemCode`),
   `registry` (pack extensions), `units` (a `UnitViewsOf` factory giving forge-check's `UnitViews` for a set of
   facts) and `forge` (this executable, which starts `forge serve types <unit>`). The engine functions are built
   here from forge-check's `Engine`.
-- `Level`: which entry runs (`project` or `user`, the hook entries' `--level`).
-- `Settings::of(&world)`, `Budgets::SPEC`: chapter 09's environment rows and budget table.
+- `HookInput`: the entry's level (`project` or `user`), the event word, stdin, and the version launcher's note when
+  it ran this Forge instead of the pinned one (forge-launcher's `LauncherNote::to_note()`). SessionStart shows that
+  note's text as its message (09.30); the composition root records the note itself.
+- `Settings::of(&world, launcher)`, `Budgets::SPEC`: chapter 09's environment rows and budget table.
+- `NoteStore::{of_repo, of_user}` with `read`/`take`: the one reader of the notes file hooks record
+  (`<state>/<repo-id>/notes/hooks.json`, `<state>/user/notes/hooks.json`; 09 Formats "Notes file"). `forge status`
+  and `forge apply` call `take` (read and clear, 11.9).
 
 ## Flow of one call
 
@@ -25,7 +31,8 @@ let out: Emitted = forge_hooks::run(&world, engine, Level::Project, "pre-tool", 
 2. `scope::resolve` finds the project of the call (`forge.lock`, else `forge.yaml`, under the git toplevel), whether
    each level is applied, which level holds the duties (09 "Deferral rule"), the session store and the notes file.
 3. The session store (`store.rs`) is read once. One file per item (`turn.json`, `reviews.json`, `verdicts.json`,
-   `reviewers.json`, `told.json`, `behaviour.json`, `held.json`, `bash/`, `bases/`), private, written atomically,
+   `reviewers.json`, `told.json`, `behaviour.json`, `held.json`, `mirror.json` with `mirror/`, `bash/`, `bases/`),
+   private, written atomically,
    under one file lock. Quick events hold the lock while deciding. `post-tool`, `post-tool-types`, `stop` and
    `session-start` decide unlocked and apply their effects under the lock.
 4. `decide::decide(&Ctx) -> Decision { response, effects }` is pure per event (`decide/`: `events.rs`, `pre.rs`,
@@ -34,9 +41,12 @@ let out: Emitted = forge_hooks::run(&world, engine, Level::Project, "pre-tool", 
 5. `runtime/` implements the ports and performs the effects. The catalog, configs, facts and plan are built lazily
    at most once per process (`planning.rs`), and the hook cache (`cache.rs`, keyed by a fingerprint of the records,
    `forge.yaml`, the personal file, `.forge/` and the packaging files) answers most calls without them. Runs go
-   through forge-check (`checks.rs`); a turn-end run may download tools, an after-edit run never does. Capabilities
-   go through forge-capabilities, and only when a trigger reads the event. The type service is pinged, registered
-   with, or started detached.
+   through forge-check (`checks.rs`) with the turn's approved test edits; a turn-end run may download tools, an
+   after-edit run never does. Capabilities go through forge-capabilities, and only when a trigger reads the event;
+   their available gate counts a tool as "of an active pack" when the plan has its pack active in the root unit
+   (05.18). The type service (`types.rs`) is registered with at SessionStart (started detached under its start lock
+   when none answers, then waited for and registered within the start budget), told a new turn's changed files,
+   asked after an edit, and left at SessionEnd.
 6. A panic or failure inside becomes a `forge-failure` note (`notes/hooks.json`) and no opinion.
 
 State machines: `turn.rs` (`Turn::{None, Open, Ended}`, `on_person_prompt`, `on_stop` for 09.69–09.77) and
@@ -44,10 +54,19 @@ State machines: `turn.rs` (`Turn::{None, Open, Ended}`, `on_person_prompt`, `on_
 `snapshot.rs` holds the git side: the turn base with its copies, the SessionStart summary, and the per-call Bash
 trees in a private index and object directory.
 
-## Not done yet
+## After an edit
 
-- `post-tool-types` (09.66–09.68) answers no opinion. The test-edit approval (09.50, 09.51) is not done, so
-  `ApprovedTests` stays empty. Files outside the repository (the 09.60 mirror) are not judged.
-- At SessionStart a type service that does not answer is spawned but not registered (the next SessionStart
-  registers).
-- The capability gate's "not of an active pack" means "no tool spec in the catalog".
+- `pre-tool`: the test-edit ask (09.50) compares the edit's resulting text (Write's content, Edit's and MultiEdit's
+  replacements, `EditChange` from the wire) with the turn's base by forge-check's `TestBlocks`, for a file an active
+  rule running `test-edits` judges; it joins the policies' verdicts under the one precedence. An edit tool's write
+  outside the repository mirrors the file's content first (`mirror.json`, once per turn, 09.60).
+- `post-tool`: the call's tests changed against the base are approved for the turn (`turn.json`'s `approved`,
+  09.51) before its after-edit run, which gets them as forge-check's `ApprovedTests` (so does Stop). A file written
+  outside the repository is judged by an `outside` or `scratch` after-edit run against its mirrored copy. A
+  command's changed files are kept (`BashSnap::Changed`) for the call's `post-tool-types` when the plan has a type
+  check.
+- `post-tool-types` (09.66–09.68): the call's files (waited for from `post-tool` for a command) whose active
+  `typecheck` run is of a language a type-service tool serves are asked of the unit's running service
+  (`diagnostics`, against base copies written under the store's `types/` for the call), never started; new errors
+  wake the agent (stderr, exit 2). `claude -p` without streamed input (an ancestor's command line, through `ps`)
+  answers at once unless `FORGE_EDIT_TYPECHECK=always`.

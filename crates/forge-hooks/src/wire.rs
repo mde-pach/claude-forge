@@ -12,8 +12,8 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::event::{
-    Actor, AgentKind, Call, Continuing, Ended, Envelope, EventName, HookEvent, PermissionMode,
-    Prompt, StartSource, Tool, ToolUseId,
+    Actor, AgentKind, Call, Continuing, EditChange, Ended, Envelope, EventName, Every, HookEvent,
+    PermissionMode, Prompt, Replacement, StartSource, Tool, ToolUseId,
 };
 use crate::response::{AllowDeny, Pre, Response};
 
@@ -39,6 +39,9 @@ struct Input {
     tool_calls: Vec<Value>,
     is_interrupt: Option<bool>,
 }
+
+/// The exit code that wakes the agent after an asynchronous check (09.8).
+const WAKE_EXIT: i32 = 2;
 
 /// What a hook process prints and exits with.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -123,6 +126,7 @@ fn tool_of(name: &str, input: &Value) -> Tool {
         }
         ToolKind::Edit => Tool::Edit {
             path: paths(input, FILE_KEYS).into_iter().next(),
+            change: edit_change(input),
         },
         ToolKind::Agent => Tool::Agent {
             subagent_type: text(input, "subagent_type"),
@@ -137,6 +141,31 @@ fn tool_of(name: &str, input: &Value) -> Tool {
         },
         ToolKind::ServerOther => Tool::Other,
     }
+}
+
+/// One replacement of an Edit or MultiEdit input (`old_string`, `new_string`, `replace_all`).
+fn replacement(v: &Value) -> Option<Replacement> {
+    Some(Replacement {
+        old: text(v, "old_string")?,
+        new: text(v, "new_string")?,
+        every: if v.get("replace_all").and_then(Value::as_bool) == Some(true) {
+            Every::All
+        } else {
+            Every::First
+        },
+    })
+}
+
+/// What an edit tool's input writes: Write's `content`, Edit's replacement, MultiEdit's `edits`.
+fn edit_change(input: &Value) -> EditChange {
+    if let Some(content) = text(input, "content") {
+        return EditChange::Whole(content);
+    }
+    if let Some(edits) = input.get("edits").and_then(Value::as_array) {
+        let steps: Option<Vec<Replacement>> = edits.iter().map(replacement).collect();
+        return steps.map_or(EditChange::Unknown, EditChange::Replace);
+    }
+    replacement(input).map_or(EditChange::Unknown, |r| EditChange::Replace(vec![r]))
 }
 
 fn call(input: &Input) -> Option<Call> {
@@ -159,6 +188,20 @@ fn call_of(v: &Value) -> Option<ToolUseId> {
         .and_then(Value::as_str)
         .and_then(safe)
         .map(ToolUseId)
+}
+
+/// Claude Code's command-line words that stream its input (`claude -p --input-format stream-json`, the SDK's
+/// `--sdk-url`): then it runs an asynchronous hook in the background (09.68).
+const STREAMED_INPUT: &[&str] = &[
+    " --input-format stream-json ",
+    " --input-format=stream-json ",
+    " --sdk-url",
+];
+
+/// Whether a process's command line is Claude Code reading its input as a stream.
+pub(crate) fn streams_input(args: &str) -> bool {
+    let padded = format!(" {args} ");
+    STREAMED_INPUT.iter().any(|w| padded.contains(w))
 }
 
 /// Whether a subagent agent type is the reviewer's.
@@ -191,7 +234,7 @@ fn event(name: EventName, input: &Input, claude_event: &str) -> HookEvent {
             };
             call(input).map_or(incomplete, |c| HookEvent::PostTool(c, ended))
         }
-        EventName::PostToolTypes => HookEvent::PostToolTypes,
+        EventName::PostToolTypes => call(input).map_or(incomplete, HookEvent::PostToolTypes),
         EventName::BatchEnd => {
             HookEvent::BatchEnd(input.tool_calls.iter().filter_map(call_of).collect())
         }
@@ -332,5 +375,10 @@ pub(crate) fn render(response: &Response, claude_event: &str) -> Emitted {
             specific(json!({ "decision": decision }))
         }
         Response::Terminal(seq) => json_out(&json!({ "terminalSequence": seq })),
+        Response::Wake(text) => Emitted {
+            stdout: Vec::new(),
+            stderr: format!("{text}\n").into_bytes(),
+            code: WAKE_EXIT,
+        },
     }
 }

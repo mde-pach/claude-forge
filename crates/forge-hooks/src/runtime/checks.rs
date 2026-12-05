@@ -6,8 +6,7 @@ use std::path::Path;
 
 use forge_capabilities::{ToolHere, ToolsHere};
 use forge_check::{
-    AdviceLedger, ApprovedTests, Area, Check, EditPart, Edited, Engine, Request, RunResult,
-    RunStatus, ToolBench,
+    AdviceLedger, Area, Check, EditPart, Edited, Engine, Request, RunResult, RunStatus, ToolBench,
 };
 use forge_core::ids::{RuleId, ToolId};
 use forge_core::output::Severity;
@@ -21,8 +20,10 @@ use forge_tools::versions::{VersionCache, VersionCachePolicy};
 use forge_tools::{ToolResolver, ToolSpec, ToolSpecs};
 
 use super::planning::Planning;
+use crate::decide::{Outside, OutsideArea, TurnView};
 use crate::error::HookError;
-use crate::turn::{RunSummary, RunVerdict, TurnBase};
+use crate::store::Mirrored;
+use crate::turn::{RunSummary, RunVerdict};
 
 /// Whether a run may download tools (06.96): an after-edit run is on the hot path.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -81,18 +82,38 @@ pub(crate) fn with_resolver<R>(
     out
 }
 
-/// The capability gates' tool table: a tool resolves here without provisioning (05.17).
-pub(crate) struct Here<'a> {
+/// The capability gates' tool table (05.17, 05.18): a tool of a pack the plan has active in the unit the tool is
+/// resolved in (the root), resolving there without provisioning.
+pub(crate) struct Here<'a, 'p> {
     pub(crate) resolver: &'a ToolResolver<'a>,
     pub(crate) specs: &'a ToolSpecs,
     pub(crate) root_unit: &'a (dyn forge_tools::UnitView + Sync),
+    pub(crate) catalog: &'p forge_packs::Catalog,
+    pub(crate) plan: &'p forge_model::Plan<'p, 'p>,
 }
 
-impl ToolsHere for Here<'_> {
+impl Here<'_, '_> {
+    /// Whether `tool` is a tool of a pack active in the root unit: a project-layer tool always is.
+    fn of_active_pack(&self, tool: &ToolId) -> bool {
+        self.catalog
+            .tool(tool)
+            .is_some_and(|t| match t.provenance.owner.pack() {
+                None => true,
+                Some(pack) => self
+                    .plan
+                    .activation()
+                    .is_active(pack, forge_model::UnitId::ROOT),
+            })
+    }
+}
+
+impl ToolsHere for Here<'_, '_> {
     fn tool(&self, tool: &ToolId) -> ToolHere {
-        if self.specs.get(tool).is_none() {
+        if !self.of_active_pack(tool) {
             ToolHere::NotOfActivePack
-        } else if self.resolver.resolve(self.root_unit, tool).is_ok() {
+        } else if self.specs.get(tool).is_some()
+            && self.resolver.resolve(self.root_unit, tool).is_ok()
+        {
             ToolHere::Resolves
         } else {
             ToolHere::NotInstalled
@@ -104,16 +125,20 @@ impl ToolsHere for Here<'_> {
 pub(crate) enum Asked<'a> {
     /// After an edit of these repository files.
     AfterEdit(&'a [String]),
+    /// After an edit of a file outside the repository (09.60).
+    Outside(&'a Outside<'a>),
     /// At the end of the turn.
     TurnEnd,
 }
 
-/// The run's request and its turn base.
+/// The run's request and what it reads of the turn.
 pub(crate) struct RunAsk<'a> {
     pub(crate) asked: Asked<'a>,
-    pub(crate) base: Option<&'a TurnBase>,
+    pub(crate) turn: TurnView<'a>,
+    /// The session's `bases/` directory (the turn base's copies).
     pub(crate) bases: &'a Path,
-    pub(crate) advice: &'a AdviceLedger,
+    /// The session's `mirror/` directory (the outside mirror's copies).
+    pub(crate) mirror: &'a Path,
 }
 
 /// Runs a check of this project and reads its result as the session does.
@@ -130,11 +155,26 @@ pub(crate) fn run(planning: &Planning<'_>, ask: &RunAsk<'_>) -> Result<RunSummar
     let plan = planning.plan()?;
     let root = project.root.as_path();
     let net = match ask.asked {
-        Asked::AfterEdit(_) => Net::HotPath,
+        Asked::AfterEdit(_) | Asked::Outside(_) => Net::HotPath,
         Asked::TurnEnd => Net::Allowed,
     };
-    let turn = ask.base.map(|b| b.turn_start(ask.bases));
+    let turn = ask.turn.base.map(|b| b.turn_start(ask.bases));
     let request = match ask.asked {
+        Asked::Outside(file) => Request::AfterEdit {
+            area: match file.area {
+                OutsideArea::Scratch => Area::Scratch,
+                OutsideArea::Elsewhere => Area::Outside,
+            },
+            files: vec![Edited {
+                path: file.path.to_string_lossy().into_owned(),
+                previous: match file.previous {
+                    Some(Mirrored::Copied { copy }) => Some(ask.mirror.join(copy)),
+                    Some(Mirrored::Absent | Mirrored::NotCopied) | None => None,
+                },
+            }],
+            turn: None,
+            part: EditPart::Immediate,
+        },
         Asked::AfterEdit(files) => Request::AfterEdit {
             area: Area::Repo,
             files: files
@@ -159,8 +199,7 @@ pub(crate) fn run(planning: &Planning<'_>, ask: &RunAsk<'_>) -> Result<RunSummar
             .filter(|r| !r.units.is_empty())
             .map(|r| r.rule.id.clone())
             .collect();
-        let approved = ApprovedTests::new();
-        let functions = Engine::new(catalog, engine.ecosystems, &active, &approved);
+        let functions = Engine::new(catalog, engine.ecosystems, &active, ask.turn.approved);
         let check = Check {
             plan,
             decisions,
@@ -174,7 +213,7 @@ pub(crate) fn run(planning: &Planning<'_>, ask: &RunAsk<'_>) -> Result<RunSummar
             git: &project.git,
             repo_state: &repo_state,
             only: None,
-            ledger: ask.advice,
+            ledger: ask.turn.advice,
         };
         Ok(summary(&check.run(&request)?))
     })

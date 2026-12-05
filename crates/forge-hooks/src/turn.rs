@@ -1,10 +1,10 @@
 //! The turn (spec 09 "Turn"): from a person's prompt to the stop Forge lets through, as one state enum with its
 //! transitions. Its base is the turn snapshot; its stop record decides Stop (09.69–09.77).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use forge_check::{AdviceLedger, AtTurnStart, TurnStart};
+use forge_check::{AdviceLedger, ApprovedTests, AtTurnStart, TurnStart};
 use forge_core::output::{Note, NoteKind};
 use forge_guard::TurnChanges;
 use serde::{Deserialize, Serialize};
@@ -128,6 +128,9 @@ pub(crate) struct TurnData {
     pub stops: StopRecord,
     /// The advice shown this turn (chapter 08).
     pub advice: AdviceLedger,
+    /// The test edits approved this turn (09.51): repository path and test key.
+    #[serde(default)]
+    pub approved: BTreeSet<(String, String)>,
 }
 
 /// The turn's state.
@@ -176,6 +179,27 @@ impl Turn {
             Turn::None { .. } => AdviceLedger::new(),
             Turn::Open(d) | Turn::Ended(d) => d.advice.clone(),
         }
+    }
+
+    /// The test edits approved this turn (09.51).
+    pub(crate) fn approved(&self) -> ApprovedTests {
+        let mut out = ApprovedTests::new();
+        if let Turn::Open(d) | Turn::Ended(d) = self {
+            for (path, key) in &d.approved {
+                out.approve(path, key);
+            }
+        }
+        out
+    }
+
+    /// The same turn with the edits of `tests` of `path` approved; a turn without a base approves nothing (09.51
+    /// approves for the turn).
+    pub(crate) fn with_approved(mut self, path: &str, tests: &[String]) -> Turn {
+        if let Turn::Open(d) | Turn::Ended(d) = &mut self {
+            d.approved
+                .extend(tests.iter().map(|k| (path.to_owned(), k.clone())));
+        }
+        self
     }
 
     /// The same turn with `advice` added to its ledger.
@@ -227,6 +251,7 @@ pub(crate) fn on_person_prompt(
                     request: vec![keep_prompt(text, budgets)],
                     stops: StopRecord::default(),
                     advice: AdviceLedger::new(),
+                    approved: BTreeSet::new(),
                 }),
             },
             Err(e) => PromptStep::NoSnapshot(

@@ -3,6 +3,7 @@
 
 pub(crate) mod checks;
 pub(crate) mod planning;
+mod types;
 
 use std::cell::OnceCell;
 use std::io::Write as _;
@@ -15,6 +16,7 @@ use forge_capabilities::{
     LogEntry, ModelSelector, OffReason, Places, SelectorConfig, SelectorHere, SelectorState,
     SelectorStore, TriggerOutcome, TriggerScope, Triggers, at_trigger,
 };
+use forge_check::TestBlocks;
 use forge_core::ids::ToolId;
 use forge_core::output::Note;
 use forge_core::world::env::Switch;
@@ -23,30 +25,44 @@ use forge_guard::line::Start;
 use forge_guard::{
     BehaviourCounts, CallDecision, Context, Line, Moment, Surroundings, ToolCall, TurnChanges,
 };
+use forge_model::ScopePath;
 use forge_packs::ids::{FactName, RoleName};
 use forge_packs::model::support::RoleMarker;
-use forge_services::policy::{WAITS, Waits};
-use forge_services::server::{Place, ServerName};
-use forge_services::types::client::TypesClient;
 
 use self::checks::{Asked, Here, Net, RunAsk, with_resolver};
 use self::planning::Planning;
 use crate::budgets::Budgets;
 use crate::cache::SessionPlan;
-use crate::decide::{Effect, Fresh, Internal, Ports, ReviewChange, TypesEffect};
+use crate::cache::runs_test_edits;
+use crate::decide::{
+    Effect, Fresh, Internal, Outside, OutsideArea, Ports, ReviewChange, TestEdits, TestText,
+    TurnView, TypeAnswer,
+};
 use crate::error::HookError;
 use crate::event::{Envelope, ToolUseId};
 use crate::scope::Project;
 use crate::snapshot::{self, BashTrees, RepoSummary, Status};
-use crate::store::SessionState;
-use crate::turn::{RunSummary, TurnBase};
+use crate::store::{BashSnap, SessionState};
+use crate::turn::{BaseState, RunSummary, TurnBase};
 
-/// A type service is asked only briefly from a hook: one that does not answer at once is started, not waited for.
-const HOOK_WAITS: Waits = Waits {
-    ping: Duration::from_millis(300),
-    question: Duration::from_secs(2),
-    ..WAITS
-};
+/// How often `post-tool-types` looks whether `post-tool` collected a call's files.
+const COLLECT_POLL: Duration = Duration::from_millis(50);
+/// How many ancestors of the hook are looked at for Claude Code's streamed input (09.68).
+const ANCESTORS: usize = 12;
+/// The process lister that reads an ancestor's parent and command line.
+const PS: &str = "ps";
+/// How long one `ps` may take.
+const PS_TIMEOUT: Duration = Duration::from_secs(2);
+
+/// The directory of `path`, physical, with its name: a file that does not exist yet still has a parent.
+fn canonical_parent(path: &Path) -> PathBuf {
+    match (path.parent(), path.file_name()) {
+        (Some(dir), Some(name)) => dir
+            .canonicalize()
+            .map_or_else(|_| path.to_path_buf(), |d| d.join(name)),
+        _ => path.to_path_buf(),
+    }
+}
 
 /// The ports over the World, one hook process.
 pub(crate) struct Live<'a> {
@@ -102,22 +118,41 @@ impl<'a> Live<'a> {
             .as_ref()
     }
 
-    fn run(
-        &self,
-        asked: Asked<'_>,
-        base: Option<&TurnBase>,
-        advice: &forge_check::AdviceLedger,
-    ) -> Result<RunSummary, HookError> {
-        let bases = self.planning.scope.store.bases_dir();
+    fn run(&self, asked: Asked<'_>, turn: TurnView<'_>) -> Result<RunSummary, HookError> {
+        let store = &self.planning.scope.store;
         checks::run(
             self.planning,
             &RunAsk {
                 asked,
-                base,
-                bases: &bases,
-                advice,
+                turn,
+                bases: &store.bases_dir(),
+                mirror: &store.mirror_dir(),
             },
         )
+    }
+
+    /// A repository file's text at the turn's base (HEAD without a turn); `None` when the base did not have it.
+    fn base_text(&self, path: &str, base: Option<&TurnBase>) -> Result<Option<Vec<u8>>, HookError> {
+        let git = &self.project()?.git;
+        let head = match base {
+            Some(b) => {
+                if let Some(entry) = b.uncommitted.get(path) {
+                    return Ok(match entry.state {
+                        BaseState::Copied => {
+                            std::fs::read(b.copy_of(&self.planning.scope.store.bases_dir(), path))
+                                .ok()
+                        }
+                        BaseState::Deleted | BaseState::TooLarge => None,
+                    });
+                }
+                b.head.clone()
+            }
+            None => git.head()?,
+        };
+        match head {
+            Some(rev) => Ok(git.show(&rev, path)?),
+            None => Ok(None),
+        }
     }
 
     /// The full capability path: the plan's capabilities, their tools, the selector.
@@ -161,6 +196,8 @@ impl<'a> Live<'a> {
                 resolver,
                 specs,
                 root_unit: views.unit(""),
+                catalog: self.planning.catalog()?,
+                plan,
             };
             let capabilities = Capabilities::gather(plan, &here);
             let scope = TriggerScope {
@@ -303,21 +340,137 @@ impl Ports for Live<'_> {
         self.bash()?.changed(before, after)
     }
 
-    fn after_edit(
-        &self,
-        files: &[String],
-        base: Option<&TurnBase>,
-        advice: &forge_check::AdviceLedger,
-    ) -> Result<RunSummary, HookError> {
-        self.run(Asked::AfterEdit(files), base, advice)
+    fn after_edit(&self, files: &[String], turn: TurnView<'_>) -> Result<RunSummary, HookError> {
+        self.run(Asked::AfterEdit(files), turn)
     }
 
-    fn turn_end(
+    fn outside_edit(
         &self,
-        base: Option<&TurnBase>,
-        advice: &forge_check::AdviceLedger,
+        file: &Outside<'_>,
+        turn: TurnView<'_>,
     ) -> Result<RunSummary, HookError> {
-        self.run(Asked::TurnEnd, base, advice)
+        self.run(Asked::Outside(file), turn)
+    }
+
+    fn turn_end(&self, turn: TurnView<'_>) -> Result<RunSummary, HookError> {
+        self.run(Asked::TurnEnd, turn)
+    }
+
+    fn test_edits(
+        &self,
+        path: &str,
+        text: TestText<'_>,
+        base: Option<&TurnBase>,
+    ) -> Result<Option<TestEdits>, HookError> {
+        let plan = self.planning.plan()?;
+        let facts = self.planning.facts()?;
+        if !facts.is_marked(RoleMarker::Tests, path) {
+            return Ok(None);
+        }
+        let Some(rule) = plan.rules().find(|r| {
+            r.binding.audience() != forge_model::Audience::Nobody
+                && r.at_path(facts, path).is_some_and(|u| {
+                    u.scope.contains(facts, ScopePath::Repository(path))
+                        && u.enforcements.iter().any(|e| {
+                            !matches!(e.effect, forge_model::Effect::NotInEffect(_))
+                                && runs_test_edits(e.enforcement)
+                        })
+                })
+        }) else {
+            return Ok(None);
+        };
+        let blocks = TestBlocks::of_catalog(self.planning.catalog()?).map_err(HookError::Packs)?;
+        if !blocks.knows(path) {
+            return Ok(None);
+        }
+        let Some(before) = self.base_text(path, base)? else {
+            return Ok(None);
+        };
+        let before = String::from_utf8_lossy(&before);
+        let file = self.project()?.root.join(path);
+        let now = std::fs::read(&file)
+            .ok()
+            .map(|b| String::from_utf8_lossy(&b).into_owned());
+        let after = match text {
+            TestText::OnDisk => now,
+            TestText::Proposed(change) => match change.apply(now.as_deref()) {
+                Some(t) => Some(t),
+                None => return Ok(None),
+            },
+        };
+        let tests = blocks
+            .edits(path, &before, after.as_deref())
+            .into_iter()
+            .filter(|e| !e.support)
+            .collect();
+        Ok(Some(TestEdits {
+            rule: rule.rule.id.clone(),
+            review: rule.rule.review.clone(),
+            tests,
+        }))
+    }
+
+    fn collected(&self, id: &ToolUseId) -> Result<Option<Vec<String>>, HookError> {
+        let store = &self.planning.scope.store;
+        let clock = &self.planning.world.clock;
+        let until = clock.instant() + self.budgets.post_tool_wait;
+        loop {
+            match store.bash(id)? {
+                Some(BashSnap::Changed { files }) => return Ok(Some(files)),
+                Some(BashSnap::Skipped) | None => return Ok(None),
+                Some(BashSnap::Before { .. }) if clock.instant() >= until => return Ok(None),
+                Some(BashSnap::Before { .. }) => std::thread::sleep(COLLECT_POLL),
+            }
+        }
+    }
+
+    fn type_errors(&self, files: &[String], base: Option<&TurnBase>) -> TypeAnswer {
+        types::errors(self, files, base).unwrap_or_else(|e| TypeAnswer {
+            lines: Vec::new(),
+            notes: vec![Note::new(
+                forge_core::output::NoteKind::ForgeFailure,
+                format!("The type check after an edit could not run: {e}"),
+            )],
+        })
+    }
+
+    fn streaming_input(&self) -> bool {
+        let proc = &self.planning.world.proc;
+        let mut pid = std::os::unix::process::parent_id();
+        for _ in 0..ANCESTORS {
+            if pid <= 1 {
+                return false;
+            }
+            let inv = Invocation::new(PS)
+                .args(["-o", "ppid=,args=", "-p", &pid.to_string()])
+                .timeout(PS_TIMEOUT);
+            let Ok(out) = proc.run(&inv) else {
+                return false;
+            };
+            let text = out.stdout_text();
+            let line = text.trim();
+            let (ppid, args) = line.split_once(char::is_whitespace).unwrap_or((line, ""));
+            if crate::wire::streams_input(args) {
+                return true;
+            }
+            pid = ppid.trim().parse().unwrap_or(0);
+        }
+        false
+    }
+
+    fn outside_area(&self, path: &Path) -> OutsideArea {
+        let env = &self.planning.world.env;
+        let under = |dir: &PathBuf| {
+            path.starts_with(dir)
+                || dir
+                    .canonicalize()
+                    .is_ok_and(|d| path.starts_with(&d) || canonical_parent(path).starts_with(&d))
+        };
+        if env.temp_dirs().iter().any(under) {
+            OutsideArea::Scratch
+        } else {
+            OutsideArea::Elsewhere
+        }
     }
 
     fn trigger(&self, call: &HookCall<'_>, memory: &CapabilityMemory) -> TriggerOutcome {
@@ -364,6 +517,8 @@ impl Ports for Live<'_> {
                     resolver,
                     specs,
                     root_unit: views.unit(""),
+                    catalog: self.planning.catalog()?,
+                    plan,
                 };
                 Ok(forge_capabilities::loads(
                     line,
@@ -508,68 +663,22 @@ fn perform_one(live: &Live<'_>, effect: Effect, notes: &mut Vec<Note>) -> Result
         Effect::Release(ids) => store.release(&ids)?,
         Effect::Bash(id, snap) => store.set_bash(&id, &snap)?,
         Effect::DropBash(id) => store.drop_bash(&id),
+        Effect::BashChanged(id, files) => store.bash_changed(&id, &files)?,
+        Effect::Approve { path, tests } => store.update_turn(|t| t.with_approved(&path, &tests))?,
+        Effect::Mirror(path) => store.mirror(&path, live.budgets.copy_bytes)?,
+        Effect::ClearMirror => store.clear_mirror()?,
         Effect::Export(lines) => {
             if let Some(file) = world.env.claude_env_file() {
                 append(&file, &lines)?;
             }
         }
-        Effect::Types(t) => types(live, &t, notes),
+        Effect::Types(t) => types::tell(live, &t, notes),
         Effect::Sweep => sweep(live),
         Effect::ClearBash => {
             let _ = std::fs::remove_dir_all(store.bash_dir());
         }
     }
     Ok(())
-}
-
-/// Tells each unit's type service (09.29, 09.39, 09.102); a service that does not answer is started detached at
-/// SessionStart and otherwise left alone.
-fn types(live: &Live<'_>, effect: &TypesEffect, notes: &mut Vec<Note>) {
-    let world = live.planning.world;
-    let Some(project) = &live.planning.scope.project else {
-        return;
-    };
-    let units = match effect {
-        TypesEffect::Start(units) => units.clone(),
-        TypesEffect::Changed(_) | TypesEffect::Unregister => live
-            .planning
-            .session()
-            .map(|s| s.type_units.clone())
-            .unwrap_or_default(),
-    };
-    let session = live.env.session.as_str();
-    for unit in units {
-        let name = ServerName::Types { unit };
-        let Ok(place) = Place::of(&world.home, &project.root, &name, &world.env.tmpdir()) else {
-            continue;
-        };
-        let Some(socket) = place.socket.as_ref() else {
-            continue;
-        };
-        let client = TypesClient::new(socket, HOOK_WAITS);
-        match effect {
-            TypesEffect::Start(_) => {
-                if client.register(session).is_ok() || world.env.servers() == Switch::Off {
-                    continue;
-                }
-                let inv = Invocation::new(live.planning.engine.forge)
-                    .args(name.serve_args())
-                    .cwd(&project.root);
-                if let Err(e) = world.proc.spawn_detached(&inv) {
-                    notes.push(Note::new(
-                        forge_core::output::NoteKind::Machine,
-                        format!("The type service of {name} could not be started: {e}"),
-                    ));
-                }
-            }
-            TypesEffect::Changed(paths) => {
-                let _ = client.changed(paths);
-            }
-            TypesEffect::Unregister => {
-                let _ = client.unregister(session);
-            }
-        }
-    }
 }
 
 fn older_than(path: &Path, age: Duration, now: Duration) -> bool {

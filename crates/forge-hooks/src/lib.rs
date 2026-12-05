@@ -29,10 +29,11 @@ use forge_core::world::World;
 use forge_core::world::env::Forced;
 
 pub use crate::budgets::{Budgets, TextCap};
-pub use crate::decide::{EnvFile, Settings, Terminal};
+pub use crate::decide::{EnvFile, Rewake, Settings, Terminal};
 pub use crate::engine::{Engine, UnitViewsOf};
 pub use crate::error::HookError;
 pub use crate::event::EventName;
+pub use crate::notes::{NoteStore, RecordedNote};
 pub use crate::scope::Level;
 pub use crate::wire::Emitted;
 
@@ -44,25 +45,26 @@ use crate::runtime::Live;
 use crate::runtime::planning::{Cells, Planning};
 use crate::scope::{Applied, Scope};
 
+/// The entrypoint of `claude -p`, which runs an asynchronous hook in the foreground unless its input is streamed
+/// (09.68).
+const PRINT_ENTRYPOINT: &str = "sdk-cli";
+
 /// The terminals that read OSC 9 (09.101).
 const OSC9_TERMINALS: &[&str] = &["iTerm.app", "WezTerm"];
 
 impl Settings {
-    /// The settings in `world`'s environment.
-    pub fn of(world: &World) -> Settings {
+    /// The settings in `world`'s environment, with the version launcher's note when it gave one (09.30).
+    pub fn of(world: &World, launcher: Option<&Note>) -> Settings {
         let env = &world.env;
-        let launcher_note = env
-            .launched_version()
-            .filter(|v| *v != forge_core::FORGE_VERSION)
-            .map(|v| {
-                format!(
-                    "This session runs Forge {}, not the version {v} the launcher was asked for.",
-                    forge_core::FORGE_VERSION
-                )
-            });
         Settings {
             ask_review: env.ask_review().unwrap_or(Forced::Auto),
+            edit_typecheck: env.edit_typecheck().unwrap_or(Forced::Auto),
             attendance: Attendance::of(env.claude_code_entrypoint()),
+            rewake: if env.claude_code_entrypoint() == Some(PRINT_ENTRYPOINT) {
+                Rewake::ForegroundUnlessStreaming
+            } else {
+                Rewake::Background
+            },
             terminal: if env
                 .term_program()
                 .is_some_and(|t| OSC9_TERMINALS.contains(&t))
@@ -76,15 +78,34 @@ impl Settings {
             } else {
                 EnvFile::Absent
             },
-            launcher_note,
+            launcher_note: launcher.map(|n| n.text.clone()),
         }
     }
 }
 
-/// Answers one hook call: `event` is the word `forge hook` was given (`pre-tool`, `stop`, …), `stdin` Claude
-/// Code's input, `level` the level whose entry runs. Unknown events and unreadable input get no opinion (09.4,
-/// 09.6). The process exits with [`Emitted::code`] after printing [`Emitted::stdout`] and [`Emitted::stderr`].
-pub fn run(world: &World, engine: Engine<'_>, level: Level, event: &str, stdin: &[u8]) -> Emitted {
+/// One hook call, as `forge hook` hands it over.
+#[derive(Debug, Clone, Copy)]
+pub struct HookInput<'a> {
+    /// The level whose entry runs (`--user` or not).
+    pub level: Level,
+    /// The word `forge hook` was given (`pre-tool`, `stop`, …).
+    pub event: &'a str,
+    /// Claude Code's input on stdin.
+    pub stdin: &'a [u8],
+    /// The version launcher's note, when it ran this Forge instead of the version the record pins (12.26–12.29):
+    /// SessionStart shows its text to the person as its message (09.30). The composition root records it.
+    pub launcher: Option<&'a Note>,
+}
+
+/// Answers one hook call. Unknown events and unreadable input get no opinion (09.4, 09.6). The process exits with
+/// [`Emitted::code`] after printing [`Emitted::stdout`] and [`Emitted::stderr`].
+pub fn run(world: &World, engine: Engine<'_>, input: HookInput<'_>) -> Emitted {
+    let HookInput {
+        level,
+        event,
+        stdin,
+        launcher,
+    } = input;
     let none = |claude_event: &str| wire::render(&Response::NoOpinion, claude_event);
     let Some(name) = EventName::parse(event) else {
         return none("");
@@ -97,7 +118,7 @@ pub fn run(world: &World, engine: Engine<'_>, level: Level, event: &str, stdin: 
     if let Ok(Some(d)) = world.env.snapshot_timeout() {
         budgets.bash_snapshot = d;
     }
-    let settings = Settings::of(world);
+    let settings = Settings::of(world, launcher);
     let fixed = Fixed {
         settings: &settings,
         budgets: &budgets,

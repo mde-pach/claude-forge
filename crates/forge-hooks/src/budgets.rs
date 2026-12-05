@@ -79,10 +79,16 @@ pub struct Budgets {
     pub notification_chars: usize,
     /// How long a type-service question after an edit may take.
     pub types_answer: Duration,
+    /// How long `post-tool-types` waits for the call's `post-tool` to collect the files a command changed.
+    pub post_tool_wait: Duration,
+    /// How long SessionStart waits for a type service it started to answer, to register the session.
+    pub types_start: Duration,
 }
 
 /// The `pre-tool` entry's timeout (spec 09 Formats, "Hook entries").
 const PRE_TOOL_TIMEOUT: Duration = Duration::from_secs(180);
+/// The `post-tool` entry's timeout.
+const POST_TOOL_TIMEOUT: Duration = Duration::from_secs(60);
 /// What a review leaves of the `pre-tool` timeout.
 const REVIEW_MARGIN: Duration = Duration::from_secs(10);
 const HOUR: u64 = 3600;
@@ -118,5 +124,7 @@ impl Budgets {
         commit_chars: 72,
         notification_chars: 200,
         types_answer: Duration::from_secs(120),
+        post_tool_wait: POST_TOOL_TIMEOUT,
+        types_start: Duration::from_secs(5),
     };
 }

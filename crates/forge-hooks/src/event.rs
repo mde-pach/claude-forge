@@ -126,10 +126,12 @@ pub(crate) enum Tool {
         /// The paths, as written.
         paths: Vec<String>,
     },
-    /// A tool that edits: the file it writes, when the input names it.
+    /// A tool that edits: the file it writes, when the input names it, and what it writes there.
     Edit {
         /// The path, as written.
         path: Option<String>,
+        /// What the edit does to the file's text.
+        change: EditChange,
     },
     /// A tool of a tool's server (`mcp__<server>__<tool>`); its kind is the server facet's (09.3).
     Server {
@@ -157,6 +159,61 @@ pub(crate) enum Tool {
     },
     /// Any other tool.
     Other,
+}
+
+/// What an edit tool does to its file's text, as far as the test-edit ask reads it (09.50).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum EditChange {
+    /// The whole text is replaced (Write).
+    Whole(String),
+    /// Replacements, applied in order (Edit, MultiEdit).
+    Replace(Vec<Replacement>),
+    /// Anything else (a notebook cell): the text after the edit is not known before it runs.
+    Unknown,
+}
+
+impl EditChange {
+    /// The file's text after the edit, from its text before (`None`: it does not exist); `None` when it cannot be
+    /// told before the edit runs (a replacement whose text is not there fails the call).
+    pub(crate) fn apply(&self, before: Option<&str>) -> Option<String> {
+        match self {
+            EditChange::Whole(text) => Some(text.clone()),
+            EditChange::Replace(steps) => {
+                let mut text = before?.to_owned();
+                for r in steps {
+                    if r.old.is_empty() || !text.contains(&r.old) {
+                        return None;
+                    }
+                    text = match r.every {
+                        Every::All => text.replace(&r.old, &r.new),
+                        Every::First => text.replacen(&r.old, &r.new, 1),
+                    };
+                }
+                Some(text)
+            }
+            EditChange::Unknown => None,
+        }
+    }
+}
+
+/// One replacement of an edit.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Replacement {
+    /// The text replaced.
+    pub old: String,
+    /// What replaces it.
+    pub new: String,
+    /// Which occurrences.
+    pub every: Every,
+}
+
+/// Which occurrences a replacement replaces.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Every {
+    /// The first.
+    First,
+    /// All of them (`replace_all`).
+    All,
 }
 
 /// One tool call.
@@ -268,7 +325,7 @@ pub(crate) enum HookEvent {
     /// PostToolUse / PostToolUseFailure.
     PostTool(Call, Ended),
     /// The asynchronous type check after a call.
-    PostToolTypes,
+    PostToolTypes(Call),
     /// PostToolBatch: the ids of the batch's calls, in order.
     BatchEnd(Vec<ToolUseId>),
     /// Stop.

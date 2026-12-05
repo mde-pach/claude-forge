@@ -8,10 +8,10 @@ use std::path::{Path, PathBuf};
 
 use forge_apply::place::SHARED_RECORD;
 use forge_core::hash::Sha256Hex;
-use forge_model::Plan;
-use forge_model::{FactValue, UnitId, Where};
+use forge_model::{Effect as InEffect, RuleInUnit};
+use forge_model::{FactValue, Plan, UnitId, Where};
 use forge_packs::Catalog;
-use forge_packs::model::items::Enforcement;
+use forge_packs::model::items::{Action, Enforcement, EngineFunction, Phase};
 use forge_packs::model::support::RoleMarker;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -55,7 +55,7 @@ impl Placed {
     }
 }
 
-/// An active policy.
+/// An active policy, or an active rule the hooks decide for.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct ActivePolicy {
     /// Its id.
@@ -112,6 +112,8 @@ pub(crate) struct SessionPlan {
     pub facts: BTreeMap<String, String>,
     /// The units whose active rules need the type service (09.29).
     pub type_units: Vec<String>,
+    /// The active rules that run the engine function `test-edits`: the test-edit ask's (09.50).
+    pub test_edits: Vec<ActivePolicy>,
     /// The tools put on the agent's PATH (09.26).
     pub exposed: Vec<String>,
     /// The tools' servers.
@@ -159,20 +161,29 @@ impl SessionPlan {
                 FactValue::Unknown => None,
             })
             .collect();
+        let binding = |r: &&forge_model::PlannedRule<'_>| {
+            r.binding.audience() != forge_model::Audience::Nobody
+        };
         let mut type_units: Vec<String> = plan
             .rules()
-            .filter(|r| r.binding.audience() != forge_model::Audience::Nobody)
+            .filter(binding)
             .flat_map(|r| r.units.iter())
-            .filter(|u| {
-                u.enforcements.iter().any(|e| match e.enforcement {
-                    Enforcement::AstGrep(a) => !a.where_.is_empty(),
-                    _ => false,
-                })
-            })
+            .filter(|u| needs_types(u))
             .map(|u| facts.units().get(u.unit).dir().to_owned())
             .collect();
         type_units.sort();
         type_units.dedup();
+        let test_edits = plan
+            .rules()
+            .filter(binding)
+            .filter(|r| r.rule.enforce.iter().any(runs_test_edits))
+            .filter_map(|r| {
+                r.placement.at().map(|w| ActivePolicy {
+                    id: r.rule.id.to_string(),
+                    at: Placed::of(w, plan),
+                })
+            })
+            .collect();
         let judge = plan.judge();
         let exposed = catalog
             .tools()
@@ -204,10 +215,50 @@ impl SessionPlan {
             policies,
             facts: root_facts,
             type_units,
+            test_edits,
             exposed,
             servers,
             packaging,
         }
+    }
+}
+
+/// Whether a rule in a unit needs the unit's type service (09.29): an enforcement in effect there that asks a
+/// code question (an `ast-grep` `where`), or a `typecheck` run of a language a type-service tool serves (the type
+/// check after an edit asks that service, 09.66).
+pub(crate) fn needs_types(u: &RuleInUnit<'_>) -> bool {
+    let served = u.scope.language().is_some_and(|l| l.types.is_some());
+    u.enforcements
+        .iter()
+        .filter(|e| !matches!(e.effect, InEffect::NotInEffect(_)))
+        .any(|e| match e.enforcement {
+            Enforcement::AstGrep(a) => !a.where_.is_empty(),
+            Enforcement::Run(r) => served && r.phase == Phase::Typecheck,
+            Enforcement::Grep(_)
+            | Enforcement::Tool(_)
+            | Enforcement::Keys(_)
+            | Enforcement::Files(_) => false,
+        })
+}
+
+/// Whether an enforcement runs the engine function `test-edits` (04.72).
+pub(crate) fn runs_test_edits(e: &Enforcement) -> bool {
+    let is = |a: &Action| {
+        matches!(
+            a,
+            Action::Function {
+                function: EngineFunction::TestEdits,
+                ..
+            }
+        )
+    };
+    match e {
+        Enforcement::Run(r) => is(&r.whole) || r.files.as_ref().is_some_and(is),
+        Enforcement::AstGrep(_)
+        | Enforcement::Grep(_)
+        | Enforcement::Tool(_)
+        | Enforcement::Keys(_)
+        | Enforcement::Files(_) => false,
     }
 }
 

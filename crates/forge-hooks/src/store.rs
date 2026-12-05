@@ -41,6 +41,26 @@ pub(crate) enum BashSnap {
     },
     /// Past the snapshot budget: the call's changes are left to Stop.
     Skipped,
+    /// `post-tool` collected the files the call changed, for the call's `post-tool-types` (09.66).
+    Changed {
+        /// The files (repository paths).
+        files: Vec<String>,
+    },
+}
+
+/// The previous copy of a file the session wrote outside the repository this turn (09.60).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "previous", rename_all = "kebab-case")]
+pub(crate) enum Mirrored {
+    /// Copied under the store's `mirror/`, as this file name.
+    Copied {
+        /// The copy's file name.
+        copy: String,
+    },
+    /// It did not exist.
+    Absent,
+    /// Larger than the copy budget, or unreadable: not copied, so the file is judged as a whole.
+    NotCopied,
 }
 
 /// The behaviour counts: per agent (`main`, `agent-<id>`), per behaviour policy.
@@ -63,6 +83,8 @@ pub(crate) struct SessionState {
     pub behaviour: BehaviourCounts,
     /// Held findings per call.
     pub held: BTreeMap<ToolUseId, Held>,
+    /// The outside mirror: each absolute path written outside the repository this turn, its previous copy.
+    pub mirror: BTreeMap<String, Mirrored>,
 }
 
 /// One item of the store and its file.
@@ -75,6 +97,7 @@ enum Item {
     Told,
     Behaviour,
     Held,
+    Mirror,
 }
 
 impl Item {
@@ -87,6 +110,7 @@ impl Item {
             Item::Told => "told.json",
             Item::Behaviour => "behaviour.json",
             Item::Held => "held.json",
+            Item::Mirror => "mirror.json",
         }
     }
 }
@@ -161,6 +185,11 @@ impl SessionStore {
         self.dir.join("bases")
     }
 
+    /// Where the outside mirror keeps its copies.
+    pub(crate) fn mirror_dir(&self) -> PathBuf {
+        self.dir.join("mirror")
+    }
+
     /// Where Bash snapshots keep their indexes and objects.
     pub(crate) fn bash_dir(&self) -> PathBuf {
         self.dir.join("bash")
@@ -208,6 +237,7 @@ impl SessionStore {
         let reviews: Vec<Review> = self.read(Item::Reviews)?;
         let verdicts: Vec<(AskKey, Verdict)> = self.read(Item::Verdicts)?;
         let held: Vec<(ToolUseId, Held)> = self.read(Item::Held)?;
+        let mirror: Vec<(String, Mirrored)> = self.read(Item::Mirror)?;
         Ok(SessionState {
             turn: self.read(Item::Turn)?,
             reviews,
@@ -216,6 +246,7 @@ impl SessionStore {
             told: self.read(Item::Told)?,
             behaviour: self.read(Item::Behaviour)?,
             held: held.into_iter().collect(),
+            mirror: mirror.into_iter().collect(),
         })
     }
 
@@ -303,6 +334,54 @@ impl SessionStore {
     pub(crate) fn set_bash(&self, id: &ToolUseId, snap: &BashSnap) -> Result<(), HookError> {
         private_dir(&self.bash_dir())?;
         write_json(&self.bash_meta(id), snap)
+    }
+
+    /// Records the files a call changed for its `post-tool-types`, its snapshot's index no longer needed.
+    pub(crate) fn bash_changed(&self, id: &ToolUseId, files: &[String]) -> Result<(), HookError> {
+        let _ = std::fs::remove_file(self.bash_dir().join(format!("{}.index", id.as_str())));
+        self.set_bash(
+            id,
+            &BashSnap::Changed {
+                files: files.to_vec(),
+            },
+        )
+    }
+
+    /// Mirrors `path` (absolute, outside the repository) unless this turn already did: its content now is its
+    /// previous copy (09.60).
+    pub(crate) fn mirror(&self, path: &Path, copy_bytes: u64) -> Result<(), HookError> {
+        let key = path.to_string_lossy().into_owned();
+        let dir = self.mirror_dir();
+        self.update(Item::Mirror, |m: &mut Vec<(String, Mirrored)>| {
+            if m.iter().any(|(k, _)| *k == key) {
+                return;
+            }
+            let entry = match std::fs::metadata(path) {
+                Err(_) => Mirrored::Absent,
+                Ok(meta) if meta.len() > copy_bytes => Mirrored::NotCopied,
+                Ok(_) => {
+                    let copy = forge_core::hash::Sha256Hex::of_bytes(key.as_bytes())
+                        .as_str()
+                        .to_owned();
+                    let copied = private_dir(&dir).is_ok()
+                        && std::fs::read(path).is_ok_and(|b| {
+                            write_atomic_mode(&dir.join(&copy), &b, Mode::Set(PRIVATE_FILE)).is_ok()
+                        });
+                    if copied {
+                        Mirrored::Copied { copy }
+                    } else {
+                        Mirrored::NotCopied
+                    }
+                }
+            };
+            m.push((key.clone(), entry));
+        })
+    }
+
+    /// Empties the outside mirror (09.37).
+    pub(crate) fn clear_mirror(&self) -> Result<(), HookError> {
+        let _ = std::fs::remove_dir_all(self.mirror_dir());
+        self.write(Item::Mirror, &Vec::<(String, Mirrored)>::new())
     }
 
     /// Forgets a call's Bash snapshot.

@@ -59,6 +59,8 @@ pub(crate) enum Response {
     Verdict(Verdict),
     /// A terminal sequence (Notification).
     Terminal(String),
+    /// Text that wakes the agent after an asynchronous check (`post-tool-types`): stderr, exit 2.
+    Wake(String),
 }
 
 impl Response {
