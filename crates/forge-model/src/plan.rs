@@ -6,13 +6,14 @@
 use std::collections::BTreeMap;
 
 use forge_core::glob::{Dialect, Glob};
+use forge_core::ids::ToolId;
 use forge_packs::ids::{CapabilityId, Decidable, PackId, RoleName, RuleId, SetupId};
 use forge_packs::model::Owner;
 use forge_packs::model::condition::{Condition, Time};
 use forge_packs::model::ecosystem::Language;
 use forge_packs::model::items::{
     Action, Capability, Enforcement, Level, Norm, Pack, Policy, Rule, Scope, ScopeFiles, Scratch,
-    Setup, ToolOff,
+    Setup, StandIn, ToolOff,
 };
 use forge_packs::model::values::{Anchor, FilePattern, Polarity};
 
@@ -21,7 +22,7 @@ use crate::decisions::{Binding, Decisions};
 use crate::eval::{Judge, Moment, PerUnit, PlanState, Truth, Verdict};
 use crate::facts::ProjectFacts;
 use crate::inputs::ConditionInputs;
-use crate::ports::Machine;
+use crate::ports::{EveryToolConfigured, Machine, ToolConfigs};
 use crate::decisions::Audience;
 use crate::units::{UnitId, Where};
 
@@ -113,11 +114,15 @@ pub struct SwitchedOff<'c> {
 }
 
 /// Why an enforcement of an active rule is not in effect in a unit (04.86), as far as the plan decides it. Whether
-/// a tool is configured there and whether the type service has an enforcement's `needs` are the tool table's to
-/// decide (forge-tools), and so is the stand-in choice that follows from them. A rule that binds nobody here (07)
-/// has no unit at all ([`PlannedRule::units`]).
+/// a tool is configured there is the tool table's answer, asked through [`crate::ToolConfigs`] (R88); whether the
+/// type service has an enforcement's `needs` is decided at run time. A rule that binds nobody here (07) has no unit
+/// at all ([`PlannedRule::units`]).
 #[derive(Debug, Clone)]
 pub enum NotInEffect<'c> {
+    /// Its tool is not configured in the unit (04.47, 06.20).
+    NotConfigured(&'c ToolId),
+    /// It is a stand-in and the rule's `tool` enforcement of this tool is in effect here (04.42).
+    StandIn(&'c ToolId),
     /// The roles its scope is made of hold no file here.
     EmptyRoles(Vec<&'c RoleName>),
     /// Every code of its `tool` enforcement is switched off by an active pack.
@@ -507,12 +512,23 @@ pub struct Plan<'f, 'c> {
 }
 
 impl<'f, 'c> Plan<'f, 'c> {
-    /// Plans `level` over `facts` with `decisions` (at user level: [`Decisions::none`] and
-    /// [`ProjectFacts::user_level`]).
+    /// Plans `level` over `facts` with `decisions`, every tool counting as configured (at user level:
+    /// [`Decisions::none`] and [`ProjectFacts::user_level`]). A project plan that judges tool enforcements is built
+    /// with [`Plan::build_with`].
     pub fn build(
         facts: &'f ProjectFacts<'c>,
         decisions: &Decisions<'_>,
         level: Level,
+    ) -> Plan<'f, 'c> {
+        Plan::build_with(facts, decisions, level, &EveryToolConfigured)
+    }
+
+    /// Plans `level` over `facts` with `decisions`, asking `tools` where each tool is configured (04.47, R88).
+    pub fn build_with(
+        facts: &'f ProjectFacts<'c>,
+        decisions: &Decisions<'_>,
+        level: Level,
+        tools: &dyn ToolConfigs,
     ) -> Plan<'f, 'c> {
         let catalog = facts.catalog();
         let activation = Activation::compute(facts, decisions.project(), level);
@@ -523,6 +539,7 @@ impl<'f, 'c> Plan<'f, 'c> {
         let placer = Placer {
             facts,
             activation: &activation,
+            tools,
         };
 
         let mut rules: BTreeMap<RuleId, PlannedRule<'c>> = BTreeMap::new();
@@ -788,6 +805,7 @@ impl<'f, 'c> Plan<'f, 'c> {
 struct Placer<'a, 'c> {
     facts: &'a ProjectFacts<'c>,
     activation: &'a Activation<'c>,
+    tools: &'a dyn ToolConfigs,
 }
 
 impl<'c> Placer<'_, 'c> {
@@ -894,14 +912,31 @@ impl<'c> Placer<'_, 'c> {
             let dir = self.facts.units().get(unit).dir().to_owned();
             let scope = UnitScope::compile(&rule.scope, unit, &dir, self.facts);
             let empty = scope.empty_roles(self.facts);
-            let enforcements = rule
+            let mut enforcements: Vec<EnforcementHere<'c>> = rule
                 .enforce
                 .iter()
                 .map(|e| EnforcementHere {
                     enforcement: e,
-                    effect: self.effect(e, unit, empty.as_ref()),
+                    effect: self.effect(e, &dir, unit, empty.as_ref()),
                 })
                 .collect();
+            // 04.42: a stand-in applies only where none of the rule's `tool` enforcements is in effect.
+            let tool_in_effect = enforcements.iter().find_map(|h| match h.enforcement {
+                Enforcement::Tool(t) if !matches!(h.effect, Effect::NotInEffect(_)) => Some(&t.tool),
+                _ => None,
+            });
+            if let Some(tool) = tool_in_effect {
+                for h in &mut enforcements {
+                    let stand_in = match h.enforcement {
+                        Enforcement::Grep(g) => g.stand_in,
+                        Enforcement::AstGrep(a) => a.stand_in,
+                        _ => continue,
+                    };
+                    if stand_in == StandIn::Allowed && !matches!(h.effect, Effect::NotInEffect(_)) {
+                        h.effect = Effect::NotInEffect(NotInEffect::StandIn(tool));
+                    }
+                }
+            }
             out.push(RuleInUnit {
                 unit,
                 gate,
@@ -916,6 +951,7 @@ impl<'c> Placer<'_, 'c> {
     fn effect(
         &self,
         e: &'c Enforcement,
+        dir: &str,
         unit: UnitId,
         empty: Option<&Vec<&'c RoleName>>,
     ) -> Effect<'c> {
@@ -923,6 +959,9 @@ impl<'c> Placer<'_, 'c> {
             return Effect::NotInEffect(NotInEffect::EmptyRoles(roles.clone()));
         }
         match e {
+            Enforcement::Tool(t) if !self.tools.configured(&t.tool, dir) => {
+                Effect::NotInEffect(NotInEffect::NotConfigured(&t.tool))
+            }
             Enforcement::Tool(t) => {
                 let catalog = self.facts.catalog();
                 let off: Vec<SwitchedOff<'c>> = catalog

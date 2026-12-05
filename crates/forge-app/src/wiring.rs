@@ -311,3 +311,28 @@ impl<'w> ToolBase<'w> {
 pub(crate) fn machine<'a>(world: &'a World, root: &'a Path) -> ThisMachine<'a> {
     ThisMachine::new(&world.env, root)
 }
+
+/// The tool table's answer to whether a tool is configured for a unit (06.20, 04.47), as the plan asks it (R88):
+/// a tool forge-tools refuses or does not know counts as configured, so the plan places it and the run reports it.
+pub struct ToolsConfigured<'a> {
+    specs: &'a ToolSpecs,
+    root: &'a Path,
+}
+
+impl<'a> ToolsConfigured<'a> {
+    /// The answer over `specs` for the repository at `root`.
+    pub fn new(specs: &'a ToolSpecs, root: &'a Path) -> ToolsConfigured<'a> {
+        ToolsConfigured { specs, root }
+    }
+}
+
+impl forge_model::ToolConfigs for ToolsConfigured<'_> {
+    fn configured(&self, tool: &forge_core::ids::ToolId, unit_dir: &str) -> bool {
+        self.specs.get(tool).is_none_or(|s| forge_tools::config::configured(s, self.root, unit_dir))
+    }
+}
+
+/// The catalog's tools forge-tools accepts (a refused tool file is reported where the tools are resolved).
+pub(crate) fn accepted_specs(catalog: &Catalog) -> ToolSpecs {
+    ToolSpecs::from_tools(catalog.tools().filter(|t| ToolSpec::from_tool(t).is_ok())).unwrap_or_default()
+}

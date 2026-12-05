@@ -246,9 +246,14 @@ fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, budget: Budget<'_>) ->
     }
     let mut ended = merged.unwrap_or(Ended::NothingToRead);
     if job.step == crate::policy::Step::Phase(forge_packs::model::items::Phase::Typecheck)
-        && let Ended::Read { findings, keyed, .. } = &mut ended
+        && let Ended::Read { findings, keyed, status, .. } = &mut ended
     {
-        notes.extend(drop_uninstalled(exec, job, &spec.diagnostics, findings, keyed.as_mut()));
+        let machine = drop_uninstalled(exec, job, &spec.diagnostics, findings, keyed.as_mut());
+        // Every finding was the machine's: the tool's failing exit was theirs too, so the run passes (08.45).
+        if machine.is_some() && findings.is_empty() {
+            *status = 0;
+        }
+        notes.extend(machine);
     }
     notes.shrink_to_fit();
     Performed { ended, command, notes }

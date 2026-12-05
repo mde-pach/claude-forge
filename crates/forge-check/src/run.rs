@@ -18,7 +18,7 @@ use forge_packs::ids::PackId;
 use forge_packs::model::Owner;
 use forge_packs::model::items::{
     Action, BaseRef, Enforcement, FilesVia, PatternMode, Phase, Rule, RunCheck, Scratch as ScopeScratch,
-    Severity as RuleSeverity, StandIn,
+    Severity as RuleSeverity,
 };
 use forge_packs::model::support::RoleMarker;
 use forge_packs::model::values::{FilePattern, FilePatterns, Polarity};
@@ -790,9 +790,6 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                 } else {
                     UnitData { dir: unit_dir.clone(), ..UnitData::default() }
                 };
-                let tool_in_effect = ru.enforcements.iter().any(|e| {
-                    matches!(e.enforcement, Enforcement::Tool(_)) && !matches!(e.effect, Effect::NotInEffect(_))
-                });
                 // A fix runs in its rule's earliest step, before what it fixes is judged (04.80, 08.39).
                 let fix_step = rule
                     .enforce
@@ -834,9 +831,6 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                     }
                     match e {
                         Enforcement::Grep(g) => {
-                            if g.stand_in == StandIn::Allowed && tool_in_effect {
-                                continue;
-                            }
                             let mut fs = self.without_prose(&files, g.options.get("prose") == Some(&Value::Bool(true)));
                             if g.mode != PatternMode::Forbid {
                                 fs.extend(deleted.iter().cloned());
@@ -845,9 +839,6 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                             push(part, step, Work::Grep(g), fs, not_due);
                         }
                         Enforcement::AstGrep(a) => {
-                            if a.stand_in == StandIn::Allowed && tool_in_effect {
-                                continue;
-                            }
                             let grammar = ru.scope.language().and_then(|l| l.grammar.as_deref());
                             let Some(grammar) = grammar else {
                                 push(part, step, Work::Decided, Vec::new(), Some(Done::skipped(Skip::DoesNotCompile("its language has no grammar".to_owned()))));

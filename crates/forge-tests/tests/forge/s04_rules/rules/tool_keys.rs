@@ -95,7 +95,9 @@ fn s04_47_a_tool_enforcement_is_in_effect_where_its_tool_is_configured_and_not_s
     p.file("a.py", "x = 1\n");
     assert!(!first_enforced(&p, "acme/no-eval"));
 
-    p.file("ruff.toml", "line-length = 100\n");
+    // Configured, and including Forge's settings so the audit is satisfied (06.113).
+    p.file("ruff.toml", "extend = \".forge/tools/ruff.toml\"\n");
+    applied(&p);
     assert!(first_enforced(&p, "acme/no-eval"));
 
     p.pack(&Pack::new("off").field(
@@ -289,7 +291,7 @@ fn s04_54_a_created_file_gets_the_setup_edit_before_it_is_asserted() {
                 "cfg",
                 json!({"title": "acme", "actions": [{
                     "id": "defaults",
-                    "toml": {"file": "tool.toml", "table": "tool", "keys": {"mode": "\"strict\""}},
+                    "toml": {"file": "tool.toml", "table": "tool", "keys": {"mode": "strict"}},
                     "what": "set the strict mode",
                 }]}),
             )

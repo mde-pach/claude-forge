@@ -139,6 +139,8 @@ fn not_in_effect(n: &NotInEffect<'_>) -> String {
             format!("every code is switched off: {}", r.join(", "))
         }
         NotInEffect::ExtensionInactive(p) => format!("the pack {p} is not active here"),
+        NotInEffect::NotConfigured(t) => format!("{t} is not configured here"),
+        NotInEffect::StandIn(t) => format!("a stand-in for {t}, which is in effect here"),
     }
 }
 
@@ -302,8 +304,8 @@ impl<'c> Sources<'_, '_, 'c> {
         (lines, counts)
     }
 
-    /// A rule's condition left to the run (03.13): its deferred atoms, and how this machine judges them now
-    /// (03.34).
+    /// A rule's condition left to the run (03.13): its deferred atoms. A run atom reads nothing at plan time (03.5),
+    /// so the line is the same on every machine; a machine fact's value is the facts section's (03.34).
     fn deferred(&self, r: &forge_model::PlannedRule<'c>) -> Option<String> {
         let ru = r.units.iter().find(|u| matches!(u.gate, forge_model::Gate::Deferred(_)))?;
         let forge_model::Gate::Deferred(v) = &ru.gate else { return None };
@@ -315,14 +317,7 @@ impl<'c> Sources<'_, '_, 'c> {
                 _ => None,
             })
             .collect();
-        let mut line = format!("judged when it runs: {}", atoms.join("; "));
-        if let Some(root) = &self.loaded.root {
-            let machine = machine(self.ctx.world, root);
-            let now = self.plan.judge_at_run(&machine).eval(&r.rule.when, ru.unit);
-            let word = if now.holds() { "holds" } else { "does not hold" };
-            line.push_str(&format!("; {word} now: {} (this machine)", because(&now)));
-        }
-        Some(line)
+        Some(format!("judged when it runs: {}", atoms.join("; ")))
     }
 
     /// A rule's tool enforcement's audit status (06.111), as the audits ran.

@@ -11,6 +11,7 @@ use forge_guard::{CommandModels, Guard, Permissions};
 use forge_model::ports::WorkTree;
 use forge_model::{Decisions, Plan, ProjectFacts, RepoFiles};
 use forge_packs::{Catalog, Inputs, PersonalConfig, ProjectConfig};
+use forge_tools::{ToolSpec, ToolSpecs};
 
 use forge_apply::place::USER_RECORD;
 
@@ -156,11 +157,16 @@ impl<'a> Planning<'a> {
     /// The plan.
     pub(crate) fn plan(&self) -> Result<&'a Plan<'a, 'a>, HookError> {
         kept(&self.cells.plan, || {
-            Ok(Plan::build(
-                self.facts()?,
-                self.decisions()?,
-                self.scope.level,
-            ))
+            let (facts, decisions, level) = (self.facts()?, self.decisions()?, self.scope.level);
+            match self.project_root() {
+                None => Ok(Plan::build(facts, decisions, level)),
+                Some(root) => {
+                    let catalog = self.catalog()?;
+                    let specs = ToolSpecs::from_tools(catalog.tools().filter(|t| ToolSpec::from_tool(t).is_ok()))
+                        .unwrap_or_default();
+                    Ok(Plan::build_with(facts, decisions, level, &ToolsConfigured { specs: &specs, root }))
+                }
+            }
         })
     }
 
@@ -257,5 +263,18 @@ impl<'a> Planning<'a> {
                 Permissions::Hooked,
             )?)
         })
+    }
+}
+
+/// The tool table's answer to whether a tool is configured for a unit (06.20, 04.47), as the plan asks it (R88). A
+/// tool forge-tools does not accept counts as configured.
+struct ToolsConfigured<'s> {
+    specs: &'s ToolSpecs,
+    root: &'s Path,
+}
+
+impl forge_model::ToolConfigs for ToolsConfigured<'_> {
+    fn configured(&self, tool: &forge_core::ids::ToolId, unit_dir: &str) -> bool {
+        self.specs.get(tool).is_none_or(|s| forge_tools::config::configured(s, self.root, unit_dir))
     }
 }

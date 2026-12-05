@@ -48,6 +48,6 @@ pub use plan::{
     PlannedCapability, PlannedNorm, PlannedPolicy, PlannedRule, PlannedSetup, PlannedToolOff,
     Replacement, RuleInUnit, ScopePath, SwitchedOff, UnitScope,
 };
-pub use ports::{EcosystemCode, Machine, ReadFile};
+pub use ports::{EcosystemCode, EveryToolConfigured, Machine, ReadFile, ToolConfigs};
 pub use roles::{EffectiveRole, PatternSource, RolePattern, Roles};
 pub use units::{Unit, UnitId, UnitKind, Units, Where};

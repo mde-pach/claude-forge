@@ -217,7 +217,15 @@ impl<'r> Loaded<'r> {
 
     /// The plan over `facts`.
     pub(crate) fn plan<'f>(&'f self, facts: &'f ProjectFacts<'f>) -> Result<Plan<'f, 'f>, AppError> {
-        Ok(Plan::build(facts, &self.decisions()?, self.target.level()))
+        let decisions = self.decisions()?;
+        let level = self.target.level();
+        match &self.root {
+            None => Ok(Plan::build(facts, &decisions, level)),
+            Some(root) => {
+                let specs = crate::wiring::accepted_specs(&self.catalog);
+                Ok(Plan::build_with(facts, &decisions, level, &crate::wiring::ToolsConfigured::new(&specs, root)))
+            }
+        }
     }
 
     /// The repository root, or the level's base at user level.

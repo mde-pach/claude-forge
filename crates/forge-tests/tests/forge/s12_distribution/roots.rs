@@ -34,11 +34,12 @@ fn s12_41_the_cache_root() {
     let p = project();
     let home = p.sandbox().join("forge-home");
     apply_with(&p, &[("FORGE_HOME", &home.display().to_string())], &[]).success();
-    assert!(home.join("packs").is_dir(), "the pack cache is not under FORGE_HOME");
+    // Witness (R195): the tools apply provisions, the cache root's `tools/` (12 Formats).
+    assert!(home.join("tools").is_dir(), "the tool cache is not under FORGE_HOME");
 
     let p = project();
     apply_with(&p, &[], &["XDG_CACHE_HOME"]).success();
-    assert!(p.home().join(".cache/forge/packs").is_dir(), "the pack cache is not under ~/.cache/forge");
+    assert!(p.home().join(".cache/forge/tools").is_dir(), "the tool cache is not under ~/.cache/forge");
 }
 
 #[test]

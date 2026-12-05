@@ -179,18 +179,6 @@ fn json_to_toml(v: &Value) -> Option<toml_edit::Value> {
     })
 }
 
-/// A `toml` action's value: a string is TOML text (`'"7 days"'`, `604800 # 7 days`), a string that is not is the
-/// string itself; any other value as it is.
-fn toml_value(v: &Value) -> Option<toml_edit::Value> {
-    if let Value::String(text) = v
-        && let Ok(doc) = format!("v = {text}\n").parse::<DocumentMut>()
-        && let Some(Item::Value(x)) = doc.get("v")
-    {
-        return Some(x.clone());
-    }
-    json_to_toml(v)
-}
-
 /// Adds to a TOML table the keys it lacks, deeply (05.81).
 fn toml_add(t: &mut Table, keys: &Map<String, Value>) {
     for (k, v) in keys {
@@ -203,7 +191,7 @@ fn toml_add(t: &mut Table, keys: &Map<String, Value>) {
                 t.insert(k, Item::Table(child));
             }
             (None, v) => {
-                if let Some(x) = toml_value(v) {
+                if let Some(x) = json_to_toml(v) {
                     t.insert(k, Item::Value(x));
                 }
             }
