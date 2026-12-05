@@ -33,3 +33,4 @@ Newest last. Each entry: what was done, by whom (me / agent), what's next. Decis
 - Wave 2 running in parallel: R0 finish (items 49–57 into the spec + ADRs from the candidates), forge-packs (Catalog),
   pack migration to v2 (packs/, scripts + REPORT in design/rework/migration/), forge-launcher.
 - R0 done: resolutions 49–57 in the spec; ADRs 0009–0026 (exit codes, one Condition, role markers, severity/fix, placeholders, selector port, setups, tool source, server lifecycle, policy precedence, record/remove, version pin, vocabulary renames, …).
+- R1: forge-launcher committed (pure `decide` + `perform`). Its spec gaps settled as resolutions 58–62; to fold into spec 09/12 in the next spec batch. TODO when forge-cli is built: `current_exe` into the Env snapshot; route `internal download-forge`.
