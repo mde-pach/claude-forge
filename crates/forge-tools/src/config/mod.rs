@@ -525,10 +525,18 @@ fn fill_pointer(template: &str, code: &str, groups: &[(String, String)]) -> Stri
     out
 }
 
-/// Where `code` goes (06.145): the first pointer of the first `audit.effective.at` pattern matching it, with the
-/// value written there (the first level of `effective.on`, or the code itself for a list), and that pattern's
-/// groups.
-fn code_place(spec: &ToolSpec, code: &str) -> Option<(String, Value, Vec<(String, String)>)> {
+/// Where a code goes in a config (06.145).
+struct CodePlace {
+    /// The pointer, filled.
+    pointer: String,
+    /// What is written there: the first level of `effective.on`, or the code itself for a list.
+    value: Value,
+    /// The named groups of the `at` pattern that placed it, for `config.options_at` (06.146).
+    groups: Vec<(String, String)>,
+}
+
+/// Where `code` goes (06.145): the first pointer of the first `audit.effective.at` pattern matching it.
+fn code_place(spec: &ToolSpec, code: &str) -> Option<CodePlace> {
     let eff = spec.audit.as_ref()?.effective.as_ref()?;
     for at in &eff.at {
         let Ok(Some(c)) = at.code.captures(code) else { continue };
@@ -540,7 +548,7 @@ fn code_place(spec: &ToolSpec, code: &str) -> Option<(String, Value, Vec<(String
             .collect();
         let pointer = fill_pointer(at.pointers.first()?, code, &groups);
         let value = if pointer.ends_with("/-") { Value::String(code.to_owned()) } else { eff.on.first()?.clone() };
-        return Some((pointer, value, groups));
+        return Some(CodePlace { pointer, value, groups });
     }
     None
 }
@@ -559,7 +567,7 @@ pub fn render_forge_layer(spec: &ToolSpec, entries: &[LayerEntry]) -> Result<Str
     let unplaceable = |pointer: &str| RenderError::Unplaceable { tool: spec.id().clone(), pointer: pointer.to_owned() };
     for e in entries {
         for code in &e.codes {
-            let (pointer, value, groups) = code_place(spec, code)
+            let CodePlace { pointer, value, groups } = code_place(spec, code)
                 .ok_or_else(|| RenderError::NoCodePlace { tool: spec.id().clone(), code: code.clone() })?;
             put(&mut doc, &pointer, value).ok_or_else(|| unplaceable(&pointer))?;
             if let Some((_, options)) = e.options.iter().find(|(c, _)| c == code) {

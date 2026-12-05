@@ -160,7 +160,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   `invalid tool: <tool> has a <section> section; Forge downloads and serves only what its bundled packs declare`.
 - **06.5** A project pack's tool file whose source has a `pinned` entry is refused unless a bundled tool with the same id
   pins a release: `invalid tool: <tool> pins a release no bundled pack pins`. The pin's version and source are always
-  the bundled tool's.
+  the bundled tool's. A project pack's tool file that replaces a pinned bundled tool keeps the bundled pin: its
+  `pinned` entry resolves to it, and its `provision.expose` still applies.
 - **06.6** Every tool of every pack is known whether or not its pack is active. Activation (chapter 03) decides which rules call a
   tool, not whether the tool exists.
 - **06.7** A tool file that does not parse, or that the tool schema refuses, stops every command that loads packs. The
@@ -232,9 +233,9 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   attached to its rule.
 - **06.31** A tool's `label` is the name used for it in notes when it is missing (`yarn 2 or later`). It defaults to the
   tool id after substitution.
-- **06.32** Resolutions made by `forge check` are written to the run scratch directory (08.63). A Forge process started by one
-  of the run's own commands reads them there and does not resolve again. A (tool, unit) pair that is missing from the
-  file is resolved by that process and then appended to the file.
+- **06.32** Resolutions are made per process and never stored: a Forge process started by one of a run's own commands
+  resolves again (06.12 keeps that cheap). Project facts are not stored either; each process reads them again
+  (chapter 03).
 
 ### Versions and operations
 
@@ -259,8 +260,10 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
     the operation takes no files, and only a `run` enforcement with `files_via: tool` calls it as its `files` action
     (04.129).
 
-  A template that uses a placeholder its operation does not declare, or that leaves out a declared one, is refused
-  when the file loads.
+  The operation's reader (`read.<op>`) declares the template's other placeholders: the names in its `writes`,
+  `{report}` when it has a `report`, and `{scratch}`, `{cache}` and `{dir}`. A `{{`…`}}` span is literal text (a
+  Go template's action), never a placeholder. A template that uses a placeholder its operation does not declare, or
+  that leaves out a declared parameter, file or base, is refused when the file loads, naming the placeholder.
 - **06.39** The caller's first `N` arguments fill `{1}`…`{N}`. The rest fill `{args}`. When the operation has `rest` and
   the template has no `{args}`, the rest are appended after the template's words.
 - **06.40** An operation call with fewer arguments than its `params` is refused when its enforcement loads (chapter 04).
@@ -336,6 +339,18 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.65** A project key named in `config.replaces` that is set in a location replaces what Forge's layer sets. Apply
   names this key and its additive replacement:
   `<file>: <key> replaces the settings of .forge/tools/<file>, which it includes, so the project's rules are not enforced: make it <additive key>`.
+- **06.145** A tool whose codes rules switch on declares where they go: `audit.effective.at`. Apply writes a code at
+  the first pointer of the first `at` pattern that matches it, filled with the pattern's named groups: the first level
+  of `effective.on` there, or, for a pointer ending in `/-` (a list, ruff's `extend-select`), the code itself
+  appended once. A rule whose `tool` enforcement switches on codes of a tool without `audit.effective.at` is refused
+  when it loads.
+- **06.146** A code's options (04.127) go where the tool file's `config.options_at` says: a pointer filled with
+  `{code}` and the named groups of the `at` pattern that placed the code (ESLint `/rules/{rule}/1`, Biome
+  `/linter/rules/{group}/{name}/options`). Apply writes the options there as the rule gives them, after the code's
+  level; a list index under the level makes the level the list's first item (`[<level>, <options>]`). A rule that
+  gives options for a tool without `config.options_at` is refused when it loads.
+- **06.147** Values Forge writes into a config (owned keys' `level`, levels, options, settings) keep their own types
+  in the file's dialect: a YAML number or boolean is a TOML or JSON number or boolean, never a quoted string.
 - **06.66** A person's personal layer for directory D is the file `.forge/personal/tools/<dir>/<file>` of D's nearest
   config location directory. A layer at the root is `.forge/personal/tools/<file>`. Forge's runs, audits and the
   session all use this same lookup.
@@ -410,8 +425,10 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.93** Download errors map to note kinds as follows: network and registry failures are `machine`, a sha256 mismatch
   or a missing executable is `config`, a cache that cannot be written is `forge-failure`, and no asset for the platform
   is `missing-tool`. Every one of them is a note and never fails a check.
-- **06.94** A failed install is remembered with its error. Under `cache-only`, the remembered error is reported without
-  retrying. The next invocation under `allowed` tries the install again.
+- **06.94** A failed install is remembered with its error in the repository's failure memory,
+  `<state>/<repo-id>/tools/failures.json` (chapter 12), keyed by tool and version. Under `cache-only`, the remembered
+  error is reported without retrying. The next invocation under `allowed` tries the install again; a success forgets
+  the failure.
 - **06.95** Downloads use only `https://`. A redirect can never downgrade to plain HTTP. Certificates use the platform's
   verifier, and `HTTPS_PROXY`, `ALL_PROXY` and `NO_PROXY` are honoured. A download times out after 15 s to connect,
   60 s without data, or 15 minutes in total. A download is at most 512 MiB.
@@ -657,7 +674,7 @@ packages: {pypi: ruff}
 | `settle` | — | `{files: [globs], whole: [globs], line: <template>}`. `line` uses `{path}`, `{line}`, `{column}`, `{code}`, `{message}`. |
 
 Reader placeholders (`{config}` and the other names in `writes`, `{report}`, `{scratch}`, `{cache}`, `{dir}`) are
-declared by the operation's reader and validated against it.
+declared by the operation's reader and validated against it (06.38).
 
 **`usage`.** `{exit: [int], pattern: <regex>}` (03.61).
 
@@ -679,12 +696,13 @@ declared by the operation's reader and validated against it.
 | `unprefixed` | The tool's own files name its tables without the shared file's prefix, so snippets shown for those files drop it. |
 | `dialect` | `toml`, `json`, `yaml`, `eslint-flat`. Default: the first location's extension (`.toml`; `.json`, `.jsonc`; `.yaml`, `.yml`). |
 | `table` | Dialect path that holds the tool's settings in a shared file and in snippets (`tool.ruff`). |
-| `layering` | `{include: {file, key?, list?}}` or `{owned_keys: {table, level}}`. |
+| `layering` | `{include: {file, key?, list?, dot?}}` or `{owned_keys: {table, level}}`. `include.key`: the key that includes (none for `eslint-flat`, whose include is an import); `list: true`: the key holds a list of paths; `dot: true`: the path is written with a leading `./` (`./.forge/tools/<file>`), for tools that read a bare path as a package name. `owned_keys.level` is written in the file's own types (06.147). |
 | `base` | Text that Forge's layer starts with. |
 | `create` | File created where the tool is called and not configured. |
 | `replaces` | `{<key path>: <additive key path>}` (06.65). |
 | `personal` | `{arg?, env?}` (06.45, 06.69). |
 | `off` | How a pack's setup turns one of the tool's codes off: `{form: <regex>, files: [templates], path: <key path with {1}… or groups>, value}`. |
+| `options_at` | Where a code's options go (06.146): a JSON pointer with `{code}` and the groups of the `audit.effective.at` pattern that places the code. |
 
 **`audit`.**
 
@@ -693,7 +711,7 @@ declared by the operation's reader and validated against it.
 | `op` | Operation run on each test. |
 | `example` | `stdin`, `file`, `files`, or `{config: {file, text}}` (`{stem}`, `{file}`). |
 | `report` | A reader (Formats below) that reads the operation's output. `skips: [{on, pattern, says}]`. |
-| `effective` | `{op?, text?: {after, until, code}, at: [{code, pointers}], on: [levels]}`. |
+| `effective` | `{op?, text?: {after, until, code}, at: [{code, pointers}], on: [levels]}`. `at` also says where apply writes a rule's codes (06.145): its first pointer; a pointer ending in `/-` is a list of codes. |
 | `applies` | `{files: [names], sources: {files, without}, deps: {<ecosystem>: <package>}}`. |
 | `unsatisfied` | Reason counted in the status summary. |
 
@@ -728,7 +746,7 @@ declared by the operation's reader and validated against it.
 | `package` | `{from: pypi \| npm, name, binary?, sha256?: {<platform>: hex}}`. |
 | `path` | Executables linked into `<cache>/path/<tool>/`. |
 | `expose` | `{when: <condition>}` (06.101). |
-| `installs` | Installer: `{ecosystem, args, env, unset, manifest?: {file, text}, bin, launch?, runtime: {name, version}}`. Placeholders: `{dir}`, `{tools}`, `{package}`, `{version}`, `{binary}`, `{runtime}`, `{bin}`. |
+| `installs` | Installer: `{ecosystem, args, env, unset, manifest?: {file, text}, bin, launch?, runtime: {name, version}}`. Placeholders: see Placeholders below. |
 
 Exactly one of `release` and `package` is given. sha256 values are 64 lowercase hex digits.
 
@@ -742,6 +760,31 @@ Exactly one of `release` and `package` is given. sha256 values are 64 lowercase 
 
 **Launch candidate.** `{tool, file?}` | `{project: <path>, version: {ecosystem, package, min?, max?, absent?}}` |
 `{native: <path>, platforms, arches}` | `{script: <path>}` (run on the first `runtimes` tool that resolves).
+
+### Placeholders
+
+Every placeholder a tool file may write, by where it is written. In an operation template anything else in braces
+is refused at load (06.38).
+
+| Where | Placeholder | Filled with |
+|---|---|---|
+| operation template (`versions.ranges[].ops`) | `{1}`…`{N}` | the call's first `N` arguments (`params`) |
+| | `{args}` | the call's remaining arguments (`rest`) |
+| | `{file}`, `{files}` | the change's file or files (`files: one`, `many`) |
+| | `{base}` | the change's base copy (`base`) |
+| | the names of `writes`, `{report}`, `{scratch}`, `{cache}`, `{dir}` | the reader's files, its report, the run's scratch and cache directories, the file's directory (06.38) |
+| `provision.release` (`url`, `assets.*.file`) | `{version}` | the pin |
+| `provision.installs` (`args`, `env`, `manifest`, `bin`, `launch`) | `{dir}` | the pin's install directory |
+| | `{tools}` | the installer's shared cache and runtimes (`<cache>/tools/.shared/<installer>/`) |
+| | `{name}` | the id of the tool being installed |
+| | `{package}`, `{version}`, `{binary}` | the package, the pin, the package's executable |
+| | `{runtime}` | the installer's runtime version |
+| `provision.installs.launch` | `{installer}` | the installer's executable |
+| | `{bin}` | the installed package's executable |
+| `operations.<op>.settle.line` | `{path}`, `{line}`, `{column}`, `{code}`, `{message}` | a type service diagnostic (06.131) |
+| `audit.effective.at[].pointers` | the `at` pattern's named groups | the code's parts (06.145) |
+| `config.options_at` | `{code}`, the `at` pattern's named groups | the code and its parts (06.146) |
+| `audit.example.config` | `{stem}`, `{file}` | the test file's stem and name (06.109) |
 
 ### Type service requests
 

@@ -9,11 +9,11 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
 
-use forge_core::world::proc::Invocation;
+use forge_core::world::proc::{Invocation, Proc};
 use forge_sdk::types::{ServerError, ServerLaunch};
 use serde_json::{Map, Value, json};
 
-use crate::child::{Spawner, Stderr};
+use crate::child::Stderr;
 use crate::policy::{Supervision, Waits};
 use crate::rpc::{Connection, Handler, Pending, Protocol, Start};
 
@@ -50,8 +50,8 @@ impl std::fmt::Debug for LanguageClient {
 /// What starting a client needs beyond the launch.
 #[derive(Clone, Copy)]
 pub struct ClientWorld<'a> {
-    /// The port children start through.
-    pub spawner: &'a dyn Spawner,
+    /// The process runner children start through.
+    pub proc: &'a Proc,
     /// The supervision table.
     pub supervision: &'a Supervision,
     /// The waits.
@@ -73,7 +73,7 @@ impl LanguageClient {
         let invocation = Invocation::new(program).args(args).cwd(&launch.root);
         let handler = (protocol == Protocol::Lsp).then(|| configuration_handler(section, &launch.settings));
         let connection = Connection::start(Start {
-            spawner: world.spawner,
+            proc: world.proc,
             invocation,
             stderr: Stderr::Log(launch.log.clone()),
             protocol,

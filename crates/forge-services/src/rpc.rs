@@ -9,11 +9,12 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use forge_core::world::proc::Invocation;
+use forge_core::world::proc::{Invocation, PipedChild, Proc};
+use std::process::ChildStdin;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::child::{Piped, Process, Spawner, Stderr};
+use crate::child::{Piped, Stderr};
 use crate::policy::{Supervision, Waits};
 
 /// Reads one `Content-Length` framed message; `None` at the end of the stream. A body that is not JSON reads as
@@ -196,8 +197,8 @@ impl Pending {
 
 /// A language server process and its messages.
 pub struct Connection {
-    stdin: Arc<Mutex<Box<dyn Write + Send>>>,
-    process: Mutex<Box<dyn Process>>,
+    stdin: Arc<Mutex<ChildStdin>>,
+    process: Mutex<PipedChild>,
     waiting: Waiting,
     next: AtomicI64,
     alive: Arc<AtomicBool>,
@@ -214,8 +215,8 @@ impl std::fmt::Debug for Connection {
 
 /// What starting a connection needs.
 pub struct Start<'a> {
-    /// The port children start through.
-    pub spawner: &'a dyn Spawner,
+    /// The process runner children start through.
+    pub proc: &'a Proc,
     /// The command line.
     pub invocation: Invocation,
     /// Where its stderr goes.
@@ -233,7 +234,7 @@ pub struct Start<'a> {
 impl Connection {
     /// Starts the server.
     pub fn start(start: Start<'_>) -> Result<Connection, crate::error::ServiceError> {
-        let Piped { stdin, stdout, process } = start.spawner.spawn(&start.invocation, &start.stderr)?;
+        let Piped { stdin, stdout, process } = crate::child::spawn(start.proc, &start.invocation, &start.stderr)?;
         let stdin = Arc::new(Mutex::new(stdin));
         let waiting: Waiting = Arc::default();
         let alive = Arc::new(AtomicBool::new(true));
@@ -274,7 +275,7 @@ impl Connection {
         let Ok(mut w) = self.stdin.lock() else {
             return false;
         };
-        self.protocol.write(&mut **w, msg).is_ok()
+        self.protocol.write(&mut *w, msg).is_ok()
     }
 
     /// Sends a request (`method` and `params` as the protocol names them: an LSP method, a tsserver command).
@@ -310,16 +311,14 @@ impl Connection {
             self.notify("exit", Value::Null);
         }
         if let Ok(mut p) = self.process.lock() {
-            crate::child::end(&mut **p, self.grace, self.waits.poll);
+            crate::child::end(&mut p, self.grace, self.waits.poll);
         }
     }
 }
 
 impl Drop for Connection {
     fn drop(&mut self) {
-        if let Ok(mut p) = self.process.lock()
-            && !p.exited()
-        {
+        if let Ok(mut p) = self.process.lock() {
             p.kill();
         }
     }
@@ -329,7 +328,7 @@ fn read_loop(
     stdout: impl Read,
     protocol: Protocol,
     waiting: &Waiting,
-    stdin: &Mutex<Box<dyn Write + Send>>,
+    stdin: &Mutex<ChildStdin>,
     handler: Option<&Handler>,
 ) {
     let mut r = BufReader::new(stdout);
@@ -338,7 +337,7 @@ fn read_loop(
             Incoming::Request(id, method, params) => {
                 let result = handler.map_or(Value::Null, |h| h(&method, &params));
                 if let (Some(reply), Ok(mut w)) = (protocol.reply(&id, result), stdin.lock()) {
-                    let _ = protocol.write(&mut **w, &reply);
+                    let _ = protocol.write(&mut *w, &reply);
                 }
             }
             Incoming::Answer(id, answer) => {

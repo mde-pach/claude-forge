@@ -11,11 +11,12 @@ use std::sync::mpsc::{Sender, channel};
 
 use forge_core::output::{Note, NoteKind};
 use forge_core::world::clock::Clock;
-use forge_core::world::proc::Invocation;
+use forge_core::world::proc::{Invocation, PipedChild, Proc};
+use std::process::ChildStdin;
 use forge_packs::model::support::Tool;
 use serde_json::{Value, json};
 
-use crate::child::{Piped, Process, Spawner, Stderr};
+use crate::child::{Piped, Stderr};
 use crate::error::ServiceError;
 use crate::launch::{Resolution, fill, strings, text};
 use crate::lifecycle::{Effect, Event as Life, State, Supervisor};
@@ -200,8 +201,8 @@ fn write_settings(path: &Path, settings: &Settings) -> Result<(), ServiceError> 
 /// What the MCP proxy needs from the World.
 #[derive(Clone, Copy)]
 pub struct McpWorld<'a> {
-    /// The port children start through.
-    pub spawner: &'a dyn Spawner,
+    /// The process runner children start through.
+    pub proc: &'a Proc,
     /// The clock.
     pub clock: &'a Clock,
     /// The supervision table.
@@ -220,8 +221,8 @@ enum Event {
 }
 
 struct Running {
-    stdin: Box<dyn Write + Send>,
-    process: Box<dyn Process>,
+    stdin: ChildStdin,
+    process: PipedChild,
     generation: u64,
 }
 
@@ -232,7 +233,7 @@ fn spawn(config: &McpConfig, world: &McpWorld<'_>, generation: u64, tx: &Sender<
         let _ = std::fs::create_dir_all(dir);
         inv = inv.env(variable, dir);
     }
-    let Piped { stdin, stdout, process } = world.spawner.spawn(&inv, &Stderr::Inherit).map_err(|e| e.to_string())?;
+    let Piped { stdin, stdout, process } = crate::child::spawn(world.proc, &inv, &Stderr::Inherit).map_err(|e| e.to_string())?;
     let tx = tx.clone();
     std::thread::spawn(move || {
         for line in BufReader::new(stdout).lines() {
@@ -296,7 +297,7 @@ pub fn run(config: &McpConfig, world: McpWorld<'_>) -> Result<(), ServiceError> 
                         in_flight.push(id.clone());
                     }
                 }
-                send(&mut *server.stdin, &line);
+                send(&mut server.stdin, &line);
             }
             Event::ClientClosed => break,
             Event::Server(g, line) if g == server.generation => {
@@ -315,7 +316,7 @@ pub fn run(config: &McpConfig, world: McpWorld<'_>) -> Result<(), ServiceError> 
                 send(&mut out, &line);
             }
             Event::ServerClosed(g) if g == server.generation => {
-                let _ = server.process.exited();
+                let _ = crate::child::exited(&mut server.process);
                 for id in in_flight.drain(..) {
                     let err = json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32603,
                         "message": format!("{} restarted; make the call again.", config.label)}});
@@ -344,10 +345,10 @@ pub fn run(config: &McpConfig, world: McpWorld<'_>) -> Result<(), ServiceError> 
                 if let Some(h) = handshake.as_deref().and_then(|h| serde_json::from_str::<Value>(h).ok()) {
                     let mut m = h;
                     m["id"] = json!(REPLAY_ID);
-                    send(&mut *server.stdin, &m.to_string());
+                    send(&mut server.stdin, &m.to_string());
                 }
                 if let Some(i) = &initialized {
-                    send(&mut *server.stdin, i);
+                    send(&mut server.stdin, i);
                 }
             }
             Event::Server(..) | Event::ServerClosed(_) => {}
@@ -355,7 +356,7 @@ pub fn run(config: &McpConfig, world: McpWorld<'_>) -> Result<(), ServiceError> 
     }
     sup.step(Life::Stopped, now(), world.supervision);
     drop(server.stdin);
-    crate::child::end(&mut *server.process, world.supervision.stop_grace, world.waits.poll);
+    crate::child::end(&mut server.process, world.supervision.stop_grace, world.waits.poll);
     Ok(())
 }
 

@@ -6,7 +6,7 @@ Modules:
 
 - `ids` — validated ids (`PackId`, `RuleId`, `CapabilityId`, `SetupId`, `ToolId`, `RoleName`, `CommandId`) and path components (`SessionId`, `ReleaseVersion`, `PathComponent`); `Arc<str>` inside, cheap to clone.
 - `output` — `Finding` (rule, `Severity`, `Location`, related locations, code, message), `Note` (`NoteKind`, `NoteSubject`, text), `Output`; their agent, person and JSON forms.
-- `world` — `World { env, home, proc, git, http, clock }`, built once by `World::from_process()`: `Env` (the environment read once, typed `FORGE_*`/`CLAUDE_*` accessors), `Home` (cache and state layout, tool cache layers, `RepoId`), `Proc` (`Invocation` builder, process groups, timeouts), `Git`/`GitRepo`, `Http` (HTTPS only, size limit, sha256), `Clock`.
+- `world` — `World { env, home, proc, git, http, clock }`, built once by `World::from_process()`: `Env` (the environment read once, typed `FORGE_*`/`CLAUDE_*` accessors), `Home` (cache and state layout, tool cache layers, `RepoId`), `Proc` (`Invocation` builder, process groups, timeouts; runs to the end, detached, `exec`, or `spawn_piped` for a long-lived child whose stdio the caller holds — `PipedChild` kills its group on drop), `Git`/`GitRepo`, `Http` (HTTPS only, size limit, sha256), `Clock`.
 - Utilities — `glob` (one dialect, explicit `Star`/`Hidden`), `jsonc` (positional, spans), `yaml` (strict, with positions), `toml_doc`, `ini` (configparser rules, explicit `KeyCase`), `version` (semver and ranges), `fs` (atomic writes, unique temp names), `hash` (`Sha256Hex`), `shell` (split/quote), `relpath` (lexical normalisation), `archive` (tar.gz/zip extraction), `platform`.
 
 Invariants:

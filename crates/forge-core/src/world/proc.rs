@@ -2,12 +2,13 @@
 //!
 //! An [`Invocation`] says everything about a run: program, arguments, working directory, environment changes over
 //! Forge's own environment snapshot, standard input, timeout and colour policy. [`Proc::run`] runs it in its own
-//! process group, captures stdout and stderr, and on timeout kills the whole group.
+//! process group, captures stdout and stderr, and on timeout kills the whole group. [`Proc::spawn_piped`] starts a
+//! long-lived child (a server) whose standard streams the caller holds for its whole life.
 
 use std::ffi::{OsStr, OsString};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, ChildStderr, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -376,6 +377,24 @@ impl Proc {
         Ok(pid)
     }
 
+    /// Starts `inv` as a long-lived child with piped stdin, stdout and stderr, in its own process group. The
+    /// invocation's stdin bytes and timeout do not apply: the caller writes and ends it. Dropping the
+    /// [`PipedChild`] kills its group.
+    pub fn spawn_piped(&self, inv: &Invocation) -> Result<PipedChild, ProcError> {
+        let mut cmd = self.command(inv, Group::Own);
+        cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+        let mut child = cmd.spawn().map_err(|e| Self::spawn_error(inv, e))?;
+        Ok(PipedChild {
+            stdin: child.stdin.take(),
+            stdout: child.stdout.take(),
+            stderr: child.stderr.take(),
+            child,
+            ended: false,
+            program: inv.program.display().to_string(),
+            proc: self.clone(),
+        })
+    }
+
     /// Replaces this process with `inv` (the version launcher, spec 12), standard streams inherited. Returns only on
     /// failure.
     pub fn exec(&self, inv: &Invocation) -> ProcError {
@@ -383,6 +402,67 @@ impl Proc {
         // The launched binary stays in the caller's process group, so a terminal's signals still reach it.
         let mut cmd = self.command(inv, Group::Caller);
         Self::spawn_error(inv, cmd.exec())
+    }
+}
+
+/// A long-lived child started by [`Proc::spawn_piped`]: its standard streams (each taken once), and its process.
+/// Killed with its process group when dropped, unless it has already been seen to exit.
+#[derive(Debug)]
+pub struct PipedChild {
+    child: Child,
+    stdin: Option<ChildStdin>,
+    stdout: Option<ChildStdout>,
+    stderr: Option<ChildStderr>,
+    ended: bool,
+    program: String,
+    proc: Proc,
+}
+
+impl PipedChild {
+    /// Its process id (also its process group id).
+    pub fn id(&self) -> u32 {
+        self.child.id()
+    }
+
+    /// Its standard input; `None` once taken.
+    pub fn take_stdin(&mut self) -> Option<ChildStdin> {
+        self.stdin.take()
+    }
+
+    /// Its standard output; `None` once taken.
+    pub fn take_stdout(&mut self) -> Option<ChildStdout> {
+        self.stdout.take()
+    }
+
+    /// Its standard error; `None` once taken.
+    pub fn take_stderr(&mut self) -> Option<ChildStderr> {
+        self.stderr.take()
+    }
+
+    /// How it ended, reaping it, or `None` while it runs.
+    pub fn try_wait(&mut self) -> Result<Option<ExitStatus>, ProcError> {
+        match self.child.try_wait() {
+            Ok(Some(s)) => {
+                self.ended = true;
+                Ok(Some(status_of(s)))
+            }
+            Ok(None) => Ok(None),
+            Err(source) => Err(ProcError::Wait { program: self.program.clone(), source }),
+        }
+    }
+
+    /// Kills its whole process group and reaps it.
+    pub fn kill(&mut self) {
+        if !self.ended {
+            self.proc.kill_group(&mut self.child);
+            self.ended = true;
+        }
+    }
+}
+
+impl Drop for PipedChild {
+    fn drop(&mut self) {
+        self.kill();
     }
 }
 

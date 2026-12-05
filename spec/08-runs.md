@@ -264,7 +264,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 
 - **08.63** Each run gets its own run scratch directory, `<state>/<repo-id>/runs/<run-id>/` (`<run-id>` unique on the
   machine), created when the run starts and removed with its contents when the run ends, whatever its run status.
-  It holds the run's tool resolutions (06.32) and is `{tmp}` to shell actions (04.73).
+  It is `{tmp}` to shell actions (04.73).
 
 ## Formats
 

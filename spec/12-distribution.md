@@ -206,6 +206,7 @@ repository pins, the per-user cache, state and config roots, and how an install 
 | `<repo-id>/<server>.log` | The log of one of the repository's servers (chapter 06). |
 | `<repo-id>/lsp-<language>.sock` | The socket of the repository's language-server hub for one language (chapter 06). |
 | `<repo-id>/timings` | Where the last hook runs spent their time. |
+| `<repo-id>/tools/failures.json` | The repository's failure memory: failed pin installs, by tool and version (06.94). |
 | `facts/` | What each tool executable is and reports (its version, 06.12), shared by every repository. |
 | `user/` | The user level's state; `user/sessions/<session>/` per session (chapter 09). |
 | `user/selector/` | The capability selector's consent and key (05.40). |

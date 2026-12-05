@@ -10,7 +10,6 @@ use forge_core::world::World;
 use forge_core::world::env::Switch;
 use forge_sdk::Ports;
 
-use crate::child::Spawner;
 use crate::error::ServiceError;
 use crate::hub::{self, HubConfig};
 use crate::mcp::{self, McpConfig};
@@ -83,8 +82,8 @@ pub trait Prepare {
 pub struct ServeWorld<'a> {
     /// The World.
     pub world: &'a World,
-    /// The port children start through.
-    pub spawner: &'a dyn Spawner,
+    /// The declared tools' operations pack code runs through.
+    pub tools: &'a dyn forge_sdk::tools::Tools,
     /// This Forge's executable (what starts a hub).
     pub forge: &'a Path,
     /// The repository, absolute.
@@ -121,14 +120,14 @@ pub fn serve(target: &ServeTarget, prepare: &mut dyn Prepare, sw: ServeWorld<'_>
         ServeTarget::Types { unit } => {
             let config = prepare.types(unit)?;
             let place = sw.place(&ServerName::Types { unit: unit.clone() })?;
-            let world = ServiceWorld { ports: Ports::of(sw.world), clock: &sw.world.clock, supervision: &SUPERVISION };
+            let world = ServiceWorld { ports: Ports::of(sw.world, sw.tools), clock: &sw.world.clock, supervision: &SUPERVISION };
             service::serve(config, &place, world)
         }
         ServeTarget::Hub { language } => {
             let config = prepare.hub(language)?;
             let place = sw.place(&ServerName::Lsp { language: language.clone() })?;
             let world = hub::service::HubWorld {
-                spawner: sw.spawner,
+                proc: &sw.world.proc,
                 clock: &sw.world.clock,
                 supervision: &SUPERVISION,
                 waits: &WAITS,
@@ -145,7 +144,7 @@ pub fn serve(target: &ServeTarget, prepare: &mut dyn Prepare, sw: ServeWorld<'_>
         ServeTarget::Mcp { server } => {
             let config = prepare.mcp(server)?;
             let world = mcp::McpWorld {
-                spawner: sw.spawner,
+                proc: &sw.world.proc,
                 clock: &sw.world.clock,
                 supervision: &SUPERVISION,
                 waits: &WAITS,

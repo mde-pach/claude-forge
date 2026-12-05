@@ -163,7 +163,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 #### Tool enforcements: `tool`
 
 - **04.43** A `tool` enforcement names a tool (chapter 06) and the `codes` it switches on in that tool's
-  configuration; a tool without an `audit` facet (chapter 06) is refused at load.
+  configuration, its `settings`, or both; a tool without an `audit` facet (chapter 06) is refused at load, and so are
+  codes for a tool that declares no place for them (06.145).
 - **04.44** A rule has at most one `tool` enforcement per tool. The grain is one rule per tool configuration: a
   tool's codes are grouped in one rule, or in a rule per group of codes switched on together
   (`<language>/<package>/<tool>`).
@@ -178,9 +179,10 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.48** A `tool` enforcement produces no finding of its own in a run; its codes' diagnostics are findings of the
   rule whose `run` runs the tool (chapter 08), and on scratch files only codes of scratch rules count.
 - **04.127** `options: {<code>: <value>}` gives the options of codes that take some (ESLint, oxlint, Biome rules):
-  apply writes the code switched on at a blocking level together with its value, in the place the tool's
-  configuration gives a code's options (ESLint and oxlint `[<level>, <value>]`, Biome `{level, options: <value>}`).
-  A code in `options` that is not in `codes` is refused at load; a code's options never go in `settings`.
+  apply writes the code switched on at a blocking level and its value, as given, where the tool file's
+  `config.options_at` says (06.146; ESLint and oxlint `[<level>, <value>]`, Biome `{level, options: <value>}`).
+  A code in `options` that is not in `codes`, or options for a tool without `config.options_at`, are refused at load;
+  a code's options never go in `settings`.
 
 #### Key enforcements: `keys`
 
@@ -524,7 +526,7 @@ reports as unknown matches.
 | Field | Meaning |
 |---|---|
 | `tool` | tool id (chapter 06) |
-| `codes` | list of codes, at least one |
+| `codes` | list of codes; with `settings`, may be absent (04.43) |
 | `settings` | map merged into Forge's tool configuration |
 | `options` | `{<code>: <value>}`: options of codes of `codes` (04.127) |
 

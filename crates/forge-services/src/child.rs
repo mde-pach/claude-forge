@@ -1,15 +1,12 @@
-//! A long-lived child with piped standard streams (a language server, an MCP server): the port it is started
-//! through, and the handle the supervisors hold.
-//!
-//! forge-core's `Proc` runs a process to its end or detached; a supervised child needs its stdin and stdout for its
-//! whole life. [`Spawner`] is that port: the composition root passes forge-core's implementation (see README,
-//! "Needs from forge-core"); this crate never builds a `Command` (PLAN §6 rule 6).
+//! A long-lived child with piped standard streams (a language server, an MCP server): started through forge-core's
+//! [`Proc::spawn_piped`], its stderr forwarded where the supervisor wants it.
 
-use std::io::{Read, Write};
+use std::io::Write;
 use std::path::PathBuf;
+use std::process::{ChildStdin, ChildStdout};
 use std::time::{Duration, Instant};
 
-use forge_core::world::proc::{Invocation, ProcError};
+use forge_core::world::proc::{Invocation, PipedChild, Proc, ProcError};
 
 /// Where a supervised child's standard error goes.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -20,44 +17,54 @@ pub enum Stderr {
     Inherit,
 }
 
-/// A running child's process, as its supervisor sees it.
-pub trait Process: Send {
-    /// Its process id.
-    fn id(&self) -> u32;
-    /// Whether it has exited (reaped when it has).
-    fn exited(&mut self) -> bool;
-    /// Kills it (its process group) and reaps it.
-    fn kill(&mut self);
-}
-
-/// A started child: its standard input and output, and its process.
+/// A started child: its standard input and output, and its process (its group killed when dropped).
+#[derive(Debug)]
 pub struct Piped {
     /// Its standard input.
-    pub stdin: Box<dyn Write + Send>,
+    pub stdin: ChildStdin,
     /// Its standard output.
-    pub stdout: Box<dyn Read + Send>,
+    pub stdout: ChildStdout,
     /// Its process.
-    pub process: Box<dyn Process>,
+    pub process: PipedChild,
 }
 
-impl std::fmt::Debug for Piped {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Piped").field("pid", &self.process.id()).finish_non_exhaustive()
+/// Starts `inv` with piped stdin and stdout, in its own process group; its stderr is copied to `stderr`.
+pub fn spawn(proc: &Proc, inv: &Invocation, stderr: &Stderr) -> Result<Piped, ProcError> {
+    let mut process = proc.spawn_piped(inv)?;
+    let (Some(stdin), Some(stdout)) = (process.take_stdin(), process.take_stdout()) else {
+        let source = std::io::Error::other("its standard streams were not piped");
+        return Err(ProcError::Spawn { program: inv.program().display().to_string(), source });
+    };
+    if let Some(mut from) = process.take_stderr() {
+        let mut to: Box<dyn Write + Send> = match stderr {
+            Stderr::Inherit => Box::new(std::io::stderr()),
+            Stderr::Log(path) => {
+                if let Some(dir) = path.parent() {
+                    let _ = std::fs::create_dir_all(dir);
+                }
+                match std::fs::OpenOptions::new().create(true).append(true).open(path) {
+                    Ok(f) => Box::new(f),
+                    Err(_) => Box::new(std::io::sink()),
+                }
+            }
+        };
+        std::thread::spawn(move || {
+            let _ = std::io::copy(&mut from, &mut to);
+        });
     }
+    Ok(Piped { stdin, stdout, process })
 }
 
-/// Starts a long-lived child with piped stdin and stdout, in its own process group, with Forge's environment
-/// snapshot changed by the invocation.
-pub trait Spawner: Send + Sync {
-    /// Starts `inv`.
-    fn spawn(&self, inv: &Invocation, stderr: &Stderr) -> Result<Piped, ProcError>;
+/// Whether `process` has exited (reaped when it has; a lost child counts as exited).
+pub fn exited(process: &mut PipedChild) -> bool {
+    !matches!(process.try_wait(), Ok(None))
 }
 
-/// Ends a child: waits up to `grace` for it to exit by itself, then kills it.
-pub fn end(process: &mut dyn Process, grace: Duration, poll: Duration) {
+/// Ends a child: waits up to `grace` for it to exit by itself, then kills its group.
+pub fn end(process: &mut PipedChild, grace: Duration, poll: Duration) {
     let until = Instant::now() + grace;
     while Instant::now() < until {
-        if process.exited() {
+        if exited(process) {
             return;
         }
         std::thread::sleep(poll);

@@ -20,12 +20,13 @@ use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use forge_core::world::clock::Clock;
-use forge_core::world::proc::Invocation;
+use forge_core::world::proc::{Invocation, PipedChild, Proc};
+use std::process::ChildStdin;
 use serde::Serialize;
 use serde_json::{Value, json};
 
 use super::HubConfig;
-use crate::child::{Piped, Process, Spawner, Stderr};
+use crate::child::{Piped, Stderr};
 use crate::control::{Control, Health};
 use crate::error::ServiceError;
 use crate::lifecycle::{Effect, Event as Life, Refusal, State, Supervisor};
@@ -38,8 +39,8 @@ use crate::start::save_record;
 /// What the hub needs from the World.
 #[derive(Clone, Copy)]
 pub struct HubWorld<'a> {
-    /// The port children start through.
-    pub spawner: &'a dyn Spawner,
+    /// The process runner children start through.
+    pub proc: &'a Proc,
     /// The clock.
     pub clock: &'a Clock,
     /// The supervision table.
@@ -68,8 +69,8 @@ enum Event {
 }
 
 struct Server {
-    stdin: Box<dyn Write + Send>,
-    process: Box<dyn Process>,
+    stdin: ChildStdin,
+    process: PipedChild,
 }
 
 struct Doc {
@@ -305,7 +306,7 @@ impl Hub<'_> {
 
     fn send_server(&mut self, msg: &Value) {
         if let Some(s) = self.server.as_mut() {
-            let _ = write_frame(&mut *s.stdin, msg);
+            let _ = write_frame(&mut s.stdin, msg);
         }
     }
 
@@ -354,7 +355,7 @@ impl Hub<'_> {
         };
         let inv = Invocation::new(program).args(args).cwd(&self.config.root);
         let log = Stderr::Log(self.log_path.clone());
-        let Piped { stdin, stdout, process } = match self.world.spawner.spawn(&inv, &log) {
+        let Piped { stdin, stdout, process } = match crate::child::spawn(self.world.proc, &inv, &log) {
             Ok(p) => p,
             Err(e) => return Some(Life::StartFailed(e.to_string())),
         };
@@ -380,10 +381,10 @@ impl Hub<'_> {
 
     fn stop_server(&mut self) {
         if let Some(mut s) = self.server.take() {
-            let _ = write_frame(&mut *s.stdin, &json!({"jsonrpc": "2.0", "id": -1, "method": "shutdown"}));
-            let _ = write_frame(&mut *s.stdin, &json!({"jsonrpc": "2.0", "method": "exit"}));
+            let _ = write_frame(&mut s.stdin, &json!({"jsonrpc": "2.0", "id": -1, "method": "shutdown"}));
+            let _ = write_frame(&mut s.stdin, &json!({"jsonrpc": "2.0", "method": "exit"}));
             drop(s.stdin);
-            crate::child::end(&mut *s.process, self.world.supervision.stop_grace, self.world.waits.poll);
+            crate::child::end(&mut s.process, self.world.supervision.stop_grace, self.world.waits.poll);
         }
         self.server_ready = false;
     }
@@ -645,7 +646,7 @@ impl Hub<'_> {
     /// starts again (06.137). `true` when the hub ends (its server gave up).
     fn server_gone(&mut self) -> bool {
         if let Some(mut s) = self.server.take() {
-            let _ = s.process.exited();
+            let _ = crate::child::exited(&mut s.process);
         }
         self.server_ready = false;
         self.log("server exited");
