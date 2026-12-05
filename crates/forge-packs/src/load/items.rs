@@ -562,6 +562,19 @@ fn rule(id: RuleId, (f, w, raw): (&Found, wr::RuleFile, &Value), env: &Env<'_>, 
             enforce.push(c);
         }
     }
+    // 04.42: a stand-in stands in for the rule's `tool` enforcements; a rule without one has nothing to stand in for.
+    if !w.enforce.iter().any(|e| matches!(e, wr::Enforcement::Tool(_))) {
+        for (i, e) in w.enforce.iter().enumerate() {
+            let standing = match e {
+                wr::Enforcement::AstGrep(a) => a.stand_in.is_some(),
+                wr::Enforcement::Grep(g) => g.stand_in.is_some(),
+                _ => false,
+            };
+            if standing {
+                ctx.issues.error(file, ptr("/enforce", i), "stand_in needs a tool enforcement in the same rule (04.42)");
+            }
+        }
+    }
     let fix = w.fix.as_ref().and_then(|fx| {
         let apply = action(&fx.apply, &here, "/fix/apply".into(), ctx)?;
         let check = fx.check.as_ref().and_then(|a| action(a, &here, "/fix/check".into(), ctx));
@@ -572,7 +585,10 @@ fn rule(id: RuleId, (f, w, raw): (&Found, wr::RuleFile, &Value), env: &Env<'_>, 
         (None, false) => Hint::None,
         (Some(t), false) => Hint::Text(t),
         (None, true) => Hint::Accept,
-        (Some(t), true) => Hint::TextAndAccept(t),
+        (Some(_), true) => {
+            ctx.issues.error(file, "/accept_hint".to_owned(), "a rule gives either hint or accept_hint, not both (04.19)");
+            Hint::Accept
+        }
     };
     let mut replaces = Vec::new();
     for r in w.replaces.iter().flatten() {

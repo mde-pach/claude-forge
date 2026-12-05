@@ -15,8 +15,8 @@ actions:
       file: pyproject.toml
       table: tool.uv
       keys:
-        exclude-newer: '"7 days"'
-        required-version: '">=0.9.17"'
+        exclude-newer: '7 days'
+        required-version: '>=0.9.17'
     what: add uv's cooldown to pyproject.toml
     why: uv then resolves only versions published at least 7 days ago
   - when:

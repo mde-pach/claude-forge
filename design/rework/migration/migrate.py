@@ -2690,6 +2690,7 @@ def migrate() -> None:
     apply_pin_resolutions()
     apply_write_deps()
     apply_round2_pack_fixes()
+    apply_round3_pack_fixes()
     overlay()
     apply_added_tests()
     apply_text_case_paths()
@@ -3231,8 +3232,12 @@ DEP_VERSION_FIXES = {
 }
 
 # A package a condition names without a lower bound (`*`, or no version): the release a case declares (each
-# registry's latest on 2026-12-05). torch, apache-airflow and prefect are left out: too large to install per case.
+# registry's latest on 2026-12-05). Every package is declared (R196): the runner installs only what the case's tools
+# or type service read, so a large package (torch, apache-airflow, prefect) is declared and never installed.
 DEP_VERSIONS = {
+    ('pypi', 'torch'): '2.15.0',
+    ('pypi', 'apache-airflow'): '3.4.0',
+    ('pypi', 'prefect'): '3.9.6',
     ('npm', '@anthropic-ai/sdk'): '1.17.0',
     ('npm', '@apollo/server'): '5.5.4',
     ('npm', '@aws-sdk/client-s3'): '3.1185.0',
@@ -3426,6 +3431,38 @@ def apply_round2_pack_fixes() -> None:
     d["provision"]["path"] = flow(CS(["ruff"]))
     dump(d, p)
     COUNT["round-2 pack fixes (ty relative imports, ruff on PATH)"] += 2
+
+
+def apply_round3_pack_fixes() -> None:
+    """Pack data the round-3 behaviour tests found wrong:
+    - ruff's concise `lint` output (`app.py:1:1: S307 [*] Use of possibly insecure function`) had no line form, so
+      its findings carried no `code` (04.70, 11 Report; s04_70): a `diagnostics.lines` form captures path, line,
+      column, code and message."""
+    p = NEW / "python" / "tools" / "ruff.yaml"
+    d = load(p)
+    lines = d["diagnostics"]["lines"]
+    form = r"^(?P<path>[^\s:][^:]*):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<code>[A-Z]+[0-9]+) (?:\[\*\] )?(?P<message>.*)$"
+    if not any(x.get("pattern") == form for x in lines):
+        lines.append(flow(cm(("pattern", form))))
+    dump(d, p)
+    COUNT["round-3 pack fixes (ruff's lint line form)"] += 1
+    # R170: a `toml` setup action's values are typed values (as `json`/`yaml`), not TOML text: uv's cooldown keys
+    # are strings, bun's minimumReleaseAge a number of seconds.
+    typed = {
+        NEW / "python" / "uv" / "setups" / "setup" / "setup.yaml": {"exclude-newer": "7 days", "required-version": ">=0.9.17"},
+        NEW / "typescript" / "bun" / "setups" / "setup" / "setup.yaml": {"minimumReleaseAge": 604800},
+    }
+    for p, values in typed.items():
+        d = load(p)
+        for a in d.get("actions") or []:
+            keys = (a.get("toml") or {}).get("keys")
+            if keys is None:
+                continue
+            for k, v in values.items():
+                if k in keys:
+                    keys[k] = v
+        dump(d, p)
+        COUNT["toml setup values typed (R170)"] += 1
 
 
 # R156/R190: each ecosystem the bundled rules' `tests.deps` name declares the code writing a test project's manifest

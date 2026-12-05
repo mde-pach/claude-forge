@@ -342,15 +342,21 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   `files` names each path. A plain-text case (a string, or `{code, text}`) is allowed only when the rule's scope is
   one literal path (a single glob without `*`, `?`, `[` or `{`): it is that file's text. A text case of any other
   rule is refused at load. `tests.deps` lists the packages (`{ecosystem, name, version}`) the case's project
-  declares: the ecosystem's `write-deps` code (02 Code kinds) declares them in the case's manifest (never the
-  engine), and `forge pack test` installs them with the ecosystem's `install` (its first word a tool, run as Forge's
-  pin of it) once per set of manifests, under the cache root's `test-projects/` (chapter 12), linking the installed
-  environment into the case's repository.
-- **04.84** A case is judged by a turn-end run (chapter 08) of the rule alone on a temporary repository; a `match`
-  case passes when the rule reports at least one finding (advice counts), a `no_match` case when it reports no error;
-  a case whose rule run is skipped fails.
+  declares, every package its rule's and packs' conditions need: the ecosystem's `write-deps` code (02 Code kinds)
+  declares them in the case's manifest (never the engine). `forge pack test` installs only those its tools or type
+  service read (the ecosystems of a tool sourced only from the project, and the type service's), with the
+  ecosystem's `install` (its first word a tool, run as Forge's pin of it) once per set of manifests, under the cache
+  root's `test-projects/` (chapter 12), linking the installed environment into the case's repository; the rest are
+  declared and not installed.
+- **04.84** A case is judged by a turn-end run (chapter 08) of the rule alone on a temporary repository, the turn
+  opened at the case's head; the rule's `tool` enforcements run with Forge's layer of their tool and its include
+  (06.59–06.64), committed with the head. A `match` case passes when the rule reports at least one finding (advice
+  counts), a `no_match` case when it reports no error; a case whose rule run is skipped fails. The cases of one
+  language and one set of declared packages share a repository: each case's files are written, run and removed in
+  turn, and one type service per unit serves them all; languages run in parallel. A case with its own `forge.yaml`
+  or packs runs in a repository of its own.
 - **04.85** A test case of a rule with `tool` enforcements may name `code`; the audit (chapter 06) then expects that
-  code.
+  code, and so does `forge pack test`: only findings with that code count for the case.
 
 #### In effect here
 

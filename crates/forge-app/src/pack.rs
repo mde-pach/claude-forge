@@ -18,7 +18,7 @@ use forge_guard::{
     Permissions, Surroundings, ToolCall, TurnChanges,
 };
 use forge_model::ports::WorkTree;
-use forge_model::{Decisions, FactValue, Inactivity, Placement, Plan, ProjectFacts, RepoFiles};
+use forge_model::{Decisions, Effect, FactValue, Inactivity, Placement, Plan, ProjectFacts, RepoFiles};
 use forge_packs::model::condition::Atom;
 use forge_packs::ids::{FactName, RoleName};
 use forge_packs::model::items::{Capability, Enforcement, Level, Phase, Policy, Rule, RuleCase, ScopeFiles};
@@ -30,6 +30,9 @@ use forge_packs::ids::EcosystemId;
 use forge_packs::model::ecosystem::Ecosystem;
 use forge_sdk::Registry;
 use forge_sdk::ecosystem::{TestPackage, WriteDepsInput, WrittenFile};
+use forge_services::policy::WAITS;
+use forge_services::server::{Place, ServerName};
+use forge_services::types::client::TypesClient;
 use forge_tools::provision::NetPolicy;
 use forge_tools::resolve::ToolResolver;
 use serde_json::{Value, json};
@@ -39,7 +42,7 @@ use crate::exit::{AppError, Exit};
 use crate::project::{PROJECT_FILE, inputs_with_dir, repository};
 use crate::status::pretty;
 use crate::servers::ProjectServers;
-use crate::wiring::{FactsUnits, ToolBase, machine};
+use crate::wiring::{FactsUnits, ToolBase, ToolsConfigured, machine};
 
 /// The packs a pack command loads: the bundled ones, and the repository's when inside one.
 fn inputs(world: &World, dir: Option<&Path>) -> Result<(Inputs, Option<PathBuf>), AppError> {
@@ -183,14 +186,14 @@ pub fn test(ctx: &Context<'_>, ids: &[String], json: bool, answering: Answering)
     if answering == Answering::Replay {
         let code = ctx.registry;
         let scratch = world.env.tmpdir().join(format!("forge-pack-test-{}", std::process::id()));
-        let rules = RuleCases { ctx, catalog: &catalog, code, scratch: &scratch };
-        for rule in catalog.rules().filter(|r| named(ids, r.id.as_str())) {
-            lines.extend(rules.run(rule));
-        }
+        std::fs::create_dir_all(&scratch).map_err(|e| AppError::io(scratch.clone(), e))?;
+        let rules = RuleCases { world, catalog: &catalog, code, exe: ctx.exe, scratch: &scratch };
+        let named_rules: Vec<&Rule> = catalog.rules().filter(|r| named(ids, r.id.as_str())).collect();
+        lines.extend(rules.run(&named_rules));
         let _ = std::fs::remove_dir_all(&scratch);
         let models = CommandModels::from_catalog(&catalog).map_err(|e| AppError::Other(e.to_string()))?;
         for policy in catalog.policies().filter(|p| named(ids, p.id.as_str())) {
-            lines.extend(policy_cases(&rules, &models, policy));
+            lines.extend(policy_cases(ctx, &rules, &models, policy));
         }
         let _ = std::fs::remove_dir_all(&scratch);
     }
@@ -521,45 +524,165 @@ fn write_files(dir: &Path, files: &BTreeMap<String, String>) -> std::io::Result<
     Ok(())
 }
 
+/// A rule case made ready to run: its committed head, its change, its installed environments, and the repository it
+/// shares with the cases of its language and declared packages (R194).
+struct Prepared<'r> {
+    rule: &'r Rule,
+    expect: &'static str,
+    index: usize,
+    code: Option<String>,
+    head: BTreeMap<String, String>,
+    files: BTreeMap<String, String>,
+    installed: Vec<Installed>,
+    /// The repository it runs in: its language, declared packages and installs; `None`: a fresh one of its own
+    /// (the case has its own `forge.yaml` or packs).
+    shared: Option<String>,
+}
+
+/// The rule cases of one `forge pack test` (04.83, 04.84).
 struct RuleCases<'a> {
-    ctx: &'a Context<'a>,
+    world: &'a World,
     catalog: &'a Catalog,
     code: &'a Registry,
+    exe: &'a Path,
     scratch: &'a Path,
 }
 
 impl RuleCases<'_> {
-    fn run(&self, rule: &Rule) -> Vec<CaseLine> {
-        let cases = rule
+    /// The cases of `rules`: those of one language and set of declared packages in one repository, in sequence,
+    /// with one type service; languages in parallel (R194). Lines in the rules' order.
+    fn run(&self, rules: &[&Rule]) -> Vec<CaseLine> {
+        let mut lines: Vec<Option<CaseLine>> = Vec::new();
+        let mut groups: BTreeMap<String, Vec<(usize, Prepared<'_>)>> = BTreeMap::new();
+        let mut fresh = 0usize;
+        for rule in rules {
+            let cases = rule
+                .tests
+                .matching
+                .iter()
+                .enumerate()
+                .map(|(i, c)| ("match", i, c))
+                .chain(rule.tests.not_matching.iter().enumerate().map(|(i, c)| ("no_match", i, c)));
+            for (expect, index, case) in cases {
+                let slot = lines.len();
+                match self.prepare(rule, expect, index, case) {
+                    Ok(p) => {
+                        lines.push(None);
+                        let key = p.shared.clone().unwrap_or_else(|| {
+                            fresh += 1;
+                            format!("\u{1}fresh-{fresh}")
+                        });
+                        groups.entry(key).or_default().push((slot, p));
+                    }
+                    Err(detail) => lines.push(Some(CaseLine {
+                        item: rule.id.to_string(),
+                        case: index,
+                        expect,
+                        passed: false,
+                        detail,
+                    })),
+                }
+            }
+        }
+        // Languages in parallel: a language's groups run one after another in its thread.
+        let mut by_language: BTreeMap<String, Vec<Vec<(usize, Prepared<'_>)>>> = BTreeMap::new();
+        for (key, group) in groups {
+            let language = key.split('\0').next().unwrap_or_default().to_owned();
+            by_language.entry(language).or_default().push(group);
+        }
+        let results: Vec<Vec<(usize, CaseLine)>> = std::thread::scope(|s| {
+            let handles: Vec<_> = by_language
+                .into_values()
+                .enumerate()
+                .map(|(n, groups)| {
+                    s.spawn(move || {
+                        let mut out = Vec::new();
+                        for (g, group) in groups.into_iter().enumerate() {
+                            let dir = self.scratch.join(format!("repo-{n}-{g}"));
+                            out.extend(self.run_group(&dir, group));
+                        }
+                        out
+                    })
+                })
+                .collect();
+            handles.into_iter().map(|h| h.join().unwrap_or_default()).collect()
+        });
+        for (slot, line) in results.into_iter().flatten() {
+            lines[slot] = Some(line);
+        }
+        lines.into_iter().flatten().collect()
+    }
+
+    /// One case's head, change and installs (04.83), and the repository it may share.
+    fn prepare<'r>(&self, rule: &'r Rule, expect: &'static str, index: usize, case: &RuleCase) -> Result<Prepared<'r>, String> {
+        let (mut head, mut files, code) = match case {
+            RuleCase::Text { path, text, code } => (BTreeMap::new(), BTreeMap::from([(path.clone(), text.clone())]), code.clone()),
+            RuleCase::Fixture { head, files, code } => (head.clone(), files.clone(), code.clone()),
+        };
+        let own = |m: &BTreeMap<String, String>| m.keys().any(|k| k == PROJECT_FILE || k.starts_with(".forge/"));
+        let fresh = own(&head) || own(&files);
+        let mut packages: Vec<(EcosystemId, TestPackage)> = rule
             .tests
-            .matching
+            .deps
             .iter()
-            .enumerate()
-            .map(|(i, c)| ("match", i, c))
-            .chain(rule.tests.not_matching.iter().enumerate().map(|(i, c)| ("no_match", i, c)));
-        cases
-            .map(|(expect, i, case)| {
-                let dir = self.scratch.join(format!("{}-{expect}-{i}", rule.id.as_str().replace('/', "-")));
-                let (passed, detail) = match self.judge(rule, expect == "match", case, &dir) {
-                    Ok(r) => r,
-                    Err(e) => (false, e),
-                };
-                let _ = std::fs::remove_dir_all(&dir);
-                CaseLine { item: rule.id.to_string(), case: i, expect, passed, detail }
-            })
-            .collect()
+            .map(|d| (d.ecosystem.clone(), TestPackage { name: d.name.clone(), version: d.version.clone() }))
+            .collect();
+        let typed = self.type_project(rule, &mut packages, &mut head, &files)?;
+        let reads = self.read_ecosystems(rule, typed.as_ref());
+        let installed = self.declare_deps(&packages, &reads, &mut head, &mut files)?;
+        let language = rule.scope.language.as_ref().map(ToString::to_string).unwrap_or_default();
+        let mut key: Vec<String> = packages.iter().map(|(e, p)| format!("{e}:{}@{}", p.name, p.version)).collect();
+        key.sort();
+        key.extend(installed.iter().map(|i| i.at.display().to_string()));
+        let shared = (!fresh).then(|| format!("{language}\0{}", key.join("\0")));
+        Ok(Prepared { rule, expect, index, code, head, files, installed, shared })
+    }
+
+    /// The ecosystems whose packages a case's tools or type service read (R196): a tool sourced only from the
+    /// project reads its packages' ecosystems, the type service its own. Only these are installed.
+    fn read_ecosystems(&self, rule: &Rule, typed: Option<&EcosystemId>) -> BTreeSet<EcosystemId> {
+        let mut out: BTreeSet<EcosystemId> = typed.into_iter().cloned().collect();
+        let mut tools: Vec<&ToolId> = Vec::new();
+        for e in &rule.enforce {
+            match e {
+                Enforcement::Tool(t) => tools.push(&t.tool),
+                Enforcement::Run(r) => {
+                    for a in std::iter::once(&r.whole).chain(&r.files).chain(&r.format_stdin) {
+                        if let forge_packs::model::items::Action::Tool { tool, .. } = a {
+                            tools.push(tool);
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        for id in tools {
+            let Some(tool) = self.catalog.tool(id) else { continue };
+            let project_only = !tool.sources.is_empty()
+                && tool.sources.iter().all(|s| matches!(s, forge_packs::model::support::SourceSpec::Project { .. }));
+            if project_only {
+                out.extend(tool.packages.keys().cloned());
+            }
+        }
+        out
     }
 
     /// The case project's declared packages (`tests.deps`, 04.83, resolution 190): each ecosystem's `write-deps`
     /// code declares them in the case's manifest (the head's, and the change's when the case changes it; a manifest
-    /// only the code writes goes in the head), then [`Self::install`] installs them.
+    /// only the code writes goes in the head); those of the ecosystems in `reads` are installed (R196).
     fn declare_deps(
         &self,
         packages: &[(EcosystemId, TestPackage)],
+        reads: &BTreeSet<EcosystemId>,
         head: &mut BTreeMap<String, String>,
         files: &mut BTreeMap<String, String>,
-        resolver: &ToolResolver<'_>,
     ) -> Result<Vec<Installed>, String> {
+        let base = ToolBase::new(
+            self.world,
+            self.catalog,
+            forge_core::world::home::RepoId::of_root(self.scratch).map_err(|e| e.to_string())?,
+        );
+        let resolver = &base.resolver(NetPolicy::Allowed);
         let mut by_ecosystem: Vec<(&EcosystemId, Vec<TestPackage>)> = Vec::new();
         for (ecosystem, package) in packages {
             match by_ecosystem.iter_mut().find(|(e, _)| *e == ecosystem) {
@@ -596,7 +719,9 @@ impl RuleCases<'_> {
                     }
                 }
             }
-            out.push(self.install(id, eco, &call(&BTreeMap::new())?, resolver)?);
+            if reads.contains(id) {
+                out.push(self.install(id, eco, &call(&BTreeMap::new())?, resolver)?);
+            }
         }
         Ok(out)
     }
@@ -604,31 +729,31 @@ impl RuleCases<'_> {
     /// A rule that asks its language's type service runs in the project its type-service tool's `serve.types.tests`
     /// describes (06 Formats): its `defaults` join the case's packages (of `package.ecosystem`), and each of its
     /// `files` the case does not write is written in the head, `{dependencies}`, `{types}` and `{requirements}`
-    /// filled from those packages.
+    /// filled from those packages. The type service's ecosystem, when the rule asks it.
     fn type_project(
         &self,
         rule: &Rule,
         packages: &mut Vec<(EcosystemId, TestPackage)>,
         head: &mut BTreeMap<String, String>,
         files: &BTreeMap<String, String>,
-    ) -> Result<(), String> {
+    ) -> Result<Option<EcosystemId>, String> {
         let asks = rule.enforce.iter().any(|e| match e {
             Enforcement::AstGrep(a) => !a.where_.is_empty(),
             Enforcement::Run(r) => r.phase == Phase::Typecheck,
             _ => false,
         });
         let language = rule.scope.language.as_ref().and_then(|l| self.catalog.ecosystems().languages.get(l));
-        let Some((tool, _)) = language.and_then(|l| l.types.as_ref()).filter(|_| asks) else { return Ok(()) };
+        let Some((tool, _)) = language.and_then(|l| l.types.as_ref()).filter(|_| asks) else { return Ok(None) };
         let Some(types) = self.catalog.tool(tool).and_then(|t| t.serve.as_ref()).and_then(|s| s.get("types")) else {
-            return Ok(());
+            return Ok(None);
         };
-        let Some(tests) = types.get("tests") else { return Ok(()) };
         let ecosystem = types
             .pointer("/package/ecosystem")
             .and_then(Value::as_str)
             .map(|e| EcosystemId::parse(e).map_err(|e| e.to_string()))
             .transpose()?
             .or_else(|| language.and_then(|l| l.ecosystem.clone()));
+        let Some(tests) = types.get("tests") else { return Ok(ecosystem) };
         if let Some(eco) = &ecosystem {
             for (name, version) in tests.get("defaults").and_then(Value::as_object).into_iter().flatten() {
                 if !packages.iter().any(|(e, p)| e == eco && &p.name == name) {
@@ -665,7 +790,7 @@ impl RuleCases<'_> {
             };
             head.insert(path.clone(), text);
         }
-        Ok(())
+        Ok(ecosystem)
     }
 
     /// Installs the packages `manifests` declare with the ecosystem's `install` (its first word a tool, run as
@@ -693,7 +818,7 @@ impl RuleCases<'_> {
         }
         let hash = Sha256Hex::of_bytes(key.as_bytes());
         let name = PathComponent::parse(&hash.as_str()[..TEST_PROJECT_HASH_LEN]).map_err(|e| e.to_string())?;
-        let project = self.ctx.world.home.test_project_dir(&name);
+        let project = self.world.home.test_project_dir(&name);
         let marker = project.join(INSTALLED_MARKER);
         if !marker.is_file() {
             let io = |e: std::io::Error| format!("{}: {e}", project.display());
@@ -718,41 +843,93 @@ impl RuleCases<'_> {
         Ok(Installed { dir: env_dir.to_owned(), at: project.join(env_dir) })
     }
 
-    /// A turn-end run of the rule alone on a temporary repository (04.84).
-    fn judge(&self, rule: &Rule, want: bool, case: &RuleCase, dir: &Path) -> Result<(bool, String), String> {
-        let world = self.ctx.world;
-        let (mut head, mut files) = match case {
-            RuleCase::Text { path, text, .. } => (BTreeMap::new(), BTreeMap::from([(path.clone(), text.clone())])),
-            RuleCase::Fixture { head, files, .. } => (head.clone(), files.clone()),
-        };
+    /// The cases of one repository, in sequence: each case's files written, run and removed; the type services
+    /// they started stopped at the end, and the repository removed.
+    fn run_group(&self, dir: &Path, group: Vec<(usize, Prepared<'_>)>) -> Vec<(usize, CaseLine)> {
+        let mut shared = Shared { previous: BTreeMap::new(), typed: BTreeSet::new(), ready: false };
+        let mut out = Vec::new();
+        let count = group.len();
+        for (n, (slot, case)) in group.into_iter().enumerate() {
+            let (passed, detail) = match self.judge(&case, dir, &mut shared, n + 1 == count) {
+                Ok(r) => r,
+                Err(e) => (false, e),
+            };
+            out.push((slot, CaseLine { item: case.rule.id.to_string(), case: case.index, expect: case.expect, passed, detail }));
+        }
+        // What a case that failed before its run left running.
+        if let Ok(repo) = forge_core::world::home::RepoId::of_root(dir) {
+            for unit in &shared.typed {
+                let name = ServerName::Types { unit: unit.clone() };
+                if let Ok(Place { socket: Some(socket), .. }) = Place::of(&self.world.home, dir, &name, &self.world.env.tmpdir()) {
+                    let _ = TypesClient::new(&socket, WAITS).stop();
+                }
+            }
+            let _ = std::fs::remove_dir_all(self.world.home.repo_state_dir(&repo));
+        }
+        let _ = std::fs::remove_dir_all(dir);
+        out
+    }
+
+    /// Removes the previous case's files (all but `.git` and the linked environments) and its run state (all but
+    /// the type services').
+    fn clear(&self, dir: &Path, case: &Prepared<'_>, repo_state: &Path) -> std::io::Result<()> {
+        let keep = |name: &str| name == ".git" || case.installed.iter().any(|i| i.dir == name);
+        for entry in std::fs::read_dir(dir)? {
+            let entry = entry?;
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if keep(&name) {
+                continue;
+            }
+            let p = entry.path();
+            if p.symlink_metadata()?.is_dir() {
+                std::fs::remove_dir_all(&p)?;
+            } else {
+                std::fs::remove_file(&p)?;
+            }
+        }
+        if let Ok(entries) = std::fs::read_dir(repo_state) {
+            for entry in entries.flatten() {
+                let name = entry.file_name().to_string_lossy().into_owned();
+                if name.starts_with("types-") {
+                    continue;
+                }
+                let p = entry.path();
+                let _ = if p.is_dir() { std::fs::remove_dir_all(&p) } else { std::fs::remove_file(&p) };
+            }
+        }
+        Ok(())
+    }
+
+    /// A turn-end run of the rule alone on the case's repository (04.84).
+    fn judge(&self, case: &Prepared<'_>, dir: &Path, shared: &mut Shared, last: bool) -> Result<(bool, String), String> {
+        let world = self.world;
+        let rule = case.rule;
         let io = |e: std::io::Error| e.to_string();
         std::fs::create_dir_all(dir).map_err(io)?;
         let repo = forge_core::world::home::RepoId::of_root(dir).map_err(io)?;
-        let tools = ToolBase::new(world, self.catalog, repo.clone());
-        let resolver = tools.resolver(NetPolicy::Allowed);
-        let mut packages: Vec<(EcosystemId, TestPackage)> = rule
-            .tests
-            .deps
-            .iter()
-            .map(|d| (d.ecosystem.clone(), TestPackage { name: d.name.clone(), version: d.version.clone() }))
-            .collect();
-        self.type_project(rule, &mut packages, &mut head, &files)?;
-        let installed = self.declare_deps(&packages, &mut head, &mut files, &resolver)?;
-        // The case's own `forge.yaml` (its files over its head) is kept, with the rule's packs and decision added.
-        let own = files.remove(PROJECT_FILE).or_else(|| head.get(PROJECT_FILE).cloned());
-        let config = case_config(rule, own.as_deref())?;
-        let mut committed = head;
-        committed.insert(PROJECT_FILE.to_owned(), config.clone());
-        write_files(dir, &committed).map_err(io)?;
+        let repo_state = world.home.repo_state_dir(&repo);
         let git = world.git.repo(dir);
         let identity = ["-c", "user.name=forge", "-c", "user.email=forge@localhost"];
-        git.run(&["init", "-q"]).map_err(|e| e.to_string())?;
+        if !shared.ready {
+            git.run(&["init", "-q"]).map_err(|e| e.to_string())?;
+            shared.ready = true;
+        }
+        self.clear(dir, case, &repo_state).map_err(io)?;
+        let tools = ToolBase::new(world, self.catalog, repo.clone());
+        let resolver = tools.resolver(NetPolicy::Allowed);
+        let mut files = case.files.clone();
+        // The case's own `forge.yaml` (its files over its head) is kept, with the rule's packs and decision added.
+        let own = files.remove(PROJECT_FILE).or_else(|| case.head.get(PROJECT_FILE).cloned());
+        let config = case_config(rule, own.as_deref())?;
+        let mut committed = case.head.clone();
+        committed.insert(PROJECT_FILE.to_owned(), config.clone());
+        write_files(dir, &committed).map_err(io)?;
         git.run(&["add", "-A"]).map_err(|e| e.to_string())?;
         let mut commit: Vec<&str> = identity.to_vec();
-        commit.extend(["commit", "-q", "--no-verify", "-m", "head"]);
+        commit.extend(["commit", "-q", "--no-verify", "--allow-empty", "-m", "head"]);
         git.run(&commit).map_err(|e| e.to_string())?;
         write_files(dir, &files).map_err(io)?;
-        link_environments(dir, &installed).map_err(io)?;
+        link_environments(dir, &case.installed).map_err(io)?;
 
         let parsed = ProjectConfig::parse(self.catalog, PROJECT_FILE, config.as_bytes())
             .map_err(|i| i.iter().map(ToString::to_string).collect::<Vec<_>>().join("; "))?;
@@ -761,9 +938,23 @@ impl RuleCases<'_> {
         let paths = git.ls_files(Listed::TrackedAndUntracked, &[]).map_err(|e| e.to_string())?;
         let repo_files = RepoFiles::new(paths, Box::new(WorkTree::new(dir)));
         let facts = ProjectFacts::gather(self.catalog, &parsed, self.code, repo_files).map_err(|e| e.to_string())?;
-        let plan = Plan::build(&facts, &decisions, Level::Project);
+        // 04.84: the rule's tool runs with Forge's settings: its layer and include, committed with the head (what
+        // `forge apply` writes, from the plan before the tools' configs exist).
+        let layered = tool_layers(&Plan::build(&facts, &decisions, Level::Project), &rule.id, dir, &resolver)?;
+        // R88: stand-ins against the tools configured here.
+        let plan = Plan::build_with(&facts, &decisions, Level::Project, &ToolsConfigured::new(resolver.specs(), dir));
         if let Some(why) = inactive(&plan, &rule.id) {
             return Ok((false, format!("the rule is not active in the case's project: {why}")));
+        }
+        if !layered.is_empty() {
+            let mut add: Vec<&str> = vec!["add", "--"];
+            add.extend(layered.iter().filter(|p| !files.contains_key(*p)).map(String::as_str));
+            if add.len() > 2 {
+                git.run(&add).map_err(|e| e.to_string())?;
+                let mut amend: Vec<&str> = identity.to_vec();
+                amend.extend(["commit", "-q", "--no-verify", "--amend", "-m", "head"]);
+                git.run(&amend).map_err(|e| e.to_string())?;
+            }
         }
         let here = machine(world, dir);
         let units = FactsUnits::of(&plan, dir, &here);
@@ -771,14 +962,13 @@ impl RuleCases<'_> {
         let only = BTreeSet::from([rule.id.clone()]);
         let approved = ApprovedTests::new();
         let functions = Engine::new(self.catalog, self.code, &only, &approved);
-        let repo_state = world.home.repo_state_dir(&repo);
         let ledger = AdviceLedger::new();
         let check = Check {
             plan: &plan,
             decisions: &decisions,
             settings: &parsed.settings,
             tools: &bench,
-            registry: self.ctx.registry,
+            registry: self.code,
             functions: &functions,
             code: self.code,
             world,
@@ -788,26 +978,47 @@ impl RuleCases<'_> {
             only: Some(&only),
             ledger: &ledger,
         };
-        // 06.126: the type services the rule asks, started as `forge check` starts them.
+        // The files this case wrote over the previous one's: the running type services re-read them (06.128).
+        let mut now = committed;
+        now.extend(files);
+        for p in &layered {
+            if let Ok(t) = std::fs::read_to_string(dir.join(p)) {
+                now.insert(p.clone(), t);
+            }
+        }
+        let mut changed: Vec<String> =
+            now.iter().filter(|(p, t)| shared.previous.get(*p) != Some(*t)).map(|(p, _)| p.clone()).collect();
+        changed.extend(shared.previous.keys().filter(|p| !now.contains_key(*p)).cloned());
+        shared.previous = now;
+        for unit in &shared.typed {
+            let name = ServerName::Types { unit: unit.clone() };
+            if let Ok(Place { socket: Some(socket), .. }) = Place::of(&world.home, dir, &name, &world.env.tmpdir()) {
+                let _ = TypesClient::new(&socket, WAITS).changed(&changed);
+            }
+        }
+        // 06.126: the type services the rule asks, started as `forge check` starts them (one per unit, kept for
+        // the next cases of this repository).
         let servers = ProjectServers {
             world,
-            registry: self.ctx.registry,
+            registry: self.code,
             plan: &plan,
             root: dir,
             resolver: &resolver,
             units: &units,
-            forge: self.ctx.exe,
+            forge: self.exe,
         };
         let typed = servers.type_units(|id| *id == rule.id);
         let started = servers.ensure_types(&typed);
+        shared.typed.extend(typed);
         // 04.84: the turn opened at the case's head, with nothing uncommitted.
         let head_commit = git.run(&["rev-parse", "HEAD"]).map_err(|e| e.to_string())?;
         let turn = TurnStart { head: Some(String::from_utf8_lossy(&head_commit).trim().to_owned()), uncommitted: BTreeMap::new() };
         let result = check.run(&Request::TurnEnd { turn: Some(turn) });
-        // The case's repository goes away with it: so do its type services.
-        servers.stop_types(&typed);
+        // The repository's last case: its type services go with it.
+        if last {
+            servers.stop_types(&shared.typed.iter().cloned().collect::<Vec<_>>());
+        }
         let result = result.map_err(|e| e.to_string())?;
-        let _ = std::fs::remove_dir_all(&repo_state);
         let notes: Vec<String> = started.iter().chain(&result.output.notes).map(ToString::to_string).collect();
         let notes = if notes.is_empty() { "none".to_owned() } else { notes.join("; ") };
         if let Some(skip) = result.rule_runs.iter().find_map(|r| match &r.run {
@@ -822,13 +1033,91 @@ impl RuleCases<'_> {
             .filter(|s| matches!(s.disposition, Disposition::Blocks | Disposition::Advice))
             .map(|s| s.finding.person_text())
             .collect();
-        let errors = mine.filter(|s| s.disposition == Disposition::Blocks).count();
-        Ok(if want {
-            (!found.is_empty(), if found.is_empty() { format!("no finding; notes: {notes}") } else { found.join("; ") })
+        // 04.85: a case naming a code expects that code.
+        let coded = |s: &&forge_check::Settled| case.code.as_ref().is_none_or(|c| s.finding.code.as_deref() == Some(c.as_str()));
+        let expected = mine.clone().filter(|s| matches!(s.disposition, Disposition::Blocks | Disposition::Advice)).filter(coded).count();
+        let errors = mine.filter(|s| s.disposition == Disposition::Blocks).filter(coded).count();
+        let codes = case.code.as_ref().map(|c| format!(" with code {c}")).unwrap_or_default();
+        Ok(if want(case) {
+            (expected > 0, if found.is_empty() { format!("no finding; notes: {notes}") } else if expected == 0 { format!("no finding{codes}: {}", found.join("; ")) } else { found.join("; ") })
         } else {
             (errors == 0, if errors == 0 { "no error".to_owned() } else { found.join("; ") })
         })
     }
+}
+
+fn want(case: &Prepared<'_>) -> bool {
+    case.expect == "match"
+}
+
+/// What the cases of one repository share: the files the last case left, the type services' units, whether the
+/// repository exists.
+struct Shared {
+    previous: BTreeMap<String, String>,
+    typed: BTreeSet<String>,
+    ready: bool,
+}
+
+/// Forge's layer of each tool the rule's `tool` enforcements run, and the include (or owned keys) that makes the
+/// project's config read it (06.59–06.64), as `forge apply` writes them; the paths written.
+fn tool_layers(plan: &Plan<'_, '_>, rule: &RuleId, dir: &Path, resolver: &ToolResolver<'_>) -> Result<Vec<String>, String> {
+    use forge_tools::config::{self as tc, IncludeEdit, Layering, LayerEntry};
+    let units = plan.facts().units();
+    let mut by_tool: BTreeMap<ToolId, (Vec<LayerEntry>, BTreeSet<String>)> = BTreeMap::new();
+    for r in plan.rules().filter(|r| &r.rule.id == rule) {
+        for here in &r.units {
+            for e in &here.enforcements {
+                let Enforcement::Tool(t) = e.enforcement else { continue };
+                let codes: Vec<String> = match &e.effect {
+                    Effect::InEffect => t.codes.clone(),
+                    Effect::SomeCodes { on, .. } => on.iter().map(|c| (*c).to_owned()).collect(),
+                    Effect::NotInEffect(_) => continue,
+                };
+                let entry = LayerEntry {
+                    codes,
+                    options: t.options.iter().map(|(k, v)| (k.clone(), v.clone())).collect(),
+                    settings: Value::Object(t.settings.clone()),
+                };
+                let (entries, dirs) = by_tool.entry(t.tool.clone()).or_default();
+                if !entries.contains(&entry) {
+                    entries.push(entry);
+                }
+                dirs.insert(units.get(here.unit).dir().to_owned());
+            }
+        }
+    }
+    let read = |rel: &str| std::fs::read_to_string(dir.join(rel)).ok();
+    let mut written = Vec::new();
+    let mut write = |rel: String, text: &str| -> Result<(), String> {
+        write_files(dir, &BTreeMap::from([(rel.clone(), text.to_owned())])).map_err(|e| e.to_string())?;
+        written.push(rel);
+        Ok(())
+    };
+    for (tool, (entries, dirs)) in by_tool {
+        let Some(spec) = resolver.specs().get(&tool) else { continue };
+        let Some(layering) = spec.config.as_ref().and_then(|c| c.layering.as_ref()) else { continue };
+        let dirs: Vec<String> = dirs.into_iter().collect();
+        let edits = match layering {
+            Layering::Include(inc) => {
+                let layer = tc::render_forge_layer(spec, &entries).map_err(|e| e.to_string())?;
+                write(format!("{}/{}", tc::FORGE_LAYERS, inc.file), &layer)?;
+                tc::include_edits(spec, dir, &dirs, &read).map_err(|e| e.to_string())?
+            }
+            Layering::OwnedKeys(_) => {
+                let mut codes: Vec<String> = entries.iter().flat_map(|e| e.codes.iter().cloned()).collect();
+                codes.sort();
+                codes.dedup();
+                tc::owned_key_edits(spec, dir, &dirs, &codes, &read).map_err(|e| e.to_string())?
+            }
+        };
+        for w in edits {
+            match w.edit {
+                IncludeEdit::Edited(t) | IncludeEdit::Created(t) => write(w.file, &t)?,
+                IncludeEdit::AlreadyIncluded | IncludeEdit::Manual(_) => {}
+            }
+        }
+    }
+    Ok(written)
 }
 
 /// A temporary repository's facts, as a guard reads its surroundings.
@@ -931,8 +1220,8 @@ fn calls_of(v: &Value) -> (Vec<CaseCall>, BTreeMap<String, String>) {
 
 /// A policy's cases: its decider alone, run from a directory holding the case's files (04.126); `match` means
 /// the policy decides the (last) call.
-fn policy_cases(rc: &RuleCases<'_>, models: &CommandModels, policy: &Policy) -> Vec<CaseLine> {
-    let (ctx, catalog, code, scratch) = (rc.ctx, rc.catalog, rc.code, rc.scratch);
+fn policy_cases(ctx: &Context<'_>, rc: &RuleCases<'_>, models: &CommandModels, policy: &Policy) -> Vec<CaseLine> {
+    let (catalog, code, scratch) = (rc.catalog, rc.code, rc.scratch);
     let guard = match Guard::new(models.clone(), [policy], Permissions::All) {
         Ok(g) => g,
         Err(e) => {
