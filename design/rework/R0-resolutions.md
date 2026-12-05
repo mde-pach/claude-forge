@@ -278,3 +278,13 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
 161. 10 specifies apply's "to commit" line.
 162. A setup's `why` is rendered (the literal `{why}` is a forge-apply bug).
 163. forge-model's ecosystem-code port is forge-sdk's contract itself; the adapter in forge-app goes.
+
+## Owner direction: no real selector calls in tests (overrides 23)
+
+164. Tests never call the real capability selector and never need a key (owner, 2026-12-05). Behaviour tests use a
+     loopback selector run by the harness: it answers scripted values and records each request; tests point Forge at it
+     through `<config>/selector.yaml` (`endpoint` on loopback, where plain http is allowed).
+165. Pack capability cases replay recorded answers: `capabilities/<name>.answers.json`, keyed by the request hash.
+     A missing or stale recording fails the case with "record again: forge pack test --record <id>". Only
+     `--record` calls the real selector (needs the key); it is never run by the suite or CI. The cache-root answer cache
+     of 23 is dropped.
