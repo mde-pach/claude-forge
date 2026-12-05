@@ -166,7 +166,7 @@ fn s02_68_a_marker_is_true_or_absent() {
 
     let q = Project::new();
     q.pack(&Pack::new("acme").role("notes", json!({"description": "Notes.", "files": ["notes/**"], "prose": true})));
-    assert_loads(&q);
+    q.assert_loads();
 }
 
 #[test]
@@ -176,7 +176,7 @@ fn s02_56_settings_is_one_shape_of_the_subset() {
         "settings",
         json!({"type": "object", "properties": {"level": {"type": "string", "enum": ["low", "high"]}}}),
     ));
-    assert_loads(&p);
+    p.assert_loads();
 
     let q = Project::new();
     q.pack(&Pack::new("acme").field("settings", json!({"type": "object", "properties": {"ratio": {"type": "number"}}})));

@@ -1,12 +1,13 @@
-//! Helpers the chapter 09–12 modules share. They are local to these modules (the fixture layer in `src/` is not
-//! theirs to change); each is small and reads only what a person could read on disk or from the binary.
+//! Helpers the chapter 09–12 modules share: the texts the spec fixes, test packs, and readers of settings files.
+//! Record readers, hashes, tree snapshots and waiting are the harness's (`forge_tests::{record, files}`),
+//! re-exported here.
 #![allow(dead_code)]
 
-use std::collections::BTreeMap;
 use std::fs;
-use std::path::{Path, PathBuf};
-use std::process::Command;
-use std::time::{Duration, Instant};
+use std::path::Path;
+
+pub(crate) use forge_tests::files::{age, file_sha256, mtimes, tree, wait_until};
+pub(crate) use forge_tests::record::{pin_version, record_entries, record_table, recorded_files};
 
 use forge_tests::{HookResponse, Pack, Project, Session, ToolCall, Value, json};
 
@@ -236,195 +237,9 @@ pub(crate) fn matcher_names(matcher: &str) -> Vec<String> {
     matcher.split('|').map(str::to_string).collect()
 }
 
-// ----- records -----
-
-/// One `[[table]]` entry of a record: its key → value text (quotes removed).
-pub(crate) type RecordEntry = BTreeMap<String, String>;
-
-/// The `[[table]]` entries of a record file, in order: `(table, entry)`.
-pub(crate) fn record_entries(text: &str) -> Vec<(String, RecordEntry)> {
-    let mut out: Vec<(String, RecordEntry)> = Vec::new();
-    let mut current: Option<usize> = None;
-    for line in text.lines() {
-        let line = line.trim();
-        if let Some(name) = line.strip_prefix("[[").and_then(|l| l.strip_suffix("]]")) {
-            out.push((name.to_string(), RecordEntry::new()));
-            current = Some(out.len() - 1);
-        } else if line.starts_with('[') {
-            current = None;
-        } else if let (Some(i), Some((k, v))) = (current, line.split_once(" = ")) {
-            let v = v.trim();
-            let v = v.strip_prefix('"').and_then(|v| v.strip_suffix('"')).unwrap_or(v);
-            out[i].1.insert(k.trim().to_string(), v.replace("\\\"", "\""));
-        }
-    }
-    out
-}
-
-/// The entries of table `table` in the record file at `path` (empty when the file is absent).
-pub(crate) fn record_table(path: &Path, table: &str) -> Vec<RecordEntry> {
-    let text = fs::read_to_string(path).unwrap_or_default();
-    record_entries(&text).into_iter().filter(|(t, _)| t == table).map(|(_, e)| e).collect()
-}
-
-/// The `path`s of the owned files a record lists.
-pub(crate) fn recorded_files(path: &Path) -> Vec<String> {
-    record_table(path, "files").into_iter().filter_map(|e| e.get("path").cloned()).collect()
-}
-
-/// The project's machine record, `<state>/<repo-id>/record.toml`.
-pub(crate) fn machine_record(p: &Project) -> PathBuf {
-    repo_state(p).join("record.toml")
-}
-
-/// Sets the lock's `forge = "<version>"` (the launcher's key, 12.21), adding the key when absent.
-pub(crate) fn pin_version(p: &Project, version: &str) {
-    let path = p.path("forge.lock");
-    let text = fs::read_to_string(&path).unwrap_or_default();
-    let mut done = false;
-    let mut lines: Vec<String> = Vec::new();
-    for line in text.lines() {
-        if !done && line.trim_start().starts_with("forge = ") {
-            lines.push(format!("forge = \"{version}\""));
-            done = true;
-        } else {
-            lines.push(line.to_string());
-        }
-    }
-    if !done {
-        lines.insert(0, format!("forge = \"{version}\""));
-    }
-    fs::write(&path, lines.join("\n") + "\n").unwrap_or_else(|e| panic!("cannot write forge.lock: {e}"));
-}
-
-// ----- state -----
-
-/// The repo id of a root (12 Definitions): the first 16 hex digits of the sha256 of its physical path.
-pub(crate) fn repo_id(root: &Path) -> String {
-    let physical = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
-    sha256_hex(physical.display().to_string().as_bytes())[..16].to_string()
-}
-
-/// `<state>/<repo-id>/` of the project.
-pub(crate) fn repo_state(p: &Project) -> PathBuf {
-    p.state_root().join(repo_id(p.root()))
-}
-
-/// The session store of `session` (09.103).
-pub(crate) fn session_store(p: &Project, session: &str) -> PathBuf {
-    repo_state(p).join("sessions").join(session)
-}
-
-/// The sha256 of `bytes`, lowercase hex, computed by the system's `sha256sum` or `shasum`.
-pub(crate) fn sha256_hex(bytes: &[u8]) -> String {
-    use std::io::Write;
-    use std::process::Stdio;
-    for (prog, args) in [("sha256sum", vec![]), ("shasum", vec!["-a", "256"])] {
-        let Ok(mut child) = Command::new(prog)
-            .args(&args)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .spawn()
-        else {
-            continue;
-        };
-        if let Some(mut stdin) = child.stdin.take() {
-            let _ = stdin.write_all(bytes);
-        }
-        let out = child.wait_with_output().expect("sha256 tool");
-        let text = String::from_utf8_lossy(&out.stdout);
-        if let Some(hex) = text.split_whitespace().next() {
-            return hex.to_string();
-        }
-    }
-    panic!("neither sha256sum nor shasum is available");
-}
-
-/// The sha256 of a file's bytes.
-#[track_caller]
-pub(crate) fn file_sha256(path: &Path) -> String {
-    sha256_hex(&fs::read(path).unwrap_or_else(|e| panic!("cannot read {}: {e}", path.display())))
-}
-
-// ----- trees -----
-
-/// Every file below `dir` (relative path → bytes), skipping the relative prefixes in `skip`.
-pub(crate) fn tree(dir: &Path, skip: &[&str]) -> BTreeMap<String, Vec<u8>> {
-    let mut out = BTreeMap::new();
-    walk(dir, dir, skip, &mut out);
-    out
-}
-
-fn walk(root: &Path, dir: &Path, skip: &[&str], out: &mut BTreeMap<String, Vec<u8>>) {
-    let Ok(entries) = fs::read_dir(dir) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        let rel = path.strip_prefix(root).unwrap_or(&path).display().to_string();
-        if skip.iter().any(|s| rel == *s || rel.starts_with(&format!("{s}/"))) {
-            continue;
-        }
-        let Ok(meta) = fs::symlink_metadata(&path) else {
-            continue;
-        };
-        if meta.is_dir() {
-            walk(root, &path, skip, out);
-        } else if meta.file_type().is_symlink() {
-            let target = fs::read_link(&path).map(|t| t.display().to_string()).unwrap_or_default();
-            out.insert(rel, format!("-> {target}").into_bytes());
-        } else {
-            out.insert(rel, fs::read(&path).unwrap_or_default());
-        }
-    }
-}
-
-/// The modification times of every file below `dir` (relative path → mtime).
-pub(crate) fn mtimes(dir: &Path, skip: &[&str]) -> BTreeMap<String, std::time::SystemTime> {
-    tree(dir, skip)
-        .into_keys()
-        .filter_map(|rel| {
-            let t = fs::symlink_metadata(dir.join(&rel)).and_then(|m| m.modified()).ok()?;
-            Some((rel, t))
-        })
-        .collect()
-}
-
-/// Sets the modification time of `path` to 2020-01-01 (`touch -t`).
-pub(crate) fn age(path: &Path) {
-    let ok = Command::new("touch")
-        .args(["-t", "202001010000"])
-        .arg(path)
-        .status()
-        .is_ok_and(|s| s.success());
-    assert!(ok, "cannot age {}", path.display());
-}
-
-/// Polls `f` every 250 ms for at most `secs` seconds; whether it ever held.
-pub(crate) fn wait_until(secs: u64, mut f: impl FnMut() -> bool) -> bool {
-    let end = Instant::now() + Duration::from_secs(secs);
-    loop {
-        if f() {
-            return true;
-        }
-        if Instant::now() >= end {
-            return false;
-        }
-        std::thread::sleep(Duration::from_millis(250));
-    }
-}
-
 /// The working tree's status lines (`git status --porcelain`).
 pub(crate) fn git_status(p: &Project) -> String {
     p.git(["status", "--porcelain", "--untracked-files=all"])
-}
-
-/// The text of every note `forge status --json` reports (and clears).
-pub(crate) fn note_texts(p: &Project) -> Vec<String> {
-    p.take_notes()
-        .iter()
-        .map(|n| n["text"].as_str().unwrap_or_default().to_string())
-        .collect()
 }
 
 // ----- the session -----

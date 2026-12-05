@@ -20,7 +20,7 @@ fn apply_with(p: &Project, envs: &[(&str, &str)], remove: &[&str]) -> Run {
 }
 
 fn record_under(state: &Path, p: &Project) -> bool {
-    state.join(repo_id(p.root())).join("record.toml").is_file()
+    state.join(p.repo_id()).join("record.toml").is_file()
 }
 
 fn project() -> Project {
@@ -82,7 +82,7 @@ fn s12_45_state_lives_under_the_physical_paths_repo_id() {
     let a = project();
     apply(&a);
     assert!(record_under(&a.state_root(), &a));
-    let id = repo_id(a.root());
+    let id = a.repo_id();
     assert_eq!(id.len(), 16);
     assert!(id.chars().all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase()));
 
@@ -99,7 +99,7 @@ fn s12_45_state_lives_under_the_physical_paths_repo_id() {
 
     let b = project();
     apply(&b);
-    assert_ne!(repo_id(b.root()), repo_id(a.root()));
+    assert_ne!(b.repo_id(), a.repo_id());
     assert!(record_under(&b.state_root(), &b));
 }
 

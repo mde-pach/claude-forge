@@ -12,7 +12,7 @@ fn s06_1_a_tool_file_naming_itself_is_refused() {
         tool[field] = json!("gg");
         p.pack(&Pack::new("t").tool("gg", tool));
 
-        let issues = load_errors(&p);
+        let issues = p.load_errors();
 
         assert!(
             issues.iter().any(|i| i["file"]
@@ -44,9 +44,7 @@ fn s06_4_a_project_tool_with_provision_or_serve_is_refused() {
         tool[section] = json!({"version": "1.0.0"});
         p.pack(&Pack::new("t").tool("gg", tool));
 
-        assert_refused(
-            &p,
-            "tools/gg.yaml",
+        p.assert_refused("tools/gg.yaml",
             &format!(
                 "invalid tool: gg has a {section} section; Forge downloads and serves only what its bundled packs declare"
             ),
@@ -61,9 +59,7 @@ fn s06_5_a_project_pin_no_bundled_tool_pins_is_refused() {
     tool["source"] = json!(["pinned"]);
     p.pack(&Pack::new("t").tool("gg", tool));
 
-    assert_refused(
-        &p,
-        "tools/gg.yaml",
+    p.assert_refused("tools/gg.yaml",
         "invalid tool: gg pins a release no bundled pack pins",
     );
 }
@@ -159,7 +155,7 @@ fn s06_9_a_command_model_naming_an_unknown_fact_is_refused() {
     let p = Project::new();
     p.pack(&Pack::new("t").command("mytool", json!({"managed_by": "no.such-fact"})));
 
-    let issues = load_errors(&p);
+    let issues = p.load_errors();
 
     assert!(
         issues.iter().any(|i| i["file"]

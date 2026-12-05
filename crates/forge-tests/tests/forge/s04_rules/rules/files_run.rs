@@ -544,7 +544,7 @@ fn s04_75_a_shell_running_a_driven_tool_directly_is_refused() {
 
     let p = Project::new();
     p.pack(&Pack::new("acme").rule("lint", shell_rule("echo 'ruff check .'")));
-    assert_loads(&p);
+    p.assert_loads();
 }
 
 #[test]

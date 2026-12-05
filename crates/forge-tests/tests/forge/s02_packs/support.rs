@@ -126,12 +126,6 @@ pub(crate) fn load_issues(run: &Run) -> Vec<Value> {
         .collect()
 }
 
-/// Asserts the packs load (`forge pack validate` exits 0, 02.58).
-#[track_caller]
-pub(crate) fn assert_loads(p: &Project) {
-    validate(p).success();
-}
-
 /// Asserts loading is refused with a load issue in a file whose path contains `file`, at a JSON pointer starting with
 /// `pointer` (02.52, 02.61); returns that issue.
 #[track_caller]

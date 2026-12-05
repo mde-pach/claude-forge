@@ -67,6 +67,88 @@ fn s07_24_status_lists_the_items_this_person_takes() {
     );
 }
 
+/// 07.25's question for `pack` with `n` undecided rules.
+fn pack_question(pack: &str, n: usize) -> String {
+    format!(
+        "forge: {pack}: {n} rules undecided. Enforce them? [p]roject / [e]ach person / [o]ff / [c]hoose per rule"
+    )
+}
+
+/// `forge apply` at a terminal in the committed [`project`].
+fn apply_at_terminal(p: &Project) -> forge_tests::Terminal {
+    p.commit("init");
+    p.forge_cmd().arg("apply").terminal()
+}
+
+#[test]
+fn s07_25_a_apply_asks_a_pack_at_a_time_the_child_before_its_parent() {
+    let p = project();
+    let mut t = apply_at_terminal(&p);
+
+    t.answer(&pack_question("t/child", 1), "p");
+    t.answer(&pack_question("t", 1), "o");
+    t.answer("Why off?", "not used here");
+    let run = t.answer_each("[y/N]", "y");
+
+    run.success();
+    let status = p.status_json();
+    section_lacks(&status, "undecided", RULE);
+    section_lacks(&status, "undecided", CHILD);
+    section_has(&status, "off", "not used here");
+}
+
+#[test]
+fn s07_25_b_choose_per_rule_asks_each_rule() {
+    let p = project();
+    let mut t = apply_at_terminal(&p);
+
+    t.answer(&pack_question("t/child", 1), "c");
+    t.answer(&format!("{CHILD}: Enforce it? [p]roject / [e]ach person / [o]ff"), "p");
+    t.answer(&pack_question("t", 1), "c");
+    t.answer(&format!("{RULE}: Enforce it? [p]roject / [e]ach person / [o]ff"), "o");
+    t.answer("Why off?", "");
+    let run = t.answer_each("[y/N]", "y");
+
+    run.success();
+    p.assert_file_has("forge.yaml", CHILD).assert_file_has("forge.yaml", RULE);
+}
+
+#[test]
+fn s07_26_answers_are_recorded_and_each_person_is_taken_in_the_personal_file() {
+    let p = project();
+    p.assert_absent("forge.yaml");
+    let mut t = apply_at_terminal(&p);
+
+    t.answer(&pack_question("t/child", 1), "e");
+    t.answer(&pack_question("t", 1), "p");
+    let run = t.answer_each("[y/N]", "y");
+
+    run.success();
+    p.assert_file_has("forge.yaml", "decisions")
+        .assert_file_has("forge.yaml", &format!("{CHILD}: personal"))
+        .assert_file_has("forge.yaml", &format!("{RULE}: project"))
+        .assert_file_has(".forge/personal/forge.yaml", &format!("{CHILD}: personal"));
+    // Apply planned again with the new decisions: nothing is left undecided.
+    let status = p.status_json();
+    section_lacks(&status, "undecided", RULE);
+    section_lacks(&status, "undecided", CHILD);
+    section_has(&status, "personal", CHILD);
+}
+
+#[test]
+fn s07_27_a_flow_style_decisions_mapping_is_printed_not_edited() {
+    let p = project();
+    let file = "decisions: {t/child: project}\n";
+    p.forge_yaml(file);
+    let mut t = apply_at_terminal(&p);
+
+    t.answer(&pack_question("t", 1), "p");
+    let run = t.answer_each("[y/N]", "y");
+
+    assert!(run.stdout.contains(&format!("{RULE}: project")), "the entry is not printed:\n{run:?}");
+    p.assert_file_eq("forge.yaml", file);
+}
+
 #[test]
 fn s07_28_with_yes_nothing_is_asked_and_items_stay_undecided() {
     let p = project();

@@ -4,7 +4,7 @@
 //! sections.
 
 // Not observable: none; every behaviour of the chapter shows on disk or in what apply, diff, status and remove print.
-// Need a harness helper (a pseudo-terminal to answer apply's questions): 10.8.
+// 10.8 answers apply's question under a pseudo-terminal (`Forge::terminal`).
 
 mod apply;
 mod drift;

@@ -37,9 +37,9 @@ fn s06_33_ranges_with_a_gap_or_a_missing_template_are_refused() {
     tool["operations"]["other"] = json!({});
     missing.pack(&Pack::new("t").tool("gg", tool));
 
-    assert!(!load_errors(&gap).is_empty());
+    assert!(!gap.load_errors().is_empty());
     assert!(
-        load_errors(&missing).iter().any(|i| i["file"]
+        missing.load_errors().iter().any(|i| i["file"]
             .as_str()
             .is_some_and(|f| f.ends_with("tools/gg.yaml"))),
         "a range without a template for `other` is refused"
@@ -129,8 +129,8 @@ fn s06_38_a_a_template_with_an_undeclared_placeholder_or_without_its_files_is_re
     tool["versions"]["ranges"][0]["ops"]["lint"] = json!(["grep", "-e", "TODO"]);
     without.pack(&Pack::new("t").tool("gg", tool));
 
-    assert_refused(&unknown, "tools/gg.yaml", "{bogus}");
-    assert_refused(&without, "tools/gg.yaml", "{files}");
+    unknown.assert_refused("tools/gg.yaml", "{bogus}");
+    without.assert_refused("tools/gg.yaml", "{files}");
 }
 
 #[test]
@@ -219,7 +219,7 @@ fn s06_40_a_call_with_fewer_arguments_than_params_is_refused() {
             .rule("no-todo", run_rule("gg", "lint")),
     );
 
-    let issues = load_errors(&p);
+    let issues = p.load_errors();
 
     assert!(
         issues.iter().any(|i| i["file"]
@@ -238,9 +238,7 @@ fn s06_41_a_call_of_an_undeclared_operation_is_refused() {
             .rule("no-todo", run_rule("gg", "nope")),
     );
 
-    assert_refused(
-        &p,
-        "rules/no-todo.yaml",
+    p.assert_refused("rules/no-todo.yaml",
         "invalid rule: gg has no operation nope",
     );
 }

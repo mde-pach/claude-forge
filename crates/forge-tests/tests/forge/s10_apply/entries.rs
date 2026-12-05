@@ -123,7 +123,7 @@ fn s10_20_settings_local_moves_the_shared_entries_to_the_machine() {
     assert!(strings_at(&local, "permissions.ask").contains(&"Edit(forge.yaml)".to_string()));
     assert!(local["hooks"].is_object());
     assert!(record_table(&p.path("forge.lock"), "entries").is_empty(), "shared entries recorded");
-    assert!(!record_table(&machine_record(&p), "entries").is_empty(), "the machine record lists no entry");
+    assert!(!record_table(&p.machine_record(), "entries").is_empty(), "the machine record lists no entry");
 }
 
 #[test]
@@ -164,7 +164,7 @@ fn s10_23_sandbox_entries_go_to_the_machine_settings() {
     apply(&p);
     assert_eq!(json_at(&p, ".claude/settings.local.json")["sandbox"]["enabled"], true);
     assert!(settings(&p).get("sandbox").is_none(), "a sandbox entry went to the shared settings");
-    assert!(record_table(&machine_record(&p), "entries").iter().any(|e| e.get("path").map(String::as_str) == Some("sandbox.enabled")));
+    assert!(record_table(&p.machine_record(), "entries").iter().any(|e| e.get("path").map(String::as_str) == Some("sandbox.enabled")));
 
     apply_user(&p);
     assert_eq!(user_settings(&p)["sandbox"]["enabled"], true);

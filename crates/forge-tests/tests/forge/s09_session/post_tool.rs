@@ -1,7 +1,6 @@
 //! 09 "PostToolUse and PostToolUseFailure", "PostToolBatch" and "Asynchronous type check": 09.55–09.68.
 
 use std::fs;
-use std::process::{Child, Command, Stdio};
 
 use forge_tests::{HookResponse, Pack, Project, Session, json};
 
@@ -253,7 +252,7 @@ fn s09_67_the_type_check_never_starts_the_service() {
     let call = s.write("shop.py", "x: int = \"one\"\n");
     s.post_tool_types(&call, json!({"type": "update"})).no_opinion();
     std::thread::sleep(std::time::Duration::from_secs(2));
-    let id = repo_id(p.root());
+    let id = p.repo_id();
     let started = fs::read_dir(p.cache_root().join("types"))
         .map(|d| d.flatten().any(|e| e.file_name().to_string_lossy().starts_with(&id)))
         .unwrap_or(false);
@@ -280,23 +279,6 @@ fn s09_68_unattended_sdk_sessions_and_the_typecheck_switch() {
     s.session_end("other");
 }
 
-/// Starts `claude-forge hook <event>` with `input` on stdin, as a session's hook, without waiting for it.
-fn spawn_hook(p: &Project, event: &str, input: String) -> Child {
-    let mut cmd = Command::new(p.sandbox_bin().join("claude-forge"));
-    cmd.args(["hook", event]).current_dir(p.root()).env_clear();
-    for (k, v) in p.base_env() {
-        cmd.env(k, v);
-    }
-    cmd.env("CLAUDE_PROJECT_DIR", p.root()).env("CLAUDE_ENV_FILE", p.env_file());
-    cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
-    let mut child = cmd.spawn().expect("spawn hook");
-    use std::io::Write;
-    if let Some(mut stdin) = child.stdin.take() {
-        let _ = stdin.write_all(input.as_bytes());
-    }
-    child
-}
-
 #[test]
 fn s09_107_concurrent_hooks_never_lose_each_others_updates() {
     let p = ready(&[todo_pack()]);
@@ -307,20 +289,10 @@ fn s09_107_concurrent_hooks_never_lose_each_others_updates() {
         s.pre_tool(c);
         p.file(&format!("f{i}.txt"), "TODO\n");
     }
-    let children: Vec<Child> = calls
-        .iter()
-        .map(|c| {
-            let input = json!({
-                "session_id": s.id(), "cwd": p.root().display().to_string(), "hook_event_name": "PostToolUse",
-                "permission_mode": "default", "tool_name": c.name, "tool_input": c.input, "tool_use_id": c.id,
-                "tool_response": {"type": "create"},
-            });
-            spawn_hook(&p, "post-tool", input.to_string())
-        })
-        .collect();
-    for child in children {
-        let out = child.wait_with_output().expect("hook");
-        assert_eq!(out.status.code(), Some(0));
+    let posts: Vec<(&forge_tests::ToolCall, forge_tests::Value)> =
+        calls.iter().map(|c| (c, json!({"type": "create"}))).collect();
+    for r in s.post_tools_at_once(&posts) {
+        r.run.success();
     }
     let refs: Vec<&forge_tests::ToolCall> = calls.iter().collect();
     let batch = s.batch_end(&refs);

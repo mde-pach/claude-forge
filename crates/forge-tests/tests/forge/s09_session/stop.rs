@@ -23,7 +23,7 @@ fn marked() -> Pack {
 
 /// How many runs the marker rule saw.
 fn runs(p: &Project) -> usize {
-    fs::read_to_string(repo_state(p).join("rules/acme/marker/runs")).map(|t| t.lines().count()).unwrap_or(0)
+    fs::read_to_string(p.repo_state().join("rules/acme/marker/runs")).map(|t| t.lines().count()).unwrap_or(0)
 }
 
 #[test]
@@ -74,7 +74,7 @@ fn s09_72_a_failed_tree_shown_once_is_let_through_with_a_note() {
     p.file("a.txt", "TODO\n");
     s.stop().blocks("a.txt:1");
     s.stop_again().no_opinion();
-    assert!(note_texts(&p).iter().any(|t| t == STOPPED_AFTER_SHOWN), "no note: {STOPPED_AFTER_SHOWN}");
+    assert!(p.take_note_texts().iter().any(|t| t == STOPPED_AFTER_SHOWN), "no note: {STOPPED_AFTER_SHOWN}");
 }
 
 #[test]
@@ -90,7 +90,7 @@ fn s09_73_the_stop_blocks_budget_lets_the_stop_through() {
     p.file("a.txt", "TODO 4\n");
     s.stop_again().no_opinion();
     let want = "The Stop check failed 3 times in one turn, so Claude was let stop with the failures left; run forge check to see them.";
-    assert!(note_texts(&p).iter().any(|t| t == want), "no note: {want}");
+    assert!(p.take_note_texts().iter().any(|t| t == want), "no note: {want}");
 }
 
 #[test]

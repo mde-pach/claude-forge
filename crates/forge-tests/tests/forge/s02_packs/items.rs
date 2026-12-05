@@ -78,7 +78,7 @@ fn s02_22_a_replacement_names_a_known_item_of_its_kind() {
             .policy("no-rm", deny_policy("Recursive deletes are not run here."))
             .child(Pack::new("sub").rule("strict-marker", replacing(&["acme/no-rm"]))),
     );
-    assert_loads(&policy);
+    policy.assert_loads();
 }
 
 #[test]
@@ -190,7 +190,7 @@ fn s02_29_project_roles_and_command_models_add_or_override() {
 fn s02_30_a_project_tool_overrides_a_bundled_one_and_is_defined_once() {
     let p = Project::new();
     p.pack(&Pack::new("acme").tool("ast-grep", json!({"description": "The project's own ast-grep."})));
-    assert_loads(&p);
+    p.assert_loads();
 
     let q = Project::new();
     q.pack(&Pack::new("one").tool("thing", json!({"description": "The thing tool."})));
@@ -222,7 +222,7 @@ fn s02_33_a_tool_and_a_command_model_may_share_an_id_but_not_two_models() {
             .tool("thing", json!({"description": "The thing tool."}))
             .command("thing", json!({"options": {"value": ["-c"]}})),
     );
-    assert_loads(&p);
+    p.assert_loads();
 
     let q = Project::new();
     q.pack(&Pack::new("one").command("thing", json!({"options": {"value": ["-c"]}})));
@@ -355,7 +355,7 @@ fn s02_44_code_of_a_composed_pack_only() {
 
     let q = Project::new();
     q.pack(&Pack::new("acme").when(json!({"packs": ["docker"]})).rule("nonroot", nonroot_rule()));
-    assert_loads(&q);
+    q.assert_loads();
 }
 
 #[test]

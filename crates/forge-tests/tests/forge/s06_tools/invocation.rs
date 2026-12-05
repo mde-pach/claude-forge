@@ -249,7 +249,7 @@ fn s06_54_a_renamed_code_is_written_under_the_name_the_installed_release_uses() 
 #[test]
 fn s06_55_a_code_the_tool_does_not_list_is_available_everywhere() {
     let p = ruff_project(bundled_without_provision(RUFF), &["F401"]);
-    assert_loads(&p);
+    p.assert_loads();
 
     p.forge(["apply", "--yes"]).success();
 

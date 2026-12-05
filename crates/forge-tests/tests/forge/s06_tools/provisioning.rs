@@ -72,7 +72,7 @@ fn s06_84_nothing_a_repository_holds_adds_a_download() {
             .rule("no-todo", run_rule("gg", "lint")),
     );
 
-    let run = cold(&p, ["check", "--all", "--json"]).run();
+    let run = p.cold(["check", "--all", "--json"]).run();
 
     run.exit(2);
     assert!(!p.cache_root().join("tools/gg").exists(), "{run:?}");
@@ -83,7 +83,7 @@ fn s06_85_a_pin_is_installed_under_its_tool_and_version() {
     let p = actionlint_project();
     let pin = bundled_pin(ACTIONLINT);
 
-    cold(&p, ["check", "--all", "--json"]).run().exit(1);
+    p.cold(["check", "--all", "--json"]).run().exit(1);
 
     assert!(
         find_named(&pin_dir(&p, "actionlint", &pin), "actionlint").is_some(),
@@ -141,7 +141,7 @@ fn s06_88_only_the_complete_pin_directory_is_left() {
     let p = actionlint_project();
     let pin = bundled_pin(ACTIONLINT);
 
-    cold(&p, ["check", "--all", "--json"]).run().exit(1);
+    p.cold(["check", "--all", "--json"]).run().exit(1);
 
     let tool_dir = p.cache_root().join("tools/actionlint");
     let entries: Vec<String> = fs::read_dir(&tool_dir)
@@ -171,7 +171,7 @@ fn s06_89_a_package_pin_is_installed_by_its_installer_ignoring_the_projects_conf
     let pin = bundled_pin("docker/tools/hadolint.yaml");
     let uv = bundled_pin("python/uv/tools/uv.yaml");
 
-    cold(&p, ["apply", "--yes"]).run().success();
+    p.cold(["apply", "--yes"]).run().success();
 
     assert!(
         pin_dir(&p, "uv", &uv).is_dir(),
@@ -190,7 +190,7 @@ fn s06_91_an_incomplete_package_install_is_installed_again() {
     p.private_cache();
     fs::create_dir_all(pin_dir(&p, "hadolint", &pin)).expect("test setup");
 
-    cold(&p, ["apply", "--yes"]).run().success();
+    p.cold(["apply", "--yes"]).run().success();
 
     assert!(
         find_named(&pin_dir(&p, "hadolint", &pin), "hadolint").is_some(),
@@ -202,7 +202,7 @@ fn s06_91_an_incomplete_package_install_is_installed_again() {
 fn s06_93_a_a_network_failure_is_a_machine_note_and_never_fails_the_check() {
     let p = actionlint_project();
 
-    let run = dead_proxy(cold(&p, ["check", "--all", "--json"])).run();
+    let run = dead_proxy(p.cold(["check", "--all", "--json"])).run();
 
     run.success().no_finding("t/workflows");
     assert!(!note_texts(&run, "machine").is_empty(), "{run:?}");
@@ -215,7 +215,7 @@ fn s06_93_b_a_cache_that_cannot_be_written_is_a_forge_failure_note() {
     let cache = p.sandbox().join("cache");
     fs::set_permissions(&cache, fs::Permissions::from_mode(0o555)).expect("test setup");
 
-    let run = cold(&p, ["check", "--all", "--json"]).run();
+    let run = p.cold(["check", "--all", "--json"]).run();
 
     fs::set_permissions(&cache, fs::Permissions::from_mode(0o755)).expect("test setup");
     run.success().no_finding("t/workflows");
@@ -227,11 +227,11 @@ fn s06_94_a_a_failed_install_is_remembered_by_tool_and_version() {
     let p = actionlint_project();
     let pin = bundled_pin(ACTIONLINT);
 
-    dead_proxy(cold(&p, ["check", "--all", "--json"]))
+    dead_proxy(p.cold(["check", "--all", "--json"]))
         .run()
         .success();
 
-    let memory = repo_state(&p).join("tools/failures.json");
+    let memory = p.repo_state().join("tools/failures.json");
     let text = fs::read_to_string(&memory).unwrap_or_default();
     assert!(
         text.contains("actionlint") && text.contains(&pin),
@@ -243,11 +243,11 @@ fn s06_94_a_a_failed_install_is_remembered_by_tool_and_version() {
 #[test]
 fn s06_94_b_without_downloads_the_remembered_error_is_reported() {
     let p = actionlint_project();
-    dead_proxy(cold(&p, ["check", "--all", "--json"]))
+    dead_proxy(p.cold(["check", "--all", "--json"]))
         .run()
         .success();
 
-    let run = cold(&p, ["check", "--all", "--json"])
+    let run = p.cold(["check", "--all", "--json"])
         .env("FORGE_NO_DOWNLOAD", "1")
         .run();
 
@@ -261,14 +261,14 @@ fn s06_94_b_without_downloads_the_remembered_error_is_reported() {
 #[test]
 fn s06_94_c_a_later_success_forgets_the_failure() {
     let p = actionlint_project();
-    dead_proxy(cold(&p, ["check", "--all", "--json"]))
+    dead_proxy(p.cold(["check", "--all", "--json"]))
         .run()
         .success();
 
-    let run = cold(&p, ["check", "--all", "--json"]).run();
+    let run = p.cold(["check", "--all", "--json"]).run();
 
     run.exit(1);
-    let text = fs::read_to_string(repo_state(&p).join("tools/failures.json")).unwrap_or_default();
+    let text = fs::read_to_string(p.repo_state().join("tools/failures.json")).unwrap_or_default();
     assert!(!text.contains("actionlint"), "{text}");
 }
 
@@ -276,7 +276,7 @@ fn s06_94_c_a_later_success_forgets_the_failure() {
 fn s06_96_a_forge_no_download_makes_every_command_cache_only() {
     let p = actionlint_project();
 
-    let run = cold(&p, ["check", "--all", "--json"])
+    let run = p.cold(["check", "--all", "--json"])
         .env("FORGE_NO_DOWNLOAD", "1")
         .run();
 
@@ -288,7 +288,7 @@ fn s06_96_a_forge_no_download_makes_every_command_cache_only() {
 fn s06_96_b_status_never_downloads() {
     let p = actionlint_project();
 
-    cold(&p, ["status"]).run().success();
+    p.cold(["status"]).run().success();
 
     assert!(!p.cache_root().join("tools/actionlint").exists());
 }
@@ -342,7 +342,7 @@ fn s06_97_an_after_edit_hook_never_downloads() {
 fn s06_98_apply_without_downloads_says_so() {
     let p = actionlint_project();
 
-    let run = cold(&p, ["apply", "--yes"])
+    let run = p.cold(["apply", "--yes"])
         .env("FORGE_NO_DOWNLOAD", "1")
         .run();
 
@@ -360,7 +360,7 @@ fn s06_99_apply_installs_the_pins_active_rules_call() {
     let p = actionlint_project();
     let pin = bundled_pin(ACTIONLINT);
 
-    let run = cold(&p, ["apply", "--yes"]).run();
+    let run = p.cold(["apply", "--yes"]).run();
 
     run.success();
     assert!(
@@ -377,7 +377,7 @@ fn s06_100_the_path_directory_holds_only_the_pins_path_executables() {
     p.private_cache();
     fs::create_dir_all(p.cache_root().join("path/junk")).expect("test setup");
 
-    cold(&p, ["apply", "--yes"]).run().success();
+    p.cold(["apply", "--yes"]).run().success();
 
     let path = p.cache_root().join("path");
     assert!(

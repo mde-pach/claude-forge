@@ -28,7 +28,7 @@ fn s10_1_apply_writes_the_change_set_and_the_record_only() {
     let after = tree(p.root(), &[".git"]);
 
     let mut allowed = recorded_paths(&p.path("forge.lock"));
-    allowed.extend(recorded_paths(&machine_record(&p)));
+    allowed.extend(recorded_paths(&p.machine_record()));
     allowed.insert("forge.lock".into());
     for (path, bytes) in &after {
         if before.get(path) != Some(bytes) {
@@ -124,6 +124,23 @@ fn s10_7_a_change_needing_consent_fails_without_it() {
 }
 
 #[test]
+fn s10_8_answering_no_cancels_and_writes_nothing() {
+    let p = fresh();
+    // Decided, so the only question is the consent to write.
+    p.forge_yaml("decisions:\n  acme: project\n").commit("decide");
+    let before = tree(p.root(), &[".git"]);
+
+    let mut t = p.forge_cmd().arg("apply").terminal();
+    t.answer("[y/N]", "n");
+    let run = t.finish();
+
+    run.exit(1).stdout_has("forge: cancelled; nothing written");
+    assert!(run.stdout.contains(".claude/settings.json"), "no diff shown first:\n{}", run.stdout);
+    assert!(tree(p.root(), &[".git"]) == before, "apply wrote something");
+    p.assert_absent("forge.lock");
+}
+
+#[test]
 fn s10_9_machine_changes_need_no_consent() {
     let p = fresh();
     let dry = p.forge(["apply", "--dry-run", "--settings-local"]);
@@ -176,7 +193,7 @@ fn s10_12_a_failed_write_is_recorded_so_remove_undoes_it() {
     fs::set_permissions(p.path(".claude"), fs::Permissions::from_mode(0o755)).expect("chmod");
     run.exit(1);
     assert!(run.stderr.contains(".claude"), "the failure is not reported: {run:?}");
-    if p.exists("forge.lock") || machine_record(&p).exists() {
+    if p.exists("forge.lock") || p.machine_record().exists() {
         p.forge(["remove", "--yes"]);
     }
     assert_eq!(tree(p.root(), &[".git", ".claude"]), before.into_iter().filter(|(k, _)| !k.starts_with(".claude")).collect());

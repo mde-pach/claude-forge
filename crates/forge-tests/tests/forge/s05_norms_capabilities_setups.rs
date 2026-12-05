@@ -3,11 +3,12 @@
 //! One test per behaviour, named `s05_<M>_<slug>` after behaviour 05.M: norms in `norms`, capabilities in
 //! `capabilities`, setups in `setups`.
 //!
-//! Not observable: none (every behaviour of chapter 05 is said of an output); see each sub-module for the behaviours
-//! these tests cannot reach without a capability selector's answer.
+//! Not observable: none (every behaviour of chapter 05 is said of an output). What the selector is sent and what its
+//! answers deliver are in `selection`, against the real selector (`forge_tests::Selector`).
 
 mod capabilities;
 mod norms;
+mod selection;
 mod setups;
 
 use std::fs;

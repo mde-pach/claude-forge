@@ -143,7 +143,7 @@ fn s06_23_the_search_path_is_the_path_forge_started_with() {
 fn s06_24_a_an_absent_pin_is_installed_when_downloads_are_allowed() {
     let p = actionlint_project();
 
-    let run = cold(&p, ["check", "--all", "--json"]).run();
+    let run = p.cold(["check", "--all", "--json"]).run();
 
     run.exit(1)
         .has_finding_at("t/workflows", ".github/workflows/ci.yml");
@@ -154,7 +154,7 @@ fn s06_24_b_without_downloads_a_pin_on_the_path_is_used() {
     let p = actionlint_project();
     on_path(&p, "extra-bin", "actionlint", &actionlint_exe());
 
-    let run = cold(&p, ["check", "--all", "--json"])
+    let run = p.cold(["check", "--all", "--json"])
         .env("FORGE_NO_DOWNLOAD", "1")
         .run();
 
@@ -167,7 +167,7 @@ fn s06_24_c_without_downloads_and_no_copy_a_pin_yields_nothing() {
     let p = actionlint_project();
     let pin = bundled_pin(ACTIONLINT);
 
-    let run = cold(&p, ["check", "--all", "--json"])
+    let run = p.cold(["check", "--all", "--json"])
         .env("FORGE_NO_DOWNLOAD", "1")
         .run();
 
@@ -186,7 +186,7 @@ fn s06_25_a_copy_of_another_version_on_the_path_is_pin_missing() {
     let pin = bundled_pin(ACTIONLINT);
     let link = on_path(&p, "extra-bin", "actionlint", &real_git());
 
-    let run = cold(&p, ["check", "--all", "--json"])
+    let run = p.cold(["check", "--all", "--json"])
         .env("FORGE_NO_DOWNLOAD", "1")
         .run();
 

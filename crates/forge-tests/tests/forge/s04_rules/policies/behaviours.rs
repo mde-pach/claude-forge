@@ -3,7 +3,7 @@
 use forge_tests::{Pack, Project, Value, json};
 
 use super::{applied, assert_cases_pass, behaviour_policy, deploy_guard, json_file, pack_test, passed, strings};
-use crate::s02_packs::support::{assert_loads, assert_rejected};
+use crate::s02_packs::support::assert_rejected;
 
 const REASON: &str = "Several builds in a row";
 
@@ -222,7 +222,7 @@ fn s04_125_tests_are_required_except_for_sandbox_only_policies() {
 
     let p = Project::new();
     p.pack(&Pack::new("acme").policy("sandbox", sandbox_policy(json!([{"key": "enabled", "value": true}]))));
-    assert_loads(&p);
+    p.assert_loads();
 }
 
 #[test]

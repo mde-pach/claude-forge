@@ -65,7 +65,7 @@ fn s02_4_roles_tools_and_command_models_are_defined_once_per_kind() {
             .tool("thing", json!({"description": "The thing tool."}))
             .command("thing", json!({"options": {"value": ["-c"]}})),
     );
-    assert_loads(&q);
+    q.assert_loads();
 }
 
 #[test]
@@ -317,5 +317,5 @@ fn s02_19_a_user_level_pack_holds_no_project_kinds() {
     let mut helper = capability("A helper procedure.", "Do it this way.\n");
     helper["when"] = json!({"packs": ["safety"]});
     packs_atom.pack(&Pack::new("mine").user_level().capability("helper", helper));
-    assert_loads(&packs_atom);
+    packs_atom.assert_loads();
 }

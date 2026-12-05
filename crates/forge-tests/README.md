@@ -31,6 +31,15 @@ The tests run one way. No tool is faked, no test is gated by tiers or environmen
 and no test passes just by printing "skipped". If a test needs ruff, it gets the real pinned ruff. If a case's tool
 cannot be had, the case fails (spec 02.67).
 
+## The capability selector
+
+Tests of capability selection ask the real selector, never a fake (`Selector::real()`). The key comes from the
+variable that the shipped selector configuration names (`key_variable` in
+`crates/forge-capabilities/data/selector.yaml`), read from the environment that runs the tests. If that variable is
+unset, those tests fail and say which variable to set. They are not skipped. The selector's answers that
+`forge pack test` gets are kept under the shared cache root (`selector/<request hash>.json`), so a rerun with the same
+inputs makes no call.
+
 ## The tool cache
 
 Real tools are downloaded once and then reused:
@@ -117,6 +126,36 @@ The fixture layer (`src/`):
     `system_message`, `block_reason`, `verdict` and `terminal_sequence`. Assertions: `no_opinion`, `denies`, `asks`,
     `allows`, `not_refused`, `has_context`, `context_lacks`, `blocks`, `blocks_subagent`, `has_message` and
     `wakes`.
+  - Claude Code's dispatch: `dispatch(event, fields)` and `dispatch_call` run every Forge entry of the applied
+    settings that matches the event and tool. `contexts(&responses)` joins their added context. `hooks_at_once` and
+    `post_tools_at_once` start several hooks at the same moment. `input`, `transcript_path` and `write_transcript`
+    are also available.
+- **`Terminal`** (`p.forge_cmd().arg("apply").terminal()`): runs the binary under a pseudo-terminal. It has
+  `expect(text)`, `send`, `send_line`, `answer(prompt, reply)`, `answer_each(prompt, reply)`, `interrupt` (Ctrl-C),
+  `output()` and `finish()`. `finish()` returns a `Run` whose `stdout` is the whole transcript.
+- **`Running`** (`p.forge_cmd().args(…).spawn()`): runs a command in the background and captures its output. It has
+  `wait_for_output`, `wait_for_file`, `wait_for`, `signal(Signal::Int|Term|Hup|Kill)`, `interrupt`, `terminate`,
+  `finish`, `finish_within` and `kill`. Dropping it kills the process. `process::process_alive(pid)` is also
+  available.
+- **`Served`** (`p.serve(["types"])`): runs `forge serve <…>` in the background, and it always stops when the test
+  ends. It has `types_socket()` (waits for 06.124's socket), `socket_at(path)`, `running()` and `stop()`.
+  `serve::ask_socket(sock, lines)` sends JSON lines and reads one answer line per request.
+- **State accessors** (`state`, spec 12) on `Project`: `repo_id`, `repo_state`, `notes_dir`, `machine_record`,
+  `session_store`, `user_session_store`, `rule_state`, `capability_log`, `verdicts_log`, `facts_dir`,
+  `selector_dir`, `install_marker`, `config_root`, `selector_cache` and `types_socket`. The pack checks are
+  `cold(args)` (an empty cache of the test's own with no read-only tool cache), `pack_issues`, `load_errors`,
+  `assert_refused` and `assert_loads`. Status reads are `status_section(key)`, `take_notes_of(kind)` and
+  `take_note_texts`. On `Run`, `section(key)` reads a section of any `--json` report.
+- **`Selector`**: `Selector::real()`, `consent(&p)`, `key_for(&p)` and `project(&packs)`. The module also holds
+  `write_selector_config` and `decisions(log)`, which parses the capability log's decision lines.
+- **Releases** (`release`): `HttpServer::serve(dir)` is a loopback HTTP server of a directory that records each
+  request (method, path, user agent, headers, body). The module also holds `release_dir`, `triple`,
+  `running_version`, `cached_release`, `write_launcher_stub`, `launched` and `run_program`.
+- **Test tools and readers**: `gg` is the `gg` tool (git), with `gg_out`, the readers, `run_rule`, `grep_rule`,
+  `shell_rule` and `gg_project`. `report` has `note_texts`, `assert_one_note`, `assert_note_starts`,
+  `finding_tuples`, `section_has`, `section_lacks` and `find_id`. `record` has `record_entries`, `record_table`,
+  `recorded_files` and `pin_version`. `files` has `sha256_hex`, `file_sha256`, `tree`, `mtimes`, `files_below`,
+  `some_file_has`, `age` and `wait_until`.
 - **Snapshots**: `forge_tests::snap!(p, text)` and `forge_tests::snap_json!(p, value)` wrap insta's assertions in
   shared redactions. These replace the sandbox's paths (`[project]`, `[home]`, `[state]`, `[cache]`, `[sandbox]`),
   session ids, hex hashes (`[hash]`), versions (`[version]`), durations and `timings_ms`. Snapshot only what Forge

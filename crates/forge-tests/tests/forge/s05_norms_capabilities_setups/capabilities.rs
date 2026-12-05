@@ -2,14 +2,15 @@
 //!
 //! Not observable: none.
 //!
-//! Not tested (they need a capability selector's answer, and the tests use no fake selector): 05.19, 05.20,
-//! 05.21–05.33 (what each trigger requests, the digest, when the selector is asked), 05.35, 05.44 (a refused key),
-//! 05.45 (an answer that does not parse), 05.48 (decision lines), 05.50–05.56 (delivery of selected capabilities),
-//! 05.62 and 05.64 (pack test against the selector and its answer cache).
+//! The behaviours that need the selector's answer or what it is sent (05.19–05.33, 05.35, 05.44, 05.45, 05.48,
+//! 05.50–05.56, 05.62, 05.64) are in `selection`.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
+use forge_tests::files::files_below;
+use forge_tests::report::find_id;
+use forge_tests::selector::write_selector_config;
 use forge_tests::{Pack, Project, Value, json};
 
 use super::apply;
@@ -49,17 +50,9 @@ fn assert_not_available(p: &Project, name: &str) {
     ));
 }
 
-/// Writes the selector configuration `<config>/selector.yaml` (05.47) with `endpoint`.
+/// Writes the selector configuration `<config>/selector.yaml` (05.47) with `endpoint`, the key read from [`KEY_VAR`].
 fn selector_config(p: &Project, endpoint: &str) {
-    let path = p.sandbox().join("config/forge/selector.yaml");
-    let dir = p.sandbox().join("config/forge");
-    std::fs::create_dir_all(&dir)
-        .unwrap_or_else(|e| panic!("cannot create {}: {e}", dir.display()));
-    std::fs::write(
-        &path,
-        format!("protocol: noul\nendpoint: {endpoint}\nmodel: test-model\nkey_variable: {KEY_VAR}\ntimeout_ms: 500\n"),
-    )
-    .unwrap_or_else(|e| panic!("cannot write {}: {e}", path.display()));
+    write_selector_config(p, endpoint, KEY_VAR, 500);
 }
 
 /// `forge apply --user --yes`, consenting with `--capability-selector` when `consent`, the key variable set to `key`
@@ -75,50 +68,6 @@ fn apply_user(p: &Project, consent: bool, key: Option<&str>) -> forge_tests::Run
     let run = cmd.run();
     run.success();
     run
-}
-
-/// The selector's consent and key directory (05.40).
-fn selector_dir(p: &Project) -> PathBuf {
-    p.state_root().join("user/selector")
-}
-
-/// Every file below `dir`, recursively.
-fn files_under(dir: &Path) -> Vec<PathBuf> {
-    let mut out = Vec::new();
-    if let Ok(entries) = std::fs::read_dir(dir) {
-        for e in entries.filter_map(Result::ok) {
-            let path = e.path();
-            if path.is_dir() {
-                out.extend(files_under(&path));
-            } else {
-                out.push(path);
-            }
-        }
-    }
-    out
-}
-
-/// The repository's capability log (`<state>/<repo-id>/capabilities.log`), empty when absent.
-fn capability_log(p: &Project) -> String {
-    files_under(&p.state_root())
-        .into_iter()
-        .filter(|f| f.file_name().is_some_and(|n| n == "capabilities.log"))
-        .map(|f| std::fs::read_to_string(f).unwrap_or_default())
-        .collect()
-}
-
-/// The first object with `id` anywhere below `value`.
-fn find_id<'a>(value: &'a Value, id: &str) -> Option<&'a Value> {
-    match value {
-        Value::Object(map) => {
-            if map.get("id").and_then(Value::as_str) == Some(id) {
-                return Some(value);
-            }
-            map.values().find_map(|v| find_id(v, id))
-        }
-        Value::Array(items) => items.iter().find_map(|v| find_id(v, id)),
-        _ => None,
-    }
 }
 
 /// The `capabilities` section's entry of `id` in `forge status --json`.
@@ -283,13 +232,13 @@ fn s05_37_apply_user_shows_the_disclosure_and_consents_only_when_told() {
         "{refused:?}"
     );
     assert!(
-        !selector_dir(&p).join("consent").exists(),
+        !p.selector_dir().join("consent").exists(),
         "consent without a yes"
     );
 
     apply_user(&p, true, Some("sk-forge-test-37"));
     assert!(
-        selector_dir(&p).join("consent").exists(),
+        p.selector_dir().join("consent").exists(),
         "--capability-selector did not consent"
     );
 }
@@ -319,7 +268,7 @@ fn s05_39_the_key_is_read_from_the_variable_and_replaced_by_a_later_one() {
     let p = Project::new();
     selector_config(&p, UNREACHABLE);
     let key = || {
-        std::fs::read_to_string(selector_dir(&p).join("key"))
+        std::fs::read_to_string(p.selector_dir().join("key"))
             .unwrap_or_default()
             .trim()
             .to_string()
@@ -347,11 +296,11 @@ fn s05_40_consent_and_key_are_private_files_of_the_state_root() {
             .mode()
             & 0o777
     };
-    assert_eq!(mode(selector_dir(&p)), 0o700);
-    assert_eq!(mode(selector_dir(&p).join("consent")), 0o600);
-    assert_eq!(mode(selector_dir(&p).join("key")), 0o600);
+    assert_eq!(mode(p.selector_dir()), 0o700);
+    assert_eq!(mode(p.selector_dir().join("consent")), 0o600);
+    assert_eq!(mode(p.selector_dir().join("key")), 0o600);
     for dir in [p.root().to_path_buf(), p.user_claude_dir()] {
-        for file in files_under(&dir) {
+        for file in files_below(&dir) {
             let text = std::fs::read_to_string(&file).unwrap_or_default();
             assert!(
                 !text.contains("sk-forge-test-40"),
@@ -380,10 +329,10 @@ fn s05_41_the_key_never_appears_in_logs_notes_or_the_record() {
         !report.stdout.contains(key) && !report.stderr.contains(key),
         "{report:?}"
     );
-    let key_file = selector_dir(&p).join("key");
-    for file in files_under(&p.state_root())
+    let key_file = p.selector_dir().join("key");
+    for file in files_below(&p.state_root())
         .into_iter()
-        .chain(files_under(p.root()))
+        .chain(files_below(p.root()))
     {
         if file == key_file {
             continue;
@@ -536,7 +485,7 @@ fn s05_60_a_bash_call_running_use_logs_a_load() {
 
     s.bash_through("claude-forge use alpha");
 
-    let log = capability_log(&p);
+    let log = p.capability_log();
     assert!(
         log.lines()
             .any(|l| l.split('\t').skip(2).collect::<Vec<_>>() == ["load", "acme/alpha"]),

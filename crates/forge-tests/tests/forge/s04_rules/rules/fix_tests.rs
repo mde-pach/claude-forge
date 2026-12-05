@@ -113,7 +113,7 @@ fn s04_82_tests_are_required_but_for_tool_only_rules() {
         "no-eval",
         json!({"description": "No eval.", "enforce": [{"tool": {"tool": "ruff", "codes": ["S307"]}}]}),
     ));
-    assert_loads(&p);
+    p.assert_loads();
 }
 
 #[test]

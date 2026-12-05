@@ -30,7 +30,7 @@ fn s03_54_an_ecosystems_code_names_resolve_to_known_code() {
     // a child of the bundled python pack names python's code
     let q = Project::new();
     deps_ecosystem(&q, json!({}));
-    assert_loads(&q);
+    q.assert_loads();
 }
 
 #[test]

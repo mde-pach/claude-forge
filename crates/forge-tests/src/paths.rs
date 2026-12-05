@@ -37,10 +37,10 @@ pub fn target_dir() -> PathBuf {
         if let Some(dir) = non_empty("CARGO_TARGET_DIR") {
             return workspace_root().join(dir);
         }
-        if let Some(profile) = profile_dir_of_exe() {
-            if let Some(target) = profile.parent() {
-                return target.to_path_buf();
-            }
+        if let Some(profile) = profile_dir_of_exe()
+            && let Some(target) = profile.parent()
+        {
+            return target.to_path_buf();
         }
         workspace_root().join("target")
     })
@@ -137,10 +137,9 @@ pub fn base_path() -> String {
             .collect();
         if let Some(git_dir) =
             find_on_path("git").and_then(|git| git.parent().map(Path::to_path_buf))
+            && !dirs.contains(&git_dir)
         {
-            if !dirs.contains(&git_dir) {
-                dirs.push(git_dir);
-            }
+            dirs.push(git_dir);
         }
         env::join_paths(dirs)
             .map(|p| p.to_string_lossy().into_owned())

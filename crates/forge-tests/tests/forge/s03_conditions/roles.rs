@@ -246,7 +246,7 @@ fn s03_51_role_markers_are_a_closed_list() {
         pack = pack.role(&format!("marked-{i}"), role(fields));
     }
     q.pack(&pack);
-    assert_loads(&q);
+    q.assert_loads();
 }
 
 #[test]

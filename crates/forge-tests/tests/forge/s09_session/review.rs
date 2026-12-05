@@ -261,7 +261,7 @@ fn s09_97_every_verdict_is_logged_on_one_line() {
     s.prompt("deploy the app to production");
     s.pre_tool(&s.bash("deploy prod")).denies(REVIEW_NEEDED);
     review(&s, "rev-1", "allow", ALLOW_WHY);
-    let log = fs::read_to_string(repo_state(&p).join("verdicts.log")).expect("verdicts.log");
+    let log = fs::read_to_string(p.repo_state().join("verdicts.log")).expect("verdicts.log");
     let lines: Vec<&str> = log.lines().collect();
     assert_eq!(lines.len(), 1, "{log}");
     for want in [s.id(), "allow", "Bash", "deploy prod", ALLOW_WHY] {

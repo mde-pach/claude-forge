@@ -9,7 +9,7 @@ fn s10_52_each_record_lists_its_audience_exactly() {
     let p = fresh();
     apply(&p);
     let shared = recorded_files(&p.path("forge.lock"));
-    let machine = recorded_files(&machine_record(&p));
+    let machine = recorded_files(&p.machine_record());
     assert!(shared.iter().any(|f| f.starts_with(".claude/rules/forge-")), "{shared:?}");
     assert!(!shared.iter().any(|f| f.contains(".git/hooks") || f.contains("quality-reviewer")), "{shared:?}");
     assert!(machine.contains(&".git/hooks/pre-commit".to_string()), "{machine:?}");
@@ -35,10 +35,10 @@ fn s10_54_a_record_listing_nothing_is_deleted() {
     let p = fresh();
     apply(&p);
     p.assert_exists("forge.lock");
-    assert!(machine_record(&p).exists());
+    assert!(p.machine_record().exists());
     p.forge(["remove", "--yes"]).success();
     p.assert_absent("forge.lock");
-    assert!(!machine_record(&p).exists(), "an empty machine record was kept");
+    assert!(!p.machine_record().exists(), "an empty machine record was kept");
 }
 
 #[test]

@@ -3,10 +3,7 @@
 //! One test per behaviour, named `s07_<M>_<slug>` after behaviour 07.M; a behaviour with several observable cases
 //! has one test per case, `s07_<M>_<letter>_<slug>`. The test pack `t` holds grep rules (no tool needed) and, where a
 //! behaviour needs one, a child pack `t/child`, a policy, a capability or a setup.
-//!
-//! Not observable from outside (no test):
-//! - 07.25, 07.26, 07.27: apply asks only at a terminal, and the fixture runs every command on pipes (a pseudo-terminal
-//!   helper would make them testable).
+//! 07.25–07.27 run `forge apply` under a pseudo-terminal (`Forge::terminal`) and answer its questions.
 
 use forge_tests::{Pack, Project, Run};
 

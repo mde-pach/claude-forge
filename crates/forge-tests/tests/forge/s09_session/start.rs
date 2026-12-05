@@ -128,7 +128,7 @@ fn s09_28_without_an_env_file_the_variables_go_in_the_context() {
 fn s09_29_the_type_service_is_started_once_and_never_with_servers_off() {
     let p = python_project();
     let types = p.cache_root().join("types");
-    let id = repo_id(p.root());
+    let id = p.repo_id();
     let socket_exists = || {
         fs::read_dir(&types)
             .map(|d| d.flatten().any(|e| e.file_name().to_string_lossy().starts_with(&id)))
@@ -159,8 +159,8 @@ fn s09_30_the_launchers_note_reaches_the_person() {
 #[test]
 fn s09_31_old_snapshots_and_other_sessions_stores_are_swept() {
     let p = ready(&[todo_pack()]);
-    let old = session_store(&p, "an-old-session");
-    let fresh = session_store(&p, "a-fresh-session");
+    let old = p.session_store("an-old-session");
+    let fresh = p.session_store("a-fresh-session");
     for dir in [&old, &fresh] {
         fs::create_dir_all(dir).expect("store");
         fs::write(dir.join("turn"), "{}").expect("item");

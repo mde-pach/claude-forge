@@ -297,17 +297,16 @@ impl<'p> Session<'p> {
     /// Any hook: `hook_event` is the argument of `forge hook`, `claude_event` the input's `hook_event_name`,
     /// `fields` merged over the common ones (`session_id`, `transcript_path`, `cwd`, `permission_mode`, the agent).
     pub fn hook(&self, hook_event: &str, claude_event: &str, fields: Value) -> HookResponse {
+        self.hook_raw(hook_event, self.input(claude_event, fields))
+    }
+
+    /// The stdin of a hook of Claude Code event `claude_event`: the common fields, `fields` merged over them.
+    pub fn input(&self, claude_event: &str, fields: Value) -> Vec<u8> {
         let mut input = Map::new();
         input.insert("session_id".into(), json!(self.id));
         input.insert(
             "transcript_path".into(),
-            json!(
-                self.project
-                    .sandbox()
-                    .join("transcript.jsonl")
-                    .display()
-                    .to_string()
-            ),
+            json!(self.transcript_path().display().to_string()),
         );
         input.insert(
             "cwd".into(),
@@ -322,12 +321,127 @@ impl<'p> Session<'p> {
         if let Value::Object(extra) = fields {
             input.extend(extra);
         }
-        let stdin = Value::Object(input).to_string().into_bytes();
-        self.hook_raw(hook_event, stdin)
+        Value::Object(input).to_string().into_bytes()
+    }
+
+    /// The transcript every input names (`<sandbox>/transcript.jsonl`; absent until written).
+    pub fn transcript_path(&self) -> std::path::PathBuf {
+        self.project.sandbox().join("transcript.jsonl")
+    }
+
+    /// Writes the transcript: one JSON record per line, as Claude Code keeps it.
+    pub fn write_transcript(&self, records: &[Value]) -> &Self {
+        let text: String = records.iter().map(|r| format!("{r}\n")).collect();
+        std::fs::write(self.transcript_path(), text)
+            .unwrap_or_else(|e| panic!("cannot write the transcript: {e}"));
+        self
     }
 
     /// A hook given these exact stdin bytes (spec 09.4: input that is not JSON).
     pub fn hook_raw(&self, hook_event: &str, stdin: Vec<u8>) -> HookResponse {
+        let (cmd, shown) = self.hook_command(hook_event);
+        let input = String::from_utf8_lossy(&stdin).into_owned();
+        let run = run_command(cmd, Some(stdin), shown);
+        HookResponse { run, input }
+    }
+
+    /// Several hooks run at the same moment, as Claude Code runs the hooks of parallel tool calls: each
+    /// `(hook_event, claude_event, fields)` is one process, all started together; the responses come back in order.
+    pub fn hooks_at_once(&self, hooks: &[(&str, &str, Value)]) -> Vec<HookResponse> {
+        let jobs: Vec<(Command, String, Vec<u8>)> = hooks
+            .iter()
+            .map(|(hook_event, claude_event, fields)| {
+                let (cmd, shown) = self.hook_command(hook_event);
+                (cmd, shown, self.input(claude_event, fields.clone()))
+            })
+            .collect();
+        let barrier = std::sync::Barrier::new(jobs.len());
+        std::thread::scope(|scope| {
+            let handles: Vec<_> = jobs
+                .into_iter()
+                .map(|(cmd, shown, stdin)| {
+                    let barrier = &barrier;
+                    scope.spawn(move || {
+                        let input = String::from_utf8_lossy(&stdin).into_owned();
+                        barrier.wait();
+                        HookResponse {
+                            run: run_command(cmd, Some(stdin), shown),
+                            input,
+                        }
+                    })
+                })
+                .collect();
+            handles
+                .into_iter()
+                .map(|h| h.join().unwrap_or_else(|_| panic!("a concurrent hook's thread panicked")))
+                .collect()
+        })
+    }
+
+    /// PostToolUse of each call with its response, all at the same moment ([`Session::hooks_at_once`]).
+    pub fn post_tools_at_once(&self, calls: &[(&ToolCall, Value)]) -> Vec<HookResponse> {
+        let hooks: Vec<(&str, &str, Value)> = calls
+            .iter()
+            .map(|(call, response)| ("post-tool", "PostToolUse", call_fields(call, Some(response.clone()))))
+            .collect();
+        self.hooks_at_once(&hooks)
+    }
+
+    /// Claude Code's dispatch of one event: runs every Forge hook entry the applied settings hold for
+    /// `claude_event` whose matcher matches the input's `tool_name` (the project's `.claude/settings.json` and
+    /// `.claude/settings.local.json`, then the user level's `settings.json`), each with the same input, in that order.
+    /// The responses come back in order; [`contexts`] joins their added context.
+    pub fn dispatch(&self, claude_event: &str, fields: Value) -> Vec<HookResponse> {
+        let tool = fields
+            .get("tool_name")
+            .and_then(Value::as_str)
+            .map(str::to_string);
+        let files = [
+            self.project.path(".claude/settings.json"),
+            self.project.path(".claude/settings.local.json"),
+            self.project.user_claude_dir().join("settings.json"),
+        ];
+        let mut out = Vec::new();
+        for file in files {
+            let Ok(text) = std::fs::read_to_string(&file) else {
+                continue;
+            };
+            let settings: Value = serde_json::from_str(&text)
+                .unwrap_or_else(|e| panic!("{} is not JSON: {e}", file.display()));
+            for group in settings["hooks"][claude_event]
+                .as_array()
+                .into_iter()
+                .flatten()
+            {
+                if !matcher_matches(group["matcher"].as_str(), tool.as_deref()) {
+                    continue;
+                }
+                for hook in group["hooks"].as_array().into_iter().flatten() {
+                    let command = hook["command"].as_str().unwrap_or_default();
+                    let Some((user, hook_event)) = forge_hook_of(command) else {
+                        continue;
+                    };
+                    let mut s = self.clone();
+                    s.user_level = user;
+                    out.push(s.hook(&hook_event, claude_event, fields.clone()));
+                }
+            }
+        }
+        out
+    }
+
+    /// [`Session::dispatch`] of a tool call's event: its fields, with `response` as `tool_response` when given.
+    pub fn dispatch_call(
+        &self,
+        claude_event: &str,
+        call: &ToolCall,
+        response: Option<Value>,
+    ) -> Vec<HookResponse> {
+        self.dispatch(claude_event, call_fields(call, response))
+    }
+
+    /// The `claude-forge hook [--user] <hook_event>` process of this session, and how it is shown.
+    fn hook_command(&self, hook_event: &str) -> (Command, String) {
         let mut cmd = Command::new(self.project.sandbox_bin().join("claude-forge"));
         let mut args = vec!["hook".to_string()];
         if self.user_level {
@@ -347,9 +461,7 @@ impl<'p> Session<'p> {
                 None => cmd.env_remove(k),
             };
         }
-        let input = String::from_utf8_lossy(&stdin).into_owned();
-        let run = run_command(cmd, Some(stdin), format!("claude-forge {}", args.join(" ")));
-        HookResponse { run, input }
+        (cmd, format!("claude-forge {}", args.join(" ")))
     }
 
     // ----- whole calls -----
@@ -398,6 +510,44 @@ impl<'p> Session<'p> {
         let batch = self.batch_end(&[&call]);
         Cycle { pre, post, batch }
     }
+}
+
+/// The added context of every response, joined by newlines (what Claude Code gives the agent from one event).
+pub fn contexts(responses: &[HookResponse]) -> String {
+    responses
+        .iter()
+        .filter_map(HookResponse::context)
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// Whether a settings matcher matches `tool`: absent, empty and `*` match everything; otherwise the matcher is a
+/// regular expression the whole tool name must match (`Write|Edit` included).
+fn matcher_matches(matcher: Option<&str>, tool: Option<&str>) -> bool {
+    match matcher {
+        None | Some("" | "*") => true,
+        Some(m) => {
+            let tool = tool.unwrap_or_default();
+            regex::Regex::new(&format!("^(?:{m})$")).map_or_else(
+                |_| m.split('|').any(|t| t == tool),
+                |re| re.is_match(tool),
+            )
+        }
+    }
+}
+
+/// `(user level, hook event)` of a settings command that runs `claude-forge hook [--user] <event>`.
+fn forge_hook_of(command: &str) -> Option<(bool, String)> {
+    let at = command.rfind("claude-forge hook ")?;
+    let rest = command[at + "claude-forge hook ".len()..]
+        .trim_end_matches('\'')
+        .trim();
+    let (user, rest) = match rest.strip_prefix("--user ") {
+        Some(rest) => (true, rest.trim()),
+        None => (false, rest),
+    };
+    let event = rest.split_whitespace().next()?.to_string();
+    Some((user, event))
 }
 
 fn call_fields(call: &ToolCall, response: Option<Value>) -> Value {

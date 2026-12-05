@@ -444,5 +444,5 @@ fn s04_20_review_is_accepted_only_with_test_edits() {
             "tests": {"match": [{"head": {"tests/a.txt": "one\n"}, "files": {"tests/a.txt": "two\n"}}]},
         }),
     ));
-    assert_loads(&p);
+    p.assert_loads();
 }

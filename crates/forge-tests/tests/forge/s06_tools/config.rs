@@ -246,7 +246,7 @@ fn s06_145_b_codes_for_a_tool_without_effective_at_are_refused() {
         json!({"description": "X1 is on.", "enforce": [{"tool": {"tool": "gg", "codes": ["X1"]}}]}),
     ));
 
-    let issues = load_errors(&p);
+    let issues = p.load_errors();
 
     assert!(
         issues.iter().any(|i| i["file"]
@@ -264,7 +264,7 @@ fn s06_146_options_for_a_tool_without_options_at_are_refused() {
         ruff_rule(&["S307"], json!({"options": {"S307": {"strict": true}}})),
     ));
 
-    let issues = load_errors(&p);
+    let issues = p.load_errors();
 
     assert!(
         issues.iter().any(|i| i["file"]

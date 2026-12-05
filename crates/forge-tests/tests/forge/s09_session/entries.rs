@@ -7,7 +7,7 @@ use super::support::*;
 /// `(event, matcher, hook event, timeout, onFailure, asyncRewake)`; a generated matcher is `*`.
 type Row = (String, Option<String>, String, Option<u64>, Option<String>, bool);
 
-fn row(event: &str, matcher: Option<&str>, hook_event: &str, timeout: u64, on_failure: Option<&str>, rewake: bool) -> Row {
+fn row((event, matcher, hook_event, timeout, on_failure, rewake): (&str, Option<&str>, &str, u64, Option<&str>, bool)) -> Row {
     (
         event.to_string(),
         matcher.map(str::to_string),
@@ -44,32 +44,32 @@ fn s09_1_apply_registers_exactly_the_hook_entries_of_its_level() {
     apply_user(&p);
 
     let mut project = vec![
-        row("SessionStart", Some("startup|resume|clear|compact"), "session-start", 10, None, false),
-        row("UserPromptSubmit", None, "prompt", 10, None, false),
-        row("PreToolUse", Some("Bash"), "pre-tool", 180, Some("block"), false),
-        row("PreToolUse", Some("*"), "pre-tool", 180, None, false),
-        row("PostToolUse", Some("*"), "post-tool", 60, None, false),
-        row("PostToolUse", Some("*"), "post-tool-types", 300, None, true),
-        row("PostToolUseFailure", Some("Bash"), "post-tool", 60, None, false),
-        row("PostToolUseFailure", Some("Bash"), "post-tool-types", 300, None, true),
-        row("PostToolBatch", None, "batch-end", 30, None, false),
-        row("Stop", None, "stop", 600, None, false),
-        row("PermissionRequest", None, "permission", 180, None, false),
-        row("SubagentStart", Some("quality-reviewer"), "subagent-start", 30, None, false),
-        row("SubagentStop", Some("quality-reviewer"), "subagent-stop", 30, None, false),
-        row("SessionEnd", None, "session-end", 10, None, false),
+        row(("SessionStart", Some("startup|resume|clear|compact"), "session-start", 10, None, false)),
+        row(("UserPromptSubmit", None, "prompt", 10, None, false)),
+        row(("PreToolUse", Some("Bash"), "pre-tool", 180, Some("block"), false)),
+        row(("PreToolUse", Some("*"), "pre-tool", 180, None, false)),
+        row(("PostToolUse", Some("*"), "post-tool", 60, None, false)),
+        row(("PostToolUse", Some("*"), "post-tool-types", 300, None, true)),
+        row(("PostToolUseFailure", Some("Bash"), "post-tool", 60, None, false)),
+        row(("PostToolUseFailure", Some("Bash"), "post-tool-types", 300, None, true)),
+        row(("PostToolBatch", None, "batch-end", 30, None, false)),
+        row(("Stop", None, "stop", 600, None, false)),
+        row(("PermissionRequest", None, "permission", 180, None, false)),
+        row(("SubagentStart", Some("quality-reviewer"), "subagent-start", 30, None, false)),
+        row(("SubagentStop", Some("quality-reviewer"), "subagent-stop", 30, None, false)),
+        row(("SessionEnd", None, "session-end", 10, None, false)),
     ];
     project.sort();
     assert_eq!(rows(&json_at(&p, ".claude/settings.json"), false), project);
 
     let mut user = vec![
-        row("PreToolUse", Some("Bash"), "pre-tool", 180, Some("block"), false),
-        row("PreToolUse", Some("*"), "pre-tool", 180, None, false),
-        row("PostToolUse", Some("*"), "post-tool", 30, None, false),
-        row("PermissionRequest", None, "permission", 180, None, false),
-        row("SubagentStart", Some("quality-reviewer"), "subagent-start", 30, None, false),
-        row("SubagentStop", Some("quality-reviewer"), "subagent-stop", 30, None, false),
-        row("Notification", Some("permission_prompt|idle_prompt"), "notification", 5, None, false),
+        row(("PreToolUse", Some("Bash"), "pre-tool", 180, Some("block"), false)),
+        row(("PreToolUse", Some("*"), "pre-tool", 180, None, false)),
+        row(("PostToolUse", Some("*"), "post-tool", 30, None, false)),
+        row(("PermissionRequest", None, "permission", 180, None, false)),
+        row(("SubagentStart", Some("quality-reviewer"), "subagent-start", 30, None, false)),
+        row(("SubagentStop", Some("quality-reviewer"), "subagent-stop", 30, None, false)),
+        row(("Notification", Some("permission_prompt|idle_prompt"), "notification", 5, None, false)),
     ];
     user.sort();
     assert_eq!(rows(&user_settings(&p), true), user);
@@ -176,7 +176,7 @@ fn s09_7_a_project_hook_outside_any_project_says_nothing_and_writes_nothing() {
     s.pre_tool(&s.write("forge.lock", "x")).no_opinion();
     s.write_through("b.txt", "TODO\n").batch.no_opinion();
     s.stop().no_opinion();
-    assert!(!repo_state(&p).exists(), "state was written for a directory that is no project");
+    assert!(!p.repo_state().exists(), "state was written for a directory that is no project");
     assert_eq!(git_status(&p), "?? b.txt\n");
 }
 

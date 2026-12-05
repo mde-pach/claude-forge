@@ -70,7 +70,7 @@ fn s10_33_server_files_are_owned_and_its_state_is_runtime() {
     let p = fresh();
     apply(&p);
     assert!(recorded_files(&p.path("forge.lock")).contains(&".serena/project.yml".to_string()));
-    let runtime = record_table(&machine_record(&p), "runtime");
+    let runtime = record_table(&p.machine_record(), "runtime");
     assert!(runtime.iter().any(|r| r.get("path").map(String::as_str) == Some(".serena/cache")), "{runtime:?}");
 }
 
@@ -89,7 +89,7 @@ fn s10_35_a_conflicting_user_plugin_is_switched_off_here() {
     p.file(&p.user_claude_dir().join("settings.json").display().to_string(), "{\"enabledPlugins\": {\"serena@claude-plugins-official\": true}}\n");
     apply(&p);
     assert_eq!(json_at(&p, ".claude/settings.local.json")["enabledPlugins"]["serena@claude-plugins-official"], false);
-    let machine = record_table(&machine_record(&p), "entries");
+    let machine = record_table(&p.machine_record(), "entries");
     assert!(machine.iter().any(|e| e.get("path").is_some_and(|p| p.starts_with("enabledPlugins"))), "{machine:?}");
 }
 
@@ -121,7 +121,7 @@ fn s10_37_apply_writes_the_reviewer_definition() {
         assert!(text.lines().any(|l| l.trim() == want), "lacks {want}:\n{text}");
     }
     assert!(!text.lines().any(|l| l.trim_start().starts_with("tools:")), "{text}");
-    let machine = recorded_files(&machine_record(&p));
+    let machine = recorded_files(&p.machine_record());
     assert!(machine.iter().any(|f| f.ends_with("agents/quality-reviewer.md")), "{machine:?}");
 
     let p = fresh();
@@ -177,7 +177,7 @@ fn s10_41_the_git_hook_is_created_only_when_absent() {
     p.assert_file_eq(".git/hooks/pre-commit", "#!/bin/sh\necho mine\n");
     let p = fresh();
     apply(&p);
-    assert!(recorded_files(&machine_record(&p)).contains(&".git/hooks/pre-commit".to_string()));
+    assert!(recorded_files(&p.machine_record()).contains(&".git/hooks/pre-commit".to_string()));
 }
 
 #[test]

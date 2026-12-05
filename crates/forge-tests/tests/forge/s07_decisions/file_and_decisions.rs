@@ -61,7 +61,7 @@ fn s07_3_b_a_hook_stays_silent_and_records_a_config_note() {
 
     answer.no_opinion();
     assert!(
-        some_file_has(&repo_state(&p).join("notes"), "forge.yaml"),
+        some_file_has(&p.repo_state().join("notes"), "forge.yaml"),
         "a config note about forge.yaml is recorded"
     );
 }
@@ -248,7 +248,7 @@ fn s07_13_c_a_hook_records_it_and_reads_the_file_without_the_entry() {
 
     answer.denies("rm is not used here");
     assert!(some_file_has(
-        &repo_state(&p).join("notes"),
+        &p.repo_state().join("notes"),
         "t/no-such-rule"
     ));
 }

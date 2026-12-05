@@ -8,7 +8,9 @@ use std::process::{Command, Stdio};
 
 use serde_json::Value;
 
+use crate::process::Running;
 use crate::project::Project;
+use crate::terminal::Terminal;
 
 /// One command to run: `claude-forge <args>` with the project's isolated environment.
 ///
@@ -96,6 +98,51 @@ impl<'p> Forge<'p> {
 
     /// Runs the command and waits for it.
     pub fn run(self) -> Run {
+        let (cmd, shown) = self.command();
+        run_command(cmd, self.stdin, shown)
+    }
+
+    /// Starts the command in the background, its output captured: interrupt it, wait for a marker, then
+    /// [`Running::finish`]. Killed when dropped.
+    pub fn spawn(self) -> Running {
+        let (cmd, shown) = self.command();
+        Running::start(cmd, self.stdin, shown)
+    }
+
+    /// Starts the command under a pseudo-terminal (its stdin, stdout and stderr are the terminal), to answer its
+    /// questions with [`Terminal::answer`]. Stdin bytes set with [`Forge::stdin`] are not used.
+    pub fn terminal(self) -> Terminal {
+        let shown = self.shown();
+        let mut env: Vec<(String, String)> = self.project.base_env();
+        for (k, v) in &self.env {
+            env.retain(|(key, _)| key != k);
+            if let Some(v) = v {
+                env.push((k.clone(), v.clone()));
+            }
+        }
+        Terminal::start(
+            &self.project.sandbox_bin().join(self.name),
+            &self.args,
+            &self.cwd,
+            &env,
+            shown,
+        )
+    }
+
+    fn shown(&self) -> String {
+        format!(
+            "{} {}",
+            self.name,
+            self.args
+                .iter()
+                .map(|a| a.to_string_lossy().into_owned())
+                .collect::<Vec<_>>()
+                .join(" ")
+        )
+    }
+
+    /// The process to start, with the sandbox's environment and this command's variables, and how it is shown.
+    fn command(&self) -> (Command, String) {
         let program = self.project.sandbox_bin().join(self.name);
         let mut cmd = Command::new(&program);
         cmd.args(&self.args).current_dir(&self.cwd).env_clear();
@@ -108,16 +155,7 @@ impl<'p> Forge<'p> {
                 None => cmd.env_remove(k),
             };
         }
-        let shown = format!(
-            "{} {}",
-            self.name,
-            self.args
-                .iter()
-                .map(|a| a.to_string_lossy().into_owned())
-                .collect::<Vec<_>>()
-                .join(" ")
-        );
-        run_command(cmd, self.stdin, shown)
+        (cmd, self.shown())
     }
 }
 
@@ -151,7 +189,7 @@ pub(crate) fn run_command(mut cmd: Command, stdin: Option<Vec<u8>>, shown: Strin
 }
 
 #[cfg(unix)]
-fn exit_code(status: std::process::ExitStatus) -> i32 {
+pub(crate) fn exit_code(status: std::process::ExitStatus) -> i32 {
     use std::os::unix::process::ExitStatusExt;
     status
         .code()
@@ -159,7 +197,7 @@ fn exit_code(status: std::process::ExitStatus) -> i32 {
 }
 
 #[cfg(not(unix))]
-fn exit_code(status: std::process::ExitStatus) -> i32 {
+pub(crate) fn exit_code(status: std::process::ExitStatus) -> i32 {
     status.code().unwrap_or(-1)
 }
 
@@ -291,6 +329,12 @@ impl Run {
         array_at(&self.json(), "findings")
     }
 
+    /// The section `key` of a `--json` report (11 "Report sections"); `null` when absent.
+    #[track_caller]
+    pub fn section(&self, key: &str) -> Value {
+        self.json().get(key).cloned().unwrap_or(Value::Null)
+    }
+
     /// `notes` of a `--json` report (`forge check`, `forge status`).
     #[track_caller]
     pub fn notes(&self) -> Vec<Value> {
@@ -377,10 +421,10 @@ pub fn array_at(value: &Value, key: &str) -> Vec<Value> {
 /// JSON lines, or one JSON array, as values.
 pub fn parse_json_lines(text: &str) -> Result<Vec<Value>, String> {
     let trimmed = text.trim_start();
-    if trimmed.starts_with('[') {
-        if let Ok(Value::Array(items)) = serde_json::from_str(trimmed) {
-            return Ok(items);
-        }
+    if trimmed.starts_with('[')
+        && let Ok(Value::Array(items)) = serde_json::from_str(trimmed)
+    {
+        return Ok(items);
     }
     text.lines()
         .filter(|l| !l.trim().is_empty())

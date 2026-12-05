@@ -10,7 +10,6 @@
 //!   built), 08.48 (self-attributed findings are taken as they are: no outside difference from 08.41), 08.54 and
 //!   08.55 (budget accounting and process groups), 08.56, 08.57, 08.58, 08.59, 08.60, 08.61, 08.64, 08.65 (the
 //!   contract between the engine and its functions and pack extensions, which no repository can supply).
-//! - 08.38: the fixture cannot interrupt a running command (it would need a helper sending a signal mid-run).
 //! - 08.26: needs a scratch rule's tool codes and the tool's configuration built from them (ruff's), driven by a
 //!   session's scratch directory; left to the session chapter's tests.
 

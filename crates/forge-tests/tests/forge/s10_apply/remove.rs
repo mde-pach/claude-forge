@@ -21,7 +21,7 @@ fn s10_60_remove_takes_out_everything_recorded_then_the_record() {
         .assert_absent(".mcp.json")
         .assert_absent(".git/hooks/pre-commit")
         .assert_absent("forge.lock");
-    assert!(!machine_record(&p).exists());
+    assert!(!p.machine_record().exists());
 }
 
 #[test]
@@ -118,7 +118,7 @@ fn s10_66_remove_without_a_record_has_nothing_to_remove() {
 fn s10_67_without_the_machine_record_machine_artifacts_are_left() {
     let p = fresh();
     apply(&p);
-    fs::remove_file(machine_record(&p)).expect("machine record");
+    fs::remove_file(p.machine_record()).expect("machine record");
     let run = p.forge(["remove", "--yes"]);
     run.success()
         .stderr_has("forge: note: this machine has no record of what forge added here; ")

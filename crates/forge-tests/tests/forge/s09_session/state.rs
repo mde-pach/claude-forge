@@ -59,7 +59,7 @@ fn s09_103_the_store_lives_under_the_state_root() {
     let s = p.session().unattended();
     s.prompt("deploy");
     s.pre_tool(&s.bash("deploy prod"));
-    assert!(session_store(&p, s.id()).is_dir(), "no store under the state root");
+    assert!(p.session_store(s.id()).is_dir(), "no store under the state root");
     assert_eq!(git_status(&p), "", "the session wrote into the repository");
 
     let outside = Project::without_git();
@@ -75,7 +75,7 @@ fn s09_104_the_store_is_readable_by_the_user_only() {
     let s = p.session().unattended();
     s.prompt("deploy");
     s.pre_tool(&s.bash("deploy prod"));
-    let store = session_store(&p, s.id());
+    let store = p.session_store(s.id());
     let mut dirs = vec![store.clone()];
     dirs.extend(tree(&store, &[]).keys().filter_map(|rel| store.join(rel).parent().map(|d| d.to_path_buf())));
     for dir in dirs {
@@ -90,7 +90,7 @@ fn s09_105_the_session_directory_name_is_sanitised() {
     let s = p.session().unattended().with_id("a/b c.d");
     s.prompt("deploy");
     s.pre_tool(&s.bash("deploy prod"));
-    assert!(session_store(&p, "a_b_c_d").is_dir(), "no store a_b_c_d");
+    assert!(p.session_store("a_b_c_d").is_dir(), "no store a_b_c_d");
 
     let input = json!({"cwd": p.root().display().to_string(), "hook_event_name": "UserPromptSubmit", "prompt": "deploy"});
     let anon = p.session().unattended();
@@ -100,7 +100,7 @@ fn s09_105_the_session_directory_name_is_sanitised() {
         "tool_name": "Bash", "tool_input": {"command": "deploy prod"}, "tool_use_id": "toolu_x",
     });
     anon.hook_raw("pre-tool", pre.to_string().into_bytes());
-    assert!(session_store(&p, "default").is_dir(), "no store named default");
+    assert!(p.session_store("default").is_dir(), "no store named default");
 }
 
 #[test]

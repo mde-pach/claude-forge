@@ -4,12 +4,9 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt;
 
 use forge_tests::Project;
+use forge_tests::release::launched;
 
 use super::*;
-
-fn launched(run: &Run) -> bool {
-    run.stdout.starts_with("launched ")
-}
 
 #[test]
 fn s12_20_the_launcher_finds_the_repository_from_the_project_dir_or_cwd() {
@@ -198,10 +195,10 @@ fn s12_35_downloads_name_forge_as_their_user_agent() {
     let server = release_server(&p, "0.0.1", true);
     let v = running_version(&p);
     p.forge_cmd().args(["apply", "--yes"]).env("FORGE_DOWNLOAD_URL", server.url.clone()).run();
-    let requests = server.requests.lock().expect("lock").clone();
+    let requests = server.requests();
     assert!(!requests.is_empty());
-    for (path, agent) in requests {
-        assert_eq!(agent, format!("claude-forge/{v}"), "{path}");
+    for r in requests {
+        assert_eq!(r.user_agent, format!("claude-forge/{v}"), "{}", r.path);
     }
 }
 

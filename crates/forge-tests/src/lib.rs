@@ -9,25 +9,48 @@
 //! - [`Session`] / [`HookResponse`]: the hook protocol of chapter 09.
 //! - [`snap!`] / [`snap_json!`]: insta snapshots with shared redactions.
 //! - [`paths`]: the binary, the target directory and the shared tool cache.
+//! - [`Terminal`]: the binary under a pseudo-terminal, to answer its questions ([`Forge::terminal`]).
+//! - [`Running`]: a command in the background, to interrupt it mid-run ([`Forge::spawn`]).
+//! - [`Served`]: `forge serve <…>` for one test, and its socket ([`Project::serve`]).
+//! - [`state`]: where Forge keeps a project's state (spec 12), and `status`/`pack validate` JSON accessors.
+//! - [`Selector`]: the real capability selector, its key from the test environment.
+//! - [`release`]: local releases over loopback HTTP, launcher stubs.
+//! - [`gg`]: the `gg` test tool (git) and its rules; [`report`]: note, finding and section assertions;
+//!   [`record`]: record readers; [`files`]: hashes, tree snapshots, waiting.
 
 // Tests drive the real binary: spawning it (and git) and reading the test runner's environment is this crate's job,
 // so the ports-only rule of clippy.toml does not apply here.
 #![allow(clippy::disallowed_methods)]
 
+pub mod files;
+pub mod gg;
 pub mod pack;
 pub mod pack_test;
 pub mod paths;
+pub mod process;
 pub mod project;
+pub mod record;
+pub mod release;
+pub mod report;
 pub mod run;
+pub mod selector;
+pub mod serve;
 pub mod session;
 pub mod snapshot;
+pub mod state;
+pub mod terminal;
 pub mod yaml;
 
 pub use insta;
 pub use serde_json::{Value, json};
 
 pub use pack::Pack;
+pub use process::{Running, Signal};
 pub use project::Project;
+pub use release::HttpServer;
 pub use run::{Forge, Run};
-pub use session::{Cycle, HookResponse, Session, ToolCall};
+pub use selector::Selector;
+pub use serve::Served;
+pub use session::{Cycle, HookResponse, Session, ToolCall, contexts};
+pub use terminal::Terminal;
 pub use yaml::Doc;

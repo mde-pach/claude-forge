@@ -60,7 +60,7 @@ fn s06_106_an_audit_of_an_unavailable_tool_is_skipped_with_its_reason() {
     let p = audited(matching(), "line-length = 100\n");
     let pin = bundled_pin(RUFF);
 
-    let status = cold(&p, ["status", "--json"])
+    let status = p.cold(["status", "--json"])
         .env("FORGE_NO_DOWNLOAD", "1")
         .run();
 

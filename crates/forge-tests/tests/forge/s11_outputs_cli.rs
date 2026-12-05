@@ -2,8 +2,7 @@
 //!
 //! One test per behaviour, named `s11_<M>_<slug>` after behaviour 11.M.
 
-// Not observable: none.
-// Need a harness helper (a capability selector endpoint, so a trigger delivers capabilities to the agent): 11.11.
+// Not observable: none. 11.11 asks the real capability selector (`forge_tests::Selector`).
 
 use std::process::{Command, Stdio};
 
@@ -208,6 +207,33 @@ fn s11_10_the_same_note_again_replaces_the_earlier() {
     std::fs::write(&index, saved).expect("restore");
     let failures = p.take_notes().into_iter().filter(|n| n["kind"] == "forge-failure").count();
     assert_eq!(failures, 1);
+}
+
+#[test]
+fn s11_11_a_capability_reaches_the_agent_only_as_added_context_at_a_trigger() {
+    const INJECTED: &str = "Knead the dough for ten minutes, then bake it at 230 C.";
+    let p = forge_tests::Selector::real().project(&[Pack::new("acme")
+        .capability("web-check", CAPABILITY)
+        .capability(
+            "bread",
+            json!({"description": "Bread baking.", "relevant": ["The task is to bake bread."], "deliver": "inject",
+                   "text": INJECTED}),
+        )]);
+    let s = p.session();
+    let start = s.session_start("startup");
+
+    let r = s.prompt(
+        "Bake a loaf of sourdough bread, then open http://localhost:3000 in a real browser and check the page shows it.",
+    );
+
+    start.context_lacks(INJECTED).context_lacks("web-check");
+    r.has_context(INJECTED)
+        .has_context("- web-check: Checks a web page in a browser. To use it, run: claude-forge use web-check");
+    let message = r.system_message().unwrap_or_default();
+    assert!(!message.contains(INJECTED) && !message.contains("web-check"), "{r:?}");
+    assert!(!r.run.stderr.contains(INJECTED), "{r:?}");
+    let status = p.forge(["status"]);
+    assert!(!status.stdout.contains(INJECTED), "{status:?}");
 }
 
 #[test]

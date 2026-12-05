@@ -44,7 +44,7 @@ fn s04_43_a_tool_enforcement_needs_a_tool_with_an_audit() {
         "no-eval",
         ruff_rule(json!({"tool": "ruff", "codes": ["S307"]})),
     ));
-    assert_loads(&p);
+    p.assert_loads();
 }
 
 #[test]

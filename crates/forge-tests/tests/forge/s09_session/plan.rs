@@ -41,7 +41,7 @@ fn s09_20_the_plan_is_rebuilt_only_when_an_input_changed() {
     let p = ready(&[acme()]);
     let s = p.session();
     s.pre_tool(&s.bash("shipit now")).denies(SHIPIT_REASON);
-    let cache = repo_state(&p).join("plan");
+    let cache = p.repo_state().join("plan");
     let first = mtimes(&cache, &[]);
     assert!(!first.is_empty(), "no session plan cache under {}", cache.display());
 

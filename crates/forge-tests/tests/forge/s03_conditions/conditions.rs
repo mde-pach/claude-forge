@@ -124,7 +124,7 @@ fn s03_8_a_fact_atom_names_a_value_the_fact_can_take() {
     let q = Project::new();
     q.pack(&facts_pack());
     q.pack(&marked_when("acme", json!({"facts": {"acme.kind": ["a", "none"]}})));
-    assert_loads(&q);
+    q.assert_loads();
 }
 
 #[test]
