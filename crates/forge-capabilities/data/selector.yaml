@@ -1,0 +1,7 @@
+# The capability selector configuration Forge ships (spec 05 Formats, "Selector configuration"). A file at
+# `<config>/selector.yaml` replaces it whole.
+protocol: noul
+endpoint: https://api.typesafe.ai/v1/systemone
+model: jev-1.14.0
+key_variable: TYPESAFE_API_KEY
+timeout_ms: 1500

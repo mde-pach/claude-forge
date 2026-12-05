@@ -1,0 +1,61 @@
+# The capability triggers (spec 05.21–05.28, Formats "triggers.yaml"): the hook events at which Forge asks the
+# capability selector which capabilities the task needs. Forge's own data about Claude Code's lifecycle, embedded
+# in Forge; not a pack. Paths are dot paths into the hook's input JSON, or into one item of `each`.
+triggers:
+  # Each person's prompt: the request is the prompt.
+  - id: prompt
+    event: UserPromptSubmit
+    request:
+      - [prompt]
+
+  # A task is created: its subject and description are kept for when it starts.
+  - id: task-created
+    event: TaskCreated
+    keep:
+      key: task_id
+      text: [task_subject, task_description]
+
+  # A task set in progress: its own subject and description, else those it was created with. Once per task.
+  - id: task-started
+    event: PostToolUse
+    tools: [TaskUpdate]
+    match:
+      tool_input.status: in_progress
+    request:
+      - [tool_input.subject, tool_input.description]
+      - [{kept: task-created, key: tool_input.taskId}]
+    once: tool_input.taskId
+
+  # Todo items set in progress: each one's content, once per content; several items are one request.
+  - id: todo-started
+    event: PostToolUse
+    tools: [TodoWrite]
+    each: tool_input.todos
+    match:
+      status: in_progress
+    request:
+      - [content]
+    once: content
+
+  # The agent leaves plan mode: the plan.
+  - id: plan-approved
+    event: PostToolUse
+    tools: [ExitPlanMode]
+    request:
+      - [tool_input.plan]
+
+  # The agent starts a subagent (not Forge's reviewer): the task it gives it. What is given reaches the caller.
+  - id: subagent-started
+    event: PreToolUse
+    tools: [Agent]
+    unless:
+      tool_input.subagent_type: quality-reviewer
+    request:
+      - [tool_input.description, tool_input.prompt]
+
+  # A command fails: what the agent meant it to do, never its output.
+  - id: command-failed
+    event: PostToolUseFailure
+    tools: [Bash]
+    request:
+      - [tool_input.description]
