@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::ids::{SetupId, ToolId};
-use forge_model::{Audience as Binds, Effect, Plan};
+use forge_model::{Audience as Binds, Effect, NotInEffect, Plan};
 use forge_packs::model::Owner;
 use forge_packs::model::items::Enforcement;
 use forge_tools::ToolSpec;
@@ -41,7 +41,9 @@ struct Uses {
     personal_dirs: BTreeSet<String>,
 }
 
-fn uses<'c>(plan: &Plan<'_, 'c>, tool: &ToolId) -> Uses {
+/// `creates(dir)`: the include creates the tool's config in that unit (06.61, R0 200), so an enforcement not in effect
+/// only because the tool is configured nowhere there counts: once the include is written, it is.
+fn uses<'c>(plan: &Plan<'_, 'c>, tool: &ToolId, creates: &dyn Fn(&str) -> bool) -> Uses {
     let units = plan.facts().units();
     let mut u = Uses::default();
     for r in plan.rules() {
@@ -55,9 +57,13 @@ fn uses<'c>(plan: &Plan<'_, 'c>, tool: &ToolId) -> Uses {
                 if t.tool != *tool {
                     continue;
                 }
+                let dir = units.get(here.unit).dir();
                 let codes: Vec<String> = match &e.effect {
                     Effect::InEffect => t.codes.clone(),
                     Effect::SomeCodes { on, .. } => on.iter().map(|c| (*c).to_owned()).collect(),
+                    Effect::NotInEffect(NotInEffect::NotConfigured(_)) if binds == Binds::Everyone && creates(dir) => {
+                        t.codes.clone()
+                    }
                     Effect::NotInEffect(_) => continue,
                 };
                 let entry = LayerEntry {
@@ -65,7 +71,7 @@ fn uses<'c>(plan: &Plan<'_, 'c>, tool: &ToolId) -> Uses {
                     options: t.options.iter().map(|(k, v)| (k.clone(), v.clone())).collect(),
                     settings: Value::Object(t.settings.clone()),
                 };
-                let dir = units.get(here.unit).dir().to_owned();
+                let dir = dir.to_owned();
                 let (entries, dirs) = match binds {
                     Binds::Everyone => (&mut u.project, &mut u.project_dirs),
                     Binds::ThisPerson | Binds::Nobody => (&mut u.personal, &mut u.personal_dirs),
@@ -125,7 +131,8 @@ pub(crate) fn artifacts<'s>(
     for spec in specs {
         let Some(cfg) = &spec.config else { continue };
         let Some(layering) = &cfg.layering else { continue };
-        let mut u = uses(plan, spec.id());
+        let creates = |dir: &str| cfg.create.is_some() && config::location(spec, &root, dir).is_none();
+        let mut u = uses(plan, spec.id(), &creates);
         // 06.54: each code under the name the installed release uses (a code too new keeps its name; the audit
         // says so, 06.52).
         if let Some(version) = versions.get(spec.id()) {

@@ -437,6 +437,14 @@ fn round(
     // Setups (05.66–05.80): project level only, proposed in the round that wrote Forge's files; an accepted one
     // plans again (05.80).
     let mut accepted_any = false;
+    // A setup proposed on the files as they were before this round's write (a config the include just created) is
+    // proposed again from the new state.
+    let stale = a.setups.iter().any(|p| {
+        p.changes.iter().any(|c| std::fs::read_to_string(a.loaded.bases.abs(&c.path)).ok() != c.before)
+    });
+    if stale && !cs.is_up_to_date() {
+        return Ok(Round::Again { declined });
+    }
     if flags.target != Target::User {
         for p in &a.setups {
             let mut shown = String::new();
