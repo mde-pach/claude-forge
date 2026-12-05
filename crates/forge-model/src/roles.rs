@@ -628,7 +628,8 @@ fn read_value(
         }),
         (Some(Value::String(s)), _) if !s.is_empty() => Some(vec![s.clone()]),
         (Some(v @ (Value::Bool(_) | Value::Number(_))), _) => Some(vec![v.to_string()]),
-        (Some(Value::Array(a)), _) => a.iter().find_map(Value::as_str).map(|s| vec![s.to_owned()]),
+        // A list value gives each of its items (03.46), each checked on its own (03.47).
+        (Some(Value::Array(a)), _) => Some(a.iter().filter_map(Value::as_str).map(str::to_owned).collect()),
         _ => None,
     };
     if let (Some(list), Some(doc)) = (items.as_mut(), doc) {
@@ -662,7 +663,7 @@ fn read_value(
                     if let Some(n) = &spec.note {
                         notes.push(
                             n.replace("{source}", &doc.file)
-                                .replace("{value}", &Value::String(item.clone()).to_string())
+                                .replace("{value}", &item)
                                 .replace(
                                     "{raw}",
                                     &raw.as_ref().map(Value::to_string).unwrap_or_default(),
@@ -706,12 +707,17 @@ fn transform(item: &str, spec: &ValueSpec, doc: &Doc, notes: &mut Vec<String>) -
     {
         x = rest.strip_prefix(['/', '\\']).unwrap_or(rest).to_owned();
     }
-    if let Some(base) = spec.path {
-        let base = match base {
-            PathBase::Repo => "",
-            PathBase::File => dirname(&doc.file),
-        };
-        x = repo_path(&x, base)?;
+    match spec.path {
+        Some(base) => {
+            let base = match base {
+                PathBase::Repo => "",
+                PathBase::File => dirname(&doc.file),
+            };
+            x = repo_path(&x, base)?;
+        }
+        // A value fills repository patterns (03.62): one that is absolute or leaves the repository is invalid.
+        None if !x.is_empty() && repo_path(&x, "").is_none() => return None,
+        None => {}
     }
     if let Some(re) = &spec.dirname_if
         && regex(re, notes)?.is_match(&x).unwrap_or(false)

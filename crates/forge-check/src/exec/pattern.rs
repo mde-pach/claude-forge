@@ -254,8 +254,9 @@ pub(crate) fn grep(exec: &Exec<'_>, job: &Job<'_>, g: &Grep) -> Done {
     };
     let severity = super::rule_severity(job.rule);
     let description = job.rule.description.as_str();
-    match (g.mode, exec.coverage.change()) {
-        (PatternMode::Forbid, _) | (PatternMode::NoIncrease, None) => {
+    let listed = exec.policy.ratchet_matches == crate::policy::RatchetMatches::ListedAsAdvice;
+    match (g.mode, exec.coverage.change(), listed) {
+        (PatternMode::Forbid, _, _) | (PatternMode::NoIncrease, None, true) => {
             let severity = if g.mode == PatternMode::Forbid { severity } else { Severity::Advice };
             let mut findings = Vec::new();
             for f in &job.files {
@@ -267,8 +268,8 @@ pub(crate) fn grep(exec: &Exec<'_>, job: &Job<'_>, g: &Grep) -> Done {
             let found = super::candidates(findings, |f| exec.origin_by_file(f.location.as_ref().map(|l| l.path.as_str())));
             Done::of(RuleRun::Ran(if found.is_empty() { Ran::Clean } else { Ran::Found(found) }))
         }
-        (PatternMode::NoDecrease, None) => Done::of(RuleRun::NotApplicable),
-        (mode, Some(change)) => {
+        (PatternMode::NoIncrease | PatternMode::NoDecrease, None, _) => Done::of(RuleRun::NotApplicable),
+        (mode, Some(change), _) => {
             let count = |t: Option<String>| t.map_or(0, |t| scan(&t, &compiled, description).len());
             let per_file = job
                 .files

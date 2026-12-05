@@ -35,7 +35,7 @@ pub struct Candidate {
 /// Why a rule run did not judge (08.29).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Skip {
-    /// Its tool cannot run here: the tool table's note (06.29).
+    /// Its tool cannot run here: the tool table's note (06.29), said about the rule (06.30).
     Unavailable(Note),
     /// Its rule's machine-fact `when` does not hold; the rule's `unmet` text, if it has one (04.12).
     Unmet(Option<String>),
@@ -57,7 +57,7 @@ impl Skip {
         let about = NoteSubject::Rule(rule.clone());
         let note = |kind, text: String| Some(Note::new(kind, text).about(about.clone()));
         match self {
-            Skip::Unavailable(n) => Some(n.clone()),
+            Skip::Unavailable(n) => Some(n.clone().about(about)),
             Skip::Unmet(None) => None,
             Skip::Unmet(Some(text)) => note(NoteKind::NotEnforced, format!("skipped: {text}")),
             Skip::BudgetSpent(after) => note(

@@ -20,7 +20,9 @@ use crate::activation::Activation;
 use crate::decisions::{Binding, Decisions};
 use crate::eval::{Judge, Moment, PerUnit, PlanState, Truth, Verdict};
 use crate::facts::ProjectFacts;
+use crate::inputs::ConditionInputs;
 use crate::ports::Machine;
+use crate::decisions::Audience;
 use crate::units::{UnitId, Where};
 
 /// How an item's own condition placed it.
@@ -112,7 +114,8 @@ pub struct SwitchedOff<'c> {
 
 /// Why an enforcement of an active rule is not in effect in a unit (04.86), as far as the plan decides it. Whether
 /// a tool is configured there and whether the type service has an enforcement's `needs` are the tool table's to
-/// decide (forge-tools), and so is the stand-in choice that follows from them.
+/// decide (forge-tools), and so is the stand-in choice that follows from them. A rule that binds nobody here (07)
+/// has no unit at all ([`PlannedRule::units`]).
 #[derive(Debug, Clone)]
 pub enum NotInEffect<'c> {
     /// The roles its scope is made of hold no file here.
@@ -254,7 +257,7 @@ impl<'c> UnitScope<'c> {
     pub fn contains(&self, facts: &ProjectFacts<'c>, path: ScopePath<'_>) -> bool {
         let (path, outside) = match path {
             ScopePath::Repository(p) => {
-                if facts.units().of_path(p) != self.unit {
+                if facts.units().of_path(p) != self.unit || crate::files::RepoFiles::is_forges_own(p) {
                     return false;
                 }
                 (p, false)
@@ -417,7 +420,8 @@ pub struct PlannedRule<'c> {
     pub binding: Binding,
     /// Where it is active.
     pub placement: Placement<'c>,
-    /// Each unit where it is active; empty when it is not.
+    /// Each unit where it is active and runs; empty when it is not active, or when it binds nobody here (decided
+    /// `off`, or `personal` and not taken: 07.14–07.21, 04.86), so no run, hook or report needs to filter again.
     pub units: Vec<RuleInUnit<'c>>,
 }
 
@@ -499,6 +503,7 @@ pub struct Plan<'f, 'c> {
     capabilities: BTreeMap<CapabilityId, PlannedCapability<'c>>,
     setups: BTreeMap<SetupId, PlannedSetup<'c>>,
     tool_off: Vec<PlannedToolOff<'c>>,
+    inputs: ConditionInputs,
 }
 
 impl<'f, 'c> Plan<'f, 'c> {
@@ -586,7 +591,9 @@ impl<'f, 'c> Plan<'f, 'c> {
             placer.replace(&mut p.placement, hits.get(&Decidable::Rule(id.clone())));
         }
         for r in rules.values_mut() {
-            r.units = placer.rule_units(r);
+            if r.binding.audience() != Audience::Nobody {
+                r.units = placer.rule_units(r);
+            }
             if let Some(at) = r.placement.at()
                 && r.binding.binds_project()
             {
@@ -689,7 +696,14 @@ impl<'f, 'c> Plan<'f, 'c> {
             capabilities,
             setups,
             tool_off,
+            inputs: ConditionInputs::of(catalog, facts.files()),
         }
+    }
+
+    /// The files the conditions of packs and items read, and those they matched (09.20): a session plan is rebuilt
+    /// when they change.
+    pub fn condition_inputs(&self) -> &ConditionInputs {
+        &self.inputs
     }
 
     /// The facts it was planned on.

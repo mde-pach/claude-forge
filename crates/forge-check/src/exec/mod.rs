@@ -231,6 +231,16 @@ pub(crate) struct Done {
     pub(crate) notes: Vec<Note>,
     /// The files a fix changed (they are part of the change from now on, 08.34).
     pub(crate) rewrote: Vec<Rewrite>,
+    /// Its candidates' attribution keys, when its reader compares with a run on the base (06.83).
+    pub(crate) rerun: Option<Rerun>,
+}
+
+/// The attribution keys of a run's candidates, in their order (`None`: not keyed, it stays), and what a candidate
+/// about a file the base did not have becomes (06.83).
+#[derive(Debug, Clone)]
+pub(crate) struct Rerun {
+    pub(crate) keys: Vec<Option<String>>,
+    pub(crate) no_base: forge_tools::read::NoBase,
 }
 
 /// A file a fix rewrote, with what it held before (its base copy when the change did not hold it yet).
@@ -244,7 +254,7 @@ pub(crate) struct Rewrite {
 
 impl Done {
     pub(crate) fn of(run: RuleRun) -> Done {
-        Done { run, notes: Vec::new(), rewrote: Vec::new() }
+        Done { run, notes: Vec::new(), rewrote: Vec::new(), rerun: None }
     }
 
     pub(crate) fn skipped(skip: Skip) -> Done {

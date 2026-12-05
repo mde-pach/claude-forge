@@ -41,7 +41,11 @@ pub(crate) enum Ended {
         attribution: Attribution,
         /// Whether a reader decided (its `ok` statuses read as a pass).
         read: Reading,
+        /// Each finding's attribution key, when its reader compares with a run on the base (06.83).
+        keyed: Option<Keyed>,
     },
+    /// It had no file to read: nothing applies, so it passes (06.71).
+    NothingToRead,
     /// It did not judge.
     Skipped(Skip),
     /// Forge's own failure: a note, never a finding (08.33).
@@ -53,6 +57,13 @@ pub(crate) enum Ended {
         /// What it printed until then.
         output: String,
     },
+}
+
+/// The attribution keys of a reader's findings (`attribute.key`, 06.83), in the findings' order.
+#[derive(Debug, Clone)]
+pub(crate) struct Keyed {
+    pub(crate) keys: Vec<String>,
+    pub(crate) no_base: forge_tools::read::NoBase,
 }
 
 /// Who read an action's output.
@@ -205,7 +216,7 @@ fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, budget: Budget<'_>) ->
         Some(Each::Run) | None => vec![(files.clone(), None)],
     };
     if groups.is_empty() || (files.is_empty() && reader.is_some_and(|r| r.each != Each::Run)) {
-        return Performed { ended: Ended::Skipped(Skip::ByAction("no file for it to read".to_owned())), command: String::new(), notes };
+        return Performed { ended: Ended::NothingToRead, command: String::new(), notes };
     }
     let mut command = String::new();
     let mut merged: Option<Ended> = None;
@@ -222,20 +233,99 @@ fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, budget: Budget<'_>) ->
         merged = Some(match (merged, ended) {
             (None, e) => e,
             (
-                Some(Ended::Read { mut findings, status, mut output, attribution, read }),
-                Ended::Read { findings: more, status: s2, output: o2, .. },
+                Some(Ended::Read { mut findings, status, mut output, attribution, read, mut keyed }),
+                Ended::Read { findings: more, status: s2, output: o2, keyed: k2, .. },
             ) => {
                 findings.extend(more);
                 output.push_str(&o2);
-                Ended::Read { findings, status: if status != 0 { status } else { s2 }, output, attribution, read }
+                if let (Some(k), Some(k2)) = (keyed.as_mut(), k2) {
+                    k.keys.extend(k2.keys);
+                }
+                Ended::Read { findings, status: if status != 0 { status } else { s2 }, output, attribution, read, keyed }
             }
             (Some(Ended::Read { .. }), other) => other,
             (Some(first), _) => first,
         });
     }
-    let ended = merged.unwrap_or(Ended::Skipped(Skip::ByAction("no file for it to read".to_owned())));
+    let mut ended = merged.unwrap_or(Ended::NothingToRead);
+    if job.step == crate::policy::Step::Phase(forge_packs::model::items::Phase::Typecheck)
+        && let Ended::Read { findings, keyed, .. } = &mut ended
+    {
+        notes.extend(drop_uninstalled(exec, job, &spec.diagnostics, findings, keyed.as_mut()));
+    }
     notes.shrink_to_fit();
     Performed { ended, command, notes }
+}
+
+/// 08.45: a type check's unresolved import (06.82) of a module a declared dependency of its ecosystem provides is
+/// the machine's state: it is dropped, and one `machine` note names them.
+fn drop_uninstalled(
+    exec: &Exec<'_>,
+    job: &Job<'_>,
+    diagnostics: &forge_tools::read::diagnostics::DiagnosticsSpec,
+    findings: &mut Vec<Finding>,
+    keyed: Option<&mut Keyed>,
+) -> Option<Note> {
+    let unresolved = |f: &Finding| {
+        diagnostics.unresolved(&f.message).or_else(|| {
+            f.code.as_ref().and_then(|c| diagnostics.unresolved(&format!("[{c}] {}", f.message)))
+        })
+    };
+    let mut dropped: Vec<(String, String)> = Vec::new();
+    let mut declared: BTreeMap<String, BTreeMap<String, String>> = BTreeMap::new();
+    let keep: Vec<bool> = findings
+        .iter()
+        .map(|f| {
+            let Some((module, eco)) = unresolved(f) else { return true };
+            let names = declared.entry(eco.to_owned()).or_insert_with(|| declared_names(exec, job, eco));
+            let root = module.split('.').next().unwrap_or(&module);
+            let Some(dist) = names.get(&normalised(exec, eco, root)) else { return true };
+            dropped.push((dist.clone(), module.clone()));
+            false
+        })
+        .collect();
+    let mut kept = keep.iter();
+    findings.retain(|_| kept.next().copied().unwrap_or(true));
+    if let Some(k) = keyed {
+        let mut kept = keep.iter();
+        k.keys.retain(|_| kept.next().copied().unwrap_or(true));
+    }
+    dropped.sort();
+    dropped.dedup();
+    (!dropped.is_empty()).then(|| {
+        let list = dropped.iter().map(|(d, m)| format!("{d} ({m})")).collect::<Vec<_>>().join(", ");
+        Note::new(
+            NoteKind::Machine,
+            format!(
+                "dependencies are not installed in the environment Forge type-checks with: {list}; their imports are not checked until they are"
+            ),
+        )
+        .about(NoteSubject::Rule(job.rule.id.clone()))
+    })
+}
+
+/// A name as `eco`'s `names` code normalises it.
+fn normalised(exec: &Exec<'_>, eco: &str, name: &str) -> String {
+    let ecosystems = exec.catalog.ecosystems();
+    match ecosystems.ecosystems.iter().find(|(id, _)| id.as_str() == eco).and_then(|(_, e)| e.names.as_ref()) {
+        Some(names) => exec.manifests.code.normalise(names, name),
+        None => name.to_owned(),
+    }
+}
+
+/// The dependencies of `eco` the job's unit declares, by normalised name, each as written.
+fn declared_names(exec: &Exec<'_>, job: &Job<'_>, eco: &str) -> BTreeMap<String, String> {
+    let dir = exec.unit_dir(&job.unit.dir);
+    let mut out = BTreeMap::new();
+    for source in exec.catalog.ecosystems().dependencies.iter().filter(|s| s.ecosystem.as_str() == eco) {
+        for file in source.files.iter().filter(|f| !f.contains(['*', '?', '[', '{'])) {
+            let Ok(text) = std::fs::read_to_string(dir.join(file)) else { continue };
+            for ((_, name), _) in exec.manifests.declared(file, &text).unwrap_or_default() {
+                out.insert(name.clone(), name);
+            }
+        }
+    }
+    out
 }
 
 /// The files of one run of an operation, and the placeholder naming its file or directory (`each`).
@@ -321,29 +411,37 @@ fn run_once(
                     };
                     let kept = r.keep.as_deref().map(|entry| data_list(exec, entry));
                     let copies = [exec.root.to_path_buf()];
+                    let file = files.first().filter(|_| r.each == Each::File);
                     let ctx = ReadContext {
                         tool: &bound.resolved().tool,
                         root: exec.repo,
                         copies: &copies,
                         scratch: Some(exec.scratch),
                         dir: Some(&job.unit.dir),
-                        file: None,
+                        file: file.map(String::as_str),
                         report: report_text.as_deref(),
                         diagnostics: Some(&spec.diagnostics),
                     };
                     match r.read(&out, &ctx) {
-                        ReadOutcome::Hits(hits) => Ended::Read {
-                            findings: hits
+                        ReadOutcome::Hits(hits) => {
+                            let hits: Vec<&Hit> = hits
                                 .iter()
                                 .filter(|h| kept.as_ref().is_none_or(|k| h.code.as_ref().is_some_and(|c| k.contains(c))))
                                 .filter(|h| job.codes.keeps(h.code.as_deref()))
-                                .map(|h| hit_finding(exec, job, h, &bound.resolved().tool))
-                                .collect(),
-                            status,
-                            output,
-                            attribution: Attribution::ByFile,
-                            read: Reading::Decided,
-                        },
+                                .collect();
+                            let keyed = r.attribute.as_ref().filter(|a| a.rerun == forge_tools::read::Rerun::OnBase).map(|a| Keyed {
+                                keys: hits.iter().map(|h| attribution_key(&a.key, h)).collect(),
+                                no_base: a.no_base,
+                            });
+                            Ended::Read {
+                                findings: hits.iter().map(|h| hit_finding(exec, job, h, &bound.resolved().tool)).collect(),
+                                status,
+                                output,
+                                attribution: Attribution::ByFile,
+                                read: Reading::Decided,
+                                keyed,
+                            }
+                        }
                         ReadOutcome::Skipped(note) => Ended::Skipped(Skip::Unavailable(note)),
                     }
                 }
@@ -359,6 +457,7 @@ fn run_once(
                         output,
                         attribution: Attribution::ByFile,
                         read: Reading::Plain,
+                        keyed: None,
                     }
                 }
             }
@@ -372,6 +471,18 @@ fn run_once(
         OpOutcome::Failed(f) => Ended::Failed(f.note()),
     };
     (ended, command)
+}
+
+/// A finding's attribution key: the reader's template over its fields, never its line (06.83).
+fn attribution_key(template: &str, hit: &Hit) -> String {
+    forge_tools::read::render(template, &|n| {
+        hit.fields.get(n).cloned().or_else(|| match n {
+            "path" | "file" => Some(hit.path.clone().unwrap_or_default()),
+            "code" => Some(hit.code.clone().unwrap_or_default()),
+            "message" => Some(hit.message.clone()),
+            _ => Some(String::new()),
+        })
+    })
 }
 
 /// The codes the rule's `tool` enforcements of `tool` switch on; in a scratch run, the scratch rules' (08.26).
@@ -631,6 +742,7 @@ fn response(exec: &Exec<'_>, job: &Job<'_>, r: ActionResponse) -> Performed {
             output: String::new(),
             attribution: r.attribution,
             read: Reading::Decided,
+            keyed: None,
         },
     };
     Performed { ended, command: String::new(), notes }
@@ -654,9 +766,11 @@ pub(crate) fn run_check(exec: &Exec<'_>, job: &Job<'_>, check: &RunCheck, mode: 
         ActionMode::Whole => &check.whole,
         ActionMode::Files => check.files.as_ref().unwrap_or(&check.whole),
     };
-    let files: &[String] = match mode {
-        ActionMode::Whole => &[],
-        ActionMode::Files => &job.files,
+    // A whole tool operation or shell judges the unit itself; a function or extension is given the run's files
+    // either way (08 Formats, action request `files`).
+    let files: &[String] = match (mode, action) {
+        (ActionMode::Whole, Action::Tool { .. } | Action::Shell { .. }) => &[],
+        (ActionMode::Whole | ActionMode::Files, _) => &job.files,
     };
     let restores = exec.policy.rewrites == Rewrites::Restored && mode == ActionMode::Files;
     let before = if restores { snapshot(exec.root, files) } else { Vec::new() };
@@ -682,6 +796,7 @@ pub(crate) fn run_check(exec: &Exec<'_>, job: &Job<'_>, check: &RunCheck, mode: 
         })
         .collect();
     match performed.ended {
+        Ended::NothingToRead => done.run = if candidates.is_empty() { RuleRun::Ran(Ran::Clean) } else { RuleRun::Ran(Ran::Found(candidates)) },
         Ended::Skipped(skip) => done.run = RuleRun::Skipped(skip),
         Ended::Failed(note) => {
             done.notes.push(note);
@@ -700,7 +815,7 @@ pub(crate) fn run_check(exec: &Exec<'_>, job: &Job<'_>, check: &RunCheck, mode: 
             done.run = RuleRun::Ran(Ran::Found(candidates));
         }
         Ended::Read { .. } if voice == Voice::Silent => done.run = RuleRun::Ran(Ran::Clean),
-        Ended::Read { findings, status, output, attribution, read } => {
+        Ended::Read { findings, status, output, attribution, read, keyed } => {
             let options: RunOptions = serde_json::from_value(check.options.value().clone()).unwrap_or_default();
             let failed = status != 0 || options.fail_on_warnings == Some(true);
             let by_file = match traits.by_file {
@@ -714,10 +829,21 @@ pub(crate) fn run_check(exec: &Exec<'_>, job: &Job<'_>, check: &RunCheck, mode: 
                 Attribution::ByFile if by_file => exec.origin_by_file(f.location.as_ref().map(|l| l.path.as_str())),
                 Attribution::ByFile => Origin::Unlocated,
             };
-            let found = super::candidates(findings, origin);
+            // 08.47: the unread failure of a phase not judged by file is one candidate, its header and excerpt,
+            // unless its output starts with a location.
+            let unread_failure = read == Reading::Plain
+                && failed
+                && (findings.is_empty()
+                    || (traits.by_file == ByFile::No && findings.first().is_some_and(|f| f.location.is_none())));
+            let found = if unread_failure { Vec::new() } else { super::candidates(findings, origin) };
+            if let Some(k) = keyed.filter(|_| !unread_failure && !exec.whole()) {
+                let mut keys: Vec<Option<String>> = vec![None; candidates.len()];
+                keys.extend(k.keys.into_iter().map(Some));
+                done.rerun = Some(super::Rerun { keys, no_base: k.no_base });
+            }
             candidates.extend(found);
             done.run = match (read, failed, candidates.is_empty()) {
-                (_, _, true) if read == Reading::Plain && failed => {
+                (_, _, true) if unread_failure => {
                     candidates.push(Candidate {
                         finding: Finding::new(
                             job.rule.id.clone(),
@@ -741,6 +867,34 @@ pub(crate) fn run_check(exec: &Exec<'_>, job: &Job<'_>, check: &RunCheck, mode: 
         }
     }
     done
+}
+
+/// 06.83: the candidates of a keyed run lose those whose key the same run on the base also gave (each base finding
+/// removes one, never by line); a candidate about a file the base did not have becomes advice when the reader says
+/// `no_base: advice`. `before` is the base run's result, `None` when it gave nothing.
+pub(crate) fn attribute_by_key(done: &mut Done, before: Option<&Done>, change: &crate::change::Change) {
+    let Some(rerun) = done.rerun.take() else { return };
+    let RuleRun::Ran(Ran::Found(cands)) = &mut done.run else { return };
+    let mut was: BTreeMap<String, usize> = BTreeMap::new();
+    for k in before.and_then(|b| b.rerun.as_ref()).into_iter().flat_map(|r| r.keys.iter().flatten()) {
+        *was.entry(k.clone()).or_default() += 1;
+    }
+    let mut keys = rerun.keys.into_iter();
+    cands.retain_mut(|c| {
+        let key = keys.next().flatten();
+        if let Some(n) = key.as_ref().and_then(|k| was.get_mut(k)).filter(|n| **n > 0) {
+            *n -= 1;
+            return false;
+        }
+        let no_base = c.finding.location.as_ref().is_some_and(|l| !change.in_base.contains(&l.path));
+        if key.is_some() && no_base && rerun.no_base == forge_tools::read::NoBase::Advice {
+            c.finding.severity = Severity::Advice;
+        }
+        true
+    });
+    if cands.is_empty() {
+        done.run = RuleRun::Ran(Ran::Clean);
+    }
 }
 
 /// Whether a finding is about a file Forge owns (08.30).
@@ -805,6 +959,7 @@ pub(crate) fn fix(exec: &Exec<'_>, job: &Job<'_>, fix: &Fix) -> Done {
         let p = perform(exec, job, check, &job.files, own);
         match p.ended {
             Ended::Read { findings, status, .. } => Ok((status != 0 || !findings.is_empty(), p.notes)),
+            Ended::NothingToRead => Ok((false, p.notes)),
             Ended::TimedOut { .. } => Ok((true, p.notes)),
             Ended::Skipped(s) => Err(s),
             Ended::Failed(n) => Err(Skip::CouldNotStart(n.text)),
@@ -852,6 +1007,7 @@ pub(crate) fn fix(exec: &Exec<'_>, job: &Job<'_>, fix: &Fix) -> Done {
             let changed: Vec<String> = rewrote.iter().map(|r| r.path.clone()).collect();
             let (findings, output) = match p.ended {
                 Ended::Read { findings, output, .. } => (findings, output),
+                Ended::NothingToRead => (Vec::new(), String::new()),
                 Ended::Skipped(s) => return Done { notes, ..Done::skipped(s) },
                 Ended::Failed(n) => {
                     notes.push(n);
@@ -872,7 +1028,7 @@ pub(crate) fn fix(exec: &Exec<'_>, job: &Job<'_>, fix: &Fix) -> Done {
                 });
             }
             let run = if candidates.is_empty() { Ran::Clean } else { Ran::Found(candidates) };
-            Done { run: RuleRun::Ran(run), notes, rewrote }
+            Done { run: RuleRun::Ran(run), notes, rewrote, rerun: None }
         }
     }
 }
@@ -935,7 +1091,10 @@ fn apply_command(exec: &Exec<'_>, job: &Job<'_>, action: &Action) -> String {
                 Err(_) => command_line(&job.unit.dir, &format!("{tool} {op}")),
             }
         }
-        Action::Shell { script, .. } => command_line(&job.unit.dir, script),
+        Action::Shell { script, .. } => {
+            let line = shell::expand(exec, job, script, &job.files).unwrap_or_else(|_| (*script).clone());
+            command_line(&job.unit.dir, &line)
+        }
         Action::Function { function, .. } => format!("forge internal {}", function.as_str()),
         Action::Extension { code, .. } => format!("forge internal {}", code.name()),
     }

@@ -65,7 +65,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 | change | the edited files | the edited files | the edited files | the turn's | the staged index | the branch | none: whole |
 | base | turn, else head, else none | the previous copy (chapter 09), else none | the previous copy, else none | turn, else head | head | merge-base | none |
 | rules | all active | all active | `scope.scratch` | all active | all active | all active | all active |
-| steps | patterns; format, lint | patterns; format, lint | patterns; lint | all | all | all | all |
+| steps | ratchets, patterns; format, lint | ratchets, patterns; format, lint | patterns; lint | all | all | all | all |
 | typecheck | after the run, asynchronous (chapter 09) | asynchronous | not run | in order | in order | in order | in order |
 | after a failing step | go on | go on | go on | stop | stop | stop | go on |
 | an action that rewrites files | kept | kept | not run | kept | file restored; finding | file restored; finding | file restored; finding |
@@ -145,9 +145,10 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 ### Rule runs
 
 - **08.27** A rule run is `not-due` when 08.22 does not make it due; it says nothing.
-- **08.28** In the full report, a base-relative enforcement is `not-applicable`; a rule whose every enforcement is
-  not applicable is listed with the note `not applicable to the whole project: it holds what a change does, against
-  what was there before` (kind `not-applicable`).
+- **08.28** In the full report, a base-relative enforcement is `not-applicable`, except a `no-increase` pattern, whose
+  matches are listed as advice (08.6); a rule whose every enforcement is not applicable is listed with the note `not
+  applicable to the whole project: it holds what a change does, against what was there before` (kind
+  `not-applicable`).
 - **08.29** A rule run is `skipped`, never failing, with its note, when: its tool is unavailable (the reason's note,
   06.29); its rule's machine-fact `when` does not hold (04.12); the budget ran out (`not
   checked: the run's time budget ran out after <n>s, before this check finished`); its action could not start (`not
@@ -230,8 +231,8 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   `beyond-cap`.
 - **08.51** A rule run past its cap reports its first findings, the last ending `... and <n> more`; a finding about no
   file is never the one that carries the count.
-- **08.52** Advice shown in an after-edit or turn-end run is added to the advice ledger; the same rule and text is not
-  shown again that turn.
+- **08.52** Advice shown in an after-edit or turn-end run is added to the advice ledger, keyed by its rule and its
+  message without its location; the same rule and message is not shown again that turn, wherever it is found.
 - **08.53** The run status is computed from the settled candidates: `fail` when one blocks, else `advice-only` when advice
   is shown, else `pass`; the run policy's last row maps `advice-only`.
 

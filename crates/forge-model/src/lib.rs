@@ -27,6 +27,7 @@ mod error;
 mod eval;
 mod facts;
 mod files;
+mod inputs;
 mod plan;
 pub mod ports;
 mod roles;
@@ -41,6 +42,7 @@ pub use eval::{
 };
 pub use facts::{FactCause, FactOrigin, FactValue, ProjectFacts};
 pub use files::RepoFiles;
+pub use inputs::ConditionInputs;
 pub use plan::{
     Effect, EnforcementHere, Gate, Held, Inactivity, NotInEffect, Placement, Plan,
     PlannedCapability, PlannedNorm, PlannedPolicy, PlannedRule, PlannedSetup, PlannedToolOff,

@@ -13,7 +13,8 @@ use serde::{Deserialize, Serialize};
 use crate::outcome::{Candidate, Origin};
 use crate::policy::{AdviceShown, Cap, RunPolicy, RunStatus, Weight};
 
-/// The advice shown in the current turn, by rule and text (08.52). Owned by the turn (chapter 09); a run reads it and
+/// The advice shown in the current turn, by rule and message without its location (08.52, R187): one advice is said
+/// once per turn, wherever it is found again. Owned by the turn (chapter 09); a run reads it and
 /// says what it added.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AdviceLedger(BTreeSet<(RuleId, String)>);
@@ -26,12 +27,12 @@ impl AdviceLedger {
 
     /// Whether this advice was shown this turn.
     pub fn holds(&self, finding: &Finding) -> bool {
-        self.0.contains(&(finding.rule.clone(), finding.agent_text()))
+        self.0.contains(&(finding.rule.clone(), finding.message.clone()))
     }
 
     /// Records this advice as shown.
     pub fn add(&mut self, finding: &Finding) {
-        self.0.insert((finding.rule.clone(), finding.agent_text()));
+        self.0.insert((finding.rule.clone(), finding.message.clone()));
     }
 
     /// Adds everything `other` holds.

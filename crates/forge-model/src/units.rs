@@ -166,25 +166,30 @@ impl Units {
             })
             .collect::<Result<Vec<_>, _>>()?;
 
+        // Every directory holding a file is a candidate: a manifest's directory may be a project of its own, and a
+        // directory a declaration names is a member whether or not it holds a manifest (03.19).
+        let skipped = |dir: &str| {
+            let mut prefix = String::new();
+            !is_safe(dir)
+                || dir.split('/').any(|seg| {
+                    prefix = join(&prefix, seg);
+                    eco.workspace_skip.iter().any(|s| s == seg)
+                        || seg.starts_with('.')
+                        || files.is_vendored(&prefix)
+                })
+        };
+        let mut manifests: BTreeSet<&str> = BTreeSet::new();
         let mut candidates: BTreeSet<&str> = BTreeSet::new();
         for f in files.paths() {
             let Some((dir, name)) = f.rsplit_once('/') else {
                 continue;
             };
-            if !eco.workspace_packages.iter().any(|p| p == name) || !is_safe(dir) {
-                continue;
+            if eco.workspace_packages.iter().any(|p| p == name) {
+                manifests.insert(dir);
             }
-            let mut prefix = String::new();
-            let skipped = dir.split('/').any(|seg| {
-                prefix = join(&prefix, seg);
-                eco.workspace_skip.iter().any(|s| s == seg)
-                    || seg.starts_with('.')
-                    || files.is_vendored(&prefix)
-            });
-            if !skipped {
-                candidates.insert(dir);
-            }
+            candidates.extend(ancestors(f).take_while(|a| !a.is_empty()));
         }
+        candidates.retain(|d| !skipped(d));
 
         // Shallow first, so a directory's project root is known before it is judged.
         let mut ordered: Vec<&str> = candidates.into_iter().collect();
@@ -193,6 +198,7 @@ impl Units {
         roots.insert(String::new(), declared(&members, files, "")?);
         let mut found: Vec<(String, Option<String>)> = Vec::new();
         for dir in ordered {
+            let manifest = manifests.contains(dir);
             let root = ancestors(dir)
                 .find(|a| roots.contains_key(*a))
                 .unwrap_or("")
@@ -202,13 +208,22 @@ impl Units {
             } else {
                 dir.strip_prefix(&format!("{root}/")).unwrap_or(dir)
             };
+            // A declared directory without a manifest is a member only where no member above it was found.
+            let inside_member = || {
+                found
+                    .iter()
+                    .any(|(d, r)| r.is_some() && dir.starts_with(&format!("{d}/")))
+            };
             match &roots[&root] {
-                Some(decl) if decl.names(below) => found.push((dir.to_owned(), Some(root))),
+                Some(decl) if decl.names(below) && (manifest || !inside_member()) => {
+                    found.push((dir.to_owned(), Some(root)));
+                }
                 Some(_) => {}
-                None => {
+                None if manifest => {
                     found.push((dir.to_owned(), None));
                     roots.insert(dir.to_owned(), declared(&members, files, dir)?);
                 }
+                None => {}
             }
         }
         found.sort();

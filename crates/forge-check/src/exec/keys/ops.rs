@@ -871,6 +871,9 @@ fn lowest_major(spec: &str) -> Option<u64> {
 /// `same-major`: ranges at `key` and `with` whose lowest majors differ; a pair that is not two ranges is a note.
 pub(crate) fn same_major(a: &Assertion, doc: &Value, l: &Loaded) -> (Vec<Failing>, Vec<Note>) {
     let (mut out, mut notes) = (Vec::new(), Vec::new());
+    if a.p.with.is_none() {
+        return (among(a, doc, l), notes);
+    }
     let Some((_, m)) = all_matches(&a.paths, doc).into_iter().next() else { return (out, notes) };
     let have = text(&m.value);
     let name = m.keys.last().cloned().unwrap_or_default();
@@ -901,6 +904,35 @@ pub(crate) fn same_major(a: &Assertion, doc: &Value, l: &Loaded) -> (Vec<Failing
         out.push((w.clone(), h, None));
     }
     (out, notes)
+}
+
+/// `same-major` without `with`: the key's matches held to the first one that names a lower version; each range on
+/// another major is a finding. A value that is no version range (`workspace:*`, a git source) is not compared.
+fn among(a: &Assertion, doc: &Value, l: &Loaded) -> Vec<Failing> {
+    let ranged: Vec<(Match, String, u64)> = all_matches(&a.paths, doc)
+        .into_iter()
+        .filter_map(|(_, m)| {
+            let v = text(&m.value);
+            lowest_major(&v).map(|x| (m, v, x))
+        })
+        .collect();
+    let Some((first, value, major)) = ranged.first() else { return Vec::new() };
+    let name = first.keys.last().cloned().unwrap_or_default();
+    ranged[1..]
+        .iter()
+        .filter(|(_, _, y)| y != major)
+        .map(|(o, spec, y)| {
+            let other = o.keys.last().cloned().unwrap_or_default();
+            let h = Hit::of(o, l)
+                .var("name", name.clone())
+                .var("value", value.clone())
+                .var("major", major.to_string())
+                .var("with", other.clone())
+                .var("with_value", spec.clone())
+                .var("with_major", y.to_string());
+            (o.keys.join("."), h, None)
+        })
+        .collect()
 }
 
 // ---------------------------------------------------------------- messages

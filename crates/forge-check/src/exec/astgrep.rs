@@ -78,8 +78,9 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, a: &AstGrep, grammar_name: &st
     let read = |path: &std::path::Path| std::fs::read(path).ok().filter(|b| !super::is_binary(b));
     let count = |text: &[u8]| matches(&config, lang, &String::from_utf8_lossy(text)).len();
     let message = job.rule.description.clone();
-    match (a.mode, exec.coverage.change()) {
-        (PatternMode::Forbid, _) | (PatternMode::NoIncrease, None) => {
+    let listed = exec.policy.ratchet_matches == crate::policy::RatchetMatches::ListedAsAdvice;
+    match (a.mode, exec.coverage.change(), listed) {
+        (PatternMode::Forbid, _, _) | (PatternMode::NoIncrease, None, true) => {
             let severity = if a.mode == PatternMode::Forbid { severity } else { Severity::Advice };
             let mut findings = Vec::new();
             for f in &job.files {
@@ -91,8 +92,8 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, a: &AstGrep, grammar_name: &st
             let found = super::candidates(findings, |f| exec.origin_by_file(f.location.as_ref().map(|l| l.path.as_str())));
             Done::of(RuleRun::Ran(if found.is_empty() { Ran::Clean } else { Ran::Found(found) }))
         }
-        (PatternMode::NoDecrease, None) => Done::of(RuleRun::NotApplicable),
-        (mode, Some(change)) => {
+        (PatternMode::NoIncrease | PatternMode::NoDecrease, None, _) => Done::of(RuleRun::NotApplicable),
+        (mode, Some(change), _) => {
             let mut per_file = BTreeMap::new();
             for f in &job.files {
                 let now = read(&exec.root.join(f)).map_or(0, |b| count(&b));

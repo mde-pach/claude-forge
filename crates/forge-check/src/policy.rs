@@ -266,8 +266,9 @@ const ACTION_TIMEOUT: Duration = Duration::from_secs(300);
 
 use StepTime::{Deferred, InOrder, NotRun};
 
-/// Steps of an after-edit run in the repository or outside it: patterns, format, lint; type check afterwards.
-const EDIT_STEPS: [StepTime; 8] = [NotRun, InOrder, InOrder, InOrder, NotRun, Deferred, NotRun, NotRun];
+/// Steps of an after-edit run in the repository or outside it: ratchets, patterns, format, lint; type check
+/// afterwards.
+const EDIT_STEPS: [StepTime; 8] = [InOrder, InOrder, InOrder, InOrder, NotRun, Deferred, NotRun, NotRun];
 /// Steps of an after-edit run on scratch files: patterns, lint.
 const SCRATCH_STEPS: [StepTime; 8] = [NotRun, InOrder, NotRun, InOrder, NotRun, NotRun, NotRun, NotRun];
 /// Every step, in order.

@@ -289,3 +289,50 @@ pub(super) fn related(tree: &Tree<'_>, t: &RelatedW, common: &SetW, says: &str) 
     }
     Ok(out)
 }
+
+/// 04.129: the run's files (repository paths) mapped through the `related` entry of the data `data`: each file takes
+/// the first rule whose `named` globs match its unit-relative path, and is replaced by the files its `related`
+/// templates name that exist (a template with a wildcard: the unit's files it matches); a file no rule names is
+/// dropped. Repository paths, sorted, each once.
+pub(crate) fn files_via(
+    root: &std::path::Path,
+    catalog: &forge_packs::Catalog,
+    data: &str,
+    unit: &crate::exec::UnitData,
+    files: &[String],
+) -> Vec<String> {
+    use forge_core::glob::{Dialect, Glob};
+    #[derive(Deserialize)]
+    struct Rule {
+        named: Vec<String>,
+        related: Vec<String>,
+    }
+    let rules: Vec<(Vec<Glob>, Vec<String>)> = catalog
+        .all_data()
+        .find(|d| d.name.as_str() == data)
+        .and_then(|d| d.entries.get("related"))
+        .and_then(|v| serde_json::from_value::<Vec<Rule>>(v.clone()).ok())
+        .unwrap_or_default()
+        .into_iter()
+        .map(|r| (r.named.iter().filter_map(|g| Glob::new(g, Dialect::FILES).ok()).collect(), r.related))
+        .collect();
+    let mut out = BTreeSet::new();
+    for f in files {
+        let rel = unit.relative(f);
+        let Some((_, templates)) = rules.iter().find(|(named, _)| named.iter().any(|g| g.is_match(&rel))) else { continue };
+        for t in templates {
+            let filled = join(
+                "",
+                &fill(t, &[("file", rel.as_str()), ("dir", dir_of(&rel)), ("name", name_of(&rel)), ("stem", stem_of(&rel))]),
+            );
+            if filled.contains(['*', '?', '[', '{']) {
+                if let Ok(g) = Glob::new(&filled, Dialect::FILES) {
+                    out.extend(unit.listing.iter().filter(|p| g.is_match(p)).map(|p| unit.repo_path(p)));
+                }
+            } else if root.join(unit.repo_path(&filled)).is_file() {
+                out.insert(unit.repo_path(&filled));
+            }
+        }
+    }
+    out.into_iter().collect()
+}

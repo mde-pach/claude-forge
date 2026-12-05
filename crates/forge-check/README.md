@@ -18,8 +18,12 @@ std::process::exit(result.exit_code());
   `--all`, and the pre-commit check.
 - `TriggerPolicy::policy(&Trigger) -> RunPolicy` is the whole of 08.6, in one table. `traits(Phase) -> PhaseTraits`
   is 08.24. No other code branches on the trigger or the phase. Executors read policy fields instead.
+- Decisions are the plan's: a rule decided `off`, or `personal` and not taken, has no units there and never runs.
 - `Dispositions::settle` applies 08.50 in a fixed order: scope, attribution, accept, severity by policy, once (the
-  `AdviceLedger`), cap. The run status is computed from what it settles.
+  `AdviceLedger`, keyed by rule and message without location), cap. The run status is computed from what it
+  settles, and so is whether a step stops a run (08.20): an accepted finding stops nothing.
+- `base: branch` enforcements in turn-end and commit runs judge the change since branch-start (`change.rs`
+  `branch_change`, 08.15–08.18); their findings about files the run did not change are dropped.
 - `RunResult` carries:
   - the status;
   - `Output` (shown findings and notes);
@@ -28,6 +32,7 @@ std::process::exit(result.exit_code());
   - the checked rules and the not-applicable rules;
   - the deferred rules (the after-edit type check, which chapter 09 runs);
   - the files fixes rewrote;
+  - the hints of the rules with a shown finding (04.18, 04.19), for the caller to show once after their findings;
   - the step timings.
 - Ports:
   - `Tools`: tool binding and resolution, with `ToolBench` built over forge-tools' resolver and the process's tool table (resolved per process, never stored, R101).

@@ -17,6 +17,7 @@ use serde::Deserialize;
 use super::{Done, Exec, Job};
 use crate::change::Change;
 use crate::outcome::{Candidate, Ran, RuleRun, Skip};
+pub(crate) use related::files_via;
 use sets::{Entries, SetW};
 
 /// A `files` enforcement as written: the common file set fields and the one form (04.56, Formats).

@@ -63,13 +63,14 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, script: Script<'_>, budget: Bu
             output: both,
             attribution: forge_sdk::action::Attribution::ByFile,
             read: Reading::Decided,
+            keyed: None,
         },
         ExitStatus::Exited(SKIP_STATUS) => {
             let why = stdout.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("no reason given").to_owned();
             Ended::Skipped(Skip::ByAction(why))
         }
         ExitStatus::Exited(FOUND_STATUS) => match read(exec, job, script.read, &out, &both) {
-            Ok(findings) => {
+            Ok((findings, read)) => {
                 let findings = if findings.is_empty() {
                     vec![Finding::new(job.rule.id.clone(), Severity::Error, super::action::excerpt(&both, usize::MAX))]
                 } else {
@@ -80,7 +81,8 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, script: Script<'_>, budget: Bu
                     status: FOUND_STATUS,
                     output: both,
                     attribution: forge_sdk::action::Attribution::ByFile,
-                    read: Reading::Decided,
+                    read,
+                    keyed: None,
                 }
             }
             Err(note) => Ended::Skipped(Skip::Unavailable(note)),
@@ -94,14 +96,15 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, script: Script<'_>, budget: Bu
 }
 
 /// The findings of a failing shell action: its reader's (`read: <tool>.<reader>`), else lines `path:line[:col]
-/// message`, a line naming no location continuing the finding before it (04.74).
+/// message`, a line naming no location continuing the finding before it (04.74). Lines read without a reader are
+/// an unread output ([`Reading::Plain`], 08.47).
 fn read(
     exec: &Exec<'_>,
     job: &Job<'_>,
     reader: Option<&(ToolId, String)>,
     out: &forge_core::world::proc::ProcOutput,
     both: &str,
-) -> Result<Vec<Finding>, Note> {
+) -> Result<(Vec<Finding>, Reading), Note> {
     if let Some((tool, name)) = reader
         && let Some(spec) = exec.tools.spec(tool)
         && let Some(r) = forge_packs::ids::OpName::parse(name).ok().and_then(|op| spec.readers.get(&op))
@@ -118,16 +121,16 @@ fn read(
             diagnostics: Some(&spec.diagnostics),
         };
         return match r.read(&ToolOutput::of(out), &ctx) {
-            ReadOutcome::Hits(hits) => Ok(hits.iter().map(|h| h.finding(job.rule.id.clone())).collect()),
+            ReadOutcome::Hits(hits) => Ok((hits.iter().map(|h| h.finding(job.rule.id.clone())).collect(), Reading::Decided)),
             ReadOutcome::Skipped(note) => Err(note),
         };
     }
-    Ok(lines(job, both))
+    Ok((lines(job, both), Reading::Plain))
 }
 
 fn location_line() -> Option<&'static Regex> {
     static RE: OnceLock<Option<Regex>> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"^(?P<path>[^\s:]+):(?P<line>[0-9]+)(?::(?P<column>[0-9]+))?:?\s*(?P<message>.*)$").ok())
+    RE.get_or_init(|| Regex::new(r"^(?P<path>[^:\s][^:]*?):(?P<line>[0-9]+)(?::(?P<column>[0-9]+))?:?\s*(?P<message>.*)$").ok())
         .as_ref()
 }
 

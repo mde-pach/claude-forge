@@ -202,6 +202,23 @@ impl Tree<'_> {
         parse(format, &self.read(side, &path)?).ok()
     }
 
+    /// A file (unit-relative) parsed on `side` from the nearest directory holding it: the unit's own, else each
+    /// directory above it up to the repository root (an `in-set` set read in a workspace member, from its project).
+    fn enclosing_document(&self, side: Side, unit_relative: &str, format: Option<Format>) -> Option<Value> {
+        let mut dir = self.job.unit.dir.clone();
+        loop {
+            let path = if dir.is_empty() { unit_relative.to_owned() } else { format!("{dir}/{unit_relative}") };
+            if let Some(text) = self.read(side, &path) {
+                let format = format.or_else(|| self.format_of(&path))?;
+                return parse(format, &text).ok();
+            }
+            if dir.is_empty() {
+                return None;
+            }
+            dir = dir.rsplit_once('/').map_or(String::new(), |(d, _)| d.to_owned());
+        }
+    }
+
     /// The files named `name` in the unit's workspace packages (each directory of the unit's listing holding one).
     fn workspace_files(&self, name: &str) -> Vec<String> {
         let suffix = format!("/{name}");
@@ -614,7 +631,11 @@ impl Eval<'_> {
                 KeyCheck::Op(KeyOp::InSet) => {
                     let Some(set) = &a.p.set else { continue };
                     let sources = if set.workspaces { tree.workspace_files(&set.file) } else { vec![set.file.clone()] };
-                    let docs: Vec<Value> = sources.iter().filter_map(|f| tree.document(side, f, set.format)).collect();
+                    let docs: Vec<Value> = if set.workspaces {
+                        sources.iter().filter_map(|f| tree.document(side, f, set.format)).collect()
+                    } else {
+                        sources.iter().filter_map(|f| tree.enclosing_document(side, f, set.format)).collect()
+                    };
                     let names = ops::set_names(set, &docs);
                     if names.is_empty() {
                         continue;

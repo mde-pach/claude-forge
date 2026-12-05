@@ -332,6 +332,26 @@ impl Ground<'_> {
         self.change(base, paths, contents)
     }
 
+    /// What a `base: branch` enforcement judges in a run whose policy compares it with branch-start (08.15, 08.16):
+    /// every file differing from branch-start, plus the run's own changed files, with their copies at branch-start.
+    /// Without a default branch or a merge base with it, why it judges the run's own change instead (08.18).
+    pub(crate) fn branch_change(&self, run: &Change) -> Result<Result<Change, String>, CheckError> {
+        let Some(default) = self.git.default_branch()? else {
+            return Ok(Err("there is no default branch".to_owned()));
+        };
+        let current = self
+            .git
+            .run(&["symbolic-ref", "-q", "--short", "HEAD"])
+            .ok()
+            .map(|o| String::from_utf8_lossy(&o).trim().to_owned());
+        let on_default = current.as_deref().is_some_and(|c| default == c || default.strip_prefix("origin/") == Some(c));
+        let start = if on_default { self.git.head()? } else { self.git.merge_base(&default, "HEAD")? };
+        let Some(rev) = start else {
+            return Ok(Err(format!("no merge base with {default}")));
+        };
+        self.since(Base::BranchStart(rev.clone()), &rev, &run.changed).map(Ok)
+    }
+
     /// The base contents of `paths` at the turn's start, else HEAD, else none (08.6 after-edit `base`).
     fn turn_or_head(
         &self,
