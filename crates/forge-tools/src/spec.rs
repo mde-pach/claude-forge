@@ -317,7 +317,11 @@ impl ToolSpec {
             Some(p) => Some(Pin::parse(id, p)?),
             None => None,
         };
-        Ok(ToolSpec { tool: tool.clone(), version, ops, launch, config, audit, readers, diagnostics, pin })
+        let spec = ToolSpec { tool: tool.clone(), version, ops, launch, config, audit, readers, diagnostics, pin };
+        if let Some(why) = crate::format::format_shape(&spec) {
+            return Err(err("operations", why));
+        }
+        Ok(spec)
     }
 
     /// Its id.

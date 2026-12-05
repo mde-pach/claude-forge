@@ -4,6 +4,7 @@
 //! sandbox values, the person's enabled plugins and the git hooks directory.
 
 pub mod commit;
+pub mod formatters;
 pub mod hooks;
 pub mod norms;
 pub(crate) mod tools;
@@ -27,6 +28,7 @@ use crate::artifact::{Audience, Consent, Desired, Entry, EntryForm, FileMode, Ow
 use crate::place::{ArtifactPath, Bases, KeyPath, PathError, SettingsFile};
 use crate::record::Meta;
 pub use commit::HooksDir;
+pub use formatters::{ActiveFormatter, formatters};
 pub use hooks::{ServerTools, TriggerEvent};
 pub use tools::ToolConfigError;
 
@@ -196,9 +198,8 @@ impl Builder<'_, '_, '_, '_> {
         }
     }
 
-    fn entry(&mut self, (file, audience): (ArtifactPath, Audience), key: &str, value: Value) {
+    fn entry(&mut self, (file, audience): (ArtifactPath, Audience), key: KeyPath, value: Value) {
         let form = if value.is_array() { EntryForm::Append } else { EntryForm::SetIfAbsent };
-        let key = KeyPath::dotted(key);
         match value {
             Value::Array(items) => {
                 for v in items {
@@ -233,7 +234,7 @@ impl Builder<'_, '_, '_, '_> {
         match self.plan.level() {
             Level::Project => {
                 for ask in PROJECT_ASKS {
-                    self.entry(target.clone(), "permissions.ask", Value::Array(vec![Value::String((*ask).to_owned())]));
+                    self.entry(target.clone(), KeyPath::new(["permissions", "ask"]), Value::Array(vec![Value::String((*ask).to_owned())]));
                 }
             }
             Level::User => {
@@ -242,7 +243,7 @@ impl Builder<'_, '_, '_, '_> {
                     Some(rel) => format!("~/{}", rel.display()),
                     None => format!("/{}", lock.display()),
                 };
-                self.entry(target, "permissions.ask", Value::Array(vec![Value::String(format!("Edit({shown})"))]));
+                self.entry(target, KeyPath::new(["permissions", "ask"]), Value::Array(vec![Value::String(format!("Edit({shown})"))]));
             }
         }
     }
@@ -257,14 +258,15 @@ impl Builder<'_, '_, '_, '_> {
             let Some(target) = self.target_of(p.binding.audience()) else { continue };
             for perm in permissions.iter().filter(|x| x.via == Via::Settings) {
                 let key = match perm.decision {
-                    Decision::Deny => "permissions.deny",
-                    Decision::Ask => "permissions.ask",
+                    Decision::Deny => KeyPath::new(["permissions", "deny"]),
+                    Decision::Ask => KeyPath::new(["permissions", "ask"]),
                 };
                 self.entry(target.clone(), key, Value::Array(vec![Value::String(perm.rule.clone())]));
             }
             let machine = self.machine_target();
             for s in sandbox.iter().filter(|s| s.os.is_none_or(|os| os == self.inputs.os)) {
-                let key = format!("sandbox.{}", s.key);
+                // the pack writes the key under Claude Code's `sandbox` settings dotted
+                let key = KeyPath::new(std::iter::once("sandbox").chain(s.key.split('.')));
                 let value = match &s.value {
                     SandboxValue::Literal(v) => v.clone(),
                     SandboxValue::Found(code) => match self.inputs.sandbox.find(code) {
@@ -275,7 +277,7 @@ impl Builder<'_, '_, '_, '_> {
                         }
                     },
                 };
-                self.entry(machine.clone(), &key, value);
+                self.entry(machine.clone(), key, value);
             }
         }
     }
@@ -284,7 +286,7 @@ impl Builder<'_, '_, '_, '_> {
         let target = self.shared_target();
         let servers: Vec<ServerTools> = self.inputs.servers.iter().map(|s| s.tools.clone()).collect();
         for (event, group) in hooks::groups(self.plan.level(), &servers, self.inputs.triggers) {
-            self.entry(target.clone(), &format!("hooks.{event}"), Value::Array(vec![group]));
+            self.entry(target.clone(), KeyPath::new(["hooks".to_owned(), event]), Value::Array(vec![group]));
         }
     }
 
@@ -300,7 +302,7 @@ impl Builder<'_, '_, '_, '_> {
             None
         };
         if let Some(t) = target {
-            self.entry(t, "permissions.allow", Value::Array(vec![Value::String(USE_ALLOW.to_owned())]));
+            self.entry(t, KeyPath::new(["permissions", "allow"]), Value::Array(vec![Value::String(USE_ALLOW.to_owned())]));
         }
     }
 
@@ -319,8 +321,8 @@ impl Builder<'_, '_, '_, '_> {
                     audience: Audience::Shared,
                 });
             }
-            self.entry(target.clone(), "enabledMcpjsonServers", Value::Array(vec![Value::String(name.clone())]));
-            self.entry(target.clone(), "permissions.allow", Value::Array(vec![Value::String(format!("mcp__{name}"))]));
+            self.entry(target.clone(), KeyPath::new(["enabledMcpjsonServers"]), Value::Array(vec![Value::String(name.clone())]));
+            self.entry(target.clone(), KeyPath::new(["permissions", "allow"]), Value::Array(vec![Value::String(format!("mcp__{name}"))]));
             for (path, content) in &s.files {
                 self.owned(ArtifactPath::base(path)?, content.clone(), Audience::Shared);
             }

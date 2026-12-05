@@ -106,7 +106,8 @@ impl fmt::Display for ArtifactPath {
     }
 }
 
-/// A dotted key path into a structured file (`permissions.ask`, `hooks.PreToolUse`, `tool.ruff.extend`).
+/// A key path into a structured file, as its segments (`[permissions, ask]`, `[enabledPlugins, <plugin id>]`, whose
+/// segments may hold dots). Shown joined with dots, never parsed from that form.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct KeyPath(Vec<String>);
 
@@ -114,11 +115,6 @@ impl KeyPath {
     /// From its segments.
     pub fn new(segments: impl IntoIterator<Item = impl Into<String>>) -> KeyPath {
         KeyPath(segments.into_iter().map(Into::into).collect())
-    }
-
-    /// From its dotted form; the empty string is the empty path (a module import).
-    pub fn dotted(s: &str) -> KeyPath {
-        if s.is_empty() { KeyPath(Vec::new()) } else { KeyPath(s.split('.').map(str::to_owned).collect()) }
     }
 
     /// The segments.

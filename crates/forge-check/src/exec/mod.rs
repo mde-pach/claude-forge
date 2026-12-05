@@ -57,6 +57,8 @@ pub(crate) struct Exec<'a> {
     pub(crate) world: &'a World,
     pub(crate) registry: &'a Registry,
     pub(crate) functions: &'a dyn EngineFunctions,
+    /// The manifests' declared dependencies, read from texts (04.79).
+    pub(crate) manifests: crate::manifest::Manifests<'a>,
     pub(crate) catalog: &'a Catalog,
     /// The run scratch directory (08.63).
     pub(crate) scratch: &'a Path,
@@ -200,8 +202,17 @@ pub(crate) struct Job<'c> {
 pub(crate) struct Done {
     pub(crate) run: RuleRun,
     pub(crate) notes: Vec<Note>,
-    /// The files a fix changed (they are part of the change from now on).
-    pub(crate) rewrote: Vec<String>,
+    /// The files a fix changed (they are part of the change from now on, 08.34).
+    pub(crate) rewrote: Vec<Rewrite>,
+}
+
+/// A file a fix rewrote, with what it held before (its base copy when the change did not hold it yet).
+#[derive(Debug, Clone)]
+pub(crate) struct Rewrite {
+    /// Repository-relative.
+    pub(crate) path: String,
+    /// Its bytes before the fix; `None`: it did not exist.
+    pub(crate) before: Option<Vec<u8>>,
 }
 
 impl Done {
@@ -240,6 +251,9 @@ pub(crate) fn is_binary(bytes: &[u8]) -> bool {
 
 /// Runs one job.
 pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>) -> Done {
+    if crate::interrupt::requested() {
+        return Done::of(RuleRun::NotDue);
+    }
     match job.work {
         Work::Grep(g) => pattern::grep(exec, job, g),
         Work::AstGrep(a, grammar) => astgrep::run(exec, job, a, grammar),

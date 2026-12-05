@@ -14,14 +14,14 @@ use forge_packs::model::code::kind;
 use forge_packs::model::items::{Setup, SetupStep};
 use forge_sdk::setup::{DevPackage, FileEdit, SetupResponse};
 use forge_tools::ToolSpecs;
-use forge_tools::config::{self, DialectKind, Within};
+use forge_tools::format::Format;
+use forge_tools::config::{self, DialectKind, JsonDoc, Within};
 use serde_json::{Map, Value};
 use toml_edit::{DocumentMut, Item, Table};
 
 use crate::actual::Actual;
 use crate::artifact::{Audience, Consent, FileMode, Ownership, Proposal};
 use crate::change::{After, Change, Edit};
-use crate::edit::json::JsonDoc;
 use crate::place::{ArtifactPath, Bases, KeyPath};
 use crate::write::{WriteError, perform_all};
 
@@ -218,10 +218,10 @@ fn toml_edit_text(text: Option<&str>, table: &[String], keys: &Map<String, Value
 fn json_add(doc: &mut JsonDoc, at: &KeyPath, keys: &Map<String, Value>) -> Option<()> {
     for (k, v) in keys {
         let key = at.child(k);
-        match (doc.get(&key), v) {
+        match (doc.get(key.segments()), v) {
             (Some(Value::Object(_)), Value::Object(m)) => json_add(doc, &key, m)?,
             (Some(_), _) => {}
-            (None, v) => doc.set_absent(&key, v).ok()?,
+            (None, v) => doc.set_absent(key.segments(), v).ok()?,
         }
     }
     Some(())
@@ -271,7 +271,7 @@ impl Doing<'_, '_> {
                 let file = join(&unit, s(v, "file").ok_or("json: no file")?);
                 let mut doc = JsonDoc::parse(self.overlay.get(&file).as_deref()).map_err(|e| format!("{file}: {e}"))?;
                 let value = field(v, "value").cloned().unwrap_or(Value::Null);
-                doc.set_absent(&pointer_path(s(v, "pointer").unwrap_or_default()), &value).map_err(|e| e.to_string())?;
+                doc.set_absent(pointer_path(s(v, "pointer").unwrap_or_default()).segments(), &value).map_err(|e| e.to_string())?;
                 self.put(file, Some(doc.text().to_owned()));
             }
             SetupStep::Yaml(sec) => {
@@ -355,7 +355,7 @@ impl Doing<'_, '_> {
                 let (file, table) = match config::location(spec, &root, &unit) {
                     Some(found) => {
                         let table = match found.within {
-                            Within::Table(t) => t.split('.').map(str::to_owned).collect(),
+                            Within::Table(t) => t,
                             Within::File | Within::Section(_) => Vec::new(),
                         };
                         (found.file, table)
@@ -513,7 +513,14 @@ fn ini_add(text: Option<&str>, section: &str, keys: &Map<String, Value>) -> Stri
 
 /// The open setups of a project plan, in `order` then id (05.69), each computed on the repository as it is: after
 /// accepting one, the caller proposes again from the new state.
-pub fn propose(plan: &Plan<'_, '_>, actual: &Actual, specs: &ToolSpecs, runner: &dyn SetupRunner) -> (Vec<SetupProposal>, Vec<String>) {
+/// Each written file is as `format` leaves it (10.13).
+pub fn propose(
+    plan: &Plan<'_, '_>,
+    actual: &Actual,
+    specs: &ToolSpecs,
+    runner: &dyn SetupRunner,
+    format: &dyn Format,
+) -> (Vec<SetupProposal>, Vec<String>) {
     let mut out = Vec::new();
     let mut notes = Vec::new();
     let mut setups: Vec<_> = plan.setups().filter(|s| s.binding.proposes()).collect();
@@ -586,7 +593,8 @@ pub fn propose(plan: &Plan<'_, '_>, actual: &Actual, specs: &ToolSpecs, runner: 
             .filter_map(|(rel, after)| {
                 let path = ArtifactPath::base(rel).ok()?;
                 let before = actual.text(&path).ok().flatten();
-                (before != *after).then(|| Change {
+                let after = after.as_ref().map(|t| String::from_utf8(format.format(t.as_bytes(), rel)).unwrap_or_else(|_| t.clone()));
+                (before != after).then(|| Change {
                     path,
                     ownership: Ownership::SetupWritten,
                     audience: Audience::Shared,
@@ -595,11 +603,11 @@ pub fn propose(plan: &Plan<'_, '_>, actual: &Actual, specs: &ToolSpecs, runner: 
                         Some(_) => Edit::WriteFile,
                         None => Edit::DeleteFile,
                     }],
-                    before,
-                    after: match after {
+                    after: match &after {
                         Some(t) => After::Text { text: t.clone(), mode: FileMode::Plain },
                         None => After::Deleted,
                     },
+                    before,
                     stuck: false,
                     record: Vec::new(),
                 })

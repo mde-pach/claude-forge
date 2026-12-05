@@ -478,10 +478,11 @@ fn request(
             roles: entry.roles.iter().map(|r| r.as_str().to_owned()).collect(),
             tools: entry.tools.clone(),
         },
+        // An engine function reads every data name and role; the tool its `with: {tool}` names is its declared tool.
         None => Declared {
             data: exec.catalog.all_data().map(|d| d.name.as_str().to_owned()).collect(),
             roles: unit.roles.keys().cloned().collect(),
-            tools: Vec::new(),
+            tools: with.get("tool").and_then(serde_json::Value::as_str).and_then(|t| ToolId::parse(t).ok()).into_iter().collect(),
         },
     };
     let mut data = BTreeMap::new();
@@ -800,11 +801,12 @@ pub(crate) fn fix(exec: &Exec<'_>, job: &Job<'_>, fix: &Fix) -> Done {
             let before = snapshot(exec.root, &watched);
             let p = perform(exec, job, &fix.apply, &job.files, own);
             notes.extend(p.notes);
-            let changed: Vec<String> = before
-                .iter()
+            let rewrote: Vec<super::Rewrite> = before
+                .into_iter()
                 .filter(|(path, bytes)| std::fs::read(exec.root.join(path)).ok() != *bytes)
-                .map(|(path, _)| path.clone())
+                .map(|(path, before)| super::Rewrite { path, before })
                 .collect();
+            let changed: Vec<String> = rewrote.iter().map(|r| r.path.clone()).collect();
             let (findings, output) = match p.ended {
                 Ended::Read { findings, output, .. } => (findings, output),
                 Ended::Skipped(s) => return Done { notes, ..Done::skipped(s) },
@@ -827,7 +829,7 @@ pub(crate) fn fix(exec: &Exec<'_>, job: &Job<'_>, fix: &Fix) -> Done {
                 });
             }
             let run = if candidates.is_empty() { Ran::Clean } else { Ran::Found(candidates) };
-            Done { run: RuleRun::Ran(run), notes, rewrote: changed }
+            Done { run: RuleRun::Ran(run), notes, rewrote }
         }
     }
 }

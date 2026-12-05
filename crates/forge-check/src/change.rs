@@ -171,6 +171,41 @@ impl Change {
         self.in_base.contains(path).then(|| self.base_copies.join(path.trim_start_matches('/')))
     }
 
+    /// Takes `path` into the change after a fix rewrote it (08.34): a path the change did not hold had `before` at
+    /// the base (it was unchanged), so that is its base copy; a path it held keeps its base, its added lines
+    /// recomputed. Its candidates are the change's from now on.
+    pub(crate) fn take_in(&mut self, root: &Path, path: &str, before: Option<&[u8]>) -> Result<(), CheckError> {
+        if !self.changed.iter().any(|p| p == path) {
+            if let Some(b) = before {
+                let copy = self.base_copies.join(path.trim_start_matches('/'));
+                if let Some(dir) = copy.parent() {
+                    std::fs::create_dir_all(dir).map_err(|e| CheckError::io("creating the base copies", e))?;
+                }
+                std::fs::write(&copy, b).map_err(|e| CheckError::io(format!("writing {}", copy.display()), e))?;
+                self.in_base.insert(path.to_owned());
+            }
+            self.changed.push(path.to_owned());
+            self.changed.sort();
+        }
+        let base = match self.base_copy(path) {
+            Some(copy) => Some(std::fs::read(&copy).map_err(|e| CheckError::io(format!("reading {}", copy.display()), e))?),
+            None => None,
+        };
+        match std::fs::read(root.join(path)) {
+            Ok(now) => {
+                self.deleted.remove(path);
+                self.existing.insert(path.to_owned());
+                self.added.insert(path.to_owned(), added_lines(base.as_deref(), &now));
+            }
+            Err(_) => {
+                self.existing.remove(path);
+                self.added.remove(path);
+                self.deleted.insert(path.to_owned());
+            }
+        }
+        Ok(())
+    }
+
     /// Whether `line` of `path` is an added line.
     pub fn is_added(&self, path: &str, line: u32) -> bool {
         self.added.get(path).is_some_and(|r| r.iter().any(|(a, b)| *a <= line && line <= *b))

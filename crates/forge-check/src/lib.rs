@@ -10,6 +10,9 @@
 mod change;
 mod error;
 mod exec;
+mod functions;
+mod interrupt;
+mod manifest;
 mod outcome;
 mod policy;
 mod run;
@@ -22,6 +25,7 @@ pub use change::{AtTurnStart, Base, Change, Coverage, EditPart, Edited, Lines, R
 pub use error::CheckError;
 pub use exec::astgrep::AstGrammars;
 pub use exec::{EngineFunctions, NoEngineFunctions};
+pub use functions::Engine;
 pub use outcome::{Candidate, Origin, Part, Ran, RuleRun, RuleRunRecord, Skip};
 pub use policy::{
     AdviceRules, AdviceShown, AfterFailure, Area, BaseComparison, BranchBase, ByFile, Cap, Downloads, Elsewhere,

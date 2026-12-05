@@ -31,7 +31,8 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 - **Origin**: why a candidate is the change's: `in-changed-file`, `caused-elsewhere` (new against a base run),
   `self-attributed` (its producer compared with the base), `unlocated`, `whole-project`.
 - **Disposition**: what a candidate becomes: `blocks`, `advice`, `accepted`, `out-of-scope`, `not-the-change`,
-  `already-said`, `beyond-cap`.
+  `not-reported` (advice a run whose policy does not report advice drops: neither shown nor counted in the run
+  status), `already-said`, `beyond-cap`.
 - **Advice ledger**: the advice findings shown in the current turn, by rule and text; owned by the turn (chapter 09).
 - **Run status**: `pass`, `fail`, `advice-only`, `not-run`. **Run result**: the run status, findings, notes, and the
   rule runs.
@@ -216,7 +217,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 - **08.50** Each candidate is settled once, in this order: (1) scope: a candidate about a file out of its rule's scope
   is `out-of-scope`; (2) attribution: one not the change's by 08.41–08.48 is `not-the-change`; (3) accept: one an accept
   entry holds (07.30–07.31) is `accepted` and dropped (07.32); (4) severity by policy (08.6): errors block, or become advice (outside), advice is shown,
-  listed or not reported; (5) once: advice the ledger already holds is `already-said`; (6) cap: past the cap,
+  listed, or `not-reported`; (5) once: advice the ledger already holds is `already-said`; (6) cap: past the cap,
   `beyond-cap`.
 - **08.51** A rule run past its cap reports its first findings, the last ending `... and <n> more`; a finding about no
   file is never the one that carries the count.

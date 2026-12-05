@@ -98,10 +98,9 @@ fn text_of(edit: IncludeEdit) -> IncludeText {
     }
 }
 
-fn dotted(table: Option<&str>, rest: &str) -> KeyPath {
-    let mut segs: Vec<String> = table.map(|t| t.split('.').map(str::to_owned).collect()).unwrap_or_default();
-    segs.extend(rest.split('.').filter(|s| !s.is_empty()).map(str::to_owned));
-    KeyPath::new(segs)
+/// The key path of `rest` under a shared file's table.
+fn under(table: Option<Vec<String>>, rest: impl IntoIterator<Item = String>) -> KeyPath {
+    KeyPath::new(table.unwrap_or_default().into_iter().chain(rest))
 }
 
 /// What one tool's config facet makes apply write.
@@ -145,7 +144,7 @@ pub(crate) fn artifacts<'s>(
                             },
                             _ => None,
                         };
-                        let key = dotted(table.as_deref(), inc.key.as_deref().unwrap_or_default());
+                        let key = under(table, inc.key.clone());
                         let value = Value::String(config::relative(&file, &layer, inc.form));
                         out.includes.push(Include {
                             file: ArtifactPath::base(&file)?,
@@ -175,7 +174,7 @@ pub(crate) fn artifacts<'s>(
                         };
                         let keys = codes
                             .iter()
-                            .map(|c| (dotted(prefix.as_deref(), &owned.table).child(c), level.clone()))
+                            .map(|c| (under(prefix.clone(), owned.table.iter().cloned()).child(c), level.clone()))
                             .collect();
                         out.includes.push(Include {
                             file: ArtifactPath::base(&file)?,

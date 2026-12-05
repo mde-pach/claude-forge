@@ -11,9 +11,11 @@ use crate::actual::{Actual, ReadError};
 use crate::artifact::{Audience, Block, Consent, Desired, Entry, EntryForm, FileMode, Include, IncludeText, OwnedFile, Ownership, Proposal};
 use crate::change::{After, BlockState, Change, ChangeSet, Drift, Edit, Notice, RecordOp};
 use crate::edit::block;
-use crate::edit::config::{self, TakenOut};
-use crate::edit::json::{JsonDoc, JsonEditError};
-use crate::place::{ArtifactPath, KeyPath};
+use forge_tools::config::{JsonDoc, JsonEditError, Removal};
+use forge_tools::format::Format;
+
+use crate::edit::config;
+use crate::place::{ArtifactPath, KeyPath, Root};
 use crate::record::{RecValue, Record, Recorded};
 
 /// A diff that cannot be computed.
@@ -42,6 +44,7 @@ fn sha(text: &str) -> String {
 
 struct Differ<'a> {
     actual: &'a Actual,
+    format: &'a dyn Format,
     record: &'a Record,
     level: Level,
     changes: Vec<Change>,
@@ -50,10 +53,13 @@ struct Differ<'a> {
     settle: Vec<RecordOp>,
 }
 
-/// Computes the change set of `desired` against the files on disk and the record.
-pub fn diff(desired: &Desired, actual: &Actual, record: &Record) -> Result<ChangeSet, DiffError> {
+/// Computes the change set of `desired` against the files on disk and the record. The shared JSON it writes and
+/// the include lines (a setup's edit) are written as `format` leaves them (10.13): `forge remove` and the user level
+/// pass [`forge_tools::format::Unformatted`].
+pub fn diff(desired: &Desired, actual: &Actual, record: &Record, format: &dyn Format) -> Result<ChangeSet, DiffError> {
     let mut d = Differ {
         actual,
+        format,
         record,
         level: desired.level,
         changes: Vec::new(),
@@ -79,6 +85,19 @@ pub fn diff(desired: &Desired, actual: &Actual, record: &Record) -> Result<Chang
 }
 
 impl Differ<'_> {
+    /// `text` as the project's formatter leaves it at `path` (10.13): a project file only.
+    fn formatted(&self, path: &ArtifactPath, text: String) -> String {
+        if path.root() != Root::Base {
+            return text;
+        }
+        String::from_utf8(self.format.format(text.as_bytes(), path.rel())).unwrap_or(text)
+    }
+
+    /// Whether a file of `audience` at `path` is shared JSON (10.13).
+    fn shared_json(path: &ArtifactPath, audience: Audience) -> bool {
+        audience == Audience::Shared && matches!(path.name().rsplit_once('.'), Some((_, "json" | "jsonc")))
+    }
+
     fn recorded(&self) -> impl Iterator<Item = (Audience, &Recorded)> {
         self.record.items.iter().map(|(a, r)| (*a, r))
     }
@@ -96,12 +115,17 @@ impl Differ<'_> {
     fn files(&mut self, want: &[OwnedFile]) -> Result<(), DiffError> {
         let wanted: BTreeSet<&ArtifactPath> = want.iter().map(|f| &f.path).collect();
         for f in want {
+            let content = if Self::shared_json(&f.path, f.audience) {
+                self.formatted(&f.path, f.content.clone())
+            } else {
+                f.content.clone()
+            };
             let rec = self.recorded().find_map(|(a, r)| match r {
                 Recorded::File { path, hash } if *path == f.path => Some((a, r.clone(), hash.clone())),
                 _ => None,
             });
             let text = self.actual.text(&f.path)?;
-            let new = Recorded::File { path: f.path.clone(), hash: sha(&f.content) };
+            let new = Recorded::File { path: f.path.clone(), hash: sha(&content) };
             let mut ops = Vec::new();
             if let Some((a, r, _)) = &rec {
                 ops.push(RecordOp::Remove(*a, r.clone()));
@@ -115,7 +139,7 @@ impl Differ<'_> {
                 consent,
                 edits: vec![Edit::WriteFile],
                 before,
-                after: After::Text { text: f.content.clone(), mode: f.mode },
+                after: After::Text { text: content.clone(), mode: f.mode },
                 stuck,
                 record: ops,
             };
@@ -129,7 +153,7 @@ impl Differ<'_> {
                     if modified {
                         self.drift.push(Drift::Modified(f.path.clone()));
                     }
-                    if t == f.content {
+                    if t == content {
                         if !unchanged_record {
                             self.settle.extend(ops);
                         }
@@ -138,7 +162,7 @@ impl Differ<'_> {
                     }
                 }
                 (None, None) => self.changes.push(write(false, f.consent.clone(), None, ops)),
-                (None, Some(t)) if t == f.content => self.settle.extend(ops),
+                (None, Some(t)) if t == content => self.settle.extend(ops),
                 (None, Some(_)) if f.consent == Consent::Proposal(Proposal::GitHook) => {
                     // Git's hook is created only when absent (10.41): someone else's hook stays, unproposed.
                 }
@@ -214,8 +238,8 @@ impl Differ<'_> {
             let value = RecValue::of(&e.value);
             let rec = rec_of(&e.key, &value);
             let present = match e.form {
-                EntryForm::Append => doc.has_item(&e.key, &e.value),
-                EntryForm::SetIfAbsent => match doc.get(&e.key) {
+                EntryForm::Append => doc.has_item(e.key.segments(), &e.value),
+                EntryForm::SetIfAbsent => match doc.get(e.key.segments()) {
                     Some(v) if v == e.value => true,
                     Some(other) => {
                         if rec.is_some() {
@@ -245,8 +269,8 @@ impl Differ<'_> {
                 ops.push(RecordOp::Remove(*a, r.clone()));
             }
             match e.form {
-                EntryForm::Append => doc.append(&e.key, &e.value).map_err(err)?,
-                EntryForm::SetIfAbsent => doc.set_absent(&e.key, &e.value).map_err(err)?,
+                EntryForm::Append => doc.append(e.key.segments(), &e.value).map_err(err)?,
+                EntryForm::SetIfAbsent => doc.set_absent(e.key.segments(), &e.value).map_err(err)?,
             }
             edits.push(Edit::AddEntry { key: e.key.clone(), value: e.value.clone() });
             ops.push(RecordOp::Add(
@@ -260,10 +284,10 @@ impl Differ<'_> {
                 continue;
             }
             let v = value.value();
-            let removed = if doc.has_item(key, &v) {
-                doc.remove_item(key, &v).map_err(err)?
+            let removed = if doc.has_item(key.segments(), &v) {
+                doc.remove_item(key.segments(), &v).map_err(err)?
             } else {
-                doc.remove_value(key, &v).map_err(err)?
+                doc.remove_value(key.segments(), &v).map_err(err)?
             };
             if removed {
                 edits.push(Edit::RemoveEntry { key: key.clone(), value: v });
@@ -282,7 +306,9 @@ impl Differ<'_> {
             }
             After::Deleted
         } else {
-            After::Text { text: doc.text().to_owned(), mode: FileMode::Plain }
+            let text = doc.text().to_owned();
+            let text = if Self::shared_json(file, audience) { self.formatted(file, text) } else { text };
+            After::Text { text, mode: FileMode::Plain }
         };
         self.changes.push(Change {
             path: file.clone(),
@@ -481,7 +507,8 @@ impl Differ<'_> {
             }
             edits.push(Edit::AddInclude { tool: inc.tool.clone(), keys: inc.keys.clone() });
             consent = Consent::Proposal(Proposal::Include(inc.setup.clone()));
-            working = Some(new_text);
+            // an include line is a setup's edit (10.13)
+            working = Some(self.formatted(file, new_text));
         }
         for (a, r) in &recs {
             let Recorded::Include { tool, key, value, created, .. } = r else { continue };
@@ -493,18 +520,18 @@ impl Differ<'_> {
                 continue;
             };
             match config::take_out(&name, current, key, &value.value(), *created) {
-                TakenOut::Text(t) => {
+                Removal::Text(t) => {
                     working = Some(t);
                     edits.push(Edit::RemoveInclude { tool: tool.clone(), key: key.clone() });
                     ops.push(RecordOp::Remove(*a, r.clone()));
                 }
-                TakenOut::Delete => {
+                Removal::Delete => {
                     deleted = true;
                     edits.push(Edit::RemoveInclude { tool: tool.clone(), key: key.clone() });
                     ops.push(RecordOp::Remove(*a, r.clone()));
                 }
-                TakenOut::Absent => self.settle.push(RecordOp::Remove(*a, r.clone())),
-                TakenOut::Manual(line) => {
+                Removal::Absent => self.settle.push(RecordOp::Remove(*a, r.clone())),
+                Removal::Manual(line) => {
                     self.notices.push(Notice::ManualRemoval { file: file.clone(), line });
                     self.settle.push(RecordOp::Remove(*a, r.clone()));
                 }

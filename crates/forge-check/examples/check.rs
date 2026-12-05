@@ -280,6 +280,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         tools: &tools,
         registry: &registry,
         functions: &NoEngineFunctions,
+        code: &Naive,
         world: &world,
         machine: &machine,
         git: &git,

@@ -1,12 +1,13 @@
 //! Config dialects (spec 06 "Dialect"): how Forge reads and edits one config format by its syntax tree, never by
-//! searching the text. One implementation per format; detecting an include, following includes and writing one
-//! are the same dialect's operations (06.63).
+//! searching the text. One implementation per format; detecting an include, following includes, writing one and
+//! taking it out again are the same dialect's operations (06.63, 10.61).
 
 use serde::Deserialize;
 use serde_json::{Map, Value};
-use toml_edit::{Array, DocumentMut, Item, Table};
+use toml_edit::{Array, DocumentMut, Item, Table, TableLike};
 
-use super::{ListForm, same_path};
+use super::json_edit::JsonDoc;
+use super::{ListForm, holds, same_path};
 
 /// A config format.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -32,6 +33,15 @@ impl DialectKind {
             "yaml" | "yml" => Some(DialectKind::Yaml),
             _ => None,
         }
+    }
+
+    /// The dialect of a project's config file from its name alone, as the record names it: a JavaScript module is
+    /// ESLint's flat config, the one module dialect.
+    pub fn of_config(name: &str) -> Option<DialectKind> {
+        DialectKind::of_file(name).or_else(|| {
+            let ext = name.rsplit_once('.').map(|(_, e)| e)?;
+            matches!(ext, "js" | "mjs" | "cjs" | "ts" | "mts" | "cts").then_some(DialectKind::EslintFlat)
+        })
     }
 
     /// Its implementation.
@@ -62,8 +72,8 @@ pub enum DialectError {
 /// Where an include goes: a table of a shared file (TOML), the key that includes, one path or a list.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct IncludeAt<'a> {
-    /// The dotted table holding the tool's settings in a shared file.
-    pub table: Option<&'a str>,
+    /// The key path of the table holding the tool's settings in a shared file (empty: the document).
+    pub table: &'a [String],
     /// The including key; `None` for a module import.
     pub key: Option<&'a str>,
     /// One path or a list.
@@ -95,10 +105,28 @@ impl IncludeEdit {
     }
 }
 
+/// What taking an include (or an owned key) out of a document gives (10.61).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Removal {
+    /// The new text: as it was before the dialect added the include, wherever its edit can be undone exactly.
+    Text(String),
+    /// The document holds nothing else and Forge created it: delete it.
+    Delete,
+    /// It is not there (or holds another value): nothing to take out.
+    Absent,
+    /// Forge cannot take it out structurally: what to do by hand.
+    Manual(String),
+}
+
 /// One config format, read and edited structurally.
 pub trait Dialect: Sync {
     /// The document as JSON.
     fn read(&self, text: &str) -> Result<Value, DialectError>;
+    /// The value at a key path (`None` when absent, or the text does not read).
+    fn get(&self, text: &str, key: &[String]) -> Option<Value> {
+        let doc = self.read(text).ok()?;
+        key.iter().try_fold(&doc, |at, k| at.get(k)).cloned()
+    }
     /// A fresh document holding `value` (Forge's layer, a personal layer).
     fn write(&self, value: &Value) -> Result<String, DialectError>;
     /// The paths the document includes at `at`.
@@ -109,6 +137,43 @@ pub trait Dialect: Sync {
     fn create(&self, at: &IncludeAt<'_>, path: &str) -> String;
     /// The document with `keys` set under `table` (owned keys, 06.64); the rest left untouched.
     fn set(&self, text: &str, table: &[String], keys: &[(String, Value)]) -> Result<String, DialectError>;
+    /// The document with what Forge added at `key` taken out (10.61): the include path `value` (from the key's
+    /// list, or the key itself), or the owned key holding `value`. `created`: Forge created the document, which goes
+    /// when left holding nothing. Where the dialect's own `include` reproduces the text from an earlier one, that
+    /// earlier text is the answer, so the file is back byte for byte.
+    fn remove_include(&self, text: &str, key: &[String], value: &Value, created: bool) -> Removal;
+}
+
+fn manual_removal(key: &[String], value: &Value) -> Removal {
+    Removal::Manual(format!("take {} = {value} out", key.join(".")))
+}
+
+/// `removed`, or the first of `candidates` (then `removed`) that the dialect's include of `path` at `key` turns
+/// into `text` exactly: the text before the include was added (an include that made a string a list, or reflowed a
+/// module's export, is undone).
+fn as_before(dialect: &dyn Dialect, text: &str, key: &[String], path: &str, removed: String, candidates: Vec<String>) -> String {
+    let (table, last) = match key.split_last() {
+        Some((last, table)) => (table, Some(last.as_str())),
+        None => (&[][..], None),
+    };
+    let reproduces = |candidate: &str| {
+        [ListForm::Single, ListForm::List].into_iter().any(|list| {
+            let at = IncludeAt { table, key: last, list };
+            dialect.include(candidate, &at, path) == IncludeEdit::Edited(text.to_owned())
+        })
+    };
+    candidates.into_iter().chain(std::iter::once(removed.clone())).find(|c| reproduces(c)).unwrap_or(removed)
+}
+
+/// The removal's text undone to the text before the include, for an include path; owned keys have no reshaping.
+fn finish(dialect: &dyn Dialect, text: &str, key: &[String], value: &Value, out: Removal, candidates: impl FnOnce(&str) -> Vec<String>) -> Removal {
+    match (out, value) {
+        (Removal::Text(t), Value::String(path)) => {
+            let c = candidates(&t);
+            Removal::Text(as_before(dialect, text, key, path, t, c))
+        }
+        (other, _) => other,
+    }
 }
 
 fn include_value(at: &IncludeAt<'_>, path: &str) -> Value {
@@ -126,11 +191,8 @@ fn paths_of(v: Option<&Value>) -> Vec<String> {
     }
 }
 
-fn at_table<'v>(doc: &'v Value, table: Option<&str>) -> Option<&'v Value> {
-    match table {
-        None => Some(doc),
-        Some(t) => t.split('.').try_fold(doc, |at, k| at.get(k)),
-    }
+fn at_table<'v>(doc: &'v Value, table: &[String]) -> Option<&'v Value> {
+    table.iter().try_fold(doc, |at, k| at.get(k))
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -225,8 +287,7 @@ impl Dialect for TomlDialect {
             Ok(d) => d,
             Err(e) => return IncludeEdit::Manual(format!("set {key} = \"{path}\" (the file does not parse: {e})")),
         };
-        let table_path: Vec<String> = at.table.map(|t| t.split('.').map(str::to_owned).collect()).unwrap_or_default();
-        let table = match table_mut(&mut doc, &table_path) {
+        let table = match table_mut(&mut doc, at.table) {
             Ok(t) => t,
             Err(e) => return IncludeEdit::Manual(e.to_string()),
         };
@@ -288,6 +349,16 @@ impl Dialect for TomlDialect {
         }
         Ok(doc.to_string())
     }
+
+    fn remove_include(&self, text: &str, key: &[String], value: &Value, created: bool) -> Removal {
+        let Ok(mut doc) = text.parse::<DocumentMut>() else { return manual_removal(key, value) };
+        if !holds(self.get(text, key).as_ref(), value) || !toml_remove(doc.as_table_mut(), key, value) {
+            return Removal::Absent;
+        }
+        let out = doc.to_string();
+        let out = if created && out.trim().is_empty() { Removal::Delete } else { Removal::Text(out) };
+        finish(self, text, key, value, out, |removed| toml_collapse(removed, key).into_iter().collect())
+    }
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -330,7 +401,7 @@ impl Dialect for JsonDialect {
             Err(e) => return IncludeEdit::Manual(format!("add \"{path}\" to \"{key}\" (the file does not parse: {e})")),
         };
         let mut node = &tree;
-        for k in at.table.into_iter().flat_map(|t| t.split('.')) {
+        for k in at.table {
             match node.get(k) {
                 Some(n) => node = n,
                 None => return IncludeEdit::Manual(format!("add \"{key}\": \"{path}\" under \"{k}\"")),
@@ -401,6 +472,33 @@ impl Dialect for JsonDialect {
         }
         self.write(&doc)
     }
+
+    fn remove_include(&self, text: &str, key: &[String], value: &Value, created: bool) -> Removal {
+        let Ok(mut doc) = JsonDoc::parse(Some(text)) else { return manual_removal(key, value) };
+        let found = doc.get(key);
+        if !holds(found.as_ref(), value) {
+            return Removal::Absent;
+        }
+        let removed = match (&found, value) {
+            (Some(Value::Array(items)), Value::String(path)) => {
+                match items.iter().find(|i| i.as_str().is_some_and(|s| same_path(s, path))).cloned() {
+                    Some(item) => doc.remove_item(key, &item),
+                    None => Ok(false),
+                }
+            }
+            (Some(f), _) => doc.remove_value(key, &f.clone()),
+            (None, _) => Ok(false),
+        };
+        let out = match removed {
+            Ok(true) if created && doc.is_empty() => Removal::Delete,
+            Ok(true) => Removal::Text(doc.text().to_owned()),
+            Ok(false) => Removal::Absent,
+            Err(_) => return manual_removal(key, value),
+        };
+        finish(self, text, key, value, out, |removed| {
+            JsonDoc::parse(Some(removed)).ok().and_then(|mut d| d.collapse(key).then(|| d.text().to_owned())).into_iter().collect()
+        })
+    }
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -438,7 +536,7 @@ impl Dialect for YamlDialect {
         }
         // Only a top-level key of a block mapping that lacks it is added (appended); anything else is the person's.
         let block_root = doc.is_object() && !text.trim_start().starts_with('{');
-        if at.table.is_some() || !block_root || doc.get(key).is_some() {
+        if !at.table.is_empty() || !block_root || doc.get(key).is_some() {
             return IncludeEdit::Manual(format!("{key}: {}", json_text(&include_value(at, path))));
         }
         let sep = if text.is_empty() || text.ends_with('\n') { "" } else { "\n" };
@@ -451,6 +549,32 @@ impl Dialect for YamlDialect {
 
     fn set(&self, _: &str, table: &[String], _: &[(String, Value)]) -> Result<String, DialectError> {
         Err(DialectError::Manual(format!("set the codes under {} by hand", table.join("."))))
+    }
+
+    /// The dialect adds a top-level `key: <path>` line (or creates a file holding only it): that line goes.
+    fn remove_include(&self, text: &str, key: &[String], value: &Value, created: bool) -> Removal {
+        let found = self.get(text, key);
+        if !holds(found.as_ref(), value) {
+            return Removal::Absent;
+        }
+        let ([name], Some(found), Value::String(path)) = (key, &found, value) else { return manual_removal(key, value) };
+        for list in [ListForm::Single, ListForm::List] {
+            let at = IncludeAt { table: &[], key: Some(name), list };
+            if created && text == self.create(&at, path) {
+                return Removal::Delete;
+            }
+        }
+        let line = format!("{name}: {}", json_text(found));
+        let lines: Vec<&str> = text.lines().collect();
+        let Some(i) = lines.iter().position(|l| *l == line) else { return manual_removal(key, value) };
+        let mut kept = lines.clone();
+        kept.remove(i);
+        let mut out = kept.join("\n");
+        if !out.is_empty() && text.ends_with('\n') {
+            out.push('\n');
+        }
+        // a text that lacked its last line break gets one: the include's line break is indistinguishable from it
+        Removal::Text(out)
     }
 }
 
@@ -611,4 +735,136 @@ impl Dialect for EslintFlatDialect {
     fn set(&self, _: &str, table: &[String], _: &[(String, Value)]) -> Result<String, DialectError> {
         Err(DialectError::Manual(format!("set the codes under {} in the exported config", table.join("."))))
     }
+
+    fn get(&self, text: &str, _: &[String]) -> Option<Value> {
+        let paths = import_paths(text);
+        (!paths.is_empty()).then(|| Value::Array(paths.into_iter().map(Value::String).collect()))
+    }
+
+    /// A module's include is its import (or require) line naming the path and the `...forge` spread the dialect
+    /// added; a module Forge created holding only them goes whole.
+    fn remove_include(&self, text: &str, key: &[String], value: &Value, created: bool) -> Removal {
+        let Some(path) = value.as_str() else { return Removal::Absent };
+        let names_path = |l: &str| {
+            let t = l.trim();
+            (t.starts_with("import ") || t.contains("require(")) && t.contains(path.trim_start_matches("./"))
+        };
+        if !text.lines().any(names_path) {
+            return Removal::Absent;
+        }
+        let at = IncludeAt { table: &[], key: None, list: ListForm::Single };
+        if created && text == self.create(&at, path) {
+            return Removal::Delete;
+        }
+        let kept: Vec<&str> = text.lines().filter(|l| !names_path(l) && l.trim() != "...forge,").collect();
+        let mut out = kept.join("\n");
+        if text.ends_with('\n') {
+            out.push('\n');
+        }
+        finish(self, text, key, value, Removal::Text(out), |_| module_candidates(text, path))
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Taking out what an include added
+
+/// The TOML text with the one-string list at `segs` made that string.
+fn toml_collapse(text: &str, segs: &[String]) -> Option<String> {
+    let mut doc = text.parse::<DocumentMut>().ok()?;
+    let (last, tables) = segs.split_last()?;
+    let mut t: &mut dyn TableLike = doc.as_table_mut();
+    for seg in tables {
+        t = t.get_mut(seg)?.as_table_like_mut()?;
+    }
+    let item = t.get_mut(last)?;
+    let arr = item.as_array()?;
+    let only = match arr.iter().collect::<Vec<_>>().as_slice() {
+        [one] => one.as_str()?.to_owned(),
+        _ => return None,
+    };
+    let decor = arr.decor().clone();
+    let mut v = toml_edit::Value::from(only);
+    *v.decor_mut() = decor;
+    *item = Item::Value(v);
+    Some(doc.to_string())
+}
+
+/// Removes the key (or the include path from its list) and the tables it leaves empty; whether it was there.
+fn toml_remove(t: &mut dyn TableLike, segs: &[String], value: &Value) -> bool {
+    match segs {
+        [] => false,
+        [last] => {
+            let Some(item) = t.get_mut(last) else { return false };
+            match (item.as_array_mut(), value) {
+                (Some(arr), Value::String(path)) => {
+                    arr.retain(|v| !v.as_str().is_some_and(|s| same_path(s, path)));
+                    if arr.is_empty() {
+                        t.remove(last);
+                    }
+                }
+                _ => {
+                    t.remove(last);
+                }
+            }
+            true
+        }
+        [head, rest @ ..] => {
+            let Some(child) = t.get_mut(head).and_then(Item::as_table_like_mut) else { return false };
+            let removed = toml_remove(child, rest, value);
+            let empty = child.is_empty();
+            if removed && empty {
+                t.remove(head);
+            } else if removed && let Some(Item::Table(table)) = t.get_mut(head) {
+                // A table left holding only tables is written as its tables alone, as it was before Forge's key.
+                if table.iter().all(|(_, i)| i.is_table()) {
+                    table.set_implicit(true);
+                }
+            }
+            removed
+        }
+    }
+}
+
+/// The texts a module may have been before the dialect added its import and spread: each way of taking the import
+/// line out, each separator and each whitespace the spread's insertion may have trimmed.
+fn module_candidates(text: &str, path: &str) -> Vec<String> {
+    let names_path = |l: &str| {
+        let t = l.trim();
+        (t.starts_with("import ") || t.contains("require(")) && t.contains(path.trim_start_matches("./"))
+    };
+    let lines: Vec<&str> = text.lines().collect();
+    let Some(i) = lines.iter().position(|l| names_path(l)) else { return Vec::new() };
+    let mut imports = Vec::new();
+    for skip_blank in [false, true] {
+        let mut kept: Vec<&str> = lines.clone();
+        kept.remove(i);
+        if skip_blank {
+            if kept.get(i).is_some_and(|l| l.trim().is_empty()) {
+                kept.remove(i);
+            } else {
+                continue;
+            }
+        }
+        let mut t = kept.join("\n");
+        if text.ends_with('\n') {
+            t.push('\n');
+        }
+        imports.push(t);
+    }
+    const SPREAD: &str = "\n  ...forge,\n";
+    let mut out = Vec::new();
+    for t in imports {
+        let Some(at) = t.find(SPREAD) else { continue };
+        let (before, after) = (&t[..at], &t[at + SPREAD.len()..]);
+        let heads: Vec<&str> = match before.strip_suffix(',') {
+            Some(h) => vec![h, before],
+            None => vec![before],
+        };
+        for head in heads {
+            for ws in ["", "\n", " ", "\n  ", "\n    ", "\n\t"] {
+                out.push(format!("{head}{ws}{after}"));
+            }
+        }
+    }
+    out
 }

@@ -3,6 +3,7 @@
 //! files: apply (forge-apply) is the only writer; this module says what each file should hold.
 
 pub mod dialect;
+pub mod json_edit;
 
 use std::path::{Path, PathBuf};
 
@@ -12,7 +13,8 @@ use serde::Deserialize;
 use serde_json::{Map, Value};
 
 use crate::spec::{SpecError, ToolSpec};
-pub use dialect::{Dialect, DialectError, DialectKind, IncludeAt, IncludeEdit};
+pub use dialect::{Dialect, DialectError, DialectKind, IncludeAt, IncludeEdit, Removal};
+pub use json_edit::{JsonDoc, JsonEditError};
 
 /// Forge's layers directory (06.59 "Forge's layer").
 pub const FORGE_LAYERS: &str = ".forge/tools";
@@ -75,8 +77,8 @@ struct PersonalWire {
 pub enum Within {
     /// The whole file (the tool's own).
     File,
-    /// A TOML table of a shared file (`tool.ruff`).
-    Table(String),
+    /// A table of a shared file, by its key path (`tool.ruff` is `[tool, ruff]`).
+    Table(Vec<String>),
     /// An INI section of a shared file.
     Section(String),
 }
@@ -146,8 +148,8 @@ pub struct Include {
 /// Forge writes owned keys into the project's config (the tool includes nothing).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OwnedKeys {
-    /// The table holding the codes, relative to the tool's table.
-    pub table: String,
+    /// The key path of the table holding the codes, relative to the tool's table.
+    pub table: Vec<String>,
     /// The level each code gets.
     pub level: Value,
 }
@@ -216,7 +218,7 @@ impl ConfigSpec {
             .into_iter()
             .map(|l| Location {
                 within: match (l.table, l.section) {
-                    (Some(t), _) => Within::Table(t),
+                    (Some(t), _) => Within::Table(key_path(&t)),
                     (None, Some(s)) => Within::Section(s),
                     (None, None) => Within::File,
                 },
@@ -232,7 +234,7 @@ impl ConfigSpec {
                 list: if i.list == Some(true) { ListForm::List } else { ListForm::Single },
                 form: if i.dot == Some(true) { PathForm::Dotted } else { PathForm::Bare },
             }),
-            LayeringWire::OwnedKeys(o) => Layering::OwnedKeys(OwnedKeys { table: o.table, level: o.level }),
+            LayeringWire::OwnedKeys(o) => Layering::OwnedKeys(OwnedKeys { table: key_path(&o.table), level: o.level }),
         });
         Ok(Some(ConfigSpec {
             locations,
@@ -277,9 +279,14 @@ fn parent(dir: &str) -> Option<&str> {
     Some(dir.rsplit_once('/').map_or("", |(p, _)| p))
 }
 
-fn has_table(text: &str, table: &str) -> bool {
+/// A key path as a tool file writes it (`tool.ruff`), as its segments; read once, at load.
+fn key_path(dotted: &str) -> Vec<String> {
+    dotted.split('.').filter(|s| !s.is_empty()).map(str::to_owned).collect()
+}
+
+fn has_table(text: &str, table: &[String]) -> bool {
     let Ok(v) = forge_core::toml_doc::parse(text) else { return false };
-    table.split('.').try_fold(&v, |at, k| at.get(k)).is_some_and(Value::is_object)
+    table.iter().try_fold(&v, |at, k| at.get(k)).is_some_and(Value::is_object)
 }
 
 fn has_section(text: &str, section: &str) -> bool {
@@ -373,6 +380,16 @@ pub fn relative(from: &str, target: &str, form: PathForm) -> String {
 /// Whether two include paths name the same file: written with or without `./` (06.63).
 pub fn same_path(a: &str, b: &str) -> bool {
     a.trim_start_matches("./") == b.trim_start_matches("./")
+}
+
+/// Whether `found` holds what Forge recorded at a key: the same value, or (an include path) a list or string naming it.
+pub fn holds(found: Option<&Value>, recorded: &Value) -> bool {
+    match (found, recorded) {
+        (Some(Value::String(f)), Value::String(r)) => same_path(f, r),
+        (Some(Value::Array(items)), Value::String(r)) => items.iter().any(|i| i.as_str().is_some_and(|s| same_path(s, r))),
+        (Some(f), r) => f == r,
+        (None, _) => false,
+    }
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -614,9 +631,9 @@ pub fn include_edits(
             continue;
         }
         let path = relative(&file, &layer, inc.form);
-        let table = match &within {
-            Within::Table(t) => Some(t.as_str()),
-            _ => None,
+        let table: &[String] = match &within {
+            Within::Table(t) => t,
+            _ => &[],
         };
         let at = IncludeAt { table, key: inc.key.as_deref(), list: inc.list };
         let edit = match text {
@@ -659,8 +676,8 @@ pub fn owned_key_edits(
         if out.iter().any(|w| w.file == file) {
             continue;
         }
-        let mut table: Vec<String> = prefix.map(|p| p.split('.').map(str::to_owned).collect()).unwrap_or_default();
-        table.extend(owned.table.split('.').map(str::to_owned));
+        let mut table: Vec<String> = prefix.unwrap_or_default();
+        table.extend(owned.table.iter().cloned());
         let keys: Vec<(String, Value)> = codes.iter().map(|c| (c.clone(), level.clone())).collect();
         let edit = match read(&file) {
             Some(text) => match dialect.set(&text, &table, &keys) {
@@ -695,9 +712,9 @@ pub fn render_personal_layer(
             let text = found.as_ref().and_then(|f| read(&f.file)).unwrap_or_default();
             let mut table: Vec<String> = Vec::new();
             if let Some(FoundConfig { within: Within::Table(t), .. }) = &found {
-                table.extend(t.split('.').map(str::to_owned));
+                table.extend(t.iter().cloned());
             }
-            table.extend(owned.table.split('.').map(str::to_owned));
+            table.extend(owned.table.iter().cloned());
             let level = owned.level.clone();
             let keys: Vec<(String, Value)> =
                 entries.iter().flat_map(|e| e.codes.iter().map(|c| (c.clone(), level.clone()))).collect();
@@ -711,7 +728,7 @@ pub fn render_personal_layer(
             };
             let Some(f) = found else { return Ok((layer, body)) };
             let path = relative(&layer, &f.file, inc.form);
-            let at = IncludeAt { table: None, key: inc.key.as_deref(), list: inc.list };
+            let at = IncludeAt { table: &[], key: inc.key.as_deref(), list: inc.list };
             let text = match dialect.include(&body, &at, &path) {
                 IncludeEdit::Edited(t) | IncludeEdit::Created(t) => t,
                 IncludeEdit::AlreadyIncluded => body,
@@ -730,12 +747,12 @@ pub fn replaced_keys(spec: &ToolSpec, found: &FoundConfig, text: &str) -> Vec<St
     let Some(kind) = cfg.dialect_kind() else { return Vec::new() };
     let Ok(doc) = kind.dialect().read(text) else { return Vec::new() };
     let base = match &found.within {
-        Within::Table(t) => t.split('.').try_fold(&doc, |at, k| at.get(k)),
+        Within::Table(t) => t.iter().try_fold(&doc, |at, k| at.get(k)),
         _ => Some(&doc),
     };
     let Some(settings) = base else { return Vec::new() };
     let full = |k: &str| match &found.within {
-        Within::Table(t) => format!("{t}.{k}"),
+        Within::Table(t) => format!("{}.{k}", t.join(".")),
         _ => k.to_owned(),
     };
     cfg.replaces
@@ -758,9 +775,9 @@ pub fn includes_of(spec: &ToolSpec, found: &FoundConfig, text: &str) -> Vec<Stri
     let Some(cfg) = spec.config.as_ref() else { return Vec::new() };
     let Some(Layering::Include(inc)) = &cfg.layering else { return Vec::new() };
     let Some(kind) = cfg.dialect_kind() else { return Vec::new() };
-    let table = match &found.within {
-        Within::Table(t) => Some(t.as_str()),
-        _ => None,
+    let table: &[String] = match &found.within {
+        Within::Table(t) => t,
+        _ => &[],
     };
     kind.dialect().included(text, &IncludeAt { table, key: inc.key.as_deref(), list: inc.list }).unwrap_or_default()
 }

@@ -191,7 +191,7 @@ struct WireFile {
 #[serde(deny_unknown_fields)]
 struct WireEntry {
     file: String,
-    path: String,
+    path: Vec<String>,
     value: Option<String>,
     json: Option<String>,
     file_created: bool,
@@ -211,7 +211,7 @@ struct WireBlock {
 struct WireInclude {
     file: String,
     tool: String,
-    path: String,
+    path: Vec<String>,
     value: Option<String>,
     json: Option<String>,
     created: bool,
@@ -288,11 +288,11 @@ impl Reader<'_> {
         }
         let allowed = self.entry_files();
         for e in w.entries {
-            let at = format!("{} {}", e.file, e.path);
+            let at = format!("{} {}", e.file, e.path.join("."));
             let value = self.value(&at, e.value, e.json);
             if let (Some(file), Some(value)) = (self.path(&e.file), value) {
                 if allowed.contains(&file) {
-                    out.push(Recorded::Entry { file, key: KeyPath::dotted(&e.path), value, file_created: e.file_created });
+                    out.push(Recorded::Entry { file, key: KeyPath::new(e.path), value, file_created: e.file_created });
                 } else {
                     self.problems.push(format!("{}: Forge writes no settings entry there", e.file));
                 }
@@ -307,10 +307,10 @@ impl Reader<'_> {
             }
         }
         for i in w.includes {
-            let at = format!("{} {}", i.file, i.path);
+            let at = format!("{} {}", i.file, i.path.join("."));
             let value = self.value(&at, i.value, i.json);
             if let (Some(file), Some(value)) = (self.path(&i.file), value) {
-                out.push(Recorded::Include { file, tool: i.tool, key: KeyPath::dotted(&i.path), value, created: i.created });
+                out.push(Recorded::Include { file, tool: i.tool, key: KeyPath::new(i.path), value, created: i.created });
             }
         }
         for r in w.runtime {
@@ -432,6 +432,12 @@ fn q(s: &str) -> String {
     toml::Value::String(s.to_owned()).to_string()
 }
 
+/// A key path as the record writes it: the list of its segments.
+fn key_list(key: &KeyPath) -> String {
+    let segs: Vec<String> = key.segments().iter().map(|s| q(s)).collect();
+    format!("[{}]", segs.join(", "))
+}
+
 fn value_line(out: &mut String, v: &RecValue) {
     let _ = match v {
         RecValue::Str(s) => writeln!(out, "value = {}", q(s)),
@@ -480,7 +486,7 @@ fn render_store(meta: Option<&Meta>, items: &[&Recorded]) -> Option<String> {
                 let _ = writeln!(out, "[[files]]\npath = {}\nhash = {}", q(&path.recorded()), q(hash));
             }
             Recorded::Entry { file, key, value, file_created } => {
-                let _ = writeln!(out, "[[entries]]\nfile = {}\npath = {}", q(&file.recorded()), q(&key.to_string()));
+                let _ = writeln!(out, "[[entries]]\nfile = {}\npath = {}", q(&file.recorded()), key_list(key));
                 value_line(&mut out, value);
                 let _ = writeln!(out, "file_created = {file_created}");
             }
@@ -499,7 +505,7 @@ fn render_store(meta: Option<&Meta>, items: &[&Recorded]) -> Option<String> {
                     "[[includes]]\nfile = {}\ntool = {}\npath = {}",
                     q(&file.recorded()),
                     q(tool),
-                    q(&key.to_string())
+                    key_list(key)
                 );
                 value_line(&mut out, value);
                 let _ = writeln!(out, "created = {created}");

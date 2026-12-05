@@ -26,6 +26,9 @@ pub enum CheckError {
         /// The reference.
         reference: String,
     },
+    /// INT, HUP or TERM came during a commit run: its actions were stopped and the edits put back (08.38).
+    #[error("the run was interrupted: its checks were stopped and the unstaged edits put back")]
+    Interrupted,
     /// The staged content could not be set up, or the person's edits could not be put back (08.36, 08.37).
     #[error("{0}")]
     Unstaged(String),

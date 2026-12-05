@@ -52,6 +52,8 @@ pub struct Check<'a, 'f, 'c> {
     pub registry: &'a Registry,
     /// The engine functions.
     pub functions: &'a dyn EngineFunctions,
+    /// The ecosystems' code, to read manifests at two moments (04.79).
+    pub code: &'a (dyn forge_model::EcosystemCode + Sync),
     /// The world (processes, clock, git).
     pub world: &'a World,
     /// This machine, for deferred gates.
@@ -194,11 +196,12 @@ fn shell_roles(script: &str) -> impl Iterator<Item = &str> {
     script.split("{role:").skip(1).filter_map(|s| s.split_once('}').map(|(r, _)| r))
 }
 
-/// The roles and facts an action needs, if any.
+/// Whether the rule's actions, `keys` or `files` enforcements read the unit's roles, facts and listing.
 fn needs_unit_data(rule: &Rule) -> bool {
     let action_needs = |a: &Action| !matches!(a, Action::Tool { .. });
     rule.enforce.iter().any(|e| match e {
         Enforcement::Run(r) => action_needs(&r.whole) || r.files.as_ref().is_some_and(action_needs),
+        Enforcement::Keys(_) | Enforcement::Files(_) => true,
         _ => false,
     }) || rule.fix.as_ref().is_some_and(|f| action_needs(&f.apply) || f.check.as_ref().is_some_and(action_needs))
 }
@@ -235,12 +238,19 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         let root = self.git.root().to_path_buf();
         let run_id = format!("{}-{}", std::process::id(), self.world.clock.since_epoch().as_nanos());
         let scratch = Scratch::create(self.repo_state, &run_id)?;
+        let guard = matches!(request, Request::Commit).then(|| crate::interrupt::Guard::start(self.world));
         let unstaged = match request {
             Request::Commit => Some(Unstaged::set_aside(self.git)?),
             _ => None,
         };
         let result = self.judge(request, &policy, &root, scratch.path());
+        let interrupted = guard.is_some() && crate::interrupt::requested();
         let restored = unstaged.map_or(Ok(()), |u| u.restore(self.git));
+        drop(guard);
+        if interrupted {
+            restored?;
+            return Err(CheckError::Interrupted);
+        }
         let mut result = result?;
         if let Err(e) = restored {
             result.status = RunStatus::NotRun;
@@ -274,6 +284,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             world: self.world,
             registry: self.registry,
             functions: self.functions,
+            manifests: crate::manifest::Manifests { catalog: self.catalog(), code: self.code },
             catalog: self.catalog(),
             scratch,
             rules_state: self.repo_state.join("rules"),
@@ -291,7 +302,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             if indices.is_empty() {
                 continue;
             }
-            if !runs_now || stopped {
+            if !runs_now || stopped || crate::interrupt::requested() {
                 for i in indices {
                     planned[i].done = Some(Done::of(RuleRun::NotDue));
                 }
@@ -591,6 +602,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
     fn roles_for(&self, rule: &Rule, unit: UnitId) -> BTreeMap<String, Vec<String>> {
         let facts = self.facts();
         let mut names: BTreeSet<String> = BTreeSet::new();
+        let mut every_role = false;
         let mut add = |a: &Action| match a {
             Action::Shell { script, .. } => names.extend(shell_roles(script).map(str::to_owned)),
             Action::Extension { code, .. } => {
@@ -602,11 +614,15 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             Action::Tool { .. } => {}
         };
         for e in &rule.enforce {
-            if let Enforcement::Run(r) = e {
-                add(&r.whole);
-                if let Some(f) = &r.files {
-                    add(f);
+            match e {
+                Enforcement::Run(r) => {
+                    add(&r.whole);
+                    if let Some(f) = &r.files {
+                        add(f);
+                    }
                 }
+                Enforcement::Keys(_) | Enforcement::Files(_) => every_role = true,
+                _ => {}
             }
         }
         if let Some(f) = &rule.fix {
@@ -614,6 +630,9 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             if let Some(c) = &f.check {
                 add(c);
             }
+        }
+        if every_role {
+            names.extend(facts.roles().all().map(|r| r.name().as_str().to_owned()));
         }
         let u = facts.units().get(unit);
         names

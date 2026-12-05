@@ -21,6 +21,7 @@ use forge_packs::ids::DataName;
 use forge_packs::model::code::kind;
 use forge_packs::model::items::{Level, Os};
 use forge_packs::{Catalog, CodeKind, CodeRef, Inputs, Inventory, PersonalConfig, ProjectConfig};
+use forge_tools::format::Unformatted;
 use forge_tools::{ToolSpec, ToolSpecs};
 use serde_json::Value;
 
@@ -230,7 +231,7 @@ fn main() -> Result<(), Error> {
             println!("  warning: {w}");
         }
         let (record, _) = Record::read(&bases)?;
-        let cs = diff(&built.desired, &actual, &record)?;
+        let cs = diff(&built.desired, &actual, &record, &Unformatted)?;
         print(title, &cs);
         write(&cs, &bases, Force::No)?;
         Ok(cs)
@@ -250,7 +251,7 @@ fn main() -> Result<(), Error> {
 
     let actual = Actual::new(bases.clone());
     let (record, _) = Record::read(&bases)?;
-    let cs = diff(&Desired::empty(Level::Project), &actual, &record)?;
+    let cs = diff(&Desired::empty(Level::Project), &actual, &record, &Unformatted)?;
     print("remove", &cs);
     write(&cs, &bases, Force::No)?;
 
