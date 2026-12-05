@@ -1,0 +1,915 @@
+# 06. Tools
+
+## Definitions
+
+**Tool.** An external program Forge finds or supplies, drives through versioned operations, reads output from,
+audits the configuration of, and may run as a server. A tool is one file, `tools/<tool>.yaml`, in the pack of that
+tool (02). Its **tool id** is the file stem. A tool file is made of **sections**: `source`, `versions`, `operations`,
+`codes`, `config`, `audit`, `read`, `diagnostics`, `provision`, `serve`. Each section is optional, but `source` is
+required. A file that has no `versions` describes a tool that Forge finds and reports but does not drive.
+
+**Command model.** What the guard knows about a command line beyond the shell: its options, its subcommands, and what
+each one does. A command model is one file, `commands/<cmd>.yaml`. Its **command name** is the file stem. A command
+model is independent of tools. A command can have a model and no tool (`git`, `pip`), or a tool and no model.
+
+**Unit.** As in 03: the repository root or one workspace package. Tools are resolved per unit.
+
+**Source.** An ordered list of **source entries** that says where the executable of a tool comes from. The first
+entry that yields an executable wins. There are three kinds of entry:
+
+| Kind | Yields |
+|---|---|
+| `project` | the project's own install of the tool: an executable inside the repository in one of the unit's ecosystem environments (03), or the project's declared package run through the unit's package manager (`tool_runs`, 03) |
+| `pinned` | Forge's pinned release of the tool, from the tool cache |
+| `path` | an executable of the tool's name on the **search path** (Forge's exposed path directories, then the machine's `PATH`) |
+
+**Provenance.** A record of where a resolved executable came from. It is kept with the executable and is never worked
+out again from the executable's path:
+
+| Provenance | Meaning |
+|---|---|
+| `repo` | an executable inside the repository (an ecosystem environment directory of the unit or of a unit above it) |
+| `launcher` | the project's declared package, run through the unit's package manager (`uv run --frozen ruff`) |
+| `machine` | an executable outside the repository, on the search path or in an active environment outside it |
+| `pin` | Forge's installed pin, in the tool cache |
+| `pin-on-path` | an executable on the search path that reports exactly the pinned version |
+
+**Machine copy.** An executable with provenance `machine`. A machine copy is never the project's: only a `path`
+entry yields one.
+
+**Substitute.** Another tool that stands in for a tool in a unit (OpenTofu for Terraform; `kubectl kustomize` for
+kustomize). A substitute applies when its condition holds. Rules name the tool. The substitute's own tool file
+drives the run.
+
+**Resolution.** Forge's answer to "which executable runs tool T in unit U, at which version". A resolution is either
+a **resolved tool** (the tool id after substitution, the executable, its provenance, its version, the unit's
+personal layer if it has one) or an **unavailable** reason. Resolution happens once per tool per unit per run. The
+set of resolutions of a run is the run's **tool table**.
+
+**Unavailable.** A typed reason why a tool cannot run in a unit. The reasons are: `no-tool`, `not-installed`,
+`pin-missing`, `version-unreadable`, `not-covered`, `no-platform`, `install-failed`. Each reason is rendered as a
+note (11) in one way only.
+
+**Version.** The first `x.y` or `x.y.z` that a tool reports. Versions compare by their first three numbers, and a
+missing number counts as 0.
+
+**Version range.** A span of releases `[from, to)` that are driven the same way. The last range is open. The
+**covered** releases are those from the oldest `from` onwards. **Verified** is the newest release the tool file has
+been proven on.
+
+**Operation.** A named thing a tool can do (`lint`, `format-check`, `typecheck`). An **operation declaration** gives
+its parameters once, for every range. A **template** is the list of argument words that one range gives for an
+operation, or `null` when that range cannot do it. An **operation call** is a reference from an enforcement (04) to
+a tool's operation together with its arguments: `{tool, op, args}`.
+
+**Refusal.** The typed reason an operation call cannot run: `unavailable` (with its reason), `cannot` (the installed
+release has a `null` template; the refusal gives the first release that can), or `code-too-new` (an expected code
+that the installed release does not have).
+
+**Invocation.** One process run of a resolved tool. It has an executable, arguments, a working directory, stdin, a
+constructed environment and a timeout.
+
+**Usage error.** Output in which the tool says that its command line is wrong: an exit status and a line that match
+the tool's `usage`. A usage error means that the tool file does not fit the installed release. It is never a
+finding.
+
+**Code.** A diagnostic identifier that a tool reports (`S307`, `lint/suspicious/noDoubleEquals`). A **rename** is a
+name that the same code had in older releases.
+
+**Config location.** A place where the project configures a tool: a file of the tool's own, or a section or table of
+a shared file. Locations are searched from a directory up to the repository root, in the tool's own order.
+
+**Dialect.** How Forge reads and edits one config format structurally (by its syntax tree, never by searching the
+text): `toml`, `json` (JSON with comments), `yaml`, `js-module` (an ES module that exports a config).
+
+**Layering.** How settings that Forge generates reach a tool:
+- `include`: the project's config includes Forge's file with the tool's own include mechanism (ruff `extend`,
+  Biome `extends`, tsconfig `extends`, an ESLint import and spread).
+- `owned-keys`: the tool has no include mechanism, so Forge writes owned keys into the project's config (ty's
+  `rules` table).
+
+**Forge's layer.** The file `.forge/tools/<file>`. It is owned by Forge and generated by apply (10). It holds the
+settings of the rules that the project enforces. The **include line** is the edit to the project's config that
+includes Forge's layer. The include line is a setup (05): once it is accepted, the line is the project's.
+
+**Personal layer.** The file `.forge/personal/tools/[<dir>/]<file>`. It holds the settings of the rules that one
+person enforces for themselves (07 `personal`). It is never committed. It includes the project's config, so it
+always means "the project's settings plus mine".
+
+**Audit.** A check that the project's config of a tool reports a rule's expected code as an error where the tool
+applies. Its statuses are `satisfied`, `unsatisfied`, `skipped` and `unavailable`. "Audit" means this tool-config
+audit only.
+
+**Reader.** A declaration that turns an operation's output into findings (11): which files the operation gets, how
+often it runs, what Forge writes for it, what its exit statuses mean, and how each line or JSON item becomes a
+finding.
+
+**Diagnostics forms.** A tool's declaration of how its plain output names files, locations, failing tests, run
+summaries and fix summaries. These forms are used to read an operation that has no reader.
+
+**Summary line.** A line about the whole run, not about one finding (`Found 2 errors.`). It is never a finding.
+
+**Advice.** A finding that never blocks (11).
+
+**Pin.** The single release of a tool that Forge supplies: the tool file's `provision.version`, with its source.
+The source is either a release asset (an `https://` download checked against a sha256 for each platform) or a
+package (`pypi`, `npm`) that Forge's **installer** for that ecosystem installs.
+
+**Installer.** A pinned tool that installs packages of one ecosystem into a tool directory (uv for `pypi`, Bun for
+`npm`). It does this on a pinned **runtime** (uv's managed Python 3.12).
+
+**Tool cache.** The per-user directory of installed pins, shared by every repository (12 gives its root).
+
+**Install state.** The state of one pin in the tool cache: `absent`, `incomplete`, `installed`, or `failed` (with
+its typed error).
+
+**Network policy.** Whether this invocation of Forge may download anything. It is either `allowed` or
+`cache-only` with a reason (`disabled`, `hot-path`). It is fixed once per invocation and passed to every consumer.
+
+**Path directory.** `<cache>/path/<tool>/`. It holds only the executables that a pin's `provision.path` names. A
+tool is **exposed** to a session when its path directory is on the agent's `PATH`.
+
+**Server.** A long-lived process that runs a tool on Forge's behalf. A tool's `serve` section declares its
+servers. There are three **server kinds**:
+- `types`: the **type service**, which answers code questions (04) and settles operations.
+- `lsp`: the **LSP hub**, one language server shared by every client of a repository.
+- `mcp`: an MCP server that each session of the project gets (Serena).
+
+**Supervision.** The one lifecycle that every server follows. Its states are `absent`, `starting`, `ready`,
+`stale`, `failed`, `gave-up` and `disabled`. Each state has one transition function.
+
+**Fingerprint.** A stable hash (sha256) of Forge's version and a server's full configuration. A running server with
+another fingerprint is stale.
+
+**Launch candidate.** One way to obtain a file or command that a server needs: a resolved tool (optionally a file
+inside its install), a file of the project's installed package (under a version condition), or a package script
+run on a runtime tool. Candidates are ordered, and the first one available is used.
+
+## Behaviours
+
+### Tool files and command models
+
+06.1 A tool's id is its file stem. A tool file that contains an `id`, `name` or `tool` field is refused when it loads.
+
+06.2 Two bundled packs that define the same tool id fail the build. Two bundled packs that define the same command
+name also fail the build.
+
+06.3 A project pack's `tools/<tool>.yaml` that has a bundled tool's id replaces that tool whole. `forge status` lists
+each replaced tool together with the file that replaces it.
+
+06.4 A project pack's tool file that has a `provision` or `serve` section is refused when it loads:
+`invalid tool: <tool> has a <section> section; Forge downloads and serves only what its bundled packs declare`.
+
+06.5 A project pack's tool file whose source has a `pinned` entry is refused unless a bundled tool with the same id
+pins a release: `invalid tool: <tool> pins a release no bundled pack pins`. The pin's version and source are always
+the bundled tool's.
+
+06.6 Every tool of every pack is known whether or not its pack is active. Activation (03) decides which rules call a
+tool, not whether the tool exists.
+
+06.7 A tool file that does not parse, or that the tool schema refuses, stops every command that loads packs. The
+message names the file and the field.
+
+06.8 A project pack's `commands/<cmd>.yaml` that has a bundled command's name replaces that command model whole.
+Otherwise it adds a command.
+
+06.9 A command model that names a fact (`managed_by`, `manager.fact`, `declared[].fact`) refers to a fact that some
+ecosystem declares (03). Otherwise the model is refused when it loads.
+
+06.10 A hook reads command models without loading any pack: bundled models come from a build-time index, and
+project models from the session's cached plan (09).
+
+### Source and resolution
+
+06.11 A tool is resolved at most once per (tool, unit) in a run. Every enforcement, reader, audit and server in that
+run that uses the tool in that unit gets the same resolution.
+
+06.12 A version is asked at most once per executable identity: the executable's path, size and modification time,
+and those of the file it resolves to. The answer is kept in Forge's state across runs until that identity changes.
+The cache keeps the 200 most recently used entries.
+
+06.13 A version whose tool file says `version.cached: false` is asked once per run and never kept across runs. Use
+this for a plugin whose version changes without its executable changing (`docker compose version`).
+
+06.14 A resolution with provenance `launcher` asks the version once per run and never keeps it across runs.
+
+06.15 A tool whose `version.from` is `manifest` reads its version from the installed package's manifest. Forge finds
+the manifest by walking up from the executable's real path, using the ecosystem's `installed` description (03).
+It does not run the tool to get the version.
+
+06.16 A `pinned` resolution's version is the pin. Forge never asks a `pin` executable for its version.
+
+06.17 A `project` entry looks first in the unit's ecosystem environments (03) and then in the environments of the
+units above it, up to the root. It accepts only executables inside the repository (provenance `repo`).
+
+06.18 When the unit declares the tool's package (`packages.<ecosystem>`) as a dependency, in any group, and no
+environment has the tool, a `project` entry yields the ecosystem's `tool_runs` launch for the unit's package manager
+(provenance `launcher`). The launch never writes the lock file (`uv run -q --frozen <tool>`). With a package manager
+that has no `tool_runs` entry, the entry yields nothing.
+
+06.19 A `project` entry never yields an executable outside the repository. A tool with the source `[project]` and
+only a machine copy available resolves to `not-installed`.
+
+06.20 A `project` entry with `configured: true` yields nothing in a unit where none of the tool's config locations
+is found for the unit's directory.
+
+06.21 A tool whose `source.runtime` names a runtime (`node`) is launched with the `tool_runs` entry for that runtime.
+For example, under Bun, Playwright runs with `bun run playwright` and not with `bun run --bun playwright`.
+
+06.22 A `path` entry yields the first executable named `path_names` (default: the tool id) on the search path, with
+provenance `machine`, or `pin` when it is in Forge's path directory.
+
+06.23 The search path is Forge's exposed path directories (06.101), followed by the `PATH` that Forge read once at
+startup. Forge never changes its own process environment.
+
+06.24 A `pinned` entry yields the installed pin (provenance `pin`). If the pin is absent and the network policy is
+`allowed`, it installs the pin first (06.86). If the pin is absent and the policy is `cache-only`, it yields an
+executable on the search path that reports exactly the pinned version (provenance `pin-on-path`). Otherwise it
+yields nothing.
+
+06.25 A pinned tool whose search path has a copy that reports a different version resolves to `pin-missing`, with
+both versions noted: `ruff 0.17.1 is not installed; the ruff on PATH (<path>) is 0.9.3, not Forge's 0.17.1`.
+
+06.26 Substitutes are evaluated once per unit, in order. The first substitute whose `when` condition holds (03)
+replaces the tool in that unit. A substitute with `when_unavailable: true` replaces the tool only when the tool
+itself resolves as unavailable. When no substitute applies, the tool itself is used.
+
+06.27 A resolved tool carries the id that actually runs after substitution (`tofu`). Notes and findings name that
+id. Rules keep naming the tool (`terraform`).
+
+06.28 A tool whose `version.uncovered` is `absent` resolves to `not-covered` when no range covers its version. For
+any other tool, a version that no range covers still resolves, and every operation call on it is refused (06.36).
+
+06.29 Each unavailable reason gives exactly one note:
+
+| Reason | Note kind (11) | Text |
+|---|---|---|
+| `no-tool` | `forge-failure` | `Forge has no tool <tool>` |
+| `not-installed` | `missing-tool` | `skipped: <label> is not installed (looked in <provenances looked>)` |
+| `pin-missing` | `missing-tool` | `skipped: Forge's <tool> <pin> is not installed<; the <tool> on PATH (<path>) is <version>>` |
+| `version-unreadable` | `missing-tool` | `skipped: the version of <tool> could not be read` |
+| `not-covered` | `not-enforced` | `not enforced: no Forge tool file covers <tool> <version> (Forge drives <tool> <oldest> and later)` |
+| `no-platform` | `missing-tool` | `Forge has no pinned <tool> <version> for <platform>; the checks that use it are skipped` |
+| `install-failed` | the install error's kind (06.93) | the install error's text |
+
+06.30 An unavailable tool never produces a finding. The enforcement that needs the tool passes, and the note is
+attached to its rule.
+
+06.31 A tool's `label` is the name used for it in notes when it is missing (`yarn 2 or later`). It defaults to the
+tool id after substitution.
+
+06.32 Resolutions made by `forge check` are written to the run's scratch directory. A Forge process started by one
+of the run's own commands reads them there and does not resolve again. A (tool, unit) pair that is missing from the
+file is resolved by that process and then appended to the file.
+
+### Versions and operations
+
+06.33 Ranges are consecutive and oldest first, with no gaps and no overlaps, and only the last one is open. Every
+range gives a template for every declared operation (words, or `null`). Any other layout is refused when the file
+loads.
+
+06.34 An operation call takes the range that covers the resolved version and fills that range's template.
+
+06.35 An operation call whose range template is `null` is refused with `cannot`, which gives the note
+`not enforced: <tool> <version> cannot <op> (it needs <tool> <first release that can> or later)`.
+
+06.36 An operation call on a version that no range covers is refused, with the note
+`not enforced: no Forge tool file covers <tool> <version> (Forge drives <tool> <oldest> and later)`.
+
+06.37 A version newer than `verified` is driven by the newest range. `forge apply` and `forge status` report it
+(06.42).
+
+06.38 An operation declares its parameters once:
+- `params: N` is the number of positional placeholders `{1}`…`{N}`.
+- `rest` says whether `{args}` takes the caller's remaining arguments.
+- `stdin` says whether the operation reads its input on stdin.
+- `base` says whether the operation takes the change's base copy (`{base}`).
+- `files` (`none`, `one`, `many`) says whether it takes `{file}` or `{files}`.
+
+A template that uses a placeholder its operation does not declare, or that leaves out a declared one, is refused
+when the file loads.
+
+06.39 The caller's first `N` arguments fill `{1}`…`{N}`. The rest fill `{args}`. When the operation has `rest` and
+the template has no `{args}`, the rest are appended after the template's words.
+
+06.40 An operation call with fewer arguments than its `params` is refused when its enforcement loads (04).
+
+06.41 An operation call that names an operation the tool does not declare is refused when its enforcement loads:
+`invalid rule: <tool> has no operation <op>`.
+
+06.42 `forge apply` and `forge status` print one line for each problem with the version of a tool that an active
+rule calls in a unit. The hooks print nothing about this:
+- `<tool>: its version could not be read`
+- `<tool> <version>: no Forge tool file covers it (Forge drives <tool> <oldest> and later): <rule ids> not enforced`
+- `<tool> <version> is newer than the releases Forge's tool file was proven on (up to <verified>): driven as <verified>`
+  (compared by major and minor version)
+- `<tool> <version> cannot <op> (it needs <tool> <release> or later): <rule ids> not enforced`
+
+### Invocation and usage errors
+
+06.43 Every process run of a tool, whether it comes from an enforcement, a reader, an audit, a server or a pack
+extension, goes through one runner. The runner constructs the same environment and applies the same rules for usage
+errors and exit statuses everywhere.
+
+06.44 An invocation runs with `NO_COLOR=1`. Its environment also sets the variables in the tool's `env` and removes
+those in `unset`. Nothing else in the environment differs from what Forge read at startup, except the search path
+(06.23).
+
+06.45 When the tool declares a personal layer argument (`config.personal.arg`) and a personal layer file applies to
+the invocation's directory (06.66), every invocation appends that argument with the layer's path.
+
+06.46 Every tool output that Forge reads has its terminal escape sequences removed first (CSI colours and cursor
+moves, OSC hyperlinks and titles).
+
+06.47 An exit status that matches `usage.exit`, together with a line that matches `usage.pattern`, is a usage error.
+A usage error gives the `not-enforced` note `skipped: <tool> <version> rejected the command (<tool> <words>): <line>`
+and no finding.
+
+06.48 The output of an operation declared with `stdin: true` is never read as a usage error.
+
+06.49 A tool that cannot be started gives the `missing-tool` note `skipped: <tool> could not run: <error>`.
+
+06.50 A process killed by a signal, or stopped by its timeout, is a `forge-failure` note that names the signal or
+the timeout. It is never a finding.
+
+06.51 An operation call that runs from a check command passes the tool's stdout, stderr and exit status through
+unchanged, unless the operation has a reader (06.70).
+
+### Codes
+
+06.52 `codes.<code>.since` is the oldest release that has the code. An audit or an operation call that expects a
+code on an older release is refused with `code-too-new`:
+`<code> needs <tool> ≥ <since>; this project has <version>`. The tool's other codes are still enforced.
+
+06.53 An audit that is refused with `code-too-new` prints no snippet.
+
+06.54 A code with `renames` is written and read under the name the installed release uses: the newest rename whose
+`until` is later than the installed version. Forge's layer, audit examples and findings use that name, and the
+finding is reported under the current code.
+
+06.55 A rule that expects a code which the tool's `codes` does not list loads. Such a code is treated as available
+on every covered release.
+
+### Config: locations, dialects, layers
+
+06.56 A tool's config location for a directory is the first location, in the tool's order, found in that directory
+or in the nearest directory above it, up to the repository root. A location is one of:
+- `file`: the file exists.
+- `table` (in a TOML file) or `section` (in an INI file): the file has that table or section, or `always: true`.
+- `ends_search: true`: the file exists without the table, and the search stops there with no location found.
+
+06.57 Every consumer of "where does the project configure tool T for directory D" gets the same answer from one
+function: setups, audits, readers, the session's personal layer, and pack extensions.
+
+06.58 A tool without `config` is treated as configured wherever it runs.
+
+06.59 Forge's layer `.forge/tools/<file>` holds the tool's `config.base`, followed by the settings snippets of the
+active enforcements of every rule that the project enforces (07). Snippets are merged: tables and objects deeply,
+arrays joined with each item once. Forge writes the layer only through its dialect.
+
+06.60 Forge's layer is written, and recorded with its hash, by apply (10). It is never written by a run or a hook.
+
+06.61 With `layering: include`, the include line is the edit that the dialect makes to the project's config in each
+config location where an active rule's enforcement calls the tool. Under `create`, it creates the file that
+`config.create` names with only the include, in a unit that calls the tool and has no location.
+
+06.62 The dialect reports, for each location, one of: `already-included`, `edited`, `created`, or `manual` (with
+the reason it cannot edit structurally, such as a computed value in a `js-module`). A `manual` result is a setup
+note that shows the line to add.
+
+06.63 Detecting the include and following the includes of a config use the same dialect operation as writing it.
+A path is matched whether it is written with or without `./`.
+
+06.64 With `layering: owned-keys`, Forge writes each expected code at `level` under `table` in the project's config
+location, and records those keys as owned (10). The project's other keys are left untouched.
+
+06.65 A project key named in `config.replaces` that is set in a location replaces what Forge's layer sets. Apply
+names this key and its additive replacement:
+`<file>: <key> replaces the settings of .forge/tools/<file>, which it includes, so the project's rules are not enforced: make it <additive key>`.
+
+06.66 A person's personal layer for directory D is the file `.forge/personal/tools/<dir>/<file>` of D's nearest
+config location directory. A layer at the root is `.forge/personal/tools/<file>`. Forge's runs, audits and the
+session all use this same lookup.
+
+06.67 With `layering: include`, the personal layer includes the project's config at that location, written by the
+dialect with a path relative to the layer. With `owned-keys`, the personal layer is a copy of the project's config
+with the person's levels added. Apply writes it again on every run.
+
+06.68 Apply writes a personal layer only while some rule that the person enforces (07) needs it, and removes the
+layer otherwise.
+
+06.69 A tool that declares `config.personal.env` gets that variable set to the root personal layer's path in the
+agent's session (09). A tool that declares only `config.personal.arg` has the option given to the agent in the norms
+of its pack (05). A tool that declares neither takes no personal layer: its personal rules are a setup note, and
+they are not enforced.
+
+### Reading output
+
+06.70 An operation that has a reader (`read.<op>`) turns its output into findings. The run passes no raw output to
+the agent.
+
+06.71 A reader's preconditions are evaluated once, before it runs: its `when` condition, the files it gets, its
+`base` (only on a change, never in the full report), and `each: file` against `cannot`. When a precondition fails,
+the reader does not run and gives a typed skip: a note, or nothing when no file applies.
+
+06.72 A reader with `shared: true` runs once per run for the same invocation. Every enforcement that reads it gets
+the same output. A pattern with `once: true` is reported by the first enforcement that reads it.
+
+06.73 `exit.ok` (default `[0]`) means the tool ran: its output is read, and it may contain nothing. `exit.found`
+means the tool found something; when nothing is read in that case, the tool could not run. Any other status means
+the tool could not run, which gives the `fails` note (`forge-failure`, or `machine` with `fails_on: machine`).
+
+06.74 Output that matches `skips` on a status other than `ok` gives the `machine` note `says` and no finding.
+
+06.75 Lines are matched in order (stdout, then stderr), against `lines` patterns in order. The first pattern that
+matches a line takes it. A pattern's named groups become the finding's fields.
+
+06.76 With `format: json`, Forge reads the first JSON document in the output (or in the report file) that has the
+shape of `json.items`. Each item's fields are taken by `json.fields`. Then `lines` patterns match each item's `on`
+text.
+
+06.77 Paths in findings are made relative to the repository: Forge's copy, base and scratch directories are removed,
+then the repository root, then `./`. A finding that has a path but no line is about the whole file. A JSON finding
+without a line has no line.
+
+06.78 A summary line (`diagnostics.summary`) is dropped from the findings and is never appended to another finding.
+A run that printed only summary lines keeps them as one finding.
+
+06.79 `severity` maps a finding's level to `error` (it blocks), `advice` (it never blocks; 08 says when it is
+shown), or no finding. Without `severity`, every finding is an error.
+
+06.80 An operation without a reader, run by a phase enforcement (08), has its output read with the diagnostics
+forms of exactly the tools that the enforcement calls. The location form `path:line[:column]` always applies.
+
+06.81 A fix summary (`diagnostics.fixes`) names the files a fix run changed and the codes it fixed. The note about a
+file the fix changed names those codes.
+
+06.82 `diagnostics.unresolved` turns an unresolved-import line into the module name and the ecosystem whose declared
+dependencies may provide it (04 uses it to tell a missing dependency from an error).
+
+06.83 A whole-project reader's `attribute` decides which of its findings belong to the change (08). A finding in a
+touched file, or about one (`about`), counts. With `rerun`, the same run on the base copy removes findings that it
+also had, matched by `key` and never by line.
+
+### Provisioning
+
+06.84 Only a bundled pack's tool file can have a `provision` section. The set of pins is fixed when Forge is built.
+Nothing that a repository contains can add a download.
+
+06.85 A pin is installed into `<cache>/tools/<tool>/<version>/`. A tool or version name that would leave its
+directory is refused.
+
+06.86 Every install holds the lock file `<cache>/tools/<tool>/.<version>.lock`. Once it has the lock it checks the
+install state again, so concurrent processes download and install once.
+
+06.87 A release asset is downloaded into a temporary sibling directory, and its sha256 is computed while it streams.
+A mismatch installs nothing, gives the `setup` note
+`The downloaded <tool> <version> (<url>) does not match its pinned sha256 <want> (got <got>), so it was not installed`,
+and records the install state `failed`. Nothing is extracted or run before the sha256 matches.
+
+06.88 Only the release's `files` are extracted (from `.tar.gz` or `.zip`; a raw binary is taken as it is). The
+directory is renamed into place, so `<cache>/tools/<tool>/<version>/` exists only when it is complete.
+
+06.89 A package pin is installed by the installer for its ecosystem after that installer is itself provisioned. The
+installer runs from the tool directory, with the installer's `args`, `env` and `unset`, on the installer's pinned
+runtime. No project's or person's config for the installer applies.
+
+06.90 A package that repackages an upstream binary (`package.sha256`) must contain that binary with the pinned
+sha256 for the platform. Otherwise the install is removed and its state is `failed`.
+
+06.91 A package install counts as installed only once its marker is written, and the marker is written last. A
+directory without the marker is `incomplete`. It is removed and installed again under `allowed`.
+
+06.92 An install that leaves no executable gives the `setup` note
+`<installer> installed <package> <version> but it has no <binary> executable`.
+
+06.93 Download errors map to note kinds as follows: network and registry failures are `machine`, a sha256 mismatch
+or a missing executable is `setup`, a cache that cannot be written is `forge-failure`, and no asset for the platform
+is `missing-tool`. Every one of them is a note and never fails a check.
+
+06.94 A failed install is remembered with its error. Under `cache-only`, the remembered error is reported without
+retrying. The next invocation under `allowed` tries the install again.
+
+06.95 Downloads use only `https://`. A redirect can never downgrade to plain HTTP. Certificates use the platform's
+verifier, and `HTTPS_PROXY`, `ALL_PROXY` and `NO_PROXY` are honoured. A download times out after 15 s to connect,
+60 s without data, or 15 minutes in total. A download is at most 512 MiB.
+
+06.96 The network policy is decided once per invocation:
+
+| Invocation | Policy |
+|---|---|
+| `FORGE_NO_DOWNLOAD` set to a non-empty value | `cache-only (disabled)`, whatever the command |
+| `forge apply`, `forge check`, `forge pack test` | `allowed` |
+| Stop hook | `allowed` |
+| SessionStart hook process | `cache-only (hot-path)`; the server start it detaches is `allowed` |
+| every other hook | `cache-only (hot-path)` |
+
+06.97 Under `cache-only`, no consumer downloads, installs or starts an installer: not resolution, not servers, not
+setups, and not pack extensions.
+
+06.98 `forge apply` under `cache-only (disabled)` notes
+`Forge's tools were not installed: downloads are turned off (FORGE_NO_DOWNLOAD)`.
+
+06.99 `forge apply` installs the pins of every tool that an active rule calls, and of every installer they need. It
+prints `forge: installed <tool> <version>, …` and one note per failure. A failure that is shared, such as an
+installer, is noted once.
+
+06.100 A pin's `provision.path` executables are linked into `<cache>/path/<tool>/` when the pin is installed.
+`<cache>/path/` contains nothing else: any other entry is removed.
+
+06.101 A tool is exposed to a session (09) when an active rule calls one of its operations in the session's
+repository, or when its `provision.expose.when` condition holds at the root. The session's `PATH` gets one
+directory for each exposed tool, in tool id order, before the inherited `PATH`, and no empty entry.
+
+06.102 A project tool (source without `pinned`) is never exposed.
+
+06.103 `forge apply` writes every pin (tool, version, source) and each installer's runtime into the lock (10).
+`forge status` compares those pins with the running Forge's pins. It prints `Tool pins: as this Forge pins them`,
+or one line for each difference.
+
+### Audit
+
+06.104 An audit runs only in `forge apply`, `forge status` and `forge explain`, at project level. It never runs in a
+hook. Its results are notes and report lines for the person (11) and never reach the agent.
+
+06.105 A rule's tool enforcement (04) is audited in each unit where the tool applies: the unit configures the tool
+(`audit.applies.files`), or it is a plain-sources unit (`audit.applies.sources`), or it depends on the tool's
+package (`audit.applies.deps`). In a monorepo the root is audited when it configures the tool, or when it only
+depends on the tool and no package configures it.
+
+06.106 An audit resolves the tool in the unit. When the tool is unavailable, the audit is `skipped`, with the
+reason's text (06.29).
+
+06.107 An audit's operation (`audit.op`) refused with `cannot` or for an uncovered version makes the audit
+`unavailable`. A refusal with `code-too-new` also makes it `unavailable` (06.52).
+
+06.108 With `audit.effective`, the audit reads whether the expected code is on in the config that the tool runs
+with: either printed by an operation (`effective.op`, given an empty file inside the rule's scope that Forge writes
+and then removes), or read through the dialect from the project's config and the files it includes. A code is on
+when its level at `effective.at` is one of `effective.on`. If it is not on, the audit is `unsatisfied`.
+
+06.109 Each of the rule's `match` and `no_match` tests is handed to the tool as `audit.example` says (`stdin`,
+`file`, `files`, or a `config` file that Forge writes to name it). The test is written inside the rule's scope, next
+to the project's config, under a name unique to the audit, and removed afterwards. Every invocation passes the
+personal layer when one exists (06.45).
+
+06.110 The audit's output is read by `audit.report`, which is a reader (06.70–06.79). A diagnostic that matches
+`report.skips` makes the audit `skipped` with `says`. Output that cannot be read makes it `skipped`:
+`could not read <tool>'s output: <first line>`.
+
+06.111 Verdicts:
+- `satisfied`: every `match` test gets the expected code as an error, and no `no_match` test gets it.
+- `unsatisfied: <expects> not reported for: <test>`: a `match` test does not get the code.
+- `unsatisfied: <expects> is only a warning in your <tool> config, and Forge's checks do not block on warnings (e.g. <test>)`:
+  a `match` test gets the code only as advice.
+- `unsatisfied: <expects> reported for a no_match test: <test>`: a `no_match` test gets the code.
+
+Test texts longer than 60 characters are cut to 57 characters followed by `...`.
+
+06.112 A rule with no `match` test and no `audit.effective` is audited as `skipped`.
+
+06.113 A rule is enforced by its tool when the audit of that tool is `satisfied` in every unit where the tool
+applies. An unsatisfied audit counts under the tool's `audit.unsatisfied` reason in the status summary (11).
+
+### Servers
+
+06.114 Every server, whatever its kind, follows one supervision lifecycle:
+
+| From | Event | To |
+|---|---|---|
+| `absent` | start requested, start lock taken | `starting` |
+| `starting` | ready check passes within the start wait | `ready` (fingerprint) |
+| `starting` | exits, or start wait exceeded | `failed` |
+| `ready` | requested fingerprint differs | `stale` → stopped → `starting` |
+| `ready` | exits unexpectedly | `starting` (a restart) |
+| any | restarts exceed the restart limit within its window | `gave-up` |
+| `ready` | idle limit reached, or its repository or socket is gone | `absent` |
+| any | servers switched off | `disabled` |
+
+06.115 Starters of the same server are serialised by a lock directory that holds the starter's process id. A lock
+whose process is dead is taken over. A starter that gets the lock checks again whether another starter started the
+server in the meantime.
+
+06.116 A server answering on a socket with another fingerprint is stopped, and a new one is started. A second
+server on a socket where one already answers refuses to start.
+
+06.117 Supervision numbers are policy, and they are the same for every kind unless the kind's row says otherwise:
+
+| Policy | `types` | `lsp` | `mcp` |
+|---|---|---|---|
+| start wait | 60 s | 60 s | 60 s |
+| restart limit | 5 within 5 min | 5 within 5 min | 5 within 5 min |
+| retry after `failed` | 30 s | next client | next session |
+| idle stop | 30 min without a request | 10 min without a client | with its session |
+
+06.118 Each restart and each `gave-up` gives a note (`machine`). A server that gave up is not started again in that
+session.
+
+06.119 `FORGE_SERVERS=off` switches every server off. No type service, LSP hub, MCP server or language server is
+started by any Forge process, and each one that would have been started is reported `disabled` in `forge status`.
+
+06.120 A server's executables are resolved through the tool table (06.11) and its launch candidates (06.123), under
+the invocation's network policy. A server that cannot be resolved stays `failed` with the unavailable reason's note.
+
+06.121 A server's fingerprint covers Forge's version, the server section, the resolved executables and versions,
+and the configuration that the pack extension computed (02).
+
+06.122 Servers write their logs to `<state>/<repo>/<server>.log`. They write nothing in the repository.
+
+06.123 Launch candidates are tried in order. A `tool` candidate is available when its tool resolves (and its `file`
+exists in the install). A `project` candidate is available when its file exists and its `version` condition holds
+on the project's installed package. A `script` candidate is available when the package's file exists and a runtime
+tool in `runtimes` resolves. When no candidate is available, the server is `failed` with its `missing` text.
+
+#### The type service
+
+06.124 There is at most one type service per repository, on the socket `<cache>/types/<repo-id>.sock`. A socket path
+longer than 103 bytes is replaced by `$TMPDIR/forge-<16 hex>.sock`.
+
+06.125 The type service starts the servers of the languages it is configured for as soon as it starts. A language's
+server is the first entry of `serve.types.servers` whose `version` range holds for the project's package major
+version.
+
+06.126 `forge check` and the Stop hook start the type service when no service answers and an active rule asks a code
+question (04). SessionStart starts it, detached, when an active rule asks a code question or calls an operation that
+the type service settles. After an edit, the type service is only queried, never started.
+
+06.127 The type service answers one JSON object per line on each connection, and a connection may carry several
+requests. An unreadable request gets `{"error": "unreadable request: …"}`. Requests are listed in the Formats
+section.
+
+06.128 A changed file of the role `type-environment` (03) restarts the type service's servers. A changed source file
+is only re-sent to them.
+
+06.129 SessionEnd unregisters its session. The last session to leave stops the type service.
+
+06.130 An operation declared with `settled_by: types` is answered by the running type service, without starting the
+tool, when all of the following hold: the run checks a change (not the full report), the change deleted no file, no
+changed file matches `settle.whole`, and the service accepts the request. Otherwise the tool runs.
+
+06.131 A settled operation's answer is printed one diagnostic per line in the format `settle.line`, and it is marked
+as attributed, so that no base-tree run follows (08).
+
+06.132 A type service question that times out while its language is loading is `loading`. After an edit this is
+silent. At Stop and in `forge check` it is a note.
+
+#### The LSP hub
+
+06.133 `forge lsp <language>` is a stdio proxy to the repository's hub for that language. When no hub answers on
+`<state>/<repo>/lsp-<language>.sock`, it starts the hub (06.115).
+
+06.134 The hub runs one language server for every client of the repository. The first client's `initialize` starts
+the server with the hub's process id. Later clients get the same `initialize` answer, and their `initialized`,
+`shutdown` and `exit` are not passed on.
+
+06.135 The hub maps request ids between each client and the server, including `$/cancelRequest`. It answers the
+server's own requests itself: `workspace/configuration` gets none, `workspace/workspaceFolders` gets the root, and
+others get null. It sends the server's notifications to every client.
+
+06.136 The hub keeps one copy of each open document. A document stays open while any client has it open. A change
+is applied and sent whole.
+
+06.137 When the language server exits while clients remain, the hub starts it again, replays the handshake and the
+open documents, and answers requests in flight with an error.
+
+#### MCP servers
+
+06.138 `forge mcp <server>` starts the MCP server that a bundled tool's `serve.mcp` declares, with its pinned
+executable, its `start.args`, and its home directory `<cache>/<tool>/home` named by `home.variable`. It installs the
+pin first under `allowed`.
+
+06.139 Before it starts the server, `forge mcp` writes the server's settings file in its home (`home.settings`). It
+keeps the rest of the file as the server wrote it. For each language whose `provider` is Forge's, it sets the
+entry's command to `forge lsp <language>`.
+
+06.140 `forge mcp` passes lines through between Claude Code and the server. When the server exits during the
+session, `forge mcp` starts it again (06.114), replays the MCP handshake, and answers the calls in flight with an
+error.
+
+06.141 A language of an MCP server holds when its pack is active, or when one of its `files` is at the root, and its
+`version` condition holds on the project's installed package (or on the package the root manifest declares).
+
+06.142 What apply writes for an MCP server (its `.mcp.json` entry, `files`, settings, plugin conflicts) and how hooks
+treat its tools (`tools`, `edits`, `paths`) are in 10 and 09. The data comes from `serve.mcp`.
+
+### Command models
+
+06.143 The guard (04, 09) reads a command line through the command models: each simple command's options,
+subcommand, and `does`. A command without a model is read by the shell grammar alone.
+
+06.144 The longest `sub` that matches selects a subcommand. A `versioned` command also matches its name followed by
+a version (`python3.12`, `pip3`).
+
+06.145 An option of a `value` class takes the next word, and `--x=v` is read as `--x` with the value `v`. Options of
+other classes take no word unless they are also listed in `value`.
+
+06.146 A subcommand or command whose `does` is `run` makes the word after its options a command position. One whose
+`does` is `exec` runs a package's binary, and fetches it unless it is installed in one of `exec.installed`.
+
+06.147 A command with `shell` parses the value of its `script` option, or the input it reads when it has neither a
+script option nor a script file, as a nested command line.
+
+06.148 A command with `stdin` reads its program from stdin when it is given none, as its `stdin` options say. A
+command without `stdin` and without a model is taken to read its program from stdin.
+
+06.149 A shell enforcement (04) whose command line has a command position running a driven tool (one with
+`versions`) is refused when it loads:
+`invalid rule: run <tool> as an operation call ({tool: <tool>, op: …})`. The tool's `direct` subcommands limit which
+uses count (`bun install` counts, `bun -e` does not). Text inside single quotes is data.
+
+## Formats
+
+### `tools/<tool>.yaml`
+
+| Field | Type | Meaning |
+|---|---|---|
+| `description` | string | One line. |
+| `label` | string | Name used for the tool in notes when it is missing (06.31). Default: the id after substitution. |
+| `source` | list of source entries | Where the executable comes from, in order (06.17–06.24). Required. |
+| `substitutes` | list | Tools that stand in for this one (06.26). |
+| `version` | map | How the version is read. |
+| `versions` | map | `verified` and `ranges`. Without it, the tool is found and reported but not driven. |
+| `operations` | map op → declaration | Required with `versions`. |
+| `usage` | map or `null` | Usage error signature (06.47). `null`: the tool has none. |
+| `direct` | map | Which uses of the command count as running the driven tool (06.149). |
+| `env`, `unset` | map, list | Variables set and removed for every invocation (06.44). |
+| `codes` | map | Code availability and renames. |
+| `config` | map | Locations, dialect, layering, personal layer. |
+| `audit` | map | How a rule's tool enforcement is audited. |
+| `read` | map op → reader | Findings readers. |
+| `diagnostics` | map | Diagnostics forms. |
+| `provision` | map | The pin (bundled packs only). |
+| `serve` | map | Servers (bundled packs only). |
+
+**Source entry.** A bare kind (`project`, `pinned`, `path`), or a one-key map with options:
+
+| Entry | Option | Meaning |
+|---|---|---|
+| `project` | `configured: true` | Yields nothing where the tool is not configured (06.20). |
+| `project` | `runtime` | The `tool_runs` runtime to launch with (06.21). |
+| `path` | `path_names` | Executable names to look for. Default: the id. |
+
+`packages: {<ecosystem>: <package>}` (top level) names the tool's package in each ecosystem. A `project` entry uses
+it (06.18), and so does `version.from: manifest`.
+
+```yaml
+# packs/python/tools/ruff.yaml (excerpt)
+source:
+  - project: {configured: true}
+  - pinned
+packages: {pypi: ruff}
+```
+
+**Substitute.** `{tool, when}` (a condition, 03) or `{tool, when_unavailable: true}`.
+
+**`version`.**
+
+| Field | Default | Meaning |
+|---|---|---|
+| `from` | `output` | `output`: the first `x.y[.z]` printed on stdout or stderr. `manifest`: the installed package's manifest (06.15). |
+| `args` | `[--version]` | Words that print the version (`from: output`). |
+| `cached` | `true` | `false`: asked once per run (06.13). |
+| `uncovered` | `note` | `absent`: an uncovered version resolves to `not-covered` (06.28). |
+
+**`versions`.** `verified` (version, required) and `ranges`: a list of `{from, to?, source, ops: {<op>: [words] | null}}`.
+`source` cites the changelog or release notes for that boundary.
+
+**Operation declaration.**
+
+| Field | Default | Meaning |
+|---|---|---|
+| `params` | `0` | Number of `{1}`…`{N}` placeholders. |
+| `rest` | `false` | Takes `{args}` or trailing arguments. |
+| `files` | `none` | `one` (`{file}`) or `many` (`{files}`). |
+| `stdin` | `false` | Reads its input on stdin. Never read as a usage error. |
+| `base` | `false` | Takes `{base}`. Runs only on a change. |
+| `settled_by` | — | `types`: the type service may answer it (06.130). Requires `settle`. |
+| `settle` | — | `{files: [globs], whole: [globs], line: <template>}`. `line` uses `{path}`, `{line}`, `{column}`, `{code}`, `{message}`. |
+
+Reader placeholders (`{config}` and the other names in `writes`, `{report}`, `{scratch}`, `{cache}`, `{dir}`) are
+declared by the operation's reader and validated against it.
+
+**`usage`.** `{exit: [int], pattern: <POSIX ERE>}`.
+
+**`direct`.** `{subcommands: [words]}`. Only these subcommands count as running the tool. Absent: every use counts.
+
+**`codes`.**
+
+| Field | Meaning |
+|---|---|
+| `list` | An operation that lists the installed release's codes (informational). |
+| `<code>.since` | Oldest release that has the code. |
+| `<code>.renames` | `[{code, until}]`: an earlier name, used by releases before `until`. |
+
+**`config`.**
+
+| Field | Meaning |
+|---|---|
+| `locations` | List of `{file, table?, section?, always?, ends_search?}` in the tool's search order. |
+| `unprefixed` | The tool's own files name its tables without the shared file's prefix, so snippets shown for those files drop it. |
+| `dialect` | `toml`, `json`, `yaml`, `js-module`. |
+| `table` | Dialect path that holds the tool's settings in a shared file and in snippets (`tool.ruff`). |
+| `layering` | `{include: {file, key?, list?}}` or `{owned_keys: {table, level}}`. |
+| `base` | Text that Forge's layer starts with. |
+| `create` | File created where the tool is called and not configured. |
+| `replaces` | `{<key path>: <additive key path>}` (06.65). |
+| `personal` | `{arg?, env?}` (06.45, 06.69). |
+| `off` | How a pack's setup turns one of the tool's codes off: `{form: <regex>, files: [templates], path: <key path with {1}… or groups>, value}`. |
+
+**`audit`.**
+
+| Field | Meaning |
+|---|---|
+| `op` | Operation run on each test. |
+| `example` | `stdin`, `file`, `files`, or `{config: {file, text}}` (`{stem}`, `{file}`). |
+| `report` | A reader (Formats below) that reads the operation's output. `skips: [{on, pattern, says}]`. |
+| `effective` | `{op?, text?: {after, until, code}, at: [{code, pointers}], on: [levels]}`. |
+| `applies` | `{files: [names], sources: {files, without}, deps: {<ecosystem>: <package>}}`. |
+| `unsatisfied` | Reason counted in the status summary. |
+
+**Reader (`read.<op>`).**
+
+| Group | Fields |
+|---|---|
+| Inputs | `args` (`files` \| `codes`), `files` (`given` \| `scope` \| `change` \| `none` \| `top`), `role`, `names`, `unformatted`, `when` (condition, 03), `all` (words used in place of the files in the full report) |
+| Runs | `each` (`run` \| `file` \| `dir`), `writes: {<name>: {file, text \| data \| blocks}}` (`data` names a `data/<name>.yaml` key), `copies: {neutralise}`, `base` (`{files}` or `{tree: true}`), `report`, `cannot: [{names, says}]`, `shared`, `first: {op, says}` |
+| Exit | `exit: {ok, found}`, `fails`, `fails_on: machine`, `skips: [{pattern, says}]` |
+| Lines | `format` (`lines` \| `json` \| `annotations`), `json: {items, fields}`, `lines: [{on?, pattern, says?, start?, adds?, end?, once?, sets?, output?}]`, `unmatched`, `on_file`, `zero_based` |
+| Verdict | `severity: {field, error, advice}`, `keep` (data key), `own_files`, `hint` |
+| Attribution | `attribute: {key, about, rerun, touched, no_base, all, swap}` (08) |
+
+**`diagnostics`.**
+
+| Field | Meaning |
+|---|---|
+| `lines` | `[{pattern, message?, error?, location?, header?, test?}]`: forms of a line that names a file (`path` group). |
+| `messages` | `[{heading, text, info?}]`: diagnostics whose message sits below their own line. |
+| `summary` | Patterns of summary lines (06.78). |
+| `excerpt` | `{summary, failures: [{pattern, section?, block?: {until, skip, lines, keep, frame, frame_not}, most?}]}`. |
+| `unresolved` | `{pattern, ecosystem, relative}` (06.82). |
+| `fixes` | `{start, file, code}` (06.81). |
+
+**`provision`.**
+
+| Field | Meaning |
+|---|---|
+| `version` | The pin. |
+| `release` | `{url, files, assets: {<platform>: {file, sha256}}}`. `url` is an `https://` directory ending in `/`. `{version}` is substituted in `url` and `file`. Platforms: `Linux-x86_64`, `Linux-aarch64`, `Darwin-arm64`, `Darwin-x86_64`, plus optional `-musl` keys. |
+| `package` | `{from: pypi \| npm, name, binary?, sha256?: {<platform>: hex}}`. |
+| `path` | Executables linked into `<cache>/path/<tool>/`. |
+| `expose` | `{when: <condition>}` (06.101). |
+| `installs` | Installer: `{ecosystem, args, env, unset, manifest?: {file, text}, bin, launch?, runtime: {name, version}}`. Placeholders: `{dir}`, `{tools}`, `{package}`, `{version}`, `{binary}`, `{runtime}`, `{bin}`. |
+
+Exactly one of `release` and `package` is given. sha256 values are 64 lowercase hex digits.
+
+**`serve`.** One or more of the following:
+
+| Key | Fields |
+|---|---|
+| `types` | `language`, `label`, `preload`, `watch: [ext]`, `package: {ecosystem, name, missing, absent}`, `runtimes: [tool]`, `servers: [{name, version: {min?, max?}, run: [launch candidate], missing, args, protocol: lsp \| tsserver, languages: {ext: id}, capabilities, configuration, configure, deprecated: [codes]}]`, `tests: {files, requirement, defaults, types}` (the project that type-checked rule tests run in) |
+| `lsp` | `languages: [id]`, then either `server` (a name from this tool's `types.servers`) or `run: [words]` with `init` and `paths: {<name>: {candidates: [launch candidate], missing}}` |
+| `mcp` | `server`, `label`, `languages: [{id, pack?, files?, exts, version?, provider: {forge: [tool]} \| server}]`, `files`, `start: {args, project, from_cwd, without_forge}`, `home: {variable, settings: {file, key, entry, required}}`, `index`, `probe`, `paths`, `tools: {read, edit, own, refused: [{tools, says}], other}`, `edits`, `conflicts: {plugins}` |
+
+**Launch candidate.** `{tool, file?}` | `{project: <path>, version: {ecosystem, package, min?, max?, absent?}}` |
+`{native: <path>, platforms, arches}` | `{script: <path>}` (run on the first `runtimes` tool that resolves).
+
+### Type service requests
+
+| `op` | Fields | Answer |
+|---|---|---|
+| `ping` | | `status`: pid, root, fingerprint, running servers with versions, failed languages and why, loading languages, session count |
+| `register`, `unregister` | `session` | `status`; `stopping: true` when the last session left |
+| `changed` | `paths` | nothing (06.128) |
+| `types` | `lang`, `matches` | `verdicts`: `holds` \| `fails` \| `unchecked`, with `why` |
+| `diagnostics` | `lang`, `files` (path, base copy), `warnings` | `diagnostics` that the change added |
+| `check` | `lang`, `files` | `diagnostics`, or `declined` with its reason (06.130) |
+| `restart` | | servers stop; the next question starts them |
+| `stop` | | answered once the servers have exited |
+
+### `commands/<cmd>.yaml`
+
+| Field | Meaning |
+|---|---|
+| `aliases` | Other command names that share this model (`bash`, `zsh` for `sh`). |
+| `versioned` | Also matches the name followed by a version. |
+| `options` | Option classes before the subcommand (all options for a command without subcommands). |
+| `does` | For a command without subcommands. |
+| `subcommands` | `[{sub: [names], does?, options?, exec?, elsewhere?, leading?}]`. |
+| `bins` | Another word in the subcommand's place runs the project's binary of that name. |
+| `alone` | `{does, options}`: the command with no subcommand and only these options. |
+| `wrapper` | The command runs another command after its own options: `{value, chdir, split, operand, lookup}`. |
+| `environment`, `environment_var` | The environment it installs into, given by its path or by a variable. |
+| `managed_by` | The fact naming the manager that owns what it installs. |
+| `manager` | `{fact, values?, reason, detail?, add, sync, requirements?}`. |
+| `declared` | `[{fact, values, reason, detail, pin?, spec?}]`. |
+| `local` | Argument prefixes that name a local package (`file:`, `link:`). |
+| `shell` | `{script: [options], files?, applets?}`. |
+| `stdin` | `{value, program, reads, before, clusters, plus}`. |
+
+**`does`.** `install`, `add`, `sync`, `change`, `tool-install`, `venv`, `run`, `exec`, `create`, `read`.
+
+**Option classes.** These take the next word: `value`, `dir`, `requirements`, `with`, `interpreter`, `package`,
+`module`, `files_from`. These take none: `editable`, `elsewhere`, `dry_run`, `program`, `writes`, `locked`.
+
+**`exec`.** `always`, `installed: [{path, executable?}]` (`{name}`), `scoped`, `paths`, `remote`, `fetches`,
+`late_options`, `initializer: {name, scope, scoped}`, `templates`.

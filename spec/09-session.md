@@ -1,0 +1,437 @@
+# 09. Session
+
+Forge inside Claude Code: the hook events Forge registers, what each one does, which level answers what, the
+turn, the responses, routing an ask, the reviewer, session state, budgets and failure. What a run judges and
+how it disposes of candidates is chapter 08; the policies' deciders are chapter 04; capability selection is
+chapter 05; the hook entries' place in the settings files is chapter 10.
+
+## Definitions
+
+- **Hook entry**: one command Forge registers for one Claude Code event and matcher, at one level (Formats,
+  "Hook entries"). Every entry runs `claude-forge hook <event>` (project level) or
+  `claude-forge hook --user <event>` (user level) through the hook wrapper (chapter 10).
+- **Hook event**: the name `forge hook` is called with (`session-start`, `prompt`, `pre-tool`, `post-tool`,
+  `post-tool-types`, `batch-end`, `stop`, `permission`, `subagent-start`, `subagent-stop`, `trigger`,
+  `notification`, `session-end`). One hook process answers one call.
+- **Level**: `project` (the entries in a repository's settings, answering for that repository) or `user` (the
+  entries in Claude Code's user settings, answering in every directory). A session may run both.
+- **Duty**: a concern exactly one level answers in a session: the **internals refusal**, the **command-line
+  refusal**, **ask review** (routing an ask to the reviewer, permission requests included) and the
+  **reviewer lifecycle**.
+- **Deferral rule**: when the user level is applied on the machine (its record exists, chapter 10), the user
+  level answers every duty and the project level gives no opinion on them; otherwise the project level answers
+  them. A level's own policies are never deferred: each level runs its own.
+- **Scope**: what a hook process knows about where it runs, resolved once per process: its level, the project
+  (root, repository id, session store) when there is one, the plan of each level it reads, and its duties.
+- **Project of a call**: the nearest directory, from the input's `cwd` (else `CLAUDE_PROJECT_DIR`, else the
+  process's directory) upward and not past the git root, that holds `forge.lock`, else `forge.yaml`.
+- **Session plan**: the plan (rules, policies, norms, capabilities and their decisions) of the repository as it is
+  now, which the hooks read through a cache keyed by its inputs (the record, the decisions files, project packs,
+  and the files of the packaging role).
+- **Tool kind**: the class the edge gives each tool call, once, from its tool name and input: `shell` (Bash),
+  `read` (Read, NotebookRead, Grep, Glob, a server's read tools), `edit` (Edit, Write, MultiEdit, NotebookEdit, a
+  server's edit tools), `server-other` (any other tool of a tool's server), `agent` (Agent, Task), `handback`
+  (SubagentHandback), `message` (SendMessage), `other`. A server's tools and their kinds come from the `serve`
+  facet of its tool (chapter 06).
+- **Actor**: who made a call: the **main agent**, a **subagent**, or the **reviewer** (a subagent of the reviewer
+  agent type that Forge linked to a review).
+- **Prompt**: a UserPromptSubmit input. A **person's prompt** is one the person wrote; a **delivered prompt** is
+  one Claude Code delivers on its own (its text starts with `<agent-message` or `<task-notification>`).
+- **Turn**: the work from a person's prompt to the stop Forge lets through. Its states: **none** (no turn yet,
+  or its snapshot could not be taken), **open** (with its base, its request and its stop record), **ended**.
+- **Turn snapshot (base)**: the state of the working tree when the turn opened: HEAD, a tree hash of HEAD and
+  every uncommitted path, the uncommitted paths with their blobs, and a copy of each uncommitted file. It is the
+  base of the turn's change (chapter 08).
+- **Request**: the person's prompts of the turn, in order.
+- **Stop record**: the turn's count of blocked stops and, per tree hash, the last verdict at Stop: **passed**,
+  **failed** (with the text shown), **advised**.
+- **Tree hash**: a hash of HEAD and the content of every uncommitted path, ignored files excluded.
+- **Response**: the answer of one hook process, one of: **no opinion**, **allow**, **deny**, **ask** (each of the
+  three with a reason), **rewrite** (a tool input replaced), **context** (text for the agent), **block** (keep the
+  agent working, with text), **verdict** (a permission request's allow or deny), **wake** (text that wakes the
+  agent after an asynchronous check), **message** (text for the person).
+- **Permission**: what Forge decides about a tool call before it runs: no opinion, allow, deny or ask.
+- **Ask**: a permission of `ask`, carrying the rule id, the concern (its reason) and the rule's `review` question
+  when it has one.
+- **Ask route**: where an ask goes: the **person** (Claude Code's permission prompt), the **reviewer**, or
+  **settled** (a verdict already reached for the same ask).
+- **Attended**: a session in which a person can answer an ask. Unattended: `CLAUDE_CODE_ENTRYPOINT` is `sdk-cli`,
+  `sdk-ts`, `sdk-py` or `claude-code-github-action`.
+- **Reviewer**: Forge's own subagent (agent type `quality-reviewer`, defined by chapter 10) that answers one ask
+  for an unattended session.
+- **Review**: one ask waiting for or under review. Its states: **waiting**, **running** (linked to a reviewer,
+  with its start time and the number of answers refused), **closing** (its verdict recorded, the reviewer told
+  to end).
+- **Verdict**: `allow` or `deny`, with a reason.
+- **Held findings**: the findings of an after-edit run, kept until the end of the tool batch of the call that
+  caused them.
+- **Session store**: everything Forge keeps about one session, in one place outside the repository (Formats).
+- **Budget**: a cap on time, count or size in the session; every budget is in the Budgets table.
+
+## Behaviours
+
+### Entries and dispatch
+
+- **09.1** `forge apply` at project level registers exactly the project-level hook entries of the Formats table;
+  at user level, exactly the user-level ones.
+- **09.2** Each tool name of a kind appears in the matcher of every entry that judges that kind; no matcher lists
+  a tool name by hand outside the tool-kind table and the servers' tools.
+- **09.3** A server tool's calls (`mcp__<server>__<tool>`) reach the same entries as Claude Code's own tools of
+  the same kind.
+- **09.4** A hook process reads its input as JSON from stdin; input that is not JSON is read as an empty input.
+- **09.5** A field Claude Code leaves out never fails a hook; a call missing what an event needs is answered with
+  no opinion.
+- **09.6** An event name `forge hook` does not know is answered with no opinion.
+- **09.7** A project-level hook outside any project answers no opinion and writes nothing.
+- **09.8** Every hook exits 0, except a `post-tool-types` that wakes the agent, which exits 2.
+- **09.9** A call of the reviewer is first judged by the reviewer lifecycle (09.92–09.103); a call it lets
+  through then goes through the internals refusal, the command-line refusal, behaviour policies and the command
+  guard, and never through after-edit runs, the test-edit ask, the turn, ask routing or the capability triggers.
+
+### Levels
+
+- **09.10** The project-level entries judge the project's policies; the user-level entries judge the user level's
+  policies, in any directory.
+- **09.11** Inside a project, the user-level command guard reads the project's facts and command models, and the
+  project's turn snapshot.
+- **09.12** With the user level applied, a call into Forge's internals is refused once, by the user level; the
+  project-level entry gives no opinion on it.
+- **09.13** Without the user level applied, the project level refuses the same call with the same reason.
+- **09.14** With the user level applied, a permission request is reviewed once, by the user level.
+- **09.15** With the user level applied, the reviewer's calls, start and stop are handled by the user level only.
+- **09.16** A level's own deny or ask is given even when the other level gave no opinion; when both levels answer a
+  call, Claude Code takes the stricter (deny over ask over allow).
+- **09.17** A hook resolves its project, its plans and its duties once per process.
+
+### The session plan
+
+- **09.18** The hooks judge with the session plan of the repository as it is now: a policy of a pack that became
+  active during the session applies from the next call.
+- **09.19** A project moved from one package manager to another during the session gets the new manager's command
+  guard and loses the old one's at the next call.
+- **09.20** The session plan is rebuilt only when one of its inputs changed (the record, a decisions file, a
+  project pack, a file of the packaging role); otherwise a hook reads it without planning.
+- **09.21** Without a record, the project has no active policy and the project-level hooks give no opinion on tool
+  calls.
+- **09.22** A plan that fails to build falls back to the policies the record lists and leaves a `forge-failure`
+  note.
+
+### SessionStart (`session-start`)
+
+- **09.23** The agent receives, as context, at most 20 lines: the branch, the number of changed files, the first
+  10 changed paths, and the last 5 commits' short hash and subject (each at most 72 characters).
+- **09.24** The branch reads `(detached at <7 hex>)` on a detached HEAD and `(no commits yet)` in an empty
+  repository; with nothing changed the line ends with `.`.
+- **09.25** The SessionStart context holds repository facts only: no pack, rule, tool or Forge state.
+- **09.26** For each tool the session plan puts on the agent's PATH (chapter 06), one `export PATH=<dir>:$PATH`
+  line is appended to `CLAUDE_ENV_FILE`.
+- **09.27** For each personal tool config (chapter 10) of a tool that reads its config path from a variable, one
+  `export <variable>='<path>'` line is appended to `CLAUDE_ENV_FILE`; for the other tools, the context tells the
+  agent the option Forge passes (`run ruff with --config .forge/personal/tools/ruff.toml`).
+- **09.28** Without `CLAUDE_ENV_FILE`, the variables of 09.26 and 09.27 are given in the context instead.
+- **09.29** When an active rule needs the type service, the hook registers the session with it, starting it
+  detached when it is not running; a second start is never made while one is in progress; `FORGE_TYPES=off`
+  never starts it.
+- **09.30** With source `compact`, the context ends with the current turn's capabilities, as the agent read them.
+- **09.31** When the launcher ran another Forge version than the record pins, the person receives the launcher's
+  note as a message (also outside a project).
+- **09.32** The hook removes this session's Bash snapshots older than the sweep budget and other sessions' stores
+  untouched for longer than the session sweep budget.
+
+### UserPromptSubmit (`prompt`) and the turn
+
+- **09.33** A delivered prompt neither opens nor continues a turn, is not added to the request, and asks the
+  capability selector nothing.
+- **09.34** A person's prompt with the turn none or ended takes a turn snapshot and opens a new turn whose request
+  is the prompt.
+- **09.35** A person's prompt with the turn open (queued while the agent worked, or sent after an interrupt)
+  continues it: the base and the stop record stay, and the prompt is appended to the request.
+- **09.36** The snapshot leaves out ignored files, `.git/`, and `.claude/worktrees/`; it copies each uncommitted
+  file up to the copy budget.
+- **09.37** A snapshot that cannot be taken (git fails) leaves the turn none and leaves a `forge-failure` note; it
+  never deletes an earlier turn's base.
+- **09.38** Opening a turn resets the stop record, the turn's capabilities and the outside mirror's copies.
+- **09.39** The request keeps the first characters of each prompt, up to the prompt budget.
+- **09.40** When the type service runs, opening a turn tells it the files changed since its last turn.
+- **09.41** Every person's prompt (one that continues the turn too) is a capability trigger (09.104).
+
+### PreToolUse (`pre-tool`)
+
+- **09.42** The decisions of a call are made in this order, and the first that is not no opinion ends it:
+  the internals refusal, the command-line refusal, behaviour policies, permission policies the hook decides (deny
+  before ask), refusals of a server's tools, the command guard (deny before ask), the test-edit ask.
+- **09.43** A call that names a path inside Forge's cache or state roots, or changes a record file
+  (`forge.lock`, the user lock), is denied with: `Internal files of this project's quality tooling: its checks
+  run by themselves after each edit and when you stop; nothing here is needed for your task.`
+- **09.44** A read of a record file (Read, Grep, a server's read tool, or a Bash command that only reads) is not
+  refused.
+- **09.45** A read of a directory Forge puts on the agent's PATH is not refused; a change to it, or a path past it
+  with `..`, is.
+- **09.46** A path matches the internals lexically (after `..` and `~`, `$HOME`, `${HOME}` expansion) and
+  physically (through symbolic links).
+- **09.47** A Bash command that runs Forge's command line, other than `claude-forge use` and `forge test`, is
+  denied with: `This project's checks run by themselves after each edit and when you stop; they are not run by
+  hand.`, followed, where capabilities are on, by the on-demand capabilities offered so far and how to load each.
+- **09.48** A behaviour policy is decided from the counts of the agent that made the call (the main agent and
+  each subagent counted apart); a call no behaviour policy counts reads no session state.
+- **09.49** A permission policy decided by the hook (chapter 04) refuses or asks with its reason, never with
+  Claude Code's own words.
+- **09.50** A server tool its tool's `serve` facet refuses is denied with the facet's reason.
+- **09.51** The command guard decides on the parsed command line (chapter 04); a deny is the first deny policy
+  that matches, in rule order, else the first ask.
+- **09.52** At project level, an edit that removes or changes beyond formatting a test that existed when the
+  turn opened asks, naming the file and the tests changed and removed; new tests and support code do not ask.
+- **09.53** A test edit the call then ran is approved for the rest of the turn; Stop does not report it.
+- **09.54** After a shell call or a server edit call that is not denied, the hook snapshots the working tree
+  without writing the repository's index or object store.
+- **09.55** A Bash snapshot past the snapshot budget is recorded as skipped and leaves a `machine` note once per
+  session; the call's changes are then left to Stop.
+- **09.56** A reason the agent reads names no rule id, no path or command of Forge's internals, and does not name
+  Forge.
+
+### PostToolUse and PostToolUseFailure (`post-tool`)
+
+- **09.57** The files a call changed are: an edit tool's file; for a shell call or a server edit call, the
+  files added or modified between its two snapshots that still exist.
+- **09.58** A failed or interrupted Bash call's changes are collected the same way.
+- **09.59** Files under `.forge/`, `.claude/` or `.git/` at any depth, and files of the installed-dependencies
+  role, are never collected.
+- **09.60** At most the edit-files budget of files are judged per call; Stop judges the rest.
+- **09.61** The collected files are judged by an after-edit run against the turn's base (before the first
+  prompt, against HEAD), and the run's fixes are written to the files at once.
+- **09.62** A file the session writes outside the repository is judged with the project's rules in the session's
+  mirror, and its findings are given under its real path; a scratch file (under the session's temporary
+  directories) is judged only by rules with `scope.scratch` and is never rewritten.
+- **09.63** A call with a `tool_use_id` gives no findings itself: they are held for its batch.
+- **09.64** A call without a `tool_use_id` gives its findings at once, as context.
+- **09.65** A clean run, a run skipped for a missing tool, and a Forge failure give nothing to the agent.
+- **09.66** Norms of a pack that became active during the session are given once per session, after the
+  findings, as `This project now uses <pack>:` and the norms that hold.
+- **09.67** A norm the agent was given that no longer holds is retracted once per session (`This no longer
+  applies: <norm>`), and a pack no longer active once (`This project no longer uses <pack>.`), before the norms
+  of 09.66.
+
+### PostToolBatch (`batch-end`)
+
+- **09.68** The batch's held findings are given as context: for each file, the findings of the last run of the
+  batch that judged it, at most the after-edit lines budget (`(<n> more lines)` last when cut).
+- **09.69** A batch with no held findings answers no opinion; held findings whose batch never ended are dropped
+  after the held-findings sweep.
+
+### Asynchronous type check (`post-tool-types`)
+
+- **09.70** For an edited file of a language with an active type check, the hook asks the running type service
+  for the file's errors and, when there are new ones, exits 2 with `The edited files have type errors:` and at
+  most the after-edit lines budget of diagnostic lines on stderr.
+- **09.71** It never starts the type service and never runs a type checker itself; with no service running or a
+  service still loading, it answers no opinion.
+- **09.72** In an unattended `sdk-cli` session without streaming input, it answers no opinion at once;
+  `FORGE_EDIT_TYPECHECK=always` runs it anyway, `never` never runs it.
+
+### Stop (`stop`)
+
+- **09.73** A stop that does not continue a blocked one resets the turn's block count.
+- **09.74** With the tree hash equal to the base's, the stop is let through without a run.
+- **09.75** A tree that already passed is let through without a run.
+- **09.76** A tree that already failed, and whose findings the agent was shown, is let through with the note
+  `Claude stopped with the Stop check's findings left after being shown them once; run forge check to see them.`
+- **09.77** With the block count at the stop-blocks budget, the stop is let through with the note `The Stop check
+  failed <n> times in one turn, so Claude was let stop with the failures left; run forge check to see them.`
+- **09.78** Otherwise the turn's change is run (chapter 08): error findings block with the findings (errors
+  first, then advice, within the stop text budget) and record the tree as failed; advice only blocks once and
+  records the tree as advised, after which the same tree is let through; anything else is let through and records
+  the tree as passed.
+- **09.79** A run that fails or overruns its budget lets the stop through and leaves a `forge-failure` note.
+- **09.80** A blocked stop keeps the turn open and adds one to the block count; a stop let through ends the turn.
+- **09.81** Without a turn snapshot, Stop runs on every uncommitted change.
+- **09.82** Stop never judges files outside the repository.
+- **09.83** A commit made during the turn is part of the turn's change.
+- **09.84** A block also gives the norm changes of 09.66–09.67 not yet given, before the findings.
+
+### Routing an ask
+
+- **09.85** An ask is routed to the reviewer when the session is unattended or `FORGE_ASK_REVIEW=always`, and the
+  session's permission mode is not `dontAsk`; `FORGE_ASK_REVIEW=never` routes every ask to the person.
+- **09.86** An ask routed to the person is answered `ask` with its reason.
+- **09.87** An ask whose verdict is already recorded for the same rule, tool input (whitespace aside), concern and
+  request is settled: answered `allow` or `deny` with `Reviewed by an independent session, nobody being there to
+  answer: <reason>`.
+- **09.88** An ask routed to the reviewer with no verdict yet is answered `deny` with: `An independent review is
+  needed before this call: call the Agent tool with subagent_type "quality-reviewer" (any prompt: the tooling sets
+  it), then retry the same call unchanged.`, and a review is added, waiting.
+- **09.89** A reviewer's own ask is never routed to a reviewer: it is denied with its reason.
+- **09.90** A new person's prompt makes earlier verdicts of the turn no longer settle an ask whose request
+  changed.
+- **09.91** A permission request is routed the same way (with its own key: tool, input, request) and judged
+  against the fixed permission criteria; its answer is a verdict.
+
+### The reviewer
+
+- **09.92** The main agent's Agent call for the reviewer agent type is rewritten: its prompt replaced by the
+  oldest waiting review's, its model removed, and it runs in the foreground.
+- **09.93** The review prompt holds the repository, the tool and its input, the concern and question, the request
+  (in `<request>` tags, `(not recorded)` when none), and the files the turn created and changed (at most the
+  reviewer-facts budget of each); never the agent's conversation or reasons.
+- **09.94** SubagentStart of the reviewer agent type links it to the oldest waiting review, which becomes running.
+- **09.95** The reviewer's edit calls, and a server's tools other than its read tools, are denied with `You never
+  change the project's files.`
+- **09.96** Past the review budget, every call of the reviewer is denied with `Time is up: end now with your
+  answer as it stands.`
+- **09.97** At SubagentStop, an answer that is not one JSON object `{decision: allow|deny, reason}` in a json
+  block is sent back (block) with what is wrong, up to the review-answers budget; past it the review ends with no
+  verdict.
+- **09.98** A valid answer records the verdict and makes the review closing: the reviewer is sent back once with
+  `Your answer is recorded. End now with only the word: done.`, its calls are denied meanwhile, and its next stop
+  ends it.
+- **09.99** A reviewer's hand-back (SubagentHandback) is its answer, handled as at SubagentStop.
+- **09.100** PostToolUse of the main agent's Agent call for the reviewer gives `The review is recorded: retry the
+  same call unchanged.`
+- **09.101** A SendMessage to a reviewer of the session, and any SendMessage of a reviewer, is denied; messages
+  between other agents are left alone.
+- **09.102** Every verdict reached is logged, one line each: time, session, verdict, tool, input, reason.
+- **09.103** A review with no verdict leaves the ask refused.
+
+### Capability triggers (`trigger` and the events above)
+
+- **09.104** At each trigger (chapter 05), the capabilities the selector selects and the session has not been
+  given are given as context of that event: injected ones as their text, on-demand ones as one line each.
+- **09.105** Each capability is given at most once per session.
+- **09.106** With capabilities off (`FORGE_CAPABILITIES=off`, or the selector not set up), a trigger asks
+  nothing, records nothing and gives nothing.
+- **09.107** A trigger on an event an entry already answers is answered by that entry, in the same response.
+- **09.108** The capabilities given at a trigger stay within the capabilities budget; those that do not fit are
+  given as lines, and a line that does not fit is left out, not marked given, with a `machine` note.
+
+### PermissionRequest, Notification, SessionEnd
+
+- **09.109** PermissionRequest (`permission`) answers only for the level that holds the ask-review duty, and only
+  when the request is routed to the reviewer; otherwise no opinion.
+- **09.110** Notification (`notification`, user level) answers a terminal sequence: OSC 9 when `TERM_PROGRAM` is
+  `iTerm.app` or `WezTerm`, else OSC 777, with the input's message stripped of control characters, at most 200
+  characters, `Claude Code needs your attention` when empty.
+- **09.111** SessionEnd (`session-end`) unregisters the session from the type service and removes the session's
+  Bash snapshots; it answers no opinion.
+
+### Session state
+
+- **09.112** The session store lives under Forge's state root (`<state>/<repo-id>/sessions/<session>/`, or
+  `<state>/user/sessions/<session>/` outside a project), never in the repository.
+- **09.113** The store's directories are readable by the user only (0700); every write goes through a temporary
+  file and a rename.
+- **09.114** `<session>` is the input's `session_id` with characters outside `[A-Za-z0-9_-]` replaced by `_`
+  (`default` when absent); `<repo-id>` is the first 16 hex digits of the sha256 of the root's physical path.
+- **09.115** The store holds exactly the items of the Formats table; no item is meant by a file's existence alone.
+- **09.116** Two concurrent hook processes of one session never lose each other's update of the same item.
+
+### Failure
+
+- **09.117** A failure inside Forge (a missing record, an unreadable plan, git failing, the type service or the
+  capability selector failing, a run crashing) answers no opinion and leaves a `forge-failure` note; it never
+  denies, asks or blocks.
+- **09.118** A panic in a hook is caught and answered with no opinion and a `forge-failure` note.
+- **09.119** Hooks never print notes: they record them for `forge status` (chapter 11), keeping the newest
+  notes-budget of them, each text once.
+- **09.120** The `pre-tool` entry for Bash fails closed (`onFailure: block`): only a hook process that does not
+  answer at all (killed, timed out) blocks the command.
+- **09.121** With Forge not installed, every entry exits 0 silently, except `session-start`, which tells the
+  person how to install it (chapter 10).
+
+## Formats
+
+### Hook entries
+
+Matchers named in angle brackets are generated from the tool-kind table and the active tools' servers.
+
+| Claude Code event | Matcher | Hook event | Levels | Timeout | Options |
+|---|---|---|---|---|---|
+| SessionStart | `startup\|resume\|clear\|compact` | `session-start` | project | 10 s | |
+| UserPromptSubmit | | `prompt` | project | 10 s | |
+| PreToolUse | `Bash` | `pre-tool` | project, user | 180 s | `onFailure: "block"` |
+| PreToolUse | `<read>\|<edit>\|<server-other>\|<agent>\|<handback>\|<message>` | `pre-tool` | project, user | 180 s | |
+| PostToolUse | `<edit>\|Bash\|<server-other>\|<agent>` | `post-tool` | project | 60 s | |
+| PostToolUse | `<agent>` | `post-tool` | user | 30 s | |
+| PostToolUse | `<edit>\|Bash\|<server-other>` | `post-tool-types` | project | 300 s | `asyncRewake: true` |
+| PostToolUseFailure | `Bash` | `post-tool` | project | 60 s | |
+| PostToolUseFailure | `Bash` | `post-tool-types` | project | 300 s | `asyncRewake: true` |
+| PostToolBatch | | `batch-end` | project | 30 s | |
+| Stop | | `stop` | project | 600 s | |
+| PermissionRequest | | `permission` | project, user | 180 s | |
+| SubagentStart | `quality-reviewer` | `subagent-start` | project, user | 30 s | |
+| SubagentStop | `quality-reviewer` | `subagent-stop` | project, user | 30 s | |
+| Notification | `permission_prompt\|idle_prompt` | `notification` | user | 5 s | |
+| SessionEnd | | `session-end` | project | 10 s | |
+| a trigger's event | the trigger's tools | `trigger` | project | 10 s | one entry per (event, tools) no entry above answers |
+
+### Responses
+
+| Response | Event | Output (stdout JSON, exit 0 unless stated) |
+|---|---|---|
+| no opinion | any | nothing |
+| allow / deny / ask | PreToolUse | `{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "<allow\|deny\|ask>", "permissionDecisionReason": "<reason>"}}` |
+| rewrite | PreToolUse | `{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "allow", "updatedInput": {…}}}` |
+| context | SessionStart, UserPromptSubmit, PostToolUse, PostToolUseFailure, PostToolBatch, a trigger's event | `{"hookSpecificOutput": {"hookEventName": "<event>", "additionalContext": "<text>"}}` |
+| block (main agent) | Stop | `{"hookSpecificOutput": {"hookEventName": "Stop", "additionalContext": "<text>"}}` |
+| block (subagent) | SubagentStop | `{"decision": "block", "reason": "<text>"}` |
+| verdict | PermissionRequest | `{"hookSpecificOutput": {"hookEventName": "PermissionRequest", "decision": {"behavior": "allow"}}}`, or `"behavior": "deny", "message": "<reason>"` |
+| wake | PostToolUse (asynchronous) | the text on stderr, exit 2 |
+| message | SessionStart | `{"systemMessage": "<text>"}` (with a context, both keys in one object) |
+| terminal | Notification | `{"terminalSequence": "<sequence>"}` |
+
+Who reads what: the agent reads reasons, context, block text and wake text; the person reads messages, the
+permission prompt of an `ask`, terminal sequences, and the notes `forge status` prints.
+
+### Session store
+
+| Item | Holds | Lifetime |
+|---|---|---|
+| turn | state (none, open, ended), base snapshot, request, stop record | replaced when a turn opens |
+| reviews | each review: key, prompt, state, reviewer id, start time, answers refused | until closed or the session's sweep |
+| verdicts | per ask key: verdict, reason | the session |
+| reviewers | the ids of the session's reviewers | the session |
+| told | norms given and retracted, capabilities given, the turn's capabilities, trigger memory (kept task texts, once keys) | the session |
+| behaviour counts | per agent and behaviour policy: counts by kind, last counted call, quiet period end | the session |
+| held findings | per `tool_use_id`: files judged, findings | until its batch ends, or the held-findings sweep |
+| Bash snapshots | per `tool_use_id`: before tree, skipped, or changed files | until its post-tool, or the Bash sweep |
+| outside mirror | copies of files written outside the repository this turn | replaced when a turn opens |
+
+Per repository (`<state>/<repo-id>/`): the session plan cache, notes, the verdict log, the capability log, the
+last runs' timings.
+
+### Budgets
+
+| Budget | Value |
+|---|---|
+| stop blocks per turn | 3 |
+| files judged per call | 20 |
+| after-edit lines given (findings, type errors) | 20 |
+| stop text | 40 lines, 6000 characters |
+| capabilities per event | 8000 characters |
+| prompt kept per prompt | 8000 characters |
+| file copied into a snapshot or the mirror | 1 MiB |
+| Bash snapshot | 3 s (`FORGE_SNAPSHOT_TIMEOUT`) |
+| after-edit run | 45 s (under the entry's 60 s) |
+| Stop run | 300 s (under the entry's 600 s) |
+| review | the `pre-tool` timeout less 10 s (170 s) |
+| review answers | 3 |
+| reviewer facts (files created, files changed) | 20 each |
+| capability selector wait | 1.5 s |
+| outside scratch search | 6 levels, 5000 entries, 200 ms |
+| notes kept per repository | 50 |
+| Bash snapshot sweep | 1 day |
+| held-findings sweep | 1 hour |
+| session sweep | 3 days |
+
+### Environment
+
+| Variable | Read by the session for |
+|---|---|
+| `CLAUDE_CODE_ENTRYPOINT` | attended or not (09.85); the asynchronous type check (09.72) |
+| `CLAUDE_ENV_FILE` | the PATH and tool-config lines (09.26–09.28) |
+| `CLAUDE_PROJECT_DIR` | the project when the input has no `cwd` |
+| `TERM_PROGRAM` | the notification's sequence |
+| `TMPDIR`, `CLAUDE_CODE_TMPDIR` | the scratch directories searched for files a command wrote (09.62) |
+| `FORGE_ASK_REVIEW` | `always` / `never` / auto (09.85) |
+| `FORGE_EDIT_TYPECHECK` | `always` / `never` / auto (09.72) |
+| `FORGE_TYPES` | `off`: the type service is never started (09.29) |
+| `FORGE_CAPABILITIES` | `off`: no trigger asks or gives anything (09.106) |
+| `FORGE_SNAPSHOT_TIMEOUT` | the Bash snapshot budget |

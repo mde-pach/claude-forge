@@ -1,0 +1,89 @@
+# R0: resolutions of the spec's open questions and conflicts
+
+Decided by me (autonomous mandate), following PLAN.md and the owner's standing rules. Each line is binding for the
+consistency pass and for the code. `NN.M` refer to the first draft's numbering.
+
+## Cross-chapter conflicts (from spec-notes/01.md)
+
+1. `forge.yaml` uses `decisions:` (not `enforce:`), `roles:` (not `files:`), pack settings keyed by pack id under
+   `settings:` (each pack's `settings` is one shape). 02.58 and 03.43 follow 07.
+2. Note kind `setup` is `config` everywhere (06, 05).
+3. A server's home is `<cache>/servers/<tool>/home/` (12's layout wins over 06.678).
+4. `forge test` is `forge pack test`; the agent-allowed command list is 11.31's.
+5. "exits non-zero" is exit 1 (11.32) wherever 02 says it.
+
+## Packs and facts (02, 03)
+
+6. `tool_off` stays in `pack.yaml`: a pack's statement that a tool's codes are off where it is active (it names a
+   tool, not a rule).
+7. User-level packs: as 02 specifies (no rules, setups, roles, ecosystem, fact-using `when`).
+8. Engine roles: none named by the engine. Roles carry **markers** (`prose: true`, `excluded: true`, …) declared in
+   packs; the engine reads markers, never role names (04's approach; 03 updated). The list of markers is closed and in 03.
+9. A bundled tool is overridden by a project pack's `tools/<tool>.yaml` (02.32).
+10. A project rule under an inactive pack's directory is inactive; `forge status` says why (no warning).
+11. `data/` merges every loaded pack's data (active or not), bundled then project; ecosystem code may need it before
+    activation.
+12. A setup's `when` is judged per unit, like every other item.
+13. The host-pair rule (02.17) is global across the tree.
+
+## Rules, policies, runs (04, 08)
+
+14. `deprecated` is dropped; an unknown rule id in `forge.yaml` is reported (note kind `config`, exit 2 for commands that
+    resolve decisions).
+15. No shell helper library for pack scripts: values reach commands through placeholders; `pkg_deps`/`toml_get` uses
+    become `keys` enforcements or pack extensions in R4.
+16. pytest's testmon is a fact (`pytest.testmon`) in the pytest pack's ecosystem data; two `run` enforcements gated by it.
+17. Scratch runs: lint only (no typecheck).
+18. `commands/<cmd>.yaml`'s format is owned by 06; parsing and matching by 04.
+19. Policy precedence: **deny wins over ask wins over allow**, whatever the order the policies are evaluated in
+    (behaviours included). One precedence function.
+20. Review (`--since`) drops advice (RunPolicy cell stands).
+21. The full report restores rewrites and reports them as findings.
+
+## Norms, capabilities, setups (05)
+
+22. Delivery kinds: `inject` and `on-demand` only (no Claude Code skills written).
+23. Capability tests run for real against the configured selector in the one test run (D5). Selector answers are
+    cached on disk, keyed by the hash of the full request (digest, statements, selector configuration), under the
+    cache root; a changed input makes a real call. This is a value with an owner, not a process-global cache.
+24. Selector-based duplicate detection stays dropped; the `duplicate-relevant` lint remains.
+25. Capabilities may be decided `personal` (delivered only in that person's sessions). Setups may not.
+26. A declined include setup leaves the tool's audit unsatisfied; status says so with a `config` note naming the setup.
+27. No separate `forge setup` command; apply proposes setups.
+28. Apply does not provision a capability's `needs`; they are provisioned when used.
+29. Norms files: one file per pack for the norms that hold in all of the pack's units; norms holding in a narrower
+    unit set go to one file per distinct unit set (path frontmatter per file).
+
+## Tools (06)
+
+30. No cache root (no `HOME`, no `FORGE_HOME`): fatal at startup, exit 2, with a note; no `uvx` fallback.
+31. `codes.renames`: entries `{code, since, earlier: [..]}`; no `until`, no `names`.
+32. `FORGE_SERVERS=off` is the one switch for every server; env only (read at the root), no `forge.yaml` setting.
+33. One supervision table (restart limit, idle timeout, retry) for every server kind.
+34. The type service is per unit; its socket is `<cache>/types/<repo-id>-<unit>.sock` (12's layout lists it).
+35. Tools that used a machine PATH copy list `[project, path]` explicitly (R4 decides per tool).
+36. No per-package personal-layer hint.
+37. Every supervised server is started by one hidden command: `forge serve <server>` (replaces `forge mcp`,
+    `forge lsp`, `forge types serve|start`). `forge types` remains for type questions only.
+
+## Session and apply (09, 10)
+
+38. The include line is proposed as a setup and, once accepted, recorded as `included`: Forge owns that one line and
+    `forge remove` removes it. Every other setup change is the project's after acceptance. PLAN §2's Setup row is
+    amended accordingly.
+39. Latency budgets (guard p99 etc.) leave the spec; they are benchmark targets in `design/benchmark.md`. Run budgets
+    (45 s / 300 s / 1800 s) stay as policy.
+40. PreToolUse non-Bash matcher: generated from the tool-kind table.
+41. The user level writes no norms files.
+42. `forge use`: behaviours move to 05, its CLI entry to 11.
+43. The machine-wide reviewer definition is found by scanning records; no extra claims file.
+44. `--settings-local`: only settings entries move to `settings.local.json`.
+45. Hook-cache staleness inputs: the record, the whole of `forge.yaml` and the personal file, project packs and rules,
+    packaging-role files.
+
+## CLI and distribution (01, 11, 12)
+
+46. `forge.yaml` has no `forge:` key (the record pins the version).
+47. `forge self update` recognises the install through the install marker its installer writes
+    (`<state>/install.toml`: method npm / pypi / script / cargo).
+48. `forge internal <function>` stays, hidden: the one process entry for engine functions and pack extensions.
