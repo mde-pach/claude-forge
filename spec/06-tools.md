@@ -210,8 +210,9 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   ecosystem's `tool_runs` launch for the unit's package manager (the value of the ecosystem's `manager` fact in the
   unit; the entry of lowest `rank` whose `manager` is that value and that has `run`), with provenance `launcher`. The
   launch never writes the lock file (`uv run -q --frozen <tool>`). With a package manager that has no such entry, the
-  entry yields nothing. The launch's first word is looked up on the search path (06.23) when it runs, not when it
-  resolves.
+  entry yields nothing. A first word that is a Forge tool (`uv`, `bun`) runs from that tool's resolution in the unit,
+  else its pin (06.24), else the entry yields nothing; it is never exposed (06.102). Any other first word is looked
+  up on the search path (06.23) when it runs, not when it resolves.
 - **06.19** A `project` entry never yields an executable outside the repository. A tool with the source `[project]` and
   only a machine copy available resolves to `not-installed`.
 - **06.20** A `project` entry with `configured: true` yields nothing in a unit where none of the tool's config locations

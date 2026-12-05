@@ -351,24 +351,25 @@ impl<'w> ToolResolver<'w> {
         let mut fallback = None;
         for s in &spec.tool.substitutes {
             match &s.when {
-                SubstituteWhen::Holds(c) if unit.holds(c) => return self.resolve_one(unit, tool, &s.tool),
+                SubstituteWhen::Holds(c) if unit.holds(c) => return self.resolve_one(unit, tool, &s.tool, false),
                 SubstituteWhen::Holds(_) => {}
                 SubstituteWhen::Unavailable => {
                     fallback.get_or_insert(&s.tool);
                 }
             }
         }
-        match (self.resolve_one(unit, tool, tool), fallback) {
-            (Err(why), Some(sub)) => self.resolve_one(unit, tool, sub).map_err(|_| why),
+        match (self.resolve_one(unit, tool, tool, false), fallback) {
+            (Err(why), Some(sub)) => self.resolve_one(unit, tool, sub, false).map_err(|_| why),
             (r, _) => r,
         }
     }
 
-    fn resolve_one(&self, unit: &dyn UnitView, requested: &ToolId, id: &ToolId) -> Resolution {
+    /// `nested`: resolving a launcher's program (06.18), whose own launch is not resolved again.
+    fn resolve_one(&self, unit: &dyn UnitView, requested: &ToolId, id: &ToolId, nested: bool) -> Resolution {
         let Some(spec) = self.specs.get(id) else {
             return Err(Unavailable::NoTool { tool: id.clone() });
         };
-        let found = match self.search(unit, spec) {
+        let found = match self.search(unit, spec, nested) {
             Search::Found(f) => f,
             Search::Failed(u) => return Err(u),
             Search::Missing { pin_missing: Some(u), .. } => return Err(u),
@@ -409,7 +410,38 @@ impl<'w> ToolResolver<'w> {
         Self::names(spec).iter().find_map(|n| self.runner.search().find(n))
     }
 
-    fn search(&self, unit: &dyn UnitView, spec: &ToolSpec) -> Search {
+    /// The launch words with their program at its resolved path when the program is a Forge tool (06.18): `None`
+    /// when that tool resolves to nothing in the unit. Its pin serves when the tool's own sources find nothing, and is
+    /// never exposed (06.102); a program that is no Forge tool stays a word looked up on the search path.
+    fn launch_words(
+        &self,
+        unit: &dyn UnitView,
+        spec: &ToolSpec,
+        mut argv: Vec<String>,
+        nested: bool,
+    ) -> Option<Vec<String>> {
+        let Ok(program) = ToolId::parse(&argv[0]) else { return Some(argv) };
+        let Some(launcher) = self.specs.get(&program).filter(|l| l.id() != spec.id()) else { return Some(argv) };
+        if nested {
+            return None;
+        }
+        let words = match self.resolve_one(unit, &program, &program, true) {
+            Ok(t) => t.argv,
+            Err(_) => {
+                let pin = launcher.pin.as_ref()?;
+                let exe = match self.provisioner.state(pin) {
+                    InstallState::Installed { exe, .. } => exe,
+                    _ if self.net() == NetPolicy::Allowed => self.provisioner.ensure(pin).ok()?,
+                    _ => return None,
+                };
+                vec![exe.to_string_lossy().into_owned()]
+            }
+        };
+        argv.splice(0..1, words);
+        Some(argv)
+    }
+
+    fn search(&self, unit: &dyn UnitView, spec: &ToolSpec, nested: bool) -> Search {
         let mut looked = Vec::new();
         let mut pin_missing = None;
         let names = Self::names(spec);
@@ -435,7 +467,11 @@ impl<'w> ToolResolver<'w> {
                         });
                     }
                     looked.push(Provenance::Launcher);
-                    if let Some(argv) = unit.launch(spec, runtime.as_deref()).filter(|w| !w.is_empty()) {
+                    if let Some(argv) = unit
+                        .launch(spec, runtime.as_deref())
+                        .filter(|w| !w.is_empty())
+                        .and_then(|w| self.launch_words(unit, spec, w, nested))
+                    {
                         let exe = PathBuf::from(&argv[0]);
                         return Search::Found(Found { argv, exe, provenance: Provenance::Launcher, version: None });
                     }
