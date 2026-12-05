@@ -1,0 +1,4 @@
+[alias]
+# The one way to run Forge's tests: builds the binary under test (forge-cli), then runs nextest on forge-tests.
+# Extra arguments go to nextest: `cargo t -E 'test(/^s09_/)'`, `cargo t --profile ci`.
+t = ["run", "--quiet", "-p", "forge-tests", "--bin", "forge-t", "--"]

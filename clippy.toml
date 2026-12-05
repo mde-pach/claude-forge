@@ -8,6 +8,8 @@ disallowed-methods = [
   { path = "std::env::remove_var", reason = "never mutate the process environment" },
   { path = "std::process::Command::new", reason = "run processes through forge-core's Proc port" },
   { path = "std::time::SystemTime::now", reason = "use forge-core's Clock port" },
+  { path = "std::env::vars_os", reason = "read the environment once, in forge-core's Env port" },
+  { path = "std::env::current_dir", reason = "the working directory is part of the World, read once" },
   { path = "std::env::home_dir", reason = "use forge-core's Home" },
 ]
 too-many-arguments-threshold = 5

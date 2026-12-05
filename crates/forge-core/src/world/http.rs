@@ -1,0 +1,242 @@
+//! Downloads (spec 12): one HTTP client, HTTPS only (plain HTTP only to the loopback host, for local mirrors and
+//! tests), the platform's certificate store, the proxies of the environment, user agent `claude-forge/<version>`.
+//!
+//! The clients are built on first use, so a process that never downloads pays nothing for them.
+
+use std::fs::File;
+use std::io::{self, Read, Write};
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+use std::time::Duration;
+
+use sha2::{Digest, Sha256};
+
+use crate::fs::TempPath;
+use crate::hash::Sha256Hex;
+use crate::world::env::Env;
+
+/// A download failed.
+#[derive(Debug, thiserror::Error)]
+pub enum HttpError {
+    /// The URL is not `https://` (nor plain `http://` to the loopback host).
+    #[error("refused to download {0}: only https:// URLs are allowed")]
+    Insecure(String),
+    /// The network or the TLS handshake failed.
+    #[error("network error: {0}")]
+    Network(String),
+    /// The server answered with an error status.
+    #[error("the server answered HTTP {0}")]
+    Status(u16),
+    /// The body is larger than the limit.
+    #[error("the download is larger than {0} bytes")]
+    TooLarge(u64),
+    /// The body's sha256 is not the expected one.
+    #[error("checksum mismatch: expected {expected}, got {actual}")]
+    Checksum {
+        /// The expected digest.
+        expected: Sha256Hex,
+        /// The body's digest.
+        actual: Sha256Hex,
+    },
+    /// The body could not be written.
+    #[error("cannot write {}: {source}", path.display())]
+    Write {
+        /// The file.
+        path: PathBuf,
+        /// Why.
+        #[source]
+        source: io::Error,
+    },
+}
+
+impl From<ureq::Error> for HttpError {
+    fn from(e: ureq::Error) -> Self {
+        match e {
+            ureq::Error::StatusCode(s) => HttpError::Status(s),
+            other => HttpError::Network(other.to_string()),
+        }
+    }
+}
+
+/// How long a connection may take to open.
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
+/// How long the body may stall between two reads.
+const STALL_TIMEOUT: Duration = Duration::from_secs(60);
+/// How long one download may take in all.
+const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(15 * 60);
+/// Redirects followed over HTTPS (release hosts redirect to their storage).
+const MAX_REDIRECTS: u32 = 10;
+
+/// Whether a URL is fetched over TLS or is a loopback plain-HTTP URL.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Transport {
+    Https,
+    Loopback,
+}
+
+fn transport(url: &str) -> Option<Transport> {
+    if url.starts_with("https://") {
+        return Some(Transport::Https);
+    }
+    let rest = url.strip_prefix("http://")?;
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+    let host = match authority.strip_prefix('[') {
+        Some(v6) => v6.split(']').next().unwrap_or(""),
+        None => authority.split(':').next().unwrap_or(""),
+    };
+    matches!(host, "localhost" | "127.0.0.1" | "::1").then_some(Transport::Loopback)
+}
+
+/// The HTTP client.
+#[derive(Debug)]
+pub struct Http {
+    proxy: Option<String>,
+    no_proxy: Vec<String>,
+    https: OnceLock<ureq::Agent>,
+    loopback: OnceLock<ureq::Agent>,
+}
+
+impl Http {
+    /// A client using `env`'s proxies.
+    pub fn new(env: &Env) -> Http {
+        Http {
+            proxy: env.https_proxy().map(str::to_owned),
+            no_proxy: env.no_proxy().into_iter().map(str::to_owned).collect(),
+            https: OnceLock::new(),
+            loopback: OnceLock::new(),
+        }
+    }
+
+    fn proxy(&self) -> Option<ureq::Proxy> {
+        let p = ureq::Proxy::new(self.proxy.as_deref()?).ok()?;
+        let mut b = ureq::Proxy::builder(p.protocol()).host(p.host()).port(p.port());
+        if let Some(u) = p.username() {
+            b = b.username(u);
+        }
+        if let Some(pw) = p.password() {
+            b = b.password(pw);
+        }
+        for h in &self.no_proxy {
+            b = b.no_proxy(h);
+        }
+        b.build().ok()
+    }
+
+    fn agent(&self, t: Transport) -> &ureq::Agent {
+        let build = || {
+            let tls = ureq::tls::TlsConfig::builder().root_certs(ureq::tls::RootCerts::PlatformVerifier).build();
+            let config = ureq::Agent::config_builder()
+                .https_only(t == Transport::Https)
+                // A loopback URL never redirects elsewhere: plain HTTP stays on this machine.
+                .max_redirects(if t == Transport::Https { MAX_REDIRECTS } else { 0 })
+                .tls_config(tls)
+                .proxy(match t {
+                    Transport::Https => self.proxy(),
+                    Transport::Loopback => None,
+                })
+                .timeout_connect(Some(CONNECT_TIMEOUT))
+                .timeout_recv_body(Some(STALL_TIMEOUT))
+                .timeout_global(Some(DOWNLOAD_TIMEOUT))
+                .user_agent(concat!("claude-forge/", env!("CARGO_PKG_VERSION")))
+                .build();
+            ureq::Agent::new_with_config(config)
+        };
+        match t {
+            Transport::Https => self.https.get_or_init(build),
+            Transport::Loopback => self.loopback.get_or_init(build),
+        }
+    }
+
+    fn reader(&self, url: &str, limit: u64) -> Result<impl Read + use<>, HttpError> {
+        let t = transport(url).ok_or_else(|| HttpError::Insecure(url.to_owned()))?;
+        let resp = self.agent(t).get(url).call()?;
+        Ok(resp.into_body().into_with_config().limit(limit.saturating_add(1)).reader())
+    }
+
+    /// The body at `url`, at most `limit` bytes.
+    pub fn get_bytes(&self, url: &str, limit: u64) -> Result<Vec<u8>, HttpError> {
+        let mut out = Vec::new();
+        let mut r = self.reader(url, limit)?;
+        copy_limited(&mut r, limit, |chunk| {
+            out.extend_from_slice(chunk);
+            Ok(())
+        })?;
+        Ok(out)
+    }
+
+    /// Downloads `url` into `dest` (at most `limit` bytes), through a temporary sibling renamed into place, and
+    /// returns the body's sha256.
+    pub fn download(&self, url: &str, dest: &Path, limit: u64) -> Result<Sha256Hex, HttpError> {
+        self.download_checked(url, dest, limit, None)
+    }
+
+    /// Downloads `url` into `dest` like [`Http::download`], and only when its sha256 is `expected`; otherwise
+    /// `dest` is left untouched.
+    pub fn download_verified(
+        &self,
+        url: &str,
+        dest: &Path,
+        limit: u64,
+        expected: &Sha256Hex,
+    ) -> Result<(), HttpError> {
+        self.download_checked(url, dest, limit, Some(expected)).map(|_| ())
+    }
+
+    fn download_checked(
+        &self,
+        url: &str,
+        dest: &Path,
+        limit: u64,
+        expected: Option<&Sha256Hex>,
+    ) -> Result<Sha256Hex, HttpError> {
+        let write_err = |path: &Path| {
+            let path = path.to_path_buf();
+            move |source| HttpError::Write { path, source }
+        };
+        let dir = dest.parent().unwrap_or(Path::new("."));
+        std::fs::create_dir_all(dir).map_err(write_err(dir))?;
+        let tmp = TempPath::sibling_of(dest);
+        let mut file = File::create(tmp.path()).map_err(write_err(tmp.path()))?;
+        let mut hasher = Sha256::new();
+        let mut r = self.reader(url, limit)?;
+        copy_limited(&mut r, limit, |chunk| {
+            hasher.update(chunk);
+            file.write_all(chunk).map_err(write_err(tmp.path()))
+        })?;
+        file.sync_all().map_err(write_err(tmp.path()))?;
+        let actual = Sha256Hex::from_digest(&hasher.finalize());
+        if let Some(expected) = expected
+            && *expected != actual
+        {
+            return Err(HttpError::Checksum { expected: expected.clone(), actual });
+        }
+        std::fs::rename(tmp.path(), dest).map_err(write_err(dest))?;
+        tmp.keep();
+        Ok(actual)
+    }
+}
+
+fn copy_limited(
+    r: &mut impl Read,
+    limit: u64,
+    mut sink: impl FnMut(&[u8]) -> Result<(), HttpError>,
+) -> Result<(), HttpError> {
+    let mut buf = vec![0u8; 64 * 1024];
+    let mut total: u64 = 0;
+    loop {
+        let n = match r.read(&mut buf) {
+            Ok(0) => return Ok(()),
+            Ok(n) => n,
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+            Err(e) => {
+                // ureq ends the body with an error once it passes the limit given to it (limit + 1).
+                return Err(if total >= limit { HttpError::TooLarge(limit) } else { HttpError::Network(e.to_string()) });
+            }
+        };
+        total += n as u64;
+        if total > limit {
+            return Err(HttpError::TooLarge(limit));
+        }
+        sink(&buf[..n])?;
+    }
+}

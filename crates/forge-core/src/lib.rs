@@ -1,0 +1,28 @@
+//! Layer 0 of Forge: what every other crate stands on.
+//!
+//! - [`ids`]: validated, cheaply cloned identifiers (pack, rule, tool, role, …) and path components.
+//! - [`output`]: what Forge says: findings (for the agent), notes (for the person), grouped in an [`output::Output`].
+//! - [`world`]: the only door to the outside world: environment, home, processes, git, HTTP and clock, built once
+//!   by [`world::World::from_process`].
+//! - Utilities: [`glob`], [`jsonc`], [`yaml`], [`toml_doc`], [`ini`], [`version`], [`fs`], [`hash`], [`shell`],
+//!   [`relpath`], [`archive`], [`platform`].
+#![warn(missing_docs)]
+
+pub mod archive;
+pub mod fs;
+pub mod glob;
+pub mod hash;
+pub mod ids;
+pub mod ini;
+pub mod jsonc;
+pub mod output;
+pub mod platform;
+pub mod relpath;
+pub mod shell;
+pub mod toml_doc;
+pub mod version;
+pub mod world;
+pub mod yaml;
+
+/// The version of this Forge build (the workspace's), as `forge --version` and the user agent show it.
+pub const FORGE_VERSION: &str = env!("CARGO_PKG_VERSION");

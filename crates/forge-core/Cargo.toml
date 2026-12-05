@@ -1,0 +1,29 @@
+[package]
+name = "forge-core"
+description = "Layer 0 of Forge: ids, outputs, the World (environment, home, processes, git, HTTP, clock) and shared utilities."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+fancy-regex.workspace = true
+flate2.workspace = true
+nodejs-semver.workspace = true
+saphyr-parser.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tar.workspace = true
+thiserror.workspace = true
+toml.workspace = true
+ureq.workspace = true
+zip.workspace = true
+
+[lints]
+workspace = true

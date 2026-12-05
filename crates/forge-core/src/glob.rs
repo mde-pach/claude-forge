@@ -1,0 +1,248 @@
+//! The one glob dialect (spec 03 Formats, spec 04): `**/` zero or more directories, `*` a run of characters, `?` one
+//! character, `[0-9]` / `[!x]` one character of a class, nested `{a,b}` alternatives; a leading `!` excludes in a
+//! [`GlobList`]. Globs match `/`-separated paths as whole strings.
+//!
+//! Two choices are explicit in a [`Dialect`], never implied by the call site:
+//! - [`Star`]: whether `*` stays within one path segment (repository file globs, spec 03) or spans `/` (rule
+//!   scopes, spec 04);
+//! - [`Hidden`]: whether wildcards may match into a hidden segment (one starting with `.`). Spec 03: at every
+//!   site that matches repository files they may not; a hidden segment is reached only by naming it literally.
+//!
+//! A glob that fails to compile is an error at construction: it never silently matches nothing (or the empty path).
+
+use fancy_regex::Regex;
+
+/// What `*` matches.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Star {
+    /// A run of characters within one path segment (`*.py` does not match `a/b.py`).
+    Segment,
+    /// A run of any characters, `/` included (`src/*.py` matches `src/a/b.py`).
+    Span,
+}
+
+/// Whether wildcards match into hidden segments.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Hidden {
+    /// A wildcard never matches a segment starting with `.`; such a segment must be written literally.
+    Skipped,
+    /// Wildcards match hidden segments like any other.
+    Matched,
+}
+
+/// How a glob is read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Dialect {
+    /// What `*` matches.
+    pub star: Star,
+    /// Whether wildcards reach hidden segments.
+    pub hidden: Hidden,
+}
+
+impl Dialect {
+    /// Repository file globs (conditions, roles, languages, setups; spec 03).
+    pub const FILES: Dialect = Dialect { star: Star::Segment, hidden: Hidden::Skipped };
+    /// Rule scope globs (spec 04), under the same hidden-path rule (spec 03).
+    pub const SCOPE: Dialect = Dialect { star: Star::Span, hidden: Hidden::Skipped };
+}
+
+/// A glob that does not compile.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("invalid glob {pattern:?}: {reason}")]
+pub struct GlobError {
+    /// The glob.
+    pub pattern: String,
+    /// Why it does not compile.
+    pub reason: String,
+}
+
+#[derive(Debug, Clone)]
+enum Matcher {
+    Literal,
+    Regex(Regex),
+}
+
+/// One compiled glob.
+#[derive(Debug, Clone)]
+pub struct Glob {
+    pattern: String,
+    matcher: Matcher,
+}
+
+impl Glob {
+    /// Compiles `pattern` in `dialect`.
+    pub fn new(pattern: &str, dialect: Dialect) -> Result<Glob, GlobError> {
+        let matcher = if pattern.contains(['*', '?', '[', '{']) {
+            let source = format!("^{}$", Compiler { dialect }.source(&pattern.chars().collect::<Vec<_>>(), true));
+            Matcher::Regex(
+                Regex::new(&source).map_err(|e| GlobError { pattern: pattern.to_owned(), reason: e.to_string() })?,
+            )
+        } else {
+            Matcher::Literal
+        };
+        Ok(Glob { pattern: pattern.to_owned(), matcher })
+    }
+
+    /// Whether `path` matches. A match that exceeds the regex engine's backtracking limit counts as no match.
+    pub fn is_match(&self, path: &str) -> bool {
+        match &self.matcher {
+            Matcher::Literal => self.pattern == path,
+            Matcher::Regex(r) => r.is_match(path).unwrap_or(false),
+        }
+    }
+
+    /// The glob as written.
+    pub fn as_str(&self) -> &str {
+        &self.pattern
+    }
+}
+
+/// A list of globs where `!glob` entries exclude: a path matches when it matches an entry and no `!` entry.
+#[derive(Debug, Clone, Default)]
+pub struct GlobList {
+    include: Vec<Glob>,
+    exclude: Vec<Glob>,
+}
+
+impl GlobList {
+    /// Compiles every pattern in `dialect`.
+    pub fn new<S: AsRef<str>>(patterns: &[S], dialect: Dialect) -> Result<GlobList, GlobError> {
+        let mut list = GlobList::default();
+        for p in patterns {
+            let p = p.as_ref();
+            match p.strip_prefix('!') {
+                Some(x) => list.exclude.push(Glob::new(x, dialect)?),
+                None => list.include.push(Glob::new(p, dialect)?),
+            }
+        }
+        Ok(list)
+    }
+
+    /// Whether `path` matches an entry and no `!` entry. An empty list matches nothing.
+    pub fn is_match(&self, path: &str) -> bool {
+        self.include.iter().any(|g| g.is_match(path)) && !self.exclude.iter().any(|g| g.is_match(path))
+    }
+
+    /// Whether the list has no including entry.
+    pub fn is_empty(&self) -> bool {
+        self.include.is_empty()
+    }
+}
+
+struct Compiler {
+    dialect: Dialect,
+}
+
+impl Compiler {
+    /// `(?!\.)` before a wildcard that starts a segment, when hidden segments are skipped.
+    fn guard(&self, seg_start: bool) -> &'static str {
+        if seg_start && self.dialect.hidden == Hidden::Skipped { r"(?!\.)" } else { "" }
+    }
+
+    /// A segment that is not hidden (when hidden segments are skipped), possibly empty.
+    fn any_segment(&self) -> String {
+        format!("{}[^/]*", self.guard(true))
+    }
+
+    /// Regex source for `g`; `seg_start` says whether `g` starts at the beginning of a path segment.
+    fn source(&self, g: &[char], mut seg_start: bool) -> String {
+        let find = |c: char, from: usize| g.iter().skip(from).position(|&x| x == c).map(|p| p + from);
+        let mut out = String::new();
+        let mut i = 0;
+        while i < g.len() {
+            let c = g[i];
+            match c {
+                '*' => {
+                    let mut j = i;
+                    while j < g.len() && g[j] == '*' {
+                        j += 1;
+                    }
+                    let double = j - i >= 2;
+                    if double && seg_start && g.get(j) == Some(&'/') {
+                        // `**/`: zero or more directories.
+                        out.push_str(&format!("(?:{}/)*", self.any_segment()));
+                        i = j + 1;
+                        continue;
+                    }
+                    out.push_str(self.guard(seg_start));
+                    if double || self.dialect.star == Star::Span {
+                        // Any run, crossing `/`; a segment it enters must not be hidden.
+                        out.push_str(&format!("(?:[^/]|/{})*", self.guard(true)));
+                    } else {
+                        out.push_str("[^/]*");
+                    }
+                    seg_start = false;
+                    i = j;
+                    continue;
+                }
+                '?' => {
+                    out.push_str(self.guard(seg_start));
+                    out.push_str("[^/]");
+                    seg_start = false;
+                }
+                '[' if find(']', i + 2).is_some() => {
+                    let end = find(']', i + 2).unwrap_or(g.len());
+                    let mut body: String = g[i + 1..end].iter().collect();
+                    let negated = body.starts_with('!') || body.starts_with('^');
+                    if negated {
+                        body.remove(0);
+                    }
+                    let body: String = body
+                        .chars()
+                        .map(|ch| {
+                            if matches!(ch, '\\' | ']' | '^' | '[' | '&' | '~') { format!("\\{ch}") } else { ch.to_string() }
+                        })
+                        .collect();
+                    out.push_str(self.guard(seg_start));
+                    out.push_str(&format!("(?!/)[{}{body}]", if negated { "^" } else { "" }));
+                    seg_start = false;
+                    i = end;
+                }
+                '{' => {
+                    let mut alts = Vec::new();
+                    let mut depth = 0;
+                    let mut start = i + 1;
+                    let mut end = None;
+                    let mut k = i + 1;
+                    while k < g.len() && end.is_none() {
+                        match g[k] {
+                            '{' => depth += 1,
+                            '}' if depth > 0 => depth -= 1,
+                            '}' => end = Some(k),
+                            ',' if depth == 0 => {
+                                alts.push(&g[start..k]);
+                                start = k + 1;
+                            }
+                            _ => {}
+                        }
+                        k += 1;
+                    }
+                    match end {
+                        None => {
+                            out.push_str(r"\{");
+                            seg_start = false;
+                        }
+                        Some(end) => {
+                            alts.push(&g[start..end]);
+                            let parts: Vec<String> = alts.iter().map(|a| self.source(a, seg_start)).collect();
+                            out.push_str(&format!("(?:{})", parts.join("|")));
+                            seg_start = alts.iter().all(|a| a.last() == Some(&'/'));
+                            i = end;
+                        }
+                    }
+                }
+                '/' => {
+                    out.push('/');
+                    seg_start = true;
+                }
+                other => {
+                    let mut buf = [0u8; 4];
+                    out.push_str(&fancy_regex::escape(other.encode_utf8(&mut buf)));
+                    seg_start = false;
+                }
+            }
+            i += 1;
+        }
+        out
+    }
+}
