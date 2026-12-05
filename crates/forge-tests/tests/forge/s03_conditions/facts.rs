@@ -1,0 +1,279 @@
+//! 03.24–03.38: dependencies, facts and signals, libraries.
+
+use forge_tests::{Pack, Project, json};
+
+use super::fixtures::*;
+use crate::s02_packs::support::*;
+
+/// Whether the probe pack `id` finds `a.txt` (it is active at the root).
+#[track_caller]
+fn active_at_root(p: &Project, id: &str) -> bool {
+    !check(p).findings_of(&format!("{id}/marker")).is_empty()
+}
+
+// ----- Dependencies -----
+
+#[test]
+fn s03_24_sources_are_read_in_rank_order() {
+    let p = Project::new();
+    deps_ecosystem(&p, json!({}));
+    p.pack(&needs_dep("acme", "left-pad", ">=2"));
+    p.file("a.txt", "MARK\n");
+
+    // within a file, the last declaration of a name wins
+    p.file("deps.toml", &deps_toml(&["left-pad>=2.0", "left-pad>=1.0"]));
+    assert!(!active_at_root(&p, "acme"));
+
+    // across sources, the first stays: extra.toml (rank 20) does not change deps.toml's (rank 10)
+    p.file("deps.toml", &deps_toml(&["left-pad>=1.0"])).file("extra.toml", &deps_toml(&["left-pad>=2.0"]));
+    assert!(!active_at_root(&p, "acme"));
+
+    // unless the later source has `replaces: true`
+    let q = Project::new();
+    deps_ecosystem(
+        &q,
+        json!({"dependencies": [
+            {"rank": 10, "ecosystem": "acmedeps", "files": "deps.toml", "format": "toml", "read": [{"key": "deps", "form": "requirements"}]},
+            {"rank": 20, "ecosystem": "acmedeps", "files": "extra.toml", "format": "toml", "replaces": true, "read": [{"key": "deps", "form": "requirements"}]},
+        ]}),
+    );
+    q.pack(&needs_dep("acme", "left-pad", ">=2"));
+    q.file("a.txt", "MARK\n").file("deps.toml", &deps_toml(&["left-pad>=1.0"])).file("extra.toml", &deps_toml(&["left-pad>=2.0"]));
+    assert!(active_at_root(&q, "acme"));
+}
+
+#[test]
+fn s03_25_a_version_is_the_first_locks_else_the_lowest_allowed() {
+    let p = Project::new();
+    deps_ecosystem(&p, json!({}));
+    p.pack(&needs_dep("acme", "left-pad", ">=2"));
+    p.file("a.txt", "MARK\n").file("deps.toml", &deps_toml(&["left-pad>=1.5"]));
+
+    // no lock: 1.5, the lowest the declaration allows
+    assert!(!active_at_root(&p, "acme"));
+
+    // other.lock (rank 20) alone: 2.0.0
+    p.file("other.lock", &lock(&[("left-pad", "2.0.0")]));
+    assert!(active_at_root(&p, "acme"));
+
+    // deps.lock (rank 10) holds it too and wins: 1.9.0
+    p.file("deps.lock", &lock(&[("left-pad", "1.9.0")]));
+    assert!(!active_at_root(&p, "acme"));
+}
+
+#[test]
+fn s03_26_an_unreadable_version_satisfies_every_range() {
+    let p = Project::new();
+    deps_ecosystem(&p, json!({}));
+    p.pack(&needs_dep("acme", "left-pad", ">=99"));
+    p.file("a.txt", "MARK\n").file("deps.toml", &deps_toml(&["left-pad @ https://example.invalid/left-pad.tar.gz"]));
+
+    assert!(active_at_root(&p, "acme"));
+}
+
+#[test]
+fn s03_27_names_compare_as_the_ecosystem_normalises_them() {
+    let p = Project::new();
+    deps_ecosystem(&p, json!({}));
+    p.pack(&needs_dep("acme", "zope.interface", ">=1"));
+    p.file("a.txt", "MARK\n").file("deps.toml", &deps_toml(&["Zope_Interface>=5"]));
+
+    assert!(active_at_root(&p, "acme"));
+}
+
+#[test]
+fn s03_28_a_strict_manifest_that_does_not_parse_stops_planning() {
+    let p = Project::new();
+    deps_ecosystem(&p, json!({}));
+    p.file("deps.toml", "deps = [\n").commit("init");
+
+    p.forge(["check", "--json"]).exit(2).stderr_has("deps.toml");
+    p.forge(["status", "--json"]).exit(2).stderr_has("deps.toml");
+}
+
+#[test]
+fn s03_29_a_pinned_package_manager_is_a_dependency() {
+    let p = Project::new();
+    // a child of the bundled typescript pack, so it may name typescript's `pin` form
+    Pack::new("acmepin")
+        .when(json!({"files": ["never.flag"]}))
+        .ecosystem(json!({
+            "ecosystems": {"acmepin": {"description": "Test pins."}},
+            "dependencies": [{"rank": 10, "ecosystem": "acmepin", "files": "tool.json", "format": "json",
+                              "read": [{"key": "packageManager", "form": "pin"}]}],
+        }))
+        .write_into(&p.path(".forge/packs/typescript"));
+    p.pack(&marked_when("acme", json!({"dep": {"ecosystem": "acmepin", "name": "pnpm", "version": ">=9"}})));
+    p.file("a.txt", "MARK\n").file("tool.json", r#"{"packageManager": "pnpm@9.1.0"}"#);
+
+    assert!(active_at_root(&p, "acme"));
+}
+
+// ----- Facts -----
+
+#[test]
+fn s03_30_a_fact_takes_its_first_holding_signal_else_otherwise() {
+    let p = Project::new();
+    p.pack(&facts_pack());
+    for kind in ["a", "b", "none"] {
+        p.pack(&marked_when(&format!("kind-{kind}"), json!({"facts": {"acme.kind": kind}})));
+    }
+    p.file("a.txt", "MARK\n");
+    let kinds = |p: &Project| -> Vec<String> {
+        let run = check(p);
+        ["a", "b", "none"]
+            .iter()
+            .filter(|k| !run.findings_of(&format!("kind-{k}/marker")).is_empty())
+            .map(|k| k.to_string())
+            .collect()
+    };
+
+    assert_eq!(kinds(&p), ["none"]);
+    p.file("b.flag", "");
+    assert_eq!(kinds(&p), ["b"]);
+    p.file("a.flag", "");
+    assert_eq!(kinds(&p), ["a"], "rank 10 decides first");
+}
+
+#[test]
+fn s03_31_signals_may_name_facts_but_not_in_a_cycle() {
+    let p = Project::new();
+    p.pack(&facts_pack());
+    p.pack(&Pack::new("derived").ecosystem(json!({
+        "facts": {"acme.derived": {"description": "Follows acme.kind.", "otherwise": "no"}},
+        "signals": {"acme.derived": [{"rank": 10, "value": "yes", "when": {"facts": {"acme.kind": "a"}}}]},
+    })));
+    p.pack(&marked_when("acme", json!({"facts": {"acme.derived": "yes"}})));
+    p.file("a.txt", "MARK\n").file("a.flag", "");
+    assert!(active_at_root(&p, "acme"));
+
+    let q = Project::new();
+    q.pack(&Pack::new("cycle").ecosystem(json!({
+        "facts": {
+            "acme.one": {"description": "One.", "otherwise": "no"},
+            "acme.two": {"description": "Two.", "otherwise": "no"},
+        },
+        "signals": {
+            "acme.one": [{"rank": 10, "value": "yes", "when": {"facts": {"acme.two": "yes"}}}],
+            "acme.two": [{"rank": 10, "value": "yes", "when": {"facts": {"acme.one": "yes"}}}],
+        },
+    })));
+    assert_rejected(&q, ".forge/packs/cycle/ecosystem.yaml", "/signals");
+}
+
+#[test]
+fn s03_32_a_machine_fact_is_computed_at_run_time() {
+    let p = Project::new();
+    p.pack(&facts_pack());
+    p.pack(&Pack::new("acme").rule("marker", marker_when(json!({"facts": {"acme.mode": "on"}}))));
+    p.file("a.txt", "MARK\n");
+
+    // at plan time it is unknown: the rule stays active
+    assert!(entry(&status(&p)["rules"], "acme/marker").is_some());
+    check(&p).no_finding("acme/marker");
+    let run = p.forge_cmd().args(["check", "--json"]).env("ACME_MODE", "1").run();
+    run.exit(1).has_finding_at("acme/marker", "a.txt");
+}
+
+#[test]
+fn s03_33_a_repo_fact_is_the_same_at_plan_and_run_time() {
+    let p = Project::new();
+    p.pack(&facts_pack());
+    p.pack(&Pack::new("acme").rule("marker", marker_when(json!({"facts": {"acme.kind": "a"}}))));
+    p.file("a.txt", "MARK\n").file("a.flag", "");
+
+    assert!(entry(&status(&p)["rules"], "acme/marker").is_some());
+    check(&p).has_finding_at("acme/marker", "a.txt");
+
+    p.remove("a.flag");
+    assert!(entry(&status(&p)["rules"], "acme/marker").is_none());
+    check(&p).no_finding("acme/marker");
+}
+
+#[test]
+fn s03_34_a_machine_facts_value_is_marked_this_machine() {
+    let p = Project::new();
+    p.pack(&facts_pack());
+    p.pack(&Pack::new("acme").rule("marker", marker_when(json!({"facts": {"acme.mode": "on"}}))));
+
+    let explained = p.forge_cmd().args(["explain", "acme/marker"]).env("ACME_MODE", "1").run();
+    explained.success().stdout_has("(this machine)");
+    p.forge_cmd().args(["status"]).env("ACME_MODE", "1").run().success().stdout_has("(this machine)");
+}
+
+#[test]
+fn s03_35_ranks_are_unique_but_a_project_pack_replaces_a_bundled_rank() {
+    let p = Project::new();
+    p.pack(&facts_pack());
+    p.pack(&Pack::new("more").ecosystem(json!({
+        "signals": {"acme.kind": [{"rank": 10, "value": "b", "when": {"files": ["c.flag"]}}]},
+    })));
+    assert_rejected_saying(&p, "acme.kind");
+
+    // python/uv's rank-10 signal (uv.lock → uv), replaced by the project's: uv.lock now means poetry
+    let q = Project::new();
+    q.pack(&Pack::new("mine").ecosystem(json!({
+        "signals": {"python.pm": [{"rank": 10, "value": "poetry", "when": {"files": ["uv.lock"]}}]},
+    })));
+    q.file("pyproject.toml", "[project]\nname = \"x\"\nversion = \"0\"\n").file("uv.lock", "version = 1\n");
+    let report = status(&q);
+    assert!(pack_active(&report, "python/poetry"), "{report:#}");
+    assert!(!pack_active(&report, "python/uv"), "{report:#}");
+}
+
+#[test]
+fn s03_36_a_pinned_signal_gives_the_pinned_manager() {
+    let p = Project::new();
+    Pack::new("acmepin")
+        .when(json!({"files": ["never.flag"]}))
+        .ecosystem(json!({
+            "ecosystems": {"acmepin": {"description": "Test pins.", "manager": "acme.pm"}},
+            "dependencies": [{"rank": 10, "ecosystem": "acmepin", "files": "tool.json", "format": "json",
+                              "read": [{"key": "packageManager", "form": "pin"}]}],
+            "facts": {"acme.pm": {"description": "The pinned manager.", "otherwise": "none"}},
+            "signals": {"acme.pm": [
+                {"rank": 10, "pinned": true},
+                {"rank": 50, "value": "pnpm", "when": {"files": ["never.pnpm"]}},
+                {"rank": 51, "value": "yarn", "when": {"files": ["never.yarn"]}},
+            ]},
+        }))
+        .write_into(&p.path(".forge/packs/typescript"));
+    p.pack(&marked_when("on-pnpm", json!({"facts": {"acme.pm": "pnpm"}})));
+    p.file("a.txt", "MARK\n").file("tool.json", r#"{"packageManager": "pnpm@9.1.0"}"#);
+
+    assert!(active_at_root(&p, "on-pnpm"));
+}
+
+// ----- Libraries -----
+
+#[test]
+fn s03_37_a_unit_publishes_a_library_where_an_entry_holds() {
+    let p = Project::new();
+    deps_ecosystem(
+        &p,
+        json!({"libraries": [{"ecosystem": "acmedeps", "file": "deps.toml", "when": {"key": {"at": "library", "equals": true}}}]}),
+    );
+    p.pack(&marked_when("acme", json!({"library": "acmedeps"})));
+    p.file("lib/deps.toml", "library = true\ndeps = []\n").file("lib/a.txt", "MARK\n");
+    p.file("app/deps.toml", "deps = []\n").file("app/a.txt", "MARK\n");
+
+    assert_eq!(finding_paths(&check(&p), "acme/marker"), ["lib/a.txt"]);
+}
+
+#[test]
+fn s03_38_published_needs_evidence_in_ci_or_a_file() {
+    let p = Project::new();
+    deps_ecosystem(
+        &p,
+        json!({"publish": [{"ecosystem": "acmedeps", "ci": [".ci/*.yml"], "matches": "acme publish", "files": ["PUBLISHED"]}]}),
+    );
+    p.pack(&marked_when("acme", json!({"published": "acmedeps"})));
+    p.file("a.txt", "MARK\n").file(".ci/release.yml", "steps:\n  - run: acme build\n");
+    assert!(!active_at_root(&p, "acme"));
+
+    p.file(".ci/release.yml", "steps:\n  - run: acme publish --token x\n");
+    assert!(active_at_root(&p, "acme"));
+
+    p.file(".ci/release.yml", "steps: []\n").file("PUBLISHED", "");
+    assert!(active_at_root(&p, "acme"));
+}
