@@ -50,7 +50,7 @@ std::process::exit(result.exit_code());
 | Kind | Where | Notes |
 |---|---|---|
 | `grep` | `exec/pattern.rs`, `exec/records.rs` | patterns, `table`/`rows`/`says`/`unless`, prose, ratchets; `records` with `key`/`after`/`installs` (forge-guard's command models) |
-| `ast-grep` | `exec/astgrep.rs` | linked library, forbid and ratchets; `where` is skipped (type service) |
+| `ast-grep` | `exec/astgrep.rs` | linked library, forbid and ratchets; `where` asks the unit's type service (`types.rs`) |
 | `run`, tool op | `exec/action.rs` | reader `writes`/`files`/`names`/`cannot`/`each`/`keep`/report, plain diagnostics, restore on commit |
 | `run`, shell | `exec/shell.rs` | placeholders quoted, tool launchers on PATH, exit 0/1/77 |
 | `run`, function / extension | `exec/action.rs` | `ActionRequest` with only what the entry declared; tools through `forge_tools::sdk::PackTools` |
@@ -58,6 +58,17 @@ std::process::exit(result.exit_code());
 | `keys` | `exec/keys.rs`, `exec/keys/` | key paths, every op and `present`, formats, `config: <tool>` places; 04.54's setup edit is not written (only its value is read) |
 | `files` | `exec/files.rs`, `exec/files/` | `pair`, `immutable`, `forbidden`, `related`, file sets and `compare` |
 | `format_stdin` | `exec/filter.rs` | a tool's `format` operation through forge-tools' `Formatters`, or a shell filter; base copies' added lines (08.13; not cached with the turn snapshot, 08.14) |
+
+`types.rs` (`RunTypes`) is the one owner of "does this run have types": it looks each unit's type service up once
+per run on its socket (forge-services' `TypesClient`; it never starts one, 06.126) and asks each `where` question
+within the time the budget has left. A service that cannot answer skips the rule with `NeedsTypeService(<why>)`; an
+`unchecked` match is dropped with a note.
+
+Readers (06.71, 06.72): a reader's `when` is judged at prepare time (a rule run skipped where it does not hold); a
+`shared` reader's operation runs once per run (`SharedRuns`), and a `once` pattern is reported only by the first job,
+in rule-id order, calling that operation in the unit (`Reads`). A call whose reader takes `args: codes` keeps only
+those codes (`BoundOp::keeps`). An `in-set` with `workspaces: true` reads the set file in every unit of the job's
+project (its project root and the root's members).
 
 The steps run in 08.19 order. Inside a step, the following run alone and in rule-id order: fixes, format runs,
 and, where rewrites are restored, any action that is given files. The other jobs run concurrently, at most one per

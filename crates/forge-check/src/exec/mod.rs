@@ -71,6 +71,37 @@ pub(crate) struct Exec<'a> {
     pub(crate) rules_state: PathBuf,
     /// When the run's budget ends.
     pub(crate) deadline: Instant,
+    /// The run's type services (a rule's `where`, 04.27).
+    pub(crate) types: &'a crate::types::RunTypes<'a>,
+    /// The outputs of shared readers' operations, run once per run (06.72).
+    pub(crate) shared: &'a SharedRuns,
+}
+
+/// The operations whose reader is `shared`, each run once per run for the same invocation (06.72): every
+/// enforcement that reads it gets the same output.
+#[derive(Debug, Default)]
+pub(crate) struct SharedRuns(std::sync::Mutex<BTreeMap<String, std::sync::Arc<std::sync::OnceLock<forge_tools::OpOutcome>>>>);
+
+impl SharedRuns {
+    /// The outcome of the invocation `key`: run by `run` the first time it is asked for, then the same.
+    pub(crate) fn outcome(&self, key: String, run: impl FnOnce() -> forge_tools::OpOutcome) -> forge_tools::OpOutcome {
+        let cell = {
+            let mut map = self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            std::sync::Arc::clone(map.entry(key).or_default())
+        };
+        cell.get_or_init(run).clone()
+    }
+}
+
+/// Whether a job is the first, in rule-id order, of a step's jobs that call the same tool operation in its unit:
+/// that one reports its reader's `once` findings (06.72).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) enum Reads {
+    /// The first (or the only) one.
+    #[default]
+    First,
+    /// A later one: its `once` findings were the first one's.
+    Again,
 }
 
 impl Exec<'_> {
@@ -122,6 +153,9 @@ pub(crate) struct UnitData {
     pub(crate) roles: BTreeMap<String, Vec<String>>,
     /// The unit's files, unit-relative, excluded ones left out (for functions and extensions).
     pub(crate) listing: Vec<String>,
+    /// The directories of the units of its project: its project root and the root's workspace members,
+    /// repository-relative (an `in-set` set read from the workspace's packages).
+    pub(crate) project: Vec<String>,
     /// The rule's pack's settings (07.35).
     pub(crate) settings: Option<Value>,
 }
@@ -168,8 +202,9 @@ pub(crate) enum Voice {
 pub(crate) enum Work<'c> {
     /// A `grep` enforcement.
     Grep(&'c Grep),
-    /// An `ast-grep` enforcement, with its language's grammar.
-    AstGrep(&'c AstGrep, &'c str),
+    /// An `ast-grep` enforcement, with its language's grammar and the language its type service answers for
+    /// (`serve.types.language`; `None`: no tool serves its types).
+    AstGrep(&'c AstGrep, &'c str, Option<&'c str>),
     /// A `run` enforcement's action.
     Run {
         /// The enforcement.
@@ -202,6 +237,8 @@ pub(crate) struct Job<'c> {
     pub(crate) files: Vec<String>,
     /// Which diagnostics of its tool are candidates.
     pub(crate) codes: Codes,
+    /// Whether it reports its reader's `once` findings.
+    pub(crate) reads: Reads,
 }
 
 /// Which diagnostics of a `run` job's tool are candidates (08.26).
@@ -293,7 +330,7 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>) -> Done {
     }
     match job.work {
         Work::Grep(g) => pattern::grep(exec, job, g),
-        Work::AstGrep(a, grammar) => astgrep::run(exec, job, a, grammar),
+        Work::AstGrep(a, grammar, types) => astgrep::run(exec, job, a, grammar, types),
         Work::Run { check, mode, voice } => action::run_check(exec, job, check, mode, voice),
         Work::Keys(k) => keys::run(exec, job, k),
         Work::Files(f) => files::run(exec, job, f),

@@ -45,8 +45,8 @@ pub enum Skip {
     CouldNotStart(String),
     /// Its pattern does not compile.
     DoesNotCompile(String),
-    /// The type service cannot answer its `where`.
-    NeedsTypeService,
+    /// The type service cannot answer its `where`, and why.
+    NeedsTypeService(String),
     /// Its action skipped itself (a shell command's exit 77, a function's or extension's skip), saying why.
     ByAction(String),
 }
@@ -71,9 +71,9 @@ impl Skip {
                 note(NoteKind::ForgeFailure, format!("not checked: the check could not start ({why})"))
             }
             Skip::DoesNotCompile(why) => note(NoteKind::ForgeFailure, format!("not checked: {why}")),
-            Skip::NeedsTypeService => note(
+            Skip::NeedsTypeService(why) => note(
                 NoteKind::NotEnforced,
-                "not enforced: its matches need the type service, which is not available".to_owned(),
+                format!("not enforced: its matches need the type service, which is not available ({why})"),
             ),
             Skip::ByAction(why) => note(NoteKind::NotEnforced, format!("skipped: {why}")),
         }

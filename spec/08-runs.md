@@ -153,7 +153,10 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   06.29); its rule's machine-fact `when` does not hold (04.12); the budget ran out (`not
   checked: the run's time budget ran out after <n>s, before this check finished`); its action could not start (`not
   checked: the check could not start (<why>)`); its pattern does not compile; the type service cannot answer its
-  `where` (`not enforced: its matches need the type service, which is not available`).
+  `where` (`not enforced: its matches need the type service, which is not available (<why>)`). A run only asks the
+  unit's type service (`forge check` and the Stop hook start it first, 06.126), each question within the time the
+  budget has left; a match the service answers `unchecked` is dropped with the `not-enforced` note `not checked:
+  <why>`.
 - **08.30** A `ran` rule run is exactly one of: `clean` (nothing to report); `only-warnings` (an action read without a
   reader exited 0 and printed diagnostics: passes, with the `not-enforced` note `ok: only warnings` about the rule);
   `only-forge-files` (every candidate is in a file under `.forge/` or `.claude/`: passes, with no note and no

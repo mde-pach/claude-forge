@@ -425,7 +425,13 @@ fn s11_25_check_prints_blocking_findings_advice_then_notes() {
 fn s11_26_check_json_is_one_object() {
     let p = ready(&[pack().rule("hacks", NO_MORE_HACKS)]);
     p.file("h1.txt", "HACK\n").file("h2.txt", "HACK\n").commit("hacks");
-    p.file("h1.txt", "HACK\nHACK\n").file("h2.txt", "HACK\nHACK\n").file("a.txt", "x\nTODO\n").stage_all();
+    // R193: the ratchets step that fails ends a commit run (08.20), so the related locations come from a run of
+    // their own.
+    p.file("h1.txt", "HACK\nHACK\n").file("h2.txt", "HACK\nHACK\n").stage_all();
+    let run = p.forge(["check", "--changed", "--json"]);
+    let hacks = run.findings_of("acme/hacks");
+    assert!(hacks.iter().any(|h| h["related"].as_array().is_some_and(|r| r.iter().any(|l| l["path"] == "h2.txt"))), "{hacks:#?}");
+    p.file("h1.txt", "HACK\n").file("h2.txt", "HACK\n").file("a.txt", "x\nTODO\n").stage_all();
     let run = p.forge(["check", "--changed", "--json"]);
     run.exit(1);
     let v = run.json();
@@ -439,8 +445,6 @@ fn s11_26_check_json_is_one_object() {
     assert_eq!(f["line"], 2);
     assert_eq!(f["message"], TODO_MSG);
     assert_eq!(f["agent_text"], format!("a.txt:2 {TODO_MSG}"));
-    let hacks = run.findings_of("acme/hacks");
-    assert!(hacks.iter().any(|h| h["related"].as_array().is_some_and(|r| r.iter().any(|l| l["path"] == "h2.txt"))), "{hacks:#?}");
     assert!(v["notes"].as_array().is_some_and(|n| n.iter().all(|n| n.get("kind").is_some() && n.get("text").is_some())));
     assert!(v["ran"].as_array().is_some_and(|r| r.contains(&json!("acme/no-todo"))));
     assert!(v["timings_ms"].get("forge").is_some() && v["timings_ms"].get("tools").is_some(), "{v}");

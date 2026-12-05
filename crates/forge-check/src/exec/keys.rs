@@ -197,9 +197,13 @@ impl Tree<'_> {
 
     /// A whole file (unit-relative) parsed on `side`, its format given or from its name.
     fn document(&self, side: Side, unit_relative: &str, format: Option<Format>) -> Option<Value> {
-        let path = self.repo(unit_relative);
-        let format = format.or_else(|| self.format_of(&path))?;
-        parse(format, &self.read(side, &path)?).ok()
+        self.document_at(side, &self.repo(unit_relative), format)
+    }
+
+    /// A whole file (repository-relative) parsed on `side`, its format given or from its name.
+    fn document_at(&self, side: Side, path: &str, format: Option<Format>) -> Option<Value> {
+        let format = format.or_else(|| self.format_of(path))?;
+        parse(format, &self.read(side, path)?).ok()
     }
 
     /// A file (unit-relative) parsed on `side` from the nearest directory holding it: the unit's own, else each
@@ -219,10 +223,10 @@ impl Tree<'_> {
         }
     }
 
-    /// The files named `name` in the unit's workspace packages (each directory of the unit's listing holding one).
+    /// The files named `name` (repository-relative) in the packages of the unit's workspace: its project root and
+    /// the root's members (spec 03), wherever the unit is among them.
     fn workspace_files(&self, name: &str) -> Vec<String> {
-        let suffix = format!("/{name}");
-        self.job.unit.listing.iter().filter(|f| *f == name || f.ends_with(&suffix)).cloned().collect()
+        self.job.unit.project.iter().map(|d| if d.is_empty() { name.to_owned() } else { format!("{d}/{name}") }).collect()
     }
 }
 
@@ -632,7 +636,7 @@ impl Eval<'_> {
                     let Some(set) = &a.p.set else { continue };
                     let sources = if set.workspaces { tree.workspace_files(&set.file) } else { vec![set.file.clone()] };
                     let docs: Vec<Value> = if set.workspaces {
-                        sources.iter().filter_map(|f| tree.document(side, f, set.format)).collect()
+                        sources.iter().filter_map(|f| tree.document_at(side, f, set.format)).collect()
                     } else {
                         sources.iter().filter_map(|f| tree.enclosing_document(side, f, set.format)).collect()
                     };

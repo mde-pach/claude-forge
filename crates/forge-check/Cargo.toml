@@ -18,6 +18,8 @@ forge-model.workspace = true
 forge-sdk.workspace = true
 forge-guard.workspace = true
 forge-tools.workspace = true
+# The type service a rule's `where` asks (04.27): only its client.
+forge-services.workspace = true
 # The grammars this Forge parses sources with: the ones the bundled packs' languages name.
 ast-grep-config.workspace = true
 ast-grep-core.workspace = true

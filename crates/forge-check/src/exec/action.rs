@@ -16,12 +16,12 @@ use forge_sdk::action::{
 };
 use forge_sdk::data::DataSet;
 use forge_tools::read::diagnostics::read_plain;
-use forge_tools::read::{Each, FilesFrom, Hit, ReadContext, ReadOutcome, ReportFile};
+use forge_tools::read::{Each, FilesFrom, Hit, Once, ReadContext, ReadOutcome, ReportFile, Sharing};
 use forge_tools::runner::RunFailure;
 use forge_tools::{OpCall, OpInputs, OpOutcome};
 use serde::Deserialize;
 
-use super::{ActionMode, Done, Exec, Job, Voice, shell};
+use super::{ActionMode, Done, Exec, Job, Reads, Voice, shell};
 use crate::change::Coverage;
 use crate::outcome::{Candidate, Origin, Ran, RuleRun, Skip};
 use crate::policy::{ByFile, Fixes, PhaseMode, Rewrites, traits};
@@ -176,13 +176,10 @@ fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, budget: Budget<'_>) ->
     };
     let spec = bound.spec();
     let reader = spec.readers.get(&call.op);
-    let work = exec.scratch.join("calls").join(format!(
-        "{}-{}-{}-{}",
-        job.rule.id.as_str().replace('/', "-"),
-        job.unit.dir.replace('/', "-"),
-        call.tool,
-        call.op
-    ));
+    // A shared reader's run is the run's, not the rule's (06.72): its files go where every reader finds them.
+    let shared = reader.is_some_and(|r| r.sharing == Sharing::Shared);
+    let owner = if shared { "shared".to_owned() } else { job.rule.id.as_str().replace('/', "-") };
+    let work = exec.scratch.join("calls").join(format!("{owner}-{}-{}-{}", job.unit.dir.replace('/', "-"), call.tool, call.op));
     if let Err(e) = std::fs::create_dir_all(&work) {
         return Performed::ended(Ended::Skipped(Skip::CouldNotStart(format!("{}: {e}", work.display()))));
     }
@@ -399,7 +396,14 @@ fn run_once(
     };
     let runner = exec.tools.runner();
     let command = command_line(&job.unit.dir, &bound.invocation(&runner, &inputs).display());
-    let ended = match bound.run(&runner, &inputs) {
+    let outcome = match reader.map(|r| r.sharing) {
+        Some(Sharing::Shared) => {
+            let key = format!("{}\0{}\0{command}\0{}", exec.root.display(), job.unit.dir, inputs.files.join("\0"));
+            exec.shared.outcome(key, || bound.run(&runner, &inputs))
+        }
+        Some(Sharing::PerEnforcement) | None => bound.run(&runner, &inputs),
+    };
+    let ended = match outcome {
         OpOutcome::Ran(out) => {
             let status = out.code().unwrap_or(-1);
             let output = out.both();
@@ -427,7 +431,8 @@ fn run_once(
                             let hits: Vec<&Hit> = hits
                                 .iter()
                                 .filter(|h| kept.as_ref().is_none_or(|k| h.code.as_ref().is_some_and(|c| k.contains(c))))
-                                .filter(|h| job.codes.keeps(h.code.as_deref()))
+                                .filter(|h| job.codes.keeps(h.code.as_deref()) && bound.keeps(h.code.as_deref()))
+                                .filter(|h| h.once == Once::Each || job.reads == Reads::First)
                                 .collect();
                             let keyed = r.attribute.as_ref().filter(|a| a.rerun == forge_tools::read::Rerun::OnBase).map(|a| Keyed {
                                 keys: hits.iter().map(|h| attribution_key(&a.key, h)).collect(),
@@ -450,7 +455,7 @@ fn run_once(
                     Ended::Read {
                         findings: hits
                             .iter()
-                            .filter(|h| job.codes.keeps(h.code.as_deref()))
+                            .filter(|h| job.codes.keeps(h.code.as_deref()) && bound.keeps(h.code.as_deref()))
                             .map(|h| hit_finding(exec, job, h, &bound.resolved().tool))
                             .collect(),
                         status,

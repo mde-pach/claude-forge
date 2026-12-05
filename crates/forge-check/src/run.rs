@@ -27,7 +27,7 @@ use serde_json::Value;
 
 use crate::change::{Coverage, EditPart, Ground, Request};
 use crate::error::CheckError;
-use crate::exec::{self, ActionMode, Codes, Done, EngineFunctions, Exec, Job, UnitData, Voice, Work};
+use crate::exec::{self, ActionMode, Codes, Done, EngineFunctions, Exec, Job, Reads, SharedRuns, UnitData, Voice, Work};
 use crate::outcome::{Candidate, Origin, Part, Ran, RuleRun, RuleRunRecord, Skip};
 use crate::policy::{
     AdviceRules, AfterFailure, BaseComparison, BranchBase, Elsewhere, Fixes, InEdit, PhaseMode, Relative, RuleSet, RunPolicy,
@@ -239,6 +239,8 @@ struct Seat<'e> {
     policy: &'e RunPolicy,
     trigger: Trigger,
     deadline: std::time::Instant,
+    types: &'e crate::types::RunTypes<'e>,
+    shared: &'e SharedRuns,
 }
 
 /// What the steps gave.
@@ -314,6 +316,8 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             scratch: seat.scratch,
             rules_state: self.repo_state.join("rules"),
             deadline: seat.deadline,
+            types: seat.types,
+            shared: seat.shared,
         }
     }
 
@@ -334,7 +338,9 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             .map(|p| p.job.rule.id.clone())
             .collect();
         let deadline = self.world.clock.instant() + policy.budget;
-        let seat = Seat { root, scratch, policy, trigger: request.trigger(), deadline };
+        let types = crate::types::RunTypes::new(self.world, root);
+        let shared = SharedRuns::default();
+        let seat = Seat { root, scratch, policy, trigger: request.trigger(), deadline, types: &types, shared: &shared };
         if let Coverage::Change(change) = &mut coverage {
             let whole = Coverage::Change(change.clone());
             let formatted = self.formatted_added(&self.exec(&seat, &whole), change);
@@ -619,6 +625,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                             work: Work::Decided,
                             files: vec![path.clone()],
                             codes: Codes::Every,
+                            reads: Reads::First,
                         };
                         filters.push((job, action));
                     }
@@ -657,6 +664,20 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                 || (exec.policy.rewrites == crate::policy::Rewrites::Restored
                     && matches!(j.work, Work::Run { mode: ActionMode::Files, .. }))
         };
+        // 06.72: of the jobs calling one tool operation in one unit, the first in rule-id order reports `once` findings.
+        let mut callers: BTreeSet<(String, String)> = BTreeSet::new();
+        for &i in indices {
+            let job = &mut planned[i].job;
+            let Work::Run { check, mode, .. } = job.work else { continue };
+            let action = match mode {
+                ActionMode::Whole => Some(&check.whole),
+                ActionMode::Files => check.files.as_ref(),
+            };
+            if let Some(Action::Tool { tool, op, args }) = action {
+                let call = format!("{tool} {op} {}", args.join(" "));
+                job.reads = if callers.insert((job.unit.dir.clone(), call)) { Reads::First } else { Reads::Again };
+            }
+        }
         let mut blocked: BTreeSet<(RuleId, UnitId)> = BTreeSet::new();
         let first: Vec<usize> = indices.iter().copied().filter(|i| alone(&planned[*i].job)).collect();
         for i in first {
@@ -761,6 +782,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                     UnitData {
                         dir: unit_dir.clone(),
                         listing: listing.clone(),
+                        project: self.project_units(ru.unit),
                         facts: fact_map.clone(),
                         roles,
                         settings: pack_of(rule).and_then(|p| self.settings.get(p)).cloned(),
@@ -782,7 +804,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                 let mut push = |part: Part, step: Step, work: Work<'c>, files: Vec<String>, done: Option<Done>| {
                     let done = done.or_else(|| gate.clone().map(Done::skipped));
                     out.push(Planned {
-                        job: Job { rule, unit: data.clone(), part, step, work, files, codes: codes.clone() },
+                        job: Job { rule, unit: data.clone(), part, step, work, files, codes: codes.clone(), reads: Reads::First },
                         done,
                         unit: ru.unit,
                         on_branch: on_branch_next.take(),
@@ -836,7 +858,13 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                                 fs.extend(deleted.iter().cloned());
                             }
                             let not_due = fs.is_empty().then(|| Done::of(RuleRun::NotDue));
-                            push(part, step, Work::AstGrep(a, grammar), fs, not_due);
+                            let types = ru
+                                .scope
+                                .language()
+                                .and_then(|l| l.types.as_ref())
+                                .and_then(|(tool, _)| self.catalog().tool(tool))
+                                .and_then(|t| t.serve.as_ref()?.get("types")?.get("language")?.as_str());
+                            push(part, step, Work::AstGrep(a, grammar, types), fs, not_due);
                         }
                         Enforcement::Run(r) => {
                             // Its own run-time `when` (04.76): where it does not hold, it does not run (11.27).
@@ -860,6 +888,18 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                                     }
                                     FilesVia::Tool => fs.clear(),
                                 }
+                            }
+                            // 06.71: the reader of its tool operation does not run where its `when` does not hold.
+                            let action = match mode {
+                                ActionMode::Whole => Some(&r.whole),
+                                ActionMode::Files => r.files.as_ref(),
+                            };
+                            if let Some(Action::Tool { tool, op, .. }) = action
+                                && let Some(reader) = self.catalog().tool(tool).and_then(|t| t.readers.get(op.as_str()))
+                                && !judge.eval(&reader.when, ru.unit).holds()
+                            {
+                                push(part, step, Work::Decided, Vec::new(), Some(Done::skipped(Skip::Unmet(None))));
+                                continue;
                             }
                             let not_due = (!due).then(|| Done::of(RuleRun::NotDue));
                             push(part, step, Work::Run { check: r, mode, voice }, fs, not_due);
@@ -967,6 +1007,14 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             }
             _ => (ActionMode::Whole, voice, files.to_vec(), due),
         }
+    }
+
+    /// The directories of the units of `unit`'s project (spec 03 "Project root"): its project root and that root's
+    /// workspace members, repository-relative.
+    fn project_units(&self, unit: UnitId) -> Vec<String> {
+        let units = self.facts().units();
+        let root = units.get(unit).project_root();
+        units.all().iter().filter(|u| u.project_root() == root).map(|u| u.dir().to_owned()).collect()
     }
 
     /// The unit's files (unit-relative, excluded ones left out) and its known facts.
