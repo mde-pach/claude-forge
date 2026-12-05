@@ -65,3 +65,4 @@ Newest last. Each entry: what was done, by whom (me / agent), what's next. Decis
   06.50 vs 08.31 (timeout: note or finding), 06.51, 06.53, 06.119, 07.5, 08.30, 08.33, JSON shapes (json.items,
   attribute key 06.76/83).
 - Tests 09–12 committed (104 + 71 + 37 + 41). All chapters: 817 behaviour tests written, none run yet (no binary). Running: spec ambiguity settlement (all test authors' lists) · harness helpers pass 2 (pty, interrupt, background serve, accessors, real-selector fixture; then the selector/pty/interrupt tests) · forge-hooks · forge-app.
+- R125–R151 settled (test authors' ambiguities); spec updated. Code follow-ups: R135 (user-level decision `user`, forge-app), R140 (tool runs `runtime`, packs wire), R151 (report JSON in 11 Formats → forge-app).
