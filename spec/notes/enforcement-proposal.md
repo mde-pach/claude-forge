@@ -1,13 +1,15 @@
 # Proposal: who a rule is enforced for, and how its tool is set up
 
-Status: stages 1 to 3 (§10) are implemented and in the spec (§5.5, §4, §8.2, §11, §16, §17.6); stage
-4 is not yet. Sections of the spec it changes are named in brackets.
+Status: implemented, all four stages (§10), and in the spec (§3.5, §4, §5.5, §8.2, §11, §16,
+§17.6). Sections of the spec it changes are named in brackets.
 
 Found while implementing stage 2: a ruff `select` in the project's config replaces the codes of
 the file it extends (checked on ruff 0.17.1), so apply names that key (the adapter's `replaces`);
 Biome takes any `biome.json` below the root for a nested root config, so Forge's file is
 `.forge/tools/biome.settings.json`; oxlint prints only the rules of its enabled plugins, so the
-snippets' `plugins` lists are joined.
+snippets' `plugins` lists are joined. Stage 4 is pack data: an offer per project tool
+(`install-ruff`, `install-biome`, `install-typescript`) with the existing `lacks` and `add`;
+ty stays Forge's pinned tool (its adapter's runner), on the agent's PATH.
 
 ## 1. The problem it solves
 

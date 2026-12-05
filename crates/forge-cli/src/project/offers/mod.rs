@@ -372,8 +372,14 @@ impl<'a> Env<'a> {
         std::fs::read_to_string(self.ctx.base.join(f)).ok()
     }
 
+    /// Whether the rule is active for the project: an offer sets the project up, so a rule one
+    /// person enforces for themselves (§5.5) asks nothing of it.
     pub fn rule_active(&self, id: &str) -> bool {
-        self.ctx.plan.active.iter().any(|st| st.rule.id == id)
+        self.ctx
+            .plan
+            .active
+            .iter()
+            .any(|st| st.rule.id == id && !st.just_me)
     }
 
     pub fn pack_active(&self, id: &str) -> bool {
