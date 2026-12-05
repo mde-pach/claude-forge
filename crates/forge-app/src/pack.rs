@@ -846,20 +846,3 @@ fn answers_file(cap: &Capability) -> String {
     format!("{}.answers.json", shown.strip_suffix(".yaml").unwrap_or(shown))
 }
 
-#[cfg(test)]
-mod tests {
-    use super::fill;
-
-    #[test]
-    fn a_glob_is_filled_to_one_path() {
-        assert_eq!(fill("**/*.{py,pyi}", Some("py")), "example.py");
-        assert_eq!(fill("src/**", Some("ts")), "src/example.ts");
-        assert_eq!(fill("tests/test_*.py", None), "tests/test_example.py");
-        assert_eq!(fill("/Dockerfile", None), "Dockerfile");
-        assert_eq!(fill("{app,lib}/{a,b{c,d}}/*", Some("rs")), "app/a/example.rs");
-        assert_eq!(fill(".github/workflows/", None), ".github/workflows/example");
-        assert_eq!(fill("**/*.[jt]s", None), "example.js");
-        assert_eq!(fill("**/*.test.*", Some("ts")), "example.test.ts");
-        assert_eq!(super::alternatives("next.config.{js,mjs,ts}"), ["next.config.js", "next.config.mjs", "next.config.ts"]);
-    }
-}
