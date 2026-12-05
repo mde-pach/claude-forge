@@ -25,13 +25,13 @@ versions:
     - from: "2.1.0"
       source: "prettier CHANGELOG.md 2.1.0 / prettier.io/blog/2020/08/24/2.1.0.html: `--ignore-unknown` (#8829)"
       ops:
-        "format": [--write, --ignore-unknown, '{files}']
+        "format-files": [--write, --ignore-unknown, '{files}']
         "format-check": [--check]
-        "format-stdin": [--stdin-filepath, '{file}']
+        "format": [--stdin-filepath, '{file}']
 operations:
-  "format": {rest: true, files: many}
+  "format-files": {rest: true, files: many}
   "format-check": {rest: true}
-  "format-stdin": {files: one, stdin: true}
+  "format": {files: one, stdin: true}
 usage: {exit: [1, 2], pattern: "^\\[error\\] Invalid --[a-zA-Z-]+ value"}
 diagnostics:
   # lines about the whole run, not one finding: dropped from the findings

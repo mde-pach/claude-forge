@@ -5,6 +5,7 @@
 pub(crate) mod action;
 pub(crate) mod astgrep;
 pub(crate) mod files;
+pub(crate) mod filter;
 pub(crate) mod keys;
 pub(crate) mod pattern;
 pub(crate) mod shell;
@@ -45,11 +46,14 @@ impl EngineFunctions for NoEngineFunctions {
 }
 
 /// What every job of a run shares: read-only, so jobs run concurrently.
+#[derive(Clone)]
 pub(crate) struct Exec<'a> {
     /// The tree the actions run in: the repository, or a copy of its base tree (08.44).
     pub(crate) root: &'a Path,
     /// The repository itself (paths of candidates are its).
     pub(crate) repo: &'a Path,
+    /// The variables a shell action sets there (a base tree copy's environments, 08.44).
+    pub(crate) env: &'a [(String, std::ffi::OsString)],
     pub(crate) coverage: &'a Coverage,
     pub(crate) policy: &'a RunPolicy,
     pub(crate) trigger: Trigger,

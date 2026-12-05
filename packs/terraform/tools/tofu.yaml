@@ -22,11 +22,11 @@ versions:
     - from: "1.6.0"
       source: "github.com/opentofu/opentofu/releases/tag/v1.6.0 (first stable release); v1.6/CHANGELOG.md"
       ops:
-        "format": [fmt]
+        "format-files": [fmt]
         "format-check": [fmt, -check, -recursive]
         "validate": [validate, -no-color]
 operations:
-  "format": {rest: true}
+  "format-files": {rest: true}
   "format-check": {rest: true}
   "validate": {rest: true}
 usage: {exit: [1], pattern: "flag provided but not defined: |invalid ([a-z]+ )?value .+ for (flag )?-"}

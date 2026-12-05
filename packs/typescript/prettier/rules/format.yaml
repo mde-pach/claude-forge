@@ -3,8 +3,8 @@ enforce:
   - run:
       phase: format
       whole: {tool: prettier, op: format-check, args: [.]}
-      files: {tool: prettier, op: format}
-      format_stdin: {tool: prettier, op: format-stdin}
+      files: {tool: prettier, op: format-files}
+      format_stdin: {tool: prettier, op: format}
 tests:
   match:
     - files: {src/cart.ts: "export const total = (items: {price:number}[]) => items.reduce((s, i) => s + i.price, 0)\n"}

@@ -36,17 +36,17 @@ versions:
       to: "1.3.0"
       source: "developer.hashicorp.com/terraform/language/v1-compatibility-promises (1.x); hashicorp/terraform v1.3/CHANGELOG.md 1.3.0 (fmt accepts multiple target paths, #28191)"
       ops:
-        "format":
+        "format-files":
         "format-check": [fmt, -check, -recursive]
         "validate": [validate, -no-color]
     - from: "1.3.0"
       source: "hashicorp/terraform v1.3/CHANGELOG.md 1.3.0 ENHANCEMENTS: terraform fmt now accepts multiple target paths (#28191)"
       ops:
-        "format": [fmt, '{files}']
+        "format-files": [fmt, '{files}']
         "format-check": [fmt, -check, -recursive]
         "validate": [validate, -no-color]
 operations:
-  "format": {rest: true, files: many}
+  "format-files": {rest: true, files: many}
   "format-check": {rest: true}
   "validate": {rest: true}
 usage: {exit: [1], pattern: "flag provided but not defined: |invalid ([a-z]+ )?value .+ for (flag )?-"}

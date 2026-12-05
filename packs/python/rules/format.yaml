@@ -4,8 +4,8 @@ enforce:
   - run:
       phase: format
       whole: {tool: ruff, op: format-check, args: [.]}
-      files: {tool: ruff, op: format}
-      format_stdin: {tool: ruff, op: format-stdin}
+      files: {tool: ruff, op: format-files}
+      format_stdin: {tool: ruff, op: format}
 tests:
   match: ["x=1\n"]
   no_match: ["x = 1\n"]

@@ -6,7 +6,7 @@ enforce:
       phase: lint
       whole: {tool: biome, op: ci, args: [.]}
       files: {tool: biome, op: fix}
-      format_stdin: {tool: biome, op: format-stdin}
+      format_stdin: {tool: biome, op: format}
 tests:
   match: ["export const same = (a: number, b: number) => a == b;\n"]
   no_match: ["export const same = (a: number, b: number) => a === b;\n"]

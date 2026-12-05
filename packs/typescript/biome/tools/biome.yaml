@@ -37,7 +37,7 @@ versions:
       ops:
         "ci": [ci, --colors=off, --max-diagnostics=200]
         "fix": [check, --colors=off, --apply, --no-errors-on-unmatched, '{files}']
-        "format-stdin": [format, --stdin-file-path, '{file}']
+        "format": [format, --stdin-file-path, '{file}']
         "lint": [lint, --colors=off, --max-diagnostics=200]
         "lint-json":
     - from: "1.7.0"
@@ -46,7 +46,7 @@ versions:
       ops:
         "ci": [ci, --colors=off, --max-diagnostics=200]
         "fix": [check, --colors=off, --apply, --no-errors-on-unmatched, '{files}']
-        "format-stdin": [format, --stdin-file-path, '{file}']
+        "format": [format, --stdin-file-path, '{file}']
         "lint": [lint, --colors=off, --max-diagnostics=200]
         "lint-json": [lint, --reporter=json, --max-diagnostics=50]
     - from: "1.8.0"
@@ -55,7 +55,7 @@ versions:
       ops:
         "ci": [ci, --colors=off, --max-diagnostics=200]
         "fix": [check, --colors=off, --write, --no-errors-on-unmatched, '{files}']
-        "format-stdin": [format, --stdin-file-path, '{file}']
+        "format": [format, --stdin-file-path, '{file}']
         "lint": [lint, --colors=off, --max-diagnostics=200]
         "lint-json": [lint, --reporter=json, --max-diagnostics=50]
     - from: "1.9.0"
@@ -63,13 +63,13 @@ versions:
       ops:
         "ci": [ci, --colors=off, --max-diagnostics=none]
         "fix": [check, --colors=off, --write, --no-errors-on-unmatched, '{files}']
-        "format-stdin": [format, --stdin-file-path, '{file}']
+        "format": [format, --stdin-file-path, '{file}']
         "lint": [lint, --colors=off, --max-diagnostics=none]
         "lint-json": [lint, --reporter=json, --max-diagnostics=50]
 operations:
   "ci": {rest: true}
   "fix": {rest: true, files: many}
-  "format-stdin": {files: one, stdin: true}
+  "format": {files: one, stdin: true}
   "lint": {rest: true}
   "lint-json": {rest: true}
 usage: {exit: [1], pattern: "^(flags/invalid|Error: )"}

@@ -67,6 +67,7 @@
   "roles": 64,
   "rule when -> Condition": 65,
   "rules": 729,
+  "rules calling a renamed format operation (R118)": 4,
   "rules deleted (deprecated)": 2,
   "rules from merges": 3,
   "rules merged (per-runner duplicates)": 12,
@@ -94,6 +95,7 @@
   "tool enforcement with settings": 25,
   "tool enforcements": 57,
   "tool files given what pack code knew (R106)": 5,
+  "tool files: format-stdin -> format, format -> format-files (R118)": 5,
   "tool targets merged": 285,
   "tools": 65,
   "yaml top-level key (R71)": 2,
@@ -724,6 +726,26 @@
    {
     "file": "packs/typescript/bun/tools/bun.yaml",
     "what": "add-dev operation ['add', '--dev'] added to every range (05.82; versions unverified)"
+   },
+   {
+    "file": "packs/python/tools/ruff.yaml",
+    "what": "operations renamed: format -> format-files, format-stdin -> format (R118)"
+   },
+   {
+    "file": "packs/terraform/tools/terraform.yaml",
+    "what": "operations renamed: format -> format-files, format-stdin -> format (R118)"
+   },
+   {
+    "file": "packs/terraform/tools/tofu.yaml",
+    "what": "operations renamed: format -> format-files, format-stdin -> format (R118)"
+   },
+   {
+    "file": "packs/typescript/biome/tools/biome.yaml",
+    "what": "operations renamed: format -> format-files, format-stdin -> format (R118)"
+   },
+   {
+    "file": "packs/typescript/prettier/tools/prettier.yaml",
+    "what": "operations renamed: format -> format-files, format-stdin -> format (R118)"
    }
   ],
   "not-merged": [

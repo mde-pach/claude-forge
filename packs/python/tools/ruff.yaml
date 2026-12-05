@@ -28,9 +28,9 @@ versions:
       source: "changelogs/0.1.x.md 0.1.4 (#8203); changelogs/0.2.x.md 0.2.0 Deprecations"
       ops:
         "fix": [check, --fix, --fixable, 'I,UP', --show-fixes, --output-format, text, '{files}']
-        "format": [format, '{files}']
+        "format-files": [format, '{files}']
         "format-check": [format, --check]
-        "format-stdin": [format, --stdin-filename, '{file}', '-']
+        "format": [format, --stdin-filename, '{file}', '-']
         "lint": [check, --output-format, text, '{files}']
         "lint-json": [check, --output-format, json]
         "lint-json-stdin": [check, --no-cache, --no-fix, --output-format, json, --stdin-filename, '{file}', '-']
@@ -42,9 +42,9 @@ versions:
       source: "changelogs/0.2.x.md 0.2.0 (concise output format; settings moved under lint)"
       ops:
         "fix": [check, --fix, --fixable, 'I,UP', --show-fixes, --output-format, concise, '{files}']
-        "format": [format, '{files}']
+        "format-files": [format, '{files}']
         "format-check": [format, --check]
-        "format-stdin": [format, --stdin-filename, '{file}', '-']
+        "format": [format, --stdin-filename, '{file}', '-']
         "lint": [check, --output-format, concise, '{files}']
         "lint-json": [check, --output-format, json]
         "lint-json-stdin": [check, --no-cache, --no-fix, --output-format, json, --stdin-filename, '{file}', '-']
@@ -55,9 +55,9 @@ versions:
       source: "ruff format --check on 0.15.0 and 0.16.0 (the formatter's diagnostics output)"
       ops:
         "fix": [check, --fix, --fixable, 'I,UP', --show-fixes, --output-format, concise, '{files}']
-        "format": [format, '{files}']
+        "format-files": [format, '{files}']
         "format-check": [format, --check, --output-format, concise]
-        "format-stdin": [format, --stdin-filename, '{file}', '-']
+        "format": [format, --stdin-filename, '{file}', '-']
         "lint": [check, --output-format, concise, '{files}']
         "lint-json": [check, --output-format, json]
         "lint-json-stdin": [check, --no-cache, --no-fix, --output-format, json, --stdin-filename, '{file}', '-']
@@ -66,9 +66,9 @@ versions:
         "settings-warnings": [check, --exit-zero, --no-cache]
 operations:
   "fix": {rest: true, files: many}
-  "format": {rest: true, files: many}
+  "format-files": {rest: true, files: many}
   "format-check": {rest: true}
-  "format-stdin": {files: one, stdin: true}
+  "format": {files: one, stdin: true}
   "lint": {rest: true, files: many}
   "lint-json": {rest: true}
   "lint-json-stdin": {files: one, stdin: true}

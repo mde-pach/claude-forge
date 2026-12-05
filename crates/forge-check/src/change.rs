@@ -429,6 +429,21 @@ impl Ground<'_> {
     }
 }
 
+/// The lines in both sets of ranges (08.13: added against the base copy and against its formatted copy).
+pub(crate) fn intersect(a: &[Lines], b: &[Lines]) -> Vec<Lines> {
+    let mut out = Vec::new();
+    for (a0, a1) in a {
+        for (b0, b1) in b {
+            let (lo, hi) = ((*a0).max(*b0), (*a1).min(*b1));
+            if lo <= hi {
+                out.push((lo, hi));
+            }
+        }
+    }
+    out.sort_unstable();
+    out
+}
+
 /// The lines of `now` added against `before` (08.12): git's Myers diff with its line heuristics; every line when the
 /// base lacks the file.
 pub(crate) fn added_lines(before: Option<&[u8]>, now: &[u8]) -> Vec<Lines> {

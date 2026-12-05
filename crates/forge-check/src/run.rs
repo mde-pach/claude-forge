@@ -263,7 +263,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         let facts = self.facts();
         let excluded = |p: &str| facts.is_marked(RoleMarker::Excluded, p);
         let ground = Ground { root, git: self.git, scratch, excluded: &excluded };
-        let coverage = ground.coverage(request)?;
+        let mut coverage = ground.coverage(request)?;
         let part = match request {
             Request::AfterEdit { part, .. } => *part,
             _ => EditPart::Immediate,
@@ -274,10 +274,12 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             .filter(|p| p.done.is_none() && policy.step(p.job.step) == StepTime::Deferred)
             .map(|p| p.job.rule.id.clone())
             .collect();
-        let exec = Exec {
+        let deadline = self.world.clock.instant() + policy.budget;
+        let exec_on = |coverage: &'_ Coverage| Exec {
             root,
             repo: root,
-            coverage: &coverage,
+            env: &[],
+            coverage,
             policy,
             trigger: request.trigger(),
             tools: self.tools,
@@ -288,8 +290,15 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             catalog: self.catalog(),
             scratch,
             rules_state: self.repo_state.join("rules"),
-            deadline: self.world.clock.instant() + policy.budget,
+            deadline,
         };
+        if let Coverage::Change(change) = &mut coverage {
+            let formatted = self.formatted_added(&exec_on(&Coverage::Change(change.clone())), change);
+            for (path, lines) in formatted {
+                change.added.insert(path, lines);
+            }
+        }
+        let base_tree = std::cell::OnceCell::new();
         let mut timings = Vec::new();
         let mut stopped = false;
         for step in Step::ORDER {
@@ -309,8 +318,21 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                 continue;
             }
             let started = self.world.clock.instant();
+            let exec = exec_on(&coverage);
             self.run_step(&exec, &mut planned, &indices);
+            for &i in &indices {
+                if let Some(done) = planned[i].done.as_mut() {
+                    self.compare_with_base(&exec, &base_tree, &planned[i].job, done);
+                }
+            }
             timings.push((step, self.world.clock.instant().saturating_duration_since(started)));
+            if let Coverage::Change(change) = &mut coverage {
+                for i in &indices {
+                    for r in planned[*i].done.as_ref().map(|d| d.rewrote.as_slice()).unwrap_or_default() {
+                        change.take_in(root, &r.path, r.before.as_deref())?;
+                    }
+                }
+            }
             let blocks = indices.iter().any(|i| match planned[*i].done.as_ref().map(|d| &d.run) {
                 Some(RuleRun::Ran(Ran::Found(cs))) => cs.iter().any(|c| {
                     c.finding.severity == Severity::Error
@@ -324,6 +346,158 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             }
         }
         Ok(self.finish(policy, request.trigger(), &coverage, Steps { planned, deferred, timings }))
+    }
+
+    /// 08.43, 08.44: a `run` whose diagnostics name only unchanged files, in a run whose policy compares them with
+    /// the base, runs again on a copy of the base tree; only its new output counts (`caused-elsewhere`). Without a
+    /// copy (it cannot be made or run there), the stated candidates count, with the note.
+    fn compare_with_base(
+        &self,
+        exec: &Exec<'_>,
+        tree: &std::cell::OnceCell<Result<crate::base_tree::BaseTree, String>>,
+        job: &Job<'c>,
+        done: &mut Done,
+    ) {
+        let Work::Run { check, mode, voice } = job.work else { return };
+        let comparison = traits(check.phase).elsewhere;
+        let RuleRun::Ran(Ran::Found(cands)) = &mut done.run else { return };
+        if exec.policy.elsewhere != Elsewhere::ComparedWithBase
+            || comparison == BaseComparison::None
+            || cands.is_empty()
+            || !cands.iter().all(|c| c.origin == Origin::InUnchangedFile)
+        {
+            return;
+        }
+        let Some(change) = exec.coverage.change() else { return };
+        let about = NoteSubject::Rule(job.rule.id.clone());
+        let base = change.base.label();
+        let built = tree.get_or_init(|| {
+            let facts = self.facts();
+            let tool_cache = |p: &str| facts.is_marked(RoleMarker::ToolCache, p);
+            let sdk = forge_tools::sdk::PackTools::new(self.tools.specs(), self.tools.runner(), std::iter::empty());
+            let ground = crate::base_tree::Ground {
+                git: self.git,
+                catalog: self.catalog(),
+                registry: self.registry,
+                world: self.world,
+                tools: &sdk,
+                tool_cache: &tool_cache,
+            };
+            ground.build(change, &exec.scratch.join("base-tree"))
+        });
+        let rerun = match built {
+            Ok(tree) if !tree.env.is_empty() && uses_tool_op(check, mode) => Err(format!(
+                "its environment needs {} set, which a tool operation cannot be given",
+                tree.env.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>().join(", ")
+            )),
+            Ok(tree) => {
+                let at_base = Exec { root: &tree.dir, env: &tree.env, ..exec.clone() };
+                let mut base_job = job.clone();
+                base_job.files.retain(|f| tree.dir.join(f).exists());
+                match exec::action::run_check(&at_base, &base_job, check, mode, voice).run {
+                    RuleRun::Ran(Ran::Found(b)) => Ok(b),
+                    RuleRun::Ran(_) => Ok(Vec::new()),
+                    RuleRun::Skipped(skip) => Err(skip
+                        .note(&job.rule.id)
+                        .map_or_else(|| "it did not run there".to_owned(), |n| n.text)),
+                    RuleRun::NotDue | RuleRun::NotApplicable => Ok(Vec::new()),
+                }
+            }
+            Err(why) => Err(why.clone()),
+        };
+        match rerun {
+            Ok(before) => {
+                let key = |c: &Candidate| compared(comparison, &c.finding);
+                let mut was: BTreeMap<String, usize> = BTreeMap::new();
+                for c in &before {
+                    *was.entry(key(c)).or_default() += 1;
+                }
+                cands.retain_mut(|c| {
+                    if let Some(n) = was.get_mut(&key(c)).filter(|n| **n > 0) {
+                        *n -= 1;
+                        return false;
+                    }
+                    c.origin = Origin::CausedElsewhere;
+                    true
+                });
+                if cands.is_empty() {
+                    done.notes.push(
+                        Note::new(NoteKind::NotApplicable, format!("ok for this change: what it reports was already there at {base}"))
+                            .about(about),
+                    );
+                    done.run = RuleRun::Ran(Ran::Clean);
+                }
+            }
+            Err(why) => {
+                let counts = if comparison == BaseComparison::Diagnostics {
+                    "only those in the changed files count"
+                } else {
+                    "all of it counts"
+                };
+                done.notes.push(
+                    Note::new(NoteKind::ForgeFailure, format!("could not be compared with {base}: {why}; {counts}"))
+                        .about(about),
+                );
+                if comparison == BaseComparison::Diagnostics {
+                    done.run = RuleRun::Ran(Ran::Clean);
+                } else {
+                    for c in cands.iter_mut() {
+                        c.origin = Origin::CausedElsewhere;
+                    }
+                }
+            }
+        }
+    }
+
+    /// 08.13: each changed file with a base copy, where a `run` in its scope has `format_stdin`, counts as added
+    /// only the lines added against both its base copy and that copy formatted by the filter(s); a filter that is
+    /// missing, fails or prints nothing leaves the plain comparison.
+    fn formatted_added(&self, exec: &Exec<'_>, change: &crate::change::Change) -> Vec<(String, Vec<crate::change::Lines>)> {
+        let facts = self.facts();
+        let mut out = Vec::new();
+        for path in change.existing.iter().filter(|p| change.in_base.contains(*p)) {
+            let Some(copy) = change.base_copy(path) else { continue };
+            let Ok(mut text) = std::fs::read(&copy) else { continue };
+            let mut filters: Vec<(Job<'c>, &Action)> = Vec::new();
+            for pr in self.plan.rules() {
+                for ru in pr.units.iter().filter(|u| u.scope.contains(facts, ScopePath::Repository(path))) {
+                    for e in &pr.rule.enforce {
+                        let Enforcement::Run(r) = e else { continue };
+                        let Some(action) = &r.format_stdin else { continue };
+                        let job = Job {
+                            rule: pr.rule,
+                            unit: UnitData { dir: facts.units().get(ru.unit).dir().to_owned(), ..UnitData::default() },
+                            part: Part::Fix,
+                            step: Step::Phase(r.phase),
+                            work: Work::Decided,
+                            files: vec![path.clone()],
+                        };
+                        filters.push((job, action));
+                    }
+                }
+            }
+            if filters.is_empty() {
+                continue;
+            }
+            let mut ok = true;
+            for (job, action) in &filters {
+                match exec::filter::format_copy(exec, job, action, path, &text) {
+                    Some(t) => text = t,
+                    None => {
+                        ok = false;
+                        break;
+                    }
+                }
+            }
+            if !ok {
+                continue;
+            }
+            let Ok(now) = std::fs::read(exec.root.join(path)) else { continue };
+            let against_formatted = crate::change::added_lines(Some(&text), &now);
+            let plain = change.added.get(path).cloned().unwrap_or_default();
+            out.push((path.clone(), crate::change::intersect(&plain, &against_formatted)));
+        }
+        out
     }
 
     /// Runs one step's jobs: fixes and rewriting actions alone, in rule-id order, then the rest concurrently, at
@@ -662,8 +836,16 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         for p in planned {
             let Planned { job, done, .. } = p;
             let Some(mut done) = done else { continue };
-            rewrote.extend(done.rewrote.iter().cloned());
+            rewrote.extend(done.rewrote.iter().map(|r| r.path.clone()));
             if let RuleRun::Ran(Ran::Found(cands)) = &mut done.run {
+                // A file a fix rewrote is the change's from then on (08.34): what names it is re-attributed.
+                if let Some(change) = coverage.change() {
+                    for c in cands.iter_mut().filter(|c| c.origin == Origin::InUnchangedFile) {
+                        if c.finding.paths().any(|p| change.changed.iter().any(|x| x == p)) {
+                            c.origin = Origin::InChangedFile;
+                        }
+                    }
+                }
                 let phase = match job.work {
                     Work::Run { check, .. } => Some(check.phase),
                     _ => None,
@@ -740,6 +922,26 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
     }
 }
 
+/// What a candidate is compared by with a base run's (08.43): its text with digits removed (`format`, `lint`), or
+/// its diagnostic's text without location (`typecheck`).
+fn compared(comparison: BaseComparison, f: &forge_core::output::Finding) -> String {
+    match comparison {
+        BaseComparison::Lines => f.agent_text().chars().filter(|c| !c.is_ascii_digit()).collect(),
+        BaseComparison::Diagnostics | BaseComparison::None => {
+            format!("{}\u{0}{}", f.code.as_deref().unwrap_or_default(), f.message)
+        }
+    }
+}
+
+/// Whether the action a `run` job runs is a tool operation (it takes no environment variable, 08.44).
+fn uses_tool_op(check: &RunCheck, mode: ActionMode) -> bool {
+    let action = match mode {
+        ActionMode::Whole => &check.whole,
+        ActionMode::Files => check.files.as_ref().unwrap_or(&check.whole),
+    };
+    matches!(action, Action::Tool { .. })
+}
+
 /// The work of an enforcement.
 fn work_of(e: &Enforcement, mode: ActionMode, voice: Voice) -> Work<'_> {
     match e {
@@ -772,22 +974,7 @@ fn elsewhere(policy: &RunPolicy, phase: Option<Phase>, cands: &mut Vec<Candidate
             );
             cands.clear();
         }
-        (Elsewhere::ComparedWithBase, comparison) => {
-            let counts = if comparison == BaseComparison::Diagnostics { "only those in the changed files count" } else { "all of it counts" };
-            notes.push(
-                Note::new(
-                    NoteKind::ForgeFailure,
-                    format!("could not be compared with {base}: this Forge does not run actions on a base tree copy yet; {counts}"),
-                )
-                .about(about),
-            );
-            if comparison == BaseComparison::Diagnostics {
-                cands.clear();
-            } else {
-                for c in cands.iter_mut() {
-                    c.origin = Origin::CausedElsewhere;
-                }
-            }
-        }
+        // Compared with a run on the base tree as the step ended (`Check::compare_with_base`).
+        (Elsewhere::ComparedWithBase, _) => {}
     }
 }

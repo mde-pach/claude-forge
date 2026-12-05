@@ -2670,8 +2670,50 @@ def migrate() -> None:
     apply_r2_resolutions()
     apply_guard_resolutions()
     apply_extension_resolutions()
+    apply_apply_resolutions()
     overlay()
     write_log()
+
+
+def apply_apply_resolutions() -> None:
+    """R0 resolution 118 (from forge-apply, R4): `format` is the operation that formats bytes (standard input in, the
+    formatted bytes out, `{file}` naming the path); apply writes shared JSON and setups' edits through the active
+    formatter's (10.13). The v1 adapters' `format-stdin` is that operation; their in-place `format` (files written
+    where they are) becomes `format-files`, so `format` has the one meaning."""
+    renames = [("format", "format-files"), ("format-stdin", "format")]
+    renamed = set()
+    for p in sorted(NEW.rglob("tools/*.yaml")):
+        d = load(p)
+        ops = d.get("operations") or {}
+        if not any(old in ops for old, _ in renames):
+            continue
+        def styled(m, old, new):
+            # the new key written as the old one was (quoted)
+            k = next((x for x in m if x == old), None)
+            return new if k is None or type(k) is str else type(k)(new)
+        for old, new in renames:
+            rename(ops, old, styled(ops, old, new))
+            for r in (d.get("versions") or {}).get("ranges") or []:
+                rops = r.get("ops") or {}
+                rename(rops, old, styled(rops, old, new))
+        dump(d, p)
+        renamed.add(p.stem)
+        COUNT["tool files: format-stdin -> format, format -> format-files (R118)"] += 1
+        log("model", f"packs/{p.relative_to(NEW)}", "operations renamed: format -> format-files, format-stdin -> format (R118)")
+    names = dict(renames)
+    for p in sorted(NEW.rglob("rules/*.yaml")):
+        d = load(p)
+        changed = False
+        for e in d.get("enforce") or []:
+            r = e.get("run") if isinstance(e, dict) else None
+            for k in ("whole", "files", "format_stdin"):
+                a = (r or {}).get(k)
+                if isinstance(a, dict) and a.get("tool") in renamed and a.get("op") in names:
+                    a["op"] = names[a["op"]]
+                    changed = True
+        if changed:
+            dump(d, p)
+            COUNT["rules calling a renamed format operation (R118)"] += 1
 
 
 def overlay() -> None:

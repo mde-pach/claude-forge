@@ -54,3 +54,7 @@ Newest last. Each entry: what was done, by whom (me / agent), what's next. Decis
 - Core `spawn_piped` + services wiring committed: LSP hub restart and MCP proxy (uvx mcp-server-time) exercised for real. Agent on R116 (SDK LanguageClients, ty/typescript type-service code into forge-ecosystems).
 - forge-check committed (ruff findings for real; commit runs judge staged only). L5 running: forge-hooks · forge-app · forge-check completion (keys/files, base-tree rerun, engine functions, interrupts). TODO: PackTools timeout (SDK) so extension tool calls respect run budgets.
 - R116 committed: bundled packs load with ZERO errors; ty type service answered 5/5 for real. Left: ty 'untyped packages as Any' (needs a ty operation + ConfigureInput settings).
+- Tests 02–05 committed (63 + 61 + 130 + 63). TODO (test pass 2, after the CLI exists): selector-dependent 05
+  behaviours (05.19–33, 35, 44, 45, 48, 50–56, 62, 64) written against the real selector (R23: real key in the test
+  env, no fake); pty helper for 05.70; harness accessors (status sections/notes, config root). Ambiguities to settle:
+  03.54, 04.104 vs 06, 04.94 case format, 04.119, 04.54/59/63 placeholder texts, 05.3 hash input.

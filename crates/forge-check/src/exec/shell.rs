@@ -42,12 +42,10 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, script: Script<'_>, budget: Bu
         Ok(p) => p,
         Err(skip) => return Performed { ended: Ended::Skipped(skip), command, notes: Vec::new() },
     };
-    let inv = Invocation::new("sh")
-        .arg("-c")
-        .arg(&text)
-        .cwd(exec.unit_dir(&job.unit.dir))
-        .env("PATH", path)
-        .timeout(timeout);
+    let inv = exec.env.iter().fold(
+        Invocation::new("sh").arg("-c").arg(&text).cwd(exec.unit_dir(&job.unit.dir)).env("PATH", path).timeout(timeout),
+        |inv, (name, value)| inv.env(name, value),
+    );
     let out = match exec.world.proc.run(&inv) {
         Ok(o) => o,
         Err(e) => {
@@ -164,7 +162,7 @@ fn lines(job: &Job<'_>, text: &str) -> Vec<Finding> {
 }
 
 /// The script with its placeholders expanded and quoted (04.73).
-fn expand(exec: &Exec<'_>, job: &Job<'_>, text: &str, files: &[String]) -> Result<String, Skip> {
+pub(crate) fn expand(exec: &Exec<'_>, job: &Job<'_>, text: &str, files: &[String]) -> Result<String, Skip> {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     while let Some(start) = rest.find('{') {
@@ -243,7 +241,7 @@ fn op_line(exec: &Exec<'_>, job: &Job<'_>, text: &str) -> Result<String, Skip> {
 }
 
 /// The PATH of a shell action: a directory holding one launcher per declared tool, then the runner's search path.
-fn tool_path(exec: &Exec<'_>, job: &Job<'_>, tools: &[ToolId]) -> Result<String, Skip> {
+pub(crate) fn tool_path(exec: &Exec<'_>, job: &Job<'_>, tools: &[ToolId]) -> Result<String, Skip> {
     let search = exec.tools.runner().search().value();
     if tools.is_empty() {
         return Ok(search);
