@@ -329,3 +329,10 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
 187. The turn's advice ledger keys advice by rule and message without its location: one advice is said once per turn.
 188. 02.35's reserved directory names apply to top-level packs too.
 189. A settings shape object with `properties` may also say `type: object` and `description`; `type` is implied.
+
+## From the pack-case triage (test-runs/bugs-packs.md)
+
+190. `forge pack test` installs a case project's declared dependencies (`tests.deps`, written by ecosystem code, 156)
+     with the ecosystem's pinned package manager before running, cached by content hash under the cache root; a
+     project-sourced tool (eslint, knip, jscpd, …) is then found as in a real project.
+191. Every tool a bundled rule runs has a pinned download source unless it is project-sourced (terraform gains one).
