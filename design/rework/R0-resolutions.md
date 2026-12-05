@@ -270,7 +270,9 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
 154. `forge check` starts the type service when a rule with a `where` (type-dependent) runs, as the hooks do.
 155. Audits run in `forge status` through forge-tools' `audit::judge`; their results are the audit section.
 156. `pack test` dependencies are written by ecosystem code (an SDK `write_deps` per ecosystem), never by forge-app.
-157. A text test case names its `path:` unless the rule's scope is one literal path.
+157. A plain-text test case is allowed only when the rule's scope is one literal path (the case is that file);
+     otherwise a case is a fixture `{files: {<path>: <text>}}`, which names the path. No `{text, path}` form.
+     (Amended: the fixture form already says it.)
 158. The Claude Code tool-input keys (Bash `command`, file `file_path`, …) live once, in forge-guard's `ToolCall`
      constructors; forge-hooks and forge-app use them.
 159. Self update's "latest" is the text file `<download base>/latest` (one version line).
