@@ -76,4 +76,4 @@ actions:
               setup: "setupFilesAfterEnv {setup}"
               shuffle: randomize
               prefix: {package.json: "jest."}
-    what: add {added} to {file}
+    what: make the test runners shuffle the tests and load the setup that refuses other hosts, in {files}

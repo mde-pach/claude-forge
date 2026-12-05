@@ -129,7 +129,8 @@ report of `forge check`, the exit codes, and every command and flag.
 
 - **11.34** The binary runs the same program as `forge` and as `claude-forge`.
 - **11.35** Every command first runs the version launcher (chapter 12), `serve` included, except `internal` and
-  `types`, which the running binary started for itself.
+  `types`, which the running binary started for itself; `forge self …`, `--user` commands and user-level hooks run
+  the installed Forge (12.50, 12.51).
 - **11.36** A project-level command outside a git repository fails: `forge: not inside a git repository (use --user
   for the user-level setup)`, exit 2.
 - **11.37** `--user` and `--settings-local` together are a usage error.

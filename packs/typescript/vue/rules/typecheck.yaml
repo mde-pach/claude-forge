@@ -3,24 +3,10 @@ scope: {files: ["**/*.vue", "**/*.ts", "**/*.tsx", "**/*.mts"]}
 enforce:
   - run:
       phase: typecheck
-      when:
-        all:
-          - content: {files: [tsconfig.json], pattern: '"references"'}
-          - not:
-              all:
-                - content: {files: [tsconfig.json], pattern: '\.nuxt/'}
-                - not: {local_file: {file: .nuxt/tsconfig.json}}
-      whole: {tool: vue-tsc, op: typecheck-build}
-  - run:
-      phase: typecheck
-      when:
-        all:
-          - not: {content: {files: [tsconfig.json], pattern: '"references"'}}
-          - not:
-              all:
-                - content: {files: [tsconfig.json], pattern: '\.nuxt/'}
-                - not: {local_file: {file: .nuxt/tsconfig.json}}
-      whole: {tool: vue-tsc, op: typecheck}
+      whole:
+        shell: |
+          if grep -q '\.nuxt/' tsconfig.json 2>/dev/null && [ ! -d .nuxt ]; then echo 'no .nuxt/ (run nuxt prepare)'; exit 77; fi
+          if grep -q '"references"' tsconfig.json 2>/dev/null; then {op:vue-tsc/typecheck-build}; else {op:vue-tsc/typecheck}; fi
 tests:
   match:
     - head: {tsconfig.json: "{\"compilerOptions\": {\"strict\": true, \"noEmit\": true, \"module\": \"esnext\", \"moduleResolution\": \"bundler\", \"target\": \"esnext\"}, \"include\": [\"src/**/*.ts\", \"src/**/*.vue\"]}\n"}

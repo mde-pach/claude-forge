@@ -17,4 +17,4 @@ signals:
     - rank: 53
       value: other
       when:
-        files: [drizzle.config.ts, drizzle.config.mts, drizzle.config.cts, drizzle.config.js, drizzle.config.mjs, drizzle.config.cjs, drizzle.config.json]
+        files: {globs: [drizzle.config.ts, drizzle.config.mts, drizzle.config.cts, drizzle.config.js, drizzle.config.mjs, drizzle.config.cjs, drizzle.config.json], in: [unit, project]}

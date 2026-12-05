@@ -70,6 +70,7 @@ diagnostics:
     - {pattern: '^(?P<path>[^\s:(]+)\((?P<line>[0-9]+),(?P<column>[0-9]+)\)', location: true}
 serve:
   types:
+    code: typescript
     language: typescript
     label: TypeScript
     preload: true

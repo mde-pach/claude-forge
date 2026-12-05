@@ -7,10 +7,10 @@ enforce:
   # the data source's CLI: typeorm for JavaScript; for TypeScript, ts-node's ESM or CommonJS one
   - run:
       phase: migration
-      when: {roles: [typeorm-datasource]}
       whole:
         shell: |
-          ds=$(printf '%s\n' {role:typeorm-datasource} | head -n 1)
+          ds=$(printf '%s\n' {role:typeorm-datasource} | grep . | head -n 1)
+          if [ -z "$ds" ]; then echo 'not checked until the TypeORM data source is set: in forge.yaml, roles: {typeorm-datasource: {set: [src/data-source.ts]}}'; exit 77; fi
           case $ds in
             *.ts|*.mts|*.cts)
               if printf '%s\n' {role:esm-modules} | grep -Fqx -- "$ds"; then {op:typeorm-ts-node-esm/migrations-check} "$ds"

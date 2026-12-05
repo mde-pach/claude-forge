@@ -100,7 +100,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   as added only when added against both copies (a line equal to one added against the formatted copy counts, once);
   when the filter is missing, fails or prints nothing, the plain comparison applies.
 - **08.14** Formatted base copies are kept with the turn snapshot and dropped when a configuration location (chapter
-  06) of the formatting tool is newer than them.
+  06) of the formatting tool, or a file at the root of a role marked `formatter_config` (03.51), is newer than them.
 - **08.15** An enforcement with `base: branch` in a turn-end or commit run is due only when the run's own change
   touches its scope, and then judges the change since branch-start: files differing from it (committed on the branch,
   uncommitted, untracked) plus the run's changed files, with their copies at branch-start.

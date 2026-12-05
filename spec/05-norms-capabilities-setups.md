@@ -306,6 +306,12 @@ setup is decided `off` in `forge.yaml` with the person's reason.
 - **05.90** Where an include setup is declined, the tool's audit (chapter 06) is unsatisfied for the
   rules that need the include, and `forge status` says so with a `config` note naming the setup.
 - **05.91** Setups never run in hooks.
+- **05.92** A `yaml` action with `list` adds `key` to each item of that top-level list that lacks it; without `list`,
+  it adds the top-level key (path `/<key>`) when the file lacks it, creating the file when absent.
+- **05.93** An `ignore` action with `per: {role, file}` edits one ignore file for each file of the role in the unit:
+  the first of the `file` templates (`{path}`: the role file's path; `{dir}`: its directory with a trailing `/`,
+  empty at the root) that names an existing file, else the last one, created. With `file:` alone it edits that one
+  file.
 
 ## Formats
 
@@ -436,9 +442,9 @@ Action keys:
 |---|---|---|
 | `toml` | `{file, table, keys}` | Adds the keys the table lacks. |
 | `json` | `{file, pointer, value}` | Adds the value where the pointer has none. |
-| `yaml` | `{file, list, key, value}` | Adds the key to each item of the list that lacks it. |
-| `ini` | `{file, section, keys}` | Adds the keys the section lacks. |
-| `ignore` | `{file \| per, header, patterns, unless}` | Appends the ignore patterns the file lacks under the header; `per`: one file per file of a role. |
+| `yaml` | `{file, list?, key, value}` | Adds the key to each item of the list that lacks it; without `list`, the top-level key (05.92). |
+| `ini` | `{file, section, keys}` | Adds the keys the section lacks; `section: ''` is the keys before the first section header (`.npmrc`'s `key=value` lines). |
+| `ignore` | `{file \| per: {role, file: [template]}, header, patterns, unless?: [regex]}` | Appends the ignore patterns the file lacks under the header; `per`: one file per file of a role (05.93); nothing to do in a file whose text matches one of `unless`. |
 | `tool-config` | `{tool, settings}` | Adds the settings to the config the tool reads, in its config location and dialect (chapter 06). |
 | `add` | `{packages: [{name, version}]}` or `{tool}` | Development dependencies, with the unit's package manager. |
 | `template` | `{file, template}` | Creates the file from the template beside `setup.yaml`. |

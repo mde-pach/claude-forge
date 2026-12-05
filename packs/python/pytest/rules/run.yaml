@@ -7,5 +7,5 @@ enforce:
       files:
         shell: |
           if grep -qi pytest-testmon pyproject.toml uv.lock 2>/dev/null; then {op:pytest/test-changed}; else {op:pytest/test-files} {files}; fi
-      files_via: related
+      files_via: {data: pytest}
       timeout: 300

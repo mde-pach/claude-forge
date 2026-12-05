@@ -4,9 +4,9 @@ forge_state_file, forge_<extension> listers) or the `forge:<id> skipped` note pr
 
 Spec 04.73: a shell command receives Forge's values only through placeholders ({files}, {tmp},
 {role:x}, {fact:x}, {op:tool/op}, …); the helpers are gone. Each entry replaces the rule's
-`enforce` (and sets the listed top-level fields); `gap` is recorded in the report. A skip note
-becomes an enforcement `when` where the condition is deterministic, else a silent pass (exit 0):
-v2 has no channel for a shell command to report "skipped" (gap).
+`enforce` (and sets the listed top-level fields); `gap` is recorded in the report. A v1 skip note
+(`forge:<id> skipped: …`) is exit 77 with the reason on stdout (R69, 04.130); a build file kept
+across runs is in `{state_dir}` (04.131).
 """
 from __future__ import annotations
 
@@ -74,27 +74,28 @@ rule("openapi/no-breaking", """
 rule("python/django/makemigrations", r"""
 - run:
     phase: migration
-    when: {files: [manage.py, "*/manage.py"]}
     whole:
       shell: |
         m=$(git ls-files manage.py '*/manage.py' | awk '{ print gsub("/", "/") "\t" $0 }' | sort -n | head -n 1 | cut -f 2)
+        if [ -z "$m" ]; then echo 'no manage.py in the repository'; exit 77; fi
         python "$m" makemigrations --check --dry-run --no-input > {tmp}/makemigrations 2>&1 && exit 0
         if grep -q "^Migrations for '" {tmp}/makemigrations; then
           grep -v 'RuntimeWarning\|warnings.warn\|consistent migration history' {tmp}/makemigrations
           printf 'Generate them: python %s makemigrations (then review and commit the new files)\n' "$m"
           exit 1
         fi
-        exit 0
+        printf 'python %s makemigrations could not run: %s\n' "$m" "$(grep . {tmp}/makemigrations | tail -n 1)"
+        exit 77
     when_changed: ["**/models.py", "**/models/**", "@django-migrations", "@django-settings"]
     timeout: 120
-""", gap="'makemigrations could not run' was a skip note; now a silent pass (no shell skip channel)")
+""")
 
 rule("python/library/py-typed", r"""
 - run:
     phase: lint
     whole:
       shell: |
-        {op:uv/build-wheel} {tmp}/wheel > {tmp}/wheel.log 2>&1 || exit 0
+        {op:uv/build-wheel} {tmp}/wheel > {tmp}/wheel.log 2>&1 || { printf 'uv build --wheel failed: %s\n' "$(grep . {tmp}/wheel.log | tail -n 1)"; exit 77; }
         {op:uv/run-python} '
         import os, sys, zipfile
         bad = 0
@@ -108,19 +109,16 @@ rule("python/library/py-typed", r"""
         sys.exit(bad)
         ' {tmp}/wheel
     when_changed: ["pyproject.toml", "**/py.typed"]
-""", gap="'uv build --wheel failed' was a skip note; now a silent pass")
+""")
 
 rule("python/project-table", r"""
-- run:
-    phase: lint
-    when: {files: [pyproject.toml]}
-    whole:
-      shell: |
-        awk '/^[ \t]*\[/ { t = $0; gsub(/[ \t]/, "", t) } t == "[project]" && /^[ \t]*requires-python[ \t]*=/ { f = 1 } END { exit !f }' pyproject.toml && exit 0
-        printf 'pyproject.toml: no [project] requires-python; declare the project in a PEP 621 [project] table (name, version, requires-python, dependencies)\n'
-        exit 1
-    when_changed: [pyproject.toml]
-""", gap="keys has no presence operation (a required key); forge_toml_get became an awk scan of pyproject.toml")
+- keys:
+    files: [{file: pyproject.toml}]
+    assert:
+      - key: project.requires-python
+        present: required
+        says: "no [project] requires-python; declare the project in a PEP 621 [project] table (name, version, requires-python, dependencies)"
+""")
 
 rule("python/pytest/run", r"""
 - run:
@@ -129,9 +127,9 @@ rule("python/pytest/run", r"""
     files:
       shell: |
         if grep -qi pytest-testmon pyproject.toml uv.lock 2>/dev/null; then {op:pytest/test-changed}; else {op:pytest/test-files} {files}; fi
-    files_via: related
+    files_via: {data: pytest}
     timeout: 300
-""", gap="files_via names a data file (related) but not its key (pytest); data/related.yaml's `turn: true` has no spec meaning")
+""", gap="data/related.yaml's `turn: true` (at Stop, the turn's reverted test edits count too) is dropped: 04.129 maps files by `named` and `related` only")
 
 rule("python/sqlalchemy/alembic/migration-lint", """
 - run:
@@ -156,20 +154,21 @@ for eco, manifest in (("npm", "**/package.json"), ("pypi", "**/pyproject.toml"))
     rule(f"supply-chain/new-{eco}-dep-exists", f"""
 - run:
     phase: lint
-    whole: {{extension: new-deps, with: {{ecosystem: {eco}}}}}
+    whole: {{extension: new-deps, with: {{ecosystem: {eco}, cooldown_seconds: 259200}}}}
     when_changed: ["{manifest}"]
-""", gap="the cooldown ($FORGE_COOLDOWN_SECONDS, from forge.yaml) has no place in v2: the extension needs it from a setting")
+""")
 
 rule("typescript/angular/typecheck", r"""
 - run:
     phase: typecheck
-    when: {roles: [angular-tsconfig]}
     whole:
       shell: |
+        fs=$(printf '%s\n' {role:angular-tsconfig} | grep .)
+        if [ -z "$fs" ]; then echo 'file role angular-tsconfig names no file; set the application tsconfig in forge.yaml (roles: {angular-tsconfig: {set: [tsconfig.app.json]}})'; exit 77; fi
         rc=0
-        for f in $(printf '%s\n' {role:angular-tsconfig}); do {op:ngc/typecheck} "$f" || rc=1; done
+        for f in $fs; do {op:ngc/typecheck} "$f" || rc=1; done
         exit $rc
-""", gap="the skip note telling the user to set the angular-tsconfig role is lost (enforcement `when` skips silently)")
+""")
 
 rule("typescript/astro/check", """
 - run:
@@ -229,19 +228,21 @@ rule("typescript/npm/no-exotic-deps", r"""
 rule("typescript/better-auth/schema-check", r"""
 - run:
     phase: migration
-    when: {roles: [better-auth-config]}
     whole:
       shell: |
-        cfg=$(printf '%s\n' {role:better-auth-config} | head -n 1)
-        if ! grep -Eq 'better-auth/adapters/drizzle|better-auth/adapters/prisma|@better-auth/drizzle-adapter|@better-auth/prisma-adapter' "$cfg" && [ {fact:db.host} != local ]; then exit 0; fi
+        cfg=$(printf '%s\n' {role:better-auth-config} | grep . | head -n 1)
+        if [ -z "$cfg" ]; then echo 'no Better Auth config (file role better-auth-config names no file; set it in forge.yaml: roles: {better-auth-config: {set: [src/lib/auth.ts]}})'; exit 77; fi
+        if ! grep -Eq 'better-auth/adapters/drizzle|better-auth/adapters/prisma|@better-auth/drizzle-adapter|@better-auth/prisma-adapter' "$cfg" && [ {fact:db.host} != local ]; then
+          printf 'no local database (the Better Auth adapter of %s checks the live database)\n' "$cfg"; exit 77
+        fi
         {op:better-auth/schema-check} "$cfg" > {tmp}/better-auth.out 2>&1
         case $? in
           0) ;;
           1) cat {tmp}/better-auth.out; printf 'Add the tables and fields above (generate them with the auth CLI or your ORM, then migrate).\n'; exit 1 ;;
-          *) exit 0 ;;
+          *) printf 'the schema check could not run: %s\n' "$(grep . {tmp}/better-auth.out | tail -n 1)"; exit 77 ;;
         esac
     timeout: 180
-""", gap="three skip notes (no config role, no local database, check could not run) become silent passes; {fact:db.host} is a machine fact read in a shell")
+""", gap="review: {fact:db.host} is a machine fact read in a shell (run time, 04.73)")
 
 rule("typescript/cloudflare-workers/env-types-generated", r"""
 - run:
@@ -292,24 +293,24 @@ rule("typescript/prisma/migration-present", r"""
     whole:
       shell: |
         {op:prisma/migrations-check}
-        case $? in 0) exit 0 ;; 2) exit 1 ;; *) exit 0 ;; esac
+        case $? in 0) exit 0 ;; 2) exit 1 ;; *) echo 'prisma migrate diff could not compare the migrations with the schema'; exit 77 ;; esac
     when_changed: [prisma/schema.prisma]
-""", gap="'prisma migrate diff could not compare' was a skip note; now a silent pass")
+""")
 
 rule("typescript/typecheck", """
 - run:
     phase: typecheck
     whole:
-      shell: '{op:tsc/typecheck-incremental} {tmp}/tsc.tsbuildinfo'
-""", gap="forge_state_file (a build-info file kept across runs in .forge/state/) has no placeholder: {tmp} is per run, so incremental typechecking loses its cache")
+      shell: '{op:tsc/typecheck-incremental} {state_dir}/tsc.tsbuildinfo'
+""")
 
 rule("typescript/typeorm/migration-present", r"""
 - run:
     phase: migration
-    when: {roles: [typeorm-datasource]}
     whole:
       shell: |
-        ds=$(printf '%s\n' {role:typeorm-datasource} | head -n 1)
+        ds=$(printf '%s\n' {role:typeorm-datasource} | grep . | head -n 1)
+        if [ -z "$ds" ]; then echo 'not checked until the TypeORM data source is set: in forge.yaml, roles: {typeorm-datasource: {set: [src/data-source.ts]}}'; exit 77; fi
         case $ds in
           *.ts|*.mts|*.cts)
             if printf '%s\n' {role:esm-modules} | grep -Fqx -- "$ds"; then {op:typeorm-ts-node-esm/migrations-check} "$ds"
@@ -317,27 +318,16 @@ rule("typescript/typeorm/migration-present", r"""
           *) {op:typeorm/migrations-check} "$ds" ;;
         esac
     timeout: 180
-""", gap="the note asking the user to set the typeorm-datasource role is lost (enforcement `when` skips silently)")
+""")
 
-_NUXT_READY = """
-        - not:
-            all:
-              - content: {files: [tsconfig.json], pattern: '\\.nuxt/'}
-              - not: {local_file: {file: .nuxt/tsconfig.json}}"""
-rule("typescript/vue/typecheck", f"""
+rule("typescript/vue/typecheck", r"""
 - run:
     phase: typecheck
-    when:
-      all:
-        - content: {{files: [tsconfig.json], pattern: '"references"'}}{_NUXT_READY}
-    whole: {{tool: vue-tsc, op: typecheck-build}}
-- run:
-    phase: typecheck
-    when:
-      all:
-        - not: {{content: {{files: [tsconfig.json], pattern: '"references"'}}}}{_NUXT_READY}
-    whole: {{tool: vue-tsc, op: typecheck}}
-""", gap="'no .nuxt/ (run nuxt prepare)' skip note becomes a run-time local_file condition, skipped silently")
+    whole:
+      shell: |
+        if grep -q '\.nuxt/' tsconfig.json 2>/dev/null && [ ! -d .nuxt ]; then echo 'no .nuxt/ (run nuxt prepare)'; exit 77; fi
+        if grep -q '"references"' tsconfig.json 2>/dev/null; then {op:vue-tsc/typecheck-build}; else {op:vue-tsc/typecheck}; fi
+""")
 
 # merged away (code/no-test-edits takes the test-edits function)
 for rid in ("typescript/bun/no-test-edits", "typescript/node-test/no-test-edits"):

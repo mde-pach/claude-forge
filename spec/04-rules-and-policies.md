@@ -129,12 +129,14 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.31** A grep enforcement never reads a binary file (one holding a NUL byte).
 - **04.32** A grep enforcement does not read the files of any role marked `prose` (chapter 03) unless it says
   `prose: true`.
-- **04.33** `table: <name>` reads the data `<name>` (chapter 02), a list of records (maps of scalars or
-  `null`); each `patterns` entry is rendered once per record that its `rows` selects, `{<field>}` in its `pattern`
-  being the record's value, regex-escaped. Without `rows`, the entry is one pattern and names no field.
+- **04.33** `table: <name>` reads the data `<name>` (chapter 02), a map of records: each key is a record's key and
+  its entry the record's fields (scalars, lists or `null`); each `patterns` entry is rendered once per record that
+  its `rows` selects, `{key}` in its `pattern` being the record's key and `{<field>}` a scalar field's value, both
+  regex-escaped. Without `rows`, the entry is one pattern and names no field. A grep with both `table` and `records`
+  is refused.
 - **04.34** `rows` selects records by field: a value (equal), `{not: <value>}`, a list (one of them),
   `{present: true|false}` (the field is non-null or null).
-- **04.35** An entry's `says` is its finding's message (`{<field>}` the record's value, `{<n>}` the match's group
+- **04.35** An entry's `says` is its finding's message (`{key}` and `{<field>}` the record's, `{<n>}` the match's group
   `n`); without `says` the message is the description. A line gives one finding per distinct message.
 - **04.36** `unless: {group, field, rows}` drops a match whose group `group` equals the `field` of a record `rows`
   selects.
@@ -165,20 +167,24 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   tool's codes are grouped in one rule, or in a rule per group of codes switched on together
   (`<language>/<package>/<tool>`).
 - **04.45** `apply` writes each `tool` enforcement in effect into Forge's layer of that tool
-  (chapter 06, chapter 10): its codes switched on at a blocking level, and `settings` merged in (maps deeply, lists
-  joined, each item once).
+  (chapter 06, chapter 10): its codes switched on at a blocking level, each with its `options` (04.127), and
+  `settings` merged in (maps deeply, lists joined, each item once).
 - **04.46** `settings` is a map in the tool's configuration schema, relative to the tool's own table; codes are never
-  switched on through `settings`.
+  switched on, nor given options, through `settings`.
 - **04.47** A `tool` enforcement is in effect only where its tool is configured in the unit (chapter 06) and its codes
   are not switched off by an active pack (`tool_off`, chapter 02); whether the configuration really enforces them is
   the audit (chapter 06).
 - **04.48** A `tool` enforcement produces no finding of its own in a run; its codes' diagnostics are findings of the
   rule whose `run` runs the tool (chapter 08), and on scratch files only codes of scratch rules count.
+- **04.127** `options: {<code>: <value>}` gives the options of codes that take some (ESLint, oxlint, Biome rules):
+  apply writes the code switched on at a blocking level together with its value, in the place the tool's
+  configuration gives a code's options (ESLint and oxlint `[<level>, <value>]`, Biome `{level, options: <value>}`).
+  A code in `options` that is not in `codes` is refused at load; a code's options never go in `settings`.
 
 #### Key enforcements: `keys`
 
-- **04.49** A `keys` enforcement reads configuration files by format (jsonc, json, yaml, toml, ini, kv-lines, text)
-  and asserts values at key paths; it names no tool's semantics, only files, keys, operations and messages.
+- **04.49** A `keys` enforcement reads configuration files by format (jsonc, json, yaml, toml, ini, kv-lines, text;
+  without `format`, the `config-formats` data's, 03.59) and asserts values at key paths; it names no tool's semantics, only files, keys, operations and messages.
 - **04.50** Its places are `files` (each `{file, format, table, always}`) or `config: <tool>`, the tool's
   configuration locations (chapter 06); `pick: each` (default) asserts every matching changed file, `pick: first` only
   the first place that holds, each side (now, base) on its own; none holds: nothing is asserted.
@@ -197,6 +203,10 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   without `version` takes it from there.
 - **04.55** A finding reads `<file>:<line> <says>` at the key's or entry's line, `<file> <says>` when the file lacks
   it; a changed file that no longer parses is the finding `<file> cannot be parsed (<why>)`.
+- **04.128** An assert with `present: required` in place of `op` reports a key path that holds no value; with
+  `present: forbidden`, one that holds a value. Both are requirement operations (04.53): only what fails now and did
+  not at the base, or fails in a file the change created, is the change's. An assert with both `op` and `present`, or
+  neither, is refused.
 
 #### File enforcements: `files`
 
@@ -205,7 +215,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   change), `related` (names a file declares that its related files name). It names file sets, never a tool.
 - **04.57** A file set is `files` (globs, `@role`, `!`), narrowed by `matching` (globs) and `content`
   (`{pattern, lines}`); `compare` says what counts as a change: `skip` patterns, `comments: true` (lines that are only
-  a comment, per the comment data of the file's language, chapter 03), `blocks` (`from` … `through`/`until`/
+  a comment, per the `comments` data, 03.58), `blocks` (`from` … `through`/`until`/
   `balance`), `indent`, `only`; two texts read alike are no change.
 - **04.58** `pair` with `needs`: each changed file of `changed` (deleted ones with `deleted: true`) needs a changed
   file in each `needs` set (`added: true`: created; `key`: that key's value differs from the base's; `any`: one of
@@ -253,17 +263,21 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.71** An `extension` must be bound with kind `check` in the `code:` list of the rule's pack or of a pack the
   rule's pack composes (its parent chain, the pack its condition names); otherwise refused at load. A project pack
   binds no code (chapter 02).
-- **04.72** Engine functions: `lock-sync` (a unit's lock matches its manifest, from the ecosystem lock data, chapter
-  03; `with: {tool}`), `lock-updated` (a changed manifest's lock changed for each changed dependency), `test-edits`
+- **04.72** Engine functions: `lock-sync` (a unit's lock matches its manifest, from the `locks` data, 03.57;
+  `with: {tool}`), `lock-updated` (a changed manifest's lock changed for each changed dependency), `test-edits`
   (tests in files of roles marked `tests` that existed at the turn's start and were changed or removed without
   approval; it also drives the test-edit ask, 09.50). A `function` naming another is refused at load.
 - **04.73** A shell command runs with `sh -c`, from the unit's directory, with each tool of `tools` (resolved by the
   tool table) on its PATH; it receives Forge's values only through placeholders, expanded and shell-quoted:
   `{files}`, `{file}` (format_stdin), `{base}` (a directory holding each changed file's base copy), `{tmp}` (the
-  run scratch directory, 08.63), `{role:<name>}` (the role's files, newline-separated), `{fact:<name>}` (the unit's
-  fact), `{op:<tool>/<op>}` (the operation's resolved command line). No environment variable passes Forge's context.
+  run scratch directory, 08.63), `{state_dir}` (the rule's own state directory, kept across runs, 04.131),
+  `{role:<name>}` (the role's files, newline-separated), `{fact:<name>}` (the unit's fact), `{setting.<key>}` (the
+  value of `<key>` in the rule's pack's settings, 07.35; empty when unset; a key the pack's `settings` Shape does not
+  declare is refused at load), `{op:<tool>/<op>}` (the operation's resolved command line). No environment variable
+  passes Forge's context.
 - **04.74** A shell command's output is read by the reader of `read: <tool>`, else as lines `path:line[:col] message`,
-  each line naming no location ending the finding before it; exit 0 with no finding is a pass.
+  each line naming no location ending the finding before it; exit 0 with no finding is a pass. Its exit statuses are
+  04.130's.
 - **04.75** A shell command whose command line has a command position running a driven tool (one with `versions`,
   chapter 06) directly, not through `{op:…}` or `tools`, is refused at load: `invalid rule: run <tool> as an operation
   call ({tool: <tool>, op: …})`; the tool's `direct` subcommands limit which uses count (`bun install` counts,
@@ -271,10 +285,23 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.76** `when_changed` (globs, `@role`) makes the run due only when a changed file matches, even with no changed
   file in scope; `config_files` (lint only) adds the tool's configuration files it lints to the run's files;
   `fail_on_warnings: true` counts warnings as errors; `timeout` is 1–600 seconds; `format_stdin` (format and lint
-  only) is the formatter as a filter on `{file}`; `files_via: <data>` maps the run's files to their related files by
-  `data/<data>.yaml`; `when` is a Condition on this enforcement alone.
+  only) is the formatter as a filter on `{file}`; `files_via` maps the run's files to those the `files` action
+  gets (04.129); `when` is a Condition on this enforcement alone.
 - **04.77** `base: branch` makes the enforcement's change the branch's (chapter 08); with `fix`, `format_stdin` or a
   rule `fix`, refused.
+- **04.129** `files_via: {data: <key>}` maps each of the run's files through the entry `<key>` of the data `related`
+  (Formats): a file takes the first rule of the entry whose `named` matches its name, and is replaced by the files its
+  `related` templates name that exist (a template with a wildcard: the project's files it matches); a file no rule
+  names is dropped. `files_via: tool` gives the `files` action no file: the tool finds the change's files itself; it
+  is accepted only when the `files` action is a tool operation declared `selects_files: true` (chapter 06), and that
+  operation is accepted in a `files` action only with it. A run whose mapping leaves no file runs nothing.
+- **04.130** A shell command's exit status: 0 is a pass (04.74), 1 reports its findings (04.74; none read: its output
+  is one finding), 77 skips the enforcement for this run with the note `skipped: <the first non-empty line of its
+  stdout>` (a `not-enforced` note, chapter 11); any other status is the `forge-failure` note `<rule>: the shell
+  command exited <status>`, and no finding.
+- **04.131** A rule's state directory is `<state>/<repo-id>/rules/<rule id>/` (chapter 12): created before the rule's
+  first shell action that names `{state_dir}`, kept across runs, never in the repository; only that rule's actions
+  write it, and deleting it loses nothing but time.
 
 #### Fix
 
@@ -462,6 +489,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 | `tool` | tool id (chapter 06) |
 | `codes` | list of codes, at least one |
 | `settings` | map merged into Forge's tool configuration |
+| `options` | `{<code>: <value>}`: options of codes of `codes` (04.127) |
 
 ### `keys`
 
@@ -472,7 +500,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 | `pick` | `each` (default) \| `first` |
 | `absent` | `empty` |
 | `setup` | `{setup, action}` |
-| `assert` | `[{key, op, says, file?, …op parameters, …entry parameters}]` |
+| `assert` | `[{key, op \| present, says, file?, …op parameters, …entry parameters}]`; `present: required \| forbidden` (04.128) |
 
 Key path: dot-separated names (quoted when holding a dot), `*`, `/regex/`, `{a,b}`, each optionally `[k=v]` or
 `[k=*]`; `a|b` the first path present; `.` the whole value. Captures are `{1}`, `{2}`… in `says`.
@@ -523,10 +551,16 @@ Entry parameters: `split` (`words`, `lines`, a separator), `value_flags`, `each`
 | `timeout` | seconds, 1–600 |
 | `base` | `change` (default) \| `branch` |
 | `format_stdin` | action taking `{file}` (`format`, `lint` only) |
-| `files_via` | data name |
+| `files_via` | `{data: <key of data related>}` \| `tool` (04.129) |
 | `when` | Condition |
 
 Action: `{tool, op, args?}` · `{function, with?}` · `{extension, with?}` · `{shell, tools?, read?}`.
+
+Shell placeholders: `{files}`, `{file}`, `{base}`, `{tmp}`, `{state_dir}`, `{role:<name>}`, `{fact:<name>}`,
+`{setting.<key>}`, `{op:<tool>/<op>}` (04.73). Exit statuses: 0 pass, 1 findings, 77 skip (04.130).
+
+`data/related.yaml` (read by `files_via: {data: <key>}`): `<key>: [{named: [glob], related: [template]}]`, rules in
+order; templates take `{file}`, `{dir}`, `{name}`, `{stem}`.
 
 ### `fix`
 

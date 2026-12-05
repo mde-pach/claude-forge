@@ -3,16 +3,17 @@ scope: {language: python}
 enforce:
   - run:
       phase: migration
-      when: {files: [manage.py, "*/manage.py"]}
       whole:
         shell: |
           m=$(git ls-files manage.py '*/manage.py' | awk '{ print gsub("/", "/") "\t" $0 }' | sort -n | head -n 1 | cut -f 2)
+          if [ -z "$m" ]; then echo 'no manage.py in the repository'; exit 77; fi
           python "$m" makemigrations --check --dry-run --no-input > {tmp}/makemigrations 2>&1 && exit 0
           if grep -q "^Migrations for '" {tmp}/makemigrations; then
             grep -v 'RuntimeWarning\|warnings.warn\|consistent migration history' {tmp}/makemigrations
             printf 'Generate them: python %s makemigrations (then review and commit the new files)\n' "$m"
             exit 1
           fi
-          exit 0
+          printf 'python %s makemigrations could not run: %s\n' "$m" "$(grep . {tmp}/makemigrations | tail -n 1)"
+          exit 77
       when_changed: ["**/models.py", "**/models/**", "@django-migrations", "@django-settings"]
       timeout: 120

@@ -35,7 +35,7 @@
 - **02.1** Forge loads every bundled pack and every project pack on each command that plans, checks or validates; the bundled set is the one built into the running binary.
 - **02.2** A pack's id is its directory path relative to `packs/` (bundled) or `.forge/packs/` (project); `pack.yaml` has no `id` field.
 - **02.3** A rule's id is `<pack id>/<file stem>` of `rules/<stem>.yaml`; the same holds for `policies/`, `capabilities/`, and `setups/<stem>/setup.yaml`.
-- **02.4** A role's name, a tool's id and a command model's id are their file stems; each is defined in one pack only across all loaded packs.
+- **02.4** A role's name, a tool's id and a command model's id are their file stems; each is defined in one pack only across all loaded packs. Ids are per kind: a role, a tool and a command model may share a stem.
 - **02.5** A rule and a policy with the same id are rejected: rules and policies share one namespace.
 - **02.6** Every id segment and every file stem matches `^[a-z][a-z0-9-]*$`; another is rejected.
 - **02.7** A project pack whose id is a bundled pack's id and whose directory holds a `pack.yaml` is rejected.
@@ -76,15 +76,15 @@
 ### Tools and commands placement
 
 - **02.32** When a bundled pack's final segment equals a tool's id, that tool's file is in that pack's `tools/`; the same tool defined in another bundled pack is rejected.
-- **02.33** A command model (`commands/<cmd>.yaml`) and a tool (`tools/<tool>.yaml`) with the same id are rejected.
+- **02.33** A command model (`commands/<cmd>.yaml`) and a tool (`tools/<tool>.yaml`) may share an id (`docker`, `uv`): the tool is what Forge runs, the command model what the guard reads (chapter 06); two tools, or two command models, with one id are rejected (02.4).
 
 ### Layout
 
 - **02.34** A pack directory holds only `pack.yaml`, `ecosystem.yaml`, the reserved directories `rules/`, `policies/`, `capabilities/`, `roles/`, `tools/`, `commands/`, `setups/`, `data/`, and child pack directories; any other file is rejected.
 - **02.35** A non-reserved subdirectory without a `pack.yaml` is rejected; a child pack cannot be named after a reserved directory.
 - **02.36** Each `setups/<name>/` holds one `setup.yaml`; its other files are that setup's templates, read only by it.
-- **02.37** `data/<name>.yaml` of every loaded pack, active or not, are merged by top-level key into one value per data name; a key defined by two packs is rejected.
-- **02.38** A data name that no code entry, rule enforcement or tool reader names is rejected; a data file that does not match its consumer's schema is rejected.
+- **02.37** `data/<name>.yaml` of every loaded pack, active or not, are merged by top-level key into one value per data name; a key defined by two packs is rejected. A data file is a map (key → entry), and merging maps by key is the only way data combines: a table of records is a map keyed by each record's key (04.33), never a list.
+- **02.38** A data name that no code entry, rule enforcement or tool reader names, and that is not one the engine reads (03.56), is rejected; a data file that does not match its consumer's schema is rejected.
 - **02.39** `ecosystem.yaml` of every loaded pack is read whether the pack is active or not (chapter 03).
 
 ### Code binding
@@ -200,7 +200,7 @@ Tool off:
 | `names` | an ecosystem's `names` (chapter 03) | Normalises package names for comparison. |
 | `modules` | an ecosystem's `modules` (chapter 03) | Lists the modules an installed distribution provides. |
 | `prepare` | an environment's `base.prepare` (chapter 03) | Prepares a copy of the project's environment. |
-| `type-service` | a tool's `serve` (chapter 06) | Answers type questions through a language server. |
+| `type-service` | a tool's `serve.types.code` (chapter 06) | Answers type questions through a language server. |
 | `setup-action` | a setup step (chapter 05) | Performs a setup step. |
 | `sandbox-value` | a sandbox policy value (chapter 04) | Finds a machine value a sandbox setting needs. |
 
@@ -226,5 +226,8 @@ Each item file's fields are defined in its chapter; the fields below are common.
 | Field | Type | Required | Meaning |
 |---|---|---|---|
 | `<key>` | per the data name's schema | — | One entry; keys are merged across packs, each defined once. |
+
+A data file's top level is always a map. The data names the engine reads, and their entries, are in chapter 03
+("Data the engine reads").
 
 Each data name's schema is published as `schemas/data/<name>.schema.json`, generated from the type its consumer declares.

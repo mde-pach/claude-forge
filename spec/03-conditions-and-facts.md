@@ -30,6 +30,8 @@
 - **Role marker**: a field of a role file (`prose: true`, `excluded: true`, …) that the engine reads; the engine never reads a role's name (03.51).
 - **Hidden directory**: a directory whose name starts with `.`.
 - **Vendored directory**: a directory a path inside which matches the effective patterns of a role marked `vendored`.
+- **Engine data**: the data names (chapter 02) the engine itself reads: `locks`, `comments`, `config-formats` and
+  `hook-managers`; packs give their entries, the engine names no entry.
 
 ## Behaviours
 
@@ -106,7 +108,7 @@
 - **03.48** Roles are computed once per command from the packs, the project layer, the tool configs and `forge.yaml`; every site uses the same effective patterns.
 - **03.49** A role is defined whether its pack is active or not; an item may name any loaded role.
 - **03.50** `forge status` lists each role an active item names, with each pattern's source (`default`, the config file, `forge.yaml`) and `matches no file here` for a role with no file.
-- **03.51** The engine names no role; it reads only these role markers, each a `true` field of any number of role files: `vendored` (vendored directories, 03.15), `non_source` (never a source: the `sources` atom), `excluded` (never part of a change, 08.5), `tests` (test files: the engine function `test-edits`, 04.72), `prose` (not read by `grep`, 04.32), `tool_cache` (left out of a base tree copy, 08.44), `type_environment` (a change restarts the type service, 06.128) and `packaging` (a change rebuilds the session plan, 09.20). A role field outside this closed list is rejected.
+- **03.51** The engine names no role; it reads only these role markers, each a `true` field of any number of role files: `vendored` (vendored directories, 03.15), `non_source` (never a source: the `sources` atom), `excluded` (never part of a change, 08.5), `tests` (test files: the engine function `test-edits`, 04.72), `prose` (not read by `grep`, 04.32), `tool_cache` (left out of a base tree copy, 08.44), `type_environment` (a change restarts the type service, 06.128), `packaging` (a change rebuilds the session plan, 09.20) and `formatter_config` (a formatter's configuration: one newer than the formatted base copies drops them, 08.14). A role field outside this closed list is rejected.
 - **03.52** `.forge/`, `.git/` and `.claude/` are never project sources and are not roles.
 
 ### `ecosystem.yaml`
@@ -114,6 +116,25 @@
 - **03.53** An ecosystem id is declared once; a reference to an undeclared ecosystem is rejected.
 - **03.54** An ecosystem's code names (`names`, `modules`, a form, a reader, a prepare) resolve to code entries of its declaring pack or a pack it composes; a project pack's ecosystem names bundled code.
 - **03.55** A dependency source's `form` is a `form` code entry; a lock's `reader` is a `lock-reader` code entry of that lock's ecosystem's pack.
+
+### Data the engine reads
+
+- **03.56** The engine reads four data names, the engine data: `locks`, `comments`, `config-formats` and
+  `hook-managers` (Formats); any pack may give their keys, each key once (02.37), and `.forge/data/` overrides a key
+  (02.31). The engine reads no other data name of its own accord; every other data name is read only by the item that
+  names it.
+- **03.57** `locks` holds, per package manager (its key is a value of an ecosystem's `manager` fact), the lock files
+  it reads in order, the one it creates, the manifest the lock derives from and the command that writes it; the engine
+  functions `lock-sync` and `lock-updated` (04.72) read it, and texts name its entries as `{locks[<fact>].<key>}`
+  (04.64).
+- **03.58** `comments` holds, per key, file globs and the prefixes that start a line that is only a comment; a file
+  takes the first entry, by key, whose globs match its name. `compare: {comments: true}` (04.57) and `related`'s
+  `comments: true` (04.63) read it; a file no entry matches has no comment lines.
+- **03.59** `config-formats` maps a file name, or `*.<extension>`, to a `keys` format (04.49); a `keys` place without
+  `format` takes its file name's format, else its extension's, else it is refused at load.
+- **03.60** `hook-managers` holds, per hook manager, its `rank`, how it is found (`detect`), how it is known to be
+  installed (`installed`), the command that installs it, and the form of Forge's block in its file; apply's commit
+  check uses the first manager found by rank (10.40).
 
 ## Formats
 
@@ -123,7 +144,7 @@ Combinators: `all: [Condition]`, `any: [Condition]`, `not: Condition`. A mapping
 
 | Atom | Value | Time | Holds in a unit when |
 |---|---|---|---|
-| `files` | list of glob | plan | A file of the unit matches one glob; a glob ending in `/` matches a directory holding a file. |
+| `files` | list of glob, or `{globs, in}` | plan | A file of the unit (of the places `in` names) matches one glob; a glob ending in `/` matches a directory holding a file. |
 | `sources` | list of glob | plan | A file of the unit matches one glob and is in no role marked `non_source`. |
 | `content` | `{files: [glob], pattern: regex}` | plan | A line of a matching file of at most 1 MiB matches the pattern (`^`, `$` anchor lines). |
 | `key` | `{file, at, is?, equals?, nonempty?, matches?}` | plan | `file` parses and holds the dotted key `at` (`""`: the file parses), of kind `is` (`string`, `list`, `table`, `bool`, `number`, `null`), equal to `equals`, non-empty, or with an item matching `matches`. |
@@ -139,7 +160,7 @@ Combinators: `all: [Condition]`, `any: [Condition]`, `not: Condition`. A mapping
 | `env` | `{var, matches?: regex}` | run | The variable is set, not empty, and its value matches. |
 | `local_file` | `{file, pattern?: regex}` | run | The file exists on this machine (git may ignore it) and a line matches. |
 
-`files`, `content`, `key`, `pin` and `local_file` take `in: [unit | project]` (default `[unit]`): the places looked in, in order; `project` is the unit's project root. `key.format` (`toml`, `json`, `jsonc`, `yaml`, `ini`) defaults from the file's extension.
+`files`, `content`, `key`, `pin` and `local_file` take `in: [unit | project]` (default `[unit]`): the places looked in, in order; `project` is the unit's project root. `files` takes it in its map form, `files: {globs: [glob], in: [unit | project]}`. `key.format` (`toml`, `json`, `jsonc`, `yaml`, `ini`) defaults from the file's extension.
 
 ### Sites
 
@@ -247,7 +268,7 @@ Language:
 | `files` | list of glob | no | Default patterns (`!glob` excludes); absent: none. |
 | `config` | list of Part | no | Patterns read from a tool's configuration. |
 | `part_of` | list of role | no | Umbrella roles whose patterns include this role's. |
-| `vendored`, `non_source`, `excluded`, `tests`, `prose`, `tool_cache`, `type_environment`, `packaging` | `true` | no | The role markers (03.51). |
+| `vendored`, `non_source`, `excluded`, `tests`, `prose`, `tool_cache`, `type_environment`, `packaging`, `formatter_config` | `true` | no | The role markers (03.51). |
 
 Part:
 
@@ -267,3 +288,33 @@ Source: `{file, ini: section, even_empty?}`, `{file, toml | json | yaml: key | [
 Value: `key` (dotted; `*` every entry; `a|b` the first present), `from` (its own Source), `regex`, `list`, `split: {sep | by, map, other, default, in}`, `skip_empty`, `extract`, `matches`, `strip_prefix`, `module_path`, `here`, `path: repo | file`, `dirname_if`, `nonempty`, `default`, `invalid: drop | fail`, `note` (template with `{source}`, `{value}`, `{raw}`), applied in that order.
 
 Glob syntax everywhere: `**` spans directories, `*` and `?` one segment, `[0-9]` and `[!x]` one character, `{a,b}` alternatives, a leading `!` excludes.
+
+### Engine data (`data/locks.yaml`, `data/comments.yaml`, `data/config-formats.yaml`, `data/hook-managers.yaml`)
+
+`locks.<manager>`:
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `files` | list of file name | yes | The lock files the manager reads, in order. |
+| `default` | file name | yes | The lock it creates. |
+| `manifest` | file name | yes | The manifest the lock derives from. |
+| `command` | string | yes | The command that writes the lock, said to the agent. |
+| `rank` | integer | no | Where its lock is looked for among the ecosystem's managers (`lock-updated`). |
+| `install` | string | no | The install that updates the lock, said to the agent. |
+| `exec` | string | no | How it runs a package's command (`{locks[js.pm].exec}`). |
+| `kept_by` | rule id | no | The rule that keeps its lock in sync, so `lock-updated` leaves it to that rule. |
+
+`comments.<key>`: `{files: [glob], prefixes: [string]}`.
+
+`config-formats.<file name | *.<extension>>`: one of `jsonc`, `json`, `yaml`, `toml`, `ini`, `kv-lines`, `text`.
+
+`hook-managers.<manager>`:
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `rank` | integer | yes | Lower is looked for first. |
+| `detect` | list of path | yes | Files or directories at the root that show the manager is used. |
+| `installed` | `{hook: regex}` \| `{hooks_path: [dir]}` | yes | How this clone shows it installed: git's pre-commit hook matching `hook`, or `core.hooksPath` one of `hooks_path`. |
+| `install` | string | yes | The command that installs it, said to the person. |
+| `name`, `file` | path | no | The manager's directory and the file Forge's block goes in, when not one of `detect`. |
+| `block` | `shell` \| `{yaml: {map \| list, key?, entry \| item, unless?}}` | yes | Forge's block: shell lines, or a YAML entry under the map path `map` at `key`, or an item appended to the list `list`; `{check}` is the commit check's command; not added where one of `unless` is present. |

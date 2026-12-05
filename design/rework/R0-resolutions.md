@@ -115,7 +115,8 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
 ## From the pack migration (R4 groundwork)
 
 63. Ids are per kind: a tool and a command model may share an id (02.33 amended).
-64. The `files` atom takes `in: <dir>` (a path prefix the files must lie under).
+64. The `files` atom takes `in: unit | project` (where its globs are matched: the unit being judged, or the repository
+    root). A directory prefix is written in the glob itself.
 65. A `tool` enforcement takes `options: {<code>: <value>}` for codes that have options (eslint, oxlint, biome); no
     `config.on`.
 66. `serve.types` names its type-service code: `serve: {types: {code: <name>}}`.
@@ -127,4 +128,5 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
 70. `keys` enforcements take `present: required | forbidden` for a presence check.
 71. A `yaml` setup action may set a top-level key (path `/key`); `ignore.per` takes `file:` (where the ignore file goes).
 72. 03 defines the data sections the engine reads: `locks`, `comments`, `config-formats`, `hook-managers`.
-73. Role marker `formatter-config` is added to the closed marker list.
+73. Role marker `formatter_config` is added to the closed marker list.
+74. `ini` actions accept `section: ''` (keys before any header); `ignore` `unless` is a list of regexes.

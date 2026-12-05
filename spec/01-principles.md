@@ -126,7 +126,7 @@ The core concepts. Every other term is in the [Glossary](#glossary).
                           ids, typed   facts by       and why)      policies,  RuleRun per   becomes, in     capability (agent)
                           code refs)   EvalTime)                    decisions) rule)         one order)
                                                                         │
- World (ports, built once in forge-cli): Proc · Git · Http · Fs · Env (read once) · Clock · Home
+ World (ports, built once in forge-cli): Proc · Git · Http · Fs · Env (read once, with the current executable) · Clock · Home
  Tools: ToolSpec ─► ToolResolver ─► ToolTable (ResolvedTool with provenance | Unavailable)
  Session: HookEvent (parsed at the edge) ─► decide(event, scope, state, plan) ─► (Response, Vec<Effect>) ─► JSON at the edge
  Apply: Desired (from Plan + Decisions) × Actual × Record ─► ChangeSet of Change{Ownership} ─► one writer ─► Record (lock)
@@ -232,6 +232,8 @@ chapter that restates a term uses this definition.
 - **Code**: a diagnostic identifier a tool reports (`S307`) (06).
 - **Code entry**: one element of `pack.yaml`'s `code:` list: a code kind and a name, binding a pack extension (02).
 - **Code kind**: the role a pack extension plays, from a closed list (`check`, `lock-reader`, `setup-action`, …) (02).
+- **Code options**: the options a `tool` enforcement gives a code it switches on (`options`), written beside the
+  code's level (04).
 - **Code reference**: a field of an item that names a code entry by kind and name (02).
 - **Command guard**: a policy entry that decides a parsed Bash command line, by command matchers and/or a decider (04).
 - **Command model**: what the guard knows of one command's options, subcommands and what each does,
@@ -248,8 +250,9 @@ chapter that restates a term uses this definition.
 - **Consent**: the person's yes to a change in a file others also write: at the terminal, `--yes`, or (a block)
   `--pre-commit` (10).
 - **Coverage**: what a run judges: a change against a base, or the whole project (08).
-- **Data name**: the stem of a `data/<name>.yaml`, merged across loaded packs and read through its consumer's schema
-  by code entries, rule enforcements and tool readers (02).
+- **Data name**: the stem of a `data/<name>.yaml`, a map merged by key across loaded packs and read through its
+  consumer's schema by code entries, rule enforcements, tool readers and the engine (02).
+- **Data table**: a data name a `grep` enforcement reads as records: a map of record key → fields (04).
 - **Decidable item**: an item a decision applies to: a rule, policy, capability or setup (07).
 - **Decider**: an engine predicate a command guard names (`decider:`) over the parsed command line, the command
   models and project facts (04).
@@ -279,6 +282,8 @@ chapter that restates a term uses this definition.
 - **Enforcement**: one way a rule is checked (`ast-grep`, `grep`, `tool`, `keys`, `files`, `run`); a rule lists its
   enforcements under `enforce:` (04).
 - **Engine**: Forge's code, as opposed to the packs it reads.
+- **Engine data**: the data names the engine reads itself: `locks`, `comments`, `config-formats`, `hook-managers`
+  (03).
 - **Engine function**: an action Forge itself provides, generic over pack data, from a closed list (`lock-sync`,
   `lock-updated`, `test-edits`) (04).
 - **Evaluation time**: when a condition is judged: plan time (while planning) or run time (each time a run judges a
@@ -290,6 +295,8 @@ chapter that restates a term uses this definition.
 - **File kind**: one of the closed list of files a pack may hold (02).
 - **File role**: a named set of repository files (`python-tests`), defined by a role file and changed by tool configs
   and `forge.yaml` (03).
+- **Files mapping**: a `run` enforcement's `files_via`: its files mapped through an entry of the `related` data, or
+  left to the tool to find (`tool`) (04).
 - **Finding**: a problem in the agent's change that it can fix, with a rule, a severity, a location and a message,
   read as `path:line message` (08, 11).
 - **Fingerprint**: a sha256 of Forge's version and a server's full configuration; a running server with another is
@@ -343,6 +350,7 @@ chapter that restates a term uses this definition.
 - **Machine record**: `<state>/<repo-id>/record.toml`, the record of a project's machine-audience artifacts (10).
 - **Marked block**: Forge's block in a hook manager's file, between its begin and end markers (10).
 - **Mode**: how a pattern enforcement counts: `forbid`, or a ratchet mode `no-increase` / `no-decrease` (04).
+- **MSRV**: the minimum supported Rust version Forge builds with, workspace-wide: 1.89 (12).
 - **Network policy**: whether an invocation may download: `allowed` or `cache-only` with a reason, fixed once per
   invocation (06).
 - **Norm**: text every session reads while its pack is active: what is true here, never what is checked (05).
@@ -396,6 +404,8 @@ chapter that restates a term uses this definition.
 - **Policy**: a file `policies/<name>.yaml`: permissions, command guards, sandbox entries or a behaviour; a rule to
   the person (04).
 - **Policy decision**: `deny` or `ask`, what a policy entry decides about a call; deny wins over ask over allow (04).
+- **Presence check**: a `keys` assert with `present: required` or `present: forbidden` in place of an operation
+  (04).
 - **Project**: the decision that an item binds everyone on the repository (07).
 - **Project facts**: what Forge reads from the repository, and, marked as such, from the machine, to decide what
   applies where (03).
@@ -440,6 +450,8 @@ chapter that restates a term uses this definition.
   enforcements, tests and optionally a fix; policies are rules too (04).
 - **Rule run**: what became of one enforcement or fix of one rule in one unit in one run: not due, not applicable,
   skipped, or ran (08).
+- **Rule state directory**: `<state>/<repo-id>/rules/<rule id>/`, kept across runs, `{state_dir}` to the rule's
+  shell actions (04, 12).
 - **Run**: one judgement of a coverage by the plan's rules, from one trigger, ending in a run result (08).
 - **`run` enforcement**: an enforcement that runs an action in a phase (04).
 - **Run policy**: everything a run may do, fixed by its trigger in one table (08.6) (08).
@@ -479,6 +491,8 @@ chapter that restates a term uses this definition.
 - **Simple command**: one command a parsed command line runs, with its assignments, words, redirections and input
   (04).
 - **Site**: a place a condition is written, which fixes its evaluation time and the atoms it may use (03).
+- **Skip status**: exit status 77 of a shell action: the enforcement is skipped for the run, its stdout's first line
+  the note's reason (04).
 - **Stand-in**: a pattern enforcement used only where its rule's `tool` enforcement is not in effect (04).
 - **State root**: the per-user directory of per-repository and per-session state (12).
 - **Statement**: one sentence of a capability's `relevant` list, judged by the selector against a threshold (05).

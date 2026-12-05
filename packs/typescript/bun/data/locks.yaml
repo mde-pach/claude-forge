@@ -2,7 +2,7 @@
 # (in the order it reads them), the one it creates, the manifest the lock derives from, and the
 # command that writes it, said to the agent; for forge_lock alone (typescript/lockfile-updated), the rank its lock is
 # looked for in, the install that updates it and the rule that keeps it in sync itself; how it
-# runs a package's command (`exec`, which texts name as `{lock[js.pm].exec}`). A
+# runs a package's command (`exec`, which texts name as `{locks[js.pm].exec}`). A
 # project's .forge/builtins/lock.yaml replaces a key.
 bun:
   files: [bun.lock, bun.lockb]

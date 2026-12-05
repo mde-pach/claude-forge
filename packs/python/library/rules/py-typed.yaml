@@ -5,7 +5,7 @@ enforce:
       phase: lint
       whole:
         shell: |
-          {op:uv/build-wheel} {tmp}/wheel > {tmp}/wheel.log 2>&1 || exit 0
+          {op:uv/build-wheel} {tmp}/wheel > {tmp}/wheel.log 2>&1 || { printf 'uv build --wheel failed: %s\n' "$(grep . {tmp}/wheel.log | tail -n 1)"; exit 77; }
           {op:uv/run-python} '
           import os, sys, zipfile
           bad = 0

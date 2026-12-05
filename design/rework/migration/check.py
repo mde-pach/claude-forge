@@ -106,7 +106,51 @@ for p, d in docs.items():
             r = e.get("run") if isinstance(e, dict) else None
             if r and isinstance(r.get("files"), dict) and "tool" in r["files"]:
                 t = tools.get(r["files"]["tool"], {})
-                if (t.get("operations") or {}).get(r["files"]["op"], {}).get("files") != "many":
+                decl = (t.get("operations") or {}).get(r["files"]["op"], {})
+                if decl.get("selects_files"):
+                    if r.get("files_via") != "tool":
+                        bad(p, f"files action op {r['files']['tool']}/{r['files']['op']} selects its files: needs files_via: tool")
+                elif decl.get("files") != "many":
                     bad(p, f"files action op {r['files']['tool']}/{r['files']['op']} takes no files")
+            if r and r.get("files_via") is not None:
+                fv = r["files_via"]
+                if not (fv == "tool" or (isinstance(fv, dict) and set(fv) == {"data"})):
+                    bad(p, f"files_via {fv!r}: {{data: <key>}} or tool (04.129)")
+            tl = e.get("tool") if isinstance(e, dict) else None
+            if isinstance(tl, dict) and tl.get("options"):
+                extra = set(tl["options"]) - set(tl.get("codes") or [])
+                if extra:
+                    bad(p, f"options of codes not in codes: {sorted(extra)} (04.127)")
+            ks = e.get("keys") if isinstance(e, dict) else None
+            for a in (ks or {}).get("assert") or []:
+                if ("op" in a) == ("present" in a):
+                    bad(p, "keys assert needs exactly one of op, present (04.128)")
+# R63–R73 forms: nothing left in the v1/v2-gap shapes
+for p, d in docs.items():
+    text = p.read_text()
+    if any(getattr(ev, "anchor", None) for ev in YAML().parse(text)):
+        bad(p, "YAML anchor or alias (02.48)")
+    if "{lock[" in text:
+        bad(p, "{lock[…]}: the engine data is `locks` (03.57)")
+    if p.parent.name == "tools":
+        ty = ((d or {}).get("serve") or {}).get("types")
+        if ty is not None and "code" not in ty:
+            bad(p, "serve.types without code (06.143)")
+    if p.parent.name == "roles" and isinstance(d, dict):
+        for k in ("formatter-config", "formatter_configs"):
+            if k in d:
+                bad(p, f"role marker {k}: formatter_config (03.51)")
+    if p.name == "setup.yaml" and isinstance(d, dict):
+        for a in d.get("actions") or []:
+            ig = a.get("ignore")
+            if ig and "per" in ig and not (isinstance(ig["per"], dict) and set(ig["per"]) == {"role", "file"}):
+                bad(p, "ignore.per: {role, file} (05.93)")
+            if ig and "unless" in ig and not isinstance(ig["unless"], list):
+                bad(p, "ignore.unless: a list of patterns")
+            if re.search(r"\{(?!files\})[a-z_]+\}", str(a.get("what", ""))):
+                bad(p, f"what with placeholders other than {{files}}: {a['what']}")
+names = {p.stem for p in docs if p.parent.name == "data"}
+if "lock" in names:
+    problems.append("data/lock.yaml: the engine data is `locks` (03.57)")
 print("\n".join(problems) or "ok")
 print(f"{len(docs)} yaml files, {len(packs)} packs, {len(rules)} rules, {len(tools)} tools", file=sys.stderr)

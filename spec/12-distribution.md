@@ -38,6 +38,7 @@ repository pins, the per-user cache, state and config roots, and how an install 
   the commit check run `claude-forge`, so a machine whose `forge` is another program still runs Forge's hooks.
 - **12.6** `forge apply` refuses a Claude Code older than the minimum the running Forge needs, naming both versions.
 - **12.7** Forge needs `git` on the PATH; a project-level command without it exits 2: `forge: git is not installed`.
+- **12.53** Forge builds with Rust 1.89 or later, workspace-wide (the minimum supported Rust version).
 
 ### `install.sh`
 
@@ -85,7 +86,8 @@ repository pins, the per-user cache, state and config roots, and how an install 
   pin launches normally.
 - **12.25** When the pinned version is not in the cache: `forge hook session-start` starts a detached download and
   runs the installed version now; `forge apply` downloads it, then runs it; every other command and hook runs the
-  installed version and never downloads.
+  installed version with the note of 12.26 and never downloads. Only `forge apply` and the session start download a
+  pinned release; a cached one is used by every command.
 - **12.26** Each time the installed version runs instead of the pinned one, a `machine` note says so: `This project
   pins Forge <pinned>, which is not downloaded yet, so Forge <running> ran instead.`, followed by ` Forge <pinned> is
   downloading in the background.` or ` The download did not happen: <why>.`, then ` Run `forge apply` to get it
@@ -97,6 +99,12 @@ repository pins, the per-user cache, state and config roots, and how an install 
 - **12.29** An unreadable lock: the `config` note `<error>. The installed Forge version ran instead; fix forge.lock
   or run `forge apply`.`
 - **12.30** The user-level lock pins nothing: the launcher never reads it.
+- **12.50** `forge self …` is never launched by a pin: it always runs in the installed Forge, which manages the
+  install itself.
+- **12.51** A `--user` command and a user-level hook (`forge hook --user <event>`) run the installed Forge, never a
+  project's pin, whatever the directory they run in.
+- **12.52** Outside a project (no `forge.lock` or `forge.yaml` up to the git root, or no git repository), the launcher
+  runs the installed Forge in this process; a note a hook gives outside a project (09.30) is that Forge's.
 
 ### Downloading Forge releases
 
@@ -140,8 +148,8 @@ repository pins, the per-user cache, state and config roots, and how an install 
 - **12.47** `FORGE_TOOL_CACHE` names a directory laid out as `<cache>/tools/` and `<cache>/bin/`; Forge looks a tool
   or a Forge release up there first, never writes there, and falls back to the cache root.
 - **12.48** Deleting the cache root loses nothing but time: every file in it is downloaded or rebuilt again when
-  needed. Deleting the state root loses notes, session state, the machine record (chapter 10), the install marker and the
-  capability selector's consent and key.
+  needed. Deleting the state root loses notes, session state, rules' state directories (04.131), the machine record (chapter 10), the install
+  marker and the capability selector's consent and key.
 - **12.49** The config root is `$XDG_CONFIG_HOME/forge`, else `~/.config/forge`; a relative or empty
   `XDG_CONFIG_HOME` is ignored. It holds only files the person writes; Forge never writes there, and a missing
   config root or file means Forge's shipped default.
@@ -191,6 +199,7 @@ repository pins, the per-user cache, state and config roots, and how an install 
 | `<repo-id>/record.toml` | The machine record (chapter 10). |
 | `<repo-id>/plan/` | The session plan cache (09.20). |
 | `<repo-id>/runs/<run-id>/` | One run's scratch directory, removed when the run ends (08.63). |
+| `<repo-id>/rules/<rule id>/` | One rule's state directory, `{state_dir}` to its shell actions, kept across runs (04.131). |
 | `<repo-id>/verdicts.log` | The reviewer's verdicts, one line each (09.97). |
 | `<repo-id>/sessions/<session>/` | One session's state (chapter 09). |
 | `<repo-id>/capabilities.log` | The capability selector's decisions and the agent's loads (chapter 05). |

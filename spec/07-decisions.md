@@ -118,7 +118,8 @@ holds pack settings. `.forge/personal/forge.yaml` holds one person's own decisio
   the pack declares in its `pack.yaml` (chapter 02): `forge: forge.yaml: /settings/<pack>/<key>: <error>`.
 - **07.36** A section for a pack that declares no settings is refused (07.3). A section is read whether its pack is
   active or not.
-- **07.37** A pack's settings are read only by that pack's own code and data; no other pack reads them.
+- **07.37** A pack's settings are read only by that pack's own code and data, and by its rules' shell actions as
+  `{setting.<key>}` (04.73); no other pack reads them.
 
 ## Formats
 

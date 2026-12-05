@@ -170,6 +170,7 @@ def index_old() -> None:
             EXTENSIONS[e["name"]] = pid
     for p in sorted(OLD.rglob("builtins/*.yaml")):
         DATA_RENAME[p.stem] = kebab(p.stem)
+    DATA_RENAME["lock"] = "locks"  # R72: engine data `locks` (03.57)
     for p in sorted(OLD.rglob("adapters/*.yaml")):
         d = load(p)
         pid = str(p.parent.parent.relative_to(OLD))
@@ -365,8 +366,9 @@ def signal_atom(a, ins, where: str):
     if set(a) - {"file", "files"}:
         log("unmapped", where, f"signal atom {sorted(a)}")
     if ins and ins != ["unit"]:
-        # 03 gives `files` an `in`, but a `files` atom's value is a glob list: no place for it
-        log("spec-gap", where, f"files atom {flist} needs in: {ins}")
+        # R64: the map form of the `files` atom takes `in` (03 Formats)
+        COUNT["files atom with in (R64)"] += 1
+        return cm(("files", flow(cm(("globs", flow(CS(flist))), ("in", flow(CS(ins)))))))
     return cm(("files", flow(CS(flist))))
 
 
@@ -804,15 +806,71 @@ def conv_tool_targets(ts, where: str):
             sn = strip_codes(tool, sn, [str(x) for x in (exp if isinstance(exp, list) else [exp])], where)
             settings = merge_settings(settings, sn)
         e = cm(("tool", tool), ("codes", flow(CS(codes))))
+        options = None
+        if tool in ("eslint", "oxlint", "biome") and settings:
+            settings, options = split_options(tool, settings, codes, where)
         if settings:
             e["settings"] = to_cm(settings)
             COUNT["tool enforcement with settings"] += 1
-            if tool in ("eslint", "oxlint", "biome") and json.dumps(settings).find('"rules"') >= 0:
-                log("spec-gap", where, f"{tool}: a code's options can only be given with its level in `settings`")
+        if options:
+            e["options"] = to_cm(options)
+            COUNT["tool enforcement with options (R65)"] += 1
         COUNT["tool targets merged"] += len(group)
         COUNT["tool enforcements"] += 1
-        out.append(cm(("tool", flow(e) if not settings else e)))
+        out.append(cm(("tool", flow(e) if not settings and not options else e)))
     return out
+
+
+def split_options(tool: str, settings: dict, codes: list[str], where: str):
+    """R65: a code's options leave `settings` for the enforcement's `options: {<code>: <value>}`
+    (ESLint/oxlint `rules.<code>: [<level>, <value>…]`, Biome `linter.rules.<group>.<rule>:
+    {level, options}`); apply writes them beside the code's level (04.127)."""
+    settings = copy.deepcopy(settings)
+    options = {}
+    if tool in ("eslint", "oxlint"):
+        rules = settings.get("rules") or {}
+        for code in list(rules):
+            v = rules[code]
+            if isinstance(v, list) and len(v) >= 2:
+                key = code
+                if tool == "oxlint" and code not in codes:
+                    # oxlint's config names `plugin/rule` (`rule` for its eslint plugin); its codes `plugin(rule)`
+                    plug, _, name = code.rpartition("/")
+                    code = f"{plug or 'eslint'}({name})"
+                if code not in codes:
+                    log("model", where, f"{tool}: options of {code}, a code the rule does not switch on, stay in settings")
+                    continue
+                options[code] = v[1] if len(v) == 2 else v[1:]
+                del rules[key]
+        if "rules" in settings and not rules:
+            del settings["rules"]
+    if tool == "biome":
+        rules = (settings.get("linter") or {}).get("rules") or {}
+        for grp in list(rules):
+            if not isinstance(rules[grp], dict):
+                continue
+            for name in list(rules[grp]):
+                v = rules[grp][name]
+                code = f"lint/{grp}/{name}"
+                if isinstance(v, dict) and "options" in v:
+                    if code not in codes:
+                        log("model", where, f"biome: options of {code}, a code the rule does not switch on, stay in settings")
+                        continue
+                    options[code] = v["options"]
+                    rest = {k: x for k, x in v.items() if k not in ("options", "level")}
+                    if rest:
+                        rules[grp][name] = rest
+                    else:
+                        del rules[grp][name]
+            if not rules[grp]:
+                del rules[grp]
+        if "linter" in settings and not rules:
+            settings["linter"].pop("rules", None)
+            if not settings["linter"]:
+                del settings["linter"]
+    for k, v in options.items():
+        COUNT["code options moved to `options` (R65)"] += 1
+    return (settings or None), (options or None)
 
 
 def conv_keys_target(t, where: str, rule: CM, state: dict):
@@ -1114,6 +1172,7 @@ MARKERS = {
     "tool-caches": "tool_cache",
     "type-environment": "type_environment",
     "packaging-files": "packaging",
+    "formatter-configs": "formatter_config",  # R73 (08.14)
 }
 
 
@@ -1282,10 +1341,9 @@ def conv_models_tsv(src: Path, outdir: Path) -> None:
     import io
     buf = io.StringIO()
     Y.dump(m, buf)
-    p.write_text(text + "\n# The key is the model id (`{id}` in a table pattern).\n" + buf.getvalue())
+    p.write_text(text + "\n# The key is the model id (`{key}` in a table pattern, 04.33).\n" + buf.getvalue())
     COUNT["models.tsv -> data/models.yaml"] += 1
-    log("spec-gap", "packs/ai-models/data/models.yaml",
-        "04.33 reads a table as a list of records, but data/<name>.yaml is a map merged by key: records keyed by model id")
+    COUNT["data table as map (R67)"] += 1
 
 
 def conv_test_blocks(src: Path, lang: str, outdir: Path) -> None:
@@ -1327,8 +1385,7 @@ def write_commands(cmds, pid: str, outdir: Path, where: str) -> None:
             m[k] = v
         m.ca.items.update(model.ca.items)
         if name in TOOLS:
-            log("spec-gap", f"packs/{pid}/commands/{name}.yaml",
-                f"02.33 rejects a command model and a tool with one id; {name} needs both")
+            COUNT["command models sharing a tool's id (R63)"] += 1
         dump(m, outdir / "commands" / f"{name}.yaml")
         COUNT["command models"] += 1
         if len(members) > 1:
@@ -1383,7 +1440,8 @@ def conv_types_engine(te, tool: str, where: str):
         if k in ("engine",):
             continue
         if k == "code":
-            log("spec-gap", where, f"serve.types has no field naming its type-service code ({v})")
+            s.insert(0, "code", v)  # R66: serve.types names its type-service code (06.143)
+            COUNT["serve.types.code (R66)"] += 1
             continue
         if k == "server":
             log("dropped", where, f"types_engine.server ({v}): no field in 06 serve.types")
@@ -1801,20 +1859,27 @@ def conv_step(st, where: str, setup_dir: Path):
     elif "lines" in st:
         ln = st["lines"]
         if "per" in ln:
-            ig = CM()
-            ig["per"] = ln["per"]["role"]
-            log("spec-gap", where, f"ignore.per has no place for the file each role file gets ({plain(ln['per'])})")
-            if "header" in ln:
-                ig["header"] = ln["header"]
-            ig["patterns"] = flow(CS([p for g in ln["groups"] for p in g["add"]]))
-            unl = [g["unless"] for g in ln["groups"] if g.get("unless")]
-            if unl:
-                ig["unless"] = unl[0]
-                if len(unl) > 1 or len(unl) != len(ln["groups"]):
-                    log("spec-gap", where, "ignore.unless is one pattern for the action; v1 had one per group of patterns")
-            if "skip" in ln:
-                log("dropped", where, f"lines.skip {ln['skip']}")
-            a["ignore"] = ig
+            # R71: `per: {role, file: [templates]}` (05.93): the first template naming an existing
+            # file, else the last; one action per v1 group, each with its own `unless` (05 Formats),
+            # v1's `skip` (a file excluding everything is left alone) an `unless` of each
+            per = ln["per"]
+            files = CS([*per.get("first", []), per["otherwise"]] if "otherwise" in per else list(per.get("first", [])))
+            groups = []
+            for g in ln["groups"]:
+                ig = CM()
+                ig["per"] = flow(cm(("role", per["role"]), ("file", flow(copy.deepcopy(files)))))
+                if "header" in ln:
+                    ig["header"] = ln["header"]
+                ig["patterns"] = flow(CS(list(g["add"])))
+                unl = [str(x) for x in ([ln["skip"]] if "skip" in ln else []) + ([g["unless"]] if g.get("unless") else [])]
+                if unl:
+                    ig["unless"] = flow(CS(unl))
+                groups.append(ig)
+            COUNT["ignore.per with file (R71)"] += 1
+            if len(groups) > 1:
+                COUNT["ignore actions split per v1 group"] += len(groups) - 1
+            a["ignore"] = groups[0]
+            a["__more_ignores"] = groups[1:]
         elif str(ln["file"]).endswith((".yml", ".yaml")):
             import yaml as pyyaml
             kv = {}
@@ -1823,7 +1888,7 @@ def conv_step(st, where: str, setup_dir: Path):
                     kv.update(pyyaml.safe_load(line))
             (k, v), = kv.items()
             a["yaml"] = flow(cm(("file", ln["file"]), ("key", k), ("value", v)))
-            log("spec-gap", where, f"{ln['file']}: a top-level YAML key; the `yaml` action only adds keys to list items (written without `list`)")
+            COUNT["yaml top-level key (R71)"] += 1
         else:
             keys = CM()
             for g in ln["groups"]:
@@ -1831,7 +1896,7 @@ def conv_step(st, where: str, setup_dir: Path):
                     k, _, v = line.partition("=")
                     keys[k] = v
             a["ini"] = flow(cm(("file", ln["file"]), ("section", ""), ("keys", keys)))
-            log("spec-gap", where, f"{ln['file']} is key=value lines without sections: written as `ini` with section ''")
+            COUNT["ini with section '' (key=value lines, 05 Formats)"] += 1
         key = "lines"
     elif "json" in st:
         js = st["json"]
@@ -1874,7 +1939,11 @@ def conv_step(st, where: str, setup_dir: Path):
             what = st.get("done") or "set up"
         log("generated", where, f"action without `what`: '{what}'")
     if re.search(r"\{(?!files\})[a-z_]+\}", str(what)):
-        log("spec-gap", where, f"`what` uses placeholders beyond {{files}} (05): {what}")
+        if str(what) in WHAT_REWRITE:
+            log("model", where, f"`what` '{what}' -> '{WHAT_REWRITE[str(what)]}' (05: only {{files}}; the extension's own texts keep theirs)")
+            what = WHAT_REWRITE[str(what)]
+        else:
+            log("spec-gap", where, f"`what` uses placeholders beyond {{files}} (05): {what}")
     a["what"] = what
     for k in ("why", "failed"):
         if k in st:
@@ -1886,6 +1955,20 @@ def conv_step(st, where: str, setup_dir: Path):
 
 
 ADD_TOOL = {"ruff": "ruff", "@biomejs/biome": "biome", "typescript": "tsc"}
+
+# the `what` of each action a v1 `lines` step with several groups became, in group order
+SPLIT_WHAT = {
+    "packs/docker/setups/dockerignore/setup.yaml": [
+        "exclude in {files} .env files (not the templates)",
+        "exclude in {files} private keys, keystores and credential files",
+    ],
+}
+
+# an action's `what` names only {files} (05); these v1 texts named the setup extension's own values
+WHAT_REWRITE = {
+    "set {settings} in {file}": "set pytest's plugins, strictness and warning filters in {files}",
+    "add {added} to {file}": "make the test runners shuffle the tests and load the setup that refuses other hosts, in {files}",
+}
 
 
 def conv_offer(src: Path, pid: str, outdir: Path) -> None:
@@ -1906,7 +1989,24 @@ def conv_offer(src: Path, pid: str, outdir: Path) -> None:
             s["when"] = w
     if "why" in d:
         s["why"] = d["why"]
-    s["actions"] = CS([conv_step(st, where, sdir) for st in d["steps"]])
+    acts = CS()
+    for st in d["steps"]:
+        a = conv_step(st, where, sdir)
+        more = a.pop("__more_ignores", [])
+        acts.append(a)
+        whats = SPLIT_WHAT.get(where)
+        if more and whats:
+            a["what"] = whats[0]
+        for i, ig in enumerate(more, 1):
+            b = CM()
+            b["ignore"] = ig
+            for k in ("when", "after", "what", "why", "failed"):
+                if k in a:
+                    b[k] = copy.deepcopy(a[k])
+            if whats:
+                b["what"] = whats[i]
+            acts.append(b)
+    s["actions"] = acts
     dump(s, sdir / "setup.yaml")
     COUNT["offers -> setups"] += 1
 
@@ -2129,6 +2229,65 @@ def add_dev_ops() -> None:
 # Driver
 # --------------------------------------------------------------------------------------------
 
+def apply_resolutions() -> None:
+    """R0 resolutions 63–73 on files the converters above do not own."""
+    # R67: a data table is a map; its record's key is `{key}`, a null field `{present: false}`
+    for rel in ("ai-models/rules/model-ids.yaml", "ai-models/rules/deprecated-model-ids.yaml"):
+        p = NEW / rel
+        d = load(p)
+        for e in d["enforce"]:
+            for pat in (e.get("grep") or {}).get("patterns") or []:
+                for f, v in list((pat.get("rows") or {}).items()):
+                    if v == "-":
+                        pat["rows"][f] = flow(cm(("present", False)))
+                    elif v == "!-":
+                        pat["rows"][f] = flow(cm(("present", True)))
+                for k in ("pattern", "says"):
+                    if k in pat:
+                        pat[k] = type(pat[k])(str(pat[k]).replace("{id}", "{key}")) if not isinstance(pat[k], str) else pat[k].replace("{id}", "{key}")
+        dump(d, p)
+        COUNT["table rules: rows `-` -> {present} and {id} -> {key} (R67)"] += 1
+    # R72: the engine data `lock` is `locks`
+    for p in NEW.rglob("*.yaml"):
+        t = p.read_text()
+        n = t.replace("{lock[", "{locks[")
+        if n != t:
+            p.write_text(n)
+            COUNT["{lock[…]} -> {locks[…]} (R72)"] += 1
+    # R68: related data has no `turn` (04.129 maps by `named` and `related`)
+    p = NEW / "python/pytest/data/related.yaml"
+    d = load(p)
+    for entry in d["pytest"]:
+        if entry.pop("turn", None) is not None:
+            log("dropped", "packs/python/pytest/data/related.yaml", "`turn: true` (at Stop, the turn's reverted edits of the entry's files count too): 04.129 has no such mapping")
+    if d.ca.comment:
+        d.ca.comment = None
+    dump(d, p)
+    p.write_text("# The test files pytest runs for a change (`files_via: {data: pytest}`, 04.129): a changed file\n"
+                 "# takes the first entry whose `named` its file name matches; `related` are path templates\n"
+                 "# ({file}, {dir}, {name}, {stem}; a glob lists the project's files it matches). A project's\n"
+                 "# .forge/data/related.yaml replaces a key (02.31).\n" + p.read_text())
+    # R68: jest's and vitest's `test-changed` select their own files (`files_via: tool`)
+    for tool, rel in (("jest", "typescript/jest"), ("vitest", "typescript/vitest"), ("pytest", "python/pytest")):
+        tp = NEW / rel / "tools" / f"{tool}.yaml"
+        t = load(tp)
+        t["operations"]["test-changed"]["selects_files"] = True
+        dump(t, tp)
+        COUNT["operations declared selects_files (R68)"] += 1
+    for p in NEW.rglob("rules/*.yaml"):
+        d = load(p)
+        changed = False
+        for e in d.get("enforce") or []:
+            r = e.get("run") if isinstance(e, dict) else None
+            fa = (r or {}).get("files")
+            if isinstance(fa, dict) and fa.get("op") == "test-changed" and fa.get("tool") in ("jest", "vitest"):
+                r["files_via"] = "tool"
+                changed = True
+        if changed:
+            dump(d, p)
+            COUNT["files_via: tool (R68)"] += 1
+
+
 def migrate() -> None:
     if NEW.exists():
         shutil.rmtree(NEW)
@@ -2194,6 +2353,7 @@ def migrate() -> None:
             n = re.sub(r"(?<![\w/-])" + re.escape(a) + r"(?![\w/-])", b, n)
         if n != t:
             p.write_text(n)
+    apply_resolutions()
     overlay()
     write_log()
 

@@ -68,5 +68,5 @@ actions:
         local: [psycopg, psycopg2, psycopg2-binary, psycopg-binary, asyncpg, aiopg, pymysql, mysqlclient, aiomysql, asyncmy, redis, aioredis, valkey, pymongo, motor, beanie, elasticsearch, opensearch-py, cassandra-driver, pika, aio-pika, kafka-python, aiokafka, confluent-kafka, nats-py, celery, django, pytest-django, pytest-postgresql, pytest-mysql, pytest-redis, pytest-mongodb, testcontainers, pytest-docker, pytest-httpserver, pytest-localserver, pytest-xprocess, uvicorn, minio, moto]
         what: set {settings} in {file}
         added: "pytest's {settings}"
-    what: set {settings} in {file}
+    what: set pytest's plugins, strictness and warning filters in {files}
     failed: pytest's settings were not changed, since they need the plugins

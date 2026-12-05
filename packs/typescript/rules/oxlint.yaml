@@ -6,18 +6,16 @@ enforce:
       tool: oxlint
       codes: [typescript(require-array-sort-compare), typescript(await-thenable), eslint(preserve-caught-error), unicorn(error-message), typescript(switch-exhaustiveness-check), react(iframe-missing-sandbox), oxc(no-accumulating-spread), typescript(no-unsafe-function-type), eslint(no-console), oxc(no-const-enum), eslint(no-empty), typescript(no-floating-promises), import(no-cycle), eslint(no-proto), eslint(no-shadow), eslint(no-unused-vars), eslint(no-useless-catch), typescript(only-throw-error), typescript(consistent-type-imports), typescript(consistent-type-exports)]
       settings:
-        rules:
-          typescript/require-array-sort-compare:
-            - error
-            - ignoreStringArrays: false
-          no-console:
-            - error
-            - allow:
-                - warn
-                - error
         plugins:
           - typescript
           - unicorn
           - oxc
           - react
           - import
+      options:
+        typescript(require-array-sort-compare):
+          ignoreStringArrays: false
+        eslint(no-console):
+          allow:
+            - warn
+            - error

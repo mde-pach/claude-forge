@@ -9,11 +9,11 @@ enforce:
         linter:
           rules:
             nursery:
-              useReactCompiler:
-                options:
-                  compilationMode: infer
               noComponentHookFactories: error
             correctness:
               useExhaustiveDependencies: error
               useHookAtTopLevel: error
               noNestedComponentDefinitions: error
+      options:
+        lint/nursery/useReactCompiler:
+          compilationMode: infer

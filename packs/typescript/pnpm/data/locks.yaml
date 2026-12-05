@@ -2,15 +2,14 @@
 # (in the order it reads them), the one it creates, the manifest the lock derives from, and the
 # command that writes it, said to the agent; for forge_lock alone (typescript/lockfile-updated), the rank its lock is
 # looked for in, the install that updates it and the rule that keeps it in sync itself; how it
-# runs a package's command (`exec`, which texts name as `{lock[js.pm].exec}`). A
+# runs a package's command (`exec`, which texts name as `{locks[js.pm].exec}`). A
 # project's .forge/builtins/lock.yaml replaces a key.
-npm:
-  # npm writes npm-shrinkwrap.json where there is one
-  files: [npm-shrinkwrap.json, package-lock.json]
-  default: package-lock.json
+pnpm:
+  files: [pnpm-lock.yaml]
+  default: pnpm-lock.yaml
   manifest: package.json
-  command: npm install --package-lock-only
-  rank: 2
-  install: npm install
-  exec: npx
-  kept_by: typescript/npm/lock-sync
+  command: pnpm install --lockfile-only
+  rank: 1
+  install: pnpm install
+  exec: pnpm
+  kept_by: typescript/pnpm/lock-sync

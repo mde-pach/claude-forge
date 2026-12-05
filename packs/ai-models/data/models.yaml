@@ -9,7 +9,7 @@
 # gpt-4-turbo-2024-04-09), or -.
 # rejects: request features the API rejects (400) on the model: budget_tokens (thinking type
 # enabled), forced_tool_choice (tool_choice any / tool).
-# The key is the model id (`{id}` in a table pattern).
+# The key is the model id (`{key}` in a table pattern, 04.33).
 claude-fable-5-1: {provider: anthropic, status: active, retires: null, replacement: null, rejects: [budget_tokens, forced_tool_choice], variants: null}
 claude-mythos-5-1: {provider: anthropic, status: active, retires: null, replacement: null, rejects: [budget_tokens, forced_tool_choice], variants: null}
 claude-fable-5: {provider: anthropic, status: active, retires: null, replacement: null, rejects: [budget_tokens], variants: null}

@@ -3,7 +3,7 @@ scope: {files: ["**/package.json"]}
 enforce:
   - run:
       phase: lint
-      whole: {extension: new-deps, with: {ecosystem: npm}}
+      whole: {extension: new-deps, with: {ecosystem: npm, cooldown_seconds: 259200}}
       when_changed: ["**/package.json"]
 tests:
   match:

@@ -60,6 +60,7 @@ provision:
   path: [ty]
 serve:
   types:
+    code: ty
     language: python
     label: Python
     watch: [py, pyi]

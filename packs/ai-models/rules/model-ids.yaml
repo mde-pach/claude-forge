@@ -4,10 +4,10 @@ enforce:
   - grep:
       table: models
       patterns:
-        - rows: {status: retired, variants: "-"}
-          pattern: '["''`]((anthropic|openai)[:/])?{id}["''`]'
+        - rows: {status: retired, variants: {present: false}}
+          pattern: '["''`]((anthropic|openai)[:/])?{key}["''`]'
         - rows: {status: retired, variants: suffixed}
-          pattern: '["''`]((anthropic|openai)[:/])?{id}(-[a-z0-9-]+)?["''`]'
+          pattern: '["''`]((anthropic|openai)[:/])?{key}(-[a-z0-9-]+)?["''`]'
 tests:
   match:
     - "client.messages.create(model=\"claude-3-5-sonnet-20241022\", max_tokens=1024, messages=msgs)\n"

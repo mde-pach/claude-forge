@@ -5,8 +5,6 @@ enforce:
   - tool:
       tool: eslint
       codes: ['@typescript-eslint/require-array-sort-compare', '@typescript-eslint/await-thenable', '@typescript-eslint/switch-exhaustiveness-check', '@typescript-eslint/no-floating-promises', '@typescript-eslint/no-shadow', no-useless-catch, '@typescript-eslint/only-throw-error']
-      settings:
-        rules:
-          '@typescript-eslint/require-array-sort-compare':
-            - error
-            - ignoreStringArrays: false
+      options:
+        '@typescript-eslint/require-array-sort-compare':
+          ignoreStringArrays: false

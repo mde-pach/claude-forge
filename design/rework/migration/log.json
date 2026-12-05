@@ -14,10 +14,13 @@
   "code entries (sandbox-value)": 1,
   "code entries (setup-action)": 2,
   "code entries (type-service)": 2,
+  "code options moved to `options` (R65)": 7,
   "codes.history -> codes.renames": 13,
   "command models": 68,
+  "command models sharing a tool's id (R63)": 17,
   "command models: aliases": 35,
-  "data names kebab-cased": 8,
+  "data names kebab-cased": 13,
+  "data table as map (R67)": 1,
   "detect -> when": 229,
   "direct regex dropped or -> subcommands": 5,
   "dropped default/child level": 229,
@@ -25,12 +28,17 @@
   "ecosystem.yaml": 16,
   "engine -> settled_by: types": 1,
   "examples -> tests": 828,
+  "files atom with in (R64)": 14,
   "files moved (D3 placement)": 12,
   "files with moved ids rewritten": 2,
+  "files_via: tool (R68)": 2,
   "findings -> read": 23,
   "fix (from fix_run)": 1,
   "forge_config -> config": 6,
+  "ignore actions split per v1 group": 1,
+  "ignore.per with file (R71)": 1,
   "import-names.yaml -> ecosystem import_names": 1,
+  "ini with section '' (key=value lines, 05 Formats)": 1,
   "init/ -> setups (template)": 3,
   "languages/ -> ecosystem languages": 4,
   "launchers -> tool_runs": 2,
@@ -40,6 +48,7 @@
   "norm when -> Condition": 30,
   "norms": 260,
   "offers -> setups": 15,
+  "operations declared selects_files (R68)": 3,
   "pack.yaml": 230,
   "packs created (D3)": 1,
   "pick -> substitutes": 2,
@@ -48,7 +57,7 @@
   "policies from merges": 2,
   "policies merged (per-runner duplicates)": 9,
   "ranges -> versions + operations": 57,
-  "role markers": 9,
+  "role markers": 10,
   "roles": 64,
   "rule when -> Condition": 65,
   "rules": 729,
@@ -61,6 +70,7 @@
   "run: shell kept (mechanical fixes)": 35,
   "run: tool action": 46,
   "scope.paths -> scope.files": 7,
+  "serve.types.code (R66)": 2,
   "session_path -> provision.expose.when": 1,
   "setup templates": 2,
   "severity: advice": 151,
@@ -68,12 +78,16 @@
   "signals -> when": 61,
   "stand_in (ast-grep beside tool)": 8,
   "switch_off -> config.off": 2,
+  "table rules: rows `-` -> {present} and {id} -> {key} (R67)": 2,
   "test fixtures: forge.yaml updated": 8,
   "test-blocks.yaml -> data/test-blocks.yaml": 2,
-  "tool enforcement with settings": 27,
+  "tool enforcement with options (R65)": 5,
+  "tool enforcement with settings": 25,
   "tool enforcements": 57,
   "tool targets merged": 285,
-  "tools": 65
+  "tools": 65,
+  "yaml top-level key (R71)": 2,
+  "{lock[\u2026]} -> {locks[\u2026]} (R72)": 5
  },
  "log": {
   "data-check": [
@@ -109,10 +123,6 @@
    }
   ],
   "dropped": [
-   {
-    "file": "packs/docker/setups/dockerignore/setup.yaml",
-    "what": "lines.skip (?m)^[ \\t]*/*\\*\\*?[ \\t]*$"
-   },
    {
     "file": "packs/docker/setups/dockerignore/setup.yaml",
     "what": "step added: the secret files it did not exclude"
@@ -280,6 +290,10 @@
    {
     "file": "packs/typescript/yarn/setups/setup/setup.yaml",
     "what": "step done: yarn.lock created"
+   },
+   {
+    "file": "packs/python/pytest/data/related.yaml",
+    "what": "`turn: true` (at Stop, the turn's reverted edits of the entry's files count too): 04.129 has no such mapping"
    }
   ],
   "generated": [
@@ -642,12 +656,20 @@
     "what": "init/ruff.toml (forge init) -> a setup with a template action"
    },
    {
+    "file": "packs/python/pytest/setups/setup/setup.yaml",
+    "what": "`what` 'set {settings} in {file}' -> 'set pytest's plugins, strictness and warning filters in {files}' (05: only {files}; the extension's own texts keep theirs)"
+   },
+   {
     "file": "packs/typescript/biome/setups/install/setup.yaml",
     "what": "add.with: the unit's package manager's `add-dev` operation adds (05.82)"
    },
    {
     "file": "packs/typescript/setups/install-typescript/setup.yaml",
     "what": "add.with: the unit's package manager's `add-dev` operation adds (05.82)"
+   },
+   {
+    "file": "packs/typescript/setups/test-runner/setup.yaml",
+    "what": "`what` 'add {added} to {file}' -> 'make the test runners shuffle the tests and load the setup that refuses other hosts, in {files}' (05: only {files}; the extension's own texts keep theirs)"
    },
    {
     "file": "packs/docker/compose/setups/typescript-testcontainers/setup.yaml",
@@ -722,36 +744,12 @@
     "what": "openapi-specs was a file lister for forge_do; it now runs redocly lint (redocly.yaml or no Spectral ruleset) and/or spectral lint (a .spectral.* ruleset) on the OpenAPI documents it finds"
    },
    {
-    "file": "packs/python/django/rules/makemigrations.yaml",
-    "what": "'makemigrations could not run' was a skip note; now a silent pass (no shell skip channel)"
-   },
-   {
-    "file": "packs/python/library/rules/py-typed.yaml",
-    "what": "'uv build --wheel failed' was a skip note; now a silent pass"
-   },
-   {
-    "file": "packs/python/rules/project-table.yaml",
-    "what": "keys has no presence operation (a required key); forge_toml_get became an awk scan of pyproject.toml"
-   },
-   {
     "file": "packs/python/pytest/rules/run.yaml",
-    "what": "files_via names a data file (related) but not its key (pytest); data/related.yaml's `turn: true` has no spec meaning"
+    "what": "data/related.yaml's `turn: true` (at Stop, the turn's reverted test edits count too) is dropped: 04.129 maps files by `named` and `related` only"
    },
    {
     "file": "packs/python/sqlalchemy/alembic/rules/migration-lint.yaml",
     "what": "squawk-alembic's whole run (the heads' revision files, found with forge_do alembic heads) moves into the extension"
-   },
-   {
-    "file": "packs/supply-chain/rules/new-npm-dep-exists.yaml",
-    "what": "the cooldown ($FORGE_COOLDOWN_SECONDS, from forge.yaml) has no place in v2: the extension needs it from a setting"
-   },
-   {
-    "file": "packs/supply-chain/rules/new-pypi-dep-exists.yaml",
-    "what": "the cooldown ($FORGE_COOLDOWN_SECONDS, from forge.yaml) has no place in v2: the extension needs it from a setting"
-   },
-   {
-    "file": "packs/typescript/angular/rules/typecheck.yaml",
-    "what": "the skip note telling the user to set the angular-tsconfig role is lost (enforcement `when` skips silently)"
    },
    {
     "file": "packs/typescript/mcp/rules/no-new-v1-sdk.yaml",
@@ -771,221 +769,11 @@
    },
    {
     "file": "packs/typescript/better-auth/rules/schema-check.yaml",
-    "what": "three skip notes (no config role, no local database, check could not run) become silent passes; {fact:db.host} is a machine fact read in a shell"
+    "what": "review: {fact:db.host} is a machine fact read in a shell (run time, 04.73)"
    },
    {
     "file": "packs/typescript/prisma/rules/destructive-migration.yaml",
     "what": "the v1 shell filtered drops the user accepted by grepping forge.yaml; v2's accept handles approval (07), so prisma-drops reports every drop"
-   },
-   {
-    "file": "packs/typescript/prisma/rules/migration-present.yaml",
-    "what": "'prisma migrate diff could not compare' was a skip note; now a silent pass"
-   },
-   {
-    "file": "packs/typescript/rules/typecheck.yaml",
-    "what": "forge_state_file (a build-info file kept across runs in .forge/state/) has no placeholder: {tmp} is per run, so incremental typechecking loses its cache"
-   },
-   {
-    "file": "packs/typescript/typeorm/rules/migration-present.yaml",
-    "what": "the note asking the user to set the typeorm-datasource role is lost (enforcement `when` skips silently)"
-   },
-   {
-    "file": "packs/typescript/vue/rules/typecheck.yaml",
-    "what": "'no .nuxt/ (run nuxt prepare)' skip note becomes a run-time local_file condition, skipped silently"
-   }
-  ],
-  "spec-gap": [
-   {
-    "file": "packs/typescript/eslint/rules/type-checked.yaml",
-    "what": "eslint: a code's options can only be given with its level in `settings`"
-   },
-   {
-    "file": "packs/typescript/rules/biome.yaml",
-    "what": "biome: a code's options can only be given with its level in `settings`"
-   },
-   {
-    "file": "packs/typescript/rules/eslint.yaml",
-    "what": "eslint: a code's options can only be given with its level in `settings`"
-   },
-   {
-    "file": "packs/typescript/rules/oxlint.yaml",
-    "what": "oxlint: a code's options can only be given with its level in `settings`"
-   },
-   {
-    "file": "packs/typescript/react/rules/biome.yaml",
-    "what": "biome: a code's options can only be given with its level in `settings`"
-   },
-   {
-    "file": "packs/typescript/t3-env/rules/biome.yaml",
-    "what": "biome: a code's options can only be given with its level in `settings`"
-   },
-   {
-    "file": "packs/typescript/t3-env/rules/oxlint.yaml",
-    "what": "oxlint: a code's options can only be given with its level in `settings`"
-   },
-   {
-    "file": "packs/ai-models/data/models.yaml",
-    "what": "04.33 reads a table as a list of records, but data/<name>.yaml is a map merged by key: records keyed by model id"
-   },
-   {
-    "file": "packs/docker/commands/docker.yaml",
-    "what": "02.33 rejects a command model and a tool with one id; docker needs both"
-   },
-   {
-    "file": "packs/docker/setups/dockerignore/setup.yaml",
-    "what": "ignore.per has no place for the file each role file gets ({'role': 'dockerfile', 'first': ['{path}.dockerignore', '{dir}.dockerignore'], 'otherwise': '.dockerignore'})"
-   },
-   {
-    "file": "packs/docker/setups/dockerignore/setup.yaml",
-    "what": "ignore.unless is one pattern for the action; v1 had one per group of patterns"
-   },
-   {
-    "file": "packs/kubernetes/helm/commands/helm.yaml",
-    "what": "02.33 rejects a command model and a tool with one id; helm needs both"
-   },
-   {
-    "file": "packs/kubernetes/commands/kubectl.yaml",
-    "what": "02.33 rejects a command model and a tool with one id; kubectl needs both"
-   },
-   {
-    "file": "packs/python/commands/python.yaml",
-    "what": "02.33 rejects a command model and a tool with one id; python needs both"
-   },
-   {
-    "file": "packs/python/tools/ty.yaml",
-    "what": "serve.types has no field naming its type-service code (ty)"
-   },
-   {
-    "file": "packs/python/uv/commands/uv.yaml",
-    "what": "02.33 rejects a command model and a tool with one id; uv needs both"
-   },
-   {
-    "file": "packs/python/pdm/ecosystem.yaml",
-    "what": "files atom ['pdm.lock'] needs in: ['unit', 'project']"
-   },
-   {
-    "file": "packs/python/poetry/ecosystem.yaml",
-    "what": "files atom ['poetry.lock'] needs in: ['unit', 'project']"
-   },
-   {
-    "file": "packs/python/pytest/setups/setup/setup.yaml",
-    "what": "`what` uses placeholders beyond {files} (05): set {settings} in {file}"
-   },
-   {
-    "file": "packs/python/sqlalchemy/alembic/commands/alembic.yaml",
-    "what": "02.33 rejects a command model and a tool with one id; alembic needs both"
-   },
-   {
-    "file": "packs/python/uv/ecosystem.yaml",
-    "what": "files atom ['uv.lock'] needs in: ['unit', 'project']"
-   },
-   {
-    "file": "packs/python/uv/ecosystem.yaml",
-    "what": "files atom ['uv.toml'] needs in: ['unit', 'project']"
-   },
-   {
-    "file": "packs/typescript/bun/commands/bun.yaml",
-    "what": "02.33 rejects a command model and a tool with one id; bun needs both"
-   },
-   {
-    "file": "packs/typescript/bun/ecosystem.yaml",
-    "what": "files atom ['bun.lock'] needs in: ['project']"
-   },
-   {
-    "file": "packs/typescript/bun/ecosystem.yaml",
-    "what": "files atom ['bun.lockb'] needs in: ['project']"
-   },
-   {
-    "file": "packs/typescript/cloudflare-workers/commands/wrangler.yaml",
-    "what": "02.33 rejects a command model and a tool with one id; wrangler needs both"
-   },
-   {
-    "file": "packs/typescript/drizzle/ecosystem.yaml",
-    "what": "files atom ['drizzle.config.ts', 'drizzle.config.mts', 'drizzle.config.cts', 'drizzle.config.js', 'drizzle.config.mjs', 'drizzle.config.cjs', 'drizzle.config.json'] needs in: ['unit', 'project']"
-   },
-   {
-    "file": "packs/typescript/mikro-orm/commands/mikro-orm.yaml",
-    "what": "02.33 rejects a command model and a tool with one id; mikro-orm needs both"
-   },
-   {
-    "file": "packs/typescript/npm/commands/npm.yaml",
-    "what": "02.33 rejects a command model and a tool with one id; npm needs both"
-   },
-   {
-    "file": "packs/typescript/npm/setups/setup/setup.yaml",
-    "what": ".npmrc is key=value lines without sections: written as `ini` with section ''"
-   },
-   {
-    "file": "packs/typescript/npm/ecosystem.yaml",
-    "what": "files atom ['package-lock.json'] needs in: ['project']"
-   },
-   {
-    "file": "packs/typescript/npm/ecosystem.yaml",
-    "what": "files atom ['npm-shrinkwrap.json'] needs in: ['project']"
-   },
-   {
-    "file": "packs/typescript/node/commands/node.yaml",
-    "what": "02.33 rejects a command model and a tool with one id; node needs both"
-   },
-   {
-    "file": "packs/typescript/tools/tsc.yaml",
-    "what": "serve.types has no field naming its type-service code (typescript)"
-   },
-   {
-    "file": "packs/typescript/setups/test-runner/setup.yaml",
-    "what": "`what` uses placeholders beyond {files} (05): add {added} to {file}"
-   },
-   {
-    "file": "packs/typescript/pnpm/commands/pnpm.yaml",
-    "what": "02.33 rejects a command model and a tool with one id; pnpm needs both"
-   },
-   {
-    "file": "packs/typescript/pnpm/setups/setup/setup.yaml",
-    "what": "pnpm-workspace.yaml: a top-level YAML key; the `yaml` action only adds keys to list items (written without `list`)"
-   },
-   {
-    "file": "packs/typescript/pnpm/ecosystem.yaml",
-    "what": "files atom ['pnpm-lock.yaml'] needs in: ['project']"
-   },
-   {
-    "file": "packs/typescript/pnpm/ecosystem.yaml",
-    "what": "files atom ['pnpm-workspace.yaml'] needs in: ['project']"
-   },
-   {
-    "file": "packs/typescript/prisma/commands/prisma.yaml",
-    "what": "02.33 rejects a command model and a tool with one id; prisma needs both"
-   },
-   {
-    "file": "packs/typescript/typeorm/commands/typeorm-ts-node-commonjs.yaml",
-    "what": "02.33 rejects a command model and a tool with one id; typeorm-ts-node-commonjs needs both"
-   },
-   {
-    "file": "packs/typescript/typeorm/commands/typeorm-ts-node-esm.yaml",
-    "what": "02.33 rejects a command model and a tool with one id; typeorm-ts-node-esm needs both"
-   },
-   {
-    "file": "packs/typescript/typeorm/commands/typeorm.yaml",
-    "what": "02.33 rejects a command model and a tool with one id; typeorm needs both"
-   },
-   {
-    "file": "packs/typescript/yarn/commands/yarn.yaml",
-    "what": "02.33 rejects a command model and a tool with one id; yarn needs both"
-   },
-   {
-    "file": "packs/typescript/yarn/setups/setup/setup.yaml",
-    "what": ".yarnrc.yml: a top-level YAML key; the `yaml` action only adds keys to list items (written without `list`)"
-   },
-   {
-    "file": "packs/typescript/yarn/ecosystem.yaml",
-    "what": "files atom ['yarn.lock'] needs in: ['project']"
-   },
-   {
-    "file": "packs/typescript/yarn/ecosystem.yaml",
-    "what": "files atom ['.yarnrc.yml'] needs in: ['project']"
-   },
-   {
-    "file": "packs/typescript/yarn/ecosystem.yaml",
-    "what": "files atom ['.yarnrc.yml'] needs in: ['unit', 'project']"
    }
   ]
  },

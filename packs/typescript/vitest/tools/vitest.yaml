@@ -32,7 +32,7 @@ versions:
         "test-files": [run]
 operations:
   "test": {rest: true}
-  "test-changed": {rest: true}
+  "test-changed": {rest: true, selects_files: true}
   "test-files": {rest: true}
 usage: {exit: [1], pattern: "^CACError: Unknown option "}
 diagnostics:

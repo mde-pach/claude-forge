@@ -10,7 +10,8 @@ required. A file that has no `versions` describes a tool that Forge finds and re
 
 **Command model.** What the guard knows about a command line beyond the shell: its options, its subcommands, and what
 each one does. A command model is one file, `commands/<cmd>.yaml`. Its **command name** is the file stem. A command
-model is independent of tools. A command can have a model and no tool (`git`, `pip`), or a tool and no model.
+model is independent of tools. A command can have a model and no tool (`git`, `pip`), a tool and no model, or both
+under one id (`uv`, `docker`; 02.33).
 
 **Unit.** As in 03: the repository root or one workspace package. Tools are resolved per unit.
 
@@ -253,6 +254,10 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   - `stdin` says whether the operation reads its input on stdin.
   - `base` says whether the operation takes the change's base copy (`{base}`).
   - `files` (`none`, `one`, `many`) says whether it takes `{file}` or `{files}`.
+
+  - `selects_files: true` says the tool finds the change's files itself (Jest `--onlyChanged`, Vitest `--changed`):
+    the operation takes no files, and only a `run` enforcement with `files_via: tool` calls it as its `files` action
+    (04.129).
 
   A template that uses a placeholder its operation does not declare, or that leaves out a declared one, is refused
   when the file loads.
@@ -544,6 +549,9 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   as attributed: no base-tree run follows (chapter 08).
 - **06.132** A type service question that times out while its language is loading is `loading`. After an edit this is
   silent. At Stop and in `forge check` it is a note.
+- **06.143** `serve.types.code` names the `type-service` code entry (chapter 02) that serves the language: one declared
+  by the tool's pack or a pack it composes (02.44); a `types` section without it, or naming another kind, is refused at
+  load.
 
 #### The LSP hub
 
@@ -642,6 +650,7 @@ packages: {pypi: ruff}
 | `files` | `none` | `one` (`{file}`) or `many` (`{files}`). |
 | `stdin` | `false` | Reads its input on stdin. Never read as a usage error. |
 | `base` | `false` | Takes `{base}`. Runs only on a change. |
+| `selects_files` | `false` | The tool finds the change's files itself; takes no files (06.38, 04.129). |
 | `settled_by` | — | `types`: the type service may answer it (06.130). Requires `settle`. |
 | `settle` | — | `{files: [globs], whole: [globs], line: <template>}`. `line` uses `{path}`, `{line}`, `{column}`, `{code}`, `{message}`. |
 
@@ -725,7 +734,7 @@ Exactly one of `release` and `package` is given. sha256 values are 64 lowercase 
 
 | Key | Fields |
 |---|---|
-| `types` | `language`, `label`, `preload`, `watch: [ext]`, `package: {ecosystem, name, missing, absent}`, `runtimes: [tool]`, `servers: [{name, version: {min?, max?}, run: [launch candidate], missing, args, protocol: lsp \| tsserver, languages: {ext: id}, capabilities, configuration, configure, deprecated: [codes]}]`, `tests: {files, requirement, defaults, types}` (the project that type-checked rule tests run in) |
+| `types` | `code` (the `type-service` code entry, 06.143), `language`, `label`, `preload`, `watch: [ext]`, `package: {ecosystem, name, missing, absent}`, `runtimes: [tool]`, `servers: [{name, version: {min?, max?}, run: [launch candidate], missing, args, protocol: lsp \| tsserver, languages: {ext: id}, capabilities, configuration, configure, deprecated: [codes]}]`, `tests: {files, requirement, defaults, types}` (the project that type-checked rule tests run in) |
 | `lsp` | `languages: [id]`, then either `server` (a name from this tool's `types.servers`) or `run: [words]` with `init` and `paths: {<name>: {candidates: [launch candidate], missing}}` |
 | `mcp` | `server`, `label`, `languages: [{id, pack?, files?, exts, version?, provider: {forge: [tool]} \| server}]`, `files`, `start: {args, project, from_cwd, without_forge}`, `home: {variable, settings: {file, key, entry, required}}`, `index`, `probe`, `paths`, `tools: {read, edit, own, refused: [{tools, says}], other}`, `edits`, `conflicts: {plugins}` |
 

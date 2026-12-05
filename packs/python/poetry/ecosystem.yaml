@@ -1,6 +1,6 @@
 signals:
   python.pm:
-    - {rank: 20, value: poetry, when: {files: [poetry.lock]}}
+    - {rank: 20, value: poetry, when: {files: {globs: [poetry.lock], in: [unit, project]}}}
     - {rank: 50, value: poetry, when: {declares: poetry}}
 dependencies:
   - rank: 30

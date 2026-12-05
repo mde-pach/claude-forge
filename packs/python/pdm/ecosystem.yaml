@@ -1,5 +1,5 @@
 signals:
   python.pm:
-    - {rank: 30, value: pdm, when: {files: [pdm.lock]}}
+    - {rank: 30, value: pdm, when: {files: {globs: [pdm.lock], in: [unit, project]}}}
 locks:
   - {rank: 30, ecosystem: pypi, lock: pdm.lock, reader: toml-packages}

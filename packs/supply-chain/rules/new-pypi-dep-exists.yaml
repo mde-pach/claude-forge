@@ -3,7 +3,7 @@ scope: {files: ["**/pyproject.toml"]}
 enforce:
   - run:
       phase: lint
-      whole: {extension: new-deps, with: {ecosystem: pypi}}
+      whole: {extension: new-deps, with: {ecosystem: pypi, cooldown_seconds: 259200}}
       when_changed: ["**/pyproject.toml"]
 tests:
   match:

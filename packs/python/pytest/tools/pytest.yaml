@@ -34,7 +34,7 @@ versions:
         "test-files": [-q]
 operations:
   "test": {rest: true}
-  "test-changed": {rest: true}
+  "test-changed": {rest: true, selects_files: true}
   "test-files": {rest: true}
 usage: {exit: [4], pattern: "^(ERROR|UsageError): usage: "}
 config:

@@ -5,9 +5,7 @@ enforce:
   - tool:
       tool: eslint
       codes: ['@typescript-eslint/no-unsafe-assignment', '@typescript-eslint/no-unsafe-call', '@typescript-eslint/no-unsafe-member-access', '@typescript-eslint/no-unsafe-return', '@typescript-eslint/no-unsafe-argument', '@typescript-eslint/return-await', '@typescript-eslint/unbound-method', '@typescript-eslint/no-misused-spread', '@typescript-eslint/no-array-delete', '@typescript-eslint/no-for-in-array', '@typescript-eslint/restrict-template-expressions', '@typescript-eslint/prefer-promise-reject-errors', '@typescript-eslint/use-unknown-in-catch-callback-variable', '@typescript-eslint/no-unnecessary-type-assertion', '@typescript-eslint/no-unnecessary-condition', '@typescript-eslint/consistent-type-assertions']
-      settings:
-        rules:
-          '@typescript-eslint/consistent-type-assertions':
-            - error
-            - assertionStyle: as
-              objectLiteralTypeAssertions: never
+      options:
+        '@typescript-eslint/consistent-type-assertions':
+          assertionStyle: as
+          objectLiteralTypeAssertions: never

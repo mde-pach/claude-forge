@@ -11,16 +11,6 @@ enforce:
         linter:
           rules:
             a11y: error
-            suspicious:
-              noConsole:
-                options:
-                  allow:
-                    - warn
-                    - error
-            security:
-              noSecrets:
-                options:
-                  entropyThreshold: 50
             correctness:
               noUnusedVariables: error
               noUnusedImports: error
@@ -36,3 +26,10 @@ enforce:
               rules:
                 security:
                   noSecrets: off
+      options:
+        lint/suspicious/noConsole:
+          allow:
+            - warn
+            - error
+        lint/security/noSecrets:
+          entropyThreshold: 50

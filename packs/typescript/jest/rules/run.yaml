@@ -6,3 +6,4 @@ enforce:
       whole: {tool: jest, op: test}
       files: {tool: jest, op: test-changed}
       timeout: 300
+      files_via: tool
