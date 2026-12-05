@@ -1,0 +1,434 @@
+//! Roles (spec 03), tools and command models (spec 06).
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use forge_core::version::Version;
+use serde_json::Value;
+
+use crate::ids::{CommandId, DataName, OpName, RoleName, ToolId};
+use crate::issues::{Origin, ptr};
+use crate::load::cond::{self, At};
+use crate::load::layout::{ItemKind, Layout};
+use crate::load::{eco, find_cycle, globs, Ctx, Found};
+use crate::model::code::kind;
+use crate::model::condition::Site;
+use crate::model::support::{
+    Codes, CommandModel, Configured, OpFiles, Operation, Provision, Reader, Rename, Rest, Role, RoleMarker, SourceSpec, Substitute,
+    SubstituteWhen, Tool, Usage, VersionSpan, Versions,
+};
+use crate::model::values::Pattern;
+use crate::model::{Owner, Section};
+use crate::wire::{role as wr, tool as wt, Kind};
+
+/// A role found and read.
+pub(crate) struct RoleFound {
+    found: Found,
+    wire: wr::RoleFile,
+    raw: Value,
+}
+
+/// Every role: one pack each (02.4), a project-layer file overriding (02.29).
+pub(crate) fn gather_roles(layout: &Layout, ctx: &mut Ctx<'_>) -> Vec<(RoleName, RoleFound)> {
+    let mut by: BTreeMap<RoleName, Found> = BTreeMap::new();
+    for (pack, dir) in &layout.packs {
+        for (stem, file) in dir.items.get(&ItemKind::Role).into_iter().flatten() {
+            let Ok(name) = RoleName::parse(stem) else { continue };
+            if let Some(prev) = by.get(&name) {
+                ctx.issues.error(&file.file, "", format!("the role {name} is already defined in {} (02.4)", prev.file.file));
+                continue;
+            }
+            by.insert(name.clone(), Found { id: stem.clone(), owner: Owner::Pack(pack.clone()), file: file.clone(), overrides: None });
+        }
+    }
+    for (stem, file) in layout.layer.items.get(&ItemKind::Role).into_iter().flatten() {
+        let Ok(name) = RoleName::parse(stem) else { continue };
+        let overrides = by.get(&name).map(|f| f.file.file.clone());
+        by.insert(name, Found { id: stem.clone(), owner: Owner::Project, file: file.clone(), overrides });
+    }
+    let mut out = Vec::new();
+    for (name, found) in by {
+        if let Some((wire, raw)) = ctx.reader.read_raw::<wr::RoleFile>(Kind::Role, &found.file.file, found.file.content.as_bytes(), &mut ctx.issues) {
+            out.push((name, RoleFound { found, wire, raw }));
+        }
+    }
+    out
+}
+
+pub(crate) fn compile_roles(found: Vec<(RoleName, RoleFound)>, ctx: &mut Ctx<'_>) -> BTreeMap<RoleName, Role> {
+    let mut out = BTreeMap::new();
+    let mut edges: BTreeMap<RoleName, Vec<RoleName>> = BTreeMap::new();
+    for (name, r) in found {
+        let file = r.found.file.file.clone();
+        let files = match globs::files(r.wire.files.as_deref().unwrap_or_default()) {
+            Ok(g) => g,
+            Err(e) => {
+                ctx.issues.error(&file, "/files", e);
+                continue;
+            }
+        };
+        let mut part_of = Vec::new();
+        for (i, p) in r.wire.part_of.iter().flatten().enumerate() {
+            match RoleName::parse(p) {
+                Ok(n) if ctx.role_names.contains_key(&n) => part_of.push(n),
+                Ok(n) => ctx.issues.error(&file, ptr("/part_of", i), format!("no role {n} is loaded (03.45)")),
+                Err(e) => ctx.issues.error(&file, ptr("/part_of", i), e.to_string()),
+            }
+        }
+        let w = &r.wire;
+        let markers: BTreeSet<RoleMarker> = [
+            (w.vendored.is_some(), RoleMarker::Vendored),
+            (w.non_source.is_some(), RoleMarker::NonSource),
+            (w.excluded.is_some(), RoleMarker::Excluded),
+            (w.tests.is_some(), RoleMarker::Tests),
+            (w.prose.is_some(), RoleMarker::Prose),
+            (w.tool_cache.is_some(), RoleMarker::ToolCache),
+            (w.type_environment.is_some(), RoleMarker::TypeEnvironment),
+            (w.packaging.is_some(), RoleMarker::Packaging),
+            (w.formatter_config.is_some(), RoleMarker::FormatterConfig),
+        ]
+        .into_iter()
+        .filter_map(|(on, m)| on.then_some(m))
+        .collect();
+        let config = r.raw.get("config").and_then(Value::as_array).map(|a| a.iter().cloned().map(Section::new).collect()).unwrap_or_default();
+        edges.insert(name.clone(), part_of.clone());
+        out.insert(
+            name.clone(),
+            Role { name, provenance: r.found.provenance(), description: r.wire.description, files, config, part_of, markers },
+        );
+    }
+    // 03.45: no cycle through part_of.
+    let mut state = BTreeMap::new();
+    for name in edges.keys() {
+        if let Some(cycle) = find_cycle(name, &edges, &mut state, &mut Vec::new())
+            && let Some(role) = out.get(name) {
+                let path: Vec<String> = cycle.iter().map(ToString::to_string).collect();
+                ctx.issues.error(&role.provenance.file, "/part_of", format!("part_of forms a cycle: {} (03.45)", path.join(" → ")));
+            }
+    }
+    out
+}
+
+/// Every tool's file: placement (02.32), bundled uniqueness (06.2), project overrides (06.3, 02.30).
+pub(crate) fn gather_tools(layout: &Layout, ctx: &mut Ctx<'_>) -> BTreeMap<ToolId, (Found, Origin)> {
+    let mut out: BTreeMap<ToolId, (Found, Origin)> = BTreeMap::new();
+    let finals: BTreeMap<&str, &crate::ids::PackId> =
+        layout.packs.iter().filter(|(_, d)| d.origin == Origin::Bundled).map(|(id, _)| (id.last(), id)).collect();
+    for origin in [Origin::Bundled, Origin::Project] {
+        for (pack, dir) in layout.packs.iter().filter(|(_, d)| d.origin == origin) {
+            for (stem, file) in dir.items.get(&ItemKind::Tool).into_iter().flatten() {
+                let Ok(id) = ToolId::parse(stem) else { continue };
+                if origin == Origin::Bundled
+                    && let Some(home) = finals.get(stem.as_str())
+                        && *home != pack {
+                            ctx.issues.error(&file.file, "", format!("the tool {id} belongs in {home}/tools/ (02.32)"));
+                            continue;
+                        }
+                let found = Found { id: stem.clone(), owner: Owner::Pack(pack.clone()), file: file.clone(), overrides: None };
+                match out.get(&id) {
+                    Some((prev, Origin::Bundled)) if origin == Origin::Project => {
+                        let overrides = Some(prev.file.file.clone());
+                        out.insert(id, (Found { overrides, ..found }, origin));
+                    }
+                    Some((prev, Origin::Project)) => {
+                        ctx.issues.error(&file.file, "", format!("the tool {id} is also defined in {} (02.30)", prev.file.file));
+                    }
+                    Some((prev, Origin::Bundled)) => {
+                        ctx.issues.error(&file.file, "", format!("the tool {id} is already defined in {} (06.2)", prev.file.file));
+                    }
+                    None => {
+                        out.insert(id, (found, origin));
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+/// A tool version: semver, or a shorter dotted version (`2.16`) read as its semver (`2.16.0`).
+fn version(s: &str, file: &crate::issues::FileRef, pointer: String, ctx: &mut Ctx<'_>) -> Option<Version> {
+    let dotted = s.split('.').all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()));
+    match Version::parse(s) {
+        Ok(v) => Some(v),
+        Err(_) if dotted && Version::coerce(s).is_some() => Version::coerce(s),
+        Err(e) => {
+            ctx.issues.error(file, pointer, format!("the version {s:?} does not parse: {e}"));
+            None
+        }
+    }
+}
+
+pub(crate) fn compile_tools(found: BTreeMap<ToolId, (Found, Origin)>, ctx: &mut Ctx<'_>) -> BTreeMap<ToolId, Tool> {
+    let mut out = BTreeMap::new();
+    let mut provisioned: BTreeSet<ToolId> = BTreeSet::new();
+    let mut read: Vec<(ToolId, Found, Origin, wt::ToolFile, Value)> = Vec::new();
+    for (id, (f, origin)) in found {
+        // A bundled file an override replaced still says whether a pin exists (06.5).
+        if let Some((wire, raw)) = ctx.reader.read_raw::<wt::ToolFile>(Kind::Tool, &f.file.file, f.file.content.as_bytes(), &mut ctx.issues) {
+            if origin == Origin::Bundled && wire.provision.is_some() {
+                provisioned.insert(id.clone());
+            }
+            read.push((id, f, origin, wire, raw));
+        }
+    }
+    for (id, f, origin, w, raw) in read {
+        let file = f.file.file.clone();
+        let owner = f.owner.clone();
+        if origin == Origin::Project {
+            if w.provision.is_some() {
+                ctx.issues.error(&file, "/provision", "a project pack's tool has no provision (06.4)");
+            }
+            if w.serve.is_some() {
+                ctx.issues.error(&file, "/serve", "a project pack's tool has no serve (06.4)");
+            }
+        }
+        let mut sources = Vec::new();
+        for (i, s) in w.source.iter().enumerate() {
+            sources.push(match s {
+                wt::SourceEntry::Bare(wt::SourceKind::Project) => SourceSpec::Project { configured: Configured::Any, runtime: None },
+                wt::SourceEntry::Bare(wt::SourceKind::Pinned) => {
+                    if origin == Origin::Project && !provisioned.contains(&id) {
+                        ctx.issues.error(&file, ptr("/source", i), "pinned needs a bundled tool of this id with a provision (06.5)");
+                    }
+                    if origin == Origin::Bundled && w.provision.is_none() {
+                        ctx.issues.error(&file, ptr("/source", i), "pinned needs a provision section");
+                    }
+                    SourceSpec::Pinned
+                }
+                wt::SourceEntry::Bare(wt::SourceKind::Path) => SourceSpec::Path { names: vec![id.to_string()] },
+                wt::SourceEntry::Project(p) => SourceSpec::Project {
+                    configured: if p.project.configured.is_some() { Configured::Required } else { Configured::Any },
+                    runtime: p.project.runtime.clone(),
+                },
+                wt::SourceEntry::Path(p) => SourceSpec::Path { names: p.path.path_names.clone() },
+            });
+        }
+        let mut packages = BTreeMap::new();
+        for (eco_name, pkg) in w.packages.iter().flatten() {
+            let at = At { file: &file, pointer: ptr("/packages", eco_name), site: Site::Signal, default_file: None };
+            if let Some(e) = cond::ecosystem(eco_name, &at, &ctx.names, &mut ctx.issues) {
+                packages.insert(e, pkg.clone());
+            }
+        }
+        let mut substitutes = Vec::new();
+        for (i, s) in w.substitutes.iter().flatten().enumerate() {
+            let p = ptr("/substitutes", i);
+            let Some(tool) = ctx.tool(&s.tool, &file, ptr(&p, "tool")) else { continue };
+            let when = match (&s.when, s.when_unavailable) {
+                (Some(c), None) => {
+                    let at = At { file: &file, pointer: ptr(&p, "when"), site: Site::Substitute, default_file: None };
+                    SubstituteWhen::Holds(cond::run(Some(c), &at, &ctx.names, &mut ctx.issues))
+                }
+                (None, Some(_)) => SubstituteWhen::Unavailable,
+                _ => {
+                    ctx.issues.error(&file, p, "a substitute gives when or when_unavailable: true, one of them");
+                    continue;
+                }
+            };
+            substitutes.push(Substitute { tool, when });
+        }
+        let mut operations = BTreeMap::new();
+        for (name, op) in w.operations.iter().flatten() {
+            let p = ptr("/operations", name);
+            let Ok(n) = OpName::parse(name).map_err(|e| ctx.issues.error(&file, p.clone(), e.to_string())) else { continue };
+            operations.insert(
+                n,
+                Operation {
+                    params: op.params.unwrap_or(0),
+                    rest: if op.rest == Some(true) { Rest::Allowed } else { Rest::Fixed },
+                    files: match op.files {
+                        Some(wt::OpFiles::One) => OpFiles::One,
+                        Some(wt::OpFiles::Many) => OpFiles::Many,
+                        _ => OpFiles::None,
+                    },
+                    options: Section::new(raw.pointer(&p).cloned().unwrap_or(Value::Null)),
+                },
+            );
+        }
+        let versions = w.versions.as_ref().and_then(|v| {
+            let verified = version(&v.verified, &file, "/versions/verified".into(), ctx)?;
+            let mut spans = Vec::new();
+            for (i, r) in v.ranges.iter().enumerate() {
+                let p = ptr("/versions/ranges", i);
+                let Some(from) = version(&r.from, &file, ptr(&p, "from"), ctx) else { continue };
+                let to = match &r.to {
+                    Some(t) => match version(t, &file, ptr(&p, "to"), ctx) {
+                        Some(t) => Some(t),
+                        None => continue,
+                    },
+                    None => None,
+                };
+                let mut ops = BTreeMap::new();
+                for (name, words) in &r.ops {
+                    match OpName::parse(name) {
+                        Ok(n) if operations.contains_key(&n) => {
+                            ops.insert(n, words.clone());
+                        }
+                        _ => ctx.issues.error(&file, ptr(&ptr(&p, "ops"), name), format!("the operation {name} is not declared in operations")),
+                    }
+                }
+                spans.push(VersionSpan { from, to, source: r.source.clone(), ops });
+            }
+            Some(Versions { verified, spans })
+        });
+        let usage = match &w.usage {
+            None => Usage::Default,
+            Some(None) => Usage::None,
+            Some(Some(u)) => match Pattern::new(&u.pattern) {
+                Ok(pattern) => Usage::Signature { exit: u.exit.clone(), pattern },
+                Err(e) => {
+                    ctx.issues.error(&file, "/usage/pattern", e);
+                    Usage::Default
+                }
+            },
+        };
+        let mut codes = Codes::default();
+        if let Some(c) = &w.codes {
+            codes.list = c.list.clone();
+            for (code, s) in &c.since {
+                if let Some(v) = version(&s.since, &file, format!("/codes/{code}/since"), ctx) {
+                    codes.since.insert(code.clone(), v);
+                }
+            }
+            for (i, r) in c.renames.iter().flatten().enumerate() {
+                if let Some(since) = version(&r.since, &file, format!("/codes/renames/{i}/since"), ctx) {
+                    codes.renames.push(Rename { code: r.code.clone(), since, earlier: r.earlier.clone() });
+                }
+            }
+        }
+        let mut readers = BTreeMap::new();
+        for (name, r) in w.read.iter().flatten() {
+            let p = ptr("/read", name);
+            let at = At { file: &file, pointer: ptr(&p, "when"), site: Site::Reader, default_file: None };
+            let when = cond::run(r.when.as_ref(), &at, &ctx.names, &mut ctx.issues);
+            let mut data: Vec<DataName> = Vec::new();
+            for (k, written) in r.writes.iter().flatten() {
+                if let Some(d) = &written.data
+                    && let Some(d) = ctx.data_name(d.split_once('.').map_or(d.as_str(), |(n, _)| n), &file, format!("{p}/writes/{k}/data")) {
+                        data.push(d);
+                    }
+            }
+            if let Some(role) = &r.role
+                && RoleName::parse(role.strip_prefix('@').unwrap_or(role)).map_or(true, |n| !ctx.role_names.contains_key(&n)) {
+                    ctx.issues.error(&file, ptr(&p, "role"), format!("no role {role} is loaded (02.54)"));
+                }
+            for (pattern_ptr, text) in reader_patterns(r, &p) {
+                if let Err(e) = Pattern::new(text) {
+                    ctx.issues.error(&file, pattern_ptr, e);
+                }
+            }
+            readers.insert(name.clone(), Reader { when, data, spec: Section::new(raw.pointer(&p).cloned().unwrap_or(Value::Null)) });
+        }
+        let provision = w.provision.as_ref().and_then(|pv| {
+            let v = version(&pv.version, &file, "/provision/version".into(), ctx)?;
+            let expose = pv.expose.as_ref().map(|e| {
+                let at = At { file: &file, pointer: "/provision/expose/when".into(), site: Site::Expose, default_file: None };
+                cond::plan(Some(&e.when), &at, &ctx.names, &mut ctx.issues)
+            });
+            Some(Provision { version: v, expose, spec: Section::new(raw.get("provision").cloned().unwrap_or(Value::Null)) })
+        });
+        let type_service = w
+            .serve
+            .as_ref()
+            .and_then(|s| s.types.as_ref())
+            .and_then(|t| ctx.code_ref::<kind::TypeService>(&t.code, &owner, &file, "/serve/types/code".into()));
+        let section = |key: &str| Section::new(raw.get(key).cloned().unwrap_or(Value::Null));
+        let mut launch = serde_json::Map::new();
+        for k in ["direct", "env", "unset"] {
+            if let Some(v) = raw.get(k) {
+                launch.insert(k.to_owned(), v.clone());
+            }
+        }
+        out.insert(
+            id.clone(),
+            Tool {
+                label: w.label.clone().unwrap_or_else(|| id.to_string()),
+                id,
+                provenance: f.provenance(),
+                description: w.description.clone(),
+                sources,
+                packages,
+                substitutes,
+                version: section("version"),
+                versions,
+                operations,
+                usage,
+                launch: Section::new(Value::Object(launch)),
+                codes,
+                config: section("config"),
+                audit: w.audit.as_ref().map(|_| section("audit")),
+                readers,
+                diagnostics: section("diagnostics"),
+                provision,
+                serve: w.serve.as_ref().map(|_| section("serve")),
+                type_service,
+            },
+        );
+    }
+    out
+}
+
+/// The regular expressions of a reader, with their pointers (02.55).
+fn reader_patterns<'a>(r: &'a wt::Reader, p: &str) -> Vec<(String, &'a str)> {
+    let mut out = Vec::new();
+    for (i, l) in r.lines.iter().flatten().enumerate() {
+        out.push((format!("{p}/lines/{i}/pattern"), l.pattern.as_str()));
+    }
+    for (i, s) in r.skips.iter().flatten().enumerate() {
+        out.push((format!("{p}/skips/{i}/pattern"), s.pattern.as_str()));
+    }
+    if let Some(f) = &r.fails {
+        out.push((format!("{p}/fails"), f.as_str()));
+    }
+    out
+}
+
+/// Command models: one pack each, a project pack's or the project layer's replacing a bundled one (06.8, 02.29);
+/// their facts exist (06.9).
+pub(crate) fn compile_commands(layout: &Layout, ctx: &mut Ctx<'_>) -> BTreeMap<CommandId, CommandModel> {
+    let mut by: BTreeMap<CommandId, (Found, Origin)> = BTreeMap::new();
+    for origin in [Origin::Bundled, Origin::Project] {
+        for (pack, dir) in layout.packs.iter().filter(|(_, d)| d.origin == origin) {
+            for (stem, file) in dir.items.get(&ItemKind::Command).into_iter().flatten() {
+                let Ok(id) = CommandId::parse(stem) else { continue };
+                let found = Found { id: stem.clone(), owner: Owner::Pack(pack.clone()), file: file.clone(), overrides: None };
+                match by.get(&id) {
+                    Some((prev, Origin::Bundled)) if origin == Origin::Project => {
+                        let overrides = Some(prev.file.file.clone());
+                        by.insert(id, (Found { overrides, ..found }, origin));
+                    }
+                    Some((prev, _)) => {
+                        ctx.issues.error(&file.file, "", format!("the command {id} is already defined in {} (02.4)", prev.file.file));
+                    }
+                    None => {
+                        by.insert(id, (found, origin));
+                    }
+                }
+            }
+        }
+    }
+    for (stem, file) in layout.layer.items.get(&ItemKind::Command).into_iter().flatten() {
+        let Ok(id) = CommandId::parse(stem) else { continue };
+        let overrides = by.get(&id).map(|(f, _)| f.file.file.clone());
+        by.insert(id, (Found { id: stem.clone(), owner: Owner::Project, file: file.clone(), overrides }, Origin::Project));
+    }
+    let mut out = BTreeMap::new();
+    for (id, (f, _)) in by {
+        let file = f.file.file.clone();
+        let Some((w, raw)) = ctx.reader.read_raw::<crate::wire::command::CommandFile>(Kind::Command, &file, f.file.content.as_bytes(), &mut ctx.issues)
+        else {
+            continue;
+        };
+        if let Some(m) = &w.managed_by {
+            eco::fact(m, &file, "/managed_by".into(), ctx);
+        }
+        if let Some(m) = &w.manager {
+            eco::fact(&m.fact, &file, "/manager/fact".into(), ctx);
+        }
+        for (i, d) in w.declared.iter().flatten().enumerate() {
+            eco::fact(&d.fact, &file, format!("/declared/{i}/fact"), ctx);
+        }
+        out.insert(id.clone(), CommandModel { id, provenance: f.provenance(), model: Section::new(raw) });
+    }
+    out
+}

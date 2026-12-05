@@ -130,3 +130,17 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
 72. 03 defines the data sections the engine reads: `locks`, `comments`, `config-formats`, `hook-managers`.
 73. Role marker `formatter_config` is added to the closed marker list.
 74. `ini` actions accept `section: ''` (keys before any header); `ignore` `unless` is a list of regexes.
+
+## From forge-packs (R2)
+
+75. forge-packs' choices stand: ranks are unique within an ecosystem; a tool run's `manager` is a value of its
+    ecosystem's manager fact; a guard may hold a command and a decider (the decider judges commands the guard
+    matches); a dotted tool version `2.16` reads as `2.16.0`; a `run` without `timeout` gets 300 s (08's table states it).
+76. A pack id and a rule/policy/capability/setup id that are equal strings are a load error (decisions keys stay
+    unambiguous).
+77. Regexes are Rust `regex` syntax (03 states it); POSIX classes are rewritten (`\s`).
+78. Markers are only ever written `true`; absent means not marked.
+79. `files_via: {data: <name>}` names a data file under `data/`; checked at load.
+80. Where the spec leaves a format detail open (`files` enforcement form, rule case `code`, ast-grep `where`, grep
+    `table`/`records`/`unless`, `keys.key` as a list), the forge-packs wire types are the decision and the spec is
+    written from them.

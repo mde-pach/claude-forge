@@ -1,0 +1,289 @@
+//! What items stand on: file roles (spec 03), tools (spec 06), command models (spec 06, read by the guard), and
+//! pack data (spec 02).
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use forge_core::version::Version;
+use serde_json::Value;
+
+use crate::ids::{CommandId, DataName, EcosystemId, OpName, RoleName, ToolId};
+use crate::model::condition::{Condition, Plan, Run};
+use crate::model::values::{Globs, Pattern};
+use crate::model::{Provenance, Section};
+
+// ---------------------------------------------------------------------------------------------------------------
+// Roles
+
+/// What a role's files are, for the engine (spec 03 `roles/<name>.yaml`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum RoleMarker {
+    /// Vendored code.
+    Vendored,
+    /// Not source (no `sources` atom matches it).
+    NonSource,
+    /// Excluded from every check.
+    Excluded,
+    /// Tests.
+    Tests,
+    /// Prose.
+    Prose,
+    /// A tool's cache.
+    ToolCache,
+    /// A type environment.
+    TypeEnvironment,
+    /// Packaging.
+    Packaging,
+    /// A formatter's configuration.
+    FormatterConfig,
+}
+
+/// A named set of repository files (spec 03).
+#[derive(Debug, Clone)]
+pub struct Role {
+    /// Its name.
+    pub name: RoleName,
+    /// Where it was read.
+    pub provenance: Provenance,
+    /// One line: what the files are.
+    pub description: String,
+    /// The default patterns.
+    pub files: Globs,
+    /// Patterns read from tools' configuration, each part as validated.
+    pub config: Vec<Section>,
+    /// The umbrella roles that include it, resolved and acyclic.
+    pub part_of: Vec<RoleName>,
+    /// Its markers.
+    pub markers: BTreeSet<RoleMarker>,
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Tools
+
+/// Where a tool's executable comes from (spec 06 `source`), tried in order.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SourceSpec {
+    /// The project's environments.
+    Project {
+        /// Whether it counts only where one of the tool's config locations exists.
+        configured: Configured,
+        /// The runtime that launches it (`node`), if any.
+        runtime: Option<String>,
+    },
+    /// Forge's pin (`provision`).
+    Pinned,
+    /// The search path.
+    Path {
+        /// The executable names looked for.
+        names: Vec<String>,
+    },
+}
+
+/// Whether a `project` source needs the tool to be configured.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Configured {
+    /// Any unit.
+    Any,
+    /// Only where a config location exists.
+    Required,
+}
+
+/// When a substitute replaces the tool.
+#[derive(Debug, Clone)]
+pub enum SubstituteWhen {
+    /// Where the condition holds.
+    Holds(Condition<Run>),
+    /// When the tool is unavailable.
+    Unavailable,
+}
+
+/// A tool that runs instead (spec 06.26).
+#[derive(Debug, Clone)]
+pub struct Substitute {
+    /// The tool that runs.
+    pub tool: ToolId,
+    /// When.
+    pub when: SubstituteWhen,
+}
+
+/// Whether an operation takes more arguments than its declared parameters.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Rest {
+    /// Exactly its parameters.
+    Fixed,
+    /// More may follow.
+    Allowed,
+}
+
+/// The files an operation takes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum OpFiles {
+    /// None.
+    None,
+    /// One.
+    One,
+    /// Many.
+    Many,
+}
+
+/// A declared operation (spec 06 `operations`).
+#[derive(Debug, Clone)]
+pub struct Operation {
+    /// Its declared parameter count.
+    pub params: u32,
+    /// Whether more arguments may follow.
+    pub rest: Rest,
+    /// The files it takes.
+    pub files: OpFiles,
+    /// The rest (`stdin`, `base`, `settled_by`, `settle`), as validated.
+    pub options: Section,
+}
+
+/// A version range of a tool, with its operations' templates.
+#[derive(Debug, Clone)]
+pub struct VersionSpan {
+    /// The first version.
+    pub from: Version,
+    /// The first version past it; `None`: open.
+    pub to: Option<Version>,
+    /// The changelog it was taken from.
+    pub source: String,
+    /// Each operation's words on this span; `None`: it cannot do it.
+    pub ops: BTreeMap<OpName, Option<Vec<String>>>,
+}
+
+/// A tool's verified versions.
+#[derive(Debug, Clone)]
+pub struct Versions {
+    /// The version the pack was verified against.
+    pub verified: Version,
+    /// The spans, in order.
+    pub spans: Vec<VersionSpan>,
+}
+
+/// A tool's usage error signature.
+#[derive(Debug, Clone)]
+pub enum Usage {
+    /// Not declared: Forge's default reading applies.
+    Default,
+    /// `usage: null`: the tool has none.
+    None,
+    /// Exit codes and a pattern.
+    Signature {
+        /// Exit codes.
+        exit: Vec<i32>,
+        /// The output pattern.
+        pattern: Pattern,
+    },
+}
+
+/// A diagnostic renamed across versions.
+#[derive(Debug, Clone)]
+pub struct Rename {
+    /// The current code.
+    pub code: String,
+    /// Since when.
+    pub since: Version,
+    /// Its earlier names.
+    pub earlier: Vec<String>,
+}
+
+/// A tool's diagnostic codes.
+#[derive(Debug, Clone, Default)]
+pub struct Codes {
+    /// How codes are listed from the tool, if it can.
+    pub list: Option<String>,
+    /// The version each code appeared in.
+    pub since: BTreeMap<String, Version>,
+    /// Renames.
+    pub renames: Vec<Rename>,
+}
+
+/// A reader: how one operation's output becomes findings (spec 06 `read`).
+#[derive(Debug, Clone)]
+pub struct Reader {
+    /// Where it applies, at run time.
+    pub when: Condition<Run>,
+    /// The data it writes into, if any.
+    pub data: Vec<DataName>,
+    /// The rest, as validated.
+    pub spec: Section,
+}
+
+/// Forge's own pin of a tool (spec 06 `provision`).
+#[derive(Debug, Clone)]
+pub struct Provision {
+    /// The pinned version.
+    pub version: Version,
+    /// Where the pinned tool is put on the agent's PATH, at plan time; `None`: never exposed.
+    pub expose: Option<Condition<Plan>>,
+    /// Release assets, package or path, and installs, as validated.
+    pub spec: Section,
+}
+
+/// A tool (spec 06).
+#[derive(Debug, Clone)]
+pub struct Tool {
+    /// Its id.
+    pub id: ToolId,
+    /// Where it was read.
+    pub provenance: Provenance,
+    /// One line: what it does.
+    pub description: String,
+    /// Its label; the id when absent.
+    pub label: String,
+    /// Its sources, in order, never empty.
+    pub sources: Vec<SourceSpec>,
+    /// Its package per ecosystem.
+    pub packages: BTreeMap<EcosystemId, String>,
+    /// Its substitutes, in order.
+    pub substitutes: Vec<Substitute>,
+    /// How its version is read, as validated.
+    pub version: Section,
+    /// Its verified versions; `None`: unversioned.
+    pub versions: Option<Versions>,
+    /// Its operations.
+    pub operations: BTreeMap<OpName, Operation>,
+    /// Its usage error signature.
+    pub usage: Usage,
+    /// Subcommands run without a shell, environment set and unset, as validated (`direct`, `env`, `unset`).
+    pub launch: Section,
+    /// Its diagnostic codes.
+    pub codes: Codes,
+    /// Its configuration locations and dialect, as validated.
+    pub config: Section,
+    /// Its audit, as validated; `None`: not auditable.
+    pub audit: Option<Section>,
+    /// Its readers by name.
+    pub readers: BTreeMap<String, Reader>,
+    /// How its diagnostics are excerpted, as validated.
+    pub diagnostics: Section,
+    /// Forge's pin, if any (bundled tools only).
+    pub provision: Option<Provision>,
+    /// What Forge serves from it (types, LSP, MCP), as validated; `None`: nothing (bundled tools only).
+    pub serve: Option<Section>,
+    /// The `type-service` code serving types (`serve.types.code`).
+    pub type_service: Option<crate::model::code::CodeRef<crate::model::code::kind::TypeService>>,
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Commands and data
+
+/// A command model: what the guard knows about a command line beyond the shell (spec 06).
+#[derive(Debug, Clone)]
+pub struct CommandModel {
+    /// Its id (the command name).
+    pub id: CommandId,
+    /// Where it was read.
+    pub provenance: Provenance,
+    /// The model, as validated; its facts are checked to exist.
+    pub model: Section,
+}
+
+/// One data name's merged value (02.37, 02.31): top-level keys from every pack, project keys overriding.
+#[derive(Debug, Clone)]
+pub struct Data {
+    /// The name.
+    pub name: DataName,
+    /// The merged entries, by key.
+    pub entries: BTreeMap<String, Value>,
+}
