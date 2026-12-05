@@ -288,3 +288,15 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
      A missing or stale recording fails the case with "record again: forge pack test --record <id>". Only
      `--record` calls the real selector (needs the key); it is never run by the suite or CI. The cache-root answer cache
      of 23 is dropped.
+
+## From triage of chapters 02–05 (test-runs/bugs-02-05.md, "Spec")
+
+166. 04.82 wins over 02.60: a rule without `tests` is refused at load unless all its enforcements are `tool` without
+     `settings` or its `when` reads a machine fact; 02.60 keeps only "a capability without tests" as a warning. The
+     non-exempt bundled rules get tests (via migrate.py, from old/packs examples where they exist).
+167. An issue about an undefined field points at the field itself (`/<field>`).
+168. `forge status` lists inactive project packs and inactive children of active packs; inactive bundled root packs
+     appear only in the full report and `forge explain`.
+169. A role pattern starting with `@` is rejected (03.44).
+170. `toml` setup action values are typed values (like `json`/`yaml`); the uv and bun setups are fixed to typed values.
+171. The selector disclosure is always shown when consent is sought (05.37).
