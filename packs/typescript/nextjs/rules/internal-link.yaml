@@ -1,17 +1,16 @@
-id: typescript/nextjs/internal-link
 description: "An <a href=\"/…\"> to a page of the app reloads the whole document. Use next/link's <Link href=\"/…\">, which navigates on the client and prefetches the route. API routes, files (/report.pdf) and download links stay <a>."
 scope: {language: tsx}
+severity: advice
 enforce:
-  - target: ast-grep
-    mode: advise
-    rule:
-      any: [{kind: jsx_self_closing_element}, {kind: jsx_opening_element}]
-      all:
-        - has: {field: name, regex: "^a$"}
-        - has: {kind: jsx_attribute, regex: "^href\\s*=\\s*[\"'{`]*/([^/\"'`.?#][^\"'`.]*)?[\"'`}]*$"}
-        - not: {has: {kind: jsx_attribute, regex: "^href\\s*=\\s*[\"'{`]*/api(/|[\"'`])"}}
-        - not: {has: {kind: jsx_attribute, regex: "^(download|target)\\b"}}
-examples:
+  - ast-grep:
+      rule:
+        any: [kind: jsx_self_closing_element, kind: jsx_opening_element]
+        all:
+          - has: {field: name, regex: "^a$"}
+          - has: {kind: jsx_attribute, regex: "^href\\s*=\\s*[\"'{`]*/([^/\"'`.?#][^\"'`.]*)?[\"'`}]*$"}
+          - not: {has: {kind: jsx_attribute, regex: "^href\\s*=\\s*[\"'{`]*/api(/|[\"'`])"}}
+          - not: {has: {kind: jsx_attribute, regex: "^(download|target)\\b"}}
+tests:
   match:
     - "export function Nav() {\n  return (\n    <nav>\n      <a href=\"/\">Home</a>\n      <a href=\"/dashboard/settings\">Settings</a>\n    </nav>\n  );\n}\n"
   no_match:

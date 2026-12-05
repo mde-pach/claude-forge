@@ -1,12 +1,11 @@
-id: supply-chain/new-npm-dep-exists
 description: "Each dependency a package.json gains (dependencies, devDependencies, optionalDependencies, peerDependencies; registry specs) exists on registry.npmjs.org, the newest version its range allows is not deprecated, and the package was first published at least 3 days ago; names a private registry serves (.npmrc @scope:registry=, or another default registry) are the registry's."
-scope: {language: any, files: ["**/package.json"]}
+scope: {files: ["**/package.json"]}
 enforce:
-  - target: check
-    stage: lint
-    run: "forge_new_deps npm $FORGE_COOLDOWN_SECONDS"
-    when_changed: ["**/package.json"]
-examples:
+  - run:
+      phase: lint
+      whole: {extension: new-deps, with: {ecosystem: npm}}
+      when_changed: ["**/package.json"]
+tests:
   match:
     - head: {package.json: "{\n  \"name\": \"shop\",\n  \"dependencies\": {\n    \"express\": \"^5.1.0\"\n  }\n}\n"}
       files: {package.json: "{\n  \"name\": \"shop\",\n  \"dependencies\": {\n    \"express\": \"^5.1.0\",\n    \"csurf\": \"^1.11.0\"\n  }\n}\n"}

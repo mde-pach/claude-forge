@@ -1,9 +1,7 @@
-id: python/pytest/asyncio
 description: pytest-asyncio fixtures and event loops.
-level: project
-detect:
-  deps_any: [{ecosystem: pypi, name: pytest-asyncio}]
-context:
+when:
+  dep: {ecosystem: pypi, name: pytest-asyncio}
+norms:
   - text: |
       pytest-asyncio. Async tests are marked `@pytest.mark.asyncio` (or run in `asyncio_mode = "auto"`); async fixtures use `@pytest_asyncio.fixture`.
   - text: |

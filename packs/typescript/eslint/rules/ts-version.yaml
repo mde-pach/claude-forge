@@ -1,29 +1,11 @@
-id: typescript/eslint/ts-version
 description: The typescript package that typescript-eslint resolves has the compiler API (TypeScript below 6.1); TypeScript 7 ships none, so typescript-eslint cannot parse with it.
-scope: {language: any}
 enforce:
-  - target: check
-    stage: lint
-    run: |
-      forge_do node eval '
-        const { createRequire } = require("module");
-        const { dirname } = require("path");
-        const from = (base, name) => { try { return createRequire(base).resolve(name); } catch { return undefined; } };
-        const root = process.cwd() + "/package.json";
-        const estree = from(root, "@typescript-eslint/typescript-estree")
-          ?? [from(root, "typescript-eslint"), from(root, "@typescript-eslint/parser")].map((b) => b && from(b, "@typescript-eslint/typescript-estree")).find(Boolean);
-        if (!estree) process.exit(0);
-        const req = createRequire(estree);
-        let api = false;
-        try { api = typeof req("typescript").createProgram === "function"; } catch {}
-        if (!api) {
-          let v = "?";
-          try { v = req("typescript/package.json").version; } catch {}
-          console.log(`typescript-eslint (${dirname(estree)}) resolves typescript ${v}, which has no compiler API (TypeScript 7 ships none): typescript-eslint supports TypeScript below 6.1, so install TypeScript 6 where it resolves typescript`);
-          process.exit(1);
-        }'
-    when_changed: ["**/package.json", "pnpm-lock.yaml", "package-lock.json", "yarn.lock", "bun.lock"]
-examples:
+  - run:
+      phase: lint
+      whole:
+        shell: "{op:node/eval} '\n  const { createRequire } = require(\"module\");\n  const { dirname } = require(\"path\");\n  const from = (base, name) => { try { return createRequire(base).resolve(name); } catch { return undefined; } };\n  const root = process.cwd() + \"/package.json\";\n  const estree = from(root, \"@typescript-eslint/typescript-estree\")\n    ?? [from(root, \"typescript-eslint\"), from(root, \"@typescript-eslint/parser\")].map((b) => b && from(b, \"@typescript-eslint/typescript-estree\")).find(Boolean);\n  if (!estree) process.exit(0);\n  const req = createRequire(estree);\n  let api = false;\n  try { api = typeof req(\"typescript\").createProgram === \"function\"; } catch {}\n  if (!api) {\n    let v = \"?\";\n    try { v = req(\"typescript/package.json\").version; } catch {}\n    console.log(`typescript-eslint (${dirname(estree)}) resolves typescript ${v}, which has no compiler API (TypeScript 7 ships none): typescript-eslint supports TypeScript below 6.1, so install TypeScript 6 where it resolves typescript`);\n    process.exit(1);\n  }'"
+      when_changed: ["**/package.json", "pnpm-lock.yaml", "package-lock.json", "yarn.lock", "bun.lock"]
+tests:
   match:
     - head:
         node_modules/@typescript-eslint/typescript-estree/package.json: "{\"name\": \"@typescript-eslint/typescript-estree\", \"version\": \"8.46.2\", \"main\": \"index.js\"}\n"

@@ -1,7 +1,0 @@
-# The AWS CDK's CLI, for the guard (§9.7): Forge runs no operation of it; the options that take a value.
-
-tool: "cdk"
-commands:
-  cdk:
-    options:
-      value: [--profile, -c, --context, -a, --app, -o, --output]

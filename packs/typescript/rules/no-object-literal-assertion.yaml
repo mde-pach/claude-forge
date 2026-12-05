@@ -1,14 +1,12 @@
-id: typescript/no-object-literal-assertion
 description: No type assertion on an object or array literal ({ … } as T, [x] as T[]); it hides missing and misspelled fields. Annotate the variable, use satisfies T, or pass a type argument; as const and an empty [] are fine.
 scope: {language: typescript}
 enforce:
-  - target: ast-grep
-    mode: forbid
-    rule: {pattern: "$E as $T"}
-    constraints:
-      E: {any: [{kind: object}, {kind: array, has: {nthChild: 1}}]}
-      T: {not: {regex: "^const$"}}
-examples:
+  - ast-grep:
+      rule: {pattern: "$E as $T"}
+      constraints:
+        E: {any: [kind: object, {kind: array, has: {nthChild: 1}}]}
+        T: {not: {regex: "^const$"}}
+tests:
   match:
     - "type User = { id: number; name: string };\nexport const admin = { id: 1 } as User;\n"
     - "type User = { id: number; name: string };\nexport const users = [{ id: 1, name: \"a\" }] as User[];\n"

@@ -1,26 +1,25 @@
-id: typescript/no-nested-ternary
 description: "A ternary does not hold another ternary in its branches (JSX included): chained conditions are hard to read and easy to get wrong. Use if/else or early returns, a lookup object, or a small component or helper per case instead."
 scope: {language: typescript}
+severity: advice
 enforce:
-  - target: ast-grep
-    mode: advise
-    utils:
-      ternary:
-        any:
-          - kind: ternary_expression
-          - {kind: parenthesized_expression, has: {kind: ternary_expression}}
-    rule:
-      kind: ternary_expression
-      any:
-        - has: {field: consequence, matches: ternary}
-        - has: {field: alternative, matches: ternary}
-      # report a chain once, at its outermost ternary
-      not:
-        inside:
+  - ast-grep:
+      utils:
+        ternary:
           any:
             - kind: ternary_expression
-            - {kind: parenthesized_expression, inside: {kind: ternary_expression}}
-examples:
+            - {kind: parenthesized_expression, has: {kind: ternary_expression}}
+      rule:
+        kind: ternary_expression
+        any:
+          - has: {field: consequence, matches: ternary}
+          - has: {field: alternative, matches: ternary}
+      # report a chain once, at its outermost ternary
+        not:
+          inside:
+            any:
+              - kind: ternary_expression
+              - {kind: parenthesized_expression, inside: {kind: ternary_expression}}
+tests:
   match:
     - |
       export function label(status: Status): string {

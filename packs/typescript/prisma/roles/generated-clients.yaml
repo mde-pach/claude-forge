@@ -1,6 +1,4 @@
-name: generated-clients
 description: generated API and database clients
-default: []
 config:
   # each generator block's output in the Prisma schema, relative to it
   - from:
@@ -17,5 +15,5 @@ config:
           regex: ['(?m)^\s*generator\s+\w+\s*\{([^}]*)\}', '(?m)^\s*output\s*=\s*"([^"]+)"']
           list: true
           path: file
-      when: [outputs]
+      needs: [outputs]
       patterns: ["{outputs}/**"]

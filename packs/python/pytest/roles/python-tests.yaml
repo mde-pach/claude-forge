@@ -1,6 +1,5 @@
-name: python-tests
 description: pytest test files
-default: ["**/test_*.py", "**/*_test.py", "**/conftest.py"]
+files: ["**/test_*.py", "**/*_test.py", "**/conftest.py"]
 config:
   # pytest's options, from its first config file: testpaths x python_files
   - from:
@@ -11,5 +10,5 @@ config:
     values:
       dirs: {key: testpaths, list: true, path: repo, default: [""]}
       names: {key: python_files, list: true, default: ["test_*.py", "*_test.py"]}
-    when: [dirs, names]
+    needs: [dirs, names]
     patterns: ["{dirs}/**/{names}", "**/conftest.py"]

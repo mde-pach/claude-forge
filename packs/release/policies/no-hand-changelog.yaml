@@ -1,0 +1,6 @@
+description: "CHANGELOG.md is written by the release tooling, never by hand: add a changeset, a news fragment or a conventional commit instead."
+permissions:
+  - {decision: deny, rule: "Edit(**/CHANGELOG.md)", via: hook}
+tests:
+  match: ["Edit(CHANGELOG.md)", "Edit(packages/core/CHANGELOG.md)"]
+  no_match: ["Edit(.changeset/brave-dogs-sing.md)", "Edit(docs/changelog-policy.md)", "Read(CHANGELOG.md)"]

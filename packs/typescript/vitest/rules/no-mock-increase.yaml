@@ -1,29 +1,28 @@
-id: typescript/vitest/no-mock-increase
 description: "A test file may not gain mocks: vi.mock, vi.doMock, vi.spyOn, vi.fn, also through an import alias (import { vi as v }); test through the real code or a fake at the boundary. vi.stubEnv and vi.stubGlobal are not counted: they set configuration for a test, like pytest's monkeypatch."
 scope: {language: typescript, files: ["@ts-tests", "!@e2e-tests"]}
 enforce:
-  - target: ast-grep
-    mode: no-increase
-    rule:
-      kind: call_expression
-      any:
-        - has: {field: function, regex: "^vi\\.(mock|doMock|spyOn|fn)$"}
-        - all:
-            - has:
-                field: function
-                kind: member_expression
-                all:
-                  - has: {field: object, kind: identifier, pattern: $V}
-                  - has: {field: property, regex: "^(mock|doMock|spyOn|fn)$"}
-            - inside:
-                kind: program
-                stopBy: end
-                has:
-                  kind: import_statement
+  - ast-grep:
+      mode: no-increase
+      rule:
+        kind: call_expression
+        any:
+          - has: {field: function, regex: "^vi\\.(mock|doMock|spyOn|fn)$"}
+          - all:
+              - has:
+                  field: function
+                  kind: member_expression
                   all:
-                    - has: {field: source, regex: "^[\"']vitest[\"']$"}
-                    - has: {stopBy: end, kind: import_specifier, all: [{has: {field: name, regex: "^vi$"}}, {has: {field: alias, pattern: $V}}]}
-examples:
+                    - has: {field: object, kind: identifier, pattern: $V}
+                    - has: {field: property, regex: "^(mock|doMock|spyOn|fn)$"}
+              - inside:
+                  kind: program
+                  stopBy: end
+                  has:
+                    kind: import_statement
+                    all:
+                      - has: {field: source, regex: "^[\"']vitest[\"']$"}
+                      - has: {stopBy: end, kind: import_specifier, all: [has: {field: name, regex: "^vi$"}, has: {field: alias, pattern: $V}]}
+tests:
   match:
     - "import { vi } from \"vitest\";\n\nvi.mock(\"./billing\");\n"
     - "import { expect, it, vi } from \"vitest\";\n\nit(\"charges\", () => {\n  const pay = vi.fn();\n  charge(pay);\n  expect(pay).toHaveBeenCalled();\n});\n"

@@ -1,0 +1,2 @@
+options:
+  value: [-n, --namespace, --context, --kubeconfig, --cluster, --user, -l, --selector, -o, --output, -f, --filename, -c, --container, -s, --server, --token, --as, --field-selector, -p, --patch, --type, --timeout, --grace-period]

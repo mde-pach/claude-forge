@@ -1,6 +1,5 @@
 # Adapted from redis-observability, https://github.com/redis/agent-skills (skills/redis-observability),
 # MIT License, Copyright (c) 2026 Redis, Inc.
-id: python/redis/diagnose
 description: Finding slow commands, memory pressure and client problems on a Redis server with redis-cli.
 relevant:
   - The task is to find why Redis is slow, uses too much memory, or refuses or drops connections.
@@ -14,7 +13,7 @@ text: |
   4. Latency seen from here: `redis-cli --latency`.
 
   Tie what you found to the code that issues those commands or opens those connections.
-examples:
+tests:
   selected:
     - "Requests that hit the Redis cache got slow this week, find out why."
     - "Redis keeps evicting keys and memory is at the limit, what is using it?"

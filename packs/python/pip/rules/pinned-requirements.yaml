@@ -1,10 +1,11 @@
-id: python/pip/pinned-requirements
 description: "A requirements file that pins each package to an exact version (name==1.2.3) keeps doing so, so every install gets the same packages; a range or a bare name lets each machine resolve its own. A file that writes ranges keeps its own convention."
-scope: {language: any, files: ["**/requirements*.txt", "**/requirements/*.txt"]}
+scope: {files: ["**/requirements*.txt", "**/requirements/*.txt"]}
 enforce:
   # the file's own convention: its base copy pins every entry, or the change creates it
-  - {target: check, stage: lint, run: "forge_pinned_requirements"}
-examples:
+  - run:
+      phase: lint
+      whole: {extension: pinned-requirements}
+tests:
   match:
     - files: {requirements.txt: "requests\n"}
     - files: {requirements.txt: "django>=5.0\n"}

@@ -1,7 +1,6 @@
 # Procedure after upgrading-react-native, https://github.com/callstackincubator/agent-skills
 # (skills/upgrading-react-native), MIT License, Copyright (c) 2026 Callstack Incubator:
 # applying the template diff between the two versions.
-id: typescript/react-native/rn-upgrade-helper-diff
 description: Upgrading React Native by reading the official template's diff between the current and the target version and applying it.
 relevant:
   - The task upgrades the React Native version of an app.
@@ -16,7 +15,7 @@ text: |
   5. Read the release notes of each version in between for breaking API changes in the libraries used, then build both platforms (`npx react-native run-android`, `run-ios`, or the project's scripts) and run the tests.
 
   After the codemod or tool finishes, search the repository again for every old API, import and option it targets. The upgrade is done when none remain except those you name in your answer with the reason.
-examples:
+tests:
   selected:
     - "Upgrade React Native from 0.76 to 0.78."
     - "Bump react-native to the latest version and fix the native build."

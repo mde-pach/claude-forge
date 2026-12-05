@@ -1,12 +1,11 @@
-id: typescript/graphql-codegen/up-to-date
 description: "The files GraphQL Code Generator writes match the schema and the operations (graphql-codegen --check): regenerate after a change, never edit them by hand."
-scope: {language: any, files: ["**/*.graphql", "**/*.gql", "**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts", "**/*.js", "**/*.jsx", "**/*.mjs", "**/*.cjs", "codegen.yml", "codegen.yaml", "codegen.json", ".graphqlrc*"]}
+scope: {files: ["**/*.graphql", "**/*.gql", "**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts", "**/*.js", "**/*.jsx", "**/*.mjs", "**/*.cjs", "codegen.yml", "codegen.yaml", "codegen.json", ".graphqlrc*"]}
 enforce:
-  - target: check
-    stage: codegen
-    run: |
-      forge_do graphql-codegen codegen-check || { printf 'The generated files are stale: run GraphQL Code Generator again and commit what it writes.\n'; false; }
-examples:
+  - run:
+      phase: codegen
+      whole:
+        shell: "{op:graphql-codegen/codegen-check} || { printf 'The generated files are stale: run GraphQL Code Generator again and commit what it writes.\\n'; false; }"
+tests:
   # the examples' codegen plugin is a file of the project (graphql-codegen loads ./ paths), so they need no plugin package
   match:
     # the schema changed, the generated types did not

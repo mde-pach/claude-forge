@@ -1,5 +1,3 @@
-id: typescript/react-native
 description: React Native apps.
-level: project
-detect:
-  deps_any: [{ecosystem: npm, name: react-native}]
+when:
+  dep: {ecosystem: npm, name: react-native}

@@ -1,0 +1,12 @@
+description: Claude asks before pushing an image to a registry (docker push, docker image push, docker compose push, buildx --push).
+guards:
+  - decision: ask
+    command:
+      - {name: [docker, podman], sub: [push]}
+      - {name: [docker, podman], sub: [image, push]}
+      - {name: [docker, podman], sub: [buildx], flags_any: [--push]}
+      - {name: [docker, podman], sub: [compose], args_any: [push]}
+      - {name: docker-compose, sub: [push]}
+tests:
+  match: ["docker push ghcr.io/acme/shop:1.2", "docker image push acme/shop", "docker compose push", "docker-compose -f prod.yml push api", "docker buildx build --platform linux/amd64 -t acme/shop --push ."]
+  no_match: ["docker build -t shop .", "docker compose pull", "docker pull postgres:17", "docker buildx build -t shop --load ."]

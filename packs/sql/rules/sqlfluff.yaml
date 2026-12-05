@@ -1,15 +1,14 @@
-id: sql/sqlfluff
 description: "Changed .sql files pass the project's sqlfluff lint when the project configures it (.sqlfluff, [tool.sqlfluff] in pyproject.toml, [sqlfluff] in setup.cfg or tox.ini: the dialect and rules are the project's)."
-scope: {language: any, files: ["**/*.sql"]}
+scope: {files: ["**/*.sql"]}
 enforce:
-  - target: check
-    stage: lint
-    run: forge_do sqlfluff lint
-    changed_run: "forge_do sqlfluff lint {files}"
-    when_changed: ["**/*.sql", .sqlfluff, pyproject.toml, setup.cfg, tox.ini]
+  - run:
+      phase: lint
+      whole: {tool: sqlfluff, op: lint}
+      files: {tool: sqlfluff, op: lint}
+      when_changed: ["**/*.sql", .sqlfluff, pyproject.toml, setup.cfg, tox.ini]
 when:
-  deps: [{ecosystem: pypi, name: sqlfluff, version: ">=2"}]
-examples:
+  dep: {ecosystem: pypi, name: sqlfluff, version: '>=2'}
+tests:
   match:
     - head: {.sqlfluff: "[sqlfluff]\ndialect = postgres\n"}
       files: {queries/orders.sql: "SELECT id,total FROM orders\n"}

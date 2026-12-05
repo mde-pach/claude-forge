@@ -1,23 +1,22 @@
-id: typescript/node-test/no-new-skip
 description: "Tests that import from node:test are not skipped, left as todo or focused: no .skip, .todo or .only (it.skip, t.skip(), describe.only), and no skip, todo or only option ({ skip: true })."
 scope: {language: typescript, files: ["**/*.test.*", "**/*.spec.*", "**/*-test.*", "**/*_test.*", "**/test-*.*", "**/test/**", "**/__tests__/**", "!@e2e-tests"]}
 enforce:
-  - target: ast-grep
-    mode: no-increase
-    rule:
-      inside: {stopBy: end, kind: program, has: {stopBy: end, any: [{kind: import_statement, has: {field: source, regex: "^[\"']node:test[\"']$"}}, {kind: call_expression, all: [{has: {field: function, regex: "^require$"}}, {has: {field: arguments, regex: "^\\([[:space:]]*[\"']node:test[\"'][[:space:]]*\\)$"}}]}]}}
-      any:
+  - ast-grep:
+      mode: no-increase
+      rule:
+        inside: {stopBy: end, kind: program, has: {stopBy: end, any: [{kind: import_statement, has: {field: source, regex: "^[\"']node:test[\"']$"}}, {kind: call_expression, all: [has: {field: function, regex: "^require$"}, has: {field: arguments, regex: "^\\([[:space:]]*[\"']node:test[\"'][[:space:]]*\\)$"}]}]}}
+        any:
         # it.skip(…), t.skip(), describe.only(…), t.todo()
-        - {kind: member_expression, regex: "^[A-Za-z_$][A-Za-z0-9_$]*\\.(skip|todo|only)$"}
+          - {kind: member_expression, regex: "^[A-Za-z_$][A-Za-z0-9_$]*\\.(skip|todo|only)$"}
         # test("x", { skip: true }, …)
-        - kind: pair
-          has: {field: key, regex: "^[\"']?(skip|todo|only)[\"']?$"}
-          inside:
-            kind: object
+          - kind: pair
+            has: {field: key, regex: "^[\"']?(skip|todo|only)[\"']?$"}
             inside:
-              kind: arguments
-              inside: {kind: call_expression, has: {field: function, regex: "^(it|test|describe|suite|[A-Za-z_$][A-Za-z0-9_$]*\\.test)$"}}
-examples:
+              kind: object
+              inside:
+                kind: arguments
+                inside: {kind: call_expression, has: {field: function, regex: "^(it|test|describe|suite|[A-Za-z_$][A-Za-z0-9_$]*\\.test)$"}}
+tests:
   match:
     - "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\nit.skip(\"totals\", () => {\n  assert.equal(total([1]), 1);\n});\n"
     - "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\ntest(\"refunds\", { todo: true }, () => {});\n"

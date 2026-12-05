@@ -4,35 +4,33 @@
 # (https://www.prisma.io/docs/orm/prisma-client/queries/transactions#interactive-transactions).
 # Only HTTP client APIs are matched: the global fetch, and axios, got, ky, ofetch,
 # node-fetch and undici bound by an import (not variable names, nor every await), so it blocks.
-id: typescript/prisma/no-network-in-transaction
 description: "An interactive transaction callback ($transaction(async (tx) => ...)) makes no HTTP calls: the global fetch / $fetch, or a function or method of axios, got, ky, ofetch, node-fetch or undici imported in the file; call them before or after the transaction."
 scope: {language: typescript}
 enforce:
-  - target: ast-grep
-    mode: forbid
-    rule:
-      kind: call_expression
-      any:
-        - has: {field: function, regex: "^(fetch|globalThis\\.fetch|\\$fetch)$"}
-        - all:
-            - any:
-                - has: {field: function, kind: identifier, pattern: $C}
-                - has: {field: function, kind: member_expression, has: {field: object, kind: identifier, pattern: $C}}
-            - inside:
-                kind: program
-                stopBy: end
-                has:
-                  kind: import_statement
-                  all:
-                    - has: {field: source, regex: "^[\"'](axios|got|ky|ofetch|node-fetch|undici)[\"']$"}
-                    - has: {kind: import_clause, has: {stopBy: end, kind: identifier, pattern: $C}}
-      inside:
-        stopBy: end
-        any: [{kind: arrow_function}, {kind: function_expression}]
+  - ast-grep:
+      rule:
+        kind: call_expression
+        any:
+          - has: {field: function, regex: "^(fetch|globalThis\\.fetch|\\$fetch)$"}
+          - all:
+              - any:
+                  - has: {field: function, kind: identifier, pattern: $C}
+                  - has: {field: function, kind: member_expression, has: {field: object, kind: identifier, pattern: $C}}
+              - inside:
+                  kind: program
+                  stopBy: end
+                  has:
+                    kind: import_statement
+                    all:
+                      - has: {field: source, regex: "^[\"'](axios|got|ky|ofetch|node-fetch|undici)[\"']$"}
+                      - has: {kind: import_clause, has: {stopBy: end, kind: identifier, pattern: $C}}
         inside:
-          kind: arguments
-          inside: {kind: call_expression, has: {field: function, regex: "\\.\\$transaction$"}}
-examples:
+          stopBy: end
+          any: [kind: arrow_function, kind: function_expression]
+          inside:
+            kind: arguments
+            inside: {kind: call_expression, has: {field: function, regex: "\\.\\$transaction$"}}
+tests:
   match:
     - |
       await prisma.$transaction(async (tx) => {

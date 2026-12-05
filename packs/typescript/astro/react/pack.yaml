@@ -1,9 +1,7 @@
-id: typescript/astro/react
 description: React components as Astro islands.
-level: project
-detect:
-  deps_any: [{ecosystem: npm, name: "@astrojs/react"}]
-context:
+when:
+  dep: {ecosystem: npm, name: '@astrojs/react'}
+norms:
   - text: |
       React components in Astro render to static HTML; they become interactive only with a `client:*` directive (`client:load`, `client:idle`, `client:visible`, `client:only="react"`).
   - text: |

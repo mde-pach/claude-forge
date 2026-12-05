@@ -1,5 +1,3 @@
-id: python/mcp
 description: MCP Python SDK servers.
-level: project
-detect:
-  deps_any: [{ecosystem: pypi, name: mcp}]
+when:
+  dep: {ecosystem: pypi, name: mcp}

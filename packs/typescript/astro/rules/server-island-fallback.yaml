@@ -1,11 +1,10 @@
-id: typescript/astro/server-island-fallback
 description: "A server island (server:defer) with no children renders nothing until it loads, so the page jumps. Give it placeholder content: <Component server:defer><div slot=\"fallback\">…</div></Component>."
-scope: {language: any, files: ["**/*.astro"]}
+scope: {files: ["**/*.astro"]}
+severity: advice
 enforce:
-  - target: grep
-    mode: advise
-    pattern: "server:defer([^>]*/>|[^>]*>[[:space:]]*</)"
-examples:
+  - grep:
+      pattern: "server:defer([^>]*/>|[^>]*>[[:space:]]*</)"
+tests:
   match:
     - "---\nimport Avatar from \"../components/Avatar.astro\";\n---\n<header><Avatar server:defer /></header>\n"
     - "---\nimport Cart from \"../components/Cart.astro\";\n---\n<Cart server:defer count={3}></Cart>\n"

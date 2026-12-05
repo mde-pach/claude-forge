@@ -1,39 +1,38 @@
-id: typescript/timing-safe-compare
 description: "A signature, HMAC, digest, token, secret or API key is compared in constant time, not with === or !==, which stops at the first differing character and leaks it through timing: use crypto.timingSafeEqual on equal-length buffers (or compare digests of both values)."
 scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests"]}
+severity: advice
 enforce:
-  - target: ast-grep
-    mode: advise
-    utils:
-      secret-value:
-        any:
-          - {kind: identifier, regex: "(?i)(signature|hmac|digest|token|secret|api_?key)$"}
-          - {kind: member_expression, has: {field: property, regex: "(?i)(signature|hmac|digest|token|secret|api_?key)$"}}
-          - {kind: subscript_expression, has: {field: index, kind: string, regex: "(?i)(signature|hmac|digest|token|secret|api_?key)[\"']$"}}
-          - {kind: call_expression, has: {field: function, kind: member_expression, has: {field: property, regex: "^digest$"}}}
+  - ast-grep:
+      utils:
+        secret-value:
+          any:
+            - {kind: identifier, regex: "(?i)(signature|hmac|digest|token|secret|api_?key)$"}
+            - {kind: member_expression, has: {field: property, regex: "(?i)(signature|hmac|digest|token|secret|api_?key)$"}}
+            - {kind: subscript_expression, has: {field: index, kind: string, regex: "(?i)(signature|hmac|digest|token|secret|api_?key)[\"']$"}}
+            - {kind: call_expression, has: {field: function, kind: member_expression, has: {field: property, regex: "^digest$"}}}
       # a presence, type or length check, not a comparison of two secrets
-      trivial:
+        trivial:
+          any:
+            - {kind: string}
+            - {kind: number}
+            - {kind: "null"}
+            - {kind: undefined}
+            - {kind: "true"}
+            - {kind: "false"}
+            - {kind: template_string, not: {has: {kind: template_substitution}}}
+            - {kind: unary_expression}
+            - {kind: member_expression, has: {field: property, regex: "^length$"}}
+      rule:
+        kind: binary_expression
+        has: {field: operator, regex: "^[!=]==?$"}
         any:
-          - {kind: string}
-          - {kind: number}
-          - {kind: "null"}
-          - {kind: undefined}
-          - {kind: "true"}
-          - {kind: "false"}
-          - {kind: template_string, not: {has: {kind: template_substitution}}}
-          - {kind: unary_expression}
-          - {kind: member_expression, has: {field: property, regex: "^length$"}}
-    rule:
-      kind: binary_expression
-      has: {field: operator, regex: "^[!=]==?$"}
-      any:
-        - has: {field: left, matches: secret-value}
-        - has: {field: right, matches: secret-value}
-      not:
-        any:
-          - has: {field: left, matches: trivial}
-          - has: {field: right, matches: trivial}
-examples:
+          - has: {field: left, matches: secret-value}
+          - has: {field: right, matches: secret-value}
+        not:
+          any:
+            - has: {field: left, matches: trivial}
+            - has: {field: right, matches: trivial}
+tests:
   match:
     - |
       import { createHmac } from "node:crypto";

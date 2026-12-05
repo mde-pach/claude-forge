@@ -1,9 +1,7 @@
-id: typescript/trpc
 description: tRPC procedures (input validation, authorization, errors).
-level: project
-detect:
-  deps_any: [{ecosystem: npm, name: "@trpc/server"}]
-context:
+when:
+  dep: {ecosystem: npm, name: '@trpc/server'}
+norms:
   - text: |
       tRPC: a procedure that takes input declares `.input(<schema>)` (Zod or another validator) and reads it from `input`; the schema is not `z.any()`, `z.unknown()`, a check-less `z.custom()`, a `z.record()` of `z.any()` or a cast-only function.
   - text: |

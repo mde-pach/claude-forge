@@ -1,10 +1,12 @@
-id: typescript/typecheck
 description: The project passes tsc.
 scope: {language: typescript}
 enforce:
   # a change goes to the repository's running types engine when the tsc adapter's `engine` covers it (§16); otherwise tsc: plain diagnostics (--pretty false); incremental, with the build info kept in the root's .forge/state/ (ignored; one file per workspace package), never next to the project's tsconfig or its composite build info
-  - {target: check, stage: typecheck, run: "forge_do tsc typecheck-incremental \"$(forge_state_file tsc.tsbuildinfo)\""}
-examples:
+  - run:
+      phase: typecheck
+      whole:
+        shell: '{op:tsc/typecheck-incremental} {tmp}/tsc.tsbuildinfo'
+tests:
   match:
     - files:
         tsconfig.json: '{"compilerOptions": {"strict": true, "noEmit": true}, "include": ["src"]}'

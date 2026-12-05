@@ -1,9 +1,9 @@
-id: code/jscpd/duplicates
 description: "The change does not copy code the project's jscpd finds duplicated (with its own config): put the shared code in one function or module and use it from both places. A duplicate is advice, and fails when the project's jscpd config fails on it (the duplication over its `threshold`, or an `exitCode`)."
-scope: {language: any}
 enforce:
-  - {target: check, stage: lint, run: "forge_do jscpd duplicates-json"}
-examples:
+  - run:
+      phase: lint
+      whole: {tool: jscpd, op: duplicates-json}
+tests:
   match:
     # a copy that takes the duplication over the project's threshold
     - head:

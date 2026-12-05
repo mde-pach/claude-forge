@@ -1,4 +1,3 @@
-name: js-type-environment
 description: "npm manifests, lock files and tsconfig files: what TypeScript resolves types from"
-default: ["**/package.json", "**/bun.lock", "**/bun.lockb", "**/package-lock.json", "**/pnpm-lock.yaml", "**/yarn.lock", "**/tsconfig*.json"]
+files: ["**/package.json", "**/bun.lock", "**/bun.lockb", "**/package-lock.json", "**/pnpm-lock.yaml", "**/yarn.lock", "**/tsconfig*.json"]
 part_of: [type-environment]

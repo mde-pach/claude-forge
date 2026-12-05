@@ -1,22 +1,20 @@
-id: python/sqlalchemy/asyncio/relationship-lazy
 description: "With async sessions, a relationship() names its loading strategy (lazy=\"raise\", \"selectin\", \"joined\", …) instead of the default lazy=\"select\": reading an unloaded relationship then fails with MissingGreenlet at run time, wherever the attribute is first touched. Declare lazy=\"raise\" (or \"selectin\") and load related rows with selectinload() in the query."
 scope: {language: python}
+severity: advice
 enforce:
-  - target: ast-grep
-    mode: advise
-    rule:
-      kind: call
-      pattern: $F($$$)
-      all:
-        - any:
-            - not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^lazy[[:space:]]*="}}}
-            - has: {field: arguments, has: {kind: keyword_argument, regex: "^lazy[[:space:]]*=[[:space:]]*([\"']select[\"']|True)$"}}
+  - ast-grep:
+      rule:
+        kind: call
+        pattern: $F($$$)
+        all:
+          - any:
+              - not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^lazy[[:space:]]*="}}}
+              - has: {field: arguments, has: {kind: keyword_argument, regex: "^lazy[[:space:]]*=[[:space:]]*([\"']select[\"']|True)$"}}
         # WriteOnlyMapped / DynamicMapped set the strategy from the annotation
-        - not: {inside: {kind: assignment, has: {field: type, regex: "^([A-Za-z_][A-Za-z0-9_]*\\.)*(WriteOnlyMapped|DynamicMapped)\\b"}}}
-    where:
-      F: {declared: {package: sqlalchemy, name: relationship}}
-examples:
-  deps: [{ecosystem: pypi, name: sqlalchemy, version: "2.0.44"}]
+          - not: {inside: {kind: assignment, has: {field: type, regex: "^([A-Za-z_][A-Za-z0-9_]*\\.)*(WriteOnlyMapped|DynamicMapped)\\b"}}}
+      where:
+        F: {declared: {package: sqlalchemy, name: relationship}}
+tests:
   match:
     - |
       from sqlalchemy import ForeignKey
@@ -76,3 +74,4 @@ examples:
 
 
       friend = relationship("friend")
+  deps: [{ecosystem: pypi, name: sqlalchemy, version: "2.0.44"}]

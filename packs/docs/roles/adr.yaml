@@ -1,6 +1,5 @@
-name: adr
 description: architecture decision records
-default: ["docs/adr/**", "doc/adr/**", "docs/decisions/**"]
+files: ["docs/adr/**", "doc/adr/**", "docs/decisions/**"]
 config:
   # adr-tools
   - from: [{file: .adr-dir, text: true}]

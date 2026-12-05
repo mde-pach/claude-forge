@@ -1,9 +1,7 @@
-id: typescript/fastify
 description: Fastify 5 plugins and route schemas.
-level: project
-detect:
-  deps_any: [{ecosystem: npm, name: fastify, version: ">=5.0.0"}]
-context:
+when:
+  dep: {ecosystem: npm, name: fastify, version: '>=5.0.0'}
+norms:
   - text: |
       Fastify 5: a plugin is `async (instance, opts)` or `(instance, opts, done)`, never async with `done`.
   - text: |

@@ -1,4 +1,3 @@
-name: python-type-environment
 description: "Python lock files, manifests and ty config: what ty resolves types from"
-default: ["**/uv.lock", "**/poetry.lock", "**/pdm.lock", "**/Pipfile.lock", "**/pyproject.toml", "**/ty.toml"]
+files: ["**/uv.lock", "**/poetry.lock", "**/pdm.lock", "**/Pipfile.lock", "**/pyproject.toml", "**/ty.toml"]
 part_of: [type-environment]

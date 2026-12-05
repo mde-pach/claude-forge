@@ -1,0 +1,7 @@
+description: npm audit fix --force asks; it installs versions outside the declared ranges, major upgrades included.
+guards:
+  - decision: ask
+    command: {name: npm, sub: [audit, fix], flags_any: [--force]}
+tests:
+  match: ["npm audit fix --force", "npm audit fix --omit=dev --force"]
+  no_match: ["npm audit fix", "npm audit", "npm audit fix && git push --force"]

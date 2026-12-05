@@ -1,26 +1,25 @@
-id: typescript/react/no-locale-dependent-render
 description: "toLocaleString(), toLocaleDateString() and toLocaleTimeString() without a locale, or a date without a timeZone option, format differently on the server and in the browser: a server-rendered component then fails hydration. Pass an explicit locale and timeZone, or format in an effect."
 scope: {language: tsx}
+severity: advice
 enforce:
-  - target: ast-grep
-    mode: advise
-    rule:
-      kind: call_expression
-      all:
-        - has: {field: function, kind: member_expression, has: {field: property, regex: "^toLocale(Date|Time)?String$"}}
-        - any:
-            - has: {field: arguments, regex: "^\\([[:space:]]*\\)$"}
-            - all:
-                - has: {field: function, has: {field: property, regex: "^toLocale(Date|Time)String$"}}
-                - not: {has: {field: arguments, has: {stopBy: end, regex: "^timeZone$"}}}
+  - ast-grep:
+      rule:
+        kind: call_expression
+        all:
+          - has: {field: function, kind: member_expression, has: {field: property, regex: "^toLocale(Date|Time)?String$"}}
+          - any:
+              - has: {field: arguments, regex: "^\\([[:space:]]*\\)$"}
+              - all:
+                  - has: {field: function, has: {field: property, regex: "^toLocale(Date|Time)String$"}}
+                  - not: {has: {field: arguments, has: {stopBy: end, regex: "^timeZone$"}}}
         # effects and event handlers run only in the browser
-        - not:
-            inside:
-              stopBy: end
-              any:
-                - {kind: call_expression, has: {field: function, regex: "^(React\\.)?(useEffect|useLayoutEffect)$"}}
-                - {kind: jsx_attribute, has: {kind: property_identifier, regex: "^on[A-Z]"}}
-examples:
+          - not:
+              inside:
+                stopBy: end
+                any:
+                  - {kind: call_expression, has: {field: function, regex: "^(React\\.)?(useEffect|useLayoutEffect)$"}}
+                  - {kind: jsx_attribute, has: {kind: property_identifier, regex: "^on[A-Z]"}}
+tests:
   match:
     - "export function Order({ total, at }: { total: number; at: Date }) {\n  return <p>{total.toLocaleString()} on {at.toLocaleDateString()}</p>;\n}\n"
     - "export function Stamp({ at }: { at: Date }) {\n  const time = at.toLocaleTimeString(\"en-GB\", { hour: \"2-digit\", minute: \"2-digit\" });\n  return <time dateTime={at.toISOString()}>{time}</time>;\n}\n"

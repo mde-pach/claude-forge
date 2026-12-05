@@ -1,6 +1,5 @@
 # Procedure after https://github.com/JetBrains/skills (dependency-conflict-resolver, gradle-kotlin-dsl-doctor),
 # written from scratch.
-id: kotlin/gradle/build-diagnose
 description: Finding why a Gradle build fails or resolves the wrong library version, from Gradle's own reports.
 relevant:
   - The task is to fix a failing Gradle build or build script.
@@ -13,7 +12,7 @@ text: |
   2. Script compilation errors (`Unresolved reference`, a type mismatch in a `.gradle.kts`): read the line Gradle names; `./gradlew buildEnvironment` lists the plugins and versions the scripts compile against.
   3. Which version of a library wins: `./gradlew :<module>:dependencies --configuration runtimeClasspath` shows the tree, `a -> b` where conflict resolution upgraded it and `(c)` a constraint; `./gradlew :<module>:dependencyInsight --dependency <group:artifact> --configuration runtimeClasspath` shows every request for it and why the selected version won.
   4. Fix at the source the insight names (a version catalog entry in `gradle/libs.versions.toml`, a platform/BOM, a constraint), then run step 3 again to see the new selection, then the build and tests.
-examples:
+tests:
   selected:
     - "The build fails in settings.gradle.kts after adding the version catalog, fix it."
     - "We get NoSuchMethodError from okhttp at runtime, figure out which version is on the classpath."

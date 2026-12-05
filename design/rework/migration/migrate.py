@@ -1,0 +1,2245 @@
+#!/usr/bin/env python3
+"""Migrate Forge's bundled packs from the v1 layout (old/packs/) to the v2 format (packs/).
+
+Run from anywhere: `python3 -I design/rework/migration/migrate.py`. It rebuilds packs/ from
+old/packs/ every time (old/packs/ is never written), so the migration is reproducible:
+
+1. Mechanical pass (this file): every pack directory of old/packs/ is converted file by file
+   into the v2 layout of spec/02-packs.md, with comments kept (ruamel round-trip):
+   - identity fields that repeat the path are dropped (`id`, `name`, `tool`, child `level`);
+   - `detect`, norm/capability/rule/offer `when`, signal conditions become one `when:` Condition
+     (spec/03, "Condition");
+   - `context:` becomes `norms:`; `extensions:`/`offer_code:`/ecosystem `code:` become `code:`;
+   - rules split into rules/ and policies/ (permission, guard, sandbox, behaviour);
+   - rule targets become enforcements (`ast-grep`, `grep`, `tool`, `keys`, `files`, `run`),
+     `examples` become `tests`, `advise`/`mode: advise`/`forge_advise` become `severity`;
+   - adapters/ becomes tools/ (+ commands/ for command models); builtins/ becomes data/;
+     offers/ + init/ become setups/; languages/ and import-names.yaml become ecosystem.yaml
+     sections; models.tsv and test-blocks.yaml become data/ YAML.
+2. Model changes (tables in this file): D3 tool placement (MOVES), merged per-runner rules
+   (MERGES), shell scripts rewritten into actions/placeholders (SHELL in shell_rules.py).
+3. Manual overlay: files under design/rework/migration/manual/ are copied over the result
+   (hand-written v2 files for what the tables cannot express); DELETE lists files removed.
+
+Everything the pass could not express is recorded in design/rework/migration/log.json, which
+REPORT.md summarises.
+"""
+from __future__ import annotations
+
+import collections
+import copy
+import json
+import re
+import shlex
+import shutil
+import sys
+from pathlib import Path
+
+from ruamel.yaml import YAML
+from ruamel.yaml.comments import CommentedMap as CM
+from ruamel.yaml.comments import CommentedSeq as CS
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[2]
+OLD = REPO / "old" / "packs"
+NEW = REPO / "packs"
+MANUAL = HERE / "manual"
+sys.path.insert(0, str(HERE))
+
+import shell_rules  # noqa: E402  (the hand-made rewrites of shell enforcements)
+
+LOG: dict[str, list] = collections.defaultdict(list)
+COUNT: collections.Counter = collections.Counter()
+
+
+def log(cat: str, where: str, what: str) -> None:
+    LOG[cat].append({"file": where, "what": what})
+
+
+# --------------------------------------------------------------------------------------------
+# YAML I/O (comment-preserving)
+# --------------------------------------------------------------------------------------------
+
+def yaml_rt() -> YAML:
+    y = YAML()
+    y.preserve_quotes = True
+    y.width = 4096
+    y.indent(mapping=2, sequence=4, offset=2)
+    return y
+
+
+Y = yaml_rt()
+
+
+def load(p: Path):
+    with p.open() as f:
+        return Y.load(f)
+
+
+def dump(data, p: Path) -> None:
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with p.open("w") as f:
+        Y.dump(data, f)
+
+
+def flow(x):
+    """Mark a new mapping/sequence for flow style (`{a: 1}`), recursively for small leaves."""
+    if isinstance(x, dict):
+        m = x if isinstance(x, CM) else CM(x)
+        m.fa.set_flow_style()
+        for k in list(m):
+            m[k] = flow(m[k])
+        return m
+    if isinstance(x, list):
+        s = x if isinstance(x, CS) else CS(x)
+        s.fa.set_flow_style()
+        for i, v in enumerate(s):
+            s[i] = flow(v)
+        return s
+    return x
+
+
+def cm(*pairs, **kw) -> CM:
+    m = CM()
+    for k, v in pairs:
+        m[k] = v
+    for k, v in kw.items():
+        m[k] = v
+    return m
+
+
+def rename(m: CM, old: str, new: str) -> None:
+    """Rename a key in place, keeping its position and its comments."""
+    if old not in m:
+        return
+    keys = list(m.keys())
+    pos = keys.index(old)
+    val = m.pop(old)
+    com = m.ca.items.pop(old, None)
+    m.insert(pos, new, val)
+    if com:
+        m.ca.items[new] = com
+
+
+def replace(m: CM, key: str, new_key: str, value) -> None:
+    """Put `value` under `new_key` where `key` was (comments kept)."""
+    if key not in m:
+        m[new_key] = value
+        return
+    rename(m, key, new_key)
+    m[new_key] = value
+
+
+def plain(x):
+    """A plain Python copy (dict/list/str) of a ruamel value."""
+    if isinstance(x, dict):
+        return {str(k) if not isinstance(k, (bool, int)) else k: plain(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [plain(v) for v in x]
+    if hasattr(x, "value") and isinstance(x, str):
+        return str(x)
+    if isinstance(x, str):
+        return str(x)
+    return x
+
+
+def kebab(name: str) -> str:
+    return name.replace("_", "-")
+
+
+# --------------------------------------------------------------------------------------------
+# Global indexes, filled by a first read of old/packs
+# --------------------------------------------------------------------------------------------
+
+PACK_IDS: list[str] = []
+EXTENSIONS: dict[str, str] = {}      # old snake name -> pack id
+DATA_RENAME: dict[str, str] = {}     # old builtin data name -> new data name
+TOOLS: dict[str, dict] = {}          # tool id -> {'pack': id, 'ops': set, 'versions': bool}
+COMMANDS: set[str] = set()
+OP_FILES: dict[tuple, str] = {}      # (tool, op) -> 'many' | 'one', from rule usage
+FACTS_MACHINE: set[str] = set()      # facts whose signals read the machine
+TYPES_TOOL: dict[str, str] = {}      # language engine name -> tool id serving it
+
+
+def index_old() -> None:
+    for p in sorted(OLD.rglob("pack.yaml")):
+        pid = str(p.parent.relative_to(OLD))
+        PACK_IDS.append(pid)
+        d = load(p)
+        for e in d.get("extensions") or []:
+            EXTENSIONS[e["name"]] = pid
+    for p in sorted(OLD.rglob("builtins/*.yaml")):
+        DATA_RENAME[p.stem] = kebab(p.stem)
+    for p in sorted(OLD.rglob("adapters/*.yaml")):
+        d = load(p)
+        pid = str(p.parent.parent.relative_to(OLD))
+        ops = set()
+        for r in d.get("ranges") or []:
+            ops |= set((r.get("ops") or {}).keys())
+        if set(d.keys()) - {"tool", "commands"}:
+            TOOLS[p.stem] = {"pack": pid, "ops": ops, "versions": "ranges" in d}
+        for c in d.get("commands") or {}:
+            COMMANDS.add(c)
+        te = d.get("types_engine")
+        if te:
+            TYPES_TOOL[te["engine"]] = p.stem
+    for p in sorted(OLD.rglob("ecosystem.yaml")):
+        d = load(p)
+        for fact, sigs in (d.get("signals") or {}).items():
+            for s in sigs:
+                if any("env" in a for a in s.get("any") or []) or any(
+                    str(a.get("file", "")).startswith(".env") for a in s.get("any") or []
+                ):
+                    FACTS_MACHINE.add(fact)
+        # a fact whose signal names a machine fact is a machine fact (03): db.url -> sql.dialect
+    changed = True
+    while changed:
+        changed = False
+        for p in sorted(OLD.rglob("ecosystem.yaml")):
+            d = load(p)
+            for fact, sigs in (d.get("signals") or {}).items():
+                for s in sigs:
+                    if fact not in FACTS_MACHINE and set((s.get("facts") or {}).keys()) & FACTS_MACHINE:
+                        FACTS_MACHINE.add(fact)
+                        changed = True
+
+
+def is_child(pid: str) -> bool:
+    return "/" in pid
+
+
+# --------------------------------------------------------------------------------------------
+# Conditions (spec/03 "Condition")
+# --------------------------------------------------------------------------------------------
+
+def dep_atoms(deps, where: str) -> list:
+    """[{ecosystem, name, version?}] -> dep atoms, names of one ecosystem and range grouped."""
+    groups: dict = collections.OrderedDict()
+    for d in deps:
+        key = (str(d["ecosystem"]), str(d["version"]) if d.get("version") else None)
+        groups.setdefault(key, []).append(str(d["name"]))
+    atoms = []
+    for (eco, ver), names in groups.items():
+        a = cm(("ecosystem", eco), ("name", names[0] if len(names) == 1 else flow(CS(names))))
+        if ver:
+            a["version"] = ver
+        atoms.append(cm(("dep", flow(a))))
+    return atoms
+
+
+def combine(atoms: list, op: str):
+    """One condition from atoms: the atom itself, else {op: [...]}."""
+    atoms = [a for a in atoms if a is not None]
+    if not atoms:
+        return None
+    if len(atoms) == 1:
+        return atoms[0]
+    if op == "all":
+        # a mapping with several keys is their `all` (03.1), when the keys differ
+        keys = [list(a.keys())[0] for a in atoms if len(a) == 1]
+        if len(keys) == len(atoms) and len(set(keys)) == len(keys):
+            m = CM()
+            for a in atoms:
+                k = list(a.keys())[0]
+                m[k] = a[k]
+            return m
+    s = CS(atoms)
+    return cm((op, s))
+
+
+def strip_m(rx: str) -> str:
+    """A regex for a line-anchored atom: `(?m)` is how lines anchor already."""
+    return re.sub(r"^\(\?m\)", "", str(rx))
+
+
+def conv_detect(d, where: str):
+    """v1 `detect` (any one of its facts) -> Condition."""
+    if d.get("always"):
+        return None  # absent `when` holds (03.2)
+    atoms = []
+    for k, v in d.items():
+        if k == "files_any":
+            atoms.append(cm(("files", flow(CS(v)))))
+        elif k == "sources_any":
+            atoms.append(cm(("sources", flow(CS(v)))))
+        elif k == "deps_any":
+            atoms.extend(dep_atoms(v, where))
+        elif k == "content_any":
+            for c in v:
+                atoms.append(cm(("content", flow(cm(("files", CS(c["files"])), ("pattern", strip_m(c["pattern"])))))))
+        elif k == "facts_any":
+            for fk, fv in v.items():
+                atoms.append(cm(("facts", flow(cm((fk, fv))))))
+        elif k == "library_any":
+            for eco in v:
+                atoms.append(cm(("library", str(eco))))
+        elif k == "always":
+            pass
+        else:
+            log("unmapped", where, f"detect.{k}")
+    return combine(atoms, "any")
+
+
+def conv_context_when(w, where: str):
+    """v1 norm/capability `when` {deps (all), files (any), facts (all), packs (any)} -> Condition."""
+    parts = []
+    if w.get("deps"):
+        parts.append(combine(dep_atoms(w["deps"], where), "all"))
+    if w.get("files"):
+        parts.append(cm(("files", flow(CS(w["files"])))))
+    if w.get("facts"):
+        parts.append(cm(("facts", flow(CM(w["facts"])))))
+    if w.get("packs"):
+        parts.append(cm(("packs", flow(CS(w["packs"])))))
+    for k in w:
+        if k not in ("deps", "files", "facts", "packs"):
+            log("unmapped", where, f"when.{k}")
+    return combine(parts, "all")
+
+
+def conv_rule_when(w, where: str):
+    """v1 rule `when` {deps (all), facts (all), note} -> (Condition, unmet)."""
+    parts = []
+    if w.get("deps"):
+        parts.append(combine(dep_atoms(w["deps"], where), "all"))
+    if w.get("facts"):
+        parts.append(cm(("facts", flow(CM(w["facts"])))))
+    unmet = None
+    if w.get("note"):
+        if set(w.get("facts") or {}) & FACTS_MACHINE:
+            unmet = str(w["note"])
+        else:
+            log("dropped", where, f"when.note '{w['note']}': its facts are repo facts (04.13)")
+    return combine(parts, "all"), unmet
+
+
+def signal_atom(a, ins, where: str):
+    """One v1 signal `any` entry -> an atom (with `in` from the signal's `in`)."""
+    a = dict(a)
+    files = a.get("file", a.get("files"))
+    if "declares" in a:
+        return cm(("declares", a["declares"]))
+    if "pin" in a:
+        at = cm(("manager", a["pin"]))
+        if a.get("version"):
+            at["version"] = a["version"]
+        if ins:
+            at["in"] = flow(CS(ins))
+        return cm(("pin", flow(at)))
+    if "env" in a:
+        at = cm(("var", a["env"]))
+        if a.get("regex"):
+            at["matches"] = str(a["regex"])
+        return cm(("env", flow(at)))
+    flist = files if isinstance(files, list) else [files]
+    machine = any(str(f).startswith(".env") for f in flist)
+    if machine:
+        # .env is git-ignored: read on this machine (a run atom), as v1 read it from disk
+        outs = []
+        for f in flist:
+            at = cm(("file", f))
+            if a.get("regex"):
+                at["pattern"] = strip_m(a["regex"])
+            if ins:
+                at["in"] = flow(CS(ins))
+            outs.append(cm(("local_file", flow(at))))
+        return combine(outs, "any")
+    if "toml" in a or "json" in a or "yaml" in a:
+        fmt = "toml" if "toml" in a else "json" if "json" in a else "yaml"
+        outs = []
+        for f in flist:
+            at = cm(("file", f), ("at", str(a[fmt])))
+            if fmt != {"toml": "toml", "json": "json", "yaml": "yaml"}.get(Path(str(f)).suffix.lstrip("."), None):
+                at["format"] = fmt
+            if a.get("is"):
+                at["is"] = str(a["is"])
+            if ins:
+                at["in"] = flow(CS(ins))
+            outs.append(cm(("key", flow(at))))
+        return combine(outs, "any")
+    if a.get("regex"):
+        at = cm(("files", CS(flist)), ("pattern", strip_m(a["regex"])))
+        if ins:
+            at["in"] = CS(ins)
+        return cm(("content", flow(at)))
+    if set(a) - {"file", "files"}:
+        log("unmapped", where, f"signal atom {sorted(a)}")
+    if ins and ins != ["unit"]:
+        # 03 gives `files` an `in`, but a `files` atom's value is a glob list: no place for it
+        log("spec-gap", where, f"files atom {flist} needs in: {ins}")
+    return cm(("files", flow(CS(flist))))
+
+
+IN_MAP = {"package": "unit", "root": "project"}
+
+
+def conv_signal(s, where: str) -> CM:
+    out = CM()
+    out["rank"] = s["rank"]
+    if s.get("pinned"):
+        out["pinned"] = True
+        if s.get("in"):
+            out["in"] = flow(CS([IN_MAP[str(i)] for i in s["in"]]))
+    else:
+        out["value"] = s["value"]
+    ins = [IN_MAP[str(i)] for i in s.get("in") or []] if not s.get("pinned") else []
+    parts = []
+    if s.get("any"):
+        parts.append(combine([signal_atom(a, ins, where) for a in s["any"]], "any"))
+    if s.get("facts"):
+        parts.append(cm(("facts", flow(CM(s["facts"])))))
+    for k in s:
+        if k not in ("rank", "value", "pinned", "in", "any", "facts"):
+            log("unmapped", where, f"signal.{k}")
+    w = combine(parts, "all")
+    if w is not None:
+        out["when"] = w
+    return flow(out) if len(str(plain(out))) < 160 else out
+
+
+def conv_lib_cond(c, eco: str, where: str):
+    """A v1 library condition item ({key, is, equals, nonempty, item_matches}, files,
+    published, all/any/not) -> Condition."""
+    if isinstance(c, dict):
+        if "all" in c:
+            return cm(("all", CS([conv_lib_cond(x, eco, where) for x in c["all"]])))
+        if "any" in c:
+            return cm(("any", CS([conv_lib_cond(x, eco, where) for x in c["any"]])))
+        if "not" in c:
+            return cm(("not", conv_lib_cond(c["not"], eco, where)))
+        if "published" in c:
+            return cm(("published", eco))
+        if "files" in c:
+            return cm(("files", flow(CS(c["files"]))))
+        if "key" in c:
+            at = cm(("at", str(c["key"])))
+            for k, nk in (("is", "is"), ("equals", "equals"), ("nonempty", "nonempty"), ("item_matches", "matches")):
+                if k in c:
+                    at[nk] = c[k]
+            return cm(("key", flow(at)))
+    log("unmapped", where, f"library condition {c}")
+    return None
+
+
+# --------------------------------------------------------------------------------------------
+# pack.yaml
+# --------------------------------------------------------------------------------------------
+
+SETTINGS_SECTION = {"python": "python", "docker/compose": "docker"}
+
+
+def conv_settings(s, pid: str, where: str):
+    """v1 `settings: {<section>: {description, properties}}` -> one Shape for the pack's own
+    section of forge.yaml's settings (keyed by pack id, 07.35)."""
+    sec = s[SETTINGS_SECTION[pid]]
+    props = sec["properties"]
+    if pid == "docker/compose":
+        # v1 `docker.compose.not-dependencies` -> settings.docker/compose.not-dependencies
+        props = props["compose"]["properties"]
+    return cm(("properties", props))
+
+
+def conv_pack(src: Path, dst: Path, pid: str, eco_code: list) -> None:
+    d = load(src)
+    where = f"packs/{pid}/pack.yaml"
+    if "id" in d:
+        if d["id"] != pid:
+            log("identity", where, f"id {d['id']} != path")
+        del d["id"]
+        COUNT["dropped id/name/tool"] += 1
+    if "level" in d:
+        if is_child(pid) or d["level"] == "project":
+            del d["level"]
+            COUNT["dropped default/child level"] += 1
+    if "detect" in d:
+        w = conv_detect(d["detect"], where)
+        if w is None:
+            del d["detect"]
+        else:
+            replace(d, "detect", "when", w)
+        COUNT["detect -> when"] += 1
+    if "context" in d:
+        rename(d, "context", "norms")
+        for item in d["norms"]:
+            if "id" in item:
+                del item["id"]
+            if "when" in item:
+                item["when"] = conv_context_when(item["when"], where)
+                COUNT["norm when -> Condition"] += 1
+            COUNT["norms"] += 1
+    code = CS()
+    for e in d.get("extensions") or []:
+        entry = cm(("kind", "check"), ("name", kebab(e["name"])), ("description", e["description"]))
+        if e.get("data"):
+            entry["data"] = flow(CS([DATA_RENAME.get(x, kebab(x)) for x in e["data"]]))
+        if e.get("roles"):
+            entry["roles"] = flow(CS(e["roles"]))
+        if e.get("tools"):
+            entry["tools"] = flow(CS(e["tools"]))
+        code.append(entry)
+        COUNT["code entries (check)"] += 1
+    oc = d.get("offer_code") or {}
+    for name, desc in (oc.get("actions") or {}).items():
+        code.append(cm(("kind", "setup-action"), ("name", kebab(name)), ("description", desc)))
+        COUNT["code entries (setup-action)"] += 1
+    for name, desc in (oc.get("services") or {}).items():
+        # R49 dropped the setup-service kind; the testcontainers setups use it as a setup action
+        code.append(cm(("kind", "setup-action"), ("name", kebab(name)), ("description", desc)))
+        log("model", where, f"offer_code.services.{name} -> setup-action (setup-service dropped by R49)")
+    sv = OLD / pid / "builtins" / "sandbox_values.yaml"
+    if sv.exists():
+        for name, v in load(sv).items():
+            code.append(cm(("kind", "sandbox-value"), ("name", str(v.get("code", name))),
+                           ("description", f"Finds this machine's {{{name}}} for sandbox policies (data/sandbox-values.yaml)."),
+                           ("data", flow(CS(["sandbox-values"])))))
+            COUNT["code entries (sandbox-value)"] += 1
+    for e in eco_code:
+        code.append(e)
+    if "extensions" in d:
+        if code:
+            replace(d, "extensions", "code", code)
+        else:
+            del d["extensions"]
+    elif code:
+        d["code"] = code
+    if "offer_code" in d:
+        del d["offer_code"]
+    if "settings" in d:
+        d["settings"] = conv_settings(d["settings"], pid, where)
+    if "tool_off" in d:
+        for t in d["tool_off"]:
+            rename(t, "expects", "code")
+    dump(d, dst)
+    COUNT["pack.yaml"] += 1
+
+
+# --------------------------------------------------------------------------------------------
+# Rules and policies
+# --------------------------------------------------------------------------------------------
+
+POLICY_TARGETS = {"permission", "guard", "sandbox"}
+FILE_FORMS = {"pair", "immutable", "forbidden", "related"}
+
+
+def shell_words(cmd: str):
+    try:
+        return shlex.split(cmd)
+    except ValueError:
+        return None
+
+
+def conv_action(cmd: str, where: str):
+    """A v1 shell command -> (action, flags) when it is one call; else None.
+
+    flags: set of {'advice', 'files', 'file'}."""
+    flags = set()
+    cmd = str(cmd).strip()
+    while True:
+        m = re.match(r"^(forge_advise|forge_once)\s+(.*)$", cmd, re.S)
+        if not m:
+            break
+        flags.add("advice")
+        cmd = m.group(2).strip()
+    w = shell_words(cmd)
+    if not w or "\n" in cmd or any(c in cmd for c in ";|&$`<>()"):
+        return None, flags
+    if w[0] == "forge_do" and len(w) >= 3:
+        tool, op, args = w[1], w[2], w[3:]
+        a = cm(("tool", tool), ("op", op))
+        if "{files}" in args:
+            flags.add("files")
+            OP_FILES[(tool, op)] = "many"
+            args = [x for x in args if x != "{files}"]
+        if "{file}" in args:
+            flags.add("file")
+            OP_FILES[(tool, op)] = "one"
+            args = [x for x in args if x != "{file}"]
+        if args:
+            a["args"] = flow(CS(args))
+        return flow(a), flags
+    if w[0] == "forge_lock":
+        if len(w) == 2:
+            return flow(cm(("function", "lock-sync"), ("with", cm(("tool", w[1]))))), flags
+        if len(w) == 1:
+            return flow(cm(("function", "lock-updated"))), flags
+    if w[0] == "forge_test_edits" and len(w) == 1:
+        return flow(cm(("function", "test-edits"))), flags
+    m = re.match(r"^forge_([a-z_]+)$", w[0])
+    if m and m.group(1) in EXTENSIONS:
+        rest = w[1:]
+        if rest == ["{files}"]:
+            flags.add("files")
+            rest = []
+        a = cm(("extension", kebab(m.group(1))))
+        if rest:
+            return None, flags
+        return flow(a), flags
+    return None, flags
+
+
+SHELL_FIXES = [
+    # values reach a command only through placeholders (04.73); the v1 helpers go
+    (re.compile(r'"\$FORGE_TMP(/[^"\s$]*)?"'), r"{tmp}\1"),
+    (re.compile(r"\$FORGE_TMP\b"), "{tmp}"),
+    (re.compile(r"\bforge_do\s+([a-z][a-z0-9-]*)\s+([a-z][a-z0-9-]*)"), r"{op:\1/\2}"),
+    (re.compile(r'(^|[;&|]\s*|\b(?:then|do|else)\s+)return(\b)', re.M), r"\1exit\2"),
+]
+
+
+def fix_shell(cmd: str, where: str) -> str | None:
+    """A v1 shell command with only mechanical differences -> the v2 shell text; None when it
+    uses something only a rewrite can replace (helpers, the forge: note protocol)."""
+    s = str(cmd)
+    for rx, sub in SHELL_FIXES:
+        s = rx.sub(sub, s)
+    if re.search(r"\bforge_[a-z_]+|\$\{?FORGE_|\$c_id|forge:", s):
+        return None
+    return s
+
+
+def split_forge_files(cmd: str):
+    """`${FORGE_FILES:-$(X)}` (the changed files, else all of X) -> (whole with $(X), files with {files})."""
+    i = cmd.find("${FORGE_FILES:-$(")
+    if i < 0:
+        return None
+    j, depth = i + len("${FORGE_FILES:-$("), 1
+    while depth:
+        depth += {"(": 1, ")": -1}.get(cmd[j], 0)
+        j += 1
+    inner = cmd[i + len("${FORGE_FILES:-"):j]
+    assert cmd[j] == "}"
+    return cmd[:i] + inner + cmd[j + 1:], cmd[:i] + "{files}" + cmd[j + 1:]
+
+
+def conv_run_target(t, rule_id: str, where: str, rule: CM, state: dict):
+    """A v1 `check` target -> a `run` enforcement (+ rule fix, severity)."""
+    e = CM()
+    e["phase"] = t["stage"]
+    whole_cmd = t.get("run")
+    files_cmd = t.get("changed_run")
+    split = split_forge_files(str(whole_cmd)) if whole_cmd is not None and files_cmd is None else None
+    if split:
+        whole_cmd, files_cmd = split
+        COUNT["run: ${FORGE_FILES:-…} split into whole + files"] += 1
+    for key, cmd in (("whole", whole_cmd), ("files", files_cmd)):
+        if cmd is None:
+            continue
+        act, flags = conv_action(cmd, where)
+        if "advice" in flags:
+            state["advice"] = True
+        if act is None:
+            # a shell command: mechanical fixes, else a hand rewrite (shell_rules.SHELL)
+            body = re.sub(r"^(forge_advise|forge_once)\s+", "", str(cmd).strip())
+            fixed = fix_shell(body, where)
+            if fixed is None:
+                state["manual"] = True
+                act = cm(("shell", body))
+            else:
+                if key == "files" and "{files}" not in fixed:
+                    pass
+                act = cm(("shell", fixed))
+                COUNT["run: shell kept (mechanical fixes)"] += 1
+        else:
+            COUNT[f"run: {list(act.keys())[0]} action"] += 1
+        if key == "files" and "file" in flags:
+            pass
+        e[key] = act
+    if "format_stdin" in t:
+        act, flags = conv_action(t["format_stdin"], where)
+        e["format_stdin"] = act if act is not None else cm(("shell", fix_shell(t["format_stdin"], where) or t["format_stdin"]))
+    for k in ("when_changed", "config_files", "fail_on_warnings", "timeout", "base"):
+        if k in t:
+            e[k] = t[k]
+    if "fix_run" in t:
+        act, _ = conv_action(t["fix_run"], where)
+        fix = CM()
+        fix["apply"] = act if act is not None else cm(("shell", t["fix_run"]))
+        if t.get("fix_lints"):
+            fix["reports"] = True
+        state["fix"] = fix
+    for k in t:
+        if k not in ("target", "stage", "run", "changed_run", "format_stdin", "when_changed", "config_files",
+                     "fail_on_warnings", "timeout", "base", "fix_run", "fix_lints"):
+            log("unmapped", where, f"check.{k}")
+    return cm(("run", e))
+
+
+def conv_pattern_target(t, kind: str, where: str, state: dict, has_tool: bool):
+    e = CM()
+    for k, v in t.items():
+        if k == "target":
+            continue
+        if k == "mode":
+            if v == "advise":
+                state["advice"] = True
+            elif v != "forbid":
+                e["mode"] = v
+            continue
+        if k == "table":
+            e["table"] = "models" if str(v) == "models.tsv" else v
+            continue
+        if k == "records":
+            e["records"] = v
+            continue
+        e[k] = v
+    # keep the comments that sat in the v1 target
+    e.ca.items.update({k: c for k, c in t.ca.items.items() if k in e})
+    if has_tool:
+        e["stand_in"] = True
+        COUNT["stand_in (ast-grep beside tool)"] += 1
+    return cm((kind, e))
+
+
+def parse_snippet(tool: str, snippet: str, where: str):
+    """A v1 tool target's `snippet` (text shown to the person) -> a settings map relative to
+    the tool's table, without the code switch itself (04.46)."""
+    s = str(snippet)
+    if tool in ("ruff", "ty"):
+        import tomllib
+        text = re.sub(r"\]\s+(?=[A-Za-z\"])", "]\n", s)  # `[tool.ruff.lint] extend-select = …`
+        text = re.sub(r"(\])\s*(\[tool\.)", r"\1\n\2", text)
+        text = re.sub(r"\s+#.*$", "", text, flags=re.M)
+        text = re.sub(r"(\])\s+(\[)", r"\1\n\2", text)
+        text = text.replace("] [", "]\n[")
+        try:
+            data = tomllib.loads(text)
+        except Exception as e:  # noqa: BLE001
+            log("unmapped", where, f"snippet not TOML: {s[:80]} ({e})")
+            return None
+        data = data.get("tool", {}).get(tool, {})
+        if tool == "ruff":
+            lint = data.get("lint", {})
+            lint.pop("extend-select", None)
+            lint.pop("select", None)
+            if not lint:
+                data.pop("lint", None)
+        if tool == "ty":
+            data.pop("rules", None)
+        return data or None
+    try:
+        data = json.loads("{" + s + "}")
+    except Exception:  # noqa: BLE001
+        log("unmapped", where, f"snippet not JSON: {s[:80]}")
+        return None
+    return data
+
+
+def strip_codes(tool: str, data: dict, codes: list[str], where: str):
+    """Remove the entries that only switch an expected code on (apply writes those, 04.45)."""
+    if not data:
+        return None
+    if tool == "biome":
+        rules = data.get("linter", {}).get("rules", {})
+        for c in codes:
+            parts = c.split("/")
+            if len(parts) == 3 and parts[0] == "lint":
+                grp = rules.get(parts[1])
+                if isinstance(grp, dict) and parts[2] in grp:
+                    v = grp[parts[2]]
+                    if isinstance(v, str):
+                        del grp[parts[2]]
+                    elif isinstance(v, dict):
+                        v.pop("level", None)
+                    if not grp:
+                        del rules[parts[1]]
+        if "linter" in data and not rules:
+            data["linter"].pop("rules", None)
+            if not data["linter"]:
+                del data["linter"]
+    if tool in ("oxlint", "eslint"):
+        rules = data.get("rules", {})
+        for k in list(rules):
+            if isinstance(rules[k], str):
+                del rules[k]
+        if not rules:
+            data.pop("rules", None)
+    if tool == "tsc":
+        pass  # tsc's codes are switched on by compiler options: those are its settings
+    return data or None
+
+
+def merge_settings(a, b):
+    if a is None:
+        return copy.deepcopy(b)
+    if b is None:
+        return a
+    if isinstance(a, dict) and isinstance(b, dict):
+        out = dict(a)
+        for k, v in b.items():
+            out[k] = merge_settings(out.get(k), v) if k in out else copy.deepcopy(v)
+        return out
+    if isinstance(a, list) and isinstance(b, list):
+        return a + [x for x in b if x not in a]
+    if a != b:
+        LOG["settings-conflicts"].append({"file": "", "what": f"{a} vs {b}"})
+    return b
+
+
+def to_cm(x):
+    if isinstance(x, dict):
+        m = CM()
+        for k, v in x.items():
+            m[k] = to_cm(v)
+        return m
+    if isinstance(x, list):
+        return CS([to_cm(v) for v in x])
+    return x
+
+
+def conv_tool_targets(ts, where: str):
+    """All v1 `tool` targets of one rule -> one `tool` enforcement per tool (04.44)."""
+    by_tool: dict = collections.OrderedDict()
+    for t in ts:
+        by_tool.setdefault(str(t["tool"]), []).append(t)
+    out = []
+    for tool, group in by_tool.items():
+        codes = []
+        settings = None
+        for t in group:
+            exp = t["expects"]
+            for c in (exp if isinstance(exp, list) else [exp]):
+                if str(c) not in codes:
+                    codes.append(str(c))
+            sn = parse_snippet(tool, t["snippet"], where)
+            sn = strip_codes(tool, sn, [str(x) for x in (exp if isinstance(exp, list) else [exp])], where)
+            settings = merge_settings(settings, sn)
+        e = cm(("tool", tool), ("codes", flow(CS(codes))))
+        if settings:
+            e["settings"] = to_cm(settings)
+            COUNT["tool enforcement with settings"] += 1
+            if tool in ("eslint", "oxlint", "biome") and json.dumps(settings).find('"rules"') >= 0:
+                log("spec-gap", where, f"{tool}: a code's options can only be given with its level in `settings`")
+        COUNT["tool targets merged"] += len(group)
+        COUNT["tool enforcements"] += 1
+        out.append(cm(("tool", flow(e) if not settings else e)))
+    return out
+
+
+def conv_keys_target(t, where: str, rule: CM, state: dict):
+    e = CM()
+    for k, v in t.items():
+        if k == "target":
+            continue
+        if k == "advise":
+            if v:
+                state["advice"] = True
+            continue
+        if k == "hint":
+            if v == "accept":
+                state["accept_hint"] = True
+            else:
+                state["hint"] = v
+            continue
+        if k == "setup":
+            e["setup"] = flow(cm(("setup", v["offer"]), ("action", v["step"])))
+            continue
+        e[k] = v
+    e.ca.items.update({k: c for k, c in t.ca.items.items() if k in e})
+    return cm(("keys", e))
+
+
+def conv_file_target(t, where: str, state: dict):
+    kind = str(t["target"])
+    form = CM()
+    outer = CM()
+    for k, v in t.items():
+        if k == "target":
+            continue
+        if k == "advise":
+            if v:
+                state["advice"] = True
+            continue
+        if k == "hint":
+            state["hint"] = v
+            continue
+        if k == "stage":
+            outer["phase"] = v
+            continue
+        if k in ("base", "says"):
+            outer[k] = v
+            continue
+        form[k] = v
+    e = CM()
+    e[kind] = form
+    for k, v in outer.items():
+        e[k] = v
+    return cm(("files", e))
+
+
+def policy_from_rule(d: CM, pid: str, name: str, ts: list, where: str) -> CM:
+    p = CM()
+    p["description"] = d["description"]
+    if "when" in d:
+        w, _ = conv_rule_when(d["when"], where)
+        if w is not None:
+            p["when"] = w
+    if "review" in d:
+        p["review"] = d["review"]
+    perms, guards, sandbox = CS(), CS(), CS()
+    for t in ts:
+        kind = str(t["target"])
+        if t.get("once"):
+            log("model", where, "once -> behaviour policy (hand-written)")
+        if kind == "permission":
+            e = cm(("decision", t["decision"]), ("rule", t["rule"]))
+            if t.get("via") and t["via"] != "settings":
+                e["via"] = t["via"]
+            perms.append(flow(e))
+        elif kind == "guard":
+            e = cm(("decision", t["decision"]))
+            if "command" in t:
+                e["command"] = t["command"]
+            if "check" in t:
+                e["decider"] = t["check"]
+            if "fact" in t:
+                e["fact"] = t["fact"]
+            e.ca.items.update({k: c for k, c in t.ca.items.items() if k in e})
+            guards.append(e)
+        elif kind == "sandbox":
+            e = cm(("key", t["path"]), ("value", t["value"]))
+            if "os" in t:
+                e["os"] = t["os"]
+            sandbox.append(flow(e) if not isinstance(t["value"], list) else e)
+    if perms:
+        p["permissions"] = perms
+    if guards:
+        p["guards"] = guards
+    if sandbox:
+        p["sandbox"] = sandbox
+    if d.get("notes"):
+        p["os_notes"] = d["notes"]
+    if "examples" in d:
+        p["tests"] = conv_examples(d["examples"], where)
+    COUNT["policies"] += 1
+    return p
+
+
+def conv_examples(ex, where: str) -> CM:
+    out = CM()
+    for k in ("match", "no_match", "deps"):
+        if k in ex:
+            out[k] = fix_fixture_forge_yaml(ex[k], where)
+    return out
+
+
+def fix_fixture_forge_yaml(cases, where: str):
+    """A test fixture's forge.yaml in the v1 format -> v2 (07: no `forge:` key, accept `text`)."""
+    if not isinstance(cases, list):
+        return cases
+    for c in cases:
+        if not isinstance(c, dict):
+            continue
+        for side in ("head", "files"):
+            fs = c.get(side)
+            if isinstance(fs, dict) and "forge.yaml" in fs:
+                import yaml as pyyaml
+                v = pyyaml.safe_load(str(fs["forge.yaml"])) or {}
+                v.pop("forge", None)
+                for a in v.get("accept") or []:
+                    if "change" in a:
+                        a["text"] = a.pop("change")
+                if "enforce" in v:
+                    v["decisions"] = v.pop("enforce")
+                if "files" in v:
+                    v["roles"] = v.pop("files")
+                # v1 settings sections at the top level -> settings keyed by pack id (07.35)
+                sets = {}
+                if isinstance(v.get("docker"), dict) and "compose" in v["docker"]:
+                    sets["docker/compose"] = v.pop("docker")["compose"]
+                if isinstance(v.get("python"), dict):
+                    sets["python"] = v.pop("python")
+                if sets:
+                    v["settings"] = sets
+                fs["forge.yaml"] = pyyaml.safe_dump(v, sort_keys=False, width=4096)
+                COUNT["test fixtures: forge.yaml updated"] += 1
+    return cases
+
+
+def conv_rule(src: Path, pid: str, outdir: Path) -> None:
+    d = load(src)
+    name = src.stem
+    rid = f"{pid}/{name}"
+    where = f"packs/{pid}/rules/{name}.yaml"
+    if d.get("id") and d["id"] != rid:
+        log("identity", where, f"id {d['id']} != path")
+    d.pop("id", None)
+    COUNT["dropped id/name/tool"] += 1
+    if "deprecated" in d:
+        log("deleted", where, f"deprecated rule (replaced by {d['deprecated'].get('replaced_by')}): R14 drops `deprecated`")
+        COUNT["rules deleted (deprecated)"] += 1
+        return
+    targets = list(d["enforce"])
+    kinds = {str(t["target"]) for t in targets}
+    pol_ts = [t for t in targets if str(t["target"]) in POLICY_TARGETS]
+    rule_ts = [t for t in targets if str(t["target"]) not in POLICY_TARGETS]
+    if d.get("history") or d.get("after_edit"):
+        log("manual", where, "history/after_edit: hand-written (manual/)")
+    if pol_ts:
+        pname = name if not rule_ts else f"{name}-command"
+        if rule_ts:
+            log("model", where, f"split: the guard part is policy {pid}/{pname}")
+        p = policy_from_rule(d, pid, pname, pol_ts, where)
+        if rule_ts:
+            p.pop("tests", None)
+            p["tests"] = split_tests(d.get("examples"), policy=True)
+        dump(p, outdir / "policies" / f"{pname}.yaml")
+        if not rule_ts:
+            return
+        d["enforce"] = CS(rule_ts)
+        if "examples" in d:
+            d["examples"] = split_tests(d["examples"], policy=False)
+    state: dict = {}
+    has_tool = any(str(t["target"]) == "tool" for t in rule_ts)
+    enf = CS()
+    tool_done = False
+    for t in rule_ts:
+        k = str(t["target"])
+        if k == "tool":
+            if not tool_done:
+                for e in conv_tool_targets([x for x in rule_ts if str(x["target"]) == "tool"], where):
+                    enf.append(e)
+                tool_done = True
+            continue
+        if k in ("ast-grep", "grep"):
+            enf.append(conv_pattern_target(t, k, where, state, has_tool and k == "ast-grep"))
+        elif k == "check":
+            enf.append(conv_run_target(t, rid, where, d, state))
+        elif k == "keys":
+            enf.append(conv_keys_target(t, where, d, state))
+        elif k in FILE_FORMS:
+            enf.append(conv_file_target(t, where, state))
+        else:
+            log("unmapped", where, f"target {k}")
+    # comments on the v1 targets (each target's own comment line) move with the list
+    enf.ca.items.update(d["enforce"].ca.items)
+    d["enforce"] = enf
+    # scope
+    sc = d.get("scope")
+    if sc is not None:
+        if sc.get("language") == "any":
+            del sc["language"]
+        if "paths" in sc:
+            paths = list(sc["paths"])
+            if "files" in sc:
+                log("manual-check", where, f"scope.paths {paths} folded into scope.files")
+            sc["files"] = flow(CS(list(sc.get("files") or []) + [p for p in paths if p != "/**"] or paths)) if "files" not in sc else sc["files"]
+            if "files" not in sc or sc["files"] == []:
+                sc["files"] = flow(CS(paths))
+            del sc["paths"]
+            COUNT["scope.paths -> scope.files"] += 1
+        if not sc:
+            del d["scope"]
+    # when
+    if "when" in d:
+        w, unmet = conv_rule_when(d["when"], where)
+        if w is None:
+            del d["when"]
+        else:
+            d["when"] = w
+            if unmet:
+                d.insert(list(d.keys()).index("when") + 1, "unmet", unmet)
+        COUNT["rule when -> Condition"] += 1
+    # severity, hint, fix
+    if state.get("advice"):
+        pos = list(d.keys()).index("enforce")
+        d.insert(pos, "severity", "advice")
+        COUNT["severity: advice"] += 1
+    if state.get("accept_hint"):
+        d.insert(list(d.keys()).index("enforce"), "accept_hint", True)
+    if state.get("hint"):
+        d.insert(list(d.keys()).index("enforce"), "hint", state["hint"])
+    if state.get("fix"):
+        d.insert(list(d.keys()).index("enforce") + 1, "fix", state["fix"])
+        COUNT["fix (from fix_run)"] += 1
+    if "examples" in d:
+        replace(d, "examples", "tests", conv_examples(d["examples"], where))
+        COUNT["examples -> tests"] += 1
+    if state.get("manual"):
+        SHELL_PENDING[rid] = where
+    dump(d, outdir / "rules" / f"{name}.yaml")
+    COUNT["rules"] += 1
+
+
+SHELL_PENDING: dict[str, str] = {}
+
+
+def split_tests(ex, policy: bool):
+    """A mixed rule's examples: command cases go to the policy, file cases stay."""
+    if not ex:
+        return ex
+    out = CM()
+    for k in ("match", "no_match"):
+        cases = [c for c in ex.get(k) or [] if is_command_case(c) == policy]
+        if cases:
+            out[k] = CS(cases)
+    if not policy and "deps" in ex:
+        out["deps"] = ex["deps"]
+    return out
+
+
+def is_command_case(c) -> bool:
+    if isinstance(c, dict):
+        return "command" in c
+    s = str(c)
+    return "\n" not in s.strip() and not s.endswith("\n")
+
+
+# --------------------------------------------------------------------------------------------
+# Capabilities, roles
+# --------------------------------------------------------------------------------------------
+
+def conv_capability(src: Path, pid: str, outdir: Path) -> None:
+    d = load(src)
+    where = f"packs/{pid}/capabilities/{src.name}"
+    d.pop("id", None)
+    COUNT["dropped id/name/tool"] += 1
+    if "when" in d:
+        d["when"] = conv_context_when(d["when"], where)
+        COUNT["capability when -> Condition"] += 1
+    if "examples" in d:
+        rename(d, "examples", "tests")
+        COUNT["examples -> tests"] += 1
+    dump(d, outdir / "capabilities" / src.name)
+    COUNT["capabilities"] += 1
+
+
+# role markers (03.51): the roles the v1 engine read by name
+MARKERS = {
+    "vendored": "vendored",
+    "non-sources": "non_source",
+    "generated-sources": "non_source",
+    "installed-dependencies": "excluded",
+    "test-files": "tests",
+    "prose": "prose",
+    "tool-caches": "tool_cache",
+    "type-environment": "type_environment",
+    "packaging-files": "packaging",
+}
+
+
+def conv_role(src: Path, pid: str, outdir: Path) -> None:
+    d = load(src)
+    where = f"packs/{pid}/roles/{src.name}"
+    d.pop("name", None)
+    COUNT["dropped id/name/tool"] += 1
+    if "default" in d:
+        if list(d["default"]) == []:
+            del d["default"]
+        else:
+            rename(d, "default", "files")
+    for part in d.get("config") or []:
+        rename(part, "when", "needs")
+        if "each" in part:
+            rename(part["each"], "when", "needs")
+    if src.stem in MARKERS:
+        d[MARKERS[src.stem]] = True
+        COUNT["role markers"] += 1
+    dump(d, outdir / "roles" / src.name)
+    COUNT["roles"] += 1
+
+
+# --------------------------------------------------------------------------------------------
+# ecosystem.yaml (+ languages/, import-names.yaml)
+# --------------------------------------------------------------------------------------------
+
+ECO_CODE_KIND = {"forms": "form", "locks": "lock-reader", "prepare": "prepare", "modules": "modules",
+                 "names": "names", "types": "type-service"}
+
+
+def eco_code_entries(src: Path) -> list:
+    """An ecosystem's v1 `code:` -> the pack's `code:` entries (spec 02 "Code kinds")."""
+    d = load(src)
+    out = []
+    for eid, e in (d.get("ecosystems") or {}).items():
+        for sec, entries in (e.get("code") or {}).items():
+            kind = ECO_CODE_KIND[sec]
+            for name, v in entries.items():
+                entry = cm(("kind", kind), ("name", name))
+                if isinstance(v, dict):
+                    entry["description"] = v["description"]
+                    if v.get("shape"):
+                        entry["shape"] = v["shape"]
+                else:
+                    entry["description"] = v
+                out.append(entry)
+                COUNT[f"code entries ({kind})"] += 1
+    return out
+
+
+def conv_language(src: Path, where: str) -> CM:
+    d = load(src)
+    d.pop("name", None)
+    COUNT["dropped id/name/tool"] += 1
+    t = d.get("types")
+    if t:
+        nt = CM()
+        nt["tool"] = TYPES_TOOL.get(str(t["engine"]), str(t["engine"]))
+        if "edits" in t:
+            nt["edits"] = t["edits"]
+        for k in t:
+            if k not in ("engine", "edits"):
+                log("dropped", where, f"language types.{k} ({t[k]}): no field in 03 Language.types")
+        d["types"] = flow(nt)
+    return d
+
+
+def conv_ecosystem(src: Path | None, pid: str, dst: Path, languages: list, import_names) -> None:
+    where = f"packs/{pid}/ecosystem.yaml"
+    d = load(src) if src else CM()
+    for eid, e in (d.get("ecosystems") or {}).items():
+        code = e.pop("code", None)
+        if code and "modules" in code and "modules" not in e:
+            pos = list(e.keys()).index("manager") + 1 if "manager" in e else len(e)
+            e.insert(pos, "modules", list(code["modules"].keys())[0])
+        if import_names is not None and eid == "pypi":
+            m = CM()
+            for k, v in import_names.items():
+                m[k] = flow(CS(v if isinstance(v, list) else [v]))
+            pos = list(e.keys()).index("modules") + 1 if "modules" in e else len(e)
+            e.insert(pos, "import_names", m)
+            COUNT["import-names.yaml -> ecosystem import_names"] += 1
+    if "signals" in d:
+        for fact, sigs in d["signals"].items():
+            d["signals"][fact] = CS([conv_signal(s, where) for s in sigs])
+            COUNT["signals -> when"] += len(sigs)
+    if "launchers" in d:
+        rename(d, "launchers", "tool_runs")
+        COUNT["launchers -> tool_runs"] += 1
+    for lib in d.get("libraries") or []:
+        eco = str(lib["ecosystem"])
+        conds = [conv_lib_cond(c, eco, where) for c in lib.get("all") or []]
+        if "all" in lib:
+            del lib["all"]
+            lib["when"] = combine(conds, "all") if len(conds) > 1 else conds[0]
+            if len(conds) > 1:
+                lib["when"] = cm(("all", CS(conds)))
+        COUNT["libraries -> when"] += 1
+    for k in list(d.keys()):
+        if k not in ("ecosystems", "facts", "signals", "dependencies", "locks", "tool_runs", "workspaces",
+                     "libraries", "publish", "languages"):
+            log("unmapped", where, f"ecosystem.{k}")
+    if languages:
+        langs = CM()
+        for lp in languages:
+            langs[lp.stem] = conv_language(lp, where)
+            COUNT["languages/ -> ecosystem languages"] += 1
+        d["languages"] = langs
+    dump(d, dst)
+    COUNT["ecosystem.yaml"] += 1
+
+
+# --------------------------------------------------------------------------------------------
+# data/ (builtins/, models.tsv, test-blocks.yaml)
+# --------------------------------------------------------------------------------------------
+
+def conv_data(src: Path, pid: str, outdir: Path) -> None:
+    d = load(src)
+    new = DATA_RENAME[src.stem]
+    if src.stem == "records":
+        # 04.38: `records: <name>` reads data/<name>.yaml as the record syntax
+        for key, val in d.items():
+            dump(val, outdir / "data" / f"{key}.yaml")
+            log("model", f"packs/{pid}/builtins/records.yaml", f"records key {key} -> data/{key}.yaml (04.38)")
+        COUNT["builtins -> data"] += 1
+        return
+    if src.stem == "sandbox_values":
+        for k, v in d.items():
+            v.pop("code", None)  # the code entry `sandbox-value: docker-socket` binds it (pack.yaml)
+    dump(d, outdir / "data" / f"{new}.yaml")
+    if new != src.stem:
+        COUNT["data names kebab-cased"] += 1
+    COUNT["builtins -> data"] += 1
+
+
+def conv_models_tsv(src: Path, outdir: Path) -> None:
+    """models.tsv -> data/models.yaml: one record per model id (the key), `-` as null."""
+    header = None
+    comments = []
+    m = CM()
+    for line in src.read_text().splitlines():
+        if line.startswith("#") and "\t" in line:
+            header = line[1:].split("\t")
+            continue
+        if line.startswith("#"):
+            comments.append(line[1:].strip())
+            continue
+        if not line.strip():
+            continue
+        cells = line.split("\t")
+        rec = CM()
+        for h, c in zip(header[1:], cells[1:]):
+            if c == "-":
+                rec[h] = None
+            elif h == "rejects":
+                rec[h] = flow(CS(c.split(",")))
+            else:
+                rec[h] = c
+        m[cells[0]] = flow(rec)
+    text = "\n".join(("# " + c).replace("`table: models.tsv`", "`table: models`") if c else "#" for c in comments
+                     if "FORGE_BLESS" not in c and "regenerate them" not in c and "they differ" not in c)
+    p = outdir / "data" / "models.yaml"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    import io
+    buf = io.StringIO()
+    Y.dump(m, buf)
+    p.write_text(text + "\n# The key is the model id (`{id}` in a table pattern).\n" + buf.getvalue())
+    COUNT["models.tsv -> data/models.yaml"] += 1
+    log("spec-gap", "packs/ai-models/data/models.yaml",
+        "04.33 reads a table as a list of records, but data/<name>.yaml is a map merged by key: records keyed by model id")
+
+
+def conv_test_blocks(src: Path, lang: str, outdir: Path) -> None:
+    """test-blocks.yaml (several ast-grep rule documents) -> data/test-blocks.yaml, key per language."""
+    import io
+    docs = list(YAML().load_all(src.read_text()))
+    head = [l for l in src.read_text().splitlines() if l.startswith("#")]
+    head = head[: next((i for i, l in enumerate(head) if not l.startswith("#")), len(head))]
+    seq = CS()
+    for doc in docs:
+        doc.pop("language", None)
+        seq.append(doc)
+    m = cm((lang, seq))
+    buf = io.StringIO()
+    Y.dump(m, buf)
+    p = outdir / "data" / "test-blocks.yaml"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    lead = "\n".join(l for l in src.read_text().splitlines()[:6] if l.startswith("#"))
+    p.write_text(lead + "\n" + buf.getvalue())
+    COUNT["test-blocks.yaml -> data/test-blocks.yaml"] += 1
+
+
+# --------------------------------------------------------------------------------------------
+# adapters/ -> tools/ + commands/
+# --------------------------------------------------------------------------------------------
+
+def write_commands(cmds, pid: str, outdir: Path, where: str) -> None:
+    """v1 `commands: {name: model}` -> one commands/<cmd>.yaml per distinct model, the other
+    names sharing it as `aliases` (06 Formats)."""
+    groups: dict = collections.OrderedDict()
+    for name, model in cmds.items():
+        groups.setdefault(json.dumps(plain(model), sort_keys=True), []).append((name, model))
+    for _, members in groups.items():
+        name, model = members[0]
+        m = CM()
+        if len(members) > 1:
+            m["aliases"] = flow(CS([n for n, _ in members[1:]]))
+        for k, v in model.items():
+            m[k] = v
+        m.ca.items.update(model.ca.items)
+        if name in TOOLS:
+            log("spec-gap", f"packs/{pid}/commands/{name}.yaml",
+                f"02.33 rejects a command model and a tool with one id; {name} needs both")
+        dump(m, outdir / "commands" / f"{name}.yaml")
+        COUNT["command models"] += 1
+        if len(members) > 1:
+            COUNT["command models: aliases"] += len(members) - 1
+
+
+def words(t):
+    if t is None:
+        return None
+    w = shlex.split(str(t))
+    return flow(CS(w))
+
+
+def candidate(c, tool: str):
+    """A v1 launch candidate -> v2 (06 "Launch candidate")."""
+    if isinstance(c, str):
+        if c == "pinned":
+            return flow(cm(("tool", tool)))
+        return c
+    c = CM(c)
+    if "program" in c:
+        return flow(cm(("tool", c["program"])))
+    return flow(c) if len(str(plain(c))) < 120 else c
+
+
+def conv_reader(r, tool: str, where: str):
+    out = CM()
+    for k, v in r.items():
+        if k == "read":
+            out["lines"] = v
+        elif k == "requires":
+            conds = []
+            for q in v:
+                q = dict(q)
+                if "exists" in q:
+                    conds.append(cm(("files", flow(CS(q["exists"] if isinstance(q["exists"], list) else [q["exists"]])))))
+                elif "files" in q and "line" in q:
+                    conds.append(cm(("content", flow(cm(("files", CS(q["files"])), ("pattern", strip_m(q["line"])))))))
+                else:
+                    log("unmapped", where, f"reader requires {q}")
+            out["when"] = combine(conds, "all")
+        else:
+            out[k] = v
+    out.ca.items.update({("lines" if k == "read" else k): c for k, c in r.ca.items.items()})
+    return out
+
+
+def conv_types_engine(te, tool: str, where: str):
+    s = CM()
+    s["language"] = te["engine"]
+    for k, v in te.items():
+        if k in ("engine",):
+            continue
+        if k == "code":
+            log("spec-gap", where, f"serve.types has no field naming its type-service code ({v})")
+            continue
+        if k == "server":
+            log("dropped", where, f"types_engine.server ({v}): no field in 06 serve.types")
+            continue
+        if k == "examples":
+            s["tests"] = v
+            continue
+        if k == "servers":
+            for sv in v:
+                if "run" in sv:
+                    sv["run"] = CS([candidate(c, tool) for c in sv["run"]])
+            s["servers"] = v
+            continue
+        s[k] = v
+    return s
+
+
+def conv_lsp(l, tool: str, where: str):
+    s = CM()
+    for k, v in l.items():
+        if k == "paths":
+            for name, p in v.items():
+                if "candidates" in p:
+                    p["candidates"] = CS([candidate(c, tool) for c in p["candidates"]])
+        s[k] = v
+    return s
+
+
+def tool_description(d, tool: str) -> str:
+    """Tool files need a one-line description (02); v1 adapters had none: their first comment."""
+    lines = []
+    if d.ca.comment and d.ca.comment[1]:
+        for tok in d.ca.comment[1]:
+            lines.extend(x.strip().lstrip("#").strip() for x in tok.value.splitlines())
+    first = next((l for l in lines if l), "")
+    m = re.match(r"^([^.(:§]+?)[.(:]", first)
+    desc = (m.group(1) if m else first).strip().rstrip(",;")
+    if not desc or len(desc) > 100:
+        desc = tool
+    return desc
+
+
+def conv_adapter(src: Path, pid: str, outdir: Path) -> None:
+    d = load(src)
+    tool = src.stem
+    where = f"packs/{pid}/tools/{tool}.yaml"
+    d.pop("tool", None)
+    cmds = d.pop("commands", None)
+    if cmds:
+        write_commands(cmds, pid, outdir, f"packs/{pid}/adapters/{src.name}")
+    if not d:
+        COUNT["adapters -> commands only"] += 1
+        return
+    t = CM()
+    # the file's leading comment block stays at the top
+    if d.ca.comment:
+        t.ca.comment = d.ca.comment
+    t["description"] = DESCRIPTIONS.get(tool) or tool_description(d, tool)
+    log("generated", where, f"description '{t['description']}' (v1 adapters had none)")
+    if "label" in d:
+        t["label"] = d["label"]
+    # source (06.17-06.24; R35)
+    src_list = CS()
+    runner = str(d.get("runner", "project"))
+    if "fallback" in d:
+        src_list.append(flow(cm(("project", cm(("configured", True))))))
+        src_list.append("pinned")
+    elif runner == "pinned" or ("pinned" in d and runner != "path"):
+        src_list.append("pinned")
+    elif runner == "path":
+        if "path_names" in d:
+            src_list.append(flow(cm(("path", cm(("path_names", d["path_names"]))))))
+        else:
+            src_list.append("path")
+    else:
+        if d.get("node"):
+            src_list.append(flow(cm(("project", cm(("runtime", "node"))))))
+        else:
+            src_list.append("project")
+        if "path_names" in d:
+            src_list.append(flow(cm(("path", cm(("path_names", d["path_names"]))))))
+    t["source"] = src_list
+    if "pick" in d:
+        subs = CS()
+        for p in d["pick"]:
+            if "missing" in p:
+                subs.append(flow(cm(("tool", p["tool"]), ("when_unavailable", True))))
+                continue
+            globs = CS(["**/" + f if "/" not in f else f for f in p.get("files") or []])
+            w = cm(("content", flow(cm(("files", globs), ("pattern", re.escape(str(p["contains"]))))))) if p.get("contains") \
+                else cm(("files", flow(globs)))
+            subs.append(flow(cm(("tool", p["tool"]), ("when", w))))
+        t["substitutes"] = subs
+        COUNT["pick -> substitutes"] += 1
+    if "packages" in d:
+        t["packages"] = d["packages"]
+    ver = CM()
+    if "version_args" in d:
+        ver["args"] = words(d["version_args"])
+    if d.get("plugin"):
+        ver["cached"] = False
+        COUNT["plugin -> version.cached: false"] += 1
+    if d.get("present") == "covered":
+        ver["uncovered"] = "absent"
+    if ver:
+        t["version"] = flow(ver)
+    if "ranges" in d:
+        vs = CM()
+        vs["verified"] = d["verified"]
+        rs = CS()
+        decl: dict = collections.OrderedDict()
+        for r in d["ranges"]:
+            nr = CM()
+            for k in ("from", "to", "source"):
+                if k in r:
+                    nr[k] = r[k]
+            ops = CM()
+            for op, tmpl in r["ops"].items():
+                if tmpl is None:
+                    ops[op] = None
+                    decl.setdefault(op, set())
+                    continue
+                w = shlex.split(str(tmpl))
+                use = OP_FILES.get((tool, op))
+                dl = decl.setdefault(op, set())
+                if "{args}" in w:
+                    dl.add("rest")
+                if "stdin" in op or w[-1:] == ["-"]:
+                    dl.add("stdin")
+                if use == "one" or "stdin" in op:
+                    w = ["{file}" if x == "{args}" else x for x in w]
+                    dl.discard("rest")
+                    dl.add("one")
+                elif use == "many":
+                    if "{args}" in w:
+                        w = [x for x in w]  # {args} stays before the files
+                    w.append("{files}")
+                    dl.add("many")
+                    dl.add("rest")
+                else:
+                    dl.add("rest")
+                ops[op] = flow(CS(w))
+            nr["ops"] = ops
+            nr.ca.items.update({k: c for k, c in r.ca.items.items() if k in nr})
+            rs.append(nr)
+        vs["ranges"] = rs
+        t["versions"] = vs
+        opd = CM()
+        engine = d.get("engine")
+        for op, flags in decl.items():
+            o = CM()
+            if "rest" in flags:
+                o["rest"] = True
+            if "one" in flags:
+                o["files"] = "one"
+            elif "many" in flags:
+                o["files"] = "many"
+            if "stdin" in flags:
+                o["stdin"] = True
+            if engine and op in engine["ops"]:
+                o["settled_by"] = "types"
+                o["settle"] = flow(cm(("files", engine["files"]), ("whole", engine["whole"]), ("line", engine["line"])))
+                COUNT["engine -> settled_by: types"] += 1
+            opd[op] = flow(o)
+        t["operations"] = opd
+        COUNT["ranges -> versions + operations"] += 1
+    if "usage" in d:
+        t["usage"] = d["usage"]
+    if "direct" in d:
+        m = re.search(r"\\s\+\(\?:([a-z|-]+)\)", str(d["direct"]))
+        if m:
+            t["direct"] = flow(cm(("subcommands", flow(CS(m.group(1).split("|"))))))
+        COUNT["direct regex dropped or -> subcommands"] += 1
+    for k in ("run_by", "named"):
+        if k in d:
+            log("dropped", where, f"{k}: {plain(d[k])} (the guard and 04.75 read parsed command positions)")
+    if "codes" in d:
+        c = CM()
+        if d["codes"].get("op"):
+            c["list"] = d["codes"]["op"]
+        renames = CS()
+        for code, h in (d["codes"].get("history") or {}).items():
+            codes = list(h["codes"])
+            since = str(h["since"])
+            if len(codes) > 1:
+                since = RENAME_SINCE.get((tool, str(code)), since)
+                if (tool, str(code)) not in RENAME_SINCE and tool != "biome":
+                    log("data-check", where, f"rename {code} <- {codes[1:]}: `since` {since} is v1's availability release, not the rename's")
+                renames.append(flow(cm(("code", str(code)), ("since", since), ("earlier", flow(CS(list(reversed(codes[1:]))))))))
+                if str(h["since"]) != since:
+                    c[str(code)] = flow(cm(("since", str(h["since"]))))
+            else:
+                c[str(code)] = flow(cm(("since", since)))
+        if renames:
+            c["renames"] = renames
+            COUNT["codes.history -> codes.renames"] += len(renames)
+        t["codes"] = c
+    cfg = CM()
+    if "config" in d:
+        cfg["locations"] = d["config"]["places"]
+        if d["config"].get("unprefixed"):
+            cfg["unprefixed"] = d["config"]["unprefixed"]
+    fc = d.get("forge_config")
+    if fc:
+        cfg["dialect"] = fc["format"]
+        if "table" in fc:
+            cfg["table"] = fc["table"]
+        if "include" in fc:
+            cfg["layering"] = cm(("include", flow(CM(fc["include"]))))
+        if "owned" in fc:
+            cfg["layering"] = cm(("owned_keys", flow(CM(fc["owned"]))))
+        for k in ("base", "create", "replaces"):
+            if k in fc:
+                cfg[k] = fc[k]
+        pers = CM()
+        if "local_arg" in fc:
+            pers["arg"] = fc["local_arg"]
+        if "local_env" in fc:
+            pers["env"] = fc["local_env"]
+        if pers:
+            cfg["personal"] = flow(pers)
+        for k in fc:
+            if k not in ("format", "table", "include", "owned", "base", "create", "replaces", "local_arg", "local_env"):
+                log("unmapped", where, f"forge_config.{k}")
+        COUNT["forge_config -> config"] += 1
+    if "switch_off" in d:
+        so = d["switch_off"]
+        off = CM()
+        off["form"] = so["expects"]
+        for k in ("files", "path", "value"):
+            off[k] = so[k]
+        cfg["off"] = off
+        COUNT["switch_off -> config.off"] += 1
+    if cfg:
+        t["config"] = cfg
+    if "audit" in d:
+        a = d["audit"]
+        na = CM()
+        for k, v in a.items():
+            if k == "places":
+                na["applies"] = v
+            elif k == "report":
+                na["report"] = conv_reader(v, tool, where)
+            else:
+                na[k] = v
+        t["audit"] = na
+    if "findings" in d:
+        rd = CM()
+        for op, r in d["findings"].items():
+            rd[op] = conv_reader(r, tool, where)
+        rd.ca.items.update(d["findings"].ca.items)
+        t["read"] = rd
+        COUNT["findings -> read"] += len(rd)
+    if "diagnostics" in d:
+        dg = d["diagnostics"]
+        rename(dg, "totals", "summary")
+        t["diagnostics"] = dg
+    prov = d.get("provision")
+    if prov is not None:
+        p = CM()
+        version = prov.get("version") or d.get("pinned") or d.get("fallback")
+        if version:
+            p["version"] = version
+        for k, v in prov.items():
+            if k != "version":
+                p[k] = v
+        if "session_path" in d:
+            p["expose"] = cm(("when", cm(("facts", flow(CM(d["session_path"]["facts"]))))))
+            COUNT["session_path -> provision.expose.when"] += 1
+        t["provision"] = p
+    elif "pinned" in d:
+        log("unmapped", where, "pinned without provision")
+    serve = CM()
+    if "types_engine" in d:
+        serve["types"] = conv_types_engine(d["types_engine"], tool, where)
+    if "lsp" in d:
+        serve["lsp"] = conv_lsp(d["lsp"], tool, where)
+    if "mcp" in d:
+        serve["mcp"] = d["mcp"]
+    if serve:
+        t["serve"] = serve
+    if "environment" in d and str(d["environment"]) != "pypi":
+        log("unmapped", where, f"environment: {d['environment']}")
+    if "environment" in d and isinstance(d["environment"], dict):
+        pass
+    known = {"runner", "pinned", "verified", "usage", "ranges", "findings", "provision", "pick", "version_args",
+             "plugin", "packages", "environment", "config", "run_by", "diagnostics", "fallback", "codes",
+             "forge_config", "audit", "types_engine", "lsp", "path_names", "direct", "session_path", "switch_off",
+             "named", "node", "label", "present", "engine", "mcp"}
+    for k in d:
+        if k not in known:
+            log("unmapped", where, f"adapter.{k}")
+    dump(t, outdir / "tools" / f"{tool}.yaml")
+    COUNT["tools"] += 1
+
+
+# where the first comment line of the v1 adapter does not make a one-line description
+DESCRIPTIONS = {
+    "tflint-ruleset-aws": "tflint's AWS ruleset, a plugin the tflint extension enables where the AWS provider is used",
+    "tflint-ruleset-azurerm": "tflint's AzureRM ruleset, a plugin the tflint extension enables where the AzureRM provider is used",
+    "tflint-ruleset-google": "tflint's Google ruleset, a plugin the tflint extension enables where the Google provider is used",
+    "typescript-native": "TypeScript 7, the native compiler, and its language server",
+    "editorconfig-checker": "editorconfig-checker, Forge's own pinned EditorConfig checker",
+    "serena": "Serena, the code-navigation MCP server",
+    "lint-imports": "import-linter, the project's own",
+    "depcruise": "dependency-cruiser, the project's own",
+    "graphql-codegen": "GraphQL Code Generator, the project's own",
+    "mikro-orm": "MikroORM's CLI, the project's own",
+    "yarn": "Yarn, the project's package manager, found on PATH",
+}
+
+
+# The release a code got its current name, where the v1 file's own comments say it (ruff's
+# changelog lines quoted in python/adapters/ruff.yaml): TCH -> TC in 0.8.0; flake8-trio merged
+# into flake8-async in 0.5.0 (TRIO1xx -> ASYNC1xx, old ASYNC100 -> ASYNC210).
+RENAME_SINCE = {
+    ("ruff", "TC004"): "0.8.0",
+    ("ruff", "ASYNC100"): "0.5.0",
+    ("ruff", "ASYNC105"): "0.5.0",
+    ("ruff", "ASYNC110"): "0.5.0",
+    ("ruff", "ASYNC210"): "0.5.0",
+}
+
+
+# --------------------------------------------------------------------------------------------
+# offers/ + init/ -> setups/
+# --------------------------------------------------------------------------------------------
+
+def offer_when(w, where: str):
+    """v1 offer / step `when` {rules, packs, facts, exists, exists_any, absent, roles, lacks,
+    services, after} -> (Condition, after)."""
+    parts, after = [], None
+    for k, v in w.items():
+        if k == "rules":
+            parts.append(cm(("rules", flow(CS(v)))))
+        elif k == "packs":
+            parts.append(cm(("packs", flow(CS(v)))))
+        elif k == "facts":
+            parts.append(cm(("facts", flow(CM(v)))))
+        elif k == "roles":
+            parts.append(cm(("roles", flow(CS(v)))))
+        elif k == "exists":
+            for f in v:
+                parts.append(cm(("files", flow(CS([f])))))
+        elif k == "exists_any":
+            parts.append(cm(("files", flow(CS(v)))))
+        elif k == "absent":
+            parts.append(cm(("not", cm(("files", flow(CS(v)))))))
+        elif k == "lacks":
+            for a in dep_atoms(v, where):
+                parts.append(cm(("not", a)))
+        elif k == "after":
+            after = flow(CS(v))
+        elif k == "pins":
+            at = cm(("manager", v["name"]))
+            if v.get("version"):
+                at["version"] = v["version"]
+            parts.append(cm(("pin", flow(at))))
+        elif k == "services":
+            log("model", where, "when.services: the compose-services setup action decides (setup-service dropped, R49)")
+        else:
+            log("unmapped", where, f"offer when.{k}")
+    # several `files` atoms cannot share one mapping: combine as `all`
+    return (combine(parts, "all") if parts else None), after
+
+
+def conv_step(st, where: str, setup_dir: Path):
+    a = CM()
+    if "id" in st:
+        a["id"] = st["id"]
+    if "when" in st:
+        w, after = offer_when(st["when"], where)
+        if w is not None:
+            a["when"] = w
+        if after is not None:
+            a["after"] = after
+    key = None
+    if "toml" in st:
+        a["toml"] = st["toml"]
+        key = "toml"
+    elif "run" in st:
+        argv = list(st["run"])
+        # `[uv, lock, --quiet]` is uv's `lock` operation
+        a["operation"] = flow(cm(("tool", argv[0]), ("op", argv[1])))
+        key = "run"
+    elif "tool" in st:
+        tl = st["tool"]
+        op = cm(("tool", tl["name"]), ("op", tl["op"]))
+        if "creates" in tl:
+            op["creates"] = tl["creates"]
+        a["operation"] = flow(op)
+        for k in ("shown", "check", "error_lines"):
+            if k in tl:
+                log("dropped", where, f"tool step {k}: {tl[k]}")
+        key = "tool"
+    elif "add" in st:
+        ad = st["add"]
+        pk = ad.get("packages") or []
+        if "services" in ad:
+            a["extension"] = cm(("name", "compose-services"), ("value", cm(*[(k, v) for k, v in ad.items() if k != "with"])))
+        elif len(pk) == 1 and isinstance(pk[0], dict) and pk[0]["name"] in ADD_TOOL:
+            a["add"] = flow(cm(("tool", ADD_TOOL[pk[0]["name"]])))
+        else:
+            pkgs = CS()
+            for p in pk:
+                if isinstance(p, dict):
+                    v = re.sub(r"^[^<>=~^]*?(@(?=[<>=~^])|(?=[<>=~^]))", "", str(p.get("spec", "")))
+                    pkgs.append(flow(cm(("name", p["name"]), ("version", v))))
+                else:
+                    pkgs.append(flow(cm(("name", p))))
+            a["add"] = cm(("packages", pkgs))
+        if "with" in ad:
+            log("model", where, "add.with: the unit's package manager's `add-dev` operation adds (05.82)")
+        key = "add"
+    elif "lines" in st:
+        ln = st["lines"]
+        if "per" in ln:
+            ig = CM()
+            ig["per"] = ln["per"]["role"]
+            log("spec-gap", where, f"ignore.per has no place for the file each role file gets ({plain(ln['per'])})")
+            if "header" in ln:
+                ig["header"] = ln["header"]
+            ig["patterns"] = flow(CS([p for g in ln["groups"] for p in g["add"]]))
+            unl = [g["unless"] for g in ln["groups"] if g.get("unless")]
+            if unl:
+                ig["unless"] = unl[0]
+                if len(unl) > 1 or len(unl) != len(ln["groups"]):
+                    log("spec-gap", where, "ignore.unless is one pattern for the action; v1 had one per group of patterns")
+            if "skip" in ln:
+                log("dropped", where, f"lines.skip {ln['skip']}")
+            a["ignore"] = ig
+        elif str(ln["file"]).endswith((".yml", ".yaml")):
+            import yaml as pyyaml
+            kv = {}
+            for g in ln["groups"]:
+                for line in g["add"]:
+                    kv.update(pyyaml.safe_load(line))
+            (k, v), = kv.items()
+            a["yaml"] = flow(cm(("file", ln["file"]), ("key", k), ("value", v)))
+            log("spec-gap", where, f"{ln['file']}: a top-level YAML key; the `yaml` action only adds keys to list items (written without `list`)")
+        else:
+            keys = CM()
+            for g in ln["groups"]:
+                for line in g["add"]:
+                    k, _, v = line.partition("=")
+                    keys[k] = v
+            a["ini"] = flow(cm(("file", ln["file"]), ("section", ""), ("keys", keys)))
+            log("spec-gap", where, f"{ln['file']} is key=value lines without sections: written as `ini` with section ''")
+        key = "lines"
+    elif "json" in st:
+        js = st["json"]
+        a["json"] = cm(("file", js["file"]), ("pointer", "/" + str(js["key"]).replace(".", "/")), ("value", to_cm(json.loads(js["value"]))))
+        if js.get("unless"):
+            cond = combine([cm(("key", flow(cm(("file", js["file"]), ("at", u))))) for u in js["unless"]], "any")
+            a["when"] = cm(("all", CS([a["when"], cm(("not", cond))]))) if "when" in a else cm(("not", cond))
+        key = "json"
+    elif "yaml_items" in st:
+        yi = st["yaml_items"]
+        import yaml as pyyaml
+        val = pyyaml.safe_load(yi["block"])
+        a["yaml"] = cm(("file", yi["file"]), ("list", yi["list"]), ("key", yi["key"]), ("value", to_cm(val[yi["key"]])))
+        key = "yaml_items"
+    elif "delete" in st:
+        a["delete"] = st["delete"]
+        key = "delete"
+    elif "settings" in st:
+        a["extension"] = cm(("name", "settings"), ("value", st["settings"]))
+        key = "settings"
+    elif "test_runners" in st:
+        a["extension"] = cm(("name", "test-runners"), ("value", st["test_runners"]))
+        key = "test_runners"
+    else:
+        log("unmapped", where, f"offer step {sorted(st)}")
+    what = st.get("what") or (st.get("settings") or st.get("test_runners") or {}).get("what") if isinstance(
+        st.get("settings") or st.get("test_runners"), dict) else st.get("what")
+    if what is None:
+        if "add" in a and "tool" in a["add"]:
+            what = f"add {a['add']['tool']} as a development dependency"
+        elif "add" in a:
+            what = "add " + ", ".join(str(p["name"]) for p in a["add"]["packages"]) + " as development dependencies"
+        elif "extension" in a and a["extension"]["name"] == "compose-services":
+            what = "add testcontainers, with the modules of the Compose services, as a development dependency"
+        elif "delete" in a:
+            what = f"delete {a['delete']}"
+        elif "operation" in a:
+            what = f"run {a['operation']['tool']}'s {a['operation']['op']}"
+        else:
+            what = st.get("done") or "set up"
+        log("generated", where, f"action without `what`: '{what}'")
+    if re.search(r"\{(?!files\})[a-z_]+\}", str(what)):
+        log("spec-gap", where, f"`what` uses placeholders beyond {{files}} (05): {what}")
+    a["what"] = what
+    for k in ("why", "failed"):
+        if k in st:
+            a[k] = st[k]
+    for k in ("done", "added", "what_created"):
+        if k in st:
+            log("dropped", where, f"step {k}: {st[k]}")
+    return a
+
+
+ADD_TOOL = {"ruff": "ruff", "@biomejs/biome": "biome", "typescript": "tsc"}
+
+
+def conv_offer(src: Path, pid: str, outdir: Path) -> None:
+    d = load(src)
+    name = src.stem
+    sid = f"{pid}/{name}"
+    where = f"packs/{pid}/setups/{name}/setup.yaml"
+    sdir = outdir / "setups" / name
+    s = CM()
+    if d.ca.comment:
+        s.ca.comment = d.ca.comment
+    s["title"] = d["name"]
+    if "order" in d:
+        s["order"] = d["order"]
+    if "when" in d:
+        w, _ = offer_when(d["when"], where)
+        if w is not None:
+            s["when"] = w
+    if "why" in d:
+        s["why"] = d["why"]
+    s["actions"] = CS([conv_step(st, where, sdir) for st in d["steps"]])
+    dump(s, sdir / "setup.yaml")
+    COUNT["offers -> setups"] += 1
+
+
+INIT_SETUPS = {
+    # init template -> (pack, setup name, title, file, when)
+    ("python", "ruff.toml"): ("python", "ruff-config", "ruff", "ruff.toml",
+                              {"all": [{"rules": ["python/lint"]},
+                                       {"not": {"any": [{"files": ["ruff.toml", ".ruff.toml"]},
+                                                        {"key": {"file": "pyproject.toml", "at": "tool.ruff"}}]}}]}),
+    ("typescript", "tsconfig.json"): ("typescript", "tsconfig", "TypeScript", "tsconfig.json",
+                                      {"all": [{"rules": ["typescript/typecheck"]}, {"not": {"files": ["tsconfig.json"]}}]}),
+    ("typescript", "biome.json"): ("typescript/biome", "biome-config", "Biome", "biome.json",
+                                   {"all": [{"rules": ["typescript/biome/format-lint"]},
+                                            {"not": {"files": ["biome.json", "biome.jsonc"]}}]}),
+}
+
+
+def conv_init(src: Path, pid: str) -> None:
+    pack, name, title, file, when = INIT_SETUPS[(pid, src.name)]
+    sdir = NEW / pack / "setups" / name
+    sdir.mkdir(parents=True, exist_ok=True)
+    shutil.copy(src, sdir / src.name)
+    s = CM()
+    s["title"] = title
+    s["order"] = 5
+    s["when"] = to_cm(when)
+    s["actions"] = CS([cm(("template", flow(cm(("file", file), ("template", src.name)))),
+                          ("what", f"create {file} with Forge's starting settings"))])
+    dump(s, sdir / "setup.yaml")
+    COUNT["init/ -> setups (template)"] += 1
+    log("model", f"packs/{pack}/setups/{name}/setup.yaml", f"init/{src.name} (forge init) -> a setup with a template action")
+
+
+# --------------------------------------------------------------------------------------------
+# Model changes: D3 placement, merged per-runner rules
+# --------------------------------------------------------------------------------------------
+
+# A tool's file is in the pack of that tool (D3, 02.32); its command models go with it.
+MOVES = [
+    ("python/tools/uv.yaml", "python/uv/tools/uv.yaml"),
+    ("python/commands/uv.yaml", "python/uv/commands/uv.yaml"),
+    ("docker/compose/tools/docker.yaml", "docker/tools/docker.yaml"),
+    ("docker/compose/commands/docker.yaml", "docker/commands/docker.yaml"),
+    ("typescript/tools/node.yaml", "typescript/node/tools/node.yaml"),
+    ("typescript/commands/node.yaml", "typescript/node/commands/node.yaml"),
+    # Biome as ESLint, oxlint and Prettier are: a pack of its own holding its tool, the rules
+    # that run it and its setups (typescript/biome, active wherever typescript is: no `when`)
+    ("typescript/tools/biome.yaml", "typescript/biome/tools/biome.yaml"),
+    ("typescript/rules/format-lint.yaml", "typescript/biome/rules/format-lint.yaml"),
+    ("typescript/rules/no-unused-suppressions.yaml", "typescript/biome/rules/no-unused-suppressions.yaml"),
+    ("typescript/setups/install-biome", "typescript/biome/setups/install"),
+    # the Testcontainers setups need the compose-services setup action of docker/compose (02.44)
+    ("python/setups/testcontainers", "docker/compose/setups/python-testcontainers"),
+    ("typescript/setups/testcontainers", "docker/compose/setups/typescript-testcontainers"),
+]
+
+# rule/setup ids that moved, rewritten wherever they are named
+ID_RENAMES = {
+    "typescript/format-lint": "typescript/biome/format-lint",
+    "typescript/no-unused-suppressions": "typescript/biome/no-unused-suppressions",
+    "typescript/install-biome": "typescript/biome/install",
+    "python/testcontainers": "docker/compose/python-testcontainers",
+    "typescript/testcontainers": "docker/compose/typescript-testcontainers",
+}
+
+NEW_PACKS = {
+    "typescript/biome": "Biome, the project's formatter and linter for TypeScript and JavaScript: its tool, the rules that run it and its setups.",
+}
+
+RUNNERS = {
+    "python/pytest": "python", "typescript/vitest": "typescript", "typescript/jest": "typescript",
+    "typescript/bun": "typescript", "typescript/playwright": "typescript", "typescript/node-test": "typescript",
+}
+
+
+def apply_moves() -> None:
+    for pid, desc in NEW_PACKS.items():
+        p = NEW / pid / "pack.yaml"
+        dump(cm(("description", desc)), p)
+        COUNT["packs created (D3)"] += 1
+    for a, b in MOVES:
+        src, dst = NEW / a, NEW / b
+        if not src.exists():
+            log("manual-check", a, "move source missing")
+            continue
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(src), str(dst))
+        COUNT["files moved (D3 placement)"] += 1
+    for p in NEW.rglob("*.yaml"):
+        t = p.read_text()
+        n = t
+        for a, b in ID_RENAMES.items():
+            n = re.sub(r"(?<![\w/-])" + re.escape(a) + r"(?![\w/-])", b, n)
+        if n != t:
+            p.write_text(n)
+            COUNT["files with moved ids rewritten"] += 1
+
+
+def merge_rules(name: str, members: list[str], into: str, kind: str, description: str | None = None,
+                review: str | None = None) -> None:
+    """Merge one rule (or policy) duplicated per test runner into one item of `into`, active
+    where one of the runner packs is (`when: {packs: […]}`), its tests the union."""
+    loaded = []
+    for pid in members:
+        p = NEW / pid / kind / f"{name}.yaml"
+        if p.exists():
+            loaded.append((pid, load(p), p))
+    if not loaded:
+        return
+    base = loaded[0][1]
+    out = CM()
+    out["description"] = description or base["description"]
+    if review or "review" in base:
+        out["review"] = review or base["review"]
+    out["when"] = cm(("packs", flow(CS([pid for pid, _, _ in loaded]))))
+    if kind == "rules":
+        pos, neg = [], []
+        langs = {str((d.get("scope") or {}).get("language")) for _, d, _ in loaded}
+        for _, d, _ in loaded:
+            fs = [str(f) for f in (d.get("scope") or {}).get("files") or []]
+            lang = (d.get("scope") or {}).get("language")
+            if len(langs) > 1 and lang and not any(not f.startswith("!") for f in fs):
+                # the member's scope was its language's files: say them, since the merge has no language
+                fs = ["**/" + g for g in LANG_FILES[str(lang)]] + fs
+            for f in fs:
+                (neg if f.startswith("!") else pos).append(f)
+        sc = CM()
+        if len(langs) == 1 and None not in langs and "None" not in langs:
+            sc["language"] = langs.pop()
+        files = list(dict.fromkeys(pos)) + [n for n in dict.fromkeys(neg) if n[1:] not in pos]
+        if files:
+            sc["files"] = flow(CS(files))
+        if sc:
+            out["scope"] = sc
+        for k in ("severity", "hint", "accept_hint"):
+            if k in base:
+                out[k] = base[k]
+        out["enforce"] = base["enforce"]
+    else:
+        guards = CS()
+        for _, d, _ in loaded:
+            for g in d.get("guards") or []:
+                guards.append(g)
+        out["guards"] = guards
+    tests = CM()
+    for key in ("match", "no_match"):
+        cases = CS()
+        for _, d, _ in loaded:
+            for c in (d.get("tests") or {}).get(key) or []:
+                cases.append(c)
+        if cases:
+            tests[key] = cases
+    deps = CS()
+    for _, d, _ in loaded:
+        for c in (d.get("tests") or {}).get("deps") or []:
+            if plain(c) not in plain(deps):
+                deps.append(c)
+    if deps:
+        tests["deps"] = deps
+    out["tests"] = tests
+    dst = NEW / into / kind / f"{name}.yaml"
+    for _, _, p in loaded:
+        p.unlink()
+    dump(out, dst)
+    COUNT[f"{kind} merged (per-runner duplicates)"] += len(loaded)
+    COUNT[f"{kind} from merges"] += 1
+    for pid, _, _ in loaded:
+        ID_RENAMES_MERGED[f"{pid}/{name}"] = f"{into}/{name}"
+
+
+ID_RENAMES_MERGED: dict[str, str] = {}
+LANG_FILES = {"typescript": ["*.ts", "*.tsx", "*.mts", "*.cts", "*.js", "*.jsx", "*.mjs", "*.cjs"], "python": ["*.py"]}
+
+MERGES = [
+    # (name, runner packs, host pack, kind, description, review)
+    ("no-test-edits", list(RUNNERS), "code", "rules",
+     "Changing a test that existed at the start of the turn (anything in it, formatting aside, input data, parameter "
+     "tables and control flow included), or removing it, needs approval; adding tests is fine. Edits ask when made, "
+     "unapproved changes are blocked at Stop. Changed test support code (fakes, mocks, fixtures, helpers, conftest.py, "
+     "test utils) is reported once.", None),
+    ("untested-change", ["python/pytest", "typescript/jest", "typescript/node-test", "typescript/vitest"], "code",
+     "rules", None, None),
+    ("snapshot-stale", ["typescript/jest", "typescript/vitest"], "typescript", "rules", None, None),
+    ("no-snapshot-update", ["typescript/bun", "typescript/jest", "typescript/node-test", "typescript/playwright",
+                            "typescript/vitest"], "typescript", "policies",
+     "Snapshots are not rewritten to make a test pass (no update flag on the test command): a changed snapshot is "
+     "reviewed and updated on purpose.", None),
+    ("no-pass-with-no-tests", ["typescript/bun", "typescript/jest", "typescript/playwright", "typescript/vitest"],
+     "typescript", "policies", None, None),
+]
+
+NOT_MERGED = ["no-new-skip", "no-mock-increase", "no-fewer-expects", "no-conditional-expect", "no-tautological-expect"]
+
+
+# Setups' `add: {packages}` actions run the unit's package manager's `add-dev` operation (05.82);
+# v1 had a hard-coded per-manager command line for it. Added to every range of each manager.
+ADD_DEV = {
+    "python/uv/tools/uv.yaml": ["add", "--dev"],
+    "typescript/npm/tools/npm.yaml": ["install", "--save-dev"],
+    "typescript/pnpm/tools/pnpm.yaml": ["add", "--save-dev"],
+    "typescript/yarn/tools/yarn.yaml": ["add", "--dev"],
+    "typescript/bun/tools/bun.yaml": ["add", "--dev"],
+}
+
+
+def add_dev_ops() -> None:
+    for rel, argv in ADD_DEV.items():
+        p = NEW / rel
+        d = load(p)
+        for r in d["versions"]["ranges"]:
+            r["ops"]["add-dev"] = flow(CS(argv))
+        d["operations"]["add-dev"] = flow(cm(("rest", True)))
+        dump(d, p)
+        COUNT["add-dev operations added"] += 1
+        log("model", f"packs/{rel}", f"add-dev operation {argv} added to every range (05.82; versions unverified)")
+
+
+# --------------------------------------------------------------------------------------------
+# Driver
+# --------------------------------------------------------------------------------------------
+
+def migrate() -> None:
+    if NEW.exists():
+        shutil.rmtree(NEW)
+    NEW.mkdir()
+    index_old()
+    # pass 1: rules (which operations take files is read from them)
+    for pid in PACK_IDS:
+        src = OLD / pid
+        for f in sorted((src / "rules").glob("*.yaml")):
+            conv_rule(f, pid, NEW / pid)
+    # pass 2: everything else
+    for pid in PACK_IDS:
+        src = OLD / pid
+        out = NEW / pid
+        eco = src / "ecosystem.yaml"
+        conv_pack(src / "pack.yaml", out / "pack.yaml", pid, eco_code_entries(eco) if eco.exists() else [])
+        for f in sorted((src / "capabilities").glob("*.yaml")):
+            conv_capability(f, pid, out)
+        for f in sorted((src / "roles").glob("*.yaml")):
+            conv_role(f, pid, out)
+        for f in sorted((src / "adapters").glob("*.yaml")):
+            conv_adapter(f, pid, out)
+        for f in sorted((src / "builtins").glob("*.yaml")):
+            conv_data(f, pid, out)
+        for f in sorted((src / "offers").glob("*")):
+            if f.suffix == ".yaml":
+                conv_offer(f, pid, out)
+        for f in sorted((src / "offers").glob("*")):
+            if f.suffix != ".yaml":
+                # templates of the test-runner setup action
+                dst = out / "setups" / "test-runner" / f.name
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(f, dst)
+                COUNT["setup templates"] += 1
+        for f in sorted((src / "init").glob("*")):
+            conv_init(f, pid)
+        langs = sorted((src / "languages").glob("*.yaml"))
+        imp = src / "import-names.yaml"
+        if eco.exists() or langs:
+            conv_ecosystem(eco if eco.exists() else None, pid, out / "ecosystem.yaml", langs,
+                           load(imp) if imp.exists() else None)
+        if (src / "models.tsv").exists():
+            conv_models_tsv(src / "models.tsv", out)
+        if (src / "test-blocks.yaml").exists():
+            conv_test_blocks(src / "test-blocks.yaml", "python" if pid.startswith("python") else "typescript", out)
+        known = {"pack.yaml", "ecosystem.yaml", "rules", "capabilities", "roles", "adapters", "builtins", "offers",
+                 "init", "languages", "import-names.yaml", "models.tsv", "test-blocks.yaml"}
+        for f in src.iterdir():
+            if f.name not in known and not (f / "pack.yaml").exists():
+                log("unmapped", f"packs/{pid}/{f.name}", "unknown pack file")
+    # model changes
+    shell_rules.apply(NEW, load, dump, Y, LOG, COUNT, SHELL_PENDING)
+    apply_moves()
+    add_dev_ops()
+    for name, members, into, kind, desc, review in MERGES:
+        merge_rules(name, members, into, kind, desc, review)
+    for name in NOT_MERGED:
+        log("not-merged", name, "runner-specific ast-grep patterns and scopes (04.29: one ast-grep enforcement per rule)")
+    for p in NEW.rglob("*.yaml"):
+        t = p.read_text()
+        n = t
+        for a, b in ID_RENAMES_MERGED.items():
+            n = re.sub(r"(?<![\w/-])" + re.escape(a) + r"(?![\w/-])", b, n)
+        if n != t:
+            p.write_text(n)
+    overlay()
+    write_log()
+
+
+def overlay() -> None:
+    """Hand-written v2 files (manual/<path under packs/>) replace or add files; DELETE lists
+    files the manual work removed."""
+    if not MANUAL.exists():
+        return
+    for f in sorted(MANUAL.rglob("*")):
+        if f.is_file() and f.name != "DELETE":
+            rel = f.relative_to(MANUAL)
+            dst = NEW / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(f, dst)
+            COUNT["manual files (overlay)"] += 1
+    dl = MANUAL / "DELETE"
+    if dl.exists():
+        for line in dl.read_text().splitlines():
+            line = line.split("#", 1)[0].strip()
+            if line:
+                p = NEW / line
+                if p.is_dir():
+                    shutil.rmtree(p)
+                elif p.exists():
+                    p.unlink()
+                COUNT["manual deletions"] += 1
+
+
+def write_log() -> None:
+    moves = [(f"packs/{a}", f"packs/{b}") for a, b in MOVES]
+    for entries in LOG.values():
+        for e in entries:
+            for a, b in moves:
+                if e["file"].startswith(a):
+                    e["file"] = b + e["file"][len(a):]
+    out = {"counts": dict(sorted(COUNT.items())), "log": {k: v for k, v in sorted(LOG.items())},
+           "shell_pending": SHELL_PENDING}
+    (HERE / "log.json").write_text(json.dumps(out, indent=1, sort_keys=False) + "\n")
+    n_files = sum(1 for _ in NEW.rglob("*") if _.is_file())
+    print(f"packs/: {n_files} files")
+    for k, v in sorted(COUNT.items()):
+        print(f"  {k}: {v}")
+    for k, v in sorted(LOG.items()):
+        print(f"  log[{k}]: {len(v)}")
+
+
+if __name__ == "__main__":
+    migrate()

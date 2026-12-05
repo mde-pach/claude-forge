@@ -1,11 +1,10 @@
-id: terraform/protection-ratchet
 description: "Deletion protections are not removed: a changed file may not have fewer prevent_destroy = true or deletion_protection = true than it had. An intended decommission is the user's decision: ask them."
-scope: {language: any, files: ["**/*.tf", "**/*.tofu"]}
+scope: {files: ["**/*.tf", "**/*.tofu"]}
 enforce:
-  - target: grep
-    mode: no-decrease
-    pattern: "(prevent_destroy|deletion_protection)[[:space:]]*=[[:space:]]*true"
-examples:
+  - grep:
+      mode: no-decrease
+      pattern: "(prevent_destroy|deletion_protection)[[:space:]]*=[[:space:]]*true"
+tests:
   match:
     - "resource \"aws_db_instance\" \"main\" {\n  deletion_protection = true\n\n  lifecycle {\n    prevent_destroy = true\n  }\n}\n"
   no_match:

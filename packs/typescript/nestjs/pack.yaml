@@ -1,18 +1,16 @@
-id: typescript/nestjs
 description: NestJS controllers, validation pipes and DTOs.
-level: project
-detect:
-  deps_any: [{ecosystem: npm, name: "@nestjs/core"}, {ecosystem: npm, name: "@nestjs/common"}]
+when:
+  dep: {ecosystem: npm, name: ['@nestjs/core', '@nestjs/common']}
 tool_off:
   - tool: biome
-    expects: lint/style/useImportType
+    code: lint/style/useImportType
     reason: "a DTO imported with import type erases design:paramtypes, so ValidationPipe stops validating the body; Biome's own docs advise turning useImportType off with decorators"
   # oxlint's rule reports a DTO used only as a decorated parameter's type even with
   # emitDecoratorMetadata (verified 1.90.0), unlike typescript-eslint's
   - tool: oxlint
-    expects: "typescript(consistent-type-imports)"
+    code: "typescript(consistent-type-imports)"
     reason: "a DTO imported with import type erases design:paramtypes, so ValidationPipe stops validating the body; oxlint reports a DTO used only as a decorated parameter's type even with emitDecoratorMetadata"
-context:
+norms:
   - text: |
       NestJS: the global `ValidationPipe` is created with `whitelist: true` (and `forbidNonWhitelisted: true`), so undeclared body fields never reach a handler.
   - text: |

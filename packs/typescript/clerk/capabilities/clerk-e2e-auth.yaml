@@ -1,7 +1,6 @@
 # Procedure after clerk-testing, https://github.com/clerk/skills (skills/clerk-testing), whose
 # repository states no license: written from scratch after it and Clerk's testing guides
 # (https://clerk.com/docs/guides/development/testing/overview).
-id: typescript/clerk/clerk-e2e-auth
 description: Signing in to a Clerk app from Playwright or Cypress with Clerk's testing helpers, to drive or test its signed-in pages.
 relevant:
   - The task drives the app in a browser, or tests it end to end, on pages that need a signed-in user.
@@ -15,7 +14,7 @@ text: |
   3. Cypress: `addClerkCommands({ Cypress, cy })` in the support file and `clerkSetup()` in the config; then `cy.clerkSignIn({ strategy: 'password', identifier, password })` before visiting.
   4. A test of the sign-in UI itself calls `setupClerkTestingToken` before navigating, then waits for Clerk's components (`page.waitForSelector('[data-clerk-component]')`).
   5. Run the tests with the project's runner and read the failures; a 401 or a bot-detection error means the token or keys are missing.
-examples:
+tests:
   selected:
     - "Write a Playwright test that checks the billing page shows the user's current plan."
     - "Our e2e tests fail because they can't get past the sign-in page."

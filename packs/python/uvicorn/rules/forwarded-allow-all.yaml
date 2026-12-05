@@ -1,9 +1,10 @@
-id: python/uvicorn/forwarded-allow-all
 description: "Uvicorn and Gunicorn do not trust X-Forwarded-* headers from every client (--forwarded-allow-ips \"*\", forwarded_allow_ips=\"*\", FORWARDED_ALLOW_IPS=*): any client could then set its IP and scheme. List the proxy's addresses; when the app is only reachable through a trusted proxy, ask the user."
-scope: {language: any, files: ["@dockerfile", "@procfile", "@compose", "@env-files", "@gunicorn-config", "**/*.py"]}
+scope: {files: ["@dockerfile", "@procfile", "@compose", "@env-files", "@gunicorn-config", "**/*.py"]}
 enforce:
-  - {target: grep, mode: forbid, ignore_case: true, pattern: "forwarded[-_]allow[-_]ips[\"']?[[:space:]]*[=:, ][[:space:]]*[\"']?\\*"}
-examples:
+  - grep:
+      ignore_case: true
+      pattern: "forwarded[-_]allow[-_]ips[\"']?[[:space:]]*[=:, ][[:space:]]*[\"']?\\*"
+tests:
   match:
     - "FROM python:3.13-slim\nCMD [\"uvicorn\", \"app.main:app\", \"--proxy-headers\", \"--forwarded-allow-ips\", \"*\"]\n"
     - "web: uvicorn app.main:app --forwarded-allow-ips='*'\n"

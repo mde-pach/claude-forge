@@ -1,6 +1,5 @@
 # Adapted from stripe-integration, https://github.com/finsilabs/awesome-ecommerce-skills
 # (skills/payments-checkout/stripe-integration), MIT License, Copyright (c) 2026 awesome-ecommerce-skills contributors.
-id: typescript/stripe/webhooks-local
 description: Sending real Stripe test events to a local webhook handler with the Stripe CLI.
 relevant:
   - The task builds, changes or debugs a Stripe webhook handler.
@@ -13,7 +12,7 @@ text: |
   5. Stop `stripe listen` and the app.
 
   It needs a logged-in CLI (`stripe login`) on a test-mode account.
-examples:
+tests:
   selected:
     - "Handle the invoice.payment_failed webhook and mark the subscription past due."
     - "Our Stripe webhook returns 400 signature verification failed locally, fix it."

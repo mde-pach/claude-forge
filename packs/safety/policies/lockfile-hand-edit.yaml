@@ -1,0 +1,24 @@
+description: "Lock files are written by their package manager, never by hand: change the manifest (package.json, pyproject.toml, Cargo.toml, go.mod …) and run the package manager (bun install, pnpm install, uv lock, cargo update -p …)."
+permissions:
+  - {decision: deny, rule: "Edit(**/pnpm-lock.yaml)", via: hook}
+  - {decision: deny, rule: "Edit(**/package-lock.json)", via: hook}
+  - {decision: deny, rule: "Edit(**/npm-shrinkwrap.json)", via: hook}
+  - {decision: deny, rule: "Edit(**/yarn.lock)", via: hook}
+  - {decision: deny, rule: "Edit(**/bun.lock)", via: hook}
+  - {decision: deny, rule: "Edit(**/uv.lock)", via: hook}
+  - {decision: deny, rule: "Edit(**/poetry.lock)", via: hook}
+  - {decision: deny, rule: "Edit(**/Cargo.lock)", via: hook}
+  - {decision: deny, rule: "Edit(**/deno.lock)", via: hook}
+  - {decision: deny, rule: "Edit(**/pdm.lock)", via: hook}
+  - {decision: deny, rule: "Edit(**/pixi.lock)", via: hook}
+  - {decision: deny, rule: "Edit(**/Pipfile.lock)", via: hook}
+  - {decision: deny, rule: "Edit(**/.terraform.lock.hcl)", via: hook}
+  - {decision: deny, rule: "Edit(**/flake.lock)", via: hook}
+  - {decision: deny, rule: "Edit(**/mise.lock)", via: hook}
+  - {decision: deny, rule: "Edit(**/go.sum)", via: hook}
+  - {decision: deny, rule: "Edit(**/Gemfile.lock)", via: hook}
+  - {decision: deny, rule: "Edit(**/composer.lock)", via: hook}
+  - {decision: deny, rule: "Edit(**/packages.lock.json)", via: hook}
+tests:
+  match: ["Edit(pnpm-lock.yaml)", "Edit(packages/web/package-lock.json)", "Edit(yarn.lock)", "Edit(bun.lock)", "Edit(uv.lock)", "Edit(poetry.lock)", "Edit(crates/Cargo.lock)", "Edit(deno.lock)", "Edit(pdm.lock)", "Edit(pixi.lock)", "Edit(Pipfile.lock)", "Edit(infra/.terraform.lock.hcl)", "Edit(flake.lock)", "Edit(mise.lock)", "Edit(go.sum)", "Edit(Gemfile.lock)", "Edit(composer.lock)", "Edit(src/App/packages.lock.json)"]
+  no_match: ["Edit(package.json)", "Edit(pyproject.toml)", "Edit(docs/pnpm-lock.yaml.md)", "Read(pnpm-lock.yaml)", "Edit(go.mod)", "Edit(Gemfile)", "Edit(infra/main.tf)"]

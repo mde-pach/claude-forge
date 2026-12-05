@@ -1,27 +1,24 @@
-id: python/fastapi/set-cookie-flags
 description: "A session or token cookie (a name containing session, sid, token, auth, jwt or remember) is set with httponly=True and secure= (True, or a setting): Starlette's set_cookie defaults both to False, so scripts can read the cookie and it travels over plain HTTP. Pass httponly=True, secure=settings.cookie_secure (True in production) and keep samesite=\"lax\" or \"strict\"."
 scope: {language: python}
 enforce:
-  - target: ast-grep
-    mode: forbid
-    rule:
-      kind: call
-      pattern: $R.set_cookie($$$)
-      all:
-        - has:
-            field: arguments
-            any:
-              - has: {nthChild: 1, kind: string, regex: "(?i)(session|sess|sid|token|auth|jwt|remember)", not: {regex: "(?i)(csrf|xsrf)"}}
-              - has: {kind: keyword_argument, regex: "(?i)^key[[:space:]]*=[[:space:]]*[rbuf]*[\"'][^\"']*(session|sess|sid|token|auth|jwt|remember)", not: {regex: "(?i)(csrf|xsrf)"}}
-        - any:
-            - not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^httponly[[:space:]]*="}}}
-            - not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^secure[[:space:]]*="}}}
-            - has: {field: arguments, has: {kind: keyword_argument, regex: "^(httponly|secure)[[:space:]]*=[[:space:]]*False$"}}
+  - ast-grep:
+      rule:
+        kind: call
+        pattern: $R.set_cookie($$$)
+        all:
+          - has:
+              field: arguments
+              any:
+                - has: {nthChild: 1, kind: string, regex: "(?i)(session|sess|sid|token|auth|jwt|remember)", not: {regex: "(?i)(csrf|xsrf)"}}
+                - has: {kind: keyword_argument, regex: "(?i)^key[[:space:]]*=[[:space:]]*[rbuf]*[\"'][^\"']*(session|sess|sid|token|auth|jwt|remember)", not: {regex: "(?i)(csrf|xsrf)"}}
+          - any:
+              - not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^httponly[[:space:]]*="}}}
+              - not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^secure[[:space:]]*="}}}
+              - has: {field: arguments, has: {kind: keyword_argument, regex: "^(httponly|secure)[[:space:]]*=[[:space:]]*False$"}}
     # Starlette's Response and its subclasses (JSONResponse, RedirectResponse, …)
-    where:
-      R: {type: {package: starlette, name: Response}}
-examples:
-  deps: [{ecosystem: pypi, name: fastapi, version: "0.162.0"}, {ecosystem: pypi, name: httpx, version: "0.28.1"}]
+      where:
+        R: {type: {package: starlette, name: Response}}
+tests:
   match:
     - |
       from fastapi import FastAPI, Response
@@ -76,3 +73,4 @@ examples:
 
 
       Jar().set_cookie("session_id", "x")
+  deps: [{ecosystem: pypi, name: fastapi, version: "0.162.0"}, {ecosystem: pypi, name: httpx, version: "0.28.1"}]

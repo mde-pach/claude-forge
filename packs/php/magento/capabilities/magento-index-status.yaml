@@ -1,7 +1,6 @@
 # Procedure after magento-indexing-caching, https://github.com/finsilabs/awesome-ecommerce-skills
 # (skills/platform-magento/magento-indexing-caching), MIT License,
 # Copyright (c) 2026 awesome-ecommerce-skills contributors: reading and rebuilding indexes and caches.
-id: php/magento/magento-index-status
 description: Checking Magento's indexers and caches with bin/magento, and rebuilding only what is stale.
 relevant:
   - The task debugs a Magento store that shows stale or wrong data, such as prices, stock, categories or search results.
@@ -17,7 +16,7 @@ text: |
   5. Reload the page and compare. For slowness, see whether the full-page cache answers (`curl -sI <url>`, an `X-Magento-Cache-Debug: HIT` header in developer mode).
 
   Run them as the project does when it has a wrapper (`warden env exec php-fpm bin/magento ...`, `ddev magento ...`).
-examples:
+tests:
   selected:
     - "The new special prices don't show on the category pages even though they're saved in the admin."
     - "Product pages got very slow since yesterday's import, investigate."

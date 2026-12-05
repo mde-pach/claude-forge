@@ -1,3 +1,2 @@
-name: generated-sources
 description: "generated modules: not the project's own sources (sources_any and the vendored-path checks skip them)"
-default: []
+non_source: true

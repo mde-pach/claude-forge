@@ -1,5 +1,3 @@
-id: typescript/mastra
 description: Mastra agents, tools and workflows.
-level: project
-detect:
-  deps_any: [{ecosystem: npm, name: "@mastra/core"}, {ecosystem: npm, name: mastra}]
+when:
+  dep: {ecosystem: npm, name: ['@mastra/core', mastra]}

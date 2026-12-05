@@ -1,0 +1,72 @@
+# pytest's setup: the plugins that make hidden problems fail, added as dev dependencies with the
+# project's package manager (with none, only the settings of the plugins it declares), their
+# settings, pytest's strictness, and the filterwarnings entries the active
+# python/pytest/*-deprecations-error rules expect. A plugin the settings switch off
+# (`-p no:<plugin>`) and a setting the project has are its choice. Guards:
+# python/config-ratchet, python/pytest/no-socket-opt-out, python/pytest/no-plugin-opt-out,
+# python/pytest/no-new-skip.
+title: pytest
+order: 30
+why: a test then fails when it {why}
+actions:
+  - extension:
+      name: settings
+      value:
+        tool: pytest
+      # `addopts` holds options, `filterwarnings` a list of entries (a bare `error` covers every
+      # other); in pyproject.toml the settings are [tool.pytest.ini_options]'s, or pytest 9's
+      # native [tool.pytest] table (lists, and a plugin's number as a string); `-p no:<plugin>`
+      # switches a plugin off
+        layout:
+          options: addopts
+          list: filterwarnings
+          legacy: ini_options
+          plugin_off: {option: "-p", value: "no:{plugin}"}
+          covering: [error]
+        with:
+          python/uv: [uv, add, --dev]
+          python/poetry: [poetry, add, --group, dev]
+          python/pdm: [pdm, add, -dG, dev]
+          python/pipenv: [pipenv, install, --dev]
+        plugins:
+          - package: pytest-socket
+            plugin: socket
+            unless_opts: [--disable-socket, --allow-hosts, --force-enable-socket]
+            options: [--disable-socket, --allow-unix-socket]
+            local_options: ["--allow-hosts=127.0.0.1,localhost,::1"]
+            why: reaches the network
+        # on by being installed; pytest-random-order instead is the project's choice
+          - package: pytest-randomly
+            plugin: randomly
+            unless_deps: [pytest-random-order]
+            why: depends on the order the tests run in
+        # well before Forge's 300-second cap on the whole run, with the test's traceback
+          - package: pytest-timeout
+            plugin: timeout
+            unless_opts: [--timeout]
+            unless_keys: [timeout]
+            keys: {timeout: 120}
+            why: hangs
+      # each in all its forms: pytest 9's `strict` counts for all three
+        strict:
+          - set: {options: [--strict-markers, --strict], keys: [strict_markers], on: [strict]}
+            option: --strict-markers
+            why: uses an unknown marker or setting
+          - set: {options: [--strict-config], keys: [strict_config], on: [strict]}
+            option: --strict-config
+            why: uses an unknown marker or setting
+          - set: {keys: [xfail_strict, strict_xfail], on: [strict]}
+            key: xfail_strict
+            why: is marked xfail and passes
+        entries:
+          python/pytest/django-deprecations-error: "error::django.utils.deprecation.RemovedInNextVersionWarning"
+          python/pytest/drf-deprecations-error: "error::rest_framework.deprecation.RemovedInNextDRFVersionWarning"
+          python/pytest/pydantic-deprecations-error: "error::pydantic.warnings.PydanticDeprecationWarning"
+        entries_why: uses a deprecated API
+      # the tests connect to this machine (a datastore, a broker, a local server): pytest-socket
+      # then allows it (local_options), so the offer does not break such a suite
+        local: [psycopg, psycopg2, psycopg2-binary, psycopg-binary, asyncpg, aiopg, pymysql, mysqlclient, aiomysql, asyncmy, redis, aioredis, valkey, pymongo, motor, beanie, elasticsearch, opensearch-py, cassandra-driver, pika, aio-pika, kafka-python, aiokafka, confluent-kafka, nats-py, celery, django, pytest-django, pytest-postgresql, pytest-mysql, pytest-redis, pytest-mongodb, testcontainers, pytest-docker, pytest-httpserver, pytest-localserver, pytest-xprocess, uvicorn, minio, moto]
+        what: set {settings} in {file}
+        added: "pytest's {settings}"
+    what: set {settings} in {file}
+    failed: pytest's settings were not changed, since they need the plugins

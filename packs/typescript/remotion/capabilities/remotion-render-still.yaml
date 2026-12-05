@@ -1,7 +1,6 @@
 # Procedure after remotion-render, https://github.com/remotion-dev/skills (skills/remotion-render),
 # whose repository states no license: written from scratch after it and Remotion's CLI
 # documentation (https://www.remotion.dev/docs/cli).
-id: typescript/remotion/remotion-render-still
 description: Rendering stills or a few frames of a Remotion composition with the Remotion CLI and looking at them.
 relevant:
   - The task makes or changes a Remotion composition, a scene or its animation.
@@ -15,7 +14,7 @@ text: |
   3. Several frames in one call: `npx remotion render <composition id> out/frames --sequence --frames=0-90 --every-nth-frame=15 --image-format=png`, or a short range as video: `npx remotion render <composition id> out/clip.mp4 --frames=60-120`.
   4. Check the moments the change is about (the start and end of an animation, each scene's middle), fix, and render the same frames again to compare.
   5. The full video when asked: `npx remotion render <composition id> out/video.mp4`.
-examples:
+tests:
   selected:
     - "Make the subtitle slide up from the bottom in the intro scene."
     - "The logo is cut off at the end of the outro, fix it."

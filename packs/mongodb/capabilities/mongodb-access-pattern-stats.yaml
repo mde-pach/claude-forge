@@ -1,7 +1,6 @@
 # Procedure after mongodb-schema-design, https://github.com/mongodb/agent-skills
 # (skills/mongodb-schema-design), Apache License 2.0: measuring the data and its workload
 # before changing a schema.
-id: mongodb/mongodb-access-pattern-stats
 description: Measuring a MongoDB database's document sizes, array lengths and workload before changing its schema.
 relevant:
   - The task chooses between embedding and referencing MongoDB data, or splits or merges collections.
@@ -15,7 +14,7 @@ text: |
   3. Volume: `db-stats` (`db.stats()`) and `db.<coll>.countDocuments()` per collection.
   4. Workload: `db.serverStatus().opcounters` for the ratio of reads to writes; on Atlas, the Query Insights page or slow query logs (M10 and up) for the queries that run most often and slowest; else `db.setProfilingLevel(1, { slowms: 100 })` on a non-production database, then `db.system.profile.find().sort({ millis: -1 }).limit(10)`, and `db.setProfilingLevel(0)` after.
   5. Design for the queries that are both frequent and slow, then run steps 2 and 4 again after the change.
-examples:
+tests:
   selected:
     - "Should we embed order line items inside the order documents or keep a separate collection? Figure out what fits our data."
     - "Our user documents keep growing because of the activity array; redesign the schema."

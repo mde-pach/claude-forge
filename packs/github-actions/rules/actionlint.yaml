@@ -1,12 +1,11 @@
-id: github-actions/actionlint
 description: "Workflows pass actionlint: expression type errors, unknown with: inputs of known actions, deprecated set-output / save-state / set-env commands, invalid cron, needs cycles, unknown runner labels (self-hosted labels come from .github/actionlint.yaml)."
-scope: {language: any, files: [".github/workflows/*.yml", ".github/workflows/*.yaml"]}
+scope: {files: [".github/workflows/*.yml", ".github/workflows/*.yaml"]}
 enforce:
-  - target: check
-    stage: lint
-    run: forge_do actionlint lint
-    when_changed: [".github/workflows/**", ".github/actionlint.yaml", ".github/actionlint.yml"]
-examples:
+  - run:
+      phase: lint
+      whole: {tool: actionlint, op: lint}
+      when_changed: [".github/workflows/**", ".github/actionlint.yaml", ".github/actionlint.yml"]
+tests:
   match:
     - files: {.github/workflows/ci.yml: "name: ci\non: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          fetch-dept: 0\n"}
     - files: {.github/workflows/ci.yml: "name: ci\non: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo \"::set-output name=version::1\"\n"}

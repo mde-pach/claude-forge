@@ -1,6 +1,6 @@
 signals:
   python.pm:
-    - {rank: 40, value: pipenv, any: [{file: Pipfile.lock}, {file: Pipfile}]}
+    - {rank: 40, value: pipenv, when: {any: [files: [Pipfile.lock], files: [Pipfile]]}}
 dependencies:
   - rank: 50
     ecosystem: pypi

@@ -1,11 +1,11 @@
 # Adapted from typescript-mcp-server-generator, https://github.com/github/awesome-copilot,
 # MIT License, Copyright GitHub, Inc.; the codemod is @modelcontextprotocol/codemod.
-id: typescript/mcp/sdk-v2-codemod
 description: Moving code from the MCP TypeScript SDK 1 to 2 with its codemod, then finishing what it marks.
 relevant:
   - The task is to upgrade or migrate a project from version 1 to version 2 of the MCP TypeScript SDK.
 deliver: on-demand
-when: {deps: [{ecosystem: npm, name: "@modelcontextprotocol/sdk", version: "<2.0.0"}]}
+when:
+  dep: {ecosystem: npm, name: '@modelcontextprotocol/sdk', version: <2.0.0}
 text: |
   1. Start from a clean working tree, so the codemod's changes are the whole diff.
   2. Run `npx @modelcontextprotocol/codemod@latest v1-to-v2 .`. It rewrites imports to the v2 packages, renamed symbols (`McpError` to `ProtocolError`, …), `.tool()` to `registerTool`, `setRequestHandler(Schema, …)` to method strings, and `extra.*` to `ctx.*`; manifest changes are reported.
@@ -13,7 +13,7 @@ text: |
   4. Update `package.json` to the v2 packages it reported, install, type-check and run the tests.
 
   After the codemod or tool finishes, search the repository again for every old API, import and option it targets. The upgrade is done when none remain except those you name in your answer with the reason.
-examples:
+tests:
   selected:
     - "Migrate our MCP server to version 2 of the TypeScript SDK."
     - "Upgrade @modelcontextprotocol/sdk to v2 and fix whatever breaks."

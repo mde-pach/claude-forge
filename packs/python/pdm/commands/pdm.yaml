@@ -1,0 +1,23 @@
+local: ["file:"]
+environment_var: VIRTUAL_ENV
+managed_by: python.pm
+manager:
+  fact: python.pm
+  reason: "This project uses PDM: `pdm add <pkg>` (`-dG dev` for tooling), and `pdm install` for its environment."
+  add: "pdm add"
+  sync: "pdm install"
+subcommands:
+  - sub: [add]
+    does: add
+    options:
+      value: [--group, -G, --optional, --extra, --package, --index, --rev, --tag, --branch, --source, --python, -p, --directory, --project, -r, --requirements, --constraints, -c, --marker, -m, --bounds, --categories, --suffix, --pip-args, --index-url]
+      requirements: [-r, --requirements]
+      editable: [-e, --editable]
+      interpreter: [--python, -p]
+      dry_run: [--dry-run]
+  - sub: [install]
+    does: sync
+  - sub: [run]
+    does: run
+    options:
+      value: [-n, --name, -p, --prefix, -e, --environment]

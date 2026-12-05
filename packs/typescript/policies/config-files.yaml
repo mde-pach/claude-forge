@@ -1,0 +1,33 @@
+description: "The Biome, TypeScript, ESLint, Oxlint, Deno, Prettier, package manager (pnpm-workspace.yaml, .npmrc, .yarnrc.yml, bunfig.toml) and Turborepo configs decide what every check and build does: editing them needs the user's confirmation."
+permissions:
+  - {decision: ask, rule: "Edit(**/biome.json)", via: hook}
+  - {decision: ask, rule: "Edit(**/biome.jsonc)", via: hook}
+  - {decision: ask, rule: "Edit(**/tsconfig*.json)", via: hook}
+  - {decision: ask, rule: "Edit(**/eslint.config.*)", via: hook}
+  - {decision: ask, rule: "Edit(**/.oxlintrc.json)", via: hook}
+  - {decision: ask, rule: "Edit(**/deno.json)", via: hook}
+  - {decision: ask, rule: "Edit(**/deno.jsonc)", via: hook}
+  - {decision: ask, rule: "Edit(**/.prettierrc*)", via: hook}
+  - {decision: ask, rule: "Edit(**/prettier.config.*)", via: hook}
+  - {decision: ask, rule: "Edit(**/pnpm-workspace.yaml)", via: hook}
+  - {decision: ask, rule: "Edit(**/.npmrc)", via: hook}
+  - {decision: ask, rule: "Edit(**/.yarnrc.yml)", via: hook}
+  - {decision: ask, rule: "Edit(**/bunfig.toml)", via: hook}
+  - {decision: ask, rule: "Edit(**/turbo.json)", via: hook}
+tests:
+  match:
+    - "Edit(biome.json)"
+    - "Edit(biome.jsonc)"
+    - "Edit(tsconfig.json)"
+    - "Edit(apps/web/tsconfig.app.json)"
+    - "Edit(eslint.config.mjs)"
+    - "Edit(.oxlintrc.json)"
+    - "Edit(deno.jsonc)"
+    - "Edit(.prettierrc.json)"
+    - "Edit(prettier.config.js)"
+    - "Edit(pnpm-workspace.yaml)"
+    - "Edit(.npmrc)"
+    - "Edit(.yarnrc.yml)"
+    - "Edit(bunfig.toml)"
+    - "Edit(apps/web/turbo.json)"
+  no_match: ["Edit(package.json)", "Edit(src/biome.ts)", "Edit(src/eslint-rules.ts)", "Edit(docs/prettier.md)"]

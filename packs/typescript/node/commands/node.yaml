@@ -1,0 +1,2 @@
+aliases: [nodejs]
+stdin: {value: [-r, --require, --import, --loader, --env-file, --cwd, --preload], program: [-e, -p, --eval, --print, --command]}

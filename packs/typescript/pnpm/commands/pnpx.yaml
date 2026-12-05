@@ -1,0 +1,5 @@
+does: exec
+options:
+  value: [-w, --workspace, --prefix, --registry, --cache, --userconfig, --allow-scripts, --loglevel]
+  package: [-p, --package, -c, --call]
+exec: {always: true}

@@ -1,12 +1,10 @@
-id: typescript/bun/release-age
 description: "Bun installs only versions published at least 3 days ago (bunfig.toml [install] minimumReleaseAge >= 259200), so a compromised release is caught before it lands. Packages that must update sooner go in minimumReleaseAgeExcludes. A change is held only to a setting it made missing or weak."
-scope: {language: any}
 enforce:
-  - target: keys
-    files: [{file: bunfig.toml}]
-    assert:
-      - {key: install.minimumReleaseAge, op: at-least, at_least: cooldown, unit: seconds, says: "[install] minimumReleaseAge is {value}; set it to at least {want} ({duration}, in seconds) so a freshly published (possibly compromised) version is not installed. Packages you must update sooner go in minimumReleaseAgeExcludes."}
-examples:
+  - keys:
+      files: [file: bunfig.toml]
+      assert:
+        - {key: install.minimumReleaseAge, op: at-least, at_least: cooldown, unit: seconds, says: "[install] minimumReleaseAge is {value}; set it to at least {want} ({duration}, in seconds) so a freshly published (possibly compromised) version is not installed. Packages you must update sooner go in minimumReleaseAgeExcludes."}
+tests:
   match:
     - files: {bunfig.toml: "[install]\nexact = true\n"}
     - files: {bunfig.toml: "[install]\nminimumReleaseAge = 3600\n"}

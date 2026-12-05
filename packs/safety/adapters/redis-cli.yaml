@@ -1,7 +1,0 @@
-# Redis's CLI, for the guard (§9.7): Forge runs no operation of it; the options that take a value.
-
-tool: "redis-cli"
-commands:
-  redis-cli:
-    options:
-      value: [-n, -h, -p, -a, -u, --user, --pass]

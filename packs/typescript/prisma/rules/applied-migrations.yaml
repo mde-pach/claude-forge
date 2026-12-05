@@ -1,9 +1,12 @@
-id: typescript/prisma/applied-migrations
 description: Prisma migrations already on the default branch (file role @prisma-migrations) are not modified or deleted; prisma migrate checksums applied ones, so a change goes in a new migration (prisma migrate dev). A migration this branch added and that is not merged yet may still be edited.
-scope: {language: any}
 enforce:
-  - {target: immutable, files: ["@prisma-migrations"], stage: migration, base: branch, says: "an existing migration was {what}; it may already be applied somewhere, so write a new migration instead"}
-examples:
+  - files:
+      immutable:
+        files: ["@prisma-migrations"]
+      phase: migration
+      base: branch
+      says: "an existing migration was {what}; it may already be applied somewhere, so write a new migration instead"
+tests:
   match:
     - head: {prisma/schema.prisma: "datasource db {\n  provider = \"postgresql\"\n}\n", prisma/migrations/20260101000000_init/migration.sql: "CREATE TABLE \"User\" (\"id\" SERIAL NOT NULL);\n"}
       files: {prisma/migrations/20260101000000_init/migration.sql: "CREATE TABLE \"User\" (\"id\" SERIAL NOT NULL, \"name\" TEXT);\n"}

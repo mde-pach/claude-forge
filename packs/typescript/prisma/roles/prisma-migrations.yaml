@@ -1,6 +1,5 @@
-name: prisma-migrations
 description: Prisma migrations
-default: ["prisma/migrations/**"]
+files: ["prisma/migrations/**"]
 config:
   # package.json's prisma.schema: a file (its directory) or a directory
   - from: [{file: package.json, json: prisma.schema}]

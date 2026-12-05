@@ -1,0 +1,993 @@
+{
+ "counts": {
+  "adapters -> commands only": 31,
+  "add-dev operations added": 5,
+  "builtins -> data": 24,
+  "capabilities": 146,
+  "capability when -> Condition": 8,
+  "code entries (check)": 20,
+  "code entries (form)": 5,
+  "code entries (lock-reader)": 6,
+  "code entries (modules)": 1,
+  "code entries (names)": 2,
+  "code entries (prepare)": 1,
+  "code entries (sandbox-value)": 1,
+  "code entries (setup-action)": 2,
+  "code entries (type-service)": 2,
+  "codes.history -> codes.renames": 13,
+  "command models": 68,
+  "command models: aliases": 35,
+  "data names kebab-cased": 8,
+  "detect -> when": 229,
+  "direct regex dropped or -> subcommands": 5,
+  "dropped default/child level": 229,
+  "dropped id/name/tool": 1261,
+  "ecosystem.yaml": 16,
+  "engine -> settled_by: types": 1,
+  "examples -> tests": 828,
+  "files moved (D3 placement)": 12,
+  "files with moved ids rewritten": 2,
+  "findings -> read": 23,
+  "fix (from fix_run)": 1,
+  "forge_config -> config": 6,
+  "import-names.yaml -> ecosystem import_names": 1,
+  "init/ -> setups (template)": 3,
+  "languages/ -> ecosystem languages": 4,
+  "launchers -> tool_runs": 2,
+  "libraries -> when": 2,
+  "manual files (overlay)": 2,
+  "models.tsv -> data/models.yaml": 1,
+  "norm when -> Condition": 30,
+  "norms": 260,
+  "offers -> setups": 15,
+  "pack.yaml": 230,
+  "packs created (D3)": 1,
+  "pick -> substitutes": 2,
+  "plugin -> version.cached: false": 1,
+  "policies": 90,
+  "policies from merges": 2,
+  "policies merged (per-runner duplicates)": 9,
+  "ranges -> versions + operations": 57,
+  "role markers": 9,
+  "roles": 64,
+  "rule when -> Condition": 65,
+  "rules": 729,
+  "rules deleted (deprecated)": 2,
+  "rules from merges": 3,
+  "rules merged (per-runner duplicates)": 12,
+  "run: ${FORGE_FILES:-\u2026} split into whole + files": 3,
+  "run: extension action": 18,
+  "run: function action": 10,
+  "run: shell kept (mechanical fixes)": 35,
+  "run: tool action": 46,
+  "scope.paths -> scope.files": 7,
+  "session_path -> provision.expose.when": 1,
+  "setup templates": 2,
+  "severity: advice": 151,
+  "shell rules rewritten": 31,
+  "signals -> when": 61,
+  "stand_in (ast-grep beside tool)": 8,
+  "switch_off -> config.off": 2,
+  "test fixtures: forge.yaml updated": 8,
+  "test-blocks.yaml -> data/test-blocks.yaml": 2,
+  "tool enforcement with settings": 27,
+  "tool enforcements": 57,
+  "tool targets merged": 285,
+  "tools": 65
+ },
+ "log": {
+  "data-check": [
+   {
+    "file": "packs/python/tools/ruff.yaml",
+    "what": "rename AIR002 <- ['AIR301']: `since` 0.13.0 is v1's availability release, not the rename's"
+   },
+   {
+    "file": "packs/python/tools/ruff.yaml",
+    "what": "rename AIR301 <- ['AIR302']: `since` 0.13.0 is v1's availability release, not the rename's"
+   },
+   {
+    "file": "packs/python/tools/ruff.yaml",
+    "what": "rename AIR302 <- ['AIR303']: `since` 0.13.0 is v1's availability release, not the rename's"
+   },
+   {
+    "file": "packs/python/tools/ruff.yaml",
+    "what": "rename S704 <- ['RUF035']: `since` 0.10.0 is v1's availability release, not the rename's"
+   },
+   {
+    "file": "packs/python/tools/ruff.yaml",
+    "what": "rename TRY203 <- ['TRY302']: `since` 0.1.4 is v1's availability release, not the rename's"
+   }
+  ],
+  "deleted": [
+   {
+    "file": "packs/docker/compose/rules/env-not-committed.yaml",
+    "what": "deprecated rule (replaced by secrets/env-not-committed): R14 drops `deprecated`"
+   },
+   {
+    "file": "packs/typescript/hono/rules/cors-credentials-wildcard.yaml",
+    "what": "deprecated rule (replaced by typescript/cors-credentials-wildcard): R14 drops `deprecated`"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "packs/docker/setups/dockerignore/setup.yaml",
+    "what": "lines.skip (?m)^[ \\t]*/*\\*\\*?[ \\t]*$"
+   },
+   {
+    "file": "packs/docker/setups/dockerignore/setup.yaml",
+    "what": "step added: the secret files it did not exclude"
+   },
+   {
+    "file": "packs/docker/setups/dockerignore/setup.yaml",
+    "what": "step what_created: create {files} excluding .env files (not the templates), private keys, keystores and credential files"
+   },
+   {
+    "file": "packs/github-actions/setups/dependabot-cooldown/setup.yaml",
+    "what": "step added: cooldown default-days 7"
+   },
+   {
+    "file": "packs/kubernetes/helm/tools/helm.yaml",
+    "what": "run_by: ['forge_helm'] (the guard and 04.75 read parsed command positions)"
+   },
+   {
+    "file": "packs/python/import-linter/tools/lint-imports.yaml",
+    "what": "run_by: ['forge_import_linter'] (the guard and 04.75 read parsed command positions)"
+   },
+   {
+    "file": "packs/python/tools/ty.yaml",
+    "what": "types_engine.server (ty): no field in 06 serve.types"
+   },
+   {
+    "file": "packs/python/uv/tools/uv.yaml",
+    "what": "run_by: ['forge_lock uv'] (the guard and 04.75 read parsed command positions)"
+   },
+   {
+    "file": "packs/python/ecosystem.yaml",
+    "what": "language types.says (ty): no field in 03 Language.types"
+   },
+   {
+    "file": "packs/python/uv/setups/setup/setup.yaml",
+    "what": "step added: [tool.uv] exclude-newer and required-version"
+   },
+   {
+    "file": "packs/python/uv/setups/setup/setup.yaml",
+    "what": "step done: uv.lock created"
+   },
+   {
+    "file": "packs/python/uv/setups/setup/setup.yaml",
+    "what": "step done: uv.lock updated"
+   },
+   {
+    "file": "packs/typescript/bun/tools/bun.yaml",
+    "what": "run_by: ['forge_lock bun'] (the guard and 04.75 read parsed command positions)"
+   },
+   {
+    "file": "packs/typescript/bun/setups/setup/setup.yaml",
+    "what": "step added: [install] minimumReleaseAge = 604800"
+   },
+   {
+    "file": "packs/typescript/bun/setups/setup/setup.yaml",
+    "what": "tool step shown: bun install --lockfile-only"
+   },
+   {
+    "file": "packs/typescript/bun/setups/setup/setup.yaml",
+    "what": "step done: bun.lock created"
+   },
+   {
+    "file": "packs/typescript/bun/setups/text-lock/setup.yaml",
+    "what": "tool step shown: bun install --save-text-lockfile --frozen-lockfile --lockfile-only"
+   },
+   {
+    "file": "packs/typescript/bun/setups/text-lock/setup.yaml",
+    "what": "tool step error_lines: True"
+   },
+   {
+    "file": "packs/typescript/bun/setups/text-lock/setup.yaml",
+    "what": "step done: bun.lock created from bun.lockb"
+   },
+   {
+    "file": "packs/typescript/npm/tools/npm.yaml",
+    "what": "run_by: ['forge_lock npm'] (the guard and 04.75 read parsed command positions)"
+   },
+   {
+    "file": "packs/typescript/npm/tools/npm.yaml",
+    "what": "named: command (the guard and 04.75 read parsed command positions)"
+   },
+   {
+    "file": "packs/typescript/npm/setups/setup/setup.yaml",
+    "what": "step added: min-release-age=7"
+   },
+   {
+    "file": "packs/typescript/npm/setups/setup/setup.yaml",
+    "what": "step added: devEngines.packageManager npm >=11.10.0 (onFail: warn)"
+   },
+   {
+    "file": "packs/typescript/npm/setups/setup/setup.yaml",
+    "what": "tool step shown: npm install --package-lock-only"
+   },
+   {
+    "file": "packs/typescript/npm/setups/setup/setup.yaml",
+    "what": "step done: package-lock.json created"
+   },
+   {
+    "file": "packs/typescript/npm/setups/setup/setup.yaml",
+    "what": "tool step shown: npm install --package-lock-only"
+   },
+   {
+    "file": "packs/typescript/npm/setups/setup/setup.yaml",
+    "what": "tool step check: lock-check"
+   },
+   {
+    "file": "packs/typescript/npm/setups/setup/setup.yaml",
+    "what": "step done: {file} updated"
+   },
+   {
+    "file": "packs/typescript/tools/tsc.yaml",
+    "what": "types_engine.server (TypeScript): no field in 06 serve.types"
+   },
+   {
+    "file": "packs/typescript/ecosystem.yaml",
+    "what": "language types.says (the project's TypeScript): no field in 03 Language.types"
+   },
+   {
+    "file": "packs/typescript/ecosystem.yaml",
+    "what": "language types.deprecated (True): no field in 03 Language.types"
+   },
+   {
+    "file": "packs/typescript/ecosystem.yaml",
+    "what": "language types.says (the project's TypeScript): no field in 03 Language.types"
+   },
+   {
+    "file": "packs/typescript/ecosystem.yaml",
+    "what": "language types.deprecated (True): no field in 03 Language.types"
+   },
+   {
+    "file": "packs/typescript/pnpm/tools/pnpm.yaml",
+    "what": "run_by: ['forge_lock pnpm'] (the guard and 04.75 read parsed command positions)"
+   },
+   {
+    "file": "packs/typescript/pnpm/tools/pnpm.yaml",
+    "what": "named: command (the guard and 04.75 read parsed command positions)"
+   },
+   {
+    "file": "packs/typescript/pnpm/setups/setup/setup.yaml",
+    "what": "step added: minimumReleaseAge: 10080"
+   },
+   {
+    "file": "packs/typescript/pnpm/setups/setup/setup.yaml",
+    "what": "tool step shown: pnpm install --lockfile-only"
+   },
+   {
+    "file": "packs/typescript/pnpm/setups/setup/setup.yaml",
+    "what": "step done: pnpm-lock.yaml created"
+   },
+   {
+    "file": "packs/typescript/yarn/tools/yarn.yaml",
+    "what": "run_by: ['forge_lock yarn'] (the guard and 04.75 read parsed command positions)"
+   },
+   {
+    "file": "packs/typescript/yarn/tools/yarn.yaml",
+    "what": "named: command (the guard and 04.75 read parsed command positions)"
+   },
+   {
+    "file": "packs/typescript/yarn/setups/setup/setup.yaml",
+    "what": "step added: npmMinimalAgeGate: 10080"
+   },
+   {
+    "file": "packs/typescript/yarn/setups/setup/setup.yaml",
+    "what": "tool step shown: yarn install --mode=update-lockfile"
+   },
+   {
+    "file": "packs/typescript/yarn/setups/setup/setup.yaml",
+    "what": "step done: yarn.lock created"
+   }
+  ],
+  "generated": [
+   {
+    "file": "packs/code/jscpd/tools/jscpd.yaml",
+    "what": "description 'jscpd, the project's own' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/code/tools/ast-grep.yaml",
+    "what": "description 'ast-grep, Forge's own pinned structural matcher' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/code/tools/serena.yaml",
+    "what": "description 'Serena, the code-navigation MCP server' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/docker/tools/docker.yaml",
+    "what": "description 'docker, from PATH' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/docker/tools/hadolint.yaml",
+    "what": "description 'hadolint, Forge's own pinned Dockerfile linter' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/git/tools/editorconfig-checker.yaml",
+    "what": "description 'editorconfig-checker, Forge's own pinned EditorConfig checker' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/github-actions/tools/actionlint.yaml",
+    "what": "description 'actionlint, Forge's own pinned GitHub Actions workflow checker' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/github-actions/tools/zizmor.yaml",
+    "what": "description 'zizmor, Forge's own pinned GitHub Actions auditor' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/kubernetes/helm/tools/helm.yaml",
+    "what": "description 'Helm, from PATH' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/kubernetes/kustomize/tools/kustomize.yaml",
+    "what": "description 'kustomize, from PATH' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/kubernetes/tools/kube-linter.yaml",
+    "what": "description 'kube-linter, Forge's own pinned Kubernetes manifest linter' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/kubernetes/tools/kubeconform.yaml",
+    "what": "description 'kubeconform, Forge's own pinned Kubernetes schema validator' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/kubernetes/tools/kubectl.yaml",
+    "what": "description 'kubectl, from PATH' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/openapi/tools/oasdiff.yaml",
+    "what": "description 'oasdiff, Forge's own pinned OpenAPI diff' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/openapi/tools/redocly.yaml",
+    "what": "description 'Redocly CLI, Forge's own pinned OpenAPI linter' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/openapi/tools/spectral.yaml",
+    "what": "description 'Spectral CLI, Forge's own pinned OpenAPI linter' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/python/import-linter/tools/lint-imports.yaml",
+    "what": "description 'import-linter, the project's own' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/python/tools/condor.yaml",
+    "what": "description 'condor, Forge's own pinned dead-code finder for Python' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/python/tools/python.yaml",
+    "what": "description 'python, the project's interpreter' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/python/tools/ruff.yaml",
+    "what": "description 'ruff, the project's own' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/python/tools/ty.yaml",
+    "what": "description 'ty, Forge's own pinned type checker' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/python/uv/tools/uv.yaml",
+    "what": "description 'uv as the project's package manager, found on PATH' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/python/setups/install-ruff/setup.yaml",
+    "what": "action without `what`: 'add ruff as a development dependency'"
+   },
+   {
+    "file": "packs/docker/compose/setups/python-testcontainers/setup.yaml",
+    "what": "action without `what`: 'add testcontainers, with the modules of the Compose services, as a development dependency'"
+   },
+   {
+    "file": "packs/python/pytest/tools/pytest.yaml",
+    "what": "description 'pytest, the project's own' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/python/sqlalchemy/alembic/tools/alembic.yaml",
+    "what": "description 'Alembic, the project's own' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/secrets/tools/gitleaks.yaml",
+    "what": "description 'gitleaks, Forge's own pinned secret scanner' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/sql/tools/sqlfluff.yaml",
+    "what": "description 'sqlfluff, the project's own' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/sql/tools/squawk.yaml",
+    "what": "description 'Squawk, Forge's own pinned Postgres migration linter' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/supply-chain/tools/osv-scanner.yaml",
+    "what": "description 'osv-scanner, Forge's own pinned vulnerability scanner' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/terraform/tools/terraform.yaml",
+    "what": "description 'Terraform, from PATH' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/terraform/tools/tflint-ruleset-aws.yaml",
+    "what": "description 'tflint's AWS ruleset, a plugin the tflint extension enables where the AWS provider is used' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/terraform/tools/tflint-ruleset-azurerm.yaml",
+    "what": "description 'tflint's AzureRM ruleset, a plugin the tflint extension enables where the AzureRM provider is used' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/terraform/tools/tflint-ruleset-google.yaml",
+    "what": "description 'tflint's Google ruleset, a plugin the tflint extension enables where the Google provider is used' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/terraform/tools/tflint.yaml",
+    "what": "description 'tflint, Forge's own pinned Terraform linter' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/terraform/tools/tofu.yaml",
+    "what": "description 'OpenTofu, from PATH' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/terraform/tools/trivy.yaml",
+    "what": "description 'Trivy, Forge's own pinned misconfiguration scanner' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/typescript/angular/tools/ngc.yaml",
+    "what": "description 'ngc, the Angular compiler of the project's `@angular/compiler-cli`' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/typescript/astro/tools/astro.yaml",
+    "what": "description 'astro, the project's own' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/typescript/better-auth/tools/better-auth.yaml",
+    "what": "description 'better-auth, the CLI binary of the project's Better Auth install' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/typescript/bun/tools/bun.yaml",
+    "what": "description 'Bun as the project's package manager and test runner, found on PATH' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/typescript/bun/setups/text-lock/setup.yaml",
+    "what": "action without `what`: 'delete bun.lockb'"
+   },
+   {
+    "file": "packs/typescript/cloudflare-workers/tools/wrangler.yaml",
+    "what": "description 'wrangler, the project's own' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/typescript/dependency-cruiser/tools/depcruise.yaml",
+    "what": "description 'dependency-cruiser, the project's own' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/typescript/eslint/tools/eslint.yaml",
+    "what": "description 'ESLint, the project's own' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/typescript/graphql-codegen/tools/graphql-codegen.yaml",
+    "what": "description 'GraphQL Code Generator, the project's own' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/typescript/jest/tools/jest.yaml",
+    "what": "description 'Jest, the project's own' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/typescript/knip/tools/knip.yaml",
+    "what": "description 'knip, the project's own' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/typescript/mikro-orm/tools/mikro-orm.yaml",
+    "what": "description 'MikroORM's CLI, the project's own' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/typescript/npm/tools/lockfile-lint.yaml",
+    "what": "description 'lockfile-lint, Forge's own pinned npm lock file linter' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/typescript/npm/tools/npm.yaml",
+    "what": "description 'npm, the project's package manager, found on PATH' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/typescript/npm/setups/setup/setup.yaml",
+    "what": "action without `what`: 'run npm's lock'"
+   },
+   {
+    "file": "packs/typescript/oxlint/tools/oxlint.yaml",
+    "what": "description 'oxlint, the project's own' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/typescript/biome/tools/biome.yaml",
+    "what": "description 'Biome, the project's own' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/typescript/node/tools/node.yaml",
+    "what": "description 'Node, found on PATH' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/typescript/tools/tsc.yaml",
+    "what": "description 'tsc, the TypeScript compiler of the project's `typescript` package' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/typescript/tools/typescript-language-server.yaml",
+    "what": "description 'TypeScript's language server for Serena, through Forge's hub' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/typescript/tools/typescript-native.yaml",
+    "what": "description 'TypeScript 7, the native compiler, and its language server' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/typescript/tools/typescript.yaml",
+    "what": "description 'The last TypeScript with tsserver' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/typescript/biome/setups/install/setup.yaml",
+    "what": "action without `what`: 'add biome as a development dependency'"
+   },
+   {
+    "file": "packs/typescript/setups/install-typescript/setup.yaml",
+    "what": "action without `what`: 'add tsc as a development dependency'"
+   },
+   {
+    "file": "packs/docker/compose/setups/typescript-testcontainers/setup.yaml",
+    "what": "action without `what`: 'add testcontainers, with the modules of the Compose services, as a development dependency'"
+   },
+   {
+    "file": "packs/typescript/playwright/tools/playwright.yaml",
+    "what": "description 'Playwright Test' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/typescript/pnpm/tools/pnpm.yaml",
+    "what": "description 'pnpm, the project's package manager, found on PATH' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/typescript/prettier/tools/prettier.yaml",
+    "what": "description 'Prettier, the project's own' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/typescript/prisma/tools/prisma.yaml",
+    "what": "description 'Prisma CLI' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/typescript/typeorm/tools/typeorm-ts-node-commonjs.yaml",
+    "what": "description 'TypeORM's CLI, the project's own' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/typescript/typeorm/tools/typeorm-ts-node-esm.yaml",
+    "what": "description 'TypeORM's CLI, the project's own' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/typescript/typeorm/tools/typeorm.yaml",
+    "what": "description 'TypeORM's CLI, the project's own' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/typescript/vitest/tools/vitest.yaml",
+    "what": "description 'Vitest, the project's own' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/typescript/vue/tools/vue-tsc.yaml",
+    "what": "description 'vue-tsc, the project's own' (v1 adapters had none)"
+   },
+   {
+    "file": "packs/typescript/yarn/tools/yarn.yaml",
+    "what": "description 'Yarn, the project's package manager, found on PATH' (v1 adapters had none)"
+   }
+  ],
+  "manual": [
+   {
+    "file": "packs/code/rules/use-serena.yaml",
+    "what": "history/after_edit: hand-written (manual/)"
+   },
+   {
+    "file": "packs/python/uv/rules/lock-sync.yaml",
+    "what": "history/after_edit: hand-written (manual/)"
+   }
+  ],
+  "manual-check": [
+   {
+    "file": "packs/secrets/rules/no-credential-files.yaml",
+    "what": "scope.paths ['/**'] folded into scope.files"
+   }
+  ],
+  "model": [
+   {
+    "file": "packs/code/rules/use-serena.yaml",
+    "what": "once -> behaviour policy (hand-written)"
+   },
+   {
+    "file": "packs/code/rules/use-serena.yaml",
+    "what": "once -> behaviour policy (hand-written)"
+   },
+   {
+    "file": "packs/code/rules/use-serena.yaml",
+    "what": "once -> behaviour policy (hand-written)"
+   },
+   {
+    "file": "packs/python/huggingface/rules/no-huggingface-cli.yaml",
+    "what": "split: the guard part is policy python/huggingface/no-huggingface-cli-command"
+   },
+   {
+    "file": "packs/typescript/jest/rules/no-test-path-pattern.yaml",
+    "what": "split: the guard part is policy typescript/jest/no-test-path-pattern-command"
+   },
+   {
+    "file": "packs/typescript/node/rules/no-ts-node.yaml",
+    "what": "split: the guard part is policy typescript/node/no-ts-node-command"
+   },
+   {
+    "file": "packs/typescript/npm/rules/no-exotic-sources.yaml",
+    "what": "split: the guard part is policy typescript/npm/no-exotic-sources-command"
+   },
+   {
+    "file": "packs/docker/compose/pack.yaml",
+    "what": "offer_code.services.compose-services -> setup-action (setup-service dropped by R49)"
+   },
+   {
+    "file": "packs/docker/builtins/records.yaml",
+    "what": "records key dockerfile -> data/dockerfile.yaml (04.38)"
+   },
+   {
+    "file": "packs/python/setups/install-ruff/setup.yaml",
+    "what": "add.with: the unit's package manager's `add-dev` operation adds (05.82)"
+   },
+   {
+    "file": "packs/docker/compose/setups/python-testcontainers/setup.yaml",
+    "what": "when.services: the compose-services setup action decides (setup-service dropped, R49)"
+   },
+   {
+    "file": "packs/docker/compose/setups/python-testcontainers/setup.yaml",
+    "what": "add.with: the unit's package manager's `add-dev` operation adds (05.82)"
+   },
+   {
+    "file": "packs/python/setups/ruff-config/setup.yaml",
+    "what": "init/ruff.toml (forge init) -> a setup with a template action"
+   },
+   {
+    "file": "packs/typescript/biome/setups/install/setup.yaml",
+    "what": "add.with: the unit's package manager's `add-dev` operation adds (05.82)"
+   },
+   {
+    "file": "packs/typescript/setups/install-typescript/setup.yaml",
+    "what": "add.with: the unit's package manager's `add-dev` operation adds (05.82)"
+   },
+   {
+    "file": "packs/docker/compose/setups/typescript-testcontainers/setup.yaml",
+    "what": "when.services: the compose-services setup action decides (setup-service dropped, R49)"
+   },
+   {
+    "file": "packs/docker/compose/setups/typescript-testcontainers/setup.yaml",
+    "what": "add.with: the unit's package manager's `add-dev` operation adds (05.82)"
+   },
+   {
+    "file": "packs/typescript/biome/setups/biome-config/setup.yaml",
+    "what": "init/biome.json (forge init) -> a setup with a template action"
+   },
+   {
+    "file": "packs/typescript/setups/tsconfig/setup.yaml",
+    "what": "init/tsconfig.json (forge init) -> a setup with a template action"
+   },
+   {
+    "file": "packs/python/uv/tools/uv.yaml",
+    "what": "add-dev operation ['add', '--dev'] added to every range (05.82; versions unverified)"
+   },
+   {
+    "file": "packs/typescript/npm/tools/npm.yaml",
+    "what": "add-dev operation ['install', '--save-dev'] added to every range (05.82; versions unverified)"
+   },
+   {
+    "file": "packs/typescript/pnpm/tools/pnpm.yaml",
+    "what": "add-dev operation ['add', '--save-dev'] added to every range (05.82; versions unverified)"
+   },
+   {
+    "file": "packs/typescript/yarn/tools/yarn.yaml",
+    "what": "add-dev operation ['add', '--dev'] added to every range (05.82; versions unverified)"
+   },
+   {
+    "file": "packs/typescript/bun/tools/bun.yaml",
+    "what": "add-dev operation ['add', '--dev'] added to every range (05.82; versions unverified)"
+   }
+  ],
+  "not-merged": [
+   {
+    "file": "no-new-skip",
+    "what": "runner-specific ast-grep patterns and scopes (04.29: one ast-grep enforcement per rule)"
+   },
+   {
+    "file": "no-mock-increase",
+    "what": "runner-specific ast-grep patterns and scopes (04.29: one ast-grep enforcement per rule)"
+   },
+   {
+    "file": "no-fewer-expects",
+    "what": "runner-specific ast-grep patterns and scopes (04.29: one ast-grep enforcement per rule)"
+   },
+   {
+    "file": "no-conditional-expect",
+    "what": "runner-specific ast-grep patterns and scopes (04.29: one ast-grep enforcement per rule)"
+   },
+   {
+    "file": "no-tautological-expect",
+    "what": "runner-specific ast-grep patterns and scopes (04.29: one ast-grep enforcement per rule)"
+   }
+  ],
+  "shell-rewrite": [
+   {
+    "file": "packs/git/rules/large-files.yaml",
+    "what": "`unless_attribute` value form (name or name=value) is not specified in 04.62"
+   },
+   {
+    "file": "packs/kubernetes/rules/kube-linter.yaml",
+    "what": "kube-manifests was a file lister for forge_do; a v2 extension is a check, so it now runs kube-linter's lint on the manifests it finds (extension change for the code porters)"
+   },
+   {
+    "file": "packs/openapi/rules/lint.yaml",
+    "what": "openapi-specs was a file lister for forge_do; it now runs redocly lint (redocly.yaml or no Spectral ruleset) and/or spectral lint (a .spectral.* ruleset) on the OpenAPI documents it finds"
+   },
+   {
+    "file": "packs/python/django/rules/makemigrations.yaml",
+    "what": "'makemigrations could not run' was a skip note; now a silent pass (no shell skip channel)"
+   },
+   {
+    "file": "packs/python/library/rules/py-typed.yaml",
+    "what": "'uv build --wheel failed' was a skip note; now a silent pass"
+   },
+   {
+    "file": "packs/python/rules/project-table.yaml",
+    "what": "keys has no presence operation (a required key); forge_toml_get became an awk scan of pyproject.toml"
+   },
+   {
+    "file": "packs/python/pytest/rules/run.yaml",
+    "what": "files_via names a data file (related) but not its key (pytest); data/related.yaml's `turn: true` has no spec meaning"
+   },
+   {
+    "file": "packs/python/sqlalchemy/alembic/rules/migration-lint.yaml",
+    "what": "squawk-alembic's whole run (the heads' revision files, found with forge_do alembic heads) moves into the extension"
+   },
+   {
+    "file": "packs/supply-chain/rules/new-npm-dep-exists.yaml",
+    "what": "the cooldown ($FORGE_COOLDOWN_SECONDS, from forge.yaml) has no place in v2: the extension needs it from a setting"
+   },
+   {
+    "file": "packs/supply-chain/rules/new-pypi-dep-exists.yaml",
+    "what": "the cooldown ($FORGE_COOLDOWN_SECONDS, from forge.yaml) has no place in v2: the extension needs it from a setting"
+   },
+   {
+    "file": "packs/typescript/angular/rules/typecheck.yaml",
+    "what": "the skip note telling the user to set the angular-tsconfig role is lost (enforcement `when` skips silently)"
+   },
+   {
+    "file": "packs/typescript/mcp/rules/no-new-v1-sdk.yaml",
+    "what": "review: forge_pkg_deps diff became keys no-new-entries on one dependency key (absent: empty for created package.json)"
+   },
+   {
+    "file": "packs/typescript/react/rules/no-create-react-app.yaml",
+    "what": "review: as typescript/mcp/no-new-v1-sdk"
+   },
+   {
+    "file": "packs/typescript/nestjs/rules/same-major.yaml",
+    "what": "review: same-major without `with` (the matched entries compared with one another) is not spelled out in 04.53"
+   },
+   {
+    "file": "packs/typescript/npm/rules/no-exotic-deps.yaml",
+    "what": "review: a changed value (registry -> git URL) must count as a new entry of no-new-entries with values_matching"
+   },
+   {
+    "file": "packs/typescript/better-auth/rules/schema-check.yaml",
+    "what": "three skip notes (no config role, no local database, check could not run) become silent passes; {fact:db.host} is a machine fact read in a shell"
+   },
+   {
+    "file": "packs/typescript/prisma/rules/destructive-migration.yaml",
+    "what": "the v1 shell filtered drops the user accepted by grepping forge.yaml; v2's accept handles approval (07), so prisma-drops reports every drop"
+   },
+   {
+    "file": "packs/typescript/prisma/rules/migration-present.yaml",
+    "what": "'prisma migrate diff could not compare' was a skip note; now a silent pass"
+   },
+   {
+    "file": "packs/typescript/rules/typecheck.yaml",
+    "what": "forge_state_file (a build-info file kept across runs in .forge/state/) has no placeholder: {tmp} is per run, so incremental typechecking loses its cache"
+   },
+   {
+    "file": "packs/typescript/typeorm/rules/migration-present.yaml",
+    "what": "the note asking the user to set the typeorm-datasource role is lost (enforcement `when` skips silently)"
+   },
+   {
+    "file": "packs/typescript/vue/rules/typecheck.yaml",
+    "what": "'no .nuxt/ (run nuxt prepare)' skip note becomes a run-time local_file condition, skipped silently"
+   }
+  ],
+  "spec-gap": [
+   {
+    "file": "packs/typescript/eslint/rules/type-checked.yaml",
+    "what": "eslint: a code's options can only be given with its level in `settings`"
+   },
+   {
+    "file": "packs/typescript/rules/biome.yaml",
+    "what": "biome: a code's options can only be given with its level in `settings`"
+   },
+   {
+    "file": "packs/typescript/rules/eslint.yaml",
+    "what": "eslint: a code's options can only be given with its level in `settings`"
+   },
+   {
+    "file": "packs/typescript/rules/oxlint.yaml",
+    "what": "oxlint: a code's options can only be given with its level in `settings`"
+   },
+   {
+    "file": "packs/typescript/react/rules/biome.yaml",
+    "what": "biome: a code's options can only be given with its level in `settings`"
+   },
+   {
+    "file": "packs/typescript/t3-env/rules/biome.yaml",
+    "what": "biome: a code's options can only be given with its level in `settings`"
+   },
+   {
+    "file": "packs/typescript/t3-env/rules/oxlint.yaml",
+    "what": "oxlint: a code's options can only be given with its level in `settings`"
+   },
+   {
+    "file": "packs/ai-models/data/models.yaml",
+    "what": "04.33 reads a table as a list of records, but data/<name>.yaml is a map merged by key: records keyed by model id"
+   },
+   {
+    "file": "packs/docker/commands/docker.yaml",
+    "what": "02.33 rejects a command model and a tool with one id; docker needs both"
+   },
+   {
+    "file": "packs/docker/setups/dockerignore/setup.yaml",
+    "what": "ignore.per has no place for the file each role file gets ({'role': 'dockerfile', 'first': ['{path}.dockerignore', '{dir}.dockerignore'], 'otherwise': '.dockerignore'})"
+   },
+   {
+    "file": "packs/docker/setups/dockerignore/setup.yaml",
+    "what": "ignore.unless is one pattern for the action; v1 had one per group of patterns"
+   },
+   {
+    "file": "packs/kubernetes/helm/commands/helm.yaml",
+    "what": "02.33 rejects a command model and a tool with one id; helm needs both"
+   },
+   {
+    "file": "packs/kubernetes/commands/kubectl.yaml",
+    "what": "02.33 rejects a command model and a tool with one id; kubectl needs both"
+   },
+   {
+    "file": "packs/python/commands/python.yaml",
+    "what": "02.33 rejects a command model and a tool with one id; python needs both"
+   },
+   {
+    "file": "packs/python/tools/ty.yaml",
+    "what": "serve.types has no field naming its type-service code (ty)"
+   },
+   {
+    "file": "packs/python/uv/commands/uv.yaml",
+    "what": "02.33 rejects a command model and a tool with one id; uv needs both"
+   },
+   {
+    "file": "packs/python/pdm/ecosystem.yaml",
+    "what": "files atom ['pdm.lock'] needs in: ['unit', 'project']"
+   },
+   {
+    "file": "packs/python/poetry/ecosystem.yaml",
+    "what": "files atom ['poetry.lock'] needs in: ['unit', 'project']"
+   },
+   {
+    "file": "packs/python/pytest/setups/setup/setup.yaml",
+    "what": "`what` uses placeholders beyond {files} (05): set {settings} in {file}"
+   },
+   {
+    "file": "packs/python/sqlalchemy/alembic/commands/alembic.yaml",
+    "what": "02.33 rejects a command model and a tool with one id; alembic needs both"
+   },
+   {
+    "file": "packs/python/uv/ecosystem.yaml",
+    "what": "files atom ['uv.lock'] needs in: ['unit', 'project']"
+   },
+   {
+    "file": "packs/python/uv/ecosystem.yaml",
+    "what": "files atom ['uv.toml'] needs in: ['unit', 'project']"
+   },
+   {
+    "file": "packs/typescript/bun/commands/bun.yaml",
+    "what": "02.33 rejects a command model and a tool with one id; bun needs both"
+   },
+   {
+    "file": "packs/typescript/bun/ecosystem.yaml",
+    "what": "files atom ['bun.lock'] needs in: ['project']"
+   },
+   {
+    "file": "packs/typescript/bun/ecosystem.yaml",
+    "what": "files atom ['bun.lockb'] needs in: ['project']"
+   },
+   {
+    "file": "packs/typescript/cloudflare-workers/commands/wrangler.yaml",
+    "what": "02.33 rejects a command model and a tool with one id; wrangler needs both"
+   },
+   {
+    "file": "packs/typescript/drizzle/ecosystem.yaml",
+    "what": "files atom ['drizzle.config.ts', 'drizzle.config.mts', 'drizzle.config.cts', 'drizzle.config.js', 'drizzle.config.mjs', 'drizzle.config.cjs', 'drizzle.config.json'] needs in: ['unit', 'project']"
+   },
+   {
+    "file": "packs/typescript/mikro-orm/commands/mikro-orm.yaml",
+    "what": "02.33 rejects a command model and a tool with one id; mikro-orm needs both"
+   },
+   {
+    "file": "packs/typescript/npm/commands/npm.yaml",
+    "what": "02.33 rejects a command model and a tool with one id; npm needs both"
+   },
+   {
+    "file": "packs/typescript/npm/setups/setup/setup.yaml",
+    "what": ".npmrc is key=value lines without sections: written as `ini` with section ''"
+   },
+   {
+    "file": "packs/typescript/npm/ecosystem.yaml",
+    "what": "files atom ['package-lock.json'] needs in: ['project']"
+   },
+   {
+    "file": "packs/typescript/npm/ecosystem.yaml",
+    "what": "files atom ['npm-shrinkwrap.json'] needs in: ['project']"
+   },
+   {
+    "file": "packs/typescript/node/commands/node.yaml",
+    "what": "02.33 rejects a command model and a tool with one id; node needs both"
+   },
+   {
+    "file": "packs/typescript/tools/tsc.yaml",
+    "what": "serve.types has no field naming its type-service code (typescript)"
+   },
+   {
+    "file": "packs/typescript/setups/test-runner/setup.yaml",
+    "what": "`what` uses placeholders beyond {files} (05): add {added} to {file}"
+   },
+   {
+    "file": "packs/typescript/pnpm/commands/pnpm.yaml",
+    "what": "02.33 rejects a command model and a tool with one id; pnpm needs both"
+   },
+   {
+    "file": "packs/typescript/pnpm/setups/setup/setup.yaml",
+    "what": "pnpm-workspace.yaml: a top-level YAML key; the `yaml` action only adds keys to list items (written without `list`)"
+   },
+   {
+    "file": "packs/typescript/pnpm/ecosystem.yaml",
+    "what": "files atom ['pnpm-lock.yaml'] needs in: ['project']"
+   },
+   {
+    "file": "packs/typescript/pnpm/ecosystem.yaml",
+    "what": "files atom ['pnpm-workspace.yaml'] needs in: ['project']"
+   },
+   {
+    "file": "packs/typescript/prisma/commands/prisma.yaml",
+    "what": "02.33 rejects a command model and a tool with one id; prisma needs both"
+   },
+   {
+    "file": "packs/typescript/typeorm/commands/typeorm-ts-node-commonjs.yaml",
+    "what": "02.33 rejects a command model and a tool with one id; typeorm-ts-node-commonjs needs both"
+   },
+   {
+    "file": "packs/typescript/typeorm/commands/typeorm-ts-node-esm.yaml",
+    "what": "02.33 rejects a command model and a tool with one id; typeorm-ts-node-esm needs both"
+   },
+   {
+    "file": "packs/typescript/typeorm/commands/typeorm.yaml",
+    "what": "02.33 rejects a command model and a tool with one id; typeorm needs both"
+   },
+   {
+    "file": "packs/typescript/yarn/commands/yarn.yaml",
+    "what": "02.33 rejects a command model and a tool with one id; yarn needs both"
+   },
+   {
+    "file": "packs/typescript/yarn/setups/setup/setup.yaml",
+    "what": ".yarnrc.yml: a top-level YAML key; the `yaml` action only adds keys to list items (written without `list`)"
+   },
+   {
+    "file": "packs/typescript/yarn/ecosystem.yaml",
+    "what": "files atom ['yarn.lock'] needs in: ['project']"
+   },
+   {
+    "file": "packs/typescript/yarn/ecosystem.yaml",
+    "what": "files atom ['.yarnrc.yml'] needs in: ['project']"
+   },
+   {
+    "file": "packs/typescript/yarn/ecosystem.yaml",
+    "what": "files atom ['.yarnrc.yml'] needs in: ['unit', 'project']"
+   }
+  ]
+ },
+ "shell_pending": {}
+}

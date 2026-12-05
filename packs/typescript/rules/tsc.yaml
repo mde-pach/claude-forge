@@ -1,29 +1,12 @@
-id: typescript/tsc
 description: "The tsc checks switched on report as errors: fix what tsc says."
 scope: {"language": "typescript"}
 enforce:
   # Every code path of a function that returns a value returns one (noImplicitReturns); a branch that falls through would yield undefined.
-  - target: tool
-    tool: tsc
-    expects: "TS7030"
-    snippet: "\"compilerOptions\": {\"noImplicitReturns\": true}"
-  # Implicit any is a type error (noImplicitAny, part of strict).
-  - target: tool
-    tool: tsc
-    expects: "TS7006"
-    snippet: "\"compilerOptions\": {\"strict\": true}"
-  # Function parameters are checked contravariantly (strictFunctionTypes, part of strict).
-  - target: tool
-    tool: tsc
-    expects: "TS2322"
-    snippet: "\"compilerOptions\": {\"strict\": true}"
-  # null and undefined are checked (strictNullChecks, part of strict).
-  - target: tool
-    tool: tsc
-    expects: "TS18047"
-    snippet: "\"compilerOptions\": {\"strict\": true}"
-  # Indexed access can be undefined (noUncheckedIndexedAccess); check the element before using it.
-  - target: tool
-    tool: tsc
-    expects: "TS18048"
-    snippet: "\"compilerOptions\": {\"strict\": true, \"noUncheckedIndexedAccess\": true}"
+  - tool:
+      tool: tsc
+      codes: [TS7030, TS7006, TS2322, TS18047, TS18048]
+      settings:
+        compilerOptions:
+          noImplicitReturns: true
+          strict: true
+          noUncheckedIndexedAccess: true

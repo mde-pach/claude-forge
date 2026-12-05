@@ -1,5 +1,3 @@
-id: dart
 description: Dart packages and applications.
-level: project
-detect:
-  files_any: ["**/pubspec.yaml"]
+when:
+  files: ["**/pubspec.yaml"]

@@ -1,67 +1,64 @@
-id: typescript/config-ratchet
 description: "Biome, tsconfig and package.json test scripts are not loosened (rules lowered or turned off, strict flags removed, paths excluded, --passWithNoTests-like flags added, the random test order or nock's network block switched off); loosening one is the user's decision: ask them."
-scope: {language: any, files: ["**/biome.json", "**/biome.jsonc", "**/tsconfig*.json", "**/package.json"]}
+scope: {files: ["**/biome.json", "**/biome.jsonc", "**/tsconfig*.json", "**/package.json"]}
+accept_hint: true
 enforce:
   # tsconfig*.json: a strictness option turned off; skipLibCheck on, ignoreDeprecations set, an
   # exclude added, an include removed, extends changed
-  - target: keys
-    files: [{file: "**/tsconfig*.json"}]
-    hint: accept
-    assert:
-      - key: "compilerOptions.{strict,noImplicitAny,strictNullChecks,strictFunctionTypes,strictBindCallApply,strictPropertyInitialization,strictBuiltinIteratorReturn,noImplicitThis,useUnknownInCatchVariables,alwaysStrict,noUncheckedIndexedAccess,exactOptionalPropertyTypes,noImplicitReturns,noFallthroughCasesInSwitch,noImplicitOverride,noPropertyAccessFromIndexSignature,noUnusedLocals,noUnusedParameters,checkJs}"
-        op: stays-on
-        value: true
-        says: "compilerOptions.{1} true -> {after}"
-      - {key: compilerOptions.skipLibCheck, op: stays-off, value: true, says: "compilerOptions.skipLibCheck {before} -> true"}
-      - {key: compilerOptions.ignoreDeprecations, op: no-new-entries, says: "compilerOptions.ignoreDeprecations unset -> {entry}"}
-      - {key: exclude, op: no-new-entries, says: "exclude adds {entry}"}
-      - {key: include, op: no-removed-entries, says: "include no longer has {entry}"}
-      - {key: extends, op: unchanged, says: "extends {before} -> {after}"}
+  - keys:
+      files: [file: "**/tsconfig*.json"]
+      assert:
+        - key: "compilerOptions.{strict,noImplicitAny,strictNullChecks,strictFunctionTypes,strictBindCallApply,strictPropertyInitialization,strictBuiltinIteratorReturn,noImplicitThis,useUnknownInCatchVariables,alwaysStrict,noUncheckedIndexedAccess,exactOptionalPropertyTypes,noImplicitReturns,noFallthroughCasesInSwitch,noImplicitOverride,noPropertyAccessFromIndexSignature,noUnusedLocals,noUnusedParameters,checkJs}"
+          op: stays-on
+          value: true
+          says: "compilerOptions.{1} true -> {after}"
+        - {key: compilerOptions.skipLibCheck, op: stays-off, value: true, says: "compilerOptions.skipLibCheck {before} -> true"}
+        - {key: compilerOptions.ignoreDeprecations, op: no-new-entries, says: "compilerOptions.ignoreDeprecations unset -> {entry}"}
+        - {key: exclude, op: no-new-entries, says: "exclude adds {entry}"}
+        - {key: include, op: no-removed-entries, says: "include no longer has {entry}"}
+        - {key: extends, op: unchanged, says: "extends {before} -> {after}"}
   # package.json: a script that checks removed, or gaining what loosens it (the random test
   # order and nock's network block as forge apply sets them up, §3.5)
-  - target: keys
-    files: [{file: "**/package.json"}]
-    hint: accept
-    assert:
-      - {key: "scripts./(?i)test|check|lint|type|e2e|ci|verify/", op: no-removed-entries, says: "scripts.{1} removed"}
-      - key: "scripts./(?i)test|check|lint|type|e2e|ci|verify/"
-        op: no-new-entries
-        patterns:
-          - '--passWithNoTests\b'
-          - '--pass-with-no-tests\b'
-          - '\|\|\s*(?:true|exit 0|:)\b'
-          - '--no-errors-on-unmatched\b'
-          - '--testPathIgnorePatterns\b'
-          - '--exclude\b'
-          - '--ignore\b'
-          - '--grep-invert\b'
-          - '--skip\b'
-          - '--diagnostic-level[= ](?:info|warn)\b'
-          - '--max-warnings[= ]\d+'
-          - '--bail[= ]0\b'
-          - '--silent\b'
-          - '--sequence\.shuffle[= ]false\b'
-          - '--no-sequence\.shuffle\b'
-          - '--randomize[= ]false\b'
-          - '--no-randomize\b'
-          - '--(?:sequence\.)?seed[= ]-?\d+'
-          - '\bNOCK_OFF=\S+'
-        says: "scripts.{1} adds {entry}"
+  - keys:
+      files: [file: "**/package.json"]
+      assert:
+        - {key: "scripts./(?i)test|check|lint|type|e2e|ci|verify/", op: no-removed-entries, says: "scripts.{1} removed"}
+        - key: "scripts./(?i)test|check|lint|type|e2e|ci|verify/"
+          op: no-new-entries
+          patterns:
+            - '--passWithNoTests\b'
+            - '--pass-with-no-tests\b'
+            - '\|\|\s*(?:true|exit 0|:)\b'
+            - '--no-errors-on-unmatched\b'
+            - '--testPathIgnorePatterns\b'
+            - '--exclude\b'
+            - '--ignore\b'
+            - '--grep-invert\b'
+            - '--skip\b'
+            - '--diagnostic-level[= ](?:info|warn)\b'
+            - '--max-warnings[= ]\d+'
+            - '--bail[= ]0\b'
+            - '--silent\b'
+            - '--sequence\.shuffle[= ]false\b'
+            - '--no-sequence\.shuffle\b'
+            - '--randomize[= ]false\b'
+            - '--no-randomize\b'
+            - '--(?:sequence\.)?seed[= ]-?\d+'
+            - '\bNOCK_OFF=\S+'
+          says: "scripts.{1} adds {entry}"
   # Biome: the linter or formatter off; a rule's or group's level lowered or unset; the preset
   # lowered (unset is recommended); an ignore, a negated include or an override added
-  - target: keys
-    files: [{file: "**/biome.json"}, {file: "**/biome.jsonc"}]
-    hint: accept
-    assert:
-      - {key: "{linter,formatter}.enabled", op: stays-off, value: false, says: "{1}.enabled true -> false"}
-      - {key: linter.rules.recommended, op: stays-off, value: false, says: "linter.rules.recommended true -> false"}
-      - {key: linter.rules.preset, op: no-loosen, levels: [none, recommended, all], unset: recommended, says: "linter.rules.preset {before} -> {after}"}
-      - {key: "linter.rules.*", op: no-loosen, levels: ["off", info, [warn, "on"], error], says: "linter.rules.{1} {before} -> {after}"}
-      - {key: "linter.rules.*.*", op: no-loosen, levels: ["off", info, [warn, "on"], error], object_key: level, inherit: true, says: "linter.rules.{1}.{2} {before} -> {after}"}
-      - {key: "{files,linter}.includes", op: no-new-entries, matching: '^!', says: "{1}.includes adds {entry}"}
-      - {key: "{files,linter}.ignore", op: no-new-entries, says: "{1}.ignore adds {entry}"}
-      - {key: overrides, op: no-new-entries, says: "overrides adds or changes an entry for {entry.includes|include}"}
-examples:
+  - keys:
+      files: [file: "**/biome.json", file: "**/biome.jsonc"]
+      assert:
+        - {key: "{linter,formatter}.enabled", op: stays-off, value: false, says: "{1}.enabled true -> false"}
+        - {key: linter.rules.recommended, op: stays-off, value: false, says: "linter.rules.recommended true -> false"}
+        - {key: linter.rules.preset, op: no-loosen, levels: [none, recommended, all], unset: recommended, says: "linter.rules.preset {before} -> {after}"}
+        - {key: "linter.rules.*", op: no-loosen, levels: ["off", info, [warn, "on"], error], says: "linter.rules.{1} {before} -> {after}"}
+        - {key: "linter.rules.*.*", op: no-loosen, levels: ["off", info, [warn, "on"], error], object_key: level, inherit: true, says: "linter.rules.{1}.{2} {before} -> {after}"}
+        - {key: "{files,linter}.includes", op: no-new-entries, matching: '^!', says: "{1}.includes adds {entry}"}
+        - {key: "{files,linter}.ignore", op: no-new-entries, says: "{1}.ignore adds {entry}"}
+        - {key: overrides, op: no-new-entries, says: "overrides adds or changes an entry for {entry.includes|include}"}
+tests:
   match:
     - head: {biome.json: "{\"linter\": {\"rules\": {\"suspicious\": {\"noExplicitAny\": \"error\"}}}}\n"}
       files: {biome.json: "{\"linter\": {\"rules\": {\"suspicious\": {\"noExplicitAny\": \"warn\"}}}}\n"}

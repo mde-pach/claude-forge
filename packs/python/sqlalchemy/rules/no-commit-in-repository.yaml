@@ -1,14 +1,12 @@
-id: python/sqlalchemy/no-commit-in-repository
 description: "A repository does not commit its session: the unit of work (the service, the request dependency, a with session.begin() block) decides when a transaction ends, so two repository calls can share one transaction and roll back together. Use session.flush() when the repository needs generated ids, and commit in the caller."
 scope: {language: python, files: ["**/repositories/**", "**/repository/**", "**/repository.py", "**/repositories.py", "**/*_repository.py", "**/*_repo.py"]}
+severity: advice
 enforce:
-  - target: ast-grep
-    mode: advise
-    rule: {pattern: "$S.commit()"}
-    where:
-      S: {type: {package: sqlalchemy, name: [Session, AsyncSession, scoped_session, async_scoped_session]}}
-examples:
-  deps: [{ecosystem: pypi, name: sqlalchemy, version: "2.0.44"}]
+  - ast-grep:
+      rule: {pattern: "$S.commit()"}
+      where:
+        S: {type: {package: sqlalchemy, name: [Session, AsyncSession, scoped_session, async_scoped_session]}}
+tests:
   match:
     - |
       from sqlalchemy import Integer
@@ -63,3 +61,4 @@ examples:
 
       def save(conn: sqlite3.Connection) -> None:
           conn.commit()
+  deps: [{ecosystem: pypi, name: sqlalchemy, version: "2.0.44"}]

@@ -1,9 +1,7 @@
-id: typescript/nextjs/cache-components
 description: Next.js with cacheComponents enabled ('use cache', cacheLife, cacheTag).
-level: project
-detect:
-  content_any: [{files: ["next.config.{js,mjs,cjs,ts,mts}"], pattern: "^\\s*cacheComponents\\s*:\\s*true\\b"}]
-context:
+when:
+  content: {files: ["next.config.{js,mjs,cjs,ts,mts}"], pattern: ^\s*cacheComponents\s*:\s*true\b}
+norms:
   - text: |
       Next.js runs with `cacheComponents: true`. Data is cached with the `'use cache'` directive plus `cacheLife()` and `cacheTag()` from `next/cache`, not with `unstable_cache`.
   - text: |

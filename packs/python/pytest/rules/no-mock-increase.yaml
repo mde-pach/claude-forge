@@ -1,45 +1,44 @@
-id: python/pytest/no-mock-increase
 description: "A test file may not gain mocks: unittest.mock's patch (patch.object, patch.dict, patch.multiple), Mock, MagicMock, AsyncMock, NonCallableMock, create_autospec, under their names or an import alias (from unittest.mock import patch as p, import unittest.mock as um), and pytest-mock's mocker.patch*, mocker.spy, mocker.stub and mocker.Mock*; test through the real code or a fake at the boundary. monkeypatch (setattr, setenv, setitem) is not counted: it is pytest's way to set configuration for a test."
 scope: {language: python, files: ["@python-tests"]}
 enforce:
-  - target: ast-grep
-    mode: no-increase
-    rule:
-      kind: call
-      any:
-        - has:
-            field: function
-            regex: "^(((unittest\\.)?mock\\.)?(patch(\\.object|\\.dict|\\.multiple)?|Mock|MagicMock|AsyncMock|NonCallableMock|NonCallableMagicMock|create_autospec)|mocker\\.(patch(\\.object|\\.dict|\\.multiple)?|spy|stub|async_stub|Mock|MagicMock|AsyncMock|NonCallableMock|create_autospec))$"
-        - all:
-            - has: {field: function, kind: identifier, pattern: $F}
-            - inside:
-                kind: module
-                stopBy: end
-                has:
-                  kind: import_from_statement
-                  all:
-                    - has: {field: module_name, regex: "^(unittest\\.)?mock$"}
-                    - has: {kind: aliased_import, all: [{has: {field: name, regex: "^(patch|Mock|MagicMock|AsyncMock|NonCallableMock|NonCallableMagicMock|create_autospec)$"}}, {has: {field: alias, pattern: $F}}]}
-        - all:
-            - has:
-                field: function
-                kind: attribute
-                regex: "^[A-Za-z_][A-Za-z0-9_]*\\.(patch(\\.object|\\.dict|\\.multiple)?|Mock|MagicMock|AsyncMock|NonCallableMock|NonCallableMagicMock|create_autospec)$"
-                any:
-                  - has: {field: object, kind: identifier, pattern: $M}
-                  - has: {field: object, has: {field: object, kind: identifier, pattern: $M}}
-            - inside:
-                kind: module
-                stopBy: end
-                has:
+  - ast-grep:
+      mode: no-increase
+      rule:
+        kind: call
+        any:
+          - has:
+              field: function
+              regex: "^(((unittest\\.)?mock\\.)?(patch(\\.object|\\.dict|\\.multiple)?|Mock|MagicMock|AsyncMock|NonCallableMock|NonCallableMagicMock|create_autospec)|mocker\\.(patch(\\.object|\\.dict|\\.multiple)?|spy|stub|async_stub|Mock|MagicMock|AsyncMock|NonCallableMock|create_autospec))$"
+          - all:
+              - has: {field: function, kind: identifier, pattern: $F}
+              - inside:
+                  kind: module
+                  stopBy: end
+                  has:
+                    kind: import_from_statement
+                    all:
+                      - has: {field: module_name, regex: "^(unittest\\.)?mock$"}
+                      - has: {kind: aliased_import, all: [has: {field: name, regex: "^(patch|Mock|MagicMock|AsyncMock|NonCallableMock|NonCallableMagicMock|create_autospec)$"}, has: {field: alias, pattern: $F}]}
+          - all:
+              - has:
+                  field: function
+                  kind: attribute
+                  regex: "^[A-Za-z_][A-Za-z0-9_]*\\.(patch(\\.object|\\.dict|\\.multiple)?|Mock|MagicMock|AsyncMock|NonCallableMock|NonCallableMagicMock|create_autospec)$"
                   any:
-                    - kind: import_statement
-                      has: {kind: aliased_import, all: [{has: {field: name, regex: "^(unittest\\.)?mock$"}}, {has: {field: alias, pattern: $M}}]}
-                    - kind: import_from_statement
-                      all:
-                        - has: {field: module_name, regex: "^unittest$"}
-                        - has: {kind: aliased_import, all: [{has: {field: name, regex: "^mock$"}}, {has: {field: alias, pattern: $M}}]}
-examples:
+                    - has: {field: object, kind: identifier, pattern: $M}
+                    - has: {field: object, has: {field: object, kind: identifier, pattern: $M}}
+              - inside:
+                  kind: module
+                  stopBy: end
+                  has:
+                    any:
+                      - kind: import_statement
+                        has: {kind: aliased_import, all: [has: {field: name, regex: "^(unittest\\.)?mock$"}, has: {field: alias, pattern: $M}]}
+                      - kind: import_from_statement
+                        all:
+                          - has: {field: module_name, regex: "^unittest$"}
+                          - has: {kind: aliased_import, all: [has: {field: name, regex: "^mock$"}, has: {field: alias, pattern: $M}]}
+tests:
   match:
     - "from unittest.mock import patch\n\n\n@patch(\"app.billing.stripe\")\ndef test_charge(stripe) -> None:\n    charge()\n"
     - "from unittest.mock import AsyncMock\n\n\nasync def test_send() -> None:\n    client = AsyncMock()\n    await send(client)\n"

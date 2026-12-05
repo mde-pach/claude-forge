@@ -1,6 +1,5 @@
 # Adapted from ollama, https://github.com/TerminalSkills/skills (skills/ollama),
 # Apache License 2.0, Copyright 2025 Terminal Skills: its local checks only.
-id: ai-models/ollama/ollama-check
 description: Checking code that calls a local Ollama server against the running server, with the ollama CLI and curl.
 relevant:
   - The task builds, changes or debugs code that calls a local Ollama server or a model served by Ollama.
@@ -13,7 +12,7 @@ text: |
   3. Compare the answer's shape with what the code reads (`message.content` for the native API, `choices[0].message.content` for the OpenAI one), then run the code's own path once against the server.
 
   A server at another address is set by `OLLAMA_HOST`; use the one the code uses.
-examples:
+tests:
   selected:
     - "Our summariser calls Ollama with llama3 and returns empty strings, debug it."
     - "Switch the chat client to a local Ollama model and make sure it works."

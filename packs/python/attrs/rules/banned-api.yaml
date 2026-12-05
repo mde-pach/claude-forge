@@ -1,13 +1,25 @@
-id: python/attrs/banned-api
 description: "No import or call of the APIs banned here in attrs code: use the replacement ruff's message names."
 scope: {"language": "python"}
 enforce:
   # Use attrs' current API (@attrs.define, @attrs.frozen, attrs.field), not the classic attr.s, attr.attrs, attr.ib, attr.attrib and attr.dataclass.
-  - target: tool
-    tool: ruff
-    expects: "TID251"
-    snippet: "[tool.ruff.lint]\nextend-select = [\"TID251\"]\n\n[tool.ruff.lint.flake8-tidy-imports.banned-api]\n\"attr.s\".msg = \"use @attrs.define (or @attrs.frozen)\"\n\"attr.attrs\".msg = \"use @attrs.define (or @attrs.frozen)\"\n\"attr.dataclass\".msg = \"use @attrs.define\"\n\"attr.ib\".msg = \"use attrs.field()\"\n\"attr.attrib\".msg = \"use attrs.field()\"\n"
-examples:
+  - tool:
+      tool: ruff
+      codes: [TID251]
+      settings:
+        lint:
+          flake8-tidy-imports:
+            banned-api:
+              attr.s:
+                msg: use @attrs.define (or @attrs.frozen)
+              attr.attrs:
+                msg: use @attrs.define (or @attrs.frozen)
+              attr.dataclass:
+                msg: use @attrs.define
+              attr.ib:
+                msg: use attrs.field()
+              attr.attrib:
+                msg: use attrs.field()
+tests:
   match:
     - "import attr\n\n\n@attr.s\nclass Point:\n    x = attr.ib()\n"
     - "from attr import attrib, attrs\n\n\n@attrs\nclass Point:\n    x = attrib(default=0)\n"

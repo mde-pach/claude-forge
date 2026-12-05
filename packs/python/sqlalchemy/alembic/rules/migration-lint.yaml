@@ -1,12 +1,8 @@
-id: python/sqlalchemy/alembic/migration-lint
 description: New revisions do not break the running app during a deploy (no column or table renames, type changes, new required columns or DROP DATABASE); Squawk lints the SQL Alembic renders offline.
 scope: {language: python, files: ["@alembic-migrations"]}
 enforce:
-  - target: check
-    stage: migration
-    # the head revisions' files: alembic heads prints each head's id first
-    run: |
-      _revs=$(forge_role_files @alembic-migrations | grep '\.py$')
-      forge_squawk_alembic $(if [ -n "$_revs" ]; then forge_do alembic heads | while IFS=' ' read -r _id _rest; do [ -z "$_id" ] || grep -lE "^revision[^=]*=[[:space:]]*['\"]$_id['\"]" $_revs; done; fi)
-    changed_run: "forge_squawk_alembic {files}"
-    when_changed: ["@alembic-migrations"]
+  - run:
+      phase: migration
+      whole: {extension: squawk-alembic, with: {revisions: heads}}
+      files: {extension: squawk-alembic}
+      when_changed: ["@alembic-migrations"]

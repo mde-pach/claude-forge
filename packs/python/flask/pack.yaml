@@ -1,5 +1,3 @@
-id: python/flask
 description: Flask applications.
-level: project
-detect:
-  deps_any: [{ecosystem: pypi, name: flask}]
+when:
+  dep: {ecosystem: pypi, name: flask}

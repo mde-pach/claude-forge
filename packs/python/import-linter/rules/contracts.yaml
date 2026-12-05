@@ -1,9 +1,10 @@
-id: python/import-linter/contracts
 description: "The change keeps the import-linter contracts the project declares (layers, forbidden and independent packages): an import chain that breaks one through a module the change touched fails, and every broken chain does when the change edits the contracts. Remove the import or move the code where the contract allows it; the contracts are the project's, so change them only if the user asks."
-scope: {language: any, files: ["**/*.py", ".importlinter", "setup.cfg", "pyproject.toml"]}
+scope: {files: ["**/*.py", ".importlinter", "setup.cfg", "pyproject.toml"]}
 enforce:
-  - {target: check, stage: lint, run: "forge_import_linter"}
-examples:
+  - run:
+      phase: lint
+      whole: {extension: import-linter}
+tests:
   match:
     # the lowest layer now imports the highest
     - head:

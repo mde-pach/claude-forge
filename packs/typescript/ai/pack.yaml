@@ -1,9 +1,8 @@
-id: typescript/ai
 description: The Vercel AI SDK (ai).
-level: project
-detect:
-  deps_any: [{ecosystem: npm, name: ai}]
-context:
+when:
+  dep: {ecosystem: npm, name: ai}
+norms:
   - text: |
       AI SDK 7: system prompts go in `instructions`, not in a `role: "system"` message in `messages` / `prompt` (unless `allowSystemInMessages: true`).
-    when: {deps: [{ecosystem: npm, name: ai, version: ">=7.0.0"}]}
+    when:
+      dep: {ecosystem: npm, name: ai, version: '>=7.0.0'}

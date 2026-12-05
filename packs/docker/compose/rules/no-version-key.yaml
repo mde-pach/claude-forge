@@ -1,14 +1,12 @@
-id: docker/compose/no-version-key
 description: "No top-level version key; Compose ignores it and warns."
 scope: {language: yaml, files: ["@compose"]}
 enforce:
-  - target: ast-grep
-    mode: forbid
-    rule:
-      kind: block_mapping_pair
-      has: {field: key, regex: "^[\"']?(version)[\"']?$"}
-      inside: {kind: block_mapping, inside: {kind: block_node, inside: {kind: document}}}
-examples:
+  - ast-grep:
+      rule:
+        kind: block_mapping_pair
+        has: {field: key, regex: "^[\"']?(version)[\"']?$"}
+        inside: {kind: block_mapping, inside: {kind: block_node, inside: {kind: document}}}
+tests:
   match:
     - "version: \"3.8\"\nservices:\n  db:\n    image: postgres:17\n"
   no_match:

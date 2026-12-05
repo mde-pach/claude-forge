@@ -1,17 +1,11 @@
-id: typescript/react/view-transition-reduced-motion
 description: "A project animating with React's <ViewTransition> has a prefers-reduced-motion rule for its ::view-transition-* animations in its CSS (@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none } })."
-scope: {language: any}
 enforce:
-  - target: check
-    stage: lint
-    run: |
-      _vt=$(git ls-files '*.tsx' '*.jsx' | xargs grep -lE "import[[:space:]]*\{[^}]*ViewTransition[^}]*\}[[:space:]]*from[[:space:]]*['\"]react['\"]" /dev/null | head -n 1)
-      [ -n "$_vt" ] || return 0
-      git ls-files '*.css' '*.scss' | xargs grep -l 'prefers-reduced-motion' /dev/null | xargs grep -l 'view-transition' /dev/null | grep -q . && return 0
-      echo "$_vt:1 uses <ViewTransition>, and no stylesheet turns its animations off under prefers-reduced-motion"
-      false
-    when_changed: ["**/*.tsx", "**/*.jsx", "**/*.css", "**/*.scss"]
-examples:
+  - run:
+      phase: lint
+      whole:
+        shell: "_vt=$(git ls-files '*.tsx' '*.jsx' | xargs grep -lE \"import[[:space:]]*\\{[^}]*ViewTransition[^}]*\\}[[:space:]]*from[[:space:]]*['\\\"]react['\\\"]\" /dev/null | head -n 1)\n[ -n \"$_vt\" ] || exit 0\ngit ls-files '*.css' '*.scss' | xargs grep -l 'prefers-reduced-motion' /dev/null | xargs grep -l 'view-transition' /dev/null | grep -q . && exit 0\necho \"$_vt:1 uses <ViewTransition>, and no stylesheet turns its animations off under prefers-reduced-motion\"\nfalse"
+      when_changed: ["**/*.tsx", "**/*.jsx", "**/*.css", "**/*.scss"]
+tests:
   match:
     - files: {src/App.tsx: "import { ViewTransition } from \"react\";\n\nexport const App = () => <ViewTransition><main /></ViewTransition>;\n", src/index.css: "main { margin: 0; }\n"}
   no_match:

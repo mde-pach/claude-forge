@@ -4,21 +4,17 @@ signals:
   sql.dialect:
     - rank: 50
       value: postgresql
-      in: [package, root]
-      any:
-        - {file: [drizzle.config.ts, drizzle.config.mts, drizzle.config.cts, drizzle.config.js, drizzle.config.mjs, drizzle.config.cjs, drizzle.config.json], regex: '(?m)^[ \t]*["'']?dialect["'']?[ \t]*:[ \t]*["''`]postgresql["''`]'}
+      when:
+        content: {files: [drizzle.config.ts, drizzle.config.mts, drizzle.config.cts, drizzle.config.js, drizzle.config.mjs, drizzle.config.cjs, drizzle.config.json], pattern: "^[ \\t]*[\"']?dialect[\"']?[ \\t]*:[ \\t]*[\"'`]postgresql[\"'`]", in: [unit, project]}
     - rank: 51
       value: sqlite
-      in: [package, root]
-      any:
-        - {file: [drizzle.config.ts, drizzle.config.mts, drizzle.config.cts, drizzle.config.js, drizzle.config.mjs, drizzle.config.cjs, drizzle.config.json], regex: '(?m)^[ \t]*["'']?dialect["'']?[ \t]*:[ \t]*["''`](sqlite|turso)["''`]'}
+      when:
+        content: {files: [drizzle.config.ts, drizzle.config.mts, drizzle.config.cts, drizzle.config.js, drizzle.config.mjs, drizzle.config.cjs, drizzle.config.json], pattern: "^[ \\t]*[\"']?dialect[\"']?[ \\t]*:[ \\t]*[\"'`](sqlite|turso)[\"'`]", in: [unit, project]}
     - rank: 52
       value: mysql
-      in: [package, root]
-      any:
-        - {file: [drizzle.config.ts, drizzle.config.mts, drizzle.config.cts, drizzle.config.js, drizzle.config.mjs, drizzle.config.cjs, drizzle.config.json], regex: '(?m)^[ \t]*["'']?dialect["'']?[ \t]*:[ \t]*["''`]mysql["''`]'}
+      when:
+        content: {files: [drizzle.config.ts, drizzle.config.mts, drizzle.config.cts, drizzle.config.js, drizzle.config.mjs, drizzle.config.cjs, drizzle.config.json], pattern: "^[ \\t]*[\"']?dialect[\"']?[ \\t]*:[ \\t]*[\"'`]mysql[\"'`]", in: [unit, project]}
     - rank: 53
       value: other
-      in: [package, root]
-      any:
-        - {file: [drizzle.config.ts, drizzle.config.mts, drizzle.config.cts, drizzle.config.js, drizzle.config.mjs, drizzle.config.cjs, drizzle.config.json]}
+      when:
+        files: [drizzle.config.ts, drizzle.config.mts, drizzle.config.cts, drizzle.config.js, drizzle.config.mjs, drizzle.config.cjs, drizzle.config.json]

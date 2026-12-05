@@ -1,35 +1,33 @@
-id: typescript/no-insecure-random
 description: "Math.random() is predictable, so it never produces a token, secret, nonce, salt, password, API key, session id or verification code: use crypto.randomUUID(), crypto.getRandomValues() or node:crypto's randomBytes/randomInt instead."
 scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests"]}
 enforce:
-  - target: ast-grep
-    mode: forbid
-    utils:
+  - ast-grep:
+      utils:
       # a name that holds a secret: csrfToken, sessionId, resetCode, salt, but not maxTokens or statusCode
-      secret-name:
-        regex: "(?i)(token|secret|nonce|salt|otp|passw(or)?d|api_?key|session_?id|reset_?id|(verification|reset|otp|auth|invite|confirm|access|login|pin|recovery|backup|one_?time)_?code|^code)[\"']?$"
-      secret-function:
-        any:
-          - {kind: function_declaration, has: {field: name, matches: secret-name}}
-          - {kind: method_definition, has: {field: name, matches: secret-name}}
-          - any: [{kind: arrow_function}, {kind: function_expression}]
-            inside: {kind: variable_declarator, has: {field: name, matches: secret-name}}
-    rule:
-      pattern: Math.random()
+        secret-name:
+          regex: "(?i)(token|secret|nonce|salt|otp|passw(or)?d|api_?key|session_?id|reset_?id|(verification|reset|otp|auth|invite|confirm|access|login|pin|recovery|backup|one_?time)_?code|^code)[\"']?$"
+        secret-function:
+          any:
+            - {kind: function_declaration, has: {field: name, matches: secret-name}}
+            - {kind: method_definition, has: {field: name, matches: secret-name}}
+            - any: [kind: arrow_function, kind: function_expression]
+              inside: {kind: variable_declarator, has: {field: name, matches: secret-name}}
+      rule:
+        pattern: Math.random()
       # within the same statement (a jitter delay inside refreshToken() is not a token)
-      inside:
-        stopBy: {kind: statement_block}
-        any:
-          - {kind: variable_declarator, has: {field: name, matches: secret-name}}
-          - {kind: assignment_expression, has: {field: left, matches: secret-name}}
-          - {kind: augmented_assignment_expression, has: {field: left, matches: secret-name}}
-          - {kind: pair, has: {field: key, matches: secret-name}}
-          - {kind: public_field_definition, has: {field: name, matches: secret-name}}
-          - kind: return_statement
-            inside:
-              stopBy: {any: [{kind: function_declaration}, {kind: method_definition}, {kind: arrow_function}, {kind: function_expression}]}
-              matches: secret-function
-examples:
+        inside:
+          stopBy: {kind: statement_block}
+          any:
+            - {kind: variable_declarator, has: {field: name, matches: secret-name}}
+            - {kind: assignment_expression, has: {field: left, matches: secret-name}}
+            - {kind: augmented_assignment_expression, has: {field: left, matches: secret-name}}
+            - {kind: pair, has: {field: key, matches: secret-name}}
+            - {kind: public_field_definition, has: {field: name, matches: secret-name}}
+            - kind: return_statement
+              inside:
+                stopBy: {any: [kind: function_declaration, kind: method_definition, kind: arrow_function, kind: function_expression]}
+                matches: secret-function
+tests:
   match:
     - |
       export function createSession(userId: string) {

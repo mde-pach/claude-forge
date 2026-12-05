@@ -1,19 +1,17 @@
-id: typescript/yarn/release-age
 description: "Yarn installs only versions published at least 3 days ago (.yarnrc.yml npmMinimalAgeGate, in minutes, 4320 or more, or a duration such as 3d from Yarn 4.11; read by Yarn 4.10 and later, so a packageManager pin below it is reported too); a compromised release is caught before it lands. Packages that must update sooner go in npmPreapprovedPackages. A change is held only to the settings it made missing or weak."
-scope: {language: any}
 enforce:
-  - target: keys
-    files: [{file: .yarnrc.yml}]
-    assert:
+  - keys:
+      files: [file: .yarnrc.yml]
+      assert:
       # a duration such as 7d from Yarn 4.11
-      - {key: npmMinimalAgeGate, op: at-least, at_least: cooldown, unit: minutes, durations: true, says: "{key} is {value}; set {key}: {want} (minutes, {duration}) or more so a freshly published (possibly compromised) version is not installed. Packages you must update sooner go in npmPreapprovedPackages."}
-      - file: package.json
-        key: ["devEngines.packageManager[name=yarn].version", packageManager]
-        op: version-at-least
-        version: "4.10.0"
-        pattern: '^(?:yarn@)?([^a-z+][^+]*)'
-        says: "yarn is required as {pins}; require yarn >= 4.10 (packageManager \"yarn@4.10.0\" or later): older Yarn does not read npmMinimalAgeGate."
-examples:
+        - {key: npmMinimalAgeGate, op: at-least, at_least: cooldown, unit: minutes, durations: true, says: "{key} is {value}; set {key}: {want} (minutes, {duration}) or more so a freshly published (possibly compromised) version is not installed. Packages you must update sooner go in npmPreapprovedPackages."}
+        - file: package.json
+          key: ["devEngines.packageManager[name=yarn].version", packageManager]
+          op: version-at-least
+          version: "4.10.0"
+          pattern: '^(?:yarn@)?([^a-z+][^+]*)'
+          says: "yarn is required as {pins}; require yarn >= 4.10 (packageManager \"yarn@4.10.0\" or later): older Yarn does not read npmMinimalAgeGate."
+tests:
   match:
     - files: {.yarnrc.yml: "nodeLinker: node-modules\n"}
     - files: {.yarnrc.yml: "npmMinimalAgeGate: 1d\n"}

@@ -1,131 +1,38 @@
-id: typescript/biome
 description: "The Biome checks switched on report as errors: fix what Biome says."
 scope: {"language": "typescript"}
 enforce:
   # Biome's accessibility rules are errors in JSX and in Vue, Svelte, Astro and HTML templates (the European Accessibility Act applies to e-commerce since June 2025); Biome lints templates with html.experimentalFullSupportEnabled.
-  - target: tool
-    tool: biome
-    expects: "lint/a11y/useAltText"
-    snippet: "\"html\": {\"experimentalFullSupportEnabled\": true}, \"linter\": {\"rules\": {\"a11y\": \"error\"}}"
-  - target: tool
-    tool: biome
-    expects: "lint/a11y/useButtonType"
-    snippet: "\"html\": {\"experimentalFullSupportEnabled\": true}, \"linter\": {\"rules\": {\"a11y\": \"error\"}}"
-  # .sort() and .toSorted() always get a compare function (strings too, (a, b) => a.localeCompare(b)); the default compares as strings, so [10, 9].sort() is [10, 9].
-  - target: tool
-    tool: biome
-    expects: "lint/suspicious/useArraySortCompare"
-    snippet: "\"linter\": {\"rules\": {\"suspicious\": {\"useArraySortCompare\": \"error\"}}}"
-  # await is only applied to a promise (or another thenable): awaiting a plain value usually means the called API is not what the code assumes.
-  - target: tool
-    tool: biome
-    expects: "lint/nursery/useAwaitThenable"
-    snippet: "\"linter\": {\"rules\": {\"nursery\": {\"useAwaitThenable\": \"error\"}}}"
-  # A catch block that throws a new error passes the caught one as its cause: new Error("…", { cause: err }).
-  - target: tool
-    tool: biome
-    expects: "lint/style/useErrorCause"
-    snippet: "\"linter\": {\"rules\": {\"style\": {\"useErrorCause\": \"error\"}}}"
-  # new Error() and its subclasses get a message that says what failed: an empty error cannot be diagnosed from a log.
-  - target: tool
-    tool: biome
-    expects: "lint/suspicious/useErrorMessage"
-    snippet: "\"linter\": {\"rules\": {\"suspicious\": {\"useErrorMessage\": \"error\"}}}"
-  # A switch over a union or enum handles every member, so a member added later is a type error instead of a silent fall-through.
-  - target: tool
-    tool: biome
-    expects: "lint/nursery/useExhaustiveSwitchCases"
-    snippet: "\"linter\": {\"rules\": {\"nursery\": {\"useExhaustiveSwitchCases\": \"error\"}}}"
-  # No iframe sandbox with both allow-scripts and allow-same-origin: together they let the framed page remove its own sandbox.
-  - target: tool
-    tool: biome
-    expects: "lint/nursery/noUnsafeIframeSandbox"
-    snippet: "\"linter\": {\"rules\": {\"nursery\": {\"noUnsafeIframeSandbox\": \"error\"}}}"
-  # No spread of the accumulator inside reduce ((acc, x) => ({ ...acc, … })): it copies the accumulator on every step, O(n²). Mutate the accumulator, or use Object.fromEntries / push.
-  - target: tool
-    tool: biome
-    expects: "lint/performance/noAccumulatingSpread"
-    snippet: "\"linter\": {\"rules\": {\"performance\": {\"noAccumulatingSpread\": \"error\"}}}"
-  # No Function, Object, String, Number, Boolean or {} as types; write the function signature, object shape or primitive type.
-  - target: tool
-    tool: biome
-    expects: "lint/complexity/noBannedTypes"
-    snippet: "\"linter\": {\"rules\": {\"complexity\": {\"noBannedTypes\": \"error\"}}}"
-  # No console.log, info or debug in application code; console.warn and console.error stay allowed.
-  - target: tool
-    tool: biome
-    expects: "lint/suspicious/noConsole"
-    snippet: "\"linter\": {\"rules\": {\"suspicious\": {\"noConsole\": {\"level\": \"error\", \"options\": {\"allow\": [\"warn\", \"error\"]}}}}}"
-  # No const enum; isolated transpilers and type stripping cannot inline it. Use a union of literals or an as const object.
-  - target: tool
-    tool: biome
-    expects: "lint/suspicious/noConstEnum"
-    snippet: "\"linter\": {\"rules\": {\"suspicious\": {\"noConstEnum\": \"error\"}}}"
-  # No empty block statements; an intentionally empty block says why in a comment.
-  - target: tool
-    tool: biome
-    expects: "lint/suspicious/noEmptyBlockStatements"
-    snippet: "\"linter\": {\"rules\": {\"suspicious\": {\"noEmptyBlockStatements\": \"error\"}}}"
-  # A promise is awaited, returned, or handled with .catch(); a call left floating loses its rejection and lets the caller continue before the write it started has finished.
-  - target: tool
-    tool: biome
-    expects: "lint/nursery/noFloatingPromises"
-    snippet: "\"linter\": {\"rules\": {\"nursery\": {\"noFloatingPromises\": \"error\"}}}"
-  # No import cycle between modules (a.ts imports b.ts, which imports a.ts): one of them sees the other's exports undefined while it initialises, depending on which is loaded first. Move what both need into a third module.
-  - target: tool
-    tool: biome
-    expects: "lint/suspicious/noImportCycles"
-    snippet: "\"linter\": {\"rules\": {\"suspicious\": {\"noImportCycles\": \"error\"}}}"
-  # No __proto__; use Object.getPrototypeOf, Object.setPrototypeOf or Object.create.
-  - target: tool
-    tool: biome
-    expects: "lint/suspicious/noProto"
-    snippet: "\"linter\": {\"rules\": {\"suspicious\": {\"noProto\": \"error\"}}}"
-  # No API keys, tokens or private keys in code. Read them from the environment.
-  - target: tool
-    tool: biome
-    expects: "lint/security/noSecrets"
-    snippet: "\"linter\": {\"rules\": {\"security\": {\"noSecrets\": {\"level\": \"error\", \"options\": {\"entropyThreshold\": 50}}}}}, \"overrides\": [{\"includes\": [\"**/*.test.*\", \"**/*.spec.*\", \"**/generated/**\"], \"linter\": {\"rules\": {\"security\": {\"noSecrets\": \"off\"}}}}]"
-  # No variable shadows one of an enclosing scope: an edit made later to the inner one is easily meant for the outer one. Rename one of them.
-  - target: tool
-    tool: biome
-    expects: "lint/suspicious/noShadow"
-    snippet: "\"linter\": {\"rules\": {\"suspicious\": {\"noShadow\": \"error\"}}}"
-  # Every imported package is declared in the package.json of the importing package: a transitive dependency works locally and breaks on the next install. Add it with the package manager.
-  - target: tool
-    tool: biome
-    expects: "lint/correctness/noUndeclaredDependencies"
-    snippet: "\"linter\": {\"rules\": {\"correctness\": {\"noUndeclaredDependencies\": \"error\"}}}"
-  # No unused function parameter: it is usually left from a refactor that stopped half-way. Remove it, or prefix an intentionally unused one with an underscore.
-  - target: tool
-    tool: biome
-    expects: "lint/correctness/noUnusedFunctionParameters"
-    snippet: "\"linter\": {\"rules\": {\"correctness\": {\"noUnusedFunctionParameters\": \"error\"}}}"
-  # No unused imports or variables.
-  - target: tool
-    tool: biome
-    expects: "lint/correctness/noUnusedImports"
-    snippet: "\"linter\": {\"rules\": {\"correctness\": {\"noUnusedImports\": \"error\", \"noUnusedVariables\": \"error\"}}}"
-  - target: tool
-    tool: biome
-    expects: "lint/correctness/noUnusedVariables"
-    snippet: "\"linter\": {\"rules\": {\"correctness\": {\"noUnusedImports\": \"error\", \"noUnusedVariables\": \"error\"}}}"
-  # No catch that only rethrows the error it caught: remove the try, or handle the error.
-  - target: tool
-    tool: biome
-    expects: "lint/complexity/noUselessCatch"
-    snippet: "\"linter\": {\"rules\": {\"complexity\": {\"noUselessCatch\": \"error\"}}}"
-  # Only Error objects are thrown (throw new Error("…"), never throw "failed"): a string or object carries no stack trace.
-  - target: tool
-    tool: biome
-    expects: "lint/style/useThrowOnlyError"
-    snippet: "\"linter\": {\"rules\": {\"style\": {\"useThrowOnlyError\": \"error\"}}}"
-  # Imports and re-exports used only as types are written import type / export type, so type stripping and isolated transpilers drop them instead of importing a module that has no such value at run time.
-  - target: tool
-    tool: biome
-    expects: "lint/style/useImportType"
-    snippet: "\"linter\": {\"rules\": {\"style\": {\"useImportType\": \"error\", \"useExportType\": \"error\"}}}"
-  - target: tool
-    tool: biome
-    expects: "lint/style/useExportType"
-    snippet: "\"linter\": {\"rules\": {\"style\": {\"useImportType\": \"error\", \"useExportType\": \"error\"}}}"
+  - tool:
+      tool: biome
+      codes: [lint/a11y/useAltText, lint/a11y/useButtonType, lint/suspicious/useArraySortCompare, lint/nursery/useAwaitThenable, lint/style/useErrorCause, lint/suspicious/useErrorMessage, lint/nursery/useExhaustiveSwitchCases, lint/nursery/noUnsafeIframeSandbox, lint/performance/noAccumulatingSpread, lint/complexity/noBannedTypes, lint/suspicious/noConsole, lint/suspicious/noConstEnum, lint/suspicious/noEmptyBlockStatements, lint/nursery/noFloatingPromises, lint/suspicious/noImportCycles, lint/suspicious/noProto, lint/security/noSecrets, lint/suspicious/noShadow, lint/correctness/noUndeclaredDependencies, lint/correctness/noUnusedFunctionParameters, lint/correctness/noUnusedImports, lint/correctness/noUnusedVariables, lint/complexity/noUselessCatch, lint/style/useThrowOnlyError, lint/style/useImportType, lint/style/useExportType]
+      settings:
+        html:
+          experimentalFullSupportEnabled: true
+        linter:
+          rules:
+            a11y: error
+            suspicious:
+              noConsole:
+                options:
+                  allow:
+                    - warn
+                    - error
+            security:
+              noSecrets:
+                options:
+                  entropyThreshold: 50
+            correctness:
+              noUnusedVariables: error
+              noUnusedImports: error
+            style:
+              useExportType: error
+              useImportType: error
+        overrides:
+          - includes:
+              - '**/*.test.*'
+              - '**/*.spec.*'
+              - '**/generated/**'
+            linter:
+              rules:
+                security:
+                  noSecrets: off

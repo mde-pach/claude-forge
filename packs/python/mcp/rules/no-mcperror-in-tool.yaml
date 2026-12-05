@@ -1,29 +1,26 @@
-id: python/mcp/no-mcperror-in-tool
 description: "An MCPServer tool reports a failure it expects by raising ToolError (from mcp.server.mcpserver.exceptions), not MCPError: MCPError is a protocol error, so the client gets a JSON-RPC error instead of a tool result with is_error=True that the model can read and act on."
 scope: {language: python}
 enforce:
-  - target: ast-grep
-    mode: forbid
-    rule:
-      kind: raise_statement
-      has: {kind: call, has: {field: function, pattern: $E}}
-      inside:
-        kind: decorated_definition
-        stopBy: end
-        has:
-          kind: decorator
+  - ast-grep:
+      rule:
+        kind: raise_statement
+        has: {kind: call, has: {field: function, pattern: $E}}
+        inside:
+          kind: decorated_definition
+          stopBy: end
           has:
-            stopBy: end
-            kind: attribute
-            regex: "\\.tool$"
-            has: {field: object, pattern: $S}
-    where:
-      E: {declared: {package: mcp, name: MCPError}}
-      S: {type: {package: mcp, name: MCPServer}}
+            kind: decorator
+            has:
+              stopBy: end
+              kind: attribute
+              regex: "\\.tool$"
+              has: {field: object, pattern: $S}
+      where:
+        E: {declared: {package: mcp, name: MCPError}}
+        S: {type: {package: mcp, name: MCPServer}}
 when:
-  deps: [{ecosystem: pypi, name: mcp, version: ">=2.0.0"}]
-examples:
-  deps: [{ecosystem: pypi, name: mcp, version: "2.3.0"}]
+  dep: {ecosystem: pypi, name: mcp, version: '>=2.0.0'}
+tests:
   match:
     - |
       from mcp import MCPError
@@ -78,3 +75,4 @@ examples:
       @server.tool()
       def pay(order_id: int) -> str:
           raise UrlElicitationRequiredError([])
+  deps: [{ecosystem: pypi, name: mcp, version: "2.3.0"}]

@@ -1,28 +1,26 @@
-id: gitlab-ci/pinned-images
 description: "image: and services: entries name a version tag (or a digest), never latest or nothing."
 scope: {language: yaml, files: [".gitlab-ci.yml", ".gitlab/ci/**/*.yml", ".gitlab/ci/**/*.yaml"]}
 enforce:
-  - target: ast-grep
-    mode: forbid
-    rule:
-      kind: flow_node
-      all:
-        - any: [{regex: ":latest[\"']?$"}, {regex: "^[\"']?([^/\"'$]*/)*[^:/\"'@$]+[\"']?$"}]
-        - any:
-            - inside: {kind: block_mapping_pair, field: value, has: {field: key, regex: "^[\"']?image[\"']?$"}}
-            - inside: {kind: block_sequence_item, inside: {kind: block_sequence, inside: {kind: block_node, inside: {kind: block_mapping_pair, has: {field: key, regex: "^[\"']?services[\"']?$"}}}}}
-            - inside:
-                kind: block_mapping_pair
-                field: value
-                has: {field: key, regex: "^[\"']?name[\"']?$"}
-                inside:
-                  kind: block_mapping
+  - ast-grep:
+      rule:
+        kind: flow_node
+        all:
+          - any: [regex: ":latest[\"']?$", regex: "^[\"']?([^/\"'$]*/)*[^:/\"'@$]+[\"']?$"]
+          - any:
+              - inside: {kind: block_mapping_pair, field: value, has: {field: key, regex: "^[\"']?image[\"']?$"}}
+              - inside: {kind: block_sequence_item, inside: {kind: block_sequence, inside: {kind: block_node, inside: {kind: block_mapping_pair, has: {field: key, regex: "^[\"']?services[\"']?$"}}}}}
+              - inside:
+                  kind: block_mapping_pair
+                  field: value
+                  has: {field: key, regex: "^[\"']?name[\"']?$"}
                   inside:
-                    kind: block_node
-                    any:
-                      - inside: {kind: block_mapping_pair, has: {field: key, regex: "^[\"']?image[\"']?$"}}
-                      - inside: {kind: block_sequence_item, inside: {kind: block_sequence, inside: {kind: block_node, inside: {kind: block_mapping_pair, has: {field: key, regex: "^[\"']?services[\"']?$"}}}}}
-examples:
+                    kind: block_mapping
+                    inside:
+                      kind: block_node
+                      any:
+                        - inside: {kind: block_mapping_pair, has: {field: key, regex: "^[\"']?image[\"']?$"}}
+                        - inside: {kind: block_sequence_item, inside: {kind: block_sequence, inside: {kind: block_node, inside: {kind: block_mapping_pair, has: {field: key, regex: "^[\"']?services[\"']?$"}}}}}
+tests:
   match:
     - "test:\n  image: python:latest\n  script: pytest\n"
     - "test:\n  image: node\n  script: npm test\n"

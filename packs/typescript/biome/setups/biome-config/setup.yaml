@@ -1,0 +1,13 @@
+title: Biome
+order: 5
+when:
+  all:
+    - rules:
+        - typescript/biome/format-lint
+    - not:
+        files:
+          - biome.json
+          - biome.jsonc
+actions:
+  - template: {file: biome.json, template: biome.json}
+    what: create biome.json with Forge's starting settings

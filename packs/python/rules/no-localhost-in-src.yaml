@@ -1,19 +1,17 @@
-id: python/no-localhost-in-src
 description: "Application code does not hard-code a localhost URL (http://localhost:8000, postgresql://user@localhost/db, redis://127.0.0.1:6379), not even as a default (os.getenv(\"API_URL\", \"http://localhost:8000\")): read it from the environment or the project's settings, so the code works where it is deployed. Tests, settings modules and scripts may use one."
 scope: {language: python, files: ["**/*", "!@python-tests", "!**/tests/**", "!**/test/**", "!@django-settings", "!**/settings.py", "!**/config.py", "!**/settings/**", "!**/config/**", "!scripts/**", "!**/scripts/**", "!manage.py", "!docs/**", "!examples/**"]}
 enforce:
-  - target: ast-grep
-    mode: forbid
-    rule:
-      kind: string
-      regex: "(?i)\\b(https?|wss?|postgres(ql)?(\\+[a-z0-9]+)?|mysql(\\+[a-z0-9]+)?|redis|mongodb|amqp)://([^/@\\s\"']*@)?(localhost|127\\.0\\.0\\.1|0\\.0\\.0\\.0)([:/\"']|$)"
-      not:
-        any:
+  - ast-grep:
+      rule:
+        kind: string
+        regex: "(?i)\\b(https?|wss?|postgres(ql)?(\\+[a-z0-9]+)?|mysql(\\+[a-z0-9]+)?|redis|mongodb|amqp)://([^/@\\s\"']*@)?(localhost|127\\.0\\.0\\.1|0\\.0\\.0\\.0)([:/\"']|$)"
+        not:
+          any:
           # a docstring
-          - inside: {kind: expression_statement}
+            - inside: {kind: expression_statement}
           # a part of an f-string
-          - inside: {kind: interpolation, stopBy: end}
-examples:
+            - inside: {kind: interpolation, stopBy: end}
+tests:
   match:
     - "API_URL = \"http://localhost:8000/api\"\n"
     - "import os\n\nbase = os.getenv(\"API_URL\", \"http://localhost:8000\")\n"

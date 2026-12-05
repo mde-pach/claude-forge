@@ -1,7 +1,6 @@
 # Adapted from golang-pkg-go-dev, https://github.com/samber/cc-skills-golang (skills/golang-pkg-go-dev),
 # and charmed-bubbles, https://github.com/tpscloud/charmedimsure (skills/charmed-bubbles), both MIT License:
 # reading a Go module's API and versions from the toolchain, without the godig client they use.
-id: go/package-docs
 description: Reading a Go dependency's real API, versions and known vulnerabilities with go doc, go list and govulncheck.
 relevant:
   - The task writes new code that uses a library's components, types or functions.
@@ -15,7 +14,7 @@ text: |
   3. Vulnerabilities of the build: `go run golang.org/x/vuln/cmd/govulncheck@latest ./...`; it reports only the vulnerable symbols the code reaches.
   4. Read the module's source in the module cache when the docs are not enough: `go list -m -f '{{.Dir}}' <module>`.
   5. After changing a dependency: `go mod tidy`, then build and run the tests.
-examples:
+tests:
   selected:
     - "Use the bubbles textinput component for the search field."
     - "Upgrade github.com/jackc/pgx to the latest v5 and fix any API changes."

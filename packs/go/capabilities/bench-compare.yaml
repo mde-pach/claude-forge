@@ -1,7 +1,6 @@
 # Adapted from golang-benchmark and golang-performance, https://github.com/samber/cc-skills-golang
 # (skills/golang-benchmark, skills/golang-performance), MIT License: their before/after
 # measurement with benchstat and profiles, rewritten as one procedure.
-id: go/bench-compare
 description: Measuring a Go performance change with repeated benchmarks, benchstat and pprof profiles.
 relevant:
   - The task is to make Go code faster or use less memory.
@@ -16,7 +15,7 @@ text: |
   4. After the change, the same command into `new.txt`, then `go run golang.org/x/perf/cmd/benchstat@latest old.txt new.txt`.
   5. Read the delta and its p-value: `~` means no significant difference; a change is real only when benchstat reports it, for `sec/op`, `B/op` and `allocs/op`.
   6. Delete the profiles and result files when done, or keep the benchstat output for the commit message.
-examples:
+tests:
   selected:
     - "This JSON encoder is too slow, optimize it and show the improvement."
     - "Did my change to the parser regress performance? Compare it with main."

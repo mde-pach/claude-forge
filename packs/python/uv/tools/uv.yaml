@@ -1,0 +1,96 @@
+# uv as the project's package manager, found on PATH (§16). Forge also launches its own pinned
+# tools through `uvx` (ty, hadolint, zizmor, squawk): that stays direct, and `direct` matches
+# `uv` as a command only (never `uvx`, never `uv add` inside a message).
+#
+# What Forge asks of it: `lock-check` (python/uv/lock-sync: `uv lock --check`), `build-wheel`
+# (python/library/py-typed: `uv build --wheel --quiet -o <dir>`) and `run-python`
+# (python/library/py-typed: `uv run --no-project --quiet python -I -c <code> <args>`). What
+# changed between releases (astral-sh/uv changelogs/0.x.md):
+#
+# - 0.3.0 made the project interface (`uv lock`, `uv run`, uv.lock) stable (changelogs/0.3.x.md
+#   0.3.0: "the interfaces are stable and ready for production-use"); `uv lock --locked` fails
+#   on a stale lock there. 0.2.x had it behind preview with another lock format: 0.3.0 is the
+#   oldest covered release. `uv run --no-project` exists since 0.2.32 ("Add `--no-workspace`
+#   and `--no-project` in lieu of `--isolated`").
+# - 0.4.5 added `uv build` ("Implement `uv build`", #6895): before, `unrecognized subcommand
+#   'build'`. Same release: "Reflect exit code in `uv tool run` and `uv run`": before, `uv run`
+#   exits 1 whatever the child's non-zero status (0.3.0, 0.4.4: child 3 → 1; still a failure,
+#   so run-python is the same op on both sides). `--quiet` is ignored by `uv build` until
+#   0.4.17 ("Respect `--quiet` flag in `uv build`"): it prints `Building wheel...`, which the
+#   rule sends to a log anyway.
+# - 0.5.8 added `uv lock --check` ("Reframe `--locked` and `--frozen` as `--check` operations
+#   for `uv lock`"): before, `--check` is `unexpected argument`, so the older range uses
+#   `--locked` (same meaning; still accepted by 0.13.6).
+# - 0.8.0: a stale lock exits 1 instead of 2 ("Update `--check` to return an exit code of 1",
+#   #14167). Before 0.8.0 it is 2 like a usage error, told apart by the line: a stale lock says
+#   `error: The lockfile at `uv.lock` needs to be updated, but `--locked` was provided.`, never
+#   clap's `For more information, try '--help'.` (checked on 0.3.0 and 0.7.22).
+
+description: uv as the project's package manager, found on PATH
+source:
+  - path
+versions:
+  verified: "0.13.6"
+  ranges:
+    - from: "0.3.0"
+      to: "0.4.5"
+      source: "uv changelogs/0.3.x.md 0.3.0 (projects stable); changelogs/0.4.x.md 0.4.5 (uv build, #6895)"
+      ops:
+        "build-wheel":
+        "lock": [lock, --quiet]
+        "lock-check": [lock, --locked]
+        "run-python": [run, --no-project, --quiet, python, -I, -c]
+        add-dev: [add, --dev]
+    - from: "0.4.5"
+      to: "0.5.8"
+      source: "uv changelogs/0.4.x.md 0.4.5 (Implement uv build, #6895; uv run reflects the exit code)"
+      ops:
+        "build-wheel": [build, --wheel, --quiet, -o]
+        "lock": [lock, --quiet]
+        "lock-check": [lock, --locked]
+        "run-python": [run, --no-project, --quiet, python, -I, -c]
+        add-dev: [add, --dev]
+    - from: "0.5.8"
+      source: "uv changelogs/0.5.x.md 0.5.8 (--locked/--frozen reframed as --check for uv lock); changelogs/0.8.x.md 0.8.0 (#14167: stale lock exits 1)"
+      ops:
+        "build-wheel": [build, --wheel, --quiet, -o]
+        "lock": [lock, --quiet]
+        "lock-check": [lock, --check]
+        "run-python": [run, --no-project, --quiet, python, -I, -c]
+        add-dev: [add, --dev]
+operations:
+  "build-wheel": {rest: true}
+  "lock": {rest: true}
+  "lock-check": {rest: true}
+  "run-python": {rest: true}
+  add-dev: {rest: true}
+usage: {exit: [2], pattern: "^For more information, try .--help."}
+provision:
+  version: "0.13.1"
+  release:
+    url: "https://github.com/astral-sh/uv/releases/download/{version}/"
+    files: [uv, uvx]
+    assets:
+      Linux-x86_64: {file: "uv-x86_64-unknown-linux-musl.tar.gz", sha256: "6c86040a8f045ab9adc9e3ec4cdafa03fd00e9a988ed2bf28971c7fc2d0debd0"}
+      Linux-aarch64: {file: "uv-aarch64-unknown-linux-musl.tar.gz", sha256: "345a8308e4d1835cdfaadf692836fd3137a6d45864773f05ad7bf59442b1ba16"}
+      Darwin-arm64: {file: "uv-aarch64-apple-darwin.tar.gz", sha256: "cfe454573412ff7380d15fc7dae5997ab53ffce72fce0a78e91ddbc84001acd2"}
+      Darwin-x86_64: {file: "uv-x86_64-apple-darwin.tar.gz", sha256: "bb7b805bdcf3d0bc8c74ceb94569e6b3e8aa35bd492acdbb9d46bf46d9d4ff6b"}
+  path: [uv, uvx]
+  installs:
+    ecosystem: pypi
+    args: [tool, install, --quiet, --managed-python, --python, "{runtime}", "{package}=={version}"]
+    # The tools run on a uv-managed Python Forge downloads into its own cache: a person's or a
+    # project's choice of Python for their projects does not apply to them. UV_PYTHON_DOWNLOADS
+    # is set, not unset, because uv's own config (~/.config/uv/uv.toml `python-downloads =
+    # "never"`) also refuses the download and the environment outranks it (uv 0.13.2: "A managed
+    # Python download is available for Python 3.12, but Python downloads are set to 'never'"
+    # with the variable unset and that config; installed with it `automatic`). UV_PYTHON_PREFERENCE
+    # in the environment is a usage error beside --managed-python ("the argument
+    # `--managed-python` cannot be used with `--python-preference`"); in uv.toml the flag wins.
+    env: {UV_TOOL_DIR: "{dir}/env", UV_TOOL_BIN_DIR: "{dir}/bin", UV_CACHE_DIR: "{tools}/.uv-cache", UV_PYTHON_INSTALL_DIR: "{tools}/.python", UV_PYTHON_DOWNLOADS: automatic, UV_NO_PROGRESS: "1"}
+    unset: [VIRTUAL_ENV, UV_PYTHON, UV_SYSTEM_PYTHON, UV_PYTHON_PREFERENCE]
+    bin: "bin/{binary}"
+    runtime: {name: python, version: "3.12"}
+  expose:
+    when:
+      facts: {python.pm: [uv, pyproject, none]}

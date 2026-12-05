@@ -1,5 +1,8 @@
-id: typescript/vitest/run
 description: Tests pass.
 scope: {language: typescript}
 enforce:
-  - {target: check, stage: test, run: "forge_do vitest test", changed_run: "forge_do vitest test-changed", timeout: 300}
+  - run:
+      phase: test
+      whole: {tool: vitest, op: test}
+      files: {tool: vitest, op: test-changed}
+      timeout: 300

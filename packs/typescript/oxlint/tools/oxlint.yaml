@@ -1,0 +1,94 @@
+# oxlint, the project's own (§16), with its type-aware rules run by oxlint-tsgolint. What
+# changed between its releases, for what Forge asks of it (`--type-aware --deny-warnings
+# --format unix`, and the audit's `--type-aware --format json`):
+#
+# - 1.11.0 added `--type-aware` (apps/oxlint/CHANGELOG.md 1.11.0: "oxlint: Add `tsgolint`
+#   integration" #12485); 1.10.0 rejects it (`Error: `--type-aware` is not expected in
+#   this context`, exit 1).
+# - 1.11.2 is the oldest covered: from it a type-aware run without oxlint-tsgolint fails
+#   (CHANGELOG.md 1.11.2: "linter/tsgolint: Report an error if tsgolint executable failed to
+#   spawn" #12984; verified: `Error running tsgolint: "Failed to spawn tsgolint ..."`, exit
+#   1). On 1.11.0 the same run exits 0 having run no type-aware rule, which is what
+#   typescript/oxlint/lint must never do (its type-aware rules skipped silently).
+# - 1.15.0 (#13590, "Report an error if the tsgolint exe could not be found": `Failed to find
+#   tsgolint executable`), 1.51.0 (#19614: `typeAware` also as a config option) and the
+#   tsgolint protocol changes (1.25.0 #15048, BREAKING; each oxlint declares the
+#   oxlint-tsgolint it needs as a peer: >=0.1.5 for 1.14, >=0.14.1 for 1.50, >=7.0.2005 for
+#   1.90) keep the command line (verified 1.13.0, 1.14.0, 1.15.0, 1.50.0, 1.90.0).
+# - Usage errors exit 1, like findings with --deny-warnings; bpaf's `Error: ...` line on
+#   stderr tells them apart (`Error: `--x` is not expected in this context`, `Error:
+#   couldn't parse `bogus`: 'bogus' is not a known format`). Findings print `path:l:c:
+#   message [Warning/...]` on stdout; a bad config prints `Failed to parse configuration
+#   file.`; neither starts with `Error: `.
+# - 1.63.0 renamed the diagnostics' codes (CHANGELOG.md 1.63.0: "linter: Remove eslint
+#   prefixes from plugin names in diagnostics" #21806): `typescript-eslint(no-floating-promises)`
+#   became `typescript(no-floating-promises)`, `eslint-plugin-react-hooks(rules-of-hooks)`
+#   `react-hooks(rules-of-hooks)`, `eslint-plugin-next(…)` `next(…)`, and likewise for import,
+#   unicorn, react and node (verified 1.61.0, 1.62.0: the old codes; 1.63.0: the new ones). The
+#   audit matches the code a rule expects, as the current release names it, so it runs from
+#   1.63.0: `lint-json` is null before. The JSON format itself (`diagnostics[]`: `code`,
+#   `severity`, `message`) is the same from 1.11.2 to 1.90.0.
+
+description: oxlint, the project's own
+source:
+  - project
+versions:
+  verified: "1.90.0"
+  ranges:
+    - from: "1.11.2"
+      to: "1.63.0"
+      source: "oxc apps/oxlint/CHANGELOG.md 1.11.0 (#12485 `--type-aware`); 1.11.2 (#12984 error when tsgolint cannot spawn)"
+      ops:
+        "lint": [--type-aware, --deny-warnings, --format, unix, '{files}']
+        "lint-json":
+        "settings":
+    - from: "1.63.0"
+      source: "oxc apps/oxlint/CHANGELOG.md 1.63.0: Remove eslint prefixes from plugin names in diagnostics (#21806)"
+      ops:
+        "lint": [--type-aware, --deny-warnings, --format, unix, '{files}']
+        "lint-json": [--type-aware, --format, json]
+        "settings": [--print-config]
+operations:
+  "lint": {rest: true, files: many}
+  "lint-json": {rest: true}
+  "settings": {rest: true}
+usage: {exit: [1], pattern: "^Error: "}
+codes:
+  react(no-unstable-nested-components): {since: 1.66.0}
+  react(no-object-type-as-default-prop): {since: 1.66.0}
+  react(set-state-in-effect): {since: 1.79.0}
+  react(refs): {since: 1.79.0}
+  react(purity): {since: 1.79.0}
+  react(immutability): {since: 1.79.0}
+config:
+  locations:
+    - {file: .oxlintrc.json}
+  dialect: json
+  layering:
+    include: {file: oxlintrc.json, key: extends, list: true, dot: true}
+  create: .oxlintrc.json
+  personal: {arg: "-c"}
+  off:
+    form: '^(eslint|typescript|unicorn|oxc|import|react|node)\(([a-z0-9-]+)\)$'
+    files: [.oxlintrc.json]
+    path: [rules, "{1}/{2}"]
+    value: "off"
+audit:
+  op: lint-json
+  example: files
+  report:
+    format: json
+    json: {items: "diagnostics[]", fields: {code: code, level: severity, message: message}}
+    severity: {error: [error, warning], advice: ["*"]}
+    skips:
+      - {on: "{code}", pattern: '^$', says: "{tool} could not parse the example: {message}"}
+  unsatisfied: "oxlint rules not enabled"
+  effective:
+    op: settings
+    at:
+      - {code: '^eslint\((?P<name>[^)]+)\)$', pointers: ["/rules/{name}"]}
+      - {code: '^(?P<plugin>[^(]+)\((?P<name>[^)]+)\)$', pointers: ["/rules/{plugin}~1{name}"]}
+    on: ["deny", "error", "warn"]
+  applies:
+    files: [.oxlintrc.json, oxlint.config.ts]
+    deps: {npm: oxlint}

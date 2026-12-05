@@ -1,9 +1,7 @@
-id: typescript/react-router
 description: React Router framework mode (route module actions).
-level: project
-detect:
-  deps_any: [{ecosystem: npm, name: "@react-router/dev", version: ">=7.0.0"}]
-context:
+when:
+  dep: {ecosystem: npm, name: '@react-router/dev', version: '>=7.0.0'}
+norms:
   - text: |
       React Router framework mode: route modules export `loader` (GET data) and `action` (mutations), typed with `Route.LoaderArgs` / `Route.ActionArgs` from `./+types/<route>`.
   - text: |

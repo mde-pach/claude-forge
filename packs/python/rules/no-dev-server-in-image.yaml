@@ -1,9 +1,9 @@
-id: python/no-dev-server-in-image
 description: "Dockerfile CMD / ENTRYPOINT and Procfile processes run no development server: no --reload, fastapi dev or flask run --debug (a reloader wastes CPU in production, and Flask's debugger runs code from the browser). Use fastapi run, uvicorn without --reload, flask run without --debug, or gunicorn."
-scope: {language: any, files: ["@dockerfile", "@procfile"]}
+scope: {files: ["@dockerfile", "@procfile"]}
 enforce:
-  - {target: grep, mode: forbid, pattern: "^[[:space:]]*(CMD|ENTRYPOINT|[A-Za-z0-9_-]+:).*(--reload([^-A-Za-z]|$)|fastapi[\"',[:space:]]+dev([^A-Za-z]|$)|flask[\"',[:space:]]+(.*[\"',[:space:]])?--debug)"}
-examples:
+  - grep:
+      pattern: "^[[:space:]]*(CMD|ENTRYPOINT|[A-Za-z0-9_-]+:).*(--reload([^-A-Za-z]|$)|fastapi[\"',[:space:]]+dev([^A-Za-z]|$)|flask[\"',[:space:]]+(.*[\"',[:space:]])?--debug)"
+tests:
   match:
     - "FROM python:3.13-slim\nCOPY . /app\nCMD [\"uvicorn\", \"app.main:app\", \"--host\", \"0.0.0.0\", \"--reload\"]\n"
     - "FROM python:3.13-slim\nCMD [\"fastapi\", \"dev\", \"app/main.py\"]\n"

@@ -1,22 +1,20 @@
-id: python/archive-extract
 description: "TarFile.extractall() / extract() and shutil.unpack_archive() pass filter= (normally \"data\"): without it a crafted archive writes outside the target directory (absolute paths, .., links). zipfile sanitises its paths itself."
 scope: {language: python}
 enforce:
-  - target: ast-grep
-    mode: forbid
-    rule:
-      kind: call
-      any:
-        - pattern: "$T.extractall($$$)"
-        - pattern: "$T.extract($$$)"
-        - {pattern: "$U($$$)", has: {field: function, regex: "unpack_archive$"}}
-      not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^filter[[:space:]]*="}}}
+  - ast-grep:
+      rule:
+        kind: call
+        any:
+          - pattern: "$T.extractall($$$)"
+          - pattern: "$T.extract($$$)"
+          - {pattern: "$U($$$)", has: {field: function, regex: "unpack_archive$"}}
+        not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^filter[[:space:]]*="}}}
     # the archive is a tarfile TarFile by its type (§15.1), not any object with extractall() (ruff
     # S202's way); the function is shutil's unpack_archive (§15.6)
-    where:
-      T: {type: {module: tarfile, name: TarFile}}
-      U: {declared: {module: shutil, name: unpack_archive}}
-examples:
+      where:
+        T: {type: {module: tarfile, name: TarFile}}
+        U: {declared: {module: shutil, name: unpack_archive}}
+tests:
   match:
     - "import tarfile\n\n\ndef unpack(path: str) -> None:\n    with tarfile.open(path) as tar:\n        tar.extractall(\"out\")\n"
     - "import tarfile\n\n\ndef first(tar: tarfile.TarFile) -> None:\n    tar.extract(tar.getmembers()[0], path=\"out\")\n"

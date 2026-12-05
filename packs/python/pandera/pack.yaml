@@ -1,5 +1,3 @@
-id: python/pandera
 description: pandera dataframe schemas.
-level: project
-detect:
-  deps_any: [{ecosystem: pypi, name: pandera}]
+when:
+  dep: {ecosystem: pypi, name: pandera}

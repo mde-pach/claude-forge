@@ -1,6 +1,5 @@
-name: drizzle-migrations
 description: "Drizzle migrations: drizzle-kit's out folder"
-default: ["drizzle/**"]
+files: ["drizzle/**"]
 config:
   # drizzle.config.*'s out (default ./drizzle), read from the text: a code config is never run
   - from:

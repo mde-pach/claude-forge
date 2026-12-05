@@ -1,8 +1,7 @@
 signals:
   python.pm:
-    - {rank: 20, value: poetry, in: [package, root], any: [{file: poetry.lock}]}
-    # [tool.poetry] declaring dependencies, without a lock yet
-    - {rank: 50, value: poetry, any: [{declares: poetry}]}
+    - {rank: 20, value: poetry, when: {files: [poetry.lock]}}
+    - {rank: 50, value: poetry, when: {declares: poetry}}
 dependencies:
   - rank: 30
     name: poetry

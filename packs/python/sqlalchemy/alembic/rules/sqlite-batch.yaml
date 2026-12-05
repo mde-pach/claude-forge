@@ -1,19 +1,18 @@
-id: python/sqlalchemy/alembic/sqlite-batch
 description: "When migrations also run on SQLite (render_as_batch=True in alembic/env.py, or a sqlite URL in alembic.ini), op.alter_column, op.drop_column and the constraint operations go through op.batch_alter_table() (with op.batch_alter_table(\"<table>\") as batch_op: batch_op.alter_column(...)): SQLite's ALTER TABLE cannot run them. Code under an if on the dialect is left alone."
 scope: {language: python, files: ["@alembic-migrations"]}
-when: {facts: {alembic.sqlite: "yes"}}
+when:
+  facts: {alembic.sqlite: "yes"}
 enforce:
-  - target: ast-grep
-    mode: forbid
-    rule:
-      kind: call
+  - ast-grep:
+      rule:
+        kind: call
       # the operations SQLite cannot run as ALTER TABLE
-      has: {field: function, regex: "^op\\.(alter_column|drop_column|create_foreign_key|drop_constraint|create_unique_constraint|create_check_constraint|create_primary_key)$"}
-      not:
-        any:
-          - inside: {stopBy: end, kind: if_statement, has: {field: condition, regex: "dialect|sqlite|postgres|mysql"}}
-          - inside: {stopBy: end, kind: elif_clause, has: {field: condition, regex: "dialect|sqlite|postgres|mysql"}}
-examples:
+        has: {field: function, regex: "^op\\.(alter_column|drop_column|create_foreign_key|drop_constraint|create_unique_constraint|create_check_constraint|create_primary_key)$"}
+        not:
+          any:
+            - inside: {stopBy: end, kind: if_statement, has: {field: condition, regex: "dialect|sqlite|postgres|mysql"}}
+            - inside: {stopBy: end, kind: elif_clause, has: {field: condition, regex: "dialect|sqlite|postgres|mysql"}}
+tests:
   match:
     - |
       revision = "0002"

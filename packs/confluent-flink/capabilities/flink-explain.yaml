@@ -1,6 +1,5 @@
 # Procedure after confluent-cloud-flink-sql, https://github.com/confluentinc/agent-skills
 # (skills/confluent-cloud-flink-sql), Apache License 2.0: its verification loop.
-id: confluent-flink/flink-explain
 description: Checking a Flink SQL statement on Confluent Cloud with EXPLAIN, then running it and reading its status and output with the confluent CLI.
 relevant:
   - The task writes or changes a Flink SQL statement or query.
@@ -15,7 +14,7 @@ text: |
   4. Status: `confluent flink statement describe <name>` (`RUNNING`, `COMPLETED`, `FAILED` with its message); a statement `PENDING` for long, or failing: `confluent flink statement exception list <name>`.
   5. Output: `confluent kafka topic consume <sink topic> --cluster <id> --from-beginning --value-format <avro|jsonschema|protobuf|string>`, matching the sink's `value.format`; stop it after the first rows.
   6. Delete a statement made only to test: `confluent flink statement delete <name>`.
-examples:
+tests:
   selected:
     - "Write a Flink SQL statement that joins orders with shipments within one hour and writes the result to a new topic."
     - "Our Flink statement on Confluent Cloud is stuck in PENDING, find out why."

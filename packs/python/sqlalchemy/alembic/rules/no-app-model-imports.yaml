@@ -1,28 +1,26 @@
-id: python/sqlalchemy/alembic/no-app-model-imports
 description: "Alembic revisions do not import the application's models (from app.models import User, from ..models import ...): a revision runs against the schema at its point in history, and today's models change after it is written, so old revisions break or migrate the wrong columns. Describe the tables a data migration needs with sa.table() / sa.column() inside the revision."
 scope: {language: python, files: ["@alembic-migrations"]}
 enforce:
-  - target: ast-grep
-    mode: forbid
-    rule:
-      any:
+  - ast-grep:
+      rule:
+        any:
         # from app.models import User, from app.models.user import User, from ..models import User
-        - kind: import_from_statement
-          has:
-            field: module_name
-            regex: "(^|\\.)models(\\.[A-Za-z_][A-Za-z0-9_]*)?$"
-            not: {regex: "^(sqlalchemy|alembic|sqlmodel)(\\.|$)|\\.models\\.(types|enums|custom_types|fields|columns)$"}
+          - kind: import_from_statement
+            has:
+              field: module_name
+              regex: "(^|\\.)models(\\.[A-Za-z_][A-Za-z0-9_]*)?$"
+              not: {regex: "^(sqlalchemy|alembic|sqlmodel)(\\.|$)|\\.models\\.(types|enums|custom_types|fields|columns)$"}
         # from app import models, from . import models as m
-        - kind: import_from_statement
-          has: {field: name, regex: "^models([[:space:]]+as[[:space:]]+\\w+)?$"}
-          not: {has: {field: module_name, regex: "^(sqlalchemy|alembic|sqlmodel)(\\.|$)"}}
+          - kind: import_from_statement
+            has: {field: name, regex: "^models([[:space:]]+as[[:space:]]+\\w+)?$"}
+            not: {has: {field: module_name, regex: "^(sqlalchemy|alembic|sqlmodel)(\\.|$)"}}
         # import app.models
-        - kind: import_statement
-          has:
-            field: name
-            regex: "(^|\\.)models(\\.[A-Za-z_][A-Za-z0-9_]*)?([[:space:]]+as[[:space:]]+\\w+)?$"
-            not: {regex: "^(sqlalchemy|alembic|sqlmodel)(\\.|$)|\\.models\\.(types|enums|custom_types|fields|columns)\\b"}
-examples:
+          - kind: import_statement
+            has:
+              field: name
+              regex: "(^|\\.)models(\\.[A-Za-z_][A-Za-z0-9_]*)?([[:space:]]+as[[:space:]]+\\w+)?$"
+              not: {regex: "^(sqlalchemy|alembic|sqlmodel)(\\.|$)|\\.models\\.(types|enums|custom_types|fields|columns)\\b"}
+tests:
   match:
     - |
       """add paid flag

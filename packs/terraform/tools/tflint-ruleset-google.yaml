@@ -1,0 +1,16 @@
+# tflint's google ruleset, a plugin the terraform pack's tflint extension enables where the
+# project's lock names the hashicorp/google provider: fetched like a tool, never by `tflint --init`
+# (GitHub's API). Only where Forge's pinned copy comes from.
+
+description: tflint's Google ruleset, a plugin the tflint extension enables where the Google provider is used
+source:
+  - project
+provision:
+  version: "0.40.0"
+  release:
+    url: "https://github.com/terraform-linters/tflint-ruleset-google/releases/download/v{version}/"
+    assets:
+      Linux-x86_64: {file: "tflint-ruleset-google_linux_amd64.zip", sha256: "a5c02b3de937456de2521155831eaf1cc876014a21445bf7dd1621654511fe28"}
+      Linux-aarch64: {file: "tflint-ruleset-google_linux_arm64.zip", sha256: "cdda9b8ef8647885ca81ba2d9c6b1a213a1f608860452d79a9c0ac7de9b2750a"}
+      Darwin-arm64: {file: "tflint-ruleset-google_darwin_arm64.zip", sha256: "93e1a6f2c196e9ba5fa6359cd8d2116d18c1770bddb09bf333e0617e216a5e22"}
+      Darwin-x86_64: {file: "tflint-ruleset-google_darwin_amd64.zip", sha256: "9b32d94e4b32ae35b67dcddef02932a970e09a38421448d33160109b0b91c1d0"}

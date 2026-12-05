@@ -1,9 +1,7 @@
-id: python/pandas
 description: pandas 3 (Copy-on-Write, the str dtype, the new frequency aliases).
-level: project
-detect:
-  deps_any: [{ecosystem: pypi, name: pandas, version: ">=3.0.0"}]
-context:
+when:
+  dep: {ecosystem: pypi, name: pandas, version: '>=3.0.0'}
+norms:
   - text: |
       pandas 3: Copy-on-Write. Assign through one indexer (`df.loc[row, col] = v`), never a chain (`df["a"][0] = v`); assign results (`df = df.rename(...)`) instead of `inplace=True` on a selection or on the methods that deprecate it.
   - text: |

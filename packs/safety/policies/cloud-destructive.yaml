@@ -1,0 +1,42 @@
+description: "Claude asks before a cloud CLI deletes resources: aws delete-*, terminate-instances, deregister-*, s3 rb and s3 rm --recursive; gcloud, az and doctl delete; gsutil rm and rb; fly apps / volumes / postgres / machines destroy or delete; railway down and delete; vercel remove; heroku apps:destroy; netlify sites:delete; wrangler … delete. One command can delete production."
+review: "Does this command delete only a disposable or development resource, and is that deletion what the user asked for?"
+guards:
+  - decision: ask
+    command:
+      - {name: aws, sub: ['*', 'delete-*|terminate-instances|deregister-*|rb']}
+      - {name: aws, sub: [s3, rm], flags_any: [--recursive]}
+      - {name: [gcloud, az, doctl], args_any: [delete]}
+      - {name: gsutil, sub: ['rm|rb']}
+      - {name: [fly, flyctl], sub: ['apps|volume|volumes|postgres|machine|machines', 'destroy|delete|remove|rm']}
+      - {name: railway, sub: ['down|delete']}
+      - {name: railway, sub: [volume, delete]}
+      - {name: vercel, sub: ['remove|rm']}
+      - {name: heroku, sub: ['apps:destroy']}
+      - {name: netlify, sub: ['sites:delete']}
+      - {name: wrangler, sub: ['*'], args_any: [delete]}
+tests:
+  match:
+    - "aws s3 rm s3://shop-assets --recursive"
+    - "aws s3 rb s3://shop-assets --force"
+    - "aws ec2 terminate-instances --instance-ids i-0abc"
+    - "aws rds delete-db-instance --db-instance-identifier shop"
+    - "aws --profile prod dynamodb delete-table --table-name orders"
+    - "gcloud sql instances delete shop-db"
+    - "az group delete --name shop-rg"
+    - "doctl compute droplet delete web-1"
+    - "gsutil -m rm -r gs://shop-assets"
+    - "fly apps destroy shop"
+    - "flyctl volumes delete vol_123"
+    - "railway down"
+    - "vercel rm shop-preview"
+    - "heroku apps:destroy shop"
+    - "netlify sites:delete"
+    - "wrangler kv namespace delete --binding CACHE"
+  no_match:
+    - "aws s3 ls"
+    - "aws s3 rm s3://shop-assets/tmp/file.txt"
+    - "gcloud sql instances list"
+    - "az group list"
+    - "fly deploy"
+    - "vercel deploy"
+    - "wrangler deploy"

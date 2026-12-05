@@ -1,29 +1,28 @@
-id: typescript/max-params
 description: "A function takes at most four parameters: with more, call sites pass positional values that are easy to swap and hard to read. Group the related ones in an options object (function f(a, { b, c, d, e })) instead; constructors with injected parameter properties are exempt."
 scope: {language: typescript}
+severity: advice
 enforce:
-  - target: ast-grep
-    mode: advise
-    utils:
-      parameter:
-        any: [{kind: required_parameter}, {kind: optional_parameter}]
-    rule:
-      kind: formal_parameters
-      has: {matches: parameter, nthChild: {position: 5, ofRule: {matches: parameter}}}
+  - ast-grep:
+      utils:
+        parameter:
+          any: [kind: required_parameter, kind: optional_parameter]
+      rule:
+        kind: formal_parameters
+        has: {matches: parameter, nthChild: {position: 5, ofRule: {matches: parameter}}}
       # a body, not a signature or a function type
-      inside:
-        any: [{kind: function_declaration}, {kind: function_expression}, {kind: arrow_function}, {kind: method_definition}]
+        inside:
+          any: [kind: function_declaration, kind: function_expression, kind: arrow_function, kind: method_definition]
       # dependency injection through parameter properties (NestJS, Angular)
-      not:
-        all:
-          - inside: {kind: method_definition, has: {field: name, regex: "^constructor$"}}
-          - has:
-              matches: parameter
-              any:
-                - has: {kind: accessibility_modifier}
-                - has: {kind: decorator}
-                - regex: "^readonly\\s"
-examples:
+        not:
+          all:
+            - inside: {kind: method_definition, has: {field: name, regex: "^constructor$"}}
+            - has:
+                matches: parameter
+                any:
+                  - has: {kind: accessibility_modifier}
+                  - has: {kind: decorator}
+                  - regex: "^readonly\\s"
+tests:
   match:
     - |
       export function createUser(name: string, email: string, role: Role, teamId: string, invitedBy?: string) {

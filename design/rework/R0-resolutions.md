@@ -111,3 +111,20 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
 61. Only `forge apply` and the session start download a pinned release; other commands use it if cached, else run the
     installed Forge with a note.
 62. MSRV is 1.89 workspace-wide. `current_exe` joins the World (Env snapshot) — to do when forge-cli is built.
+
+## From the pack migration (R4 groundwork)
+
+63. Ids are per kind: a tool and a command model may share an id (02.33 amended).
+64. The `files` atom takes `in: <dir>` (a path prefix the files must lie under).
+65. A `tool` enforcement takes `options: {<code>: <value>}` for codes that have options (eslint, oxlint, biome); no
+    `config.on`.
+66. `serve.types` names its type-service code: `serve: {types: {code: <name>}}`.
+67. Data tables are maps (key → entry) everywhere; 04.33 reads a map. Merging maps is the one data merge.
+68. `files_via` may name a data key: `files_via: {data: <key>}`; `files_via: tool` means the tool selects its own
+    files (jest/vitest `test-changed`), allowed only for `run` enforcements whose tool declares it.
+69. Shell enforcements: exit 0 pass, 1 findings, 77 skip (with a reason on stdout); placeholders `{state_dir}` (the
+    rule's own state directory) and `{setting.<key>}` (the pack's settings).
+70. `keys` enforcements take `present: required | forbidden` for a presence check.
+71. A `yaml` setup action may set a top-level key (path `/key`); `ignore.per` takes `file:` (where the ignore file goes).
+72. 03 defines the data sections the engine reads: `locks`, `comments`, `config-formats`, `hook-managers`.
+73. Role marker `formatter-config` is added to the closed marker list.

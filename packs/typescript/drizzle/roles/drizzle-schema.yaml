@@ -1,6 +1,4 @@
-name: drizzle-schema
 description: "Drizzle schema files: drizzle.config's schema (files, globs or directories)"
-default: []
 config:
   # drizzle.config.*'s schema: a path or a list of them, read from the text; the migrations
   # table's own schema (a database schema name, no path) is left out

@@ -1,24 +1,23 @@
-id: python/exhaustive-match
 description: "A match over enum members (case Color.RED) or string literals ends with case _: assert_never(value) (typing 3.11, typing_extensions), or handles the remaining values explicitly: without it, a value added later falls through every case silently, where assert_never makes the type checker report the missing case."
 scope: {language: python}
+severity: advice
 enforce:
-  - target: ast-grep
-    mode: advise
-    rule:
-      kind: match_statement
-      has: {field: body, has: {kind: case_clause}}
+  - ast-grep:
+      rule:
+        kind: match_statement
+        has: {field: body, has: {kind: case_clause}}
       # every case is an enum member or a string literal (or a | of them): no wildcard, no capture,
       # no class or sequence pattern
-      not:
-        has:
-          field: body
+        not:
           has:
-            kind: case_clause
-            not:
-              has:
-                kind: case_pattern
-                regex: "^(([[:alnum:]_]+\\.)+[[:alnum:]_]+|\"[^\"]*\"|'[^']*')([[:space:]]*\\|[[:space:]]*(([[:alnum:]_]+\\.)+[[:alnum:]_]+|\"[^\"]*\"|'[^']*'))*$"
-examples:
+            field: body
+            has:
+              kind: case_clause
+              not:
+                has:
+                  kind: case_pattern
+                  regex: "^(([[:alnum:]_]+\\.)+[[:alnum:]_]+|\"[^\"]*\"|'[^']*')([[:space:]]*\\|[[:space:]]*(([[:alnum:]_]+\\.)+[[:alnum:]_]+|\"[^\"]*\"|'[^']*'))*$"
+tests:
   match:
     - "from enum import Enum\n\n\nclass Status(Enum):\n    DRAFT = \"draft\"\n    PAID = \"paid\"\n    VOID = \"void\"\n\n\ndef label(status: Status) -> str:\n    match status:\n        case Status.DRAFT:\n            return \"Draft\"\n        case Status.PAID | Status.VOID:\n            return \"Closed\"\n    return \"\"\n"
     - "from typing import Literal\n\n\ndef rate(plan: Literal[\"free\", \"pro\"]) -> int:\n    limit = 0\n    match plan:\n        case \"free\":\n            limit = 10\n        case \"pro\":\n            limit = 1000\n    return limit\n"

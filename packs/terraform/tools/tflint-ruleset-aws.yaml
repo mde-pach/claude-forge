@@ -1,0 +1,16 @@
+# tflint's aws ruleset, a plugin the terraform pack's tflint extension enables where the
+# project's lock names the hashicorp/aws provider: fetched like a tool, never by `tflint --init`
+# (GitHub's API). Only where Forge's pinned copy comes from.
+
+description: tflint's AWS ruleset, a plugin the tflint extension enables where the AWS provider is used
+source:
+  - project
+provision:
+  version: "0.49.0"
+  release:
+    url: "https://github.com/terraform-linters/tflint-ruleset-aws/releases/download/v{version}/"
+    assets:
+      Linux-x86_64: {file: "tflint-ruleset-aws_linux_amd64.zip", sha256: "98a530130d33efd49408f3d0ab9198072192ede413cc2a2ce38295d0922eb1c6"}
+      Linux-aarch64: {file: "tflint-ruleset-aws_linux_arm64.zip", sha256: "94f4f965a959d1699ae59687ffccc25031f8aaeae6f49756e5d8ca6e36d9f95b"}
+      Darwin-arm64: {file: "tflint-ruleset-aws_darwin_arm64.zip", sha256: "246818b24c65a60d2b95d7c88921480d72bdca89cfbb936f23bb583b8c631f87"}
+      Darwin-x86_64: {file: "tflint-ruleset-aws_darwin_amd64.zip", sha256: "f68a67291f0635911793934b9d02f9f3aa654264f11364eca98c06af3a4d60d5"}

@@ -1,10 +1,9 @@
-id: typescript/drizzle
 description: Drizzle ORM schema, drizzle-kit migrations and raw SQL.
-level: project
-detect:
-  files_any: ["drizzle.config.*"]
-  deps_any: [{ecosystem: npm, name: drizzle-orm}, {ecosystem: npm, name: drizzle-kit}]
-context:
+when:
+  any:
+    - files: ["drizzle.config.*"]
+    - dep: {ecosystem: npm, name: [drizzle-orm, drizzle-kit]}
+norms:
   - text: |
       Drizzle: drizzle.config.* names the schema files (`schema`), the migrations folder (`out`, default `./drizzle`) and the `dialect`.
   - text: |

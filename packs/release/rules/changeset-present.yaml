@@ -1,25 +1,23 @@
-id: release/changeset-present
 description: "With Changesets, a change to a package whose package.json is not \"private\": true adds a .changeset/*.md; with towncrier ([tool.towncrier] directory), a change to Python code outside the tests (file role @python-tests) adds a news fragment there; one per branch is enough."
-scope: {language: any}
+severity: advice
 enforce:
   # Changesets: each package whose package.json is not private
-  - target: pair
-    changed: {files: ["**", "!.changeset/**", "!**/node_modules/**"], deleted: true}
-    group: {nearest: package.json, unless: '"private"[ \t\r\n]*:[ \t\r\n]*true'}
-    needs: [{files: ["@changesets"], added: true}]
-    report: once
-    advise: true
-    base: branch
-    says: "The change touches published packages ({groups}) and adds no changeset; add one (.changeset/<name>.md, e.g. with {lock[js.pm].exec} changeset) describing it, or say why it needs no release note"
-  # towncrier: Python code outside the tests
-  - target: pair
-    changed: {files: ["**/*.py", "!@python-tests", "!@towncrier-fragments"]}
-    needs: [{files: ["@towncrier-fragments"], added: true}]
-    report: once
-    advise: true
-    base: branch
-    says: "The change touches source code ({files}) and adds no news fragment; add one in the directory [tool.towncrier] names (towncrier create), or say why it needs no release note"
-examples:
+  - files:
+      pair:
+        changed: {files: ["**", "!.changeset/**", "!**/node_modules/**"], deleted: true}
+        group: {nearest: package.json, unless: '"private"[ \t\r\n]*:[ \t\r\n]*true'}
+        needs: [{files: ["@changesets"], added: true}]
+        report: once
+      base: branch
+      says: "The change touches published packages ({groups}) and adds no changeset; add one (.changeset/<name>.md, e.g. with {lock[js.pm].exec} changeset) describing it, or say why it needs no release note"
+  - files:
+      pair:
+        changed: {files: ["**/*.py", "!@python-tests", "!@towncrier-fragments"]}
+        needs: [{files: ["@towncrier-fragments"], added: true}]
+        report: once
+      base: branch
+      says: "The change touches source code ({files}) and adds no news fragment; add one in the directory [tool.towncrier] names (towncrier create), or say why it needs no release note"
+tests:
   match:
     - head: {.changeset/config.json: "{\"baseBranch\": \"main\"}\n", package.json: "{\"name\": \"root\", \"private\": true, \"workspaces\": [\"packages/*\"]}\n", packages/sdk/package.json: "{\"name\": \"@acme/sdk\", \"version\": \"1.4.0\"}\n", packages/sdk/src/index.ts: "export const a = 1;\n"}
       files: {packages/sdk/src/index.ts: "export const a = 2;\n"}

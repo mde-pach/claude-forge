@@ -1,0 +1,7 @@
+stdin: {value: [-r, --require, --import, --loader, --env-file, --cwd, --preload], program: [-e, -p, --eval, --print, --command], before: [run]}
+subcommands:
+  - sub: [run, x, serve]
+    does: exec
+    options:
+      value: [-c, --config, --import-map, --lock, --cert, --location, --seed, --ext, --env-file, --inspect, --watch]
+    exec: {fetches: ["npm:", "jsr:", "http:", "https:"]}

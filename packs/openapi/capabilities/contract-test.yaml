@@ -1,6 +1,5 @@
 # Procedure after the API testing skill of https://github.com/LambdaTest/agent-skills,
 # MIT License, Copyright (c) 2025 TestMu AI / LambdaTest: with Schemathesis.
-id: openapi/contract-test
 description: Testing a running API against its OpenAPI document with Schemathesis, which generates requests from it.
 relevant:
   - The task changes REST endpoints described by an OpenAPI document.
@@ -12,7 +11,7 @@ text: |
   3. Read each failure: it gives the request (as a `curl` line to replay) and the check it broke: a 5xx, a response that does not match the documented schema or status, a request the document allows but the server refuses.
   4. Decide for each whether the code or the document is wrong, fix that one, and rerun on the same path.
   5. Stop the server you started.
-examples:
+tests:
   selected:
     - "Add a PATCH /orders/{id} endpoint and make sure it matches the OpenAPI spec."
     - "Check whether our API still conforms to openapi.yaml after the refactor."

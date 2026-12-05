@@ -1,9 +1,0 @@
-id: python/uv/no-requirements-txt
-description: "In a uv project, dependencies go through uv add, not requirements*.txt; when a consumer needs a requirements file (a Docker image, a tool without uv), uv export -o requirements.txt writes it."
-scope: {language: any}
-enforce:
-  - {target: permission, decision: deny, via: hook, rule: "Write(**/requirements*.txt)"}
-  - {target: permission, decision: deny, via: hook, rule: "Edit(**/requirements*.txt)"}
-examples:
-  match: ["Write(requirements.txt)", "Edit(requirements-dev.txt)", "Write(docker/requirements.prod.txt)"]
-  no_match: ["Edit(pyproject.toml)", "Write(docs/requirements.md)", "Bash(uv export -o requirements.txt)"]

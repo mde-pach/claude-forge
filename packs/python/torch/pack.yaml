@@ -1,5 +1,3 @@
-id: python/torch
 description: PyTorch models and their loading.
-level: project
-detect:
-  deps_any: [{ecosystem: pypi, name: torch}]
+when:
+  dep: {ecosystem: pypi, name: torch}

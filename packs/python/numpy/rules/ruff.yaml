@@ -1,9 +1,5 @@
-id: python/numpy/ruff
 description: "The ruff checks switched on in numpy code report as errors: fix what ruff says."
 scope: {"language": "python"}
 enforce:
   # Random numbers come from a Generator (rng = np.random.default_rng(seed); rng.random()), not the legacy global RandomState functions (np.random.seed, np.random.rand, ...; ruff NPY002): global state is shared by every library and thread, so results are not reproducible.
-  - target: tool
-    tool: ruff
-    expects: "NPY002"
-    snippet: "[tool.ruff.lint] extend-select = [\"NPY002\"]"
+  - tool: {tool: ruff, codes: [NPY002]}

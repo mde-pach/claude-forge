@@ -1,7 +1,6 @@
-id: php
 description: PHP projects.
-level: project
-detect:
+when:
   # a Composer project; else, a project of plain PHP files of its own (WordPress themes and plugins)
-  files_any: [composer.json]
-  sources_any: ["**/*.php"]
+  any:
+    - files: [composer.json]
+    - sources: ["**/*.php"]

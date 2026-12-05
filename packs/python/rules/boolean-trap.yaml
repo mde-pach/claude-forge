@@ -1,42 +1,41 @@
-id: python/boolean-trap
 description: "A bool parameter is keyword-only (def sync(path: str, *, force: bool = False)): a positional flag reads as sync(path, True) at the call site, where nobody can tell what True means. Put it after * so callers write force=True."
 # tests and fixtures are called by pytest, not by people
 scope: {language: python, files: ["!@python-tests"]}
+severity: advice
 enforce:
   # not ruff's FBT001/FBT002 as a tool rule: a project that has not chosen them would be blocked
   # on every existing flag of a touched file
-  - target: ast-grep
-    mode: advise
-    rule:
-      any:
-        - {kind: typed_parameter, not: {has: {kind: list_splat_pattern}}}
-        - kind: typed_default_parameter
-      has: {field: type, regex: "^(bool|bool[[:space:]]*\\|[[:space:]]*None|None[[:space:]]*\\|[[:space:]]*bool|Optional\\[bool\\])$"}
+  - ast-grep:
+      rule:
+        any:
+          - {kind: typed_parameter, not: {has: {kind: list_splat_pattern}}}
+          - kind: typed_default_parameter
+        has: {field: type, regex: "^(bool|bool[[:space:]]*\\|[[:space:]]*None|None[[:space:]]*\\|[[:space:]]*bool|Optional\\[bool\\])$"}
       # before any * or *args: positional
-      not:
-        follows:
-          stopBy: end
-          any:
-            - {kind: keyword_separator}
-            - {kind: list_splat_pattern}
-            - {kind: typed_parameter, has: {kind: list_splat_pattern}}
-      inside:
-        kind: parameters
-        stopBy: neighbor
-        inside:
-          kind: function_definition
-          stopBy: neighbor
-          # dunders and setters take what their protocol passes
-          not:
+        not:
+          follows:
+            stopBy: end
             any:
-              - has: {field: name, regex: "^(__[[:alnum:]_]+__|_?set_[[:alnum:]_]*)$"}
+              - {kind: keyword_separator}
+              - {kind: list_splat_pattern}
+              - {kind: typed_parameter, has: {kind: list_splat_pattern}}
+        inside:
+          kind: parameters
+          stopBy: neighbor
+          inside:
+            kind: function_definition
+            stopBy: neighbor
+          # dunders and setters take what their protocol passes
+            not:
+              any:
+                - has: {field: name, regex: "^(__[[:alnum:]_]+__|_?set_[[:alnum:]_]*)$"}
               # overrides keep their base's signature; setters, validators, CLI commands and
               # route handlers are called by their framework with the names it maps
-              - inside:
-                  kind: decorated_definition
-                  stopBy: neighbor
-                  has: {kind: decorator, regex: "^@([[:alnum:]_]+\\.)*(override|setter|property|cached_property|overload|abstractmethod|validator|field_validator|model_validator|root_validator|command|callback|fixture|get|post|put|patch|delete|route|api_route|task|hookimpl)\\b"}
-examples:
+                - inside:
+                    kind: decorated_definition
+                    stopBy: neighbor
+                    has: {kind: decorator, regex: "^@([[:alnum:]_]+\\.)*(override|setter|property|cached_property|overload|abstractmethod|validator|field_validator|model_validator|root_validator|command|callback|fixture|get|post|put|patch|delete|route|api_route|task|hookimpl)\\b"}
+tests:
   match:
     - "def sync(path: str, force: bool) -> None:\n    print(path, force)\n"
     - "class Exporter:\n    def export(self, rows: list[str], include_header: bool = True) -> str:\n        return \"\\n\".join(rows if include_header else rows[1:])\n"

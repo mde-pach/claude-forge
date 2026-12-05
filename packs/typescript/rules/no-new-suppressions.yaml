@@ -1,14 +1,13 @@
-id: typescript/no-new-suppressions
 description: No new suppression comments (biome-ignore, eslint-disable and oxlint-disable in any form, deno-lint-ignore, prettier-ignore, @ts-expect-error) or coverage ignore hints (istanbul ignore, c8 ignore, v8 ignore); a changed file may not have more than it had. Fix the finding instead.
 scope: {language: typescript, scratch: true}
 enforce:
   # comments only, the directive first: a string, or prose about a directive, is not a suppression
-  - target: ast-grep
-    mode: no-increase
-    rule:
-      kind: comment
-      regex: "^(//|/\\*+)[ \\t]*(biome-ignore|@ts-expect-error|eslint-disable|oxlint-disable|deno-lint-ignore|prettier-ignore|(istanbul|c8|v8)[ \\t]+ignore)"
-examples:
+  - ast-grep:
+      mode: no-increase
+      rule:
+        kind: comment
+        regex: "^(//|/\\*+)[ \\t]*(biome-ignore|@ts-expect-error|eslint-disable|oxlint-disable|deno-lint-ignore|prettier-ignore|(istanbul|c8|v8)[ \\t]+ignore)"
+tests:
   match:
     - "// biome-ignore lint/suspicious/noExplicitAny: legacy API\nexport const x: any = 1;"
     - "/** biome-ignore-all lint/style: generated */"

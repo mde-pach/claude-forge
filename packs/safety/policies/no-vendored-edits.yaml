@@ -1,0 +1,8 @@
+description: "Installed packages are not edited (node_modules/, .venv/, site-packages/): an edit there vanishes on the next install and hides the real fix; patch through the package manager (patch-package, pnpm patch, bun patch) or upgrade the dependency instead."
+permissions:
+  - {decision: deny, rule: "Edit(**/node_modules/**)", via: hook}
+  - {decision: deny, rule: "Edit(**/.venv/**)", via: hook}
+  - {decision: deny, rule: "Edit(**/site-packages/**)", via: hook}
+tests:
+  match: ["Edit(node_modules/zod/index.js)", "Edit(packages/web/node_modules/react/index.js)", "Edit(.venv/lib/python3.13/site-packages/httpx/_client.py)", "Edit(/usr/lib/python3/site-packages/six.py)"]
+  no_match: ["Edit(src/node_modules.ts)", "Edit(patches/zod+4.1.12.patch)", "Read(node_modules/zod/index.js)", "Edit(docs/venv.md)"]

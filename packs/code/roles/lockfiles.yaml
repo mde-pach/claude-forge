@@ -1,3 +1,2 @@
-name: lockfiles
 description: "dependency lock files"
-default: ["uv.lock", "bun.lock", "bun.lockb", "package-lock.json", "pnpm-lock.yaml", "yarn.lock"]
+files: ["uv.lock", "bun.lock", "bun.lockb", "package-lock.json", "pnpm-lock.yaml", "yarn.lock"]

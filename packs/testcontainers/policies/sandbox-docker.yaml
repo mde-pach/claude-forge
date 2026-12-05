@@ -1,0 +1,9 @@
+description: "On macOS, Claude's sandboxed test runs reach Docker through the project's .claude/settings.local.json: the sandbox allows this machine's Docker socket (rootless Docker or Podman first) and the containers' published ports on localhost, the socket giving the tests control of the Docker daemon. On Linux no sandbox setting reaches those ports, so nothing is written there."
+sandbox:
+  - key: network.allowUnixSockets
+    value: ["{docker-socket}"]
+    os: macos
+  - {key: network.allowLocalBinding, value: true, os: macos}
+os_notes:
+  - os: linux
+    says: "Claude Code's sandbox on Linux cannot reach Docker's containers (each sandboxed command has a network namespace of its own): tests that use Testcontainers fail when Claude runs them in the sandbox; Forge's Stop check runs them outside it."

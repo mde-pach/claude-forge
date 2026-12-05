@@ -1,4 +1,3 @@
-name: js-formatter-configs
 description: "JavaScript formatters' configs at the root"
-default: ["biome.json", "biome.jsonc", ".prettierrc", ".prettierrc.json", ".prettierrc.yaml", ".prettierrc.yml", ".prettierrc.toml", "prettier.config.js", "prettier.config.mjs", "package.json", "dprint.json"]
+files: ["biome.json", "biome.jsonc", ".prettierrc", ".prettierrc.json", ".prettierrc.yaml", ".prettierrc.yml", ".prettierrc.toml", "prettier.config.js", "prettier.config.mjs", "package.json", "dprint.json"]
 part_of: [formatter-configs]

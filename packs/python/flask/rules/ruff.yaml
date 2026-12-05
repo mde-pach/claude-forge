@@ -1,9 +1,5 @@
-id: python/flask/ruff
 description: "The ruff checks switched on in flask code report as errors: fix what ruff says."
 scope: {"language": "python"}
 enforce:
   # No app.run(debug=True) on a Flask app (ruff S201): the Werkzeug debugger lets anyone who reaches the server run code. Use flask run --debug in development.
-  - target: tool
-    tool: ruff
-    expects: "S201"
-    snippet: "[tool.ruff.lint] extend-select = [\"S201\"]"
+  - tool: {tool: ruff, codes: [S201]}

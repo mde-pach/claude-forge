@@ -1,0 +1,41 @@
+# tflint, Forge's own pinned Terraform linter (§13.5 release binary, §16.2 pinned tools), with its
+# pinned rulesets (tflint-ruleset-aws / -google / -azurerm, release binaries laid out under
+# TFLINT_PLUGIN_DIR): one range, the pin (RELEASE_BINARIES.tflint), proven on 0.64.0 (bundled
+# terraform ruleset 0.15.0) and tflint-ruleset-aws 0.49.0. forge_tflint (which provisions the
+# rulesets and writes the config) runs `lint` per directory, TMPDIR=/tmp for the plugins' sockets:
+# `--format compact --force --chdir <dir> --config <hcl>`. With --force issues exit 0; 1 is an
+# error: an HCL parse error (printed as "path:l:c: error - …", lowercase), a plugin not found, a
+# usage error ("Failed to parse CLI options; …"). Without --force, issues exit 2.
+
+description: tflint, Forge's own pinned Terraform linter
+source:
+  - pinned
+versions:
+  verified: "0.64.0"
+  ranges:
+    - from: "0.64.0"
+      source: "tflint 0.64.0: https://github.com/terraform-linters/tflint/releases/tag/v0.64.0; tflint --help (--force: return zero exit status even if issues found)"
+      ops:
+        "lint": [--format, compact, --force, --chdir, '{1}', --config, '{2}']
+operations:
+  "lint": {rest: true}
+usage: {exit: [1], pattern: "^Failed to parse CLI options; "}
+read:
+  lint:
+    files: none
+    exit: {ok: [0], found: [1]}
+    lines:
+      - pattern: '^(?P<path>[^\s:]+):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<level>Error|Warning|Notice) - (?P<message>.*)$'
+      - pattern: '^(?P<path>[^\s:]+):(?P<line>[0-9]+):(?P<column>[0-9]+): error - (?P<message>.*)$'
+        says: "does not parse: {message}"
+
+# Forge's pinned copy (§17): where it is downloaded from and what it is checked against.
+provision:
+  version: "0.64.0"
+  release:
+    url: "https://github.com/terraform-linters/tflint/releases/download/v{version}/"
+    assets:
+      Linux-x86_64: {file: "tflint_linux_amd64.zip", sha256: "cca9d13e2e1d7a2c627af60ff899a3c9b74212899416aeb96ec764d2ef954537"}
+      Linux-aarch64: {file: "tflint_linux_arm64.zip", sha256: "560da89aacf59389d4eb029730dd5b109b7288096c32f2726a0d9e783a5ea8eb"}
+      Darwin-arm64: {file: "tflint_darwin_arm64.zip", sha256: "2496e9cb3d24992d553b45e7c87a0fdc9449ca975233876247a9bfeda857e6c0"}
+      Darwin-x86_64: {file: "tflint_darwin_amd64.zip", sha256: "0f3a9fd17526014646a2dfc3f9122f7b4161abe3d6b0f0f03f9014483ddf4d19"}

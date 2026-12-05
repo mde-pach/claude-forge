@@ -1,0 +1,16 @@
+# tflint's azurerm ruleset, a plugin the terraform pack's tflint extension enables where the
+# project's lock names the hashicorp/azurerm provider: fetched like a tool, never by `tflint --init`
+# (GitHub's API). Only where Forge's pinned copy comes from.
+
+description: tflint's AzureRM ruleset, a plugin the tflint extension enables where the AzureRM provider is used
+source:
+  - project
+provision:
+  version: "0.32.0"
+  release:
+    url: "https://github.com/terraform-linters/tflint-ruleset-azurerm/releases/download/v{version}/"
+    assets:
+      Linux-x86_64: {file: "tflint-ruleset-azurerm_linux_amd64.zip", sha256: "f1150b2dea7aef001ad07002671c75b5495f4521ddf3538ededf00896f7b0aaa"}
+      Linux-aarch64: {file: "tflint-ruleset-azurerm_linux_arm64.zip", sha256: "70510c58a2d550c548645c42a5ff8acc93940a7dd9ce18a5de207c326f5f3cd3"}
+      Darwin-arm64: {file: "tflint-ruleset-azurerm_darwin_arm64.zip", sha256: "f0140f15332e15e710f149d53cf9cbc2d48da051fadd6eec84f52db6094dc43f"}
+      Darwin-x86_64: {file: "tflint-ruleset-azurerm_darwin_amd64.zip", sha256: "f956b4c80eee7d2ae1b40ffb9748d8ef2248cc91417500231e17c85ff0a7e849"}

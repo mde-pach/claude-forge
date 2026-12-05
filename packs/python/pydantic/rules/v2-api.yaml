@@ -1,35 +1,32 @@
-id: python/pydantic/v2-api
 description: "No Pydantic v1 configuration: no class Config in a BaseModel or BaseSettings subclass (use model_config = ConfigDict(...) / SettingsConfigDict(...)), no json_encoders (use @field_serializer or PlainSerializer), no v1-only Field() arguments (env, regex, const, min_items, max_items, unique_items, allow_mutation, example)."
 scope: {language: python}
 enforce:
-  - target: ast-grep
-    mode: forbid
-    rule:
-      any:
+  - ast-grep:
+      rule:
+        any:
         # class Config inside a model class (BaseSettings derives from BaseModel)
-        - kind: class_definition
-          has: {field: superclasses, has: {pattern: $B}}
-          all:
-            - has: {field: body, has: {kind: class_definition, has: {field: name, regex: "^Config$"}}}
+          - kind: class_definition
+            has: {field: superclasses, has: {pattern: $B}}
+            all:
+              - has: {field: body, has: {kind: class_definition, has: {field: name, regex: "^Config$"}}}
         # ConfigDict(json_encoders=...) / SettingsConfigDict(json_encoders=...)
-        - kind: call
-          pattern: "$C($$$)"
-          has: {field: arguments, has: {kind: keyword_argument, regex: "^json_encoders\\b"}}
+          - kind: call
+            pattern: "$C($$$)"
+            has: {field: arguments, has: {kind: keyword_argument, regex: "^json_encoders\\b"}}
         # model_config = {"json_encoders": ...}: model_config is Pydantic's own attribute name
-        - kind: pair
-          has: {field: key, regex: "^[\"']json_encoders[\"']$"}
-          inside: {kind: assignment, stopBy: end, has: {field: left, regex: "^model_config$"}}
+          - kind: pair
+            has: {field: key, regex: "^[\"']json_encoders[\"']$"}
+            inside: {kind: assignment, stopBy: end, has: {field: left, regex: "^model_config$"}}
         # Field() arguments v2 dropped or renamed (pattern=, min_length=, frozen=, examples=, validation_alias=)
-        - kind: call
-          pattern: "$F($$$)"
-          has: {field: arguments, has: {kind: keyword_argument, regex: "^(env|regex|const|min_items|max_items|unique_items|allow_mutation|example)\\b"}}
+          - kind: call
+            pattern: "$F($$$)"
+            has: {field: arguments, has: {kind: keyword_argument, regex: "^(env|regex|const|min_items|max_items|unique_items|allow_mutation|example)\\b"}}
     # .dict(), .json(), parse_obj, @validator: ty reports them as deprecated (python/no-deprecated)
-    where:
-      B: {type: {package: pydantic, name: BaseModel}}
-      C: {declared: [{package: pydantic, name: ConfigDict}, {package: pydantic_settings, name: SettingsConfigDict}]}
-      F: {declared: {package: pydantic, name: Field}}
-examples:
-  deps: [{ecosystem: pypi, name: pydantic, version: "2.14.1"}, {ecosystem: pypi, name: pydantic-settings, version: "2.16.1"}]
+      where:
+        B: {type: {package: pydantic, name: BaseModel}}
+        C: {declared: [{package: pydantic, name: ConfigDict}, {package: pydantic_settings, name: SettingsConfigDict}]}
+        F: {declared: {package: pydantic, name: Field}}
+tests:
   match:
     - "from pydantic import BaseModel\n\n\nclass User(BaseModel):\n    name: str\n\n    class Config:\n        orm_mode = True\n"
     - "from pydantic_settings import BaseSettings\n\n\nclass Settings(BaseSettings):\n    debug: bool = False\n\n    class Config:\n        env_file = \".env\"\n"
@@ -45,3 +42,4 @@ examples:
     - "def make(env: str, regex: str) -> dict[str, str]:\n    return {\"env\": env, \"regex\": regex}\n\n\nx = make(env=\"a\", regex=\"b\")\n"
     - "def Field(**kwargs: object) -> object:\n    return kwargs\n\n\nf = Field(env=\"X\")\n"
     - "import json\n\nsettings = {\"json_encoders\": json.dumps}\n"
+  deps: [{ecosystem: pypi, name: pydantic, version: "2.14.1"}, {ecosystem: pypi, name: pydantic-settings, version: "2.16.1"}]

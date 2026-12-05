@@ -1,0 +1,9 @@
+description: "No world-writable permissions (chmod 777, 0777, a+rwx, ugo+rwx, =rwx) and no recursive chown of /, ~ or $HOME: give the one user or group that needs it access instead."
+guards:
+  - decision: deny
+    command:
+      - {name: chmod, args_any: ['777', '0777', 'a+rwx', 'ugo+rwx', '=rwx']}
+      - {name: chown, flags_any: [-R, --recursive], args_any: ['/', '~', '~/', '$HOME', '$HOME/', '${HOME}', '${HOME}/']}
+tests:
+  match: ["chmod 777 uploads", "chmod -R 777 .", "chmod 0777 /var/www", "chmod a+rwx file", "chmod =rwx run.sh", "sudo chown -R me /", "chown -R me:staff ~"]
+  no_match: ["chmod 755 script.sh", "chmod +x run.sh", "chmod 7770 x", "chown -R me ./dist", "chown me /tmp/file"]

@@ -1,6 +1,4 @@
-name: serena-code
 description: "the source files of the languages Serena serves here (.serena/project.yml as forge apply writes it), whose reads count towards code/use-serena"
-default: []
 config:
   - from: [{file: .serena/project.yml, regex: '(?ms)\A# Written by the project''s tooling.*^\s*- python_ty$'}]
     patterns: ["*[!/].py"]

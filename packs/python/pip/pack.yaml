@@ -1,16 +1,16 @@
-id: python/pip
 description: pip with requirements files.
-level: project
-detect:
-  facts_any: {python.pm: pip}
-context:
+when:
+  facts: {python.pm: pip}
+norms:
   - text: |
       Dependencies are listed in the requirements files with exact versions (`name==1.2.3`): a new dependency goes there with the version to use, then `pip install -r <file>` installs it.
-    when: {facts: {python.requirements: pinned}}
+    when:
+      facts: {python.requirements: pinned}
   - text: |
       Dependencies are listed in the requirements files: a new dependency goes there, written as the file writes its other entries, then `pip install -r <file>` installs it.
-    when: {facts: {python.requirements: unpinned}}
-extensions:
-  - name: pinned_requirements
+    when:
+      facts: {python.requirements: unpinned}
+code:
+  - kind: check
+    name: pinned-requirements
     description: "An entry added to a requirements file pins == where the file does."
-    rules: [python/pip/pinned-requirements]

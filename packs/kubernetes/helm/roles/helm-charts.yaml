@@ -1,3 +1,2 @@
-name: helm-charts
 description: "Helm chart manifests: a chart is the directory holding one"
-default: ["**/Chart.yaml"]
+files: ["**/Chart.yaml"]

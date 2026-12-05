@@ -1,7 +1,6 @@
 # Adapted from webapp-testing, https://github.com/anthropics/skills (skills/webapp-testing),
 # Apache License 2.0, Copyright 2026 Anthropic, PBC: its reconnaissance-then-action method, for the project's own Playwright
 # (the original ships helper scripts this does not).
-id: typescript/playwright/browser-check
 description: Checking what a web page shows and does by driving it in a headless browser with the project's Playwright.
 relevant:
   - The task changes what a web page shows or how a person interacts with it.
@@ -18,7 +17,7 @@ text: |
   6. Run headless, close the browser at the end, and stop the server you started.
 
   A static HTML file can be opened directly (`page.goto('file://' + path)`), with no server.
-examples:
+tests:
   selected:
     - "The login button does nothing when I click it, check it in the browser."
     - "Make sure the new checkout page shows the order summary on mobile widths."

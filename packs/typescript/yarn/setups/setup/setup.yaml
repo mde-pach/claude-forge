@@ -1,0 +1,20 @@
+# Yarn's cooldown (typescript/yarn/release-age: .yarnrc.yml's npmMinimalAgeGate, in minutes),
+# only where package.json pins Yarn 4.10 or later: an older Yarn rejects a setting it does not
+# know. A yarn.lock where there is none (typescript/yarn/lock-sync).
+title: yarn
+order: 20
+actions:
+  - when:
+      rules: [typescript/yarn/release-age]
+      pin: {manager: yarn, version: ">=4.10.0"}
+    yaml: {file: .yarnrc.yml, key: npmMinimalAgeGate, value: 10080}
+    what: add yarn's cooldown to {files}
+    why: yarn then installs only versions published at least 7 days ago
+  - when:
+      rules: [typescript/yarn/lock-sync]
+      files: [package.json]
+      not:
+        files: [yarn.lock]
+    operation: {tool: yarn, op: lock}
+    what: create yarn.lock with `yarn install --mode=update-lockfile`
+    failed: run it yourself once package.json resolves

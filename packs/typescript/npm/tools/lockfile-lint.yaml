@@ -1,0 +1,41 @@
+# lockfile-lint, Forge's own pinned npm lock file linter (§16.2 pinned tools): one range, the pin
+# (the catalog's lockfile-lint), proven on 5.1.0 through bunx. The typescript/npm/lockfile-lint
+# rule calls `forge_do lockfile-lint lint`: `--type npm --allowed-hosts npm --validate-https
+# --validate-integrity --path <lock>`, one run per lock file. Exit: 0 clean (and a path it cannot
+# read: nothing printed), 1 a problem ("detected … for package: <name>-<hash>", then
+# "expected: …" and "actual: …" lines) and also a usage error (yargs, which accepts unknown
+# options: only a missing --path is one).
+
+description: lockfile-lint, Forge's own pinned npm lock file linter
+source:
+  - pinned
+versions:
+  verified: "5.1.0"
+  ranges:
+    - from: "5.1.0"
+      source: "lockfile-lint 5.1.0: https://www.npmjs.com/package/lockfile-lint/v/5.1.0; lockfile-lint --help"
+      ops:
+        "lint": [--type, npm, --allowed-hosts, npm, --validate-https, --validate-integrity, --path, '{file}']
+operations:
+  "lint": {rest: true}
+usage: {exit: [1], pattern: "^Missing required argument"}
+read:
+  lint:
+    files: scope
+    names: [package-lock.json]
+    each: file
+    on_file: true
+    exit: {ok: [0], found: [1]}
+    lines:
+      - pattern: '^detected (?P<what>.*) for package: (?P<package>.*?)(?:-[0-9a-f]{40})?$'
+        start: true
+        says: "{package}: {what} (expected {expected}, actual {actual})"
+      - {pattern: '^\s*expected: (?P<expected>.*)$', adds: true}
+      - {pattern: '^\s*actual: (?P<actual>.*)$', adds: true}
+
+# Forge's pinned copy (§17): where it is downloaded from and what it is checked against.
+provision:
+  version: "5.1.0"
+  package:
+    from: npm
+    name: "lockfile-lint"

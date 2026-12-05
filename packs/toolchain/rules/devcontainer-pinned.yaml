@@ -1,11 +1,9 @@
-id: toolchain/devcontainer-pinned
 description: "devcontainer.json names an image with a version tag (or a digest), never latest or nothing, and its lifecycle commands do not pipe curl or wget into a shell."
-scope: {language: any, files: [".devcontainer/devcontainer.json", ".devcontainer/**/devcontainer.json", ".devcontainer.json"]}
+scope: {files: [".devcontainer/devcontainer.json", ".devcontainer/**/devcontainer.json", ".devcontainer.json"]}
 enforce:
-  - target: grep
-    mode: forbid
-    pattern: "\"image\"[[:space:]]*:[[:space:]]*\"([^\"@:]*/)*[^\"@:/]+(:latest)?\"|(curl|wget)[^|\"]*\\|[[:space:]]*(sudo[[:space:]]+)?(ba|z)?sh"
-examples:
+  - grep:
+      pattern: "\"image\"[[:space:]]*:[[:space:]]*\"([^\"@:]*/)*[^\"@:/]+(:latest)?\"|(curl|wget)[^|\"]*\\|[[:space:]]*(sudo[[:space:]]+)?(ba|z)?sh"
+tests:
   match:
     - "{\n  \"image\": \"mcr.microsoft.com/devcontainers/python\"\n}\n"
     - "{\n  \"image\": \"node:latest\"\n}\n"

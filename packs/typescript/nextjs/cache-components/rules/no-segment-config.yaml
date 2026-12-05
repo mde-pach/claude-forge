@@ -1,17 +1,15 @@
-id: typescript/nextjs/cache-components/no-segment-config
 description: "With cacheComponents, route files under app/ export no dynamic, revalidate, fetchCache or experimental_ppr (next build rejects them); use 'use cache' with cacheLife()."
 scope: {language: typescript, files: ["app/**", "src/app/**"]}
 enforce:
-  - target: ast-grep
-    mode: forbid
-    rule:
-      kind: identifier
-      regex: "^(dynamic|revalidate|fetchCache|experimental_ppr)$"
-      inside:
-        kind: variable_declarator
-        field: name
-        inside: {kind: lexical_declaration, inside: {kind: export_statement}}
-examples:
+  - ast-grep:
+      rule:
+        kind: identifier
+        regex: "^(dynamic|revalidate|fetchCache|experimental_ppr)$"
+        inside:
+          kind: variable_declarator
+          field: name
+          inside: {kind: lexical_declaration, inside: {kind: export_statement}}
+tests:
   match:
     - "export const dynamic = \"force-dynamic\";\n\nexport default async function Page() {\n  return null;\n}\n"
     - "export const revalidate = 3600;\n"

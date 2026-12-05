@@ -1,20 +1,19 @@
-id: typescript/no-dynamic-regexp
 description: "A RegExp built from a non-literal pattern (new RegExp(input), RegExp(`^${p}`)) escapes it (RegExp.escape() where the runtime has it, ES2025 / Node 24, else an escaping helper) unless the text is meant as a pattern: unescaped input changes what matches and can backtrack for ever."
 scope: {language: typescript}
+severity: advice
 enforce:
-  - target: ast-grep
-    mode: advise
-    rule:
-      any: [{pattern: "new RegExp($A)"}, {pattern: "new RegExp($A, $$$)"}, {pattern: "RegExp($A)"}, {pattern: "RegExp($A, $$$)"}]
-    constraints:
-      A:
-        not:
-          any:
-            - kind: string
-            - kind: template_string
-              not: {has: {kind: template_substitution, not: {has: {pattern: "RegExp.escape($$$)"}}}}
-            - pattern: "RegExp.escape($$$)"
-examples:
+  - ast-grep:
+      rule:
+        any: [pattern: "new RegExp($A)", pattern: "new RegExp($A, $$$)", pattern: "RegExp($A)", pattern: "RegExp($A, $$$)"]
+      constraints:
+        A:
+          not:
+            any:
+              - kind: string
+              - kind: template_string
+                not: {has: {kind: template_substitution, not: {has: {pattern: "RegExp.escape($$$)"}}}}
+              - pattern: "RegExp.escape($$$)"
+tests:
   match:
     - "export function finder(term: string): RegExp {\n  return new RegExp(term, \"i\");\n}\n"
     - "export function exact(word: string): RegExp {\n  return RegExp(`^${word}$`);\n}\n"

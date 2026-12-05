@@ -1,17 +1,16 @@
-id: python/pytest/no-socket-opt-out
 description: "Tests are not let back onto the network (pytest-socket's enable_socket marker, socket_enabled fixture, enable_socket() call, or a wider allow_hosts marker): a test that needs a remote service fakes it or starts it locally. Letting a test reach the network is the user's decision: ask them."
 scope: {language: python, files: ["@python-tests"]}
 enforce:
-  - target: ast-grep
-    mode: no-increase
-    rule:
-      any:
-        - {pattern: "pytest.mark.enable_socket"}
-        - {pattern: "pytest.mark.allow_hosts($$$)"}
-        - {pattern: "enable_socket()"}
-        - {pattern: "$M.enable_socket()"}
-        - {kind: identifier, regex: "^socket_enabled$", inside: {kind: parameters, stopBy: end}}
-examples:
+  - ast-grep:
+      mode: no-increase
+      rule:
+        any:
+          - {pattern: "pytest.mark.enable_socket"}
+          - {pattern: "pytest.mark.allow_hosts($$$)"}
+          - {pattern: "enable_socket()"}
+          - {pattern: "$M.enable_socket()"}
+          - {kind: identifier, regex: "^socket_enabled$", inside: {kind: parameters, stopBy: end}}
+tests:
   match:
     - "import pytest\nimport httpx\n\n\n@pytest.mark.enable_socket\ndef test_rates_live() -> None:\n    assert httpx.get(\"https://api.example.com/rates\").status_code == 200\n"
     - "import httpx\n\n\ndef test_rates_live(socket_enabled: None) -> None:\n    assert httpx.get(\"https://api.example.com/rates\").status_code == 200\n"

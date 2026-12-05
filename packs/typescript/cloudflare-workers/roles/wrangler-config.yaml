@@ -1,3 +1,2 @@
-name: wrangler-config
 description: "Wrangler configs"
-default: ["**/wrangler.toml", "**/wrangler.json", "**/wrangler.jsonc"]
+files: ["**/wrangler.toml", "**/wrangler.json", "**/wrangler.jsonc"]

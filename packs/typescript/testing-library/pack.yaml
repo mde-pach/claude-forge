@@ -1,9 +1,7 @@
-id: typescript/testing-library
 description: React Testing Library.
-level: project
-detect:
-  deps_any: [{ecosystem: npm, name: "@testing-library/react"}]
-context:
+when:
+  dep: {ecosystem: npm, name: '@testing-library/react'}
+norms:
   - text: |
       Hooks are tested with `renderHook` from `@testing-library/react` (`@testing-library/react-hooks` is for React 16 and 17, and is not used).
   - text: |

@@ -1,43 +1,41 @@
-id: typescript/drizzle/no-sql-raw
 description: "No sql.raw() (also under an import alias of drizzle-orm's sql) built from a template with ${} or a concatenation, directly or through a variable declared from one in the same function or module; the sql`...` tag binds values as parameters (sql.identifier() for names)."
 scope: {language: typescript}
 enforce:
-  - target: ast-grep
-    mode: forbid
-    rule:
-      kind: call_expression
-      all:
-        - any:
-            - has: {field: function, regex: "^sql\\.raw$"}
-            - all:
-                - has: {field: function, kind: member_expression, all: [{has: {field: object, kind: identifier, pattern: $S}}, {has: {field: property, regex: "^raw$"}}]}
-                - inside:
-                    kind: program
-                    stopBy: end
-                    has:
-                      kind: import_statement
-                      all:
-                        - has: {field: source, regex: "^[\"']drizzle-orm(/[^\"']*)?[\"']$"}
-                        - has: {stopBy: end, kind: import_specifier, all: [{has: {field: name, regex: "^sql$"}}, {has: {field: alias, pattern: $S}}]}
-        - has:
-            field: arguments
-            has:
-              nthChild: 1
-              any:
-                - {kind: template_string, has: {kind: template_substitution}}
-                - {kind: binary_expression, regex: "\\+"}
-                - all:
-                    - {kind: identifier, pattern: $Q}
-                    - inside:
-                        stopBy: end
-                        any: [{kind: statement_block}, {kind: program}]
-                        has:
+  - ast-grep:
+      rule:
+        kind: call_expression
+        all:
+          - any:
+              - has: {field: function, regex: "^sql\\.raw$"}
+              - all:
+                  - has: {field: function, kind: member_expression, all: [has: {field: object, kind: identifier, pattern: $S}, has: {field: property, regex: "^raw$"}]}
+                  - inside:
+                      kind: program
+                      stopBy: end
+                      has:
+                        kind: import_statement
+                        all:
+                          - has: {field: source, regex: "^[\"']drizzle-orm(/[^\"']*)?[\"']$"}
+                          - has: {stopBy: end, kind: import_specifier, all: [has: {field: name, regex: "^sql$"}, has: {field: alias, pattern: $S}]}
+          - has:
+              field: arguments
+              has:
+                nthChild: 1
+                any:
+                  - {kind: template_string, has: {kind: template_substitution}}
+                  - {kind: binary_expression, regex: "\\+"}
+                  - all:
+                      - {kind: identifier, pattern: $Q}
+                      - inside:
                           stopBy: end
-                          kind: variable_declarator
-                          all:
-                            - has: {field: name, pattern: $Q}
-                            - has: {field: value, any: [{kind: template_string, has: {kind: template_substitution}}, {kind: binary_expression, regex: "\\+"}]}
-examples:
+                          any: [kind: statement_block, kind: program]
+                          has:
+                            stopBy: end
+                            kind: variable_declarator
+                            all:
+                              - has: {field: name, pattern: $Q}
+                              - has: {field: value, any: [{kind: template_string, has: {kind: template_substitution}}, {kind: binary_expression, regex: "\\+"}]}
+tests:
   match:
     - "await db.execute(sql.raw(`SELECT * FROM users WHERE email = '${email}'`));"
     - "const order = sql.raw(\"ORDER BY \" + column);"

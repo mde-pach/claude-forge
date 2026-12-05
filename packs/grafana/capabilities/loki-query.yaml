@@ -1,6 +1,5 @@
 # Adapted from loki, https://github.com/grafana/skills (skills/grafana-lgtm/loki), Apache License 2.0,
 # Copyright Grafana Labs: querying logs with LogQL through Loki's HTTP API or logcli.
-id: grafana/loki-query
 description: Searching a service's logs with LogQL through Loki's HTTP API or logcli.
 relevant:
   - The task is to find the cause of an error or a behaviour seen in a running service's logs.
@@ -14,7 +13,7 @@ text: |
   3. Narrow with LogQL: `| json` or `| logfmt` to parse, then filter on fields (`| status >= 500`, `| trace_id="..."`); `!= "healthcheck"` to drop noise.
   4. Count over time to see when it started: `sum by (level) (count_over_time({app="api"} | json [5m]))` with `query_range` and a `step`.
   5. Keep the time range as small as the question allows; quote the queries you ran with what they returned.
-examples:
+tests:
   selected:
     - "The payments worker keeps failing in staging, check its logs in Loki."
     - "How many timeout errors did the API log in the last hour?"

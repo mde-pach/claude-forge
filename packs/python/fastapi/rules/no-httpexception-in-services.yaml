@@ -1,17 +1,15 @@
-id: python/fastapi/no-httpexception-in-services
 description: "Service, repository and domain modules do not raise FastAPI's HTTPException: they then depend on HTTP and cannot be reused from a worker, a CLI or a test without it. Raise a domain exception (OrderNotFound) and map it to a status code in the route or an app.exception_handler."
 scope: {language: python, files: ["**/services/**", "**/service/**", "**/repositories/**", "**/repository/**", "**/domain/**", "**/*_service.py", "**/services.py", "**/repository.py", "**/*_repository.py", "**/repositories.py"]}
+severity: advice
 enforce:
-  - target: ast-grep
-    mode: advise
-    rule:
-      kind: raise_statement
-      has: {kind: call, has: {field: function, pattern: $F}}
+  - ast-grep:
+      rule:
+        kind: raise_statement
+        has: {kind: call, has: {field: function, pattern: $F}}
     # FastAPI's HTTPException derives from Starlette's; the name is asked, not guessed
-    where:
-      F: {declared: {package: [fastapi, starlette], name: HTTPException}}
-examples:
-  deps: [{ecosystem: pypi, name: fastapi, version: "0.162.0"}, {ecosystem: pypi, name: httpx, version: "0.28.1"}]
+      where:
+        F: {declared: {package: [fastapi, starlette], name: HTTPException}}
+tests:
   match:
     - |
       from fastapi import HTTPException
@@ -46,3 +44,4 @@ examples:
 
       def fail() -> None:
           raise HTTPException(500)
+  deps: [{ecosystem: pypi, name: fastapi, version: "0.162.0"}, {ecosystem: pypi, name: httpx, version: "0.28.1"}]

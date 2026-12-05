@@ -1,20 +1,19 @@
-id: python/fastapi/pagination-default-bound
 description: "A route's page-size parameter declared as a bare int (limit: int = 100, page_size: int | None = None) has no upper bound, so a client can ask for every row at once. Declare it Annotated[int, Query(ge=1, le=100)] = 100, which also documents the bound in the OpenAPI schema; a handler that clamps the value itself may keep it."
 scope: {language: python}
+severity: advice
 enforce:
-  - target: ast-grep
-    mode: advise
-    rule:
-      kind: typed_default_parameter
-      regex: "^(limit|page_size|pagesize|per_page|perpage|size|max_results)[[:space:]]*:[[:space:]]*(int|int[[:space:]]*\\|[[:space:]]*None|Optional\\[int\\])[[:space:]]*=[[:space:]]*([0-9_]+|None)$"
-      inside:
-        kind: parameters
+  - ast-grep:
+      rule:
+        kind: typed_default_parameter
+        regex: "^(limit|page_size|pagesize|per_page|perpage|size|max_results)[[:space:]]*:[[:space:]]*(int|int[[:space:]]*\\|[[:space:]]*None|Optional\\[int\\])[[:space:]]*=[[:space:]]*([0-9_]+|None)$"
         inside:
-          kind: function_definition
+          kind: parameters
           inside:
-            kind: decorated_definition
-            has: {kind: decorator, regex: "^@[A-Za-z_][A-Za-z0-9_.]*\\.(get|post|put|patch|delete|api_route)\\("}
-examples:
+            kind: function_definition
+            inside:
+              kind: decorated_definition
+              has: {kind: decorator, regex: "^@[A-Za-z_][A-Za-z0-9_.]*\\.(get|post|put|patch|delete|api_route)\\("}
+tests:
   match:
     - |
       from fastapi import FastAPI

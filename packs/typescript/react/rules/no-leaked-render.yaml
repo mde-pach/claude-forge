@@ -1,29 +1,27 @@
-id: typescript/react/no-leaked-render
 description: "No {items.length && <X />} in JSX: when the length is 0, React renders the 0 (and React Native crashes on it). Compare instead: {items.length > 0 && <X />}, or use a ternary."
 scope: {language: tsx}
 enforce:
-  - target: ast-grep
-    mode: forbid
-    rule:
-      kind: jsx_expression
+  - ast-grep:
+      rule:
+        kind: jsx_expression
       # a prop value ({show={a.length && b}}) is not rendered
-      not: {inside: {kind: jsx_attribute}}
-      has:
-        any:
-          - matches: leaky-and
-          - {kind: parenthesized_expression, has: {matches: leaky-and}}
-    utils:
+        not: {inside: {kind: jsx_attribute}}
+        has:
+          any:
+            - matches: leaky-and
+            - {kind: parenthesized_expression, has: {matches: leaky-and}}
+      utils:
       # `.length` is a number: the leftmost operand of an && chain is what renders when falsy
-      length-first:
-        any:
-          - {kind: member_expression, has: {field: property, regex: "^length$"}}
-          - {kind: parenthesized_expression, has: {matches: length-first}}
-          - {kind: binary_expression, pattern: "$A && $B", has: {field: left, matches: length-first}}
-      leaky-and:
-        kind: binary_expression
-        pattern: "$L && $R"
-        has: {field: left, matches: length-first}
-examples:
+        length-first:
+          any:
+            - {kind: member_expression, has: {field: property, regex: "^length$"}}
+            - {kind: parenthesized_expression, has: {matches: length-first}}
+            - {kind: binary_expression, pattern: "$A && $B", has: {field: left, matches: length-first}}
+        leaky-and:
+          kind: binary_expression
+          pattern: "$L && $R"
+          has: {field: left, matches: length-first}
+tests:
   match:
     - "export function Cart({ items }: { items: { id: string; name: string }[] }) {\n  return <section>{items.length && <ul>{items.map((i) => <li key={i.id}>{i.name}</li>)}</ul>}</section>;\n}\n"
     - "export function Badge({ unread, show }: { unread: string[]; show: boolean }) {\n  return (\n    <div>\n      {unread.length && show && <span className=\"badge\">{unread.length}</span>}\n    </div>\n  );\n}\n"

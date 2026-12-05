@@ -1,5 +1,3 @@
-id: python/uvicorn
 description: Uvicorn, run directly or as Gunicorn workers.
-level: project
-detect:
-  deps_any: [{ecosystem: pypi, name: uvicorn}]
+when:
+  dep: {ecosystem: pypi, name: uvicorn}

@@ -1,10 +1,7 @@
-id: python/pytest
 description: pytest runs and test integrity.
-level: project
-detect:
-  deps_any: [{ecosystem: pypi, name: pytest}]
-# The offers' code (§3.5): pytest's settings in the file pytest reads them from, and the plugins
-# they need (python/pytest/setup's `settings` step).
-offer_code:
-  actions:
-    settings: "a tool's settings in the file it reads them from (its adapter's config places), as the step's layout says (pytest's addopts, filterwarnings, [tool.pytest.ini_options] or pytest 9's [tool.pytest]), and the plugins they need, added with the project's package manager"
+when:
+  dep: {ecosystem: pypi, name: pytest}
+code:
+  - kind: setup-action
+    name: settings
+    description: "a tool's settings in the file it reads them from (its adapter's config places), as the step's layout says (pytest's addopts, filterwarnings, [tool.pytest.ini_options] or pytest 9's [tool.pytest]), and the plugins they need, added with the project's package manager"

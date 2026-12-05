@@ -1,6 +1,5 @@
 # Adapted from finding-duplicate-functions, https://github.com/obra/superpowers-lab
 # (skills/finding-duplicate-functions), MIT License, Copyright (c) 2025 Jesse Vincent; without its helper script.
-id: code/duplicate-intent
 description: Finding functions that do the same thing under different names, which a copy-paste detector misses.
 relevant:
   - The task is to find functions or helpers that duplicate each other's purpose.
@@ -15,7 +14,7 @@ text: |
   4. For each pair, check their callers and their tests, and say which one to keep and why (more callers, tested, more general).
 
   Report the pairs with their files; merge them only when the task asks for it.
-examples:
+tests:
   selected:
     - "I suspect we have several helpers that format dates the same way under different names; find them."
     - "Audit the utils folder for functions that duplicate each other."

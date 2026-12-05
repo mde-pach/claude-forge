@@ -1,19 +1,18 @@
-id: sql/migration-lint
 description: "New or changed Postgres migrations of Flyway, Supabase, dbmate, sqitch and Atlas (file role @sql-migrations) do not break the running app during a deploy (no column or table renames, type changes, new required columns or DROP DATABASE); a finding is fixed, not silenced with squawk-ignore comments or excluded_rules."
-scope: {language: any, files: ["@sql-migrations"]}
+scope: {files: ["@sql-migrations"]}
 # Squawk lints Postgres only
-when: {facts: {sql.dialect: postgresql}}
+when:
+  facts: {sql.dialect: postgresql}
 enforce:
-  - target: check
-    stage: migration
-    # the whole project (--all, --since): the newest migration by name, so an accepted change
-    # does not fail every later run
-    run: |
-      _sql=$(forge_role_files @sql-migrations | LC_ALL=C sort | tail -n 1)
-      [ -z "$_sql" ] || forge_do squawk lint "$_sql"
-    changed_run: "forge_do squawk lint {files}"
-    when_changed: ["@sql-migrations"]
-examples:
+  - run:
+      phase: migration
+      whole:
+        shell: |
+          sql=$(printf '%s\n' {role:sql-migrations} | LC_ALL=C sort | tail -n 1)
+          [ -z "$sql" ] || {op:squawk/lint} "$sql"
+      files: {tool: squawk, op: lint}
+      when_changed: ["@sql-migrations"]
+tests:
   match:
     - head: {supabase/config.toml: "project_id = \"shop\"\n", supabase/migrations/20260101000000_init.sql: "CREATE TABLE orders (id bigint PRIMARY KEY, email text);\n"}
       files: {supabase/migrations/20260102000000_rename.sql: "ALTER TABLE orders RENAME COLUMN email TO mail;\n"}

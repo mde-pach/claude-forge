@@ -1,20 +1,17 @@
-id: typescript/yarn/scripts-ratchet
 description: "Install scripts stay a decision of the user: .yarnrc.yml enableScripts is not turned on (Yarn 4 defaults it to false), and no package.json dependenciesMeta entry gains built: true."
-scope: {language: any}
+accept_hint: true
 enforce:
-  - target: keys
-    files: [{file: .yarnrc.yml}]
-    absent: empty
-    hint: accept
-    assert:
-      - {key: enableScripts, op: stays-off, value: true, says: "enableScripts: true runs every dependency's install scripts; the user approves it, not Claude"}
-  - target: keys
-    files: [{file: "**/package.json"}]
-    absent: empty
-    hint: accept
-    assert:
-      - {key: "dependenciesMeta.*.built", op: stays-off, value: true, says: "dependenciesMeta lets {1} build (built: true runs its install scripts); the user approves it, not Claude"}
-examples:
+  - keys:
+      files: [file: .yarnrc.yml]
+      absent: empty
+      assert:
+        - {key: enableScripts, op: stays-off, value: true, says: "enableScripts: true runs every dependency's install scripts; the user approves it, not Claude"}
+  - keys:
+      files: [file: "**/package.json"]
+      absent: empty
+      assert:
+        - {key: "dependenciesMeta.*.built", op: stays-off, value: true, says: "dependenciesMeta lets {1} build (built: true runs its install scripts); the user approves it, not Claude"}
+tests:
   match:
     - head: {.yarnrc.yml: "nodeLinker: node-modules\n"}
       files: {.yarnrc.yml: "nodeLinker: node-modules\nenableScripts: true\n"}

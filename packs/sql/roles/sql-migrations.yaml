@@ -1,6 +1,5 @@
-name: sql-migrations
 description: plain SQL migrations
-default: ["db/migration/**/*.sql", "supabase/migrations/*.sql", "db/migrations/*.sql"]
+files: ["db/migration/**/*.sql", "supabase/migrations/*.sql", "db/migrations/*.sql"]
 config:
   # Flyway's filesystem: locations replace its default
   - from:
@@ -15,13 +14,13 @@ config:
         strip_prefix: "filesystem:"
         path: repo
         note: "{source}: location {value} is not a directory of the repository (set files: sql-migrations in forge.yaml)"
-    when: [dirs]
+    needs: [dirs]
     patterns: ["{dirs}/**/*.sql"]
     otherwise: ["db/migration/**/*.sql"]
   # Supabase, dbmate
   - patterns: ["supabase/migrations/*.sql", "db/migrations/*.sql"]
   # Sqitch: deploy scripts under core.top_dir
-  - from: [{exists: sqitch.plan}]
+  - from: [exists: sqitch.plan]
     values:
       top: {from: {file: sqitch.conf, ini: core}, key: top_dir, path: repo, default: ""}
     patterns: ["{top}/deploy/**/*.sql"]

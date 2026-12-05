@@ -1,4 +1,3 @@
-id: typescript/nextjs/dal-server-only
 description: "A module that imports a database client (Prisma, a Drizzle driver, Kysely, pg, postgres, mysql2, Neon, libsql, better-sqlite3, mongodb, mongoose) starts with import \"server-only\", so a Client Component that imports it, directly or through another module, fails the build instead of shipping database code and secrets to the browser. Add import \"server-only\" at the top."
 scope:
   language: typescript
@@ -20,22 +19,21 @@ scope:
     - "!**/app/**/{page,layout,template,default,loading,not-found,forbidden,unauthorized,route,opengraph-image,twitter-image,icon,apple-icon,sitemap,robots,manifest}.*"
     - "!**/{proxy,middleware,instrumentation}.*"
 enforce:
-  - target: ast-grep
-    mode: forbid
-    rule:
-      kind: import_statement
-      all:
-        - not: {regex: "^import\\s+type\\s"}
-        - has:
-            field: source
-            regex: "^[\"'](@prisma/client|@prisma/adapter-[^\"']+|([^\"']*/)?generated/prisma(/client)?|drizzle-orm/(node-postgres|postgres-js|neon-http|neon-serverless|vercel-postgres|mysql2|planetscale-serverless|tidb-serverless|libsql|better-sqlite3|bun-sqlite|d1|pglite|xata-http|singlestore|gel|op-sqlite|expo-sqlite|durable-sqlite|sql-js|aws-data-api/[^\"']+)|kysely|pg|postgres|mysql2|mysql2/promise|@neondatabase/serverless|@vercel/postgres|@planetscale/database|@libsql/client|better-sqlite3|mongodb|mongoose)[\"']$"
-        - inside:
-            kind: program
-            stopBy: end
-            all:
-              - not: {has: {kind: import_statement, has: {field: source, regex: "^[\"']server-only[\"']$"}}}
-              - not: {has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use (server|client)[\"'];?$"}}
-examples:
+  - ast-grep:
+      rule:
+        kind: import_statement
+        all:
+          - not: {regex: "^import\\s+type\\s"}
+          - has:
+              field: source
+              regex: "^[\"'](@prisma/client|@prisma/adapter-[^\"']+|([^\"']*/)?generated/prisma(/client)?|drizzle-orm/(node-postgres|postgres-js|neon-http|neon-serverless|vercel-postgres|mysql2|planetscale-serverless|tidb-serverless|libsql|better-sqlite3|bun-sqlite|d1|pglite|xata-http|singlestore|gel|op-sqlite|expo-sqlite|durable-sqlite|sql-js|aws-data-api/[^\"']+)|kysely|pg|postgres|mysql2|mysql2/promise|@neondatabase/serverless|@vercel/postgres|@planetscale/database|@libsql/client|better-sqlite3|mongodb|mongoose)[\"']$"
+          - inside:
+              kind: program
+              stopBy: end
+              all:
+                - not: {has: {kind: import_statement, has: {field: source, regex: "^[\"']server-only[\"']$"}}}
+                - not: {has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use (server|client)[\"'];?$"}}
+tests:
   match:
     - "import postgres from \"postgres\";\n\nexport const sql = postgres(process.env.DATABASE_URL!);\n"
     - "import { PrismaClient } from \"@/generated/prisma/client\";\nimport { PrismaPg } from \"@prisma/adapter-pg\";\n\nconst adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });\nexport const prisma = new PrismaClient({ adapter });\n"

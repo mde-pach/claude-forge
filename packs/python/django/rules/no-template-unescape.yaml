@@ -1,11 +1,10 @@
-id: python/django/no-template-unescape
 description: "No |safe or |safeseq filter and no {% autoescape off %} in a Django template: the value is printed unescaped, so user input in it is cross-site scripting. Build the HTML in Python with format_html(), or keep autoescaping."
-scope: {language: any, files: ["@django-templates"]}
+scope: {files: ["@django-templates"]}
+severity: advice
 enforce:
-  - target: grep
-    mode: advise
-    pattern: '\|[[:space:]]*safe(seq)?([^A-Za-z_]|$)|\{%-?[[:space:]]*autoescape[[:space:]]+off'
-examples:
+  - grep:
+      pattern: '\|[[:space:]]*safe(seq)?([^A-Za-z_]|$)|\{%-?[[:space:]]*autoescape[[:space:]]+off'
+tests:
   match:
     - "<div class=\"bio\">{{ profile.bio|safe }}</div>\n"
     - "<ul>{{ items|safeseq|join:\", \" }}</ul>\n"

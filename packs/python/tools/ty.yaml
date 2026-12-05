@@ -1,0 +1,85 @@
+# ty, Forge's own pinned type checker (§15.2, §16): its version is the pin, so one range,
+# proven by the spec tests on that release (ty's CLI: `ty check --output-format concise |
+# gitlab`, docs.astral.sh/ty/reference/cli/). Where the project does not configure ty, forge_do
+# appends `--error <rule>` for the active rules' ty levels (§11.1; `ty check --error <RULE>`).
+
+description: ty, Forge's own pinned type checker
+source:
+  - pinned
+packages: {pypi: "ty"}
+versions:
+  verified: "0.0.86"
+  ranges:
+    - from: "0.0.86"
+      source: "ty 0.0.86: ty check --help"
+      ops:
+        "typecheck": [check, --output-format, concise]
+        "typecheck-gitlab": [check, --output-format, gitlab]
+operations:
+  "typecheck": {rest: true}
+  "typecheck-gitlab": {rest: true}
+usage: {exit: [2], pattern: "^For more information, try .--help."}
+config:
+  locations:
+    - {file: ty.toml}
+    - {file: pyproject.toml, table: tool.ty, ends_search: true}
+  unprefixed: true
+  dialect: toml
+  table: tool.ty
+  layering:
+    owned_keys: {table: rules, level: "\"error\""}
+  create: ty.toml
+  personal: {arg: "--config-file", env: TY_CONFIG_FILE}
+audit:
+  op: typecheck-gitlab
+  example: file
+  report:
+    format: json
+    json: {items: "[]", fields: {code: check_name, level: severity}}
+    severity: {error: [major, critical, blocker], advice: ["*"]}
+  unsatisfied: "ty rules not at error"
+  effective:
+    at: [{code: '^(?P<rule>.+)$', pointers: ["/rules/{rule}"]}]
+    on: ["error"]
+  applies:
+    files: [pyproject.toml, ty.toml]
+    sources: {files: ["**/*.py"], without: [pyproject.toml, setup.py, setup.cfg, Pipfile]}
+diagnostics:
+  # lines about the whole run, not one finding: dropped from the findings
+  summary:
+    - '^Found [0-9]+ diagnostics?$'
+    - '^All checks passed!$'
+  unresolved: {pattern: '\[unresolved-import\] Cannot resolve imported module `(?P<module>[^`]+)`', ecosystem: pypi, relative: "."}
+provision:
+  version: "0.0.86"
+  package:
+    from: pypi
+    name: "ty"
+  # on the agent's PATH in a session where an active check runs it (§8.2): the agent runs the
+  # ty Forge runs (Forge's own: ty is no project's dependency)
+  path: [ty]
+serve:
+  types:
+    language: python
+    label: Python
+    watch: [py, pyi]
+    servers:
+      - name: ty server
+        run:
+          - {tool: ty}
+        args: [server]
+        protocol: lsp
+        languages: {"*": python}
+        capabilities: {typeDefinition: {linkSupport: true}, definition: {linkSupport: true}, typeHierarchy: {}, diagnostic: {}}
+        configuration: {ty: "{settings}"}
+    tests:
+      files:
+        pyproject.toml:
+          text: "[project]\nname = \"examples\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = [{requirements}]\n"
+      requirement: '"{name}=={version}"'
+# An import ty cannot resolve (`error[unresolved-import] Cannot resolve imported module `bs4``):
+# a module of a PyPI dependency the project declares is the environment's to install, a note
+# (§10.4); a relative import never is.
+  lsp:
+    languages: [python_ty]
+    server: ty server

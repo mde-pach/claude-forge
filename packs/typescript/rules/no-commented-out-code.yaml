@@ -1,12 +1,10 @@
-id: typescript/no-commented-out-code
 description: "No commented-out code: version control keeps old code, and a commented line rots unseen. Delete it, or restore it as live code; explain a choice in words instead."
 scope: {language: typescript}
+severity: advice
 enforce:
-  - target: grep
-    mode: advise
-    # a // line whose text is a statement: a declaration, return, await, import/export, a call or assignment ending the line, an if opening a block, or a lone closing brace
-    pattern: '^[[:space:]]*//[[:space:]]*((const|let|var)[[:space:]]+[A-Za-z_$][A-Za-z0-9_$]*[[:space:]]*(:[^=]*)?=[^=>]|return([[:space:]].*)?;[[:space:]]*$|await[[:space:]]+[A-Za-z_$][A-Za-z0-9_$.]*\(|import[[:space:]].*[[:space:]]from[[:space:]]+["'']|import[[:space:]]+["'']|export[[:space:]]+(const|function|class|default|\{)|[A-Za-z_$][A-Za-z0-9_$]*(\.[A-Za-z_$][A-Za-z0-9_$]*)*\(.*\);?[[:space:]]*$|[A-Za-z_$][A-Za-z0-9_$.]*[[:space:]]*[-+]?=[^=].*;[[:space:]]*$|if[[:space:]]*\(.*\)[[:space:]]*\{[[:space:]]*$|\}[[:space:]]*(else[[:space:]]*\{)?[[:space:]]*$)'
-examples:
+  - grep:
+      pattern: '^[[:space:]]*//[[:space:]]*((const|let|var)[[:space:]]+[A-Za-z_$][A-Za-z0-9_$]*[[:space:]]*(:[^=]*)?=[^=>]|return([[:space:]].*)?;[[:space:]]*$|await[[:space:]]+[A-Za-z_$][A-Za-z0-9_$.]*\(|import[[:space:]].*[[:space:]]from[[:space:]]+["'']|import[[:space:]]+["'']|export[[:space:]]+(const|function|class|default|\{)|[A-Za-z_$][A-Za-z0-9_$]*(\.[A-Za-z_$][A-Za-z0-9_$]*)*\(.*\);?[[:space:]]*$|[A-Za-z_$][A-Za-z0-9_$.]*[[:space:]]*[-+]?=[^=].*;[[:space:]]*$|if[[:space:]]*\(.*\)[[:space:]]*\{[[:space:]]*$|\}[[:space:]]*(else[[:space:]]*\{)?[[:space:]]*$)'
+tests:
   match:
     - |
       export async function sync(user: User) {

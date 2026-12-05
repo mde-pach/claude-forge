@@ -1,6 +1,5 @@
 # Adapted from gitops-workflow, https://github.com/wshobson/agents
 # (plugins/kubernetes-operations/skills/gitops-workflow), MIT License, Copyright (c) 2024 Seth Hobson.
-id: kubernetes/manifest-diff
 description: Seeing what a manifest change would apply, by rendering it and diffing it against the cluster.
 relevant:
   - The task changes Kubernetes manifests, a kustomization or chart values that a cluster deploys.
@@ -13,7 +12,7 @@ text: |
      - an Argo CD application: `argocd app diff <app> --local <dir>`;
      - a Flux kustomization: `flux diff kustomization <name> --path <dir>`.
   3. Check the diff holds only what the task asked for; a changed selector, name or immutable field means the object is replaced, not updated.
-examples:
+tests:
   selected:
     - "Raise the api's memory limit in the kustomize overlay for prod and show me what it changes."
     - "Move the ingress to the new class in the base manifests."

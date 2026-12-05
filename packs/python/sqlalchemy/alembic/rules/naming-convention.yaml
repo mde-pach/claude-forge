@@ -1,33 +1,31 @@
-id: python/sqlalchemy/alembic/naming-convention
 description: "The declarative base sets metadata = MetaData(naming_convention={...}) (ix, uq, ck, fk, pk): without it autogenerate writes unnamed constraints, which later revisions cannot drop or alter by name, and SQLite batch migrations fail on them. Add the convention when the base is created, before the first revision."
 scope: {language: python}
+severity: advice
 enforce:
-  - target: ast-grep
-    mode: advise
-    rule:
-      kind: class_definition
-      all:
-        - has: {field: superclasses, has: {regex: "DeclarativeBase$", pattern: $B}}
-        - not:
-            has:
-              field: body
+  - ast-grep:
+      rule:
+        kind: class_definition
+        all:
+          - has: {field: superclasses, has: {regex: "DeclarativeBase$", pattern: $B}}
+          - not:
               has:
-                kind: expression_statement
+                field: body
                 has:
-                  kind: assignment
-                  all:
-                    - has: {field: left, regex: "^(metadata|registry)$"}
-                    - not:
-                        has:
-                          field: right
-                          kind: call
-                          regex: "^([A-Za-z_][A-Za-z0-9_]*\\.)*MetaData\\("
-                          not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^naming_convention[[:space:]]*="}}}
+                  kind: expression_statement
+                  has:
+                    kind: assignment
+                    all:
+                      - has: {field: left, regex: "^(metadata|registry)$"}
+                      - not:
+                          has:
+                            field: right
+                            kind: call
+                            regex: "^([A-Za-z_][A-Za-z0-9_]*\\.)*MetaData\\("
+                            not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^naming_convention[[:space:]]*="}}}
     # DeclarativeBase itself, as the direct base: the mapped classes derive from the project's Base
-    where:
-      B: {declared: {package: sqlalchemy, name: DeclarativeBase}}
-examples:
-  deps: [{ecosystem: pypi, name: sqlalchemy, version: "2.0.44"}]
+      where:
+        B: {declared: {package: sqlalchemy, name: DeclarativeBase}}
+tests:
   match:
     - |
       from sqlalchemy.ext.asyncio import AsyncAttrs
@@ -81,3 +79,4 @@ examples:
       class User(Base):
           __tablename__ = "users"
           id: Mapped[int] = mapped_column(primary_key=True)
+  deps: [{ecosystem: pypi, name: sqlalchemy, version: "2.0.44"}]

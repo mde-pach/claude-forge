@@ -1,46 +1,13 @@
-id: typescript/react/oxlint
 description: "The oxlint checks switched on in react code report as errors: fix what oxlint says."
 scope: {"language": "tsx"}
 enforce:
   # Components and hooks pass React Compiler's checks: no setState called synchronously in an effect (derive the value while rendering), no ref read or written while rendering, no impure call (Date.now(), Math.random()) while rendering.
-  - target: tool
-    tool: oxlint
-    expects: "react(set-state-in-effect)"
-    snippet: "\"plugins\": [\"typescript\", \"unicorn\", \"oxc\", \"react\"], \"rules\": {\"react/set-state-in-effect\": \"error\", \"react/refs\": \"error\", \"react/purity\": \"error\"}"
-  - target: tool
-    tool: oxlint
-    expects: "react(refs)"
-    snippet: "\"plugins\": [\"typescript\", \"unicorn\", \"oxc\", \"react\"], \"rules\": {\"react/set-state-in-effect\": \"error\", \"react/refs\": \"error\", \"react/purity\": \"error\"}"
-  - target: tool
-    tool: oxlint
-    expects: "react(purity)"
-    snippet: "\"plugins\": [\"typescript\", \"unicorn\", \"oxc\", \"react\"], \"rules\": {\"react/set-state-in-effect\": \"error\", \"react/refs\": \"error\", \"react/purity\": \"error\"}"
-  # Hooks run at the top level of a component or hook, and effects list every dependency they read.
-  - target: tool
-    tool: oxlint
-    expects: "react-hooks(rules-of-hooks)"
-    snippet: "\"plugins\": [\"typescript\", \"unicorn\", \"oxc\", \"react\"], \"rules\": {\"react/rules-of-hooks\": \"error\", \"react/exhaustive-deps\": \"error\"}"
-  - target: tool
-    tool: oxlint
-    expects: "react-hooks(exhaustive-deps)"
-    snippet: "\"plugins\": [\"typescript\", \"unicorn\", \"oxc\", \"react\"], \"rules\": {\"react/rules-of-hooks\": \"error\", \"react/exhaustive-deps\": \"error\"}"
-  # No component defined inside another component, and no function that defines and returns a component or hook (a factory): each render or call makes a new component type, which remounts.
-  - target: tool
-    tool: oxlint
-    expects: "react(no-unstable-nested-components)"
-    snippet: "\"plugins\": [\"typescript\", \"unicorn\", \"oxc\", \"react\"], \"rules\": {\"react/no-unstable-nested-components\": \"error\"}"
-  # Props are never assigned to (props.x = ...): they are read-only, and a mutation breaks rendering and memoization. Derive a local value instead.
-  - target: tool
-    tool: oxlint
-    expects: "react(immutability)"
-    snippet: "\"plugins\": [\"typescript\", \"unicorn\", \"oxc\", \"react\"], \"rules\": {\"react/immutability\": \"error\"}"
-  # Destructured props do not default to an object, array or function literal ({ items = [] }): it is a new value on every render, which defeats memo and re-runs effects. Hoist the default to a module constant.
-  - target: tool
-    tool: oxlint
-    expects: "react(no-object-type-as-default-prop)"
-    snippet: "\"plugins\": [\"typescript\", \"unicorn\", \"oxc\", \"react\"], \"rules\": {\"react/no-object-type-as-default-prop\": \"error\"}"
-  # List keys are stable ids, never the array index.
-  - target: tool
-    tool: oxlint
-    expects: "react(no-array-index-key)"
-    snippet: "\"plugins\": [\"typescript\", \"unicorn\", \"oxc\", \"react\"], \"rules\": {\"react/no-array-index-key\": \"error\"}"
+  - tool:
+      tool: oxlint
+      codes: [react(set-state-in-effect), react(refs), react(purity), react-hooks(rules-of-hooks), react-hooks(exhaustive-deps), react(no-unstable-nested-components), react(immutability), react(no-object-type-as-default-prop), react(no-array-index-key)]
+      settings:
+        plugins:
+          - typescript
+          - unicorn
+          - oxc
+          - react

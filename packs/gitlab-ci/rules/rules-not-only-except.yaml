@@ -1,21 +1,19 @@
-id: gitlab-ci/rules-not-only-except
 description: "Jobs use rules:, not only: / except:, which GitLab no longer develops."
 scope: {language: yaml, files: [".gitlab-ci.yml", ".gitlab/ci/**/*.yml", ".gitlab/ci/**/*.yaml"]}
 enforce:
-  - target: ast-grep
-    mode: forbid
-    rule:
-      kind: block_mapping_pair
-      has: {field: key, regex: "^[\"']?(only|except)[\"']?$"}
-      inside:
-        kind: block_mapping
+  - ast-grep:
+      rule:
+        kind: block_mapping_pair
+        has: {field: key, regex: "^[\"']?(only|except)[\"']?$"}
         inside:
-          kind: block_node
+          kind: block_mapping
           inside:
-            kind: block_mapping_pair
-            not: {has: {field: key, regex: "^[\"']?(variables|workflow|default|include|stages)[\"']?$"}}
-            inside: {kind: block_mapping, inside: {kind: block_node, inside: {kind: document}}}
-examples:
+            kind: block_node
+            inside:
+              kind: block_mapping_pair
+              not: {has: {field: key, regex: "^[\"']?(variables|workflow|default|include|stages)[\"']?$"}}
+              inside: {kind: block_mapping, inside: {kind: block_node, inside: {kind: document}}}
+tests:
   match:
     - "test:\n  script: pytest\n  only:\n    - main\n"
     - "deploy:\n  script: ./deploy.sh\n  except:\n    - tags\n"

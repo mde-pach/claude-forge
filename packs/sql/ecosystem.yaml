@@ -15,49 +15,63 @@ facts:
 signals:
   db.url:
     # DATABASE_URL in the environment
-    - {rank: 10, value: postgresql, any: [{env: DATABASE_URL, regex: '^postgres(ql)?(\+[A-Za-z0-9_]+)?://'}]}
-    - {rank: 11, value: mysql, any: [{env: DATABASE_URL, regex: '^(mysql|mariadb)'}]}
-    - {rank: 12, value: sqlite, any: [{env: DATABASE_URL, regex: '^sqlite'}]}
-    - {rank: 13, value: other, any: [{env: DATABASE_URL}]}
-    # DATABASE_URL in .env (export, quotes)
-    - {rank: 20, value: postgresql, in: [package, root], any: [{file: .env, regex: '(?m)^[ \t]*(export[ \t]+)?DATABASE_URL[ \t]*=[ \t]*["'']?postgres(ql)?(\+[A-Za-z0-9_]+)?://'}]}
-    - {rank: 21, value: mysql, in: [package, root], any: [{file: .env, regex: '(?m)^[ \t]*(export[ \t]+)?DATABASE_URL[ \t]*=[ \t]*["'']?(mysql|mariadb)'}]}
-    - {rank: 22, value: sqlite, in: [package, root], any: [{file: .env, regex: '(?m)^[ \t]*(export[ \t]+)?DATABASE_URL[ \t]*=[ \t]*["'']?sqlite'}]}
-    - {rank: 23, value: other, in: [package, root], any: [{file: .env, regex: '(?m)^[ \t]*(export[ \t]+)?DATABASE_URL[ \t]*=[ \t]*["'']?[^ \t\r\n"'']'}]}
+    - {rank: 10, value: postgresql, when: {env: {var: DATABASE_URL, matches: '^postgres(ql)?(\+[A-Za-z0-9_]+)?://'}}}
+    - {rank: 11, value: mysql, when: {env: {var: DATABASE_URL, matches: ^(mysql|mariadb)}}}
+    - {rank: 12, value: sqlite, when: {env: {var: DATABASE_URL, matches: ^sqlite}}}
+    - {rank: 13, value: other, when: {env: {var: DATABASE_URL}}}
+    - rank: 20
+      value: postgresql
+      when:
+        local_file: {file: .env, pattern: "^[ \\t]*(export[ \\t]+)?DATABASE_URL[ \\t]*=[ \\t]*[\"']?postgres(ql)?(\\+[A-Za-z0-9_]+)?://", in: [unit, project]}
+    - rank: 21
+      value: mysql
+      when:
+        local_file: {file: .env, pattern: "^[ \\t]*(export[ \\t]+)?DATABASE_URL[ \\t]*=[ \\t]*[\"']?(mysql|mariadb)", in: [unit, project]}
+    - rank: 22
+      value: sqlite
+      when:
+        local_file: {file: .env, pattern: "^[ \\t]*(export[ \\t]+)?DATABASE_URL[ \\t]*=[ \\t]*[\"']?sqlite", in: [unit, project]}
+    - rank: 23
+      value: other
+      when:
+        local_file: {file: .env, pattern: "^[ \\t]*(export[ \\t]+)?DATABASE_URL[ \\t]*=[ \\t]*[\"']?[^ \\t\\r\\n\"']", in: [unit, project]}
   db.host:
     # the host of DATABASE_URL in the environment: localhost, 127.0.0.1, ::1, none, a socket
     - rank: 10
       value: local
-      any:
-        - {env: DATABASE_URL, regex: '^[A-Za-z][A-Za-z0-9+.-]*://([^/? \t]*@)?(localhost|127\.0\.0\.1|\[::1\]|%2[fF][^/?:]*)?([:/?]|$)'}
-        - {env: DATABASE_URL, regex: '(?i:host=(/|%2f))'}
-    - {rank: 11, value: remote, any: [{env: DATABASE_URL}]}
-    # in .env
+      when:
+        any:
+          - env: {var: DATABASE_URL, matches: '^[A-Za-z][A-Za-z0-9+.-]*://([^/? \t]*@)?(localhost|127\.0\.0\.1|\[::1\]|%2[fF][^/?:]*)?([:/?]|$)'}
+          - env: {var: DATABASE_URL, matches: (?i:host=(/|%2f))}
+    - {rank: 11, value: remote, when: {env: {var: DATABASE_URL}}}
     - rank: 20
       value: local
-      in: [package, root]
-      any:
-        - {file: .env, regex: '(?m)^[ \t]*(export[ \t]+)?DATABASE_URL[ \t]*=[ \t]*["'']?[A-Za-z][A-Za-z0-9+.-]*://([^/? \t\r\n"'']*@)?(localhost|127\.0\.0\.1|\[::1\]|%2[fF][^/?: \t\r\n"'']*)?([:/?"'' \t\r]|$)'}
-        - {file: .env, regex: '(?m)^[ \t]*(export[ \t]+)?DATABASE_URL[ \t]*=.*(?i:host=(/|%2f))'}
-    - {rank: 21, value: remote, in: [package, root], any: [{file: .env, regex: '(?m)^[ \t]*(export[ \t]+)?DATABASE_URL[ \t]*=[ \t]*["'']?[^ \t\r\n"'']'}]}
+      when:
+        any:
+          - local_file: {file: .env, pattern: "^[ \\t]*(export[ \\t]+)?DATABASE_URL[ \\t]*=[ \\t]*[\"']?[A-Za-z][A-Za-z0-9+.-]*://([^/? \\t\\r\\n\"']*@)?(localhost|127\\.0\\.0\\.1|\\[::1\\]|%2[fF][^/?: \\t\\r\\n\"']*)?([:/?\"' \\t\\r]|$)", in: [unit, project]}
+          - local_file: {file: .env, pattern: '^[ \t]*(export[ \t]+)?DATABASE_URL[ \t]*=.*(?i:host=(/|%2f))', in: [unit, project]}
+    - rank: 21
+      value: remote
+      when:
+        local_file: {file: .env, pattern: "^[ \\t]*(export[ \\t]+)?DATABASE_URL[ \\t]*=[ \\t]*[\"']?[^ \\t\\r\\n\"']", in: [unit, project]}
   sql.dialect:
     # Supabase's migrations run on Postgres
-    - {rank: 10, value: postgresql, any: [{file: supabase/migrations/}]}
-    # Flyway: flyway.url / url names a JDBC URL
+    - {rank: 10, value: postgresql, when: {files: [supabase/migrations/]}}
     - rank: 20
       value: postgresql
-      any:
-        - {file: [flyway.conf, conf/flyway.conf], regex: '(?m)^[ \t]*flyway\.url[ \t]*=[ \t]*jdbc:postgresql:'}
-        - {file: flyway.toml, regex: '(?m)^[ \t]*url[ \t]*=[ \t]*["'']jdbc:postgresql:'}
-    - {rank: 21, value: other, any: [{file: [flyway.conf, conf/flyway.conf, flyway.toml]}]}
-    # Sqitch: sqitch.conf's engine
-    - {rank: 30, value: postgresql, any: [{file: sqitch.conf, regex: '(?m)^[ \t]*engine[ \t]*=[ \t]*pg[ \t]*$'}]}
-    - {rank: 31, value: other, any: [{file: sqitch.plan}]}
-    # Atlas: an env's url or dev database
-    - {rank: 40, value: postgresql, any: [{file: atlas.hcl, regex: '(?m)^[ \t]*(url|dev)[ \t]*=[ \t]*"(postgres(ql)?://|docker://postgres)'}]}
-    - {rank: 41, value: other, any: [{file: atlas.hcl}]}
-    # else the database URL
-    - {rank: 60, value: postgresql, facts: {db.url: postgresql}}
-    - {rank: 61, value: mysql, facts: {db.url: mysql}}
-    - {rank: 62, value: sqlite, facts: {db.url: sqlite}}
-    - {rank: 63, value: other, facts: {db.url: other}}
+      when:
+        any:
+          - content: {files: [flyway.conf, conf/flyway.conf], pattern: '^[ \t]*flyway\.url[ \t]*=[ \t]*jdbc:postgresql:'}
+          - content: {files: [flyway.toml], pattern: "^[ \\t]*url[ \\t]*=[ \\t]*[\"']jdbc:postgresql:"}
+    - {rank: 21, value: other, when: {files: [flyway.conf, conf/flyway.conf, flyway.toml]}}
+    - {rank: 30, value: postgresql, when: {content: {files: [sqitch.conf], pattern: '^[ \t]*engine[ \t]*=[ \t]*pg[ \t]*$'}}}
+    - {rank: 31, value: other, when: {files: [sqitch.plan]}}
+    - rank: 40
+      value: postgresql
+      when:
+        content: {files: [atlas.hcl], pattern: '^[ \t]*(url|dev)[ \t]*=[ \t]*"(postgres(ql)?://|docker://postgres)'}
+    - {rank: 41, value: other, when: {files: [atlas.hcl]}}
+    - {rank: 60, value: postgresql, when: {facts: {db.url: postgresql}}}
+    - {rank: 61, value: mysql, when: {facts: {db.url: mysql}}}
+    - {rank: 62, value: sqlite, when: {facts: {db.url: sqlite}}}
+    - {rank: 63, value: other, when: {facts: {db.url: other}}}

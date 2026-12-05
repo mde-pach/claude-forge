@@ -1,17 +1,16 @@
-id: typescript/astro/use-astro-env
 description: "Astro 5 reads environment variables through astro:env: declare each one in env.schema in astro.config with envField, then import it from astro:env/server (or astro:env/client), so it is typed and validated at startup, instead of reading import.meta.env."
 scope: {language: typescript, files: ["src/**", "!@ts-tests"]}
+severity: advice
 enforce:
-  - target: ast-grep
-    mode: advise
-    rule:
-      kind: member_expression
-      has: {field: object, pattern: "import.meta.env"}
+  - ast-grep:
+      rule:
+        kind: member_expression
+        has: {field: object, pattern: "import.meta.env"}
       # Astro's built-in values stay on import.meta.env
-      not: {regex: "^import\\.meta\\.env\\.(MODE|DEV|PROD|SSR|SITE|BASE_URL|ASSETS_PREFIX)$"}
+        not: {regex: "^import\\.meta\\.env\\.(MODE|DEV|PROD|SSR|SITE|BASE_URL|ASSETS_PREFIX)$"}
 when:
-  deps: [{ecosystem: npm, name: astro, version: ">=5.0.0"}]
-examples:
+  dep: {ecosystem: npm, name: astro, version: '>=5.0.0'}
+tests:
   match:
     - "import Stripe from \"stripe\";\n\nexport const stripe = new Stripe(import.meta.env.STRIPE_SECRET_KEY);\n"
     - "import type { APIRoute } from \"astro\";\n\nexport const GET: APIRoute = () => new Response(import.meta.env.PUBLIC_API_URL);\n"

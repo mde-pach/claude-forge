@@ -1,18 +1,14 @@
-id: python/lint
 description: Python files pass ruff check.
 scope: {language: python}
 enforce:
-  - target: check
-    stage: lint
-    # ruff's operations, as the installed release does them (§16: forge_do, src/adapters/ruff.ts)
-    run: "forge_do ruff lint ."
-    changed_run: "forge_do ruff lint {files}"
-    # ruff also lints pyproject.toml (RUF200, python/valid-pyproject): a changed one is linted too
-    config_files: ["**/pyproject.toml"]
-    # after an edit: sorted imports and pyupgrade, when the project selects them; never F401/F841 (an import added now is used in the next edit)
-    fix_run: "forge_do ruff fix {files}"
-    # that run reports what remains (ruff check --fix): it is the edit's lint run too, one ruff call
-    fix_lints: true
-examples:
+  - run:
+      phase: lint
+      whole: {tool: ruff, op: lint, args: [.]}
+      files: {tool: ruff, op: lint}
+      config_files: ["**/pyproject.toml"]
+fix:
+  apply: {tool: ruff, op: fix}
+  reports: true
+tests:
   match: ["import os\n"]
   no_match: ["X = 1\n"]

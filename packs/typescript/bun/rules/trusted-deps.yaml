@@ -1,15 +1,13 @@
-id: typescript/bun/trusted-deps
 description: "No new trustedDependencies entries in package.json: each one lets that package run its install scripts. The user trusts packages, not Claude."
-scope: {language: any}
 enforce:
-  - target: keys
-    files: [{file: "**/package.json"}]
-    absent: empty
-    assert:
-      - key: trustedDependencies
-        op: no-new-entries
-        says: "trustedDependencies adds {entry} (its install scripts would run); remove it: only the user approves install scripts"
-examples:
+  - keys:
+      files: [file: "**/package.json"]
+      absent: empty
+      assert:
+        - key: trustedDependencies
+          op: no-new-entries
+          says: "trustedDependencies adds {entry} (its install scripts would run); remove it: only the user approves install scripts"
+tests:
   match:
     - head: {package.json: "{\"name\": \"shop\", \"trustedDependencies\": [\"esbuild\"]}\n"}
       files: {package.json: "{\"name\": \"shop\", \"trustedDependencies\": [\"esbuild\", \"sharp\"]}\n"}

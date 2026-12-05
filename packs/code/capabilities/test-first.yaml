@@ -1,7 +1,6 @@
 # Adapted from test-driven-development, https://github.com/obra/superpowers (skills/test-driven-development),
 # MIT License, Copyright (c) 2025 Jesse Vincent; and tdd, https://github.com/mattpocock/skills
 # (skills/engineering/tdd), MIT License, Copyright (c) 2026 Matt Pocock: their red-green loop, in short.
-id: code/test-first
 description: Building a change test-first, one behaviour at a time, watching each test fail before writing the code.
 relevant:
   - The task asks for the change to be developed test-first or with TDD.
@@ -17,7 +16,7 @@ text: |
   5. Run the whole suite, then go back to 1 for the next behaviour.
 
   Keep the list of behaviours done and to do in your answer, with the command that showed each test red and then green.
-examples:
+tests:
   selected:
     - "Use TDD to add a slugify helper that strips accents."
     - "Write the tests first, then implement the retry policy for the HTTP client."

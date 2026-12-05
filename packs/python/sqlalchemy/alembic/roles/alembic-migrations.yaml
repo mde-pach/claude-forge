@@ -1,6 +1,5 @@
-name: alembic-migrations
 description: Alembic revision files
-default: ["alembic/versions/**", "migrations/versions/**"]
+files: ["alembic/versions/**", "migrations/versions/**"]
 config:
   # version_locations, split as path_separator says
   - from:

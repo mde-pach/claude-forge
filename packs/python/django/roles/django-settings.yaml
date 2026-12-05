@@ -1,6 +1,5 @@
-name: django-settings
 description: Django settings modules
-default: ["**/settings.py", "**/settings/*.py"]
+files: ["**/settings.py", "**/settings/*.py"]
 config:
   # pytest-django's DJANGO_SETTINGS_MODULE in the pytest options
   - from:

@@ -1,3 +1,2 @@
-name: formatter-configs
 description: "formatter configs at the root: one newer than the formatted base copies drops them"
-default: [".editorconfig"]
+files: [".editorconfig"]
