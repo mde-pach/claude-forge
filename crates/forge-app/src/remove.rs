@@ -62,7 +62,8 @@ fn other_records(world: &World, bases: &Bases) -> Vec<(Record, Bases)> {
     out
 }
 
-/// Keeps the reviewer (`~/.claude/agents/quality-reviewer.md`) when another record lists it (121).
+/// Keeps the reviewer (`~/.claude/agents/quality-reviewer.md`) when another record lists it (121), released from
+/// this record (152).
 fn keep_shared_reviewer(world: &World, bases: &Bases, cs: ChangeSet) -> ChangeSet {
     let Ok(reviewer) = bases.claude_path(REVIEWER_FILE) else { return cs };
     let path = bases.abs(&reviewer);
@@ -70,7 +71,7 @@ fn keep_shared_reviewer(world: &World, bases: &Bases, cs: ChangeSet) -> ChangeSe
     if !listed_elsewhere {
         return cs;
     }
-    cs.retain(|c: &Change| c.path != reviewer)
+    cs.release(|c: &Change| c.path == reviewer)
 }
 
 /// `forge remove`: takes out exactly what the record holds (10.60). Exit 1 with no shared record (10.66), on a stuck

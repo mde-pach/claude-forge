@@ -3,13 +3,10 @@
 //!
 //! - [`Out`]: stdout (reports) and stderr (the person's lines, each `forge: …`, 11.13).
 //! - [`Prompt`]: questions to the person at a terminal (decisions, consent, setups, the selector's key).
-//! - [`ServerFacets`]: the active tools' servers as apply writes them (10.32–10.36).
 //! - [`RecordedNotes`]: the notes hooks recorded for the person (11.9), taken by `forge status` and `forge apply`.
 
-use forge_apply::desired::Server;
 use forge_core::output::Note;
 use forge_core::world::home::RepoId;
-use forge_model::Plan;
 
 /// stdout was closed before the report was written (`forge status | head`): the command ends quietly, exit 141
 /// (11.16).
@@ -91,22 +88,6 @@ impl Prompt for NoTerminal {
 
     fn ask(&self, _: &Question<'_>) -> Reply {
         Reply::No
-    }
-}
-
-/// The servers of a plan's active tools, rendered from their `serve.mcp` facets for this project (06.142, 10.32).
-pub trait ServerFacets {
-    /// The servers apply writes for `plan`.
-    fn servers(&self, plan: &Plan<'_, '_>) -> Vec<Server>;
-}
-
-/// No server facet is rendered.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct NoServers;
-
-impl ServerFacets for NoServers {
-    fn servers(&self, _: &Plan<'_, '_>) -> Vec<Server> {
-        Vec::new()
     }
 }
 

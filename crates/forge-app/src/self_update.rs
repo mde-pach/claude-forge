@@ -12,8 +12,8 @@ use crate::exit::{AppError, Exit};
 
 /// The `cargo install` line of 12.4.
 const CARGO_INSTALL: &str = "cargo install --git https://github.com/mde-pach/claude-forge forge-cli";
-/// The largest `SHA256SUMS` read to find the latest release.
-const SUMS_LIMIT: u64 = 64 * 1024;
+/// The largest `latest` file read.
+const LATEST_LIMIT: u64 = 1024;
 
 /// How the install was made (`<state>/install.toml`'s `method`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -36,26 +36,20 @@ fn method(marker: &Path) -> Option<Method> {
     }
 }
 
-/// The latest release's version: the version its `SHA256SUMS` names in its archives (`claude-forge-<v>-…`).
+/// The latest release's version: the one line of the text file `<download base>/latest` (12.36, resolution 159).
 fn latest(ctx: &Context<'_>) -> Result<String, AppError> {
-    let url = ctx.world.env.download_url();
-    let base = match url.strip_suffix("/download") {
-        Some(releases) => format!("{releases}/latest/download"),
-        None => format!("{url}/latest"),
-    };
-    let sums = ctx
+    let url = format!("{}/latest", ctx.world.env.download_url());
+    let text = ctx
         .world
         .http
-        .get_bytes(&format!("{base}/SHA256SUMS"), SUMS_LIMIT)
+        .get_bytes(&url, LATEST_LIMIT)
         .map_err(|e| AppError::Other(format!("cannot find the latest release: {e}")))?;
-    String::from_utf8_lossy(&sums)
+    String::from_utf8_lossy(&text)
         .lines()
-        .filter_map(|l| l.split_whitespace().nth(1))
-        .find_map(|name| {
-            let rest = name.trim_start_matches('*').strip_prefix("claude-forge-")?;
-            rest.split('-').next().map(str::to_owned)
-        })
-        .ok_or_else(|| AppError::Other("cannot find the latest release: its SHA256SUMS names no archive".to_owned()))
+        .map(str::trim)
+        .find(|l| !l.is_empty())
+        .map(str::to_owned)
+        .ok_or_else(|| AppError::Other(format!("cannot find the latest release: {url} names no version")))
 }
 
 /// `forge self update`: exit 0 when replaced or already at the version (12.37); exit 1 when it refuses (an npm,

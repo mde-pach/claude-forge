@@ -19,6 +19,7 @@ use crate::context::Context;
 use crate::exit::{AppError, Exit};
 use crate::project::{Loaded, PROJECT_FILE, Target};
 use crate::status::pretty;
+use crate::servers::ProjectServers;
 use crate::wiring::{FactsUnits, ToolBase, machine};
 
 /// What `forge check` runs on (`--changed`, `--since`, `--all` exclude each other).
@@ -82,12 +83,12 @@ pub fn check(ctx: &Context<'_>, flags: &CheckFlags) -> Result<Exit, AppError> {
     let tools = ToolBase::new(world, &loaded.catalog, loaded.repo.clone());
     let resolver = tools.resolver(NetPolicy::Allowed);
     let here = machine(world, &root);
-    let units = FactsUnits::of(&plan, &tools.specs, &root, &here);
+    let units = FactsUnits::of(&plan, &root, &here);
     let bench = ToolBench::new(&resolver, &units, &root);
     let active: BTreeSet<RuleId> =
         plan.rules().filter(|r| r.placement.at().is_some()).map(|r| r.rule.id.clone()).collect();
     let approved = ApprovedTests::new();
-    let functions = Engine::new(&loaded.catalog, &loaded.code, &active, &approved);
+    let functions = Engine::new(&loaded.catalog, loaded.code, &active, &approved);
     let git = world.git.repo(&root);
     let repo_state = world.home.repo_state_dir(&loaded.repo);
     let ledger = AdviceLedger::new();
@@ -98,7 +99,7 @@ pub fn check(ctx: &Context<'_>, flags: &CheckFlags) -> Result<Exit, AppError> {
         tools: &bench,
         registry: ctx.registry,
         functions: &functions,
-        code: &loaded.code,
+        code: loaded.code,
         world,
         machine: &here,
         git: &git,
@@ -106,7 +107,20 @@ pub fn check(ctx: &Context<'_>, flags: &CheckFlags) -> Result<Exit, AppError> {
         only: only.as_ref(),
         ledger: &ledger,
     };
-    let result = check.run(&request).unwrap_or_else(|e| RunResult::not_run(request.trigger(), &e));
+    // 06.126: the type services of the units whose rules ask them, started when none answers.
+    let servers = ProjectServers {
+        world,
+        registry: ctx.registry,
+        plan: &plan,
+        root: &root,
+        resolver: &resolver,
+        units: &units,
+        forge: ctx.exe,
+    };
+    let started = servers.ensure_types(&servers.type_units(|id| only.as_ref().is_none_or(|o| o.contains(id))));
+    let mut result = check.run(&request).unwrap_or_else(|e| RunResult::not_run(request.trigger(), &e));
+    result.output.notes.extend(started);
+    result.output.notes.extend(ctx.launcher.cloned());
     let text = if flags.json {
         format!("{}\n", pretty(&json_report(&result)))
     } else {

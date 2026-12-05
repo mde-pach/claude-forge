@@ -46,6 +46,15 @@ pub struct Running {
     pub notes: Vec<Note>,
 }
 
+/// A server as `forge status` shows it (06.118, 06.119): its state and what its supervision said for the person.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ServerStatus {
+    /// Its state.
+    pub state: State,
+    /// Its notes: its supervision record's, then those the running server gives in its `ping`, the newest last.
+    pub notes: Vec<String>,
+}
+
 /// Reads a server's supervision record; a missing or unreadable one is a server never started.
 pub fn load_record(place: &Place, label: &str) -> Supervisor {
     std::fs::read(&place.record)
@@ -162,17 +171,23 @@ impl Starter<'_> {
     }
 
     /// The state `forge status` reports for a server (06.119: `disabled` when servers are off).
-    pub fn state(&self, place: &Place, label: &str) -> State {
+    pub fn status(&self, place: &Place, label: &str) -> ServerStatus {
         if self.servers == Switch::Off {
-            return State::Disabled;
+            return ServerStatus { state: State::Disabled, notes: Vec::new() };
         }
         let running = place.socket.as_deref().and_then(|s| control::ping(s, self.waits.ping).ok());
-        match running {
-            Some(h) => State::Ready { fingerprint: h.fingerprint },
-            None => match load_record(place, label).state {
+        let record = load_record(place, label);
+        let mut notes = record.notes().to_vec();
+        let state = match running {
+            Some(h) => {
+                notes.extend(h.notes.into_iter().filter(|n| !record.notes().contains(n)));
+                State::Ready { fingerprint: h.fingerprint }
+            }
+            None => match record.state {
                 State::Ready { .. } | State::Starting | State::Stale { .. } => State::Absent,
                 other => other,
             },
-        }
+        };
+        ServerStatus { state, notes }
     }
 }

@@ -27,6 +27,9 @@ pub struct Health {
     pub pid: u32,
     /// What it runs with.
     pub fingerprint: Fingerprint,
+    /// What its supervision said for the person since it started (06.118): `forge status` shows it.
+    #[serde(default)]
+    pub notes: Vec<String>,
 }
 
 #[derive(Deserialize)]

@@ -30,7 +30,10 @@ pub(crate) const READ_ONLY: NetPolicy = NetPolicy::CacheOnly(Offline::HotPath);
 /// The notes a report shows beyond the plan's: recorded by hooks (taken when `take`), ids that name nothing, tool
 /// files forge-tools refused, setups that could not be judged.
 fn extra_notes(a: &Analysis<'_, '_, '_>, take: bool) -> Vec<Note> {
-    let mut notes = if take { a.ctx.notes.take(&a.loaded.repo) } else { Vec::new() };
+    let mut notes: Vec<Note> = a.ctx.launcher.cloned().into_iter().collect();
+    if take {
+        notes.extend(a.ctx.notes.take(&a.loaded.repo));
+    }
     let config = a.loaded.unknown_ids().into_iter().chain(a.tools.refused.iter().cloned());
     notes.extend(config.map(|t| Note::new(NoteKind::Config, t)));
     notes.extend(a.setup_notes.iter().map(|t| Note::new(NoteKind::Config, t.clone())));
@@ -38,7 +41,7 @@ fn extra_notes(a: &Analysis<'_, '_, '_>, take: bool) -> Vec<Note> {
 }
 
 /// The report of one analysed level.
-pub(crate) fn report_of(a: &Analysis<'_, '_, '_>, take_notes: bool) -> Report {
+pub(crate) fn report_of(a: &Analysis<'_, '_, '_>, take_notes: bool, audits: &crate::audit::Audits) -> Report {
     build(Sources {
         ctx: a.ctx,
         loaded: a.loaded,
@@ -48,6 +51,7 @@ pub(crate) fn report_of(a: &Analysis<'_, '_, '_>, take_notes: bool) -> Report {
         specs: &a.tools.specs,
         setups: &a.setups,
         notes: extra_notes(a, take_notes),
+        audits,
     })
 }
 
@@ -67,7 +71,7 @@ pub(crate) fn pretty(v: &serde_json::Value) -> String {
 /// notes hooks recorded are printed and cleared (11.9).
 pub fn status(ctx: &Context<'_>, target: Target, render: Render) -> Result<Exit, AppError> {
     let loaded = Loaded::load(ctx, target)?;
-    let report = analyse(ctx, &loaded, READ_ONLY, |a| Ok(report_of(&a, true)))?;
+    let report = analyse(ctx, &loaded, READ_ONLY, |a| Ok(report_of(&a, true, &crate::audit::run(&a))))?;
     print_report(ctx, &report, &SectionKey::ALL, render)?;
     Ok(Exit::Done)
 }
@@ -77,7 +81,7 @@ pub fn status(ctx: &Context<'_>, target: Target, render: Render) -> Result<Exit,
 pub fn diff(ctx: &Context<'_>, target: Target, render: Render) -> Result<Exit, AppError> {
     let loaded = Loaded::load(ctx, target)?;
     loaded.refuse_unknown_ids()?;
-    let report = analyse(ctx, &loaded, READ_ONLY, |a| Ok(report_of(&a, false)))?;
+    let report = analyse(ctx, &loaded, READ_ONLY, |a| Ok(report_of(&a, false, &crate::audit::Audits::new())))?;
     match render {
         Render::Text => ctx.out.print(&report.diff_text())?,
         Render::Json => print_report(ctx, &report, &SectionKey::DIFF, render)?,
@@ -122,7 +126,7 @@ pub fn explain(ctx: &Context<'_>, target: Target, id: &str, render: Render) -> R
     };
     let p = provenance(&loaded.catalog, id).ok_or_else(|| AppError::UnknownId(id.to_owned()))?;
     let text = item_file(p, loaded.root.as_deref()).unwrap_or_default();
-    let report = analyse(ctx, &loaded, READ_ONLY, |a| Ok(report_of(&a, false)))?.about(id);
+    let report = analyse(ctx, &loaded, READ_ONLY, |a| Ok(report_of(&a, false, &crate::audit::run(&a))))?.about(id);
     print_file(ctx, p, &text, Some(&report), render)?;
     Ok(Exit::Done)
 }

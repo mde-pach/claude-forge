@@ -14,12 +14,14 @@
 //! | `forge use <name>` | [`capability::use_named`] |
 //! | `forge pack validate / test / dump` | [`pack::validate`], [`pack::test`], [`pack::dump`] ([`pack::schemas`]) |
 //! | `forge types <op>` | [`types::types`] |
+//! | `forge serve <server>` | [`servers::serve`] |
 //! | `forge self update` | [`self_update::self_update`] |
 //!
 //! [`check::refuse_agent`] is 11.30's refusal, for the commands it covers.
 #![warn(missing_docs)]
 
 mod analysis;
+mod audit;
 pub mod apply;
 pub mod capability;
 pub mod check;
@@ -33,9 +35,10 @@ pub mod project;
 pub mod remove;
 pub mod report;
 pub mod self_update;
+pub mod servers;
 pub mod status;
 pub mod types;
-mod wiring;
+pub mod wiring;
 mod writing;
 
 pub use context::Context;

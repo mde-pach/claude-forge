@@ -71,6 +71,26 @@ pub struct ToolCall<'a> {
     pub act: Act<'a>,
 }
 
+impl ToolCall<'_> {
+    /// Claude Code's shell tool.
+    pub const SHELL: &'static str = "Bash";
+    /// The input key holding the shell tool's command line.
+    pub const COMMAND_KEY: &'static str = "command";
+    /// The input keys naming a file tool's file (`Read`, `Edit`, `Write`, the notebook tools), then the path a search
+    /// tool searches (`Grep`, `Glob`): resolution 158, the one place these keys are written.
+    pub const PATH_KEYS: [&'static str; 3] = ["file_path", "notebook_path", "path"];
+
+    /// The command line of a shell call's input.
+    pub fn command(input: &serde_json::Value) -> Option<&str> {
+        input.get(Self::COMMAND_KEY).and_then(serde_json::Value::as_str)
+    }
+
+    /// The paths a file tool's input names, in key order.
+    pub fn paths(input: &serde_json::Value) -> Vec<&str> {
+        Self::PATH_KEYS.iter().filter_map(|k| input.get(*k).and_then(serde_json::Value::as_str)).collect()
+    }
+}
+
 /// What a tool call does.
 #[derive(Debug, Clone)]
 pub enum Act<'a> {

@@ -88,6 +88,9 @@ pub enum AppError {
     /// Run from the agent's own command (11.30).
     #[error("This project's checks run by themselves after each edit and when you stop; they are not run by hand.")]
     RunByAgent,
+    /// A server could not be prepared, started or run (`forge serve`).
+    #[error(transparent)]
+    Service(#[from] forge_services::ServiceError),
     /// Anything else that stopped the command, already worded for the person.
     #[error("{0}")]
     Other(String),

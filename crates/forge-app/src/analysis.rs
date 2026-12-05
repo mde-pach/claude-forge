@@ -15,6 +15,7 @@ use crate::context::Context;
 use crate::exit::AppError;
 use crate::pipeline::{AppSetupRunner, MachineSide, Prepared, coverings, prepare, tool_table};
 use crate::project::{Loaded, Target};
+use crate::servers::ProjectServers;
 use crate::wiring::{FactsUnits, RegistrySandbox, ToolBase, machine};
 
 /// A level, read once.
@@ -55,7 +56,7 @@ pub(crate) fn analyse<R>(
     let resolver = tools.resolver(net);
     let base = loaded.base().to_path_buf();
     let here = machine(world, &base);
-    let units = FactsUnits::of(&plan, &tools.specs, &base, &here);
+    let units = FactsUnits::of(&plan, &base, &here);
     let mut table = tool_table(&plan, &resolver, &units);
     let actives = match loaded.target {
         Target::Project(_) => formatters(&plan, &tools.specs),
@@ -63,7 +64,17 @@ pub(crate) fn analyse<R>(
     };
     let covering = coverings(&plan, &actives, &mut table, &resolver, &units);
     let format = Formatters::new(&tools.specs, resolver.runner(), covering);
-    let side = MachineSide::read(ctx, loaded, &plan)?;
+    let servers = ProjectServers {
+        world,
+        registry: ctx.registry,
+        plan: &plan,
+        root: &base,
+        resolver: &resolver,
+        units: &units,
+        forge: ctx.exe,
+    }
+    .mcp_servers(&tools.specs);
+    let side = MachineSide::read(ctx, loaded, &plan, servers)?;
     let sandbox = RegistrySandbox { registry: ctx.registry, catalog: &loaded.catalog, world };
     let inputs = side.inputs(&tools.specs, loaded.target.settings(), &sandbox);
     let prepared = prepare(&plan, loaded, &inputs, &format)?;

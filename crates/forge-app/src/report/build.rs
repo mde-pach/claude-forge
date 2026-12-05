@@ -47,6 +47,8 @@ pub(crate) struct Sources<'a, 'f, 'c> {
     pub(crate) specs: &'a ToolSpecs,
     pub(crate) setups: &'a [SetupProposal],
     pub(crate) notes: Vec<Note>,
+    /// The audits run for this report (06.104).
+    pub(crate) audits: &'a crate::audit::Audits,
 }
 
 /// A verdict's deciding atoms, in one line (03.11): `<atom>: <what was seen>; …`.
@@ -193,9 +195,20 @@ impl Sources<'_, '_, '_> {
                         }
                     }
                 }
+                // 06.113: an unsatisfied audit leaves the rule not enforced by its tool, under the tool's reason.
+                if let Enforcement::Tool(t) = e
+                    && enforced
+                    && matches!(
+                        self.audits.get(&(r.rule.id.clone(), t.tool.clone())),
+                        Some(forge_tools::audit::AuditStatus::Unsatisfied(_))
+                    )
+                {
+                    enforced = false;
+                    why = self.specs.get(&t.tool).and_then(|s| s.audit.as_ref()).map(|a| a.unsatisfied.clone());
+                }
                 let why = if enforced { None } else { Some(why.unwrap_or_else(|| "not active here".to_owned())) };
                 let audit = match e {
-                    Enforcement::Tool(t) => Some(self.audit(&t.tool).0.to_owned()),
+                    Enforcement::Tool(t) => Some(self.audit(&r.rule.id, &t.tool).0.to_owned()),
                     _ => None,
                 };
                 enforcements.push(EnforcementLine { kind: kind_of(e), enforced: why.is_none(), why, audit });
@@ -240,18 +253,16 @@ impl Sources<'_, '_, '_> {
         (lines, counts)
     }
 
-    /// A tool enforcement's audit status: whether the tool is here (06.106).
-    fn audit(&self, tool: &forge_core::ids::ToolId) -> (&'static str, Option<String>) {
-        let unavailable = self.table.iter().find_map(|(t, _, r)| match r {
-            Err(u) if t == tool => Some(u.to_string().trim_start_matches("skipped: ").to_owned()),
-            _ => None,
-        });
-        match unavailable {
-            Some(why) => ("skipped", Some(why)),
-            None if self.specs.get(tool).is_some_and(|s| s.audit.is_none()) => {
-                ("unavailable", Some(format!("{tool} cannot be audited")))
-            }
-            None => ("skipped", Some("the audit's test runs are not made by this command".to_owned())),
+    /// A rule's tool enforcement's audit status (06.111), as the audits ran.
+    fn audit(&self, rule: &forge_core::ids::RuleId, tool: &forge_core::ids::ToolId) -> (&'static str, Option<String>) {
+        match self.audits.get(&(rule.clone(), tool.clone())) {
+            Some(forge_tools::audit::AuditStatus::Satisfied) => ("satisfied", None),
+            Some(
+                s @ (forge_tools::audit::AuditStatus::Unsatisfied(why)
+                | forge_tools::audit::AuditStatus::Skipped(why)
+                | forge_tools::audit::AuditStatus::Unavailable(why)),
+            ) => (s.word(), Some(why.clone())),
+            None => ("skipped", Some("audits run at project level only".to_owned())),
         }
     }
 
@@ -259,8 +270,10 @@ impl Sources<'_, '_, '_> {
         let mut out = Vec::new();
         for r in self.plan.rules().filter(|r| r.placement.at().is_some()) {
             for e in &r.rule.enforce {
-                if let Enforcement::Tool(t) = e {
-                    let (status, why) = self.audit(&t.tool);
+                if let Enforcement::Tool(t) = e
+                    && self.audits.contains_key(&(r.rule.id.clone(), t.tool.clone()))
+                {
+                    let (status, why) = self.audit(&r.rule.id, &t.tool);
                     out.push(AuditLine { rule: r.rule.id.to_string(), tool: t.tool.to_string(), status, why });
                 }
             }
@@ -516,13 +529,16 @@ impl Sources<'_, '_, '_> {
         let mut out = Vec::new();
         for (name, label) in names {
             let Ok(place) = Place::of(&world.home, root, &name, &world.env.tmpdir()) else { continue };
-            let state = starter.state(&place, &label);
+            let status = starter.status(&place, &label);
+            let state = status.state;
             let why = match &state {
                 forge_services::lifecycle::State::Failed { why, .. }
                 | forge_services::lifecycle::State::GaveUp { why } => Some(why.clone()),
                 _ => None,
             };
-            out.push(ServerLine { name: name.to_string(), state: state.name(), why, notes: Vec::new() });
+            out.push(ServerLine { name: name.to_string(), state: state.name(), why,
+                notes: status.notes.into_iter().map(|t| Note::new(forge_core::output::NoteKind::Machine, t)).collect(),
+            });
         }
         out
     }

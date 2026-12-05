@@ -117,6 +117,9 @@ pub struct Supervisor {
     restarts: Vec<u64>,
     /// How notes name it (`the Python type service`, `Serena`).
     label: String,
+    /// What its steps said for the person (06.118), the newest last: `forge status` shows them.
+    #[serde(default)]
+    notes: Vec<String>,
 }
 
 fn millis(d: Duration) -> u64 {
@@ -126,7 +129,7 @@ fn millis(d: Duration) -> u64 {
 impl Supervisor {
     /// An absent server named `label` in notes.
     pub fn new(label: impl Into<String>) -> Supervisor {
-        Supervisor { state: State::Absent, restarts: Vec::new(), label: label.into() }
+        Supervisor { state: State::Absent, restarts: Vec::new(), label: label.into(), notes: Vec::new() }
     }
 
     /// The one transition function (06.114): moves the state for `event` at `now` (since the epoch) under `policy`,
@@ -173,7 +176,20 @@ impl Supervisor {
             (state, _) => (state, Vec::new()),
         };
         self.state = next;
+        for e in &effects {
+            if let Effect::Note(n) = e {
+                self.notes.retain(|t| *t != n.text);
+                self.notes.push(n.text.clone());
+            }
+        }
+        let extra = self.notes.len().saturating_sub(policy.notes_kept);
+        self.notes.drain(..extra);
         effects
+    }
+
+    /// What its steps said for the person, the newest last.
+    pub fn notes(&self) -> &[String] {
+        &self.notes
     }
 
     /// A ready server exited: started again, unless it already restarted the limit within the window (06.114, 06.118).

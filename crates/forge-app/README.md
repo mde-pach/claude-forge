@@ -18,21 +18,28 @@ a closed stdout). Use cases print only through `port::Out` and ask only through 
 | `forge use <name>` | `capability::use_named(ctx, name)` |
 | `forge pack validate [<dir>] [--json]` / `test [<id>…] [--json]` / `dump` | `pack::validate`, `pack::test`, `pack::dump`; `pack::schemas()` |
 | `forge types <op>` | `types::types(ctx, unit, op, fields)` |
+| `forge serve <server>` | `servers::serve(ctx, words)` |
 | `forge self update [--version <v>]` | `self_update::self_update(ctx, version)` |
 | 11.30's refusal | `check::refuse_agent(ctx)` |
 
 Ports (`port`):
 
 - `Out`: stdout reports, plus stderr lines that the port prefixes with `forge: `.
+- `Context::launcher`: the version launcher's note, which report commands show in their report (11.8).
 - `Prompt`: `Terminal`, and `Question` (`YesNo`, `Choice`, `Line`, `Secret`) answered by a `Reply`.
-- `ServerFacets`: the active tools' MCP server entries that apply writes.
 - `RecordedNotes`: the notes that hooks recorded, which `status` and `apply` take.
 
 ## Inside
 
 - `project`: finds the level (`Target`) and loads the catalog, `forge.yaml` and the personal file (`Loaded`).
-- `wiring`: adapters that connect the registry to forge-model's `EcosystemCode`, the sandbox values, the
-  `UnitView`s, and the tool resolver of one invocation.
+- `wiring` (public for forge-cli: `FactsUnits`): the units forge-tools resolves in (`FactsUnits::of` over a plan,
+  `of_facts` over the session's facts), the sandbox values, and the tool resolver of one invocation. The registry is
+  forge-model's `EcosystemCode` itself (forge-sdk, resolution 163).
+- `servers`: a project's servers from its plan, in one place (`ProjectServers`): the `Prepare` that `forge serve`
+  runs with (type service, LSP hub, MCP server), the type services `forge check` starts (06.126, `ensure_types`),
+  and the MCP servers apply writes to `.mcp.json` (10.32, `mcp_servers`).
+- `audit`: the audits of `forge status` and `forge explain` (06.104–06.113): tests written in the unit and removed,
+  the audit operation run and read with `audit.report`, `effective.op` read, `forge_tools::audit::judge`.
 - `analysis::analyse`: one pass over a level. It computes the facts, the plan, the tool table, the active
   formatters (10.13), this machine's side of the desired state, the change set, and the open setups.
 - `report`: the one report model (11.17). `SectionKey` is the single ordered table; text and JSON both render from
@@ -50,15 +57,18 @@ Resolution 121 is handled here in two places:
 
 ## Gaps
 
-- forge-apply has no "release" operation. When remove keeps the shared reviewer, its record entry stays, so that
-  record is not deleted.
-- forge-services exposes no per-server notes (06.118), so `servers[].notes` is always empty. `forge check` does not
-  start the type service (06.126), so `where` rules are reported as not enforced.
-- Audits (06.104–113) have no runner, so status reports `skipped`/`unavailable` only.
+- `forge check` starts the type services its rules ask (06.126), but forge-check still skips a `where` rule
+  (`NeedsTypeService`): it asks no service yet.
+- Audits read `effective` only through `effective.op`; a config read through the dialect (`effective.at` alone) is
+  not done, and apply does not run audits (06.104 lists it).
+- 10.33's runtime directories: the `serve.mcp` facet has no field naming them (forge-packs), so `Server::runtime` is
+  empty.
 - `pack test` has these gaps:
-  - `tests.deps` is not written, because the manifest syntax belongs to each ecosystem.
-  - A text case's path is guessed from the language's `example` and the scope's first glob.
-  - Claude Code's `Bash` and file-input keys are local constants; forge-guard should export them.
-- `self update` takes the "latest" release from `<url>/latest/download/SHA256SUMS`. This lookup is not specified.
-- `use`'s 05.59 line gets the `forge: ` prefix of 11.13.
-- forge-model's `EcosystemCode` does not match forge-sdk's form and lock contracts, so it is adapted in `wiring`.
+  - `tests.deps` is not written: resolution 156's `write-deps` code kind needs forge-packs (the kind) and
+    forge-ecosystems (the code); the spec has it.
+  - A text case's path is still guessed from the language's `example` and the scope's first glob: resolution 157's
+    `path:` needs forge-packs and the packs migrated; the spec has it.
+- forge-hooks still has its own copy of `needs_types` (forge-model's `RuleInUnit::asks_types` now) and of the
+  Claude Code input keys (forge-guard's `ToolCall::PATH_KEYS`, `COMMAND_KEY`).
+- A setup extension cannot give its own `why` (forge-sdk's `SetupResponse::Proposed` has none), so a setup `why`
+  with `{why}` filled by no action is left out (05.70).

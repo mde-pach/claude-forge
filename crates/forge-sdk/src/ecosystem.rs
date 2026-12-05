@@ -161,3 +161,64 @@ pub struct NotIsolated(pub String);
 
 /// A `prepare`'s code (an environment's `base.prepare`): the variables runs in the copy set.
 pub type PrepareFn = fn(&PrepareInput<'_>, &Ports<'_>) -> Result<Vec<EnvVar>, NotIsolated>;
+
+// ---------------------------------------------------------------------------------------------------------------
+// forge-model's ecosystem port (resolution 163): the project facts call the registry's `form`, `lock-reader` and
+// `names` code through it, with no adapter in between.
+
+fn declared(v: &DepVersion) -> forge_model::ports::Declared {
+    match v {
+        DepVersion::Known(v) => forge_model::ports::Declared::Exact(v.clone()),
+        DepVersion::Unknown => forge_model::ports::Declared::Unreadable,
+    }
+}
+
+impl forge_model::EcosystemCode for crate::Registry {
+    fn read_form(
+        &self,
+        form: &forge_packs::CodeRef<forge_packs::model::code::kind::Form>,
+        input: forge_model::ports::FormInput<'_>,
+    ) -> Result<Vec<forge_model::ports::FormEntry>, forge_model::ports::CodeFailure> {
+        use forge_model::ports::{FormEntry, FormInput as Read};
+        let code = self.get(form).map_err(|e| forge_model::ports::CodeFailure { message: e.to_string() })?;
+        let text;
+        let value = match input {
+            Read::Value(v) => v,
+            Read::Text(t) => {
+                text = Value::String(t.to_owned());
+                &text
+            }
+        };
+        let read = code(&FormInput { value, at: KeyAt::Exact });
+        let mut out: Vec<FormEntry> = read
+            .deps
+            .iter()
+            .map(|d| FormEntry::Dependency { name: d.name.clone(), version: declared(&d.version) })
+            .collect();
+        if let Some(pin) = read.pin {
+            out.push(FormEntry::Pin { manager: pin.name, version: declared(&pin.version) });
+        }
+        Ok(out)
+    }
+
+    fn read_lock(
+        &self,
+        reader: &forge_packs::CodeRef<forge_packs::model::code::kind::LockReader>,
+        text: &str,
+    ) -> Result<Vec<forge_model::ports::Locked>, forge_model::ports::CodeFailure> {
+        let failure = |message: String| forge_model::ports::CodeFailure { message };
+        let code = self.get(reader).map_err(|e| failure(e.to_string()))?;
+        let locked = code(text).map_err(|e| failure(e.to_string()))?;
+        Ok(locked
+            .into_iter()
+            .filter_map(|l| match l.version {
+                DepVersion::Known(v) => Some(forge_model::ports::Locked { name: l.name, version: v.to_string() }),
+                DepVersion::Unknown => None,
+            })
+            .collect())
+    }
+
+    fn normalise(&self, names: &forge_packs::CodeRef<forge_packs::model::code::kind::Names>, name: &str) -> String {
+        self.get(names).map_or_else(|_| name.to_owned(), |code| code.normalise(name))
+    }
+}

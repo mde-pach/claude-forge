@@ -29,7 +29,7 @@ pub fn use_named(ctx: &Context<'_>, name: &str) -> Result<Exit, AppError> {
     let resolver = tools.resolver(READ_ONLY);
     let base = loaded.base().to_path_buf();
     let here = machine(world, &base);
-    let units = FactsUnits::of(&plan, &tools.specs, &base, &here);
+    let units = FactsUnits::of(&plan, &base, &here);
     let table = tool_table(&plan, &resolver, &units);
     let caps = Capabilities::gather(&plan, &TableHere(&table));
     match use_capability(&caps, name) {

@@ -12,10 +12,10 @@ use forge_model::ports::WorkTree;
 use forge_model::{Decisions, Plan, ProjectFacts, RepoFiles};
 use forge_packs::model::items::Level;
 use forge_packs::{Catalog, FileTree, Inputs, PersonalConfig, ProjectConfig};
+use forge_sdk::Registry;
 
 use crate::context::Context;
 use crate::exit::AppError;
-use crate::wiring::RegistryCode;
 
 /// `forge.yaml`, at the repository root.
 pub const PROJECT_FILE: &str = "forge.yaml";
@@ -99,7 +99,7 @@ pub(crate) struct Loaded<'r> {
     /// Whether `forge.yaml` exists.
     pub(crate) config_exists: bool,
     /// The ecosystem code.
-    pub(crate) code: RegistryCode<'r>,
+    pub(crate) code: &'r Registry,
 }
 
 /// The issues of a refused input file, as `forge: <file>: <pointer>: <message>` lines (07.3).
@@ -127,7 +127,7 @@ impl<'r> Loaded<'r> {
     /// Loads `target`: the repository, its packs, `forge.yaml` and the personal file.
     pub(crate) fn load(ctx: &Context<'r>, target: Target) -> Result<Loaded<'r>, AppError> {
         let world = ctx.world;
-        let code = RegistryCode::new(ctx.registry);
+        let code = ctx.registry;
         match target {
             Target::User => {
                 let claude = claude_dir(world)?;
@@ -201,7 +201,7 @@ impl<'r> Loaded<'r> {
     /// The project facts: the repository's files as git lists them (tracked and untracked, not ignored).
     pub(crate) fn facts(&self, world: &World) -> Result<ProjectFacts<'_>, AppError> {
         match &self.root {
-            None => Ok(ProjectFacts::user_level(&self.catalog, &self.code)),
+            None => Ok(ProjectFacts::user_level(&self.catalog, self.code)),
             Some(root) => {
                 let paths = world
                     .git
@@ -209,7 +209,7 @@ impl<'r> Loaded<'r> {
                     .ls_files(Listed::TrackedAndUntracked, &[])
                     .map_err(|e| AppError::Other(e.to_string()))?;
                 let files = RepoFiles::new(paths, Box::new(WorkTree::new(root)));
-                ProjectFacts::gather(&self.catalog, &self.config, &self.code, files)
+                ProjectFacts::gather(&self.catalog, &self.config, self.code, files)
                     .map_err(|e| AppError::Facts(e.to_string()))
             }
         }

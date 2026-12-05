@@ -14,7 +14,6 @@ use forge_sdk::action::ActionRequest;
 use forge_sdk::tools::NoTools;
 
 use crate::cli::InternalArgs;
-use crate::code::RegistryCode;
 use crate::stdin_request;
 
 /// Runs one internal entry; exit 0 with its answer, 2 when it could not answer.
@@ -55,9 +54,8 @@ fn engine_function(ctx: &Context<'_>, function: &str, request: &[u8], ports: &Po
     };
     let catalog = Catalog::load(&inputs, &ctx.inventory())
         .map_err(|issues| issues.into_vec().iter().map(ToString::to_string).collect::<Vec<_>>().join("\n"))?;
-    let code = RegistryCode { registry: ctx.registry };
     let active = BTreeSet::new();
     let approved = ApprovedTests::new();
-    let response = Engine::new(&catalog, &code, &active, &approved).call(function, &request, ports);
+    let response = Engine::new(&catalog, ctx.registry, &active, &approved).call(function, &request, ports);
     serde_json::to_vec(&response).map_err(|e| e.to_string())
 }

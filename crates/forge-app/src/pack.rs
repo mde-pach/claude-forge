@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use forge_capabilities::{
-    AnswerCache, DigestLimits, ModelSelector, SelectorConfig, SelectorHere, SelectorState, SelectorStore,
+    Answers, DigestLimits, ModelSelector, Recording, SelectorConfig, SelectorHere, SelectorState, SelectorStore,
     run_cases,
 };
 use forge_capabilities::cases::CaseKind;
@@ -19,9 +19,10 @@ use forge_guard::{
 use forge_model::ports::WorkTree;
 use forge_model::{Decisions, FactValue, Plan, ProjectFacts, RepoFiles};
 use forge_packs::ids::{FactName, RoleName};
-use forge_packs::model::items::{Level, Policy, Rule, RuleCase, ScopeFiles};
+use forge_packs::model::items::{Capability, Level, Policy, Rule, RuleCase, ScopeFiles};
 use forge_packs::model::values::FilePattern;
-use forge_packs::{Catalog, FileTree, Inputs, Issue, IssueLevel, PersonalConfig, ProjectConfig};
+use forge_packs::{Catalog, FileTree, Inputs, Issue, IssueLevel, Origin, PersonalConfig, ProjectConfig};
+use forge_sdk::Registry;
 use forge_tools::provision::NetPolicy;
 use serde_json::{Value, json};
 
@@ -29,7 +30,7 @@ use crate::context::Context;
 use crate::exit::{AppError, Exit};
 use crate::project::{PROJECT_FILE, inputs_with_dir, repository};
 use crate::status::pretty;
-use crate::wiring::{FactsUnits, RegistryCode, ToolBase, machine};
+use crate::wiring::{FactsUnits, ToolBase, machine};
 
 /// The packs a pack command loads: the bundled ones, and the repository's when inside one.
 fn inputs(world: &World, dir: Option<&Path>) -> Result<(Inputs, Option<PathBuf>), AppError> {
@@ -148,31 +149,44 @@ fn named(ids: &[String], id: &str) -> bool {
     ids.is_empty() || ids.iter().any(|n| id == n || id.starts_with(&format!("{n}/")))
 }
 
-/// `forge pack test [<id>…] [--json]`: every case of every loaded rule, policy and capability (or of the named
-/// packs and items); each failing case printed; exit 1 iff a case fails (02.62–02.67).
-pub fn test(ctx: &Context<'_>, ids: &[String], json: bool) -> Result<Exit, AppError> {
+/// Where `forge pack test`'s capability cases get their answers (05.62–05.64).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Answering {
+    /// From each capability's recording; no selector call.
+    Replay,
+    /// `--record`: only the named capabilities' cases, each asked of the configured selector and recorded.
+    Record,
+}
+
+/// `forge pack test [--record] [<id>…] [--json]`: every case of every loaded rule, policy and capability (or of the
+/// named packs and items); each failing case printed; exit 1 iff a case fails (02.62–02.67). With
+/// [`Answering::Record`], only the named capabilities' cases run, and their answers are recorded.
+pub fn test(ctx: &Context<'_>, ids: &[String], json: bool, answering: Answering) -> Result<Exit, AppError> {
     let world = ctx.world;
-    let (inputs, _) = inputs(world, None)?;
+    let (inputs, root) = inputs(world, None)?;
     let catalog = Catalog::load(&inputs, &ctx.inventory()).map_err(|i| AppError::Packs(i.into_vec()))?;
     for id in ids {
         if catalog.decidable(id).ok().flatten().is_none() {
             return Err(AppError::UnknownId(id.clone()));
         }
     }
-    let code = RegistryCode::new(ctx.registry);
-    let scratch = world.env.tmpdir().join(format!("forge-pack-test-{}", std::process::id()));
     let mut lines = Vec::new();
-    let rules = RuleCases { ctx, catalog: &catalog, code: &code, scratch: &scratch };
-    for rule in catalog.rules().filter(|r| named(ids, r.id.as_str())) {
-        lines.extend(rules.run(rule));
+    if answering == Answering::Replay {
+        let code = ctx.registry;
+        let scratch = world.env.tmpdir().join(format!("forge-pack-test-{}", std::process::id()));
+        let rules = RuleCases { ctx, catalog: &catalog, code, scratch: &scratch };
+        for rule in catalog.rules().filter(|r| named(ids, r.id.as_str())) {
+            lines.extend(rules.run(rule));
+        }
+        let _ = std::fs::remove_dir_all(&scratch);
+        let models = CommandModels::from_catalog(&catalog).map_err(|e| AppError::Other(e.to_string()))?;
+        for policy in catalog.policies().filter(|p| named(ids, p.id.as_str())) {
+            lines.extend(policy_cases(&rules, &models, policy));
+        }
+        let _ = std::fs::remove_dir_all(&scratch);
     }
-    let _ = std::fs::remove_dir_all(&scratch);
-    let models = CommandModels::from_catalog(&catalog).map_err(|e| AppError::Other(e.to_string()))?;
-    for policy in catalog.policies().filter(|p| named(ids, p.id.as_str())) {
-        lines.extend(policy_cases(&rules, &models, policy));
-    }
-    let _ = std::fs::remove_dir_all(&scratch);
-    lines.extend(capability_cases(ctx, &catalog, ids));
+    let capabilities = CapabilityCases { ctx, inputs: &inputs, root: root.as_deref(), answering };
+    lines.extend(capabilities.run(&catalog, ids));
     let failed = lines.iter().any(|l| !l.passed);
     let mut out = String::new();
     for l in &lines {
@@ -193,7 +207,7 @@ pub fn test(ctx: &Context<'_>, ids: &[String], json: bool) -> Result<Exit, AppEr
 
 /// The path a text case is written at: the rule's language's example path, else one its scope's first glob
 /// matches (04.83).
-fn case_path(catalog: &Catalog, rule: &Rule) -> String {
+pub(crate) fn case_path(catalog: &Catalog, rule: &Rule) -> String {
     let example = rule
         .scope
         .language
@@ -245,7 +259,7 @@ fn write_files(dir: &Path, files: &BTreeMap<String, String>) -> std::io::Result<
 struct RuleCases<'a> {
     ctx: &'a Context<'a>,
     catalog: &'a Catalog,
-    code: &'a RegistryCode<'a>,
+    code: &'a Registry,
     scratch: &'a Path,
 }
 
@@ -308,7 +322,7 @@ impl RuleCases<'_> {
         let tools = ToolBase::new(world, self.catalog, repo.clone());
         let resolver = tools.resolver(NetPolicy::Allowed);
         let here = machine(world, dir);
-        let units = FactsUnits::of(&plan, &tools.specs, dir, &here);
+        let units = FactsUnits::of(&plan, dir, &here);
         let bench = ToolBench::new(&resolver, &units, dir);
         let only = BTreeSet::from([rule.id.clone()]);
         let approved = ApprovedTests::new();
@@ -399,11 +413,6 @@ impl BehaviourCounts for NoCounts<'_> {
     }
 }
 
-/// Claude Code's shell tool, as a policy case names it (`Bash(git push)`).
-const BASH_TOOL: &str = "Bash";
-/// The keys of a tool call's input that name its file (Claude Code's file tools).
-const PATH_INPUTS: [&str; 3] = ["file_path", "notebook_path", "path"];
-
 /// One call of a policy case: the tool, its command text or its path.
 struct CaseCall {
     tool: String,
@@ -414,13 +423,13 @@ struct CaseCall {
 
 /// The calls of a case (04.126): `Tool(specifier)`, a command string, `{command, files}`, or a list of calls.
 fn calls_of(v: &Value) -> (Vec<CaseCall>, BTreeMap<String, String>) {
-    let bash = |t: &str| CaseCall { tool: BASH_TOOL.to_owned(), text: Some(t.to_owned()), path: None, after: 0 };
+    let bash = |t: &str| CaseCall { tool: ToolCall::SHELL.to_owned(), text: Some(t.to_owned()), path: None, after: 0 };
     match v {
         Value::String(t) => {
             let call = match t.split_once('(') {
                 Some((tool, rest)) if t.ends_with(')') && tool.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') => {
                     let arg = rest[..rest.len() - 1].to_owned();
-                    if tool == BASH_TOOL {
+                    if tool == ToolCall::SHELL {
                         bash(&arg)
                     } else {
                         CaseCall { tool: tool.to_owned(), text: None, path: Some(arg), after: 0 }
@@ -436,20 +445,18 @@ fn calls_of(v: &Value) -> (Vec<CaseCall>, BTreeMap<String, String>) {
                 .and_then(Value::as_object)
                 .map(|f| f.iter().map(|(k, v)| (k.clone(), v.as_str().unwrap_or_default().to_owned())).collect())
                 .unwrap_or_default();
-            (vec![bash(o.get("command").and_then(Value::as_str).unwrap_or_default())], files)
+            (vec![bash(ToolCall::command(v).unwrap_or_default())], files)
         }
         Value::Array(list) => {
             let calls = list
                 .iter()
                 .filter_map(|c| {
                     let after = c.get("after").and_then(Value::as_u64).unwrap_or(0);
-                    if let Some(cmd) = c.get("command").and_then(Value::as_str) {
+                    if let Some(cmd) = ToolCall::command(c) {
                         return Some(CaseCall { after, ..bash(cmd) });
                     }
                     let tool = c.get("tool").and_then(Value::as_str)?;
-                    let path = c.get("input").and_then(|i| {
-                        PATH_INPUTS.iter().find_map(|k| i.get(*k).and_then(Value::as_str))
-                    });
+                    let path = c.get("input").and_then(|i| ToolCall::paths(i).first().copied());
                     Some(CaseCall { tool: tool.to_owned(), text: None, path: path.map(str::to_owned), after })
                 })
                 .collect();
@@ -522,44 +529,106 @@ fn policy_cases(rc: &RuleCases<'_>, models: &CommandModels, policy: &Policy) -> 
         .collect()
 }
 
-/// Every capability's cases through the selector, answers kept in the cache (05.62–05.64).
-fn capability_cases(ctx: &Context<'_>, catalog: &Catalog, ids: &[String]) -> Vec<CaseLine> {
-    let world = ctx.world;
-    let config = match SelectorConfig::load(world.home.selector_configuration().as_deref()) {
-        Ok(c) => c,
-        Err(e) => {
-            return catalog
-                .capabilities()
-                .filter(|c| named(ids, c.id.as_str()))
-                .map(|c| CaseLine { item: c.id.to_string(), case: 0, expect: "selected", passed: false, detail: e.to_string() })
-                .collect();
-        }
-    };
-    let state = SelectorStore::new(&world.home).state(&config.disclosure());
-    let selector = match &state {
-        Ok(SelectorState::On(key)) => Some(ModelSelector::new(&config, key.clone(), &world.http)),
-        _ => None,
-    };
-    let here = match (&selector, state) {
-        (Some(s), _) => SelectorHere::On(s),
-        (None, Ok(SelectorState::Off(why))) => SelectorHere::Off(why),
-        (None, _) => SelectorHere::Off(forge_capabilities::OffReason::NoConsent),
-    };
-    let cache = AnswerCache::new(&world.home);
-    let limits = DigestLimits::STANDARD;
-    let mut out = Vec::new();
-    for cap in catalog.capabilities().filter(|c| named(ids, c.id.as_str())) {
-        let run = run_cases(cap, here, &config, &cache, &limits);
-        let mut counters: BTreeMap<&'static str, usize> = BTreeMap::new();
-        for r in run.results {
-            let expect = match r.kind {
-                CaseKind::Selected => "selected",
-                CaseKind::NotSelected => "not_selected",
+/// The capability cases of one `forge pack test` (05.62–05.64).
+struct CapabilityCases<'a> {
+    ctx: &'a Context<'a>,
+    inputs: &'a Inputs,
+    root: Option<&'a Path>,
+    answering: Answering,
+}
+
+impl CapabilityCases<'_> {
+    /// Every named capability's cases: replayed from its recording, or asked of the selector and recorded.
+    fn run(&self, catalog: &Catalog, ids: &[String]) -> Vec<CaseLine> {
+        let world = self.ctx.world;
+        let caps: Vec<&Capability> = catalog.capabilities().filter(|c| named(ids, c.id.as_str())).collect();
+        let fail_all = |detail: String| -> Vec<CaseLine> {
+            caps.iter()
+                .map(|c| CaseLine { item: c.id.to_string(), case: 0, expect: "selected", passed: false, detail: detail.clone() })
+                .collect()
+        };
+        let config = match SelectorConfig::load(world.home.selector_configuration().as_deref()) {
+            Ok(c) => c,
+            Err(e) => return fail_all(e.to_string()),
+        };
+        let limits = DigestLimits::STANDARD;
+        let state = match self.answering {
+            Answering::Replay => None,
+            Answering::Record => Some(SelectorStore::new(&world.home).state(&config.disclosure())),
+        };
+        let selector = match &state {
+            Some(Ok(SelectorState::On(key))) => Some(ModelSelector::new(&config, key.clone(), &world.http)),
+            _ => None,
+        };
+        let here = match (&selector, state) {
+            (Some(s), _) => SelectorHere::On(s),
+            (None, Some(Ok(SelectorState::Off(why)))) => SelectorHere::Off(why),
+            (None, _) => SelectorHere::Off(forge_capabilities::OffReason::NoConsent),
+        };
+        let mut out = Vec::new();
+        for cap in caps.iter().filter(|c| !c.selected.is_empty() || !c.not_selected.is_empty()) {
+            let file = answers_file(cap);
+            let replayed = match self.answering {
+                Answering::Replay => self.recording(cap, &file),
+                Answering::Record => None,
             };
-            let n = counters.entry(expect).or_default();
-            out.push(CaseLine { item: r.capability.to_string(), case: *n, expect, passed: r.passed(), detail: r.to_string() });
-            *n += 1;
+            let answers = match (self.answering, &replayed) {
+                (Answering::Record, _) => Answers::Record(here),
+                (Answering::Replay, None) => Answers::Replay(None),
+                (Answering::Replay, Some(Ok(r))) => Answers::Replay(Some(Ok(r))),
+                (Answering::Replay, Some(Err(why))) => Answers::Replay(Some(Err(why.as_str()))),
+            };
+            let run = run_cases(cap, answers, &config, &limits);
+            let written = match &run.recorded {
+                Some(r) if !r.is_empty() => self.write(cap, &file, r),
+                _ => Ok(()),
+            };
+            let mut counters: BTreeMap<&'static str, usize> = BTreeMap::new();
+            for r in run.results {
+                let expect = match r.kind {
+                    CaseKind::Selected => "selected",
+                    CaseKind::NotSelected => "not_selected",
+                };
+                let n = counters.entry(expect).or_default();
+                let (passed, detail) = match &written {
+                    Ok(()) => (r.passed(), r.to_string()),
+                    Err(e) => (false, format!("{r}; the recording was not written: {e}")),
+                };
+                out.push(CaseLine { item: r.capability.to_string(), case: *n, expect, passed, detail });
+                *n += 1;
+            }
         }
+        out
     }
-    out
+
+    /// The capability's recording as loaded with its pack (`None` when it has none), or why it does not parse.
+    fn recording(&self, cap: &Capability, file: &str) -> Option<Result<Recording, String>> {
+        let (tree, rel) = match cap.provenance.file.origin() {
+            Origin::Bundled => (&self.inputs.bundled, file.strip_prefix("packs/")?),
+            Origin::Project => (&self.inputs.project, file.strip_prefix(".forge/")?),
+        };
+        let bytes = tree.get(rel)?;
+        Some(Recording::parse(bytes.as_bytes()).map_err(|e| format!("{file} does not parse: {e}")))
+    }
+
+    /// Writes `recording` at `file` in the repository: a project capability's beside its file, a bundled one's in
+    /// a Forge checkout's `packs/` (the next build embeds it).
+    fn write(&self, cap: &Capability, file: &str, recording: &Recording) -> Result<(), String> {
+        let root = self.root.ok_or("forge pack test --record runs in a repository")?;
+        if cap.provenance.file.origin() == Origin::Bundled && !root.join(cap.provenance.file.shown()).is_file() {
+            return Err(format!(
+                "{} is a bundled capability: its answers are recorded in a Forge checkout, where {} is",
+                cap.id,
+                cap.provenance.file.shown()
+            ));
+        }
+        let path = root.join(file);
+        forge_core::fs::write_atomic(&path, &recording.to_bytes()).map_err(|e| e.to_string())
+    }
+}
+
+/// A capability's recording beside its file, as shown: `<…>/capabilities/<name>.answers.json` (05.64).
+fn answers_file(cap: &Capability) -> String {
+    let shown = cap.provenance.file.shown();
+    format!("{}.answers.json", shown.strip_suffix(".yaml").unwrap_or(shown))
 }

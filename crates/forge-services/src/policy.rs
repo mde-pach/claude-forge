@@ -20,6 +20,8 @@ pub struct Supervision {
     pub orphan_check: Duration,
     /// How long a stopping child is given to exit by itself before it is killed.
     pub stop_grace: Duration,
+    /// How many of a server's notes its supervision record keeps for `forge status`.
+    pub notes_kept: usize,
 }
 
 /// How long the clients of a server wait (the callers of the type service, the hub's shim, the starters).
@@ -46,6 +48,7 @@ pub const SUPERVISION: Supervision = Supervision {
     idle_stop: Duration::from_secs(30 * 60),
     orphan_check: Duration::from_secs(10),
     stop_grace: Duration::from_secs(3),
+    notes_kept: 10,
 };
 
 /// The clients' waits.

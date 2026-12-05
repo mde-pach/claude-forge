@@ -52,7 +52,12 @@ const REVIEW_EFFORT: &str = "medium";
 
 impl MachineSide {
     /// Reads this machine's side of `plan`'s desired state.
-    pub(crate) fn read(ctx: &Context<'_>, loaded: &Loaded<'_>, plan: &Plan<'_, '_>) -> Result<MachineSide, AppError> {
+    pub(crate) fn read(
+        ctx: &Context<'_>,
+        loaded: &Loaded<'_>,
+        plan: &Plan<'_, '_>,
+        servers: Vec<Server>,
+    ) -> Result<MachineSide, AppError> {
         let world = ctx.world;
         let triggers = Triggers::embedded()
             .map_err(|e| AppError::Other(e.to_string()))?
@@ -69,7 +74,7 @@ impl MachineSide {
             _ => Os::Linux,
         };
         Ok(MachineSide {
-            servers: if plan.level() == Level::Project { ctx.servers.servers(plan) } else { Vec::new() },
+            servers: if plan.level() == Level::Project { servers } else { Vec::new() },
             triggers,
             plugins: user_plugins(&claude_dir(world)?),
             home: world.env.home_dir(),

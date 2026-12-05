@@ -56,7 +56,6 @@ struct HubStatus {
     health: Health,
     clients: usize,
     server: &'static str,
-    notes: Vec<String>,
 }
 
 enum Event {
@@ -118,10 +117,9 @@ pub fn serve(config: HubConfig, place: &Place, world: HubWorld<'_>) -> Result<()
     let addr = place.socket.clone().ok_or_else(|| ServiceError::Unknown(config.language.to_string()))?;
     let (listener, bound) = Bound::bind(&addr)?;
     let status = Arc::new(Mutex::new(HubStatus {
-        health: Health { pid: std::process::id(), fingerprint: config.fingerprint.clone() },
+        health: Health { pid: std::process::id(), fingerprint: config.fingerprint.clone(), notes: Vec::new() },
         clients: 0,
         server: State::Absent.name(),
-        notes: Vec::new(),
     }));
     let (tx, rx) = channel();
     {
@@ -243,7 +241,7 @@ impl Hub<'_> {
     fn note(&mut self, text: String) {
         self.log(&text);
         if let Ok(mut s) = self.status.lock() {
-            s.notes.push(text);
+            s.health.notes.push(text);
         }
     }
 

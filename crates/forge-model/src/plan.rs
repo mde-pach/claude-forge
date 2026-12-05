@@ -389,6 +389,25 @@ pub struct RuleInUnit<'c> {
     pub enforcements: Vec<EnforcementHere<'c>>,
 }
 
+impl RuleInUnit<'_> {
+    /// Whether it needs its unit's type service (06.126, 09.29): an enforcement in effect here that asks a code
+    /// question (an `ast-grep` `where`), or a `typecheck` run of a language a type-service tool serves.
+    pub fn asks_types(&self) -> bool {
+        let served = self.scope.language().is_some_and(|l| l.types.is_some());
+        self.enforcements
+            .iter()
+            .filter(|e| !matches!(e.effect, Effect::NotInEffect(_)))
+            .any(|e| match e.enforcement {
+                Enforcement::AstGrep(a) => !a.where_.is_empty(),
+                Enforcement::Run(r) => served && r.phase == forge_packs::model::items::Phase::Typecheck,
+                Enforcement::Grep(_)
+                | Enforcement::Tool(_)
+                | Enforcement::Keys(_)
+                | Enforcement::Files(_) => false,
+            })
+    }
+}
+
 /// A rule in the plan.
 #[derive(Debug, Clone)]
 pub struct PlannedRule<'c> {

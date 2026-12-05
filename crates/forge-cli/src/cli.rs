@@ -179,6 +179,9 @@ pub(crate) enum PackCommand {
         /// Print the results as JSON.
         #[arg(long)]
         json: bool,
+        /// Ask the capability selector the named capabilities' cases and record its answers (needs the key).
+        #[arg(long, requires = "ids")]
+        record: bool,
     },
     /// Prints the loaded packs as JSON.
     Dump,
@@ -246,6 +249,11 @@ impl Command {
                 | Command::Use(_)
                 | Command::Pack(PackCommand::Validate { .. } | PackCommand::Test { .. })
         )
+    }
+
+    /// Whether it renders a report, where its notes go (11.8): `check`, `status`, `explain`.
+    pub(crate) fn renders_a_report(&self) -> bool {
+        matches!(self, Command::Check(_) | Command::Status(_) | Command::Explain(_))
     }
 
     /// Whether it works at the user level (12.51: the installed Forge runs it, never a project's pin).

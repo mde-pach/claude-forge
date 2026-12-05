@@ -305,6 +305,15 @@ impl ChangeSet {
         self
     }
 
+    /// The changes `release` picks are not made, but their record entries go (resolution 152): what another record
+    /// keeps (the shared reviewer) stays on disk and leaves this record; a record left empty is deleted.
+    pub fn release(mut self, release: impl Fn(&Change) -> bool) -> ChangeSet {
+        let (released, kept): (Vec<Change>, Vec<Change>) = self.changes.into_iter().partition(|c| release(c));
+        self.changes = kept;
+        self.settle.extend(released.into_iter().flat_map(|c| c.record));
+        self
+    }
+
     /// Whether `forge remove` must exit 1 for what it leaves in place (10.64).
     pub fn leaves_blocks(&self) -> bool {
         self.notices.iter().any(|n| matches!(n, Notice::BlockLeft(_)))

@@ -1,0 +1,292 @@
+//! Audits (06.104–06.113), run by `forge status` and `forge explain` at project level: whether each active rule's
+//! tool, as the project configures it, reports what the rule expects. The tests are written inside the unit, next
+//! to its config, under names unique to this audit, and removed afterwards; forge-tools' `audit::judge` decides.
+
+use std::cell::RefCell;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use forge_core::ids::{RuleId, ToolId};
+use forge_model::{Effect, ProjectFacts, UnitId};
+use forge_packs::ids::{EcosystemId, OpName};
+use forge_packs::model::items::{Enforcement, Rule, RuleCase, ToolCheck};
+use forge_tools::audit::{AuditSpec, AuditStatus, Example, Expect, Expected, TestRun, codes_in_text, judge, not_on};
+use forge_tools::ops::{BoundOp, code_on_release, OpCall, OpInputs, OpOutcome, bind};
+use forge_tools::read::{ReadContext, read_items};
+use forge_tools::{ToolResolver, ToolTable, UnitView};
+use forge_core::glob::{Dialect, Glob};
+
+use crate::analysis::Analysis;
+use crate::pack::case_path;
+use crate::wiring::FactsUnits;
+
+/// The audit of each active rule's tool enforcement, over every unit where the tool applies (06.105, 06.113): the
+/// first unit's that is not `satisfied`, else `satisfied`.
+pub(crate) type Audits = BTreeMap<(RuleId, ToolId), AuditStatus>;
+
+/// Runs the audits of `a`'s plan (project level only, 06.104).
+pub(crate) fn run(a: &Analysis<'_, '_, '_>) -> Audits {
+    let mut out = Audits::new();
+    if a.loaded.root.is_none() {
+        return out;
+    }
+    let facts = a.plan.facts();
+    let auditor = Auditor {
+        facts,
+        root: a.loaded.base(),
+        resolver: a.resolver,
+        units: a.runner.units,
+        table: RefCell::new(ToolTable::new()),
+    };
+    for r in a.plan.rules().filter(|r| r.placement.at().is_some()) {
+        for (i, e) in r.rule.enforce.iter().enumerate() {
+            let Enforcement::Tool(t) = e else { continue };
+            let units: Vec<UnitId> = r
+                .units
+                .iter()
+                .filter(|u| u.enforcements.get(i).is_some_and(|h| !matches!(h.effect, Effect::NotInEffect(_))))
+                .map(|u| u.unit)
+                .collect();
+            if let Some(status) = auditor.rule(r.rule, t, &units) {
+                out.insert((r.rule.id.clone(), t.tool.clone()), status);
+            }
+        }
+    }
+    out
+}
+
+struct Auditor<'a, 'c> {
+    facts: &'a ProjectFacts<'c>,
+    root: &'a Path,
+    resolver: &'a ToolResolver<'a>,
+    units: &'a FactsUnits,
+    table: RefCell<ToolTable>,
+}
+
+/// One rule's tool enforcement under audit.
+struct Subject<'a> {
+    rule: &'a Rule,
+    t: &'a ToolCheck,
+    audit: &'a AuditSpec,
+}
+
+/// How bad a status is, to pick the one a rule shows.
+fn weight(s: &AuditStatus) -> u8 {
+    match s {
+        AuditStatus::Satisfied => 0,
+        AuditStatus::Skipped(_) => 1,
+        AuditStatus::Unavailable(_) => 2,
+        AuditStatus::Unsatisfied(_) => 3,
+    }
+}
+
+impl Auditor<'_, '_> {
+    /// The rule's audit of `t`; `None` when the tool applies in none of its units (06.105: not audited).
+    fn rule(&self, rule: &Rule, t: &ToolCheck, units: &[UnitId]) -> Option<AuditStatus> {
+        let Some(spec) = self.resolver.specs().get(&t.tool).cloned() else {
+            return Some(AuditStatus::Unavailable(format!("{} cannot be audited", t.tool)));
+        };
+        let Some(audit) = spec.audit.as_ref() else {
+            return Some(AuditStatus::Unavailable(format!("{} cannot be audited", t.tool)));
+        };
+        units
+            .iter()
+            .filter(|u| self.applies(audit, **u))
+            .map(|u| self.unit(&Subject { rule, t, audit }, *u))
+            .max_by_key(weight)
+    }
+
+    /// Whether the tool applies in the unit (06.105): it configures the tool, or is a plain-sources unit, or
+    /// depends on the tool's package.
+    fn applies(&self, audit: &AuditSpec, unit: UnitId) -> bool {
+        let files = self.facts.units().get(unit).files();
+        let top = |name: &str| files.iter().any(|f| f == name);
+        let globbed = |g: &str| Glob::new(g, Dialect::FILES).is_ok_and(|g| files.iter().any(|f| g.is_match(f)));
+        let configures = audit.applies.files.iter().any(|f| top(f));
+        let sources = audit
+            .applies
+            .sources
+            .as_ref()
+            .is_some_and(|(with, without)| with.iter().any(|g| globbed(g)) && !without.iter().any(|f| top(f)));
+        let depends = audit.applies.deps.iter().any(|(eco, pkg)| {
+            EcosystemId::parse(eco).is_ok_and(|id| {
+                self.facts.deps(unit).of(&id).is_some_and(|d| d.contains_key(&self.facts.normalise(&id, pkg)))
+            })
+        });
+        configures || sources || depends
+    }
+
+    fn bind(&self, view: &dyn UnitView, tool: &ToolId, op: OpName) -> Result<BoundOp, AuditStatus> {
+        let mut table = self.table.borrow_mut();
+        bind(&mut table, self.resolver, view, &OpCall { tool: tool.clone(), op, args: Vec::new() })
+            .map_err(|r| AuditStatus::of_refusal(&r))
+    }
+
+    fn unit(&self, s: &Subject<'_>, unit: UnitId) -> AuditStatus {
+        let Subject { rule, t, audit } = *s;
+        let dir = self.facts.units().get(unit).dir().to_owned();
+        let view: &dyn UnitView = self.units.at(&dir);
+        let Ok(op) = OpName::parse(&audit.op) else {
+            return AuditStatus::Unavailable(format!("{} has no operation {}", t.tool, audit.op));
+        };
+        let bound = match self.bind(view, &t.tool, op) {
+            Ok(b) => b,
+            Err(status) => return status,
+        };
+        // 06.107: a code this release does not have yet makes the audit unavailable (06.52).
+        if let Some(r) =
+            t.codes.iter().find_map(|c| code_on_release(bound.spec(), c, &bound.resolved().version).err())
+        {
+            return AuditStatus::of_refusal(&r);
+        }
+        let cwd = if dir.is_empty() { self.root.to_path_buf() } else { self.root.join(&dir) };
+        let ext = Path::new(&case_path(self.facts.catalog(), rule))
+            .extension()
+            .map(|e| format!(".{}", e.to_string_lossy()))
+            .unwrap_or_default();
+        let name = |i: usize| format!("forge_audit_{}_{i}{ext}", std::process::id());
+        let effective = self.effective(s, view, &cwd, &name(0));
+        let mut runs = Vec::new();
+        let cases = rule
+            .tests
+            .matching
+            .iter()
+            .map(|c| (Expect::Match, c))
+            .chain(rule.tests.not_matching.iter().map(|c| (Expect::NoMatch, c)));
+        for (i, (expect, case)) in cases.enumerate() {
+            let written = Written::of(&cwd, audit, case, &name(i + 1));
+            let inputs = OpInputs {
+                files: written.files.clone(),
+                stdin: written.stdin.clone(),
+                cwd: Some(cwd.clone()),
+                ..OpInputs::default()
+            };
+            let out = match bound.run(&self.resolver.runner(), &inputs) {
+                OpOutcome::Ran(out) => out,
+                OpOutcome::Usage(u) => return AuditStatus::Unavailable(u.to_string()),
+                OpOutcome::Failed(f) => return AuditStatus::Skipped(f.to_string()),
+            };
+            drop(written);
+            let both = out.both();
+            let status = out.code().unwrap_or(-1);
+            let ctx = ReadContext {
+                tool: &t.tool,
+                root: self.root,
+                copies: &[],
+                scratch: None,
+                dir: (!dir.is_empty()).then_some(dir.as_str()),
+                file: None,
+                report: None,
+                diagnostics: None,
+            };
+            let hits = match read_items(&audit.report.lines_reader(), &out.stdout, &both, status, &ctx) {
+                Ok(h) => h,
+                Err(_) => return AuditStatus::unreadable(&t.tool, &both),
+            };
+            if let Some(skip) = hits.iter().find_map(|h| audit.report.skip_for(h)) {
+                return AuditStatus::Skipped(skip.says.clone());
+            }
+            runs.push(TestRun { text: case_text(case), expect, hits });
+        }
+        let expects = t.codes.join(", ");
+        judge(&Expected { tool: &t.tool, text: &expects, codes: &t.codes }, effective, &runs)
+    }
+
+    /// Whether the expected codes are on in the config the tool runs with, printed by `effective.op` for an empty
+    /// file of the unit (06.108); `None` when the tool file gives no such operation.
+    fn effective(&self, s: &Subject<'_>, view: &dyn UnitView, cwd: &Path, name: &str) -> Option<AuditStatus> {
+        let (t, audit) = (s.t, s.audit);
+        let eff = audit.effective.as_ref()?;
+        let (op, text) = (OpName::parse(eff.op.as_deref()?).ok()?, eff.text.as_ref()?);
+        let bound = match self.bind(view, &t.tool, op) {
+            Ok(b) => b,
+            Err(status) => return Some(status),
+        };
+        let empty = cwd.join(name);
+        std::fs::write(&empty, "").ok()?;
+        let inputs = OpInputs {
+            files: vec![empty.to_string_lossy().into_owned()],
+            cwd: Some(cwd.to_path_buf()),
+            ..OpInputs::default()
+        };
+        let outcome = bound.run(&self.resolver.runner(), &inputs);
+        let _ = std::fs::remove_file(&empty);
+        let OpOutcome::Ran(out) = outcome else { return None };
+        let on = codes_in_text(text, &out.both());
+        t.codes.iter().find(|c| !on.contains(c)).map(|c| not_on(c, &t.tool))
+    }
+}
+
+/// A test's text as the audit line shows it.
+fn case_text(case: &RuleCase) -> String {
+    match case {
+        RuleCase::Text { text, .. } => text.clone(),
+        RuleCase::Fixture { files, .. } => files.values().next().cloned().unwrap_or_default(),
+    }
+}
+
+/// A test handed to the tool (06.109): the files written for it, removed when dropped.
+struct Written {
+    files: Vec<String>,
+    stdin: Option<Vec<u8>>,
+    written: Vec<PathBuf>,
+}
+
+impl Written {
+    fn of(cwd: &Path, audit: &AuditSpec, case: &RuleCase, name: &str) -> Written {
+        let mut w = Written { files: Vec::new(), stdin: None, written: Vec::new() };
+        let text = case_text(case);
+        match (&audit.example, case) {
+            (Example::Stdin, _) => {
+                w.files.push(cwd.join(name).to_string_lossy().into_owned());
+                w.stdin = Some(text.into_bytes());
+            }
+            (Example::Files, RuleCase::Fixture { files, .. }) => {
+                let dir = cwd.join(Path::new(name).with_extension(""));
+                for (path, content) in files {
+                    let at = dir.join(path);
+                    w.write(&at, content);
+                    w.files.push(at.to_string_lossy().into_owned());
+                }
+                w.written.push(dir);
+            }
+            (Example::Config { file, text: config }, _) => {
+                let at = cwd.join(name);
+                w.write(&at, &text);
+                let shown = at.to_string_lossy().into_owned();
+                // The project's own file of that name is never overwritten.
+                if !cwd.join(file).exists() {
+                    w.write(&cwd.join(file), &config.replace("{file}", &shown));
+                }
+                w.files.push(shown);
+            }
+            (Example::File | Example::Files, _) => {
+                let at = cwd.join(name);
+                w.write(&at, &text);
+                w.files.push(at.to_string_lossy().into_owned());
+            }
+        }
+        w
+    }
+
+    fn write(&mut self, at: &Path, content: &str) {
+        if let Some(dir) = at.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        if std::fs::write(at, content).is_ok() {
+            self.written.push(at.to_path_buf());
+        }
+    }
+}
+
+impl Drop for Written {
+    fn drop(&mut self) {
+        for p in self.written.iter().rev() {
+            if p.is_dir() {
+                let _ = std::fs::remove_dir_all(p);
+            } else {
+                let _ = std::fs::remove_file(p);
+            }
+        }
+    }
+}

@@ -810,6 +810,7 @@ name = "forge-sdk"
 version = "0.7.0-dev"
 dependencies = [
  "forge-core",
+ "forge-model",
  "forge-packs",
  "regex",
  "schemars",

@@ -431,6 +431,17 @@ impl Doing<'_, '_> {
     }
 }
 
+/// A setup's `why` as the question says it (05.70, resolution 162): `{why}` joined from the actions' `why`; a `why`
+/// whose `{why}` no action fills is not said, never shown with the placeholder.
+fn rendered_why(template: Option<&str>, whys: &[String]) -> Option<String> {
+    let joined = whys.join("; ");
+    match template {
+        Some(t) if t.contains("{why}") => (!whys.is_empty()).then(|| t.replace("{why}", &joined)),
+        Some(t) => Some(t.to_owned()),
+        None => (!whys.is_empty()).then_some(joined),
+    }
+}
+
 /// Whether a pattern (as the `ignore` action's `unless` writes it) matches the text.
 fn fancy_match(pattern: &str, text: &str) -> bool {
     fancy_regex::Regex::new(pattern).is_ok_and(|r| r.is_match(text).unwrap_or(false))
@@ -613,7 +624,7 @@ pub fn propose(
                 })
             })
             .collect();
-        let why = setup.why.as_ref().map(|w| w.replace("{why}", &whys.join("; "))).or_else(|| (!whys.is_empty()).then(|| whys.join("; ")));
+        let why = rendered_why(setup.why.as_deref(), &whys);
         out.push(SetupProposal {
             setup: setup.id.clone(),
             title: setup.title.clone(),

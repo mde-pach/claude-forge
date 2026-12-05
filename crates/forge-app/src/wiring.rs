@@ -1,7 +1,6 @@
-//! The adapters between the layers below, built once per command over the World and the registries: the
-//! ecosystem code of forge-model over forge-sdk's registry ([`RegistryCode`]), the units forge-tools resolves in
-//! over the project facts ([`FactsUnits`]), this machine's sandbox values ([`RegistrySandbox`]), and the tool
-//! resolver of one invocation ([`ToolBase`]).
+//! The adapters between the layers below, built once per command over the World and the registries: the units
+//! forge-tools resolves in over the project facts ([`FactsUnits`], also what forge-cli hands the session), this
+//! machine's sandbox values (`RegistrySandbox`), and the tool resolver of one invocation (`ToolBase`).
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -10,17 +9,16 @@ use forge_core::platform::Platform;
 use forge_core::version::Version;
 use forge_core::world::World;
 use forge_core::world::home::RepoId;
-use forge_model::ports::{CodeFailure, Declared, FormEntry, FormInput, Locked, Machine, ThisMachine};
-use forge_model::{EcosystemCode, FactValue, Plan, Truth, UnitId};
+use forge_core::world::env::Env;
+use forge_model::ports::{Machine, ThisMachine};
+use forge_model::{FactValue, Judge, Moment, Plan, PlanState, ProjectFacts, Truth, UnitId};
 use forge_packs::model::code::kind;
 use forge_packs::model::condition::{Condition, Run};
 use forge_packs::model::support::SubstituteWhen;
 use forge_packs::{Catalog, CodeRef};
 use forge_sdk::Registry;
-use forge_sdk::ecosystem::{FormInput as SdkFormInput, KeyAt};
 use forge_sdk::sandbox::{SandboxRequest, SandboxValue};
 use forge_sdk::tools::NoTools;
-use forge_sdk::version::DepVersion;
 use forge_sdk::{Ports, data::DataSet};
 use forge_tools::provision::{NetPolicy, ProvisionPolicy, ProvisionWorld, Provisioner};
 use forge_tools::resolve::{ResolvePolicy, ResolverParts};
@@ -28,72 +26,6 @@ use forge_tools::runner::{SearchPath, ToolRunner};
 use forge_tools::versions::{VersionCache, VersionCachePolicy};
 use forge_tools::{ToolResolver, ToolSpec, ToolSpecs, UnitView};
 use serde_json::Value;
-
-/// forge-model's ecosystem code, answered by the pack code compiled into this Forge.
-#[derive(Clone, Copy)]
-pub(crate) struct RegistryCode<'r> {
-    registry: &'r Registry,
-}
-
-impl<'r> RegistryCode<'r> {
-    /// The ecosystem code of `registry`.
-    pub(crate) fn new(registry: &'r Registry) -> RegistryCode<'r> {
-        RegistryCode { registry }
-    }
-}
-
-impl std::fmt::Debug for RegistryCode<'_> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("RegistryCode")
-    }
-}
-
-fn declared(v: &DepVersion) -> Declared {
-    match v {
-        DepVersion::Known(v) => Declared::Exact(v.clone()),
-        DepVersion::Unknown => Declared::Unreadable,
-    }
-}
-
-impl EcosystemCode for RegistryCode<'_> {
-    fn read_form(&self, form: &CodeRef<kind::Form>, input: FormInput<'_>) -> Result<Vec<FormEntry>, CodeFailure> {
-        let code = self.registry.get(form).map_err(|e| CodeFailure { message: e.to_string() })?;
-        let text;
-        let value = match input {
-            FormInput::Value(v) => v,
-            FormInput::Text(t) => {
-                text = Value::String(t.to_owned());
-                &text
-            }
-        };
-        let read = code(&SdkFormInput { value, at: KeyAt::Exact });
-        let mut out: Vec<FormEntry> = read
-            .deps
-            .iter()
-            .map(|d| FormEntry::Dependency { name: d.name.clone(), version: declared(&d.version) })
-            .collect();
-        if let Some(pin) = read.pin {
-            out.push(FormEntry::Pin { manager: pin.name, version: declared(&pin.version) });
-        }
-        Ok(out)
-    }
-
-    fn read_lock(&self, reader: &CodeRef<kind::LockReader>, text: &str) -> Result<Vec<Locked>, CodeFailure> {
-        let code = self.registry.get(reader).map_err(|e| CodeFailure { message: e.to_string() })?;
-        let locked = code(text).map_err(|e| CodeFailure { message: e.to_string() })?;
-        Ok(locked
-            .into_iter()
-            .filter_map(|l| match l.version {
-                DepVersion::Known(v) => Some(Locked { name: l.name, version: v.to_string() }),
-                DepVersion::Unknown => None,
-            })
-            .collect())
-    }
-
-    fn normalise(&self, names: &CodeRef<kind::Names>, name: &str) -> String {
-        self.registry.get(names).map_or_else(|_| name.to_owned(), |code| code.normalise(name))
-    }
-}
 
 /// The data a code entry declares, as forge-sdk hands it to the code.
 pub(crate) fn declared_data(catalog: &Catalog, kind: forge_packs::CodeKind, name: &forge_packs::ids::CodeName) -> DataSet {
@@ -133,7 +65,7 @@ impl forge_apply::desired::SandboxValues for RegistrySandbox<'_> {
 /// One unit, with what resolution asks of it worked out from the plan beforehand: forge-tools resolves from
 /// several threads, and the project facts are read on one.
 #[derive(Debug, Clone)]
-pub(crate) struct FactsUnit {
+pub struct FactsUnit {
     root: PathBuf,
     dir: String,
     bins: Vec<PathBuf>,
@@ -169,9 +101,9 @@ impl UnitView for FactsUnit {
     }
 }
 
-/// Every unit of a plan, as forge-tools and forge-check see them.
+/// Every unit of a repository, as forge-tools and forge-check see them.
 #[derive(Debug, Clone)]
-pub(crate) struct FactsUnits {
+pub struct FactsUnits {
     units: Vec<FactsUnit>,
 }
 
@@ -180,12 +112,22 @@ fn text_at<'v>(v: &'v Value, key: &str) -> Option<&'v str> {
 }
 
 impl FactsUnits {
-    /// The units of `plan` in the checkout at `root`, with `specs`' substitutes judged on this machine.
-    pub(crate) fn of(plan: &Plan<'_, '_>, specs: &ToolSpecs, root: &Path, machine: &dyn Machine) -> FactsUnits {
-        let facts = plan.facts();
+    /// The units of `plan` in the checkout at `root`, the tools' substitutes judged on `machine`.
+    pub(crate) fn of(plan: &Plan<'_, '_>, root: &Path, machine: &dyn Machine) -> FactsUnits {
+        FactsUnits::build(plan.facts(), &plan.judge_at_run(machine), root)
+    }
+
+    /// The units of `facts` in the checkout at `root`, the tools' substitutes judged on this machine (`env`): what
+    /// the session resolves tools in.
+    pub fn of_facts(facts: &ProjectFacts<'_>, root: &Path, env: &Env) -> FactsUnits {
+        let machine = ThisMachine::new(env, root);
+        let state = PlanState::default();
+        FactsUnits::build(facts, &facts.judge(Moment::Run(&machine), &state), root)
+    }
+
+    fn build<'c>(facts: &ProjectFacts<'c>, judge: &Judge<'_, 'c>, root: &Path) -> FactsUnits {
         let catalog = facts.catalog();
         let eco = catalog.ecosystems();
-        let judge = plan.judge_at_run(machine);
         let units = facts
             .units()
             .all()
@@ -206,7 +148,7 @@ impl FactsUnits {
                             }
                         }
                     }
-                    at = parent_unit(plan, id);
+                    at = parent_unit(facts, id);
                 }
                 let mut holds = BTreeMap::new();
                 for tool in catalog.tools() {
@@ -220,7 +162,7 @@ impl FactsUnits {
                     root: root.to_path_buf(),
                     dir: unit.dir().to_owned(),
                     bins,
-                    launches: launches(plan, specs, unit.id()),
+                    launches: launches(facts, unit.id()),
                     holds,
                 }
             })
@@ -229,7 +171,7 @@ impl FactsUnits {
     }
 
     /// The unit at `dir`, else the root.
-    pub(crate) fn at(&self, dir: &str) -> &FactsUnit {
+    pub fn at(&self, dir: &str) -> &FactsUnit {
         self.units.iter().find(|u| u.dir == dir).unwrap_or(&self.units[0])
     }
 }
@@ -241,8 +183,8 @@ impl forge_check::UnitViews for FactsUnits {
 }
 
 /// The unit holding `id`'s directory, one level up; `None` at the root.
-fn parent_unit(plan: &Plan<'_, '_>, id: UnitId) -> Option<UnitId> {
-    let units = plan.facts().units();
+fn parent_unit(facts: &ProjectFacts<'_>, id: UnitId) -> Option<UnitId> {
+    let units = facts.units();
     let dir = units.get(id).dir();
     if dir.is_empty() {
         return None;
@@ -258,14 +200,13 @@ fn parent_unit(plan: &Plan<'_, '_>, id: UnitId) -> Option<UnitId> {
 }
 
 /// The ecosystem `tool_runs` launches of each tool whose package the unit declares (06.18, 06.21).
-fn launches(plan: &Plan<'_, '_>, specs: &ToolSpecs, unit: UnitId) -> BTreeMap<(String, Option<String>), Vec<String>> {
-    let facts = plan.facts();
+fn launches(facts: &ProjectFacts<'_>, unit: UnitId) -> BTreeMap<(String, Option<String>), Vec<String>> {
     let eco = facts.catalog().ecosystems();
     let mut out = BTreeMap::new();
     let mut runs: Vec<_> = eco.tool_runs.iter().filter(|r| !r.run.is_empty()).collect();
     runs.sort_by_key(|r| r.rank);
-    for spec in specs.iter() {
-        for (ecosystem, package) in &spec.tool.packages {
+    for tool in facts.catalog().tools() {
+        for (ecosystem, package) in &tool.packages {
             let declared = facts
                 .deps(unit)
                 .of(ecosystem)
@@ -285,8 +226,8 @@ fn launches(plan: &Plan<'_, '_>, specs: &ToolSpecs, unit: UnitId) -> BTreeMap<(S
                     continue;
                 }
                 let runtime = text_at(s, "runtime").map(str::to_owned);
-                let words = run.run.iter().map(|w| w.replace("{tool}", spec.id().as_str())).collect();
-                out.entry((spec.id().as_str().to_owned(), runtime)).or_insert(words);
+                let words = run.run.iter().map(|w| w.replace("{tool}", tool.id.as_str())).collect();
+                out.entry((tool.id.as_str().to_owned(), runtime)).or_insert(words);
             }
         }
     }
