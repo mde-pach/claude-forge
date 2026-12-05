@@ -39,6 +39,7 @@ from pathlib import Path
 from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap as CM
 from ruamel.yaml.comments import CommentedSeq as CS
+from ruamel.yaml.scalarstring import DoubleQuotedScalarString as DQ
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
@@ -1120,11 +1121,14 @@ def conv_rule(src: Path, pid: str, outdir: Path) -> None:
             del sc["language"]
         if "paths" in sc:
             paths = list(sc["paths"])
-            if "files" in sc:
-                log("manual-check", where, f"scope.paths {paths} folded into scope.files")
-            sc["files"] = flow(CS(list(sc.get("files") or []) + [p for p in paths if p != "/**"] or paths)) if "files" not in sc else sc["files"]
-            if "files" not in sc or sc["files"] == []:
-                sc["files"] = flow(CS(paths))
+            # v1's `paths` scoped the path targets (forbidden, …) and `files` the content targets. Spec 04 has one
+            # scope, drops a finding outside it (04.10), and its wildcards never reach a hidden or vendored path
+            # (03.15: `/**` misses `.env`, `.DS_Store`, `node_modules/`), so the path targets' file sets join it.
+            extra = [f for t in rule_ts if str(t["target"]) in FILE_FORMS for f in (t.get("files") or [])]
+            base = list(sc["files"]) if "files" in sc else paths
+            sc["files"] = flow(CS(base + [f for f in extra if f not in base]))
+            if extra:
+                log("manual-check", where, f"scope.paths {paths} folded into scope.files with the path targets' sets {extra}")
             del sc["paths"]
             COUNT["scope.paths -> scope.files"] += 1
         if not sc:
@@ -1629,7 +1633,9 @@ def conv_adapter(src: Path, pid: str, outdir: Path) -> None:
                     ops[op] = None
                     decl.setdefault(op, set())
                     continue
-                w = shlex.split(str(tmpl))
+                # v1 split a template on spaces; shlex would also take a Go template's quotes and backslashes
+                # (actionlint's `{{"\x20"}}`, `\n`) away
+                w = str(tmpl).split() if "{{" in str(tmpl) else shlex.split(str(tmpl))
                 use = OP_FILES.get((tool, op))
                 dl = decl.setdefault(op, set())
                 if "{args}" in w:
@@ -1942,7 +1948,7 @@ def conv_step(st, where: str, setup_dir: Path):
             for p in pk:
                 if isinstance(p, dict):
                     v = re.sub(r"^[^<>=~^]*?(@(?=[<>=~^])|(?=[<>=~^]))", "", str(p.get("spec", "")))
-                    pkgs.append(flow(cm(("name", p["name"]), ("version", v))))
+                    pkgs.append(flow(cm(("name", p["name"]), ("version", DQ(v)))))
                 else:
                     pkgs.append(flow(cm(("name", p))))
             a["add"] = cm(("packages", pkgs))
@@ -2671,8 +2677,179 @@ def migrate() -> None:
     apply_guard_resolutions()
     apply_extension_resolutions()
     apply_apply_resolutions()
+    apply_pack_test_resolutions()
+    apply_role_composition()
     overlay()
     write_log()
+
+
+def apply_role_composition() -> None:
+    """03.44: roles compose only through `part_of`; a role pattern never names a role. v1's `@role` in a role's
+    `files` becomes `part_of` on the named role; `!@role` takes the named role's patterns, negated."""
+    roles = {p.stem: p for p in NEW.rglob("roles/*.yaml")}
+    docs = {n: load(p) for n, p in roles.items()}
+    touched = set()
+    for name, d in docs.items():
+        pats = list(d.get("files") or [])
+        if not any(str(x).startswith(("@", "!@")) for x in pats):
+            continue
+        out = []
+        for x in pats:
+            x = str(x)
+            if x.startswith("!@"):
+                other = x[2:]
+                out += ["!" + str(y) for y in (docs[other].get("files") or []) if not str(y).startswith("!")]
+                log("manual-check", f"packs/{roles[name].relative_to(NEW)}", f"{x}: {other}'s patterns negated (03.44)")
+            elif x.startswith("@"):
+                other = x[1:]
+                parts = docs[other].get("part_of")
+                if parts is None:
+                    docs[other]["part_of"] = flow(CS([name]))
+                elif name not in parts:
+                    parts.append(name)
+                touched.add(other)
+                log("manual-check", f"packs/{roles[other].relative_to(NEW)}", f"part_of {name} (was {name}'s {x}, 03.44)")
+            else:
+                out.append(x)
+        d["files"] = flow(CS(out))
+        touched.add(name)
+        COUNT["role patterns naming a role -> part_of / negated patterns (03.44)"] += 1
+    for n in sorted(touched):
+        dump(docs[n], roles[n])
+
+
+# The path a `no-decrease` rule's text case is written at, as the fixture's file: in the rule's scope.
+RATCHET_CASE_PATHS = {
+    "docker/dockerignore-ratchet": ".dockerignore",
+    "python/pytest/no-fewer-asserts": "tests/test_example.py",
+    "terraform/protection-ratchet": "main.tf",
+    "typescript/bun/no-fewer-expects": "src/example.test.ts",
+    "typescript/bun/test-setup-ratchet": "bunfig.toml",
+    "typescript/jest/no-fewer-expects": "src/example.test.ts",
+    "typescript/node-test/no-fewer-asserts": "src/example.test.ts",
+    "typescript/no-network-setup": "test/no-network.ts",
+    "typescript/playwright/no-fewer-expects": "e2e/example.spec.ts",
+    "typescript/pulumi/protect-ratchet": "index.ts",
+    "typescript/vitest/no-fewer-expects": "src/example.test.ts",
+    "typescript/vitest/setup-ratchet": "vitest.config.ts",
+}
+
+# A `no-decrease` rule's jest setup cases: the first is package.json's `jest` key, the second jest.config.js.
+RATCHET_CASE_PATHS_EACH = {"typescript/jest/setup-ratchet": ["package.json", "jest.config.js"]}
+
+
+# Text cases of a rule whose scope holds files of several formats, written where their format belongs: (rule,
+# a regex the text starts with, the fixture's path). A text left as a string is written at the scope's first file,
+# whose facts would parse it (a YAML text read as pyproject.toml fails).
+TEXT_CASE_PATHS = [
+    ("python/no-ruff-overlap", r"repos:", ".pre-commit-config.yaml"),
+]
+
+
+# Cases no turn-end run can pass (04.84), dropped: (rule, list, index, why).
+DROP_CASES = [
+    ("python/sqlalchemy/alembic/fk-index", "no_match", 2,
+     "a MySQL URL fails the rule's `when` (db.url): the run is skipped, and a skipped case fails"),
+    ("sql/migration-lint", "no_match", 1,
+     "a MySQL flyway.conf fails the rule's `when` (sql.dialect): the run is skipped, and a skipped case fails"),
+    ("typescript/drizzle/migration-lint", "no_match", 1,
+     "a SQLite drizzle config fails the rule's `when` (sql.dialect): the run is skipped, and a skipped case fails"),
+    ("docker/dockerignore", "match", 2,
+     "only .dockerignore changes: `pair` judges changed Dockerfiles (04.59); docker/dockerignore-ratchet holds "
+     "this case (the .env* line removed)"),
+]
+
+
+def dep_lower_bound(rng: str) -> str | None:
+    """The version a `>=X` range starts at (the case's declared version); None for any other range."""
+    m = re.fullmatch(r">=\s*([0-9][^\s,<>=]*)", rng.strip())
+    return m.group(1) if m else None
+
+
+def when_deps(w) -> list | None:
+    """The deps a rule's `when` needs, when it is one `dep` atom or an `all` of them; None otherwise."""
+    if not isinstance(w, dict):
+        return None
+    if set(w) == {"dep"}:
+        atoms = [w["dep"]]
+    elif set(w) == {"all"} and all(isinstance(a, dict) and set(a) == {"dep"} for a in w["all"]):
+        atoms = [a["dep"] for a in w["all"]]
+    else:
+        return None
+    return atoms
+
+
+def apply_pack_test_resolutions() -> None:
+    """`forge pack test` judges a case by a turn-end run of the rule on a temporary repository (04.84), where v1's
+    examples were matched against the text alone:
+    - a `no-decrease` rule's text case is an added file, which never lowers a count: each `match` text becomes a
+      fixture whose head holds the text and whose change empties the file (a JSON file to `{}`);
+    - a rule whose `when` is a `dep` atom (or an `all` of them) gets `tests.deps` declaring that package at the
+      range's lower bound (04.83), so the case's project satisfies the condition;
+    - a shell check's `git ls-files` lists untracked files too (the change's new files are untracked)."""
+    for p in sorted(NEW.rglob("rules/*.yaml")):
+        # A shell check that lists the project's files with `git ls-files` sees only tracked ones; the agent's new
+        # files are untracked until the commit, so every listing takes the untracked ones too (`-co
+        # --exclude-standard`, as the other shell checks already do).
+        t = p.read_text()
+        n = re.sub(r"git ls-files (?!-co |--cached |-z --cached )", "git ls-files -co --exclude-standard ", t)
+        if n != t:
+            p.write_text(n)
+            COUNT["shell git ls-files -> -co --exclude-standard"] += 1
+        rel = p.relative_to(NEW)
+        rid = "/".join(rel.parts[:-2] + (p.stem,))
+        where = f"packs/{rel}"
+        d = load(p)
+        changed = False
+        tests = d.get("tests")
+        enforce = d.get("enforce") or []
+        modes = [e[k].get("mode") for e in enforce for k in e if k in ("grep", "ast-grep")]
+        if tests and modes and len(modes) == len(enforce) and all(m == "no-decrease" for m in modes):
+            cases = tests.get("match") or []
+            paths = RATCHET_CASE_PATHS_EACH.get(rid) or [RATCHET_CASE_PATHS.get(rid)] * len(cases)
+            for i, c in enumerate(cases):
+                if not isinstance(c, str):
+                    continue
+                path = paths[i] if i < len(paths) else None
+                if path is None:
+                    log("manual-check", where, f"no-decrease text case {i}: no path known; left as text")
+                    continue
+                emptied = "{}\n" if path.endswith(".json") else ""
+                cases[i] = flow(cm(("head", cm((path, c))), ("files", cm((path, emptied)))))
+                COUNT["no-decrease text case -> fixture (head, emptied)"] += 1
+                changed = True
+        for r, key, i, why in sorted(DROP_CASES, key=lambda x: -x[2]):
+            if r == rid and tests and len(tests.get(key) or []) > i:
+                del tests[key][i]
+                log("manual-check", where, f"tests.{key}[{i}] dropped: {why}")
+                COUNT["test cases dropped (no turn-end run passes them)"] += 1
+                changed = True
+        for r, rx, path in TEXT_CASE_PATHS:
+            if r != rid or not tests:
+                continue
+            for key in ("match", "no_match"):
+                cases = tests.get(key) or []
+                for i, c in enumerate(cases):
+                    if isinstance(c, str) and re.match(rx, c):
+                        cases[i] = flow(cm(("files", cm((path, c)))))
+                        COUNT["text case -> fixture at its format's file"] += 1
+                        changed = True
+        atoms = when_deps(d.get("when"))
+        if tests is not None and atoms and "deps" not in tests:
+            deps = []
+            for a in atoms:
+                v = dep_lower_bound(str(a.get("version", "")))
+                if v is None:
+                    log("manual-check", where, f"tests.deps: no version for {a.get('name')} {a.get('version')!r}")
+                    deps = None
+                    break
+                deps.append(cm(("ecosystem", str(a["ecosystem"])), ("name", str(a["name"])), ("version", v)))
+            if deps:
+                tests["deps"] = flow(CS(deps))
+                COUNT["tests.deps from when.dep"] += 1
+                changed = True
+        if changed:
+            dump(d, p)
 
 
 def apply_apply_resolutions() -> None:

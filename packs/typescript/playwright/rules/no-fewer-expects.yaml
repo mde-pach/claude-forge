@@ -5,5 +5,5 @@ enforce:
       mode: no-decrease
       rule: {pattern: "expect($$$)"}
 tests:
-  match: ["import { expect, test } from \"@playwright/test\";\n\ntest(\"home\", async ({ page }) => {\n  await page.goto(\"/\");\n  await expect(page).toHaveTitle(/Shop/);\n});\n"]
+  match: [{head: {e2e/example.spec.ts: "import { expect, test } from \"@playwright/test\";\n\ntest(\"home\", async ({ page }) => {\n  await page.goto(\"/\");\n  await expect(page).toHaveTitle(/Shop/);\n});\n"}, files: {e2e/example.spec.ts: ''}}]
   no_match: ["import { test } from \"@playwright/test\";\n\ntest(\"home\", async ({ page }) => {\n  await page.goto(\"/\");\n});\n"]

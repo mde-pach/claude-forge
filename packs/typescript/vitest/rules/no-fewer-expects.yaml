@@ -5,5 +5,5 @@ enforce:
       mode: no-decrease
       rule: {pattern: "expect($$$)"}
 tests:
-  match: ["it(\"a\", () => { expect(f()).toBe(1); });"]
+  match: [{head: {src/example.test.ts: "it(\"a\", () => { expect(f()).toBe(1); });"}, files: {src/example.test.ts: ''}}]
   no_match: ["it(\"a\", () => { f(); });"]

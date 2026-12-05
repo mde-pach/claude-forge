@@ -18,3 +18,4 @@ tests:
   no_match:
     - "from mcp.server.mcpserver import MCPServer\n\nmcp = MCPServer(\"shop\")\n"
     - "from fastmcp import FastMCP\n\nmcp = FastMCP(\"shop\")\n"
+  deps: [{ecosystem: pypi, name: mcp, version: 2.0.0}]

@@ -13,3 +13,4 @@ tests:
     - "EMAIL_BACKEND = \"django.core.mail.backends.smtp.EmailBackend\"\nEMAIL_HOST = \"smtp.example.com\"\n"
   no_match:
     - "EMAIL_SUBJECT_PREFIX = \"[shop] \"\nDEFAULT_FROM_EMAIL = \"shop@example.com\"\n"
+  deps: [{ecosystem: pypi, name: django, version: '6.1'}]

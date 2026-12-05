@@ -5,5 +5,5 @@ enforce:
       mode: no-decrease
       rule: {kind: assert_statement}
 tests:
-  match: ["def test_a():\n    assert f() == 1\n"]
+  match: [{head: {tests/test_example.py: "def test_a():\n    assert f() == 1\n"}, files: {tests/test_example.py: ''}}]
   no_match: ["def test_a():\n    f()\n"]

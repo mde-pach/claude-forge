@@ -4,7 +4,7 @@ enforce:
   - run:
       phase: lint
       whole:
-        shell: "! grep -n '\"ignoreDeprecations\"' /dev/null $(git ls-files '*tsconfig*.json')"
+        shell: "! grep -n '\"ignoreDeprecations\"' /dev/null $(git ls-files -co --exclude-standard '*tsconfig*.json')"
       when_changed: ["tsconfig*.json", "**/tsconfig*.json"]
 tests:
   match:

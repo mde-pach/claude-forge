@@ -4,7 +4,7 @@ enforce:
   - run:
       phase: lint
       whole:
-        shell: "found=0\nfor f in $(git ls-files '*.vue' '*.svelte' '*.astro' '*.module.css'); do\n  grep -q '@apply' \"$f\" || continue\n  grep -qE '@reference[[:space:]]|@import[[:space:]]+[\"'\"'\"']tailwindcss' \"$f\" && continue\n  awk '/@apply/ { print FILENAME \":\" FNR \": @apply without @reference \\\"<main CSS>\\\" in this file\" }' \"$f\"\n  found=1\ndone\n[ \"$found\" = 0 ]"
+        shell: "found=0\nfor f in $(git ls-files -co --exclude-standard '*.vue' '*.svelte' '*.astro' '*.module.css'); do\n  grep -q '@apply' \"$f\" || continue\n  grep -qE '@reference[[:space:]]|@import[[:space:]]+[\"'\"'\"']tailwindcss' \"$f\" && continue\n  awk '/@apply/ { print FILENAME \":\" FNR \": @apply without @reference \\\"<main CSS>\\\" in this file\" }' \"$f\"\n  found=1\ndone\n[ \"$found\" = 0 ]"
       files:
         shell: "found=0\nfor f in {files}; do\n  grep -q '@apply' \"$f\" || continue\n  grep -qE '@reference[[:space:]]|@import[[:space:]]+[\"'\"'\"']tailwindcss' \"$f\" && continue\n  awk '/@apply/ { print FILENAME \":\" FNR \": @apply without @reference \\\"<main CSS>\\\" in this file\" }' \"$f\"\n  found=1\ndone\n[ \"$found\" = 0 ]"
 tests:

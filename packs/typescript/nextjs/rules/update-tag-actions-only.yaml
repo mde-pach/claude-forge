@@ -44,3 +44,4 @@ tests:
     - "import { updateTag } from \"next/cache\";\nimport { prisma } from \"@/lib/prisma\";\n\nexport default async function Page() {\n  async function rename(formData: FormData) {\n    \"use server\";\n    await prisma.post.update({ where: { id: \"1\" }, data: { title: String(formData.get(\"t\")) } });\n    updateTag(\"posts\");\n  }\n  return <form action={rename} />;\n}\n"
     - "import { revalidateTag } from \"next/cache\";\n\nexport async function POST() {\n  revalidateTag(\"posts\", \"max\");\n  return Response.json({ ok: true });\n}\n"
     - "import { useRouter } from \"next/navigation\";\n\nexport function useReload() {\n  const router = useRouter();\n  const refresh = () => router.refresh();\n  refresh();\n}\n"
+  deps: [{ecosystem: npm, name: next, version: '16'}]

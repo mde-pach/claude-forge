@@ -11,3 +11,4 @@ when:
 tests:
   match: ["import \"express-async-errors\";\nimport express from \"express\";\n", "require(\"express-async-errors\");\n"]
   no_match: ["import express from \"express\";\n", "import \"express-async-errors-handler\";\n"]
+  deps: [{ecosystem: npm, name: express, version: 5.0.0}]

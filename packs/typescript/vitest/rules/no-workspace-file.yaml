@@ -3,7 +3,7 @@ enforce:
   - run:
       phase: lint
       whole:
-        shell: "! git ls-files 'vitest.workspace.*' | grep ."
+        shell: "! git ls-files -co --exclude-standard 'vitest.workspace.*' | grep ."
       when_changed: ["vitest.*"]
 tests:
   match:

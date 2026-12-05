@@ -4,7 +4,7 @@ enforce:
   - run:
       phase: migration
       whole:
-        shell: "{op:squawk/lint} $(git ls-files 'prisma/migrations/*/migration.sql' | sort | tail -n 1)"
+        shell: "{op:squawk/lint} $(git ls-files -co --exclude-standard 'prisma/migrations/*/migration.sql' | sort | tail -n 1)"
       files: {tool: squawk, op: lint}
       when_changed: ["prisma/migrations/**"]
 tests:

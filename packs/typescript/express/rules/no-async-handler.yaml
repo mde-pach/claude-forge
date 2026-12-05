@@ -12,3 +12,4 @@ when:
 tests:
   match: ["import asyncHandler from \"express-async-handler\";\n", "const Router = require(\"express-promise-router\");\n"]
   no_match: ["import { Router } from \"express\";\n", "import { asyncHandler } from \"./lib/async-handler\";\n"]
+  deps: [{ecosystem: npm, name: express, version: 5.0.0}]

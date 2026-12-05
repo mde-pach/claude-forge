@@ -6,6 +6,6 @@ enforce:
       pattern: "no-network\\.[cm]?[jt]s|shuffle:\\s*true"
 tests:
   match:
-    - "import { defineConfig } from \"vitest/config\";\n\nexport default defineConfig({\n  test: {\n    setupFiles: [\"./test/no-network.ts\"],\n    sequence: { shuffle: true },\n  },\n});\n"
+    - {head: {vitest.config.ts: "import { defineConfig } from \"vitest/config\";\n\nexport default defineConfig({\n  test: {\n    setupFiles: [\"./test/no-network.ts\"],\n    sequence: { shuffle: true },\n  },\n});\n"}, files: {vitest.config.ts: ''}}
   no_match:
     - "import { defineConfig } from \"vitest/config\";\n\nexport default defineConfig({\n  test: {\n    setupFiles: [\"./test/setup.ts\"],\n    sequence: { shuffle: false },\n  },\n});\n"

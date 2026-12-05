@@ -12,3 +12,4 @@ tests:
   no_match:
     - "---\nimport { ClientRouter } from \"astro:transitions\";\n---\n<head>\n  <ClientRouter />\n</head>\n"
     - "<main transition:name=\"hero\"><h1>View transitions</h1></main>\n"
+  deps: [{ecosystem: npm, name: astro, version: 5.0.0}]

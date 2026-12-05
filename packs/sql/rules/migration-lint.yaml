@@ -25,7 +25,5 @@ tests:
   no_match:
     - head: {supabase/config.toml: "project_id = \"shop\"\n", supabase/migrations/20260101000000_init.sql: "CREATE TABLE orders (id bigint PRIMARY KEY, email text);\n"}
       files: {supabase/migrations/20260102000000_paid.sql: "ALTER TABLE orders ADD COLUMN paid boolean;\n"}
-    - head: {flyway.conf: "flyway.url=jdbc:mysql://localhost:3306/shop\n"}
-      files: {db/migration/V2__rename.sql: "ALTER TABLE orders RENAME COLUMN email TO mail;\n"}
     - head: {supabase/config.toml: "project_id = \"shop\"\n"}
       files: {supabase/seed.sql: "ALTER TABLE orders RENAME COLUMN email TO mail;\n"}

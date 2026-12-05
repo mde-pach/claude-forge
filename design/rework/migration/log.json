@@ -51,6 +51,7 @@
   "libraries -> when": 2,
   "manual files (overlay)": 2,
   "models.tsv -> data/models.yaml": 1,
+  "no-decrease text case -> fixture (head, emptied)": 16,
   "norm when -> Condition": 30,
   "norms": 260,
   "offers -> setups": 15,
@@ -64,6 +65,7 @@
   "policies merged (per-runner duplicates)": 9,
   "ranges -> versions + operations": 57,
   "role markers": 10,
+  "role patterns naming a role -> part_of / negated patterns (03.44)": 2,
   "roles": 64,
   "rule when -> Condition": 65,
   "rules": 729,
@@ -82,14 +84,18 @@
   "session_path -> provision.expose.when": 1,
   "setup templates": 2,
   "severity: advice": 151,
+  "shell git ls-files -> -co --exclude-standard": 15,
   "shell rules rewritten": 31,
   "shells interpret stdin (R89)": 3,
   "signals -> when": 61,
   "stand_in (ast-grep beside tool)": 8,
   "switch_off -> config.off": 2,
   "table rules: rows `-` -> {present} and {id} -> {key} (R67)": 2,
+  "test cases dropped (no turn-end run passes them)": 4,
   "test fixtures: forge.yaml updated": 8,
   "test-blocks.yaml -> data/test-blocks.yaml": 2,
+  "tests.deps from when.dep": 35,
+  "text case -> fixture at its format's file": 3,
   "tool enforcement codes dropped (R98)": 1,
   "tool enforcement with options (R65)": 5,
   "tool enforcement with settings": 25,
@@ -614,8 +620,52 @@
   ],
   "manual-check": [
    {
+    "file": "packs/git/rules/no-build-artifacts.yaml",
+    "what": "scope.paths ['/**'] folded into scope.files with the path targets' sets ['@build-artifacts']"
+   },
+   {
+    "file": "packs/secrets/rules/env-not-committed.yaml",
+    "what": "scope.paths ['/**'] folded into scope.files with the path targets' sets ['@env-files', '@env-template']"
+   },
+   {
     "file": "packs/secrets/rules/no-credential-files.yaml",
-    "what": "scope.paths ['/**'] folded into scope.files"
+    "what": "scope.paths ['/**'] folded into scope.files with the path targets' sets ['@credential-files']"
+   },
+   {
+    "file": "packs/docker/rules/dockerignore.yaml",
+    "what": "tests.match[2] dropped: only .dockerignore changes: `pair` judges changed Dockerfiles (04.59); docker/dockerignore-ratchet holds this case (the .env* line removed)"
+   },
+   {
+    "file": "packs/python/pytest/rules/django-deprecations-error.yaml",
+    "what": "tests.deps: no version for django '*'"
+   },
+   {
+    "file": "packs/python/pytest/rules/drf-deprecations-error.yaml",
+    "what": "tests.deps: no version for djangorestframework '*'"
+   },
+   {
+    "file": "packs/python/sqlalchemy/alembic/rules/fk-index.yaml",
+    "what": "tests.no_match[2] dropped: a MySQL URL fails the rule's `when` (db.url): the run is skipped, and a skipped case fails"
+   },
+   {
+    "file": "packs/sql/rules/migration-lint.yaml",
+    "what": "tests.no_match[1] dropped: a MySQL flyway.conf fails the rule's `when` (sql.dialect): the run is skipped, and a skipped case fails"
+   },
+   {
+    "file": "packs/typescript/drizzle/rules/migration-lint.yaml",
+    "what": "tests.no_match[1] dropped: a SQLite drizzle config fails the rule's `when` (sql.dialect): the run is skipped, and a skipped case fails"
+   },
+   {
+    "file": "packs/typescript/rules/no-network-opt-out.yaml",
+    "what": "tests.deps: no version for nock '*'"
+   },
+   {
+    "file": "packs/code/roles/env-files.yaml",
+    "what": "!@env-template: env-template's patterns negated (03.44)"
+   },
+   {
+    "file": "packs/code/roles/vendored.yaml",
+    "what": "part_of non-sources (was non-sources's @vendored, 03.44)"
    }
   ],
   "model": [

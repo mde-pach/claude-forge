@@ -1,5 +1,5 @@
 description: "No dependency, cache or build output enters the change (file role @build-artifacts: node_modules/, __pycache__/, *.pyc, .next/, .nuxt/, .svelte-kit/, .turbo/, .coverage, .DS_Store), nor a directory holding pyvenv.cfg (a virtualenv) or CACHEDIR.TAG (pytest, ruff, mypy and uv caches): add it to .gitignore."
-scope: {files: ["/**"]}
+scope: {files: ["/**", "@build-artifacts"]}
 enforce:
   - files:
       forbidden:

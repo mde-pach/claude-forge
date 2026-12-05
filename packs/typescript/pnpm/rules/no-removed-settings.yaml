@@ -12,3 +12,4 @@ tests:
   no_match:
     - "packages:\n  - packages/*\nallowBuilds:\n  esbuild: true\n"
     - "auditConfig:\n  ignoreGhsas:\n    - GHSA-xxxx-yyyy-zzzz\n"
+  deps: [{ecosystem: npm, name: pnpm, version: 11.0.0}]

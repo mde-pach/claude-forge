@@ -5,7 +5,7 @@ enforce:
       phase: migration
       whole:
         shell: |
-          m=$(git ls-files manage.py '*/manage.py' | awk '{ print gsub("/", "/") "\t" $0 }' | sort -n | head -n 1 | cut -f 2)
+          m=$(git ls-files -co --exclude-standard manage.py '*/manage.py' | awk '{ print gsub("/", "/") "\t" $0 }' | sort -n | head -n 1 | cut -f 2)
           if [ -z "$m" ]; then echo 'no manage.py in the repository'; exit 77; fi
           python "$m" makemigrations --check --dry-run --no-input > {tmp}/makemigrations 2>&1 && exit 0
           if grep -q "^Migrations for '" {tmp}/makemigrations; then

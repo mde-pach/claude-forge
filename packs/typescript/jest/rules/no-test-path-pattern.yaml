@@ -10,3 +10,4 @@ tests:
     - "{\"scripts\": {\"test:auth\": \"jest --testPathPattern auth\"}}"
   no_match:
     - "{\"scripts\": {\"test:auth\": \"jest --testPathPatterns auth\"}}"
+  deps: [{ecosystem: npm, name: jest, version: 30.0.0}]

@@ -6,6 +6,6 @@ enforce:
       pattern: "(prevent_destroy|deletion_protection)\\s*=\\s*true"
 tests:
   match:
-    - "resource \"aws_db_instance\" \"main\" {\n  deletion_protection = true\n\n  lifecycle {\n    prevent_destroy = true\n  }\n}\n"
+    - {head: {main.tf: "resource \"aws_db_instance\" \"main\" {\n  deletion_protection = true\n\n  lifecycle {\n    prevent_destroy = true\n  }\n}\n"}, files: {main.tf: ''}}
   no_match:
     - "resource \"aws_db_instance\" \"main\" {\n  deletion_protection = var.protect\n}\n"

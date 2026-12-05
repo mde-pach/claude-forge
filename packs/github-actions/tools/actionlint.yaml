@@ -17,7 +17,7 @@ versions:
     - from: "1.7.12"
       source: "actionlint 1.7.12: https://github.com/rhysd/actionlint/releases/tag/v1.7.12; https://github.com/rhysd/actionlint/blob/v1.7.12/docs/usage.md (Exit status)"
       ops:
-        "lint": [-shellcheck=, -pyflakes=, -no-color, -format, '{{range.}}{{.Filepath}}:{{.Line}}:{{.Column}}:{{\x20}}{{.Kind}}:{{\x20}}{{.Message}}n{{end}}', -config-file, '{config}', '{files}']
+        "lint": [-shellcheck=, -pyflakes=, -no-color, -format, '{{range.}}{{.Filepath}}:{{.Line}}:{{.Column}}:{{"\x20"}}{{.Kind}}:{{"\x20"}}{{.Message}}\n{{end}}', -config-file, '{config}', '{files}']
 operations:
   "lint": {rest: true, files: many}
 usage: {exit: [2], pattern: "^(flag provided but not defined: |invalid (boolean )?value )"}

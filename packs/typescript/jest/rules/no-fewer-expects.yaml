@@ -7,5 +7,5 @@ enforce:
         pattern: "expect($$$)"
         not: {inside: {stopBy: end, kind: program, has: {kind: import_statement, has: {field: source, regex: "^[\"'](vitest|bun:test|node:test)[\"']$"}}}}
 tests:
-  match: ["it(\"a\", () => {\n  expect(f()).toBe(1);\n});\n"]
+  match: [{head: {src/example.test.ts: "it(\"a\", () => {\n  expect(f()).toBe(1);\n});\n"}, files: {src/example.test.ts: ''}}]
   no_match: ["it(\"a\", () => {\n  f();\n});\n", "import { expect, it } from \"vitest\";\n\nit(\"a\", () => {\n  expect(f()).toBe(1);\n});\n"]

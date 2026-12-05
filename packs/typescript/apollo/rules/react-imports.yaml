@@ -19,3 +19,4 @@ tests:
   no_match:
     - "import { ApolloClient, gql, InMemoryCache } from \"@apollo/client\";\nimport { ApolloProvider, useQuery } from \"@apollo/client/react\";\n"
     - "import { useQuery } from \"@tanstack/react-query\";\n"
+  deps: [{ecosystem: npm, name: '@apollo/client', version: 4.0.0}]

@@ -14,3 +14,4 @@ tests:
     - "STATICFILES_STORAGE = \"whitenoise.storage.CompressedManifestStaticFilesStorage\"\n"
   no_match:
     - "STORAGES = {\n    \"default\": {\"BACKEND\": \"storages.backends.s3.S3Storage\"},\n    \"staticfiles\": {\"BACKEND\": \"whitenoise.storage.CompressedManifestStaticFilesStorage\"},\n}\n"
+  deps: [{ecosystem: pypi, name: django, version: '4.2'}]

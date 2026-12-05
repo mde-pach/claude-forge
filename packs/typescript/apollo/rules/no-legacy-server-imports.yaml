@@ -17,3 +17,4 @@ tests:
   no_match:
     - "import { ApolloServer } from \"@apollo/server\";\nimport { expressMiddleware } from \"@as-integrations/express5\";\n"
     - "import { startStandaloneServer } from \"@apollo/server/standalone\";\n"
+  deps: [{ecosystem: npm, name: '@apollo/server', version: 5.0.0}]
