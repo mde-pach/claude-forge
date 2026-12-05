@@ -4,6 +4,8 @@
 
 mod agents;
 mod events;
+mod norms;
+pub(crate) use norms::NORMS_PREFIX;
 mod pre;
 mod stop;
 
@@ -82,12 +84,18 @@ pub(crate) trait Ports {
     fn loads(&self, line: &Line) -> Vec<LogEntry>;
     /// Whether a repository path is never collected after an edit (09.57: a role marked `excluded`).
     fn excluded(&self, path: &str) -> bool;
+    /// The project's norms files as written (`.claude/rules/forge-*.md`): file name and content.
+    fn norms_files(&self) -> Vec<(String, String)>;
     /// What a path is to Forge's internals (09.42–09.45).
     fn internal(&self, path: &Path) -> Internal;
+    /// Whether the command a simple command runs (its last command position) only reads, by its command model.
+    fn only_reads(&self, command: &forge_guard::SimpleCommand) -> bool;
     /// The person's home directory (`~`, `$HOME`).
     fn home_dir(&self) -> Option<&Path>;
     /// The PATH directories of the exposed tools (09.26).
     fn path_dirs(&self, tools: &[String]) -> Vec<std::path::PathBuf>;
+    /// The root personal layers that exist (06.66, 06.69), in tool id order.
+    fn personal_layers(&self) -> Vec<PersonalLayer>;
 }
 
 /// What a run reads of the turn: its base, its advice ledger, its approved test edits.
@@ -240,6 +248,15 @@ pub(crate) enum TypesEffect {
     Unregister,
 }
 
+/// A root personal layer, as the session is told it (09.27).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum PersonalLayer {
+    /// The tool reads it from this variable; the absolute path.
+    Variable(String, std::path::PathBuf),
+    /// The tool is given this option; the tool, the option and the repository-relative path.
+    Option(String, String, String),
+}
+
 /// What the runtime performs after a decision.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum Effect {
@@ -251,6 +268,8 @@ pub(crate) enum Effect {
     DropBase(String),
     /// Replace the capability memory.
     Told(CapabilityMemory),
+    /// Remember norm updates as told (05.11–05.13).
+    NormsTold(Vec<String>),
     /// Append to the capability log.
     CapabilityLog(Vec<LogEntry>),
     /// Record a note.

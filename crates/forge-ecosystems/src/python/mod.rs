@@ -9,7 +9,9 @@ mod types;
 
 use std::sync::LazyLock;
 
-use forge_sdk::ecosystem::{Declared, FormInput, FormRead, KeyAt, Locked, NamesCode, Unreadable};
+use forge_sdk::ecosystem::{
+    Declared, FormInput, FormRead, KeyAt, Locked, NamesCode, Unreadable, Unwritable, WriteDepsInput, WrittenFile,
+};
 use forge_sdk::kind;
 use forge_sdk::version::{DepVersion, Requirement, requirements_lines};
 use forge_sdk::Registry;
@@ -121,4 +123,28 @@ fn pipfile_lock(text: &str) -> Result<Vec<Locked>, Unreadable> {
         }
     }
     Ok(out)
+}
+
+/// The manifest a rule test's project declares its PyPI packages in.
+const PYPROJECT: &str = "pyproject.toml";
+
+/// Write-deps `pyproject-deps` (resolution 156): the case's `pyproject.toml` (else a minimal project) with each
+/// package added to `[project] dependencies` as `name==version`.
+pub fn pyproject_deps(input: &WriteDepsInput<'_>) -> Result<Vec<WrittenFile>, Unwritable> {
+    let text = input.files.get(PYPROJECT).map_or("[project]\nname = \"forge-test\"\nversion = \"0\"\n", String::as_str);
+    let mut doc: toml_edit::DocumentMut = text.parse().map_err(|e: toml_edit::TomlError| Unwritable(e.to_string()))?;
+    let project = doc
+        .entry("project")
+        .or_insert_with(|| toml_edit::Item::Table(toml_edit::Table::new()))
+        .as_table_like_mut()
+        .ok_or_else(|| Unwritable(format!("{PYPROJECT}: [project] is not a table")))?;
+    let deps = project
+        .entry("dependencies")
+        .or_insert(toml_edit::value(toml_edit::Array::new()))
+        .as_array_mut()
+        .ok_or_else(|| Unwritable(format!("{PYPROJECT}: project.dependencies is not a list")))?;
+    for d in input.deps {
+        deps.push(format!("{}=={}", d.name, d.version));
+    }
+    Ok(vec![WrittenFile { path: PYPROJECT.to_owned(), text: doc.to_string() }])
 }

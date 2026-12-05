@@ -17,6 +17,7 @@ crate and forge-core, nothing else (ARCHITECTURE invariant 5). It depends on for
 | `type-service` | `TypeServiceCode { start, configure }`; `start(&ServerLaunch, &dyn LanguageClients, &Ports)` → `Box<dyn TypeServer>` (questions, diagnostics, check) | `types` |
 | `setup-action` | `SetupActionFn = fn(&SetupRequest, &Ports) -> SetupResponse` (edits proposed, never written) | `setup` |
 | `sandbox-value` | `SandboxValueFn = fn(&SandboxRequest, &Ports) -> Result<SandboxValue, SdkError>` | `sandbox` |
+| `write-deps` | `WriteDepsFn = fn(&WriteDepsInput) -> Result<Vec<WrittenFile>, Unwritable>` (a rule test's `tests.deps` → its manifest, resolution 156; the kind is not in forge-packs' `CodeKind` yet, so it is not registered) | `ecosystem` |
 
 ## Public API
 

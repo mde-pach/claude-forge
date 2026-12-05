@@ -198,5 +198,12 @@ fn answer(
     }
     notes.extend(runtime::perform(&live, decision.effects));
     drop(lock);
+    if let Some(plan) = planning.read_session() {
+        notes.extend(
+            plan.config_notes
+                .iter()
+                .map(|t| Note::new(NoteKind::Config, t.clone())),
+        );
+    }
     (decision.response, notes)
 }

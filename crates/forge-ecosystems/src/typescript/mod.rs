@@ -7,7 +7,10 @@ mod types;
 use std::sync::LazyLock;
 
 use forge_sdk::Registry;
-use forge_sdk::ecosystem::{Declared, FormInput, FormRead, InstallLayout, KeyAt, Locked, NamesCode, Pin, Unreadable};
+use forge_sdk::ecosystem::{
+    Declared, FormInput, FormRead, InstallLayout, KeyAt, Locked, NamesCode, Pin, Unreadable, Unwritable, WriteDepsInput,
+    WrittenFile,
+};
 use forge_sdk::kind;
 use forge_sdk::version::DepVersion;
 use regex::Regex;
@@ -177,4 +180,28 @@ fn yarn_lock(text: &str) -> Result<Vec<Locked>, Unreadable> {
         }
     }
     Ok(out)
+}
+
+/// The manifest a rule test's project declares its npm packages in.
+const PACKAGE_JSON: &str = "package.json";
+
+/// Write-deps `package-json-deps` (resolution 156): the case's `package.json` (else a minimal private package)
+/// with each package added to `dependencies` at its exact version.
+pub fn package_json_deps(input: &WriteDepsInput<'_>) -> Result<Vec<WrittenFile>, Unwritable> {
+    let mut doc: Value = match input.files.get(PACKAGE_JSON) {
+        Some(text) => serde_json::from_str(text).map_err(|e| Unwritable(format!("{PACKAGE_JSON}: {e}")))?,
+        None => serde_json::json!({"name": "forge-test", "version": "0.0.0", "private": true}),
+    };
+    let root = doc.as_object_mut().ok_or_else(|| Unwritable(format!("{PACKAGE_JSON} is not an object")))?;
+    let deps = root
+        .entry("dependencies")
+        .or_insert_with(|| Value::Object(serde_json::Map::new()))
+        .as_object_mut()
+        .ok_or_else(|| Unwritable(format!("{PACKAGE_JSON}: dependencies is not an object")))?;
+    for d in input.deps {
+        deps.insert(d.name.clone(), Value::String(d.version.clone()));
+    }
+    let mut text = serde_json::to_string_pretty(&doc).map_err(|e| Unwritable(e.to_string()))?;
+    text.push('\n');
+    Ok(vec![WrittenFile { path: PACKAGE_JSON.to_owned(), text }])
 }

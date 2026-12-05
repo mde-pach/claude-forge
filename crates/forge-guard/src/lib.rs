@@ -34,6 +34,6 @@ pub use error::{GuardError, Problem};
 pub use guard::{BehaviourCounts, BehaviourEffect, CallDecision, FreshSession, Guard, Permissions};
 pub use line::{Line, SimpleCommand};
 pub use matcher::CommandMatcher;
-pub use model::CommandModels;
+pub use model::{CommandModels, Does};
 pub use permission::{FileTool, PermissionCall, PermissionRule};
 pub use sandbox::{LeftOut, SandboxSetting, SandboxSettings, SandboxValues, sandbox};

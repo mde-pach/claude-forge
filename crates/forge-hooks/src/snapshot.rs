@@ -159,10 +159,11 @@ pub(crate) struct RepoSummary {
 /// What SessionStart says about the repository.
 pub(crate) fn summary(git: &GitRepo, budgets: &Budgets) -> Result<RepoSummary, HookError> {
     let st = paths_only(git)?;
-    let branch = match (&st.branch, &st.head) {
-        (Some(b), _) => b.clone(),
-        (None, Some(h)) => format!("(detached at {})", h.chars().take(7).collect::<String>()),
-        (None, None) => "(no commits yet)".to_owned(),
+    // An unborn branch has a name but no commit: it is `(no commits yet)` whatever the branch (09.24).
+    let branch = match (&st.head, &st.branch) {
+        (None, _) => "(no commits yet)".to_owned(),
+        (Some(_), Some(b)) => b.clone(),
+        (Some(h), None) => format!("(detached at {})", h.chars().take(7).collect::<String>()),
     };
     let commits = match &st.head {
         None => Vec::new(),

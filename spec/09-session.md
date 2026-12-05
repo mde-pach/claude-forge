@@ -110,8 +110,9 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 - **09.19** A project moved from one package manager to another during the session gets the new manager's command
   guard and loses the old one's at the next call.
 - **09.20** The session plan is rebuilt only when one of its inputs changed: the record, the whole of `forge.yaml`,
-  the personal file, a project pack or project item (`.forge/`), or a file of a role marked `packaging`; otherwise a
-  hook reads it without planning.
+  the personal file, a project pack or project item (`.forge/`), a file of a role marked `packaging`, or the files an
+  activation condition matched (a file the plan was built without that now matches counts as a change); otherwise
+  a hook reads it without planning.
 - **09.21** Without a record, the project has no active policy and the project-level hooks give no opinion on tool
   calls.
 - **09.22** The session plan fails to build when the packs do not load (a load error), `forge.yaml` or the personal

@@ -9,7 +9,7 @@ use forge_core::relpath::{normalize_lexically, relative_to};
 use forge_core::world::env::Forced;
 
 use super::{
-    Ctx, Decision, Effect, EnvFile, Fresh, Outside, Rewake, Terminal, TestText, TurnView,
+    Ctx, Decision, Effect, EnvFile, Fresh, Outside, PersonalLayer, Rewake, Terminal, TestText, TurnView,
     TypesEffect, capability_effects, failed,
 };
 use crate::cache::ServerTool;
@@ -98,17 +98,35 @@ pub(super) fn session_start(ctx: &Ctx<'_>, source: StartSource) -> Decision {
     let mut path_lines = None;
     match ctx.ports.plan() {
         Ok(plan) => {
-            let exports: Vec<String> = ctx
+            let mut exports: Vec<String> = ctx
                 .ports
                 .path_dirs(&plan.exposed)
                 .iter()
                 .map(|d| format!("export PATH={}:$PATH", d.display()))
                 .collect();
+            // 09.27: a personal layer is a variable when the tool reads one, else the option the agent passes.
+            let mut options = Vec::new();
+            for layer in ctx.ports.personal_layers() {
+                match layer {
+                    PersonalLayer::Variable(var, path) => {
+                        exports.push(format!("export {var}='{}'", path.display()));
+                    }
+                    PersonalLayer::Option(tool, arg, path) => {
+                        options.push(format!("run {tool} with {arg} {path}"));
+                    }
+                }
+            }
+            if !options.is_empty() {
+                path_lines = Some(options.join("\n"));
+            }
             if !exports.is_empty() {
                 match ctx.fixed.settings.env_file {
                     EnvFile::Given => effects.push(Effect::Export(exports)),
                     EnvFile::Absent => {
-                        path_lines = Some(format!("Run commands with:\n{}", exports.join("\n")))
+                        path_lines = join([
+                            path_lines.take(),
+                            Some(format!("Run commands with:\n{}", exports.join("\n"))),
+                        ])
                     }
                 }
             }
@@ -372,6 +390,9 @@ pub(super) fn post_tool(ctx: &Ctx<'_>, call: &Call, ended: Ended) -> Decision {
     let Some(project) = applied_project(ctx) else {
         return Decision::of(Response::context(caps)).with(effects);
     };
+    let (norms, told) = super::norms::untold(ctx);
+    effects.extend(told);
+    let caps = join([norms, caps]);
     if let (Tool::Shell { command }, Ended::Ran) = (&call.tool, ended)
         && let Ok(line) = ctx.ports.line(command)
     {

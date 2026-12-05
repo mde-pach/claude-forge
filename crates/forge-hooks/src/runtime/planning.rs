@@ -191,12 +191,44 @@ impl<'a> Planning<'a> {
                 },
                 _ => CacheInputs::User { record: &record },
             };
-            if let Some(fresh) = cache.fresh(&inputs) {
+            // The repository files as the plan reads them (03.52 leaves Forge's own trees out).
+            let listed = || match self.project_root() {
+                Some(root) => self
+                    .world
+                    .git
+                    .repo(root)
+                    .ls_files(Listed::TrackedAndUntracked, &[])
+                    .ok()
+                    .map(|paths| {
+                        RepoFiles::new(paths, Box::new(WorkTree::new(root)))
+                            .paths()
+                            .to_vec()
+                    }),
+                None => Some(Vec::new()),
+            };
+            if let Some(fresh) = cache.fresh(&inputs, listed) {
                 return Ok(fresh);
             }
-            let plan = SessionPlan::of(self.plan()?, self.catalog()?);
+            let mut plan = SessionPlan::of(self.plan()?, self.catalog()?);
+            if self.project_root().is_some() {
+                let (config, personal) = self.configs()?;
+                let line = |file: &str, n: &forge_packs::model::project::ConfigNote| {
+                    format!("{file}: {}: {}", n.pointer, n.message)
+                };
+                plan.config_notes = config
+                    .notes
+                    .iter()
+                    .map(|n| line(PROJECT_CONFIG, n))
+                    .chain(personal.notes.iter().map(|n| line(PERSONAL_FILE, n)))
+                    .collect();
+            }
             cache.store(&inputs, plan)
         })
+    }
+
+    /// The session plan, when this process has read it.
+    pub(crate) fn read_session(&self) -> Option<&'a SessionPlan> {
+        self.cells.session.get().and_then(|r| r.as_ref().ok())
     }
 
     /// The command models.

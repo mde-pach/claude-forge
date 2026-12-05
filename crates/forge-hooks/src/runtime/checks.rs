@@ -228,24 +228,28 @@ fn summary(r: &RunResult) -> RunSummary {
     };
     let mut findings: Vec<_> = r.output.findings.iter().collect();
     findings.sort_by_key(|f| f.severity);
+    // A rule's hint is read once, after its last finding (04.18); a finding without a path is held under "".
+    let last_of = |rule: &RuleId| findings.iter().rposition(|f| &f.rule == rule);
     let mut by_file: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let mut advice = AdviceLedger::new();
-    for f in &findings {
-        if let Some(path) = f.paths().next() {
-            by_file
-                .entry(path.to_owned())
-                .or_default()
-                .push(f.agent_text());
+    let mut lines = Vec::new();
+    for (i, f) in findings.iter().enumerate() {
+        let mut said = vec![f.agent_text()];
+        if let Some((_, hint)) = r.hints.iter().find(|(rule, _)| rule == &f.rule)
+            && last_of(&f.rule) == Some(i)
+        {
+            said.push(hint.clone());
         }
+        by_file
+            .entry(f.paths().next().unwrap_or_default().to_owned())
+            .or_default()
+            .extend(said.iter().cloned());
+        lines.extend(said);
         if f.severity == Severity::Advice {
             advice.add(f);
         }
     }
-    let text = findings
-        .iter()
-        .map(|f| f.agent_text())
-        .collect::<Vec<_>>()
-        .join("\n");
+    let text = lines.join("\n");
     RunSummary {
         verdict,
         text,

@@ -2,23 +2,21 @@
 //! character, `[0-9]` / `[!x]` one character of a class, nested `{a,b}` alternatives; a leading `!` excludes in a
 //! [`GlobList`]. Globs match `/`-separated paths as whole strings.
 //!
-//! Two choices are explicit in a [`Dialect`], never implied by the call site:
-//! - [`Star`]: whether `*` stays within one path segment (repository file globs, spec 03) or spans `/` (rule
-//!   scopes, spec 04);
-//! - [`Hidden`]: whether wildcards may match into a hidden segment (one starting with `.`). Spec 03: at every
-//!   site that matches repository files they may not; a hidden segment is reached only by naming it literally.
+//! `*` and `?` stay within one path segment everywhere (spec 03 Formats; 04.96 for permission paths); only `**`
+//! crosses `/`. One choice is explicit in a [`Dialect`], never implied by the call site: [`Hidden`], whether
+//! wildcards may match into a hidden segment (one starting with `.`). Spec 03: at every site that matches repository
+//! files they may not; a hidden segment is reached only by naming it literally (03.16), and that literal opens the
+//! segment for that glob alone: each glob of a list is judged on its own.
 //!
 //! A glob that fails to compile is an error at construction: it never silently matches nothing (or the empty path).
 
 use fancy_regex::Regex;
 
-/// What `*` matches.
+/// What `*` matches: a run of characters within one path segment (`*.py` does not match `a/b.py`), at every site.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Star {
-    /// A run of characters within one path segment (`*.py` does not match `a/b.py`).
+    /// Within one segment.
     Segment,
-    /// A run of any characters, `/` included (`src/*.py` matches `src/a/b.py`).
-    Span,
 }
 
 /// Whether wildcards match into hidden segments.
@@ -43,7 +41,7 @@ impl Dialect {
     /// Repository file globs (conditions, roles, languages, setups; spec 03).
     pub const FILES: Dialect = Dialect { star: Star::Segment, hidden: Hidden::Skipped };
     /// Rule scope globs (spec 04), under the same hidden-path rule (spec 03).
-    pub const SCOPE: Dialect = Dialect { star: Star::Span, hidden: Hidden::Skipped };
+    pub const SCOPE: Dialect = Dialect { star: Star::Segment, hidden: Hidden::Skipped };
 }
 
 /// A glob that does not compile.
@@ -165,7 +163,7 @@ impl Compiler {
                         continue;
                     }
                     out.push_str(self.guard(seg_start));
-                    if double || self.dialect.star == Star::Span {
+                    if double {
                         // Any run, crossing `/`; a segment it enters must not be hidden.
                         out.push_str(&format!("(?:[^/]|/{})*", self.guard(true)));
                     } else {

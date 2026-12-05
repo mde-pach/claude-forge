@@ -38,6 +38,9 @@ out again from the executable's path:
 **Machine copy.** An executable with provenance `machine`. A machine copy is never the project's: only a `path`
 entry yields one.
 
+**Active tool.** A tool of an active pack whose server has at least one language that holds (06.141), or a tool
+that an active rule calls (an operation of it, a `tool` enforcement of it, or a shell action that runs it).
+
 **Substitute.** Another tool that stands in for a tool in a unit (OpenTofu for Terraform; `kubectl kustomize` for
 kustomize). A substitute applies when its condition holds. Rules name the tool. The substitute's own tool file
 drives the run.

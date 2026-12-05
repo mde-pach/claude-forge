@@ -85,6 +85,8 @@ pub(crate) struct SessionState {
     pub held: BTreeMap<ToolUseId, Held>,
     /// The outside mirror: each absolute path written outside the repository this turn, its previous copy.
     pub mirror: BTreeMap<String, Mirrored>,
+    /// The norm updates told this session (05.11–05.13), each once.
+    pub norms_told: BTreeSet<String>,
 }
 
 /// One item of the store and its file.
@@ -98,6 +100,7 @@ enum Item {
     Behaviour,
     Held,
     Mirror,
+    NormsTold,
 }
 
 impl Item {
@@ -111,6 +114,7 @@ impl Item {
             Item::Behaviour => "behaviour.json",
             Item::Held => "held.json",
             Item::Mirror => "mirror.json",
+            Item::NormsTold => "norms.json",
         }
     }
 }
@@ -247,6 +251,7 @@ impl SessionStore {
             behaviour: self.read(Item::Behaviour)?,
             held: held.into_iter().collect(),
             mirror: mirror.into_iter().collect(),
+            norms_told: self.read(Item::NormsTold)?,
         })
     }
 
@@ -281,6 +286,13 @@ impl SessionStore {
     pub(crate) fn add_reviewer(&self, agent: &str) -> Result<(), HookError> {
         self.update(Item::Reviewers, |r: &mut BTreeSet<String>| {
             r.insert(agent.to_owned());
+        })
+    }
+
+    /// Remembers norm updates as told.
+    pub(crate) fn add_norms_told(&self, told: &[String]) -> Result<(), HookError> {
+        self.update(Item::NormsTold, |t: &mut BTreeSet<String>| {
+            t.extend(told.iter().cloned());
         })
     }
 

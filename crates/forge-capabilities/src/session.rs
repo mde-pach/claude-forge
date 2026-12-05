@@ -11,7 +11,7 @@ use forge_guard::line::Line;
 use forge_packs::model::items::Capability;
 use serde::{Deserialize, Serialize};
 
-use crate::deliver::{DeliveryBudget, PROGRAM, USE, deliver};
+use crate::deliver::{DeliveryBudget, USE, deliver, is_forge};
 use crate::digest::{Digest, DigestLimits, Places};
 use crate::gates::Capabilities;
 use crate::log::LogEntry;
@@ -180,7 +180,7 @@ pub fn loads(line: &Line, capabilities: &Capabilities<'_>, session: &SessionId, 
     let mut out = Vec::new();
     for c in &line.commands {
         for &at in &c.positions {
-            if c.name_at(at) != PROGRAM || c.words.get(at + 1).map(|w| w.text.as_str()) != Some(USE) {
+            if !is_forge(c.name_at(at)) || c.words.get(at + 1).map(|w| w.text.as_str()) != Some(USE) {
                 continue;
             }
             let Some(cap) = c.words.get(at + 2).and_then(|w| capabilities.named(&w.text)) else { continue };

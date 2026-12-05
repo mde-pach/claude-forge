@@ -268,7 +268,7 @@ impl CommandMatcher {
                 return Vec::new();
             };
             if !next.positions.iter().any(|&i| {
-                self.pipe_to.iter().any(|g| g.matches(next.name_at(i)))
+                self.pipe_to.iter().any(|g| named(g, next.name_at(i), models))
                     && (self.pipe_runs == PipeRuns::Anything
                         || call::runs_stdin(models, &next.words, i))
             }) {
@@ -291,11 +291,11 @@ impl CommandMatcher {
             .enumerate()
             .filter(|&(k, &p)| {
                 let name = cmd.name_at(p);
-                self.names.iter().any(|g| g.matches(name))
+                self.names.iter().any(|g| named(g, name, models))
                     && (self.wrapped_by.is_empty()
-                        || cmd.positions[..k]
-                            .iter()
-                            .any(|&w| self.wrapped_by.iter().any(|g| g.matches(cmd.name_at(w)))))
+                        || cmd.positions[..k].iter().any(|&w| {
+                            self.wrapped_by.iter().any(|g| named(g, cmd.name_at(w), models))
+                        }))
                     && self.holds_at(cmd, p, models)
             })
             .map(|(_, &p)| p)
@@ -400,4 +400,10 @@ impl CommandMatcher {
         }
         true
     }
+}
+
+/// Whether the command name pattern `g` names the command `name`: as written, or, for a versioned command, by its
+/// name without the version (`python3.12` is `python`, 04.103).
+fn named(g: &Wild, name: &str, models: &CommandModels) -> bool {
+    g.matches(name) || models.versioned_base(name).is_some_and(|b| g.matches(b))
 }

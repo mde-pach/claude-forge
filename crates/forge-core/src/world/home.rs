@@ -159,8 +159,8 @@ impl Home {
         if roots.iter().any(|r| lexical.starts_with(r)) {
             return true;
         }
-        let physical = path.canonicalize().unwrap_or(lexical);
-        roots.iter().any(|r| physical.starts_with(r.canonicalize().as_deref().unwrap_or(r)))
+        let physical = physically(&lexical);
+        roots.iter().any(|r| physical.starts_with(physically(r)))
     }
 
     // ---- the cache root (12 Formats, "Cache root")
@@ -308,5 +308,24 @@ impl Home {
     /// `install.toml`: the install marker its installer writes, naming the install method.
     pub fn install_marker(&self) -> PathBuf {
         self.state.join("install.toml")
+    }
+}
+
+/// `path` (absolute, lexically normal) with symbolic links resolved: its deepest existing ancestor canonicalized,
+/// the rest (which does not exist yet) appended as written.
+fn physically(path: &Path) -> PathBuf {
+    let mut rest = Vec::new();
+    let mut at = path;
+    loop {
+        if let Ok(real) = at.canonicalize() {
+            return rest.iter().rev().fold(real, |p, c| p.join(c));
+        }
+        match (at.parent(), at.file_name()) {
+            (Some(parent), Some(name)) => {
+                rest.push(name.to_owned());
+                at = parent;
+            }
+            _ => return path.to_path_buf(),
+        }
     }
 }

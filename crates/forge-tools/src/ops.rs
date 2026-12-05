@@ -16,6 +16,7 @@ use forge_packs::ids::OpName;
 use forge_packs::model::support::{OpFiles, Rest, TemplatePart, Usage, template_parts, template_placeholders};
 
 use crate::output::ToolOutput;
+use crate::read::ArgsFrom;
 use crate::resolve::{ResolvedTool, ToolResolver, ToolTable, Unavailable};
 use crate::runner::{RunFailure, ToolRunner};
 use crate::spec::{InputMode, OpSpec, ToolSpec, ToolSpecs};
@@ -179,9 +180,33 @@ pub struct BoundOp {
     decl: OpSpec,
     template: Vec<String>,
     args: Vec<String>,
+    codes: Codes,
+}
+
+/// The codes an operation call names, when its reader takes its arguments as codes (`read.<op>.args: codes`):
+/// those arguments are never the tool's words, and the reader keeps only findings of these codes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Codes {
+    /// The reader keeps every finding.
+    Every,
+    /// The reader keeps only findings of these codes.
+    Only(Vec<String>),
 }
 
 impl BoundOp {
+    /// The codes the call names (`args: codes`).
+    pub fn codes(&self) -> &Codes {
+        &self.codes
+    }
+
+    /// Whether a finding of `code` is kept: every one, or one of the call's codes when it names codes.
+    pub fn keeps(&self, code: Option<&str>) -> bool {
+        match &self.codes {
+            Codes::Every => true,
+            Codes::Only(codes) => code.is_some_and(|c| codes.iter().any(|k| k == c)),
+        }
+    }
+
     /// The tool's spec (after substitution).
     pub fn spec(&self) -> &ToolSpec {
         &self.spec
@@ -369,7 +394,11 @@ pub fn bind_resolved(specs: &ToolSpecs, resolved: ResolvedTool, call: &OpCall) -
             need,
         });
     };
-    Ok(BoundOp { spec, resolved, op: call.op.clone(), decl, template, args: call.args.clone() })
+    let (args, codes) = match spec.readers.get(&call.op).map(|r| r.args) {
+        Some(ArgsFrom::Codes) => (Vec::new(), Codes::Only(call.args.clone())),
+        Some(ArgsFrom::Nothing | ArgsFrom::Files) | None => (call.args.clone(), Codes::Every),
+    };
+    Ok(BoundOp { spec, resolved, op: call.op.clone(), decl, template, args, codes })
 }
 
 /// The name `version` uses for `code`: the code itself from its rename's `since`, the last earlier name before;

@@ -20,7 +20,6 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 
 use forge_core::FORGE_VERSION;
-use forge_core::fs::is_executable;
 use forge_core::world::World;
 use forge_core::world::env::Downloads;
 use forge_core::world::proc::{Colour, Invocation};
@@ -57,7 +56,7 @@ pub struct Situation {
 /// Whether the pinned release is in the cache.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Cached {
-    /// At this path, executable.
+    /// At this path (a file; whether it can start is learnt by starting it, 12.28).
     At(PathBuf),
     /// In no layer (or nothing is pinned).
     Absent,
@@ -84,7 +83,8 @@ impl Situation {
                 .tool_cache_layers()
                 .into_iter()
                 .map(|layer| layer.forge_binary(pin.id()))
-                .find(|p| is_executable(p))
+                // present is cached: one that cannot start says so (12.28), never "not downloaded yet"
+                .find(|p| p.is_file())
                 .map_or(Cached::Absent, Cached::At),
             LockState::Unpinned | LockState::Unreadable(_) => Cached::Absent,
         };

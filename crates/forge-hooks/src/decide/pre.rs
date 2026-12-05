@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use forge_capabilities::deliver::{ON_DEMAND_HEADING, PROGRAM};
+use forge_capabilities::deliver::{ON_DEMAND_HEADING, is_forge};
 use forge_check::TestEditKind;
 use forge_core::ids::{RuleId, ToolId};
 use forge_core::relpath::normalize_lexically;
@@ -120,15 +120,23 @@ fn touched(ctx: &Ctx<'_>, call: &Call, line: Option<&Line>) -> Vec<(String, Touc
             };
             paths.iter().map(|p| (p.clone(), how)).collect()
         }
+        // Every argument word may name a path (`rm forge.lock`); it changes what it names unless the command only
+        // reads, by its model (09.42, 09.43). Redirections that write change their target.
         Tool::Shell { .. } => line
             .into_iter()
             .flat_map(|l| &l.commands)
             .flat_map(|c| {
+                let how = if ctx.ports.only_reads(c) {
+                    Touch::Reads
+                } else {
+                    Touch::Changes
+                };
                 let words = c
                     .words
                     .iter()
-                    .skip(1)
-                    .map(|w| (w.text.clone(), Touch::Reads));
+                    .enumerate()
+                    .filter(|(i, _)| !c.positions.contains(i))
+                    .map(move |(_, w)| (w.text.clone(), how));
                 let writes = c
                     .redirects
                     .iter()
@@ -136,9 +144,7 @@ fn touched(ctx: &Ctx<'_>, call: &Call, line: Option<&Line>) -> Vec<(String, Touc
                     .map(|r| (r.target.text.clone(), Touch::Changes));
                 words.chain(writes).collect::<Vec<_>>()
             })
-            .filter(|(w, _)| {
-                w.contains('/') || w.starts_with('~') || w.starts_with('.') || w.contains("HOME")
-            })
+            .filter(|(w, _)| !w.is_empty())
             .collect(),
         Tool::Agent { .. } | Tool::Handback { .. } | Tool::Message { .. } | Tool::Other => {
             Vec::new()
@@ -163,7 +169,7 @@ fn internals(ctx: &Ctx<'_>, call: &Call, line: Option<&Line>, home: Option<&Path
 fn command_line(ctx: &Ctx<'_>, line: &Line) -> Option<String> {
     let refused = line.commands.iter().any(|c| {
         c.positions.iter().any(|&at| {
-            c.name_at(at) == PROGRAM && {
+            is_forge(c.name_at(at)) && {
                 let rest: Vec<&str> = c
                     .words
                     .iter()

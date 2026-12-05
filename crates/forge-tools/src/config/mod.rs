@@ -268,8 +268,13 @@ pub struct FoundConfig {
     pub within: Within,
 }
 
+/// `name` under `dir`; an empty part is no segment (the root directory, or no name).
 fn join(dir: &str, name: &str) -> String {
-    if dir.is_empty() { name.to_owned() } else { format!("{dir}/{name}") }
+    match (dir.is_empty(), name.is_empty()) {
+        (true, _) => name.to_owned(),
+        (false, true) => dir.to_owned(),
+        (false, false) => format!("{dir}/{name}"),
+    }
 }
 
 fn parent(dir: &str) -> Option<&str> {

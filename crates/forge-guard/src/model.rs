@@ -463,6 +463,15 @@ impl CommandModel {
         best
     }
 
+    /// What it does when run with `args` (the words after its name): its longest matching subcommand's `does`, else
+    /// its own.
+    pub fn does_with<S: AsRef<str>>(&self, args: &[S]) -> Option<Does> {
+        match self.subcommand(args) {
+            Some((i, _)) => self.subcommands[i].does,
+            None => self.does,
+        }
+    }
+
     /// Whether it, or one of its subcommands, launches packages.
     pub fn launches(&self) -> bool {
         self.does.is_some_and(Does::launches)
@@ -539,14 +548,20 @@ impl CommandModels {
     /// The model of the command `name` (a basename): by name or alias, else, for a versioned model, by the name
     /// without its version (`python3.12`, `pip3`; 04.103).
     pub fn get(&self, name: &str) -> Option<&CommandModel> {
-        if let Some(m) = self.exact(name) {
-            return Some(m);
-        }
-        let base = name.trim_end_matches(|c: char| c.is_ascii_digit() || c == '.');
-        if base.is_empty() || base == name {
+        self.exact(name)
+            .or_else(|| self.versioned_base(name).and_then(|b| self.exact(b)))
+    }
+
+    /// The name of the versioned command `name` is a versioned name of (`python` for `python3.12`, 04.103); `None`
+    /// when `name` is itself a model's name or no versioned model has it.
+    pub fn versioned_base<'n>(&self, name: &'n str) -> Option<&'n str> {
+        if self.exact(name).is_some() {
             return None;
         }
-        self.exact(base).filter(|m| m.has(ModelTrait::Versioned))
+        let base = name.trim_end_matches(|c: char| c.is_ascii_digit() || c == '.');
+        (!base.is_empty() && base != name)
+            .then_some(base)
+            .filter(|b| self.exact(b).is_some_and(|m| m.has(ModelTrait::Versioned)))
     }
 
     fn exact(&self, name: &str) -> Option<&CommandModel> {

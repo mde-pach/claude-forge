@@ -10,7 +10,7 @@ use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use forge_capabilities::deliver::PROGRAM;
+use forge_capabilities::deliver::is_forge;
 use forge_capabilities::{
     Capabilities, CapabilityLog, CapabilityMemory, DeliveryBudget, DigestLimits, HookCall,
     LogEntry, ModelSelector, OffReason, Places, SelectorConfig, SelectorHere, SelectorState,
@@ -279,6 +279,65 @@ impl Ports for Live<'_> {
         self.planning.session()
     }
 
+    fn personal_layers(&self) -> Vec<crate::decide::PersonalLayer> {
+        use crate::decide::PersonalLayer;
+        let (Some(p), Ok(catalog)) = (&self.planning.scope.project, self.planning.catalog()) else {
+            return Vec::new();
+        };
+        let root = p.root.as_path();
+        catalog
+            .tools()
+            .filter_map(|t| forge_tools::ToolSpec::from_tool(t).ok())
+            .filter_map(|spec| {
+                let personal = spec.config.as_ref()?.personal.clone();
+                let rel = forge_tools::config::personal_layer_path(&spec, root, "")?;
+                let path = root.join(&rel);
+                if !path.is_file() {
+                    return None;
+                }
+                match (personal.env, personal.arg) {
+                    (Some(var), _) => Some(PersonalLayer::Variable(var, path)),
+                    (None, Some(arg)) => Some(PersonalLayer::Option(spec.id().to_string(), arg, rel)),
+                    (None, None) => None,
+                }
+            })
+            .collect()
+    }
+
+    fn norms_files(&self) -> Vec<(String, String)> {
+        let Some(p) = &self.planning.scope.project else {
+            return Vec::new();
+        };
+        let dir = p.root.join(forge_apply::desired::norms::RULES_DIR);
+        let mut out: Vec<(String, String)> = std::fs::read_dir(&dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|e| {
+                let name = e.file_name().to_string_lossy().into_owned();
+                (name.starts_with(crate::decide::NORMS_PREFIX) && name.ends_with(".md"))
+                    .then(|| std::fs::read_to_string(e.path()).ok().map(|t| (name, t)))
+                    .flatten()
+            })
+            .collect();
+        out.sort();
+        out
+    }
+
+    fn only_reads(&self, command: &forge_guard::SimpleCommand) -> bool {
+        let Some(&at) = command.positions.last() else {
+            return false;
+        };
+        let Ok(models) = self.planning.models() else {
+            return false;
+        };
+        let args: Vec<&str> = command.words.iter().skip(at + 1).map(|w| w.text.as_str()).collect();
+        models
+            .get(command.name_at(at))
+            .and_then(|m| m.does_with(&args))
+            == Some(forge_guard::Does::Read)
+    }
+
     fn line(&self, command: &str) -> Result<Line, HookError> {
         let start = Start {
             cwd: self.planning.scope.cwd.clone(),
@@ -503,7 +562,7 @@ impl Ports for Live<'_> {
         let named = line
             .commands
             .iter()
-            .any(|c| c.positions.iter().any(|&at| c.name_at(at) == PROGRAM));
+            .any(|c| c.positions.iter().any(|&at| is_forge(c.name_at(at))));
         if !named {
             return Vec::new();
         }
@@ -616,6 +675,7 @@ fn perform_one(live: &Live<'_>, effect: Effect, notes: &mut Vec<Note>) -> Result
             let _ = std::fs::remove_dir_all(store.bases_dir().join(id));
         }
         Effect::Told(memory) => store.set_told(&memory)?,
+        Effect::NormsTold(told) => store.add_norms_told(&told)?,
         Effect::CapabilityLog(entries) => {
             if let Some(p) = &scope.project {
                 CapabilityLog::new(&world.home, &p.repo)
@@ -681,12 +741,25 @@ fn perform_one(live: &Live<'_>, effect: Effect, notes: &mut Vec<Note>) -> Result
     Ok(())
 }
 
-fn older_than(path: &Path, age: Duration, now: Duration) -> bool {
-    std::fs::metadata(path)
+fn modified(path: &Path) -> Option<Duration> {
+    std::fs::symlink_metadata(path)
         .and_then(|m| m.modified())
         .ok()
         .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-        .is_some_and(|t| now.saturating_sub(t) > age)
+}
+
+fn older_than(path: &Path, age: Duration, now: Duration) -> bool {
+    modified(path).is_some_and(|t| now.saturating_sub(t) > age)
+}
+
+/// When a session store was last touched: the newest of its directory and its entries, the lock file or not.
+fn last_touched(store: &Path) -> Option<Duration> {
+    let entries = std::fs::read_dir(store)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| modified(&e.path()));
+    modified(store).into_iter().chain(entries).max()
 }
 
 /// The SessionStart sweep (09.31): other sessions' stores and old Bash snapshots.
@@ -699,7 +772,8 @@ fn sweep(live: &Live<'_>) {
             let p = e.path();
             if p != store.dir()
                 && p.is_dir()
-                && older_than(&p.join("lock"), live.budgets.session_sweep, live.now)
+                && last_touched(&p)
+                    .is_some_and(|t| live.now.saturating_sub(t) > live.budgets.session_sweep)
             {
                 let _ = std::fs::remove_dir_all(&p);
             }

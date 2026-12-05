@@ -121,6 +121,7 @@ impl Tools for PackTools<'_> {
         let found = hits
             .into_iter()
             .filter(|h| kept.as_ref().is_none_or(|k| h.code.as_ref().is_some_and(|c| k.contains(c))))
+            .filter(|h| bound.keeps(h.code.as_deref()))
             .map(|h| ToolFinding {
                 file: h.path,
                 line: h.line,

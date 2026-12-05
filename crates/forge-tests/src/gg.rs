@@ -110,12 +110,15 @@ pub fn message_reader() -> Value {
     json!({"files": "none", "lines": [{"pattern": "^(?P<message>.+)$"}]})
 }
 
-/// A rule whose one enforcement is a `lint` run of `tool`'s `op` over the text files.
+/// A rule whose one enforcement is a `lint` run of `tool`'s `op` over the text files. Its match case (a `TODO` line
+/// in `app.txt`) holds for `gg lint` and for an op that reports a finding whatever the files, such as an `out`
+/// script printing `app.txt:1:...`; give another op its own cases with [`with_tests`].
 pub fn run_rule(tool: &str, op: &str) -> Value {
     json!({
         "description": "No TODO is left in the text files.",
         "scope": {"files": ["**/*.txt"]},
-        "enforce": [{"run": {"phase": "lint", "whole": {"tool": tool, "op": op}}}]
+        "enforce": [{"run": {"phase": "lint", "whole": {"tool": tool, "op": op}}}],
+        "tests": {"match": [file_case("app.txt", "TODO\n")]}
     })
 }
 
@@ -124,17 +127,44 @@ pub fn grep_rule(pattern: &str) -> Value {
     json!({
         "description": "No TODO is left in the text files.",
         "scope": {"files": ["**/*.txt"]},
-        "enforce": [{"grep": {"pattern": pattern}}]
+        "enforce": [{"grep": {"pattern": pattern}}],
+        "tests": {
+            "match": [file_case("a.txt", &format!("{pattern}\n"))],
+            "no_match": [file_case("a.txt", "fine\n")]
+        }
     })
 }
 
-/// A rule running a shell action in `phase`, over the text files.
+/// A rule running a shell action in `phase`, over the text files. Its match case holds for a script that exits 1
+/// (its output is a finding, 04.130) and for [`CLEAN_SHELL`]; give another script its own cases with [`with_tests`].
 pub fn shell_rule(phase: &str, shell: &str) -> Value {
     json!({
         "description": "The shell check passes.",
         "scope": {"files": ["**/*.txt"]},
-        "enforce": [{"run": {"phase": phase, "whole": {"shell": shell}}}]
+        "enforce": [{"run": {"phase": phase, "whole": {"shell": shell}}}],
+        "tests": {"match": [file_case("a.txt", "BROKEN\n")]}
     })
+}
+
+/// A shell check that passes on a project whose text files hold no `BROKEN` line, and reports one that does: a
+/// script that passes on the test projects and still has a true match case.
+pub const CLEAN_SHELL: &str = "! grep -rqs BROKEN --include='*.txt' .";
+
+/// `script`, first reporting (exit 1) a project whose text files hold a `BROKEN` line: a script that never finds
+/// anything on its own then has a true match case in [`shell_rule`]'s tests.
+pub fn or_broken(script: &str) -> String {
+    format!("grep -rqs BROKEN --include='*.txt' . && exit 1; {script}")
+}
+
+/// A case of a rule's tests (04.83) whose change is one file of `text` written at `path`.
+pub fn file_case(path: &str, text: &str) -> Value {
+    json!({"files": {path: text}})
+}
+
+/// `rule` with its `tests` replaced by `tests` (`{match, no_match}`).
+pub fn with_tests(mut rule: Value, tests: Value) -> Value {
+    rule["tests"] = tests;
+    rule
 }
 
 /// A project whose test pack `t` holds `gg` and the rule `t/no-todo` running `gg lint`.

@@ -3,16 +3,17 @@
 //! whole of `forge.yaml`, the personal file, the project packs and items (`.forge/`, Forge's own outputs aside),
 //! and the files of roles marked `packaging`.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use forge_apply::place::SHARED_RECORD;
 use forge_core::hash::Sha256Hex;
-use forge_model::{Effect as InEffect, RuleInUnit};
-use forge_model::{FactValue, Plan, UnitId, Where};
+use forge_model::Effect as InEffect;
+use forge_model::{ConditionInputs, FactValue, Plan, UnitId, Where};
 use forge_packs::Catalog;
-use forge_packs::model::items::{Action, Enforcement, EngineFunction, Phase};
-use forge_packs::model::support::RoleMarker;
+use forge_core::ids::ToolId;
+use forge_packs::model::items::{Action, Enforcement, EngineFunction};
+use forge_packs::model::support::{RoleMarker, SourceSpec};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -120,9 +121,35 @@ pub(crate) struct SessionPlan {
     pub servers: Vec<Server>,
     /// The files of roles marked `packaging`, an input of the fingerprint.
     pub packaging: Vec<String>,
+    /// The globs the conditions of packs and items read (09.20): a file that matches them now and did not when
+    /// the plan was built makes it stale.
+    pub condition_globs: Vec<String>,
+    /// The repository files those globs matched when the plan was built, inputs of the fingerprint.
+    pub condition_files: Vec<String>,
+    /// The entries of `forge.yaml` and the personal file that name nothing loaded (07.13), as `<file>: <pointer>:
+    /// <message>`: recorded as `config` notes by each call that reads the plan.
+    pub config_notes: Vec<String>,
+    /// Every pack with norms: whether it is active and its norms that hold now (05.11–05.13).
+    pub norms: Vec<PackNorms>,
+}
+
+/// A pack's norms as the session plan has them.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct PackNorms {
+    /// The pack's id.
+    pub pack: String,
+    /// Whether it is active.
+    pub active: bool,
+    /// Its norms that hold, trimmed, in the pack's order.
+    pub holding: Vec<String>,
 }
 
 impl SessionPlan {
+    /// The repository files its fingerprint covers: the packaging files and those its conditions matched.
+    fn files(&self) -> BTreeSet<&String> {
+        self.packaging.iter().chain(&self.condition_files).collect()
+    }
+
     /// How a server's tool counts.
     pub(crate) fn server_tool(&self, server: &str, tool: &str) -> ServerTool<'_> {
         let Some(s) = self.servers.iter().find(|s| s.server == server) else {
@@ -168,7 +195,7 @@ impl SessionPlan {
             .rules()
             .filter(binding)
             .flat_map(|r| r.units.iter())
-            .filter(|u| needs_types(u))
+            .filter(|u| u.asks_types())
             .map(|u| facts.units().get(u.unit).dir().to_owned())
             .collect();
         type_units.sort();
@@ -185,13 +212,25 @@ impl SessionPlan {
             })
             .collect();
         let judge = plan.judge();
+        let called: BTreeSet<&ToolId> = plan
+            .rules()
+            .filter(binding)
+            .flat_map(|r| r.units.iter())
+            .flat_map(|u| u.enforcements.iter())
+            .filter(|e| !matches!(e.effect, InEffect::NotInEffect(_)))
+            .flat_map(|e| called_tools(e.enforcement))
+            .collect();
+        // 06.101: a pinned tool an active rule calls, or whose `expose.when` holds at the root; a project tool
+        // never (06.102). The catalog lists tools in id order.
         let exposed = catalog
             .tools()
+            .filter(|t| t.sources.iter().any(|s| matches!(s, SourceSpec::Pinned)))
             .filter(|t| {
-                t.provision
-                    .as_ref()
-                    .and_then(|p| p.expose.as_ref())
-                    .is_some_and(|c| judge.eval(c, UnitId::ROOT).holds())
+                called.contains(&t.id)
+                    || t.provision
+                        .as_ref()
+                        .and_then(|p| p.expose.as_ref())
+                        .is_some_and(|c| judge.eval(c, UnitId::ROOT).holds())
             })
             .map(|t| t.id.to_string())
             .collect();
@@ -219,26 +258,52 @@ impl SessionPlan {
             exposed,
             servers,
             packaging,
+            config_notes: Vec::new(),
+            norms: pack_norms(plan, catalog),
+            condition_globs: plan.condition_inputs().globs(),
+            condition_files: plan.condition_inputs().matched().iter().cloned().collect(),
         }
     }
 }
 
-/// Whether a rule in a unit needs the unit's type service (09.29): an enforcement in effect there that asks a
-/// code question (an `ast-grep` `where`), or a `typecheck` run of a language a type-service tool serves (the type
-/// check after an edit asks that service, 09.66).
-pub(crate) fn needs_types(u: &RuleInUnit<'_>) -> bool {
-    let served = u.scope.language().is_some_and(|l| l.types.is_some());
-    u.enforcements
-        .iter()
-        .filter(|e| !matches!(e.effect, InEffect::NotInEffect(_)))
-        .any(|e| match e.enforcement {
-            Enforcement::AstGrep(a) => !a.where_.is_empty(),
-            Enforcement::Run(r) => served && r.phase == Phase::Typecheck,
-            Enforcement::Grep(_)
-            | Enforcement::Tool(_)
-            | Enforcement::Keys(_)
-            | Enforcement::Files(_) => false,
+/// Every pack with norms, with what holds of them in `plan`.
+fn pack_norms(plan: &Plan<'_, '_>, catalog: &Catalog) -> Vec<PackNorms> {
+    catalog
+        .packs()
+        .filter(|p| !p.norms.is_empty())
+        .map(|pack| PackNorms {
+            pack: pack.id.to_string(),
+            active: plan.activation().at(&pack.id).is_some(),
+            holding: plan
+                .norms()
+                .iter()
+                .filter(|n| n.pack.id == pack.id && n.placement.at().is_some())
+                .map(|n| n.norm.text.trim().to_owned())
+                .filter(|t| !t.is_empty())
+                .collect(),
         })
+        .collect()
+}
+
+/// The tools an enforcement calls an operation of (06.101): a `tool` enforcement's tool, a `run` action's tool and a
+/// shell action's tools.
+fn called_tools(e: &Enforcement) -> Vec<&ToolId> {
+    match e {
+        Enforcement::Tool(t) => vec![&t.tool],
+        Enforcement::Run(run) => std::iter::once(&run.whole)
+            .chain(run.files.iter())
+            .chain(run.format_stdin.iter())
+            .flat_map(|a| match a {
+                Action::Tool { tool, .. } => vec![tool],
+                Action::Shell { tools, .. } => tools.iter().collect(),
+                Action::Function { .. } | Action::Extension { .. } => Vec::new(),
+            })
+            .collect(),
+        Enforcement::AstGrep(_)
+        | Enforcement::Grep(_)
+        | Enforcement::Keys(_)
+        | Enforcement::Files(_) => Vec::new(),
+    }
 }
 
 /// Whether an enforcement runs the engine function `test-edits` (04.72).
@@ -343,8 +408,9 @@ fn add_tree(text: &mut String, root: &Path, dir: &Path) {
     }
 }
 
-/// The fingerprint of a session plan's inputs, with `packaging` the packaging files the plan was built with.
-pub(crate) fn fingerprint(inputs: &Inputs<'_>, packaging: &[String]) -> String {
+/// The fingerprint of a session plan's inputs, with `files` the packaging files and the files its conditions
+/// matched when it was built.
+pub(crate) fn fingerprint(inputs: &Inputs<'_>, files: &BTreeSet<&String>) -> String {
     let mut text = format!("forge {}\n", forge_core::FORGE_VERSION);
     match inputs {
         Inputs::Project {
@@ -379,7 +445,7 @@ pub(crate) fn fingerprint(inputs: &Inputs<'_>, packaging: &[String]) -> String {
                     }
                 }
             }
-            for p in packaging {
+            for p in files {
                 add_file(&mut text, p, &root.join(p));
             }
         }
@@ -402,10 +468,23 @@ impl PlanCache {
         }
     }
 
-    /// The cached plan when its inputs are unchanged.
-    pub(crate) fn fresh(&self, inputs: &Inputs<'_>) -> Option<SessionPlan> {
-        let cached: Option<SessionPlan> = read_json(&self.file).ok().flatten();
-        cached.filter(|c| c.key == fingerprint(inputs, &c.packaging))
+    /// The cached plan when its inputs are unchanged: the same fingerprint, and no repository file (`listed`, read
+    /// only then) newly matching its conditions' globs (09.18, 09.20).
+    pub(crate) fn fresh(
+        &self,
+        inputs: &Inputs<'_>,
+        listed: impl FnOnce() -> Option<Vec<String>>,
+    ) -> Option<SessionPlan> {
+        let cached: SessionPlan = read_json(&self.file).ok().flatten()?;
+        if cached.key != fingerprint(inputs, &cached.files()) {
+            return None;
+        }
+        if cached.condition_globs.is_empty() {
+            return Some(cached);
+        }
+        let now = ConditionInputs::from_globs(cached.condition_globs.iter().cloned())
+            .matching(listed()?.iter().map(String::as_str));
+        (now.iter().eq(cached.condition_files.iter())).then_some(cached)
     }
 
     /// Stores `plan` with its fingerprint.
@@ -414,7 +493,7 @@ impl PlanCache {
         inputs: &Inputs<'_>,
         mut plan: SessionPlan,
     ) -> Result<SessionPlan, HookError> {
-        plan.key = fingerprint(inputs, &plan.packaging);
+        plan.key = fingerprint(inputs, &plan.files());
         write_json(&self.file, &plan)?;
         Ok(plan)
     }

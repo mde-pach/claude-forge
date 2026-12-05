@@ -715,6 +715,7 @@ dependencies = [
  "schemars",
  "serde",
  "serde_json",
+ "toml_edit",
 ]
 
 [[package]]

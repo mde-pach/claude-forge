@@ -206,14 +206,14 @@ fn command_after(words: &[Word], mut j: usize, options: &Options) -> Option<usiz
 }
 
 /// Whether the command at `words[at]` runs what it reads on stdin as its program (04.107): an interpreter given no
-/// script and no inline program, or told to read it (`-`, a `reads` option). A command whose model has no `stdin`,
-/// or with no model, is taken to run it.
+/// script and no inline program, or told to read it (`-`, a `reads` option). A command with no model is taken to
+/// run it; one whose model has no `stdin` reads no program.
 pub(crate) fn runs_stdin(models: &CommandModels, words: &[Word], at: usize) -> bool {
     let Some(model) = words.get(at).and_then(|w| models.get(basename(&w.text))) else {
         return true;
     };
     let Some(s) = &model.stdin else {
-        return true;
+        return false;
     };
     let has = |list: &[String], o: &str| list.iter().any(|x| x == o);
     let mut rest = words[at + 1..].iter().map(|w| w.text.as_str()).peekable();

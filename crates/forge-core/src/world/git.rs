@@ -155,7 +155,8 @@ pub enum Listed {
     Tracked,
     /// Untracked files that are not ignored.
     Untracked,
-    /// Both (spec 03: the repository files).
+    /// The repository files (03.14): the files present in the working tree, tracked or untracked, not ignored. A
+    /// tracked file deleted from the working tree is not one.
     TrackedAndUntracked,
 }
 
@@ -209,6 +210,11 @@ impl GitRepo {
         args.extend_from_slice(pathspecs);
         let out = self.run(&args)?;
         let mut seen = std::collections::HashSet::new();
+        if listed == Listed::TrackedAndUntracked {
+            let mut deleted_args = vec!["ls-files", "-z", "--deleted", "--"];
+            deleted_args.extend_from_slice(pathspecs);
+            seen.extend(split_nul(&self.run(&deleted_args)?));
+        }
         Ok(split_nul(&out).filter(|p| seen.insert(p.clone())).collect())
     }
 

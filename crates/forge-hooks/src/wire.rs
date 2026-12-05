@@ -8,6 +8,7 @@ use std::path::PathBuf;
 
 use forge_apply::desired::hooks::{CLAUDE_TOOLS, REVIEWER, ToolKind};
 use forge_core::ids::SessionId;
+use forge_guard::ToolCall;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -99,10 +100,18 @@ fn paths(input: &Value, keys: &[&str]) -> Vec<String> {
         .collect()
 }
 
-/// Claude Code's own tools' path keys.
-const FILE_KEYS: &[&str] = &["file_path", "notebook_path"];
-const SEARCH_KEYS: &[&str] = &["path"];
+/// Claude Code's own tools' path and command keys are forge-guard's [`ToolCall`]'s (resolution 158); these are the
+/// keys tool servers' tools use.
 const SERVER_KEYS: &[&str] = &["file_path", "relative_path", "path"];
+
+/// The paths a Claude Code tool's input names (forge-guard's keys), the empty ones left out.
+fn claude_paths(input: &Value) -> Vec<String> {
+    ToolCall::paths(input)
+        .into_iter()
+        .filter(|p| !p.is_empty())
+        .map(str::to_owned)
+        .collect()
+}
 
 fn tool_of(name: &str, input: &Value) -> Tool {
     if let Some((server, tool)) = server_tool(name) {
@@ -117,15 +126,13 @@ fn tool_of(name: &str, input: &Value) -> Tool {
     };
     match kind {
         ToolKind::Shell => Tool::Shell {
-            command: text(input, "command").unwrap_or_default(),
+            command: ToolCall::command(input).unwrap_or_default().to_owned(),
         },
-        ToolKind::Read => {
-            let mut p = paths(input, FILE_KEYS);
-            p.extend(paths(input, SEARCH_KEYS));
-            Tool::Read { paths: p }
-        }
+        ToolKind::Read => Tool::Read {
+            paths: claude_paths(input),
+        },
         ToolKind::Edit => Tool::Edit {
-            path: paths(input, FILE_KEYS).into_iter().next(),
+            path: claude_paths(input).into_iter().next(),
             change: edit_change(input),
         },
         ToolKind::Agent => Tool::Agent {

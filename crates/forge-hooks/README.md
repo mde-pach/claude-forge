@@ -31,7 +31,7 @@ let out: Emitted = forge_hooks::run(&world, engine, input);
 2. `scope::resolve` finds the project of the call (`forge.lock`, else `forge.yaml`, under the git toplevel), whether
    each level is applied, which level holds the duties (09 "Deferral rule"), the session store and the notes file.
 3. The session store (`store.rs`) is read once. One file per item (`turn.json`, `reviews.json`, `verdicts.json`,
-   `reviewers.json`, `told.json`, `behaviour.json`, `held.json`, `mirror.json` with `mirror/`, `bash/`, `bases/`),
+   `reviewers.json`, `told.json`, `behaviour.json`, `held.json`, `mirror.json` with `mirror/`, `norms.json`, `bash/`, `bases/`),
    private, written atomically,
    under one file lock. Quick events hold the lock while deciding. `post-tool`, `post-tool-types`, `stop` and
    `session-start` decide unlocked and apply their effects under the lock.
@@ -40,7 +40,11 @@ let out: Emitted = forge_hooks::run(&world, engine, input);
    trait.
 5. `runtime/` implements the ports and performs the effects. The catalog, configs, facts and plan are built lazily
    at most once per process (`planning.rs`), and the hook cache (`cache.rs`, keyed by a fingerprint of the records,
-   `forge.yaml`, the personal file, `.forge/` and the packaging files) answers most calls without them. Runs go
+   `forge.yaml`, the personal file, `.forge/`, the packaging files and the files the conditions matched, and stale
+   when a repository file newly matches a condition's glob) answers most calls without them. It also carries the
+   `config` notes of `forge.yaml` (07.13), every pack's holding norms (for the norm updates of 05.11–05.13, told once
+   per session from `norms.json`, retractions first) and the exposed tools (06.101: the pinned tools an active rule
+   calls, or whose `expose.when` holds). Runs go
    through forge-check (`checks.rs`) with the turn's approved test edits; a turn-end run may download tools, an
    after-edit run never does. Capabilities go through forge-capabilities, and only when a trigger reads the event;
    their available gate counts a tool as "of an active pack" when the plan has its pack active in the root unit

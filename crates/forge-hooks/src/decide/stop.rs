@@ -31,8 +31,19 @@ pub(super) fn stop(ctx: &Ctx<'_>, continuing: Continuing) -> Decision {
             approved: &approved,
         })
     });
-    let response = step.block.map_or(Response::NoOpinion, Response::Block);
     let mut effects: Vec<Effect> = step.notes.into_iter().map(Effect::Note).collect();
+    // A Stop that blocks puts the norm updates not told yet before its findings (05.13).
+    let response = match step.block {
+        Some(findings) => {
+            let (norms, told) = super::norms::untold(ctx);
+            effects.extend(told);
+            Response::Block(match norms {
+                Some(n) => format!("{n}\n\n{findings}"),
+                None => findings,
+            })
+        }
+        None => Response::NoOpinion,
+    };
     effects.push(Effect::SetTurn(step.turn));
     Decision::of(response).with(effects)
 }
