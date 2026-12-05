@@ -1,0 +1,178 @@
+//! The starter side of a socket server (the type service, the LSP hub): make sure the server with the wanted
+//! fingerprint answers, starting it detached through `forge serve …` when it does not (06.114–06.116, R37).
+//!
+//! The socket is the truth; the server's supervision record (`<state>/<repo-id>/<server>.supervision.json`) keeps
+//! what starters need between processes: a recent failure (retried after the wait), the restarts within the window,
+//! a server that gave up. A server records itself `absent` when it stops on its own.
+
+use std::path::{Path, PathBuf};
+use std::time::Instant;
+
+use forge_core::output::Note;
+use forge_core::world::clock::Clock;
+use forge_core::world::env::Switch;
+use forge_core::world::proc::{Invocation, Proc};
+
+use crate::control;
+use crate::error::ServiceError;
+use crate::lifecycle::{Effect, Event, State, Supervisor};
+use crate::lock::StartLock;
+use crate::policy::{Supervision, Waits};
+use crate::server::{Fingerprint, Place, ServerName};
+
+/// What starting a server needs from the World and the composition root.
+#[derive(Debug, Clone, Copy)]
+pub struct Starter<'a> {
+    /// The process runner.
+    pub proc: &'a Proc,
+    /// The clock.
+    pub clock: &'a Clock,
+    /// `FORGE_SERVERS` (06.119), read once at the root.
+    pub servers: Switch,
+    /// This Forge's executable: what runs `forge serve …`.
+    pub forge: &'a Path,
+    /// The supervision table.
+    pub supervision: &'a Supervision,
+    /// The waits.
+    pub waits: &'a Waits,
+}
+
+/// A server that answers.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Running {
+    /// Its socket.
+    pub socket: PathBuf,
+    /// What starting it said for the person (restarts, 06.118).
+    pub notes: Vec<Note>,
+}
+
+/// Reads a server's supervision record; a missing or unreadable one is a server never started.
+pub fn load_record(place: &Place, label: &str) -> Supervisor {
+    std::fs::read(&place.record)
+        .ok()
+        .and_then(|b| serde_json::from_slice(&b).ok())
+        .unwrap_or_else(|| Supervisor::new(label))
+}
+
+/// Writes a server's supervision record.
+pub fn save_record(place: &Place, supervisor: &Supervisor) -> Result<(), ServiceError> {
+    let bytes = serde_json::to_vec(supervisor).map_err(|e| ServiceError::state(&place.record, e))?;
+    if let Some(dir) = place.record.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| ServiceError::state(dir, e))?;
+    }
+    forge_core::fs::write_atomic(&place.record, &bytes).map_err(|e| ServiceError::state(&place.record, e.source))
+}
+
+impl Starter<'_> {
+    /// Makes sure `name` answers on its socket with `fingerprint`, starting it (or replacing a stale one) when needed.
+    pub fn ensure(
+        &self,
+        name: &ServerName,
+        place: &Place,
+        label: &str,
+        fingerprint: &Fingerprint,
+    ) -> Result<Running, ServiceError> {
+        let socket = place.socket.clone().ok_or_else(|| ServiceError::Unknown(name.to_string()))?;
+        let mut sup = load_record(place, label);
+        let now = || self.clock.since_epoch();
+        if self.servers == Switch::Off {
+            sup.step(Event::SwitchedOff, now(), self.supervision);
+            save_record(place, &sup)?;
+            return Err(ServiceError::Disabled);
+        }
+        let mut effects = match control::ping(&socket, self.waits.ping) {
+            Ok(health) => {
+                sup.step(Event::Answering(health.fingerprint), now(), self.supervision);
+                sup.step(Event::Wanted(fingerprint.clone()), now(), self.supervision)
+            }
+            Err(e) => match sup.state {
+                State::Ready { .. } | State::Stale { .. } => {
+                    sup.step(Event::Exited(e.to_string()), now(), self.supervision)
+                }
+                _ => sup.step(Event::StartRequested, now(), self.supervision),
+            },
+        };
+        let mut notes = Vec::new();
+        let mut result = Ok(());
+        while !effects.is_empty() {
+            let mut next = Vec::new();
+            for effect in effects {
+                match effect {
+                    Effect::Note(n) => notes.push(n),
+                    Effect::Refuse(r) => result = Err(ServiceError::refused(r, label)),
+                    Effect::Stop => {
+                        let w = self.waits;
+                        let _ = control::stop(&socket, w.question, w.socket_gone, w.poll);
+                    }
+                    Effect::Spawn => {
+                        let event = self.spawn(name, place, &socket, fingerprint);
+                        next.extend(sup.step(event, now(), self.supervision));
+                    }
+                }
+            }
+            effects = next;
+        }
+        save_record(place, &sup)?;
+        result?;
+        match &sup.state {
+            State::Ready { .. } => Ok(Running { socket, notes }),
+            State::Failed { why, .. } => Err(ServiceError::Failed { label: label.to_owned(), why: why.clone() }),
+            State::GaveUp { why } => Err(ServiceError::GaveUp { label: label.to_owned(), why: why.clone() }),
+            State::Disabled => Err(ServiceError::Disabled),
+            State::Absent | State::Starting | State::Stale { .. } => Err(ServiceError::NotReady {
+                label: label.to_owned(),
+                secs: self.supervision.start_wait.as_secs(),
+                log: place.log.clone(),
+            }),
+        }
+    }
+
+    /// Starts the server under the start lock (06.115) and waits for its ready check: the event that ends `starting`.
+    fn spawn(&self, name: &ServerName, place: &Place, socket: &Path, fingerprint: &Fingerprint) -> Event {
+        let until = Instant::now() + self.supervision.start_wait;
+        let lock = match StartLock::take(&place.lock, self.proc, until, self.waits) {
+            Ok(l) => l,
+            Err(e) => return Event::StartFailed(e.to_string()),
+        };
+        // Another starter may have started it while this one waited for the lock.
+        if let Ok(h) = control::ping(socket, self.waits.ping)
+            && h.fingerprint == *fingerprint
+        {
+            return Event::ReadyCheckPassed(h.fingerprint);
+        }
+        let inv = Invocation::new(self.forge).args(name.serve_args()).cwd(&place.root);
+        if let Err(e) = self.proc.spawn_detached(&inv) {
+            return Event::StartFailed(e.to_string());
+        }
+        while Instant::now() < until {
+            if let Ok(h) = control::ping(socket, self.waits.ping)
+                && h.fingerprint == *fingerprint
+            {
+                drop(lock);
+                return Event::ReadyCheckPassed(h.fingerprint);
+            }
+            std::thread::sleep(self.waits.poll);
+        }
+        drop(lock);
+        Event::StartFailed(format!(
+            "not ready within {} s; see {}",
+            self.supervision.start_wait.as_secs(),
+            place.log.display()
+        ))
+    }
+
+    /// The state `forge status` reports for a server (06.119: `disabled` when servers are off).
+    pub fn state(&self, place: &Place, label: &str) -> State {
+        if self.servers == Switch::Off {
+            return State::Disabled;
+        }
+        let running = place.socket.as_deref().and_then(|s| control::ping(s, self.waits.ping).ok());
+        match running {
+            Some(h) => State::Ready { fingerprint: h.fingerprint },
+            None => match load_record(place, label).state {
+                State::Ready { .. } | State::Starting | State::Stale { .. } => State::Absent,
+                other => other,
+            },
+        }
+    }
+}

@@ -206,3 +206,14 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
 108. `in: project` means the repository root everywhere (the `files` atom and role globs alike); `in: unit` the unit.
 109. Grep `column` is dropped (duplicates `field`).
 110. pytest's `related` data is renamed so its file name matches its top key (via migrate.py).
+
+## From forge-services (R4 layer)
+
+111. forge-services' command shapes stand: `forge serve types [<unit>]`, `forge serve lsp <language> [--hub]`,
+     `forge serve mcp <server>`; 11's CLI table lists them.
+112. 12's layout lists `<state>/<repo-id>/<server>.supervision.json` and the `<server>.starting/` start lock.
+113. A server's notes are part of its state and shown by `forge status` (servers section); no separate note store.
+114. The type-service wire's `failure` and `status.unit` fields are specified in 06's formats.
+115. forge-core gains `Proc::spawn_piped` (a long-lived child with piped stdio, killed with its process group).
+116. forge-sdk gains a `LanguageClients` port; the `ty` and `typescript` type-service code lives in forge-ecosystems.
+117. Tool source candidate paths may contain `*` globs (typescript-native); forge-tools' `choose` expands them.
