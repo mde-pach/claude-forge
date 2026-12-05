@@ -144,3 +144,12 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
 80. Where the spec leaves a format detail open (`files` enforcement form, rule case `code`, ast-grep `where`, grep
     `table`/`records`/`unless`, `keys.key` as a list), the forge-packs wire types are the decision and the spec is
     written from them.
+
+## From forge-sdk (R3)
+
+81. forge-sdk's choices for the setup-action response, `Base` kinds with a `rev`, and `ToolSlot` stand; the spec is
+    written from them.
+82. Docker-socket lookup is an SDK helper (both ecosystems and extensions use it); opening a Unix socket is allowed in
+    that one helper.
+83. Type-service code (`ty`, `typescript`) is pack code on the SDK; forge-services provides the language-server client
+    through an SDK port.

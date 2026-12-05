@@ -1,0 +1,427 @@
+//! The contract of engine functions and pack extensions of kind `check` (spec 08, "The contract with engine
+//! functions and pack extensions"): one [`ActionRequest`] in, one [`ActionResponse`] out, both JSON with a schema
+//! generated from these types (08.56). No environment variable, marker file or stdout text passes between Forge
+//! and the code. `forge internal <function>` carries them across a process boundary
+//! ([`crate::Registry::call_check`]).
+
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+
+use forge_core::ids::RuleId;
+use forge_core::output;
+use forge_core::world::proc::Invocation;
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
+
+use crate::data::DataSet;
+use crate::error::{SdkError, Slot};
+use crate::ports::Ports;
+
+/// A `check`'s code: the request, the ports → the response. It never panics on its inputs and never fails a run by
+/// its own failure (08.60): it answers a skip or a `forge-failure` note.
+pub type CheckFn = fn(&ActionRequest, &Ports<'_>) -> ActionResponse;
+
+/// How much a candidate weighs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum Severity {
+    /// It blocks (subject to the run's disposition).
+    Error,
+    /// It never blocks alone.
+    Advice,
+}
+
+impl From<Severity> for output::Severity {
+    fn from(s: Severity) -> output::Severity {
+        match s {
+            Severity::Error => output::Severity::Error,
+            Severity::Advice => output::Severity::Advice,
+        }
+    }
+}
+
+/// The rule whose action this is.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct RuleRef {
+    /// Its id.
+    #[schemars(with = "String")]
+    pub id: RuleId,
+    /// Its description.
+    pub description: String,
+    /// Its severity.
+    pub severity: Severity,
+}
+
+/// Where an after-edit run's files are (spec 08 Definitions).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum Area {
+    /// Files of the repository.
+    Repo,
+    /// Files the agent wrote outside the repository.
+    Outside,
+    /// Files in the session's scratch directories.
+    Scratch,
+}
+
+/// What the run is started for (spec 08 Definitions).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "kebab-case")]
+pub enum Trigger {
+    /// A file tool changed files.
+    AfterEdit {
+        /// Where the files are.
+        area: Area,
+    },
+    /// The agent stops.
+    TurnEnd,
+    /// The commit check.
+    Commit,
+    /// CI on a branch against a reference.
+    PullRequest,
+    /// The whole project.
+    FullReport,
+}
+
+/// What a change is compared with (spec 08 Definitions).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "kebab-case")]
+pub enum Base {
+    /// The turn snapshot.
+    Turn,
+    /// HEAD.
+    Head {
+        /// The commit.
+        rev: String,
+    },
+    /// The merge base of a reference and HEAD.
+    MergeBase {
+        /// The commit.
+        rev: String,
+    },
+    /// The merge base of HEAD with the default branch.
+    BranchStart {
+        /// The commit.
+        rev: String,
+    },
+    /// No commit yet.
+    None,
+}
+
+/// A range of lines, both ends included, from 1.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct LineRange(pub u32, pub u32);
+
+/// The paths that differ from the base (spec 08 Definitions); paths are unit-relative.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct Change {
+    /// What the change is compared with.
+    pub base: Base,
+    /// Every changed path.
+    pub changed: Vec<String>,
+    /// The changed paths still there.
+    pub existing: Vec<String>,
+    /// The changed paths deleted.
+    pub deleted: Vec<String>,
+    /// The changed paths the base has.
+    pub in_base: Vec<String>,
+    /// Each existing changed file's added lines.
+    pub added: BTreeMap<String, Vec<LineRange>>,
+    /// A directory holding each changed file's base copy, at its path.
+    pub base_copies: PathBuf,
+}
+
+/// What the run judges: the whole project (`null`) or a change.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(from = "Option<Change>", into = "Option<Change>")]
+pub enum Coverage {
+    /// The whole project, no base.
+    Whole,
+    /// A change against its base.
+    Change(Change),
+}
+
+impl From<Option<Change>> for Coverage {
+    fn from(c: Option<Change>) -> Coverage {
+        c.map_or(Coverage::Whole, Coverage::Change)
+    }
+}
+
+impl From<Coverage> for Option<Change> {
+    fn from(c: Coverage) -> Option<Change> {
+        match c {
+            Coverage::Whole => None,
+            Coverage::Change(c) => Some(c),
+        }
+    }
+}
+
+/// A declared tool as the run's tool table resolved it (chapter 06).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "state", rename_all = "kebab-case")]
+pub enum ToolSlot {
+    /// It runs as this command line.
+    Resolved(ResolvedTool),
+    /// It cannot run here.
+    Unavailable {
+        /// Why.
+        why: String,
+    },
+}
+
+/// A resolved tool: the command line that runs it, and its version.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct ResolvedTool {
+    /// The program.
+    pub program: PathBuf,
+    /// The arguments before the operation's own.
+    pub args: Vec<String>,
+    /// The resolved version.
+    pub version: String,
+}
+
+impl ResolvedTool {
+    /// An invocation of the tool, to add the operation's arguments to and run through [`Ports::proc`].
+    pub fn invocation(&self) -> Invocation {
+        Invocation::new(&self.program).args(&self.args)
+    }
+}
+
+/// Whether the call may download.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum Downloads {
+    /// Downloads are allowed.
+    Allowed,
+    /// Nothing is downloaded.
+    Forbidden,
+}
+
+/// What an engine function or pack extension is called with (spec 08 Formats, "Action request"). It holds only
+/// the roles, facts, data and tools the action declared (08.57), and no accept entry (08.61).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct ActionRequest {
+    /// The rule whose action this is.
+    pub rule: RuleRef,
+    /// What the run is for.
+    pub trigger: Trigger,
+    /// The repository, absolute.
+    pub root: PathBuf,
+    /// Where the action runs, repository-relative (`""`: the root).
+    pub unit: String,
+    /// The run's files for this action, unit-relative.
+    pub files: Vec<String>,
+    /// The whole project or the change.
+    pub change: Coverage,
+    /// The declared roles: name → their files.
+    pub roles: BTreeMap<String, Vec<String>>,
+    /// The declared facts of the unit.
+    pub facts: BTreeMap<String, String>,
+    /// The declared data, in its consumer's schema.
+    #[schemars(with = "BTreeMap<String, Value>")]
+    pub data: DataSet,
+    /// The declared tools.
+    pub tools: BTreeMap<String, ToolSlot>,
+    /// The action's `with`.
+    pub with: Map<String, Value>,
+    /// The run policy's download cell.
+    pub downloads: Downloads,
+    /// A directory of the call's own, absolute.
+    pub tmp: PathBuf,
+}
+
+impl ActionRequest {
+    /// The unit's directory, absolute.
+    pub fn unit_dir(&self) -> PathBuf {
+        self.root.join(&self.unit)
+    }
+
+    /// The files of the declared role `name`.
+    pub fn role(&self, name: &str) -> Result<&[String], SdkError> {
+        self.roles
+            .get(name)
+            .map(Vec::as_slice)
+            .ok_or_else(|| SdkError::Undeclared { slot: Slot::Role, name: name.to_owned() })
+    }
+
+    /// The value of the declared fact `name`.
+    pub fn fact(&self, name: &str) -> Result<&str, SdkError> {
+        self.facts.get(name).map(String::as_str).ok_or_else(|| SdkError::Undeclared { slot: Slot::Fact, name: name.to_owned() })
+    }
+
+    /// The declared tool `id`, resolved; an unavailable one is [`SdkError::ToolUnavailable`].
+    pub fn tool(&self, id: &str) -> Result<&ResolvedTool, SdkError> {
+        match self.tools.get(id) {
+            Some(ToolSlot::Resolved(t)) => Ok(t),
+            Some(ToolSlot::Unavailable { why }) => {
+                Err(SdkError::ToolUnavailable { tool: id.to_owned(), why: why.clone() })
+            }
+            None => Err(SdkError::Undeclared { slot: Slot::Tool, name: id.to_owned() }),
+        }
+    }
+
+    /// The action's `with`, read as `T`.
+    pub fn with<T: serde::de::DeserializeOwned>(&self) -> Result<T, SdkError> {
+        T::deserialize(Value::Object(self.with.clone()))
+            .map_err(|e| SdkError::DataShape { name: "with".to_owned(), message: e.to_string() })
+    }
+}
+
+/// Whether the code ran.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum Outcome {
+    /// It ran; its candidates are its result.
+    Ran,
+    /// It could not do its work here.
+    Skipped(String),
+}
+
+/// Where a candidate is.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(untagged)]
+pub enum Location {
+    /// A line of a file.
+    Line {
+        /// The path, unit-relative.
+        file: String,
+        /// The line, from 1.
+        line: u32,
+    },
+    /// A file as a whole.
+    File {
+        /// The path, unit-relative.
+        file: String,
+    },
+    /// Several files (shown as a count).
+    Files {
+        /// The paths, unit-relative.
+        files: Vec<String>,
+    },
+    /// No file.
+    Nowhere(Nowhere),
+}
+
+/// The `nowhere` location.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum Nowhere {
+    /// `"nowhere"`.
+    Nowhere,
+}
+
+/// A finding before the run decides what it means.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct Candidate {
+    /// Where it is.
+    pub location: Location,
+    /// What it says.
+    pub message: String,
+    /// The tool's own code, when it has one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub code: Option<String>,
+    /// How much it weighs.
+    pub severity: Severity,
+}
+
+/// How the run attributes the candidates (spec 08.59).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum Attribution {
+    /// Taken as they are: the code compared with the base itself (08.48).
+    #[serde(rename = "self")]
+    SelfAttributed,
+    /// Each candidate is the change's by the file it names (08.41–08.47).
+    ByFile,
+}
+
+/// A note kind (spec 11).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum NoteKind {
+    /// A tool is not on this machine.
+    MissingTool,
+    /// The rule cannot be enforced here.
+    NotEnforced,
+    /// The rule says nothing in this run.
+    NotApplicable,
+    /// The machine or the network got in the way.
+    Machine,
+    /// Configuration the person must fix.
+    Config,
+    /// Forge itself failed.
+    ForgeFailure,
+}
+
+impl From<NoteKind> for output::NoteKind {
+    fn from(k: NoteKind) -> output::NoteKind {
+        match k {
+            NoteKind::MissingTool => output::NoteKind::MissingTool,
+            NoteKind::NotEnforced => output::NoteKind::NotEnforced,
+            NoteKind::NotApplicable => output::NoteKind::NotApplicable,
+            NoteKind::Machine => output::NoteKind::Machine,
+            NoteKind::Config => output::NoteKind::Config,
+            NoteKind::ForgeFailure => output::NoteKind::ForgeFailure,
+        }
+    }
+}
+
+/// A note for the person.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct Note {
+    /// Its kind.
+    pub kind: NoteKind,
+    /// What it says.
+    pub text: String,
+}
+
+/// What an engine function or pack extension answers (spec 08 Formats, "Action response").
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct ActionResponse {
+    /// Whether it ran.
+    pub outcome: Outcome,
+    /// What it found.
+    pub candidates: Vec<Candidate>,
+    /// How the run attributes them.
+    pub attribution: Attribution,
+    /// Notes for the person.
+    pub notes: Vec<Note>,
+}
+
+impl ActionResponse {
+    /// It ran and found `candidates`.
+    pub fn ran(candidates: Vec<Candidate>, attribution: Attribution) -> ActionResponse {
+        ActionResponse { outcome: Outcome::Ran, candidates, attribution, notes: Vec::new() }
+    }
+
+    /// It could not do its work here, for `why`.
+    pub fn skipped(why: impl Into<String>) -> ActionResponse {
+        ActionResponse {
+            outcome: Outcome::Skipped(why.into()),
+            candidates: Vec::new(),
+            attribution: Attribution::ByFile,
+            notes: Vec::new(),
+        }
+    }
+
+    /// It failed: no candidate, and a `forge-failure` note saying why (08.60).
+    pub fn failure(error: &SdkError) -> ActionResponse {
+        ActionResponse::ran(Vec::new(), Attribution::ByFile)
+            .with_note(Note { kind: NoteKind::ForgeFailure, text: error.to_string() })
+    }
+
+    /// The same response with `note`.
+    pub fn with_note(mut self, note: Note) -> ActionResponse {
+        self.notes.push(note);
+        self
+    }
+}
+
+/// The JSON Schemas of the action request and response (08.56), by name.
+pub fn schemas() -> Vec<(&'static str, Value)> {
+    vec![
+        ("action-request", schemars::schema_for!(ActionRequest).to_value()),
+        ("action-response", schemars::schema_for!(ActionResponse).to_value()),
+    ]
+}

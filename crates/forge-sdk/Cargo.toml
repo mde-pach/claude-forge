@@ -1,0 +1,24 @@
+[package]
+name = "forge-sdk"
+description = "Layer 3 of Forge: the contract pack code is written against (one signature per code kind, the action request and response, the registry) and the helpers pack code needs."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+forge-core.workspace = true
+forge-packs.workspace = true
+regex.workspace = true
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

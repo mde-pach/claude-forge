@@ -1,0 +1,23 @@
+[package]
+name = "forge-ecosystems"
+description = "Layer 3 of Forge, pack code: the bundled ecosystems' code (manifest forms, lock readers, name rules, installed modules, base-tree preparation) and the machine values sandbox policies name, one module per pack, written against forge-sdk."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+forge-core.workspace = true
+forge-sdk.workspace = true
+regex.workspace = true
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
