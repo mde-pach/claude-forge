@@ -17,10 +17,11 @@ use forge_guard::{
     Permissions, Surroundings, ToolCall, TurnChanges,
 };
 use forge_model::ports::WorkTree;
-use forge_model::{Decisions, FactValue, Plan, ProjectFacts, RepoFiles};
+use forge_model::{Decisions, FactValue, Inactivity, Placement, Plan, ProjectFacts, RepoFiles};
+use forge_packs::model::condition::Atom;
 use forge_packs::ids::{FactName, RoleName};
 use forge_packs::model::items::{Capability, Level, Policy, Rule, RuleCase, ScopeFiles};
-use forge_packs::model::values::FilePattern;
+use forge_packs::model::values::{FilePattern, Polarity};
 use forge_packs::{Catalog, FileTree, Inputs, Issue, IssueLevel, Origin, PersonalConfig, ProjectConfig};
 use forge_sdk::Registry;
 use forge_tools::provision::NetPolicy;
@@ -30,6 +31,7 @@ use crate::context::Context;
 use crate::exit::{AppError, Exit};
 use crate::project::{PROJECT_FILE, inputs_with_dir, repository};
 use crate::status::pretty;
+use crate::servers::ProjectServers;
 use crate::wiring::{FactsUnits, ToolBase, machine};
 
 /// The packs a pack command loads: the bundled ones, and the repository's when inside one.
@@ -205,42 +207,196 @@ pub fn test(ctx: &Context<'_>, ids: &[String], json: bool, answering: Answering)
     Ok(Exit::no_when(failed))
 }
 
-/// The path a text case is written at: the rule's language's example path, else one its scope's first glob
-/// matches (04.83).
-pub(crate) fn case_path(catalog: &Catalog, rule: &Rule) -> String {
-    let example = rule
-        .scope
-        .language
-        .as_ref()
-        .and_then(|l| catalog.ecosystems().languages.get(l))
-        .and_then(|l| l.example.clone());
-    let from_glob = match &rule.scope.files {
-        ScopeFiles::Matching(p) => p.entries().iter().find_map(|e| match e {
-            FilePattern::Glob { glob, .. } => Some(glob.as_str().to_owned()),
-            FilePattern::Role { role, .. } => catalog.role(role).and_then(|r| r.files.patterns().next()),
-        }),
-        ScopeFiles::All => None,
+/// The path a text case is written at (04.83): a path the rule's scope holds, with the language's test extension.
+/// Each positive scope entry (a glob, or a role's patterns) is filled to a concrete path: its first brace
+/// alternative, `**/` dropped, `*` and `?` filled; with a language and no extension, its example extension added.
+/// The first such path the scope holds wins; with no scope entry, `example.<ext>`.
+pub(crate) fn case_path(catalog: &Catalog, rule: &Rule) -> Result<String, String> {
+    let language = rule.scope.language.as_ref().and_then(|l| catalog.ecosystems().languages.get(l));
+    let ext = language.and_then(|l| l.example.clone());
+    let positive: Vec<String> = match &rule.scope.files {
+        ScopeFiles::Matching(p) => p
+            .entries()
+            .iter()
+            .flat_map(|e| match e {
+                FilePattern::Glob { polarity: Polarity::Include, glob, .. } => vec![glob.as_str().to_owned()],
+                FilePattern::Role { polarity: Polarity::Include, role } => catalog
+                    .role(role)
+                    .map(|r| r.files.patterns().filter(|g| !g.starts_with('!')).collect())
+                    .unwrap_or_default(),
+                FilePattern::Glob { .. } | FilePattern::Role { .. } => Vec::new(),
+            })
+            .collect(),
+        ScopeFiles::All => Vec::new(),
     };
-    let stem = example.as_deref().and_then(|e| Path::new(e).file_name()).map(|f| f.to_string_lossy().into_owned());
-    match (from_glob, example) {
-        (Some(g), example) => {
-            let name = stem.unwrap_or_else(|| "example".to_owned());
-            let g = g.trim_start_matches('/').replace("**/", "");
-            if g.ends_with('/') {
-                format!("{g}{name}")
-            } else if g.contains('*') {
-                let ext = Path::new(example.as_deref().unwrap_or("")).extension().map(|e| e.to_string_lossy().into_owned());
-                let filled = g.replacen("**", "example", 1).replacen('*', "example", 1).replace('*', "");
-                match ext {
-                    Some(ext) if !filled.contains('.') => format!("{filled}.{ext}"),
-                    _ => filled,
+    let named = |name: &str| match &ext {
+        Some(e) => format!("{name}.{e}"),
+        None => name.to_owned(),
+    };
+    if positive.is_empty() {
+        return Ok(named("example"));
+    }
+    let in_language = |path: &str| {
+        language.is_none_or(|l| {
+            let file = path.rsplit('/').next().unwrap_or(path);
+            l.files.is_match(path) || l.files.is_match(file)
+        })
+    };
+    let in_scope = |path: &str| match &rule.scope.files {
+        ScopeFiles::Matching(p) => p.entries().iter().all(|e| match e {
+            FilePattern::Glob { polarity: Polarity::Exclude, glob, .. } => !glob.is_match(path),
+            _ => true,
+        }),
+        ScopeFiles::All => true,
+    };
+    let candidates: Vec<String> = positive.iter().map(|g| fill(g, ext.as_deref())).collect();
+    candidates
+        .iter()
+        .find(|c| in_scope(c) && in_language(c))
+        .cloned()
+        .ok_or_else(|| {
+            format!(
+                "no path in the rule's scope for a text case (tried {}); give the case a path or files",
+                candidates.join(", ")
+            )
+        })
+}
+
+/// A glob filled to one concrete path: braces to their first alternative, `**/` dropped, `*` to `example`, `?` to
+/// `x`, a class to its first character; a trailing `/` or `**` gets `example`; a last segment without an extension
+/// gets `ext`.
+fn fill(glob: &str, ext: Option<&str>) -> String {
+    let mut out = String::new();
+    let mut chars = glob.trim_start_matches('/').chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '{' => {
+                let mut depth = 1;
+                let mut body = String::new();
+                for d in chars.by_ref() {
+                    depth += match d {
+                        '{' => 1,
+                        '}' => -1,
+                        _ => 0,
+                    };
+                    if depth == 0 {
+                        break;
+                    }
+                    body.push(d);
                 }
-            } else {
-                g
+                out.push_str(&first_alternative(&body));
+            }
+            '[' => {
+                let mut class = String::new();
+                for d in chars.by_ref() {
+                    if d == ']' && !class.is_empty() {
+                        break;
+                    }
+                    class.push(d);
+                }
+                out.push(class.trim_start_matches(['!', '^']).chars().next().unwrap_or('x'));
+            }
+            _ => out.push(c),
+        }
+    }
+    let mut path = fill_inner(&out);
+    if path.is_empty() || path.ends_with('/') {
+        path.push_str("example");
+    }
+    let last = path.rsplit('/').next().unwrap_or(&path);
+    if !last.contains('.')
+        && let Some(e) = ext
+    {
+        path.push('.');
+        path.push_str(e);
+    }
+    path
+}
+
+/// A brace set's first top-level alternative, its own braces resolved the same way.
+fn first_alternative(body: &str) -> String {
+    let mut depth = 0;
+    let mut first = String::new();
+    for c in body.chars() {
+        match c {
+            '{' => depth += 1,
+            '}' => depth -= 1,
+            ',' if depth == 0 => break,
+            _ => {}
+        }
+        first.push(c);
+    }
+    if first.contains('{') {
+        let open = first.find('{').unwrap_or(0);
+        let close = first.rfind('}').unwrap_or(first.len() - 1);
+        format!("{}{}{}", &first[..open], first_alternative(&first[open + 1..close]), &first[close + 1..])
+    } else {
+        first
+    }
+}
+
+/// `**` and `*`/`?` of a brace-free glob filled.
+fn fill_inner(glob: &str) -> String {
+    let mut g = glob.replace("**/", "");
+    if g.ends_with("/**") {
+        g.truncate(g.len() - 2);
+    }
+    if g == "**" {
+        g.clear();
+    }
+    g.replace("**", "example").replace('*', "example").replace('?', "x")
+}
+
+/// The case project's `forge.yaml`: the case's own (when it has one), with the rule's pack and the packs its
+/// conditions name added (04.84) and the rule decided `project`. Written as JSON, which is YAML.
+fn case_config(rule: &Rule, own: Option<&str>) -> Result<String, String> {
+    let mut config = match own {
+        Some(text) => forge_core::yaml::parse_strict(text).map_err(|e| format!("{PROJECT_FILE}: {e}"))?.value,
+        None => json!({}),
+    };
+    let obj = config.as_object_mut().ok_or_else(|| format!("{PROJECT_FILE}: not a mapping"))?;
+    let mut packs: Vec<String> = rule.id.pack().map(|p| p.to_string()).into_iter().collect();
+    let conditions = std::iter::once(&rule.when).chain(rule.enforce.iter().filter_map(enforcement_when));
+    for when in conditions {
+        for atom in when.atoms() {
+            if let Atom::Packs(named) = atom {
+                packs.extend(named.iter().map(ToString::to_string));
             }
         }
-        (None, Some(e)) => e,
-        (None, None) => "example.txt".to_owned(),
+    }
+    let section = obj.entry("packs").or_insert_with(|| json!({}));
+    let section = section.as_object_mut().ok_or_else(|| format!("{PROJECT_FILE}: packs is not a mapping"))?;
+    let add = section.entry("add").or_insert_with(|| json!([]));
+    let list = add.as_array_mut().ok_or_else(|| format!("{PROJECT_FILE}: packs.add is not a list"))?;
+    for p in packs {
+        if !list.iter().any(|v| v.as_str() == Some(&p)) {
+            list.push(Value::String(p));
+        }
+    }
+    let decisions = obj.entry("decisions").or_insert_with(|| json!({}));
+    let decisions = decisions.as_object_mut().ok_or_else(|| format!("{PROJECT_FILE}: decisions is not a mapping"))?;
+    decisions.entry(rule.id.to_string()).or_insert_with(|| json!("project"));
+    Ok(format!("{config}\n"))
+}
+
+/// An enforcement's own run-time condition.
+fn enforcement_when(e: &forge_packs::model::items::Enforcement) -> Option<&forge_packs::model::condition::Condition<forge_packs::model::condition::Run>> {
+    match e {
+        forge_packs::model::items::Enforcement::Run(r) => Some(&r.when),
+        _ => None,
+    }
+}
+
+/// Why the rule `id` is active nowhere in `plan`; `None` when it is active.
+fn inactive(plan: &Plan<'_, '_>, id: &RuleId) -> Option<String> {
+    let Some(r) = plan.rules().find(|r| &r.rule.id == id) else {
+        return Some("it is not in the plan".to_owned());
+    };
+    match &r.placement {
+        Placement::Active { .. } => None,
+        Placement::Inactive(Inactivity::PackInactive(p)) => Some(format!("its pack {p} is not active")),
+        Placement::Inactive(Inactivity::Condition(_)) => Some("its pack's condition holds in no unit".to_owned()),
+        Placement::Inactive(Inactivity::Replaced(_)) => Some("items replacing it cover every unit".to_owned()),
     }
 }
 
@@ -288,16 +444,17 @@ impl RuleCases<'_> {
     /// A turn-end run of the rule alone on a temporary repository (04.84).
     fn judge(&self, rule: &Rule, want: bool, case: &RuleCase, dir: &Path) -> Result<(bool, String), String> {
         let world = self.ctx.world;
-        let (head, files) = match case {
+        let (head, mut files) = match case {
             RuleCase::Text { text, .. } => {
-                (BTreeMap::new(), BTreeMap::from([(case_path(self.catalog, rule), text.clone())]))
+                (BTreeMap::new(), BTreeMap::from([(case_path(self.catalog, rule)?, text.clone())]))
             }
             RuleCase::Fixture { head, files, .. } => (head.clone(), files.clone()),
         };
         let io = |e: std::io::Error| e.to_string();
         std::fs::create_dir_all(dir).map_err(io)?;
-        let pack = rule.id.pack().map(|p| p.to_string()).unwrap_or_default();
-        let config = format!("packs:\n  add: [{pack}]\ndecisions:\n  {}: project\n", rule.id);
+        // The case's own `forge.yaml` (its files over its head) is kept, with the rule's packs and decision added.
+        let own = files.remove(PROJECT_FILE).or_else(|| head.get(PROJECT_FILE).cloned());
+        let config = case_config(rule, own.as_deref())?;
         let mut committed = head;
         committed.insert(PROJECT_FILE.to_owned(), config.clone());
         write_files(dir, &committed).map_err(io)?;
@@ -318,6 +475,9 @@ impl RuleCases<'_> {
         let repo_files = RepoFiles::new(paths, Box::new(WorkTree::new(dir)));
         let facts = ProjectFacts::gather(self.catalog, &parsed, self.code, repo_files).map_err(|e| e.to_string())?;
         let plan = Plan::build(&facts, &decisions, Level::Project);
+        if let Some(why) = inactive(&plan, &rule.id) {
+            return Ok((false, format!("the rule is not active in the case's project: {why}")));
+        }
         let repo = forge_core::world::home::RepoId::of_root(dir).map_err(io)?;
         let tools = ToolBase::new(world, self.catalog, repo.clone());
         let resolver = tools.resolver(NetPolicy::Allowed);
@@ -344,13 +504,26 @@ impl RuleCases<'_> {
             only: Some(&only),
             ledger: &ledger,
         };
+        // 06.126: the type services the rule asks, started as `forge check` starts them.
+        let servers = ProjectServers {
+            world,
+            registry: self.ctx.registry,
+            plan: &plan,
+            root: dir,
+            resolver: &resolver,
+            units: &units,
+            forge: self.ctx.exe,
+        };
+        let started = servers.ensure_types(&servers.type_units(|id| *id == rule.id));
         let result = check.run(&Request::TurnEnd { turn: None }).map_err(|e| e.to_string())?;
         let _ = std::fs::remove_dir_all(&repo_state);
+        let notes: Vec<String> = started.iter().chain(&result.output.notes).map(ToString::to_string).collect();
+        let notes = if notes.is_empty() { "none".to_owned() } else { notes.join("; ") };
         if let Some(skip) = result.rule_runs.iter().find_map(|r| match &r.run {
             RuleRun::Skipped(s) if r.rule == rule.id => Some(format!("{s:?}")),
             _ => None,
         }) {
-            return Ok((false, format!("skipped: {skip}")));
+            return Ok((false, format!("skipped: {skip}; notes: {notes}")));
         }
         let mine = result.settlement.settled.iter().filter(|s| s.finding.rule == rule.id);
         let found: Vec<String> = mine
@@ -359,9 +532,8 @@ impl RuleCases<'_> {
             .map(|s| s.finding.person_text())
             .collect();
         let errors = mine.filter(|s| s.disposition == Disposition::Blocks).count();
-        let notes: Vec<String> = result.output.notes.iter().map(ToString::to_string).collect();
         Ok(if want {
-            (!found.is_empty(), if found.is_empty() { format!("no finding; notes: {}", notes.join("; ")) } else { found.join("; ") })
+            (!found.is_empty(), if found.is_empty() { format!("no finding; notes: {notes}") } else { found.join("; ") })
         } else {
             (errors == 0, if errors == 0 { "no error".to_owned() } else { found.join("; ") })
         })
@@ -631,4 +803,20 @@ impl CapabilityCases<'_> {
 fn answers_file(cap: &Capability) -> String {
     let shown = cap.provenance.file.shown();
     format!("{}.answers.json", shown.strip_suffix(".yaml").unwrap_or(shown))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::fill;
+
+    #[test]
+    fn a_glob_is_filled_to_one_path() {
+        assert_eq!(fill("**/*.{py,pyi}", Some("py")), "example.py");
+        assert_eq!(fill("src/**", Some("ts")), "src/example.ts");
+        assert_eq!(fill("tests/test_*.py", None), "tests/test_example.py");
+        assert_eq!(fill("/Dockerfile", None), "Dockerfile");
+        assert_eq!(fill("{app,lib}/{a,b{c,d}}/*", Some("rs")), "app/a/example.rs");
+        assert_eq!(fill(".github/workflows/", None), ".github/workflows/example");
+        assert_eq!(fill("**/*.[jt]s", None), "example.js");
+    }
 }

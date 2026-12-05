@@ -97,7 +97,7 @@ pub enum AppError {
 }
 
 fn lines<T: std::fmt::Display>(items: &[T]) -> String {
-    items.iter().map(ToString::to_string).collect::<Vec<_>>().join("\nforge: ")
+    items.iter().map(ToString::to_string).collect::<Vec<_>>().join("\n")
 }
 
 impl AppError {

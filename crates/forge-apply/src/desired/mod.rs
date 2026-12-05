@@ -81,6 +81,8 @@ pub trait SandboxValues {
 pub struct Inputs<'a> {
     /// The tool specs (forge-tools).
     pub tools: &'a ToolSpecs,
+    /// The release each tool resolves to here (06.54: codes are written under its names).
+    pub versions: &'a BTreeMap<ToolId, forge_core::version::Version>,
     /// `--settings-local`.
     pub settings: SettingsTarget,
     /// The active tools' servers.
@@ -154,9 +156,10 @@ pub fn build(plan: &Plan<'_, '_>, actual: &Actual, inputs: &Inputs<'_>) -> Resul
         }
         b.capabilities();
         b.servers()?;
-        let t = tools::artifacts(plan, inputs.tools.iter().map(AsRef::as_ref), actual)?;
+        let t = tools::artifacts(plan, inputs.tools.iter().map(AsRef::as_ref), inputs.versions, actual)?;
         b.out.files.extend(t.files);
         b.out.includes.extend(t.includes);
+        b.warnings.extend(t.warnings);
         match commit::artifact(plan.facts().catalog(), actual, &inputs.hooks_dir) {
             Some(commit::CommitArtifact::Hook(f)) => b.out.files.push(f),
             Some(commit::CommitArtifact::Block(block)) => b.out.blocks.push(block),
@@ -250,7 +253,11 @@ impl Builder<'_, '_, '_, '_> {
 
     /// Permission and sandbox policies (10.22, 10.23, 10.25).
     fn policies(&mut self) {
-        for p in self.plan.policies() {
+        // Resolution 93: of two sandbox entries setting one scalar key, the deeper pack's wins; written deepest
+        // first, the first scalar written stays (`SetIfAbsent`).
+        let mut policies: Vec<_> = self.plan.policies().collect();
+        policies.sort_by_key(|p| std::cmp::Reverse(p.policy.provenance.owner.depth()));
+        for p in policies {
             if p.placement.at().is_none() {
                 continue;
             }
@@ -277,6 +284,10 @@ impl Builder<'_, '_, '_, '_> {
                         }
                     },
                 };
+                if !value.is_array() && self.out.entries.iter().any(|e| e.file == machine.0 && e.key == key) {
+                    // A deeper pack's policy set this key already.
+                    continue;
+                }
                 self.entry(machine.clone(), key, value);
             }
         }

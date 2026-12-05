@@ -149,6 +149,9 @@ pub enum PackLine {
         id: String,
         /// Why.
         why: String,
+        /// An inactive bundled root pack: shown by `forge explain` only (168).
+        #[serde(skip)]
+        explain_only: bool,
     },
 }
 
@@ -197,6 +200,9 @@ pub struct RuleLine {
     /// The project file overriding the bundled one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub overridden_by: Option<String>,
+    /// Its condition's atoms left to the run, and how this machine judges them (03.13, 03.34).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub deferred: Option<String>,
 }
 
 /// One item of `personal`.
@@ -268,6 +274,11 @@ pub struct RolePatternLine {
 pub struct RoleLine {
     /// The role.
     pub role: String,
+    /// Whether it matches no file here.
+    pub empty: bool,
+    /// What reading its config values said (a value outside the repository, 03.47).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub notes: Vec<String>,
     /// Its effective patterns.
     pub patterns: Vec<RolePatternLine>,
 }
@@ -317,6 +328,17 @@ pub struct ToolsSection {
     pub versions: Vec<String>,
     /// Pins that differ between the lock and this Forge.
     pub pins: Vec<PinLine>,
+    /// Bundled tools a project file replaces (186).
+    pub replaced_tools: Vec<ReplacedTool>,
+}
+
+/// A bundled tool a project tool file replaces whole (02.24, 186).
+#[derive(Debug, Clone, Serialize)]
+pub struct ReplacedTool {
+    /// The tool.
+    pub tool: String,
+    /// The project file replacing it.
+    pub file: String,
 }
 
 /// One server of `servers`.
@@ -417,6 +439,13 @@ fn heading_list(out: &mut String, heading: &str, lines: impl IntoIterator<Item =
     }
 }
 
+/// The `drift` section's text: `Drift: none`, or `Drift:` and one line each.
+pub(crate) fn drift_text(drift: &[String]) -> String {
+    let mut out = String::new();
+    heading_list(&mut out, "Drift", drift.iter().cloned());
+    out
+}
+
 impl Report {
     /// Whether the report holds `key`: `capabilities` is left out when no capability is active (11.19).
     pub fn holds(&self, key: SectionKey) -> bool {
@@ -440,7 +469,10 @@ impl Report {
             SectionKey::Roles => self.roles.is_empty(),
             SectionKey::Audits => self.audits.is_empty(),
             SectionKey::Tools => {
-                self.tools.missing.is_empty() && self.tools.versions.is_empty() && self.tools.pins.is_empty()
+                self.tools.missing.is_empty()
+                    && self.tools.versions.is_empty()
+                    && self.tools.pins.is_empty()
+                    && self.tools.replaced_tools.is_empty()
             }
             SectionKey::Servers => self.servers.is_empty(),
             SectionKey::Changes => self.changes.is_empty(),
@@ -500,7 +532,7 @@ impl Report {
                 "Packs",
                 self.packs.iter().map(|p| match p {
                     PackLine::Active { id, reasons } => format!("{id} ({})", reasons.join("; ")),
-                    PackLine::Inactive { id, why } => format!("{id}: not active ({why})"),
+                    PackLine::Inactive { id, why, .. } => format!("{id}: not active ({why})"),
                 }),
             ),
             SectionKey::Rules => heading_list(
@@ -516,6 +548,9 @@ impl Report {
                     }
                     if !r.replaced_by.is_empty() {
                         let _ = write!(s, ", replaced by {}", r.replaced_by.join(", "));
+                    }
+                    if let Some(d) = &r.deferred {
+                        let _ = write!(s, ", {d}");
                     }
                     for e in &r.enforcements {
                         match &e.why {
@@ -580,7 +615,12 @@ impl Report {
                 "Roles",
                 self.roles.iter().map(|r| {
                     let pats: Vec<String> = r.patterns.iter().map(|p| format!("{} ({})", p.pattern, p.from)).collect();
-                    format!("{}: {}", r.role, pats.join(", "))
+                    let empty = if r.empty { "; matches no file here" } else { "" };
+                    let mut line = format!("{}: {}{empty}", r.role, pats.join(", "));
+                    for n in &r.notes {
+                        line.push_str(&format!("\n{n}"));
+                    }
+                    line
                 }),
             ),
             SectionKey::Audits => heading_list(
@@ -601,6 +641,9 @@ impl Report {
                     }),
                 );
                 heading_list(out, "Tool versions", t.versions.iter().cloned());
+                if t.pins.is_empty() {
+                    out.push_str("Tool pins: as this Forge pins them\n");
+                } else {
                 heading_list(
                     out,
                     "Tool pins",
@@ -613,6 +656,14 @@ impl Report {
                         )
                     }),
                 );
+                }
+                if !t.replaced_tools.is_empty() {
+                    heading_list(
+                        out,
+                        "Replaced tools",
+                        t.replaced_tools.iter().map(|r| format!("{}: replaced by {}", r.tool, r.file)),
+                    );
+                }
             }
             SectionKey::Servers => heading_list(
                 out,
@@ -636,7 +687,7 @@ impl Report {
                 let n = self.changes.len();
                 let _ = writeln!(out, "{n} file(s) differ from what apply would write (forge diff)");
             }
-            SectionKey::Drift => heading_list(out, "Drift", self.drift.iter().cloned()),
+            SectionKey::Drift => out.push_str(&drift_text(&self.drift)),
             SectionKey::Notes => heading_list(out, "Notes", self.notes.iter().map(ToString::to_string)),
         }
     }
@@ -665,8 +716,14 @@ impl Report {
         for c in &self.changes {
             out.push_str(&c.diff);
         }
-        self.text_of(SectionKey::Drift, &mut out);
+        out.push_str(&drift_text(&self.drift));
         out
+    }
+
+    /// The whole report as `forge status` shows it: inactive bundled root packs left out (168).
+    pub fn for_status(mut self) -> Report {
+        self.packs.retain(|p| !matches!(p, PackLine::Inactive { explain_only: true, .. }));
+        self
     }
 
     /// Keeps only the entries about `item` (a pack, rule, policy, capability or setup id): `forge explain`

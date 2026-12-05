@@ -10,6 +10,7 @@ use forge_apply::setup::SetupRunner;
 use forge_apply::{Actual, Built, ChangeSet, Record, build, diff};
 use forge_capabilities::{ToolHere, ToolsHere, Triggers};
 use forge_core::ids::ToolId;
+use forge_core::output::{Note, NoteKind, NoteSubject};
 use forge_core::platform::{Os as PlatformOs, Platform};
 use forge_core::world::World;
 use forge_model::{FactValue, Plan, UnitId};
@@ -69,10 +70,7 @@ impl MachineSide {
             Some(root) => hooks_dir(world, root),
             None => HooksDir::Outside,
         };
-        let os = match Platform::current().map(|p| p.os) {
-            Some(PlatformOs::Darwin) => Os::Macos,
-            _ => Os::Linux,
-        };
+        let os = this_os();
         Ok(MachineSide {
             servers: if plan.level() == Level::Project { servers } else { Vec::new() },
             triggers,
@@ -93,9 +91,11 @@ impl MachineSide {
         specs: &'a ToolSpecs,
         settings: SettingsTarget,
         sandbox: &'a dyn SandboxValues,
+        versions: &'a BTreeMap<ToolId, forge_core::version::Version>,
     ) -> Inputs<'a> {
         Inputs {
             tools: specs,
+            versions,
             settings,
             servers: &self.servers,
             triggers: &self.triggers,
@@ -107,6 +107,27 @@ impl MachineSide {
             hooks_dir: self.hooks_dir.clone(),
         }
     }
+}
+
+/// This machine's OS, as policies name it.
+fn this_os() -> Os {
+    match Platform::current().map(|p| p.os) {
+        Some(PlatformOs::Darwin) => Os::Macos,
+        _ => Os::Linux,
+    }
+}
+
+/// 04.93: the notes of the active policies for this machine's OS, said by apply and status.
+pub(crate) fn os_notes(plan: &Plan<'_, '_>) -> Vec<Note> {
+    let os = this_os();
+    plan.policies()
+        .filter(|p| p.placement.at().is_some())
+        .flat_map(|p| {
+            p.policy.os_notes.iter().filter(|n| n.os == os).map(|n| {
+                Note::new(NoteKind::Machine, n.says.clone()).about(NoteSubject::Rule(p.policy.id.clone()))
+            })
+        })
+        .collect()
 }
 
 /// Where git runs hooks: `git rev-parse --git-path hooks`, inside the repository or not (10.43).
@@ -226,11 +247,24 @@ pub(crate) fn tool_table(plan: &Plan<'_, '_>, resolver: &ToolResolver<'_>, units
 }
 
 /// The available gate's answers (05.17), read from a tool table resolved without downloading.
-pub(crate) struct TableHere<'a>(pub(crate) &'a ToolTable);
+pub(crate) struct TableHere<'a, 'f, 'c> {
+    /// The tools, resolved.
+    pub(crate) table: &'a ToolTable,
+    /// The plan, whose active packs define the tools that count.
+    pub(crate) plan: &'a Plan<'f, 'c>,
+}
 
-impl ToolsHere for TableHere<'_> {
+impl ToolsHere for TableHere<'_, '_, '_> {
     fn tool(&self, tool: &ToolId) -> ToolHere {
-        match self.0.get(tool, "") {
+        // 05.18: a tool counts only when a pack that is active here (or the project layer) defines it.
+        let defined = self.plan.facts().catalog().tool(tool).is_some_and(|t| match t.provenance.owner.pack() {
+            Some(pack) => self.plan.activation().at(pack).is_some(),
+            None => true,
+        });
+        if !defined {
+            return ToolHere::NotOfActivePack;
+        }
+        match self.table.get(tool, "") {
             Some(Ok(_)) => ToolHere::Resolves,
             Some(Err(Unavailable::NoTool { .. })) | None => ToolHere::NotOfActivePack,
             Some(Err(_)) => ToolHere::NotInstalled,

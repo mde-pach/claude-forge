@@ -21,6 +21,14 @@ pub(crate) fn diffs(cs: &ChangeSet) -> String {
     change_lines(cs).into_iter().map(|c| c.diff).collect()
 }
 
+/// `forge diff`'s text of a change set (11.23): its diffs, then its drift.
+pub(crate) fn diff_text(cs: &ChangeSet) -> String {
+    let mut out = diffs(cs);
+    let drift: Vec<String> = cs.drift().iter().map(ToString::to_string).collect();
+    out.push_str(&crate::report::drift_text(&drift));
+    out
+}
+
 /// Asks once for the changes needing a yes (10.7): `--yes` gives it; without a terminal the question is the error
 /// line; a no cancels (10.8). `Ok(None)`: go on.
 pub(crate) fn confirm(ctx: &Context<'_>, cs: &ChangeSet, yes: bool, verb: &str) -> Result<Option<Exit>, AppError> {
@@ -30,6 +38,14 @@ pub(crate) fn confirm(ctx: &Context<'_>, cs: &ChangeSet, yes: bool, verb: &str) 
         return Ok(None);
     }
     let question = format!("{verb} {}?", shared.join(", "));
+    // 10.7: the diff of what needs the yes comes first.
+    let shown: String = change_lines(cs)
+        .into_iter()
+        .zip(cs.changes())
+        .filter(|(_, c)| c.consent == Consent::Confirm)
+        .map(|(l, _)| l.diff)
+        .collect();
+    ctx.out.print(&shown)?;
     match ctx.prompt.terminal() {
         Terminal::Absent => {
             ctx.out.tell(&format!("{question} Re-run with --yes to confirm non-interactively."));

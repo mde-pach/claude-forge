@@ -140,7 +140,7 @@ impl Auditor<'_, '_> {
             return AuditStatus::of_refusal(&r);
         }
         let cwd = if dir.is_empty() { self.root.to_path_buf() } else { self.root.join(&dir) };
-        let ext = Path::new(&case_path(self.facts.catalog(), rule))
+        let ext = Path::new(&case_path(self.facts.catalog(), rule).unwrap_or_default())
             .extension()
             .map(|e| format!(".{}", e.to_string_lossy()))
             .unwrap_or_default();

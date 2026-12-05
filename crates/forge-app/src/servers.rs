@@ -287,14 +287,20 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
             .filter(|t| t.provenance.owner.pack().is_none_or(|p| active.contains_key(p)))
             .filter_map(|tool| {
                 let section = tool.serve.as_ref()?.get("mcp")?.clone();
+                // 10.32 (177): set up only when at least one of its languages holds.
+                let holding = self.holding(&section);
+                if holding.is_empty() {
+                    return None;
+                }
                 let server = text(&section, "server");
                 let tools = section.get("tools").cloned().unwrap_or(Value::Null);
                 Some(Server {
                     tool: tool.id.clone(),
                     tools: ServerTools { server: server.clone(), read: strings(tools.get("read")), edit: strings(tools.get("edit")) },
                     entry: mcp_entry(&tool.id, &section, specs),
-                    files: project_files(&section, &name, &self.holding(&section)),
-                    runtime: Vec::new(),
+                    files: project_files(&section, &name, &holding),
+                    // 10.33 (176): the runtime-state directories the facet names.
+                    runtime: strings(section.get("runtime")),
                     conflicts: strings(section.pointer("/conflicts/plugins")),
                 })
             })

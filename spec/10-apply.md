@@ -118,7 +118,7 @@ chapter 06.
 
 ### Tool servers and plugins
 
-- **10.32** For each active tool with a server facet, apply adds its server to `.mcp.json`
+- **10.32** For each active tool with a server facet and at least one of its languages holding (06.141), apply adds its server to `.mcp.json`
   (`mcpServers.<server>`), and `enabledMcpjsonServers` `<server>` and `permissions.allow` `mcp__<server>` to
   `.claude/settings.json`; these are shared entries. A tool is active here when its pack is active (or it is the
   project's own). The `.mcp.json` entry is `{"command": "sh", "args": ["-c", <line>], "alwaysLoad": true}`, its
@@ -129,7 +129,7 @@ chapter 06.
   directory's name as a JSON string, and a `{languages}` line is one `- <id>` line per language that holds (06.141),
   at its indent.
 - **10.33** The server's project files the facet names are owned shared files; the directories it names as its
-  runtime state are recorded as runtime.
+  runtime state (`serve.mcp.runtime`) are recorded as runtime.
 - **10.34** With `--settings-local`, no `.mcp.json` entry is written, and apply says the server is not set up.
 - **10.35** For each Claude Code plugin a server facet conflicts with that the person's user settings enable,
   apply adds `enabledPlugins.<plugin>` `false` to `.claude/settings.local.json` as a machine entry. A plugin id is

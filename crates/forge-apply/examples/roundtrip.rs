@@ -212,8 +212,10 @@ fn main() -> Result<(), Error> {
 
     let bases = Bases::project(root.clone(), claude.clone(), world.home.machine_record(&RepoId::of_root(&root)?));
     let plugins = BTreeSet::new();
+    let versions = std::collections::BTreeMap::new();
     let inputs = ApplyInputs {
         tools: &specs,
+        versions: &versions,
         settings: SettingsTarget::Shared,
         servers: &[],
         triggers: &[],

@@ -120,7 +120,7 @@ fn run(args: &[OsString]) -> u8 {
         Ok(cli) => cli,
         Err(e) => return usage(&e),
     };
-    command(&ctx, &grammars, cli.command)
+    command(&ctx, &grammars, cli.command, reports)
 }
 
 /// Help and `--version` on stdout, exit 0; a usage error as one `forge: ` line, exit 2 (11.14).
@@ -165,7 +165,7 @@ fn render_as(json: bool) -> Render {
 }
 
 /// Runs a command: the session, an internal entry, a server, or a use case.
-fn command(ctx: &Context<'_>, grammars: &AstGrammars, command: Command) -> u8 {
+fn command(ctx: &Context<'_>, grammars: &AstGrammars, command: Command, reports: bool) -> u8 {
     let result = match command {
         Command::Hook(h) => return hook_call(ctx, grammars, &h),
         Command::Internal(i) => return internal::run(ctx, &i),
@@ -184,7 +184,7 @@ fn command(ctx: &Context<'_>, grammars: &AstGrammars, command: Command) -> u8 {
         ),
         Command::Remove(a) => forge_app::remove::remove(
             ctx,
-            RemoveFlags { target: target(&a.level), dry_run: a.dry_run, yes: a.yes, force: false },
+            RemoveFlags { target: target(&a.level), dry_run: a.dry_run, yes: a.yes, force: a.force },
         ),
         Command::Status(a) => forge_app::status::status(ctx, target(&a.level), render_as(a.json)),
         Command::Diff(a) => forge_app::status::diff(ctx, target(&a.level), render_as(a.json)),
@@ -210,6 +210,13 @@ fn command(ctx: &Context<'_>, grammars: &AstGrammars, command: Command) -> u8 {
         Command::SelfCmd(SelfCommand::Update { version }) => forge_app::self_update::self_update(ctx, version.as_deref()),
         Command::Types(t) => forge_app::types::types(ctx, &t.unit, &t.op, stdin_request().as_deref()),
     };
+    // 11.8: a report command that could not render its report still says the launcher's note, on stderr.
+    if reports
+        && result.is_err()
+        && let Some(note) = ctx.launcher
+    {
+        ctx.out.note(note);
+    }
     render(ctx, result)
 }
 

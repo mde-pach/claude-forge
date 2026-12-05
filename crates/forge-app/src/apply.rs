@@ -7,7 +7,10 @@ use std::collections::BTreeMap;
 use forge_apply::setup::{Command, accept};
 use forge_apply::{Audience, ChangeSet, Consent, Proposal};
 use forge_capabilities::{SelectorConfig, SelectorKey, SelectorStore};
+use forge_apply::desired::CLAUDE_CODE_MIN;
 use forge_core::FORGE_VERSION;
+use forge_core::version::Version;
+use forge_core::world::proc::Invocation;
 use forge_core::ids::{RuleId, SetupId};
 use forge_core::output::{Note, NoteKind};
 use forge_core::world::env::Downloads;
@@ -22,7 +25,7 @@ use crate::forge_yaml::{DECLINED, Entry, Recorded, record};
 use crate::pipeline::enforcement_tools;
 use crate::port::{Question, Reply, Terminal};
 use crate::project::{Loaded, PERSONAL_FILE, PROJECT_FILE, Target};
-use crate::writing::{Outcome, confirm, diffs, notice_lines, write_changes};
+use crate::writing::{Outcome, confirm, diff_text, notice_lines, write_changes};
 
 /// At most this many plan-write-setup rounds in one apply (05.80).
 const ROUNDS: usize = 3;
@@ -56,6 +59,7 @@ impl ApplyFlags {
 /// `forge apply`: exit 0 when written or up to date; 1 on a stuck change, a refused consent, a failed write, or a
 /// confirmation needed without a terminal (11.31).
 pub fn apply(ctx: &Context<'_>, flags: ApplyFlags) -> Result<Exit, AppError> {
+    claude_code_refusal(ctx)?;
     if let Some(exit) = upgrade_refusal(ctx, flags)? {
         return Ok(exit);
     }
@@ -65,6 +69,7 @@ pub fn apply(ctx: &Context<'_>, flags: ApplyFlags) -> Result<Exit, AppError> {
     let mut asked_decisions = false;
     let mut first = true;
     let mut exit = Exit::Done;
+    let mut totals = Totals::default();
     for _ in 0..ROUNDS {
         let loaded = Loaded::load(ctx, flags.target)?;
         loaded.refuse_unknown_ids()?;
@@ -75,7 +80,7 @@ pub fn apply(ctx: &Context<'_>, flags: ApplyFlags) -> Result<Exit, AppError> {
                     return Ok(Round::Decided(entries));
                 }
             }
-            round(ctx, flags, a, first)
+            round(ctx, flags, a, first, &mut totals)
         })?;
         first = false;
         match round {
@@ -93,7 +98,30 @@ pub fn apply(ctx: &Context<'_>, flags: ApplyFlags) -> Result<Exit, AppError> {
             }
         }
     }
+    totals.say(ctx);
     Ok(exit)
+}
+
+/// What every round of one apply wrote, said once at its end (05.76).
+#[derive(Debug, Default)]
+struct Totals {
+    written: usize,
+    to_commit: Vec<String>,
+}
+
+impl Totals {
+    fn say(mut self, ctx: &Context<'_>) {
+        self.to_commit.sort();
+        self.to_commit.dedup();
+        if self.written == 0 && self.to_commit.is_empty() {
+            return;
+        }
+        let mut summary = format!("applied {} change(s)", self.written);
+        if !self.to_commit.is_empty() {
+            summary.push_str(&format!("; to commit: {}", self.to_commit.join(", ")));
+        }
+        ctx.out.tell(&summary);
+    }
 }
 
 /// What one round ended with.
@@ -132,6 +160,41 @@ fn record_decisions(ctx: &Context<'_>, loaded: &Loaded<'_>, entries: &[DecidedEn
     Ok(())
 }
 
+/// The first `<major>.<minor>.<patch>` of `text` (12.6).
+fn first_version(text: &str) -> Option<Version> {
+    text.split(|c: char| !(c.is_ascii_digit() || c == '.'))
+        .filter_map(|word| {
+            let parts: Vec<&str> = word.trim_matches('.').split('.').collect();
+            (parts.len() >= 3 && parts[..3].iter().all(|p| !p.is_empty()))
+                .then(|| Version::parse(&parts[..3].join(".")).ok())
+                .flatten()
+        })
+        .next()
+}
+
+/// 12.6: a Claude Code older than this Forge needs is refused before anything is planned or written.
+fn claude_code_refusal(ctx: &Context<'_>) -> Result<(), AppError> {
+    let world = ctx.world;
+    let Ok(minimum) = Version::parse(CLAUDE_CODE_MIN) else { return Ok(()) };
+    let Some(claude) = world.env.path_dirs().into_iter().map(|d| d.join("claude")).find(|p| p.is_file()) else {
+        // No `claude` on the search path: 12.6 refuses it, but nothing to compare here yet; see the crate README.
+        return Ok(());
+    };
+    let found = world
+        .proc
+        .run(&Invocation::new(&claude).arg("--version"))
+        .ok()
+        .filter(|o| o.status.success())
+        .and_then(|o| first_version(&o.stdout_text()));
+    match found {
+        Some(v) if v < minimum => Err(AppError::Other(format!(
+            "Claude Code {v} is too old; forge needs claude >= {CLAUDE_CODE_MIN}"
+        ))),
+        Some(_) => Ok(()),
+        None => Err(AppError::Other(format!("Claude Code not found; forge needs claude >= {CLAUDE_CODE_MIN}"))),
+    }
+}
+
 /// 12.40: with `--upgrade`, an installed Forge older than the pinned one is refused.
 fn upgrade_refusal(ctx: &Context<'_>, flags: ApplyFlags) -> Result<Option<Exit>, AppError> {
     if !flags.upgrade || flags.target == Target::User {
@@ -159,11 +222,11 @@ fn selector_consent(ctx: &Context<'_>, flags: ApplyFlags) -> Result<(), AppError
     let disclosure = config.disclosure();
     let other = |e: forge_capabilities::StoreError| AppError::Other(e.to_string());
     if !store.consented_to(&disclosure).map_err(other)? {
+        // 05.37 (171): the disclosure is shown whenever consent is sought; only the question needs a terminal.
+        ctx.out.print(&format!("{disclosure}\n"))?;
         let yes = flags.capability_selector
-            || (ctx.prompt.terminal() == Terminal::Attended && {
-                ctx.out.print(&format!("{disclosure}\n"))?;
-                ctx.prompt.ask(&Question::YesNo("Use the capability selector on this machine?")) == Reply::Yes
-            });
+            || (ctx.prompt.terminal() == Terminal::Attended
+                && ctx.prompt.ask(&Question::YesNo("Use the capability selector on this machine?")) == Reply::Yes);
         if !yes {
             ctx.out.note(&Note::new(NoteKind::Config, "capabilities stay off on this machine (no consent)"));
             return Ok(());
@@ -286,17 +349,22 @@ fn command_line(c: &Command) -> String {
 }
 
 /// One round: the change set's proposals, consent, the write, the setups, provisioning, the notes.
-fn round(ctx: &Context<'_>, flags: ApplyFlags, a: Analysis<'_, '_, '_>, first: bool) -> Result<Round, AppError> {
+fn round(
+    ctx: &Context<'_>,
+    flags: ApplyFlags,
+    a: Analysis<'_, '_, '_>,
+    first: bool,
+    totals: &mut Totals,
+) -> Result<Round, AppError> {
     let cs: &ChangeSet = &a.prepared.changes;
     if flags.dry_run {
-        let mut text = diffs(cs);
-        for d in cs.drift() {
-            text.push_str(&format!("{d}\n"));
-        }
-        ctx.out.print(&text)?;
+        // 10.58: what `forge diff` prints.
+        ctx.out.print(&diff_text(cs))?;
         return Ok(Round::Ended { exit: Exit::Done, declined: Vec::new() });
     }
     let mut declined = Vec::new();
+    // A confirmation was needed without a terminal (11.31): the round ends with 1.
+    let mut unanswered = false;
     // The change set's own proposals: the commit check and include setups.
     let mut keep: BTreeMap<Proposal, bool> = BTreeMap::new();
     for c in cs.changes() {
@@ -323,6 +391,7 @@ fn round(ctx: &Context<'_>, flags: ApplyFlags, a: Analysis<'_, '_, '_>, first: b
                         false
                     }
                     None => {
+                        unanswered = true;
                         ctx.out.tell(&format!(
                             "the project's {setup} setup is incomplete; re-run with --yes to add forge's include to {}",
                             c.path
@@ -339,35 +408,36 @@ fn round(ctx: &Context<'_>, flags: ApplyFlags, a: Analysis<'_, '_, '_>, first: b
         _ => true,
     });
     if first && cs.is_up_to_date() && a.setups.is_empty() {
+        say_drift(ctx, &cs);
+        provision(ctx, &a);
         print_notes(ctx, &a, true);
+        if unanswered {
+            return Ok(Round::Ended { exit: Exit::No, declined });
+        }
         ctx.out.tell("up to date");
         return Ok(Round::Ended { exit: Exit::Done, declined });
     }
-    let written = if cs.changes().is_empty() {
-        0
-    } else {
+    // A record-only change (its version keys, 12.40) is written too.
+    if !cs.is_up_to_date() {
         if let Some(exit) = confirm(ctx, &cs, flags.yes, "Write forge's entries to")? {
             return Ok(Round::Ended { exit, declined });
         }
         match write_changes(ctx, &a.loaded.bases, &cs, flags.force)? {
-            Outcome::Written(w) => w.changes,
+            Outcome::Written(w) => totals.written += w.changes,
             Outcome::Ended(exit) => return Ok(Round::Ended { exit, declined }),
         }
-    };
-    // Setups are made from the repository as the write left it (05.69): plan again first.
-    let setups_now = written == 0 || a.setups.is_empty();
+    }
+    say_drift(ctx, &cs);
     for line in notice_lines(&cs) {
         ctx.out.tell(&line);
     }
-    let mut to_commit: Vec<String> = cs
-        .changes()
-        .iter()
-        .filter(|c| c.audience == Audience::Shared)
-        .map(|c| c.path.to_string())
-        .collect();
-    // Setups (05.66–05.80): project level only.
+    totals.to_commit.extend(
+        cs.changes().iter().filter(|c| c.audience == Audience::Shared).map(|c| c.path.to_string()),
+    );
+    // Setups (05.66–05.80): project level only, proposed in the round that wrote Forge's files; an accepted one
+    // plans again (05.80).
     let mut accepted_any = false;
-    if flags.target != Target::User && setups_now {
+    if flags.target != Target::User {
         for p in &a.setups {
             let mut shown = String::new();
             for c in &p.changes {
@@ -391,7 +461,7 @@ fn round(ctx: &Context<'_>, flags: ApplyFlags, a: Analysis<'_, '_, '_>, first: b
                 Some(true) => match accept(p, &a.loaded.bases, a.runner) {
                     Ok(files) => {
                         accepted_any = true;
-                        to_commit.extend(files.iter().map(ToString::to_string));
+                        totals.to_commit.extend(files.iter().map(ToString::to_string));
                     }
                     Err(f) => ctx.out.tell(f.to_string().trim_start_matches("forge: ")),
                 },
@@ -404,22 +474,21 @@ fn round(ctx: &Context<'_>, flags: ApplyFlags, a: Analysis<'_, '_, '_>, first: b
             }
         }
     }
-    to_commit.sort();
-    to_commit.dedup();
-    if written > 0 || !to_commit.is_empty() {
-        let mut summary = format!("applied {written} change(s)");
-        if !to_commit.is_empty() {
-            summary.push_str(&format!("; to commit: {}", to_commit.join(", ")));
-        }
-        ctx.out.tell(&summary);
-    }
-    let exit = Exit::no_when(cs.leaves_blocks());
-    if (accepted_any || !setups_now) && exit == Exit::Done {
+    let exit = if unanswered { Exit::No } else { Exit::no_when(cs.leaves_blocks()) };
+    if accepted_any && exit == Exit::Done {
         return Ok(Round::Again { declined });
     }
     provision(ctx, &a);
     print_notes(ctx, &a, true);
     Ok(Round::Ended { exit, declined })
+}
+
+/// The drift a write leaves (entries the person overrode, blocks without markers): said, never written (10.11,
+/// 10.49).
+fn say_drift(ctx: &Context<'_>, cs: &ChangeSet) {
+    for d in cs.drift() {
+        ctx.out.tell(&d.to_string());
+    }
 }
 
 fn off(setup: &SetupId, reason: String) -> DecidedEntry {
@@ -459,5 +528,8 @@ fn print_notes(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>, take: bool) {
     }
     for w in a.prepared.built.warnings.iter().chain(&a.setup_notes).chain(&a.tools.refused) {
         ctx.out.note(&Note::new(NoteKind::Config, w.clone()));
+    }
+    for n in crate::pipeline::os_notes(a.plan) {
+        ctx.out.note(&n);
     }
 }

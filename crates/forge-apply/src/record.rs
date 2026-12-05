@@ -11,7 +11,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::artifact::Audience;
-use crate::place::{ArtifactPath, Bases, KeyPath, PathError, SettingsFile};
+use crate::place::{ArtifactPath, Bases, KeyPath, PathError, Root, SettingsFile};
 
 /// The shared record's first line.
 pub const HEADER: &str = "# Generated file: do not edit.";
@@ -155,8 +155,10 @@ pub enum RecordError {
 }
 
 #[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
 struct Wire {
+    /// Keys Forge never writes: each is a problem (10.56).
+    #[serde(flatten)]
+    other: BTreeMap<String, toml::Value>,
     forge: Option<String>,
     claude_code_min: Option<String>,
     plan: Option<String>,
@@ -181,15 +183,19 @@ struct Wire {
 }
 
 #[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
 struct WireFile {
+    /// Keys Forge never writes: each is a problem (10.56).
+    #[serde(flatten)]
+    other: BTreeMap<String, toml::Value>,
     path: String,
     hash: String,
 }
 
 #[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
 struct WireEntry {
+    /// Keys Forge never writes: each is a problem (10.56).
+    #[serde(flatten)]
+    other: BTreeMap<String, toml::Value>,
     file: String,
     path: Vec<String>,
     value: Option<String>,
@@ -198,8 +204,10 @@ struct WireEntry {
 }
 
 #[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
 struct WireBlock {
+    /// Keys Forge never writes: each is a problem (10.56).
+    #[serde(flatten)]
+    other: BTreeMap<String, toml::Value>,
     file: String,
     manager: String,
     created: bool,
@@ -207,8 +215,10 @@ struct WireBlock {
 }
 
 #[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
 struct WireInclude {
+    /// Keys Forge never writes: each is a problem (10.56).
+    #[serde(flatten)]
+    other: BTreeMap<String, toml::Value>,
     file: String,
     tool: String,
     path: Vec<String>,
@@ -218,10 +228,15 @@ struct WireInclude {
 }
 
 #[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
 struct WireRuntime {
+    /// Keys Forge never writes: each is a problem (10.56).
+    #[serde(flatten)]
+    other: BTreeMap<String, toml::Value>,
     path: String,
 }
+
+/// The git hook Forge writes as an owned file (10.40), wherever the hooks directory is.
+const COMMIT_HOOK: &str = "pre-commit";
 
 fn is_hash(s: &str) -> bool {
     s.len() == 64 && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
@@ -273,9 +288,28 @@ impl Reader<'_> {
         }
     }
 
+    /// Keys of a table Forge never writes.
+    fn unknown(&mut self, at: &str, other: &BTreeMap<String, toml::Value>) {
+        for k in other.keys() {
+            self.problems.push(format!("{at}unknown key {k}"));
+        }
+    }
+
+    /// 10.56: an owned file only where Forge writes one: inside a dot-directory of the base (`.claude/`, `.forge/`,
+    /// a server's directory), a commit hook, or Claude Code's directory.
+    fn owned_place(&mut self, path: &ArtifactPath) {
+        let rel = path.rel();
+        let in_dot_dir = rel.starts_with('.') && rel.contains('/');
+        if self.bases.level() == Level::Project && path.root() == Root::Base && !in_dot_dir && path.name() != COMMIT_HOOK {
+            self.problems.push(format!("{rel}: Forge writes no owned file there"));
+        }
+    }
+
     fn read(mut self, w: Wire) -> Result<Store, Vec<String>> {
         let mut out = Vec::new();
+        self.unknown("", &w.other);
         for f in w.files {
+            self.unknown(&format!("files {}: ", f.path), &f.other);
             if !is_hash(&f.hash) {
                 self.problems.push(format!("{}: hash is not a lowercase sha256", f.path));
             }
@@ -283,12 +317,14 @@ impl Reader<'_> {
                 self.problems.push(format!("{}: Forge never writes a record as an owned file", f.path));
             }
             if let Some(path) = self.path(&f.path) {
+                self.owned_place(&path);
                 out.push(Recorded::File { path, hash: f.hash });
             }
         }
         let allowed = self.entry_files();
         for e in w.entries {
             let at = format!("{} {}", e.file, e.path.join("."));
+            self.unknown(&format!("entries {at}: "), &e.other);
             let value = self.value(&at, e.value, e.json);
             if let (Some(file), Some(value)) = (self.path(&e.file), value) {
                 if allowed.contains(&file) {
@@ -299,6 +335,7 @@ impl Reader<'_> {
             }
         }
         for b in w.blocks {
+            self.unknown(&format!("blocks {}: ", b.file), &b.other);
             if !is_hash(&b.hash) {
                 self.problems.push(format!("{}: hash is not a lowercase sha256", b.file));
             }
@@ -308,12 +345,14 @@ impl Reader<'_> {
         }
         for i in w.includes {
             let at = format!("{} {}", i.file, i.path.join("."));
+            self.unknown(&format!("includes {at}: "), &i.other);
             let value = self.value(&at, i.value, i.json);
             if let (Some(file), Some(value)) = (self.path(&i.file), value) {
                 out.push(Recorded::Include { file, tool: i.tool, key: KeyPath::new(i.path), value, created: i.created });
             }
         }
         for r in w.runtime {
+            self.unknown(&format!("runtime {}: ", r.path), &r.other);
             if let Some(path) = self.path(&r.path) {
                 out.push(Recorded::Runtime { path });
             }

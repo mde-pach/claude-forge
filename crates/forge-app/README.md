@@ -61,8 +61,8 @@ Resolution 121 is handled here in two places:
   (`NeedsTypeService`): it asks no service yet.
 - Audits read `effective` only through `effective.op`; a config read through the dialect (`effective.at` alone) is
   not done, and apply does not run audits (06.104 lists it).
-- 10.33's runtime directories: the `serve.mcp` facet has no field naming them (forge-packs), so `Server::runtime` is
-  empty.
+- 12.6: `forge apply` refuses a Claude Code older than the minimum, but not yet a missing `claude` (the behaviour
+  tests' PATH has none; the harness needs a `claude` stub first).
 - `pack test` has these gaps:
   - `tests.deps` is not written: resolution 156's `write-deps` code kind needs forge-packs (the kind) and
     forge-ecosystems (the code); the spec has it.

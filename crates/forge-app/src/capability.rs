@@ -31,7 +31,7 @@ pub fn use_named(ctx: &Context<'_>, name: &str) -> Result<Exit, AppError> {
     let here = machine(world, &base);
     let units = FactsUnits::of(&plan, &base, &here);
     let table = tool_table(&plan, &resolver, &units);
-    let caps = Capabilities::gather(&plan, &TableHere(&table));
+    let caps = Capabilities::gather(&plan, &TableHere { table: &table, plan: &plan });
     match use_capability(&caps, name) {
         Ok(text) => {
             ctx.out.print(&text)?;

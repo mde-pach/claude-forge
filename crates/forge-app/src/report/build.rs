@@ -19,6 +19,7 @@ use forge_model::{
 use forge_packs::Origin;
 use forge_packs::ids::Decidable;
 use forge_packs::model::Provenance;
+use forge_packs::model::condition::Atom;
 use forge_packs::model::items::{Deliver, Enforcement, Level};
 use forge_packs::model::values::Polarity;
 use forge_services::policy::{SUPERVISION, WAITS};
@@ -29,7 +30,7 @@ use forge_tools::{ToolSpecs, ToolTable, Unavailable};
 use super::unified::unified;
 use super::{
     AuditLine, CapabilitiesSection, CapabilityLine, ChangeLine, CommitCheck, Counts, EnforcementLine, ForgeLine,
-    MissingTool, PackLine, PersonalLine, PinLine, Report, RoleLine, RolePatternLine, RuleLine, ServerLine,
+    MissingTool, PackLine, PersonalLine, PinLine, ReplacedTool, Report, RoleLine, RolePatternLine, RuleLine, ServerLine,
     SetupsSection, ToolsSection, WhyLine,
 };
 use crate::context::Context;
@@ -57,11 +58,43 @@ pub(crate) fn because(v: &Verdict<'_>) -> String {
         .deciding()
         .iter()
         .filter_map(|d| match &d.reason {
-            Reason::Atom { atom, seen, .. } => Some(format!("{}: {seen}", atom.kind().as_str())),
+            Reason::Atom { atom, seen, .. } => Some(format!("{}: {seen}", atom_text(atom))),
             _ => None,
         })
         .collect();
     if parts.is_empty() { "its condition".to_owned() } else { parts.join("; ") }
+}
+
+/// An atom with its argument, as written in a condition (03.11): `files [never.flag]`, `env ACME_X`.
+pub(crate) fn atom_text(atom: &Atom) -> String {
+    fn list<T: std::fmt::Display>(items: impl IntoIterator<Item = T>) -> String {
+        format!("[{}]", items.into_iter().map(|i| i.to_string()).collect::<Vec<_>>().join(", "))
+    }
+    fn range(r: Option<&forge_core::version::VersionRange>) -> String {
+        r.map(|r| format!(" {r}")).unwrap_or_default()
+    }
+    let arg = match atom {
+        Atom::Files { globs, .. } | Atom::Sources(globs) => list(globs.patterns()),
+        Atom::Content { files, pattern, .. } => format!("{} /{pattern}/", list(files.patterns())),
+        Atom::Key(k) => {
+            let at = k.at.as_str();
+            if at.is_empty() { k.file.clone() } else { format!("{} {at}", k.file) }
+        }
+        Atom::Dep { names, range: r, .. } => format!("{}{}", names.join(" | "), range(r.as_ref())),
+        Atom::Pin { manager, range: r, .. } => format!("{manager}{}", range(r.as_ref())),
+        Atom::Declares(s) => s.to_string(),
+        Atom::Library(e) | Atom::Published(e) => e.to_string(),
+        Atom::Fact { fact, values, .. } => format!("{fact} = {}", values.join(" | ")),
+        Atom::Packs(p) => list(p),
+        Atom::Roles(r) => list(r),
+        Atom::Rules(r) => list(r),
+        Atom::Env { var, matches } => match matches {
+            Some(m) => format!("{var} /{m}/"),
+            None => var.clone(),
+        },
+        Atom::LocalFile { file, .. } => file.clone(),
+    };
+    format!("{} {arg}", atom.kind().as_str())
 }
 
 fn decision(b: &Binding, level: Level) -> String {
@@ -122,7 +155,7 @@ fn overridden(p: &Provenance) -> Option<String> {
     p.overrides.as_ref().map(|_| p.file.shown().to_owned())
 }
 
-impl Sources<'_, '_, '_> {
+impl<'c> Sources<'_, '_, 'c> {
     fn level(&self) -> Level {
         self.plan.level()
     }
@@ -148,15 +181,29 @@ impl Sources<'_, '_, '_> {
                     out.push(PackLine::Active { id: id.to_string(), reasons });
                 }
                 PackState::Inactive(why) => {
+                    // 168: status lists inactive project packs and inactive children of active packs; an inactive
+                    // bundled root pack only in `forge explain`.
+                    let project = self
+                        .plan
+                        .facts()
+                        .catalog()
+                        .pack(id)
+                        .is_some_and(|p| p.provenance.file.origin() == Origin::Project);
+                    let parent_active = id.parent().is_some_and(|p| self.plan.activation().at(&p).is_some());
                     let why = match why {
+                        Inactive::OtherLevel => continue,
                         Inactive::Removed => "removed in forge.yaml".to_owned(),
                         Inactive::UnderRemoved(p) => format!("{p} is removed in forge.yaml"),
-                        Inactive::Condition(per_unit) if id.parent().is_some_and(|p| self.plan.activation().at(&p).is_some()) => {
+                        Inactive::ParentInactive(p) => format!("{p} is not active"),
+                        Inactive::Condition(per_unit) => {
                             per_unit.first().map_or_else(|| "its condition does not hold".to_owned(), because)
                         }
-                        Inactive::OtherLevel | Inactive::ParentInactive(_) | Inactive::Condition(_) => continue,
                     };
-                    out.push(PackLine::Inactive { id: id.to_string(), why });
+                    let explain_only = !project && !parent_active && id.parent().is_none();
+                    if !project && !parent_active && !explain_only {
+                        continue;
+                    }
+                    out.push(PackLine::Inactive { id: id.to_string(), why, explain_only });
                 }
             }
         }
@@ -222,6 +269,7 @@ impl Sources<'_, '_, '_> {
                 }
             }
             lines.push(RuleLine {
+                deferred: self.deferred(r),
                 id: r.rule.id.to_string(),
                 kind: "rule",
                 origin: origin(&r.rule.provenance),
@@ -248,9 +296,33 @@ impl Sources<'_, '_, '_> {
                 replaces: p.policy.replaces.iter().map(ToString::to_string).collect(),
                 replaced_by: replaced,
                 overridden_by: overridden(&p.policy.provenance),
+                deferred: None,
             });
         }
         (lines, counts)
+    }
+
+    /// A rule's condition left to the run (03.13): its deferred atoms, and how this machine judges them now
+    /// (03.34).
+    fn deferred(&self, r: &forge_model::PlannedRule<'c>) -> Option<String> {
+        let ru = r.units.iter().find(|u| matches!(u.gate, forge_model::Gate::Deferred(_)))?;
+        let forge_model::Gate::Deferred(v) = &ru.gate else { return None };
+        let atoms: Vec<String> = v
+            .deciding()
+            .iter()
+            .filter_map(|d| match &d.reason {
+                Reason::Atom { atom, .. } => Some(atom_text(atom)),
+                _ => None,
+            })
+            .collect();
+        let mut line = format!("judged when it runs: {}", atoms.join("; "));
+        if let Some(root) = &self.loaded.root {
+            let machine = machine(self.ctx.world, root);
+            let now = self.plan.judge_at_run(&machine).eval(&r.rule.when, ru.unit);
+            let word = if now.holds() { "holds" } else { "does not hold" };
+            line.push_str(&format!("; {word} now: {} (this machine)", because(&now)));
+        }
+        Some(line)
     }
 
     /// A rule's tool enforcement's audit status (06.111), as the audits ran.
@@ -316,6 +388,30 @@ impl Sources<'_, '_, '_> {
         let machine = machine(self.ctx.world, root);
         let judge = self.plan.judge_at_run(&machine);
         let mut out = Vec::new();
+        // 02.27: a project item of an inactive pack is not active because its pack is not.
+        let project_rules = self
+            .plan
+            .rules()
+            .filter(|r| r.rule.provenance.file.origin() == Origin::Project)
+            .map(|r| (r.rule.id.to_string(), &r.placement));
+        let project_policies = self
+            .plan
+            .policies()
+            .filter(|p| p.policy.provenance.file.origin() == Origin::Project)
+            .map(|p| (p.policy.id.to_string(), &p.placement));
+        for (id, placement) in project_rules.chain(project_policies) {
+            match placement {
+                Placement::Inactive(Inactivity::PackInactive(pack)) => {
+                    out.push(WhyLine { id, why: format!("pack {pack} is not active") });
+                }
+                // 03.11: its condition's failing branch, in one line.
+                Placement::Inactive(Inactivity::Condition(per_unit)) => {
+                    let why = per_unit.first().map_or_else(|| "its condition does not hold".to_owned(), because);
+                    out.push(WhyLine { id, why });
+                }
+                Placement::Inactive(Inactivity::Replaced(_)) | Placement::Active { .. } => {}
+            }
+        }
         for r in self.plan.rules().filter(|r| r.placement.at().is_some()) {
             for ru in &r.units {
                 if let forge_model::Gate::Deferred(_) = ru.gate {
@@ -331,7 +427,7 @@ impl Sources<'_, '_, '_> {
     }
 
     fn capabilities(&self) -> Option<CapabilitiesSection> {
-        let caps = Capabilities::gather(self.plan, &TableHere(self.table));
+        let caps = Capabilities::gather(self.plan, &TableHere { table: self.table, plan: self.plan });
         if caps.active().is_empty() {
             return None;
         }
@@ -395,7 +491,16 @@ impl Sources<'_, '_, '_> {
     }
 
     fn setups(&self) -> SetupsSection {
-        let open = self.setups.iter().map(|p| WhyLine { id: p.setup.to_string(), why: p.question() }).collect();
+        let mut open: Vec<WhyLine> =
+            self.setups.iter().map(|p| WhyLine { id: p.setup.to_string(), why: p.question() }).collect();
+        // 05.73: an include the change set proposes is an open setup too.
+        for c in self.prepared.changes.changes() {
+            if let forge_apply::Consent::Proposal(forge_apply::Proposal::Include(setup)) = &c.consent
+                && !open.iter().any(|o| o.id == setup.to_string())
+            {
+                open.push(WhyLine { id: setup.to_string(), why: format!("add forge's include to {}", c.path) });
+            }
+        }
         let notes = self
             .prepared
             .built
@@ -434,6 +539,8 @@ impl Sources<'_, '_, '_> {
             .filter(|r| used.contains(r.name().as_str()))
             .map(|r| RoleLine {
                 role: r.name().to_string(),
+                empty: !facts.files().paths().iter().any(|f| r.matches(facts.files(), facts.units(), f)),
+                notes: r.notes().to_vec(),
                 patterns: r
                     .patterns()
                     .iter()
@@ -443,7 +550,7 @@ impl Sources<'_, '_, '_> {
                             Polarity::Exclude => format!("!{}", p.glob),
                         },
                         from: match &p.source {
-                            PatternSource::Default => "pack".to_owned(),
+                            PatternSource::Default => "default".to_owned(),
                             PatternSource::Config(path) => path.clone(),
                             PatternSource::PartOf(role) => format!("part of {role}"),
                             PatternSource::ProjectConfig => "forge.yaml".to_owned(),
@@ -472,7 +579,59 @@ impl Sources<'_, '_, '_> {
                 pins.push(PinLine { tool: spec.id().to_string(), locked: lock, forge });
             }
         }
-        ToolsSection { missing, versions: self.table.version_lines(self.specs), pins }
+        let replaced_tools = self
+            .plan
+            .facts()
+            .catalog()
+            .tools()
+            .filter(|t| t.provenance.overrides.is_some())
+            .map(|t| ReplacedTool { tool: t.id.to_string(), file: t.provenance.file.shown().to_owned() })
+            .collect();
+        let mut versions = self.table.version_lines(self.specs);
+        versions.extend(self.unenforced_by_version());
+        ToolsSection { missing, versions, pins, replaced_tools }
+    }
+
+    /// 06.42: each installed release that no tool file covers, or that cannot do an operation an active rule
+    /// calls, with the rules it leaves not enforced.
+    fn unenforced_by_version(&self) -> Vec<String> {
+        use forge_tools::ops::{OpCall, Refusal, bind_resolved};
+        let facts = self.plan.facts();
+        let mut by_line: std::collections::BTreeMap<String, BTreeSet<String>> = std::collections::BTreeMap::new();
+        for r in self.plan.rules().filter(|r| r.placement.at().is_some()) {
+            for e in &r.rule.enforce {
+                let Enforcement::Run(run) = e else { continue };
+                let actions = [Some(&run.whole), run.files.as_ref(), run.format_stdin.as_ref()];
+                for a in actions.into_iter().flatten() {
+                    let forge_packs::model::items::Action::Tool { tool, op, args } = a else { continue };
+                    for ru in &r.units {
+                        let dir = facts.units().get(ru.unit).dir();
+                        let head = match self.table.get(tool, dir) {
+                            Some(Ok(resolved)) => {
+                                let call = OpCall { tool: tool.clone(), op: op.clone(), args: args.clone() };
+                                match bind_resolved(self.specs, resolved.clone(), &call) {
+                                    Err(Refusal::NotCovered { tool, version, oldest }) => covered_line(&tool, &version, oldest.as_ref()),
+                                    Err(Refusal::Cannot { tool, version, op, need }) => {
+                                        let need = need.map(|n| format!(" (it needs {tool} {n} or later)")).unwrap_or_default();
+                                        format!("{tool} {version} cannot {op}{need}")
+                                    }
+                                    _ => continue,
+                                }
+                            }
+                            Some(Err(Unavailable::NotCovered { tool, version, oldest })) => {
+                                covered_line(tool, version, oldest.as_ref())
+                            }
+                            _ => continue,
+                        };
+                        by_line.entry(head).or_default().insert(r.rule.id.to_string());
+                    }
+                }
+            }
+        }
+        by_line
+            .into_iter()
+            .map(|(head, rules)| format!("{head}: {} not enforced", rules.into_iter().collect::<Vec<_>>().join(", ")))
+            .collect()
     }
 
     fn servers(&self) -> Vec<ServerLine> {
@@ -578,6 +737,13 @@ impl Sources<'_, '_, '_> {
     }
 }
 
+fn covered_line(tool: &forge_core::ids::ToolId, version: &impl std::fmt::Display, oldest: Option<&impl std::fmt::Display>) -> String {
+    match oldest {
+        Some(o) => format!("{tool} {version}: no Forge tool file covers it (Forge drives {tool} {o} and later)"),
+        None => format!("{tool} {version}: no Forge tool file covers it"),
+    }
+}
+
 /// The changes of a change set, each as `forge diff` shows it.
 pub(crate) fn change_lines(cs: &ChangeSet) -> Vec<ChangeLine> {
     cs.changes()
@@ -592,11 +758,12 @@ pub(crate) fn change_lines(cs: &ChangeSet) -> Vec<ChangeLine> {
             if c.audience == ApplyAudience::Machine {
                 path.push_str(" (this machine, not committed)");
             }
+            // The marker is shown in the diff's header too: text output shows it (10.9).
             ChangeLine {
+                diff: unified(&path, c.before.as_deref(), after),
                 path,
                 ownership: ownership(c.ownership),
                 kind: kind.join(", "),
-                diff: unified(&c.path.to_string(), c.before.as_deref(), after),
             }
         })
         .collect()
@@ -649,6 +816,9 @@ pub(crate) fn build(s: Sources<'_, '_, '_>) -> Report {
     let record: &Record = s.prepared.changes.record_before();
     let mut notes = s.notes.clone();
     notes.extend(s.prepared.built.warnings.iter().map(|w| Note::new(forge_core::output::NoteKind::Config, w.clone())));
+    let setups = s.setups();
+    // 05.90: a declined include setup's line is a `config` note too.
+    notes.extend(setups.notes.iter().map(|t| Note::new(forge_core::output::NoteKind::Config, t.clone())));
     Report {
         forge: ForgeLine {
             version: FORGE_VERSION.to_owned(),
@@ -664,7 +834,7 @@ pub(crate) fn build(s: Sources<'_, '_, '_>) -> Report {
         off,
         not_applicable: s.not_applicable(),
         capabilities: s.capabilities(),
-        setups: s.setups(),
+        setups,
         roles: s.roles(),
         audits: s.audits(),
         tools: s.tools(),

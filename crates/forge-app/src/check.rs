@@ -119,6 +119,8 @@ pub fn check(ctx: &Context<'_>, flags: &CheckFlags) -> Result<Exit, AppError> {
     };
     let started = servers.ensure_types(&servers.type_units(|id| only.as_ref().is_none_or(|o| o.contains(id))));
     let mut result = check.run(&request).unwrap_or_else(|e| RunResult::not_run(request.trigger(), &e));
+    // 06.12: the versions read in this run are kept for the next.
+    resolver.finish();
     result.output.notes.extend(started);
     result.output.notes.extend(ctx.launcher.cloned());
     let text = if flags.json {

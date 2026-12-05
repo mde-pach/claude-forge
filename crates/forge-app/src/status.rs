@@ -37,6 +37,7 @@ fn extra_notes(a: &Analysis<'_, '_, '_>, take: bool) -> Vec<Note> {
     let config = a.loaded.unknown_ids().into_iter().chain(a.tools.refused.iter().cloned());
     notes.extend(config.map(|t| Note::new(NoteKind::Config, t)));
     notes.extend(a.setup_notes.iter().map(|t| Note::new(NoteKind::Config, t.clone())));
+    notes.extend(crate::pipeline::os_notes(a.plan));
     notes
 }
 
@@ -71,7 +72,7 @@ pub(crate) fn pretty(v: &serde_json::Value) -> String {
 /// notes hooks recorded are printed and cleared (11.9).
 pub fn status(ctx: &Context<'_>, target: Target, render: Render) -> Result<Exit, AppError> {
     let loaded = Loaded::load(ctx, target)?;
-    let report = analyse(ctx, &loaded, READ_ONLY, |a| Ok(report_of(&a, true, &crate::audit::run(&a))))?;
+    let report = analyse(ctx, &loaded, READ_ONLY, |a| Ok(report_of(&a, true, &crate::audit::run(&a))))?.for_status();
     print_report(ctx, &report, &SectionKey::ALL, render)?;
     Ok(Exit::Done)
 }

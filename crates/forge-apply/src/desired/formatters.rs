@@ -6,7 +6,7 @@ use forge_core::ids::ToolId;
 use forge_model::{Audience as Binds, Effect, Plan, ProjectFacts, ScopePath, UnitId, UnitScope};
 use forge_packs::model::items::{Action, Enforcement};
 use forge_tools::ToolSpecs;
-use forge_tools::format::formats;
+use forge_tools::format::{FORMAT_OP, formats};
 
 /// One active formatter in one unit.
 pub struct ActiveFormatter<'p, 'c> {
@@ -25,20 +25,25 @@ impl ActiveFormatter<'_, '_> {
     }
 }
 
-/// The tools an enforcement calls.
+/// The tools an enforcement calls as formatters: a `run` action calling the `format` operation. A `tool`
+/// enforcement (codes switched on) makes no formatter.
 fn called(e: &Enforcement) -> Vec<&ToolId> {
     match e {
-        Enforcement::Tool(t) => vec![&t.tool],
         Enforcement::Run(run) => std::iter::once(&run.whole)
             .chain(run.files.iter())
             .chain(run.format_stdin.iter())
-            .flat_map(|a| match a {
-                Action::Tool { tool, .. } => vec![tool],
-                Action::Shell { tools, .. } => tools.iter().collect(),
-                Action::Function { .. } | Action::Extension { .. } => Vec::new(),
+            .filter_map(|a| match a {
+                Action::Tool { tool, op, .. } if op.as_str() == FORMAT_OP => Some(tool),
+                Action::Tool { .. } | Action::Shell { .. } | Action::Function { .. } | Action::Extension { .. } => {
+                    None
+                }
             })
             .collect(),
-        Enforcement::AstGrep(_) | Enforcement::Grep(_) | Enforcement::Keys(_) | Enforcement::Files(_) => Vec::new(),
+        Enforcement::Tool(_)
+        | Enforcement::AstGrep(_)
+        | Enforcement::Grep(_)
+        | Enforcement::Keys(_)
+        | Enforcement::Files(_) => Vec::new(),
     }
 }
 

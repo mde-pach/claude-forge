@@ -10,7 +10,7 @@ use forge_packs::model::Owner;
 use forge_packs::model::items::Enforcement;
 use forge_tools::ToolSpec;
 use forge_tools::config::{
-    self, ConfigWrite, IncludeEdit, Layering, LayerEntry, PERSONAL_LAYERS, RenderError, Within,
+    self, ConfigWrite, IncludeEdit, Layering, LayerEntry, RenderError, Within,
 };
 use serde_json::Value;
 
@@ -108,12 +108,15 @@ fn under(table: Option<Vec<String>>, rest: impl IntoIterator<Item = String>) -> 
 pub(crate) struct ToolArtifacts {
     pub(crate) files: Vec<OwnedFile>,
     pub(crate) includes: Vec<Include>,
+    /// 06.65: the project keys that replace what Forge's layer sets, one line each.
+    pub(crate) warnings: Vec<String>,
 }
 
 /// The artifacts of every tool with a config facet the plan's rules use.
 pub(crate) fn artifacts<'s>(
     plan: &Plan<'_, '_>,
     specs: impl Iterator<Item = &'s ToolSpec>,
+    versions: &BTreeMap<ToolId, forge_core::version::Version>,
     actual: &Actual,
 ) -> Result<ToolArtifacts, ToolConfigError> {
     let root = actual.bases().base().to_path_buf();
@@ -122,13 +125,35 @@ pub(crate) fn artifacts<'s>(
     for spec in specs {
         let Some(cfg) = &spec.config else { continue };
         let Some(layering) = &cfg.layering else { continue };
-        let u = uses(plan, spec.id());
+        let mut u = uses(plan, spec.id());
+        // 06.54: each code under the name the installed release uses (a code too new keeps its name; the audit
+        // says so, 06.52).
+        if let Some(version) = versions.get(spec.id()) {
+            for e in u.project.iter_mut().chain(u.personal.iter_mut()) {
+                for c in &mut e.codes {
+                    if let Ok(name) = forge_tools::ops::code_on_release(spec, c, version) {
+                        *c = name;
+                    }
+                }
+            }
+        }
         if !u.project.is_empty() {
             let dirs: Vec<String> = u.project_dirs.iter().cloned().collect();
             let setup = include_setup(spec)?;
             match layering {
                 Layering::Include(inc) => {
                     let layer = format!("{}/{}", config::FORGE_LAYERS, inc.file);
+                    for dir in &dirs {
+                        if let Some(found) = config::location(spec, &root, dir)
+                            && let Some(text) = read(&found.file)
+                        {
+                            for line in config::replaced_keys(spec, &found, &text) {
+                                if !out.warnings.contains(&line) {
+                                    out.warnings.push(line);
+                                }
+                            }
+                        }
+                    }
                     out.files.push(OwnedFile {
                         path: ArtifactPath::base(&layer)?,
                         content: config::render_forge_layer(spec, &u.project)?,
@@ -205,7 +230,8 @@ pub(crate) fn artifacts<'s>(
             }
         }
     }
-    if out.files.iter().any(|f| f.path.is_under(crate::place::Root::Base, PERSONAL_LAYERS)) {
+    // 07.23: the personal directory is kept out of git on every project-level apply.
+    {
         out.files.push(OwnedFile {
             path: ArtifactPath::base(PERSONAL_IGNORE)?,
             content: "*\n".to_owned(),

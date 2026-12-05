@@ -76,7 +76,13 @@ pub(crate) fn analyse<R>(
     .mcp_servers(&tools.specs);
     let side = MachineSide::read(ctx, loaded, &plan, servers)?;
     let sandbox = RegistrySandbox { registry: ctx.registry, catalog: &loaded.catalog, world };
-    let inputs = side.inputs(&tools.specs, loaded.target.settings(), &sandbox);
+    // 06.54: the release each tool resolves to at the root, so codes are written under the names it uses.
+    let versions = table
+        .iter()
+        .filter(|(_, unit, _)| unit.is_empty())
+        .filter_map(|(tool, _, r)| r.as_ref().ok().map(|t| (tool.clone(), t.version.clone())))
+        .collect();
+    let inputs = side.inputs(&tools.specs, loaded.target.settings(), &sandbox, &versions);
     let prepared = prepare(&plan, loaded, &inputs, &format)?;
     let runner = AppSetupRunner {
         plan: &plan,
@@ -88,7 +94,7 @@ pub(crate) fn analyse<R>(
         table: Mutex::new(ToolTable::new()),
     };
     let (setups, setup_notes) = propose(&plan, &Actual::new(loaded.bases.clone()), &tools.specs, &runner, &format);
-    f(Analysis {
+    let ended = f(Analysis {
         ctx,
         loaded,
         plan: &plan,
@@ -99,5 +105,8 @@ pub(crate) fn analyse<R>(
         setups,
         setup_notes,
         runner: &runner,
-    })
+    });
+    // 06.12: the versions read in this command are kept for the next.
+    resolver.finish();
+    ended
 }

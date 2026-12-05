@@ -121,9 +121,13 @@ pub(crate) struct ExplainArgs {
 
 /// `forge remove`.
 #[derive(Debug, Args)]
+#[expect(clippy::struct_excessive_bools, reason = "one field per command-line flag (11 Formats)")]
 pub(crate) struct RemoveArgs {
     #[command(flatten)]
     pub(crate) level: Level,
+    /// Take out drifted files too (never a block whose markers are gone).
+    #[arg(long)]
+    pub(crate) force: bool,
     /// Print the change set; write nothing, ask nothing.
     #[arg(long)]
     pub(crate) dry_run: bool,

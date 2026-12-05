@@ -30,7 +30,8 @@ report of `forge check`, the exit codes, and every command and flag.
 - **11.4** The agent receives findings only through hook responses: the context added after a tool call, a Stop
   reason, and the asynchronous type check's wake-up (chapter 09). A deny or ask reason is a policy's reason, never a
   note.
-- **11.5** A person reads a finding with its rule id first: `<rule id> <path>:<line> <message>`.
+- **11.5** A person reads a finding with its rule id first: `<rule id> <path>:<line> <message>`; the full report
+  (11.28) groups findings by rule and then by place instead.
 
 ### Notes
 
@@ -55,8 +56,8 @@ report of `forge check`, the exit codes, and every command and flag.
   (09.30).
 - **11.9** A hook records its notes in the repository's state (chapter 12); `forge status` and `forge apply` print
   them and then clear them.
-- **11.10** A note recorded again with the same kind and subject replaces the earlier one: a hook repeated a
-  hundred times leaves one note.
+- **11.10** A note recorded again with the same kind, `about` and text replaces the earlier one: a hook repeated a
+  hundred times leaves one note, and two different failures about one item are two notes.
 
 ### Capabilities
 
@@ -69,7 +70,8 @@ report of `forge check`, the exit codes, and every command and flag.
 
 - **11.13** Every line a command prints on stderr starts with `forge: `. Reports go to stdout.
 - **11.14** An error is one line on stderr, `forge: <error>`, and the command exits 2 (or 1 when 11.31 says so).
-- **11.15** Help and `--version` name the program as it was invoked (`forge` or `claude-forge`).
+- **11.15** Help and `--version` name the program as it was invoked (`forge` or `claude-forge`). They go through
+  the version launcher (11.35) like any command, so they show the Forge that would run.
 - **11.16** A command whose stdout is closed early (`forge status | head`) ends quietly with exit 141.
 
 ### The report
@@ -117,8 +119,8 @@ report of `forge check`, the exit codes, and every command and flag.
 ### Refusal to the agent
 
 - **11.30** Run from an agent's command (`CLAUDECODE` set, non-empty), every command except `hook`, `internal`,
-  `serve`, `types`, `use`, `pack validate` and `pack test` prints `This project's checks run by themselves
-  after each edit and when you stop; they are not run by hand.` on stderr and exits 2, before doing anything else.
+  `serve`, `types`, `use`, `pack validate` and `pack test` prints `forge: This project's checks run by themselves
+  after each edit and when you stop; they are not run by hand.` on stderr (11.13) and exits 2, before doing anything else.
 
 ### Exit codes
 
@@ -218,7 +220,7 @@ In this order, as text heading and JSON key:
 | `setups` | `Setups (forge apply proposes them):` and `<id>: <what>`, or `Setups: complete` | open setups; a declined include setup's `config` note (05.90) |
 | `roles` | `Roles:` and `<role>: <patterns>` | effective patterns and where each came from (pack, tool config, `forge.yaml`) |
 | `audits` | `Audits:` | each audited enforcement: its audit status (`satisfied`, `unsatisfied`, `skipped`, `unavailable`), with why |
-| `tools` | `Missing tools:`, `Tool versions:`, `Tool pins:` | `missing`, `versions` (what an installed release cannot do), `pins` (`tool`, `locked`, `forge`) |
+| `tools` | `Missing tools:`, `Tool versions:`, `Tool pins:` (`Tool pins: as this Forge pins them` when every pin agrees), then `Replaced tools:` when a project file replaces a bundled tool | `missing`, `versions` (what an installed release cannot do), `pins` (`tool`, `locked`, `forge`), `replaced_tools` (`tool`, `file`) |
 | `servers` | `Servers:` and `<server>: <state>`, then its notes | each of the repository's servers: `name`, `state` (06.114), `why`, and its notes (06.118) |
 | `commit_check` | `Commit check: <state>` | installed, or why not and how to install it |
 | `ci` | `CI:` and the commands to run | `claude-forge check --since origin/<default branch>`, `claude-forge check --all` |
@@ -248,7 +250,7 @@ unit's repository-relative directory, `""` for the root.
 | `setups` | `{"open": [{"id": str, "why": str}], "notes": [str]}` (`why`: the setup's `<what>`; `notes`: the `config` notes' texts, 05.90) |
 | `roles` | list of `{"role": str, "patterns": [{"pattern": str, "from": str}]}` |
 | `audits` | list of `{"rule": str, "tool": str, "status": "satisfied" \| "unsatisfied" \| "skipped" \| "unavailable", "why"?: str}` |
-| `tools` | `{"missing": [{"tool": str, "unit": <unit>, "why": str}], "versions": [str], "pins": [{"tool": str, "locked": str \| null, "forge": str \| null}]}` |
+| `tools` | `{"missing": [{"tool": str, "unit": <unit>, "why": str}], "versions": [str], "pins": [{"tool": str, "locked": str \| null, "forge": str \| null}], "replaced_tools": [{"tool": str, "file": str}]}` |
 | `servers` | list of `{"name": str, "state": str, "why"?: str, "notes": [<note>]}` (`name` as 06.119 gives it, `state` one of 06's supervision states) |
 | `commit_check` | `{"installed": bool, "state": str}` |
 | `ci` | list of command lines |
