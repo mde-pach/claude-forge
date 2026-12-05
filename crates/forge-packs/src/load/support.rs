@@ -13,12 +13,12 @@ use crate::load::{eco, find_cycle, globs, Ctx, Found};
 use crate::model::code::kind;
 use crate::model::condition::Site;
 use crate::model::support::{
-    Codes, CommandModel, Configured, OpFiles, Operation, Provision, Reader, Rename, Rest, Role, RoleMarker, SourceSpec, Substitute,
+    Codes, CommandModel, Configured, OpFiles, Operation, Provision, Reader, Rename, Rest, Role, RoleAnchor, RoleMarker, SourceSpec, Substitute,
     SubstituteWhen, Tool, Usage, VersionSpan, Versions,
 };
 use crate::model::values::Pattern;
 use crate::model::{Owner, Section};
-use crate::wire::{role as wr, tool as wt, Kind};
+use crate::wire::{self, role as wr, tool as wt, Kind};
 
 /// A role found and read.
 pub(crate) struct RoleFound {
@@ -89,11 +89,19 @@ pub(crate) fn compile_roles(found: Vec<(RoleName, RoleFound)>, ctx: &mut Ctx<'_>
         .into_iter()
         .filter_map(|(on, m)| on.then_some(m))
         .collect();
+        let anchor = match w.in_ {
+            None | Some(wire::condition::Place::Unit) => RoleAnchor::Unit,
+            Some(wire::condition::Place::Project) => RoleAnchor::Repository,
+        };
+        // Vendored directories are found before units (03.15), so a vendored role's globs are the repository's.
+        if markers.contains(&RoleMarker::Vendored) && anchor == RoleAnchor::Unit {
+            ctx.issues.error(&file, "", "a role marked vendored says in: project (03.15)");
+        }
         let config = r.raw.get("config").and_then(Value::as_array).map(|a| a.iter().cloned().map(Section::new).collect()).unwrap_or_default();
         edges.insert(name.clone(), part_of.clone());
         out.insert(
             name.clone(),
-            Role { name, provenance: r.found.provenance(), description: r.wire.description, files, config, part_of, markers },
+            Role { name, provenance: r.found.provenance(), description: r.wire.description, anchor, files, config, part_of, markers },
         );
     }
     // 03.45: no cycle through part_of.

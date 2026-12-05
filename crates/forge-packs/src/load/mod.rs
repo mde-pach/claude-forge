@@ -262,12 +262,12 @@ pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog
     })
 }
 
-/// Resolution 76: no pack id is also a rule, policy, capability or setup id (decision keys stay unambiguous).
+/// 02.69: no pack id is also a rule, policy, capability or setup id (decision keys stay unambiguous).
 fn check_id_collisions(layout: &Layout, items: [&Vec<Found>; 3], setups: &[FoundSetup], issues: &mut Issues) {
     let found = items.into_iter().flatten().chain(setups.iter().map(|s| &s.found));
     for f in found {
         if layout.packs.keys().any(|p| p.as_str() == f.id) {
-            issues.error(&f.file.file, "", format!("{} is both a pack id and an item id (02.5)", f.id));
+            issues.error(&f.file.file, "", format!("{} is both a pack id and an item id (02.69)", f.id));
         }
     }
 }
