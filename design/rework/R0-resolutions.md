@@ -102,3 +102,12 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
 56. 09 references 11's environment table instead of repeating it.
 57. Drift of a file where Forge owns only some keys is reported per key: the file, the owned key and its recorded vs
     actual value.
+
+## From the launcher (R1)
+
+58. `forge self …` is never launched by a pin (it manages the install itself).
+59. `--user` commands and user-level hooks run the installed Forge, never a project's pin.
+60. Outside a project the launcher runs the installed Forge; 09's "outside a project" note is emitted by that Forge.
+61. Only `forge apply` and the session start download a pinned release; other commands use it if cached, else run the
+    installed Forge with a note.
+62. MSRV is 1.89 workspace-wide. `current_exe` joins the World (Env snapshot) — to do when forge-cli is built.

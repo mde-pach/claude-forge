@@ -1,0 +1,116 @@
+//! What the launcher tells the person when the command runs in this process although the lock pins another version
+//! (spec 12.26–12.29). The running command records it like its own notes; the SessionStart hook also shows it as
+//! its `systemMessage` (spec 09.30).
+
+use std::fmt;
+use std::io;
+use std::path::PathBuf;
+
+use forge_core::output::{Note, NoteKind};
+use forge_core::world::proc::ProcError;
+
+use crate::download::DownloadError;
+use crate::pin::{LockError, Pin};
+
+/// Why the installed version ran instead of the pinned one.
+#[derive(Debug)]
+pub enum LauncherNote {
+    /// The pinned release is not in the cache (spec 12.26).
+    NotDownloaded {
+        /// The pinned version.
+        pinned: Pin,
+        /// The version that ran.
+        running: &'static str,
+        /// What became of the download.
+        download: Download,
+    },
+    /// The cached binary for the pin reports another version (spec 12.27).
+    CachedReportsOther {
+        /// The pinned version.
+        pinned: Pin,
+        /// The version the cached binary is.
+        running: &'static str,
+    },
+    /// The cached binary could not be started (spec 12.28).
+    CannotStart {
+        /// The cached binary.
+        path: PathBuf,
+        /// Why.
+        error: ProcError,
+    },
+    /// The lock's pin cannot be read (spec 12.29).
+    BadLock(LockError),
+}
+
+/// What became of the pinned release's download.
+#[derive(Debug)]
+pub enum Download {
+    /// A detached download was started.
+    InBackground,
+    /// No download happened.
+    NotDone(NoDownload),
+}
+
+/// Why no download happened.
+#[derive(Debug, thiserror::Error)]
+pub enum NoDownload {
+    /// `FORGE_NO_DOWNLOAD` is set (spec 12.34).
+    #[error("downloads are turned off")]
+    TurnedOff,
+    /// This command never downloads (spec 12.25).
+    #[error("only `forge apply` and the session start download it")]
+    NotThisCommand,
+    /// The download failed.
+    #[error("{0}")]
+    Failed(#[from] DownloadError),
+    /// This executable's path, needed to start the detached download, is unknown.
+    #[error("cannot find this executable: {0}")]
+    NoExecutable(io::Error),
+    /// The detached download could not be started.
+    #[error("cannot start the background download: {0}")]
+    NotStarted(ProcError),
+}
+
+impl LauncherNote {
+    /// The note's kind (spec 11 "Note kinds").
+    pub fn kind(&self) -> NoteKind {
+        match self {
+            LauncherNote::NotDownloaded { .. } | LauncherNote::CannotStart { .. } => NoteKind::Machine,
+            LauncherNote::CachedReportsOther { .. } | LauncherNote::BadLock(_) => NoteKind::Config,
+        }
+    }
+
+    /// The note as Forge records it.
+    pub fn to_note(&self) -> Note {
+        Note::new(self.kind(), self.to_string())
+    }
+}
+
+impl fmt::Display for LauncherNote {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            LauncherNote::NotDownloaded { pinned, running, download } => {
+                write!(f, "This project pins Forge {pinned}, which is not downloaded yet, so Forge {running} ran instead.")?;
+                match download {
+                    Download::InBackground => write!(f, " Forge {pinned} is downloading in the background.")?,
+                    Download::NotDone(why) => write!(f, " The download did not happen: {why}.")?,
+                }
+                f.write_str(" Run `forge apply` to get it now.")
+            }
+            LauncherNote::CachedReportsOther { pinned, running } => write!(
+                f,
+                "The cached Forge {pinned} binary reports version {running}, so it ran as {running}. Delete it and run \
+                 `forge apply` to download it again."
+            ),
+            LauncherNote::CannotStart { path, error } => write!(
+                f,
+                "Could not start the cached Forge binary {} ({error}), so the installed version ran instead.",
+                path.display()
+            ),
+            LauncherNote::BadLock(error) => write!(
+                f,
+                "{error}. The installed Forge version ran instead; fix forge.lock or run `forge apply`."
+            ),
+        }
+    }
+}

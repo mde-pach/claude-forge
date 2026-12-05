@@ -367,6 +367,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "forge-launcher"
+version = "0.7.0-dev"
+dependencies = [
+ "forge-core",
+ "thiserror",
+]
+
+[[package]]
 name = "forge-tests"
 version = "0.7.0-dev"
 dependencies = [
