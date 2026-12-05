@@ -85,6 +85,7 @@ pub struct Env(Arc<Snapshot>);
 
 impl Env {
     /// Reads the process environment and working directory, once. Only the composition root calls this.
+    #[expect(clippy::disallowed_methods, reason = "the one place the process environment is read")]
     pub fn from_process() -> Env {
         let vars = std::env::vars_os().collect();
         let cwd = std::env::current_dir().ok();
