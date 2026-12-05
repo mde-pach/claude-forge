@@ -17,11 +17,13 @@ use forge_core::world::clock::Clock;
 use forge_sdk::Ports;
 use forge_sdk::types::{ServerError, ServerLaunch, TypeServer, verdicts};
 
+use crate::client::{ClientWorld, Clients};
+
 use super::config::{Preload, TypesConfig};
 use super::{Failure, Request, Response, Status, Weigh, added};
 use crate::error::ServiceError;
 use crate::lifecycle::{Effect, Event, Refusal, State, Supervisor};
-use crate::policy::Supervision;
+use crate::policy::{Supervision, Waits};
 use crate::server::Place;
 use crate::socket::{self, Bound};
 use crate::start::save_record;
@@ -35,6 +37,8 @@ pub struct ServiceWorld<'a> {
     pub clock: &'a Clock,
     /// The supervision table.
     pub supervision: &'a Supervision,
+    /// The waits (a language server's requests).
+    pub waits: &'a Waits,
 }
 
 struct Shared {
@@ -353,7 +357,12 @@ impl Service<'_> {
         };
         let (code, preload) = (language.code, language.preload);
         let t = Instant::now();
-        match (code.start)(&launch, &self.world.ports) {
+        let clients = Clients(ClientWorld {
+            proc: self.world.ports.proc,
+            supervision: self.world.supervision,
+            waits: self.world.waits,
+        });
+        match (code.start)(&launch, &clients, &self.world.ports) {
             Ok(server) => {
                 self.log.line(&format!("started {} in {} ms", server.describe(), t.elapsed().as_millis()));
                 if preload == Preload::Yes {

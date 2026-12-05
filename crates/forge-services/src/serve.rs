@@ -120,7 +120,12 @@ pub fn serve(target: &ServeTarget, prepare: &mut dyn Prepare, sw: ServeWorld<'_>
         ServeTarget::Types { unit } => {
             let config = prepare.types(unit)?;
             let place = sw.place(&ServerName::Types { unit: unit.clone() })?;
-            let world = ServiceWorld { ports: Ports::of(sw.world, sw.tools), clock: &sw.world.clock, supervision: &SUPERVISION };
+            let world = ServiceWorld {
+                ports: Ports::of(sw.world, sw.tools),
+                clock: &sw.world.clock,
+                supervision: &SUPERVISION,
+                waits: &WAITS,
+            };
             service::serve(config, &place, world)
         }
         ServeTarget::Hub { language } => {

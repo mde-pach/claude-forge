@@ -5,6 +5,7 @@
 
 mod environment;
 mod modules;
+mod types;
 
 use std::sync::LazyLock;
 
@@ -24,7 +25,8 @@ pub fn register(r: &mut Registry) {
         .add::<kind::LockReader>("pipfile-lock", pipfile_lock)
         .add::<kind::Names>("pep503", PEP503)
         .add::<kind::Modules>("python-modules", modules::PYTHON_MODULES)
-        .add::<kind::Prepare>("python-paths", environment::python_paths);
+        .add::<kind::Prepare>("python-paths", environment::python_paths)
+        .add::<kind::TypeService>("ty", types::TY);
 }
 
 /// Names `pep503`: lower case, each run of `-`, `_` and `.` one `-`.

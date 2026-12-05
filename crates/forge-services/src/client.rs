@@ -2,28 +2,29 @@
 //! SDK's [`ServerLaunch`], initialized as the server entry says (`protocol`, `capabilities`, `configuration`),
 //! with the documents it was shown kept with their versions.
 //!
-//! This is the implementation behind the SDK port the README describes ("Needs from forge-sdk"): pack code holds
-//! it as that port, never as this type.
+//! This is the implementation behind the SDK's [`LanguageClients`] port (resolution 116): pack code holds it as a
+//! [`LanguageConnection`], never as this type. [`Clients`] opens them.
 
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
 
 use forge_core::world::proc::{Invocation, Proc};
-use forge_sdk::types::{ServerError, ServerLaunch};
+use forge_sdk::types::{self as sdk, LanguageClients, LanguageConnection, ServerError, ServerLaunch};
 use serde_json::{Map, Value, json};
 
 use crate::child::Stderr;
 use crate::policy::{Supervision, Waits};
-use crate::rpc::{Connection, Handler, Pending, Protocol, Start};
+use crate::rpc::{Connection, Handler, Pending, Protocol, RequestError, Start};
 
 /// The placeholder of a `configuration` value that stands for the settings the code configured.
 const SETTINGS: &str = "{settings}";
 
-/// A `file://` URI of an absolute path, percent-encoded.
+/// A `file://` URI of an absolute path (its real path when it exists), percent-encoded.
 pub fn uri(path: &Path) -> String {
+    let real = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
     let mut out = String::from("file://");
-    for b in path.to_string_lossy().bytes() {
+    for b in real.to_string_lossy().bytes() {
         match b {
             b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' | b'/' => out.push(char::from(b)),
             _ => out.push_str(&format!("%{b:02X}")),
@@ -39,6 +40,9 @@ pub struct LanguageClient {
     name: String,
     languages: Map<String, Value>,
     versions: HashMap<String, i64>,
+    /// What a tsserver was shown, by file: its next change is the span that differs.
+    shown: HashMap<String, String>,
+    root: std::path::PathBuf,
 }
 
 impl std::fmt::Debug for LanguageClient {
@@ -83,7 +87,15 @@ impl LanguageClient {
         })
         .map_err(|e| ServerError::Failed(format!("{name} did not start: {e}")))?;
         let languages = section.get("languages").and_then(Value::as_object).cloned().unwrap_or_default();
-        let mut client = LanguageClient { connection, info: Value::Null, name, languages, versions: HashMap::new() };
+        let mut client = LanguageClient {
+            connection,
+            info: Value::Null,
+            name,
+            languages,
+            versions: HashMap::new(),
+            shown: HashMap::new(),
+            root: launch.root.clone(),
+        };
         if protocol == Protocol::Lsp {
             client.initialize(launch)?;
         }
@@ -151,12 +163,15 @@ impl LanguageClient {
             .to_owned()
     }
 
-    /// Makes the server see `text` as the content of `path`, in memory only (LSP `didOpen`, then `didChange`).
+    /// Makes the server see `text` as the content of `path`, in memory only (LSP `didOpen`, then `didChange`;
+    /// tsserver `open`, then `updateOpen` with the span that differs).
     pub fn show(&mut self, path: &Path, text: &str) {
         let u = uri(path);
         let v = self.versions.get(&u).copied().unwrap_or(0) + 1;
         self.versions.insert(u.clone(), v);
-        if v == 1 {
+        if self.connection.protocol() == Protocol::Tsserver {
+            self.show_tsserver(path, &u, v, text);
+        } else if v == 1 {
             let language = self.language_id(path);
             self.connection.notify(
                 "textDocument/didOpen",
@@ -175,8 +190,53 @@ impl LanguageClient {
         self.versions.contains_key(&uri(path))
     }
 
-    /// A file it was not shown changed on disk, or went (LSP `didChangeWatchedFiles`).
+    fn show_tsserver(&mut self, path: &Path, u: &str, v: i64, text: &str) {
+        let file = path.to_string_lossy();
+        if v == 1 {
+            let kind = self.language_id(path);
+            self.connection.notify(
+                "open",
+                json!({"file": file, "fileContent": text, "scriptKindName": kind, "projectRootPath": self.root}),
+            );
+        } else {
+            let old = self.shown.get(u).map_or("", String::as_str);
+            let (o, t) = (old.as_bytes(), text.as_bytes());
+            let mut a = 0;
+            while a < o.len() && a < t.len() && o[a] == t[a] {
+                a += 1;
+            }
+            while a > 0 && !(old.is_char_boundary(a) && text.is_char_boundary(a)) {
+                a -= 1;
+            }
+            let mut b = 0;
+            while b < o.len() - a && b < t.len() - a && o[o.len() - 1 - b] == t[t.len() - 1 - b] {
+                b += 1;
+            }
+            while b > 0 && !(old.is_char_boundary(o.len() - b) && text.is_char_boundary(t.len() - b)) {
+                b -= 1;
+            }
+            let at = |i: usize| {
+                let (line, offset) = line_offset(old, i);
+                json!({"line": line, "offset": offset})
+            };
+            let change = json!({"start": at(a), "end": at(o.len() - b), "newText": &text[a..t.len() - b]});
+            self.connection
+                .notify("updateOpen", json!({"changedFiles": [{"fileName": file, "textChanges": [change]}]}));
+        }
+        self.shown.insert(u.to_owned(), text.to_owned());
+    }
+
+    /// A file it was not shown changed on disk, or went (LSP `didChangeWatchedFiles`; a tsserver opens and
+    /// closes it, which makes it read it again).
     pub fn changed_on_disk(&self, path: &Path) {
+        if self.connection.protocol() == Protocol::Tsserver {
+            if path.exists() {
+                let file = path.to_string_lossy();
+                self.connection.notify("open", json!({"file": file, "projectRootPath": self.root}));
+                self.connection.notify("close", json!({"file": file}));
+            }
+            return;
+        }
         let kind = if path.exists() { 2 } else { 3 };
         self.connection
             .notify("workspace/didChangeWatchedFiles", json!({"changes": [{"uri": uri(path), "type": kind}]}));
@@ -185,6 +245,83 @@ impl LanguageClient {
     /// Its pull diagnostics of what it has for `path` (LSP `textDocument/diagnostic`).
     pub fn diagnostics(&self, path: &Path) -> Pending {
         self.connection.request("textDocument/diagnostic", json!({"textDocument": {"uri": uri(path)}}))
+    }
+}
+
+/// tsserver's 1-based line and UTF-16 offset of byte `index` of `text`.
+fn line_offset(text: &str, index: usize) -> (usize, usize) {
+    let mut index = index.min(text.len());
+    while index > 0 && !text.is_char_boundary(index) {
+        index -= 1;
+    }
+    let before = &text[..index];
+    let line = before.bytes().filter(|&b| b == b'\n').count();
+    let start = before.rfind('\n').map_or(0, |i| i + 1);
+    let offset: usize = text[start..index].chars().map(char::len_utf16).sum();
+    (line + 1, offset + 1)
+}
+
+fn sdk_error(e: RequestError) -> ServerError {
+    ServerError::Failed(e.to_string())
+}
+
+fn pending(p: Pending) -> sdk::Pending {
+    sdk::Pending::new(move || p.wait().map_err(sdk_error))
+}
+
+impl LanguageConnection for LanguageClient {
+    fn describe(&self) -> String {
+        LanguageClient::describe(self)
+    }
+
+    fn info(&self) -> Value {
+        self.info.clone()
+    }
+
+    fn alive(&self) -> bool {
+        LanguageClient::alive(self)
+    }
+
+    fn stop(&mut self) {
+        LanguageClient::stop(self);
+    }
+
+    fn request(&self, method: &str, params: Value) -> sdk::Pending {
+        pending(self.connection.request(method, params))
+    }
+
+    fn notify(&self, method: &str, params: Value) {
+        self.connection.notify(method, params);
+    }
+
+    fn language_id(&self, path: &Path) -> String {
+        LanguageClient::language_id(self, path)
+    }
+
+    fn show(&mut self, path: &Path, text: &str) {
+        LanguageClient::show(self, path, text);
+    }
+
+    fn is_open(&self, path: &Path) -> bool {
+        LanguageClient::is_open(self, path)
+    }
+
+    fn changed_on_disk(&self, path: &Path) {
+        LanguageClient::changed_on_disk(self, path);
+    }
+
+    fn diagnostics(&self, path: &Path) -> sdk::Pending {
+        pending(LanguageClient::diagnostics(self, path))
+    }
+}
+
+/// The [`LanguageClients`] port over [`LanguageClient`]: what the type service hands its languages' code.
+#[derive(Clone, Copy)]
+pub struct Clients<'a>(pub ClientWorld<'a>);
+
+impl LanguageClients for Clients<'_> {
+    fn start(&self, launch: &ServerLaunch) -> Result<Box<dyn LanguageConnection>, ServerError> {
+        Ok(Box::new(LanguageClient::start(launch, self.0)?))
     }
 }
 

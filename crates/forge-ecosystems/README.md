@@ -5,12 +5,17 @@ forge-core's parsers). `register(&mut Registry)` registers everything; each modu
 
 | Module | Pack | Code |
 |---|---|---|
-| `python` | `packs/python` | forms `requirements`, `requirements-file`, `constraints`; lock readers `toml-packages`, `pipfile-lock`; names `pep503`; modules `python-modules`; prepare `python-paths` |
-| `typescript` | `packs/typescript` | forms `ranges`, `pin`; lock readers `npm-lock`, `pnpm-lock`, `yarn-lock`, `bun-lock`; names `scoped` |
+| `python` | `packs/python` | forms `requirements`, `requirements-file`, `constraints`; lock readers `toml-packages`, `pipfile-lock`; names `pep503`; modules `python-modules`; prepare `python-paths`; type service `ty` |
+| `typescript` | `packs/typescript` | forms `ranges`, `pin`; lock readers `npm-lock`, `pnpm-lock`, `yarn-lock`, `bun-lock`; names `scoped`; type service `typescript` (tsserver and TypeScript 7's language server) |
 | `docker` | `packs/docker` | sandbox value `docker-socket` (data `sandbox-values`, schema registered) |
 
-Not here: the `type-service` code `ty` and `typescript` (they need the language-server client of
-forge-services) and every `check` and `setup-action` (forge-extensions).
+The type services drive their servers through forge-sdk's `LanguageClients` port (resolution 116); positions, URIs
+and LSP diagnostics they share are the private `lsp` module. Not here: every `check` and `setup-action`
+(forge-extensions).
+
+Not ported from the old engine: ty's "packages without typing as Any" (`settings: python: {untyped-packages}`, 07),
+which probed the pinned ty with a `reveal_type` file. It needs a ty operation in `packs/python/tools/ty.yaml` and the
+project's settings in `ConfigureInput`.
 
 ## Invariants
 

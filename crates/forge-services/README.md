@@ -17,7 +17,7 @@ forge-tools.
 | `control` | `ping`/`stop`, which every socket server answers (JSON lines). The hub tells a control line from LSP by its first byte. |
 | `socket`, `lock` | Socket address and `Bound` (refuses when a server already answers, detects orphaning), JSON-line `call`/`serve_lines`. `StartLock` is a lock directory holding a pid, taken over when that process is dead. |
 | `child` | Long-lived piped children: `spawn` over forge-core's `Proc::spawn_piped`, stderr copied to the server's log or inherited; `end` (grace, then kill the group). |
-| `rpc`, `client` | The language-server client. Framing, `Protocol::{Lsp, Tsserver}`, and `Connection` (pipelined requests, server requests answered, shutdown). `LanguageClient` starts from the SDK's `ServerLaunch`: initialize handshake with `capabilities` and `configuration` (`{settings}`), documents shown with versions, pull diagnostics. |
+| `rpc`, `client` | The language-server client. Framing, `Protocol::{Lsp, Tsserver}`, and `Connection` (pipelined requests, server requests answered, shutdown). `LanguageClient` starts from the SDK's `ServerLaunch`: initialize handshake with `capabilities` and `configuration` (`{settings}`), documents shown with versions (tsserver: `open`, then `updateOpen` with the span that differs), pull diagnostics. It is the SDK's `LanguageConnection`; `Clients` is the SDK's `LanguageClients` port (resolution 116), which the type service hands each language's `start`. |
 | `launch` | `Resolution`: forge-tools' `choose` over launch candidates, turned into a command line or into the note's text (06.120, 06.123). |
 | `types` | The type service. `config::prepare` builds the `TypesConfig` and its fingerprint, and both starters and the service use it. `service::serve` runs `forge serve types`. `client::TypesClient` handles ping, register/unregister, changed, types, diagnostics, check, restart and stop, and returns typed `TypesError`s with notes. `client::ensure` is used by forge-check, the Stop hook and SessionStart. `client::question` backs `forge types <op>`. The wire is `Request`/`Response`/`Status` from 06 Formats. |
 | `hub` | `prepare` (from `serve.lsp`: a `types` server, or `run` with `paths` filled), `service::serve` (the hub), and `proxy::run` (`forge serve lsp <language>`). |
@@ -33,7 +33,6 @@ forge-tools.
 
 ## Needs from other crates (not done here: the crate edits only itself)
 
-- **forge-sdk (R83)**: the type-service code needs the client through a port. That means a trait in `forge_sdk::types` (e.g. `LanguageClients::start(&ServerLaunch) -> Box<dyn LanguageConnection>` with `request`/`notify`/`show`/`changed_on_disk`/`diagnostics`/`describe`/`alive`/`stop`), passed to `StartFn` via `Ports` or `ServerLaunch`. This crate implements it with `client::LanguageClient`. With that port in place, the `ty` and `typescript` code lives on the SDK in forge-ecosystems, as R83 says. For that reason there is no `src/typeservices/` here: nothing stops them living on the SDK except the missing port.
 - **forge-tools**: `serve::choose` checks candidate files literally, but `typescript-native`'s candidates use `*` segments (`node_modules/@typescript/*/lib/tsc`).
 
 ## Spec gaps

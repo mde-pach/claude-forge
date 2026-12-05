@@ -14,7 +14,7 @@ crate and forge-core, nothing else (ARCHITECTURE invariant 5). It depends on for
 | `names` | `NamesCode { normalise, wildcard, layout }`; `NamesCode::AS_WRITTEN` when an ecosystem has none | `ecosystem` |
 | `modules` | `ModulesCode { installed(&[FileView], &NamesCode), guess(&str, &ImportNames) }` | `ecosystem` |
 | `prepare` | `PrepareFn = fn(&PrepareInput, &Ports) -> Result<Vec<EnvVar>, NotIsolated>` | `ecosystem` |
-| `type-service` | `TypeServiceCode { start, configure }` → `Box<dyn TypeServer>` (questions, diagnostics, check) | `types` |
+| `type-service` | `TypeServiceCode { start, configure }`; `start(&ServerLaunch, &dyn LanguageClients, &Ports)` → `Box<dyn TypeServer>` (questions, diagnostics, check) | `types` |
 | `setup-action` | `SetupActionFn = fn(&SetupRequest, &Ports) -> SetupResponse` (edits proposed, never written) | `setup` |
 | `sandbox-value` | `SandboxValueFn = fn(&SandboxRequest, &Ports) -> Result<SandboxValue, SdkError>` | `sandbox` |
 
@@ -34,6 +34,10 @@ crate and forge-core, nothing else (ARCHITECTURE invariant 5). It depends on for
   (`forge_tools::sdk::PackTools`); `NoTools` refuses every call.
 - `ActionRequest::listed(glob)` (the unit's files a file glob matches) and `settings::<T>()` (the pack's
   `forge.yaml` section); `SetupRequest::settings::<T>()`.
+- `types::LanguageClients` (resolution 116): the port type-service code opens its language servers through;
+  `start(&ServerLaunch)` gives a `Box<dyn LanguageConnection>` (`request` → `Pending`, `notify`, `show`, `is_open`,
+  `changed_on_disk`, `diagnostics`, `language_id`, `describe`, `info`, `alive`, `stop`), in the entry's protocol (LSP
+  or tsserver). forge-services implements it (`client::Clients` over `client::LanguageClient`).
 - `files::FileView`: reads one directory's files, refusing absolute paths and `..`.
 - `version`: `DepVersion` (`Known(Version)` | `Unknown`, which satisfies every range), npm ranges, PEP 440,
   Poetry constraints, PEP 508 `Requirement`, `requirements_lines`, `unpinned_requirement`, `requirements_pinning`.

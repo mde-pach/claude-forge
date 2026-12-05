@@ -1,6 +1,9 @@
 //! The `typescript` pack's ecosystem code (`npm`): package.json's ranges and pinned package manager, the locks of
 //! npm, pnpm, Yarn and Bun, and npm's scoped names; versions as npm ranges.
 
+mod tsscan;
+mod types;
+
 use std::sync::LazyLock;
 
 use forge_sdk::Registry;
@@ -18,7 +21,8 @@ pub fn register(r: &mut Registry) {
         .add::<kind::LockReader>("pnpm-lock", pnpm_lock)
         .add::<kind::LockReader>("yarn-lock", yarn_lock)
         .add::<kind::LockReader>("bun-lock", bun_lock)
-        .add::<kind::Names>("scoped", SCOPED);
+        .add::<kind::Names>("scoped", SCOPED)
+        .add::<kind::TypeService>("typescript", types::TYPESCRIPT);
 }
 
 /// Names `scoped`: as written; `@scope/*` names any package of the scope, installed in the scope's directory.

@@ -3,9 +3,10 @@
 //! One module per pack that binds the code in its `pack.yaml` `code:` list, each registering its own functions:
 //!
 //! - [`python`] (`packs/python`): forms `requirements`, `requirements-file`, `constraints`; lock readers
-//!   `toml-packages`, `pipfile-lock`; names `pep503`; modules `python-modules`; prepare `python-paths`.
+//!   `toml-packages`, `pipfile-lock`; names `pep503`; modules `python-modules`; prepare `python-paths`;
+//!   type service `ty`.
 //! - [`typescript`] (`packs/typescript`): forms `ranges`, `pin`; lock readers `npm-lock`, `pnpm-lock`, `yarn-lock`,
-//!   `bun-lock`; names `scoped`.
+//!   `bun-lock`; names `scoped`; type service `typescript` (tsserver and the native compiler's language server).
 //! - [`docker`] (`packs/docker`): sandbox value `docker-socket`.
 //!
 //! Which files, which keys, which order, and which ecosystem uses which code are the packs' data; this code only
@@ -14,6 +15,7 @@
 #![warn(missing_docs)]
 
 pub mod docker;
+mod lsp;
 pub mod python;
 pub mod typescript;
 

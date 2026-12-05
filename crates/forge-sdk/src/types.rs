@@ -373,8 +373,65 @@ pub struct Configured {
     pub failures: Vec<String>,
 }
 
-/// Starts a server.
-pub type StartFn = fn(&ServerLaunch, &Ports<'_>) -> Result<Box<dyn TypeServer>, ServerError>;
+/// An answer a language server owes: requests are sent at once and waited for later, so they can be pipelined.
+pub struct Pending(Box<dyn FnOnce() -> Result<Value, ServerError> + Send>);
+
+impl std::fmt::Debug for Pending {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Pending")
+    }
+}
+
+impl Pending {
+    /// The answer `wait` gives.
+    pub fn new(wait: impl FnOnce() -> Result<Value, ServerError> + Send + 'static) -> Pending {
+        Pending(Box::new(wait))
+    }
+
+    /// The answer: the request's result, or why there is none.
+    pub fn wait(self) -> Result<Value, ServerError> {
+        (self.0)()
+    }
+}
+
+/// A started language server (resolution 116): requests and notifications in the protocol of its entry
+/// (`protocol: lsp`: LSP methods; `tsserver`: tsserver commands), and the documents it was shown.
+pub trait LanguageConnection: Send {
+    /// Its name and version as it says (`ty 0.0.86`); without them, its entry's name.
+    fn describe(&self) -> String;
+    /// Its `initialize` answer (`null` for a protocol without one).
+    fn info(&self) -> Value;
+    /// Whether it still runs.
+    fn alive(&self) -> bool;
+    /// Stops it.
+    fn stop(&mut self);
+    /// Sends a request; its answer is waited for with [`Pending::wait`].
+    fn request(&self, method: &str, params: Value) -> Pending;
+    /// Sends a notification.
+    fn notify(&self, method: &str, params: Value);
+    /// The language id of `path` by its extension (the entry's `languages`).
+    fn language_id(&self, path: &Path) -> String;
+    /// Makes the server see `text` as the content of `path`, in memory only.
+    fn show(&mut self, path: &Path, text: &str);
+    /// Whether `path` was shown.
+    fn is_open(&self, path: &Path) -> bool;
+    /// A file it was not shown changed on disk, or went.
+    fn changed_on_disk(&self, path: &Path);
+    /// Its pull diagnostics of what it has for `path` (LSP `textDocument/diagnostic`).
+    fn diagnostics(&self, path: &Path) -> Pending;
+}
+
+/// Opens language-server clients (resolution 116): the port `type-service` code drives its servers through. The
+/// client starts the launch's command in the repository, with its stderr in the launch's log, and initializes it
+/// as its entry says (`capabilities`, `configuration` with `{settings}` the configured settings).
+pub trait LanguageClients {
+    /// Starts the server `launch` resolved.
+    fn start(&self, launch: &ServerLaunch) -> Result<Box<dyn LanguageConnection>, ServerError>;
+}
+
+/// Starts a server, its connections opened through `clients`.
+pub type StartFn =
+    fn(&ServerLaunch, &dyn LanguageClients, &Ports<'_>) -> Result<Box<dyn TypeServer>, ServerError>;
 
 /// Computes a server's settings.
 pub type ConfigureFn = fn(&ConfigureInput<'_>, &Ports<'_>) -> Configured;

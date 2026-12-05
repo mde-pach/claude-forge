@@ -204,7 +204,7 @@ Tool off:
 | `names` | an ecosystem's `names` (chapter 03) | Normalises package names for comparison. |
 | `modules` | an ecosystem's `modules` (chapter 03) | Lists the modules an installed distribution provides. |
 | `prepare` | an environment's `base.prepare` (chapter 03) | Prepares a copy of the project's environment. |
-| `type-service` | a tool's `serve.types.code` (chapter 06) | Answers type questions through a language server. |
+| `type-service` | a tool's `serve.types.code` (chapter 06) | Answers type questions through a language server it opens with the engine's language client. |
 | `setup-action` | a setup step (chapter 05) | Performs a setup step. |
 | `sandbox-value` | a sandbox policy value (chapter 04) | Finds a machine value a sandbox setting needs. |
 
