@@ -1,6 +1,6 @@
 //! Notes hooks leave for the person (09.110): never printed, recorded for `forge status` and `forge apply` (11.9),
-//! the newest notes-budget of them, each text once. One file per repository (`<state>/<repo-id>/notes/hooks.json`)
-//! and one for the user level (`<state>/user/notes/hooks.json`), in the format of spec 09 Formats, "Notes file".
+//! the newest notes-budget of them, each note (kind, `about`, text) once. One file per repository
+//! (`<state>/<repo-id>/notes/hooks.json`) and one for the user level (`<state>/user/notes/hooks.json`), in the format of spec 09 Formats, "Notes file".
 //! This module is its only reader and writer.
 
 use std::path::{Path, PathBuf};
@@ -35,6 +35,13 @@ struct StoredNote {
     #[serde(default)]
     about: Option<String>,
     text: String,
+}
+
+impl StoredNote {
+    /// The same note (11.10): kind, `about` and text; the time it was recorded is not part of it.
+    fn same_note(&self, other: &StoredNote) -> bool {
+        (&self.kind, &self.about, &self.text) == (&other.kind, &other.about, &other.text)
+    }
 }
 
 /// A note a hook recorded.
@@ -104,20 +111,22 @@ impl NoteStore {
         }
     }
 
-    /// Records `notes` at `at`, keeping the newest `keep`, each text once (a text recorded again moves to the end).
+    /// Records `notes` at `at`, keeping the newest `keep`, each note once: one recorded again with the same kind,
+    /// `about` and text replaces the earlier one and moves to the end (11.10, R180).
     pub(crate) fn record(&self, notes: &[Note], at: u64, keep: usize) -> Result<(), HookError> {
         if notes.is_empty() {
             return Ok(());
         }
         let mut all = self.stored().unwrap_or_default();
         for n in notes {
-            all.retain(|s| s.text != n.text);
-            all.push(StoredNote {
+            let new = StoredNote {
                 at,
                 kind: n.kind.as_str().to_owned(),
                 about: n.subject.as_ref().map(|s| s.as_str().to_owned()),
                 text: n.text.clone(),
-            });
+            };
+            all.retain(|s| !s.same_note(&new));
+            all.push(new);
         }
         let extra = all.len().saturating_sub(keep);
         all.drain(..extra);

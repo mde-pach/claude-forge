@@ -283,10 +283,10 @@ impl Note {
         self
     }
 
-    /// What makes two notes the same note (spec 11): a note recorded again with the same kind and subject replaces
-    /// the earlier one.
-    pub fn identity(&self) -> (NoteKind, Option<&NoteSubject>) {
-        (self.kind, self.subject.as_ref())
+    /// What makes two notes the same note (11.10, R180): its kind, what it is about and its text. A note recorded
+    /// again replaces the earlier one; two different failures about one item are two notes.
+    pub fn identity(&self) -> (NoteKind, Option<&NoteSubject>, &str) {
+        (self.kind, self.subject.as_ref(), &self.text)
     }
 }
 
@@ -315,7 +315,7 @@ impl Output {
         self.findings.push(finding);
     }
 
-    /// Adds a note, replacing an earlier one with the same identity (spec 11).
+    /// Adds a note, replacing an earlier one with the same identity (11.10).
     pub fn note(&mut self, note: Note) {
         match self.notes.iter_mut().find(|n| n.identity() == note.identity()) {
             Some(old) => *old = note,

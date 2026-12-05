@@ -338,3 +338,16 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
      with the ecosystem's pinned package manager before running, cached by content hash under the cache root; a
      project-sourced tool (eslint, knip, jscpd, …) is then found as in a real project.
 191. Every tool a bundled rule runs has a pinned download source unless it is project-sourced (terraform gains one).
+
+## From round 2 (s10_13: 03.16/03.52 vs 10.13)
+
+192. 03.16 and 03.52 win over 10.13 (settled by the code: a formatter covers a file through its rule's scope, and no
+     scope holds Forge's own trees or a hidden path it does not name). 10.13 formats the shared JSON and setups'
+     edits in a scope (include lines in `biome.json`, `tsconfig.json`, …); `.claude/`, `.forge/` and unnamed hidden
+     files are written as Forge writes them.
+
+## From round 2 (s11_26 vs 08.20)
+
+193. 08.20 wins over s11_26's single run (settled by the code: `RunPolicy.after_failure` is `stop` for commit,
+     turn-end and pull-request runs, and the ratchets step comes before the patterns step, 08.19). 11.26 states only
+     the JSON's shape; the behaviour test shows `related` and the other fields from two commit runs.

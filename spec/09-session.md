@@ -366,7 +366,7 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   denies, asks or blocks.
 - **09.109** A panic in a hook is caught and answered with no opinion and a `forge-failure` note.
 - **09.110** Hooks never print notes: they record them for `forge status` (chapter 11), keeping the newest
-  notes-budget of them, each text once.
+  notes-budget of them, each note once (11.10: its kind, `about` and text).
 - **09.111** The `pre-tool` entry for Bash fails closed (`onFailure: block`): only a hook process that does not
   answer at all (killed, timed out) blocks the command.
 
@@ -442,7 +442,7 @@ outside any project. It is one JSON array, oldest first, of at most the notes bu
 | `at` | when it was recorded, in whole seconds since the Unix epoch |
 | `kind` | the note's kind (chapter 11 "Note kinds": `missing-tool`, `not-enforced`, `not-applicable`, `machine`, `config`, `forge-failure`) |
 | `about` | the id of the rule, capability or tool it is about, or `null` |
-| `text` | what it says; no two notes of the file have the same text (one recorded again moves to the end) |
+| `text` | what it says; no two notes of the file have the same kind, `about` and text (one recorded again moves to the end, 11.10) |
 
 It is written privately (0600) through a temporary file and a rename. `forge status` and `forge apply` read it and
 remove it (11.9); a missing file holds no note.

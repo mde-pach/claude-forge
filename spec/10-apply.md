@@ -69,8 +69,9 @@ chapter 06.
   `forge remove` then undoes what was written.
 - **10.13** Shared JSON and the setups' edits (include lines among them) are written as the project's formatter
   would leave them, where an active formatter covers the file: a formatter (06.148) that a rule binding everyone calls
-  in effect in the file's unit, with the file in that rule's scope; the first such rule's tool formats it. The
-  recorded hash is that of the written bytes. `forge remove` and the user level format nothing.
+  in effect in the file's unit, with the file in that rule's scope; the first such rule's tool formats it. No scope
+  holds `.claude/`, `.forge/` (03.52) or a hidden path it does not name (03.16): the files there are written as Forge
+  writes them. The recorded hash is that of the written bytes. `forge remove` and the user level format nothing.
 - **10.14** Apply deletes the directories under `.forge/` that it emptied.
 
 ### Settings entries
