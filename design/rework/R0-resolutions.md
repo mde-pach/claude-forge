@@ -262,3 +262,19 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
 149. 11.8: report commands (`check`, `status`, `explain`) print notes in the report on stdout (text `Notes:`, JSON `notes`); every other command prints `forge: note: <about>: <text>` on stderr. 11.25's note lines are indented two spaces.
 150. 12.6: the Claude Code version is the first `x.y.z` of `claude --version`'s stdout; too old or not found are fixed texts, exit 2, only in `forge apply`.
 151. 11 Formats gains "Report JSON": every section's exact JSON shape, written from forge-app's report model (plus R134's server `notes` and R135's `user` decision).
+
+## From forge-app (R5 layer)
+
+152. forge-apply gains a `release` of entries kept for other records; a record left empty is deleted.
+153. forge-services exposes each server's notes in its state; status shows them (`servers[].notes`).
+154. `forge check` starts the type service when a rule with a `where` (type-dependent) runs, as the hooks do.
+155. Audits run in `forge status` through forge-tools' `audit::judge`; their results are the audit section.
+156. `pack test` dependencies are written by ecosystem code (an SDK `write_deps` per ecosystem), never by forge-app.
+157. A text test case names its `path:` unless the rule's scope is one literal path.
+158. The Claude Code tool-input keys (Bash `command`, file `file_path`, …) live once, in forge-guard's `ToolCall`
+     constructors; forge-hooks and forge-app use them.
+159. Self update's "latest" is the text file `<download base>/latest` (one version line).
+160. 11.13's `forge: ` prefix wins; 05.59 is aligned.
+161. 10 specifies apply's "to commit" line.
+162. A setup's `why` is rendered (the literal `{why}` is a forge-apply bug).
+163. forge-model's ecosystem-code port is forge-sdk's contract itself; the adapter in forge-app goes.

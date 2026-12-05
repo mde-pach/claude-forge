@@ -1,0 +1,314 @@
+//! `forge check` (chapter 08, 11.25–11.29): runs the active rules on a change or the whole project through
+//! forge-check, and prints the run report. Also the pre-commit check git's hook runs.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write as _;
+
+use forge_check::{
+    AdviceLedger, ApprovedTests, Check, Disposition, Engine, Request, RuleRun, RunResult, RunStatus, Step,
+    ToolBench,
+};
+use forge_core::ids::RuleId;
+use forge_core::output::{Finding, Location, NoteKind, Severity};
+use forge_core::world::env::Caller;
+use forge_tools::provision::NetPolicy;
+use serde::Serialize;
+use serde_json::{Value, json};
+
+use crate::context::Context;
+use crate::exit::{AppError, Exit};
+use crate::project::{Loaded, PROJECT_FILE, Target};
+use crate::status::pretty;
+use crate::wiring::{FactsUnits, ToolBase, machine};
+
+/// What `forge check` runs on (`--changed`, `--since`, `--all` exclude each other).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Scope {
+    /// `--changed`: the staged change against `HEAD`, the commit check (also git's pre-commit hook).
+    Changed,
+    /// `--since <ref>`: everything since `git merge-base <ref> HEAD`.
+    Since(String),
+    /// `--all` (the default): the full report.
+    All,
+}
+
+/// What `forge check` was asked.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CheckFlags {
+    /// The change.
+    pub scope: Scope,
+    /// `--rules`: only these rules, active or not.
+    pub rules: Option<Vec<String>>,
+    /// `--json`: the run report as JSON (11.26).
+    pub json: bool,
+}
+
+/// Refuses a command the agent ran (11.30); `hook`, `internal`, `serve`, `types`, `use`, `pack validate` and
+/// `pack test` do not call it.
+pub fn refuse_agent(ctx: &Context<'_>) -> Result<(), AppError> {
+    match ctx.world.env.caller() {
+        Caller::Agent => Err(AppError::RunByAgent),
+        Caller::Person => Ok(()),
+    }
+}
+
+/// `forge check`: exit 0 on `pass` (advice only included), 1 on a blocking finding, 2 on `not-run` (08.62).
+pub fn check(ctx: &Context<'_>, flags: &CheckFlags) -> Result<Exit, AppError> {
+    let world = ctx.world;
+    let loaded = Loaded::load(ctx, Target::Project(forge_apply::desired::SettingsTarget::Shared))?;
+    loaded.refuse_unknown_ids()?;
+    let root = loaded.root.clone().ok_or(AppError::NotInRepository)?;
+    let only: Option<BTreeSet<RuleId>> = match &flags.rules {
+        None => None,
+        Some(ids) => Some(
+            ids.iter()
+                .map(|id| {
+                    RuleId::parse(id)
+                        .ok()
+                        .filter(|r| loaded.catalog.rule(r).is_some())
+                        .ok_or_else(|| AppError::UnknownId(id.clone()))
+                })
+                .collect::<Result<_, _>>()?,
+        ),
+    };
+    let request = match &flags.scope {
+        Scope::Changed => Request::Commit,
+        Scope::Since(reference) => Request::PullRequest { reference: reference.clone() },
+        Scope::All => Request::FullReport,
+    };
+    let facts = loaded.facts(world)?;
+    let plan = loaded.plan(&facts)?;
+    let decisions = loaded.decisions()?;
+    let tools = ToolBase::new(world, &loaded.catalog, loaded.repo.clone());
+    let resolver = tools.resolver(NetPolicy::Allowed);
+    let here = machine(world, &root);
+    let units = FactsUnits::of(&plan, &tools.specs, &root, &here);
+    let bench = ToolBench::new(&resolver, &units, &root);
+    let active: BTreeSet<RuleId> =
+        plan.rules().filter(|r| r.placement.at().is_some()).map(|r| r.rule.id.clone()).collect();
+    let approved = ApprovedTests::new();
+    let functions = Engine::new(&loaded.catalog, &loaded.code, &active, &approved);
+    let git = world.git.repo(&root);
+    let repo_state = world.home.repo_state_dir(&loaded.repo);
+    let ledger = AdviceLedger::new();
+    let check = Check {
+        plan: &plan,
+        decisions: &decisions,
+        settings: &loaded.config.settings,
+        tools: &bench,
+        registry: ctx.registry,
+        functions: &functions,
+        code: &loaded.code,
+        world,
+        machine: &here,
+        git: &git,
+        repo_state: &repo_state,
+        only: only.as_ref(),
+        ledger: &ledger,
+    };
+    let result = check.run(&request).unwrap_or_else(|e| RunResult::not_run(request.trigger(), &e));
+    let text = if flags.json {
+        format!("{}\n", pretty(&json_report(&result)))
+    } else {
+        let mut t = match flags.scope {
+            Scope::All => full_report(&result),
+            Scope::Changed | Scope::Since(_) => person_report(&result),
+        };
+        if flags.scope == Scope::Changed && result.status == RunStatus::Fail {
+            t.push_str(&accept_suggestion(&result, !loaded.config_exists || loaded.config.accept.is_empty()));
+        }
+        t
+    };
+    ctx.out.print(&text)?;
+    Ok(match result.exit_code() {
+        0 => Exit::Done,
+        1 => Exit::No,
+        _ => Exit::CouldNotRun,
+    })
+}
+
+fn blocking(r: &RunResult) -> impl Iterator<Item = &Finding> {
+    r.settlement.settled.iter().filter(|s| s.disposition == Disposition::Blocks).map(|s| &s.finding)
+}
+
+fn advice(r: &RunResult) -> impl Iterator<Item = &Finding> {
+    r.settlement.settled.iter().filter(|s| s.disposition == Disposition::Advice).map(|s| &s.finding)
+}
+
+/// The rules whose enforcements ran (11.27).
+fn ran(r: &RunResult) -> BTreeSet<&RuleId> {
+    r.rule_runs.iter().filter(|x| matches!(x.run, RuleRun::Ran(_))).map(|x| &x.rule).collect()
+}
+
+fn notes_text(out: &mut String, notes: impl IntoIterator<Item = String>) {
+    let notes: Vec<String> = notes.into_iter().collect();
+    if !notes.is_empty() {
+        out.push_str("Notes:\n");
+        for n in notes {
+            let _ = writeln!(out, "  {n}");
+        }
+    }
+}
+
+/// 11.25: the blocking findings, then the advice, then the notes.
+fn person_report(r: &RunResult) -> String {
+    let mut out = String::new();
+    for f in blocking(r).chain(advice(r)) {
+        let _ = writeln!(out, "{}", f.person_text());
+    }
+    notes_text(&mut out, r.output.notes.iter().map(ToString::to_string));
+    out
+}
+
+/// One rule's errors, advice, files and findings in the full report.
+type Tally<'r> = (usize, usize, BTreeSet<&'r str>, Vec<&'r Finding>);
+
+/// 11.28: the full report's text.
+fn full_report(r: &RunResult) -> String {
+    let mut out = String::new();
+    let shown: Vec<(&Finding, bool)> = blocking(r).map(|f| (f, true)).chain(advice(r).map(|f| (f, false))).collect();
+    let errors = shown.iter().filter(|(_, b)| *b).count();
+    let files: BTreeSet<&str> = shown.iter().filter_map(|(f, _)| f.location.as_ref().map(|l| l.path.as_str())).collect();
+    let rules: BTreeSet<&RuleId> = shown.iter().map(|(f, _)| &f.rule).collect();
+    let _ = writeln!(
+        out,
+        "Full report: {errors} errors, {} advice, from {} rules, in {} files.",
+        shown.len() - errors,
+        rules.len(),
+        files.len()
+    );
+    let ran = ran(r);
+    let passed: Vec<&str> = ran.iter().filter(|id| !rules.contains(*id)).map(|id| id.as_str()).collect();
+    let _ = writeln!(out, "Ran: {} rules, {} passed: {}", ran.len(), passed.len(), passed.join(", "));
+    let uncovered = [NoteKind::MissingTool, NoteKind::NotEnforced, NoteKind::ForgeFailure];
+    let (not_covered, other): (Vec<_>, Vec<_>) = r.output.notes.iter().partition(|n| uncovered.contains(&n.kind));
+    if !not_covered.is_empty() {
+        out.push_str("Not covered (install what is missing, then run it again):\n");
+        for n in &not_covered {
+            let _ = writeln!(out, "  {n}");
+        }
+    }
+    if !r.not_applicable.is_empty() {
+        let na: Vec<&str> = r.not_applicable.iter().map(RuleId::as_str).collect();
+        let _ = writeln!(out, "Not applicable without a change: {}", na.join(", "));
+    }
+    let mut by_rule: BTreeMap<&RuleId, Tally<'_>> = BTreeMap::new();
+    for (f, b) in &shown {
+        let e = by_rule.entry(&f.rule).or_default();
+        if *b { e.0 += 1 } else { e.1 += 1 }
+        if let Some(l) = &f.location {
+            e.2.insert(&l.path);
+        }
+        e.3.push(f);
+    }
+    let mut order: Vec<_> = by_rule.iter().collect();
+    order.sort_by_key(|(id, (e, ..))| (*e == 0, (**id).clone()));
+    if !order.is_empty() {
+        out.push_str("By rule:\n");
+        for (id, (e, a, files, _)) in &order {
+            let _ = writeln!(out, "  {id}: {e} errors, {a} advice, {} files", files.len());
+        }
+        for (id, (.., findings)) in &order {
+            let _ = writeln!(out, "{id} ({})", findings.len());
+            let mut by_message: Vec<(&str, Vec<&Option<Location>>)> = Vec::new();
+            for f in findings {
+                match by_message.iter_mut().find(|(m, _)| *m == f.message) {
+                    Some((_, places)) => places.push(&f.location),
+                    None => by_message.push((&f.message, vec![&f.location])),
+                }
+            }
+            for (message, places) in by_message {
+                let _ = writeln!(out, "  {message}");
+                for l in places.into_iter().flatten() {
+                    let _ = writeln!(out, "  - {l}");
+                }
+            }
+        }
+    }
+    notes_text(&mut out, other.iter().map(ToString::to_string));
+    out
+}
+
+/// 11.29: the accept entries that would set aside each blocking finding.
+fn accept_suggestion(r: &RunResult, with_heading: bool) -> String {
+    let mut out = format!("\nTo accept these findings, add to {PROJECT_FILE}:\n");
+    if with_heading {
+        out.push_str("accept:\n");
+    }
+    for f in blocking(r) {
+        let entry = match &f.location {
+            Some(l) => format!("{{rule: {}, file: {}, reason: \"<why>\"}}", f.rule, quoted(&l.path)),
+            None => format!("{{rule: {}, text: {}, reason: \"<why>\"}}", f.rule, quoted(&f.message)),
+        };
+        let _ = writeln!(out, "  - {entry}");
+    }
+    out
+}
+
+fn quoted(s: &str) -> String {
+    serde_json::to_string(s).unwrap_or_default()
+}
+
+#[derive(Serialize)]
+struct JsonFinding<'a> {
+    rule: &'a str,
+    severity: &'static str,
+    path: Option<&'a str>,
+    line: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    column: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    code: Option<&'a str>,
+    message: &'a str,
+    agent_text: String,
+    #[serde(skip_serializing_if = "<[_]>::is_empty")]
+    related: &'a [Location],
+}
+
+/// 11.26: the run report as one object.
+fn json_report(r: &RunResult) -> Value {
+    let status = match r.status {
+        RunStatus::Pass | RunStatus::AdviceOnly => "pass",
+        RunStatus::Fail => "fail",
+        RunStatus::NotRun => "not-run",
+    };
+    let findings: Vec<JsonFinding<'_>> = blocking(r)
+        .chain(advice(r))
+        .map(|f| {
+            let pos = f.location.as_ref().and_then(|l| l.position);
+            JsonFinding {
+                rule: f.rule.as_str(),
+                severity: match f.severity {
+                    Severity::Error => "error",
+                    Severity::Advice => "advice",
+                },
+                path: f.location.as_ref().map(|l| l.path.as_str()),
+                line: pos.map(|p| p.line),
+                column: pos.and_then(|p| p.column),
+                code: f.code.as_deref(),
+                message: &f.message,
+                agent_text: f.agent_text(),
+                related: &f.related,
+            }
+        })
+        .collect();
+    let notes: Vec<Value> = r
+        .output
+        .notes
+        .iter()
+        .map(|n| json!({"kind": n.kind.as_str(), "rule": n.subject.as_ref().map(|s| s.as_str()), "text": n.text}))
+        .collect();
+    let ms = |steps: &mut dyn Iterator<Item = &(Step, std::time::Duration)>| -> u128 {
+        steps.map(|(_, d)| d.as_millis()).sum()
+    };
+    let tools = ms(&mut r.timings.iter().filter(|(s, _)| matches!(s, Step::Phase(_))));
+    let all = ms(&mut r.timings.iter());
+    json!({
+        "status": status,
+        "exit": r.exit_code(),
+        "findings": findings,
+        "notes": notes,
+        "ran": ran(r).into_iter().map(RuleId::as_str).collect::<Vec<_>>(),
+        "timings_ms": {"forge": all.saturating_sub(tools), "tools": tools},
+    })
+}

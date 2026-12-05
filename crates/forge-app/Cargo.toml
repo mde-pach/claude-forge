@@ -1,0 +1,32 @@
+[package]
+name = "forge-app"
+description = "Layer 5 of Forge: the use cases (apply, remove, status/explain/diff, check, pack, use, types, self update)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+forge-apply.workspace = true
+forge-capabilities.workspace = true
+forge-check.workspace = true
+forge-core.workspace = true
+forge-guard.workspace = true
+forge-launcher.workspace = true
+forge-model.workspace = true
+forge-packs.workspace = true
+forge-sdk.workspace = true
+forge-services.workspace = true
+forge-tools.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+toml.workspace = true
+
+[lints]
+workspace = true
