@@ -60,3 +60,7 @@ Newest last. Each entry: what was done, by whom (me / agent), what's next. Decis
   03.54, 04.104 vs 06, 04.94 case format, 04.119, 04.54/59/63 placeholder texts, 05.3 hash input.
 - R117/118/122/123 committed (formatters via forge-tools; dialect remove_include; key paths as segments; ToolTable save/load gone). Note to self: commit with explicit paths only (`git commit -a` for the log swept agents' in-progress files into log commits).
 - forge-check completion committed (keys, files, test-edits verified for real; signal handling via signal-hook in forge-check). Rate limit hit at ~16:30; hooks/app agents resumed after reset. TODO: OpInputs env vars (PYTHONPATH) so base-tree reruns don't fall back; 04.54 setup edit.
+- Tests 06–08 committed (131 + 51 + 65). Harness wishes (to build in test pass 2): pty, interrupt mid-run, background
+  `forge serve` + socket talk, repo id, cold cache, validate issues accessor, facts/notes state paths. Ambiguities:
+  06.50 vs 08.31 (timeout: note or finding), 06.51, 06.53, 06.119, 07.5, 08.30, 08.33, JSON shapes (json.items,
+  attribute key 06.76/83).
