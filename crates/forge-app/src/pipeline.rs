@@ -170,6 +170,14 @@ pub(crate) fn prepare(
     let built = build(plan, &actual, inputs).map_err(|e| AppError::Desired(e.to_string()))?;
     let (record, _) = Record::read(&loaded.bases)?;
     let changes = diff(&built.desired, &actual, &record, format).map_err(|e| AppError::Desired(e.to_string()))?;
+    // 05.90: an include setup decided `off` is not open; its include is never proposed nor written.
+    let changes = changes.retain(|c| match &c.consent {
+        forge_apply::Consent::Proposal(forge_apply::Proposal::Include(setup)) => !matches!(
+            loaded.config.decisions.get(&forge_packs::ids::Decidable::Setup(setup.clone())),
+            Some(forge_packs::model::project::Decision::Off(_))
+        ),
+        _ => true,
+    });
     Ok(Prepared { built, changes })
 }
 

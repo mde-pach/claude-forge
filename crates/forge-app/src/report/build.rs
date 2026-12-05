@@ -66,6 +66,15 @@ pub(crate) fn because(v: &Verdict<'_>) -> String {
 }
 
 /// An atom with its argument, as written in a condition (03.11): `files [never.flag]`, `env ACME_X`.
+/// Every atom of a verdict's tree with what it saw.
+fn seen_atoms(v: &Verdict<'_>, out: &mut Vec<(*const Atom, String)>) {
+    match &v.reason {
+        Reason::Atom { atom, seen, .. } => out.push((std::ptr::from_ref(*atom), seen.to_string())),
+        Reason::Not(child) => seen_atoms(child, out),
+        Reason::All(children) | Reason::Any(children) => children.iter().for_each(|c| seen_atoms(c, out)),
+    }
+}
+
 pub(crate) fn atom_text(atom: &Atom) -> String {
     fn list<T: std::fmt::Display>(items: impl IntoIterator<Item = T>) -> String {
         format!("[{}]", items.into_iter().map(|i| i.to_string()).collect::<Vec<_>>().join(", "))
@@ -309,11 +318,26 @@ impl<'c> Sources<'_, '_, 'c> {
     fn deferred(&self, r: &forge_model::PlannedRule<'c>) -> Option<String> {
         let ru = r.units.iter().find(|u| matches!(u.gate, forge_model::Gate::Deferred(_)))?;
         let forge_model::Gate::Deferred(v) = &ru.gate else { return None };
+        // A machine fact is judged on this machine, as `not_applicable` does, and shows what it saw there.
+        let at_run = self.loaded.root.as_ref().map(|root| {
+            let machine = machine(self.ctx.world, root);
+            let mut seen: Vec<(*const Atom, String)> = Vec::new();
+            seen_atoms(&self.plan.judge_at_run(&machine).eval(&r.rule.when, ru.unit), &mut seen);
+            seen
+        });
         let atoms: Vec<String> = v
             .deciding()
             .iter()
             .filter_map(|d| match &d.reason {
-                Reason::Atom { atom, .. } => Some(atom_text(atom)),
+                Reason::Atom { atom, .. } => {
+                    let seen = matches!(atom, Atom::Fact { .. })
+                        .then(|| at_run.iter().flatten().find(|(a, _)| std::ptr::eq(*a, *atom)).map(|(_, s)| s))
+                        .flatten();
+                    Some(match seen {
+                        Some(s) => format!("{}: {s}", atom_text(atom)),
+                        None => atom_text(atom),
+                    })
+                }
                 _ => None,
             })
             .collect();

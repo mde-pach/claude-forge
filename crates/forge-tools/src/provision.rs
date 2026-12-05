@@ -14,6 +14,7 @@ use std::fs::{self, File};
 use std::io;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::time::Duration;
 
 use forge_core::archive::{self, ArchiveError, ArchiveKind};
@@ -545,10 +546,18 @@ impl ProvisionError {
     }
 }
 
+/// The pins this process installed, whoever asked (a resolution installs a pin first, 06.24): `ensure_all` reports
+/// them, so `forge apply` says what it installed even when its analysis did the download (06.99).
+static INSTALLED: Mutex<Vec<(ToolId, ReleaseVersion)>> = Mutex::new(Vec::new());
+
+fn installed_here(pin: &Pin) -> bool {
+    INSTALLED.lock().unwrap_or_else(std::sync::PoisonError::into_inner).iter().any(|(t, v)| *t == pin.tool && *v == pin.release)
+}
+
 /// What [`Provisioner::ensure_all`] did (06.99).
 #[derive(Debug, Default)]
 pub struct ProvisionReport {
-    /// The pins installed by this call.
+    /// The pins installed by this process.
     pub installed: Vec<(ToolId, ReleaseVersion)>,
     /// Each failure, once (a shared installer's failure is reported for the first tool that needed it).
     pub failures: Vec<(ToolId, ProvisionError)>,
@@ -748,7 +757,13 @@ impl<'w> Provisioner<'w> {
         }
         let result = self.install(pin, &dir);
         match &result {
-            Ok(_) => self.remember(pin, None),
+            Ok(_) => {
+                self.remember(pin, None);
+                INSTALLED
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .push((pin.tool.clone(), pin.release.clone()));
+            }
             Err(e) => {
                 if let Some(f) = e.remembered() {
                     self.remember(pin, Some(f));
@@ -918,10 +933,9 @@ impl<'w> Provisioner<'w> {
         let wanted: BTreeSet<&ToolId> = tools.into_iter().collect();
         for id in wanted {
             let Some(pin) = self.specs.get(id).and_then(|s| s.pin.as_ref()) else { continue };
-            let before = matches!(self.state(pin), InstallState::Installed { .. });
             match self.ensure(pin) {
                 Ok(_) => {
-                    if !before {
+                    if installed_here(pin) {
                         report.installed.push((pin.tool.clone(), pin.release.clone()));
                     }
                 }

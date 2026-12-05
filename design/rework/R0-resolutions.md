@@ -369,3 +369,16 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
      project a `ty.toml` so that ty is configured; the engine is unchanged.
 199. The capability log has one decision line per capability decided (05.48), the bundled packs' active
      capabilities included: s09_40 counts the lines of `acme/bread`, one per prompt.
+
+## From round 4 (include setups, tool resolution)
+
+200. 06.61/10.31 stand (overturns the first draft that kept the code): a unit where a rule's run calls the tool and no
+     config location exists gets the config file `config.create` names, holding only the include, recorded
+     `created = true` — after that the tool is configured, so 04.47 holds. 04.47 is about the tool enforcement's
+     effect, not about whether the include is written.
+201. An include setup decided `off` is not open (05 "Open setup"): its change is dropped from the change set, so
+     neither `apply --yes` nor status proposes it, and the audit reads the config without it (05.90).
+202. 04.75 judges a bundled rule against bundled tools only: a project pack's tool (a driven `git` in a test pack)
+     never refuses a bundled rule's shell.
+203. Notes are per rule (11): two rules skipped for the same missing tool give two notes of the same text;
+     `assert_one_note` counts the notes about its rule.

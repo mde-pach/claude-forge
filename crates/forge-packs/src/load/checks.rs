@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::{Map, Value};
 
 use crate::ids::{DataName, ToolId};
-use crate::issues::{FileRef, ptr};
+use crate::issues::{FileRef, Origin, ptr};
 use crate::load::Ctx;
 use crate::model::condition::{Condition, EvalTime, Run};
 use crate::model::items::EngineFunction;
@@ -237,14 +237,16 @@ fn shell_actions(w: &wr::RuleFile) -> Vec<(String, &wr::ShellAction)> {
 }
 
 /// 04.75: a shell never runs a driven tool (one with `versions`) directly; it calls the tool's operation, or names it
-/// in `tools`. Text in single quotes is data.
+/// in `tools`. Text in single quotes is data. A bundled rule is judged against bundled tools only (R0 resolution 202):
+/// a project pack's tool never refuses a bundled rule.
 fn driven_tool_run(a: &wr::ShellAction, p: &str, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
     let listed: BTreeSet<&str> = a.tools.iter().flatten().map(String::as_str).collect();
     for words in simple_commands(&a.shell) {
         let mut rest = words.iter().skip_while(|w| is_assignment(w));
         let Some(command) = rest.next() else { continue };
         let Some(tool) = ToolId::parse(command).ok().and_then(|id| s.tools.get(&id)) else { continue };
-        if tool.versions.is_none() || listed.contains(command.as_str()) {
+        let foreign = s.file.origin() == Origin::Bundled && tool.provenance.file.origin() != Origin::Bundled;
+        if foreign || tool.versions.is_none() || listed.contains(command.as_str()) {
             continue;
         }
         let direct = tool.launch.get("direct").and_then(|d| d.get("subcommands")).and_then(Value::as_array);

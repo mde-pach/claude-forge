@@ -15,17 +15,17 @@ pub fn note_texts(run: &Run, kind: &str) -> Vec<String> {
         .collect()
 }
 
-/// Asserts exactly one note whose text is `text`, of `kind`, about `rule`.
+/// Asserts exactly one note about `rule` whose text is `text`, of `kind` (notes are per rule: another rule may carry
+/// the same text).
 #[track_caller]
 pub fn assert_one_note(run: &Run, kind: &str, rule: &str, text: &str) {
     let notes: Vec<Value> = run
         .notes()
         .into_iter()
-        .filter(|n| n["text"] == text)
+        .filter(|n| n["text"] == text && n["rule"] == rule)
         .collect();
-    assert_eq!(notes.len(), 1, "one note {text:?}\n{run:?}");
+    assert_eq!(notes.len(), 1, "one note {text:?} about {rule}\n{run:?}");
     assert_eq!(notes[0]["kind"], kind, "{run:?}");
-    assert_eq!(notes[0]["rule"], rule, "{run:?}");
 }
 
 /// Asserts a note of `kind` whose text starts with `prefix`.

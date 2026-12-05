@@ -10,6 +10,7 @@ use forge_tests::{Pack, Project, Run, json};
 
 use super::apply;
 use crate::s02_packs::support::{ignore_setup, marked, status, status_text};
+use crate::s06_tools::support::{bundled_pin, installed_pin, on_path};
 
 /// The pack `acme` with the setup `ignore-build` (title `Acme`) ignoring `build/`.
 fn ignore_pack() -> Pack {
@@ -44,7 +45,18 @@ fn uv_project(extra_pyproject: &str) -> Project {
         ),
     );
     p.file("app.py", "x = 1\n").commit("init");
+    // The person of a uv project has uv: Forge's own uv pin, linked onto the project's PATH (05.82 runs uv's `add-dev`).
+    on_path(&p, "uv-bin", "uv", &uv_exe());
     p
+}
+
+/// Forge's uv pin from the shared cache, installed first (with ruff, which uv installs) when absent.
+fn uv_exe() -> std::path::PathBuf {
+    installed_pin("uv", &bundled_pin("python/uv/tools/uv.yaml"), "uv", || {
+        let p = Project::new();
+        p.file("app.py", "x = 1\n");
+        p
+    })
 }
 
 /// A Python project configuring ruff in `ruff.toml` and declaring it, so only ruff's include setup is open for ruff.
