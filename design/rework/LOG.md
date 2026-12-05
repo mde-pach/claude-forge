@@ -73,3 +73,4 @@ Newest last. Each entry: what was done, by whom (me / agent), what's next. Decis
 - forge-cli committed: the binary runs (apply/status/check/diff/remove, hooks, pack validate, launcher note). Gaps: serve's Prepare stub (needs forge-app wiring public), .mcp.json server entries, NoteStore::record private, adapters duplicated from forge-app. First full behaviour-suite run started.
 - Run 1 (first full suite): forge 552/854 pass; pack rule/policy cases 2,886/4,235; capability cases 0/609 (no TYPESAFE_API_KEY). Details design/rework/test-runs/run1.md. Triage wave started.
 - Owner: tests must not use a real selector key or real API calls. R164 (loopback selector in the harness), R165 (recorded answers for pack capability cases; `--record` only by hand). Overrides R23.
+- R164/165 in: loopback selector fixture; recordings beside capabilities; forge-packs accepts `<name>.answers.json`. forge-app's pack-test part commits with the app follow-up (its tree is mid-edit).
