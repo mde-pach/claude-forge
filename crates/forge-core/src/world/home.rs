@@ -100,6 +100,7 @@ impl ToolCacheLayer {
 pub struct Home {
     cache: PathBuf,
     state: PathBuf,
+    config: Option<PathBuf>,
     read_only_tools: Option<PathBuf>,
 }
 
@@ -109,11 +110,13 @@ impl Home {
     /// are ignored (spec 12). `FORGE_TOOL_CACHE` adds a read-only tool cache layer (spec 12).
     pub fn from_env(env: &Env) -> Result<Home, HomeError> {
         let read_only_tools = env.tool_cache().map(|p| normalize_lexically(&p));
+        let home = env.home_dir();
+        // No config root means Forge's shipped defaults (spec 12): never an error.
+        let config = env.xdg_config_home().map(|x| x.join("forge")).or_else(|| home.as_ref().map(|h| h.join(".config/forge")));
         if let Some(fh) = env.forge_home() {
             let state = fh.join("state");
-            return Ok(Home::with_roots(fh, state, read_only_tools));
+            return Ok(Home::with_roots(fh, state, config, read_only_tools));
         }
-        let home = env.home_dir();
         let cache = match env.xdg_cache_home() {
             Some(x) => x.join("forge"),
             None => home.as_ref().ok_or(HomeError)?.join(".cache/forge"),
@@ -122,11 +125,21 @@ impl Home {
             Some(x) => x.join("forge"),
             None => home.as_ref().ok_or(HomeError)?.join(".local/state/forge"),
         };
-        Ok(Home::with_roots(cache, state, read_only_tools))
+        Ok(Home::with_roots(cache, state, config, read_only_tools))
     }
 
-    fn with_roots(cache: PathBuf, state: PathBuf, read_only_tools: Option<PathBuf>) -> Home {
-        Home { cache: normalize_lexically(&cache), state: normalize_lexically(&state), read_only_tools }
+    fn with_roots(cache: PathBuf, state: PathBuf, config: Option<PathBuf>, read_only_tools: Option<PathBuf>) -> Home {
+        Home {
+            cache: normalize_lexically(&cache),
+            state: normalize_lexically(&state),
+            config: config.map(|c| normalize_lexically(&c)),
+            read_only_tools,
+        }
+    }
+
+    /// The config root: files the person edits (spec 12). `None` when there is no home and no `XDG_CONFIG_HOME`.
+    pub fn config_root(&self) -> Option<&Path> {
+        self.config.as_deref()
     }
 
     /// The cache root: deleting it loses nothing but time (spec 12).
@@ -287,9 +300,9 @@ impl Home {
         self.user_state_dir().join("selector")
     }
 
-    /// `user/selector/configuration.yaml`: the capability selector's configuration.
-    pub fn selector_configuration(&self) -> PathBuf {
-        self.selector_dir().join("configuration.yaml")
+    /// `<config>/selector.yaml`: the capability selector's configuration, when there is a config root.
+    pub fn selector_configuration(&self) -> Option<PathBuf> {
+        self.config_root().map(|c| c.join("selector.yaml"))
     }
 
     /// `install.toml`: the install marker its installer writes, naming the install method.

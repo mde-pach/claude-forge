@@ -24,6 +24,9 @@ pub enum HttpError {
     /// The network or the TLS handshake failed.
     #[error("network error: {0}")]
     Network(String),
+    /// Nothing came back within the timeout.
+    #[error("timed out")]
+    TimedOut,
     /// The server answered with an error status.
     #[error("the server answered HTTP {0}")]
     Status(u16),
@@ -85,6 +88,30 @@ fn transport(url: &str) -> Option<Transport> {
         None => authority.split(':').next().unwrap_or(""),
     };
     matches!(host, "localhost" | "127.0.0.1" | "::1").then_some(Transport::Loopback)
+}
+
+/// A JSON POST: where, with which bearer token, what body, within how long, and the largest reply read.
+#[derive(Debug, Clone, Copy)]
+pub struct JsonPost<'a> {
+    /// The URL (https, or plain http to the loopback host).
+    pub url: &'a str,
+    /// The bearer token of the `Authorization` header, if any.
+    pub bearer: Option<&'a str>,
+    /// The JSON body.
+    pub body: &'a [u8],
+    /// The longest the whole exchange may take.
+    pub timeout: std::time::Duration,
+    /// The largest reply body read, in bytes.
+    pub limit: u64,
+}
+
+/// A reply to a POST: its status and body.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HttpReply {
+    /// The HTTP status.
+    pub status: u16,
+    /// The body.
+    pub body: Vec<u8>,
 }
 
 /// The HTTP client.
@@ -151,6 +178,36 @@ impl Http {
         let t = transport(url).ok_or_else(|| HttpError::Insecure(url.to_owned()))?;
         let resp = self.agent(t).get(url).call()?;
         Ok(resp.into_body().into_with_config().limit(limit.saturating_add(1)).reader())
+    }
+
+    /// POSTs the JSON `body` to `url` (https only, or loopback), with an optional bearer token, within `timeout`.
+    /// Any HTTP status is a reply (the caller judges it); the body is read up to `limit` bytes.
+    pub fn post_json(&self, post: &JsonPost<'_>) -> Result<HttpReply, HttpError> {
+        let JsonPost { url, bearer, body, timeout, limit } = *post;
+        let t = transport(url).ok_or_else(|| HttpError::Insecure(url.to_owned()))?;
+        let mut req = self
+            .agent(t)
+            .post(url)
+            .config()
+            .timeout_global(Some(timeout))
+            .http_status_as_error(false)
+            .build()
+            .header("content-type", "application/json");
+        if let Some(token) = bearer {
+            req = req.header("authorization", &format!("Bearer {token}"));
+        }
+        let resp = req.send(body).map_err(|e| match e {
+            ureq::Error::Timeout(_) => HttpError::TimedOut,
+            other => HttpError::from(other),
+        })?;
+        let status = resp.status().as_u16();
+        let mut out = Vec::new();
+        let mut r = resp.into_body().into_with_config().limit(limit.saturating_add(1)).reader();
+        copy_limited(&mut r, limit, |chunk| {
+            out.extend_from_slice(chunk);
+            Ok(())
+        })?;
+        Ok(HttpReply { status, body: out })
     }
 
     /// The body at `url`, at most `limit` bytes.

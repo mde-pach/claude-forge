@@ -3,10 +3,9 @@
 //! waited for. Forge ships one as data; `<config>/selector.yaml` replaces it whole. And the disclosure built
 //! from it (05.37, 05.38).
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::time::Duration;
 
-use forge_core::world::env::Env;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -17,10 +16,6 @@ use crate::error::{ConfigError, Origin};
 const SHIPPED: &str = include_str!("../data/selector.yaml");
 /// Its name in messages.
 const SHIPPED_NAME: &str = "selector.yaml";
-/// The configuration file's name under the config root (spec 12).
-pub const SELECTOR_FILE: &str = "selector.yaml";
-/// The config root's own directory under `$XDG_CONFIG_HOME` or `~/.config` (spec 12.49).
-const CONFIG_DIR: &str = "forge";
 /// A selector call's wait when the file sets none.
 const DEFAULT_TIMEOUT_MS: u64 = 1500;
 
@@ -143,13 +138,4 @@ fn thousands(n: usize) -> String {
     out
 }
 
-/// `<config>/selector.yaml` (spec 12.49): the config root is `$XDG_CONFIG_HOME/forge`, else `~/.config/forge`; a
-/// relative or empty `XDG_CONFIG_HOME` is ignored. `None` without a home directory.
-pub fn config_file(env: &Env) -> Option<PathBuf> {
-    let xdg = env.get("XDG_CONFIG_HOME").map(PathBuf::from).filter(|p| p.is_absolute());
-    let root = match xdg {
-        Some(x) => x.join(CONFIG_DIR),
-        None => env.home_dir()?.join(".config").join(CONFIG_DIR),
-    };
-    Some(root.join(SELECTOR_FILE))
-}
+

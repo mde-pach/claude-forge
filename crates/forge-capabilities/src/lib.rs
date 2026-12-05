@@ -31,14 +31,14 @@ pub mod triggers;
 pub mod use_cmd;
 
 pub use cases::{AnswerCache, CaseResult, CaseRun, request_hash, run_cases};
-pub use config::{SelectorConfig, config_file};
+pub use config::SelectorConfig;
 pub use deliver::{Delivery, DeliveryBudget, deliver};
 pub use digest::{Digest, DigestLimits, Places, is_claude_code_message};
 pub use error::{ConfigError, SelectorError, StoreError};
 pub use gates::{ActiveCapability, Availability, Capabilities, Missing, ToolHere, ToolsHere};
 pub use log::{CapabilityLog, Counts, LogEntry};
 pub use select::{DEFAULT_THRESHOLD, Decision, Verdict};
-pub use selector::{CapabilitySelector, HttpPost, ModelSelector, SelectorAnswer, SelectorCall};
+pub use selector::{CapabilitySelector, ModelSelector, SelectorAnswer, SelectorCall};
 pub use session::{CapabilityEffect, CapabilityMemory, SelectorHere, TriggerOutcome, TriggerScope, at_trigger, loads};
 pub use store::{OffReason, SelectorKey, SelectorState, SelectorStore};
 pub use triggers::{HookCall, Triggers};

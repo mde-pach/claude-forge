@@ -194,6 +194,11 @@ impl Env {
         self.absolute_path("XDG_CACHE_HOME")
     }
 
+    /// `XDG_CONFIG_HOME`, when absolute.
+    pub fn xdg_config_home(&self) -> Option<PathBuf> {
+        self.absolute_path("XDG_CONFIG_HOME")
+    }
+
     /// `XDG_STATE_HOME`, when absolute.
     pub fn xdg_state_home(&self) -> Option<PathBuf> {
         self.absolute_path("XDG_STATE_HOME")

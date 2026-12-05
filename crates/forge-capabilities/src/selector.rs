@@ -5,7 +5,6 @@
 
 use std::collections::BTreeMap;
 use std::fmt;
-use std::time::Duration;
 
 use forge_core::ids::CapabilityId;
 use serde::{Deserialize, Serialize};
@@ -15,6 +14,10 @@ use crate::config::{Protocol, SelectorConfig};
 use crate::digest::Digest;
 use crate::error::SelectorError;
 use crate::store::SelectorKey;
+use forge_core::world::http::{Http, HttpError, JsonPost};
+
+/// The largest selector reply read (policy).
+const REPLY_LIMIT: u64 = 1 << 20;
 
 /// A statement's key in a selector call: `<capability id>#<index in its relevant list>`.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -71,51 +74,11 @@ pub trait CapabilitySelector {
     fn answer(&self, call: &SelectorCall) -> Result<SelectorAnswer, SelectorError>;
 }
 
-/// One HTTP POST of a JSON body with a bearer authorization: the part of forge-core's HTTP port the selector
-/// needs. The composition root passes the World's client.
-pub trait HttpPost {
-    /// Posts `request` and returns the status and body of whatever the server answered.
-    fn post_json(&self, request: &PostRequest<'_>) -> Result<PostReply, PostError>;
-}
-
-/// A JSON POST.
-#[derive(Debug)]
-pub struct PostRequest<'a> {
-    /// Where.
-    pub url: &'a str,
-    /// The bearer token of the `Authorization` header: the only place the key goes (05.41).
-    pub bearer: &'a SelectorKey,
-    /// The JSON body.
-    pub body: &'a [u8],
-    /// The longest the whole exchange may take.
-    pub timeout: Duration,
-}
-
-/// What the server answered.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PostReply {
-    /// The HTTP status.
-    pub status: u16,
-    /// The body.
-    pub body: Vec<u8>,
-}
-
-/// Why no answer came back.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-pub enum PostError {
-    /// Nothing within the timeout.
-    #[error("timed out")]
-    TimedOut,
-    /// The network, the TLS handshake or the URL failed.
-    #[error("{0}")]
-    Unreachable(String),
-}
-
 /// The configured selector: the protocol its configuration names, at its endpoint, with the stored key.
 pub struct ModelSelector<'a> {
     config: &'a SelectorConfig,
     key: SelectorKey,
-    http: &'a dyn HttpPost,
+    http: &'a Http,
 }
 
 impl fmt::Debug for ModelSelector<'_> {
@@ -136,7 +99,7 @@ mod status {
 
 impl<'a> ModelSelector<'a> {
     /// The selector of `config`, asked with `key` through `http`.
-    pub fn new(config: &'a SelectorConfig, key: SelectorKey, http: &'a dyn HttpPost) -> ModelSelector<'a> {
+    pub fn new(config: &'a SelectorConfig, key: SelectorKey, http: &'a Http) -> ModelSelector<'a> {
         ModelSelector { config, key, http }
     }
 }
@@ -152,15 +115,16 @@ impl CapabilitySelector for ModelSelector<'_> {
         let body = serde_json::to_vec(&body).map_err(|e| SelectorError::Unparsable(e.to_string()))?;
         let reply = self
             .http
-            .post_json(&PostRequest {
+            .post_json(&JsonPost {
                 url: &self.config.endpoint,
-                bearer: &self.key,
+                bearer: Some(self.key.expose()),
                 body: &body,
                 timeout: self.config.timeout,
+                limit: REPLY_LIMIT,
             })
             .map_err(|e| match e {
-                PostError::TimedOut => SelectorError::TimedOut(self.config.timeout),
-                PostError::Unreachable(why) => SelectorError::Unreachable(why),
+                HttpError::TimedOut => SelectorError::TimedOut(self.config.timeout),
+                other => SelectorError::Unreachable(other.to_string()),
             })?;
         match reply.status {
             status::OK => {}
