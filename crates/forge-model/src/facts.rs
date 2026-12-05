@@ -116,7 +116,8 @@ impl<'c> ProjectFacts<'c> {
         mut files: RepoFiles,
     ) -> Result<ProjectFacts<'c>, FactsError> {
         let roles = Roles::compute(catalog, config, &files)?;
-        files.set_vendored(vendored_dirs(&roles, &files));
+        // Vendored directories are found before units, so they are matched from the repository root (03.62).
+        files.set_vendored(vendored_dirs(&roles, &files, &Units::root_only(&files)));
         let units = Units::discover(catalog.ecosystems(), &files)?;
         let mut reader = DepReader {
             eco: catalog.ecosystems(),
@@ -303,12 +304,12 @@ impl<'c> ProjectFacts<'c> {
 
     /// Whether the repository path is a file of a role carrying `marker` (03.51).
     pub fn is_marked(&self, marker: RoleMarker, path: &str) -> bool {
-        self.roles.is_marked(&self.files, marker, path)
+        self.roles.is_marked(&self.files, &self.units, marker, path)
     }
 }
 
 /// The directories inside which a path is a file of a role marked `vendored` (03.15).
-fn vendored_dirs(roles: &Roles, files: &RepoFiles) -> BTreeSet<String> {
+fn vendored_dirs(roles: &Roles, files: &RepoFiles, units: &Units) -> BTreeSet<String> {
     let mut dirs: BTreeSet<&str> = BTreeSet::new();
     for f in files.paths() {
         for (i, _) in f.match_indices('/') {
@@ -326,7 +327,7 @@ fn vendored_dirs(roles: &Roles, files: &RepoFiles) -> BTreeSet<String> {
             continue;
         }
         let probe = format!("{d}/_");
-        if vendored.iter().any(|r| r.matches(files, &probe)) {
+        if vendored.iter().any(|r| r.matches(files, units, &probe)) {
             out.insert(d.to_owned());
         }
     }

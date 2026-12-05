@@ -59,7 +59,7 @@ pub struct Role {
 }
 
 /// What a role's own globs are relative to (spec 03 `roles/<name>.yaml` `in`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum RoleAnchor {
     /// The unit holding the file (`in: unit`, the default).
     Unit,

@@ -86,7 +86,7 @@
 - **02.35** A non-reserved subdirectory without a `pack.yaml` is rejected; a child pack cannot be named after a reserved directory.
 - **02.36** Each `setups/<name>/` holds one `setup.yaml`; its other files are that setup's templates, read only by it.
 - **02.37** `data/<name>.yaml` of every loaded pack, active or not, are merged by top-level key into one value per data name; a key defined by two packs is rejected. A data file is a map (key → entry), and merging maps by key is the only way data combines: a table of records is a map keyed by each record's key (04.33), never a list.
-- **02.38** A data name that no code entry, rule enforcement or tool reader names, and that is not one the engine reads (03.56), is rejected; a data file that does not match its consumer's schema is rejected.
+- **02.38** A data name that no code entry, rule enforcement (`table`, `records`, `files_via`) or tool reader (`keep`, `writes.*.data`) names, and that is not one the engine reads (03.56), is rejected; a data file that does not match its consumer's schema is rejected.
 - **02.39** `ecosystem.yaml` of every loaded pack is read whether the pack is active or not (chapter 03).
 
 ### Code binding

@@ -112,8 +112,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.24** In a ratchet mode, the count is the number of matches over the change's files in scope, deleted files
   counted at their base copy; `no-increase` reports when the count rose, `no-decrease` when it fell; moving a match
   from one file to another changes nothing.
-- **04.25** A ratchet finding reads `<path> <description> (<before> -> <after>)` when one file's count moved, else
-  `<description> (<before> -> <after>) in <paths>`.
+- **04.25** A ratchet finding's message is `<description> (<before> -> <after>)`; it is located at the file whose
+  count moved, and when several did, at the first of them with the others as related locations (11.1).
 - **04.26** An `ast-grep-ignore` comment in the source suppresses the match it applies to, as ast-grep reads it.
 - **04.27** `where` asks the type service (chapter 06) a question about a metavariable; a match is kept only when the
   answer confirms it. `needs` names packages the type service needs installed to answer. `where` with a ratchet mode,
@@ -290,8 +290,9 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   gets (04.129); `when` is a Condition on this enforcement alone.
 - **04.77** `base: branch` makes the enforcement's change the branch's (chapter 08); with `fix`, `format_stdin` or a
   rule `fix`, refused.
-- **04.129** `files_via: {data: <key>}` maps each of the run's files through the entry `<key>` of the data `related`
-  (Formats): a file takes the first rule of the entry whose `named` matches its name, and is replaced by the files its
+- **04.129** `files_via: {data: <name>}` maps each of the run's files through the `related` entry of the data
+  `<name>` (`data/<name>.yaml`, Formats); a data name that is not loaded, or whose data has no `related` entry or a
+  malformed one, is rejected at load. A file takes the first rule of the entry whose `named` matches its name, and is replaced by the files its
   `related` templates name that exist (a template with a wildcard: the project's files it matches); a file no rule
   names is dropped. `files_via: tool` gives the `files` action no file: the tool finds the change's files itself; it
   is accepted only when the `files` action is a tool operation declared `selects_files: true` (chapter 06), and that
@@ -593,7 +594,7 @@ value must differ from the base's), and `any: [<set>]` (one of several sets).
 | `timeout` | seconds, 1–600; absent: 300 (chapter 08's run policy) |
 | `base` | `change` (default) \| `branch` |
 | `format_stdin` | action taking `{file}` (`format`, `lint` only) |
-| `files_via` | `{data: <key of data related>}` \| `tool` (04.129) |
+| `files_via` | `{data: <data name>}` \| `tool` (04.129) |
 | `when` | Condition |
 
 Action: `{tool, op, args?}` · `{function, with?}` · `{extension, with?}` · `{shell, tools?, read?}`.
@@ -601,8 +602,8 @@ Action: `{tool, op, args?}` · `{function, with?}` · `{extension, with?}` · `{
 Shell placeholders: `{files}`, `{file}`, `{base}`, `{tmp}`, `{state_dir}`, `{role:<name>}`, `{fact:<name>}`,
 `{setting.<key>}`, `{op:<tool>/<op>}` (04.73). Exit statuses: 0 pass, 1 findings, 77 skip (04.130).
 
-`data/related.yaml` (read by `files_via: {data: <key>}`): `<key>: [{named: [glob], related: [template]}]`, rules in
-order; templates take `{file}`, `{dir}`, `{name}`, `{stem}`.
+`data/<name>.yaml` (read by `files_via: {data: <name>}`): `related: [{named: [glob], related: [template]}]`, rules in
+order, `named` and `related` each non-empty; templates take `{file}`, `{dir}`, `{name}`, `{stem}`.
 
 ### `fix`
 

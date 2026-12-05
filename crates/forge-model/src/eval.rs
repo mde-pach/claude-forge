@@ -452,7 +452,7 @@ impl<'a, 'c> Judge<'a, 'c> {
                 let non_source = |p: &str| {
                     !facts
                         .roles()
-                        .is_marked(facts.files(), RoleMarker::NonSource, p)
+                        .is_marked(facts.files(), facts.units(), RoleMarker::NonSource, p)
                 };
                 match self.first_file(globs, unit, &non_source) {
                     Some(p) => (Truth::True, Seen::File(p)),
@@ -582,7 +582,7 @@ impl<'a, 'c> Judge<'a, 'c> {
                         .files()
                         .iter()
                         .map(|r| u.path_of(r))
-                        .find(|p| role.matches(facts.files(), p))
+                        .find(|p| role.matches(facts.files(), facts.units(), p))
                     {
                         return (
                             Truth::True,

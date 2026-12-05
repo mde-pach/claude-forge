@@ -11,7 +11,7 @@ use forge_core::glob::{Dialect, Glob};
 use forge_packs::ids::RoleName;
 use forge_packs::model::condition::ValueKind;
 use forge_packs::model::project::RoleChange;
-use forge_packs::model::support::{Role, RoleMarker};
+use forge_packs::model::support::{Role, RoleAnchor, RoleMarker};
 use forge_packs::model::values::{DataFormat, Polarity};
 use forge_packs::{Catalog, ProjectConfig};
 use serde::Deserialize;
@@ -20,6 +20,7 @@ use serde_json::Value;
 use crate::doc;
 use crate::error::FactsError;
 use crate::files::{RepoFiles, dirname, has_wildcard};
+use crate::units::Units;
 
 /// Where a role pattern comes from (03.50).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -39,8 +40,10 @@ pub enum PatternSource {
 pub struct RolePattern {
     /// Whether it adds or removes.
     pub polarity: Polarity,
-    /// The glob, repository-relative, without its `!`.
+    /// The glob, without its `!`.
     pub glob: String,
+    /// What the glob is relative to (03.62): the role's `in` for its own globs, else the repository root.
+    pub anchor: RoleAnchor,
     /// Where it comes from.
     pub source: PatternSource,
     compiled: Option<Glob>,
@@ -76,14 +79,19 @@ impl EffectiveRole {
         &self.notes
     }
 
-    /// Whether the repository path `path` is one of its files.
-    pub fn matches(&self, files: &RepoFiles, path: &str) -> bool {
+    /// Whether the repository path `path` is one of its files: a unit-relative glob is matched against the path
+    /// within the deepest unit holding it (03.62).
+    pub fn matches(&self, files: &RepoFiles, units: &Units, path: &str) -> bool {
+        let dir = units.get(units.of_path(path)).dir();
+        let within = if dir.is_empty() { path } else { &path[dir.len() + 1..] };
         let hit = |p: Polarity| {
             self.patterns.iter().any(|r| {
                 r.polarity == p
-                    && r.compiled
-                        .as_ref()
-                        .is_some_and(|g| g.is_match(path) && files.reaches(&r.glob, path))
+                    && r.compiled.as_ref().is_some_and(|g| match r.anchor {
+                        RoleAnchor::Repository => g.is_match(path) && files.reaches(&r.glob, path),
+                        RoleAnchor::Unit if dir.is_empty() => g.is_match(path) && files.reaches(&r.glob, path),
+                        RoleAnchor::Unit => g.is_match(within) && files.reaches(&format!("{dir}/{}", r.glob), path),
+                    })
             })
         };
         hit(Polarity::Include) && !hit(Polarity::Exclude)
@@ -91,7 +99,10 @@ impl EffectiveRole {
 }
 
 /// A role's own patterns (before the roles part of it) and the notes its config gave.
-type Own<'r> = BTreeMap<&'r RoleName, (Vec<(String, PatternSource)>, Vec<String>)>;
+type Own<'r> = BTreeMap<&'r RoleName, (Vec<Anchored>, Vec<String>)>;
+
+/// A pattern as written, where it comes from, and what it is relative to.
+type Anchored = (String, PatternSource, RoleAnchor);
 
 /// Every role's effective patterns.
 #[derive(Debug, Clone, Default)]
@@ -118,8 +129,8 @@ impl Roles {
     }
 
     /// Whether a repository path is a file of some role carrying `marker`.
-    pub fn is_marked(&self, files: &RepoFiles, marker: RoleMarker, path: &str) -> bool {
-        self.marked(marker).any(|r| r.matches(files, path))
+    pub fn is_marked(&self, files: &RepoFiles, units: &Units, marker: RoleMarker, path: &str) -> bool {
+        self.marked(marker).any(|r| r.matches(files, units, path))
     }
 
     /// Computes every role (03.43, 03.48).
@@ -144,22 +155,31 @@ impl Roles {
                         .collect()
                 }),
             };
+            // A role's own globs are relative to its `in`; read and project patterns are repository paths (03.62).
+            let patterns = patterns
+                .into_iter()
+                .map(|(g, source)| {
+                    let anchor = match source {
+                        PatternSource::Default => role.anchor,
+                        _ => RoleAnchor::Repository,
+                    };
+                    (g, source, anchor)
+                })
+                .collect();
             own.insert(&role.name, (patterns, notes));
         }
         // Then the roles part of it, by name; then forge.yaml's `add`.
         let mut roles = BTreeMap::new();
         for role in catalog.roles() {
-            let mut patterns: Vec<(String, PatternSource)> = Vec::new();
+            let mut patterns: Vec<Anchored> = Vec::new();
+            let project = |g| (g, PatternSource::ProjectConfig, RoleAnchor::Repository);
             match config.roles.get(&role.name) {
                 // `set` replaces them all (03.43).
-                Some(RoleChange::Set(globs)) => {
-                    patterns.extend(globs.patterns().map(|g| (g, PatternSource::ProjectConfig)))
-                }
+                Some(RoleChange::Set(globs)) => patterns.extend(globs.patterns().map(project)),
                 change => {
                     gather(catalog, &own, &role.name, &mut patterns, &mut Vec::new());
                     if let Some(RoleChange::Add(globs)) = change {
-                        patterns
-                            .extend(globs.patterns().map(|g| (g, PatternSource::ProjectConfig)));
+                        patterns.extend(globs.patterns().map(project));
                     }
                 }
             }
@@ -170,8 +190,8 @@ impl Roles {
             let mut seen = BTreeSet::new();
             let patterns = patterns
                 .into_iter()
-                .filter(|(g, _)| seen.insert(g.clone()))
-                .map(|(g, source)| {
+                .filter(|(g, _, anchor)| seen.insert((g.clone(), *anchor)))
+                .map(|(g, source, anchor)| {
                     let (polarity, glob) = match g.strip_prefix('!') {
                         Some(rest) => (Polarity::Exclude, rest.to_owned()),
                         None => (Polarity::Include, g),
@@ -180,6 +200,7 @@ impl Roles {
                     RolePattern {
                         polarity,
                         glob,
+                        anchor,
                         source,
                         compiled,
                     }
@@ -205,7 +226,7 @@ fn gather(
     catalog: &Catalog,
     own: &Own<'_>,
     name: &RoleName,
-    out: &mut Vec<(String, PatternSource)>,
+    out: &mut Vec<Anchored>,
     stack: &mut Vec<RoleName>,
 ) {
     if stack.contains(name) {
@@ -213,7 +234,7 @@ fn gather(
     }
     let top = stack.is_empty();
     if let Some((patterns, _)) = own.get(name) {
-        out.extend(patterns.iter().map(|(g, s)| {
+        out.extend(patterns.iter().map(|(g, s, anchor)| {
             (
                 g.clone(),
                 if top {
@@ -221,6 +242,7 @@ fn gather(
                 } else {
                     PatternSource::PartOf(name.clone())
                 },
+                *anchor,
             )
         }));
     }

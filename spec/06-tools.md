@@ -702,10 +702,10 @@ declared by the operation's reader and validated against it.
 | Group | Fields |
 |---|---|
 | Inputs | `args` (`files` \| `codes`), `files` (`given` \| `scope` \| `change` \| `none` \| `top`), `role`, `names`, `unformatted`, `when` (condition, 03), `all` (words used in place of the files in the full report) |
-| Runs | `each` (`run` \| `file` \| `dir`), `writes: {<name>: {file, text \| data \| blocks}}` (`data` names a `data/<name>.yaml` key), `copies: {neutralise}`, `base` (`{files}` or `{tree: true}`), `report`, `cannot: [{names, says}]`, `shared`, `first: {op, says}` |
+| Runs | `each` (`run` \| `file` \| `dir`), `writes: {<name>: {file, text \| data \| blocks}}` (`data` is `<data>.<key>`: an entry of `data/<data>.yaml`, which must exist), `copies: {neutralise}`, `base` (`{files}` or `{tree: true}`), `report`, `cannot: [{names, says}]`, `shared`, `first: {op, says}` |
 | Exit | `exit: {ok, found}`, `fails`, `fails_on: machine`, `skips: [{pattern, says}]` |
 | Lines | `format` (`lines` \| `json` \| `annotations`), `json: {items, fields}`, `lines: [{on?, pattern, says?, start?, adds?, end?, once?, sets?, output?}]`, `unmatched`, `on_file`, `zero_based` |
-| Severity | `severity: {field, error, advice}`, `keep` (data key), `own_files`, `hint` |
+| Severity | `severity: {field, error, advice}`, `keep` (`<data>.<key>`: the codes whose findings are kept; the entry must exist), `own_files`, `hint` |
 | Attribution | `attribute: {key, about, rerun, touched, no_base, all, swap}` (chapter 08) |
 
 **`diagnostics`.**

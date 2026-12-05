@@ -816,7 +816,9 @@ impl Hit {
             path: p.clone(),
             position: self.line.map(|line| Position { line, column: self.column }),
         });
-        Finding { rule, severity: self.severity, location, code: self.code.clone(), message: self.message.clone() }
+        let finding = Finding::new(rule, self.severity, self.message.clone());
+        let finding = match location { Some(l) => finding.at(l), None => finding };
+        match &self.code { Some(c) => finding.with_code(c.clone()), None => finding }
     }
 }
 

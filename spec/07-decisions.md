@@ -103,8 +103,8 @@ holds pack settings. `.forge/personal/forge.yaml` holds one person's own decisio
 - **07.30** An entry holds for a finding when `rule` is the finding's rule, `file` (a glob, repository-relative)
   matches the finding's path, and `text` equals the finding's message, with or without its `path:line ` prefix,
   leading and trailing whitespace aside. A multi-line finding is matched by its whole message.
-- **07.31** A finding about several files (a count) is held by a `file` only when every one of its paths matches; a
-  finding with no path is never held by an entry with `file`.
+- **07.31** A finding about several files (a count; its location and related locations, 11.1) is held by a `file`
+  only when every one of its paths matches; a finding with no path is never held by an entry with `file`.
 - **07.32** A held finding is dropped from the run: it neither fails its phase nor appears as advice, and the later
   phases run.
 - **07.33** An entry with only `file` holds every finding of its rule in those files until it is removed; a rule to

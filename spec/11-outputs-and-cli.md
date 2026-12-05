@@ -22,7 +22,9 @@ report of `forge check`, the exit codes, and every command and flag.
 ### Findings
 
 - **11.1** The agent reads a finding as `<path>:<line> <message>`; `<path> <message>` when it has no line; the
-  message alone when it has no path. Paths are repository-relative.
+  message alone when it has no path. Paths are repository-relative. A finding has at most one primary location;
+  the other places it is about (its related locations) follow the message as ` (also <path>:<line>, <path>)`, in
+  order, each in the same form.
 - **11.2** The agent reads advice as `<path>:<line> Advice: <message>`, with the same forms as 11.1.
 - **11.3** A finding's agent text never holds its rule id, and no agent text names Forge's internals (01.25).
 - **11.4** The agent receives findings only through hook responses: the context added after a tool call, a Stop
@@ -90,7 +92,8 @@ report of `forge check`, the exit codes, and every command and flag.
 - **11.25** `forge check` prints, for the person: the findings that block, then the advice, each as in 11.5; then
   `Notes:` and one line per note, `<rule id>: <text>` (`<text>` alone for a note about no rule).
 - **11.26** With `--json`, `forge check` prints one object: `status` (the run status after 08.6's last row: `pass`, `fail`, `not-run`), `exit`,
-  `findings` (each `rule`, `severity`, `path`, `line`, `message`, `agent_text`), `notes` (each `kind`, `rule`,
+  `findings` (each `rule`, `severity`, `path`, `line`, `message`, `agent_text`; `column` and `code` when known;
+  `related`, a list of `{path, line, column?}`, when the finding has related locations), `notes` (each `kind`, `rule`,
   `text`), `ran` (the rules whose enforcements ran) and `timings_ms` (`forge`, `tools`).
 - **11.27** A rule whose enforcements did not run (a missing tool, a condition that does not hold) is not in `ran`.
 - **11.28** The full report's text (`--all`) starts with `Full report: <n> errors, <n> advice, from <n> rules, in

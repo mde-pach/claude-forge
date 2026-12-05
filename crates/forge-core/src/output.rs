@@ -57,6 +57,31 @@ impl Location {
     }
 }
 
+/// `<path>:<line>`, or `<path>` without a line (spec 11).
+impl fmt::Display for Location {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.path)?;
+        if let Some(p) = self.position {
+            write!(f, ":{}", p.line)?;
+        }
+        Ok(())
+    }
+}
+
+/// JSON form (spec 11): `path`, `line` (`null` without one), `column` only when known.
+impl Serialize for Location {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let column = self.position.and_then(|p| p.column);
+        let mut st = s.serialize_struct("Location", 2 + usize::from(column.is_some()))?;
+        st.serialize_field("path", &self.path)?;
+        st.serialize_field("line", &self.position.map(|p| p.line))?;
+        if let Some(c) = column {
+            st.serialize_field("column", &c)?;
+        }
+        st.end()
+    }
+}
+
 /// A problem in the agent's change that it can fix (spec 11 definitions).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Finding {
@@ -66,6 +91,9 @@ pub struct Finding {
     pub severity: Severity,
     /// Where it is; `None` for a finding about no file.
     pub location: Option<Location>,
+    /// The other places it is about (a count over several files, a duplicate and its original), in order; empty
+    /// for a finding about one place.
+    pub related: Vec<Location>,
     /// The tool's own diagnostic code (`E501`), when the finding comes from a tool.
     pub code: Option<String>,
     /// The message, as the agent reads it after the location.
@@ -75,13 +103,24 @@ pub struct Finding {
 impl Finding {
     /// A finding of `rule` with no location and no code.
     pub fn new(rule: RuleId, severity: Severity, message: impl Into<String>) -> Finding {
-        Finding { rule, severity, location: None, code: None, message: message.into() }
+        Finding { rule, severity, location: None, related: Vec::new(), code: None, message: message.into() }
     }
 
     /// The same finding at `location`.
     pub fn at(mut self, location: Location) -> Finding {
         self.location = Some(location);
         self
+    }
+
+    /// The same finding, also about `location`.
+    pub fn also(mut self, location: Location) -> Finding {
+        self.related.push(location);
+        self
+    }
+
+    /// Every path it is about: its location's, then its related locations', in order.
+    pub fn paths(&self) -> impl Iterator<Item = &str> {
+        self.location.iter().chain(&self.related).map(|l| l.path.as_str())
     }
 
     /// The same finding with the tool's diagnostic code.
@@ -91,21 +130,24 @@ impl Finding {
     }
 
     /// The text the agent reads (spec 11): `<path>:<line> [Advice: ]<message>`, `<path> …` without a line, the
-    /// message alone without a path. Never the rule id (spec 11).
+    /// message alone without a path; related locations follow as ` (also <path>:<line>, <path>)`. Never the rule
+    /// id (spec 11).
     pub fn agent_text(&self) -> String {
         let mut s = String::new();
         if let Some(loc) = &self.location {
-            s.push_str(&loc.path);
-            if let Some(p) = loc.position {
-                s.push(':');
-                s.push_str(&p.line.to_string());
-            }
+            s.push_str(&loc.to_string());
             s.push(' ');
         }
         if self.severity == Severity::Advice {
             s.push_str("Advice: ");
         }
         s.push_str(&self.message);
+        if !self.related.is_empty() {
+            let also: Vec<String> = self.related.iter().map(ToString::to_string).collect();
+            s.push_str(" (also ");
+            s.push_str(&also.join(", "));
+            s.push(')');
+        }
         s
     }
 
@@ -115,12 +157,13 @@ impl Finding {
     }
 }
 
-/// JSON form (spec 11): `rule`, `severity`, `path`, `line`, `message`, `agent_text`; `column` and `code` only when known.
+/// JSON form (spec 11): `rule`, `severity`, `path`, `line`, `message`, `agent_text`; `column` and `code` only when
+/// known; `related` (each `path`, `line`, `column` when known) only when the finding has related locations.
 impl Serialize for Finding {
     fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         let position = self.location.as_ref().and_then(|l| l.position);
         let column = position.and_then(|p| p.column);
-        let len = 6 + usize::from(column.is_some()) + usize::from(self.code.is_some());
+        let len = 6 + usize::from(column.is_some()) + usize::from(self.code.is_some()) + usize::from(!self.related.is_empty());
         let mut st = s.serialize_struct("Finding", len)?;
         st.serialize_field("rule", &self.rule)?;
         st.serialize_field("severity", &self.severity)?;
@@ -131,6 +174,9 @@ impl Serialize for Finding {
         }
         if let Some(code) = &self.code {
             st.serialize_field("code", code)?;
+        }
+        if !self.related.is_empty() {
+            st.serialize_field("related", &self.related)?;
         }
         st.serialize_field("message", &self.message)?;
         st.serialize_field("agent_text", &self.agent_text())?;

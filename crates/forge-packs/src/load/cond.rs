@@ -263,10 +263,7 @@ fn node(c: &w::Condition, at: &At<'_>, names: &Names, issues: &mut Issues) -> Op
     if let Some(e) = &c.env {
         let at = at.sub("env");
         let matches = match &e.matches {
-            Some(m) => match pattern(m, &at.sub("matches"), issues) {
-                Some(p) => Some(p),
-                None => return None,
-            },
+            Some(m) => Some(pattern(m, &at.sub("matches"), issues)?),
             None => None,
         };
         push(&mut out, Atom::Env { var: e.var.clone(), matches }, &at, issues);
@@ -274,10 +271,7 @@ fn node(c: &w::Condition, at: &At<'_>, names: &Names, issues: &mut Issues) -> Op
     if let Some(l) = &c.local_file {
         let at = at.sub("local_file");
         let pat = match &l.pattern {
-            Some(m) => match pattern(m, &at.sub("pattern"), issues) {
-                Some(p) => Some(p),
-                None => return None,
-            },
+            Some(m) => Some(pattern(m, &at.sub("pattern"), issues)?),
             None => None,
         };
         push(&mut out, Atom::LocalFile { file: l.file.clone(), pattern: pat, places: places(l.places.as_ref()) }, &at, issues);

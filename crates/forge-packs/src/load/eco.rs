@@ -115,7 +115,7 @@ pub(crate) fn names(files: &[EcoFile], ctx: &mut Ctx<'_>) {
     // 03.31: no cycle between facts.
     let edges: BTreeMap<FactName, Vec<FactName>> = facts.iter().map(|(k, v)| (k.clone(), v.2.clone())).collect();
     let mut state = BTreeMap::new();
-    for (name, _) in edges.iter() {
+    for name in edges.keys() {
         if let Some(cycle) = find_cycle(name, &edges, &mut state, &mut Vec::new())
             && let Some(f) = files.iter().find(|f| f.wire.signals.as_ref().is_some_and(|s| s.contains_key(name.as_str()))) {
                 let path: Vec<String> = cycle.iter().map(ToString::to_string).collect();

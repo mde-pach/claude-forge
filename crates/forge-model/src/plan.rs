@@ -296,7 +296,7 @@ impl<'c> UnitScope<'c> {
                 ScopeEntry::Role { role, .. } => facts
                     .roles()
                     .get(role)
-                    .is_some_and(|r| r.matches(facts.files(), path)),
+                    .is_some_and(|r| r.matches(facts.files(), facts.units(), path)),
             })
         };
         hit(Polarity::Include) && !hit(Polarity::Exclude)
@@ -369,7 +369,7 @@ impl<'c> UnitScope<'c> {
             facts.roles().get(name).is_some_and(|r| {
                 unit.files()
                     .iter()
-                    .any(|f| r.matches(facts.files(), &unit.path_of(f)))
+                    .any(|f| r.matches(facts.files(), facts.units(), &unit.path_of(f)))
             })
         });
         (!roles.is_empty() && !any_file).then_some(roles)

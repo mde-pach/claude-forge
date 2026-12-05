@@ -93,10 +93,6 @@ pub(crate) fn compile_roles(found: Vec<(RoleName, RoleFound)>, ctx: &mut Ctx<'_>
             None | Some(wire::condition::Place::Unit) => RoleAnchor::Unit,
             Some(wire::condition::Place::Project) => RoleAnchor::Repository,
         };
-        // Vendored directories are found before units (03.15), so a vendored role's globs are the repository's.
-        if markers.contains(&RoleMarker::Vendored) && anchor == RoleAnchor::Unit {
-            ctx.issues.error(&file, "", "a role marked vendored says in: project (03.15)");
-        }
         let config = r.raw.get("config").and_then(Value::as_array).map(|a| a.iter().cloned().map(Section::new).collect()).unwrap_or_default();
         edges.insert(name.clone(), part_of.clone());
         out.insert(
