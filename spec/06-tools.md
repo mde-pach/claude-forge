@@ -59,7 +59,8 @@ missing number counts as 0.
 been proven on.
 
 **Operation.** A named thing a tool can do (`lint`, `format-check`, `typecheck`). An **operation declaration** gives
-its parameters once, for every range. A **template** is the list of argument words that one range gives for an
+its parameters once, for every range. One name has a meaning of its own: `format` reads bytes on stdin and prints
+them formatted, `{file}` naming the path they are written at; a tool that declares it is a **formatter** (06.148). A **template** is the list of argument words that one range gives for an
 operation, or `null` when that range cannot do it. An **operation call** is a reference from an enforcement (chapter 04) to
 a tool's operation together with its arguments: `{tool, op, args}`.
 
@@ -264,6 +265,10 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   `{report}` when it has a `report`, and `{scratch}`, `{cache}` and `{dir}`. A `{{`…`}}` span is literal text (a
   Go template's action), never a placeholder. A template that uses a placeholder its operation does not declare, or
   that leaves out a declared parameter, file or base, is refused when the file loads, naming the placeholder.
+- **06.148** An operation named `format` declares `stdin: true` and `files: one`; otherwise the tool file is refused
+  when it loads. Run with bytes on stdin and the path they are written at as `{file}`, from the directory of the unit
+  it was resolved in, it prints the bytes as the tool formats them. Exit 0 with output is the formatted bytes; any
+  other outcome leaves the bytes as they were (10.13).
 - **06.39** The caller's first `N` arguments fill `{1}`…`{N}`. The rest fill `{args}`. When the operation has `rest` and
   the template has no `{args}`, the rest are appended after the template's words.
 - **06.40** An operation call with fewer arguments than its `params` is refused when its enforcement loads (chapter 04).
@@ -333,6 +338,12 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   note that shows the line to add.
 - **06.63** Detecting the include and following the includes of a config use the same dialect operation as writing it.
   A path is matched whether it is written with or without `./`.
+- **06.149** Taking the include (or an owned key) out of a config is the same dialect's operation, from the recorded
+  key path and value alone, for every dialect (`yaml` included): the include path leaves the key's list, or the key
+  goes, and the tables or objects it leaves empty go too. Where the dialect's own include turns an earlier text into the
+  config exactly (a string the include made a list, a module export it reflowed, a line it appended), that earlier
+  text is the result, so the config is back byte for byte (10.61). A config the dialect cannot take it out of is a
+  `config` note with what to take out by hand.
 - **06.64** With `layering: owned-keys`, Forge writes each expected code at `level` under `table` in the project's config
   location, proposed as the include setup, and records that table as `included` (10.31). The project's other keys are
   left untouched.
@@ -539,7 +550,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.121** A server's fingerprint covers Forge's version, the server section, the resolved executables and versions,
   and the configuration that the pack extension computed (chapter 02).
 - **06.122** Servers write their logs to `<state>/<repo-id>/<server>.log`. They write nothing in the repository.
-- **06.123** Launch candidates are tried in order. A `tool` candidate is available when its tool resolves (and its `file`
+- **06.123** Launch candidates are tried in order. A candidate's file may hold `*` globs (`node_modules/@typescript/*/lib/tsc`),
+  each matching within one name: the first existing match, in name order, is the file. A `tool` candidate is available when its tool resolves (and its `file`
   exists in the install). A `project` candidate is available when its file exists and its `version` condition holds
   on the project's installed package. A `script` candidate is available when the package's file exists and a runtime
   tool in `runtimes` resolves. When no candidate is available, the server is `failed` with its `missing` text.

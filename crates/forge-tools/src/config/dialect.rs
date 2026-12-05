@@ -148,32 +148,30 @@ fn manual_removal(key: &[String], value: &Value) -> Removal {
     Removal::Manual(format!("take {} = {value} out", key.join(".")))
 }
 
-/// `removed`, or the first of `candidates` (then `removed`) that the dialect's include of `path` at `key` turns
-/// into `text` exactly: the text before the include was added (an include that made a string a list, or reflowed a
-/// module's export, is undone).
-fn as_before(dialect: &dyn Dialect, text: &str, key: &[String], path: &str, removed: String, candidates: Vec<String>) -> String {
-    let (table, last) = match key.split_last() {
+/// What an include removal works on: the document, and the key and value taken out of it.
+struct Taking<'a> {
+    text: &'a str,
+    key: &'a [String],
+    value: &'a Value,
+}
+
+/// For an include path: the removal's text, or the first of `candidates` (then that text) that the dialect's
+/// include turns into the document exactly, so the text before the include was added comes back (an include that
+/// made a string a list, or reflowed a module's export, is undone). Owned keys have no reshaping.
+fn finish(dialect: &dyn Dialect, t: &Taking<'_>, out: Removal, candidates: impl FnOnce(&str) -> Vec<String>) -> Removal {
+    let (Removal::Text(removed), Value::String(path)) = (&out, t.value) else { return out };
+    let (table, last) = match t.key.split_last() {
         Some((last, table)) => (table, Some(last.as_str())),
         None => (&[][..], None),
     };
     let reproduces = |candidate: &str| {
         [ListForm::Single, ListForm::List].into_iter().any(|list| {
             let at = IncludeAt { table, key: last, list };
-            dialect.include(candidate, &at, path) == IncludeEdit::Edited(text.to_owned())
+            dialect.include(candidate, &at, path) == IncludeEdit::Edited(t.text.to_owned())
         })
     };
-    candidates.into_iter().chain(std::iter::once(removed.clone())).find(|c| reproduces(c)).unwrap_or(removed)
-}
-
-/// The removal's text undone to the text before the include, for an include path; owned keys have no reshaping.
-fn finish(dialect: &dyn Dialect, text: &str, key: &[String], value: &Value, out: Removal, candidates: impl FnOnce(&str) -> Vec<String>) -> Removal {
-    match (out, value) {
-        (Removal::Text(t), Value::String(path)) => {
-            let c = candidates(&t);
-            Removal::Text(as_before(dialect, text, key, path, t, c))
-        }
-        (other, _) => other,
-    }
+    let before = candidates(removed).into_iter().find(|c| reproduces(c));
+    Removal::Text(before.unwrap_or_else(|| removed.clone()))
 }
 
 fn include_value(at: &IncludeAt<'_>, path: &str) -> Value {
@@ -357,7 +355,7 @@ impl Dialect for TomlDialect {
         }
         let out = doc.to_string();
         let out = if created && out.trim().is_empty() { Removal::Delete } else { Removal::Text(out) };
-        finish(self, text, key, value, out, |removed| toml_collapse(removed, key).into_iter().collect())
+        finish(self, &Taking { text, key, value }, out, |removed| toml_collapse(removed, key).into_iter().collect())
     }
 }
 
@@ -495,7 +493,7 @@ impl Dialect for JsonDialect {
             Ok(false) => Removal::Absent,
             Err(_) => return manual_removal(key, value),
         };
-        finish(self, text, key, value, out, |removed| {
+        finish(self, &Taking { text, key, value }, out, |removed| {
             JsonDoc::parse(Some(removed)).ok().and_then(|mut d| d.collapse(key).then(|| d.text().to_owned())).into_iter().collect()
         })
     }
@@ -573,7 +571,7 @@ impl Dialect for YamlDialect {
         if !out.is_empty() && text.ends_with('\n') {
             out.push('\n');
         }
-        // a text that lacked its last line break gets one: the include's line break is indistinguishable from it
+        // a text that lacked its last line break keeps the one the include added: both read the same to the dialect
         Removal::Text(out)
     }
 }
@@ -761,7 +759,7 @@ impl Dialect for EslintFlatDialect {
         if text.ends_with('\n') {
             out.push('\n');
         }
-        finish(self, text, key, value, Removal::Text(out), |_| module_candidates(text, path))
+        finish(self, &Taking { text, key, value }, Removal::Text(out), |_| module_candidates(text, path))
     }
 }
 

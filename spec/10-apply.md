@@ -64,8 +64,10 @@ chapter 06.
 - **10.11** An entry overridden by the person is left as the person set it and reported.
 - **10.12** When a write fails, apply records what it wrote before the failure, reports the failure, and exits 1;
   `forge remove` then undoes what was written.
-- **10.13** Shared JSON and the setups' edits are written as the project's formatter would leave them, where an
-  active formatter covers the file; the recorded hash is that of the written bytes.
+- **10.13** Shared JSON and the setups' edits (include lines among them) are written as the project's formatter
+  would leave them, where an active formatter covers the file: a formatter (06.148) that a rule binding everyone calls
+  in effect in the file's unit, with the file in that rule's scope; the first such rule's tool formats it. The
+  recorded hash is that of the written bytes. `forge remove` and the user level format nothing.
 - **10.14** Apply deletes the directories under `.forge/` that it emptied.
 
 ### Settings entries
@@ -159,7 +161,7 @@ chapter 06.
   block-modified drift.
 - **10.50** A recorded include gone from, or changed in, the project's config is include-missing drift; apply
   proposes it again, needing consent. Where Forge owns only some keys of a file (`owned-keys`, 06.64), each owned
-  key is one `includes` entry of the record (`path` the dotted key, `value` its value), and drift is reported per
+  key is one `includes` entry of the record (`path` the key path, `value` its value), and drift is reported per
   key: the file, the owned key, its recorded value and its actual value (`absent` when gone); the project's other
   keys in the file are never drift.
 - **10.51** A machine artifact never appears as drift on another clone or machine.
@@ -191,7 +193,7 @@ chapter 06.
 - **10.61** After `forge apply` then `forge remove` on a level, every file is as it was before the apply, but for
   setup-written changes.
 - **10.62** A recorded include whose config Forge created and that holds nothing else is deleted; otherwise only
-  the include is taken out.
+  the include is taken out, by the config's dialect (06.149).
 - **10.63** `forge remove` never removes an entry, key or line it did not record.
 - **10.64** Stuck changes stop `forge remove` as they stop apply (10.5); `--force` deletes modified owned files; a
   block whose markers are gone is left in place with instructions, and remove exits 1.
@@ -258,7 +260,7 @@ hash = "<sha256>"
 
 [[entries]]                         # settings entries
 file = ".claude/settings.json"
-path = "permissions.ask"
+path = ["permissions", "ask"]
 value = "Edit(forge.yaml)"          # a string; any other JSON value as json = "<JSON text>"
 file_created = false                # whether Forge created the settings file
 
@@ -271,7 +273,7 @@ hash = "<sha256>"                   # of the block's lines, indentation removed
 [[includes]]
 file = "ruff.toml"
 tool = "ruff"
-path = "extend"
+path = ["extend"]
 value = ".forge/tools/ruff.toml"    # a string; any other JSON value as json = "<JSON text>"
 created = false
 
@@ -282,6 +284,8 @@ path = ".serena/cache"
 - `forge` is the first key, an exact version `MAJOR.MINOR.PATCH[-pre][+build]`.
 - Hashes are lowercase hex sha256 of the exact bytes written.
 - Paths are relative to the level's base, `/`-separated.
+- A key path (`path` of `entries` and `includes`) is the list of its segments, never a dotted string: a segment may
+  hold dots (a plugin id under `enabledPlugins`). An `eslint-flat` include, an import, has the empty key path.
 - Tables and arrays are in a stable order (by path, then by entry), so the same state writes the same bytes.
 
 ### Hook wrapper
