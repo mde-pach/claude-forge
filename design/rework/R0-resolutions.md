@@ -217,3 +217,16 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
 115. forge-core gains `Proc::spawn_piped` (a long-lived child with piped stdio, killed with its process group).
 116. forge-sdk gains a `LanguageClients` port; the `ty` and `typescript` type-service code lives in forge-ecosystems.
 117. Tool source candidate paths may contain `*` globs (typescript-native); forge-tools' `choose` expands them.
+
+## From forge-apply (R4 layer)
+
+118. 10.13 (write as the project's formatter would) is done through forge-tools: a tool whose pack declares a
+     `format` operation formats the bytes before forge-apply writes them; forge-apply asks forge-tools for it.
+119. The machine record stores the reviewer path in `~/…` form (portable across HOME changes).
+120. The record's `[tools]` holds the resolved version only; 06.103 is amended.
+121. 10.39 (keep the machine-wide reviewer while another record lists it) and writing a declined setup's `off` into
+     `forge.yaml` are forge-app's (use cases over the record and decisions).
+122. Config dialects own include removal: forge-tools gains `remove_include` per dialect (YAML included); forge-apply
+     calls it and no longer re-derives the original text.
+123. Key paths are segment lists, never dotted strings (plugin ids may contain dots).
+124. 09 states the matcher for other MCP-server tools: `mcp__<server>__.*`.
