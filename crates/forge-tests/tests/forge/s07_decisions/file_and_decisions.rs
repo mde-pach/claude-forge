@@ -94,7 +94,7 @@ fn s07_6_packs_add_activates_a_pack_and_its_ancestors() {
     let p = Project::new();
     p.pack(
         &Pack::new("t")
-            .when(json!({"files": "never-here/**"}))
+            .when(json!({"files": ["never-here/**"]}))
             .rule("no-todo", grep_rule("TODO"))
             .child(Pack::new("child").rule("no-fixme", grep_rule("FIXME"))),
     );
@@ -259,7 +259,7 @@ fn s07_13_d_a_known_item_that_is_not_active_says_nothing() {
     p.pack(
         &Pack::new("t").rule("no-todo", grep_rule("TODO")).child(
             Pack::new("child")
-                .when(json!({"files": "never-here/**"}))
+                .when(json!({"files": ["never-here/**"]}))
                 .rule("no-fixme", grep_rule("FIXME")),
         ),
     );

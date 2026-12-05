@@ -175,7 +175,8 @@ fn s08_28_the_full_report_says_a_base_relative_rule_is_not_applicable() {
     let p = one_rule(json!({
         "description": SAYS,
         "scope": {"files": ["**/*.txt"]},
-        "enforce": [{"grep": {"pattern": "TODO", "mode": "no-increase"}}]
+        // `no-decrease`: the full report lists `no-increase` matches as advice (08.6), so it is not the example.
+        "enforce": [{"grep": {"pattern": "TODO", "mode": "no-decrease"}}]
     }));
     p.file("app.txt", "x\n");
 
@@ -211,14 +212,8 @@ fn s08_29_a_rule_run_of_an_unavailable_tool_is_skipped_not_failed() {
 #[test]
 fn s08_30_a_run_with_only_warnings_passes_with_its_note() {
     let p = Project::new();
-    let tool = gg_out(
-        "printf 'app.txt:1:warning:style\\n'",
-        Some(json!({
-            "files": "none",
-            "lines": [{"pattern": "^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<level>[a-z]+):(?P<message>.*)$"}],
-            "severity": {"field": "level", "error": ["error"], "advice": ["warning"]}
-        })),
-    );
+    // No reader: 08.30's only-warnings is an action read without one (a reader maps levels itself, 06.79).
+    let tool = gg_out("printf 'app.txt:1: style\\n'", None);
     p.pack(
         &Pack::new("t")
             .tool("gg", tool)
@@ -273,7 +268,10 @@ fn s08_32_skipped_rules_are_not_counted_as_checked() {
 
     let run = p.forge(["check", "--all"]);
 
-    run.success().stdout_has("Ran: 1 rules, 1 passed: t/fine");
+    // The bundled packs active here run too: the line is read for pack `t`'s two rules.
+    run.success();
+    let ran = run.stdout.lines().find(|l| l.starts_with("Ran: ")).unwrap_or_default();
+    assert!(ran.contains("t/fine") && !ran.contains(RULE), "{run:?}");
 }
 
 #[test]
@@ -435,7 +433,11 @@ fn s08_40_where_fixes_are_not_applied_a_failing_check_is_the_needed_finding() {
         .into_iter()
         .map(|f| f.2)
         .collect();
-    assert_eq!(messages, vec!["the notes need their fix"], "{run:?}");
+    assert_eq!(
+        messages,
+        vec!["the notes need their fix: run `true`, then add it and commit again."],
+        "{run:?}"
+    );
 }
 
 // ----- attribution -----
@@ -470,7 +472,13 @@ fn s08_42_a_lint_diagnostic_anywhere_in_a_changed_file_counts() {
 
 #[test]
 fn s08_43_diagnostics_only_in_unchanged_files_are_compared_with_a_base_run() {
-    let p = gg_project();
+    // A lint whose one diagnostic is always about old.txt, which the change leaves alone.
+    let p = Project::new();
+    p.pack(
+        &Pack::new("t")
+            .tool("gg", gg_out("printf 'old.txt:1:TODO old\\n'", Some(out_reader())))
+            .rule("no-todo", run_rule("gg", "out")),
+    );
     p.file("old.txt", "TODO old\n")
         .file("new.txt", "x\n")
         .commit("init");
@@ -503,7 +511,8 @@ fn s08_45_an_unresolved_import_of_a_declared_dependency_is_the_machines_state() 
         "[project]\nname = \"app\"\nversion = \"0\"\ndependencies = [\"requests\"]\n",
     );
     p.file("app.py", "x = 1\n").commit("init");
-    p.file("app.py", "import requests\n\nx = 1\n")
+    // `requests` is used, so the bundled python pack's lint (F401) passes and the commit run reaches typecheck.
+    p.file("app.py", "import requests\n\nx = requests.get\n")
         .stage(&["app.py"]);
 
     let run = check_changed(&p);

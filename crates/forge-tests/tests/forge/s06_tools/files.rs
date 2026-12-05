@@ -80,8 +80,9 @@ fn s06_5_b_a_replaced_pinned_tool_keeps_the_bundled_pin() {
 fn s06_6_a_tool_of_an_inactive_pack_is_known() {
     let p = Project::new();
     p.pack(
-        &Pack::new("tools")
-            .when(json!({"files": "never-here/**"}))
+        // Not named `tools`: a pack named after a reserved directory is refused (02.35).
+        &Pack::new("linters")
+            .when(json!({"files": ["never-here/**"]}))
             .tool("gg", gg()),
     );
     p.pack(&Pack::new("t").rule("no-todo", run_rule("gg", "lint")));

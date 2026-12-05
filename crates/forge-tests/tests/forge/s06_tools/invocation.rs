@@ -124,7 +124,8 @@ fn s06_47_a_usage_error_is_a_note_and_no_finding() {
 fn s06_48_a_stdin_operation_is_never_a_usage_error() {
     let p = Project::new();
     let mut tool = gg();
-    tool["versions"]["ranges"][0]["ops"]["lint"] = json!(["grep", "--bogus-flag"]);
+    // `files: one` declares `{file}`, which the template must use (06.38).
+    tool["versions"]["ranges"][0]["ops"]["lint"] = json!(["grep", "--bogus-flag", "{file}"]);
     tool["operations"]["lint"] = json!({"stdin": true, "files": "one"});
     tool["read"]["lint"]["files"] = json!("scope");
     tool["read"]["lint"]["each"] = json!("file");
@@ -192,6 +193,8 @@ fn ruff_project(ruff_text: String, codes: &[&str]) -> Project {
         "ruff",
         json!({
             "description": "No eval.",
+            // Scoped to Python: unscoped, ruff would count as the formatter of every file apply writes (10.13).
+            "scope": {"files": ["**/*.py"]},
             "enforce": [{"tool": {"tool": "ruff", "codes": codes}}],
             "tests": {"match": ["eval('1')\n"], "no_match": ["x = 1\n"]}
         }),

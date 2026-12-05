@@ -107,7 +107,8 @@ fn s06_20_a_configured_project_entry_yields_nothing_where_the_tool_is_not_config
     p.file("gg.toml", "# gg's settings\n");
     let configured = check_all(&p);
 
-    unconfigured.success().no_finding(RULE);
+    // The bundled python pack is active too, and its type check fails on the made-up .venv: only `t` is judged.
+    unconfigured.no_finding(RULE);
     assert_note_starts(
         &unconfigured,
         "missing-tool",
@@ -215,7 +216,7 @@ fn gg2() -> forge_tests::Value {
 fn s06_26_a_the_first_substitute_whose_condition_holds_replaces_the_tool() {
     let p = Project::new();
     let mut tool = gg();
-    tool["substitutes"] = json!([{"tool": "gg2", "when": {"files": "use-gg2"}}]);
+    tool["substitutes"] = json!([{"tool": "gg2", "when": {"files": ["use-gg2"]}}]);
     p.pack(
         &Pack::new("t")
             .tool("gg", tool)
@@ -261,7 +262,7 @@ fn s06_26_b_a_when_unavailable_substitute_stands_in_only_for_an_unavailable_tool
 fn s06_27_notes_name_the_substitute_that_runs() {
     let p = Project::new();
     let mut tool = gg();
-    tool["substitutes"] = json!([{"tool": "gg2", "when": {"files": "use-gg2"}}]);
+    tool["substitutes"] = json!([{"tool": "gg2", "when": {"files": ["use-gg2"]}}]);
     let mut sub = gg2();
     sub["source"] = json!(["project"]);
     p.pack(

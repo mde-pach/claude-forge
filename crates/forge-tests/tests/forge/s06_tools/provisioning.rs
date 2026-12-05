@@ -394,12 +394,15 @@ fn s06_101_a_tool_an_active_rule_calls_is_on_the_sessions_path() {
 
     p.session().session_start("startup");
 
+    // Other exposed tools (ty's installer uv, by its `expose.when`) may share the line: ty's directory is on it.
     let env = fs::read_to_string(p.env_file()).unwrap_or_default();
-    let expected = format!(
-        "export PATH={}:$PATH",
-        p.cache_root().join("path/ty").display()
+    let ty_dir = p.cache_root().join("path/ty").display().to_string();
+    assert!(
+        env.lines().any(|l| l.starts_with("export PATH=")
+            && l.ends_with(":$PATH")
+            && l.split([':', '=']).any(|d| d == ty_dir)),
+        "{env}"
     );
-    assert!(env.lines().any(|l| l == expected), "{env}");
 }
 
 #[test]

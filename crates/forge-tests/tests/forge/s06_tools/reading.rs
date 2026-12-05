@@ -46,7 +46,7 @@ fn s06_70_a_read_operation_gives_findings_not_raw_output() {
 fn s06_71_a_reader_whose_condition_fails_does_not_run() {
     let p = out_project(
         "printf 'app.txt:1:found\\n'",
-        Some(reader(json!({"when": {"files": "never-here/**"}}))),
+        Some(reader(json!({"when": {"files": ["never-here/**"]}}))),
     );
 
     let run = check_all(&p);
@@ -297,7 +297,8 @@ fn s06_79_severity_maps_levels_to_error_advice_or_nothing() {
 
     let run = check_all(&p);
 
-    let got: Vec<(u64, String)> = run
+    // By line: the report's own order (errors before advice) is chapter 11's, not this behaviour's.
+    let mut got: Vec<(u64, String)> = run
         .findings_of(RULE)
         .iter()
         .map(|f| {
@@ -307,6 +308,7 @@ fn s06_79_severity_maps_levels_to_error_advice_or_nothing() {
             )
         })
         .collect();
+    got.sort();
     assert_eq!(
         got,
         vec![(1, "advice".to_string()), (2, "error".to_string())],
@@ -342,30 +344,25 @@ fn s06_81_the_note_about_a_fixed_file_names_the_codes_fixed() {
             "description": "No TODO is left.",
             "scope": {"files": ["**/*.txt"]},
             "enforce": [{"grep": {"pattern": "TODO"}}],
-            "fix": {"apply": {"tool": "gg", "op": "out"}, "applied": "app.txt was fixed."}
+            "fix": {"apply": {"tool": "gg", "op": "out"}, "applied": "{files} was fixed: {codes}."}
         }),
     ));
     p.forge(["apply", "--yes"]).success();
-    p.take_notes();
     let s = p.session();
     s.prompt("tidy the notes");
 
-    s.write_through("app.txt", "x\n");
+    // The note the agent reads about the fixed file is the rule's `applied` advice (04.80): `{codes}` are the
+    // codes the fix summary named.
+    let edit = s.write_through("app.txt", "x\n");
 
-    let notes = p.take_notes();
-    assert!(
-        notes
-            .iter()
-            .any(|n| n["text"].as_str().is_some_and(|t| t.contains("X100"))),
-        "{notes:#?}"
-    );
+    edit.batch.has_context("X100");
 }
 
 #[test]
 fn s06_83_a_rerun_attribution_drops_what_the_base_also_had_by_key() {
     let p = Project::new();
     let mut tool = gg();
-    tool["read"]["lint"]["attribute"] = json!({"rerun": true, "key": ["message"]});
+    tool["read"]["lint"]["attribute"] = json!({"rerun": true, "key": "{message}"});
     p.pack(
         &Pack::new("t")
             .tool("gg", tool)

@@ -14,6 +14,8 @@ fn ruff_rule(codes: &[&str], extra: Value) -> Value {
     }
     json!({
         "description": "ruff's security checks hold.",
+        // Scoped to Python: unscoped, ruff would count as the formatter of every file apply writes (10.13).
+        "scope": {"files": ["**/*.py"]},
         "enforce": [{"tool": tool}],
         "tests": {"match": [{"code": codes[0], "text": "eval('1')\n"}]}
     })
@@ -74,7 +76,9 @@ fn s06_56_a_config_location_is_a_file_a_table_or_ends_the_search() {
     let by_file = check_all(&file);
 
     by_table.exit(1).has_finding_at(RULE, "app.txt");
-    by_end.success().no_finding(RULE);
+    // The bundled python pack is active here too (pyproject.toml, .venv), and its type check fails on this
+    // made-up environment: only pack `t`'s rule is judged.
+    by_end.no_finding(RULE);
     assert_note_starts(&by_end, "missing-tool", "skipped: gg is not installed");
     by_file.exit(1).has_finding_at(RULE, "app.txt");
 }
@@ -114,8 +118,10 @@ fn s06_59_forges_layer_is_the_base_then_the_merged_snippets() {
         layer.starts_with("[lint]\nselect = [\"E4\", \"E7\", \"E9\", \"F\"]"),
         "{layer}"
     );
-    assert_eq!(layer.matches("\"S307\"").count(), 1, "{layer}");
-    assert_eq!(layer.matches("\"T201\"").count(), 1, "{layer}");
+    // Counted in `extend-select` alone: the bundled python pack also names T201 elsewhere (its per-file ignores).
+    let selected = layer.lines().find(|l| l.starts_with("extend-select")).unwrap_or_default();
+    assert_eq!(selected.matches("\"S307\"").count(), 1, "{layer}");
+    assert_eq!(selected.matches("\"T201\"").count(), 1, "{layer}");
     assert!(layer.contains("hardcoded-tmp-directory"), "{layer}");
 }
 
@@ -240,7 +246,14 @@ fn s06_145_a_a_code_goes_once_into_the_list_its_pointer_names() {
 fn s06_145_b_codes_for_a_tool_without_effective_at_are_refused() {
     let p = Project::new();
     let mut tool = gg();
-    tool["audit"] = json!({"op": "lint", "example": "stdin"});
+    // A complete audit (op, example, report, applies, unsatisfied) with no `effective`: the tool file loads.
+    tool["audit"] = json!({
+        "op": "lint",
+        "example": "stdin",
+        "report": {},
+        "applies": {"files": ["gg.toml"]},
+        "unsatisfied": "gg codes not on"
+    });
     p.pack(&Pack::new("t").tool("gg", tool).rule(
         "codes",
         json!({"description": "X1 is on.", "enforce": [{"tool": {"tool": "gg", "codes": ["X1"]}}]}),

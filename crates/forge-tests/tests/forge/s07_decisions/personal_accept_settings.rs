@@ -74,6 +74,9 @@ fn pack_question(pack: &str, n: usize) -> String {
     )
 }
 
+/// `forge.yaml` deciding the bundled packs active in [`project`], so that apply asks only about pack `t`.
+const BUNDLED_DECIDED: &str = "decisions:\n  code: project\n  git: project\n  secrets: project\n";
+
 /// `forge apply` at a terminal in the committed [`project`].
 fn apply_at_terminal(p: &Project) -> forge_tests::Terminal {
     p.commit("init");
@@ -83,6 +86,7 @@ fn apply_at_terminal(p: &Project) -> forge_tests::Terminal {
 #[test]
 fn s07_25_a_apply_asks_a_pack_at_a_time_the_child_before_its_parent() {
     let p = project();
+    p.forge_yaml(BUNDLED_DECIDED);
     let mut t = apply_at_terminal(&p);
 
     t.answer(&pack_question("t/child", 1), "p");
@@ -100,6 +104,7 @@ fn s07_25_a_apply_asks_a_pack_at_a_time_the_child_before_its_parent() {
 #[test]
 fn s07_25_b_choose_per_rule_asks_each_rule() {
     let p = project();
+    p.forge_yaml(BUNDLED_DECIDED);
     let mut t = apply_at_terminal(&p);
 
     t.answer(&pack_question("t/child", 1), "c");
@@ -116,7 +121,7 @@ fn s07_25_b_choose_per_rule_asks_each_rule() {
 #[test]
 fn s07_26_answers_are_recorded_and_each_person_is_taken_in_the_personal_file() {
     let p = project();
-    p.assert_absent("forge.yaml");
+    p.forge_yaml(BUNDLED_DECIDED);
     let mut t = apply_at_terminal(&p);
 
     t.answer(&pack_question("t/child", 1), "e");
@@ -138,7 +143,7 @@ fn s07_26_answers_are_recorded_and_each_person_is_taken_in_the_personal_file() {
 #[test]
 fn s07_27_a_flow_style_decisions_mapping_is_printed_not_edited() {
     let p = project();
-    let file = "decisions: {t/child: project}\n";
+    let file = "decisions: {t/child: project, code: project, git: project, secrets: project}\n";
     p.forge_yaml(file);
     let mut t = apply_at_terminal(&p);
 
@@ -370,7 +375,7 @@ fn settings_pack() -> Pack {
     Pack::new("t")
         .field(
             "settings",
-            json!({"type": "object", "properties": {"word": {"type": "string"}}}),
+            json!({"properties": {"word": {"type": "string"}}}),
         )
         .rule(
             "word",
@@ -404,7 +409,7 @@ fn s07_36_a_a_section_for_a_pack_without_settings_is_refused() {
 #[test]
 fn s07_36_b_a_section_is_read_whether_its_pack_is_active_or_not() {
     let p = Project::new();
-    p.pack(&settings_pack().when(json!({"files": "never-here/**"})));
+    p.pack(&settings_pack().when(json!({"files": ["never-here/**"]})));
     p.file("app.txt", "x\n");
     p.forge_yaml("settings:\n  t: {word: 5}\n");
 

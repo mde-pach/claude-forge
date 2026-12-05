@@ -8,6 +8,8 @@ use super::support::*;
 fn eval_rule(tests: Value) -> Value {
     json!({
         "description": "No eval.",
+        // Scoped to Python: unscoped, ruff would count as the formatter of every file apply writes (10.13).
+        "scope": {"files": ["**/*.py"]},
         "enforce": [{"tool": {"tool": "ruff", "codes": ["S307"]}}],
         "tests": tests
     })
