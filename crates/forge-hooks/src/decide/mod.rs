@@ -1,0 +1,302 @@
+//! `decide`: one hook event → a [`Response`] and the [`Effect`]s the runtime performs (ARCHITECTURE invariant 7,
+//! PLAN §6 rule 12). Decision code reads the session state and asks the narrow [`Ports`]; it never writes a file,
+//! the store or the state root itself.
+
+mod agents;
+mod events;
+mod pre;
+mod stop;
+
+use std::path::Path;
+
+use forge_capabilities::{CapabilityMemory, HookCall, LogEntry, TriggerOutcome};
+use forge_check::AdviceLedger;
+use forge_core::ids::RuleId;
+use forge_core::output::Note;
+use forge_core::world::env::Forced;
+use forge_guard::{BehaviourCounts, BehaviourState, CallDecision, Line, Moment, ToolCall};
+
+use crate::budgets::Budgets;
+use crate::cache::SessionPlan;
+use crate::error::HookError;
+use crate::event::{Envelope, HookEvent, ToolUseId};
+use crate::response::{Response, Verdict};
+use crate::review::{AskKey, Attendance, Review};
+use crate::scope::Scope;
+use crate::snapshot::{RepoSummary, Status};
+use crate::store::{BashSnap, Held, SessionState};
+use crate::turn::{RunSummary, Turn, TurnBase};
+
+/// What decision code asks of the world: each a narrow question, answered by the runtime.
+pub(crate) trait Ports {
+    /// The session plan of this level (09.18).
+    fn plan(&self) -> Result<&SessionPlan, HookError>;
+    /// A command line, parsed with the command models.
+    fn line(&self, command: &str) -> Result<Line, HookError>;
+    /// Every active policy's verdict on a call (09.41).
+    fn guard(
+        &self,
+        call: &ToolCall<'_>,
+        counts: &dyn BehaviourCounts,
+        now: Moment,
+    ) -> Result<CallDecision, HookError>;
+    /// The repository facts SessionStart gives.
+    fn summary(&self) -> Result<RepoSummary, HookError>;
+    /// The uncommitted state now.
+    fn status(&self) -> Result<Status, HookError>;
+    /// Takes a turn snapshot (its copies are written under the store's `bases/`).
+    fn snapshot(&self) -> Result<TurnBase, HookError>;
+    /// The working tree as a git tree, for a call's snapshot (`fresh`: before the call).
+    fn bash_tree(&self, id: &ToolUseId, fresh: Fresh) -> Result<String, HookError>;
+    /// The files added or modified between two trees.
+    fn changed(&self, before: &str, after: &str) -> Result<Vec<String>, HookError>;
+    /// An after-edit run of `files` (repository-relative) against the turn's base.
+    fn after_edit(
+        &self,
+        files: &[String],
+        base: Option<&TurnBase>,
+        advice: &AdviceLedger,
+    ) -> Result<RunSummary, HookError>;
+    /// A turn-end run against the turn's base (every uncommitted change without one).
+    fn turn_end(
+        &self,
+        base: Option<&TurnBase>,
+        advice: &AdviceLedger,
+    ) -> Result<RunSummary, HookError>;
+    /// What a call gives at its capability triggers.
+    fn trigger(&self, call: &HookCall<'_>, memory: &CapabilityMemory) -> TriggerOutcome;
+    /// The capability loads a Bash line makes (05.60).
+    fn loads(&self, line: &Line) -> Vec<LogEntry>;
+    /// Whether a repository path is never collected after an edit (09.57: a role marked `excluded`).
+    fn excluded(&self, path: &str) -> bool;
+    /// What a path is to Forge's internals (09.42–09.45).
+    fn internal(&self, path: &Path) -> Internal;
+    /// The person's home directory (`~`, `$HOME`).
+    fn home_dir(&self) -> Option<&Path>;
+    /// The PATH directories of the exposed tools (09.26).
+    fn path_dirs(&self, tools: &[String]) -> Vec<std::path::PathBuf>;
+}
+
+/// Whether a Bash snapshot starts from the repository's index.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Fresh {
+    /// Before the call.
+    Before,
+    /// After it: the call's own index.
+    After,
+}
+
+/// What a path is to Forge's internals.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Internal {
+    /// Not Forge's.
+    No,
+    /// Inside the cache or state root.
+    Root,
+    /// A record file (`forge.lock`, the user lock): readable, never changed.
+    Record,
+    /// A directory Forge puts on the agent's PATH: readable, never changed.
+    PathDir,
+}
+
+/// The settings a session reads from the environment, once (spec 11 "Environment", chapter 09's rows).
+#[derive(Debug, Clone)]
+pub struct Settings {
+    /// `FORGE_ASK_REVIEW`.
+    pub ask_review: Forced,
+    /// `CLAUDE_CODE_ENTRYPOINT`.
+    pub attendance: Attendance,
+    /// `TERM_PROGRAM`.
+    pub terminal: Terminal,
+    /// `CLAUDE_ENV_FILE`.
+    pub env_file: EnvFile,
+    /// The launcher's note when it ran another Forge than the record pins (09.30).
+    pub launcher_note: Option<String>,
+}
+
+/// The terminal's notification sequence (09.101).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Terminal {
+    /// OSC 9.
+    Osc9,
+    /// OSC 777.
+    Osc777,
+}
+
+/// Whether SessionStart was given an environment file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EnvFile {
+    /// Given.
+    Given,
+    /// Not given: the variables go into the context (09.28).
+    Absent,
+}
+
+/// A change to the reviews.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum ReviewChange {
+    /// Add one, unless one with its key is there.
+    Add(Review),
+    /// Replace the one with its key.
+    Set(Review),
+    /// Remove the one with this key.
+    Remove(AskKey),
+}
+
+/// What the type service is told (09.29, 09.39, 09.102).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum TypesEffect {
+    /// Register the session with these units' services, starting them detached when none answers.
+    Start(Vec<String>),
+    /// Tell the running services these files changed.
+    Changed(Vec<String>),
+    /// Unregister the session.
+    Unregister,
+}
+
+/// What the runtime performs after a decision.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum Effect {
+    /// Replace the turn.
+    SetTurn(Turn),
+    /// Add advice shown to the current turn's ledger.
+    Advice(AdviceLedger),
+    /// Remove a turn base's copies.
+    DropBase(String),
+    /// Replace the capability memory.
+    Told(CapabilityMemory),
+    /// Append to the capability log.
+    CapabilityLog(Vec<LogEntry>),
+    /// Record a note.
+    Note(Note),
+    /// Record an agent's behaviour state.
+    Behaviour {
+        /// The agent's key.
+        agent: String,
+        /// The policy.
+        policy: RuleId,
+        /// The state.
+        state: BehaviourState,
+    },
+    /// Change the reviews.
+    Review(ReviewChange),
+    /// Record a verdict.
+    Verdict(AskKey, Verdict),
+    /// Log a verdict line (09.97).
+    LogVerdict(String),
+    /// Remember a reviewer.
+    Reviewer(String),
+    /// Hold a call's findings for its batch.
+    Hold(ToolUseId, Held),
+    /// Release held findings.
+    Release(Vec<ToolUseId>),
+    /// Record a call's snapshot.
+    Bash(ToolUseId, BashSnap),
+    /// Forget a call's snapshot.
+    DropBash(ToolUseId),
+    /// Append lines to `CLAUDE_ENV_FILE`.
+    Export(Vec<String>),
+    /// Tell the type service.
+    Types(TypesEffect),
+    /// Sweep old snapshots and other sessions' stores (09.31).
+    Sweep,
+    /// Remove the session's Bash snapshots (09.102).
+    ClearBash,
+}
+
+/// The inputs of one decision.
+#[derive(Clone, Copy)]
+pub(crate) struct Ctx<'a> {
+    /// The call.
+    pub env: &'a Envelope,
+    /// Where it runs.
+    pub scope: &'a Scope,
+    /// The session's state.
+    pub state: &'a SessionState,
+    /// The ports.
+    pub ports: &'a dyn Ports,
+    /// The settings and budgets.
+    pub fixed: &'a Fixed<'a>,
+}
+
+/// What does not change during a process: settings, budgets, the moment.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Fixed<'a> {
+    /// The settings.
+    pub settings: &'a Settings,
+    /// The budgets.
+    pub budgets: &'a Budgets,
+    /// Now, in seconds since the epoch.
+    pub now: u64,
+}
+
+/// A response and its effects.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Decision {
+    /// The response.
+    pub response: Response,
+    /// The effects.
+    pub effects: Vec<Effect>,
+}
+
+impl Decision {
+    pub(crate) fn of(response: Response) -> Decision {
+        Decision {
+            response,
+            effects: Vec::new(),
+        }
+    }
+
+    pub(crate) fn none() -> Decision {
+        Decision::of(Response::NoOpinion)
+    }
+
+    pub(crate) fn with(mut self, effects: impl IntoIterator<Item = Effect>) -> Decision {
+        self.effects.extend(effects);
+        self
+    }
+}
+
+/// A failure becomes a `forge-failure` note and no opinion (09.108).
+pub(crate) fn failed(e: &HookError, what: &str) -> Effect {
+    Effect::Note(Note::new(
+        forge_core::output::NoteKind::ForgeFailure,
+        format!("{what}: {e}"),
+    ))
+}
+
+/// Capability effects as session effects.
+pub(crate) fn capability_effects(outcome: TriggerOutcome) -> (Option<String>, Vec<Effect>) {
+    let effects = outcome
+        .effects
+        .into_iter()
+        .map(|e| match e {
+            forge_capabilities::CapabilityEffect::Remember(m) => Effect::Told(m),
+            forge_capabilities::CapabilityEffect::Log(l) => Effect::CapabilityLog(l),
+            forge_capabilities::CapabilityEffect::Note(n) => Effect::Note(n),
+        })
+        .collect();
+    (outcome.context, effects)
+}
+
+/// Decides one hook call.
+pub(crate) fn decide(ctx: &Ctx<'_>) -> Decision {
+    match &ctx.env.event {
+        HookEvent::Incomplete => Decision::none(),
+        HookEvent::SessionStart(source) => events::session_start(ctx, *source),
+        HookEvent::Prompt(p) => events::prompt(ctx, p),
+        HookEvent::PreTool(call) => pre::pre_tool(ctx, call),
+        HookEvent::PostTool(call, ended) => events::post_tool(ctx, call, *ended),
+        HookEvent::PostToolTypes => Decision::none(),
+        HookEvent::BatchEnd(ids) => events::batch_end(ctx, ids),
+        HookEvent::Stop(continuing) => stop::stop(ctx, *continuing),
+        HookEvent::Permission(call) => agents::permission(ctx, call),
+        HookEvent::SubagentStart => agents::subagent_start(ctx),
+        HookEvent::SubagentStop(answer) => agents::subagent_stop(ctx, answer),
+        HookEvent::Trigger(call) => events::trigger(ctx, call.as_ref()),
+        HookEvent::Notification(message) => events::notification(ctx, message),
+        HookEvent::SessionEnd => {
+            Decision::none().with([Effect::Types(TypesEffect::Unregister), Effect::ClearBash])
+        }
+    }
+}
