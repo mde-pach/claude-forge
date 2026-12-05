@@ -46,7 +46,11 @@ report of `forge check`, the exit codes, and every command and flag.
   | `forge-failure` | Forge itself failed: a pack extension broke, a budget ran out, a service crashed |
 
 - **11.7** A note never reaches the agent (01.2), never fails a run and never denies a command.
-- **11.8** A command prints its own notes on stderr as `forge: note: <text>`.
+- **11.8** A command that renders a report (`forge check`, `forge status`, `forge explain`) prints its notes in that
+  report on stdout, never on stderr: as text under `Notes:` (11.25, 11.19), as JSON under the report's `notes` key
+  (11.26, Formats). Every other command (`forge apply`, `forge diff`, `forge remove`, `forge use`, `forge pack …`,
+  `forge self update`, the version launcher) prints each of its notes on stderr as one line `forge: note: <about>:
+  <text>`, or `forge: note: <text>` for a note about no item.
 - **11.9** A hook records its notes in the repository's state (chapter 12); `forge status` and `forge apply` print
   them and then clear them.
 - **11.10** A note recorded again with the same kind and subject replaces the earlier one: a hook repeated a
@@ -89,8 +93,9 @@ report of `forge check`, the exit codes, and every command and flag.
 
 ### The run report
 
-- **11.25** `forge check` prints, for the person: the findings that block, then the advice, each as in 11.5; then
-  `Notes:` and one line per note, `<rule id>: <text>` (`<text>` alone for a note about no rule).
+- **11.25** `forge check` prints, for the person, on stdout: the findings that block, then the advice, each as in
+  11.5; then, when there is a note, `Notes:` and one line per note indented two spaces, `  <about>: <text>`
+  (`  <text>` for a note about no item); nothing when there is none.
 - **11.26** With `--json`, `forge check` prints one object: `status` (the run status after 08.6's last row: `pass`, `fail`, `not-run`), `exit`,
   `findings` (each `rule`, `severity`, `path`, `line`, `message`, `agent_text`; `column` and `code` when known;
   `related`, a list of `{path, line, column?}`, when the finding has related locations), `notes` (each `kind`, `rule`,
@@ -121,7 +126,7 @@ report of `forge check`, the exit codes, and every command and flag.
   |---|---|---|
   | 0 | done, nothing wrong | the command did its work; `forge check` ended `pass` (advice only included, 08.6) |
   | 1 | done, the answer is no | `forge check` has a blocking finding; `forge diff` has a change or drift; `forge apply` stopped on drift or a conflict, or was answered no; a confirmation was needed without a terminal; `forge remove` left a block in place; `forge pack validate` found a load issue; `forge pack test` had a failing case; `forge self update` refused |
-  | 2 | could not run | a usage error; not inside a git repository; no cache or state root (12.43); an input refused (`forge.yaml`, the personal file, the lock, the machine record); an unknown id (`forge explain`, 07.13); the packs did not load; no merge base; `forge check` ended `not-run`; run by the agent (11.30) |
+  | 2 | could not run | a usage error; not inside a git repository; Claude Code missing or too old for `forge apply` (12.6); no cache or state root (12.43); an input refused (`forge.yaml`, the personal file, the lock, the machine record); an unknown id (`forge explain`, 07.13); the packs did not load; no merge base; `forge check` ended `not-run`; run by the agent (11.30) |
   | 141 | stdout closed | 11.16 |
 
 - **11.32** No command exits 3 or 4.
@@ -201,7 +206,7 @@ In this order, as text heading and JSON key:
 | `forge` | `forge <version>: <level> level, <base>`, then `applied with forge <v>` or `not applied yet (run forge apply)` | `version`, `level`, `base`, `applied_with` |
 | `counts` | `Rules: <active> active, <enforced> enforced here, <not_enforced> not enforced here` | `active`, `enforced`, `not_enforced` |
 | `packs` | `Packs:` and `<id> (<reasons>)`; inactive ones as `<id>: not active (<why>)` | active packs with reasons (`when` with its units and reason, `forge.yaml`, `user level`); inactive packs that `forge.yaml` removes or whose parent is active |
-| `rules` | `Rules:` and each rule with its decision and one line per enforcement | rules and policies: `id`, `origin` (`bundled`, `project`), `decision`, `enforcements` (each `enforced` or `not_enforced` with `why`, and `audit`), `replaces`, `replaced_by`, `overridden_by` |
+| `rules` | `Rules:` and each rule with its decision and one line per enforcement | rules and policies: `id`, `kind`, `origin` (`bundled`, `project`), `decision`, `units`, `enforcements` (each `kind`, `enforced`, `why`, `audit`), `replaces`, `replaced_by`, `overridden_by` |
 | `undecided` | `Undecided:` | item ids |
 | `personal` | `Personal:` | items left to each person, each with `taken` |
 | `off` | `Off:` and `<id>: <reason>` | item ids with reasons |
@@ -217,6 +222,46 @@ In this order, as text heading and JSON key:
 | `changes` | `<n> file(s) differ from what apply would write (forge diff)` | each change: `path`, `ownership`, `kind`, `diff` |
 | `drift` | `Drift:` and one line each, or `Drift: none` | each drift (chapter 10) |
 | `notes` | `Notes:` | each note: `kind`, `about`, `text` |
+
+### Report JSON
+
+`forge status --json` prints one object holding every section's key, in the order above (`capabilities` only when a
+capability is active); `forge explain <id> --json` prints `file` (the item's file, as shown), `text` (its content)
+and then only the sections that have an entry about the item; `forge diff --json` prints `changes` and `drift`.
+Fields marked `?` are left out when they have no value; `null` is written where the shape says so. `<unit>` is a
+unit's repository-relative directory, `""` for the root.
+
+| Key | JSON |
+|---|---|
+| `forge` | `{"version": str, "level": "project" \| "user", "base": str, "applied_with": str \| null}` (`null`: not applied yet) |
+| `counts` | `{"active": int, "enforced": int, "not_enforced": int}` |
+| `packs` | list of `{"state": "active", "id": str, "reasons": [str]}` or `{"state": "inactive", "id": str, "why": str}` |
+| `rules` | list of `{"id": str, "kind": "rule" \| "policy", "origin": "bundled" \| "project", "decision": str, "units": [<unit>], "enforcements": [{"kind": str, "enforced": bool, "why"?: str, "audit"?: str}], "replaces": [id], "replaced_by": [id], "overridden_by"?: str}` |
+| `undecided` | list of item ids |
+| `personal` | list of `{"id": str, "taken": bool}` |
+| `off` | list of `{"id": str, "why": str}` |
+| `not_applicable` | list of `{"id": str, "why": str}` |
+| `capabilities` | `{"selector": str, "active": [{"id": str, "delivery": "inject" \| "on-demand", "available": str, "selected": int, "decided": int, "loaded": int}], "inactive": [{"id": str, "why": str}]}` |
+| `setups` | `{"open": [{"id": str, "why": str}], "notes": [str]}` (`why`: the setup's `<what>`; `notes`: the `config` notes' texts, 05.90) |
+| `roles` | list of `{"role": str, "patterns": [{"pattern": str, "from": str}]}` |
+| `audits` | list of `{"rule": str, "tool": str, "status": "satisfied" \| "unsatisfied" \| "skipped" \| "unavailable", "why"?: str}` |
+| `tools` | `{"missing": [{"tool": str, "unit": <unit>, "why": str}], "versions": [str], "pins": [{"tool": str, "locked": str \| null, "forge": str \| null}]}` |
+| `servers` | list of `{"name": str, "state": str, "why"?: str, "notes": [<note>]}` (`name` as 06.119 gives it, `state` one of 06's supervision states) |
+| `commit_check` | `{"installed": bool, "state": str}` |
+| `ci` | list of command lines |
+| `changes` | list of `{"path": str, "ownership": str, "kind": str, "diff": str}` |
+| `drift` | list of drift lines (10.73) |
+| `notes` | list of `<note>` |
+
+`<note>` is `{"kind": <note kind>, "about": str \| null, "text": str}` (`about`: the rule, policy, capability, setup
+or tool id the note is about). `decision` is one of `project`, `undecided`, `personal`, `personal, taken`,
+`off: <reason>`, and `user` at user level (07.5). An enforcement's `kind` is its key (`grep`, `ast-grep`, `keys`,
+`files`, `run`), or `tool <tool>` for a `tool` enforcement; a policy's `units` and `enforcements` are empty lists.
+A change's `path` is the file's path, followed by ` (this machine, not committed)` for a machine artifact;
+`ownership` is one of `owned`, `entry`, `block`, `included`, `runtime`; `kind` is its edits joined by `, `, each
+`write`, `delete`, `add <key>`, `remove <key>`, `add <manager> block`, `remove <manager> block`, `add <tool>
+include`, `remove <tool> include` or `delete runtime directory`; `diff` is the file's unified diff. `forge check --json`'s notes are
+`{"kind", "rule", "text"}` (11.26), `rule` being the same id as `about`.
 
 ### Environment
 

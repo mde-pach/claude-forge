@@ -95,7 +95,7 @@
 - **02.41** Code names are unique per kind across all packs; a second entry of one kind and name is rejected.
 - **02.42** A project pack's `code:` list is rejected: project packs reference bundled code and declare none.
 - **02.43** An item's code reference (a rule's check, a lock's reader, a setup action, a sandbox value) resolves to a declared code entry of the expected kind, else it is rejected.
-- **02.44** An item may reference only code declared by its own pack or a pack its pack composes; another reference is rejected.
+- **02.44** An item of a bundled pack may reference only code declared by its own pack or a pack its pack composes; another reference is rejected. An item of a project pack may reference any bundled code entry, whether or not its pack composes the declaring pack (03.54).
 - **02.45** A code entry's `data`, `roles` and `tools` name existing data names, roles and tools, else it is rejected; at run time the code reads only what it declares.
 - **02.46** No item binds to code through text: a shell string mentioning a code name is not a reference.
 - **02.47** Every pack extension compiled into Forge is declared by exactly one bundled code entry; `forge pack validate` reports one that is not.

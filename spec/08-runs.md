@@ -153,15 +153,24 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   checked: the run's time budget ran out after <n>s, before this check finished`); its action could not start (`not
   checked: the check could not start (<why>)`); its pattern does not compile; the type service cannot answer its
   `where` (`not enforced: its matches need the type service, which is not available`).
-- **08.30** A `ran` rule run is `clean`, `only-warnings` (passes, note `ok: only warnings`), `only-forge-files`
-  (candidates only in files Forge owns: passes, with a note), `only-machine` (passes; 08.45), `found` (candidates), or
-  `timed-out`.
+- **08.30** A `ran` rule run is exactly one of: `clean` (nothing to report); `only-warnings` (an action read without a
+  reader exited 0 and printed diagnostics: passes, with the `not-enforced` note `ok: only warnings` about the rule);
+  `only-forge-files` (every candidate is in a file under `.forge/` or `.claude/`: passes, with no note and no
+  finding); `only-machine` (passes; 08.45); `found` (candidates). There is no `timed-out` status: a run stopped by
+  its timeout is `found`, with 08.31's finding as its candidate.
 - **08.31** A run past its enforcement's `timeout` is stopped with its process group and is the finding `timed out
-  after <n>s and was stopped (a hung test, or a service that never answers?); its output until then:` and an excerpt.
+  after <n>s and was stopped (a hung test, or a service that never answers?); its output until then:` and an excerpt
+  (on the next lines), an error with no location; the rule run is `found`. When the run's budget would end before the
+  enforcement's `timeout`, the action gets what is left of the budget, and being stopped then is 08.29's skip `not
+  checked: the run's time budget ran out after <n>s, before this check finished`, not a finding. This is the one
+  model of a timeout in a run; 06.50 does not apply in a rule run.
 - **08.32** The rules counted as checked are those with at least one `ran` rule run; skipped and not-applicable runs
   are never counted as checked.
-- **08.33** A failure of Forge itself (an action that broke, a type service that did not start) is a note of kind
-  `forge-failure` and never fails a run.
+- **08.33** A failure of Forge itself is a note of kind `forge-failure` about the rule and never fails a run: a shell
+  action that exits other than 0, 1 or 77, or is killed by a signal (`<rule>: the shell command exited <n>`, `<n>`
+  the status or the signal), a tool operation killed by a signal (06.50's text), a tool operation that could not be read (06.73's `fails` note), a type service that did not
+  start. The rule run is then `clean`: it counts as checked (08.32), and the run's status and exit are what its other
+  rule runs make them.
 
 ### Writes and fixes
 

@@ -232,3 +232,33 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
      calls it and no longer re-derives the original text.
 123. Key paths are segment lists, never dotted strings (plugin ids may contain dots).
 124. 09 states the matcher for other MCP-server tools: `mcp__<server>__.*`.
+
+## From the behaviour-test authors
+
+125. 03.54/02.44: a project pack's items (its ecosystem included) may name any bundled code entry, composing or not; the composition limit binds bundled packs only (forge-packs' `project_packs`).
+126. 04.104: the word-taking option classes are `value`, `dir`, `requirements`, `with`, `interpreter`, `package`, `module`, `files_from` (06's list, forge-guard's `takes_value`); the rest take none unless also listed in one of those; `--x=v` always carries its value.
+127. 04.94/04.126: a permission case is `Tool` or `Tool(<argument>)`; for `Bash` the argument is a command line (`Bash(<prefix>:*)` prefix match, `Bash(<text>)` exact, `Bash` any); file tools a path (04.96); others the specifier as written.
+128. 04.119: reaching `limit` or `total` restarts every count whether or not the call is decided; only that call can be decided, when it matches `decides`.
+129. 04.54/04.59/04.60/04.63: placeholder sets per `files` form are listed (forge-check's), and the setup advice reads `<file>: added <key> = <value>[, …].`.
+130. 05.3: norms file names use the pack id with `/` → `-`; the unit-set hash is over each unit dir (root `""`), byte-sorted, each followed by `\n`.
+131. 06.50/08.31: one timeout model — in a rule run an enforcement's own timeout is 08.31's finding (rule run `found`), a budget that ends first is 08.29's skip; outside rule runs a timeout is a `forge-failure` note; a signal is always a `forge-failure` note.
+132. 06.51: `{op:<tool>/<op>}` expands to the resolved command line; the shell runs it, so output and status pass through; the operation's reader never applies there.
+133. 06.53: "no snippet" means `unavailable` with the `code-too-new` text alone, no config text to add, in apply and status.
+134. 06.119: the servers status lists are the plan's (`types-<unit id>`, `lsp-<language>`, `mcp-<server>`); `forge status` never starts one. The report's server lines gain `notes` (R113); forge-app adds the LSP and MCP lines and the notes.
+135. 07.5: at user level nothing is undecided; each item's report `decision` is `user` (forge-app changes: it shows `undecided` today).
+136. 08.30: no `timed-out` status; `only-forge-files` = every candidate under `.forge/` or `.claude/`, no note; `only-warnings` carries the `not-enforced` note `ok: only warnings`.
+137. 08.33: a Forge failure in an action is a `forge-failure` note about the rule, the rule run `clean` (counted as checked); texts fixed.
+138. 06.76: `json.items` path syntax (`key`, `key[]`, `[]`, `*`, `""`) and "has the shape" are forge-tools' `read::json`.
+139. 06.83: `attribute.key` is a `{field}` template over reader fields plus `path`, `code`, `message` (never `line`); base findings remove change findings with equal keys, one for one.
+140. 06.14/15/18/21: "installed in the project" is defined by files only (an executable in `<unit>/<env dir>/<env bin>/`, marker honoured), so tests arrange it by writing files; the manifest walk is specified (no manifest → `version-unreadable`); tool runs gain `runtime` (03 Formats), which selects 06.21's entry (forge-packs wire and the bun pack gain it in R4).
+141. 09.22: no fallback to the record's policies (the hooks never had one): a plan fails on a pack load error, a refused `forge.yaml`/personal file, or git failing; the hook answers no opinion with a `forge-failure` (or 07.3's `config`) note.
+142. 09.24: SessionStart's exact lines are specified (forge-hooks' text): `Git branch <b>, <n> changed file(s):` or `…, 0 changed files.`.
+143. 09.53: `FORGE_SNAPSHOT_TIMEOUT` is whole decimal seconds (`0` allowed); any other value is ignored (3 s stays).
+144. 09.75: a Stop run that cannot run lets the stop through with `The Stop check could not run: <error>`; budget overrun is judged by what finished; `not-run` lets through as passed.
+145. 09.92: the 3rd refused answer ends the review (2 send-backs); the refusal texts are fixed.
+146. 09.96: SendMessage's recipient is `tool_input.to`, else `recipient` (Claude Code documents no schema; `to` is the field its SendMessage takes), compared with reviewers' `agent_id`.
+147. 10.35: plugin ids are `<plugin>@<marketplace>` as in the user's `enabledPlugins` (value `true`); `conflicts.plugins` names the part before `@`.
+148. 10.73 (new): the drift lines' exact text, one per kind (forge-apply's `Drift` display).
+149. 11.8: report commands (`check`, `status`, `explain`) print notes in the report on stdout (text `Notes:`, JSON `notes`); every other command prints `forge: note: <about>: <text>` on stderr. 11.25's note lines are indented two spaces.
+150. 12.6: the Claude Code version is the first `x.y.z` of `claude --version`'s stdout; too old or not found are fixed texts, exit 2, only in `forge apply`.
+151. 11 Formats gains "Report JSON": every section's exact JSON shape, written from forge-app's report model (plus R134's server `notes` and R135's `user` decision).

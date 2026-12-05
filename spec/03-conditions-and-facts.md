@@ -115,7 +115,7 @@
 ### `ecosystem.yaml`
 
 - **03.53** An ecosystem id is declared once; a reference to an undeclared ecosystem is rejected.
-- **03.54** An ecosystem's code names (`names`, `modules`, a form, a reader, a prepare) resolve to code entries of its declaring pack or a pack it composes; a project pack's ecosystem names bundled code.
+- **03.54** An ecosystem's code names (`names`, `modules`, a form, a reader, a prepare) resolve to code entries of its declaring pack or a pack it composes; a project pack's ecosystem (which declares no code, 02.42) may name any bundled code entry of the right kind, whether or not the project pack composes the pack that declares it (02.44).
 - **03.55** A dependency source's `form` is a `form` code entry; a lock's `reader` is a `lock-reader` code entry of that lock's ecosystem's pack.
 
 ### Data the engine reads
@@ -250,7 +250,7 @@ Dependency source:
 | `replaces` | bool | no | Its declarations replace earlier sources' of the same name. |
 | `read` | list of `{key, form, skip?: [name]}` | yes | Keys (`*` any entry) and the `form` code reading each; `skip` names left out. |
 
-Tool run: `rank`, `ecosystem`, one of `lock: [file]` or `manager: <value of the ecosystem's manager fact>`, `alone` (bool), `declared` (manifest), `run` (list of string with `{tool}`).
+Tool run: `rank`, `ecosystem`, one of `lock: [file]` or `manager: <value of the ecosystem's manager fact>`, `alone` (bool), `declared` (manifest), `run` (list of string with `{tool}`), `runtime` (a runtime name: the entry launches only tools whose `project` source names that `runtime`, and an entry without it only tools that name none; 06.21).
 
 Workspaces:
 

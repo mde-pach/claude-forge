@@ -107,6 +107,13 @@ error where the tool applies. Its **audit statuses** are `satisfied`, `unsatisfi
 often it runs, what Forge writes for it, what its exit statuses mean, and how each line or JSON item becomes a
 finding.
 
+**Installed in the project.** What a unit's package manager has installed, as Forge reads it: files only, never by
+running the package manager. A tool is installed in an environment of an ecosystem (03 Formats, "Environment") when
+an executable file named one of the tool's `path_names` (default: the tool id) exists in
+`<unit dir>/<environment dir>/<environment bin>/` (`node_modules/.bin/eslint`, `.venv/bin/ruff`); an environment
+with a `marker` counts only when `<environment dir>/<marker>` exists (`.venv/pyvenv.cfg`). An installed package's
+version is read from its manifest (06.15). A test arranges both by writing those files.
+
 **Diagnostics forms.** A tool's declaration of how its plain output names files, locations, failing tests, run
 summaries and fix summaries. These forms are used to read an operation that has no reader.
 
@@ -184,23 +191,31 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   The cache keeps the 200 most recently used entries.
 - **06.13** A version whose tool file says `version.cached: false` is asked once per run and never kept across runs
   (`docker compose version`).
-- **06.14** A resolution with provenance `launcher` asks the version once per run and never keeps it across runs.
+- **06.14** A resolution with provenance `launcher` (06.18) asks the version once per run, by running the launch
+  with the tool's version arguments, and never keeps it across runs: nothing is written under `<state>/facts/` for it.
 - **06.15** A tool whose `version.from` is `manifest` reads its version from the installed package's manifest. Forge finds
-  the manifest by walking up from the executable's real path, using the ecosystem's `installed` description (chapter 03).
-  It does not run the tool to get the version.
+  the manifest by walking up from the executable's real path (every symlink resolved): the first directory holding
+  the ecosystem's `installed.manifest` file whose `installed.name` key equals the tool's `packages.<ecosystem>` gives
+  the version at its `installed.version` key (`node_modules/.bin/tsc` → `node_modules/typescript/bin/tsc` →
+  `node_modules/typescript/package.json`). It does not run the tool to get the version. With no such manifest the
+  tool resolves to `version-unreadable` (06.29).
 - **06.16** A `pinned` resolution's version is the pin. Forge never asks a `pin` executable for its version.
 - **06.17** A `project` entry looks first in the unit's ecosystem environments (chapter 03) and then in the environments of the
   units above it, up to the root. It accepts only executables inside the repository (provenance `repo`).
-- **06.18** When the unit declares the tool's package (`packages.<ecosystem>`) as a dependency, in any group, and no
-  environment has the tool, a `project` entry yields the ecosystem's `tool_runs` launch for the unit's package manager
-  (provenance `launcher`). The launch never writes the lock file (`uv run -q --frozen <tool>`). With a package manager
-  that has no `tool_runs` entry, the entry yields nothing.
+- **06.18** When the unit declares the tool's package (`packages.<ecosystem>`) as a dependency, in any group, and the
+  tool is not installed in the project (Definitions) in the unit or any unit above it, a `project` entry yields the
+  ecosystem's `tool_runs` launch for the unit's package manager (the value of the ecosystem's `manager` fact in the
+  unit; the entry of lowest `rank` whose `manager` is that value and that has `run`), with provenance `launcher`. The
+  launch never writes the lock file (`uv run -q --frozen <tool>`). With a package manager that has no such entry, the
+  entry yields nothing. The launch's first word is looked up on the search path (06.23) when it runs, not when it
+  resolves.
 - **06.19** A `project` entry never yields an executable outside the repository. A tool with the source `[project]` and
   only a machine copy available resolves to `not-installed`.
 - **06.20** A `project` entry with `configured: true` yields nothing in a unit where none of the tool's config locations
   is found for the unit's directory.
-- **06.21** A tool whose `source.runtime` names a runtime (`node`) is launched with the `tool_runs` entry for that runtime.
-  For example, under Bun, Playwright runs with `bun run playwright` and not with `bun run --bun playwright`.
+- **06.21** A tool whose `project` source names a `runtime` (`node`) is launched (06.18) only with a `tool_runs` entry
+  whose `runtime` is that name; a tool without one only with entries without `runtime`. For example, under Bun,
+  Playwright runs with `bun run playwright` (the entry `runtime: node`) and not with `bun run --bun playwright`.
 - **06.22** A `path` entry yields the first executable named `path_names` (default: the tool id) on the search path, with
   provenance `machine`, or `pin` when it is in Forge's path directory.
 - **06.23** The search path is Forge's exposed path directories (06.101), followed by the `PATH` that Forge read once at
@@ -299,17 +314,24 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   and no finding.
 - **06.48** The output of an operation declared with `stdin: true` is never read as a usage error.
 - **06.49** A tool that cannot be started gives the `missing-tool` note `skipped: <tool> could not run: <error>`.
-- **06.50** A process killed by a signal, or stopped by its timeout, is a `forge-failure` note that names the signal or
-  the timeout. It is never a finding.
-- **06.51** An operation call that runs from a check command passes the tool's stdout, stderr and exit status through
-  unchanged, unless the operation has a reader (06.70).
+- **06.50** A process killed by a signal is the `forge-failure` note `<tool> was killed by signal <n>`, never a
+  finding. A process stopped by its timeout outside a rule run (a version query, an audit, a setup's operation, a
+  server's start) is the `forge-failure` note `<tool> did not finish within <n> s and was stopped`. In a rule run,
+  chapter 08 decides alone: an enforcement stopped by its own `timeout` is the finding of 08.31, one stopped because
+  the run's budget ran out first is the skip of 08.29; neither is a note of this behaviour.
+- **06.51** An operation named in a shell enforcement's command as `{op:<tool>/<op>}` (04.73) is expanded to its
+  resolved command line, shell-quoted, with no argument; the shell runs it as its own child, so the tool's stdout,
+  stderr and exit status reach the shell command unchanged. The operation's reader is never applied there: the shell
+  command's output is read as 04.74 says.
 
 ### Codes
 
 - **06.52** `codes.<code>.since` is the oldest release that has the code. An audit or an operation call that expects a
   code on an older release is refused with `code-too-new`:
   `<code> needs <tool> ≥ <since>; this project has <version>`. The tool's other codes are still enforced.
-- **06.53** An audit that is refused with `code-too-new` prints no snippet.
+- **06.53** An audit that is refused with `code-too-new` is `unavailable` with the `code-too-new` text alone: neither
+  `forge apply` nor `forge status` shows a configuration snippet for it (no text of the tool's settings, such as the
+  key `audit.effective.at` names, to add to the config).
 - **06.54** A code listed in `codes.renames` is written and read under its `code` on releases from `since`, and on older
   releases under the last of its `earlier` names, any of which it reports counting as that code. Forge's layer, audit
   examples and findings use the name the installed release uses, and the finding is reported under `code`.
@@ -391,8 +413,14 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.75** Lines are matched in order (stdout, then stderr), against `lines` patterns in order. The first pattern that
   matches a line takes it. A pattern's named groups become the finding's fields.
 - **06.76** With `format: json`, Forge reads the first JSON document in the output (or in the report file) that has the
-  shape of `json.items`. Each item's fields are taken by `json.fields`. Then `lines` patterns match each item's `on`
-  text.
+  shape of `json.items`, trying the first `[` or `{` of the output and then each line that starts with one. `json.items`
+  is a path of segments joined by `.`: a key; `<key>[]` each element of the list at that key; `[]` alone each
+  element of the list itself; `*` each value of an object. `""` is the document itself, as one item. A document has
+  the shape when its first segment holds: `[]` a top-level list, `<key>[]` a list at `<key>`, `*` an object, `<key>`
+  any value at `<key>` (`results[].messages[]`: an object whose `results` is a list). Each item's fields are taken
+  by `json.fields`: field name → a path inside the item (same segments), a list of paths (the first giving a value),
+  or `{at, join, except, quoted, lookup}`; a number or a boolean is read as its text. Then `lines` patterns match
+  each item's `on` text. No document of that shape: `could not read <tool>'s output: <why>` (06.110's form).
 - **06.77** Paths in findings are made relative to the repository: Forge's copy, base and scratch directories are removed,
   then the repository root, then `./`. A finding that has a path but no line is about the whole file. A JSON finding
   without a line has no line.
@@ -407,8 +435,12 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.82** `diagnostics.unresolved` turns an unresolved-import line into the module name and the ecosystem whose declared
   dependencies may provide it (chapter 04 uses it to tell a missing dependency from an error).
 - **06.83** A whole-project reader's `attribute` decides which of its findings belong to the change (chapter 08). A finding in a
-  touched file, or about one (`about`), counts. With `rerun`, the same run on the base copy removes findings that it
-  also had, matched by `key` and never by line.
+  touched file, or about one (`about`: a list of field names whose values are repository paths), counts. With
+  `rerun`, the same run on the base copy removes findings that it also had, matched by `key` and never by line.
+  `key` (required) is a text template: `{<field>}` is replaced by the finding's field of that name (a `json.fields`
+  name, a `lines` pattern's named group, or `path`, `code`, `message`), an absent field by the empty text; `line`
+  and `column` are never fields of a key. Each base finding removes at most one change finding with an equal key
+  (`"{package}\t{id}"`: two findings of one package and advisory are one key; the base's one removes one of them).
 
 ### Provisioning
 
@@ -545,6 +577,10 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   its `servers` section (chapter 11).
 - **06.119** `FORGE_SERVERS=off` switches every server off. No type service, LSP hub, MCP server or language server is
   started by any Forge process, and each one that would have been started is reported `disabled` in `forge status`.
+  The servers that would have been started are the plan's: a type service per unit where an active pack's language
+  has a type-service tool, named `types-<unit id>` (`<unit id>` as in 06.124); an LSP hub per language of an active
+  tool's `serve.lsp`, named `lsp-<language>`; an MCP server per active tool's `serve.mcp`, named `mcp-<server>`.
+  `forge status` itself never starts a server, with or without `FORGE_SERVERS`.
 - **06.120** A server's executables are resolved through the tool table (06.11) and its launch candidates (06.123), under
   the invocation's network policy. A server that cannot be resolved stays `failed` with the unavailable reason's note.
 - **06.121** A server's fingerprint covers Forge's version, the server section, the resolved executables and versions,

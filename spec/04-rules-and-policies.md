@@ -202,8 +202,11 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   change created, is the change's; what the base lacked already is not.
 - **04.54** With `setup: {setup, action}` (an action's `id`, chapter 05), in an after-edit or turn-end run a file of
   that action's edit that the change created gets that edit before it is asserted, and the agent reads the advice
-  `<file>: added <what the action added>.`; the action's value is `{setup}` in `says`, and a `version-at-least`
-  without `version` takes it from there.
+  `<file>: added <key> = <value>.`, one `<key> = <value>` per key the edit added, joined by `, `, in the action's
+  order (`<key>`: a `toml` or `ini` action's key as its `keys` names it, a `json` action's pointer without its
+  leading `/` and with `/` read as `.`, a `yaml` action's `key`; `<value>`: a string as it is, any other value as
+  JSON); the action's value of the asserted key is `{setup}` in `says`, and a `version-at-least` without `version`
+  takes it from there.
 - **04.55** A finding reads `<file>:<line> <says>` at the key's or entry's line, `<file> <says>` when the file lacks
   it; a changed file that no longer parses is the finding `<file> cannot be parsed (<why>)`.
 - **04.128** An assert with `present: required` in place of `op` reports a key path that holds no value; with
@@ -227,9 +230,14 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   nothing.
 - **04.59** `pair` with `companion: {first, line, unmatched}`: each file of `changed` has the first existing
   companion of `first`, holding a line `line` matches; a file with none is `says`, one whose companion lacks the line
-  is `unmatched`.
-- **04.60** `pair` `report: each` (default) gives a finding per changed file or group; `report: once` one finding
-  for all (`{files}`, `{groups}`).
+  is `unmatched`, each a finding at the changed file. `first` templates take `{file}` and `{dir}`; `says` takes
+  `{file}`, `unmatched` takes `{file}` and `{companion}` (the companion's repository path).
+- **04.60** `pair` `report: each` (default) gives a finding per changed file (`says` taking `{file}`), or per
+  group with `group` (no location; `{dir}`, the group's directory, `.` for the root, and `{value}`, the value the
+  need's `key` holds now, `unset` when none); `report: once` one finding for all, with no location (`{files}`: the
+  first three files joined by `, `, then ` and <n> more` when there are more; `{groups}`: every group's directory
+  joined by `, `). Every `pair` text also takes `{if}`: the first group of the first `if` set's `content` match
+  (empty when it has no `content` or no group).
 - **04.61** `immutable`: each file of the set the base had and the change modified or deleted is a finding (`{what}`:
   `modified`, `deleted`); `content` is asked of the base copy; `compare` says what may change; `changes: [deleted]`
   limits it to deletions.
@@ -243,7 +251,11 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   in order, a `pattern` or a `within` block with `has`; `new: true` only names the base copy lacked); its related
   files (`templates` with `{file}`, `{dir}`, `{name}`, `{stem}`, `{module}`, or project `files` whose `same` template
   reads alike) must name each, or, with `mention`, name the file's template; `established: true` asks only where the
-  convention is in use; `comments: true` ignores comment lines.
+  convention is in use; `comments: true` ignores comment lines. Without `mention`, each related file that lacks
+  some of the names is one finding with no location, `says` taking `{file}`, `{dir}`, `{stem}`, `{related}` (the
+  related file's repository path) and `{missing}` (the names it lacks, in declaration order, joined by `, `); with
+  `mention`, each name of a file whose first related file does not name the file's template is one finding at
+  that name's line, `says` taking `{file}`, `{dir}`, `{stem}`, `{related}` (the first related file) and `{name}`.
 - **04.64** In any text of a `files` enforcement, `{<data>[<fact>].<key>}` is the entry of `data/<data>.yaml` named by
   the unit's fact `<fact>`, its `<key>`, else the fact's value.
 - **04.65** `phase` (default `lint`) and `base` (`change` or `branch`, chapter 08) apply to the enforcement; a rule's
@@ -367,7 +379,9 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.94** A permission `via: settings` (default) is an entry under `permissions.<decision>` of the settings file of
   its level (chapter 10); it holds where Forge's hooks do not run and gives no reason. Where Forge judges it (its
   tests), `Bash(<prefix>:*)` holds for a command line one of whose simple commands, at one of its command positions
-  (04.100), starts with the words of `<prefix>`, as the command models read the line.
+  (04.100), starts with the words of `<prefix>`, as the command models read the line; `Bash(<text>)` without `:*`
+  holds for the command line equal to `<text>` (surrounding whitespace aside); `Bash` alone holds for every command
+  line.
 - **04.95** A permission `via: hook` is decided by Forge's PreToolUse hook and gives its reason; only file tools
   (`Read`, `NotebookRead`, `Edit`, `MultiEdit`, `Write`, `NotebookEdit`) and the searches `Grep`, `Glob` (on the path
   they search) are accepted; another tool is refused at load. `reason` is accepted only `via: hook`. A behaviour
@@ -397,8 +411,11 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   command without a model is read by the shell grammar alone.
 - **04.103** The longest `sub` that matches selects a subcommand; a `versioned` command also matches its name
   followed by a version (`python3.12`, `pip3`).
-- **04.104** An option of a `value` class takes the next word, and `--x=v` is read as `--x` with the value `v`;
-  options of other classes take no word unless they are also listed in `value`.
+- **04.104** An option of a class that takes a word (`value`, `dir`, `requirements`, `with`, `interpreter`,
+  `package`, `module`, `files_from`: 06 Formats, "Option classes") takes the next word; `--x=v` is read as `--x`
+  with the value `v` whatever its class. An option of the other classes (`editable`, `elsewhere`, `dry_run`,
+  `program`, `writes`, `locked`) takes no word, unless it is also listed in a class that takes one. An option no
+  class lists takes no word.
 - **04.105** A subcommand or command whose `does` is `run` makes the word after its options a command position; one
   whose `does` is `exec` runs a package's binary, and fetches it unless it is installed in one of `exec.installed`.
 - **04.106** A command with `shell` parses the value of its `script` option as a nested command line; one that
@@ -444,8 +461,10 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 
 - **04.118** A behaviour counts, per session and per agent (the main agent and each subagent apart), the calls each
   `count` kind matches; a call counts once, for the first kind it matches.
-- **04.119** The behaviour decides the counted call that brings its kind to `limit`, or all counts to `total`, if
-  that call matches `decides` (default: any counted call); the counts then restart.
+- **04.119** A counted call that brings its kind's count to `limit`, or the sum of all counts to `total`, restarts
+  every count at 0, whether or not the behaviour decides it; the behaviour decides that call when it matches
+  `decides` (default: any counted call). A call that does not reach `limit` or `total` is never decided by a
+  behaviour with `count`.
 - **04.120** A `reset` call restarts the counts, even while quiet; a counted call more than `gap` seconds after the
   previous counted call restarts them before counting.
 - **04.121** A behaviour without `count` decides every call matching `decides`; one with neither `count` nor
@@ -460,7 +479,10 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 #### Policy tests
 
 - **04.125** Tests are required, except for a policy made only of `sandbox` entries.
-- **04.126** A permission case is a `Tool(specifier)` string, judged by the reader of 04.96; a guard case is a
+- **04.126** A permission case is a string `Tool` or `Tool(<argument>)`, the call the agent would make: for `Bash`
+  the argument is a command line (`Bash(rm -rf build/x)`), judged as in 04.94; for a file tool (04.95) a path,
+  judged as in 04.96; for any other tool its specifier, compared as written. `match` means a permission of the
+  policy covers the case. A guard case is a
   command string or `{command, files}` (run from a directory holding `files`, its repository root); a behaviour case
   is a list of calls (`{tool, input}`, `{command}`, optional `after: <seconds>`), and `match` means the behaviour
   decides the last call.
@@ -586,6 +608,11 @@ enforce:
 | `immutable` | the file set fields, `changes: [modified \| deleted]` |
 | `forbidden` | the file set fields, `attribute`, `unless_attribute`, `added_only: true`, `size_over` (bytes), `copy_of: {pattern, original}`, `marker: [file name]`, `directories: true`, `sibling: {name, ignored?: true}`, `depends_on: [glob]` |
 | `related` | the file set fields, `named: [glob]`, `names: {first: [{pattern?, within?: <block>, has?}], new?: true, known?: [name]}` (required), `related: {templates?: [template], files?: [glob], same?: template}` (required), `package: [file name]`, `mention`, `established: true`, `comments: true` |
+
+Text placeholders, per form: `pair` `{file}` (per file), `{dir}` and `{value}` (per group), `{files}` and `{groups}`
+(`report: once`), `{if}` (04.60), `companion.unmatched` `{file}`, `{companion}` (04.59); `immutable` `{file}`,
+`{what}` (04.61); `forbidden` `{file}`, `{original}` (`copy_of`) (04.62); `related` `{file}`, `{dir}`, `{stem}`,
+`{related}`, and `{missing}` or (with `mention`) `{name}` (04.63); every form `{<data>[<fact>].<key>}` (04.64).
 
 File set fields: `files` (globs, `@role`, `!`), `matching` (globs), `content: {pattern, lines?}`, `compare`.
 A `<set>` of `pair` is a map of the file set fields plus `added: true`, `deleted: true`, `key` (a key path whose

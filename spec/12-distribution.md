@@ -37,6 +37,11 @@ repository pins, the per-user cache, state and config roots, and how an install 
 - **12.5** Every install provides two names, `claude-forge` and `forge`, running the same program. Hook entries and
   the commit check run `claude-forge`, so a machine whose `forge` is another program still runs Forge's hooks.
 - **12.6** `forge apply` refuses a Claude Code older than the minimum the running Forge needs, naming both versions.
+  Forge runs `claude --version` (the first `claude` on the search path Forge read at start) and reads the first
+  `<major>.<minor>.<patch>` of its stdout. Older than the minimum: `forge: Claude Code <version> is too old; forge
+  needs claude >= <minimum>`, exit 2, nothing written. No `claude`, a non-zero exit, or no version in its output:
+  `forge: Claude Code not found; forge needs claude >= <minimum>`, exit 2. The minimum is fixed in each release.
+  No other command asks the version.
 - **12.7** Forge needs `git` on the PATH; a project-level command without it exits 2: `forge: git is not installed`.
 - **12.53** Forge builds with Rust 1.89 or later, workspace-wide (the minimum supported Rust version).
 

@@ -30,7 +30,7 @@ holds pack settings. `.forge/personal/forge.yaml` holds one person's own decisio
   records a `config` note.
 - **07.4** `forge.yaml` is an input. Forge writes it only to record the person's answers in `decisions` (07.25); it
   keeps the rest of the file, comments and formatting included.
-- **07.5** At user level there is no `forge.yaml` and no personal file: every active user-level item binds the person.
+- **07.5** At user level there is no `forge.yaml` and no personal file: every active user-level item binds the person. Nothing is undecided there: `forge apply --user` asks no decision, the report's `undecided` and `personal` sections are empty, and each item's `decision` in the report is `user`.
 
 ### Pack selection
 

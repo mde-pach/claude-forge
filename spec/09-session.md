@@ -114,15 +114,21 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   hook reads it without planning.
 - **09.21** Without a record, the project has no active policy and the project-level hooks give no opinion on tool
   calls.
-- **09.22** A plan that fails to build falls back to the policies the record lists and leaves a `forge-failure`
-  note.
+- **09.22** The session plan fails to build when the packs do not load (a load error), `forge.yaml` or the personal
+  file is refused (07.3), or git cannot list the repository's files. There is no fallback: the hook then answers no
+  opinion on every tool call (09.108), and records a `forge-failure` note, except a refused `forge.yaml` or personal
+  file, which records the `config` note of 07.3.
 
 ### SessionStart (`session-start`)
 
 - **09.23** The agent receives, as context, at most 20 lines: the branch, the number of changed files, the first
   10 changed paths, and the last 5 commits' short hash and subject (each at most 72 characters).
-- **09.24** The branch reads `(detached at <7 hex>)` on a detached HEAD and `(no commits yet)` in an empty
-  repository; with nothing changed the line ends with `.`.
+- **09.24** The context's first line is `Git branch <branch>, <n> changed file<s>:` (`file` when `<n>` is 1, `files`
+  otherwise), followed by the changed paths, each on its own line indented two spaces, then `  (<m> more)` when
+  more than 10 changed; with nothing changed the first line is `Git branch <branch>, 0 changed files.` and no path
+  follows. `<branch>` is the branch's name, `(detached at <7 hex>)` on a detached HEAD, `(no commits yet)` in a
+  repository with no commit. Then, with commits, the line `Last commits:` and one line per commit, indented two
+  spaces, `<short hash> <subject>`.
 - **09.25** The SessionStart context holds repository facts only, besides the lines of 09.27–09.28: no pack, rule,
   tool or Forge state.
 - **09.26** For each tool the session plan puts on the agent's PATH (chapter 06), one `export PATH=<dir>:$PATH`
@@ -186,7 +192,9 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 - **09.52** After a shell call or a server edit call that is not denied, the hook snapshots the working tree
   without writing the repository's index or object store.
 - **09.53** A Bash snapshot past the snapshot budget is recorded as skipped and leaves a `machine` note once per
-  session; the call's changes are then left to Stop.
+  session; the call's changes are then left to Stop. The budget is 3 s, or `FORGE_SNAPSHOT_TIMEOUT` when it is a
+  whole number of seconds written in decimal digits alone (`0` included: every snapshot is then skipped); any other
+  value is ignored and the budget stays 3 s.
 - **09.54** A reason the agent reads names no rule id, no path or command of Forge's internals, and does not name
   Forge.
 
@@ -237,7 +245,11 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   first, then advice, within the stop text budget) and record the tree as failed; advice only blocks once and
   records the tree as advised, after which the same tree is let through; anything else is let through and records
   the tree as passed.
-- **09.75** A run that fails or overruns its budget lets the stop through and leaves a `forge-failure` note.
+- **09.75** A Stop run that cannot run (the working tree or the turn's base cannot be read, the packs do not load,
+  the run cannot start or crashes) lets the stop through, records no outcome for the tree, and leaves the
+  `forge-failure` note `The Stop check could not run: <error>`. A run that overruns its budget ends with the rule
+  runs not yet finished skipped (08.29) and is judged by what finished, as 09.74 says; a run that ends `not-run`
+  (08.6) lets the stop through and records the tree as passed.
 - **09.76** A blocked stop keeps the turn open and adds one to the block count; a stop let through ends the turn.
 - **09.77** Without a turn snapshot, Stop runs on every uncommitted change.
 - **09.78** Stop never judges files outside the repository.
@@ -272,17 +284,22 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   change the project's files.`
 - **09.91** Past the review budget, every call of the reviewer is denied with `Time is up: end now with your
   answer as it stands.`
-- **09.92** At SubagentStop, an answer that is not one JSON object `{decision: allow|deny, reason}` in a json
-  block is sent back (block) with what is wrong, up to the review-answers budget; past it the review ends with no
-  verdict.
+- **09.92** At SubagentStop, an answer that is not one JSON object `{decision: allow|deny, reason}` in exactly one
+  ```` ```json ```` block (with `reason` a non-empty text) is refused. The review-answers budget (3) counts refused
+  answers: the 1st and 2nd are sent back (block) with what is wrong; the 3rd ends the review with no verdict (09.98)
+  and lets the reviewer stop (no opinion). What is wrong is one of `Your answer holds <n> json blocks.`, `The json
+  block does not parse (<error>).`, `` `decision` must be "allow" or "deny".``, `` `reason` must say why.``, each
+  followed by ` Answer with one JSON object in a json block: {"decision": "allow" or "deny", "reason": "<why>"}.`
 - **09.93** A valid answer records the verdict and makes the review closing: the reviewer is sent back once with
   `Your answer is recorded. End now with only the word: done.`, its calls are denied meanwhile, and its next stop
   ends it.
 - **09.94** A reviewer's hand-back (SubagentHandback) is its answer, handled as at SubagentStop.
 - **09.95** PostToolUse of the main agent's Agent call for the reviewer gives `The review is recorded: retry the
   same call unchanged.`
-- **09.96** A SendMessage to a reviewer of the session, and any SendMessage of a reviewer, is denied; messages
-  between other agents are left alone.
+- **09.96** A SendMessage to a reviewer of the session, and any SendMessage of a reviewer, is denied with `Messages to
+  or from the reviewer are not allowed.`; messages between other agents are left alone. The recipient is the call's
+  `tool_input.to` (else `tool_input.recipient`); it names a reviewer when it equals the `agent_id` a reviewer's
+  SubagentStart gave. A SendMessage with neither field is to no reviewer.
 - **09.97** Every verdict reached is logged, one line each: time, session, verdict, tool, input, reason.
 - **09.98** A review with no verdict leaves the ask refused.
 
@@ -394,7 +411,7 @@ log, the last runs' timings.
 | capabilities per event | 8000 characters |
 | prompt kept per prompt | 8000 characters |
 | file copied into a snapshot or the mirror | 1 MiB |
-| Bash snapshot | 3 s (`FORGE_SNAPSHOT_TIMEOUT`) |
+| Bash snapshot | 3 s (`FORGE_SNAPSHOT_TIMEOUT`: whole seconds, 09.53) |
 | after-edit run | the after-edit budget of 08.6 (45 s), under the entry's 60 s |
 | Stop run | the turn-end budget of 08.6 (300 s), under the entry's 600 s |
 | review | the `pre-tool` timeout less 10 s (170 s) |

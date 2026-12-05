@@ -122,7 +122,11 @@ chapter 06.
   runtime state are recorded as runtime.
 - **10.34** With `--settings-local`, no `.mcp.json` entry is written, and apply says the server is not set up.
 - **10.35** For each Claude Code plugin a server facet conflicts with that the person's user settings enable,
-  apply adds `enabledPlugins.<plugin>` `false` to `.claude/settings.local.json` as a machine entry.
+  apply adds `enabledPlugins.<plugin>` `false` to `.claude/settings.local.json` as a machine entry. A plugin id is
+  written as Claude Code writes it, `<plugin>@<marketplace>`; the facet's `conflicts.plugins` names plugins without
+  the marketplace, and conflicts with every enabled id whose part before the first `@` equals the name. Enabled
+  means the key `enabledPlugins.<plugin>@<marketplace>` of the user's `settings.json` (in `CLAUDE_CONFIG_DIR`, else
+  `~/.claude`) holds `true`; the entry added has that same full id as its key.
 - **10.36** A plugin entry is removed when the person's user settings no longer enable the plugin or the server is
   no longer active; a `false` the person wrote is never removed.
 
@@ -165,6 +169,18 @@ chapter 06.
   key: the file, the owned key, its recorded value and its actual value (`absent` when gone); the project's other
   keys in the file are never drift.
 - **10.51** A machine artifact never appears as drift on another clone or machine.
+- **10.73** Each drift is one line, in these words (`<path>` repository- or level-relative as recorded, `<key>` the
+  entry's key path, its segments joined by `.`, values as JSON):
+
+  | Kind | Line |
+  |---|---|
+  | modified | `<path>: modified since forge wrote it` |
+  | missing | `<path>: missing` |
+  | not Forge's | `<path>: not forge's (forge would create it)` |
+  | entry missing | `<file>: <key> <value> is missing` |
+  | entry overridden | `<file>: <key> is <actual> (forge wrote <recorded>)` |
+  | block modified | `<file>: forge's block was modified`; markers gone: `<file>: forge's block markers are gone; remove its lines by hand` |
+  | include missing | `<file>: <key> is <actual> (forge wrote <recorded>)`; gone: `<file>: <key> is absent (forge wrote <recorded>)` |
 
 ### The record
 

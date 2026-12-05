@@ -103,10 +103,13 @@ setup is decided `off` in `forge.yaml` with the person's reason.
 
 - **05.1** A norm without `when` holds in every unit where its pack is active.
 - **05.2** A norm with `when` holds in a unit where its pack is active and its Condition holds in that unit.
-- **05.3** For each active pack, `forge apply` writes one norms file `forge-<pack>.md` for the norms that
-  hold in every unit where the pack is active, and one norms file `forge-<pack>-<unit set>.md` per
-  distinct set of units for the norms that hold in only some of them (`<unit set>`: the first 8 hex
-  digits of the sha256 of the units' directories, sorted, one per line); a set with no norm gets no file.
+- **05.3** For each active pack, `forge apply` writes one norms file `.claude/rules/forge-<pack>.md` for the norms
+  that hold in every unit where the pack is active, and one norms file `.claude/rules/forge-<pack>-<unit set>.md`
+  per distinct set of units for the norms that hold in only some of them; a set with no norm gets no file.
+  `<pack>` is the pack id with each `/` written `-` (`forge-python-django.md`). `<unit set>` is the first 8
+  lowercase hex digits of the sha256 of the bytes formed by each unit's repository-relative directory (no leading
+  or trailing `/`; the root unit's is the empty string), in byte order, each followed by `\n` (units `a` and
+  `b`: the sha256 of `a\nb\n`).
 - **05.4** A norms file holds the texts of its norms, in the order `norms:` lists them,
   separated by one blank line.
 - **05.5** A norm whose text, trimmed, equals the text of a norm already written by a pack earlier in
