@@ -19,7 +19,7 @@ use crate::model::items::{
     Phase, Policy, PolicyBody, PolicyCase, PolicyTests, Presence, Rule, RuleCase, RuleTests, RunCheck, SandboxEntry, SandboxValue,
     Scope, ScopeFiles, Scratch, Setup, SetupAction, SetupStep, Severity, StandIn, TestDep, ToolCheck, TypeTest, Via,
 };
-use crate::model::support::Tool;
+use crate::model::support::{Placed, Tool};
 use crate::model::values::{FilePatterns, Pattern, Template};
 use crate::model::{Owner, Section};
 use crate::wire::{capability as wc, policy as wp, rule as wr, setup as ws, Kind};
@@ -405,13 +405,38 @@ fn rule(id: RuleId, (f, w, raw): (&Found, wr::RuleFile, &Value), env: &Env<'_>, 
             wr::Enforcement::Tool(t) => {
                 let p = ptr(&p, "tool");
                 ctx.tool(&t.tool, file, ptr(&p, "tool")).and_then(|tool| {
-                    if env.tools.get(&tool).is_some_and(|x| x.audit.is_none()) {
+                    let spec = env.tools.get(&tool);
+                    if spec.is_some_and(|x| x.audit.is_none()) {
                         ctx.issues.error(file, ptr(&p, "tool"), format!("the tool {tool} has no audit"));
                         return None;
                     }
+                    let codes = t.codes.clone().unwrap_or_default();
+                    if codes.is_empty() && t.settings.as_ref().is_none_or(Map::is_empty) {
+                        ctx.issues.error(file, p.clone(), "a tool enforcement switches codes on, gives settings, or both (04.43)");
+                    }
+                    let places = spec.map(|x| x.code_places);
+                    if !codes.is_empty() && places.is_some_and(|c| c.codes == Placed::Undeclared) {
+                        ctx.issues.error(
+                            file,
+                            ptr(&p, "codes"),
+                            format!("the tool {tool} declares no place for codes (audit.effective.at), so a rule cannot switch its codes on (06.145)"),
+                        );
+                    }
+                    for code in t.options.iter().flat_map(|o| o.keys()) {
+                        if !codes.contains(code) {
+                            ctx.issues.error(file, ptr(&ptr(&p, "options"), code), format!("{code} is not one of the enforcement's codes (04.127)"));
+                        }
+                    }
+                    if t.options.as_ref().is_some_and(|o| !o.is_empty()) && places.is_some_and(|c| c.options == Placed::Undeclared) {
+                        ctx.issues.error(
+                            file,
+                            ptr(&p, "options"),
+                            format!("the tool {tool} declares no place for a code's options (config.options_at) (06.146)"),
+                        );
+                    }
                     Some(Enforcement::Tool(ToolCheck {
                         tool,
-                        codes: t.codes.clone(),
+                        codes,
                         settings: t.settings.clone().unwrap_or_default(),
                         options: t.options.clone().unwrap_or_default(),
                     }))

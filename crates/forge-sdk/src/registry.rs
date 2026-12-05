@@ -152,6 +152,17 @@ pub enum RegistryIssue {
         /// The data name.
         data: String,
     },
+    /// A function that reads data its code entry does not declare (02.45, resolution 105): the request would not
+    /// hold it.
+    #[error("the {kind} code {code} reads the data {data}, which its code entry does not declare")]
+    DataUndeclared {
+        /// The kind.
+        kind: CodeKind,
+        /// The code's name.
+        code: String,
+        /// The data name.
+        data: String,
+    },
     /// A reference whose function is not registered (a Catalog loaded with another inventory).
     #[error("the {kind} code {name} is not registered")]
     NotRegistered {
@@ -167,6 +178,10 @@ pub enum RegistryIssue {
 pub struct Registry {
     code: BTreeMap<(CodeKind, String), Code>,
     data: BTreeMap<String, Value>,
+    /// The data each function reads (its `data` calls after its `add`).
+    reads: BTreeMap<(CodeKind, String), Vec<String>>,
+    /// The function the next `data` call is about.
+    last: Option<(CodeKind, String)>,
     issues: Vec<RegistryIssue>,
 }
 
@@ -178,6 +193,7 @@ impl Registry {
 
     /// Registers `code` as the function of kind `K` named `name` (its `code:` entry's name).
     pub fn add<K: Contract>(&mut self, name: &str, code: K::Code) -> &mut Registry {
+        self.last = Some((K::KIND, name.to_owned()));
         match self.code.entry((K::KIND, name.to_owned())) {
             std::collections::btree_map::Entry::Occupied(_) => {
                 self.issues.push(RegistryIssue::Duplicate { kind: K::KIND, name: name.to_owned() });
@@ -189,9 +205,13 @@ impl Registry {
         self
     }
 
-    /// Registers the schema of the data `name` as the type `T` the code reads it as (spec 02.38). Data files are
-    /// maps of entries; `T` is the whole merged map's type.
+    /// Registers the schema of the data `name` as the type `T` the code reads it as (spec 02.38), and that the
+    /// function just added reads it (its code entry must declare it, 02.45). Data files are maps of entries; `T` is
+    /// the whole merged map's type.
     pub fn data<T: JsonSchema>(&mut self, name: &str) -> &mut Registry {
+        if let Some(last) = &self.last {
+            self.reads.entry(last.clone()).or_default().push(name.to_owned());
+        }
         let schema = schemars::schema_for!(T).to_value();
         match self.data.get(name) {
             Some(prev) if *prev != schema => self.issues.push(RegistryIssue::DataConflict { name: name.to_owned() }),
@@ -237,6 +257,11 @@ impl Registry {
             let key = (kind, e.name.as_str().to_owned());
             if !self.code.contains_key(&key) {
                 out.push(RegistryIssue::Missing { pack: e.pack.to_string(), kind, name: key.1.clone() });
+            }
+            for d in self.reads.get(&key).into_iter().flatten() {
+                if !e.data.iter().any(|x| x.as_str() == d) {
+                    out.push(RegistryIssue::DataUndeclared { kind, code: key.1.clone(), data: d.clone() });
+                }
             }
             for d in &e.data {
                 if !self.data.contains_key(d.as_str()) {

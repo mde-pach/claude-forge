@@ -96,6 +96,7 @@ config:
     files: [biome.json, biome.jsonc]
     path: [linter, rules, "{2}", "{3}"]
     value: "off"
+  options_at: /linter/rules/{group}/{name}/options
 audit:
   op: lint-json
   example: files
@@ -105,7 +106,8 @@ audit:
     severity: {error: [error], advice: ["*"]}
   unsatisfied: "Biome rules not at error"
   effective:
-    at: [{code: '^lint/(?P<group>[^/]+)/(?P<name>.+)$', pointers: ["/linter/rules/{group}/{name}", "/linter/rules/{group}"]}]
+    at:
+      - {code: '^lint/(?P<group>[^/]+)/(?P<name>.+)$', pointers: ['/linter/rules/{group}/{name}/level', '/linter/rules/{group}/{name}', '/linter/rules/{group}']}
     on: ["error"]
   applies:
     files: [biome.json, biome.jsonc]

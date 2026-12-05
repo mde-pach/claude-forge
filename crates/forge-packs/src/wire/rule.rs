@@ -203,8 +203,7 @@ pub(crate) struct Installs {
 #[serde(deny_unknown_fields)]
 pub(crate) struct ToolEnforcement {
     pub(crate) tool: String,
-    #[schemars(length(min = 1))]
-    pub(crate) codes: Vec<String>,
+    pub(crate) codes: Option<Vec<String>>,
     pub(crate) settings: Option<Map<String, Value>>,
     /// Options of the codes that take some.
     pub(crate) options: Option<Map<String, Value>>,

@@ -33,6 +33,7 @@ import re
 import shlex
 import shutil
 import sys
+import tomllib
 from pathlib import Path
 
 from ruamel.yaml import YAML
@@ -804,6 +805,26 @@ def to_cm(x):
     return x
 
 
+# R98, R99: where a tool file puts the codes rules switch on (`audit.effective.at`: its first pointer is
+# where apply writes the code's level, or appends the code to a list for a pointer ending in `/-`) and a
+# code's options (`config.options_at`: a pointer with `{code}` and the `at` pattern's groups).
+# ESLint and oxlint take `[<level>, <options>]`; Biome `{level, options}`; ruff appends to extend-select.
+# oxlint's rules are written `plugin/rule` (`eslint/no-console` for its eslint plugin).
+CODE_WRITES = {
+    "ruff": {"at": [{"code": "^.+$", "pointers": ["/lint/extend-select/-"]}]},
+    "eslint": {"options_at": "/rules/{rule}/1"},
+    "oxlint": {"at": [{"code": "^(?P<plugin>[^(]+)\\((?P<name>[^)]+)\\)$", "pointers": ["/rules/{plugin}~1{name}", "/rules/{name}"]}],
+               "options_at": "/rules/{plugin}~1{name}/1"},
+    "biome": {"at": [{"code": "^lint/(?P<group>[^/]+)/(?P<name>.+)$",
+                      "pointers": ["/linter/rules/{group}/{name}/level", "/linter/rules/{group}/{name}", "/linter/rules/{group}"]}],
+              "options_at": "/linter/rules/{group}/{name}/options"},
+}
+
+# R98: tools whose codes a rule cannot write (no `audit.effective.at`): tsc's codes follow from compiler
+# options, which are the rule's settings
+CODES_NOWHERE = {"tsc"}
+
+
 def conv_tool_targets(ts, where: str):
     """All v1 `tool` targets of one rule -> one `tool` enforcement per tool (04.44)."""
     by_tool: dict = collections.OrderedDict()
@@ -821,7 +842,12 @@ def conv_tool_targets(ts, where: str):
             sn = parse_snippet(tool, t["snippet"], where)
             sn = strip_codes(tool, sn, [str(x) for x in (exp if isinstance(exp, list) else [exp])], where)
             settings = merge_settings(settings, sn)
-        e = cm(("tool", tool), ("codes", flow(CS(codes))))
+        e = cm(("tool", tool))
+        if tool in CODES_NOWHERE:
+            log("model", where, f"{tool}: codes {codes} dropped: its tool file declares no place for codes (R98); its settings switch them on")
+            COUNT["tool enforcement codes dropped (R98)"] += 1
+        else:
+            e["codes"] = flow(CS(codes))
         options = None
         if tool in ("eslint", "oxlint", "biome") and settings:
             settings, options = split_options(tool, settings, codes, where)
@@ -1705,7 +1731,11 @@ def conv_adapter(src: Path, pid: str, outdir: Path) -> None:
         if "include" in fc:
             cfg["layering"] = cm(("include", flow(CM(fc["include"]))))
         if "owned" in fc:
-            cfg["layering"] = cm(("owned_keys", flow(CM(fc["owned"]))))
+            owned = CM(fc["owned"])
+            if isinstance(owned.get("level"), str):
+                # R103: an owned key's value is written in the file's own types: v1 wrote it as TOML text
+                owned["level"] = tomllib.loads(f"v = {owned['level']}")["v"]
+            cfg["layering"] = cm(("owned_keys", flow(owned)))
         for k in ("base", "create", "replaces"):
             if k in fc:
                 cfg[k] = fc[k]
@@ -1741,6 +1771,16 @@ def conv_adapter(src: Path, pid: str, outdir: Path) -> None:
             else:
                 na[k] = v
         t["audit"] = na
+    if tool in CODE_WRITES:
+        # R98, R99: where rules' codes (audit.effective.at; the first pointer is where apply writes) and a
+        # code's options (config.options_at) go
+        cw = CODE_WRITES[tool]
+        if "at" in cw:
+            eff = t["audit"].setdefault("effective", CM())
+            eff["at"] = CS([flow(cm(("code", a["code"]), ("pointers", flow(CS(a["pointers"]))))) for a in cw["at"]])
+        if "options_at" in cw:
+            t["config"]["options_at"] = cw["options_at"]
+        COUNT["code places declared (R98, R99)"] += 1
     if "findings" in d:
         rd = CM()
         for op, r in d["findings"].items():
@@ -2531,7 +2571,7 @@ def apply_extension_resolutions() -> None:
         d["read"] = cm(lint=cm(
             ("exit", flow(cm(ok=[0], found=[1]))),
             ("skips", [cm(pattern="chart directory is missing these dependencies",
-                          says="its dependencies are not built (helm dependency build)")]),
+                          says="{dir}: its dependencies are not built (helm dependency build {dir})")]),
             ("lines", [cm(pattern=r"^(?P<message>\[(ERROR|WARNING)\].*)$", says="helm lint: {message}"),
                        cm(pattern=r"^(?P<message>Error(?!: [0-9]+ chart\(s\) linted).*)$",
                           says="helm lint: {message}")]),

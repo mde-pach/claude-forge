@@ -30,8 +30,8 @@
 - **Role marker**: a field of a role file (`prose: true`, `excluded: true`, …) that the engine reads; the engine never reads a role's name (03.51).
 - **Hidden directory**: a directory whose name starts with `.`.
 - **Vendored directory**: a directory a path inside which matches the effective patterns of a role marked `vendored`.
-- **Engine data**: the data names (chapter 02) the engine itself reads: `locks`, `comments`, `config-formats` and
-  `hook-managers`; packs give their entries, the engine names no entry.
+- **Engine data**: the data names (chapter 02) the engine itself reads: `locks`, `comments`, `config-formats`,
+  `hook-managers` and `test-blocks`; packs give their entries, the engine names no entry.
 
 ## Behaviours
 
@@ -120,10 +120,10 @@
 
 ### Data the engine reads
 
-- **03.56** The engine reads four data names, the engine data: `locks`, `comments`, `config-formats` and
-  `hook-managers` (Formats); any pack may give their keys, each key once (02.37), and `.forge/data/` overrides a key
-  (02.31). The engine reads no other data name of its own accord; every other data name is read only by the item that
-  names it.
+- **03.56** The engine reads five data names, the engine data: `locks`, `comments`, `config-formats`,
+  `hook-managers` and `test-blocks` (Formats); any pack may give their keys, each key once (02.37), and
+  `.forge/data/` overrides a key (02.31). The engine reads no other data name of its own accord; every other data
+  name is read only by the item that names it.
 - **03.57** `locks` holds, per package manager (its key is a value of an ecosystem's `manager` fact), the lock files
   it reads in order, the one it creates, the manifest the lock derives from and the command that writes it; the engine
   functions `lock-sync` and `lock-updated` (04.72) read it, and texts name its entries as `{locks[<fact>].<key>}`
@@ -136,6 +136,10 @@
 - **03.60** `hook-managers` holds, per hook manager, its `rank`, how it is found (`detect`), how it is known to be
   installed (`installed`), the command that installs it, and the form of Forge's block in its file; apply's commit
   check uses the first manager found by rank (10.40).
+- **03.63** `test-blocks` holds, per language (its key is a language of chapter 03's `languages`), the ast-grep rules
+  that find a test file's blocks: `forge-test` (a test), `forge-test-scope` (a scope around tests) and
+  `forge-test-support` (test support code), each block named by what `$NAME` captures; the engine function
+  `test-edits` (04.72) reads it, and a language without an entry has no test blocks.
 
 ### Regular expressions
 
@@ -169,7 +173,7 @@ Combinators: `all: [Condition]`, `any: [Condition]`, `not: Condition`. A mapping
 | `env` | `{var, matches?: regex}` | run | The variable is set, not empty, and its value matches. |
 | `local_file` | `{file, pattern?: regex}` | run | The file exists on this machine (git may ignore it) and a line matches. |
 
-`files`, `content`, `key`, `pin` and `local_file` take `in: [unit | project]` (default `[unit]`): the places looked in, in order; `project` is the unit's project root. `files` takes it in its map form, `files: {globs: [glob], in: [unit | project]}`. `key.format` (`toml`, `json`, `jsonc`, `yaml`, `ini`) defaults from the file's extension.
+`files`, `content`, `key`, `pin` and `local_file` take `in: [unit | project]` (default `[unit]`): the places looked in, in order; `unit` is the unit, `project` the repository root (as for a role's `in`, 03.62). `files` takes it in its map form, `files: {globs: [glob], in: [unit | project]}`. `key.format` (`toml`, `json`, `jsonc`, `yaml`, `ini`) defaults from the file's extension.
 
 ### Sites
 
@@ -230,7 +234,7 @@ Signal:
 | `rank` | integer | yes | Lower decides first. |
 | `value` | string | one of `value`, `pinned` | The value set when `when` holds. |
 | `pinned` | `true` | one of `value`, `pinned` | The value is the pinned package manager (behaviour 03.36). |
-| `in` | list of `unit` \| `project` | no | For `pinned`: where the pin is looked for. |
+| `in` | list of `unit` \| `project` | no | For `pinned`: where the pin is looked for (`project`: the repository root). |
 | `when` | Condition | no | Absent: always holds. |
 
 Dependency source:
@@ -299,7 +303,7 @@ Value: `key` (dotted; `*` every entry; `a|b` the first present), `from` (its own
 
 Glob syntax everywhere: `**` spans directories, `*` and `?` one segment, `[0-9]` and `[!x]` one character, `{a,b}` alternatives, a leading `!` excludes.
 
-### Engine data (`data/locks.yaml`, `data/comments.yaml`, `data/config-formats.yaml`, `data/hook-managers.yaml`)
+### Engine data (`data/locks.yaml`, `data/comments.yaml`, `data/config-formats.yaml`, `data/hook-managers.yaml`, `data/test-blocks.yaml`)
 
 `locks.<manager>`:
 
@@ -315,6 +319,9 @@ Glob syntax everywhere: `**` spans directories, `*` and `?` one segment, `[0-9]`
 | `kept_by` | rule id | no | The rule that keeps its lock in sync, so `lock-updated` leaves it to that rule. |
 
 `comments.<key>`: `{files: [glob], prefixes: [string]}`.
+
+`test-blocks.<language>`: a list of ast-grep rule objects (`id` one of `forge-test`, `forge-test-scope`,
+`forge-test-support`; `rule`, with `constraints` and `utils`), compiled for the language's grammar (04.22).
 
 `config-formats.<file name | *.<extension>>`: one of `jsonc`, `json`, `yaml`, `toml`, `ini`, `kv-lines`, `text`.
 

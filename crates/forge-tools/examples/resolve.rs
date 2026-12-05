@@ -13,9 +13,10 @@ use forge_core::platform::Platform;
 use forge_core::version::Version;
 use forge_core::world::World;
 use forge_core::world::env::Env;
+use forge_core::world::home::RepoId;
 use forge_packs::ids::DataName;
 use forge_packs::model::condition::{Condition, Run};
-use forge_packs::{Catalog, CodeKind, FileTree, Inputs, Inventory};
+use forge_packs::{Catalog, CodeKind, Inputs, Inventory};
 use forge_tools::provision::{NetPolicy, ProvisionPolicy, ProvisionWorld, Provisioner};
 use forge_tools::resolve::{ResolvePolicy, ResolverParts};
 use forge_tools::runner::{SearchPath, ToolRunner};
@@ -75,19 +76,6 @@ fn code_entries(dir: &Path, out: &mut Vec<(CodeKind, String)>, grammars: &mut Ve
     }
 }
 
-/// Data the bundled packs ship for extensions not ported yet (02.38 refuses data nothing reads): a project rule
-/// per name reads it, so the load succeeds without them.
-const UNREAD_DATA: &[&str] = &["test-blocks"];
-
-fn stand_in_readers() -> FileTree {
-    FileTree::project_from_files(UNREAD_DATA.iter().map(|d| {
-        let rule = format!(
-            "description: reads {d} until its extension is ported\nscope: {{files: [\"**\"]}}\nseverity: advice\nenforce:\n  - grep:\n      records: {d}\n      pattern: 'forge-tools-example-never-matches'\n      says: never\n"
-        );
-        (format!("rules/read-{d}.yaml"), rule.into_bytes())
-    }))
-}
-
 /// An empty project at the root.
 struct EmptyUnit(PathBuf);
 
@@ -128,7 +116,7 @@ fn main() {
     let mut code = Vec::new();
     let mut grammars = Vec::new();
     code_entries(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packs"), &mut code, &mut grammars);
-    let inputs = Inputs { bundled: FileTree::bundled(), project: stand_in_readers() };
+    let inputs = Inputs::bundled_only();
     let catalog = match Catalog::load(&inputs, &Everything { code, grammars }) {
         Ok(c) => c,
         Err(issues) => {
@@ -164,9 +152,10 @@ fn main() {
     vars.push(("FORGE_HOME".into(), home_dir.clone().into_os_string()));
     let world = World::new(Env::from_vars(vars, Some(project.clone()))).expect("world");
     let platform = Platform::current();
+    let repo = RepoId::of_physical_path(&project);
     let net = NetPolicy::decide(world.env.downloads(), NetPolicy::Allowed);
     let provisioner = Provisioner::new(
-        ProvisionWorld { home: &world.home, http: &world.http, proc: &world.proc, specs: &specs, platform },
+        ProvisionWorld { home: &world.home, repo: &repo, http: &world.http, proc: &world.proc, specs: &specs, platform },
         net,
         ProvisionPolicy::default(),
     );

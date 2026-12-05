@@ -27,7 +27,7 @@ config:
   dialect: toml
   table: tool.ty
   layering:
-    owned_keys: {table: rules, level: "\"error\""}
+    owned_keys: {table: rules, level: "error"}
   create: ty.toml
   personal: {arg: "--config-file", env: TY_CONFIG_FILE}
 audit:

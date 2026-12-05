@@ -38,7 +38,7 @@ read:
     exit: {ok: [0], found: [1]}
     skips:
       - pattern: chart directory is missing these dependencies
-        says: its dependencies are not built (helm dependency build)
+        says: '{dir}: its dependencies are not built (helm dependency build {dir})'
     lines:
       - pattern: ^(?P<message>\[(ERROR|WARNING)\].*)$
         says: 'helm lint: {message}'

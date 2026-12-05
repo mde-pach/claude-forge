@@ -13,7 +13,7 @@ through the caller's `Surroundings`; the moment comes as a `Moment`; behaviour s
 | Module | Holds |
 |---|---|
 | `model` | `CommandModels`: every `commands/<cmd>.yaml`, read once from its validated JSON (from the `Catalog`, or from a build-time index without loading packs, 06.10). Names, aliases, versioned names (`python3.12`). |
-| `line` | `Line::parse`: tree-sitter-bash, then a walk that follows lists, pipelines, subshells, substitutions, compound bodies, `eval`, `-exec … ;`, wrappers (`sudo`, `env -S`, `xargs`, … from the models), runners (`npx`, `uv run`, `python -m`), shells' scripts and input, `cd`; a plain tokenizer when the tree has a syntax error. `Call` reads one command position through its model. |
+| `line` | `Line::parse`: tree-sitter-bash, then a walk that follows lists, pipelines, subshells, substitutions, compound bodies, and from the models: wrappers (`sudo`, `env -S`, `xargs`, …), runners (`npx`, `uv run`, `python -m`), `nested` commands (`find -exec … ;`), the text a command interprets (`shell` script options, `interprets: stdin | argument`: shells' input, `eval`), `cd`; a plain tokenizer when the tree has a syntax error. `Call` reads one command position through its model. |
 | `matcher` (private) | `CommandMatcher`: the structural matcher of guards and call matchers (04.110). |
 | `decider` (private) | The engine deciders `ephemeral-exec`, `package-add`, `package-manager`, `pre-turn-changes`; `installs()` for rules reading install commands (04.40). |
 | `permission` | `PermissionRule`: `Tool(specifier)` read as Claude Code reads it (04.96). A path pattern that does not compile is an error, never a pattern that silently matches nothing. |
@@ -38,9 +38,9 @@ through the caller's `Surroundings`; the moment comes as a `Moment`; behaviour s
 
 ## Invariants
 
-- No command, tool or pack name in this crate. The only names it knows are the shell's builtins (`cd`, `pushd`,
-  `popd`, `eval`, `echo`, `export`/`declare`/…) and the `-exec`/`-execdir`/`-ok`/`-okdir … ;|+` form; every other
-  command is known through its model.
+- No command, tool or pack name in this crate. The only names it knows are the shell's builtins that move the
+  directory, set variables or print (`cd`, `pushd`, `popd`, `echo`, `export`/`declare`/…); every other command,
+  `eval` and `find -exec` included, is known through its model (`interprets`, `nested`).
 - Parsing never fails; nested scripts are followed 8 levels deep.
 - One policy gives at most one verdict (its deny entries before its ask entries); `precedence` alone combines them.
 - Reasons never carry a rule id: the `Origin` is for the person and the logs.

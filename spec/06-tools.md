@@ -773,8 +773,10 @@ Exactly one of `release` and `package` is given. sha256 values are 64 lowercase 
 | `manager` | `{fact, values?, reason, detail?, add, sync, requirements?}`. |
 | `declared` | `[{fact, values, reason, detail, pin?, spec?}]`. |
 | `local` | Argument prefixes that name a local package (`file:`, `link:`). |
-| `shell` | `{script: [options], files?, applets?}`. |
-| `stdin` | `{value, program, reads, before, clusters, plus}`. |
+| `shell` | `{script: [options], files?, applets?}`: the options whose value is a script (04.106). |
+| `interprets` | `stdin` (what it reads on its input, given no script, is a command line: shells) or `argument` (its arguments, joined, are a command line run in the same shell: `eval`) (04.106). |
+| `nested` | `{after: arg \| [arg], until: [arg]}`: the words after one of `after` up to one of `until` run as a command (`find -exec … ;`, 04.99). |
+| `stdin` | `{value, program, reads, before, clusters}`: how an interpreter reads its program from stdin (04.107); options may start with `+` when one listed does. |
 
 **`does`.** `install`, `add`, `sync`, `change`, `tool-install`, `venv`, `run`, `exec`, `create`, `read`.
 

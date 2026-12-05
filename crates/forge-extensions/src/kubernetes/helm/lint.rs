@@ -3,14 +3,12 @@
 //! whose dependencies are not built is a note. Findings are the chart's, not placed on lines.
 
 use std::collections::BTreeSet;
-use std::path::Path;
 
 use forge_sdk::action::{ActionResponse, Attribution, Candidate, Downloads, Location, Note, NoteKind, Nowhere};
+use forge_sdk::tools::{RunDir, ToolAnswer, ToolCall, ToolFinding};
 use forge_sdk::{Registry, kind};
-use serde_json::Value;
 
-use crate::support::text::{dir_of, last_line, strip_ansi};
-use crate::support::tools;
+use crate::support::text::dir_of;
 use crate::support::{Answer, Call, ExtError, candidate, note, regex, respond};
 
 /// The role of chart manifests (`Chart.yaml`): a chart is the directory holding one.
@@ -19,10 +17,6 @@ const CHARTS: &str = "helm-charts";
 /// The tools.
 const HELM: &str = "helm";
 const KUBECONFORM: &str = "kubeconform";
-
-/// Where kubeconform finds the schemas of custom resources, after Kubernetes' own.
-const CRDS_CATALOG: &str =
-    "https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json";
 
 /// Registers `helm`.
 pub(super) fn register(r: &mut Registry) {
@@ -66,92 +60,60 @@ fn chart_of<'c>(charts: &[&'c str], file: &str) -> Option<&'c str> {
         .copied()
 }
 
-/// `helm lint --strict`, then `helm template` and kubeconform, on one chart.
+/// `helm lint --strict`, then `helm template` and kubeconform, on one chart: the tool files' `lint`, `template`
+/// and `validate` operations, run in the chart's directory.
 fn lint(call: &Call<'_>, chart: &str, found: &mut Found) -> Result<(), ExtError> {
-    let root = call.unit().root();
-    let helm = tools::invocation(call.req, HELM)?;
-    let ran = tools::run(call.ports, HELM, &helm.clone().args(["lint", "--strict", chart]).cwd(root))?;
-    let out = ran.both();
-    if out.contains("chart directory is missing these dependencies") {
-        found.notes.push(note(
-            NoteKind::Machine,
-            format!("{chart}: its dependencies are not built (helm dependency build {chart})"),
-        ));
-        return Ok(());
-    }
-    if !ran.exited_with(&[0]) {
-        let lines: Vec<&str> = out
-            .lines()
-            .filter(|l| regex!(r"^\[(ERROR|WARNING)\]|^Error").is_match(l))
-            .filter(|l| !regex!(r"^Error: [0-9]+ chart\(s\) linted").is_match(l))
-            .collect();
-        if lines.is_empty() {
-            return Err(ran.failed());
+    let at = RunDir::Unit(chart.to_owned());
+    // the reader skips a chart whose dependencies are not built, and prefixes each finding with the chart
+    match call.ports.tools.call(call.req, &ToolCall::new(HELM, "lint").args(["."]).dir(at.clone()))? {
+        ToolAnswer::Read(lines) if !lines.is_empty() => {
+            for l in lines {
+                found.finding(call, l.message);
+            }
+            return Ok(());
         }
-        for l in lines {
-            found.finding(call, format!("{chart}: helm lint: {l}"));
+        ToolAnswer::Read(_) => {}
+        ToolAnswer::Skipped(n) => {
+            found.notes.push(n);
+            return Ok(());
         }
-        return Ok(());
+        ToolAnswer::Passed(_) => return Err(ExtError::NoReader { tool: HELM.to_owned(), op: "lint".to_owned() }),
     }
-    let ran = tools::run(call.ports, HELM, &helm.args(["template", "forge", chart]).cwd(root))?;
-    if !ran.exited_with(&[0]) {
-        let err = strip_ansi(&ran.stderr);
-        let first = err
-            .lines()
-            .find(|l| l.starts_with("Error"))
-            .or_else(|| err.lines().find(|l| !l.trim().is_empty()))
-            .unwrap_or("")
-            .to_owned();
-        found.finding(call, format!("{chart}: helm template: {first}"));
+    let rendered = call.pass_tool(&ToolCall::new(HELM, "template").args(["."]).dir(at))?;
+    if !rendered.exited_with(&[0]) {
+        found.finding(call, format!("{chart}: helm template: {}", rendered.last_line()));
         return Ok(());
     }
     let work = call.req.tmp.join("helm");
     let cache = work.join("kubeconform-cache");
     std::fs::create_dir_all(&cache).map_err(|source| ExtError::Write { path: cache.clone(), source })?;
-    let rendered = work.join(format!("{}.yaml", chart.replace('/', "_")));
-    std::fs::write(&rendered, &ran.stdout).map_err(|source| ExtError::Write { path: rendered.clone(), source })?;
+    let file = work.join(format!("{}.yaml", chart.replace('/', "_")));
+    std::fs::write(&file, &rendered.stdout).map_err(|source| ExtError::Write { path: file.clone(), source })?;
     match call.req.downloads {
-        Downloads::Allowed => kubeconform(call, chart, &cache, &rendered, found),
-        Downloads::Forbidden => {
-            found.notes.push(note(
-                NoteKind::NotEnforced,
-                format!("{chart}: helm template not validated: kubeconform downloads its schemas, and this run downloads nothing"),
-            ));
-            Ok(())
+        Downloads::Allowed => {
+            // `validate`: -cache <dir> then the file; its reader reads the documents that are not valid
+            let validate = ToolCall::new(KUBECONFORM, "validate")
+                .args([cache.display().to_string(), file.display().to_string()])
+                .dir(RunDir::Own(work));
+            for d in call.read_tool(&validate)? {
+                resource(call, chart, &d, found);
+            }
         }
-    }
-}
-
-/// kubeconform's validation of a rendered chart. A document whose apiVersion has no schema is a finding when its
-/// group is one of Kubernetes' own (a removed apiVersion), else a note.
-fn kubeconform(call: &Call<'_>, chart: &str, cache: &Path, file: &Path, found: &mut Found) -> Result<(), ExtError> {
-    let inv = tools::invocation(call.req, KUBECONFORM)?
-        .args(["-strict", "-output", "json", "-schema-location", "default", "-schema-location", CRDS_CATALOG, "-cache"])
-        .arg(cache)
-        .arg(file)
-        .cwd(call.unit().root());
-    let ran = tools::run(call.ports, KUBECONFORM, &inv)?;
-    // invalid documents exit 1 with their JSON; an exit with no JSON could not validate
-    let Some(json) = serde_json::from_str::<Value>(&ran.stdout).ok() else {
-        if ran.exited_with(&[0]) {
-            return Ok(());
-        }
-        return Err(ExtError::ToolFailed { tool: KUBECONFORM.to_owned(), why: last_line(&ran.stderr) });
-    };
-    for d in json.get("resources").and_then(Value::as_array).into_iter().flatten() {
-        resource(call, chart, d, found);
+        Downloads::Forbidden => found.notes.push(note(
+            NoteKind::NotEnforced,
+            format!("{chart}: helm template not validated: kubeconform downloads its schemas, and this run downloads nothing"),
+        )),
     }
     Ok(())
 }
 
 /// What one of kubeconform's resources says.
-fn resource(call: &Call<'_>, chart: &str, d: &Value, found: &mut Found) {
-    let s = |k: &str| d.get(k).and_then(Value::as_str).unwrap_or("").to_owned();
-    let (kind, name, version) = (s("kind"), s("name"), s("version"));
+fn resource(call: &Call<'_>, chart: &str, d: &ToolFinding, found: &mut Found) {
+    let (kind, name, version) = (d.field("kind"), d.field("name"), d.field("version"));
     let msg = regex!(r"^problem validating schema\. Check JSON formatting: jsonschema validation failed with .* - ")
-        .replace(&s("msg"), "")
+        .replace(d.field("message"), "")
         .into_owned();
-    match s("status").as_str() {
+    match d.field("status") {
         "statusInvalid" => found.finding(call, format!("{chart}: {kind} {name}: {msg}")),
         "statusError" if msg.starts_with("could not find schema") => {
             let group = version.rsplit_once('/').map_or("", |x| x.0);

@@ -16,22 +16,22 @@
 //!   are not `Private ::`) is used from outside: only its private names and unused imports count.
 //! - The project's own `[tool.condor]` or `[tool.vulture]` applies; Forge's excludes are added to its `exclude`,
 //!   since condor's `--exclude` replaces it.
-//! - condor that rejects its options, prints what is not its JSON, or meets a file it cannot parse in only one of
-//!   the tree and its base is a note for the person; the check then passes.
+//! - condor runs as its tool file's `dead-code` operation and its reader reads the JSON; a run that could not scan
+//!   (bad options, output that is not its JSON, only files it cannot parse) is a note for the person; the check
+//!   then passes.
 
 use std::path::Path;
 
-use forge_core::world::proc::Invocation;
-use forge_sdk::action::{ActionResponse, Attribution, Location, NoteKind, Severity, ToolSlot};
+use forge_sdk::action::{ActionResponse, Attribution, Location, Severity, ToolSlot};
 use forge_sdk::files::FileView;
+use forge_sdk::tools::{RunDir, ToolCall};
 use forge_sdk::{Registry, kind};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
 
 use super::whole::{Located, base_tree, counted, role_dirs, walk};
-use crate::support::tools::{invocation, run};
-use crate::support::{Answer, Call, ExtError, candidate, note, regex, respond};
+use crate::support::{Answer, Call, ExtError, candidate, regex, respond};
 
 /// The data the code reads.
 const DATA: &str = "condor";
@@ -41,11 +41,6 @@ const CONDOR: &str = "condor";
 
 /// What the agent reads after a finding of code left unused.
 const UNUSED_HINT: &str = "use it where the request needs it, otherwise remove it. If it is used dynamically (a framework hook, an entry point), ask the user.";
-
-/// condor's exit codes: nothing found, findings, files it could not parse (with its JSON).
-const EXIT_CLEAN: i32 = 0;
-const EXIT_FOUND: i32 = 3;
-const EXIT_UNPARSED: i32 = 1;
 
 /// Registers `condor`.
 pub(super) fn register(r: &mut Registry) {
@@ -151,74 +146,21 @@ impl Located for Hit {
     }
 }
 
-/// One scan: the findings, and the files condor could not parse.
-#[derive(Debug, Default)]
-struct Scan {
-    hits: Vec<Hit>,
-    unparsed: Vec<String>,
-}
-
-/// Why a scan said nothing about the code.
-enum NoScan {
-    /// condor ran and failed, or its output is not its JSON.
-    Failed(String),
-    /// Something else stopped it.
-    Error(ExtError),
-}
-
-impl From<ExtError> for NoScan {
-    fn from(e: ExtError) -> NoScan {
-        NoScan::Error(e)
-    }
-}
-
 fn check(call: &Call<'_>) -> Answer {
     let data: CondorData = call.data(DATA)?;
     let skip = role_dirs(call, &data.excluded_roles)?;
     let unit = call.req.unit_dir();
-    let now = match scan(call, &data, &skip, &unit) {
-        Ok(s) => s,
-        Err(n) => return no_scan(n, ""),
-    };
-    let mut notes = Vec::new();
+    let now = scan(call, &data, &skip, &RunDir::Unit(String::new()), &unit)?;
     let mut hits = match call.change() {
-        Some(change) if !now.hits.iter().all(|h| call.is_changed(&h.path)) => {
+        Some(change) if !now.iter().all(|h| call.is_changed(&h.path)) => {
             let dest = call.req.tmp.join("condor-base");
             let files = walk(call, &skip, is_source)?;
             base_tree(call, &dest, &files, is_source)?;
-            let base = match scan(call, &data, &[], &dest) {
-                Ok(s) => s,
-                Err(n) => return no_scan(n, " (on the tree as it was at the base)"),
-            };
-            if now.unparsed != base.unparsed {
-                let mut files: Vec<String> = now
-                    .unparsed
-                    .iter()
-                    .chain(&base.unparsed)
-                    .filter(|f| !(now.unparsed.contains(f) && base.unparsed.contains(f)))
-                    .cloned()
-                    .collect();
-                files.dedup();
-                return Ok(ActionResponse::ran(Vec::new(), Attribution::SelfAttributed).with_note(note(
-                    NoteKind::NotEnforced,
-                    format!(
-                        "not checked: condor could not parse {} in one of the tree and its base, so their findings cannot be compared",
-                        files.join(", ")
-                    ),
-                )));
-            }
+            let base = scan(call, &data, &[], &RunDir::Own(dest.clone()), &dest)?;
             let gone = |p: &str| change.deleted.iter().any(|d| d == p);
-            counted(&now.hits, &base.hits, &|p| call.is_changed(p), &gone)
+            counted(&now, &base, &|p| call.is_changed(p), &gone)
         }
-        _ => {
-            if !now.unparsed.is_empty() {
-                notes.push(note(
-                    NoteKind::Machine,
-                    format!("condor could not parse {}: what it uses was not counted", now.unparsed.join(", ")),
-                ));
-            }
-            now.hits
-        }
+        _ => now,
     };
     for h in hits.iter_mut().filter(|h| h.kind == "class") {
         let source = call.read(&h.path)?.unwrap_or_default();
@@ -245,18 +187,7 @@ fn check(call: &Call<'_>) -> Answer {
         .iter()
         .map(|h| candidate(Location::Line { file: h.path.clone(), line: h.line.max(1) }, h.text(), severity))
         .collect();
-    let mut response = ActionResponse::ran(found, Attribution::SelfAttributed);
-    response.notes = notes;
-    Ok(response)
-}
-
-/// The response of a scan that said nothing; `at` says which tree.
-fn no_scan(n: NoScan, at: &str) -> Answer {
-    match n {
-        NoScan::Error(e) => Err(e),
-        NoScan::Failed(why) => Ok(ActionResponse::ran(Vec::new(), Attribution::SelfAttributed)
-            .with_note(note(NoteKind::ForgeFailure, format!("{why}{at}")))),
-    }
+    Ok(ActionResponse::ran(found, Attribution::SelfAttributed))
 }
 
 /// Whether a finding's file is one the rule judges: in the whole project, one of the run's files; in a change, a
@@ -277,20 +208,23 @@ fn is_source(f: &str) -> bool {
     f.ends_with(".py") || f.ends_with(".pyi") || f == "pyproject.toml"
 }
 
-/// condor on the tree at `root` (absolute), `skip` the unit-relative directories it does not scan.
-fn scan(call: &Call<'_>, data: &CondorData, skip: &[String], root: &Path) -> Result<Scan, NoScan> {
-    let tree = FileView::new(root);
-    let config = Config::read(&tree, &data.config_tables).map_err(NoScan::Error)?;
-    let inv: Invocation = invocation(call.req, CONDOR)?.args(["--format", "json"]).args(config.args(root, skip)).cwd(root);
-    let out = run(call.ports, CONDOR, &inv)?;
-    let unparsed = unparsed(&out.stderr, root);
-    let json = out.exited_with(&[EXIT_CLEAN, EXIT_FOUND]) || (out.exited_with(&[EXIT_UNPARSED]) && !unparsed.is_empty());
-    if !json {
-        return Err(NoScan::Failed(format!("not checked: {}", out.failed())));
-    }
-    let hits = parse_json(&out.stdout, root)
-        .map_err(|why| NoScan::Failed(format!("not checked: condor's output could not be read: {why}")))?;
-    Ok(Scan { hits, unparsed })
+/// condor on the tree at `root` (absolute, where `dir` runs), `skip` the unit-relative directories it does not
+/// scan: the tool file's `dead-code` operation, read by its reader (a run that could not scan is a skip).
+fn scan(call: &Call<'_>, data: &CondorData, skip: &[String], dir: &RunDir, root: &Path) -> Result<Vec<Hit>, ExtError> {
+    let config = Config::read(&FileView::new(root), &data.config_tables)?;
+    let run = ToolCall::new(CONDOR, "dead-code").args(config.args(root, skip)).dir(dir.clone());
+    Ok(call
+        .read_tool(&run)?
+        .into_iter()
+        .map(|f| Hit {
+            path: f.file.clone().unwrap_or_default(),
+            line: f.line.unwrap_or(0),
+            kind: f.field("kind").to_owned(),
+            name: f.field("name").to_owned(),
+            message: f.message,
+            nesting: Nesting::Top,
+        })
+        .collect())
 }
 
 /// The project's condor config that Forge must know: whether it names the paths to scan, and its excludes (which
@@ -340,45 +274,6 @@ impl Config {
         }
         a
     }
-}
-
-/// condor's JSON (an array of findings) as hits, paths relative to `root`.
-fn parse_json(text: &str, root: &Path) -> Result<Vec<Hit>, String> {
-    let v: Value = serde_json::from_str(text.trim()).map_err(|e| format!("its output is not the JSON it prints ({e})"))?;
-    let arr = v.as_array().ok_or("its output is not a list of findings")?;
-    let roots = [root.display().to_string(), std::fs::canonicalize(root).map(|p| p.display().to_string()).unwrap_or_default()];
-    let mut out = Vec::new();
-    for f in arr {
-        let s = |k: &str| f.get(k).and_then(Value::as_str).unwrap_or("").to_owned();
-        let mut path = s("path");
-        for r in roots.iter().filter(|r| !r.is_empty()) {
-            if let Some(rest) = path.strip_prefix(&format!("{r}/")) {
-                path = rest.to_owned();
-            }
-        }
-        while let Some(rest) = path.strip_prefix("./") {
-            path = rest.to_owned();
-        }
-        let line = f.get("line").and_then(Value::as_u64).and_then(|n| u32::try_from(n).ok()).unwrap_or(0);
-        out.push(Hit { path, line, kind: s("kind"), name: s("name"), message: s("message"), nesting: Nesting::Top });
-    }
-    Ok(out)
-}
-
-/// The files a run says it could not parse (`path:line: message` on stderr).
-fn unparsed(stderr: &str, root: &Path) -> Vec<String> {
-    let prefix = format!("{}/", root.display());
-    let mut out: Vec<String> = Vec::new();
-    for l in stderr.lines() {
-        if let Some(c) = regex!(r"^(.+?\.pyi?):[0-9]+: ").captures(l) {
-            let p = c[1].strip_prefix(&prefix).unwrap_or(&c[1]).to_owned();
-            if !out.contains(&p) {
-                out.push(p);
-            }
-        }
-    }
-    out.sort();
-    out
 }
 
 /// Whether the definition at `line` (1-based) of `source` is in a class's body: the first block above it with less

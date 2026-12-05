@@ -24,7 +24,7 @@ use forge_core::output::{Note, NoteKind, NoteSubject};
 use forge_core::platform::{Libc, Platform};
 use forge_core::version::Version;
 use forge_core::world::env::Downloads;
-use forge_core::world::home::{Home, LayerAccess};
+use forge_core::world::home::{Home, LayerAccess, RepoId};
 use forge_core::world::http::{Http, HttpError};
 use forge_core::world::proc::{Invocation, Proc};
 use forge_packs::model::condition::{Condition, Plan};
@@ -571,6 +571,7 @@ impl ProvisionReport {
 #[derive(Debug, Clone, Copy)]
 pub struct Provisioner<'w> {
     home: &'w Home,
+    repo: &'w RepoId,
     http: &'w Http,
     proc: &'w Proc,
     specs: &'w ToolSpecs,
@@ -582,8 +583,10 @@ pub struct Provisioner<'w> {
 /// What a provisioner works with: the World's parts it uses and the pins it knows.
 #[derive(Debug, Clone, Copy)]
 pub struct ProvisionWorld<'w> {
-    /// The cache roots.
+    /// The cache and state roots.
     pub home: &'w Home,
+    /// The repository whose failure memory it keeps (06.94).
+    pub repo: &'w RepoId,
     /// Downloads.
     pub http: &'w Http,
     /// Installers.
@@ -599,6 +602,7 @@ impl<'w> Provisioner<'w> {
     pub fn new(world: ProvisionWorld<'w>, net: NetPolicy, policy: ProvisionPolicy) -> Provisioner<'w> {
         Provisioner {
             home: world.home,
+            repo: world.repo,
             http: world.http,
             proc: world.proc,
             specs: world.specs,
@@ -671,9 +675,37 @@ impl<'w> Provisioner<'w> {
         done.then_some(exe)
     }
 
-    fn failure_file(&self, pin: &Pin) -> PathBuf {
-        let dir = self.home.writable_tool_cache().tool_dir(&pin.tool, &pin.release);
-        dir.with_file_name(format!(".{}.failed", pin.release))
+    /// The repository's failure memory, `<state>/<repo-id>/tools/failures.json` (06.94, chapter 12).
+    fn failures_path(&self) -> PathBuf {
+        self.home.repo_state_dir(self.repo).join("tools").join("failures.json")
+    }
+
+    /// The remembered failures, by `<tool>@<version>`; an absent or unreadable file remembers none.
+    fn failures(&self) -> BTreeMap<String, InstallFailure> {
+        fs::read(self.failures_path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+    }
+
+    /// Remembers `failure` for `pin`, or forgets the pin's failure (`None`), under the memory's own lock.
+    fn remember(&self, pin: &Pin, failure: Option<InstallFailure>) {
+        let path = self.failures_path();
+        let Some(dir) = path.parent() else { return };
+        if fs::create_dir_all(dir).is_err() {
+            return;
+        }
+        let Ok(lock) = File::create(dir.join(".failures.lock")) else { return };
+        if lock.lock().is_err() {
+            return;
+        }
+        let mut all = self.failures();
+        let key = failure_key(pin);
+        let changed = match failure {
+            Some(f) => all.insert(key, f.clone()).is_none_or(|old| old != f),
+            None => all.remove(&key).is_some(),
+        };
+        if changed && let Ok(bytes) = serde_json::to_vec_pretty(&all) {
+            let _ = write_atomic(&path, &bytes);
+        }
+        drop(lock);
     }
 
     /// The pin's install state: a few `stat`s and at most one small read, safe on a hook's hot path.
@@ -684,7 +716,7 @@ impl<'w> Provisioner<'w> {
                 return InstallState::Installed { exe, layer: layer.access() };
             }
         }
-        if let Some(f) = fs::read(self.failure_file(pin)).ok().and_then(|b| serde_json::from_slice(&b).ok()) {
+        if let Some(f) = self.failures().remove(&failure_key(pin)) {
             return InstallState::Failed(f);
         }
         if self.home.writable_tool_cache().tool_dir(&pin.tool, &pin.release).exists() {
@@ -716,14 +748,10 @@ impl<'w> Provisioner<'w> {
         }
         let result = self.install(pin, &dir);
         match &result {
-            Ok(_) => {
-                let _ = fs::remove_file(self.failure_file(pin));
-            }
+            Ok(_) => self.remember(pin, None),
             Err(e) => {
-                if let Some(f) = e.remembered()
-                    && let Ok(bytes) = serde_json::to_vec(&f)
-                {
-                    let _ = write_atomic(&self.failure_file(pin), &bytes);
+                if let Some(f) = e.remembered() {
+                    self.remember(pin, Some(f));
                 }
             }
         }
@@ -985,6 +1013,11 @@ pub fn session_path(exposed: &[PathBuf], inherited: &[PathBuf]) -> String {
         .map(|d| d.to_string_lossy().into_owned())
         .collect::<Vec<_>>()
         .join(":")
+}
+
+/// A pin's key in the failure memory.
+fn failure_key(pin: &Pin) -> String {
+    format!("{}@{}", pin.tool, pin.release)
 }
 
 fn package_vars<'a>(pin: &'a Pin, p: &'a Package, i: &'a Installs, dir: &'a str, tools: &'a str) -> Vec<(&'a str, &'a str)> {

@@ -46,11 +46,12 @@ config:
     - {file: eslint.config.ts}
     - {file: eslint.config.mts}
     - {file: eslint.config.cts}
-  dialect: js-module
+  dialect: eslint-flat
   layering:
     include: {file: eslint.config.mjs}
   create: eslint.config.mjs
   personal: {arg: "-c"}
+  options_at: /rules/{rule}/1
 audit:
   op: lint-json
   example: files

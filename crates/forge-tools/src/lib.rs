@@ -11,6 +11,7 @@
 //! - [`config`]: config locations, dialects, and the layers apply writes, rendered as values.
 //! - [`audit`]: the audit section typed, and its judging.
 //! - [`serve`]: launch candidates for forge-services.
+//! - [`sdk`]: the SDK's tool port ([`sdk::PackTools`]): pack code's operation calls, run and read here.
 //!
 //! Nothing here holds a global cache: the table, the version cache and the provisioner are values.
 
@@ -24,6 +25,7 @@ pub mod provision;
 pub mod read;
 pub mod resolve;
 pub mod runner;
+pub mod sdk;
 pub mod serve;
 pub mod spec;
 pub mod unit;

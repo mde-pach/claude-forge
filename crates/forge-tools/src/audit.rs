@@ -427,7 +427,8 @@ pub fn judge(expected: &Expected<'_>, effective: Option<AuditStatus>, runs: &[Te
 }
 
 /// Whether `code` is on in `config` (the config the tool runs with, as JSON): its level at `effective.at` is one
-/// of `effective.on` (06.108). `None` when no `at` pattern places the code.
+/// of `effective.on`, or the list a pointer ending in `/-` names holds it (06.108). `None` when no `at` pattern
+/// places the code.
 pub fn code_on(effective: &Effective, config: &Value, code: &str) -> Option<bool> {
     for at in &effective.at {
         let Ok(Some(c)) = at.code.captures(code) else { continue };
@@ -437,6 +438,13 @@ pub fn code_on(effective: &Effective, config: &Value, code: &str) -> Option<bool
                 if let Some(m) = c.name(name) {
                     p = p.replace(&format!("{{{name}}}"), &m.as_str().replace('~', "~0").replace('/', "~1"));
                 }
+            }
+            if let Some(list) = p.strip_suffix("/-") {
+                // a list of the codes on (ruff's `extend-select`)
+                if let Some(Value::Array(a)) = config.pointer(list) {
+                    return Some(a.iter().any(|v| v.as_str() == Some(code)));
+                }
+                continue;
             }
             if let Some(level) = config.pointer(&p) {
                 let level = match level {

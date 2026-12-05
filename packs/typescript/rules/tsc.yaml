@@ -4,7 +4,6 @@ enforce:
   # Every code path of a function that returns a value returns one (noImplicitReturns); a branch that falls through would yield undefined.
   - tool:
       tool: tsc
-      codes: [TS7030, TS7006, TS2322, TS18047, TS18048]
       settings:
         compilerOptions:
           noImplicitReturns: true

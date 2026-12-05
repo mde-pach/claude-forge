@@ -228,6 +228,8 @@ audit:
   effective:
     op: settings
     text: {after: "linter.rules.enabled = [", until: "]", code: '\((?P<code>[A-Z]+[0-9]+)\),?$'}
+    at:
+      - {code: ^.+$, pointers: [/lint/extend-select/-]}
   applies:
     files: [ruff.toml, .ruff.toml, pyproject.toml]
     sources: {files: ["**/*.py"], without: [pyproject.toml, setup.py, setup.cfg, Pipfile]}

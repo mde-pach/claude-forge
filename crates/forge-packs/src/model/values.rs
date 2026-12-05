@@ -164,7 +164,7 @@ impl FilePatterns {
 pub enum Place {
     /// The unit itself.
     Unit,
-    /// The unit's project root.
+    /// The repository root (resolution 108: `in: project` means it everywhere).
     Project,
 }
 

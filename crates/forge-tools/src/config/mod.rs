@@ -31,6 +31,7 @@ struct ConfigWire {
     replaces: Option<std::collections::BTreeMap<String, String>>,
     personal: Option<PersonalWire>,
     off: Option<Value>,
+    options_at: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -201,6 +202,9 @@ pub struct ConfigSpec {
     pub personal: Personal,
     /// How a setup turns a code off, as validated (the setup's to read).
     pub off: Option<Value>,
+    /// Where a code's options go: a JSON pointer with `{code}` and the groups of the `audit.effective.at`
+    /// pattern that places the code (06.146).
+    pub options_at: Option<String>,
 }
 
 impl ConfigSpec {
@@ -241,6 +245,7 @@ impl ConfigSpec {
             replaces: w.replaces.unwrap_or_default().into_iter().collect(),
             personal: w.personal.map(|p| Personal { arg: p.arg, env: p.env }).unwrap_or_default(),
             off: w.off,
+            options_at: w.options_at,
         }))
     }
 
@@ -399,7 +404,7 @@ pub enum RenderError {
     /// The tool has no `config` (or no dialect).
     #[error("{0} has no config dialect")]
     NoDialect(ToolId),
-    /// The tool's file says no way to switch a code on (no `audit.effective.at` pointer, no owned keys).
+    /// The tool's file says no place for a code (no `audit.effective.at` pattern matches it, 06.145).
     #[error("{tool}: the tool file says no place to switch {code} on")]
     NoCodePlace {
         /// The tool.
@@ -407,13 +412,21 @@ pub enum RenderError {
         /// The code.
         code: String,
     },
-    /// A code has options, and the tool file says no form for a level with options (04.127).
-    #[error("{tool}: the tool file says no form for {code}'s options")]
-    NoOptionsForm {
+    /// A code has options, and the tool file says no place for them (no `config.options_at`, 06.146).
+    #[error("{tool}: the tool file says no place for {code}'s options")]
+    NoOptionsPlace {
         /// The tool.
         tool: ToolId,
         /// The code.
         code: String,
+    },
+    /// A place goes through a value that is neither a map nor a list (06.145).
+    #[error("{tool}: {pointer} goes through a value that holds no keys")]
+    Unplaceable {
+        /// The tool.
+        tool: ToolId,
+        /// The pointer.
+        pointer: String,
     },
     /// The dialect failed.
     #[error(transparent)]
@@ -444,35 +457,90 @@ pub fn merge(a: &mut Value, b: &Value) {
     }
 }
 
-/// Sets `value` at a JSON pointer, creating objects on the way.
-fn set_pointer(doc: &mut Value, pointer: &str, value: Value) {
-    let mut at = doc;
-    let parts: Vec<String> =
-        pointer.split('/').skip(1).map(|p| p.replace("~1", "/").replace("~0", "~")).collect();
-    for p in &parts {
-        if !at.is_object() {
-            *at = Value::Object(Map::new());
-        }
-        let Value::Object(m) = at else { return };
-        at = m.entry(p.clone()).or_insert(Value::Null);
-    }
-    *at = value;
+/// What a pointer does at its end (06.145).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Put {
+    /// The value replaces what is there.
+    Set,
+    /// The value is appended to the list there, once (a pointer ending in `/-`).
+    Append,
 }
 
-/// The pointer where `code` sits and the level that switches it on, from `audit.effective` (`at` and `on`).
-fn code_place(spec: &ToolSpec, code: &str) -> Option<(String, Value)> {
-    let eff = spec.audit.as_ref()?.effective.as_ref()?;
-    let level = eff.on.first()?.clone();
-    for at in &eff.at {
-        let Ok(Some(c)) = at.code.captures(code) else { continue };
-        let pointer = at.pointers.first()?;
-        let mut out = pointer.clone();
-        for name in at.code.capture_names().flatten() {
-            if let Some(m) = c.name(name) {
-                out = out.replace(&format!("{{{name}}}"), &m.as_str().replace('~', "~0").replace('/', "~1"));
+/// Puts `value` at a JSON pointer, creating maps on the way (lists for index segments). An index under a scalar
+/// makes it a list with the scalar first (a level becomes `[<level>, …]`). `None` when the pointer goes through
+/// a value that holds no keys.
+fn put(doc: &mut Value, pointer: &str, value: Value) -> Option<()> {
+    let mut parts: Vec<String> = pointer.split('/').skip(1).map(|p| p.replace("~1", "/").replace("~0", "~")).collect();
+    let how = if parts.last().is_some_and(|p| p == "-") {
+        parts.pop();
+        Put::Append
+    } else {
+        Put::Set
+    };
+    let mut at = doc;
+    for p in &parts {
+        match p.parse::<usize>() {
+            Ok(i) => {
+                if !at.is_array() {
+                    let first = std::mem::take(at);
+                    *at = Value::Array(if first.is_null() { Vec::new() } else { vec![first] });
+                }
+                let Value::Array(a) = at else { return None };
+                if a.len() <= i {
+                    a.resize(i + 1, Value::Null);
+                }
+                at = &mut a[i];
+            }
+            Err(_) => {
+                if at.is_null() {
+                    *at = Value::Object(Map::new());
+                }
+                let Value::Object(m) = at else { return None };
+                at = m.entry(p.clone()).or_insert(Value::Null);
             }
         }
-        return Some((out, level));
+    }
+    match how {
+        Put::Set => *at = value,
+        Put::Append => {
+            if !at.is_array() {
+                *at = Value::Array(Vec::new());
+            }
+            let Value::Array(a) = at else { return None };
+            if !a.contains(&value) {
+                a.push(value);
+            }
+        }
+    }
+    Some(())
+}
+
+/// A pointer template filled with a code and the groups of the pattern that matched it (`~` and `/` escaped).
+fn fill_pointer(template: &str, code: &str, groups: &[(String, String)]) -> String {
+    let esc = |v: &str| v.replace('~', "~0").replace('/', "~1");
+    let mut out = template.replace("{code}", &esc(code));
+    for (name, v) in groups {
+        out = out.replace(&format!("{{{name}}}"), &esc(v));
+    }
+    out
+}
+
+/// Where `code` goes (06.145): the first pointer of the first `audit.effective.at` pattern matching it, with the
+/// value written there (the first level of `effective.on`, or the code itself for a list), and that pattern's
+/// groups.
+fn code_place(spec: &ToolSpec, code: &str) -> Option<(String, Value, Vec<(String, String)>)> {
+    let eff = spec.audit.as_ref()?.effective.as_ref()?;
+    for at in &eff.at {
+        let Ok(Some(c)) = at.code.captures(code) else { continue };
+        let groups: Vec<(String, String)> = at
+            .code
+            .capture_names()
+            .flatten()
+            .filter_map(|n| c.name(n).map(|m| (n.to_owned(), m.as_str().to_owned())))
+            .collect();
+        let pointer = fill_pointer(at.pointers.first()?, code, &groups);
+        let value = if pointer.ends_with("/-") { Value::String(code.to_owned()) } else { eff.on.first()?.clone() };
+        return Some((pointer, value, groups));
     }
     None
 }
@@ -488,14 +556,20 @@ pub fn render_forge_layer(spec: &ToolSpec, entries: &[LayerEntry]) -> Result<Str
         Some(b) => dialect.read(b)?,
         None => Value::Object(Map::new()),
     };
+    let unplaceable = |pointer: &str| RenderError::Unplaceable { tool: spec.id().clone(), pointer: pointer.to_owned() };
     for e in entries {
         for code in &e.codes {
-            let (pointer, level) = code_place(spec, code)
+            let (pointer, value, groups) = code_place(spec, code)
                 .ok_or_else(|| RenderError::NoCodePlace { tool: spec.id().clone(), code: code.clone() })?;
-            if e.options.iter().any(|(c, _)| c == code) {
-                return Err(RenderError::NoOptionsForm { tool: spec.id().clone(), code: code.clone() });
+            put(&mut doc, &pointer, value).ok_or_else(|| unplaceable(&pointer))?;
+            if let Some((_, options)) = e.options.iter().find(|(c, _)| c == code) {
+                let at = cfg
+                    .options_at
+                    .as_deref()
+                    .ok_or_else(|| RenderError::NoOptionsPlace { tool: spec.id().clone(), code: code.clone() })?;
+                let pointer = fill_pointer(at, code, &groups);
+                put(&mut doc, &pointer, options.clone()).ok_or_else(|| unplaceable(&pointer))?;
             }
-            set_pointer(&mut doc, &pointer, level);
         }
         merge(&mut doc, &e.settings);
     }
@@ -558,7 +632,7 @@ pub fn owned_key_edits(
     let Some(Layering::OwnedKeys(owned)) = &cfg.layering else { return Ok(Vec::new()) };
     let kind = cfg.dialect_kind().ok_or_else(|| RenderError::NoDialect(spec.id().clone()))?;
     let dialect = kind.dialect();
-    let level = owned_level(&owned.level);
+    let level = owned.level.clone();
     let mut out: Vec<ConfigWrite> = Vec::new();
     for dir in dirs {
         let (file, prefix) = match location(spec, root, dir) {
@@ -593,17 +667,6 @@ pub fn owned_key_edits(
     Ok(out)
 }
 
-/// An owned-keys level as written: a string holding a TOML value (`"\"error\""`) reads as that value.
-fn owned_level(v: &Value) -> Value {
-    match v {
-        Value::String(s) => forge_core::toml_doc::parse(&format!("v = {s}"))
-            .ok()
-            .and_then(|d| d.get("v").cloned())
-            .unwrap_or_else(|| v.clone()),
-        other => other.clone(),
-    }
-}
-
 /// The personal layer's content (06.67): with `include`, the project's config at that location included (a path
 /// relative to the layer) and the person's entries; with `owned-keys`, a copy of the project's config with the
 /// person's levels added.
@@ -627,7 +690,7 @@ pub fn render_personal_layer(
                 table.extend(t.split('.').map(str::to_owned));
             }
             table.extend(owned.table.split('.').map(str::to_owned));
-            let level = owned_level(&owned.level);
+            let level = owned.level.clone();
             let keys: Vec<(String, Value)> =
                 entries.iter().flat_map(|e| e.codes.iter().map(|c| (c.clone(), level.clone()))).collect();
             Ok((layer, dialect.set(&text, &table, &keys)?))

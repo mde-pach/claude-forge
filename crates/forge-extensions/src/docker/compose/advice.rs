@@ -3,14 +3,13 @@
 //! of its tests' role, or of its setup role: a vitest/jest/bun setup file). One candidate per language that does
 //! not, at the first of the run's files (a test file the change touched).
 //!
-//! The services `forge.yaml` names in `docker.compose.not-dependencies` are not in the request: every third-party
-//! service counts.
+//! The services `forge.yaml` names in the pack's `not-dependencies` setting do not count.
 
 use forge_sdk::action::{ActionResponse, Attribution, Candidate, Location, Nowhere};
 use forge_sdk::{Registry, kind};
 use regex::Regex;
 
-use super::services::{ComposeService, DATA, Data, TestLanguage, manifest_dependencies};
+use super::services::{ComposeService, DATA, Data, Settings, TestLanguage, manifest_dependencies};
 use crate::support::{Answer, Call, ExtError, candidate, respond};
 
 /// The role of compose files.
@@ -37,9 +36,10 @@ enum Use {
 
 fn check(call: &Call<'_>) -> Answer {
     let data: Data = call.data(DATA)?;
+    let settings = Settings::of(call.req.settings()?);
     let mut services: Vec<ComposeService> = Vec::new();
     for f in call.role(COMPOSE)? {
-        for s in data.third_party_services(&call.read(f)?.unwrap_or_default()) {
+        for s in data.third_party_services(&call.read(f)?.unwrap_or_default(), &settings) {
             if !services.iter().any(|x| x.name == s.name) {
                 services.push(s);
             }

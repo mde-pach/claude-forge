@@ -235,6 +235,9 @@ pub(crate) struct Config {
     pub(crate) replaces: Option<IndexMap<String, String>>,
     pub(crate) personal: Option<Personal>,
     pub(crate) off: Option<Off>,
+    /// Where a code's options go: a JSON pointer with `{code}` and the groups of the `audit.effective.at` pattern
+    /// that places the code (resolution 99).
+    pub(crate) options_at: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]

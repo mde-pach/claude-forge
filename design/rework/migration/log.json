@@ -17,6 +17,7 @@
   "code entries (setup-action)": 2,
   "code entries (type-service)": 2,
   "code options moved to `options` (R65)": 7,
+  "code places declared (R98, R99)": 4,
   "codes.history -> codes.renames": 13,
   "command models": 68,
   "command models for find -exec and eval (R89)": 2,
@@ -25,7 +26,6 @@
   "data names kebab-cased": 13,
   "data table as map (R67)": 1,
   "detect -> when": 229,
-  "dialect: eslint-flat -> js-module": 1,
   "direct regex dropped or -> subcommands": 5,
   "dropped default/child level": 229,
   "dropped id/name/tool": 1261,
@@ -89,6 +89,7 @@
   "table rules: rows `-` -> {present} and {id} -> {key} (R67)": 2,
   "test fixtures: forge.yaml updated": 8,
   "test-blocks.yaml -> data/test-blocks.yaml": 2,
+  "tool enforcement codes dropped (R98)": 1,
   "tool enforcement with options (R65)": 5,
   "tool enforcement with settings": 25,
   "tool enforcements": 57,
@@ -643,6 +644,10 @@
    {
     "file": "packs/typescript/npm/rules/no-exotic-sources.yaml",
     "what": "split: the guard part is policy typescript/npm/no-exotic-sources-command"
+   },
+   {
+    "file": "packs/typescript/rules/tsc.yaml",
+    "what": "tsc: codes ['TS7030', 'TS7006', 'TS2322', 'TS18047', 'TS18048'] dropped: its tool file declares no place for codes (R98); its settings switch them on"
    },
    {
     "file": "packs/docker/compose/pack.yaml",

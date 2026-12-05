@@ -246,6 +246,14 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   `forge-failure` note; it never fails a run by its own failure.
 - **08.61** Accept entries are applied by the run (08.50), never by a function or extension; they are not in the
   action request.
+- **08.64** A pack extension runs a declared tool only by naming one of its operations (06.33), with the arguments,
+  codes, files, base tree and directory it hands it; the tool's file gives the command line (06.39) and, where the
+  operation has a reader, reads its output (06.70–06.79, its `writes`, `copies` and `keep` included), so the
+  extension gets findings with the fields the reader read; an operation without a reader gives its output unchanged
+  (06.51). A refusal (06.35, 06.36), usage error (06.47) or reader skip reaches the extension as that one note.
+- **08.65** An action request carries the unit's file listing (its project files, excluded ones not) and the
+  extension's pack's section of `forge.yaml`'s `settings` (07.35); an extension lists files by a declared role or by
+  a file glob (03 Formats) over that listing, and reads no `forge.yaml` of its own.
 
 ### Exit code
 
@@ -274,6 +282,8 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 | `facts` | name → value | the declared facts of the unit |
 | `data` | name → parsed value | the declared data, in its consumer's schema |
 | `tools` | id → resolved invocation or unavailable reason | the declared tools (chapter 06) |
+| `listing` | list of unit-relative paths | the unit's files, sorted (08.65) |
+| `settings` | value \| `null` | the extension's pack's section of `forge.yaml`'s `settings` (08.65) |
 | `with` | map | the action's `with` |
 | `downloads` | `allowed` \| `forbidden` | the run policy's cell |
 | `tmp` | absolute path | a directory of the call's own |

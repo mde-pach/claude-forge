@@ -267,7 +267,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.72** Engine functions: `lock-sync` (a unit's lock matches its manifest, from the `locks` data, 03.57;
   `with: {tool}`), `lock-updated` (a changed manifest's lock changed for each changed dependency), `test-edits`
   (tests in files of roles marked `tests` that existed at the turn's start and were changed or removed without
-  approval; it also drives the test-edit ask, 09.50). A `function` naming another is refused at load.
+  approval, the tests found by the `test-blocks` data, 03.63; it also drives the test-edit ask, 09.50). A `function` naming another is refused at load.
 - **04.73** A shell command runs with `sh -c`, from the unit's directory, with each tool of `tools` (resolved by the
   tool table) on its PATH; it receives Forge's values only through placeholders, expanded and shell-quoted:
   `{files}`, `{file}` (format_stdin), `{base}` (a directory holding each changed file's base copy), `{tmp}` (the
@@ -363,10 +363,13 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 #### Permissions
 
 - **04.94** A permission `via: settings` (default) is an entry under `permissions.<decision>` of the settings file of
-  its level (chapter 10); it holds where Forge's hooks do not run and gives no reason.
+  its level (chapter 10); it holds where Forge's hooks do not run and gives no reason. Where Forge judges it (its
+  tests), `Bash(<prefix>:*)` holds for a command line one of whose simple commands, at one of its command positions
+  (04.100), starts with the words of `<prefix>`, as the command models read the line.
 - **04.95** A permission `via: hook` is decided by Forge's PreToolUse hook and gives its reason; only file tools
-  (`Read`, `NotebookRead`, `Edit`, `MultiEdit`, `Write`, `NotebookEdit`) are accepted, and `Grep`, `Glob` only in a
-  behaviour; another tool is refused at load. `reason` is accepted only `via: hook`.
+  (`Read`, `NotebookRead`, `Edit`, `MultiEdit`, `Write`, `NotebookEdit`) and the searches `Grep`, `Glob` (on the path
+  they search) are accepted; another tool is refused at load. `reason` is accepted only `via: hook`. A behaviour
+  holds a behaviour alone (04.87): a permission on a search is a permission policy's.
 - **04.96** A hook permission matches a call as Claude Code reads the rule: `Read(…)` covers Read and NotebookRead,
   `Edit(…)` every tool that edits a file, `Write(…)` Write; paths are gitignore-style (`*`, `?` stop at `/`, `**`
   crosses), `~/…` under home, `//…` absolute, `**/…` at any depth, anything else relative to the project root.
@@ -378,8 +381,11 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.98** The guard parses the command line into simple commands and matches those, never the raw text; a quoted
   argument, or a heredoc or here-string fed to a command that is not a shell, is one word of that command.
 - **04.99** The guard follows what runs: lists, pipelines, subshells, `$(…)`, backticks, `<(…)`, the bodies of `if`,
-  `while`, `for`, `case` and functions, `eval`, `find -exec|-execdir|-ok|-okdir`, `xargs`, `env -S`, and the text a
-  command model marks as shell input (`-c` scripts, heredocs and pipes into a shell), 8 levels deep.
+  `while`, `for`, `case` and functions, and what the command models say runs: wrappers (`xargs`, `env -S`), the
+  commands nested in arguments (`nested`: `find -exec … ;`), and the text a command interprets (`shell` script
+  options, `interprets: stdin` — heredocs, here-strings and text piped in —, `interprets: argument` — `eval`), 8
+  levels deep. No command name is known to the guard but the shell's own `cd`, `pushd`, `popd`, `echo` and
+  declarations (`export`, `declare`, `typeset`, `readonly`, `local`).
 - **04.100** Command positions follow the command models' `wrapper`, `run`, `exec` and `bins` (chapter 06, Formats): `sudo -u
   bob nice -n 5 npx prisma migrate reset` has positions at `sudo`, `nice`, `npx`, `prisma`; `command -v x` runs
   nothing.
@@ -393,8 +399,10 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   options of other classes take no word unless they are also listed in `value`.
 - **04.105** A subcommand or command whose `does` is `run` makes the word after its options a command position; one
   whose `does` is `exec` runs a package's binary, and fetches it unless it is installed in one of `exec.installed`.
-- **04.106** A command with `shell` parses the value of its `script` option, or the input it reads when it has
-  neither a script option nor a script file, as a nested command line.
+- **04.106** A command with `shell` parses the value of its `script` option as a nested command line; one that
+  `interprets: stdin` parses the input it reads when it has neither a script option nor a script file (a heredoc, a
+  here-string, the text `echo` or a fed command pipes into it); one that `interprets: argument` parses its arguments,
+  joined, as a command line run in the same shell (a `cd` inside moves later commands).
 - **04.107** A command with `stdin` reads its program from stdin when it is given none, as its `stdin` options say; a
   command without `stdin` and without a model is taken to read its program from stdin.
 - **04.108** A line with a syntax error is split by a plain tokenizer and judged the same way; no input makes the
@@ -424,7 +432,9 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 #### Sandbox
 
 - **04.116** A sandbox entry `{key, value, os}` is written under `sandbox.<key>` of the settings file of its level
-  (chapter 10), only where Claude Code's sandbox runs on `os` when given.
+  (chapter 10), only where Claude Code's sandbox runs on `os` when given. Two entries setting one key (for one `os`)
+  merge when both values are lists; otherwise the entry of the deeper pack wins (the project layer deepest), and two
+  from packs at the same depth are refused at load.
 - **04.117** A value `"{<name>}"` is resolved by the pack extension of kind `sandbox-value` named `<name>` bound in the
   pack's `code:`; one that resolves to nothing leaves the entry out, with a note.
 
@@ -436,7 +446,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   that call matches `decides` (default: any counted call); the counts then restart.
 - **04.120** A `reset` call restarts the counts, even while quiet; a counted call more than `gap` seconds after the
   previous counted call restarts them before counting.
-- **04.121** A behaviour without `count` decides every call matching `decides`.
+- **04.121** A behaviour without `count` decides every call matching `decides`; one with neither `count` nor
+  `decides` is refused at load.
 - **04.122** After deciding a call, the behaviour is quiet for `quiet` seconds, or the rest of the session with
   `quiet: session`: calls go through and nothing is counted.
 - **04.123** A call matcher's `files` (globs, `@role`) hold when the call names a matching file (a file tool's path

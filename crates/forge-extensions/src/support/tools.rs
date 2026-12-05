@@ -1,64 +1,28 @@
-//! Running a declared tool: the request's resolved command line, the extension's own operation arguments after it,
-//! through the process port.
+//! Running a declared tool: pack code names the operation and what it hands it; the tool's file says the command
+//! line and how its output is read (resolution 106), through [`forge_sdk::tools::Tools`].
 
-use forge_core::world::proc::{ExitStatus, Invocation};
-use forge_sdk::Ports;
-use forge_sdk::action::ActionRequest;
+use forge_sdk::tools::{Passed, ToolAnswer, ToolCall, ToolFinding};
 
-use super::ExtError;
-use super::text::{last_line, strip_ansi};
+use super::{Call, ExtError};
 
-/// What a tool run gave.
-#[derive(Debug, Clone)]
-pub(crate) struct Ran {
-    /// The tool's id.
-    pub(crate) tool: String,
-    /// How it ended.
-    pub(crate) status: ExitStatus,
-    /// Its standard output.
-    pub(crate) stdout: String,
-    /// Its standard error.
-    pub(crate) stderr: String,
-}
-
-impl Ran {
-    /// Its exit code; `None` when a signal or the timeout ended it.
-    pub(crate) fn code(&self) -> Option<i32> {
-        match self.status {
-            ExitStatus::Exited(c) => Some(c),
-            ExitStatus::Signalled(_) | ExitStatus::TimedOut => None,
+impl Call<'_> {
+    /// Runs `call` and answers what its reader read; a skip (an unavailable release, a usage error, a run the
+    /// reader could not read) is [`ExtError::Skipped`].
+    pub(crate) fn read_tool(&self, call: &ToolCall) -> Result<Vec<ToolFinding>, ExtError> {
+        match self.ports.tools.call(self.req, call)? {
+            ToolAnswer::Read(found) => Ok(found),
+            ToolAnswer::Skipped(note) => Err(ExtError::Skipped(note)),
+            ToolAnswer::Passed(_) => Err(ExtError::NoReader { tool: call.tool.clone(), op: call.op.clone() }),
         }
     }
 
-    /// Whether it exited with one of `codes`.
-    pub(crate) fn exited_with(&self, codes: &[i32]) -> bool {
-        self.code().is_some_and(|c| codes.contains(&c))
+    /// Runs `call`, an operation without a reader, and answers its output (06.51); a skip is
+    /// [`ExtError::Skipped`].
+    pub(crate) fn pass_tool(&self, call: &ToolCall) -> Result<Passed, ExtError> {
+        match self.ports.tools.call(self.req, call)? {
+            ToolAnswer::Passed(out) => Ok(out),
+            ToolAnswer::Skipped(note) => Err(ExtError::Skipped(note)),
+            ToolAnswer::Read(_) => Err(ExtError::NoReader { tool: call.tool.clone(), op: call.op.clone() }),
+        }
     }
-
-    /// Standard output then standard error, colour codes removed.
-    pub(crate) fn both(&self) -> String {
-        let sep = if self.stdout.is_empty() || self.stdout.ends_with('\n') { "" } else { "\n" };
-        strip_ansi(&format!("{}{sep}{}", self.stdout, self.stderr))
-    }
-
-    /// The failure of a run whose exit says nothing about the code: its last line of output.
-    pub(crate) fn failed(&self) -> ExtError {
-        let exit = match self.status {
-            ExitStatus::Exited(c) => format!("exit {c}"),
-            ExitStatus::Signalled(s) => format!("signal {s}"),
-            ExitStatus::TimedOut => "timed out".to_owned(),
-        };
-        ExtError::ToolFailed { tool: self.tool.clone(), why: format!("{exit}: {}", last_line(&self.both())) }
-    }
-}
-
-/// The declared tool `id`'s command line, to add the operation's arguments to.
-pub(crate) fn invocation(req: &ActionRequest, id: &str) -> Result<Invocation, ExtError> {
-    Ok(req.tool(id)?.invocation())
-}
-
-/// Runs `inv`, the invocation of the declared tool `id`.
-pub(crate) fn run(ports: &Ports<'_>, id: &str, inv: &Invocation) -> Result<Ran, ExtError> {
-    let out = ports.proc.run(inv)?;
-    Ok(Ran { tool: id.to_owned(), status: out.status, stdout: out.stdout_text(), stderr: out.stderr_text() })
 }

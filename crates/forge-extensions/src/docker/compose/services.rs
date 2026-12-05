@@ -140,17 +140,36 @@ pub(super) struct ComposeService {
     pub(super) image: String,
 }
 
+/// The pack's section of `forge.yaml`'s `settings` (`docker/compose`).
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub(super) struct Settings {
+    /// Compose services that run from an image but that no test depends on.
+    #[serde(default)]
+    pub(super) not_dependencies: Vec<String>,
+}
+
+impl Settings {
+    /// The settings of a request's `settings` value (`null`: none).
+    pub(super) fn of(value: Option<Settings>) -> Settings {
+        value.unwrap_or_default()
+    }
+}
+
 impl Data {
-    /// The third-party services of a compose file's text: `image:` and no `build:`, not a non-dependency image. A
-    /// file that does not parse has none.
-    pub(super) fn third_party_services(&self, text: &str) -> Vec<ComposeService> {
+    /// The third-party services of a compose file's text: `image:` and no `build:`, not a non-dependency image, not
+    /// one the project's settings name (`not_dependencies`). A file that does not parse has none.
+    pub(super) fn third_party_services(&self, text: &str, settings: &Settings) -> Vec<ComposeService> {
         let Some(doc) = formats::yaml(text) else { return Vec::new() };
         let Some(services) = doc.get("services").and_then(Value::as_object) else { return Vec::new() };
         let mut out = Vec::new();
         for (name, s) in services {
             let s = merged(s);
             let Some(image) = s.get("image").and_then(Value::as_str) else { continue };
-            if s.contains_key("build") || self.compose.not_dependencies.iter().any(|n| n.matches(image)) {
+            if s.contains_key("build")
+                || self.compose.not_dependencies.iter().any(|n| n.matches(image))
+                || settings.not_dependencies.contains(name)
+            {
                 continue;
             }
             out.push(ComposeService { name: name.clone(), image: image.to_owned() });

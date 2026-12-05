@@ -13,8 +13,8 @@ use crate::load::{eco, find_cycle, globs, Ctx, Found};
 use crate::model::code::kind;
 use crate::model::condition::Site;
 use crate::model::support::{
-    Codes, CommandModel, Configured, OpFiles, Operation, Provision, Reader, Rename, Rest, Role, RoleAnchor, RoleMarker, SourceSpec, Substitute,
-    SubstituteWhen, Tool, Usage, VersionSpan, Versions, template_placeholders,
+    CodePlaces, Codes, CommandModel, Configured, OpFiles, Operation, Provision, Reader, Rename, Rest, Role, RoleAnchor, RoleMarker, SourceSpec, Substitute,
+    Placed, SubstituteWhen, Tool, Usage, VersionSpan, Versions, template_placeholders,
 };
 use crate::model::values::Pattern;
 use crate::model::{Owner, Section};
@@ -112,9 +112,16 @@ pub(crate) fn compile_roles(found: Vec<(RoleName, RoleFound)>, ctx: &mut Ctx<'_>
     out
 }
 
+/// A tool's file found, with its layer and, for a project override, the bundled file it replaces.
+pub(crate) struct ToolFound {
+    found: Found,
+    origin: Origin,
+    replaced: Option<Found>,
+}
+
 /// Every tool's file: placement (02.32), bundled uniqueness (06.2), project overrides (06.3, 02.30).
-pub(crate) fn gather_tools(layout: &Layout, ctx: &mut Ctx<'_>) -> BTreeMap<ToolId, (Found, Origin)> {
-    let mut out: BTreeMap<ToolId, (Found, Origin)> = BTreeMap::new();
+pub(crate) fn gather_tools(layout: &Layout, ctx: &mut Ctx<'_>) -> BTreeMap<ToolId, ToolFound> {
+    let mut out: BTreeMap<ToolId, ToolFound> = BTreeMap::new();
     let finals: BTreeMap<&str, &crate::ids::PackId> =
         layout.packs.iter().filter(|(_, d)| d.origin == Origin::Bundled).map(|(id, _)| (id.last(), id)).collect();
     for origin in [Origin::Bundled, Origin::Project] {
@@ -128,19 +135,22 @@ pub(crate) fn gather_tools(layout: &Layout, ctx: &mut Ctx<'_>) -> BTreeMap<ToolI
                             continue;
                         }
                 let found = Found { id: stem.clone(), owner: Owner::Pack(pack.clone()), file: file.clone(), overrides: None };
-                match out.get(&id) {
-                    Some((prev, Origin::Bundled)) if origin == Origin::Project => {
+                match out.remove(&id) {
+                    Some(ToolFound { found: prev, origin: Origin::Bundled, .. }) if origin == Origin::Project => {
                         let overrides = Some(prev.file.file.clone());
-                        out.insert(id, (Found { overrides, ..found }, origin));
+                        out.insert(id, ToolFound { found: Found { overrides, ..found }, origin, replaced: Some(prev) });
                     }
-                    Some((prev, Origin::Project)) => {
-                        ctx.issues.error(&file.file, "", format!("the tool {id} is also defined in {} (02.30)", prev.file.file));
-                    }
-                    Some((prev, Origin::Bundled)) => {
-                        ctx.issues.error(&file.file, "", format!("the tool {id} is already defined in {} (06.2)", prev.file.file));
+                    Some(prev) => {
+                        let (rule, prev_file) = match prev.origin {
+                            Origin::Project => ("also defined in", prev.found.file.file.clone()),
+                            Origin::Bundled => ("already defined in", prev.found.file.file.clone()),
+                        };
+                        let spec = if prev.origin == Origin::Project { "02.30" } else { "06.2" };
+                        ctx.issues.error(&file.file, "", format!("the tool {id} is {rule} {prev_file} ({spec})"));
+                        out.insert(id, prev);
                     }
                     None => {
-                        out.insert(id, (found, origin));
+                        out.insert(id, ToolFound { found, origin, replaced: None });
                     }
                 }
             }
@@ -162,20 +172,26 @@ fn version(s: &str, file: &crate::issues::FileRef, pointer: String, ctx: &mut Ct
     }
 }
 
-pub(crate) fn compile_tools(found: BTreeMap<ToolId, (Found, Origin)>, ctx: &mut Ctx<'_>) -> BTreeMap<ToolId, Tool> {
+pub(crate) fn compile_tools(found: BTreeMap<ToolId, ToolFound>, ctx: &mut Ctx<'_>) -> BTreeMap<ToolId, Tool> {
     let mut out = BTreeMap::new();
     let mut provisioned: BTreeSet<ToolId> = BTreeSet::new();
-    let mut read: Vec<(ToolId, Found, Origin, wt::ToolFile, Value)> = Vec::new();
-    for (id, (f, origin)) in found {
-        // A bundled file an override replaced still says whether a pin exists (06.5).
+    let mut read: Vec<(ToolId, Found, Origin, wt::ToolFile, Value, Option<Provision>)> = Vec::new();
+    for (id, ToolFound { found: f, origin, replaced }) in found {
+        // A bundled file an override replaced still says whether a pin exists (06.5), and its pin is the
+        // override's (resolution 104: a project tool file states no provision of its own, 06.4).
+        let bundled_pin = replaced.and_then(|b| {
+            let (wire, raw) =
+                ctx.reader.read_raw::<wt::ToolFile>(Kind::Tool, &b.file.file, b.file.content.as_bytes(), &mut ctx.issues)?;
+            compile_provision(wire.provision.as_ref()?, &raw, &b.file.file, ctx)
+        });
         if let Some((wire, raw)) = ctx.reader.read_raw::<wt::ToolFile>(Kind::Tool, &f.file.file, f.file.content.as_bytes(), &mut ctx.issues) {
-            if origin == Origin::Bundled && wire.provision.is_some() {
+            if (origin == Origin::Bundled && wire.provision.is_some()) || bundled_pin.is_some() {
                 provisioned.insert(id.clone());
             }
-            read.push((id, f, origin, wire, raw));
+            read.push((id, f, origin, wire, raw, bundled_pin));
         }
     }
-    for (id, f, origin, w, raw) in read {
+    for (id, f, origin, w, raw, bundled_pin) in read {
         let file = f.file.file.clone();
         let owner = f.owner.clone();
         if origin == Origin::Project {
@@ -328,14 +344,10 @@ pub(crate) fn compile_tools(found: BTreeMap<ToolId, (Found, Origin)>, ctx: &mut 
             }
             readers.insert(name.clone(), Reader { when, data, spec: Section::new(raw.pointer(&p).cloned().unwrap_or(Value::Null)) });
         }
-        let provision = w.provision.as_ref().and_then(|pv| {
-            let v = version(&pv.version, &file, "/provision/version".into(), ctx)?;
-            let expose = pv.expose.as_ref().map(|e| {
-                let at = At { file: &file, pointer: "/provision/expose/when".into(), site: Site::Expose, default_file: None };
-                cond::plan(Some(&e.when), &at, &ctx.names, &mut ctx.issues)
-            });
-            Some(Provision { version: v, expose, spec: Section::new(raw.get("provision").cloned().unwrap_or(Value::Null)) })
-        });
+        let provision = match (&w.provision, origin) {
+            (Some(pv), Origin::Bundled) => compile_provision(pv, &raw, &file, ctx),
+            _ => bundled_pin,
+        };
         let type_service = w
             .serve
             .as_ref()
@@ -366,6 +378,10 @@ pub(crate) fn compile_tools(found: BTreeMap<ToolId, (Found, Origin)>, ctx: &mut 
                 codes,
                 config: section("config"),
                 audit: w.audit.as_ref().map(|_| section("audit")),
+                code_places: CodePlaces {
+                    codes: placed(w.audit.as_ref().and_then(|a| a.effective.as_ref()).and_then(|e| e.at.as_ref()).is_some_and(|at| !at.is_empty())),
+                    options: placed(w.config.as_ref().is_some_and(|c| c.options_at.is_some())),
+                },
                 readers,
                 diagnostics: section("diagnostics"),
                 provision,
@@ -375,6 +391,19 @@ pub(crate) fn compile_tools(found: BTreeMap<ToolId, (Found, Origin)>, ctx: &mut 
         );
     }
     out
+}
+
+fn compile_provision(pv: &wt::Provision, raw: &Value, file: &crate::issues::FileRef, ctx: &mut Ctx<'_>) -> Option<Provision> {
+    let v = version(&pv.version, file, "/provision/version".into(), ctx)?;
+    let expose = pv.expose.as_ref().map(|e| {
+        let at = At { file, pointer: "/provision/expose/when".into(), site: Site::Expose, default_file: None };
+        cond::plan(Some(&e.when), &at, &ctx.names, &mut ctx.issues)
+    });
+    Some(Provision { version: v, expose, spec: Section::new(raw.get("provision").cloned().unwrap_or(Value::Null)) })
+}
+
+fn placed(declared: bool) -> Placed {
+    if declared { Placed::Declared } else { Placed::Undeclared }
 }
 
 /// The placeholder names a reader declares for its operation's template (06.38): its `writes`, `{report}` when it

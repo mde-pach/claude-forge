@@ -27,7 +27,13 @@ crate and forge-core, nothing else (ARCHITECTURE invariant 5). It depends on for
   `forge internal <function>`.
 - `Built { registry, grammars }`: the loader's `Inventory`; `Grammars` is what the binary parses sources with.
 - `action`: `ActionRequest` / `ActionResponse` and their parts, exactly spec 08 Formats; `schemas()`.
-- `Ports::of(&World)`: env, proc, http, clock. No `Home`, no `Git`.
+- `Ports::of(&World, &dyn Tools)`: env, proc, http, clock, and the declared tools. No `Home`, no `Git`.
+- `tools`: the `Tools` port (resolution 106): a `ToolCall` names a declared tool's operation and what it hands it
+  (args, codes, files, base tree, `RunDir::Unit`/`Own`); the answer is `Read(findings)` (the operation's reader ran,
+  each finding with its fields), `Passed(output)` (no reader, 06.51) or `Skipped(note)`. forge-tools implements it
+  (`forge_tools::sdk::PackTools`); `NoTools` refuses every call.
+- `ActionRequest::listed(glob)` (the unit's files a file glob matches) and `settings::<T>()` (the pack's
+  `forge.yaml` section); `SetupRequest::settings::<T>()`.
 - `files::FileView`: reads one directory's files, refusing absolute paths and `..`.
 - `version`: `DepVersion` (`Known(Version)` | `Unknown`, which satisfies every range), npm ranges, PEP 440,
   Poetry constraints, PEP 508 `Requirement`, `requirements_lines`, `unpinned_requirement`, `requirements_pinning`.
@@ -39,6 +45,9 @@ crate and forge-core, nothing else (ARCHITECTURE invariant 5). It depends on for
 
 - One signature per code kind; the kind of a reference and the function's type agree by `Contract`.
 - Pack code never reads the environment, runs a process or opens HTTP except through `Ports`; it opens a Unix
-  socket only through `docker::answers`.
+  socket only through `docker::answers`. It runs a declared tool only through `Ports::tools`: never an argv of its
+  own, never a tool's diagnostics parsed by hand.
+- `Registry::data` after `add` records that function's data; `Registry::check` reports data a function reads that
+  its code entry does not declare.
 - Requests hold only what the code entry declared; accessors refuse the rest.
 - No unit tests or doctests: behaviour is tested through the binary.

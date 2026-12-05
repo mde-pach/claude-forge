@@ -1,5 +1,5 @@
 //! What the extensions share: one call's view of its request ([`Call`], [`Setup`]), the crate's failures
-//! ([`ExtError`]) and how they become a response, running a declared tool ([`tools`]), lenient readers of the
+//! ([`ExtError`]) and how they become a response, running a declared tool's operation ([`tools`]), lenient readers of the
 //! project's own files ([`formats`]) and small text helpers ([`text`]).
 //!
 //! An extension sees only its request: the files, change, roles, data and tools its code entry declared (spec
@@ -13,7 +13,6 @@ pub(crate) mod text;
 pub(crate) mod tools;
 pub(crate) mod walk;
 
-use forge_core::world::proc::ProcError;
 use forge_sdk::Ports;
 use forge_sdk::SdkError;
 use forge_sdk::action::{
@@ -40,16 +39,17 @@ pub(crate) enum ExtError {
     /// The SDK refused (an undeclared role, data or tool; data of the wrong shape; a file it cannot read).
     #[error(transparent)]
     Sdk(#[from] SdkError),
-    /// A declared tool could not be started.
-    #[error(transparent)]
-    Proc(#[from] ProcError),
-    /// A declared tool ran and failed in a way that says nothing about the code.
-    #[error("{tool} could not run ({why})")]
-    ToolFailed {
+    /// A declared tool's call gave a note instead of a result (an unavailable release, a usage error, a run its
+    /// reader could not read).
+    #[error("{}", .0.text)]
+    Skipped(Note),
+    /// The code expected an operation with a reader (or without) and the tool file says otherwise.
+    #[error("{tool}'s operation {op} is not read the way its code expects (a tool file and its code disagree)")]
+    NoReader {
         /// The tool.
         tool: String,
-        /// Its last line of output, or its exit.
-        why: String,
+        /// The operation.
+        op: String,
     },
     /// Pack data or a `with`/`value` the code cannot use (a pattern that does not compile).
     #[error("{what}: {why}")]
@@ -76,6 +76,7 @@ impl ExtError {
             ExtError::Sdk(SdkError::ToolUnavailable { tool, why }) => {
                 ActionResponse::skipped(format!("{tool} is unavailable: {why}"))
             }
+            ExtError::Skipped(n) => ActionResponse::ran(Vec::new(), Attribution::ByFile).with_note(n),
             other => ActionResponse::ran(Vec::new(), Attribution::ByFile)
                 .with_note(Note { kind: NoteKind::ForgeFailure, text: other.to_string() }),
         }

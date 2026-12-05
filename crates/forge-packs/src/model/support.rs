@@ -212,6 +212,24 @@ pub fn template_placeholders(word: &str) -> Vec<&str> {
         .collect()
 }
 
+/// Whether a tool file declares a place for something a rule writes into the tool's config.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Placed {
+    /// It declares where it goes.
+    Declared,
+    /// It declares no place: a rule cannot write it.
+    Undeclared,
+}
+
+/// Where a rule's `tool` enforcement writes into the tool's config (04.43, 04.127, 06.145, 06.146).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CodePlaces {
+    /// Codes switched on: `audit.effective.at`.
+    pub codes: Placed,
+    /// A code's options: `config.options_at`.
+    pub options: Placed,
+}
+
 /// A tool's verified versions.
 #[derive(Debug, Clone)]
 pub struct Versions {
@@ -314,6 +332,8 @@ pub struct Tool {
     pub config: Section,
     /// Its audit, as validated; `None`: not auditable.
     pub audit: Option<Section>,
+    /// Where a rule's codes and their options go in its config.
+    pub code_places: CodePlaces,
     /// Its readers by name.
     pub readers: BTreeMap<String, Reader>,
     /// How its diagnostics are excerpted, as validated.

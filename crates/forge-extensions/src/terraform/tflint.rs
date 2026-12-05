@@ -1,21 +1,22 @@
 //! `tflint`: the pinned tflint in each directory of the run's `.tf` / `.tofu` files, with a config of Forge's own
 //! (the data `tflint`: a project's `.tflint.hcl` cannot disable rules), plus each pinned provider ruleset whose
 //! provider the directory's `.terraform.lock.hcl` lists. The rulesets are declared tools laid out where tflint
-//! looks for an installed plugin (no `tflint --init`, which asks GitHub's API). Every issue counts, whatever its
-//! severity; a file tflint cannot parse is reported at its line.
+//! looks for an installed plugin (the config's `plugin_dir`; no `tflint --init`, which asks GitHub's API). The
+//! tool file's `lint` operation runs it and its reader reads it: every issue counts, whatever its severity; a
+//! file tflint cannot parse is reported at its line.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use forge_sdk::action::{ActionResponse, Attribution, Candidate};
+use forge_sdk::action::{ActionResponse, Attribution, Location, Nowhere};
+use forge_sdk::tools::{RunDir, ToolCall};
 use forge_sdk::{Registry, kind};
 use regex::Regex;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
 use crate::support::text::{dir_of, join};
-use crate::support::tools::{self, Ran};
-use crate::support::{Answer, Call, ExtError, regex, respond};
+use crate::support::{Answer, Call, ExtError, candidate, respond};
 
 /// The data the code reads.
 const DATA: &str = "tflint";
@@ -77,11 +78,12 @@ fn check(call: &Call<'_>) -> Answer {
         return Ok(ActionResponse::ran(Vec::new(), Attribution::ByFile));
     }
     let data: TflintData = call.data(DATA)?;
-    let tflint = tools::invocation(call.req, TFLINT)?;
     let locks = lock_texts(call, &dirs)?;
     let work = call.req.tmp.join("tflint");
     let plugins = work.join("plugins");
-    let mut hcl = data.config.clone();
+    create_dir(&plugins)?;
+    // tflint looks for an installed ruleset's plugin under the config's plugin_dir
+    let mut hcl = format!("config {{\n  plugin_dir = {:?}\n}}\n{}", plugins.display().to_string(), data.config);
     for ruleset in used(call, &data, &locks)? {
         let dir = plugins.join(ruleset.fill(&data.plugin.dir));
         create_dir(&dir)?;
@@ -90,23 +92,18 @@ fn check(call: &Call<'_>) -> Answer {
         std::os::unix::fs::symlink(program, &link).map_err(|source| ExtError::Write { path: link, source })?;
         hcl.push_str(&ruleset.fill(&data.plugin.block));
     }
-    create_dir(&plugins)?;
     let config = work.join("tflint.hcl");
     std::fs::write(&config, hcl).map_err(|source| ExtError::Write { path: config.clone(), source })?;
     let mut found = Vec::new();
     for d in dirs {
-        let chdir = if d.is_empty() { "." } else { d };
-        // rulesets are plugin processes reached through a Unix socket under TMPDIR, whose path macOS caps at 104
-        // bytes
-        let inv = tflint
-            .clone()
-            .args(["--format", "compact", "--force", "--chdir", chdir, "--config"])
-            .arg(&config)
-            .cwd(call.unit().root())
-            .env("TMPDIR", "/tmp")
-            .env("TFLINT_PLUGIN_DIR", &plugins);
-        let ran = tools::run(call.ports, TFLINT, &inv)?;
-        found.extend(read(call, d, &ran)?);
+        // `lint`: --chdir {1} --config {2}; tflint prints paths relative to the directory it lints
+        let lint = ToolCall::new(TFLINT, "lint").args([".".to_owned(), config.display().to_string()]).dir(RunDir::Unit(d.to_owned()));
+        for f in call.read_tool(&lint)? {
+            found.push(match f.file {
+                Some(file) => call.at_line(&file, f.line.unwrap_or(0), f.message),
+                None => candidate(Location::Nowhere(Nowhere::Nowhere), f.message, call.severity()),
+            });
+        }
     }
     Ok(ActionResponse::ran(found, Attribution::ByFile))
 }
@@ -150,34 +147,6 @@ fn used<'d>(call: &Call<'_>, data: &'d TflintData, locks: &[String]) -> Result<V
         out.push(Ruleset { name, provider, version });
     }
     Ok(out)
-}
-
-/// The candidates of one directory's run: `path:line:col: Level - message` issues, `error - message` parse
-/// errors; an exit 1 with neither could not lint.
-fn read(call: &Call<'_>, dir: &str, ran: &Ran) -> Result<Vec<Candidate>, ExtError> {
-    let mut out = Vec::new();
-    for l in ran.both().lines() {
-        let (path, line, message) = if let Some(c) =
-            regex!(r"^([^\s:]+):([0-9]+):[0-9]+: (?:Error|Warning|Notice) - (.*)$").captures(l)
-        {
-            (c[1].to_owned(), c[2].parse().unwrap_or(0), c[3].to_owned())
-        } else if let Some(c) = regex!(r"^([^\s:]+):([0-9]+):[0-9]+: error - (.*)$").captures(l) {
-            (c[1].to_owned(), c[2].parse().unwrap_or(0), format!("does not parse: {}", &c[3]))
-        } else {
-            continue;
-        };
-        out.push(call.at_line(&located(call, dir, &path), line, message));
-    }
-    if out.is_empty() && !ran.exited_with(&[0]) {
-        return Err(ran.failed());
-    }
-    Ok(out)
-}
-
-/// A path tflint printed, unit-relative: tflint prints them relative to `--chdir`.
-fn located(call: &Call<'_>, dir: &str, path: &str) -> String {
-    let under = join(dir, path);
-    if call.unit().is_file(&under) || !call.unit().is_file(path) { under } else { path.to_owned() }
 }
 
 /// Creates `dir` and its parents.

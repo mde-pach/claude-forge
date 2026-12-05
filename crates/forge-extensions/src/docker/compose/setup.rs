@@ -3,8 +3,7 @@
 //! service's Testcontainers module as an extra of the first (`services.extras`) or as a package of its own
 //! (`services.package`). Nothing to do where the Compose files run no such service.
 //!
-//! The services `forge.yaml` names in `docker.compose.not-dependencies` are not in the request: every third-party
-//! service counts.
+//! The services `forge.yaml` names in the pack's `not-dependencies` setting do not count.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -12,7 +11,7 @@ use forge_sdk::setup::{DevPackage, SetupResponse};
 use forge_sdk::{Registry, kind};
 use serde::Deserialize;
 
-use super::services::{ComposeService, DATA, Data};
+use super::services::{ComposeService, DATA, Data, Settings};
 use crate::support::text::and_list;
 use crate::support::{ExtError, Setup, propose};
 
@@ -51,10 +50,11 @@ struct Modules {
 fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
     let value: Value = setup.value()?;
     let data: Data = setup.data(DATA)?;
+    let settings = Settings::of(setup.req.settings()?);
     let mut services: Vec<ComposeService> = Vec::new();
     for f in &data.compose.files {
         if let Some(text) = setup.read(f)? {
-            services.extend(data.third_party_services(&text));
+            services.extend(data.third_party_services(&text, &settings));
         }
     }
     if services.is_empty() {

@@ -5,13 +5,13 @@
 
 use std::collections::BTreeSet;
 
-use forge_sdk::action::{ActionResponse, Attribution, Candidate};
+use forge_sdk::action::{ActionResponse, Attribution};
 use forge_sdk::files::EntryKind;
+use forge_sdk::tools::ToolCall;
 use forge_sdk::{Registry, kind};
 use serde::Deserialize;
 
 use crate::support::text::{dir_of, join};
-use crate::support::tools::{self, Ran};
 use crate::support::{Answer, Call, ExtError, regex, respond};
 
 /// The tool.
@@ -40,7 +40,7 @@ struct With {
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 enum Op {
-    /// `lint --format plain --with-color=false --config <yaml> <files>`.
+    /// The tool file's `lint`.
     Lint,
 }
 
@@ -66,33 +66,19 @@ fn check(call: &Call<'_>) -> Answer {
     if manifests.is_empty() {
         return Ok(ActionResponse::ran(Vec::new(), Attribution::ByFile));
     }
-    let config = call.req.tmp.join("kube-linter.yaml");
-    let include: String = with.checks.iter().map(|c| format!("    - {c}\n")).collect();
-    std::fs::write(&config, format!("checks:\n  doNotAutoAddDefaults: true\n  include:\n{include}"))
-        .map_err(|source| ExtError::Write { path: config.clone(), source })?;
-    let inv = tools::invocation(call.req, KUBE_LINTER)?
-        .args(["lint", "--format", "plain", "--with-color=false", "--config"])
-        .arg(&config)
-        .args(&manifests)
-        .cwd(call.unit().root());
-    let ran = tools::run(call.ports, KUBE_LINTER, &inv)?;
-    Ok(ActionResponse::ran(read(call, &ran)?, Attribution::ByFile))
-}
-
-/// The candidates of kube-linter's plain output: `path: (object: <obj>) message (check: code, …)`. Exit 1 is both
-/// findings and every error: one without a finding could not lint.
-fn read(call: &Call<'_>, ran: &Ran) -> Result<Vec<Candidate>, ExtError> {
-    let mut out = Vec::new();
-    for l in ran.both().lines() {
-        let Some(c) = regex!(r"^(.*?): \(object: ([^)]*)\) (.*?) \(check: ([^,)]*)").captures(l) else { continue };
-        let mut cand = call.at_file(&c[1], format!("{}: {} ({})", &c[4], &c[3], &c[2]));
-        cand.code = Some(c[4].to_owned());
-        out.push(cand);
-    }
-    if out.is_empty() && !ran.exited_with(&[0]) {
-        return Err(ran.failed());
-    }
-    Ok(out)
+    // `lint`: its reader writes the config enabling exactly these checks (`{code}`) and keeps the findings in the
+    // files it got
+    let lint = ToolCall::new(KUBE_LINTER, "lint").codes(with.checks.iter().cloned()).files(manifests);
+    let found = call
+        .read_tool(&lint)?
+        .into_iter()
+        .map(|f| {
+            let mut c = call.at_file(f.file.as_deref().unwrap_or_default(), f.message);
+            c.code = f.code;
+            c
+        })
+        .collect();
+    Ok(ActionResponse::ran(found, Attribution::ByFile))
 }
 
 /// Whether `path` is a Kubernetes manifest: a `.yaml` / `.yml` whose first document has top-level `apiVersion`

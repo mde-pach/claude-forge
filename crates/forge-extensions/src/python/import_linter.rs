@@ -10,13 +10,12 @@
 //! changed, for the whole project, and otherwise when import-linter run on the tree as it was at the base did not
 //! report it. Every chain that counts fails the check: the contracts are the project's declared architecture.
 
-use forge_core::world::proc::Invocation;
 use forge_sdk::action::{ActionResponse, Attribution, Candidate, Location, NoteKind, Nowhere};
+use forge_sdk::tools::{Passed, RunDir, ToolCall};
 use forge_sdk::{Registry, kind};
 
 use super::whole::{Located, base_tree, role_dirs, touches, walk};
 use crate::support::formats;
-use crate::support::tools::{Ran, invocation, run};
 use crate::support::{Answer, Call, ExtError, candidate, note, regex, respond};
 
 /// The tool.
@@ -24,9 +23,6 @@ const TOOL: &str = "lint-imports";
 
 /// The role of the caches test and lint runs rewrite: left out of the base tree.
 const TOOL_CACHES: &str = "tool-caches";
-
-/// rich wraps its report at 80 columns when it is not a terminal: one chain, one line.
-const COLUMNS: &str = "10000";
 
 /// lint-imports' exits: every contract kept, a contract broken.
 const EXIT_KEPT: i32 = 0;
@@ -169,15 +165,15 @@ fn is_input(f: &str) -> bool {
 }
 
 fn check(call: &Call<'_>) -> Answer {
-    let unit = call.req.unit_dir();
-    let out = lint(call, &unit)?;
+    let out = lint(call, RunDir::Unit(String::new()))?;
     if out.exited_with(&[EXIT_KEPT]) {
         return Ok(ActionResponse::ran(Vec::new(), Attribution::SelfAttributed));
     }
-    let Some(broken) = parse(&out.stdout).or_else(|| parse(&out.both())).filter(|_| out.exited_with(&[EXIT_BROKEN]))
-    else {
-        return Ok(ActionResponse::ran(Vec::new(), Attribution::SelfAttributed)
-            .with_note(note(NoteKind::ForgeFailure, format!("not checked: {}", out.failed()))));
+    let Some(broken) = report(&out).filter(|_| out.exited_with(&[EXIT_BROKEN])) else {
+        return Ok(ActionResponse::ran(Vec::new(), Attribution::SelfAttributed).with_note(note(
+            NoteKind::ForgeFailure,
+            format!("not checked: {TOOL} could not run ({})", out.last_line()),
+        )));
     };
     let every = call.change().is_none() || contracts_changed(call)?;
     let skip = role_dirs(call, &[TOOL_CACHES.to_owned()])?;
@@ -220,24 +216,28 @@ fn check(call: &Call<'_>) -> Answer {
     Ok(response)
 }
 
-/// `lint-imports` on the tree at `dir`.
-fn lint(call: &Call<'_>, dir: &std::path::Path) -> Result<Ran, ExtError> {
-    let inv: Invocation = invocation(call.req, TOOL)?.arg("--no-cache").env("COLUMNS", COLUMNS).cwd(dir);
-    run(call.ports, TOOL, &inv)
+/// `lint-imports` on the unit or on a tree of the call's own: the tool file's `lint` operation, its report passed
+/// through (its sectioned report of contracts and import chains is read here).
+fn lint(call: &Call<'_>, dir: RunDir) -> Result<Passed, ExtError> {
+    call.pass_tool(&ToolCall::new(TOOL, "lint").dir(dir))
+}
+
+/// The report's broken contracts, from standard output, else both outputs.
+fn report(out: &Passed) -> Option<Broken> {
+    parse(&out.stdout).or_else(|| parse(&format!("{}\n{}", out.stdout, out.stderr)))
 }
 
 /// The entries naming no import that the tree as it was at the base reports; `Err`: why the base could not tell.
 fn base_entries(call: &Call<'_>, sources: &[String]) -> Result<Result<Vec<(String, String)>, String>, ExtError> {
     let dest = call.req.tmp.join("import-linter-base");
     base_tree(call, &dest, sources, is_input)?;
-    let out = lint(call, &dest)?;
+    let out = lint(call, RunDir::Own(dest))?;
     if out.exited_with(&[EXIT_KEPT]) {
         return Ok(Ok(Vec::new()));
     }
-    Ok(parse(&out.stdout)
-        .or_else(|| parse(&out.both()))
+    Ok(report(&out)
         .map(|b| b.other.iter().map(|(c, t)| (c.clone(), dependency(t))).collect())
-        .ok_or_else(|| out.failed().to_string()))
+        .ok_or_else(|| format!("{TOOL} could not run ({})", out.last_line())))
 }
 
 /// The candidate of a placed chain: at its importer's line, else nowhere.

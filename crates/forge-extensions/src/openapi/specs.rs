@@ -10,15 +10,14 @@
 //! Both compare with the base themselves, so their candidates are taken as they are.
 
 use std::collections::BTreeSet;
-use std::path::Path;
 
 use forge_sdk::action::{ActionResponse, Attribution, Candidate, Change, LineRange, Location};
 use forge_sdk::files::{EntryKind, FileView};
+use forge_sdk::tools::ToolCall;
 use forge_sdk::{Registry, kind};
 use serde::Deserialize;
 
-use crate::support::text::{dir_of, join, last_line};
-use crate::support::tools::{self, Ran};
+use crate::support::text::{dir_of, join};
 use crate::support::{Answer, Call, ExtError, regex, respond};
 
 /// The tools.
@@ -96,72 +95,26 @@ fn lint(call: &Call<'_>) -> Result<Vec<Candidate>, ExtError> {
     let ruleset = SPECTRAL_RULESETS.iter().find(|r| call.unit().is_file(r));
     let mut found = Vec::new();
     if call.unit().is_file(REDOCLY_CONFIG) || ruleset.is_none() {
-        let inv = tools::invocation(call.req, REDOCLY)?
-            .args(["lint", "--format=github-actions"])
-            .args(&docs)
-            .cwd(call.unit().root());
-        found.extend(redocly(call, &tools::run(call.ports, REDOCLY, &inv)?)?);
+        found.extend(read(call, &ToolCall::new(REDOCLY, "lint").files(docs.clone()))?);
     }
     if let Some(ruleset) = ruleset {
-        let inv = tools::invocation(call.req, SPECTRAL)?
-            .args(["lint", "--format", "text", "--fail-severity", "error", "--ruleset", ruleset])
-            .args(&docs)
-            .cwd(call.unit().root());
-        found.extend(spectral(call, &tools::run(call.ports, SPECTRAL, &inv)?)?);
+        // `lint`: --ruleset {1}
+        found.extend(read(call, &ToolCall::new(SPECTRAL, "lint").args([*ruleset]).files(docs.clone()))?);
     }
     Ok(found.into_iter().filter(|c| added(call.change(), c)).collect())
 }
 
-/// Redocly's errors: `::error file=<path>,line=<n>,…,title=<rule>::<message>%0A…`. Exit 1 is errors, and also a
-/// document it cannot read: one without an error line could not lint.
-fn redocly(call: &Call<'_>, ran: &Ran) -> Result<Vec<Candidate>, ExtError> {
-    let mut out = Vec::new();
-    for l in ran.stdout.lines() {
-        let Some(c) = regex!(r"^::error (.*?)::(.*?)(?:%0A.*)?$").captures(l) else { continue };
-        let prop = |k: &str| c[1].split(',').find_map(|p| p.strip_prefix(&format!("{k}="))).map(str::to_owned);
-        let file = relative(call.unit().root(), &prop("file").unwrap_or_default());
-        let line = prop("line").and_then(|n| n.parse().ok()).unwrap_or(0);
-        let message = match prop("title") {
-            Some(code) => format!("{code}: {}", &c[2]),
-            None => c[2].to_owned(),
-        };
-        let mut cand = call.at_line(&file, line, message);
-        cand.code = prop("title");
-        out.push(cand);
-    }
-    if out.is_empty() && !ran.exited_with(&[0]) {
-        return Err(ran.failed());
-    }
-    Ok(out)
-}
-
-/// Spectral's errors: `<path>:<line>:<col> error <code> "<message>"`. Exit 1 is errors (and a usage error), 2 a run
-/// that could not lint.
-fn spectral(call: &Call<'_>, ran: &Ran) -> Result<Vec<Candidate>, ExtError> {
-    let mut out = Vec::new();
-    for l in ran.both().lines() {
-        let Some(c) = regex!(r#"^\s*(\S+):([0-9]+):[0-9]+ (error|warning|information|hint) (\S+) "?(.*?)"?\s*$"#)
-            .captures(l)
-        else {
-            continue;
-        };
-        if &c[3] != "error" {
-            continue;
-        }
-        let file = relative(call.unit().root(), &c[1]);
-        let mut cand = call.at_line(&file, c[2].parse().unwrap_or(0), format!("{}: {}", &c[4], &c[5]));
-        cand.code = Some(c[4].to_owned());
-        out.push(cand);
-    }
-    if out.is_empty() && !ran.exited_with(&[0]) {
-        return Err(ran.failed());
-    }
-    Ok(out)
-}
-
-/// A path a tool printed, unit-relative (they print absolute paths or paths from the working directory).
-fn relative(root: &Path, printed: &str) -> String {
-    Path::new(printed).strip_prefix(root).map_or_else(|_| printed.to_owned(), |p| p.to_string_lossy().into_owned())
+/// A lint operation's findings (its reader keeps the errors), each at its line.
+fn read(call: &Call<'_>, run: &ToolCall) -> Result<Vec<Candidate>, ExtError> {
+    Ok(call
+        .read_tool(run)?
+        .into_iter()
+        .map(|f| {
+            let mut c = call.at_line(f.file.as_deref().unwrap_or_default(), f.line.unwrap_or(0), f.message);
+            c.code = f.code;
+            c
+        })
+        .collect())
 }
 
 /// Whether a candidate is on a line the change adds (every candidate for the whole project).
@@ -180,7 +133,6 @@ fn breaking(call: &Call<'_>) -> Result<Vec<Candidate>, ExtError> {
     let mut docs = Vec::new();
     search(call.unit(), "", 0, &mut docs)?;
     let base_tree = call.req.tmp.join("openapi-base");
-    let oasdiff = tools::invocation(call.req, OASDIFF)?;
     let mut found = Vec::new();
     for doc in docs {
         let Some(base) = call.before(&doc)? else { continue };
@@ -197,23 +149,9 @@ fn breaking(call: &Call<'_>) -> Result<Vec<Candidate>, ExtError> {
             }
             std::fs::write(&path, text).map_err(|source| ExtError::Write { path: path.clone(), source })?;
         }
-        let inv = oasdiff
-            .clone()
-            .arg("breaking")
-            .arg(base_tree.join(&doc))
-            .arg(&doc)
-            .args(["--fail-on", "ERR", "--format", "singleline"])
-            .cwd(call.unit().root());
-        let ran = tools::run(call.ports, OASDIFF, &inv)?;
-        if !ran.exited_with(&[0, 1]) {
-            return Err(ExtError::ToolFailed {
-                tool: OASDIFF.to_owned(),
-                why: format!("could not compare {doc}: {}", last_line(&ran.both())),
-            });
-        }
-        found.extend(
-            ran.stdout.lines().filter(|l| l.starts_with("error at ")).map(|l| call.at_file(&doc, l.to_owned())),
-        );
+        // `diff`: breaking {base}/{file} {file}, ERR-level changes; the reader's findings name no file
+        let diff = ToolCall::new(OASDIFF, "diff").files([doc.clone()]).base(&base_tree);
+        found.extend(call.read_tool(&diff)?.into_iter().map(|f| call.at_file(&doc, f.message)));
     }
     Ok(found)
 }

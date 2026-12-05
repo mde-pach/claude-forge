@@ -1,6 +1,4 @@
-//! Small text helpers: repository paths, whole-word matches, colour codes.
-
-use super::regex;
+//! Small text helpers: repository paths, whole-word matches.
 
 /// The directory part of a unit-relative path (`""` for a file at the unit's top).
 pub(crate) fn dir_of(path: &str) -> &str {
@@ -18,16 +16,6 @@ pub(crate) fn join(dir: &str, name: &str) -> String {
         "" | "." => name.to_owned(),
         d => format!("{}/{name}", d.trim_end_matches('/')),
     }
-}
-
-/// `text` without ANSI colour codes.
-pub(crate) fn strip_ansi(text: &str) -> String {
-    regex!(r"\x1b\[[0-9;?]*[ -/]*[@-~]").replace_all(text, "").into_owned()
-}
-
-/// The last non-blank line of a tool's output, without colours; `no output` when there is none.
-pub(crate) fn last_line(text: &str) -> String {
-    strip_ansi(text).lines().rev().map(str::trim).find(|l| !l.is_empty()).unwrap_or("no output").to_owned()
 }
 
 /// Whether `c` is part of a JavaScript (or Python) identifier.
