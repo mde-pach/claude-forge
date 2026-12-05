@@ -78,6 +78,19 @@ codes:
     "lint/suspicious/noShadow": {since: "2.5.0", codes: ["lint/suspicious/noShadow", "lint/nursery/noShadow"], names: ["noShadow"]}
 
 # The audit of a `tool: biome` target (§11): the examples as files, Biome's JSON reporter.
+# Where the project configures Biome, and how the project rules' settings reach it (§11.1):
+# Forge's `.forge/tools/biome.settings.json`, in the project config's `extends` (not named
+# `biome.json`: Biome takes any `biome.json` below the root for a nested root config, and refuses it).
+config:
+  places:
+    - {file: biome.json}
+    - {file: biome.jsonc}
+forge_config:
+  format: json
+  include: {file: biome.settings.json, key: extends, list: true, dot: true}
+  create: biome.json
+  local_arg: "--config-path"
+  local_env: BIOME_CONFIG_PATH
 audit:
   op: lint-json
   example: files
@@ -87,6 +100,11 @@ audit:
     json: {items: "diagnostics[]", fields: {code: category, level: severity}}
     severity: {error: [error], advice: ["*"]}
   unsatisfied: "Biome rules not at error"
+  # a rule without examples: its level in the project's config and the files it extends (a
+  # group's own level covers its rules)
+  effective:
+    at: [{code: '^lint/(?P<group>[^/]+)/(?P<name>.+)$', pointers: ["/linter/rules/{group}/{name}", "/linter/rules/{group}"]}]
+    on: ["error"]
   places:
     files: [biome.json, biome.jsonc]
     deps: {npm: "@biomejs/biome"}

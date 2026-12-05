@@ -1,0 +1,14 @@
+id: python/fastapi/ruff
+description: "The ruff checks switched on in fastapi code report as errors: fix what ruff says."
+scope: {"language": "python"}
+enforce:
+  # FastAPI dependencies use Annotated[T, Depends(dep)], not a Depends() default value.
+  - target: tool
+    tool: ruff
+    expects: "FAST002"
+    snippet: "[tool.ruff.lint] extend-select = [\"FAST002\"]"
+  # Every {param} in a route's path is a parameter of its function (ruff FAST003): a path parameter missing from the signature is ignored, and the route serves the wrong resource.
+  - target: tool
+    tool: ruff
+    expects: "FAST003"
+    snippet: "[tool.ruff.lint] extend-select = [\"FAST003\"]"

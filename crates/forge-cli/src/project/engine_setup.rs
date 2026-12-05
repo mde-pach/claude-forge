@@ -45,7 +45,7 @@ pub trait Person {
 }
 
 /// The terminal on stdin, when there is one.
-struct Terminal;
+pub(super) struct Terminal;
 
 impl Person for Terminal {
     fn answer(&mut self, question: &str) -> String {

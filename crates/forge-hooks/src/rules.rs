@@ -223,7 +223,12 @@ pub fn adapters_key(root: &Path) -> String {
 /// The key of the files at `root` the cache follows: its packaging files and its own adapters.
 fn root_key(root: &Path, packaging: &[String]) -> String {
     let adapters = adapters_key(root);
-    let facts = facts_key(root, packaging);
+    // who each rule is enforced for: the project's decisions and this person's (§5.1)
+    let decisions: Vec<String> = ["forge.yaml", forge_packs::LOCAL_CONFIG]
+        .iter()
+        .filter_map(|f| meta_key(&root.join(f)).map(|m| format!("{f}={m}")))
+        .collect();
+    let facts = format!("{}|{}", facts_key(root, packaging), decisions.join(";"));
     if adapters.is_empty() {
         facts
     } else {
@@ -379,8 +384,9 @@ fn rebuild(source: &Source, lock: &forge_render::lock::Lock) -> Option<HookCache
         None => (by_lock(), RootFacts::new(), Vec::new(), defaults()),
         Some(repo) => match plan_now(repo, &set) {
             Err(_) => (by_lock(), pm_facts(repo), caps_by_lock(), defaults()),
-            Ok((now, facts, caps, roles)) => {
-                // the rules of the packs the lock records, and the local rules: the lock's
+            Ok((now, facts, caps, roles, mine)) => {
+                // the rules of the packs the lock records, and the local rules: the lock's, and
+                // this person's own (never in the shared lock)
                 let decided: Vec<&str> = set
                     .packs
                     .values()
@@ -391,7 +397,11 @@ fn rebuild(source: &Source, lock: &forge_render::lock::Lock) -> Option<HookCache
                     .collect();
                 let active = all()
                     .filter(|r| now.contains(&r.id))
-                    .filter(|r| lock.rules.contains_key(&r.id) || !decided.contains(&r.id.as_str()))
+                    .filter(|r| {
+                        lock.rules.contains_key(&r.id)
+                            || !decided.contains(&r.id.as_str())
+                            || mine.contains(&r.id)
+                    })
                     .collect();
                 (active, facts, caps, roles)
             }
@@ -405,6 +415,19 @@ fn rebuild(source: &Source, lock: &forge_render::lock::Lock) -> Option<HookCache
     });
     let role = |r: &str| roles.get(r).cloned().unwrap_or_default();
     let fact = |name: &str| root_facts.get(name).cloned();
+    // Forge's copies on the agent's PATH: where their adapter's `session_path` holds (uv), and
+    // every provisioned tool with executables of its own there that an active check runs (ty,
+    // ruff: the agent runs what Forge runs)
+    let run: std::collections::BTreeSet<String> = active
+        .iter()
+        .flat_map(|r| r.enforce.iter())
+        .filter_map(|t| match t {
+            forge_packs::model::Target::Check(c) => Some(c),
+            _ => None,
+        })
+        .flat_map(|c| c.commands())
+        .flat_map(forge_check::probe::do_tools)
+        .collect();
     let path_tools = match source.repo {
         None => Vec::new(),
         Some(repo) => {
@@ -412,12 +435,13 @@ fn rebuild(source: &Source, lock: &forge_render::lock::Lock) -> Option<HookCache
             adapters
                 .entries()
                 .into_iter()
-                .filter(|e| e.session_path)
                 .filter_map(|e| adapters.get(&e.tool))
                 .filter(|a| {
                     a.session_path
                         .as_ref()
                         .is_some_and(|p| p.holds(&root_facts))
+                        || (run.contains(&a.tool)
+                            && a.provision.as_ref().is_some_and(|p| !p.path.is_empty()))
                 })
                 .map(|a| a.tool.clone())
                 .collect()
@@ -477,11 +501,14 @@ type RootFacts = std::collections::BTreeMap<String, String>;
 /// The rule ids a plan of `repo` as it is now selects, and the root's package-manager facts.
 /// What a plan of the repository as it is now selects: the active rule ids, the root's facts,
 /// the active capabilities, and every role's effective patterns.
+/// The active rules, the root's facts, the capabilities, the roles, and the rules enforced for
+/// this person only (§5.1).
 type Now = (
     Vec<String>,
     RootFacts,
     Vec<forge_packs::model::Capability>,
     Roles,
+    Vec<String>,
 );
 
 fn plan_now(repo: &Path, set: &forge_packs::PackSet) -> Result<Now, String> {
@@ -498,6 +525,12 @@ fn plan_now(repo: &Path, set: &forge_packs::PackSet) -> Result<Now, String> {
         set.roles
             .keys()
             .map(|r| (r.clone(), sel.roles.patterns(r).to_vec()))
+            .collect(),
+        sel.plan
+            .active
+            .iter()
+            .filter(|st| st.just_me)
+            .map(|st| st.rule.id.clone())
             .collect(),
     ))
 }

@@ -37,14 +37,12 @@ pub fn select_capabilities(
     let active_ids: Vec<&str> = site.active.packs.iter().map(|p| p.id.as_str()).collect();
     let (caps, w) = set.select_capabilities(&active_ids, level);
     warnings.extend(w);
-    let disables: Vec<&Disable> = config
-        .and_then(|c| c.disable.as_ref())
-        .into_iter()
-        .flatten()
-        .collect();
     for c in caps {
-        if let Some(d) = disables.iter().find(|d| d.id == c.id) {
-            out.disabled.push((*d).clone());
+        if let Some(forge_packs::model::Decided::Off(reason)) = config.map(|p| p.decided(&c.id)) {
+            out.disabled.push(Disable {
+                id: c.id.clone(),
+                reason,
+            });
         } else if site.holds(&c.pack, c.when.as_ref()) {
             out.active.push(c.clone());
         } else {
@@ -57,8 +55,7 @@ pub fn select_capabilities(
     out
 }
 
-/// Whether `id` names a capability of `set` (active or not): a `disable` naming one is not
-/// about a rule.
+/// Whether `id` names a capability of `set` (active or not).
 pub fn is_capability(set: &PackSet, id: &str) -> bool {
     set.capability(id).is_some()
 }

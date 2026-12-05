@@ -64,43 +64,59 @@ fn grep_examples() {
     );
 }
 
-/// Every built-in ruff target's snippet merges into the generated ruff.toml and selects the code
-/// the rule expects: `file_config` skips a snippet it cannot parse, so a broken one would leave
-/// its rule unenforced without a word.
+/// Every built-in tool target's snippet reaches Forge's file of the tool's settings (§11.1): the
+/// merge skips a snippet it cannot parse, so a broken one would leave its rule unenforced without
+/// a word. A ruff snippet selects the code its rule expects.
 #[test]
-fn ruff_snippets_select_their_codes() {
+fn tool_snippets_reach_forges_files() {
+    use forge_packs::adapter::ConfigFormat;
     use forge_packs::model::Target;
-    let ruff = forge_check::adapters::Adapter::builtin("ruff").unwrap();
-    let own = ruff.own_config.as_ref().unwrap();
     let mut checked = 0;
     for rule in rules() {
         for t in &rule.enforce {
             let Target::Tool(t) = t else { continue };
-            if t.tool != "ruff" {
-                continue;
+            let a = forge_check::adapters::Adapter::builtin(&t.tool).unwrap();
+            let fc = a
+                .forge_config
+                .as_ref()
+                .unwrap_or_else(|| panic!("{}: {} has no forge_config", rule.id, t.tool));
+            match fc.format {
+                ConfigFormat::Toml => {
+                    let table = fc.table.as_deref().unwrap();
+                    let text =
+                        forge_check::tool_settings::toml_file(table, None, [t.snippet.as_str()])
+                            .unwrap_or_else(|| {
+                                panic!("{}: its snippet gives no settings: {}", rule.id, t.snippet)
+                            });
+                    if t.tool == "ruff" {
+                        let config: toml::Table = text.parse().unwrap();
+                        let codes: Vec<&str> = ["select", "extend-select"]
+                            .iter()
+                            .filter_map(|k| config.get("lint")?.get(k)?.as_array())
+                            .flatten()
+                            .filter_map(|v| v.as_str())
+                            .collect();
+                        assert!(
+                            codes.iter().any(|c| t.expects.starts_with(c)),
+                            "{}: its snippet does not select {} (got {codes:?}): {}",
+                            rule.id,
+                            t.expects,
+                            t.snippet
+                        );
+                    }
+                }
+                ConfigFormat::Json | ConfigFormat::EslintFlat => {
+                    let o = forge_check::tool_settings::json_object(None, [t.snippet.as_str()]);
+                    assert!(
+                        !o.is_empty(),
+                        "{}: its snippet is not JSON members: {}",
+                        rule.id,
+                        t.snippet
+                    );
+                }
             }
-            let text = forge_check::own_config::file_config(
-                own,
-                "[lint]\nselect = []\n",
-                [t.snippet.as_str()],
-            )
-            .unwrap_or_else(|| panic!("{}: the template did not parse", rule.id));
-            let config: toml::Table = text.parse().unwrap();
-            let select: Vec<&str> = config["lint"]["select"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .filter_map(|v| v.as_str())
-                .collect();
-            assert!(
-                select.iter().any(|c| t.expects.starts_with(c)),
-                "{}: its snippet does not select {} (got {select:?}): {}",
-                rule.id,
-                t.expects,
-                t.snippet
-            );
             checked += 1;
         }
     }
-    assert!(checked > 100, "{checked} ruff targets");
+    assert!(checked > 150, "{checked} tool targets");
 }

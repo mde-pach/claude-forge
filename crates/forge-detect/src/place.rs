@@ -27,9 +27,25 @@ pub enum ConfigFound {
 
 /// The configuration a tool would read for `dir`, looking up to `root` as the tool does: the
 /// first of its `places` that holds (a file without its table ends the search where the place
-/// says so). `None`: the project leaves the tool to its defaults, so Forge's own runs of it pass
-/// what the active rules expect (§11.2).
+/// says so). `None`: the project leaves the tool to its defaults.
 pub fn tool_config(c: &ToolConfig, dir: &Path, root: &Path) -> Option<ConfigFound> {
+    tool_config_file(c, dir, root).map(|(file, table)| match table {
+        Some(_) => ConfigFound::Table,
+        None => ConfigFound::File(
+            file.file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default(),
+        ),
+    })
+}
+
+/// The file of the configuration a tool would read for `dir` (as [`tool_config`] finds it), and
+/// the dotted table holding the tool's settings when it is a shared file's.
+pub fn tool_config_file(
+    c: &ToolConfig,
+    dir: &Path,
+    root: &Path,
+) -> Option<(std::path::PathBuf, Option<String>)> {
     let mut d = dir;
     loop {
         for p in &c.places {
@@ -47,8 +63,8 @@ pub fn tool_config(c: &ToolConfig, dir: &Path, root: &Path) -> Option<ConfigFoun
                     (None, None) => true,
                 };
             match (holds, &p.table) {
-                (true, Some(_)) => return Some(ConfigFound::Table),
-                (true, None) => return Some(ConfigFound::File(p.file.clone())),
+                (true, Some(t)) => return Some((file, Some(t.clone()))),
+                (true, None) => return Some((file, None)),
                 (false, _) if p.ends_search => return None,
                 _ => {}
             }

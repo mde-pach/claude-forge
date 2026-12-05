@@ -12,16 +12,34 @@ forge: "0.6"                      # required: the Forge version the file is writ
 packs:
   add: [typescript/zod]           # activate a pack (and its ancestors)
   remove: [typescript/playwright] # deactivate a pack and its sub-packs
-disable:
-  - id: python/pytest/run
-    reason: The suite needs a GPU; it runs in CI only.
+enforce:                          # who each rule is enforced for
+  python: project                 # every python rule, for everyone
+  python/ruff: local              # left to each person (their .forge/local/forge.yaml)
+  python/pytest/run: {off: "The suite needs a GPU; it runs in CI only."}
 accept:                           # a config change the ratchet reported, made on purpose
   - rule: typescript/config-ratchet
     change: "biome.json: linter.rules.suspicious.noExplicitAny error -> warn"
     reason: Migrating the legacy API client; back to error by Q3.
 ```
 
-A rule you don't want is disabled with a reason; so is a [capability](../capabilities/), by its id.
+Each active rule is enforced for the project (everyone, CI included), left to each person, or off with a reason; a [capability](../capabilities/) is turned off the same way, by its id. An entry names a pack or a rule, and the most specific one decides. `forge apply` asks about the rules nobody decided yet, a pack at a time, and writes your answers here; until someone decides, a rule is enforced for the project.
+
+To be stricter than your team on a repository, take the rules it leaves to each person (or turns off) in `.forge/local/forge.yaml`, which is never committed:
+
+```yaml
+enforce:
+  python/ruff: local
+```
+
+Those rules are enforced by your hooks and your pre-commit hook only, never in CI, and `forge status` lists them `(just me)`. The local file only adds: it cannot turn off a rule the project enforces.
+
+### Where the tools' settings go
+
+The settings of the rules your project enforces (ruff's codes, ty's levels, Biome's, oxlint's and ESLint's rules, tsc's options) are in `.forge/tools/`, which `forge apply` writes and your project's own config includes: one line it adds once (`extend = ".forge/tools/ruff.toml"`, `"extends": ["./.forge/tools/biome.settings.json"]`), or the config it creates where you have none. ty's config includes no other file, so its levels are written in `ty.toml` or `[tool.ty.rules]`. Commit `.forge/tools/` with the rest. Running `ruff check` or `biome lint` yourself then gives the same verdict as Forge's checks.
+
+Your own config stays the authority: a setting of yours that turns a project rule's code off wins, and `forge apply` and `forge status` say so (a ruff `select` replaces what the file it extends selects: make it `extend-select`).
+
+Your own rules' settings go in `.forge/local/tools/`, which includes the project's config and is never committed. Forge's checks pass it to the tool; in your agent's session, `TY_CONFIG_FILE` and `BIOME_CONFIG_PATH` point to it, and for the other tools the agent is told the option to pass.
 
 `accept` answers the config ratchet (`python/config-ratchet`, `typescript/config-ratchet`): when a tool config is loosened (a lint rule lowered, a strict flag removed, a path excluded, a coverage threshold lowered), the check fails at Stop, at pre-commit and in CI with one line per setting. Copying that line into `accept` with a reason records the change as deliberate. When the commit-time check refuses a commit, it prints the entry to paste: a whole `forge.yaml` (with its `forge:` line) where the repository has none, else the entry for its `accept:` list. The file format is in [Schemas](../../reference/schemas/#forge).
 

@@ -46,7 +46,7 @@ fn ruff(dir: &Path, version: &str, always: bool) {
         dir,
         ".venv/bin/ruff",
         &format!(
-            "#!/bin/sh\ncase \"$1\" in --version) echo 'ruff {version}'; exit 0 ;; esac\nif {test}; then echo '[{{\"code\": \"S307\"}}]'; exit 1; fi\necho '[]'\n"
+            "#!/bin/sh\ncase \"$1\" in --version) echo 'ruff {version}'; exit 0 ;; esac\ncase \" $* \" in *' --show-settings '*) printf 'linter.rules.enabled = [\\n\\tsuspicious-eval-usage (S307),\\n]\\n'; exit 0 ;; esac\nif {test}; then echo '[{{\"code\": \"S307\"}}]'; exit 1; fi\necho '[]'\n"
         ),
     );
 }
@@ -78,7 +78,7 @@ fn ruff_satisfied_unsatisfied_and_noisy() {
     let a = audit(d.path(), &r);
     assert_eq!(a.status, AuditStatus::Satisfied, "{a:?}");
     assert_eq!(format_audit(&a), "forge: acme/r ruff S307: satisfied");
-    // a config that does not select the code: the match example is not reported
+    // a config that does not select the code: the config ruff runs with says so first
     let d = tempfile::tempdir().unwrap();
     std::fs::write(d.path().join("ruff.toml"), "line-length = 100\n").unwrap();
     exe(
@@ -90,7 +90,7 @@ fn ruff_satisfied_unsatisfied_and_noisy() {
     assert_eq!(a.status, AuditStatus::Unsatisfied);
     assert_eq!(
         format_audit(&a),
-        "forge: acme/r ruff S307: unsatisfied (S307 not reported for: eval(x))\n  add to the ruff config: the snippet"
+        "forge: acme/r ruff S307: unsatisfied (not on at a level that blocks in the config ruff runs with here: the project's config switches it off, or does not include Forge's settings (forge apply says what to change))"
     );
     // reported for the no_match example too
     let d = tempfile::tempdir().unwrap();
@@ -207,7 +207,11 @@ fn a_tool_not_installed_is_skipped() {
 fn a_fixture_of_several_files_runs_together() {
     home();
     let d = tempfile::tempdir().unwrap();
-    std::fs::write(d.path().join("biome.json"), "{}\n").unwrap();
+    std::fs::write(
+        d.path().join("biome.json"),
+        "{\"linter\": {\"rules\": {\"suspicious\": {\"noImportCycles\": \"error\"}}}}\n",
+    )
+    .unwrap();
     // reports the cycle when it is given both modules and each imports the other
     exe(
         d.path(),
@@ -248,6 +252,12 @@ fn a_warning_is_unsatisfied() {
         "node_modules/.bin/biome",
         "#!/bin/sh\ncase \"$1\" in --version) echo 'Version: 2.6.3'; exit 0 ;; esac\necho '{\"diagnostics\": [{\"category\": \"lint/suspicious/noExplicitAny\", \"severity\": \"warning\"}]}'\n",
     );
+    // the config has it at error; the tool reports it as a warning all the same
+    std::fs::write(
+        d.path().join("biome.json"),
+        "{\"linter\": {\"rules\": {\"suspicious\": {\"noExplicitAny\": \"error\"}}}}\n",
+    )
+    .unwrap();
     let r = rule(
         "biome",
         "lint/suspicious/noExplicitAny",
@@ -268,160 +278,120 @@ fn a_warning_is_unsatisfied() {
         .unwrap()
         .flatten()
         .map(|e| e.file_name())
-        .filter(|n| n != "node_modules")
+        .filter(|n| n != "node_modules" && n != "biome.json")
         .collect();
     assert!(left.is_empty(), "{left:?}");
 }
 
-/// Without a ruff config of the project's, Forge's ruff runs (and so the audit) with Forge's
-/// config, the rule's snippet included; with one, the project's ruff and config decide.
+/// Audits print one line per rule, tool and outcome, the codes joined: the settings are in
+/// Forge's file of the tool's (§11.1), so there is no config block to add.
 #[test]
-fn ruff_without_a_project_config_selects_the_rules_codes() {
-    home();
-    let mut r = rule("ruff", "S307", "python", "eval(x)", "x = 1");
-    r.1.snippet = "[tool.ruff.lint] extend-select = [\"S307\"]".into();
-    r.0.enforce = vec![Target::Tool(r.1.clone())];
-    let d = tempfile::tempdir().unwrap();
-    // Forge's ruff (here: found on PATH, the cache having none) reports S307 for eval( only
-    // when the command line selects it; the project's own reports nothing
-    let bin = tempfile::tempdir().unwrap();
-    exe(
-        d.path(),
-        ".venv/bin/ruff",
-        "#!/bin/sh\ncase \"$1\" in --version) echo 'ruff 0.17.1'; exit 0 ;; esac\necho '[]'\n",
-    );
-    exe(
-        bin.path(),
-        "ruff",
-        "#!/bin/sh\ncase \"$1\" in --version) echo 'ruff 0.17.1'; exit 0 ;; esac\ncase \" $* \" in *'\"S307\"'*) grep -q 'eval(' && { echo '[{\"code\": \"S307\"}]'; exit 1; } ;; esac\necho '[]'\n",
-    );
-    std::fs::write(d.path().join("pyproject.toml"), "[project]\nname = \"x\"\n").unwrap();
-    let tools = LocalTools {
-        path: Some(bin.path().to_string_lossy().into_owned()),
-        ..Default::default()
-    };
-    let a = audit_target(&tools, d.path(), &r.0, &r.1, "");
-    assert_eq!(a.status, AuditStatus::Satisfied, "{a:?}");
-    // [tool.ruff]: the project's config decides, and it does not select S307
-    std::fs::write(
-        d.path().join("pyproject.toml"),
-        "[project]\nname = \"x\"\n\n[tool.ruff]\nline-length = 100\n",
-    )
-    .unwrap();
-    let a = audit_target(&tools, d.path(), &r.0, &r.1, "");
-    assert_eq!(a.status, AuditStatus::Unsatisfied, "{a:?}");
-}
-
-/// ty is Forge's pinned tool: where the project leaves ty to its defaults, Forge's runs set the
-/// rule's level (`--error <rule>`), so the audit does too and the rule is satisfied with no config
-/// to add. Where the project configures ty, its config decides, and the snippet is written for
-/// the file it uses.
-#[test]
-fn ty_without_a_project_config_runs_at_the_rules_levels() {
-    home();
-    let bin = tempfile::tempdir().unwrap();
-    // reports redundant-cast for a cast() example: as an error only when asked to
-    exe(
-        bin.path(),
-        "ty",
-        "#!/bin/sh\ncase \"$1\" in --version) echo 'ty 0.0.86'; exit 0 ;; esac\nfor a; do case $a in *.py) f=$a ;; esac; done\ngrep -q 'cast(' \"$f\" || { echo '[]'; exit 0; }\nsev=minor; case \" $* \" in *' --error redundant-cast '*) sev=major ;; esac\necho \"[{\\\"check_name\\\": \\\"redundant-cast\\\", \\\"severity\\\": \\\"$sev\\\"}]\"; exit 1\n",
-    );
-    let tools = LocalTools {
-        path: Some(bin.path().to_string_lossy().into_owned()),
-        ..Default::default()
-    };
-    let r: Rule = serde_json::from_value(json!({
-        "id": "acme/cast", "description": "No redundant cast.",
-        "scope": {"language": "python"},
-        "enforce": [{"target": "tool", "tool": "ty", "expects": "redundant-cast",
-            "snippet": "[tool.ty.rules] redundant-cast = \"error\""}],
-        "examples": {"match": ["from typing import cast\nx = cast(int, 1)\n"], "no_match": ["x = 1\n"]},
-    }))
-    .unwrap();
-    let Target::Tool(t) = r.enforce[0].clone() else {
-        unreachable!()
-    };
-    // no ty config (a plain-scripts project, or a pyproject.toml without [tool.ty])
-    let d = tempfile::tempdir().unwrap();
-    std::fs::write(d.path().join("pyproject.toml"), "[project]\nname = \"x\"\n").unwrap();
-    let a = audit_target(&tools, d.path(), &r, &t, "");
-    assert_eq!(a.status, AuditStatus::Satisfied, "{a:?}");
-    // [tool.ty]: the project's levels; the rule is only a warning there
-    std::fs::write(
-        d.path().join("pyproject.toml"),
-        "[project]\nname = \"x\"\n\n[tool.ty.rules]\npossibly-unresolved-reference = \"error\"\n",
-    )
-    .unwrap();
-    let a = audit_target(&tools, d.path(), &r, &t, "");
-    assert_eq!(a.status, AuditStatus::Unsatisfied, "{a:?}");
-    assert_eq!(
-        a.snippet.as_deref(),
-        Some("[tool.ty.rules] redundant-cast = \"error\"")
-    );
-    // ty.toml: its tables have no tool.ty prefix
-    std::fs::write(d.path().join("ty.toml"), "[rules]\n").unwrap();
-    let a = audit_target(&tools, d.path(), &r, &t, "");
-    assert_eq!(a.status, AuditStatus::Unsatisfied, "{a:?}");
-    assert_eq!(
-        a.snippet.as_deref(),
-        Some("[rules] redundant-cast = \"error\"")
-    );
-}
-
-/// The config the unsatisfied audits lack is one block per tool and directory, merged by table,
-/// not one line per rule.
-#[test]
-fn unsatisfied_audits_suggest_one_block() {
-    let a = |rule: &str, tool: &str, expects: &str, snippet: &str| AuditResult {
+fn audits_print_one_line_per_rule() {
+    let a = |rule: &str, expects: &str, detail: &str| AuditResult {
         rule: rule.into(),
-        tool: tool.into(),
+        tool: "ruff".into(),
         expects: expects.into(),
         status: AuditStatus::Unsatisfied,
         dir: None,
-        detail: Some(format!("{expects} not reported for: x")),
-        snippet: Some(snippet.into()),
+        detail: Some(detail.into()),
+        snippet: Some("[tool.ruff.lint] extend-select = [\"X\"]".into()),
     };
     let audits = [
-        a(
-            "python/no-useless-cast",
-            "ty",
-            "redundant-cast",
-            "[tool.ty.rules] redundant-cast = \"error\"",
-        ),
-        a(
-            "python/no-deprecated",
-            "ty",
-            "deprecated",
-            "[tool.ty.rules] deprecated = \"error\"",
-        ),
-        a(
-            "python/a",
-            "ruff",
-            "S110",
-            "[tool.ruff.lint] extend-select = [\"S110\", \"S112\"]",
-        ),
-        a(
-            "python/b",
-            "ruff",
-            "TID251",
-            "[tool.ruff.lint]\nextend-select = [\"TID251\"]\n\n[tool.ruff.lint.flake8-tidy-imports.banned-api]\n\"x.y\".msg = \"no\"\n",
-        ),
+        a("python/ruff", "S110", "off"),
+        a("python/ruff", "S112", "off"),
+        a("python/banned-api", "TID251", "off"),
+        a("python/ruff", "S307", "S307 not reported for: x"),
     ];
     assert_eq!(
         format_audits(&audits),
-        "forge: python/no-useless-cast ty redundant-cast: unsatisfied (redundant-cast not reported for: x)
-forge: python/no-deprecated ty deprecated: unsatisfied (deprecated not reported for: x)
-forge: python/a ruff S110: unsatisfied (S110 not reported for: x)
-forge: python/b ruff TID251: unsatisfied (TID251 not reported for: x)
-forge: add to the ty config:
-  [tool.ty.rules]
-  redundant-cast = \"error\"
-  deprecated = \"error\"
-forge: add to the ruff config:
-  [tool.ruff.lint]
-  extend-select = [\"S110\", \"S112\", \"TID251\"]
-  [tool.ruff.lint.flake8-tidy-imports.banned-api]
-  \"x.y\".msg = \"no\""
+        "forge: python/ruff ruff S110, S112: unsatisfied (off)
+forge: python/banned-api ruff TID251: unsatisfied (off)
+forge: python/ruff ruff S307: unsatisfied (S307 not reported for: x)"
+    );
+}
+
+/// A rule without examples is audited by the config the tool runs with (§11.2): ty's level in
+/// the project's ty config, Biome's through the files its config extends, the project's own
+/// setting last.
+#[test]
+fn the_effective_config_decides_a_rule_without_examples() {
+    home();
+    let bin = tempfile::tempdir().unwrap();
+    exe(
+        bin.path(),
+        "ty",
+        "#!/bin/sh\ncase \"$1\" in --version) echo 'ty 0.0.86'; exit 0 ;; esac\necho '[]'\n",
+    );
+    let tools = LocalTools {
+        path: Some(bin.path().to_string_lossy().into_owned()),
+        ..Default::default()
+    };
+    let tool_rule = |tool: &str, expects: &str| -> (Rule, ToolTarget) {
+        let r: Rule = serde_json::from_value(json!({
+            "id": "acme/r", "description": "A convention.",
+            "scope": {"language": if tool == "ty" { "python" } else { "typescript" }},
+            "enforce": [{"target": "tool", "tool": tool, "expects": expects, "snippet": "x"}],
+        }))
+        .unwrap();
+        let Target::Tool(t) = r.enforce[0].clone() else {
+            unreachable!()
+        };
+        (r, t)
+    };
+    let d = tempfile::tempdir().unwrap();
+    std::fs::write(d.path().join("pyproject.toml"), "[project]\nname = \"x\"\n").unwrap();
+    let (r, t) = tool_rule("ty", "redundant-cast");
+    let st = |d: &Path| audit_target(&tools, d, &r, &t, "").status;
+    assert_eq!(st(d.path()), AuditStatus::Unsatisfied);
+    std::fs::write(
+        d.path().join("ty.toml"),
+        "[rules]\nredundant-cast = \"warn\"\n",
+    )
+    .unwrap();
+    assert_eq!(st(d.path()), AuditStatus::Unsatisfied);
+    std::fs::write(
+        d.path().join("ty.toml"),
+        "[rules]\nredundant-cast = \"error\"\n",
+    )
+    .unwrap();
+    assert_eq!(st(d.path()), AuditStatus::Satisfied);
+
+    // Biome: Forge's file, extended by the project's config, which may switch the rule off
+    let d = tempfile::tempdir().unwrap();
+    exe(
+        d.path(),
+        "node_modules/.bin/biome",
+        "#!/bin/sh\ncase \"$1\" in --version) echo 'Version: 2.6.10'; exit 0 ;; esac\necho '{}'\n",
+    );
+    std::fs::write(
+        d.path().join("package.json"),
+        "{\"devDependencies\": {\"@biomejs/biome\": \"2.6.10\"}}",
+    )
+    .unwrap();
+    std::fs::create_dir_all(d.path().join(".forge/tools")).unwrap();
+    std::fs::write(
+        d.path().join(".forge/tools/biome.settings.json"),
+        "{\"linter\": {\"rules\": {\"style\": {\"useImportType\": \"error\"}, \"a11y\": \"error\"}}}",
+    )
+    .unwrap();
+    let (r, t) = tool_rule("biome", "lint/style/useImportType");
+    let config = |own: &str| {
+        std::fs::write(
+            d.path().join("biome.json"),
+            format!("{{\"extends\": [\"./.forge/tools/biome.settings.json\"]{own}}}"),
+        )
+        .unwrap()
+    };
+    let st = || audit_target(&tools, d.path(), &r, &t, "");
+    config("");
+    assert_eq!(st().status, AuditStatus::Satisfied, "{:?}", st());
+    config(", \"linter\": {\"rules\": {\"style\": {\"useImportType\": \"off\"}}}");
+    assert_eq!(st().status, AuditStatus::Unsatisfied);
+    // a group's own level covers its rules
+    let (r2, t2) = tool_rule("biome", "lint/a11y/useAltText");
+    assert_eq!(
+        audit_target(&tools, d.path(), &r2, &t2, "").status,
+        AuditStatus::Satisfied
     );
 }
 

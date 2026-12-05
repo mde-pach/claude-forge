@@ -442,9 +442,9 @@ fn forge_yaml_is_validated() {
     for (what, yaml, want) in [
         ("an unknown key", "forge: \"0.6\"\nextra: 1\n", "extra"),
         (
-            "a disable without a reason",
-            "forge: \"0.6\"\ndisable:\n  - id: python/no-eval\n",
-            "reason",
+            "an enforce that is no decision",
+            "forge: \"0.6\"\nenforce:\n  python/ruff: maybe\n",
+            "enforce",
         ),
         (
             "duplicate keys",
@@ -461,12 +461,70 @@ fn forge_yaml_is_validated() {
     }
 }
 
+/// §5.1: a rule the project leaves to each person (`enforce: local`) is off for the project, and
+/// enforced for whoever takes it in their `.forge/local/forge.yaml`: listed `(just me)`, never in
+/// the shared lock. The local file only takes rules, it turns none off.
+#[test]
+fn a_rule_left_to_each_person_is_enforced_for_those_who_take_it() {
+    let s = Sandbox::new(PY);
+    s.write(
+        "forge.yaml",
+        "forge: \"0.6\"\nenforce:\n  python/ruff: local\n",
+    );
+    s.ok(&["apply", "--yes"]);
+    let st = s.ok(&["status"]);
+    assert!(
+        st.contains("\nOff:\n  python/ruff: left to each person (enforce: local)"),
+        "{st}"
+    );
+    assert!(st.contains("Undecided (enforced for the project"), "{st}");
+    s.write(
+        ".forge/local/forge.yaml",
+        "enforce:\n  python/ruff: local\n",
+    );
+    let st = s.ok(&["status"]);
+    assert!(st.contains("\n  python/ruff (just me)\n"), "{st}");
+    assert!(!st.contains("python/ruff: left to each person"), "{st}");
+    s.ok(&["apply", "--yes"]);
+    let lock = s.read("forge.lock").unwrap();
+    assert!(!lock.contains("\"python/ruff\" ="), "{lock}");
+    // enforced for this person: their check fails on it; with no local file, nobody's does
+    s.write(
+        "forge.yaml",
+        "forge: \"0.6\"\nenforce:\n  code/no-debug-tags-left: local\n",
+    );
+    s.write("app/debug.py", "print(\"[DEBUG-a4f2] total\")\n");
+    assert_eq!(s.forge(&["check", "--all"]).status.code(), Some(0));
+    s.write(
+        ".forge/local/forge.yaml",
+        "enforce:\n  code/no-debug-tags-left: local\n",
+    );
+    let out = s.forge(&["check", "--all"]);
+    assert_eq!(out.status.code(), Some(1), "{}", stdout(&out));
+    assert!(
+        stdout(&out).contains("code/no-debug-tags-left"),
+        "{}",
+        stdout(&out)
+    );
+    s.write(
+        ".forge/local/forge.yaml",
+        "enforce:\n  python/ruff: project\n",
+    );
+    let out = s.forge(&["status"]);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(
+        stderr(&out).contains("only `local` is decided here"),
+        "{}",
+        stderr(&out)
+    );
+}
+
 #[test]
 fn status_reports_packs_disabled_local_and_changed_rules() {
     let s = Sandbox::new(PY);
     s.write(
         "forge.yaml",
-        "forge: \"0.6\"\ndisable:\n  - id: python/no-eval\n    reason: we sandbox eval ourselves\n",
+        "forge: \"0.6\"\nenforce:\n  python/ruff: {off: we run ruff ourselves}\n",
     );
     let local = "id: python/no-print\ndescription: Our print rule.\nscope: {language: python}\nenforce:\n  - {target: grep, mode: forbid, pattern: \"print\\\\(\"}\nexamples:\n  match: [\"print(1)\"]\n  no_match: [\"log(1)\"]\n";
     s.write(".forge/rules/no-print.yaml", local);
@@ -475,7 +533,7 @@ fn status_reports_packs_disabled_local_and_changed_rules() {
     assert!(st.contains("Packs:\n"), "{st}");
     assert!(st.contains("  python (detected)"), "{st}");
     assert!(
-        st.contains("\nDisabled:\n  python/no-eval: we sandbox eval ourselves"),
+        st.contains("\nOff:\n  python/ruff: we run ruff ourselves"),
         "{st}"
     );
     assert!(st.contains("  python/no-print (local)"), "{st}");
@@ -484,11 +542,8 @@ fn status_reports_packs_disabled_local_and_changed_rules() {
         st.contains("CI step, the default branch: claude-forge check --all"),
         "{st}"
     );
-    let out = s.ok(&["explain", "python/no-eval"]);
-    assert!(
-        out.contains("Disabled here: we sandbox eval ourselves"),
-        "{out}"
-    );
+    let out = s.ok(&["explain", "python/ruff"]);
+    assert!(out.contains("Off here: we run ruff ourselves"), "{out}");
     let out = s.ok(&["explain", "python/no-print"]);
     assert!(out.starts_with("# .forge/rules/no-print.yaml\n"), "{out}");
     let out = s.forge(&["explain", "nope/nothing"]);
@@ -523,7 +578,7 @@ fn status_reports_packs_disabled_local_and_changed_rules() {
     assert!(
         s.read("forge.yaml")
             .unwrap()
-            .contains("we sandbox eval ourselves")
+            .contains("we run ruff ourselves")
     );
 }
 
@@ -615,7 +670,9 @@ fn status_json_keys_and_tool_versions() {
             "inactive_packs",
             "counts",
             "rules",
-            "disabled",
+            "off",
+            "undecided",
+            "just_me",
             "gated",
             "gated_here",
             "switched_off",
@@ -685,9 +742,14 @@ fn init_creates_missing_tool_configs_then_applies_once() {
     s.write("ruff.toml", "line-length = 120\n");
     let out = s.ok(&["init", "--yes"]);
     assert!(out.contains("forge: ruff.toml exists, kept"), "{out}");
-    assert!(out.contains("forge: created "), "{out}");
+    // ty is used and configured nowhere: apply creates its config with the rules' levels
+    assert!(out.contains("forge: ty.toml: created"), "{out}");
     assert!(out.contains("forge: applied"), "{out}");
-    assert_eq!(s.read("ruff.toml").unwrap(), "line-length = 120\n");
+    // kept, and made to include Forge's settings of the project's rules (§11.1)
+    assert_eq!(
+        s.read("ruff.toml").unwrap(),
+        "extend = \".forge/tools/ruff.toml\"\nline-length = 120\n"
+    );
     assert!(s.exists("forge.lock"));
     let out = s.forge(&["init", "--yes"]);
     assert_eq!(out.status.code(), Some(1));
@@ -698,6 +760,102 @@ fn init_creates_missing_tool_configs_then_applies_once() {
         "{}",
         stderr(&out)
     );
+}
+
+// §11.1: the project rules' settings are Forge's file of each tool's, owned and locked; the
+// project's config includes it (created where there is none), ty's gets the levels, a key that
+// replaces the included settings is named, and nothing runs with settings of its own.
+#[test]
+fn the_project_rules_settings_reach_each_tool_through_its_config() {
+    let s = Sandbox::new(PY);
+    s.write(
+        "pyproject.toml",
+        &format!(
+            "{}\n[tool.ruff.lint]\nselect = [\"E\"]\n",
+            s.read("pyproject.toml").unwrap()
+        ),
+    );
+    let out = s.ok(&["apply", "--yes"]);
+    let forge = s.read(".forge/tools/ruff.toml").unwrap();
+    assert!(
+        forge.contains("select = [\"E4\", \"E7\", \"E9\", \"F\"]"),
+        "{forge}"
+    );
+    assert!(forge.contains("\"S307\""), "{forge}");
+    let py = s.read("pyproject.toml").unwrap();
+    assert!(
+        py.contains("[tool.ruff]\nextend = \".forge/tools/ruff.toml\"")
+            || py.contains("extend = \".forge/tools/ruff.toml\""),
+        "{py}"
+    );
+    assert!(
+        out.contains(
+            "pyproject.toml: tool.ruff.lint.select replaces the settings of .forge/tools/ruff.toml"
+        ),
+        "{out}"
+    );
+    let ty = s.read("ty.toml").unwrap();
+    assert!(ty.contains("deprecated = \"error\""), "{ty}");
+    let lock = s.read("forge.lock").unwrap();
+    assert!(lock.contains(".forge/tools/ruff.toml"), "{lock}");
+    // the project's own select stays its decision: status names it, until it is made to add
+    let st = s.ok(&["status"]);
+    assert!(st.contains("tool.ruff.lint.select replaces"), "{st}");
+    s.write(
+        "pyproject.toml",
+        &py.replace("select = [\"E\"]", "extend-select = [\"E\"]"),
+    );
+    let again = s.ok(&["apply", "--yes"]);
+    assert!(!again.contains("replaces the settings"), "{again}");
+    assert!(!s.ok(&["status"]).contains("does not take Forge's settings"));
+}
+
+// §11.1: a rule a person enforces just for themselves has its settings in their own file of each
+// tool's, `.forge/local/tools/`, which includes the project's config (ty's is a copy of it with
+// their levels); the project's files do not have them, and it goes when the rule does.
+#[test]
+fn a_persons_own_rules_have_a_tool_config_of_their_own() {
+    let s = Sandbox::new(PY);
+    s.write(
+        "forge.yaml",
+        "forge: \"0.6\"\nenforce:\n  python/silent-errors: local\n",
+    );
+    s.write(
+        ".forge/local/forge.yaml",
+        "enforce:\n  python/silent-errors: local\n",
+    );
+    let out = s.ok(&["apply", "--yes"]);
+    assert!(
+        out.contains(".forge/local/tools/ruff.toml: your own rules' settings"),
+        "{out}"
+    );
+    let project = s.read(".forge/tools/ruff.toml").unwrap();
+    assert!(!project.contains("RUF032"), "{project}");
+    let mine = s.read(".forge/local/tools/ruff.toml").unwrap();
+    // the project's config, which apply created (the pyproject.toml has no [tool.ruff])
+    assert!(mine.contains("extend = \"../../../ruff.toml\""), "{mine}");
+    assert!(mine.contains("\"RUF032\""), "{mine}");
+    let ty = s.read(".forge/local/tools/ty.toml").unwrap();
+    assert!(ty.contains("unused-awaitable = \"error\""), "{ty}");
+    assert!(
+        ty.contains("deprecated = \"error\""),
+        "the project's levels too: {ty}"
+    );
+    assert!(!s.read("ty.toml").unwrap().contains("unused-awaitable"));
+    assert!(s.exists(".forge/local/.gitignore"));
+    // the rule back to the project: their file goes, the project's takes the codes
+    s.write(
+        "forge.yaml",
+        "forge: \"0.6\"\nenforce:\n  python/silent-errors: project\n",
+    );
+    s.write(".forge/local/forge.yaml", "enforce: {}\n");
+    let out = s.ok(&["apply", "--yes"]);
+    assert!(
+        out.contains(".forge/local/tools/ruff.toml: removed"),
+        "{out}"
+    );
+    assert!(!s.exists(".forge/local/tools/ruff.toml"));
+    assert!(s.read(".forge/tools/ruff.toml").unwrap().contains("RUF032"));
 }
 
 #[test]
@@ -841,43 +999,6 @@ fn apply_adds_the_uv_cooldown() {
     assert!(!s.ok(&["apply", "--yes"]).contains("pyproject.toml: added"));
 }
 
-/// apply offers a ruff config where the Python checks run and the project has none (Forge's own
-/// ruff only lints it): without --yes and without a terminal it says so; with --yes it creates
-/// the python pack's template, and the next apply offers nothing.
-#[test]
-fn apply_offers_a_ruff_config() {
-    let s = Sandbox::new(PY);
-    let out = s.ok(&["apply", "--yes"]);
-    assert!(
-        out.contains("forge: created ruff.toml (from python); commit it with Forge's files"),
-        "{out}"
-    );
-    let ruff = s.read("ruff.toml").unwrap();
-    assert!(ruff.starts_with("line-length = 100\n"), "{ruff}");
-    // every code the active rules expect, whatever the template lists (S113: python/http-timeout)
-    assert!(ruff.contains("\"S113\""), "{ruff}");
-    assert!(!s.ok(&["apply", "--yes"]).contains("ruff.toml"));
-    // removed, and apply run without a terminal and without --yes: said, not written
-    std::fs::remove_file(s.repo.join("ruff.toml")).unwrap();
-    let out = s.ok(&["apply"]);
-    assert!(
-        out.contains("forge: the project does not configure ruff, so Forge's ruff lints its Python files but does not format them or apply safe fixes; re-run with --yes to create ruff.toml"),
-        "{out}"
-    );
-    assert!(!s.exists("ruff.toml"));
-    // a project that configures ruff itself is not asked
-    let s = Sandbox::new(&[
-        (
-            "pyproject.toml",
-            "[project]\nname = \"app\"\n\n[tool.ruff]\nline-length = 88\n",
-        ),
-        ("app/main.py", "X = 1\n"),
-    ]);
-    let out = s.ok(&["apply", "--yes"]);
-    assert!(!out.contains("configure ruff"), "{out}");
-    assert!(!s.exists("ruff.toml"));
-}
-
 /// apply offers the setup of the project's JavaScript package manager where it lacks it, as for
 /// uv: npm's cooldown (.npmrc min-release-age, package.json requiring npm >= 11.10), and the lock
 /// the project does not have, created with the adapter's `lock`. Without a terminal and without
@@ -959,7 +1080,7 @@ fn apply_offers_the_pytest_setup() {
     let s = Sandbox::new(&[
         (
             "pyproject.toml",
-            "[project]\nname = \"x\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = [\"psycopg>=3.2\"]\n\n[dependency-groups]\ndev = [\"pytest>=8.3\"]\n\n[tool.uv]\nexclude-newer = \"7 days\"\nrequired-version = \">=0.9.17\"\n",
+            "[project]\nname = \"x\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = [\"psycopg>=3.2\", \"ruff>=0.6\"]\n\n[dependency-groups]\ndev = [\"pytest>=8.3\"]\n\n[tool.uv]\nexclude-newer = \"7 days\"\nrequired-version = \">=0.9.17\"\n",
         ),
         ("uv.lock", "version = 1\n"),
         ("ruff.toml", "line-length = 100\n"),
@@ -1127,7 +1248,7 @@ fn offers_on_the_same_file_keep_each_others_edits() {
     let s = Sandbox::new(&[
         (
             "pyproject.toml",
-            "[project]\nname = \"x\"\nversion = \"0\"\nrequires-python = \">=3.12\"\n\n[dependency-groups]\ndev = [\"pytest>=8.3\"]\n",
+            "[project]\nname = \"x\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = [\"ruff>=0.6\"]\n\n[dependency-groups]\ndev = [\"pytest>=8.3\"]\n",
         ),
         ("uv.lock", "version = 1\n"),
         ("ruff.toml", "line-length = 100\n"),
@@ -1408,7 +1529,7 @@ fn apply_offers_testcontainers() {
     let s = Sandbox::new(&[
         (
             "pyproject.toml",
-            "[project]\nname = \"x\"\nversion = \"0\"\nrequires-python = \">=3.12\"\n\n[dependency-groups]\ndev = [\"pytest>=8.3\", \"pytest-socket\", \"pytest-randomly\", \"pytest-timeout\"]\n\n[tool.uv]\nexclude-newer = \"7 days\"\nrequired-version = \">=0.9.17\"\n\n[tool.pytest.ini_options]\naddopts = \"--disable-socket --allow-unix-socket --allow-hosts=127.0.0.1,localhost,::1 --strict-markers --strict-config\"\nxfail_strict = true\ntimeout = 120\n",
+            "[project]\nname = \"x\"\nversion = \"0\"\nrequires-python = \">=3.12\"\ndependencies = [\"ruff>=0.6\"]\n\n[dependency-groups]\ndev = [\"pytest>=8.3\", \"pytest-socket\", \"pytest-randomly\", \"pytest-timeout\"]\n\n[tool.uv]\nexclude-newer = \"7 days\"\nrequired-version = \">=0.9.17\"\n\n[tool.pytest.ini_options]\naddopts = \"--disable-socket --allow-unix-socket --allow-hosts=127.0.0.1,localhost,::1 --strict-markers --strict-config\"\nxfail_strict = true\ntimeout = 120\n",
         ),
         ("uv.lock", "version = 1\n"),
         ("ruff.toml", "line-length = 100\n"),
@@ -1516,7 +1637,7 @@ fn a_project_disables_an_offer_and_adds_its_own() {
         ),
         (
             "forge.yaml",
-            "forge: \"0.6\"\ndisable:\n  - id: github-actions/dependabot-cooldown\n    reason: Renovate proposes our updates\n",
+            "forge: \"0.6\"\nenforce:\n  github-actions/dependabot-cooldown: {off: Renovate proposes our updates}\n",
         ),
         (
             ".forge/offers/gitattributes.yaml",
@@ -1750,7 +1871,7 @@ fn capabilities_in_status_explain_diff_and_dump() {
     let s = Sandbox::new(PY);
     s.write(
         "forge.yaml",
-        "forge: \"0.6\"\ndisable:\n  - id: acme/off\n    reason: we have our own\n",
+        "forge: \"0.6\"\nenforce:\n  acme/off: {off: we have our own}\n",
     );
     s.write(
         ".forge/packs/acme/pack.yaml",
@@ -1828,7 +1949,7 @@ fn capabilities_in_status_explain_diff_and_dump() {
         "{out}"
     );
     let out = s.ok(&["explain", "acme/off"]);
-    assert!(out.contains("\nDisabled here: we have our own"), "{out}");
+    assert!(out.contains("\nOff here: we have our own"), "{out}");
 
     let dump: serde_json::Value =
         serde_json::from_str(&s.ok(&["packs", "dump", "--json", "--repo", "."])).unwrap();

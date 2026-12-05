@@ -348,7 +348,7 @@ mod tests {
             forge: "0.6.0".into(),
             claude_code_min: CLAUDE_CODE_MIN.into(),
             rule_set: "abc".into(),
-            rules: BTreeMap::from([("python/no-eval".into(), "h".into())]),
+            rules: BTreeMap::from([("python/ruff".into(), "h".into())]),
             capabilities: BTreeMap::from([("acme/web-browser".into(), "h3".into())]),
             files: BTreeMap::from([(".claude/rules/forge-python.md".into(), "h2".into())]),
             roles: BTreeMap::from([("docs".into(), vec!["docs/**".into(), "!x".into()])]),

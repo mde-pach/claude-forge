@@ -201,7 +201,7 @@ mod tests {
         r.findings
             .push(Finding::advice("python/x", "Prefer y.").at("a.py", Some(3)));
         r.findings
-            .push(Finding::error("python/no-eval", "No eval().").at("b.py", Some(1)));
+            .push(Finding::error("python/ruff", "No eval().").at("b.py", Some(1)));
         r.notes
             .push(Note::new(NoteKind::MissingTool, "ruff is not installed"));
         assert_eq!(

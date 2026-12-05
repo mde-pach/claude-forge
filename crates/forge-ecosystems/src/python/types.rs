@@ -36,10 +36,6 @@ pub struct Settings {
     /// The whole list, as `ty check` gets it, for the diagnostics; `None`: the same as `untyped`.
     #[serde(default)]
     pub untyped_all: Option<Vec<String>>,
-    /// The ty rules set to error in the servers' inline configuration: the active rules' levels,
-    /// where the project does not configure ty itself (§11.2). Empty: ty's own levels.
-    #[serde(default)]
-    pub rules: Vec<String>,
 }
 
 /// The types code `ty` (the pypi ecosystem's `code.types`).
@@ -67,12 +63,10 @@ pub fn untyped_as_any(root: &Path) -> bool {
 
 /// ty's settings: the project's environment, the packages without typing (the probe runs ty
 /// itself: only a ty that is one executable; `untyped-packages: source`: ty infers them from
-/// their source), the rules' levels.
+/// their source). The rules' levels are the project's ty config's, where Forge writes them
+/// (§11.1).
 fn configure(ctx: &Context<'_>) -> Configured {
-    let mut s = Settings {
-        rules: ctx.rules.to_vec(),
-        ..Settings::default()
-    };
+    let mut s = Settings::default();
     let mut failures = Vec::new();
     if let Some(env) = ctx.environment {
         s.python = Some(env.exe.clone());
@@ -134,14 +128,6 @@ impl TyServer {
                 .flat_map(|n| [n.clone(), format!("{n}.**")])
                 .collect();
             inline.insert("analysis".into(), json!({"replace-imports-with-any": any}));
-        }
-        if !settings.rules.is_empty() {
-            let levels: serde_json::Map<String, Value> = settings
-                .rules
-                .iter()
-                .map(|r| (r.clone(), json!("error")))
-                .collect();
-            inline.insert("rules".into(), Value::Object(levels));
         }
         if !inline.is_empty() {
             ty.insert("configuration".into(), Value::Object(inline));

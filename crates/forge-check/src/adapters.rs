@@ -11,7 +11,7 @@ use std::process::{Command, Stdio};
 use forge_core::{Note, NoteKind};
 pub use forge_packs::adapter::{
     Adapter, Adapters, Audit, AuditExample, AuditRead, CodeHistory, Codes, EngineOps, OpLookup,
-    OwnConfig, OwnConfigFrom, Pick, Range, Runner, Usage, cmp_version,
+    Pick, Range, Runner, Usage, cmp_version,
 };
 use serde::Deserialize;
 
@@ -349,34 +349,6 @@ pub fn fallback_pin<'a>(a: &'a Adapter, cwd: &Path, root: &Path) -> Option<&'a s
         .filter(|_| !forge_detect::place::configures(a, cwd, root))
 }
 
-/// What an operation is where the adapter's fallback runs (the adapter's `fallback_ops`).
-pub enum FallbackOp<'a> {
-    /// This operation runs (the one asked, or the one in its place).
-    Runs(&'a str),
-    /// Nothing runs.
-    Not,
-}
-
-/// `op` as it runs here: where the project does not configure the tool and Forge's fallback
-/// release runs, as the adapter's `fallback_ops` says.
-pub fn fallback_op<'a>(a: &'a Adapter, op: &'a str, cwd: &Path, root: &Path) -> FallbackOp<'a> {
-    if a.pinned.is_some() || fallback_pin(a, cwd, root).is_none() {
-        return FallbackOp::Runs(op);
-    }
-    match a.fallback_ops.get(op) {
-        Some(Some(to)) => FallbackOp::Runs(to),
-        Some(None) => FallbackOp::Not,
-        None => FallbackOp::Runs(op),
-    }
-}
-
-/// The note of an operation Forge's fallback release does not do.
-fn not_run(tool: &str, op: &str) -> String {
-    format!(
-        "not run ({tool} {op}): the project does not configure {tool}, and Forge's own {tool} only lints; `forge apply` offers a {tool} config"
-    )
-}
-
 /// What `forge_do` did.
 #[derive(Debug, Default)]
 pub struct DoOutcome {
@@ -452,13 +424,8 @@ impl Resolved {
 /// a note (the tool is absent, its version cannot, no adapter covers it) when it cannot.
 pub fn resolve(tool: &str, op: &str, args: &[String], ctx: &DoCtx<'_>) -> Result<Resolved, Note> {
     let (mut r, words) = resolve_words(tool, op, ctx)?;
-    let op = match fallback_op(&r.adapter, op, ctx.cwd, ctx.root) {
-        FallbackOp::Runs(op) => op.to_string(),
-        FallbackOp::Not => op.to_string(),
-    };
     r.args = build_args(&words, args);
-    r.args
-        .extend(own_config_args(&r.adapter, &op, ctx.cwd, ctx.root));
+    r.args.extend(local_args(&r.adapter, ctx.root, ctx.cwd));
     Ok(r)
 }
 
@@ -485,12 +452,6 @@ pub fn resolve_words(tool: &str, op: &str, ctx: &DoCtx<'_>) -> Result<(Resolved,
         ));
     };
     let a = (*a).clone();
-    let op = match fallback_op(&a, op, ctx.cwd, ctx.root) {
-        FallbackOp::Runs(op) => op,
-        FallbackOp::Not => {
-            return Err(note(NoteKind::NotEnforced, not_run(&name, op)));
-        }
-    };
     let (cmd, version) = locate(&a, ctx.tools, ctx.root, ctx.cwd)
         .map_err(|why| note(NoteKind::MissingTool, format!("skipped: {why}")))?;
     let words = match a.lookup(&version, op) {
@@ -525,72 +486,36 @@ pub fn resolve_words(tool: &str, op: &str, ctx: &DoCtx<'_>) -> Result<(Resolved,
     ))
 }
 
-/// The variable that carries, to `forge_do`, the settings Forge's runs of `tool` take where the
-/// project does not configure it (the adapter's `own_config`), one per line; set by the checker.
-pub fn own_config_env(tool: &str) -> String {
-    format!(
-        "FORGE_OWN_CONFIG_{}",
-        tool.to_ascii_uppercase().replace(['-', '.'], "_")
-    )
-}
+/// Where this person's own rules' settings of the tool are kept, below the repository (§11.1).
+pub const LOCAL_TOOLS: &str = ".forge/local/tools";
 
-/// The settings Forge's runs of `a`'s tool take from the active rules' tool targets of it
-/// (`expects`: the codes, sorted and once each; `snippets`: the snippets merged, one setting per
-/// table): none without an `own_config`.
-pub fn own_config_lines<'a>(
-    a: &Adapter,
-    targets: impl IntoIterator<Item = &'a forge_packs::model::ToolTarget>,
-) -> Vec<String> {
-    let Some(oc) = &a.own_config else {
-        return Vec::new();
-    };
-    let targets: Vec<&forge_packs::model::ToolTarget> =
-        targets.into_iter().filter(|t| t.tool == a.tool).collect();
-    match oc.from {
-        OwnConfigFrom::Expects => {
-            let set: std::collections::BTreeSet<String> =
-                targets.iter().map(|t| t.expects.clone()).collect();
-            set.into_iter().collect()
+/// This person's file of their own rules' settings for `a`'s tool in `cwd`: the nearest
+/// `.forge/local/tools/<directory>/<file>` from `cwd` up to `root` (`None`: they have none, or
+/// the tool takes no local layer).
+pub fn local_config(a: &Adapter, root: &Path, cwd: &Path) -> Option<PathBuf> {
+    let fc = a.forge_config.as_ref().filter(|f| f.local_arg.is_some())?;
+    let mut d = cwd.strip_prefix(root).ok()?.to_path_buf();
+    loop {
+        let f = root.join(LOCAL_TOOLS).join(&d).join(fc.file());
+        if f.is_file() {
+            return Some(f);
         }
-        OwnConfigFrom::Snippets => {
-            crate::own_config::overrides(oc, targets.iter().map(|t| t.snippet.as_str()))
+        if !d.pop() {
+            return None;
         }
     }
 }
 
-/// `arg <setting>` for each setting.
-pub fn own_config_pairs<'a>(
-    oc: &OwnConfig,
-    lines: impl IntoIterator<Item = &'a str>,
-) -> Vec<String> {
-    lines
-        .into_iter()
-        .map(str::trim)
-        .filter(|l| !l.is_empty())
-        .flat_map(|l| [oc.arg.clone(), l.to_string()])
-        .collect()
-}
-
-/// The settings `forge_do` adds to `op` of `a`'s tool where the project does not configure it
-/// (§11.2): what the checker passed for the active rules (`FORGE_OWN_CONFIG_<TOOL>`), for the
-/// operations the adapter's `own_config` names. A project that configures the tool is the
-/// authority, and the audit says what its config lacks.
-pub fn own_config_args(a: &Adapter, op: &str, cwd: &Path, root: &Path) -> Vec<String> {
-    let Some(oc) = &a.own_config else {
-        return Vec::new();
-    };
-    if oc
-        .ops
-        .as_ref()
-        .is_some_and(|ops| !ops.iter().any(|o| o == op))
-        || forge_detect::place::configures(a, cwd, root)
-    {
-        return Vec::new();
+/// The arguments that make Forge's run of `a`'s tool read this person's config: the adapter's
+/// `local_arg` and their file, where they have one.
+pub fn local_args(a: &Adapter, root: &Path, cwd: &Path) -> Vec<String> {
+    match (
+        local_config(a, root, cwd),
+        a.forge_config.as_ref().and_then(|f| f.local_arg.clone()),
+    ) {
+        (Some(f), Some(arg)) => vec![arg, f.to_string_lossy().into_owned()],
+        _ => Vec::new(),
     }
-    let Some(lines) = std::env::var_os(own_config_env(&a.tool)) else {
-        return Vec::new();
-    };
-    own_config_pairs(oc, lines.to_string_lossy().lines())
 }
 
 /// `forge_do <tool> <op> [args]` (§16.1): runs `op` by the installed tool as its adapter says,

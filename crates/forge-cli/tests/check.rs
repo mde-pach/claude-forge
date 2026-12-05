@@ -191,7 +191,7 @@ fn deleted_tests_and_counts() {
         ("a.py", "x = 1\n"),
     ]));
     std::fs::remove_file(r.path().join("tests/test_a.py")).unwrap();
-    let (code, v) = r.turn(&["python/no-eval"]);
+    let (code, v) = r.turn(&["python/ruff"]);
     assert_eq!(code, 1, "{v}");
     assert_eq!(findings_of(&v, "forge/deleted-test").len(), 1, "{v}");
 }
@@ -230,88 +230,6 @@ fn forge_do_drives_a_fake_tool_and_notes_what_it_cannot() {
     assert!(findings_of(&v, "python/lint").is_empty());
     let notes = notes_of(&v, "python/lint");
     assert!(notes.iter().any(|n| n["kind"] == "not-enforced"), "{v}");
-}
-
-/// Forge's pinned ty runs with the levels the active `tool: ty` rules need (`--error <rule>`)
-/// where the project leaves ty to its defaults; a project's own ty config is left to decide.
-#[test]
-fn ty_runs_at_the_active_rules_levels_unless_the_project_configures_it() {
-    // a ty that reports redundant-cast as a warning unless told it is an error
-    let ty = "#!/bin/sh\ncase \"$1\" in --version) echo 'ty 0.0.86'; exit 0 ;; esac\ngrep -q 'cast(' a.py || exit 0\ncase \" $* \" in *' --error redundant-cast '*) echo 'a.py:1:5: error[redundant-cast] Value is already of type `int`'; exit 1 ;; esac\necho 'a.py:1:5: warning[redundant-cast] Value is already of type `int`'; exit 0\n";
-    let r = Repo::new(&files(&[("a.py", "x = 1\n")]));
-    let bin = tempfile::tempdir().unwrap();
-    write(bin.path(), &files(&[("ty", ty)]));
-    use std::os::unix::fs::PermissionsExt;
-    std::fs::set_permissions(
-        bin.path().join("ty"),
-        std::fs::Permissions::from_mode(0o755),
-    )
-    .unwrap();
-    let path = format!("{}:{PATH}", bin.path().display());
-    let snap = r.snap.path().display().to_string();
-    write(r.path(), &files(&[("a.py", "x = cast(int, 1)\n")]));
-    let rules = ["python/typecheck", "python/no-useless-cast"];
-    let (code, v) = r.check(&["--turn", &snap], &rules, &path);
-    assert_eq!(code, 1, "{v}");
-    assert!(
-        findings_of(&v, "python/typecheck")[0]["agent_text"]
-            .as_str()
-            .unwrap()
-            .contains("error[redundant-cast]"),
-        "{v}"
-    );
-    // [tool.ty]: the project's config decides (a warning there passes)
-    write(
-        r.path(),
-        &files(&[(
-            "pyproject.toml",
-            "[project]\nname = \"x\"\n\n[tool.ty.rules]\n",
-        )]),
-    );
-    let (code, v) = r.check(&["--turn", &snap], &rules, &path);
-    assert_eq!(code, 0, "{v}");
-}
-
-/// Where the project does not configure ruff, `forge_do ruff` runs Forge's ruff with Forge's
-/// config (ruff's classic rules and the active `tool: ruff` rules' snippets, as `--config`
-/// overrides); where it does, the project's ruff and config decide.
-#[test]
-fn ruff_selects_the_active_rules_codes_unless_the_project_configures_it() {
-    // Forge's ruff (found on PATH, downloads being off) reports S307 for eval( only when the
-    // command line selects it; the project's own reports nothing
-    let ruff = "#!/bin/sh\ncase \"$1\" in --version) echo 'ruff 0.17.1'; exit 0 ;; esac\ncase \" $* \" in *'\"S307\"'*) grep -q 'eval(' a.py && { echo 'a.py:1:5: S307 Use of possibly insecure function'; exit 1; } ;; esac\nexit 0\n";
-    let quiet = "#!/bin/sh\ncase \"$1\" in --version) echo 'ruff 0.17.1'; exit 0 ;; esac\nexit 0\n";
-    let r = Repo::new(&files(&[("a.py", "x = 1\n")]));
-    let bin = tempfile::tempdir().unwrap();
-    write(bin.path(), &files(&[("ruff", ruff)]));
-    write(r.path(), &files(&[(".venv/bin/ruff", quiet)]));
-    use std::os::unix::fs::PermissionsExt;
-    for f in [bin.path().join("ruff"), r.path().join(".venv/bin/ruff")] {
-        std::fs::set_permissions(f, std::fs::Permissions::from_mode(0o755)).unwrap();
-    }
-    let path = format!("{}:{PATH}", bin.path().display());
-    let snap = r.snap.path().display().to_string();
-    write(r.path(), &files(&[("a.py", "x = eval('1')\n")]));
-    let rules = ["python/lint", "python/no-eval"];
-    let (code, v) = r.check(&["--turn", &snap], &rules, &path);
-    assert_eq!(code, 1, "{v}");
-    assert!(
-        findings_of(&v, "python/lint")[0]["agent_text"]
-            .as_str()
-            .unwrap()
-            .contains("S307"),
-        "{v}"
-    );
-    // [tool.ruff]: the project's config decides (it selects nothing more here)
-    write(
-        r.path(),
-        &files(&[(
-            "pyproject.toml",
-            "[project]\nname = \"x\"\n\n[tool.ruff]\nline-length = 100\n",
-        )]),
-    );
-    let (code, v) = r.check(&["--turn", &snap], &rules, &path);
-    assert_eq!(code, 0, "{v}");
 }
 
 /// A nested .gitignore holds only for its directory and below: changing one asks again only the
@@ -656,50 +574,6 @@ fn the_commit_check_reads_what_is_staged() {
         "the unstaged edit is back"
     );
     assert!(!patch.exists());
-}
-
-/// Forge's own ruff (the project does not configure ruff) lints but never formats: the format
-/// check does not run it. The project's ruff config turns formatting on.
-#[test]
-fn forges_own_ruff_does_not_format() {
-    // any ruff here reports every file unformatted, and logs what it was asked
-    let bin = tempfile::tempdir().unwrap();
-    let log = bin.path().join("log");
-    let ruff = format!(
-        "#!/bin/sh\ncase \"$1\" in --version) echo 'ruff 0.17.1'; exit 0 ;; esac\necho \"$*\" >> '{}'\ncase \"$1\" in format) echo 'Would reformat: a.py'; exit 1 ;; esac\nexit 0\n",
-        log.display()
-    );
-    let r = Repo::new(&files(&[("a.py", "x = 1\n")]));
-    write(bin.path(), &files(&[("ruff", &ruff)]));
-    write(r.path(), &files(&[(".venv/bin/ruff", &ruff)]));
-    use std::os::unix::fs::PermissionsExt;
-    for f in [bin.path().join("ruff"), r.path().join(".venv/bin/ruff")] {
-        std::fs::set_permissions(f, std::fs::Permissions::from_mode(0o755)).unwrap();
-    }
-    let path = format!("{}:{PATH}", bin.path().display());
-    let snap = r.snap.path().display().to_string();
-    write(r.path(), &files(&[("a.py", "x=2\n")]));
-    let rules = ["python/format", "python/lint"];
-    let (code, v) = r.check(&["--turn", &snap], &rules, &path);
-    assert_eq!(code, 0, "{v}");
-    let asked = std::fs::read_to_string(&log).unwrap_or_default();
-    assert!(!asked.lines().any(|l| l.starts_with("format")), "{asked}");
-    assert!(
-        asked.lines().any(|l| l.starts_with("check")),
-        "it lints: {asked}"
-    );
-    assert!(
-        notes_of(&v, "python/format").iter().any(|n| n["text"]
-            .as_str()
-            .unwrap()
-            .starts_with("not run (ruff format")),
-        "{v}"
-    );
-    // the project's config: its ruff formats
-    write(r.path(), &files(&[("ruff.toml", "line-length = 100\n")]));
-    let (code, v) = r.check(&["--turn", &snap], &rules, &path);
-    assert_eq!(code, 1, "{v}");
-    assert!(!findings_of(&v, "python/format").is_empty(), "{v}");
 }
 
 /// uv's cooldown in a change: what the change broke is a finding; a setting the project already

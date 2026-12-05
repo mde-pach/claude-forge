@@ -2,7 +2,8 @@
 //! judged only by the rules with `scope.scratch`. A tool's diagnostics come from the one check
 //! that runs it (`forge_do ruff lint`), whatever rule stands for each: that check still runs on
 //! scratch files, and reports there only the diagnostics a scratch rule's tool target expects of
-//! its tools.
+//! its tools. Nothing rewrites a scratch file: no formatter runs, and a runner's safe fixes
+//! (`fix_run`) are left out, so it only reports.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -37,9 +38,9 @@ pub fn select(root: &Path, rules: Vec<ActiveRule>) -> (Vec<ActiveRule>, Scratch)
     let mut scratch = Scratch::default();
     let kept = rules
         .into_iter()
-        .filter(|a| {
+        .filter_map(|mut a| {
             if a.rule.scope.scratch {
-                return true;
+                return Some(a);
             }
             let codes: BTreeSet<String> = a
                 .rule
@@ -61,10 +62,17 @@ pub fn select(root: &Path, rules: Vec<ActiveRule>) -> (Vec<ActiveRule>, Scratch)
                 .cloned()
                 .collect();
             if codes.is_empty() {
-                return false;
+                return None;
             }
             scratch.runners.insert(a.rule.id.clone(), codes);
-            true
+            // it reports, and fixes nothing: the agent's file stays as it wrote it
+            for t in &mut a.rule.enforce {
+                if let Target::Check(c) = t {
+                    c.fix_run = None;
+                    c.fix_lints = None;
+                }
+            }
+            Some(a)
         })
         .collect();
     (kept, scratch)

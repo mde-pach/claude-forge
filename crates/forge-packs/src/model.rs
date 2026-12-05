@@ -1437,9 +1437,13 @@ pub struct ProjectConfig {
     /// Packs to activate or deactivate beyond what detection finds.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub packs: Option<PackChanges>,
-    /// Rules, capabilities or offers turned off by id, each with its reason.
+    /// Who each rule is enforced for, by pack or by id (a rule's, a capability's or an offer's):
+    /// `project` (everyone), `local` (left to each person: their `.forge/local/forge.yaml`) or
+    /// `{off: <reason>}`. The most specific entry decides; an active rule without one is
+    /// enforced for the project, and undecided.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub disable: Option<Vec<Disable>>,
+    #[schemars(extend("propertyNames" = {"pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)*$"}))]
+    pub enforce: Option<IndexMap<String, Enforcement>>,
     /// File roles changed for this project, by role name (`migrations: {set: ["db/migrations/**"]}`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(extend("propertyNames" = {"pattern": "^[a-z][a-z0-9-]*$"}))]
@@ -1451,9 +1455,92 @@ pub struct ProjectConfig {
     #[serde(flatten)]
     #[schemars(skip)]
     pub settings: IndexMap<String, serde_json::Value>,
+    /// This person's decisions on this repository (`.forge/local/forge.yaml`), never committed.
+    #[serde(skip)]
+    #[schemars(skip)]
+    pub local: Option<LocalConfig>,
+}
+
+/// A decision of `forge.yaml`'s `enforce` (§5.1).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(untagged)]
+pub enum Enforcement {
+    /// `project` or `local`.
+    Word(DecisionWord),
+    /// `{off: <reason>}`.
+    Off(OffDecision),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum DecisionWord {
+    /// Enforced for everyone on the repository.
+    Project,
+    /// Left to each person: enforced for those whose `.forge/local/forge.yaml` takes it.
+    Local,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct OffDecision {
+    /// Why the project does not enforce it.
+    #[schemars(length(min = 1))]
+    pub off: String,
+}
+
+/// `.forge/local/forge.yaml`: what this person enforces on this repository beyond the project.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LocalConfig {
+    /// Packs or rules enforced for this person only: each `local`.
+    #[serde(default)]
+    pub enforce: IndexMap<String, DecisionWord>,
+}
+
+/// Who an item is enforced for here, from forge.yaml and this person's local file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Decided {
+    /// No entry: enforced for the project, until someone decides.
+    Undecided,
+    Project,
+    /// Enforced for this person only: the project leaves it to each person or turns it off.
+    JustMe,
+    /// Not enforced here, and why.
+    Off(String),
+}
+
+/// The entry of `map` that decides `id`: its own, else its nearest pack's.
+fn deciding<'a, V>(map: &'a IndexMap<String, V>, id: &str) -> Option<&'a V> {
+    let mut at = id;
+    loop {
+        if let Some(v) = map.get(at) {
+            return Some(v);
+        }
+        at = at.rsplit_once('/')?.0;
+    }
 }
 
 impl ProjectConfig {
+    /// Who the rule, capability or offer `id` is enforced for (§5.1): the project's most
+    /// specific entry, and for one it leaves to each person or turns off, this person's.
+    pub fn decided(&self, id: &str) -> Decided {
+        let mine = || {
+            self.local
+                .as_ref()
+                .and_then(|l| deciding(&l.enforce, id))
+                .is_some()
+        };
+        match self.enforce.as_ref().and_then(|e| deciding(e, id)) {
+            None => Decided::Undecided,
+            Some(Enforcement::Word(DecisionWord::Project)) => Decided::Project,
+            Some(_) if mine() => Decided::JustMe,
+            Some(Enforcement::Word(DecisionWord::Local)) => {
+                Decided::Off("left to each person (enforce: local)".into())
+            }
+            Some(Enforcement::Off(o)) => Decided::Off(o.off.clone()),
+        }
+    }
+
     /// A pack's section (`python`), as written.
     pub fn setting(&self, section: &str) -> Option<&serde_json::Value> {
         self.settings.get(section)
@@ -1476,7 +1563,7 @@ pub struct PackChanges {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Disable {
-    /// The id of a rule, capability or offer (`python/no-print`).
+    /// The id of a rule, capability or offer the project does not enforce (`python/ruff`).
     #[schemars(pattern(r"^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)+$"))]
     pub id: String,
     /// Why the project turns it off.

@@ -1,0 +1,19 @@
+# ruff as a development dependency of the project (§3.5), where a rule the project enforces runs
+# it (python/lint, python/format) and the project does not declare it: everyone then lints with
+# the same ruff, at a release its adapter drives. Not where the project's package manager is
+# unknown: Forge's pinned ruff runs there (the adapter's `fallback`).
+id: python/install-ruff
+name: ruff
+order: 15
+when:
+  rules: [python/lint, python/format]
+  lacks: [{ecosystem: pypi, name: ruff}]
+steps:
+  - add:
+      packages: [{name: ruff, spec: "ruff>=0.1.4"}]
+      with:
+        python/uv: [uv, add, --dev]
+        python/poetry: [poetry, add, --group, dev]
+        python/pdm: [pdm, add, -dG, dev]
+        python/pipenv: [pipenv, install, --dev]
+    why: everyone runs the ruff the project's rules are checked with

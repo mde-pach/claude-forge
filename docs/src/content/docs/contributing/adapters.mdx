@@ -42,11 +42,8 @@ The header comment says where each version boundary comes from. It is part of th
 
 ```yaml
 tool: "ruff"
-# Forge's pinned ruff, run where the project does not configure ruff, with Forge's own config
-# as `--config` overrides (§11.2).
+# Forge's pinned ruff, run where the project does not install ruff (with the project's config).
 fallback: "0.17.1"
-# what that release does there: it lints, and never rewrites the project's files. …
-fallback_ops: {fix: lint, format: null, format-check: null, format-stdin: null}
 verified: "0.17.3"
 usage: {exit: [2], pattern: "^For more information, try .--help."}
 ranges:
@@ -77,7 +74,7 @@ ranges:
 | `ranges` | consecutive version ranges, oldest first, with no gap: `from` inclusive, `to` exclusive, the last one open. Each cites its `source` (a changelog entry, release notes) and lists **every** operation: its arguments after the tool's name, or `null` when that range cannot do it |
 | `verified` | the newest release the adapter was proven on. A newer release is driven as the last range says, and `forge apply` and `forge status` report it |
 | `usage` | how the tool says its command line is wrong: the exit statuses and a regular expression matched on each output line. A usage error is a note for the person, never a finding. `null` when the tool has no usage signature distinct from its findings |
-| `fallback`, `fallback_ops` | for a project tool: Forge's pinned release, run where the project does not configure the tool, and what it does of each operation there (another operation in its place, or `null`: not run) |
+| `fallback` | for a project tool: Forge's pinned release, run with the project's config where the project does not install the tool |
 | `pinned`, `runner: pinned` | a tool only Forge provides (ty, hadolint, osv-scanner): its version is the pin, never asked of the binary |
 | `codes` | for a tool with rule codes, the history of each code Forge's rules expect: `since` (the release it is stable from), and the `codes` and `names` it had before. A `tool` target on an older release is reported `unavailable` instead of suggesting a code the release does not know |
 
@@ -110,7 +107,7 @@ packages: {pypi: "ruff"}
 | `version_args` | the arguments that print the version (default `--version`; kube-linter's is `version`) |
 | `pick` | the tool is one of several, and the first entry whose conditions hold drives the check: Terraform's runs `tofu` where a `*.tofu` file is |
 | `direct` | a regular expression saying when a check command runs the tool itself, when the bare name is not enough (`bun` counts only as `bun install`, `bun add`, …) |
-| `named`, `run_by`, `label`, `present`, `plugin`, `path_names`, `session_path` | rarer: how a check names the tool, the calls that run it without naming it, how a missing tool is named, whether an uncovered release counts as installed, a CLI plugin's version, the executables to look for, and when Forge's copy goes on the agent's `PATH` (uv's) |
+| `named`, `run_by`, `label`, `present`, `plugin`, `path_names`, `session_path` | rarer: how a check names the tool, the calls that run it without naming it, how a missing tool is named, whether an uncovered release counts as installed, a CLI plugin's version, the executables to look for, and when Forge's copy goes on the agent's `PATH` without a check running it (uv's) |
 
 ```yaml
 # packs/terraform/adapters/terraform.yaml
@@ -119,7 +116,7 @@ pick:
   - {tool: tofu, files: ["*.terraform.lock.hcl"], contains: "registry.opentofu.org/"}
 ```
 
-## `config` and `own_config`
+## `config` and `forge_config`
 
 ```yaml
 # Where the project configures ruff, as ruff looks for it from a directory up.
@@ -128,14 +125,15 @@ config:
     - {file: .ruff.toml}
     - {file: ruff.toml}
     - {file: pyproject.toml, table: tool.ruff}
-# Where it does not: Forge's own config as `--config` overrides (§11.2), one per table, for the
-# operations that lint: …
-own_config:
-  from: snippets
-  arg: "--config"
+# How the project rules' settings reach ruff: Forge's .forge/tools/ruff.toml, which the
+# project's config extends.
+forge_config:
+  format: toml
   table: tool.ruff
-  select: {key: lint.select, baseline: [E4, E7, E9, F]}
-  ops: [fix, lint, lint-json, lint-json-stdin]
+  base: "[lint]\nselect = [\"E4\", \"E7\", \"E9\", \"F\"]\n"
+  include: {file: ruff.toml, key: extend}
+  replaces: {lint.select: lint.extend-select}
+  create: ruff.toml
 ```
 
 `config.places` lists where the project configures the tool, in the tool's own order, looked for from a directory up to the repository root. The first place that holds is the project's config. A place is:
@@ -148,25 +146,31 @@ own_config:
 | `always` | the file is the config even without its table or section (`pytest.ini`) |
 | `ends_search` | this file without the table ends the search, as the tool reads it: ty stops at the first `pyproject.toml` |
 
-`unprefixed: true` says the tool's own files name its tables without the shared file's prefix (ty's `ty.toml` says `[rules]`, not `[tool.ty.rules]`), so an audit's suggested snippet drops it for them.
+`unprefixed: true` says the tool's own files name its tables without the shared file's prefix (ty's `ty.toml` says `[rules]`, not `[tool.ty.rules]`), so an audit's snippet shown for one drops it.
 
-Several things read these places, so one list serves them all: whether a tool is configured (and so whether its audit runs, §11.1), a `keys` target's `config: ruff`, and `forge apply`'s pytest setup.
+Several things read these places, so one list serves them all: where Forge includes its settings, whether a tool is configured (and so whether its audit runs, §11.1), a `keys` target's `config: ruff`, and `forge apply`'s pytest setup.
 
-`own_config` applies where the project does **not** configure the tool. Forge's run then passes the settings the active `tool:` targets ask for, each after `arg`:
+`forge_config` says how the settings of the rules the project enforces reach the tool. `forge apply` writes them, the `tool:` targets' snippets merged after `base`, in Forge's own file `.forge/tools/<include.file>`, and makes the project's config include it:
 
-- `from: expects`: each expected code, once (ty: `--error <rule>`).
-- `from: snippets`: the targets' snippets merged under `table`, one setting per table. `select.key` starts from `select.baseline`, and `extend-select` codes join it (ruff: `--config 'lint.select = [...]'`).
-- `ops`: the operations that take them (default: all).
+| Key | Meaning |
+|---|---|
+| `format` | `toml`, `json` or `eslint-flat`: the config's format and the snippets' |
+| `table` | TOML: the snippets' table holding the tool's settings (`tool.ruff`); Forge's file holds them at the top |
+| `base` | what Forge's file starts with, before the snippets |
+| `include` | `file` (Forge's file's name), `key` (the project config's key naming it: `extend`, `extends`; none for an ESLint flat config, imported and spread), `list` (the key holds a list), `dot` (the path is written `./…`) |
+| `owned` | for a tool that includes no other file (ty): the `table` of the project's config Forge writes each expected code into, at `level` |
+| `replaces` | keys of the project's config that replace what the included file sets, each with the key that adds instead; apply names the change |
+| `create` | the project config created, with only the include, where the tool is used and configured nowhere |
+| `local_arg` | the option Forge's runs pass with a person's file of their own rules' settings, `.forge/local/tools/<file>` (ruff `--config`, ty `--config-file`); none: no local layer |
+| `local_env` | the variable the tool reads that path from, set in the agent's session (`TY_CONFIG_FILE`) |
 
 ```yaml
-# packs/python/adapters/ty.yaml
-config:
-  places:
-    - {file: ty.toml}
-    - {file: pyproject.toml, table: tool.ty, ends_search: true}
-  unprefixed: true
-# Where it does not: `--error <rule>` for the active rules' ty levels (§11.2).
-own_config: {from: expects, arg: "--error"}
+# packs/python/adapters/ty.yaml: ty's config includes no other file
+forge_config:
+  format: toml
+  table: tool.ty
+  owned: {table: rules, level: "\"error\""}
+  create: ty.toml
 ```
 
 ## `provision`: Forge's pinned copy

@@ -57,10 +57,13 @@ pub fn pre_tool_use(rt: &Runtime, input: &HookInput, user: bool) -> Output {
         }
         _ => None,
     };
-    if names_internal(rt, input, &cwd, parsed.as_ref()) {
+    // the built-in refusals (Forge's internal files, a `claude-forge` command) are given once:
+    // by the user level when it is set up, which runs in every directory, else by the project's
+    let refusals_here = user || !rt.user_lock().is_some_and(|l| l.is_file());
+    if refusals_here && names_internal(rt, input, &cwd, parsed.as_ref()) {
         return pre_decision("deny", INTERNAL_REASON);
     }
-    if parsed.as_ref().is_some_and(|p| runs_forge(rt, p)) {
+    if refusals_here && parsed.as_ref().is_some_and(|p| runs_forge(rt, p)) {
         let given = rt
             .project(input)
             .and_then(|p| crate::capabilities::given_line(rt, &p));
@@ -448,6 +451,11 @@ fn names_internal(rt: &Runtime, input: &HookInput, cwd: &Path, parsed: Option<&P
     let internal = |s: &str, base: &Path| -> bool {
         expand(s, base, home).is_some_and(|p| rt.home.is_internal_path(&p))
     };
+    // the directory Forge puts on the agent's PATH is the agent's to read, never to change
+    let on_path = |s: &str, base: &Path| -> bool {
+        expand(s, base, home).is_some_and(|p| rt.home.is_in_path_dir(&p))
+    };
+    let reads = |s: &str, base: &Path| -> bool { internal(s, base) && !on_path(s, base) };
     let lock = |s: &str, base: &Path| -> bool {
         expand(s, base, home).is_some_and(|p| {
             p.file_name()
@@ -460,30 +468,28 @@ fn names_internal(rt: &Runtime, input: &HookInput, cwd: &Path, parsed: Option<&P
     if let Some((server, tool)) = mcp::tool_of(input.tool()) {
         // an MCP server's paths are relative to the project root
         let root = git_root(cwd).unwrap_or_else(|| cwd.to_path_buf());
-        let reads = server.mcp.kind(tool) == Kind::Read;
+        let reads_only = server.mcp.kind(tool) == Kind::Read;
         return server
             .mcp
             .paths
             .iter()
             .filter_map(|k| input.input_str(k))
             .any(|p| {
-                if reads {
-                    internal(p, &root)
+                if reads_only {
+                    reads(p, &root)
                 } else {
                     changes(p, &root)
                 }
             });
     }
     match input.tool() {
-        "Read" => input
-            .input_str("file_path")
-            .is_some_and(|p| internal(p, cwd)),
+        "Read" => input.input_str("file_path").is_some_and(|p| reads(p, cwd)),
         "Edit" | "Write" | "MultiEdit" => input
             .input_str("file_path")
             .is_some_and(|p| changes(p, cwd)),
         "NotebookRead" => input
             .input_str("notebook_path")
-            .is_some_and(|p| internal(p, cwd)),
+            .is_some_and(|p| reads(p, cwd)),
         "NotebookEdit" => input
             .input_str("notebook_path")
             .is_some_and(|p| changes(p, cwd)),
@@ -492,10 +498,10 @@ fn names_internal(rt: &Runtime, input: &HookInput, cwd: &Path, parsed: Option<&P
                 .input_str("path")
                 .and_then(|p| expand(p, cwd, home))
                 .unwrap_or_else(|| cwd.to_path_buf());
-            rt.home.is_internal_path(&base)
-                || input.input_str("pattern").is_some_and(|p| {
-                    (p.starts_with('/') || p.starts_with('~')) && internal(p, &base)
-                })
+            (rt.home.is_internal_path(&base) && !rt.home.is_in_path_dir(&base))
+                || input
+                    .input_str("pattern")
+                    .is_some_and(|p| (p.starts_with('/') || p.starts_with('~')) && reads(p, &base))
         }
         "Bash" => {
             let Some(cmd) = input.command() else {
@@ -514,12 +520,15 @@ fn names_internal(rt: &Runtime, input: &HookInput, cwd: &Path, parsed: Option<&P
                 let base = c.dir.known().unwrap_or(cwd);
                 let words = c.words.iter().enumerate().any(|(i, w)| {
                     named(&w.text).is_some_and(|w| {
-                        internal(w, base) || (lock(w, base) && !only_read(parsed, c, i))
+                        (internal(w, base) && !(on_path(w, base) && only_read(parsed, c, i)))
+                            || (lock(w, base) && !only_read(parsed, c, i))
                     })
                 });
                 let redirects = c.redirects.iter().any(|r| {
-                    named(&r.target.text)
-                        .is_some_and(|w| internal(w, base) || (lock(w, base) && r.writes_file()))
+                    named(&r.target.text).is_some_and(|w| {
+                        (internal(w, base) && (r.writes_file() || !on_path(w, base)))
+                            || (lock(w, base) && r.writes_file())
+                    })
                 });
                 words || redirects
             })

@@ -22,17 +22,6 @@
       "description": "A project tool's fallback: Forge's pinned release, run where the project does not\nconfigure the tool, with Forge's config (ruff, §11.2).",
       "default": null
     },
-    "fallback_ops": {
-      "type": "object",
-      "additionalProperties": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "description": "What the fallback does of an operation: another operation in its place, or nothing\n(`null`); an operation not listed runs as it is.",
-      "default": {}
-    },
     "verified": {
       "type": "string",
       "description": "The newest release it is proven on (required with ranges).",
@@ -177,16 +166,16 @@
       ],
       "description": "Where a project configures the tool, in the tool's order."
     },
-    "own_config": {
+    "forge_config": {
       "anyOf": [
         {
-          "$ref": "#/$defs/OwnConfig"
+          "$ref": "#/$defs/ForgeConfig"
         },
         {
           "type": "null"
         }
       ],
-      "description": "What Forge's runs pass, from the active tool targets, where the project does not configure the tool (§11.2)."
+      "description": "How the project rules' settings reach the tool through the project's config (§11.1)."
     },
     "switch_off": {
       "anyOf": [
@@ -624,91 +613,159 @@
       ],
       "description": "A place of a tool's settings: a file (the tool's own: it holds whenever it exists), or its INI\n`section` or TOML `table` (dotted) in a shared file; `always`: the file is the tool's config\nwhether or not it has the section; `ends_search`: the file found without its table ends the\nsearch (the tool reads no file above it)."
     },
-    "OwnConfig": {
+    "ForgeConfig": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "from": {
-          "$ref": "#/$defs/OwnConfigFrom",
-          "description": "`expects` (each expected code, one setting each) or `snippets` (the snippets merged, one setting per table)."
-        },
-        "arg": {
-          "type": "string",
-          "description": "The option each setting follows (`--config`, `--error`)."
+        "format": {
+          "$ref": "#/$defs/ConfigFormat",
+          "description": "The format of the tool's config and of its rules' snippets."
         },
         "table": {
           "type": [
             "string",
             "null"
           ],
-          "description": "For `snippets`: the snippets' table holding the tool's settings (`tool.ruff`).",
+          "description": "TOML: the snippets' table holding the tool's settings (`tool.ruff`); Forge's file and the\ntool's own files hold them at the top.",
           "default": null
         },
-        "select": {
+        "base": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What Forge's file starts with, in the tool's format, before the rules' snippets\n(ruff's classic rule set, named so a release's defaults do not change what is checked).",
+          "default": null
+        },
+        "include": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Select"
+              "$ref": "#/$defs/Include"
             },
             {
               "type": "null"
             }
           ],
-          "description": "For `snippets`: the key the codes go in and the codes it starts with."
+          "description": "How the project's config includes Forge's file `.forge/tools/<file>`."
         },
-        "ops": {
-          "type": [
-            "array",
-            "null"
+        "owned": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Owned"
+            },
+            {
+              "type": "null"
+            }
           ],
-          "items": {
+          "description": "For a tool that includes no other file: the table of the project's config Forge writes\neach expected code into, at `level` (ty: `rules`, `\"error\"`)."
+        },
+        "replaces": {
+          "type": "object",
+          "additionalProperties": {
             "type": "string"
           },
-          "description": "The operations that take the settings; absent: every one.",
+          "description": "Keys of the project's config that replace, rather than add to, what the file it includes\nsets, each with the key that adds instead (ruff: `lint.select` → `lint.extend-select`):\napply names the change, as the project's own config decides.",
+          "default": {}
+        },
+        "create": {
+          "type": "string",
+          "description": "The project config Forge creates in a directory where the tool is used and configured\nnowhere (`ruff.toml`, `biome.json`).",
+          "minLength": 1
+        },
+        "local_arg": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The option that makes the tool read another config, which Forge's runs pass with this\nperson's file of their own rules' settings, `.forge/local/tools/<file>` (§11.1: ruff\n`--config`, ty `--config-file`); none: the tool takes no local layer.",
+          "default": null
+        },
+        "local_env": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The environment variable the tool reads that config's path from: set in the agent's\nsession, so its plain run of the tool agrees with Forge's (`TY_CONFIG_FILE`).",
           "default": null
         }
       },
       "required": [
-        "from",
-        "arg"
+        "format",
+        "create"
       ],
-      "description": "Where the project does not configure the tool (`config`), Forge's runs of it pass what the\nactive rules' tool targets expect, each setting after `arg` (§11.2)."
+      "description": "How the project rules' settings reach the tool (§11.1): Forge's own file of them, which the\nproject's config includes, or, for a tool that includes no other file, the keys Forge owns in\nthe project's config."
     },
-    "OwnConfigFrom": {
+    "ConfigFormat": {
       "oneOf": [
         {
           "type": "string",
-          "const": "expects",
-          "description": "The code each target expects, as one setting (`--error <code>`)."
+          "const": "toml",
+          "description": "TOML; a snippet is a table under the shared file's prefix (`[tool.ruff.lint] …`)."
         },
         {
           "type": "string",
-          "const": "snippets",
-          "description": "The targets' snippets merged, one setting per table (`--config 'lint.select = [...]'`)."
+          "const": "json",
+          "description": "JSON (or JSONC); a snippet is the members of the top object (`\"rules\": {…}`)."
+        },
+        {
+          "type": "string",
+          "const": "eslint-flat",
+          "description": "An ESLint flat config: JavaScript exporting an array of config objects, each written as\nJSON; a snippet is the members of one object (`\"rules\": {…}`)."
         }
       ],
-      "description": "What a tool target gives Forge's own runs of the tool."
+      "description": "The format of a tool's config file, and of its rules' snippets."
     },
-    "Select": {
+    "Include": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "key": {
+        "file": {
           "type": "string",
-          "description": "The dotted key below the snippets' table (`lint.select`)."
+          "description": "The name of Forge's file below `.forge/tools/` (`ruff.toml`, `biome.json`).",
+          "minLength": 1
         },
-        "baseline": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "The codes selected whatever the rules expect, named so a release's own defaults do not\nchange what Forge checks.",
-          "default": []
+        "key": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The key of the project's config that names it, at the top of the tool's settings\n(`extend`, `extends`); none for an ESLint flat config (an import and a spread).",
+          "default": null
+        },
+        "list": {
+          "type": "boolean",
+          "description": "The key holds a list of files (Biome's and oxlint's `extends`); a single file otherwise.",
+          "default": false
+        },
+        "dot": {
+          "type": "boolean",
+          "description": "The path names a file relative to the config's directory with a leading `./` (tsconfig,\nBiome).",
+          "default": false
         }
       },
       "required": [
-        "key"
-      ],
-      "description": "The settings that hold the codes, for `snippets`: the key the codes go in, where its\n`extend-` sibling's codes join it, and the codes it starts with."
+        "file"
+      ]
+    },
+    "Owned": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "table": {
+          "type": "string",
+          "description": "The table below the tool's settings holding one key per code (`rules`).",
+          "minLength": 1
+        },
+        "level": {
+          "type": "string",
+          "description": "The value each code is set to, as written in the file (`\"error\"`).",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "table",
+        "level"
+      ]
     },
     "SwitchOff": {
       "type": "object",
@@ -769,6 +826,17 @@
         "places": {
           "$ref": "#/$defs/AuditPlaces",
           "description": "Where the tool applies: the directories whose config is audited."
+        },
+        "effective": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Effective"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How the config the tool runs with says a code is on (§11): a rule without examples is\naudited by it."
         }
       },
       "required": [
@@ -1180,6 +1248,86 @@
         "without"
       ],
       "description": "Source files without a packaging file of their own (a directory of scripts)."
+    },
+    "Effective": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The operation that prints it (`{args}`: an empty file of the rule's scope, which Forge\nwrites); absent: Forge reads the files.",
+          "default": null
+        },
+        "text": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EffectiveText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The operation prints text: the codes on are those `code` captures (its `code` group) on\nthe lines after the one starting `after`, up to the one starting `until`."
+        },
+        "at": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CodeAt"
+          },
+          "description": "The config is JSON (TOML read as JSON): where a code's level is, by the code's form."
+        },
+        "on": {
+          "type": "array",
+          "items": true,
+          "description": "The levels at which a code is on and blocks (`error`, `deny`, `2`); a list's first item\nand an object's `level` are read as the level.",
+          "default": []
+        }
+      },
+      "description": "The config the tool runs with: printed by an operation, or read by Forge from the project's\nconfig and the files it includes (the adapter's `forge_config.include`), and where each code's\nlevel is in it."
+    },
+    "EffectiveText": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "after": {
+          "type": "string"
+        },
+        "until": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "after",
+        "until",
+        "code"
+      ]
+    },
+    "CodeAt": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "pointers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "code",
+        "pointers"
+      ],
+      "description": "A form of code (`code`, a pattern; its named groups fill the pointers), and where its level\nis: JSON pointers tried in order, the first present decides (`/linter/rules/{group}/{name}`,\nthen the group's own level)."
     },
     "TypesEngine": {
       "type": "object",

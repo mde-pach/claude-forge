@@ -91,6 +91,10 @@ pub fn apply(flags: &Flags, probe: &dyn ToolProbe) -> Result<u8, Error> {
     for w in &ctx.plan.warnings {
         eprintln!("forge: {w}");
     }
+    // who the undecided rules are enforced for (§5.1): the answers change the plan
+    if super::decisions::ask(&ctx, flags)? {
+        ctx = context(flags)?;
+    }
     let mut ch = ctx.changes()?;
     let stuck = !ch.drift.is_empty() || !ch.conflicts.is_empty() || !ch.old_modified.is_empty();
     if stuck && !flags.force {
@@ -205,6 +209,20 @@ pub fn apply(flags: &Flags, probe: &dyn ToolProbe) -> Result<u8, Error> {
         shared.extend(shared_settings(&again));
         committed.extend(to_commit(&ctx, &again));
     }
+    // the project's tool configs take Forge's settings (§11.1): one change each, said
+    if ctx.level == Level::Project && !flags.dry_run {
+        for e in &ctx.tools.edits {
+            write_text(&ctx.base.join(&e.path), &e.after, false)?;
+            println!("forge: {}: {}", e.path, e.what);
+            written += 1;
+            any = true;
+            committed.push(e.path.clone());
+        }
+        for m in &ctx.tools.manual {
+            println!("forge: {m}");
+        }
+        write_local_tools(&ctx)?;
+    }
     // the committed settings files as the project's formatters would write them: last, as an
     // offer may have just installed the formatter (a fresh clone's Biome)
     if ctx.level == Level::Project {
@@ -231,6 +249,53 @@ pub fn apply(flags: &Flags, probe: &dyn ToolProbe) -> Result<u8, Error> {
     }
     report(&ctx, probe);
     Ok(0)
+}
+
+/// This person's files of their own rules' settings (§11.1), `.forge/local/tools/`: written as
+/// their rules ask, the ones they no longer need removed; never committed.
+fn write_local_tools(ctx: &Ctx) -> Result<(), Error> {
+    let want = super::tool_configs::local(&ctx.base, &ctx.plan);
+    let dir = ctx.base.join(forge_check::adapters::LOCAL_TOOLS);
+    let mut have: Vec<String> = Vec::new();
+    if dir.is_dir() {
+        for e in walkdir_files(&dir) {
+            if let Ok(rel) = e.strip_prefix(&ctx.base) {
+                have.push(rel.to_string_lossy().replace('\\', "/"));
+            }
+        }
+    }
+    for gone in have.iter().filter(|h| !want.contains_key(*h)) {
+        delete_path(&ctx.base, gone)?;
+        println!("forge: {gone}: removed (no rule of yours needs it)");
+    }
+    if !want.is_empty() {
+        super::decisions::local_dir(&ctx.base)?;
+    }
+    for (rel, text) in &want {
+        let path = ctx.base.join(rel);
+        if std::fs::read_to_string(&path).is_ok_and(|t| t == *text) {
+            continue;
+        }
+        write_text(&path, text, false)?;
+        println!("forge: {rel}: your own rules' settings (never committed)");
+    }
+    Ok(())
+}
+
+fn walkdir_files(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
+    let mut out = Vec::new();
+    let Ok(rd) = std::fs::read_dir(dir) else {
+        return out;
+    };
+    for e in rd.flatten() {
+        let p = e.path();
+        if p.is_dir() {
+            out.extend(walkdir_files(&p));
+        } else {
+            out.push(p);
+        }
+    }
+    out
 }
 
 /// The committed settings files a change writes (not this machine's).
@@ -693,7 +758,6 @@ pub fn init(flags: &Flags, probe: &dyn ToolProbe) -> Result<u8, Error> {
                 println!("forge: would create {rel} (from {})", pk.id);
             } else {
                 let text = String::from_utf8_lossy(&bytes).into_owned();
-                let text = tool_file(&ctx, &rel, &text).unwrap_or(text);
                 let text = switch_offs(&rel, &text, &ctx).unwrap_or(text);
                 write_text(&dest, &text, false)?;
                 println!("forge: created {rel} (from {})", pk.id);
@@ -701,51 +765,6 @@ pub fn init(flags: &Flags, probe: &dyn ToolProbe) -> Result<u8, Error> {
         }
     }
     apply(flags, probe)
-}
-
-/// A config file of a tool's that an active offer writes (a `tool_config` step: `ruff.toml`,
-/// §3.5), as that offer writes it: with what the active `tool:` targets' snippets for the tool
-/// need (the codes they expect, their settings), so every such rule is enforced by the file.
-/// `None`: no offer writes it, or a template it cannot merge into.
-fn tool_file(ctx: &Ctx, rel: &str, template: &str) -> Option<String> {
-    let tool = offers::tool_config_of(ctx, rel)?;
-    let adapter = forge_check::adapters::Adapters::of(&ctx.base).get(&tool)?;
-    merged(ctx, &adapter, template)
-}
-
-fn merged(ctx: &Ctx, tool: &forge_packs::adapter::Adapter, template: &str) -> Option<String> {
-    use forge_packs::model::Target;
-    let snippets: Vec<&str> = ctx
-        .plan
-        .active
-        .iter()
-        .flat_map(|st| st.rule.enforce.iter())
-        .filter_map(|t| match t {
-            Target::Tool(t) if t.tool == tool.tool => Some(t.snippet.as_str()),
-            _ => None,
-        })
-        .collect();
-    forge_check::own_config::file_config(tool.own_config.as_ref()?, template, snippets)
-}
-
-/// A tool's config file `file` for an offer (§3.5): the first active pack's `init/` template of
-/// that name, with the active rules' snippets for the tool merged in (as `forge init` writes
-/// it). The pack it came from, and the text.
-pub(super) fn tool_config_file(ctx: &Ctx, tool: &str, file: &str) -> Option<(String, String)> {
-    let (pack, bytes) = ctx.plan.packs.iter().find_map(|pk| {
-        let pack = &ctx.set.packs[&pk.id];
-        let dir = pack.init_dir.as_ref()?;
-        init_files(pack.source, &ctx.base, dir)
-            .into_iter()
-            .find(|(rel, _)| rel == file)
-            .map(|(_, bytes)| (pk.id.clone(), bytes))
-    })?;
-    let template = String::from_utf8_lossy(&bytes).into_owned();
-    let text = forge_check::adapters::Adapters::of(&ctx.base)
-        .get(tool)
-        .and_then(|a| merged(ctx, &a, &template))
-        .unwrap_or(template);
-    Some((pack, text))
 }
 
 /// The files of an `init/` directory: path below it → content, sorted.

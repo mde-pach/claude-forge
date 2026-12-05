@@ -31,7 +31,7 @@ fn installs_uv_and_ty() {
     let uv_version = p.catalog().get("uv").unwrap().version;
     let uv = p.ensure_on_path("uv").unwrap_or_else(|n| panic!("{n}"));
     assert!(version_of(&uv).contains(uv_version));
-    assert!(version_of(&p.home().path_dir().join("uvx")).contains(uv_version));
+    assert!(version_of(&p.home().path_dir().join("uv/uvx")).contains(uv_version));
 
     let ty = p.ensure("ty").unwrap_or_else(|n| panic!("{n}"));
     let spec = p.catalog().get("ty").unwrap();

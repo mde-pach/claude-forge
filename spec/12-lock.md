@@ -9,7 +9,7 @@ claude_code_min = "2.1.295"        # the Claude Code minimum of that version (§
 rule_set = "<sha256>"              # the active rule set (below)
 
 [rules]                            # each active rule id → sha256 of its rule file
-"python/no-eval" = "<sha256>"
+"python/ruff" = "<sha256>"
 
 [capabilities]                     # each active capability id → sha256 of its file (§20); absent when none
 "acme/web-browser" = "<sha256>"

@@ -94,22 +94,23 @@ fn offers_of(ctx: &Ctx, stage: OfferStage) -> Vec<Offer> {
         .collect()
 }
 
-/// The offers of the stage the active packs have, less those forge.yaml disables.
+/// The offers of the stage the active packs have, less those forge.yaml does not enforce for
+/// the project: an offer changes the project's files, so it is never one person's.
 fn selected(ctx: &Ctx, stage: OfferStage) -> Vec<&def::Offer> {
+    use forge_packs::model::Decided;
     if ctx.level != Level::Project {
         return Vec::new();
     }
-    let disabled: Vec<&str> = ctx
-        .config
-        .iter()
-        .flat_map(|c| c.disable.iter().flatten())
-        .map(|d| d.id.as_str())
-        .collect();
     let active: Vec<&str> = ctx.plan.packs.iter().map(|p| p.id.as_str()).collect();
     ctx.set
         .select_offers(&active, ctx.level)
         .into_iter()
-        .filter(|o| o.stage == stage && !disabled.contains(&o.id.as_str()))
+        .filter(|o| {
+            o.stage == stage
+                && ctx.config.as_ref().is_none_or(|c| {
+                    matches!(c.decided(&o.id), Decided::Project | Decided::Undecided)
+                })
+        })
         .collect()
 }
 
@@ -137,18 +138,6 @@ fn ask_each(ctx: &Ctx, flags: &Flags, stage: OfferStage) -> Result<Made, Error> 
         }
     }
     Ok(made)
-}
-
-/// The tool whose config `file` an active offer writes (a `tool_config` step), for `forge init`.
-pub fn tool_config_of(ctx: &Ctx, file: &str) -> Option<String> {
-    let active: Vec<&str> = ctx.plan.packs.iter().map(|p| p.id.as_str()).collect();
-    ctx.set
-        .select_offers(&active, ctx.level)
-        .into_iter()
-        .flat_map(|o| &o.steps)
-        .filter_map(|s| s.tool_config.as_ref())
-        .find(|t| t.file == file)
-        .map(|t| t.tool.clone())
 }
 
 /// What `forge status` reports: each setup offer still open, `<name>: <what>`.
@@ -383,8 +372,14 @@ impl<'a> Env<'a> {
         std::fs::read_to_string(self.ctx.base.join(f)).ok()
     }
 
+    /// Whether the rule is active for the project: an offer sets the project up, so a rule one
+    /// person enforces for themselves (§5.5) asks nothing of it.
     pub fn rule_active(&self, id: &str) -> bool {
-        self.ctx.plan.active.iter().any(|st| st.rule.id == id)
+        self.ctx
+            .plan
+            .active
+            .iter()
+            .any(|st| st.rule.id == id && !st.just_me)
     }
 
     pub fn pack_active(&self, id: &str) -> bool {
@@ -456,11 +451,6 @@ impl<'a> Env<'a> {
             && w.after.iter().all(|a| made.contains(&a.as_str()))
             && (w.roles.is_empty() || w.roles.iter().any(|r| !self.role_files(r).is_empty()))
             && (!w.services || !self.services().is_empty())
-            && w.unconfigured.as_ref().is_none_or(|tool| {
-                forge_check::adapters::Adapters::of(base)
-                    .get(tool)
-                    .is_some_and(|a| !forge_detect::place::configures(&a, base, base))
-            })
             && (w.facts.is_empty()
                 || self
                     .facts()
@@ -718,12 +708,6 @@ fn step(env: &Env, o: &def::Offer, s: &OfferStep) -> Option<Part> {
             String::from_utf8_lossy(&text).into_owned(),
             None,
         ));
-    }
-    if let Some(t) = &s.tool_config {
-        let (pack, text) = super::apply::tool_config_file(env.ctx, &t.tool, &t.file)?;
-        let mut part = write_part(s, &t.file, None, text, None);
-        part.vars.insert("from", pack);
-        return Some(part);
     }
     if let Some(argv) = &s.run {
         let argv = argv.clone();

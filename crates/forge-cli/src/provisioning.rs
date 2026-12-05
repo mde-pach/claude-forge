@@ -39,24 +39,28 @@ pub fn use_forge_path() {
     let Ok(home) = forge_home::Home::from_env() else {
         return;
     };
-    let dir = home.path_dir();
-    if !forge_tools::Catalog::builtin()
-        .path_names()
-        .iter()
-        .any(|n| dir.join(n).is_file())
-    {
+    // each tool's own directory (`<cache>/path/<tool>`) that holds its executables
+    let dirs: Vec<String> = forge_tools::Catalog::builtin()
+        .path_tools()
+        .into_iter()
+        .map(|(tool, names)| (home.path_dir().join(tool), names))
+        .filter(|(d, names)| names.iter().any(|n| d.join(n).is_file()))
+        .map(|(d, _)| d.to_string_lossy().into_owned())
+        .collect();
+    if dirs.is_empty() {
         return;
     }
     let path = std::env::var("PATH").unwrap_or_default();
-    let d = dir.to_string_lossy();
-    if path.split(':').next() == Some(d.as_ref()) {
-        return;
-    }
-    let joined = if path.is_empty() {
-        d.into_owned()
-    } else {
-        format!("{d}:{path}")
-    };
+    let rest: Vec<&str> = path
+        .split(':')
+        .filter(|p| !p.is_empty() && !dirs.iter().any(|d| d == p))
+        .collect();
+    let joined = dirs
+        .iter()
+        .map(String::as_str)
+        .chain(rest)
+        .collect::<Vec<_>>()
+        .join(":");
     // SAFETY: called first thing in main, and by apply once provisioning is done; no other
     // thread is running at either point.
     unsafe { std::env::set_var("PATH", joined) };

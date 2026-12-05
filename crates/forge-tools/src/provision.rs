@@ -181,25 +181,38 @@ impl Provisioner {
         Ok(exe)
     }
 
+    /// Links the tool's `path` executables into its own directory of the PATH directory,
+    /// `<cache>/path/<tool>/`: a session puts on the agent's PATH only the tools it should have
+    /// (ty without uv in a Poetry project).
     fn link_path_dir(&self, spec: &Pin, exe: &Path) -> io::Result<()> {
         let path_dir = self.home.path_dir();
-        fs::create_dir_all(&path_dir)?;
+        let dir = path_dir.join(spec.tool);
+        fs::create_dir_all(&dir)?;
         for name in spec.path {
             let target = exe.with_file_name(name);
-            let link = path_dir.join(name);
+            let link = dir.join(name);
             if fs::read_link(&link).is_ok_and(|t| t == target) {
                 continue;
             }
             fsutil::replace_symlink(&target, &link)?;
         }
         // Only the pinned tools' own: anything else there would also land on the agent's PATH.
-        let keep = self.catalog.path_names();
+        let keep = self.catalog.path_tools();
         for entry in fs::read_dir(&path_dir)? {
             let entry = entry?;
-            let name = entry.file_name();
-            if !keep.iter().any(|k| name == *k) {
-                let p = entry.path();
-                let _ = fs::remove_dir_all(&p).or_else(|_| fs::remove_file(&p));
+            let p = entry.path();
+            let own = keep.iter().find(|(t, _)| entry.file_name() == **t);
+            match own {
+                Some((_, names)) if p.is_dir() && !p.is_symlink() => {
+                    for e in fs::read_dir(&p)?.flatten() {
+                        if !names.iter().any(|n| e.file_name() == **n) {
+                            let _ = fs::remove_file(e.path());
+                        }
+                    }
+                }
+                _ => {
+                    let _ = fs::remove_dir_all(&p).or_else(|_| fs::remove_file(&p));
+                }
             }
         }
         Ok(())

@@ -101,7 +101,11 @@ pub fn is_owned_path(level: Level, p: &str) -> bool {
             .is_some_and(|rest| rest.ends_with(".md") && !rest.contains('/'))
             || forge_packs::mcp::servers()
                 .iter()
-                .any(|s| s.mcp.files.contains_key(p)))
+                .any(|s| s.mcp.files.contains_key(p))
+            // Forge's files of the tools' settings (§11.1)
+            || p
+                .strip_prefix(".forge/tools/")
+                .is_some_and(|rest| !rest.is_empty() && !rest.contains('/')))
 }
 
 fn inside(base: &Path, level: Level, p: &str) -> bool {

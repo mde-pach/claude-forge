@@ -114,6 +114,8 @@ pub struct Plan {
     pub removed_packs: Vec<PackStatus>,
     pub active: Vec<RuleStatus>,
     pub disabled: Vec<Disable>,
+    /// The active rules nobody decided (§5.1): enforced for the project until someone does.
+    pub undecided: Vec<String>,
     pub gated: Vec<Gated>,
     pub switched_off: Vec<SwitchedOff>,
     pub deprecated: Vec<Deprecation>,
@@ -326,6 +328,8 @@ pub fn plan(input: &PlanInput) -> Result<Plan, String> {
     let rules: BTreeMap<String, String> = selected
         .active
         .iter()
+        // one person's rules are not the project's: the lock is shared
+        .filter(|s| !s.just_me)
         .map(|s| (s.rule.id.clone(), s.rule.hash.clone()))
         .collect();
     let roles: Vec<RoleStatus> = if level == Level::Project {
@@ -384,6 +388,7 @@ pub fn plan(input: &PlanInput) -> Result<Plan, String> {
         rules,
         packs: activation.packs.clone(),
         removed_packs: activation.removed.clone(),
+        undecided: selected.undecided,
         active: selected.active,
         disabled: {
             let mut d = selected.disabled;

@@ -18,6 +18,39 @@ use crate::{Output, Project, Runtime, engine, state, testedit};
 
 // ---- SessionStart
 
+/// This person's files of their own rules' settings at the root (`.forge/local/tools/<file>`):
+/// the variables to set for the tools that read one (`TY_CONFIG_FILE`), and, for the others,
+/// the option to pass (`ruff with --config .forge/local/tools/ruff.toml`).
+fn local_tools(root: &std::path::Path) -> (Vec<(String, std::path::PathBuf)>, Vec<String>) {
+    let dir = root.join(".forge/local/tools");
+    let (mut exported, mut told) = (Vec::new(), Vec::new());
+    if !dir.is_dir() {
+        return (exported, told);
+    }
+    let adapters = forge_packs::adapter::Adapters::of(root);
+    for e in adapters.entries() {
+        let Some(a) = adapters.get(&e.tool) else {
+            continue;
+        };
+        let Some(fc) = &a.forge_config else { continue };
+        let (Some(arg), file) = (&fc.local_arg, dir.join(fc.file())) else {
+            continue;
+        };
+        if !file.is_file() {
+            continue;
+        }
+        match &fc.local_env {
+            Some(var) => exported.push((var.clone(), file)),
+            None => told.push(format!(
+                "{} with {arg} .forge/local/tools/{}",
+                a.tool,
+                fc.file()
+            )),
+        }
+    }
+    (exported, told)
+}
+
 pub fn session_start(rt: &Runtime, input: &HookInput) -> Output {
     // the person must act on a pinned version that is not there (synchronous hook: shown to them)
     let system: Vec<String> = rt
@@ -44,18 +77,51 @@ pub fn session_start(rt: &Runtime, input: &HookInput) -> Output {
     // Forge's tools on the agent's PATH where their adapters' `session_path` holds (the cache
     // decided it from the root's facts)
     if let (Some(c), Some(file)) = (&cache, &rt.env.env_file) {
-        if !c.path_tools.is_empty() {
-            if let Err(e) = forge_tools::append_path_export(file, &rt.home.path_dir()) {
+        for tool in &c.path_tools {
+            if let Err(e) = forge_tools::append_path_export(file, &rt.home.path_dir().join(tool)) {
                 notes.push(Note::new(
                     NoteKind::Setup,
                     format!(
-                        "Could not put Forge's {} on the session's PATH ({}: {e}).",
-                        c.path_tools.join(", "),
+                        "Could not put Forge's {tool} on the session's PATH ({}: {e}).",
                         file.display()
                     ),
                 ));
             }
         }
+    }
+    // this person's own rules' settings (§11.1): the agent's plain run of the tool reads them as
+    // Forge's does, by the variable the tool reads, else by the option it is told to pass
+    let (exported, told) = local_tools(&p.root);
+    if let Some(file) = &rt.env.env_file {
+        for (name, value) in &exported {
+            if let Err(e) = forge_tools::append_export(file, name, value) {
+                notes.push(Note::new(
+                    NoteKind::Setup,
+                    format!(
+                        "Could not set {name} in the session ({}: {e}).",
+                        file.display()
+                    ),
+                ));
+            }
+        }
+    }
+    let told: Vec<String> = told
+        .into_iter()
+        .chain(
+            exported
+                .iter()
+                .filter(|_| rt.env.env_file.is_none())
+                .map(|(name, value)| format!("{name}={}", value.display())),
+        )
+        .collect();
+    if !told.is_empty() {
+        if !context.is_empty() {
+            context.push_str("\n\n");
+        }
+        context.push_str(&format!(
+            "The person enforces rules of their own on this repository: run the tools as Forge does, {}.",
+            told.join(", ")
+        ));
     }
     if let Some(c) = &cache {
         let starting = forge_engine::socket_addr(&rt.home.engine_socket(&p.id))

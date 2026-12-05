@@ -1,0 +1,59 @@
+id: typescript/vue/biome
+description: "The Biome checks switched on in vue code report as errors: fix what Biome says."
+scope: {"files": ["**/*.vue", "**/*.ts", "**/*.mts", "**/*.cts"], "language": "any"}
+enforce:
+  # setup() does not destructure its props parameter: the destructured values are read once and lose reactivity (use props.x, toRefs(props) or toRef(props, "x")).
+  - target: tool
+    tool: biome
+    expects: "lint/correctness/noVueSetupPropsReactivityLoss"
+    snippet: "\"html\": {\"experimentalFullSupportEnabled\": true}, \"linter\": {\"rules\": {\"correctness\": {\"noVueSetupPropsReactivityLoss\": \"error\"}}}"
+  # A ref is read through .value in script code: a ref used as an operand, a condition or a template-literal value is the Ref object itself (always truthy), which vue-tsc reports only for arithmetic.
+  - target: tool
+    tool: biome
+    expects: "lint/nursery/noVueRefAsOperand"
+    snippet: "\"html\": {\"experimentalFullSupportEnabled\": true}, \"linter\": {\"rules\": {\"nursery\": {\"noVueRefAsOperand\": \"error\"}}}"
+  # Vue templates are valid, as Biome checks them with html.experimentalFullSupportEnabled: v-for binds :key and has a valid expression, no v-if with v-for on one element, v-bind / v-on / v-if / v-else / v-else-if / v-html / v-text with what they need, and a valid root <template>.
+  - target: tool
+    tool: biome
+    expects: "lint/correctness/useVueVForKey"
+    snippet: "\"html\": {\"experimentalFullSupportEnabled\": true}, \"linter\": {\"rules\": {\"correctness\": {\"useVueVForKey\": \"error\"}}}"
+  - target: tool
+    tool: biome
+    expects: "lint/correctness/noVueVIfWithVFor"
+    snippet: "\"html\": {\"experimentalFullSupportEnabled\": true}, \"linter\": {\"rules\": {\"correctness\": {\"noVueVIfWithVFor\": \"error\"}}}"
+  - target: tool
+    tool: biome
+    expects: "lint/correctness/useVueValidVBind"
+    snippet: "\"html\": {\"experimentalFullSupportEnabled\": true}, \"linter\": {\"rules\": {\"correctness\": {\"useVueValidVBind\": \"error\"}}}"
+  - target: tool
+    tool: biome
+    expects: "lint/correctness/useVueValidVOn"
+    snippet: "\"html\": {\"experimentalFullSupportEnabled\": true}, \"linter\": {\"rules\": {\"correctness\": {\"useVueValidVOn\": \"error\"}}}"
+  - target: tool
+    tool: biome
+    expects: "lint/correctness/useVueValidVIf"
+    snippet: "\"html\": {\"experimentalFullSupportEnabled\": true}, \"linter\": {\"rules\": {\"correctness\": {\"useVueValidVIf\": \"error\"}}}"
+  - target: tool
+    tool: biome
+    expects: "lint/correctness/useVueValidVElse"
+    snippet: "\"html\": {\"experimentalFullSupportEnabled\": true}, \"linter\": {\"rules\": {\"correctness\": {\"useVueValidVElse\": \"error\"}}}"
+  - target: tool
+    tool: biome
+    expects: "lint/correctness/useVueValidVElseIf"
+    snippet: "\"html\": {\"experimentalFullSupportEnabled\": true}, \"linter\": {\"rules\": {\"correctness\": {\"useVueValidVElseIf\": \"error\"}}}"
+  - target: tool
+    tool: biome
+    expects: "lint/correctness/useVueValidVHtml"
+    snippet: "\"html\": {\"experimentalFullSupportEnabled\": true}, \"linter\": {\"rules\": {\"correctness\": {\"useVueValidVHtml\": \"error\"}}}"
+  - target: tool
+    tool: biome
+    expects: "lint/correctness/useVueValidVText"
+    snippet: "\"html\": {\"experimentalFullSupportEnabled\": true}, \"linter\": {\"rules\": {\"correctness\": {\"useVueValidVText\": \"error\"}}}"
+  - target: tool
+    tool: biome
+    expects: "lint/correctness/useVueValidTemplateRoot"
+    snippet: "\"html\": {\"experimentalFullSupportEnabled\": true}, \"linter\": {\"rules\": {\"correctness\": {\"useVueValidTemplateRoot\": \"error\"}}}"
+  - target: tool
+    tool: biome
+    expects: "lint/nursery/useVueValidVFor"
+    snippet: "\"html\": {\"experimentalFullSupportEnabled\": true}, \"linter\": {\"rules\": {\"nursery\": {\"useVueValidVFor\": \"error\"}}}"

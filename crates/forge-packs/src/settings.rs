@@ -93,7 +93,7 @@ impl Setting {
 include!(concat!(env!("OUT_DIR"), "/settings.rs"));
 
 /// forge.yaml's own keys: no pack's section takes one.
-pub const OWN_KEYS: &[&str] = &["forge", "packs", "disable", "files", "accept"];
+pub const OWN_KEYS: &[&str] = &["forge", "packs", "enforce", "files", "accept"];
 
 /// The built-in packs' sections: (section, pack, shape).
 pub fn builtin() -> &'static [(&'static str, &'static str, Setting)] {

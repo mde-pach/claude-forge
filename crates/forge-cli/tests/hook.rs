@@ -322,7 +322,7 @@ fn a_pyproject_edit_relocks_a_stale_uv_lock() {
     use std::os::unix::fs::PermissionsExt;
     let s = Sandbox::new("fastapi-app");
     // Forge's own uv (installed by apply) would come before the sandbox's bin on the PATH
-    let _ = std::fs::remove_file(s.forge_home.join("path/uv"));
+    let _ = std::fs::remove_dir_all(s.forge_home.join("path/uv"));
     let log = s.bin.join("uv.log");
     let uv = s.bin.join("uv");
     std::fs::write(
@@ -643,8 +643,9 @@ fn check_budgets(s: &Sandbox) -> Vec<String> {
 /// `ruff.toml` selects `ANN401`, which ruff's defaults leave out), the real formatter's fix written back to the file,
 /// the findings under its real path, given when the batch of calls ends. A file over 1 MiB is
 /// not checked.
-/// A scratch script: unformatted (`x=1`), with an `Any` and a `return` in `finally` (line 8).
-const SCRATCH: &str = "from typing import Any\nx=1\n\ndef ident(a: Any) -> int:\n    try:\n        return a\n    finally:\n        return 0\n";
+/// A scratch script: unsorted imports (I001, which ruff's safe fixes sort), unformatted (`x=1`),
+/// with an `Any` and a `return` in `finally` (line 10).
+const SCRATCH: &str = "import sys\nimport os\nfrom typing import Any\nx=1\n\ndef ident(a: Any) -> int:\n    try:\n        return a\n    finally:\n        return 0\n";
 
 #[test]
 fn a_script_outside_the_repository_is_checked_with_the_projects_tools() {
@@ -657,7 +658,7 @@ fn a_script_outside_the_repository_is_checked_with_the_projects_tools() {
         std::fs::remove_dir_all(repo.join("alembic")).unwrap();
         std::fs::write(
             repo.join("ruff.toml"),
-            "[lint]\nselect = [\"E\", \"F\", \"ANN401\", \"B012\"]\n",
+            "[lint]\nselect = [\"E\", \"F\", \"I\", \"ANN401\", \"B012\"]\n",
         )
         .unwrap();
     });
@@ -713,7 +714,7 @@ fn a_script_outside_the_repository_is_checked_with_the_projects_tools() {
     assert_eq!(std::fs::read_to_string(&big).unwrap(), body);
     // the same script in the session's temporary directory (the hooks' TMPDIR) is the agent's
     // scratch: only the rules with scope.scratch judge it, so `Any` is not a finding there, and
-    // a `return` in `finally` (python/no-jump-in-finally: an exception swallowed) is
+    // a `return` in `finally` (python/silent-errors: an exception swallowed) is
     let tmp = s.repo.parent().unwrap().join("tmpdir");
     std::fs::create_dir_all(&tmp).unwrap();
     let fit = tmp.join("fit.py");
@@ -726,11 +727,12 @@ fn a_script_outside_the_repository_is_checked_with_the_projects_tools() {
         .as_str()
         .unwrap();
     assert!(
-        text.contains(&format!("{}:8 B012", fit.display())),
+        text.contains(&format!("{}:10 B012", fit.display())),
         "{text}"
     );
     assert!(!text.contains("ANN401"), "{text}");
-    // no formatter runs on it: the agent's file is as it wrote it
+    assert!(!text.contains("safe fixes"), "{text}");
+    // no formatter and no safe fix runs on it: the agent's file is as it wrote it
     assert_eq!(std::fs::read_to_string(&fit).unwrap(), SCRATCH);
 }
 

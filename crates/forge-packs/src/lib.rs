@@ -606,20 +606,56 @@ pub fn load_project_config(repo: &Path) -> Result<Option<ProjectConfig>, LoadErr
     if let Some(obj) = parsed.value.as_object_mut() {
         obj.extend(local);
     }
-    let config: ProjectConfig = serde_json::from_value(parsed.value)
+    let mut config: ProjectConfig = serde_json::from_value(parsed.value)
         .map_err(|e| err(ErrorKind::Schema, format!("invalid project: {e}")))?;
+    config.local = load_local_config(repo)?;
     for (i, a) in config.accept.iter().flatten().enumerate() {
         if a.file.is_none() && a.change.is_none() {
             return Err(err(
                 ErrorKind::Schema,
                 format!(
-                    "invalid project: /accept/{i} ({}): give file, change or both (a rule accepted everywhere is disabled instead: disable)",
+                    "invalid project: /accept/{i} ({}): give file, change or both (a rule accepted everywhere is turned off instead: enforce: {{<rule>: {{off: <reason>}}}})",
                     a.rule
                 ),
             ));
         }
     }
     Ok(Some(config))
+}
+
+/// Where this person's decisions on a repository are: never committed (§5.1).
+pub const LOCAL_CONFIG: &str = ".forge/local/forge.yaml";
+
+/// This person's `.forge/local/forge.yaml`, if they have one: read with the project's forge.yaml
+/// only, since it enforces what the project leaves to each person or turns off.
+pub fn load_local_config(repo: &Path) -> Result<Option<model::LocalConfig>, LoadError> {
+    let err = |kind, message: String| LoadError {
+        file: LOCAL_CONFIG.into(),
+        kind,
+        message,
+    };
+    let text = match std::fs::read_to_string(repo.join(LOCAL_CONFIG)) {
+        Ok(t) => t,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(err(ErrorKind::Io, e.to_string())),
+    };
+    let parsed = yaml::parse_strict(&text).map_err(|e| err(ErrorKind::Yaml, e.to_string()))?;
+    if parsed.value.is_null() {
+        return Ok(None);
+    }
+    let local: model::LocalConfig = serde_json::from_value(parsed.value)
+        .map_err(|e| err(ErrorKind::Schema, format!("invalid local config: {e}")))?;
+    for (id, w) in &local.enforce {
+        if *w != model::DecisionWord::Local {
+            return Err(err(
+                ErrorKind::Schema,
+                format!(
+                    "invalid local config: /enforce/{id}: only `local` is decided here; the project decides the rest in forge.yaml"
+                ),
+            ));
+        }
+    }
+    Ok(Some(local))
 }
 
 impl PackSet {

@@ -475,9 +475,10 @@ fn session_start_puts_uv_on_path_only_for_uv_or_unpackaged_projects() {
         "session-start",
         json!({"source": "startup"}),
     );
+    let env = std::fs::read_to_string(&poetry.env_file).unwrap_or_default();
     assert!(
-        !poetry.env_file.exists(),
-        "a Poetry project keeps its own tools"
+        !env.contains(&poetry.home.path_dir().join("uv").display().to_string()),
+        "a Poetry project keeps its own tools: {env}"
     );
 
     let scripts = Sandbox::with_files(&[], &[]);
@@ -488,7 +489,7 @@ fn session_start_puts_uv_on_path_only_for_uv_or_unpackaged_projects() {
     );
     let env = std::fs::read_to_string(&scripts.env_file).unwrap();
     assert!(
-        env.contains(&scripts.home.path_dir().display().to_string()),
+        env.contains(&scripts.home.path_dir().join("uv").display().to_string()),
         "{env}"
     );
 }
@@ -672,8 +673,7 @@ fn failing(n: usize) -> Report {
     Report {
         findings: (0..n)
             .map(|i| {
-                Finding::error("python/no-eval", format!("No eval() {i}."))
-                    .at("app/main.py", Some(1))
+                Finding::error("python/ruff", format!("No eval() {i}.")).at("app/main.py", Some(1))
             })
             .collect(),
         notes: vec![],
@@ -825,7 +825,7 @@ fn a_blocked_stop_keeps_the_turn_and_a_stop_let_through_ends_it() {
         stop: Some(StopOutcome {
             report: Report {
                 findings: vec![
-                    Finding::error("python/no-eval", "No eval().").at("app/main.py", Some(1)),
+                    Finding::error("python/ruff", "No eval().").at("app/main.py", Some(1)),
                 ],
                 notes: vec![],
             },
@@ -906,9 +906,7 @@ fn a_pack_that_became_active_gives_its_context_once() {
     };
     let f = Fake {
         post: Report {
-            findings: vec![
-                Finding::error("python/no-eval", "No eval().").at("app/main.py", Some(1)),
-            ],
+            findings: vec![Finding::error("python/ruff", "No eval().").at("app/main.py", Some(1))],
             notes: vec![],
         },
         context: vec![
@@ -1601,6 +1599,33 @@ fn serena_never_reads_forges_internals() {
     assert_eq!(decision(&out).0, "deny");
 }
 
+/// The built-in refusals (a read of Forge's internal files, a `claude-forge` command) are given
+/// once: by the user level when it is set up, the project's hook then saying nothing.
+#[test]
+fn a_built_in_refusal_is_given_once_when_both_levels_are_set_up() {
+    let s = Sandbox::new(&[]);
+    let f = Fake::default();
+    let internal = format!("ls {}", s.home.cache_root().join("bin").display());
+    // the project level alone refuses
+    assert_eq!(
+        decision(&s.run(&f, "pre-tool-use", bash(&internal, "b1"))).0,
+        "deny"
+    );
+    std::fs::write(s.user_home.join(".claude/forge-user.lock"), lock(&[])).unwrap();
+    for (cmd, id) in [(internal.as_str(), "b2"), ("claude-forge --help", "b3")] {
+        assert_eq!(
+            s.run(&f, "pre-tool-use", bash(cmd, id)),
+            Output::silent(),
+            "{cmd}"
+        );
+        assert_eq!(
+            decision(&s.run(&f, "user-pre-tool-use", bash(cmd, id))).0,
+            "deny",
+            "{cmd}"
+        );
+    }
+}
+
 #[test]
 fn serenas_edits_of_a_test_ask_like_edit() {
     let s = Sandbox::new(&[]);
@@ -1841,7 +1866,7 @@ fn a_project_disables_or_replaces_a_behaviour_rule() {
     set_up_serena(&s);
     std::fs::write(
         s.root.join("forge.yaml"),
-        "disable:\n  - {id: code/use-serena, reason: we read whole files}\n",
+        "enforce:\n  code/use-serena: {off: we read whole files}\n",
     )
     .unwrap();
     for i in 0..6 {
@@ -2054,7 +2079,7 @@ fn a_file_written_outside_the_repository_is_checked_with_the_projects_rules() {
     let copy = format!("_outside{}", script.display());
     let f = Fake {
         post: Report {
-            findings: vec![Finding::error("python/no-print", "`print` found.").at(&copy, Some(1))],
+            findings: vec![Finding::error("python/ruff", "`print` found.").at(&copy, Some(1))],
             notes: vec![],
         },
         ..Fake::default()
@@ -2333,16 +2358,11 @@ impl Sandbox {
             .packs
             .values()
             .flat_map(|p| &p.capabilities)
-            .map(|c| {
-                format!(
-                    "  - id: {}\n    reason: the tests' own capabilities only\n",
-                    c.id
-                )
-            })
+            .map(|c| format!("  {}: {{off: the tests' own capabilities only}}\n", c.id))
             .collect();
-        let text = match text.find("disable:\n") {
+        let text = match text.find("enforce:\n") {
             Some(i) => format!("{}{off}{}", &text[..i + 9], &text[i + 9..]),
-            None => format!("{text}disable:\n{off}"),
+            None => format!("{text}enforce:\n{off}"),
         };
         std::fs::write(&config, text).unwrap();
         sh(&self.root, "git add -A && git commit -qm caps");
@@ -2884,7 +2904,7 @@ fn a_disabled_capability_is_never_offered() {
     let s = Sandbox::new(&[]);
     std::fs::write(
         s.root.join("forge.yaml"),
-        "forge: \"0.6\"\ndisable:\n  - id: acme/web\n    reason: we have our own\n",
+        "forge: \"0.6\"\nenforce:\n  acme/web: {off: we have our own}\n",
     )
     .unwrap();
     s.with_capabilities(&[

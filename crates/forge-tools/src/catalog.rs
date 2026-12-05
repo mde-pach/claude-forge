@@ -35,6 +35,15 @@ impl Catalog {
     }
 
     /// Every executable the pinned tools put in Forge's PATH directory.
+    /// Each tool with executables on the PATH, and their names: `<cache>/path/<tool>/<name>`.
+    pub fn path_tools(&self) -> Vec<(&'static str, &'static [&'static str])> {
+        self.tools
+            .iter()
+            .filter(|t| !t.path.is_empty())
+            .map(|t| (t.tool, t.path))
+            .collect()
+    }
+
     pub fn path_names(&self) -> Vec<&'static str> {
         self.tools
             .iter()
@@ -121,7 +130,7 @@ mod tests {
         assert_eq!(pins["python"], "3.12");
         assert_eq!(pins["uv"], cat.get("uv").unwrap().version);
         assert!(pin_differences(&pins).is_empty());
-        assert_eq!(cat.path_names(), ["uv", "uvx"]);
+        assert_eq!(cat.path_names(), ["ty", "uv", "uvx"]);
     }
 
     #[test]

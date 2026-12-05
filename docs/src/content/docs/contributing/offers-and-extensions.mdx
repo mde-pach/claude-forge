@@ -66,7 +66,6 @@ An offer's `when` and a step's `when` take the same conditions; all must hold.
 | `lacks` | the root does not declare these dependencies (`{ecosystem, name}`) |
 | `pins` | the root's manifest pins a package manager in a range |
 | `services` | the root's Compose files run a service the code depends on |
-| `unconfigured` | the project does not configure this tool at its root (its adapter's `config`) |
 | `after` | (a step's) earlier steps, by `id`, made an edit |
 
 ### Steps
@@ -80,7 +79,6 @@ A step has one action. The generic ones are edits the engine knows, never a tool
 | `lines` | appends lines a text file lacks, in groups each with an `unless` expression; `per` a role's files |
 | `yaml_items` | adds a block after each item of a top-level list that lacks a key |
 | `template` | creates a file from one beside the offer |
-| `tool_config` | writes a tool's config from the first active pack's `init/` template, the active `tool:` targets' snippets merged in |
 | `run` | runs a command found on `PATH` |
 | `tool` | runs an adapter's operation (`check`: only where it fails; `creates`: done once the file exists) |
 | `delete` | deletes a file |
@@ -128,7 +126,7 @@ steps:
         rename: {mariadb: mysql}
 ```
 
-A project turns an offer off with `forge.yaml`'s `disable` (by id, as a rule), and adds one, or replaces a pack's, in `.forge/offers/<name>.yaml`.
+A project turns an offer off with `forge.yaml`'s `enforce` (`{<id>: {off: <reason>}}`, as a rule), and adds one, or replaces a pack's, in `.forge/offers/<name>.yaml`.
 
 ### Offer actions
 
@@ -265,7 +263,7 @@ settings:
             description: "Compose services that run from an image but that no test depends on (a mock server\nthe developers browse, a log shipper): not third-party services to start with\nTestcontainers."
 ```
 
-The shape takes `type` (`object`, `array`, `string`, `boolean`, `integer`), `description`, `enum`, `properties`, `items` and `minLength`; an object with `properties` takes no other key. The built-in packs' sections (`python`, `docker`) are indexed at build time and merged into `schemas/forge.schema.json`. A local pack's section is checked against its shape when `forge.yaml` loads. No pack may declare one of `forge.yaml`'s own keys (`packs`, `disable`, `accept`, `files`, …), two built-in packs one section, or a local pack a built-in pack's section. The code that reads a section is its pack's.
+The shape takes `type` (`object`, `array`, `string`, `boolean`, `integer`), `description`, `enum`, `properties`, `items` and `minLength`; an object with `properties` takes no other key. The built-in packs' sections (`python`, `docker`) are indexed at build time and merged into `schemas/forge.schema.json`. A local pack's section is checked against its shape when `forge.yaml` loads. No pack may declare one of `forge.yaml`'s own keys (`packs`, `enforce`, `accept`, `files`, …), two built-in packs one section, or a local pack a built-in pack's section. The code that reads a section is its pack's.
 
 ```yaml
 # forge.yaml

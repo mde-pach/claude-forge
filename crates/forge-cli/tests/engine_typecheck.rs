@@ -152,17 +152,17 @@ fn a_typecheck_rule_alone_gets_an_engine_that_reports_an_added_error() {
     let rules = lock["rules"].as_table().unwrap();
     assert!(rules.contains_key("python/typecheck"), "{rules:?}");
     let packs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packs");
-    let mut config = String::from("forge: \"0.6\"\ndisable:\n");
+    let mut config = String::from("forge: \"0.6\"\nenforce:\n");
     for id in rules.keys() {
         let (pack, name) = id.rsplit_once('/').unwrap();
         let file = packs.join(pack).join("rules").join(format!("{name}.yaml"));
         let text = std::fs::read_to_string(&file).unwrap_or_default();
         if text.contains("where:") {
-            config.push_str(&format!("  - {{id: {id}, reason: test}}\n"));
+            config.push_str(&format!("  {id}: {{off: test}}\n"));
         }
     }
     assert!(
-        config.contains("reason"),
+        config.contains("off"),
         "no typed rule to disable: {rules:?}"
     );
     std::fs::write(s.repo.join("forge.yaml"), config).unwrap();

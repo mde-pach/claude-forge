@@ -29,9 +29,26 @@ ranges:
       "lint": "--max-warnings=0"
       "lint-files": "--max-warnings=0 --no-warn-ignored --no-error-on-unmatched-pattern"
       "lint-json": "--format json --no-warn-ignored"
+      "settings": "--print-config {args}"
 
 # The audit of a `tool: eslint` target (§11): the examples as files, ESLint's JSON formatter.
 # A project configures ESLint 9 and later with a flat config, and nothing else.
+# Where the project configures ESLint, and how the project rules' settings reach it (§11.1):
+# Forge's `.forge/tools/eslint.config.mjs`, imported by the project's flat config and spread at the
+# end of the array it exports.
+config:
+  places:
+    - {file: eslint.config.js}
+    - {file: eslint.config.mjs}
+    - {file: eslint.config.cjs}
+    - {file: eslint.config.ts}
+    - {file: eslint.config.mts}
+    - {file: eslint.config.cts}
+forge_config:
+  format: eslint-flat
+  include: {file: eslint.config.mjs}
+  create: eslint.config.mjs
+  local_arg: "-c"
 audit:
   op: lint-json
   example: files
@@ -44,6 +61,12 @@ audit:
     skips:
       - {on: "{fatal}", pattern: '^true$', says: "{tool} could not parse the example: {message}"}
   unsatisfied: "ESLint rules not at error"
+  # a rule without examples: its level in the config ESLint prints for a file of the rule's
+  # scope; Forge's runs allow no warnings
+  effective:
+    op: settings
+    at: [{code: '^(?P<rule>.+)$', pointers: ["/rules/{rule}"]}]
+    on: [2, 1, "error", "warn"]
   places:
     files: [eslint.config.js, eslint.config.mjs, eslint.config.cjs, eslint.config.ts, eslint.config.mts, eslint.config.cts]
     deps: {npm: eslint}

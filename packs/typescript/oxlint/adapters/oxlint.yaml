@@ -39,11 +39,13 @@ ranges:
     ops:
       "lint": "--type-aware --deny-warnings --format unix"
       "lint-json": null
+      "settings": null
   - from: "1.63.0"
     source: "oxc apps/oxlint/CHANGELOG.md 1.63.0: Remove eslint prefixes from plugin names in diagnostics (#21806)"
     ops:
       "lint": "--type-aware --deny-warnings --format unix"
       "lint-json": "--type-aware --format json"
+      "settings": "--print-config"
 codes:
   # A rule newer than 1.63.0 (the oldest release the audit runs on): `since` is the first release
   # whose `oxlint --rules` lists it (bisected over the releases 1.63.0-1.85.0; CHANGELOG.md
@@ -65,6 +67,16 @@ codes:
 # on by default (react, jsx-a11y, nextjs, import, node, jest, vitest, …) is ignored, without a
 # word, unless `plugins` names it, and `plugins` replaces the default set (typescript, unicorn,
 # oxc), so the snippets name it in full (verified 1.85.0, 1.90.0).
+# Where the project configures oxlint, and how the project rules' settings reach it (§11.1):
+# Forge's `.forge/tools/oxlintrc.json`, in the project config's `extends`.
+config:
+  places:
+    - {file: .oxlintrc.json}
+forge_config:
+  format: json
+  include: {file: oxlintrc.json, key: extends, list: true, dot: true}
+  create: .oxlintrc.json
+  local_arg: "-c"
 audit:
   op: lint-json
   example: files
@@ -78,6 +90,14 @@ audit:
     skips:
       - {on: "{code}", pattern: '^$', says: "{tool} could not parse the example: {message}"}
   unsatisfied: "oxlint rules not enabled"
+  # a rule without examples: its level in the config oxlint prints (`eslint(x)` is `x`, a
+  # plugin's `p(x)` is `p/x`); Forge's runs deny warnings
+  effective:
+    op: settings
+    at:
+      - {code: '^eslint\((?P<name>[^)]+)\)$', pointers: ["/rules/{name}"]}
+      - {code: '^(?P<plugin>[^(]+)\((?P<name>[^)]+)\)$', pointers: ["/rules/{plugin}~1{name}"]}
+    on: ["deny", "error", "warn"]
   places:
     files: [.oxlintrc.json, oxlint.config.ts]
     deps: {npm: oxlint}

@@ -48,7 +48,7 @@ when: {facts: {sql.dialect: postgresql}}
 ```
 - `deprecated`: the rule is not enforced; `forge status` lists it with its replacement.
 - `notes`: while the rule is active at project level, `forge apply` and `forge status` say each note whose `os` is the system Claude Code's sandbox runs on here (`testcontainers/sandbox-docker` on Linux: no sandbox setting reaches the containers' ports).
-- A rule `forge.yaml` disables (`disable: [{id, reason}]`) is not enforced; `forge status` lists it with the reason. Disabling a rule that is not active here is a warning.
+- A rule `forge.yaml` turns off (`enforce: {<id>: {off: <reason>}}`, §5.5) is not enforced; `forge status` lists it under `Off:` with the reason.
 
 **Scope.** `scope.language` picks the files a `grep` or `check` target covers and the ast-grep parser. Languages are pack data: a built-in pack's `languages/<name>.yaml` (`schemas/language.schema.json`), indexed when Forge is built so a hook reads them without parsing a pack. Loading refuses a rule naming a language no pack declares (`invalid rule: scope.language x is not a language the packs declare (…)`) and a local pack with a `languages/` directory (languages are built-in pack data, as pins are, §17.2). `any` is no language: every file, no parser. A language file gives:
 
@@ -365,7 +365,7 @@ enforce:
 - The condition holds on the counted call that brings its kind to `limit`, or all the counts to `total`; the counts then start again. With `history`, a guard target matches a Bash call by its `command` (none: any command line) and a permission target by its rule; the rule's first matching deny target, else ask target, decides that call, with its `reason`, else the description. A call that matches no kind decides nothing and changes nothing.
 - `once` (a deny the hook decides, with or without `history`): the first call the target decides is refused; the rule then stays quiet, for `quiet` seconds or, with `true`, the rest of the session: the same call made again goes through, and a rule with `history` counts nothing meanwhile.
 - Counts and quiet periods are per session and per agent (the main agent and each subagent apart), in `<session>/history/<agent>.json` (§8.3). A reset call clears the counts even while the rule is quiet.
-- `forge.yaml` `disable` turns such a rule off and a local rule with its id replaces it, like any rule (§6.1). Examples cannot show a run of calls: a rule with `history` has none, and its tests are the hooks' (§8).
+- `forge.yaml` `enforce` turns such a rule off and a local rule with its id replaces it, like any rule (§6.1). Examples cannot show a run of calls: a rule with `history` has none, and its tests are the hooks' (§8).
 
 ```yaml
 # packs/code/rules/use-serena.yaml (§17.8)
@@ -469,7 +469,7 @@ An example is one of:
 - a fixture `{files: {<path>: <content>}, head: {<path>: <content>}}`: `head` is committed first, then `files` are written on top as the change being checked;
 - for a guard rule, a command string or `{command, files}`: the command runs from a directory holding `files` (such as `node_modules/.bin/tsc`), which is its repository root.
 
-Built-in packs prove their rules by their examples in Forge's test suite: every `match` example triggers the rule and no `no_match` example does (ast-grep and grep examples; check examples run through `forge check` in a temporary repository; guard examples through the guard). For a check, advice triggers a `match` example (a duplicate that is advice at Stop), while a `no_match` example fails only on a finding that fails the check: one that is advice and not a failure (a new public setting `forge_condor` cannot prove unused) passes. A `tool` target's examples are what its audit runs (§11); the test suite does not run them against real tools. A rule with `where` proves only its `match` examples without the types engine. A check example whose tool or builtin is not available is reported as skipped, read from the run's notes, never from its text.
+Built-in packs prove their rules by their examples in Forge's test suite: every `match` example triggers the rule and no `no_match` example does (ast-grep and grep examples; check examples run through `forge check` in a temporary repository; guard examples through the guard). For a check, advice triggers a `match` example (a duplicate that is advice at Stop), while a `no_match` example fails only on a finding that fails the check: one that is advice and not a failure (a new public setting `forge_condor` cannot prove unused) passes. A rule of `tool` targets only has no examples: it switches on the tool's own checks, which the tool's release tests, and Forge does not test them again. A rule with `where` proves only its `match` examples without the types engine. A check example whose tool or builtin is not available is reported as skipped, read from the run's notes, never from its text.
 
 ### 6.6 Content lints
 

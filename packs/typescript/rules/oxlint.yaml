@@ -1,0 +1,103 @@
+id: typescript/oxlint
+description: "The oxlint checks switched on report as errors: fix what oxlint says."
+scope: {"language": "typescript"}
+enforce:
+  # .sort() and .toSorted() always get a compare function (strings too, (a, b) => a.localeCompare(b)); the default compares as strings, so [10, 9].sort() is [10, 9].
+  - target: tool
+    tool: oxlint
+    expects: "typescript(require-array-sort-compare)"
+    snippet: "\"rules\": {\"typescript/require-array-sort-compare\": [\"error\", {\"ignoreStringArrays\": false}]}"
+  # await is only applied to a promise (or another thenable): awaiting a plain value usually means the called API is not what the code assumes.
+  - target: tool
+    tool: oxlint
+    expects: "typescript(await-thenable)"
+    snippet: "\"rules\": {\"typescript/await-thenable\": \"error\"}"
+  # A catch block that throws a new error passes the caught one as its cause: new Error("…", { cause: err }).
+  - target: tool
+    tool: oxlint
+    expects: "eslint(preserve-caught-error)"
+    snippet: "\"rules\": {\"preserve-caught-error\": \"error\"}"
+  # new Error() and its subclasses get a message that says what failed: an empty error cannot be diagnosed from a log.
+  - target: tool
+    tool: oxlint
+    expects: "unicorn(error-message)"
+    snippet: "\"rules\": {\"unicorn/error-message\": \"error\"}"
+  # A switch over a union or enum handles every member, so a member added later is a type error instead of a silent fall-through.
+  - target: tool
+    tool: oxlint
+    expects: "typescript(switch-exhaustiveness-check)"
+    snippet: "\"rules\": {\"typescript/switch-exhaustiveness-check\": \"error\"}"
+  # No iframe sandbox with both allow-scripts and allow-same-origin: together they let the framed page remove its own sandbox.
+  - target: tool
+    tool: oxlint
+    expects: "react(iframe-missing-sandbox)"
+    snippet: "\"plugins\": [\"typescript\", \"unicorn\", \"oxc\", \"react\"], \"rules\": {\"react/iframe-missing-sandbox\": \"error\"}"
+  # No spread of the accumulator inside reduce ((acc, x) => ({ ...acc, … })): it copies the accumulator on every step, O(n²). Mutate the accumulator, or use Object.fromEntries / push.
+  - target: tool
+    tool: oxlint
+    expects: "oxc(no-accumulating-spread)"
+    snippet: "\"rules\": {\"oxc/no-accumulating-spread\": \"error\"}"
+  # No Function, Object, String, Number, Boolean or {} as types; write the function signature, object shape or primitive type.
+  - target: tool
+    tool: oxlint
+    expects: "typescript(no-unsafe-function-type)"
+    snippet: "\"rules\": {\"typescript/no-unsafe-function-type\": \"error\", \"typescript/no-wrapper-object-types\": \"error\", \"typescript/no-empty-object-type\": \"error\"}"
+  # No console.log, info or debug in application code; console.warn and console.error stay allowed.
+  - target: tool
+    tool: oxlint
+    expects: "eslint(no-console)"
+    snippet: "\"rules\": {\"no-console\": [\"error\", {\"allow\": [\"warn\", \"error\"]}]}"
+  # No const enum; isolated transpilers and type stripping cannot inline it. Use a union of literals or an as const object.
+  - target: tool
+    tool: oxlint
+    expects: "oxc(no-const-enum)"
+    snippet: "\"rules\": {\"oxc/no-const-enum\": \"error\"}"
+  # No empty block statements; an intentionally empty block says why in a comment.
+  - target: tool
+    tool: oxlint
+    expects: "eslint(no-empty)"
+    snippet: "\"rules\": {\"no-empty\": \"error\"}"
+  # A promise is awaited, returned, or handled with .catch(); a call left floating loses its rejection and lets the caller continue before the write it started has finished.
+  - target: tool
+    tool: oxlint
+    expects: "typescript(no-floating-promises)"
+    snippet: "\"rules\": {\"typescript/no-floating-promises\": \"error\"}"
+  # No import cycle between modules (a.ts imports b.ts, which imports a.ts): one of them sees the other's exports undefined while it initialises, depending on which is loaded first. Move what both need into a third module.
+  - target: tool
+    tool: oxlint
+    expects: "import(no-cycle)"
+    snippet: "\"plugins\": [\"typescript\", \"unicorn\", \"oxc\", \"import\"], \"rules\": {\"import/no-cycle\": \"error\"}"
+  # No __proto__; use Object.getPrototypeOf, Object.setPrototypeOf or Object.create.
+  - target: tool
+    tool: oxlint
+    expects: "eslint(no-proto)"
+    snippet: "\"rules\": {\"no-proto\": \"error\"}"
+  # No variable shadows one of an enclosing scope: an edit made later to the inner one is easily meant for the outer one. Rename one of them.
+  - target: tool
+    tool: oxlint
+    expects: "eslint(no-shadow)"
+    snippet: "\"rules\": {\"no-shadow\": \"error\"}"
+  # No unused function parameter: it is usually left from a refactor that stopped half-way. Remove it, or prefix an intentionally unused one with an underscore.
+  - target: tool
+    tool: oxlint
+    expects: "eslint(no-unused-vars)"
+    snippet: "\"rules\": {\"no-unused-vars\": \"error\"}"
+  # No catch that only rethrows the error it caught: remove the try, or handle the error.
+  - target: tool
+    tool: oxlint
+    expects: "eslint(no-useless-catch)"
+    snippet: "\"rules\": {\"no-useless-catch\": \"error\"}"
+  # Only Error objects are thrown (throw new Error("…"), never throw "failed"): a string or object carries no stack trace.
+  - target: tool
+    tool: oxlint
+    expects: "typescript(only-throw-error)"
+    snippet: "\"rules\": {\"typescript/only-throw-error\": \"error\"}"
+  # Imports and re-exports used only as types are written import type / export type, so type stripping and isolated transpilers drop them instead of importing a module that has no such value at run time.
+  - target: tool
+    tool: oxlint
+    expects: "typescript(consistent-type-imports)"
+    snippet: "\"rules\": {\"typescript/consistent-type-imports\": \"error\", \"typescript/consistent-type-exports\": \"error\"}"
+  - target: tool
+    tool: oxlint
+    expects: "typescript(consistent-type-exports)"
+    snippet: "\"rules\": {\"typescript/consistent-type-imports\": \"error\", \"typescript/consistent-type-exports\": \"error\"}"
