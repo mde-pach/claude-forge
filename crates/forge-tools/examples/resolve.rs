@@ -77,7 +77,7 @@ fn code_entries(dir: &Path, out: &mut Vec<(CodeKind, String)>, grammars: &mut Ve
 
 /// Data the bundled packs ship for extensions not ported yet (02.38 refuses data nothing reads): a project rule
 /// per name reads it, so the load succeeds without them.
-const UNREAD_DATA: &[&str] = &["related", "test-blocks", "squawk"];
+const UNREAD_DATA: &[&str] = &["test-blocks"];
 
 fn stand_in_readers() -> FileTree {
     FileTree::project_from_files(UNREAD_DATA.iter().map(|d| {

@@ -81,7 +81,7 @@ entry of `codes.renames`: a code, the release `since` which it has that name, an
 a shared file. Locations are searched from a directory up to the repository root, in the tool's own order.
 
 **Dialect.** How Forge reads and edits one config format structurally (by its syntax tree, never by searching the
-text): `toml`, `json` (JSON with comments), `yaml`, `js-module` (an ES module that exports a config).
+text): `toml`, `json` (JSON with comments), `yaml`, `eslint-flat` (ESLint's flat config: an ES module whose default export is the config array).
 
 **Layering.** How settings that Forge generates reach a tool:
 - `include`: the project's config includes Forge's file with the tool's own include mechanism (ruff `extend`,
@@ -207,8 +207,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   `allowed`, it installs the pin first (06.86). If the pin is absent and the policy is `cache-only`, it yields an
   executable on the search path that reports exactly the pinned version (provenance `pin-on-path`). Otherwise it
   yields nothing.
-- **06.25** A pinned tool whose search path has a copy that reports a different version resolves to `pin-missing`, with
-  both versions noted: `ruff 0.17.1 is not installed; the ruff on PATH (<path>) is 0.9.3, not Forge's 0.17.1`.
+- **06.25** A pinned tool whose search path has a copy that reports a different version resolves to `pin-missing`; its
+  note names both versions, in the `pin-missing` text of 06.29.
 - **06.26** Substitutes are evaluated once per unit, in order. The first substitute whose `when` condition holds (chapter 03)
   replaces the tool in that unit. A substitute with `when_unavailable: true` replaces the tool only when the tool
   itself resolves as unavailable. When no substitute applies, the tool itself is used.
@@ -326,7 +326,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   config location where an active rule's enforcement calls the tool. Under `create`, it creates the file that
   `config.create` names with only the include, in a unit that calls the tool and has no location.
 - **06.62** The dialect reports, for each location, one of: `already-included`, `edited`, `created`, or `manual` (with
-  the reason it cannot edit structurally, such as a computed value in a `js-module`). A `manual` result is a `config`
+  the reason it cannot edit structurally, such as a computed value in an `eslint-flat` module). A `manual` result is a `config`
   note that shows the line to add.
 - **06.63** Detecting the include and following the includes of a config use the same dialect operation as writing it.
   A path is matched whether it is written with or without `./`.
@@ -583,7 +583,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   `version` condition holds on the project's installed package (or on the package the root manifest declares).
 - **06.142** What apply writes for an MCP server (its `.mcp.json` entry, `files`, settings, plugin conflicts) and how hooks
   treat its tools (`tools`, `edits`, `paths`) are in 10 and 09. The data comes from `serve.mcp`.
-- **06.143** A tool version a tool file writes with two parts (`2.16` in `verified`, a range's `from`/`to`, a rename's
+- **06.144** A tool version a tool file writes with two parts (`2.16` in `verified`, a range's `from`/`to`, a rename's
   `since`) reads as `2.16.0`.
 
 ## Formats
@@ -677,7 +677,7 @@ declared by the operation's reader and validated against it.
 |---|---|
 | `locations` | List of `{file, table?, section?, always?, ends_search?}` in the tool's search order. |
 | `unprefixed` | The tool's own files name its tables without the shared file's prefix, so snippets shown for those files drop it. |
-| `dialect` | `toml`, `json`, `yaml`, `js-module`. |
+| `dialect` | `toml`, `json`, `yaml`, `eslint-flat`. Default: the first location's extension (`.toml`; `.json`, `.jsonc`; `.yaml`, `.yml`). |
 | `table` | Dialect path that holds the tool's settings in a shared file and in snippets (`tool.ruff`). |
 | `layering` | `{include: {file, key?, list?}}` or `{owned_keys: {table, level}}`. |
 | `base` | Text that Forge's layer starts with. |

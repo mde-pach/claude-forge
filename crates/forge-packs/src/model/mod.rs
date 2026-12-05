@@ -34,6 +34,23 @@ impl Owner {
             Owner::Project => None,
         }
     }
+
+    /// How deep it sits: a pack by its id's segments, the project layer below every pack.
+    pub fn depth(&self) -> Depth {
+        match self {
+            Owner::Pack(p) => Depth::Pack(p.segments().count()),
+            Owner::Project => Depth::Project,
+        }
+    }
+}
+
+/// How deep an item's owner sits (resolution 93: of two sandbox entries setting one key, the deeper one's wins).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Depth {
+    /// A pack, by the number of segments of its id.
+    Pack(usize),
+    /// The project layer: deeper than every pack.
+    Project,
 }
 
 impl fmt::Display for Owner {

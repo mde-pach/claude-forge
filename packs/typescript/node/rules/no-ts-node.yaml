@@ -3,4 +3,9 @@ scope: {files: ["**/package.json"]}
 enforce:
   - grep:
       pattern: "(^|[^A-Za-z0-9_@/-])ts-node([^A-Za-z0-9_-]|$)"
-tests: {}
+tests:
+  match:
+    - "{\"scripts\": {\"seed\": \"ts-node prisma/seed.ts\"}}"
+  no_match:
+    - "{\"scripts\": {\"seed\": \"tsx prisma/seed.ts\"}}"
+    - "{\"devDependencies\": {\"@types/ts-nodes\": \"1.0.0\"}}"

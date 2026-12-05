@@ -15,7 +15,7 @@ versions:
       ops:
         "lint": [lint, --format, text, --fail-severity, error, --ruleset, '{1}', '{files}']
 operations:
-  "lint": {rest: true}
+  "lint": {params: 1, rest: true, files: many}
 usage: {exit: [1], pattern: "^(Unknown arguments?|Invalid values?):"}
 read:
   lint:

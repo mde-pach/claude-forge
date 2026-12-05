@@ -83,6 +83,7 @@ pub(crate) fn compile(found: Gathered, tools: &BTreeMap<ToolId, Tool>, packs: &B
             items.policies.insert(id, p);
         }
     }
+    check_sandbox_keys(&items.policies, ctx);
     for f in found.capabilities {
         let Some(w) = ctx.reader.read::<wc::CapabilityFile>(Kind::Capability, &f.file.file, f.file.content.as_bytes(), &mut ctx.issues) else {
             continue;
@@ -578,6 +579,33 @@ fn rule(id: RuleId, (f, w, raw): (&Found, wr::RuleFile, &Value), env: &Env<'_>, 
     })
 }
 
+/// The Claude Code tools a `via: hook` permission may name: the file tools and the searches, matched on the path
+/// they read (04.95).
+const HOOK_TOOLS: &[&str] = &["Read", "NotebookRead", "Edit", "MultiEdit", "Write", "NotebookEdit", "Grep", "Glob"];
+
+/// Two sandbox entries setting one key from packs at the same depth (resolution 93): which one wins is not
+/// decided, unless both are lists (merged).
+fn check_sandbox_keys(policies: &BTreeMap<RuleId, Policy>, ctx: &mut Ctx<'_>) {
+    let mut seen: Vec<(&RuleId, &Policy, &SandboxEntry)> = Vec::new();
+    for (id, p) in policies {
+        let PolicyBody::Controls { sandbox, .. } = &p.body else { continue };
+        for e in sandbox {
+            for (other_id, other, o) in &seen {
+                let same_os = e.os.is_none() || o.os.is_none() || e.os == o.os;
+                let lists = matches!((&e.value, &o.value), (SandboxValue::Literal(Value::Array(_)), SandboxValue::Literal(Value::Array(_))));
+                if e.key == o.key && same_os && !lists && p.provenance.owner.depth() == other.provenance.owner.depth() {
+                    ctx.issues.error(
+                        &p.provenance.file,
+                        "/sandbox",
+                        format!("{id} and {other_id} both set sandbox.{} from packs at the same depth (resolution 93)", e.key),
+                    );
+                }
+            }
+            seen.push((id, p, e));
+        }
+    }
+}
+
 /// A `run` enforcement's timeout when it gives none (the spec gives only the bounds).
 const DEFAULT_TIMEOUT_SECS: u32 = 300;
 
@@ -645,22 +673,28 @@ fn policy(id: RuleId, f: &Found, w: wp::PolicyFile, raw: &Value, ctx: &mut Ctx<'
     let when = cond::plan(w.when.as_ref(), &at, &ctx.names, &mut ctx.issues);
     let controls = w.permissions.is_some() || w.guards.is_some() || w.sandbox.is_some();
     let body = match (&w.behaviour, controls) {
-        (Some(b), false) => PolicyBody::Behaviour(Behaviour { decision: decision(b.decision), spec: section(raw, "/behaviour") }),
+        (Some(b), false) => {
+            if b.count.is_none() && b.decides.is_none() {
+                ctx.issues.error(file, "/behaviour", "a behaviour counts calls (count) or decides calls (decides) (resolution 94)");
+            }
+            PolicyBody::Behaviour(Behaviour { decision: decision(b.decision), spec: section(raw, "/behaviour") })
+        }
         (None, true) => {
-            let permissions = w
-                .permissions
-                .iter()
-                .flatten()
-                .map(|p| Permission {
-                    decision: decision(p.decision),
-                    rule: p.rule.clone(),
-                    via: match p.via {
-                        Some(wp::Via::Hook) => Via::Hook,
-                        _ => Via::Settings,
-                    },
-                    reason: p.reason.clone(),
-                })
-                .collect();
+            let mut permissions = Vec::new();
+            for (i, p) in w.permissions.iter().flatten().enumerate() {
+                let via = match p.via {
+                    Some(wp::Via::Hook) => Via::Hook,
+                    Some(wp::Via::Settings) | None => Via::Settings,
+                };
+                let tool = p.rule.split_once('(').map_or(p.rule.as_str(), |(t, _)| t);
+                if via == Via::Hook && !HOOK_TOOLS.contains(&tool) {
+                    ctx.issues.error(file, ptr(&ptr("/permissions", i), "rule"), format!("a via: hook permission names a file tool ({}), not {tool} (04.95)", HOOK_TOOLS.join(", ")));
+                }
+                if via == Via::Settings && p.reason.is_some() {
+                    ctx.issues.error(file, ptr(&ptr("/permissions", i), "reason"), "reason is given only via: hook (04.95)");
+                }
+                permissions.push(Permission { decision: decision(p.decision), rule: p.rule.clone(), via, reason: p.reason.clone() });
+            }
             let mut guards = Vec::new();
             for (i, g) in w.guards.iter().flatten().enumerate() {
                 let p = ptr("/guards", i);

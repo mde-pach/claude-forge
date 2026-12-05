@@ -17,7 +17,7 @@ versions:
       ops:
         "lint": [--disable-ignore-pragma, --no-fail, --no-color, -f, tty, -c, '{config}', '{files}']
 operations:
-  "lint": {rest: true}
+  "lint": {rest: true, files: many}
 usage: {exit: [1], pattern: "^(Invalid (option|argument) |option -.*: cannot parse value )"}
 read:
   lint:

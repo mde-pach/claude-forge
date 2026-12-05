@@ -33,3 +33,14 @@ operations:
   "lint": {rest: true}
   "template": {rest: true}
 usage: {exit: [1], pattern: "^Error: (unknown (shorthand )?flag|invalid argument .+ flag|flag needs an argument)"}
+read:
+  lint:
+    exit: {ok: [0], found: [1]}
+    skips:
+      - pattern: chart directory is missing these dependencies
+        says: its dependencies are not built (helm dependency build)
+    lines:
+      - pattern: ^(?P<message>\[(ERROR|WARNING)\].*)$
+        says: 'helm lint: {message}'
+      - pattern: '^(?P<message>Error(?!: [0-9]+ chart\(s\) linted).*)$'
+        says: 'helm lint: {message}'

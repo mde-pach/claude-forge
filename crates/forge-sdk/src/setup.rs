@@ -32,6 +32,8 @@ pub struct SetupRequest {
     pub data: DataSet,
     /// The declared tools.
     pub tools: BTreeMap<String, ToolSlot>,
+    /// The code entry's pack's section of `forge.yaml`'s `settings` (07.35); `null` when it has none.
+    pub settings: Value,
 }
 
 impl SetupRequest {
@@ -46,6 +48,12 @@ impl SetupRequest {
             .get(name)
             .map(Vec::as_slice)
             .ok_or_else(|| SdkError::Undeclared { slot: Slot::Role, name: name.to_owned() })
+    }
+
+    /// The pack's settings, read as `T` (a pack without a section in `forge.yaml` reads as `null`).
+    pub fn settings<T: serde::de::DeserializeOwned>(&self) -> Result<T, SdkError> {
+        T::deserialize(&self.settings)
+            .map_err(|e| SdkError::DataShape { name: "settings".to_owned(), message: e.to_string() })
     }
 
     /// The action's value, read as `T`.

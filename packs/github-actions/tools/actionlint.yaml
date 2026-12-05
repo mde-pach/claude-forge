@@ -19,7 +19,7 @@ versions:
       ops:
         "lint": [-shellcheck=, -pyflakes=, -no-color, -format, '{{range.}}{{.Filepath}}:{{.Line}}:{{.Column}}:{{\x20}}{{.Kind}}:{{\x20}}{{.Message}}n{{end}}', -config-file, '{config}', '{files}']
 operations:
-  "lint": {rest: true}
+  "lint": {rest: true, files: many}
 usage: {exit: [2], pattern: "^(flag provided but not defined: |invalid (boolean )?value )"}
 read:
   lint:

@@ -17,7 +17,7 @@ versions:
       ops:
         "diff": [breaking, '{base}/{file}', '{file}', --fail-on, ERR, --format, singleline]
 operations:
-  "diff": {rest: true}
+  "diff": {rest: true, files: one, base: true}
 usage: {exit: [100], pattern: "^Error: (unknown (shorthand )?flag|unknown command|invalid argument)"}
 read:
   diff:

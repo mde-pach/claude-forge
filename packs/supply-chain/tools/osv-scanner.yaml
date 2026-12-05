@@ -18,7 +18,7 @@ versions:
       ops:
         "scan": [scan, source, --format, markdown, --config, '{config}', -L, '{file}']
 operations:
-  "scan": {rest: true}
+  "scan": {rest: true, files: one}
 usage: {exit: [127], pattern: "^Incorrect Usage: "}
 read:
   scan:

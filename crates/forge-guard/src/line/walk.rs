@@ -10,7 +10,7 @@ use super::{
     Dir, Line, MAX_DEPTH, Reading, Redirect, SimpleCommand, Stage, Start, Word, basename, builtins,
     chdir, is_assignment, is_option, lex, normalize,
 };
-use crate::model::{CommandModels, Operand, ScriptFiles, joined};
+use crate::model::{CommandModels, Interprets, Operand, ScriptFiles, joined};
 
 thread_local! {
     static PARSER: RefCell<Option<Parser>> = const { RefCell::new(None) };
@@ -699,28 +699,28 @@ impl Walker<'_> {
                 });
             } else if b == builtins::POPD {
                 cd_to = Some(Dir::Unknown);
-            } else if b == builtins::EVAL {
-                nested_script = Some((join_texts(&words[e + 1..]), Scope::Same));
             } else {
                 match self.shell_reading(&words, e) {
-                    ShellReads::Script(s) => nested_script = Some((s, Scope::Own)),
+                    ShellReads::Script(s, scope) => nested_script = Some((s, scope)),
                     ShellReads::Input => shell_input = true,
                     ShellReads::Nothing => {}
                 }
             }
-            // `-exec … ;` forms: the words up to the terminator run (`find . -exec rm {} \;`)
-            let mut j = e + 1;
-            while j < n {
-                if builtins::EXEC_OPTIONS.contains(&words[j].text.as_str())
-                    && let Some(end) =
-                        (j + 1..n).find(|&o| builtins::EXEC_END.contains(&words[o].text.as_str()))
-                {
-                    if end > j + 1 {
-                        nested_words.push(words[j + 1..end].to_vec());
+            // a model's `nested` forms: the words after one of `after` up to one of `until` run
+            // (`find . -exec rm {} \;`)
+            if let Some(nested) = self.models.get(b).and_then(|m| m.nested.as_ref()) {
+                let mut j = e + 1;
+                while j < n {
+                    if nested.after.contains(&words[j].text)
+                        && let Some(end) = (j + 1..n).find(|&o| nested.until.contains(&words[o].text))
+                    {
+                        if end > j + 1 {
+                            nested_words.push(words[j + 1..end].to_vec());
+                        }
+                        j = end;
                     }
-                    j = end;
+                    j += 1;
                 }
-                j += 1;
             }
         }
         // what a shell reads on its input: a heredoc, a here-string, or text piped in
@@ -768,13 +768,20 @@ impl Walker<'_> {
         }
     }
 
-    /// What the command at `e` runs as a nested command line, as its model's `shell` says (04.106).
+    /// What the command at `e` runs as a nested command line, as its model's `shell` and `interprets` say (04.106).
     fn shell_reading(&self, words: &[Word], e: usize) -> ShellReads {
         let Some(model) = self.models.get(basename(&words[e].text)) else {
             return ShellReads::Nothing;
         };
+        let input = match model.interprets {
+            Some(Interprets::Argument) => {
+                return ShellReads::Script(join_texts(&words[e + 1..]), Scope::Same);
+            }
+            Some(Interprets::Stdin) => ShellReads::Input,
+            None => ShellReads::Nothing,
+        };
         let Some(sh) = &model.shell else {
-            return ShellReads::Nothing;
+            return input;
         };
         let from = if sh.applets.is_empty() {
             e + 1
@@ -802,14 +809,14 @@ impl Walker<'_> {
             }
             if let Some(long) = o.strip_prefix("--") {
                 if sh.script.iter().any(|s| s == o) {
-                    return words
-                        .get(j + 1)
-                        .map_or(ShellReads::Nothing, |s| ShellReads::Script(s.text.clone()));
+                    return words.get(j + 1).map_or(ShellReads::Nothing, |s| {
+                        ShellReads::Script(s.text.clone(), Scope::Own)
+                    });
                 }
                 if let Some((name, v)) = long.split_once('=')
                     && sh.script.iter().any(|s| s.strip_prefix("--") == Some(name))
                 {
-                    return ShellReads::Script(v.to_owned());
+                    return ShellReads::Script(v.to_owned(), Scope::Own);
                 }
                 j += if value_options.iter().any(|x| x == o) {
                     2
@@ -824,9 +831,9 @@ impl Walker<'_> {
                     && letters.chars().all(|c| c.is_ascii_alphabetic())
                     && letters.chars().any(|c| shorts.contains(&c))
                 {
-                    return words
-                        .get(j + 1)
-                        .map_or(ShellReads::Nothing, |s| ShellReads::Script(s.text.clone()));
+                    return words.get(j + 1).map_or(ShellReads::Nothing, |s| {
+                        ShellReads::Script(s.text.clone(), Scope::Own)
+                    });
                 }
                 j += if value_options.iter().any(|x| x == o) {
                     2
@@ -838,18 +845,18 @@ impl Walker<'_> {
             // a positional word: a script file, or the shell's arguments
             return match sh.files {
                 ScriptFiles::Run => ShellReads::Nothing,
-                ScriptFiles::None => ShellReads::Input,
+                ScriptFiles::None => input,
             };
         }
-        ShellReads::Input
+        input
     }
 }
 
 /// What a shell command runs.
 enum ShellReads {
-    /// This text, from a script option.
-    Script(String),
-    /// What it reads on its input.
+    /// This text (a script option's value, or the arguments of a command that interprets them), run in this scope.
+    Script(String, Scope),
+    /// What it reads on its input (`interprets: stdin`).
     Input,
     /// Nothing the line holds (a script file, or not a shell).
     Nothing,

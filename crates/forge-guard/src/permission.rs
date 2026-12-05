@@ -6,7 +6,8 @@
 //! - A file tool's specifier is a path pattern, gitignore-style: `*` and `?` stop at `/`, `**` crosses directories.
 //!   `~/…` is under the home directory, `//…` an absolute path, `**/…` matches at any depth (inside the project or
 //!   outside it), anything else is relative to the project root.
-//! - A `Bash` specifier is the command line, `prefix:*` matching every command line starting with `prefix`.
+//! - A `Bash` specifier is the command line; `prefix:*` matches a command line one of whose simple commands, at one
+//!   of its command positions, starts with the words of `prefix` (04.94: the line as the command models parse it).
 //! - Any other specifier is matched as written.
 //!
 //! A pattern that does not compile is an error when the rule is read: it never silently matches nothing.
@@ -16,8 +17,9 @@ use std::path::Path;
 use forge_core::glob::{Dialect, Glob, Hidden, Star};
 
 use crate::error::Problem;
+use crate::line::Line;
 
-/// A file tool (spec 04.95).
+/// A file tool: one that reads or edits files, or searches them (spec 04.95).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum FileTool {
     /// `Read`.
@@ -32,6 +34,10 @@ pub enum FileTool {
     Write,
     /// `NotebookEdit`.
     NotebookEdit,
+    /// `Grep`, on the path it searches.
+    Grep,
+    /// `Glob`, on the path it lists.
+    Glob,
 }
 
 impl FileTool {
@@ -44,6 +50,8 @@ impl FileTool {
             "MultiEdit" => FileTool::MultiEdit,
             "Write" => FileTool::Write,
             "NotebookEdit" => FileTool::NotebookEdit,
+            "Grep" => FileTool::Grep,
+            "Glob" => FileTool::Glob,
             _ => return None,
         })
     }
@@ -57,6 +65,8 @@ impl FileTool {
             FileTool::MultiEdit => "MultiEdit",
             FileTool::Write => "Write",
             FileTool::NotebookEdit => "NotebookEdit",
+            FileTool::Grep => "Grep",
+            FileTool::Glob => "Glob",
         }
     }
 
@@ -101,8 +111,8 @@ enum Spec {
     Any,
     /// A file tool's path pattern.
     Path(Anchor, Glob),
-    /// `Bash(prefix:*)`.
-    Prefix(String),
+    /// `Bash(prefix:*)`: the prefix's words.
+    Prefix(Vec<String>),
     /// Anything else, as written.
     Exact(String),
 }
@@ -127,8 +137,8 @@ pub struct PermissionRule {
 pub enum PermissionCall<'a> {
     /// A file tool (or a tool server's read or edit, 04.97) on a path, absolute or relative to the root.
     File(FileTool, &'a str),
-    /// A Bash command line.
-    Bash(&'a str),
+    /// A Bash command line, parsed.
+    Bash(&'a Line),
     /// Another tool, with its specifier argument when it has one.
     Other(&'a str, Option<&'a str>),
 }
@@ -176,7 +186,7 @@ impl PermissionRule {
                     Spec::Path(anchor, glob)
                 }
                 RuleTool::Named(t) if t == BASH => match s.strip_suffix(":*") {
-                    Some(prefix) => Spec::Prefix(prefix.to_owned()),
+                    Some(prefix) => Spec::Prefix(prefix.split_whitespace().map(str::to_owned).collect()),
                     None => Spec::Exact(s.to_owned()),
                 },
                 RuleTool::Named(_) => Spec::Exact(s.to_owned()),
@@ -194,11 +204,6 @@ impl PermissionRule {
         &self.written
     }
 
-    /// Whether the rule names a file tool (the only tools a `via: hook` permission may name, 04.95).
-    pub fn is_file_rule(&self) -> bool {
-        matches!(self.tool, RuleTool::File(_))
-    }
-
     /// Whether the rule covers `call`, for a project at `root` and a home directory `home`.
     pub fn matches(&self, call: PermissionCall<'_>, root: &Path, home: Option<&Path>) -> bool {
         match (&self.tool, call) {
@@ -209,10 +214,20 @@ impl PermissionRule {
                 rt == BASH
                     && match &self.spec {
                         Spec::Any => true,
-                        Spec::Prefix(p) => line == p || line.starts_with(&format!("{p} ")),
-                        Spec::Exact(s) => line == s,
+                        Spec::Prefix(p) => line.commands.iter().any(|c| {
+                            c.positions.iter().any(|&i| {
+                                c.words.get(i..i + p.len()).is_some_and(|ws| {
+                                    ws.iter().zip(p).all(|(w, x)| &w.text == x)
+                                })
+                            })
+                        }),
+                        Spec::Exact(s) => line.text.trim() == s,
                         Spec::Path(..) => false,
                     }
+            }
+            // a file tool called with no path (a search of the working directory): only a rule without one
+            (RuleTool::File(rt), PermissionCall::Other(tool, _)) => {
+                FileTool::from_name(tool).is_some_and(|t| rt.covers(t)) && matches!(self.spec, Spec::Any)
             }
             (RuleTool::Named(rt), PermissionCall::Other(tool, arg)) => {
                 let tool_ok = rt == tool

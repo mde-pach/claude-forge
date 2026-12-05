@@ -16,7 +16,7 @@ versions:
       ops:
         "lint": [--offline, --no-progress, --no-ignores, --format, github, '{files}']
 operations:
-  "lint": {rest: true}
+  "lint": {rest: true, files: many}
 usage: {exit: [2], pattern: "^For more information, try .--help."}
 read:
   lint:

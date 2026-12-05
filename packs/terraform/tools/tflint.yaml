@@ -18,7 +18,7 @@ versions:
       ops:
         "lint": [--format, compact, --force, --chdir, '{1}', --config, '{2}']
 operations:
-  "lint": {rest: true}
+  "lint": {params: 2, rest: true}
 usage: {exit: [1], pattern: "^Failed to parse CLI options; "}
 read:
   lint:
@@ -39,3 +39,5 @@ provision:
       Linux-aarch64: {file: "tflint_linux_arm64.zip", sha256: "560da89aacf59389d4eb029730dd5b109b7288096c32f2726a0d9e783a5ea8eb"}
       Darwin-arm64: {file: "tflint_darwin_arm64.zip", sha256: "2496e9cb3d24992d553b45e7c87a0fdc9449ca975233876247a9bfeda857e6c0"}
       Darwin-x86_64: {file: "tflint_darwin_amd64.zip", sha256: "0f3a9fd17526014646a2dfc3f9122f7b4161abe3d6b0f0f03f9014483ddf4d19"}
+env:
+  TMPDIR: /tmp

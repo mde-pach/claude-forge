@@ -6,8 +6,6 @@ guards:
     command: {name: jest, flags_any: [--testPathPattern]}
 tests:
   match:
-    - "{\"scripts\": {\"test:auth\": \"jest --testPathPattern auth\"}}"
     - "npx jest --testPathPattern=src/auth"
   no_match:
-    - "{\"scripts\": {\"test:auth\": \"jest --testPathPatterns auth\"}}"
     - "npx jest --testPathPatterns=src/auth"

@@ -3,8 +3,9 @@
 //! tree-sitter-bash parses the text; [`walk`] turns its tree into [`SimpleCommand`]s: assignments, words with their
 //! quoting removed, redirections, the heredoc or here-string fed to the command, the directory it runs in, and its
 //! **command positions** (the command, then the command each wrapper or runner runs, as the command models say).
-//! What runs is followed: lists, pipelines, subshells, substitutions, compound bodies, `eval`, `-exec … ;` forms,
-//! wrappers (`xargs`, `env -S`) and the text a model marks as shell input, [`MAX_DEPTH`] levels deep. A tree with a
+//! What runs is followed: lists, pipelines, subshells, substitutions, compound bodies, and what the command models
+//! say runs: wrappers, the commands nested in arguments (`nested`), the text a command interprets (`shell`,
+//! `interprets`), [`MAX_DEPTH`] levels deep. A tree with a
 //! syntax error is not trusted: [`lex`] splits the text again, and the same reading applies. Nothing here fails or
 //! panics on any input.
 //!
@@ -32,16 +33,10 @@ pub(crate) mod builtins {
     pub(crate) const CHDIR: &[&str] = &["cd", "pushd"];
     /// Leaves the directory unknown (04.101).
     pub(crate) const POPD: &str = "popd";
-    /// Runs its arguments as a command line (04.99).
-    pub(crate) const EVAL: &str = "eval";
     /// Prints its arguments: piped into a shell, they are a script (04.99).
     pub(crate) const ECHO: &str = "echo";
     /// Set variables for later commands (`export NAME=value`).
     pub(crate) const DECLARE: &[&str] = &["export", "declare", "typeset", "readonly", "local"];
-    /// An option that runs the words after it up to `;` or `+` (`find -exec`, 04.99).
-    pub(crate) const EXEC_OPTIONS: &[&str] = &["-exec", "-execdir", "-ok", "-okdir"];
-    /// What ends an [`EXEC_OPTIONS`] command.
-    pub(crate) const EXEC_END: &[&str] = &[";", "+"];
 }
 
 /// Where a command runs.

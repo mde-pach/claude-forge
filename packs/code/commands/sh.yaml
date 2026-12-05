@@ -1,3 +1,4 @@
 aliases: [bash, zsh, dash, ksh, ash, mksh, fish]
 stdin: {clusters: true, value: [-o, +o, -O, +O, --rcfile, --init-file], program: [-c, --command, --eval, --print], reads: [-s]}
 shell: {script: -c}
+interprets: stdin

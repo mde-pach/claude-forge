@@ -21,7 +21,7 @@ use crate::read::ReaderSpec;
 use crate::read::diagnostics::DiagnosticsSpec;
 
 /// A tool section that does not read as forge-tools understands it, or breaks a rule the loader leaves to the
-/// section's consumer (06.33, 06.38).
+/// section's consumer (06.33).
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("invalid tool: {tool}: {section}: {why}")]
 pub struct SpecError {
@@ -196,17 +196,6 @@ pub struct OpSpec {
     pub settler: Settler,
 }
 
-/// The placeholders an operation template may hold beyond the reader's own (06.38).
-pub const OP_PLACEHOLDERS: &[&str] = &["args", "file", "files", "base"];
-
-/// The names a reader declares for its template (`{config}` and the other `writes`, `{report}`, `{scratch}`,
-/// `{cache}`, `{dir}`).
-pub const READER_PLACEHOLDERS: &[&str] = &["report", "scratch", "cache", "dir"];
-
-fn is_param(name: &str) -> Option<u32> {
-    name.parse::<u32>().ok().filter(|n| *n >= 1)
-}
-
 // ---------------------------------------------------------------------------------------------------------------
 // Launch
 
@@ -271,7 +260,7 @@ pub struct ToolSpec {
 
 impl ToolSpec {
     /// Gives every section of `tool` its meaning, and checks what its load leaves to this consumer: the range
-    /// layout (06.33) and the template placeholders against the operation declarations (06.38).
+    /// layout (06.33).
     pub fn from_tool(tool: &Tool) -> Result<ToolSpec, SpecError> {
         let id = &tool.id;
         let err = |section: &'static str, why: String| SpecError { tool: id.clone(), section, why };
@@ -359,7 +348,7 @@ impl ToolSpec {
 }
 
 /// 06.33: consecutive, oldest first, no gaps or overlaps, only the last open, a template for every operation.
-/// 06.38: a template uses only the placeholders its operation declares, and every declared one.
+/// (06.38, a template's placeholders against its operation, is the loader's.)
 fn check_ranges(id: &ToolId, spans: &[VersionSpan], ops: &BTreeMap<OpName, OpSpec>) -> Result<(), SpecError> {
     let err = |why: String| SpecError { tool: id.clone(), section: "versions", why };
     for (i, s) in spans.iter().enumerate() {
@@ -374,49 +363,9 @@ fn check_ranges(id: &ToolId, spans: &[VersionSpan], ops: &BTreeMap<OpName, OpSpe
         {
             return Err(err(format!("range {} ends at {to}, the next starts at {}", s.from, next.from)));
         }
-        for (name, decl) in ops {
-            let Some(words) = s.ops.get(name) else {
-                return Err(err(format!("range {} gives no template for {name}", s.from)));
-            };
-            let Some(words) = words else { continue };
-            check_template(words, decl).map_err(|why| err(format!("range {} {name}: {why}", s.from)))?;
+        if let Some(name) = ops.keys().find(|name| !s.ops.contains_key(*name)) {
+            return Err(err(format!("range {} gives no template for {name}", s.from)));
         }
-    }
-    Ok(())
-}
-
-fn check_template(words: &[String], decl: &OpSpec) -> Result<(), String> {
-    let used: Vec<&str> = words.iter().flat_map(|w| crate::ops::placeholders(w)).collect();
-    for name in &used {
-        let declared = match *name {
-            "args" => decl.rest == Rest::Allowed,
-            "file" => decl.files == OpFiles::One,
-            "files" => decl.files == OpFiles::Many,
-            "base" => decl.base == BaseUse::Takes,
-            n => match is_param(n) {
-                Some(k) => k <= decl.params,
-                // A reader's placeholder ({config}, {report}, …) is the reader's to declare and fill.
-                None => true,
-            },
-        };
-        if !declared {
-            return Err(format!("{{{name}}} is not declared"));
-        }
-    }
-    for k in 1..=decl.params {
-        if !used.contains(&k.to_string().as_str()) {
-            return Err(format!("{{{k}}} is declared but not used"));
-        }
-    }
-    let needs = |n: &str| used.contains(&n);
-    if decl.files == OpFiles::One && !needs("file") {
-        return Err("{file} is declared but not used".to_owned());
-    }
-    if decl.files == OpFiles::Many && !needs("files") {
-        return Err("{files} is declared but not used".to_owned());
-    }
-    if decl.base == BaseUse::Takes && !needs("base") {
-        return Err("{base} is declared but not used".to_owned());
     }
     Ok(())
 }

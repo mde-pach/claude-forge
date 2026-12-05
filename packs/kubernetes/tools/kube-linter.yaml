@@ -17,7 +17,7 @@ versions:
       ops:
         "lint": [lint, --format, plain, --with-color=false, --config, '{config}', '{files}']
 operations:
-  "lint": {rest: true}
+  "lint": {rest: true, files: many}
 usage: {exit: [1], pattern: "^Error: (unknown (shorthand )?flag|unknown command|invalid argument|invalid format)"}
 read:
   lint:

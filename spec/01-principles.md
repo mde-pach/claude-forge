@@ -267,7 +267,7 @@ chapter that restates a term uses this definition.
 - **Dependency source**: an `ecosystem.yaml` entry saying which manifest keys declare dependencies (03).
 - **Desired state**: the artifacts a level wants, from the plan, the decisions and this machine's facts; the **empty
   desired state** wants none (10).
-- **Dialect**: how Forge reads and edits one config format structurally: `toml`, `json`, `yaml`, `js-module` (06).
+- **Dialect**: how Forge reads and edits one config format structurally: `toml`, `json`, `yaml`, `eslint-flat` (06).
 - **Digest**: what the capability selector reads about the task: the request, the agent's last answer, its recent
   calls (05).
 - **Disclosure**: the text that says what the capability selector is sent; consent is given to one disclosure (05).

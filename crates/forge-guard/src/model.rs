@@ -344,6 +344,26 @@ pub struct Shell {
     pub applets: Vec<String>,
 }
 
+/// What a command runs as a nested command line besides a `shell` script option (spec 06, `interprets`; 04.106).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Interprets {
+    /// What it reads on its input when it is given no script (a heredoc, a here-string, text piped in).
+    Stdin,
+    /// Its arguments, joined, in the shell that runs it (`eval`).
+    Argument,
+}
+
+/// Commands nested in a command's arguments (spec 06, `nested`; 04.99): the words after one of `after`, up to one
+/// of `until`, run as a command (`find . -exec rm {} ;`).
+#[derive(Debug, Clone)]
+pub struct Nested {
+    /// The arguments that start a nested command.
+    pub after: Vec<String>,
+    /// The arguments that end it.
+    pub until: Vec<String>,
+}
+
 /// How a command reads its program from stdin (spec 06, `stdin`; 04.107).
 #[derive(Debug, Clone, Default)]
 pub struct Stdin {
@@ -401,6 +421,10 @@ pub struct CommandModel {
     pub local: Vec<String>,
     /// The text it runs as a script.
     pub shell: Option<Shell>,
+    /// What else it runs as a nested command line.
+    pub interprets: Option<Interprets>,
+    /// The commands nested in its arguments.
+    pub nested: Option<Nested>,
     /// How it reads its program from stdin.
     pub stdin: Option<Stdin>,
 }
@@ -558,8 +582,8 @@ mod wire {
     use serde::Deserialize;
 
     use super::{
-        Alone, CommandModel, Declared, Does, Exec, ExecTrait, Initializer, Installed, Manager,
-        ModelTrait, Operand, OptionClass, Options, Presence, ScriptFiles, Shell, ShortOptions,
+        Alone, CommandModel, Declared, Does, Exec, ExecTrait, Initializer, Installed, Interprets,
+        Manager, ModelTrait, Nested, Operand, OptionClass, Options, Presence, ScriptFiles, Shell, ShortOptions,
         Stdin, Subcommand, Target, Wrapper,
     };
     use crate::error::GuardError;
@@ -574,6 +598,15 @@ mod wire {
     pub(super) enum OneOrMany {
         One(String),
         Many(Vec<String>),
+    }
+
+    impl OneOrMany {
+        fn into_vec(self) -> Vec<String> {
+            match self {
+                OneOrMany::One(x) => vec![x],
+                OneOrMany::Many(v) => v,
+            }
+        }
     }
 
     #[derive(Debug, Default, Deserialize)]
@@ -595,6 +628,8 @@ mod wire {
         declared: Vec<DeclaredW>,
         local: Vec<String>,
         shell: Option<ShellW>,
+        interprets: Option<Interprets>,
+        nested: Option<NestedW>,
         stdin: Option<StdinW>,
     }
 
@@ -769,6 +804,12 @@ mod wire {
         applets: Vec<String>,
     }
 
+    #[derive(Debug, Deserialize)]
+    struct NestedW {
+        after: OneOrMany,
+        until: Vec<String>,
+    }
+
     #[derive(Debug, Default, Deserialize)]
     #[serde(default)]
     struct StdinW {
@@ -777,7 +818,6 @@ mod wire {
         reads: Vec<String>,
         before: Vec<String>,
         clusters: Mark,
-        plus: Mark,
     }
 
     impl Model {
@@ -874,10 +914,7 @@ mod wire {
                 declared,
                 local: self.local,
                 shell: self.shell.map(|s| Shell {
-                    script: match s.script {
-                        OneOrMany::One(x) => vec![x],
-                        OneOrMany::Many(v) => v,
-                    },
+                    script: s.script.into_vec(),
                     files: if s.files.unwrap_or(true) {
                         ScriptFiles::Run
                     } else {
@@ -885,9 +922,13 @@ mod wire {
                     },
                     applets: s.applets,
                 }),
+                interprets: self.interprets,
+                nested: self.nested.map(|n| Nested {
+                    after: n.after.into_vec(),
+                    until: n.until,
+                }),
                 stdin: self.stdin.map(|s| {
-                    let plus = s.plus.0
-                        || s.value
+                    let plus = s.value
                             .iter()
                             .chain(&s.program)
                             .chain(&s.reads)

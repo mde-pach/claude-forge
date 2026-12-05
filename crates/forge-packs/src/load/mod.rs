@@ -755,8 +755,8 @@ fn read_data(layout: &Layout, ctx: &mut Ctx<'_>) -> (BTreeMap<DataName, BTreeMap
     (out, files)
 }
 
-/// The data sections the engine itself reads (spec 03, resolution 72): consumed whatever the packs declare.
-const ENGINE_DATA: &[&str] = &["locks", "comments", "config-formats", "hook-managers"];
+/// The data sections the engine itself reads (03.56): consumed whatever the packs declare.
+const ENGINE_DATA: &[&str] = &["locks", "comments", "config-formats", "hook-managers", "test-blocks"];
 
 /// 02.38: every data name has a consumer, and each file matches the consumer's schema.
 fn check_data(data: &BTreeMap<DataName, BTreeMap<String, serde_json::Value>>, files: &DataFiles, ctx: &mut Ctx<'_>) {

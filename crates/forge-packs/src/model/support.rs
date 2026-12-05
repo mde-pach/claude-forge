@@ -162,6 +162,56 @@ pub struct VersionSpan {
     pub ops: BTreeMap<OpName, Option<Vec<String>>>,
 }
 
+/// A piece of one word of an operation template (06.38).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TemplatePart<'a> {
+    /// Literal text.
+    Text(&'a str),
+    /// A `{name}` placeholder, by name.
+    Placeholder(&'a str),
+}
+
+/// One word of an operation template read once, for the loader's check and for the filler alike: `{name}` (a
+/// name without braces or whitespace) is a placeholder; a `{{…}}` span (a Go template's action) is literal text.
+pub fn template_parts(word: &str) -> Vec<TemplatePart<'_>> {
+    let mut out = Vec::new();
+    let (mut text_from, mut i) = (0, 0);
+    while let Some(off) = word[i..].find('{') {
+        let s = i + off;
+        if word[s..].starts_with("{{") {
+            i = word[s + 2..].find("}}").map_or(word.len(), |e| s + 2 + e + 2);
+            continue;
+        }
+        let after = &word[s + 1..];
+        match after.find(['}', '{', ' ', '\n', '\t']) {
+            Some(end) if after.as_bytes()[end] == b'}' && end > 0 => {
+                if s > text_from {
+                    out.push(TemplatePart::Text(&word[text_from..s]));
+                }
+                out.push(TemplatePart::Placeholder(&after[..end]));
+                text_from = s + 1 + end + 1;
+                i = text_from;
+            }
+            _ => i = s + 1,
+        }
+    }
+    if text_from < word.len() {
+        out.push(TemplatePart::Text(&word[text_from..]));
+    }
+    out
+}
+
+/// The placeholder names of one word of an operation template, in order (06.38).
+pub fn template_placeholders(word: &str) -> Vec<&str> {
+    template_parts(word)
+        .into_iter()
+        .filter_map(|p| match p {
+            TemplatePart::Placeholder(n) => Some(n),
+            TemplatePart::Text(_) => None,
+        })
+        .collect()
+}
+
 /// A tool's verified versions.
 #[derive(Debug, Clone)]
 pub struct Versions {

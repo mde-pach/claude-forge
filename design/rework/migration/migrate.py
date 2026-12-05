@@ -154,6 +154,13 @@ def kebab(name: str) -> str:
 PACK_IDS: list[str] = []
 EXTENSIONS: dict[str, str] = {}      # old snake name -> pack id
 DATA_RENAME: dict[str, str] = {}     # old builtin data name -> new data name
+# R105: data and roles a code entry's code reads that its v1 entry did not list (the request holds only
+# what the entry declares, 08.57)
+CODE_READS = {
+    "squawk-alembic": {"data": ["squawk"]},
+    "compose-services": {"data": ["compose-services"]},
+    "testcontainers-advice": {"roles": ["packaging-files", "python-tests", "ts-tests", "js-test-setup"]},
+}
 TOOLS: dict[str, dict] = {}          # tool id -> {'pack': id, 'ops': set, 'versions': bool}
 COMMANDS: set[str] = set()
 OP_FILES: dict[tuple, str] = {}      # (tool, op) -> 'many' | 'one', from rule usage
@@ -470,6 +477,15 @@ def conv_pack(src: Path, dst: Path, pid: str, eco_code: list) -> None:
                 COUNT["norm when -> Condition"] += 1
             COUNT["norms"] += 1
     code = CS()
+
+    def reads(entry):
+        # R105: a code entry declares every data and role its code reads (the v1 lists missed some)
+        for key in ("data", "roles"):
+            extra = [x for x in CODE_READS.get(str(entry["name"]), {}).get(key, []) if x not in (entry.get(key) or [])]
+            if extra:
+                entry[key] = flow(CS(list(entry.get(key) or []) + extra))
+        return entry
+
     for e in d.get("extensions") or []:
         entry = cm(("kind", "check"), ("name", kebab(e["name"])), ("description", e["description"]))
         if e.get("data"):
@@ -478,15 +494,15 @@ def conv_pack(src: Path, dst: Path, pid: str, eco_code: list) -> None:
             entry["roles"] = flow(CS(e["roles"]))
         if e.get("tools"):
             entry["tools"] = flow(CS(e["tools"]))
-        code.append(entry)
+        code.append(reads(entry))
         COUNT["code entries (check)"] += 1
     oc = d.get("offer_code") or {}
     for name, desc in (oc.get("actions") or {}).items():
-        code.append(cm(("kind", "setup-action"), ("name", kebab(name)), ("description", desc)))
+        code.append(reads(cm(("kind", "setup-action"), ("name", kebab(name)), ("description", desc))))
         COUNT["code entries (setup-action)"] += 1
     for name, desc in (oc.get("services") or {}).items():
         # R49 dropped the setup-service kind; the testcontainers setups use it as a setup action
-        code.append(cm(("kind", "setup-action"), ("name", kebab(name)), ("description", desc)))
+        code.append(reads(cm(("kind", "setup-action"), ("name", kebab(name)), ("description", desc))))
         log("model", where, f"offer_code.services.{name} -> setup-action (setup-service dropped by R49)")
     sv = OLD / pid / "builtins" / "sandbox_values.yaml"
     if sv.exists():
@@ -1139,7 +1155,13 @@ def is_command_case(c) -> bool:
     if isinstance(c, dict):
         return "command" in c
     s = str(c)
-    return "\n" not in s.strip() and not s.endswith("\n")
+    if "\n" in s.strip() or s.endswith("\n"):
+        return False
+    # R96: a one-line JSON object is a file's text (package.json), not a command
+    try:
+        return not isinstance(json.loads(s), dict)
+    except ValueError:
+        return True
 
 
 # --------------------------------------------------------------------------------------------
@@ -1470,6 +1492,23 @@ def conv_lsp(l, tool: str, where: str):
     return s
 
 
+def op_placeholders(word: str) -> list[str]:
+    """The `{name}` placeholders of an operation template's word (06.38); a `{{…}}` span is literal text."""
+    out, i = [], 0
+    while (s := word.find("{", i)) >= 0:
+        if word.startswith("{{", s):
+            e = word.find("}}", s + 2)
+            i = len(word) if e < 0 else e + 2
+            continue
+        m = re.match(r"\{([^{}\s]+)\}", word[s:])
+        if m:
+            out.append(m.group(1))
+            i = s + m.end()
+        else:
+            i = s + 1
+    return out
+
+
 def tool_description(d, tool: str) -> str:
     """Tool files need a one-line description (02); v1 adapters had none: their first comment."""
     lines = []
@@ -1583,6 +1622,15 @@ def conv_adapter(src: Path, pid: str, outdir: Path) -> None:
                     dl.add("rest")
                 else:
                     dl.add("rest")
+                # R97: a template's placeholders are declared by its operation (06.38)
+                for x in w:
+                    for name in op_placeholders(x):
+                        if name in ("file", "files") and not ({"one", "many"} & dl):
+                            dl.add("one" if name == "file" else "many")
+                        elif name == "base":
+                            dl.add("base")
+                        elif name.isdigit():
+                            dl.add(f"params:{name}")
                 ops[op] = flow(CS(w))
             nr["ops"] = ops
             nr.ca.items.update({k: c for k, c in r.ca.items.items() if k in nr})
@@ -1593,6 +1641,9 @@ def conv_adapter(src: Path, pid: str, outdir: Path) -> None:
         engine = d.get("engine")
         for op, flags in decl.items():
             o = CM()
+            params = max((int(f[7:]) for f in flags if f.startswith("params:")), default=0)
+            if params:
+                o["params"] = params
             if "rest" in flags:
                 o["rest"] = True
             if "one" in flags:
@@ -1601,6 +1652,8 @@ def conv_adapter(src: Path, pid: str, outdir: Path) -> None:
                 o["files"] = "many"
             if "stdin" in flags:
                 o["stdin"] = True
+            if "base" in flags:
+                o["base"] = True
             if engine and op in engine["ops"]:
                 o["settled_by"] = "types"
                 o["settle"] = flow(cm(("files", engine["files"]), ("whole", engine["whole"]), ("line", engine["line"])))
@@ -2262,11 +2315,14 @@ def apply_resolutions() -> None:
             log("dropped", "packs/python/pytest/data/related.yaml", "`turn: true` (at Stop, the turn's reverted edits of the entry's files count too): 04.129 has no such mapping")
     if d.ca.comment:
         d.ca.comment = None
-    dump(d, p)
+    # R110: the data `pytest` (its file name) holds the `related` key 04.129 reads
+    p.unlink()
+    p = p.with_name("pytest.yaml")
+    dump(cm(related=d["pytest"]), p)
     p.write_text("# The test files pytest runs for a change (`files_via: {data: pytest}`, 04.129): a changed file\n"
                  "# takes the first entry whose `named` its file name matches; `related` are path templates\n"
                  "# ({file}, {dir}, {name}, {stem}; a glob lists the project's files it matches). A project's\n"
-                 "# .forge/data/related.yaml replaces a key (02.31).\n" + p.read_text())
+                 "# .forge/data/pytest.yaml replaces a key (02.31).\n" + p.read_text())
     # R68: jest's and vitest's `test-changed` select their own files (`files_via: tool`)
     for tool, rel in (("jest", "typescript/jest"), ("vitest", "typescript/vitest"), ("pytest", "python/pytest")):
         tp = NEW / rel / "tools" / f"{tool}.yaml"
@@ -2417,13 +2473,6 @@ def apply_r2_resolutions() -> None:
         d["read"]["scan"]["fails_on"] = "machine"
         dump(d, p)
         COUNT["fails_on: environment -> machine"] += 1
-    # 06's dialects are toml, json, yaml, js-module: ESLint's flat config is a JS module
-    for p in NEW.rglob("tools/*.yaml"):
-        d = load(p)
-        if (d.get("config") or {}).get("dialect") == "eslint-flat":
-            d["config"]["dialect"] = "js-module"
-            dump(d, p)
-            COUNT["dialect: eslint-flat -> js-module"] += 1
     # 03's Tool run has no per-runtime launch: `node_run` is dropped (06.21 has no format yet)
     p = NEW / "typescript/bun/ecosystem.yaml"
     d = load(p)
@@ -2436,6 +2485,80 @@ def apply_r2_resolutions() -> None:
     t = p.read_text()
     t = re.sub(r"\n *# node_run:[^\n]*", "", t)
     p.write_text(t)
+
+
+def apply_guard_resolutions() -> None:
+    """R0 resolutions 89–96 (from forge-guard, R2): what the guard knew by name is command-model data."""
+    # R89: nested commands and interpreters are the models' (`nested`, `interprets`), not engine literals
+    cmds = NEW / "code" / "commands"
+    dump(cm(nested=flow(cm(after=["-exec", "-execdir", "-ok", "-okdir"], until=[";", "+"]))), cmds / "find.yaml")
+    (cmds / "find.yaml").write_text("# `find . -exec rm {} ;`: the words after -exec up to ; or + run (04.99)\n"
+                                    + (cmds / "find.yaml").read_text())
+    dump(cm(interprets="argument"), cmds / "eval.yaml")
+    (cmds / "eval.yaml").write_text("# the shell's eval: its arguments run as a command line in this shell (04.99)\n"
+                                    + (cmds / "eval.yaml").read_text())
+    COUNT["command models for find -exec and eval (R89)"] += 2
+    for p in sorted(NEW.rglob("commands/*.yaml")):
+        d = load(p)
+        if "shell" in d and "interprets" not in d:
+            d["interprets"] = "stdin"
+            dump(d, p)
+            COUNT["shells interpret stdin (R89)"] += 1
+
+
+def apply_extension_resolutions() -> None:
+    """R0 resolution 106 (from forge-extensions, R3): pack code runs a tool through its operations and readers,
+    never with an argv or output parsing of its own; what the v1 extensions knew of a tool is its tool file's."""
+    def patch(rel: str, fn) -> None:
+        p = NEW / rel
+        d = load(p)
+        fn(d)
+        dump(d, p)
+        COUNT["tool files given what pack code knew (R106)"] += 1
+
+    def env(values):
+        def f(d):
+            d["env"] = cm(*values.items())
+        return f
+
+    # tflint's rulesets are plugin processes reached through a Unix socket under TMPDIR, whose path macOS caps
+    # at 104 bytes
+    patch("terraform/tools/tflint.yaml", env({"TMPDIR": "/tmp"}))
+    # rich wraps import-linter's report at 80 columns when it is not a terminal: one chain, one line
+    patch("python/import-linter/tools/lint-imports.yaml", env({"COLUMNS": "10000"}))
+
+    def helm(d):
+        d["read"] = cm(lint=cm(
+            ("exit", flow(cm(ok=[0], found=[1]))),
+            ("skips", [cm(pattern="chart directory is missing these dependencies",
+                          says="its dependencies are not built (helm dependency build)")]),
+            ("lines", [cm(pattern=r"^(?P<message>\[(ERROR|WARNING)\].*)$", says="helm lint: {message}"),
+                       cm(pattern=r"^(?P<message>Error(?!: [0-9]+ chart\(s\) linted).*)$",
+                          says="helm lint: {message}")]),
+        ))
+    patch("kubernetes/helm/tools/helm.yaml", helm)
+
+    def kubeconform(d):
+        # the documents that are not valid, each with its status; the check tells a removed apiVersion from a
+        # custom resource without a schema
+        d["read"] = cm(validate=cm(
+            ("exit", flow(cm(ok=[0], found=[1]))),
+            ("format", "json"),
+            ("json", cm(items="resources[]", fields=flow(cm(kind="kind", name="name", version="version",
+                                                            status="status", message="msg")))),
+        ))
+    patch("kubernetes/tools/kubeconform.yaml", kubeconform)
+
+    def condor(d):
+        # an array of {code, confidence, end_line, kind, line, message, name, path, size}; exit 1 (a path that
+        # does not exist, or only files that do not parse) could not scan
+        d["read"] = cm(**{"dead-code": cm(
+            ("exit", flow(cm(ok=[0], found=[3]))),
+            ("format", "json"),
+            ("json", cm(items="[]", fields=flow(cm(path="path", line="line", kind="kind", name="name",
+                                                   message="message")))),
+        )})
+    patch("python/tools/condor.yaml", condor)
 
 
 def migrate() -> None:
@@ -2505,6 +2628,8 @@ def migrate() -> None:
             p.write_text(n)
     apply_resolutions()
     apply_r2_resolutions()
+    apply_guard_resolutions()
+    apply_extension_resolutions()
     overlay()
     write_log()
 

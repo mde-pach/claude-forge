@@ -29,3 +29,10 @@ provision:
       Linux-aarch64: {file: "kubeconform-linux-arm64.tar.gz", sha256: "1f53fc8e81258197a35e8603054162a5af1de8c5af13746c71ab680d9534ed87"}
       Darwin-arm64: {file: "kubeconform-darwin-arm64.tar.gz", sha256: "f84f4dfbebf4a6b0b230385fa065a39ea35e02608c2b50d025dcf64775a69d67"}
       Darwin-x86_64: {file: "kubeconform-darwin-amd64.tar.gz", sha256: "71dbc87ac9f24099a62b93570e65aa06312ba6ac8aea63b7f86e9d999edf5a92"}
+read:
+  validate:
+    exit: {ok: [0], found: [1]}
+    format: json
+    json:
+      items: resources[]
+      fields: {kind: kind, name: name, version: version, status: status, message: msg}

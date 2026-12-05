@@ -13,12 +13,12 @@ use forge_core::output::{Note, NoteKind, NoteSubject};
 use forge_core::version::Version;
 use forge_core::world::proc::Invocation;
 use forge_packs::ids::OpName;
-use forge_packs::model::support::{OpFiles, Rest, Usage};
+use forge_packs::model::support::{OpFiles, Rest, TemplatePart, Usage, template_parts, template_placeholders};
 
 use crate::output::ToolOutput;
 use crate::resolve::{ResolvedTool, ToolResolver, ToolTable, Unavailable};
 use crate::runner::{RunFailure, ToolRunner};
-use crate::spec::{InputMode, OpSpec, ToolSpec};
+use crate::spec::{InputMode, OpSpec, ToolSpec, ToolSpecs};
 use crate::unit::UnitView;
 
 /// A reference from an enforcement to a tool's operation, with its arguments (spec 06 "Operation call").
@@ -119,24 +119,6 @@ impl fmt::Display for Refusal {
     }
 }
 
-/// The `{name}` placeholders of a word: a `{`, characters other than braces and whitespace, then `}` (the same
-/// reading as the loader's).
-pub fn placeholders(text: &str) -> Vec<&str> {
-    let mut out = Vec::new();
-    let mut rest = text;
-    while let Some(start) = rest.find('{') {
-        let after = &rest[start + 1..];
-        match after.find(['}', '{', ' ', '\n', '\t']) {
-            Some(end) if after.as_bytes()[end] == b'}' && end > 0 => {
-                out.push(&after[..end]);
-                rest = &after[end + 1..];
-            }
-            _ => rest = after,
-        }
-    }
-    out
-}
-
 /// What one invocation of an operation gets, beyond the call's arguments.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct OpInputs {
@@ -235,7 +217,7 @@ impl BoundOp {
                 }
                 "{files}" => out.extend(inputs.files.iter().cloned()),
                 _ => {
-                    if placeholders(w).contains(&"args") {
+                    if template_placeholders(w).contains(&"args") {
                         took_rest = true;
                     }
                     out.push(self.fill(w, positional, rest, inputs));
@@ -256,17 +238,14 @@ impl BoundOp {
 
     fn fill(&self, word: &str, positional: &[String], rest: &[String], inputs: &OpInputs) -> String {
         let mut out = String::with_capacity(word.len());
-        let mut cursor = word;
-        while let Some(start) = cursor.find('{') {
-            out.push_str(&cursor[..start]);
-            let after = &cursor[start + 1..];
-            let end = after.find(['}', '{', ' ', '\n', '\t']).filter(|e| after.as_bytes()[*e] == b'}' && *e > 0);
-            let Some(end) = end else {
-                out.push('{');
-                cursor = after;
-                continue;
+        for part in template_parts(word) {
+            let name = match part {
+                TemplatePart::Text(t) => {
+                    out.push_str(t);
+                    continue;
+                }
+                TemplatePart::Placeholder(n) => n,
             };
-            let name = &after[..end];
             let value = match name {
                 "args" => Some(rest.join(" ")),
                 "file" => inputs.files.first().cloned(),
@@ -285,9 +264,7 @@ impl BoundOp {
                     out.push('}');
                 }
             }
-            cursor = &after[end + 1..];
         }
-        out.push_str(cursor);
         out
     }
 
@@ -355,8 +332,13 @@ pub fn bind(
     call: &OpCall,
 ) -> Result<BoundOp, Refusal> {
     let resolved = table.resolve(resolver, unit, &call.tool).clone().map_err(Refusal::Unavailable)?;
-    let spec = resolver
-        .specs()
+    bind_resolved(resolver.specs(), resolved, call)
+}
+
+/// Binds `call` to a tool already resolved: the range covering its version and the range's template (06.34–06.36,
+/// 06.41).
+pub fn bind_resolved(specs: &ToolSpecs, resolved: ResolvedTool, call: &OpCall) -> Result<BoundOp, Refusal> {
+    let spec = specs
         .get(&resolved.tool)
         .cloned()
         .ok_or_else(|| Refusal::Unavailable(Unavailable::NoTool { tool: resolved.tool.clone() }))?;

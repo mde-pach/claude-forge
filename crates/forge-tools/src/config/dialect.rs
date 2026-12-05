@@ -18,8 +18,8 @@ pub enum DialectKind {
     Json,
     /// YAML.
     Yaml,
-    /// An ES module that exports a config.
-    JsModule,
+    /// ESLint's flat config: an ES module whose default export is the config array.
+    EslintFlat,
 }
 
 impl DialectKind {
@@ -30,7 +30,6 @@ impl DialectKind {
             "toml" => Some(DialectKind::Toml),
             "json" | "jsonc" => Some(DialectKind::Json),
             "yaml" | "yml" => Some(DialectKind::Yaml),
-            "js" | "mjs" | "cjs" | "ts" | "mts" | "cts" => Some(DialectKind::JsModule),
             _ => None,
         }
     }
@@ -41,7 +40,7 @@ impl DialectKind {
             DialectKind::Toml => &TomlDialect,
             DialectKind::Json => &JsonDialect,
             DialectKind::Yaml => &YamlDialect,
-            DialectKind::JsModule => &JsModuleDialect,
+            DialectKind::EslintFlat => &EslintFlatDialect,
         }
     }
 }
@@ -456,11 +455,12 @@ impl Dialect for YamlDialect {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// ES module
+// ESLint flat config
 
-/// An ES module exporting a config array: Forge's file is imported and spread last in the exported array.
+/// ESLint's flat config, an ES module exporting a config array: Forge's file is imported and spread last in the
+/// exported array.
 #[derive(Debug, Clone, Copy)]
-pub struct JsModuleDialect;
+pub struct EslintFlatDialect;
 
 /// The byte offset of the bracket closing the one at `open` (`[` or `(`), skipping strings and comments.
 fn closing(text: &str, open: usize) -> Option<usize> {
@@ -545,7 +545,7 @@ fn import_paths(text: &str) -> Vec<String> {
     out
 }
 
-impl Dialect for JsModuleDialect {
+impl Dialect for EslintFlatDialect {
     fn read(&self, _: &str) -> Result<Value, DialectError> {
         Err(DialectError::Manual("a JavaScript module's config is computed; Forge asks the tool for it".to_owned()))
     }

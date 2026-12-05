@@ -14,7 +14,7 @@ use crate::model::code::kind;
 use crate::model::condition::Site;
 use crate::model::support::{
     Codes, CommandModel, Configured, OpFiles, Operation, Provision, Reader, Rename, Rest, Role, RoleAnchor, RoleMarker, SourceSpec, Substitute,
-    SubstituteWhen, Tool, Usage, VersionSpan, Versions,
+    SubstituteWhen, Tool, Usage, VersionSpan, Versions, template_placeholders,
 };
 use crate::model::values::Pattern;
 use crate::model::{Owner, Section};
@@ -275,6 +275,7 @@ pub(crate) fn compile_tools(found: BTreeMap<ToolId, (Found, Origin)>, ctx: &mut 
             }
             Some(Versions { verified, spans })
         });
+        check_templates(&w, &file, ctx);
         let usage = match &w.usage {
             None => Usage::Default,
             Some(None) => Usage::None,
@@ -374,6 +375,55 @@ pub(crate) fn compile_tools(found: BTreeMap<ToolId, (Found, Origin)>, ctx: &mut 
         );
     }
     out
+}
+
+/// The placeholder names a reader declares for its operation's template (06.38): its `writes`, `{report}` when it
+/// reads a report, and the run's `{scratch}`, `{cache}` and `{dir}`.
+const READER_NAMES: &[&str] = &["scratch", "cache", "dir"];
+
+/// 06.38: every placeholder of a template is declared by its operation (or by the operation's reader), and every
+/// declared parameter, file and base is used.
+fn check_templates(w: &wt::ToolFile, file: &crate::issues::FileRef, ctx: &mut Ctx<'_>) {
+    let Some(v) = &w.versions else { return };
+    let none = wt::OperationDecl::default();
+    for (i, r) in v.ranges.iter().enumerate() {
+        for (name, words) in &r.ops {
+            let Some(words) = words else { continue };
+            let decl = w.operations.as_ref().and_then(|o| o.get(name)).unwrap_or(&none);
+            let reader = w.read.as_ref().and_then(|rd| rd.get(name));
+            let used: Vec<&str> = words.iter().flat_map(|x| template_placeholders(x)).collect();
+            let files = decl.files.unwrap_or(wt::OpFiles::None);
+            let declared = |n: &str| match n {
+                "args" => decl.rest == Some(true),
+                "file" => files == wt::OpFiles::One,
+                "files" => files == wt::OpFiles::Many,
+                "base" => decl.base == Some(true),
+                "report" => reader.is_some_and(|r| r.report.is_some()),
+                n => match n.parse::<u32>() {
+                    Ok(k) => k >= 1 && k <= decl.params.unwrap_or(0),
+                    Err(_) => reader.is_some_and(|r| {
+                        READER_NAMES.contains(&n) || r.writes.as_ref().is_some_and(|wr| wr.contains_key(n))
+                    }),
+                },
+            };
+            let mut why: Vec<String> =
+                used.iter().filter(|n| !declared(n)).map(|n| format!("{{{n}}} is not declared by the operation {name}")).collect();
+            let mut needs: Vec<String> = (1..=decl.params.unwrap_or(0)).map(|k| k.to_string()).collect();
+            match files {
+                wt::OpFiles::One => needs.push("file".into()),
+                wt::OpFiles::Many => needs.push("files".into()),
+                wt::OpFiles::None => {}
+            }
+            if decl.base == Some(true) {
+                needs.push("base".into());
+            }
+            why.extend(needs.iter().filter(|n| !used.contains(&n.as_str())).map(|n| format!("{{{n}}} is declared by the operation {name} but not used")));
+            why.dedup();
+            for y in why {
+                ctx.issues.error(file, ptr(&ptr(&ptr("/versions/ranges", i), "ops"), name), format!("{y} (06.38)"));
+            }
+        }
+    }
 }
 
 /// The regular expressions of a reader, with their pointers (02.55).

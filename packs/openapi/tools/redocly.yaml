@@ -15,7 +15,7 @@ versions:
       ops:
         "lint": [lint, --format=github-actions, '{files}']
 operations:
-  "lint": {rest: true}
+  "lint": {rest: true, files: many}
 usage: {exit: [1], pattern: "^(Unknown arguments?|Invalid values?):"}
 read:
   lint:

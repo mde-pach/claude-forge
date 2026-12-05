@@ -25,6 +25,8 @@ pub(crate) struct CommandFile {
     pub(crate) declared: Option<Vec<Declared>>,
     pub(crate) local: Option<Vec<String>>,
     pub(crate) shell: Option<Shell>,
+    pub(crate) interprets: Option<Interprets>,
+    pub(crate) nested: Option<Nested>,
     pub(crate) stdin: Option<Stdin>,
 }
 
@@ -162,5 +164,23 @@ pub(crate) struct Stdin {
     pub(crate) reads: Option<Vec<String>>,
     pub(crate) before: Option<Vec<String>>,
     pub(crate) clusters: Option<True>,
-    pub(crate) plus: Option<True>,
+}
+
+/// What text the command runs as a nested command line besides a `shell` script option (resolution 89).
+#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum Interprets {
+    /// What it reads on its input, when given no script (`echo 'rm -rf x' | sh`).
+    Stdin,
+    /// Its arguments, joined (`eval 'rm -rf x'`).
+    Argument,
+}
+
+/// Commands nested in the arguments: the words after `after` up to one of `until` run (`find -exec … ;`).
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Nested {
+    pub(crate) after: OneOrMany<String>,
+    #[schemars(length(min = 1))]
+    pub(crate) until: Vec<String>,
 }

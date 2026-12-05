@@ -35,8 +35,8 @@ versions:
         "migrate": [migration:run, -d, '{1}']
         "migrations-check": [migration:generate, -d, '{1}', '{scratch}/typeorm-check', --check]
 operations:
-  "migrate": {rest: true}
-  "migrations-check": {rest: true}
+  "migrate": {params: 1, rest: true}
+  "migrations-check": {params: 1, rest: true}
 usage: {exit: [1], pattern: "^(Unknown arguments?|Missing required arguments?): "}
 read:
   migrations-check:

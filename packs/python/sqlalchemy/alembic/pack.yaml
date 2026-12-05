@@ -18,6 +18,7 @@ code:
     description: "Squawk on the SQL each changed revision's upgrade renders (alembic upgrade --sql over the revision range, merges included)."
     roles: [alembic-migrations]
     tools: [alembic, squawk]
+    data: [squawk]
   - kind: check
     name: alembic-fk-index
     description: "A foreign key column of a revision's upgrade() gets an index leading with it (columns correlated across statements)."

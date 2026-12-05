@@ -66,6 +66,9 @@ pub enum SdkError {
         /// The error.
         source: serde_json::Error,
     },
+    /// A glob pack code wrote that does not compile.
+    #[error(transparent)]
+    Glob(forge_core::glob::GlobError),
     /// A tool the request gives as unavailable.
     #[error("the tool {tool} is unavailable: {why}")]
     ToolUnavailable {

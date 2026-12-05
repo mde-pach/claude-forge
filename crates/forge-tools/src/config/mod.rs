@@ -134,7 +134,7 @@ pub enum ListForm {
 pub struct Include {
     /// Forge's layer's file name under `.forge/tools/`.
     pub file: String,
-    /// The key that includes (`extend`, `extends`); `None` for a module import (`js-module`).
+    /// The key that includes (`extend`, `extends`); `None` for a module import (`eslint-flat`).
     pub key: Option<String>,
     /// One path or a list.
     pub list: ListForm,

@@ -7,6 +7,7 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
+use forge_core::glob::{Dialect, Glob};
 use forge_core::ids::RuleId;
 use forge_core::output;
 use forge_core::world::proc::Invocation;
@@ -212,6 +213,8 @@ pub struct ActionRequest {
     pub unit: String,
     /// The run's files for this action, unit-relative.
     pub files: Vec<String>,
+    /// The unit's files (its project files, nested units' included, excluded ones not), unit-relative, sorted.
+    pub listing: Vec<String>,
     /// The whole project or the change.
     pub change: Coverage,
     /// The declared roles: name → their files.
@@ -223,6 +226,8 @@ pub struct ActionRequest {
     pub data: DataSet,
     /// The declared tools.
     pub tools: BTreeMap<String, ToolSlot>,
+    /// The code entry's pack's section of `forge.yaml`'s `settings` (07.35); `null` when it has none.
+    pub settings: Value,
     /// The action's `with`.
     pub with: Map<String, Value>,
     /// The run policy's download cell.
@@ -243,6 +248,18 @@ impl ActionRequest {
             .get(name)
             .map(Vec::as_slice)
             .ok_or_else(|| SdkError::Undeclared { slot: Slot::Role, name: name.to_owned() })
+    }
+
+    /// The unit's files `glob` matches (spec 03's file glob), in the listing's order.
+    pub fn listed(&self, glob: &str) -> Result<Vec<&str>, SdkError> {
+        let g = Glob::new(glob, Dialect::FILES).map_err(SdkError::Glob)?;
+        Ok(self.listing.iter().map(String::as_str).filter(|f| g.is_match(f)).collect())
+    }
+
+    /// The pack's settings, read as `T` (a pack without a section in `forge.yaml` reads as `null`).
+    pub fn settings<T: serde::de::DeserializeOwned>(&self) -> Result<T, SdkError> {
+        T::deserialize(&self.settings)
+            .map_err(|e| SdkError::DataShape { name: "settings".to_owned(), message: e.to_string() })
     }
 
     /// The value of the declared fact `name`.

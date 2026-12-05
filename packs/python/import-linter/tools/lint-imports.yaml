@@ -37,3 +37,5 @@ config:
     - {file: .importlinter, always: true}
     - {file: setup.cfg, section: importlinter}
     - {file: pyproject.toml, table: tool.importlinter}
+env:
+  COLUMNS: '10000'

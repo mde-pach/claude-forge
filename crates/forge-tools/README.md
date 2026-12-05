@@ -5,7 +5,7 @@ names: everything about a tool comes from its pack's tool file, through the Cata
 
 | Module | Owns |
 |---|---|
-| `spec` | `ToolSpec`: each tool file section typed once (version reading, operations, launch, config, audit, readers, diagnostics, pin). Range layout (06.33) and template placeholders (06.38) are checked here. `ToolSpecs` is built from the Catalog. |
+| `spec` | `ToolSpec`: each tool file section typed once (version reading, operations, launch, config, audit, readers, diagnostics, pin). Range layout (06.33) is checked here; template placeholders (06.38) are checked by the loader. `ToolSpecs` is built from the Catalog. |
 | `resolve` | `ToolResolver::resolve`: one function answers "which executable, which version" (substitutes, then project, then pinned cache, then path). `ToolTable` is the per-run value of `Resolution = Result<ResolvedTool, Unavailable>`, and it can be saved and loaded. |
 | `provision` | `Provisioner`: pins, release downloads checked against their sha256 under a per-tool lock, installer packages, remembered failures, PATH directories (`link_path_dirs`, `path_dirs`, `session_path`). |
 | `runner` | `ToolRunner`: the one place that builds an `Invocation` (search PATH, tool env/unset) and runs it through core's `Proc`. |

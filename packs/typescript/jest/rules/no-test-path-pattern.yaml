@@ -5,4 +5,8 @@ when:
 enforce:
   - grep:
       pattern: "--testPathPattern([^s]|$)"
-tests: {}
+tests:
+  match:
+    - "{\"scripts\": {\"test:auth\": \"jest --testPathPattern auth\"}}"
+  no_match:
+    - "{\"scripts\": {\"test:auth\": \"jest --testPathPatterns auth\"}}"

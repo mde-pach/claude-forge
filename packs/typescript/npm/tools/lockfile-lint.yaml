@@ -17,7 +17,7 @@ versions:
       ops:
         "lint": [--type, npm, --allowed-hosts, npm, --validate-https, --validate-integrity, --path, '{file}']
 operations:
-  "lint": {rest: true}
+  "lint": {rest: true, files: one}
 usage: {exit: [1], pattern: "^Missing required argument"}
 read:
   lint:

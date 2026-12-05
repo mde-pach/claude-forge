@@ -15,7 +15,7 @@ versions:
       ops:
         "lint": [-no-color, -format, gcc, -config, '{config}', '{files}']
 operations:
-  "lint": {rest: true}
+  "lint": {rest: true, files: many}
 usage: {exit: [2], pattern: "^(flag provided but not defined: |invalid (boolean )?value )"}
 read:
   lint:

@@ -380,7 +380,7 @@ fn permission_holds(rule: &PermissionRule, call: &ToolCall<'_>, ctx: &Context<'_
                 ctx.home,
             )
         }),
-        Act::Command(line) => rule.matches(PermissionCall::Bash(&line.text), ctx.root, ctx.home),
+        Act::Command(line) => rule.matches(PermissionCall::Bash(line), ctx.root, ctx.home),
         Act::Other => rule.matches(PermissionCall::Other(call.tool, None), ctx.root, ctx.home),
     }
 }

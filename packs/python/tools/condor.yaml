@@ -27,3 +27,10 @@ provision:
   package:
     from: pypi
     name: "cndr"
+read:
+  dead-code:
+    exit: {ok: [0], found: [3]}
+    format: json
+    json:
+      items: '[]'
+      fields: {path: path, line: line, kind: kind, name: name, message: message}

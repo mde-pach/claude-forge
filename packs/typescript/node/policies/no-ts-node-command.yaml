@@ -4,10 +4,7 @@ guards:
     command: {name: [ts-node, ts-node-esm, ts-node-script]}
 tests:
   match:
-    - "{\"scripts\": {\"seed\": \"ts-node prisma/seed.ts\"}}"
     - "npx ts-node scripts/migrate.ts"
   no_match:
-    - "{\"scripts\": {\"seed\": \"tsx prisma/seed.ts\"}}"
     - "node src/index.ts"
     - "npx tsx scripts/migrate.ts"
-    - "{\"devDependencies\": {\"@types/ts-nodes\": \"1.0.0\"}}"

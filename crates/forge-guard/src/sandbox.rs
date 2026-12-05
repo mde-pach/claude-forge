@@ -38,7 +38,8 @@ pub enum LeftOut {
         /// The extension.
         name: CodeName,
     },
-    /// Another policy, first in id order, gives the key another value that is not a list to merge with.
+    /// Another policy, of a deeper pack (else first in id order), gives the key another value that is not a list to
+    /// merge with (resolution 93; packs at one depth never do: refused at load).
     Conflict {
         /// The policy left out.
         policy: RuleId,
@@ -60,7 +61,7 @@ pub struct SandboxSettings {
 
 /// The sandbox settings `policies` give on `os` (04.116): entries for another OS are skipped, `{<name>}` values are
 /// found by `values` (04.117). Policies are read in id order; list values given by several policies are merged
-/// (each item once, in order); any other value is the first policy's.
+/// (each item once, in order); any other value is the deepest pack's (resolution 93), else the first policy's.
 pub fn sandbox<'a>(
     policies: impl IntoIterator<Item = &'a Policy>,
     os: Os,
@@ -69,7 +70,7 @@ pub fn sandbox<'a>(
     let mut sorted: Vec<&Policy> = policies.into_iter().collect();
     sorted.sort_by(|a, b| a.id.cmp(&b.id));
     let mut out = SandboxSettings::default();
-    for p in sorted {
+    for &p in &sorted {
         let PolicyBody::Controls { sandbox, .. } = &p.body else {
             continue;
         };
@@ -104,11 +105,29 @@ pub fn sandbox<'a>(
                         s.policies.push(p.id.clone());
                     }
                     (have, v) if *have == v => s.policies.push(p.id.clone()),
-                    _ => out.left_out.push(LeftOut::Conflict {
-                        policy: p.id.clone(),
-                        key: e.key.clone(),
-                        kept: s.policies.first().cloned().unwrap_or_else(|| p.id.clone()),
-                    }),
+                    (have, v) => {
+                        let kept_depth = s
+                            .policies
+                            .first()
+                            .and_then(|k| sorted.iter().find(|x| &x.id == k))
+                            .map(|k| k.provenance.owner.depth());
+                        if kept_depth.is_some_and(|d| p.provenance.owner.depth() > d) {
+                            *have = v;
+                            for old in std::mem::replace(&mut s.policies, vec![p.id.clone()]) {
+                                out.left_out.push(LeftOut::Conflict {
+                                    policy: old,
+                                    key: e.key.clone(),
+                                    kept: p.id.clone(),
+                                });
+                            }
+                        } else {
+                            out.left_out.push(LeftOut::Conflict {
+                                policy: p.id.clone(),
+                                key: e.key.clone(),
+                                kept: s.policies.first().cloned().unwrap_or_else(|| p.id.clone()),
+                            });
+                        }
+                    }
                 },
             }
         }
