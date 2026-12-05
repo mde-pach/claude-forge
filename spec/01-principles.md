@@ -243,6 +243,8 @@ chapter that restates a term uses this definition.
 - **Condition**: the one `when:` expression, a tree of `all`, `any` and `not` over atoms, evaluated with a reason (03).
 - **Config location**: a place where the project configures a tool: a file of its own, or a table or section of a
   shared file (06).
+- **Config root**: the per-user directory of files the person edits, `$XDG_CONFIG_HOME/forge` or
+  `~/.config/forge`; Forge never writes there (12).
 - **Consent**: the person's yes to a change in a file others also write: at the terminal, `--yes`, or (a block)
   `--pre-commit` (10).
 - **Coverage**: what a run judges: a change against a base, or the whole project (08).
@@ -443,6 +445,8 @@ chapter that restates a term uses this definition.
 - **Run policy**: everything a run may do, fixed by its trigger in one table (08.6) (08).
 - **Run report**: the output of one `forge check`: its run status, findings, notes and what ran (11).
 - **Run result**: a run's run status, findings, notes and rule runs (08).
+- **Run scratch directory**: `<state>/<repo-id>/runs/<run-id>/`, a run's own directory (`{tmp}`, its tool
+  resolutions), removed when the run ends (08).
 - **Run status**: `pass`, `fail`, `advice-only` or `not-run` (08).
 - **Runtime**: the pinned interpreter an installer runs on (06).
 - **Sandbox entry**: a key and value a sandbox policy writes under Claude Code's `sandbox` settings (04).
@@ -455,7 +459,7 @@ chapter that restates a term uses this definition.
 - **Selected**: said of a capability the capability selector chose at the current trigger (05).
 - **Selector call**: one call to the capability selector's service (05).
 - **Selector configuration**: the machine's settings of the capability selector: protocol, endpoint, model, key
-  variable, timeout (05).
+  variable, timeout; `<config>/selector.yaml` (05, 12).
 - **Self update**: `forge self update`, replacing the installed binary with a release (12).
 - **Server**: a long-lived process that runs a tool for Forge or Claude Code, of a server kind `types`, `lsp` or
   `mcp`, started by `forge serve` (06).

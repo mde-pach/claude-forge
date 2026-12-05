@@ -409,15 +409,5 @@ log, the last runs' timings.
 
 ### Environment
 
-| Variable | Read by the session for |
-|---|---|
-| `CLAUDE_CODE_ENTRYPOINT` | attended or not (09.80); the asynchronous type check (09.68) |
-| `CLAUDE_ENV_FILE` | the PATH and tool-config lines (09.26–09.28) |
-| `CLAUDE_PROJECT_DIR` | the project when the input has no `cwd` |
-| `TERM_PROGRAM` | the notification's sequence |
-| `TMPDIR`, `CLAUDE_CODE_TMPDIR` | the scratch directories searched for files a command wrote (09.60) |
-| `FORGE_ASK_REVIEW` | `always` / `never` / auto (09.80) |
-| `FORGE_EDIT_TYPECHECK` | `always` / `never` / auto (09.68) |
-| `FORGE_CAPABILITIES` | `off`: no trigger asks or gives anything (05.34) |
-| `FORGE_SERVERS` | `off`: the type service is never started (09.29) |
-| `FORGE_SNAPSHOT_TIMEOUT` | the Bash snapshot budget |
+The variables the session reads are the rows of chapter 11's environment table (11 Formats, "Environment") whose
+Chapter column names 09; that table says what each does.

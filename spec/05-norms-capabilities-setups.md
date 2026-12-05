@@ -204,8 +204,8 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   `forge-failure` note.
 - **05.46** A selector failure never reaches the agent, never delays the hook beyond the configured
   time, and is not retried.
-- **05.47** A selector configuration at `<state>/user/selector/configuration.yaml` replaces the shipped
-  one, whole.
+- **05.47** A selector configuration at `<config>/selector.yaml` (the config root, chapter 12) replaces the
+  shipped one, whole.
 - **05.48** Each selector decision is one line in the capability log: the time, the session, the
   capability id, one value per statement in order (`-` for one left out), and `selected` or
   `not-selected`.
@@ -381,7 +381,7 @@ triggers:
 The triggers: `prompt`, `task-created`, `task-started`, `todo-started`, `plan-approved`,
 `subagent-started`, `command-failed` (05.21–05.28).
 
-### Selector configuration (`<state>/user/selector/configuration.yaml`, else Forge's shipped default)
+### Selector configuration (`<config>/selector.yaml`, else Forge's shipped default)
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|

@@ -38,6 +38,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 - **Budget** (of a run): the time a run's actions may take together. **Cap**: the most findings one rule run reports.
 - **Action request** / **action response**: the typed values an engine function or pack extension is called with and
   answers.
+- **Run scratch directory**: `<state>/<repo-id>/runs/<run-id>/`, the directory of one run's own files.
 
 ## Behaviours
 
@@ -249,6 +250,12 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 
 - **08.62** The exit code of `forge check` is its run status's, after 08.6's last row: `pass` 0, `fail` 1, `not-run`
   2 (chapter 11).
+
+### Run scratch directory
+
+- **08.63** Each run gets its own run scratch directory, `<state>/<repo-id>/runs/<run-id>/` (`<run-id>` unique on the
+  machine), created when the run starts and removed with its contents when the run ends, whatever its run status.
+  It holds the run's tool resolutions (06.32) and is `{tmp}` to shell actions (04.73).
 
 ## Formats
 

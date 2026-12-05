@@ -158,7 +158,10 @@ chapter 06.
 - **10.49** A recorded block whose lines no longer hash to the record, or whose markers are gone, is
   block-modified drift.
 - **10.50** A recorded include gone from, or changed in, the project's config is include-missing drift; apply
-  proposes it again, needing consent.
+  proposes it again, needing consent. Where Forge owns only some keys of a file (`owned-keys`, 06.64), each owned
+  key is one `includes` entry of the record (`path` the dotted key, `value` its value), and drift is reported per
+  key: the file, the owned key, its recorded value and its actual value (`absent` when gone); the project's other
+  keys in the file are never drift.
 - **10.51** A machine artifact never appears as drift on another clone or machine.
 
 ### The record

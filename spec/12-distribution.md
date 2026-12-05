@@ -1,7 +1,7 @@
 # 12 Distribution
 
 How Forge is released and installed, the platforms it runs on, the version launcher that runs the Forge a
-repository pins, the per-user cache and state roots, and how an install and a project's pin are updated.
+repository pins, the per-user cache, state and config roots, and how an install and a project's pin are updated.
 
 ## Definitions
 
@@ -15,6 +15,7 @@ repository pins, the per-user cache and state roots, and how an install and a pr
 - **Pinned version**: the Forge version a repository's `forge.lock` names.
 - **Cache root**: the per-user directory of re-downloadable files.
 - **State root**: the per-user directory of per-repository and per-session state.
+- **Config root**: the per-user directory of files the person edits: `<config>`.
 - **Tool cache**: the part of the cache root holding Forge releases and tool releases.
 - **Pack cache**: the part of the cache root holding parsed packs.
 - **PATH directory**: `<cache>/path/<tool>/`, the directory of one tool's executables that a session may put on the
@@ -123,7 +124,7 @@ repository pins, the per-user cache and state roots, and how an install and a pr
   installed version. An installed version older than the pinned one is refused: `forge: this project pins Forge
   <pinned>, newer than the installed <installed>; update Forge first (forge self update)`, exit 1.
 
-### The cache and state roots
+### The cache, state and config roots
 
 - **12.41** The cache root is `$FORGE_HOME`, else `$XDG_CACHE_HOME/forge`, else `~/.cache/forge`.
 - **12.42** The state root is `$FORGE_HOME/state`, else `$XDG_STATE_HOME/forge`, else `~/.local/state/forge`.
@@ -141,6 +142,9 @@ repository pins, the per-user cache and state roots, and how an install and a pr
 - **12.48** Deleting the cache root loses nothing but time: every file in it is downloaded or rebuilt again when
   needed. Deleting the state root loses notes, session state, the machine record (chapter 10), the install marker and the
   capability selector's consent and key.
+- **12.49** The config root is `$XDG_CONFIG_HOME/forge`, else `~/.config/forge`; a relative or empty
+  `XDG_CONFIG_HOME` is ignored. It holds only files the person writes; Forge never writes there, and a missing
+  config root or file means Forge's shipped default.
 
 ## Formats
 
@@ -172,6 +176,12 @@ repository pins, the per-user cache and state roots, and how an install and a pr
 | `test-projects/<hash>/` | The projects `forge pack test` installs for test cases that need dependencies, once per set of manifests. |
 | `selector/<request hash>.json` | One capability selector answer kept for `forge pack test` (05.64; mode 0600). |
 
+### Config root
+
+| Path | Holds |
+|---|---|
+| `selector.yaml` | The capability selector's configuration (05.47). |
+
 ### State root
 
 | Path | Holds |
@@ -180,6 +190,7 @@ repository pins, the per-user cache and state roots, and how an install and a pr
 | `<repo-id>/notes/` | Notes for the person, read and cleared by `forge status` and `forge apply`. |
 | `<repo-id>/record.toml` | The machine record (chapter 10). |
 | `<repo-id>/plan/` | The session plan cache (09.20). |
+| `<repo-id>/runs/<run-id>/` | One run's scratch directory, removed when the run ends (08.63). |
 | `<repo-id>/verdicts.log` | The reviewer's verdicts, one line each (09.97). |
 | `<repo-id>/sessions/<session>/` | One session's state (chapter 09). |
 | `<repo-id>/capabilities.log` | The capability selector's decisions and the agent's loads (chapter 05). |
@@ -188,4 +199,4 @@ repository pins, the per-user cache and state roots, and how an install and a pr
 | `<repo-id>/timings` | Where the last hook runs spent their time. |
 | `facts/` | What each tool executable is and reports (its version, 06.12), shared by every repository. |
 | `user/` | The user level's state; `user/sessions/<session>/` per session (chapter 09). |
-| `user/selector/` | The capability selector's consent and key (05.40), and its configuration `configuration.yaml` (05.47). |
+| `user/selector/` | The capability selector's consent and key (05.40). |

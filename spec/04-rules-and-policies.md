@@ -259,8 +259,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   approval; it also drives the test-edit ask, 09.50). A `function` naming another is refused at load.
 - **04.73** A shell command runs with `sh -c`, from the unit's directory, with each tool of `tools` (resolved by the
   tool table) on its PATH; it receives Forge's values only through placeholders, expanded and shell-quoted:
-  `{files}`, `{file}` (format_stdin), `{base}` (a directory holding each changed file's base copy), `{tmp}` (a
-  directory of the run's own), `{role:<name>}` (the role's files, newline-separated), `{fact:<name>}` (the unit's
+  `{files}`, `{file}` (format_stdin), `{base}` (a directory holding each changed file's base copy), `{tmp}` (the
+  run scratch directory, 08.63), `{role:<name>}` (the role's files, newline-separated), `{fact:<name>}` (the unit's
   fact), `{op:<tool>/<op>}` (the operation's resolved command line). No environment variable passes Forge's context.
 - **04.74** A shell command's output is read by the reader of `read: <tool>`, else as lines `path:line[:col] message`,
   each line naming no location ending the finding before it; exit 0 with no finding is a pass.

@@ -202,7 +202,6 @@ Tool off:
 | `prepare` | an environment's `base.prepare` (chapter 03) | Prepares a copy of the project's environment. |
 | `type-service` | a tool's `serve` (chapter 06) | Answers type questions through a language server. |
 | `setup-action` | a setup step (chapter 05) | Performs a setup step. |
-| `setup-service` | a setup condition (chapter 05) | Lists what a setup offers per service. |
 | `sandbox-value` | a sandbox policy value (chapter 04) | Finds a machine value a sandbox setting needs. |
 
 ### Item files (shape)

@@ -150,11 +150,16 @@ Combinators: `all: [Condition]`, `any: [Condition]`, `not: Condition`. A mapping
 | capability `when` | plan | run atoms |
 | policy `when` | plan | run atoms |
 | setup `when` | plan | run atoms |
+| setup action `when` (05) | plan | run atoms |
+| `provision.expose.when` (06.101) | plan | run atoms |
 | rule `when` | run | — |
+| enforcement `when` (04.76) | run | — |
+| substitute `when` (06.26) | run | — |
+| reader `when` (06.71) | run | — |
 | signal `when` | run | `packs`, `roles` |
 | library entry `when` | plan | run atoms, `packs`, `roles`, `facts` |
 
-Chapters 05 and 06 name further sites in these terms.
+`rules` is allowed only at the two setup sites. No other condition site exists.
 
 ### `ecosystem.yaml`
 

@@ -231,7 +231,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   attached to its rule.
 - **06.31** A tool's `label` is the name used for it in notes when it is missing (`yarn 2 or later`). It defaults to the
   tool id after substitution.
-- **06.32** Resolutions made by `forge check` are written to the run's scratch directory. A Forge process started by one
+- **06.32** Resolutions made by `forge check` are written to the run scratch directory (08.63). A Forge process started by one
   of the run's own commands reads them there and does not resolve again. A (tool, unit) pair that is missing from the
   file is resolved by that process and then appended to the file.
 

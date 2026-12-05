@@ -128,8 +128,8 @@ report of `forge check`, the exit codes, and every command and flag.
 ### The command line
 
 - **11.34** The binary runs the same program as `forge` and as `claude-forge`.
-- **11.35** Every command first runs the version launcher (chapter 12), except `internal`, `serve` and `types`, which
-  the running binary started for itself.
+- **11.35** Every command first runs the version launcher (chapter 12), `serve` included, except `internal` and
+  `types`, which the running binary started for itself.
 - **11.36** A project-level command outside a git repository fails: `forge: not inside a git repository (use --user
   for the user-level setup)`, exit 2.
 - **11.37** `--user` and `--settings-local` together are a usage error.
@@ -225,11 +225,12 @@ Forge reads its environment once, at start.
 | `TMPDIR`, `CLAUDE_CODE_TMPDIR` | The scratch directories searched for files a command wrote; a long socket path's directory. | 06, 09 |
 | `TERM_PROGRAM` | The notification's terminal sequence. | 09 |
 | `FORGE_HOME`, `XDG_CACHE_HOME`, `XDG_STATE_HOME`, `HOME` | The cache and state roots. | 12 |
+| `XDG_CONFIG_HOME` | The config root (12.49). | 05, 12 |
 | `FORGE_TOOL_CACHE` | A read-only directory of tools and releases looked up before the cache root's. | 12 |
 | `FORGE_NO_DOWNLOAD` | Non-empty: Forge downloads nothing. | 06, 12 |
 | `FORGE_DOWNLOAD_URL` | Where Forge's own releases are downloaded from. | 12 |
 | `FORGE_LAUNCHED_VERSION` | Set by the version launcher on the binary it runs. | 12 |
-| `FORGE_CAPABILITIES` | `off`: no capability is selected. | 05 |
+| `FORGE_CAPABILITIES` | `off`: no capability is selected; no trigger asks or gives anything. | 05, 09 |
 | `FORGE_REVIEW_MODEL`, `FORGE_REVIEW_EFFORT` | The reviewer's model and effort. | 09, 10 |
 | `FORGE_ASK_REVIEW` | `always` / `never`: where an ask is routed. | 09 |
 | `FORGE_EDIT_TYPECHECK` | `always` / `never`: the type check after an edit. | 09 |
