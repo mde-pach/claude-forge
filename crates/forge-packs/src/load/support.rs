@@ -91,7 +91,7 @@ pub(crate) fn compile_roles(found: Vec<(RoleName, RoleFound)>, ctx: &mut Ctx<'_>
         .collect();
         let anchor = match w.in_ {
             None | Some(wire::condition::Place::Unit) => RoleAnchor::Unit,
-            Some(wire::condition::Place::Project) => RoleAnchor::Repository,
+            Some(wire::condition::Place::Project) => RoleAnchor::ProjectRoot,
         };
         let config = r.raw.get("config").and_then(Value::as_array).map(|a| a.iter().cloned().map(Section::new).collect()).unwrap_or_default();
         edges.insert(name.clone(), part_of.clone());

@@ -82,8 +82,11 @@ impl EffectiveRole {
     /// Whether the repository path `path` is one of its files: a unit-relative glob is matched against the path
     /// within the deepest unit holding it (03.62).
     pub fn matches(&self, files: &RepoFiles, units: &Units, path: &str) -> bool {
-        let dir = units.get(units.of_path(path)).dir();
+        let unit = units.get(units.of_path(path));
+        let dir = unit.dir();
         let within = if dir.is_empty() { path } else { &path[dir.len() + 1..] };
+        let root_dir = units.get(unit.project_root()).dir();
+        let within_root = if root_dir.is_empty() { path } else { &path[root_dir.len() + 1..] };
         let hit = |p: Polarity| {
             self.patterns.iter().any(|r| {
                 r.polarity == p
@@ -91,6 +94,12 @@ impl EffectiveRole {
                         RoleAnchor::Repository => g.is_match(path) && files.reaches(&r.glob, path),
                         RoleAnchor::Unit if dir.is_empty() => g.is_match(path) && files.reaches(&r.glob, path),
                         RoleAnchor::Unit => g.is_match(within) && files.reaches(&format!("{dir}/{}", r.glob), path),
+                        RoleAnchor::ProjectRoot if root_dir.is_empty() => {
+                            g.is_match(path) && files.reaches(&r.glob, path)
+                        }
+                        RoleAnchor::ProjectRoot => {
+                            g.is_match(within_root) && files.reaches(&format!("{root_dir}/{}", r.glob), path)
+                        }
                     })
             })
         };

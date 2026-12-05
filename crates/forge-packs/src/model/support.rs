@@ -63,7 +63,9 @@ pub struct Role {
 pub enum RoleAnchor {
     /// The unit holding the file (`in: unit`, the default).
     Unit,
-    /// The repository root (`in: project`).
+    /// The project root of the unit holding the file (`in: project`; spec 03 "Project root").
+    ProjectRoot,
+    /// The repository root: patterns read from a tool's configuration or `forge.yaml` (never written in a pack).
     Repository,
 }
 

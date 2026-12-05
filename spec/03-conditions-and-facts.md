@@ -101,7 +101,7 @@
 ### File roles
 
 - **03.43** A role's effective patterns are, in order: its tool-config parts that apply (each in order), else its `files`; then each role that is `part_of` it, by name; then `forge.yaml`'s `roles.<role>.add` (07.34); `roles.<role>.set` replaces them all.
-- **03.62** A role's own globs (`files`, a part's `otherwise`) are relative to the unit holding the file: a repository file is of the role when the glob matches its path within the deepest unit holding it. With `in: project` they are relative to the repository root. Patterns read from a tool's configuration and `forge.yaml`'s `roles` are repository paths. Vendored directories are found before units (03.19), so the roles marked `vendored` are matched from the repository root whatever their `in`.
+- **03.62** A role's own globs (`files`, a part's `otherwise`) are relative to the unit holding the file: a repository file is of the role when the glob matches its path within the deepest unit holding it. With `in: project` they are relative to that unit's project root. Patterns read from a tool's configuration and `forge.yaml`'s `roles` are repository paths. Vendored directories are found before units (03.19), so the roles marked `vendored` are matched from the repository root whatever their `in`.
 - **03.44** `part_of` is the only way roles compose: a role's patterns never name another role.
 - **03.45** A `part_of` naming an unknown role, or a cycle through `part_of`, is rejected.
 - **03.46** A role's tool config is read as data (INI, TOML, JSON, YAML, text); a code config gives only what a `text` or `regex` source reads from it.
@@ -173,7 +173,7 @@ Combinators: `all: [Condition]`, `any: [Condition]`, `not: Condition`. A mapping
 | `env` | `{var, matches?: regex}` | run | The variable is set, not empty, and its value matches. |
 | `local_file` | `{file, pattern?: regex}` | run | The file exists on this machine (git may ignore it) and a line matches. |
 
-`files`, `content`, `key`, `pin` and `local_file` take `in: [unit | project]` (default `[unit]`): the places looked in, in order; `unit` is the unit, `project` the repository root (as for a role's `in`, 03.62). `files` takes it in its map form, `files: {globs: [glob], in: [unit | project]}`. `key.format` (`toml`, `json`, `jsonc`, `yaml`, `ini`) defaults from the file's extension.
+`files`, `content`, `key`, `pin` and `local_file` take `in: [unit | project]` (default `[unit]`): the places looked in, in order; `unit` is the unit, `project` its project root (as for a role's `in`, 03.62). `files` takes it in its map form, `files: {globs: [glob], in: [unit | project]}`. `key.format` (`toml`, `json`, `jsonc`, `yaml`, `ini`) defaults from the file's extension.
 
 ### Sites
 
@@ -234,7 +234,7 @@ Signal:
 | `rank` | integer | yes | Lower decides first. |
 | `value` | string | one of `value`, `pinned` | The value set when `when` holds. |
 | `pinned` | `true` | one of `value`, `pinned` | The value is the pinned package manager (behaviour 03.36). |
-| `in` | list of `unit` \| `project` | no | For `pinned`: where the pin is looked for (`project`: the repository root). |
+| `in` | list of `unit` \| `project` | no | For `pinned`: where the pin is looked for (`project`: the unit's project root). |
 | `when` | Condition | no | Absent: always holds. |
 
 Dependency source:
@@ -279,7 +279,7 @@ Language:
 |---|---|---|---|
 | `description` | string | yes | One line. |
 | `files` | list of glob | no | Default patterns (`!glob` excludes); absent: none. |
-| `in` | `unit` \| `project` | no | What its own globs are relative to: the unit holding the file (default) or the repository root (03.62). |
+| `in` | `unit` \| `project` | no | What its own globs are relative to: the unit holding the file (default) or its project root (03.62). |
 | `config` | list of Part | no | Patterns read from a tool's configuration. |
 | `part_of` | list of role | no | Umbrella roles whose patterns include this role's. |
 | `vendored`, `non_source`, `excluded`, `tests`, `prose`, `tool_cache`, `type_environment`, `packaging`, `formatter_config` | `true` | no | The role markers (03.51). |

@@ -203,7 +203,9 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
      through forge-tools' operations (pack code never builds a tool's argv or parses its output by hand: it names an
      operation and a reader).
 107. `test-blocks` is engine data (03.56) read by the engine function `test-edits`.
-108. `in: project` means the repository root everywhere (the `files` atom and role globs alike); `in: unit` the unit.
+108. `in: project` means the unit's **project root** (03's term: the unit whose workspace declaration names it) everywhere —
+     the `files` atom, `pinned` and role globs alike; `in: unit` the unit. (Amended: an earlier wording said repository
+     root; the project root is right for nested independent projects and their locks.)
 109. Grep `column` is dropped (duplicates `field`).
 110. pytest's `related` data is renamed so its file name matches its top key (via migrate.py).
 
