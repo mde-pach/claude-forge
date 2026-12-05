@@ -300,3 +300,21 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
 169. A role pattern starting with `@` is rejected (03.44).
 170. `toml` setup action values are typed values (like `json`/`yaml`); the uv and bun setups are fixed to typed values.
 171. The selector disclosure is always shown when consent is sought (05.37).
+
+## From triage of chapters 09–12 (test-runs/bugs-09-12.md, "Spec")
+
+172. 09.18 holds: the files an activation condition matched are recorded in the plan and are inputs of the hook-cache
+     fingerprint (09.20), so a newly matching file rebuilds the plan.
+173. Repository files are the files present in the working tree, tracked or untracked, not ignored (03.14).
+174. An active tool (06 Definitions): a tool of an active pack whose server has a holding language (06.141), or a tool
+     an active rule calls.
+175. 93's same-depth sandbox conflict applies only between packs of the same plan (same level).
+176. `serve.mcp` takes `runtime: [dir]` (runtime-state directories, 10.33); serena declares `.serena/cache`.
+177. A server is set up only when at least one of its languages holds (10.32).
+178. 11.30's refusal is written with the `forge: ` prefix (11.13).
+179. 11.25's order is for the commit check and `--since`; advice appears there only when the run policy shows it.
+180. A note's subject is `(kind, about, text)`: two different failures are two notes; repeating one adds none.
+181. `--version` and `--help` go through the version launcher (they show what would run).
+182. 11.5 states that the full report groups findings by file (11.28).
+183. The harness can install a project-sourced npm tool into a fixture with the pinned bun (for 10.13 and any
+     project-sourced formatter).
