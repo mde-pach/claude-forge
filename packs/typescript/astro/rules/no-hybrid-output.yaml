@@ -2,7 +2,7 @@ description: "No output: 'hybrid' in astro.config: Astro 5 removed it. The defau
 scope: {files: ["astro.config.*"]}
 enforce:
   - grep:
-      pattern: "output[[:space:]]*:[[:space:]]*['\"]hybrid['\"]"
+      pattern: "output\\s*:\\s*['\"]hybrid['\"]"
 when:
   dep: {ecosystem: npm, name: astro, version: '>=5.0.0'}
 tests:

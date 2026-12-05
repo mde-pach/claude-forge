@@ -9,7 +9,7 @@ enforce:
         has:
           kind: lexical_declaration
           any:
-            - regex: "^let[[:space:]]"
+            - regex: "^let\\s"
             - has: {kind: variable_declarator, has: {field: value, kind: call_expression, has: {field: function, regex: "^\\$state$"}}}
 tests:
   match:

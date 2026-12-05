@@ -4,7 +4,7 @@ enforce:
   - ast-grep:
       rule:
         pattern: $R.$M($$$)
-        has: {field: arguments, has: {kind: keyword_argument, regex: "^inplace[[:space:]]*=[[:space:]]*True$"}}
+        has: {field: arguments, has: {kind: keyword_argument, regex: "^inplace\\s*=\\s*True$"}}
       constraints: {M: {regex: "^(rename|rename_axis|reset_index|set_index|drop|drop_duplicates|dropna|sort_values|sort_index|query|eval)$"}}
       where:
         R: {type: {package: pandas, name: [DataFrame, Series]}}

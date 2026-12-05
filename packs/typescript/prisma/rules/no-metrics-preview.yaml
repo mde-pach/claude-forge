@@ -2,7 +2,7 @@ description: "No \"metrics\" in previewFeatures: Prisma 7 removed the metrics fe
 scope: {files: ["**/*.prisma"]}
 enforce:
   - grep:
-      pattern: "previewFeatures[[:space:]]*=.*\"metrics\""
+      pattern: "previewFeatures\\s*=.*\"metrics\""
 when:
   dep: {ecosystem: npm, name: prisma, version: '>=7.0.0'}
 tests:

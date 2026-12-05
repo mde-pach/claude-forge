@@ -3,7 +3,7 @@ scope: {files: ["**/jest.config.*", "**/package.json"]}
 enforce:
   - grep:
       mode: no-decrease
-      pattern: "no-network\\.[cm]?[jt]s|[\"']?randomize[\"']?[[:space:]]*:[[:space:]]*true"
+      pattern: "no-network\\.[cm]?[jt]s|[\"']?randomize[\"']?\\s*:\\s*true"
 tests:
   match:
     - "{\n  \"name\": \"shop\",\n  \"jest\": {\n    \"setupFiles\": [\"<rootDir>/test/no-network.cjs\"],\n    \"randomize\": true\n  }\n}\n"

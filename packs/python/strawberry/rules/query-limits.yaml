@@ -6,7 +6,7 @@ enforce:
       rule:
         kind: call
         pattern: $C
-        not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^extensions[[:space:]]*=[\\s\\S]*QueryDepthLimiter"}}}
+        not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^extensions\\s*=[\\s\\S]*QueryDepthLimiter"}}}
       where:
         C: {type: {package: strawberry, name: Schema}}
 tests:

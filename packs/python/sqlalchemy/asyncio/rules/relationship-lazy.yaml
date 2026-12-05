@@ -8,8 +8,8 @@ enforce:
         pattern: $F($$$)
         all:
           - any:
-              - not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^lazy[[:space:]]*="}}}
-              - has: {field: arguments, has: {kind: keyword_argument, regex: "^lazy[[:space:]]*=[[:space:]]*([\"']select[\"']|True)$"}}
+              - not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^lazy\\s*="}}}
+              - has: {field: arguments, has: {kind: keyword_argument, regex: "^lazy\\s*=\\s*([\"']select[\"']|True)$"}}
         # WriteOnlyMapped / DynamicMapped set the strategy from the annotation
           - not: {inside: {kind: assignment, has: {field: type, regex: "^([A-Za-z_][A-Za-z0-9_]*\\.)*(WriteOnlyMapped|DynamicMapped)\\b"}}}
       where:

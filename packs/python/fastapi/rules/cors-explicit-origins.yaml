@@ -8,8 +8,8 @@ enforce:
         any:
           - pattern: "$APP.add_middleware(CORSMiddleware, $$$)"
           - pattern: "Middleware(CORSMiddleware, $$$)"
-        has: {stopBy: end, kind: keyword_argument, regex: "^allow_origins[[:space:]]*=[[:space:]]*[\\[(][[:space:]]*[\"']\\*[\"'][[:space:]]*,?[[:space:]]*[\\])]$"}
-        not: {has: {stopBy: end, kind: keyword_argument, regex: "^allow_credentials[[:space:]]*=[[:space:]]*True$"}}
+        has: {stopBy: end, kind: keyword_argument, regex: "^allow_origins\\s*=\\s*[\\[(]\\s*[\"']\\*[\"']\\s*,?\\s*[\\])]$"}
+        not: {has: {stopBy: end, kind: keyword_argument, regex: "^allow_credentials\\s*=\\s*True$"}}
 tests:
   match:
     - "from fastapi import FastAPI\nfrom fastapi.middleware.cors import CORSMiddleware\n\napp = FastAPI()\napp.add_middleware(CORSMiddleware, allow_origins=[\"*\"], allow_methods=[\"*\"])\n"

@@ -24,9 +24,9 @@ enforce:
           # SQL run through execute(): UPDATE ... SET, INSERT INTO, DELETE FROM
             - all:
                 - has: {stopBy: end, kind: call, has: {field: function, regex: "execute$"}}
-                - has: {stopBy: end, kind: string, regex: "(?i)(^|[^A-Za-z_])update[[:space:]]+[^[:space:]]+[[:space:]]+set[[:space:]]|insert[[:space:]]+into[[:space:]]|delete[[:space:]]+from[[:space:]]"}
+                - has: {stopBy: end, kind: string, regex: "(?i)(^|[^A-Za-z_])update\\s+\\S+\\s+set\\s|insert\\s+into\\s|delete\\s+from\\s"}
           # sa.update(table), insert(table), delete(table)
-            - has: {stopBy: end, kind: call, all: [has: {field: function, regex: "^(sa\\.)?(update|insert|delete)$"}, has: {field: arguments, regex: "^\\([[:space:]]*[A-Za-z_]"}]}
+            - has: {stopBy: end, kind: call, all: [has: {field: function, regex: "^(sa\\.)?(update|insert|delete)$"}, has: {field: arguments, regex: "^\\(\\s*[A-Za-z_]"}]}
           # table.update(), .insert(), .delete()
             - has: {stopBy: end, kind: call, all: [has: {field: function, regex: "\\.(update|insert|delete)$"}, has: {field: arguments, regex: "^\\(\\)$"}]}
             - has: {stopBy: end, kind: call, has: {field: function, regex: "^op\\.bulk_insert$"}}

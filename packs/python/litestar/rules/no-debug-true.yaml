@@ -5,7 +5,7 @@ enforce:
       rule:
         kind: call
         pattern: $C
-        has: {field: arguments, has: {kind: keyword_argument, regex: "^debug[[:space:]]*=[[:space:]]*True$"}}
+        has: {field: arguments, has: {kind: keyword_argument, regex: "^debug\\s*=\\s*True$"}}
       where:
         C: {type: {package: litestar, name: Litestar}}
 tests:

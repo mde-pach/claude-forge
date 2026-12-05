@@ -3,7 +3,7 @@ scope: {files: ["**/bunfig.toml"]}
 enforce:
   - grep:
       mode: no-decrease
-      pattern: "no-network\\.[cm]?[jt]s|^[[:space:]]*randomize[[:space:]]*=[[:space:]]*true"
+      pattern: "no-network\\.[cm]?[jt]s|^\\s*randomize\\s*=\\s*true"
 tests:
   match:
     - "[test]\npreload = [\"./test/no-network.ts\"]\nrandomize = true\n"

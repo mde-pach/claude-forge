@@ -3,7 +3,7 @@ scope: {files: ["**/*.{css,scss,sass,less,ts,tsx,js,jsx,vue,svelte,astro,html}"]
 severity: advice
 enforce:
   - grep:
-      pattern: "transition(-property)?[\"']?[[:space:]]*:[[:space:]]*[\"'`]?all([^A-Za-z0-9_-]|$)|(^|[^A-Za-z0-9_-])transition-all([^A-Za-z0-9_-]|$)"
+      pattern: "transition(-property)?[\"']?\\s*:\\s*[\"'`]?all([^A-Za-z0-9_-]|$)|(^|[^A-Za-z0-9_-])transition-all([^A-Za-z0-9_-]|$)"
 tests:
   match:
     - ".card {\n  transition: all 300ms ease;\n}\n"

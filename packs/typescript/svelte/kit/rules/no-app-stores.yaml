@@ -2,7 +2,7 @@ description: "No imports of $app/stores (deprecated since SvelteKit 2.12, remove
 scope: {files: ["**/*.svelte", "**/*.ts", "**/*.js", "**/*.mts", "**/*.mjs"]}
 enforce:
   - grep:
-      pattern: '(from|import)[[:space:]]*\(?[[:space:]]*["'']\$app/stores["'']'
+      pattern: '(from|import)\s*\(?\s*["'']\$app/stores["'']'
 when:
   dep: {ecosystem: npm, name: '@sveltejs/kit', version: '>=2.12.0'}
 tests:

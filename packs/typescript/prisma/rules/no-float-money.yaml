@@ -2,7 +2,7 @@ description: "A Prisma model field holding money (named price, amount, total, su
 scope: {files: ["**/*.prisma"]}
 enforce:
   - grep:
-      pattern: "^[[:space:]]*([a-z][A-Za-z0-9]*(Price|Amount|Subtotal|Total|Tax|Fee|Balance|Cost)s?|([A-Za-z][A-Za-z0-9]*_)?(price|amount|subtotal|total|tax|fee|balance|cost)s?)[[:space:]]+Float([?[]|[[:space:]]|$)"
+      pattern: "^\\s*([a-z][A-Za-z0-9]*(Price|Amount|Subtotal|Total|Tax|Fee|Balance|Cost)s?|([A-Za-z][A-Za-z0-9]*_)?(price|amount|subtotal|total|tax|fee|balance|cost)s?)\\s+Float([?\\[]|\\s|$)"
 tests:
   match:
     - "model Product {\n  id    Int    @id @default(autoincrement())\n  name  String\n  price Float\n}\n"

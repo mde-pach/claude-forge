@@ -7,5 +7,4 @@ locks:
 tool_runs:
   # where bun's lock is, the place's tools are its installs (node_modules/.bin), run by Bun;
   # else the root's
-  # node_run: a tool that needs Node's runtime (its adapter's `node: true`: Playwright's runner)
-  - {rank: 10, ecosystem: npm, lock: [bun.lock, bun.lockb], run: [bun, run, --bun, "{tool}"], node_run: [bun, run, "{tool}"]}
+  - {rank: 10, ecosystem: npm, lock: [bun.lock, bun.lockb], run: [bun, run, --bun, "{tool}"]}

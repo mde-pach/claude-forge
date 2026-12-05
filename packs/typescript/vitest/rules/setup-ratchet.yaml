@@ -3,7 +3,7 @@ scope: {files: ["**/vitest.config.*", "**/vite.config.*"]}
 enforce:
   - grep:
       mode: no-decrease
-      pattern: "no-network\\.[cm]?[jt]s|shuffle:[[:space:]]*true"
+      pattern: "no-network\\.[cm]?[jt]s|shuffle:\\s*true"
 tests:
   match:
     - "import { defineConfig } from \"vitest/config\";\n\nexport default defineConfig({\n  test: {\n    setupFiles: [\"./test/no-network.ts\"],\n    sequence: { shuffle: true },\n  },\n});\n"

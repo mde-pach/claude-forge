@@ -3,7 +3,7 @@ scope: {files: ["@dockerfile", "@procfile", "@compose", "@env-files", "@gunicorn
 enforce:
   - grep:
       ignore_case: true
-      pattern: "forwarded[-_]allow[-_]ips[\"']?[[:space:]]*[=:, ][[:space:]]*[\"']?\\*"
+      pattern: "forwarded[-_]allow[-_]ips[\"']?\\s*[=:, ]\\s*[\"']?\\*"
 tests:
   match:
     - "FROM python:3.13-slim\nCMD [\"uvicorn\", \"app.main:app\", \"--proxy-headers\", \"--forwarded-allow-ips\", \"*\"]\n"

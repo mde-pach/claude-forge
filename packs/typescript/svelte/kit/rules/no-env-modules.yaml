@@ -2,7 +2,7 @@ description: "No imports of $env/static/private, $env/static/public, $env/dynami
 scope: {files: ["**/*.svelte", "**/*.ts", "**/*.js", "**/*.mts", "**/*.mjs"]}
 enforce:
   - grep:
-      pattern: '(from|import)[[:space:]]*\(?[[:space:]]*["'']\$env/(static|dynamic)/(private|public)["'']'
+      pattern: '(from|import)\s*\(?\s*["'']\$env/(static|dynamic)/(private|public)["'']'
 when:
   dep: {ecosystem: npm, name: '@sveltejs/kit', version: '>=3.0.0'}
 tests:

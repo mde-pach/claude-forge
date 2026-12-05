@@ -4,7 +4,7 @@ enforce:
   - ast-grep:
       rule:
         pattern: $Q.run_sync($$$)
-        inside: {kind: function_definition, regex: "^async[[:space:]]", stopBy: end}
+        inside: {kind: function_definition, regex: "^async\\s", stopBy: end}
       where:
         Q: {type: {package: piccolo}}
 tests:

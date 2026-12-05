@@ -8,10 +8,10 @@ enforce:
         # these functions return Any: the function called is asked (§15.6), not the call's type
           - all:
               - pattern: "$F($$$)"
-              - has: {field: arguments, has: {kind: keyword_argument, regex: "^(regex|example)[[:space:]]*="}}
+              - has: {field: arguments, has: {kind: keyword_argument, regex: "^(regex|example)\\s*="}}
           - all:
               - pattern: $APP
-              - has: {field: arguments, has: {kind: keyword_argument, regex: "^root_path[[:space:]]*="}}
+              - has: {field: arguments, has: {kind: keyword_argument, regex: "^root_path\\s*="}}
       where:
         F: {declared: {package: fastapi, name: [Query, Path, Header, Cookie, Body, Form, File]}}
         APP: {type: {package: fastapi, name: FastAPI}}

@@ -31,15 +31,12 @@ read:
       config: {file: osv-scanner.toml, text: ""}
     exit: {ok: [0, 1, 128]}
     fails: "osv-scanner could not scan {file} ({why})"
-    fails_on: environment
+    fails_on: machine
     on_file: true
     base: {}
     attribute:
       key: "{package}\t{id}"
       rerun: true
-      touched: false
-      all: false
-      # a lock file the change adds has no base to compare with: its advisories are advice
       no_base: advice
     lines:
       - pattern: '^\|\s*https://osv\.dev/(?P<id>[^<|\s]+)[^|]*\|[^|]*\|[^|]*\|\s*(?P<package>[^|]*?)\s*\|\s*(?P<version>[^|]*?)\s*\|\s*--\s*\|'

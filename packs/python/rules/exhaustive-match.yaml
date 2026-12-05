@@ -16,7 +16,7 @@ enforce:
               not:
                 has:
                   kind: case_pattern
-                  regex: "^(([[:alnum:]_]+\\.)+[[:alnum:]_]+|\"[^\"]*\"|'[^']*')([[:space:]]*\\|[[:space:]]*(([[:alnum:]_]+\\.)+[[:alnum:]_]+|\"[^\"]*\"|'[^']*'))*$"
+                  regex: "^(([A-Za-z0-9_]+\\.)+[A-Za-z0-9_]+|\"[^\"]*\"|'[^']*')(\\s*\\|\\s*(([A-Za-z0-9_]+\\.)+[A-Za-z0-9_]+|\"[^\"]*\"|'[^']*'))*$"
 tests:
   match:
     - "from enum import Enum\n\n\nclass Status(Enum):\n    DRAFT = \"draft\"\n    PAID = \"paid\"\n    VOID = \"void\"\n\n\ndef label(status: Status) -> str:\n    match status:\n        case Status.DRAFT:\n            return \"Draft\"\n        case Status.PAID | Status.VOID:\n            return \"Closed\"\n    return \"\"\n"

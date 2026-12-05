@@ -2,7 +2,7 @@ description: "Every repos[].rev in .pre-commit-config.yaml is a tag or a commit 
 scope: {files: [".pre-commit-config.yaml"]}
 enforce:
   - grep:
-      pattern: "^[[:space:]]*-?[[:space:]]*rev:[[:space:]]*[\"']?(main|master|HEAD|trunk|develop|latest)[\"']?[[:space:]]*(#.*)?$"
+      pattern: "^\\s*-?\\s*rev:\\s*[\"']?(main|master|HEAD|trunk|develop|latest)[\"']?\\s*(#.*)?$"
 tests:
   match:
     - "repos:\n  - repo: https://github.com/astral-sh/ruff-pre-commit\n    rev: main\n    hooks:\n      - id: ruff\n"

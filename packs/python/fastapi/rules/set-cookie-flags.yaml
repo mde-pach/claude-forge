@@ -10,11 +10,11 @@ enforce:
               field: arguments
               any:
                 - has: {nthChild: 1, kind: string, regex: "(?i)(session|sess|sid|token|auth|jwt|remember)", not: {regex: "(?i)(csrf|xsrf)"}}
-                - has: {kind: keyword_argument, regex: "(?i)^key[[:space:]]*=[[:space:]]*[rbuf]*[\"'][^\"']*(session|sess|sid|token|auth|jwt|remember)", not: {regex: "(?i)(csrf|xsrf)"}}
+                - has: {kind: keyword_argument, regex: "(?i)^key\\s*=\\s*[rbuf]*[\"'][^\"']*(session|sess|sid|token|auth|jwt|remember)", not: {regex: "(?i)(csrf|xsrf)"}}
           - any:
-              - not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^httponly[[:space:]]*="}}}
-              - not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^secure[[:space:]]*="}}}
-              - has: {field: arguments, has: {kind: keyword_argument, regex: "^(httponly|secure)[[:space:]]*=[[:space:]]*False$"}}
+              - not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^httponly\\s*="}}}
+              - not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^secure\\s*="}}}
+              - has: {field: arguments, has: {kind: keyword_argument, regex: "^(httponly|secure)\\s*=\\s*False$"}}
     # Starlette's Response and its subclasses (JSONResponse, RedirectResponse, …)
       where:
         R: {type: {package: starlette, name: Response}}

@@ -4,7 +4,7 @@ enforce:
   - tool: {tool: biome, codes: [lint/suspicious/noTsIgnore]}
   - tool: {tool: oxlint, codes: [typescript(ban-ts-comment)]}
   - ast-grep:
-      rule: {kind: comment, regex: "^(//|/\\*)[[:space:]]*@ts-ignore"}
+      rule: {kind: comment, regex: "^(//|/\\*)\\s*@ts-ignore"}
       stand_in: true
 tests:
   match: ["// @ts-ignore\nconst x: number = \"a\";\n", "/* @ts-ignore */\nconst x: number = \"a\";\n"]

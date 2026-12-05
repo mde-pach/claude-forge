@@ -2288,6 +2288,156 @@ def apply_resolutions() -> None:
             COUNT["files_via: tool (R68)"] += 1
 
 
+POSIX_CLASS = re.compile(r"\[:[a-z]+:\]")
+POSIX_NAMES = {"space": "\\s", "alnum": "A-Za-z0-9", "alpha": "A-Za-z", "digit": "0-9", "upper": "A-Z",
+               "lower": "a-z", "xdigit": "0-9A-Fa-f"}
+# the marker fields some v1 files wrote `false` (R78: a marker is only ever `true`)
+FALSE_MARKERS = {"ignored", "touched", "all"}
+
+
+def rust_regex(rx: str) -> str:
+    """R77: a POSIX bracket expression rewritten in Rust `regex` syntax: `[[:space:]]` -> `\\s`,
+    `[^[:space:]]` -> `\\S`, a class inside brackets by its ranges or `\\s` (`[:alnum:]` ->
+    `A-Za-z0-9`), and a literal `[` (anywhere in a class) or `]` (first in a class) escaped. Backslash escapes keep their Rust meaning."""
+    out, i, n = [], 0, len(rx)
+    while i < n:
+        c = rx[i]
+        if c == "\\" and i + 1 < n:
+            out.append(rx[i:i + 2])
+            i += 2
+            continue
+        if c != "[":
+            out.append(c)
+            i += 1
+            continue
+        j, neg = i + 1, False
+        if j < n and rx[j] == "^":
+            neg, j = True, j + 1
+        items, first = [], True
+        while j < n and (first or rx[j] != "]"):
+            m = POSIX_CLASS.match(rx, j)
+            if m:
+                items.append(POSIX_NAMES.get(m.group()[2:-2], m.group()))
+                j = m.end()
+            elif rx[j] == "\\" and j + 1 < n:
+                items.append(rx[j:j + 2])
+                j += 2
+            elif rx[j] in "[]":
+                items.append("\\" + rx[j])
+                j += 1
+            else:
+                items.append(rx[j])
+                j += 1
+            first = False
+        if items == ["\\s"]:
+            out.append("\\S" if neg else "\\s")
+        else:
+            out.append("[" + ("^" if neg else "") + "".join(items) + "]")
+        i = j + 1
+    return "".join(out)
+
+
+def posix_to_rust(x, under_shell: bool = False):
+    """Every regex string holding a POSIX class, outside shell scripts (run by `sh`, whose greps
+    stay POSIX), rewritten with rust_regex. Returns whether anything changed."""
+    changed = False
+    items = x.items() if isinstance(x, dict) else enumerate(x) if isinstance(x, list) else ()
+    for k, v in list(items):
+        if isinstance(v, str):
+            if not under_shell and k != "shell" and POSIX_CLASS.search(v):
+                new = rust_regex(v)
+                if new != v:
+                    x[k] = type(v)(new) if type(v) is not str else new
+                    changed = True
+        else:
+            changed |= posix_to_rust(v, under_shell or k == "shell")
+    return changed
+
+
+def drop_false_markers(x) -> bool:
+    changed = False
+    if isinstance(x, dict):
+        for k in list(x.keys()):
+            if k in FALSE_MARKERS and x[k] is False:
+                del x[k]
+                changed = True
+            else:
+                changed |= drop_false_markers(x[k])
+    elif isinstance(x, list):
+        for v in x:
+            changed |= drop_false_markers(v)
+    return changed
+
+
+def apply_r2_resolutions() -> None:
+    """R0 resolutions 75–80 (from forge-packs, R2) and the shapes the loader refuses."""
+    for p in sorted(NEW.rglob("*.yaml")):
+        if "[:" not in p.read_text() and ": false" not in p.read_text():
+            continue
+        d = load(p)
+        rel = str(p.relative_to(REPO))
+        changed = False
+        if posix_to_rust(d):
+            COUNT["POSIX classes -> Rust regex syntax (R77)"] += 1
+            changed = True
+        if drop_false_markers(d):
+            COUNT["`false` markers dropped (R78)"] += 1
+            log("rewritten", rel, "a marker written `false` is dropped (R78: absent means not marked)")
+            changed = True
+        if changed:
+            dump(d, p)
+    # R67/R80: a grep `unless` compares with the record's key when it names no `field`; v1's
+    # `column: id` named the TSV column that is now the key
+    for p in NEW.rglob("rules/*.yaml"):
+        if "column: id" not in p.read_text():
+            continue
+        d = load(p)
+        for e in d.get("enforce") or []:
+            for pat in (e.get("grep") or {}).get("patterns") or []:
+                u = pat.get("unless")
+                if isinstance(u, dict) and u.get("column") == "id":
+                    del u["column"]
+                    COUNT["grep unless `column: id` -> the record's key (R67)"] += 1
+        dump(d, p)
+    # R76: a pack id and an item id are never one string. The rules of a language pack holding the
+    # codes Forge switches on in a tool (`typescript/eslint`) meet the tool's own pack: `<tool>-checks`
+    packs = {str(p.parent.relative_to(NEW)) for p in NEW.rglob("pack.yaml")}
+    for p in sorted(NEW.rglob("rules/*.yaml")):
+        rid = f"{p.parent.parent.relative_to(NEW)}/{p.stem}"
+        if rid in packs:
+            dst = p.with_name(f"{p.stem}-checks.yaml")
+            p.rename(dst)
+            log("renamed", f"packs/{p.relative_to(NEW)}",
+                f"rule {rid} -> {rid}-checks: {rid} is also a pack id (R76)")
+            COUNT["rules renamed off a pack id (R76)"] += 1
+    # 06's `fails_on` takes `machine` (an error that is the machine's, not the change's)
+    p = NEW / "supply-chain/tools/osv-scanner.yaml"
+    d = load(p)
+    if d["read"]["scan"].get("fails_on") == "environment":
+        d["read"]["scan"]["fails_on"] = "machine"
+        dump(d, p)
+        COUNT["fails_on: environment -> machine"] += 1
+    # 06's dialects are toml, json, yaml, js-module: ESLint's flat config is a JS module
+    for p in NEW.rglob("tools/*.yaml"):
+        d = load(p)
+        if (d.get("config") or {}).get("dialect") == "eslint-flat":
+            d["config"]["dialect"] = "js-module"
+            dump(d, p)
+            COUNT["dialect: eslint-flat -> js-module"] += 1
+    # 03's Tool run has no per-runtime launch: `node_run` is dropped (06.21 has no format yet)
+    p = NEW / "typescript/bun/ecosystem.yaml"
+    d = load(p)
+    for tr in d.get("tool_runs") or []:
+        if tr.pop("node_run", None) is not None:
+            log("dropped", "packs/typescript/bun/ecosystem.yaml",
+                "tool_runs `node_run: [bun, run, {tool}]` (a tool whose source.runtime is node runs without --bun, "
+                "06.21): 03's Tool run has no field for a runtime's launch")
+    dump(d, p)
+    t = p.read_text()
+    t = re.sub(r"\n *# node_run:[^\n]*", "", t)
+    p.write_text(t)
+
+
 def migrate() -> None:
     if NEW.exists():
         shutil.rmtree(NEW)
@@ -2354,6 +2504,7 @@ def migrate() -> None:
         if n != t:
             p.write_text(n)
     apply_resolutions()
+    apply_r2_resolutions()
     overlay()
     write_log()
 

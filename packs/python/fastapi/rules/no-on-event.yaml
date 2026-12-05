@@ -5,7 +5,7 @@ enforce:
       rule:
         kind: call
         pattern: $C
-        has: {field: arguments, has: {kind: keyword_argument, regex: "^on_(startup|shutdown)[[:space:]]*="}}
+        has: {field: arguments, has: {kind: keyword_argument, regex: "^on_(startup|shutdown)\\s*="}}
     # the call's result is the application or router, whatever the import is called
       where:
         C: {type: {package: fastapi, name: [FastAPI, APIRouter]}}

@@ -17,7 +17,7 @@ enforce:
                       stopBy: end
                       kind: call_expression
                     # a generic call after await parses with the await in its callee
-                      has: {field: function, regex: "^(await[[:space:]]+)?(fetch|axios|axios\\.(get|post|put|patch|delete|request))$"}
+                      has: {field: function, regex: "^(await\\s+)?(fetch|axios|axios\\.(get|post|put|patch|delete|request))$"}
                   - has:
                       stopBy: end
                       kind: identifier

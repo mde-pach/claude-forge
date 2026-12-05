@@ -2,7 +2,7 @@ description: "No committed CI_DEBUG_TRACE or CI_DEBUG_SERVICES set to true: debu
 scope: {files: [".gitlab-ci.yml", ".gitlab/ci/**/*.yml", ".gitlab/ci/**/*.yaml"]}
 enforce:
   - grep:
-      pattern: "(CI_DEBUG_TRACE|CI_DEBUG_SERVICES)[\"']?[[:space:]]*:[[:space:]]*[\"']?(true|1)"
+      pattern: "(CI_DEBUG_TRACE|CI_DEBUG_SERVICES)[\"']?\\s*:\\s*[\"']?(true|1)"
 tests:
   match:
     - "variables:\n  CI_DEBUG_TRACE: \"true\"\n"

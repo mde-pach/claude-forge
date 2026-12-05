@@ -3,7 +3,7 @@ scope: {files: ["tsconfig*.json", "**/tsconfig*.json", "jsconfig*.json", "**/jsc
 enforce:
   - grep:
       ignore_case: true
-      pattern: "\"(downlevelIteration|baseUrl|outFile)\"[[:space:]]*:|\"target\"[[:space:]]*:[[:space:]]*\"es[35]\"|\"moduleResolution\"[[:space:]]*:[[:space:]]*\"(node|node10|classic)\"|\"module\"[[:space:]]*:[[:space:]]*\"(amd|umd|system)\""
+      pattern: "\"(downlevelIteration|baseUrl|outFile)\"\\s*:|\"target\"\\s*:\\s*\"es[35]\"|\"moduleResolution\"\\s*:\\s*\"(node|node10|classic)\"|\"module\"\\s*:\\s*\"(amd|umd|system)\""
 when:
   dep: {ecosystem: npm, name: typescript, version: '>=6.0.0'}
 tests:

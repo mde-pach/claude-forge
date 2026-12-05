@@ -21,7 +21,7 @@ enforce:
                             field: right
                             kind: call
                             regex: "^([A-Za-z_][A-Za-z0-9_]*\\.)*MetaData\\("
-                            not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^naming_convention[[:space:]]*="}}}
+                            not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^naming_convention\\s*="}}}
     # DeclarativeBase itself, as the direct base: the mapped classes derive from the project's Base
       where:
         B: {declared: {package: sqlalchemy, name: DeclarativeBase}}

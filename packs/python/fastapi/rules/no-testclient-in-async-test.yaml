@@ -5,7 +5,7 @@ enforce:
       rule:
         kind: call
         pattern: $C
-        inside: {kind: function_definition, regex: "^async[[:space:]]", stopBy: end}
+        inside: {kind: function_definition, regex: "^async\\s", stopBy: end}
       where:
         C: {type: {package: starlette, name: TestClient}}
 tests:

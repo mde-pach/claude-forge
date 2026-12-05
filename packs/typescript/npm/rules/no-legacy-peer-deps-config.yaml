@@ -2,7 +2,7 @@ description: No legacy-peer-deps=true or force=true in .npmrc; they hide every p
 scope: {files: ["**/.npmrc"]}
 enforce:
   - grep:
-      pattern: "^[[:space:]]*(legacy-peer-deps|force)[[:space:]]*=[[:space:]]*true"
+      pattern: "^\\s*(legacy-peer-deps|force)\\s*=\\s*true"
 tests:
   match: ["registry=https://registry.npmjs.org/\nlegacy-peer-deps=true\n", "force = true\n"]
   no_match: ["registry=https://registry.npmjs.org/\nlegacy-peer-deps=false\n", "# legacy-peer-deps=true\n"]

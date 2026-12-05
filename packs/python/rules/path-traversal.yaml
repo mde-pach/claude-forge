@@ -33,11 +33,11 @@ enforce:
                   kind: function_definition
                   stopBy: {kind: function_definition}
                   all:
-                    - inside: {kind: decorated_definition, stopBy: neighbor, has: {kind: decorator, regex: "^@[[:alnum:]_.]+\\.(get|post|put|patch|delete|route|api_route)\\("}}
+                    - inside: {kind: decorated_definition, stopBy: neighbor, has: {kind: decorator, regex: "^@[A-Za-z0-9_.]+\\.(get|post|put|patch|delete|route|api_route)\\("}}
                     - has:
                         field: parameters
                         has:
-                          not: {regex: "(pattern|regex)[[:space:]]*="}
+                          not: {regex: "(pattern|regex)\\s*="}
                           any:
                             - {kind: identifier, pattern: $X}
                             - {kind: default_parameter, has: {field: name, pattern: $X}}
@@ -49,7 +49,7 @@ enforce:
                   - inside:
                       kind: function_definition
                       stopBy: {kind: function_definition}
-                      inside: {kind: decorated_definition, stopBy: neighbor, has: {kind: decorator, regex: "^@[[:alnum:]_.]+\\.(get|post|put|patch|delete|route|api_route)\\("}}
+                      inside: {kind: decorated_definition, stopBy: neighbor, has: {kind: decorator, regex: "^@[A-Za-z0-9_.]+\\.(get|post|put|patch|delete|route|api_route)\\("}}
             # a name assigned from the request's input or an upload's filename in the same function
               - inside:
                   kind: function_definition
@@ -59,7 +59,7 @@ enforce:
                     kind: assignment
                     all:
                       - has: {field: left, kind: identifier, pattern: $X}
-                      - has: {field: right, regex: "^(await[[:space:]]+)?(request\\.(args|form|values|GET|POST|query_params|path_params|files)\\b|[[:alnum:]_.]+\\.filename$)"}
+                      - has: {field: right, regex: "^(await\\s+)?(request\\.(args|form|values|GET|POST|query_params|path_params|files)\\b|[A-Za-z0-9_.]+\\.filename$)"}
       # the function checks or strips the name
         not:
           inside:

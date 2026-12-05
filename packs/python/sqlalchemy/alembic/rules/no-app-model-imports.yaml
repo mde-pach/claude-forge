@@ -12,13 +12,13 @@ enforce:
               not: {regex: "^(sqlalchemy|alembic|sqlmodel)(\\.|$)|\\.models\\.(types|enums|custom_types|fields|columns)$"}
         # from app import models, from . import models as m
           - kind: import_from_statement
-            has: {field: name, regex: "^models([[:space:]]+as[[:space:]]+\\w+)?$"}
+            has: {field: name, regex: "^models(\\s+as\\s+\\w+)?$"}
             not: {has: {field: module_name, regex: "^(sqlalchemy|alembic|sqlmodel)(\\.|$)"}}
         # import app.models
           - kind: import_statement
             has:
               field: name
-              regex: "(^|\\.)models(\\.[A-Za-z_][A-Za-z0-9_]*)?([[:space:]]+as[[:space:]]+\\w+)?$"
+              regex: "(^|\\.)models(\\.[A-Za-z_][A-Za-z0-9_]*)?(\\s+as\\s+\\w+)?$"
               not: {regex: "^(sqlalchemy|alembic|sqlmodel)(\\.|$)|\\.models\\.(types|enums|custom_types|fields|columns)\\b"}
 tests:
   match:

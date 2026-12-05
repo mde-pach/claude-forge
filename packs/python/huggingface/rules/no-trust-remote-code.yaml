@@ -3,7 +3,7 @@ scope: {language: python}
 severity: advice
 enforce:
   - ast-grep:
-      rule: {kind: keyword_argument, regex: "^trust_remote_code[[:space:]]*=[[:space:]]*True$"}
+      rule: {kind: keyword_argument, regex: "^trust_remote_code\\s*=\\s*True$"}
 tests:
   match: ["from transformers import AutoModel\n\nmodel = AutoModel.from_pretrained(\"org/model\", trust_remote_code=True)\n"]
   no_match: ["from transformers import AutoModel\n\nmodel = AutoModel.from_pretrained(\"org/model\")\n", "from datasets import load_dataset\n\nds = load_dataset(\"org/data\", trust_remote_code=False)\n"]

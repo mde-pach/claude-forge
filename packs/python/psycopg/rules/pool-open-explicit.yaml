@@ -7,7 +7,7 @@ enforce:
         pattern: $C
         not:
           any:
-            - has: {field: arguments, has: {kind: keyword_argument, regex: "^open[[:space:]]*="}}
+            - has: {field: arguments, has: {kind: keyword_argument, regex: "^open\\s*="}}
             - inside: {kind: with_item, stopBy: end}
       where:
         C: {type: {package: psycopg_pool, name: [ConnectionPool, AsyncConnectionPool]}}

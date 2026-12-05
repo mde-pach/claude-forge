@@ -46,7 +46,7 @@ config:
     - {file: eslint.config.ts}
     - {file: eslint.config.mts}
     - {file: eslint.config.cts}
-  dialect: eslint-flat
+  dialect: js-module
   layering:
     include: {file: eslint.config.mjs}
   create: eslint.config.mjs

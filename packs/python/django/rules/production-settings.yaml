@@ -11,7 +11,7 @@ enforce:
               - has: {field: right, kind: "true"}
           - all:
               - has: {field: left, kind: identifier, regex: "^ALLOWED_HOSTS$"}
-              - has: {field: right, any: [{kind: list, regex: "^\\[[[:space:]]*\\]$"}, {kind: tuple, regex: "^\\([[:space:]]*\\)$"}]}
+              - has: {field: right, any: [{kind: list, regex: "^\\[\\s*\\]$"}, {kind: tuple, regex: "^\\(\\s*\\)$"}]}
 tests:
   match:
     - files: {shop/settings/production.py: "from .base import *  # noqa: F403\n\nDEBUG = True\nALLOWED_HOSTS = [\"shop.example.com\"]\n"}

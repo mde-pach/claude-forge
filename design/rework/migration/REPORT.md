@@ -5,7 +5,7 @@ design/rework/migration/migrate.py`); `check.py` checks the result (`python3 -I
 design/rework/migration/check.py`: `ok`). This report summarises `log.json` of the last run: 1443 files, 231 packs,
 720 rules, 92 policies, 146 capabilities, 65 tools, 68 command models, 18 setups.
 
-The run applies resolutions 1–73 of `design/rework/R0-resolutions.md`; the spec (`spec/*.md`) has 58–73 folded in.
+The run applies resolutions 1–80 of `design/rework/R0-resolutions.md`; the spec (`spec/*.md`) has 58–80 folded in.
 
 ## Remaining gaps
 
@@ -62,6 +62,32 @@ Choices made while closing them, for the owner to confirm:
   ["{path}.dockerignore", "{dir}.dockerignore", .dockerignore]}`, and v1's `skip` is an `unless` of each action.
 - R72: `data/lock.yaml` is `data/locks.yaml` (5 packs); `{lock[js.pm].exec}` is `{locks[js.pm].exec}`.
 - R73: `code/formatter-configs` carries `formatter_config: true`.
+
+## Changes from resolutions 75–80 (forge-packs, R2)
+
+`cargo run -p forge-packs --example load_packs` loads the bundled packs with every grammar present and prints the
+issues by kind. Left: 41 × 02.40 (no extension registry yet), 4 × 02.38 (below), 49 warnings (02.60, rules without
+tests).
+
+| Change | Count |
+|---|---|
+| POSIX classes -> Rust regex syntax (R77) | 149 files |
+| `false` markers dropped (R78) | 3 files |
+| rules renamed off a pack id (R76) | 3 |
+| grep unless `column: id` -> the record's key (R67) | 1 |
+| fails_on: environment -> machine | 1 |
+| dialect: eslint-flat -> js-module | 1 |
+
+- R76: `typescript/biome`, `typescript/eslint`, `typescript/oxlint` were both packs and rules of `typescript`; the
+  rules are `typescript/<tool>-checks`.
+- R77: `[[:space:]]` is `\s`, `[^[:space:]]` `\S`, `[:alnum:]` in a class `A-Za-z0-9`; a literal `[` or leading `]`
+  in a class is escaped. Shell enforcements keep their POSIX text (their `grep`/`sed` is the shell's).
+- `typescript/bun` `tool_runs`: `node_run: [bun, run, {tool}]` is dropped (03's Tool run has no runtime launch, so
+  06.21 has no format): under Bun, Playwright runs with `bun run --bun`. Dropping `node_run` also makes `bun` a value of
+  `js.pm` again (the file was refused, so its signals were not read).
+- 02.38, left for the loader (an engine change): `squawk` is named by squawk's reader `keep: squawk.blocking` (06
+  Formats), which the loader does not count; `related` by `files_via: {data: pytest}` (R79, not checked at load
+  yet); `test-blocks` (python, typescript) is read by the engine function `test-edits`, which no format names.
 
 ## All counts
 

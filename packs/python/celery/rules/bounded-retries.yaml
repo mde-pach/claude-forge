@@ -5,7 +5,7 @@ enforce:
       rule:
         any:
           - kind: keyword_argument
-            regex: "^max_retries[[:space:]]*=[[:space:]]*None$"
+            regex: "^max_retries\\s*=\\s*None$"
             inside:
               kind: argument_list
               stopBy: neighbor
@@ -16,13 +16,13 @@ enforce:
                   - has: {field: function, regex: "(^|\\.)(shared_task|task)$"}
                   - has: {field: function, kind: attribute, regex: "\\.(retry|apply_async|signature|set)$"}
           - kind: pair
-            regex: "^[\"']max_retries[\"'][[:space:]]*:[[:space:]]*None$"
+            regex: "^[\"']max_retries[\"']\\s*:\\s*None$"
             inside:
               kind: keyword_argument
               stopBy: end
-              regex: "^retry_kwargs[[:space:]]*="
+              regex: "^retry_kwargs\\s*="
           - kind: assignment
-            regex: "^max_retries[[:space:]]*(:[^=]*)?=[[:space:]]*None$"
+            regex: "^max_retries\\s*(:[^=]*)?=\\s*None$"
             inside:
               kind: class_definition
               stopBy: end

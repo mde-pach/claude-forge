@@ -2,7 +2,7 @@ description: "[project] license is an SPDX expression string (PEP 639: license =
 scope: {files: ["**/pyproject.toml"]}
 enforce:
   - grep:
-      pattern: "^[[:space:]]*license[[:space:]]*=[[:space:]]*\\{|\"License ::"
+      pattern: "^\\s*license\\s*=\\s*\\{|\"License ::"
 tests:
   match:
     - "[project]\nname = \"lib\"\nlicense = {text = \"MIT\"}\n"

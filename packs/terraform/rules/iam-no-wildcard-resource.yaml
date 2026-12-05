@@ -3,7 +3,7 @@ scope: {files: ["**/*.tf", "**/*.tofu", "**/*.tf.json", "**/*policy*.json"]}
 severity: advice
 enforce:
   - grep:
-      pattern: "[\"]?[Rr]esources?[\"]?[[:space:]]*[:=][[:space:]]*\\[?[[:space:]]*\"\\*\"[[:space:]]*\\]?[[:space:]]*,?[[:space:]]*(#.*)?$"
+      pattern: "[\"]?[Rr]esources?[\"]?\\s*[:=]\\s*\\[?\\s*\"\\*\"\\s*\\]?\\s*,?\\s*(#.*)?$"
 tests:
   match:
     - "data \"aws_iam_policy_document\" \"read\" {\n  statement {\n    actions   = [\"s3:GetObject\"]\n    resources = [\"*\"]\n  }\n}\n"

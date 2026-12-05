@@ -13,7 +13,7 @@ enforce:
               kind: program
               has:
                 kind: lexical_declaration
-                regex: "^let[[:space:]]"
+                regex: "^let\\s"
                 has: {kind: variable_declarator, has: {field: name, pattern: $X}}
 tests:
   match:

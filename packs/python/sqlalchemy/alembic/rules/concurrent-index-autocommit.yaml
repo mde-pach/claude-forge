@@ -8,10 +8,10 @@ enforce:
           - any:
               - all:
                   - has: {field: function, regex: "^([A-Za-z_][A-Za-z0-9_]*\\.)*(op|batch_op)\\.(create_index|drop_index)$"}
-                  - has: {field: arguments, has: {kind: keyword_argument, regex: "^postgresql_concurrently[[:space:]]*=[[:space:]]*True$"}}
+                  - has: {field: arguments, has: {kind: keyword_argument, regex: "^postgresql_concurrently\\s*=\\s*True$"}}
               - all:
                   - has: {field: function, regex: "^([A-Za-z_][A-Za-z0-9_]*\\.)*op\\.execute$"}
-                  - has: {field: arguments, has: {stopBy: end, kind: string, regex: "(?i)\\b(create[[:space:]]+(unique[[:space:]]+)?index|drop[[:space:]]+index|reindex[[:space:]]+(index|table))[[:space:]]+concurrently\\b"}}
+                  - has: {field: arguments, has: {stopBy: end, kind: string, regex: "(?i)\\b(create\\s+(unique\\s+)?index|drop\\s+index|reindex\\s+(index|table))\\s+concurrently\\b"}}
           - not: {inside: {kind: with_statement, stopBy: end, has: {kind: with_clause, regex: "autocommit_block\\("}}}
 tests:
   match:

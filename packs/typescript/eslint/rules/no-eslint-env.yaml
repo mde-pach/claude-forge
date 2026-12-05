@@ -2,7 +2,7 @@ description: No /* eslint-env */ comments; flat config ignores them (ESLint 10 r
 scope: {language: typescript}
 enforce:
   - grep:
-      pattern: "/\\*[[:space:]]*eslint-env"
+      pattern: "/\\*\\s*eslint-env"
 tests:
   match: ["/* eslint-env node, mocha */\nexport const root = process.cwd();\n"]
   no_match: ["/* eslint-disable-next-line no-console */\nconsole.log(1);\n", "// the eslint-env comment was moved to eslint.config.js\nexport const x = 1;\n"]

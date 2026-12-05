@@ -8,7 +8,7 @@ enforce:
   - ast-grep:
       rule:
         kind: except_clause
-        regex: "^except\\*?[[:space:]]*\\(?[^:]*\\b(OSError|IOError|EnvironmentError|ConnectionError|TimeoutError|RequestException|HTTPError|HTTPStatusError|RequestError|TransportError|SQLAlchemyError|DBAPIError|DatabaseError|OperationalError|BotoCoreError|ClientError)\\b"
+        regex: "^except\\*?\\s*\\(?[^:]*\\b(OSError|IOError|EnvironmentError|ConnectionError|TimeoutError|RequestException|HTTPError|HTTPStatusError|RequestError|TransportError|SQLAlchemyError|DBAPIError|DatabaseError|OperationalError|BotoCoreError|ClientError)\\b"
         has:
           kind: block
           all:

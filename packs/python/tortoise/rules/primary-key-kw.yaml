@@ -5,7 +5,7 @@ enforce:
       rule:
         kind: call
         pattern: $C
-        has: {field: arguments, has: {kind: keyword_argument, regex: "^pk[[:space:]]*=[[:space:]]*True$"}}
+        has: {field: arguments, has: {kind: keyword_argument, regex: "^pk\\s*=\\s*True$"}}
     # a Tortoise field constructor, whatever it is imported as
       where:
         C: {type: {package: tortoise}}

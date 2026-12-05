@@ -3,7 +3,7 @@ scope: {files: ["@django-templates"]}
 severity: advice
 enforce:
   - grep:
-      pattern: '\|[[:space:]]*safe(seq)?([^A-Za-z_]|$)|\{%-?[[:space:]]*autoescape[[:space:]]+off'
+      pattern: '\|\s*safe(seq)?([^A-Za-z_]|$)|\{%-?\s*autoescape\s+off'
 tests:
   match:
     - "<div class=\"bio\">{{ profile.bio|safe }}</div>\n"

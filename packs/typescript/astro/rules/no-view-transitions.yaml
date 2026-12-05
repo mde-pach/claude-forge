@@ -2,7 +2,7 @@ description: "No <ViewTransitions />: Astro 5 renamed it <ClientRouter /> (impor
 scope: {files: ["**/*.astro"]}
 enforce:
   - grep:
-      pattern: "<ViewTransitions([[:space:]/>]|$)|[{,[:space:]]ViewTransitions[[:space:]]*[},].*astro:transitions"
+      pattern: "<ViewTransitions([\\s/>]|$)|[{,\\s]ViewTransitions\\s*[},].*astro:transitions"
 when:
   dep: {ecosystem: npm, name: astro, version: '>=5.0.0'}
 tests:

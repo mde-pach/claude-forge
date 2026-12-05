@@ -3,7 +3,7 @@ scope: {files: ["**/pyproject.toml", ".pre-commit-config.yaml"]}
 enforce:
   - grep:
       ignore_case: true
-      pattern: "\"(black|isort|flake8|autopep8|pyupgrade|autoflake)([[:space:]]*[]<>=!~;[]|\")|repo:[[:space:]]*https://github\\.com/(psf/black(-pre-commit-mirror)?|pycqa/(isort|flake8|autoflake)|asottile/pyupgrade|hhatto/autopep8)([.]git)?[[:space:]]*$"
+      pattern: "\"(black|isort|flake8|autopep8|pyupgrade|autoflake)(\\s*[\\]<>=!~;\\[]|\")|repo:\\s*https://github\\.com/(psf/black(-pre-commit-mirror)?|pycqa/(isort|flake8|autoflake)|asottile/pyupgrade|hhatto/autopep8)([.]git)?\\s*$"
 tests:
   match:
     - "[dependency-groups]\ndev = [\"pytest>=8\", \"black>=24.1\"]\n"

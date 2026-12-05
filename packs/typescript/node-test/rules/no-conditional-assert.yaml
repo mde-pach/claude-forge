@@ -5,7 +5,7 @@ enforce:
       rule:
         kind: call_expression
         has: {field: function, regex: "^(assert|assert\\.(?:ok|equal|strictEqual|deepEqual|deepStrictEqual|notEqual|notStrictEqual|match|doesNotMatch|partialDeepStrictEqual)|[A-Za-z_$][A-Za-z0-9_$]*\\.assert\\.[A-Za-z]+)$"}
-        inside: {stopBy: end, kind: program, has: {stopBy: end, any: [{kind: import_statement, has: {field: source, regex: "^[\"']node:test[\"']$"}}, {kind: call_expression, all: [has: {field: function, regex: "^require$"}, has: {field: arguments, regex: "^\\([[:space:]]*[\"']node:test[\"'][[:space:]]*\\)$"}]}]}}
+        inside: {stopBy: end, kind: program, has: {stopBy: end, any: [{kind: import_statement, has: {field: source, regex: "^[\"']node:test[\"']$"}}, {kind: call_expression, all: [has: {field: function, regex: "^require$"}, has: {field: arguments, regex: "^\\(\\s*[\"']node:test[\"']\\s*\\)$"}]}]}}
         any:
         # in a catch block whose try neither fails the test (assert.fail) nor throws
           - inside:

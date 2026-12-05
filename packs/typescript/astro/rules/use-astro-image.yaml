@@ -3,7 +3,7 @@ scope: {files: ["**/*.astro"]}
 severity: advice
 enforce:
   - grep:
-      pattern: "<img[[:space:]][^>]*src=(\"\\.\\.?/|'\\.\\.?/|\"/src/|'/src/|\\{[A-Za-z_$][A-Za-z0-9_$]*\\.src\\})"
+      pattern: "<img\\s[^>]*src=(\"\\.\\.?/|'\\.\\.?/|\"/src/|'/src/|\\{[A-Za-z_$][A-Za-z0-9_$]*\\.src\\})"
 tests:
   match:
     - "---\n---\n<img src=\"../assets/hero.png\" alt=\"Hero\" />\n"

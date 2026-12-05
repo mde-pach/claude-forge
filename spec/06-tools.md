@@ -583,6 +583,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   `version` condition holds on the project's installed package (or on the package the root manifest declares).
 - **06.142** What apply writes for an MCP server (its `.mcp.json` entry, `files`, settings, plugin conflicts) and how hooks
   treat its tools (`tools`, `edits`, `paths`) are in 10 and 09. The data comes from `serve.mcp`.
+- **06.143** A tool version a tool file writes with two parts (`2.16` in `verified`, a range's `from`/`to`, a rename's
+  `since`) reads as `2.16.0`.
 
 ## Formats
 
@@ -657,7 +659,7 @@ packages: {pypi: ruff}
 Reader placeholders (`{config}` and the other names in `writes`, `{report}`, `{scratch}`, `{cache}`, `{dir}`) are
 declared by the operation's reader and validated against it.
 
-**`usage`.** `{exit: [int], pattern: <POSIX ERE>}`.
+**`usage`.** `{exit: [int], pattern: <regex>}` (03.61).
 
 **`direct`.** `{subcommands: [words]}`. Only these subcommands count as running the tool. Absent: every use counts.
 

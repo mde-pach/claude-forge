@@ -2,7 +2,7 @@ description: "No Astro.glob(): it is deprecated in Astro 5 and removed in 6. Use
 scope: {files: ["**/*.astro"]}
 enforce:
   - grep:
-      pattern: "Astro\\.glob[[:space:]]*(<[^>]*>)?[[:space:]]*\\("
+      pattern: "Astro\\.glob\\s*(<[^>]*>)?\\s*\\("
 when:
   dep: {ecosystem: npm, name: astro, version: '>=5.0.0'}
 tests:

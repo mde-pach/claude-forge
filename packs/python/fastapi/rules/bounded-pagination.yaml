@@ -7,11 +7,11 @@ enforce:
       rule:
         kind: call
         pattern: $F($$$)
-        not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^(le|lt)[[:space:]]*="}}}
+        not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^(le|lt)\\s*="}}}
         inside:
           stopBy: end
           any: [kind: typed_parameter, kind: typed_default_parameter, kind: default_parameter]
-          regex: "^(limit|page_size|pagesize|per_page|perpage|size|max_results)[[:space:]]*[:=]"
+          regex: "^(limit|page_size|pagesize|per_page|perpage|size|max_results)\\s*[:=]"
       where:
         F: {declared: {package: fastapi, name: Query}}
 tests:

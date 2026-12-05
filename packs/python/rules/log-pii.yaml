@@ -26,9 +26,9 @@ enforce:
                 regex: "^request\\.(headers|cookies|COOKIES|META)$"
                 inside: {stopBy: neighbor, any: [kind: argument_list, kind: keyword_argument, kind: interpolation, kind: tuple, kind: pair, kind: binary_operator]}
               - kind: subscript
-                regex: "(?i)\\.(headers|cookies)\\[[[:space:]]*[\"'](authorization|proxy-authorization|cookie|x-api-key)[\"'][[:space:]]*\\]$"
+                regex: "(?i)\\.(headers|cookies)\\[\\s*[\"'](authorization|proxy-authorization|cookie|x-api-key)[\"']\\s*\\]$"
               - kind: call
-                regex: "(?i)\\.(headers|cookies)\\.get\\([[:space:]]*[\"'](authorization|proxy-authorization|cookie|x-api-key)[\"']"
+                regex: "(?i)\\.(headers|cookies)\\.get\\(\\s*[\"'](authorization|proxy-authorization|cookie|x-api-key)[\"']"
       constraints:
         M: {regex: "^(debug|info|warning|warn|error|exception|critical|log)$"}
     # a logging Logger or LoggerAdapter by its type (§15.1); the root logger's logging.info(…) is

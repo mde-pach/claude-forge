@@ -15,7 +15,7 @@ enforce:
           - not:
               all:
                 - not: {files: ["prisma/migrations/**"]}
-                - content: {files: [package.json], pattern: 'prisma[[:space:]]+db[[:space:]]+push'}
+                - content: {files: [package.json], pattern: 'prisma\s+db\s+push'}
       whole:
         shell: |
           {op:prisma/migrations-check}

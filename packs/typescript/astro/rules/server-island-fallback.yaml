@@ -3,7 +3,7 @@ scope: {files: ["**/*.astro"]}
 severity: advice
 enforce:
   - grep:
-      pattern: "server:defer([^>]*/>|[^>]*>[[:space:]]*</)"
+      pattern: "server:defer([^>]*/>|[^>]*>\\s*</)"
 tests:
   match:
     - "---\nimport Avatar from \"../components/Avatar.astro\";\n---\n<header><Avatar server:defer /></header>\n"

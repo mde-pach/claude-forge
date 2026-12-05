@@ -28,7 +28,7 @@ enforce:
               inside:
                 stopBy: end
                 kind: keyword_argument
-                regex: "^(args|kwargs)[[:space:]]*="
+                regex: "^(args|kwargs)\\s*="
                 inside:
                   kind: argument_list
                   stopBy: neighbor

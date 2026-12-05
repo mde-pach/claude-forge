@@ -2,7 +2,7 @@ description: turbo.json declares its tasks under tasks; Turborepo 2 rejects the 
 scope: {files: ["**/turbo.json"]}
 enforce:
   - grep:
-      pattern: '"pipeline"[[:space:]]*:'
+      pattern: '"pipeline"\s*:'
 tests:
   match: ["{\n  \"pipeline\": {\n    \"build\": {\"outputs\": [\"dist/**\"]}\n  }\n}\n"]
   no_match: ["{\n  \"tasks\": {\n    \"build\": {\"outputs\": [\"dist/**\"]}\n  }\n}\n"]

@@ -5,8 +5,8 @@ enforce:
       rule:
         any:
           - {kind: import_from_statement, has: {field: module_name, regex: "^mcp\\.server\\.fastmcp(\\.|$)"}}
-          - {kind: import_from_statement, all: [has: {field: module_name, regex: "^mcp\\.server$"}, has: {field: name, regex: "^fastmcp($|[[:space:]])"}]}
-          - {kind: import_statement, has: {field: name, regex: "^mcp\\.server\\.fastmcp(\\.|$|[[:space:]])"}}
+          - {kind: import_from_statement, all: [has: {field: module_name, regex: "^mcp\\.server$"}, has: {field: name, regex: "^fastmcp($|\\s)"}]}
+          - {kind: import_statement, has: {field: name, regex: "^mcp\\.server\\.fastmcp(\\.|$|\\s)"}}
 when:
   dep: {ecosystem: pypi, name: mcp, version: '>=2.0.0'}
 tests:

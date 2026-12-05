@@ -1,5 +1,7 @@
 {
  "counts": {
+  "POSIX classes -> Rust regex syntax (R77)": 149,
+  "`false` markers dropped (R78)": 3,
   "adapters -> commands only": 31,
   "add-dev operations added": 5,
   "builtins -> data": 24,
@@ -22,12 +24,14 @@
   "data names kebab-cased": 13,
   "data table as map (R67)": 1,
   "detect -> when": 229,
+  "dialect: eslint-flat -> js-module": 1,
   "direct regex dropped or -> subcommands": 5,
   "dropped default/child level": 229,
   "dropped id/name/tool": 1261,
   "ecosystem.yaml": 16,
   "engine -> settled_by: types": 1,
   "examples -> tests": 828,
+  "fails_on: environment -> machine": 1,
   "files atom with in (R64)": 14,
   "files moved (D3 placement)": 12,
   "files with moved ids rewritten": 2,
@@ -35,6 +39,7 @@
   "findings -> read": 23,
   "fix (from fix_run)": 1,
   "forge_config -> config": 6,
+  "grep unless `column: id` -> the record's key (R67)": 1,
   "ignore actions split per v1 group": 1,
   "ignore.per with file (R71)": 1,
   "import-names.yaml -> ecosystem import_names": 1,
@@ -64,6 +69,7 @@
   "rules deleted (deprecated)": 2,
   "rules from merges": 3,
   "rules merged (per-runner duplicates)": 12,
+  "rules renamed off a pack id (R76)": 3,
   "run: ${FORGE_FILES:-\u2026} split into whole + files": 3,
   "run: extension action": 18,
   "run: function action": 10,
@@ -294,6 +300,10 @@
    {
     "file": "packs/python/pytest/data/related.yaml",
     "what": "`turn: true` (at Stop, the turn's reverted edits of the entry's files count too): 04.129 has no such mapping"
+   },
+   {
+    "file": "packs/typescript/bun/ecosystem.yaml",
+    "what": "tool_runs `node_run: [bun, run, {tool}]` (a tool whose source.runtime is node runs without --bun, 06.21): 03's Tool run has no field for a runtime's launch"
    }
   ],
   "generated": [
@@ -728,6 +738,34 @@
    {
     "file": "no-tautological-expect",
     "what": "runner-specific ast-grep patterns and scopes (04.29: one ast-grep enforcement per rule)"
+   }
+  ],
+  "renamed": [
+   {
+    "file": "packs/typescript/rules/biome.yaml",
+    "what": "rule typescript/biome -> typescript/biome-checks: typescript/biome is also a pack id (R76)"
+   },
+   {
+    "file": "packs/typescript/rules/eslint.yaml",
+    "what": "rule typescript/eslint -> typescript/eslint-checks: typescript/eslint is also a pack id (R76)"
+   },
+   {
+    "file": "packs/typescript/rules/oxlint.yaml",
+    "what": "rule typescript/oxlint -> typescript/oxlint-checks: typescript/oxlint is also a pack id (R76)"
+   }
+  ],
+  "rewritten": [
+   {
+    "file": "packs/secrets/rules/env-not-committed.yaml",
+    "what": "a marker written `false` is dropped (R78: absent means not marked)"
+   },
+   {
+    "file": "packs/supply-chain/tools/osv-scanner.yaml",
+    "what": "a marker written `false` is dropped (R78: absent means not marked)"
+   },
+   {
+    "file": "packs/terraform/tools/trivy.yaml",
+    "what": "a marker written `false` is dropped (R78: absent means not marked)"
    }
   ],
   "shell-rewrite": [

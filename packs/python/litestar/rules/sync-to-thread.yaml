@@ -9,8 +9,8 @@ enforce:
           has:
             kind: call
             pattern: $D
-            not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^sync_to_thread[[:space:]]*="}}}
-        not: {has: {kind: function_definition, regex: "^async[[:space:]]"}}
+            not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^sync_to_thread\\s*="}}}
+        not: {has: {kind: function_definition, regex: "^async\\s"}}
     # the decorator call returns a Litestar route handler (get, post, … are HTTPRouteHandler subclasses)
       where:
         D: {type: {package: litestar, name: HTTPRouteHandler}}

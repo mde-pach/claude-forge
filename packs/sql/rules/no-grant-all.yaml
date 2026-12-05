@@ -3,7 +3,7 @@ scope: {files: ["@sql-migrations"]}
 enforce:
   - grep:
       ignore_case: true
-      pattern: "grant[[:space:]]+all([[:space:]]+privileges)?[[:space:]]+on[[:space:]]+all[[:space:]]+(tables|sequences|functions|routines|procedures)[[:space:]]+in[[:space:]]+schema"
+      pattern: "grant\\s+all(\\s+privileges)?\\s+on\\s+all\\s+(tables|sequences|functions|routines|procedures)\\s+in\\s+schema"
 tests:
   match:
     - files: {supabase/config.toml: "project_id = \"shop\"\n", supabase/migrations/20260102000000_grants.sql: "GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO app;\n"}

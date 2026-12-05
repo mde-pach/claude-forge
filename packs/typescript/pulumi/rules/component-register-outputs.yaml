@@ -5,7 +5,7 @@ enforce:
       rule:
         kind: class_declaration
         all:
-          - has: {kind: class_heritage, has: {kind: extends_clause, regex: "ComponentResource([[:space:]]*<.*>)?$"}}
+          - has: {kind: class_heritage, has: {kind: extends_clause, regex: "ComponentResource(\\s*<.*>)?$"}}
           - has:
               field: body
               has: {kind: method_definition, has: {field: name, regex: "^constructor$"}}

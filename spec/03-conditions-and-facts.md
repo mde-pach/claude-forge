@@ -83,7 +83,7 @@
 - **03.32** A machine fact is `unknown` at plan time and computed at run time on this machine.
 - **03.33** A repo fact has the same value at plan time and at run time on the same files.
 - **03.34** `forge status` and `forge explain` mark a machine fact's value `(this machine)`.
-- **03.35** Signals, dependency sources, locks and tool runs of all `ecosystem.yaml`s are ordered by `rank`; two of one kind (and fact) with one rank are rejected, except a project pack's entry, which replaces the bundled entry of its rank.
+- **03.35** Signals, dependency sources, locks and tool runs of all `ecosystem.yaml`s are ordered by `rank`. Ranks are unique per fact for signals and per ecosystem for dependency sources, locks and tool runs: two such entries with one rank are rejected, except a project pack's entry, which replaces the bundled entry of its rank.
 - **03.36** A signal with `pinned: true` gives the package manager the unit's manifests pin, when it is one of the fact's values.
 
 ### Libraries
@@ -135,6 +135,14 @@
 - **03.60** `hook-managers` holds, per hook manager, its `rank`, how it is found (`detect`), how it is known to be
   installed (`installed`), the command that installs it, and the form of Forge's block in its file; apply's commit
   check uses the first manager found by rank (10.40).
+
+### Regular expressions
+
+- **03.61** Every regular expression a pack or `forge.yaml` writes (atoms, signals, grep patterns, ast-grep `regex`,
+  key paths, readers, command matchers) is in the Rust `regex` syntax, with look-around and backreferences
+  (`fancy-regex`). POSIX bracket classes are not written: `\s` for `[[:space:]]`, `[A-Za-z0-9]` for `[[:alnum:]]`;
+  inside a class, `[` and a leading `]` are escaped. A shell enforcement's own `grep`/`sed` text is the shell's, not
+  Forge's. A match that passes the engine's backtracking limit counts as no match.
 
 ## Formats
 

@@ -80,6 +80,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 | `base: branch` enforcements | the run's base | the run's base | the run's base | branch-start | branch-start | the run's base | none |
 | cap per rule run | 15 | 15 | 15 | 15 | 15 | 15 | none |
 | budget | 45 s | 45 s | 45 s | 300 s | 300 s | 300 s | 1800 s |
+| a `run` action's `timeout` when it gives none | 300 s | 300 s | 300 s | 300 s | 300 s | 300 s | 300 s |
 | advice-only status ends as | advice-only | advice-only | advice-only | advice-only | pass | pass | pass |
 
 ### Change and base

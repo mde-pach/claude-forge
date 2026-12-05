@@ -5,7 +5,7 @@ enforce:
       rule:
         kind: call
         pattern: $C
-        has: {field: arguments, has: {kind: keyword_argument, regex: "^lazy[[:space:]]*=[[:space:]]*[\"']dynamic[\"']$"}}
+        has: {field: arguments, has: {kind: keyword_argument, regex: "^lazy\\s*=\\s*[\"']dynamic[\"']$"}}
     # relationship(), backref(), dynamic_loader() of sqlalchemy.orm, whatever they are imported as
       where:
         C: {type: {module: sqlalchemy.orm}}

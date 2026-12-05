@@ -3,7 +3,7 @@ scope: {files: [".github/workflows/*.yml", ".github/workflows/*.yaml", ".gitlab-
 enforce:
   - grep:
       mode: no-increase
-      pattern: "-p[[:space:]]*no:(randomly|random_order|socket|timeout)([^A-Za-z0-9_-]|$)|--force-enable-socket|--randomly-dont-reorganize|--randomly-seed[= ]+[0-9]"
+      pattern: "-p\\s*no:(randomly|random_order|socket|timeout)([^A-Za-z0-9_-]|$)|--force-enable-socket|--randomly-dont-reorganize|--randomly-seed[= ]+[0-9]"
 tests:
   match:
     - "      - run: uv run pytest -p no:randomly\n"

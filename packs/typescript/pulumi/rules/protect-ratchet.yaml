@@ -3,7 +3,7 @@ scope: {language: typescript}
 enforce:
   - grep:
       mode: no-decrease
-      pattern: '(^|[^A-Za-z0-9_$])protect[[:space:]]*:[[:space:]]*true([^A-Za-z0-9_$]|$)'
+      pattern: '(^|[^A-Za-z0-9_$])protect\s*:\s*true([^A-Za-z0-9_$]|$)'
 tests:
   match:
     - "export const db = new aws.rds.Instance(\"db\", { instanceClass: \"db.t4g.micro\" }, { protect: true });\n"

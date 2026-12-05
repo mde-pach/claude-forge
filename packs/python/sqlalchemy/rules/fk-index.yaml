@@ -11,7 +11,7 @@ enforce:
         all:
           - has: {field: function, regex: "^([A-Za-z_][A-Za-z0-9_]*\\.)*(mapped_column|Column)$"}
           - has: {field: arguments, has: {kind: call, has: {field: function, regex: "^([A-Za-z_][A-Za-z0-9_]*\\.)*ForeignKey$"}}}
-          - not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^(index|unique|primary_key)[[:space:]]*=[[:space:]]*True$"}}}
+          - not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^(index|unique|primary_key)\\s*=\\s*True$"}}}
 tests:
   match:
     - "class Post(Base):\n    __tablename__ = \"posts\"\n    author_id: Mapped[int] = mapped_column(ForeignKey(\"users.id\", ondelete=\"CASCADE\"))\n"

@@ -10,7 +10,7 @@ enforce:
           field: arguments
           has:
             kind: keyword_argument
-            regex: "^(default_headers|extra_headers)[[:space:]]*="
+            regex: "^(default_headers|extra_headers)\\s*="
             has: {stopBy: end, kind: pair, has: {field: key, regex: "^[\"']anthropic-version[\"']$"}}
     # the call returns an anthropic object: a client, with_options(), a Message
       where:

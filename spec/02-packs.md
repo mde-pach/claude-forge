@@ -39,6 +39,8 @@
 - **02.5** A rule and a policy with the same id are rejected: rules and policies share one namespace.
 - **02.6** Every id segment and every file stem matches `^[a-z][a-z0-9-]*$`; another is rejected.
 - **02.7** A project pack whose id is a bundled pack's id and whose directory holds a `pack.yaml` is rejected.
+- **02.69** A pack id equal to a rule, policy, capability or setup id (`python/uv` as a pack and as a rule of the
+  pack `python`) is rejected, so that a key of `forge.yaml`'s decisions names one thing.
 - **02.8** A directory of `.forge/packs/` whose path is a bundled pack's id holds no `pack.yaml` and only child pack directories; its child packs are children of that bundled pack.
 
 ### Nesting and activation
@@ -108,6 +110,8 @@
 - **02.53** A command that loads packs and finds a load issue does nothing else and exits 2 (chapter 11), except `forge pack validate` (02.58).
 - **02.54** A reference to an unknown pack, rule, policy, role, fact, fact value, ecosystem, language, tool, command model, code entry or data name is rejected.
 - **02.55** A regular expression that does not compile, or a version range that does not parse, is rejected.
+- **02.68** A marker field (a field whose only value is `true`, such as `prose`, `stand_in`, `accept_hint`, `on_file`) is
+  written `true` or left out; absent means not marked, and `false` is rejected.
 - **02.56** A pack's `settings` is one Shape: it validates the pack's section of `forge.yaml`'s `settings`, keyed by the pack's id (07.35); a Shape outside the subset of Formats is rejected.
 - **02.57** The bundled packs load with no load issue and no warning.
 

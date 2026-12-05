@@ -11,7 +11,7 @@ enforce:
               has:
                 nthChild: 1
                 any: [kind: arrow_function, kind: function_expression]
-                has: {field: body, kind: statement_block, regex: "^\\{[[:space:]]*\\}$"}
+                has: {field: body, kind: statement_block, regex: "^\\{\\s*\\}$"}
 tests:
   match:
     - "import { render, waitFor } from \"@testing-library/react\";\n\ntest(\"loads\", async () => {\n  render(<Cart />);\n  await waitFor(() => {});\n});\n"

@@ -11,7 +11,7 @@ enforce:
               - has:
                   field: arguments
                   all:
-                    - has: {kind: keyword_argument, regex: "^flat[[:space:]]*=[[:space:]]*True$"}
+                    - has: {kind: keyword_argument, regex: "^flat\\s*=\\s*True$"}
                     - not: {has: {nthChild: 1, not: {kind: keyword_argument}}}
     # the receiver is a Django QuerySet or manager by its type (§15.1), which ty sees through
     # django-stubs

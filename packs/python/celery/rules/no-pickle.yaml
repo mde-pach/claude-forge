@@ -3,7 +3,7 @@ scope: {language: python}
 enforce:
   - grep:
       ignore_case: true
-      pattern: "((task|result|event)_)?serializer[\"']?[[:space:]]*[=:][[:space:]]*[\"']pickle[\"']|accept_content.*[\"'](pickle|application/x-python-serialize)[\"']"
+      pattern: "((task|result|event)_)?serializer[\"']?\\s*[=:]\\s*[\"']pickle[\"']|accept_content.*[\"'](pickle|application/x-python-serialize)[\"']"
 tests:
   match:
     - "from celery import Celery\n\napp = Celery(\"shop\")\napp.conf.task_serializer = \"pickle\"\n"

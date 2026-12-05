@@ -6,7 +6,7 @@ enforce:
       rule:
         kind: call_expression
         has: {field: function, regex: "^([A-Za-z_$][A-Za-z0-9_$]*\\.)?mock\\.(fn|method|getter|setter|property|module)$"}
-        inside: {stopBy: end, kind: program, has: {stopBy: end, any: [{kind: import_statement, has: {field: source, regex: "^[\"']node:test[\"']$"}}, {kind: call_expression, all: [has: {field: function, regex: "^require$"}, has: {field: arguments, regex: "^\\([[:space:]]*[\"']node:test[\"'][[:space:]]*\\)$"}]}]}}
+        inside: {stopBy: end, kind: program, has: {stopBy: end, any: [{kind: import_statement, has: {field: source, regex: "^[\"']node:test[\"']$"}}, {kind: call_expression, all: [has: {field: function, regex: "^require$"}, has: {field: arguments, regex: "^\\(\\s*[\"']node:test[\"']\\s*\\)$"}]}]}}
 tests:
   match:
     - "import assert from \"node:assert/strict\";\nimport { mock, test } from \"node:test\";\n\ntest(\"charges\", () => {\n  const pay = mock.fn();\n  charge(pay);\n  assert.equal(pay.mock.callCount(), 1);\n});\n"

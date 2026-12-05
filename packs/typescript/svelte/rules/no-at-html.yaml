@@ -2,7 +2,7 @@ description: No {@html ...} in .svelte files; it renders unescaped HTML (XSS). R
 scope: {files: ["**/*.svelte"]}
 enforce:
   - grep:
-      pattern: "\\{@html[[:space:]]"
+      pattern: "\\{@html\\s"
 tests:
   match: ["<script>\n  let { body } = $props();\n</script>\n<article>{@html body}</article>\n"]
   no_match: ["<script>\n  let { body } = $props();\n</script>\n<article>{body}</article>\n", "<p>Never use @html for user content.</p>\n"]

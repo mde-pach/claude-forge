@@ -2,7 +2,7 @@ description: "Committed files never turn TLS verification off: no strict-ssl=fal
 scope: {files: ["**", "!**/*.{md,mdx,rst,adoc}", "!**/README*", "!**/CHANGELOG*", "!**/docs/**", "!**/doc/**"]}
 enforce:
   - grep:
-      pattern: "strict-ssl[[:space:]]*=[[:space:]]*false|enableStrictSsl:[[:space:]]*false|NODE_TLS_REJECT_UNAUTHORIZED[\"']?[[:space:]]*[:=][[:space:]]*[\"']?0|PYTHONHTTPSVERIFY[\"']?[[:space:]]*[:=][[:space:]]*[\"']?0|sslVerify[[:space:]]*=[[:space:]]*false|GIT_SSL_NO_VERIFY|--trusted-host|^[[:space:]]*trusted-host[[:space:]]*=|allow-insecure-host|UV_INSECURE_HOST"
+      pattern: "strict-ssl\\s*=\\s*false|enableStrictSsl:\\s*false|NODE_TLS_REJECT_UNAUTHORIZED[\"']?\\s*[:=]\\s*[\"']?0|PYTHONHTTPSVERIFY[\"']?\\s*[:=]\\s*[\"']?0|sslVerify\\s*=\\s*false|GIT_SSL_NO_VERIFY|--trusted-host|^\\s*trusted-host\\s*=|allow-insecure-host|UV_INSECURE_HOST"
 tests:
   match:
     - "registry=https://registry.npmjs.org/\nstrict-ssl=false\n"

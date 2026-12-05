@@ -2,7 +2,7 @@ description: No set:html in .astro files; it injects unescaped HTML. Render the 
 scope: {files: ["**/*.astro"]}
 enforce:
   - grep:
-      pattern: "set:html[[:space:]]*="
+      pattern: "set:html\\s*="
 tests:
   match: ["---\nconst { body } = Astro.props;\n---\n<article set:html={body} />\n"]
   no_match: ["---\nconst { body } = Astro.props;\n---\n<article>{body}</article>\n", "<p>Use set:text for plain strings.</p>\n"]

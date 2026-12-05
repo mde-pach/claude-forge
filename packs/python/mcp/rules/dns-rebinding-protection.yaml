@@ -5,7 +5,7 @@ enforce:
       rule:
         kind: call
         pattern: $CALL
-        has: {field: arguments, has: {kind: keyword_argument, regex: "^enable_dns_rebinding_protection[[:space:]]*=[[:space:]]*False$"}}
+        has: {field: arguments, has: {kind: keyword_argument, regex: "^enable_dns_rebinding_protection\\s*=\\s*False$"}}
       where:
         CALL: {type: {package: mcp, name: TransportSecuritySettings}}
 tests:

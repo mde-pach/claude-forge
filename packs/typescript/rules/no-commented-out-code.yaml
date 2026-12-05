@@ -3,7 +3,7 @@ scope: {language: typescript}
 severity: advice
 enforce:
   - grep:
-      pattern: '^[[:space:]]*//[[:space:]]*((const|let|var)[[:space:]]+[A-Za-z_$][A-Za-z0-9_$]*[[:space:]]*(:[^=]*)?=[^=>]|return([[:space:]].*)?;[[:space:]]*$|await[[:space:]]+[A-Za-z_$][A-Za-z0-9_$.]*\(|import[[:space:]].*[[:space:]]from[[:space:]]+["'']|import[[:space:]]+["'']|export[[:space:]]+(const|function|class|default|\{)|[A-Za-z_$][A-Za-z0-9_$]*(\.[A-Za-z_$][A-Za-z0-9_$]*)*\(.*\);?[[:space:]]*$|[A-Za-z_$][A-Za-z0-9_$.]*[[:space:]]*[-+]?=[^=].*;[[:space:]]*$|if[[:space:]]*\(.*\)[[:space:]]*\{[[:space:]]*$|\}[[:space:]]*(else[[:space:]]*\{)?[[:space:]]*$)'
+      pattern: '^\s*//\s*((const|let|var)\s+[A-Za-z_$][A-Za-z0-9_$]*\s*(:[^=]*)?=[^=>]|return(\s.*)?;\s*$|await\s+[A-Za-z_$][A-Za-z0-9_$.]*\(|import\s.*\sfrom\s+["'']|import\s+["'']|export\s+(const|function|class|default|\{)|[A-Za-z_$][A-Za-z0-9_$]*(\.[A-Za-z_$][A-Za-z0-9_$]*)*\(.*\);?\s*$|[A-Za-z_$][A-Za-z0-9_$.]*\s*[-+]?=[^=].*;\s*$|if\s*\(.*\)\s*\{\s*$|\}\s*(else\s*\{)?\s*$)'
 tests:
   match:
     - |

@@ -20,7 +20,7 @@ enforce:
           says: "{key} is a retired model id (calls to it fail); use a current model, unless here it names something else (a deployment, a setting)"
       # a dated Claude id that is none of the table's
         - pattern: '["''`]((anthropic|openai)[:/])?(claude-(opus|sonnet|haiku|fable|mythos)-[0-9][0-9-]*-20[0-9]{6})["''`]'
-          unless: {group: 3, column: id, rows: {provider: anthropic}}
+          unless: {group: 3, rows: {provider: anthropic}}
           says: "{3} is not a published Claude model id; use its alias (e.g. claude-opus-5-5)"
 tests:
   match:

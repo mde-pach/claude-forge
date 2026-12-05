@@ -8,7 +8,7 @@ enforce:
         any:
           - all:
               - pattern: "$D($$$)"
-              - has: {field: arguments, has: {kind: keyword_argument, regex: "^sandboxed[[:space:]]*=[[:space:]]*False$"}}
+              - has: {field: arguments, has: {kind: keyword_argument, regex: "^sandboxed\\s*=\\s*False$"}}
           - pattern: "$F($$$)"
     # temporalio's own APIs by what the names refer to (§15.6), whatever the imports call them.
       where:

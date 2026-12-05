@@ -3,7 +3,7 @@ scope: {files: ["**/*.tf", "**/*.tofu"]}
 enforce:
   - grep:
       mode: no-increase
-      pattern: "(#|//)[[:space:]]*(trivy:ignore:|tfsec:ignore:|checkov:skip=|tflint-ignore:)"
+      pattern: "(#|//)\\s*(trivy:ignore:|tfsec:ignore:|checkov:skip=|tflint-ignore:)"
 tests:
   match:
     - "#trivy:ignore:AVD-AWS-0089\nresource \"aws_s3_bucket\" \"logs\" {}\n"

@@ -2,7 +2,7 @@ description: "langchain_core.load's loads() and load() never take allowed_object
 scope: {language: python}
 enforce:
   - ast-grep:
-      rule: {kind: keyword_argument, regex: "^(allowed_objects[[:space:]]*=[[:space:]]*[\"']all[\"']|secrets_from_env[[:space:]]*=[[:space:]]*True)$"}
+      rule: {kind: keyword_argument, regex: "^(allowed_objects\\s*=\\s*[\"']all[\"']|secrets_from_env\\s*=\\s*True)$"}
 tests:
   match: ["from langchain_core.load import loads\n\n\ndef restore(text: str) -> object:\n    return loads(text, allowed_objects=\"all\")\n", "from langchain_core.load import loads\n\n\ndef restore(text: str) -> object:\n    return loads(text, secrets_from_env=True)\n"]
   no_match: ["from langchain_core.load import loads\n\n\ndef restore(text: str) -> object:\n    return loads(text, allowed_objects=\"messages\")\n"]

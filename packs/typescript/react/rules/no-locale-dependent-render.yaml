@@ -8,7 +8,7 @@ enforce:
         all:
           - has: {field: function, kind: member_expression, has: {field: property, regex: "^toLocale(Date|Time)?String$"}}
           - any:
-              - has: {field: arguments, regex: "^\\([[:space:]]*\\)$"}
+              - has: {field: arguments, regex: "^\\(\\s*\\)$"}
               - all:
                   - has: {field: function, has: {field: property, regex: "^toLocale(Date|Time)String$"}}
                   - not: {has: {field: arguments, has: {stopBy: end, regex: "^timeZone$"}}}

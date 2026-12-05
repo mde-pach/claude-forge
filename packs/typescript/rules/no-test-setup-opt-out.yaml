@@ -3,7 +3,7 @@ scope: {files: [".github/workflows/*.yml", ".github/workflows/*.yaml", ".gitlab-
 enforce:
   - grep:
       mode: no-increase
-      pattern: "--sequence\\.shuffle[= ]false|--no-sequence\\.shuffle|--randomize[= ]false|--no-randomize|--(sequence\\.)?seed[= ]-?[0-9]|NOCK_OFF[=:][[:space:]]*[\"']?true"
+      pattern: "--sequence\\.shuffle[= ]false|--no-sequence\\.shuffle|--randomize[= ]false|--no-randomize|--(sequence\\.)?seed[= ]-?[0-9]|NOCK_OFF[=:]\\s*[\"']?true"
 tests:
   match:
     - "name: test\non: [push]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - run: npx vitest run --sequence.shuffle=false\n"

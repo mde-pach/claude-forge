@@ -5,7 +5,7 @@ enforce:
       rule:
         any:
           - kind: keyword_argument
-            regex: "^disable_sync_subtasks[[:space:]]*=[[:space:]]*False$"
+            regex: "^disable_sync_subtasks\\s*=\\s*False$"
           - kind: call
             all:
               - has: {field: function, kind: attribute, regex: "\\.(get|wait|join)$"}

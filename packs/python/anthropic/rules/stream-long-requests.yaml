@@ -10,9 +10,9 @@ enforce:
               field: arguments
               has:
                 kind: keyword_argument
-                regex: "^max_tokens[[:space:]]*="
+                regex: "^max_tokens\\s*="
                 has: {field: value, kind: integer, regex: "^(2133[4-9]|213[4-9][0-9]|21[4-9][0-9]{2}|2[2-9][0-9]{3}|[3-9][0-9]{4}|[1-9][0-9]{5,})$|^(21_33[4-9]|21_3[4-9][0-9]|21_[4-9][0-9]{2}|2[2-9]_[0-9]{3}|[3-9][0-9]_[0-9]{3}|[1-9][0-9]{2,}_[0-9]{3})$"}
-          - not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^stream[[:space:]]*=[[:space:]]*True$"}}}
+          - not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^stream\\s*=\\s*True$"}}}
       constraints: {M: {regex: "^(create|parse)$"}}
       where:
         C: {type: {package: anthropic, name: [Messages, AsyncMessages]}}

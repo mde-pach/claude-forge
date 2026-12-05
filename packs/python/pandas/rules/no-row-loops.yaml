@@ -8,7 +8,7 @@ enforce:
           - pattern: $R.iterrows()
           - pattern: $R.itertuples($$$)
           - pattern: $R.apply($$$)
-            has: {field: arguments, has: {kind: keyword_argument, regex: "^axis[[:space:]]*=[[:space:]]*(1|[\"']columns[\"'])$"}}
+            has: {field: arguments, has: {kind: keyword_argument, regex: "^axis\\s*=\\s*(1|[\"']columns[\"'])$"}}
       where:
         R: {type: {package: pandas, name: DataFrame}}
 tests:

@@ -6,7 +6,7 @@ enforce:
         any:
           - pattern: $D.$I[$$$A].$M($$$)
           - pattern: $D[$$$A].$M($$$)
-        has: {field: arguments, has: {kind: keyword_argument, regex: "^inplace[[:space:]]*=[[:space:]]*True$"}}
+        has: {field: arguments, has: {kind: keyword_argument, regex: "^inplace\\s*=\\s*True$"}}
       constraints: {I: {regex: "^(loc|iloc)$"}}
       where:
         D: {type: {package: pandas, name: [DataFrame, Series]}}

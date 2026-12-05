@@ -4,7 +4,7 @@ enforce:
   - ast-grep:
       rule:
         pattern: "$L.error($$$)"
-        not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^exc_info[[:space:]]*="}}}
+        not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^exc_info\\s*="}}}
         inside:
           kind: except_clause
         # a function or class defined in the handler logs on its own

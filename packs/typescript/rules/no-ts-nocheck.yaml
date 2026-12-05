@@ -2,7 +2,7 @@ description: No @ts-nocheck. It turns off type checking for the whole file.
 scope: {language: typescript, scratch: true}
 enforce:
   - ast-grep:
-      rule: {kind: comment, regex: "^(//|/\\*)[[:space:]]*@ts-nocheck"}
+      rule: {kind: comment, regex: "^(//|/\\*)\\s*@ts-nocheck"}
 tests:
   match: ["// @ts-nocheck\nexport const x: number = 1;\n", "/* @ts-nocheck */\nexport const y = 2;\n"]
   no_match: ["// regular comment\nexport const x = 1;\n", "// we never use ts-nocheck here\nexport const y = 2;\n"]

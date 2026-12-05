@@ -2,7 +2,7 @@ description: "No pnpm-workspace.yaml settings removed in pnpm 11: onlyBuiltDepen
 scope: {files: ["**/pnpm-workspace.yaml"]}
 enforce:
   - grep:
-      pattern: '^["'']?(onlyBuiltDependencies|neverBuiltDependencies|ignoredBuiltDependencies|ignoreDepScripts|allowNonAppliedPatches)["'']?[[:space:]]*:|^[[:space:]]+["'']?ignoreCves["'']?[[:space:]]*:'
+      pattern: '^["'']?(onlyBuiltDependencies|neverBuiltDependencies|ignoredBuiltDependencies|ignoreDepScripts|allowNonAppliedPatches)["'']?\s*:|^\s+["'']?ignoreCves["'']?\s*:'
 when:
   dep: {ecosystem: npm, name: pnpm, version: '>=11.0.0'}
 tests:

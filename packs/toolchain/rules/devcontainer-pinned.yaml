@@ -2,7 +2,7 @@ description: "devcontainer.json names an image with a version tag (or a digest),
 scope: {files: [".devcontainer/devcontainer.json", ".devcontainer/**/devcontainer.json", ".devcontainer.json"]}
 enforce:
   - grep:
-      pattern: "\"image\"[[:space:]]*:[[:space:]]*\"([^\"@:]*/)*[^\"@:/]+(:latest)?\"|(curl|wget)[^|\"]*\\|[[:space:]]*(sudo[[:space:]]+)?(ba|z)?sh"
+      pattern: "\"image\"\\s*:\\s*\"([^\"@:]*/)*[^\"@:/]+(:latest)?\"|(curl|wget)[^|\"]*\\|\\s*(sudo\\s+)?(ba|z)?sh"
 tests:
   match:
     - "{\n  \"image\": \"mcr.microsoft.com/devcontainers/python\"\n}\n"

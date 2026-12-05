@@ -5,7 +5,7 @@ enforce:
   - ast-grep:
       rule:
         kind: typed_default_parameter
-        regex: "^(limit|page_size|pagesize|per_page|perpage|size|max_results)[[:space:]]*:[[:space:]]*(int|int[[:space:]]*\\|[[:space:]]*None|Optional\\[int\\])[[:space:]]*=[[:space:]]*([0-9_]+|None)$"
+        regex: "^(limit|page_size|pagesize|per_page|perpage|size|max_results)\\s*:\\s*(int|int\\s*\\|\\s*None|Optional\\[int\\])\\s*=\\s*([0-9_]+|None)$"
         inside:
           kind: parameters
           inside:

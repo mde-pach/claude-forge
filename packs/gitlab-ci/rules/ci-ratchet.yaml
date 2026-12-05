@@ -3,7 +3,7 @@ scope: {files: [".gitlab-ci.yml", ".gitlab/ci/**/*.yml", ".gitlab/ci/**/*.yaml"]
 enforce:
   - grep:
       mode: no-increase
-      pattern: "allow_failure:[[:space:]]*true|when:[[:space:]]*manual|\\|\\|[[:space:]]*(true|exit[[:space:]]+0|:)([[:space:];)\"']|$)"
+      pattern: "allow_failure:\\s*true|when:\\s*manual|\\|\\|\\s*(true|exit\\s+0|:)([\\s;)\"']|$)"
 tests:
   match:
     - "test:\n  script: pytest\n  allow_failure: true\n"

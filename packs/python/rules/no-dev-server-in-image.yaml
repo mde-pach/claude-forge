@@ -2,7 +2,7 @@ description: "Dockerfile CMD / ENTRYPOINT and Procfile processes run no developm
 scope: {files: ["@dockerfile", "@procfile"]}
 enforce:
   - grep:
-      pattern: "^[[:space:]]*(CMD|ENTRYPOINT|[A-Za-z0-9_-]+:).*(--reload([^-A-Za-z]|$)|fastapi[\"',[:space:]]+dev([^A-Za-z]|$)|flask[\"',[:space:]]+(.*[\"',[:space:]])?--debug)"
+      pattern: "^\\s*(CMD|ENTRYPOINT|[A-Za-z0-9_-]+:).*(--reload([^-A-Za-z]|$)|fastapi[\"',\\s]+dev([^A-Za-z]|$)|flask[\"',\\s]+(.*[\"',\\s])?--debug)"
 tests:
   match:
     - "FROM python:3.13-slim\nCOPY . /app\nCMD [\"uvicorn\", \"app.main:app\", \"--host\", \"0.0.0.0\", \"--reload\"]\n"

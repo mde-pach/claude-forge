@@ -2,8 +2,8 @@ description: "A git remote URL carries no credentials (https://user:token@host, 
 guards:
   - decision: deny
     command:
-      - {name: git, sub: ['clone|fetch|pull|push|ls-remote|submodule'], arg_regex: '^https?://([^/@:[:space:]]*:[^/@[:space:]]+|(gh[pousr]_|github_pat_|glpat-|\$)[^/@:[:space:]]*)@|[?&](access_|private_)?token='}
-      - {name: git, sub: [remote, 'add|set-url'], arg_regex: '^https?://([^/@:[:space:]]*:[^/@[:space:]]+|(gh[pousr]_|github_pat_|glpat-|\$)[^/@:[:space:]]*)@|[?&](access_|private_)?token='}
+      - {name: git, sub: ['clone|fetch|pull|push|ls-remote|submodule'], arg_regex: '^https?://([^/@:\s]*:[^/@\s]+|(gh[pousr]_|github_pat_|glpat-|\$)[^/@:\s]*)@|[?&](access_|private_)?token='}
+      - {name: git, sub: [remote, 'add|set-url'], arg_regex: '^https?://([^/@:\s]*:[^/@\s]+|(gh[pousr]_|github_pat_|glpat-|\$)[^/@:\s]*)@|[?&](access_|private_)?token='}
 tests:
   match:
     - "git clone https://x-access-token:ghp_abc123@github.com/acme/shop.git"

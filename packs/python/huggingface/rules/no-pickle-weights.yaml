@@ -2,7 +2,7 @@ description: "No use_safetensors=False: it loads the pickled .bin weights even w
 scope: {language: python}
 enforce:
   - ast-grep:
-      rule: {kind: keyword_argument, regex: "^use_safetensors[[:space:]]*=[[:space:]]*False$"}
+      rule: {kind: keyword_argument, regex: "^use_safetensors\\s*=\\s*False$"}
 tests:
   match: ["from transformers import AutoModel\n\nmodel = AutoModel.from_pretrained(\"org/model\", use_safetensors=False)\n"]
   no_match: ["from transformers import AutoModel\n\nmodel = AutoModel.from_pretrained(\"org/model\", use_safetensors=True)\n", "from transformers import AutoModel\n\nmodel = AutoModel.from_pretrained(\"org/model\")\n"]

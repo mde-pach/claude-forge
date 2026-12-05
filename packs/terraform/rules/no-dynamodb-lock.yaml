@@ -3,7 +3,7 @@ scope: {files: ["**/*.tf", "**/*.tofu", "**/*.tfbackend", "**/backend*.hcl"]}
 severity: advice
 enforce:
   - grep:
-      pattern: "^[[:space:]]*dynamodb_table[[:space:]]*="
+      pattern: "^\\s*dynamodb_table\\s*="
 tests:
   match:
     - "terraform {\n  backend \"s3\" {\n    bucket         = \"acme-state\"\n    key            = \"shop/terraform.tfstate\"\n    region         = \"eu-west-1\"\n    dynamodb_table = \"terraform-locks\"\n  }\n}\n"

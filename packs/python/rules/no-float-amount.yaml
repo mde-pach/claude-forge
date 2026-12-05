@@ -7,12 +7,12 @@ enforce:
   - ast-grep:
       rule:
         kind: assignment
-        has: {field: left, kind: identifier, regex: "^(amount|total|balance|cost|tax|[[:alnum:]_]+_(amount|total|balance|cost|tax))$"}
+        has: {field: left, kind: identifier, regex: "^(amount|total|balance|cost|tax|[A-Za-z0-9_]+_(amount|total|balance|cost|tax))$"}
         not: {has: {field: left, regex: "(count|weight|time|duration|seconds|ms|distance|size|bytes|tokens|items|pages|score|percent|pct|rate|ratio)_"}}
         any:
-          - has: {field: type, regex: "^(float|float[[:space:]]*\\|[[:space:]]*None|None[[:space:]]*\\|[[:space:]]*float|Optional\\[float\\]|Annotated\\[float,.*|Mapped\\[(float|Optional\\[float\\]|float[[:space:]]*\\|[[:space:]]*None)\\])$"}
-          - has: {field: right, kind: call, regex: "^([[:alnum:]_]+\\.)?(Column|mapped_column)\\(([[:alnum:]_]+\\.)?(Float|Double|DOUBLE|REAL|DOUBLE_PRECISION)\\b"}
-          - has: {field: right, kind: call, regex: "^([[:alnum:]_]+\\.)?FloatField\\("}
+          - has: {field: type, regex: "^(float|float\\s*\\|\\s*None|None\\s*\\|\\s*float|Optional\\[float\\]|Annotated\\[float,.*|Mapped\\[(float|Optional\\[float\\]|float\\s*\\|\\s*None)\\])$"}
+          - has: {field: right, kind: call, regex: "^([A-Za-z0-9_]+\\.)?(Column|mapped_column)\\(([A-Za-z0-9_]+\\.)?(Float|Double|DOUBLE|REAL|DOUBLE_PRECISION)\\b"}
+          - has: {field: right, kind: call, regex: "^([A-Za-z0-9_]+\\.)?FloatField\\("}
         inside:
           kind: expression_statement
           stopBy: neighbor
