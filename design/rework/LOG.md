@@ -84,3 +84,10 @@ Newest last. Each entry: what was done, by whom (me / agent), what's next. Decis
 - Misc-crate fixes committed (hooks, guard, launcher, tools, core, SDK WriteDepsFn, install.sh, harness bun helper). Round 2 running: check+model (type service for `where` rules: 757 pack cases) · packs+ecosystems+R190 deps install+R157 amended · core R180 + hooks leftovers + s10_13 spec conflict. Fixture-tests agent still running.
 - Disk at 95% (12 GB free after deleting stale test temp dirs). target/ is 12 GB from many scratch-workspace builds: `cargo clean` when agents are idle after round 2.
 - Fixture tests committed. Suite now 430/855 only because bundled packs still hold plain text cases the amended 04.83 refuses (round-2 packs agent converts them via migrate.py).
+- Core/hooks round 2 committed: R180 done; R192 (s10_13); chapters 09–11 213/216.
+- STOPPED HERE (usage limit). Still running when stopped: round-2 forge-check+model (type service for `where`
+  rules) and round-2 packs (R190 deps install, pack fixes, no-finding triage) — their work is uncommitted in the tree.
+  Next: commit those after checking they build; s04_54 (public single-action edit in forge-apply for hooks);
+  s06_96_d fixture (cold apply --yes with FORGE_NO_DOWNLOAD=1); forge-app pack.rs:562 clippy; run 2 of the full
+  suite + pack cases; `cargo clean` (target 12 GB, disk 95%); then R5 (docs, README, CI with nextest, guard test
+  against unit tests, benchmark, delete old/, merge).
