@@ -1,5 +1,5 @@
 id: typescript/nextjs/oxlint
-description: "The oxlint checks switched on for nextjs report as errors: fix what oxlint says."
+description: "The oxlint checks switched on in nextjs code report as errors: fix what oxlint says."
 scope: {"language": "tsx"}
 enforce:
   # No <img> in a Next.js app: use next/image, which sizes, lazy-loads and optimises the image (LCP and layout shift).

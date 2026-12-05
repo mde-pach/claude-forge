@@ -1,5 +1,5 @@
 id: python/pytest/ruff
-description: "The ruff checks switched on for pytest report as errors: fix what ruff says."
+description: "The ruff checks switched on in pytest code report as errors: fix what ruff says."
 scope: {"files": ["@python-tests", "!**/conftest.py"], "language": "python"}
 enforce:
   # No assert inside an except block of a test: when nothing raises, the assert never runs and the test passes. Use pytest.raises(…, match=…).

@@ -1,5 +1,5 @@
 id: typescript/solid/biome
-description: "The Biome checks switched on for solid report as errors: fix what Biome says."
+description: "The Biome checks switched on in solid code report as errors: fix what Biome says."
 scope: {"language": "tsx"}
 enforce:
   # Lists in JSX render with <For each={...}>, not .map(): .map() recreates every node when the array changes.

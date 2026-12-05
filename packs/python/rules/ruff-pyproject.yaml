@@ -1,9 +1,0 @@
-id: python/ruff-pyproject
-description: "The ruff checks switched on on pyproject.toml report as errors: fix what ruff says."
-scope: {"files": ["**/pyproject.toml"], "language": "any"}
-enforce:
-  # pyproject.toml is valid: its [project] fields have the types PEP 621 gives them (dependencies is a list of strings, readme a string or a table).
-  - target: tool
-    tool: ruff
-    expects: "RUF200"
-    snippet: "[tool.ruff.lint]\nextend-select = [\"RUF200\"]\n"

@@ -1,5 +1,5 @@
 id: python/fastapi/ruff
-description: "The ruff checks switched on for fastapi report as errors: fix what ruff says."
+description: "The ruff checks switched on in fastapi code report as errors: fix what ruff says."
 scope: {"language": "python"}
 enforce:
   # FastAPI dependencies use Annotated[T, Depends(dep)], not a Depends() default value.

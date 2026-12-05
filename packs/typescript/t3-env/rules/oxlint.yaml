@@ -1,5 +1,5 @@
 id: typescript/t3-env/oxlint
-description: "The oxlint checks switched on for t3-env report as errors: fix what oxlint says."
+description: "The oxlint checks switched on in t3-env code report as errors: fix what oxlint says."
 scope: {"language": "typescript"}
 enforce:
   # No process.env outside the env module (env.ts, env.mjs) and tool config files; import the validated env instead.

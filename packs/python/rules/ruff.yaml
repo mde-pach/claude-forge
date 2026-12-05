@@ -36,6 +36,11 @@ enforce:
     tool: ruff
     expects: "DTZ901"
     snippet: "[tool.ruff.lint] extend-select = [\"DTZ901\"]"
+  # No hard-coded path under /tmp or /var/tmp: another user or process can create or read it first. Use tempfile.
+  - target: tool
+    tool: ruff
+    expects: "S108"
+    snippet: "[tool.ruff.lint] extend-select = [\"S108\"]"
   # HTTP calls never wait forever: requests calls set a timeout, httpx calls never pass timeout=None.
   - target: tool
     tool: ruff
@@ -56,11 +61,6 @@ enforce:
     tool: ruff
     expects: "PLE0704"
     snippet: "[tool.ruff.lint] extend-select = [\"PLE0704\"]"
-  # Use asyncio.timeout(), not the async_timeout package.
-  - target: tool
-    tool: ruff
-    expects: "TID251"
-    snippet: "[tool.ruff.lint]\nextend-select = [\"TID251\"]\n\n[tool.ruff.lint.flake8-tidy-imports.banned-api]\n\"async_timeout\".msg = \"use asyncio.timeout()\"\n"
   # No bare except. Catch the exceptions you expect.
   - target: tool
     tool: ruff
@@ -168,11 +168,11 @@ enforce:
   - target: tool
     tool: ruff
     expects: "S105"
-    snippet: "[tool.ruff.lint] extend-select = [\"S105\", \"S106\"]\n[tool.ruff.lint.per-file-ignores] \"tests/**\" = [\"S105\", \"S106\"]"
+    snippet: "[tool.ruff.lint] extend-select = [\"S105\", \"S106\"]"
   - target: tool
     tool: ruff
     expects: "S106"
-    snippet: "[tool.ruff.lint] extend-select = [\"S105\", \"S106\"]\n[tool.ruff.lint.per-file-ignores] \"tests/**\" = [\"S105\", \"S106\"]"
+    snippet: "[tool.ruff.lint] extend-select = [\"S105\", \"S106\"]"
   # No mutable defaults: function arguments (B006), ContextVar defaults (B039), dataclass fields (RUF008) and no function call as a dataclass default (RUF009); __post_init__ parameters take no defaults (RUF033: put them on the InitVar field).
   - target: tool
     tool: ruff
@@ -377,6 +377,16 @@ enforce:
     tool: ruff
     expects: "TC004"
     snippet: "[tool.ruff.lint] extend-select = [\"TC004\"]"
+  # No urllib.request.urlopen (or Request) on a URL the code does not control: it also opens file:// and custom schemes. Check the scheme first, or use an HTTP client.
+  - target: tool
+    tool: ruff
+    expects: "S310"
+    snippet: "[tool.ruff.lint] extend-select = [\"S310\"]"
+  # pyproject.toml is valid: its [project] fields have the types PEP 621 gives them (dependencies is a list of strings, readme a string or a table).
+  - target: tool
+    tool: ruff
+    expects: "RUF200"
+    snippet: "[tool.ruff.lint]\nextend-select = [\"RUF200\"]\n"
   # No insecure cipher (ARC4, Blowfish, IDEA, ...) or ECB mode, and no RSA/DSA key under 2048 bits or EC curve under 224 bits with the cryptography package.
   - target: tool
     tool: ruff

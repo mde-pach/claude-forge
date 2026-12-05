@@ -27,6 +27,11 @@ enforce:
     tool: oxlint
     expects: "typescript(switch-exhaustiveness-check)"
     snippet: "\"rules\": {\"typescript/switch-exhaustiveness-check\": \"error\"}"
+  # No iframe sandbox with both allow-scripts and allow-same-origin: together they let the framed page remove its own sandbox.
+  - target: tool
+    tool: oxlint
+    expects: "react(iframe-missing-sandbox)"
+    snippet: "\"plugins\": [\"typescript\", \"unicorn\", \"oxc\", \"react\"], \"rules\": {\"react/iframe-missing-sandbox\": \"error\"}"
   # No spread of the accumulator inside reduce ((acc, x) => ({ ...acc, … })): it copies the accumulator on every step, O(n²). Mutate the accumulator, or use Object.fromEntries / push.
   - target: tool
     tool: oxlint

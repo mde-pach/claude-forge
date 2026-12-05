@@ -1,5 +1,5 @@
 id: typescript/nextjs/react/oxlint
-description: "The oxlint checks switched on for nextjs react report as errors: fix what oxlint says."
+description: "The oxlint checks switched on in nextjs react code report as errors: fix what oxlint says."
 scope: {"language": "tsx"}
 enforce:
   # No async component in a 'use client' file; Client Components cannot be async. Fetch in a Server Component, or use a hook.

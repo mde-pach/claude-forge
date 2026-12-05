@@ -64,7 +64,7 @@ Only the text outside the generated markers of this file is written by hand.
 | [php](php.md) | project | 4 | 0 |
 | [pre-commit](pre-commit.md) | project | 1 | 1 |
 | [prometheus](prometheus.md) | project | 1 | 0 |
-| [python](python.md) | project | 56 | 229 |
+| [python](python.md) | project | 56 | 226 |
 | [release](release.md) | project | 1 | 3 |
 | [ros2](ros2.md) | project | 1 | 0 |
 | [rust](rust.md) | project | 1 | 0 |
@@ -79,10 +79,10 @@ Only the text outside the generated markers of this file is written by hand.
 | [terraform](terraform.md) | project | 1 | 13 |
 | [testcontainers](testcontainers.md) | project | 1 | 1 |
 | [toolchain](toolchain.md) | project | 1 | 2 |
-| [typescript](typescript.md) | project | 89 | 458 |
+| [typescript](typescript.md) | project | 89 | 452 |
 | [windmill](windmill.md) | project | 1 | 0 |
 
-230 packs, 826 rules.
+230 packs, 817 rules.
 <!-- /generated:packs -->
 
 ### Tests

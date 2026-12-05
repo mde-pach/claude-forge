@@ -21,6 +21,7 @@ Context (in `.claude/rules/forge-*.md`, §7):
 | Rule | Description | Scope | Enforced by |
 |---|---|---|---|
 | `python/archive-extract` | TarFile.extractall() / extract() and shutil.unpack_archive() pass filter= (normally "data"): without it a crafted archive writes outside the target directory (absolute paths, .., links). zipfile sanitises its paths itself. | python | ast-grep forbid (where `$T`, `$U`: types engine, §15) |
+| `python/banned-api` | No import or call of the APIs banned here: use the replacement ruff's message names. | python | tool ruff `TID251` |
 | `python/boolean-trap` | A bool parameter is keyword-only (def sync(path: str, *, force: bool = False)): a positional flag reads as sync(path, True) at the call site, where nobody can tell what True means. Put it after * so callers write force=True. | python: `!@python-tests` | ast-grep advise<br>advice, never blocks |
 | `python/config-files` | A dedicated Python tool config (ruff, ty, mypy, pyright) decides what every check enforces: editing it needs the user's confirmation. | any | permission ask `Edit(**/ruff.toml)`<br>permission ask `Edit(**/.ruff.toml)`<br>permission ask `Edit(**/ty.toml)`<br>permission ask `Edit(**/mypy.ini)`<br>permission ask `Edit(**/.mypy.ini)`<br>permission ask `Edit(**/pyrightconfig.json)` |
 | `python/config-ratchet` | Python tool configs are not loosened (ruff rules dropped or ignored, ty rule levels lowered, excludes added, pytest paths or coverage thresholds reduced, pytest strictness, network blocking, test-order shuffling, time limits or warnings-as-errors turned off, mypy strictness turned off or errors ignored, pyright checking mode or report levels lowered); loosening one is the user's decision: ask them. | any | keys `lint.select\|select` coverage-by-prefix; `lint.extend-select\|extend-select` coverage-by-prefix; `lint.ignore\|ignore` no-new-entries; `lint.extend-ignore\|extend-ignore` no-new-entries; `lint.per-file-ignores.*.*\|per-file-ignores.*.*` no-new-entries; `lint.extend-per-file-ignores.*.*\|extend-per-file-ignores.*.*` no-new-entries; `{exclude,extend-exclude}` no-new-entries; `lint.{exclude,extend-exclude}` no-new-entries in ruff's config<br>keys `ini_options.addopts\|addopts` no-new-entries; `ini_options.addopts\|addopts` no-removed-entries; `ini_options.addopts\|addopts` no-new-entries; `ini_options.testpaths\|testpaths` no-removed-entries; `ini_options.norecursedirs\|norecursedirs` no-new-entries; `ini_options.{xfail_strict,strict,strict_markers,strict_config,strict_xfail}\|{xfail_strict,strict,strict_markers,strict_config,strict_xfail}` stays-on; `ini_options.timeout\|timeout` no-loosen; `ini_options.filterwarnings\|filterwarnings` no-removed-entries in pytest's config<br>keys `report.fail_under` no-loosen; `{run,report}.omit` no-new-entries; `report.{exclude_lines,exclude_also}` no-new-entries in `**/pyproject.toml`<br>keys `/^(?:strict$\|disallow_\|warn_\|strict_)/` stays-on; `{ignore_missing_imports,ignore_errors}` stays-off; `overrides[module=*].{ignore_missing_imports,ignore_errors}` stays-off in `**/pyproject.toml`, `**/mypy.ini` or `**/.mypy.ini`<br>keys `/^mypy-(.+)$/.{ignore_missing_imports,ignore_errors}` stays-off in `**/mypy.ini` or `**/.mypy.ini`<br>keys `rules.*` no-loosen; `terminal.error-on-warning` stays-on; `src.exclude` no-new-entries; `overrides` no-new-entries in ty's config<br>keys `typeCheckingMode` no-loosen; `/^report/` no-loosen in `**/pyrightconfig.json`, `**/pyproject.toml` or `**/pyproject.toml` |
@@ -52,14 +53,11 @@ Context (in `.claude/rules/forge-*.md`, §7):
 | `python/pip-install` | Packages go into the project's environment as the project declares them (its package manager, its pyproject.toml or its requirements files), not with pip, another package manager, conda or a hand-made virtualenv. | any | guard deny: check `package-manager` |
 | `python/project-table` | pyproject.toml declares the project in a PEP 621 [project] table with requires-python, not only in tool-specific metadata such as [tool.poetry]. | any: `pyproject.toml` | check lint: a shell script calling `forge_toml_get` (when `pyproject.toml` changes) |
 | `python/ruff-config-current` | Ruff settings use their current names (linter options under [tool.ruff.lint] / [lint], no deprecated option): ruff prints no deprecation warning for the project's config. | any: `**/pyproject.toml`, `**/ruff.toml`, `**/.ruff.toml` | check lint: `! forge_do ruff settings-warnings . 2>&1 >/dev/null \| grep -iE -A5 '^warning: .*deprecat'` (when `**/pyproject.toml`, `**/ruff.toml` or `**/.ruff.toml` changes) |
-| `python/ruff-outside-tests` | The ruff checks switched on report as errors: fix what ruff says. | python: `**/*.py`, `!@python-tests` | tool ruff `S108`<br>tool ruff `S310` |
-| `python/ruff-pyproject` | The ruff checks switched on on pyproject.toml report as errors: fix what ruff says. | any: `**/pyproject.toml` | tool ruff `RUF200` |
-| `python/ruff-wrong-results` | The ruff checks switched on report as errors: fix what ruff says. | python | tool ruff `RUF032`<br>tool ruff `B003`<br>tool ruff `PLW1508`<br>tool ruff `PLW1507`<br>tool ruff `PLE2502`<br>tool ruff `PLE2515`<br>tool ruff `RUF071`<br>tool ruff `B012`<br>tool ruff `PLW2101` |
-| `python/ruff` | The ruff checks switched on report as errors: fix what ruff says. | python | tool ruff `RUF063`<br>tool ruff `DTZ005`<br>tool ruff `DTZ001`<br>tool ruff `DTZ002`<br>tool ruff `DTZ006`<br>tool ruff `DTZ011`<br>tool ruff `DTZ012`<br>tool ruff `DTZ901`<br>tool ruff `S113`<br>tool ruff `S701`<br>tool ruff `B023`<br>tool ruff `PLE0704`<br>tool ruff `TID251`<br>tool ruff `E722`<br>tool ruff `PGH004`<br>tool ruff `BLE001`<br>tool ruff `ASYNC210`<br>tool ruff `ASYNC230`<br>tool ruff `ASYNC251`<br>tool ruff `ASYNC212`<br>tool ruff `ASYNC220`<br>tool ruff `ASYNC221`<br>tool ruff `ASYNC222`<br>tool ruff `ASYNC240`<br>tool ruff `ASYNC250`<br>tool ruff `ASYNC100`<br>tool ruff `ASYNC105`<br>tool ruff `ASYNC110`<br>tool ruff `B019`<br>tool ruff `ERA001`<br>tool ruff `RUF006`<br>tool ruff `T100`<br>tool ruff `S307`<br>tool ruff `S102`<br>tool ruff `ANN401`<br>tool ruff `PLW0603`<br>tool ruff `S105`<br>tool ruff `S106`<br>tool ruff `B006`<br>tool ruff `B039`<br>tool ruff `RUF008`<br>tool ruff `RUF009`<br>tool ruff `RUF033`<br>tool ruff `S301`<br>tool ruff `S302`<br>tool ruff `PLW1509`<br>tool ruff `T201`<br>tool ruff `TRY002`<br>tool ruff `LOG015`<br>tool ruff `LOG001`<br>tool ruff `LOG002`<br>tool ruff `S602`<br>tool ruff `S605`<br>tool ruff `S110`<br>tool ruff `S112`<br>tool ruff `S608`<br>tool ruff `S501`<br>tool ruff `S323`<br>tool ruff `S502`<br>tool ruff `ANN001`<br>tool ruff `ANN002`<br>tool ruff `ANN003`<br>tool ruff `ANN201`<br>tool ruff `ANN202`<br>tool ruff `ANN204`<br>tool ruff `ANN205`<br>tool ruff `ANN206`<br>tool ruff `S704`<br>tool ruff `S506`<br>tool ruff `PGH003`<br>tool ruff `ARG001`<br>tool ruff `ARG002`<br>tool ruff `RUF100`<br>tool ruff `TRY203`<br>tool ruff `TRY201`<br>tool ruff `S324`<br>tool ruff `SIM115`<br>tool ruff `B904`<br>tool ruff `PYI019`<br>tool ruff `PYI034`<br>tool ruff `B905`<br>tool ruff `PLW1510`<br>tool ruff `TC004`<br>tool ruff `S304`<br>tool ruff `S305`<br>tool ruff `S505`<br>tool ruff `PTH210` |
+| `python/ruff` | The ruff checks switched on report as errors: fix what ruff says. | python | tool ruff `RUF063`<br>tool ruff `DTZ005`<br>tool ruff `DTZ001`<br>tool ruff `DTZ002`<br>tool ruff `DTZ006`<br>tool ruff `DTZ011`<br>tool ruff `DTZ012`<br>tool ruff `DTZ901`<br>tool ruff `S108`<br>tool ruff `S113`<br>tool ruff `S701`<br>tool ruff `B023`<br>tool ruff `PLE0704`<br>tool ruff `E722`<br>tool ruff `PGH004`<br>tool ruff `BLE001`<br>tool ruff `ASYNC210`<br>tool ruff `ASYNC230`<br>tool ruff `ASYNC251`<br>tool ruff `ASYNC212`<br>tool ruff `ASYNC220`<br>tool ruff `ASYNC221`<br>tool ruff `ASYNC222`<br>tool ruff `ASYNC240`<br>tool ruff `ASYNC250`<br>tool ruff `ASYNC100`<br>tool ruff `ASYNC105`<br>tool ruff `ASYNC110`<br>tool ruff `B019`<br>tool ruff `ERA001`<br>tool ruff `RUF006`<br>tool ruff `T100`<br>tool ruff `S307`<br>tool ruff `S102`<br>tool ruff `ANN401`<br>tool ruff `PLW0603`<br>tool ruff `S105`<br>tool ruff `S106`<br>tool ruff `B006`<br>tool ruff `B039`<br>tool ruff `RUF008`<br>tool ruff `RUF009`<br>tool ruff `RUF033`<br>tool ruff `S301`<br>tool ruff `S302`<br>tool ruff `PLW1509`<br>tool ruff `T201`<br>tool ruff `TRY002`<br>tool ruff `LOG015`<br>tool ruff `LOG001`<br>tool ruff `LOG002`<br>tool ruff `S602`<br>tool ruff `S605`<br>tool ruff `S110`<br>tool ruff `S112`<br>tool ruff `S608`<br>tool ruff `S501`<br>tool ruff `S323`<br>tool ruff `S502`<br>tool ruff `ANN001`<br>tool ruff `ANN002`<br>tool ruff `ANN003`<br>tool ruff `ANN201`<br>tool ruff `ANN202`<br>tool ruff `ANN204`<br>tool ruff `ANN205`<br>tool ruff `ANN206`<br>tool ruff `S704`<br>tool ruff `S506`<br>tool ruff `PGH003`<br>tool ruff `ARG001`<br>tool ruff `ARG002`<br>tool ruff `RUF100`<br>tool ruff `TRY203`<br>tool ruff `TRY201`<br>tool ruff `S324`<br>tool ruff `SIM115`<br>tool ruff `B904`<br>tool ruff `PYI019`<br>tool ruff `PYI034`<br>tool ruff `B905`<br>tool ruff `PLW1510`<br>tool ruff `TC004`<br>tool ruff `S310`<br>tool ruff `RUF200`<br>tool ruff `S304`<br>tool ruff `S305`<br>tool ruff `S505`<br>tool ruff `PTH210` |
+| `python/silent-errors` | No code that runs but computes something other than it says or hides an error: fix what the linter or type checker reports, scratch files included. | python | tool ruff `RUF032`<br>tool ruff `B003`<br>tool ruff `PLW1508`<br>tool ruff `PLW1507`<br>tool ruff `PLE2502`<br>tool ruff `PLE2515`<br>tool ruff `RUF071`<br>tool ty `redundant-condition`<br>tool ty `truthiness-test-of-callable`<br>tool ty `truthiness-test-of-iterable`<br>tool ruff `B012`<br>tool ty `unused-awaitable`<br>tool ruff `PLW2101` |
 | `python/ssrf-user-url` | A server-side HTTP request (requests, httpx, aiohttp, urlopen) does not go to a URL taken from the request (a query or form value, a route's url / callback / webhook parameter) unless the function checks it against an allowlist first: otherwise a caller makes the server fetch internal addresses (cloud metadata, admin services). Parse the URL and check its scheme and host against the allowed ones (urlparse(url).hostname in ALLOWED_HOSTS) before the call. | python: `!@python-tests` | ast-grep advise (where `$F`: types engine, §15)<br>advice, never blocks |
 | `python/stub-sync` | A public name a turn adds to a module (in __all__, or a top-level def or class) also goes into each .pyi stub that mirrors that module elsewhere in the repository; advisory, it blocks Stop once per turn. | python: `**/*.py` | related `**/*.py`: its names in each of the files of `**/*.pyi` whose `{module}` is its own (advice)<br>advice, never blocks |
 | `python/taskgroup-except-star` | A try whose body is one task group (asyncio.TaskGroup, anyio task group, trio nursery) catches with except*, ExceptionGroup or Exception: a task group raises an ExceptionGroup, which a plain except SomeError never catches. | python | ast-grep forbid (where `$CM`: types engine, §15) |
-| `python/ty-wrong-results` | The ty checks switched on report as errors: fix what ty says. | python | tool ty `redundant-condition`<br>tool ty `truthiness-test-of-callable`<br>tool ty `truthiness-test-of-iterable`<br>tool ty `unused-awaitable` |
 | `python/ty` | The ty checks switched on report as errors: fix what ty says. | python | tool ty `missing-type-argument`<br>tool ty `deprecated`<br>tool ty `possibly-missing-submodule`<br>tool ty `unused-ignore-comment`<br>tool ty `unused-type-ignore-comment`<br>tool ty `blanket-ignore-comment`<br>tool ty `redundant-cast`<br>tool ty `disjoint-cast`<br>tool ty `missing-override-decorator`<br>tool ty `dynamic-function-decorator-return` |
 | `python/typecheck` | The project passes ty, with the project's environment and its [tool.ty] config. | python | check typecheck: `forge_do ty typecheck` |
 | `python/typeis-over-typeguard` | Narrowing predicates return TypeIs[T] (typing 3.13, typing_extensions), which also narrows the else branch; keep TypeGuard[T] only when T is not a subtype of the parameter's type. | python | ast-grep advise<br>advice, never blocks |
@@ -84,9 +82,9 @@ Child of `python`: active only where it is.
 
 | Rule | Description | Scope | Enforced by |
 |---|---|---|---|
+| `python/airflow/airflow3` | No Airflow 2 API that Airflow 3 removed, moved or deprecated (ruff AIR301, AIR302, AIR303, AIR311, AIR312: days_ago, schedule_interval, execution_date, DummyOperator, airflow.operators.* now in the standard provider, airflow.models / airflow.decorators names now in airflow.sdk), and no direct metadata-database access (airflow.settings.Session, airflow.settings.engine, provide_session, create_session): Airflow 3 tasks reach the database only through the Task SDK and the API server. | python | tool ruff `AIR301`<br>tool ruff `AIR302`<br>tool ruff `AIR303`<br>tool ruff `AIR311`<br>tool ruff `AIR312`<br>tool ruff `TID251`<br>applies where `apache-airflow >=3.0.0` (PyPI) declared |
 | `python/airflow/confirm-dag-trigger` | Triggering a DAG run (af runs trigger, af runs trigger-wait, airflow dags trigger, astro dev run dags trigger) asks the user first: the run executes the tasks against the connections it is configured with, which can write to real systems. | any | guard ask: command `{name: af, sub: [runs, trigger\|trigger-wait]}` or `{name: airflow, sub: [dags, trigger]}` or `{name: astro, sub: [dev, run, dags, trigger]}` or `{name: astro, sub: [run]}` |
-| `python/airflow/ruff-airflow3` | The ruff checks switched on for airflow (with apache-airflow >=3.0.0) report as errors: fix what ruff says. | python | tool ruff `AIR301`<br>tool ruff `AIR302`<br>tool ruff `AIR303`<br>tool ruff `AIR311`<br>tool ruff `AIR312`<br>tool ruff `TID251`<br>applies where `apache-airflow >=3.0.0` (PyPI) declared |
-| `python/airflow/ruff` | The ruff checks switched on for airflow report as errors: fix what ruff says. | python | tool ruff `AIR002` |
+| `python/airflow/ruff` | The ruff checks switched on in airflow code report as errors: fix what ruff says. | python | tool ruff `AIR002` |
 
 | Capability (§20) | Description | Delivered | Relevant when | Active when |
 |---|---|---|---|---|
@@ -125,7 +123,7 @@ Child of `python`: active only where it is.
 
 | Rule | Description | Scope | Enforced by |
 |---|---|---|---|
-| `python/attrs/ruff` | The ruff checks switched on for attrs report as errors: fix what ruff says. | python | tool ruff `TID251` |
+| `python/attrs/banned-api` | No import or call of the APIs banned here in attrs code: use the replacement ruff's message names. | python | tool ruff `TID251` |
 
 ### python/celery
 
@@ -198,8 +196,7 @@ Context (in `.claude/rules/forge-*.md`, §7):
 | `python/django/no-template-unescape` | No \|safe or \|safeseq filter and no {% autoescape off %} in a Django template: the value is printed unescaped, so user input in it is cross-site scripting. Build the HTML in Python with format_html(), or keep autoescaping. | any: `@django-templates` | grep advise `\\|[[:space:]]*safe(seq)?([^A-Za-z_]\|$)\|\{%-?[[:space:]]*autoescape[[:space:]]+off`<br>advice, never blocks |
 | `python/django/production-settings` | Production settings modules (settings/prod*.py, settings_prod*.py) never set DEBUG = True, which shows tracebacks, settings and SQL to any visitor, nor an empty ALLOWED_HOSTS, with which every request fails with 400 once DEBUG is off. Read DEBUG from the environment with a False default, and list the served domains. | python: `**/settings/prod*.py`, `**/settings_prod*.py`, `**/prod_settings.py`, `**/production_settings.py` | ast-grep forbid |
 | `python/django/queryset-len` | len(queryset) loads every row to count them; when the rows are not used afterwards, queryset.count() asks the database for the number (a SELECT COUNT(*)). | python | ast-grep advise (where `$Q`: types engine, §15)<br>advice, never blocks |
-| `python/django/ruff-outside-migrations` | The ruff checks switched on for django report as errors: fix what ruff says. | python: `!@django-migrations` | tool ruff `S610`<br>tool ruff `S611` |
-| `python/django/ruff` | The ruff checks switched on for django report as errors: fix what ruff says. | python | tool ruff `DJ001`<br>tool ruff `DJ003`<br>tool ruff `DJ006`<br>tool ruff `DJ007`<br>tool ruff `DJ013`<br>tool ruff `S308` |
+| `python/django/ruff` | The ruff checks switched on in django code report as errors: fix what ruff says. | python | tool ruff `DJ001`<br>tool ruff `DJ003`<br>tool ruff `DJ006`<br>tool ruff `DJ007`<br>tool ruff `DJ013`<br>tool ruff `S308`<br>tool ruff `S610`<br>tool ruff `S611` |
 | `python/django/storages-setting` | File and static storage backends are set in STORAGES ({"default": {…}, "staticfiles": {…}}), not DEFAULT_FILE_STORAGE or STATICFILES_STORAGE: Django 5.1 removed those settings and ignores them in silence, so uploads and collectstatic fall back to the local file system. | python: `@django-settings` | ast-grep forbid<br>applies where `django >=4.2` (PyPI) declared |
 | `python/django/user-model-ref` | Relations to users name settings.AUTH_USER_MODEL, not django.contrib.auth.models.User nor the string "auth.User" (a hard-coded User breaks once the project has a custom user model). | python | ast-grep forbid (where `$F`, `$U`: types engine, §15) |
 
@@ -270,7 +267,7 @@ Context (in `.claude/rules/forge-*.md`, §7):
 | `python/fastapi/no-session-in-background-task` | A background task does not receive the request's SQLAlchemy session (background_tasks.add_task(fn, ..., db)): the session belongs to the request's dependency, which may close it before the task runs or hold its connection through the task. Pass ids and open a new session inside the task function. | python | ast-grep advise (where `$S`, `$BT`: types engine, §15)<br>advice, never blocks |
 | `python/fastapi/no-testclient-in-async-test` | No TestClient inside an async def: it runs the app on another event loop in a thread, so async fixtures (database sessions, pools) cross loops and fail or hang. Use httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test"). | python: `@python-tests` | ast-grep forbid (where `$C`: types engine, §15) |
 | `python/fastapi/pagination-default-bound` | A route's page-size parameter declared as a bare int (limit: int = 100, page_size: int \| None = None) has no upper bound, so a client can ask for every row at once. Declare it Annotated[int, Query(ge=1, le=100)] = 100, which also documents the bound in the OpenAPI schema; a handler that clamps the value itself may keep it. | python | ast-grep advise<br>advice, never blocks |
-| `python/fastapi/ruff` | The ruff checks switched on for fastapi report as errors: fix what ruff says. | python | tool ruff `FAST002`<br>tool ruff `FAST003` |
+| `python/fastapi/ruff` | The ruff checks switched on in fastapi code report as errors: fix what ruff says. | python | tool ruff `FAST002`<br>tool ruff `FAST003` |
 | `python/fastapi/set-cookie-flags` | A session or token cookie (a name containing session, sid, token, auth, jwt or remember) is set with httponly=True and secure= (True, or a setting): Starlette's set_cookie defaults both to False, so scripts can read the cookie and it travels over plain HTTP. Pass httponly=True, secure=settings.cookie_secure (True in production) and keep samesite="lax" or "strict". | python | ast-grep forbid (where `$R`: types engine, §15) |
 | `python/fastapi/shared-http-client` | A path operation does not create an httpx.Client or httpx.AsyncClient per request: each one opens its own connection pool (and TLS handshakes) and throws it away. Create one client in the app's lifespan (stored on app.state, or a dependency that returns it) and reuse it. | python | ast-grep advise (where `$C`, `$R`: types engine, §15)<br>advice, never blocks |
 | `python/fastapi/testclient-lifespan` | TestClient(app) is entered as a context manager (with TestClient(app) as client:, a fixture yielding inside the with): otherwise the app's lifespan never runs, and startup work such as opening the database pool is skipped. | python: `@python-tests` | ast-grep advise (where `$C`: types engine, §15)<br>advice, never blocks |
@@ -285,7 +282,7 @@ Child of `python`: active only where it is.
 | Rule | Description | Scope | Enforced by |
 |---|---|---|---|
 | `python/flask/no-template-string-injection` | render_template_string() gets a constant template; values go in as context keyword arguments, never into the template through an f-string, +, % or .format() (server-side template injection runs code through Jinja). | python | ast-grep forbid (where `$F`: types engine, §15) |
-| `python/flask/ruff` | The ruff checks switched on for flask report as errors: fix what ruff says. | python | tool ruff `S201` |
+| `python/flask/ruff` | The ruff checks switched on in flask code report as errors: fix what ruff says. | python | tool ruff `S201` |
 
 ### python/flask/sqlalchemy
 
@@ -382,8 +379,8 @@ Child of `python`: active only where it is.
 
 | Rule | Description | Scope | Enforced by |
 |---|---|---|---|
+| `python/langchain/banned-api` | No import or call of the APIs banned here in langchain code: use the replacement ruff's message names. | python | tool ruff `TID251` |
 | `python/langchain/no-dangerous-flags` | allow_dangerous_deserialization=True, allow_dangerous_code=True and allow_dangerous_requests=True opt in to unpickling, running model-written code and requests to any URL. Keep them for data and tools the project controls (an index it wrote itself), and say so. | python | ast-grep advise<br>advice, never blocks |
-| `python/langchain/ruff` | The ruff checks switched on for langchain report as errors: fix what ruff says. | python | tool ruff `TID251` |
 | `python/langchain/safe-load` | langchain_core.load's loads() and load() never take allowed_objects="all" or secrets_from_env=True: deserializing a manifest could then build any class and read the process's secrets (CVE-2025-68664). List the allowed objects; pass secrets_map= for the secrets it needs. | python | ast-grep forbid |
 
 ### python/library
@@ -441,7 +438,7 @@ Child of `python`: active only where it is.
 
 | Rule | Description | Scope | Enforced by |
 |---|---|---|---|
-| `python/llamaindex/ruff` | The ruff checks switched on for llamaindex report as errors: fix what ruff says. | python | tool ruff `TID251` |
+| `python/llamaindex/banned-api` | No import or call of the APIs banned here in llamaindex code: use the replacement ruff's message names. | python | tool ruff `TID251` |
 
 ### python/loguru
 
@@ -496,7 +493,7 @@ Child of `python`: active only where it is.
 | Rule | Description | Scope | Enforced by |
 |---|---|---|---|
 | `python/numpy/no-allow-pickle` | No numpy.load(..., allow_pickle=True). Loading a pickled object array runs code from the file; store plain arrays. | python | ast-grep forbid (where `$F`: types engine, §15) |
-| `python/numpy/ruff` | The ruff checks switched on for numpy report as errors: fix what ruff says. | python | tool ruff `NPY002` |
+| `python/numpy/ruff` | The ruff checks switched on in numpy code report as errors: fix what ruff says. | python | tool ruff `NPY002` |
 
 ### python/opentelemetry
 
@@ -539,7 +536,7 @@ Child of `python`: active only where it is.
 
 | Rule | Description | Scope | Enforced by |
 |---|---|---|---|
-| `python/pandera/ruff` | The ruff checks switched on for pandera report as errors: fix what ruff says. | python | tool ruff `TID251` |
+| `python/pandera/banned-api` | No import or call of the APIs banned here in pandera code: use the replacement ruff's message names. | python | tool ruff `TID251` |
 
 ### python/pdm
 
@@ -633,7 +630,7 @@ Child of `python`: active only where it is.
 
 | Rule | Description | Scope | Enforced by |
 |---|---|---|---|
-| `python/prefect/ruff` | The ruff checks switched on for prefect (with prefect >=3.0.0) report as errors: fix what ruff says. | python | tool ruff `TID251`<br>applies where `prefect >=3.0.0` (PyPI) declared |
+| `python/prefect/no-removed-v2-api` | No Prefect 2 API that Prefect 3 removed or moved (from Prefect's own migration table): Deployment.build_from_flow (use flow.deploy() or flow.serve()), the S3 / GCS / Azure / GitHub filesystem blocks (use the prefect-aws, prefect-gcp, prefect-azure, prefect-github blocks), agents and infrastructure blocks (use workers), and the moved names (load_flow_from_flow_run, variables.get, pause_flow_run / resume_flow_run / suspend_flow_run, prefect.client.get_client). | python | tool ruff `TID251`<br>applies where `prefect >=3.0.0` (PyPI) declared |
 
 | Capability (§20) | Description | Delivered | Relevant when | Active when |
 |---|---|---|---|---|
@@ -668,7 +665,7 @@ Context (in `.claude/rules/forge-*.md`, §7):
 
 | Rule | Description | Scope | Enforced by |
 |---|---|---|---|
-| `python/pydantic/ruff` | The ruff checks switched on for pydantic report as errors: fix what ruff says. | python | tool ruff `TID251` |
+| `python/pydantic/banned-api` | No import or call of the APIs banned here in pydantic code: use the replacement ruff's message names. | python | tool ruff `TID251` |
 | `python/pydantic/settings-no-secret-default` | A BaseSettings secret (password, secret, token, api_key, private_key, …) has no non-empty literal default, also not through Field("...") or SecretStr("..."): a deployment that forgets the variable then runs with a published value such as "changeme". Leave the field without a default so a missing value fails at startup; set development values in .env. | python | ast-grep forbid (where `$B`: types engine, §15) |
 | `python/pydantic/settings-secret-str` | A BaseSettings field holding a secret (password, secret, secret_key, token, api_key, private_key, client_secret, …) is typed SecretStr, not str: a str value appears in repr(settings), logs and tracebacks. Declare it SecretStr and read it with .get_secret_value() where it is used. | python | ast-grep advise (where `$B`: types engine, §15)<br>advice, never blocks |
 | `python/pydantic/typeadapter-module-level` | A TypeAdapter is built once, at module level or in a cached function (@cache, @lru_cache, @cached_property), not in a function body: each construction builds the validator and serializer again. | python | ast-grep advise (where `$C`: types engine, §15)<br>advice, never blocks |
@@ -683,8 +680,8 @@ Child of `python/pydantic`: active only where it is.
 
 | Rule | Description | Scope | Enforced by |
 |---|---|---|---|
+| `python/pydantic/settings/banned-api` | No import or call of the APIs banned here in pydantic settings code: use the replacement ruff's message names. | python | tool ruff `TID251` |
 | `python/pydantic/settings/no-scattered-getenv` | Application code reads configuration from the project's pydantic-settings class, not os.getenv / os.environ: a setting read in place has no type, no validation at startup and no single list of what the app needs. Add a field to the settings class and use it. | python: `!**/settings.py`, `!**/settings/**`, `!**/config.py`, `!**/config/**`, `!**/conf.py`, `!**/tests/**`, `!**/test_*.py`, `!**/*_test.py`, `!**/conftest.py`, `!**/manage.py`, `!**/scripts/**`, `!**/migrations/**`, `!**/alembic/**`, `!**/noxfile.py`, `!**/setup.py` | ast-grep advise<br>advice, never blocks |
-| `python/pydantic/settings/ruff` | The ruff checks switched on for pydantic settings report as errors: fix what ruff says. | python | tool ruff `TID251` |
 
 ### python/pyjwt
 
@@ -739,7 +736,7 @@ Child of `python`: active only where it is.
 | `python/pytest/no-test-edits` | Changing a test that existed at the start of the turn (anything in it, formatting aside, input data and control flow included), or removing it, needs approval; adding tests is fine. Edits ask when made, unapproved changes are blocked at Stop. Changed test support code (fakes, mocks, fixtures, helpers, conftest.py) is reported once. | python: `@python-tests` | check lint: `forge_test_edits` |
 | `python/pytest/no-test-env-branch` | Application code does not branch on whether it runs under pytest. | python: `**/*.py`, `!@python-tests`, `!tests/**` | ast-grep forbid |
 | `python/pytest/pydantic-deprecations-error` | When pydantic is a dependency, pytest's filterwarnings turns PydanticDeprecationWarning (the v1-style APIs Pydantic 3 removes) into errors with "error::pydantic.warnings.PydanticDeprecationWarning" (or a bare "error"): as a warning it lets the tests pass on code the next release breaks. | any | keys `ini_options.filterwarnings\|filterwarnings` contains-any in pytest's config<br>applies where `pydantic >=2.0.0` (PyPI) declared |
-| `python/pytest/ruff` | The ruff checks switched on for pytest report as errors: fix what ruff says. | python: `@python-tests`, `!**/conftest.py` | tool ruff `PT017`<br>tool ruff `B017`<br>tool ruff `PT012` |
+| `python/pytest/ruff` | The ruff checks switched on in pytest code report as errors: fix what ruff says. | python: `@python-tests`, `!**/conftest.py` | tool ruff `PT017`<br>tool ruff `B017`<br>tool ruff `PT012` |
 | `python/pytest/run` | Tests pass. | python | check test: `forge_do pytest test` (timeout 300 s) |
 | `python/pytest/untested-change` | A turn that changes application code also adds or updates a test, or says why none is needed; advisory, it blocks Stop once per turn. | python: `**/*.py`, `!@python-tests`, `!**/tests/**`, `!@django-migrations`, `!@alembic-migrations` | pair: the rule's files changed needs `**/tests/**`, `**/test/**`, `**/__tests__/**`, `**/e2e/**`, `**/test_*.py`, `**/*_test.py`, `**/conftest.py`, `**/*.test.*`, `**/*.spec.*` (advice)<br>advice, never blocks |
 
@@ -779,10 +776,10 @@ Context (in `.claude/rules/forge-*.md`, §7):
 | Rule | Description | Scope | Enforced by |
 |---|---|---|---|
 | `python/redis/aclose` | An asyncio Redis client is closed with await r.aclose(), not r.close(): close() is deprecated through redis' own decorator, which the type checker does not read. | python | ast-grep forbid (where `$R`: types engine, §15) |
+| `python/redis/banned-api` | No import or call of the APIs banned here in redis code: use the replacement ruff's message names. | python | tool ruff `TID251` |
 | `python/redis/blocking-timeout` | Blocking pops (blpop, brpop, bzpopmin, bzpopmax, brpoplpush) pass a timeout above 0: timeout 0, the default, blocks for ever, so the worker never notices a shutdown or a dead connection. Pass timeout=<seconds> and loop. | python | ast-grep forbid (where `$R`: types engine, §15) |
 | `python/redis/client-per-request` | A request handler does not create a Redis client (Redis(...), Redis.from_url(...)): each one opens its own connection pool, so every request pays a new connection and idle ones pile up on the server. Create one client at startup (the app's lifespan, a module-level client or a dependency returning it) and reuse it. | python | ast-grep advise (where `$F`: types engine, §15)<br>advice, never blocks |
 | `python/redis/no-keys` | Application code does not call KEYS (r.keys(pattern)): it walks every key and blocks Redis while it runs. Iterate with scan_iter(match=pattern). | python | ast-grep forbid (where `$R`: types engine, §15) |
-| `python/redis/ruff` | The ruff checks switched on for redis report as errors: fix what ruff says. | python | tool ruff `TID251` |
 
 | Capability (§20) | Description | Delivered | Relevant when | Active when |
 |---|---|---|---|---|
@@ -797,7 +794,7 @@ Child of `python`: active only where it is.
 
 | Rule | Description | Scope | Enforced by |
 |---|---|---|---|
-| `python/sentry/ruff` | The ruff checks switched on for sentry (with sentry-sdk >=2.0.0) report as errors: fix what ruff says. | python | tool ruff `TID251`<br>applies where `sentry-sdk >=2.0.0` (PyPI) declared |
+| `python/sentry/no-deprecated-scope-api` | No sentry_sdk.configure_scope, push_scope, Hub (Hub.current) or set_measurement: Sentry SDK 2 deprecated them. Use sentry_sdk.get_isolation_scope() / get_current_scope(), new_scope() / isolation_scope(), set_tag(), and span attributes. | python | tool ruff `TID251`<br>applies where `sentry-sdk >=2.0.0` (PyPI) declared |
 | `python/sentry/span-attributes` | sentry_sdk.update_current_span() takes attributes=, not the deprecated data= (deprecated in sentry-sdk 2.35, a runtime warning only). | python | ast-grep forbid (where `$F`: types engine, §15) |
 
 ### python/sqlalchemy
@@ -1011,4 +1008,4 @@ Child of `python`: active only where it is.
 
 | Rule | Description | Scope | Enforced by |
 |---|---|---|---|
-| `python/websockets/ruff` | The ruff checks switched on for websockets report as errors: fix what ruff says. | python | tool ruff `TID251` |
+| `python/websockets/banned-api` | No import or call of the APIs banned here in websockets code: use the replacement ruff's message names. | python | tool ruff `TID251` |

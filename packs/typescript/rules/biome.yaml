@@ -2,6 +2,15 @@ id: typescript/biome
 description: "The Biome checks switched on report as errors: fix what Biome says."
 scope: {"language": "typescript"}
 enforce:
+  # Biome's accessibility rules are errors in JSX and in Vue, Svelte, Astro and HTML templates (the European Accessibility Act applies to e-commerce since June 2025); Biome lints templates with html.experimentalFullSupportEnabled.
+  - target: tool
+    tool: biome
+    expects: "lint/a11y/useAltText"
+    snippet: "\"html\": {\"experimentalFullSupportEnabled\": true}, \"linter\": {\"rules\": {\"a11y\": \"error\"}}"
+  - target: tool
+    tool: biome
+    expects: "lint/a11y/useButtonType"
+    snippet: "\"html\": {\"experimentalFullSupportEnabled\": true}, \"linter\": {\"rules\": {\"a11y\": \"error\"}}"
   # .sort() and .toSorted() always get a compare function (strings too, (a, b) => a.localeCompare(b)); the default compares as strings, so [10, 9].sort() is [10, 9].
   - target: tool
     tool: biome
@@ -27,6 +36,11 @@ enforce:
     tool: biome
     expects: "lint/nursery/useExhaustiveSwitchCases"
     snippet: "\"linter\": {\"rules\": {\"nursery\": {\"useExhaustiveSwitchCases\": \"error\"}}}"
+  # No iframe sandbox with both allow-scripts and allow-same-origin: together they let the framed page remove its own sandbox.
+  - target: tool
+    tool: biome
+    expects: "lint/nursery/noUnsafeIframeSandbox"
+    snippet: "\"linter\": {\"rules\": {\"nursery\": {\"noUnsafeIframeSandbox\": \"error\"}}}"
   # No spread of the accumulator inside reduce ((acc, x) => ({ ...acc, … })): it copies the accumulator on every step, O(n²). Mutate the accumulator, or use Object.fromEntries / push.
   - target: tool
     tool: biome

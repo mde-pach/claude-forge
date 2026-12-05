@@ -1,9 +1,0 @@
-id: python/pydantic/settings/ruff
-description: "The ruff checks switched on for pydantic settings report as errors: fix what ruff says."
-scope: {"language": "python"}
-enforce:
-  # Settings read .env through SettingsConfigDict(env_file=...), not dotenv.load_dotenv(): pydantic-settings reads the file itself, and load_dotenv() also copies it into os.environ for the whole process.
-  - target: tool
-    tool: ruff
-    expects: "TID251"
-    snippet: "[tool.ruff.lint]\nextend-select = [\"TID251\"]\n\n[tool.ruff.lint.flake8-tidy-imports.banned-api]\n\"dotenv.load_dotenv\".msg = \"read .env through pydantic-settings: model_config = SettingsConfigDict(env_file=\\\".env\\\")\"\n"

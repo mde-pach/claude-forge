@@ -1,5 +1,5 @@
 id: typescript/nextjs/eslint
-description: "The ESLint checks switched on for nextjs report as errors: fix what ESLint says."
+description: "The ESLint checks switched on in nextjs code report as errors: fix what ESLint says."
 scope: {"language": "tsx"}
 enforce:
   # No <img> in a Next.js app: use next/image, which sizes, lazy-loads and optimises the image (LCP and layout shift).

@@ -1,5 +1,5 @@
-id: python/attrs/ruff
-description: "The ruff checks switched on for attrs report as errors: fix what ruff says."
+id: python/attrs/banned-api
+description: "No import or call of the APIs banned here in attrs code: use the replacement ruff's message names."
 scope: {"language": "python"}
 enforce:
   # Use attrs' current API (@attrs.define, @attrs.frozen, attrs.field), not the classic attr.s, attr.attrs, attr.ib, attr.attrib and attr.dataclass.
@@ -7,3 +7,10 @@ enforce:
     tool: ruff
     expects: "TID251"
     snippet: "[tool.ruff.lint]\nextend-select = [\"TID251\"]\n\n[tool.ruff.lint.flake8-tidy-imports.banned-api]\n\"attr.s\".msg = \"use @attrs.define (or @attrs.frozen)\"\n\"attr.attrs\".msg = \"use @attrs.define (or @attrs.frozen)\"\n\"attr.dataclass\".msg = \"use @attrs.define\"\n\"attr.ib\".msg = \"use attrs.field()\"\n\"attr.attrib\".msg = \"use attrs.field()\"\n"
+examples:
+  match:
+    - "import attr\n\n\n@attr.s\nclass Point:\n    x = attr.ib()\n"
+    - "from attr import attrib, attrs\n\n\n@attrs\nclass Point:\n    x = attrib(default=0)\n"
+  no_match:
+    - "import attrs\n\n\n@attrs.define\nclass Point:\n    x: int = attrs.field(default=0)\n"
+    - "from attr import Factory, define, field\n\n\n@define\nclass Bag:\n    items: list[int] = field(factory=list)\n    other: list[int] = Factory(list)\n"

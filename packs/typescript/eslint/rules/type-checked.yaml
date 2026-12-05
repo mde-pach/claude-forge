@@ -1,5 +1,5 @@
 id: typescript/eslint/type-checked
-description: "The ESLint checks switched on for eslint report as errors: fix what ESLint says."
+description: "The ESLint checks switched on in eslint code report as errors: fix what ESLint says."
 scope: {"language": "typescript"}
 enforce:
   # typescript-eslint's type-aware rules that Biome has no equivalent for are errors: no any flowing through assignments, calls, member access, returns and arguments; return await in try; no unbound methods, misused spreads, array delete or for-in over arrays; template expressions, promise rejections and catch callbacks typed; no unnecessary assertions or conditions; no object literal assertions. They need parserOptions.projectService and TypeScript 6 or older.

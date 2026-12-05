@@ -1,9 +1,0 @@
-id: python/redis/ruff
-description: "The ruff checks switched on for redis report as errors: fix what ruff says."
-scope: {"language": "python"}
-enforce:
-  # No aioredis: it is unmaintained (merged into redis-py 4.2); use redis.asyncio.
-  - target: tool
-    tool: ruff
-    expects: "TID251"
-    snippet: "[tool.ruff.lint]\nextend-select = [\"TID251\"]\n\n[tool.ruff.lint.flake8-tidy-imports.banned-api]\n\"aioredis\".msg = \"aioredis is unmaintained; use redis.asyncio\"\n"
