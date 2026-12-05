@@ -318,3 +318,14 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
 182. 11.5 states that the full report groups findings by file (11.28).
 183. The harness can install a project-sourced npm tool into a fixture with the pinned bun (for 10.13 and any
      project-sourced formatter).
+
+## From triage of chapters 06–08 (test-runs/bugs-06-08.md, "Spec")
+
+184. 08.28: base-relative enforcements are `not-applicable` in the full report except `no-increase` patterns, which
+     report as advice (08.6).
+185. 06.112 applies to `tool` enforcements without `codes` (tools whose codes rules switch on must declare
+     `effective.at`, 06.145).
+186. The status `tools` section lists replaced tools (`replaced_tools: [{tool, file}]`).
+187. The turn's advice ledger keys advice by rule and message without its location: one advice is said once per turn.
+188. 02.35's reserved directory names apply to top-level packs too.
+189. A settings shape object with `properties` may also say `type: object` and `description`; `type` is implied.
