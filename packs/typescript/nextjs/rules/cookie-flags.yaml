@@ -61,12 +61,20 @@ enforce:
             - {kind: new_expression, has: {field: constructor, regex: "^NextResponse$"}}
 tests:
   match:
-    - "'use server';\n\nimport { cookies } from \"next/headers\";\n\nexport async function login(token: string) {\n  (await cookies()).set(\"session\", token);\n}\n"
-    - "'use server';\n\nimport { cookies } from \"next/headers\";\n\nexport async function createSession(token: string, expiresAt: Date) {\n  const cookieStore = await cookies();\n  cookieStore.set(\"session\", token, { httpOnly: true, expires: expiresAt, path: \"/\" });\n}\n"
-    - "import { NextResponse } from \"next/server\";\n\nexport async function POST() {\n  const res = NextResponse.json({ ok: true });\n  res.cookies.set({ name: \"auth-token\", value: \"t\", httpOnly: false, secure: true, sameSite: \"lax\" });\n  return res;\n}\n"
+    - files:
+        example.ts: "'use server';\n\nimport { cookies } from \"next/headers\";\n\nexport async function login(token: string) {\n  (await cookies()).set(\"session\", token);\n}\n"
+    - files:
+        example.ts: "'use server';\n\nimport { cookies } from \"next/headers\";\n\nexport async function createSession(token: string, expiresAt: Date) {\n  const cookieStore = await cookies();\n  cookieStore.set(\"session\", token, { httpOnly: true, expires: expiresAt, path: \"/\" });\n}\n"
+    - files:
+        example.ts: "import { NextResponse } from \"next/server\";\n\nexport async function POST() {\n  const res = NextResponse.json({ ok: true });\n  res.cookies.set({ name: \"auth-token\", value: \"t\", httpOnly: false, secure: true, sameSite: \"lax\" });\n  return res;\n}\n"
   no_match:
-    - "import { NextResponse } from \"next/server\";\n\nexport async function POST() {\n  const res = NextResponse.json({ ok: true });\n  res.cookies.set(\"session\", \"t\", { httpOnly: true, secure: true, sameSite: \"lax\", maxAge: 3600 });\n  res.cookies.delete(\"refresh_token\");\n  return res;\n}\n"
-    - "'use server';\n\nimport { cookies } from \"next/headers\";\n\nexport async function createSession(token: string, expiresAt: Date) {\n  const cookieStore = await cookies();\n  cookieStore.set(\"session\", token, { httpOnly: true, secure: process.env.NODE_ENV === \"production\", sameSite: \"lax\", expires: expiresAt, path: \"/\" });\n}\n"
-    - "'use server';\n\nimport { cookies } from \"next/headers\";\n\nexport async function setTheme(theme: string) {\n  (await cookies()).set(\"theme\", theme);\n  (await cookies()).set(\"sidebar_state\", \"open\");\n  (await cookies()).set(\"csrf_token\", \"x\", { sameSite: \"strict\", secure: true });\n}\n"
-    - "'use server';\n\nimport { cookies } from \"next/headers\";\nimport { sessionCookie } from \"@/lib/session\";\n\nexport async function login(token: string) {\n  (await cookies()).set(\"session\", token, sessionCookie);\n  (await cookies()).set({ ...sessionCookie, name: \"session\", value: token });\n}\n"
-    - "import type { NextRequest } from \"next/server\";\nimport { NextResponse } from \"next/server\";\n\nexport function proxy(request: NextRequest) {\n  request.cookies.set(\"session-seen\", \"1\");\n  const params = new Map<string, string>();\n  params.set(\"token\", \"x\");\n  return NextResponse.next();\n}\n"
+    - files:
+        example.ts: "import { NextResponse } from \"next/server\";\n\nexport async function POST() {\n  const res = NextResponse.json({ ok: true });\n  res.cookies.set(\"session\", \"t\", { httpOnly: true, secure: true, sameSite: \"lax\", maxAge: 3600 });\n  res.cookies.delete(\"refresh_token\");\n  return res;\n}\n"
+    - files:
+        example.ts: "'use server';\n\nimport { cookies } from \"next/headers\";\n\nexport async function createSession(token: string, expiresAt: Date) {\n  const cookieStore = await cookies();\n  cookieStore.set(\"session\", token, { httpOnly: true, secure: process.env.NODE_ENV === \"production\", sameSite: \"lax\", expires: expiresAt, path: \"/\" });\n}\n"
+    - files:
+        example.ts: "'use server';\n\nimport { cookies } from \"next/headers\";\n\nexport async function setTheme(theme: string) {\n  (await cookies()).set(\"theme\", theme);\n  (await cookies()).set(\"sidebar_state\", \"open\");\n  (await cookies()).set(\"csrf_token\", \"x\", { sameSite: \"strict\", secure: true });\n}\n"
+    - files:
+        example.ts: "'use server';\n\nimport { cookies } from \"next/headers\";\nimport { sessionCookie } from \"@/lib/session\";\n\nexport async function login(token: string) {\n  (await cookies()).set(\"session\", token, sessionCookie);\n  (await cookies()).set({ ...sessionCookie, name: \"session\", value: token });\n}\n"
+    - files:
+        example.ts: "import type { NextRequest } from \"next/server\";\nimport { NextResponse } from \"next/server\";\n\nexport function proxy(request: NextRequest) {\n  request.cookies.set(\"session-seen\", \"1\");\n  const params = new Map<string, string>();\n  params.set(\"token\", \"x\");\n  return NextResponse.next();\n}\n"

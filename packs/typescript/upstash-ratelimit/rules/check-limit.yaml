@@ -12,8 +12,11 @@ enforce:
         RL: {type: {package: "@upstash/ratelimit", name: Ratelimit}}
 tests:
   match:
-    - "import type { Ratelimit } from \"@upstash/ratelimit\";\n\nexport async function handler(ratelimit: Ratelimit, ip: string) {\n  await ratelimit.limit(ip);\n  return \"ok\";\n}\n"
+    - files:
+        example.ts: "import type { Ratelimit } from \"@upstash/ratelimit\";\n\nexport async function handler(ratelimit: Ratelimit, ip: string) {\n  await ratelimit.limit(ip);\n  return \"ok\";\n}\n"
   no_match:
-    - "import type { Ratelimit } from \"@upstash/ratelimit\";\n\nexport async function handler(ratelimit: Ratelimit, ip: string) {\n  const { success } = await ratelimit.limit(ip);\n  if (!success) return \"too many requests\";\n  return \"ok\";\n}\n"
-    - "const quota = { limit: async (id: string) => id.length };\n\nexport async function run() {\n  await quota.limit(\"x\");\n}\n"
+    - files:
+        example.ts: "import type { Ratelimit } from \"@upstash/ratelimit\";\n\nexport async function handler(ratelimit: Ratelimit, ip: string) {\n  const { success } = await ratelimit.limit(ip);\n  if (!success) return \"too many requests\";\n  return \"ok\";\n}\n"
+    - files:
+        example.ts: "const quota = { limit: async (id: string) => id.length };\n\nexport async function run() {\n  await quota.limit(\"x\");\n}\n"
   deps: [{ecosystem: npm, name: "@upstash/ratelimit", version: "2.2.0"}, {ecosystem: npm, name: "@upstash/redis", version: "1.39.0"}]

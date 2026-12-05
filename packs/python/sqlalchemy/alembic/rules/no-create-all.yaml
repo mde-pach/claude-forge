@@ -7,9 +7,13 @@ enforce:
         M: {type: {package: sqlalchemy, name: MetaData}}
 tests:
   match:
-    - "from sqlalchemy import create_engine\nfrom sqlalchemy.orm import DeclarativeBase\n\n\nclass Base(DeclarativeBase):\n    pass\n\n\nBase.metadata.create_all(create_engine(\"sqlite://\"))\n"
-    - "from sqlalchemy.ext.asyncio import AsyncEngine\nfrom sqlalchemy.orm import DeclarativeBase\n\n\nclass Base(DeclarativeBase):\n    pass\n\n\nasync def init(engine: AsyncEngine) -> None:\n    async with engine.begin() as conn:\n        await conn.run_sync(Base.metadata.create_all)\n"
+    - files:
+        example.py: "from sqlalchemy import create_engine\nfrom sqlalchemy.orm import DeclarativeBase\n\n\nclass Base(DeclarativeBase):\n    pass\n\n\nBase.metadata.create_all(create_engine(\"sqlite://\"))\n"
+    - files:
+        example.py: "from sqlalchemy.ext.asyncio import AsyncEngine\nfrom sqlalchemy.orm import DeclarativeBase\n\n\nclass Base(DeclarativeBase):\n    pass\n\n\nasync def init(engine: AsyncEngine) -> None:\n    async with engine.begin() as conn:\n        await conn.run_sync(Base.metadata.create_all)\n"
   no_match:
-    - "class Registry:\n    def create_all(self) -> None:\n        pass\n\n\nRegistry().create_all()\n"
-    - "from sqlalchemy import MetaData, create_engine\n\nmetadata = MetaData()\nmetadata.reflect(create_engine(\"sqlite://\"))\n"
+    - files:
+        example.py: "class Registry:\n    def create_all(self) -> None:\n        pass\n\n\nRegistry().create_all()\n"
+    - files:
+        example.py: "from sqlalchemy import MetaData, create_engine\n\nmetadata = MetaData()\nmetadata.reflect(create_engine(\"sqlite://\"))\n"
   deps: [{ecosystem: pypi, name: sqlalchemy, version: "2.0.44"}]

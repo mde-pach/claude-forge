@@ -8,4 +8,5 @@ tests:
   match:
     - {head: {main.tf: "resource \"aws_db_instance\" \"main\" {\n  deletion_protection = true\n\n  lifecycle {\n    prevent_destroy = true\n  }\n}\n"}, files: {main.tf: ''}}
   no_match:
-    - "resource \"aws_db_instance\" \"main\" {\n  deletion_protection = var.protect\n}\n"
+    - files:
+        example.tf: "resource \"aws_db_instance\" \"main\" {\n  deletion_protection = var.protect\n}\n"

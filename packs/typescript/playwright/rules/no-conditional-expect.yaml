@@ -58,8 +58,12 @@ enforce:
                 has: {stopBy: end, pattern: "expect.hasAssertions()"}
 tests:
   match:
-    - "import { expect, test } from \"@playwright/test\";\n\ntest(\"closes the banner\", async ({ page }) => {\n  await page.goto(\"/\");\n  if (await page.getByRole(\"dialog\").isVisible()) {\n    await expect(page.getByRole(\"dialog\")).toContainText(\"cookies\");\n  }\n});\n"
-    - "import { expect, test } from \"@playwright/test\";\n\ntest(\"saves\", async ({ page }) => {\n  try {\n    await page.getByRole(\"button\", { name: \"Save\" }).click();\n  } catch (e) {\n    expect(String(e)).toContain(\"Timeout\");\n  }\n});\n"
+    - files:
+        e2e/example.ts: "import { expect, test } from \"@playwright/test\";\n\ntest(\"closes the banner\", async ({ page }) => {\n  await page.goto(\"/\");\n  if (await page.getByRole(\"dialog\").isVisible()) {\n    await expect(page.getByRole(\"dialog\")).toContainText(\"cookies\");\n  }\n});\n"
+    - files:
+        e2e/example.ts: "import { expect, test } from \"@playwright/test\";\n\ntest(\"saves\", async ({ page }) => {\n  try {\n    await page.getByRole(\"button\", { name: \"Save\" }).click();\n  } catch (e) {\n    expect(String(e)).toContain(\"Timeout\");\n  }\n});\n"
   no_match:
-    - "import { expect, test } from \"@playwright/test\";\n\ntest(\"shows the title\", async ({ page }) => {\n  await page.goto(\"/\");\n  await expect(page).toHaveTitle(/Shop/);\n});\n"
-    - "import { expect, test } from \"@playwright/test\";\n\ntest(\"menu\", async ({ page, isMobile }) => {\n  await page.goto(\"/\");\n  if (isMobile) {\n    await expect(page.getByRole(\"button\", { name: \"Menu\" })).toBeVisible();\n  } else {\n    await expect(page.getByRole(\"navigation\")).toBeVisible();\n  }\n});\n"
+    - files:
+        e2e/example.ts: "import { expect, test } from \"@playwright/test\";\n\ntest(\"shows the title\", async ({ page }) => {\n  await page.goto(\"/\");\n  await expect(page).toHaveTitle(/Shop/);\n});\n"
+    - files:
+        e2e/example.ts: "import { expect, test } from \"@playwright/test\";\n\ntest(\"menu\", async ({ page, isMobile }) => {\n  await page.goto(\"/\");\n  if (isMobile) {\n    await expect(page.getByRole(\"button\", { name: \"Menu\" })).toBeVisible();\n  } else {\n    await expect(page.getByRole(\"navigation\")).toBeVisible();\n  }\n});\n"

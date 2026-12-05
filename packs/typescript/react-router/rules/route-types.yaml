@@ -8,5 +8,5 @@ enforce:
         has: {field: name, regex: "^(LoaderFunctionArgs|ActionFunctionArgs|ClientLoaderFunctionArgs|ClientActionFunctionArgs|MetaFunction|LinksFunction|HeadersFunction)$"}
         inside: {kind: import_statement, stopBy: end, has: {field: source, regex: "^[\"'](react-router|@remix-run/[a-z-]+)[\"']$"}}
 tests:
-  match: ["import type { LoaderFunctionArgs } from \"react-router\";\n\nexport async function loader({ params }: LoaderFunctionArgs) {\n  return params;\n}\n", "import type { MetaFunction } from \"@remix-run/node\";\n\nexport const meta: MetaFunction = () => [{ title: \"Home\" }];\n"]
-  no_match: ["import type { Route } from \"./+types/home\";\n\nexport async function loader({ params }: Route.LoaderArgs) {\n  return params;\n}\n", "import { Link, data } from \"react-router\";\n\nexport const links = [Link, data];\n"]
+  match: [files: {app/routes/example.ts: "import type { LoaderFunctionArgs } from \"react-router\";\n\nexport async function loader({ params }: LoaderFunctionArgs) {\n  return params;\n}\n"}, files: {app/routes/example.ts: "import type { MetaFunction } from \"@remix-run/node\";\n\nexport const meta: MetaFunction = () => [{ title: \"Home\" }];\n"}]
+  no_match: [files: {app/routes/example.ts: "import type { Route } from \"./+types/home\";\n\nexport async function loader({ params }: Route.LoaderArgs) {\n  return params;\n}\n"}, files: {app/routes/example.ts: "import { Link, data } from \"react-router\";\n\nexport const links = [Link, data];\n"}]

@@ -11,11 +11,17 @@ when:
   dep: {ecosystem: pypi, name: mcp, version: '>=2.0.0'}
 tests:
   match:
-    - "from mcp.server.fastmcp import FastMCP\n\nmcp = FastMCP(\"shop\")\n"
-    - "from mcp.server.fastmcp.prompts import base\n"
-    - "from mcp.server import fastmcp\n"
-    - "import mcp.server.fastmcp as fm\n"
+    - files:
+        example.py: "from mcp.server.fastmcp import FastMCP\n\nmcp = FastMCP(\"shop\")\n"
+    - files:
+        example.py: "from mcp.server.fastmcp.prompts import base\n"
+    - files:
+        example.py: "from mcp.server import fastmcp\n"
+    - files:
+        example.py: "import mcp.server.fastmcp as fm\n"
   no_match:
-    - "from mcp.server.mcpserver import MCPServer\n\nmcp = MCPServer(\"shop\")\n"
-    - "from fastmcp import FastMCP\n\nmcp = FastMCP(\"shop\")\n"
+    - files:
+        example.py: "from mcp.server.mcpserver import MCPServer\n\nmcp = MCPServer(\"shop\")\n"
+    - files:
+        example.py: "from fastmcp import FastMCP\n\nmcp = FastMCP(\"shop\")\n"
   deps: [{ecosystem: pypi, name: mcp, version: 2.0.0}]

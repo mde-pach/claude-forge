@@ -8,11 +8,17 @@ when:
   dep: {ecosystem: npm, name: typescript, version: '>=6.0.0'}
 tests:
   match:
-    - "{\n  \"compilerOptions\": {\n    \"target\": \"ES5\",\n    \"strict\": true\n  }\n}\n"
-    - "{\n  \"compilerOptions\": {\n    \"baseUrl\": \".\",\n    \"paths\": {\"@/*\": [\"src/*\"]}\n  }\n}\n"
-    - "{\"compilerOptions\": {\"moduleResolution\": \"node\", \"downlevelIteration\": true}}\n"
-    - "{\"compilerOptions\": {\"module\": \"umd\", \"outFile\": \"dist/app.js\"}}\n"
+    - files:
+        tsconfigexample.json: "{\n  \"compilerOptions\": {\n    \"target\": \"ES5\",\n    \"strict\": true\n  }\n}\n"
+    - files:
+        tsconfigexample.json: "{\n  \"compilerOptions\": {\n    \"baseUrl\": \".\",\n    \"paths\": {\"@/*\": [\"src/*\"]}\n  }\n}\n"
+    - files:
+        tsconfigexample.json: "{\"compilerOptions\": {\"moduleResolution\": \"node\", \"downlevelIteration\": true}}\n"
+    - files:
+        tsconfigexample.json: "{\"compilerOptions\": {\"module\": \"umd\", \"outFile\": \"dist/app.js\"}}\n"
   no_match:
-    - "{\n  \"compilerOptions\": {\n    \"target\": \"es2022\",\n    \"module\": \"nodenext\",\n    \"moduleResolution\": \"nodenext\",\n    \"paths\": {\"@/*\": [\"./src/*\"]}\n  }\n}\n"
-    - "{\"compilerOptions\": {\"moduleResolution\": \"node16\", \"module\": \"node16\", \"target\": \"esnext\", \"outDir\": \"dist\"}}\n"
+    - files:
+        tsconfigexample.json: "{\n  \"compilerOptions\": {\n    \"target\": \"es2022\",\n    \"module\": \"nodenext\",\n    \"moduleResolution\": \"nodenext\",\n    \"paths\": {\"@/*\": [\"./src/*\"]}\n  }\n}\n"
+    - files:
+        tsconfigexample.json: "{\"compilerOptions\": {\"moduleResolution\": \"node16\", \"module\": \"node16\", \"target\": \"esnext\", \"outDir\": \"dist\"}}\n"
   deps: [{ecosystem: npm, name: typescript, version: 6.0.0}]

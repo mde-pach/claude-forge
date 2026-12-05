@@ -20,9 +20,13 @@ enforce:
         S: {type: {package: msw, name: [SetupServer, SetupServerCommon]}}
 tests:
   match:
-    - "import { setupServer } from \"msw/node\";\n\nexport const server = setupServer();\nserver.listen();\n"
-    - "import { setupServer } from \"msw/node\";\n\nexport const server = setupServer();\nserver.listen({ onUnhandledRequest: \"bypass\" });\n"
+    - files:
+        example.ts: "import { setupServer } from \"msw/node\";\n\nexport const server = setupServer();\nserver.listen();\n"
+    - files:
+        example.ts: "import { setupServer } from \"msw/node\";\n\nexport const server = setupServer();\nserver.listen({ onUnhandledRequest: \"bypass\" });\n"
   no_match:
-    - "import { setupServer } from \"msw/node\";\n\nexport const server = setupServer();\nserver.listen({ onUnhandledRequest: \"error\" });\n"
-    - "import { createServer } from \"node:http\";\n\nexport const server = createServer();\nserver.listen(3000);\n"
+    - files:
+        example.ts: "import { setupServer } from \"msw/node\";\n\nexport const server = setupServer();\nserver.listen({ onUnhandledRequest: \"error\" });\n"
+    - files:
+        example.ts: "import { createServer } from \"node:http\";\n\nexport const server = createServer();\nserver.listen(3000);\n"
   deps: [{ecosystem: npm, name: msw, version: "2.15.0"}, {ecosystem: npm, name: "@types/node", version: "24.10.1"}]

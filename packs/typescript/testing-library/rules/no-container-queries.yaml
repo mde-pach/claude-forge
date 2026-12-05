@@ -23,11 +23,15 @@ enforce:
         R: {type: {package: "@testing-library/react", name: RenderResult}}
 tests:
   match:
-    - "import { render } from \"@testing-library/react\";\nimport { createElement } from \"react\";\n\nexport function title() {\n  const view = render(createElement(\"h1\", null, \"Hi\"));\n  return view.container.querySelector(\"h1\");\n}\n"
-    - "import { render } from \"@testing-library/react\";\nimport { createElement } from \"react\";\n\nexport function items() {\n  const { container } = render(createElement(\"ul\"));\n  return container.childElementCount;\n}\n"
+    - files:
+        example.test.ts: "import { render } from \"@testing-library/react\";\nimport { createElement } from \"react\";\n\nexport function title() {\n  const view = render(createElement(\"h1\", null, \"Hi\"));\n  return view.container.querySelector(\"h1\");\n}\n"
+    - files:
+        example.test.ts: "import { render } from \"@testing-library/react\";\nimport { createElement } from \"react\";\n\nexport function items() {\n  const { container } = render(createElement(\"ul\"));\n  return container.childElementCount;\n}\n"
   no_match:
-    - "import { render, screen } from \"@testing-library/react\";\nimport { createElement } from \"react\";\n\nexport function title() {\n  render(createElement(\"h1\", null, \"Hi\"));\n  return screen.getByRole(\"heading\", { name: \"Hi\" });\n}\n"
-    - "const page = { container: document.body };\n\nexport const first = page.container.querySelector(\"h1\");\nexport const { container } = page;\n"
+    - files:
+        example.test.ts: "import { render, screen } from \"@testing-library/react\";\nimport { createElement } from \"react\";\n\nexport function title() {\n  render(createElement(\"h1\", null, \"Hi\"));\n  return screen.getByRole(\"heading\", { name: \"Hi\" });\n}\n"
+    - files:
+        example.test.ts: "const page = { container: document.body };\n\nexport const first = page.container.querySelector(\"h1\");\nexport const { container } = page;\n"
   deps:
     - {ecosystem: npm, name: "@testing-library/react", version: "16.3.0"}
     - {ecosystem: npm, name: "@testing-library/dom", version: "10.4.1"}

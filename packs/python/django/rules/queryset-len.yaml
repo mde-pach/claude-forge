@@ -10,7 +10,9 @@ enforce:
       needs: [{ecosystem: pypi, name: django-stubs}]
 tests:
   match:
-    - "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\ndef how_many(title: str) -> int:\n    return len(Article.objects.filter(title=title))\n"
+    - files:
+        example.py: "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\ndef how_many(title: str) -> int:\n    return len(Article.objects.filter(title=title))\n"
   no_match:
-    - "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\ndef how_many(title: str) -> int:\n    titles = [a.title for a in Article.objects.filter(title=title)]\n    return Article.objects.filter(title=title).count() + len(titles)\n"
+    - files:
+        example.py: "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\ndef how_many(title: str) -> int:\n    titles = [a.title for a in Article.objects.filter(title=title)]\n    return Article.objects.filter(title=title).count() + len(titles)\n"
   deps: [{ecosystem: pypi, name: django, version: "6.1.2"}, {ecosystem: pypi, name: django-stubs, version: "6.1.2"}]

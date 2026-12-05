@@ -14,17 +14,29 @@ when:
   dep: {ecosystem: npm, name: typescript, version: '>=5.0.0'}
 tests:
   match:
-    - "import * as url from \"node:url\";\n\nexport const home = url.parse(\"https://example.com/\");\n"
-    - "export const bytes = new Buffer(\"payload\");\n"
-    - "/** @deprecated use total() */\nfunction sum(a: number, b: number): number {\n  return a + b;\n}\n\nexport const s = sum(1, 2);\n"
-    - "interface ConnectOptions {\n  /** @deprecated use timeoutMs */\n  timeout?: number;\n  timeoutMs?: number;\n}\n\ndeclare function connect(options: ConnectOptions): void;\n\nconnect({ timeout: 5 });\n"
-    - "declare function format(value: string): string;\n/** @deprecated pass a string */\ndeclare function format(value: number): string;\n\nexport const f = format(1);\n"
+    - files:
+        example.ts: "import * as url from \"node:url\";\n\nexport const home = url.parse(\"https://example.com/\");\n"
+    - files:
+        example.ts: "export const bytes = new Buffer(\"payload\");\n"
+    - files:
+        example.ts: "/** @deprecated use total() */\nfunction sum(a: number, b: number): number {\n  return a + b;\n}\n\nexport const s = sum(1, 2);\n"
+    - files:
+        example.ts: "interface ConnectOptions {\n  /** @deprecated use timeoutMs */\n  timeout?: number;\n  timeoutMs?: number;\n}\n\ndeclare function connect(options: ConnectOptions): void;\n\nconnect({ timeout: 5 });\n"
+    - files:
+        example.ts: "declare function format(value: string): string;\n/** @deprecated pass a string */\ndeclare function format(value: number): string;\n\nexport const f = format(1);\n"
   no_match:
-    - "export const home = new URL(\"https://example.com/\");\n"
-    - "export const bytes = Buffer.from(\"payload\");\n"
+    - files:
+        example.ts: "export const home = new URL(\"https://example.com/\");\n"
+    -
     # a deprecated declaration that is not used, and an interface member declaring a deprecated property
-    - "/** @deprecated use total() */\nexport function sum(a: number, b: number): number {\n  return a + b;\n}\n\nexport interface ConnectOptions {\n  /** @deprecated use timeoutMs */\n  timeout: number;\n  timeoutMs: number;\n}\n"
-    - "interface ConnectOptions {\n  /** @deprecated use timeoutMs */\n  timeout?: number;\n  timeoutMs?: number;\n}\n\ndeclare function connect(options: ConnectOptions): void;\n\nconnect({ timeoutMs: 5 });\nconst parser = { parse: (s: string) => s };\nexport const p = parser.parse(\"x\");\n"
+      files:
+        example.ts: "export const bytes = Buffer.from(\"payload\");\n"
+    - files:
+        example.ts: "/** @deprecated use total() */\nexport function sum(a: number, b: number): number {\n  return a + b;\n}\n\nexport interface ConnectOptions {\n  /** @deprecated use timeoutMs */\n  timeout: number;\n  timeoutMs: number;\n}\n"
+    -
     # the overload that is not deprecated
-    - "declare function format(value: string): string;\n/** @deprecated pass a string */\ndeclare function format(value: number): string;\n\nexport const f = format(\"1\");\n"
+      files:
+        example.ts: "interface ConnectOptions {\n  /** @deprecated use timeoutMs */\n  timeout?: number;\n  timeoutMs?: number;\n}\n\ndeclare function connect(options: ConnectOptions): void;\n\nconnect({ timeoutMs: 5 });\nconst parser = { parse: (s: string) => s };\nexport const p = parser.parse(\"x\");\n"
+    - files:
+        example.ts: "declare function format(value: string): string;\n/** @deprecated pass a string */\ndeclare function format(value: number): string;\n\nexport const f = format(\"1\");\n"
   deps: [{ecosystem: npm, name: "@types/node", version: "24.10.1"}]

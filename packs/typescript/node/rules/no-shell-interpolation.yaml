@@ -20,13 +20,21 @@ enforce:
         SPAWN: {declared: {package: node, module: node/child_process, name: [spawn, spawnSync, execFile, execFileSync]}}
 tests:
   match:
-    - "import { exec } from \"node:child_process\";\n\nexport function remove(dir: string) {\n  exec(`rm -rf ${dir}`);\n}\n"
-    - "import * as cp from \"child_process\";\n\nexport function show(file: string) {\n  return cp.execSync(\"cat \" + file).toString();\n}\n"
-    - "import { spawn as run } from \"node:child_process\";\n\nexport function grep(pattern: string) {\n  return run(\"grep\", [pattern, \"-r\", \".\"], { shell: true });\n}\n"
+    - files:
+        example.ts: "import { exec } from \"node:child_process\";\n\nexport function remove(dir: string) {\n  exec(`rm -rf ${dir}`);\n}\n"
+    - files:
+        example.ts: "import * as cp from \"child_process\";\n\nexport function show(file: string) {\n  return cp.execSync(\"cat \" + file).toString();\n}\n"
+    - files:
+        example.ts: "import { spawn as run } from \"node:child_process\";\n\nexport function grep(pattern: string) {\n  return run(\"grep\", [pattern, \"-r\", \".\"], { shell: true });\n}\n"
   no_match:
-    - "import { execFile } from \"node:child_process\";\n\nexport function remove(dir: string) {\n  execFile(\"rm\", [\"-rf\", dir]);\n}\n"
-    - "import { exec } from \"node:child_process\";\n\nexec(\"git status\");\n"
-    - "import { spawn } from \"node:child_process\";\n\nexport function grep(pattern: string) {\n  return spawn(\"grep\", [pattern, \"-r\", \".\"]);\n}\n"
-    - "function exec(command: string): string {\n  return command;\n}\n\nexport function remove(dir: string) {\n  return exec(`rm -rf ${dir}`);\n}\n"
-    - "export const db = { exec: (sql: string) => sql };\n\nexport function drop(table: string) {\n  return db.exec(\"DROP TABLE \" + table);\n}\n"
+    - files:
+        example.ts: "import { execFile } from \"node:child_process\";\n\nexport function remove(dir: string) {\n  execFile(\"rm\", [\"-rf\", dir]);\n}\n"
+    - files:
+        example.ts: "import { exec } from \"node:child_process\";\n\nexec(\"git status\");\n"
+    - files:
+        example.ts: "import { spawn } from \"node:child_process\";\n\nexport function grep(pattern: string) {\n  return spawn(\"grep\", [pattern, \"-r\", \".\"]);\n}\n"
+    - files:
+        example.ts: "function exec(command: string): string {\n  return command;\n}\n\nexport function remove(dir: string) {\n  return exec(`rm -rf ${dir}`);\n}\n"
+    - files:
+        example.ts: "export const db = { exec: (sql: string) => sql };\n\nexport function drop(table: string) {\n  return db.exec(\"DROP TABLE \" + table);\n}\n"
   deps: [{ecosystem: npm, name: "@types/node", version: "24.10.1"}]

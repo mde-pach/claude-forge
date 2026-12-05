@@ -4,5 +4,5 @@ enforce:
   - grep:
       pattern: "(^|\\s)(v-html|:innerHTML|v-bind:innerHTML)\\s*="
 tests:
-  match: ["<template>\n  <div v-html=\"recipe.description\" />\n</template>\n", "<template>\n  <p :innerHTML=\"comment.body\"></p>\n</template>\n"]
-  no_match: ["<template>\n  <p>{{ recipe.description }}</p>\n</template>\n", "<template>\n  <p v-text=\"recipe.description\" />\n</template>\n"]
+  match: [files: {example.vue: "<template>\n  <div v-html=\"recipe.description\" />\n</template>\n"}, files: {example.vue: "<template>\n  <p :innerHTML=\"comment.body\"></p>\n</template>\n"}]
+  no_match: [files: {example.vue: "<template>\n  <p>{{ recipe.description }}</p>\n</template>\n"}, files: {example.vue: "<template>\n  <p v-text=\"recipe.description\" />\n</template>\n"}]

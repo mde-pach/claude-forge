@@ -6,10 +6,16 @@ enforce:
       pattern: "(^|[^A-Za-z0-9_-])ease-in([^A-Za-z0-9_-]|$)|[\"']easeIn[\"']"
 tests:
   match:
-    - ".menu {\n  transition: opacity 200ms ease-in;\n}\n"
-    - "export const Menu = () => <div className=\"transition-opacity duration-200 ease-in\" />;\n"
-    - "export const fade = { transition: { duration: 0.2, ease: \"easeIn\" } };\n"
+    - files:
+        example.css: ".menu {\n  transition: opacity 200ms ease-in;\n}\n"
+    - files:
+        example.css: "export const Menu = () => <div className=\"transition-opacity duration-200 ease-in\" />;\n"
+    - files:
+        example.css: "export const fade = { transition: { duration: 0.2, ease: \"easeIn\" } };\n"
   no_match:
-    - ".menu {\n  transition: opacity 200ms ease-out;\n}\n"
-    - ".menu {\n  transition: transform 300ms ease-in-out;\n}\n"
-    - "export const fade = { transition: { duration: 0.2, ease: \"easeInOut\" } };\n"
+    - files:
+        example.css: ".menu {\n  transition: opacity 200ms ease-out;\n}\n"
+    - files:
+        example.css: ".menu {\n  transition: transform 300ms ease-in-out;\n}\n"
+    - files:
+        example.css: "export const fade = { transition: { duration: 0.2, ease: \"easeInOut\" } };\n"

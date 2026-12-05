@@ -5,8 +5,12 @@ enforce:
       pattern: "(CI_DEBUG_TRACE|CI_DEBUG_SERVICES)[\"']?\\s*:\\s*[\"']?(true|1)"
 tests:
   match:
-    - "variables:\n  CI_DEBUG_TRACE: \"true\"\n"
-    - "test:\n  variables:\n    CI_DEBUG_SERVICES: 'true'\n"
+    - files:
+        .gitlab-ci.yml: "variables:\n  CI_DEBUG_TRACE: \"true\"\n"
+    - files:
+        .gitlab-ci.yml: "test:\n  variables:\n    CI_DEBUG_SERVICES: 'true'\n"
   no_match:
-    - "variables:\n  CI_DEBUG_TRACE: \"false\"\n"
-    - "variables:\n  FF_SCRIPT_SECTIONS: \"true\"\n"
+    - files:
+        .gitlab-ci.yml: "variables:\n  CI_DEBUG_TRACE: \"false\"\n"
+    - files:
+        .gitlab-ci.yml: "variables:\n  FF_SCRIPT_SECTIONS: \"true\"\n"

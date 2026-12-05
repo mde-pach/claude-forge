@@ -6,5 +6,5 @@ enforce:
       rule: {kind: call_expression, has: {field: function, regex: "^(React\\.)?forwardRef$"}}
       stand_in: true
 tests:
-  match: ["import { forwardRef } from \"react\";\n\nexport const Input = forwardRef<HTMLInputElement>((p, ref) => <input ref={ref} {...p} />);\n", "import React from \"react\";\n\nexport const Box = React.forwardRef<HTMLDivElement>((p, ref) => <div ref={ref} {...p} />);\n"]
-  no_match: ["export function Input({ ref, ...p }: React.ComponentProps<\"input\">) {\n  return <input ref={ref} {...p} />;\n}\n", "import { useRef } from \"react\";\n\nexport function useInput() {\n  return useRef<HTMLInputElement>(null);\n}\n"]
+  match: [files: {example.tsx: "import { forwardRef } from \"react\";\n\nexport const Input = forwardRef<HTMLInputElement>((p, ref) => <input ref={ref} {...p} />);\n"}, files: {example.tsx: "import React from \"react\";\n\nexport const Box = React.forwardRef<HTMLDivElement>((p, ref) => <div ref={ref} {...p} />);\n"}]
+  no_match: [files: {example.tsx: "export function Input({ ref, ...p }: React.ComponentProps<\"input\">) {\n  return <input ref={ref} {...p} />;\n}\n"}, files: {example.tsx: "import { useRef } from \"react\";\n\nexport function useInput() {\n  return useRef<HTMLInputElement>(null);\n}\n"}]

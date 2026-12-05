@@ -10,10 +10,15 @@ enforce:
         R: {type: {package: pandas, name: [DataFrame, Series]}}
 tests:
   match:
-    - "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ndf.rename(columns={\"a\": \"c\"}, inplace=True)\n"
-    - "import pandas as pd\n\n\ndef tidy(df: pd.DataFrame) -> None:\n    df.sort_values(\"a\", inplace=True)\n"
+    - files:
+        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ndf.rename(columns={\"a\": \"c\"}, inplace=True)\n"
+    - files:
+        example.py: "import pandas as pd\n\n\ndef tidy(df: pd.DataFrame) -> None:\n    df.sort_values(\"a\", inplace=True)\n"
   no_match:
-    - "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ndf = df.rename(columns={\"a\": \"c\"})\n"
-    - "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ndf.fillna(0, inplace=True)\n"
-    - "class Store:\n    def drop(self, key: str, inplace: bool = False) -> None:\n        pass\n\n\nStore().drop(\"k\", inplace=True)\n"
+    - files:
+        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ndf = df.rename(columns={\"a\": \"c\"})\n"
+    - files:
+        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ndf.fillna(0, inplace=True)\n"
+    - files:
+        example.py: "class Store:\n    def drop(self, key: str, inplace: bool = False) -> None:\n        pass\n\n\nStore().drop(\"k\", inplace=True)\n"
   deps: [{ecosystem: pypi, name: pandas, version: "3.1.0"}]

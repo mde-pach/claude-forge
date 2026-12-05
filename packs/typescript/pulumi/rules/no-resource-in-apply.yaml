@@ -17,7 +17,9 @@ enforce:
         N: {type: {package: "@pulumi/pulumi", name: Resource}}
 tests:
   match:
-    - "import * as pulumi from \"@pulumi/pulumi\";\n\nclass Bucket extends pulumi.CustomResource {\n  constructor(name: string, args: { region: pulumi.Input<string> }) {\n    super(\"acme:storage:Bucket\", name, args);\n  }\n}\n\nconst region = pulumi.output(\"eu-west-1\");\nexport const bucket = region.apply((r) => new Bucket(`logs-${r}`, { region: r }));\n"
+    - files:
+        example.ts: "import * as pulumi from \"@pulumi/pulumi\";\n\nclass Bucket extends pulumi.CustomResource {\n  constructor(name: string, args: { region: pulumi.Input<string> }) {\n    super(\"acme:storage:Bucket\", name, args);\n  }\n}\n\nconst region = pulumi.output(\"eu-west-1\");\nexport const bucket = region.apply((r) => new Bucket(`logs-${r}`, { region: r }));\n"
   no_match:
-    - "import * as pulumi from \"@pulumi/pulumi\";\n\nclass Bucket extends pulumi.CustomResource {\n  constructor(name: string, args: { region: pulumi.Input<string> }) {\n    super(\"acme:storage:Bucket\", name, args);\n  }\n}\n\nconst region = pulumi.output(\"eu-west-1\");\nexport const bucket = new Bucket(\"logs\", { region });\nexport const label = region.apply((r) => new Date().toISOString() + r);\n"
+    - files:
+        example.ts: "import * as pulumi from \"@pulumi/pulumi\";\n\nclass Bucket extends pulumi.CustomResource {\n  constructor(name: string, args: { region: pulumi.Input<string> }) {\n    super(\"acme:storage:Bucket\", name, args);\n  }\n}\n\nconst region = pulumi.output(\"eu-west-1\");\nexport const bucket = new Bucket(\"logs\", { region });\nexport const label = region.apply((r) => new Date().toISOString() + r);\n"
   deps: [{ecosystem: npm, name: "@pulumi/pulumi", version: "3.268.0"}]

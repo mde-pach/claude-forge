@@ -4,5 +4,5 @@ enforce:
   - ast-grep:
       rule: {pattern: "declarative_base($$$)"}
 tests:
-  match: ["Base = declarative_base()"]
-  no_match: ["class Base(DeclarativeBase):\n    pass\n"]
+  match: [files: {example.py: "Base = declarative_base()"}]
+  no_match: [files: {example.py: "class Base(DeclarativeBase):\n    pass\n"}]

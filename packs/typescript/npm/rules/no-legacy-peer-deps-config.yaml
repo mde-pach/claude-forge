@@ -4,5 +4,5 @@ enforce:
   - grep:
       pattern: "^\\s*(legacy-peer-deps|force)\\s*=\\s*true"
 tests:
-  match: ["registry=https://registry.npmjs.org/\nlegacy-peer-deps=true\n", "force = true\n"]
-  no_match: ["registry=https://registry.npmjs.org/\nlegacy-peer-deps=false\n", "# legacy-peer-deps=true\n"]
+  match: [files: {.npmrc: "registry=https://registry.npmjs.org/\nlegacy-peer-deps=true\n"}, files: {.npmrc: "force = true\n"}]
+  no_match: [files: {.npmrc: "registry=https://registry.npmjs.org/\nlegacy-peer-deps=false\n"}, files: {.npmrc: "# legacy-peer-deps=true\n"}]

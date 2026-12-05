@@ -28,16 +28,27 @@ enforce:
         CALL: {type: {package: pandas}}
 tests:
   match:
-    - "import pandas as pd\n\nidx = pd.date_range(\"2024-01-01\", periods=3, freq=\"H\")\n"
-    - "import pandas as pd\n\nidx = pd.date_range(\"2024-01-01\", periods=3, freq=\"M\")\n"
-    - "import pandas as pd\n\n\ndef monthly(s: pd.Series) -> pd.Series:\n    return s.resample(\"M\").sum()\n"
-    - "import pandas as pd\n\n\ndef roll(s: pd.Series) -> pd.Series:\n    return s.rolling(\"2T\").sum()\n"
-    - "import pandas as pd\n\ng = pd.Grouper(freq=\"A-DEC\")\n"
-    - "import pandas as pd\n\n\ndef hourly(s: pd.Series) -> pd.Series:\n    return s.to_period(\"H\")\n"
+    - files:
+        example.py: "import pandas as pd\n\nidx = pd.date_range(\"2024-01-01\", periods=3, freq=\"H\")\n"
+    - files:
+        example.py: "import pandas as pd\n\nidx = pd.date_range(\"2024-01-01\", periods=3, freq=\"M\")\n"
+    - files:
+        example.py: "import pandas as pd\n\n\ndef monthly(s: pd.Series) -> pd.Series:\n    return s.resample(\"M\").sum()\n"
+    - files:
+        example.py: "import pandas as pd\n\n\ndef roll(s: pd.Series) -> pd.Series:\n    return s.rolling(\"2T\").sum()\n"
+    - files:
+        example.py: "import pandas as pd\n\ng = pd.Grouper(freq=\"A-DEC\")\n"
+    - files:
+        example.py: "import pandas as pd\n\n\ndef hourly(s: pd.Series) -> pd.Series:\n    return s.to_period(\"H\")\n"
   no_match:
-    - "import pandas as pd\n\nidx = pd.date_range(\"2024-01-01\", periods=3, freq=\"ME\")\n"
-    - "import pandas as pd\n\nidx = pd.period_range(\"2024-01-01\", periods=3, freq=\"M\")\n"
-    - "import pandas as pd\n\n\ndef quarterly(s: pd.Series) -> pd.Series:\n    return s.to_period(\"Q\")\n"
-    - "def date_range(start: str, freq: str) -> list[str]:\n    return [start, freq]\n\n\nx = date_range(\"2024\", freq=\"M\")\n"
-    - "import pandas as pd\n\nlabel = str(\"M\")\n"
+    - files:
+        example.py: "import pandas as pd\n\nidx = pd.date_range(\"2024-01-01\", periods=3, freq=\"ME\")\n"
+    - files:
+        example.py: "import pandas as pd\n\nidx = pd.period_range(\"2024-01-01\", periods=3, freq=\"M\")\n"
+    - files:
+        example.py: "import pandas as pd\n\n\ndef quarterly(s: pd.Series) -> pd.Series:\n    return s.to_period(\"Q\")\n"
+    - files:
+        example.py: "def date_range(start: str, freq: str) -> list[str]:\n    return [start, freq]\n\n\nx = date_range(\"2024\", freq=\"M\")\n"
+    - files:
+        example.py: "import pandas as pd\n\nlabel = str(\"M\")\n"
   deps: [{ecosystem: pypi, name: pandas, version: "3.1.0"}]

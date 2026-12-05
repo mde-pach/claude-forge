@@ -37,9 +37,13 @@ enforce:
         S: {type: {package: stripe, name: Stripe}}
 tests:
   match:
-    - "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function POST(req: Request) {\n  const sig = req.headers.get(\"stripe-signature\") ?? \"\";\n  const body = await req.json();\n  const event = stripe.webhooks.constructEvent(JSON.stringify(body), sig, \"whsec\");\n  return Response.json({ type: event.type });\n}\n"
-    - "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function POST(req: Request) {\n  const payload = JSON.stringify(await req.json());\n  const event = await stripe.webhooks.constructEventAsync(payload, req.headers.get(\"stripe-signature\") ?? \"\", \"whsec\");\n  return Response.json({ type: event.type });\n}\n"
+    - files:
+        example.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function POST(req: Request) {\n  const sig = req.headers.get(\"stripe-signature\") ?? \"\";\n  const body = await req.json();\n  const event = stripe.webhooks.constructEvent(JSON.stringify(body), sig, \"whsec\");\n  return Response.json({ type: event.type });\n}\n"
+    - files:
+        example.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function POST(req: Request) {\n  const payload = JSON.stringify(await req.json());\n  const event = await stripe.webhooks.constructEventAsync(payload, req.headers.get(\"stripe-signature\") ?? \"\", \"whsec\");\n  return Response.json({ type: event.type });\n}\n"
   no_match:
-    - "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function POST(req: Request) {\n  const body = await req.text();\n  const event = await stripe.webhooks.constructEventAsync(body, req.headers.get(\"stripe-signature\") ?? \"\", \"whsec\");\n  return Response.json({ type: event.type });\n}\n"
-    - "const hooks = { webhooks: { constructEvent: (p: string) => p } };\n\nexport const e = hooks.webhooks.constructEvent(JSON.stringify({ a: 1 }));\n"
+    - files:
+        example.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function POST(req: Request) {\n  const body = await req.text();\n  const event = await stripe.webhooks.constructEventAsync(body, req.headers.get(\"stripe-signature\") ?? \"\", \"whsec\");\n  return Response.json({ type: event.type });\n}\n"
+    - files:
+        example.ts: "const hooks = { webhooks: { constructEvent: (p: string) => p } };\n\nexport const e = hooks.webhooks.constructEvent(JSON.stringify({ a: 1 }));\n"
   deps: [{ecosystem: npm, name: stripe, version: "23.0.0"}]

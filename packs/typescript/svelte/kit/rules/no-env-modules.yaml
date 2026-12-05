@@ -6,6 +6,6 @@ enforce:
 when:
   dep: {ecosystem: npm, name: '@sveltejs/kit', version: '>=3.0.0'}
 tests:
-  match: ["import { DATABASE_URL } from '$env/static/private';\n", "<script>\n  import { env } from \"$env/dynamic/public\";\n</script>\n"]
-  no_match: ["import { DATABASE_URL } from '$app/env/private';\n", "import { env } from '$lib/env/static/private';\n"]
+  match: [files: {example.svelte: "import { DATABASE_URL } from '$env/static/private';\n"}, files: {example.svelte: "<script>\n  import { env } from \"$env/dynamic/public\";\n</script>\n"}]
+  no_match: [files: {example.svelte: "import { DATABASE_URL } from '$app/env/private';\n"}, files: {example.svelte: "import { env } from '$lib/env/static/private';\n"}]
   deps: [{ecosystem: npm, name: '@sveltejs/kit', version: 3.0.0}]

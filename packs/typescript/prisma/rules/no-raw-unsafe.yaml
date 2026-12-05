@@ -4,5 +4,5 @@ enforce:
   - ast-grep:
       rule: {any: [pattern: "$C.$queryRawUnsafe($$$)", pattern: "$C.$executeRawUnsafe($$$)"]}
 tests:
-  match: ["await prisma.$queryRawUnsafe(`SELECT * FROM u WHERE id=${id}`);", "await tx.$executeRawUnsafe(sql);"]
-  no_match: ["await prisma.$queryRaw`SELECT * FROM u WHERE id=${id}`;", "await prisma.user.findUnique({ where: { id } });"]
+  match: [files: {example.ts: "await prisma.$queryRawUnsafe(`SELECT * FROM u WHERE id=${id}`);"}, files: {example.ts: "await tx.$executeRawUnsafe(sql);"}]
+  no_match: [files: {example.ts: "await prisma.$queryRaw`SELECT * FROM u WHERE id=${id}`;"}, files: {example.ts: "await prisma.user.findUnique({ where: { id } });"}]

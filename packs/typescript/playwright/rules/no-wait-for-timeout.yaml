@@ -4,5 +4,5 @@ enforce:
   - ast-grep:
       rule: {pattern: "$P.waitForTimeout($$$)"}
 tests:
-  match: ["await page.waitForTimeout(2000);", "await frame.waitForTimeout(500);"]
-  no_match: ["await expect(page.getByRole(\"listitem\")).toHaveCount(20);", "await page.waitForURL(\"**/done\");"]
+  match: [files: {e2e/example.ts: "await page.waitForTimeout(2000);"}, files: {e2e/example.ts: "await frame.waitForTimeout(500);"}]
+  no_match: [files: {e2e/example.ts: "await expect(page.getByRole(\"listitem\")).toHaveCount(20);"}, files: {e2e/example.ts: "await page.waitForURL(\"**/done\");"}]

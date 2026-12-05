@@ -4,5 +4,5 @@ enforce:
   - ast-grep:
       rule: {any: [pattern: "$C.propTypes = $V", pattern: "$C.defaultProps = $V"]}
 tests:
-  match: ["Button.propTypes = { label: PropTypes.string };", "Button.defaultProps = { size: \"md\" };"]
-  no_match: ["function Button({ size = \"md\" }: Props) { return <button data-size={size} />; }", "type Props = { label: string };"]
+  match: [files: {example.tsx: "Button.propTypes = { label: PropTypes.string };"}, files: {example.tsx: "Button.defaultProps = { size: \"md\" };"}]
+  no_match: [files: {example.tsx: "function Button({ size = \"md\" }: Props) { return <button data-size={size} />; }"}, files: {example.tsx: "type Props = { label: string };"}]

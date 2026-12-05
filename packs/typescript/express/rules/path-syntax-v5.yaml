@@ -20,10 +20,15 @@ when:
   dep: {ecosystem: npm, name: express, version: '>=5.0.0'}
 tests:
   match:
-    - "import express from \"express\";\n\nconst app = express();\napp.get(\"/files/*\", (req, res) => res.send(req.path));\n"
-    - "import express from \"express\";\n\nconst app = express();\napp.get(\"/user/:id?\", (req, res) => res.send(req.params.id));\n"
-    - "import { Router } from \"express\";\n\nexport const router = Router();\nrouter.use([\"/api\", \"/v1(.*)\"], (req, res, next) => next());\n"
+    - files:
+        example.ts: "import express from \"express\";\n\nconst app = express();\napp.get(\"/files/*\", (req, res) => res.send(req.path));\n"
+    - files:
+        example.ts: "import express from \"express\";\n\nconst app = express();\napp.get(\"/user/:id?\", (req, res) => res.send(req.params.id));\n"
+    - files:
+        example.ts: "import { Router } from \"express\";\n\nexport const router = Router();\nrouter.use([\"/api\", \"/v1(.*)\"], (req, res, next) => next());\n"
   no_match:
-    - "import express from \"express\";\n\nconst app = express();\napp.get(\"/files/*splat\", (req, res) => res.send(req.path));\napp.get(\"/file{.:ext}\", (req, res) => res.send(req.path));\napp.get(\"/user/:id\", (req, res) => res.send(req.params.id));\n"
-    - "const params = new URLSearchParams();\nparams.get(\"q?\");\n"
+    - files:
+        example.ts: "import express from \"express\";\n\nconst app = express();\napp.get(\"/files/*splat\", (req, res) => res.send(req.path));\napp.get(\"/file{.:ext}\", (req, res) => res.send(req.path));\napp.get(\"/user/:id\", (req, res) => res.send(req.params.id));\n"
+    - files:
+        example.ts: "const params = new URLSearchParams();\nparams.get(\"q?\");\n"
   deps: [{ecosystem: npm, name: "@types/express", version: "5.0.6"}]

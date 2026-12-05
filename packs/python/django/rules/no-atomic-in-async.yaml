@@ -20,9 +20,13 @@ enforce:
       needs: [{ecosystem: pypi, name: django-stubs}]
 tests:
   match:
-    - "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\nfrom django.db import transaction\n\n\nasync def publish(pk: int) -> None:\n    with transaction.atomic():\n        print(pk)\n"
-    - "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\nfrom django.db.transaction import atomic\n\n\n@atomic\nasync def publish(pk: int) -> None:\n    print(pk)\n"
-    - "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\nfrom django.db import transaction\n\n\n@transaction.atomic(using=\"default\")\nasync def publish(pk: int) -> None:\n    print(pk)\n"
+    - files:
+        example.py: "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\nfrom django.db import transaction\n\n\nasync def publish(pk: int) -> None:\n    with transaction.atomic():\n        print(pk)\n"
+    - files:
+        example.py: "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\nfrom django.db.transaction import atomic\n\n\n@atomic\nasync def publish(pk: int) -> None:\n    print(pk)\n"
+    - files:
+        example.py: "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\nfrom django.db import transaction\n\n\n@transaction.atomic(using=\"default\")\nasync def publish(pk: int) -> None:\n    print(pk)\n"
   no_match:
-    - "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\nimport contextlib\n\nfrom asgiref.sync import sync_to_async\nfrom django.db import transaction\n\n\n@transaction.atomic\ndef publish_sync(pk: int) -> None:\n    with transaction.atomic():\n        print(pk)\n\n\nasync def publish(pk: int) -> None:\n    with contextlib.suppress(KeyError):\n        await sync_to_async(publish_sync)(pk)\n"
+    - files:
+        example.py: "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\nimport contextlib\n\nfrom asgiref.sync import sync_to_async\nfrom django.db import transaction\n\n\n@transaction.atomic\ndef publish_sync(pk: int) -> None:\n    with transaction.atomic():\n        print(pk)\n\n\nasync def publish(pk: int) -> None:\n    with contextlib.suppress(KeyError):\n        await sync_to_async(publish_sync)(pk)\n"
   deps: [{ecosystem: pypi, name: django, version: "6.1.2"}, {ecosystem: pypi, name: django-stubs, version: "6.1.2"}]

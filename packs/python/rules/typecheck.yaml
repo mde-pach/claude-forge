@@ -5,5 +5,5 @@ enforce:
       phase: typecheck
       whole: {tool: ty, op: typecheck}
 tests:
-  match: ["x: int = \"one\"\n"]
-  no_match: ["x: int = 1\n"]
+  match: [files: {example.py: "x: int = \"one\"\n"}]
+  no_match: [files: {example.py: "x: int = 1\n"}]

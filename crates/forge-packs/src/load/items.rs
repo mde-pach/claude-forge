@@ -20,7 +20,7 @@ use crate::model::items::{
     Scope, ScopeFiles, Scratch, Setup, SetupAction, SetupStep, Severity, StandIn, TestDep, ToolCheck, TypeTest, Via,
 };
 use crate::model::support::{Placed, Tool};
-use crate::model::values::{FilePatterns, Pattern, Template};
+use crate::model::values::{FilePattern, FilePatterns, Pattern, Polarity, Template};
 use crate::model::{Owner, Section};
 use crate::wire::{capability as wc, policy as wp, rule as wr, setup as ws, Kind};
 
@@ -580,7 +580,7 @@ fn rule(id: RuleId, (f, w, raw): (&Found, wr::RuleFile, &Value), env: &Env<'_>, 
             replaces.push(r);
         }
     }
-    let tests = w.tests.as_ref().map(|t| rule_tests(t, file, ctx)).unwrap_or_default();
+    let tests = w.tests.as_ref().map(|t| rule_tests(t, &scope, file, ctx)).unwrap_or_default();
     Some(Rule {
         id,
         provenance: f.provenance(),
@@ -655,27 +655,52 @@ fn key_op(op: wr::KeyOp) -> KeyOp {
     }
 }
 
-fn rule_tests(t: &wr::RuleTests, file: &FileRef, ctx: &mut Ctx<'_>) -> RuleTests {
-    let case = |c: &wr::Case| match c {
-        wr::Case::Text(text) => RuleCase::Text { text: text.clone(), code: None },
-        wr::Case::Coded(c) => RuleCase::Text { text: c.text.clone(), code: Some(c.code.clone()) },
-        wr::Case::Fixture(fx) => RuleCase::Fixture {
-            head: fx.head.clone().unwrap_or_default().into_iter().collect(),
-            files: fx.files.clone().into_iter().collect(),
-            code: fx.code.clone(),
-        },
+/// The one path a rule's scope names, when its files are a single literal path (no wildcard, brace set or
+/// class): where a plain-text test case is written (04.83).
+fn literal_path(scope: &Scope) -> Option<String> {
+    let ScopeFiles::Matching(p) = &scope.files else { return None };
+    match p.entries() {
+        [FilePattern::Glob { polarity: Polarity::Include, glob, .. }] => {
+            let g = glob.as_str();
+            (!g.is_empty() && !g.ends_with('/') && !g.contains(['*', '?', '[', '{'])).then(|| g.to_owned())
+        }
+        _ => None,
+    }
+}
+
+fn rule_tests(t: &wr::RuleTests, scope: &Scope, file: &FileRef, ctx: &mut Ctx<'_>) -> RuleTests {
+    let literal = literal_path(scope);
+    let mut case = |list: &str, i: usize, c: &wr::Case| -> Option<RuleCase> {
+        let text = |text: &String, code: Option<String>, ctx: &mut Ctx<'_>| match &literal {
+            Some(path) => Some(RuleCase::Text { path: path.clone(), text: text.clone(), code }),
+            None => {
+                ctx.issues.error(
+                    file,
+                    format!("/tests/{list}/{i}"),
+                    "a text case is written at the rule's scope when it is one literal path; give a fixture {files: {<path>: <text>}} (04.83)",
+                );
+                None
+            }
+        };
+        match c {
+            wr::Case::Text(t) => text(t, None, ctx),
+            wr::Case::Coded(c) => text(&c.text, Some(c.code.clone()), ctx),
+            wr::Case::Fixture(fx) => Some(RuleCase::Fixture {
+                head: fx.head.clone().unwrap_or_default().into_iter().collect(),
+                files: fx.files.clone().into_iter().collect(),
+                code: fx.code.clone(),
+            }),
+        }
     };
+    let matching = t.match_.iter().flatten().enumerate().filter_map(|(i, c)| case("match", i, c)).collect();
+    let not_matching = t.no_match.iter().flatten().enumerate().filter_map(|(i, c)| case("no_match", i, c)).collect();
     let mut deps = Vec::new();
     for (i, d) in t.deps.iter().flatten().enumerate() {
         if let Some(e) = ecosystem(&d.ecosystem, file, format!("/tests/deps/{i}/ecosystem"), ctx) {
             deps.push(TestDep { ecosystem: e, name: d.name.clone(), version: d.version.clone() });
         }
     }
-    RuleTests {
-        matching: t.match_.iter().flatten().map(case).collect(),
-        not_matching: t.no_match.iter().flatten().map(case).collect(),
-        deps,
-    }
+    RuleTests { matching, not_matching, deps }
 }
 
 fn decider(d: wp::Decider) -> Decider {

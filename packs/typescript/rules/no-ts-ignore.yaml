@@ -7,5 +7,5 @@ enforce:
       rule: {kind: comment, regex: "^(//|/\\*)\\s*@ts-ignore"}
       stand_in: true
 tests:
-  match: ["// @ts-ignore\nconst x: number = \"a\";\n", "/* @ts-ignore */\nconst x: number = \"a\";\n"]
-  no_match: ["// @ts-expect-error legacy API\nconst x: number = \"a\";\n", "// ts-ignore is banned\nconst y = 1;\n"]
+  match: [files: {example.ts: "// @ts-ignore\nconst x: number = \"a\";\n"}, files: {example.ts: "/* @ts-ignore */\nconst x: number = \"a\";\n"}]
+  no_match: [files: {example.ts: "// @ts-expect-error legacy API\nconst x: number = \"a\";\n"}, files: {example.ts: "// ts-ignore is banned\nconst y = 1;\n"}]

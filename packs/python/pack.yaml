@@ -74,3 +74,6 @@ code:
   - kind: type-service
     name: ty
     description: "ty's settings (the environment, the packages without typing as Any, the rules' levels) and questions: each expression bound to a fresh name, the type hierarchy, a declaration's package from site-packages, the standard library, typeshed or a -stubs package; typing.Any and ty's Unknown say nothing"
+  - kind: write-deps
+    name: pyproject-deps
+    description: a rule test project's pyproject.toml (the case's, else a minimal project) with each package in [project] dependencies as name==version

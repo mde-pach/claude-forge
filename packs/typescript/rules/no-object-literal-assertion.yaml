@@ -8,12 +8,20 @@ enforce:
         T: {not: {regex: "^const$"}}
 tests:
   match:
-    - "type User = { id: number; name: string };\nexport const admin = { id: 1 } as User;\n"
-    - "type User = { id: number; name: string };\nexport const users = [{ id: 1, name: \"a\" }] as User[];\n"
-    - "export const totals = {} as Record<string, number>;\n"
+    - files:
+        example.ts: "type User = { id: number; name: string };\nexport const admin = { id: 1 } as User;\n"
+    - files:
+        example.ts: "type User = { id: number; name: string };\nexport const users = [{ id: 1, name: \"a\" }] as User[];\n"
+    - files:
+        example.ts: "export const totals = {} as Record<string, number>;\n"
   no_match:
-    - "type User = { id: number; name: string };\nexport const admin: User = { id: 1, name: \"a\" };\n"
-    - "type User = { id: number; name: string };\nexport const admin = { id: 1, name: \"a\" } satisfies User;\n"
-    - "export const roles = [\"admin\", \"editor\"] as const;\n"
-    - "export const ids = [] as number[];\n"
-    - "type User = { id: number };\ndeclare const raw: User | null;\nexport const user = raw as User;\n"
+    - files:
+        example.ts: "type User = { id: number; name: string };\nexport const admin: User = { id: 1, name: \"a\" };\n"
+    - files:
+        example.ts: "type User = { id: number; name: string };\nexport const admin = { id: 1, name: \"a\" } satisfies User;\n"
+    - files:
+        example.ts: "export const roles = [\"admin\", \"editor\"] as const;\n"
+    - files:
+        example.ts: "export const ids = [] as number[];\n"
+    - files:
+        example.ts: "type User = { id: number };\ndeclare const raw: User | null;\nexport const user = raw as User;\n"

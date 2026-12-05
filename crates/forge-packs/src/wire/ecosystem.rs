@@ -38,6 +38,7 @@ pub(crate) struct Ecosystem {
     pub(crate) environment: Option<Environment>,
     pub(crate) run_pinned: Option<Vec<String>>,
     pub(crate) install: Option<Vec<String>>,
+    pub(crate) write_deps: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]

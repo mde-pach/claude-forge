@@ -15,9 +15,13 @@ enforce:
         E: {type: {package: stripe, name: EventBase}}
 tests:
   match:
-    - "import type Stripe from \"stripe\";\n\nconst lastSeen = new Map<string, number>();\n\nexport function isStale(event: Stripe.Event, subscriptionId: string): boolean {\n  const last = lastSeen.get(subscriptionId) ?? 0;\n  if (event.created < last) return true;\n  lastSeen.set(subscriptionId, event.created);\n  return false;\n}\n"
-    - "import type Stripe from \"stripe\";\n\nexport function inOrder(events: Stripe.Event[]): Stripe.Event[] {\n  return [...events].sort((a, b) => a.created - b.created);\n}\n"
+    - files:
+        example.ts: "import type Stripe from \"stripe\";\n\nconst lastSeen = new Map<string, number>();\n\nexport function isStale(event: Stripe.Event, subscriptionId: string): boolean {\n  const last = lastSeen.get(subscriptionId) ?? 0;\n  if (event.created < last) return true;\n  lastSeen.set(subscriptionId, event.created);\n  return false;\n}\n"
+    - files:
+        example.ts: "import type Stripe from \"stripe\";\n\nexport function inOrder(events: Stripe.Event[]): Stripe.Event[] {\n  return [...events].sort((a, b) => a.created - b.created);\n}\n"
   no_match:
-    - "import type Stripe from \"stripe\";\n\nexport function record(event: Stripe.Event): { id: string; at: Date } {\n  return { id: event.id, at: new Date(event.created * 1000) };\n}\n"
-    - "type Row = { created: number };\n\nexport function newer(a: Row, b: Row): boolean {\n  return a.created > b.created;\n}\n"
+    - files:
+        example.ts: "import type Stripe from \"stripe\";\n\nexport function record(event: Stripe.Event): { id: string; at: Date } {\n  return { id: event.id, at: new Date(event.created * 1000) };\n}\n"
+    - files:
+        example.ts: "type Row = { created: number };\n\nexport function newer(a: Row, b: Row): boolean {\n  return a.created > b.created;\n}\n"
   deps: [{ecosystem: npm, name: stripe, version: "23.0.0"}]

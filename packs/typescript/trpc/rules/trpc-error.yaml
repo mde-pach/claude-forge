@@ -30,13 +30,21 @@ enforce:
             inside: {kind: try_statement, stopBy: neighbor}
 tests:
   match:
-    - "export const byId = publicProcedure.input(z.object({ id: z.string() })).query(async ({ input }) => {\n  const post = await db.post.find(input.id);\n  if (!post) throw new Error(\"Post not found\");\n  return post;\n});\n"
-    - "import { initTRPC } from \"@trpc/server\";\n\nconst t = initTRPC.create();\nexport const q = t.procedure.query(() => {\n  throw Error(\"nope\");\n});\n"
-    - "import { initTRPC } from \"@trpc/server\";\n\nconst t = initTRPC.create();\nconst authed = t.procedure.use(isAuthed);\nexport const q = authed.query(() => {\n  throw new Error(\"nope\");\n});\n"
-    - "export const del = authed.mutation(async ({ ctx, input }) => {\n  const rows = input.ids.map((id) => {\n    if (!id) throw new Error(\"empty id\");\n    return id;\n  });\n  await ctx.db.post.deleteMany({ where: { id: { in: rows } } });\n});\n"
+    - files:
+        example.ts: "export const byId = publicProcedure.input(z.object({ id: z.string() })).query(async ({ input }) => {\n  const post = await db.post.find(input.id);\n  if (!post) throw new Error(\"Post not found\");\n  return post;\n});\n"
+    - files:
+        example.ts: "import { initTRPC } from \"@trpc/server\";\n\nconst t = initTRPC.create();\nexport const q = t.procedure.query(() => {\n  throw Error(\"nope\");\n});\n"
+    - files:
+        example.ts: "import { initTRPC } from \"@trpc/server\";\n\nconst t = initTRPC.create();\nconst authed = t.procedure.use(isAuthed);\nexport const q = authed.query(() => {\n  throw new Error(\"nope\");\n});\n"
+    - files:
+        example.ts: "export const del = authed.mutation(async ({ ctx, input }) => {\n  const rows = input.ids.map((id) => {\n    if (!id) throw new Error(\"empty id\");\n    return id;\n  });\n  await ctx.db.post.deleteMany({ where: { id: { in: rows } } });\n});\n"
   no_match:
-    - "export const byId = publicProcedure.input(z.object({ id: z.string() })).query(async ({ input }) => {\n  const post = await db.post.find(input.id);\n  if (!post) throw new TRPCError({ code: \"NOT_FOUND\", message: \"Post not found\" });\n  return post;\n});\n"
-    - "const rows = await pool.query(sql, () => { throw new Error(\"x\"); });"
-    - "export function load() {\n  throw new Error(\"not a procedure\");\n}\n"
-    - "export const q = publicProcedure.query(async ({ ctx }) => {\n  try {\n    await retry(() => {\n      throw new Error(\"retry\");\n    });\n  } catch {\n    throw new TRPCError({ code: \"BAD_REQUEST\" });\n  }\n});\n"
-    - "const result = useQuery(() => {\n  throw new Error(\"not tRPC\");\n});\nconst r = db.query(() => {\n  throw new Error(\"no ctx\");\n});\n"
+    - files:
+        example.ts: "export const byId = publicProcedure.input(z.object({ id: z.string() })).query(async ({ input }) => {\n  const post = await db.post.find(input.id);\n  if (!post) throw new TRPCError({ code: \"NOT_FOUND\", message: \"Post not found\" });\n  return post;\n});\n"
+    - {files: {example.ts: "const rows = await pool.query(sql, () => { throw new Error(\"x\"); });"}}
+    - files:
+        example.ts: "export function load() {\n  throw new Error(\"not a procedure\");\n}\n"
+    - files:
+        example.ts: "export const q = publicProcedure.query(async ({ ctx }) => {\n  try {\n    await retry(() => {\n      throw new Error(\"retry\");\n    });\n  } catch {\n    throw new TRPCError({ code: \"BAD_REQUEST\" });\n  }\n});\n"
+    - files:
+        example.ts: "const result = useQuery(() => {\n  throw new Error(\"not tRPC\");\n});\nconst r = db.query(() => {\n  throw new Error(\"no ctx\");\n});\n"

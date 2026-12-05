@@ -24,11 +24,18 @@ enforce:
               - has: {field: source, regex: "^[\"']@temporalio/workflow[\"']$"}
 tests:
   match:
-    - "import { proxyActivities } from \"@temporalio/workflow\";\nimport { readFileSync } from \"node:fs\";\n\nexport async function report(): Promise<string> {\n  return readFileSync(\"/tmp/x\", \"utf8\");\n}\n"
-    - "import { proxyActivities } from \"@temporalio/workflow\";\nimport * as activities from \"@temporalio/activity\";\n\nexport async function wf(): Promise<void> {}\n"
-    - "import { sleep } from \"@temporalio/workflow\";\n\nexport async function order(): Promise<string> {\n  await sleep(\"1s\");\n  return crypto.randomUUID();\n}\n"
-    - "import { sleep } from \"@temporalio/workflow\";\n\nconst os = require(\"os\");\n\nexport async function host(): Promise<string> {\n  await sleep(1);\n  return os.hostname();\n}\n"
+    - files:
+        example.ts: "import { proxyActivities } from \"@temporalio/workflow\";\nimport { readFileSync } from \"node:fs\";\n\nexport async function report(): Promise<string> {\n  return readFileSync(\"/tmp/x\", \"utf8\");\n}\n"
+    - files:
+        example.ts: "import { proxyActivities } from \"@temporalio/workflow\";\nimport * as activities from \"@temporalio/activity\";\n\nexport async function wf(): Promise<void> {}\n"
+    - files:
+        example.ts: "import { sleep } from \"@temporalio/workflow\";\n\nexport async function order(): Promise<string> {\n  await sleep(\"1s\");\n  return crypto.randomUUID();\n}\n"
+    - files:
+        example.ts: "import { sleep } from \"@temporalio/workflow\";\n\nconst os = require(\"os\");\n\nexport async function host(): Promise<string> {\n  await sleep(1);\n  return os.hostname();\n}\n"
   no_match:
-    - "import { proxyActivities, uuid4 } from \"@temporalio/workflow\";\nimport type * as activities from \"./activities\";\n\nconst { charge } = proxyActivities<typeof activities>({ startToCloseTimeout: \"1 minute\" });\n\nexport async function order(): Promise<string> {\n  await charge();\n  return uuid4();\n}\n"
-    - "import { readFile } from \"node:fs/promises\";\nimport { Context } from \"@temporalio/activity\";\n\nexport async function load(path: string): Promise<string> {\n  Context.current().heartbeat();\n  return readFile(path, \"utf8\");\n}\n"
-    - "import type { WorkflowInfo } from \"@temporalio/workflow\";\nimport { createHash } from \"node:crypto\";\n\nexport const id = (info: WorkflowInfo) => createHash(\"sha256\").update(info.workflowId).digest(\"hex\");\n"
+    - files:
+        example.ts: "import { proxyActivities, uuid4 } from \"@temporalio/workflow\";\nimport type * as activities from \"./activities\";\n\nconst { charge } = proxyActivities<typeof activities>({ startToCloseTimeout: \"1 minute\" });\n\nexport async function order(): Promise<string> {\n  await charge();\n  return uuid4();\n}\n"
+    - files:
+        example.ts: "import { readFile } from \"node:fs/promises\";\nimport { Context } from \"@temporalio/activity\";\n\nexport async function load(path: string): Promise<string> {\n  Context.current().heartbeat();\n  return readFile(path, \"utf8\");\n}\n"
+    - files:
+        example.ts: "import type { WorkflowInfo } from \"@temporalio/workflow\";\nimport { createHash } from \"node:crypto\";\n\nexport const id = (info: WorkflowInfo) => createHash(\"sha256\").update(info.workflowId).digest(\"hex\");\n"

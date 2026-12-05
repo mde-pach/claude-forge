@@ -7,5 +7,5 @@ enforce:
           - {pattern: "process.env.NODE_TEST_CONTEXT"}
           - {pattern: "process.env[\"NODE_TEST_CONTEXT\"]"}
 tests:
-  match: ["export const quiet = Boolean(process.env.NODE_TEST_CONTEXT);\n"]
-  no_match: ["export const quiet = Boolean(process.env.QUIET);\n"]
+  match: [files: {example.ts: "export const quiet = Boolean(process.env.NODE_TEST_CONTEXT);\n"}]
+  no_match: [files: {example.ts: "export const quiet = Boolean(process.env.QUIET);\n"}]

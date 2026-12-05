@@ -15,9 +15,14 @@ enforce:
         L: {type: {module: logging, name: [Logger, LoggerAdapter]}}
 tests:
   match:
-    - "import logging\n\nlogger = logging.getLogger(__name__)\n\n\ndef pay() -> None: ...\n\n\ndef charge() -> None:\n    try:\n        pay()\n    except ValueError:\n        logger.error(\"payment failed\")\n"
-    - "import logging\n\nbilling = logging.LoggerAdapter(logging.getLogger(\"billing\"), {\"shop\": 1})\n\n\ndef pay() -> None: ...\n\n\ndef charge() -> None:\n    try:\n        pay()\n    except (ValueError, KeyError) as err:\n        if err.args:\n            billing.error(\"payment failed: %s\", err)\n"
+    - files:
+        example.py: "import logging\n\nlogger = logging.getLogger(__name__)\n\n\ndef pay() -> None: ...\n\n\ndef charge() -> None:\n    try:\n        pay()\n    except ValueError:\n        logger.error(\"payment failed\")\n"
+    - files:
+        example.py: "import logging\n\nbilling = logging.LoggerAdapter(logging.getLogger(\"billing\"), {\"shop\": 1})\n\n\ndef pay() -> None: ...\n\n\ndef charge() -> None:\n    try:\n        pay()\n    except (ValueError, KeyError) as err:\n        if err.args:\n            billing.error(\"payment failed: %s\", err)\n"
   no_match:
-    - "import logging\n\nlogger = logging.getLogger(__name__)\n\n\ndef pay() -> None: ...\n\n\ndef charge() -> None:\n    try:\n        pay()\n    except ValueError:\n        logger.exception(\"payment failed\")\n    except KeyError:\n        logger.error(\"no such account\", exc_info=True)\n"
-    - "import logging\n\nlogger = logging.getLogger(__name__)\n\n\ndef charge(amount: int) -> None:\n    if amount < 0:\n        logger.error(\"negative amount\")\n"
-    - "class Console:\n    def error(self, text: str) -> None:\n        print(text)\n\n\nlog = Console()\n\n\ndef parse(text: str) -> int:\n    try:\n        return int(text)\n    except ValueError:\n        log.error(\"not a number\")\n        return 0\n"
+    - files:
+        example.py: "import logging\n\nlogger = logging.getLogger(__name__)\n\n\ndef pay() -> None: ...\n\n\ndef charge() -> None:\n    try:\n        pay()\n    except ValueError:\n        logger.exception(\"payment failed\")\n    except KeyError:\n        logger.error(\"no such account\", exc_info=True)\n"
+    - files:
+        example.py: "import logging\n\nlogger = logging.getLogger(__name__)\n\n\ndef charge(amount: int) -> None:\n    if amount < 0:\n        logger.error(\"negative amount\")\n"
+    - files:
+        example.py: "class Console:\n    def error(self, text: str) -> None:\n        print(text)\n\n\nlog = Console()\n\n\ndef parse(text: str) -> int:\n    try:\n        return int(text)\n    except ValueError:\n        log.error(\"not a number\")\n        return 0\n"

@@ -8,5 +8,5 @@ enforce:
       files: {tool: biome, op: fix}
       format_stdin: {tool: biome, op: format}
 tests:
-  match: ["export const same = (a: number, b: number) => a == b;\n"]
-  no_match: ["export const same = (a: number, b: number) => a === b;\n"]
+  match: [files: {example.ts: "export const same = (a: number, b: number) => a == b;\n"}]
+  no_match: [files: {example.ts: "export const same = (a: number, b: number) => a === b;\n"}]

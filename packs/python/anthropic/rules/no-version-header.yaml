@@ -17,9 +17,13 @@ enforce:
         CALL: {type: {package: anthropic}}
 tests:
   match:
-    - "from anthropic import Anthropic\n\nclient = Anthropic(default_headers={\"anthropic-version\": \"2023-06-01\"})\n"
-    - "from anthropic import Anthropic\n\nclient = Anthropic()\nreply = client.messages.create(\n    model=\"claude-opus-5-5\",\n    max_tokens=1024,\n    messages=[{\"role\": \"user\", \"content\": \"Hi\"}],\n    extra_headers={\"anthropic-version\": \"2023-06-01\"},\n)\n"
+    - files:
+        example.py: "from anthropic import Anthropic\n\nclient = Anthropic(default_headers={\"anthropic-version\": \"2023-06-01\"})\n"
+    - files:
+        example.py: "from anthropic import Anthropic\n\nclient = Anthropic()\nreply = client.messages.create(\n    model=\"claude-opus-5-5\",\n    max_tokens=1024,\n    messages=[{\"role\": \"user\", \"content\": \"Hi\"}],\n    extra_headers={\"anthropic-version\": \"2023-06-01\"},\n)\n"
   no_match:
-    - "from anthropic import Anthropic\n\nclient = Anthropic(default_headers={\"x-team\": \"search\"})\n"
-    - "def send(default_headers: dict[str, str]) -> None:\n    pass\n\n\nsend(default_headers={\"anthropic-version\": \"2023-06-01\"})\n"
+    - files:
+        example.py: "from anthropic import Anthropic\n\nclient = Anthropic(default_headers={\"x-team\": \"search\"})\n"
+    - files:
+        example.py: "def send(default_headers: dict[str, str]) -> None:\n    pass\n\n\nsend(default_headers={\"anthropic-version\": \"2023-06-01\"})\n"
   deps: [{ecosystem: pypi, name: anthropic, version: "2.3.0"}, {ecosystem: pypi, name: openai, version: "3.37.0"}]

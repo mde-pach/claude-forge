@@ -19,9 +19,13 @@ enforce:
         M: {type: {package: mongoose, name: [Model, Query]}}
 tests:
   match:
-    - "import { model, Schema } from \"mongoose\";\n\nconst User = model(\"User\", new Schema({ name: String }));\n\nexport const r = (n: string) => User.find({ $where: `this.name == '${n}'` });\n"
-    - "import { model, Schema } from \"mongoose\";\n\nconst User = model(\"User\", new Schema({ age: Number }));\n\nexport const adults = User.find().$where(\"this.age >= 18\");\n"
+    - files:
+        example.ts: "import { model, Schema } from \"mongoose\";\n\nconst User = model(\"User\", new Schema({ name: String }));\n\nexport const r = (n: string) => User.find({ $where: `this.name == '${n}'` });\n"
+    - files:
+        example.ts: "import { model, Schema } from \"mongoose\";\n\nconst User = model(\"User\", new Schema({ age: Number }));\n\nexport const adults = User.find().$where(\"this.age >= 18\");\n"
   no_match:
-    - "import { model, Schema } from \"mongoose\";\n\nconst User = model(\"User\", new Schema({ age: Number }));\n\nexport const adults = User.find({ age: { $gte: 18 } });\n"
-    - "const builder = { find: (q: object) => q };\n\nexport const q = builder.find({ $where: \"x\" });\n"
+    - files:
+        example.ts: "import { model, Schema } from \"mongoose\";\n\nconst User = model(\"User\", new Schema({ age: Number }));\n\nexport const adults = User.find({ age: { $gte: 18 } });\n"
+    - files:
+        example.ts: "const builder = { find: (q: object) => q };\n\nexport const q = builder.find({ $where: \"x\" });\n"
   deps: [{ecosystem: npm, name: mongoose, version: "9.11.1"}]

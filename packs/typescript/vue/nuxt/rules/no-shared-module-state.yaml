@@ -9,5 +9,5 @@ enforce:
           kind: variable_declarator
           inside: {kind: lexical_declaration, any: [inside: {kind: program}, inside: {kind: export_statement, inside: {kind: program}}]}
 tests:
-  match: ["import { ref } from \"vue\";\n\nconst user = ref<string | null>(null);\nexport function useUser() {\n  return user;\n}\n", "export const cart = reactive({ items: [] as string[] });\n"]
-  no_match: ["export function useUser() {\n  const user = ref<string | null>(null);\n  return user;\n}\n", "export const useCart = () => useState(\"cart\", () => [] as string[]);\n", "export const useFlag = () => {\n  const on = shallowRef(false);\n  return on;\n};\n"]
+  match: [files: {composables/example.ts: "import { ref } from \"vue\";\n\nconst user = ref<string | null>(null);\nexport function useUser() {\n  return user;\n}\n"}, files: {composables/example.ts: "export const cart = reactive({ items: [] as string[] });\n"}]
+  no_match: [files: {composables/example.ts: "export function useUser() {\n  const user = ref<string | null>(null);\n  return user;\n}\n"}, files: {composables/example.ts: "export const useCart = () => useState(\"cart\", () => [] as string[]);\n"}, files: {composables/example.ts: "export const useFlag = () => {\n  const on = shallowRef(false);\n  return on;\n};\n"}]

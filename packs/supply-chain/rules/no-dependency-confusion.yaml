@@ -5,14 +5,24 @@ enforce:
       pattern: "--extra-index-url|PIP_EXTRA_INDEX_URL|^\\s*extra-index-url\\s*=\\s*[^\\s\"'\\[]|(index-strategy\\s*=\\s*[\"']|UV_INDEX_STRATEGY=[\"']?|--index-strategy[= ])unsafe-(best|first)-match"
 tests:
   match:
-    - "--extra-index-url https://pypi.internal/simple\nacme-utils==1.4.0\n"
-    - "[global]\nextra-index-url = https://pypi.internal/simple\n"
-    - "RUN pip install --extra-index-url https://pypi.internal/simple acme-utils\n"
-    - "PIP_EXTRA_INDEX_URL=https://pypi.internal/simple\n"
-    - "[tool.uv]\nindex-strategy = \"unsafe-best-match\"\n"
-    - "UV_INDEX_STRATEGY=unsafe-first-match\n"
+    - files:
+        requirementsexample.txt: "--extra-index-url https://pypi.internal/simple\nacme-utils==1.4.0\n"
+    - files:
+        requirementsexample.txt: "[global]\nextra-index-url = https://pypi.internal/simple\n"
+    - files:
+        requirementsexample.txt: "RUN pip install --extra-index-url https://pypi.internal/simple acme-utils\n"
+    - files:
+        requirementsexample.txt: "PIP_EXTRA_INDEX_URL=https://pypi.internal/simple\n"
+    - files:
+        requirementsexample.txt: "[tool.uv]\nindex-strategy = \"unsafe-best-match\"\n"
+    - files:
+        requirementsexample.txt: "UV_INDEX_STRATEGY=unsafe-first-match\n"
   no_match:
-    - "--index-url https://pypi.internal/simple\nacme-utils==1.4.0\n"
-    - "[tool.uv]\nextra-index-url = [\"https://download.pytorch.org/whl/cpu\"]\n"
-    - "[[tool.uv.index]]\nname = \"internal\"\nurl = \"https://pypi.internal/simple\"\n"
-    - "[tool.uv]\nindex-strategy = \"first-index\"\n"
+    - files:
+        requirementsexample.txt: "--index-url https://pypi.internal/simple\nacme-utils==1.4.0\n"
+    - files:
+        requirementsexample.txt: "[tool.uv]\nextra-index-url = [\"https://download.pytorch.org/whl/cpu\"]\n"
+    - files:
+        requirementsexample.txt: "[[tool.uv.index]]\nname = \"internal\"\nurl = \"https://pypi.internal/simple\"\n"
+    - files:
+        requirementsexample.txt: "[tool.uv]\nindex-strategy = \"first-index\"\n"

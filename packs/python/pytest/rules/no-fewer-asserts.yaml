@@ -6,4 +6,4 @@ enforce:
       rule: {kind: assert_statement}
 tests:
   match: [{head: {tests/test_example.py: "def test_a():\n    assert f() == 1\n"}, files: {tests/test_example.py: ''}}]
-  no_match: ["def test_a():\n    f()\n"]
+  no_match: [files: {test_example.py: "def test_a():\n    f()\n"}]

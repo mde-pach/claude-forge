@@ -4,5 +4,5 @@ enforce:
   - grep:
       pattern: "^apiVersion:\\s*[\"']?v1[\"']?\\s*$"
 tests:
-  match: ["apiVersion: v1\nname: shop\nversion: 0.1.0\n", "apiVersion: \"v1\"\nname: shop\nversion: 0.1.0\n"]
-  no_match: ["apiVersion: v2\nname: shop\nversion: 0.1.0\ntype: application\n", "apiVersion: v2\nname: shop\nversion: 0.1.0\nannotations:\n  apiVersion: v1\n"]
+  match: [files: {Chart.yaml: "apiVersion: v1\nname: shop\nversion: 0.1.0\n"}, files: {Chart.yaml: "apiVersion: \"v1\"\nname: shop\nversion: 0.1.0\n"}]
+  no_match: [files: {Chart.yaml: "apiVersion: v2\nname: shop\nversion: 0.1.0\ntype: application\n"}, files: {Chart.yaml: "apiVersion: v2\nname: shop\nversion: 0.1.0\nannotations:\n  apiVersion: v1\n"}]

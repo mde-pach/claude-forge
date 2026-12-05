@@ -7,5 +7,5 @@ enforce:
       rule: {kind: non_null_expression}
       stand_in: true
 tests:
-  match: ["declare const users: string[];\nexport const u = users.find((x) => x === \"a\")!;\n", "declare const el: HTMLElement | null;\nel!.focus();\n"]
-  no_match: ["declare const users: string[];\nexport const u = users.find((x) => x === \"a\");\nif (!u) throw new Error(\"missing\");\n", "declare const el: HTMLElement | null;\nel?.focus();\nexport const ok = 1 !== 2;\n"]
+  match: [files: {example.ts: "declare const users: string[];\nexport const u = users.find((x) => x === \"a\")!;\n"}, files: {example.ts: "declare const el: HTMLElement | null;\nel!.focus();\n"}]
+  no_match: [files: {example.ts: "declare const users: string[];\nexport const u = users.find((x) => x === \"a\");\nif (!u) throw new Error(\"missing\");\n"}, files: {example.ts: "declare const el: HTMLElement | null;\nel?.focus();\nexport const ok = 1 !== 2;\n"}]

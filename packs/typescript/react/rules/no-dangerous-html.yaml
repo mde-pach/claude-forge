@@ -15,5 +15,5 @@ enforce:
       rule: {kind: jsx_attribute, has: {kind: property_identifier, regex: "^dangerouslySetInnerHTML$"}}
       stand_in: true
 tests:
-  match: ["export const C = ({ comment }: { comment: string }) => <div dangerouslySetInnerHTML={{ __html: comment }} />;\n", "export const M = ({ md }: { md: string }) => <p dangerouslySetInnerHTML={{ __html: md }} />;\n"]
-  no_match: ["export const C = ({ comment }: { comment: string }) => <div>{comment}</div>;\n", "export const M = ({ md }: { md: string }) => <p title={md} />;\n"]
+  match: [files: {example.tsx: "export const C = ({ comment }: { comment: string }) => <div dangerouslySetInnerHTML={{ __html: comment }} />;\n"}, files: {example.tsx: "export const M = ({ md }: { md: string }) => <p dangerouslySetInnerHTML={{ __html: md }} />;\n"}]
+  no_match: [files: {example.tsx: "export const C = ({ comment }: { comment: string }) => <div>{comment}</div>;\n"}, files: {example.tsx: "export const M = ({ md }: { md: string }) => <p title={md} />;\n"}]

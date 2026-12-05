@@ -11,7 +11,10 @@ enforce:
           - {pattern: "nock.restore()"}
 tests:
   match:
-    - "import nock from \"nock\";\nimport { expect, it } from \"vitest\";\n\nit(\"reads live rates\", async () => {\n  nock.enableNetConnect();\n  const res = await fetch(\"https://api.example.com/rates\");\n  expect(res.ok).toBe(true);\n});\n"
-    - "import nock from \"nock\";\nimport { afterAll } from \"vitest\";\n\nafterAll(() => {\n  nock.restore();\n});\n"
+    - files:
+        example.test.ts: "import nock from \"nock\";\nimport { expect, it } from \"vitest\";\n\nit(\"reads live rates\", async () => {\n  nock.enableNetConnect();\n  const res = await fetch(\"https://api.example.com/rates\");\n  expect(res.ok).toBe(true);\n});\n"
+    - files:
+        example.test.ts: "import nock from \"nock\";\nimport { afterAll } from \"vitest\";\n\nafterAll(() => {\n  nock.restore();\n});\n"
   no_match:
-    - "import nock from \"nock\";\nimport { expect, it } from \"vitest\";\n\nit(\"reads rates\", async () => {\n  nock(\"https://api.example.com\").get(\"/rates\").reply(200, { eur: 1 });\n  const res = await fetch(\"https://api.example.com/rates\");\n  expect(res.ok).toBe(true);\n});\n"
+    - files:
+        example.test.ts: "import nock from \"nock\";\nimport { expect, it } from \"vitest\";\n\nit(\"reads rates\", async () => {\n  nock(\"https://api.example.com\").get(\"/rates\").reply(200, { eur: 1 });\n  const res = await fetch(\"https://api.example.com/rates\");\n  expect(res.ok).toBe(true);\n});\n"

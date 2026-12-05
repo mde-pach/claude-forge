@@ -15,6 +15,7 @@ ecosystems:
       base: {as: packages}
     # an example project's install, with Forge's Bun
     install: [bun, install, --silent]
+    write_deps: package-json-deps
 facts:
   js.pm:
     description: "The place's JavaScript package manager: the one pinned, else its lock, else its config, else npm with a package.json."

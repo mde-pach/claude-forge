@@ -12,8 +12,12 @@ enforce:
           has: {field: key, regex: "^[\"']?(Query|Mutation|Subscription)[\"']?$"}
 tests:
   match:
-    - "export const resolvers = {\n  Query: {\n    user: (_: unknown, args: { id: string }) => {\n      if (!args.id) throw new Error(\"id is required\");\n      return { id: args.id };\n    },\n  },\n};\n"
-    - "export const resolvers = {\n  Mutation: {\n    async deletePost() {\n      throw new Error(\"not allowed\");\n    },\n  },\n};\n"
+    - files:
+        example.ts: "export const resolvers = {\n  Query: {\n    user: (_: unknown, args: { id: string }) => {\n      if (!args.id) throw new Error(\"id is required\");\n      return { id: args.id };\n    },\n  },\n};\n"
+    - files:
+        example.ts: "export const resolvers = {\n  Mutation: {\n    async deletePost() {\n      throw new Error(\"not allowed\");\n    },\n  },\n};\n"
   no_match:
-    - "import { GraphQLError } from \"graphql\";\n\nexport const resolvers = {\n  Query: {\n    user: (_: unknown, args: { id: string }) => {\n      if (!args.id) throw new GraphQLError(\"id is required\", { extensions: { code: \"BAD_USER_INPUT\" } });\n      return { id: args.id };\n    },\n  },\n};\n"
-    - "export function parse(s: string) {\n  if (!s) throw new Error(\"empty\");\n  return s;\n}\n"
+    - files:
+        example.ts: "import { GraphQLError } from \"graphql\";\n\nexport const resolvers = {\n  Query: {\n    user: (_: unknown, args: { id: string }) => {\n      if (!args.id) throw new GraphQLError(\"id is required\", { extensions: { code: \"BAD_USER_INPUT\" } });\n      return { id: args.id };\n    },\n  },\n};\n"
+    - files:
+        example.ts: "export function parse(s: string) {\n  if (!s) throw new Error(\"empty\");\n  return s;\n}\n"

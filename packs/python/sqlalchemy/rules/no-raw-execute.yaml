@@ -5,5 +5,5 @@ enforce:
       rule: {any: [pattern: "$X.execute($S)", pattern: "$X.execute($S, $$$R)"]}
       constraints: {S: {kind: string}}
 tests:
-  match: ["await session.execute(\"DELETE FROM users\")", "conn.execute('SELECT 1', {})"]
-  no_match: ["await session.execute(select(User))", "await session.execute(text(\"SELECT 1\"))"]
+  match: [files: {example.py: "await session.execute(\"DELETE FROM users\")"}, files: {example.py: "conn.execute('SELECT 1', {})"}]
+  no_match: [files: {example.py: "await session.execute(select(User))"}, files: {example.py: "await session.execute(text(\"SELECT 1\"))"}]

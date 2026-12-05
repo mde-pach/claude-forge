@@ -22,8 +22,11 @@ when:
   dep: {ecosystem: pypi, name: django, version: '>=6.1'}
 tests:
   match:
-    - "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\ndef everything() -> list[Article]:\n    return list(Article.objects.select_related())\n"
-    - "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\ndef ids() -> list[int]:\n    return list(Article.objects.filter(title=\"a\").values_list(flat=True))\n"
+    - files:
+        example.py: "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\ndef everything() -> list[Article]:\n    return list(Article.objects.select_related())\n"
+    - files:
+        example.py: "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\ndef ids() -> list[int]:\n    return list(Article.objects.filter(title=\"a\").values_list(flat=True))\n"
   no_match:
-    - "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\ndef everything() -> list[Article]:\n    return list(Article.objects.select_related(\"author\"))\n\n\ndef titles() -> list[str]:\n    return list(Article.objects.values_list(\"title\", flat=True))\n"
+    - files:
+        example.py: "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\ndef everything() -> list[Article]:\n    return list(Article.objects.select_related(\"author\"))\n\n\ndef titles() -> list[str]:\n    return list(Article.objects.values_list(\"title\", flat=True))\n"
   deps: [{ecosystem: pypi, name: django, version: "6.1.2"}, {ecosystem: pypi, name: django-stubs, version: "6.1.2"}]

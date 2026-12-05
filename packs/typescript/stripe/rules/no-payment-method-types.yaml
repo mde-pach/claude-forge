@@ -26,9 +26,13 @@ enforce:
         S: {type: {package: stripe, name: Stripe}}
 tests:
   match:
-    - "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function pay(orderId: string) {\n  return stripe.paymentIntents.create({ amount: 1000, currency: \"eur\", payment_method_types: [\"card\"] }, { idempotencyKey: orderId });\n}\n"
-    - "import Stripe from \"stripe\";\n\nexport async function checkout(stripe: Stripe) {\n  return stripe.checkout.sessions.create({ mode: \"payment\", payment_method_types: [\"card\", \"ideal\"], success_url: \"https://example.com/ok\" });\n}\n"
+    - files:
+        example.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function pay(orderId: string) {\n  return stripe.paymentIntents.create({ amount: 1000, currency: \"eur\", payment_method_types: [\"card\"] }, { idempotencyKey: orderId });\n}\n"
+    - files:
+        example.ts: "import Stripe from \"stripe\";\n\nexport async function checkout(stripe: Stripe) {\n  return stripe.checkout.sessions.create({ mode: \"payment\", payment_method_types: [\"card\", \"ideal\"], success_url: \"https://example.com/ok\" });\n}\n"
   no_match:
-    - "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function pay(orderId: string) {\n  return stripe.paymentIntents.create({ amount: 1000, currency: \"eur\", automatic_payment_methods: { enabled: true } }, { idempotencyKey: orderId });\n}\n"
-    - "import Stripe from \"stripe\";\n\nexport async function terminal(stripe: Stripe, orderId: string) {\n  return stripe.paymentIntents.create({ amount: 1000, currency: \"eur\", payment_method_types: [\"card_present\"], capture_method: \"manual\" }, { idempotencyKey: orderId });\n}\n"
+    - files:
+        example.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function pay(orderId: string) {\n  return stripe.paymentIntents.create({ amount: 1000, currency: \"eur\", automatic_payment_methods: { enabled: true } }, { idempotencyKey: orderId });\n}\n"
+    - files:
+        example.ts: "import Stripe from \"stripe\";\n\nexport async function terminal(stripe: Stripe, orderId: string) {\n  return stripe.paymentIntents.create({ amount: 1000, currency: \"eur\", payment_method_types: [\"card_present\"], capture_method: \"manual\" }, { idempotencyKey: orderId });\n}\n"
   deps: [{ecosystem: npm, name: stripe, version: "23.0.0"}]

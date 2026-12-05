@@ -28,14 +28,24 @@ enforce:
                 has: {field: function, regex: "^Math\\.(round|floor|ceil|trunc)$"}
 tests:
   match:
-    - "export function total(form: FormData): number {\n  const price = parseFloat(String(form.get(\"price\")));\n  return price;\n}\n"
-    - "type Item = { unitPrice: string; quantity: number };\n\nexport const lineTotal = (item: Item): number => Number(item.unitPrice) * item.quantity;\n"
-    - "export function withVat(subtotal: number): number {\n  return subtotal * 1.2;\n}\n"
-    - "type Order = { total_amount: number };\n\nexport const tax = (o: Order): number => o.total_amount * 0.21;\n"
+    - files:
+        example.ts: "export function total(form: FormData): number {\n  const price = parseFloat(String(form.get(\"price\")));\n  return price;\n}\n"
+    - files:
+        example.ts: "type Item = { unitPrice: string; quantity: number };\n\nexport const lineTotal = (item: Item): number => Number(item.unitPrice) * item.quantity;\n"
+    - files:
+        example.ts: "export function withVat(subtotal: number): number {\n  return subtotal * 1.2;\n}\n"
+    - files:
+        example.ts: "type Order = { total_amount: number };\n\nexport const tax = (o: Order): number => o.total_amount * 0.21;\n"
   no_match:
-    - "export function toCents(price: string): number {\n  return Math.round(parseFloat(price) * 100);\n}\n"
-    - "export function withVat(subtotalCents: number): number {\n  return Math.round(subtotalCents * 1.2);\n}\n"
-    - "export const pages = (totalCount: string): number => Number(totalCount);\n"
-    - "export const rate = (taxRate: string): number => parseFloat(taxRate);\n"
-    - "export const feed = (feedId: string): number => Number(feedId);\n"
-    - "export const width = (w: string): number => parseFloat(w) * 1.5;\n"
+    - files:
+        example.ts: "export function toCents(price: string): number {\n  return Math.round(parseFloat(price) * 100);\n}\n"
+    - files:
+        example.ts: "export function withVat(subtotalCents: number): number {\n  return Math.round(subtotalCents * 1.2);\n}\n"
+    - files:
+        example.ts: "export const pages = (totalCount: string): number => Number(totalCount);\n"
+    - files:
+        example.ts: "export const rate = (taxRate: string): number => parseFloat(taxRate);\n"
+    - files:
+        example.ts: "export const feed = (feedId: string): number => Number(feedId);\n"
+    - files:
+        example.ts: "export const width = (w: string): number => parseFloat(w) * 1.5;\n"

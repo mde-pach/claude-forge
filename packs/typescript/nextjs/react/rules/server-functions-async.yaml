@@ -31,10 +31,16 @@ enforce:
             - kind: class
 tests:
   match:
-    - "'use server';\n\nexport const LIMIT = 10;\nexport async function save() {}\n"
-    - "\"use server\";\n\nexport function remove(id: string) {\n  return id;\n}\nexport const rename = (id: string) => id;\n"
-    - "'use server';\n\nexport default { a: 1 };\n"
-    - "'use server';\n\nexport class Store {}\n"
+    - files:
+        example.ts: "'use server';\n\nexport const LIMIT = 10;\nexport async function save() {}\n"
+    - files:
+        example.ts: "\"use server\";\n\nexport function remove(id: string) {\n  return id;\n}\nexport const rename = (id: string) => id;\n"
+    - files:
+        example.ts: "'use server';\n\nexport default { a: 1 };\n"
+    - files:
+        example.ts: "'use server';\n\nexport class Store {}\n"
   no_match:
-    - "'use server';\n\nexport async function save() {}\nexport const remove = async (id: string) => id;\nexport const archive = withAuth(async (id: string) => id);\nexport type Result = { ok: boolean };\nexport interface I { a: number }\nexport default async function submit() {}\n"
-    - "export const LIMIT = 10;\nexport function f() {}\n"
+    - files:
+        example.ts: "'use server';\n\nexport async function save() {}\nexport const remove = async (id: string) => id;\nexport const archive = withAuth(async (id: string) => id);\nexport type Result = { ok: boolean };\nexport interface I { a: number }\nexport default async function submit() {}\n"
+    - files:
+        example.ts: "export const LIMIT = 10;\nexport function f() {}\n"

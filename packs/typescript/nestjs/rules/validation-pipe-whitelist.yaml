@@ -14,9 +14,13 @@ enforce:
         N: {type: {package: "@nestjs/common", name: ValidationPipe}}
 tests:
   match:
-    - "import { ValidationPipe } from \"@nestjs/common\";\n\nexport const pipe = new ValidationPipe();\n"
-    - "import { ValidationPipe as VP } from \"@nestjs/common\";\n\nexport const pipe = new VP({ transform: true, whitelist: false });\n"
+    - files:
+        example.ts: "import { ValidationPipe } from \"@nestjs/common\";\n\nexport const pipe = new ValidationPipe();\n"
+    - files:
+        example.ts: "import { ValidationPipe as VP } from \"@nestjs/common\";\n\nexport const pipe = new VP({ transform: true, whitelist: false });\n"
   no_match:
-    - "import { ValidationPipe } from \"@nestjs/common\";\n\nexport const pipe = new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true });\n"
-    - "class ValidationPipe {\n  constructor(readonly opts: object = {}) {}\n}\n\nexport const pipe = new ValidationPipe();\n"
+    - files:
+        example.ts: "import { ValidationPipe } from \"@nestjs/common\";\n\nexport const pipe = new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true });\n"
+    - files:
+        example.ts: "class ValidationPipe {\n  constructor(readonly opts: object = {}) {}\n}\n\nexport const pipe = new ValidationPipe();\n"
   deps: [{ecosystem: npm, name: "@nestjs/common", version: "11.2.7"}, {ecosystem: npm, name: reflect-metadata, version: "0.2.2"}, {ecosystem: npm, name: rxjs, version: "7.8.2"}]

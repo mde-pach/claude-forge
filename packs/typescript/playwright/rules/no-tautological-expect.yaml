@@ -16,5 +16,5 @@ enforce:
                   field: arguments
                   has: {nthChild: 1, any: [kind: "true", kind: "false", kind: "null", kind: undefined, kind: number, kind: string]}
 tests:
-  match: ["import { expect, test } from \"@playwright/test\";\n\ntest(\"home\", async ({ page }) => {\n  await page.goto(\"/\");\n  expect(true).toBe(true);\n});\n"]
-  no_match: ["import { expect, test } from \"@playwright/test\";\n\ntest(\"home\", async ({ page }) => {\n  await page.goto(\"/\");\n  await expect(page.getByRole(\"heading\")).toHaveText(\"Shop\");\n});\n"]
+  match: [files: {e2e/example.ts: "import { expect, test } from \"@playwright/test\";\n\ntest(\"home\", async ({ page }) => {\n  await page.goto(\"/\");\n  expect(true).toBe(true);\n});\n"}]
+  no_match: [files: {e2e/example.ts: "import { expect, test } from \"@playwright/test\";\n\ntest(\"home\", async ({ page }) => {\n  await page.goto(\"/\");\n  await expect(page.getByRole(\"heading\")).toHaveText(\"Shop\");\n});\n"}]

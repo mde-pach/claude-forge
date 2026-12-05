@@ -41,13 +41,22 @@ enforce:
             - {kind: identifier, regex: "^(parse|safeParse|parseAsync|safeParseAsync|parseWith[A-Za-z]+|validate[A-Z][A-Za-z]*)$"}
 tests:
   match:
-    - "'use server';\n\nimport { prisma } from \"@/lib/prisma\";\n\nexport async function createPost(formData: FormData) {\n  await prisma.post.create({ data: { title: formData.get(\"title\") as string } });\n}\n"
-    - "\"use server\";\n\nimport { db } from \"@/db\";\nimport { users } from \"@/db/schema\";\n\ntype Profile = { name: string; role: string };\n\nexport const saveProfile = async (input: Profile) => {\n  await db.insert(users).values(input);\n};\n"
-    - "export default async function Page() {\n  async function send(formData: FormData) {\n    \"use server\";\n    await fetch(\"https://api.example.com/msg\", { method: \"POST\", body: JSON.stringify(Object.fromEntries(formData)) });\n  }\n  return <form action={send} />;\n}\n"
+    - files:
+        example.ts: "'use server';\n\nimport { prisma } from \"@/lib/prisma\";\n\nexport async function createPost(formData: FormData) {\n  await prisma.post.create({ data: { title: formData.get(\"title\") as string } });\n}\n"
+    - files:
+        example.ts: "\"use server\";\n\nimport { db } from \"@/db\";\nimport { users } from \"@/db/schema\";\n\ntype Profile = { name: string; role: string };\n\nexport const saveProfile = async (input: Profile) => {\n  await db.insert(users).values(input);\n};\n"
+    - files:
+        example.ts: "export default async function Page() {\n  async function send(formData: FormData) {\n    \"use server\";\n    await fetch(\"https://api.example.com/msg\", { method: \"POST\", body: JSON.stringify(Object.fromEntries(formData)) });\n  }\n  return <form action={send} />;\n}\n"
   no_match:
-    - "'use server';\n\nimport { z } from \"zod\";\nimport { prisma } from \"@/lib/prisma\";\n\nconst Post = z.object({ title: z.string().min(1) });\n\nexport async function createPost(formData: FormData) {\n  const raw = Object.fromEntries(formData);\n  const parsed = Post.safeParse(raw);\n  if (!parsed.success) return { errors: parsed.error.flatten() };\n  await prisma.post.create({ data: parsed.data });\n}\n"
-    - "'use server';\n\nimport * as v from \"valibot\";\n\nexport async function rename(input: { name: string }) {\n  const { name } = v.parse(Rename, input);\n  return name;\n}\n"
-    - "'use server';\n\nexport async function remove(id: string, count: number) {\n  return { id, count };\n}\n"
-    - "'use server';\n\nexport async function signup(_prev: unknown, formData: FormData) {\n  const data = Signup.parse(Object.fromEntries(formData));\n  return data.email;\n}\n"
-    - "'use server';\n\nexport async function ping(formData: FormData) {\n  return \"pong\";\n}\n"
-    - "async function update(formData: FormData) {\n  return JSON.parse(String(formData.get(\"json\")));\n}\n"
+    - files:
+        example.ts: "'use server';\n\nimport { z } from \"zod\";\nimport { prisma } from \"@/lib/prisma\";\n\nconst Post = z.object({ title: z.string().min(1) });\n\nexport async function createPost(formData: FormData) {\n  const raw = Object.fromEntries(formData);\n  const parsed = Post.safeParse(raw);\n  if (!parsed.success) return { errors: parsed.error.flatten() };\n  await prisma.post.create({ data: parsed.data });\n}\n"
+    - files:
+        example.ts: "'use server';\n\nimport * as v from \"valibot\";\n\nexport async function rename(input: { name: string }) {\n  const { name } = v.parse(Rename, input);\n  return name;\n}\n"
+    - files:
+        example.ts: "'use server';\n\nexport async function remove(id: string, count: number) {\n  return { id, count };\n}\n"
+    - files:
+        example.ts: "'use server';\n\nexport async function signup(_prev: unknown, formData: FormData) {\n  const data = Signup.parse(Object.fromEntries(formData));\n  return data.email;\n}\n"
+    - files:
+        example.ts: "'use server';\n\nexport async function ping(formData: FormData) {\n  return \"pong\";\n}\n"
+    - files:
+        example.ts: "async function update(formData: FormData) {\n  return JSON.parse(String(formData.get(\"json\")));\n}\n"

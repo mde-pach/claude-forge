@@ -14,5 +14,5 @@ enforce:
               - has: {field: key, regex: "^[\"']?dangerouslyAllowLocalIP[\"']?$"}
               - has: {field: value, kind: "true"}
 tests:
-  match: ["export default { images: { dangerouslyAllowSVG: true } };\n", "export default { images: { dangerouslyAllowLocalIP: true } };\n"]
-  no_match: ["export default { images: { dangerouslyAllowSVG: true, contentDispositionType: \"attachment\", contentSecurityPolicy: \"default-src 'self'; script-src 'none'; sandbox;\" } };\n", "export default { images: { dangerouslyAllowLocalIP: false, dangerouslyAllowSVG: false } };\n"]
+  match: [files: {next.config.ts: "export default { images: { dangerouslyAllowSVG: true } };\n"}, files: {next.config.ts: "export default { images: { dangerouslyAllowLocalIP: true } };\n"}]
+  no_match: [files: {next.config.ts: "export default { images: { dangerouslyAllowSVG: true, contentDispositionType: \"attachment\", contentSecurityPolicy: \"default-src 'self'; script-src 'none'; sandbox;\" } };\n"}, files: {next.config.ts: "export default { images: { dangerouslyAllowLocalIP: false, dangerouslyAllowSVG: false } };\n"}]

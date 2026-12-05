@@ -16,5 +16,5 @@ enforce:
                   - {kind: binary_operator, regex: "%"}
                   - {kind: binary_operator, has: {kind: string}, regex: "\\+"}
 tests:
-  match: ["text(f\"SELECT * FROM u WHERE id={uid}\")\n", "text(\"SELECT * FROM u WHERE id={}\".format(uid))\n", "sa.text(\"SELECT * FROM u WHERE id=%s\" % uid)\n"]
-  no_match: ["text(\"SELECT * FROM u WHERE id=:id\").bindparams(id=uid)\n", "select(User).where(User.id == uid)\n", "text(\"SELECT 1\")\n"]
+  match: [files: {example.py: "text(f\"SELECT * FROM u WHERE id={uid}\")\n"}, files: {example.py: "text(\"SELECT * FROM u WHERE id={}\".format(uid))\n"}, files: {example.py: "sa.text(\"SELECT * FROM u WHERE id=%s\" % uid)\n"}]
+  no_match: [files: {example.py: "text(\"SELECT * FROM u WHERE id=:id\").bindparams(id=uid)\n"}, files: {example.py: "select(User).where(User.id == uid)\n"}, files: {example.py: "text(\"SELECT 1\")\n"}]

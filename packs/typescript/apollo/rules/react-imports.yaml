@@ -13,10 +13,15 @@ when:
   dep: {ecosystem: npm, name: '@apollo/client', version: '>=4.0.0'}
 tests:
   match:
-    - "import { gql, useQuery } from \"@apollo/client\";\n"
-    - "import { ApolloClient, ApolloProvider, InMemoryCache } from \"@apollo/client\";\n"
-    - "export { useMutation as useWrite } from \"@apollo/client\";\n"
+    - files:
+        example.ts: "import { gql, useQuery } from \"@apollo/client\";\n"
+    - files:
+        example.ts: "import { ApolloClient, ApolloProvider, InMemoryCache } from \"@apollo/client\";\n"
+    - files:
+        example.ts: "export { useMutation as useWrite } from \"@apollo/client\";\n"
   no_match:
-    - "import { ApolloClient, gql, InMemoryCache } from \"@apollo/client\";\nimport { ApolloProvider, useQuery } from \"@apollo/client/react\";\n"
-    - "import { useQuery } from \"@tanstack/react-query\";\n"
+    - files:
+        example.ts: "import { ApolloClient, gql, InMemoryCache } from \"@apollo/client\";\nimport { ApolloProvider, useQuery } from \"@apollo/client/react\";\n"
+    - files:
+        example.ts: "import { useQuery } from \"@tanstack/react-query\";\n"
   deps: [{ecosystem: npm, name: '@apollo/client', version: 4.0.0}]

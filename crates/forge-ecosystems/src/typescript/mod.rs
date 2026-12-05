@@ -25,7 +25,8 @@ pub fn register(r: &mut Registry) {
         .add::<kind::LockReader>("yarn-lock", yarn_lock)
         .add::<kind::LockReader>("bun-lock", bun_lock)
         .add::<kind::Names>("scoped", SCOPED)
-        .add::<kind::TypeService>("typescript", types::TYPESCRIPT);
+        .add::<kind::TypeService>("typescript", types::TYPESCRIPT)
+        .add::<kind::WriteDeps>("package-json-deps", package_json_deps);
 }
 
 /// Names `scoped`: as written; `@scope/*` names any package of the scope, installed in the scope's directory.

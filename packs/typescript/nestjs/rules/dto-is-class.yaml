@@ -37,12 +37,20 @@ enforce:
                       - {kind: generic_type, has: {field: name, regex: "^Record$"}}
 tests:
   match:
-    - "import { Body, Controller, Post } from \"@nestjs/common\";\n\n@Controller(\"users\")\nexport class UsersController {\n  @Post()\n  create(@Body() body: Record<string, unknown>) {\n    return body;\n  }\n}\n"
-    - "import { Controller, Get, Query } from \"@nestjs/common\";\n\n@Controller(\"users\")\nexport class UsersController {\n  @Get()\n  list(@Query() q: { page: number }) {\n    return q;\n  }\n}\n"
-    - "import { Body as Payload, Controller, Post } from \"@nestjs/common\";\n\n@Controller(\"users\")\nexport class UsersController {\n  @Post()\n  create(@Payload() body: any) {\n    return body;\n  }\n}\n"
-    - "import { Controller, Get, Param } from \"@nestjs/common\";\n\n@Controller(\"users\")\nexport class UsersController {\n  @Get(\":id\")\n  one(@Param() params) {\n    return params;\n  }\n}\n"
+    - files:
+        example.ts: "import { Body, Controller, Post } from \"@nestjs/common\";\n\n@Controller(\"users\")\nexport class UsersController {\n  @Post()\n  create(@Body() body: Record<string, unknown>) {\n    return body;\n  }\n}\n"
+    - files:
+        example.ts: "import { Controller, Get, Query } from \"@nestjs/common\";\n\n@Controller(\"users\")\nexport class UsersController {\n  @Get()\n  list(@Query() q: { page: number }) {\n    return q;\n  }\n}\n"
+    - files:
+        example.ts: "import { Body as Payload, Controller, Post } from \"@nestjs/common\";\n\n@Controller(\"users\")\nexport class UsersController {\n  @Post()\n  create(@Payload() body: any) {\n    return body;\n  }\n}\n"
+    - files:
+        example.ts: "import { Controller, Get, Param } from \"@nestjs/common\";\n\n@Controller(\"users\")\nexport class UsersController {\n  @Get(\":id\")\n  one(@Param() params) {\n    return params;\n  }\n}\n"
   no_match:
-    - "import { Body, Controller, Post } from \"@nestjs/common\";\nimport { CreateUserDto } from \"./create-user.dto\";\n\n@Controller(\"users\")\nexport class UsersController {\n  @Post()\n  create(@Body() dto: CreateUserDto) {\n    return dto;\n  }\n}\n"
-    - "import { Controller, Get, Param, ParseIntPipe, Query } from \"@nestjs/common\";\n\n@Controller(\"users\")\nexport class UsersController {\n  @Get(\":id\")\n  one(@Param(\"id\", ParseIntPipe) id: number, @Query(\"q\") q: string) {\n    return { id, q };\n  }\n}\n"
-    - "import { Args, Query, Resolver } from \"@nestjs/graphql\";\n\n@Resolver()\nexport class UsersResolver {\n  @Query()\n  users(@Args() args: Record<string, unknown>) {\n    return args;\n  }\n}\n"
-    - "import { Body } from \"./decorators\";\n\nexport class Handler {\n  run(@Body() body: object) {\n    return body;\n  }\n}\n"
+    - files:
+        example.ts: "import { Body, Controller, Post } from \"@nestjs/common\";\nimport { CreateUserDto } from \"./create-user.dto\";\n\n@Controller(\"users\")\nexport class UsersController {\n  @Post()\n  create(@Body() dto: CreateUserDto) {\n    return dto;\n  }\n}\n"
+    - files:
+        example.ts: "import { Controller, Get, Param, ParseIntPipe, Query } from \"@nestjs/common\";\n\n@Controller(\"users\")\nexport class UsersController {\n  @Get(\":id\")\n  one(@Param(\"id\", ParseIntPipe) id: number, @Query(\"q\") q: string) {\n    return { id, q };\n  }\n}\n"
+    - files:
+        example.ts: "import { Args, Query, Resolver } from \"@nestjs/graphql\";\n\n@Resolver()\nexport class UsersResolver {\n  @Query()\n  users(@Args() args: Record<string, unknown>) {\n    return args;\n  }\n}\n"
+    - files:
+        example.ts: "import { Body } from \"./decorators\";\n\nexport class Handler {\n  run(@Body() body: object) {\n    return body;\n  }\n}\n"

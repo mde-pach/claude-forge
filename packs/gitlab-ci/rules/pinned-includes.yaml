@@ -15,11 +15,18 @@ enforce:
             all: [has: {field: value, regex: "@(~latest|main|master)[\"']?$"}]
 tests:
   match:
-    - "include:\n  - project: acme/ci-templates\n    file: /python.yml\n"
-    - "include:\n  - project: acme/ci-templates\n    ref: main\n    file: /python.yml\n"
-    - "include:\n  project: acme/ci-templates\n  ref: \"master\"\n  file: /python.yml\n"
-    - "include:\n  - component: $CI_SERVER_FQDN/acme/components/sast@~latest\n"
-    - "include:\n  - component: gitlab.com/acme/components/lint@main\n"
+    - files:
+        .gitlab-ci.yml: "include:\n  - project: acme/ci-templates\n    file: /python.yml\n"
+    - files:
+        .gitlab-ci.yml: "include:\n  - project: acme/ci-templates\n    ref: main\n    file: /python.yml\n"
+    - files:
+        .gitlab-ci.yml: "include:\n  project: acme/ci-templates\n  ref: \"master\"\n  file: /python.yml\n"
+    - files:
+        .gitlab-ci.yml: "include:\n  - component: $CI_SERVER_FQDN/acme/components/sast@~latest\n"
+    - files:
+        .gitlab-ci.yml: "include:\n  - component: gitlab.com/acme/components/lint@main\n"
   no_match:
-    - "include:\n  - project: acme/ci-templates\n    ref: v2.3.0\n    file: /python.yml\n  - component: $CI_SERVER_FQDN/acme/components/sast@1.4.0\n  - local: /.gitlab/ci/test.yml\n"
-    - "test:\n  trigger:\n    project: acme/deploy\n    branch: main\n"
+    - files:
+        .gitlab-ci.yml: "include:\n  - project: acme/ci-templates\n    ref: v2.3.0\n    file: /python.yml\n  - component: $CI_SERVER_FQDN/acme/components/sast@1.4.0\n  - local: /.gitlab/ci/test.yml\n"
+    - files:
+        .gitlab-ci.yml: "test:\n  trigger:\n    project: acme/deploy\n    branch: main\n"

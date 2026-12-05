@@ -59,14 +59,21 @@ enforce:
         F: {declared: [{package: [requests, httpx, aiohttp], name: [get, post, put, patch, delete, head, options, request, stream]}, {module: urllib.request, name: urlopen}]}
 tests:
   match:
-    - "import requests\nfrom flask import Flask, request\n\napp = Flask(__name__)\n\n\n@app.route(\"/preview\")\ndef preview() -> str:\n    target = request.args.get(\"url\", \"\")\n    return requests.get(target, timeout=5).text\n"
-    - "import httpx\nfrom fastapi import FastAPI\n\napp = FastAPI()\n\n\n@app.post(\"/webhooks/test\")\nasync def test_webhook(callback_url: str) -> int:\n    async with httpx.AsyncClient() as client:\n        resp = await client.post(callback_url, json={\"ping\": True})\n    return resp.status_code\n"
-    - "import requests\nfrom flask import request\n\n\ndef proxy() -> bytes:\n    return requests.get(request.args[\"url\"], timeout=5).content\n"
+    - files:
+        example.py: "import requests\nfrom flask import Flask, request\n\napp = Flask(__name__)\n\n\n@app.route(\"/preview\")\ndef preview() -> str:\n    target = request.args.get(\"url\", \"\")\n    return requests.get(target, timeout=5).text\n"
+    - files:
+        example.py: "import httpx\nfrom fastapi import FastAPI\n\napp = FastAPI()\n\n\n@app.post(\"/webhooks/test\")\nasync def test_webhook(callback_url: str) -> int:\n    async with httpx.AsyncClient() as client:\n        resp = await client.post(callback_url, json={\"ping\": True})\n    return resp.status_code\n"
+    - files:
+        example.py: "import requests\nfrom flask import request\n\n\ndef proxy() -> bytes:\n    return requests.get(request.args[\"url\"], timeout=5).content\n"
   no_match:
-    - "from urllib.parse import urlparse\n\nimport requests\nfrom flask import Flask, request\n\napp = Flask(__name__)\nALLOWED_HOSTS = {\"images.example.com\"}\n\n\n@app.route(\"/preview\")\ndef preview() -> str:\n    target = request.args.get(\"url\", \"\")\n    if urlparse(target).hostname not in ALLOWED_HOSTS:\n        return \"forbidden\"\n    return requests.get(target, timeout=5).text\n"
-    - "import requests\nfrom fastapi import FastAPI\n\napp = FastAPI()\nSERVICE = \"https://inventory.internal\"\n\n\n@app.get(\"/items/{item_id}\")\ndef item(item_id: int) -> dict:\n    return requests.get(f\"{SERVICE}/items/{item_id}\", timeout=5).json()\n"
-    - "import requests\n\n\ndef fetch(url: str) -> str:\n    return requests.get(url, timeout=5).text\n"
-    - "from flask import Flask, request\n\napp = Flask(__name__)\ncache: dict[str, str] = {}\n\n\n@app.route(\"/cached\")\ndef cached() -> str:\n    url = request.args[\"url\"]\n    return cache.get(url, \"\")\n"
+    - files:
+        example.py: "from urllib.parse import urlparse\n\nimport requests\nfrom flask import Flask, request\n\napp = Flask(__name__)\nALLOWED_HOSTS = {\"images.example.com\"}\n\n\n@app.route(\"/preview\")\ndef preview() -> str:\n    target = request.args.get(\"url\", \"\")\n    if urlparse(target).hostname not in ALLOWED_HOSTS:\n        return \"forbidden\"\n    return requests.get(target, timeout=5).text\n"
+    - files:
+        example.py: "import requests\nfrom fastapi import FastAPI\n\napp = FastAPI()\nSERVICE = \"https://inventory.internal\"\n\n\n@app.get(\"/items/{item_id}\")\ndef item(item_id: int) -> dict:\n    return requests.get(f\"{SERVICE}/items/{item_id}\", timeout=5).json()\n"
+    - files:
+        example.py: "import requests\n\n\ndef fetch(url: str) -> str:\n    return requests.get(url, timeout=5).text\n"
+    - files:
+        example.py: "from flask import Flask, request\n\napp = Flask(__name__)\ncache: dict[str, str] = {}\n\n\n@app.route(\"/cached\")\ndef cached() -> str:\n    url = request.args[\"url\"]\n    return cache.get(url, \"\")\n"
   deps:
     - {ecosystem: pypi, name: requests, version: "2.32.3"}
     - {ecosystem: pypi, name: httpx, version: "0.28.1"}

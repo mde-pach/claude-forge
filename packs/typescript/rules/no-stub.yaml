@@ -15,13 +15,22 @@ enforce:
                   regex: "^\\{\\s*((//[^\\n]*|/\\*(?s:.)*?\\*/)\\s*)*\\}$"
 tests:
   match:
-    - "export function refund(orderId: string): void {\n  throw new Error(\"Not implemented\");\n}\n"
-    - "export class Billing {\n  charge(orderId: string): Promise<void> {\n    throw new Error(\"TODO: call Stripe\");\n  }\n}\n"
-    - "export function refund(orderId: string): void {}\n"
-    - "export class Billing {\n  refund(orderId: string): void {\n    // later\n  }\n}\n"
+    - files:
+        example.ts: "export function refund(orderId: string): void {\n  throw new Error(\"Not implemented\");\n}\n"
+    - files:
+        example.ts: "export class Billing {\n  charge(orderId: string): Promise<void> {\n    throw new Error(\"TODO: call Stripe\");\n  }\n}\n"
+    - files:
+        example.ts: "export function refund(orderId: string): void {}\n"
+    - files:
+        example.ts: "export class Billing {\n  refund(orderId: string): void {\n    // later\n  }\n}\n"
   no_match:
-    - "export function parse(x: string): number;\nexport function parse(x: number): number;\nexport function parse(x: string | number): number {\n  return Number(x);\n}\n"
-    - "export interface Gateway {\n  charge(orderId: string): Promise<void>;\n}\n"
-    - "export class Billing {\n  constructor(private readonly gateway: Gateway) {}\n}\n"
-    - "export const noop = () => {};\n"
-    - "export function refund(orderId: string): void {\n  throw new Error(`Order ${orderId} cannot be refunded`);\n}\n"
+    - files:
+        example.ts: "export function parse(x: string): number;\nexport function parse(x: number): number;\nexport function parse(x: string | number): number {\n  return Number(x);\n}\n"
+    - files:
+        example.ts: "export interface Gateway {\n  charge(orderId: string): Promise<void>;\n}\n"
+    - files:
+        example.ts: "export class Billing {\n  constructor(private readonly gateway: Gateway) {}\n}\n"
+    - files:
+        example.ts: "export const noop = () => {};\n"
+    - files:
+        example.ts: "export function refund(orderId: string): void {\n  throw new Error(`Order ${orderId} cannot be refunded`);\n}\n"

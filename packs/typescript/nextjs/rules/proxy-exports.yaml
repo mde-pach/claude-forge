@@ -8,5 +8,5 @@ enforce:
           - {kind: export_statement, has: {kind: lexical_declaration, has: {kind: variable_declarator, has: {field: name, regex: "^(middleware|runtime)$"}}}}
           - {kind: export_specifier, any: [has: {field: alias, regex: "^(middleware|runtime)$"}, {not: {has: {field: alias, regex: "."}}, has: {field: name, regex: "^(middleware|runtime)$"}}]}
 tests:
-  match: ["export function middleware() {}\n", "const m = () => {};\nexport { m as middleware };\n", "export const runtime = \"nodejs\";\nexport function proxy() {}\n"]
-  no_match: ["import { NextResponse } from \"next/server\";\n\nexport function proxy() {\n  return NextResponse.next();\n}\nexport const config = { matcher: \"/a\" };\n", "export default function middleware() {}\n", "const middleware = () => {};\nexport { middleware as proxy };\n"]
+  match: [files: {proxy.ts: "export function middleware() {}\n"}, files: {proxy.ts: "const m = () => {};\nexport { m as middleware };\n"}, files: {proxy.ts: "export const runtime = \"nodejs\";\nexport function proxy() {}\n"}]
+  no_match: [files: {proxy.ts: "import { NextResponse } from \"next/server\";\n\nexport function proxy() {\n  return NextResponse.next();\n}\nexport const config = { matcher: \"/a\" };\n"}, files: {proxy.ts: "export default function middleware() {}\n"}, files: {proxy.ts: "const middleware = () => {};\nexport { middleware as proxy };\n"}]

@@ -5,20 +5,36 @@ enforce:
       pattern: "strict-ssl\\s*=\\s*false|enableStrictSsl:\\s*false|NODE_TLS_REJECT_UNAUTHORIZED[\"']?\\s*[:=]\\s*[\"']?0|PYTHONHTTPSVERIFY[\"']?\\s*[:=]\\s*[\"']?0|sslVerify\\s*=\\s*false|GIT_SSL_NO_VERIFY|--trusted-host|^\\s*trusted-host\\s*=|allow-insecure-host|UV_INSECURE_HOST"
 tests:
   match:
-    - "registry=https://registry.npmjs.org/\nstrict-ssl=false\n"
-    - "nodeLinker: node-modules\nenableStrictSsl: false\n"
-    - "NODE_TLS_REJECT_UNAUTHORIZED=0\n"
-    - "services:\n  api:\n    environment:\n      NODE_TLS_REJECT_UNAUTHORIZED: \"0\"\n"
-    - "ENV PYTHONHTTPSVERIFY=0\n"
-    - "[http]\n\tsslVerify = false\n"
-    - "RUN GIT_SSL_NO_VERIFY=1 git clone https://git.internal/acme/lib.git\n"
-    - "--trusted-host pypi.internal\nrequests==2.32.5\n"
-    - "[global]\ntrusted-host = pypi.internal\n"
-    - "[tool.uv]\nallow-insecure-host = [\"pypi.internal\"]\n"
-    - "UV_INSECURE_HOST=pypi.internal\n"
+    - files:
+        example: "registry=https://registry.npmjs.org/\nstrict-ssl=false\n"
+    - files:
+        example: "nodeLinker: node-modules\nenableStrictSsl: false\n"
+    - files:
+        example: "NODE_TLS_REJECT_UNAUTHORIZED=0\n"
+    - files:
+        example: "services:\n  api:\n    environment:\n      NODE_TLS_REJECT_UNAUTHORIZED: \"0\"\n"
+    - files:
+        example: "ENV PYTHONHTTPSVERIFY=0\n"
+    - files:
+        example: "[http]\n\tsslVerify = false\n"
+    - files:
+        example: "RUN GIT_SSL_NO_VERIFY=1 git clone https://git.internal/acme/lib.git\n"
+    - files:
+        example: "--trusted-host pypi.internal\nrequests==2.32.5\n"
+    - files:
+        example: "[global]\ntrusted-host = pypi.internal\n"
+    - files:
+        example: "[tool.uv]\nallow-insecure-host = [\"pypi.internal\"]\n"
+    - files:
+        example: "UV_INSECURE_HOST=pypi.internal\n"
   no_match:
-    - "registry=https://registry.npmjs.org/\nstrict-ssl=true\n"
-    - "NODE_TLS_REJECT_UNAUTHORIZED=1\n"
-    - "NODE_EXTRA_CA_CERTS=/etc/ssl/corp-ca.pem\n"
-    - "[http]\n\tsslVerify = true\n"
-    - "--index-url https://pypi.internal/simple\nrequests==2.32.5\n"
+    - files:
+        example: "registry=https://registry.npmjs.org/\nstrict-ssl=true\n"
+    - files:
+        example: "NODE_TLS_REJECT_UNAUTHORIZED=1\n"
+    - files:
+        example: "NODE_EXTRA_CA_CERTS=/etc/ssl/corp-ca.pem\n"
+    - files:
+        example: "[http]\n\tsslVerify = true\n"
+    - files:
+        example: "--index-url https://pypi.internal/simple\nrequests==2.32.5\n"

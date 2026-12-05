@@ -5,6 +5,8 @@ enforce:
       pattern: "allow-(git|remote)\\s*=\\s*all"
 tests:
   match:
-    - "allow-git=all\n"
+    - files:
+        .npmrc: "allow-git=all\n"
   no_match:
-    - "allow-git=none\n"
+    - files:
+        .npmrc: "allow-git=none\n"

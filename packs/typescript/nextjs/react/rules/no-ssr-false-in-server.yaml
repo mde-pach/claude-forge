@@ -15,5 +15,5 @@ enforce:
                 - has: {kind: import_statement, has: {field: source, regex: "^[\"']next/dynamic[\"']$"}}
                 - not: {has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use client[\"'];?$"}}
 tests:
-  match: ["import dynamic from \"next/dynamic\";\n\nconst Map = dynamic(() => import(\"./map\"), { ssr: false });\nexport default Map;\n"]
-  no_match: ["'use client';\nimport dynamic from \"next/dynamic\";\n\nconst Map = dynamic(() => import(\"./map\"), { ssr: false });\nexport default Map;\n", "import dynamic from \"next/dynamic\";\n\nconst Map = dynamic(() => import(\"./map\"));\nexport default Map;\n"]
+  match: [files: {app/example.ts: "import dynamic from \"next/dynamic\";\n\nconst Map = dynamic(() => import(\"./map\"), { ssr: false });\nexport default Map;\n"}]
+  no_match: [files: {app/example.ts: "'use client';\nimport dynamic from \"next/dynamic\";\n\nconst Map = dynamic(() => import(\"./map\"), { ssr: false });\nexport default Map;\n"}, files: {app/example.ts: "import dynamic from \"next/dynamic\";\n\nconst Map = dynamic(() => import(\"./map\"));\nexport default Map;\n"}]

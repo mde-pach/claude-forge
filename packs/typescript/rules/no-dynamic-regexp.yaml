@@ -15,9 +15,14 @@ enforce:
               - pattern: "RegExp.escape($$$)"
 tests:
   match:
-    - "export function finder(term: string): RegExp {\n  return new RegExp(term, \"i\");\n}\n"
-    - "export function exact(word: string): RegExp {\n  return RegExp(`^${word}$`);\n}\n"
+    - files:
+        example.ts: "export function finder(term: string): RegExp {\n  return new RegExp(term, \"i\");\n}\n"
+    - files:
+        example.ts: "export function exact(word: string): RegExp {\n  return RegExp(`^${word}$`);\n}\n"
   no_match:
-    - "export const slug = new RegExp(\"^[a-z0-9-]+$\");\n"
-    - "export function finder(term: string): RegExp {\n  return new RegExp(RegExp.escape(term), \"i\");\n}\n"
-    - "export function exact(word: string): RegExp {\n  return new RegExp(`^${RegExp.escape(word)}$`);\n}\n"
+    - files:
+        example.ts: "export const slug = new RegExp(\"^[a-z0-9-]+$\");\n"
+    - files:
+        example.ts: "export function finder(term: string): RegExp {\n  return new RegExp(RegExp.escape(term), \"i\");\n}\n"
+    - files:
+        example.ts: "export function exact(word: string): RegExp {\n  return new RegExp(`^${RegExp.escape(word)}$`);\n}\n"

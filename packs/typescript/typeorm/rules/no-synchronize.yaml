@@ -49,13 +49,21 @@ enforce:
         D: {type: {package: typeorm, name: DataSource}}
 tests:
   match:
-    - "import { DataSource } from \"typeorm\";\n\nexport const ds = new DataSource({ type: \"postgres\", url: \"postgres://localhost/app\", synchronize: true });\n"
-    - "import { DataSource as Db } from \"typeorm\";\n\nexport const ds = new Db({ type: \"postgres\", dropSchema: true });\n"
-    - "import { Module } from \"@nestjs/common\";\nimport { TypeOrmModule } from \"@nestjs/typeorm\";\n\n@Module({ imports: [TypeOrmModule.forRoot({ type: \"postgres\", synchronize: true })] })\nexport class AppModule {}\n"
-    - "import { Module } from \"@nestjs/common\";\nimport { TypeOrmModule } from \"@nestjs/typeorm\";\n\n@Module({\n  imports: [\n    TypeOrmModule.forRootAsync({\n      useFactory: () => ({ type: \"postgres\", synchronize: true }),\n    }),\n  ],\n})\nexport class AppModule {}\n"
+    - files:
+        example.ts: "import { DataSource } from \"typeorm\";\n\nexport const ds = new DataSource({ type: \"postgres\", url: \"postgres://localhost/app\", synchronize: true });\n"
+    - files:
+        example.ts: "import { DataSource as Db } from \"typeorm\";\n\nexport const ds = new Db({ type: \"postgres\", dropSchema: true });\n"
+    - files:
+        example.ts: "import { Module } from \"@nestjs/common\";\nimport { TypeOrmModule } from \"@nestjs/typeorm\";\n\n@Module({ imports: [TypeOrmModule.forRoot({ type: \"postgres\", synchronize: true })] })\nexport class AppModule {}\n"
+    - files:
+        example.ts: "import { Module } from \"@nestjs/common\";\nimport { TypeOrmModule } from \"@nestjs/typeorm\";\n\n@Module({\n  imports: [\n    TypeOrmModule.forRootAsync({\n      useFactory: () => ({ type: \"postgres\", synchronize: true }),\n    }),\n  ],\n})\nexport class AppModule {}\n"
   no_match:
-    - "import { DataSource } from \"typeorm\";\n\nexport const ds = new DataSource({ type: \"postgres\", synchronize: false, migrationsRun: true });\n"
-    - "import { DataSource } from \"typeorm\";\n\nexport const ds = new DataSource({ type: \"postgres\", synchronize: process.env.DB_SYNC === \"1\" });\n"
-    - "class Store {\n  constructor(readonly opts: { synchronize: boolean }) {}\n}\n\nexport const s = new Store({ synchronize: true });\n"
-    - "import { Module } from \"@nestjs/common\";\nimport { ConfigModule } from \"@nestjs/config\";\n\n@Module({ imports: [ConfigModule.forRoot({ synchronize: true })] })\nexport class AppModule {}\n"
+    - files:
+        example.ts: "import { DataSource } from \"typeorm\";\n\nexport const ds = new DataSource({ type: \"postgres\", synchronize: false, migrationsRun: true });\n"
+    - files:
+        example.ts: "import { DataSource } from \"typeorm\";\n\nexport const ds = new DataSource({ type: \"postgres\", synchronize: process.env.DB_SYNC === \"1\" });\n"
+    - files:
+        example.ts: "class Store {\n  constructor(readonly opts: { synchronize: boolean }) {}\n}\n\nexport const s = new Store({ synchronize: true });\n"
+    - files:
+        example.ts: "import { Module } from \"@nestjs/common\";\nimport { ConfigModule } from \"@nestjs/config\";\n\n@Module({ imports: [ConfigModule.forRoot({ synchronize: true })] })\nexport class AppModule {}\n"
   deps: [{ecosystem: npm, name: typeorm, version: "1.1.2"}, {ecosystem: npm, name: reflect-metadata, version: "0.2.2"}]

@@ -13,9 +13,13 @@ enforce:
         C: {type: {package: psycopg_pool, name: [ConnectionPool, AsyncConnectionPool]}}
 tests:
   match:
-    - "from psycopg_pool import AsyncConnectionPool\n\npool = AsyncConnectionPool(\"dbname=shop\")\n"
-    - "import psycopg_pool\n\npool = psycopg_pool.ConnectionPool(\"dbname=shop\", min_size=2)\n"
+    - files:
+        example.py: "from psycopg_pool import AsyncConnectionPool\n\npool = AsyncConnectionPool(\"dbname=shop\")\n"
+    - files:
+        example.py: "import psycopg_pool\n\npool = psycopg_pool.ConnectionPool(\"dbname=shop\", min_size=2)\n"
   no_match:
-    - "from psycopg_pool import AsyncConnectionPool\n\npool = AsyncConnectionPool(\"dbname=shop\", open=False)\n\n\nasync def startup() -> None:\n    await pool.open()\n"
-    - "from psycopg_pool import ConnectionPool\n\n\ndef run() -> None:\n    with ConnectionPool(\"dbname=shop\") as pool:\n        pool.wait()\n"
+    - files:
+        example.py: "from psycopg_pool import AsyncConnectionPool\n\npool = AsyncConnectionPool(\"dbname=shop\", open=False)\n\n\nasync def startup() -> None:\n    await pool.open()\n"
+    - files:
+        example.py: "from psycopg_pool import ConnectionPool\n\n\ndef run() -> None:\n    with ConnectionPool(\"dbname=shop\") as pool:\n        pool.wait()\n"
   deps: [{ecosystem: pypi, name: psycopg, version: "3.3.6"}, {ecosystem: pypi, name: psycopg-pool, version: "3.3.3"}]

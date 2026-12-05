@@ -11,10 +11,15 @@ enforce:
         C: {type: {package: fastapi, name: [FastAPI, APIRouter]}}
 tests:
   match:
-    - "from fastapi import FastAPI\n\n\nasync def connect() -> None:\n    pass\n\n\napp = FastAPI(on_startup=[connect])\n"
-    - "from fastapi import APIRouter\n\n\ndef close() -> None:\n    pass\n\n\nrouter = APIRouter(prefix=\"/items\", on_shutdown=[close])\n"
-    - "import fastapi as fa\n\napi = fa.FastAPI(title=\"shop\", on_shutdown=[])\n"
+    - files:
+        example.py: "from fastapi import FastAPI\n\n\nasync def connect() -> None:\n    pass\n\n\napp = FastAPI(on_startup=[connect])\n"
+    - files:
+        example.py: "from fastapi import APIRouter\n\n\ndef close() -> None:\n    pass\n\n\nrouter = APIRouter(prefix=\"/items\", on_shutdown=[close])\n"
+    - files:
+        example.py: "import fastapi as fa\n\napi = fa.FastAPI(title=\"shop\", on_shutdown=[])\n"
   no_match:
-    - "from contextlib import asynccontextmanager\n\nfrom fastapi import FastAPI\n\n\n@asynccontextmanager\nasync def lifespan(app: FastAPI):\n    yield\n\n\napp = FastAPI(lifespan=lifespan)\n"
-    - "def schedule(on_startup: list[str]) -> None:\n    pass\n\n\nschedule(on_startup=[\"warm\"])\n"
+    - files:
+        example.py: "from contextlib import asynccontextmanager\n\nfrom fastapi import FastAPI\n\n\n@asynccontextmanager\nasync def lifespan(app: FastAPI):\n    yield\n\n\napp = FastAPI(lifespan=lifespan)\n"
+    - files:
+        example.py: "def schedule(on_startup: list[str]) -> None:\n    pass\n\n\nschedule(on_startup=[\"warm\"])\n"
   deps: [{ecosystem: pypi, name: fastapi, version: "0.162.0"}, {ecosystem: pypi, name: httpx, version: "0.28.1"}]

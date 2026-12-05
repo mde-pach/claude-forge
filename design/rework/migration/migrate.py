@@ -2688,8 +2688,10 @@ def migrate() -> None:
     apply_serve_runtime()
     apply_role_composition()
     apply_pin_resolutions()
+    apply_write_deps()
     overlay()
     apply_added_tests()
+    apply_text_case_paths()
     write_log()
 
 
@@ -3217,6 +3219,212 @@ def apply_pin_resolutions() -> None:
     )
     dump(d, p)
     COUNT["tools given a pinned source (R191)"] += 1
+
+
+# R156/R190: each ecosystem the bundled rules' `tests.deps` name declares the code writing a test project's manifest
+# (`write_deps`), bound in its pack's `code:` list: (pack, ecosystem, code name, description).
+WRITE_DEPS = [
+    ("python", "pypi", "pyproject-deps",
+     "a rule test project's pyproject.toml (the case's, else a minimal project) with each package in [project] dependencies as name==version"),
+    ("typescript", "npm", "package-json-deps",
+     "a rule test project's package.json (the case's, else a minimal private package) with each package in dependencies at its exact version"),
+]
+
+
+def apply_write_deps() -> None:
+    """R0 resolutions 156 and 190: `forge pack test` writes a case's `tests.deps` through the ecosystem's
+    `write-deps` code and installs them with the ecosystem's `install`."""
+    for pid, eco, name, desc in WRITE_DEPS:
+        pf = NEW / pid / "pack.yaml"
+        d = load(pf)
+        code = d.setdefault("code", CS([]))
+        if not any(c.get("kind") == "write-deps" and c.get("name") == name for c in code):
+            code.append(cm(("kind", "write-deps"), ("name", name), ("description", desc)))
+        dump(d, pf)
+        ef = NEW / pid / "ecosystem.yaml"
+        e = load(ef)
+        e["ecosystems"][eco]["write_deps"] = name
+        dump(e, ef)
+        COUNT["ecosystems given write_deps (R156)"] += 1
+
+
+# R157 (amended): a plain-text case is written at the rule's scope only when that scope is one literal path; every
+# other text case becomes a fixture `{files: {<path>: <text>}}` naming its path. The path is the one v2's runner
+# chose (04.83 as first written): the first positive scope entry (a glob, or a role's patterns) filled to a concrete
+# path in scope and in the rule's language, with the language's example extension; `example.<ext>` with no entry.
+# Texts whose format the first entry does not take are placed by TEXT_CASE_PATHS (above) and CASE_PATH_BY_TEXT.
+CASE_PATH_BY_TEXT = []
+
+
+def glob_rx(g: str) -> str:
+    out, i = "", 0
+    while i < len(g):
+        c = g[i]
+        if g.startswith("**/", i):
+            out += "(?:.*/)?"
+            i += 3
+            continue
+        if g.startswith("**", i):
+            out += ".*"
+            i += 2
+            continue
+        if c == "*":
+            out += "[^/]*"
+        elif c == "?":
+            out += "[^/]"
+        elif c == "{":
+            depth, j = 1, i + 1
+            while j < len(g) and depth:
+                depth += {"{": 1, "}": -1}.get(g[j], 0)
+                j += 1
+            body = g[i + 1:j - 1]
+            alts, depth, cur = [], 0, ""
+            for ch in body:
+                if ch == "," and depth == 0:
+                    alts.append(cur)
+                    cur = ""
+                    continue
+                depth += {"{": 1, "}": -1}.get(ch, 0)
+                cur += ch
+            alts.append(cur)
+            out += "(?:" + "|".join(glob_rx(a) for a in alts) + ")"
+            i = j
+            continue
+        elif c == "[":
+            j = g.index("]", i + 2)
+            cls = g[i + 1:j]
+            out += "[" + ("^" + cls[1:] if cls.startswith("!") else cls) + "]"
+            i = j + 1
+            continue
+        else:
+            out += re.escape(c)
+        i += 1
+    return out
+
+
+def glob_match(g: str, path: str) -> bool:
+    return re.fullmatch(glob_rx(g.lstrip("/")), path) is not None
+
+
+def glob_alternatives(g: str) -> list:
+    if "{" not in g:
+        return [g]
+    o = g.index("{")
+    depth, close, cuts = 0, None, []
+    for k in range(o, len(g)):
+        ch = g[k]
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                close = k
+                break
+        elif ch == "," and depth == 1:
+            cuts.append(k)
+    if close is None:
+        return [g]
+    bounds = [o] + cuts + [close]
+    out = []
+    for a, b in zip(bounds, bounds[1:]):
+        for r in glob_alternatives(g[:o] + g[a + 1:b] + g[close + 1:]):
+            if len(out) < 64:
+                out.append(r)
+    return out
+
+
+def glob_fill(g: str, ext: str | None) -> str:
+    """A brace-free glob filled to one path: `**/` dropped, `*` to `example`, `?` to `x`, a class to its first
+    character; a trailing `/` or nothing gets `example`; a last segment without an extension gets `ext`."""
+    g = g.lstrip("/")
+    g = re.sub(r"\[[!^]?(.)[^\]]*\]", r"\1", g)
+    g = g.replace("**/", "")
+    if g.endswith("/**"):
+        g = g[:-2]
+    if g == "**":
+        g = ""
+    g = g.replace("**", "example").replace("*", "example").replace("?", "x")
+    if not g or g.endswith("/"):
+        g += "example"
+    last = g.rsplit("/", 1)[-1]
+    if ext:
+        if "." not in last:
+            g += "." + ext
+        elif g.endswith(".example"):
+            g = g[: -len(".example")] + "." + ext
+    return g
+
+
+def is_literal(g: str) -> bool:
+    return bool(g) and not g.endswith("/") and not any(c in g for c in "*?[{")
+
+
+def apply_text_case_paths() -> None:
+    languages, roles = {}, {}
+    for p in NEW.rglob("ecosystem.yaml"):
+        for k, v in (load(p).get("languages") or {}).items():
+            languages[k] = v
+    for p in NEW.rglob("roles/*.yaml"):
+        roles[p.stem] = [str(x) for x in (load(p).get("files") or [])]
+    for p in sorted(NEW.rglob("rules/*.yaml")):
+        d = load(p)
+        tests = d.get("tests")
+        if not tests:
+            continue
+        rel = p.relative_to(NEW)
+        rid = "/".join(rel.parts[:-2] + (p.stem,))
+        where = f"packs/{rel}"
+        scope = d.get("scope") or {}
+        files = [str(f) for f in (scope.get("files") or [])]
+        if len(files) == 1 and not files[0].startswith(("!", "@")) and is_literal(files[0].lstrip("/")):
+            continue
+        lang = languages.get(scope.get("language")) if scope.get("language") else None
+        ext = str(lang["example"]) if lang and lang.get("example") else None
+        lang_files = [str(x) for x in (lang.get("files") or [])] if lang else []
+        positive = []
+        for f in files:
+            if f.startswith("!"):
+                continue
+            if f.startswith("@"):
+                positive += [g for g in roles.get(f[1:], []) if not g.startswith("!")]
+            else:
+                positive.append(f)
+        excludes = [f[1:] for f in files if f.startswith("!") and not f.startswith("!@")]
+
+        def ok(c):
+            in_lang = not lang or any(glob_match(g, c) or glob_match(g, c.rsplit("/", 1)[-1]) for g in lang_files)
+            return in_lang and not any(glob_match(x, c) for x in excludes)
+
+        if positive:
+            cands = []
+            for g in positive:
+                for a in glob_alternatives(g):
+                    c = glob_fill(a, ext)
+                    if not cands or cands[-1] != c:
+                        cands.append(c)
+            path = next((c for c in cands if ok(c)), None)
+        else:
+            path = f"example.{ext}" if ext else "example"
+        changed = False
+        for key in ("match", "no_match"):
+            cases = tests.get(key) or []
+            for i, c in enumerate(cases):
+                text, code = (c, None) if isinstance(c, str) else (
+                    (c["text"], c["code"]) if isinstance(c, dict) and set(c) == {"text", "code"} else (None, None))
+                if text is None:
+                    continue
+                at = next((pth for r, rx, pth in CASE_PATH_BY_TEXT if r == rid and re.search(rx, str(text))), path)
+                if at is None:
+                    log("manual-check", where, f"tests.{key}[{i}]: no path in the rule's scope for a text case")
+                    continue
+                fx = cm(("files", cm((at, text))))
+                if code is not None:
+                    fx["code"] = code
+                cases[i] = fx if "\n" in str(text) else flow(fx)
+                COUNT["text case -> fixture at a path in scope (R157)"] += 1
+                changed = True
+        if changed:
+            dump(d, p)
 
 
 if __name__ == "__main__":

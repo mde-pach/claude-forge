@@ -6,6 +6,6 @@ enforce:
 when:
   dep: {ecosystem: npm, name: prisma, version: '>=7.0.0'}
 tests:
-  match: ["import { PrismaClient } from \"@prisma/client\";"]
-  no_match: ["import { PrismaClient } from \"@/generated/prisma/client\";"]
+  match: [files: {example.ts: "import { PrismaClient } from \"@prisma/client\";"}]
+  no_match: [files: {example.ts: "import { PrismaClient } from \"@/generated/prisma/client\";"}]
   deps: [{ecosystem: npm, name: prisma, version: 7.0.0}]

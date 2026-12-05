@@ -231,6 +231,8 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
                 .as_ref()
                 .and_then(|env| env.base.prepare.as_deref())
                 .and_then(|n| ctx.code_ref::<kind::Prepare>(n, &owner, file, format!("{p}/environment/base/prepare")));
+            let write_deps =
+                e.write_deps.as_deref().and_then(|n| ctx.code_ref::<kind::WriteDeps>(n, &owner, file, ptr(&p, "write_deps")));
             let manager = e.manager.as_deref().and_then(|m| fact(m, file, ptr(&p, "manager"), ctx));
             index.ecosystems.insert(
                 eid.clone(),
@@ -245,6 +247,7 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
                     manager,
                     spec: section(&f.raw, &p),
                     prepare,
+                    write_deps,
                 },
             );
         }

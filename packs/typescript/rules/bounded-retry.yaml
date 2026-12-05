@@ -22,63 +22,68 @@ enforce:
           - not: {has: {stopBy: end, kind: binary_expression, has: {field: operator, regex: "^[<>]=?$"}}}
 tests:
   match:
-    - |
-      export async function fetchWithRetry(url: string): Promise<Response> {
-        while (true) {
-          try {
-            return await fetch(url);
-          } catch (error) {
-            console.warn("retrying", error);
-            await sleep(1000);
+    - files:
+        example.ts: |
+          export async function fetchWithRetry(url: string): Promise<Response> {
+            while (true) {
+              try {
+                return await fetch(url);
+              } catch (error) {
+                console.warn("retrying", error);
+                await sleep(1000);
+              }
+            }
           }
-        }
-      }
-    - |
-      export async function connect(): Promise<Client> {
-        let client: Client;
-        for (;;) {
-          try {
-            client = await Client.connect(process.env.DATABASE_URL);
-            break;
-          } catch {
-            await sleep(500);
+    - files:
+        example.ts: |
+          export async function connect(): Promise<Client> {
+            let client: Client;
+            for (;;) {
+              try {
+                client = await Client.connect(process.env.DATABASE_URL);
+                break;
+              } catch {
+                await sleep(500);
+              }
+            }
+            return client;
           }
-        }
-        return client;
-      }
   no_match:
-    - |
-      export async function fetchWithRetry(url: string, maxAttempts = 5): Promise<Response> {
-        let attempt = 0;
-        while (true) {
-          try {
-            return await fetch(url);
-          } catch (error) {
-            attempt += 1;
-            if (attempt >= maxAttempts) throw error;
-            await sleep(2 ** attempt * 100);
+    - files:
+        example.ts: |
+          export async function fetchWithRetry(url: string, maxAttempts = 5): Promise<Response> {
+            let attempt = 0;
+            while (true) {
+              try {
+                return await fetch(url);
+              } catch (error) {
+                attempt += 1;
+                if (attempt >= maxAttempts) throw error;
+                await sleep(2 ** attempt * 100);
+              }
+            }
           }
-        }
-      }
-    - |
-      export async function worker(queue: Queue) {
-        while (true) {
-          const job = await queue.next();
-          try {
-            await handle(job);
-          } catch (error) {
-            logger.error({ error, job: job.id }, "job failed");
+    - files:
+        example.ts: |
+          export async function worker(queue: Queue) {
+            while (true) {
+              const job = await queue.next();
+              try {
+                await handle(job);
+              } catch (error) {
+                logger.error({ error, job: job.id }, "job failed");
+              }
+            }
           }
-        }
-      }
-    - |
-      export async function connect(): Promise<Client> {
-        for (let attempt = 1; ; attempt++) {
-          try {
-            return await Client.connect(process.env.DATABASE_URL);
-          } catch (error) {
-            if (attempt === 5) throw error;
-            await sleep(500);
+    - files:
+        example.ts: |
+          export async function connect(): Promise<Client> {
+            for (let attempt = 1; ; attempt++) {
+              try {
+                return await Client.connect(process.env.DATABASE_URL);
+              } catch (error) {
+                if (attempt === 5) throw error;
+                await sleep(500);
+              }
+            }
           }
-        }
-      }

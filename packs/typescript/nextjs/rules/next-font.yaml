@@ -9,6 +9,8 @@ enforce:
           - has: {kind: jsx_attribute, regex: "^href\\s*=\\s*[\"'{`]*https?://fonts\\.googleapis\\.com/css"}
 tests:
   match:
-    - "export default function RootLayout({ children }: { children: React.ReactNode }) {\n  return (\n    <html lang=\"en\">\n      <head>\n        <link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap\" />\n      </head>\n      <body>{children}</body>\n    </html>\n  );\n}\n"
+    - files:
+        example.tsx: "export default function RootLayout({ children }: { children: React.ReactNode }) {\n  return (\n    <html lang=\"en\">\n      <head>\n        <link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap\" />\n      </head>\n      <body>{children}</body>\n    </html>\n  );\n}\n"
   no_match:
-    - "import { Inter } from \"next/font/google\";\n\nconst inter = Inter({ subsets: [\"latin\"] });\n\nexport default function RootLayout({ children }: { children: React.ReactNode }) {\n  return (\n    <html lang=\"en\" className={inter.className}>\n      <head>\n        <link rel=\"icon\" href=\"/favicon.ico\" />\n        <link rel=\"stylesheet\" href=\"https://cdn.example.com/fonts.googleapis.com/css\" />\n      </head>\n      <body>{children}</body>\n    </html>\n  );\n}\n"
+    - files:
+        example.tsx: "import { Inter } from \"next/font/google\";\n\nconst inter = Inter({ subsets: [\"latin\"] });\n\nexport default function RootLayout({ children }: { children: React.ReactNode }) {\n  return (\n    <html lang=\"en\" className={inter.className}>\n      <head>\n        <link rel=\"icon\" href=\"/favicon.ico\" />\n        <link rel=\"stylesheet\" href=\"https://cdn.example.com/fonts.googleapis.com/css\" />\n      </head>\n      <body>{children}</body>\n    </html>\n  );\n}\n"

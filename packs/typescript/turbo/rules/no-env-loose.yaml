@@ -4,5 +4,5 @@ enforce:
   - grep:
       pattern: '"envMode"\s*:\s*"loose"'
 tests:
-  match: ["{\n  \"envMode\": \"loose\",\n  \"tasks\": {}\n}\n"]
-  no_match: ["{\n  \"envMode\": \"strict\",\n  \"tasks\": {}\n}\n", "{\n  \"globalPassThroughEnv\": [\"AWS_PROFILE\"],\n  \"tasks\": {}\n}\n"]
+  match: [files: {turbo.json: "{\n  \"envMode\": \"loose\",\n  \"tasks\": {}\n}\n"}]
+  no_match: [files: {turbo.json: "{\n  \"envMode\": \"strict\",\n  \"tasks\": {}\n}\n"}, files: {turbo.json: "{\n  \"globalPassThroughEnv\": [\"AWS_PROFILE\"],\n  \"tasks\": {}\n}\n"}]

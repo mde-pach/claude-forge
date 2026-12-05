@@ -19,10 +19,15 @@ enforce:
         G: {declared: {package: node}}
 tests:
   match:
-    - "import { join } from \"node:path\";\n\nexport const config = join(__dirname, \"config.json\");\n"
-    - "const pkg = require(\"./package.json\");\n\nmodule.exports = { version: pkg.version };\n"
-    - "exports.handler = async () => ({ statusCode: 200 });\n"
+    - files:
+        example.mts: "import { join } from \"node:path\";\n\nexport const config = join(__dirname, \"config.json\");\n"
+    - files:
+        example.mts: "const pkg = require(\"./package.json\");\n\nmodule.exports = { version: pkg.version };\n"
+    - files:
+        example.mts: "exports.handler = async () => ({ statusCode: 200 });\n"
   no_match:
-    - "import { dirname, join } from \"node:path\";\nimport { fileURLToPath } from \"node:url\";\n\nconst __dirname = dirname(fileURLToPath(import.meta.url));\n\nexport const config = join(__dirname, \"config.json\");\nexport const here = import.meta.dirname;\n"
-    - "import { createRequire } from \"node:module\";\n\nconst require = createRequire(import.meta.url);\n\nexport const pkg = require(\"./package.json\");\n"
+    - files:
+        example.mts: "import { dirname, join } from \"node:path\";\nimport { fileURLToPath } from \"node:url\";\n\nconst __dirname = dirname(fileURLToPath(import.meta.url));\n\nexport const config = join(__dirname, \"config.json\");\nexport const here = import.meta.dirname;\n"
+    - files:
+        example.mts: "import { createRequire } from \"node:module\";\n\nconst require = createRequire(import.meta.url);\n\nexport const pkg = require(\"./package.json\");\n"
   deps: [{ecosystem: npm, name: "@types/node", version: "24.10.1"}]

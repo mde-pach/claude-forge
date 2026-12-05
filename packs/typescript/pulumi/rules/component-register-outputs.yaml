@@ -16,7 +16,10 @@ enforce:
                 has: {field: function, regex: "^this\\.registerOutputs$"}
 tests:
   match:
-    - "import * as pulumi from \"@pulumi/pulumi\";\n\nexport class Site extends pulumi.ComponentResource {\n  readonly url: pulumi.Output<string>;\n\n  constructor(name: string, opts?: pulumi.ComponentResourceOptions) {\n    super(\"acme:web:Site\", name, {}, opts);\n    this.url = pulumi.output(\"https://example.com\");\n  }\n}\n"
+    - files:
+        example.ts: "import * as pulumi from \"@pulumi/pulumi\";\n\nexport class Site extends pulumi.ComponentResource {\n  readonly url: pulumi.Output<string>;\n\n  constructor(name: string, opts?: pulumi.ComponentResourceOptions) {\n    super(\"acme:web:Site\", name, {}, opts);\n    this.url = pulumi.output(\"https://example.com\");\n  }\n}\n"
   no_match:
-    - "import * as pulumi from \"@pulumi/pulumi\";\n\nexport class Site extends pulumi.ComponentResource {\n  readonly url: pulumi.Output<string>;\n\n  constructor(name: string, opts?: pulumi.ComponentResourceOptions) {\n    super(\"acme:web:Site\", name, {}, opts);\n    this.url = pulumi.output(\"https://example.com\");\n    this.registerOutputs({ url: this.url });\n  }\n}\n"
-    - "export class Cache extends Map<string, string> {\n  constructor() {\n    super();\n  }\n}\n"
+    - files:
+        example.ts: "import * as pulumi from \"@pulumi/pulumi\";\n\nexport class Site extends pulumi.ComponentResource {\n  readonly url: pulumi.Output<string>;\n\n  constructor(name: string, opts?: pulumi.ComponentResourceOptions) {\n    super(\"acme:web:Site\", name, {}, opts);\n    this.url = pulumi.output(\"https://example.com\");\n    this.registerOutputs({ url: this.url });\n  }\n}\n"
+    - files:
+        example.ts: "export class Cache extends Map<string, string> {\n  constructor() {\n    super();\n  }\n}\n"

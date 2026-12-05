@@ -28,9 +28,13 @@ enforce:
         QB: {type: {package: typeorm, name: [SelectQueryBuilder, UpdateQueryBuilder, DeleteQueryBuilder, SoftDeleteQueryBuilder, WhereExpressionBuilder]}}
 tests:
   match:
-    - "import type { Repository } from \"typeorm\";\n\nexport function byName(repo: Repository<{ id: number; name: string }>, name: string) {\n  return repo.createQueryBuilder(\"u\").where(`u.name = '${name}'`).getMany();\n}\n"
-    - "import type { SelectQueryBuilder } from \"typeorm\";\n\nexport function sorted(qb: SelectQueryBuilder<object>, column: string) {\n  return qb.andWhere(\"u.active = true\").orderBy(\"u.\" + column);\n}\n"
+    - files:
+        example.ts: "import type { Repository } from \"typeorm\";\n\nexport function byName(repo: Repository<{ id: number; name: string }>, name: string) {\n  return repo.createQueryBuilder(\"u\").where(`u.name = '${name}'`).getMany();\n}\n"
+    - files:
+        example.ts: "import type { SelectQueryBuilder } from \"typeorm\";\n\nexport function sorted(qb: SelectQueryBuilder<object>, column: string) {\n  return qb.andWhere(\"u.active = true\").orderBy(\"u.\" + column);\n}\n"
   no_match:
-    - "import type { Repository } from \"typeorm\";\n\nexport function byName(repo: Repository<{ id: number; name: string }>, name: string) {\n  return repo.createQueryBuilder(\"u\").where(\"u.name = :name\", { name }).orderBy(\"u.id\", \"DESC\").getMany();\n}\n"
-    - "const filters = { where: (s: string) => s };\n\nexport const w = (n: string) => filters.where(`name = ${n}`);\n"
+    - files:
+        example.ts: "import type { Repository } from \"typeorm\";\n\nexport function byName(repo: Repository<{ id: number; name: string }>, name: string) {\n  return repo.createQueryBuilder(\"u\").where(\"u.name = :name\", { name }).orderBy(\"u.id\", \"DESC\").getMany();\n}\n"
+    - files:
+        example.ts: "const filters = { where: (s: string) => s };\n\nexport const w = (n: string) => filters.where(`name = ${n}`);\n"
   deps: [{ecosystem: npm, name: typeorm, version: "1.1.2"}, {ecosystem: npm, name: reflect-metadata, version: "0.2.2"}]

@@ -15,7 +15,10 @@ enforce:
                 not: {has: {field: function, regex: "^(Boolean|Number|String|Symbol|use[A-Z][A-Za-z0-9]*)$"}}
 tests:
   match:
-    - "import { useState } from \"react\";\n\nexport function Editor() {\n  const [doc] = useState(JSON.parse(localStorage.getItem(\"doc\") ?? \"{}\"));\n  return doc;\n}\n"
-    - "import * as React from \"react\";\n\nexport function Grid() {\n  const [cells] = React.useState(buildCells(1000));\n  return cells;\n}\n"
+    - files:
+        example.ts: "import { useState } from \"react\";\n\nexport function Editor() {\n  const [doc] = useState(JSON.parse(localStorage.getItem(\"doc\") ?? \"{}\"));\n  return doc;\n}\n"
+    - files:
+        example.ts: "import * as React from \"react\";\n\nexport function Grid() {\n  const [cells] = React.useState(buildCells(1000));\n  return cells;\n}\n"
   no_match:
-    - "import { useState } from \"react\";\n\nexport function Editor() {\n  const [doc] = useState(() => JSON.parse(localStorage.getItem(\"doc\") ?? \"{}\"));\n  const [n] = useState(0);\n  const [on] = useState(Boolean(doc));\n  return [doc, n, on];\n}\n"
+    - files:
+        example.ts: "import { useState } from \"react\";\n\nexport function Editor() {\n  const [doc] = useState(() => JSON.parse(localStorage.getItem(\"doc\") ?? \"{}\"));\n  const [n] = useState(0);\n  const [on] = useState(Boolean(doc));\n  return [doc, n, on];\n}\n"

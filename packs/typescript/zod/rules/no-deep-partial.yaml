@@ -17,9 +17,13 @@ when:
   dep: {ecosystem: npm, name: zod, version: '>=4.0.0'}
 tests:
   match:
-    - "import { z } from \"zod\";\n\nconst User = z.object({ name: z.string(), address: z.object({ city: z.string() }) });\nexport const Patch = User.deepPartial();\n"
-    - "import * as zod from \"zod\";\n\nexport const Patch = zod.object({ a: zod.object({ b: zod.number() }) }).deepPartial();\n"
+    - files:
+        example.ts: "import { z } from \"zod\";\n\nconst User = z.object({ name: z.string(), address: z.object({ city: z.string() }) });\nexport const Patch = User.deepPartial();\n"
+    - files:
+        example.ts: "import * as zod from \"zod\";\n\nexport const Patch = zod.object({ a: zod.object({ b: zod.number() }) }).deepPartial();\n"
   no_match:
-    - "import { z } from \"zod\";\n\nconst Address = z.object({ city: z.string() });\nexport const Patch = z.object({ name: z.string(), address: Address.partial() }).partial();\n"
-    - "const form = { deepPartial: (): object => ({}) };\n\nexport const p = form.deepPartial();\n"
+    - files:
+        example.ts: "import { z } from \"zod\";\n\nconst Address = z.object({ city: z.string() });\nexport const Patch = z.object({ name: z.string(), address: Address.partial() }).partial();\n"
+    - files:
+        example.ts: "const form = { deepPartial: (): object => ({}) };\n\nexport const p = form.deepPartial();\n"
   deps: [{ecosystem: npm, name: zod, version: "4.1.12"}]

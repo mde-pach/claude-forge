@@ -55,10 +55,16 @@ enforce:
             - {kind: binary_expression, regex: "(\\?\\?|\\|\\|)", has: {nthChild: 1, matches: origin-header}}
 tests:
   match:
-    - "import { betterAuth } from \"better-auth\";\n\nexport const auth = betterAuth({ trustedOrigins: [\"https://app.example.com\", \"*\"] });\n"
-    - "import { betterAuth } from \"better-auth\";\n\nexport const auth = betterAuth({ trustedOrigins: (request) => [request?.headers.get(\"origin\") ?? \"\"] });\n"
-    - "import { betterAuth } from \"better-auth\";\n\nexport const auth = betterAuth({\n  trustedOrigins: async (req) => {\n    return [req!.headers.get(\"origin\")];\n  },\n});\n"
+    - files:
+        example.ts: "import { betterAuth } from \"better-auth\";\n\nexport const auth = betterAuth({ trustedOrigins: [\"https://app.example.com\", \"*\"] });\n"
+    - files:
+        example.ts: "import { betterAuth } from \"better-auth\";\n\nexport const auth = betterAuth({ trustedOrigins: (request) => [request?.headers.get(\"origin\") ?? \"\"] });\n"
+    - files:
+        example.ts: "import { betterAuth } from \"better-auth\";\n\nexport const auth = betterAuth({\n  trustedOrigins: async (req) => {\n    return [req!.headers.get(\"origin\")];\n  },\n});\n"
   no_match:
-    - "import { betterAuth } from \"better-auth\";\n\nexport const auth = betterAuth({ trustedOrigins: [\"https://app.example.com\", \"https://*.example.com\"] });\n"
-    - "import { betterAuth } from \"better-auth\";\n\nconst ALLOWED = [\"https://app.example.com\"];\nexport const auth = betterAuth({ trustedOrigins: (request) => ALLOWED.filter((o) => o === request?.headers.get(\"origin\")) });\n"
-    - "import { cors } from \"./cors\";\n\nexport const c = cors({ trustedOrigins: [\"*\"] });\n"
+    - files:
+        example.ts: "import { betterAuth } from \"better-auth\";\n\nexport const auth = betterAuth({ trustedOrigins: [\"https://app.example.com\", \"https://*.example.com\"] });\n"
+    - files:
+        example.ts: "import { betterAuth } from \"better-auth\";\n\nconst ALLOWED = [\"https://app.example.com\"];\nexport const auth = betterAuth({ trustedOrigins: (request) => ALLOWED.filter((o) => o === request?.headers.get(\"origin\")) });\n"
+    - files:
+        example.ts: "import { cors } from \"./cors\";\n\nexport const c = cors({ trustedOrigins: [\"*\"] });\n"

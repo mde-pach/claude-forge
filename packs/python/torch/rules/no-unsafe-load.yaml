@@ -4,5 +4,5 @@ enforce:
   - ast-grep:
       rule: {kind: keyword_argument, regex: "^weights_only\\s*=\\s*False$"}
 tests:
-  match: ["import torch\n\nstate = torch.load(\"model.pt\", weights_only=False)\n"]
-  no_match: ["import torch\n\nstate = torch.load(\"model.pt\")\n", "import torch\n\nstate = torch.load(\"model.pt\", weights_only=True)\n"]
+  match: [files: {example.py: "import torch\n\nstate = torch.load(\"model.pt\", weights_only=False)\n"}]
+  no_match: [files: {example.py: "import torch\n\nstate = torch.load(\"model.pt\")\n"}, files: {example.py: "import torch\n\nstate = torch.load(\"model.pt\", weights_only=True)\n"}]

@@ -32,50 +32,58 @@ enforce:
                 all: [matches: sensitive, matches: whole-value]
 tests:
   match:
-    - |
-      export async function login(email: string, password: string) {
-        console.log("login attempt", email, password);
-        return auth.signIn(email, password);
-      }
-    - |
-      import type { Request } from "express";
+    - files:
+        example.ts: |
+          export async function login(email: string, password: string) {
+            console.log("login attempt", email, password);
+            return auth.signIn(email, password);
+          }
+    - files:
+        example.ts: |
+          import type { Request } from "express";
 
-      export function audit(req: Request) {
-        logger.info({ headers: req.headers, path: req.path }, "request");
-      }
-    - |
-      export class TokenService {
-        async refresh(user: User) {
-          const { accessToken } = await this.client.refresh(user.refreshToken);
-          this.logger.debug(`refreshed ${user.id}: ${accessToken}`);
-          return accessToken;
-        }
-      }
-    - |
-      import type { Request } from "express";
+          export function audit(req: Request) {
+            logger.info({ headers: req.headers, path: req.path }, "request");
+          }
+    - files:
+        example.ts: |
+          export class TokenService {
+            async refresh(user: User) {
+              const { accessToken } = await this.client.refresh(user.refreshToken);
+              this.logger.debug(`refreshed ${user.id}: ${accessToken}`);
+              return accessToken;
+            }
+          }
+    - files:
+        example.ts: |
+          import type { Request } from "express";
 
-      export function trace(req: Request) {
-        console.debug("auth header", req.headers["authorization"]);
-      }
+          export function trace(req: Request) {
+            console.debug("auth header", req.headers["authorization"]);
+          }
   no_match:
-    - |
-      export async function login(email: string, password: string) {
-        logger.info({ email, passwordLength: password.length }, "login attempt");
-        return auth.signIn(email, password);
-      }
-    - |
-      import type { Request } from "express";
+    - files:
+        example.ts: |
+          export async function login(email: string, password: string) {
+            logger.info({ email, passwordLength: password.length }, "login attempt");
+            return auth.signIn(email, password);
+          }
+    - files:
+        example.ts: |
+          import type { Request } from "express";
 
-      export function audit(req: Request) {
-        logger.info({ hasAuth: !!req.headers.authorization, email: req.body.email }, "request");
-      }
-    - |
-      export function report(token: string) {
-        console.log("token issued", mask(token));
-        log.warn("token expired, refreshing");
-      }
-    - |
-      export function save(settings: Settings) {
-        console.log({ password: "***", user: settings.user });
-        return store.write(settings);
-      }
+          export function audit(req: Request) {
+            logger.info({ hasAuth: !!req.headers.authorization, email: req.body.email }, "request");
+          }
+    - files:
+        example.ts: |
+          export function report(token: string) {
+            console.log("token issued", mask(token));
+            log.warn("token expired, refreshing");
+          }
+    - files:
+        example.ts: |
+          export function save(settings: Settings) {
+            console.log({ password: "***", user: settings.user });
+            return store.write(settings);
+          }

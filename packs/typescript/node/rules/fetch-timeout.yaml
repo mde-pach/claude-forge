@@ -26,11 +26,17 @@ enforce:
         F: {declared: {package: [typescript, node, undici-types, bun-types], name: fetch}}
 tests:
   match:
-    - "export async function user(id: string) {\n  const res = await fetch(`https://api.example.com/users/${id}`);\n  return res.json();\n}\n"
-    - "export async function create(body: string) {\n  return globalThis.fetch(\"https://api.example.com/items\", { method: \"POST\", body });\n}\n"
+    - files:
+        example.ts: "export async function user(id: string) {\n  const res = await fetch(`https://api.example.com/users/${id}`);\n  return res.json();\n}\n"
+    - files:
+        example.ts: "export async function create(body: string) {\n  return globalThis.fetch(\"https://api.example.com/items\", { method: \"POST\", body });\n}\n"
   no_match:
-    - "export async function user(id: string) {\n  const res = await fetch(`https://api.example.com/users/${id}`, { signal: AbortSignal.timeout(5000) });\n  return res.json();\n}\n"
-    - "export async function create(body: string, signal: AbortSignal) {\n  return fetch(\"https://api.example.com/items\", { method: \"POST\", body, signal });\n}\n"
-    - "async function fetch(url: string): Promise<string> {\n  return url;\n}\n\nexport const page = fetch(\"/home\");\n"
-    - "export async function create(init: RequestInit) {\n  return fetch(\"https://api.example.com/items\", { ...init, method: \"POST\" });\n}\n"
+    - files:
+        example.ts: "export async function user(id: string) {\n  const res = await fetch(`https://api.example.com/users/${id}`, { signal: AbortSignal.timeout(5000) });\n  return res.json();\n}\n"
+    - files:
+        example.ts: "export async function create(body: string, signal: AbortSignal) {\n  return fetch(\"https://api.example.com/items\", { method: \"POST\", body, signal });\n}\n"
+    - files:
+        example.ts: "async function fetch(url: string): Promise<string> {\n  return url;\n}\n\nexport const page = fetch(\"/home\");\n"
+    - files:
+        example.ts: "export async function create(init: RequestInit) {\n  return fetch(\"https://api.example.com/items\", { ...init, method: \"POST\" });\n}\n"
   deps: [{ecosystem: npm, name: "@types/node", version: "24.10.1"}]

@@ -25,9 +25,14 @@ enforce:
                 - inside: {kind: parenthesized_expression, inside: {kind: arrow_function, inside: {matches: load-fn}}}
 tests:
   match:
-    - "export const load = async () => {\n  return { user: { name: \"ada\" }, greet: () => \"hi\" };\n};\n"
-    - "class Cart {\n  items: string[] = [];\n}\n\nexport async function load() {\n  return { cart: new Cart() };\n}\n"
+    - files:
+        +page.server.ts: "export const load = async () => {\n  return { user: { name: \"ada\" }, greet: () => \"hi\" };\n};\n"
+    - files:
+        +page.server.ts: "class Cart {\n  items: string[] = [];\n}\n\nexport async function load() {\n  return { cart: new Cart() };\n}\n"
   no_match:
-    - "export const load = async () => {\n  return { user: { name: \"ada\" }, at: new Date(), tags: new Set([\"a\"]) };\n};\n"
-    - "export async function load() {\n  const items = [1, 2].map((n) => n * 2);\n  return { items };\n}\n"
-    - "export const actions = {\n  default: async () => ({ ok: true, run: () => 1 }),\n};\n"
+    - files:
+        +page.server.ts: "export const load = async () => {\n  return { user: { name: \"ada\" }, at: new Date(), tags: new Set([\"a\"]) };\n};\n"
+    - files:
+        +page.server.ts: "export async function load() {\n  const items = [1, 2].map((n) => n * 2);\n  return { items };\n}\n"
+    - files:
+        +page.server.ts: "export const actions = {\n  default: async () => ({ ok: true, run: () => 1 }),\n};\n"

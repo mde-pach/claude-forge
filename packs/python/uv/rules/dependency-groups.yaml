@@ -4,5 +4,5 @@ enforce:
   - grep:
       pattern: "^\\s*dev-dependencies\\s*="
 tests:
-  match: ["[tool.uv]\ndev-dependencies = [\"pytest>=8\"]\n"]
-  no_match: ["[dependency-groups]\ndev = [\"pytest>=8\"]\n", "[tool.pdm.dev-dependencies]\ntest = [\"pytest>=8\"]\n"]
+  match: [files: {pyproject.toml: "[tool.uv]\ndev-dependencies = [\"pytest>=8\"]\n"}]
+  no_match: [files: {pyproject.toml: "[dependency-groups]\ndev = [\"pytest>=8\"]\n"}, files: {pyproject.toml: "[tool.pdm.dev-dependencies]\ntest = [\"pytest>=8\"]\n"}]

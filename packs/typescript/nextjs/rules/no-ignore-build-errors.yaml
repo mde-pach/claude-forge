@@ -9,5 +9,5 @@ enforce:
           - has: {field: value, kind: "true"}
           - inside: {kind: object, inside: {kind: pair, has: {field: key, regex: "^[\"']?typescript[\"']?$"}}}
 tests:
-  match: ["import type { NextConfig } from \"next\";\n\nconst nextConfig: NextConfig = {\n  typescript: { ignoreBuildErrors: true },\n};\nexport default nextConfig;\n", "module.exports = { typescript: { \"ignoreBuildErrors\": true } };\n"]
-  no_match: ["const nextConfig = { typescript: { ignoreBuildErrors: false, tsconfigPath: \"tsconfig.build.json\" } };\nexport default nextConfig;\n", "export default { images: { ignoreBuildErrors: true } };\n"]
+  match: [files: {next.config.ts: "import type { NextConfig } from \"next\";\n\nconst nextConfig: NextConfig = {\n  typescript: { ignoreBuildErrors: true },\n};\nexport default nextConfig;\n"}, files: {next.config.ts: "module.exports = { typescript: { \"ignoreBuildErrors\": true } };\n"}]
+  no_match: [files: {next.config.ts: "const nextConfig = { typescript: { ignoreBuildErrors: false, tsconfigPath: \"tsconfig.build.json\" } };\nexport default nextConfig;\n"}, files: {next.config.ts: "export default { images: { ignoreBuildErrors: true } };\n"}]

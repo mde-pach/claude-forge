@@ -53,13 +53,22 @@ enforce:
             has: {kind: expression_statement, has: {pattern: "$T.plan($$$)"}}
 tests:
   match:
-    - "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\ntest(\"rejects\", async () => {\n  try {\n    await load(\"x\");\n  } catch (e) {\n    assert.ok(e instanceof NotFound);\n  }\n});\n"
-    - "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\ntest(\"rejects\", async () => {\n  await load(\"x\").catch((e) => {\n    assert.match(e.message, /missing/);\n  });\n});\n"
-    - "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\ntest(\"parses\", () => {\n  const r = parse(\"1\");\n  if (r.success) {\n    assert.equal(r.data, 1);\n  }\n});\n"
+    - files:
+        example.test.ts: "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\ntest(\"rejects\", async () => {\n  try {\n    await load(\"x\");\n  } catch (e) {\n    assert.ok(e instanceof NotFound);\n  }\n});\n"
+    - files:
+        example.test.ts: "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\ntest(\"rejects\", async () => {\n  await load(\"x\").catch((e) => {\n    assert.match(e.message, /missing/);\n  });\n});\n"
+    - files:
+        example.test.ts: "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\ntest(\"parses\", () => {\n  const r = parse(\"1\");\n  if (r.success) {\n    assert.equal(r.data, 1);\n  }\n});\n"
   no_match:
-    - "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\ntest(\"rejects\", async () => {\n  await assert.rejects(load(\"x\"), NotFound);\n});\n"
-    - "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\ntest(\"rejects\", async (t) => {\n  t.plan(1);\n  try {\n    await load(\"x\");\n  } catch (e) {\n    t.assert.ok(e instanceof NotFound);\n  }\n});\n"
-    - "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\ntest(\"rejects\", async () => {\n  try {\n    await load(\"x\");\n    assert.fail(\"should throw\");\n  } catch (e) {\n    assert.ok(e instanceof NotFound);\n  }\n});\n"
-    - "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\ntest(\"parses\", () => {\n  const r = parse(\"1\");\n  assert.ok(r.success);\n  if (r.success) {\n    assert.equal(r.data, 1);\n  }\n});\n"
-    - "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\ntest(\"paths\", () => {\n  if (process.platform === \"win32\") {\n    assert.equal(sep, \"\\\\\");\n  } else {\n    assert.equal(sep, \"/\");\n  }\n});\n"
-    - "import { it } from \"vitest\";\nimport assert from \"node:assert\";\n\nit(\"parses\", () => {\n  const r = parse(\"1\");\n  if (r.success) {\n    assert.equal(r.data, 1);\n  }\n});\n"
+    - files:
+        example.test.ts: "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\ntest(\"rejects\", async () => {\n  await assert.rejects(load(\"x\"), NotFound);\n});\n"
+    - files:
+        example.test.ts: "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\ntest(\"rejects\", async (t) => {\n  t.plan(1);\n  try {\n    await load(\"x\");\n  } catch (e) {\n    t.assert.ok(e instanceof NotFound);\n  }\n});\n"
+    - files:
+        example.test.ts: "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\ntest(\"rejects\", async () => {\n  try {\n    await load(\"x\");\n    assert.fail(\"should throw\");\n  } catch (e) {\n    assert.ok(e instanceof NotFound);\n  }\n});\n"
+    - files:
+        example.test.ts: "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\ntest(\"parses\", () => {\n  const r = parse(\"1\");\n  assert.ok(r.success);\n  if (r.success) {\n    assert.equal(r.data, 1);\n  }\n});\n"
+    - files:
+        example.test.ts: "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\ntest(\"paths\", () => {\n  if (process.platform === \"win32\") {\n    assert.equal(sep, \"\\\\\");\n  } else {\n    assert.equal(sep, \"/\");\n  }\n});\n"
+    - files:
+        example.test.ts: "import { it } from \"vitest\";\nimport assert from \"node:assert\";\n\nit(\"parses\", () => {\n  const r = parse(\"1\");\n  if (r.success) {\n    assert.equal(r.data, 1);\n  }\n});\n"

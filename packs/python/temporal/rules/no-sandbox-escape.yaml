@@ -16,11 +16,17 @@ enforce:
         D: {declared: {module: temporalio.workflow, name: defn}}
 tests:
   match:
-    - "from temporalio import workflow\n\n\n@workflow.defn(sandboxed=False)\nclass Report:\n    @workflow.run\n    async def run(self) -> None:\n        pass\n"
-    - "from temporalio.client import Client\nfrom temporalio.worker import UnsandboxedWorkflowRunner, Worker\n\n\nasync def serve(client: Client) -> None:\n    await Worker(client, task_queue=\"q\", workflows=[], workflow_runner=UnsandboxedWorkflowRunner()).run()\n"
-    - "from temporalio import workflow\n\n\ndef read() -> str:\n    with workflow.unsafe.sandbox_unrestricted():\n        return \"x\"\n"
+    - files:
+        example.py: "from temporalio import workflow\n\n\n@workflow.defn(sandboxed=False)\nclass Report:\n    @workflow.run\n    async def run(self) -> None:\n        pass\n"
+    - files:
+        example.py: "from temporalio.client import Client\nfrom temporalio.worker import UnsandboxedWorkflowRunner, Worker\n\n\nasync def serve(client: Client) -> None:\n    await Worker(client, task_queue=\"q\", workflows=[], workflow_runner=UnsandboxedWorkflowRunner()).run()\n"
+    - files:
+        example.py: "from temporalio import workflow\n\n\ndef read() -> str:\n    with workflow.unsafe.sandbox_unrestricted():\n        return \"x\"\n"
   no_match:
-    - "from temporalio import workflow\n\n\n@workflow.defn(name=\"report\")\nclass Report:\n    @workflow.run\n    async def run(self) -> None:\n        pass\n"
-    - "from temporalio import workflow\n\n\ndef read() -> bool:\n    return workflow.unsafe.in_sandbox()\n"
-    - "def defn(sandboxed: bool) -> bool:\n    return sandboxed\n\n\nflag = defn(sandboxed=False)\n"
+    - files:
+        example.py: "from temporalio import workflow\n\n\n@workflow.defn(name=\"report\")\nclass Report:\n    @workflow.run\n    async def run(self) -> None:\n        pass\n"
+    - files:
+        example.py: "from temporalio import workflow\n\n\ndef read() -> bool:\n    return workflow.unsafe.in_sandbox()\n"
+    - files:
+        example.py: "def defn(sandboxed: bool) -> bool:\n    return sandboxed\n\n\nflag = defn(sandboxed=False)\n"
   deps: [{ecosystem: pypi, name: temporalio, version: "1.34.0"}]

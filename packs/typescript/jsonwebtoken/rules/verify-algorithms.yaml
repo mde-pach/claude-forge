@@ -100,12 +100,20 @@ enforce:
             inside: {kind: object, stopBy: neighbor, inside: {kind: arguments, stopBy: neighbor, inside: {kind: call_expression, stopBy: neighbor, has: {field: function, matches: jwt-sign}}}}
 tests:
   match:
-    - "import jwt from \"jsonwebtoken\";\n\nexport const claims = (token: string, key: string) => jwt.verify(token, key);\n"
-    - "import { verify } from \"jsonwebtoken\";\n\nexport const claims = (token: string, key: string) => verify(token, key, { algorithms: [\"HS256\", \"none\"] });\n"
-    - "import * as jwt from \"jsonwebtoken\";\n\nexport const claims = (token: string, key: string) => jwt.verify(token, key, { algorithms: [\"RS256\"], ignoreExpiration: true });\n"
-    - "import { sign as signToken } from \"jsonwebtoken\";\n\nexport const token = (sub: string) => signToken({ sub }, \"\", { algorithm: \"none\" });\n"
+    - files:
+        example.ts: "import jwt from \"jsonwebtoken\";\n\nexport const claims = (token: string, key: string) => jwt.verify(token, key);\n"
+    - files:
+        example.ts: "import { verify } from \"jsonwebtoken\";\n\nexport const claims = (token: string, key: string) => verify(token, key, { algorithms: [\"HS256\", \"none\"] });\n"
+    - files:
+        example.ts: "import * as jwt from \"jsonwebtoken\";\n\nexport const claims = (token: string, key: string) => jwt.verify(token, key, { algorithms: [\"RS256\"], ignoreExpiration: true });\n"
+    - files:
+        example.ts: "import { sign as signToken } from \"jsonwebtoken\";\n\nexport const token = (sub: string) => signToken({ sub }, \"\", { algorithm: \"none\" });\n"
   no_match:
-    - "import jwt from \"jsonwebtoken\";\n\nexport const claims = (token: string, key: string) => jwt.verify(token, key, { algorithms: [\"HS256\"], audience: \"api\" });\nexport const token = (sub: string, key: string) => jwt.sign({ sub }, key, { algorithm: \"HS256\", expiresIn: \"1h\" });\n"
-    - "import jwt from \"jsonwebtoken\";\n\nconst OPTIONS = { algorithms: [\"RS256\" as const] };\nexport const claims = (token: string, key: string) => jwt.verify(token, key, OPTIONS);\n"
-    - "import { jwtVerify } from \"jose\";\n\nexport const claims = (token: string, key: Uint8Array) => jwtVerify(token, key);\n"
-    - "const signer = { verify: (t: string) => t };\n\nexport const v = (t: string) => signer.verify(t);\n"
+    - files:
+        example.ts: "import jwt from \"jsonwebtoken\";\n\nexport const claims = (token: string, key: string) => jwt.verify(token, key, { algorithms: [\"HS256\"], audience: \"api\" });\nexport const token = (sub: string, key: string) => jwt.sign({ sub }, key, { algorithm: \"HS256\", expiresIn: \"1h\" });\n"
+    - files:
+        example.ts: "import jwt from \"jsonwebtoken\";\n\nconst OPTIONS = { algorithms: [\"RS256\" as const] };\nexport const claims = (token: string, key: string) => jwt.verify(token, key, OPTIONS);\n"
+    - files:
+        example.ts: "import { jwtVerify } from \"jose\";\n\nexport const claims = (token: string, key: Uint8Array) => jwtVerify(token, key);\n"
+    - files:
+        example.ts: "const signer = { verify: (t: string) => t };\n\nexport const v = (t: string) => signer.verify(t);\n"

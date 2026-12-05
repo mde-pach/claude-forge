@@ -4,5 +4,5 @@ enforce:
   - ast-grep:
       rule: {pattern: "$C.$use($$$)"}
 tests:
-  match: ["prisma.$use(async (params, next) => next(params));"]
-  no_match: ["const db = prisma.$extends({ query: {} });"]
+  match: [files: {example.ts: "prisma.$use(async (params, next) => next(params));"}]
+  no_match: [files: {example.ts: "const db = prisma.$extends({ query: {} });"}]

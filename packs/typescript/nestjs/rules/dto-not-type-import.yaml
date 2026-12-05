@@ -50,14 +50,24 @@ enforce:
                         - all: [has: {field: name, pattern: $T}, not: {has: {field: alias, kind: identifier}}]
 tests:
   match:
-    - "import { Body, Controller, Post } from \"@nestjs/common\";\nimport type { CreateUserDto } from \"./create-user.dto\";\n\n@Controller(\"users\")\nexport class UsersController {\n  @Post()\n  create(@Body() dto: CreateUserDto) {\n    return dto;\n  }\n}\n"
-    - "import { Controller, Get, Query } from \"@nestjs/common\";\nimport { type ListUsersQuery, UsersService } from \"./users\";\n\n@Controller(\"users\")\nexport class UsersController {\n  constructor(private readonly users: UsersService) {}\n\n  @Get()\n  list(@Query() q: ListUsersQuery) {\n    return this.users.list(q);\n  }\n}\n"
-    - "import { Body as Payload, Controller, Post } from \"@nestjs/common\";\nimport { type CreateUserDto as Dto } from \"./create-user.dto\";\n\n@Controller(\"users\")\nexport class UsersController {\n  @Post()\n  create(@Payload() dto: Dto) {\n    return dto;\n  }\n}\n"
+    - files:
+        example.ts: "import { Body, Controller, Post } from \"@nestjs/common\";\nimport type { CreateUserDto } from \"./create-user.dto\";\n\n@Controller(\"users\")\nexport class UsersController {\n  @Post()\n  create(@Body() dto: CreateUserDto) {\n    return dto;\n  }\n}\n"
+    - files:
+        example.ts: "import { Controller, Get, Query } from \"@nestjs/common\";\nimport { type ListUsersQuery, UsersService } from \"./users\";\n\n@Controller(\"users\")\nexport class UsersController {\n  constructor(private readonly users: UsersService) {}\n\n  @Get()\n  list(@Query() q: ListUsersQuery) {\n    return this.users.list(q);\n  }\n}\n"
+    - files:
+        example.ts: "import { Body as Payload, Controller, Post } from \"@nestjs/common\";\nimport { type CreateUserDto as Dto } from \"./create-user.dto\";\n\n@Controller(\"users\")\nexport class UsersController {\n  @Post()\n  create(@Payload() dto: Dto) {\n    return dto;\n  }\n}\n"
   no_match:
-    - "import { Body, Controller, Post } from \"@nestjs/common\";\nimport { CreateUserDto } from \"./create-user.dto\";\n\n@Controller(\"users\")\nexport class UsersController {\n  @Post()\n  create(@Body() dto: CreateUserDto) {\n    return dto;\n  }\n}\n"
+    -
     # a type-only import used elsewhere, not as a decorated parameter's type
-    - "import { Body, Controller, Post } from \"@nestjs/common\";\nimport { CreateUserDto } from \"./create-user.dto\";\nimport type { User } from \"./user\";\n\n@Controller(\"users\")\nexport class UsersController {\n  @Post()\n  create(@Body() dto: CreateUserDto): User {\n    return { name: dto.name };\n  }\n}\n"
+      files:
+        example.ts: "import { Body, Controller, Post } from \"@nestjs/common\";\nimport { CreateUserDto } from \"./create-user.dto\";\n\n@Controller(\"users\")\nexport class UsersController {\n  @Post()\n  create(@Body() dto: CreateUserDto) {\n    return dto;\n  }\n}\n"
+    -
     # not Nest's decorator
-    - "import { Body } from \"./decorators\";\nimport type { CreateUserDto } from \"./create-user.dto\";\n\nexport class Handler {\n  run(@Body() dto: CreateUserDto) {\n    return dto;\n  }\n}\n"
+      files:
+        example.ts: "import { Body, Controller, Post } from \"@nestjs/common\";\nimport { CreateUserDto } from \"./create-user.dto\";\nimport type { User } from \"./user\";\n\n@Controller(\"users\")\nexport class UsersController {\n  @Post()\n  create(@Body() dto: CreateUserDto): User {\n    return { name: dto.name };\n  }\n}\n"
+    -
     # an injected service typed by a type-only import: no validation involved
-    - "import { Controller, Get } from \"@nestjs/common\";\nimport type { UsersService } from \"./users\";\n\n@Controller(\"users\")\nexport class UsersController {\n  constructor(private readonly users: UsersService) {}\n\n  @Get()\n  list() {\n    return this.users.list();\n  }\n}\n"
+      files:
+        example.ts: "import { Body } from \"./decorators\";\nimport type { CreateUserDto } from \"./create-user.dto\";\n\nexport class Handler {\n  run(@Body() dto: CreateUserDto) {\n    return dto;\n  }\n}\n"
+    - files:
+        example.ts: "import { Controller, Get } from \"@nestjs/common\";\nimport type { UsersService } from \"./users\";\n\n@Controller(\"users\")\nexport class UsersController {\n  constructor(private readonly users: UsersService) {}\n\n  @Get()\n  list() {\n    return this.users.list();\n  }\n}\n"

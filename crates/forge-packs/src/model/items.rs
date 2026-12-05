@@ -507,8 +507,10 @@ pub enum Hint {
 /// A rule test case.
 #[derive(Debug, Clone)]
 pub enum RuleCase {
-    /// One file's text, at the rule's language's example path.
+    /// One file's text, written at the rule's scope: its one literal path (04.83).
     Text {
+        /// The path.
+        path: String,
         /// The text.
         text: String,
         /// The tool code the audit expects, if named.

@@ -8,5 +8,7 @@ tests:
   match:
     - {head: {test/no-network.ts: "import nock from \"nock\";\n\nnock.disableNetConnect();\nnock.enableNetConnect((host) => /^(localhost|127\\.0\\.0\\.1)(:\\d+)?$/.test(host));\n"}, files: {test/no-network.ts: ''}}
   no_match:
-    - "import nock from \"nock\";\n\nnock.enableNetConnect();\n"
-    - "if (typeof Request !== \"undefined\") {\n  const nock = require(\"nock\");\n\n  afterAll(() => nock.restore());\n}\n"
+    - files:
+        test/no-network.ts: "import nock from \"nock\";\n\nnock.enableNetConnect();\n"
+    - files:
+        test/no-network.ts: "if (typeof Request !== \"undefined\") {\n  const nock = require(\"nock\");\n\n  afterAll(() => nock.restore());\n}\n"

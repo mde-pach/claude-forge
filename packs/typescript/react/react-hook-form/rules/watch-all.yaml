@@ -10,9 +10,13 @@ enforce:
         W: {type: {package: react-hook-form, name: UseFormWatch}}
 tests:
   match:
-    - "import { useForm } from \"react-hook-form\";\n\nexport function useSignup() {\n  const { watch } = useForm<{ email: string; name: string }>();\n  const values = watch();\n  return values.email;\n}\n"
-    - "import { useForm } from \"react-hook-form\";\n\nexport function useSignup() {\n  const form = useForm<{ email: string }>();\n  return form.watch();\n}\n"
+    - files:
+        example.ts: "import { useForm } from \"react-hook-form\";\n\nexport function useSignup() {\n  const { watch } = useForm<{ email: string; name: string }>();\n  const values = watch();\n  return values.email;\n}\n"
+    - files:
+        example.ts: "import { useForm } from \"react-hook-form\";\n\nexport function useSignup() {\n  const form = useForm<{ email: string }>();\n  return form.watch();\n}\n"
   no_match:
-    - "import { useForm, useWatch } from \"react-hook-form\";\n\nexport function useSignup() {\n  const { watch, control } = useForm<{ email: string; name: string }>();\n  const email = watch(\"email\");\n  const name = useWatch({ control, name: \"name\" });\n  return email + name;\n}\n"
-    - "const watch = (): number => 1;\n\nexport const v = watch();\n"
+    - files:
+        example.ts: "import { useForm, useWatch } from \"react-hook-form\";\n\nexport function useSignup() {\n  const { watch, control } = useForm<{ email: string; name: string }>();\n  const email = watch(\"email\");\n  const name = useWatch({ control, name: \"name\" });\n  return email + name;\n}\n"
+    - files:
+        example.ts: "const watch = (): number => 1;\n\nexport const v = watch();\n"
   deps: [{ecosystem: npm, name: react-hook-form, version: "7.66.0"}, {ecosystem: npm, name: react, version: "19.2.0"}, {ecosystem: npm, name: "@types/react", version: "19.2.2"}]

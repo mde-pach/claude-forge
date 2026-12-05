@@ -49,9 +49,13 @@ enforce:
         D: {type: {package: typeorm, name: DataSource}}
 tests:
   match:
-    - "import { DataSource } from \"typeorm\";\n\nexport const ds = new DataSource({ type: \"postgres\", synchronize: process.env.NODE_ENV !== \"production\" });\n"
-    - "import { Module } from \"@nestjs/common\";\nimport { TypeOrmModule as Orm } from \"@nestjs/typeorm\";\n\n@Module({\n  imports: [\n    Orm.forRootAsync({\n      useFactory() {\n        return { type: \"postgres\", synchronize: isDev() };\n      },\n    }),\n  ],\n})\nexport class AppModule {}\n"
+    - files:
+        example.ts: "import { DataSource } from \"typeorm\";\n\nexport const ds = new DataSource({ type: \"postgres\", synchronize: process.env.NODE_ENV !== \"production\" });\n"
+    - files:
+        example.ts: "import { Module } from \"@nestjs/common\";\nimport { TypeOrmModule as Orm } from \"@nestjs/typeorm\";\n\n@Module({\n  imports: [\n    Orm.forRootAsync({\n      useFactory() {\n        return { type: \"postgres\", synchronize: isDev() };\n      },\n    }),\n  ],\n})\nexport class AppModule {}\n"
   no_match:
-    - "import { DataSource } from \"typeorm\";\n\nexport const ds = new DataSource({ type: \"postgres\", synchronize: false });\n"
-    - "class Store {\n  constructor(readonly opts: { synchronize: boolean }) {}\n}\n\nexport const s = new Store({ synchronize: process.env.X === \"1\" });\n"
+    - files:
+        example.ts: "import { DataSource } from \"typeorm\";\n\nexport const ds = new DataSource({ type: \"postgres\", synchronize: false });\n"
+    - files:
+        example.ts: "class Store {\n  constructor(readonly opts: { synchronize: boolean }) {}\n}\n\nexport const s = new Store({ synchronize: process.env.X === \"1\" });\n"
   deps: [{ecosystem: npm, name: typeorm, version: "1.1.2"}, {ecosystem: npm, name: reflect-metadata, version: "0.2.2"}]

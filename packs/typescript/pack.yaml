@@ -51,3 +51,6 @@ code:
   - kind: type-service
     name: typescript
     description: "tsserver's protocol and both servers' questions: the declaration scanner (names, heritage, bindings), a declaration's package from node_modules, @types or TypeScript's lib files, deprecated uses, a change's importers"
+  - kind: write-deps
+    name: package-json-deps
+    description: a rule test project's package.json (the case's, else a minimal private package) with each package in dependencies at its exact version

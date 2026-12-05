@@ -4,5 +4,5 @@ enforce:
   - ast-grep:
       rule: {pattern: "process.exit(0)"}
 tests:
-  match: ["import { afterAll } from \"vitest\";\n\nafterAll(() => {\n  process.exit(0);\n});\n"]
-  no_match: ["import { afterAll } from \"vitest\";\n\nafterAll(() => {\n  process.exitCode = process.exitCode ?? 0;\n});\n", "process.exit(1);\n"]
+  match: [files: {example.test.ts: "import { afterAll } from \"vitest\";\n\nafterAll(() => {\n  process.exit(0);\n});\n"}]
+  no_match: [files: {example.test.ts: "import { afterAll } from \"vitest\";\n\nafterAll(() => {\n  process.exitCode = process.exitCode ?? 0;\n});\n"}, files: {example.test.ts: "process.exit(1);\n"}]

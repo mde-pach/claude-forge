@@ -41,8 +41,12 @@ enforce:
         has: {field: function, matches: jwt-decode}
 tests:
   match:
-    - "import jwt from \"jsonwebtoken\";\n\nexport const userId = (token: string) => (jwt.decode(token) as { sub: string }).sub;\n"
-    - "import { decode } from \"jsonwebtoken\";\n\nexport const header = (token: string) => decode(token, { complete: true });\n"
+    - files:
+        example.ts: "import jwt from \"jsonwebtoken\";\n\nexport const userId = (token: string) => (jwt.decode(token) as { sub: string }).sub;\n"
+    - files:
+        example.ts: "import { decode } from \"jsonwebtoken\";\n\nexport const header = (token: string) => decode(token, { complete: true });\n"
   no_match:
-    - "import jwt from \"jsonwebtoken\";\n\nexport const claims = (token: string, key: string) => jwt.verify(token, key, { algorithms: [\"HS256\"] });\n"
-    - "export const text = (b: Uint8Array) => new TextDecoder().decode(b);\n"
+    - files:
+        example.ts: "import jwt from \"jsonwebtoken\";\n\nexport const claims = (token: string, key: string) => jwt.verify(token, key, { algorithms: [\"HS256\"] });\n"
+    - files:
+        example.ts: "export const text = (b: Uint8Array) => new TextDecoder().decode(b);\n"

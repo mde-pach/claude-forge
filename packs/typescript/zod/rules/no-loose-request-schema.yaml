@@ -70,12 +70,19 @@ enforce:
         FD: {type: {package: [typescript, undici-types], name: FormData}}
 tests:
   match:
-    - "import { z } from \"zod\";\n\nconst Body = z.object({ name: z.string() }).passthrough();\n\nexport async function POST(req: Request) {\n  const body = Body.parse(await req.json());\n  return Response.json(body);\n}\n"
-    - "import { z } from \"zod\";\n\nconst Profile = z.looseObject({ bio: z.string() });\n\nexport async function save(formData: FormData) {\n  const input = Profile.safeParse(Object.fromEntries(formData));\n  return input.success;\n}\n"
-    - "import { z } from \"zod\";\n\nexport async function POST(req: Request) {\n  const raw = await req.json();\n  const input = z.object({ title: z.string() }).catchall(z.unknown()).parse(raw);\n  return Response.json(input);\n}\n"
+    - files:
+        example.ts: "import { z } from \"zod\";\n\nconst Body = z.object({ name: z.string() }).passthrough();\n\nexport async function POST(req: Request) {\n  const body = Body.parse(await req.json());\n  return Response.json(body);\n}\n"
+    - files:
+        example.ts: "import { z } from \"zod\";\n\nconst Profile = z.looseObject({ bio: z.string() });\n\nexport async function save(formData: FormData) {\n  const input = Profile.safeParse(Object.fromEntries(formData));\n  return input.success;\n}\n"
+    - files:
+        example.ts: "import { z } from \"zod\";\n\nexport async function POST(req: Request) {\n  const raw = await req.json();\n  const input = z.object({ title: z.string() }).catchall(z.unknown()).parse(raw);\n  return Response.json(input);\n}\n"
   no_match:
-    - "import { z } from \"zod\";\n\nconst Body = z.object({ name: z.string() });\n\nexport async function POST(req: Request) {\n  const body = Body.parse(await req.json());\n  return Response.json(body);\n}\n"
-    - "import { z } from \"zod\";\n\nconst Upstream = z.looseObject({ id: z.string() });\n\nexport async function fetchItem(url: string) {\n  const res = await fetch(url);\n  return Upstream.parse(await res.json());\n}\n"
-    - "import { z } from \"zod\";\n\nconst Config = z.object({ port: z.number() }).passthrough();\n\nexport const config = Config.parse({ port: 3000 });\n"
-    - "const s = { passthrough: () => ({ parse: (v: unknown) => v }) };\n\nexport async function POST(req: Request) {\n  return Response.json(s.passthrough().parse(await req.json()));\n}\n"
+    - files:
+        example.ts: "import { z } from \"zod\";\n\nconst Body = z.object({ name: z.string() });\n\nexport async function POST(req: Request) {\n  const body = Body.parse(await req.json());\n  return Response.json(body);\n}\n"
+    - files:
+        example.ts: "import { z } from \"zod\";\n\nconst Upstream = z.looseObject({ id: z.string() });\n\nexport async function fetchItem(url: string) {\n  const res = await fetch(url);\n  return Upstream.parse(await res.json());\n}\n"
+    - files:
+        example.ts: "import { z } from \"zod\";\n\nconst Config = z.object({ port: z.number() }).passthrough();\n\nexport const config = Config.parse({ port: 3000 });\n"
+    - files:
+        example.ts: "const s = { passthrough: () => ({ parse: (v: unknown) => v }) };\n\nexport async function POST(req: Request) {\n  return Response.json(s.passthrough().parse(await req.json()));\n}\n"
   deps: [{ecosystem: npm, name: zod, version: "4.1.12"}, {ecosystem: npm, name: "@types/node", version: "24.10.1"}]

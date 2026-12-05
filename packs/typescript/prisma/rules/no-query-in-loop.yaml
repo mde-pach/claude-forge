@@ -19,10 +19,15 @@ enforce:
         Q: {type: {package: "@prisma/client", name: PrismaPromise}}
 tests:
   match:
-    - "import type { PrismaPromise } from \"@prisma/client/runtime/client\";\n\ndeclare const db: { post: { findMany(args: { where: { authorId: number } }): PrismaPromise<{ id: number }[]> } };\n\nexport async function postsOf(authorIds: number[]): Promise<number> {\n  let n = 0;\n  for (const authorId of authorIds) {\n    const posts = await db.post.findMany({ where: { authorId } });\n    n += posts.length;\n  }\n  return n;\n}\n"
-    - "import type { PrismaPromise } from \"@prisma/client/runtime/client\";\n\ndeclare const db: { user: { findUnique(args: { where: { id: number } }): PrismaPromise<{ id: number } | null> } };\n\nexport function users(ids: number[]) {\n  return Promise.all(ids.map(async (id) => await db.user.findUnique({ where: { id } })));\n}\n"
-    - "import * as runtime from \"@prisma/client/runtime/client\";\n\n// as the generated client declares them\ntype PrismaPromise<T> = runtime.Types.Public.PrismaPromise<T>;\ninterface Prisma__UserClient<T> extends PrismaPromise<T> {}\n\ndeclare const db: { user: { findUnique(args: { where: { id: number } }): Prisma__UserClient<{ id: number } | null> } };\n\nexport async function users(ids: number[]) {\n  const out = [];\n  for (const id of ids) out.push(await db.user.findUnique({ where: { id } }));\n  return out;\n}\n"
+    - files:
+        example.ts: "import type { PrismaPromise } from \"@prisma/client/runtime/client\";\n\ndeclare const db: { post: { findMany(args: { where: { authorId: number } }): PrismaPromise<{ id: number }[]> } };\n\nexport async function postsOf(authorIds: number[]): Promise<number> {\n  let n = 0;\n  for (const authorId of authorIds) {\n    const posts = await db.post.findMany({ where: { authorId } });\n    n += posts.length;\n  }\n  return n;\n}\n"
+    - files:
+        example.ts: "import type { PrismaPromise } from \"@prisma/client/runtime/client\";\n\ndeclare const db: { user: { findUnique(args: { where: { id: number } }): PrismaPromise<{ id: number } | null> } };\n\nexport function users(ids: number[]) {\n  return Promise.all(ids.map(async (id) => await db.user.findUnique({ where: { id } })));\n}\n"
+    - files:
+        example.ts: "import * as runtime from \"@prisma/client/runtime/client\";\n\n// as the generated client declares them\ntype PrismaPromise<T> = runtime.Types.Public.PrismaPromise<T>;\ninterface Prisma__UserClient<T> extends PrismaPromise<T> {}\n\ndeclare const db: { user: { findUnique(args: { where: { id: number } }): Prisma__UserClient<{ id: number } | null> } };\n\nexport async function users(ids: number[]) {\n  const out = [];\n  for (const id of ids) out.push(await db.user.findUnique({ where: { id } }));\n  return out;\n}\n"
   no_match:
-    - "import type { PrismaPromise } from \"@prisma/client/runtime/client\";\n\ndeclare const db: { post: { findMany(args: { where: { authorId: { in: number[] } } }): PrismaPromise<{ id: number }[]> } };\n\nexport async function postsOf(authorIds: number[]): Promise<number> {\n  const posts = await db.post.findMany({ where: { authorId: { in: authorIds } } });\n  return posts.length;\n}\n"
-    - "export async function fetchAll(urls: string[]): Promise<number> {\n  let n = 0;\n  for (const url of urls) {\n    const res = await fetch(url);\n    n += res.status;\n  }\n  return n;\n}\n"
+    - files:
+        example.ts: "import type { PrismaPromise } from \"@prisma/client/runtime/client\";\n\ndeclare const db: { post: { findMany(args: { where: { authorId: { in: number[] } } }): PrismaPromise<{ id: number }[]> } };\n\nexport async function postsOf(authorIds: number[]): Promise<number> {\n  const posts = await db.post.findMany({ where: { authorId: { in: authorIds } } });\n  return posts.length;\n}\n"
+    - files:
+        example.ts: "export async function fetchAll(urls: string[]): Promise<number> {\n  let n = 0;\n  for (const url of urls) {\n    const res = await fetch(url);\n    n += res.status;\n  }\n  return n;\n}\n"
   deps: [{ecosystem: npm, name: "@prisma/client", version: "7.10.1"}]

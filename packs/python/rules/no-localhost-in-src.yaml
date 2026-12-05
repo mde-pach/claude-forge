@@ -13,12 +13,20 @@ enforce:
             - inside: {kind: interpolation, stopBy: end}
 tests:
   match:
-    - "API_URL = \"http://localhost:8000/api\"\n"
-    - "import os\n\nbase = os.getenv(\"API_URL\", \"http://localhost:8000\")\n"
-    - "engine = create_engine(\"postgresql+psycopg://app:app@localhost:5432/app\")\n"
-    - "url = f\"http://127.0.0.1:{port}/health\"\n"
+    - files:
+        example.py: "API_URL = \"http://localhost:8000/api\"\n"
+    - files:
+        example.py: "import os\n\nbase = os.getenv(\"API_URL\", \"http://localhost:8000\")\n"
+    - files:
+        example.py: "engine = create_engine(\"postgresql+psycopg://app:app@localhost:5432/app\")\n"
+    - files:
+        example.py: "url = f\"http://127.0.0.1:{port}/health\"\n"
   no_match:
-    - "import os\n\nbase = os.environ[\"API_URL\"]\n"
-    - "def ping():\n    \"\"\"Calls http://localhost:8000/health in development.\"\"\"\n    return get(settings.api_url)\n"
-    - "# see http://localhost:8000/docs\nbase = settings.api_url\n"
-    - "uvicorn.run(app, host=\"127.0.0.1\", port=8000)\n"
+    - files:
+        example.py: "import os\n\nbase = os.environ[\"API_URL\"]\n"
+    - files:
+        example.py: "def ping():\n    \"\"\"Calls http://localhost:8000/health in development.\"\"\"\n    return get(settings.api_url)\n"
+    - files:
+        example.py: "# see http://localhost:8000/docs\nbase = settings.api_url\n"
+    - files:
+        example.py: "uvicorn.run(app, host=\"127.0.0.1\", port=8000)\n"

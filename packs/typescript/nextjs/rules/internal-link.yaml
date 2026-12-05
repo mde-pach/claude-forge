@@ -12,6 +12,8 @@ enforce:
           - not: {has: {kind: jsx_attribute, regex: "^(download|target)\\b"}}
 tests:
   match:
-    - "export function Nav() {\n  return (\n    <nav>\n      <a href=\"/\">Home</a>\n      <a href=\"/dashboard/settings\">Settings</a>\n    </nav>\n  );\n}\n"
+    - files:
+        example.tsx: "export function Nav() {\n  return (\n    <nav>\n      <a href=\"/\">Home</a>\n      <a href=\"/dashboard/settings\">Settings</a>\n    </nav>\n  );\n}\n"
   no_match:
-    - "import Link from \"next/link\";\n\nexport function Nav() {\n  return (\n    <nav>\n      <Link href=\"/dashboard\">Dashboard</Link>\n      <a href=\"https://github.com/acme\">GitHub</a>\n      <a href=\"//cdn.example.com/x\">CDN</a>\n      <a href=\"/api/export\">Export</a>\n      <a href=\"/report.pdf\">Report</a>\n      <a href=\"/files/a\" download>File</a>\n      <a href=\"#top\">Top</a>\n      <a href=\"mailto:hi@example.com\">Mail</a>\n    </nav>\n  );\n}\n"
+    - files:
+        example.tsx: "import Link from \"next/link\";\n\nexport function Nav() {\n  return (\n    <nav>\n      <Link href=\"/dashboard\">Dashboard</Link>\n      <a href=\"https://github.com/acme\">GitHub</a>\n      <a href=\"//cdn.example.com/x\">CDN</a>\n      <a href=\"/api/export\">Export</a>\n      <a href=\"/report.pdf\">Report</a>\n      <a href=\"/files/a\" download>File</a>\n      <a href=\"#top\">Top</a>\n      <a href=\"mailto:hi@example.com\">Mail</a>\n    </nav>\n  );\n}\n"

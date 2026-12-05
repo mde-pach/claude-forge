@@ -6,11 +6,18 @@ enforce:
       pattern: "-p\\s*no:(randomly|random_order|socket|timeout)([^A-Za-z0-9_-]|$)|--force-enable-socket|--randomly-dont-reorganize|--randomly-seed[= ]+[0-9]"
 tests:
   match:
-    - "      - run: uv run pytest -p no:randomly\n"
-    - "test:\n\tpytest -q -pno:socket tests/\n"
-    - "commands = pytest --randomly-seed=1234 {posargs}\n"
-    - "  script:\n    - pytest --force-enable-socket\n"
+    - files:
+        .github/workflows/example.yml: "      - run: uv run pytest -p no:randomly\n"
+    - files:
+        .github/workflows/example.yml: "test:\n\tpytest -q -pno:socket tests/\n"
+    - files:
+        .github/workflows/example.yml: "commands = pytest --randomly-seed=1234 {posargs}\n"
+    - files:
+        .github/workflows/example.yml: "  script:\n    - pytest --force-enable-socket\n"
   no_match:
-    - "      - run: uv run pytest -p no:cacheprovider -q\n"
-    - "test:\n\tpytest --randomly-seed=last\n"
-    - "commands = pytest -p randomly_extra {posargs}\n"
+    - files:
+        .github/workflows/example.yml: "      - run: uv run pytest -p no:cacheprovider -q\n"
+    - files:
+        .github/workflows/example.yml: "test:\n\tpytest --randomly-seed=last\n"
+    - files:
+        .github/workflows/example.yml: "commands = pytest -p randomly_extra {posargs}\n"

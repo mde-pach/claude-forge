@@ -33,11 +33,13 @@ pub enum CodeKind {
     SetupAction,
     /// Finds a machine value a sandbox setting needs (a sandbox entry's `{name}` value).
     SandboxValue,
+    /// Writes the manifest declaring a rule test project's packages (an ecosystem's `write_deps`).
+    WriteDeps,
 }
 
 impl CodeKind {
     /// Every kind.
-    pub const ALL: [CodeKind; 9] = [
+    pub const ALL: [CodeKind; 10] = [
         CodeKind::Check,
         CodeKind::Form,
         CodeKind::LockReader,
@@ -47,6 +49,7 @@ impl CodeKind {
         CodeKind::TypeService,
         CodeKind::SetupAction,
         CodeKind::SandboxValue,
+        CodeKind::WriteDeps,
     ];
 
     /// The kind as written in `code:`.
@@ -61,6 +64,7 @@ impl CodeKind {
             CodeKind::TypeService => "type-service",
             CodeKind::SetupAction => "setup-action",
             CodeKind::SandboxValue => "sandbox-value",
+            CodeKind::WriteDeps => "write-deps",
         }
     }
 }
@@ -116,6 +120,8 @@ pub mod kind {
         SetupAction,
         /// `sandbox-value`.
         SandboxValue,
+        /// `write-deps`.
+        WriteDeps,
     );
 }
 
@@ -202,6 +208,8 @@ pub enum EntryKind {
     SetupAction,
     /// `sandbox-value`.
     SandboxValue,
+    /// `write-deps`.
+    WriteDeps,
 }
 
 impl EntryKind {
@@ -217,6 +225,7 @@ impl EntryKind {
             EntryKind::TypeService => CodeKind::TypeService,
             EntryKind::SetupAction => CodeKind::SetupAction,
             EntryKind::SandboxValue => CodeKind::SandboxValue,
+            EntryKind::WriteDeps => CodeKind::WriteDeps,
         }
     }
 }

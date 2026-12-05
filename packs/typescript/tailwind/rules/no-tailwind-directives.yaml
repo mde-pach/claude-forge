@@ -4,5 +4,5 @@ enforce:
   - grep:
       pattern: "^\\s*@tailwind\\s+(base|components|utilities|variants|screens)"
 tests:
-  match: ["@tailwind base;\n@tailwind components;\n@tailwind utilities;\n"]
-  no_match: ["@import \"tailwindcss\";\n\n@theme {\n  --color-brand: oklch(0.6 0.2 250);\n}\n"]
+  match: [files: {example.css: "@tailwind base;\n@tailwind components;\n@tailwind utilities;\n"}]
+  no_match: [files: {example.css: "@import \"tailwindcss\";\n\n@theme {\n  --color-brand: oklch(0.6 0.2 250);\n}\n"}]

@@ -14,8 +14,12 @@ enforce:
                 - not: {has: {nthChild: 3}}
 tests:
   match:
-    - "export function track(el: HTMLElement, onMove: (e: TouchEvent) => void) {\n  el.addEventListener(\"touchmove\", onMove);\n}\n"
-    - "window.addEventListener('wheel', () => console.log(\"wheel\"));\n"
+    - files:
+        example.ts: "export function track(el: HTMLElement, onMove: (e: TouchEvent) => void) {\n  el.addEventListener(\"touchmove\", onMove);\n}\n"
+    - files:
+        example.ts: "window.addEventListener('wheel', () => console.log(\"wheel\"));\n"
   no_match:
-    - "export function track(el: HTMLElement, onMove: (e: TouchEvent) => void) {\n  el.addEventListener(\"touchmove\", onMove, { passive: true });\n  el.addEventListener(\"click\", () => {});\n}\n"
-    - "window.addEventListener(\"wheel\", (e) => e.preventDefault(), { passive: false });\n"
+    - files:
+        example.ts: "export function track(el: HTMLElement, onMove: (e: TouchEvent) => void) {\n  el.addEventListener(\"touchmove\", onMove, { passive: true });\n  el.addEventListener(\"click\", () => {});\n}\n"
+    - files:
+        example.ts: "window.addEventListener(\"wheel\", (e) => e.preventDefault(), { passive: false });\n"

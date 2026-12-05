@@ -21,75 +21,81 @@ enforce:
         F: {declared: {package: redis, name: [Redis, StrictRedis, RedisCluster, from_url]}}
 tests:
   match:
-    - |
-      from fastapi import FastAPI
-      from redis.asyncio import Redis
+    - files:
+        example.py: |
+          from fastapi import FastAPI
+          from redis.asyncio import Redis
 
-      app = FastAPI()
-
-
-      @app.get("/cart")
-      async def cart(cart_id: str) -> str:
-          r = Redis(host="localhost")
-          return str(r)
-    - |
-      from fastapi import FastAPI
-      from redis import Redis
-
-      app = FastAPI()
+          app = FastAPI()
 
 
-      @app.get("/a")
-      def a() -> str:
-          r = Redis(host="localhost")
-          return str(r.incr("a"))
-    - |
-      from fastapi import FastAPI
-      from redis.asyncio import Redis
+          @app.get("/cart")
+          async def cart(cart_id: str) -> str:
+              r = Redis(host="localhost")
+              return str(r)
+    - files:
+        example.py: |
+          from fastapi import FastAPI
+          from redis import Redis
 
-      app = FastAPI()
-
-
-      @app.get("/b")
-      def b() -> str:
-          r = Redis(host="localhost")
-          return str(r)
-    - |
-      from flask import Flask
-      from redis import Redis
-
-      app = Flask(__name__)
+          app = FastAPI()
 
 
-      @app.route("/hits")
-      def hits() -> str:
-          r = Redis.from_url("redis://localhost:6379/0")
-          return str(r.incr("hits"))
+          @app.get("/a")
+          def a() -> str:
+              r = Redis(host="localhost")
+              return str(r.incr("a"))
+    - files:
+        example.py: |
+          from fastapi import FastAPI
+          from redis.asyncio import Redis
+
+          app = FastAPI()
+
+
+          @app.get("/b")
+          def b() -> str:
+              r = Redis(host="localhost")
+              return str(r)
+    - files:
+        example.py: |
+          from flask import Flask
+          from redis import Redis
+
+          app = Flask(__name__)
+
+
+          @app.route("/hits")
+          def hits() -> str:
+              r = Redis.from_url("redis://localhost:6379/0")
+              return str(r.incr("hits"))
   no_match:
-    - |
-      from flask import Flask
-      from redis import Redis
+    - files:
+        example.py: |
+          from flask import Flask
+          from redis import Redis
 
-      app = Flask(__name__)
-      r = Redis.from_url("redis://localhost:6379/0")
-
-
-      @app.route("/hits")
-      def hits() -> str:
-          return str(r.incr("hits"))
-    - |
-      from fastapi import FastAPI
-      from redis import Redis
-
-      app = FastAPI()
-      client = Redis()
+          app = Flask(__name__)
+          r = Redis.from_url("redis://localhost:6379/0")
 
 
-      def get_redis() -> Redis:
-          return client
+          @app.route("/hits")
+          def hits() -> str:
+              return str(r.incr("hits"))
+    - files:
+        example.py: |
+          from fastapi import FastAPI
+          from redis import Redis
+
+          app = FastAPI()
+          client = Redis()
 
 
-      @app.get("/hits")
-      def hits() -> int:
-          return int(get_redis().incr("hits"))
+          def get_redis() -> Redis:
+              return client
+
+
+          @app.get("/hits")
+          def hits() -> int:
+              return int(get_redis().incr("hits"))
   deps: [{ecosystem: pypi, name: redis, version: "8.1.0"}]

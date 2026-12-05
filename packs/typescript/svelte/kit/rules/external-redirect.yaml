@@ -17,8 +17,11 @@ when:
   dep: {ecosystem: npm, name: '@sveltejs/kit', version: '>=3.0.0'}
 tests:
   match:
-    - "import { redirect } from \"@sveltejs/kit\";\n\nexport function load() {\n  redirect(303, \"https://accounts.example.com/login\");\n}\n"
+    - files:
+        example.ts: "import { redirect } from \"@sveltejs/kit\";\n\nexport function load() {\n  redirect(303, \"https://accounts.example.com/login\");\n}\n"
   no_match:
-    - "import { redirect } from \"@sveltejs/kit\";\n\nexport function load() {\n  redirect(303, \"/login\");\n}\n\nexport function sso() {\n  redirect(303, \"https://accounts.example.com/login\", { external: true });\n}\n"
-    - "function redirect(status: number, to: string) {\n  return { status, to };\n}\n\nexport const r = redirect(302, \"https://example.com\");\n"
+    - files:
+        example.ts: "import { redirect } from \"@sveltejs/kit\";\n\nexport function load() {\n  redirect(303, \"/login\");\n}\n\nexport function sso() {\n  redirect(303, \"https://accounts.example.com/login\", { external: true });\n}\n"
+    - files:
+        example.ts: "function redirect(status: number, to: string) {\n  return { status, to };\n}\n\nexport const r = redirect(302, \"https://example.com\");\n"
   deps: [{ecosystem: npm, name: "@sveltejs/kit", version: "3.1.0"}]

@@ -34,14 +34,24 @@ enforce:
             - regex: "(^|[.\\s])(require|ensure|assert|check|verify|validate|get|fetch|load|read|current|is|has|can|must|with)[A-Za-z0-9]*(User|Auth|Session|Admin|Role|Permission|Viewer|Claims|Identity|Access|Owner|Member|SignedIn|LoggedIn|Token)[A-Za-z0-9]*$"
 tests:
   match:
-    - "\"use server\";\n\nexport default async function subscribe(email: string) {\n  await fetch(\"https://api.example.com/subscribe\", { method: \"POST\", body: email });\n}\n"
-    - "'use server';\n\nimport { revalidatePath } from \"next/cache\";\nimport { prisma } from \"@/lib/prisma\";\n\nexport async function deletePost(id: string) {\n  await prisma.post.delete({ where: { id } });\n  revalidatePath(\"/posts\");\n}\n"
-    - "\"use server\";\n\nimport { db } from \"@/db\";\nimport { posts } from \"@/db/schema\";\n\nexport const createPost = async (formData: FormData) => {\n  await db.insert(posts).values({ title: String(formData.get(\"title\")) });\n};\n"
-    - "import { prisma } from \"@/lib/prisma\";\n\nexport default async function Page() {\n  async function archive(formData: FormData) {\n    \"use server\";\n    await prisma.post.update({ where: { id: String(formData.get(\"id\")) }, data: { archived: true } });\n  }\n  return <form action={archive}><button>Archive</button></form>;\n}\n"
+    - files:
+        example.ts: "\"use server\";\n\nexport default async function subscribe(email: string) {\n  await fetch(\"https://api.example.com/subscribe\", { method: \"POST\", body: email });\n}\n"
+    - files:
+        example.ts: "'use server';\n\nimport { revalidatePath } from \"next/cache\";\nimport { prisma } from \"@/lib/prisma\";\n\nexport async function deletePost(id: string) {\n  await prisma.post.delete({ where: { id } });\n  revalidatePath(\"/posts\");\n}\n"
+    - files:
+        example.ts: "\"use server\";\n\nimport { db } from \"@/db\";\nimport { posts } from \"@/db/schema\";\n\nexport const createPost = async (formData: FormData) => {\n  await db.insert(posts).values({ title: String(formData.get(\"title\")) });\n};\n"
+    - files:
+        example.ts: "import { prisma } from \"@/lib/prisma\";\n\nexport default async function Page() {\n  async function archive(formData: FormData) {\n    \"use server\";\n    await prisma.post.update({ where: { id: String(formData.get(\"id\")) }, data: { archived: true } });\n  }\n  return <form action={archive}><button>Archive</button></form>;\n}\n"
   no_match:
-    - "'use server';\n\nimport { auth } from \"@/auth\";\nimport { prisma } from \"@/lib/prisma\";\n\nexport async function deletePost(id: string) {\n  const session = await auth();\n  if (!session?.user) throw new Error(\"Unauthorized\");\n  await prisma.post.delete({ where: { id, authorId: session.user.id } });\n}\n"
-    - "'use server';\n\nimport { headers } from \"next/headers\";\nimport { auth } from \"@/lib/auth\";\n\nexport async function rename(name: string) {\n  const session = await auth.api.getSession({ headers: await headers() });\n  if (!session) return { error: \"Unauthorized\" };\n  return { ok: true, name };\n}\n"
-    - "'use server';\n\nimport { createClient } from \"@/lib/supabase/server\";\n\nexport async function updateProfile(formData: FormData) {\n  const supabase = await createClient();\n  const { data } = await supabase.auth.getUser();\n  if (!data.user) return;\n  await supabase.from(\"profiles\").update({ bio: formData.get(\"bio\") }).eq(\"id\", data.user.id);\n}\n"
-    - "'use server';\n\nimport { requireUser } from \"@/lib/dal\";\nimport { getServerSession } from \"next-auth\";\n\nexport async function a() {\n  const user = await requireUser();\n  return user.id;\n}\nexport async function b() {\n  return getServerSession();\n}\nasync function helper() {\n  return 1;\n}\n"
-    - "'use server';\n\nimport { signIn } from \"@/auth\";\n\nexport async function login(formData: FormData) {\n  await signIn(\"credentials\", formData);\n}\n"
-    - "export async function deletePost(id: string) {\n  await fetch(`/api/posts/${id}`, { method: \"DELETE\" });\n}\n"
+    - files:
+        example.ts: "'use server';\n\nimport { auth } from \"@/auth\";\nimport { prisma } from \"@/lib/prisma\";\n\nexport async function deletePost(id: string) {\n  const session = await auth();\n  if (!session?.user) throw new Error(\"Unauthorized\");\n  await prisma.post.delete({ where: { id, authorId: session.user.id } });\n}\n"
+    - files:
+        example.ts: "'use server';\n\nimport { headers } from \"next/headers\";\nimport { auth } from \"@/lib/auth\";\n\nexport async function rename(name: string) {\n  const session = await auth.api.getSession({ headers: await headers() });\n  if (!session) return { error: \"Unauthorized\" };\n  return { ok: true, name };\n}\n"
+    - files:
+        example.ts: "'use server';\n\nimport { createClient } from \"@/lib/supabase/server\";\n\nexport async function updateProfile(formData: FormData) {\n  const supabase = await createClient();\n  const { data } = await supabase.auth.getUser();\n  if (!data.user) return;\n  await supabase.from(\"profiles\").update({ bio: formData.get(\"bio\") }).eq(\"id\", data.user.id);\n}\n"
+    - files:
+        example.ts: "'use server';\n\nimport { requireUser } from \"@/lib/dal\";\nimport { getServerSession } from \"next-auth\";\n\nexport async function a() {\n  const user = await requireUser();\n  return user.id;\n}\nexport async function b() {\n  return getServerSession();\n}\nasync function helper() {\n  return 1;\n}\n"
+    - files:
+        example.ts: "'use server';\n\nimport { signIn } from \"@/auth\";\n\nexport async function login(formData: FormData) {\n  await signIn(\"credentials\", formData);\n}\n"
+    - files:
+        example.ts: "export async function deletePost(id: string) {\n  await fetch(`/api/posts/${id}`, { method: \"DELETE\" });\n}\n"

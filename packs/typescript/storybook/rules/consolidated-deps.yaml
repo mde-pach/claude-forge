@@ -4,5 +4,5 @@ enforce:
   - grep:
       pattern: '"@storybook/(test|addon-actions|addon-viewport|addon-essentials|addon-interactions|manager-api|preview-api|theming|blocks)"\s*:'
 tests:
-  match: ["{\n  \"devDependencies\": {\n    \"@storybook/addon-essentials\": \"9.0.8\",\n    \"storybook\": \"9.1.0\"\n  }\n}\n"]
-  no_match: ["{\n  \"devDependencies\": {\n    \"@storybook/addon-docs\": \"9.1.0\",\n    \"@storybook/react-vite\": \"9.1.0\",\n    \"storybook\": \"9.1.0\"\n  }\n}\n"]
+  match: [files: {package.json: "{\n  \"devDependencies\": {\n    \"@storybook/addon-essentials\": \"9.0.8\",\n    \"storybook\": \"9.1.0\"\n  }\n}\n"}]
+  no_match: [files: {package.json: "{\n  \"devDependencies\": {\n    \"@storybook/addon-docs\": \"9.1.0\",\n    \"@storybook/react-vite\": \"9.1.0\",\n    \"storybook\": \"9.1.0\"\n  }\n}\n"}]

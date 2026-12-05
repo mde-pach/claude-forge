@@ -12,9 +12,13 @@ enforce:
         F: {declared: {package: node, module: node/crypto, name: [createHash, createHmac]}}
 tests:
   match:
-    - "import { createHash } from \"node:crypto\";\n\nexport const digest = (password: string) => createHash(\"md5\").update(password).digest(\"hex\");\n"
-    - "import crypto from \"crypto\";\n\nexport const sign = (key: string, body: string) => crypto.createHmac('SHA1', key).update(body).digest(\"hex\");\n"
+    - files:
+        example.ts: "import { createHash } from \"node:crypto\";\n\nexport const digest = (password: string) => createHash(\"md5\").update(password).digest(\"hex\");\n"
+    - files:
+        example.ts: "import crypto from \"crypto\";\n\nexport const sign = (key: string, body: string) => crypto.createHmac('SHA1', key).update(body).digest(\"hex\");\n"
   no_match:
-    - "import { createHash } from \"node:crypto\";\n\nexport const digest = (data: string) => createHash(\"sha256\").update(data).digest(\"hex\");\n"
-    - "function createHash(alg: string): string {\n  return alg;\n}\n\nexport const label = createHash(\"md5\");\n"
+    - files:
+        example.ts: "import { createHash } from \"node:crypto\";\n\nexport const digest = (data: string) => createHash(\"sha256\").update(data).digest(\"hex\");\n"
+    - files:
+        example.ts: "function createHash(alg: string): string {\n  return alg;\n}\n\nexport const label = createHash(\"md5\");\n"
   deps: [{ecosystem: npm, name: "@types/node", version: "24.10.1"}]

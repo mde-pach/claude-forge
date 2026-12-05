@@ -9,4 +9,5 @@ tests:
     - {head: {package.json: "{\n  \"name\": \"shop\",\n  \"jest\": {\n    \"setupFiles\": [\"<rootDir>/test/no-network.cjs\"],\n    \"randomize\": true\n  }\n}\n"}, files: {package.json: "{}\n"}}
     - {head: {jest.config.js: "module.exports = {\n  setupFiles: [\"<rootDir>/test/no-network.cjs\"],\n  randomize: true,\n  testEnvironment: \"node\",\n};\n"}, files: {jest.config.js: ''}}
   no_match:
-    - "{\n  \"name\": \"shop\",\n  \"jest\": {\n    \"setupFiles\": [\"<rootDir>/test/setup.js\"],\n    \"randomize\": false\n  }\n}\n"
+    - files:
+        jest.config.example: "{\n  \"name\": \"shop\",\n  \"jest\": {\n    \"setupFiles\": [\"<rootDir>/test/setup.js\"],\n    \"randomize\": false\n  }\n}\n"

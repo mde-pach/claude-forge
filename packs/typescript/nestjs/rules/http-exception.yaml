@@ -36,9 +36,14 @@ enforce:
             inside: {kind: try_statement, stopBy: neighbor}
 tests:
   match:
-    - "import { Controller, Get, Param } from \"@nestjs/common\";\n\n@Controller(\"cats\")\nexport class CatsController {\n  @Get(\":id\")\n  async one(@Param(\"id\") id: string) {\n    const cat = await find(id);\n    if (!cat) throw new Error(\"Cat not found\");\n    return cat;\n  }\n}\n"
-    - "import { Controller, Post } from \"@nestjs/common\";\n\n@Controller()\nclass AdminController {\n  @Post()\n  run() {\n    try {\n      step();\n    } catch (e) {\n      throw new Error(\"failed\");\n    }\n  }\n}\n"
+    - files:
+        example.ts: "import { Controller, Get, Param } from \"@nestjs/common\";\n\n@Controller(\"cats\")\nexport class CatsController {\n  @Get(\":id\")\n  async one(@Param(\"id\") id: string) {\n    const cat = await find(id);\n    if (!cat) throw new Error(\"Cat not found\");\n    return cat;\n  }\n}\n"
+    - files:
+        example.ts: "import { Controller, Post } from \"@nestjs/common\";\n\n@Controller()\nclass AdminController {\n  @Post()\n  run() {\n    try {\n      step();\n    } catch (e) {\n      throw new Error(\"failed\");\n    }\n  }\n}\n"
   no_match:
-    - "import { Controller, Get, NotFoundException, Param } from \"@nestjs/common\";\n\n@Controller(\"cats\")\nexport class CatsController {\n  @Get(\":id\")\n  async one(@Param(\"id\") id: string) {\n    const cat = await find(id);\n    if (!cat) throw new NotFoundException(\"Cat not found\");\n    return cat;\n  }\n}\n"
-    - "import { Injectable } from \"@nestjs/common\";\n\n@Injectable()\nexport class CatsService {\n  one() {\n    throw new Error(\"service errors are mapped by the controller\");\n  }\n}\n"
-    - "import { Controller, Get } from \"@nestjs/common\";\n\n@Controller(\"cats\")\nexport class CatsController {\n  @Get()\n  all() {\n    try {\n      throw new Error(\"retry\");\n    } catch {\n      return [];\n    }\n  }\n}\n"
+    - files:
+        example.ts: "import { Controller, Get, NotFoundException, Param } from \"@nestjs/common\";\n\n@Controller(\"cats\")\nexport class CatsController {\n  @Get(\":id\")\n  async one(@Param(\"id\") id: string) {\n    const cat = await find(id);\n    if (!cat) throw new NotFoundException(\"Cat not found\");\n    return cat;\n  }\n}\n"
+    - files:
+        example.ts: "import { Injectable } from \"@nestjs/common\";\n\n@Injectable()\nexport class CatsService {\n  one() {\n    throw new Error(\"service errors are mapped by the controller\");\n  }\n}\n"
+    - files:
+        example.ts: "import { Controller, Get } from \"@nestjs/common\";\n\n@Controller(\"cats\")\nexport class CatsController {\n  @Get()\n  all() {\n    try {\n      throw new Error(\"retry\");\n    } catch {\n      return [];\n    }\n  }\n}\n"

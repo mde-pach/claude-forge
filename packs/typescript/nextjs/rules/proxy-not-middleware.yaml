@@ -4,5 +4,5 @@ enforce:
   - ast-grep:
       rule: {kind: program, has: {regex: "."}}
 tests:
-  match: ["export function middleware() {}\n"]
-  no_match: [""]
+  match: [files: {middleware.ts: "export function middleware() {}\n"}]
+  no_match: [files: {middleware.ts: ""}]

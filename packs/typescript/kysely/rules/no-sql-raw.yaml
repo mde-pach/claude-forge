@@ -30,10 +30,15 @@ enforce:
         CALL: {type: {package: kysely, name: RawBuilder}}
 tests:
   match:
-    - "import { sql } from \"kysely\";\n\nexport const orderBy = (column: string) => sql.raw(`ORDER BY ${column}`);\n"
-    - "import { sql as q } from \"kysely\";\n\nexport function byName(name: string) {\n  const where = \"name = '\" + name + \"'\";\n  return q.lit(where);\n}\n"
+    - files:
+        example.ts: "import { sql } from \"kysely\";\n\nexport const orderBy = (column: string) => sql.raw(`ORDER BY ${column}`);\n"
+    - files:
+        example.ts: "import { sql as q } from \"kysely\";\n\nexport function byName(name: string) {\n  const where = \"name = '\" + name + \"'\";\n  return q.lit(where);\n}\n"
   no_match:
-    - "import { sql } from \"kysely\";\n\nexport const byId = (id: number) => sql`SELECT * FROM person WHERE id = ${id}`;\nexport const col = (c: string) => sql.ref(c);\nexport const now = sql.raw(\"now()\");\n"
-    - "import { sql } from \"kysely\";\n\nconst DESC = \"DESC\";\nexport const dir = sql.raw(DESC);\n"
-    - "const cache = { raw: (x: string) => x };\n\nexport const v = (id: string) => cache.raw(`k:${id}`);\n"
+    - files:
+        example.ts: "import { sql } from \"kysely\";\n\nexport const byId = (id: number) => sql`SELECT * FROM person WHERE id = ${id}`;\nexport const col = (c: string) => sql.ref(c);\nexport const now = sql.raw(\"now()\");\n"
+    - files:
+        example.ts: "import { sql } from \"kysely\";\n\nconst DESC = \"DESC\";\nexport const dir = sql.raw(DESC);\n"
+    - files:
+        example.ts: "const cache = { raw: (x: string) => x };\n\nexport const v = (id: string) => cache.raw(`k:${id}`);\n"
   deps: [{ecosystem: npm, name: kysely, version: "0.29.6"}]

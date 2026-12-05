@@ -17,14 +17,23 @@ enforce:
         S: {type: {module: zod/v4, name: ZodString}}
 tests:
   match:
-    - "import { z } from \"zod\";\n\nexport const Email = z.string().email();\n"
-    - "import * as zod from \"zod\";\n\nexport const Url = zod.string().min(1).url();\n"
-    - "import { z } from \"zod\";\n\nconst base = z.string();\nexport const Id = base.uuid();\n"
-    - "import { z } from \"zod\";\n\nexport function at(s: z.ZodString) {\n  return s.datetime({ offset: true });\n}\n"
+    - files:
+        example.ts: "import { z } from \"zod\";\n\nexport const Email = z.string().email();\n"
+    - files:
+        example.ts: "import * as zod from \"zod\";\n\nexport const Url = zod.string().min(1).url();\n"
+    - files:
+        example.ts: "import { z } from \"zod\";\n\nconst base = z.string();\nexport const Id = base.uuid();\n"
+    - files:
+        example.ts: "import { z } from \"zod\";\n\nexport function at(s: z.ZodString) {\n  return s.datetime({ offset: true });\n}\n"
   no_match:
-    - "import { z } from \"zod\";\n\nexport const Email = z.email();\n"
-    - "import { z } from \"zod\";\n\nexport const At = z.iso.datetime();\n"
-    - "import { z } from \"zod\";\n\nexport const S = z.string().min(1).max(10);\n"
-    - "class ZodString {\n  email(): string {\n    return \"\";\n  }\n}\n\nexport const e = new ZodString().email();\n"
-    - "export const user = { email: (): string => \"a@b\" };\nexport const e = user.email();\n"
+    - files:
+        example.ts: "import { z } from \"zod\";\n\nexport const Email = z.email();\n"
+    - files:
+        example.ts: "import { z } from \"zod\";\n\nexport const At = z.iso.datetime();\n"
+    - files:
+        example.ts: "import { z } from \"zod\";\n\nexport const S = z.string().min(1).max(10);\n"
+    - files:
+        example.ts: "class ZodString {\n  email(): string {\n    return \"\";\n  }\n}\n\nexport const e = new ZodString().email();\n"
+    - files:
+        example.ts: "export const user = { email: (): string => \"a@b\" };\nexport const e = user.email();\n"
   deps: [{ecosystem: npm, name: zod, version: "4.1.12"}]

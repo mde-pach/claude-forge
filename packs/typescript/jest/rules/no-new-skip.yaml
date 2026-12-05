@@ -10,14 +10,24 @@ enforce:
         not: {inside: {stopBy: end, kind: program, has: {kind: import_statement, has: {field: source, regex: "^[\"'](vitest|bun:test|node:test)[\"']$"}}}}
 tests:
   match:
-    - "it.skip(\"totals\", () => {\n  expect(total([1])).toBe(1);\n});\n"
-    - "test.todo(\"refunds\");\n"
-    - "describe.only(\"cart\", () => {});\n"
-    - "xit(\"totals\", () => {\n  expect(total([1])).toBe(1);\n});\n"
-    - "test.failing(\"rounds\", () => {\n  expect(round(1.5)).toBe(2);\n});\n"
-    - "test.concurrent.skip(\"loads\", async () => {\n  expect(await load()).toBe(1);\n});\n"
-    - "fdescribe(\"cart\", () => {});\n"
+    - files:
+        example.test.ts: "it.skip(\"totals\", () => {\n  expect(total([1])).toBe(1);\n});\n"
+    - files:
+        example.test.ts: "test.todo(\"refunds\");\n"
+    - files:
+        example.test.ts: "describe.only(\"cart\", () => {});\n"
+    - files:
+        example.test.ts: "xit(\"totals\", () => {\n  expect(total([1])).toBe(1);\n});\n"
+    - files:
+        example.test.ts: "test.failing(\"rounds\", () => {\n  expect(round(1.5)).toBe(2);\n});\n"
+    - files:
+        example.test.ts: "test.concurrent.skip(\"loads\", async () => {\n  expect(await load()).toBe(1);\n});\n"
+    - files:
+        example.test.ts: "fdescribe(\"cart\", () => {});\n"
   no_match:
-    - "it(\"totals\", () => {\n  expect(total([1])).toBe(1);\n});\n"
-    - "test.each([[1, 1]])(\"total %i\", (a, b) => {\n  expect(total([a])).toBe(b);\n});\n"
-    - "import { it } from \"vitest\";\n\nit.skip(\"vitest owns this file\", () => {});\n"
+    - files:
+        example.test.ts: "it(\"totals\", () => {\n  expect(total([1])).toBe(1);\n});\n"
+    - files:
+        example.test.ts: "test.each([[1, 1]])(\"total %i\", (a, b) => {\n  expect(total([a])).toBe(b);\n});\n"
+    - files:
+        example.test.ts: "import { it } from \"vitest\";\n\nit.skip(\"vitest owns this file\", () => {});\n"

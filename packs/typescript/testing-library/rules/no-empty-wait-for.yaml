@@ -14,8 +14,12 @@ enforce:
                 has: {field: body, kind: statement_block, regex: "^\\{\\s*\\}$"}
 tests:
   match:
-    - "import { render, waitFor } from \"@testing-library/react\";\n\ntest(\"loads\", async () => {\n  render(<Cart />);\n  await waitFor(() => {});\n});\n"
-    - "await waitFor(function () {});\n"
+    - files:
+        example.test.ts: "import { render, waitFor } from \"@testing-library/react\";\n\ntest(\"loads\", async () => {\n  render(<Cart />);\n  await waitFor(() => {});\n});\n"
+    - files:
+        example.test.ts: "await waitFor(function () {});\n"
   no_match:
-    - "import { render, screen, waitFor } from \"@testing-library/react\";\n\ntest(\"loads\", async () => {\n  render(<Cart />);\n  await waitFor(() => {\n    expect(screen.getByText(\"Total\")).toBeInTheDocument();\n  });\n});\n"
-    - "await waitFor(() => expect(spy).toHaveBeenCalled());\n"
+    - files:
+        example.test.ts: "import { render, screen, waitFor } from \"@testing-library/react\";\n\ntest(\"loads\", async () => {\n  render(<Cart />);\n  await waitFor(() => {\n    expect(screen.getByText(\"Total\")).toBeInTheDocument();\n  });\n});\n"
+    - files:
+        example.test.ts: "await waitFor(() => expect(spy).toHaveBeenCalled());\n"

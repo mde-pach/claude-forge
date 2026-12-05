@@ -16,9 +16,13 @@ enforce:
         R: {type: {package: typeorm, name: [Repository, EntityManager]}}
 tests:
   match:
-    - "import type { Repository } from \"typeorm\";\n\ntype Post = { id: number; authorId: number };\n\nexport async function postsOf(posts: Repository<Post>, authorIds: number[]): Promise<number> {\n  let n = 0;\n  for (const authorId of authorIds) {\n    n += await posts.countBy({ authorId });\n  }\n  return n;\n}\n"
-    - "import type { EntityManager } from \"typeorm\";\n\nexport function rename(em: EntityManager, ids: number[]) {\n  return Promise.all(ids.map(async (id) => await em.update(\"post\", { id }, { title: \"x\" })));\n}\n"
+    - files:
+        example.ts: "import type { Repository } from \"typeorm\";\n\ntype Post = { id: number; authorId: number };\n\nexport async function postsOf(posts: Repository<Post>, authorIds: number[]): Promise<number> {\n  let n = 0;\n  for (const authorId of authorIds) {\n    n += await posts.countBy({ authorId });\n  }\n  return n;\n}\n"
+    - files:
+        example.ts: "import type { EntityManager } from \"typeorm\";\n\nexport function rename(em: EntityManager, ids: number[]) {\n  return Promise.all(ids.map(async (id) => await em.update(\"post\", { id }, { title: \"x\" })));\n}\n"
   no_match:
-    - "import { In, type Repository } from \"typeorm\";\n\ntype Post = { id: number; authorId: number };\n\nexport async function postsOf(posts: Repository<Post>, authorIds: number[]): Promise<number> {\n  return posts.countBy({ authorId: In(authorIds) });\n}\n"
-    - "export async function fetchAll(urls: string[]): Promise<number> {\n  let n = 0;\n  for (const url of urls) {\n    const res = await fetch(url);\n    n += res.status;\n  }\n  return n;\n}\n"
+    - files:
+        example.ts: "import { In, type Repository } from \"typeorm\";\n\ntype Post = { id: number; authorId: number };\n\nexport async function postsOf(posts: Repository<Post>, authorIds: number[]): Promise<number> {\n  return posts.countBy({ authorId: In(authorIds) });\n}\n"
+    - files:
+        example.ts: "export async function fetchAll(urls: string[]): Promise<number> {\n  let n = 0;\n  for (const url of urls) {\n    const res = await fetch(url);\n    n += res.status;\n  }\n  return n;\n}\n"
   deps: [{ecosystem: npm, name: typeorm, version: "1.1.2"}, {ecosystem: npm, name: reflect-metadata, version: "0.2.2"}]

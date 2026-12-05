@@ -7,8 +7,11 @@ when:
   dep: {ecosystem: npm, name: astro, version: '>=5.0.0'}
 tests:
   match:
-    - "import { defineConfig } from \"astro/config\";\nimport node from \"@astrojs/node\";\n\nexport default defineConfig({\n  output: \"hybrid\",\n  adapter: node({ mode: \"standalone\" }),\n});\n"
+    - files:
+        astro.config.example: "import { defineConfig } from \"astro/config\";\nimport node from \"@astrojs/node\";\n\nexport default defineConfig({\n  output: \"hybrid\",\n  adapter: node({ mode: \"standalone\" }),\n});\n"
   no_match:
-    - "import { defineConfig } from \"astro/config\";\nimport node from \"@astrojs/node\";\n\nexport default defineConfig({\n  output: \"server\",\n  adapter: node({ mode: \"standalone\" }),\n});\n"
-    - "import { defineConfig } from \"astro/config\";\n\nexport default defineConfig({ site: \"https://example.com\" });\n"
+    - files:
+        astro.config.example: "import { defineConfig } from \"astro/config\";\nimport node from \"@astrojs/node\";\n\nexport default defineConfig({\n  output: \"server\",\n  adapter: node({ mode: \"standalone\" }),\n});\n"
+    - files:
+        astro.config.example: "import { defineConfig } from \"astro/config\";\n\nexport default defineConfig({ site: \"https://example.com\" });\n"
   deps: [{ecosystem: npm, name: astro, version: 5.0.0}]

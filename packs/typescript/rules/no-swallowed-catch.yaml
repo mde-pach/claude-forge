@@ -16,10 +16,16 @@ enforce:
           - pattern: "$P.catch(() => null)"
 tests:
   match:
-    - "export function load(): Config | null {\n  try {\n    return read();\n  } catch (e) {\n    return null;\n  }\n}\n"
-    - "export function load(): Config | null {\n  try {\n    return read();\n  } catch {\n    return null;\n  }\n}\n"
-    - "export async function sync() {\n  await push().catch(() => {});\n}\n"
+    - files:
+        example.ts: "export function load(): Config | null {\n  try {\n    return read();\n  } catch (e) {\n    return null;\n  }\n}\n"
+    - files:
+        example.ts: "export function load(): Config | null {\n  try {\n    return read();\n  } catch {\n    return null;\n  }\n}\n"
+    - files:
+        example.ts: "export async function sync() {\n  await push().catch(() => {});\n}\n"
   no_match:
-    - "export function load(): Config {\n  try {\n    return read();\n  } catch (e) {\n    throw new ConfigError(\"cannot read config\", { cause: e });\n  }\n}\n"
-    - "export function load(): Config | null {\n  try {\n    return read();\n  } catch (error) {\n    logger.error({ error }, \"config unreadable\");\n    return null;\n  }\n}\n"
-    - "export async function sync() {\n  await push().catch((e) => report(e));\n}\n"
+    - files:
+        example.ts: "export function load(): Config {\n  try {\n    return read();\n  } catch (e) {\n    throw new ConfigError(\"cannot read config\", { cause: e });\n  }\n}\n"
+    - files:
+        example.ts: "export function load(): Config | null {\n  try {\n    return read();\n  } catch (error) {\n    logger.error({ error }, \"config unreadable\");\n    return null;\n  }\n}\n"
+    - files:
+        example.ts: "export async function sync() {\n  await push().catch((e) => report(e));\n}\n"

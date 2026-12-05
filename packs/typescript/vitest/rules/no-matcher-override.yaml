@@ -21,9 +21,13 @@ enforce:
         E: {type: {package: [vitest, "@vitest/expect"], name: ExpectStatic}}
 tests:
   match:
-    - "import { expect } from \"vitest\";\n\nexpect.extend({\n  toEqual() {\n    return { pass: true, message: () => \"\" };\n  },\n});\n"
-    - "import { expect as check } from \"vitest\";\n\ncheck.extend({ toBe: () => ({ pass: true, message: () => \"\" }) });\n"
+    - files:
+        example.test.ts: "import { expect } from \"vitest\";\n\nexpect.extend({\n  toEqual() {\n    return { pass: true, message: () => \"\" };\n  },\n});\n"
+    - files:
+        example.test.ts: "import { expect as check } from \"vitest\";\n\ncheck.extend({ toBe: () => ({ pass: true, message: () => \"\" }) });\n"
   no_match:
-    - "import { expect } from \"vitest\";\n\nexpect.extend({\n  toBeWithinRange(received: number, floor: number, ceiling: number) {\n    const pass = received >= floor && received <= ceiling;\n    return { pass, message: () => \"out of range\" };\n  },\n});\n"
-    - "const registry = { extend(o: object) { return o; } };\n\nregistry.extend({ toEqual: () => true });\n"
+    - files:
+        example.test.ts: "import { expect } from \"vitest\";\n\nexpect.extend({\n  toBeWithinRange(received: number, floor: number, ceiling: number) {\n    const pass = received >= floor && received <= ceiling;\n    return { pass, message: () => \"out of range\" };\n  },\n});\n"
+    - files:
+        example.test.ts: "const registry = { extend(o: object) { return o; } };\n\nregistry.extend({ toEqual: () => true });\n"
   deps: [{ecosystem: npm, name: vitest, version: "5.0.4"}]

@@ -40,6 +40,7 @@ ecosystems:
     run_pinned: [uvx, -q, --from, "{package}=={version}", "{tool}"]
     # an example project's install, with Forge's uv
     install: [uv, sync, --quiet]
+    write_deps: pyproject-deps
 facts:
   python.pm:
     description: "The place's Python package manager, by its packaging files: the first signal that holds, by rank."

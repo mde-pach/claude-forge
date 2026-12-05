@@ -15,8 +15,12 @@ enforce:
                   - has: {field: value, regex: "^[\"']?(/|/etc|/root|/home|~|\\$HOME|\\$\\{HOME\\})/?[\"']?$"}
 tests:
   match:
-    - "services:\n  app:\n    image: alpine:3.22\n    volumes:\n      - /:/host\n"
-    - "services:\n  app:\n    image: alpine:3.22\n    volumes:\n      - \"~/:/root\"\n"
-    - "services:\n  app:\n    image: alpine:3.22\n    volumes:\n      - type: bind\n        source: /etc\n        target: /host-etc\n"
+    - files:
+        composeexample.yaml: "services:\n  app:\n    image: alpine:3.22\n    volumes:\n      - /:/host\n"
+    - files:
+        composeexample.yaml: "services:\n  app:\n    image: alpine:3.22\n    volumes:\n      - \"~/:/root\"\n"
+    - files:
+        composeexample.yaml: "services:\n  app:\n    image: alpine:3.22\n    volumes:\n      - type: bind\n        source: /etc\n        target: /host-etc\n"
   no_match:
-    - "services:\n  web:\n    image: nginx:1.29\n    volumes:\n      - ./nginx.conf:/etc/nginx/nginx.conf:ro\n      - /etc/localtime:/etc/localtime:ro\n"
+    - files:
+        composeexample.yaml: "services:\n  web:\n    image: nginx:1.29\n    volumes:\n      - ./nginx.conf:/etc/nginx/nginx.conf:ro\n      - /etc/localtime:/etc/localtime:ro\n"

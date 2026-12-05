@@ -36,9 +36,14 @@ enforce:
             - {kind: call_expression, regex: "^useSearchParams\\(\\)$"}
 tests:
   match:
-    - "export default async function Page({ searchParams }: { searchParams: Promise<{ admin?: string }> }) {\n  if ((await searchParams).admin === \"true\") {\n    return <AdminPanel />;\n  }\n  return <p>Hello</p>;\n}\n"
-    - "import { NextResponse, type NextRequest } from \"next/server\";\n\nexport async function DELETE(request: NextRequest) {\n  if (request.nextUrl.searchParams.get(\"isAdmin\") !== \"1\") {\n    return NextResponse.json({ error: \"forbidden\" }, { status: 403 });\n  }\n  return NextResponse.json({ ok: true });\n}\n"
-    - "export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string>> }) {\n  const { isAdmin } = await searchParams;\n  return isAdmin ? <AdminPanel /> : null;\n}\n"
+    - files:
+        example.ts: "export default async function Page({ searchParams }: { searchParams: Promise<{ admin?: string }> }) {\n  if ((await searchParams).admin === \"true\") {\n    return <AdminPanel />;\n  }\n  return <p>Hello</p>;\n}\n"
+    - files:
+        example.ts: "import { NextResponse, type NextRequest } from \"next/server\";\n\nexport async function DELETE(request: NextRequest) {\n  if (request.nextUrl.searchParams.get(\"isAdmin\") !== \"1\") {\n    return NextResponse.json({ error: \"forbidden\" }, { status: 403 });\n  }\n  return NextResponse.json({ ok: true });\n}\n"
+    - files:
+        example.ts: "export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string>> }) {\n  const { isAdmin } = await searchParams;\n  return isAdmin ? <AdminPanel /> : null;\n}\n"
   no_match:
-    - "import { auth } from \"@/auth\";\n\nexport default async function Page({ searchParams }: { searchParams: Promise<{ role?: string; q?: string }> }) {\n  const session = await auth();\n  const { q } = await searchParams;\n  if (session?.user.role === \"admin\") return <AdminPanel q={q} />;\n  return null;\n}\n"
-    - "export async function GET(request: Request) {\n  const url = new URL(request.url);\n  const page = Number(url.searchParams.get(\"page\") ?? 1);\n  const admin = { isAdmin: false };\n  return Response.json({ page, admin: admin.isAdmin });\n}\n"
+    - files:
+        example.ts: "import { auth } from \"@/auth\";\n\nexport default async function Page({ searchParams }: { searchParams: Promise<{ role?: string; q?: string }> }) {\n  const session = await auth();\n  const { q } = await searchParams;\n  if (session?.user.role === \"admin\") return <AdminPanel q={q} />;\n  return null;\n}\n"
+    - files:
+        example.ts: "export async function GET(request: Request) {\n  const url = new URL(request.url);\n  const page = Number(url.searchParams.get(\"page\") ?? 1);\n  const admin = { isAdmin: false };\n  return Response.json({ page, admin: admin.isAdmin });\n}\n"

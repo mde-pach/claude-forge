@@ -18,9 +18,13 @@ enforce:
         B: {type: {package: kysely}}
 tests:
   match:
-    - "import type { Kysely } from \"kysely\";\n\ninterface DB {\n  post: { id: number; author_id: number };\n}\n\nexport async function postsOf(db: Kysely<DB>, authorIds: number[]): Promise<number> {\n  let n = 0;\n  for (const authorId of authorIds) {\n    const rows = await db.selectFrom(\"post\").selectAll().where(\"author_id\", \"=\", authorId).execute();\n    n += rows.length;\n  }\n  return n;\n}\n"
-    - "import type { Kysely } from \"kysely\";\n\ninterface DB {\n  post: { id: number; author_id: number };\n}\n\nexport function firsts(db: Kysely<DB>, authorIds: number[]) {\n  return Promise.all(authorIds.map(async (id) => await db.selectFrom(\"post\").selectAll().where(\"author_id\", \"=\", id).executeTakeFirst()));\n}\n"
+    - files:
+        example.ts: "import type { Kysely } from \"kysely\";\n\ninterface DB {\n  post: { id: number; author_id: number };\n}\n\nexport async function postsOf(db: Kysely<DB>, authorIds: number[]): Promise<number> {\n  let n = 0;\n  for (const authorId of authorIds) {\n    const rows = await db.selectFrom(\"post\").selectAll().where(\"author_id\", \"=\", authorId).execute();\n    n += rows.length;\n  }\n  return n;\n}\n"
+    - files:
+        example.ts: "import type { Kysely } from \"kysely\";\n\ninterface DB {\n  post: { id: number; author_id: number };\n}\n\nexport function firsts(db: Kysely<DB>, authorIds: number[]) {\n  return Promise.all(authorIds.map(async (id) => await db.selectFrom(\"post\").selectAll().where(\"author_id\", \"=\", id).executeTakeFirst()));\n}\n"
   no_match:
-    - "import type { Kysely } from \"kysely\";\n\ninterface DB {\n  post: { id: number; author_id: number };\n}\n\nexport async function postsOf(db: Kysely<DB>, authorIds: number[]): Promise<number> {\n  const rows = await db.selectFrom(\"post\").selectAll().where(\"author_id\", \"in\", authorIds).execute();\n  return rows.length;\n}\n"
-    - "class Job {\n  async execute(): Promise<number> {\n    return 1;\n  }\n}\n\nexport async function runAll(jobs: Job[]): Promise<number> {\n  let n = 0;\n  for (const job of jobs) n += await job.execute();\n  return n;\n}\n"
+    - files:
+        example.ts: "import type { Kysely } from \"kysely\";\n\ninterface DB {\n  post: { id: number; author_id: number };\n}\n\nexport async function postsOf(db: Kysely<DB>, authorIds: number[]): Promise<number> {\n  const rows = await db.selectFrom(\"post\").selectAll().where(\"author_id\", \"in\", authorIds).execute();\n  return rows.length;\n}\n"
+    - files:
+        example.ts: "class Job {\n  async execute(): Promise<number> {\n    return 1;\n  }\n}\n\nexport async function runAll(jobs: Job[]): Promise<number> {\n  let n = 0;\n  for (const job of jobs) n += await job.execute();\n  return n;\n}\n"
   deps: [{ecosystem: npm, name: kysely, version: "0.29.6"}]

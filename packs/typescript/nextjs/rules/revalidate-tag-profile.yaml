@@ -4,5 +4,5 @@ enforce:
   - ast-grep:
       rule: {pattern: "revalidateTag($A)"}
 tests:
-  match: ["revalidateTag(\"posts\");", "revalidateTag(`post-${id}`);"]
-  no_match: ["revalidateTag(\"posts\", \"max\");", "updateTag(\"posts\");"]
+  match: [files: {example.ts: "revalidateTag(\"posts\");"}, files: {example.ts: "revalidateTag(`post-${id}`);"}]
+  no_match: [files: {example.ts: "revalidateTag(\"posts\", \"max\");"}, files: {example.ts: "updateTag(\"posts\");"}]

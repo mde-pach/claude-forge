@@ -17,8 +17,12 @@ enforce:
         D: {declared: {module: hmac, name: digest}}
 tests:
   match:
-    - "import hashlib\nimport hmac\n\n\ndef valid(secret: bytes, body: bytes, sig: str) -> bool:\n    mac = hmac.new(secret, body, hashlib.sha256)\n    return mac.hexdigest() == sig\n"
-    - "import hmac\n\n\ndef invalid(secret: bytes, body: bytes, sig: bytes) -> bool:\n    return sig != hmac.digest(secret, body, \"sha256\")\n"
+    - files:
+        example.py: "import hashlib\nimport hmac\n\n\ndef valid(secret: bytes, body: bytes, sig: str) -> bool:\n    mac = hmac.new(secret, body, hashlib.sha256)\n    return mac.hexdigest() == sig\n"
+    - files:
+        example.py: "import hmac\n\n\ndef invalid(secret: bytes, body: bytes, sig: bytes) -> bool:\n    return sig != hmac.digest(secret, body, \"sha256\")\n"
   no_match:
-    - "import hashlib\nimport hmac\n\n\ndef valid(secret: bytes, body: bytes, sig: str) -> bool:\n    mac = hmac.new(secret, body, hashlib.sha256)\n    return hmac.compare_digest(mac.hexdigest(), sig)\n"
-    - "import hashlib\n\n\ndef same(a: bytes, b: str) -> bool:\n    return hashlib.sha256(a).hexdigest() == b\n"
+    - files:
+        example.py: "import hashlib\nimport hmac\n\n\ndef valid(secret: bytes, body: bytes, sig: str) -> bool:\n    mac = hmac.new(secret, body, hashlib.sha256)\n    return hmac.compare_digest(mac.hexdigest(), sig)\n"
+    - files:
+        example.py: "import hashlib\n\n\ndef same(a: bytes, b: str) -> bool:\n    return hashlib.sha256(a).hexdigest() == b\n"

@@ -15,40 +15,44 @@ enforce:
               has: {kind: decorator, regex: "^@[A-Za-z_][A-Za-z0-9_.]*\\.(get|post|put|patch|delete|api_route)\\("}
 tests:
   match:
-    - |
-      from fastapi import FastAPI
+    - files:
+        example.py: |
+          from fastapi import FastAPI
 
-      app = FastAPI()
-
-
-      @app.get("/orders")
-      def orders(skip: int = 0, limit: int = 100) -> list[int]:
-          return list(range(skip, skip + limit))
-    - |
-      from fastapi import APIRouter
-
-      router = APIRouter()
+          app = FastAPI()
 
 
-      @router.get("/users")
-      async def users(page: int = 1, per_page: int | None = None) -> list[int]:
-          return [page] * (per_page or 10)
+          @app.get("/orders")
+          def orders(skip: int = 0, limit: int = 100) -> list[int]:
+              return list(range(skip, skip + limit))
+    - files:
+        example.py: |
+          from fastapi import APIRouter
+
+          router = APIRouter()
+
+
+          @router.get("/users")
+          async def users(page: int = 1, per_page: int | None = None) -> list[int]:
+              return [page] * (per_page or 10)
   no_match:
-    - |
-      from typing import Annotated
+    - files:
+        example.py: |
+          from typing import Annotated
 
-      from fastapi import FastAPI, Query
+          from fastapi import FastAPI, Query
 
-      app = FastAPI()
-
-
-      @app.get("/orders")
-      def orders(skip: int = 0, limit: Annotated[int, Query(ge=1, le=100)] = 100) -> list[int]:
-          return list(range(skip, skip + limit))
-    - |
-      from functools import lru_cache
+          app = FastAPI()
 
 
-      @lru_cache
-      def chunk_count(total: int, size: int = 100) -> int:
-          return -(-total // size)
+          @app.get("/orders")
+          def orders(skip: int = 0, limit: Annotated[int, Query(ge=1, le=100)] = 100) -> list[int]:
+              return list(range(skip, skip + limit))
+    - files:
+        example.py: |
+          from functools import lru_cache
+
+
+          @lru_cache
+          def chunk_count(total: int, size: int = 100) -> int:
+              return -(-total // size)

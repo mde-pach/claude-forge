@@ -37,9 +37,14 @@ enforce:
               has: {field: body, kind: statement_block, has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use server[\"'];?$"}}
 tests:
   match:
-    - "'use server';\n\nimport { signIn } from \"@/auth\";\n\nexport async function login(_prev: unknown, formData: FormData) {\n  await signIn(\"credentials\", formData);\n}\n"
-    - "'use server';\n\nimport { resend } from \"@/lib/resend\";\n\nexport const sendPasswordReset = async (email: string) => {\n  await resend.emails.send({ to: email, from: \"no-reply@example.com\", subject: \"Reset\", html: \"…\" });\n};\n"
+    - files:
+        example.ts: "'use server';\n\nimport { signIn } from \"@/auth\";\n\nexport async function login(_prev: unknown, formData: FormData) {\n  await signIn(\"credentials\", formData);\n}\n"
+    - files:
+        example.ts: "'use server';\n\nimport { resend } from \"@/lib/resend\";\n\nexport const sendPasswordReset = async (email: string) => {\n  await resend.emails.send({ to: email, from: \"no-reply@example.com\", subject: \"Reset\", html: \"…\" });\n};\n"
   no_match:
-    - "'use server';\n\nimport { headers } from \"next/headers\";\nimport { ratelimit } from \"@/lib/ratelimit\";\nimport { signIn } from \"@/auth\";\n\nexport async function login(formData: FormData) {\n  const ip = (await headers()).get(\"x-forwarded-for\") ?? \"anon\";\n  const { success } = await ratelimit.limit(ip);\n  if (!success) return { error: \"Too many attempts\" };\n  await signIn(\"credentials\", formData);\n}\n"
-    - "'use server';\n\nimport { headers } from \"next/headers\";\nimport { auth } from \"@/lib/auth\";\n\nexport async function signUp(email: string, password: string, name: string) {\n  await auth.api.signUpEmail({ body: { email, password, name }, headers: await headers() });\n}\n"
-    - "'use server';\n\nexport async function loginHistory() {\n  return [];\n}\nexport async function updateProfile(name: string) {\n  return name;\n}\n"
+    - files:
+        example.ts: "'use server';\n\nimport { headers } from \"next/headers\";\nimport { ratelimit } from \"@/lib/ratelimit\";\nimport { signIn } from \"@/auth\";\n\nexport async function login(formData: FormData) {\n  const ip = (await headers()).get(\"x-forwarded-for\") ?? \"anon\";\n  const { success } = await ratelimit.limit(ip);\n  if (!success) return { error: \"Too many attempts\" };\n  await signIn(\"credentials\", formData);\n}\n"
+    - files:
+        example.ts: "'use server';\n\nimport { headers } from \"next/headers\";\nimport { auth } from \"@/lib/auth\";\n\nexport async function signUp(email: string, password: string, name: string) {\n  await auth.api.signUpEmail({ body: { email, password, name }, headers: await headers() });\n}\n"
+    - files:
+        example.ts: "'use server';\n\nexport async function loginHistory() {\n  return [];\n}\nexport async function updateProfile(name: string) {\n  return name;\n}\n"

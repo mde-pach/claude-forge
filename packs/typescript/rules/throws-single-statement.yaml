@@ -22,9 +22,14 @@ enforce:
             has: {field: function, regex: "^(expect|assert|[A-Za-z_$][A-Za-z0-9_$]*\\.assert)(\\.(throws|rejects))?$"}
 tests:
   match:
-    - "import { expect, it } from \"vitest\";\n\nit(\"rejects an empty cart\", () => {\n  expect(() => {\n    const cart = new Cart([]);\n    cart.checkout();\n  }).toThrow(EmptyCart);\n});\n"
-    - "import assert from \"node:assert/strict\";\nimport { test } from \"node:test\";\n\ntest(\"rejects an empty cart\", () => {\n  assert.throws(() => {\n    const cart = new Cart([]);\n    cart.checkout();\n  }, EmptyCart);\n});\n"
+    - files:
+        example.test.ts: "import { expect, it } from \"vitest\";\n\nit(\"rejects an empty cart\", () => {\n  expect(() => {\n    const cart = new Cart([]);\n    cart.checkout();\n  }).toThrow(EmptyCart);\n});\n"
+    - files:
+        example.test.ts: "import assert from \"node:assert/strict\";\nimport { test } from \"node:test\";\n\ntest(\"rejects an empty cart\", () => {\n  assert.throws(() => {\n    const cart = new Cart([]);\n    cart.checkout();\n  }, EmptyCart);\n});\n"
   no_match:
-    - "import { expect, it } from \"vitest\";\n\nit(\"rejects an empty cart\", () => {\n  const cart = new Cart([]);\n  expect(() => cart.checkout()).toThrow(EmptyCart);\n});\n"
-    - "import { expect, it } from \"vitest\";\n\nit(\"rejects an empty cart\", () => {\n  const cart = new Cart([]);\n  expect(() => {\n    cart.checkout();\n  }).toThrow(EmptyCart);\n});\n"
-    - "import { expect, it } from \"vitest\";\n\nit(\"maps\", () => {\n  expect([1, 2].map((n) => {\n    const d = n * 2;\n    return d;\n  })).toEqual([2, 4]);\n});\n"
+    - files:
+        example.test.ts: "import { expect, it } from \"vitest\";\n\nit(\"rejects an empty cart\", () => {\n  const cart = new Cart([]);\n  expect(() => cart.checkout()).toThrow(EmptyCart);\n});\n"
+    - files:
+        example.test.ts: "import { expect, it } from \"vitest\";\n\nit(\"rejects an empty cart\", () => {\n  const cart = new Cart([]);\n  expect(() => {\n    cart.checkout();\n  }).toThrow(EmptyCart);\n});\n"
+    - files:
+        example.test.ts: "import { expect, it } from \"vitest\";\n\nit(\"maps\", () => {\n  expect([1, 2].map((n) => {\n    const d = n * 2;\n    return d;\n  })).toEqual([2, 4]);\n});\n"

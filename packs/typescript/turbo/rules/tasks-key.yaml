@@ -4,5 +4,5 @@ enforce:
   - grep:
       pattern: '"pipeline"\s*:'
 tests:
-  match: ["{\n  \"pipeline\": {\n    \"build\": {\"outputs\": [\"dist/**\"]}\n  }\n}\n"]
-  no_match: ["{\n  \"tasks\": {\n    \"build\": {\"outputs\": [\"dist/**\"]}\n  }\n}\n"]
+  match: [files: {turbo.json: "{\n  \"pipeline\": {\n    \"build\": {\"outputs\": [\"dist/**\"]}\n  }\n}\n"}]
+  no_match: [files: {turbo.json: "{\n  \"tasks\": {\n    \"build\": {\"outputs\": [\"dist/**\"]}\n  }\n}\n"}]

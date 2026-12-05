@@ -16,10 +16,16 @@ enforce:
         U: {declared: {module: shutil, name: unpack_archive}}
 tests:
   match:
-    - "import tarfile\n\n\ndef unpack(path: str) -> None:\n    with tarfile.open(path) as tar:\n        tar.extractall(\"out\")\n"
-    - "import tarfile\n\n\ndef first(tar: tarfile.TarFile) -> None:\n    tar.extract(tar.getmembers()[0], path=\"out\")\n"
-    - "import shutil as sh\n\nsh.unpack_archive(\"upload.tar.gz\", \"out\")\n"
+    - files:
+        example.py: "import tarfile\n\n\ndef unpack(path: str) -> None:\n    with tarfile.open(path) as tar:\n        tar.extractall(\"out\")\n"
+    - files:
+        example.py: "import tarfile\n\n\ndef first(tar: tarfile.TarFile) -> None:\n    tar.extract(tar.getmembers()[0], path=\"out\")\n"
+    - files:
+        example.py: "import shutil as sh\n\nsh.unpack_archive(\"upload.tar.gz\", \"out\")\n"
   no_match:
-    - "import shutil\nimport tarfile\n\n\ndef unpack(path: str) -> None:\n    with tarfile.open(path) as tar:\n        tar.extractall(\"out\", filter=\"data\")\n    shutil.unpack_archive(path, \"out\", filter=\"data\")\n"
-    - "import zipfile\n\n\ndef unpack(path: str) -> None:\n    with zipfile.ZipFile(path) as z:\n        z.extractall(\"out\")\n"
-    - "class Archive:\n    def extractall(self, to: str) -> None:\n        print(to)\n\n\ndef unpack_archive(path: str) -> None:\n    print(path)\n\n\nArchive().extractall(\"out\")\nunpack_archive(\"a.tar\")\n"
+    - files:
+        example.py: "import shutil\nimport tarfile\n\n\ndef unpack(path: str) -> None:\n    with tarfile.open(path) as tar:\n        tar.extractall(\"out\", filter=\"data\")\n    shutil.unpack_archive(path, \"out\", filter=\"data\")\n"
+    - files:
+        example.py: "import zipfile\n\n\ndef unpack(path: str) -> None:\n    with zipfile.ZipFile(path) as z:\n        z.extractall(\"out\")\n"
+    - files:
+        example.py: "class Archive:\n    def extractall(self, to: str) -> None:\n        print(to)\n\n\ndef unpack_archive(path: str) -> None:\n    print(path)\n\n\nArchive().extractall(\"out\")\nunpack_archive(\"a.tar\")\n"

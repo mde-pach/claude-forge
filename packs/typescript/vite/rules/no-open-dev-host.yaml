@@ -10,7 +10,10 @@ enforce:
         inside: {kind: object, inside: {kind: pair, has: {field: key, regex: "^[\"']?(server|preview)[\"']?$"}}}
 tests:
   match:
-    - "import { defineConfig } from \"vite\";\n\nexport default defineConfig({\n  server: { allowedHosts: true },\n});\n"
-    - "import { defineConfig } from \"vite\";\n\nexport default defineConfig({\n  preview: { host: true, allowedHosts: true },\n});\n"
+    - files:
+        vite.config.ts: "import { defineConfig } from \"vite\";\n\nexport default defineConfig({\n  server: { allowedHosts: true },\n});\n"
+    - files:
+        vite.config.ts: "import { defineConfig } from \"vite\";\n\nexport default defineConfig({\n  preview: { host: true, allowedHosts: true },\n});\n"
   no_match:
-    - "import { defineConfig } from \"vite\";\n\nexport default defineConfig({\n  server: { host: true, allowedHosts: [\".example.com\"] },\n});\n"
+    - files:
+        vite.config.ts: "import { defineConfig } from \"vite\";\n\nexport default defineConfig({\n  server: { host: true, allowedHosts: [\".example.com\"] },\n});\n"

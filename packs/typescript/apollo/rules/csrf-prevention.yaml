@@ -11,8 +11,11 @@ enforce:
         N: {type: {package: "@apollo/server", name: ApolloServer}}
 tests:
   match:
-    - "import { ApolloServer } from \"@apollo/server\";\n\nexport const server = new ApolloServer({ typeDefs: \"type Query { ok: Boolean }\", resolvers: {}, csrfPrevention: false });\n"
+    - files:
+        example.ts: "import { ApolloServer } from \"@apollo/server\";\n\nexport const server = new ApolloServer({ typeDefs: \"type Query { ok: Boolean }\", resolvers: {}, csrfPrevention: false });\n"
   no_match:
-    - "import { ApolloServer } from \"@apollo/server\";\n\nexport const server = new ApolloServer({ typeDefs: \"type Query { ok: Boolean }\", resolvers: {}, csrfPrevention: { requestHeaders: [\"x-apollo-operation-name\"] } });\n"
-    - "class ApolloServer {\n  constructor(readonly o: object) {}\n}\n\nexport const s = new ApolloServer({ csrfPrevention: false });\n"
+    - files:
+        example.ts: "import { ApolloServer } from \"@apollo/server\";\n\nexport const server = new ApolloServer({ typeDefs: \"type Query { ok: Boolean }\", resolvers: {}, csrfPrevention: { requestHeaders: [\"x-apollo-operation-name\"] } });\n"
+    - files:
+        example.ts: "class ApolloServer {\n  constructor(readonly o: object) {}\n}\n\nexport const s = new ApolloServer({ csrfPrevention: false });\n"
   deps: [{ecosystem: npm, name: "@apollo/server", version: "5.5.1"}, {ecosystem: npm, name: graphql, version: "16.14.2"}]

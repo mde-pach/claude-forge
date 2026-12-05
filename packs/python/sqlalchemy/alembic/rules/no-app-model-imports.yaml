@@ -22,80 +22,85 @@ enforce:
               not: {regex: "^(sqlalchemy|alembic|sqlmodel)(\\.|$)|\\.models\\.(types|enums|custom_types|fields|columns)\\b"}
 tests:
   match:
-    - |
-      """add paid flag
+    - files:
+        alembic/versions/example.py: |
+          """add paid flag
 
-      Revision ID: 0002
-      Revises: 0001
-      """
-      import sqlalchemy as sa
-      from alembic import op
+          Revision ID: 0002
+          Revises: 0001
+          """
+          import sqlalchemy as sa
+          from alembic import op
 
-      from app.models import Order
+          from app.models import Order
 
-      revision = "0002"
-      down_revision = "0001"
-
-
-      def upgrade() -> None:
-          op.add_column("orders", sa.Column("paid", sa.Boolean(), nullable=True))
-          op.execute(sa.update(Order).values(paid=False))
+          revision = "0002"
+          down_revision = "0001"
 
 
-      def downgrade() -> None:
-          op.drop_column("orders", "paid")
-    - |
-      from alembic import op
-
-      from ..models.user import User
-
-      revision = "0003"
-      down_revision = "0002"
+          def upgrade() -> None:
+              op.add_column("orders", sa.Column("paid", sa.Boolean(), nullable=True))
+              op.execute(sa.update(Order).values(paid=False))
 
 
-      def upgrade() -> None:
-          op.execute(User.__table__.delete())
-    - |
-      from alembic import op
+          def downgrade() -> None:
+              op.drop_column("orders", "paid")
+    - files:
+        alembic/versions/example.py: |
+          from alembic import op
 
-      from shop import models
+          from ..models.user import User
 
-      revision = "0004"
-      down_revision = "0003"
+          revision = "0003"
+          down_revision = "0002"
 
 
-      def upgrade() -> None:
-          op.drop_table(models.Session.__tablename__)
+          def upgrade() -> None:
+              op.execute(User.__table__.delete())
+    - files:
+        alembic/versions/example.py: |
+          from alembic import op
+
+          from shop import models
+
+          revision = "0004"
+          down_revision = "0003"
+
+
+          def upgrade() -> None:
+              op.drop_table(models.Session.__tablename__)
   no_match:
-    - |
-      import sqlalchemy as sa
-      from alembic import op
+    - # a custom column type autogenerate renders by its module path
+      files:
+        alembic/versions/example.py: |
+          import sqlalchemy as sa
+          from alembic import op
 
-      revision = "0002"
-      down_revision = "0001"
-
-
-      def upgrade() -> None:
-          op.add_column("orders", sa.Column("paid", sa.Boolean(), nullable=True))
-          orders = sa.table("orders", sa.column("paid", sa.Boolean()))
-          op.execute(orders.update().values(paid=False))
+          revision = "0002"
+          down_revision = "0001"
 
 
-      def downgrade() -> None:
-          op.drop_column("orders", "paid")
-    # a custom column type autogenerate renders by its module path
-    - |
-      import sqlalchemy as sa
-      import sqlmodel
-      from alembic import op
-
-      import app.models.types
-      from app.models.types import GUID
-
-      revision = "0005"
-      down_revision = "0004"
+          def upgrade() -> None:
+              op.add_column("orders", sa.Column("paid", sa.Boolean(), nullable=True))
+              orders = sa.table("orders", sa.column("paid", sa.Boolean()))
+              op.execute(orders.update().values(paid=False))
 
 
-      def upgrade() -> None:
-          op.add_column("users", sa.Column("ref", GUID(), nullable=True))
-          op.add_column("users", sa.Column("nick", sqlmodel.sql.sqltypes.AutoString(), nullable=True))
+          def downgrade() -> None:
+              op.drop_column("orders", "paid")
+    - files:
+        alembic/versions/example.py: |
+          import sqlalchemy as sa
+          import sqlmodel
+          from alembic import op
+
+          import app.models.types
+          from app.models.types import GUID
+
+          revision = "0005"
+          down_revision = "0004"
+
+
+          def upgrade() -> None:
+              op.add_column("users", sa.Column("ref", GUID(), nullable=True))
+              op.add_column("users", sa.Column("nick", sqlmodel.sql.sqltypes.AutoString(), nullable=True))

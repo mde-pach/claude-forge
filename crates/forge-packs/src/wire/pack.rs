@@ -56,6 +56,7 @@ pub(crate) enum CodeKind {
     TypeService,
     SetupAction,
     SandboxValue,
+    WriteDeps,
 }
 
 /// What a manifest entry read by a `form` looks like.

@@ -34,9 +34,14 @@ enforce:
             any: [kind: while_statement, kind: for_statement, kind: do_statement, kind: for_in_statement]
 tests:
   match:
-    - "import { expect, it } from \"vitest\";\n\nit(\"flushes\", async () => {\n  queue.push(1);\n  await new Promise((resolve) => setTimeout(resolve, 500));\n  expect(queue.flushed).toBe(1);\n});\n"
-    - "import { setTimeout } from \"node:timers/promises\";\nimport { expect, it } from \"vitest\";\n\nit(\"flushes\", async () => {\n  queue.push(1);\n  await setTimeout(200);\n  expect(queue.flushed).toBe(1);\n});\n"
+    - files:
+        example.test.ts: "import { expect, it } from \"vitest\";\n\nit(\"flushes\", async () => {\n  queue.push(1);\n  await new Promise((resolve) => setTimeout(resolve, 500));\n  expect(queue.flushed).toBe(1);\n});\n"
+    - files:
+        example.test.ts: "import { setTimeout } from \"node:timers/promises\";\nimport { expect, it } from \"vitest\";\n\nit(\"flushes\", async () => {\n  queue.push(1);\n  await setTimeout(200);\n  expect(queue.flushed).toBe(1);\n});\n"
   no_match:
-    - "import { expect, it, vi } from \"vitest\";\n\nit(\"flushes\", async () => {\n  queue.push(1);\n  await vi.waitFor(() => expect(queue.flushed).toBe(1));\n});\n"
-    - "import { expect, it } from \"vitest\";\n\nit(\"yields\", async () => {\n  queue.push(1);\n  await new Promise((resolve) => setTimeout(resolve, 0));\n  expect(queue.size).toBe(0);\n});\n"
-    - "import { expect, it } from \"vitest\";\n\nit(\"flushes\", async () => {\n  queue.push(1);\n  while (!queue.flushed) {\n    await new Promise((resolve) => setTimeout(resolve, 10));\n  }\n  expect(queue.flushed).toBe(1);\n});\n"
+    - files:
+        example.test.ts: "import { expect, it, vi } from \"vitest\";\n\nit(\"flushes\", async () => {\n  queue.push(1);\n  await vi.waitFor(() => expect(queue.flushed).toBe(1));\n});\n"
+    - files:
+        example.test.ts: "import { expect, it } from \"vitest\";\n\nit(\"yields\", async () => {\n  queue.push(1);\n  await new Promise((resolve) => setTimeout(resolve, 0));\n  expect(queue.size).toBe(0);\n});\n"
+    - files:
+        example.test.ts: "import { expect, it } from \"vitest\";\n\nit(\"flushes\", async () => {\n  queue.push(1);\n  while (!queue.flushed) {\n    await new Promise((resolve) => setTimeout(resolve, 10));\n  }\n  expect(queue.flushed).toBe(1);\n});\n"

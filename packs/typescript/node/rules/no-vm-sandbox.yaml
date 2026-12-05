@@ -12,9 +12,14 @@ enforce:
               - has: {field: arguments, has: {kind: string, regex: "^[\"'](node:)?vm[\"']$"}}
 tests:
   match:
-    - "import vm from \"node:vm\";\n\nexport function run(code: string): unknown {\n  return vm.runInNewContext(code, {});\n}\n"
-    - "import { runInNewContext } from \"vm\";\n\nexport const run = (code: string): unknown => runInNewContext(code);\n"
-    - "const vm = require(\"node:vm\");\n\nexports.run = (code) => vm.runInNewContext(code);\n"
+    - files:
+        example.ts: "import vm from \"node:vm\";\n\nexport function run(code: string): unknown {\n  return vm.runInNewContext(code, {});\n}\n"
+    - files:
+        example.ts: "import { runInNewContext } from \"vm\";\n\nexport const run = (code: string): unknown => runInNewContext(code);\n"
+    - files:
+        example.ts: "const vm = require(\"node:vm\");\n\nexports.run = (code) => vm.runInNewContext(code);\n"
   no_match:
-    - "import { readFile } from \"node:fs/promises\";\n\nexport const load = (path: string) => readFile(path, \"utf8\");\n"
-    - "import { vm } from \"./view-model\";\n\nexport const title = vm.title;\n"
+    - files:
+        example.ts: "import { readFile } from \"node:fs/promises\";\n\nexport const load = (path: string) => readFile(path, \"utf8\");\n"
+    - files:
+        example.ts: "import { vm } from \"./view-model\";\n\nexport const title = vm.title;\n"

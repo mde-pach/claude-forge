@@ -13,6 +13,8 @@ enforce:
             regex: "(?i)content-security-policy"
 tests:
   match:
-    - "import type { NextConfig } from \"next\";\n\nconst nextConfig: NextConfig = {\n  images: { remotePatterns: [{ hostname: \"cdn.example.com\" }] },\n};\n\nexport default nextConfig;\n"
+    - files:
+        next.config.ts: "import type { NextConfig } from \"next\";\n\nconst nextConfig: NextConfig = {\n  images: { remotePatterns: [{ hostname: \"cdn.example.com\" }] },\n};\n\nexport default nextConfig;\n"
   no_match:
-    - "import type { NextConfig } from \"next\";\n\nconst csp = \"default-src 'self'; frame-ancestors 'none'\";\n\nconst nextConfig: NextConfig = {\n  async headers() {\n    return [{ source: \"/(.*)\", headers: [{ key: \"Content-Security-Policy\", value: csp }, { key: \"X-Content-Type-Options\", value: \"nosniff\" }] }];\n  },\n};\n\nexport default nextConfig;\n"
+    - files:
+        next.config.ts: "import type { NextConfig } from \"next\";\n\nconst csp = \"default-src 'self'; frame-ancestors 'none'\";\n\nconst nextConfig: NextConfig = {\n  async headers() {\n    return [{ source: \"/(.*)\", headers: [{ key: \"Content-Security-Policy\", value: csp }, { key: \"X-Content-Type-Options\", value: \"nosniff\" }] }];\n  },\n};\n\nexport default nextConfig;\n"

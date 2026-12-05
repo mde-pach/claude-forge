@@ -10,8 +10,11 @@ enforce:
         CALL: {type: {package: mcp, name: TransportSecuritySettings}}
 tests:
   match:
-    - "from mcp.server.transport_security import TransportSecuritySettings\n\nsecurity = TransportSecuritySettings(enable_dns_rebinding_protection=False)\n"
+    - files:
+        example.py: "from mcp.server.transport_security import TransportSecuritySettings\n\nsecurity = TransportSecuritySettings(enable_dns_rebinding_protection=False)\n"
   no_match:
-    - "from mcp.server.transport_security import TransportSecuritySettings\n\nsecurity = TransportSecuritySettings(allowed_hosts=[\"localhost:8000\"])\n"
-    - "def settings(enable_dns_rebinding_protection: bool) -> None:\n    pass\n\n\nsettings(enable_dns_rebinding_protection=False)\n"
+    - files:
+        example.py: "from mcp.server.transport_security import TransportSecuritySettings\n\nsecurity = TransportSecuritySettings(allowed_hosts=[\"localhost:8000\"])\n"
+    - files:
+        example.py: "def settings(enable_dns_rebinding_protection: bool) -> None:\n    pass\n\n\nsettings(enable_dns_rebinding_protection=False)\n"
   deps: [{ecosystem: pypi, name: mcp, version: "2.3.0"}]

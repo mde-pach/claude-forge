@@ -6,4 +6,4 @@ enforce:
       rule: {pattern: "expect($$$)"}
 tests:
   match: [{head: {src/example.test.ts: "it(\"a\", () => { expect(f()).toBe(1); });"}, files: {src/example.test.ts: ''}}]
-  no_match: ["it(\"a\", () => { f(); });"]
+  no_match: [files: {example.test.ts: "it(\"a\", () => { f(); });"}]

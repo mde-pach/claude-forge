@@ -5,5 +5,5 @@ enforce:
   - ast-grep:
       rule: {kind: keyword_argument, regex: "^allow_dangerous_(deserialization|code|requests)\\s*=\\s*True$"}
 tests:
-  match: ["from langchain_community.vectorstores import FAISS\n\n\ndef load(embeddings: object) -> object:\n    return FAISS.load_local(\"index\", embeddings, allow_dangerous_deserialization=True)\n"]
-  no_match: ["from langchain_community.vectorstores import FAISS\n\n\ndef load(embeddings: object) -> object:\n    return FAISS.load_local(\"index\", embeddings)\n", "agent = build(allow_dangerous_code=False)\n"]
+  match: [files: {example.py: "from langchain_community.vectorstores import FAISS\n\n\ndef load(embeddings: object) -> object:\n    return FAISS.load_local(\"index\", embeddings, allow_dangerous_deserialization=True)\n"}]
+  no_match: [files: {example.py: "from langchain_community.vectorstores import FAISS\n\n\ndef load(embeddings: object) -> object:\n    return FAISS.load_local(\"index\", embeddings)\n"}, files: {example.py: "agent = build(allow_dangerous_code=False)\n"}]

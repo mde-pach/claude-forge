@@ -17,9 +17,13 @@ enforce:
         S: {type: {package: "@opentelemetry/api", name: Span}}
 tests:
   match:
-    - "import { trace } from \"@opentelemetry/api\";\n\nconst span = trace.getTracer(\"app\").startSpan(\"GET /\");\nspan.setAttribute(\"http.method\", \"GET\");\nspan.end();\n"
-    - "import type { Span } from \"@opentelemetry/api\";\n\nexport function tag(span: Span, sql: string) {\n  span.setAttributes({ \"db.statement\": sql, \"db.system\": \"postgresql\" });\n}\n"
+    - files:
+        example.ts: "import { trace } from \"@opentelemetry/api\";\n\nconst span = trace.getTracer(\"app\").startSpan(\"GET /\");\nspan.setAttribute(\"http.method\", \"GET\");\nspan.end();\n"
+    - files:
+        example.ts: "import type { Span } from \"@opentelemetry/api\";\n\nexport function tag(span: Span, sql: string) {\n  span.setAttributes({ \"db.statement\": sql, \"db.system\": \"postgresql\" });\n}\n"
   no_match:
-    - "import { trace } from \"@opentelemetry/api\";\n\nconst span = trace.getTracer(\"app\").startSpan(\"GET /\");\nspan.setAttributes({ \"http.request.method\": \"GET\", \"http.response.status_code\": 200, \"db.system.name\": \"postgresql\" });\nspan.end();\n"
-    - "const headers = new Map<string, string>();\nconst el = { setAttribute: (k: string, v: string) => headers.set(k, v) };\nel.setAttribute(\"http.method\", \"GET\");\n"
+    - files:
+        example.ts: "import { trace } from \"@opentelemetry/api\";\n\nconst span = trace.getTracer(\"app\").startSpan(\"GET /\");\nspan.setAttributes({ \"http.request.method\": \"GET\", \"http.response.status_code\": 200, \"db.system.name\": \"postgresql\" });\nspan.end();\n"
+    - files:
+        example.ts: "const headers = new Map<string, string>();\nconst el = { setAttribute: (k: string, v: string) => headers.set(k, v) };\nel.setAttribute(\"http.method\", \"GET\");\n"
   deps: [{ecosystem: npm, name: "@opentelemetry/api", version: "1.9.1"}]

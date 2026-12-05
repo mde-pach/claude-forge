@@ -49,11 +49,17 @@ enforce:
         S: {type: {package: stripe, name: Stripe}}
 tests:
   match:
-    - "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function POST(req: Request) {\n  const body = await req.json();\n  const intent = await stripe.paymentIntents.create({ amount: body.amount, currency: \"eur\" });\n  return Response.json({ secret: intent.client_secret });\n}\n"
-    - "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function checkout(form: FormData) {\n  const data = await new Response(form).formData();\n  return stripe.checkout.sessions.create({\n    mode: \"payment\",\n    line_items: [{ quantity: 1, price_data: { currency: \"eur\", unit_amount: Number(data.get(\"price\")), product_data: { name: \"Plan\" } } }],\n  });\n}\n"
-    - "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function GET(req: Request) {\n  const url = new URL(req.url);\n  return stripe.paymentIntents.create({ amount: Number(url.searchParams.get(\"amount\")), currency: \"usd\" });\n}\n"
+    - files:
+        example.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function POST(req: Request) {\n  const body = await req.json();\n  const intent = await stripe.paymentIntents.create({ amount: body.amount, currency: \"eur\" });\n  return Response.json({ secret: intent.client_secret });\n}\n"
+    - files:
+        example.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function checkout(form: FormData) {\n  const data = await new Response(form).formData();\n  return stripe.checkout.sessions.create({\n    mode: \"payment\",\n    line_items: [{ quantity: 1, price_data: { currency: \"eur\", unit_amount: Number(data.get(\"price\")), product_data: { name: \"Plan\" } } }],\n  });\n}\n"
+    - files:
+        example.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function GET(req: Request) {\n  const url = new URL(req.url);\n  return stripe.paymentIntents.create({ amount: Number(url.searchParams.get(\"amount\")), currency: \"usd\" });\n}\n"
   no_match:
-    - "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\nconst prices: Record<string, number> = { basic: 900, pro: 2900 };\n\nexport async function POST(req: Request) {\n  const body = await req.json();\n  const amount = prices[String(body.plan)] ?? 0;\n  const intent = await stripe.paymentIntents.create({ amount, currency: \"eur\" });\n  return Response.json({ secret: intent.client_secret });\n}\n"
-    - "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function POST(req: Request) {\n  const body = await req.json();\n  return stripe.checkout.sessions.create({ mode: \"payment\", line_items: [{ price: \"price_123\", quantity: Number(body.quantity) }] });\n}\n"
-    - "export async function POST(req: Request) {\n  const body = await req.json();\n  const orders = { create: (o: { amount: number }) => o.amount };\n  return Response.json({ total: orders.create({ amount: body.amount }) });\n}\n"
+    - files:
+        example.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\nconst prices: Record<string, number> = { basic: 900, pro: 2900 };\n\nexport async function POST(req: Request) {\n  const body = await req.json();\n  const amount = prices[String(body.plan)] ?? 0;\n  const intent = await stripe.paymentIntents.create({ amount, currency: \"eur\" });\n  return Response.json({ secret: intent.client_secret });\n}\n"
+    - files:
+        example.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function POST(req: Request) {\n  const body = await req.json();\n  return stripe.checkout.sessions.create({ mode: \"payment\", line_items: [{ price: \"price_123\", quantity: Number(body.quantity) }] });\n}\n"
+    - files:
+        example.ts: "export async function POST(req: Request) {\n  const body = await req.json();\n  const orders = { create: (o: { amount: number }) => o.amount };\n  return Response.json({ total: orders.create({ amount: body.amount }) });\n}\n"
   deps: [{ecosystem: npm, name: stripe, version: "23.0.0"}]

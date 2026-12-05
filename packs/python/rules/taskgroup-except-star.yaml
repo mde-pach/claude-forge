@@ -28,13 +28,21 @@ enforce:
         CM: {type: {package: [asyncio, anyio], name: TaskGroup}}
 tests:
   match:
-    - "import asyncio\n\n\nasync def fetch(n: int) -> int:\n    return n\n\n\nasync def main() -> None:\n    try:\n        async with asyncio.TaskGroup() as tg:\n            tg.create_task(fetch(1))\n            tg.create_task(fetch(2))\n    except ValueError:\n        pass\n"
-    - "import anyio\n\n\nasync def fetch(n: int) -> None:\n    pass\n\n\nasync def main() -> None:\n    try:\n        async with anyio.create_task_group() as group:\n            group.start_soon(fetch, 1)\n    except (ValueError, KeyError) as err:\n        print(err)\n"
-    - "import trio\n\n\nasync def fetch(n: int) -> None:\n    pass\n\n\nasync def main() -> None:\n    try:\n        async with trio.open_nursery() as nursery:\n            nursery.start_soon(fetch, 1)\n    except OSError:\n        pass\n"
+    - files:
+        example.py: "import asyncio\n\n\nasync def fetch(n: int) -> int:\n    return n\n\n\nasync def main() -> None:\n    try:\n        async with asyncio.TaskGroup() as tg:\n            tg.create_task(fetch(1))\n            tg.create_task(fetch(2))\n    except ValueError:\n        pass\n"
+    - files:
+        example.py: "import anyio\n\n\nasync def fetch(n: int) -> None:\n    pass\n\n\nasync def main() -> None:\n    try:\n        async with anyio.create_task_group() as group:\n            group.start_soon(fetch, 1)\n    except (ValueError, KeyError) as err:\n        print(err)\n"
+    - files:
+        example.py: "import trio\n\n\nasync def fetch(n: int) -> None:\n    pass\n\n\nasync def main() -> None:\n    try:\n        async with trio.open_nursery() as nursery:\n            nursery.start_soon(fetch, 1)\n    except OSError:\n        pass\n"
   no_match:
-    - "import asyncio\n\n\nasync def fetch(n: int) -> int:\n    return n\n\n\nasync def main() -> None:\n    try:\n        async with asyncio.TaskGroup() as tg:\n            tg.create_task(fetch(1))\n    except* ValueError:\n        pass\n"
-    - "import anyio\n\n\nasync def fetch(n: int) -> None:\n    pass\n\n\nasync def main() -> None:\n    try:\n        async with anyio.create_task_group() as group:\n            group.start_soon(fetch, 1)\n    except ExceptionGroup as eg:\n        print(eg.exceptions)\n"
-    - "import asyncio\n\n\nasync def fetch(n: int) -> int:\n    return n\n\n\nasync def main() -> None:\n    try:\n        async with asyncio.TaskGroup() as tg:\n            tg.create_task(fetch(1))\n    except Exception:\n        raise\n"
-    - "import asyncio\n\n\nasync def main() -> None:\n    try:\n        async with asyncio.timeout(5) as scope:\n            await asyncio.sleep(1)\n    except TimeoutError:\n        print(scope)\n"
-    - "class TaskGroup:\n    async def __aenter__(self) -> \"TaskGroup\":\n        return self\n\n    async def __aexit__(self, *exc: object) -> None:\n        pass\n\n\nasync def main() -> None:\n    try:\n        async with TaskGroup() as tg:\n            print(tg)\n    except ValueError:\n        pass\n"
+    - files:
+        example.py: "import asyncio\n\n\nasync def fetch(n: int) -> int:\n    return n\n\n\nasync def main() -> None:\n    try:\n        async with asyncio.TaskGroup() as tg:\n            tg.create_task(fetch(1))\n    except* ValueError:\n        pass\n"
+    - files:
+        example.py: "import anyio\n\n\nasync def fetch(n: int) -> None:\n    pass\n\n\nasync def main() -> None:\n    try:\n        async with anyio.create_task_group() as group:\n            group.start_soon(fetch, 1)\n    except ExceptionGroup as eg:\n        print(eg.exceptions)\n"
+    - files:
+        example.py: "import asyncio\n\n\nasync def fetch(n: int) -> int:\n    return n\n\n\nasync def main() -> None:\n    try:\n        async with asyncio.TaskGroup() as tg:\n            tg.create_task(fetch(1))\n    except Exception:\n        raise\n"
+    - files:
+        example.py: "import asyncio\n\n\nasync def main() -> None:\n    try:\n        async with asyncio.timeout(5) as scope:\n            await asyncio.sleep(1)\n    except TimeoutError:\n        print(scope)\n"
+    - files:
+        example.py: "class TaskGroup:\n    async def __aenter__(self) -> \"TaskGroup\":\n        return self\n\n    async def __aexit__(self, *exc: object) -> None:\n        pass\n\n\nasync def main() -> None:\n    try:\n        async with TaskGroup() as tg:\n            print(tg)\n    except ValueError:\n        pass\n"
   deps: [{ecosystem: pypi, name: anyio, version: "4.15.1"}, {ecosystem: pypi, name: trio, version: "0.34.0"}]

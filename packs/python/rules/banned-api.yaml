@@ -85,22 +85,40 @@ enforce:
                 msg: removed in Python 3.13
 tests:
   match:
-    - "import async_timeout\n\n\nasync def f() -> None:\n    async with async_timeout.timeout(5):\n        pass\n"
-    - "import asyncio\n\n\nasync def main() -> None:\n    task = asyncio.ensure_future(asyncio.sleep(1))\n    await task\n"
-    - "import asyncio\n\n\ndef main() -> None:\n    loop = asyncio.get_event_loop()\n    loop.run_until_complete(asyncio.sleep(0))\n"
-    - "from asyncio import get_event_loop as gel\n\nloop = gel()\n"
-    - "import nest_asyncio\n\nnest_asyncio.apply()\n"
-    - "from passlib.context import CryptContext\n\npwd = CryptContext(schemes=[\"bcrypt\"])\n"
-    - "import pkg_resources\n\nversion = pkg_resources.get_distribution(\"requests\").version\n"
-    - "from jose import jwt\n\n\ndef decode(token: str, key: str) -> dict[str, object]:\n    return jwt.decode(token, key, algorithms=[\"HS256\"])\n"
-    - "from datetime import datetime\n\nimport pytz\n\nnow = datetime.now(pytz.timezone(\"Europe/Paris\"))\n"
-    - "import imp\nfrom distutils.version import LooseVersion\n\nimport cgi\n"
+    - files:
+        example.py: "import async_timeout\n\n\nasync def f() -> None:\n    async with async_timeout.timeout(5):\n        pass\n"
+    - files:
+        example.py: "import asyncio\n\n\nasync def main() -> None:\n    task = asyncio.ensure_future(asyncio.sleep(1))\n    await task\n"
+    - files:
+        example.py: "import asyncio\n\n\ndef main() -> None:\n    loop = asyncio.get_event_loop()\n    loop.run_until_complete(asyncio.sleep(0))\n"
+    - files:
+        example.py: "from asyncio import get_event_loop as gel\n\nloop = gel()\n"
+    - files:
+        example.py: "import nest_asyncio\n\nnest_asyncio.apply()\n"
+    - files:
+        example.py: "from passlib.context import CryptContext\n\npwd = CryptContext(schemes=[\"bcrypt\"])\n"
+    - files:
+        example.py: "import pkg_resources\n\nversion = pkg_resources.get_distribution(\"requests\").version\n"
+    - files:
+        example.py: "from jose import jwt\n\n\ndef decode(token: str, key: str) -> dict[str, object]:\n    return jwt.decode(token, key, algorithms=[\"HS256\"])\n"
+    - files:
+        example.py: "from datetime import datetime\n\nimport pytz\n\nnow = datetime.now(pytz.timezone(\"Europe/Paris\"))\n"
+    - files:
+        example.py: "import imp\nfrom distutils.version import LooseVersion\n\nimport cgi\n"
   no_match:
-    - "import asyncio\n\n\nasync def f() -> None:\n    async with asyncio.timeout(5):\n        pass\n"
-    - "import asyncio\n\n\nasync def main() -> None:\n    task = asyncio.create_task(asyncio.sleep(1))\n    await task\n"
-    - "import asyncio\n\n\nasync def work() -> None:\n    loop = asyncio.get_running_loop()\n    await loop.run_in_executor(None, print)\n\n\nasyncio.run(work())\n"
-    - "from pwdlib import PasswordHash\n\npwd = PasswordHash.recommended()\n"
-    - "from importlib.metadata import version\n\nv = version(\"requests\")\n"
-    - "import jwt\n\n\ndef decode(token: str, key: str) -> dict[str, object]:\n    return jwt.decode(token, key, algorithms=[\"HS256\"])\n"
-    - "from datetime import datetime\nfrom zoneinfo import ZoneInfo\n\nnow = datetime.now(ZoneInfo(\"Europe/Paris\"))\n"
-    - "import importlib\n\nfrom packaging.version import Version\n"
+    - files:
+        example.py: "import asyncio\n\n\nasync def f() -> None:\n    async with asyncio.timeout(5):\n        pass\n"
+    - files:
+        example.py: "import asyncio\n\n\nasync def main() -> None:\n    task = asyncio.create_task(asyncio.sleep(1))\n    await task\n"
+    - files:
+        example.py: "import asyncio\n\n\nasync def work() -> None:\n    loop = asyncio.get_running_loop()\n    await loop.run_in_executor(None, print)\n\n\nasyncio.run(work())\n"
+    - files:
+        example.py: "from pwdlib import PasswordHash\n\npwd = PasswordHash.recommended()\n"
+    - files:
+        example.py: "from importlib.metadata import version\n\nv = version(\"requests\")\n"
+    - files:
+        example.py: "import jwt\n\n\ndef decode(token: str, key: str) -> dict[str, object]:\n    return jwt.decode(token, key, algorithms=[\"HS256\"])\n"
+    - files:
+        example.py: "from datetime import datetime\nfrom zoneinfo import ZoneInfo\n\nnow = datetime.now(ZoneInfo(\"Europe/Paris\"))\n"
+    - files:
+        example.py: "import importlib\n\nfrom packaging.version import Version\n"

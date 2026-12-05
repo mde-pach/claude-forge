@@ -36,8 +36,12 @@ enforce:
                                       - all: [has: {field: name, regex: "^fastify$", pattern: $F}, not: {has: {field: alias, kind: identifier}}]
 tests:
   match:
-    - "import Fastify from \"fastify\";\n\nexport const app = Fastify({ logger: true, trustProxy: true });\n"
-    - "import { fastify as create } from \"fastify\";\n\nexport const app = create({ trustProxy: true });\n"
+    - files:
+        example.ts: "import Fastify from \"fastify\";\n\nexport const app = Fastify({ logger: true, trustProxy: true });\n"
+    - files:
+        example.ts: "import { fastify as create } from \"fastify\";\n\nexport const app = create({ trustProxy: true });\n"
   no_match:
-    - "import Fastify from \"fastify\";\n\nexport const app = Fastify({ trustProxy: \"10.0.0.0/8\" });\n"
-    - "import { createServer } from \"./server\";\n\nexport const app = createServer({ trustProxy: true });\n"
+    - files:
+        example.ts: "import Fastify from \"fastify\";\n\nexport const app = Fastify({ trustProxy: \"10.0.0.0/8\" });\n"
+    - files:
+        example.ts: "import { createServer } from \"./server\";\n\nexport const app = createServer({ trustProxy: true });\n"

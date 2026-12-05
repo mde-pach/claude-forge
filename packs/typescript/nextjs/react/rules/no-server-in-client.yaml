@@ -9,5 +9,5 @@ enforce:
           kind: program
           has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use client[\"'];?$"}
 tests:
-  match: ["'use client';\nimport { cookies } from \"next/headers\";\n", "'use client';\nimport fs from \"node:fs\";\n", "\"use client\";\nimport { prisma } from \"@/generated/prisma/client\";\n"]
-  no_match: ["import \"server-only\";\nimport { prisma } from \"@/generated/prisma/client\";\n", "'use client';\nimport { useState } from \"react\";\n"]
+  match: [files: {app/example.tsx: "'use client';\nimport { cookies } from \"next/headers\";\n"}, files: {app/example.tsx: "'use client';\nimport fs from \"node:fs\";\n"}, files: {app/example.tsx: "\"use client\";\nimport { prisma } from \"@/generated/prisma/client\";\n"}]
+  no_match: [files: {app/example.tsx: "import \"server-only\";\nimport { prisma } from \"@/generated/prisma/client\";\n"}, files: {app/example.tsx: "'use client';\nimport { useState } from \"react\";\n"}]

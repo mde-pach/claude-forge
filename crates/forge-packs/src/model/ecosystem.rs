@@ -34,6 +34,8 @@ pub struct Ecosystem {
     pub spec: Section,
     /// The `prepare` code of its environment's base.
     pub prepare: Option<CodeRef<kind::Prepare>>,
+    /// The code writing the manifest that declares a rule test project's packages (`tests.deps`, 04.83).
+    pub write_deps: Option<CodeRef<kind::WriteDeps>>,
 }
 
 /// A fact (spec 03): a name with a value per unit, from ranked signals.

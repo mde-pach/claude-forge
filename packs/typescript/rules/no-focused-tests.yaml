@@ -8,5 +8,5 @@ enforce:
         has: {field: function, kind: member_expression, regex: "^(it|test|describe)(\\.describe)?\\.only$"}
       stand_in: true
 tests:
-  match: ["it.only(\"x\", () => {});\n", "test.describe.only(\"y\", () => {});\n"]
-  no_match: ["it(\"x\", () => {});\n", "test.describe(\"y\", () => {});\n"]
+  match: [files: {example.test.ts: "it.only(\"x\", () => {});\n"}, files: {example.test.ts: "test.describe.only(\"y\", () => {});\n"}]
+  no_match: [files: {example.test.ts: "it(\"x\", () => {});\n"}, files: {example.test.ts: "test.describe(\"y\", () => {});\n"}]

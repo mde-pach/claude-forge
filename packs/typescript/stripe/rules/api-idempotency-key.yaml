@@ -25,12 +25,19 @@ enforce:
         S: {type: {package: stripe, name: Stripe}}
 tests:
   match:
-    - "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function refund(paymentIntent: string) {\n  return stripe.refunds.create({ payment_intent: paymentIntent });\n}\n"
-    - "import Stripe from \"stripe\";\n\nexport async function charge(stripe: Stripe, orderId: string, amount: number) {\n  return stripe.paymentIntents.create({ amount, currency: \"eur\", metadata: { orderId } }, { stripeAccount: \"acct_1\" });\n}\n"
+    - files:
+        example.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function refund(paymentIntent: string) {\n  return stripe.refunds.create({ payment_intent: paymentIntent });\n}\n"
+    - files:
+        example.ts: "import Stripe from \"stripe\";\n\nexport async function charge(stripe: Stripe, orderId: string, amount: number) {\n  return stripe.paymentIntents.create({ amount, currency: \"eur\", metadata: { orderId } }, { stripeAccount: \"acct_1\" });\n}\n"
   no_match:
-    - "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function refund(paymentIntent: string, refundId: string) {\n  return stripe.refunds.create({ payment_intent: paymentIntent }, { idempotencyKey: `refund-${refundId}` });\n}\n"
-    - "import Stripe from \"stripe\";\n\nexport async function charge(stripe: Stripe, orderId: string, amount: number) {\n  const idempotencyKey = `order-${orderId}`;\n  return stripe.paymentIntents.create({ amount, currency: \"eur\" }, { idempotencyKey });\n}\n"
-    - "import Stripe from \"stripe\";\n\nexport async function charge(stripe: Stripe, amount: number, options: Stripe.RequestOptions) {\n  return stripe.paymentIntents.create({ amount, currency: \"eur\" }, options);\n}\n"
-    - "import Stripe from \"stripe\";\n\nexport async function customer(stripe: Stripe, email: string) {\n  return stripe.customers.create({ email });\n}\n"
-    - "const api = { refunds: { create: (p: { id: string }) => p.id } };\n\nexport const r = api.refunds.create({ id: \"x\" });\n"
+    - files:
+        example.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function refund(paymentIntent: string, refundId: string) {\n  return stripe.refunds.create({ payment_intent: paymentIntent }, { idempotencyKey: `refund-${refundId}` });\n}\n"
+    - files:
+        example.ts: "import Stripe from \"stripe\";\n\nexport async function charge(stripe: Stripe, orderId: string, amount: number) {\n  const idempotencyKey = `order-${orderId}`;\n  return stripe.paymentIntents.create({ amount, currency: \"eur\" }, { idempotencyKey });\n}\n"
+    - files:
+        example.ts: "import Stripe from \"stripe\";\n\nexport async function charge(stripe: Stripe, amount: number, options: Stripe.RequestOptions) {\n  return stripe.paymentIntents.create({ amount, currency: \"eur\" }, options);\n}\n"
+    - files:
+        example.ts: "import Stripe from \"stripe\";\n\nexport async function customer(stripe: Stripe, email: string) {\n  return stripe.customers.create({ email });\n}\n"
+    - files:
+        example.ts: "const api = { refunds: { create: (p: { id: string }) => p.id } };\n\nexport const r = api.refunds.create({ id: \"x\" });\n"
   deps: [{ecosystem: npm, name: stripe, version: "23.0.0"}]

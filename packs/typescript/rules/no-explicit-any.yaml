@@ -7,5 +7,5 @@ enforce:
       rule: {any: [pattern: "$A as any", {kind: predefined_type, regex: "^any$"}]}
       stand_in: true
 tests:
-  match: ["const x = y as any", "function f(a: any) {}"]
-  no_match: ["const x: unknown = y", "const many = 1"]
+  match: [files: {example.ts: "const x = y as any"}, files: {example.ts: "function f(a: any) {}"}]
+  no_match: [files: {example.ts: "const x: unknown = y"}, files: {example.ts: "const many = 1"}]

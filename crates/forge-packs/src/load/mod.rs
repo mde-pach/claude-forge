@@ -312,6 +312,7 @@ fn entry_kind(k: wire::pack::CodeKind, shape: Option<wire::pack::FormShape>) -> 
         (W::TypeService, None) => Ok(EntryKind::TypeService),
         (W::SetupAction, None) => Ok(EntryKind::SetupAction),
         (W::SandboxValue, None) => Ok(EntryKind::SandboxValue),
+        (W::WriteDeps, None) => Ok(EntryKind::WriteDeps),
     }
 }
 

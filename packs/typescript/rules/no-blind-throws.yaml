@@ -21,10 +21,16 @@ enforce:
               - has: {field: arguments, all: [has: {nthChild: 1}, not: {has: {nthChild: 2}}]}
 tests:
   match:
-    - "import { expect, it } from \"vitest\";\n\nit(\"rejects\", () => {\n  expect(() => parse(\"\")).toThrow();\n});\n"
-    - "import { expect, it } from \"vitest\";\n\nit(\"rejects\", async () => {\n  await expect(load(\"x\")).rejects.toThrow(Error);\n});\n"
-    - "import assert from \"node:assert/strict\";\nimport { test } from \"node:test\";\n\ntest(\"rejects\", () => {\n  assert.throws(() => parse(\"\"));\n});\n"
+    - files:
+        example.test.ts: "import { expect, it } from \"vitest\";\n\nit(\"rejects\", () => {\n  expect(() => parse(\"\")).toThrow();\n});\n"
+    - files:
+        example.test.ts: "import { expect, it } from \"vitest\";\n\nit(\"rejects\", async () => {\n  await expect(load(\"x\")).rejects.toThrow(Error);\n});\n"
+    - files:
+        example.test.ts: "import assert from \"node:assert/strict\";\nimport { test } from \"node:test\";\n\ntest(\"rejects\", () => {\n  assert.throws(() => parse(\"\"));\n});\n"
   no_match:
-    - "import { expect, it } from \"vitest\";\n\nit(\"rejects\", () => {\n  expect(() => parse(\"\")).toThrow(ParseError);\n});\n"
-    - "import { expect, it } from \"vitest\";\n\nit(\"parses\", () => {\n  expect(() => parse(\"1\")).not.toThrow();\n});\n"
-    - "import assert from \"node:assert/strict\";\nimport { test } from \"node:test\";\n\ntest(\"rejects\", () => {\n  assert.throws(() => parse(\"\"), /empty/);\n});\n"
+    - files:
+        example.test.ts: "import { expect, it } from \"vitest\";\n\nit(\"rejects\", () => {\n  expect(() => parse(\"\")).toThrow(ParseError);\n});\n"
+    - files:
+        example.test.ts: "import { expect, it } from \"vitest\";\n\nit(\"parses\", () => {\n  expect(() => parse(\"1\")).not.toThrow();\n});\n"
+    - files:
+        example.test.ts: "import assert from \"node:assert/strict\";\nimport { test } from \"node:test\";\n\ntest(\"rejects\", () => {\n  assert.throws(() => parse(\"\"), /empty/);\n});\n"

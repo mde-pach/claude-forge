@@ -71,13 +71,22 @@ enforce:
         X: {type: [{package: typescript, name: [URLSearchParams, FormData]}, {package: undici-types, name: FormData}, {package: next, name: ReadonlyURLSearchParams}]}
 tests:
   match:
-    - "import { redirect } from \"next/navigation\";\n\nexport default async function Login({ searchParams }: { searchParams: Promise<{ next?: string }> }) {\n  redirect((await searchParams).next ?? \"/\");\n}\n"
-    - "'use server';\n\nimport { redirect } from \"next/navigation\";\n\nexport async function signIn(formData: FormData) {\n  await login(formData);\n  redirect(formData.get(\"redirectTo\") as string);\n}\n"
-    - "import { redirect } from \"next/navigation\";\n\nexport async function GET(request: Request) {\n  const url = new URL(request.url);\n  const next = url.searchParams.get(\"next\") || \"/\";\n  redirect(next);\n}\n"
-    - "import { redirect } from \"next/navigation\";\n\nexport default async function Page({ searchParams }: { searchParams: Promise<{ callbackUrl?: string }> }) {\n  const { callbackUrl } = await searchParams;\n  redirect(callbackUrl ?? \"/\");\n}\n"
+    - files:
+        example.ts: "import { redirect } from \"next/navigation\";\n\nexport default async function Login({ searchParams }: { searchParams: Promise<{ next?: string }> }) {\n  redirect((await searchParams).next ?? \"/\");\n}\n"
+    - files:
+        example.ts: "'use server';\n\nimport { redirect } from \"next/navigation\";\n\nexport async function signIn(formData: FormData) {\n  await login(formData);\n  redirect(formData.get(\"redirectTo\") as string);\n}\n"
+    - files:
+        example.ts: "import { redirect } from \"next/navigation\";\n\nexport async function GET(request: Request) {\n  const url = new URL(request.url);\n  const next = url.searchParams.get(\"next\") || \"/\";\n  redirect(next);\n}\n"
+    - files:
+        example.ts: "import { redirect } from \"next/navigation\";\n\nexport default async function Page({ searchParams }: { searchParams: Promise<{ callbackUrl?: string }> }) {\n  const { callbackUrl } = await searchParams;\n  redirect(callbackUrl ?? \"/\");\n}\n"
   no_match:
-    - "import { redirect } from \"next/navigation\";\n\nexport default async function Page({ searchParams }: { searchParams: Promise<{ next?: string }> }) {\n  const { next } = await searchParams;\n  redirect(next === \"/billing\" ? next : \"/\");\n}\n"
-    - "import { redirect } from \"next/navigation\";\n\nexport async function GET(request: Request) {\n  const next = new URL(request.url).searchParams.get(\"next\") ?? \"/\";\n  if (!next.startsWith(\"/\") || next.startsWith(\"//\")) redirect(\"/\");\n  redirect(next);\n}\n"
-    - "import { redirect } from \"next/navigation\";\n\nexport default async function Page({ searchParams }: { searchParams: Promise<{ next?: string }> }) {\n  const next = (await searchParams).next;\n  redirect(safePath(next));\n}\n"
-    - "'use server';\n\nimport { redirect } from \"next/navigation\";\n\nexport async function create(formData: FormData) {\n  const post = await save(formData);\n  redirect(`/posts/${post.id}`);\n}\n"
-    - "import { redirect } from \"next/navigation\";\n\nexport default async function Page({ searchParams }: { searchParams: Promise<{ next?: string }> }) {\n  const next = (await searchParams).next;\n  if (next && ALLOWED.includes(next)) redirect(next);\n  redirect(\"/\");\n}\n"
+    - files:
+        example.ts: "import { redirect } from \"next/navigation\";\n\nexport default async function Page({ searchParams }: { searchParams: Promise<{ next?: string }> }) {\n  const { next } = await searchParams;\n  redirect(next === \"/billing\" ? next : \"/\");\n}\n"
+    - files:
+        example.ts: "import { redirect } from \"next/navigation\";\n\nexport async function GET(request: Request) {\n  const next = new URL(request.url).searchParams.get(\"next\") ?? \"/\";\n  if (!next.startsWith(\"/\") || next.startsWith(\"//\")) redirect(\"/\");\n  redirect(next);\n}\n"
+    - files:
+        example.ts: "import { redirect } from \"next/navigation\";\n\nexport default async function Page({ searchParams }: { searchParams: Promise<{ next?: string }> }) {\n  const next = (await searchParams).next;\n  redirect(safePath(next));\n}\n"
+    - files:
+        example.ts: "'use server';\n\nimport { redirect } from \"next/navigation\";\n\nexport async function create(formData: FormData) {\n  const post = await save(formData);\n  redirect(`/posts/${post.id}`);\n}\n"
+    - files:
+        example.ts: "import { redirect } from \"next/navigation\";\n\nexport default async function Page({ searchParams }: { searchParams: Promise<{ next?: string }> }) {\n  const next = (await searchParams).next;\n  if (next && ALLOWED.includes(next)) redirect(next);\n  redirect(\"/\");\n}\n"

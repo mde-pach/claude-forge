@@ -43,9 +43,14 @@ enforce:
                                   - all: [has: {field: name, regex: "^Type$", pattern: $T}, not: {has: {field: alias, kind: identifier}}]
 tests:
   match:
-    - "import { IsString, ValidateNested } from \"class-validator\";\n\nclass Address {\n  @IsString()\n  city!: string;\n}\n\nexport class CreateUserDto {\n  @ValidateNested()\n  address!: Address;\n}\n"
-    - "import { ValidateNested } from \"class-validator\";\nimport { Type } from \"class-transformer\";\n\nclass Item {}\n\nexport class OrderDto {\n  @ValidateNested({ each: true })\n  @Type(() => Item)\n  items!: Item[];\n\n  @ValidateNested()\n  extra!: Item;\n}\n"
+    - files:
+        example.ts: "import { IsString, ValidateNested } from \"class-validator\";\n\nclass Address {\n  @IsString()\n  city!: string;\n}\n\nexport class CreateUserDto {\n  @ValidateNested()\n  address!: Address;\n}\n"
+    - files:
+        example.ts: "import { ValidateNested } from \"class-validator\";\nimport { Type } from \"class-transformer\";\n\nclass Item {}\n\nexport class OrderDto {\n  @ValidateNested({ each: true })\n  @Type(() => Item)\n  items!: Item[];\n\n  @ValidateNested()\n  extra!: Item;\n}\n"
   no_match:
-    - "import { ValidateNested } from \"class-validator\";\nimport { Type } from \"class-transformer\";\n\nclass Address {}\n\nexport class CreateUserDto {\n  @ValidateNested()\n  @Type(() => Address)\n  address!: Address;\n}\n"
-    - "import { ValidateNested as Nested } from \"class-validator\";\nimport { Type as As } from \"class-transformer\";\n\nclass Address {}\n\nexport class CreateUserDto {\n  @As(() => Address)\n  @Nested()\n  address!: Address;\n}\n"
-    - "import { IsString } from \"class-validator\";\n\nexport class CreateUserDto {\n  @IsString()\n  name!: string;\n}\n"
+    - files:
+        example.ts: "import { ValidateNested } from \"class-validator\";\nimport { Type } from \"class-transformer\";\n\nclass Address {}\n\nexport class CreateUserDto {\n  @ValidateNested()\n  @Type(() => Address)\n  address!: Address;\n}\n"
+    - files:
+        example.ts: "import { ValidateNested as Nested } from \"class-validator\";\nimport { Type as As } from \"class-transformer\";\n\nclass Address {}\n\nexport class CreateUserDto {\n  @As(() => Address)\n  @Nested()\n  address!: Address;\n}\n"
+    - files:
+        example.ts: "import { IsString } from \"class-validator\";\n\nexport class CreateUserDto {\n  @IsString()\n  name!: string;\n}\n"

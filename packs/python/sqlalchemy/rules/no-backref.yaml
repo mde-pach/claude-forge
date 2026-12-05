@@ -8,5 +8,5 @@ enforce:
           kind: argument_list
           has: {kind: keyword_argument, has: {field: name, regex: "^backref$"}}
 tests:
-  match: ["posts = relationship(\"Post\", backref=\"author\")", "x = relationship(\"A\", backref=\"b\", lazy=\"selectin\")"]
-  no_match: ["posts: Mapped[list[Post]] = relationship(back_populates=\"author\")"]
+  match: [files: {example.py: "posts = relationship(\"Post\", backref=\"author\")"}, files: {example.py: "x = relationship(\"A\", backref=\"b\", lazy=\"selectin\")"}]
+  no_match: [files: {example.py: "posts: Mapped[list[Post]] = relationship(back_populates=\"author\")"}]

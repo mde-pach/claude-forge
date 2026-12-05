@@ -4,5 +4,5 @@ enforce:
   - grep:
       pattern: "(^|[^.a-zA-Z0-9_$])process\\.(client|server|browser|dev)([^a-zA-Z0-9_$]|$)"
 tests:
-  match: ["<script setup lang=\"ts\">\nif (process.client) { window.scrollTo(0, 0); }\n</script>\n", "<template>\n  <p v-if=\"process.dev\">debug</p>\n</template>\n"]
-  no_match: ["<script setup lang=\"ts\">\nif (import.meta.client) { window.scrollTo(0, 0); }\nconst e = process.env.NODE_ENV;\nconst d = process.development;\n</script>\n"]
+  match: [files: {example.vue: "<script setup lang=\"ts\">\nif (process.client) { window.scrollTo(0, 0); }\n</script>\n"}, files: {example.vue: "<template>\n  <p v-if=\"process.dev\">debug</p>\n</template>\n"}]
+  no_match: [files: {example.vue: "<script setup lang=\"ts\">\nif (import.meta.client) { window.scrollTo(0, 0); }\nconst e = process.env.NODE_ENV;\nconst d = process.development;\n</script>\n"}]

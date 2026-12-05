@@ -12,10 +12,15 @@ enforce:
         F: {declared: {package: numpy, name: load}}
 tests:
   match:
-    - "import numpy as np\n\narr = np.load(\"data.npy\", allow_pickle=True)\n"
-    - "from numpy import load as read\n\narr = read(\"data.npz\", mmap_mode=None, allow_pickle=True)\n"
+    - files:
+        example.py: "import numpy as np\n\narr = np.load(\"data.npy\", allow_pickle=True)\n"
+    - files:
+        example.py: "from numpy import load as read\n\narr = read(\"data.npz\", mmap_mode=None, allow_pickle=True)\n"
   no_match:
-    - "import numpy as np\n\narr = np.load(\"data.npy\")\n"
-    - "import numpy as np\n\nnp.save(\"data.npy\", np.zeros(3), allow_pickle=True)\n"
-    - "def load(path: str, allow_pickle: bool = False) -> str:\n    return path\n\n\ntext = load(\"a\", allow_pickle=True)\n"
+    - files:
+        example.py: "import numpy as np\n\narr = np.load(\"data.npy\")\n"
+    - files:
+        example.py: "import numpy as np\n\nnp.save(\"data.npy\", np.zeros(3), allow_pickle=True)\n"
+    - files:
+        example.py: "def load(path: str, allow_pickle: bool = False) -> str:\n    return path\n\n\ntext = load(\"a\", allow_pickle=True)\n"
   deps: [{ecosystem: pypi, name: numpy, version: "2.5.4"}]

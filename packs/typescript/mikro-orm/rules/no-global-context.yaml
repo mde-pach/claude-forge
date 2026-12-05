@@ -33,8 +33,12 @@ enforce:
                         - all: [has: {field: name, regex: "^(MikroORM|defineConfig)$", pattern: $B}, not: {has: {field: alias, kind: identifier}}]
 tests:
   match:
-    - "import { MikroORM } from \"@mikro-orm/postgresql\";\n\nexport const orm = await MikroORM.init({ dbName: \"app\", allowGlobalContext: true });\n"
-    - "import { defineConfig } from \"@mikro-orm/sqlite\";\n\nexport default defineConfig({ dbName: \"app.db\", allowGlobalContext: true });\n"
+    - files:
+        example.ts: "import { MikroORM } from \"@mikro-orm/postgresql\";\n\nexport const orm = await MikroORM.init({ dbName: \"app\", allowGlobalContext: true });\n"
+    - files:
+        example.ts: "import { defineConfig } from \"@mikro-orm/sqlite\";\n\nexport default defineConfig({ dbName: \"app.db\", allowGlobalContext: true });\n"
   no_match:
-    - "import { MikroORM } from \"@mikro-orm/postgresql\";\n\nexport const orm = await MikroORM.init({ dbName: \"app\" });\n"
-    - "import { defineConfig } from \"./config\";\n\nexport default defineConfig({ allowGlobalContext: true });\n"
+    - files:
+        example.ts: "import { MikroORM } from \"@mikro-orm/postgresql\";\n\nexport const orm = await MikroORM.init({ dbName: \"app\" });\n"
+    - files:
+        example.ts: "import { defineConfig } from \"./config\";\n\nexport default defineConfig({ allowGlobalContext: true });\n"

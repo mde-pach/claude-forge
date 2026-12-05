@@ -18,9 +18,13 @@ enforce:
         B: {type: {package: aws-cdk-lib, name: Bucket}}
 tests:
   match:
-    - "import { RemovalPolicy, Stack } from \"aws-cdk-lib\";\nimport * as s3 from \"aws-cdk-lib/aws-s3\";\n\nexport class Storage extends Stack {\n  readonly bucket = new s3.Bucket(this, \"Uploads\", { removalPolicy: RemovalPolicy.DESTROY });\n}\n"
-    - "import * as cdk from \"aws-cdk-lib\";\nimport { Bucket } from \"aws-cdk-lib/aws-s3\";\n\nexport class Storage extends cdk.Stack {\n  readonly bucket = new Bucket(this, \"Uploads\", { autoDeleteObjects: true });\n}\n"
+    - files:
+        example.ts: "import { RemovalPolicy, Stack } from \"aws-cdk-lib\";\nimport * as s3 from \"aws-cdk-lib/aws-s3\";\n\nexport class Storage extends Stack {\n  readonly bucket = new s3.Bucket(this, \"Uploads\", { removalPolicy: RemovalPolicy.DESTROY });\n}\n"
+    - files:
+        example.ts: "import * as cdk from \"aws-cdk-lib\";\nimport { Bucket } from \"aws-cdk-lib/aws-s3\";\n\nexport class Storage extends cdk.Stack {\n  readonly bucket = new Bucket(this, \"Uploads\", { autoDeleteObjects: true });\n}\n"
   no_match:
-    - "import { RemovalPolicy, Stack } from \"aws-cdk-lib\";\nimport * as s3 from \"aws-cdk-lib/aws-s3\";\n\nexport class Storage extends Stack {\n  readonly bucket = new s3.Bucket(this, \"Uploads\", { removalPolicy: RemovalPolicy.RETAIN, autoDeleteObjects: false });\n}\n"
-    - "enum Policy {\n  DESTROY,\n  KEEP,\n}\n\nexport const p = Policy.DESTROY;\nclass Bucket {\n  constructor(readonly o: object) {}\n}\nexport const b = new Bucket({ autoDeleteObjects: true });\n"
+    - files:
+        example.ts: "import { RemovalPolicy, Stack } from \"aws-cdk-lib\";\nimport * as s3 from \"aws-cdk-lib/aws-s3\";\n\nexport class Storage extends Stack {\n  readonly bucket = new s3.Bucket(this, \"Uploads\", { removalPolicy: RemovalPolicy.RETAIN, autoDeleteObjects: false });\n}\n"
+    - files:
+        example.ts: "enum Policy {\n  DESTROY,\n  KEEP,\n}\n\nexport const p = Policy.DESTROY;\nclass Bucket {\n  constructor(readonly o: object) {}\n}\nexport const b = new Bucket({ autoDeleteObjects: true });\n"
   deps: [{ecosystem: npm, name: aws-cdk-lib, version: "2.273.0"}, {ecosystem: npm, name: constructs, version: "10.8.1"}]

@@ -58,15 +58,26 @@ enforce:
                 has: {stopBy: end, pattern: "expect.hasAssertions()"}
 tests:
   match:
-    - "import { expect, it } from \"bun:test\";\n\nit(\"rejects\", async () => {\n  try {\n    await load(\"x\");\n  } catch (e) {\n    expect(e).toBeInstanceOf(NotFound);\n  }\n});\n"
-    - "import { expect, it } from \"bun:test\";\n\nit(\"rejects\", async () => {\n  await load(\"x\").catch((e) => {\n    expect(e.message).toMatch(/missing/);\n  });\n});\n"
-    - "import { expect, it } from \"bun:test\";\n\nit(\"parses\", () => {\n  const r = parse(\"1\");\n  if (r.success) {\n    expect(r.data).toBe(1);\n  }\n});\n"
+    - files:
+        example.test.ts: "import { expect, it } from \"bun:test\";\n\nit(\"rejects\", async () => {\n  try {\n    await load(\"x\");\n  } catch (e) {\n    expect(e).toBeInstanceOf(NotFound);\n  }\n});\n"
+    - files:
+        example.test.ts: "import { expect, it } from \"bun:test\";\n\nit(\"rejects\", async () => {\n  await load(\"x\").catch((e) => {\n    expect(e.message).toMatch(/missing/);\n  });\n});\n"
+    - files:
+        example.test.ts: "import { expect, it } from \"bun:test\";\n\nit(\"parses\", () => {\n  const r = parse(\"1\");\n  if (r.success) {\n    expect(r.data).toBe(1);\n  }\n});\n"
   no_match:
-    - "import { expect, it } from \"bun:test\";\n\nit(\"rejects\", async () => {\n  await expect(load(\"x\")).rejects.toBeInstanceOf(NotFound);\n});\n"
-    - "import { expect, it } from \"bun:test\";\n\nit(\"rejects\", async () => {\n  expect.assertions(1);\n  try {\n    await load(\"x\");\n  } catch (e) {\n    expect(e).toBeInstanceOf(NotFound);\n  }\n});\n"
-    - "import { expect, it } from \"bun:test\";\n\nit(\"rejects\", async () => {\n  try {\n    await load(\"x\");\n    expect.unreachable(\"should throw\");\n  } catch (e) {\n    expect(e).toBeInstanceOf(NotFound);\n  }\n});\n"
-    - "import { expect, it } from \"bun:test\";\n\nit(\"parses\", () => {\n  const r = parse(\"1\");\n  expect(r.success).toBe(true);\n  if (r.success) {\n    expect(r.data).toBe(1);\n  }\n});\n"
-    - "import { expect, it } from \"bun:test\";\n\nit(\"paths\", () => {\n  if (process.platform === \"win32\") {\n    expect(sep).toBe(\"\\\\\");\n  } else {\n    expect(sep).toBe(\"/\");\n  }\n});\n"
-    - "import { expect, it } from \"bun:test\";\n\nit(\"loads\", async () => {\n  try {\n    expect(await load(\"x\")).toBe(1);\n  } finally {\n    await reset();\n  }\n});\n"
-    - "import { expect, it } from \"bun:test\";\n\nif (process.env.CI) {\n  it(\"slow\", () => {\n    expect(run()).toBe(0);\n  });\n}\n"
-    - "import { expect, it } from \"vitest\";\n\nit(\"rejects\", async () => {\n  try {\n    await load(\"x\");\n  } catch (e) {\n    expect(e).toBeInstanceOf(NotFound);\n  }\n});\n"
+    - files:
+        example.test.ts: "import { expect, it } from \"bun:test\";\n\nit(\"rejects\", async () => {\n  await expect(load(\"x\")).rejects.toBeInstanceOf(NotFound);\n});\n"
+    - files:
+        example.test.ts: "import { expect, it } from \"bun:test\";\n\nit(\"rejects\", async () => {\n  expect.assertions(1);\n  try {\n    await load(\"x\");\n  } catch (e) {\n    expect(e).toBeInstanceOf(NotFound);\n  }\n});\n"
+    - files:
+        example.test.ts: "import { expect, it } from \"bun:test\";\n\nit(\"rejects\", async () => {\n  try {\n    await load(\"x\");\n    expect.unreachable(\"should throw\");\n  } catch (e) {\n    expect(e).toBeInstanceOf(NotFound);\n  }\n});\n"
+    - files:
+        example.test.ts: "import { expect, it } from \"bun:test\";\n\nit(\"parses\", () => {\n  const r = parse(\"1\");\n  expect(r.success).toBe(true);\n  if (r.success) {\n    expect(r.data).toBe(1);\n  }\n});\n"
+    - files:
+        example.test.ts: "import { expect, it } from \"bun:test\";\n\nit(\"paths\", () => {\n  if (process.platform === \"win32\") {\n    expect(sep).toBe(\"\\\\\");\n  } else {\n    expect(sep).toBe(\"/\");\n  }\n});\n"
+    - files:
+        example.test.ts: "import { expect, it } from \"bun:test\";\n\nit(\"loads\", async () => {\n  try {\n    expect(await load(\"x\")).toBe(1);\n  } finally {\n    await reset();\n  }\n});\n"
+    - files:
+        example.test.ts: "import { expect, it } from \"bun:test\";\n\nif (process.env.CI) {\n  it(\"slow\", () => {\n    expect(run()).toBe(0);\n  });\n}\n"
+    - files:
+        example.test.ts: "import { expect, it } from \"vitest\";\n\nit(\"rejects\", async () => {\n  try {\n    await load(\"x\");\n  } catch (e) {\n    expect(e).toBeInstanceOf(NotFound);\n  }\n});\n"

@@ -21,9 +21,14 @@ enforce:
                   has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use cache(: [a-z-]+)?[\"'];?$"}
 tests:
   match:
-    - "import { cookies } from \"next/headers\";\n\nexport async function getCart() {\n  \"use cache\";\n  const c = await cookies();\n  return c.get(\"cart\")?.value;\n}\n"
-    - "\"use cache\";\nimport { headers } from \"next/headers\";\n\nexport default async function Page() {\n  const h = await headers();\n  return h.get(\"x\");\n}\n"
-    - "import { cookies } from \"next/headers\";\n\nexport async function getCart() {\n  'use cache: private';\n  return (await cookies()).get(\"cart\");\n}\n"
+    - files:
+        example.ts: "import { cookies } from \"next/headers\";\n\nexport async function getCart() {\n  \"use cache\";\n  const c = await cookies();\n  return c.get(\"cart\")?.value;\n}\n"
+    - files:
+        example.ts: "\"use cache\";\nimport { headers } from \"next/headers\";\n\nexport default async function Page() {\n  const h = await headers();\n  return h.get(\"x\");\n}\n"
+    - files:
+        example.ts: "import { cookies } from \"next/headers\";\n\nexport async function getCart() {\n  'use cache: private';\n  return (await cookies()).get(\"cart\");\n}\n"
   no_match:
-    - "import { cookies } from \"next/headers\";\n\nasync function cached(id: string) {\n  \"use cache\";\n  return fetch(`/c/${id}`);\n}\nexport async function getCart() {\n  const id = (await cookies()).get(\"cart\")?.value ?? \"\";\n  return cached(id);\n}\n"
-    - "import { cookies } from \"./session\";\n\nexport async function getCart() {\n  \"use cache\";\n  return cookies();\n}\n"
+    - files:
+        example.ts: "import { cookies } from \"next/headers\";\n\nasync function cached(id: string) {\n  \"use cache\";\n  return fetch(`/c/${id}`);\n}\nexport async function getCart() {\n  const id = (await cookies()).get(\"cart\")?.value ?? \"\";\n  return cached(id);\n}\n"
+    - files:
+        example.ts: "import { cookies } from \"./session\";\n\nexport async function getCart() {\n  \"use cache\";\n  return cookies();\n}\n"

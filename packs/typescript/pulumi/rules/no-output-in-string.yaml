@@ -25,9 +25,13 @@ enforce:
         E: {type: {package: "@pulumi/pulumi", name: [Output, OutputInstance]}}
 tests:
   match:
-    - "import * as pulumi from \"@pulumi/pulumi\";\n\nexport function url(host: pulumi.Output<string>) {\n  return `https://${host}/health`;\n}\n"
-    - "import * as pulumi from \"@pulumi/pulumi\";\n\nconst config = new pulumi.Config();\nconst port = pulumi.output(config.requireNumber(\"port\"));\n\nexport const address = \"0.0.0.0:\" + port;\n"
+    - files:
+        example.ts: "import * as pulumi from \"@pulumi/pulumi\";\n\nexport function url(host: pulumi.Output<string>) {\n  return `https://${host}/health`;\n}\n"
+    - files:
+        example.ts: "import * as pulumi from \"@pulumi/pulumi\";\n\nconst config = new pulumi.Config();\nconst port = pulumi.output(config.requireNumber(\"port\"));\n\nexport const address = \"0.0.0.0:\" + port;\n"
   no_match:
-    - "import * as pulumi from \"@pulumi/pulumi\";\n\nexport function url(host: pulumi.Output<string>) {\n  const viaInterpolate = pulumi.interpolate`https://${host}/health`;\n  const viaApply = host.apply((h) => `https://${h}/health`);\n  return [viaInterpolate, viaApply];\n}\n"
-    - "export function url(host: string, port: number) {\n  return `https://${host}:` + port;\n}\n"
+    - files:
+        example.ts: "import * as pulumi from \"@pulumi/pulumi\";\n\nexport function url(host: pulumi.Output<string>) {\n  const viaInterpolate = pulumi.interpolate`https://${host}/health`;\n  const viaApply = host.apply((h) => `https://${h}/health`);\n  return [viaInterpolate, viaApply];\n}\n"
+    - files:
+        example.ts: "export function url(host: string, port: number) {\n  return `https://${host}:` + port;\n}\n"
   deps: [{ecosystem: npm, name: "@pulumi/pulumi", version: "3.268.0"}]

@@ -4,5 +4,5 @@ enforce:
   - ast-grep:
       rule: {kind: import_statement, has: {field: source, regex: "^[\"']next/router[\"']$"}}
 tests:
-  match: ["import { useRouter } from \"next/router\";", "import Router from 'next/router';"]
-  no_match: ["import { useRouter } from \"next/navigation\";"]
+  match: [files: {example.ts: "import { useRouter } from \"next/router\";"}, files: {example.ts: "import Router from 'next/router';"}]
+  no_match: [files: {example.ts: "import { useRouter } from \"next/navigation\";"}]

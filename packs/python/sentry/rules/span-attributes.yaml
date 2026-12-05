@@ -11,9 +11,13 @@ enforce:
         F: {declared: {package: sentry_sdk, name: update_current_span}}
 tests:
   match:
-    - "import sentry_sdk\n\nsentry_sdk.update_current_span(data={\"user.id\": 1})\n"
-    - "from sentry_sdk import update_current_span\n\nupdate_current_span(name=\"load\", data={\"rows\": 3})\n"
+    - files:
+        example.py: "import sentry_sdk\n\nsentry_sdk.update_current_span(data={\"user.id\": 1})\n"
+    - files:
+        example.py: "from sentry_sdk import update_current_span\n\nupdate_current_span(name=\"load\", data={\"rows\": 3})\n"
   no_match:
-    - "import sentry_sdk\n\nsentry_sdk.update_current_span(attributes={\"user.id\": 1})\n"
-    - "def update_current_span(data: dict[str, int]) -> None:\n    pass\n\n\nupdate_current_span(data={\"rows\": 3})\n"
+    - files:
+        example.py: "import sentry_sdk\n\nsentry_sdk.update_current_span(attributes={\"user.id\": 1})\n"
+    - files:
+        example.py: "def update_current_span(data: dict[str, int]) -> None:\n    pass\n\n\nupdate_current_span(data={\"rows\": 3})\n"
   deps: [{ecosystem: pypi, name: sentry-sdk, version: "2.73.0"}]

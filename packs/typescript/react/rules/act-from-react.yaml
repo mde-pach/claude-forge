@@ -4,5 +4,5 @@ enforce:
   - ast-grep:
       rule: {kind: import_statement, has: {field: source, regex: "^[\"']react-dom/test-utils[\"']$"}}
 tests:
-  match: ["import { act } from \"react-dom/test-utils\";", "import * as TestUtils from 'react-dom/test-utils';"]
-  no_match: ["import { act } from \"react\";", "import { render } from \"@testing-library/react\";", "import { flushSync } from \"react-dom\";"]
+  match: [files: {example.ts: "import { act } from \"react-dom/test-utils\";"}, files: {example.ts: "import * as TestUtils from 'react-dom/test-utils';"}]
+  no_match: [files: {example.ts: "import { act } from \"react\";"}, files: {example.ts: "import { render } from \"@testing-library/react\";"}, files: {example.ts: "import { flushSync } from \"react-dom\";"}]

@@ -7,12 +7,20 @@ enforce:
         regex: "(?i)\\b(https?|wss?|postgres(ql)?|mysql|redis|mongodb|amqp)://([^/@\\s\"'`]*@)?(localhost|127\\.0\\.0\\.1|0\\.0\\.0\\.0)([:/\"'`]|$)"
 tests:
   match:
-    - "export const api = \"http://localhost:8000/api\";\n"
-    - "const base = process.env.API_URL ?? \"http://localhost:3000\";\n"
-    - "const ws = new WebSocket(`ws://127.0.0.1:${port}/live`);\n"
-    - "const redis = createClient({ url: \"redis://localhost:6379\" });\n"
+    - files:
+        example.ts: "export const api = \"http://localhost:8000/api\";\n"
+    - files:
+        example.ts: "const base = process.env.API_URL ?? \"http://localhost:3000\";\n"
+    - files:
+        example.ts: "const ws = new WebSocket(`ws://127.0.0.1:${port}/live`);\n"
+    - files:
+        example.ts: "const redis = createClient({ url: \"redis://localhost:6379\" });\n"
   no_match:
-    - "const base = process.env.API_URL;\n"
-    - "// against http://localhost:3000 in development\nconst base = env.API_URL;\n"
-    - "app.listen(3000, \"localhost\");\n"
-    - "const site = \"https://localhost-tools.example.com\";\n"
+    - files:
+        example.ts: "const base = process.env.API_URL;\n"
+    - files:
+        example.ts: "// against http://localhost:3000 in development\nconst base = env.API_URL;\n"
+    - files:
+        example.ts: "app.listen(3000, \"localhost\");\n"
+    - files:
+        example.ts: "const site = \"https://localhost-tools.example.com\";\n"

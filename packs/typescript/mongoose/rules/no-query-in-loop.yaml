@@ -17,9 +17,13 @@ enforce:
         Q: {type: {package: mongoose, name: [Query, Aggregate]}}
 tests:
   match:
-    - "import { Schema, model } from \"mongoose\";\n\nconst Post = model(\"Post\", new Schema({ authorId: String, title: String }));\n\nexport async function postsOf(authorIds: string[]): Promise<number> {\n  let n = 0;\n  for (const authorId of authorIds) {\n    const posts = await Post.find({ authorId });\n    n += posts.length;\n  }\n  return n;\n}\n"
-    - "import { Schema, model } from \"mongoose\";\n\nconst Post = model(\"Post\", new Schema({ authorId: String }));\n\nexport function counts(authorIds: string[]) {\n  return Promise.all(authorIds.map(async (authorId) => await Post.aggregate([{ $match: { authorId } }, { $count: \"n\" }])));\n}\n"
+    - files:
+        example.ts: "import { Schema, model } from \"mongoose\";\n\nconst Post = model(\"Post\", new Schema({ authorId: String, title: String }));\n\nexport async function postsOf(authorIds: string[]): Promise<number> {\n  let n = 0;\n  for (const authorId of authorIds) {\n    const posts = await Post.find({ authorId });\n    n += posts.length;\n  }\n  return n;\n}\n"
+    - files:
+        example.ts: "import { Schema, model } from \"mongoose\";\n\nconst Post = model(\"Post\", new Schema({ authorId: String }));\n\nexport function counts(authorIds: string[]) {\n  return Promise.all(authorIds.map(async (authorId) => await Post.aggregate([{ $match: { authorId } }, { $count: \"n\" }])));\n}\n"
   no_match:
-    - "import { Schema, model } from \"mongoose\";\n\nconst Post = model(\"Post\", new Schema({ authorId: String, title: String }));\n\nexport async function postsOf(authorIds: string[]): Promise<number> {\n  const posts = await Post.find({ authorId: { $in: authorIds } });\n  return posts.length;\n}\n"
-    - "export async function fetchAll(urls: string[]): Promise<number> {\n  let n = 0;\n  for (const url of urls) {\n    const res = await fetch(url);\n    n += res.status;\n  }\n  return n;\n}\n"
+    - files:
+        example.ts: "import { Schema, model } from \"mongoose\";\n\nconst Post = model(\"Post\", new Schema({ authorId: String, title: String }));\n\nexport async function postsOf(authorIds: string[]): Promise<number> {\n  const posts = await Post.find({ authorId: { $in: authorIds } });\n  return posts.length;\n}\n"
+    - files:
+        example.ts: "export async function fetchAll(urls: string[]): Promise<number> {\n  let n = 0;\n  for (const url of urls) {\n    const res = await fetch(url);\n    n += res.status;\n  }\n  return n;\n}\n"
   deps: [{ecosystem: npm, name: mongoose, version: "9.11.1"}]

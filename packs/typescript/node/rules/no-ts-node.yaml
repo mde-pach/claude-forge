@@ -5,7 +5,7 @@ enforce:
       pattern: "(^|[^A-Za-z0-9_@/-])ts-node([^A-Za-z0-9_-]|$)"
 tests:
   match:
-    - "{\"scripts\": {\"seed\": \"ts-node prisma/seed.ts\"}}"
+    - {files: {package.json: "{\"scripts\": {\"seed\": \"ts-node prisma/seed.ts\"}}"}}
   no_match:
-    - "{\"scripts\": {\"seed\": \"tsx prisma/seed.ts\"}}"
-    - "{\"devDependencies\": {\"@types/ts-nodes\": \"1.0.0\"}}"
+    - {files: {package.json: "{\"scripts\": {\"seed\": \"tsx prisma/seed.ts\"}}"}}
+    - {files: {package.json: "{\"devDependencies\": {\"@types/ts-nodes\": \"1.0.0\"}}"}}

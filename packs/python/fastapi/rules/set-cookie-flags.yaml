@@ -20,57 +20,62 @@ enforce:
         R: {type: {package: starlette, name: Response}}
 tests:
   match:
-    - |
-      from fastapi import FastAPI, Response
+    - files:
+        example.py: |
+          from fastapi import FastAPI, Response
 
-      app = FastAPI()
-
-
-      @app.post("/login")
-      def login(response: Response) -> dict[str, bool]:
-          response.set_cookie("session_id", "abc123", max_age=3600)
-          return {"ok": True}
-    - |
-      from fastapi import FastAPI
-      from fastapi.responses import JSONResponse
-
-      app = FastAPI()
+          app = FastAPI()
 
 
-      @app.post("/token")
-      def token() -> JSONResponse:
-          response = JSONResponse({"ok": True})
-          response.set_cookie(key="refresh_token", value="r", httponly=True, secure=False, samesite="strict")
-          return response
+          @app.post("/login")
+          def login(response: Response) -> dict[str, bool]:
+              response.set_cookie("session_id", "abc123", max_age=3600)
+              return {"ok": True}
+    - files:
+        example.py: |
+          from fastapi import FastAPI
+          from fastapi.responses import JSONResponse
+
+          app = FastAPI()
+
+
+          @app.post("/token")
+          def token() -> JSONResponse:
+              response = JSONResponse({"ok": True})
+              response.set_cookie(key="refresh_token", value="r", httponly=True, secure=False, samesite="strict")
+              return response
   no_match:
-    - |
-      from fastapi import FastAPI, Response
+    - # a double-submit CSRF cookie and a UI preference are read by scripts
+      files:
+        example.py: |
+          from fastapi import FastAPI, Response
 
-      app = FastAPI()
-      COOKIE_SECURE = True
-
-
-      @app.post("/login")
-      def login(response: Response) -> dict[str, bool]:
-          response.set_cookie("session_id", "abc123", httponly=True, secure=COOKIE_SECURE, samesite="lax")
-          return {"ok": True}
-    # a double-submit CSRF cookie and a UI preference are read by scripts
-    - |
-      from fastapi import FastAPI, Response
-
-      app = FastAPI()
+          app = FastAPI()
+          COOKIE_SECURE = True
 
 
-      @app.get("/")
-      def home(response: Response) -> dict[str, bool]:
-          response.set_cookie("csrftoken", "t", secure=True, samesite="strict")
-          response.set_cookie("theme", "dark")
-          return {"ok": True}
-    - |
-      class Jar:
-          def set_cookie(self, key: str, value: str) -> None:
-              pass
+          @app.post("/login")
+          def login(response: Response) -> dict[str, bool]:
+              response.set_cookie("session_id", "abc123", httponly=True, secure=COOKIE_SECURE, samesite="lax")
+              return {"ok": True}
+    - files:
+        example.py: |
+          from fastapi import FastAPI, Response
+
+          app = FastAPI()
 
 
-      Jar().set_cookie("session_id", "x")
+          @app.get("/")
+          def home(response: Response) -> dict[str, bool]:
+              response.set_cookie("csrftoken", "t", secure=True, samesite="strict")
+              response.set_cookie("theme", "dark")
+              return {"ok": True}
+    - files:
+        example.py: |
+          class Jar:
+              def set_cookie(self, key: str, value: str) -> None:
+                  pass
+
+
+          Jar().set_cookie("session_id", "x")
   deps: [{ecosystem: pypi, name: fastapi, version: "0.162.0"}, {ecosystem: pypi, name: httpx, version: "0.28.1"}]

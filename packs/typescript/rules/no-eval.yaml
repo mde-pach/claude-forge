@@ -7,5 +7,5 @@ enforce:
       rule: {any: [pattern: "eval($$$)", pattern: "globalThis.eval($$$)", pattern: "window.eval($$$)"]}
       stand_in: true
 tests:
-  match: ["declare const code: string;\neval(code);\n", "declare const code: string;\nglobalThis.eval(code);\n"]
-  no_match: ["declare const code: string;\nJSON.parse(code);\n", "declare const evaluate: (s: string) => void;\nevaluate(\"x\");\n"]
+  match: [files: {example.ts: "declare const code: string;\neval(code);\n"}, files: {example.ts: "declare const code: string;\nglobalThis.eval(code);\n"}]
+  no_match: [files: {example.ts: "declare const code: string;\nJSON.parse(code);\n"}, files: {example.ts: "declare const evaluate: (s: string) => void;\nevaluate(\"x\");\n"}]

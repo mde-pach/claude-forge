@@ -14,9 +14,14 @@ enforce:
           - not: {has: {kind: jsx_expression}}
 tests:
   match:
-    - "export function Hero() {\n  return <img src=\"/hero.png\" alt=\"Red sneakers\" />;\n}\n"
-    - "export function Avatar({ url }: { url: string }) {\n  return (\n    <img\n      src={url}\n      alt=\"\"\n      width={48}\n      className=\"rounded-full\"\n    />\n  );\n}\n"
+    - files:
+        example.tsx: "export function Hero() {\n  return <img src=\"/hero.png\" alt=\"Red sneakers\" />;\n}\n"
+    - files:
+        example.tsx: "export function Avatar({ url }: { url: string }) {\n  return (\n    <img\n      src={url}\n      alt=\"\"\n      width={48}\n      className=\"rounded-full\"\n    />\n  );\n}\n"
   no_match:
-    - "export function Hero() {\n  return <img src=\"/hero.png\" alt=\"Red sneakers\" width={800} height={600} className=\"w-full h-auto\" />;\n}\n"
-    - "import type { ImgHTMLAttributes } from \"react\";\n\nexport function Picture(props: ImgHTMLAttributes<HTMLImageElement>) {\n  return <img alt=\"\" {...props} />;\n}\n"
-    - "export function Icon() {\n  return <svg width={16} height={16} viewBox=\"0 0 16 16\"><image href=\"/i.png\" /></svg>;\n}\n"
+    - files:
+        example.tsx: "export function Hero() {\n  return <img src=\"/hero.png\" alt=\"Red sneakers\" width={800} height={600} className=\"w-full h-auto\" />;\n}\n"
+    - files:
+        example.tsx: "import type { ImgHTMLAttributes } from \"react\";\n\nexport function Picture(props: ImgHTMLAttributes<HTMLImageElement>) {\n  return <img alt=\"\" {...props} />;\n}\n"
+    - files:
+        example.tsx: "export function Icon() {\n  return <svg width={16} height={16} viewBox=\"0 0 16 16\"><image href=\"/i.png\" /></svg>;\n}\n"

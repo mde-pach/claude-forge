@@ -5,9 +5,14 @@ enforce:
       pattern: "^\\s*requires-python\\s*=.*(<|~=|==)"
 tests:
   match:
-    - "[project]\nrequires-python = \">=3.10,<4\"\n"
-    - "[project]\nrequires-python = \"~=3.12\"\n"
-    - "[project]\nrequires-python = \"==3.12.*\"\n"
+    - files:
+        pyproject.toml: "[project]\nrequires-python = \">=3.10,<4\"\n"
+    - files:
+        pyproject.toml: "[project]\nrequires-python = \"~=3.12\"\n"
+    - files:
+        pyproject.toml: "[project]\nrequires-python = \"==3.12.*\"\n"
   no_match:
-    - "[project]\nrequires-python = \">=3.10\"\n"
-    - "[project]\nrequires-python = \">=3.10,!=3.11.0\"\n"
+    - files:
+        pyproject.toml: "[project]\nrequires-python = \">=3.10\"\n"
+    - files:
+        pyproject.toml: "[project]\nrequires-python = \">=3.10,!=3.11.0\"\n"

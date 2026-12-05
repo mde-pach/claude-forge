@@ -9,5 +9,5 @@ enforce:
           - all: [has: {field: key, regex: "^[\"']?checkOrigin[\"']?$"}, has: {field: value, kind: "false"}]
           - all: [has: {field: key, regex: "^[\"']?trustedOrigins[\"']?$"}, has: {field: value, kind: array, has: {kind: string, regex: "^[\"']\\*[\"']$"}}]
 tests:
-  match: ["export default { kit: { csrf: { checkOrigin: false } } };\n", "const config = { kit: { csrf: { trustedOrigins: ['*'] } } };\nexport default config;\n"]
-  no_match: ["export default { kit: { csrf: { trustedOrigins: ['https://pay.example.com'] } } };\n", "export default { kit: { csrf: { checkOrigin: true } } };\n"]
+  match: [files: {svelte.config.ts: "export default { kit: { csrf: { checkOrigin: false } } };\n"}, files: {svelte.config.ts: "const config = { kit: { csrf: { trustedOrigins: ['*'] } } };\nexport default config;\n"}]
+  no_match: [files: {svelte.config.ts: "export default { kit: { csrf: { trustedOrigins: ['https://pay.example.com'] } } };\n"}, files: {svelte.config.ts: "export default { kit: { csrf: { checkOrigin: true } } };\n"}]

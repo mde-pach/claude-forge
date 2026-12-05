@@ -74,56 +74,62 @@ enforce:
                   has: {field: function, regex: "(^|\\.)(startsWith|relative)$"}
 tests:
   match:
-    - |
-      import path from "node:path";
-      import type { Request, Response } from "express";
+    - files:
+        example.ts: |
+          import path from "node:path";
+          import type { Request, Response } from "express";
 
-      export function download(req: Request, res: Response) {
-        res.sendFile(path.join(__dirname, "uploads", req.params.name));
-      }
-    - |
-      import { readFile } from "node:fs/promises";
-      import path from "node:path";
+          export function download(req: Request, res: Response) {
+            res.sendFile(path.join(__dirname, "uploads", req.params.name));
+          }
+    - files:
+        example.ts: |
+          import { readFile } from "node:fs/promises";
+          import path from "node:path";
 
-      export async function GET(request: Request) {
-        const name = new URL(request.url).searchParams.get("file")!;
-        const file = path.resolve("/srv/reports", name);
-        return new Response(await readFile(file));
-      }
-    - |
-      import fs from "node:fs";
-      import { join } from "node:path";
-      import type { Request, Response } from "express";
+          export async function GET(request: Request) {
+            const name = new URL(request.url).searchParams.get("file")!;
+            const file = path.resolve("/srv/reports", name);
+            return new Response(await readFile(file));
+          }
+    - files:
+        example.ts: |
+          import fs from "node:fs";
+          import { join } from "node:path";
+          import type { Request, Response } from "express";
 
-      export function remove(req: Request, res: Response) {
-        const { id } = req.body;
-        fs.unlinkSync(join("/var/data", `${id}.json`));
-        res.status(204).end();
-      }
+          export function remove(req: Request, res: Response) {
+            const { id } = req.body;
+            fs.unlinkSync(join("/var/data", `${id}.json`));
+            res.status(204).end();
+          }
   no_match:
-    - |
-      import { readFile } from "node:fs/promises";
-      import path from "node:path";
-      import type { Request, Response } from "express";
+    - files:
+        example.ts: |
+          import { readFile } from "node:fs/promises";
+          import path from "node:path";
+          import type { Request, Response } from "express";
 
-      const BASE = path.resolve("uploads");
+          const BASE = path.resolve("uploads");
 
-      export async function download(req: Request, res: Response) {
-        const file = path.resolve(BASE, req.params.name);
-        if (path.relative(BASE, file).startsWith("..")) return res.status(400).end();
-        res.send(await readFile(file));
-      }
-    - |
-      import path from "node:path";
-      import type { Request, Response } from "express";
+          export async function download(req: Request, res: Response) {
+            const file = path.resolve(BASE, req.params.name);
+            if (path.relative(BASE, file).startsWith("..")) return res.status(400).end();
+            res.send(await readFile(file));
+          }
+    - files:
+        example.ts: |
+          import path from "node:path";
+          import type { Request, Response } from "express";
 
-      export function download(req: Request, res: Response) {
-        res.sendFile(path.join(__dirname, "uploads", path.basename(req.params.name)));
-      }
-    - |
-      import { readFile } from "node:fs/promises";
-      import path from "node:path";
+          export function download(req: Request, res: Response) {
+            res.sendFile(path.join(__dirname, "uploads", path.basename(req.params.name)));
+          }
+    - files:
+        example.ts: |
+          import { readFile } from "node:fs/promises";
+          import path from "node:path";
 
-      export async function loadTemplate(name: string) {
-        return readFile(path.join(process.cwd(), "templates", `${name}.html`), "utf8");
-      }
+          export async function loadTemplate(name: string) {
+            return readFile(path.join(process.cwd(), "templates", `${name}.html`), "utf8");
+          }

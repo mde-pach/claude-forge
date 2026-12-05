@@ -7,7 +7,7 @@ enforce:
       pattern: "--testPathPattern([^s]|$)"
 tests:
   match:
-    - "{\"scripts\": {\"test:auth\": \"jest --testPathPattern auth\"}}"
+    - {files: {package.json: "{\"scripts\": {\"test:auth\": \"jest --testPathPattern auth\"}}"}}
   no_match:
-    - "{\"scripts\": {\"test:auth\": \"jest --testPathPatterns auth\"}}"
+    - {files: {package.json: "{\"scripts\": {\"test:auth\": \"jest --testPathPatterns auth\"}}"}}
   deps: [{ecosystem: npm, name: jest, version: 30.0.0}]

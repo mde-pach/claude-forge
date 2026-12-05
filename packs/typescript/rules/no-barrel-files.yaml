@@ -8,18 +8,22 @@ enforce:
         regex: "^export\\s+\\*"
 tests:
   match:
-    - |
-      export * from "./button";
-      export * from "./dialog";
-      export * from "./table";
-    - |
-      export * as icons from "./icons";
-      export { Button } from "./button";
+    - files:
+        src/example/index.ts: |
+          export * from "./button";
+          export * from "./dialog";
+          export * from "./table";
+    - files:
+        src/example/index.ts: |
+          export * as icons from "./icons";
+          export { Button } from "./button";
   no_match:
-    - |
-      export { Button } from "./button";
-      export type { ButtonProps } from "./button";
-    - |
-      import { Dialog } from "./dialog";
+    - files:
+        src/example/index.ts: |
+          export { Button } from "./button";
+          export type { ButtonProps } from "./button";
+    - files:
+        src/example/index.ts: |
+          import { Dialog } from "./dialog";
 
-      export const ui = { Dialog };
+          export const ui = { Dialog };

@@ -10,8 +10,11 @@ enforce:
         C: {type: {package: litestar, name: Litestar}}
 tests:
   match:
-    - "from litestar import Litestar\n\napp = Litestar(route_handlers=[], debug=True)\n"
+    - files:
+        example.py: "from litestar import Litestar\n\napp = Litestar(route_handlers=[], debug=True)\n"
   no_match:
-    - "import os\n\nfrom litestar import Litestar\n\napp = Litestar(route_handlers=[], debug=os.environ.get(\"DEBUG\") == \"1\")\n"
-    - "def configure(debug: bool) -> None:\n    pass\n\n\nconfigure(debug=True)\n"
+    - files:
+        example.py: "import os\n\nfrom litestar import Litestar\n\napp = Litestar(route_handlers=[], debug=os.environ.get(\"DEBUG\") == \"1\")\n"
+    - files:
+        example.py: "def configure(debug: bool) -> None:\n    pass\n\n\nconfigure(debug=True)\n"
   deps: [{ecosystem: pypi, name: litestar, version: "2.25.0"}]

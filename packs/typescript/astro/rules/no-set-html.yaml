@@ -4,5 +4,5 @@ enforce:
   - grep:
       pattern: "set:html\\s*="
 tests:
-  match: ["---\nconst { body } = Astro.props;\n---\n<article set:html={body} />\n"]
-  no_match: ["---\nconst { body } = Astro.props;\n---\n<article>{body}</article>\n", "<p>Use set:text for plain strings.</p>\n"]
+  match: [files: {example.astro: "---\nconst { body } = Astro.props;\n---\n<article set:html={body} />\n"}]
+  no_match: [files: {example.astro: "---\nconst { body } = Astro.props;\n---\n<article>{body}</article>\n"}, files: {example.astro: "<p>Use set:text for plain strings.</p>\n"}]

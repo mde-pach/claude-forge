@@ -62,54 +62,61 @@ enforce:
                 - {kind: identifier, regex: "(?i)allow"}
 tests:
   match:
-    - |
-      import type { Request, Response } from "express";
+    - files:
+        example.ts: |
+          import type { Request, Response } from "express";
 
-      export async function preview(req: Request, res: Response) {
-        const target = req.query.url as string;
-        const page = await fetch(target);
-        res.send(await page.text());
-      }
-    - |
-      import axios from "axios";
+          export async function preview(req: Request, res: Response) {
+            const target = req.query.url as string;
+            const page = await fetch(target);
+            res.send(await page.text());
+          }
+    - files:
+        example.ts: |
+          import axios from "axios";
 
-      export async function POST(request: Request) {
-        const { webhookUrl } = await request.json();
-        await axios.post(webhookUrl, { ok: true });
-        return Response.json({ sent: true });
-      }
-    - |
-      import type { NextRequest } from "next/server";
+          export async function POST(request: Request) {
+            const { webhookUrl } = await request.json();
+            await axios.post(webhookUrl, { ok: true });
+            return Response.json({ sent: true });
+          }
+    - files:
+        example.ts: |
+          import type { NextRequest } from "next/server";
 
-      export async function GET(request: NextRequest) {
-        const image = await fetch(request.nextUrl.searchParams.get("src")!);
-        return new Response(image.body);
-      }
-    - |
-      import type { Context } from "hono";
+          export async function GET(request: NextRequest) {
+            const image = await fetch(request.nextUrl.searchParams.get("src")!);
+            return new Response(image.body);
+          }
+    - files:
+        example.ts: |
+          import type { Context } from "hono";
 
-      export const proxy = async (c: Context) => fetch(new URL(c.req.query("url") ?? ""));
+          export const proxy = async (c: Context) => fetch(new URL(c.req.query("url") ?? ""));
   no_match:
-    - |
-      import type { Request, Response } from "express";
+    - files:
+        example.ts: |
+          import type { Request, Response } from "express";
 
-      const ALLOWED_HOSTS = new Set(["images.example.com"]);
+          const ALLOWED_HOSTS = new Set(["images.example.com"]);
 
-      export async function preview(req: Request, res: Response) {
-        const target = new URL(req.query.url as string);
-        if (!ALLOWED_HOSTS.has(target.hostname)) return res.status(400).end();
-        const page = await fetch(target);
-        res.send(await page.text());
-      }
-    - |
-      import type { Request, Response } from "express";
+          export async function preview(req: Request, res: Response) {
+            const target = new URL(req.query.url as string);
+            if (!ALLOWED_HOSTS.has(target.hostname)) return res.status(400).end();
+            const page = await fetch(target);
+            res.send(await page.text());
+          }
+    - files:
+        example.ts: |
+          import type { Request, Response } from "express";
 
-      export async function user(req: Request, res: Response) {
-        const upstream = await fetch(`https://api.example.com/users/${req.params.id}`);
-        res.json(await upstream.json());
-      }
-    - |
-      export async function GET(request: Request) {
-        const res = await fetch(process.env.UPSTREAM_URL!, { headers: { cookie: request.headers.get("cookie") ?? "" } });
-        return new Response(res.body);
-      }
+          export async function user(req: Request, res: Response) {
+            const upstream = await fetch(`https://api.example.com/users/${req.params.id}`);
+            res.json(await upstream.json());
+          }
+    - files:
+        example.ts: |
+          export async function GET(request: Request) {
+            const res = await fetch(process.env.UPSTREAM_URL!, { headers: { cookie: request.headers.get("cookie") ?? "" } });
+            return new Response(res.body);
+          }

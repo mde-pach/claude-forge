@@ -28,10 +28,15 @@ when:
   dep: {ecosystem: pypi, name: sentry-sdk, version: '>=2.0.0'}
 tests:
   match:
-    - "import sentry_sdk\n\nwith sentry_sdk.configure_scope() as scope:\n    scope.set_tag(\"tenant\", tenant)\n"
-    - "from sentry_sdk import Hub\n\nclient = Hub.current.client\n"
-    - "import sentry_sdk\n\nsentry_sdk.set_measurement(\"rows\", 42)\n"
-    - "from sentry_sdk import push_scope\n\nwith push_scope() as scope:\n    scope.set_extra(\"job\", job_id)\n"
+    - files:
+        example.py: "import sentry_sdk\n\nwith sentry_sdk.configure_scope() as scope:\n    scope.set_tag(\"tenant\", tenant)\n"
+    - files:
+        example.py: "from sentry_sdk import Hub\n\nclient = Hub.current.client\n"
+    - files:
+        example.py: "import sentry_sdk\n\nsentry_sdk.set_measurement(\"rows\", 42)\n"
+    - files:
+        example.py: "from sentry_sdk import push_scope\n\nwith push_scope() as scope:\n    scope.set_extra(\"job\", job_id)\n"
   no_match:
-    - "import sentry_sdk\n\nsentry_sdk.get_isolation_scope().set_tag(\"tenant\", tenant)\nwith sentry_sdk.new_scope() as scope:\n    scope.set_extra(\"job\", job_id)\n"
+    - files:
+        example.py: "import sentry_sdk\n\nsentry_sdk.get_isolation_scope().set_tag(\"tenant\", tenant)\nwith sentry_sdk.new_scope() as scope:\n    scope.set_extra(\"job\", job_id)\n"
   deps: [{ecosystem: pypi, name: sentry-sdk, version: 2.0.0}]

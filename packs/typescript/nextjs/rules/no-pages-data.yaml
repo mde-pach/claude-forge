@@ -7,5 +7,5 @@ enforce:
         regex: "^(getServerSideProps|getStaticProps)$"
         inside: {kind: export_statement, stopBy: end}
 tests:
-  match: ["export async function getServerSideProps() {\n  return { props: {} };\n}\n", "export const getStaticProps = async () => ({ props: {} });\n"]
-  no_match: ["export default async function Page() {\n  return null;\n}\n"]
+  match: [files: {app/example.ts: "export async function getServerSideProps() {\n  return { props: {} };\n}\n"}, files: {app/example.ts: "export const getStaticProps = async () => ({ props: {} });\n"}]
+  no_match: [files: {app/example.ts: "export default async function Page() {\n  return null;\n}\n"}]

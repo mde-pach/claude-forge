@@ -13,10 +13,16 @@ enforce:
           - {kind: subscript, pattern: "os.environ[$K]", not: {inside: {kind: assignment, field: left}}}
 tests:
   match:
-    - "import os\n\n\ndef db_url() -> str:\n    return os.getenv(\"DATABASE_URL\", \"\")\n"
-    - "from os import getenv\n\nTIMEOUT = int(getenv(\"TIMEOUT\", \"10\"))\n"
-    - "import os\n\nREGION = os.environ[\"AWS_REGION\"]\n"
+    - files:
+        example.py: "import os\n\n\ndef db_url() -> str:\n    return os.getenv(\"DATABASE_URL\", \"\")\n"
+    - files:
+        example.py: "from os import getenv\n\nTIMEOUT = int(getenv(\"TIMEOUT\", \"10\"))\n"
+    - files:
+        example.py: "import os\n\nREGION = os.environ[\"AWS_REGION\"]\n"
   no_match:
-    - "from app.settings import settings\n\n\ndef db_url() -> str:\n    return settings.database_url\n"
-    - "import os\n\nos.environ[\"TZ\"] = \"UTC\"\n"
-    - "def getenv(name: str) -> str:\n    return name\n\n\nMODE = getenv(\"MODE\")\n"
+    - files:
+        example.py: "from app.settings import settings\n\n\ndef db_url() -> str:\n    return settings.database_url\n"
+    - files:
+        example.py: "import os\n\nos.environ[\"TZ\"] = \"UTC\"\n"
+    - files:
+        example.py: "def getenv(name: str) -> str:\n    return name\n\n\nMODE = getenv(\"MODE\")\n"

@@ -11,8 +11,11 @@ enforce:
         C: {type: {package: tortoise}}
 tests:
   match:
-    - "from tortoise import fields\nfrom tortoise.models import Model\n\n\nclass Tournament(Model):\n    id = fields.IntField(pk=True)\n"
+    - files:
+        example.py: "from tortoise import fields\nfrom tortoise.models import Model\n\n\nclass Tournament(Model):\n    id = fields.IntField(pk=True)\n"
   no_match:
-    - "from tortoise import fields\nfrom tortoise.models import Model\n\n\nclass Tournament(Model):\n    id = fields.IntField(primary_key=True)\n"
-    - "def lookup(pk: bool) -> bool:\n    return pk\n\n\nlookup(pk=True)\n"
+    - files:
+        example.py: "from tortoise import fields\nfrom tortoise.models import Model\n\n\nclass Tournament(Model):\n    id = fields.IntField(primary_key=True)\n"
+    - files:
+        example.py: "def lookup(pk: bool) -> bool:\n    return pk\n\n\nlookup(pk=True)\n"
   deps: [{ecosystem: pypi, name: tortoise-orm, version: "1.1.9"}]

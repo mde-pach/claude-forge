@@ -31,11 +31,17 @@ enforce:
         CALL: {type: {package: ["@prisma/client", "@prisma/client-runtime-utils"], name: Sql}}
 tests:
   match:
-    - "import * as Prisma from \"@prisma/client/runtime/client\";\n\nexport function orderBy(column: string) {\n  return Prisma.raw(`ORDER BY ${column}`);\n}\n"
-    - "import * as Prisma from \"@prisma/client/runtime/client\";\n\nexport function where(email: string) {\n  const q = \"WHERE email = '\" + email + \"'\";\n  return Prisma.raw(q);\n}\n"
-    - "import { raw } from \"@prisma/client/runtime/client\";\n\nexport const by = (table: string) => raw(\"SELECT * FROM \" + table);\n"
+    - files:
+        example.ts: "import * as Prisma from \"@prisma/client/runtime/client\";\n\nexport function orderBy(column: string) {\n  return Prisma.raw(`ORDER BY ${column}`);\n}\n"
+    - files:
+        example.ts: "import * as Prisma from \"@prisma/client/runtime/client\";\n\nexport function where(email: string) {\n  const q = \"WHERE email = '\" + email + \"'\";\n  return Prisma.raw(q);\n}\n"
+    - files:
+        example.ts: "import { raw } from \"@prisma/client/runtime/client\";\n\nexport const by = (table: string) => raw(\"SELECT * FROM \" + table);\n"
   no_match:
-    - "import * as Prisma from \"@prisma/client/runtime/client\";\n\nexport const now = Prisma.raw(\"now()\");\nexport const q = (id: number) => Prisma.sql`SELECT * FROM u WHERE id = ${id}`;\n"
-    - "import * as Prisma from \"@prisma/client/runtime/client\";\n\nconst NOW = \"now()\";\nexport const now = Prisma.raw(NOW);\n"
-    - "const cache = { raw: (x: string) => x };\n\nexport const v = (id: string) => cache.raw(`k:${id}`);\n"
+    - files:
+        example.ts: "import * as Prisma from \"@prisma/client/runtime/client\";\n\nexport const now = Prisma.raw(\"now()\");\nexport const q = (id: number) => Prisma.sql`SELECT * FROM u WHERE id = ${id}`;\n"
+    - files:
+        example.ts: "import * as Prisma from \"@prisma/client/runtime/client\";\n\nconst NOW = \"now()\";\nexport const now = Prisma.raw(NOW);\n"
+    - files:
+        example.ts: "const cache = { raw: (x: string) => x };\n\nexport const v = (id: string) => cache.raw(`k:${id}`);\n"
   deps: [{ecosystem: npm, name: "@prisma/client", version: "7.10.0"}]
