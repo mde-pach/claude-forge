@@ -45,3 +45,4 @@ Newest last. Each entry: what was done, by whom (me / agent), what's next. Decis
 - forge-tools committed (ruff via uv and gitleaks via verified release resolved for real). Resolutions 97–104; queued with 89–96 for the follow-up after the forge-packs follow-up.
 - Wave 4 (L4) running: forge-check · forge-services · forge-capabilities · forge-apply. Also running: forge-extensions port, forge-packs/core follow-up (R76/79/85/86). Queued: guard+tools follow-up (R89–104).
 - forge-extensions committed (20 checks, 3 setup actions; packs load with only the 2 type-service entries missing). Resolutions 105–107 queued with 89–104.
+- forge-packs/core follow-up committed (Finding.related; role globs per unit; data readers; id collisions). Resolutions 108–110. Follow-up agent running on 89–110 (packs, guard, tools, sdk, extensions, migrate.py, spec) while the four L4 crates are written.
