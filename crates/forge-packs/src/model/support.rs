@@ -4,6 +4,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::version::Version;
+use schemars::JsonSchema;
+use serde::Deserialize;
 use serde_json::Value;
 
 use crate::ids::{CommandId, DataName, EcosystemId, OpName, RoleName, ToolId};
@@ -124,9 +126,12 @@ pub enum Rest {
 }
 
 /// The files an operation takes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+#[schemars(transform = crate::wire::words)]
 pub enum OpFiles {
     /// None.
+    #[default]
     None,
     /// One.
     One,

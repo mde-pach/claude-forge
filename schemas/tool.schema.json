@@ -888,7 +888,8 @@
         "none",
         "one",
         "many"
-      ]
+      ],
+      "description": "The files an operation takes."
     },
     "Usage": {
       "type": "object",

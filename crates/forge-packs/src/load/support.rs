@@ -315,11 +315,7 @@ pub(crate) fn compile_tools(found: BTreeMap<ToolId, ToolFound>, ctx: &mut Ctx<'_
                 Operation {
                     params: op.params.unwrap_or(0),
                     rest: if op.rest == Some(true) { Rest::Allowed } else { Rest::Fixed },
-                    files: match op.files {
-                        Some(wt::OpFiles::One) => OpFiles::One,
-                        Some(wt::OpFiles::Many) => OpFiles::Many,
-                        _ => OpFiles::None,
-                    },
+                    files: op.files.unwrap_or_default(),
                     options: Section::new(raw.pointer(&p).cloned().unwrap_or(Value::Null)),
                 },
             );
@@ -551,11 +547,11 @@ fn check_templates(w: &wt::ToolFile, file: &crate::issues::FileRef, ctx: &mut Ct
             let decl = w.operations.as_ref().and_then(|o| o.get(name)).unwrap_or(&none);
             let reader = w.read.as_ref().and_then(|rd| rd.get(name));
             let used: Vec<&str> = words.iter().flat_map(|x| template_placeholders(x)).collect();
-            let files = decl.files.unwrap_or(wt::OpFiles::None);
+            let files = decl.files.unwrap_or_default();
             let declared = |n: &str| match n {
                 "args" => decl.rest == Some(true),
-                "file" => files == wt::OpFiles::One,
-                "files" => files == wt::OpFiles::Many,
+                "file" => files == OpFiles::One,
+                "files" => files == OpFiles::Many,
                 "base" => decl.base == Some(true),
                 "report" => reader.is_some_and(|r| r.report.is_some()),
                 n => match n.parse::<u32>() {
@@ -572,9 +568,9 @@ fn check_templates(w: &wt::ToolFile, file: &crate::issues::FileRef, ctx: &mut Ct
                 .collect();
             let mut needs: Vec<String> = (1..=decl.params.unwrap_or(0)).map(|k| k.to_string()).collect();
             match files {
-                wt::OpFiles::One => needs.push("file".into()),
-                wt::OpFiles::Many => needs.push("files".into()),
-                wt::OpFiles::None => {}
+                OpFiles::One => needs.push("file".into()),
+                OpFiles::Many => needs.push("files".into()),
+                OpFiles::None => {}
             }
             if decl.base == Some(true) {
                 needs.push("base".into());

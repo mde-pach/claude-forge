@@ -137,20 +137,12 @@ pub(crate) struct Range {
     pub(crate) ops: IndexMap<String, Option<Vec<String>>>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-pub(crate) enum OpFiles {
-    None,
-    One,
-    Many,
-}
-
 #[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct OperationDecl {
     pub(crate) params: Option<u32>,
     pub(crate) rest: Option<bool>,
-    pub(crate) files: Option<OpFiles>,
+    pub(crate) files: Option<crate::model::support::OpFiles>,
     pub(crate) stdin: Option<bool>,
     pub(crate) base: Option<bool>,
 }

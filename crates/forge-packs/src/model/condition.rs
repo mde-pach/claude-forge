@@ -308,7 +308,8 @@ impl Atom {
 }
 
 /// The atom keys of a condition.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, strum::IntoStaticStr)]
+#[strum(serialize_all = "snake_case")]
 pub enum AtomKind {
     /// `files`.
     Files,
@@ -345,77 +346,55 @@ pub enum AtomKind {
 impl AtomKind {
     /// The key as written.
     pub fn as_str(self) -> &'static str {
-        match self {
-            AtomKind::Files => "files",
-            AtomKind::Sources => "sources",
-            AtomKind::Content => "content",
-            AtomKind::Key => "key",
-            AtomKind::Dep => "dep",
-            AtomKind::Pin => "pin",
-            AtomKind::Declares => "declares",
-            AtomKind::Library => "library",
-            AtomKind::Published => "published",
-            AtomKind::Facts => "facts",
-            AtomKind::Packs => "packs",
-            AtomKind::Roles => "roles",
-            AtomKind::Rules => "rules",
-            AtomKind::Env => "env",
-            AtomKind::LocalFile => "local_file",
-        }
+        self.into()
     }
 }
 
 /// A place a condition is written (spec 03, Sites): it fixes the condition's time and the atoms it may use.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, strum::Display)]
 pub enum Site {
     /// `pack.yaml` `when`.
+    #[strum(to_string = "pack when")]
     Pack,
     /// A norm's `when`.
+    #[strum(to_string = "norm when")]
     Norm,
     /// A capability's `when`.
+    #[strum(to_string = "capability when")]
     Capability,
     /// A policy's `when`.
+    #[strum(to_string = "policy when")]
     Policy,
     /// A setup's `when`.
+    #[strum(to_string = "setup when")]
     Setup,
     /// A setup action's `when`.
+    #[strum(to_string = "setup action when")]
     SetupAction,
     /// A tool's `provision.expose.when`.
+    #[strum(to_string = "provision.expose.when")]
     Expose,
     /// A rule's `when`.
+    #[strum(to_string = "rule when")]
     Rule,
     /// A `run` enforcement's `when`.
+    #[strum(to_string = "enforcement when")]
     Enforcement,
     /// A tool substitute's `when`.
+    #[strum(to_string = "substitute when")]
     Substitute,
     /// A tool reader's `when`.
+    #[strum(to_string = "reader when")]
     Reader,
     /// An ecosystem signal's `when`.
+    #[strum(to_string = "signal when")]
     Signal,
     /// An ecosystem library entry's `when`.
+    #[strum(to_string = "library entry when")]
     Library,
 }
 
 impl Site {
-    /// The site's name in messages.
-    pub fn name(self) -> &'static str {
-        match self {
-            Site::Pack => "pack when",
-            Site::Norm => "norm when",
-            Site::Capability => "capability when",
-            Site::Policy => "policy when",
-            Site::Setup => "setup when",
-            Site::SetupAction => "setup action when",
-            Site::Expose => "provision.expose.when",
-            Site::Rule => "rule when",
-            Site::Enforcement => "enforcement when",
-            Site::Substitute => "substitute when",
-            Site::Reader => "reader when",
-            Site::Signal => "signal when",
-            Site::Library => "library entry when",
-        }
-    }
-
     /// When the site's condition is judged.
     pub fn time(self) -> EvalTime {
         match self {
@@ -439,11 +418,5 @@ impl Site {
             AtomKind::Facts => self != Site::Library,
             _ => true,
         }
-    }
-}
-
-impl fmt::Display for Site {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.name())
     }
 }
