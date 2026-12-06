@@ -77,35 +77,26 @@ impl<'a> Tree<'a> {
 
     /// The file's text now.
     pub(super) fn now(&self, rel: &str) -> Option<String> {
-        std::fs::read(self.abs(rel)).ok().map(|b| String::from_utf8_lossy(&b).into_owned())
+        crate::change::text(&self.abs(rel))
     }
 
     /// The file as the base had it: a changed file's base copy (none when the base lacked it), any other as it is.
     pub(super) fn base(&self, rel: &str) -> Option<String> {
-        match self.change {
-            Some(c) if self.is_changed(rel) => c
-                .base_copy(&self.repo(rel))
-                .and_then(|p| std::fs::read(p).ok())
-                .map(|b| String::from_utf8_lossy(&b).into_owned()),
-            _ => self.now(rel),
-        }
+        self.exec.coverage.text_at_base(self.exec.root, &self.repo(rel))
     }
 
     pub(super) fn is_changed(&self, rel: &str) -> bool {
-        self.changed.binary_search_by(|p| p.as_str().cmp(rel)).is_ok()
+        self.exec.coverage.is_changed(&self.repo(rel))
     }
 
-    /// Whether the base had the file.
+    /// Whether the base had the file (in the whole project: every file).
     pub(super) fn in_base(&self, rel: &str) -> bool {
-        match self.change {
-            Some(c) => !self.is_changed(rel) || c.in_base.contains(&self.repo(rel)),
-            None => true,
-        }
+        self.whole() || self.exec.coverage.existed(self.exec.root, &self.repo(rel))
     }
 
     /// A changed file the base did not have, there now.
     pub(super) fn created(&self, rel: &str) -> bool {
-        self.is_changed(rel) && !self.in_base(rel) && self.exists(rel)
+        self.exec.coverage.created(&self.repo(rel))
     }
 
     /// The changed paths in the unit.

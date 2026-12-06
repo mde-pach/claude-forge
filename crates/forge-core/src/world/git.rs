@@ -284,6 +284,15 @@ impl GitRepo {
         Ok(present.into_iter().cloned().zip(text.lines().map(str::to_owned)).collect())
     }
 
+    /// Whether HEAD is on `branch` (a remote one, `origin/<name>`, counts as `<name>`).
+    pub fn on_branch(&self, branch: &str) -> bool {
+        let Ok(out) = self.run(&["symbolic-ref", "-q", "--short", "HEAD"]) else {
+            return false;
+        };
+        let current = String::from_utf8_lossy(&out).trim().to_owned();
+        branch == current || branch.strip_prefix("origin/") == Some(current.as_str())
+    }
+
     /// The branch a change is compared with in CI: what `origin/HEAD` points to, else the first of `main`,
     /// `master`, `origin/main`, `origin/master` that exists.
     pub fn default_branch(&self) -> Result<Option<String>, GitError> {

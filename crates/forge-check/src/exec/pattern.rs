@@ -195,21 +195,28 @@ pub(crate) fn grep(exec: &Exec<'_>, job: &Job<'_>, g: &Grep) -> Done {
         Some(a) => super::records::scan(a, text, compiled, description).unwrap_or_default(),
         None => scan(text, compiled, description),
     };
+    let description = job.rule.description.as_str();
+    run(exec, job, g.mode, |text| scan(text, &compiled, description))
+}
+
+/// The driver both pattern kinds share: `forbid` (or a ratchet listed as advice with no change) gives a finding per
+/// match in the job's files; a ratchet with no change is not applicable; with a change it compares the per-file
+/// counts before and after (04.24, 04.25, 04.30). `scan` gives each match's line and message.
+pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, mode: PatternMode, scan: impl Fn(&str) -> Vec<(u32, String)>) -> Done {
     let read = |path: &std::path::Path| {
         std::fs::read(path).ok().filter(|b| !super::is_binary(b)).map(|b| String::from_utf8_lossy(&b).into_owned())
     };
     let severity = super::rule_severity(job.rule);
-    let description = job.rule.description.as_str();
     let listed = exec.policy.ratchet_matches == crate::policy::RatchetMatches::ListedAsAdvice;
-    match (g.mode, exec.coverage.change(), listed) {
+    match (mode, exec.coverage.change(), listed) {
         (PatternMode::Forbid, _, _) | (PatternMode::NoIncrease, None, true) => {
-            let severity = if g.mode == PatternMode::Forbid { severity } else { Severity::Advice };
+            let severity = if mode == PatternMode::Forbid { severity } else { Severity::Advice };
             let mut findings = Vec::new();
             for f in &job.files {
                 let Some(text) = read(&exec.root.join(f)) else {
                     continue;
                 };
-                for (line, m) in scan(&text, &compiled, description) {
+                for (line, m) in scan(&text) {
                     findings.push(super::finding_at(&job.rule.id, severity, f, Some(line), m));
                 }
             }
@@ -219,7 +226,7 @@ pub(crate) fn grep(exec: &Exec<'_>, job: &Job<'_>, g: &Grep) -> Done {
         }
         (PatternMode::NoIncrease | PatternMode::NoDecrease, None, _) => Done::of(RuleRun::NotApplicable),
         (mode, Some(change), _) => {
-            let count = |t: Option<String>| t.map_or(0, |t| scan(&t, &compiled, description).len());
+            let count = |t: Option<String>| t.map_or(0, |t| scan(&t).len());
             let per_file = job
                 .files
                 .iter()
@@ -236,7 +243,7 @@ pub(crate) fn grep(exec: &Exec<'_>, job: &Job<'_>, g: &Grep) -> Done {
 
 /// A ratchet over the change's files: the count before and after, one finding when it moved the wrong way, at the
 /// first file whose count moved that way, the others related (04.24, 04.25).
-pub(crate) fn ratchet(
+fn ratchet(
     exec: &Exec<'_>,
     job: &Job<'_>,
     mode: PatternMode,

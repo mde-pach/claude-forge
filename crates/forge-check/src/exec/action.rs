@@ -735,7 +735,7 @@ fn request(
                 base: c.base.to_request(),
                 changed: rel(&mut c.changed.iter()),
                 existing: rel(&mut c.existing.iter()),
-                deleted: rel(&mut c.deleted.iter()),
+                deleted: rel(&mut c.deleted()),
                 in_base: rel(&mut c.in_base.iter()),
                 added: c
                     .added
@@ -1143,25 +1143,20 @@ fn globs_match(list: &forge_packs::model::values::FilePatterns, rel: &str, repo:
 /// Whether the change gave a manifest matching `manifest` a dependency name its base copy (the turn-start copy, in
 /// an after-edit run) lacked (04.79).
 fn gives_new_dependency(exec: &Exec<'_>, job: &Job<'_>, manifest: &str) -> bool {
-    let Some(change) = exec.coverage.change() else {
+    if exec.whole() {
         return false;
-    };
+    }
     let Ok(glob) = forge_core::glob::Glob::new(manifest, forge_core::glob::Dialect::FILES) else {
         return false;
     };
     changed_matching(exec, job, |rel| glob.is_match(rel)).iter().any(|rel| {
         let path = job.unit.repo_path(rel);
-        let Ok(now) = std::fs::read_to_string(exec.root.join(&path)) else {
+        let Some(now) = crate::change::text(&exec.root.join(&path)).and_then(|t| exec.manifests.declared(rel, &t))
+        else {
             return false;
         };
-        let Some(now) = exec.manifests.declared(rel, &now) else {
-            return false;
-        };
-        let before = change
-            .base_copy(&path)
-            .and_then(|c| std::fs::read_to_string(c).ok())
-            .and_then(|t| exec.manifests.declared(rel, &t))
-            .unwrap_or_default();
+        let before =
+            exec.coverage.text_at_base(exec.root, &path).and_then(|t| exec.manifests.declared(rel, &t)).unwrap_or_default();
         now.keys().any(|k| !before.contains_key(k))
     })
 }

@@ -6,8 +6,8 @@ use std::collections::BTreeMap;
 use ast_grep_config::{CombinedScan, GlobalRules, RuleConfig, SerializableRuleConfig};
 use ast_grep_core::tree_sitter::LanguageExt;
 use ast_grep_language::SupportLang;
-use forge_core::output::{Note, NoteKind, NoteSubject, Severity};
-use forge_packs::model::items::{AstGrep, PatternMode, TypeSpec, TypeTest};
+use forge_core::output::{Note, NoteKind, NoteSubject};
+use forge_packs::model::items::{AstGrep, TypeSpec, TypeTest};
 use forge_sdk::Grammars;
 use forge_sdk::types::{Binding, Match, OneOrMany, Question, Spec, Verdict};
 use serde_json::{Map, Value};
@@ -91,11 +91,6 @@ fn hits(config: &RuleConfig<SupportLang>, lang: SupportLang, source: &str, vars:
     hits
 }
 
-/// The 1-based first line of each match of `config` in `source`.
-fn matches(config: &RuleConfig<SupportLang>, lang: SupportLang, source: &str) -> Vec<u32> {
-    hits(config, lang, source, &[]).into_iter().map(|h| h.line).collect()
-}
-
 /// A `where` test as the question the type service is asked (04.27, 06 Formats).
 fn question(test: &TypeTest) -> Question {
     let part = |v: &[String]| (!v.is_empty()).then(|| OneOrMany::Many(v.to_vec()));
@@ -110,66 +105,41 @@ fn question(test: &TypeTest) -> Question {
     }
 }
 
+/// The rule compiled for its language's grammar, or why it does not compile.
+fn compiled(job: &Job<'_>, a: &AstGrep, grammar_name: &str) -> Result<(SupportLang, RuleConfig<SupportLang>), Done> {
+    let Some(lang) = grammar(grammar_name) else {
+        return Err(Done::skipped(Skip::DoesNotCompile(format!("this Forge has no grammar {grammar_name}"))));
+    };
+    compile(job.rule.id.as_str(), lang, &a.rule).map(|c| (lang, c)).map_err(|why| {
+        Done::skipped(Skip::DoesNotCompile(format!("the ast-grep rule does not compile: {why}")))
+    })
+}
+
 /// Runs an `ast-grep` enforcement on the job's files.
 pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, a: &AstGrep, grammar_name: &str, types: Option<&str>) -> Done {
-    if !a.where_.is_empty() {
-        return typed(exec, job, a, grammar_name, types);
-    }
-    let Some(lang) = grammar(grammar_name) else {
-        return Done::skipped(Skip::DoesNotCompile(format!("this Forge has no grammar {grammar_name}")));
-    };
-    let config = match compile(job.rule.id.as_str(), lang, &a.rule) {
+    let (lang, config) = match compiled(job, a, grammar_name) {
         Ok(c) => c,
-        Err(why) => {
-            return Done::skipped(Skip::DoesNotCompile(format!("the ast-grep rule does not compile: {why}")));
-        }
+        Err(skipped) => return skipped,
     };
-    let severity = super::rule_severity(job.rule);
-    let read = |path: &std::path::Path| std::fs::read(path).ok().filter(|b| !super::is_binary(b));
-    let count = |text: &[u8]| matches(&config, lang, &String::from_utf8_lossy(text)).len();
-    let message = job.rule.description.clone();
-    let listed = exec.policy.ratchet_matches == crate::policy::RatchetMatches::ListedAsAdvice;
-    match (a.mode, exec.coverage.change(), listed) {
-        (PatternMode::Forbid, _, _) | (PatternMode::NoIncrease, None, true) => {
-            let severity = if a.mode == PatternMode::Forbid { severity } else { Severity::Advice };
-            let mut findings = Vec::new();
-            for f in &job.files {
-                let Some(bytes) = read(&exec.root.join(f)) else {
-                    continue;
-                };
-                for line in matches(&config, lang, &String::from_utf8_lossy(&bytes)) {
-                    findings.push(super::finding_at(&job.rule.id, severity, f, Some(line), message.clone()));
-                }
-            }
-            let found =
-                super::candidates(findings, |f| exec.origin_by_file(f.location.as_ref().map(|l| l.path.as_str())));
-            Done::of(RuleRun::Ran(if found.is_empty() { Ran::Clean } else { Ran::Found(found) }))
-        }
-        (PatternMode::NoIncrease | PatternMode::NoDecrease, None, _) => Done::of(RuleRun::NotApplicable),
-        (mode, Some(change), _) => {
-            let mut per_file = BTreeMap::new();
-            for f in &job.files {
-                let now = read(&exec.root.join(f)).map_or(0, |b| count(&b));
-                let before = change.base_copy(f).and_then(|p| read(&p)).map_or(0, |b| count(&b));
-                per_file.insert(f.clone(), (before, now));
-            }
-            super::pattern::ratchet(exec, job, mode, &per_file, severity)
-        }
+    if !a.where_.is_empty() {
+        return typed(exec, job, a, lang, &config, types);
     }
+    let message = job.rule.description.as_str();
+    super::pattern::run(exec, job, a.mode, |text| {
+        hits(&config, lang, text, &[]).into_iter().map(|h| (h.line, message.to_owned())).collect()
+    })
 }
 
 /// A `forbid` enforcement with `where` (04.27, 04.28): its matches, each kept only when the unit's type service
 /// confirms it; skipped with the reason when the service cannot answer.
-fn typed(exec: &Exec<'_>, job: &Job<'_>, a: &AstGrep, grammar_name: &str, types: Option<&str>) -> Done {
-    let Some(lang) = grammar(grammar_name) else {
-        return Done::skipped(Skip::DoesNotCompile(format!("this Forge has no grammar {grammar_name}")));
-    };
-    let config = match compile(job.rule.id.as_str(), lang, &a.rule) {
-        Ok(c) => c,
-        Err(why) => {
-            return Done::skipped(Skip::DoesNotCompile(format!("the ast-grep rule does not compile: {why}")));
-        }
-    };
+fn typed(
+    exec: &Exec<'_>,
+    job: &Job<'_>,
+    a: &AstGrep,
+    lang: SupportLang,
+    config: &RuleConfig<SupportLang>,
+    types: Option<&str>,
+) -> Done {
     let questions: BTreeMap<String, Question> = a.where_.iter().map(|(v, t)| (v.clone(), question(t))).collect();
     let vars: Vec<&str> = questions.keys().map(String::as_str).collect();
     let mut asked = Vec::new();
@@ -177,7 +147,7 @@ fn typed(exec: &Exec<'_>, job: &Job<'_>, a: &AstGrep, grammar_name: &str, types:
         let Some(bytes) = std::fs::read(exec.root.join(f)).ok().filter(|b| !super::is_binary(b)) else {
             continue;
         };
-        for hit in hits(&config, lang, &String::from_utf8_lossy(&bytes), &vars) {
+        for hit in hits(config, lang, &String::from_utf8_lossy(&bytes), &vars) {
             asked.push(Match {
                 file: f.clone(),
                 rule: job.rule.id.as_str().to_owned(),

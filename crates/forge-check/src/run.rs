@@ -325,6 +325,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         let branch_tree = std::cell::OnceCell::new();
         let mut timings = Vec::new();
         let mut stopped = false;
+        let mut needed = BTreeSet::new();
         for step in Step::ORDER {
             let runs_now = match (policy.step(step), part) {
                 (StepTime::InOrder, EditPart::Immediate) | (StepTime::Deferred, EditPart::Deferred) => true,
@@ -354,7 +355,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                         continue;
                     }
                     let exec = self.exec(&seat, cov);
-                    self.run_step(&exec, &mut planned, group);
+                    self.run_step(&exec, &mut planned, group, &mut needed);
                     for &i in group {
                         if let Some(mut done) = planned[i].done.take() {
                             mapped_are_the_changes(&planned[i].job, &mut done);
@@ -385,21 +386,8 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         }
         // 04.80: where fixes are not applied, a rule whose fix's `check` fails reports its `needed` finding in place
         // of its enforcements, whatever step they ran in.
-        if policy.fixes == Fixes::Needed {
-            let needed: BTreeSet<(RuleId, UnitId)> = planned
-                .iter()
-                .filter(|p| {
-                    p.job.part == Part::Fix
-                        && matches!(p.done.as_ref().map(|d| &d.run), Some(RuleRun::Ran(Ran::Found(_))))
-                })
-                .map(|p| (p.job.rule.id.clone(), p.unit))
-                .collect();
-            for p in planned
-                .iter_mut()
-                .filter(|p| p.job.part != Part::Fix && needed.contains(&(p.job.rule.id.clone(), p.unit)))
-            {
-                p.done = Some(Done::of(RuleRun::NotDue));
-            }
+        for p in planned.iter_mut().filter(|p| p.job.part != Part::Fix && needed.contains(&(p.job.rule.id.clone(), p.unit))) {
+            p.done = Some(Done::of(RuleRun::NotDue));
         }
         if let (Some(Err(why)), Some(run)) = (&branch, coverage.change()) {
             let text = format!("compared with {} instead of the branch's start: {why}", run.base.label());
@@ -669,8 +657,15 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
     }
 
     /// Runs one step's jobs: fixes and rewriting actions alone, in rule-id order, then the rest concurrently, at
-    /// most one per core (08.21, 08.35, 08.39).
-    fn run_step(&self, exec: &Exec<'_>, planned: &mut [Planned<'c>], indices: &[usize]) {
+    /// most one per core (08.21, 08.35, 08.39). Where fixes are not applied, a rule whose fix's `check` failed goes
+    /// into `needed`, and its enforcements are not run (04.80).
+    fn run_step(
+        &self,
+        exec: &Exec<'_>,
+        planned: &mut [Planned<'c>],
+        indices: &[usize],
+        needed: &mut BTreeSet<(RuleId, UnitId)>,
+    ) {
         let alone = |j: &Job<'_>| {
             matches!(j.work, Work::Fix(_))
                 || matches!(j.work, Work::Run { check, .. } if check.phase == Phase::Format)
@@ -689,7 +684,6 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                 job.reads = if callers.insert((job.unit.dir.clone(), call)) { Reads::First } else { Reads::Again };
             }
         }
-        let mut blocked: BTreeSet<(RuleId, UnitId)> = BTreeSet::new();
         let first: Vec<usize> = indices.iter().copied().filter(|i| alone(&planned[*i].job)).collect();
         for i in first {
             let done = exec::run(exec, &planned[i].job);
@@ -697,7 +691,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                 && matches!(planned[i].job.work, Work::Fix(_))
                 && matches!(done.run, RuleRun::Ran(Ran::Found(_)))
             {
-                blocked.insert((planned[i].job.rule.id.clone(), planned[i].unit));
+                needed.insert((planned[i].job.rule.id.clone(), planned[i].unit));
             }
             planned[i].done = Some(done);
         }
@@ -706,7 +700,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             if planned[i].done.is_some() {
                 continue;
             }
-            if blocked.contains(&(planned[i].job.rule.id.clone(), planned[i].unit)) {
+            if needed.contains(&(planned[i].job.rule.id.clone(), planned[i].unit)) {
                 planned[i].done = Some(Done::of(RuleRun::NotDue));
             } else {
                 rest.push(i);
@@ -766,8 +760,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                 let deleted_in = |c: &Coverage| {
                     c.change()
                         .map(|c| {
-                            c.deleted
-                                .iter()
+                            c.deleted()
                                 .filter(|p| ru.scope.contains(facts, ScopePath::Repository(p)))
                                 .cloned()
                                 .collect::<Vec<_>>()

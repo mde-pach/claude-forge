@@ -93,34 +93,11 @@ impl Tree<'_> {
         self.job.unit.repo_path(unit_relative)
     }
 
-    fn now(&self, path: &str) -> Option<String> {
-        std::fs::read(self.exec.root.join(path)).ok().map(|b| String::from_utf8_lossy(&b).into_owned())
-    }
-
-    fn is_changed(&self, path: &str) -> bool {
-        self.exec.coverage.change().is_some_and(|c| c.changed.iter().any(|p| p == path))
-    }
-
-    /// A file at the change's base: a changed file's base copy (`None`: the change created it), any other as it is.
-    fn base(&self, path: &str) -> Option<String> {
-        match self.exec.coverage.change() {
-            Some(c) if self.is_changed(path) => {
-                c.base_copy(path).and_then(|p| std::fs::read(p).ok()).map(|b| String::from_utf8_lossy(&b).into_owned())
-            }
-            _ => self.now(path),
-        }
-    }
-
     fn read(&self, side: Side, path: &str) -> Option<String> {
         match side {
-            Side::Now => self.now(path),
-            Side::Base => self.base(path),
+            Side::Now => crate::change::text(&self.exec.root.join(path)),
+            Side::Base => self.exec.coverage.text_at_base(self.exec.root, path),
         }
-    }
-
-    /// The change created it.
-    fn created(&self, path: &str) -> bool {
-        !self.whole() && self.is_changed(path) && self.base(path).is_none()
     }
 
     /// The files a glob place may match: the judged files and the unit's deleted ones; every file of the unit in
@@ -130,7 +107,7 @@ impl Tree<'_> {
             Coverage::Whole(_) => self.job.unit.listing.iter().map(|f| self.repo(f)).collect(),
             Coverage::Change(c) => {
                 let mut out: BTreeSet<String> = self.job.files.iter().cloned().collect();
-                out.extend(c.deleted.iter().filter(|p| self.in_unit(p)).cloned());
+                out.extend(c.deleted().filter(|p| self.in_unit(p)).cloned());
                 out.into_iter().collect()
             }
         }
@@ -433,13 +410,13 @@ impl Eval<'_> {
         let tree = self.tree;
         let pairs: Vec<(Loaded, Loaded)> = if self.keys.pick == Pick::First {
             match (self.picked(files, Side::Base), self.picked(files, Side::Now)) {
-                (Some(b), Some(n)) if tree.is_changed(&n.path) => vec![(b, n)],
+                (Some(b), Some(n)) if tree.exec.coverage.is_changed(&n.path) => vec![(b, n)],
                 _ => vec![],
             }
         } else {
             files
                 .iter()
-                .filter(|(f, _)| tree.is_changed(f))
+                .filter(|(f, _)| tree.exec.coverage.is_changed(f))
                 .map(|(f, p)| (tree.load(Side::Base, f, p), tree.load(Side::Now, f, p)))
                 .collect()
         };
@@ -528,7 +505,7 @@ impl Eval<'_> {
         let before: BTreeSet<String> = base.iter().map(key).collect();
         for f in &now {
             let placed = f.2.location.as_ref().map_or("", |l| l.path.as_str());
-            if tree.whole() || tree.created(placed) || !before.contains(&key(f)) {
+            if tree.whole() || tree.exec.coverage.created(placed) || !before.contains(&key(f)) {
                 self.out.findings.push(f.2.clone());
             }
         }
@@ -551,7 +528,7 @@ impl Eval<'_> {
         let mut out = Vec::new();
         for l in loaded {
             if l.error.is_some() {
-                if side == Side::Now && tree.base(&l.path) != l.text {
+                if side == Side::Now && tree.read(Side::Base, &l.path) != l.text {
                     self.unparsed(&l);
                 }
                 continue;
@@ -603,7 +580,7 @@ impl Eval<'_> {
                 // a finding about two files is placed in the one the change touched
                 if let Some(o) = other {
                     let o = tree.repo(&o);
-                    if !tree.is_changed(&l.path) && tree.is_changed(&o) {
+                    if !tree.exec.coverage.is_changed(&l.path) && tree.exec.coverage.is_changed(&o) {
                         f.location = Some(Location::file(o));
                     }
                 }

@@ -125,7 +125,7 @@ impl Exec<'_> {
         match (self.coverage, path) {
             (Coverage::Whole(_), _) => Origin::WholeProject,
             (Coverage::Change(_), None) => Origin::Unlocated,
-            (Coverage::Change(c), Some(p)) if c.changed.iter().any(|x| x == p) => Origin::InChangedFile,
+            (Coverage::Change(c), Some(p)) if c.is_changed(p) => Origin::InChangedFile,
             (Coverage::Change(_), Some(_)) => Origin::InUnchangedFile,
         }
     }
