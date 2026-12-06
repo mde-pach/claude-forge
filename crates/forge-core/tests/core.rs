@@ -1,0 +1,471 @@
+//! The pure cores of forge-core, case by case: `{name}` templates, key paths, globs, versions, the format readers
+//! and editors (JSON(C), TOML, YAML, INI) and the line diff. The behaviour suite (crates/forge-tests) checks each
+//! through the binary once; these tables check the reading itself.
+
+use forge_core::glob::{Dialect, Glob, Globs, Hidden};
+use forge_core::ini::{Ini, IniError};
+use forge_core::json_edit::JsonDoc;
+use forge_core::keypath::{self, KeyPath};
+use forge_core::version::{Prerelease, Version, VersionRange, compare_dotted};
+use forge_core::{lines, template, toml_doc, yaml};
+use proptest::prelude::*;
+use rstest::rstest;
+use serde_json::{Value, json};
+
+fn keys(path: &str) -> Vec<String> {
+    path.split('.').map(str::to_owned).collect()
+}
+
+// ----- templates -----
+
+#[rstest]
+#[case::plain("hello", &[])]
+#[case::one("run {tool} now", &["tool"])]
+#[case::two_in_order("{a}{b}", &["a", "b"])]
+#[case::empty_name("{} stays", &[])]
+#[case::space_in_name("{a b}", &[])]
+#[case::go_action("{{ .Name }} and {x}", &["x"])]
+#[case::unclosed("{open", &[])]
+#[case::nested_open("{a{b}", &["b"])]
+fn template_placeholders(#[case] text: &str, #[case] want: &[&str]) {
+    assert_eq!(template::placeholders(text), want);
+}
+
+#[rstest]
+#[case::filled("{a}-{b}", "1-2")]
+#[case::unknown_kept("{a}-{zz}", "1-{zz}")]
+#[case::go_action_literal("{{a}}", "{{a}}")]
+#[case::value_not_read_again("{c}", "{a}")]
+fn template_fill(#[case] text: &str, #[case] want: &str) {
+    assert_eq!(template::fill(text, &[("a", "1"), ("b", "2"), ("c", "{a}")]), want);
+}
+
+#[test]
+fn template_per_value_repeats_the_lines_holding_the_name() {
+    let got = template::per_value("head\n- {v}\ntail\n", "v", &["x".into(), "y".into()]);
+    assert_eq!(got, "head\n- x\n- y\ntail\n");
+}
+
+#[test]
+fn template_try_render_stops_at_the_first_error() {
+    let got = template::try_render("{a}{b}", |n| if n == "b" { Err(n.to_owned()) } else { Ok(Some("1".into())) });
+    assert_eq!(got, Err("b".to_owned()));
+}
+
+proptest! {
+    /// A text with no brace renders as itself, and its parts join back to it.
+    #[test]
+    fn template_without_braces_is_text(text in "[^{}]*") {
+        prop_assert_eq!(template::fill(&text, &[("a", "1")]), text.clone());
+        prop_assert!(template::placeholders(&text).is_empty());
+    }
+
+    /// Rendering with a lookup that knows no name gives the template back.
+    #[test]
+    fn template_unknown_names_render_as_written(text in "[a-z {}]{0,40}") {
+        prop_assert_eq!(template::render(&text, |_| None), text);
+    }
+}
+
+// ----- key paths -----
+
+fn doc() -> Value {
+    json!({
+        "tool": {"ruff": {"line-length": 100, "select": ["E", "F"]}, "a.b": 1},
+        "items": [{"name": "x", "v": 1}, {"name": "y", "v": 2}],
+        "deps": {"requests": "2", "pytest": "8"},
+    })
+}
+
+#[rstest]
+#[case::name("tool.ruff.line-length", Some(json!(100)))]
+#[case::quoted("tool.\"a.b\"", Some(json!(1)))]
+#[case::whole(".", Some(doc()))]
+#[case::empty("", Some(doc()))]
+#[case::missing("tool.black", None)]
+#[case::first_alternative_there("tool.black|tool.ruff.select", Some(json!(["E", "F"])))]
+#[case::name_on_a_list("items.name", Some(json!("x")))]
+#[case::filter_eq("items[name=y].v", Some(json!(2)))]
+#[case::star_is_a_list("deps.*", Some(json!(["8", "2"])))]
+#[case::set_names_its_keys("deps.{requests}", Some(json!("2")))]
+#[case::regex("deps./^py/", Some(json!(["8"])))]
+fn keypath_value(#[case] path: &str, #[case] want: Option<Value>) {
+    let path = KeyPath::parse(path).expect("a key path");
+    let mut got = path.value(&doc());
+    // A wildcard's order follows the map's; compare as sets of texts.
+    if let (Some(Value::Array(g)), Some(Value::Array(w))) = (&mut got, &want) {
+        let mut g: Vec<String> = g.iter().map(keypath::text).collect();
+        let mut w: Vec<String> = w.iter().map(keypath::text).collect();
+        g.sort();
+        w.sort();
+        assert_eq!(g, w);
+        return;
+    }
+    assert_eq!(got, want);
+}
+
+#[test]
+fn keypath_matches_carry_captures_and_keys() {
+    let m = KeyPath::parse("items[name=*].v").expect("a key path").matches(&doc());
+    let caps: Vec<Vec<String>> = m.iter().map(|m| m.caps.clone()).collect();
+    assert_eq!(caps, [vec!["x".to_owned()], vec!["y".to_owned()]]);
+    assert_eq!(m[1].value, json!(2));
+}
+
+#[rstest]
+#[case::wild_star("a.*", true, true)]
+#[case::wild_regex("a./x/", true, true)]
+#[case::wild_inside("*.a", true, false)]
+#[case::named("a.b", false, false)]
+#[case::set_not_wild("a.{b,c}", false, false)]
+fn keypath_wildness(#[case] path: &str, #[case] wild: bool, #[case] ends_wild: bool) {
+    let path = KeyPath::parse(path).expect("a key path");
+    assert_eq!((path.is_wild(), path.ends_wild()), (wild, ends_wild));
+}
+
+#[rstest]
+#[case::string(json!("a"), "a")]
+#[case::null(Value::Null, "")]
+#[case::whole_float(json!(3.0), "3")]
+#[case::fraction(json!(1.5), "1.5")]
+#[case::negative(json!(-2), "-2")]
+#[case::list(json!([1, "a"]), "[1,\"a\"]")]
+fn keypath_text(#[case] v: Value, #[case] want: &str) {
+    assert_eq!(keypath::text(&v), want);
+}
+
+#[test]
+fn keypath_inherited_takes_a_text_met_on_the_way() {
+    let d = json!({"a": {"b": "all"}, "c": {"d": {"e": 1}}});
+    assert_eq!(keypath::inherited(&d, &keys("a.b.x.y")), Some(json!("all")));
+    assert_eq!(keypath::inherited(&d, &keys("c.d.e")), Some(json!(1)));
+    assert_eq!(keypath::inherited(&d, &keys("c.x")), None);
+}
+
+// ----- globs -----
+
+#[rstest]
+#[case::star_in_segment("*.py", "a.py", true)]
+#[case::star_not_across("*.py", "src/a.py", false)]
+#[case::double_star_zero_dirs("**/*.py", "a.py", true)]
+#[case::double_star_dirs("**/*.py", "src/x/a.py", true)]
+#[case::question("a?.txt", "ab.txt", true)]
+#[case::question_not_slash("a?b", "a/b", false)]
+#[case::class("v[0-9].txt", "v7.txt", true)]
+#[case::negated_class("v[!0-9].txt", "v7.txt", false)]
+#[case::alternatives("*.{js,ts}", "a.ts", true)]
+#[case::nested_alternatives("{src/{a,b},lib}/x", "src/b/x", true)]
+#[case::literal("README.md", "README.md", true)]
+#[case::unclosed_class_is_literal("a[b", "a[b", true)]
+#[case::unclosed_brace_is_literal("a{b", "a{b", true)]
+#[case::literal_other("README.md", "src/README.md", false)]
+#[case::s03_16_hidden_skipped("**/*.yml", ".github/ci.yml", false)]
+#[case::s03_16_hidden_star("*", ".env", false)]
+#[case::s03_16_hidden_named(".github/**/*.yml", ".github/workflows/ci.yml", true)]
+fn glob_files_dialect(#[case] glob: &str, #[case] path: &str, #[case] matches: bool) {
+    assert_eq!(Glob::new(glob, Dialect::FILES).expect("a glob").is_match(path), matches, "{glob} on {path}");
+}
+
+#[test]
+fn glob_hidden_matched_reaches_hidden_segments() {
+    let d = Dialect { hidden: Hidden::Matched };
+    assert!(Glob::new("**/*.yml", d).expect("a glob").is_match(".github/ci.yml"));
+}
+
+#[test]
+fn glob_anchored_and_directory_globs() {
+    let g = Glob::new("*.py", Dialect::FILES).expect("a glob").anchored("pkg");
+    assert!(g.is_match("pkg/a.py") && !g.is_match("a.py") && !g.is_match("pkg/x/a.py"));
+    assert_eq!(g.as_str(), "pkg/*.py");
+    let dir = Glob::new("build/", Dialect::FILES).expect("a glob");
+    assert!(dir.matches_dir_of("build/out/a.o") && !dir.matches_dir_of("src/build.rs"));
+}
+
+#[test]
+fn globs_exclusions_apply_after_inclusions() {
+    let g = Globs::new(&["**/*.py", "!tests/**"], Dialect::FILES).expect("globs");
+    assert!(g.is_match("src/a.py"));
+    assert!(!g.is_match("tests/test_a.py"));
+    assert!(!g.is_match("src/a.rs"));
+}
+
+#[test]
+fn glob_that_does_not_compile_is_refused() {
+    assert!(Glob::new("v[z-a].txt", Dialect::FILES).is_err());
+}
+
+proptest! {
+    /// A path without wildcard characters matches itself as a literal glob and as `**/<name>` of its last segment.
+    #[test]
+    fn glob_a_plain_path_matches_itself(path in "[a-z]{1,6}(/[a-z]{1,6}){0,3}") {
+        prop_assert!(Glob::new(&path, Dialect::FILES).expect("a glob").is_match(&path));
+        let any_dir = format!("**/{}", path.rsplit('/').next().unwrap_or(&path));
+        prop_assert!(Glob::new(&any_dir, Dialect::FILES).expect("a glob").is_match(&path));
+    }
+
+    /// `*` never crosses a `/`.
+    #[test]
+    fn glob_star_stays_in_its_segment(a in "[a-z]{1,6}", b in "[a-z]{1,6}") {
+        let path = [a, b].join("/");
+        prop_assert!(!Glob::new("*", Dialect::FILES).expect("a glob").is_match(&path));
+    }
+}
+
+// ----- versions -----
+
+#[rstest]
+#[case::v_prefix("v1.2", "1.2.0")]
+#[case::in_text("ruff 0.4.1", "0.4.1")]
+#[case::major_only("go1", "1.0.0")]
+#[case::prerelease_dropped("1.2.3-rc.1", "1.2.3")]
+fn version_coerce(#[case] text: &str, #[case] want: &str) {
+    assert_eq!(Version::coerce(text).map(|v| v.to_string()), Some(want.to_owned()));
+}
+
+#[test]
+fn version_coerce_without_a_number() {
+    assert_eq!(Version::coerce("none"), None);
+}
+
+#[rstest]
+#[case::caret("^1.2.0", "1.9.0", true)]
+#[case::caret_next_major("^1.2.0", "2.0.0", false)]
+#[case::range(">=0.4 <0.6", "0.5.9", true)]
+#[case::prerelease_excluded(">=1.0.0", "1.1.0-rc.1", false)]
+fn version_range_contains(#[case] range: &str, #[case] version: &str, #[case] holds: bool) {
+    let range = VersionRange::parse(range).expect("a range");
+    assert_eq!(range.contains(&Version::parse(version).expect("a version"), Prerelease::Excluded), holds);
+}
+
+#[rstest]
+#[case("1.10.0", "1.9.3", std::cmp::Ordering::Greater)]
+#[case("1.2", "1.2.0", std::cmp::Ordering::Equal)]
+#[case("2.x", "2.0.1", std::cmp::Ordering::Less)]
+fn version_compare_dotted(#[case] a: &str, #[case] b: &str, #[case] want: std::cmp::Ordering) {
+    assert_eq!(compare_dotted(a, b), want);
+}
+
+proptest! {
+    /// Semver order is numeric order of (major, minor, patch), and `compare_dotted` agrees on plain versions.
+    #[test]
+    fn version_order_is_numeric(a in (0u64..50, 0u64..50, 0u64..50), b in (0u64..50, 0u64..50, 0u64..50)) {
+        let text = |(x, y, z): (u64, u64, u64)| format!("{x}.{y}.{z}");
+        let (va, vb) = (Version::parse(&text(a)).expect("a version"), Version::parse(&text(b)).expect("a version"));
+        prop_assert_eq!(va.cmp(&vb), a.cmp(&b));
+        prop_assert_eq!(compare_dotted(&text(a), &text(b)), a.cmp(&b));
+    }
+}
+
+// ----- JSON(C) documents edited in place (10.15, 10.16, 10.19) -----
+
+const SETTINGS: &str = "{\n  // the person's\n  \"theme\": \"dark\",\n  \"hooks\": {\"Stop\": [\"a\"]}\n}\n";
+
+#[test]
+fn s10_15_append_keeps_comments_and_order() {
+    let mut d = JsonDoc::parse(Some(SETTINGS)).expect("an object");
+    d.append(&keys("hooks.Stop"), &json!("b")).expect("an array");
+    d.append(&keys("hooks.Stop"), &json!("b")).expect("already there");
+    assert!(d.text().contains("// the person's"), "{}", d.text());
+    assert_eq!(d.get(&keys("hooks.Stop")), Some(json!(["a", "b"])));
+    assert!(d.text().find("theme") < d.text().find("hooks"));
+}
+
+#[test]
+fn s10_15_set_absent_leaves_a_value_there() {
+    let mut d = JsonDoc::parse(Some(SETTINGS)).expect("an object");
+    d.set_absent(&keys("theme"), &json!("light")).expect("set");
+    d.set_absent(&keys("a.b"), &json!(1)).expect("set");
+    assert_eq!(d.get(&keys("theme")), Some(json!("dark")));
+    assert_eq!(d.get(&keys("a.b")), Some(json!(1)));
+}
+
+#[test]
+fn s10_19_removal_drops_the_containers_it_empties() {
+    let mut d = JsonDoc::parse(Some(SETTINGS)).expect("an object");
+    assert!(d.remove_item(&keys("hooks.Stop"), &json!("a")).expect("removed"));
+    assert_eq!(d.get(&keys("hooks")), None);
+    assert!(!d.remove_value(&keys("theme"), &json!("light")).expect("not that value"));
+    assert!(d.remove_value(&keys("theme"), &json!("dark")).expect("removed"));
+    assert!(d.is_empty(), "{}", d.text());
+}
+
+#[rstest]
+#[case::absent(None)]
+#[case::blank(Some("  \n"))]
+fn json_doc_absent_or_blank_is_an_empty_object(#[case] text: Option<&str>) {
+    assert!(JsonDoc::parse(text).expect("an object").is_empty());
+}
+
+#[rstest]
+#[case::array("[1]")]
+#[case::not_json("{")]
+fn json_doc_refuses_what_is_not_an_object(#[case] text: &str) {
+    assert!(JsonDoc::parse(Some(text)).is_err());
+}
+
+#[test]
+fn json_doc_collapse_makes_a_one_string_list_that_string() {
+    let mut d = JsonDoc::parse(Some("{\"a\": [\"x\"], \"b\": [\"x\", \"y\"]}")).expect("an object");
+    assert!(d.collapse(&keys("a")));
+    assert!(!d.collapse(&keys("b")));
+    assert_eq!(d.get(&keys("a")), Some(json!("x")));
+}
+
+proptest! {
+    /// Setting a value then reading it gives it back, whatever was there; the result still parses.
+    #[test]
+    fn json_doc_set_then_get(key in "[a-z]{1,5}", value in any::<i32>()) {
+        let mut d = JsonDoc::parse(Some(SETTINGS)).expect("an object");
+        d.set(&keys(&format!("hooks.{key}")), &json!(value)).expect("set");
+        prop_assert_eq!(d.get(&keys(&format!("hooks.{key}"))), Some(json!(value)));
+        prop_assert!(JsonDoc::parse(Some(d.text())).is_ok());
+        prop_assert!(d.text().contains("// the person's"));
+    }
+
+    /// An append then the removal of the same item gives the text back, byte for byte.
+    #[test]
+    fn json_doc_append_then_remove_is_the_same_text(item in "[a-z]{1,8}") {
+        prop_assume!(item != "a");
+        let mut d = JsonDoc::parse(Some(SETTINGS)).expect("an object");
+        d.append(&keys("hooks.Stop"), &json!(item)).expect("appended");
+        prop_assert!(d.remove_item(&keys("hooks.Stop"), &json!(item)).expect("removed"));
+        prop_assert_eq!(d.text(), SETTINGS);
+    }
+}
+
+// ----- TOML -----
+
+#[test]
+fn toml_parse_reads_as_json() {
+    let v = toml_doc::parse("[tool.ruff]\nline-length = 100\nx = 1.5\nwhen = 1979-05-27\n").expect("TOML");
+    assert_eq!(v, json!({"tool": {"ruff": {"line-length": 100, "x": 1.5, "when": "1979-05-27"}}}));
+}
+
+#[test]
+fn toml_parse_refusal_carries_a_span() {
+    let e = toml_doc::parse("a = \n").expect_err("not TOML");
+    assert!(e.span.is_some(), "{e:?}");
+}
+
+#[test]
+fn toml_table_mut_creates_implicit_tables_and_keeps_the_rest() {
+    let mut d: toml_edit::DocumentMut = "# mine\n[project]\nname = \"a\"\n".parse().expect("TOML");
+    let t = toml_doc::table_mut(d.as_table_mut(), ["tool", "ruff"]).expect("a table");
+    t.insert("line-length", toml_edit::value(100));
+    let text = d.to_string();
+    assert!(text.starts_with("# mine\n[project]\nname = \"a\"\n"), "{text}");
+    assert!(text.contains("[tool.ruff]\nline-length = 100") && !text.contains("[tool]\n"), "{text}");
+    assert!(toml_doc::table_mut(d.as_table_mut(), ["project", "name", "x"]).is_none());
+}
+
+#[rstest]
+#[case::null(Value::Null, None)]
+#[case::number(json!(1), Some("1"))]
+#[case::list(json!(["a"]), Some("[\"a\"]"))]
+fn toml_value_of(#[case] v: Value, #[case] want: Option<&str>) {
+    assert_eq!(toml_doc::value_of(&v).map(|v| v.to_string()), want.map(str::to_owned));
+}
+
+// ----- YAML -----
+
+#[rstest]
+#[case::core_schema("a: yes\nb: true\nc: 0x10\nd: ~\ne: '1'\n", json!({"a": "yes", "b": true, "c": 16, "d": null, "e": "1"}))]
+#[case::empty("", Value::Null)]
+#[case::infinity("a: .inf\n", json!({"a": null}))]
+fn yaml_strict_reads_plain_data(#[case] text: &str, #[case] want: Value) {
+    assert_eq!(yaml::parse_strict(text).expect("YAML"), want);
+}
+
+#[rstest]
+#[case::anchor_alias("a: &x 1\nb: *x\n", "anchors")]
+#[case::tag("a: !!str 1\n", "tag")]
+#[case::two_documents("a: 1\n---\nb: 2\n", "more than one document")]
+#[case::duplicate_key("a: 1\na: 2\n", "duplicate key")]
+#[case::collection_key("? [a]\n: 1\n", "collection keys")]
+#[case::syntax("a: [\n", "line")]
+fn yaml_strict_refusals(#[case] text: &str, #[case] says: &str) {
+    let e = yaml::parse_strict(text).expect_err("refused");
+    assert!(e.to_string().contains(says), "{e}");
+}
+
+#[test]
+fn yaml_lenient_reads_what_people_write() {
+    let docs = yaml::parse_lenient("a: &x 1\nb: *x\nc: !custom 2\nc: 3\n---\nd: 4\n").expect("YAML");
+    assert_eq!(docs, [json!({"a": 1, "b": 1, "c": 3}), json!({"d": 4})]);
+}
+
+proptest! {
+    /// JSON is YAML: any JSON value printed as JSON reads back strictly as itself.
+    #[test]
+    fn yaml_reads_json_text(v in json_value()) {
+        prop_assert_eq!(yaml::parse_strict(&v.to_string()).expect("YAML"), v);
+    }
+}
+
+fn json_value() -> impl Strategy<Value = Value> {
+    let leaf = prop_oneof![
+        Just(Value::Null),
+        any::<bool>().prop_map(Value::Bool),
+        any::<i32>().prop_map(|n| json!(n)),
+        "[a-zA-Z0-9 _.-]{0,12}".prop_map(Value::String),
+    ];
+    leaf.prop_recursive(3, 24, 4, |inner| {
+        prop_oneof![
+            prop::collection::vec(inner.clone(), 0..4).prop_map(Value::Array),
+            prop::collection::btree_map("[a-z]{1,6}", inner, 0..4).prop_map(|m| Value::Object(m.into_iter().collect())),
+        ]
+    })
+}
+
+// ----- INI -----
+
+const SETUP_CFG: &str = "[DEFAULT]\nroot = .\n\n# a comment\n[flake8]\nMax-Line-Length = 100\nexclude =\n    build\n    dist\n; another\n[mypy]\nstrict = true\n";
+
+#[test]
+fn ini_reads_as_configparser() {
+    let ini = Ini::parse(SETUP_CFG).expect("INI");
+    assert_eq!(ini.sections().collect::<Vec<_>>(), ["flake8", "mypy"]);
+    assert!(ini.has_section("flake8") && !ini.has_section("Flake8"));
+    assert_eq!(ini.get("flake8", "max-line-length").as_deref(), Some("100"));
+    assert_eq!(ini.get("flake8", "exclude").as_deref(), Some("\nbuild\ndist"));
+    assert_eq!(ini.get("mypy", "root").as_deref(), Some("."));
+    assert_eq!(ini.to_json()["mypy"]["strict"], "true");
+}
+
+#[rstest]
+#[case::key_before_section("a = 1\n", IniError::NoSection { line: 1 })]
+#[case::not_a_key("[s]\njust words\n", IniError::NotAKey { line: 2 })]
+#[case::duplicate_section("[s]\n[s]\n", IniError::DuplicateSection { section: "s".into(), line: 2 })]
+#[case::duplicate_key(
+    "[s]\na = 1\nA = 2\n",
+    IniError::DuplicateKey { section: "s".into(), key: "a".into(), line: 3 }
+)]
+fn ini_refusals(#[case] text: &str, #[case] want: IniError) {
+    assert_eq!(Ini::parse(text), Err(want));
+}
+
+// ----- line diff (08.12) -----
+
+#[rstest]
+#[case::nothing("a\nb\n", "a\nb\n", &[])]
+#[case::one_changed("a\nb\nc\n", "a\nB\nc\n", &["b"])]
+#[case::removed_block("a\nb\nc\nd\n", "a\nd\n", &["b", "c"])]
+#[case::only_added("a\n", "a\nb\n", &[])]
+fn s08_12_removed_lines(#[case] before: &str, #[case] now: &str, #[case] want: &[&str]) {
+    assert_eq!(lines::removed(before, now), want);
+}
+
+#[test]
+fn s08_12_hunks_name_both_sides() {
+    assert_eq!(lines::hunks("a\nb\nc\n", "a\nX\nY\nc\n"), [(1..2, 1..3)]);
+}
+
+proptest! {
+    /// A text against itself has no hunk; against the empty text, every line is removed.
+    #[test]
+    fn s08_12_diff_identities(text_lines in prop::collection::vec("[a-c]{0,3}", 0..8)) {
+        let text: String = text_lines.iter().map(|l| format!("{l}\n")).collect();
+        prop_assert!(lines::hunks(&text, &text).is_empty());
+        prop_assert_eq!(lines::removed(&text, ""), text_lines.iter().map(String::as_str).collect::<Vec<_>>());
+    }
+}
