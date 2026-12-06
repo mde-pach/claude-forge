@@ -209,14 +209,16 @@ fn s02_57_the_bundled_packs_load_clean() {
 
 #[test]
 fn s02_58_validate_exits_1_only_on_a_load_issue() {
-    // a capability without tests is a warning (02.60)
+    // a description starting with Advice is a warning (02.60, 04.17)
     let warned = Project::new();
-    warned.pack(&Pack::new("acme").capability("helper", capability("A helper procedure.", "Do it this way.\n")));
+    let mut advice = marker_rule();
+    advice["description"] = json!("Advice: no MARK left in text files.");
+    warned.pack(&Pack::new("acme").rule("marker", advice));
     let run = validate(&warned);
     run.success();
     let issues = run.json_lines();
     assert!(
-        issues.iter().any(|i| i["severity"] == "warning" && i["file"] == ".forge/packs/acme/capabilities/helper.yaml"),
+        issues.iter().any(|i| i["severity"] == "warning" && i["file"] == ".forge/packs/acme/rules/marker.yaml"),
         "{run:?}"
     );
 

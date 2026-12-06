@@ -380,14 +380,15 @@ impl<'w> ToolResolver<'w> {
                 return Err(Unavailable::NotInstalled { label: spec.tool.label.clone(), looked });
             }
         };
-        // A tool Forge does not drive is found and reported, never asked its version (06 "Tool").
+        // A tool Forge does not drive is found and reported, never asked its version (06 "Tool"): it has the
+        // version its pin gives, or none.
         if !spec.is_driven() {
             return Ok(ResolvedTool {
                 requested: requested.clone(),
                 tool: id.clone(),
                 argv: found.argv,
                 provenance: found.provenance,
-                version: None,
+                version: found.version,
                 personal_layer: crate::config::personal_layer(spec, unit.root(), unit.dir()),
             });
         }
