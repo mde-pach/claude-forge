@@ -558,11 +558,11 @@ fn s08_66_a_check_runs_only_at_the_triggers_its_entry_names() {
     p.file("requirements.txt", "").file("app.txt", "x\n").commit("init");
     p.file("app.txt", "y\n").stage(&["app.txt"]);
 
-    let notes_of = |run: &Run| -> usize {
+    let notes_of = |run: &forge_tests::Run| -> usize {
         let notes = run.json()["notes"].as_array().cloned().unwrap_or_default();
         notes.iter().filter(|n| n["rule"] == "t/fresh").count()
     };
-    let (whole, change) = (check_all(&p), check_changed(&p));
+    let (whole, change) = (p.check_all(), p.check_changed());
 
     assert_eq!(notes_of(&whole), 0, "{whole:?}");
     assert_eq!(notes_of(&change), 1, "{change:?}");
