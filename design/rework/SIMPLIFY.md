@@ -30,7 +30,7 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | B.3 | 3 | Bug: the after-edit type check never runs (EditPart::Deferred never sent) (2.12) | open |
 | B.4 | 3 | Bug: kv-lines/text mean different things in conditions and enforcements (7.1, 2.3) | open |
 | B.5 | 4 | Bug: pack test and sessions judge `is_executable` differently (4.14) | open |
-| B.6 | 4 | Bug: two ToolsHere disagree on 05.18 (4.14) | open |
+| B.6 | 4 | Bug: two ToolsHere disagree on 05.18 (4.14) | done: both ToolsHere went with the unused capability `needs` (D.8) |
 | B.7 | 2 | Bug: two readers of an ecosystem's `installed` use different defaults (4.1) | open |
 | B.8 | 3 | Bug: a table location in a JSON config is never found (3.4) | open |
 | B.9 | 2 | Bug: a bad anchored glob silently falls back to the unanchored one (7.8) | open |
