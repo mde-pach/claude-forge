@@ -32,11 +32,11 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | B.1 | 4 | Bug: the hook denies the agent `pack dump`, which the CLI allows (4.6) | open |
 | B.2 | 1 | Bug: packs rely on tool-file options Forge never reads (3.1) | done |
 | B.3 | 3 | Bug: the after-edit type check never runs (EditPart::Deferred never sent) (2.12) | open |
-| B.4 | 3 | Bug: kv-lines/text mean different things in conditions and enforcements (7.1, 2.3) | open |
+| B.4 | 3 | Bug: kv-lines/text mean different things in conditions and enforcements (7.1, 2.3) | done |
 | B.5 | 4 | Bug: pack test and sessions judge `is_executable` differently (4.14) | open |
 | B.6 | 4 | Bug: two ToolsHere disagree on 05.18 (4.14) | done: both ToolsHere went with the unused capability `needs` (D.8) |
 | B.7 | 2 | Bug: two readers of an ecosystem's `installed` use different defaults (4.1) | done: one reader, `Installed::version` (forge-packs model/environment.rs): the declared format, `name` and `version` keys (06.15) for the tool resolver and the MCP servers |
-| B.8 | 3 | Bug: a table location in a JSON config is never found (3.4) | open |
+| B.8 | 3 | Bug: a table location in a JSON config is never found (3.4) | done |
 | B.9 | 2 | Bug: a bad anchored glob silently falls back to the unanchored one (7.8) | done: `Glob::anchored` (forge-core) cannot fail; `ScopeEntry::Glob.here` is a Glob, the `unwrap_or(written)` uses go |
 | B.10 | 5 | Bug: Tool(spec) hook permissions on other tools never match (6.18) | open |
 | B.11 | 6 | Bug: s09_67 passes without testing anything when the socket is under $TMPDIR (9.6) | open |
@@ -48,16 +48,16 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | B.17 | 2 | Policy test cases (`PolicyCase(Section)`, read from raw JSON in forge-packs load/items.rs) are the last `Section`: type them like every other section | done: `PolicyCase` is the typed enum (text, command with files, calls), `PolicyTests` deserialises directly; forge-app matches on it; `Section` stays only for a tool's `serve` and setup file edits (other agent) |
 | B.18 | 2 | Spec 06.21 describes a tool run `runtime` the schema lacks: no entry can name a runtime, so a tool whose `project` source names one never gets a launch. Add the field or drop the sentence | open |
 | B.19 | 2 | Role config parts' regexes are compiled at use, not at load (with 1.5) | open |
-| L.1 | 3 | jsonc-parser (cst) replaces forge-core jsonc.rs and tools json_edit.rs (~500 lines), after a spike proving insert-then-remove is byte-exact on the s05_81/s10 fixtures ([report](review/10-libraries-product.md)) | open |
+| L.1 | 3 | jsonc-parser (cst) replaces forge-core jsonc.rs and tools json_edit.rs (~500 lines), after a spike proving insert-then-remove is byte-exact on the s05_81/s10 fixtures ([report](review/10-libraries-product.md)) | rejected: spike (jsonc-parser 0.34.2 cst) is not byte-exact: an insert into a one-line object (s10_61's `"permissions": {"allow": [...]}`, a one-line root) makes it multi-line and removal does not restore it, and a trailing comma is lost; JsonDoc stays, moved to forge-core |
 | L.2 | 5 | TypeScript tree-sitter grammar (already built via ast-grep-language) replaces the hand scanner tsscan.rs (~350 lines), after a spike ([report](review/10-libraries-product.md)) | open |
-| L.3 | 3 | One key-path language for the three walkers (check keys/path.rs, model doc.rs, tools read/json.rs): JSONPath or one owner of ours; decide with 7.1/2.3 ([report](review/10-libraries-product.md)) | open |
+| L.3 | 3 | One key-path language for the three walkers (check keys/path.rs, model doc.rs, tools read/json.rs): JSONPath or one owner of ours; decide with 7.1/2.3 ([report](review/10-libraries-product.md)) | done |
 | L.4 | 3 | strum replaces ~25 enum-to-word tables, Display forwards and ALL arrays (~200 lines) ([report](review/10-libraries-product.md)) | done |
 | L.5 | 3 | serde + toml_edit serialisation replaces apply record.rs's hand-written TOML and the two json_to_toml copies (~135 lines; spec 10's layout kept) ([report](review/10-libraries-product.md)) | done |
 | L.6 | 3 | imara-diff's unified printer replaces the n×m hand diff in app report/unified.rs (~70 lines; 400 MB on two 10k-line files) ([report](review/10-libraries-product.md)) | done |
 | L.7 | 3 | rustix process-group kill and std File::lock replace spawning `kill` (3 places) and the pid-directory lock (~45 lines) ([report](review/10-libraries-product.md)) | done |
 | L.8 | 2 | jsonschema's typed anyOf/oneOf errors replace judging English messages (with 1.16) ([report](review/10-libraries-product.md)) | done |
 | L.9 | 3 | rayon replaces the three thread pools (with 2.20); tempfile replaces core fs.rs temp files; percent-encoding replaces the two file:// encoders; tree-sitter replaces the ESLint flat-config scanner; forge_core::glob replaces serve.rs's glob ([report](review/10-libraries-product.md)) | open: rayon everywhere (forge-packs too; forge_core::parallel is deleted), tempfile, percent-encoding and serve.rs on forge_core::glob done; the ESLint flat-config scanner is not done |
-| L.10 | 3 | One YAML stack: forge-extensions' saphyr use goes to forge_core::yaml; the five hand YAML edits gathered into one dialect (5.17, 6.7) ([report](review/10-libraries-product.md)) | open |
+| L.10 | 3 | One YAML stack: forge-extensions' saphyr use goes to forge_core::yaml; the five hand YAML edits gathered into one dialect (5.17, 6.7) ([report](review/10-libraries-product.md)) | done in part: saphyr gone (forge_core::yaml lenient mode); the four hand YAML edits (setup yaml_add, edit/block.rs, services mcp.rs, desired/commit.rs) are in other agents' files, left open |
 | L.11 | 6 | About 200 behaviour tests that check pure logic through the binary become rstest case tables in their crate (refusals via Catalog::load on an in-memory tree, shell lines via Guard::decide, globs, versions, readers): ~1,100 lines and ~400 s of test time (with D.14, 8.1, 8.2, 9.10) ([report](review/11-libraries-tests.md)) | open (guard part done: 04.96, 04.98–04.115 moved to forge-guard; the other crates remain) |
 | L.12 | 6 | packs trials: no exclusive lock and no 1.25 MB re-read per trial; one small result per case (~300 s of test time) ([report](review/11-libraries-tests.md)) | done: one result dir per build, one small file per item, no lock on a hit; packs test group (4 threads) |
 | L.13 | 6 | cargo t stops copying nextest's CLI: `--test forge` unless `packs` is named, profile from NEXTEST_PROFILE (~90 lines; with 8.3) ([report](review/11-libraries-tests.md)) | done: forge-t passes arguments through (`--test forge` unless packs is named), VALUED and nextest_args gone |
@@ -131,25 +131,25 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | 7.12 | 2 | "Format chosen by which key is present": three shapes for one idea ([report](review/7-core-model-build.md)) | done: one DataFormat with one parse; doc.rs Format and kv_lines gone; role config sources, nearest and unit members are `{file, format, key}` |
 | 7.15 | 2 | env.rs: several near-identical two-state enums ([report](review/7-core-model-build.md)) | done |
 | 2.1 | 3 | Three copies of the "change view": read a file now, at the base, changed or created ([report](review/2-check.md)) | open |
-| 2.2 | 3 | A unit's dependencies are read three times, with different semantics ([report](review/2-check.md)) | open |
-| 2.3 | 3 | Config documents are parsed and walked by four implementations, and the format names diverge in meaning ([report](review/2-check.md)) | open |
+| 2.2 | 3 | A unit's dependencies are read three times, with different semantics ([report](review/2-check.md)) | done |
+| 2.3 | 3 | Config documents are parsed and walked by four implementations, and the format names diverge in meaning ([report](review/2-check.md)) | done |
 | 2.4 | 3 | Placeholder substitution is written about eight times ([report](review/2-check.md)) | open |
 | 2.5 | 3 | File-list matching is written seven ways, though forge-packs already has a typed `FilePatterns` ([report](review/2-check.md)) | open |
 | 2.8 | 3 | Comparing with the base tree is done twice; attribution is spread over six functions ([report](review/2-check.md)) | open |
 | 2.9 | 3 | The grep and ast-grep executors share an identical driver ([report](review/2-check.md)) | open |
-| 2.15 | 3 | Ad hoc version parsing next to `forge_core::version` ([report](review/2-check.md)) | open |
+| 2.15 | 3 | Ad hoc version parsing next to `forge_core::version` ([report](review/2-check.md)) | done |
 | 2.18 | 3 | `Fixes::Needed` blocking is done twice ([report](review/2-check.md)) | open |
 | 2.19 | 3 | Smaller duplications in `change.rs` and `locks.rs` ([report](review/2-check.md)) | open |
 | 2.20 | 3 | Confirms the known "three thread pools" theme ([report](review/2-check.md)) | done |
 | 3.2 | 3 | `{name}` templates are filled by at least 6 implementations in scope, with different semantics ([report](review/3-tools-capabilities-launcher.md)) | open |
-| 3.4 | 3 | config/mod.rs: the same setup step 6 times, a per-directory loop twice, and tables that are always TOML ([report](review/3-tools-capabilities-launcher.md)) | open |
+| 3.4 | 3 | config/mod.rs: the same setup step 6 times, a per-directory loop twice, and tables that are always TOML ([report](review/3-tools-capabilities-launcher.md)) | done |
 | 3.6 | 3 | resolve.rs: a mechanism repeated three times and an exception bolted on ([report](review/3-tools-capabilities-launcher.md)) | open |
 | 3.7 | 3 | Provisioning: hidden global state, stringly typed kinds, duplicated messages, and policy structs nobody sets ([report](review/3-tools-capabilities-launcher.md)) | done |
 | 3.8 | 3 | A pinned release is downloaded and installed twice, and "exact version" is represented twice ([report](review/3-tools-capabilities-launcher.md)) | done |
 | 3.9 | 3 | Two line-pattern languages for reading plain output ([report](review/3-tools-capabilities-launcher.md)) | open |
-| 3.11 | 3 | JSON is edited by two engines in the same module ([report](review/3-tools-capabilities-launcher.md)) | open |
+| 3.11 | 3 | JSON is edited by two engines in the same module ([report](review/3-tools-capabilities-launcher.md)) | done |
 | 4.23 | 3 | Two path normalisers in the hooks ([report](review/4-app-hooks.md)) | open |
-| 5.1 | 3 | Dependency manifests are re-read in three extensions, duplicating ecosystem data and code (≈ 200 lines saved) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | open |
+| 5.1 | 3 | Dependency manifests are re-read in three extensions, duplicating ecosystem data and code (≈ 200 lines saved) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | done in part: the action request carries the unit's dependencies; compose advice and pytest settings read them; new-deps still reads manifests (it needs base-side declarations, raw specs and private-index sources the request lacks), open |
 | 5.2 | 3 | Extensions walk the repository even though the request already lists the unit's files (≈ 90 lines saved, and one exclusion policy fewer) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | open |
 | 5.3 | 3 | The two type services duplicate one LSP type-server skeleton (≈ 250-300 lines saved) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | done |
 | 5.4 | 3 | `Server.tsserver: bool` switches every method of the TypeScript server ([report](review/5-extensions-ecosystems-sdk-cli.md)) | done |
@@ -157,21 +157,21 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | 5.14 | 3 | "The nearest X at or above a directory" is written four times (≈ 25 lines saved) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | open |
 | 5.15 | 3 | Path normalisation is copied three times next to forge-core's (≈ 35 lines saved) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | open |
 | 5.16 | 3 | A third repository walk inside the TypeScript type service ([report](review/5-extensions-ecosystems-sdk-cli.md)) | done |
-| 5.17 | 3 | Two YAML stacks, two TOML readers, and two add-only TOML editors (≈ 40 lines saved) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | open |
+| 5.17 | 3 | Two YAML stacks, two TOML readers, and two add-only TOML editors (≈ 40 lines saved) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | done |
 | 5.18 | 3 | Registration boilerplate (≈ 120 lines saved) ([report](review/5-extensions-ecosystems-sdk-cli.md)) | open |
 | 5.20 | 3 | Small asymmetries between the two write-deps functions ([report](review/5-extensions-ecosystems-sdk-cli.md)) | open |
 | 6.1 | 3 | forge-guard parses command options about nine times, by rules that differ slightly ([report](review/6-guard-apply-services.md)) | done: one tokenizer (forge-guard line/args.rs) over one vocabulary; wrapper, shell and stdin options are classes of the command's options; named/joined and the eight walkers' own loops gone |
 | 6.2 | 3 | "What else runs" is six separate model mechanisms, each with its own path in `emit` ([report](review/6-guard-apply-services.md)) | done (domain): one `Runs` list (script/split option, input, arguments, between markers) walked by one loop in `emit`; the YAML format is unchanged (its wire is forge-packs', step 2) |
 | 6.5 | 3 | forge-apply: five artifact kinds, each with its own parallel copy of every concept ([report](review/6-guard-apply-services.md)) | open |
-| 6.6 | 3 | record.rs: TOML written by hand, beside wire structs that re-implement `deny_unknown_fields` ([report](review/6-guard-apply-services.md)) | open |
-| 6.7 | 3 | Setup file edits are written per format, two to three times, and YAML is edited by hand in four places ([report](review/6-guard-apply-services.md)) | open |
+| 6.6 | 3 | record.rs: TOML written by hand, beside wire structs that re-implement `deny_unknown_fields` ([report](review/6-guard-apply-services.md)) | done |
+| 6.7 | 3 | Setup file edits are written per format, two to three times, and YAML is edited by hand in four places ([report](review/6-guard-apply-services.md)) | done in part: one file_edit for the toml/json/yaml/ini steps, write_action without the NoRunner fake; one Edit step by file format needs a setup schema change in the setup-actions agent's files, open |
 | 6.8 | 3 | forge-services: one lifecycle, driven four different ways ([report](review/6-guard-apply-services.md)) | done |
 | 6.9 | 3 | forge-services: the supervised child relay is written three times ([report](review/6-guard-apply-services.md)) | done |
 | 6.14 | 3 | Paths are resolved four ways, with two normalizers ([report](review/6-guard-apply-services.md)) | open |
 | 6.19 | 3 | forge-apply: small duplications and pass-throughs ([report](review/6-guard-apply-services.md)) | open |
 | 6.21 | 3 | forge-guard: small duplications ([report](review/6-guard-apply-services.md)) | done: one `installs` iterator, one pipeline-stage walk |
-| 7.1 | 3 | Two readers of "a config file as a value" that disagree on what the same format names mean ([report](review/7-core-model-build.md)) | open |
-| 7.2 | 3 | Reading a manifest's dependencies is implemented twice (model and check) ([report](review/7-core-model-build.md)) | open |
+| 7.1 | 3 | Two readers of "a config file as a value" that disagree on what the same format names mean ([report](review/7-core-model-build.md)) | done |
+| 7.2 | 3 | Reading a manifest's dependencies is implemented twice (model and check) ([report](review/7-core-model-build.md)) | done |
 | 7.9 | 3 | Glob concepts duplicated across layers ([report](review/7-core-model-build.md)) | open |
 | 7.13 | 3 | Small duplications inside eval and activation ([report](review/7-core-model-build.md)) | open |
 | 7.14 | 3 | World ports only half enforced ([report](review/7-core-model-build.md)) | open |
