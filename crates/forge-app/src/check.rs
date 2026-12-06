@@ -272,7 +272,7 @@ fn quoted(s: &str) -> String {
 #[derive(Serialize)]
 struct JsonFinding<'a> {
     rule: &'a str,
-    severity: &'static str,
+    severity: Severity,
     path: Option<&'a str>,
     line: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -298,10 +298,7 @@ fn json_report(r: &RunResult) -> Value {
             let pos = f.location.as_ref().and_then(|l| l.position);
             JsonFinding {
                 rule: f.rule.as_str(),
-                severity: match f.severity {
-                    Severity::Error => "error",
-                    Severity::Advice => "advice",
-                },
+                severity: f.severity,
                 path: f.location.as_ref().map(|l| l.path.as_str()),
                 line: pos.map(|p| p.line),
                 column: pos.and_then(|p| p.column),
