@@ -134,7 +134,7 @@ fn grep(g: &wr::Grep, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) {
     };
     let fields: Option<BTreeSet<String>> = DataName::parse(table)
         .ok()
-        .and_then(|n| ctx.data.get(&n))
+        .and_then(|n| ctx.names.data.get(&n))
         .map(|entries| entries.values().filter_map(Value::as_object).flat_map(|o| o.keys().cloned()).collect());
     if let Some(pattern) = &g.pattern
         && let Some(name) = fields_named(pattern).first()
@@ -203,7 +203,8 @@ fn leaf_paths(map: &Map<String, Value>, at: &mut Vec<String>, out: &mut Vec<Vec<
 /// 03.59: each `keys` place has a format: its own, else the `config-formats` data's for its name, else for its
 /// extension.
 fn keys_formats(k: &wr::Keys, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) {
-    let formats = DataName::parse(CONFIG_FORMATS).ok().and_then(|n| ctx.data.get(&n)).cloned().unwrap_or_default();
+    let formats =
+        DataName::parse(CONFIG_FORMATS).ok().and_then(|n| ctx.names.data.get(&n)).cloned().unwrap_or_default();
     let known = |place: &str| {
         let name = place.rsplit('/').next().unwrap_or(place);
         formats.contains_key(name)

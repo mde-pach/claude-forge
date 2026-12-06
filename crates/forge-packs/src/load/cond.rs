@@ -5,7 +5,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::version::VersionRange;
 
-use crate::ids::{EcosystemId, FactName, PackId, RoleName, RuleId, SourceName};
+use crate::ids::{
+    CapabilityId, DataName, EcosystemId, FactName, LanguageId, PackId, RoleName, RuleId, SourceName, ToolId,
+};
 use crate::issues::{FileRef, Issues, ptr};
 use crate::load::globs;
 use crate::model::condition::{Atom, Condition, EvalTime, KeyAtom, KeyTest, Node, Plan, Run, Site};
@@ -19,16 +21,94 @@ pub(crate) struct FactInfo {
     pub(crate) time: EvalTime,
 }
 
-/// Every name a condition may reference.
+/// Every name an item may reference, once loaded.
 #[derive(Debug, Default)]
 pub(crate) struct Names {
     pub(crate) packs: BTreeSet<PackId>,
     pub(crate) roles: BTreeSet<RoleName>,
     pub(crate) rules: BTreeSet<RuleId>,
+    pub(crate) capabilities: BTreeSet<CapabilityId>,
     pub(crate) facts: BTreeMap<FactName, FactInfo>,
     pub(crate) ecosystems: BTreeSet<EcosystemId>,
     pub(crate) sources: BTreeSet<SourceName>,
-    pub(crate) languages: BTreeSet<crate::ids::LanguageId>,
+    pub(crate) languages: BTreeSet<LanguageId>,
+    pub(crate) tools: BTreeSet<ToolId>,
+    /// Every data name, with its merged entries by key.
+    pub(crate) data: BTreeMap<DataName, BTreeMap<String, serde_json::Value>>,
+}
+
+/// A name an item references: it parses, and names something loaded (02.54).
+pub(crate) trait Named: Sized {
+    /// What it names, in "no <noun> X is loaded".
+    const NOUN: &'static str;
+    fn parse_name(s: &str) -> Result<Self, String>;
+    fn is_loaded(&self, names: &Names) -> bool;
+}
+
+macro_rules! named {
+    ($($t:ty, $noun:literal, |$names:ident, $id:ident| $loaded:expr;)*) => {$(
+        impl Named for $t {
+            const NOUN: &'static str = $noun;
+            fn parse_name(s: &str) -> Result<Self, String> {
+                <$t>::parse(s).map_err(|e| e.to_string())
+            }
+            fn is_loaded(&self, $names: &Names) -> bool {
+                let $id = self;
+                $loaded
+            }
+        }
+    )*};
+}
+
+named! {
+    PackId, "pack", |n, id| n.packs.contains(id);
+    RoleName, "role", |n, id| n.roles.contains(id);
+    RuleId, "rule", |n, id| n.rules.contains(id);
+    CapabilityId, "capability", |n, id| n.capabilities.contains(id);
+    FactName, "fact", |n, id| n.facts.contains_key(id);
+    EcosystemId, "ecosystem", |n, id| n.ecosystems.contains(id);
+    SourceName, "dependency source", |n, id| n.sources.contains(id);
+    LanguageId, "language", |n, id| n.languages.contains(id);
+    ToolId, "tool", |n, id| n.tools.contains(id);
+    DataName, "data", |n, id| n.data.contains_key(id);
+}
+
+impl Names {
+    /// The name `s` written at `pointer`, when it parses and names something loaded; else an issue there.
+    pub(crate) fn resolve<T: Named>(&self, s: &str, file: &FileRef, pointer: String, issues: &mut Issues) -> Option<T> {
+        match T::parse_name(s) {
+            Ok(id) if id.is_loaded(self) => Some(id),
+            Ok(_) => {
+                issues.error(file, pointer, format!("no {} {s} is loaded (02.54)", T::NOUN));
+                None
+            }
+            Err(e) => {
+                issues.error(file, pointer, e);
+                None
+            }
+        }
+    }
+
+    /// Every name of `list`, written at `pointer`/i; `None` when one does not resolve.
+    pub(crate) fn resolve_all<T: Named>(
+        &self,
+        list: &[String],
+        file: &FileRef,
+        pointer: &str,
+        issues: &mut Issues,
+    ) -> Option<Vec<T>> {
+        let mut ok = true;
+        let out = list
+            .iter()
+            .enumerate()
+            .filter_map(|(i, s)| {
+                let id = self.resolve(s, file, ptr(pointer, i), issues);
+                ok &= id.is_some();
+                id
+            })
+            .collect();
+        ok.then_some(out)
+    }
 }
 
 /// Where a condition is being compiled, for issues.
@@ -178,7 +258,7 @@ fn node(c: &w::Condition, at: &At<'_>, names: &Names, issues: &mut Issues) -> Op
     }
     if let Some(d) = &c.dep {
         let at = at.sub("dep");
-        if let Some(eco) = ecosystem(&d.ecosystem, &at.sub("ecosystem"), names, issues)
+        if let Some(eco) = names.resolve(&d.ecosystem, at.file, ptr(&at.pointer, "ecosystem"), issues)
             && let Ok(range) = range(d.version.as_deref(), &at.sub("version"), issues)
         {
             let names = d.name.clone().into_vec();
@@ -198,21 +278,19 @@ fn node(c: &w::Condition, at: &At<'_>, names: &Names, issues: &mut Issues) -> Op
     }
     if let Some(s) = &c.declares {
         let at = at.sub("declares");
-        match SourceName::parse(s) {
-            Ok(n) if names.sources.contains(&n) => push(&mut out, Atom::Declares(n), &at, issues),
-            Ok(n) => issues.error(at.file, at.pointer.clone(), format!("no dependency source is named {n} (02.54)")),
-            Err(e) => issues.error(at.file, at.pointer.clone(), e.to_string()),
+        if let Some(n) = names.resolve(s, at.file, at.pointer.clone(), issues) {
+            push(&mut out, Atom::Declares(n), &at, issues);
         }
     }
     if let Some(e) = &c.library {
         let at = at.sub("library");
-        if let Some(eco) = ecosystem(e, &at, names, issues) {
+        if let Some(eco) = names.resolve(e, at.file, at.pointer.clone(), issues) {
             push(&mut out, Atom::Library(eco), &at, issues);
         }
     }
     if let Some(e) = &c.published {
         let at = at.sub("published");
-        if let Some(eco) = ecosystem(e, &at, names, issues) {
+        if let Some(eco) = names.resolve(e, at.file, at.pointer.clone(), issues) {
             push(&mut out, Atom::Published(eco), &at, issues);
         }
     }
@@ -220,17 +298,13 @@ fn node(c: &w::Condition, at: &At<'_>, names: &Names, issues: &mut Issues) -> Op
         let at = at.sub("facts");
         for (name, values) in facts {
             let at = at.sub(name);
-            let fact = match FactName::parse(name) {
-                Ok(f) => f,
-                Err(e) => {
-                    issues.error(at.file, at.pointer.clone(), e.to_string());
-                    continue;
-                }
-            };
-            let Some(info) = names.facts.get(&fact) else {
-                issues.error(at.file, at.pointer.clone(), format!("no fact {fact} is declared (02.54)"));
+            let Some((fact, info)) = names
+                .resolve::<FactName>(name, at.file, at.pointer.clone(), issues)
+                .and_then(|f| names.facts.get_key_value(&f))
+            else {
                 continue;
             };
+            let fact = fact.clone();
             let values = values.clone().into_vec();
             let unknown: Vec<&String> = values.iter().filter(|v| !info.values.contains(v)).collect();
             if !unknown.is_empty() {
@@ -250,35 +324,19 @@ fn node(c: &w::Condition, at: &At<'_>, names: &Names, issues: &mut Issues) -> Op
     }
     if let Some(list) = &c.packs {
         let at = at.sub("packs");
-        let ids = resolve(list, &at, issues, |s| {
-            PackId::parse(s)
-                .map_err(|e| e.to_string())
-                .map(|id| names.packs.contains(&id).then_some(id))
-                .map(|o| (o, "pack"))
-        });
-        if let Some(ids) = ids {
+        if let Some(ids) = names.resolve_all(list, at.file, &at.pointer, issues) {
             push(&mut out, Atom::Packs(ids), &at, issues);
         }
     }
     if let Some(list) = &c.roles {
         let at = at.sub("roles");
-        if let Some(ids) = resolve(list, &at, issues, |s| {
-            RoleName::parse(s)
-                .map_err(|e| e.to_string())
-                .map(|id| names.roles.contains(&id).then_some(id))
-                .map(|o| (o, "role"))
-        }) {
+        if let Some(ids) = names.resolve_all(list, at.file, &at.pointer, issues) {
             push(&mut out, Atom::Roles(ids), &at, issues);
         }
     }
     if let Some(list) = &c.rules {
         let at = at.sub("rules");
-        if let Some(ids) = resolve(list, &at, issues, |s| {
-            RuleId::parse(s)
-                .map_err(|e| e.to_string())
-                .map(|id| names.rules.contains(&id).then_some(id))
-                .map(|o| (o, "rule"))
-        }) {
+        if let Some(ids) = names.resolve_all(list, at.file, &at.pointer, issues) {
             push(&mut out, Atom::Rules(ids), &at, issues);
         }
     }
@@ -308,45 +366,6 @@ fn node(c: &w::Condition, at: &At<'_>, names: &Names, issues: &mut Issues) -> Op
 
 fn join(v: &[&String]) -> String {
     v.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", ")
-}
-
-/// Resolves a list of ids: `lookup` parses one and says whether it is loaded (`None`: not), with the kind's name.
-fn resolve<T>(
-    list: &[String],
-    at: &At<'_>,
-    issues: &mut Issues,
-    lookup: impl Fn(&str) -> Result<(Option<T>, &'static str), String>,
-) -> Option<Vec<T>> {
-    let mut out = Vec::new();
-    let mut ok = true;
-    for (i, s) in list.iter().enumerate() {
-        match lookup(s) {
-            Ok((Some(id), _)) => out.push(id),
-            Ok((None, what)) => {
-                ok = false;
-                issues.error(at.file, ptr(&at.pointer, i), format!("no {what} {s} is loaded (02.54)"));
-            }
-            Err(e) => {
-                ok = false;
-                issues.error(at.file, ptr(&at.pointer, i), e);
-            }
-        }
-    }
-    ok.then_some(out)
-}
-
-pub(crate) fn ecosystem(s: &str, at: &At<'_>, names: &Names, issues: &mut Issues) -> Option<EcosystemId> {
-    match EcosystemId::parse(s) {
-        Ok(e) if names.ecosystems.contains(&e) => Some(e),
-        Ok(e) => {
-            issues.error(at.file, at.pointer.clone(), format!("no ecosystem {e} is declared (03.53)"));
-            None
-        }
-        Err(e) => {
-            issues.error(at.file, at.pointer.clone(), e.to_string());
-            None
-        }
-    }
 }
 
 fn key_atom(k: &w::KeyAtom, at: &At<'_>, issues: &mut Issues) -> Option<KeyAtom> {

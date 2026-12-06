@@ -1,6 +1,6 @@
 //! Compiling glob lists and file-pattern lists.
 
-use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 
 use forge_core::glob::{Dialect, Glob};
 
@@ -39,13 +39,13 @@ pub(crate) fn role_files<S: AsRef<str>>(patterns: &[S]) -> Result<Globs, String>
 
 /// A file-pattern list (rule scopes, `when_changed`, file sets): globs in the scope dialect, `/`-anchored globs,
 /// `@role` entries naming a known role.
-pub(crate) fn patterns<S: AsRef<str>, V>(list: &[S], roles: &BTreeMap<RoleName, V>) -> Result<FilePatterns, String> {
+pub(crate) fn patterns<S: AsRef<str>>(list: &[S], roles: &BTreeSet<RoleName>) -> Result<FilePatterns, String> {
     let mut entries = Vec::new();
     for p in list {
         let (polarity, text) = split(p.as_ref());
         if let Some(name) = text.strip_prefix('@') {
             let role = RoleName::parse(name).map_err(|e| e.to_string())?;
-            if !roles.contains_key(&role) {
+            if !roles.contains(&role) {
                 return Err(format!("no role {role} is loaded"));
             }
             entries.push(FilePattern::Role { polarity, role });

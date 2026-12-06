@@ -9,7 +9,6 @@ use serde_json::{Map, Value};
 
 use crate::ids::{ActionId, CapabilityId, EcosystemId, LanguageId, OpName, PackId, RuleId, SetupId, ToolId};
 use crate::issues::{FileRef, ptr};
-use crate::load::cond::{self, At};
 use crate::load::{Ctx, Found, FoundSetup, globs};
 use crate::model::code::kind;
 use crate::model::condition::{AtomKind, Site};
@@ -44,7 +43,6 @@ pub(crate) struct Items {
 
 /// What a rule's checks need from elsewhere.
 struct Env<'a> {
-    capabilities: BTreeSet<String>,
     tools: &'a BTreeMap<ToolId, Tool>,
     packs: &'a BTreeMap<PackId, Pack>,
     grammars: BTreeMap<LanguageId, Option<String>>,
@@ -65,8 +63,8 @@ pub(crate) fn compile(
     grammars: BTreeMap<LanguageId, Option<String>>,
     ctx: &mut Ctx<'_>,
 ) -> Items {
-    let capabilities = found.capabilities.iter().map(|f| f.id.clone()).collect();
-    let env = Env { capabilities, tools, packs, grammars };
+    ctx.names.capabilities = found.capabilities.iter().filter_map(|f| CapabilityId::parse(&f.id).ok()).collect();
+    let env = Env { tools, packs, grammars };
     let mut items = Items::default();
     let mut setup_refs = Vec::new();
     let mut replaces: Vec<(FileRef, Owner, String, ItemClass, Vec<String>)> = Vec::new();
@@ -253,7 +251,7 @@ fn section(raw: &Value, pointer: &str) -> Section {
 }
 
 fn patterns(list: Option<&Vec<String>>, file: &FileRef, pointer: String, ctx: &mut Ctx<'_>) -> FilePatterns {
-    match globs::patterns(list.map(Vec::as_slice).unwrap_or_default(), &ctx.role_names) {
+    match globs::patterns(list.map(Vec::as_slice).unwrap_or_default(), &ctx.names.roles) {
         Ok(p) => p,
         Err(e) => {
             ctx.issues.error(file, pointer, e);
@@ -264,11 +262,6 @@ fn patterns(list: Option<&Vec<String>>, file: &FileRef, pointer: String, ctx: &m
 
 fn stand_in(s: Option<crate::wire::True>) -> StandIn {
     if s.is_some() { StandIn::Allowed } else { StandIn::Refused }
-}
-
-fn ecosystem(s: &str, file: &FileRef, pointer: String, ctx: &mut Ctx<'_>) -> Option<EcosystemId> {
-    let at = At { file, pointer, site: Site::Rule, default_file: None };
-    cond::ecosystem(s, &at, &ctx.names, &mut ctx.issues)
 }
 
 /// The item being compiled: its owner, its file, and what it may reference.
@@ -282,7 +275,7 @@ fn action(a: &wr::Action, here: &Here<'_>, pointer: String, ctx: &mut Ctx<'_>) -
     let (owner, file) = (here.owner, here.file);
     match a {
         wr::Action::Tool(t) => {
-            let tool = ctx.tool(&t.tool, file, ptr(&pointer, "tool"))?;
+            let tool = ctx.resolve::<ToolId>(&t.tool, file, ptr(&pointer, "tool"))?;
             op(&tool, (&t.op, t.args.as_ref().map_or(0, Vec::len)), here, ptr(&pointer, "op"), ctx)
                 .map(|op| Action::Tool { tool, op, args: t.args.clone().unwrap_or_default() })
         }
@@ -300,7 +293,7 @@ fn action(a: &wr::Action, here: &Here<'_>, pointer: String, ctx: &mut Ctx<'_>) -
         wr::Action::Shell(s) => {
             let mut tools = Vec::new();
             for (i, t) in s.tools.iter().flatten().enumerate() {
-                tools.push(ctx.tool(t, file, ptr(&ptr(&pointer, "tools"), i))?);
+                tools.push(ctx.resolve::<ToolId>(t, file, ptr(&ptr(&pointer, "tools"), i))?);
             }
             Some(Action::Shell { script: s.shell.clone(), tools })
         }
@@ -356,17 +349,8 @@ fn rule(
     let here = Here { owner, file, env };
     let scope = {
         let s = w.scope.as_ref();
-        let language = s.and_then(|s| s.language.as_deref()).and_then(|l| match LanguageId::parse(l) {
-            Ok(l) if ctx.names.languages.contains(&l) => Some(l),
-            Ok(l) => {
-                ctx.issues.error(file, "/scope/language", format!("no language {l} is declared (02.54)"));
-                None
-            }
-            Err(e) => {
-                ctx.issues.error(file, "/scope/language", e.to_string());
-                None
-            }
-        });
+        let language =
+            s.and_then(|s| s.language.as_deref()).and_then(|l| ctx.resolve(l, file, "/scope/language".into()));
         let files = match s.and_then(|s| s.files.as_ref()) {
             Some(list) => ScopeFiles::Matching(patterns(Some(list), file, "/scope/files".into(), ctx)),
             None => ScopeFiles::All,
@@ -374,8 +358,7 @@ fn rule(
         let scratch = if s.and_then(|s| s.scratch).is_some() { Scratch::Included } else { Scratch::Repository };
         Scope { language, files, scratch }
     };
-    let at = At { file, pointer: "/when".into(), site: Site::Rule, default_file: None };
-    let when = cond::run(w.when.as_ref(), &at, &ctx.names, &mut ctx.issues);
+    let when = ctx.run(w.when.as_ref(), file, "/when".into(), Site::Rule);
     super::checks::rule(&w, &super::checks::Subject { file, tools: env.tools, when: &when }, ctx);
     let mut enforce = Vec::new();
     for (i, e) in w.enforce.iter().enumerate() {
@@ -412,7 +395,8 @@ fn rule(
                     .collect();
                 let mut needs = Vec::new();
                 for (j, n) in a.needs.iter().flatten().enumerate() {
-                    if let Some(e) = ecosystem(&n.ecosystem, file, format!("{p}/needs/{j}/ecosystem"), ctx) {
+                    if let Some(e) = ctx.resolve::<EcosystemId>(&n.ecosystem, file, format!("{p}/needs/{j}/ecosystem"))
+                    {
                         needs.push(Need { ecosystem: e, name: n.name.clone() });
                     }
                 }
@@ -461,7 +445,7 @@ fn rule(
             }
             wr::Enforcement::Tool(t) => {
                 let p = ptr(&p, "tool");
-                ctx.tool(&t.tool, file, ptr(&p, "tool")).and_then(|tool| {
+                ctx.resolve::<ToolId>(&t.tool, file, ptr(&p, "tool")).and_then(|tool| {
                     let spec = env.tools.get(&tool);
                     if spec.is_some_and(|x| x.audit.is_none()) {
                         ctx.issues.error(file, ptr(&p, "tool"), format!("the tool {tool} has no audit"));
@@ -501,7 +485,7 @@ fn rule(
             }
             wr::Enforcement::Keys(k) => {
                 let p = ptr(&p, "keys");
-                let config = k.config.as_deref().and_then(|t| ctx.tool(t, file, ptr(&p, "config")));
+                let config = k.config.as_deref().and_then(|t| ctx.resolve::<ToolId>(t, file, ptr(&p, "config")));
                 if let Some(s) = &k.setup {
                     let setup = SetupId::parse(&s.setup);
                     let action = ActionId::parse(&s.action);
@@ -598,8 +582,7 @@ fn rule(
                 let format_stdin = r.format_stdin.as_ref().and_then(|a| action(a, &here, ptr(&p, "format_stdin"), ctx));
                 let when_changed = patterns(r.when_changed.as_ref(), file, ptr(&p, "when_changed"), ctx);
                 let config_files = patterns(r.config_files.as_ref(), file, ptr(&p, "config_files"), ctx);
-                let at = At { file, pointer: ptr(&p, "when"), site: Site::Enforcement, default_file: None };
-                let when = cond::run(r.when.as_ref(), &at, &ctx.names, &mut ctx.issues);
+                let when = ctx.run(r.when.as_ref(), file, ptr(&p, "when"), Site::Enforcement);
                 let files_via = match &r.files_via {
                     None => FilesVia::Changed,
                     Some(wr::FilesVia::Data(d)) => {
@@ -793,7 +776,7 @@ fn rule_tests(t: &wr::RuleTests, scope: &Scope, file: &FileRef, ctx: &mut Ctx<'_
     let not_matching = t.no_match.iter().flatten().enumerate().filter_map(|(i, c)| case("no_match", i, c)).collect();
     let mut deps = Vec::new();
     for (i, d) in t.deps.iter().flatten().enumerate() {
-        if let Some(e) = ecosystem(&d.ecosystem, file, format!("/tests/deps/{i}/ecosystem"), ctx) {
+        if let Some(e) = ctx.resolve::<EcosystemId>(&d.ecosystem, file, format!("/tests/deps/{i}/ecosystem")) {
             deps.push(TestDep { ecosystem: e, name: d.name.clone(), version: d.version.clone() });
         }
     }
@@ -802,8 +785,7 @@ fn rule_tests(t: &wr::RuleTests, scope: &Scope, file: &FileRef, ctx: &mut Ctx<'_
 
 fn policy(id: RuleId, f: &Found, w: wp::PolicyFile, raw: &Value, ctx: &mut Ctx<'_>) -> Option<Policy> {
     let file = &f.file.file.clone();
-    let at = At { file, pointer: "/when".into(), site: Site::Policy, default_file: None };
-    let when = cond::plan(w.when.as_ref(), &at, &ctx.names, &mut ctx.issues);
+    let when = ctx.plan(w.when.as_ref(), file, "/when".into(), Site::Policy);
     let controls = w.permissions.is_some() || w.guards.is_some() || w.sandbox.is_some();
     let body = match (&w.behaviour, controls) {
         (Some(b), false) => {
@@ -882,7 +864,7 @@ fn policy(id: RuleId, f: &Found, w: wp::PolicyFile, raw: &Value, ctx: &mut Ctx<'
                 }
                 let decider = g.decider.map(|d| DeciderRef {
                     decider: d,
-                    fact: g.fact.as_deref().and_then(|x| super::eco::fact(x, file, ptr(&p, "fact"), ctx)),
+                    fact: g.fact.as_deref().and_then(|x| ctx.resolve(x, file, ptr(&p, "fact"))),
                 });
                 let matches = match (commands, decider) {
                     (Some(c), None) => GuardMatch::Commands(c),
@@ -967,10 +949,8 @@ fn capability(
     env: &Env<'_>,
     ctx: &mut Ctx<'_>,
 ) -> Option<Capability> {
-    let ids = &env.capabilities;
     let file = &f.file.file.clone();
-    let at = At { file, pointer: "/when".into(), site: Site::Capability, default_file: None };
-    let when = cond::plan(w.when.as_ref(), &at, &ctx.names, &mut ctx.issues);
+    let when = ctx.plan(w.when.as_ref(), file, "/when".into(), Site::Capability);
     let user_level = f
         .owner
         .pack()
@@ -981,11 +961,7 @@ fn capability(
     }
     let mut yields_to = Vec::new();
     for (i, y) in w.yields_to.iter().flatten().enumerate() {
-        match CapabilityId::parse(y) {
-            Ok(c) if ids.contains(y) => yields_to.push(c),
-            Ok(_) => ctx.issues.error(file, ptr("/yields_to", i), format!("no capability {y} is loaded (02.54)")),
-            Err(e) => ctx.issues.error(file, ptr("/yields_to", i), e.to_string()),
-        }
+        yields_to.extend(ctx.resolve::<CapabilityId>(y, file, ptr("/yields_to", i)));
     }
     Some(Capability {
         id,
@@ -1010,8 +986,7 @@ fn setup(
     let file = &f.found.file.file.clone();
     let owner = &f.found.owner;
     let here = Here { owner, file, env };
-    let at = At { file, pointer: "/when".into(), site: Site::Setup, default_file: None };
-    let when = cond::plan(w.when.as_ref(), &at, &ctx.names, &mut ctx.issues);
+    let when = ctx.plan(w.when.as_ref(), file, "/when".into(), Site::Setup);
     let mut actions = Vec::new();
     let mut seen: BTreeSet<ActionId> = BTreeSet::new();
     for (i, a) in w.actions.iter().enumerate() {
@@ -1036,8 +1011,7 @@ fn setup(
                 _ => ctx.issues.error(file, format!("{p}/after/{j}"), format!("no earlier action is named {x}")),
             }
         }
-        let at = At { file, pointer: ptr(&p, "when"), site: Site::SetupAction, default_file: None };
-        let action_when = cond::plan(a.when.as_ref(), &at, &ctx.names, &mut ctx.issues);
+        let action_when = ctx.plan(a.when.as_ref(), file, ptr(&p, "when"), Site::SetupAction);
         let step = if a.toml.is_some() {
             Some(SetupStep::Toml(section(raw, &ptr(&p, "toml"))))
         } else if a.json.is_some() {
@@ -1054,7 +1028,7 @@ fn setup(
             }
             Some(SetupStep::Ignore(section(raw, &ptr(&p, "ignore"))))
         } else if let Some(add) = &a.add {
-            ctx.tool(&add.tool, file, format!("{p}/add/tool")).map(SetupStep::AddTool)
+            ctx.resolve::<ToolId>(&add.tool, file, format!("{p}/add/tool")).map(SetupStep::AddTool)
         } else if let Some(t) = &a.template {
             if !f.templates.contains_key(&t.template) {
                 ctx.issues.error(
@@ -1065,7 +1039,7 @@ fn setup(
             }
             Some(SetupStep::Template { file: t.file.clone(), template: t.template.clone() })
         } else if let Some(o) = &a.operation {
-            ctx.tool(&o.tool, file, format!("{p}/operation/tool")).and_then(|tool| {
+            ctx.resolve::<ToolId>(&o.tool, file, format!("{p}/operation/tool")).and_then(|tool| {
                 let op = op(&tool, (&o.op, 0), &here, format!("{p}/operation/op"), ctx)?;
                 Some(SetupStep::Operation { tool, op, creates: o.creates.clone() })
             })

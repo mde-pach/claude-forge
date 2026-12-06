@@ -17,10 +17,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use rayon::prelude::*;
 
 use crate::catalog::Catalog;
-use crate::ids::{CodeName, DataName, PackId, RoleName, ToolId};
+use crate::ids::{CodeName, DataName, PackId, ToolId};
 use crate::issues::{FileRef, Issues, Origin, ptr};
 use crate::model::code::{CodeEntry, CodeKind, CodeRef, Inventory, kind};
-use crate::model::condition::Site;
+use crate::model::condition::{Condition, Plan, Run, Site};
 use crate::model::items::{Activation, Level, Norm, Pack, Shape, ToolOff};
 use crate::model::support::Data;
 use crate::model::{Owner, Provenance};
@@ -67,10 +67,6 @@ pub(crate) struct Ctx<'a> {
     pub(crate) data_consumed: BTreeSet<DataName>,
     /// The data `files_via` names: their `related` entries are checked once read (04.129).
     pub(crate) related_data: BTreeSet<DataName>,
-    /// Every data name loaded, with its merged entries by key.
-    pub(crate) data: BTreeMap<DataName, BTreeMap<String, serde_json::Value>>,
-    pub(crate) tool_ids: BTreeSet<ToolId>,
-    pub(crate) role_names: BTreeMap<RoleName, ()>,
     /// Code entries' raw `data`, `roles` and `tools`, checked once every name is known (02.45).
     pending_code: BTreeMap<(CodeKind, CodeName), PendingCode>,
     /// The ast-grep rules to compile (04.22), all at once once the items are read.
@@ -138,35 +134,16 @@ impl Ctx<'_> {
         Some(CodeRef::new(n, entry.pack.clone()))
     }
 
-    pub(crate) fn tool(&mut self, s: &str, file: &FileRef, pointer: String) -> Option<ToolId> {
-        match ToolId::parse(s) {
-            Ok(t) if self.tool_ids.contains(&t) => Some(t),
-            Ok(t) => {
-                self.issues.error(file, pointer, format!("no tool {t} is loaded (02.54)"));
-                None
-            }
-            Err(e) => {
-                self.issues.error(file, pointer, e.to_string());
-                None
-            }
-        }
+    /// The name `s` written at `pointer`, when it names something loaded (02.54).
+    pub(crate) fn resolve<T: cond::Named>(&mut self, s: &str, file: &FileRef, pointer: String) -> Option<T> {
+        self.names.resolve(s, file, pointer, &mut self.issues)
     }
 
+    /// A data name some item reads: it is loaded, and counts as read (02.38).
     pub(crate) fn data_name(&mut self, s: &str, file: &FileRef, pointer: String) -> Option<DataName> {
-        match DataName::parse(s) {
-            Ok(d) if self.data.contains_key(&d) => {
-                self.data_consumed.insert(d.clone());
-                Some(d)
-            }
-            Ok(d) => {
-                self.issues.error(file, pointer, format!("no data {d} is loaded (02.54)"));
-                None
-            }
-            Err(e) => {
-                self.issues.error(file, pointer, e.to_string());
-                None
-            }
-        }
+        let d: DataName = self.resolve(s, file, pointer)?;
+        self.data_consumed.insert(d.clone());
+        Some(d)
     }
 
     /// A data entry named `<data>.<key>`: the data is loaded and has the key; it counts as read (02.38).
@@ -176,15 +153,33 @@ impl Ctx<'_> {
             return None;
         };
         let name = self.data_name(name, file, pointer.clone())?;
-        if !self.data.get(&name).is_some_and(|entries| entries.contains_key(key)) {
+        if !self.names.data.get(&name).is_some_and(|entries| entries.contains_key(key)) {
             self.issues.error(file, pointer, format!("the data {name} has no key {key} (02.54)"));
             return None;
         }
         Some((name, key.to_owned()))
     }
 
-    pub(crate) fn at<'f>(&self, file: &'f FileRef, pointer: String, site: Site) -> At<'f> {
-        At { file, pointer, site, default_file: None }
+    /// A plan-time site's condition, written at `pointer` (absent: always).
+    pub(crate) fn plan(
+        &mut self,
+        c: Option<&wire::condition::Condition>,
+        file: &FileRef,
+        pointer: String,
+        site: Site,
+    ) -> Condition<Plan> {
+        cond::plan(c, &At { file, pointer, site, default_file: None }, &self.names, &mut self.issues)
+    }
+
+    /// A run-time site's condition, written at `pointer` (absent: always).
+    pub(crate) fn run(
+        &mut self,
+        c: Option<&wire::condition::Condition>,
+        file: &FileRef,
+        pointer: String,
+        site: Site,
+    ) -> Condition<Run> {
+        cond::run(c, &At { file, pointer, site, default_file: None }, &self.names, &mut self.issues)
     }
 }
 
@@ -208,10 +203,7 @@ pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog
             .collect(),
         code: BTreeMap::new(),
         data_consumed: BTreeSet::new(),
-        data: BTreeMap::new(),
         related_data: BTreeSet::new(),
-        tool_ids: BTreeSet::new(),
-        role_names: BTreeMap::new(),
         pending_code: BTreeMap::new(),
         ast_grep_checks: Vec::new(),
     };
@@ -245,7 +237,6 @@ pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog
     // Names.
     let roles = support::gather_roles(&layout, &mut ctx);
     ctx.names.roles = roles.iter().map(|(n, _)| n.clone()).collect();
-    ctx.role_names = ctx.names.roles.iter().map(|n| (n.clone(), ())).collect();
     for f in rules_found.iter().chain(&policies_found) {
         if let Ok(id) = crate::ids::RuleId::parse(&f.id) {
             ctx.names.rules.insert(id);
@@ -260,9 +251,9 @@ pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog
     let eco_wire = eco::read(&layout, &mut ctx);
     eco::names(&eco_wire, &mut ctx);
     let tools_found = support::gather_tools(&layout, &mut ctx);
-    ctx.tool_ids = tools_found.keys().cloned().collect();
+    ctx.names.tools = tools_found.keys().cloned().collect();
     let (data, data_files) = read_data(&layout, &mut ctx);
-    ctx.data.clone_from(&data);
+    ctx.names.data.clone_from(&data);
 
     // Compile.
     let mut packs = compile_packs(&layout, pack_wire, &mut ctx);
@@ -439,17 +430,13 @@ fn check_code_entries(ctx: &mut Ctx<'_>) {
         }
         let mut r = Vec::new();
         for (i, s) in roles.iter().enumerate() {
-            match RoleName::parse(s) {
-                Ok(n) if ctx.role_names.contains_key(&n) => r.push(n),
-                Ok(n) => {
-                    ctx.issues.error(&file, ptr(&ptr(&pointer, "roles"), i), format!("no role {n} is loaded (02.45)"))
-                }
-                Err(e) => ctx.issues.error(&file, ptr(&ptr(&pointer, "roles"), i), e.to_string()),
+            if let Some(n) = ctx.resolve(s, &file, ptr(&ptr(&pointer, "roles"), i)) {
+                r.push(n);
             }
         }
         let mut t = Vec::new();
         for (i, s) in tools.iter().enumerate() {
-            if let Some(id) = ctx.tool(s, &file, ptr(&ptr(&pointer, "tools"), i)) {
+            if let Some(id) = ctx.resolve::<ToolId>(s, &file, ptr(&ptr(&pointer, "tools"), i)) {
                 t.push(id);
             }
         }
@@ -545,10 +532,7 @@ fn compile_packs(
                 user_level_holds(dir, &w, &file, &mut ctx.issues);
                 Activation::User
             }
-            Level::Project => {
-                let at = ctx.at(&file, "/when".into(), Site::Pack);
-                Activation::When(cond::plan(w.when.as_ref(), &at, &ctx.names, &mut ctx.issues))
-            }
+            Level::Project => Activation::When(ctx.plan(w.when.as_ref(), &file, "/when".into(), Site::Pack)),
         };
         if let Some(when) = &w.when {
             let named: Vec<PackId> = all_packs_named(when).into_iter().filter_map(|p| PackId::parse(&p).ok()).collect();
@@ -568,9 +552,9 @@ fn compile_packs(
             .iter()
             .flatten()
             .enumerate()
-            .map(|(i, n)| {
-                let at = ctx.at(&file, ptr(&ptr("/norms", i), "when"), Site::Norm);
-                Norm { text: n.text.clone(), when: cond::plan(n.when.as_ref(), &at, &ctx.names, &mut ctx.issues) }
+            .map(|(i, n)| Norm {
+                text: n.text.clone(),
+                when: ctx.plan(n.when.as_ref(), &file, ptr(&ptr("/norms", i), "when"), Site::Norm),
             })
             .collect();
         let settings = w
@@ -579,7 +563,7 @@ fn compile_packs(
             .and_then(|s| check_shape(s, "/settings", &file, &mut ctx.issues).then(|| Shape::new(s.clone())));
         let mut tool_off = Vec::new();
         for (i, t) in w.tool_off.iter().flatten().enumerate() {
-            if let Some(tool) = ctx.tool(&t.tool, &file, ptr(&ptr("/tool_off", i), "tool")) {
+            if let Some(tool) = ctx.resolve::<ToolId>(&t.tool, &file, ptr(&ptr("/tool_off", i), "tool")) {
                 tool_off.push(ToolOff { tool, code: t.code.clone(), reason: t.reason.clone() });
             }
         }

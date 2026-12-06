@@ -5,11 +5,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use forge_core::version::Version;
 use serde_json::Value;
 
-use crate::ids::{CommandId, DataName, OpName, RoleName, ToolId};
+use crate::ids::{CommandId, DataName, EcosystemId, FactName, OpName, RoleName, ToolId};
 use crate::issues::{Origin, ptr};
-use crate::load::cond::{self, At};
 use crate::load::layout::{ItemKind, Layout};
-use crate::load::{Ctx, Found, eco, find_cycle, globs};
+use crate::load::{Ctx, Found, find_cycle, globs};
 use crate::model::code::kind;
 use crate::model::condition::Site;
 use crate::model::support::{
@@ -84,11 +83,7 @@ pub(crate) fn compile_roles(found: Vec<(RoleName, RoleFound)>, ctx: &mut Ctx<'_>
         };
         let mut part_of = Vec::new();
         for (i, p) in r.wire.part_of.iter().flatten().enumerate() {
-            match RoleName::parse(p) {
-                Ok(n) if ctx.role_names.contains_key(&n) => part_of.push(n),
-                Ok(n) => ctx.issues.error(&file, ptr("/part_of", i), format!("no role {n} is loaded (03.45)")),
-                Err(e) => ctx.issues.error(&file, ptr("/part_of", i), e.to_string()),
-            }
+            part_of.extend(ctx.resolve::<RoleName>(p, &file, ptr("/part_of", i)));
         }
         let w = &r.wire;
         let markers: BTreeSet<RoleMarker> = [
@@ -280,22 +275,18 @@ pub(crate) fn compile_tools(found: BTreeMap<ToolId, ToolFound>, ctx: &mut Ctx<'_
         }
         let mut packages = BTreeMap::new();
         for (eco_name, pkg) in w.packages.iter().flatten() {
-            let at = At { file: &file, pointer: ptr("/packages", eco_name), site: Site::Signal, default_file: None };
-            if let Some(e) = cond::ecosystem(eco_name, &at, &ctx.names, &mut ctx.issues) {
+            if let Some(e) = ctx.resolve::<EcosystemId>(eco_name, &file, ptr("/packages", eco_name)) {
                 packages.insert(e, pkg.clone());
             }
         }
         let mut substitutes = Vec::new();
         for (i, s) in w.substitutes.iter().flatten().enumerate() {
             let p = ptr("/substitutes", i);
-            let Some(tool) = ctx.tool(&s.tool, &file, ptr(&p, "tool")) else {
+            let Some(tool) = ctx.resolve::<ToolId>(&s.tool, &file, ptr(&p, "tool")) else {
                 continue;
             };
             let when = match (&s.when, s.when_unavailable) {
-                (Some(c), None) => {
-                    let at = At { file: &file, pointer: ptr(&p, "when"), site: Site::Substitute, default_file: None };
-                    SubstituteWhen::Holds(cond::run(Some(c), &at, &ctx.names, &mut ctx.issues))
-                }
+                (Some(c), None) => SubstituteWhen::Holds(ctx.run(Some(c), &file, ptr(&p, "when"), Site::Substitute)),
                 (None, Some(_)) => SubstituteWhen::Unavailable,
                 _ => {
                     ctx.issues.error(&file, p, "a substitute gives when or when_unavailable: true, one of them");
@@ -384,8 +375,7 @@ pub(crate) fn compile_tools(found: BTreeMap<ToolId, ToolFound>, ctx: &mut Ctx<'_
         let mut readers = BTreeMap::new();
         for (name, r) in w.read.iter().flatten() {
             let p = ptr("/read", name);
-            let at = At { file: &file, pointer: ptr(&p, "when"), site: Site::Reader, default_file: None };
-            let when = cond::run(r.when.as_ref(), &at, &ctx.names, &mut ctx.issues);
+            let when = ctx.run(r.when.as_ref(), &file, ptr(&p, "when"), Site::Reader);
             let mut data: Vec<DataName> = Vec::new();
             for (k, written) in r.writes.iter().flatten() {
                 if let Some(d) = &written.data
@@ -399,11 +389,8 @@ pub(crate) fn compile_tools(found: BTreeMap<ToolId, ToolFound>, ctx: &mut Ctx<'_
             {
                 data.push(d);
             }
-            if let Some(role) = &r.role
-                && RoleName::parse(role.strip_prefix('@').unwrap_or(role))
-                    .map_or(true, |n| !ctx.role_names.contains_key(&n))
-            {
-                ctx.issues.error(&file, ptr(&p, "role"), format!("no role {role} is loaded (02.54)"));
+            if let Some(role) = &r.role {
+                ctx.resolve::<RoleName>(role.strip_prefix('@').unwrap_or(role), &file, ptr(&p, "role"));
             }
             for (pattern_ptr, text) in reader_patterns(r, &p) {
                 if let Err(e) = Pattern::new(text) {
@@ -478,10 +465,8 @@ fn compile_provision(
     ctx: &mut Ctx<'_>,
 ) -> Option<Provision> {
     let v = version(&pv.version, file, "/provision/version".into(), ctx)?;
-    let expose = pv.expose.as_ref().map(|e| {
-        let at = At { file, pointer: "/provision/expose/when".into(), site: Site::Expose, default_file: None };
-        cond::plan(Some(&e.when), &at, &ctx.names, &mut ctx.issues)
-    });
+    let expose =
+        pv.expose.as_ref().map(|e| ctx.plan(Some(&e.when), file, "/provision/expose/when".into(), Site::Expose));
     Some(Provision { version: v, expose, spec: Section::new(raw.get("provision").cloned().unwrap_or(Value::Null)) })
 }
 
@@ -657,13 +642,13 @@ pub(crate) fn compile_commands(layout: &Layout, ctx: &mut Ctx<'_>) -> BTreeMap<C
             continue;
         };
         if let Some(m) = &w.managed_by {
-            eco::fact(m, &file, "/managed_by".into(), ctx);
+            ctx.resolve::<FactName>(m, &file, "/managed_by".into());
         }
         if let Some(m) = &w.manager {
-            eco::fact(&m.fact, &file, "/manager/fact".into(), ctx);
+            ctx.resolve::<FactName>(&m.fact, &file, "/manager/fact".into());
         }
         for (i, d) in w.declared.iter().flatten().enumerate() {
-            eco::fact(&d.fact, &file, format!("/declared/{i}/fact"), ctx);
+            ctx.resolve::<FactName>(&d.fact, &file, format!("/declared/{i}/fact"));
         }
         out.insert(id.clone(), CommandModel { id, provenance: f.provenance(), model: Section::new(raw) });
     }

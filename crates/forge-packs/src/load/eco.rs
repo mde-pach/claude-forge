@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
-use crate::ids::{EcosystemId, FactName, LanguageId, PackId, SourceName};
+use crate::ids::{EcosystemId, FactName, LanguageId, PackId, SourceName, ToolId};
 use crate::issues::{FileRef, Origin, ptr};
 use crate::load::cond::{self, At, FactInfo};
 use crate::load::{Ctx, find_cycle, globs};
@@ -237,7 +237,7 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
                 .write_deps
                 .as_deref()
                 .and_then(|n| ctx.code_ref::<kind::WriteDeps>(n, &owner, file, ptr(&p, "write_deps")));
-            let manager = e.manager.as_deref().and_then(|m| fact(m, file, ptr(&p, "manager"), ctx));
+            let manager = e.manager.as_deref().and_then(|m| ctx.resolve(m, file, ptr(&p, "manager")));
             index.ecosystems.insert(
                 eid.clone(),
                 Ecosystem {
@@ -283,8 +283,7 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
                         continue;
                     }
                 };
-                let at = At { file, pointer: ptr(&p, "when"), site: Site::Signal, default_file: None };
-                let when = cond::run(s.when.as_ref(), &at, &ctx.names, &mut ctx.issues);
+                let when = ctx.run(s.when.as_ref(), file, ptr(&p, "when"), Site::Signal);
                 signals.entry(n.clone()).or_default().push((
                     s.rank,
                     f.origin,
@@ -302,7 +301,7 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
         }
         for (i, d) in f.wire.dependencies.iter().flatten().enumerate() {
             let p = ptr("/dependencies", i);
-            let Some(eco) = ecosystem(&d.ecosystem, file, ptr(&p, "ecosystem"), ctx) else {
+            let Some(eco) = ctx.resolve::<EcosystemId>(&d.ecosystem, file, ptr(&p, "ecosystem")) else {
                 continue;
             };
             let mut read = Vec::new();
@@ -332,7 +331,7 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
         }
         for (i, l) in f.wire.locks.iter().flatten().enumerate() {
             let p = ptr("/locks", i);
-            let Some(eco) = ecosystem(&l.ecosystem, file, ptr(&p, "ecosystem"), ctx) else {
+            let Some(eco) = ctx.resolve::<EcosystemId>(&l.ecosystem, file, ptr(&p, "ecosystem")) else {
                 continue;
             };
             // 03.55: the reader is a lock-reader of the lock's ecosystem's pack (or one it composes).
@@ -354,7 +353,7 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
         }
         for (i, r) in f.wire.tool_runs.iter().flatten().enumerate() {
             let p = ptr("/tool_runs", i);
-            let Some(eco) = ecosystem(&r.ecosystem, file, ptr(&p, "ecosystem"), ctx) else {
+            let Some(eco) = ctx.resolve::<EcosystemId>(&r.ecosystem, file, ptr(&p, "ecosystem")) else {
                 continue;
             };
             if let Some(m) = &r.manager {
@@ -378,7 +377,7 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
         }
         for (i, l) in f.wire.libraries.iter().flatten().enumerate() {
             let p = ptr("/libraries", i);
-            let Some(eco) = ecosystem(&l.ecosystem, file, ptr(&p, "ecosystem"), ctx) else {
+            let Some(eco) = ctx.resolve::<EcosystemId>(&l.ecosystem, file, ptr(&p, "ecosystem")) else {
                 continue;
             };
             let at = At { file, pointer: ptr(&p, "when"), site: Site::Library, default_file: Some(&l.file) };
@@ -387,7 +386,7 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
         }
         for (i, pb) in f.wire.publish.iter().flatten().enumerate() {
             let p = ptr("/publish", i);
-            let Some(eco) = ecosystem(&pb.ecosystem, file, ptr(&p, "ecosystem"), ctx) else {
+            let Some(eco) = ctx.resolve::<EcosystemId>(&pb.ecosystem, file, ptr(&p, "ecosystem")) else {
                 continue;
             };
             let ci = globs::files(&pb.ci).map_err(|e| ctx.issues.error(file, ptr(&p, "ci"), e)).ok();
@@ -415,9 +414,9 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
             {
                 ctx.issues.error(file, ptr(&p, "grammar"), format!("this Forge is built with no grammar {g} (03.41)"));
             }
-            let ecosystem = l.ecosystem.as_deref().and_then(|e| ecosystem(e, file, ptr(&p, "ecosystem"), ctx));
+            let ecosystem = l.ecosystem.as_deref().and_then(|e| ctx.resolve(e, file, ptr(&p, "ecosystem")));
             let types = l.types.as_ref().and_then(|t| {
-                let tool = ctx.tool(&t.tool, file, format!("{p}/types/tool"))?;
+                let tool = ctx.resolve::<ToolId>(&t.tool, file, format!("{p}/types/tool"))?;
                 Some((tool, t.edits.clone()))
             });
             index.languages.insert(
@@ -456,23 +455,4 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
     index.locks = per_ecosystem(locks, |l: &Lock| l.ecosystem.clone(), "locks", ctx);
     index.tool_runs = per_ecosystem(runs, |r: &ToolRun| r.ecosystem.clone(), "tool runs", ctx);
     index
-}
-
-fn ecosystem(s: &str, file: &FileRef, pointer: String, ctx: &mut Ctx<'_>) -> Option<EcosystemId> {
-    let at = At { file, pointer, site: Site::Signal, default_file: None };
-    cond::ecosystem(s, &at, &ctx.names, &mut ctx.issues)
-}
-
-pub(crate) fn fact(s: &str, file: &FileRef, pointer: String, ctx: &mut Ctx<'_>) -> Option<FactName> {
-    match FactName::parse(s) {
-        Ok(f) if ctx.names.facts.contains_key(&f) => Some(f),
-        Ok(f) => {
-            ctx.issues.error(file, pointer, format!("no fact {f} is declared (02.54)"));
-            None
-        }
-        Err(e) => {
-            ctx.issues.error(file, pointer, e.to_string());
-            None
-        }
-    }
 }
