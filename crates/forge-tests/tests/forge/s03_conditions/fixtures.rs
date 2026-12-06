@@ -54,10 +54,8 @@ pub(crate) fn deps_ecosystem(p: &Project, extra: Value) {
         ],
         "workspaces": {"packages": ["deps.toml"]},
     });
-    Pack::new("acmedeps")
-        .when(json!({"files": ["never.flag"]}))
-        .ecosystem(forge_tests::merge(eco, extra))
-        .write_into(&p.path(".forge/packs/python"));
+    let pack = Pack::new("acmedeps").when(json!({"files": ["never.flag"]})).ecosystem(forge_tests::merge(eco, extra));
+    p.pack_in(".forge/packs/python", &pack);
 }
 
 /// A `deps.toml` declaring `requirements`.

@@ -2,7 +2,7 @@
 
 use forge_tests::{Pack, Project, json};
 
-use super::{drop_field, notes_text, rule_with, without_python};
+use super::{notes_text, rule_with, without_python};
 use forge_tests::fixtures::*;
 
 // ----- the rule file -----
@@ -40,43 +40,6 @@ fn s04_2_description_is_one_line_and_the_finding_text() {
         p.pack(&Pack::new("acme").rule("marker", rule));
         p.assert_refused_at("acme/rules/marker.yaml", "/description");
     }
-}
-
-#[test]
-fn s04_3_a_rule_without_enforcement_is_refused() {
-    for enforce in [Some(json!([])), None] {
-        let p = Project::new();
-        let mut rule = marker_rule();
-        match enforce {
-            Some(empty) => rule["enforce"] = empty,
-            None => {
-                drop_field(&mut rule, "enforce");
-            }
-        }
-        p.pack(&Pack::new("acme").rule("marker", rule));
-        p.assert_refused_at("acme/rules/marker.yaml", "");
-    }
-}
-
-#[test]
-fn s04_4_an_entry_has_exactly_one_kind_and_no_unknown_field() {
-    let p = Project::new();
-    let mut rule = marker_rule();
-    rule["enforce"] = json!([{"grep": {"pattern": "MARK"}, "files": {"says": "x", "forbidden": {"files": ["*.log"]}}}]);
-    p.pack(&Pack::new("acme").rule("marker", rule));
-    p.assert_refused_at("acme/rules/marker.yaml", "/enforce/0");
-
-    let p = Project::new();
-    let mut rule = marker_rule();
-    rule["enforce"] = json!([{}]);
-    p.pack(&Pack::new("acme").rule("marker", rule));
-    p.assert_refused_at("acme/rules/marker.yaml", "/enforce/0");
-
-    let p = Project::new();
-    let mut rule = marker_rule();
-    rule["enforce"][0]["grep"]["colour"] = json!("red");
-    p.pack(&Pack::new("acme").rule("marker", rule));
-    p.assert_refused_at("acme/rules/marker.yaml", "/enforce/0/grep/colour");
 }
 
 // ----- scope -----
@@ -252,15 +215,6 @@ fn s04_12_a_machine_fact_when_is_judged_when_the_rule_runs() {
     assert!(!notes_text(&run).contains("skipped:"), "{run:?}");
 }
 
-#[test]
-fn s04_13_unmet_without_a_machine_fact_when_is_refused() {
-    let p = Project::new();
-    let mut rule = marker_rule();
-    rule["unmet"] = json!("never says anything");
-    p.pack(&Pack::new("acme").rule("marker", rule));
-    p.assert_refused_at("acme/rules/marker.yaml", "/unmet");
-}
-
 // ----- severity, hint and review -----
 
 #[test]
@@ -362,25 +316,4 @@ fn s04_19_accept_hint_gives_the_fixed_hint_and_excludes_hint() {
     rule["hint"] = json!("Another hint.");
     p.pack(&Pack::new("acme").rule("marker", rule));
     p.assert_refused_at("acme/rules/marker.yaml", "");
-}
-
-#[test]
-fn s04_20_review_is_accepted_only_with_test_edits() {
-    let p = Project::new();
-    let mut rule = marker_rule();
-    rule["review"] = json!("Is this change intended?");
-    p.pack(&Pack::new("acme").rule("marker", rule));
-    p.assert_refused_at("acme/rules/marker.yaml", "/review");
-
-    let p = Project::new();
-    p.pack(&Pack::new("acme").rule(
-        "kept-tests",
-        json!({
-            "description": "Existing tests are kept.",
-            "review": "Did the task ask to change these tests?",
-            "enforce": [{"run": {"phase": "test", "whole": {"function": "test-edits"}}}],
-            "tests": {"match": [{"head": {"tests/a.txt": "one\n"}, "files": {"tests/a.txt": "two\n"}}]},
-        }),
-    ));
-    p.assert_loads();
 }

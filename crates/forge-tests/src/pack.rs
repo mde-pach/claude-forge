@@ -128,15 +128,20 @@ impl Pack {
 
     /// Writes the pack below `packs_dir` (`<packs_dir>/<id>/`), its children inside it.
     pub fn write_into(&self, packs_dir: &Path) {
-        self.write_at(&packs_dir.join(&self.id));
+        for (rel, text) in self.files() {
+            write(&packs_dir.join(rel), &text);
+        }
     }
 
-    fn write_at(&self, dir: &Path) {
-        write(&dir.join("pack.yaml"), &to_yaml(&Value::Object(self.manifest.clone())));
-        self.write_items(dir);
+    /// Every file of the pack and its children, by path below the packs directory (`<id>/pack.yaml`, ...): what
+    /// [`Pack::write_into`] writes, for a load from memory.
+    pub fn files(&self) -> Vec<(String, String)> {
+        let mut files = vec![(format!("{}/pack.yaml", self.id), to_yaml(&Value::Object(self.manifest.clone())))];
+        files.extend(self.files.iter().map(|(rel, text)| (format!("{}/{rel}", self.id), text.clone())));
         for child in &self.children {
-            child.write_at(&dir.join(&child.id));
+            files.extend(child.files().into_iter().map(|(rel, text)| (format!("{}/{rel}", self.id), text)));
         }
+        files
     }
 
     /// Writes the pack's item files only (no `pack.yaml`) into `dir`: a project's `.forge/` has a pack's layout.

@@ -2,7 +2,7 @@
 
 use forge_tests::{Pack, Project, Value, json};
 
-use super::{base, drop_field, grep_files_shell};
+use super::{base, grep_files_shell};
 use forge_tests::fixtures::*;
 
 /// A rule whose lint `files` action reports `MARK` in `.txt` files, with this `fix`.
@@ -39,43 +39,6 @@ fn s04_80_applied_advice() {
     p.apply();
     let cycle = p.session().write_through("a.txt", "MARK\n");
     cycle.batch.has_context("Advice: Forge applied safe fixes to a.txt.");
-}
-
-#[test]
-fn s04_81_reports_needs_a_lint_files_action() {
-    let p = Project::new();
-    p.pack(&Pack::new("acme").rule(
-        "marks",
-        json!({
-            "description": "No MARK.",
-            "enforce": [{"run": {"phase": "test", "whole": {"shell": "true"}}}],
-            "fix": {"apply": {"shell": SED_FIX}, "reports": true},
-            "tests": {"match": [{"files": {"a.txt": "MARK\n"}}]},
-        }),
-    ));
-    p.assert_refused_at("acme/rules/marks.yaml", "/fix");
-}
-
-#[test]
-fn s04_82_tests_are_required_but_for_tool_only_rules() {
-    let p = Project::new();
-    let mut rule = marker_rule();
-    drop_field(&mut rule, "tests");
-    p.pack(&Pack::new("acme").rule("marker", rule));
-    p.assert_refused_at("acme/rules/marker.yaml", "");
-
-    let p = Project::new();
-    let mut rule = marker_rule();
-    rule["tests"] = json!({"no_match": [{"files": {"a.txt": "fine\n"}}]});
-    p.pack(&Pack::new("acme").rule("marker", rule));
-    p.assert_refused_at("acme/rules/marker.yaml", "/tests");
-
-    let p = Project::new();
-    p.pack(&Pack::new("acme").rule(
-        "no-eval",
-        json!({"description": "No eval.", "enforce": [{"tool": {"tool": "ruff", "codes": ["S307"]}}]}),
-    ));
-    p.assert_loads();
 }
 
 #[test]

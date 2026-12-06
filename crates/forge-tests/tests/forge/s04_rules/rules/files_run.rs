@@ -2,7 +2,7 @@
 
 use forge_tests::{Pack, Project, Value, json};
 
-use super::{base, push_enforce, rule_with, shell_run};
+use super::{base, rule_with, shell_run};
 use forge_tests::fixtures::*;
 
 /// A rule with one `files` enforcement and a `match` fixture case.
@@ -20,19 +20,6 @@ fn shell_rule(shell: &str) -> Value {
 }
 
 // ----- files -----
-
-#[test]
-fn s04_56_a_files_enforcement_holds_exactly_one_form() {
-    let p = Project::new();
-    p.pack(&Pack::new("acme").rule(
-        "two-forms",
-        files_rule(
-            "Two forms.",
-            json!({"says": "{file}", "immutable": {"files": ["a.txt"]}, "forbidden": {"files": ["*.log"]}}),
-        ),
-    ));
-    p.assert_refused_at("acme/rules/two-forms.yaml", "/enforce/0/files");
-}
 
 #[test]
 fn s04_57_compare_says_what_counts_as_a_change() {
@@ -227,21 +214,6 @@ fn s04_64_data_placeholders_read_the_entry_the_fact_names() {
 }
 
 #[test]
-fn s04_65_files_enforcements_share_phase_and_base_and_do_not_mix_forbidden() {
-    let p = Project::new();
-    let mut rule = files_rule("Two phases.", json!({"says": "{file}", "immutable": {"files": ["a/*"]}}));
-    push_enforce(&mut rule, json!({"files": {"says": "{file}", "phase": "test", "immutable": {"files": ["b/*"]}}}));
-    p.pack(&Pack::new("acme").rule("mixed", rule));
-    p.assert_refused_at("acme/rules/mixed.yaml", "/enforce");
-
-    let p = Project::new();
-    let mut rule = files_rule("Mixed forms.", json!({"says": "{file}", "immutable": {"files": ["a/*"]}}));
-    push_enforce(&mut rule, json!({"files": {"says": "{file}", "forbidden": {"files": ["*.log"]}}}));
-    p.pack(&Pack::new("acme").rule("mixed", rule));
-    p.assert_refused_at("acme/rules/mixed.yaml", "/enforce");
-}
-
-#[test]
 fn s04_66_a_forbidden_path_is_placed_once_under_its_directory() {
     let p = Project::new();
     p.pack(&Pack::new("acme").rule(
@@ -279,34 +251,6 @@ fn s04_67_a_run_enforcement_has_a_phase_and_a_whole_action() {
 }
 
 #[test]
-fn s04_68_an_action_is_exactly_one_kind() {
-    let p = Project::new();
-    p.pack(&Pack::new("acme").rule(
-        "lint",
-        rule_with(
-            "Two actions in one.",
-            json!({"run": {"phase": "lint", "whole": {"shell": "true", "function": "lock-sync"}}}),
-            "x\n",
-        ),
-    ));
-    p.assert_refused_at("acme/rules/lint.yaml", "/enforce/0/run/whole");
-}
-
-#[test]
-fn s04_69_a_files_action_must_receive_files() {
-    let p = Project::new();
-    p.pack(&Pack::new("acme").rule(
-        "lint",
-        rule_with(
-            "No files placeholder.",
-            json!({"run": {"phase": "lint", "whole": {"shell": "true"}, "files": {"shell": "true"}}}),
-            "x\n",
-        ),
-    ));
-    p.assert_refused_at("acme/rules/lint.yaml", "/enforce/0/run/files");
-}
-
-#[test]
 fn s04_70_a_tool_operation_is_read_by_the_tools_reader() {
     let p = Project::new();
     p.pack(&Pack::new("acme").rule(
@@ -327,30 +271,6 @@ fn s04_70_a_tool_operation_is_read_by_the_tools_reader() {
         .find(|f| f["code"] == "F401")
         .unwrap_or_else(|| panic!("no F401 of acme/ruff\n{run:?}"));
     assert_eq!((finding["path"].clone(), finding["line"].clone()), (json!("a.py"), json!(1)));
-}
-
-#[test]
-fn s04_71_an_extension_must_be_a_check_bound_in_a_composed_pack() {
-    let p = Project::new();
-    p.pack(&Pack::new("acme").rule(
-        "ext",
-        rule_with(
-            "Unknown extension.",
-            json!({"run": {"phase": "lint", "whole": {"extension": "no-such-check"}}}),
-            "x\n",
-        ),
-    ));
-    p.assert_refused_at("acme/rules/ext.yaml", "/enforce/0/run/whole");
-}
-
-#[test]
-fn s04_72_a_function_names_an_engine_function() {
-    let p = Project::new();
-    p.pack(&Pack::new("acme").rule(
-        "fn",
-        rule_with("Unknown function.", json!({"run": {"phase": "lint", "whole": {"function": "make-coffee"}}}), "x\n"),
-    ));
-    p.assert_refused_at("acme/rules/fn.yaml", "/enforce/0/run/whole");
 }
 
 #[test]
@@ -439,24 +359,6 @@ fn s04_130_shell_exit_statuses() {
             && n["text"].as_str().unwrap_or("").contains("acme/breaks: the shell command exited 3")),
         "{notes:#?}"
     );
-}
-
-#[test]
-fn s04_75_a_shell_running_a_driven_tool_directly_is_refused() {
-    let p = Project::new();
-    p.pack(&Pack::new("acme").rule("lint", shell_rule("ruff check .")));
-    let issue = p.assert_refused_at("acme/rules/lint.yaml", "/enforce/0");
-    assert!(
-        issue["message"]
-            .as_str()
-            .unwrap_or("")
-            .contains("invalid rule: run ruff as an operation call ({tool: ruff, op: …})"),
-        "{issue:#}"
-    );
-
-    let p = Project::new();
-    p.pack(&Pack::new("acme").rule("lint", shell_rule("echo 'ruff check .'")));
-    p.assert_loads();
 }
 
 #[test]

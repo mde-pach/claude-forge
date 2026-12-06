@@ -685,7 +685,9 @@ dependencies = [
  "forge-packs",
  "forge-sdk",
  "forge-services",
+ "forge-tests",
  "forge-tools",
+ "rstest",
  "rustix",
  "serde_json",
 ]
@@ -796,7 +798,6 @@ dependencies = [
  "jsonschema",
  "rayon",
  "regex",
- "rstest",
  "saphyr-parser",
  "schemars",
  "serde",

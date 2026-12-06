@@ -4,16 +4,6 @@ use forge_tests::{Pack, Project, json};
 
 use super::support::*;
 
-#[rstest::rstest]
-fn s06_1_a_tool_file_naming_itself_is_refused(#[values("id", "name", "tool")] field: &str) {
-    let p = Project::new();
-    let mut tool = gg();
-    tool[field] = json!("gg");
-    p.pack(&Pack::new("t").tool("gg", tool));
-
-    p.assert_refused_at(".forge/packs/t/tools/gg.yaml", &format!("/{field}"));
-}
-
 #[test]
 fn s06_3_a_project_tool_replaces_the_bundled_one_and_status_lists_it() {
     let p = Project::new();
@@ -22,31 +12,6 @@ fn s06_3_a_project_tool_replaces_the_bundled_one_and_status_lists_it() {
     let run = p.forge(["status"]);
 
     run.success().stdout_has("actionlint").stdout_has(".forge/packs/t/tools/actionlint.yaml");
-}
-
-#[rstest::rstest]
-fn s06_4_a_project_tool_with_provision_or_serve_is_refused(#[values("provision", "serve")] section: &str) {
-    let p = Project::new();
-    let mut tool = gg();
-    tool[section] = json!({"version": "1.0.0"});
-    p.pack(&Pack::new("t").tool("gg", tool));
-
-    p.assert_refused(
-        "tools/gg.yaml",
-        &format!(
-            "invalid tool: gg has a {section} section; Forge downloads and serves only what its bundled packs declare"
-        ),
-    );
-}
-
-#[test]
-fn s06_5_a_project_pin_no_bundled_tool_pins_is_refused() {
-    let p = Project::new();
-    let mut tool = gg();
-    tool["source"] = json!(["pinned"]);
-    p.pack(&Pack::new("t").tool("gg", tool));
-
-    p.assert_refused("tools/gg.yaml", "invalid tool: gg pins a release no bundled pack pins");
 }
 
 #[test]
@@ -124,25 +89,4 @@ fn s06_8_b_a_project_command_model_adds_a_command() {
     let answer = s.pre_tool(&s.bash("myeval rm -rf build"));
 
     answer.denies("rm is not used here");
-}
-
-#[test]
-fn s06_9_a_command_model_naming_an_unknown_fact_is_refused() {
-    let p = Project::new();
-    p.pack(&Pack::new("t").command("mytool", json!({"managed_by": "no.such-fact"})));
-
-    p.assert_refused_at("commands/mytool.yaml", "/managed_by");
-}
-
-#[test]
-fn s06_148_a_formatting_operation_not_reading_stdin_is_refused() {
-    let p = Project::new();
-    let mut tool = gg();
-    tool["operations"]["lint"]["formats"] = json!(true);
-    p.pack(&Pack::new("t").tool("gg", tool));
-
-    p.assert_refused(
-        "tools/gg.yaml",
-        "an operation that formats reads standard input and takes one file (`stdin: true`, `files: one`)",
-    );
 }

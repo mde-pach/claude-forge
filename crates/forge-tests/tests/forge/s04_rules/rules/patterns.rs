@@ -2,7 +2,7 @@
 
 use forge_tests::{Pack, Project, Value, json};
 
-use super::{base, drop_field, notes_text, push_enforce, without_python};
+use super::{base, notes_text, without_python};
 use forge_tests::fixtures::*;
 
 /// An `ast-grep` rule on python finding `print(…)` calls, with `extra` merged into the entry.
@@ -34,34 +34,6 @@ fn sorted_messages(run: &forge_tests::Run, rule: &str) -> Vec<String> {
 }
 
 // ----- ast-grep -----
-
-#[test]
-fn s04_21_ast_grep_needs_a_language_with_a_grammar() {
-    let p = Project::new();
-    let mut rule = print_rule(json!({}));
-    drop_field(&mut rule, "scope");
-    p.pack(&Pack::new("acme").rule("no-print", rule));
-    p.assert_refused_at("acme/rules/no-print.yaml", "");
-
-    let p = Project::new();
-    let mut rule = print_rule(json!({}));
-    rule["scope"] = json!({"language": "acme-notes"});
-    p.pack(
-        &Pack::new("acme")
-            .ecosystem(json!({"languages": {"acme-notes": {"description": "Notes.", "files": ["*.note"]}}}))
-            .rule("no-print", rule),
-    );
-    p.assert_refused_at("acme/rules/no-print.yaml", "");
-}
-
-#[test]
-fn s04_22_an_ast_grep_rule_that_does_not_compile_is_refused() {
-    let p = Project::new();
-    let mut rule = print_rule(json!({}));
-    rule["enforce"][0]["ast-grep"]["rule"] = json!({"kind": "no_such_node_kind"});
-    p.pack(&Pack::new("acme").rule("no-print", rule));
-    p.assert_refused_at("acme/rules/no-print.yaml", "/enforce/0");
-}
 
 #[test]
 fn s04_23_forbid_reports_each_match_at_its_first_line() {
@@ -136,20 +108,6 @@ fn s04_26_an_ast_grep_ignore_comment_suppresses_its_match() {
 }
 
 #[test]
-fn s04_27_where_refuses_ratchets_and_needs_requires_where() {
-    let p = Project::new();
-    p.pack(
-        &Pack::new("acme")
-            .rule("no-print", print_rule(json!({"mode": "no-increase", "where": {"A": {"type": {"name": "str"}}}}))),
-    );
-    p.assert_refused_at("acme/rules/no-print.yaml", "/enforce/0");
-
-    let p = Project::new();
-    p.pack(&Pack::new("acme").rule("no-print", print_rule(json!({"needs": [{"ecosystem": "pypi", "name": "attrs"}]}))));
-    p.assert_refused_at("acme/rules/no-print.yaml", "/enforce/0");
-}
-
-#[test]
 fn s04_28_where_without_the_type_service_is_skipped_with_a_note() {
     let p = Project::new();
     without_python(&p);
@@ -159,16 +117,6 @@ fn s04_28_where_without_the_type_service_is_skipped_with_a_note() {
     let run = p.forge_cmd().args(["check", "--json"]).env("FORGE_SERVERS", "off").run();
     run.no_finding("acme/no-print");
     assert!(notes_text(&run).contains("type service"), "{run:?}");
-}
-
-#[test]
-fn s04_29_a_rule_has_at_most_one_ast_grep_enforcement() {
-    let p = Project::new();
-    let mut rule = print_rule(json!({}));
-    let second = rule["enforce"][0].clone();
-    push_enforce(&mut rule, second);
-    p.pack(&Pack::new("acme").rule("no-print", rule));
-    p.assert_refused_at("acme/rules/no-print.yaml", "/enforce");
 }
 
 // ----- grep -----
@@ -312,30 +260,6 @@ fn s04_36_unless_drops_a_match_by_its_group() {
     assert_eq!(sorted_messages(&p.check(), "acme/calls"), ["call foo", "use other"]);
 }
 
-#[test]
-fn s04_37_table_references_are_checked_at_load() {
-    let cases = [
-        // an unknown data name
-        (json!({}), json!({"table": "acme-none", "patterns": [{"pattern": "{key}", "rows": {"kind": "x"}}]})),
-        // a field no record has
-        (
-            json!({"a": {"kind": "x"}}),
-            json!({"table": "acme-data", "patterns": [{"pattern": "{colour}", "rows": {"kind": "x"}}]}),
-        ),
-        // a placeholder in an entry without rows
-        (json!({"a": {"kind": "x"}}), json!({"table": "acme-data", "patterns": [{"pattern": "{key}"}]})),
-    ];
-    for (data, grep) in cases {
-        let p = Project::new();
-        let mut pack = Pack::new("acme").rule("calls", grep_entry_rule("Calls.", grep));
-        if data.as_object().is_some_and(|d| !d.is_empty()) {
-            pack = pack.data("acme-data", data);
-        }
-        p.pack(&pack);
-        p.assert_refused_at("acme/rules/calls.yaml", "/enforce/0");
-    }
-}
-
 /// Record syntax of a small script language: `\` continues, `#` comments, a word heads a record, `FROM` a stage.
 fn records_pack(grep: Value) -> Pack {
     Pack::new("acme")
@@ -406,22 +330,6 @@ fn s04_40_records_report_installs_as_the_guard_reads_them() {
     assert_eq!(findings.len(), 1, "{run:?}");
     assert_eq!(findings[0]["line"], 3);
     assert!(findings[0]["message"].as_str().unwrap_or("").starts_with("npm install: "), "{run:?}");
-}
-
-#[test]
-fn s04_41_grep_shape_is_checked_at_load() {
-    let cases = [json!({"pattern": "a", "patterns": [{"pattern": "b"}]}), json!({"ignore_case": true})];
-    for grep in cases {
-        let p = Project::new();
-        p.pack(&Pack::new("acme").rule("words", grep_entry_rule("Words.", grep)));
-        p.assert_refused_at("acme/rules/words.yaml", "/enforce/0");
-    }
-
-    let p = Project::new();
-    let mut rule = marker_rule();
-    rule["enforce"] = json!([{"grep": {"pattern": "A"}}, {"grep": {"pattern": "B"}}]);
-    p.pack(&Pack::new("acme").rule("words", rule));
-    p.assert_refused_at("acme/rules/words.yaml", "/enforce");
 }
 
 #[test]

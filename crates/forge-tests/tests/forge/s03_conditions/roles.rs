@@ -73,15 +73,6 @@ fn s03_40_a_file_parses_with_the_grammar_listing_its_extension() {
     assert_eq!((&findings[0]["path"], &findings[0]["line"]), (&json!("app.apy"), &json!(2)));
 }
 
-#[test]
-fn s03_41_an_unknown_grammar_is_refused() {
-    let p = Project::new();
-    p.pack(&Pack::new("acme").ecosystem(json!({"languages": {
-        "acmelang": {"description": "A language.", "files": ["*.acme"], "grammar": "no-such-grammar", "parses": ["acme"]},
-    }})));
-    p.assert_refused_at(".forge/packs/acme/ecosystem.yaml", "/languages/acmelang");
-}
-
 // ----- File roles -----
 
 #[test]
@@ -116,32 +107,6 @@ fn s03_62_role_globs_are_relative_to_the_unit() {
     p.file("api/src/a.txt", "MARK\n").file("src/a.txt", "MARK\n");
 
     assert_eq!(p.check().finding_paths("acme/in-unit-src"), ["api/src/a.txt", "src/a.txt"]);
-}
-
-#[test]
-fn s03_44_a_roles_patterns_never_name_a_role() {
-    let p = Project::new();
-    p.pack(
-        &Pack::new("acme")
-            .role("base", role(json!({"files": ["a/**"]})))
-            .role("other", role(json!({"files": ["@base"]}))),
-    );
-    p.assert_refused_at(".forge/packs/acme/roles/other.yaml", "/files");
-}
-
-#[test]
-fn s03_45_part_of_names_a_known_role_without_cycles() {
-    let unknown = Project::new();
-    unknown.pack(&Pack::new("acme").role("part", role(json!({"files": ["a/**"], "part_of": ["nowhere"]}))));
-    unknown.assert_refused_at(".forge/packs/acme/roles/part.yaml", "/part_of");
-
-    let cycle = Project::new();
-    cycle.pack(
-        &Pack::new("acme")
-            .role("one", role(json!({"files": ["a/**"], "part_of": ["two"]})))
-            .role("two", role(json!({"files": ["b/**"], "part_of": ["one"]}))),
-    );
-    cycle.assert_refused_at(".forge/packs/acme/roles/", "/part_of");
 }
 
 /// A role reading its patterns from `acme.toml`'s `[acme] dirs` (each a glob), else `default/**`; `invalid` says what
@@ -231,34 +196,6 @@ fn s03_50_status_lists_named_roles_with_their_sources() {
     assert!(used.contains("more/**") && used.contains("forge.yaml"), "{used}");
     let empty = text.lines().find(|l| l.trim_start().starts_with("empty: ")).unwrap_or_else(|| panic!("{text}"));
     assert!(empty.contains("matches no file here"), "{empty}");
-}
-
-#[test]
-fn s03_51_role_markers_are_a_closed_list() {
-    let p = Project::new();
-    p.pack(&Pack::new("acme").role("gen", role(json!({"files": ["gen/**"], "marks": ["generated"]}))));
-    p.assert_refused_at(".forge/packs/acme/roles/gen.yaml", "/marks/0");
-
-    let q = Project::new();
-    let markers = [
-        "vendored",
-        "non_source",
-        "excluded",
-        "tests",
-        "prose",
-        "tool_cache",
-        "type_environment",
-        "packaging",
-        "formatter_config",
-    ];
-    let mut pack = Pack::new("acme");
-    for (i, marker) in markers.iter().enumerate() {
-        let mut fields = json!({"files": [format!("m{i}/**")]});
-        fields["marks"] = json!([marker]);
-        pack = pack.role(&format!("marked-{i}"), role(fields));
-    }
-    q.pack(&pack);
-    q.assert_loads();
 }
 
 #[test]

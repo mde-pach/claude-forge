@@ -188,25 +188,6 @@ fn s04_110_a_matcher_holds_at_one_command_position_and_an_empty_one_holds_for_an
 }
 
 #[test]
-fn s04_111_a_decider_has_its_own_decision() {
-    let p = Project::new();
-    p.pack(
-        &Pack::new("acme")
-            .policy("deny-ephemeral", decider_policy("Fetched packages are refused.", "deny", "ephemeral-exec"))
-            .policy(
-                "ask-manager",
-                json!({
-                    "description": "Packages go through the manager.",
-                    "guards": [{"decision": "ask", "decider": "package-manager", "fact": "python.pm"}],
-                    "tests": {"match": ["pip install requests"], "no_match": ["true"]},
-                }),
-            ),
-    );
-    p.assert_refused_at("acme/policies/deny-ephemeral.yaml", "/guards");
-    p.assert_refused_at("acme/policies/ask-manager.yaml", "/guards");
-}
-
-#[test]
 fn s04_112_ephemeral_exec_finds_launchers_that_would_fetch() {
     let p = ephemeral_project(&["node_modules/.bin/cowsay"]);
     let s = p.session();

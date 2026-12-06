@@ -23,25 +23,6 @@ const TODO: &[&str] = &["grep", "--no-index", "-n", "-e", "TODO", "--", "{files}
 const FIXME: &[&str] = &["grep", "--no-index", "-n", "-e", "FIXME", "--", "{files}"];
 
 #[test]
-fn s06_33_ranges_with_a_gap_or_a_missing_template_are_refused() {
-    let gap = Project::new();
-    gap.pack(&Pack::new("t").tool(
-        "gg",
-        ranged(json!([
-            {"from": "1.0.0", "to": "2.0.0", "source": "a", "ops": {"lint": TODO}},
-            {"from": "3.0.0", "source": "b", "ops": {"lint": TODO}}
-        ])),
-    ));
-    let missing = Project::new();
-    let mut tool = gg();
-    tool["operations"]["other"] = json!({});
-    missing.pack(&Pack::new("t").tool("gg", tool));
-
-    assert!(!gap.load_errors().is_empty());
-    missing.assert_refused_at("tools/gg.yaml", "");
-}
-
-#[test]
 fn s06_34_an_operation_call_takes_the_range_covering_the_version() {
     let tool = ranged(json!([
         {"from": "1.0.0", "to": "99.0.0", "source": "a", "ops": {"lint": TODO}},
@@ -108,21 +89,6 @@ fn s06_37_a_version_newer_than_verified_is_driven_by_the_newest_range() {
 }
 
 #[test]
-fn s06_38_a_a_template_with_an_undeclared_placeholder_or_without_its_files_is_refused() {
-    let unknown = Project::new();
-    let mut tool = gg();
-    tool["versions"]["ranges"][0]["ops"]["lint"] = json!(["grep", "{bogus}", "{files}"]);
-    unknown.pack(&Pack::new("t").tool("gg", tool));
-    let without = Project::new();
-    let mut tool = gg();
-    tool["versions"]["ranges"][0]["ops"]["lint"] = json!(["grep", "-e", "TODO"]);
-    without.pack(&Pack::new("t").tool("gg", tool));
-
-    unknown.assert_refused("tools/gg.yaml", "{bogus}");
-    without.assert_refused("tools/gg.yaml", "{files}");
-}
-
-#[test]
 fn s06_38_b_a_double_braced_span_is_literal_text() {
     let p = Project::new();
     let tool = gg_out(r"printf '%s\n' '{{.File}}'", Some(message_reader()));
@@ -175,25 +141,6 @@ fn s06_39_b_without_args_in_the_template_the_rest_is_appended() {
     let run = p.check_all();
 
     assert_eq!(finding_tuples(&run, RULE), vec![("app.txt".to_string(), 4, "FIXME now".to_string())], "{run:?}");
-}
-
-#[test]
-fn s06_40_a_call_with_fewer_arguments_than_params_is_refused() {
-    let p = Project::new();
-    let mut tool = gg();
-    tool["versions"]["ranges"][0]["ops"]["lint"] = json!(["grep", "--no-index", "-n", "-e", "{1}", "--", "{files}"]);
-    tool["operations"]["lint"] = json!({"params": 1, "files": "many"});
-    p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "lint")));
-
-    p.assert_refused_at("rules/no-todo.yaml", "");
-}
-
-#[test]
-fn s06_41_a_call_of_an_undeclared_operation_is_refused() {
-    let p = Project::new();
-    p.pack(&Pack::new("t").tool("gg", gg()).rule("no-todo", run_rule("gg", "nope")));
-
-    p.assert_refused("rules/no-todo.yaml", "invalid rule: gg has no operation nope");
 }
 
 #[test]

@@ -198,35 +198,6 @@ fn s06_145_a_a_code_goes_once_into_the_list_its_pointer_names() {
 }
 
 #[test]
-fn s06_145_b_codes_for_a_tool_without_effective_at_are_refused() {
-    let p = Project::new();
-    let mut tool = gg();
-    // A complete audit (op, example, report, applies, unsatisfied) with no `effective`: the tool file loads.
-    tool["audit"] = json!({
-        "op": "lint",
-        "example": "stdin",
-        "report": {},
-        "applies": {"files": ["gg.toml"]},
-        "unsatisfied": "gg codes not on"
-    });
-    p.pack(
-        &Pack::new("t")
-            .tool("gg", tool)
-            .rule("codes", json!({"description": "X1 is on.", "enforce": [{"tool": {"tool": "gg", "codes": ["X1"]}}]})),
-    );
-
-    p.assert_refused_at("rules/codes.yaml", "");
-}
-
-#[test]
-fn s06_146_options_for_a_tool_placing_no_options_are_refused() {
-    let p = Project::new();
-    p.pack(&Pack::new("t").rule("eval", ruff_rule(&["S307"], json!({"options": {"S307": {"strict": true}}}))));
-
-    p.assert_refused_at("rules/eval.yaml", "");
-}
-
-#[test]
 fn s06_147_values_keep_their_types_in_the_dialect() {
     let p = python_with(Pack::new("t").rule(
         "args",

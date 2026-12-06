@@ -53,17 +53,3 @@ pub(super) fn base(p: &Project) {
 pub(super) fn notes_text(run: &Run) -> String {
     run.notes().iter().map(|n| n["text"].as_str().unwrap_or_default().to_string()).collect::<Vec<_>>().join("\n")
 }
-
-/// `rule` without its field `key`.
-pub(super) fn drop_field(rule: &mut Value, key: &str) {
-    if let Some(map) = rule.as_object_mut() {
-        map.remove(key);
-    }
-}
-
-/// Appends an enforcement entry to `rule`'s `enforce`.
-pub(super) fn push_enforce(rule: &mut Value, entry: Value) {
-    if let Some(list) = rule["enforce"].as_array_mut() {
-        list.push(entry);
-    }
-}

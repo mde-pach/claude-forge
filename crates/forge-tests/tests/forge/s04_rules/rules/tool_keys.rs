@@ -2,7 +2,7 @@
 
 use forge_tests::{Pack, Project, Value, json};
 
-use super::{base, push_enforce};
+use super::base;
 use forge_tests::fixtures::*;
 
 /// A rule switching on ruff's `S307` (`eval`) with this `tool` entry and a `match` case.
@@ -31,26 +31,6 @@ fn first_enforced(p: &Project, rule: &str) -> bool {
 // ----- tool -----
 
 #[test]
-fn s04_43_a_tool_enforcement_needs_a_tool_with_an_audit() {
-    let p = Project::new();
-    p.pack(&Pack::new("acme").rule("no-eval", ruff_rule(json!({"tool": "ast-grep", "codes": ["X1"]}))));
-    p.assert_refused_at("acme/rules/no-eval.yaml", "/enforce/0");
-
-    let p = Project::new();
-    p.pack(&Pack::new("acme").rule("no-eval", ruff_rule(json!({"tool": "ruff", "codes": ["S307"]}))));
-    p.assert_loads();
-}
-
-#[test]
-fn s04_44_a_rule_has_one_tool_enforcement_per_tool() {
-    let p = Project::new();
-    let mut rule = ruff_rule(json!({"tool": "ruff", "codes": ["S307"]}));
-    push_enforce(&mut rule, json!({"tool": {"tool": "ruff", "codes": ["S102"]}}));
-    p.pack(&Pack::new("acme").rule("no-eval", rule));
-    p.assert_refused_at("acme/rules/no-eval.yaml", "/enforce");
-}
-
-#[test]
 fn s04_45_apply_writes_codes_and_settings_into_forges_layer() {
     let p = Project::new();
     p.pack(
@@ -61,16 +41,6 @@ fn s04_45_apply_writes_codes_and_settings_into_forges_layer() {
 
     p.apply();
     p.assert_file_has(".forge/tools/ruff.toml", "S307").assert_file_has(".forge/tools/ruff.toml", "line-length = 100");
-}
-
-#[test]
-fn s04_46_codes_are_never_switched_on_through_settings() {
-    let p = Project::new();
-    p.pack(&Pack::new("acme").rule(
-        "no-eval",
-        ruff_rule(json!({"tool": "ruff", "codes": ["S307"], "settings": {"lint": {"extend-select": ["S102"]}}})),
-    ));
-    p.assert_refused_at("acme/rules/no-eval.yaml", "/enforce/0/tool/settings");
 }
 
 #[test]
@@ -102,25 +72,6 @@ fn s04_48_diagnostics_belong_to_the_rule_that_runs_the_tool() {
     let run = p.check();
     run.no_finding("acme/no-eval");
     assert!(run.findings().iter().any(|f| f["code"] == "S307" && f["path"] == "a.py"), "{run:?}");
-}
-
-#[test]
-fn s04_127_options_go_with_codes_of_tools_that_place_them() {
-    // A code in `options` that is not in `codes`.
-    let p = Project::new();
-    p.pack(&Pack::new("acme").rule(
-        "no-console",
-        ruff_rule(json!({"tool": "eslint", "codes": ["no-console"], "options": {"eqeqeq": ["always"]}})),
-    ));
-    p.assert_refused_at("acme/rules/no-console.yaml", "/enforce/0/tool/options");
-
-    // Options for a tool that places no options (no `options` in `audit.effective.at`).
-    let p = Project::new();
-    p.pack(
-        &Pack::new("acme")
-            .rule("no-eval", ruff_rule(json!({"tool": "ruff", "codes": ["S307"], "options": {"S307": true}}))),
-    );
-    p.assert_refused_at("acme/rules/no-eval.yaml", "/enforce/0/tool/options");
 }
 
 // ----- keys -----

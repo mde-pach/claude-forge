@@ -2,54 +2,9 @@
 
 use forge_tests::{Pack, Project, json};
 
-use super::fixtures::*;
 use forge_tests::fixtures::*;
 
 // ----- `ecosystem.yaml` -----
-
-#[test]
-fn s03_53_an_ecosystem_is_declared_once_and_referenced_declared() {
-    let twice = Project::new();
-    twice.pack(&Pack::new("one").ecosystem(json!({"ecosystems": {"acmeeco": {"description": "Test packages."}}})));
-    twice.pack(&Pack::new("two").ecosystem(json!({"ecosystems": {"acmeeco": {"description": "Test packages."}}})));
-    twice.assert_refused_saying("acmeeco");
-
-    let undeclared = Project::new();
-    undeclared.pack(&marked_when("acme", json!({"dep": {"ecosystem": "nowhere", "name": "x"}})));
-    undeclared.assert_refused_at(".forge/packs/acme/pack.yaml", "/when");
-}
-
-#[test]
-fn s03_54_an_ecosystems_code_names_resolve_to_known_code() {
-    let p = Project::new();
-    p.pack(&Pack::new("acme").ecosystem(json!({
-        "ecosystems": {"acmeeco": {"description": "Test packages.", "names": "no-such-names"}},
-    })));
-    p.assert_refused_at(".forge/packs/acme/ecosystem.yaml", "/ecosystems/acmeeco/names");
-
-    // a child of the bundled python pack names python's code
-    let q = Project::new();
-    deps_ecosystem(&q, json!({}));
-    q.assert_loads();
-}
-
-#[test]
-fn s03_55_forms_and_readers_are_code_of_their_kind() {
-    let p = Project::new();
-    deps_ecosystem(
-        &p,
-        json!({"dependencies": [{"rank": 10, "ecosystem": "acmedeps", "files": "deps.toml", "format": "toml",
-                                 "read": [{"key": "deps", "form": "toml-packages"}]}]}),
-    );
-    p.assert_refused_at("acmedeps/ecosystem.yaml", "/dependencies/0");
-
-    let q = Project::new();
-    deps_ecosystem(
-        &q,
-        json!({"locks": [{"rank": 10, "ecosystem": "acmedeps", "lock": "deps.lock", "reader": "requirements"}]}),
-    );
-    q.assert_refused_at("acmedeps/ecosystem.yaml", "/locks/0");
-}
 
 // ----- Data the engine reads -----
 

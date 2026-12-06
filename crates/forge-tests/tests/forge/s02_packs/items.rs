@@ -57,30 +57,6 @@ fn s02_21_only_composed_or_project_items_may_replace() {
 }
 
 #[test]
-fn s02_22_a_replacement_names_a_known_item_of_its_kind() {
-    let unknown = Project::new();
-    unknown.pack(&Pack::new("acme").rule("strict-marker", replacing(&["acme/nothing"])));
-    unknown.assert_refused_at(".forge/packs/acme/rules/strict-marker.yaml", "/replaces");
-
-    let other_kind = Project::new();
-    other_kind.pack(
-        &Pack::new("acme")
-            .capability("helper", capability("A helper procedure.", "Do it this way.\n"))
-            .child(Pack::new("sub").rule("strict-marker", replacing(&["acme/helper"]))),
-    );
-    other_kind.assert_refused_at(".forge/packs/acme/sub/rules/strict-marker.yaml", "/replaces");
-
-    // rules and policies count as one kind
-    let policy = Project::new();
-    policy.pack(
-        &Pack::new("acme")
-            .policy("no-rm", deny_policy("Recursive deletes are not run here."))
-            .child(Pack::new("sub").rule("strict-marker", replacing(&["acme/no-rm"]))),
-    );
-    policy.assert_loads();
-}
-
-#[test]
 fn s02_23_status_shows_replaced_and_replacing_items() {
     let p = Project::new();
     p.pack(&marked("base").child(Pack::new("strict").rule("strict-marker", replacing(&["base/marker"]))));
@@ -102,18 +78,6 @@ fn s02_24_a_project_rules_id_is_its_path() {
     let run = p.check();
 
     run.has_finding_at("acme/extra", "a.txt").has_finding_at("mine", "a.txt");
-}
-
-#[test]
-fn s02_25_a_project_rule_names_a_loaded_pack_and_no_pack_id() {
-    let p = Project::new();
-    p.rule("nowhere/extra", marker_rule());
-    p.assert_refused_at(".forge/rules/nowhere/extra.yaml", "");
-
-    let q = Project::new();
-    q.pack(&Pack::new("acme"));
-    q.rule("acme", marker_rule());
-    q.assert_refused_at(".forge/rules/acme.yaml", "");
 }
 
 #[test]
@@ -189,20 +153,6 @@ fn s02_29_project_roles_and_command_models_add_or_override() {
 }
 
 #[test]
-fn s02_30_a_project_tool_overrides_a_bundled_one_and_is_defined_once() {
-    let p = Project::new();
-    p.pack(
-        &Pack::new("acme").tool("ast-grep", json!({"description": "The project's own ast-grep.", "source": ["path"]})),
-    );
-    p.assert_loads();
-
-    let q = Project::new();
-    q.pack(&Pack::new("one").tool("thing", json!({"description": "The thing tool.", "source": ["path"]})));
-    q.pack(&Pack::new("two").tool("thing", json!({"description": "The thing tool.", "source": ["path"]})));
-    q.assert_refused_at("tools/thing.yaml", "");
-}
-
-#[test]
 fn s02_31_project_data_overrides_a_key_whole() {
     let p = Project::new();
     p.pack(
@@ -218,41 +168,7 @@ fn s02_31_project_data_overrides_a_key_whole() {
 
 // ----- Tools and commands placement -----
 
-#[test]
-fn s02_33_a_tool_and_a_command_model_may_share_an_id_but_not_two_models() {
-    let p = Project::new();
-    p.pack(
-        &Pack::new("acme")
-            .tool("thing", json!({"description": "The thing tool.", "source": ["path"]}))
-            .command("thing", json!({"options": {"value": ["-c"]}})),
-    );
-    p.assert_loads();
-
-    let q = Project::new();
-    q.pack(&Pack::new("one").command("thing", json!({"options": {"value": ["-c"]}})));
-    q.pack(&Pack::new("two").command("thing", json!({"options": {"value": ["-c"]}})));
-    q.assert_refused_at("commands/thing.yaml", "");
-}
-
 // ----- Layout -----
-
-#[test]
-fn s02_34_a_pack_holds_only_its_file_kinds() {
-    let p = Project::new();
-    p.pack(&Pack::new("acme").file("README.md", "# acme\n"));
-    p.assert_refused_at(".forge/packs/acme/README.md", "");
-}
-
-#[test]
-fn s02_35_subdirectories_are_child_packs_with_unreserved_names() {
-    let p = Project::new();
-    p.pack(&Pack::new("acme").file("misc/notes.yaml", "a: 1\n"));
-    p.assert_refused_at(".forge/packs/acme/misc", "");
-
-    let q = Project::new();
-    q.pack(&Pack::new("acme").child(Pack::new("rules")));
-    q.assert_refused_at(".forge/packs/acme/rules", "");
-}
 
 #[test]
 fn s02_36_a_setups_other_files_are_its_templates() {
@@ -290,18 +206,6 @@ fn s02_37_data_merges_by_key_and_each_key_is_defined_once() {
 }
 
 #[test]
-fn s02_38_data_is_read_by_a_consumer_in_its_schema() {
-    let unread = Project::new();
-    unread.pack(&Pack::new("acme").data("orphan", json!({"a": {"b": 1}})));
-    unread.assert_refused_at(".forge/packs/acme/data/orphan.yaml", "");
-
-    // `locks` is engine data (03.57): its entries need `files`, `default`, `manifest` and `command`
-    let malformed = Project::new();
-    malformed.pack(&Pack::new("acme").data("locks", json!({"thing": {"files": "not-a-list"}})));
-    malformed.assert_refused_at(".forge/packs/acme/data/locks.yaml", "/thing");
-}
-
-#[test]
 fn s02_39_every_ecosystem_file_is_read_active_or_not() {
     let p = Project::new();
     // the pack declaring units is never active; its ecosystem.yaml still makes `api` a unit
@@ -323,32 +227,6 @@ fn nonroot_rule() -> Value {
         "enforce": [{"run": {"phase": "lint", "whole": {"extension": "docker-nonroot"}}}],
         "tests": {"match": [{"files": {"Dockerfile": "FROM alpine:3.20\n"}}]},
     })
-}
-
-#[test]
-fn s02_42_a_project_pack_declares_no_code() {
-    let p = Project::new();
-    p.pack(
-        &Pack::new("acme")
-            .field("code", json!([{"kind": "check", "name": "my-check", "description": "Checks things."}])),
-    );
-    p.assert_refused_at(".forge/packs/acme/pack.yaml", "/code");
-}
-
-#[test]
-fn s02_43_a_code_reference_resolves_to_a_declared_entry_of_its_kind() {
-    let p = Project::new();
-    let mut rule = nonroot_rule();
-    rule["enforce"][0]["run"]["whole"]["extension"] = json!("no-such-check");
-    p.pack(&Pack::new("acme").when(json!({"packs": ["docker"]})).rule("checked", rule));
-    p.assert_refused_at(".forge/packs/acme/rules/checked.yaml", "/enforce/0");
-
-    // `toml-packages` is a lock reader, not a check
-    let q = Project::new();
-    let mut rule = nonroot_rule();
-    rule["enforce"][0]["run"]["whole"]["extension"] = json!("toml-packages");
-    q.pack(&Pack::new("acme").when(json!({"packs": ["python"]})).rule("checked", rule));
-    q.assert_refused_at(".forge/packs/acme/rules/checked.yaml", "/enforce/0");
 }
 
 #[test]

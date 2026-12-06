@@ -37,5 +37,9 @@ serde_json.workspace = true
 # Echo off while the person types a secret (the capability selector's key, 05.39).
 rustix = { workspace = true, features = ["termios"] }
 
+[dev-dependencies]
+forge-tests = { path = "../forge-tests" }
+rstest.workspace = true
+
 [lints]
 workspace = true

@@ -51,54 +51,10 @@ fn s02_3_item_ids_are_pack_id_and_file_stem() {
 }
 
 #[test]
-fn s02_4_roles_tools_and_command_models_are_defined_once_per_kind() {
-    let p = Project::new();
-    let role = json!({"description": "Shared files.", "files": ["shared/**"]});
-    p.pack(&Pack::new("one").role("shared", role.clone()));
-    p.pack(&Pack::new("two").role("shared", role));
-    p.assert_refused_at("roles/shared.yaml", "");
-
-    // a role, a tool and a command model may share a stem
-    let q = Project::new();
-    q.pack(
-        &Pack::new("acme")
-            .role("thing", json!({"description": "Thing files.", "files": ["thing/**"]}))
-            .tool("thing", json!({"description": "The thing tool.", "source": ["path"]}))
-            .command("thing", json!({"options": {"value": ["-c"]}})),
-    );
-    q.assert_loads();
-}
-
-#[test]
-fn s02_5_a_rule_and_a_policy_share_one_namespace() {
-    let p = Project::new();
-    p.pack(
-        &Pack::new("acme")
-            .rule("guard", marker_rule())
-            .policy("guard", deny_policy("Recursive deletes are not run here.")),
-    );
-    p.assert_refused_saying("acme/guard");
-}
-
-#[test]
-fn s02_7_a_project_pack_cannot_take_a_bundled_packs_id() {
-    let p = Project::new();
-    p.pack(&Pack::new("gitlab-ci"));
-    p.assert_refused_at(".forge/packs/gitlab-ci/pack.yaml", "");
-}
-
-#[test]
-fn s02_69_a_pack_id_cannot_equal_an_item_id() {
-    let p = Project::new();
-    p.pack(&Pack::new("acme").rule("uv", marker_rule()).child(Pack::new("uv")));
-    p.assert_refused_saying("acme/uv");
-}
-
-#[test]
 fn s02_8_project_children_of_a_bundled_pack() {
     let p = Project::new();
     // `.forge/packs/gitlab-ci/` holds no pack.yaml: `acme` is a child of the bundled gitlab-ci pack
-    marked("acme").write_into(&p.path(".forge/packs/gitlab-ci"));
+    p.pack_in(".forge/packs/gitlab-ci", &marked("acme"));
     p.file("notes.txt", "MARK\n");
     p.check().no_finding("gitlab-ci/acme/marker");
 
@@ -215,20 +171,7 @@ fn s02_14_packs_atoms_order_evaluation_and_cycles_are_refused() {
     cycle.pack(&Pack::new("two").when(json!({"packs": ["one"]})));
     cycle.assert_refused_at("pack.yaml", "/when");
 
-    // naming itself or its own subtree: crates/forge-packs/tests/refusals.rs
-}
-
-#[test]
-fn s02_15_mirrored_nestings_are_refused() {
-    let p = Project::new();
-    p.pack(
-        &Pack::new("acme")
-            .child(Pack::new("flask").child(Pack::new("sqlalchemy")))
-            .child(Pack::new("sqlalchemy").child(Pack::new("flask"))),
-    );
-    let issue = p.assert_refused_saying("sqlalchemy");
-    let message = issue["message"].as_str().unwrap_or_default();
-    assert!(message.contains("flask"), "{issue:#}");
+    // naming itself or its own subtree: crates/forge-cli/tests/refusals.rs
 }
 
 #[test]
@@ -254,7 +197,7 @@ fn s02_16_status_shows_why_each_pack_is_or_is_not_active() {
 
 #[test]
 fn s02_17_a_childs_level_is_its_roots() {
-    // a child naming its own level is refused (crates/forge-packs/tests/refusals.rs); the child of a user-level root is a user-level pack: listed by the user level, not by the project's
+    // a child naming its own level is refused (crates/forge-cli/tests/refusals.rs); the child of a user-level root is a user-level pack: listed by the user level, not by the project's
     let q = Project::new();
     q.pack(&Pack::new("mine").user_level().child(Pack::new("sub")));
     let report = q.status_json();
@@ -263,21 +206,10 @@ fn s02_17_a_childs_level_is_its_roots() {
 
 #[test]
 fn s02_18_a_user_level_pack_is_active_only_in_user_plans() {
-    // a user-level pack's `when` is refused (crates/forge-packs/tests/refusals.rs); the bundled user-level pack `safety`
+    // a user-level pack's `when` is refused (crates/forge-cli/tests/refusals.rs); the bundled user-level pack `safety`
     let q = Project::new();
     assert!(!pack_active(&q.status_json(), "safety"));
     let user = q.forge(["status", "--user", "--json"]);
     user.success();
     assert!(pack_active(&user.json(), "safety"), "{user:?}");
-}
-
-#[test]
-fn s02_19_a_user_level_pack_holds_no_project_kinds() {
-    // rules, norms, roles and a capability `when` are refused: crates/forge-packs/tests/refusals.rs
-    // a `packs` atom is the one a user-level capability may use
-    let packs_atom = Project::new();
-    let mut helper = capability("A helper procedure.", "Do it this way.\n");
-    helper["when"] = json!({"packs": ["safety"]});
-    packs_atom.pack(&Pack::new("mine").user_level().capability("helper", helper));
-    packs_atom.assert_loads();
 }

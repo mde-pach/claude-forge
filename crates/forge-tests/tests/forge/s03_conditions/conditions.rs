@@ -86,49 +86,6 @@ fn s03_5_a_run_atom_at_plan_time_reads_nothing() {
 }
 
 #[test]
-fn s03_6_a_plan_time_site_refuses_run_atoms_and_machine_facts() {
-    let p = Project::new();
-    p.pack(&marked_when("acme", json!({"env": {"var": "ACME_X"}})));
-    let issue = p.assert_refused_at(".forge/packs/acme/pack.yaml", "/when");
-    assert!(issue["message"].as_str().unwrap_or_default().contains("env"), "{issue:#}");
-
-    let q = Project::new();
-    q.pack(&facts_pack());
-    q.pack(&marked_when("acme", json!({"facts": {"acme.mode": "on"}})));
-    let issue = q.assert_refused_at(".forge/packs/acme/pack.yaml", "/when");
-    assert!(issue["message"].as_str().unwrap_or_default().contains("acme.mode"), "{issue:#}");
-}
-
-#[test]
-fn s03_7_an_atom_a_site_does_not_allow_is_refused() {
-    // `rules` is allowed only in a setup's and a setup action's `when`
-    let p = Project::new();
-    p.pack(&marked_when("acme", json!({"rules": ["acme/marker"]})));
-    p.assert_refused_at(".forge/packs/acme/pack.yaml", "/when");
-
-    // a signal's `when` takes no `packs` atom
-    let q = Project::new();
-    q.pack(&Pack::new("acme").ecosystem(json!({
-        "facts": {"acme.kind": {"description": "A kind.", "otherwise": "none"}},
-        "signals": {"acme.kind": [{"rank": 10, "value": "a", "when": {"packs": ["code"]}}]},
-    })));
-    q.assert_refused_at(".forge/packs/acme/ecosystem.yaml", "/signals");
-}
-
-#[test]
-fn s03_8_a_fact_atom_names_a_value_the_fact_can_take() {
-    let p = Project::new();
-    p.pack(&facts_pack());
-    p.pack(&marked_when("acme", json!({"facts": {"acme.kind": "purple"}})));
-    p.assert_refused_at(".forge/packs/acme/pack.yaml", "/when");
-
-    let q = Project::new();
-    q.pack(&facts_pack());
-    q.pack(&marked_when("acme", json!({"facts": {"acme.kind": ["a", "none"]}})));
-    q.assert_loads();
-}
-
-#[test]
 fn s03_9_a_plan_time_false_deactivates_and_unknown_keeps() {
     let p = Project::new();
     p.pack(&units_pack());
