@@ -179,26 +179,4 @@ impl Catalog {
         t.config.get("layering")?;
         SetupId::parse(&format!("{pack}/tools/{tool}")).ok()
     }
-
-    /// The items a pack holds (not those of its children), as decidables.
-    pub fn items_of(&self, pack: &PackId) -> Vec<Decidable> {
-        let owned = |p: Option<&PackId>| p == Some(pack);
-        let mut out: Vec<Decidable> = Vec::new();
-        out.extend(
-            self.rules.values().filter(|r| owned(r.provenance.owner.pack())).map(|r| Decidable::Rule(r.id.clone())),
-        );
-        out.extend(
-            self.policies.values().filter(|r| owned(r.provenance.owner.pack())).map(|r| Decidable::Rule(r.id.clone())),
-        );
-        out.extend(
-            self.capabilities
-                .values()
-                .filter(|r| owned(r.provenance.owner.pack()))
-                .map(|r| Decidable::Capability(r.id.clone())),
-        );
-        out.extend(
-            self.setups.values().filter(|r| owned(r.provenance.owner.pack())).map(|r| Decidable::Setup(r.id.clone())),
-        );
-        out
-    }
 }

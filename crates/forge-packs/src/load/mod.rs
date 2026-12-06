@@ -289,9 +289,6 @@ pub(crate) fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog
     );
     check_ast_grep(&mut ctx);
     check_data(&data, &data_files, &mut ctx);
-    for pack in packs.values_mut() {
-        pack.children = Vec::new();
-    }
     let ids: Vec<PackId> = packs.keys().cloned().collect();
     for id in ids {
         if let Some(parent) = id.parent()

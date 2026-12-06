@@ -1365,7 +1365,7 @@ fn hint_text(hint: &forge_packs::model::items::Hint) -> Option<&str> {
     use forge_packs::model::items::Hint;
     match hint {
         Hint::None => None,
-        Hint::Text(t) | Hint::TextAndAccept(t) => Some(t),
+        Hint::Text(t) => Some(t),
         Hint::Accept => Some(ACCEPT_HINT),
     }
 }

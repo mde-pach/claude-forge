@@ -24,7 +24,7 @@ mod wire;
 
 pub use catalog::Catalog;
 pub use issues::{FileRef, Issue, IssueLevel, Issues, Origin};
-pub use model::code::{CodeKind, CodeRef, EmptyInventory, Inventory};
+pub use model::code::{CodeKind, CodeRef, Inventory};
 pub use model::condition::{Atom, Condition, EvalTime, Node, Plan, Run, Site};
 pub use model::project::{PersonalConfig, ProjectConfig};
 pub use schemas::schemas;

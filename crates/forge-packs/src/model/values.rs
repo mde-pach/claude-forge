@@ -28,11 +28,6 @@ impl Pattern {
     pub fn is_match(&self, text: &str) -> bool {
         self.0.is_match(text).unwrap_or(false)
     }
-
-    /// The compiled expression, for captures.
-    pub fn regex(&self) -> &fancy_regex::Regex {
-        &self.0
-    }
 }
 
 impl PartialEq for Pattern {
@@ -204,11 +199,6 @@ impl Template {
     /// The text as written.
     pub fn as_str(&self) -> &str {
         &self.0
-    }
-
-    /// The placeholder names it holds (`{files}` → `files`), in order.
-    pub fn placeholders(&self) -> Vec<&str> {
-        placeholders(&self.0)
     }
 }
 

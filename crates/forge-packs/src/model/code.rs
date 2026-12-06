@@ -266,26 +266,3 @@ pub trait Inventory: Sync {
     /// a grammar (04.22); the error says why not.
     fn check_ast_grep(&self, grammar: &str, rule: &Value) -> Result<(), String>;
 }
-
-/// An inventory with nothing compiled in: every code entry and every grammar is refused. For reading packs where
-/// no binary's contents matter (schema export, offline tools).
-#[derive(Debug, Clone, Copy, Default)]
-pub struct EmptyInventory;
-
-impl Inventory for EmptyInventory {
-    fn code(&self) -> Vec<(CodeKind, String)> {
-        Vec::new()
-    }
-
-    fn grammars(&self) -> Vec<String> {
-        Vec::new()
-    }
-
-    fn data_schema(&self, _: &DataName) -> Option<Value> {
-        None
-    }
-
-    fn check_ast_grep(&self, grammar: &str, _: &Value) -> Result<(), String> {
-        Err(format!("this Forge has no grammar {grammar}"))
-    }
-}

@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 
 use forge_core::ids::RuleId;
 use forge_core::output::{Finding, Severity};
-use forge_model::{Accepts, Candidate as AcceptCandidate};
+use forge_model::Accepts;
 use forge_packs::model::items::Severity as RuleSeverity;
 use serde::{Deserialize, Serialize};
 
@@ -180,7 +180,7 @@ impl Dispositions<'_> {
             return (finding, Disposition::NotTheChange);
         }
         // (3) accept
-        if self.accepts.holding(&AcceptCandidate::of(&finding)).is_some() {
+        if self.accepts.holding(&finding).is_some() {
             return (finding, Disposition::Accepted);
         }
         // (4) severity by policy

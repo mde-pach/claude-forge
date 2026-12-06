@@ -359,11 +359,6 @@ impl AtomKind {
             AtomKind::LocalFile => "local_file",
         }
     }
-
-    /// Whether the atom always reads the machine.
-    pub fn is_run(self) -> bool {
-        matches!(self, AtomKind::Env | AtomKind::LocalFile)
-    }
 }
 
 /// A place a condition is written (spec 03, Sites): it fixes the condition's time and the atoms it may use.

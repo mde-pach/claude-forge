@@ -9,7 +9,7 @@ use forge_core::world::World;
 use forge_core::world::git::Listed;
 use forge_core::world::home::RepoId;
 use forge_model::ports::WorkTree;
-use forge_model::{Decisions, Plan, ProjectFacts, RepoFiles};
+use forge_model::{Decisions, EveryToolConfigured, Plan, ProjectFacts, RepoFiles};
 use forge_packs::model::items::Level;
 use forge_packs::{Catalog, FileTree, Inputs, PersonalConfig, ProjectConfig};
 use forge_sdk::Registry;
@@ -207,10 +207,10 @@ impl<'r> Loaded<'r> {
         let decisions = self.decisions()?;
         let level = self.target.level();
         match &self.root {
-            None => Ok(Plan::build(facts, &decisions, level)),
+            None => Ok(Plan::build(facts, &decisions, level, &EveryToolConfigured)),
             Some(root) => {
                 let specs = crate::wiring::accepted_specs(&self.catalog);
-                Ok(Plan::build_with(facts, &decisions, level, &crate::wiring::ToolsConfigured::new(&specs, root)))
+                Ok(Plan::build(facts, &decisions, level, &crate::wiring::ToolsConfigured::new(&specs, root)))
             }
         }
     }

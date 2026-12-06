@@ -501,8 +501,6 @@ pub enum Hint {
     Text(String),
     /// The hint tells the agent it may accept the finding (`accept_hint: true`).
     Accept,
-    /// Both.
-    TextAndAccept(String),
 }
 
 /// A rule test case.

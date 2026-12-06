@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use forge_core::ids::{PackId, RuleId};
+use forge_core::ids::PackId;
 use forge_core::output::Finding;
 use forge_packs::ids::Decidable;
 use forge_packs::model::Owner;
@@ -157,37 +157,6 @@ impl<'a> Decisions<'a> {
     }
 }
 
-/// A finding as `accept` matches it (07.30, 07.31): its rule, the paths it is about, its location prefix and its
-/// message.
-#[derive(Debug, Clone)]
-pub struct Candidate<'a> {
-    /// The finding's rule.
-    pub rule: &'a RuleId,
-    /// The repository paths it is about: one for a finding at a file, several for a count, none for a finding
-    /// about no file.
-    pub paths: Vec<&'a str>,
-    /// Its `path:line` prefix as the agent reads it, when it has one.
-    pub prefix: Option<String>,
-    /// Its message.
-    pub message: &'a str,
-}
-
-impl<'a> Candidate<'a> {
-    /// A finding at one place, or none.
-    pub fn of(finding: &'a Finding) -> Candidate<'a> {
-        let prefix = finding.location.as_ref().map(|l| match l.position {
-            Some(p) => format!("{}:{}", l.path, p.line),
-            None => l.path.clone(),
-        });
-        Candidate {
-            rule: &finding.rule,
-            paths: finding.location.iter().map(|l| l.path.as_str()).collect(),
-            prefix,
-            message: &finding.message,
-        }
-    }
-}
-
 /// The accept entries of `forge.yaml`.
 #[derive(Debug, Clone, Copy)]
 pub struct Accepts<'a> {
@@ -202,19 +171,18 @@ impl<'a> Accepts<'a> {
 
     /// The first entry holding the finding, if one does (07.30, 07.31); a held finding is dropped from the run
     /// (07.32).
-    pub fn holding(&self, finding: &Candidate<'_>) -> Option<&'a Accept> {
-        self.entries.iter().find(|a| &a.rule == finding.rule && holds(&a.matches, finding))
+    pub fn holding(&self, finding: &Finding) -> Option<&'a Accept> {
+        self.entries.iter().find(|a| a.rule == finding.rule && holds(&a.matches, finding))
     }
 }
 
-fn holds(m: &AcceptMatch, finding: &Candidate<'_>) -> bool {
-    let file = |g: &forge_packs::model::values::Globs| {
-        !finding.paths.is_empty() && finding.paths.iter().all(|p| g.is_match(p))
-    };
+/// A `file:` glob is judged on the finding's location; a text on its message, alone or after its `path:line` prefix.
+fn holds(m: &AcceptMatch, finding: &Finding) -> bool {
+    let file = |g: &forge_packs::model::values::Globs| finding.location.as_ref().is_some_and(|l| g.is_match(&l.path));
     let text = |t: &str| {
         let t = t.trim();
         let message = finding.message.trim();
-        t == message || finding.prefix.as_ref().is_some_and(|p| t == format!("{p} {message}"))
+        t == message || finding.location.as_ref().is_some_and(|l| t == format!("{l} {message}"))
     };
     match m {
         AcceptMatch::File(g) => file(g),

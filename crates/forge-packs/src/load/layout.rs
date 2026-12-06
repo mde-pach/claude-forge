@@ -56,6 +56,12 @@ pub(crate) struct PackDir {
     pub(crate) setups: BTreeMap<String, SetupDir>,
 }
 
+impl PackDir {
+    fn new(origin: Origin, pack: TreeFile) -> PackDir {
+        PackDir { origin, pack, ecosystem: None, items: BTreeMap::new(), setups: BTreeMap::new() }
+    }
+}
+
 /// The project layer: `.forge/<kind>/…` outside `packs/`.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Layer {
@@ -143,15 +149,16 @@ fn read_packs(
         }
     }
     let mut reported: BTreeSet<String> = BTreeSet::new();
+    let mut setup_files: BTreeMap<PackId, Vec<(Vec<String>, TreeFile)>> = BTreeMap::new();
     for (path, file) in files {
         let segs: Vec<&str> = path.split('/').collect();
         let mut placed = false;
         for i in 0..segs.len() {
             let dir = segs[..i].join("/");
             let here_is_pack = dirs.contains_key(&dir) && !(origin == Origin::Project && is_graft(&dir));
-            let here_is_graft = origin == Origin::Project && is_graft(&dir) && !dirs.contains_key(&dir);
             let graft_dir = origin == Origin::Project && is_graft(&dir);
-            if i > 0 && !(here_is_pack || here_is_graft || graft_dir) {
+            let here_is_graft = graft_dir && !dirs.contains_key(&dir);
+            if i > 0 && !(here_is_pack || graft_dir) {
                 if reported.insert(dir.clone()) {
                     issues.error(&file.file, "", format!("the directory {dir}/ has no pack.yaml (02.35)"));
                 }
@@ -184,6 +191,14 @@ fn read_packs(
                     );
                 } else {
                     place_item((&dir, name, &segs[i + 1..]), file, origin, layout, issues);
+                    if name == "setups"
+                        && let Ok(id) = PackId::parse(&dir)
+                    {
+                        setup_files
+                            .entry(id)
+                            .or_default()
+                            .push((segs[i + 1..].iter().map(|s| (*s).to_owned()).collect(), file.clone()));
+                    }
                 }
                 placed = true;
                 break;
@@ -207,6 +222,11 @@ fn read_packs(
         }
         debug_assert!(placed);
     }
+    for (id, files) in setup_files {
+        if let Some(entry) = layout.packs.get_mut(&id) {
+            place_setups(files, false, &mut entry.setups, issues);
+        }
+    }
     for (dir, file) in dirs {
         if origin == Origin::Project && is_graft(&dir) {
             continue;
@@ -214,13 +234,7 @@ fn read_packs(
         let Ok(id) = PackId::parse(&dir) else {
             continue;
         };
-        let entry = layout.packs.entry(id).or_insert_with(|| PackDir {
-            origin,
-            pack: file.clone(),
-            ecosystem: None,
-            items: BTreeMap::new(),
-            setups: BTreeMap::new(),
-        });
+        let entry = layout.packs.entry(id).or_insert_with(|| PackDir::new(origin, file.clone()));
         entry.pack = file;
         if let Some(eco) = files.get(&format!("{dir}/ecosystem.yaml")) {
             entry.ecosystem = Some(eco.clone());
@@ -236,17 +250,8 @@ fn place_item(
     issues: &mut Issues,
 ) {
     let Ok(id) = PackId::parse(dir) else { return };
-    let entry = layout.packs.entry(id).or_insert_with(|| PackDir {
-        origin,
-        pack: file.clone(),
-        ecosystem: None,
-        items: BTreeMap::new(),
-        setups: BTreeMap::new(),
-    });
-    if reserved == "setups" {
-        place_setup(rest, file, &mut entry.setups, false, issues);
-        return;
-    }
+    let entry = layout.packs.entry(id).or_insert_with(|| PackDir::new(origin, file.clone()));
+    // `setups/` files are placed once every file is read (02.36).
     let Some(kind) = ItemKind::of_dir(reserved) else {
         return;
     };
@@ -262,39 +267,6 @@ fn place_item(
         },
         _ => issues.error(&file.file, "", format!("{reserved}/ holds only <name>.yaml files, no directory (02.34)")),
     }
-}
-
-/// Places a file under `setups/`: `<name>/setup.yaml` or one of its templates (02.36). With `nested`, `<name>`
-/// may be an id path (the project layer).
-fn place_setup(
-    rest: &[&str],
-    file: &TreeFile,
-    setups: &mut BTreeMap<String, SetupDir>,
-    nested: bool,
-    issues: &mut Issues,
-) {
-    if rest.len() < 2 {
-        issues.error(&file.file, "", "setups/ holds only <name>/ directories, each with a setup.yaml (02.36)");
-        return;
-    }
-    if rest[rest.len() - 1] == "setup.yaml" && (nested || rest.len() == 2) {
-        let name = rest[..rest.len() - 1].join("/");
-        if !rest[..rest.len() - 1].iter().all(|s| segment_ok(s)) {
-            issues.error(&file.file, "", format!("the setup name {name:?} must match [a-z][a-z0-9-]* (02.6)"));
-            return;
-        }
-        let entry = setups.entry(name).or_insert_with(|| SetupDir { file: file.clone(), templates: BTreeMap::new() });
-        entry.file = file.clone();
-        return;
-    }
-    // A template: it belongs to the setup directory placed at the first segment (packs) or found later (layer).
-    let name = rest[0].to_owned();
-    let rel = rest[1..].join("/");
-    setups
-        .entry(name)
-        .or_insert_with(|| SetupDir { file: file.clone(), templates: BTreeMap::new() })
-        .templates
-        .insert(rel, file.content.clone());
 }
 
 fn read_layer(files: Vec<(String, TreeFile)>, layer: &mut Layer, issues: &mut Issues) {
@@ -336,24 +308,38 @@ fn read_layer(files: Vec<(String, TreeFile)>, layer: &mut Layer, issues: &mut Is
         }
         layer.items.entry(kind).or_default().insert(id.to_owned(), file);
     }
-    // Setup directories: those holding a setup.yaml; every other file is a template of the nearest one above it.
-    let dirs: BTreeSet<String> = setup_files
+    place_setups(setup_files, true, &mut layer.setups, issues);
+}
+
+/// Places the files under a `setups/` directory, each as its path's segments (02.36). Setup directories are those
+/// holding a `setup.yaml`: one segment in a pack, an id path in the project layer (`nested`). Every other file is
+/// a template of the nearest setup directory above it.
+fn place_setups(
+    files: Vec<(Vec<String>, TreeFile)>,
+    nested: bool,
+    setups: &mut BTreeMap<String, SetupDir>,
+    issues: &mut Issues,
+) {
+    let dirs: BTreeSet<String> = files
         .iter()
-        .filter(|(segs, _)| segs.last().is_some_and(|s| s == "setup.yaml") && segs.len() >= 2)
+        .filter(|(segs, _)| {
+            segs.last().is_some_and(|s| s == "setup.yaml") && (segs.len() == 2 || nested && segs.len() > 2)
+        })
         .map(|(segs, _)| segs[..segs.len() - 1].join("/"))
         .collect();
-    for (segs, file) in setup_files {
+    for (segs, file) in files {
         let path = segs.join("/");
         if let Some(dir) = path.strip_suffix("/setup.yaml").filter(|d| dirs.contains(*d)) {
             if !dir.split('/').all(segment_ok) {
-                issues.error(&file.file, "", format!("every segment of {dir:?} must match [a-z][a-z0-9-]* (02.6)"));
+                issues.error(&file.file, "", format!("the setup name {dir:?} must match [a-z][a-z0-9-]* (02.6)"));
                 continue;
             }
-            let entry = layer
-                .setups
-                .entry(dir.to_owned())
-                .or_insert_with(|| SetupDir { file: file.clone(), templates: BTreeMap::new() });
-            entry.file = file;
+            match setups.get_mut(dir) {
+                Some(entry) => entry.file = file,
+                None => {
+                    setups.insert(dir.to_owned(), SetupDir { file, templates: BTreeMap::new() });
+                }
+            }
             continue;
         }
         let owner = (1..segs.len()).rev().map(|n| segs[..n].join("/")).find(|d| dirs.contains(d));
@@ -361,14 +347,13 @@ fn read_layer(files: Vec<(String, TreeFile)>, layer: &mut Layer, issues: &mut Is
             Some(dir) => {
                 let rel = path[dir.len() + 1..].to_owned();
                 let content = file.content.clone();
-                layer
-                    .setups
+                setups
                     .entry(dir)
                     .or_insert_with(|| SetupDir { file, templates: BTreeMap::new() })
                     .templates
                     .insert(rel, content);
             }
-            None => issues.error(&file.file, "", "a file under .forge/setups/ outside any setup directory (02.36)"),
+            None => issues.error(&file.file, "", "a file under setups/ outside any setup directory (02.36)"),
         }
     }
 }

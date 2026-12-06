@@ -9,7 +9,7 @@ use forge_core::world::World;
 use forge_core::world::git::Listed;
 use forge_guard::{CommandModels, Guard, Permissions};
 use forge_model::ports::WorkTree;
-use forge_model::{Decisions, Plan, ProjectFacts, RepoFiles};
+use forge_model::{Decisions, EveryToolConfigured, Plan, ProjectFacts, RepoFiles};
 use forge_packs::{Catalog, Inputs, PersonalConfig, ProjectConfig};
 use forge_tools::{ToolSpec, ToolSpecs};
 
@@ -134,12 +134,12 @@ impl<'a> Planning<'a> {
         kept(&self.cells.plan, || {
             let (facts, decisions, level) = (self.facts()?, self.decisions()?, self.scope.level);
             match self.project_root() {
-                None => Ok(Plan::build(facts, decisions, level)),
+                None => Ok(Plan::build(facts, decisions, level, &EveryToolConfigured)),
                 Some(root) => {
                     let catalog = self.catalog()?;
                     let specs = ToolSpecs::from_tools(catalog.tools().filter(|t| ToolSpec::from_tool(t).is_ok()))
                         .unwrap_or_default();
-                    Ok(Plan::build_with(facts, decisions, level, &ToolsConfigured { specs: &specs, root }))
+                    Ok(Plan::build(facts, decisions, level, &ToolsConfigured { specs: &specs, root }))
                 }
             }
         })

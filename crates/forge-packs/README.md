@@ -20,13 +20,13 @@ file against that catalog. Every format is the one in spec chapters 02–07.
 - `Catalog::load(&Inputs, &dyn Inventory) -> Result<Catalog, Issues>`. On failure, `Issues` holds every error
   and warning, sorted by file and then pointer. On success, `catalog.warnings()` holds the warnings.
 - Lookups and iteration, all in id order: `pack`, `rule`, `policy`, `capability`, `setup`, `role`, `tool`,
-  `command`, `data`, `code_entry`, `ecosystems()`, `decidable(&str)`, `items_of(pack)`.
+  `command`, `data`, `code_entry`, `ecosystems()`, `decidable(&str)`.
 - `ProjectConfig::parse(&Catalog, shown, bytes)` and `PersonalConfig::parse(..)`. A shape error is an `Err`. A
   valid id that names nothing loaded becomes a `ConfigNote` and its entry is dropped (07.13).
 - `schemas() -> Vec<(name, JSON Schema)>` returns one schema per file kind (02.50), then one per engine data name
   (`data/<name>`, 03.56); the loader validates each engine data file against it (02.38).
 - `Inventory` is what the binary is built with: its compiled pack extensions, grammars, data schemas, and the
-  ast-grep rule check. The composition root implements it. `EmptyInventory` has nothing compiled in.
+  ast-grep rule check. The composition root implements it.
 
 ## Invariants
 
@@ -37,8 +37,8 @@ file against that catalog. Every format is the one in spec chapters 02–07.
   (02.43, 02.44).
 - Every id, role, tool, operation, fact value, ecosystem, language and data name an item uses exists. Every
   regex and every version range compiles.
-- Loading collects all issues and never stops at the first one (02.51). `build.rs` only lists files, so it never
-  fails on pack content.
+- Loading collects all issues and never stops at the first one (02.51). `build.rs` embeds each file, with the JSON
+  the YAML reader reads beside it, and never fails on pack content: a file the reader refuses is embedded alone.
 - No global state: a `Catalog` is a plain value. No environment variables, processes or clock are used, and
   `std::fs` is used only in `FileTree`.
 - Sections the spec lists but only one consumer interprets (reader specs, command models, behaviour, option

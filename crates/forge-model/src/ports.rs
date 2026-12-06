@@ -163,22 +163,3 @@ pub trait EcosystemCode: Sync {
     /// Normalises a package name with an ecosystem's `names` code, for comparison (03.27).
     fn normalise(&self, names: &CodeRef<kind::Names>, name: &str) -> String;
 }
-
-/// No ecosystem code: no manifest entry or lock is read, names compare as written. For the user level and for
-/// reading packs where dependencies do not matter.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct NoEcosystemCode;
-
-impl EcosystemCode for NoEcosystemCode {
-    fn read_form(&self, form: &CodeRef<kind::Form>, _: FormInput<'_>) -> Result<Vec<FormEntry>, CodeFailure> {
-        Err(CodeFailure { message: format!("this Forge has no form {}", form.name()) })
-    }
-
-    fn read_lock(&self, reader: &CodeRef<kind::LockReader>, _: &str) -> Result<Vec<Locked>, CodeFailure> {
-        Err(CodeFailure { message: format!("this Forge has no lock reader {}", reader.name()) })
-    }
-
-    fn normalise(&self, _: &CodeRef<kind::Names>, name: &str) -> String {
-        name.to_owned()
-    }
-}

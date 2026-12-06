@@ -148,11 +148,11 @@ impl DepReader<'_> {
     pub(crate) fn read(&mut self, unit: &Unit, project_root: &Unit) -> Result<UnitDeps, FactsError> {
         let mut out = UnitDeps::default();
         let mut origin: BTreeMap<(EcosystemId, String), usize> = BTreeMap::new();
-        let mut declared: Vec<(EcosystemId, Dependency, Declared, usize)> = Vec::new();
+        let mut declared: Vec<(EcosystemId, Dependency)> = Vec::new();
         for (index, source) in self.eco.dependencies.iter().enumerate() {
             for (file, value) in self.manifests(source, unit)? {
                 // Within a file the last declaration of a name wins (03.24).
-                let mut in_file: BTreeMap<String, (Dependency, Declared)> = BTreeMap::new();
+                let mut in_file: BTreeMap<String, Dependency> = BTreeMap::new();
                 for read in &source.read {
                     let inputs: Vec<Value> = match (&read.key, read.shape) {
                         (_, FormShape::Text) | (None, _) => vec![value.clone()],
@@ -197,7 +197,7 @@ impl DepReader<'_> {
                                 resolved_by: VersionSource::Declaration,
                                 file: file.clone(),
                             };
-                            in_file.insert(name, (dep, version));
+                            in_file.insert(name, dep);
                         }
                     }
                 }
@@ -206,22 +206,22 @@ impl DepReader<'_> {
                 {
                     out.declaring.insert(n.clone());
                 }
-                for (name, (dep, version)) in in_file {
+                for (name, dep) in in_file {
                     let key = (source.ecosystem.clone(), name);
                     match origin.get(&key) {
                         // Across sources the first stays, unless the later one replaces (03.24).
                         Some(&at) if at != index && source.precedence == Precedence::First => {}
                         _ => {
                             origin.insert(key.clone(), index);
-                            declared.retain(|(e, d, _, _)| !(e == &key.0 && d.name == key.1));
-                            declared.push((source.ecosystem.clone(), dep, version, index));
+                            declared.retain(|(e, d)| !(e == &key.0 && d.name == key.1));
+                            declared.push((source.ecosystem.clone(), dep));
                         }
                     }
                 }
             }
         }
         let locked = self.locked(project_root);
-        for (ecosystem, mut dep, _, _) in declared {
+        for (ecosystem, mut dep) in declared {
             if let Some((lock, version)) = locked.get(&ecosystem).and_then(|m| m.get(&dep.name)) {
                 dep.version = Version::coerce(version).map_or(DepVersion::Unreadable, DepVersion::Known);
                 dep.resolved_by = VersionSource::Lock(lock.clone());

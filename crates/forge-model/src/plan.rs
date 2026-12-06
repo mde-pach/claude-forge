@@ -23,7 +23,7 @@ use crate::decisions::{Binding, Decisions};
 use crate::eval::{Judge, Moment, PerUnit, PlanState, Truth, Verdict};
 use crate::facts::ProjectFacts;
 use crate::inputs::ConditionInputs;
-use crate::ports::{EveryToolConfigured, Machine, ToolConfigs};
+use crate::ports::{Machine, ToolConfigs};
 use crate::units::{UnitId, Where};
 
 /// How an item's own condition placed it.
@@ -433,15 +433,10 @@ pub struct Plan<'f, 'c> {
 }
 
 impl<'f, 'c> Plan<'f, 'c> {
-    /// Plans `level` over `facts` with `decisions`, every tool counting as configured (at user level:
-    /// [`Decisions::none`] and [`ProjectFacts::user_level`]). A project plan that judges tool enforcements is built
-    /// with [`Plan::build_with`].
-    pub fn build(facts: &'f ProjectFacts<'c>, decisions: &Decisions<'_>, level: Level) -> Plan<'f, 'c> {
-        Plan::build_with(facts, decisions, level, &EveryToolConfigured)
-    }
-
-    /// Plans `level` over `facts` with `decisions`, asking `tools` where each tool is configured (04.47, R88).
-    pub fn build_with(
+    /// Plans `level` over `facts` with `decisions`, asking `tools` where each tool is configured (04.47, R88). Without
+    /// the tool table (the user level: [`Decisions::none`] and [`ProjectFacts::user_level`]) pass
+    /// [`EveryToolConfigured`](crate::EveryToolConfigured).
+    pub fn build(
         facts: &'f ProjectFacts<'c>,
         decisions: &Decisions<'_>,
         level: Level,

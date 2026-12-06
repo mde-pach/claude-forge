@@ -34,7 +34,7 @@ mod roles;
 mod units;
 
 pub use activation::{Activation, Cause, Inactive, PackState};
-pub use decisions::{Accepts, Audience, Binding, Candidate, Decisions, PersonSays, ProjectSays};
+pub use decisions::{Accepts, Audience, Binding, Decisions, PersonSays, ProjectSays};
 pub use deps::{DepVersion, Dependency, FactNote, Pin, UnitDeps, VersionSource};
 pub use error::{DecisionError, FactsError};
 pub use eval::{EnvSeen, Judge, KeyFound, Moment, PerUnit, PlanState, Reason, Seen, Truth, Verdict};

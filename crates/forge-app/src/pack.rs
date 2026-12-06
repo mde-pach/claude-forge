@@ -18,7 +18,9 @@ use forge_guard::{
     Permissions, Surroundings, ToolCall, TurnChanges,
 };
 use forge_model::ports::WorkTree;
-use forge_model::{Decisions, Effect, FactValue, Inactivity, Placement, Plan, ProjectFacts, RepoFiles};
+use forge_model::{
+    Decisions, Effect, EveryToolConfigured, FactValue, Inactivity, Placement, Plan, ProjectFacts, RepoFiles,
+};
 use forge_packs::ids::EcosystemId;
 use forge_packs::ids::{FactName, RoleName};
 use forge_packs::model::condition::Atom;
@@ -1194,9 +1196,14 @@ impl RuleCases<'_> {
         let facts = ProjectFacts::gather(self.catalog, &parsed, self.code, repo_files).map_err(|e| e.to_string())?;
         // 04.84: the rule's tool runs with Forge's settings: its layer and include, committed with the head (what
         // `forge apply` writes, from the plan before the tools' configs exist).
-        let layered = tool_layers(&Plan::build(&facts, &decisions, Level::Project), &rule.id, dir, &resolver)?;
+        let layered = tool_layers(
+            &Plan::build(&facts, &decisions, Level::Project, &EveryToolConfigured),
+            &rule.id,
+            dir,
+            &resolver,
+        )?;
         // R88: stand-ins against the tools configured here.
-        let plan = Plan::build_with(&facts, &decisions, Level::Project, &ToolsConfigured::new(resolver.specs(), dir));
+        let plan = Plan::build(&facts, &decisions, Level::Project, &ToolsConfigured::new(resolver.specs(), dir));
         if let Some(why) = inactive(&plan, &rule.id) {
             return Ok((false, format!("the rule is not active in the case's project: {why}")));
         }

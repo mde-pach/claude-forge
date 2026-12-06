@@ -37,7 +37,7 @@ The crate does no I/O of its own. The caller builds these at the edge, with the 
   `packs.remove` and everything under it off.
 - `Decisions`: each item's `Binding` (what `forge.yaml` says, what the personal file says) and its `Audience`
   (`Everyone`, `ThisPerson`, `Nobody`). Refuses a setup decided `personal` (07.19). `Accepts::holding` matches a
-  `Candidate` finding against the `accept` entries (07.30–07.31).
+  finding against the `accept` entries (07.30–07.31).
 - `Plan::build`: every rule, policy, norm, capability, setup and `tool_off` entry placed (`Placement`), with
   `replaces` applied where the replacing item's pack is active. Each active rule is compiled per unit
   (`RuleInUnit`): its `Gate` (holds, or deferred to run time), its `UnitScope` (globs anchored at the unit, roles

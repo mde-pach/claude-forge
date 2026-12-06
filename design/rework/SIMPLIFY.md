@@ -39,8 +39,8 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | B.12 | 6 | Bug: `cargo t s02_packs` starts the whole pack run (8.3) | open |
 | B.13 | 2 | Bug (unsure): Candidate::of ignores a finding's related locations when matching accept entries (7 report #7) | open |
 | B.14 | 6 | Test runs leave temp dirs in $TMPDIR (688 `.tmp*`, 4.3 GB) and test-projects grew to 7 GB: find the creator, clean up, bound the cache | open |
-| 1.14 | 1 | Layout special cases ([report](review/1-packs.md)) | open |
-| 1.17 | 1 | Dead or stale code ([report](review/1-packs.md)) | open |
+| 1.14 | 1 | Layout special cases ([report](review/1-packs.md)) | done (recordings skip went with D.1; one setup placement for packs and the layer; `PackDir::new`; graft flag folded) |
+| 1.17 | 1 | Dead or stale code ([report](review/1-packs.md)) | done |
 | 2.12 | 1 | Dead or vestigial code ([report](review/2-check.md)) | done |
 | 3.1 | 1 | Dead tool-file vocabulary: options are typed but never read, so pack behaviour is silently skipped ([report](review/3-tools-capabilities-launcher.md)) | open |
 | 3.15 | 1 | Capabilities: dead and stale pieces ([report](review/3-tools-capabilities-launcher.md)) | done |
@@ -51,9 +51,9 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | 6.4 | 1 | `forge_guard::sandbox()` is dead, and the same logic is reimplemented in forge-apply ([report](review/6-guard-apply-services.md)) | done |
 | 6.12 | 1 | The two examples are copies of commands and tests that exist elsewhere (636 lines) ([report](review/6-guard-apply-services.md)) | open |
 | 6.20 | 1 | forge-services: dead code and small duplicates ([report](review/6-guard-apply-services.md)) | done |
-| 7.6 | 1 | Dead code in forge-core (no caller anywhere in `crates/`) ([report](review/7-core-model-build.md)) | open |
-| 7.7 | 1 | Dead or mode-switching code in forge-model ([report](review/7-core-model-build.md)) | open |
-| 7.16 | 1 | Workspace, CI and release ([report](review/7-core-model-build.md)) | open |
+| 7.6 | 1 | Dead code in forge-core (no caller anywhere in `crates/`) ([report](review/7-core-model-build.md)) | done (`glob::Dialect` stays a one-field struct over `Hidden`: folding it touches forge-tools) |
+| 7.7 | 1 | Dead or mode-switching code in forge-model ([report](review/7-core-model-build.md)) | done (`Candidate` gone: `Accepts::holding(&Finding)`; its related-paths question is B.13) |
+| 7.16 | 1 | Workspace, CI and release ([report](review/7-core-model-build.md)) | open (unused deps, `exclude`, profile override and CI build step gone; left: an unused-dependency check in CI and one platform list for release (new mechanisms, step 6 with D.13), two regex engines (step 3)) |
 | 7.17 | 1 | forge-model/examples/plan.rs: 258 lines of copied tooling ([report](review/7-core-model-build.md)) | open |
 | 8.5 | 1 | Dead harness API (no use anywhere under `tests/`, whole suite checked) ([report](review/8-tests-harness-s02-s05.md)) | done |
 | 8.22 | 1 | Stale "not tested" note ([report](review/8-tests-harness-s02-s05.md)) | done |
