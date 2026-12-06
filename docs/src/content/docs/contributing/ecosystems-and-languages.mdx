@@ -49,7 +49,7 @@ ecosystems:
       bin: bin
       marker: pyvenv.cfg
       variable: VIRTUAL_ENV
-    install: [uv, sync, --quiet]
+    install: [uv, sync, --quiet, --managed-python, --python, "3.12"]
     write_deps: pyproject-deps
 ```
 

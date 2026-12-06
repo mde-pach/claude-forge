@@ -72,8 +72,18 @@ fn cached_run(bin: &Path) -> (i32, String, String) {
         let code = cached["code"].as_i64().and_then(|c| i32::try_from(c).ok()).unwrap_or(-1);
         return (code, text("stdout"), text("stderr"));
     }
-    // A fresh git repository with no project pack: only the bundled packs' cases run.
+    // A fresh git repository with no project pack: only the bundled packs' cases run. The cases judge rules against
+    // the real tools of this machine, as a person running `forge pack test` does (resolution 225): runtimes and
+    // programs Forge does not download (node, docker, …) are machine copies found on the machine's `PATH`, and
+    // docker keeps its CLI plugins (Compose) through `DOCKER_CONFIG`. HOME, state and caches stay the sandbox's.
     let project = Project::new();
+    project.env("PATH", &format!("{}:{}", project.sandbox_bin().display(), paths::machine_path()));
+    // The case projects' installs are kept in the shared cache across runs, and their venvs link to the Python uv
+    // installed: that Python is kept beside them, not in this sandbox's data directory, which is removed with it.
+    project.env("UV_PYTHON_INSTALL_DIR", &paths::shared_cache().join("uv-python").display().to_string());
+    if let Some(dir) = paths::machine_docker_config() {
+        project.env("DOCKER_CONFIG", &dir.display().to_string());
+    }
     let run = project.forge(["pack", "test", "--json"]);
     let record = json!({"code": run.code, "stdout": run.stdout, "stderr": run.stderr});
     if let Some(dir) = file.parent() {

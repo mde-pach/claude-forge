@@ -137,6 +137,20 @@ pub fn base_path() -> String {
     .clone()
 }
 
+/// The machine's `PATH` (the test process's own), for the `packs` binary, whose cases run the machine's real tools
+/// (resolution 225); else `base_path()`.
+pub fn machine_path() -> String {
+    env::var("PATH").ok().filter(|p| !p.is_empty()).unwrap_or_else(base_path)
+}
+
+/// The machine's docker configuration directory (`DOCKER_CONFIG`, else `~/.docker` when it exists): where docker finds
+/// its CLI plugins, such as Compose, under the sandbox's HOME.
+pub fn machine_docker_config() -> Option<PathBuf> {
+    non_empty("DOCKER_CONFIG")
+        .map(PathBuf::from)
+        .or_else(|| env::var_os("HOME").map(|home| PathBuf::from(home).join(".docker")).filter(|d| d.is_dir()))
+}
+
 fn find_on_path(name: &str) -> Option<PathBuf> {
     let path = env::var_os("PATH")?;
     env::split_paths(&path).map(|dir| dir.join(name)).find(|p| p.is_file())

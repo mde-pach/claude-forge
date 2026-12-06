@@ -38,8 +38,10 @@ ecosystems:
       base: {as: link, prepare: python-paths}
     # a pinned tool PyPI distributes, without Forge's tool cache: the machine's uvx
     run_pinned: [uvx, -q, --from, "{package}=={version}", "{tool}"]
-    # an example project's install, with Forge's uv
-    install: [uv, sync, --quiet]
+    # an example project's install, with Forge's uv and the Python uv manages at the runtime's
+    # version above: never a system one older than the case's packages need, nor one newer than
+    # their wheels (resolution 225)
+    install: [uv, sync, --quiet, --managed-python, --python, "3.12"]
     write_deps: pyproject-deps
 facts:
   python.pm:
