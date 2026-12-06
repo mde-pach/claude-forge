@@ -662,7 +662,7 @@ order, `named` and `related` each non-empty; templates take `{file}`, `{dir}`, `
 |---|---|
 | `apply` | action, required |
 | `check` | action |
-| `when_changed` | globs |
+| `when_changed` | globs, `@role` |
 | `requires` | paths |
 | `unless_new_dependency` | manifest glob |
 | `applied` | advice text after applying |

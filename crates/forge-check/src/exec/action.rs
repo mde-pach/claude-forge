@@ -373,7 +373,7 @@ fn reader_files(
     reader: Option<&forge_tools::read::Reader>,
     given: &[String],
 ) -> (Vec<String>, Vec<Note>) {
-    use forge_core::glob::{Dialect, Glob};
+    use forge_core::glob::{Dialect, Globs};
     let Some(r) = reader else {
         return (given.to_vec(), Vec::new());
     };
@@ -389,21 +389,20 @@ fn reader_files(
         }
     };
     let name = |f: &str| f.rsplit('/').next().unwrap_or(f).to_owned();
-    let globs = |pats: &[String]| pats.iter().filter_map(|p| Glob::new(p, Dialect::FILES).ok()).collect::<Vec<_>>();
+    let globs = |pats: &[String]| Globs::new(pats, Dialect::FILES).unwrap_or_default();
     let names = globs(&r.names);
+    let cannot: Vec<(Globs, &str)> = r.cannot.iter().map(|c| (globs(&c.names), c.says.as_str())).collect();
     let mut notes = Vec::new();
     let files = pool
         .into_iter()
-        .filter(|f| names.is_empty() || names.iter().any(|g| g.is_match(&name(f))))
+        .filter(|f| r.names.is_empty() || names.is_match(&name(f)))
         .filter(|f| {
-            for c in &r.cannot {
-                if globs(&c.names).iter().any(|g| g.is_match(&name(f))) {
-                    let text = forge_core::template::fill(&c.says, &[("file", &job.unit.relative(f))]);
-                    notes.push(Note::new(NoteKind::NotEnforced, text).about(NoteSubject::Rule(job.rule.id.clone())));
-                    return false;
-                }
-            }
-            true
+            let Some((_, says)) = cannot.iter().find(|(g, _)| g.is_match(&name(f))) else {
+                return true;
+            };
+            let text = forge_core::template::fill(says, &[("file", &job.unit.relative(f))]);
+            notes.push(Note::new(NoteKind::NotEnforced, text).about(NoteSubject::Rule(job.rule.id.clone())));
+            false
         })
         .collect();
     (files, notes)
@@ -1002,13 +1001,6 @@ pub(crate) fn fix(exec: &Exec<'_>, job: &Job<'_>, fix: &Fix) -> Done {
     if fix.requires.iter().any(|p| !unit_dir.join(p).exists()) {
         return Done::of(RuleRun::NotDue);
     }
-    let unmatched = fix.when_changed.as_ref().is_some_and(|list| {
-        exec.coverage.change().is_some()
-            && changed_matching(exec, job, |rel| globs_match(list, rel, &job.unit.repo_path(rel))).is_empty()
-    });
-    if unmatched {
-        return Done::of(RuleRun::NotDue);
-    }
     if let Some(manifest) = &fix.unless_new_dependency
         && exec.policy.phase_mode == PhaseMode::AfterEdit
         && gives_new_dependency(exec, job, manifest)
@@ -1109,21 +1101,6 @@ fn changed_matching(exec: &Exec<'_>, job: &Job<'_>, matches: impl Fn(&str) -> bo
         .map(|p| job.unit.relative(p))
         .filter(|rel| matches(rel))
         .collect()
-}
-
-/// Whether a unit-relative path (`repo`: as the repository's) matches the globs of a list, the last matching entry
-/// deciding (a fix's `when_changed` names no role).
-fn globs_match(list: &forge_packs::model::values::FilePatterns, rel: &str, repo: &str) -> bool {
-    use forge_packs::model::values::{Anchor, FilePattern, Polarity};
-    let mut hit = false;
-    for e in list.entries() {
-        if let FilePattern::Glob { polarity, anchor, glob } = e
-            && glob.is_match(if *anchor == Anchor::Repository { repo } else { rel })
-        {
-            hit = *polarity == Polarity::Include;
-        }
-    }
-    hit
 }
 
 /// Whether the change gave a manifest matching `manifest` a dependency name its base copy (the turn-start copy, in

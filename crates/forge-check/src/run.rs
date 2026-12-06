@@ -825,7 +825,15 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                     && policy.fixes != Fixes::NotApplied
                     && !lint_only
                 {
-                    let due = !files.is_empty() || matches!(coverage, Coverage::Whole(_));
+                    // 04.79: a fix with `when_changed` is due when the change touches one of its files in the unit,
+                    // read as every other file list is.
+                    let in_unit = |p: &&String| unit_dir.is_empty() || p.starts_with(&format!("{unit_dir}/"));
+                    let watched = fix.when_changed.as_ref().is_none_or(|list| {
+                        coverage.change().is_none_or(|c| {
+                            c.changed.iter().filter(in_unit).any(|p| matches_patterns(facts, list, &unit_dir, p))
+                        })
+                    });
+                    let due = (!files.is_empty() || matches!(coverage, Coverage::Whole(_))) && watched;
                     let not_due = (!due).then(|| Done::of(RuleRun::NotDue));
                     let step = fix_step;
                     push(Part::Fix, step, Work::Fix(fix), files.clone(), not_due);
