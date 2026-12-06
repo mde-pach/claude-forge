@@ -353,8 +353,10 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   (06.59–06.64), committed with the head. A `match` case passes when the rule reports at least one finding (advice
   counts), a `no_match` case when it reports no error; a case whose rule run is skipped fails. The cases of one
   language and one set of declared packages share a repository: each case's files are written, run and removed in
-  turn, and one type service per unit serves them all; languages run in parallel. A case with its own `forge.yaml`
-  or packs runs in a repository of its own.
+  turn, and one type service per unit serves them all (started once, told which files changed, never restarted
+  between cases); a group of more than 32 cases is split evenly over several such repositories. The repositories run
+  on a pool of workers, one per core, the largest first. A case with its own `forge.yaml` or packs runs in a
+  repository of its own.
 - **04.85** A test case of a rule with `tool` enforcements may name `code`; the audit (chapter 06) then expects that
   code, and so does `forge pack test`: only findings with that code count for the case.
 

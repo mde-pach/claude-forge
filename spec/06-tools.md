@@ -542,7 +542,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 
   Test texts longer than 60 characters are cut to 57 characters followed by `...`. A stricter configuration than
   the rule needs satisfies it.
-- **06.112** A rule with no `match` test and no `audit.effective` is audited as `skipped`.
+- **06.112** A rule with no `match` test whose tool file gives no effective reading (`audit.effective.op`) is audited as `skipped`.
 - **06.113** A rule is enforced by its tool when the audit of that tool is `satisfied` in every unit where the tool
   applies. An unsatisfied audit counts under the tool's `audit.unsatisfied` reason in the status summary (chapter 11).
 

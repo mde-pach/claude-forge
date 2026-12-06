@@ -685,7 +685,7 @@ fn s05_64_pack_test_replays_each_answer_recorded_under_its_request_hash() {
     let calls_after_record = selector.calls().len();
     pack_test(&p, false).success();
     let calls_after_replay = selector.calls().len();
-    p.pack(&tested(&["Bake a baguette for the picnic."], &[ORBIT_PROMPT]));
+    p.pack(&tested(&["Bake a rye bread for the picnic."], &[ORBIT_PROMPT]));
     let stale = pack_test(&p, false);
     pack_test(&p, true).success();
     let second = recorded();
@@ -701,7 +701,7 @@ fn s05_64_pack_test_replays_each_answer_recorded_under_its_request_hash() {
     assert_eq!(calls_after_replay, calls_after_record, "a replay asked the selector");
     stale.exit(1);
     let stale_text = format!("{}{}", stale.stdout, stale.stderr);
-    assert!(stale_text.contains(&format!("\"Bake a baguette for the picnic.\": {again}")), "{stale:?}");
+    assert!(stale_text.contains(&format!("\"Bake a rye bread for the picnic.\": {again}")), "{stale:?}");
     assert!(!stale_text.contains(ORBIT_PROMPT), "an unchanged prompt was not replayed: {stale:?}");
     let second = second.as_object().cloned().unwrap_or_default();
     assert_eq!(second.len(), 2, "the stale answer was kept: {second:#?}");

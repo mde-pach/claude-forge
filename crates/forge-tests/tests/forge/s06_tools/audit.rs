@@ -167,10 +167,11 @@ fn s06_111_c_a_no_match_test_with_the_code_is_unsatisfied_and_long_texts_are_cut
 fn s06_112_a_rule_without_match_tests_or_effective_is_skipped() {
     let p = audited(json!({"no_match": [file_case("app.py", "x = 1\n")]}), "line-length = 100\n");
     let ruff = bundled_without_provision(RUFF);
+    // Without its reading (`effective.op`); `effective.at` stays: rules switch ruff's codes on (06.145).
     let start = ruff
-        .find("  effective:")
-        .expect("ruff's audit has effective");
-    let end = ruff.find("  applies:").expect("ruff's audit has applies");
+        .find("    op: settings")
+        .expect("ruff's audit reads the effective config");
+    let end = ruff.find("    at:").expect("ruff's audit has effective.at");
     p.pack(&Pack::new("u").tool("ruff", format!("{}{}", &ruff[..start], &ruff[end..])));
 
     let status = audits_after_apply(&p);

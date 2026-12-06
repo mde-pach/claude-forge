@@ -123,21 +123,44 @@ impl Auditor<'_, '_> {
     }
 
     fn unit(&self, s: &Subject<'_>, unit: UnitId) -> AuditStatus {
+        let cases: Vec<(Expect, &RuleCase)> = s
+            .rule
+            .tests
+            .matching
+            .iter()
+            .map(|c| (Expect::Match, c))
+            .chain(s.rule.tests.not_matching.iter().map(|c| (Expect::NoMatch, c)))
+            .collect();
+        match self.runs(s, unit, &cases, true) {
+            Ok((effective, runs)) => {
+                let expects = s.t.codes.join(", ");
+                judge(&Expected { tool: &s.t.tool, text: &expects, codes: &s.t.codes }, effective, &runs)
+            }
+            Err(status) => status,
+        }
+    }
+
+    /// `cases` handed to the tool in `unit` (06.109), each one's hits read (06.110); with `effective`, whether the
+    /// expected codes are on first (06.108). `Err`: the audit's status when it cannot get that far.
+    fn runs(
+        &self,
+        s: &Subject<'_>,
+        unit: UnitId,
+        cases: &[(Expect, &RuleCase)],
+        effective: bool,
+    ) -> Result<(Option<AuditStatus>, Vec<TestRun>), AuditStatus> {
         let Subject { rule, t, audit } = *s;
         let dir = self.facts.units().get(unit).dir().to_owned();
         let view: &dyn UnitView = self.units.at(&dir);
         let Ok(op) = OpName::parse(&audit.op) else {
-            return AuditStatus::Unavailable(format!("{} has no operation {}", t.tool, audit.op));
+            return Err(AuditStatus::Unavailable(format!("{} has no operation {}", t.tool, audit.op)));
         };
-        let bound = match self.bind(view, &t.tool, op) {
-            Ok(b) => b,
-            Err(status) => return status,
-        };
+        let bound = self.bind(view, &t.tool, op)?;
         // 06.107: a code this release does not have yet makes the audit unavailable (06.52).
         if let Some(r) =
             t.codes.iter().find_map(|c| code_on_release(bound.spec(), c, &bound.resolved().version).err())
         {
-            return AuditStatus::of_refusal(&r);
+            return Err(AuditStatus::of_refusal(&r));
         }
         let cwd = if dir.is_empty() { self.root.to_path_buf() } else { self.root.join(&dir) };
         let ext = Path::new(&case_path(self.facts.catalog(), rule).unwrap_or_default())
@@ -145,15 +168,9 @@ impl Auditor<'_, '_> {
             .map(|e| format!(".{}", e.to_string_lossy()))
             .unwrap_or_default();
         let name = |i: usize| format!("forge_audit_{}_{i}{ext}", std::process::id());
-        let effective = self.effective(s, view, &cwd, &name(0));
+        let effective = if effective { self.effective(s, view, &cwd, &name(0)) } else { None };
         let mut runs = Vec::new();
-        let cases = rule
-            .tests
-            .matching
-            .iter()
-            .map(|c| (Expect::Match, c))
-            .chain(rule.tests.not_matching.iter().map(|c| (Expect::NoMatch, c)));
-        for (i, (expect, case)) in cases.enumerate() {
+        for (i, &(expect, case)) in cases.iter().enumerate() {
             let written = Written::of(&cwd, audit, case, &name(i + 1));
             let inputs = OpInputs {
                 files: written.files.clone(),
@@ -163,8 +180,8 @@ impl Auditor<'_, '_> {
             };
             let out = match bound.run(&self.resolver.runner(), &inputs) {
                 OpOutcome::Ran(out) => out,
-                OpOutcome::Usage(u) => return AuditStatus::Unavailable(u.to_string()),
-                OpOutcome::Failed(f) => return AuditStatus::Skipped(f.to_string()),
+                OpOutcome::Usage(u) => return Err(AuditStatus::Unavailable(u.to_string())),
+                OpOutcome::Failed(f) => return Err(AuditStatus::Skipped(f.to_string())),
             };
             drop(written);
             let both = out.both();
@@ -181,15 +198,14 @@ impl Auditor<'_, '_> {
             };
             let hits = match read_items(&audit.report.lines_reader(), &out.stdout, &both, status, &ctx) {
                 Ok(h) => h,
-                Err(_) => return AuditStatus::unreadable(&t.tool, &both),
+                Err(_) => return Err(AuditStatus::unreadable(&t.tool, &both)),
             };
             if let Some(skip) = hits.iter().find_map(|h| audit.report.skip_for(h)) {
-                return AuditStatus::Skipped(skip.says.clone());
+                return Err(AuditStatus::Skipped(skip.says.clone()));
             }
             runs.push(TestRun { text: case_text(case), expect, hits });
         }
-        let expects = t.codes.join(", ");
-        judge(&Expected { tool: &t.tool, text: &expects, codes: &t.codes }, effective, &runs)
+        Ok((effective, runs))
     }
 
     /// Whether the expected codes are on in the config the tool runs with, printed by `effective.op` for an empty
@@ -289,4 +305,35 @@ impl Drop for Written {
             }
         }
     }
+}
+
+/// A `forge pack test` case repository: its facts, root, tool resolver and units.
+#[derive(Clone, Copy)]
+pub(crate) struct CaseRepository<'a, 'c> {
+    pub(crate) facts: &'a ProjectFacts<'c>,
+    pub(crate) root: &'a Path,
+    pub(crate) resolver: &'a ToolResolver<'a>,
+    pub(crate) units: &'a FactsUnits,
+}
+
+/// One test case of a rule whose enforcements are all `tool` enforcements, handed to the tool of `t` as its audit
+/// does (06.109) in the root unit of `root` (a `forge pack test` case repository, 04.84): the hits its report read.
+/// `Err`: why the tool could not tell.
+pub(crate) fn case_hits(
+    at: &CaseRepository<'_, '_>,
+    rule: &Rule,
+    t: &ToolCheck,
+    case: (Expect, &RuleCase),
+) -> Result<Vec<forge_tools::read::Hit>, String> {
+    let CaseRepository { facts, root, resolver, units } = *at;
+    let spec = resolver.specs().get(&t.tool).cloned().ok_or_else(|| format!("{} cannot be audited", t.tool))?;
+    let audit = spec.audit.as_ref().ok_or_else(|| format!("{} cannot be audited", t.tool))?;
+    let auditor = Auditor { facts, root, resolver, units, table: RefCell::new(ToolTable::new()) };
+    let subject = Subject { rule, t, audit };
+    let status = |s: AuditStatus| match s {
+        AuditStatus::Satisfied => "satisfied".to_owned(),
+        AuditStatus::Unsatisfied(w) | AuditStatus::Skipped(w) | AuditStatus::Unavailable(w) => w,
+    };
+    let (_, mut runs) = auditor.runs(&subject, facts.units().root().id(), &[case], false).map_err(status)?;
+    Ok(runs.pop().map(|r| r.hits).unwrap_or_default())
 }

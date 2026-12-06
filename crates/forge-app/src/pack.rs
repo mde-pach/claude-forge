@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use forge_capabilities::{
@@ -142,6 +143,8 @@ struct CaseLine {
     expect: &'static str,
     passed: bool,
     detail: String,
+    /// How long the case ran (0 for a case that did not get to run).
+    ms: u64,
 }
 
 impl CaseLine {
@@ -152,6 +155,7 @@ impl CaseLine {
             "expect": self.expect,
             "outcome": if self.passed { "pass" } else { "fail" },
             "detail": self.detail,
+            "ms": self.ms,
         })
     }
 }
@@ -182,39 +186,68 @@ pub fn test(ctx: &Context<'_>, ids: &[String], json: bool, answering: Answering)
             return Err(AppError::UnknownId(id.clone()));
         }
     }
-    let mut lines = Vec::new();
+    let began = std::time::Instant::now();
+    let mut tally = Tally { json, passed: 0, failed: 0, closed: false };
     if answering == Answering::Replay {
         let code = ctx.registry;
         let scratch = world.env.tmpdir().join(format!("forge-pack-test-{}", std::process::id()));
         std::fs::create_dir_all(&scratch).map_err(|e| AppError::io(scratch.clone(), e))?;
-        let rules = RuleCases { world, catalog: &catalog, code, exe: ctx.exe, scratch: &scratch };
+        // The type service finds its repository through its working directory, resolved (`/var` → `/private/var`
+        // on macOS): the case repositories are named as resolved, or the paths in its fingerprint never agree.
+        let scratch = std::fs::canonicalize(&scratch).map_err(|e| AppError::io(scratch.clone(), e))?;
+        let rules = RuleCases { world, catalog: &catalog, code, exe: ctx.exe, scratch: &scratch, installs: Mutex::default() };
         let named_rules: Vec<&Rule> = catalog.rules().filter(|r| named(ids, r.id.as_str())).collect();
-        lines.extend(rules.run(&named_rules));
-        let _ = std::fs::remove_dir_all(&scratch);
+        rules.run(&named_rules, &mut |l| tally.emit(ctx, &l));
         let models = CommandModels::from_catalog(&catalog).map_err(|e| AppError::Other(e.to_string()))?;
         for policy in catalog.policies().filter(|p| named(ids, p.id.as_str())) {
-            lines.extend(policy_cases(ctx, &rules, &models, policy));
+            for l in policy_cases(ctx, &rules, &models, policy) {
+                tally.emit(ctx, &l);
+            }
         }
         let _ = std::fs::remove_dir_all(&scratch);
     }
     let capabilities = CapabilityCases { ctx, inputs: &inputs, root: root.as_deref(), answering };
-    lines.extend(capabilities.run(&catalog, ids));
-    let failed = lines.iter().any(|l| !l.passed);
-    let mut out = String::new();
-    for l in &lines {
-        if json {
-            out.push_str(&l.json().to_string());
-            out.push('\n');
+    for l in capabilities.run(&catalog, ids) {
+        tally.emit(ctx, &l);
+    }
+    if tally.closed {
+        return Err(AppError::StdoutClosed);
+    }
+    let summary = format!("{} passed, {} failed in {} s", tally.passed, tally.failed, began.elapsed().as_secs());
+    if json {
+        ctx.out.tell(&summary);
+    } else {
+        ctx.out.print(&format!("{summary}\n"))?;
+    }
+    Ok(Exit::no_when(tally.failed > 0))
+}
+
+/// The cases reported so far: each printed as it ends (02.66, 02.67), and counted for the summary.
+struct Tally {
+    json: bool,
+    passed: usize,
+    failed: usize,
+    closed: bool,
+}
+
+impl Tally {
+    fn emit(&mut self, ctx: &Context<'_>, l: &CaseLine) {
+        if l.passed {
+            self.passed += 1;
+        } else {
+            self.failed += 1;
+        }
+        let text = if self.json {
+            format!("{}\n", l.json())
         } else if !l.passed {
-            out.push_str(&format!("FAIL {} {}[{}]: {}\n", l.item, l.expect, l.case, l.detail));
+            format!("FAIL {} {}[{}]: {}\n", l.item, l.expect, l.case, l.detail)
+        } else {
+            return;
+        };
+        if !self.closed && ctx.out.print(&text).is_err() {
+            self.closed = true;
         }
     }
-    if !json {
-        let passed = lines.iter().filter(|l| l.passed).count();
-        out.push_str(&format!("{passed} passed, {} failed\n", lines.len() - passed));
-    }
-    ctx.out.print(&out)?;
-    Ok(Exit::no_when(failed))
 }
 
 /// The path a text case is written at (04.83): a path the rule's scope holds, with the language's test extension.
@@ -546,71 +579,99 @@ struct RuleCases<'a> {
     code: &'a Registry,
     exe: &'a Path,
     scratch: &'a Path,
+    /// One lock per test project being installed: two cases with the same packages install them once.
+    installs: Mutex<BTreeMap<String, Arc<Mutex<()>>>>,
+}
+
+/// The most cases one case repository runs: a larger group is split over several repositories (each with its own
+/// type services) so that the workers share it.
+const CASES_PER_REPOSITORY: usize = 32;
+
+/// What a pool's worker does with one item: the lines it sends go to the pool's `emit`.
+type Work<'w, T> = dyn Fn(T, &dyn Fn(CaseLine)) + Sync + 'w;
+
+/// Runs `work` on each of `items` on `workers` threads, the next item to the first free worker; each line a worker
+/// sends is handed to `emit` on this thread as it comes.
+fn pool<T: Send>(items: Vec<T>, workers: usize, work: &Work<'_, T>, emit: &mut dyn FnMut(CaseLine)) {
+    let queue = Mutex::new(std::collections::VecDeque::from(items));
+    let (tx, rx) = std::sync::mpsc::channel::<CaseLine>();
+    std::thread::scope(|s| {
+        for _ in 0..workers {
+            let (tx, queue) = (tx.clone(), &queue);
+            s.spawn(move || {
+                let send = |l: CaseLine| {
+                    let _ = tx.send(l);
+                };
+                loop {
+                    let next = queue.lock().ok().and_then(|mut q| q.pop_front());
+                    match next {
+                        Some(item) => work(item, &send),
+                        None => break,
+                    }
+                }
+            });
+        }
+        drop(tx);
+        for line in rx {
+            emit(line);
+        }
+    });
 }
 
 impl RuleCases<'_> {
-    /// The cases of `rules`: those of one language and set of declared packages in one repository, in sequence,
-    /// with one type service; languages in parallel (R194). Lines in the rules' order.
-    fn run(&self, rules: &[&Rule]) -> Vec<CaseLine> {
-        let mut lines: Vec<Option<CaseLine>> = Vec::new();
-        let mut groups: BTreeMap<String, Vec<(usize, Prepared<'_>)>> = BTreeMap::new();
-        let mut fresh = 0usize;
+    /// The cases of `rules`, each line handed to `emit` as its case ends (in no set order). The cases of one
+    /// language and set of declared packages share a repository, run in sequence there with one type service per
+    /// unit; a large group is split over several repositories; the repositories run on a pool of workers, one per
+    /// core (R194).
+    fn run(&self, rules: &[&Rule], emit: &mut dyn FnMut(CaseLine)) {
+        let workers = std::thread::available_parallelism().map_or(4, std::num::NonZeroUsize::get);
+        let mut all: Vec<(&Rule, &'static str, usize, &RuleCase)> = Vec::new();
         for rule in rules {
-            let cases = rule
-                .tests
-                .matching
-                .iter()
-                .enumerate()
-                .map(|(i, c)| ("match", i, c))
-                .chain(rule.tests.not_matching.iter().enumerate().map(|(i, c)| ("no_match", i, c)));
-            for (expect, index, case) in cases {
-                let slot = lines.len();
-                match self.prepare(rule, expect, index, case) {
-                    Ok(p) => {
-                        lines.push(None);
-                        let key = p.shared.clone().unwrap_or_else(|| {
-                            fresh += 1;
-                            format!("\u{1}fresh-{fresh}")
-                        });
-                        groups.entry(key).or_default().push((slot, p));
+            let matching = rule.tests.matching.iter().enumerate().map(|(i, c)| (*rule, "match", i, c));
+            let not = rule.tests.not_matching.iter().enumerate().map(|(i, c)| (*rule, "no_match", i, c));
+            all.extend(matching.chain(not));
+        }
+        // Prepared on the pool too: a case's installs may take a while.
+        let prepared: Mutex<Vec<Prepared<'_>>> = Mutex::default();
+        let chunks: Vec<Vec<_>> = all.chunks(16).map(<[_]>::to_vec).collect();
+        pool(
+            chunks,
+            workers,
+            &|chunk, send| {
+                for (rule, expect, index, case) in chunk {
+                    match self.prepare(rule, expect, index, case) {
+                        Ok(p) => {
+                            if let Ok(mut v) = prepared.lock() {
+                                v.push(p);
+                            }
+                        }
+                        Err(detail) => send(CaseLine { item: rule.id.to_string(), case: index, expect, passed: false, detail, ms: 0 }),
                     }
-                    Err(detail) => lines.push(Some(CaseLine {
-                        item: rule.id.to_string(),
-                        case: index,
-                        expect,
-                        passed: false,
-                        detail,
-                    })),
                 }
+            },
+            emit,
+        );
+        let mut groups: BTreeMap<String, Vec<Prepared<'_>>> = BTreeMap::new();
+        let mut shards: Vec<Vec<Prepared<'_>>> = Vec::new();
+        for p in prepared.into_inner().unwrap_or_default() {
+            match p.shared.clone() {
+                Some(key) => groups.entry(key).or_default().push(p),
+                None => shards.push(vec![p]),
             }
         }
-        // Languages in parallel: a language's groups run one after another in its thread.
-        let mut by_language: BTreeMap<String, Vec<Vec<(usize, Prepared<'_>)>>> = BTreeMap::new();
-        for (key, group) in groups {
-            let language = key.split('\0').next().unwrap_or_default().to_owned();
-            by_language.entry(language).or_default().push(group);
+        for mut group in groups.into_values() {
+            group.sort_by(|a, b| (a.rule.id.as_str(), a.expect, a.index).cmp(&(b.rule.id.as_str(), b.expect, b.index)));
+            let parts = group.len().div_ceil(CASES_PER_REPOSITORY);
+            let size = group.len().div_ceil(parts);
+            while !group.is_empty() {
+                let rest = group.split_off(size.min(group.len()));
+                shards.push(std::mem::replace(&mut group, rest));
+            }
         }
-        let results: Vec<Vec<(usize, CaseLine)>> = std::thread::scope(|s| {
-            let handles: Vec<_> = by_language
-                .into_values()
-                .enumerate()
-                .map(|(n, groups)| {
-                    s.spawn(move || {
-                        let mut out = Vec::new();
-                        for (g, group) in groups.into_iter().enumerate() {
-                            let dir = self.scratch.join(format!("repo-{n}-{g}"));
-                            out.extend(self.run_group(&dir, group));
-                        }
-                        out
-                    })
-                })
-                .collect();
-            handles.into_iter().map(|h| h.join().unwrap_or_default()).collect()
-        });
-        for (slot, line) in results.into_iter().flatten() {
-            lines[slot] = Some(line);
-        }
-        lines.into_iter().flatten().collect()
+        // The longest first, so that no worker starts a long one last.
+        shards.sort_by_key(|s| std::cmp::Reverse(s.len()));
+        let numbered: Vec<(usize, Vec<Prepared<'_>>)> = shards.into_iter().enumerate().collect();
+        pool(numbered, workers, &|(n, shard), send| self.run_group(&self.scratch.join(format!("repo-{n}")), shard, send), emit);
     }
 
     /// One case's head, change and installs (04.83), and the repository it may share.
@@ -820,6 +881,8 @@ impl RuleCases<'_> {
         let name = PathComponent::parse(&hash.as_str()[..TEST_PROJECT_HASH_LEN]).map_err(|e| e.to_string())?;
         let project = self.world.home.test_project_dir(&name);
         let marker = project.join(INSTALLED_MARKER);
+        let lock = self.installs.lock().map(|mut m| m.entry(name.to_string()).or_default().clone()).ok();
+        let _held = lock.as_ref().map(|l| l.lock());
         if !marker.is_file() {
             let io = |e: std::io::Error| format!("{}: {e}", project.display());
             let _ = std::fs::remove_dir_all(&project);
@@ -845,16 +908,17 @@ impl RuleCases<'_> {
 
     /// The cases of one repository, in sequence: each case's files written, run and removed; the type services
     /// they started stopped at the end, and the repository removed.
-    fn run_group(&self, dir: &Path, group: Vec<(usize, Prepared<'_>)>) -> Vec<(usize, CaseLine)> {
+    fn run_group(&self, dir: &Path, group: Vec<Prepared<'_>>, send: &dyn Fn(CaseLine)) {
         let mut shared = Shared { previous: BTreeMap::new(), typed: BTreeSet::new(), ready: false };
-        let mut out = Vec::new();
         let count = group.len();
-        for (n, (slot, case)) in group.into_iter().enumerate() {
+        for (n, case) in group.into_iter().enumerate() {
+            let began = std::time::Instant::now();
             let (passed, detail) = match self.judge(&case, dir, &mut shared, n + 1 == count) {
                 Ok(r) => r,
                 Err(e) => (false, e),
             };
-            out.push((slot, CaseLine { item: case.rule.id.to_string(), case: case.index, expect: case.expect, passed, detail }));
+            let ms = u64::try_from(began.elapsed().as_millis()).unwrap_or(u64::MAX);
+            send(CaseLine { item: case.rule.id.to_string(), case: case.index, expect: case.expect, passed, detail, ms });
         }
         // What a case that failed before its run left running.
         if let Ok(repo) = forge_core::world::home::RepoId::of_root(dir) {
@@ -867,7 +931,6 @@ impl RuleCases<'_> {
             let _ = std::fs::remove_dir_all(self.world.home.repo_state_dir(&repo));
         }
         let _ = std::fs::remove_dir_all(dir);
-        out
     }
 
     /// Removes the previous case's files (all but `.git` and the linked environments) and its run state (all but
@@ -952,12 +1015,21 @@ impl RuleCases<'_> {
             if add.len() > 2 {
                 git.run(&add).map_err(|e| e.to_string())?;
                 let mut amend: Vec<&str> = identity.to_vec();
-                amend.extend(["commit", "-q", "--no-verify", "--amend", "-m", "head"]);
+                // `--allow-empty`: the previous case of this repository may have committed the same tree.
+                amend.extend(["commit", "-q", "--no-verify", "--allow-empty", "--amend", "-m", "head"]);
                 git.run(&amend).map_err(|e| e.to_string())?;
             }
         }
         let here = machine(world, dir);
         let units = FactsUnits::of(&plan, dir, &here);
+        // A rule of `tool` enforcements alone runs nothing by itself (its tool runs from the rules that run it): its
+        // case is handed to the tool as the audit hands a test (04.85, 06.109).
+        let tools: Vec<&forge_packs::model::items::ToolCheck> =
+            rule.enforce.iter().filter_map(|e| if let Enforcement::Tool(t) = e { Some(t) } else { None }).collect();
+        if !tools.is_empty() && tools.len() == rule.enforce.len() {
+            let at = crate::audit::CaseRepository { facts: plan.facts(), root: dir, resolver: &resolver, units: &units };
+            return self.audited(case, &at, &tools);
+        }
         let bench = ToolBench::new(&resolver, &units, dir);
         let only = BTreeSet::from([rule.id.clone()]);
         let approved = ApprovedTests::new();
@@ -1042,6 +1114,42 @@ impl RuleCases<'_> {
             (expected > 0, if found.is_empty() { format!("no finding; notes: {notes}") } else if expected == 0 { format!("no finding{codes}: {}", found.join("; ")) } else { found.join("; ") })
         } else {
             (errors == 0, if errors == 0 { "no error".to_owned() } else { found.join("; ") })
+        })
+    }
+}
+
+impl RuleCases<'_> {
+    /// A case of a rule of `tool` enforcements alone, judged by its tools' reports of it (04.85): a `match` case
+    /// passes when one reports an expected code (the case's `code`, else the enforcement's codes), a `no_match` case
+    /// when none reports one as an error.
+    fn audited(
+        &self,
+        case: &Prepared<'_>,
+        at: &crate::audit::CaseRepository<'_, '_>,
+        tools: &[&forge_packs::model::items::ToolCheck],
+    ) -> Result<(bool, String), String> {
+        let rule = case.rule;
+        let expect = if want(case) { forge_tools::audit::Expect::Match } else { forge_tools::audit::Expect::NoMatch };
+        let test = rule.tests.matching.get(case.index).filter(|_| want(case)).or_else(|| rule.tests.not_matching.get(case.index).filter(|_| !want(case)));
+        let test = test.ok_or("the case is not in the rule's tests")?;
+        let (mut found, mut errors, mut reported) = (0, 0, Vec::new());
+        for t in tools {
+            let codes: Vec<String> = case.code.clone().map_or_else(|| t.codes.clone(), |c| vec![c]);
+            let hits = crate::audit::case_hits(at, rule, t, (expect, test))?;
+            for h in hits.iter().filter(|h| h.code.as_ref().is_some_and(|c| codes.contains(c))) {
+                found += 1;
+                if h.severity == forge_core::output::Severity::Error {
+                    errors += 1;
+                }
+                let code = h.code.as_deref().unwrap_or_default();
+                reported.push(if h.message.is_empty() { format!("{} {code}", t.tool) } else { format!("{} {code}: {}", t.tool, h.message) });
+            }
+        }
+        let codes = case.code.clone().unwrap_or_else(|| tools.iter().flat_map(|t| t.codes.clone()).collect::<Vec<_>>().join(", "));
+        Ok(if want(case) {
+            (found > 0, if found > 0 { reported.join("; ") } else { format!("{codes} not reported") })
+        } else {
+            (errors == 0, if errors == 0 { "no error".to_owned() } else { reported.join("; ") })
         })
     }
 }
@@ -1225,7 +1333,7 @@ fn policy_cases(ctx: &Context<'_>, rc: &RuleCases<'_>, models: &CommandModels, p
     let guard = match Guard::new(models.clone(), [policy], Permissions::All) {
         Ok(g) => g,
         Err(e) => {
-            return vec![CaseLine { item: policy.id.to_string(), case: 0, expect: "match", passed: false, detail: e.to_string() }];
+            return vec![CaseLine { item: policy.id.to_string(), case: 0, expect: "match", passed: false, detail: e.to_string(), ms: 0 }];
         }
     };
     let cases = policy
@@ -1276,7 +1384,7 @@ fn policy_cases(ctx: &Context<'_>, rc: &RuleCases<'_>, models: &CommandModels, p
                 Ok(decided) => (decided == want, format!("{value}: {}", if decided { "decided" } else { "not decided" })),
                 Err(e) => (false, e),
             };
-            CaseLine { item: policy.id.to_string(), case: i, expect, passed, detail }
+            CaseLine { item: policy.id.to_string(), case: i, expect, passed, detail, ms: 0 }
         })
         .collect()
 }
@@ -1296,7 +1404,7 @@ impl CapabilityCases<'_> {
         let caps: Vec<&Capability> = catalog.capabilities().filter(|c| named(ids, c.id.as_str())).collect();
         let fail_all = |detail: String| -> Vec<CaseLine> {
             caps.iter()
-                .map(|c| CaseLine { item: c.id.to_string(), case: 0, expect: "selected", passed: false, detail: detail.clone() })
+                .map(|c| CaseLine { item: c.id.to_string(), case: 0, expect: "selected", passed: false, detail: detail.clone(), ms: 0 })
                 .collect()
         };
         let config = match SelectorConfig::load(world.home.selector_configuration().as_deref()) {
@@ -1346,7 +1454,7 @@ impl CapabilityCases<'_> {
                     Ok(()) => (r.passed(), r.to_string()),
                     Err(e) => (false, format!("{r}; the recording was not written: {e}")),
                 };
-                out.push(CaseLine { item: r.capability.to_string(), case: *n, expect, passed, detail });
+                out.push(CaseLine { item: r.capability.to_string(), case: *n, expect, passed, detail, ms: 0 });
                 *n += 1;
             }
         }
