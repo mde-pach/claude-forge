@@ -138,9 +138,9 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   field is non-null or null).
 - **04.35** An entry's `says` is its finding's message (`{key}` and `{<field>}` the record's, `{<n>}` the match's group
   `n`); without `says` the message is the description. A line gives one finding per distinct message.
-- **04.36** An entry's `unless` drops a match by its group `group`: `{group, matches}`, when the group matches the
-  regex `matches`; `{group, rows?}`, when the group equals the key of a record of `table` that `rows` selects
-  (absent: any record).
+- **04.36** An entry's `unless: {group, rows?}` drops a match when its group `group` equals the key of a record of
+  `table` that `rows` selects (absent: any record). A match to leave out by its own text is written in the pattern
+  (a look-ahead or look-behind, 03.61).
 - **04.37** A `table` naming an unknown data name, a `{<field>}` no record has, or a placeholder in an entry without
   `rows`, is refused at load; the data file is part of the rule's content hash (chapter 10).
 - **04.38** `records: <name>` reads logical records instead of lines, with the record syntax `data/<name>.yaml`
@@ -149,7 +149,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   (the key that starts a stage). Patterns read the body.
 - **04.39** With `records`, `key` keeps records of these keys; `after: {key, pattern}` keeps only records after a
   record of the same stage whose key is one of these and whose body `pattern` matches; a finding is at the line the
-  match starts, or where an entry's group `at` does; `{key}` in `says` is the record's key.
+  match starts; `{key}` in `says` is the record's key.
 - **04.40** With `records`, `installs: {which, says}` reads each record body's commands as the command guard parses
   them (04.98) and reports installs: `which: any`, the record's first install of the project's dependencies;
   `which: unlocked`, each install that does not take the lock as it is (kinds `packages`, `option`, `instead`, from
@@ -524,9 +524,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 | `needs` | ✓ | | `[{ecosystem, name}]`: packages the type service needs (04.27) |
 | `pattern` | | ✓ | one regex (03.61) |
 | `ignore_case` | | ✓ | bool |
-| `patterns` | | ✓ | `[{pattern, rows?, says?, unless?, at?}]` (below) |
+| `patterns` | | ✓ | `[{pattern, rows?, says?, unless?}]` (below) |
 | `table` | | ✓ | a data name: a map of records (04.33) |
-| `says` | | ✓ | the message of `pattern`'s findings (04.35) |
 | `prose` | | ✓ | `true`: read prose files (04.32) |
 | `records` | | ✓ | a data name: the record syntax (04.38) |
 | `key` | | ✓ | list of record keys (04.39) |
@@ -535,8 +534,7 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 | `stand_in` | ✓ | | `true` (04.42) |
 
 A `patterns` entry: `pattern` (required; `{key}`, `{<field>}` with `table`), `rows` (map field → selector: a value, a
-list of values, `{present: true | false}`; 04.34), `says`, `unless` (`{group, matches}` or
-`{group, rows?}`, 04.36), `at` (the group whose start is the finding's line, 04.39).
+list of values, `{present: true | false}`; 04.34), `says`, `unless` (`{group, rows?}`, 04.36).
 
 A `where` test, keyed by the metavariable's name without `$` (`M` for `$M`):
 

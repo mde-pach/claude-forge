@@ -6,6 +6,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use schemars::JsonSchema;
+use serde::Deserialize;
 use serde_json::Value;
 
 use crate::catalog::Catalog;
@@ -14,8 +16,9 @@ use crate::issues::{FileRef, Issues, Origin, ptr};
 use crate::model::values::Globs;
 use crate::wire::{self, Kind, Reader};
 
-/// Who an item binds (spec 07).
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// Who an item binds (spec 07): `project`, `personal`, or `{off: <reason>}`.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase", deny_unknown_fields)]
 pub enum Decision {
     /// Everyone.
     Project,
@@ -136,17 +139,11 @@ impl Parsing<'_> {
     }
 
     /// One decision: a word, or `off` with a reason, about something the catalog lets the project decide.
-    fn decision(&mut self, key: &str, decision: wire::project::Decision) {
+    fn decision(&mut self, key: &str, decision: Decision) {
         let pointer = ptr("/decisions", key);
-        let decision = match decision {
-            wire::project::Decision::Word(wire::project::DecisionWord::Project) => Decision::Project,
-            wire::project::Decision::Word(wire::project::DecisionWord::Personal) => Decision::Personal,
-            wire::project::Decision::Off(off) if off.off.trim().is_empty() => {
-                self.issues.error(self.file, ptr(&pointer, "off"), "the reason is empty");
-                return;
-            }
-            wire::project::Decision::Off(off) => Decision::Off(off.off),
-        };
+        if matches!(&decision, Decision::Off(off) if off.trim().is_empty()) {
+            return self.issues.error(self.file, ptr(&pointer, "off"), "the reason is empty");
+        }
         match self.catalog.decidable(key) {
             Ok(Some(id)) => {
                 self.out.decisions.insert(id, decision);

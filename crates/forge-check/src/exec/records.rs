@@ -94,7 +94,7 @@ pub(crate) fn scan(
                     if super::pattern::dropped(c, &caps) {
                         continue;
                     }
-                    let start = c.at.and_then(|g| caps.get(g)).or_else(|| caps.get(0)).map_or(0, |m| m.start());
+                    let start = caps.get(0).map_or(0, |m| m.start());
                     found.push((
                         rec.line_at(at + start),
                         forge_core::template::fill(&message(c, &caps, description), &[("key", &key)]),

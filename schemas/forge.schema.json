@@ -78,35 +78,32 @@
       }
     },
     "Decision": {
-      "anyOf": [
+      "oneOf": [
         {
-          "$ref": "#/$defs/DecisionWord"
+          "type": "string",
+          "const": "project",
+          "description": "Everyone."
         },
         {
-          "$ref": "#/$defs/Off"
+          "type": "string",
+          "const": "personal",
+          "description": "Each person who takes it."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "off": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "off"
+          ],
+          "additionalProperties": false,
+          "description": "Nobody, with the reason."
         }
       ],
-      "description": "`project`, `personal`, or `{off: <reason>}`."
-    },
-    "DecisionWord": {
-      "type": "string",
-      "enum": [
-        "project",
-        "personal"
-      ]
-    },
-    "Off": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "off": {
-          "type": "string",
-          "minLength": 1
-        }
-      },
-      "required": [
-        "off"
-      ]
+      "description": "Who an item binds (spec 07): `project`, `personal`, or `{off: <reason>}`."
     },
     "Accept": {
       "type": "object",

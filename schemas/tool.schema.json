@@ -65,7 +65,7 @@
         "null"
       ],
       "additionalProperties": {
-        "$ref": "#/$defs/OperationDecl"
+        "$ref": "#/$defs/Operation"
       }
     },
     "usage": {
@@ -812,54 +812,46 @@
         "ops"
       ]
     },
-    "OperationDecl": {
+    "Operation": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "params": {
-          "type": [
-            "integer",
-            "null"
-          ],
+          "type": "integer",
           "format": "uint32",
-          "minimum": 0
+          "minimum": 0,
+          "description": "Its declared parameter count.",
+          "default": 0
         },
         "rest": {
-          "type": [
-            "boolean",
-            "null"
-          ]
+          "type": "boolean",
+          "description": "Whether more arguments may follow.",
+          "default": false
         },
         "files": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OpFiles"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "$ref": "#/$defs/OpFiles",
+          "description": "The files it takes."
         },
         "stdin": {
-          "type": [
-            "boolean",
-            "null"
-          ]
+          "type": "boolean",
+          "description": "Whether it reads standard input (`stdin: true`); never read as a usage error (06.48).",
+          "default": false
         },
         "base": {
-          "type": [
-            "boolean",
-            "null"
-          ]
+          "type": "boolean",
+          "description": "Whether its template takes the base (`{base}`).",
+          "default": false
         },
         "formats": {
           "enum": [
             true,
             null
           ],
-          "description": "It formats bytes: reads them on standard input, prints them formatted, `{file}` naming their path (06.148)."
+          "description": "It formats bytes: reads them on standard input, prints them formatted, `{file}` naming their path (06.148).",
+          "default": false
         }
-      }
+      },
+      "description": "A declared operation (spec 06 `operations`)."
     },
     "OpFiles": {
       "type": "string",

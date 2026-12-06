@@ -8,7 +8,7 @@ use serde_json::{Map, Value};
 use super::condition::Condition;
 use super::{OneOrMany, True};
 use crate::model::grep::{GrepPattern, Installs, RecordAfter};
-use crate::model::items::{PatternMode, Phase, Severity};
+use crate::model::items::{PatternMode, Phase, Severity, TypeTest};
 use crate::model::keys::{Absent, DurationUnit, KeyIf, KeyOp, KeySet, KeysFile, Pick, Presence, Stricter};
 use crate::model::values::{Pattern, Template};
 
@@ -70,26 +70,9 @@ pub(crate) struct AstGrep {
     pub(crate) constraints: Option<Map<String, Value>>,
     pub(crate) utils: Option<Map<String, Value>>,
     #[serde(rename = "where")]
-    pub(crate) where_: Option<IndexMap<String, Where>>,
+    pub(crate) where_: Option<IndexMap<String, TypeTest>>,
     pub(crate) needs: Option<Vec<Need>>,
     pub(crate) stand_in: Option<True>,
-}
-
-/// A type-service question about a metavariable.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-pub(crate) enum Where {
-    Type(OneOrMany<TypeSpec>),
-    Declared(OneOrMany<TypeSpec>),
-    Deprecated(True),
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct TypeSpec {
-    pub(crate) package: Option<OneOrMany<String>>,
-    pub(crate) module: Option<OneOrMany<String>>,
-    pub(crate) name: Option<OneOrMany<String>>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -112,7 +95,6 @@ pub(crate) struct Grep {
     pub(crate) key: Option<Vec<String>>,
     pub(crate) after: Option<RecordAfter>,
     pub(crate) installs: Option<Installs>,
-    pub(crate) says: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]

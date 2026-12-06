@@ -689,7 +689,7 @@
             "null"
           ],
           "additionalProperties": {
-            "$ref": "#/$defs/Where"
+            "$ref": "#/$defs/TypeTest"
           }
         },
         "needs": {
@@ -721,7 +721,7 @@
       ],
       "description": "What a pattern enforcement counts (spec 04)."
     },
-    "Where": {
+    "TypeTest": {
       "oneOf": [
         {
           "type": "object",
@@ -733,7 +733,8 @@
           "required": [
             "type"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "description": "The metavariable's inferred type is one of these."
         },
         {
           "type": "object",
@@ -745,7 +746,8 @@
           "required": [
             "declared"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "description": "The metavariable's declared type is one of these."
         },
         {
           "type": "object",
@@ -757,10 +759,11 @@
           "required": [
             "deprecated"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "description": "The metavariable resolves to a deprecated symbol."
         }
       ],
-      "description": "A type-service question about a metavariable."
+      "description": "A type question an `ast-grep` metavariable must answer (`where`)."
     },
     "OneOrMany3": {
       "anyOf": [
@@ -788,7 +791,9 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "The packages.",
+          "default": []
         },
         "module": {
           "anyOf": [
@@ -798,7 +803,9 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "The modules (or prefixes by whole segments).",
+          "default": []
         },
         "name": {
           "anyOf": [
@@ -808,9 +815,12 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "The names.",
+          "default": []
         }
-      }
+      },
+      "description": "A type or declaration a `where` test names: `{package, module, name}`, each any of its values; an empty part\nmatches any."
     },
     "Need": {
       "type": "object",
@@ -909,12 +919,6 @@
               "type": "null"
             }
           ]
-        },
-        "says": {
-          "type": [
-            "string",
-            "null"
-          ]
         }
       }
     },
@@ -953,15 +957,6 @@
             }
           ],
           "description": "A group whose match leaves the finding out."
-        },
-        "at": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "uint32",
-          "minimum": 0,
-          "description": "The group whose position is the finding's."
         }
       },
       "required": [
@@ -1010,13 +1005,6 @@
           "minimum": 0,
           "description": "The group."
         },
-        "matches": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "A pattern the group matches."
-        },
         "rows": {
           "type": [
             "object",
@@ -1031,7 +1019,7 @@
       "required": [
         "group"
       ],
-      "description": "An entry's `unless` (04.36): the finding is left out when its group matches `matches`, or is the key of a\nrecord `rows` selects."
+      "description": "An entry's `unless` (04.36): the finding is left out when its group is the key of a record `rows` selects."
     },
     "RecordAfter": {
       "type": "object",

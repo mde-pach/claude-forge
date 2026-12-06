@@ -2,6 +2,9 @@
 //! searching the text. One implementation per format; detecting an include, following includes, writing one and
 //! taking it out again are the same dialect's operations (06.63, 10.61).
 
+use ast_grep_core::AstGrep;
+use ast_grep_core::tree_sitter::{LanguageExt, StrDoc};
+use ast_grep_language::SupportLang;
 use forge_packs::model::tool_config::DialectKind;
 use serde_json::{Map, Value};
 use toml_edit::{Array, DocumentMut, Item, Table, TableLike};
@@ -500,87 +503,47 @@ impl Dialect for YamlDialect {
 #[derive(Debug, Clone, Copy)]
 pub struct EslintFlatDialect;
 
-/// The byte offset of the bracket closing the one at `open` (`[` or `(`), skipping strings and comments.
-fn closing(text: &str, open: usize) -> Option<usize> {
-    let bytes = text.as_bytes();
-    let mut depth = 0i32;
-    let mut i = open;
-    let mut quote: Option<u8> = None;
-    while i < bytes.len() {
-        let c = bytes[i];
-        match quote {
-            Some(_) if c == b'\\' => i += 1,
-            Some(q) if c == q => quote = None,
-            Some(_) => {}
-            None => match c {
-                b'"' | b'\'' | b'`' => quote = Some(c),
-                b'/' if bytes.get(i + 1) == Some(&b'/') => {
-                    i = text[i..].find('\n').map_or(bytes.len(), |n| i + n);
-                }
-                b'/' if bytes.get(i + 1) == Some(&b'*') => {
-                    i = text[i + 2..].find("*/").map_or(bytes.len(), |n| i + 2 + n + 1);
-                }
-                b'[' | b'(' | b'{' => depth += 1,
-                b']' | b')' | b'}' => {
-                    depth -= 1;
-                    if depth == 0 {
-                        return Some(i);
-                    }
-                }
-                _ => {}
-            },
-        }
-        i += 1;
-    }
-    None
+/// The module's syntax tree: TypeScript's grammar reads JavaScript too.
+fn module(text: &str) -> AstGrep<StrDoc<SupportLang>> {
+    SupportLang::TypeScript.ast_grep(text)
 }
 
-/// The span to insert the spread into: the exported array (`export default [`, `module.exports = [`, an exported
-/// call's array argument), or an exported call's argument list.
+/// The span to insert the spread into, as the offsets of its brackets: the exported array (`export default [`,
+/// `module.exports = [`, an exported call's array argument), or an exported call's argument list.
 fn export_span(text: &str) -> Option<(usize, usize)> {
-    let starts = ["export default", "module.exports ="];
-    let after = starts.iter().find_map(|s| text.find(s).map(|i| i + s.len()))?;
-    let rest = &text[after..];
-    let skip = rest.len() - rest.trim_start().len();
-    let mut i = after + skip;
-    let bytes = text.as_bytes();
-    if bytes.get(i) == Some(&b'[') {
-        return closing(text, i).map(|c| (i, c));
-    }
-    while i < bytes.len() && (bytes[i].is_ascii_alphanumeric() || matches!(bytes[i], b'_' | b'.' | b'$')) {
-        i += 1;
-    }
-    if bytes.get(i) != Some(&b'(') {
-        return None;
-    }
-    let call = i;
-    let inner = text[call + 1..].trim_start();
-    let j = call + 1 + (text[call + 1..].len() - inner.len());
-    if bytes.get(j) == Some(&b'[') {
-        return closing(text, j).map(|c| (j, c));
-    }
-    closing(text, call).map(|c| (call, c))
+    let root = module(text);
+    let exported = root.root().dfs().find_map(|n| match &*n.kind() {
+        "export_statement" => n.field("value"),
+        "assignment_expression" if n.field("left").is_some_and(|l| l.text() == "module.exports") => n.field("right"),
+        _ => None,
+    })?;
+    let span = match &*exported.kind() {
+        "array" => exported,
+        "call_expression" => {
+            let args = exported.field("arguments")?;
+            let array = args.children().find(|c| c.kind() == "array");
+            array.unwrap_or(args)
+        }
+        _ => return None,
+    };
+    let r = span.range();
+    Some((r.start, r.end - 1))
 }
 
+/// The paths the module imports or requires, in order.
 fn import_paths(text: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    for line in text.lines() {
-        let l = line.trim();
-        let from = if l.starts_with("import ") {
-            l.rfind(" from ").map(|i| &l[i + 6..])
-        } else {
-            l.find("require(").map(|i| &l[i + 8..])
-        };
-        if let Some(rest) = from {
-            let rest = rest.trim_start();
-            if let Some(q) = rest.chars().next().filter(|c| matches!(c, '"' | '\''))
-                && let Some(end) = rest[1..].find(q)
-            {
-                out.push(rest[1..1 + end].to_owned());
+    let root = module(text);
+    root.root()
+        .dfs()
+        .filter_map(|n| match &*n.kind() {
+            "import_statement" => n.field("source"),
+            "call_expression" if n.field("function").is_some_and(|f| f.text() == "require") => {
+                n.field("arguments")?.children().find(|c| c.kind() == "string")
             }
-        }
-    }
-    out
+            _ => None,
+        })
+        .map(|s| s.text().trim_matches(['"', '\'', '`']).to_owned())
+        .collect()
 }
 
 impl Dialect for EslintFlatDialect {

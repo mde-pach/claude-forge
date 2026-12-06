@@ -48,6 +48,23 @@ impl<T> OneOrMany<T> {
     }
 }
 
+/// A field written as one value or a list, read as the list (`#[serde(default, deserialize_with = "one_or_many")]`
+/// with `#[schemars(with = "Option<OneOrMany<T>>")]`).
+pub(crate) fn one_or_many<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<Vec<T>, D::Error> {
+    OneOrMany::deserialize(d).map(OneOrMany::into_vec)
+}
+
+/// A marker field read as a `bool`: only `true` is accepted, absent is `false` (`#[serde(default, deserialize_with =
+/// "marker")]` with `#[schemars(with = "Option<True>")]`).
+pub(crate) fn marker<'de, D: Deserializer<'de>>(d: D) -> Result<bool, D::Error> {
+    True::deserialize(d).map(|_| true)
+}
+
+/// A unit variant written as a marker (`{deprecated: true}`).
+pub(crate) fn marker_unit<'de, D: Deserializer<'de>>(d: D) -> Result<(), D::Error> {
+    True::deserialize(d).map(|_| ())
+}
+
 /// The schema of an enum of words whose variants are documented: schemars writes one `const` per word, with its
 /// doc, where a file holds one of the words (`#[schemars(transform = words)]`).
 pub(crate) fn words(schema: &mut Schema) {

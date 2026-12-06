@@ -251,13 +251,7 @@ fn operations(w: &wt::ToolFile, file: &crate::issues::FileRef, ctx: &mut Ctx<'_>
         let Ok(n) = OpName::parse(name).map_err(|e| ctx.issues.error(file, p.clone(), e.to_string())) else {
             continue;
         };
-        let operation = Operation {
-            params: op.params.unwrap_or(0),
-            rest: op.rest == Some(true),
-            files: op.files.unwrap_or_default(),
-            stdin: op.stdin == Some(true),
-            formats: op.formats.is_some(),
-        };
+        let operation = op.clone();
         if operation.formats && (!operation.stdin || operation.files != OpFiles::One) {
             ctx.issues.error(
                 file,
@@ -463,22 +457,22 @@ fn check_ranges(
 /// declared parameter, file and base is used.
 fn check_templates(w: &wt::ToolFile, file: &crate::issues::FileRef, ctx: &mut Ctx<'_>) {
     let Some(v) = &w.versions else { return };
-    let none = wt::OperationDecl::default();
+    let none = Operation::default();
     for (i, r) in v.ranges.iter().enumerate() {
         for (name, words) in &r.ops {
             let Some(words) = words else { continue };
             let decl = w.operations.as_ref().and_then(|o| o.get(name)).unwrap_or(&none);
             let reader = w.read.as_ref().and_then(|rd| rd.get(name));
             let used: Vec<&str> = words.iter().flat_map(|x| forge_core::template::placeholders(x)).collect();
-            let files = decl.files.unwrap_or_default();
+            let files = decl.files;
             let declared = |n: &str| match n {
-                "args" => decl.rest == Some(true),
+                "args" => decl.rest,
                 "file" => files == OpFiles::One,
                 "files" => files == OpFiles::Many,
-                "base" => decl.base == Some(true),
+                "base" => decl.base,
                 "report" => reader.is_some_and(|r| r.report != ReportFile::Output),
                 n => match n.parse::<u32>() {
-                    Ok(k) => k >= 1 && k <= decl.params.unwrap_or(0),
+                    Ok(k) => k >= 1 && k <= decl.params,
                     Err(_) => reader.is_some_and(|r| READER_NAMES.contains(&n) || r.writes.contains_key(n)),
                 },
             };
@@ -487,13 +481,13 @@ fn check_templates(w: &wt::ToolFile, file: &crate::issues::FileRef, ctx: &mut Ct
                 .filter(|n| !declared(n))
                 .map(|n| format!("{{{n}}} is not declared by the operation {name}"))
                 .collect();
-            let mut needs: Vec<String> = (1..=decl.params.unwrap_or(0)).map(|k| k.to_string()).collect();
+            let mut needs: Vec<String> = (1..=decl.params).map(|k| k.to_string()).collect();
             match files {
                 OpFiles::One => needs.push("file".into()),
                 OpFiles::Many => needs.push("files".into()),
                 OpFiles::None => {}
             }
-            if decl.base == Some(true) {
+            if decl.base {
                 needs.push("base".into());
             }
             why.extend(

@@ -7,7 +7,7 @@ use serde_json::Value;
 use super::OneOrMany;
 use super::condition::Condition;
 use crate::model::guard::{Behaviour, CommandMatcher};
-use crate::model::items::{Decision, Os, PolicyTests, Via};
+use crate::model::items::{Decision, Os, OsNote, Permission, PolicyTests};
 
 /// A policy: permissions, command guards, sandbox entries, or a behaviour. Its id is `<pack id>/<file stem>`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -25,18 +25,6 @@ pub(crate) struct PolicyFile {
     pub(crate) os_notes: Option<Vec<OsNote>>,
     pub(crate) tests: Option<PolicyTests>,
     pub(crate) replaces: Option<Vec<String>>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Permission {
-    pub(crate) decision: Decision,
-    /// A Claude Code permission rule: `Tool` or `Tool(specifier)`.
-    #[schemars(regex(pattern = r"^[A-Za-z][A-Za-z0-9_*-]*(\(.+\))?$"))]
-    pub(crate) rule: String,
-    pub(crate) via: Option<Via>,
-    #[schemars(regex(pattern = r"^[^\n\t]+$"))]
-    pub(crate) reason: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -59,12 +47,4 @@ pub(crate) struct SandboxEntry {
     pub(crate) key: String,
     pub(crate) value: Value,
     pub(crate) os: Option<Os>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct OsNote {
-    pub(crate) os: Os,
-    #[schemars(regex(pattern = r"^[^\n\t]+$"))]
-    pub(crate) says: String,
 }

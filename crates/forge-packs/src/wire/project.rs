@@ -11,7 +11,7 @@ use serde_json::Value;
 pub(crate) struct ProjectFile {
     pub(crate) packs: Option<Packs>,
     /// Who each item binds, by pack or item id.
-    pub(crate) decisions: Option<IndexMap<String, Decision>>,
+    pub(crate) decisions: Option<IndexMap<String, crate::model::project::Decision>>,
     pub(crate) accept: Option<Vec<Accept>>,
     pub(crate) roles: Option<IndexMap<String, RoleChange>>,
     /// Pack settings, keyed by pack id, each in its pack's declared shape.
@@ -23,28 +23,6 @@ pub(crate) struct ProjectFile {
 pub(crate) struct Packs {
     pub(crate) add: Option<Vec<String>>,
     pub(crate) remove: Option<Vec<String>>,
-}
-
-/// `project`, `personal`, or `{off: <reason>}`.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(untagged)]
-pub(crate) enum Decision {
-    Word(DecisionWord),
-    Off(Off),
-}
-
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-pub(crate) enum DecisionWord {
-    Project,
-    Personal,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Off {
-    #[schemars(length(min = 1))]
-    pub(crate) off: String,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]

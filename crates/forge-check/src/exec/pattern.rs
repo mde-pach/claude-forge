@@ -17,14 +17,8 @@ pub(crate) struct Compiled {
     says: Option<String>,
     /// The record it was rendered for: its key and fields.
     record: Option<(String, Value)>,
-    unless: Option<(usize, UnlessTest)>,
-    pub(crate) at: Option<usize>,
-}
-
-enum UnlessTest {
-    Matches(Regex),
-    /// The group equals one of these values.
-    OneOf(BTreeSet<String>),
+    /// A group, and the values that drop the match when the group equals one.
+    unless: Option<(usize, BTreeSet<String>)>,
 }
 
 fn scalar(v: &Value) -> Option<String> {
@@ -75,13 +69,7 @@ fn patterns(exec: &Exec<'_>, g: &Grep) -> Result<Vec<Compiled>, String> {
     let table = g.table.as_ref().and_then(|t| exec.catalog.data(t.as_str()));
     let mut out = Vec::new();
     if let Some(p) = &g.pattern {
-        out.push(Compiled {
-            regex: compile(p, g.ignore_case)?,
-            says: g.says.clone(),
-            record: None,
-            unless: None,
-            at: None,
-        });
+        out.push(Compiled { regex: compile(p, g.ignore_case)?, says: None, record: None, unless: None });
     }
     for e in &g.patterns {
         let records: Vec<(String, Value)> = match (&e.rows, table) {
@@ -90,12 +78,8 @@ fn patterns(exec: &Exec<'_>, g: &Grep) -> Result<Vec<Compiled>, String> {
             }
             _ => vec![],
         };
-        let unless = || -> Result<Option<(usize, UnlessTest)>, String> {
-            let Some(u) = &e.unless else { return Ok(None) };
-            let group = u.group as usize;
-            if let Some(m) = &u.matches {
-                return Ok(Some((group, UnlessTest::Matches(compile(m, g.ignore_case)?))));
-            }
+        let unless = || {
+            let u = e.unless.as_ref()?;
             let values = table
                 .map(|t| {
                     t.entries
@@ -105,26 +89,24 @@ fn patterns(exec: &Exec<'_>, g: &Grep) -> Result<Vec<Compiled>, String> {
                         .collect()
                 })
                 .unwrap_or_default();
-            Ok(Some((group, UnlessTest::OneOf(values))))
+            Some((u.group as usize, values))
         };
         if e.rows.is_some() {
             for record in records {
                 let p = render(&e.pattern, Some(&record), regex_escape, |_| None);
                 out.push(Compiled {
                     regex: compile(&p, g.ignore_case)?,
-                    says: e.says.clone().or_else(|| g.says.clone()),
-                    unless: unless()?,
+                    says: e.says.clone(),
+                    unless: unless(),
                     record: Some(record),
-                    at: e.at.map(|a| a as usize),
                 });
             }
         } else {
             out.push(Compiled {
                 regex: compile(&e.pattern, g.ignore_case)?,
-                says: e.says.clone().or_else(|| g.says.clone()),
-                unless: unless()?,
+                says: e.says.clone(),
+                unless: unless(),
                 record: None,
-                at: e.at.map(|a| a as usize),
             });
         }
     }
@@ -140,16 +122,7 @@ pub(crate) fn message(c: &Compiled, caps: &Captures<'_, str>, description: &str)
 }
 
 pub(crate) fn dropped(c: &Compiled, caps: &Captures<'_, str>) -> bool {
-    let Some((group, test)) = &c.unless else {
-        return false;
-    };
-    let Some(m) = caps.get(*group) else {
-        return false;
-    };
-    match test {
-        UnlessTest::Matches(re) => re.is_match(m.as_str()).unwrap_or(false),
-        UnlessTest::OneOf(values) => values.contains(m.as_str()),
-    }
+    c.unless.as_ref().is_some_and(|(group, values)| caps.get(*group).is_some_and(|m| values.contains(m.as_str())))
 }
 
 /// The findings in one text: per line, one per distinct message, at the line (04.30, 04.35).

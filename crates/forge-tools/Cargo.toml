@@ -12,6 +12,8 @@ test = false
 doctest = false
 
 [dependencies]
+ast-grep-core.workspace = true
+ast-grep-language = { workspace = true, features = ["tree-sitter-typescript"] }
 fancy-regex.workspace = true
 forge-core.workspace = true
 forge-packs.workspace = true

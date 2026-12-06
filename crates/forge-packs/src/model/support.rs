@@ -131,7 +131,8 @@ pub enum OpFiles {
 
 /// A declared operation (spec 06 `operations`).
 #[expect(clippy::struct_excessive_bools, reason = "one field per flag of the tool file (06 Formats)")]
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, default)]
 pub struct Operation {
     /// Its declared parameter count.
     pub params: u32,
@@ -141,7 +142,11 @@ pub struct Operation {
     pub files: OpFiles,
     /// Whether it reads standard input (`stdin: true`); never read as a usage error (06.48).
     pub stdin: bool,
-    /// Whether it formats bytes (`formats: true`, 06.148): the tool is a formatter.
+    /// Whether its template takes the base (`{base}`).
+    pub base: bool,
+    /// It formats bytes: reads them on standard input, prints them formatted, `{file}` naming their path (06.148).
+    #[serde(deserialize_with = "crate::wire::marker")]
+    #[schemars(with = "Option<crate::wire::True>")]
     pub formats: bool,
 }
 

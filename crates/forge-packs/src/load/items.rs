@@ -15,8 +15,8 @@ use crate::model::condition::{AtomKind, Site};
 use crate::model::grep::{Grep, RecordSyntax, Records};
 use crate::model::items::{
     Action, AstGrep, Capability, DeciderRef, Decision, Enforcement, FileTool, FilesVia, Fix, Guard, Hint, Level, Need,
-    OsNote, Pack, Permission, Policy, PolicyBody, Rule, RuleCase, RuleTests, RunCheck, SandboxEntry, SandboxValue,
-    Scope, ScopeFiles, Scratch, Setup, SetupAction, SetupStep, TestDep, ToolCheck, TypeSpec, TypeTest, Via,
+    Pack, Policy, PolicyBody, Rule, RuleCase, RuleTests, RunCheck, SandboxEntry, SandboxValue, Scope, ScopeFiles,
+    Scratch, Setup, SetupAction, SetupStep, TestDep, ToolCheck, Via,
 };
 use crate::model::keys::{KeyAssert, Keys};
 use crate::model::support::Tool;
@@ -310,24 +310,6 @@ fn op(
     Some(n)
 }
 
-fn where_test(w: &wr::Where) -> TypeTest {
-    let specs = |s: &crate::wire::OneOrMany<wr::TypeSpec>| {
-        let list = |p: &Option<crate::wire::OneOrMany<String>>| {
-            p.clone().map(crate::wire::OneOrMany::into_vec).unwrap_or_default()
-        };
-        s.clone()
-            .into_vec()
-            .iter()
-            .map(|t| TypeSpec { package: list(&t.package), module: list(&t.module), name: list(&t.name) })
-            .collect()
-    };
-    match w {
-        wr::Where::Type(s) => TypeTest::Type(specs(s)),
-        wr::Where::Declared(s) => TypeTest::Declared(specs(s)),
-        wr::Where::Deprecated(_) => TypeTest::Deprecated,
-    }
-}
-
 /// A rule file: its scope, `when`, enforcements, fix and hint, each converted by its own function below; the
 /// cross-checks of 04 are in [`super::checks::rule`].
 fn rule(
@@ -432,7 +414,7 @@ fn ast_grep(a: &wr::AstGrep, p: String, here: &Here<'_>, scope: &Scope, ctx: &mu
     AstGrep {
         mode: a.mode.unwrap_or_default(),
         rule: rule_obj,
-        where_: a.where_.iter().flatten().map(|(var, t)| (var.clone(), where_test(t))).collect(),
+        where_: a.where_.clone().unwrap_or_default().into_iter().collect(),
         needs,
         stand_in: a.stand_in.is_some(),
     }
@@ -484,7 +466,6 @@ fn grep(g: &wr::Grep, p: String, file: &FileRef, ctx: &mut Ctx<'_>) -> Grep {
         patterns: g.patterns.clone().unwrap_or_default(),
         ignore_case: g.ignore_case == Some(true),
         prose: g.prose.is_some(),
-        says: g.says.clone(),
         table,
         records,
     }
@@ -777,11 +758,10 @@ fn policy(id: RuleId, f: &Found, w: wp::PolicyFile, ctx: &mut Ctx<'_>) -> Option
             PolicyBody::Behaviour(b.clone())
         }
         (None, true) => {
-            let mut permissions = Vec::new();
-            for (i, p) in w.permissions.iter().flatten().enumerate() {
-                let via = p.via.unwrap_or_default();
+            let permissions = w.permissions.clone().unwrap_or_default();
+            for (i, p) in permissions.iter().enumerate() {
                 let tool = p.rule.split_once('(').map_or(p.rule.as_str(), |(t, _)| t);
-                if via == Via::Hook && tool.parse::<FileTool>().is_err() {
+                if p.via == Via::Hook && tool.parse::<FileTool>().is_err() {
                     ctx.issues.error(
                         file,
                         ptr(&ptr("/permissions", i), "rule"),
@@ -791,19 +771,13 @@ fn policy(id: RuleId, f: &Found, w: wp::PolicyFile, ctx: &mut Ctx<'_>) -> Option
                         ),
                     );
                 }
-                if via == Via::Settings && p.reason.is_some() {
+                if p.via == Via::Settings && p.reason.is_some() {
                     ctx.issues.error(
                         file,
                         ptr(&ptr("/permissions", i), "reason"),
                         "reason is given only via: hook (04.95)",
                     );
                 }
-                permissions.push(Permission {
-                    decision: p.decision,
-                    rule: p.rule.clone(),
-                    via,
-                    reason: p.reason.clone(),
-                });
             }
             let mut guards = Vec::new();
             for (i, g) in w.guards.iter().flatten().enumerate() {
@@ -884,7 +858,7 @@ fn policy(id: RuleId, f: &Found, w: wp::PolicyFile, ctx: &mut Ctx<'_>) -> Option
         when,
         review: w.review,
         body,
-        os_notes: w.os_notes.iter().flatten().map(|n| OsNote { os: n.os, says: n.says.clone() }).collect(),
+        os_notes: w.os_notes.unwrap_or_default(),
         tests,
         replaces: w.replaces.iter().flatten().filter_map(|r| RuleId::parse(r).ok()).collect(),
     })

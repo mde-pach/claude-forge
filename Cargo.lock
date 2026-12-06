@@ -843,6 +843,8 @@ dependencies = [
 name = "forge-tools"
 version = "0.7.0-dev"
 dependencies = [
+ "ast-grep-core",
+ "ast-grep-language",
  "fancy-regex",
  "forge-core",
  "forge-packs",

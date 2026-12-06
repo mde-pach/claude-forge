@@ -250,14 +250,13 @@ fn s04_36_unless_drops_a_match_by_its_group() {
         grep_entry_rule(
             "No calls.",
             json!({"table": "acme-allowed", "patterns": [
-                {"pattern": "call (\\w+)", "says": "call {1}", "unless": {"group": 1, "matches": "^safe"}},
                 {"pattern": "use (\\w+)", "says": "use {1}", "unless": {"group": 1}},
             ]}),
         ),
     ));
-    p.file("a.txt", "call safe_one\ncall foo\nuse okname\nuse other\n");
+    p.file("a.txt", "use okname\nuse other\n");
 
-    assert_eq!(sorted_messages(&p.check(), "acme/calls"), ["call foo", "use other"]);
+    assert_eq!(sorted_messages(&p.check(), "acme/calls"), ["use other"]);
 }
 
 /// Record syntax of a small script language: `\` continues, `#` comments, a word heads a record, `FROM` a stage.

@@ -25,8 +25,6 @@ pub struct Grep {
     pub ignore_case: bool,
     /// Prose files are left out (`prose: true`).
     pub prose: bool,
-    /// The finding's message; absent: the rule's description.
-    pub says: Option<String>,
     /// The data table its entries' patterns are rendered for (`table`), checked to exist.
     pub table: Option<DataName>,
     /// The logical records it reads (`records`).
@@ -45,8 +43,6 @@ pub struct GrepPattern {
     pub says: Option<String>,
     /// A group whose match leaves the finding out.
     pub unless: Option<GrepUnless>,
-    /// The group whose position is the finding's.
-    pub at: Option<u32>,
 }
 
 /// A record selector: a value (equal), a list (one of them), `{present: bool}`.
@@ -81,15 +77,12 @@ pub fn selects(rows: &IndexMap<String, RowTest>, fields: &Value) -> bool {
     })
 }
 
-/// An entry's `unless` (04.36): the finding is left out when its group matches `matches`, or is the key of a
-/// record `rows` selects.
+/// An entry's `unless` (04.36): the finding is left out when its group is the key of a record `rows` selects.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct GrepUnless {
     /// The group.
     pub group: u32,
-    /// A pattern the group matches.
-    pub matches: Option<String>,
     /// The records whose keys the group may be.
     pub rows: Option<IndexMap<String, RowTest>>,
 }

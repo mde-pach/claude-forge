@@ -525,35 +525,32 @@
       "additionalProperties": false,
       "properties": {
         "decision": {
-          "$ref": "#/$defs/Decision"
+          "$ref": "#/$defs/Decision",
+          "description": "The decision."
         },
         "rule": {
           "type": "string",
-          "description": "A Claude Code permission rule: `Tool` or `Tool(specifier)`.",
+          "description": "The permission rule as Claude Code reads it: `Tool` or `Tool(specifier)`.",
           "pattern": "^[A-Za-z][A-Za-z0-9_*-]*(\\(.+\\))?$"
         },
         "via": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Via"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "$ref": "#/$defs/Via",
+          "description": "How it is delivered."
         },
         "reason": {
           "type": [
             "string",
             "null"
           ],
+          "description": "Why, for the agent.",
           "pattern": "^[^\\n\\t]+$"
         }
       },
       "required": [
         "decision",
         "rule"
-      ]
+      ],
+      "description": "A permission rule (`Tool(specifier)`)."
     },
     "Decision": {
       "type": "string",
@@ -960,17 +957,20 @@
       "additionalProperties": false,
       "properties": {
         "os": {
-          "$ref": "#/$defs/Os"
+          "$ref": "#/$defs/Os",
+          "description": "The OS."
         },
         "says": {
           "type": "string",
+          "description": "The note.",
           "pattern": "^[^\\n\\t]+$"
         }
       },
       "required": [
         "os",
         "says"
-      ]
+      ],
+      "description": "A note shown on one OS."
     },
     "PolicyTests": {
       "type": "object",

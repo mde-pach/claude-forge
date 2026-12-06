@@ -174,25 +174,39 @@ pub enum PatternMode {
 }
 
 /// A type question an `ast-grep` metavariable must answer (`where`).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
 pub enum TypeTest {
     /// The metavariable's inferred type is one of these.
+    #[serde(deserialize_with = "crate::wire::one_or_many")]
+    #[schemars(with = "crate::wire::OneOrMany<TypeSpec>")]
     Type(Vec<TypeSpec>),
     /// The metavariable's declared type is one of these.
+    #[serde(deserialize_with = "crate::wire::one_or_many")]
+    #[schemars(with = "crate::wire::OneOrMany<TypeSpec>")]
     Declared(Vec<TypeSpec>),
     /// The metavariable resolves to a deprecated symbol.
+    #[serde(deserialize_with = "crate::wire::marker_unit")]
+    #[schemars(with = "crate::wire::True")]
     Deprecated,
 }
 
 /// A type or declaration a `where` test names: `{package, module, name}`, each any of its values; an empty part
 /// matches any.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct TypeSpec {
     /// The packages.
+    #[serde(default, deserialize_with = "crate::wire::one_or_many")]
+    #[schemars(with = "Option<crate::wire::OneOrMany<String>>")]
     pub package: Vec<String>,
     /// The modules (or prefixes by whole segments).
+    #[serde(default, deserialize_with = "crate::wire::one_or_many")]
+    #[schemars(with = "Option<crate::wire::OneOrMany<String>>")]
     pub module: Vec<String>,
     /// The names.
+    #[serde(default, deserialize_with = "crate::wire::one_or_many")]
+    #[schemars(with = "Option<crate::wire::OneOrMany<String>>")]
     pub name: Vec<String>,
 }
 
@@ -711,15 +725,19 @@ impl FileTool {
 }
 
 /// A permission rule (`Tool(specifier)`).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct Permission {
     /// The decision.
     pub decision: Decision,
-    /// The permission rule as Claude Code reads it.
+    /// The permission rule as Claude Code reads it: `Tool` or `Tool(specifier)`.
+    #[schemars(regex(pattern = r"^[A-Za-z][A-Za-z0-9_*-]*(\(.+\))?$"))]
     pub rule: String,
     /// How it is delivered.
+    #[serde(default)]
     pub via: Via,
     /// Why, for the agent.
+    #[schemars(regex(pattern = r"^[^\n\t]+$"))]
     pub reason: Option<String>,
 }
 
@@ -777,11 +795,13 @@ pub struct SandboxEntry {
 }
 
 /// A note shown on one OS.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct OsNote {
     /// The OS.
     pub os: Os,
     /// The note.
+    #[schemars(regex(pattern = r"^[^\n\t]+$"))]
     pub says: String,
 }
 

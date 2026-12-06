@@ -6,6 +6,7 @@ use serde::{Deserialize, Deserializer};
 
 use super::True;
 use super::condition::Condition;
+use crate::model::support::Operation;
 use crate::model::tool_audit::Audit;
 use crate::model::tool_config::Config;
 use crate::model::tool_diagnostics::Diagnostics;
@@ -29,7 +30,7 @@ pub(crate) struct ToolFile {
     pub(crate) substitutes: Option<Vec<Substitute>>,
     pub(crate) version: Option<VersionRead>,
     pub(crate) versions: Option<Versions>,
-    pub(crate) operations: Option<IndexMap<String, OperationDecl>>,
+    pub(crate) operations: Option<IndexMap<String, Operation>>,
     /// The usage error signature; `null`: the tool has none.
     #[serde(default, deserialize_with = "present")]
     pub(crate) usage: Option<Option<Usage>>,
@@ -118,18 +119,6 @@ pub(crate) struct Range {
     pub(crate) source: String,
     /// Each declared operation's template on this range: words, or `null` when the range cannot do it.
     pub(crate) ops: IndexMap<String, Option<Vec<String>>>,
-}
-
-#[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct OperationDecl {
-    pub(crate) params: Option<u32>,
-    pub(crate) rest: Option<bool>,
-    pub(crate) files: Option<crate::model::support::OpFiles>,
-    pub(crate) stdin: Option<bool>,
-    pub(crate) base: Option<bool>,
-    /// It formats bytes: reads them on standard input, prints them formatted, `{file}` naming their path (06.148).
-    pub(crate) formats: Option<True>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
