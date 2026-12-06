@@ -127,62 +127,6 @@ fn s05_16_an_active_capability_is_in_the_shared_record() {
     p.assert_file_has("forge.lock", "acme/alpha");
 }
 
-#[test]
-fn s05_17_availability_needs_its_tools_and_provisions_nothing() {
-    let p = Project::new();
-    p.pack(
-        &Pack::new("acme")
-            .tool("forge-test-absent", json!({"description": "A tool on no machine.", "source": ["path"]}))
-            .tool("sh", json!({"description": "The POSIX shell.", "source": ["path"]}))
-            .capability(
-                "needs-absent",
-                json!({"description": "Needs an absent tool.", "relevant": ["The task needs the absent tool."],
-                "deliver": "on-demand", "text": "Absent.", "needs": {"tools": ["forge-test-absent"]}}),
-            )
-            .capability(
-                "needs-sh",
-                json!({"description": "Needs sh.", "relevant": ["The task needs a shell."],
-                "deliver": "on-demand", "text": "Shell.", "needs": {"tools": ["sh"]}}),
-            ),
-    );
-
-    apply(&p);
-
-    use_cap(&p, "needs-sh").success();
-    assert_not_available(&p, "needs-absent");
-    assert!(!p.cache_root().join("tools/forge-test-absent").exists(), "apply provisioned a capability's tool");
-}
-
-#[test]
-fn s05_18_status_says_why_a_capability_is_not_available() {
-    let p = Project::new();
-    p.pack(
-        &Pack::new("acme")
-            .tool("forge-test-absent", json!({"description": "A tool on no machine.", "source": ["path"]}))
-            .capability(
-                "needs-absent",
-                json!({"description": "Needs an absent tool.", "relevant": ["The task needs the absent tool."],
-                "deliver": "on-demand", "text": "Absent.", "needs": {"tools": ["forge-test-absent"]}}),
-            )
-            .capability(
-                "needs-dormant",
-                json!({"description": "Needs a dormant tool.", "relevant": ["The task needs a shell."],
-                "deliver": "on-demand", "text": "Shell.", "needs": {"tools": ["sh"]}}),
-            ),
-    )
-    .pack(
-        &Pack::new("dormant")
-            .when(json!({"files": ["never-here.txt"]}))
-            .tool("sh", json!({"description": "The POSIX shell.", "source": ["path"]})),
-    );
-
-    let absent = capability_status(&p, "acme/needs-absent").to_string();
-    let dormant = capability_status(&p, "acme/needs-dormant").to_string();
-
-    assert!(absent.contains("forge-test-absent is not installed on this machine"), "{absent}");
-    assert!(dormant.contains("sh is not a tool of an active pack"), "{dormant}");
-}
-
 // ----- triggers and the selector -----
 
 #[test]
@@ -356,14 +300,12 @@ fn s05_47_a_selector_configuration_file_replaces_the_shipped_one() {
 }
 
 #[test]
-fn s05_49_status_lists_each_active_capability_with_delivery_and_availability() {
+fn s05_49_status_lists_each_active_capability_with_its_delivery() {
     let p = alpha_project();
 
     let alpha = capability_status(&p, "acme/alpha");
 
     assert_eq!(alpha["delivery"], "on-demand");
-    // `available` is a string: `available`, or why not (11, "Report JSON")
-    assert_eq!(alpha["available"], "available");
 }
 
 // ----- `claude-forge use` -----

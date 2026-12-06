@@ -10,7 +10,7 @@ use forge_apply::desired::{
 };
 use forge_apply::setup::SetupRunner;
 use forge_apply::{Actual, Built, ChangeSet, Record, build, diff};
-use forge_capabilities::{ToolHere, ToolsHere, Triggers};
+use forge_capabilities::Triggers;
 use forge_core::ids::ToolId;
 use forge_core::output::{Note, NoteKind, NoteSubject};
 use forge_core::platform::{Os as PlatformOs, Platform};
@@ -26,7 +26,7 @@ use forge_sdk::{Ports, Registry};
 use forge_tools::UnitView;
 use forge_tools::format::{Covering, Format};
 use forge_tools::ops::{OpCall, OpInputs, OpOutcome, bind};
-use forge_tools::{ToolResolver, ToolSpecs, ToolTable, Unavailable};
+use forge_tools::{ToolResolver, ToolSpecs, ToolTable};
 use serde_json::Value;
 
 use crate::context::Context;
@@ -256,38 +256,7 @@ pub(crate) fn tool_table(plan: &Plan<'_, '_>, resolver: &ToolResolver<'_>, units
             }
         }
     }
-    for cap in plan.capabilities().filter(|c| c.placement.at().is_some()) {
-        for tool in &cap.capability.needs_tools {
-            table.resolve(resolver, units.at(""), tool);
-        }
-    }
     table
-}
-
-/// The available gate's answers (05.17), read from a tool table resolved without downloading.
-pub(crate) struct TableHere<'a, 'f, 'c> {
-    /// The tools, resolved.
-    pub(crate) table: &'a ToolTable,
-    /// The plan, whose active packs define the tools that count.
-    pub(crate) plan: &'a Plan<'f, 'c>,
-}
-
-impl ToolsHere for TableHere<'_, '_, '_> {
-    fn tool(&self, tool: &ToolId) -> ToolHere {
-        // 05.18: a tool counts only when a pack that is active here (or the project layer) defines it.
-        let defined = self.plan.facts().catalog().tool(tool).is_some_and(|t| match t.provenance.owner.pack() {
-            Some(pack) => self.plan.activation().at(pack).is_some(),
-            None => true,
-        });
-        if !defined {
-            return ToolHere::NotOfActivePack;
-        }
-        match self.table.get(tool, "") {
-            Some(Ok(_)) => ToolHere::Resolves,
-            Some(Err(Unavailable::NoTool { .. })) | None => ToolHere::NotOfActivePack,
-            Some(Err(_)) => ToolHere::NotInstalled,
-        }
-    }
 }
 
 // ---------------------------------------------------------------------------------------------------------------

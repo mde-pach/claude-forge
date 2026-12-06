@@ -127,7 +127,6 @@ pub(crate) struct Wrapper {
 #[serde(deny_unknown_fields)]
 pub(crate) struct Manager {
     pub(crate) fact: String,
-    pub(crate) values: Option<Vec<String>>,
     #[schemars(regex(pattern = r"^[^\n\t]+$"))]
     pub(crate) reason: String,
     pub(crate) detail: Option<String>,

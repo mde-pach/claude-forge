@@ -855,7 +855,7 @@ for it), `stopping`.
 | `wrapper` | The command runs another command after its own options: `{value, chdir, split, operand, lookup}`. |
 | `environment`, `environment_var` | The environment it installs into, given by its path or by a variable. |
 | `managed_by` | The fact naming the manager that owns what it installs. |
-| `manager` | `{fact, values?, reason, detail?, add, sync, requirements?}`. |
+| `manager` | `{fact, reason, detail?, add, sync, requirements?}`: the manager the fact names by the command's name. |
 | `declared` | `[{fact, values, reason, detail, pin?, spec?}]`. |
 | `local` | Argument prefixes that name a local package (`file:`, `link:`). |
 | `shell` | `{script: [options], files?, applets?}`: the options whose value is a script (04.106). |

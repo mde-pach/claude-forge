@@ -687,7 +687,7 @@ order, `named` and `related` each non-empty; templates take `{file}`, `{dir}`, `
 | `replaces` | list of rule or policy ids | 02.20 |
 
 Command matcher fields: `name`, `sub`, `args_any`, `last_arg`, `flags_any`, `flags_all`, `flags_none`, `value_flags`,
-`arg_regex`, `stdin`, `words`, `option_values`, `env_any`, `wrapped_by`, `pipe_to`, `pipe_runs_stdin`, `redirect_to`.
+`arg_regex`, `stdin`, `option_values`, `env_any`, `wrapped_by`, `pipe_to`, `pipe_runs_stdin`, `redirect_to`.
 
 | Matcher field | Holds when |
 |---|---|
@@ -699,7 +699,6 @@ Command matcher fields: `name`, `sub`, `args_any`, `last_arg`, `flags_any`, `fla
 | `flags_all` / `flags_none` | every one / none of these options is given |
 | `value_flags` | (no condition) options that take the next word |
 | `arg_regex` (+ `stdin`) | an argument (or the fed heredoc/here-string) matches |
-| `words` | a regex over the words from the name, joined by spaces |
 | `option_values` | an option's value matches |
 | `env_any` | the command assigns one of these variables (`NAME=value`: that value) |
 | `wrapped_by` | the command is reached through one of these wrappers |

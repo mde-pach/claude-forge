@@ -108,7 +108,6 @@ pub struct CommandMatcher {
     value_flags: Vec<String>,
     arg_regex: Option<regex::Regex>,
     fed: FedInput,
-    words: Option<regex::Regex>,
     option_values: Vec<(Vec<String>, regex::Regex)>,
     env_any: Vec<(String, Option<Wild>)>,
     wrapped_by: Vec<Wild>,
@@ -137,7 +136,6 @@ struct Wire {
     value_flags: Vec<String>,
     arg_regex: Option<String>,
     stdin: bool,
-    words: Option<String>,
     option_values: Vec<(String, String)>,
     env_any: Vec<String>,
     wrapped_by: Vec<String>,
@@ -188,7 +186,6 @@ impl CommandMatcher {
                 .collect(),
             arg_regex: opt("arg_regex", &w.arg_regex)?,
             fed: if w.stdin { FedInput::Matched } else { FedInput::Ignored },
-            words: opt("words", &w.words)?,
             option_values,
             env_any: w
                 .env_any
@@ -246,9 +243,7 @@ impl CommandMatcher {
                 Some(e) if self.holds_at(cmd, e, models) => vec![e],
                 Some(_) => Vec::new(),
                 // a bare assignment
-                None if !self.needs_args() && self.arg_regex.is_none() && self.words.is_none() => {
-                    vec![0]
-                }
+                None if !self.needs_args() && self.arg_regex.is_none() => vec![0],
                 None => Vec::new(),
             };
         }
@@ -337,11 +332,6 @@ impl CommandMatcher {
         if let Some(re) = &self.arg_regex
             && !rest.iter().any(|w| re.is_match(&w.text))
             && !(self.fed == FedInput::Matched && cmd.input.as_deref().is_some_and(|i| re.is_match(i)))
-        {
-            return false;
-        }
-        if let Some(re) = &self.words
-            && !re.is_match(&cmd.text_from(p))
         {
             return false;
         }

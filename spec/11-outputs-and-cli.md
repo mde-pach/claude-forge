@@ -162,7 +162,7 @@ report of `forge check`, the exit codes, and every command and flag.
 | `forge explain <id>` | Renders the report for one item (11.21). | 11 |
 | `forge remove` | Applies an empty desired state: takes out exactly what the record holds. | 10 |
 | `forge check [--changed \| --since <ref> \| --all] [--rules <ids>] [--json]` | Runs the active rules on a change, or on the whole project (`--all`, the default), and prints the run report. | 08 |
-| `forge use <name>` | Prints an active, available capability's text (05.57). | 05 |
+| `forge use <name>` | Prints an active capability's text (05.57). | 05 |
 | `forge pack validate [<dir>] [--json]` | Loads the bundled and project packs (or `<dir>` as a packs directory) and prints every load issue and warning (02.58–02.61). | 02 |
 | `forge pack test [<id>…] [--json]` | Runs the test cases of every loaded rule and policy, or of the packs and items named (02.62–02.67). | 02 |
 | `forge pack dump` | Prints the loaded packs as JSON (11.38). | 02 |
@@ -216,7 +216,7 @@ In this order, as text heading and JSON key:
 | `personal` | `Personal:` | items left to each person, each with `taken` |
 | `off` | `Off:` and `<id>: <reason>` | item ids with reasons |
 | `not_applicable` | `Not applicable here:` and `<id>: <why>` | active rules whose run-time condition does not hold here, with the condition's reason |
-| `capabilities` | `Capabilities (<selector state>):` and one line per capability | `selector` (`on` or why not), each active capability's `id`, `delivery`, `available` or why not, `selected`, `decided`, `loaded`; inactive ones with `why` |
+| `capabilities` | `Capabilities (<selector state>):` and one line per capability | `selector` (`on` or why not), each active capability's `id`, `delivery`, `selected`, `decided`, `loaded`; inactive ones with `why` |
 | `setups` | `Setups (forge apply proposes them):` and `<id>: <what>`, or `Setups: complete` | open setups; a declined include setup's `config` note (05.90) |
 | `roles` | `Roles:` and `<role>: <patterns>` | effective patterns and where each came from (pack, tool config, `forge.yaml`) |
 | `audits` | `Audits:` | each audited enforcement: its audit status (`satisfied`, `unsatisfied`, `skipped`, `unavailable`), with why |
@@ -246,7 +246,7 @@ unit's repository-relative directory, `""` for the root.
 | `personal` | list of `{"id": str, "taken": bool}` |
 | `off` | list of `{"id": str, "why": str}` |
 | `not_applicable` | list of `{"id": str, "why": str}` |
-| `capabilities` | `{"selector": str, "active": [{"id": str, "delivery": "inject" \| "on-demand", "available": str, "selected": int, "decided": int, "loaded": int}], "inactive": [{"id": str, "why": str}]}` |
+| `capabilities` | `{"selector": str, "active": [{"id": str, "delivery": "inject" \| "on-demand", "selected": int, "decided": int, "loaded": int}], "inactive": [{"id": str, "why": str}]}` |
 | `setups` | `{"open": [{"id": str, "why": str}], "notes": [str]}` (`why`: the setup's `<what>`; `notes`: the `config` notes' texts, 05.90) |
 | `roles` | list of `{"role": str, "patterns": [{"pattern": str, "from": str}]}` |
 | `audits` | list of `{"rule": str, "tool": str, "status": "satisfied" \| "unsatisfied" \| "skipped" \| "unavailable", "why"?: str}` |

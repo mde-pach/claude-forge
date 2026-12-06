@@ -800,8 +800,6 @@ pub struct Capability {
     pub text: String,
     /// Where it applies, at plan time.
     pub when: Condition<Plan>,
-    /// Tools it needs available.
-    pub needs_tools: Vec<ToolId>,
     /// Capabilities it yields to when both are selected.
     pub yields_to: Vec<CapabilityId>,
     /// Items it replaces.

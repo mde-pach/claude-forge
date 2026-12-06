@@ -27,7 +27,7 @@ use forge_model::ScopePath;
 use forge_packs::ids::{FactName, RoleName};
 use forge_packs::model::support::RoleMarker;
 
-use self::checks::{Asked, Here, Net, RunAsk, with_resolver};
+use self::checks::{Asked, RunAsk};
 use self::planning::Planning;
 use crate::budgets::Budgets;
 use crate::cache::SessionPlan;
@@ -210,7 +210,7 @@ impl<'a> Live<'a> {
         }
     }
 
-    /// The full capability path: the plan's capabilities, their tools, the selector.
+    /// The full capability path: the plan's capabilities, the selector.
     fn capabilities_at(
         &self,
         triggers: &Triggers,
@@ -219,11 +219,6 @@ impl<'a> Live<'a> {
     ) -> Result<TriggerOutcome, HookError> {
         let world = self.planning.world;
         let plan = self.planning.plan()?;
-        let facts = self.planning.facts()?;
-        let repo = match &self.planning.scope.project {
-            Some(p) => p.repo.clone(),
-            None => forge_core::world::home::RepoId::of_physical_path(&self.planning.scope.cwd),
-        };
         let root = self.planning.scope.root();
         let config = SelectorConfig::load(world.home.selector_configuration().as_deref()).ok();
         let state = config.as_ref().map(|c| SelectorStore::new(&world.home).state(&c.disclosure()));
@@ -238,22 +233,18 @@ impl<'a> Live<'a> {
         };
         let models = self.planning.models()?;
         let transcript = || self.env.transcript.as_ref().and_then(|p| std::fs::read_to_string(p).ok());
-        with_resolver(self.planning, &repo, Net::HotPath, |resolver, specs| {
-            let views = self.planning.engine.units.views(facts, root);
-            let here = Here { resolver, specs, root_unit: views.unit(""), catalog: self.planning.catalog()?, plan };
-            let capabilities = Capabilities::gather(plan, &here);
-            let scope = TriggerScope {
-                triggers,
-                capabilities: &capabilities,
-                selector,
-                places: Places { root, home: self.home_dir.as_deref(), models },
-                limits: DigestLimits::STANDARD,
-                budget: DeliveryBudget { chars: self.budgets.capability_chars },
-                session: &self.env.session,
-                now: self.now,
-            };
-            Ok(at_trigger(&scope, call, memory, &transcript))
-        })
+        let capabilities = Capabilities::gather(plan);
+        let scope = TriggerScope {
+            triggers,
+            capabilities: &capabilities,
+            selector,
+            places: Places { root, home: self.home_dir.as_deref(), models },
+            limits: DigestLimits::STANDARD,
+            budget: DeliveryBudget { chars: self.budgets.capability_chars },
+            session: &self.env.session,
+            now: self.now,
+        };
+        Ok(at_trigger(&scope, call, memory, &transcript))
     }
 }
 
@@ -534,17 +525,10 @@ impl Ports for Live<'_> {
         if !named {
             return Vec::new();
         }
-        let gathered = self.planning.plan().and_then(|plan| {
-            let repo = &self.project()?.repo;
-            let facts = self.planning.facts()?;
-            let root = self.planning.scope.root();
-            with_resolver(self.planning, repo, Net::HotPath, |resolver, specs| {
-                let views = self.planning.engine.units.views(facts, root);
-                let here = Here { resolver, specs, root_unit: views.unit(""), catalog: self.planning.catalog()?, plan };
-                Ok(forge_capabilities::loads(line, &Capabilities::gather(plan, &here), &self.env.session, self.now))
-            })
-        });
-        gathered.unwrap_or_default()
+        self.planning
+            .plan()
+            .map(|plan| forge_capabilities::loads(line, &Capabilities::gather(plan), &self.env.session, self.now))
+            .unwrap_or_default()
     }
 
     fn excluded(&self, path: &str) -> bool {

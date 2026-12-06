@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use forge_apply::record::Recorded;
 use forge_apply::setup::SetupProposal;
 use forge_apply::{Audience as ApplyAudience, ChangeSet, Edit, Record};
-use forge_capabilities::{Availability, Capabilities, CapabilityLog, SelectorConfig, SelectorState, SelectorStore};
+use forge_capabilities::{Capabilities, CapabilityLog, SelectorConfig, SelectorState, SelectorStore};
 use forge_core::FORGE_VERSION;
 use forge_core::output::Note;
 use forge_core::world::env::Switch;
@@ -32,7 +32,7 @@ use super::{
     ServerLine, SetupsSection, ToolsSection, WhyLine,
 };
 use crate::context::Context;
-use crate::pipeline::{Prepared, TableHere, enforcement_tools};
+use crate::pipeline::{Prepared, enforcement_tools};
 use crate::project::Loaded;
 use crate::wiring::machine;
 
@@ -452,7 +452,7 @@ impl<'c> Sources<'_, '_, 'c> {
     }
 
     fn capabilities(&self) -> Option<CapabilitiesSection> {
-        let caps = Capabilities::gather(self.plan, &TableHere { table: self.table, plan: self.plan });
+        let caps = Capabilities::gather(self.plan);
         if caps.active().is_empty() {
             return None;
         }
@@ -480,12 +480,6 @@ impl<'c> Sources<'_, '_, 'c> {
                     delivery: match a.deliver() {
                         Deliver::Inject => "inject",
                         Deliver::OnDemand => "on-demand",
-                    },
-                    available: match &a.availability {
-                        Availability::Available => "available".to_owned(),
-                        Availability::Unavailable(m) => {
-                            m.iter().map(ToString::to_string).collect::<Vec<_>>().join("; ")
-                        }
                     },
                     selected: c.selected,
                     decided: c.decided,

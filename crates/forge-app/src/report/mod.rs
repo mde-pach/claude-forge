@@ -183,8 +183,6 @@ pub struct CapabilityLine {
     pub id: String,
     /// `inject` or `on-demand`.
     pub delivery: &'static str,
-    /// `available`, or why not.
-    pub available: String,
     /// Triggers it was selected at.
     pub selected: u64,
     /// Triggers the selector decided on it at.
@@ -540,8 +538,8 @@ impl Report {
                         .iter()
                         .map(|a| {
                             format!(
-                                "{} ({}, {}): selected {} of {}, loaded {}",
-                                a.id, a.delivery, a.available, a.selected, a.decided, a.loaded
+                                "{} ({}): selected {} of {}, loaded {}",
+                                a.id, a.delivery, a.selected, a.decided, a.loaded
                             )
                         })
                         .chain(c.inactive.iter().map(|i| format!("{}: not active ({})", i.id, i.why)));

@@ -86,7 +86,6 @@ pub(crate) struct CommandMatcher {
     pub(crate) value_flags: Option<Vec<String>>,
     pub(crate) arg_regex: Option<String>,
     pub(crate) stdin: Option<True>,
-    pub(crate) words: Option<String>,
     pub(crate) option_values: Option<IndexMap<String, String>>,
     pub(crate) env_any: Option<Vec<String>>,
     pub(crate) wrapped_by: Option<Vec<String>>,

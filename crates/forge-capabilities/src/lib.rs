@@ -1,8 +1,8 @@
 //! Layer 4 of Forge: capabilities (spec 05 "Capabilities", 09 where they are delivered, 11.11–11.12).
 //!
-//! A capability reaches the agent only when the task needs it. Three gates, each with one owner:
-//! **active** (the plan, read by [`Capabilities::gather`]), **available** (the tool table, through [`ToolsHere`]),
-//! **relevant** (the [`CapabilitySelector`] port, at a trigger). It never enforces.
+//! A capability reaches the agent only when the task needs it. Two gates, each with one owner:
+//! **active** (the plan, read by [`Capabilities::gather`]) and **relevant** (the [`CapabilitySelector`] port, at a
+//! trigger). It never enforces.
 //!
 //! - [`triggers`]: the embedded capability triggers; [`Triggers::fire`] reads a hook call into requests.
 //! - [`digest`]: what the selector reads about the task ([`Digest`]).
@@ -33,7 +33,7 @@ pub use config::SelectorConfig;
 pub use deliver::{Delivery, DeliveryBudget, deliver};
 pub use digest::{Digest, DigestLimits, Places, is_claude_code_message};
 pub use error::{ConfigError, SelectorError, StoreError};
-pub use gates::{ActiveCapability, Availability, Capabilities, Missing, ToolHere, ToolsHere};
+pub use gates::{ActiveCapability, Capabilities};
 pub use log::{CapabilityLog, Counts, LogEntry};
 pub use select::{DEFAULT_THRESHOLD, Decision, Verdict};
 pub use selector::{CapabilitySelector, ModelSelector, SelectorAnswer, SelectorCall};

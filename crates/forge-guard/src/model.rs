@@ -282,10 +282,8 @@ pub(crate) fn joined<'a>(options: &[String], option: &'a str) -> Option<&'a str>
 /// The manager that owns what the commands `managed_by` its fact install (spec 06, `manager`).
 #[derive(Debug, Clone)]
 pub struct Manager {
-    /// The fact naming the manager.
+    /// The fact naming the manager; its value meaning this manager is the command's name.
     pub fact: FactName,
-    /// The fact's values meaning this manager; empty: the command's name.
-    pub values: Vec<String>,
     /// The reason of a refusal.
     pub reason: String,
     /// The detail of a refusal (`{command}`, `{other}`).
@@ -752,8 +750,6 @@ mod wire {
     #[derive(Debug, Deserialize)]
     struct ManagerW {
         fact: String,
-        #[serde(default)]
-        values: Vec<String>,
         reason: String,
         detail: Option<String>,
         add: Option<String>,
@@ -811,7 +807,6 @@ mod wire {
             let manager = match self.manager {
                 Some(m) => Some(Manager {
                     fact: fact(&m.fact)?,
-                    values: m.values,
                     reason: m.reason,
                     detail: m.detail,
                     add: m.add,

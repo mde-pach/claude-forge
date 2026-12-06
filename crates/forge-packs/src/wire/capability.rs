@@ -20,7 +20,6 @@ pub(crate) struct CapabilityFile {
     #[schemars(length(min = 1))]
     pub(crate) text: String,
     pub(crate) when: Option<Condition>,
-    pub(crate) needs: Option<Needs>,
     pub(crate) yields_to: Option<Vec<String>>,
     pub(crate) replaces: Option<Vec<String>>,
 }
@@ -32,8 +31,3 @@ pub(crate) enum Deliver {
     OnDemand,
 }
 
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Needs {
-    pub(crate) tools: Option<Vec<String>>,
-}

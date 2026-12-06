@@ -1061,12 +1061,6 @@ fn capability(
     if user_level && when.atoms().iter().any(|a| a.kind() != AtomKind::Packs) {
         ctx.issues.error(file, "/when", "a user-level pack's capability conditions only on packs (02.19)");
     }
-    let mut needs_tools = Vec::new();
-    for (i, t) in w.needs.iter().flat_map(|n| n.tools.iter().flatten()).enumerate() {
-        if let Some(t) = ctx.tool(t, file, format!("/needs/tools/{i}")) {
-            needs_tools.push(t);
-        }
-    }
     let mut yields_to = Vec::new();
     for (i, y) in w.yields_to.iter().flatten().enumerate() {
         match CapabilityId::parse(y) {
@@ -1087,7 +1081,6 @@ fn capability(
         },
         text: w.text,
         when,
-        needs_tools,
         yields_to,
         replaces: w.replaces.iter().flatten().filter_map(|r| CapabilityId::parse(r).ok()).collect(),
     })

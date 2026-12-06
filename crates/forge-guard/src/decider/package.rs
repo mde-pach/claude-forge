@@ -299,12 +299,10 @@ fn declared_detail(d: &Declared, packages: &[&str]) -> String {
 /// `fact` names.
 pub(super) fn package_manager(inputs: &Inputs<'_>, fact: &FactName) -> Option<(String, String)> {
     let value = inputs.ctx.world.fact(fact)?;
-    let names_value = |name: &str, values: &[String]| {
-        if values.is_empty() { name == value } else { values.contains(&value) }
-    };
-    let manager = inputs.models.managing(fact).find_map(|c| {
-        c.manager.as_ref().filter(|m| &m.fact == fact && names_value(c.name.as_str(), &m.values)).map(|m| (c, m))
-    });
+    let manager = inputs
+        .models
+        .managing(fact)
+        .find_map(|c| c.manager.as_ref().filter(|m| &m.fact == fact && c.name.as_str() == value).map(|m| (c, m)));
     if let Some(m) = manager {
         return inputs.commands.iter().find_map(|c| c.positions.iter().find_map(|&p| bypass_at(inputs, c, p, fact, m)));
     }

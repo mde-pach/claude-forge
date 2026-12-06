@@ -34,15 +34,13 @@ active capability has that segment, else the whole id.
 additional context) or `on-demand` (one line naming the capability, its description and the command
 that prints its text).
 
-**Gates.** The three tests a capability passes before it reaches the agent, each with one owner:
+**Gates.** The two tests a capability passes before it reaches the agent, each with one owner:
 - **active**: its pack is active, its `when` holds, and its decision is not `off` (decided by the
   plan; the same on every machine);
-- **available**: every tool it `needs` resolves on this machine without provisioning (decided by the
-  ToolTable, chapter 06);
 - **relevant**: the capability selector says one of its statements holds for the task (decided per
   trigger).
 
-**Candidate capability.** An active, available capability not yet given in this session.
+**Candidate capability.** An active capability not yet given in this session.
 
 **Statement.** One entry of a capability's `relevant:` list: a single positive sentence about "the
 task", read by the capability selector, never by the agent.
@@ -141,10 +139,6 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   sessions of the persons who take it (07.18).
 - **05.16** Each active capability is recorded in the shared record with the hash of its definition
   (chapter 10).
-- **05.17** A capability is available when every tool in its `needs.tools` resolves on this machine
-  (chapter 06); deciding it downloads nothing, and `forge apply` provisions no tool for a capability.
-- **05.18** A capability not available is never a candidate capability; `forge status` gives the reason as
-  `<tool> is not installed on this machine` or `<tool> is not a tool of an active pack`.
 - **05.19** A capability is selected at a trigger when the selector gives one of its statements a value
   at or above its threshold.
 - **05.20** A statement the selector's answer leaves out, or answers with a value outside 0 to 1, does
@@ -212,8 +206,7 @@ setup is decided `off` in `forge.yaml` with the person's reason.
 - **05.48** Each selector decision is one line in the capability log: the time, the session, the
   capability id, one value per statement in order (`-` for one left out), and `selected` or
   `not-selected`.
-- **05.49** `forge status` lists each active capability with its delivery, whether it is available here,
-  and, from the capability log, the triggers it was decided at, selected at, and its loads.
+- **05.49** `forge status` lists each active capability with its delivery and, from the capability log, the triggers it was decided at, selected at, and its loads.
 
 ### Capabilities: delivery
 
@@ -230,10 +223,10 @@ setup is decided `off` in `forge.yaml` with the person's reason.
   not fit, in pack-id order, are given as on-demand lines, with a `machine` note naming them.
 - **05.56** An on-demand line that does not fit is left out, not marked given, and named in a note.
 - **05.57** `claude-forge use <name>` prints the capability's text on stdout, ending with a newline, and
-  nothing else, for any active, available capability, selected or not.
+  nothing else, for any active capability, selected or not.
 - **05.58** `claude-forge use` writes nothing, downloads nothing, and finds the project from the working
   directory.
-- **05.59** `claude-forge use` with a name that is not active, not available, ambiguous or unknown, or
+- **05.59** `claude-forge use` with a name that is not active, ambiguous or unknown, or
   outside a project, prints `forge: No capability named "<name>" is available here.` on stderr (11.13) and exits 1.
 - **05.60** A Bash call the guard lets through that runs `claude-forge use <name>` logs a load of the
   capability the name resolves to.
@@ -349,7 +342,6 @@ The frontmatter only as 05.6 says; the defaults line only as 05.7 says.
 | `deliver` | `inject` \| `on-demand` | yes | How it reaches the agent once selected. |
 | `text` | string | yes | What the agent gets (injected, or printed by `claude-forge use`). |
 | `when` | Condition | no | Active gate; plan-time facts only. |
-| `needs.tools` | list of tool ids | no | Available gate; each a tool of an active pack, each once. |
 | `yields_to` | list of capability ids | no | More specific capabilities for the same job; each a known capability, once. |
 | `tests.selected` | list of prompts | no | Prompts that must select it. |
 | `tests.not_selected` | list of prompts | no | Prompts that must not. |

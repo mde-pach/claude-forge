@@ -1,12 +1,11 @@
-//! The runs the session asks for (after-edit, turn-end), composed over forge-check, and the tool table the
-//! capability gates read. Tools resolve per process (R101).
+//! The runs the session asks for (after-edit, turn-end), composed over forge-check. Tools resolve per process
+//! (R101).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use forge_capabilities::{ToolHere, ToolsHere};
 use forge_check::{AdviceLedger, Area, Check, EditPart, Edited, Engine, Request, RunResult, RunStatus, ToolBench};
-use forge_core::ids::{RuleId, ToolId};
+use forge_core::ids::RuleId;
 use forge_core::output::Severity;
 use forge_core::platform::Platform;
 use forge_core::world::home::RepoId;
@@ -68,38 +67,6 @@ pub(crate) fn with_resolver<R>(
     let out = f(&resolver, &specs);
     resolver.finish();
     out
-}
-
-/// The capability gates' tool table (05.17, 05.18): a tool of a pack the plan has active in the unit the tool is
-/// resolved in (the root), resolving there without provisioning.
-pub(crate) struct Here<'a, 'p> {
-    pub(crate) resolver: &'a ToolResolver<'a>,
-    pub(crate) specs: &'a ToolSpecs,
-    pub(crate) root_unit: &'a (dyn forge_tools::UnitView + Sync),
-    pub(crate) catalog: &'p forge_packs::Catalog,
-    pub(crate) plan: &'p forge_model::Plan<'p, 'p>,
-}
-
-impl Here<'_, '_> {
-    /// Whether `tool` is a tool of a pack active in the root unit: a project-layer tool always is.
-    fn of_active_pack(&self, tool: &ToolId) -> bool {
-        self.catalog.tool(tool).is_some_and(|t| match t.provenance.owner.pack() {
-            None => true,
-            Some(pack) => self.plan.activation().is_active(pack, forge_model::UnitId::ROOT),
-        })
-    }
-}
-
-impl ToolsHere for Here<'_, '_> {
-    fn tool(&self, tool: &ToolId) -> ToolHere {
-        if !self.of_active_pack(tool) {
-            ToolHere::NotOfActivePack
-        } else if self.specs.get(tool).is_some() && self.resolver.resolve(self.root_unit, tool).is_ok() {
-            ToolHere::Resolves
-        } else {
-            ToolHere::NotInstalled
-        }
-    }
 }
 
 /// What a run is asked.
