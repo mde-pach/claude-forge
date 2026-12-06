@@ -42,12 +42,12 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | L.1 | 3 | jsonc-parser (cst) replaces forge-core jsonc.rs and tools json_edit.rs (~500 lines), after a spike proving insert-then-remove is byte-exact on the s05_81/s10 fixtures ([report](review/10-libraries-product.md)) | open |
 | L.2 | 5 | TypeScript tree-sitter grammar (already built via ast-grep-language) replaces the hand scanner tsscan.rs (~350 lines), after a spike ([report](review/10-libraries-product.md)) | open |
 | L.3 | 3 | One key-path language for the three walkers (check keys/path.rs, model doc.rs, tools read/json.rs): JSONPath or one owner of ours; decide with 7.1/2.3 ([report](review/10-libraries-product.md)) | open |
-| L.4 | 3 | strum replaces ~25 enum-to-word tables, Display forwards and ALL arrays (~200 lines) ([report](review/10-libraries-product.md)) | open |
-| L.5 | 3 | serde + toml_edit serialisation replaces apply record.rs's hand-written TOML and the two json_to_toml copies (~135 lines; spec 10's layout kept) ([report](review/10-libraries-product.md)) | open |
-| L.6 | 3 | imara-diff's unified printer replaces the n×m hand diff in app report/unified.rs (~70 lines; 400 MB on two 10k-line files) ([report](review/10-libraries-product.md)) | open |
-| L.7 | 3 | rustix process-group kill and std File::lock replace spawning `kill` (3 places) and the pid-directory lock (~45 lines) ([report](review/10-libraries-product.md)) | open |
+| L.4 | 3 | strum replaces ~25 enum-to-word tables, Display forwards and ALL arrays (~200 lines) ([report](review/10-libraries-product.md)) | open: done outside forge-packs; the forge-packs tables (issues, wire Kind, CodeKind, EngineFunction, condition atoms and sites, NameKind, Decidable, Origin, Deliver) wait for the agent editing forge-packs |
+| L.5 | 3 | serde + toml_edit serialisation replaces apply record.rs's hand-written TOML and the two json_to_toml copies (~135 lines; spec 10's layout kept) ([report](review/10-libraries-product.md)) | done |
+| L.6 | 3 | imara-diff's unified printer replaces the n×m hand diff in app report/unified.rs (~70 lines; 400 MB on two 10k-line files) ([report](review/10-libraries-product.md)) | done |
+| L.7 | 3 | rustix process-group kill and std File::lock replace spawning `kill` (3 places) and the pid-directory lock (~45 lines) ([report](review/10-libraries-product.md)) | done |
 | L.8 | 2 | jsonschema's typed anyOf/oneOf errors replace judging English messages (with 1.16) ([report](review/10-libraries-product.md)) | open |
-| L.9 | 3 | rayon replaces the three thread pools (with 2.20); tempfile replaces core fs.rs temp files; percent-encoding replaces the two file:// encoders; tree-sitter replaces the ESLint flat-config scanner; forge_core::glob replaces serve.rs's glob ([report](review/10-libraries-product.md)) | open |
+| L.9 | 3 | rayon replaces the three thread pools (with 2.20); tempfile replaces core fs.rs temp files; percent-encoding replaces the two file:// encoders; tree-sitter replaces the ESLint flat-config scanner; forge_core::glob replaces serve.rs's glob ([report](review/10-libraries-product.md)) | open: rayon in forge-app and forge-check, tempfile, percent-encoding (forge_core::file_uri) and serve.rs on forge_core::glob done; forge_core::parallel::map stays until forge-packs (its last user) calls rayon; the ESLint flat-config scanner is not done |
 | L.10 | 3 | One YAML stack: forge-extensions' saphyr use goes to forge_core::yaml; the five hand YAML edits gathered into one dialect (5.17, 6.7) ([report](review/10-libraries-product.md)) | open |
 | L.11 | 6 | About 200 behaviour tests that check pure logic through the binary become rstest case tables in their crate (refusals via Catalog::load on an in-memory tree, shell lines via Guard::decide, globs, versions, readers): ~1,100 lines and ~400 s of test time (with D.14, 8.1, 8.2, 9.10) ([report](review/11-libraries-tests.md)) | open |
 | L.12 | 6 | packs trials: no exclusive lock and no 1.25 MB re-read per trial; one small result per case (~300 s of test time) ([report](review/11-libraries-tests.md)) | open |
@@ -125,7 +125,7 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | 2.15 | 3 | Ad hoc version parsing next to `forge_core::version` ([report](review/2-check.md)) | open |
 | 2.18 | 3 | `Fixes::Needed` blocking is done twice ([report](review/2-check.md)) | open |
 | 2.19 | 3 | Smaller duplications in `change.rs` and `locks.rs` ([report](review/2-check.md)) | open |
-| 2.20 | 3 | Confirms the known "three thread pools" theme ([report](review/2-check.md)) | open |
+| 2.20 | 3 | Confirms the known "three thread pools" theme ([report](review/2-check.md)) | open: forge-app's queue pool and forge-check's chunked pool are rayon; forge_core::parallel::map goes when forge-packs calls rayon |
 | 3.2 | 3 | `{name}` templates are filled by at least 6 implementations in scope, with different semantics ([report](review/3-tools-capabilities-launcher.md)) | open |
 | 3.4 | 3 | config/mod.rs: the same setup step 6 times, a per-directory loop twice, and tables that are always TOML ([report](review/3-tools-capabilities-launcher.md)) | open |
 | 3.6 | 3 | resolve.rs: a mechanism repeated three times and an exception bolted on ([report](review/3-tools-capabilities-launcher.md)) | open |
