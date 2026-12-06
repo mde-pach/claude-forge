@@ -16,8 +16,10 @@ use crate::model::{Provenance, Section};
 // ---------------------------------------------------------------------------------------------------------------
 // Roles
 
-/// What a role's files are, for the engine (spec 03 `roles/<name>.yaml`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+/// What a role's files are, for the engine (spec 03 `roles/<name>.yaml`, 03.51).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[schemars(transform = crate::wire::words)]
 pub enum RoleMarker {
     /// Vendored code.
     Vendored,

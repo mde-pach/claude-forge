@@ -1,2 +1,2 @@
 description: "dependency and type-checker configuration files: a change restarts the types engine"
-type_environment: true
+marks: [type_environment]

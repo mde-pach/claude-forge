@@ -80,7 +80,7 @@ fn s09_56_a_failed_bash_calls_changes_are_collected() {
 #[test]
 fn s09_57_forge_claude_git_and_excluded_files_are_never_collected() {
     let p = ready(&[todo_pack()]);
-    p.role("deps", "description: installed packages\nfiles: [\"deps/**\"]\nexcluded: true\n");
+    p.role("deps", "description: installed packages\nfiles: [\"deps/**\"]\nmarks: [excluded]\n");
     p.commit("role");
     let s = p.session();
     s.prompt("write files");

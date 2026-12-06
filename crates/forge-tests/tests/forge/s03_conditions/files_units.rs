@@ -76,7 +76,7 @@ fn s03_17_build_dist_env_are_reachable_unless_vendored() {
     p.file("build/a.txt", "MARK\n").file("dist/a.txt", "MARK\n").file("env/a.txt", "MARK\n");
     assert_eq!(finding_paths(&check(&p), "acme/marker"), ["build/a.txt", "dist/a.txt", "env/a.txt"]);
 
-    p.role("built", json!({"description": "Built output.", "files": ["build/**"], "vendored": true}));
+    p.role("built", json!({"description": "Built output.", "files": ["build/**"], "marks": ["vendored"]}));
     assert_eq!(finding_paths(&check(&p), "acme/marker"), ["dist/a.txt", "env/a.txt"]);
 }
 

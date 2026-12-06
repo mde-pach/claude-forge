@@ -240,8 +240,8 @@ fn s03_50_status_lists_named_roles_with_their_sources() {
 #[test]
 fn s03_51_role_markers_are_a_closed_list() {
     let p = Project::new();
-    p.pack(&Pack::new("acme").role("gen", role(json!({"files": ["gen/**"], "generated": true}))));
-    assert_rejected(&p, ".forge/packs/acme/roles/gen.yaml", "/generated");
+    p.pack(&Pack::new("acme").role("gen", role(json!({"files": ["gen/**"], "marks": ["generated"]}))));
+    assert_rejected(&p, ".forge/packs/acme/roles/gen.yaml", "/marks/0");
 
     let q = Project::new();
     let markers = [
@@ -258,7 +258,7 @@ fn s03_51_role_markers_are_a_closed_list() {
     let mut pack = Pack::new("acme");
     for (i, marker) in markers.iter().enumerate() {
         let mut fields = json!({"files": [format!("m{i}/**")]});
-        fields[*marker] = json!(true);
+        fields["marks"] = json!([marker]);
         pack = pack.role(&format!("marked-{i}"), role(fields));
     }
     q.pack(&pack);

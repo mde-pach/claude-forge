@@ -97,7 +97,7 @@ fn s08_5_b_files_of_an_excluded_role_are_never_judged() {
     let p = Project::new();
     p.pack(
         &Pack::new("t")
-            .role("generated", json!({"description": "Generated files.", "files": ["gen/**"], "excluded": true}))
+            .role("generated", json!({"description": "Generated files.", "files": ["gen/**"], "marks": ["excluded"]}))
             .rule("no-todo", grep_rule("TODO")),
     );
     p.file("gen/out.txt", "TODO\n");

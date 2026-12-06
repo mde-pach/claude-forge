@@ -1,11 +1,14 @@
 //! `roles/<name>.yaml` (spec 03 Formats).
 
+use std::collections::BTreeSet;
+
 use indexmap::IndexMap;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
 use super::condition::ValueKind;
 use super::{OneOrMany, True};
+use crate::model::support::RoleMarker;
 
 /// A named set of repository files.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -19,15 +22,9 @@ pub(crate) struct RoleFile {
     pub(crate) config: Option<Vec<Part>>,
     /// Umbrella roles whose patterns include this role's.
     pub(crate) part_of: Option<Vec<String>>,
-    pub(crate) vendored: Option<True>,
-    pub(crate) non_source: Option<True>,
-    pub(crate) excluded: Option<True>,
-    pub(crate) tests: Option<True>,
-    pub(crate) prose: Option<True>,
-    pub(crate) tool_cache: Option<True>,
-    pub(crate) type_environment: Option<True>,
-    pub(crate) packaging: Option<True>,
-    pub(crate) formatter_config: Option<True>,
+    /// What the role's files are, for the engine (03.51).
+    #[serde(default)]
+    pub(crate) marks: BTreeSet<RoleMarker>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]

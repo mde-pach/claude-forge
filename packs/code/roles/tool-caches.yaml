@@ -1,2 +1,2 @@
 description: "caches test and lint runs rewrite: left out of the base tree"
-tool_cache: true
+marks: [tool_cache]

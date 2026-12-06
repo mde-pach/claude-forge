@@ -13,7 +13,7 @@ use crate::model::code::kind;
 use crate::model::condition::Site;
 use crate::model::support::{
     CodePlaces, Codes, CommandModel, Configured, OpFiles, Operation, Placed, Provision, Reader, Rename, Rest, Role,
-    RoleMarker, SourceSpec, Substitute, SubstituteWhen, Tool, Usage, VersionSpan, Versions, template_placeholders,
+    SourceSpec, Substitute, SubstituteWhen, Tool, Usage, VersionSpan, Versions, template_placeholders,
 };
 use crate::model::values::Pattern;
 use crate::wire::{Kind, role as wr, tool as wt};
@@ -43,20 +43,6 @@ pub(crate) fn compile_roles(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<Ro
         for (i, p) in w.part_of.iter().flatten().enumerate() {
             part_of.extend(ctx.resolve::<RoleName>(p, &file, ptr("/part_of", i)));
         }
-        let markers: BTreeSet<RoleMarker> = [
-            (w.vendored.is_some(), RoleMarker::Vendored),
-            (w.non_source.is_some(), RoleMarker::NonSource),
-            (w.excluded.is_some(), RoleMarker::Excluded),
-            (w.tests.is_some(), RoleMarker::Tests),
-            (w.prose.is_some(), RoleMarker::Prose),
-            (w.tool_cache.is_some(), RoleMarker::ToolCache),
-            (w.type_environment.is_some(), RoleMarker::TypeEnvironment),
-            (w.packaging.is_some(), RoleMarker::Packaging),
-            (w.formatter_config.is_some(), RoleMarker::FormatterConfig),
-        ]
-        .into_iter()
-        .filter_map(|(on, m)| on.then_some(m))
-        .collect();
         let config = raw
             .get("config")
             .and_then(Value::as_array)
@@ -65,7 +51,15 @@ pub(crate) fn compile_roles(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<Ro
         edges.insert(name.clone(), part_of.clone());
         out.insert(
             name.clone(),
-            Role { name, provenance: f.provenance(), description: w.description, files, config, part_of, markers },
+            Role {
+                name,
+                provenance: f.provenance(),
+                description: w.description,
+                files,
+                config,
+                part_of,
+                markers: w.marks,
+            },
         );
     }
     // 03.45: no cycle through part_of.

@@ -146,7 +146,7 @@ config:
 ```
 
 `files` are the default patterns; `config` parts read patterns from the tools' own configuration; `part_of` makes a
-role part of an **umbrella role**. Role **markers** (`tests`, `vendored`, `excluded`, `non_source`, `prose`,
+role part of an **umbrella role**. Role **markers**, listed in `marks` (`tests`, `vendored`, `excluded`, `non_source`, `prose`,
 `packaging`, …) are what the engine reads — never a role's name: files of an `excluded` role are never part of a change,
 a `tests` role's files are guarded by the test-edit ask. A project changes a role's patterns in `forge.yaml`'s `roles`
 (see [Configuration](../../guide/configuration/#roles)).

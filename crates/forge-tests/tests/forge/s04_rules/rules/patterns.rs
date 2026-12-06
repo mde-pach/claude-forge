@@ -204,7 +204,7 @@ fn s04_31_grep_never_reads_a_binary_file() {
 #[test]
 fn s04_32_grep_skips_prose_files_unless_it_says_prose() {
     let p = Project::new();
-    p.role("acme-prose", json!({"description": "Prose.", "files": ["prose/**"], "prose": true}));
+    p.role("acme-prose", json!({"description": "Prose.", "files": ["prose/**"], "marks": ["prose"]}));
     let mut reads_prose = marker_rule();
     reads_prose["enforce"][0]["grep"]["prose"] = json!(true);
     p.pack(&Pack::new("acme").rule("plain", marker_rule()).rule("prose", reads_prose));

@@ -168,7 +168,9 @@ fn s02_68_a_marker_is_true_or_absent() {
     assert_rejected(&p, ".forge/packs/acme/roles/notes.yaml", "/prose");
 
     let q = Project::new();
-    q.pack(&Pack::new("acme").role("notes", json!({"description": "Notes.", "files": ["notes/**"], "prose": true})));
+    q.pack(
+        &Pack::new("acme").role("notes", json!({"description": "Notes.", "files": ["notes/**"], "marks": ["prose"]})),
+    );
     q.assert_loads();
 }
 

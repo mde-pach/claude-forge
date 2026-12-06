@@ -36,59 +36,13 @@
       },
       "description": "Umbrella roles whose patterns include this role's."
     },
-    "vendored": {
-      "enum": [
-        true,
-        null
-      ]
-    },
-    "non_source": {
-      "enum": [
-        true,
-        null
-      ]
-    },
-    "excluded": {
-      "enum": [
-        true,
-        null
-      ]
-    },
-    "tests": {
-      "enum": [
-        true,
-        null
-      ]
-    },
-    "prose": {
-      "enum": [
-        true,
-        null
-      ]
-    },
-    "tool_cache": {
-      "enum": [
-        true,
-        null
-      ]
-    },
-    "type_environment": {
-      "enum": [
-        true,
-        null
-      ]
-    },
-    "packaging": {
-      "enum": [
-        true,
-        null
-      ]
-    },
-    "formatter_config": {
-      "enum": [
-        true,
-        null
-      ]
+    "marks": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/RoleMarker"
+      },
+      "description": "What the role's files are, for the engine (03.51)."
     }
   },
   "required": [
@@ -554,6 +508,21 @@
         "json",
         "equals"
       ]
+    },
+    "RoleMarker": {
+      "type": "string",
+      "enum": [
+        "vendored",
+        "non_source",
+        "excluded",
+        "tests",
+        "prose",
+        "tool_cache",
+        "type_environment",
+        "packaging",
+        "formatter_config"
+      ],
+      "description": "What a role's files are, for the engine (spec 03 `roles/<name>.yaml`, 03.51)."
     }
   }
 }

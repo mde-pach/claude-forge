@@ -109,7 +109,7 @@
 - **03.48** Roles are computed once per command from the packs, the project layer, the tool configs and `forge.yaml`; every site uses the same effective patterns.
 - **03.49** A role is defined whether its pack is active or not; an item may name any loaded role.
 - **03.50** `forge status` lists each role an active item names, with each pattern's source (`default`, the config file, `forge.yaml`) and `matches no file here` for a role with no file.
-- **03.51** The engine names no role; it reads only these role markers, each a `true` field of any number of role files: `vendored` (vendored directories, 03.15), `non_source` (never a source: the `sources` atom), `excluded` (never part of a change, 08.5), `tests` (test files: the engine function `test-edits`, 04.72), `prose` (not read by `grep`, 04.32), `tool_cache` (left out of a base tree copy, 08.44), `type_environment` (a change restarts the type service, 06.128), `packaging` (a change rebuilds the session plan, 09.20) and `formatter_config` (a formatter's configuration: one newer than the formatted base copies drops them, 08.14). A role field outside this closed list is rejected.
+- **03.51** The engine names no role; it reads only these role markers, listed in the `marks` of any number of role files: `vendored` (vendored directories, 03.15), `non_source` (never a source: the `sources` atom), `excluded` (never part of a change, 08.5), `tests` (test files: the engine function `test-edits`, 04.72), `prose` (not read by `grep`, 04.32), `tool_cache` (left out of a base tree copy, 08.44), `type_environment` (a change restarts the type service, 06.128), `packaging` (a change rebuilds the session plan, 09.20) and `formatter_config` (a formatter's configuration: one newer than the formatted base copies drops them, 08.14). A mark outside this closed list is rejected.
 - **03.52** `.forge/`, `.git/` and `.claude/` are never project sources and are not roles.
 
 ### `ecosystem.yaml`
@@ -282,7 +282,7 @@ Language:
 | `files` | list of glob | no | Default patterns (`!glob` excludes); absent: none. |
 | `config` | list of Part | no | Patterns read from a tool's configuration. |
 | `part_of` | list of role | no | Umbrella roles whose patterns include this role's. |
-| `vendored`, `non_source`, `excluded`, `tests`, `prose`, `tool_cache`, `type_environment`, `packaging`, `formatter_config` | `true` | no | The role markers (03.51). |
+| `marks` | list of `vendored`, `non_source`, `excluded`, `tests`, `prose`, `tool_cache`, `type_environment`, `packaging`, `formatter_config` | no | The role markers (03.51). |
 
 Part:
 

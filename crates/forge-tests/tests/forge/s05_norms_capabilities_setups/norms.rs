@@ -28,7 +28,7 @@ fn packaging_role(names: &[&str]) -> Pack {
     let files: Vec<String> = names.iter().map(|n| format!("{n}.toml")).collect();
     Pack::new("manifests").role(
         "test-manifests",
-        json!({"description": "Manifests of the test packs.", "files": files, "packaging": true}),
+        json!({"description": "Manifests of the test packs.", "files": files, "marks": ["packaging"]}),
     )
 }
 
