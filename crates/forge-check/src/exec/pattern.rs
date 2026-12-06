@@ -113,7 +113,7 @@ fn compile(pattern: &str, ignore_case: bool) -> Result<Regex, String> {
 
 /// The patterns of the enforcement, each rendered once per selected record.
 fn patterns(exec: &Exec<'_>, g: &Grep, o: &Options) -> Result<Vec<Compiled>, String> {
-    let table = g.table.as_ref().and_then(|t| exec.catalog.data(t));
+    let table = g.table.as_ref().and_then(|t| exec.catalog.data(t.as_str()));
     let mut out = Vec::new();
     if let Some(p) = &o.pattern {
         out.push(Compiled {
@@ -297,7 +297,7 @@ pub(crate) fn grep(exec: &Exec<'_>, job: &Job<'_>, g: &Grep) -> Done {
 
 /// The record syntax of the data `name` (04.38).
 fn record_syntax(exec: &Exec<'_>, name: &str) -> Result<super::records::Syntax, String> {
-    let data = exec.catalog.all_data().find(|d| d.name.as_str() == name).ok_or_else(|| format!("no data {name}"))?;
+    let data = exec.catalog.data(name).ok_or_else(|| format!("no data {name}"))?;
     let entries = data.entries.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
     super::records::Syntax::of(&entries)
 }

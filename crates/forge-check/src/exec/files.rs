@@ -156,7 +156,7 @@ impl<'a> Tree<'a> {
 
     /// The entries of a data name.
     pub(super) fn data(&self, name: &str) -> Option<&'a Entries> {
-        self.exec.catalog.all_data().find(|d| d.name.as_str() == name).map(|d| &d.entries)
+        self.exec.catalog.data(name).map(|d| &d.entries)
     }
 
     /// A fact of the unit.

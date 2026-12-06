@@ -313,8 +313,7 @@ pub(crate) fn files_via(
         related: Vec<String>,
     }
     let rules: Vec<(Vec<Glob>, Vec<String>)> = catalog
-        .all_data()
-        .find(|d| d.name.as_str() == data)
+        .data(data)
         .and_then(|d| d.entries.get("related"))
         .and_then(|v| serde_json::from_value::<Vec<Rule>>(v.clone()).ok())
         .unwrap_or_default()

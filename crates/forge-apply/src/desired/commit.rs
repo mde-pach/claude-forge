@@ -2,7 +2,6 @@
 //! in the first hook manager found, by rank. The managers are pack data (`hook-managers`); this module reads them.
 
 use forge_packs::Catalog;
-use forge_packs::ids::DataName;
 use serde_json::Value;
 
 use crate::actual::Actual;
@@ -80,9 +79,8 @@ pub(crate) fn artifact(catalog: &Catalog, actual: &Actual, hooks: &HooksDir) -> 
     let HooksDir::Inside(dir) = hooks else {
         return None;
     };
-    let mut managers: Vec<(i64, &String, &Value)> = DataName::parse(MANAGERS)
-        .ok()
-        .and_then(|n| catalog.data(&n))
+    let mut managers: Vec<(i64, &String, &Value)> = catalog
+        .data(MANAGERS)
         .map(|d| {
             d.entries.iter().map(|(k, v)| (v.get("rank").and_then(Value::as_i64).unwrap_or(i64::MAX), k, v)).collect()
         })

@@ -36,7 +36,7 @@ pub(crate) fn declared_data(
     let mut data = BTreeMap::new();
     if let Some(entry) = catalog.code_entry(kind, name) {
         for n in &entry.data {
-            if let Some(d) = catalog.data(n) {
+            if let Some(d) = catalog.data(n.as_str()) {
                 data.insert(n.as_str().to_owned(), Value::Object(d.entries.clone().into_iter().collect()));
             }
         }

@@ -143,8 +143,7 @@ impl<'a> TestBlocks<'a> {
     /// The blocks of the catalog's `test-blocks` data.
     pub fn of_catalog(catalog: &'a Catalog) -> Result<TestBlocks<'a>, String> {
         let entries = catalog
-            .all_data()
-            .find(|d| d.name.as_str() == TEST_BLOCKS)
+            .data(TEST_BLOCKS)
             .map(|d| {
                 d.entries
                     .iter()

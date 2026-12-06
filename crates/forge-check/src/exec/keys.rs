@@ -306,8 +306,7 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, keys: &Keys) -> Done {
     }
     let formats = exec
         .catalog
-        .all_data()
-        .find(|d| d.name.as_str() == CONFIG_FORMATS)
+        .data(CONFIG_FORMATS)
         .map(|d| {
             d.entries
                 .iter()

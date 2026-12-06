@@ -126,9 +126,9 @@ impl Catalog {
         &self.ecosystems
     }
 
-    /// One data name's merged entries.
-    pub fn data(&self, name: &DataName) -> Option<&Data> {
-        self.data.get(name)
+    /// One data name's merged entries (`name` as written; none when it is not a data name).
+    pub fn data(&self, name: &str) -> Option<&Data> {
+        DataName::parse(name).ok().and_then(|n| self.data.get(&n))
     }
 
     /// Every data name, by name.

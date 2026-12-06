@@ -605,11 +605,7 @@ fn rule_codes(job: &Job<'_>, tool: &ToolId) -> Vec<String> {
 /// The data entry `<data>.<key>`.
 fn data_entry(exec: &Exec<'_>, entry: &str) -> serde_json::Value {
     let (name, key) = entry.split_once('.').unwrap_or((entry, ""));
-    exec.catalog
-        .all_data()
-        .find(|d| d.name.as_str() == name)
-        .and_then(|d| d.entries.get(key).cloned())
-        .unwrap_or(serde_json::Value::Null)
+    exec.catalog.data(name).and_then(|d| d.entries.get(key).cloned()).unwrap_or(serde_json::Value::Null)
 }
 
 /// The data entry `<data>.<key>` as a list of strings.
@@ -732,7 +728,7 @@ fn request(
     };
     let mut data = BTreeMap::new();
     for name in &declared.data {
-        if let Some(d) = exec.catalog.all_data().find(|d| d.name.as_str() == name) {
+        if let Some(d) = exec.catalog.data(name) {
             data.insert(name.clone(), serde_json::Value::Object(d.entries.clone().into_iter().collect()));
         }
     }
