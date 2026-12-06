@@ -9,13 +9,13 @@ use std::fmt;
 
 use forge_packs::ids::{FactName, PackId, RoleName, RuleId};
 use forge_packs::model::condition::EvalTime;
-use forge_packs::model::condition::{Atom, Condition, KeyAtom, KeyTest, Node, Time};
+use forge_packs::model::condition::{Atom, Condition, DepOf, KeyAtom, KeyTest, Node, Time};
 use forge_packs::model::ecosystem::SignalValue;
 use forge_packs::model::support::RoleMarker;
 use forge_packs::model::values::{Globs, Place, Places, Polarity};
 use serde_json::Value;
 
-use crate::deps::DepVersion;
+use crate::deps::{DepVersion, Dependency};
 use crate::doc;
 use crate::facts::{FactCause, FactOrigin, FactValue, ProjectFacts};
 use crate::files::{CONTENT_LIMIT, join};
@@ -140,15 +140,6 @@ pub enum Seen {
     },
     /// None of the names is a dependency.
     NoDependency,
-    /// A pinned package manager, with its version.
-    Pin {
-        /// The manager.
-        manager: String,
-        /// Its version.
-        version: DepVersion,
-    },
-    /// No manifest pins it.
-    NoPin,
     /// Whether the source declares something, the unit publishes a library, the repository publishes
     /// (`declares`, `library`, `published`).
     Found(bool),
@@ -211,8 +202,6 @@ impl fmt::Display for Seen {
             Seen::Key { path, found: KeyFound::Unparsable(e) } => write!(f, "{path} does not parse ({e})"),
             Seen::Dependency { name, version } => write!(f, "{name} {version}"),
             Seen::NoDependency => f.write_str("not a dependency"),
-            Seen::Pin { manager, version } => write!(f, "{manager} {version} pinned"),
-            Seen::NoPin => f.write_str("nothing pinned"),
             Seen::Found(b) => f.write_str(if *b { "yes" } else { "no" }),
             Seen::Fact { value, origin: FactOrigin::ThisMachine } => write!(f, "{value} (this machine)"),
             Seen::Fact { value, origin: FactOrigin::Repository } => write!(f, "{value}"),
@@ -427,10 +416,23 @@ impl<'a, 'c> Judge<'a, 'c> {
                 (Truth::False, if read_any.get() { Seen::NoLine } else { Seen::NoFile })
             }
             Atom::Key(key) => self.key(key, unit),
-            Atom::Dep { ecosystem, names, range } => {
-                let deps = facts.deps(unit).of(ecosystem);
-                let found: Vec<_> =
-                    names.iter().filter_map(|n| deps.and_then(|d| d.get(&facts.normalise(ecosystem, n)))).collect();
+            Atom::Dep { of, names, range, places } => {
+                let mut found: Vec<&Dependency> = Vec::new();
+                for u in self.places(places, unit) {
+                    let deps = facts.deps(u);
+                    match of {
+                        DepOf::Ecosystem(e) => found.extend(
+                            names.iter().filter_map(|n| deps.of(e).and_then(|d| d.get(&facts.normalise(e, n)))),
+                        ),
+                        DepOf::Source(s) => {
+                            let names: Vec<String> = match facts.source_ecosystem(s) {
+                                Some(e) => names.iter().map(|n| facts.normalise(e, n)).collect(),
+                                None => names.clone(),
+                            };
+                            found.extend(deps.of_source(s).iter().filter(|d| names.contains(&d.name)));
+                        }
+                    }
+                }
                 let in_range = found.iter().find(|d| range.as_ref().is_none_or(|r| d.version.satisfies(r)));
                 match in_range.or(found.first()) {
                     None => (Truth::False, Seen::NoDependency),
@@ -440,21 +442,8 @@ impl<'a, 'c> Judge<'a, 'c> {
                     ),
                 }
             }
-            Atom::Pin { manager, range, places } => {
-                let mut seen = Seen::NoPin;
-                for u in self.places(places, unit) {
-                    for pin in facts.deps(u).pins().iter().filter(|p| &p.manager == manager) {
-                        let holds = range.as_ref().is_none_or(|r| pin.version.satisfies(r));
-                        seen = Seen::Pin { manager: pin.manager.clone(), version: pin.version.clone() };
-                        if holds {
-                            return (Truth::True, seen);
-                        }
-                    }
-                }
-                (Truth::False, seen)
-            }
             Atom::Declares(source) => {
-                let holds = facts.deps(unit).declares(source);
+                let holds = !facts.deps(unit).of_source(source).is_empty();
                 (Truth::of(holds), Seen::Found(holds))
             }
             Atom::Library(ecosystem) => {
@@ -580,11 +569,11 @@ impl<'a, 'c> Judge<'a, 'c> {
             }
             let value = match &signal.value {
                 SignalValue::Value(v) => Some(v.clone()),
-                SignalValue::Pinned => self
+                SignalValue::Source(source) => self
                     .places(&signal.places, unit)
                     .into_iter()
-                    .flat_map(|u| self.facts.deps(u).pins().iter())
-                    .map(|p| p.manager.clone())
+                    .flat_map(|u| self.facts.deps(u).of_source(source).iter())
+                    .map(|d| d.name.clone())
                     .find(|m| values.contains(&m.as_str())),
             };
             if let Some(value) = value {

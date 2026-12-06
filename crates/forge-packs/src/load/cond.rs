@@ -10,7 +10,7 @@ use crate::ids::{
 };
 use crate::issues::{FileRef, Issues, ptr};
 use crate::load::globs;
-use crate::model::condition::{Atom, Condition, EvalTime, KeyAtom, KeyTest, Node, Plan, Run, Site};
+use crate::model::condition::{Atom, Condition, DepOf, EvalTime, KeyAtom, KeyTest, Node, Plan, Run, Site};
 use crate::model::values::{DataFormat, KeyPath, Pattern, Places};
 use crate::wire::condition as w;
 
@@ -229,22 +229,19 @@ fn node(c: &w::Condition, at: &At<'_>, names: &Names, issues: &mut Issues) -> Op
     }
     if let Some(d) = &c.dep {
         let at = at.sub("dep");
-        if let Some(eco) = names.resolve(&d.ecosystem, at.file, ptr(&at.pointer, "ecosystem"), issues)
+        let of = match (&d.ecosystem, &d.source) {
+            (Some(e), None) => names.resolve(e, at.file, ptr(&at.pointer, "ecosystem"), issues).map(DepOf::Ecosystem),
+            (None, Some(s)) => names.resolve(s, at.file, ptr(&at.pointer, "source"), issues).map(DepOf::Source),
+            _ => {
+                issues.error(at.file, at.pointer.clone(), "a dep atom names one of ecosystem and source");
+                None
+            }
+        };
+        if let Some(of) = of
             && let Ok(range) = range(d.version.as_deref(), &at.sub("version"), issues)
         {
-            let names = d.name.clone().into_vec();
-            push(&mut out, Atom::Dep { ecosystem: eco, names, range }, &at, issues);
-        }
-    }
-    if let Some(p) = &c.pin {
-        let at = at.sub("pin");
-        if let Ok(range) = range(p.version.as_deref(), &at.sub("version"), issues) {
-            push(
-                &mut out,
-                Atom::Pin { manager: p.manager.clone(), range, places: Places::new(p.places.as_ref()) },
-                &at,
-                issues,
-            );
+            let (names, places) = (d.name.clone().into_vec(), Places::new(d.places.as_ref()));
+            push(&mut out, Atom::Dep { of, names, range, places }, &at, issues);
         }
     }
     if let Some(s) = &c.declares {

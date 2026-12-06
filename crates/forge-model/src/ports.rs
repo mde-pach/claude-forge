@@ -125,23 +125,13 @@ impl std::fmt::Display for Declared {
     }
 }
 
-/// One entry a `form` read.
+/// A dependency a `form` read.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum FormEntry {
-    /// A declared dependency.
-    Dependency {
-        /// The package name as written.
-        name: String,
-        /// Its version.
-        version: Declared,
-    },
-    /// A pinned package manager (`packageManager`), also a dependency at its version (03.29).
-    Pin {
-        /// The package manager's name.
-        manager: String,
-        /// Its version.
-        version: Declared,
-    },
+pub struct FormEntry {
+    /// The package name as written.
+    pub name: String,
+    /// Its version.
+    pub version: Declared,
 }
 
 /// One package a lock resolves.

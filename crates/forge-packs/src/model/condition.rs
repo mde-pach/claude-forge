@@ -195,6 +195,15 @@ pub struct KeyAtom {
     pub places: Places,
 }
 
+/// Whose dependencies a `dep` atom reads.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DepOf {
+    /// The unit's dependencies of an ecosystem.
+    Ecosystem(EcosystemId),
+    /// What a named dependency source declares, at its declared versions.
+    Source(SourceName),
+}
+
 /// One leaf of a condition (spec 03, Formats "Condition").
 #[derive(Debug, Clone)]
 pub enum Atom {
@@ -220,20 +229,13 @@ pub enum Atom {
     Key(KeyAtom),
     /// One of the names is a dependency of the unit, in the range.
     Dep {
-        /// The ecosystem.
-        ecosystem: EcosystemId,
+        /// Whose dependencies: an ecosystem's, or what one named source declares.
+        of: DepOf,
         /// The package names, any of which counts.
         names: Vec<String>,
         /// The range the version must be in; absent: any version.
         range: Option<VersionRange>,
-    },
-    /// The unit's manifests pin that package manager, in the range.
-    Pin {
-        /// The package manager.
-        manager: String,
-        /// The range; absent: any version.
-        range: Option<VersionRange>,
-        /// Where the manifests are looked for.
+        /// Where the dependencies are looked for.
         places: Places,
     },
     /// That dependency source declares a dependency in the unit.
@@ -293,7 +295,6 @@ impl Atom {
             Atom::Content { .. } => AtomKind::Content,
             Atom::Key(_) => AtomKind::Key,
             Atom::Dep { .. } => AtomKind::Dep,
-            Atom::Pin { .. } => AtomKind::Pin,
             Atom::Declares(_) => AtomKind::Declares,
             Atom::Library(_) => AtomKind::Library,
             Atom::Published(_) => AtomKind::Published,
@@ -321,8 +322,6 @@ pub enum AtomKind {
     Key,
     /// `dep`.
     Dep,
-    /// `pin`.
-    Pin,
     /// `declares`.
     Declares,
     /// `library`.

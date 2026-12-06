@@ -87,7 +87,6 @@ pub(crate) fn atom_text(atom: &Atom) -> String {
             if at.is_empty() { k.file.clone() } else { format!("{} {at}", k.file) }
         }
         Atom::Dep { names, range: r, .. } => format!("{}{}", names.join(" | "), range(r.as_ref())),
-        Atom::Pin { manager, range: r, .. } => format!("{manager}{}", range(r.as_ref())),
         Atom::Declares(s) => s.to_string(),
         Atom::Library(e) | Atom::Published(e) => e.to_string(),
         Atom::Fact { fact, values, .. } => format!("{fact} = {}", values.join(" | ")),

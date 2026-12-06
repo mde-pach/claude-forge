@@ -71,9 +71,7 @@ enum Side {
 
 fn check(call: &Call<'_>) -> Answer {
     let mut found = Vec::new();
-    let Some(change) = call.change() else {
-        return Ok(ActionResponse::ran(found, Attribution::SelfAttributed));
-    };
+    let change = call.the_change()?;
     let docs = call.role(DOCS)?;
     if change.changed.iter().any(|f| docs.contains(f)) {
         return Ok(ActionResponse::ran(found, Attribution::SelfAttributed));

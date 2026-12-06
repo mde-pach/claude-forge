@@ -60,7 +60,7 @@ pub struct Fact {
 }
 
 impl Fact {
-    /// Every value it can take: its `otherwise` and each signal's value (03.8). A `pinned` signal adds none.
+    /// Every value it can take: its `otherwise` and each signal's value (03.8). A `source` signal adds none.
     pub fn values(&self) -> Vec<&str> {
         let mut out = vec![self.otherwise.as_str()];
         for s in &self.signals {
@@ -79,8 +79,8 @@ impl Fact {
 pub enum SignalValue {
     /// This value.
     Value(String),
-    /// The package manager the unit's manifests pin, when it is one of the fact's values (03.36).
-    Pinned,
+    /// The first package the named dependency source declares that is one of the fact's values (03.36).
+    Source(SourceName),
 }
 
 /// A ranked signal of a fact.

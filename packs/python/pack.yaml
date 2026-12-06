@@ -42,6 +42,7 @@ code:
     tools: [condor]
   - kind: check
     name: env-example-py
+    runs: [after-edit, turn-end, commit, pull-request]
     description: "A pydantic-settings class's fields in a changed file are in the .env template next to it."
     roles: [env-template]
   - kind: form

@@ -9,7 +9,7 @@ crate and forge-core, nothing else (ARCHITECTURE invariant 5). It depends on for
 | Kind | Contract | Module |
 |---|---|---|
 | `check` | `CheckFn = fn(&ActionRequest, &Ports) -> ActionResponse` | `action` |
-| `form` | `FormFn = fn(&FormInput) -> FormRead` (deps with `DepVersion`, optional `Pin`) | `ecosystem` |
+| `form` | `FormFn = fn(&FormInput) -> Vec<Declared>` (deps with `DepVersion`) | `ecosystem` |
 | `lock-reader` | `LockReaderFn = fn(&str) -> Result<Vec<Locked>, Unreadable>` | `ecosystem` |
 | `names` | `NamesCode { normalise, wildcard, layout }`; `NamesCode::AS_WRITTEN` when an ecosystem has none | `ecosystem` |
 | `modules` | `ModulesCode { installed(&[FileView], &NamesCode), guess(&str, &ImportNames) }` | `ecosystem` |

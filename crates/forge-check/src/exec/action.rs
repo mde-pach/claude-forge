@@ -8,11 +8,11 @@ use std::time::Duration;
 
 use forge_core::ids::ToolId;
 use forge_core::output::{Finding, Location, Note, NoteKind, NoteSubject, Severity};
-use forge_packs::model::code::kind;
+use forge_packs::model::code::{RunsAt, kind};
 use forge_packs::model::items::{Action, Fix, RunCheck};
 use forge_sdk::action::{
     ActionRequest, ActionResponse, Attribution, Coverage as ReqCoverage, Location as ReqLocation, Outcome,
-    ResolvedTool, RuleRef, ToolSlot, UnitRequest,
+    ResolvedTool, RuleRef, ToolSlot, Trigger, UnitRequest,
 };
 use forge_sdk::data::DataSet;
 use forge_tools::read::diagnostics::read_plain;
@@ -115,6 +115,10 @@ pub(crate) fn perform(exec: &Exec<'_>, job: &Job<'_>, action: &Action, files: &[
         }
         Action::Extension { code, with } => {
             let entry = exec.catalog.code_entry(forge_packs::CodeKind::Check, code.name());
+            // A check that does not run at this trigger finds nothing (08.66).
+            if entry.and_then(|e| e.runs.as_ref()).is_some_and(|runs| !runs.contains(&runs_at(exec.trigger))) {
+                return response(exec, job, ActionResponse::ran(Vec::new(), Attribution::ByFile));
+            }
             let declared = entry.map_or_else(Declared::default, |e| Declared {
                 data: e.data.iter().map(|d| d.as_str().to_owned()).collect(),
                 roles: e.roles.iter().map(|r| r.as_str().to_owned()).collect(),
@@ -137,6 +141,17 @@ pub(crate) fn perform(exec: &Exec<'_>, job: &Job<'_>, action: &Action, files: &[
                 Err(issue) => Performed::ended(Ended::Failed(failure(job, issue.to_string()))),
             }
         }
+    }
+}
+
+/// The word a check entry's `runs` names `trigger` with.
+fn runs_at(trigger: Trigger) -> RunsAt {
+    match trigger {
+        Trigger::AfterEdit { .. } => RunsAt::AfterEdit,
+        Trigger::TurnEnd => RunsAt::TurnEnd,
+        Trigger::Commit => RunsAt::Commit,
+        Trigger::PullRequest => RunsAt::PullRequest,
+        Trigger::FullReport => RunsAt::FullReport,
     }
 }
 

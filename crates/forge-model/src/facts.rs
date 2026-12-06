@@ -6,7 +6,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Mutex;
 
-use forge_packs::ids::{EcosystemId, FactName, RoleName};
+use forge_packs::ids::{EcosystemId, FactName, RoleName, SourceName};
 use forge_packs::issues::FileRef;
 use forge_packs::model::condition::EvalTime;
 use forge_packs::model::support::RoleMarker;
@@ -215,6 +215,12 @@ impl<'c> ProjectFacts<'c> {
     /// A package name as its ecosystem compares it (03.27).
     pub fn normalise(&self, ecosystem: &EcosystemId, name: &str) -> String {
         crate::deps::normalise(self.catalog.ecosystems(), self.code, ecosystem, name)
+    }
+
+    /// The ecosystem of the named dependency source.
+    pub(crate) fn source_ecosystem(&self, source: &SourceName) -> Option<&EcosystemId> {
+        let sources = &self.catalog.ecosystems().dependencies;
+        sources.iter().find(|s| s.name.as_ref() == Some(source)).map(|s| &s.ecosystem)
     }
 
     /// Whether the unit depends on `package` in the ecosystem named `ecosystem` (an unknown ecosystem: no).

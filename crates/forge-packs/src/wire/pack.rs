@@ -5,7 +5,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use super::condition::Condition;
-use crate::model::code::{CodeKind, FormShape};
+use crate::model::code::{CodeKind, FormShape, RunsAt};
 use crate::model::items::Level;
 
 /// A pack: a named bundle of knowledge about one technology. Its id is its directory path.
@@ -52,6 +52,9 @@ pub(crate) struct CodeEntry {
     pub(crate) tools: Option<Vec<String>>,
     /// `form` only.
     pub(crate) shape: Option<FormShape>,
+    /// `check` only.
+    #[schemars(length(min = 1))]
+    pub(crate) runs: Option<Vec<RunsAt>>,
 }
 
 /// A tool diagnostic switched off where the pack is active.

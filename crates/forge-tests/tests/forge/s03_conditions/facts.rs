@@ -94,24 +94,6 @@ fn s03_28_a_strict_manifest_that_does_not_parse_stops_planning() {
     p.forge(["status", "--json"]).exit(2).stderr_has("deps.toml");
 }
 
-#[test]
-fn s03_29_a_pinned_package_manager_is_a_dependency() {
-    let p = Project::new();
-    // a child of the bundled typescript pack, so it may name typescript's `pin` form
-    Pack::new("acmepin")
-        .when(json!({"files": ["never.flag"]}))
-        .ecosystem(json!({
-            "ecosystems": {"acmepin": {"description": "Test pins."}},
-            "dependencies": [{"rank": 10, "ecosystem": "acmepin", "files": "tool.json", "format": "json",
-                              "read": [{"key": "packageManager", "form": "pin"}]}],
-        }))
-        .write_into(&p.path(".forge/packs/typescript"));
-    p.pack(&marked_when("acme", json!({"dep": {"ecosystem": "acmepin", "name": "pnpm", "version": ">=9"}})));
-    p.file("a.txt", "MARK\n").file("tool.json", r#"{"packageManager": "pnpm@9.1.0"}"#);
-
-    assert!(active_at_root(&p, "acme"));
-}
-
 // ----- Facts -----
 
 #[test]
@@ -225,17 +207,18 @@ fn s03_35_ranks_are_unique_but_a_project_pack_replaces_a_bundled_rank() {
 }
 
 #[test]
-fn s03_36_a_pinned_signal_gives_the_pinned_manager() {
+fn s03_36_a_source_signal_gives_a_package_the_source_declares() {
     let p = Project::new();
+    // a child of the bundled typescript pack, so it may name typescript's `pin` form
     Pack::new("acmepin")
         .when(json!({"files": ["never.flag"]}))
         .ecosystem(json!({
             "ecosystems": {"acmepin": {"description": "Test pins.", "manager": "acme.pm"}},
-            "dependencies": [{"rank": 10, "ecosystem": "acmepin", "files": "tool.json", "format": "json",
-                              "read": [{"key": "packageManager", "form": "pin"}]}],
+            "dependencies": [{"rank": 10, "name": "acme-pm", "ecosystem": "acmepin", "files": "tool.json",
+                              "format": "json", "read": [{"key": "packageManager", "form": "pin"}]}],
             "facts": {"acme.pm": {"description": "The pinned manager.", "otherwise": "none"}},
             "signals": {"acme.pm": [
-                {"rank": 10, "pinned": true},
+                {"rank": 10, "source": "acme-pm"},
                 {"rank": 50, "value": "pnpm", "when": {"files": ["never.pnpm"]}},
                 {"rank": 51, "value": "yarn", "when": {"files": ["never.yarn"]}},
             ]},

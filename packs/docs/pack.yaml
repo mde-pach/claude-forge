@@ -4,6 +4,7 @@ when:
 code:
   - kind: check
     name: docs-mentions
+    runs: [after-edit, turn-end, commit, pull-request]
     description: "Doc lines that name identifiers the change removed (a heuristic advice)."
     data: [docs-mentions]
     roles: [test-files, docs]

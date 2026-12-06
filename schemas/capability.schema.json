@@ -167,17 +167,6 @@
           ],
           "description": "One of the names is a dependency of the unit, in the range."
         },
-        "pin": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/PinAtom"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The unit's manifests pin that package manager, in the range."
-        },
         "declares": {
           "type": [
             "string",
@@ -418,43 +407,21 @@
       "additionalProperties": false,
       "properties": {
         "ecosystem": {
-          "type": "string"
-        },
-        "name": {
-          "$ref": "#/$defs/OneOrMany2"
-        },
-        "version": {
           "type": [
             "string",
             "null"
-          ]
-        }
-      },
-      "required": [
-        "ecosystem",
-        "name"
-      ]
-    },
-    "OneOrMany2": {
-      "anyOf": [
-        {
-          "type": "string"
+          ],
+          "description": "One of `ecosystem` and `source`."
         },
-        {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        }
-      ],
-      "description": "One value or a list of them."
-    },
-    "PinAtom": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "manager": {
-          "type": "string"
+        "source": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A named dependency source: what it declares."
+        },
+        "name": {
+          "$ref": "#/$defs/OneOrMany2"
         },
         "version": {
           "type": [
@@ -473,8 +440,22 @@
         }
       },
       "required": [
-        "manager"
+        "name"
       ]
+    },
+    "OneOrMany2": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ],
+      "description": "One value or a list of them."
     },
     "EnvAtom": {
       "type": "object",

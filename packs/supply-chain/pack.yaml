@@ -4,5 +4,6 @@ when:
 code:
   - kind: check
     name: new-deps
+    runs: [after-edit, turn-end, commit, pull-request]
     description: "New dependency names exist on PyPI or npm, are not deprecated or yanked, and are older than the cooldown (the registries' APIs)."
     data: [new-deps]

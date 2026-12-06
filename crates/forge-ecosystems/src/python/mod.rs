@@ -12,7 +12,7 @@ use std::sync::LazyLock;
 
 use forge_sdk::Registry;
 use forge_sdk::ecosystem::{
-    Declared, FormInput, FormRead, Locked, NamesCode, Unreadable, Unwritable, WriteDepsInput, WrittenFile,
+    Declared, FormInput, Locked, NamesCode, Unreadable, Unwritable, WriteDepsInput, WrittenFile,
 };
 use forge_sdk::kind;
 use forge_sdk::version::DepVersion;
@@ -49,28 +49,25 @@ fn declared(r: Requirement) -> Declared {
 }
 
 /// Form `requirements`: a list of PEP 508 requirement strings.
-fn requirements(input: &FormInput<'_>) -> FormRead {
+fn requirements(input: &FormInput<'_>) -> Vec<Declared> {
     let strings = input.value.as_array().into_iter().flatten().filter_map(Value::as_str);
-    let deps = strings.filter_map(Requirement::parse).map(declared).collect();
-    FormRead { deps, pin: None }
+    strings.filter_map(Requirement::parse).map(declared).collect()
 }
 
 /// Form `requirements-file`: a requirements file's text.
-fn requirements_file(input: &FormInput<'_>) -> FormRead {
-    let deps = input.value.as_str().map(requirements_lines).unwrap_or_default().into_iter().map(declared).collect();
-    FormRead { deps, pin: None }
+fn requirements_file(input: &FormInput<'_>) -> Vec<Declared> {
+    input.value.as_str().map(requirements_lines).unwrap_or_default().into_iter().map(declared).collect()
 }
 
 /// Form `constraints`: name → a Poetry or Pipenv constraint.
-fn constraints(input: &FormInput<'_>) -> FormRead {
-    let deps = input
+fn constraints(input: &FormInput<'_>) -> Vec<Declared> {
+    input
         .value
         .as_object()
         .into_iter()
         .flatten()
         .map(|(name, spec)| Declared { name: name.clone(), version: table_spec(spec) })
-        .collect();
-    FormRead { deps, pin: None }
+        .collect()
 }
 
 /// A Poetry or Pipenv dependency value: a constraint string, or a table with `version` (a list of tables, for

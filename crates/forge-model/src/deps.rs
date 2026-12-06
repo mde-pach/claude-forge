@@ -1,7 +1,7 @@
 //! A unit's dependencies (spec 03.22–03.29): read from its dependency sources in rank order through the
 //! ecosystems' `form` code, versions resolved from its project root's locks through their `lock-reader` code.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use forge_core::version::{Prerelease, Version, VersionRange};
 use forge_packs::ids::{EcosystemId, SourceName};
@@ -68,23 +68,11 @@ pub struct Dependency {
     pub file: String,
 }
 
-/// A package manager a unit's manifests pin (03.29, 03.36).
-#[derive(Debug, Clone)]
-pub struct Pin {
-    /// The package manager.
-    pub manager: String,
-    /// Its pinned version.
-    pub version: DepVersion,
-    /// The manifest that pins it (repository path).
-    pub file: String,
-}
-
-/// A unit's dependencies, pins and the sources that declare something.
+/// A unit's dependencies, by ecosystem and by named source.
 #[derive(Debug, Clone, Default)]
 pub struct UnitDeps {
     by_ecosystem: BTreeMap<EcosystemId, BTreeMap<String, Dependency>>,
-    pins: Vec<Pin>,
-    declaring: BTreeSet<SourceName>,
+    by_source: BTreeMap<SourceName, Vec<Dependency>>,
 }
 
 impl UnitDeps {
@@ -98,14 +86,9 @@ impl UnitDeps {
         self.by_ecosystem.iter()
     }
 
-    /// The pins its manifests make, in source order.
-    pub fn pins(&self) -> &[Pin] {
-        &self.pins
-    }
-
-    /// Whether the named dependency source declares a dependency here (`declares`).
-    pub fn declares(&self, source: &SourceName) -> bool {
-        self.declaring.contains(source)
+    /// What the named dependency source declares here, file by file, at their declared versions.
+    pub fn of_source(&self, source: &SourceName) -> &[Dependency] {
+        self.by_source.get(source).map_or(&[], Vec::as_slice)
     }
 }
 
@@ -143,9 +126,6 @@ impl DepReader<'_> {
                 let (entries, errors) = declarations(self.eco, self.code, source, &value);
                 self.notes.extend(errors.into_iter().map(|message| FactNote { file: file.clone(), message }));
                 for d in entries {
-                    if d.pin {
-                        out.pins.push(Pin { manager: d.name.clone(), version: lowest(&d.version), file: file.clone() });
-                    }
                     let dep = Dependency {
                         name: d.name.clone(),
                         written: d.written,
@@ -155,10 +135,8 @@ impl DepReader<'_> {
                     };
                     in_file.insert(d.name, dep);
                 }
-                if !in_file.is_empty()
-                    && let Some(n) = &source.name
-                {
-                    out.declaring.insert(n.clone());
+                if let Some(n) = &source.name {
+                    out.by_source.entry(n.clone()).or_default().extend(in_file.values().cloned());
                 }
                 for (name, dep) in in_file {
                     let key = (source.ecosystem.clone(), name);
@@ -253,7 +231,7 @@ pub fn normalise(eco: &EcosystemIndex, code: &dyn EcosystemCode, ecosystem: &Eco
     }
 }
 
-/// One entry a dependency source reads from a manifest (03.24): a dependency, or a package manager's pin.
+/// One dependency a dependency source reads from a manifest (03.24).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Declaration {
     /// The name, normalised by its ecosystem's `names` code.
@@ -262,8 +240,8 @@ pub struct Declaration {
     pub written: String,
     /// The version it declares.
     pub version: Declared,
-    /// A package manager's pin (03.29), not a dependency.
-    pub pin: bool,
+    /// The shape of the entry it was read from (a `pin` names the package manager, which no lock resolves).
+    pub shape: FormShape,
 }
 
 /// Whether `name`, a path relative to its unit, is one of the source's manifests: a glob matched against it, a
@@ -311,16 +289,12 @@ pub fn declarations(
                     continue;
                 }
             };
-            for entry in entries {
-                let (written, version, pin) = match entry {
-                    FormEntry::Dependency { name, version } => (name, version, false),
-                    FormEntry::Pin { manager, version } => (manager, version, true),
-                };
+            for FormEntry { name: written, version } in entries {
                 if read.skip.contains(&written) {
                     continue;
                 }
                 let name = normalise(eco, code, &source.ecosystem, &written);
-                out.push(Declaration { name, written, version, pin });
+                out.push(Declaration { name, written, version, shape: read.shape });
             }
         }
     }

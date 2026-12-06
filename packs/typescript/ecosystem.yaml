@@ -24,7 +24,7 @@ facts:
 signals:
   js.pm:
     # packageManager / devEngines.packageManager: the package's, then the root's
-    - {rank: 10, pinned: true, in: [unit, project]}
+    - {rank: 10, source: package-manager, in: [unit, project]}
     - {rank: 60, value: npm, when: {key: {file: package.json, at: ''}}}
 dependencies:
   - rank: 10
@@ -37,6 +37,13 @@ dependencies:
       - {key: devDependencies, form: ranges}
       - {key: optionalDependencies, form: ranges}
       - {key: peerDependencies, form: ranges}
+  # the package manager pinned (packageManager / devEngines.packageManager), also an npm dependency
+  - rank: 11
+    name: package-manager
+    ecosystem: npm
+    files: package.json
+    format: json
+    read:
       - {key: packageManager, form: pin}
       - {key: devEngines.packageManager, form: pin}
 workspaces:

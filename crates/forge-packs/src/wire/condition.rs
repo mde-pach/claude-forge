@@ -30,8 +30,6 @@ pub(crate) struct Condition {
     pub(crate) key: Option<KeyAtom>,
     /// One of the names is a dependency of the unit, in the range.
     pub(crate) dep: Option<DepAtom>,
-    /// The unit's manifests pin that package manager, in the range.
-    pub(crate) pin: Option<PinAtom>,
     /// That dependency source declares a dependency in the unit.
     pub(crate) declares: Option<String>,
     /// The unit publishes a library to that ecosystem.
@@ -123,15 +121,11 @@ pub(crate) struct KeyAtom {
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct DepAtom {
-    pub(crate) ecosystem: String,
+    /// One of `ecosystem` and `source`.
+    pub(crate) ecosystem: Option<String>,
+    /// A named dependency source: what it declares.
+    pub(crate) source: Option<String>,
     pub(crate) name: OneOrMany<String>,
-    pub(crate) version: Option<String>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct PinAtom {
-    pub(crate) manager: String,
     pub(crate) version: Option<String>,
     #[serde(rename = "in")]
     pub(crate) places: Option<Vec<Place>>,

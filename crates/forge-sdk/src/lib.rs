@@ -6,7 +6,7 @@
 //! | Kind | Contract |
 //! |---|---|
 //! | `check` | [`action::CheckFn`]: an [`action::ActionRequest`] → an [`action::ActionResponse`] (spec 08 Formats) |
-//! | `form` | [`ecosystem::FormFn`]: one manifest entry → [`ecosystem::FormRead`] |
+//! | `form` | [`ecosystem::FormFn`]: one manifest entry → its [`ecosystem::Declared`] dependencies |
 //! | `lock-reader` | [`ecosystem::LockReaderFn`]: a lock's text → [`ecosystem::Locked`] packages |
 //! | `names` | [`ecosystem::NamesCode`]: how package names compare |
 //! | `modules` | [`ecosystem::ModulesCode`]: the modules installed distributions provide |

@@ -74,7 +74,6 @@
 - **03.26** A version that cannot be read (`workspace:*`, a URL) satisfies every range.
 - **03.27** Package names are compared as the ecosystem's `names` code normalises them.
 - **03.28** A manifest of a `strict` source that does not parse at the root unit is an error for every command that plans.
-- **03.29** A `pin` form's pinned package manager is also a dependency at its pinned version.
 
 ### Facts
 
@@ -84,7 +83,7 @@
 - **03.33** A repo fact has the same value at plan time and at run time on the same files.
 - **03.34** `forge status` and `forge explain` mark a machine fact's value `(this machine)`.
 - **03.35** Signals, dependency sources, locks and tool runs of all `ecosystem.yaml`s are ordered by `rank`. Ranks are unique per fact for signals and per ecosystem for dependency sources, locks and tool runs: two such entries with one rank are rejected, except a project pack's entry, which replaces the bundled entry of its rank.
-- **03.36** A signal with `pinned: true` gives the package manager the unit's manifests pin, when it is one of the fact's values.
+- **03.36** A signal with `source` gives the first package that dependency source declares in the unit (or the places `in` names) that is one of the fact's values.
 
 ### Libraries
 
@@ -163,8 +162,7 @@ Combinators: `all: [Condition]`, `any: [Condition]`, `not: Condition`. A mapping
 | `sources` | list of glob | plan | A file of the unit matches one glob and is in no role marked `non_source`. |
 | `content` | `{files: [glob], pattern: regex}` | plan | A line of a matching file of at most 1 MiB matches the pattern (`^`, `$` anchor lines). |
 | `key` | `{file, at, is?, equals?, nonempty?, matches?}` | plan | `file` parses and holds the key path `at` (chapter 04 Formats; `""`: the file parses), of kind `is` (`string`, `list`, `table`, `bool`, `number`, `null`), equal to `equals`, non-empty, or with an item matching `matches`. |
-| `dep` | `{ecosystem, name: name \| [name], version?: range}` | plan | One of the names is a dependency of the unit, in the range. |
-| `pin` | `{manager, version?: range}` | plan | The unit's manifests pin that package manager, in the range. |
+| `dep` | `{ecosystem \| source, name: name \| [name], version?: range}` | plan | One of the names is a dependency of the unit (with `source`: one that named dependency source declares, at its declared version), in the range. |
 | `declares` | dependency source name | plan | That source declares a dependency in the unit. |
 | `library` | ecosystem id | plan | The unit publishes a library to that ecosystem. |
 | `published` | ecosystem id | plan | The repository shows evidence of publishing to it (`publish`). |
@@ -175,7 +173,7 @@ Combinators: `all: [Condition]`, `any: [Condition]`, `not: Condition`. A mapping
 | `env` | `{var, matches?: regex}` | run | The variable is set, not empty, and its value matches. |
 | `local_file` | `{file, pattern?: regex}` | run | The file exists on this machine (git may ignore it) and a line matches. |
 
-`files`, `content`, `key`, `pin` and `local_file` take `in: [unit | project]` (default `[unit]`): the places looked in, in order; `unit` is the unit, `project` its project root. `files` takes it in its map form, `files: {globs: [glob], in: [unit | project]}`. `key` reads its file in the format its extension names (`toml`, `json`, `jsonc`, `yaml`, `ini`); another file is refused at load.
+`files`, `content`, `key`, `dep` and `local_file` take `in: [unit | project]` (default `[unit]`): the places looked in, in order; `unit` is the unit, `project` its project root. `files` takes it in its map form, `files: {globs: [glob], in: [unit | project]}`. `key` reads its file in the format its extension names (`toml`, `json`, `jsonc`, `yaml`, `ini`); another file is refused at load.
 
 ### Sites
 
@@ -234,9 +232,9 @@ Signal:
 | Field | Type | Required | Meaning |
 |---|---|---|---|
 | `rank` | integer | yes | Lower decides first. |
-| `value` | string | one of `value`, `pinned` | The value set when `when` holds. |
-| `pinned` | `true` | one of `value`, `pinned` | The value is the pinned package manager (behaviour 03.36). |
-| `in` | list of `unit` \| `project` | no | For `pinned`: where the pin is looked for (`project`: the unit's project root). |
+| `value` | string | one of `value`, `source` | The value set when `when` holds. |
+| `source` | dependency source name | one of `value`, `source` | The value is a package that source declares (behaviour 03.36). |
+| `in` | list of `unit` \| `project` | no | For `source`: where it is read (`project`: the unit's project root). |
 | `when` | Condition | no | Absent: always holds. |
 
 Dependency source:
@@ -244,7 +242,7 @@ Dependency source:
 | Field | Type | Required | Meaning |
 |---|---|---|---|
 | `rank` | integer | yes | Reading order. |
-| `name` | string | no | The name `declares` atoms use. |
+| `name` | string | no | The name `declares` and `dep` atoms and signals use. |
 | `ecosystem` | ecosystem id | yes | The ecosystem of what it declares. |
 | `files` | glob \| [glob] | yes | The unit's manifests; a name without wildcards is read from disk. |
 | `format` | `toml` \| `json` \| `jsonc` \| `yaml` \| `ini` \| `kv-lines` \| `text` | yes | How the file parses (one data format for every file Forge reads as data: `text` is the whole file as one string; `kv-lines` maps each key to its text, quotes dropped, a key set more than once or as `key[]` to a list). |

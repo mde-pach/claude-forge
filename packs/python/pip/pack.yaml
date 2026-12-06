@@ -13,4 +13,5 @@ norms:
 code:
   - kind: check
     name: pinned-requirements
+    runs: [after-edit, turn-end, commit, pull-request]
     description: "An entry added to a requirements file pins == where the file does."

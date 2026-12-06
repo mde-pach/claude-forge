@@ -1,4 +1,4 @@
-//! `snapshot-stale`: at the turn's end only. A changed source file whose added lines hold a string literal in an
+//! `snapshot-stale`: at the turn's end only (its entry's `runs`). A changed source file whose added lines hold a string literal in an
 //! expression or an object literal key, imported directly (a relative import) by a test that compares output with
 //! snapshots or golden files, while no snapshot or golden file changed in the turn. A test that uses only inline
 //! snapshots counts as updated when it changed.
@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use ast_grep_core::tree_sitter::LanguageExt;
 use ast_grep_language::Tsx;
-use forge_sdk::action::{ActionResponse, Attribution, Change, LineRange, Location, Nowhere, Trigger};
+use forge_sdk::action::{ActionResponse, Attribution, Change, LineRange, Location, Nowhere};
 use forge_sdk::{Registry, kind};
 
 use crate::support::text::{dir_of, join};
@@ -37,10 +37,8 @@ pub(super) fn register(r: &mut Registry) {
 fn check(call: &Call<'_>) -> Answer {
     let mut found = Vec::new();
     let snapshot_file = regex!(r"\.snap$|(^|/)(__snapshots__|testdata|golden|__golden__)/|\.golden(\.|$)");
-    let Some(change) = call.change() else {
-        return Ok(ActionResponse::ran(found, Attribution::ByFile));
-    };
-    if call.req.trigger != Trigger::TurnEnd || change.changed.iter().any(|f| snapshot_file.is_match(f)) {
+    let change = call.the_change()?;
+    if change.changed.iter().any(|f| snapshot_file.is_match(f)) {
         return Ok(ActionResponse::ran(found, Attribution::ByFile));
     }
     let mut sources = BTreeSet::new();

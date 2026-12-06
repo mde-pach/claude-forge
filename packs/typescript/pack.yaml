@@ -17,9 +17,11 @@ norms:
 code:
   - kind: check
     name: snapshot-stale
+    runs: [turn-end]
     description: "Output code changed while the snapshot tests importing it did not (Vitest and Jest snapshots)."
   - kind: check
     name: env-example-ts
+    runs: [after-edit, turn-end, commit, pull-request]
     description: "A Zod env schema's keys in a changed file are in the .env template next to it."
     roles: [env-template]
   - kind: setup-action

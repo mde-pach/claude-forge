@@ -15,9 +15,6 @@ pub(super) fn register(r: &mut Registry) {
 
 fn check(call: &Call<'_>) -> Answer {
     let mut found = Vec::new();
-    if call.change().is_none() {
-        return Ok(ActionResponse::ran(found, Attribution::SelfAttributed));
-    }
     for f in call.files() {
         let base = call.before(f)?;
         if base.as_deref().is_some_and(|b| requirements_pinning(b) == Pinning::SomeUnpinned) {

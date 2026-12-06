@@ -8,8 +8,8 @@ use crate::model::workspace::Members;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
+use super::OneOrMany;
 use super::condition::{Condition, Place};
-use super::{OneOrMany, True};
 
 /// Ecosystems, facts, signals, dependency sources, locks, tool runs, workspaces, libraries, publishing evidence
 /// and languages a pack declares.
@@ -57,7 +57,7 @@ pub(crate) struct Fact {
 pub(crate) struct Signal {
     pub(crate) rank: u32,
     pub(crate) value: Option<String>,
-    pub(crate) pinned: Option<True>,
+    pub(crate) source: Option<String>,
     #[serde(rename = "in")]
     pub(crate) places: Option<Vec<Place>>,
     pub(crate) when: Option<Condition>,

@@ -96,7 +96,8 @@ code:
 ```
 
 A code entry names a **kind** and a name, and declares the data, roles and tools the code reads; at run time it reads
-nothing else. Items reference code structurally, by kind and name, never through text in a shell string:
+nothing else. A `check` entry may name the triggers it runs at (`runs: [turn-end]`); at another its action finds
+nothing and the code is not called. Items reference code structurally, by kind and name, never through text in a shell string:
 
 | Kind | Referenced by |
 |---|---|

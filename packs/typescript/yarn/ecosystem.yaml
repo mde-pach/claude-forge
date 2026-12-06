@@ -10,7 +10,7 @@ signals:
       when:
         any:
           - files: {globs: [.yarnrc.yml], in: [unit, project]}
-          - pin: {manager: yarn, version: ">=2", in: [unit, project]}
+          - dep: {source: package-manager, name: yarn, version: ">=2", in: [unit, project]}
         facts: {js.pm: yarn}
     - {rank: 20, value: classic, when: {facts: {js.pm: yarn}}}
 locks:

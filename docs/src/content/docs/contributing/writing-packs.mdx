@@ -95,7 +95,7 @@ Every `when:` in Forge is one condition language: `all`, `any`, `not` over **ato
 | `sources: [glob]` | a source file matches (not vendored, generated or in an environment) |
 | `content: {files, pattern}` | a line of a matching file matches |
 | `key: {file, at, …}` | a config file holds a key (of a kind, a value) |
-| `dep: {ecosystem, name, version?}` | the unit depends on the package, in the range |
+| `dep: {ecosystem, name, version?}` | the unit depends on the package, in the range (`source:` instead of `ecosystem:`: one a named dependency source declares, such as `package-manager`) |
 | `facts: {python.pm: uv}` | each fact has one of the values |
 | `packs: [id]` | one of the packs is active in the unit |
 | `roles: [role]` | one of the roles matches a file of the unit |

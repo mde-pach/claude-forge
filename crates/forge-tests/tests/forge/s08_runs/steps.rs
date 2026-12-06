@@ -543,3 +543,27 @@ fn s08_63_each_run_has_a_scratch_directory_removed_when_it_ends() {
     assert!(tmp.starts_with(p.repo_state().join("runs")), "{}", tmp.display());
     assert!(!tmp.exists(), "{} is removed", tmp.display());
 }
+
+#[test]
+fn s08_66_a_check_runs_only_at_the_triggers_its_entry_names() {
+    // `new-deps` (supply-chain) runs on a change only; called without its `with`, it cannot do its work.
+    let p = Project::new();
+    let rule = json!({
+        "description": "New dependencies are checked.",
+        "scope": {"files": ["**/*.txt"]},
+        "enforce": [{"run": {"phase": "lint", "whole": {"extension": "new-deps"}}}],
+        "tests": {"match": [file_case("a.txt", "x\n")]},
+    });
+    p.pack(&Pack::new("t").when(json!({"packs": ["supply-chain"]})).rule("fresh", rule));
+    p.file("requirements.txt", "").file("app.txt", "x\n").commit("init");
+    p.file("app.txt", "y\n").stage(&["app.txt"]);
+
+    let notes_of = |run: &Run| -> usize {
+        let notes = run.json()["notes"].as_array().cloned().unwrap_or_default();
+        notes.iter().filter(|n| n["rule"] == "t/fresh").count()
+    };
+    let (whole, change) = (check_all(&p), check_changed(&p));
+
+    assert_eq!(notes_of(&whole), 0, "{whole:?}");
+    assert_eq!(notes_of(&change), 1, "{change:?}");
+}

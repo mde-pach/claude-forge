@@ -133,9 +133,6 @@ impl Run<'_> {
 }
 
 fn check(call: &Call<'_>) -> Answer {
-    let Some(_) = call.change() else {
-        return Ok(ActionResponse::ran(Vec::new(), Attribution::ByFile));
-    };
     let with: With = call.with()?;
     let data: Data = call.data(DATA)?;
     let eco: &str = with.ecosystem.into();

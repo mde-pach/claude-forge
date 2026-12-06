@@ -8,8 +8,7 @@ use std::sync::LazyLock;
 
 use forge_sdk::Registry;
 use forge_sdk::ecosystem::{
-    Declared, FormInput, FormRead, InstallLayout, Locked, NamesCode, Pin, Unreadable, Unwritable, WriteDepsInput,
-    WrittenFile,
+    Declared, FormInput, InstallLayout, Locked, NamesCode, Unreadable, Unwritable, WriteDepsInput, WrittenFile,
 };
 use forge_sdk::kind;
 use forge_sdk::version::DepVersion;
@@ -37,8 +36,8 @@ fn scope_prefix(name: &str) -> Option<&str> {
 }
 
 /// Form `ranges`: name → an npm range; an entry that is not a string is no dependency.
-fn ranges(input: &FormInput<'_>) -> FormRead {
-    let deps = input
+fn ranges(input: &FormInput<'_>) -> Vec<Declared> {
+    input
         .value
         .as_object()
         .into_iter()
@@ -46,20 +45,22 @@ fn ranges(input: &FormInput<'_>) -> FormRead {
         .filter_map(|(name, spec)| {
             spec.as_str().map(|range| Declared { name: name.clone(), version: DepVersion::npm_lowest(range) })
         })
-        .collect();
-    FormRead { deps, pin: None }
+        .collect()
 }
 
-/// Form `pin`: the package manager pinned, `name@version` (`pnpm@9.1.0+sha…`), or `{name, version}`.
-fn pin(input: &FormInput<'_>) -> FormRead {
-    let pin = read_pin(input.value).map(|(name, written)| {
-        let version = match DepVersion::npm_lowest(&written) {
-            DepVersion::Unknown => DepVersion::coerce(&written),
-            known => known,
-        };
-        Pin { name, version }
-    });
-    FormRead { deps: Vec::new(), pin }
+/// Form `pin`: the package manager pinned, `name@version` (`pnpm@9.1.0+sha…`), or `{name, version}`, as a
+/// dependency at its version.
+fn pin(input: &FormInput<'_>) -> Vec<Declared> {
+    read_pin(input.value)
+        .map(|(name, written)| {
+            let version = match DepVersion::npm_lowest(&written) {
+                DepVersion::Unknown => DepVersion::coerce(&written),
+                known => known,
+            };
+            Declared { name, version }
+        })
+        .into_iter()
+        .collect()
 }
 
 fn read_pin(v: &Value) -> Option<(String, String)> {

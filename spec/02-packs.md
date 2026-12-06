@@ -183,6 +183,7 @@ Code entry:
 | `roles` | list of role | no | File roles the code reads. |
 | `tools` | list of tool id | no | Tools the code runs. |
 | `shape` | `list` \| `table` \| `text` \| `pin` | `form` only | What a manifest entry read by this form looks like, for readers without the code. |
+| `runs` | list of `after-edit` \| `turn-end` \| `commit` \| `pull-request` \| `full-report` | `check` only, no | The triggers the check runs at (08.66); absent: every one. |
 
 Shape (`settings`): a JSON Schema subset: `type` (`object`, `array`, `string`, `boolean`, `integer`), `description`, `enum`, `properties`, `items`, `minLength`. An object with `properties` takes no other key than `type: object` and `description`; its `type` is implied.
 

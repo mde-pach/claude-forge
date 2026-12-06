@@ -6,7 +6,7 @@ order: 20
 actions:
   - when:
       rules: [typescript/yarn/release-age]
-      pin: {manager: yarn, version: ">=4.10.0"}
+      dep: {source: package-manager, name: yarn, version: ">=4.10.0"}
     yaml: {file: .yarnrc.yml, key: npmMinimalAgeGate, value: 10080}
     what: add yarn's cooldown to {files}
     why: yarn then installs only versions published at least 7 days ago

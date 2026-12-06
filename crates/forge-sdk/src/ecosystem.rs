@@ -30,26 +30,8 @@ pub struct Declared {
     pub version: DepVersion,
 }
 
-/// A package manager a manifest pins (spec 03.29).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Pin {
-    /// The manager's name.
-    pub name: String,
-    /// The version as a dependency's: the lowest it admits.
-    pub version: DepVersion,
-}
-
-/// What a form read of one entry.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct FormRead {
-    /// The dependencies, in order (the last of a name wins within a file, 03.24).
-    pub deps: Vec<Declared>,
-    /// The package manager the entry pins, for a `pin` form that found one.
-    pub pin: Option<Pin>,
-}
-
-/// A `form`'s code.
-pub type FormFn = fn(&FormInput<'_>) -> FormRead;
+/// A `form`'s code: the dependencies one entry declares, in order (the last of a name wins within a file, 03.24).
+pub type FormFn = fn(&FormInput<'_>) -> Vec<Declared>;
 
 /// A package a lock resolves at top level.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -214,16 +196,10 @@ impl forge_model::EcosystemCode for crate::Registry {
                 &text
             }
         };
-        let read = code(&FormInput { value });
-        let mut out: Vec<FormEntry> = read
-            .deps
-            .iter()
-            .map(|d| FormEntry::Dependency { name: d.name.clone(), version: declared(&d.version) })
-            .collect();
-        if let Some(pin) = read.pin {
-            out.push(FormEntry::Pin { manager: pin.name, version: declared(&pin.version) });
-        }
-        Ok(out)
+        Ok(code(&FormInput { value })
+            .into_iter()
+            .map(|d| FormEntry { version: declared(&d.version), name: d.name })
+            .collect())
     }
 
     fn read_lock(

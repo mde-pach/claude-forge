@@ -154,6 +154,23 @@ pub enum FormShape {
     Pin,
 }
 
+/// A trigger a `check` entry's `runs` names (spec 08 "Triggers").
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+#[schemars(transform = crate::wire::words)]
+pub enum RunsAt {
+    /// After an edit.
+    AfterEdit,
+    /// At the turn's end.
+    TurnEnd,
+    /// The commit check.
+    Commit,
+    /// CI on a branch.
+    PullRequest,
+    /// The whole project.
+    FullReport,
+}
+
 /// One element of a bundled pack's `code:` list: a pack extension bound to the pack, with what it reads.
 #[derive(Debug, Clone)]
 pub struct CodeEntry {
@@ -165,6 +182,8 @@ pub struct CodeEntry {
     pub kind: CodeKind,
     /// The shape of what a `form` reads; `None` for the other kinds.
     pub shape: Option<FormShape>,
+    /// The triggers a `check` runs at; `None`: every one. At another it finds nothing (08.66).
+    pub runs: Option<Vec<RunsAt>>,
     /// One line: what it does.
     pub description: String,
     /// The data it reads; at run time it reads nothing else (02.45).

@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use forge_model::EcosystemCode;
 use forge_packs::Catalog;
 use forge_packs::ids::EcosystemId;
+use forge_packs::model::code::FormShape;
 
 /// One declared dependency: its ecosystem and normalised name.
 pub(crate) type DepKey = (EcosystemId, String);
@@ -47,7 +48,11 @@ impl Manifests<'_> {
             // Within the file the last declaration of a name wins; across sources the first, unless the later
             // one replaces (03.24).
             let mut in_file = BTreeMap::new();
-            for d in forge_model::declarations(eco, self.code, source, &value).0.into_iter().filter(|d| !d.pin) {
+            for d in forge_model::declarations(eco, self.code, source, &value)
+                .0
+                .into_iter()
+                .filter(|d| d.shape != FormShape::Pin)
+            {
                 in_file.insert((source.ecosystem.clone(), d.name), d.version.to_string());
             }
             for (key, version) in in_file {

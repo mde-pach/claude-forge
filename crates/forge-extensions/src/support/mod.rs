@@ -177,6 +177,14 @@ impl<'a> Call<'a> {
         Ok(forge_core::lines::removed(&before, &now).into_iter().map(str::to_owned).collect())
     }
 
+    /// The change, for a check whose entry's `runs` leaves the whole project out (08.66).
+    pub(crate) fn the_change(&self) -> Result<&'a Change, ExtError> {
+        self.change().ok_or_else(|| ExtError::Unusable {
+            what: "the request".to_owned(),
+            why: "the check runs on a change and was called for the whole project".to_owned(),
+        })
+    }
+
     /// The unit's files `keep` takes (the request's listing: excluded files left out), those under a directory of
     /// `skip` (unit-relative) left out too.
     pub(crate) fn listed_where(&self, skip: &[String], keep: impl Fn(&str) -> bool) -> Vec<String> {

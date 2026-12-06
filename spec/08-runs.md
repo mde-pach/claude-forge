@@ -268,6 +268,8 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   dependencies as the project's facts read them, and the
   extension's pack's section of `forge.yaml`'s `settings` (07.35); an extension lists files by a declared role or by
   a file glob (03 Formats) over that listing, and reads no `forge.yaml` of its own.
+- **08.66** A `check` code entry with `runs` is called only at the triggers it names; at another its action finds
+  nothing and the extension is not called.
 
 ### Exit code
 

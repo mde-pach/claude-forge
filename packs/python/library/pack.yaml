@@ -15,5 +15,6 @@ norms:
 code:
   - kind: check
     name: public-api-py
+    runs: [after-edit, turn-end, commit, pull-request]
     description: "Names that leave a module's __all__ stay importable with a deprecation warning (read from the syntax tree)."
     roles: [test-files]

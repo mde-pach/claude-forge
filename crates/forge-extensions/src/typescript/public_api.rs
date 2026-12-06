@@ -28,9 +28,6 @@ pub(super) fn register(r: &mut Registry) {
 
 fn check(call: &Call<'_>) -> Answer {
     let mut found = Vec::new();
-    if call.change().is_none() {
-        return Ok(ActionResponse::ran(found, Attribution::SelfAttributed));
-    }
     let tests = call.role(TEST_FILES)?;
     let js = Js { call };
     let Some(pkg) = call.read("package.json")?.and_then(|t| serde_json::from_str::<Value>(&t).ok()) else {

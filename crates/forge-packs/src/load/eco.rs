@@ -347,13 +347,13 @@ fn ecosystem(id: EcosystemId, e: &w::Ecosystem, f: &EcoFile, p: String, ctx: &mu
     }
 }
 
-/// One signal of a fact: a value or `pinned: true`, not both.
+/// One signal of a fact: a value or a dependency source, not both.
 fn signal(s: &w::Signal, f: &EcoFile, p: String, ctx: &mut Ctx<'_>) -> Option<Ranked<Signal>> {
-    let value = match (&s.value, s.pinned) {
+    let value = match (&s.value, &s.source) {
         (Some(v), None) => SignalValue::Value(v.clone()),
-        (None, Some(_)) => SignalValue::Pinned,
+        (None, Some(n)) => SignalValue::Source(ctx.resolve::<SourceName>(n, &f.file, ptr(&p, "source"))?),
         _ => {
-            ctx.issues.error(&f.file, p, "a signal gives value or pinned: true, not both");
+            ctx.issues.error(&f.file, p, "a signal gives value or source, not both");
             return None;
         }
     };

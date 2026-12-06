@@ -43,12 +43,9 @@ pub(crate) struct Settings {
     pub(crate) fields: fn(&str) -> Vec<Field>,
 }
 
-/// The check: nothing for the whole project (it holds what a change does); for each of the run's files holding
-/// settings, the fields its nearest template leaves out.
+/// The check, on a change (its entry's `runs`): for each of the run's files holding settings, the fields its
+/// nearest template leaves out.
 pub(crate) fn check(call: &Call<'_>, settings: &Settings) -> Answer {
-    if call.change().is_none() {
-        return Ok(ActionResponse::ran(Vec::new(), Attribution::ByFile));
-    }
     let templates = call.role(TEMPLATES)?;
     let mut found = Vec::new();
     for f in call.files() {

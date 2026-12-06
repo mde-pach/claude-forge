@@ -352,8 +352,11 @@ fn check_host_pairs(layout: &Layout, issues: &mut Issues) {
     }
 }
 
-/// 02.42: a form entry gives its shape, and only a form entry has one.
+/// 02.42: a form entry gives its shape, and only a form entry has one; only a check entry has `runs`.
 fn shape_error(e: &wire::pack::CodeEntry) -> Option<&'static str> {
+    if e.runs.is_some() && e.kind != CodeKind::Check {
+        return Some("only a check entry has runs");
+    }
     match (e.kind, e.shape) {
         (CodeKind::Form, None) => Some("a form entry gives its shape"),
         (CodeKind::Form, Some(_)) | (_, None) => None,
@@ -415,6 +418,7 @@ fn code_entries(layout: &Layout, packs: &BTreeMap<PackId, wire::pack::PackFile>,
                     name,
                     kind: e.kind,
                     shape: e.shape,
+                    runs: e.runs.clone(),
                     description: e.description.clone(),
                     data: Vec::new(),
                     roles: Vec::new(),
