@@ -4,9 +4,18 @@ A static, reproducible map of this repository: how its lines are distributed, an
 each other. One script takes a snapshot of a revision as JSON; a second command puts any number of snapshots into
 one self-contained HTML page, with a selector to view one and compare it with another.
 
-Python 3.11 standard library only. Nothing is built, nothing is fetched, the checkout is never touched.
+Python 3.11 standard library only. Nothing is built and the checkout is never touched; `refresh` fetches `origin/main`.
 
 ## Running it
+
+The usual way: compare the local state (the working tree, uncommitted changes included) with `origin/main`, and
+run it again whenever the local state has moved:
+
+```sh
+python3 scripts/codemap/codemap.py refresh        # out/base.json, out/local.json, out/codemap.html
+```
+
+`--base <rev>` compares with another revision. The pieces it runs:
 
 ```sh
 # a snapshot of the working tree (what `git add -A` would commit)

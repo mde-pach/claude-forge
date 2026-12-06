@@ -710,9 +710,13 @@ def rev_info(repo: str, rev: str | None) -> dict:
     if rev is None:
         status = git(repo, "status", "--porcelain", "--untracked-files=normal").splitlines()
         changed = sorted(l[3:] for l in status if not excluded(l[3:]))
-        info.update(label=f"working tree on {sha[:8]}", worktree=True, changed_files=len(changed))
+        branch = git(repo, "rev-parse", "--abbrev-ref", "HEAD").strip()
+        info.update(label=f"local ({branch} {sha[:8]}, {len(changed)} uncommitted)", worktree=True,
+                    changed_files=len(changed))
     else:
-        info.update(label=f"{sha[:8]} {subject[:60]}", worktree=False, changed_files=0, requested=rev)
+        # A ref keeps its name (origin/main); a bare commit is shown by its id and subject.
+        name = rev if not sha.startswith(rev) else f"{sha[:8]} {subject[:60]}"
+        info.update(label=name, worktree=False, changed_files=0, requested=rev)
     return info
 
 
@@ -1206,6 +1210,9 @@ def main(argv=None):
     sp = sub.add_parser("snapshot", help="measure a revision or the working tree")
     sp.add_argument("--rev", default=None, help="a git revision (default: the working tree)")
     sp.add_argument("--out", default=None, help="output JSON (default: stdout)")
+    rp = sub.add_parser("refresh", help="fetch origin/main, measure it and the local working tree, write the page")
+    rp.add_argument("--base", default="origin/main", help="the revision to compare the local state with")
+    rp.add_argument("--out", default=os.path.join(HERE, "out", "codemap.html"))
     pp = sub.add_parser("page", help="write one self-contained HTML page from snapshots")
     pp.add_argument("snapshots", nargs="+")
     pp.add_argument("--out", required=True)
@@ -1214,6 +1221,21 @@ def main(argv=None):
     args = ap.parse_args(argv)
     repo = args.repo or repo_root(HERE)
 
+    if args.cmd == "refresh":
+        remote, _, branch = args.base.partition("/")
+        if branch:
+            git(repo, "fetch", "--quiet", remote, branch)
+        outdir = os.path.dirname(os.path.abspath(args.out))
+        os.makedirs(outdir, exist_ok=True)
+        paths = []
+        for rev, name in ((args.base, "base.json"), (None, "local.json")):
+            path = os.path.join(outdir, name)
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(dumps(snapshot(repo, rev)) + "\n")
+            paths.append(path)
+        size = build_page(paths, args.out, TRANSIENT)
+        print(f"{args.out}: {size / 1e6:.2f} MB, {args.base} and the local working tree", file=sys.stderr)
+        return
     if args.cmd == "snapshot":
         t0 = time.monotonic()
         snap = snapshot(repo, args.rev)
