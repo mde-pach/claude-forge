@@ -1,4 +1,0 @@
-name: python-venv
-description: "the project's virtual environment"
-default: ["**/.venv/**"]
-part_of: [installed-dependencies]

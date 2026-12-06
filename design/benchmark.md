@@ -23,4 +23,4 @@ wall time less the time the project's tools ran. The run budgets (45 s after an 
 | Type service, one answer after an edit, warm | median < 300 ms |
 | PermissionRequest, SessionEnd, Notification | none (reviewer time dominates; the others check nothing) |
 
-The previous measurements (Apple M2, 2026-10/12) are in `design/old-spec/08-hooks.md` §8.11.
+The previous measurements (Apple M2, 2026-10/12) are in the old spec's `08-hooks.md` §8.11 (`git show d380549a:design/old-spec/08-hooks.md`).

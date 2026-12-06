@@ -1,5 +1,0 @@
-signals:
-  python.pm:
-    - {rank: 30, value: pdm, in: [package, root], any: [{file: pdm.lock}]}
-locks:
-  - {rank: 30, ecosystem: pypi, lock: pdm.lock, reader: toml-packages}

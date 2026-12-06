@@ -1,3 +1,0 @@
-name: e2e-tests
-description: "end-to-end tests"
-default: ["e2e/**", "tests/e2e/**"]

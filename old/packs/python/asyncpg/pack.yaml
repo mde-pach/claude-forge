@@ -1,5 +1,0 @@
-id: python/asyncpg
-description: asyncpg connection pools.
-level: project
-detect:
-  deps_any: [{ecosystem: pypi, name: asyncpg}]

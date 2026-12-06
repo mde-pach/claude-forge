@@ -1,4 +1,0 @@
-name: node-modules
-description: "installed npm packages"
-default: ["**/node_modules/**"]
-part_of: [installed-dependencies, vendored]

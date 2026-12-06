@@ -1,3 +1,0 @@
-name: django-templates
-description: "Django templates"
-default: ["**/templates/**/*.html", "**/templates/**/*.txt"]

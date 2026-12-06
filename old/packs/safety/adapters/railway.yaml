@@ -1,7 +1,0 @@
-# Railway's CLI, for the guard (§9.7): Forge runs no operation of it; the options that take a value.
-
-tool: "railway"
-commands:
-  railway:
-    options:
-      value: [-s, --service, -e, --environment]

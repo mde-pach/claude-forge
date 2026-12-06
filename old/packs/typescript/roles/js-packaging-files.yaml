@@ -1,4 +1,0 @@
-name: js-packaging-files
-description: "npm packaging files at the root: the manifest, lock files, workspace and package-manager configs"
-default: ["package.json", "bun.lock", "bun.lockb", "pnpm-lock.yaml", "pnpm-workspace.yaml", ".yarnrc.yml", "yarn.lock", "package-lock.json", "npm-shrinkwrap.json"]
-part_of: [packaging-files]

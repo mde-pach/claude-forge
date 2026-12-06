@@ -1,5 +1,0 @@
-id: python/websockets
-description: The websockets library.
-level: project
-detect:
-  deps_any: [{ecosystem: pypi, name: websockets}]

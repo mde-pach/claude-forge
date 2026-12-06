@@ -1,5 +1,0 @@
-id: python/langchain
-description: LangChain loaders, tools and serialization.
-level: project
-detect:
-  deps_any: [{ecosystem: pypi, name: langchain-core}]

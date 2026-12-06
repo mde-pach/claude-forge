@@ -1,3 +1,0 @@
-name: non-sources
-description: "directories that hold no project source: sources_any and the vendored-path checks skip them"
-default: ["@vendored", "**/build/**", "**/dist/**"]

@@ -1,5 +1,0 @@
-id: python/polars
-description: Polars expressions.
-level: project
-detect:
-  deps_any: [{ecosystem: pypi, name: polars}]

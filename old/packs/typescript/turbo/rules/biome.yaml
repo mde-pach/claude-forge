@@ -1,9 +1,0 @@
-id: typescript/turbo/biome
-description: "The Biome checks switched on in turbo code report as errors: fix what Biome says."
-scope: {"language": "typescript"}
-enforce:
-  # Every environment variable read through process.env is declared in turbo.json (env or globalEnv); an undeclared one is not part of the cache key, so a cached build can carry another environment's value.
-  - target: tool
-    tool: biome
-    expects: "lint/suspicious/noUndeclaredEnvVars"
-    snippet: "\"linter\": {\"rules\": {\"suspicious\": {\"noUndeclaredEnvVars\": \"error\"}}}"

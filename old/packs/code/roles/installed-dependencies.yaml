@@ -1,3 +1,0 @@
-name: installed-dependencies
-description: "installed dependencies and environments: never part of a change, never checked after an edit"
-default: []

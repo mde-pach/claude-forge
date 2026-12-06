@@ -1,5 +1,0 @@
-id: python/piccolo
-description: Piccolo ORM queries.
-level: project
-detect:
-  deps_any: [{ecosystem: pypi, name: piccolo}]

@@ -1,4 +1,0 @@
-name: env-template
-description: "dotenv templates"
-# `.env.example`, and a variant's (`.env.local.example`)
-default: ["**/.env.example", "**/.env.sample", "**/.env.template", "**/.env.dist", "**/.env.*.example", "**/.env.*.sample", "**/.env.*.template", "**/.env.*.dist"]

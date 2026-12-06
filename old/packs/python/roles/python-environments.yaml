@@ -1,3 +1,0 @@
-name: python-environments
-description: "Python virtual and tool environments and installed packages: the dead-code scan skips them"
-default: ["**/.venv/**", "**/venv/**", "**/.tox/**", "**/.nox/**", "**/site-packages/**"]

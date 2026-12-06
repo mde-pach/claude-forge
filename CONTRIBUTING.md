@@ -93,16 +93,7 @@ How to write a test, and every fixture helper: [`crates/forge-tests/README.md`](
 
 ## Packs
 
-The bundled packs in `packs/` are currently **generated**: `design/rework/migration/migrate.py` rebuilds `packs/`
-from the old layout in `old/packs/` (a mechanical pass, model-change tables, then hand-written files from
-`design/rework/migration/manual/`). Until `old/` is deleted, change a bundled pack through the migration (its tables
-or `manual/`) and re-run it with `python3 -I design/rework/migration/migrate.py`; an edit made directly in `packs/`
-is overwritten by the next run.
-
-When `old/` is deleted, `migrate.py` and `design/rework/migration/` are deleted with it. From then on, packs are
-edited directly in `packs/`, like any other source file.
-
-Either way, check a pack change with:
+The bundled packs in `packs/` are source files: edit them directly. Check a pack change with:
 
 ```sh
 claude-forge pack validate              # every load issue and warning; exit 1 if the packs do not load

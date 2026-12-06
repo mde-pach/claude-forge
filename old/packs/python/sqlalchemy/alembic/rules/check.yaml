@@ -1,9 +1,0 @@
-id: python/sqlalchemy/alembic/check
-description: Model changes come with a migration (alembic check passes).
-scope: {language: python}
-when: {facts: {db.host: local}, note: no local database}
-enforce:
-  - target: check
-    stage: migration
-    run: "forge_do alembic migrations-check"
-    when_changed: ["**/models/**", "**/models.py", "@alembic-migrations"]

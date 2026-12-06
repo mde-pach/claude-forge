@@ -1,8 +1,0 @@
-id: typescript/playwright/run
-description: End-to-end tests pass.
-scope: {language: any}
-enforce:
-  - target: check
-    stage: test
-    run: "forge_do playwright test"
-    when_changed: ["@e2e-tests", "playwright.config.*"]

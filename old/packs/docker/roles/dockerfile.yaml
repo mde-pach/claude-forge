@@ -1,3 +1,0 @@
-name: dockerfile
-description: "Dockerfiles and Containerfiles"
-default: ["**/Dockerfile", "**/Dockerfile.*", "**/*.Dockerfile", "**/Containerfile", "!**/*.dockerignore"]

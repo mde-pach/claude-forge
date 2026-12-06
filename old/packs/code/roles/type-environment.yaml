@@ -1,3 +1,0 @@
-name: type-environment
-description: "dependency and type-checker configuration files: a change restarts the types engine"
-default: []

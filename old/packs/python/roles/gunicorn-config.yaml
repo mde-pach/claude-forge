@@ -1,3 +1,0 @@
-name: gunicorn-config
-description: "Gunicorn config files"
-default: ["**/gunicorn.conf.py"]

@@ -1,3 +1,0 @@
-name: ts-tests
-description: "TypeScript and JavaScript test files"
-default: ["**/*.{test,spec}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}", "**/__tests__/**"]
