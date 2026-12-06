@@ -449,9 +449,9 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
      incremental build cost. It builds the schema generator in the same step, so s02_50 runs it instead of compiling it.
 227. The `packs` test binary lists its trials from `pack dump` (each rule's, policy's and capability's `match`,
      `no_match`, `selected`, `not_selected` cases) and starts the one `pack test --json` run in the background
-     when listing (at the same priority: niced, its type service answered too late): the pack cases run beside the
-     behaviour tests instead of before them; each trial waits for that run's kept result, and a case the run printed
-     no line for fails.
+     when listing, at the same priority as the behaviour tests (niced, its type services answered too late): the
+     pack cases run beside the behaviour tests instead of before them; each trial waits for that run's kept result,
+     and a case the run printed no line for fails.
 228. The pack loader parses every YAML file at once on every core, compiles the ast-grep rules (04.22) in one
      parallel batch after the items are read (load issues are sorted, so the order they are found in changes
      nothing), and a process compiles each glob once.
@@ -464,3 +464,7 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
 231. Audits (06.104–06.113) run at once: every audited rule's audit, and within one, the tool on every case; each
      audit writes its case files under its own numbers. Results are read in the cases' order, so a status is the
      same as one run after another; `forge status` on a small Python project went from 14 s to under 4 s.
+232. `forge pack test` judges a case by its rule, never by how busy the machine is: when the rule's `where` could
+     not be answered because the repository's type service was still loading (or answered too late), the case
+     waits for the service to finish loading (at most 180 s) and runs again, up to twice. Each case's tool specs
+     are made once per `pack test`, not once per case.

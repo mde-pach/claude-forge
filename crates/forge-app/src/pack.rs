@@ -10,7 +10,9 @@ use forge_capabilities::{
     Answers, DigestLimits, ModelSelector, Recording, SelectorConfig, SelectorHere, SelectorState, SelectorStore,
     run_cases,
 };
-use forge_check::{AdviceLedger, ApprovedTests, Check, Disposition, Engine, Request, RuleRun, ToolBench, TurnStart};
+use forge_check::{
+    AdviceLedger, ApprovedTests, Check, Disposition, Engine, Request, RuleRun, Skip, ToolBench, TurnStart,
+};
 use forge_core::hash::Sha256Hex;
 use forge_core::ids::RuleId;
 use forge_core::ids::{PathComponent, ToolId};
@@ -34,6 +36,7 @@ use forge_sdk::ecosystem::{TestPackage, WriteDepsInput, WrittenFile};
 use forge_services::policy::WAITS;
 use forge_services::server::{Place, ServerName};
 use forge_services::types::client::TypesClient;
+use forge_tools::ToolSpecs;
 use forge_tools::provision::NetPolicy;
 use forge_tools::resolve::ToolResolver;
 use serde_json::{Value, json};
@@ -215,6 +218,7 @@ pub fn test(ctx: &Context<'_>, ids: &[String], json: bool, answering: Answering)
             scratch: &scratch,
             installs: Mutex::default(),
             started: Arc::clone(&started),
+            specs: ToolBase::specs(&catalog),
         };
         let named_rules: Vec<&Rule> = catalog.rules().filter(|r| named(ids, r.id.as_str())).collect();
         rules.run(&named_rules, &mut |l| tally.emit(ctx, &l));
@@ -534,6 +538,9 @@ impl Fill {
 /// How long installing a case project's packages may take.
 const INSTALL_TIMEOUT: Duration = Duration::from_secs(600);
 
+/// How long a case waits for its repository's type services to finish loading after they could not answer.
+const TYPES_LOADED_WAIT: Duration = Duration::from_secs(180);
+
 /// The hex digits of a test project's hash in its directory name.
 const TEST_PROJECT_HASH_LEN: usize = 16;
 
@@ -640,6 +647,8 @@ struct RuleCases<'a> {
     installs: Mutex<BTreeMap<String, Arc<Mutex<()>>>>,
     /// The type services started so far.
     started: Arc<Started>,
+    /// The catalog's tool specs, made once for every case.
+    specs: (ToolSpecs, Vec<String>),
 }
 
 /// The type services one `forge pack test` started, by socket. Each is stopped when its repository's cases end; what
@@ -891,9 +900,10 @@ impl RuleCases<'_> {
         head: &mut BTreeMap<String, String>,
         files: &mut BTreeMap<String, String>,
     ) -> Result<Vec<Installed>, String> {
-        let base = ToolBase::new(
+        let base = ToolBase::of_specs(
             self.world,
-            self.catalog,
+            self.specs.0.clone(),
+            self.specs.1.clone(),
             forge_core::world::home::RepoId::of_root(self.scratch).map_err(|e| e.to_string())?,
         );
         let resolver = &base.resolver(NetPolicy::Allowed);
@@ -1107,6 +1117,17 @@ impl RuleCases<'_> {
     }
 
     /// The socket of the type service of `unit` in the case repository `dir`.
+    /// Waits until the type services of `units` in `dir` load no project, at most [`TYPES_LOADED_WAIT`].
+    fn wait_loaded(&self, dir: &Path, units: &BTreeSet<String>) {
+        let until = std::time::Instant::now() + TYPES_LOADED_WAIT;
+        for socket in units.iter().filter_map(|unit| self.types_socket(dir, unit)) {
+            let client = TypesClient::new(&socket, WAITS);
+            while std::time::Instant::now() < until && client.ping().is_ok_and(|status| !status.loading.is_empty()) {
+                std::thread::sleep(Duration::from_millis(500));
+            }
+        }
+    }
+
     fn types_socket(&self, dir: &Path, unit: &str) -> Option<PathBuf> {
         let name = ServerName::Types { unit: unit.to_owned() };
         Place::of(&self.world.home, dir, &name, &self.world.env.tmpdir()).ok()?.socket
@@ -1167,7 +1188,7 @@ impl RuleCases<'_> {
         let mut next = committed.clone();
         next.extend(files.iter().map(|(k, v)| (k.clone(), v.clone())));
         self.clear(dir, case, &repo_state, &next).map_err(io)?;
-        let tools = ToolBase::new(world, self.catalog, repo.clone());
+        let tools = ToolBase::of_specs(world, self.specs.0.clone(), self.specs.1.clone(), repo.clone());
         let resolver = tools.resolver(NetPolicy::Allowed);
         write_files(dir, &committed).map_err(io)?;
         git.run(&["add", "-A"]).map_err(|e| e.to_string())?;
@@ -1288,7 +1309,22 @@ impl RuleCases<'_> {
             head: Some(String::from_utf8_lossy(&head_commit).trim().to_owned()),
             uncommitted: BTreeMap::new(),
         };
-        let result = check.run(&Request::TurnEnd { turn: Some(turn) });
+        let request = Request::TurnEnd { turn: Some(turn) };
+        let mut result = check.run(&request);
+        // A case is judged by its rule, never by how busy the machine is: a type service that could not answer in
+        // time (its language's project still loading) is waited for, then the case runs again.
+        for _ in 0..2 {
+            let unanswered = result.as_ref().is_ok_and(|r| {
+                r.rule_runs
+                    .iter()
+                    .any(|r| r.rule == rule.id && matches!(r.run, RuleRun::Skipped(Skip::NeedsTypeService(_))))
+            });
+            if !unanswered {
+                break;
+            }
+            self.wait_loaded(dir, &shared.typed);
+            result = check.run(&request);
+        }
         // The repository's last case: its type services go with it.
         if last {
             for socket in shared.typed.iter().filter_map(|unit| self.types_socket(dir, unit)) {

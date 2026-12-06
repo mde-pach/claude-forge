@@ -303,14 +303,24 @@ pub(crate) struct ToolBase<'w> {
 impl<'w> ToolBase<'w> {
     /// The catalog's tools (those whose tool file forge-tools refuses are left out, with why), for `repo`.
     pub(crate) fn new(world: &'w World, catalog: &Catalog, repo: RepoId) -> ToolBase<'w> {
-        let (specs, refused) = match ToolSpecs::from_catalog(catalog) {
+        let (specs, refused) = ToolBase::specs(catalog);
+        ToolBase::of_specs(world, specs, refused, repo)
+    }
+
+    /// The catalog's tool specs, and why each refused tool file is left out.
+    pub(crate) fn specs(catalog: &Catalog) -> (ToolSpecs, Vec<String>) {
+        match ToolSpecs::from_catalog(catalog) {
             Ok(specs) => (specs, Vec::new()),
             Err(errors) => {
                 let bad: Vec<_> = errors.iter().map(|e| e.tool.clone()).collect();
                 let ok = ToolSpecs::from_tools(catalog.tools().filter(|t| !bad.contains(&t.id))).unwrap_or_default();
                 (ok, errors.iter().map(ToString::to_string).collect())
             }
-        };
+        }
+    }
+
+    /// [`ToolBase::new`] from specs already made ([`ToolBase::specs`]), for `repo`.
+    pub(crate) fn of_specs(world: &'w World, specs: ToolSpecs, refused: Vec<String>, repo: RepoId) -> ToolBase<'w> {
         let platform = Platform::current();
         let exposed = {
             let p = Provisioner::new(
