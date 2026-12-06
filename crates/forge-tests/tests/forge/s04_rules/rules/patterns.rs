@@ -3,7 +3,7 @@
 use forge_tests::{Pack, Project, Value, json};
 
 use super::{base, drop_field, notes_text, push_enforce, without_python};
-use crate::s02_packs::support::*;
+use forge_tests::fixtures::*;
 
 /// An `ast-grep` rule on python finding `print(…)` calls, with `extra` merged into the entry.
 fn print_rule(extra: Value) -> Value {
@@ -31,7 +31,7 @@ fn grep_entry_rule(description: &str, grep: Value) -> Value {
 
 /// The sorted messages of `rule`'s findings.
 fn sorted_messages(run: &forge_tests::Run, rule: &str) -> Vec<String> {
-    let mut messages = finding_messages(run, rule);
+    let mut messages = run.finding_messages(rule);
     messages.sort();
     messages
 }
@@ -44,7 +44,7 @@ fn s04_21_ast_grep_needs_a_language_with_a_grammar() {
     let mut rule = print_rule(json!({}));
     drop_field(&mut rule, "scope");
     p.pack(&Pack::new("acme").rule("no-print", rule));
-    assert_rejected(&p, "acme/rules/no-print.yaml", "");
+    p.assert_refused_at("acme/rules/no-print.yaml", "");
 
     let p = Project::new();
     let mut rule = print_rule(json!({}));
@@ -54,7 +54,7 @@ fn s04_21_ast_grep_needs_a_language_with_a_grammar() {
             .ecosystem(json!({"languages": {"acme-notes": {"description": "Notes.", "files": ["*.note"]}}}))
             .rule("no-print", rule),
     );
-    assert_rejected(&p, "acme/rules/no-print.yaml", "");
+    p.assert_refused_at("acme/rules/no-print.yaml", "");
 }
 
 #[test]
@@ -63,7 +63,7 @@ fn s04_22_an_ast_grep_rule_that_does_not_compile_is_refused() {
     let mut rule = print_rule(json!({}));
     rule["enforce"][0]["ast-grep"]["rule"] = json!({"kind": "no_such_node_kind"});
     p.pack(&Pack::new("acme").rule("no-print", rule));
-    assert_rejected(&p, "acme/rules/no-print.yaml", "/enforce/0");
+    p.assert_refused_at("acme/rules/no-print.yaml", "/enforce/0");
 }
 
 #[test]
@@ -73,7 +73,7 @@ fn s04_23_forbid_reports_each_match_at_its_first_line() {
     p.pack(&Pack::new("acme").rule("no-print", print_rule(json!({}))));
     p.file("a.py", "x = 1\n\nprint(\n    x,\n)\nprint(2)\n");
 
-    let run = check(&p);
+    let run = p.check();
     let lines: Vec<Value> = run.findings_of("acme/no-print").iter().map(|f| f["line"].clone()).collect();
     assert_eq!(lines, [json!(3), json!(6)]);
 }
@@ -90,10 +90,10 @@ fn s04_24_a_ratchet_counts_matches_over_the_change() {
 
     // Moving a match from one file to another changes nothing.
     p.file("a.txt", "ok\n").file("b.txt", "MARK\n").stage_all();
-    check_changed(&p).no_finding("acme/few");
+    p.check_changed().no_finding("acme/few");
 
     p.file("b.txt", "MARK\nMARK\n").stage_all();
-    check_changed(&p).has_finding("acme/few");
+    p.check_changed().has_finding("acme/few");
 
     // no-decrease counts a deleted file at its base copy.
     let p = Project::new();
@@ -104,7 +104,7 @@ fn s04_24_a_ratchet_counts_matches_over_the_change() {
     p.file("a.txt", "MARK\n").file("b.txt", "ok\n");
     base(&p);
     p.remove("a.txt").stage_all();
-    check_changed(&p).has_finding("acme/keep");
+    p.check_changed().has_finding("acme/keep");
 }
 
 #[test]
@@ -118,7 +118,7 @@ fn s04_25_a_ratchet_finding_names_both_counts_and_the_files_that_moved() {
     base(&p);
     p.file("a.txt", "MARK\nMARK\n").file("b.txt", "MARK\n").stage_all();
 
-    let run = check_changed(&p);
+    let run = p.check_changed();
     let findings = run.findings_of("acme/few");
     assert_eq!(findings.len(), 1, "{run:?}");
     assert_eq!(findings[0]["message"], "No more MARK. (1 -> 3)");
@@ -133,7 +133,7 @@ fn s04_26_an_ast_grep_ignore_comment_suppresses_its_match() {
     p.pack(&Pack::new("acme").rule("no-print", print_rule(json!({}))));
     p.file("a.py", "# ast-grep-ignore\nprint(1)\nprint(2)\n");
 
-    let run = check(&p);
+    let run = p.check();
     let lines: Vec<Value> = run.findings_of("acme/no-print").iter().map(|f| f["line"].clone()).collect();
     assert_eq!(lines, [json!(3)]);
 }
@@ -145,11 +145,11 @@ fn s04_27_where_refuses_ratchets_and_needs_requires_where() {
         &Pack::new("acme")
             .rule("no-print", print_rule(json!({"mode": "no-increase", "where": {"A": {"type": {"name": "str"}}}}))),
     );
-    assert_rejected(&p, "acme/rules/no-print.yaml", "/enforce/0");
+    p.assert_refused_at("acme/rules/no-print.yaml", "/enforce/0");
 
     let p = Project::new();
     p.pack(&Pack::new("acme").rule("no-print", print_rule(json!({"needs": [{"ecosystem": "pypi", "name": "attrs"}]}))));
-    assert_rejected(&p, "acme/rules/no-print.yaml", "/enforce/0");
+    p.assert_refused_at("acme/rules/no-print.yaml", "/enforce/0");
 }
 
 #[test]
@@ -171,7 +171,7 @@ fn s04_29_a_rule_has_at_most_one_ast_grep_enforcement() {
     let second = rule["enforce"][0].clone();
     push_enforce(&mut rule, second);
     p.pack(&Pack::new("acme").rule("no-print", rule));
-    assert_rejected(&p, "acme/rules/no-print.yaml", "/enforce");
+    p.assert_refused_at("acme/rules/no-print.yaml", "/enforce");
 }
 
 // ----- grep -----
@@ -188,7 +188,7 @@ fn s04_30_grep_matches_each_line_with_patterns_and_ignore_case() {
     ));
     p.file("a.txt", "FOO\nfine\nBar\n");
 
-    let run = check(&p);
+    let run = p.check();
     let lines: Vec<Value> = run.findings_of("acme/words").iter().map(|f| f["line"].clone()).collect();
     assert_eq!(lines, [json!(1), json!(3)]);
 }
@@ -198,7 +198,7 @@ fn s04_31_grep_never_reads_a_binary_file() {
     let p = Project::new();
     p.pack(&marked("acme"));
     p.file("bin.txt", "MARK\0\n").file("text.txt", "MARK\n");
-    assert_eq!(finding_paths(&check(&p), "acme/marker"), ["text.txt"]);
+    assert_eq!(p.check().finding_paths("acme/marker"), ["text.txt"]);
 }
 
 #[test]
@@ -210,7 +210,7 @@ fn s04_32_grep_skips_prose_files_unless_it_says_prose() {
     p.pack(&Pack::new("acme").rule("plain", marker_rule()).rule("prose", reads_prose));
     p.file("prose/a.txt", "MARK\n");
 
-    let run = check(&p);
+    let run = p.check();
     run.no_finding("acme/plain");
     run.has_finding_at("acme/prose", "prose/a.txt");
 }
@@ -228,8 +228,8 @@ fn s04_33_a_table_renders_each_selected_record_escaped() {
         ),
     ));
     p.file("a.txt", "a.b(1)\naXb(2)\nok(3)\n");
-    let run = check(&p);
-    assert_eq!(finding_messages(&run, "acme/calls"), ["a.b is bad"]);
+    let run = p.check();
+    assert_eq!(run.finding_messages("acme/calls"), ["a.b is bad"]);
 
     let p = Project::new();
     p.pack(
@@ -241,7 +241,7 @@ fn s04_33_a_table_renders_each_selected_record_escaped() {
                 grep_entry_rule("Both.", json!({"table": "acme-calls", "records": "acme-recs", "pattern": "x"})),
             ),
     );
-    assert_rejected(&p, "acme/rules/calls.yaml", "/enforce/0");
+    p.assert_refused_at("acme/rules/calls.yaml", "/enforce/0");
 }
 
 #[test]
@@ -272,7 +272,7 @@ fn s04_34_rows_select_records_by_field() {
     p.file("a.txt", "alpha\nbeta\ngamma\n");
 
     assert_eq!(
-        sorted_messages(&check(&p), "acme/words"),
+        sorted_messages(&p.check(), "acme/words"),
         ["absent beta", "absent gamma", "list alpha", "list gamma", "present alpha"]
     );
 }
@@ -293,8 +293,8 @@ fn s04_35_says_gives_the_message_with_groups_once_per_distinct_message() {
     ));
     p.file("a.txt", "use foo\nplain\n");
 
-    let run = check(&p);
-    assert_eq!(finding_messages(&run, "acme/uses"), ["drop foo", "No use statements."]);
+    let run = p.check();
+    assert_eq!(run.finding_messages("acme/uses"), ["drop foo", "No use statements."]);
 }
 
 #[test]
@@ -312,7 +312,7 @@ fn s04_36_unless_drops_a_match_by_its_group() {
     ));
     p.file("a.txt", "call safe_one\ncall foo\nuse okname\nuse other\n");
 
-    assert_eq!(sorted_messages(&check(&p), "acme/calls"), ["call foo", "use other"]);
+    assert_eq!(sorted_messages(&p.check(), "acme/calls"), ["call foo", "use other"]);
 }
 
 #[test]
@@ -335,7 +335,7 @@ fn s04_37_table_references_are_checked_at_load() {
             pack = pack.data("acme-data", data);
         }
         p.pack(&pack);
-        assert_rejected(&p, "acme/rules/calls.yaml", "/enforce/0");
+        p.assert_refused_at("acme/rules/calls.yaml", "/enforce/0");
     }
 }
 
@@ -366,7 +366,7 @@ fn s04_38_records_read_logical_records() {
     ));
     p.file("build.script", "# a MARK in a comment\nRUN echo a \\\n    MARK\nCOPY x\n");
 
-    let run = check(&p);
+    let run = p.check();
     let findings = run.findings_of("acme/script");
     assert_eq!(findings.len(), 1, "{run:?}");
     assert_eq!(findings[0]["path"], "build.script");
@@ -383,7 +383,7 @@ fn s04_39_records_keep_keys_after_a_record_of_the_stage() {
     })));
     p.file("build.script", "FROM a\nRUN MARK one\nCOPY . .\nRUN MARK two\nENV MARK\nFROM b\nRUN MARK three\n");
 
-    let run = check(&p);
+    let run = p.check();
     let findings = run.findings_of("acme/script");
     assert_eq!(findings.len(), 1, "{run:?}");
     assert_eq!(findings[0]["line"], 4);
@@ -404,7 +404,7 @@ fn s04_40_records_report_installs_as_the_guard_reads_them() {
     })));
     p.file("build.script", "FROM node\nRUN npm ci\nRUN npm install\n");
 
-    let run = check(&p);
+    let run = p.check();
     let findings = run.findings_of("acme/script");
     assert_eq!(findings.len(), 1, "{run:?}");
     assert_eq!(findings[0]["line"], 3);
@@ -417,14 +417,14 @@ fn s04_41_grep_shape_is_checked_at_load() {
     for grep in cases {
         let p = Project::new();
         p.pack(&Pack::new("acme").rule("words", grep_entry_rule("Words.", grep)));
-        assert_rejected(&p, "acme/rules/words.yaml", "/enforce/0");
+        p.assert_refused_at("acme/rules/words.yaml", "/enforce/0");
     }
 
     let p = Project::new();
     let mut rule = marker_rule();
     rule["enforce"] = json!([{"grep": {"pattern": "A"}}, {"grep": {"pattern": "B"}}]);
     p.pack(&Pack::new("acme").rule("words", rule));
-    assert_rejected(&p, "acme/rules/words.yaml", "/enforce");
+    p.assert_refused_at("acme/rules/words.yaml", "/enforce");
 }
 
 #[test]
@@ -441,12 +441,12 @@ fn s04_42_a_stand_in_applies_only_where_the_tool_enforcement_is_not_in_effect() 
     let p = Project::new();
     p.pack(&Pack::new("acme").rule("no-eval", rule.clone()));
     p.file("a.py", "eval('1')\n");
-    check(&p).has_finding_at("acme/no-eval", "a.py");
+    p.check().has_finding_at("acme/no-eval", "a.py");
 
     p.file("ruff.toml", "line-length = 100\n");
-    check(&p).no_finding("acme/no-eval");
+    p.check().no_finding("acme/no-eval");
 
     let p = Project::new();
     p.pack(&Pack::new("acme").rule("print", print_rule(json!({"stand_in": true}))));
-    assert_rejected(&p, "acme/rules/print.yaml", "/enforce/0");
+    p.assert_refused_at("acme/rules/print.yaml", "/enforce/0");
 }

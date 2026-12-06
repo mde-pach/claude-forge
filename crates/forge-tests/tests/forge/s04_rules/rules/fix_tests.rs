@@ -2,8 +2,8 @@
 
 use forge_tests::{Pack, Project, Value, json};
 
-use super::{applied, base, drop_field, grep_files_shell, pack_test};
-use crate::s02_packs::support::*;
+use super::{base, drop_field, grep_files_shell};
+use forge_tests::fixtures::*;
 
 /// A rule whose lint `files` action reports `MARK` in `.txt` files, with this `fix`.
 fn fixable(fix: Value) -> Value {
@@ -24,7 +24,7 @@ fn s04_78_a_fix_without_check_applies_before_the_rules_run() {
     let p = Project::new();
     p.pack(&Pack::new("acme").rule("marks", fixable(json!({"apply": {"shell": SED_FIX}}))));
     p.file("README.md", "x\n").commit("init");
-    applied(&p);
+    p.apply();
 
     let cycle = p.session().write_through("a.txt", "MARK\n");
     p.assert_file_eq("a.txt", "done\n");
@@ -36,7 +36,7 @@ fn s04_80_applied_advice() {
     let p = Project::new();
     p.pack(&Pack::new("acme").rule("marks", fixable(json!({"apply": {"shell": SED_FIX}}))));
     p.file("README.md", "x\n").commit("init");
-    applied(&p);
+    p.apply();
     let cycle = p.session().write_through("a.txt", "MARK\n");
     cycle.batch.has_context("Advice: Forge applied safe fixes to a.txt.");
 }
@@ -53,7 +53,7 @@ fn s04_81_reports_needs_a_lint_files_action() {
             "tests": {"match": [{"files": {"a.txt": "MARK\n"}}]},
         }),
     ));
-    assert_rejected(&p, "acme/rules/marks.yaml", "/fix");
+    p.assert_refused_at("acme/rules/marks.yaml", "/fix");
 }
 
 #[test]
@@ -62,13 +62,13 @@ fn s04_82_tests_are_required_but_for_tool_only_rules() {
     let mut rule = marker_rule();
     drop_field(&mut rule, "tests");
     p.pack(&Pack::new("acme").rule("marker", rule));
-    assert_rejected(&p, "acme/rules/marker.yaml", "");
+    p.assert_refused_at("acme/rules/marker.yaml", "");
 
     let p = Project::new();
     let mut rule = marker_rule();
     rule["tests"] = json!({"no_match": [{"files": {"a.txt": "fine\n"}}]});
     p.pack(&Pack::new("acme").rule("marker", rule));
-    assert_rejected(&p, "acme/rules/marker.yaml", "/tests");
+    p.assert_refused_at("acme/rules/marker.yaml", "/tests");
 
     let p = Project::new();
     p.pack(&Pack::new("acme").rule(
@@ -94,7 +94,7 @@ fn s04_83_a_fixture_case_commits_head_then_writes_the_change() {
         }),
     ));
 
-    let run = pack_test(&p, "acme/few");
+    let run = p.pack_test(&["acme/few"]);
     run.success();
     let cases = run.json_lines();
     assert_eq!(cases.len(), 2, "{run:?}");
@@ -109,7 +109,7 @@ fn s04_84_a_case_passes_by_its_expectation() {
     rule["tests"] = json!({"match": [case("MARK\n"), case("fine\n")], "no_match": [case("fine\n"), case("MARK\n")]});
     p.pack(&Pack::new("acme").rule("marker", rule));
 
-    let run = pack_test(&p, "acme/marker");
+    let run = p.pack_test(&["acme/marker"]);
     run.exit(1);
     let outcomes: Vec<(Value, Value)> =
         run.json_lines().iter().map(|c| (c["expect"].clone(), c["outcome"].clone())).collect();
@@ -135,5 +135,5 @@ fn s04_86_status_says_why_an_enforcement_is_not_in_effect() {
     // Report JSON (11): each enforcement is `{kind, enforced, why?, audit?}`
     let enforcement = &entry["enforcements"][0];
     assert_eq!(enforcement["enforced"], json!(false), "{entry:#}");
-    assert!(text_of(&enforcement["why"]).contains("acme-empty"), "{entry:#}");
+    assert!(enforcement["why"].to_string().contains("acme-empty"), "{entry:#}");
 }

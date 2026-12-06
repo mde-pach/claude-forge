@@ -89,7 +89,7 @@ fn s09_44_the_agents_path_dirs_may_be_read_not_changed() {
     p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\n");
     p.file("shop.py", "print(1)\n");
     p.commit("init");
-    apply(&p);
+    p.apply();
     let dir = p.cache_root().join("path/ruff");
     let s = p.session();
     s.pre_tool(&s.read(&dir.join("ruff").display().to_string())).not_refused();
@@ -169,7 +169,7 @@ pub(crate) fn pytest_project() -> Project {
         "from shop import total\n\n\ndef test_total() -> None:\n    assert total([40, 60]) == 100\n",
     );
     p.commit("init");
-    apply(&p);
+    p.apply();
     p.commit("apply");
     p
 }

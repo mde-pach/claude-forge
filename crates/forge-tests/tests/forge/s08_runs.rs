@@ -15,25 +15,11 @@
 
 use std::fs;
 
-use forge_tests::{Pack, Project, Run, Value, json};
+use forge_tests::{Pack, Project, Value, json};
 
-use crate::s06_tools::support::*;
-
-/// The rules that ran in a `--json` run report.
-fn ran(run: &Run) -> Vec<String> {
-    run.json()["ran"]
-        .as_array()
-        .cloned()
-        .unwrap_or_default()
-        .iter()
-        .filter_map(|r| r.as_str().map(str::to_string))
-        .collect()
-}
-
-#[track_caller]
-fn assert_not_ran(run: &Run, rule: &str) {
-    assert!(!ran(run).iter().any(|r| r == rule), "{rule} ran\n{run:?}");
-}
+use forge_tests::fixtures::*;
+use forge_tests::gg::*;
+use forge_tests::report::*;
 
 /// The description of the grep rules here: the message of each of their findings.
 const SAYS: &str = "No TODO is left in the text files.";

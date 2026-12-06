@@ -59,6 +59,15 @@ pub fn section_lacks(value: &Value, key: &str, text: &str) {
     assert!(!section.contains(text), "{key} has {text:?}: {section}");
 }
 
+/// The entry of `id` in a report section: an array of objects with `id` (or of ids), or a map keyed by id.
+pub fn entry<'a>(section: &'a Value, id: &str) -> Option<&'a Value> {
+    match section {
+        Value::Array(items) => items.iter().find(|e| e["id"] == id || e.as_str() == Some(id)),
+        Value::Object(map) => map.get(id),
+        _ => None,
+    }
+}
+
 /// The first object whose `id` is `id` anywhere below `value` (an entry of a status section).
 pub fn find_id<'a>(value: &'a Value, id: &str) -> Option<&'a Value> {
     match value {

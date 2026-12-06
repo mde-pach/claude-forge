@@ -23,7 +23,9 @@ pub(crate) use forge_tests::release::{
     cached_release, release_dir, run_program, running_version, triple, write_launcher_stub,
 };
 
-pub(crate) use crate::s09_session::support::*;
+pub(crate) use forge_tests::files::{tree, wait_until};
+pub(crate) use forge_tests::fixtures::*;
+pub(crate) use forge_tests::record::pin_version;
 
 /// A project with its own cache, applied, whose lock pins `version`, with the launcher stub cached for it.
 pub(crate) fn pinned(version: &str) -> Project {
@@ -32,14 +34,9 @@ pub(crate) fn pinned(version: &str) -> Project {
     p.file("README.txt", "x\n");
     p.pack(&todo_pack());
     p.commit("init");
-    apply(&p);
+    p.apply();
     pin_version(&p, version);
     p.commit("pin");
     write_launcher_stub(&cached_release(&p, version));
     p
-}
-
-/// stdout and stderr together.
-pub(crate) fn said(run: &Run) -> String {
-    format!("{}\n{}", run.stdout, run.stderr)
 }

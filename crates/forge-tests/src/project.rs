@@ -405,6 +405,43 @@ impl Project {
         Forge::new(self, program.into())
     }
 
+    /// `forge apply --yes`, which must succeed: the record the hooks judge with (09.21).
+    #[track_caller]
+    pub fn apply(&self) -> &Self {
+        self.forge(["apply", "--yes"]).success();
+        self
+    }
+
+    /// `forge apply --user --yes`, which must succeed.
+    #[track_caller]
+    pub fn apply_user(&self) -> &Self {
+        self.forge(["apply", "--user", "--yes"]).success();
+        self
+    }
+
+    /// `forge check --json` (the full report), which must run (exit 0 or 1).
+    #[track_caller]
+    pub fn check(&self) -> Run {
+        let run = self.forge(["check", "--json"]);
+        assert!(matches!(run.code, 0 | 1), "the check did not run\n{run:?}");
+        run
+    }
+
+    /// `forge check --all --json`.
+    pub fn check_all(&self) -> Run {
+        self.forge(["check", "--all", "--json"])
+    }
+
+    /// `forge check --changed --json` (the commit check on what is staged).
+    pub fn check_changed(&self) -> Run {
+        self.forge(["check", "--changed", "--json"])
+    }
+
+    /// `forge pack test <ids> --json`: one JSON object per case (02.67).
+    pub fn pack_test(&self, ids: &[&str]) -> Run {
+        self.forge(["pack", "test"].iter().chain(ids).chain(&["--json"]))
+    }
+
     /// `forge status --json` (spec 11.20), which must exit 0.
     #[track_caller]
     pub fn status_json(&self) -> Value {

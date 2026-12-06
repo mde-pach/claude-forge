@@ -8,11 +8,9 @@
 //!
 //! Not tested: 05.88 (no form of a bundled tool's config is named that its dialect cannot edit).
 
-use forge_tests::{Pack, Project, Run, json};
+use forge_tests::{Pack, Project, json};
 
-use super::apply;
-use crate::s02_packs::support::{ANY_FILE, any_file_role, gitignore, ignore_setup, marked, status, status_text};
-use crate::s06_tools::support::{bundled_pin, installed_pin, on_path};
+use forge_tests::fixtures::*;
 
 /// The pack `acme` with the setup `ignore-build` (title `Acme`) ignoring `build/`.
 fn ignore_pack() -> Pack {
@@ -29,12 +27,7 @@ fn ignore_project() -> Project {
 
 /// The `setups` section of `forge status --json`, as text.
 fn setups_json(p: &Project) -> String {
-    status(p)["setups"].to_string()
-}
-
-/// stdout and stderr of a run, joined.
-fn output(run: &Run) -> String {
-    format!("{}{}", run.stdout, run.stderr)
+    p.status_json()["setups"].to_string()
 }
 
 /// A uv-managed Python project (`[tool.uv]` in pyproject.toml, chapter 03's `python.pm` fact), committed.
@@ -85,7 +78,7 @@ fn s05_66_setups_are_proposed_only_by_apply() {
     p.forge(["diff"]);
     p.assert_absent(".gitignore");
 
-    apply(&p);
+    p.apply();
 
     p.assert_file_has(".gitignore", "build/");
 }
@@ -160,7 +153,7 @@ fn s05_69_setups_run_in_order_each_on_what_earlier_ones_left() {
     );
     p.commit("init");
 
-    apply(&p);
+    p.apply();
 
     p.assert_file_eq("conf.txt", "conf\n").assert_file_has(".gitignore", "conf.txt");
 }
@@ -197,9 +190,9 @@ fn s05_72_without_a_terminal_or_yes_an_open_setup_writes_nothing() {
 fn s05_73_status_lists_open_setups_or_says_complete() {
     let p = ignore_project();
 
-    let open = status_text(&p);
-    apply(&p);
-    let done = status_text(&p);
+    let open = p.status_text();
+    p.apply();
+    let done = p.status_text();
 
     assert!(open.contains("acme/ignore-build: ignore build/"), "{open}");
     assert!(done.contains("Setups: complete"), "{done}");
@@ -221,7 +214,7 @@ fn s05_74_actions_run_in_order_each_on_the_file_as_it_is() {
     );
     p.commit("init");
 
-    apply(&p);
+    p.apply();
 
     p.assert_file_has("conf.toml", "level = \"high\"").assert_file_has("conf.toml", "extra = \"added\"");
 }
@@ -257,7 +250,7 @@ fn s05_76_files_an_accepted_setup_changed_are_to_commit_and_never_recorded() {
     let run = p.forge(["apply", "--yes"]);
 
     run.success();
-    let out = output(&run);
+    let out = run.output();
     let line = out.lines().find(|l| l.contains("to commit")).unwrap_or_else(|| panic!("no `to commit` line\n{out}"));
     assert!(line.contains(".gitignore"), "{line}");
     p.assert_file_lacks("forge.lock", ".gitignore");
@@ -269,7 +262,7 @@ fn s05_77_a_declined_setup_is_not_proposed_while_the_decision_stands() {
     p.forge_yaml(json!({"decisions": {"acme/ignore-build": {"off": "declined at forge apply"}}}));
 
     let open = setups_json(&p);
-    apply(&p);
+    p.apply();
 
     assert!(!open.contains("acme/ignore-build"), "{open}");
     p.assert_absent(".gitignore");
@@ -278,7 +271,7 @@ fn s05_77_a_declined_setup_is_not_proposed_while_the_decision_stands() {
 #[test]
 fn s05_78_what_an_accepted_setup_changed_is_the_projects() {
     let p = ignore_project();
-    apply(&p);
+    p.apply();
     p.file(".gitignore", &format!("{}mine/\n", p.read(".gitignore")));
 
     let diff = p.forge(["diff"]);
@@ -291,7 +284,7 @@ fn s05_78_what_an_accepted_setup_changed_is_the_projects() {
 #[test]
 fn s05_79_an_accepted_setup_is_proposed_again_only_when_it_has_something_to_do() {
     let p = ignore_project();
-    apply(&p);
+    p.apply();
     let done = setups_json(&p);
 
     p.file(".gitignore", "");
@@ -321,7 +314,7 @@ fn s05_80_a_setup_that_changes_the_facts_makes_apply_plan_again() {
     );
     p.commit("init");
 
-    apply(&p);
+    p.apply();
 
     p.assert_exists("flag.toml");
     p.assert_file_has(".claude/rules/forge-flagged.md", "Flagged is here.");
@@ -339,7 +332,7 @@ fn s05_81_an_edit_adds_only_what_the_file_lacks_and_keeps_its_formatting() {
     ));
     p.file("conf.toml", "# the project's own\n[acme]\nlevel   =   \"high\"   # mine\n").commit("init");
 
-    apply(&p);
+    p.apply();
 
     p.assert_file_has("conf.toml", "# the project's own\n[acme]\nlevel   =   \"high\"   # mine\n")
         .assert_file_has("conf.toml", "extra = \"added\"")
@@ -354,7 +347,7 @@ fn s05_82_add_leaves_a_declared_package_as_it_is() {
             .setup("add-ruff", json!({"title": "ruff", "actions": [{"add": {"tool": "ruff"}, "what": "add ruff"}]})),
     );
 
-    apply(&p);
+    p.apply();
 
     p.assert_file_has("pyproject.toml", "\"ruff>=0.1\"");
     assert_eq!(p.read("pyproject.toml").matches("ruff>=").count(), 1, "{}", p.read("pyproject.toml"));
@@ -368,7 +361,7 @@ fn s05_83_add_a_tool_adds_its_package_at_the_oldest_driven_release() {
             .setup("add-ruff", json!({"title": "ruff", "actions": [{"add": {"tool": "ruff"}, "what": "add ruff"}]})),
     );
 
-    apply(&p);
+    p.apply();
 
     p.assert_file_has("pyproject.toml", "ruff>=");
 }
@@ -399,7 +392,7 @@ fn s05_85_a_template_never_overwrites_an_existing_file() {
     p.file("conf.txt", "the project's own\n").commit("init");
 
     let open = setups_json(&p);
-    apply(&p);
+    p.apply();
 
     assert!(!open.contains("acme/conf"), "{open}");
     p.assert_file_eq("conf.txt", "the project's own\n");
@@ -426,7 +419,7 @@ fn s05_87_an_include_setup_adds_the_include_to_the_tools_config() {
     let p = ruff_project();
 
     let open = setups_json(&p);
-    apply(&p);
+    p.apply();
 
     assert!(open.contains(RUFF_INCLUDE), "{open}");
     p.assert_file_has("ruff.toml", ".forge/tools/").assert_file_has("ruff.toml", "line-length = 100");
@@ -435,7 +428,7 @@ fn s05_87_an_include_setup_adds_the_include_to_the_tools_config() {
 #[test]
 fn s05_89_remove_takes_out_the_include_line_and_nothing_else() {
     let p = ruff_project();
-    apply(&p);
+    p.apply();
     p.assert_file_has("ruff.toml", ".forge/tools/");
 
     p.forge(["remove", "--yes"]).success();
@@ -447,9 +440,9 @@ fn s05_89_remove_takes_out_the_include_line_and_nothing_else() {
 fn s05_90_a_declined_include_setup_leaves_the_audit_unsatisfied_with_a_config_note() {
     let p = ruff_project();
     p.forge_yaml(json!({"decisions": {RUFF_INCLUDE: {"off": "we keep our own ruff settings"}}}));
-    apply(&p);
+    p.apply();
 
-    let report = status(&p);
+    let report = p.status_json();
 
     assert!(report["audits"].to_string().contains("unsatisfied"), "{report:#}");
     let notes = report["notes"].as_array().cloned().unwrap_or_default();
@@ -463,7 +456,7 @@ fn s05_91_setups_never_run_in_hooks() {
     setup["when"] = json!({"files": ["late.txt"]});
     p.pack(&Pack::new("acme").role(ANY_FILE, any_file_role()).setup("ignore-build", setup));
     p.file("app.txt", "x\n").commit("init");
-    apply(&p); // nothing open yet: late.txt does not exist
+    p.apply(); // nothing open yet: late.txt does not exist
     let s = p.session();
 
     s.session_start("startup");
@@ -486,7 +479,7 @@ fn s05_92_a_yaml_action_adds_a_key_to_list_items_or_the_top_level() {
     ));
     p.file("jobs.yaml", "jobs:\n  - name: a\n  - name: b\n    timeout: 99\n").commit("init");
 
-    apply(&p);
+    p.apply();
 
     let jobs = p.read("jobs.yaml");
     assert!(jobs.contains("timeout: 10") && jobs.contains("timeout: 99"), "{jobs}");
@@ -509,7 +502,7 @@ fn s05_93_an_ignore_action_per_role_edits_one_file_per_role_file() {
     );
     p.file("a/main.txt", "x\n").file("a/.acmeignore", "old/\n").file("b/main.txt", "x\n").commit("init");
 
-    apply(&p);
+    p.apply();
 
     p.assert_file_has("a/.acmeignore", "old/").assert_file_has("a/.acmeignore", "cache/");
     p.assert_absent("a/.lastignore");

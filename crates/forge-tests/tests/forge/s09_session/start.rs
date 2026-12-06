@@ -12,7 +12,7 @@ fn python_project() -> Project {
     p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\nrequires-python = \">=3.12\"\n");
     p.file("shop.py", "def total(xs: list[int]) -> int:\n    return sum(xs)\n");
     p.commit("init");
-    apply(&p);
+    p.apply();
     p.commit("apply");
     p
 }
@@ -55,7 +55,7 @@ fn s09_24_branch_line_on_detached_head_empty_repo_and_clean_tree() {
 
     let empty = Project::new();
     empty.pack(&todo_pack());
-    apply(&empty);
+    empty.apply();
     let context = empty.session().session_start("startup").context().unwrap_or_default();
     assert!(context.contains("(no commits yet)"), "{context}");
 }
@@ -95,7 +95,7 @@ fn s09_27_personal_layers_are_given_by_variable_or_by_option() {
     p.forge_yaml("decisions:\n  python/ruff: personal\n  python/ty: personal\n");
     p.personal_yaml("decisions:\n  python/ruff: personal\n  python/ty: personal\n");
     p.commit("init");
-    apply(&p);
+    p.apply();
 
     let context = p.session().session_start("startup").context().unwrap_or_default();
     let env = fs::read_to_string(p.env_file()).unwrap_or_default();
@@ -119,7 +119,7 @@ fn s09_28_without_an_env_file_the_variables_go_in_the_context() {
     p.forge_yaml("decisions:\n  python/ty: personal\n");
     p.personal_yaml("decisions:\n  python/ty: personal\n");
     p.commit("init");
-    apply(&p);
+    p.apply();
 
     let r = p.session().env_remove("CLAUDE_ENV_FILE").session_start("startup");
     let context = r.context().unwrap_or_default();

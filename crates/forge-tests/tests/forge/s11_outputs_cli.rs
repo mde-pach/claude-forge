@@ -8,7 +8,9 @@ use std::process::{Command, Stdio};
 
 use forge_tests::{Pack, Project, Value, json};
 
-use crate::s09_session::support::*;
+use forge_tests::files::tree;
+use forge_tests::fixtures::*;
+use forge_tests::record::pin_version;
 
 const SKIP_RULE: &str = r#"
 description: Checks what only runs on release machines.
@@ -450,7 +452,7 @@ fn s11_24_diff_exits_1_on_a_change_or_drift() {
     let p = Project::new();
     p.pack(&todo_pack()).commit("init");
     p.forge(["diff"]).exit(1);
-    apply(&p);
+    p.apply();
     p.forge(["diff"]).success();
     p.file(".claude/settings.json", "{}\n");
     p.forge(["diff"]).exit(1);
@@ -655,7 +657,7 @@ fn s11_35_commands_run_the_version_launcher_first() {
     let p = ready(&[todo_pack()]);
     pin_version(&p, "0.0.1");
     let run = p.forge_cmd().args(["status"]).env("FORGE_NO_DOWNLOAD", "1").run();
-    assert!(said(&run).contains("This project pins Forge 0.0.1"), "{run:?}");
+    assert!(run.output().contains("This project pins Forge 0.0.1"), "{run:?}");
 }
 
 #[test]
@@ -686,8 +688,4 @@ fn s11_38_pack_dump_prints_the_loaded_packs_as_json() {
     for want in ["acme", "no-todo", "No TODO left in code.", "python", "ruff"] {
         assert!(text.contains(want), "the dump lacks {want}");
     }
-}
-
-fn said(run: &forge_tests::Run) -> String {
-    format!("{}\n{}", run.stdout, run.stderr)
 }

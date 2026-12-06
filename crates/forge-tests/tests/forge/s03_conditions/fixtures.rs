@@ -2,7 +2,7 @@
 
 use forge_tests::{Pack, Project, Value, json};
 
-use crate::s02_packs::support::marker_rule;
+use forge_tests::fixtures::*;
 
 /// A pack `id` whose `when` is `condition`, holding the rule `marker` (`MARK` in `.txt` files).
 pub(crate) fn marked_when(id: &str, condition: Value) -> Pack {

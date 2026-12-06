@@ -13,8 +13,7 @@ use forge_tests::report::find_id;
 use forge_tests::selector::write_selector_config;
 use forge_tests::{Pack, Project, Value, json};
 
-use super::apply;
-use crate::s02_packs::support::{capability, status, validate};
+use forge_tests::fixtures::*;
 
 /// The variable the tests' selector configuration reads the key from.
 const KEY_VAR: &str = "FORGE_TEST_SELECTOR_KEY";
@@ -71,7 +70,7 @@ fn apply_user(p: &Project, consent: bool, key: Option<&str>) -> forge_tests::Run
 /// The `capabilities` section's entry of `id` in `forge status --json`.
 #[track_caller]
 fn capability_status(p: &Project, id: &str) -> Value {
-    let report = status(p);
+    let report = p.status_json();
     find_id(&report["capabilities"], id).cloned().unwrap_or_else(|| panic!("no {id} in capabilities:\n{report:#}"))
 }
 
@@ -85,7 +84,7 @@ fn unreachable_selector(key: &str) -> Project {
     let p = alpha_project();
     selector_config(&p, UNREACHABLE);
     apply_user(&p, true, Some(key));
-    apply(&p);
+    p.apply();
     p
 }
 
@@ -122,7 +121,7 @@ fn s05_15_a_capability_is_active_where_its_pack_and_when_hold_and_it_is_not_off(
 fn s05_16_an_active_capability_is_in_the_shared_record() {
     let p = alpha_project();
 
-    apply(&p);
+    p.apply();
 
     p.assert_file_has("forge.lock", "acme/alpha");
 }
@@ -143,7 +142,7 @@ fn s05_34_forge_capabilities_off_makes_no_selector_call() {
 #[test]
 fn s05_36_without_consent_the_selector_is_never_asked() {
     let p = alpha_project();
-    apply(&p);
+    p.apply();
     let s = p.session();
     s.session_start("startup");
 
@@ -151,7 +150,7 @@ fn s05_36_without_consent_the_selector_is_never_asked() {
     s.prompt("Do it again.");
 
     assert!(selector_notes(&p).is_empty(), "a note per trigger was left");
-    let selector = status(&p)["capabilities"]["selector"].clone();
+    let selector = p.status_json()["capabilities"]["selector"].clone();
     assert_ne!(selector, json!("on"));
     assert!(selector.to_string().contains("consent"), "status does not say why: {selector}");
 }
@@ -162,7 +161,7 @@ fn s05_37_apply_user_shows_the_disclosure_and_consents_only_when_told() {
     selector_config(&p, UNREACHABLE);
 
     let refused = apply_user(&p, false, Some("sk-forge-test-37"));
-    assert!(format!("{}{}", refused.stdout, refused.stderr).contains(DISCLOSURE), "{refused:?}");
+    assert!(refused.output().contains(DISCLOSURE), "{refused:?}");
     assert!(!p.selector_dir().join("consent").exists(), "consent without a yes");
 
     apply_user(&p, true, Some("sk-forge-test-37"));
@@ -179,8 +178,8 @@ fn s05_38_a_changed_disclosure_asks_for_consent_again() {
     selector_config(&p, "http://127.0.0.1:2/select");
     let changed = apply_user(&p, false, None);
 
-    assert!(!format!("{}{}", same.stdout, same.stderr).contains(DISCLOSURE), "{same:?}");
-    assert!(format!("{}{}", changed.stdout, changed.stderr).contains(DISCLOSURE), "{changed:?}");
+    assert!(!same.output().contains(DISCLOSURE), "{same:?}");
+    assert!(changed.output().contains(DISCLOSURE), "{changed:?}");
 }
 
 #[test]
@@ -246,7 +245,7 @@ fn s05_42_hooks_never_read_the_key_from_the_session_environment() {
     let p = alpha_project();
     selector_config(&p, UNREACHABLE);
     apply_user(&p, true, None); // consent, but no key: none in apply's environment, no terminal
-    apply(&p);
+    p.apply();
     let s = p.session().env(KEY_VAR, "sk-forge-test-42");
     s.session_start("startup");
 
@@ -254,7 +253,7 @@ fn s05_42_hooks_never_read_the_key_from_the_session_environment() {
 
     assert!(selector_notes(&p).is_empty(), "a selector call was made with the session's key");
     assert!(
-        status(&p)["capabilities"]["selector"].to_string().contains("key"),
+        p.status_json()["capabilities"]["selector"].to_string().contains("key"),
         "status does not say the key is missing"
     );
 }
@@ -294,7 +293,7 @@ fn s05_47_a_selector_configuration_file_replaces_the_shipped_one() {
 
     let run = apply_user(&p, false, None);
 
-    let out = format!("{}{}", run.stdout, run.stderr);
+    let out = run.output();
     assert!(out.contains("http://127.0.0.1:1/forge-test-endpoint"), "{out}");
     assert!(!out.contains("api.typesafe.ai"), "{out}");
 }
@@ -355,7 +354,7 @@ fn s05_59_use_refuses_a_name_that_is_not_available_here() {
 fn s05_60_a_bash_call_running_use_logs_a_load() {
     let p = alpha_project();
     p.commit("init");
-    apply(&p);
+    p.apply();
     let s = p.session();
     s.session_start("startup");
     s.prompt("Do the procedure.");
@@ -396,7 +395,7 @@ fn s05_65_two_capabilities_with_one_statement_fail_the_duplicate_relevant_lint()
             .capability("two", capability("Two.", "Two's text.")),
     );
 
-    let run = validate(&p);
+    let run = p.pack_validate();
 
     // a lint is a warning (02.60); the spec fixes no message text, so the warning is found by where it points:
     // the repeated statement of one capability, naming the other

@@ -3,7 +3,7 @@
 use forge_tests::{Pack, Project, Value, json};
 
 use super::{base, push_enforce, rule_with, shell_run};
-use crate::s02_packs::support::*;
+use forge_tests::fixtures::*;
 
 /// A rule with one `files` enforcement and a `match` fixture case.
 fn files_rule(description: &str, files: Value) -> Value {
@@ -31,7 +31,7 @@ fn s04_56_a_files_enforcement_holds_exactly_one_form() {
             json!({"says": "{file}", "immutable": {"files": ["a.txt"]}, "forbidden": {"files": ["*.log"]}}),
         ),
     ));
-    assert_rejected(&p, "acme/rules/two-forms.yaml", "/enforce/0/files");
+    p.assert_refused_at("acme/rules/two-forms.yaml", "/enforce/0/files");
 }
 
 #[test]
@@ -48,10 +48,10 @@ fn s04_57_compare_says_what_counts_as_a_change() {
     base(&p);
 
     p.file("locked.txt", "version: 2\nentry\n").stage_all();
-    check_changed(&p).no_finding("acme/frozen");
+    p.check_changed().no_finding("acme/frozen");
 
     p.file("locked.txt", "version: 2\nanother entry\n").stage_all();
-    check_changed(&p).has_finding_at("acme/frozen", "locked.txt");
+    p.check_changed().has_finding_at("acme/frozen", "locked.txt");
 }
 
 #[test]
@@ -71,11 +71,11 @@ fn s04_58_a_pair_needs_a_changed_file_in_each_set() {
     base(&p);
 
     p.file("app/models.txt", "two\n").stage_all();
-    let run = check_changed(&p);
-    assert_eq!(finding_messages(&run, "acme/migrations"), ["app/models.txt changed without its migration"]);
+    let run = p.check_changed();
+    assert_eq!(run.finding_messages("acme/migrations"), ["app/models.txt changed without its migration"]);
 
     p.file("app/migrations/0002.txt", "two\n").stage_all();
-    check_changed(&p).no_finding("acme/migrations");
+    p.check_changed().no_finding("acme/migrations");
 }
 
 #[test]
@@ -97,7 +97,7 @@ fn s04_59_a_companion_is_the_first_existing_one_holding_the_line() {
     base(&p);
     p.file("src/a.txt", "a2\n").file("src/b.txt", "b2\n").file("src/c.txt", "c2\n").stage_all();
 
-    let mut messages = finding_messages(&check_changed(&p), "acme/tested");
+    let mut messages = p.check_changed().finding_messages("acme/tested");
     messages.sort();
     assert_eq!(messages, ["src/a.txt has no test file", "src/b.txt's test file tests nothing"]);
 }
@@ -120,7 +120,7 @@ fn s04_60_report_once_gives_one_finding_for_all() {
     base(&p);
     p.file("a/models.txt", "2\n").file("b/models.txt", "2\n").stage_all();
 
-    assert_eq!(check_changed(&p).findings_of("acme/migrations").len(), 1);
+    assert_eq!(p.check_changed().findings_of("acme/migrations").len(), 1);
 }
 
 #[test]
@@ -134,8 +134,8 @@ fn s04_61_immutable_reports_modified_and_deleted_base_files() {
     base(&p);
     p.file("frozen/a.txt", "a2\n").remove("frozen/b.txt").file("frozen/new.txt", "n\n").stage_all();
 
-    let run = check_changed(&p);
-    let mut messages = finding_messages(&run, "acme/frozen");
+    let run = p.check_changed();
+    let mut messages = run.finding_messages("acme/frozen");
     messages.sort();
     assert_eq!(messages, ["frozen/a.txt was modified", "frozen/b.txt was deleted"]);
 }
@@ -161,13 +161,13 @@ fn s04_62_forbidden_reports_each_changed_file_of_the_set() {
     base(&p);
     p.file("run.log", "x\n").file("old.dump", "2\n").file("new.dump", "1\n").stage_all();
 
-    let run = check_changed(&p);
-    assert_eq!(finding_paths(&run, "acme/no-logs"), ["run.log"]);
-    assert_eq!(finding_paths(&run, "acme/no-new-dumps"), ["new.dump"]);
+    let run = p.check_changed();
+    assert_eq!(run.finding_paths("acme/no-logs"), ["run.log"]);
+    assert_eq!(run.finding_paths("acme/no-new-dumps"), ["new.dump"]);
 
     // In the full report, each project file of the set.
     p.commit("all");
-    assert_eq!(finding_paths(&check(&p), "acme/no-logs"), ["run.log"]);
+    assert_eq!(p.check().finding_paths("acme/no-logs"), ["run.log"]);
 }
 
 #[test]
@@ -190,12 +190,12 @@ fn s04_63_related_files_name_what_a_file_declares() {
     p.file("src/cli.txt", "command start\ncommand stop\n").stage_all();
     // without `mention`, a related file lacking names is one finding with no location (04.63)
     assert_eq!(
-        finding_messages(&check_changed(&p), "acme/documented"),
+        p.check_changed().finding_messages("acme/documented"),
         ["src/cli.txt declares a command its docs do not name"]
     );
 
     p.file("docs/cli.md", "start: starts it\nstop: stops it\n").stage_all();
-    check_changed(&p).no_finding("acme/documented");
+    p.check_changed().no_finding("acme/documented");
 }
 
 #[test]
@@ -223,7 +223,7 @@ fn s04_64_data_placeholders_read_the_entry_the_fact_names() {
     base(&p);
     p.file("acme.lock", "2\n").stage_all();
 
-    assert_eq!(finding_messages(&check_changed(&p), "acme/no-hand-lock"), ["acme.lock: run acme lock"]);
+    assert_eq!(p.check_changed().finding_messages("acme/no-hand-lock"), ["acme.lock: run acme lock"]);
 }
 
 #[test]
@@ -232,13 +232,13 @@ fn s04_65_files_enforcements_share_phase_and_base_and_do_not_mix_forbidden() {
     let mut rule = files_rule("Two phases.", json!({"says": "{file}", "immutable": {"files": ["a/*"]}}));
     push_enforce(&mut rule, json!({"files": {"says": "{file}", "phase": "test", "immutable": {"files": ["b/*"]}}}));
     p.pack(&Pack::new("acme").rule("mixed", rule));
-    assert_rejected(&p, "acme/rules/mixed.yaml", "/enforce");
+    p.assert_refused_at("acme/rules/mixed.yaml", "/enforce");
 
     let p = Project::new();
     let mut rule = files_rule("Mixed forms.", json!({"says": "{file}", "immutable": {"files": ["a/*"]}}));
     push_enforce(&mut rule, json!({"files": {"says": "{file}", "forbidden": {"files": ["*.log"]}}}));
     p.pack(&Pack::new("acme").rule("mixed", rule));
-    assert_rejected(&p, "acme/rules/mixed.yaml", "/enforce");
+    p.assert_refused_at("acme/rules/mixed.yaml", "/enforce");
 }
 
 #[test]
@@ -255,7 +255,7 @@ fn s04_66_a_forbidden_path_is_placed_once_under_its_directory() {
     base(&p);
     p.file("build/a.txt", "a\n").file("build/b.txt", "b\n").stage_all();
 
-    assert_eq!(finding_paths(&check_changed(&p), "acme/no-build"), ["build/"]);
+    assert_eq!(p.check_changed().finding_paths("acme/no-build"), ["build/"]);
 }
 
 // ----- run -----
@@ -265,7 +265,7 @@ fn s04_67_a_run_enforcement_has_a_phase_and_a_whole_action() {
     let p = Project::new();
     p.pack(&Pack::new("acme").rule("lint", shell_rule("printf 'a.txt:1 bad line\\n'; exit 1")));
     p.file("a.txt", "x\n");
-    let run = check(&p);
+    let run = p.check();
     let finding = &run.findings_of("acme/lint")[0];
     assert_eq!((finding["path"].clone(), finding["line"].clone()), (json!("a.txt"), json!(1)));
     assert_eq!(finding["message"], "bad line");
@@ -275,7 +275,7 @@ fn s04_67_a_run_enforcement_has_a_phase_and_a_whole_action() {
         "lint",
         rule_with("No whole.", json!({"run": {"phase": "lint", "files": {"shell": "true {files}"}}}), "x\n"),
     ));
-    assert_rejected(&p, "acme/rules/lint.yaml", "/enforce/0/run");
+    p.assert_refused_at("acme/rules/lint.yaml", "/enforce/0/run");
 }
 
 #[test]
@@ -289,7 +289,7 @@ fn s04_68_an_action_is_exactly_one_kind() {
             "x\n",
         ),
     ));
-    assert_rejected(&p, "acme/rules/lint.yaml", "/enforce/0/run/whole");
+    p.assert_refused_at("acme/rules/lint.yaml", "/enforce/0/run/whole");
 }
 
 #[test]
@@ -303,7 +303,7 @@ fn s04_69_a_files_action_must_receive_files() {
             "x\n",
         ),
     ));
-    assert_rejected(&p, "acme/rules/lint.yaml", "/enforce/0/run/files");
+    p.assert_refused_at("acme/rules/lint.yaml", "/enforce/0/run/files");
 }
 
 #[test]
@@ -320,7 +320,7 @@ fn s04_70_a_tool_operation_is_read_by_the_tools_reader() {
     ));
     p.file("a.py", "import os\n");
 
-    let run = check(&p);
+    let run = p.check();
     let finding = run
         .findings_of("acme/ruff")
         .into_iter()
@@ -340,7 +340,7 @@ fn s04_71_an_extension_must_be_a_check_bound_in_a_composed_pack() {
             "x\n",
         ),
     ));
-    assert_rejected(&p, "acme/rules/ext.yaml", "/enforce/0/run/whole");
+    p.assert_refused_at("acme/rules/ext.yaml", "/enforce/0/run/whole");
 }
 
 #[test]
@@ -350,7 +350,7 @@ fn s04_72_a_function_names_an_engine_function() {
         "fn",
         rule_with("Unknown function.", json!({"run": {"phase": "lint", "whole": {"function": "make-coffee"}}}), "x\n"),
     ));
-    assert_rejected(&p, "acme/rules/fn.yaml", "/enforce/0/run/whole");
+    p.assert_refused_at("acme/rules/fn.yaml", "/enforce/0/run/whole");
 }
 
 #[test]
@@ -362,9 +362,9 @@ fn s04_73_a_shell_runs_from_the_unit_with_quoted_placeholders() {
     rule["when"] = json!({"files": ["unit.toml"]});
     p.pack(&Pack::new("acme").rule("where", rule));
     unit(&p, "svc");
-    let run = check(&p);
-    assert_eq!(finding_messages(&run, "acme/where"), ["in svc"]);
-    assert_eq!(finding_paths(&run, "acme/where"), ["svc/unit.toml"]);
+    let run = p.check();
+    assert_eq!(run.finding_messages("acme/where"), ["in svc"]);
+    assert_eq!(run.finding_paths("acme/where"), ["svc/unit.toml"]);
 
     // `{files}` is shell-quoted; `{setting.<key>}` is the pack's setting.
     let p = Project::new();
@@ -382,9 +382,9 @@ fn s04_73_a_shell_runs_from_the_unit_with_quoted_placeholders() {
     p.file("README.md", "x\n");
     base(&p);
     p.file("a b.txt", "x\n").stage_all();
-    let run = check_changed(&p);
-    assert_eq!(finding_paths(&run, "acme/seen"), ["a b.txt"]);
-    assert_eq!(finding_messages(&run, "acme/seen"), ["hello"]);
+    let run = p.check_changed();
+    assert_eq!(run.finding_paths("acme/seen"), ["a b.txt"]);
+    assert_eq!(run.finding_messages("acme/seen"), ["hello"]);
 }
 
 #[test]
@@ -396,7 +396,7 @@ fn s04_74_shell_output_is_read_as_located_lines() {
     );
     p.file("a.txt", "1\n2\n3\n").file("b.txt", "1\n");
 
-    let run = check(&p);
+    let run = p.check();
     let findings = run.findings_of("acme/lint");
     assert_eq!(findings.len(), 2, "{run:?}");
     assert_eq!(findings[0]["path"], "a.txt");
@@ -409,7 +409,7 @@ fn s04_74_shell_output_is_read_as_located_lines() {
     let p = Project::new();
     p.pack(&Pack::new("acme").rule("lint", shell_rule("echo all good")));
     p.file("a.txt", "x\n");
-    let run = check(&p);
+    let run = p.check();
     run.no_finding("acme/lint").ran("acme/lint");
 }
 
@@ -424,7 +424,7 @@ fn s04_130_shell_exit_statuses() {
     );
     p.file("a.txt", "x\n");
 
-    let run = check(&p);
+    let run = p.check();
     let plain = run.findings_of("acme/plain");
     assert_eq!(plain.len(), 1, "{run:?}");
     assert!(plain[0]["message"].as_str().unwrap_or("").contains("something went wrong"));
@@ -445,7 +445,7 @@ fn s04_130_shell_exit_statuses() {
 fn s04_75_a_shell_running_a_driven_tool_directly_is_refused() {
     let p = Project::new();
     p.pack(&Pack::new("acme").rule("lint", shell_rule("ruff check .")));
-    let issue = assert_rejected(&p, "acme/rules/lint.yaml", "/enforce/0");
+    let issue = p.assert_refused_at("acme/rules/lint.yaml", "/enforce/0");
     assert!(
         issue["message"]
             .as_str()
@@ -473,10 +473,10 @@ fn s04_76_when_changed_makes_a_run_due_and_timeout_is_bounded() {
     base(&p);
 
     p.file("other.txt", "2\n").stage_all();
-    check_changed(&p).no_finding("acme/due");
+    p.check_changed().no_finding("acme/due");
 
     p.file("trigger.cfg", "2\n").stage_all();
-    check_changed(&p).ran("acme/due");
+    p.check_changed().ran("acme/due");
 
     for timeout in [0, 601] {
         let p = Project::new();
@@ -488,7 +488,7 @@ fn s04_76_when_changed_makes_a_run_due_and_timeout_is_bounded() {
                 "x\n",
             ),
         ));
-        assert_rejected(&p, "acme/rules/slow.yaml", "/enforce/0/run/timeout");
+        p.assert_refused_at("acme/rules/slow.yaml", "/enforce/0/run/timeout");
     }
 }
 
@@ -501,7 +501,7 @@ fn s04_77_base_branch_refuses_fixes() {
     );
     rule["fix"] = json!({"apply": {"shell": "true {files}"}});
     p.pack(&Pack::new("acme").rule("branch", rule));
-    assert_rejected(&p, "acme/rules/branch.yaml", "");
+    p.assert_refused_at("acme/rules/branch.yaml", "");
 }
 
 #[test]
@@ -524,11 +524,11 @@ fn s04_129_files_via_maps_files_through_related_data() {
     base(&p);
 
     p.file("src/a.txt", "a2\n").stage_all();
-    assert_eq!(finding_paths(&check_changed(&p), "acme/tests"), ["tests/test_a.txt"]);
+    assert_eq!(p.check_changed().finding_paths("acme/tests"), ["tests/test_a.txt"]);
 
     // A file no rule names is dropped: the run gets no file and runs nothing.
     p.file("src/a.txt", "a\n").file("notes.txt", "n2\n").stage_all();
-    check_changed(&p).no_finding("acme/tests");
+    p.check_changed().no_finding("acme/tests");
 
     let p = Project::new();
     p.pack(&Pack::new("acme").rule(
@@ -539,7 +539,7 @@ fn s04_129_files_via_maps_files_through_related_data() {
             "x\n",
         ),
     ));
-    assert_rejected(&p, "acme/rules/tests.yaml", "/enforce/0/run/files_via");
+    p.assert_refused_at("acme/rules/tests.yaml", "/enforce/0/run/files_via");
 }
 
 #[test]
@@ -551,8 +551,8 @@ fn s04_131_a_rule_keeps_its_own_state_directory() {
     ));
     p.file("a.txt", "x\n");
 
-    assert_eq!(finding_messages(&check(&p), "acme/count"), ["run 1"]);
-    assert_eq!(finding_messages(&check(&p), "acme/count"), ["run 2"]);
+    assert_eq!(p.check().finding_messages("acme/count"), ["run 1"]);
+    assert_eq!(p.check().finding_messages("acme/count"), ["run 2"]);
 
     let runs = p.rule_state("acme/count").join("runs");
     assert!(runs.is_file(), "no {}", runs.display());

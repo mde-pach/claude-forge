@@ -2,8 +2,7 @@
 
 use forge_tests::{Pack, Project, Value, json};
 
-use super::{applied, assert_cases_pass, behaviour_policy, deploy_guard, json_file, pack_test, passed, strings};
-use crate::s02_packs::support::assert_rejected;
+use super::{behaviour_policy, deploy_guard, json_file, strings};
 
 const REASON: &str = "Several builds in a row";
 
@@ -12,7 +11,7 @@ fn behaviour_project(behaviour: Value) -> Project {
     let p = Project::new();
     p.pack(&Pack::new("acme").policy("builds", behaviour_policy(behaviour)));
     p.file("app.txt", "x\n").commit("init");
-    applied(&p);
+    p.apply();
     p
 }
 
@@ -47,7 +46,7 @@ fn s04_116_sandbox_entries_go_under_sandbox_merging_lists_and_the_deeper_pack_wi
             .policy("sandbox", sandbox_policy(json!([{"key": "network.allowedDomains", "value": ["github.com"]}]))),
     );
     p.file("app.txt", "x\n").commit("init");
-    applied(&p);
+    p.apply();
 
     let settings = json_file(&p, ".claude/settings.local.json");
     let sandbox = &settings["sandbox"];
@@ -60,7 +59,7 @@ fn s04_116_sandbox_entries_go_under_sandbox_merging_lists_and_the_deeper_pack_wi
     let p = Project::new();
     p.pack(&Pack::new("acme").policy("sandbox", sandbox_policy(json!([{"key": "enabled", "value": true}]))));
     p.pack(&Pack::new("beta").policy("sandbox", sandbox_policy(json!([{"key": "enabled", "value": false}]))));
-    assert_rejected(&p, "policies/sandbox.yaml", "/sandbox");
+    p.assert_refused_at("policies/sandbox.yaml", "/sandbox");
 }
 
 #[test]
@@ -119,9 +118,9 @@ fn s04_120_a_reset_call_or_a_gap_restarts_the_counts() {
             },
         }),
     ));
-    let run = pack_test(&p, &["acme/builds"]);
+    let run = p.pack_test(&["acme/builds"]);
     run.success();
-    assert_cases_pass(&run, "acme/builds");
+    run.assert_cases_pass("acme/builds");
 }
 
 #[test]
@@ -133,7 +132,7 @@ fn s04_121_without_count_a_behaviour_decides_every_matching_call() {
 
     let p = Project::new();
     p.pack(&Pack::new("acme").policy("builds", behaviour_policy(json!({"decision": "deny"}))));
-    assert_rejected(&p, "acme/policies/builds.yaml", "/behaviour");
+    p.assert_refused_at("acme/policies/builds.yaml", "/behaviour");
 }
 
 #[test]
@@ -156,9 +155,9 @@ fn s04_122_after_deciding_a_behaviour_is_quiet() {
             },
         }),
     ));
-    let run = pack_test(&p, &["acme/builds"]);
+    let run = p.pack_test(&["acme/builds"]);
     run.success();
-    assert_cases_pass(&run, "acme/builds");
+    run.assert_cases_pass("acme/builds");
 }
 
 #[test]
@@ -191,7 +190,7 @@ fn s04_123_call_matcher_files_hold_when_the_call_names_a_matching_file() {
             ),
     );
     p.file("app.txt", "x\n").file("docs/a.md", "# A\n").commit("init");
-    applied(&p);
+    p.apply();
     let s = p.session();
     s.pre_tool(&s.read("src/a.md")).not_refused();
     s.pre_tool(&s.bash("cat src/a.md")).not_refused();
@@ -218,7 +217,7 @@ fn s04_125_tests_are_required_except_for_sandbox_only_policies() {
         "no-tests",
         json!({"description": "No deploys.", "guards": [{"decision": "deny", "command": {"name": ["deploy"]}}]}),
     ));
-    assert_rejected(&p, "acme/policies/no-tests.yaml", "");
+    p.assert_refused_at("acme/policies/no-tests.yaml", "");
 
     let p = Project::new();
     p.pack(&Pack::new("acme").policy("sandbox", sandbox_policy(json!([{"key": "enabled", "value": true}]))));
@@ -279,14 +278,17 @@ fn s04_126_permission_guard_and_behaviour_cases_are_judged_each_their_way() {
     );
 
     // Another tool's case is its specifier, compared as written (04.126).
-    let run = pack_test(&p, &["acme/paths", "acme/fetches", "acme/ephemeral", "acme/builds"]);
+    let run = p.pack_test(&["acme/paths", "acme/fetches", "acme/ephemeral", "acme/builds"]);
     run.success();
     for item in ["acme/paths", "acme/fetches", "acme/ephemeral", "acme/builds"] {
-        assert_cases_pass(&run, item);
+        run.assert_cases_pass(item);
     }
 
-    let run = pack_test(&p, &["acme/wrong"]);
+    let run = p.pack_test(&["acme/wrong"]);
     run.exit(1);
     let cases = run.json_lines();
-    assert!(cases.iter().any(|c| c["item"] == "acme/wrong" && c["expect"] == "match" && !passed(c)), "{run:?}");
+    assert!(
+        cases.iter().any(|c| c["item"] == "acme/wrong" && c["expect"] == "match" && c["outcome"] != "pass"),
+        "{run:?}"
+    );
 }

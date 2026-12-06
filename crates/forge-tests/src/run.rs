@@ -297,6 +297,12 @@ impl Run {
         parse_json_lines(&self.stdout).unwrap_or_else(|e| self.fail(&e))
     }
 
+    /// The load issues (severity `error`) of a `forge pack validate --json` run (02.61).
+    #[track_caller]
+    pub fn load_issues(&self) -> Vec<Value> {
+        self.json_lines().into_iter().filter(|i| i["severity"] == "error").collect()
+    }
+
     /// `findings` of a `forge check --json` report (spec 11.27).
     #[track_caller]
     pub fn findings(&self) -> Vec<Value> {
@@ -356,6 +362,49 @@ impl Run {
     pub fn ran(&self, rule: &str) -> &Self {
         if !array_at(&self.json(), "ran").iter().any(|r| r == rule) {
             self.fail(&format!("{rule} is not in `ran`"));
+        }
+        self
+    }
+
+    /// Asserts the rule did not run (it is not in `ran`, spec 11.27).
+    #[track_caller]
+    pub fn not_ran(&self, rule: &str) -> &Self {
+        if array_at(&self.json(), "ran").iter().any(|r| r == rule) {
+            self.fail(&format!("{rule} is in `ran`"));
+        }
+        self
+    }
+
+    /// stdout and stderr together, for a message whose stream the spec leaves open.
+    pub fn output(&self) -> String {
+        format!("{}\n{}", self.stdout, self.stderr)
+    }
+
+    /// The sorted paths of `rule`'s findings.
+    #[track_caller]
+    pub fn finding_paths(&self, rule: &str) -> Vec<String> {
+        let mut paths: Vec<String> =
+            self.findings_of(rule).iter().map(|f| f["path"].as_str().unwrap_or_default().to_owned()).collect();
+        paths.sort();
+        paths
+    }
+
+    /// The messages of `rule`'s findings, in report order.
+    #[track_caller]
+    pub fn finding_messages(&self, rule: &str) -> Vec<String> {
+        self.findings_of(rule).iter().map(|f| f["message"].as_str().unwrap_or_default().to_owned()).collect()
+    }
+
+    /// Asserts `forge pack test --json` (02.67) has cases of `item` and every one passed.
+    #[track_caller]
+    pub fn assert_cases_pass(&self, item: &str) -> &Self {
+        let cases: Vec<Value> = self.json_lines().into_iter().filter(|c| c["item"] == item).collect();
+        if cases.is_empty() {
+            self.fail(&format!("no case of {item}"));
+        }
+        let failed: Vec<&Value> = cases.iter().filter(|c| c["outcome"] != "pass").collect();
+        if !failed.is_empty() {
+            self.fail(&format!("failing cases of {item}: {failed:#?}"));
         }
         self
     }

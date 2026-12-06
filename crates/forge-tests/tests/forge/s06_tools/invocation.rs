@@ -20,7 +20,7 @@ fn s06_44_an_invocation_gets_no_color_and_the_tools_env() {
     tool["env"] = json!({"GG_SET": "yes"});
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     assert_eq!(finding_tuples(&run, RULE), vec![(String::new(), 0, "1|yes".to_string())], "{run:?}");
 }
@@ -44,7 +44,7 @@ fn s06_45_an_invocation_passes_the_personal_layer_argument() {
     p.file("gg.toml", "# gg\n");
     p.file(".forge/personal/tools/gg.toml", "# mine\n");
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     let messages: Vec<String> = finding_tuples(&run, RULE).into_iter().map(|f| f.2).collect();
     assert_eq!(messages.len(), 2, "{run:?}");
@@ -59,7 +59,7 @@ fn s06_46_terminal_escapes_are_removed_from_tool_output() {
         Some(out_reader()),
     );
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     assert_eq!(finding_tuples(&run, RULE), vec![("app.txt".to_string(), 1, "red word".to_string())], "{run:?}");
 }
@@ -73,7 +73,7 @@ fn s06_47_a_usage_error_is_a_note_and_no_finding() {
     p.file("app.txt", "TODO\n");
     let v = git_version();
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.success().no_finding(RULE);
     let notes = note_texts(&run, "not-enforced");
@@ -96,7 +96,7 @@ fn s06_48_a_stdin_operation_is_never_a_usage_error() {
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "lint")));
     p.file("app.txt", "TODO\n");
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     assert!(
         !run.notes().iter().any(|n| n["text"].as_str().is_some_and(|t| t.contains("rejected the command"))),
@@ -108,7 +108,7 @@ fn s06_48_a_stdin_operation_is_never_a_usage_error() {
 fn s06_50_a_tool_killed_by_a_signal_is_a_forge_failure_note() {
     let p = out_project("kill -9 $PPID", Some(out_reader()));
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.success().no_finding(RULE);
     let notes = note_texts(&run, "forge-failure");
@@ -125,7 +125,7 @@ fn s06_51_an_operation_without_a_reader_passes_its_output_through_unchanged() {
     );
     p.file("app.txt", "x\n");
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.success().ran(RULE).no_finding(RULE);
 }

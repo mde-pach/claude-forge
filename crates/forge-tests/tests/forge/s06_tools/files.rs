@@ -64,7 +64,7 @@ fn s06_5_b_a_replaced_pinned_tool_keeps_the_bundled_pin() {
     actionlint_exe();
     p.pack(&Pack::new("u").tool("actionlint", bundled_without_provision(ACTIONLINT)));
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.exit(1).has_finding_at("t/workflows", ".github/workflows/ci.yml");
 }
@@ -79,7 +79,7 @@ fn s06_6_a_tool_of_an_inactive_pack_is_known() {
     p.pack(&Pack::new("t").rule("no-todo", run_rule("gg", "lint")));
     p.file("app.txt", "x\nTODO here\n");
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.exit(1).has_finding_at(RULE, "app.txt");
 }
@@ -94,7 +94,7 @@ fn s06_7_a_tool_file_the_schema_refuses_stops_every_command() {
     for args in [vec!["check", "--all"], vec!["status"]] {
         let run = p.forge(args);
         run.exit(2);
-        let text = out(&run);
+        let text = run.output();
         assert!(
             text.contains(".forge/packs/t/tools/gg.yaml") && text.contains("/operations"),
             "the message names the file and the field\n{run:?}"

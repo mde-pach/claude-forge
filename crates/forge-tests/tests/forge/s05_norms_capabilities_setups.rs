@@ -15,12 +15,6 @@ use std::fs;
 
 use forge_tests::Project;
 
-/// `forge apply --yes`, which must succeed: writes the plan's files and the record, accepts open setups.
-#[track_caller]
-fn apply(p: &Project) {
-    p.forge(["apply", "--yes"]).success();
-}
-
 /// The norms files `.claude/rules/forge-<prefix>*.md`, sorted by name, as (name, content).
 fn norms_files(p: &Project, prefix: &str) -> Vec<(String, String)> {
     let dir = p.path(".claude/rules");

@@ -24,7 +24,7 @@ fn s09_100_a_permission_request_is_answered_only_when_routed_to_the_reviewer() {
 #[test]
 fn s09_101_a_notification_answers_a_terminal_sequence() {
     let p = Project::without_git();
-    apply_user(&p);
+    p.apply_user();
     let s = p.session().user_level();
     let seq = |s: &forge_tests::Session, msg: &str| {
         s.notification(msg, "permission_prompt").terminal_sequence().unwrap_or_default()
@@ -65,7 +65,7 @@ fn s09_103_the_store_lives_under_the_state_root() {
     assert_eq!(git_status(&p), "", "the session wrote into the repository");
 
     let outside = Project::without_git();
-    apply_user(&outside);
+    outside.apply_user();
     let u = outside.session().unattended().user_level();
     u.pre_tool(&u.bash("npx -y cowsay hi")).denies(REVIEW_NEEDED);
     assert!(outside.user_session_store(u.id()).is_dir(), "no user-level store");

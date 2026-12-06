@@ -74,7 +74,7 @@ fn s08_4_check_needs_no_record() {
     let p = grep_project(&[]);
     p.file("app.txt", "TODO\n");
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     p.assert_absent("forge.lock");
     run.exit(1).has_finding_at(RULE, "app.txt");
@@ -88,7 +88,7 @@ fn s08_5_a_forge_and_claude_paths_at_any_depth_are_never_judged() {
     p.file("pkg/.claude/notes.txt", "TODO\n");
     p.file("app.txt", "x\n");
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.success().no_finding(RULE);
 }
@@ -104,7 +104,7 @@ fn s08_5_b_files_of_an_excluded_role_are_never_judged() {
     p.file("gen/out.txt", "TODO\n");
     p.file("app.txt", "TODO\n");
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     let paths: Vec<String> = finding_tuples(&run, RULE).into_iter().map(|f| f.0).collect();
     assert_eq!(paths, vec!["app.txt"], "{run:?}");
@@ -116,7 +116,7 @@ fn s08_5_c_any_file_name_is_taken_as_it_is() {
     p.file("odd name.txt", "TODO\n");
     p.file("tab\tname.txt", "TODO\n");
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.has_finding_at(RULE, "odd name.txt").has_finding_at(RULE, "tab\tname.txt");
 }
@@ -129,10 +129,10 @@ fn s08_6_a_the_commit_check_runs_no_advice_rule() {
     p.file("app.txt", "x\n").commit("init");
     p.file("app.txt", "x\nTODO\n").stage(&["app.txt"]);
 
-    let run = check_changed(&p);
+    let run = p.check_changed();
 
     run.success().no_finding(RULE);
-    assert_not_ran(&run, RULE);
+    run.not_ran(RULE);
 }
 
 #[test]
@@ -140,7 +140,7 @@ fn s08_6_b_the_full_report_lists_advice_and_passes() {
     let p = one_rule(grep_with_severity("advice"));
     p.file("app.txt", "TODO\n");
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.success();
     assert_eq!(run.json()["status"], "pass");
@@ -153,7 +153,7 @@ fn s08_6_c_advice_in_turn_is_an_error_in_the_commit_check() {
     p.file("app.txt", "x\n").commit("init");
     p.file("app.txt", "x\nTODO\n").stage(&["app.txt"]);
 
-    let run = check_changed(&p);
+    let run = p.check_changed();
 
     run.exit(1);
     assert_eq!(run.findings_of(RULE)[0]["severity"], "error", "{run:?}");
@@ -232,7 +232,7 @@ fn s08_6_h_the_full_report_has_no_cap() {
     let p = grep_project(&[]);
     p.file("app.txt", &"TODO\n".repeat(20));
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     assert_eq!(run.findings_of(RULE).len(), 20, "{run:?}");
 }
@@ -252,7 +252,7 @@ fn s08_6_i_advice_in_the_commit_check_is_shown_and_never_blocks() {
     p.file("app.txt", "x\n").commit("init");
     p.file("app.txt", "y\n").stage(&["app.txt"]);
 
-    let run = check_changed(&p);
+    let run = p.check_changed();
 
     run.success();
     assert_eq!(run.json()["status"], "pass", "advice-only ends as pass\n{run:?}");
@@ -272,7 +272,7 @@ fn s08_6_j_the_full_report_lists_no_increase_matches_as_advice() {
     }));
     p.file("app.txt", "TODO\n");
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.success();
     assert_eq!(run.findings_of(RULE)[0]["severity"], "advice", "{run:?}");
@@ -284,7 +284,7 @@ fn s08_6_k_the_commit_check_caps_a_rule_run_at_15() {
     p.file("app.txt", "x\n").commit("init");
     p.file("app.txt", &"TODO\n".repeat(20)).stage(&["app.txt"]);
 
-    let run = check_changed(&p);
+    let run = p.check_changed();
 
     assert_eq!(run.findings_of(RULE).len(), 15, "{run:?}");
 }
@@ -312,7 +312,7 @@ fn s08_8_a_the_commit_check_judges_only_staged_paths() {
     p.file("a.txt", "y\n").stage(&["a.txt"]);
     p.file("b.txt", "TODO\n");
 
-    let run = check_changed(&p);
+    let run = p.check_changed();
 
     run.success().no_finding(RULE);
 }
@@ -322,7 +322,7 @@ fn s08_8_b_before_the_first_commit_every_staged_path_is_judged() {
     let p = grep_project(&[]);
     p.file("a.txt", "TODO\n").stage(&["a.txt"]);
 
-    let run = check_changed(&p);
+    let run = p.check_changed();
 
     run.exit(1).has_finding_at(RULE, "a.txt");
 }
@@ -338,7 +338,7 @@ fn s08_9_a_a_reference_without_a_merge_base_does_not_run() {
     let run = p.forge(["check", "--since", "other"]);
 
     run.exit(2);
-    assert!(out(&run).contains("no merge base for other and HEAD (fetch it: git fetch origin "), "{run:?}");
+    assert!(run.output().contains("no merge base for other and HEAD (fetch it: git fetch origin "), "{run:?}");
 }
 
 #[test]
@@ -366,7 +366,7 @@ fn s08_10_the_whole_project_is_tracked_and_untracked_files_not_ignored() {
     p.file("untracked.txt", "TODO\n");
     p.file("ignored.txt", "TODO\n");
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     let mut paths: Vec<String> = finding_tuples(&run, RULE).into_iter().map(|f| f.0).collect();
     paths.sort();
@@ -387,7 +387,7 @@ fn s08_11_a_ratchet_counts_the_base_copy_from_the_base_commit() {
     p.file("app.txt", "TODO one\n").commit("init");
     p.file("app.txt", "TODO one\nTODO two\n").stage(&["app.txt"]);
 
-    let run = check_changed(&p);
+    let run = p.check_changed();
 
     run.exit(1);
     assert_eq!(
@@ -438,7 +438,7 @@ fn s08_15_a_branch_enforcement_judges_the_change_since_the_branch_start() {
     p.file("CHANGELOG.md", "# Changes\n- a\n").commit("changelog");
     p.file("src/a.txt", "a2\n").stage(&["src/a.txt"]);
 
-    let run = check_changed(&p);
+    let run = p.check_changed();
 
     run.success().no_finding(RULE).ran(RULE);
 }
@@ -449,7 +449,7 @@ fn s08_16_without_main_the_default_branch_is_master() {
     p.file("CHANGELOG.md", "# Changes\n- a\n").commit("changelog");
     p.file("src/a.txt", "a2\n").stage(&["src/a.txt"]);
 
-    let run = check_changed(&p);
+    let run = p.check_changed();
 
     run.success().no_finding(RULE);
     assert!(
@@ -464,7 +464,7 @@ fn s08_17_a_branch_finding_about_a_file_the_run_did_not_change_is_dropped() {
     p.file("src/b.txt", "b2\n").commit("b without changelog");
     p.file("src/a.txt", "a2\n").stage(&["src/a.txt"]);
 
-    let run = check_changed(&p);
+    let run = p.check_changed();
 
     let paths: Vec<String> = finding_tuples(&run, RULE).into_iter().map(|f| f.0).collect();
     assert_eq!(paths, vec!["src/a.txt"], "{run:?}");
@@ -476,7 +476,7 @@ fn s08_18_without_a_default_branch_the_runs_own_change_is_judged_with_a_note() {
     p.file("CHANGELOG.md", "# Changes\n- a\n").commit("changelog");
     p.file("src/a.txt", "a2\n").stage(&["src/a.txt"]);
 
-    let run = check_changed(&p);
+    let run = p.check_changed();
 
     run.exit(1).has_finding_at(RULE, "src/a.txt");
     assert!(

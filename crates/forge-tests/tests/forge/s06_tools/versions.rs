@@ -52,7 +52,7 @@ fn s06_34_an_operation_call_takes_the_range_covering_the_version() {
     ]));
     let p = with(tool, run_rule("gg", "lint"));
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     assert_eq!(finding_tuples(&run, RULE), vec![("app.txt".to_string(), 2, "TODO here".to_string())], "{run:?}");
 }
@@ -66,7 +66,7 @@ fn s06_35_a_null_template_is_refused_with_cannot() {
     let p = with(tool, run_rule("gg", "lint"));
     let v = git_version();
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.success().no_finding(RULE);
     assert_one_note(
@@ -83,7 +83,7 @@ fn s06_36_a_call_on_an_uncovered_version_is_refused() {
     let p = with(tool, run_rule("gg", "lint"));
     let v = git_version();
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.success().no_finding(RULE);
     assert_one_note(
@@ -101,7 +101,7 @@ fn s06_37_a_version_newer_than_verified_is_driven_by_the_newest_range() {
     let p = with(tool, run_rule("gg", "lint"));
     let v = git_version();
 
-    let checked = check_all(&p);
+    let checked = p.check_all();
     let status = p.forge(["status"]);
 
     checked.exit(1).has_finding_at(RULE, "app.txt");
@@ -131,7 +131,7 @@ fn s06_38_b_a_double_braced_span_is_literal_text() {
     let tool = gg_out(r"printf '%s\n' '{{.File}}'", Some(message_reader()));
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     assert_eq!(finding_tuples(&run, RULE), vec![(String::new(), 0, "{{.File}}".to_string())], "{run:?}");
 }
@@ -150,7 +150,7 @@ fn s06_39_a_arguments_fill_the_positional_placeholders_then_args() {
     });
     let p = with(tool, rule);
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     assert_eq!(
         finding_tuples(&run, RULE),
@@ -175,7 +175,7 @@ fn s06_39_b_without_args_in_the_template_the_rest_is_appended() {
     });
     let p = with(tool, rule);
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     assert_eq!(finding_tuples(&run, RULE), vec![("app.txt".to_string(), 4, "FIXME now".to_string())], "{run:?}");
 }
@@ -265,7 +265,7 @@ fn s06_144_a_two_part_version_reads_as_its_patch_zero() {
     ]));
     let p = with(tool, run_rule("gg", "lint"));
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     assert_eq!(
         finding_tuples(&run, RULE),

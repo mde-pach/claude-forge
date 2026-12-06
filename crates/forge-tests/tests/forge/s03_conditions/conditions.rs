@@ -3,7 +3,8 @@
 use forge_tests::{Pack, Project, json};
 
 use super::fixtures::*;
-use crate::s02_packs::support::*;
+use forge_tests::fixtures::*;
+use forge_tests::report::entry;
 
 #[test]
 fn s03_1_a_condition_is_atoms_all_any_not() {
@@ -17,7 +18,7 @@ fn s03_1_a_condition_is_atoms_all_any_not() {
         }),
     ));
     p.file("a.txt", "MARK\n").file("one.flag", "");
-    let active = |p: &Project| !check(p).findings_of("acme/marker").is_empty();
+    let active = |p: &Project| !p.check().findings_of("acme/marker").is_empty();
 
     assert!(!active(&p), "one.flag alone: the `any` fails");
     p.file("three.flag", "");
@@ -34,7 +35,7 @@ fn s03_2_an_absent_condition_holds() {
     p.pack(&Pack::new("acme").rule("marker", marker_rule()));
     p.file("a.txt", "MARK\n");
 
-    check(&p).has_finding_at("acme/marker", "a.txt");
+    p.check().has_finding_at("acme/marker", "a.txt");
 }
 
 #[test]
@@ -45,10 +46,10 @@ fn s03_3_a_condition_is_judged_per_unit() {
     unit(&p, "api");
     unit(&p, "web");
     p.file("api/on.flag", "").file("api/a.txt", "MARK\n").file("web/a.txt", "MARK\n").file("a.txt", "MARK\n");
-    assert_eq!(finding_paths(&check(&p), "acme/marker"), ["api/a.txt"]);
+    assert_eq!(p.check().finding_paths("acme/marker"), ["api/a.txt"]);
 
     p.file("on.flag", "");
-    assert_eq!(finding_paths(&check(&p), "acme/marker"), ["a.txt", "api/a.txt", "web/a.txt"]);
+    assert_eq!(p.check().finding_paths("acme/marker"), ["a.txt", "api/a.txt", "web/a.txt"]);
 }
 
 #[test]
@@ -64,7 +65,7 @@ fn s03_4_truth_combines_as_kleene_logic() {
     );
     p.file("here.flag", "");
 
-    let report = status(&p);
+    let report = p.status_json();
 
     assert!(entry(&report["rules"], "acme/any-true").is_some(), "{report:#}");
     assert!(entry(&report["rules"], "acme/not-unknown").is_some(), "{report:#}");
@@ -88,13 +89,13 @@ fn s03_5_a_run_atom_at_plan_time_reads_nothing() {
 fn s03_6_a_plan_time_site_refuses_run_atoms_and_machine_facts() {
     let p = Project::new();
     p.pack(&marked_when("acme", json!({"env": {"var": "ACME_X"}})));
-    let issue = assert_rejected(&p, ".forge/packs/acme/pack.yaml", "/when");
+    let issue = p.assert_refused_at(".forge/packs/acme/pack.yaml", "/when");
     assert!(issue["message"].as_str().unwrap_or_default().contains("env"), "{issue:#}");
 
     let q = Project::new();
     q.pack(&facts_pack());
     q.pack(&marked_when("acme", json!({"facts": {"acme.mode": "on"}})));
-    let issue = assert_rejected(&q, ".forge/packs/acme/pack.yaml", "/when");
+    let issue = q.assert_refused_at(".forge/packs/acme/pack.yaml", "/when");
     assert!(issue["message"].as_str().unwrap_or_default().contains("acme.mode"), "{issue:#}");
 }
 
@@ -103,7 +104,7 @@ fn s03_7_an_atom_a_site_does_not_allow_is_refused() {
     // `rules` is allowed only in a setup's and a setup action's `when`
     let p = Project::new();
     p.pack(&marked_when("acme", json!({"rules": ["acme/marker"]})));
-    assert_rejected(&p, ".forge/packs/acme/pack.yaml", "/when");
+    p.assert_refused_at(".forge/packs/acme/pack.yaml", "/when");
 
     // a signal's `when` takes no `packs` atom
     let q = Project::new();
@@ -111,7 +112,7 @@ fn s03_7_an_atom_a_site_does_not_allow_is_refused() {
         "facts": {"acme.kind": {"description": "A kind.", "otherwise": "none"}},
         "signals": {"acme.kind": [{"rank": 10, "value": "a", "when": {"packs": ["code"]}}]},
     })));
-    assert_rejected(&q, ".forge/packs/acme/ecosystem.yaml", "/signals");
+    q.assert_refused_at(".forge/packs/acme/ecosystem.yaml", "/signals");
 }
 
 #[test]
@@ -119,7 +120,7 @@ fn s03_8_a_fact_atom_names_a_value_the_fact_can_take() {
     let p = Project::new();
     p.pack(&facts_pack());
     p.pack(&marked_when("acme", json!({"facts": {"acme.kind": "purple"}})));
-    assert_rejected(&p, ".forge/packs/acme/pack.yaml", "/when");
+    p.assert_refused_at(".forge/packs/acme/pack.yaml", "/when");
 
     let q = Project::new();
     q.pack(&facts_pack());
@@ -139,7 +140,7 @@ fn s03_9_a_plan_time_false_deactivates_and_unknown_keeps() {
     // api: unknown at plan time, so active, and its run atom holds at run time; web: false at plan time
     let run = checked_with(&p, "ACME_X", "1");
 
-    assert_eq!(finding_paths(&run, "acme/marker"), ["api/a.txt"]);
+    assert_eq!(run.finding_paths("acme/marker"), ["api/a.txt"]);
 }
 
 #[test]
@@ -151,7 +152,7 @@ fn s03_10_a_run_judges_the_remaining_run_atoms() {
     p.pack(&Pack::new("acme").rule("marker", rule));
     p.file("a.txt", "MARK\n");
 
-    let skipped = check(&p);
+    let skipped = p.check();
     skipped.no_finding("acme/marker");
     assert!(
         skipped.notes().iter().any(|n| n["rule"] == "acme/marker"
@@ -173,7 +174,7 @@ fn s03_11_status_shows_the_failing_branch_in_one_line() {
     );
     p.file("present.flag", "");
 
-    let text = status_text(&p);
+    let text = p.status_text();
 
     let pack =
         text.lines().find(|l| l.contains("acme/sub") && l.contains("not active")).unwrap_or_else(|| panic!("{text}"));
@@ -198,7 +199,7 @@ fn s03_13_a_deferred_condition_is_shown_as_judged_when_it_runs() {
     let p = Project::new();
     p.pack(&Pack::new("acme").rule("marker", marker_when(json!({"env": {"var": "ACME_X"}}))));
 
-    let text = status_text(&p);
+    let text = p.status_text();
 
     let line = text.lines().find(|l| l.contains("judged when it runs: ")).unwrap_or_else(|| panic!("{text}"));
     assert!(line.contains("ACME_X"), "{line}");

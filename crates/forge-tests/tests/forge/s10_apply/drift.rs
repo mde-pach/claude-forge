@@ -12,20 +12,20 @@ fn drift_json(p: &Project, args: &[&str]) -> Value {
 #[test]
 fn s10_45_every_command_reports_the_same_drift() {
     let p = fresh();
-    apply(&p);
+    p.apply();
     let norms = norms_file(&p);
     p.file(&norms, "edited by hand\n");
     let diff = drift_json(&p, &["diff"]);
     assert_eq!(drift_json(&p, &["status"]), diff);
     assert!(diff.to_string().contains(&norms), "{diff}");
-    assert!(said(&p.forge(["apply", "--yes"])).contains(&norms));
-    assert!(said(&p.forge(["remove", "--dry-run"])).contains(&norms));
+    assert!((&p.forge(["apply", "--yes"])).output().contains(&norms));
+    assert!((&p.forge(["remove", "--dry-run"])).output().contains(&norms));
 }
 
 #[test]
 fn s10_46_an_owned_file_with_another_hash_is_modified() {
     let p = fresh();
-    apply(&p);
+    p.apply();
     let norms = norms_file(&p);
     p.file(&norms, "edited by hand\n");
     let run = p.forge(["diff"]);
@@ -49,7 +49,7 @@ fn s10_48_entry_missing_and_entry_overridden() {
     let p = Project::new();
     p.pack(&Pack::new("acme").policy("sandbox", SANDBOX_ON));
     p.commit("init");
-    apply(&p);
+    p.apply();
     let mut s = settings(&p);
     s["permissions"]["ask"].as_array_mut().expect("ask").retain(|v| v != "Edit(forge.lock)");
     p.file(".claude/settings.json", &s.to_string());
@@ -87,7 +87,7 @@ fn s10_50_include_missing_and_owned_keys_drift() {
     p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\n\n[tool.ruff]\nline-length = 100\n");
     p.file("shop.py", "def total(xs: list[int]) -> int:\n    return sum(xs)\n");
     p.commit("init");
-    apply(&p);
+    p.apply();
     let pyproject = p.read("pyproject.toml");
     p.file("pyproject.toml", &pyproject.replace("extend = \".forge/tools/ruff.toml\"\n", ""));
     let out = p.forge(["diff"]).stdout;
@@ -96,7 +96,7 @@ fn s10_50_include_missing_and_owned_keys_drift() {
     // Without a terminal or --yes the include is not written back: 05.72's line; exit 1 (11, "a confirmation was
     // needed without a terminal").
     p.forge(["apply"]).exit(1).stderr_has("setup is incomplete; re-run with --yes");
-    apply(&p);
+    p.apply();
     p.assert_file_has("pyproject.toml", "extend = \".forge/tools/ruff.toml\"");
 
     // Owned keys: one includes entry per key; drift names the file, the key, its recorded and actual value.
@@ -117,7 +117,7 @@ fn s10_50_include_missing_and_owned_keys_drift() {
     assert!(out.lines().any(|l| l.contains(&file) && l.contains(&leaf) && l.contains("absent")), "{out}");
 
     // The project's own keys in that file are never drift.
-    apply(&p);
+    p.apply();
     let text = p.read("pyproject.toml");
     p.file("pyproject.toml", &text.replace("line-length = 100", "line-length = 120"));
     p.forge(["diff"]).success();
@@ -126,7 +126,7 @@ fn s10_50_include_missing_and_owned_keys_drift() {
 #[test]
 fn s10_51_machine_artifacts_are_never_drift_on_another_clone() {
     let a = fresh();
-    apply(&a);
+    a.apply();
     a.commit("apply");
     let b = Project::new();
     b.git(["pull", "-q", &a.root().display().to_string(), "main"]);

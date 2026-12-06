@@ -24,7 +24,7 @@ fn s07_21_a_personal_entry_takes_an_item_the_project_left_off() {
     p.forge_yaml("decisions:\n  t: {off: \"not for everyone\"}\n");
     p.personal_yaml("decisions:\n  t/no-todo: personal\n");
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.exit(1).has_finding(RULE).no_finding(CHILD);
 }
@@ -35,7 +35,7 @@ fn s07_22_the_personal_file_never_changes_what_the_project_binds() {
     p.forge_yaml("decisions:\n  t: project\n");
     p.personal_yaml("decisions:\n  t/child: personal\n");
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.exit(1).has_finding(RULE).has_finding(CHILD);
 }
@@ -206,7 +206,7 @@ fn messages(run: &Run) -> Vec<String> {
 fn s07_30_a_a_file_glob_holds_the_findings_of_its_rule() {
     let p = accepted(json!([{"rule": RULE, "file": "notes/**", "reason": "notes are drafts"}]));
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     assert_eq!(messages(&run), vec!["TODO one is left", "TODO two is left"], "{run:?}");
 }
@@ -215,7 +215,7 @@ fn s07_30_a_a_file_glob_holds_the_findings_of_its_rule() {
 fn s07_30_b_a_text_holds_the_finding_whose_message_it_equals() {
     let p = accepted(json!([{"rule": RULE, "text": "  TODO one is left ", "reason": "known"}]));
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     assert_eq!(messages(&run), vec!["TODO two is left", "TODO three is left"], "{run:?}");
 }
@@ -224,7 +224,7 @@ fn s07_30_b_a_text_holds_the_finding_whose_message_it_equals() {
 fn s07_30_c_a_text_with_its_path_line_prefix_holds_the_finding() {
     let p = accepted(json!([{"rule": RULE, "text": "app.txt:2 TODO one is left", "reason": "known"}]));
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     assert_eq!(messages(&run), vec!["TODO two is left", "TODO three is left"], "{run:?}");
 }
@@ -240,7 +240,7 @@ fn s07_31_a_finding_about_no_file_is_never_held_by_a_file_entry() {
     p.file("app.txt", "x\n");
     p.forge_yaml(forge_tests::Doc::from(json!({"accept": [{"rule": RULE, "file": "**", "reason": "everything"}]})));
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.exit(1).has_finding(RULE);
 }
@@ -286,17 +286,17 @@ fn s07_32_a_held_finding_is_dropped_and_later_phases_run() {
     p.file("app.txt", "x\nTODO\n").stage(&["app.txt"]);
     p.forge_yaml(forge_tests::Doc::from(json!({"accept": [{"rule": RULE, "file": "app.txt", "reason": "kept"}]})));
 
-    let run = check_changed(&p);
+    let run = p.check_changed();
 
     run.success().no_finding(RULE);
-    assert_ran(&run, "t/tests");
+    run.ran("t/tests");
 }
 
 #[test]
 fn s07_33_a_file_entry_holds_every_finding_of_its_rule_in_those_files_only() {
     let p = accepted(json!([{"rule": RULE, "file": "app.txt", "reason": "kept"}]));
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     assert_eq!(
         finding_tuples(&run, RULE),
@@ -332,7 +332,7 @@ fn roles_project(forge_yaml: &str) -> Project {
 fn s07_34_a_roles_add_adds_patterns() {
     let p = roles_project("roles:\n  drafts: {add: [\"notes/**\"]}\n");
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.has_finding_at(RULE, "drafts/a.txt").has_finding_at(RULE, "notes/b.txt");
 }
@@ -341,7 +341,7 @@ fn s07_34_a_roles_add_adds_patterns() {
 fn s07_34_b_roles_set_replaces_them() {
     let p = roles_project("roles:\n  drafts: {set: [\"notes/**\"]}\n");
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     let paths: Vec<String> = finding_tuples(&run, RULE).into_iter().map(|f| f.0).collect();
     assert_eq!(paths, vec!["notes/b.txt"], "{run:?}");
@@ -408,8 +408,8 @@ fn s07_37_a_packs_settings_reach_its_rules_shell_actions() {
     other.file("app.txt", "x\n");
     other.forge_yaml("settings:\n  t: {word: goodbye}\n");
 
-    let passes = check_all(&hello);
-    let fails = check_all(&other);
+    let passes = hello.check_all();
+    let fails = other.check_all();
 
     passes.success().ran("t/word");
     fails.exit(1).has_finding("t/word");

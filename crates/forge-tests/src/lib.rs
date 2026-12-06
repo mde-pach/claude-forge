@@ -16,6 +16,7 @@
 //! - [`http`]: one loopback HTTP server with a handler ([`HttpServer`]), and the release mirror every project's Forge
 //!   downloads through (12.54), which fetches each upstream file once into the shared cache.
 //! - [`release`]: local releases over loopback HTTP, launcher stubs.
+//! - [`fixtures`]: the test items and projects several chapters share.
 //! - [`gg`]: the `gg` test tool (git) and its rules; [`report`]: note, finding and section assertions;
 //!   [`record`]: record readers; [`files`]: hashes, tree snapshots, waiting.
 //! - [`npm`]: a fixture's project-sourced npm tools installed with the pinned Bun ([`Project::install_npm_tools`]).
@@ -25,6 +26,7 @@
 #![allow(clippy::disallowed_methods)]
 
 pub mod files;
+pub mod fixtures;
 pub mod gg;
 pub mod http;
 pub mod npm;
@@ -56,3 +58,11 @@ pub use serve::Served;
 pub use session::{Cycle, HookResponse, Session, ToolCall, contexts};
 pub use terminal::Terminal;
 pub use yaml::Doc;
+
+/// `base` with the members of `fields` set on it (both JSON objects).
+pub fn merge(mut base: Value, fields: Value) -> Value {
+    if let (Some(to), Value::Object(from)) = (base.as_object_mut(), fields) {
+        to.extend(from);
+    }
+    base
+}

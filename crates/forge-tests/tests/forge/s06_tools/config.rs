@@ -58,9 +58,9 @@ fn s06_56_a_config_location_is_a_file_a_table_or_ends_the_search() {
     file.file("pyproject.toml", "[project]\nname = \"a\"\nversion = \"0\"\n");
     file.file("gg.toml", "x = 1\n");
 
-    let by_table = check_all(&table);
-    let by_end = check_all(&ended);
-    let by_file = check_all(&file);
+    let by_table = table.check_all();
+    let by_end = ended.check_all();
+    let by_file = file.check_all();
 
     by_table.exit(1).has_finding_at(RULE, "app.txt");
     // The bundled python pack is active here too (pyproject.toml, .venv), and its type check fails on this
@@ -75,7 +75,7 @@ fn s06_58_a_tool_without_config_is_configured_wherever_it_runs() {
     let p = configured_gg(Value::Null);
     p.file("pyproject.toml", "[project]\nname = \"a\"\nversion = \"0\"\n");
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.exit(1).has_finding_at(RULE, "app.txt");
 }
@@ -191,7 +191,7 @@ fn s06_65_a_project_key_that_replaces_forges_settings_is_named() {
     let run = p.forge(["apply", "--yes"]);
 
     assert!(
-        out(&run).contains(
+        run.output().contains(
             "ruff.toml: lint.select replaces the settings of .forge/tools/ruff.toml, which it includes, so the project's rules are not enforced: make it lint.extend-select"
         ),
         "{run:?}"

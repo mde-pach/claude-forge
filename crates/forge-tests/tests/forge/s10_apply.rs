@@ -15,7 +15,9 @@ mod tools;
 
 use forge_tests::{Pack, Project};
 
-use crate::s09_session::support::*;
+use forge_tests::files::{file_sha256, mtimes, tree};
+use forge_tests::fixtures::*;
+use forge_tests::record::{record_entries, record_table, recorded_files};
 
 /// The `acme` pack with a norm (so apply writes an owned norms file) and the TODO rule.
 pub(crate) fn normed() -> Pack {
@@ -38,11 +40,6 @@ pub(crate) fn norms_file(p: &Project) -> String {
         .into_iter()
         .find(|f| f.starts_with(".claude/rules/forge-") && f.ends_with(".md"))
         .unwrap_or_else(|| panic!("no norms file in forge.lock:\n{}", p.read("forge.lock")))
-}
-
-/// stdout and stderr of a run, together.
-pub(crate) fn said(run: &forge_tests::Run) -> String {
-    format!("{}\n{}", run.stdout, run.stderr)
 }
 
 /// A pre-commit configuration (a hook manager's file, pack data of the pre-commit pack).

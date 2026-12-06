@@ -80,7 +80,7 @@ fn s12_38_self_update_leaves_package_manager_installs_to_them(#[case] method: Op
         p.root(),
     );
     run.exit(1);
-    assert!(said(&run).contains(want), "{run:?}");
+    assert!(run.output().contains(want), "{run:?}");
     assert_eq!(fs::read(dir.join("claude-forge")).expect("installed"), before, "the install was replaced");
 }
 

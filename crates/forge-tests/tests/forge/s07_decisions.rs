@@ -7,28 +7,10 @@
 
 use forge_tests::{Pack, Project, Run};
 
-use crate::s06_tools::support::*;
-
-/// The rules that ran in a `--json` run report.
-fn ran(run: &Run) -> Vec<String> {
-    run.json()["ran"]
-        .as_array()
-        .cloned()
-        .unwrap_or_default()
-        .iter()
-        .filter_map(|r| r.as_str().map(str::to_string))
-        .collect()
-}
-
-#[track_caller]
-fn assert_ran(run: &Run, rule: &str) {
-    assert!(ran(run).iter().any(|r| r == rule), "{rule} did not run\n{run:?}");
-}
-
-#[track_caller]
-fn assert_not_ran(run: &Run, rule: &str) {
-    assert!(!ran(run).iter().any(|r| r == rule), "{rule} ran\n{run:?}");
-}
+use forge_tests::files::some_file_has;
+use forge_tests::fixtures::*;
+use forge_tests::gg::*;
+use forge_tests::report::*;
 
 /// Pack `t` with `t/no-todo` (grep TODO) and child pack `t/child` with `t/child/no-fixme` (grep FIXME).
 fn tree() -> Pack {

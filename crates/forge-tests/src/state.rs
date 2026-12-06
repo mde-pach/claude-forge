@@ -115,12 +115,12 @@ impl Project {
         self.forge(["pack", "validate", "--json"])
     }
 
-    /// The issues of severity other than `warning` (load issues), which must make `forge pack validate` exit 1.
+    /// The load issues, which must make `forge pack validate` exit 1.
     #[track_caller]
     pub fn load_errors(&self) -> Vec<Value> {
         let run = self.pack_validate();
         run.exit(1);
-        run.json_lines().into_iter().filter(|i| i["severity"] != "warning").collect()
+        run.load_issues()
     }
 
     /// Asserts a load issue in a file whose path ends with `file`, whose message contains `message`.
@@ -135,6 +135,32 @@ impl Project {
         self
     }
 
+    /// Asserts a load issue in a file whose path contains `file`, at a JSON pointer starting with `pointer` (02.52,
+    /// 02.61); returns it.
+    #[track_caller]
+    pub fn assert_refused_at(&self, file: &str, pointer: &str) -> Value {
+        let issues = self.load_errors();
+        issues
+            .iter()
+            .find(|i| {
+                i["file"].as_str().is_some_and(|f| f.contains(file))
+                    && i["pointer"].as_str().is_some_and(|ptr| ptr.starts_with(pointer))
+            })
+            .cloned()
+            .unwrap_or_else(|| panic!("no load issue in {file} at {pointer}: {issues:#?}"))
+    }
+
+    /// Asserts a load issue whose message contains `text`; returns it.
+    #[track_caller]
+    pub fn assert_refused_saying(&self, text: &str) -> Value {
+        let issues = self.load_errors();
+        issues
+            .iter()
+            .find(|i| i["message"].as_str().is_some_and(|m| m.contains(text)))
+            .cloned()
+            .unwrap_or_else(|| panic!("no load issue saying {text:?}: {issues:#?}"))
+    }
+
     /// Asserts the packs load: `forge pack validate --json` exits 0.
     #[track_caller]
     pub fn assert_loads(&self) -> &Self {
@@ -142,7 +168,23 @@ impl Project {
         self
     }
 
-    // ----- `forge status --json` -----
+    // ----- `forge status`, `forge explain` -----
+
+    /// `forge status` as text, which must exit 0 (11.20).
+    #[track_caller]
+    pub fn status_text(&self) -> String {
+        let run = self.forge(["status"]);
+        run.success();
+        run.stdout
+    }
+
+    /// `forge explain <id> --json`, which must exit 0.
+    #[track_caller]
+    pub fn explain(&self, id: &str) -> Value {
+        let run = self.forge(["explain", id, "--json"]);
+        run.success();
+        run.json()
+    }
 
     /// The notes recorded so far, of `kind`, read (and cleared) through `forge status --json`.
     #[track_caller]

@@ -43,7 +43,7 @@ fn rows(settings: &forge_tests::Value, user: bool) -> Vec<Row> {
 #[test]
 fn s09_1_apply_registers_exactly_the_hook_entries_of_its_level() {
     let p = ready(&[todo_pack()]);
-    apply_user(&p);
+    p.apply_user();
 
     let mut project = vec![
         row(("SessionStart", Some("startup|resume|clear|compact"), "session-start", 10, None, false)),
@@ -122,7 +122,7 @@ fn s09_3_a_server_tool_reaches_the_entries_of_its_kind() {
     p.file("shop.py", "print(1)\n");
     p.pack(&todo_pack());
     p.commit("init");
-    apply(&p);
+    p.apply();
     p.commit("apply");
     let entries = forge_entries(&json_at(&p, ".claude/settings.json"));
     let pre = entries
@@ -220,7 +220,7 @@ fn s09_9_the_reviewer_is_judged_by_refusals_and_guards_but_never_by_runs() {
 #[test]
 fn s09_10_each_level_judges_its_own_policies() {
     let p = ready(&[acme()]);
-    apply_user(&p);
+    p.apply_user();
     let s = p.session();
     s.pre_tool(&s.bash("shipit now")).denies(SHIPIT_REASON);
     s.clone().user_level().pre_tool(&s.bash("shipit now")).no_opinion();
@@ -228,7 +228,7 @@ fn s09_10_each_level_judges_its_own_policies() {
     s.pre_tool(&s.bash("git reset --hard")).no_opinion();
 
     let elsewhere = Project::without_git();
-    apply_user(&elsewhere);
+    elsewhere.apply_user();
     let s = elsewhere.session().user_level();
     s.pre_tool(&s.bash("git reset --hard")).denies("git reset --hard");
 }
@@ -241,8 +241,8 @@ fn s09_11_the_user_guard_reads_the_projects_facts_and_turn_snapshot() {
     p.file(".gitignore", "node_modules/\n");
     p.pack(&todo_pack());
     p.commit("init");
-    apply(&p);
-    apply_user(&p);
+    p.apply();
+    p.apply_user();
     p.commit("apply");
 
     let s = p.session();
@@ -262,7 +262,7 @@ fn s09_11_the_user_guard_reads_the_projects_facts_and_turn_snapshot() {
 #[test]
 fn s09_12_with_the_user_level_the_internals_are_refused_once_by_it() {
     let p = ready(&[todo_pack()]);
-    apply_user(&p);
+    p.apply_user();
     let s = p.session();
     let call = s.write("forge.lock", "forge = \"0.0.1\"\n");
     s.clone().user_level().pre_tool(&call).denies(INTERNALS);
@@ -279,7 +279,7 @@ fn s09_13_without_the_user_level_the_project_refuses_the_internals() {
 #[test]
 fn s09_14_with_the_user_level_a_permission_request_is_reviewed_by_it() {
     let p = ready(&[todo_pack()]);
-    apply_user(&p);
+    p.apply_user();
     let s = p.session().unattended();
     s.prompt("clean the build");
     let call = s.bash("rm -rf build");
@@ -291,7 +291,7 @@ fn s09_14_with_the_user_level_a_permission_request_is_reviewed_by_it() {
 #[test]
 fn s09_15_with_the_user_level_the_reviewer_is_handled_by_it_only() {
     let p = ready(&[todo_pack()]);
-    apply_user(&p);
+    p.apply_user();
     let s = p.session().unattended();
     let u = s.clone().user_level();
     s.prompt("make a greeting");
@@ -309,7 +309,7 @@ fn s09_15_with_the_user_level_the_reviewer_is_handled_by_it_only() {
 #[test]
 fn s09_16_a_levels_own_deny_or_ask_is_given_whatever_the_other_says() {
     let p = ready(&[acme()]);
-    apply_user(&p);
+    p.apply_user();
     let s = p.session();
     let u = s.clone().user_level();
     s.pre_tool(&s.bash("shipit now")).denies(SHIPIT_REASON);

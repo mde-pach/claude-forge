@@ -1,0 +1,348 @@
+//! The test items and projects several spec chapters share: small packs (a marker rule, a capability, a deny policy,
+//! a setup, units), the TODO rule projects of the session chapters, the bundled tool pins, the texts the spec fixes
+//! and readers of the settings Forge writes. A chapter's own setup stays in its module.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use serde_json::{Value, json};
+
+use crate::pack::Pack;
+use crate::project::Project;
+use crate::{paths, report};
+
+// ----- small packs (chapters 02–05) -----
+
+/// A grep rule flagging each line holding `MARK` in a `.txt` file: where its findings are shows where its pack (and
+/// the rule) is active.
+pub fn marker_rule() -> Value {
+    grep_rule_in("No MARK left in text files.", "MARK", &["**/*.txt"], "MARK\n")
+}
+
+/// A pack `id` holding the rule `marker` ([`marker_rule`]).
+pub fn marked(id: &str) -> Pack {
+    Pack::new(id).rule("marker", marker_rule())
+}
+
+/// A grep rule: `description`, `pattern` over `files`, one `match` case `sample` and one `no_match` case, both
+/// written at a path filled from the shortest glob of `files` ([`grep_rule_at`] for a scope of roles only).
+pub fn grep_rule_in(description: &str, pattern: &str, files: &[&str], sample: &str) -> Value {
+    let path = files
+        .iter()
+        .filter(|f| !f.starts_with('@') && !f.starts_with('!'))
+        .map(|g| filled(g))
+        .min_by_key(String::len)
+        .unwrap_or_else(|| panic!("no glob in {files:?}: give the case's path with grep_rule_at"));
+    grep_rule_at(description, pattern, files, &path, sample)
+}
+
+/// [`grep_rule_in`] with its cases written at `path`, a path `files` holds.
+pub fn grep_rule_at(description: &str, pattern: &str, files: &[&str], path: &str, sample: &str) -> Value {
+    json!({
+        "description": description,
+        "scope": {"files": files},
+        "enforce": [{"grep": {"pattern": pattern}}],
+        "tests": {"match": [{"files": {path: sample}}], "no_match": [{"files": {path: "nothing to see\n"}}]},
+    })
+}
+
+/// A path the glob `glob` matches: its leading `/` dropped, `**/` dropped, and `**`, `*` and `?` filled.
+fn filled(glob: &str) -> String {
+    glob.trim_start_matches('/').replace("**/", "").replace("**", "a").replace(['*', '?'], "a")
+}
+
+/// A capability delivered on demand, with one statement.
+pub fn capability(description: &str, text: &str) -> Value {
+    json!({
+        "description": description,
+        "relevant": ["The task asks for this procedure."],
+        "deliver": "on-demand",
+        "text": text,
+    })
+}
+
+/// A policy denying `rm -rf` with `reason`, with its tests.
+pub fn deny_policy(description: &str) -> Value {
+    json!({
+        "description": description,
+        "guards": [{"decision": "deny", "command": {"name": ["rm"], "flags_any": ["-r", "-rf", "--recursive"]}}],
+        "tests": {"match": ["rm -rf build"], "no_match": ["rm build/a.txt"]},
+    })
+}
+
+/// The role whose files an [`ignore_setup`] keeps one root `.gitignore` for: every file. A pack (or the project)
+/// using one defines it with [`any_file_role`].
+pub const ANY_FILE: &str = "any-file";
+
+/// [`ANY_FILE`]'s role file.
+pub fn any_file_role() -> Value {
+    json!({"description": "Every file.", "files": ["**"]})
+}
+
+/// An `ignore` action adding `pattern` to the root `.gitignore` under `# test`, for the files of [`ANY_FILE`].
+pub fn gitignore(pattern: &str) -> Value {
+    json!({
+        "ignore": {"per": {"role": ANY_FILE, "file": [".gitignore"]}, "header": "# test", "patterns": [pattern]},
+        "what": format!("ignore {pattern}"),
+    })
+}
+
+/// A setup adding one line to `.gitignore` under a header ([`gitignore`]).
+pub fn ignore_setup(title: &str, pattern: &str) -> Value {
+    json!({"title": title, "actions": [gitignore(pattern)]})
+}
+
+/// A pack whose `ecosystem.yaml` makes each directory holding `unit.toml` a workspace package (chapter 03, Units).
+pub fn units_pack() -> Pack {
+    Pack::new("units").ecosystem(json!({"workspaces": {"packages": ["unit.toml"]}}))
+}
+
+/// Makes `dir` a unit (with [`units_pack`] loaded): writes `<dir>/unit.toml`.
+pub fn unit(p: &Project, dir: &str) {
+    p.file(&format!("{dir}/unit.toml"), "");
+}
+
+// ----- the status report -----
+
+/// Asserts `section` of `forge status --json` has an entry for `id`; returns it.
+#[track_caller]
+pub fn status_entry(p: &Project, section: &str, id: &str) -> Value {
+    let status = p.status_json();
+    report::entry(&status[section], id)
+        .cloned()
+        .unwrap_or_else(|| panic!("no {id} in the {section} section:\n{status:#}"))
+}
+
+/// Whether the packs section of `forge status --json` lists `id` as active (an inactive pack is listed with `why`
+/// or `active: false`).
+pub fn pack_active(status: &Value, id: &str) -> bool {
+    report::entry(&status["packs"], id)
+        .is_some_and(|e| e.get("active") != Some(&json!(false)) && e.get("why").is_none())
+}
+
+// ----- the bundled tools (chapters 05–08) -----
+
+/// The rule id the `gg` rules ([`crate::gg`]) get in pack `t`.
+pub const RULE: &str = "t/no-todo";
+
+/// The text of a bundled pack file (`packs/<rel>`), read from the workspace.
+pub fn bundled(rel: &str) -> String {
+    let path = paths::workspace_root().join("packs").join(rel);
+    fs::read_to_string(&path).unwrap_or_else(|e| panic!("cannot read {}: {e}", path.display()))
+}
+
+/// The pin (`provision.version`) of a bundled tool file.
+pub fn bundled_pin(rel: &str) -> String {
+    let text = bundled(rel);
+    let re = regex::Regex::new(r#"(?m)^provision:\n(?:\s*#.*\n)*\s+version:\s*"?([^"\s]+)"?"#).expect("test setup");
+    re.captures(&text).unwrap_or_else(|| panic!("packs/{rel} has no provision.version"))[1].to_string()
+}
+
+/// The executable named `name` anywhere below `dir`.
+pub fn find_named(dir: &Path, name: &str) -> Option<PathBuf> {
+    let entries = fs::read_dir(dir).ok()?;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.file_name().is_some_and(|n| n == name) && path.is_file() {
+            return Some(path);
+        }
+        if path.is_dir()
+            && let Some(found) = find_named(&path, name)
+        {
+            return Some(found);
+        }
+    }
+    None
+}
+
+/// The installed pin `<tool>/<version>` in the shared cache (or the read-only one), installing it first through a
+/// throwaway project's `forge check` when absent. Returns its executable named `exe`.
+pub fn installed_pin(tool: &str, version: &str, exe: &str, install: impl Fn() -> Project) -> PathBuf {
+    let roots: Vec<PathBuf> = paths::readonly_tool_cache().into_iter().chain([paths::shared_cache_root()]).collect();
+    let lookup = || roots.iter().find_map(|root| find_named(&root.join("tools").join(tool).join(version), exe));
+    if let Some(found) = lookup() {
+        return found;
+    }
+    install().check_all();
+    lookup().unwrap_or_else(|| panic!("{tool} {version} was not installed in the shared cache"))
+}
+
+/// Links `target` as `<sandbox>/<dir>/<name>` and puts that directory first on the project's `PATH`.
+pub fn on_path(p: &Project, dir: &str, name: &str, target: &Path) -> PathBuf {
+    let bin = p.sandbox().join(dir);
+    fs::create_dir_all(&bin).expect("test setup");
+    let link = bin.join(name);
+    std::os::unix::fs::symlink(target, &link).expect("test setup");
+    p.env("PATH", &format!("{}:{}:{}", bin.display(), p.sandbox_bin().display(), paths::base_path()));
+    link
+}
+
+// ----- the TODO pack and applied projects (chapters 09–12) -----
+
+/// 09.46, 11.30.
+pub const BY_HAND: &str =
+    "This project's checks run by themselves after each edit and when you stop; they are not run by hand.";
+/// 10.5.
+pub const STOPPED: &str = "forge: stopped. Re-run with --force to overwrite, or move the files away.";
+/// 10.7.
+pub const RERUN_YES: &str = "Re-run with --yes to confirm non-interactively.";
+
+/// A rule finding every line holding `TODO`: `<path>:<line> No TODO left in code.`
+pub const TODO_RULE: &str = r#"
+description: No TODO left in code.
+enforce:
+  - grep: {pattern: "TODO"}
+tests:
+  match: [{files: {app.py: "x = 1  # TODO\n"}}]
+  no_match: [{files: {app.py: "x = 1\n"}}]
+"#;
+/// The agent text of a `TODO` finding, after its location.
+pub const TODO_MSG: &str = "No TODO left in code.";
+
+/// An advice rule finding every line holding `NOTE`.
+pub const NOTE_RULE: &str = r#"
+description: Notes are better kept in the tracker.
+severity: advice
+enforce:
+  - grep: {pattern: "NOTE"}
+tests:
+  match: [{files: {app.py: "x = 1  # NOTE\n"}}]
+"#;
+/// The agent text of a `NOTE` finding.
+pub const NOTE_MSG: &str = "Notes are better kept in the tracker.";
+
+/// A guard denying `shipit`.
+pub const SHIPIT_DENY: &str = r#"
+description: Shipping is done by the release pipeline.
+guards:
+  - decision: deny
+    command: {name: [shipit]}
+    reason: Shipping is done by the release pipeline, not by hand.
+tests:
+  match: ["shipit now"]
+  no_match: ["ls"]
+"#;
+/// [`SHIPIT_DENY`]'s reason.
+pub const SHIPIT_REASON: &str = "Shipping is done by the release pipeline, not by hand.";
+
+/// The `acme` pack: the TODO rule.
+pub fn todo_pack() -> Pack {
+    Pack::new("acme").rule("no-todo", TODO_RULE)
+}
+
+/// A committed project holding `packs`, applied (`forge apply --yes`), with everything apply wrote committed, so the
+/// working tree is clean.
+pub fn ready(packs: &[Pack]) -> Project {
+    let p = Project::new();
+    p.file("README.txt", "A test project.\n");
+    for pack in packs {
+        p.pack(pack);
+    }
+    p.commit("init");
+    p.apply();
+    p.commit("apply");
+    p
+}
+
+// ----- the settings Forge writes -----
+
+/// A JSON file below the project root.
+#[track_caller]
+pub fn json_at(p: &Project, rel: &str) -> Value {
+    read_json(&p.path(rel))
+}
+
+/// A JSON file anywhere.
+#[track_caller]
+pub fn read_json(path: &Path) -> Value {
+    let text = fs::read_to_string(path).unwrap_or_else(|e| panic!("cannot read {}: {e}", path.display()));
+    serde_json::from_str(&text).unwrap_or_else(|e| panic!("{} is not JSON: {e}\n{text}", path.display()))
+}
+
+/// The user level's `settings.json`.
+#[track_caller]
+pub fn user_settings(p: &Project) -> Value {
+    read_json(&p.user_claude_dir().join("settings.json"))
+}
+
+/// The strings of the array at the dotted `path` of `value` (empty when absent).
+pub fn strings_at(value: &Value, path: &str) -> Vec<String> {
+    let mut v = value;
+    for key in path.split('.') {
+        match v.get(key) {
+            Some(next) => v = next,
+            None => return Vec::new(),
+        }
+    }
+    v.as_array().map(|items| items.iter().filter_map(|i| i.as_str().map(str::to_string)).collect()).unwrap_or_default()
+}
+
+/// One hook command as Forge writes it: its event, matcher, hook event, user flag, timeout and options.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Entry {
+    /// The Claude Code event.
+    pub event: String,
+    /// The group's matcher.
+    pub matcher: Option<String>,
+    /// The hook event Forge is run with.
+    pub hook_event: String,
+    /// Whether it is the user level's (`hook --user`).
+    pub user: bool,
+    /// Its timeout.
+    pub timeout: Option<u64>,
+    /// `onFailure`.
+    pub on_failure: Option<String>,
+    /// `asyncRewake`.
+    pub async_rewake: bool,
+    /// The command.
+    pub command: String,
+}
+
+/// Every hook command of `settings` that runs Forge (`claude-forge hook …`).
+pub fn forge_entries(settings: &Value) -> Vec<Entry> {
+    let mut out = Vec::new();
+    let Some(events) = settings["hooks"].as_object() else {
+        return out;
+    };
+    for (event, groups) in events {
+        for group in groups.as_array().into_iter().flatten() {
+            for hook in group["hooks"].as_array().into_iter().flatten() {
+                let command = hook["command"].as_str().unwrap_or_default().to_string();
+                let Some((user, hook_event)) = hook_event_of(&command) else {
+                    continue;
+                };
+                out.push(Entry {
+                    event: event.clone(),
+                    matcher: group["matcher"].as_str().map(str::to_string),
+                    hook_event,
+                    user,
+                    timeout: hook["timeout"].as_u64(),
+                    on_failure: hook["onFailure"].as_str().map(str::to_string),
+                    async_rewake: hook["asyncRewake"].as_bool().unwrap_or(false),
+                    command,
+                });
+            }
+        }
+    }
+    out
+}
+
+/// `(user level, hook event)` of a wrapper command ending `exec claude-forge hook [--user] <event>'`.
+fn hook_event_of(command: &str) -> Option<(bool, String)> {
+    let at = command.rfind("exec claude-forge hook ")?;
+    let rest = command[at + "exec claude-forge hook ".len()..].trim_end_matches('\'').trim();
+    match rest.strip_prefix("--user ") {
+        Some(event) => Some((true, event.trim().to_string())),
+        None => Some((false, rest.to_string())),
+    }
+}
+
+/// The script inside a wrapper command `sh -c '<script>'`.
+#[track_caller]
+pub fn wrapper_script(command: &str) -> String {
+    let inner = command
+        .strip_prefix("sh -c '")
+        .and_then(|s| s.strip_suffix('\''))
+        .unwrap_or_else(|| panic!("not a wrapper command: {command}"));
+    inner.to_string()
+}

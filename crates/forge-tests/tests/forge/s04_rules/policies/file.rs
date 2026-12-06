@@ -2,8 +2,7 @@
 
 use forge_tests::{Pack, Project, json};
 
-use super::{applied, guard};
-use crate::s02_packs::support::{assert_rejected, explain, status_text};
+use super::guard;
 
 #[test]
 fn s04_87_a_policy_holds_a_decision_kind_or_a_behaviour_alone() {
@@ -12,11 +11,11 @@ fn s04_87_a_policy_holds_a_decision_kind_or_a_behaviour_alone() {
         &Pack::new("acme")
             .policy("no-deploy", guard("No deploys from a session.", "deny", json!({"name": ["deploy"]}))),
     );
-    explain(&p, "acme/no-deploy");
+    p.explain("acme/no-deploy");
 
     let p = Project::new();
     p.pack(&Pack::new("acme").policy("empty", json!({"description": "Nothing at all."})));
-    assert_rejected(&p, "acme/policies/empty.yaml", "");
+    p.assert_refused_at("acme/policies/empty.yaml", "");
 
     let p = Project::new();
     p.pack(&Pack::new("acme").policy(
@@ -28,7 +27,7 @@ fn s04_87_a_policy_holds_a_decision_kind_or_a_behaviour_alone() {
             "tests": {"match": ["deploy"], "no_match": ["true"]},
         }),
     ));
-    assert_rejected(&p, "acme/policies/mixed.yaml", "");
+    p.assert_refused_at("acme/policies/mixed.yaml", "");
 }
 
 #[test]
@@ -43,14 +42,14 @@ fn s04_88_a_policy_is_active_where_its_pack_and_when_hold_and_is_decided_as_a_ru
     let p = Project::new();
     p.pack(&Pack::new("acme").policy("no-deploy", policy.clone()));
     p.file("app.txt", "x\n").commit("init");
-    applied(&p);
+    p.apply();
     let s = p.session();
     s.pre_tool(&s.bash("deploy")).not_refused();
 
     let p = Project::new();
     p.pack(&Pack::new("acme").policy("no-deploy", policy.clone()));
     p.file("deploy.cfg", "x\n").commit("init");
-    applied(&p);
+    p.apply();
     let s = p.session();
     s.pre_tool(&s.bash("deploy")).denies("release pipeline");
 
@@ -59,7 +58,7 @@ fn s04_88_a_policy_is_active_where_its_pack_and_when_hold_and_is_decided_as_a_ru
     p.file("deploy.cfg", "x\n");
     p.forge_yaml(json!({"decisions": {"acme/no-deploy": {"off": "we deploy by hand"}}}));
     p.commit("init");
-    applied(&p);
+    p.apply();
     let s = p.session();
     s.pre_tool(&s.bash("deploy")).not_refused();
 }
@@ -88,7 +87,7 @@ fn s04_90_deny_wins_over_ask_and_the_reason_is_the_first_policy_in_id_order() {
             .policy("d-ask", guard("Releases need the person's yes.", "ask", json!({"name": ["release"]}))),
     );
     p.file("app.txt", "x\n").commit("init");
-    applied(&p);
+    p.apply();
     let s = p.session();
 
     let deploy = s.pre_tool(&s.bash("deploy prod"));
@@ -121,7 +120,7 @@ fn s04_91_the_reason_is_the_entry_reason_else_the_description_with_the_decider_d
             ),
     );
     p.file("a.txt", "one\n").commit("init");
-    applied(&p);
+    p.apply();
     p.file("a.txt", "the person's work\n");
     let s = p.session();
     s.prompt("tidy up the docs");
@@ -149,7 +148,7 @@ fn s04_92_review_needs_an_ask_and_goes_to_the_reviewer() {
             "tests": {"match": ["deploy"], "no_match": ["true"]},
         }),
     ));
-    assert_rejected(&p, "acme/policies/deny-review.yaml", "/review");
+    p.assert_refused_at("acme/policies/deny-review.yaml", "/review");
 
     let p = Project::new();
     p.pack(&Pack::new("acme").policy(
@@ -162,7 +161,7 @@ fn s04_92_review_needs_an_ask_and_goes_to_the_reviewer() {
         }),
     ));
     p.file("app.txt", "x\n").commit("init");
-    applied(&p);
+    p.apply();
     let s = p.session().unattended();
     s.prompt("deploy the app");
     s.pre_tool(&s.bash("deploy prod")).denies("An independent review is needed before this call");
@@ -194,7 +193,7 @@ fn s04_93_os_notes_of_this_machine_are_said_by_apply_and_status() {
     let apply = p.forge(["apply", "--yes"]);
     apply.success();
     apply.stderr_has("forge: note: ").stderr_has("cannot reach the local test database").stderr_lacks("needs a helper");
-    let status = status_text(&p);
+    let status = p.status_text();
     assert!(status.contains("cannot reach the local test database"), "{status}");
     assert!(!status.contains("needs a helper"), "{status}");
 }

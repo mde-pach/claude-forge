@@ -48,21 +48,10 @@ pub(super) fn base(p: &Project) {
     p.commit("base");
 }
 
-/// `forge apply --yes`, which must succeed: the record the hooks judge with (09.21).
-#[track_caller]
-pub(super) fn applied(p: &Project) {
-    p.forge(["apply", "--yes"]).success();
-}
-
 /// The texts of a `--json` run report's notes, one per line.
 #[track_caller]
 pub(super) fn notes_text(run: &Run) -> String {
     run.notes().iter().map(|n| n["text"].as_str().unwrap_or_default().to_string()).collect::<Vec<_>>().join("\n")
-}
-
-/// `forge pack test <id> --json`: one JSON object per case (02.67).
-pub(super) fn pack_test(p: &Project, id: &str) -> Run {
-    p.forge(["pack", "test", id, "--json"])
 }
 
 /// `rule` without its field `key`.

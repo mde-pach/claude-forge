@@ -2,8 +2,7 @@
 
 use forge_tests::{Pack, Project, json};
 
-use super::{applied, assert_cases_pass, json_file, pack_test, strings};
-use crate::s02_packs::support::assert_rejected;
+use super::{json_file, strings};
 
 #[test]
 fn s04_94_a_settings_permission_is_a_settings_entry_judged_by_command_position() {
@@ -20,7 +19,7 @@ fn s04_94_a_settings_permission_is_a_settings_entry_judged_by_command_position()
         }),
     ));
     p.file("app.txt", "x\n").commit("init");
-    applied(&p);
+    p.apply();
 
     let settings = json_file(&p, ".claude/settings.json");
     assert!(strings(&settings["permissions"]["deny"]).contains(&"Bash(make deploy:*)".to_string()), "{settings:#}");
@@ -28,9 +27,9 @@ fn s04_94_a_settings_permission_is_a_settings_entry_judged_by_command_position()
     let s = p.session();
     s.pre_tool(&s.bash("make deploy")).no_opinion();
     // Where Forge judges it (its tests), the prefix holds at any command position.
-    let run = pack_test(&p, &["acme/no-deploy"]);
+    let run = p.pack_test(&["acme/no-deploy"]);
     run.success();
-    assert_cases_pass(&run, "acme/no-deploy");
+    run.assert_cases_pass("acme/no-deploy");
 }
 
 #[test]
@@ -45,7 +44,7 @@ fn s04_95_a_hook_permission_gives_its_reason_on_file_tools_only() {
         }),
     ));
     p.file("app.txt", "x\n").commit("init");
-    applied(&p);
+    p.apply();
     let s = p.session();
     s.pre_tool(&s.edit("conf/secrets.cfg", "a", "b")).denies("Ask the user to change secrets.cfg.");
     let settings = json_file(&p, ".claude/settings.json");
@@ -60,7 +59,7 @@ fn s04_95_a_hook_permission_gives_its_reason_on_file_tools_only() {
             "tests": {"match": ["Bash(make)"], "no_match": ["Bash(ls)"]},
         }),
     ));
-    assert_rejected(&p, "acme/policies/bash-hook.yaml", "/permissions");
+    p.assert_refused_at("acme/policies/bash-hook.yaml", "/permissions");
 
     let p = Project::new();
     p.pack(&Pack::new("acme").policy(
@@ -71,7 +70,7 @@ fn s04_95_a_hook_permission_gives_its_reason_on_file_tools_only() {
             "tests": {"match": ["Bash(make)"], "no_match": ["Bash(ls)"]},
         }),
     ));
-    assert_rejected(&p, "acme/policies/settings-reason.yaml", "/permissions");
+    p.assert_refused_at("acme/policies/settings-reason.yaml", "/permissions");
 }
 
 #[test]
@@ -92,7 +91,7 @@ fn s04_96_a_hook_permission_matches_as_claude_code_reads_the_rule() {
         }),
     ));
     p.file("app.txt", "x\n").commit("init");
-    applied(&p);
+    p.apply();
     // Every form of the rule is read in forge-guard's own tests; through the hook, one call.
     let s = p.session();
     s.pre_tool(&s.write("conf/deep/app.toml", "x = 1\n")).denies("These files are the person's.");
@@ -113,7 +112,7 @@ fn s04_97_a_tool_servers_reads_and_edits_are_matched_on_their_paths() {
         }),
     ));
     p.file("app.txt", "x\n").commit("init");
-    applied(&p);
+    p.apply();
     let s = p.session();
 
     let read = s.call("mcp__serena__read_file", json!({"relative_path": "docs/secret.md"}));

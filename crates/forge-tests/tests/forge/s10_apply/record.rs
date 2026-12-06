@@ -7,7 +7,7 @@ use super::*;
 #[test]
 fn s10_52_each_record_lists_its_audience_exactly() {
     let p = fresh();
-    apply(&p);
+    p.apply();
     let shared = recorded_files(&p.path("forge.lock"));
     let machine = recorded_files(&p.machine_record());
     assert!(shared.iter().any(|f| f.starts_with(".claude/rules/forge-")), "{shared:?}");
@@ -22,8 +22,8 @@ fn s10_52_each_record_lists_its_audience_exactly() {
 fn s10_53_the_shared_record_is_the_same_on_every_machine() {
     let a = fresh();
     let b = fresh();
-    apply(&a);
-    apply(&b);
+    a.apply();
+    b.apply();
     assert_eq!(a.read("forge.lock"), b.read("forge.lock"));
     let lock = a.read("forge.lock");
     assert!(lock.starts_with("# Generated file: do not edit.\nforge = \""), "{lock}");
@@ -33,7 +33,7 @@ fn s10_53_the_shared_record_is_the_same_on_every_machine() {
 #[test]
 fn s10_54_a_record_listing_nothing_is_deleted() {
     let p = fresh();
-    apply(&p);
+    p.apply();
     p.assert_exists("forge.lock");
     assert!(p.machine_record().exists());
     p.forge(["remove", "--yes"]).success();
@@ -44,7 +44,7 @@ fn s10_54_a_record_listing_nothing_is_deleted() {
 #[test]
 fn s10_55_a_record_that_does_not_parse_fails_every_reader() {
     let p = fresh();
-    apply(&p);
+    p.apply();
     p.file("forge.lock", "# Generated file: do not edit.\nforge = \"0.7.0\"\n[[files]\npath = \n");
     for args in [&["status"][..], &["diff"], &["remove", "--yes"], &["apply", "--yes"]] {
         let run = p.forge(args.iter().copied());
@@ -66,7 +66,7 @@ fn s10_56_a_record_with_a_bad_entry_is_refused_whole() {
         format!("[[files]]\npath = \"README.txt\"\nhash = \"{hash}\"\n"),
     ] {
         let p = fresh();
-        apply(&p);
+        p.apply();
         let lock = p.read("forge.lock");
         p.file("forge.lock", &format!("{lock}{extra}"));
         let run = p.forge(["status"]);
@@ -80,7 +80,7 @@ fn s10_56_a_record_with_a_bad_entry_is_refused_whole() {
 #[test]
 fn s10_57_remove_reads_only_the_record_and_the_disk() {
     let p = fresh();
-    apply(&p);
+    p.apply();
     let norms = norms_file(&p);
     p.remove(".forge");
     p.forge(["remove", "--yes"]).success();
@@ -101,7 +101,7 @@ fn s10_58_apply_dry_run_prints_the_diff_and_writes_nothing() {
 #[test]
 fn s10_59_remove_dry_run_prints_the_empty_change_set() {
     let p = fresh();
-    apply(&p);
+    p.apply();
     let norms = norms_file(&p);
     let before = tree(p.root(), &[".git"]);
     let dry = p.forge(["remove", "--dry-run"]);

@@ -313,7 +313,7 @@ fn s06_98_apply_without_downloads_says_so() {
 
     run.success();
     assert!(
-        out(&run).contains("Forge's tools were not installed: downloads are turned off (FORGE_NO_DOWNLOAD)"),
+        run.output().contains("Forge's tools were not installed: downloads are turned off (FORGE_NO_DOWNLOAD)"),
         "{run:?}"
     );
 }

@@ -30,7 +30,7 @@ fn venv_with_gg(p: &Project) {
 fn s06_12_a_version_is_kept_in_the_facts_cache_across_runs() {
     let p = with_tool(gg());
 
-    check_all(&p).exit(1);
+    p.check_all().exit(1);
 
     assert!(some_file_has(&p.facts_dir(), &git_version()), "{} holds git's version", p.facts_dir().display());
 }
@@ -41,7 +41,7 @@ fn s06_13_an_uncached_version_is_never_kept() {
     tool["version"] = json!({"cached": false});
     let p = with_tool(tool);
 
-    check_all(&p).exit(1);
+    p.check_all().exit(1);
 
     assert!(!some_file_has(&p.facts_dir(), &git_version()), "the facts cache keeps a version marked cached: false");
 }
@@ -51,7 +51,7 @@ fn s06_17_a_project_entry_finds_the_tool_in_the_units_environment() {
     let p = with_tool(project_only(json!(null)));
     venv_with_gg(&p);
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.exit(1).has_finding_at(RULE, "app.txt");
 }
@@ -64,7 +64,7 @@ fn s06_19_a_project_entry_never_takes_a_machine_copy() {
     p.pack(&Pack::new("t").tool("git", tool).rule("no-todo", run_rule("git", "lint")));
     p.file("app.txt", "TODO\n");
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.success().no_finding(RULE);
     assert_note_starts(&run, "missing-tool", "skipped: git is not installed (looked in ");
@@ -77,9 +77,9 @@ fn s06_20_a_configured_project_entry_yields_nothing_where_the_tool_is_not_config
     let p = with_tool(tool);
     venv_with_gg(&p);
 
-    let unconfigured = check_all(&p);
+    let unconfigured = p.check_all();
     p.file("gg.toml", "# gg's settings\n");
-    let configured = check_all(&p);
+    let configured = p.check_all();
 
     // The bundled python pack is active too, and its type check fails on the made-up .venv: only `t` is judged.
     unconfigured.no_finding(RULE);
@@ -93,7 +93,7 @@ fn s06_22_a_path_entry_takes_the_first_of_its_path_names() {
     tool["source"] = json!([{"path": {"path_names": ["forge-test-no-such-program", "git"]}}]);
     let p = with_tool(tool);
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.exit(1).has_finding_at(RULE, "app.txt");
 }
@@ -105,7 +105,7 @@ fn s06_23_the_search_path_is_the_path_forge_started_with() {
     let p = with_tool(tool);
     on_path(&p, "extra-bin", "gg", &real_git());
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.exit(1).has_finding_at(RULE, "app.txt");
 }
@@ -182,7 +182,7 @@ fn s06_26_a_the_first_substitute_whose_condition_holds_replaces_the_tool() {
     p.file("app.txt", "TODO one\nFIXME two\n");
     p.file("use-gg2", "");
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     assert_eq!(finding_tuples(&run, RULE), vec![("app.txt".to_string(), 2, "FIXME two".to_string())], "{run:?}");
 }
@@ -196,7 +196,7 @@ fn s06_26_b_a_when_unavailable_substitute_stands_in_only_for_an_unavailable_tool
     p.pack(&Pack::new("t").tool("gg", tool).tool("gg2", gg2()).rule("no-todo", run_rule("gg", "lint")));
     p.file("app.txt", "TODO one\nFIXME two\n");
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     assert_eq!(finding_tuples(&run, RULE), vec![("app.txt".to_string(), 2, "FIXME two".to_string())], "{run:?}");
 }
@@ -212,7 +212,7 @@ fn s06_27_notes_name_the_substitute_that_runs() {
     p.file("app.txt", "TODO\n");
     p.file("use-gg2", "");
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.success();
     assert_note_starts(&run, "missing-tool", "skipped: gg2 is not installed");
@@ -226,7 +226,7 @@ fn s06_28_an_uncovered_version_with_uncovered_absent_is_not_covered() {
     let p = with_tool(tool);
     let v = git_version();
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.success().no_finding(RULE);
     assert_one_note(
@@ -243,7 +243,7 @@ fn s06_29_a_not_installed_gives_exactly_one_note() {
     tool["source"] = json!([{"path": {"path_names": ["forge-test-no-such-program"]}}]);
     let p = with_tool(tool);
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.success();
     let notes = note_texts(&run, "missing-tool");
@@ -257,7 +257,7 @@ fn s06_29_b_a_version_that_cannot_be_read_is_version_unreadable() {
     tool["version"] = json!({"args": ["rev-parse", "--is-inside-work-tree"]});
     let p = with_tool(tool);
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.success().no_finding(RULE);
     assert_one_note(&run, "missing-tool", RULE, "skipped: the version of gg could not be read");
@@ -269,7 +269,7 @@ fn s06_30_an_unavailable_tool_passes_its_rule_with_the_note_attached() {
     tool["source"] = json!(["project"]);
     let p = with_tool(tool);
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.success().no_finding(RULE);
     assert_eq!(run.json()["status"], "pass", "{run:?}");
@@ -283,7 +283,7 @@ fn s06_31_a_missing_tool_is_named_by_its_label() {
     tool["label"] = json!("gg 9 or later");
     let p = with_tool(tool);
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     assert_note_starts(&run, "missing-tool", "skipped: gg 9 or later is not installed (looked in ");
 }

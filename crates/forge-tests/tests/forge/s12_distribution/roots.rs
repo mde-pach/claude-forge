@@ -50,7 +50,7 @@ fn s12_42_the_state_root() {
     assert!(record_under(&home.join("state"), &p));
 
     let p = project();
-    apply(&p);
+    p.apply();
     assert!(record_under(&p.state_root(), &p));
 
     let p = project();
@@ -81,7 +81,7 @@ fn s12_43_relative_values_are_ignored_and_no_root_fails() {
 #[test]
 fn s12_45_state_lives_under_the_physical_paths_repo_id() {
     let a = project();
-    apply(&a);
+    a.apply();
     assert!(record_under(&a.state_root(), &a));
     let id = a.repo_id();
     assert_eq!(id.len(), 16);
@@ -99,7 +99,7 @@ fn s12_45_state_lives_under_the_physical_paths_repo_id() {
     assert_eq!(dirs, vec![id], "a symlinked path got its own state");
 
     let b = project();
-    apply(&b);
+    b.apply();
     assert_ne!(b.repo_id(), a.repo_id());
     assert!(record_under(&b.state_root(), &b));
 }
@@ -133,7 +133,7 @@ fn s12_47_the_read_only_tool_cache_is_looked_up_first_and_never_written() {
 fn s12_48_deleting_the_cache_root_loses_only_time() {
     let p = project();
     p.private_cache();
-    apply(&p);
+    p.apply();
     p.file("a.txt", "TODO\n");
     p.forge(["check", "--all"]).exit(1);
     fs::remove_dir_all(p.cache_root()).expect("delete cache");
@@ -145,8 +145,8 @@ fn s12_48_deleting_the_cache_root_loses_only_time() {
 fn s12_49_forge_never_writes_the_config_root() {
     let p = project();
     let before = tree(&p.sandbox().join("config"), &[]);
-    apply(&p);
-    apply_user(&p);
+    p.apply();
+    p.apply_user();
     p.session().session_start("startup");
     assert_eq!(tree(&p.sandbox().join("config"), &[]), before, "Forge wrote into the config root");
     assert!(!p.home().join(".config/forge").exists());

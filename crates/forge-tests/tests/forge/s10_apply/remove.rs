@@ -9,7 +9,7 @@ use super::*;
 #[test]
 fn s10_60_remove_takes_out_everything_recorded_then_the_record() {
     let p = served();
-    apply(&p);
+    p.apply();
     let norms = norms_file(&p);
     fs::create_dir_all(p.path(".serena/cache/python")).expect("runtime");
     fs::write(p.path(".serena/cache/python/index"), "x").expect("runtime file");
@@ -31,7 +31,7 @@ fn s10_61_apply_then_remove_leaves_every_file_as_it_was() {
     let repo = tree(p.root(), &[".git"]);
     let hooks = tree(&p.path(".git/hooks"), &[]);
     let home = tree(&p.home(), &[]);
-    apply(&p);
+    p.apply();
     p.forge(["remove", "--yes"]).success();
     assert_eq!(tree(p.root(), &[".git"]), repo);
     assert_eq!(tree(&p.path(".git/hooks"), &[]), hooks);
@@ -42,7 +42,7 @@ fn s10_61_apply_then_remove_leaves_every_file_as_it_was() {
 fn s10_62_an_include_is_taken_out_or_its_created_config_deleted() {
     let p = Project::new();
     p.file("requirements.txt", "requests==2.32.5\n").file("shop.py", "print(1)\n").commit("init");
-    apply(&p);
+    p.apply();
     let created: Vec<String> = record_table(&p.path("forge.lock"), "includes")
         .into_iter()
         .filter(|i| i.get("created").map(String::as_str) == Some("true"))
@@ -57,7 +57,7 @@ fn s10_62_an_include_is_taken_out_or_its_created_config_deleted() {
     let pyproject = "[project]\nname = \"shop\"\nversion = \"0\"\n\n[tool.ruff]\nline-length = 100\n";
     let p = Project::new();
     p.file("pyproject.toml", pyproject).file("shop.py", "print(1)\n").commit("init");
-    apply(&p);
+    p.apply();
     p.forge(["remove", "--yes"]).success();
     p.assert_file_eq("pyproject.toml", pyproject);
 }
@@ -65,7 +65,7 @@ fn s10_62_an_include_is_taken_out_or_its_created_config_deleted() {
 #[test]
 fn s10_63_remove_never_removes_what_it_did_not_record() {
     let p = served();
-    apply(&p);
+    p.apply();
     let mut mcp = json_at(&p, ".mcp.json");
     mcp["mcpServers"]["mine"] = serde_json::json!({"command": "my-server"});
     p.file(".mcp.json", &mcp.to_string());
@@ -80,7 +80,7 @@ fn s10_63_remove_never_removes_what_it_did_not_record() {
 #[test]
 fn s10_64_stuck_changes_stop_remove() {
     let p = fresh();
-    apply(&p);
+    p.apply();
     let norms = norms_file(&p);
     p.file(&norms, "edited by hand\n");
     p.forge(["remove", "--yes"]).exit(1).stderr_has(STOPPED);
@@ -101,13 +101,13 @@ fn s10_64_stuck_changes_stop_remove() {
     let run = p.forge(["remove", "--yes", "--force"]);
     run.exit(1);
     p.assert_file_eq(".pre-commit-config.yaml", &unmarked);
-    assert!(said(&run).contains(".pre-commit-config.yaml"), "{run:?}");
+    assert!(run.output().contains(".pre-commit-config.yaml"), "{run:?}");
 }
 
 #[test]
 fn s10_65_remove_asks_consent_for_shared_changes() {
     let p = fresh();
-    apply(&p);
+    p.apply();
     p.forge(["remove"]).exit(1).stderr_has(RERUN_YES);
     p.assert_exists("forge.lock").assert_exists(".claude/settings.json");
 }
@@ -122,7 +122,7 @@ fn s10_66_remove_without_a_record_has_nothing_to_remove() {
 #[test]
 fn s10_67_without_the_machine_record_machine_artifacts_are_left() {
     let p = fresh();
-    apply(&p);
+    p.apply();
     fs::remove_file(p.machine_record()).expect("machine record");
     let run = p.forge(["remove", "--yes"]);
     run.success()
@@ -134,15 +134,15 @@ fn s10_67_without_the_machine_record_machine_artifacts_are_left() {
 #[test]
 fn s10_68_each_level_removes_only_its_own() {
     let p = fresh();
-    apply(&p);
-    apply_user(&p);
+    p.apply();
+    p.apply_user();
     p.forge(["remove", "--yes"]).success();
     assert!(!forge_entries(&user_settings(&p)).is_empty(), "the user level's hooks were removed");
     assert!(p.user_claude_dir().join("forge-user.lock").exists());
 
     let p = fresh();
-    apply(&p);
-    apply_user(&p);
+    p.apply();
+    p.apply_user();
     p.forge(["remove", "--user", "--yes"]).success();
     assert!(!forge_entries(&settings(&p)).is_empty(), "the project's hooks were removed");
     p.assert_exists("forge.lock");
@@ -151,7 +151,7 @@ fn s10_68_each_level_removes_only_its_own() {
 #[test]
 fn s10_69_apply_user_writes_settings_definition_and_user_lock() {
     let p = Project::without_git();
-    apply_user(&p);
+    p.apply_user();
     let s = user_settings(&p);
     assert!(strings_at(&s, "permissions.ask").contains(&"Edit(~/.claude/forge-user.lock)".to_string()));
     assert!(forge_entries(&s).iter().all(|e| e.user), "{s}");
@@ -163,7 +163,7 @@ fn s10_69_apply_user_writes_settings_definition_and_user_lock() {
 #[test]
 fn s10_70_the_user_level_writes_no_project_artifact() {
     let p = Project::without_git();
-    apply_user(&p);
+    p.apply_user();
     let home = tree(&p.home(), &[]);
     assert!(
         !home.keys().any(|k| k.contains("rules/forge-") || k.ends_with(".mcp.json") || k.contains("/tools/")),
@@ -180,7 +180,7 @@ fn s10_70_the_user_level_writes_no_project_artifact() {
 #[test]
 fn s10_71_the_user_records_paths_are_relative_to_claude() {
     let p = Project::without_git();
-    apply_user(&p);
+    p.apply_user();
     let lock = p.user_claude_dir().join("forge-user.lock");
     let entries = record_entries(&fs::read_to_string(&lock).expect("user lock"));
     assert!(!entries.is_empty());
@@ -204,7 +204,7 @@ fn s10_71_the_user_records_paths_are_relative_to_claude() {
 #[test]
 fn s10_72_the_launcher_never_reads_the_user_record() {
     let p = Project::without_git();
-    apply_user(&p);
+    p.apply_user();
     let lock = p.user_claude_dir().join("forge-user.lock");
     let text = fs::read_to_string(&lock).expect("user lock");
     let pinned: String = text

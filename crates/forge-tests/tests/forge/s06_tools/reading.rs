@@ -39,7 +39,7 @@ fn s06_70_a_read_operation_gives_findings_not_raw_output() {
 fn s06_71_a_reader_whose_condition_fails_does_not_run() {
     let p = out_project("printf 'app.txt:1:found\\n'", Some(reader(json!({"when": {"files": ["never-here/**"]}}))));
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.success().no_finding(RULE);
 }
@@ -58,7 +58,7 @@ fn s06_72_a_shared_reader_runs_once_and_a_once_pattern_is_reported_once() {
     p.pack(&Pack::new("t").tool("gg", tool).rule("a", run_rule("gg", "out")).rule("b", run_rule("gg", "out")));
     p.file("app.txt", "x\n");
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     let all = run.findings();
     assert_eq!(all.len(), 1, "{run:?}");
@@ -69,7 +69,7 @@ fn s06_72_a_shared_reader_runs_once_and_a_once_pattern_is_reported_once() {
 fn s06_73_a_a_status_outside_ok_and_found_is_the_fails_note() {
     let p = out_project("exit 3", Some(reader(json!({"fails": "gg could not check the files"}))));
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.success().no_finding(RULE);
     assert!(note_texts(&run, "forge-failure").iter().any(|t| t.contains("gg could not check the files")), "{run:?}");
@@ -80,7 +80,7 @@ fn s06_73_b_fails_on_machine_makes_it_a_machine_note() {
     let p =
         out_project("exit 3", Some(reader(json!({"fails": "gg could not check the files", "fails_on": "machine"}))));
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.success().no_finding(RULE);
     assert!(note_texts(&run, "machine").iter().any(|t| t.contains("gg could not check the files")), "{run:?}");
@@ -93,7 +93,7 @@ fn s06_73_c_a_found_status_with_nothing_read_could_not_run() {
         Some(reader(json!({"exit": {"ok": [0], "found": [5]}, "fails": "gg could not check the files"}))),
     );
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.success().no_finding(RULE);
     assert!(note_texts(&run, "forge-failure").iter().any(|t| t.contains("gg could not check the files")), "{run:?}");
@@ -106,7 +106,7 @@ fn s06_74_output_matching_skips_is_a_machine_note() {
         Some(reader(json!({"skips": [{"pattern": "^no network", "says": "gg needs the network"}]}))),
     );
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.success().no_finding(RULE);
     assert!(note_texts(&run, "machine").iter().any(|t| t.contains("gg needs the network")), "{run:?}");
@@ -125,7 +125,7 @@ fn s06_75_lines_are_matched_stdout_first_and_the_first_pattern_takes_a_line() {
         })),
     );
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     assert_eq!(
         finding_tuples(&run, RULE),
@@ -148,7 +148,7 @@ fn s06_76_json_output_is_read_from_the_first_document_of_its_shape() {
         })),
     );
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     assert_eq!(
         finding_tuples(&run, RULE),
@@ -163,7 +163,7 @@ fn s06_76_json_output_is_read_from_the_first_document_of_its_shape() {
 fn s06_77_paths_are_made_relative_to_the_repository() {
     let p = out_project(r#"printf '%s/app.txt:1:absolute\n./other.txt:2:dotted\n' "$(pwd -P)""#, Some(out_reader()));
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     assert_eq!(
         finding_tuples(&run, RULE),
@@ -191,7 +191,7 @@ fn s06_78_a_a_summary_line_is_never_a_finding() {
         json!({"summary": ["^Found [0-9]+ errors?\\.$"]}),
     );
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.exit(1);
     let messages: Vec<String> = finding_tuples(&run, RULE).into_iter().map(|f| f.2).collect();
@@ -203,7 +203,7 @@ fn s06_78_a_a_summary_line_is_never_a_finding() {
 fn s06_78_b_a_run_that_printed_only_summary_lines_keeps_them_as_one_finding() {
     let p = unread_project("printf 'Found 2 errors.\\n'; exit 1", json!({"summary": ["^Found [0-9]+ errors?\\.$"]}));
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.exit(1);
     let findings = run.findings_of(RULE);
@@ -222,7 +222,7 @@ fn s06_79_severity_maps_levels_to_error_advice_or_nothing() {
         })),
     );
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     // By line: the report's own order (errors before advice) is chapter 11's, not this behaviour's.
     let mut got: Vec<(u64, String)> = run
@@ -238,7 +238,7 @@ fn s06_79_severity_maps_levels_to_error_advice_or_nothing() {
 fn s06_80_an_unread_phase_output_takes_the_location_form() {
     let p = unread_project("printf 'app.txt:2:5: bad thing\\n'; exit 1", Value::Null);
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.exit(1);
     let f = &run.findings_of(RULE)[0];
@@ -283,7 +283,7 @@ fn s06_83_a_rerun_attribution_drops_what_the_base_also_had_by_key() {
     p.file("app.txt", "TODO old\n").commit("init");
     p.file("app.txt", "new first line\nTODO old\nTODO new\n").stage(&["app.txt"]);
 
-    let run = check_changed(&p);
+    let run = p.check_changed();
 
     assert_eq!(finding_tuples(&run, RULE), vec![("app.txt".to_string(), 3, "TODO new".to_string())], "{run:?}");
 }

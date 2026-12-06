@@ -11,13 +11,7 @@ mod file;
 mod guards;
 mod permissions;
 
-use forge_tests::{Project, Run, Value, json};
-
-/// `forge apply --yes`, which must succeed: the record makes the project's policies active for the hooks.
-#[track_caller]
-fn applied(p: &Project) {
-    p.forge(["apply", "--yes"]).success();
-}
+use forge_tests::{Project, Value, json};
 
 /// A policy with one guard entry deciding `decision` on `command`, its description `description`, with tests.
 fn guard(description: &str, decision: &str, command: Value) -> Value {
@@ -67,26 +61,4 @@ fn json_file(p: &Project, rel: &str) -> Value {
 /// The strings of a JSON array (none when it is not one).
 fn strings(value: &Value) -> Vec<String> {
     value.as_array().map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_default()
-}
-
-/// `forge pack test <ids> --json`.
-fn pack_test(p: &Project, ids: &[&str]) -> Run {
-    let mut args = vec!["pack", "test"];
-    args.extend_from_slice(ids);
-    args.push("--json");
-    p.forge(args)
-}
-
-/// Whether a `pack test --json` line passed.
-fn passed(case: &Value) -> bool {
-    matches!(case["outcome"].as_str(), Some("pass" | "passed" | "ok"))
-}
-
-/// Asserts `item` has cases in the run and every one of them passed.
-#[track_caller]
-fn assert_cases_pass(run: &Run, item: &str) {
-    let cases: Vec<Value> = run.json_lines().into_iter().filter(|c| c["item"] == item).collect();
-    assert!(!cases.is_empty(), "no case of {item}\n{run:?}");
-    let failed: Vec<&Value> = cases.iter().filter(|c| !passed(c)).collect();
-    assert!(failed.is_empty(), "failing cases of {item}: {failed:#?}\n{run:?}");
 }

@@ -21,7 +21,7 @@ fn s09_19_a_new_package_manager_brings_its_guard_at_the_next_call() {
     p.file("uv.lock", "version = 1\n");
     p.file("shop.py", "print(1)\n");
     p.commit("init");
-    apply(&p);
+    p.apply();
     p.commit("apply");
     let s = p.session();
     s.pre_tool(&s.bash("poetry add httpx")).denies("");

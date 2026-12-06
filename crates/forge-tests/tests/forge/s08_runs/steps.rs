@@ -10,10 +10,10 @@ fn s08_19_a_blocking_pattern_stops_the_commit_check_before_the_phases() {
     p.file("app.txt", "x\n").commit("init");
     p.file("app.txt", "TODO\n").stage(&["app.txt"]);
 
-    let run = check_changed(&p);
+    let run = p.check_changed();
 
     run.exit(1).has_finding(RULE);
-    assert_not_ran(&run, "t/lint");
+    run.not_ran("t/lint");
 }
 
 #[test]
@@ -36,7 +36,7 @@ fn s08_20_advice_never_ends_a_step() {
     p.file("app.txt", "x\n").commit("init");
     p.file("app.txt", "y\n").stage(&["app.txt"]);
 
-    let run = check_changed(&p);
+    let run = p.check_changed();
 
     run.success().ran("t/tests");
 }
@@ -52,10 +52,10 @@ fn s08_22_a_run_is_due_for_a_changed_file_in_scope_or_when_changed() {
     with.file("app.txt", "x\n").file("README.md", "r\n").commit("init");
     with.file("README.md", "r2\n").stage(&["README.md"]);
 
-    let not_due = check_changed(&plain);
-    let due = check_changed(&with);
+    let not_due = plain.check_changed();
+    let due = with.check_changed();
 
-    assert_not_ran(&not_due, "t/lint");
+    not_due.not_ran("t/lint");
     due.ran("t/lint");
 }
 
@@ -65,7 +65,7 @@ fn s08_23_a_files_action_gets_the_changed_files_in_scope() {
     p.file("a.txt", "a\n").file("b.txt", "b\n").file("c.md", "c\n").commit("init");
     p.file("a.txt", "a2\n").file("c.md", "c2\n").stage_all();
 
-    let run = check_changed(&p);
+    let run = p.check_changed();
 
     let paths: Vec<String> = finding_tuples(&run, RULE).into_iter().map(|f| f.0).collect();
     assert_eq!(paths, vec!["a.txt"], "{run:?}");
@@ -77,7 +77,7 @@ fn s08_24_a_a_failing_test_phase_has_its_header() {
     p.file("a.txt", "a\n").commit("init");
     p.file("a.txt", "a2\n").stage(&["a.txt"]);
 
-    let run = check_changed(&p);
+    let run = p.check_changed();
 
     run.exit(1);
     let message = run.findings_of(RULE)[0]["message"].as_str().unwrap_or_default().to_string();
@@ -90,7 +90,7 @@ fn s08_24_b_a_failing_codegen_phase_has_its_header() {
     p.file("a.txt", "a\n").commit("init");
     p.file("a.txt", "a2\n").stage(&["a.txt"]);
 
-    let run = check_changed(&p);
+    let run = p.check_changed();
 
     run.exit(1);
     let message = run.findings_of(RULE)[0]["message"].as_str().unwrap_or_default().to_string();
@@ -108,7 +108,7 @@ fn s08_25_a_rule_runs_in_each_unit_and_its_paths_are_repository_relative() {
     p.file("pkg/pyproject.toml", "[project]\nname = \"pkg\"\nversion = \"0\"\n");
     p.file("note.txt", "x\n").file("pkg/note.txt", "x\n");
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.has_finding_at(RULE, "note.txt").has_finding_at(RULE, "pkg/note.txt");
 }
@@ -121,10 +121,10 @@ fn s08_27_a_rule_run_that_is_not_due_says_nothing() {
     p.file("app.txt", "x\n").file("README.md", "r\n").commit("init");
     p.file("README.md", "r2\n").stage(&["README.md"]);
 
-    let run = check_changed(&p);
+    let run = p.check_changed();
 
     run.success();
-    assert_not_ran(&run, "t/lint");
+    run.not_ran("t/lint");
     assert!(!run.notes().iter().any(|n| n["rule"] == "t/lint"), "{run:?}");
 }
 
@@ -142,7 +142,7 @@ fn s08_28_the_full_report_says_a_base_relative_rule_is_not_applicable() {
     }));
     p.file("app.txt", "x\n");
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     assert_one_note(
         &run,
@@ -160,10 +160,10 @@ fn s08_29_a_rule_run_of_an_unavailable_tool_is_skipped_not_failed() {
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "lint")));
     p.file("app.txt", "TODO\n");
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.success();
-    assert_not_ran(&run, RULE);
+    run.not_ran(RULE);
     assert!(run.notes().iter().any(|n| n["rule"] == RULE), "{run:?}");
 }
 
@@ -176,7 +176,7 @@ fn s08_30_a_run_with_only_warnings_passes_with_its_note() {
     p.file("app.txt", "x\n").commit("init");
     p.file("app.txt", "y\n").stage(&["app.txt"]);
 
-    let run = check_changed(&p);
+    let run = p.check_changed();
 
     run.success();
     assert!(run.notes().iter().any(|n| n["text"] == "ok: only warnings"), "{run:?}");
@@ -189,7 +189,7 @@ fn s08_31_a_run_past_its_timeout_is_stopped_and_is_a_finding() {
     let p = one_rule(rule);
     p.file("app.txt", "x\n");
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.exit(1);
     let message = run.findings_of(RULE)[0]["message"].as_str().unwrap_or_default().to_string();
@@ -227,7 +227,7 @@ fn s08_33_a_broken_action_is_a_forge_failure_note_and_never_fails_the_run() {
     let p = one_rule(shell_rule("lint", &or_broken("echo broken >&2; exit 3")));
     p.file("app.txt", "x\n");
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.success();
     assert!(!note_texts(&run, "forge-failure").is_empty(), "{run:?}");
@@ -254,7 +254,7 @@ fn s08_6_l_an_edit_run_leaves_the_type_check_to_the_asynchronous_check() {
 
     let cycle = s.write_through("app.txt", "y\n");
     p.stage(&["app.txt"]);
-    let commit = check_changed(&p);
+    let commit = p.check_changed();
 
     cycle.batch.context_lacks("TYPEBROKEN");
     commit.exit(1).ran(RULE);
@@ -266,7 +266,7 @@ fn s08_35_the_commit_check_restores_a_rewritten_file_and_reports_it() {
     p.file("app.txt", "x\n").commit("init");
     p.file("app.txt", "unformatted\n").stage(&["app.txt"]);
 
-    let run = check_changed(&p);
+    let run = p.check_changed();
 
     run.exit(1);
     p.assert_file_eq("app.txt", "unformatted\n");
@@ -287,7 +287,7 @@ fn s08_36_the_commit_check_judges_staged_content_and_keeps_unstaged_edits() {
     p.file("app.txt", "y\n").stage(&["app.txt"]);
     p.file("app.txt", "y\nTODO unstaged\n");
 
-    let run = check_changed(&p);
+    let run = p.check_changed();
 
     run.success().no_finding(RULE);
     p.assert_file_eq("app.txt", "y\nTODO unstaged\n").assert_absent(".git/forge-unstaged.patch");
@@ -303,7 +303,7 @@ fn s08_37_a_patch_left_by_an_earlier_run_stops_the_commit_check() {
     let run = p.forge(["check", "--changed"]);
 
     run.exit(2);
-    assert!(out(&run).contains("git apply .git/forge-unstaged.patch"), "{run:?}");
+    assert!(run.output().contains("git apply .git/forge-unstaged.patch"), "{run:?}");
 }
 
 #[test]
@@ -363,7 +363,7 @@ fn s08_41_a_pattern_match_anywhere_in_a_changed_file_counts() {
     p.file("app.txt", "TODO old\n").commit("init");
     p.file("app.txt", "TODO old\nnew line\n").stage(&["app.txt"]);
 
-    let run = check_changed(&p);
+    let run = p.check_changed();
 
     assert_eq!(finding_tuples(&run, RULE), vec![("app.txt".to_string(), 1, SAYS.to_string())], "{run:?}");
 }
@@ -374,7 +374,7 @@ fn s08_42_a_lint_diagnostic_anywhere_in_a_changed_file_counts() {
     p.file("app.txt", "TODO old\n").commit("init");
     p.file("app.txt", "TODO old\nnew line\n").stage(&["app.txt"]);
 
-    let run = check_changed(&p);
+    let run = p.check_changed();
 
     run.exit(1).has_finding_at(RULE, "app.txt");
 }
@@ -391,7 +391,7 @@ fn s08_43_diagnostics_only_in_unchanged_files_are_compared_with_a_base_run() {
     p.file("old.txt", "TODO old\n").file("new.txt", "x\n").commit("init");
     p.file("new.txt", "y\n").stage(&["new.txt"]);
 
-    let run = check_changed(&p);
+    let run = p.check_changed();
 
     run.success().no_finding(RULE);
     assert!(
@@ -423,7 +423,7 @@ fn s08_45_an_unresolved_import_of_a_declared_dependency_is_the_machines_state() 
     // The import is used, so the bundled python pack's lint (F401) passes and the commit run reaches typecheck.
     p.file("app.py", "import forge_absent_dist\n\nx = forge_absent_dist.get\n").stage(&["app.py"]);
 
-    let run = check_changed(&p);
+    let run = p.check_changed();
 
     run.success().no_finding("t/types");
     assert!(
@@ -440,7 +440,7 @@ fn s08_46_an_unattributed_failure_counts_whatever_the_base_had() {
     p.file("a.txt", "a\n").commit("init");
     p.file("a.txt", "a2\n").stage(&["a.txt"]);
 
-    let run = check_changed(&p);
+    let run = p.check_changed();
 
     run.exit(1).has_finding(RULE);
 }
@@ -451,7 +451,7 @@ fn s08_47_an_empty_failing_output_reads_it_printed_nothing() {
     p.file("a.txt", "a\n").commit("init");
     p.file("a.txt", "a2\n").stage(&["a.txt"]);
 
-    let run = check_changed(&p);
+    let run = p.check_changed();
 
     run.exit(1);
     let message = run.findings_of(RULE)[0]["message"].as_str().unwrap_or_default().to_string();
@@ -463,7 +463,7 @@ fn s08_49_in_the_full_report_every_candidate_counts() {
     let p = grep_project(&[]);
     p.file("app.txt", "TODO\n").commit("init");
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.exit(1).has_finding_at(RULE, "app.txt");
 }
@@ -480,7 +480,7 @@ fn s08_50_a_candidate_out_of_its_rules_scope_is_dropped() {
     );
     p.file("app.txt", "x\n").file("app.md", "x\n");
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     assert_eq!(finding_tuples(&run, RULE), vec![("app.txt".to_string(), 1, "in scope".to_string())], "{run:?}");
 }
@@ -491,7 +491,7 @@ fn s08_51_past_the_cap_the_last_finding_carries_the_count() {
     p.file("app.txt", "x\n").commit("init");
     p.file("app.txt", &"TODO\n".repeat(20)).stage(&["app.txt"]);
 
-    let run = check_changed(&p);
+    let run = p.check_changed();
 
     let messages: Vec<String> = finding_tuples(&run, RULE).into_iter().map(|f| f.2).collect();
     assert_eq!(messages.len(), 15, "{run:?}");
@@ -520,9 +520,9 @@ fn s08_53_the_run_status_follows_the_settled_candidates() {
     let clean = grep_project(&[]);
     clean.file("app.txt", "x\n");
 
-    assert_eq!(check_all(&failing).json()["status"], "fail");
-    assert_eq!(check_all(&advice).json()["status"], "pass");
-    assert_eq!(check_all(&clean).json()["status"], "pass");
+    assert_eq!(failing.check_all().json()["status"], "fail");
+    assert_eq!(advice.check_all().json()["status"], "pass");
+    assert_eq!(clean.check_all().json()["status"], "pass");
 }
 
 // ----- exit code and scratch directory -----
@@ -536,9 +536,9 @@ fn s08_62_the_exit_code_follows_the_run_status() {
     let not_run = Project::without_git();
     not_run.pack(&Pack::new("t").rule("no-todo", grep_rule("TODO")));
 
-    check_all(&pass).exit(0);
-    check_all(&fail).exit(1);
-    check_all(&not_run).exit(2);
+    pass.check_all().exit(0);
+    fail.check_all().exit(1);
+    not_run.check_all().exit(2);
 }
 
 #[test]
@@ -546,7 +546,7 @@ fn s08_63_each_run_has_a_scratch_directory_removed_when_it_ends() {
     let p = one_rule(shell_rule("lint", &or_broken(r#"printf '%s' "{tmp}" > "$HOME/run-tmp"; test -d "{tmp}""#)));
     p.file("app.txt", "x\n");
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.success();
     let tmp = std::path::PathBuf::from(fs::read_to_string(p.home().join("run-tmp")).expect("the action wrote {tmp}"));

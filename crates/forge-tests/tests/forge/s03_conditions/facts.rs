@@ -3,12 +3,13 @@
 use forge_tests::{Pack, Project, json};
 
 use super::fixtures::*;
-use crate::s02_packs::support::*;
+use forge_tests::fixtures::*;
+use forge_tests::report::entry;
 
 /// Whether the probe pack `id` finds `a.txt` (it is active at the root).
 #[track_caller]
 fn active_at_root(p: &Project, id: &str) -> bool {
-    !check(p).findings_of(&format!("{id}/marker")).is_empty()
+    !p.check().findings_of(&format!("{id}/marker")).is_empty()
 }
 
 // ----- Dependencies -----
@@ -122,7 +123,7 @@ fn s03_30_a_fact_takes_its_first_holding_signal_else_otherwise() {
     }
     p.file("a.txt", "MARK\n");
     let kinds = |p: &Project| -> Vec<String> {
-        let run = check(p);
+        let run = p.check();
         ["a", "b", "none"]
             .iter()
             .filter(|k| !run.findings_of(&format!("kind-{k}/marker")).is_empty())
@@ -160,7 +161,7 @@ fn s03_31_signals_may_name_facts_but_not_in_a_cycle() {
             "acme.two": [{"rank": 10, "value": "yes", "when": {"facts": {"acme.one": "yes"}}}],
         },
     })));
-    assert_rejected(&q, ".forge/packs/cycle/ecosystem.yaml", "/signals");
+    q.assert_refused_at(".forge/packs/cycle/ecosystem.yaml", "/signals");
 }
 
 #[test]
@@ -171,8 +172,8 @@ fn s03_32_a_machine_fact_is_computed_at_run_time() {
     p.file("a.txt", "MARK\n");
 
     // at plan time it is unknown: the rule stays active
-    assert!(entry(&status(&p)["rules"], "acme/marker").is_some());
-    check(&p).no_finding("acme/marker");
+    assert!(entry(&p.status_json()["rules"], "acme/marker").is_some());
+    p.check().no_finding("acme/marker");
     let run = p.forge_cmd().args(["check", "--json"]).env("ACME_MODE", "1").run();
     run.exit(1).has_finding_at("acme/marker", "a.txt");
 }
@@ -184,12 +185,12 @@ fn s03_33_a_repo_fact_is_the_same_at_plan_and_run_time() {
     p.pack(&Pack::new("acme").rule("marker", marker_when(json!({"facts": {"acme.kind": "a"}}))));
     p.file("a.txt", "MARK\n").file("a.flag", "");
 
-    assert!(entry(&status(&p)["rules"], "acme/marker").is_some());
-    check(&p).has_finding_at("acme/marker", "a.txt");
+    assert!(entry(&p.status_json()["rules"], "acme/marker").is_some());
+    p.check().has_finding_at("acme/marker", "a.txt");
 
     p.remove("a.flag");
-    assert!(entry(&status(&p)["rules"], "acme/marker").is_none());
-    check(&p).no_finding("acme/marker");
+    assert!(entry(&p.status_json()["rules"], "acme/marker").is_none());
+    p.check().no_finding("acme/marker");
 }
 
 #[test]
@@ -210,7 +211,7 @@ fn s03_35_ranks_are_unique_but_a_project_pack_replaces_a_bundled_rank() {
     p.pack(&Pack::new("more").ecosystem(json!({
         "signals": {"acme.kind": [{"rank": 10, "value": "b", "when": {"files": ["c.flag"]}}]},
     })));
-    assert_rejected_saying(&p, "acme.kind");
+    p.assert_refused_saying("acme.kind");
 
     // python/uv's rank-10 signal (uv.lock → uv), replaced by the project's: uv.lock now means poetry
     let q = Project::new();
@@ -218,7 +219,7 @@ fn s03_35_ranks_are_unique_but_a_project_pack_replaces_a_bundled_rank() {
         "signals": {"python.pm": [{"rank": 10, "value": "poetry", "when": {"files": ["uv.lock"]}}]},
     })));
     q.file("pyproject.toml", "[project]\nname = \"x\"\nversion = \"0\"\n").file("uv.lock", "version = 1\n");
-    let report = status(&q);
+    let report = q.status_json();
     assert!(pack_active(&report, "python/poetry"), "{report:#}");
     assert!(!pack_active(&report, "python/uv"), "{report:#}");
 }
@@ -259,7 +260,7 @@ fn s03_37_a_unit_publishes_a_library_where_an_entry_holds() {
     p.file("lib/deps.toml", "library = true\ndeps = []\n").file("lib/a.txt", "MARK\n");
     p.file("app/deps.toml", "deps = []\n").file("app/a.txt", "MARK\n");
 
-    assert_eq!(finding_paths(&check(&p), "acme/marker"), ["lib/a.txt"]);
+    assert_eq!(p.check().finding_paths("acme/marker"), ["lib/a.txt"]);
 }
 
 #[test]

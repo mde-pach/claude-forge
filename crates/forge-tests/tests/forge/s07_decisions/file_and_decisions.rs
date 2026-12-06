@@ -11,7 +11,7 @@ fn s07_1_without_forge_yaml_every_active_item_is_undecided() {
     let p = project();
 
     let status = p.status_json();
-    let run = check_all(&p);
+    let run = p.check_all();
 
     section_has(&status, "undecided", RULE);
     section_has(&status, "undecided", CHILD);
@@ -28,7 +28,7 @@ fn s07_2_a_comment_only_file_and_empty_keys_read_as_absent() {
     for p in [&comments, &empty] {
         let status = p.status_json();
         section_has(&status, "undecided", RULE);
-        check_all(p).exit(1).has_finding(RULE);
+        p.check_all().exit(1).has_finding(RULE);
     }
 }
 
@@ -91,7 +91,7 @@ fn s07_6_packs_add_activates_a_pack_and_its_ancestors() {
     p.file("app.txt", "TODO one\nFIXME two\n");
     p.forge_yaml("packs:\n  add: [t/child]\n");
 
-    let run = check_all(&p);
+    let run = p.check_all();
     let status = p.forge(["status"]);
 
     run.exit(1).has_finding(CHILD).has_finding(RULE);
@@ -104,13 +104,13 @@ fn s07_7_packs_remove_deactivates_a_pack_its_children_and_what_needs_it() {
     p.pack(&Pack::new("w").when(json!({"packs": ["t"]})).rule("no-xxx", grep_rule("TODO")));
     p.forge_yaml("packs:\n  remove: [t]\n");
 
-    let run = check_all(&p);
+    let run = p.check_all();
     let status = p.forge(["status"]);
 
     run.success();
-    assert_not_ran(&run, RULE);
-    assert_not_ran(&run, CHILD);
-    assert_not_ran(&run, "w/no-xxx");
+    run.not_ran(RULE);
+    run.not_ran(CHILD);
+    run.not_ran("w/no-xxx");
     status.success().stdout_has("removed in forge.yaml");
 }
 
@@ -134,10 +134,10 @@ fn s07_9_off_needs_a_non_empty_reason() {
     given.forge_yaml("decisions:\n  t/no-todo: {off: \"kept as notes\"}\n");
 
     let refused = empty.forge(["check", "--all"]);
-    let run = check_all(&given);
+    let run = given.check_all();
 
     refused.exit(2).stderr_has("forge: forge.yaml: /decisions");
-    assert_not_ran(&run, RULE);
+    run.not_ran(RULE);
 }
 
 #[test]
@@ -145,14 +145,14 @@ fn s07_10_the_nearest_entry_decides() {
     let p = project();
     p.forge_yaml("decisions:\n  t: {off: \"not here\"}\n  t/child: project\n  t/no-todo: project\n");
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.exit(1).has_finding(RULE).has_finding(CHILD);
     let q = project();
     q.forge_yaml("decisions:\n  t: {off: \"not here\"}\n  t/child/no-fixme: project\n");
-    let run = check_all(&q);
-    assert_ran(&run, CHILD);
-    assert_not_ran(&run, RULE);
+    let run = q.check_all();
+    run.ran(CHILD);
+    run.not_ran(RULE);
 }
 
 #[test]
@@ -163,13 +163,13 @@ fn s07_11_a_pack_decided_off_keeps_its_norms() {
     p.forge_yaml("decisions:\n  t: {off: \"we keep TODOs\"}\n");
 
     p.forge(["apply", "--yes"]).success();
-    let run = check_all(&p);
+    let run = p.check_all();
 
     assert!(
         some_file_has(&p.path(".claude/rules"), "Notes live in the notes directory."),
         "the pack's norms file is written"
     );
-    assert_not_ran(&run, RULE);
+    run.not_ran(RULE);
 }
 
 #[test]
@@ -178,7 +178,7 @@ fn s07_12_an_undecided_item_binds_as_project_and_is_listed() {
     p.forge_yaml("decisions:\n  t/child: project\n");
 
     let status = p.status_json();
-    let run = check_all(&p);
+    let run = p.check_all();
 
     section_has(&status, "undecided", RULE);
     section_lacks(&status, "undecided", CHILD);
@@ -246,7 +246,7 @@ fn s07_13_d_a_known_item_that_is_not_active_says_nothing() {
     p.file("app.txt", "x\n");
     p.forge_yaml("decisions:\n  t/child/no-fixme: project\n");
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.success();
     assert!(note_texts(&run, "config").is_empty(), "{run:?}");
@@ -261,7 +261,7 @@ fn s07_14_a_a_project_rule_binds_the_commit_check() {
     p.commit("init");
     p.file("app.txt", "TODO one\nFIXME two\nTODO three\n").stage(&["app.txt"]);
 
-    let run = check_changed(&p);
+    let run = p.check_changed();
 
     run.exit(1).has_finding_at(RULE, "app.txt");
 }
@@ -281,9 +281,9 @@ fn s07_15_a_a_personal_rule_does_not_run_without_a_personal_file() {
     let p = project();
     p.forge_yaml("decisions:\n  t/no-todo: personal\n");
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
-    assert_not_ran(&run, RULE);
+    run.not_ran(RULE);
     run.no_finding(RULE);
 }
 
@@ -293,7 +293,7 @@ fn s07_15_b_a_personal_rule_runs_for_the_person_who_takes_it() {
     p.forge_yaml("decisions:\n  t/no-todo: personal\n");
     p.personal_yaml("decisions:\n  t/no-todo: personal\n");
 
-    let run = check_all(&p);
+    let run = p.check_all();
 
     run.exit(1).has_finding(RULE);
 }
@@ -317,10 +317,10 @@ fn s07_16_a_rule_decided_off_is_enforced_by_nothing() {
     let s = p.session();
     s.prompt("add a note");
 
-    let run = check_all(&p);
+    let run = p.check_all();
     let cycle = s.write_through("notes.txt", "TODO later\n");
 
-    assert_not_ran(&run, RULE);
+    run.not_ran(RULE);
     cycle.batch.context_lacks("TODO later");
 }
 

@@ -2,11 +2,11 @@
 
 use forge_tests::{Pack, Project, Value, json};
 
-use super::support::*;
+use forge_tests::fixtures::*;
 
 /// A marker rule (`MARK` in `.txt` files) that replaces `ids`.
 fn replacing(ids: &[&str]) -> Value {
-    let mut rule = grep_rule("No STRICT-MARK in text files.", "MARK", &["**/*.txt"], "MARK\n");
+    let mut rule = grep_rule_in("No STRICT-MARK in text files.", "MARK", &["**/*.txt"], "MARK\n");
     rule["replaces"] = json!(ids);
     rule
 }
@@ -34,10 +34,10 @@ fn s02_20_a_replacement_holds_where_the_replacing_pack_is_active() {
     unit(&p, "web");
     p.file("api/strict.flag", "").file("api/a.txt", "MARK\n").file("web/a.txt", "MARK\n");
 
-    let run = check(&p);
+    let run = p.check();
 
-    assert_eq!(finding_paths(&run, "base/strict/strict-marker"), ["api/a.txt"]);
-    assert_eq!(finding_paths(&run, "base/marker"), ["web/a.txt"]);
+    assert_eq!(run.finding_paths("base/strict/strict-marker"), ["api/a.txt"]);
+    assert_eq!(run.finding_paths("base/marker"), ["web/a.txt"]);
 }
 
 #[test]
@@ -45,14 +45,14 @@ fn s02_21_only_composed_or_project_items_may_replace() {
     let p = Project::new();
     p.pack(&marked("one"));
     p.pack(&Pack::new("two").rule("strict-marker", replacing(&["one/marker"])));
-    assert_rejected(&p, ".forge/packs/two/rules/strict-marker.yaml", "/replaces");
+    p.assert_refused_at(".forge/packs/two/rules/strict-marker.yaml", "/replaces");
 
     // a project-owned rule replaces any rule
     let q = Project::new();
     q.pack(&marked("one"));
     q.rule("strict-marker", replacing(&["one/marker"]));
     q.file("a.txt", "MARK\n");
-    let run = check(&q);
+    let run = q.check();
     run.no_finding("one/marker").has_finding_at("strict-marker", "a.txt");
 }
 
@@ -60,7 +60,7 @@ fn s02_21_only_composed_or_project_items_may_replace() {
 fn s02_22_a_replacement_names_a_known_item_of_its_kind() {
     let unknown = Project::new();
     unknown.pack(&Pack::new("acme").rule("strict-marker", replacing(&["acme/nothing"])));
-    assert_rejected(&unknown, ".forge/packs/acme/rules/strict-marker.yaml", "/replaces");
+    unknown.assert_refused_at(".forge/packs/acme/rules/strict-marker.yaml", "/replaces");
 
     let other_kind = Project::new();
     other_kind.pack(
@@ -68,7 +68,7 @@ fn s02_22_a_replacement_names_a_known_item_of_its_kind() {
             .capability("helper", capability("A helper procedure.", "Do it this way.\n"))
             .child(Pack::new("sub").rule("strict-marker", replacing(&["acme/helper"]))),
     );
-    assert_rejected(&other_kind, ".forge/packs/acme/sub/rules/strict-marker.yaml", "/replaces");
+    other_kind.assert_refused_at(".forge/packs/acme/sub/rules/strict-marker.yaml", "/replaces");
 
     // rules and policies count as one kind
     let policy = Project::new();
@@ -85,7 +85,7 @@ fn s02_23_status_shows_replaced_and_replacing_items() {
     let p = Project::new();
     p.pack(&marked("base").child(Pack::new("strict").rule("strict-marker", replacing(&["base/marker"]))));
 
-    let text = status_text(&p);
+    let text = p.status_text();
 
     assert!(text.contains("replaced by base/strict/strict-marker"), "{text}");
     assert!(text.contains("replaces base/marker"), "{text}");
@@ -99,7 +99,7 @@ fn s02_24_a_project_rules_id_is_its_path() {
     p.rule("mine", marker_rule());
     p.file("a.txt", "MARK\n");
 
-    let run = check(&p);
+    let run = p.check();
 
     run.has_finding_at("acme/extra", "a.txt").has_finding_at("mine", "a.txt");
 }
@@ -108,23 +108,23 @@ fn s02_24_a_project_rules_id_is_its_path() {
 fn s02_25_a_project_rule_names_a_loaded_pack_and_no_pack_id() {
     let p = Project::new();
     p.rule("nowhere/extra", marker_rule());
-    assert_rejected(&p, ".forge/rules/nowhere/extra.yaml", "");
+    p.assert_refused_at(".forge/rules/nowhere/extra.yaml", "");
 
     let q = Project::new();
     q.pack(&Pack::new("acme"));
     q.rule("acme", marker_rule());
-    assert_rejected(&q, ".forge/rules/acme.yaml", "");
+    q.assert_refused_at(".forge/rules/acme.yaml", "");
 }
 
 #[test]
 fn s02_26_a_project_rule_overrides_a_pack_rule_whole() {
     let p = Project::new();
     p.pack(&marked("acme"));
-    p.rule("acme/marker", grep_rule("No OTHER in text files.", "OTHER", &["**/*.txt"], "OTHER\n"));
+    p.rule("acme/marker", grep_rule_in("No OTHER in text files.", "OTHER", &["**/*.txt"], "OTHER\n"));
     p.file("a.txt", "MARK\n").file("b.txt", "OTHER\n");
 
-    assert_eq!(finding_paths(&check(&p), "acme/marker"), ["b.txt"]);
-    let text = status_text(&p);
+    assert_eq!(p.check().finding_paths("acme/marker"), ["b.txt"]);
+    let text = p.status_text();
     assert!(text.contains("overridden by .forge/rules/acme/marker.yaml"), "{text}");
 }
 
@@ -138,14 +138,14 @@ fn s02_27_a_project_rule_is_active_where_its_owner_is() {
     p.rule("mine", mine);
     p.file("a.txt", "MARK\n");
 
-    check(&p).no_finding("acme/extra").no_finding("mine");
+    p.check().no_finding("acme/extra").no_finding("mine");
     // `forge status` says why the pack's project rule is not active: its pack is not
-    let text = status_text(&p);
+    let text = p.status_text();
     let line = text.lines().find(|l| l.contains("acme/extra")).unwrap_or_else(|| panic!("{text}"));
     assert!(line.contains("acme"), "{text}");
 
     p.file("on.flag", "").file("mine.flag", "");
-    check(&p).has_finding_at("acme/extra", "a.txt").has_finding_at("mine", "a.txt");
+    p.check().has_finding_at("acme/extra", "a.txt").has_finding_at("mine", "a.txt");
 }
 
 #[test]
@@ -182,10 +182,10 @@ fn s02_29_project_roles_and_command_models_add_or_override() {
     p.command("thing", json!({"options": {"value": ["-c"]}}));
     p.file("old/a.txt", "MARK\n").file("new/a.txt", "MARK\n").file("extra/a.txt", "MARK\n");
 
-    let run = check(&p);
+    let run = p.check();
 
-    assert_eq!(finding_paths(&run, "acme/in-stuff"), ["new/a.txt"]);
-    assert_eq!(finding_paths(&run, "acme/in-extra"), ["extra/a.txt"]);
+    assert_eq!(run.finding_paths("acme/in-stuff"), ["new/a.txt"]);
+    assert_eq!(run.finding_paths("acme/in-extra"), ["extra/a.txt"]);
 }
 
 #[test]
@@ -199,7 +199,7 @@ fn s02_30_a_project_tool_overrides_a_bundled_one_and_is_defined_once() {
     let q = Project::new();
     q.pack(&Pack::new("one").tool("thing", json!({"description": "The thing tool.", "source": ["path"]})));
     q.pack(&Pack::new("two").tool("thing", json!({"description": "The thing tool.", "source": ["path"]})));
-    assert_rejected(&q, "tools/thing.yaml", "");
+    q.assert_refused_at("tools/thing.yaml", "");
 }
 
 #[test]
@@ -213,7 +213,7 @@ fn s02_31_project_data_overrides_a_key_whole() {
     p.data("words", json!({"darn": {"kind": "good"}}));
     p.file("a.txt", "darn\n").file("b.txt", "heck\n");
 
-    assert_eq!(finding_paths(&check(&p), "acme/no-bad-words"), ["b.txt"]);
+    assert_eq!(p.check().finding_paths("acme/no-bad-words"), ["b.txt"]);
 }
 
 // ----- Tools and commands placement -----
@@ -231,7 +231,7 @@ fn s02_33_a_tool_and_a_command_model_may_share_an_id_but_not_two_models() {
     let q = Project::new();
     q.pack(&Pack::new("one").command("thing", json!({"options": {"value": ["-c"]}})));
     q.pack(&Pack::new("two").command("thing", json!({"options": {"value": ["-c"]}})));
-    assert_rejected(&q, "commands/thing.yaml", "");
+    q.assert_refused_at("commands/thing.yaml", "");
 }
 
 // ----- Layout -----
@@ -240,18 +240,18 @@ fn s02_33_a_tool_and_a_command_model_may_share_an_id_but_not_two_models() {
 fn s02_34_a_pack_holds_only_its_file_kinds() {
     let p = Project::new();
     p.pack(&Pack::new("acme").file("README.md", "# acme\n"));
-    assert_rejected(&p, ".forge/packs/acme/README.md", "");
+    p.assert_refused_at(".forge/packs/acme/README.md", "");
 }
 
 #[test]
 fn s02_35_subdirectories_are_child_packs_with_unreserved_names() {
     let p = Project::new();
     p.pack(&Pack::new("acme").file("misc/notes.yaml", "a: 1\n"));
-    assert_rejected(&p, ".forge/packs/acme/misc", "");
+    p.assert_refused_at(".forge/packs/acme/misc", "");
 
     let q = Project::new();
     q.pack(&Pack::new("acme").child(Pack::new("rules")));
-    assert_rejected(&q, ".forge/packs/acme/rules", "");
+    q.assert_refused_at(".forge/packs/acme/rules", "");
 }
 
 #[test]
@@ -281,24 +281,24 @@ fn s02_37_data_merges_by_key_and_each_key_is_defined_once() {
     p.pack(&Pack::new("one").data("words", json!({"darn": {"kind": "bad"}})).rule("no-bad-words", words_rule()));
     p.pack(&Pack::new("two").data("words", json!({"heck": {"kind": "bad"}})));
     p.file("a.txt", "darn\n").file("b.txt", "heck\n");
-    assert_eq!(finding_paths(&check(&p), "one/no-bad-words"), ["a.txt", "b.txt"]);
+    assert_eq!(p.check().finding_paths("one/no-bad-words"), ["a.txt", "b.txt"]);
 
     let q = Project::new();
     q.pack(&Pack::new("one").data("words", json!({"darn": {"kind": "bad"}})).rule("no-bad-words", words_rule()));
     q.pack(&Pack::new("two").data("words", json!({"darn": {"kind": "good"}})));
-    assert_rejected_saying(&q, "darn");
+    q.assert_refused_saying("darn");
 }
 
 #[test]
 fn s02_38_data_is_read_by_a_consumer_in_its_schema() {
     let unread = Project::new();
     unread.pack(&Pack::new("acme").data("orphan", json!({"a": {"b": 1}})));
-    assert_rejected(&unread, ".forge/packs/acme/data/orphan.yaml", "");
+    unread.assert_refused_at(".forge/packs/acme/data/orphan.yaml", "");
 
     // `locks` is engine data (03.57): its entries need `files`, `default`, `manifest` and `command`
     let malformed = Project::new();
     malformed.pack(&Pack::new("acme").data("locks", json!({"thing": {"files": "not-a-list"}})));
-    assert_rejected(&malformed, ".forge/packs/acme/data/locks.yaml", "/thing");
+    malformed.assert_refused_at(".forge/packs/acme/data/locks.yaml", "/thing");
 }
 
 #[test]
@@ -310,7 +310,7 @@ fn s02_39_every_ecosystem_file_is_read_active_or_not() {
     unit(&p, "api");
     p.file("api/a.txt", "MARK\n").file("a.txt", "MARK\n");
 
-    assert_eq!(finding_paths(&check(&p), "acme/marker"), ["api/a.txt"]);
+    assert_eq!(p.check().finding_paths("acme/marker"), ["api/a.txt"]);
 }
 
 // ----- Code binding -----
@@ -332,7 +332,7 @@ fn s02_42_a_project_pack_declares_no_code() {
         &Pack::new("acme")
             .field("code", json!([{"kind": "check", "name": "my-check", "description": "Checks things."}])),
     );
-    assert_rejected(&p, ".forge/packs/acme/pack.yaml", "/code");
+    p.assert_refused_at(".forge/packs/acme/pack.yaml", "/code");
 }
 
 #[test]
@@ -341,14 +341,14 @@ fn s02_43_a_code_reference_resolves_to_a_declared_entry_of_its_kind() {
     let mut rule = nonroot_rule();
     rule["enforce"][0]["run"]["whole"]["extension"] = json!("no-such-check");
     p.pack(&Pack::new("acme").when(json!({"packs": ["docker"]})).rule("checked", rule));
-    assert_rejected(&p, ".forge/packs/acme/rules/checked.yaml", "/enforce/0");
+    p.assert_refused_at(".forge/packs/acme/rules/checked.yaml", "/enforce/0");
 
     // `toml-packages` is a lock reader, not a check
     let q = Project::new();
     let mut rule = nonroot_rule();
     rule["enforce"][0]["run"]["whole"]["extension"] = json!("toml-packages");
     q.pack(&Pack::new("acme").when(json!({"packs": ["python"]})).rule("checked", rule));
-    assert_rejected(&q, ".forge/packs/acme/rules/checked.yaml", "/enforce/0");
+    q.assert_refused_at(".forge/packs/acme/rules/checked.yaml", "/enforce/0");
 }
 
 #[test]
@@ -375,9 +375,9 @@ fn s02_46_a_shell_string_naming_code_is_no_reference() {
             "tests": {"match": [{"files": {"a.txt": "x\n"}}]},
         }),
     ));
-    let run = validate(&p);
+    let run = p.pack_validate();
     assert!(
-        load_issues(&run).iter().all(|i| !i["message"].as_str().unwrap_or_default().contains("docker-nonroot")),
+        run.load_issues().iter().all(|i| !i["message"].as_str().unwrap_or_default().contains("docker-nonroot")),
         "{run:?}"
     );
 }

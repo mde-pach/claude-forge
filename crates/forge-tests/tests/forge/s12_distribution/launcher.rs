@@ -59,12 +59,12 @@ fn s12_24_a_launched_binary_never_launches_again() {
     let p = pinned("0.0.1");
     let run = p.forge_cmd().args(["status"]).env("FORGE_LAUNCHED_VERSION", "0.0.1").run();
     assert!(!launched(&run), "{run:?}");
-    assert!(said(&run).contains("0.0.1"), "no note about the version: {run:?}");
+    assert!(run.output().contains("0.0.1"), "no note about the version: {run:?}");
 
     let other = Project::new();
     other.private_cache();
     other.pack(&todo_pack()).commit("init");
-    apply(&other);
+    other.apply();
     pin_version(&other, "0.0.2");
     write_launcher_stub(&cached_release(&other, "0.0.2"));
     let run = other.forge_cmd().args(["status"]).env("FORGE_LAUNCHED_VERSION", "0.0.1").run();
@@ -82,7 +82,7 @@ fn s12_25_only_apply_and_the_session_start_download_a_pin() {
     let server = release_server(&p, "0.0.1", true);
 
     let run = p.forge_cmd().args(["status"]).env("FORGE_DOWNLOAD_URL", server.url.clone()).run();
-    assert!(said(&run).contains("This project pins Forge 0.0.1"), "{run:?}");
+    assert!(run.output().contains("This project pins Forge 0.0.1"), "{run:?}");
     assert!(server.paths().is_empty(), "status downloaded: {:?}", server.paths());
 
     let s = p.session().env("FORGE_DOWNLOAD_URL", &server.url);
@@ -105,7 +105,7 @@ fn s12_26_the_note_when_the_installed_version_runs_instead() {
     let want = format!(
         "This project pins Forge 0.0.1, which is not downloaded yet, so Forge {v} ran instead. The download did not happen: downloads are turned off. Run `forge apply` to get it now."
     );
-    assert!(said(&run).contains(&want), "{run:?}");
+    assert!(run.output().contains(&want), "{run:?}");
 }
 
 #[test]
@@ -117,7 +117,7 @@ fn s12_27_a_cached_binary_of_another_version() {
     let want = format!(
         "The cached Forge 0.0.1 binary reports version {v}, so it ran as {v}. Delete it and run `forge apply` to download it again."
     );
-    assert!(said(&run).contains(&want), "{run:?}");
+    assert!(run.output().contains(&want), "{run:?}");
 }
 
 #[test]
@@ -127,8 +127,8 @@ fn s12_28_a_cached_binary_that_cannot_start() {
     fs::write(&path, b"\x00\x01not a program").expect("garbage");
     fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).expect("chmod");
     let run = p.forge(["status"]);
-    assert!(said(&run).contains(&format!("Could not start the cached Forge binary {}", path.display())), "{run:?}");
-    assert!(said(&run).contains("so the installed version ran instead."));
+    assert!(run.output().contains(&format!("Could not start the cached Forge binary {}", path.display())), "{run:?}");
+    assert!(run.output().contains("so the installed version ran instead."));
 }
 
 #[test]
@@ -137,7 +137,7 @@ fn s12_29_an_unreadable_lock() {
     p.file("forge.lock", "forge = 12\n");
     let run = p.forge(["status"]);
     assert!(
-        said(&run).contains(". The installed Forge version ran instead; fix forge.lock or run `forge apply`."),
+        run.output().contains(". The installed Forge version ran instead; fix forge.lock or run `forge apply`."),
         "{run:?}"
     );
     assert!(!launched(&run));
@@ -148,7 +148,7 @@ fn s12_30_the_user_lock_pins_nothing() {
     let p = Project::new();
     p.private_cache();
     p.forge_yaml("decisions: {}\n").commit("init");
-    apply_user(&p);
+    p.apply_user();
     let lock = p.user_claude_dir().join("forge-user.lock");
     let text = fs::read_to_string(&lock).expect("user lock");
     let pinned_text: String = text
@@ -196,7 +196,7 @@ fn s12_34_no_download_turns_downloads_off() {
         .env("FORGE_NO_DOWNLOAD", "1")
         .env("FORGE_DOWNLOAD_URL", server.url.clone())
         .run();
-    assert!(said(&run).contains("The download did not happen: downloads are turned off."), "{run:?}");
+    assert!(run.output().contains("The download did not happen: downloads are turned off."), "{run:?}");
     assert!(server.paths().is_empty());
     let update = p.forge_cmd().args(["self", "update"]).env("FORGE_NO_DOWNLOAD", "1").run();
     update.exit(1);

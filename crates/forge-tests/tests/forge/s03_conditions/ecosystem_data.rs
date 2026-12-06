@@ -3,7 +3,7 @@
 use forge_tests::{Pack, Project, json};
 
 use super::fixtures::*;
-use crate::s02_packs::support::*;
+use forge_tests::fixtures::*;
 
 // ----- `ecosystem.yaml` -----
 
@@ -12,11 +12,11 @@ fn s03_53_an_ecosystem_is_declared_once_and_referenced_declared() {
     let twice = Project::new();
     twice.pack(&Pack::new("one").ecosystem(json!({"ecosystems": {"acmeeco": {"description": "Test packages."}}})));
     twice.pack(&Pack::new("two").ecosystem(json!({"ecosystems": {"acmeeco": {"description": "Test packages."}}})));
-    assert_rejected_saying(&twice, "acmeeco");
+    twice.assert_refused_saying("acmeeco");
 
     let undeclared = Project::new();
     undeclared.pack(&marked_when("acme", json!({"dep": {"ecosystem": "nowhere", "name": "x"}})));
-    assert_rejected(&undeclared, ".forge/packs/acme/pack.yaml", "/when");
+    undeclared.assert_refused_at(".forge/packs/acme/pack.yaml", "/when");
 }
 
 #[test]
@@ -25,7 +25,7 @@ fn s03_54_an_ecosystems_code_names_resolve_to_known_code() {
     p.pack(&Pack::new("acme").ecosystem(json!({
         "ecosystems": {"acmeeco": {"description": "Test packages.", "names": "no-such-names"}},
     })));
-    assert_rejected(&p, ".forge/packs/acme/ecosystem.yaml", "/ecosystems/acmeeco/names");
+    p.assert_refused_at(".forge/packs/acme/ecosystem.yaml", "/ecosystems/acmeeco/names");
 
     // a child of the bundled python pack names python's code
     let q = Project::new();
@@ -41,14 +41,14 @@ fn s03_55_forms_and_readers_are_code_of_their_kind() {
         json!({"dependencies": [{"rank": 10, "ecosystem": "acmedeps", "files": "deps.toml", "format": "toml",
                                  "read": [{"key": "deps", "form": "toml-packages"}]}]}),
     );
-    assert_rejected(&p, "acmedeps/ecosystem.yaml", "/dependencies/0");
+    p.assert_refused_at("acmedeps/ecosystem.yaml", "/dependencies/0");
 
     let q = Project::new();
     deps_ecosystem(
         &q,
         json!({"locks": [{"rank": 10, "ecosystem": "acmedeps", "lock": "deps.lock", "reader": "requirements"}]}),
     );
-    assert_rejected(&q, "acmedeps/ecosystem.yaml", "/locks/0");
+    q.assert_refused_at("acmedeps/ecosystem.yaml", "/locks/0");
 }
 
 // ----- Data the engine reads -----
@@ -66,7 +66,7 @@ fn s03_56_packs_give_engine_data_keys_and_the_project_overrides_them() {
     p.file("app.acfg", "# a comment\nvalue = 1\n").commit("init");
     p.file("app.acfg", "# another comment\nvalue = 1\n").stage(&["app.acfg"]);
 
-    check_changed(&p).no_finding("acme/frozen");
+    p.check_changed().no_finding("acme/frozen");
 }
 
 /// A rule: `.acfg` files the base had stay as they were, comment lines aside (03.58's `comments` data).
@@ -99,9 +99,9 @@ fn s03_57_lock_entries_are_named_by_the_managers_fact() {
     );
     p.file("acme.lock", "").file("a.stray", "x\n");
 
-    let run = check(&p);
+    let run = p.check();
 
-    assert_eq!(finding_messages(&run, "acme/no-stray"), ["a.stray is stray; run acmepm lock"]);
+    assert_eq!(run.finding_messages("acme/no-stray"), ["a.stray is stray; run acmepm lock"]);
 }
 
 #[test]
@@ -116,11 +116,11 @@ fn s03_58_comments_data_says_which_lines_are_only_comments() {
 
     // a changed comment line is no change
     p.file("app.acfg", "# another comment\nvalue = 1\n").stage(&["app.acfg"]);
-    check_changed(&p).no_finding("acme/frozen");
+    p.check_changed().no_finding("acme/frozen");
 
     // a changed value is
     p.file("app.acfg", "# a comment\nvalue = 2\n").stage(&["app.acfg"]);
-    check_changed(&p).has_finding_at("acme/frozen", "app.acfg");
+    p.check_changed().has_finding_at("acme/frozen", "app.acfg");
 }
 
 #[test]
@@ -137,7 +137,7 @@ fn s03_59_config_formats_give_a_keys_place_its_format() {
     );
     p.file("settings.acme", "other = 1\n").commit("init");
     p.file("settings.acme", "other = 2\n").stage(&["settings.acme"]);
-    check_changed(&p).no_finding("acme/named");
+    p.check_changed().no_finding("acme/named");
 
     let q = Project::new();
     q.pack(&Pack::new("acme").rule("named", json!({
@@ -145,7 +145,7 @@ fn s03_59_config_formats_give_a_keys_place_its_format() {
         "enforce": [{"keys": {"files": [{"file": "settings.zzz"}], "assert": [{"key": "name", "present": "required", "says": "{key} is missing"}]}}],
         "tests": {"match": [{"files": {"settings.zzz": "other = 1\n"}}]},
     })));
-    assert_rejected(&q, ".forge/packs/acme/rules/named.yaml", "/enforce/0");
+    q.assert_refused_at(".forge/packs/acme/rules/named.yaml", "/enforce/0");
 }
 
 #[test]
@@ -207,13 +207,13 @@ fn s03_61_regexes_have_look_around_and_backreferences() {
     let p = Project::new();
     p.pack(
         &Pack::new("acme")
-            .rule("lookbehind", grep_rule("No bar after foo.", "(?<=foo)bar", &["**/*.txt"], "foobar\n"))
-            .rule("doubled", grep_rule("No doubled word.", "\\b(\\w+) \\1\\b", &["**/*.txt"], "the the\n")),
+            .rule("lookbehind", grep_rule_in("No bar after foo.", "(?<=foo)bar", &["**/*.txt"], "foobar\n"))
+            .rule("doubled", grep_rule_in("No doubled word.", "\\b(\\w+) \\1\\b", &["**/*.txt"], "the the\n")),
     );
     p.file("a.txt", "foobar\n").file("b.txt", "bazbar\n").file("c.txt", "say the the word\n");
 
-    let run = check(&p);
+    let run = p.check();
 
-    assert_eq!(finding_paths(&run, "acme/lookbehind"), ["a.txt"]);
-    assert_eq!(finding_paths(&run, "acme/doubled"), ["c.txt"]);
+    assert_eq!(run.finding_paths("acme/lookbehind"), ["a.txt"]);
+    assert_eq!(run.finding_paths("acme/doubled"), ["c.txt"]);
 }

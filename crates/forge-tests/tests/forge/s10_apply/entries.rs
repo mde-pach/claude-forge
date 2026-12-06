@@ -45,7 +45,7 @@ fn s10_15_arrays_get_items_appended_scalars_and_objects_are_set_when_absent() {
     p.file(".claude/settings.json", "{\"permissions\": {\"ask\": [\"Bash(make deploy:*)\"]}}\n");
     p.file(".mcp.json", "{\"mcpServers\": {\"serena\": {\"command\": \"my-serena\"}}}\n");
     p.commit("settings");
-    apply(&p);
+    p.apply();
     let ask = strings_at(&settings(&p), "permissions.ask");
     assert!(
         ask.contains(&"Bash(make deploy:*)".to_string()) && ask.contains(&"Edit(forge.yaml)".to_string()),
@@ -62,7 +62,7 @@ fn s10_16_entries_are_edited_in_place() {
         "{\n  // the team's settings\n  \"zeta\": 1,\n  \"alpha\": {\"b\": 2, \"a\": 1}\n}\n",
     );
     p.commit("settings");
-    apply(&p);
+    p.apply();
     let text = p.read(".claude/settings.json");
     assert!(text.contains("// the team's settings"), "{text}");
     let at = |s: &str| text.find(s).unwrap_or(usize::MAX);
@@ -81,7 +81,7 @@ fn s10_17_an_entry_present_before_forge_is_never_recorded_or_removed() {
     let p = fresh();
     p.file(".claude/settings.json", "{\"permissions\": {\"ask\": [\"Edit(forge.yaml)\"]}}\n");
     p.commit("settings");
-    apply(&p);
+    p.apply();
     let recorded = record_table(&p.path("forge.lock"), "entries");
     assert!(!recorded.iter().any(|e| e.get("value").map(String::as_str) == Some("Edit(forge.yaml)")), "{recorded:?}");
     p.forge(["remove", "--yes"]).success();
@@ -91,12 +91,12 @@ fn s10_17_an_entry_present_before_forge_is_never_recorded_or_removed() {
 #[test]
 fn s10_18_apply_never_touches_an_entry_it_did_not_record() {
     let p = fresh();
-    apply(&p);
+    p.apply();
     let mut s = settings(&p);
     s["permissions"]["allow"] = serde_json::json!(["Bash(ls:*)"]);
     s["permissions"]["ask"].as_array_mut().expect("ask").push("Bash(git push:*)".into());
     p.file(".claude/settings.json", &serde_json::to_string_pretty(&s).expect("json"));
-    apply(&p);
+    p.apply();
     assert!(strings_at(&settings(&p), "permissions.allow").contains(&"Bash(ls:*)".to_string()));
     p.forge(["remove", "--yes"]).success();
     let left = settings(&p);
@@ -107,7 +107,7 @@ fn s10_18_apply_never_touches_an_entry_it_did_not_record() {
 #[test]
 fn s10_19_an_unwanted_recorded_entry_is_removed_with_what_it_leaves_empty() {
     let p = project_with(Pack::new("acme").policy("no-rm", NO_RM_BUILD).policy("sandbox", SANDBOX_ON));
-    apply(&p);
+    p.apply();
     assert!(strings_at(&settings(&p), "permissions.deny").contains(&"Bash(rm -rf build:*)".to_string()));
     p.assert_exists(".claude/settings.local.json");
     p.remove(".forge/packs/acme/policies/no-rm.yaml");
@@ -133,12 +133,12 @@ fn s10_20_settings_local_moves_the_shared_entries_to_the_machine() {
 #[test]
 fn s10_21_the_always_written_asks() {
     let p = fresh();
-    apply(&p);
+    p.apply();
     let ask = strings_at(&settings(&p), "permissions.ask");
     for want in ["Edit(forge.yaml)", "Edit(forge.lock)", "Edit(.forge/**)", "Edit(.claude/rules/forge-*.md)"] {
         assert!(ask.contains(&want.to_string()), "permissions.ask lacks {want}: {ask:?}");
     }
-    apply_user(&p);
+    p.apply_user();
     assert!(strings_at(&user_settings(&p), "permissions.ask").contains(&"Edit(~/.claude/forge-user.lock)".to_string()));
 
     let elsewhere = p.sandbox().join("claude-config");
@@ -156,7 +156,7 @@ fn s10_21_the_always_written_asks() {
 #[test]
 fn s10_22_settings_permissions_add_entries_hook_permissions_none() {
     let p = project_with(Pack::new("acme").policy("no-rm", NO_RM_BUILD).policy("secrets", READ_SECRETS));
-    apply(&p);
+    p.apply();
     assert!(strings_at(&settings(&p), "permissions.deny").contains(&"Bash(rm -rf build:*)".to_string()));
     let all = format!(
         "{}{}",
@@ -169,21 +169,21 @@ fn s10_22_settings_permissions_add_entries_hook_permissions_none() {
 #[test]
 fn s10_23_sandbox_entries_go_to_the_machine_settings() {
     let p = project_with(Pack::new("acme").policy("sandbox", SANDBOX_ON));
-    apply(&p);
+    p.apply();
     assert_eq!(json_at(&p, ".claude/settings.local.json")["sandbox"][SANDBOX_KEY], true);
     assert!(settings(&p).get("sandbox").is_none(), "a sandbox entry went to the shared settings");
     let key = format!("sandbox.{SANDBOX_KEY}");
     assert!(record_table(&p.machine_record(), "entries").iter().any(|e| key_path(e).as_deref() == Some(key.as_str())));
 
     // At user level the project's packs are not read; the bundled user-level pack `safety` sets `sandbox.enabled`.
-    apply_user(&p);
+    p.apply_user();
     assert_eq!(user_settings(&p)["sandbox"]["enabled"], true);
 }
 
 #[test]
 fn s10_24_an_active_capability_allows_claude_forge_use() {
     let p = project_with(Pack::new("acme").capability("web-check", CAPABILITY));
-    apply(&p);
+    p.apply();
     assert!(strings_at(&settings(&p), "permissions.allow").contains(&"Bash(claude-forge use *)".to_string()));
 }
 
@@ -192,7 +192,7 @@ fn s10_25_personal_rules_write_machine_entries_off_rules_none() {
     let p = project_with(Pack::new("acme").policy("no-rm", NO_RM_BUILD));
     p.forge_yaml("decisions:\n  acme/no-rm: personal\n");
     p.personal_yaml("decisions:\n  acme/no-rm: personal\n");
-    apply(&p);
+    p.apply();
     assert!(!strings_at(&settings(&p), "permissions.deny").contains(&"Bash(rm -rf build:*)".to_string()));
     assert!(
         strings_at(&json_at(&p, ".claude/settings.local.json"), "permissions.deny")
@@ -201,7 +201,7 @@ fn s10_25_personal_rules_write_machine_entries_off_rules_none() {
 
     let p = project_with(Pack::new("acme").policy("no-rm", NO_RM_BUILD));
     p.forge_yaml("decisions:\n  acme/no-rm: {off: not wanted here}\n");
-    apply(&p);
+    p.apply();
     let all = format!(
         "{}{}",
         p.read(".claude/settings.json"),
@@ -213,7 +213,7 @@ fn s10_25_personal_rules_write_machine_entries_off_rules_none() {
 #[test]
 fn s10_26_each_hook_row_is_one_recorded_matcher_group() {
     let p = fresh();
-    apply(&p);
+    p.apply();
     let s = settings(&p);
     let recorded = record_table(&p.path("forge.lock"), "entries");
     for (event, groups) in s["hooks"].as_object().expect("hooks") {
@@ -246,8 +246,8 @@ const NOT_INSTALLED: &str = "Forge is not installed, so this project's checks ar
 #[test]
 fn s10_27_each_command_is_the_hook_wrapper() {
     let p = fresh();
-    apply(&p);
-    apply_user(&p);
+    p.apply();
+    p.apply_user();
     for (s, user) in [(settings(&p), false), (user_settings(&p), true)] {
         for e in forge_entries(&s) {
             if e.hook_event == "session-start" {
@@ -277,7 +277,7 @@ fn run_without_forge(shell: &[&str], script: &str, path: &str) -> std::process::
 #[test]
 fn s10_28_without_forge_the_wrapper_is_silent_but_at_session_start() {
     let p = fresh();
-    apply(&p);
+    p.apply();
     let entries = forge_entries(&settings(&p));
     for shell in [&["/bin/sh"][..], &["dash"][..], &["bash", "--posix"][..]] {
         let shell_path = which(shell[0]);
@@ -313,7 +313,7 @@ fn which(name: &str) -> String {
 #[test]
 fn s10_29_the_wrapper_is_posix_with_no_quote_or_backslash_pair() {
     let p = fresh();
-    apply(&p);
+    p.apply();
     for e in forge_entries(&settings(&p)) {
         let script = wrapper_script(&e.command);
         assert!(!script.contains('\''), "a single quote in {script}");

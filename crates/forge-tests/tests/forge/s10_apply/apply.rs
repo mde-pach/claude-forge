@@ -24,7 +24,7 @@ fn recorded_paths(record: &std::path::Path) -> BTreeSet<String> {
 fn s10_1_apply_writes_the_change_set_and_the_record_only() {
     let p = fresh();
     let before = tree(p.root(), &[".git"]);
-    apply(&p);
+    p.apply();
     let after = tree(p.root(), &[".git"]);
 
     let mut allowed = recorded_paths(&p.path("forge.lock"));
@@ -45,7 +45,7 @@ fn s10_1_apply_writes_the_change_set_and_the_record_only() {
 #[test]
 fn s10_2_a_second_apply_is_up_to_date() {
     let p = fresh();
-    apply(&p);
+    p.apply();
     let files = tree(p.root(), &[".git/objects", ".git/logs"]);
     let times = mtimes(p.root(), &[".git/objects", ".git/logs"]);
     let run = p.forge(["apply", "--yes"]);
@@ -68,8 +68,8 @@ fn s10_4_two_clones_get_byte_identical_shared_artifacts() {
     let a = fresh();
     let b = fresh();
     assert_eq!(a.head(), b.head(), "the two clones are not at the same commit");
-    apply(&a);
-    apply(&b);
+    a.apply();
+    b.apply();
     let mut shared = recorded_files(&a.path("forge.lock"));
     shared.extend(["forge.lock", ".claude/settings.json", ".mcp.json"].map(String::from));
     let read = |p: &Project, rel: &str| p.exists(rel).then(|| p.read(rel));
@@ -81,12 +81,12 @@ fn s10_4_two_clones_get_byte_identical_shared_artifacts() {
 #[test]
 fn s10_5_stuck_changes_stop_apply() {
     let p = fresh();
-    apply(&p);
+    p.apply();
     let norms = norms_file(&p);
     p.file(&norms, "edited by hand\n");
     let run = p.forge(["apply", "--yes"]);
     run.exit(1).stderr_has(STOPPED);
-    let text = said(&run);
+    let text = run.output();
     assert!(text.contains(&norms) && text.contains("modified"), "{text}");
     p.assert_file_eq(&norms, "edited by hand\n");
 }
@@ -94,7 +94,7 @@ fn s10_5_stuck_changes_stop_apply() {
 #[test]
 fn s10_6_force_overwrites_but_never_a_block_without_markers() {
     let p = fresh();
-    apply(&p);
+    p.apply();
     let norms = norms_file(&p);
     let want = p.read(&norms);
     p.file(&norms, "edited by hand\n");
@@ -109,7 +109,7 @@ fn s10_6_force_overwrites_but_never_a_block_without_markers() {
     p.file(".pre-commit-config.yaml", &unmarked);
     let run = p.forge(["apply", "--yes", "--force", "--pre-commit"]);
     p.assert_file_eq(".pre-commit-config.yaml", &unmarked);
-    assert!(said(&run).contains(".pre-commit-config.yaml"), "{run:?}");
+    assert!(run.output().contains(".pre-commit-config.yaml"), "{run:?}");
 }
 
 #[test]
@@ -150,7 +150,7 @@ fn s10_9_machine_changes_need_no_consent() {
 #[test]
 fn s10_10_missing_recorded_files_and_entries_are_written_again() {
     let p = fresh();
-    apply(&p);
+    p.apply();
     let norms = norms_file(&p);
     let content = p.read(&norms);
     p.remove(&norms);
@@ -168,7 +168,7 @@ fn s10_11_an_overridden_entry_is_left_and_reported() {
     let p = Project::new();
     p.pack(&Pack::new("acme").policy("sandbox", SANDBOX_ON));
     p.commit("init");
-    apply(&p);
+    p.apply();
     let mut local = json_at(&p, ".claude/settings.local.json");
     assert_eq!(local["sandbox"][SANDBOX_KEY], true);
     local["sandbox"][SANDBOX_KEY] = false.into();
@@ -176,7 +176,7 @@ fn s10_11_an_overridden_entry_is_left_and_reported() {
     let run = p.forge(["apply", "--yes"]);
     run.success();
     assert_eq!(json_at(&p, ".claude/settings.local.json")["sandbox"][SANDBOX_KEY], false);
-    assert!(said(&run).contains(&format!("sandbox.{SANDBOX_KEY}")), "{run:?}");
+    assert!(run.output().contains(&format!("sandbox.{SANDBOX_KEY}")), "{run:?}");
 }
 
 #[test]
@@ -209,7 +209,7 @@ fn s10_13_written_json_follows_the_formatter_and_hashes_its_bytes() {
     p.file(".gitignore", "node_modules/\n");
     p.install_npm_tools();
     p.commit("init");
-    apply(&p);
+    p.apply();
     // The include lines are setups' edits of files in Biome's scope: written as Biome leaves them.
     for file in ["biome.json", "tsconfig.json"] {
         let text = p.read(file);
@@ -234,7 +234,7 @@ fn s10_14_apply_deletes_the_directories_it_emptied() {
     p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\n");
     p.file("shop.py", "print(1)\n");
     p.commit("init");
-    apply(&p);
+    p.apply();
     p.assert_exists(".forge/tools");
     p.remove("pyproject.toml").remove("shop.py").commit("no more python");
     p.forge(["apply", "--yes", "--force"]).success();

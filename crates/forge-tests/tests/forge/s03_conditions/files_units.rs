@@ -3,7 +3,7 @@
 use forge_tests::{Pack, Project, json};
 
 use super::fixtures::*;
-use crate::s02_packs::support::*;
+use forge_tests::fixtures::*;
 
 /// A marker pack active where the unit itself holds `unit.flag`: a directory is a unit when its own `a.txt` is found.
 fn unit_probe() -> Pack {
@@ -41,7 +41,7 @@ fn s03_14_repository_files_are_tracked_and_untracked_unignored() {
     p.file(".gitignore", "ignored.flag\n").file("tracked.flag", "").file("a.txt", "MARK\n").commit("init");
     p.file("untracked.flag", "").file("ignored.flag", "");
 
-    let run = check(&p);
+    let run = p.check();
 
     run.has_finding("tracked/marker").has_finding("untracked/marker").no_finding("ignored/marker");
 }
@@ -54,7 +54,7 @@ fn s03_15_wildcards_never_reach_hidden_or_vendored_paths() {
         p.file(path, "MARK\n");
     }
 
-    assert_eq!(finding_paths(&check(&p), "acme/marker"), ["ok/a.txt"]);
+    assert_eq!(p.check().finding_paths("acme/marker"), ["ok/a.txt"]);
 }
 
 #[test]
@@ -62,11 +62,11 @@ fn s03_16_a_literal_segment_reaches_a_hidden_or_vendored_path() {
     let p = Project::new();
     p.pack(
         &Pack::new("acme")
-            .rule("marker", grep_rule("No MARK.", "MARK", &[".hidden/*.txt", "vendor/*.txt", "**/*.txt"], "MARK\n")),
+            .rule("marker", grep_rule_in("No MARK.", "MARK", &[".hidden/*.txt", "vendor/*.txt", "**/*.txt"], "MARK\n")),
     );
     p.file(".hidden/a.txt", "MARK\n").file("vendor/a.txt", "MARK\n").file(".hidden/deeper/a.txt", "MARK\n");
 
-    assert_eq!(finding_paths(&check(&p), "acme/marker"), [".hidden/a.txt", "vendor/a.txt"]);
+    assert_eq!(p.check().finding_paths("acme/marker"), [".hidden/a.txt", "vendor/a.txt"]);
 }
 
 #[test]
@@ -74,10 +74,10 @@ fn s03_17_build_dist_env_are_reachable_unless_vendored() {
     let p = Project::new();
     p.pack(&marked("acme"));
     p.file("build/a.txt", "MARK\n").file("dist/a.txt", "MARK\n").file("env/a.txt", "MARK\n");
-    assert_eq!(finding_paths(&check(&p), "acme/marker"), ["build/a.txt", "dist/a.txt", "env/a.txt"]);
+    assert_eq!(p.check().finding_paths("acme/marker"), ["build/a.txt", "dist/a.txt", "env/a.txt"]);
 
     p.role("built", json!({"description": "Built output.", "files": ["build/**"], "marks": ["vendored"]}));
-    assert_eq!(finding_paths(&check(&p), "acme/marker"), ["dist/a.txt", "env/a.txt"]);
+    assert_eq!(p.check().finding_paths("acme/marker"), ["dist/a.txt", "env/a.txt"]);
 }
 
 #[test]
@@ -91,10 +91,10 @@ fn s03_18_the_glob_rules_hold_at_every_site() {
     );
     p.file(".hidden/on.flag", "").file(".hidden/a.txt", "MARK\n").file("ok/a.txt", "MARK\n");
 
-    let run = check(&p);
+    let run = p.check();
 
     run.no_finding("atom/marker");
-    assert_eq!(finding_paths(&run, "texty/in-role"), ["ok/a.txt"]);
+    assert_eq!(run.finding_paths("texty/in-role"), ["ok/a.txt"]);
 }
 
 // ----- Units -----
@@ -108,7 +108,7 @@ fn s03_19_units_are_declared_members_or_manifest_directories() {
     probe(&p, "api");
     probe(&p, "libs/one");
     probe(&p, "plain");
-    assert_eq!(finding_paths(&check(&p), "probe/marker"), ["api/a.txt", "libs/one/a.txt"]);
+    assert_eq!(p.check().finding_paths("probe/marker"), ["api/a.txt", "libs/one/a.txt"]);
 
     // a declaration of the root names its members
     let q = Project::new();
@@ -116,7 +116,7 @@ fn s03_19_units_are_declared_members_or_manifest_directories() {
     q.file("ws.json", r#"{"members": ["libs/*"]}"#);
     probe(&q, "libs/one");
     probe(&q, "libs/two");
-    assert_eq!(finding_paths(&check(&q), "probe/marker"), ["libs/one/a.txt", "libs/two/a.txt"]);
+    assert_eq!(q.check().finding_paths("probe/marker"), ["libs/one/a.txt", "libs/two/a.txt"]);
 }
 
 #[test]
@@ -129,7 +129,7 @@ fn s03_20_an_undeclared_directory_is_no_unit() {
     probe(&p, "libs/old");
     probe(&p, "tools");
 
-    assert_eq!(finding_paths(&check(&p), "probe/marker"), ["libs/one/a.txt"]);
+    assert_eq!(p.check().finding_paths("probe/marker"), ["libs/one/a.txt"]);
 }
 
 #[test]
@@ -141,7 +141,7 @@ fn s03_21_skipped_hidden_vendored_or_oddly_named_directories_are_no_units() {
         probe(&p, dir);
     }
 
-    assert_eq!(finding_paths(&check(&p), "probe/marker"), ["ok/a.txt"]);
+    assert_eq!(p.check().finding_paths("probe/marker"), ["ok/a.txt"]);
 }
 
 #[test]
@@ -152,7 +152,7 @@ fn s03_22_each_unit_is_judged_on_its_own() {
     p.file("api/deps.toml", &deps_toml(&["left-pad>=2.1"])).file("api/a.txt", "MARK\n");
     p.file("web/deps.toml", &deps_toml(&["left-pad>=1.0"])).file("web/a.txt", "MARK\n");
 
-    assert_eq!(finding_paths(&check(&p), "acme/marker"), ["api/a.txt"]);
+    assert_eq!(p.check().finding_paths("acme/marker"), ["api/a.txt"]);
 }
 
 #[test]
@@ -170,5 +170,5 @@ fn s03_23_versions_come_from_the_project_roots_locks() {
     // a lock inside the member is not its project root's
     p.file("api/deps.lock", &lock(&[("left-pad", "1.0.0")]));
 
-    assert_eq!(finding_paths(&check(&p), "acme/marker"), ["api/a.txt"]);
+    assert_eq!(p.check().finding_paths("acme/marker"), ["api/a.txt"]);
 }

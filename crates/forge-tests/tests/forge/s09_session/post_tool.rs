@@ -217,7 +217,7 @@ fn typed_project() -> Project {
     p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\nrequires-python = \">=3.12\"\n");
     p.file("shop.py", "x: int = 1\n");
     p.commit("init");
-    apply(&p);
+    p.apply();
     p.commit("apply");
     p
 }
