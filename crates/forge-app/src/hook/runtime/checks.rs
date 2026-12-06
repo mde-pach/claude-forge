@@ -1,7 +1,7 @@
 //! The runs the session asks for (after-edit, turn-end), composed over forge-check. Tools resolve per process
 //! (R101).
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use forge_check::{AdviceLedger, Area, Check, Edited, Engine, Request, RunResult, RunStatus, ToolBench};
@@ -129,9 +129,7 @@ pub(crate) fn run(planning: &Planning<'_>, ask: &RunAsk<'_>) -> Result<RunSummar
         let tools = ToolBench::new(resolver, &views, root);
         let machine = ThisMachine::new(&world.env, root);
         let repo_state = world.home.repo_state_dir(&project.repo);
-        let active: BTreeSet<RuleId> =
-            plan.rules().filter(|r| !r.units.is_empty()).map(|r| r.rule.id.clone()).collect();
-        let functions = Engine::new(catalog, registry, &active, ask.turn.approved);
+        let functions = Engine::new(catalog, registry, ask.turn.approved);
         let check = Check {
             plan,
             decisions,

@@ -22,10 +22,7 @@ const SED_FIX: &str = "for f in {files}; do sed 's/MARK/done/' \"$f\" > \"$f.tmp
 #[test]
 fn s04_78_a_fix_without_check_applies_before_the_rules_run() {
     let p = Project::new();
-    p.pack(
-        &Pack::new("acme")
-            .rule("marks", fixable(json!({"apply": {"shell": SED_FIX}, "applied": "replaced the marks in {files}"}))),
-    );
+    p.pack(&Pack::new("acme").rule("marks", fixable(json!({"apply": {"shell": SED_FIX}}))));
     p.file("README.md", "x\n").commit("init");
     applied(&p);
 
@@ -35,44 +32,13 @@ fn s04_78_a_fix_without_check_applies_before_the_rules_run() {
 }
 
 #[test]
-fn s04_79_requires_limits_the_fix_to_units_where_its_paths_exist() {
+fn s04_80_applied_advice() {
     let p = Project::new();
-    p.pack(
-        &Pack::new("acme").rule("marks", fixable(json!({"apply": {"shell": SED_FIX}, "requires": ["fix.enabled"]}))),
-    );
-    p.file("README.md", "x\n").commit("init");
-    applied(&p);
-
-    let cycle = p.session().write_through("a.txt", "MARK\n");
-    p.assert_file_eq("a.txt", "MARK\n");
-    cycle.batch.has_context("MARK found");
-}
-
-#[test]
-fn s04_80_applied_advice_and_the_needed_finding() {
-    let fix = json!({
-        "check": {"shell": "! grep -q MARK {files}"},
-        "apply": {"shell": SED_FIX},
-        "applied": "replaced the marks in {files}",
-        "needed": "the marks are not replaced",
-    });
-    let p = Project::new();
-    p.pack(&Pack::new("acme").rule("marks", fixable(fix)));
+    p.pack(&Pack::new("acme").rule("marks", fixable(json!({"apply": {"shell": SED_FIX}}))));
     p.file("README.md", "x\n").commit("init");
     applied(&p);
     let cycle = p.session().write_through("a.txt", "MARK\n");
-    cycle.batch.has_context("Advice: replaced the marks in a.txt");
-
-    // The commit check applies no fix: the check fails and the needed finding takes the rule's place.
-    p.file("b.txt", "MARK\n").stage(&["b.txt"]);
-    let run = check_changed(&p);
-    let messages = finding_messages(&run, "acme/marks");
-    assert_eq!(messages.len(), 1, "{run:?}");
-    assert!(
-        messages[0].starts_with("the marks are not replaced: run `")
-            && messages[0].ends_with("`, then add it and commit again."),
-        "{messages:?}"
-    );
+    cycle.batch.has_context("Advice: Forge applied safe fixes to a.txt.");
 }
 
 #[test]

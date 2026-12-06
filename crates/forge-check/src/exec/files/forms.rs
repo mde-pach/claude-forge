@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use forge_packs::model::files::{FileSet, Forbidden, Group, Pair, Report, Selection};
+use forge_packs::model::files::{FileSet, Forbidden, Group, Pair, Placement, Report, Selection};
 use forge_packs::model::values::Pattern;
 
 use super::sets::{Globs, Sel, dir_of, few, join, key_value, name_of};
@@ -247,8 +247,11 @@ pub(super) fn immutable(tree: &Tree<'_>, m: &Selection, says: &str) -> Result<Ve
     Ok(out)
 }
 
-/// An attribute test: `name` (set) or `name=value`.
+/// An attribute test: `name` (set) or `name=value`; `!` before it negates it.
 fn attribute_holds(spec: &str, value: Option<&String>) -> bool {
+    if let Some(spec) = spec.strip_prefix('!') {
+        return !attribute_holds(spec, value);
+    }
     match (spec.split_once('='), value) {
         (_, None) => false,
         (Some((_, want)), Some(v)) => v == want,
@@ -302,22 +305,18 @@ pub(super) fn forbidden(tree: &Tree<'_>, t: &Forbidden, says: &str) -> Result<Ve
         .into_iter()
         .filter(|f| has(f) && tree.exists(f))
         .filter(|f| sel.test(tree.now(f).as_deref()).is_some())
-        .filter(|f| t.added_only.is_none() || tree.created(f))
+        .filter(|f| t.added.is_none() || tree.created(f))
         .collect();
-    let attribute = t.attribute.as_deref().map(|a| (a, tree.attribute(a.split('=').next().unwrap_or(a), &candidates)));
-    let unless =
-        t.unless_attribute.as_deref().map(|a| (a, tree.attribute(a.split('=').next().unwrap_or(a), &candidates)));
+    let attribute = t.attribute.as_deref().map(|a| {
+        let name = a.trim_start_matches('!').split('=').next().unwrap_or(a);
+        (a, tree.attribute(name, &candidates))
+    });
     let size = |f: &str| std::fs::metadata(tree.exec.root.join(tree.repo(f))).ok().map(|m| m.len());
     let base_size = |f: &str| tree.base(f).map(|t| t.len() as u64);
     let mut placed: Vec<(String, Said, String)> = Vec::new();
     for f in candidates {
         if let Some((spec, set)) = &attribute
             && !attribute_holds(spec, set.get(&f))
-        {
-            continue;
-        }
-        if let Some((spec, set)) = &unless
-            && attribute_holds(spec, set.get(&f))
         {
             continue;
         }
@@ -340,30 +339,28 @@ pub(super) fn forbidden(tree: &Tree<'_>, t: &Forbidden, says: &str) -> Result<Ve
             }
             vars.push(("original", tree.repo(&orig)));
         }
-        let at = if t.directories.is_some() {
-            // The shallowest directory every file of which is in the set.
-            let dir = ancestors(&f).into_iter().find(|d| {
-                let prefix = format!("{d}/");
-                project.iter().filter(|p| p.starts_with(&prefix)).all(|p| has(p))
-            });
-            match dir {
-                Some(d) => format!("{d}/"),
-                None => f.clone(),
+        let at = match &t.at {
+            None => f.clone(),
+            Some(Placement::Directory) => {
+                let dir = ancestors(&f).into_iter().find(|d| {
+                    let prefix = format!("{d}/");
+                    project.iter().filter(|p| p.starts_with(&prefix)).all(|p| has(p))
+                });
+                dir.map_or_else(|| f.clone(), |d| format!("{d}/"))
             }
-        } else if let Some(marker) = t.marker.as_ref().filter(|m| !m.is_empty()) {
-            let dir = ancestors(&f).into_iter().find(|d| marker.iter().any(|m| tree.exists(&join(d, m))));
-            match dir {
-                Some(d) => format!("{d}/"),
-                None => continue,
+            Some(Placement::Marker(marker)) => {
+                match ancestors(&f).into_iter().find(|d| marker.iter().any(|m| tree.exists(&join(d, m)))) {
+                    Some(d) => format!("{d}/"),
+                    None => continue,
+                }
             }
-        } else if let Some(s) = &t.sibling {
-            let sib = join(dir_of(&f), &s.name);
-            if tree.ignored(&sib) {
-                continue;
+            Some(Placement::Sibling(name)) => {
+                let sib = join(dir_of(&f), name);
+                if tree.ignored(&sib) {
+                    continue;
+                }
+                sib
             }
-            sib
-        } else {
-            f.clone()
         };
         if placed.iter().any(|(p, _, _)| *p == at) {
             continue;

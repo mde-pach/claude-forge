@@ -12,7 +12,6 @@ test = false
 doctest = false
 
 [dependencies]
-fancy-regex.workspace = true
 forge-core.workspace = true
 forge-packs.workspace = true
 forge-model.workspace = true

@@ -1,6 +1,6 @@
 //! The dependencies a manifest's text declares (03.24), read by forge-model's one reader of dependency sources.
 //! Runs read a manifest at two moments (now, and its base or turn-start copy), so they read texts, not the
-//! project's facts: `unless_new_dependency` (04.79) and `lock-updated` (04.72).
+//! project's facts: `lock-updated` (04.72).
 
 use std::collections::BTreeMap;
 

@@ -7,7 +7,7 @@ becomes, and gives the run result and exit code.
 ## API
 
 ```rust
-let functions = Engine::new(&catalog, &code, &active_rules, &approved_tests);
+let functions = Engine::new(&catalog, &code, &approved_tests);
 let check = Check { plan, decisions, settings, tools, registry, functions: &functions, code: &code, world, machine, git, repo_state, only, ledger };
 let result: RunResult = check.run(&Request::Commit)?;   // Err(CheckError) = `not-run`
 std::process::exit(result.exit_code());
@@ -38,8 +38,7 @@ std::process::exit(result.exit_code());
   - `UnitViews`.
   - `EngineFunctions`: `Engine` is the real one (`lock-sync`, `lock-updated`, `test-edits`, in `functions/`: one
     table of name, declaration and function; `register` gives the declarations to the registry).
-  - forge-model's `EcosystemCode`, to read a manifest's dependencies at two moments (`manifest.rs`:
-    `unless_new_dependency`, `lock-updated`).
+  - forge-model's `EcosystemCode`, to read a manifest's dependencies at two moments (`manifest.rs`: `lock-updated`).
   - The forge-sdk `Registry`, for pack extensions.
 - `AstGrammars` holds the linked ast-grep grammars, plus the rule check the loader needs. Its type is
   `forge_sdk::Grammars`.
@@ -53,7 +52,7 @@ std::process::exit(result.exit_code());
 | `run`, tool op | `exec/action.rs` | reader `writes`/`files`/`names`/`cannot`/`each`/`keep`/report, plain diagnostics, restore on commit |
 | `run`, shell | `exec/shell.rs` | placeholders quoted, tool launchers on PATH, exit 0/1/77 |
 | `run`, function / extension | `exec/action.rs` | `ActionRequest` with only what the entry declared; tools through `forge_tools::sdk::PackTools` |
-| fix | `exec/action.rs` | applied, not applied, or the `needed` finding naming the command; `when_changed`, `requires`, `unless_new_dependency` |
+| fix | `exec/action.rs` | applied or not applied |
 | `keys` | `exec/keys.rs`, `exec/keys/` | key paths, every op and `present`, formats, `config: <tool>` places; 04.54's setup edit is not written (only its value is read) |
 | `files` | `exec/files.rs`, `exec/files/` | `pair`, `immutable`, `forbidden`, `related`, file sets and `compare` |
 | `format_stdin` | `exec/filter.rs` | a tool's formatting operation (`formats: true`) through forge-tools' `Formatters`, or a shell filter; base copies' added lines (08.13; not cached with the turn snapshot, 08.14) |

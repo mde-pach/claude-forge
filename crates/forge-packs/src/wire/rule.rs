@@ -277,14 +277,6 @@ pub(crate) struct ShellAction {
 #[serde(deny_unknown_fields)]
 pub(crate) struct Fix {
     pub(crate) apply: Action,
-    pub(crate) check: Option<Action>,
-    pub(crate) when_changed: Option<Vec<String>>,
-    pub(crate) requires: Option<Vec<String>>,
-    pub(crate) unless_new_dependency: Option<String>,
-    #[schemars(regex(pattern = r"^[^\n\t]+$"))]
-    pub(crate) applied: Option<String>,
-    #[schemars(regex(pattern = r"^[^\n\t]+$"))]
-    pub(crate) needed: Option<String>,
     pub(crate) reports: Option<True>,
 }
 

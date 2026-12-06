@@ -3,8 +3,6 @@ name = "forge-launcher"
 description = "The version launcher: runs the Forge release a repository's lock pins, downloading it when allowed."
 version.workspace = true
 edition.workspace = true
-# File::lock/try_lock (the release lock, spec 12.32) are stable since 1.89; the workspace already needs 1.88
-# (let chains in forge-core), so its 1.85 is stale.
 rust-version.workspace = true
 repository.workspace = true
 publish = false

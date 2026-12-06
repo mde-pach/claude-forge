@@ -25,25 +25,6 @@ struct SyncWith {
     tool: String,
 }
 
-/// What `lock-sync` does with a stale lock in this run: the run policy's rewrites cell (08.6).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Stale {
-    /// Relocked: the new lock is the change (advice says so).
-    Relocked,
-    /// Reported: a finding naming the command.
-    Reported,
-    /// Not judged: this run runs no action that rewrites files.
-    NotJudged,
-}
-
-fn stale_in(request: &ActionRequest) -> Stale {
-    match request.trigger.policy().rewrites {
-        Rewrites::Kept => Stale::Relocked,
-        Rewrites::Restored => Stale::Reported,
-        Rewrites::NotRun => Stale::NotJudged,
-    }
-}
-
 fn severity(request: &ActionRequest) -> Severity {
     request.rule.severity
 }
@@ -76,8 +57,10 @@ pub(super) fn lock_sync(engine: &Engine<'_>, request: &ActionRequest, ports: &fo
     let Some(lock) = engine.catalog.engine().locks.get(&with.tool) else {
         return failed(format!("{}: lock-sync: the locks data has no entry {}", request.rule.id, with.tool));
     };
-    let stale = stale_in(request);
-    if stale == Stale::NotJudged {
+    // A stale lock is relocked where the run policy keeps rewrites, reported where it restores them, and not judged
+    // where they do not run (08.6).
+    let stale = request.trigger.policy().rewrites;
+    if stale == Rewrites::NotRun {
         return ActionResponse::skipped("this run does not run actions that rewrite files");
     }
     let m = Moments::of(request);
@@ -107,7 +90,7 @@ pub(super) fn lock_sync(engine: &Engine<'_>, request: &ActionRequest, ports: &fo
         let message = format!("does not match {}: run `{}` and commit the result.", lock.manifest, lock.command);
         ran(vec![at_file(&path, message, severity)])
     };
-    if stale == Stale::Reported {
+    if stale == Rewrites::Restored {
         return reported();
     }
     match call(WRITE_OP) {
@@ -175,7 +158,7 @@ pub(super) fn lock_updated(engine: &Engine<'_>, request: &ActionRequest, _: &for
         let Some((lock_path, entry)) = found else {
             continue;
         };
-        if entry.kept_by.as_deref().is_some_and(|k| engine.active.iter().any(|r| r.as_str() == k)) {
+        if entry.kept_by.as_deref().is_some_and(|k| request.active_rules.iter().any(|r| r.as_str() == k)) {
             continue;
         }
         let Some(now) = m.now(f).and_then(|t| manifests.declared(f, &t)) else {

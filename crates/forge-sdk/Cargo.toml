@@ -15,7 +15,6 @@ doctest = false
 forge-core.workspace = true
 forge-model.workspace = true
 forge-packs.workspace = true
-regex.workspace = true
 schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true

@@ -242,11 +242,11 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 - **04.61** `immutable`: each file of the set the base had and the change modified or deleted is a finding (`{what}`:
   `modified`, `deleted`); `content` is asked of the base copy; `compare` says what may change.
 - **04.62** `forbidden`: each changed file of `files` (each project file in the full report) is a finding, narrowed
-  by `content`, `attribute` (git sets it), `unless_attribute`, `added_only` (created by the change), `size_over`
+  by `content`, `attribute` (git sets it; `!` before it: git does not), `added` (created by the change), `size_over`
   (bytes: a file over it, or taken past it), `copy_of: {pattern, original}` (its name matches `pattern` and the file
-  `original` renders exists, `{original}` in texts); `marker` and `directories` move the finding to the shallowest
-  directory concerned (`<dir>/`), `sibling: {name}` to the sibling git does not ignore; `depends_on` asks every file of the set in
-  a changed file's directory and below.
+  `original` renders exists, `{original}` in texts); `at` places the finding: `at: {marker: [file name]}` and
+  `at: directory` at the shallowest directory concerned (`<dir>/`), `at: {sibling: <name>}` at the sibling git does
+  not ignore; `depends_on` asks every file of the set in a changed file's directory and below.
 - **04.63** `related`: each changed file of `files` narrowed by `named` declares names (`names.first`: sources tried
   in order, a `pattern` or a `within` block with `has`; `new: true` only names the base copy lacked); its related
   files (`templates` with `{file}`, `{dir}`, `{name}`, `{stem}`, `{module}`, or project `files` whose `same` template
@@ -320,15 +320,10 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
 
 #### Fix
 
-- **04.78** A rule's `fix` has an `apply` action, given the run's files in scope; with `check`, it applies only where
-  the `check` action fails; without, it applies before the rule's `run` enforcements in every run that applies fixes.
-- **04.79** `when_changed` limits the fix to runs where a changed file matches; `requires` (paths) to units where
-  each exists; `unless_new_dependency: <manifest>` keeps an after-edit run from applying it when the edit gave the
-  manifest a dependency name its turn-start copy lacked.
-- **04.80** After applying a fix that changed a file, the agent reads the advice `applied` (`{files}`; `{codes}`: the
-  codes the apply action's reader reported, else `safe fixes`); a run that does not apply fixes and whose `check`
-  fails reports the finding `<needed>: run `<apply command>`, then add it and commit again.` in place of the rule's
-  enforcements.
+- **04.78** A rule's `fix` has an `apply` action, given the run's files in scope; it applies before the rule's `run`
+  enforcements in every run that applies fixes.
+- **04.80** After applying a fix that changed a file, the agent reads the advice `Forge applied <codes> to <files>.`
+  (the codes the apply action's reader reported, else `safe fixes`).
 - **04.81** `reports: true` (needs a `lint` run enforcement with a `files` action) makes the apply action's result the
   rule's lint result in an after-edit run; the `files` action is not run again.
 
@@ -618,7 +613,7 @@ enforce:
 | common | `says` (required, the finding's text), `phase` (default `lint`), `base` (`change` \| `branch`) |
 | `pair` | `changed: <set>`, `needs: [<set>]`, `if: [<set>]`, `group: {nearest, unless?}`, `companion: {first: [template], line: regex, unmatched: text}`, `report: each \| once` |
 | `immutable` | the file set fields |
-| `forbidden` | `files`, `content`, `attribute`, `unless_attribute`, `added_only: true`, `size_over` (bytes), `copy_of: {pattern, original}`, `marker: [file name]`, `directories: true`, `sibling: {name}`, `depends_on: [glob]` |
+| `forbidden` | `files`, `content`, `attribute`, `added: true`, `size_over` (bytes), `copy_of: {pattern, original}`, `at: directory \| {marker: [file name]} \| {sibling: name}`, `depends_on: [glob]` |
 | `related` | `files`, `named: [glob]`, `names: {first: [{pattern?, within?: <block>, has?}], new?: true, known?: [name]}` (required), `related: {templates?: [template], files?: [glob], same?: template}` (required), `package: [file name]`, `mention`, `established: true`, `comments: true` |
 
 Text placeholders, per form: `pair` `{file}` (per file), `{dir}` and `{value}` (per group), `{files}` and `{groups}`
@@ -661,12 +656,6 @@ order, `named` and `related` each non-empty; templates take `{file}`, `{dir}`, `
 | Field | Meaning |
 |---|---|
 | `apply` | action, required |
-| `check` | action |
-| `when_changed` | globs, `@role` |
-| `requires` | paths |
-| `unless_new_dependency` | manifest glob |
-| `applied` | advice text after applying |
-| `needed` | finding text when not applied |
 | `reports` | `true` |
 
 ### `tests`
@@ -734,14 +723,6 @@ behaviour:
 description: uv.lock matches pyproject.toml; a stale lock is updated with uv lock.
 enforce:
   - run: {phase: codegen, whole: {function: lock-sync, with: {tool: uv}}, when_changed: [pyproject.toml, uv.lock]}
-fix:
-  check: {tool: uv, op: lock-check}
-  apply: {tool: uv, op: lock}
-  when_changed: [pyproject.toml, uv.toml]
-  requires: [uv.lock]
-  unless_new_dependency: pyproject.toml
-  applied: uv.lock was updated to match pyproject.toml.
-  needed: uv.lock does not match pyproject.toml
 tests:
   match:
     - head: {pyproject.toml: "[project]\nname = \"x\"\nversion = \"0\"\n", uv.lock: "<a lock of that project>"}

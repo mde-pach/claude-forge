@@ -23,7 +23,7 @@ use forge_tools::{OpCall, OpInputs, OpOutcome};
 use super::{ActionMode, Done, Exec, Job, Reads, Voice, shell};
 use crate::change::Coverage;
 use crate::outcome::{Candidate, Origin, Ran, RuleRun, Skip};
-use crate::policy::{ByFile, Fixes, PhaseMode, Rewrites, traits};
+use crate::policy::{ByFile, Fixes, Rewrites, traits};
 
 /// How an action ended, before the run decides what its output means.
 #[derive(Debug)]
@@ -103,14 +103,24 @@ pub(crate) fn perform(exec: &Exec<'_>, job: &Job<'_>, action: &Action, files: &[
             shell::run(exec, job, shell::Script { text: script, tools }, Budget { files, timeout, own })
         }
         Action::Function { function, with } => {
-            let request = request(exec, job, files, with, None);
+            // An engine function reads the catalog itself; it is given its unit's roles and the tool its `with: {tool}`
+            // names.
+            let tools = with.get("tool").and_then(serde_json::Value::as_str).and_then(|t| ToolId::parse(t).ok());
+            let (roles, tools) = (job.unit.roles.keys().cloned().collect(), tools.into_iter().collect());
+            let declared = Declared { data: Vec::new(), roles, tools };
+            let request = request(exec, job, files, with, &declared);
             let sdk = pack_tools(exec, job, &request);
             let ports = forge_sdk::Ports::of(exec.world, &sdk);
             response(exec, job, exec.functions.call(function.as_str(), &request, &ports))
         }
         Action::Extension { code, with } => {
             let entry = exec.catalog.code_entry(forge_packs::CodeKind::Check, code.name());
-            let request = request(exec, job, files, with, Some(entry));
+            let declared = entry.map_or_else(Declared::default, |e| Declared {
+                data: e.data.iter().map(|d| d.as_str().to_owned()).collect(),
+                roles: e.roles.iter().map(|r| r.as_str().to_owned()).collect(),
+                tools: e.tools.clone(),
+            });
+            let request = request(exec, job, files, with, &declared);
             match exec.registry.get::<kind::Check>(code) {
                 Ok(f) => {
                     let sdk = pack_tools(exec, job, &request);
@@ -646,38 +656,16 @@ fn hit_finding(exec: &Exec<'_>, job: &Job<'_>, hit: &Hit, tool: &ToolId) -> Find
     f
 }
 
-/// The action request of an engine function or pack extension (spec 08 Formats): only what it declared (08.57),
+/// The action request of an engine function or pack extension (spec 08 Formats): only what it `declared` (08.57),
 /// never an accept entry (08.61).
-///
-/// `entry` is the extension's code entry (`Some(None)`: an extension whose entry is not loaded, which declared
-/// nothing); an engine function (`None`) reads every data name and the roles its rule's unit was given.
 fn request(
     exec: &Exec<'_>,
     job: &Job<'_>,
     files: &[String],
     with: &serde_json::Map<String, serde_json::Value>,
-    entry: Option<Option<&forge_packs::model::code::CodeEntry>>,
+    declared: &Declared,
 ) -> ActionRequest {
     let unit = &job.unit;
-    let declared = match entry {
-        Some(None) => Declared { data: Vec::new(), roles: Vec::new(), tools: Vec::new() },
-        Some(Some(entry)) => Declared {
-            data: entry.data.iter().map(|d| d.as_str().to_owned()).collect(),
-            roles: entry.roles.iter().map(|r| r.as_str().to_owned()).collect(),
-            tools: entry.tools.clone(),
-        },
-        // An engine function reads every data name and role; the tool its `with: {tool}` names is its declared tool.
-        None => Declared {
-            data: exec.catalog.all_data().map(|d| d.name.as_str().to_owned()).collect(),
-            roles: unit.roles.keys().cloned().collect(),
-            tools: with
-                .get("tool")
-                .and_then(serde_json::Value::as_str)
-                .and_then(|t| ToolId::parse(t).ok())
-                .into_iter()
-                .collect(),
-        },
-    };
     let mut data = BTreeMap::new();
     for name in &declared.data {
         if let Some(d) = exec.catalog.data(name) {
@@ -748,6 +736,7 @@ fn request(
 }
 
 /// What an action's code entry declared.
+#[derive(Default)]
 struct Declared {
     data: Vec<String>,
     roles: Vec<String>,
@@ -972,65 +961,14 @@ fn restore(root: &Path, before: &[(String, Option<Vec<u8>>)]) -> Vec<String> {
     out
 }
 
-/// Applies, or names, a rule's fix (04.78–04.81, 08.39, 08.40).
+/// Applies a rule's fix where the run policy applies fixes (04.78–04.81, 08.39).
 pub(crate) fn fix(exec: &Exec<'_>, job: &Job<'_>, fix: &Fix) -> Done {
-    let unit_dir = exec.unit_dir(&job.unit.dir);
-    if fix.requires.iter().any(|p| !unit_dir.join(p).exists()) {
-        return Done::of(RuleRun::NotDue);
-    }
-    if let Some(manifest) = &fix.unless_new_dependency
-        && exec.policy.phase_mode == PhaseMode::AfterEdit
-        && gives_new_dependency(exec, job, manifest)
-    {
-        return Done::of(RuleRun::NotDue);
-    }
-    let own = exec.policy.default_timeout;
-    let check_fails = |exec: &Exec<'_>| -> Result<(bool, Vec<Note>), Skip> {
-        let Some(check) = &fix.check else {
-            return Ok((true, Vec::new()));
-        };
-        let p = perform(exec, job, check, &job.files, own);
-        match p.ended {
-            Ended::Read { findings, status, .. } => Ok((status != 0 || !findings.is_empty(), p.notes)),
-            Ended::NothingToRead => Ok((false, p.notes)),
-            Ended::TimedOut { .. } => Ok((true, p.notes)),
-            Ended::Skipped(s) => Err(s),
-            Ended::Failed(n) => Err(Skip::CouldNotStart(n.text)),
-        }
-    };
     match exec.policy.fixes {
         Fixes::NotApplied => Done::of(RuleRun::NotDue),
-        Fixes::Needed => {
-            if fix.check.is_none() {
-                return Done::of(RuleRun::NotDue);
-            }
-            match check_fails(exec) {
-                Err(skip) => Done::skipped(skip),
-                Ok((false, notes)) => Done { notes, ..Done::of(RuleRun::Ran(Ran::Clean)) },
-                Ok((true, notes)) => {
-                    let command = apply_command(exec, job, &fix.apply);
-                    let needed = fix.needed.as_deref().unwrap_or(&job.rule.description);
-                    let message = format!("{needed}: run `{command}`, then add it and commit again.");
-                    let c = Candidate {
-                        finding: Finding::new(job.rule.id.clone(), Severity::Error, message),
-                        origin: exec.self_origin(),
-                    };
-                    Done { notes, ..Done::of(RuleRun::Ran(Ran::Found(vec![c]))) }
-                }
-            }
-        }
         Fixes::Applied => {
-            let (fails, mut notes) = match check_fails(exec) {
-                Err(skip) => return Done::skipped(skip),
-                Ok(x) => x,
-            };
-            if !fails {
-                return Done { notes, ..Done::of(RuleRun::Ran(Ran::Clean)) };
-            }
-            let mut watched: Vec<String> = job.files.clone();
-            watched.extend(fix.requires.iter().map(|p| job.unit.repo_path(p)));
-            let before = snapshot(exec.root, &watched);
-            let p = perform(exec, job, &fix.apply, &job.files, own);
+            let mut notes = Vec::new();
+            let before = snapshot(exec.root, &job.files);
+            let p = perform(exec, job, &fix.apply, &job.files, exec.policy.default_timeout);
             notes.extend(p.notes);
             let rewrote: Vec<super::Rewrite> = before
                 .into_iter()
@@ -1053,8 +991,7 @@ pub(crate) fn fix(exec: &Exec<'_>, job: &Job<'_>, fix: &Fix) -> Done {
             let mut candidates: Vec<Candidate> = Vec::new();
             if !changed.is_empty() {
                 let codes = fixed_codes(exec, &fix.apply, &output);
-                let text = fix.applied.as_deref().unwrap_or("Forge applied {codes} to {files}.");
-                let message = forge_core::template::fill(text, &[("files", &changed.join(", ")), ("codes", &codes)]);
+                let message = format!("Forge applied {codes} to {}.", changed.join(", "));
                 candidates.push(Candidate {
                     finding: Finding::new(job.rule.id.clone(), Severity::Advice, message),
                     origin: exec.self_origin(),
@@ -1064,44 +1001,6 @@ pub(crate) fn fix(exec: &Exec<'_>, job: &Job<'_>, fix: &Fix) -> Done {
             Done { run: RuleRun::Ran(run), notes, rewrote, rerun: None }
         }
     }
-}
-
-/// The changed files of the job's unit (unit-relative) that `matches`.
-fn changed_matching(exec: &Exec<'_>, job: &Job<'_>, matches: impl Fn(&str) -> bool) -> Vec<String> {
-    let Some(change) = exec.coverage.change() else {
-        return Vec::new();
-    };
-    change
-        .changed
-        .iter()
-        .filter(|p| job.unit.dir.is_empty() || p.starts_with(&format!("{}/", job.unit.dir)))
-        .map(|p| job.unit.relative(p))
-        .filter(|rel| matches(rel))
-        .collect()
-}
-
-/// Whether the change gave a manifest matching `manifest` a dependency name its base copy (the turn-start copy, in
-/// an after-edit run) lacked (04.79).
-fn gives_new_dependency(exec: &Exec<'_>, job: &Job<'_>, manifest: &str) -> bool {
-    if exec.whole() {
-        return false;
-    }
-    let Ok(glob) = forge_core::glob::Glob::new(manifest, forge_core::glob::Dialect::FILES) else {
-        return false;
-    };
-    changed_matching(exec, job, |rel| glob.is_match(rel)).iter().any(|rel| {
-        let path = job.unit.repo_path(rel);
-        let Some(now) = crate::change::text(&exec.root.join(&path)).and_then(|t| exec.manifests.declared(rel, &t))
-        else {
-            return false;
-        };
-        let before = exec
-            .coverage
-            .text_at_base(exec.root, &path)
-            .and_then(|t| exec.manifests.declared(rel, &t))
-            .unwrap_or_default();
-        now.keys().any(|k| !before.contains_key(k))
-    })
 }
 
 /// The codes a fix run fixed, as its tool's fix summary says (06.81); `safe fixes` when it says none.
@@ -1120,30 +1019,4 @@ fn fixed_codes(exec: &Exec<'_>, apply: &Action, output: &str) -> String {
     codes.sort();
     codes.dedup();
     if codes.is_empty() { "safe fixes".to_owned() } else { codes.join(", ") }
-}
-
-/// The command line of a fix's apply action, as the person runs it (04.80).
-fn apply_command(exec: &Exec<'_>, job: &Job<'_>, action: &Action) -> String {
-    match action {
-        Action::Tool { tool, op, args } => {
-            let call = OpCall { tool: tool.clone(), op: op.clone(), args: args.clone() };
-            match exec.tools.bind(&job.unit.dir, &call) {
-                Ok(b) => {
-                    let inputs = OpInputs {
-                        files: job.files.iter().map(|f| job.unit.relative(f)).collect(),
-                        ..OpInputs::default()
-                    };
-                    let words: Vec<String> = b.resolved().argv.iter().cloned().chain(b.words(&inputs)).collect();
-                    command_line(&job.unit.dir, &forge_core::shell::join(&words))
-                }
-                Err(_) => command_line(&job.unit.dir, &format!("{tool} {op}")),
-            }
-        }
-        Action::Shell { script, .. } => {
-            let line = shell::expand(exec, job, script, &job.files).unwrap_or_else(|_| (*script).clone());
-            command_line(&job.unit.dir, &line)
-        }
-        Action::Function { function, .. } => format!("forge internal {}", function.as_str()),
-        Action::Extension { code, .. } => format!("forge internal {}", code.name()),
-    }
 }

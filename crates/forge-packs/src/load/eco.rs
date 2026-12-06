@@ -452,7 +452,7 @@ fn publish(pb: &w::Publish, file: &FileRef, p: String, ctx: &mut Ctx<'_>) -> Opt
 /// resolve.
 fn language(id: LanguageId, l: &w::Language, f: &EcoFile, p: String, ctx: &mut Ctx<'_>) -> Option<Language> {
     let file = &f.file;
-    let files = globs::files(&l.files).map_err(|e| ctx.issues.error(file, ptr(&p, "files"), e)).ok()?;
+    let files = globs::names(&l.files).map_err(|e| ctx.issues.error(file, ptr(&p, "files"), e)).ok()?;
     if let Some(g) = &l.grammar
         && !ctx.inventory.grammars().contains(g)
     {

@@ -61,7 +61,7 @@ def unused_dependencies():
                 section = m.group(1)
                 continue
             if section in ("dependencies", "build-dependencies", "dev-dependencies"):
-                m = re.match(r"^([A-Za-z0-9_-]+)\s*=", line)
+                m = re.match(r"^([A-Za-z0-9_-]+)(?:\.workspace)?\s*=", line)
                 if m:
                     deps.append(m.group(1))
         sources = "".join(text(p) for p in glob.glob(f"{crate}/**/*.rs", recursive=True))

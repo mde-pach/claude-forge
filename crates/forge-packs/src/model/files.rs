@@ -377,22 +377,16 @@ pub struct Forbidden {
     pub files: Option<Vec<String>>,
     /// A content test.
     pub content: Option<Content>,
-    /// A git attribute (`name` or `name=value`) the files have.
+    /// A git attribute (`name` or `name=value`) the files have; `!` before it: they do not have it.
     pub attribute: Option<String>,
-    /// A git attribute that leaves a file out.
-    pub unless_attribute: Option<String>,
     /// Only files the change created.
-    pub added_only: Option<True>,
+    pub added: Option<True>,
     /// Only files over this size.
     pub size_over: Option<u64>,
     /// Copies of another file.
     pub copy_of: Option<CopyOf>,
-    /// Marker files whose directory is reported.
-    pub marker: Option<Vec<String>>,
-    /// The shallowest directory every file of which is in the set is reported.
-    pub directories: Option<True>,
-    /// A sibling file reported instead.
-    pub sibling: Option<Sibling>,
+    /// Where a finding is placed; absent: at the file.
+    pub at: Option<Placement>,
     /// Files whose change asks the set's files below their directory.
     pub depends_on: Option<Vec<String>>,
 }
@@ -407,12 +401,16 @@ pub struct CopyOf {
     pub original: String,
 }
 
-/// A sibling file.
+/// Where a `forbidden` finding is placed (04.62).
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct Sibling {
-    /// Its name.
-    pub name: String,
+#[serde(rename_all = "kebab-case", deny_unknown_fields)]
+pub enum Placement {
+    /// The shallowest directory every file of which is in the set.
+    Directory,
+    /// The shallowest directory holding one of these files.
+    Marker(Vec<String>),
+    /// The sibling of this name, where git does not ignore it.
+    Sibling(String),
 }
 
 /// `related` (04.63).

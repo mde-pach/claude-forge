@@ -321,7 +321,6 @@ fn rendered_why(template: Option<&str>, whys: &[String]) -> Option<String> {
     }
 }
 
-/// Whether a pattern (as the `ignore` action's `unless` writes it) matches the text.
 /// Adds `key: value` at the top level when absent, or to each item of the top-level `list` lacking it (05.92).
 fn yaml_add(text: Option<&str>, list: Option<&str>, key: &str, value: &str) -> Option<String> {
     let text = text.unwrap_or_default();

@@ -11,33 +11,33 @@ use std::time::Duration;
 
 use serde_json::Value;
 
-use crate::ports::Ports;
+use forge_sdk::Ports;
 
 /// How long a daemon has to answer `GET /_ping`.
 const PING_TIMEOUT: Duration = Duration::from_millis(400);
 
 /// The Docker CLI's current context, when it is not `default`.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Context {
+pub(super) struct Context {
     /// Its name.
-    pub name: String,
+    pub(super) name: String,
     /// Its Docker endpoint (`unix:///…`, `tcp://…`).
-    pub host: String,
+    pub(super) host: String,
 }
 
 /// The socket a Docker endpoint (`unix:///p`) names; `None` for another scheme (`tcp://`, `ssh://`).
-pub fn unix_socket(host: &str) -> Option<PathBuf> {
+pub(super) fn unix_socket(host: &str) -> Option<PathBuf> {
     host.strip_prefix("unix://").map(PathBuf::from)
 }
 
 /// The socket `DOCKER_HOST` names: `None` when it is unset, `Some(None)` when it names another scheme.
-pub fn host_socket(ports: &Ports<'_>) -> Option<Option<PathBuf>> {
+pub(super) fn host_socket(ports: &Ports<'_>) -> Option<Option<PathBuf>> {
     ports.var("DOCKER_HOST").map(unix_socket)
 }
 
 /// The Docker CLI's current context, when it is not `default`: `DOCKER_CONTEXT`, else `currentContext` in
 /// `config.json` (in `DOCKER_CONFIG`, else `~/.docker`), looked up in `contexts/meta/*/meta.json` by name.
-pub fn context(ports: &Ports<'_>) -> Option<Context> {
+pub(super) fn context(ports: &Ports<'_>) -> Option<Context> {
     let dir = ports
         .var("DOCKER_CONFIG")
         .map(PathBuf::from)
@@ -68,7 +68,7 @@ pub fn context(ports: &Ports<'_>) -> Option<Context> {
 }
 
 /// Whether `p` is a Unix socket.
-pub fn is_socket(p: &Path) -> bool {
+pub(super) fn is_socket(p: &Path) -> bool {
     #[cfg(unix)]
     {
         use std::os::unix::fs::FileTypeExt;
@@ -83,7 +83,7 @@ pub fn is_socket(p: &Path) -> bool {
 
 /// Whether a daemon answers `GET /_ping` with 200 on the socket.
 #[cfg(unix)]
-pub fn answers(socket: &Path) -> bool {
+pub(super) fn answers(socket: &Path) -> bool {
     let Ok(mut s) = std::os::unix::net::UnixStream::connect(socket) else {
         return false;
     };
@@ -107,6 +107,6 @@ pub fn answers(socket: &Path) -> bool {
 
 /// No Unix sockets here: nothing answers.
 #[cfg(not(unix))]
-pub fn answers(_: &Path) -> bool {
+pub(super) fn answers(_: &Path) -> bool {
     false
 }

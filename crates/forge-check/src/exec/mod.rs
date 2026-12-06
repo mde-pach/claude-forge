@@ -55,7 +55,7 @@ pub(crate) struct Exec<'a> {
     pub(crate) world: &'a World,
     pub(crate) registry: &'a Registry,
     pub(crate) functions: &'a dyn EngineFunctions,
-    /// The manifests' declared dependencies, read from texts (04.79).
+    /// The manifests' declared dependencies, read from texts (04.72).
     pub(crate) manifests: crate::manifest::Manifests<'a>,
     pub(crate) catalog: &'a Catalog,
     /// The run scratch directory (08.63).

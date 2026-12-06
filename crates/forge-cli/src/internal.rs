@@ -2,7 +2,6 @@
 //! request's JSON on stdin and the response's JSON on stdout (08.56); and `internal download-forge <version>`, the
 //! version launcher's detached download (12.33).
 
-use std::collections::BTreeSet;
 use std::io::Write;
 
 use forge_app::Context;
@@ -58,8 +57,7 @@ fn engine_function(ctx: &Context<'_>, function: &str, request: &[u8], ports: &Po
     .trusting_bundled();
     let catalog = Catalog::load(&inputs, &ctx.inventory())
         .map_err(|issues| issues.into_vec().iter().map(ToString::to_string).collect::<Vec<_>>().join("\n"))?;
-    let active = BTreeSet::new();
     let approved = ApprovedTests::new();
-    let response = Engine::new(&catalog, ctx.registry, &active, &approved).call(function, &request, ports);
+    let response = Engine::new(&catalog, ctx.registry, &approved).call(function, &request, ports);
     serde_json::to_vec(&response).map_err(|e| e.to_string())
 }

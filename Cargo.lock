@@ -615,7 +615,6 @@ dependencies = [
 name = "forge-apply"
 version = "0.7.0-dev"
 dependencies = [
- "fancy-regex",
  "forge-core",
  "forge-model",
  "forge-packs",
@@ -810,7 +809,6 @@ dependencies = [
  "forge-core",
  "forge-model",
  "forge-packs",
- "regex",
  "schemars",
  "serde",
  "serde_json",

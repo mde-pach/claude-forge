@@ -1,7 +1,7 @@
 //! The `docker` pack's code: the sandbox value `{docker-socket}` (spec 04.117), this machine's Docker socket and
 //! every path a sandbox must allow for it. Which sockets, in which order, is the pack's data
 //! (`data/sandbox-values.yaml`, `docker-socket`); Docker's own lookup (`DOCKER_HOST`, the CLI's context, the
-//! API's `GET /_ping`) is forge-sdk's [`docker`] helper.
+//! API's `GET /_ping`) is [`socket`].
 //!
 //! `DOCKER_HOST` when it names a socket; else the first candidate that is a socket a daemon answers on, else the
 //! first that is a socket; else the data's `missing`.
@@ -9,9 +9,11 @@
 use std::path::{Path, PathBuf};
 
 use forge_sdk::sandbox::{SandboxRequest, SandboxValue};
-use forge_sdk::{Ports, Registry, SdkError, docker, kind};
+use forge_sdk::{Ports, Registry, SdkError, kind};
 use schemars::JsonSchema;
 use serde::Deserialize;
+
+mod socket;
 
 /// The data the code reads.
 const DATA: &str = "sandbox-values";
@@ -87,8 +89,8 @@ fn candidates(data: &DockerSocket, ports: &Ports<'_>) -> Vec<(PathBuf, String)> 
     let mut out = Vec::new();
     for c in &data.sockets {
         if c.context {
-            if let Some(ctx) = docker::context(ports)
-                && let Some(p) = docker::unix_socket(&ctx.host)
+            if let Some(ctx) = socket::context(ports)
+                && let Some(p) = socket::unix_socket(&ctx.host)
             {
                 out.push((p, forge_core::template::fill(&c.runtime, &[("name", &ctx.name)])));
             }
@@ -117,12 +119,12 @@ fn candidates(data: &DockerSocket, ports: &Ports<'_>) -> Vec<(PathBuf, String)> 
 /// The socket: `DOCKER_HOST`'s when it names one; else the first present candidate a daemon answers on, else the
 /// first present one.
 fn socket(data: &DockerSocket, ports: &Ports<'_>) -> Option<PathBuf> {
-    if let Some(h) = docker::host_socket(ports) {
+    if let Some(h) = socket::host_socket(ports) {
         return h;
     }
     let present: Vec<PathBuf> =
-        candidates(data, ports).into_iter().map(|(p, _)| p).filter(|p| docker::is_socket(p)).collect();
-    let live = present.iter().position(|p| docker::answers(p)).unwrap_or(0);
+        candidates(data, ports).into_iter().map(|(p, _)| p).filter(|p| socket::is_socket(p)).collect();
+    let live = present.iter().position(|p| socket::answers(p)).unwrap_or(0);
     present.into_iter().nth(live)
 }
 

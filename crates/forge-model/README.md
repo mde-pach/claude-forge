@@ -20,6 +20,8 @@ The crate does no I/O of its own. The caller builds these at the edge, with the 
 - `Machine`: environment variables and machine-local files, for run-time atoms (`env`, `local-file`) and machine
   facts. Only `Plan::judge_at_run` uses it; at plan time those atoms are unknown.
 - `EcosystemCode`: the ecosystem packs' `form`, `lock-reader` and `names` code (forge-ecosystems implements it).
+- `ToolConfigs`: whether a tool is configured for a unit, answered by the tool table (forge-tools); the plan asks it
+  for `tool` enforcements.
 
 ## Pieces
 

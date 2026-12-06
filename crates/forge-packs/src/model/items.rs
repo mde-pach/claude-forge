@@ -542,26 +542,14 @@ impl Step {
 pub struct Fix {
     /// What applies it.
     pub apply: Action,
-    /// What checks it applied.
-    pub check: Option<Action>,
-    /// Files whose change makes it due; `None`: any change in scope.
-    pub when_changed: Option<FilePatterns>,
-    /// Files of the unit it needs; without one it is not due.
-    pub requires: Vec<String>,
-    /// A manifest whose new dependency makes it not due after an edit.
-    pub unless_new_dependency: Option<String>,
-    /// What is said when it applied (`{files}`, `{codes}`).
-    pub applied: Option<String>,
-    /// What is said when it is needed and not applied.
-    pub needed: Option<String>,
     /// Its result is the rule's lint result after an edit (`reports: true`, 04.81).
     pub reports: bool,
 }
 
 impl Fix {
-    /// Its actions: `apply`, then `check` where given.
+    /// Its actions.
     pub fn actions(&self) -> impl Iterator<Item = &Action> {
-        std::iter::once(&self.apply).chain(&self.check)
+        std::iter::once(&self.apply)
     }
 }
 

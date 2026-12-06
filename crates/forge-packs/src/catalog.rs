@@ -111,11 +111,6 @@ impl Catalog {
         &self.engine
     }
 
-    /// Every data name, by name.
-    pub fn all_data(&self) -> impl Iterator<Item = &Data> {
-        self.data.values()
-    }
-
     /// A code entry by kind and name.
     pub fn code_entry(&self, kind: CodeKind, name: &CodeName) -> Option<&CodeEntry> {
         self.code.get(&(kind, name.clone()))

@@ -355,26 +355,6 @@ fn s08_39_after_an_edit_a_fix_applies_before_the_lint_step() {
     cycle.batch.context_lacks("app.txt:1");
 }
 
-#[test]
-fn s08_40_where_fixes_are_not_applied_a_failing_check_is_the_needed_finding() {
-    let p = Project::new();
-    let mut rule = run_rule("gg", "lint");
-    rule["fix"] = json!({
-        "check": {"shell": "exit 1"},
-        "apply": {"shell": "true"},
-        "needed": "the notes need their fix"
-    });
-    p.pack(&Pack::new("t").tool("gg", gg()).rule("no-todo", rule));
-    p.file("app.txt", "x\n").commit("init");
-    p.file("app.txt", "TODO\n").stage(&["app.txt"]);
-
-    let run = check_changed(&p);
-
-    run.exit(1);
-    let messages: Vec<String> = finding_tuples(&run, RULE).into_iter().map(|f| f.2).collect();
-    assert_eq!(messages, vec!["the notes need their fix: run `true`, then add it and commit again."], "{run:?}");
-}
-
 // ----- attribution -----
 
 #[test]

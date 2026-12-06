@@ -23,15 +23,13 @@
 //!
 //! Helpers pack code legitimately needs: [`files::FileView`] (reading a directory's files, never outside it),
 //! [`version`] (dependency versions, npm ranges, PEP 440 and PEP 508, Poetry constraints), [`data::DataSet`]
-//! (declared data, typed), [`ports::Ports`] (the World's ports pack code may use), [`docker`] (this machine's Docker
-//! socket: the one place pack code opens a Unix socket), [`tools`] (running a declared tool's operation through its
+//! (declared data, typed), [`ports::Ports`] (the World's ports pack code may use), [`tools`] (running a declared tool's operation through its
 //! tool file: the only way pack code runs one).
 
 #![warn(missing_docs)]
 
 pub mod action;
 pub mod data;
-pub mod docker;
 pub mod ecosystem;
 pub mod error;
 pub mod files;

@@ -2181,16 +2181,9 @@
             "string",
             "null"
           ],
-          "description": "A git attribute (`name` or `name=value`) the files have."
+          "description": "A git attribute (`name` or `name=value`) the files have; `!` before it: they do not have it."
         },
-        "unless_attribute": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "A git attribute that leaves a file out."
-        },
-        "added_only": {
+        "added": {
           "enum": [
             true,
             null
@@ -2217,33 +2210,16 @@
           ],
           "description": "Copies of another file."
         },
-        "marker": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          },
-          "description": "Marker files whose directory is reported."
-        },
-        "directories": {
-          "enum": [
-            true,
-            null
-          ],
-          "description": "The shallowest directory every file of which is in the set is reported."
-        },
-        "sibling": {
+        "at": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Sibling"
+              "$ref": "#/$defs/Placement"
             },
             {
               "type": "null"
             }
           ],
-          "description": "A sibling file reported instead."
+          "description": "Where a finding is placed; absent: at the file."
         },
         "depends_on": {
           "type": [
@@ -2277,19 +2253,44 @@
       ],
       "description": "A copy's name and its original's."
     },
-    "Sibling": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "name": {
+    "Placement": {
+      "oneOf": [
+        {
           "type": "string",
-          "description": "Its name."
+          "const": "directory",
+          "description": "The shallowest directory every file of which is in the set."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "marker": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "marker"
+          ],
+          "additionalProperties": false,
+          "description": "The shallowest directory holding one of these files."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "sibling": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "sibling"
+          ],
+          "additionalProperties": false,
+          "description": "The sibling of this name, where git does not ignore it."
         }
-      },
-      "required": [
-        "name"
       ],
-      "description": "A sibling file."
+      "description": "Where a `forbidden` finding is placed (04.62)."
     },
     "Related": {
       "type": "object",
@@ -2688,54 +2689,6 @@
       "properties": {
         "apply": {
           "$ref": "#/$defs/Action"
-        },
-        "check": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Action"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "when_changed": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          }
-        },
-        "requires": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          }
-        },
-        "unless_new_dependency": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "applied": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "pattern": "^[^\\n\\t]+$"
-        },
-        "needed": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "pattern": "^[^\\n\\t]+$"
         },
         "reports": {
           "enum": [

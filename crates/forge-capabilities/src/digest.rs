@@ -116,12 +116,6 @@ pub fn is_claude_code_message(text: &str) -> bool {
     CLAUDE_CODE_MESSAGES.iter().any(|m| t.starts_with(m))
 }
 
-/// Shell statements that set up the commands after them and are left out of a target (05.30).
-const SHELL_SETUP: &[&str] = &[
-    "cd", "pushd", "popd", "export", "declare", "typeset", "readonly", "local", "set", "unset", "source", ".", "true",
-    ":",
-];
-
 /// The last turn, as the host reads it from the session's transcript: the agent's last message and the tool calls
 /// since the person's last prompt, oldest first.
 #[derive(Debug, Clone, Default)]
@@ -184,7 +178,7 @@ fn command_target(command: &str, places: &Places<'_>, limits: &DigestLimits) -> 
             continue;
         };
         let name = c.name_at(at);
-        if name.is_empty() || SHELL_SETUP.contains(&name) {
+        if name.is_empty() || forge_guard::line::builtins::SETUP.contains(&name) {
             continue;
         }
         let mut one = name.to_owned();

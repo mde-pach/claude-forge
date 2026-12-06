@@ -153,7 +153,7 @@ fn s04_62_forbidden_reports_each_changed_file_of_the_set() {
                 "no-new-dumps",
                 files_rule(
                     "No new dumps.",
-                    json!({"says": "{file} is a new dump", "forbidden": {"files": ["**/*.dump"], "added_only": true}}),
+                    json!({"says": "{file} is a new dump", "forbidden": {"files": ["**/*.dump"], "added": true}}),
                 ),
             ),
     );

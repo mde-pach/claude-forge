@@ -27,4 +27,4 @@ project's settings in `ConfigureInput`.
 - Formats only: which files, keys, order, and which ecosystem uses which code are the packs' data.
 - One module per pack; no module looks at another's.
 - A lock that does not parse is `Unreadable`, never an empty success.
-- The machine is reached through `Ports` (environment, processes); the Docker socket lookup is forge-sdk's `docker` helper.
+- The machine is reached through `Ports` (environment, processes); the Docker socket lookup is the docker pack's `docker/socket.rs`, the one place pack code opens a Unix socket.

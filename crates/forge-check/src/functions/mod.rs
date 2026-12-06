@@ -5,10 +5,8 @@
 mod locks;
 mod tests;
 
-use std::collections::BTreeSet;
 use std::path::PathBuf;
 
-use forge_core::ids::RuleId;
 use forge_model::EcosystemCode;
 use forge_packs::Catalog;
 use forge_packs::model::code::Builtin;
@@ -23,32 +21,24 @@ use crate::exec::EngineFunctions;
 use crate::manifest::Manifests;
 
 /// This Forge's engine functions, given what they read beyond the request: the catalog (languages, role markers),
-/// the ecosystems' code (manifests read at two moments), the rules active here (a lock's `kept_by`) and the test
-/// edits the session approved this turn (09.51).
+/// the ecosystems' code (manifests read at two moments) and the test edits the session approved this turn (09.51).
 #[derive(Clone, Copy)]
 pub struct Engine<'a> {
     catalog: &'a Catalog,
     code: &'a (dyn EcosystemCode + Sync),
-    active: &'a BTreeSet<RuleId>,
     approved: &'a ApprovedTests,
 }
 
 impl std::fmt::Debug for Engine<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Engine").field("active", &self.active.len()).finish_non_exhaustive()
+        f.debug_struct("Engine").finish_non_exhaustive()
     }
 }
 
 impl<'a> Engine<'a> {
-    /// The engine functions over `catalog` and `code`, with the rules `active` in the plan and the test edits
-    /// `approved` this turn.
-    pub fn new(
-        catalog: &'a Catalog,
-        code: &'a (dyn EcosystemCode + Sync),
-        active: &'a BTreeSet<RuleId>,
-        approved: &'a ApprovedTests,
-    ) -> Engine<'a> {
-        Engine { catalog, code, active, approved }
+    /// The engine functions over `catalog` and `code`, with the test edits `approved` this turn.
+    pub fn new(catalog: &'a Catalog, code: &'a (dyn EcosystemCode + Sync), approved: &'a ApprovedTests) -> Engine<'a> {
+        Engine { catalog, code, approved }
     }
 
     fn manifests(&self) -> Manifests<'a> {

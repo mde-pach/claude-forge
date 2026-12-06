@@ -269,7 +269,6 @@ fn shell_actions(w: &wr::RuleFile) -> Vec<(String, &wr::ShellAction)> {
     }
     if let Some(fx) = &w.fix {
         all.push(("/fix/apply".into(), Some(&fx.apply)));
-        all.push(("/fix/check".into(), fx.check.as_ref()));
     }
     all.into_iter()
         .filter_map(|(p, a)| if let Some(wr::Action::Shell(sh)) = a { Some((p, sh)) } else { None })

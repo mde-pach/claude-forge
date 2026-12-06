@@ -179,12 +179,8 @@ impl Checker<'_, '_, '_> {
     pub(crate) fn run(&self, request: &Request, only: Option<&BTreeSet<RuleId>>) -> Result<RunResult, CheckError> {
         let (world, loaded) = (self.ctx.world, self.loaded);
         let bench = ToolBench::new(self.resolver, self.units, self.root);
-        // The rules that run: `only`, else the active ones.
-        let active: BTreeSet<RuleId> = only
-            .cloned()
-            .unwrap_or_else(|| self.plan.rules().filter(|r| r.is_active()).map(|r| r.rule.id.clone()).collect());
         let approved = ApprovedTests::new();
-        let functions = Engine::new(&loaded.catalog, loaded.code, &active, &approved);
+        let functions = Engine::new(&loaded.catalog, loaded.code, &approved);
         let git = world.git.repo(self.root);
         let repo_state = world.home.repo_state_dir(&loaded.repo);
         let ledger = AdviceLedger::new();

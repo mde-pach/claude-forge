@@ -42,17 +42,15 @@ crate and forge-core, nothing else (ARCHITECTURE invariant 5). It depends on for
   also answers server requests and errors with; tsserver's is the typescript pack's). forge-services implements the
   port (`rpc::Clients` over `rpc::Connection`).
 - `files::FileView`: reads one directory's files, refusing absolute paths and `..`.
-- `version`: `DepVersion` (`Known(Version)` | `Unknown`, which satisfies every range), npm ranges, PEP 440,
-  Poetry constraints, PEP 508 `Requirement`, `requirements_lines`, `unpinned_requirement`, `requirements_pinning`.
+- `version`: `DepVersion` (`Known(Version)` | `Unknown`, which satisfies every range) and the lowest version a
+  semver range admits. An ecosystem's own notations (PEP 440, PEP 508, Poetry) are its pack code's.
 - `data::DataSet`: declared data read as the registered type; `SdkError::Undeclared` for anything else (08.57).
-- `docker`: Docker's socket lookup (`DOCKER_HOST`, the CLI's current context, `is_socket`, `answers` to `GET /_ping`);
-  the one place pack code opens a Unix socket (resolution 82).
 
 ## Invariants
 
 - One signature per code kind; the kind of a reference and the function's type agree by `Contract`.
 - Pack code never reads the environment, runs a process or opens HTTP except through `Ports`; it opens a Unix
-  socket only through `docker::answers`. It runs a declared tool only through `Ports::tools`: never an argv of its
+  socket only in the docker pack's socket lookup (forge-ecosystems `docker/socket.rs`, resolution 82). It runs a declared tool only through `Ports::tools`: never an argv of its
   own, never a tool's diagnostics parsed by hand.
 - `Registry::data` after `add` records that function's data; `Registry::check` reports data a function reads that
   its code entry does not declare.

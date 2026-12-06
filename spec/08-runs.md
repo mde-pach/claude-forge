@@ -69,7 +69,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 | typecheck | after the run, asynchronous (chapter 09) | asynchronous | not run | in order | in order | in order | in order |
 | after a failing step | go on | go on | go on | stop | stop | stop | go on |
 | an action that rewrites files | kept | kept | not run | kept | file restored; finding | file restored; finding | file restored; finding |
-| fixes | applied | applied | not applied | applied | `needed` finding | `needed` finding | `needed` finding |
+| fixes | applied | applied | not applied | applied | not applied | not applied | not applied |
 | tool downloads | no | no | no | yes | yes | yes | yes |
 | `advice` rules run | yes | yes | yes | yes | no | no | yes |
 | `advice-in-turn` gives | advice | advice | advice | advice | errors | errors | errors |
@@ -195,8 +195,6 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   edits back and ends `not-run`.
 - **08.39** A fix is applied as chapter 04 says (04.78–04.81), in its rule's phase, before the rule's `run`
   enforcements; in an after-edit run, fixes apply after the `format` step and before the `lint` step.
-- **08.40** Where the run policy does not apply fixes, a fix with a `check` that fails gives its `needed` finding, and
-  the rule's enforcements do not run in that unit.
 
 ### Attribution
 

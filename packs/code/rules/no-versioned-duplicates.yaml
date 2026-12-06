@@ -4,7 +4,7 @@ severity: advice
 enforce:
   - files:
       forbidden:
-        added_only: true
+        added: true
         copy_of:
           pattern: '^(.+?)(?:[-_ ](?:v[0-9]+|new|old|copy|final|backup)|[ ]copy[ ][0-9]+)((?:\.[A-Za-z0-9]+)*)$|^(.+)\.(?:bak|orig)$'
           original: '${1}${2}${3}'

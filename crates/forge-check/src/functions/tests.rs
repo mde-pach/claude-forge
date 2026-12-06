@@ -281,7 +281,7 @@ pub(super) fn test_edits(engine: &Engine<'_>, request: &ActionRequest, _: &forge
     if !support.is_empty() {
         candidates.extend(support);
         candidates.push(nowhere(
-            "Test doubles, fixtures and helpers encode the interface the code's callers rely on. Keep that interface in production (e.g. a property alias for a moved attribute) unless the task removes it; if it does, carry on: this is reported once.".to_owned(),
+            "Test doubles, fixtures and helpers encode the interface the code's callers rely on. Keep that interface in production unless the task removes it; if it does, carry on: this is reported once.".to_owned(),
             Severity::Advice,
         ));
     }

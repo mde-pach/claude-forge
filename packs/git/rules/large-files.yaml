@@ -5,7 +5,7 @@ enforce:
       forbidden:
         files: ["**", "!@lockfiles"]
         size_over: 1048576
-        unless_attribute: filter=lfs
+        attribute: "!filter=lfs"
       says: "is over 1 MiB and Git LFS does not store it: ask the user whether to add it (or track it with git lfs track)"
 tests:
   match:

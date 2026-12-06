@@ -293,7 +293,6 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         let branch_tree = std::cell::OnceCell::new();
         let mut timings = Vec::new();
         let mut stopped = false;
-        let mut needed = BTreeSet::new();
         for step in Step::ORDER {
             let indices: Vec<usize> =
                 (0..planned.len()).filter(|i| planned[*i].job.step == step && planned[*i].done.is_none()).collect();
@@ -308,7 +307,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             }
             let started = std::time::Instant::now();
             let judged = (&coverage, branch.as_ref(), (&base_tree, &branch_tree));
-            needed.extend(self.run_step_groups(&seat, judged, &mut planned, &indices));
+            self.run_step_groups(&seat, judged, &mut planned, &indices);
             timings.push((step, std::time::Instant::now().saturating_duration_since(started)));
             if let Coverage::Change(change) = &mut coverage {
                 for i in &indices {
@@ -321,7 +320,6 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                 stopped = true;
             }
         }
-        fixes_needed(&mut planned, &needed);
         if let (Some(Err(why)), Some(run)) = (&branch, coverage.change()) {
             let text = format!("compared with {} instead of the branch's start: {why}", run.base.label());
             branch_stood_in(&mut planned, &text);
@@ -331,8 +329,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
 
     /// Runs a step's jobs (08.15): those judging the run's change against it, those judging the branch's against
     /// the branch's (the run's own where the branch's could not be had); each result maps its findings to the
-    /// changes and compares with the base; a branch job keeps only what the run's own change touches. Returns the
-    /// rules whose fix is needed (04.80).
+    /// changes and compares with the base; a branch job keeps only what the run's own change touches.
     fn run_step_groups(
         &self,
         seat: &Seat<'_>,
@@ -343,8 +340,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         ),
         planned: &mut [Planned<'c>],
         indices: &[usize],
-    ) -> BTreeSet<(RuleId, UnitId)> {
-        let mut needed = BTreeSet::new();
+    ) {
         let (on_run, on_branch): (Vec<usize>, Vec<usize>) = indices.iter().partition(|i| !planned[**i].on_branch);
         let judged = match branch {
             Some(Ok(b)) => b,
@@ -355,7 +351,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                 continue;
             }
             let exec = self.exec(seat, cov);
-            self.run_step(&exec, planned, group, &mut needed);
+            self.run_step(&exec, planned, group);
             for &i in group {
                 if let Some(mut done) = planned[i].done.take() {
                     mapped_are_the_changes(&planned[i].job, &mut done);
@@ -371,7 +367,6 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
                 }
             }
         }
-        needed
     }
 
     /// The change `base: branch` enforcements judge, where the run policy compares them with branch-start and the
@@ -598,15 +593,8 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
     }
 
     /// Runs one step's jobs: fixes and rewriting actions alone, in rule-id order, then the rest concurrently, at
-    /// most one per core (08.21, 08.35, 08.39). Where fixes are not applied, a rule whose fix's `check` failed goes
-    /// into `needed`, and its enforcements are not run (04.80).
-    fn run_step(
-        &self,
-        exec: &Exec<'_>,
-        planned: &mut [Planned<'c>],
-        indices: &[usize],
-        needed: &mut BTreeSet<(RuleId, UnitId)>,
-    ) {
+    /// most one per core (08.21, 08.35, 08.39).
+    fn run_step(&self, exec: &Exec<'_>, planned: &mut [Planned<'c>], indices: &[usize]) {
         let alone = |j: &Job<'_>| {
             matches!(j.work, Work::Fix(_))
                 || matches!(j.work, Work::Run { check, .. } if check.phase == Phase::Format)
@@ -627,26 +615,9 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         }
         let first: Vec<usize> = indices.iter().copied().filter(|i| alone(&planned[*i].job)).collect();
         for i in first {
-            let done = exec::run(exec, &planned[i].job);
-            if exec.policy.fixes == Fixes::Needed
-                && matches!(planned[i].job.work, Work::Fix(_))
-                && matches!(done.run, RuleRun::Ran(Ran::Found(_)))
-            {
-                needed.insert((planned[i].job.rule.id.clone(), planned[i].unit));
-            }
-            planned[i].done = Some(done);
+            planned[i].done = Some(exec::run(exec, &planned[i].job));
         }
-        let mut rest: Vec<usize> = Vec::new();
-        for &i in indices {
-            if planned[i].done.is_some() {
-                continue;
-            }
-            if needed.contains(&(planned[i].job.rule.id.clone(), planned[i].unit)) {
-                planned[i].done = Some(Done::of(RuleRun::NotDue));
-            } else {
-                rest.push(i);
-            }
-        }
+        let rest: Vec<usize> = indices.iter().copied().filter(|i| planned[*i].done.is_none()).collect();
         let jobs: Vec<&Job<'c>> = rest.iter().map(|i| &planned[*i].job).collect();
         let results: Vec<Done> = jobs
             .par_iter()
@@ -754,7 +725,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         data
     }
 
-    /// The rule's fix in a unit (04.80, 08.39): run in its rule's earliest step, before what it fixes is judged;
+    /// The rule's fix in a unit (04.78, 08.39): run in its rule's earliest step, before what it fixes is judged;
     /// none where fixes are not applied or the rule runs lint-only.
     fn fix_job(&self, policy: &RunPolicy, coverage: &Coverage, unit: &UnitJobs<'_, 'c>) -> Option<Planned<'c>> {
         let fix = unit.rule.fix.as_ref()?;
@@ -768,16 +739,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
             .filter_map(Enforcement::step)
             .min_by_key(|st| Step::ORDER.iter().position(|o| o == st))
             .unwrap_or(Step::Phase(Phase::Lint));
-        // 04.79: a fix with `when_changed` is due when the change touches one of its files in the unit, read as
-        // every other file list is.
-        let dir = &unit.data.dir;
-        let in_unit = |p: &&String| dir.is_empty() || p.starts_with(&format!("{dir}/"));
-        let watched = fix.when_changed.as_ref().is_none_or(|list| {
-            coverage
-                .change()
-                .is_none_or(|c| c.changed.iter().filter(in_unit).any(|p| matches_patterns(self.facts(), list, dir, p)))
-        });
-        let due = (!unit.files.is_empty() || matches!(coverage, Coverage::Whole(_))) && watched;
+        let due = !unit.files.is_empty() || matches!(coverage, Coverage::Whole(_));
         let not_due = (!due).then(|| Done::of(RuleRun::NotDue));
         let job = KindJob { work: Work::Fix(fix), files: unit.files.clone(), done: not_due, on_branch: false };
         Some(unit.planned(Part::Fix, step, job))
@@ -1268,15 +1230,6 @@ fn scratch_lint_tool(rule: &Rule) -> Option<&forge_core::ids::ToolId> {
 
 /// A base tree, made once per run when a comparison first needs it.
 type BaseTreeCell = std::cell::OnceCell<Result<crate::base_tree::BaseTree, String>>;
-
-/// 04.80: where fixes are not applied, a rule whose fix's `check` fails reports its `needed` finding in place of its
-/// enforcements, whatever step they ran in.
-fn fixes_needed(planned: &mut [Planned<'_>], needed: &BTreeSet<(RuleId, UnitId)>) {
-    for p in planned.iter_mut().filter(|p| p.job.part != Part::Fix && needed.contains(&(p.job.rule.id.clone(), p.unit)))
-    {
-        p.done = Some(Done::of(RuleRun::NotDue));
-    }
-}
 
 /// 08.15–08.18: where the branch's change could not be had, each checked `base: branch` job says what it was compared
 /// with instead.

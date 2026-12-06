@@ -166,26 +166,25 @@ with a note. A shell command that runs a driven tool directly, instead of as an 
 
 ## Fixes
 
-A `fix` repairs what the rule reports. Runs in Claude's turn apply it; the commit, pull-request and full-report runs
-instead report the `needed` finding with the command to run.
+A `fix` repairs what the rule reports. Runs in Claude's turn apply it before the rule's enforcements and tell Claude
+what changed; the commit, pull-request and full-report runs do not apply it, so the enforcements report what is left.
 
 ```yaml
-# packs/python/uv/rules/lock-sync.yaml
-description: uv.lock matches pyproject.toml; a stale lock is updated with uv lock.
+# packs/python/rules/lint.yaml
+description: Python files pass ruff check.
+scope: {language: python}
 enforce:
-  - run: {phase: codegen, whole: {function: lock-sync, with: {tool: uv}}, when_changed: [pyproject.toml, uv.lock]}
+  - run:
+      phase: lint
+      whole: {tool: ruff, op: lint, args: [.]}
+      files: {tool: ruff, op: lint}
+      config_files: ["**/pyproject.toml"]
 fix:
-  check: {tool: uv, op: lock-check}
-  apply: {tool: uv, op: lock}
-  when_changed: [pyproject.toml, uv.toml]
-  requires: [uv.lock]
-  unless_new_dependency: pyproject.toml
-  applied: uv.lock was updated to match pyproject.toml.
-  needed: uv.lock does not match pyproject.toml
+  apply: {tool: ruff, op: fix}
+  reports: true
 ```
 
-With `check`, the fix applies only where the check fails. `unless_new_dependency` keeps an after-edit run from
-re-locking while Claude is still adding a dependency.
+`reports: true` makes the fix's result the rule's lint result after an edit, so the lint action does not run twice.
 
 ## Tests
 

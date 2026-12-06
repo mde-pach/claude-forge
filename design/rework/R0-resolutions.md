@@ -501,3 +501,5 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
      `forge apply` writes for that project, limited to the rule under test (other rules' include edits would rewrite
      the case's own files). With `--rules`, the engine functions' `only` is the set of rules that run, so a finding a
      function leaves to a `kept_by` rule that does not run is reported by the function itself.
+243. Resolution 205's dot-stripping goes (ledger 7.10): a language's `files` are globs of names compiled in the dialect
+     where wildcards match hidden segments, so `*.yml` takes `.gitlab-ci.yml` (03.39). No exception in the plan.

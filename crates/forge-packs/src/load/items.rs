@@ -642,21 +642,10 @@ fn stand_ins_stand_in(enforce: &[wr::Enforcement], file: &FileRef, ctx: &mut Ctx
     }
 }
 
-/// A rule's `fix` (04.79): none when its `apply` does not resolve.
+/// A rule's `fix` (04.78): none when its `apply` does not resolve.
 fn fix(fx: &wr::Fix, here: &Here<'_>, ctx: &mut Ctx<'_>) -> Option<Fix> {
     let apply = action(&fx.apply, here, "/fix/apply".into(), ctx)?;
-    let check = fx.check.as_ref().and_then(|a| action(a, here, "/fix/check".into(), ctx));
-    let when_changed = fx.when_changed.as_ref().map(|w| patterns(Some(w), here.file, "/fix/when_changed".into(), ctx));
-    Some(Fix {
-        apply,
-        check,
-        when_changed,
-        requires: fx.requires.clone().unwrap_or_default(),
-        unless_new_dependency: fx.unless_new_dependency.clone(),
-        applied: fx.applied.clone(),
-        needed: fx.needed.clone(),
-        reports: fx.reports.is_some(),
-    })
+    Some(Fix { apply, reports: fx.reports.is_some() })
 }
 
 /// A rule's hint (04.19): a text, or the accept hint, not both.

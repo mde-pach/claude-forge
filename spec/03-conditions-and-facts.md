@@ -93,7 +93,8 @@
 
 ### Languages
 
-- **03.39** A file is of every language whose `files` globs match its name.
+- **03.39** A file is of every language whose `files` globs match its name; a wildcard matches a hidden name too
+  (`*.yml` takes `.gitlab-ci.yml`).
 - **03.40** A file is parsed with the grammar of the language whose `parses` lists its extension.
 - **03.41** A language's `grammar` names a grammar the running Forge is built with; another is rejected.
 - **03.42** A language names at most one tool serving its types (chapter 06).

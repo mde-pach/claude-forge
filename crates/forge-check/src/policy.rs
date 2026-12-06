@@ -55,15 +55,13 @@ pub enum Rewrites {
     Restored,
 }
 
-/// What a run does with a rule's fix (08.39, 08.40).
+/// What a run does with a rule's fix (08.39).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Fixes {
     /// Applied in place.
     Applied,
     /// Not applied.
     NotApplied,
-    /// Not applied: a fix whose `check` fails is its `needed` finding.
-    Needed,
 }
 
 /// Whether rules of severity `advice` run.
@@ -306,7 +304,7 @@ impl TriggerPolicy for Trigger {
             phase_mode: PhaseMode::Full,
             after_failure: AfterFailure::Stop,
             rewrites: Rewrites::Restored,
-            fixes: Fixes::Needed,
+            fixes: Fixes::NotApplied,
             downloads: Downloads::Allowed,
             advice_rules: AdviceRules::Skipped,
             advice_in_turn: Weight::Blocks,

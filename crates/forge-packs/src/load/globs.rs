@@ -29,6 +29,12 @@ pub(crate) fn files<S: AsRef<str>>(patterns: &[S]) -> Result<Globs, String> {
     globs_in(patterns, Dialect::FILES)
 }
 
+/// A language's `files` (03): globs of file names, so wildcards match a hidden name too (`*.yml` takes
+/// `.gitlab-ci.yml`); reaching a hidden path stays the scope's job (03.16).
+pub(crate) fn names<S: AsRef<str>>(patterns: &[S]) -> Result<Globs, String> {
+    globs_in(patterns, Dialect { hidden: forge_core::glob::Hidden::Matched })
+}
+
 /// A role's own globs: `part_of` is the only way roles compose, so a pattern never names a role (03.44).
 pub(crate) fn role_files<S: AsRef<str>>(patterns: &[S]) -> Result<Globs, String> {
     if let Some(p) = patterns.iter().map(AsRef::as_ref).find(|p| split(p).1.starts_with('@')) {

@@ -27,7 +27,7 @@ pub use call::Call;
 pub const MAX_DEPTH: u32 = 8;
 
 /// The shell's own builtins the reading follows. These are the shell language, not a pack's knowledge.
-pub(crate) mod builtins {
+pub mod builtins {
     /// Move the directory later commands run in (04.101).
     pub(crate) const CHDIR: &[&str] = &["cd", "pushd"];
     /// Leaves the directory unknown (04.101).
@@ -36,6 +36,11 @@ pub(crate) mod builtins {
     pub(crate) const ECHO: &str = "echo";
     /// Set variables for later commands (`export NAME=value`).
     pub(crate) const DECLARE: &[&str] = &["export", "declare", "typeset", "readonly", "local"];
+    /// Statements that only set up the commands after them (05.30): the words above, and the rest of the shell's.
+    pub const SETUP: &[&str] = &[
+        "cd", "pushd", "popd", "export", "declare", "typeset", "readonly", "local", "set", "unset", "source", ".",
+        "true", ":",
+    ];
 }
 
 /// Where a command runs.

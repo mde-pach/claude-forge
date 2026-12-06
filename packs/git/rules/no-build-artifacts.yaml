@@ -4,11 +4,11 @@ enforce:
   - files:
       forbidden:
         files: ["@build-artifacts"]
-        directories: true
+        at: directory
       says: "is not ignored: it is dependency, cache or build output; add it to .gitignore (and git rm -r --cached it if it was committed)"
   - files:
       forbidden:
-        marker: [pyvenv.cfg, CACHEDIR.TAG]
+        at: {marker: [pyvenv.cfg, CACHEDIR.TAG]}
       says: "is not ignored: it is dependency, cache or build output; add it to .gitignore (and git rm -r --cached it if it was committed)"
 tests:
   match:
