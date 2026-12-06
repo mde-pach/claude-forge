@@ -167,7 +167,7 @@ fn toml_add(t: &mut Table, keys: &Map<String, Value>) {
 
 fn toml_edit_text(text: Option<&str>, table: &[&str], keys: &Map<String, Value>) -> Option<String> {
     let mut doc = text.unwrap_or_default().parse::<DocumentMut>().ok()?;
-    toml_add(forge_core::toml_doc::table_mut(doc.as_table_mut(), table.iter().map(String::as_str))?, keys);
+    toml_add(forge_core::toml_doc::table_mut(doc.as_table_mut(), table.iter().copied())?, keys);
     Some(doc.to_string())
 }
 
@@ -179,7 +179,9 @@ fn pointer_path(pointer: &str) -> KeyPath {
 /// step that edits no file.
 fn file_edit(step: &SetupStep, before: Option<&str>) -> Option<Result<String, String>> {
     let edited = match step {
-        SetupStep::Toml(e) => toml_edit_text(before, &e.table_path(), &e.keys).ok_or_else(|| "it is not TOML".to_owned()),
+        SetupStep::Toml(e) => {
+            toml_edit_text(before, &e.table_path(), &e.keys).ok_or_else(|| "it is not TOML".to_owned())
+        }
         SetupStep::Json(e) => JsonDoc::parse(before)
             .and_then(|mut doc| {
                 doc.set_absent(pointer_path(&e.pointer).segments(), &e.value)?;
