@@ -29,7 +29,6 @@ pub mod workspace;
 use std::fmt;
 
 use forge_core::hash::Sha256Hex;
-use serde_json::Value;
 
 use crate::ids::PackId;
 use crate::issues::FileRef;
@@ -92,4 +91,3 @@ pub struct Provenance {
     /// The SHA-256 of the defining file's bytes (cache keys, `forge pack validate --json`).
     pub hash: Sha256Hex,
 }
-

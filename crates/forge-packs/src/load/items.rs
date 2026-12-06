@@ -9,6 +9,7 @@ use serde_json::{Map, Value};
 use crate::ids::{ActionId, CapabilityId, EcosystemId, LanguageId, OpName, PackId, RuleId, SetupId, ToolId};
 use crate::issues::{FileRef, ptr};
 use crate::load::{Ctx, Found, globs};
+use crate::model::Owner;
 use crate::model::code::{Builtin, kind};
 use crate::model::condition::{AtomKind, Site};
 use crate::model::grep::{Grep, RecordSyntax, Records};
@@ -20,7 +21,6 @@ use crate::model::items::{
 use crate::model::keys::{KeyAssert, Keys};
 use crate::model::support::Tool;
 use crate::model::values::{FilePattern, FilePatterns, Pattern, Polarity};
-use crate::model::Owner;
 use crate::wire::{Kind, capability as wc, policy as wp, rule as wr, setup as ws};
 
 /// The item files found in the layout.

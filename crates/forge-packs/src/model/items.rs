@@ -8,6 +8,7 @@ use serde::Deserialize;
 use serde_json::{Map, Value};
 
 use crate::ids::{ActionId, CapabilityId, DataName, EcosystemId, LanguageId, OpName, PackId, RuleId, SetupId, ToolId};
+use crate::model::Provenance;
 use crate::model::code::{BuiltinRef, CodeEntry, CodeRef, kind};
 use crate::model::condition::{Condition, Plan, Run};
 use crate::model::files::FilesCheck;
@@ -15,7 +16,6 @@ use crate::model::grep::Grep;
 use crate::model::keys::Keys;
 use crate::model::setup::{IgnoreEdit, IniEdit, JsonEdit, TomlEdit, YamlEdit};
 use crate::model::values::FilePatterns;
-use crate::model::Provenance;
 use crate::source::Content;
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -326,11 +326,6 @@ impl Action {
             Action::Extension { code, .. } => Some(code.pack()),
             Action::Tool { .. } | Action::Function { .. } | Action::Shell { .. } => None,
         }
-    }
-
-    /// Whether it runs this engine function.
-    pub fn is_function(&self, f: EngineFunction) -> bool {
-        matches!(self, Action::Function { function, .. } if *function == f)
     }
 }
 

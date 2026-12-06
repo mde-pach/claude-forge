@@ -1,15 +1,12 @@
 //! The commit-time check (10.40–10.44): git's pre-commit hook where the project uses no hook manager, else a block
-//! in the first hook manager found, by rank. The managers are pack data (`hook-managers`); this module reads them.
+//! in the first hook manager found, by rank. The managers are pack data (`hook-managers`), typed in forge-packs.
 
 use forge_packs::Catalog;
-use serde_json::Value;
+use forge_packs::model::data::{Block as ManagerBlock, HookManager};
 
 use crate::actual::Actual;
 use crate::artifact::{Audience, Block, BlockForm, Consent, FileMode, OwnedFile, Proposal};
 use crate::place::ArtifactPath;
-
-/// The data name the hook managers are declared under.
-pub const MANAGERS: &str = "hook-managers";
 
 /// The command a manager's block runs (10.44): it passes through for Claude Code's own commits and without Forge.
 pub const CHECK: &str = "sh -c '[ -z \"$CLAUDECODE\" ] || exit 0; command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge check --changed'";
@@ -38,39 +35,28 @@ pub(crate) enum CommitArtifact {
     Block(Block),
 }
 
-fn strs(v: Option<&Value>) -> Vec<String> {
-    match v {
-        Some(Value::String(s)) => vec![s.clone()],
-        Some(Value::Array(a)) => a.iter().filter_map(|x| x.as_str().map(str::to_owned)).collect(),
-        _ => Vec::new(),
-    }
-}
-
-/// The block's lines for a manager's `block` data, or `None` when Forge cannot write it there.
-fn block_of(spec: &Value, file_text: Option<&str>) -> Option<(BlockForm, Vec<String>)> {
-    if spec.as_str() == Some("shell") {
-        return Some((BlockForm::Shell, vec![CHECK.to_owned()]));
-    }
-    let yaml = spec.get("yaml")?;
+/// The block's lines for a manager's `block`, or `None` when Forge cannot write it there.
+fn block_of(block: &ManagerBlock, file_text: Option<&str>) -> Option<(BlockForm, Vec<String>)> {
+    let yaml = match block {
+        ManagerBlock::Shell(_) => return Some((BlockForm::Shell, vec![CHECK.to_owned()])),
+        ManagerBlock::Yaml(y) => &y.yaml,
+    };
     let check = serde_json::to_string(CHECK).ok()?;
     let fill = |t: &str| -> Vec<String> { t.replace("{check}", &check).lines().map(str::to_owned).collect() };
-    if let Some(list) = yaml.get("list").and_then(Value::as_str) {
-        let item = yaml.get("item").and_then(Value::as_str)?;
-        return Some((BlockForm::YamlList { list: list.to_owned() }, fill(item)));
+    if let Some(list) = &yaml.list {
+        return Some((BlockForm::YamlList { list: list.clone() }, fill(yaml.item.as_deref()?)));
     }
-    let map = strs(yaml.get("map"));
-    let key = yaml.get("key").and_then(Value::as_str)?;
-    let entry = yaml.get("entry").and_then(Value::as_str)?;
+    let (key, entry) = (yaml.key.as_deref()?, yaml.entry.as_deref()?);
     if let Some(text) = file_text {
         let doc = forge_core::yaml::parse_strict(text).ok()?;
-        let at = map.iter().try_fold(&doc, |at, k| at.get(k));
-        if strs(yaml.get("unless")).iter().any(|u| at.and_then(|m| m.get(u)).is_some()) {
+        let at = yaml.map.iter().try_fold(&doc, |at, k| at.get(k));
+        if yaml.unless.iter().any(|u| at.and_then(|m| m.get(u)).is_some()) {
             return None;
         }
     }
     let mut lines = vec![format!("{key}:")];
     lines.extend(fill(entry).into_iter().map(|l| format!("  {l}")));
-    Some((BlockForm::YamlMap { map }, lines))
+    Some((BlockForm::YamlMap { map: yaml.map.clone() }, lines))
 }
 
 /// The commit-time check this repository gets, if any. It is a proposal until recorded: the caller keeps or drops
@@ -79,22 +65,16 @@ pub(crate) fn artifact(catalog: &Catalog, actual: &Actual, hooks: &HooksDir) -> 
     let HooksDir::Inside(dir) = hooks else {
         return None;
     };
-    let mut managers: Vec<(i64, &String, &Value)> = catalog
-        .data(MANAGERS)
-        .map(|d| {
-            d.entries.iter().map(|(k, v)| (v.get("rank").and_then(Value::as_i64).unwrap_or(i64::MAX), k, v)).collect()
-        })
-        .unwrap_or_default();
-    managers.sort_by(|a, b| (a.0, a.1).cmp(&(b.0, b.1)));
-    for (_, name, m) in managers {
-        let detect = strs(m.get("detect"));
-        let Some(found) = detect.iter().find(|p| ArtifactPath::base(p).is_ok_and(|p| actual.exists(&p))) else {
+    let mut managers: Vec<(&String, &HookManager)> = catalog.engine().hook_managers.iter().collect();
+    managers.sort_by_key(|(name, m)| (m.rank, *name));
+    for (name, m) in managers {
+        let Some(found) = m.detect.iter().find(|p| ArtifactPath::base(p).is_ok_and(|p| actual.exists(&p))) else {
             continue;
         };
-        let file = m.get("file").and_then(Value::as_str).unwrap_or(found);
+        let file = m.file.as_ref().unwrap_or(found);
         let path = ArtifactPath::base(file).ok()?;
         let text = actual.text(&path).ok()?;
-        let (form, lines) = block_of(m.get("block")?, text.as_deref())?;
+        let (form, lines) = block_of(&m.block, text.as_deref())?;
         return Some(CommitArtifact::Block(Block { file: path, manager: name.clone(), form, lines }));
     }
     Some(CommitArtifact::Hook(OwnedFile {
