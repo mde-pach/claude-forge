@@ -69,6 +69,20 @@ Real tools are downloaded once and then reused:
   becomes its read-only `FORGE_TOOL_CACHE`.
 - Deleting the cache costs only download time (12.51).
 
+## The release mirror
+
+Every project's Forge downloads through a release mirror (`<config>/downloads.yaml`, 12.54) that the harness serves on
+loopback (`forge_tests::http::mirror_url`). The mirror answers `/<host>/<path>` from
+`<shared cache>/mirror/<host>/<path>/body` and fetches it from `https://<host>/<path>` only when it is absent. uv's and
+Bun's own downloads go through it too: the tests set `UV_PYTHON_INSTALL_MIRROR`, `UV_DEFAULT_INDEX` and
+`BUN_CONFIG_REGISTRY` to it (Bun asks a registry at its root, so the npm registry has a loopback server of its own), and it serves index pages with their links pointing back at it. So a test with a cold
+tool cache (`p.cold(…)`) installs its pins again, through Forge's real download path, without going to GitHub, PyPI
+or npm: the internet is used once per shared cache, for a file no earlier run fetched. A test that needs a failing
+download points the project at a dead mirror (`write_mirror_config(&p.config_root(), "http://127.0.0.1:9")`).
+
+`HttpServer::serve(handler)` is the one loopback server: the mirror, the release directories of chapter 12
+(`HttpServer::files`) and the capability selector are handlers of it. Each records every request.
+
 Everything else belongs to one test. Each test gets its own temporary root in its run's directory,
 `/tmp/ft/<first 8 characters of NEXTEST_RUN_ID>/`, kept short so that sockets fit (`FORGE_TEST_TMPDIR` replaces
 `/tmp`). A test nextest kills leaves its root behind; the next `cargo t` removes the run. That root holds `repo/` (the project), `home/` (`HOME`, with the user level in

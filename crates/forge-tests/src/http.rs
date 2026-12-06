@@ -5,7 +5,7 @@
 //! path, headers, body), so a test can see what Forge sent. It lives as long as the test process.
 //!
 //! The mirror ([`mirror_url`]) is Forge's release mirror (`<config>/downloads.yaml`, 12.54), set for every
-//! [`crate::Project`]: a request for `/<host>/<path>` is answered from `<shared cache>/mirror/<host>/<path>`, which is fetched
+//! [`crate::Project`]: a request for `/<host>/<path>` is answered from `<shared cache>/mirror/<host>/<path>/body`, which is fetched
 //! once from `https://<host>/<path>` when absent. So a pinned release, a uv-managed Python, a PyPI file or an npm
 //! package is downloaded from its host once per shared cache, never on every run. The text of an index page (JSON or
 //! HTML) is served with its `https://` links pointing at the mirror, so uv and Bun fetch the files it names through
@@ -164,7 +164,15 @@ fn read_request(stream: &TcpStream) -> Option<Request> {
 /// The release mirror of this test process: `http://127.0.0.1:<port>`.
 pub fn mirror_url() -> &'static str {
     static MIRROR: OnceLock<HttpServer> = OnceLock::new();
-    &MIRROR.get_or_init(|| HttpServer::serve(|r| mirrored(r).unwrap_or_else(|| Reply::status(502)))).url
+    &MIRROR.get_or_init(|| HttpServer::serve(|r| mirrored("", r).unwrap_or_else(|| Reply::status(502)))).url
+}
+
+/// The npm registry's own face of the mirror: Bun asks a registry for `/<package>` at its root, whatever path its
+/// URL has, so the registry gets a server of its own, answering for `registry.npmjs.org`.
+fn npm_mirror_url() -> &'static str {
+    static NPM: OnceLock<HttpServer> = OnceLock::new();
+    &NPM.get_or_init(|| HttpServer::serve(|r| mirrored("registry.npmjs.org/", r).unwrap_or_else(|| Reply::status(502))))
+        .url
 }
 
 /// The variables that send uv's and Bun's own downloads through the mirror: the managed Pythons, the PyPI index and
@@ -174,7 +182,7 @@ pub fn package_mirrors() -> Vec<(String, String)> {
     [
         ("UV_PYTHON_INSTALL_MIRROR", format!("{m}/github.com/astral-sh/python-build-standalone/releases/download")),
         ("UV_DEFAULT_INDEX", format!("{m}/pypi.org/simple")),
-        ("BUN_CONFIG_REGISTRY", format!("{m}/registry.npmjs.org")),
+        ("BUN_CONFIG_REGISTRY", format!("{}/", npm_mirror_url())),
     ]
     .into_iter()
     .map(|(k, v)| (k.to_string(), v))
@@ -192,24 +200,20 @@ pub fn write_mirror_config(config_root: &Path, mirror: &str) {
 }
 
 /// The upstream file `https://<rest>` from the shared cache, fetched once (`curl`, made whole by a rename so
-/// concurrent tests agree): its path. The content type is kept beside it (`<file>.type`). `accept` is the request's
-/// `Accept` header, passed to the index servers that answer by it.
+/// concurrent tests agree): its path. Each URL is a directory `<shared cache>/mirror/<rest>/` holding `body` and its
+/// content `type`, so `…/typescript` and `…/typescript/-/typescript-5.9.2.tgz` both have a place. `accept` is the
+/// request's `Accept` header, passed to the index servers that answer by it.
 pub fn upstream(rest: &str, accept: Option<&str>) -> Option<PathBuf> {
     if rest.split('/').any(|s| s == "..") {
         return None;
     }
-    // An index page (`…/simple/<name>/`) is stored as its directory's `index`.
-    let file = paths::shared_cache().join("mirror").join(if rest.ends_with('/') {
-        format!("{rest}index")
-    } else {
-        rest.to_string()
-    });
-    if file.is_file() {
-        return Some(file);
+    let dir = paths::shared_cache().join("mirror").join(rest);
+    let body = dir.join("body");
+    if body.is_file() {
+        return Some(body);
     }
-    let dir = file.parent()?;
-    fs::create_dir_all(dir).ok()?;
-    let tmp = dir.join(format!(".tmp-{}-{}", std::process::id(), file.file_name()?.to_string_lossy()));
+    fs::create_dir_all(&dir).ok()?;
+    let tmp = dir.join(format!(".tmp-{}", std::process::id()));
     let mut curl = Command::new("curl");
     curl.args(["-fsSL", "-o"]).arg(&tmp).args(["-w", "%{content_type}"]);
     if let Some(accept) = accept {
@@ -220,23 +224,17 @@ pub fn upstream(rest: &str, accept: Option<&str>) -> Option<PathBuf> {
         let _ = fs::remove_file(&tmp);
         return None;
     }
-    fs::write(type_file(&file), &out.stdout).ok()?;
-    fs::rename(&tmp, &file).ok()?;
-    Some(file)
-}
-
-fn type_file(file: &Path) -> PathBuf {
-    let mut name = file.as_os_str().to_owned();
-    name.push(".type");
-    PathBuf::from(name)
+    fs::write(dir.join("type"), &out.stdout).ok()?;
+    fs::rename(&tmp, &body).ok()?;
+    Some(body)
 }
 
 /// The mirror's answer to `r`: the upstream file, an index's links pointing back at the mirror.
-fn mirrored(r: &Request) -> Option<Reply> {
-    let rest = r.path.trim_start_matches('/');
-    let file = upstream(rest, r.header("accept"))?;
+fn mirrored(host: &str, r: &Request) -> Option<Reply> {
+    let rest = format!("{host}{}", r.path.trim_start_matches('/'));
+    let file = upstream(&rest, r.header("accept"))?;
     let body = fs::read(&file).ok()?;
-    let content_type = fs::read_to_string(type_file(&file)).ok().filter(|t| !t.is_empty());
+    let content_type = fs::read_to_string(file.with_file_name("type")).ok().filter(|t| !t.is_empty());
     let is_index = content_type.as_deref().is_some_and(|t| t.contains("json") || t.contains("html"));
     let body = if is_index {
         String::from_utf8_lossy(&body).replace("https://", &format!("{}/", mirror_url())).into_bytes()

@@ -20,8 +20,8 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | D.9 | 5 | Schema fields used by one pack: each becomes a general mechanism or pack code (391 today) | open |
 | D.10 | 4 | forge-hooks merged into forge-app; one Invocation for commands, hook events and pack test | open |
 | D.11 | 4 | One Claude Code host adapter: no tool-name literal outside it | open |
-| D.12 | 3 | forge-launcher installs through forge-tools' installer | open |
-| D.13 | 6 | Release mirror in the config; provisioning tests served by a loopback release server; no network beyond cached pins | open |
+| D.12 | 3 | forge-launcher installs through forge-tools' installer | done (forge-core `release::{fetch, lock_file}` is the one installer; the launcher may depend only on forge-core, so it lives there, not in forge-tools) |
+| D.13 | 6 | Release mirror in the config; provisioning tests served by a loopback release server; no network beyond cached pins | done (`<config>/downloads.yaml` mirror, 12.54, R240; tests download through a loopback mirror that fetches each file once into the shared cache) |
 | D.14 | 6 | Unit tests for the pure cores (load refusals, shell parsing, conditions, globs, templates, format editors) | open |
 | D.15 | 2 | Built-ins (engine functions, deciders, engine data) registered like pack code kinds | open |
 | D.16 | 3 | Every concept of the owners table has exactly one implementation | open |
@@ -53,7 +53,7 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | L.12 | 6 | packs trials: no exclusive lock and no 1.25 MB re-read per trial; one small result per case (~300 s of test time) ([report](review/11-libraries-tests.md)) | done: one result dir per build, one small file per item, no lock on a hit; packs test group (4 threads) |
 | L.13 | 6 | cargo t stops copying nextest's CLI: `--test forge` unless `packs` is named, profile from NEXTEST_PROFILE (~90 lines; with 8.3) ([report](review/11-libraries-tests.md)) | done: forge-t passes arguments through (`--test forge` unless packs is named), VALUED and nextest_args gone |
 | L.14 | 6 | insta used for whole renderings (status, explain, check, report, diff, dry-run) or removed with its unused module ([report](review/11-libraries-tests.md)) | done: removed snapshot.rs, snapshot_settings and the insta dependency (no test used them) |
-| L.15 | 6 | One loopback `serve(handler)` in the harness (with 8.14); /bin/kill replaced by a direct signal; nextest groups, per-test timeouts, profile inheritance ([report](review/11-libraries-tests.md)) | open: nextest part done (packs group, 2 min default timeout, long one for 06.84–06.100 and pack cases, ci inherits default); serve merge (8.14) and /bin/kill left to their owners |
+| L.15 | 6 | One loopback `serve(handler)` in the harness (with 8.14); /bin/kill replaced by a direct signal; nextest groups, per-test timeouts, profile inheritance ([report](review/11-libraries-tests.md)) | open: nextest part done (packs group, 2 min default timeout, long one for 06.84–06.100 and pack cases, ci inherits default); serve(handler) done with 8.14; /bin/kill left |
 | L.16 | 6 | proptest for the shell-line parser, globs, version order and byte-exact format edits ([report](review/11-libraries-tests.md)) | open (shell-line parser done: proptest in forge-guard; globs, versions, format edits remain) |
 | L.17 | 6 | Test temp dirs live under a per-run root (NEXTEST_RUN_ID) that cargo t clears (with B.14) ([report](review/11-libraries-tests.md)) | done: Project roots under /tmp/ft/<NEXTEST_RUN_ID[..8]>/, held by a shared lock per process; forge-t removes unlocked runs |
 | G.1 | 3 | forge-app check.rs JsonFinding repeats forge-core Finding's Serialize with another field order: one serialisation | open |
@@ -133,8 +133,8 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | 3.2 | 3 | `{name}` templates are filled by at least 6 implementations in scope, with different semantics ([report](review/3-tools-capabilities-launcher.md)) | open |
 | 3.4 | 3 | config/mod.rs: the same setup step 6 times, a per-directory loop twice, and tables that are always TOML ([report](review/3-tools-capabilities-launcher.md)) | open |
 | 3.6 | 3 | resolve.rs: a mechanism repeated three times and an exception bolted on ([report](review/3-tools-capabilities-launcher.md)) | open |
-| 3.7 | 3 | Provisioning: hidden global state, stringly typed kinds, duplicated messages, and policy structs nobody sets ([report](review/3-tools-capabilities-launcher.md)) | open |
-| 3.8 | 3 | A pinned release is downloaded and installed twice, and "exact version" is represented twice ([report](review/3-tools-capabilities-launcher.md)) | open |
+| 3.7 | 3 | Provisioning: hidden global state, stringly typed kinds, duplicated messages, and policy structs nobody sets ([report](review/3-tools-capabilities-launcher.md)) | done |
+| 3.8 | 3 | A pinned release is downloaded and installed twice, and "exact version" is represented twice ([report](review/3-tools-capabilities-launcher.md)) | done |
 | 3.9 | 3 | Two line-pattern languages for reading plain output ([report](review/3-tools-capabilities-launcher.md)) | open |
 | 3.11 | 3 | JSON is edited by two engines in the same module ([report](review/3-tools-capabilities-launcher.md)) | open |
 | 4.23 | 3 | Two path normalisers in the hooks ([report](review/4-app-hooks.md)) | open |
@@ -218,9 +218,9 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | 8.9 | 6 | `packs` binary: a duplicate smoke test and the special case it needs; two sources for trial names ([report](review/8-tests-harness-s02-s05.md)) | done: duplicate smoke test and its exception gone; `trial_name` is the one name source, kinds read from the dump |
 | 8.10 | 6 | Engine tests coupled to bundled pack content, and the setups that work around it ([report](review/8-tests-harness-s02-s05.md)) | open |
 | 8.11 | 6 | (Engine, seen through the tests; unsure) code references are scoped two different ways ([report](review/8-tests-harness-s02-s05.md)) | open |
-| 8.12 | 6 | Tests and harness depend on external services ([report](review/8-tests-harness-s02-s05.md)) | open |
+| 8.12 | 6 | Tests and harness depend on external services ([report](review/8-tests-harness-s02-s05.md)) | done (release, Python, PyPI and npm downloads go through the harness mirror; Bun from its cache; the pin parsers left as they are) |
 | 8.13 | 6 | Polling and reading code repeated across process, terminal, serve and files ([report](review/8-tests-harness-s02-s05.md)) | done: `process::poll`, `pump`, `drain` shared by process, terminal and files; one FINISH_SECS |
-| 8.14 | 6 | Two loopback HTTP servers ([report](review/8-tests-harness-s02-s05.md)) | open |
+| 8.14 | 6 | Two loopback HTTP servers ([report](review/8-tests-harness-s02-s05.md)) | done |
 | 8.15 | 6 | The per-kind file layout is written twice ([report](review/8-tests-harness-s02-s05.md)) | done: Project items written through `Pack` (`write_items` into `.forge/`) |
 | 8.16 | 6 | Special setup in s02_65 re-implements `Project::cold` ([report](review/8-tests-harness-s02-s05.md)) | done: uses `Project::cold` |
 | 8.17 | 6 | Selector tests hardcode what the harness can read ([report](review/8-tests-harness-s02-s05.md)) | open |
@@ -232,7 +232,7 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | 9.2 | 6 | Helpers redefined across modules, often while the fixture crate already has them ([report](review/9-tests-s06-s12.md)) | open |
 | 9.3 | 6 | The same fixture data defined several times ([report](review/9-tests-s06-s12.md)) | open |
 | 9.4 | 6 | Tests coupled to which bundled packs exist and what they contain (special-case setup) ([report](review/9-tests-s06-s12.md)) | open |
-| 9.5 | 6 | Network dependence: tool downloads from third-party hosts on every run ([report](review/9-tests-s06-s12.md)) | open |
+| 9.5 | 6 | Network dependence: tool downloads from third-party hosts on every run ([report](review/9-tests-s06-s12.md)) | done |
 | 9.6 | 6 | Tests that branch on the environment or on time ([report](review/9-tests-s06-s12.md)) | open |
 | 9.7 | 6 | Special cases in the product, made visible by these tests (outside my scope; for the other reviewers) ([report](review/9-tests-s06-s12.md)) | open |
 | 9.8 | 6 | Leftovers from splitting modules, dead helpers and a rename layer ([report](review/9-tests-s06-s12.md)) | done |
