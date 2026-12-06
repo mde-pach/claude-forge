@@ -9,6 +9,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
+use forge_core::file_uri::{path_of, uri};
 use forge_sdk::Ports;
 use forge_sdk::types::{
     Ask, ConfigureInput, Configured, Decl, DiagFile, DiagSeverity, Diagnostic, FileDiagnostics, Findings, Found, Known,
@@ -20,7 +21,7 @@ use super::tsscan::{
     alias_members, bindings, heritage, in_import, key_position, name_at, skip_trivia, top_level_names,
 };
 use crate::lsp::{
-    Loc, Pos, as_array, diagnostic, index_of, last_word, path_of, position, read_text, same_file, uri, utf16_index,
+    Loc, Pos, as_array, diagnostic, index_of, last_word, position, read_text, same_file, utf16_index,
 };
 
 /// The `type-service` code `typescript`.

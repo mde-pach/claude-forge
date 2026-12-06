@@ -704,6 +704,7 @@ dependencies = [
  "fancy-regex",
  "flate2",
  "nodejs-semver",
+ "percent-encoding",
  "rustix",
  "saphyr-parser",
  "serde",

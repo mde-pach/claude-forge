@@ -36,6 +36,7 @@ indexmap = { version = "2", features = ["serde"] }
 insta = "1.49"
 jsonschema = { version = "0.60", default-features = false }
 nodejs-semver = "7"
+percent-encoding = { version = "2.3", default-features = false, features = ["std"] }
 portable-pty = "0.9"
 rayon = "1.12"
 regex = "1.11"

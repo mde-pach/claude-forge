@@ -589,8 +589,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.121** A server's fingerprint covers Forge's version, the server section, the resolved executables and versions,
   and the configuration that the pack extension computed (chapter 02).
 - **06.122** Servers write their logs to `<state>/<repo-id>/<server>.log`. They write nothing in the repository.
-- **06.123** Launch candidates are tried in order. A candidate's file may hold `*` globs (`node_modules/@typescript/*/lib/tsc`),
-  each matching within one name: the first existing match, in name order, is the file. A `tool` candidate is available when its tool resolves (and its `file`
+- **06.123** Launch candidates are tried in order. A candidate's file may hold globs (`node_modules/@typescript/*/lib/tsc`,
+  the dialect of spec 03, hidden names included), each matching within one name: the first existing match, in name order, is the file. A `tool` candidate is available when its tool resolves (and its `file`
   exists in the install). A `project` candidate is available when its file exists and its `version` condition holds
   on the project's installed package. A `script` candidate is available when the package's file exists and a runtime
   tool in `runtimes` resolves. When no candidate is available, the server is `failed` with its `missing` text.

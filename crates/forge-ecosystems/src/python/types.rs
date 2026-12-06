@@ -14,9 +14,9 @@ use forge_sdk::types::{
 };
 use serde_json::{Map, Value, json};
 
-use crate::lsp::{
-    Loc, Pos, as_array, diagnostic, index_of, last_word, next_word, path_of, position, read_text, same_file, uri,
-};
+use forge_core::file_uri::{path_of, uri};
+
+use crate::lsp::{Loc, Pos, as_array, diagnostic, index_of, last_word, next_word, position, read_text, same_file};
 
 /// The `type-service` code `ty`.
 pub(crate) const TY: TypeServiceCode = TypeServiceCode { start, configure };

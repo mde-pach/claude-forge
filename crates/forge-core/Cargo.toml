@@ -15,6 +15,7 @@ doctest = false
 fancy-regex.workspace = true
 flate2.workspace = true
 nodejs-semver.workspace = true
+percent-encoding.workspace = true
 rustix.workspace = true
 saphyr-parser.workspace = true
 serde.workspace = true

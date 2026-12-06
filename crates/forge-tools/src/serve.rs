@@ -3,6 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
+use forge_core::glob::{Dialect, Glob, Hidden};
 use forge_core::ids::ToolId;
 use forge_core::platform::Platform;
 use forge_core::version::Version;
@@ -190,23 +191,21 @@ fn install_dir(resolved: &ResolvedTool) -> Option<PathBuf> {
     })
 }
 
-/// The first existing file under `base` matching `pattern`, a relative path whose segments may hold `*` (any run of
-/// characters within one name). Matches are tried in name order, so the choice is the same on every machine.
+/// The first existing file under `base` matching `pattern`, a relative path whose segments are globs of one name
+/// each (`forge_core::glob`, hidden names included). Matches are tried in name order, so the choice is the same on
+/// every machine.
 fn first_match(base: &Path, pattern: &str) -> Option<PathBuf> {
-    let segments: Vec<&str> = pattern.split('/').filter(|s| !s.is_empty() && *s != ".").collect();
+    let dialect = Dialect { hidden: Hidden::Matched };
     let mut found = vec![base.to_path_buf()];
-    for seg in segments {
+    for seg in pattern.split('/').filter(|s| !s.is_empty() && *s != ".") {
+        let glob = Glob::new(seg, dialect).ok()?;
         let mut next = Vec::new();
         for dir in &found {
-            if !seg.contains('*') {
-                next.push(dir.join(seg));
-                continue;
-            }
             let Ok(entries) = std::fs::read_dir(dir) else {
                 continue;
             };
             let mut names: Vec<String> =
-                entries.filter_map(|e| e.ok()?.file_name().into_string().ok()).filter(|n| wildcard(seg, n)).collect();
+                entries.filter_map(|e| e.ok()?.file_name().into_string().ok()).filter(|n| glob.is_match(n)).collect();
             names.sort();
             next.extend(names.into_iter().map(|n| dir.join(n)));
         }
@@ -215,27 +214,7 @@ fn first_match(base: &Path, pattern: &str) -> Option<PathBuf> {
     found.into_iter().find(|p| p.exists())
 }
 
-/// Whether `name` matches `pattern`, where `*` stands for any run of characters.
-fn wildcard(pattern: &str, name: &str) -> bool {
-    let mut parts = pattern.split('*');
-    let first = parts.next().unwrap_or_default();
-    let Some(mut rest) = name.strip_prefix(first) else {
-        return false;
-    };
-    let mut parts: Vec<&str> = parts.collect();
-    let Some(last) = parts.pop() else {
-        return rest.is_empty();
-    };
-    for part in parts {
-        match rest.find(part) {
-            Some(i) => rest = &rest[i + part.len()..],
-            None => return false,
-        }
-    }
-    rest.len() >= last.len() && rest.ends_with(last)
-}
-
-/// The first available candidate, in order (06.123). A candidate's file may hold `*` globs (expanded under its base,
+/// The first available candidate, in order (06.123). A candidate's file may hold globs (expanded under its base,
 /// first match in name order). A tool candidate's unavailability is kept, so the server
 /// fails with that reason's note when nothing else is available.
 pub fn choose(candidates: &[Candidate], cx: &mut LaunchContext<'_, '_>) -> Result<Launchable, NoLaunch> {

@@ -1,7 +1,7 @@
 //! What the `type-service` code of both packs shares: LSP positions (0-based lines, UTF-16 columns) against byte
 //! offsets of UTF-8 text, `file://` URIs, identifiers, and an LSP diagnostic in the SDK's terms.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use forge_sdk::types::{DiagSeverity, Diagnostic};
 use serde_json::{Value, json};
@@ -79,43 +79,6 @@ pub(crate) fn floor_char(text: &str, mut i: usize) -> usize {
         i -= 1;
     }
     i
-}
-
-/// The `file://` URI of a path (its real path when it exists), as the language client writes it.
-pub(crate) fn uri(path: &Path) -> String {
-    let real = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
-    let mut out = String::from("file://");
-    for b in real.to_string_lossy().bytes() {
-        if b.is_ascii_alphanumeric() || b"/-_.~".contains(&b) {
-            out.push(char::from(b));
-        } else {
-            out.push_str(&format!("%{b:02X}"));
-        }
-    }
-    out
-}
-
-/// The path of a `file://` URI.
-pub(crate) fn path_of(uri: &str) -> PathBuf {
-    let Some(rest) = uri.strip_prefix("file://") else {
-        return PathBuf::from(uri);
-    };
-    let b = rest.as_bytes();
-    let mut out = Vec::with_capacity(b.len());
-    let mut i = 0;
-    while i < b.len() {
-        if b[i] == b'%'
-            && i + 2 < b.len()
-            && let Some(v) = std::str::from_utf8(&b[i + 1..i + 3]).ok().and_then(|h| u8::from_str_radix(h, 16).ok())
-        {
-            out.push(v);
-            i += 3;
-            continue;
-        }
-        out.push(b[i]);
-        i += 1;
-    }
-    PathBuf::from(String::from_utf8_lossy(&out).into_owned())
 }
 
 /// Whether `a` and `b` are the same file.

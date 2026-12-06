@@ -9,6 +9,7 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
 
+use forge_core::file_uri::uri;
 use forge_core::world::proc::{Invocation, Proc};
 use forge_sdk::types::{self as sdk, LanguageClients, LanguageConnection, ServerError, ServerLaunch};
 use serde_json::{Map, Value, json};
@@ -19,19 +20,6 @@ use crate::rpc::{Connection, Handler, Pending, Protocol, RequestError, Start};
 
 /// The placeholder of a `configuration` value that stands for the settings the code configured.
 const SETTINGS: &str = "{settings}";
-
-/// A `file://` URI of an absolute path (its real path when it exists), percent-encoded.
-pub fn uri(path: &Path) -> String {
-    let real = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
-    let mut out = String::from("file://");
-    for b in real.to_string_lossy().bytes() {
-        match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' | b'/' => out.push(char::from(b)),
-            _ => out.push_str(&format!("%{b:02X}")),
-        }
-    }
-    out
-}
 
 /// A started language server.
 pub struct LanguageClient {

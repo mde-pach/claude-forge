@@ -583,7 +583,7 @@ impl Hub<'_> {
                         Value::Array(vec![Value::Null; msg["params"]["items"].as_array().map_or(0, Vec::len)])
                     }
                     "workspace/workspaceFolders" => json!([{
-                        "uri": crate::client::uri(&self.config.root),
+                        "uri": forge_core::file_uri::uri(&self.config.root),
                         "name": folder_name(&self.config.root),
                     }]),
                     _ => Value::Null,
