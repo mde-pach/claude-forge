@@ -285,6 +285,14 @@ impl Tool {
         self.versions.is_some()
     }
 
+    /// Its include setup (spec 05 "Include setup"): `<pack id of the tool>/tools/<tool>`, for a pack's tool whose
+    /// tool file declares Forge's layer (`config.layering`).
+    pub fn include_setup(&self) -> Option<crate::ids::SetupId> {
+        let pack = self.provenance.owner.pack()?;
+        self.config.as_ref()?.layering.as_ref()?;
+        crate::ids::SetupId::parse(&format!("{pack}/tools/{}", self.id)).ok()
+    }
+
     /// Where a rule's codes and their options go in its config: both read from `audit.effective.at`.
     pub fn code_places(&self) -> CodePlaces {
         let at = self.code_at();

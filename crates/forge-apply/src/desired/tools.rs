@@ -6,7 +6,6 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::ids::{RuleId, SetupId, ToolId};
 use forge_model::{Audience as Binds, Effect, NotInEffect, Plan, UnitId};
-use forge_packs::model::Owner;
 use forge_packs::model::support::Tool;
 use forge_tools::config::{self, ConfigWrite, IncludeEdit, LayerEntry, Layering, RenderError, Within};
 use serde_json::Value;
@@ -92,16 +91,6 @@ fn uses<'c>(
     u
 }
 
-/// The include setup of a tool: `<pack of the tool>/tools/<tool>` (spec 05 "Include setup").
-fn include_setup(spec: &Tool) -> Result<SetupId, ToolConfigError> {
-    match &spec.provenance.owner {
-        Owner::Pack(p) => {
-            SetupId::parse(&format!("{p}/tools/{}", &spec.id)).map_err(|_| ToolConfigError::NoPack(spec.id.clone()))
-        }
-        Owner::Project => Err(ToolConfigError::NoPack(spec.id.clone())),
-    }
-}
-
 fn text_of(edit: IncludeEdit) -> IncludeText {
     match edit {
         IncludeEdit::AlreadyIncluded => IncludeText::Already,
@@ -166,7 +155,7 @@ pub(crate) fn artifacts<'s>(
         }
         if !u.project.is_empty() {
             let dirs: Vec<String> = u.project_dirs.iter().cloned().collect();
-            let setup = include_setup(spec)?;
+            let setup = spec.include_setup().ok_or_else(|| ToolConfigError::NoPack(spec.id.clone()))?;
             match layering {
                 Layering::Include(inc) => {
                     let layer = format!("{}/{}", config::FORGE_LAYERS, inc.file);

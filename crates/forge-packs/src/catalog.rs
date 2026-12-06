@@ -144,19 +144,10 @@ impl Catalog {
             return Ok(Some(Decidable::Capability(id)));
         }
         if let Ok(id) = SetupId::parse(text)
-            && (self.setups.contains_key(&id) || self.tools.keys().any(|t| self.include_setup(t).as_ref() == Some(&id)))
+            && (self.setups.contains_key(&id) || self.tools.values().any(|t| t.include_setup().as_ref() == Some(&id)))
         {
             return Ok(Some(Decidable::Setup(id)));
         }
         Ok(None)
-    }
-
-    /// A tool's include setup (spec 05 "Include setup"): `<pack id of the tool>/tools/<tool>`, for a pack's tool
-    /// whose tool file declares Forge's layer (`config.layering`).
-    pub fn include_setup(&self, tool: &ToolId) -> Option<SetupId> {
-        let t = self.tools.get(tool)?;
-        let pack = t.provenance.owner.pack()?;
-        t.config.as_ref()?.layering.as_ref()?;
-        SetupId::parse(&format!("{pack}/tools/{tool}")).ok()
     }
 }
