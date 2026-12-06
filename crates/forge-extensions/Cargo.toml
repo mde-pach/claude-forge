@@ -25,8 +25,6 @@ toml_edit.workspace = true
 strum.workspace = true
 
 [dev-dependencies]
-forge-ecosystems.workspace = true
-forge-packs.workspace = true
 serde_json.workspace = true
 
 [lints]

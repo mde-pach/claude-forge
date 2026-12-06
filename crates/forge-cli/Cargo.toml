@@ -16,7 +16,6 @@ test = false
 doctest = false
 
 [dependencies]
-anyhow.workspace = true
 clap = { workspace = true, features = ["string"] }
 forge-app.workspace = true
 forge-apply.workspace = true
@@ -26,11 +25,8 @@ forge-ecosystems.workspace = true
 forge-extensions.workspace = true
 forge-guard.workspace = true
 forge-launcher.workspace = true
-forge-model.workspace = true
 forge-packs.workspace = true
 forge-sdk.workspace = true
-forge-services.workspace = true
-forge-tools.workspace = true
 serde_json.workspace = true
 
 [target.'cfg(unix)'.dependencies]

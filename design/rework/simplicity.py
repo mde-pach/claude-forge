@@ -64,7 +64,11 @@ def unused_dependencies():
                 m = re.match(r"^([A-Za-z0-9_-]+)(?:\.workspace)?\s*=", line)
                 if m:
                     deps.append(m.group(1))
-        sources = "".join(text(p) for p in glob.glob(f"{crate}/**/*.rs", recursive=True))
+        files = glob.glob(f"{crate}/**/*.rs", recursive=True)
+        sources = "".join(text(p) for p in files)
+        # A module another crate's file is included as (`#[path = "../other/src/x.rs"]`, as build.rs does).
+        sources += "".join(text(os.path.join(os.path.dirname(f), m))
+                           for f in files for m in re.findall(r'#\[path = "([^"]+)"\]', text(f)))
         for dep in deps:
             ident = dep.replace("-", "_")
             if not re.search(rf"\b{ident}\b", sources):

@@ -32,9 +32,5 @@ serde_json.workspace = true
 thiserror.workspace = true
 strum.workspace = true
 
-[dev-dependencies]
-forge-extensions.workspace = true
-forge-ecosystems.workspace = true
-
 [lints]
 workspace = true

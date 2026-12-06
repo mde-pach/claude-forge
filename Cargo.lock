@@ -651,8 +651,6 @@ dependencies = [
  "ast-grep-language",
  "fancy-regex",
  "forge-core",
- "forge-ecosystems",
- "forge-extensions",
  "forge-guard",
  "forge-model",
  "forge-packs",
@@ -671,7 +669,6 @@ dependencies = [
 name = "forge-cli"
 version = "0.7.0-dev"
 dependencies = [
- "anyhow",
  "clap",
  "forge-app",
  "forge-apply",
@@ -681,12 +678,9 @@ dependencies = [
  "forge-extensions",
  "forge-guard",
  "forge-launcher",
- "forge-model",
  "forge-packs",
  "forge-sdk",
- "forge-services",
  "forge-tests",
- "forge-tools",
  "rstest",
  "rustix",
  "serde_json",
@@ -739,8 +733,6 @@ dependencies = [
  "ast-grep-core",
  "ast-grep-language",
  "forge-core",
- "forge-ecosystems",
- "forge-packs",
  "forge-sdk",
  "regex",
  "schemars",
@@ -761,7 +753,6 @@ dependencies = [
  "rstest",
  "serde",
  "serde_json",
- "strum",
  "thiserror 2.0.21",
  "tree-sitter",
  "tree-sitter-bash",
@@ -783,7 +774,6 @@ dependencies = [
  "forge-core",
  "forge-packs",
  "rstest",
- "serde",
  "serde_json",
  "thiserror 2.0.21",
 ]
@@ -802,7 +792,6 @@ dependencies = [
  "schemars",
  "serde",
  "serde_json",
- "sha2",
  "strum",
  "thiserror 2.0.21",
 ]
@@ -864,7 +853,6 @@ dependencies = [
  "strum",
  "tempfile",
  "thiserror 2.0.21",
- "toml",
  "toml_edit",
 ]
 
