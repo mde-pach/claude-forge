@@ -36,9 +36,10 @@ crate and forge-core, nothing else (ARCHITECTURE invariant 5). It depends on for
 - `ActionRequest::listed(glob)` (the unit's files a file glob matches) and `settings::<T>()` (the pack's
   `forge.yaml` section); `SetupRequest::settings::<T>()`.
 - `types::LanguageClients` (resolution 116): the port type-service code opens its language servers through;
-  `start(&ServerLaunch)` gives a `Box<dyn LanguageConnection>` (`request` → `Pending`, `notify`, `show`, `is_open`,
-  `changed_on_disk`, `diagnostics`, `language_id`, `describe`, `info`, `alive`, `stop`), in the entry's protocol (LSP
-  or tsserver). forge-services implements it (`client::Clients` over `client::LanguageClient`).
+  `start(&ServerLaunch, Box<dyn Wire>)` gives a `Box<dyn LanguageConnection>` (`request` → `Pending`, `notify`,
+  `alive`, `stop`). The `Wire` is the code's: how messages are written and read (`JsonRpc` is LSP's, which the hub
+  also answers server requests and errors with; tsserver's is the typescript pack's). forge-services implements the
+  port (`rpc::Clients` over `rpc::Connection`).
 - `files::FileView`: reads one directory's files, refusing absolute paths and `..`.
 - `version`: `DepVersion` (`Known(Version)` | `Unknown`, which satisfies every range), npm ranges, PEP 440,
   Poetry constraints, PEP 508 `Requirement`, `requirements_lines`, `unpinned_requirement`, `requirements_pinning`.

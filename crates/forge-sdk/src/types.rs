@@ -296,7 +296,9 @@ pub trait TypeServer: Send {
     /// The separator of module paths in its language (`.`, `/`).
     fn module_separator(&self) -> char;
     /// Files to load in the background once started (the section's `preload`).
-    fn preload(&self) -> Vec<PathBuf>;
+    fn preload(&self) -> Vec<PathBuf> {
+        Vec::new()
+    }
     /// Loads the project of `file`.
     fn warm(&mut self, file: &Path);
 }
@@ -316,6 +318,8 @@ pub struct ServerLaunch {
     pub settings: Value,
     /// Where it logs.
     pub log: PathBuf,
+    /// The unit's files, repository-relative.
+    pub files: Vec<String>,
 }
 
 /// The project's installed environment of the language's ecosystem.
@@ -376,39 +380,115 @@ impl Pending {
     }
 }
 
-/// A started language server (resolution 116): requests and notifications in the protocol of its entry
-/// (`protocol: lsp`: LSP methods; `tsserver`: tsserver commands), and the documents it was shown.
+/// What a message from a language server is, as its [`Wire`] reads it.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Incoming {
+    /// The answer to request `id`: its result, or its error's message.
+    Answer(i64, Result<Value, String>),
+    /// A request of the server's: the message that answers it.
+    Request(Value),
+    /// Anything else (notifications, events).
+    Other,
+}
+
+/// How a language server's messages are written and read (resolution 116). It is the server's code's: the engine
+/// knows no server's protocol. Messages from the server are `Content-Length` frames.
+pub trait Wire: Send + Sync {
+    /// Whether messages to the server are JSON lines rather than frames.
+    fn lines(&self) -> bool {
+        false
+    }
+    /// The message of request `id`; a notification when no answer is `awaited`.
+    fn message(&self, id: i64, method: &str, params: Value, awaited: bool) -> Value;
+    /// What a message from the server is.
+    fn incoming(&self, msg: &Value) -> Incoming;
+}
+
+/// LSP's JSON-RPC 2.0. A server's own requests are answered as the hub answers them (06.135): each item of
+/// `workspace/configuration` from `configuration` by its section (none when absent), `workspace/workspaceFolders`
+/// with the root, any other with null.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct JsonRpc {
+    /// The answers to `workspace/configuration`, by section.
+    pub configuration: serde_json::Map<String, Value>,
+    /// The repository: the one workspace folder.
+    pub root: PathBuf,
+}
+
+impl JsonRpc {
+    /// The workspace folder of the repository.
+    pub fn folder(&self) -> Value {
+        let name = self.root.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        serde_json::json!({"uri": forge_core::file_uri::uri(&self.root), "name": name})
+    }
+
+    /// The result of the server's request `method`.
+    pub fn answer(&self, method: &str, params: &Value) -> Value {
+        match method {
+            "workspace/configuration" => Value::Array(
+                params["items"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(|i| i["section"].as_str().and_then(|s| self.configuration.get(s)).cloned().unwrap_or_default())
+                    .collect(),
+            ),
+            "workspace/workspaceFolders" => Value::Array(vec![self.folder()]),
+            _ => Value::Null,
+        }
+    }
+
+    /// The error answer to request `id` (`-32603`, internal error).
+    pub fn error(id: &Value, message: &str) -> Value {
+        serde_json::json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32603, "message": message}})
+    }
+}
+
+impl Wire for JsonRpc {
+    fn message(&self, id: i64, method: &str, params: Value, awaited: bool) -> Value {
+        if awaited {
+            serde_json::json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params})
+        } else {
+            serde_json::json!({"jsonrpc": "2.0", "method": method, "params": params})
+        }
+    }
+
+    fn incoming(&self, msg: &Value) -> Incoming {
+        let id = msg.get("id").filter(|i| !i.is_null());
+        if let (Some(method), Some(id)) = (msg.get("method").and_then(Value::as_str), id) {
+            let result = self.answer(method, msg.get("params").unwrap_or(&Value::Null));
+            return Incoming::Request(serde_json::json!({"jsonrpc": "2.0", "id": id, "result": result}));
+        }
+        match id.and_then(Value::as_i64) {
+            Some(id) => Incoming::Answer(
+                id,
+                match msg.get("error") {
+                    Some(e) => Err(e.get("message").and_then(Value::as_str).unwrap_or("error").to_owned()),
+                    None => Ok(msg.get("result").cloned().unwrap_or(Value::Null)),
+                },
+            ),
+            None => Incoming::Other,
+        }
+    }
+}
+
+/// A started language server (resolution 116): requests and notifications as its [`Wire`] writes them.
 pub trait LanguageConnection: Send {
-    /// Its name and version as it says (`ty 0.0.86`); without them, its entry's name.
-    fn describe(&self) -> String;
-    /// Its `initialize` answer (`null` for a protocol without one).
-    fn info(&self) -> Value;
     /// Whether it still runs.
     fn alive(&self) -> bool;
-    /// Stops it.
+    /// Ends it: its input closed, a grace to exit by itself, then killed.
     fn stop(&mut self);
     /// Sends a request; its answer is waited for with [`Pending::wait`].
     fn request(&self, method: &str, params: Value) -> Pending;
     /// Sends a notification.
     fn notify(&self, method: &str, params: Value);
-    /// The language id of `path` by its extension (the entry's `languages`).
-    fn language_id(&self, path: &Path) -> String;
-    /// Makes the server see `text` as the content of `path`, in memory only.
-    fn show(&mut self, path: &Path, text: &str);
-    /// Whether `path` was shown.
-    fn is_open(&self, path: &Path) -> bool;
-    /// A file it was not shown changed on disk, or went.
-    fn changed_on_disk(&self, path: &Path);
-    /// Its pull diagnostics of what it has for `path` (LSP `textDocument/diagnostic`).
-    fn diagnostics(&self, path: &Path) -> Pending;
 }
 
 /// Opens language-server clients (resolution 116): the port `type-service` code drives its servers through. The
-/// client starts the launch's command in the repository, with its stderr in the launch's log, and initializes it
-/// as its entry says (`capabilities`, `configuration` with `{settings}` the configured settings).
+/// client starts the launch's command in the repository, with its stderr in the launch's log, and speaks `wire`.
 pub trait LanguageClients {
     /// Starts the server `launch` resolved.
-    fn start(&self, launch: &ServerLaunch) -> Result<Box<dyn LanguageConnection>, ServerError>;
+    fn start(&self, launch: &ServerLaunch, wire: Box<dyn Wire>) -> Result<Box<dyn LanguageConnection>, ServerError>;
 }
 
 /// Starts a server, its connections opened through `clients`.

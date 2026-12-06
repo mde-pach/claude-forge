@@ -1,10 +1,203 @@
 //! What the `type-service` code of both packs shares: LSP positions (0-based lines, UTF-16 columns) against byte
-//! offsets of UTF-8 text, `file://` URIs, identifiers, and an LSP diagnostic in the SDK's terms.
+//! offsets of UTF-8 text, `file://` URIs, identifiers, an LSP diagnostic in the SDK's terms, the [`Protocol`] a
+//! type service asks its server through, and [`Lsp`], that protocol over a language server.
 
+use std::collections::HashMap;
 use std::path::Path;
 
-use forge_sdk::types::{DiagSeverity, Diagnostic};
-use serde_json::{Value, json};
+use forge_core::file_uri::uri;
+use forge_sdk::types::{
+    DiagSeverity, Diagnostic, JsonRpc, LanguageClients, LanguageConnection, Pending, ServerError, ServerLaunch,
+};
+use serde_json::{Map, Value, json};
+
+/// An answer to come.
+pub(crate) type Later<T> = Box<dyn FnOnce() -> Result<T, ServerError>>;
+
+/// The locations a request gives, each with whether it is the file itself (a module).
+pub(crate) type Locations = Later<Vec<(Loc, bool)>>;
+
+/// A type service's server, whatever its protocol: documents shown in memory, files changed on disk, and the
+/// questions both languages ask, in LSP's positions.
+pub(crate) trait Protocol: Send {
+    /// Its name and version (`ty 0.0.86`).
+    fn describe(&self) -> String;
+    /// Whether it still runs.
+    fn alive(&self) -> bool;
+    /// Stops it.
+    fn stop(&mut self);
+    /// Makes it see `text` as the content of `file`, in memory only.
+    fn show(&mut self, file: &Path, text: &str);
+    /// Whether `file` was shown.
+    fn is_open(&self, file: &Path) -> bool;
+    /// A file it was not shown changed on disk, or went.
+    fn changed_on_disk(&self, file: &Path);
+    /// The errors and warnings of what it has for `file` (`rel`: its repository path).
+    fn diagnostics(&self, file: &Path, rel: &str) -> Result<Vec<Diagnostic>, ServerError>;
+    /// Where the syntax errors of what it has for `file` start.
+    fn syntax_errors(&self, file: &Path) -> Later<Vec<Pos>>;
+    /// The locations `method` (`typeDefinition`, `definition`) gives at `pos` of `file`, each with whether it is
+    /// the file itself (a module).
+    fn locations(&self, method: &str, file: &Path, pos: Pos) -> Locations;
+}
+
+/// The language id of `path` by its extension, from a server entry's `languages` (`*`: any other).
+pub(crate) fn language_id(languages: &Map<String, Value>, path: &Path) -> String {
+    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+    languages.get(ext).or_else(|| languages.get("*")).and_then(Value::as_str).unwrap_or_default().to_owned()
+}
+
+/// A language server, started as its entry says: initialized with its `capabilities`, its `configuration` answered
+/// (`{settings}`: the settings the code configured), the documents it was shown kept with their versions.
+pub(crate) struct Lsp {
+    conn: Box<dyn LanguageConnection>,
+    info: Value,
+    name: String,
+    languages: Map<String, Value>,
+    versions: HashMap<String, i64>,
+    /// Whether one of its diagnostics is a syntax error.
+    syntax: fn(&Value) -> bool,
+}
+
+/// The placeholder of a `configuration` value that stands for the settings the code configured.
+const SETTINGS: &str = "{settings}";
+
+impl Lsp {
+    /// Starts and initializes the server `launch` resolved; `syntax` tells its syntax errors.
+    pub(crate) fn start(
+        launch: &ServerLaunch,
+        clients: &dyn LanguageClients,
+        syntax: fn(&Value) -> bool,
+    ) -> Result<Lsp, ServerError> {
+        let section = &launch.section;
+        let name = section["name"].as_str().unwrap_or_default().to_owned();
+        let configuration = section["configuration"]
+            .as_object()
+            .into_iter()
+            .flatten()
+            .map(|(k, v)| (k.clone(), if v.as_str() == Some(SETTINGS) { launch.settings.clone() } else { v.clone() }))
+            .collect();
+        let wire = JsonRpc { configuration, root: launch.root.clone() };
+        let root = uri(&launch.root);
+        let params = json!({
+            "processId": std::process::id(),
+            "rootUri": root,
+            "workspaceFolders": [wire.folder()],
+            "capabilities": {
+                "general": {"positionEncodings": ["utf-16"]},
+                "textDocument": section.get("capabilities").cloned().unwrap_or_else(|| json!({})),
+                "workspace": {"configuration": true, "workspaceFolders": true},
+            },
+        });
+        let did_not_start = |e: ServerError| ServerError::Failed(format!("{name} did not start: {e}"));
+        let conn = clients.start(launch, Box::new(wire)).map_err(did_not_start)?;
+        let info = conn.request("initialize", params).wait().map_err(did_not_start)?;
+        conn.notify("initialized", json!({}));
+        let languages = section["languages"].as_object().cloned().unwrap_or_default();
+        Ok(Lsp { conn, info, name, languages, versions: HashMap::new(), syntax })
+    }
+
+    /// Sends a request.
+    pub(crate) fn request(&self, method: &str, params: Value) -> Pending {
+        self.conn.request(method, params)
+    }
+
+    /// Its pull diagnostics of what it has for `file`.
+    pub(crate) fn report(&self, file: &Path) -> Pending {
+        self.request("textDocument/diagnostic", json!({"textDocument": {"uri": uri(file)}}))
+    }
+
+    /// A request at `pos` of `file`.
+    pub(crate) fn at(&self, method: &str, file: &Path, pos: Pos) -> Pending {
+        self.request(method, json!({"textDocument": {"uri": uri(file)}, "position": pos.json()}))
+    }
+}
+
+impl Protocol for Lsp {
+    fn describe(&self) -> String {
+        let fallback = self.name.split(' ').next().unwrap_or("");
+        let name = self.info["serverInfo"]["name"].as_str().unwrap_or(fallback);
+        let version = self.info["serverInfo"]["version"].as_str().unwrap_or("").split(' ').next().unwrap_or("");
+        format!("{name} {version}").trim().to_owned()
+    }
+
+    fn alive(&self) -> bool {
+        self.conn.alive()
+    }
+
+    fn stop(&mut self) {
+        if self.conn.alive() {
+            let _ = self.request("shutdown", Value::Null);
+            self.conn.notify("exit", Value::Null);
+        }
+        self.conn.stop();
+    }
+
+    fn show(&mut self, file: &Path, text: &str) {
+        let u = uri(file);
+        let v = self.versions.get(&u).copied().unwrap_or(0) + 1;
+        self.versions.insert(u.clone(), v);
+        if v == 1 {
+            let language = language_id(&self.languages, file);
+            self.conn.notify(
+                "textDocument/didOpen",
+                json!({"textDocument": {"uri": u, "languageId": language, "version": v, "text": text}}),
+            );
+        } else {
+            self.conn.notify(
+                "textDocument/didChange",
+                json!({"textDocument": {"uri": u, "version": v}, "contentChanges": [{"text": text}]}),
+            );
+        }
+    }
+
+    fn is_open(&self, file: &Path) -> bool {
+        self.versions.contains_key(&uri(file))
+    }
+
+    fn changed_on_disk(&self, file: &Path) {
+        let kind = if file.exists() { 2 } else { 3 };
+        self.conn.notify("workspace/didChangeWatchedFiles", json!({"changes": [{"uri": uri(file), "type": kind}]}));
+    }
+
+    fn diagnostics(&self, file: &Path, rel: &str) -> Result<Vec<Diagnostic>, ServerError> {
+        let r = self.report(file).wait()?;
+        Ok(as_array(&r["items"])
+            .iter()
+            .filter(|d| d["severity"].as_u64().is_none_or(|s| s <= 2))
+            .map(|d| diagnostic(rel, d))
+            .collect())
+    }
+
+    fn syntax_errors(&self, file: &Path) -> Later<Vec<Pos>> {
+        let (p, syntax) = (self.report(file), self.syntax);
+        Box::new(move || {
+            Ok(as_array(&p.wait()?["items"])
+                .iter()
+                .filter(|d| syntax(d))
+                .filter_map(|d| Pos::from_json(&d["range"]["start"]))
+                .collect())
+        })
+    }
+
+    fn locations(&self, method: &str, file: &Path, pos: Pos) -> Locations {
+        let p = self.at(&format!("textDocument/{method}"), file, pos);
+        Box::new(move || {
+            Ok(as_array(&p.wait()?)
+                .into_iter()
+                .filter_map(|l| {
+                    let u = l.get("targetUri").or_else(|| l.get("uri"))?.as_str()?.to_owned();
+                    let rg =
+                        l.get("targetSelectionRange").or_else(|| l.get("targetRange")).or_else(|| l.get("range"))?;
+                    let pos = Pos::from_json(&rg["start"])?;
+                    let whole = l.get("targetRange").or_else(|| l.get("range")).unwrap_or(&Value::Null);
+                    let zero = json!({"line": 0, "character": 0});
+                    Some((Loc { uri: u, pos }, whole["start"] == zero && whole["end"] == zero))
+                })
+                .collect())
+        })
+    }
+}
 
 /// An LSP position.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]

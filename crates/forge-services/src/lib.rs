@@ -10,15 +10,15 @@
 //! - [`start`]: the starter side: ping, stale replacement, the start lock ([`lock`]), a detached `forge serve …`
 //!   through core's `Proc`, the ready check; `FORGE_SERVERS=off` refuses (06.119).
 //! - [`control`]: `ping` and `stop`, answered by every socket server.
-//! - [`child`]: long-lived piped children, started through forge-core's `Proc::spawn_piped`.
+//! - [`child`]: the supervised child every server kind relays through (started through forge-core's
+//!   `Proc::spawn_piped`, read on its own thread, ended gracefully).
 //!
 //! The servers: [`types`] (the type service and its client), [`hub`] (the LSP hub and its stdio proxy), [`mcp`]
-//! (an MCP server's pass-through). [`serve`] is the `forge serve <server>` entry. [`client`] and [`rpc`] are the
-//! language-server client the type-service code drives its server through (R83).
+//! (an MCP server's pass-through). [`serve`] is the `forge serve <server>` entry. [`rpc`] is the language-server
+//! client the type-service code drives its server through, in the wire that code gives (R83).
 #![warn(missing_docs)]
 
 pub mod child;
-pub mod client;
 pub mod control;
 pub mod error;
 pub mod hub;

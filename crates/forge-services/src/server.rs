@@ -145,3 +145,31 @@ impl fmt::Display for Fingerprint {
         f.write_str(&self.0)
     }
 }
+
+/// `path` opened for appending, its directory made.
+pub fn append(path: &Path) -> Option<std::fs::File> {
+    if let Some(dir) = path.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    std::fs::OpenOptions::new().create(true).append(true).open(path).ok()
+}
+
+/// A server's log (06.122): each line after the seconds since the server started.
+#[derive(Debug)]
+pub struct Log(Option<std::fs::File>, std::time::Instant);
+
+impl Log {
+    /// The log at `path`, appended to.
+    pub fn open(path: &Path) -> Log {
+        Log(append(path), std::time::Instant::now())
+    }
+
+    /// Writes one line.
+    pub fn line(&mut self, msg: &str) {
+        use std::io::Write;
+        let t = self.1.elapsed().as_secs_f64();
+        if let Some(f) = self.0.as_mut() {
+            let _ = writeln!(f, "{t:>9.3} {msg}");
+        }
+    }
+}

@@ -198,6 +198,7 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
             environment: &environment,
             asked: &asked,
             environment_files: self.environment_files(&dir),
+            files: facts.units().get(id).files().iter().map(|f| facts.units().get(id).path_of(f)).collect(),
             ports: Ports::of(self.world, &NoTools),
         };
         types_config::prepare(input).map_err(|e| ServiceError::Unavailable(e.to_string()))

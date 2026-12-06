@@ -18,6 +18,7 @@
 pub mod docker;
 mod lsp;
 pub mod python;
+mod type_server;
 pub mod typescript;
 
 use forge_sdk::Registry;

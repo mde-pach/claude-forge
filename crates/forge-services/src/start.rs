@@ -15,7 +15,7 @@ use forge_core::world::proc::{Invocation, Proc};
 
 use crate::control;
 use crate::error::ServiceError;
-use crate::lifecycle::{Effect, Event, State, Supervisor};
+use crate::lifecycle::{Event, Runtime, State, Supervisor};
 use crate::lock::StartLock;
 use crate::policy::{Supervision, Waits};
 use crate::server::{Fingerprint, Place, ServerName};
@@ -72,6 +72,36 @@ pub fn save_record(place: &Place, supervisor: &Supervisor) -> Result<(), Service
     forge_core::fs::write_atomic(&place.record, &bytes).map_err(|e| ServiceError::state(&place.record, e.source))
 }
 
+/// Records that a server ended on its own (stopped, idle, orphaned): it is `absent`, with nothing to say.
+pub fn save_ended(place: &Place, label: &str) {
+    let _ = save_record(place, &Supervisor::new(label));
+}
+
+/// A starter performing a server's effects.
+struct Starting<'s, 'a> {
+    starter: &'s Starter<'a>,
+    name: &'s ServerName,
+    place: &'s Place,
+    socket: &'s Path,
+    fingerprint: &'s Fingerprint,
+    notes: Vec<Note>,
+}
+
+impl Runtime for Starting<'_, '_> {
+    fn spawn(&mut self) -> Option<Event> {
+        Some(self.starter.spawn(self.name, self.place, self.socket, self.fingerprint))
+    }
+
+    fn stop(&mut self) {
+        let w = self.starter.waits;
+        let _ = control::stop(self.socket, w.question, w.socket_gone, w.poll);
+    }
+
+    fn note(&mut self, note: Note) {
+        self.notes.push(note);
+    }
+}
+
 impl Starter<'_> {
     /// Makes sure `name` answers on its socket with `fingerprint`, starting it (or replacing a stale one) when needed.
     pub fn ensure(
@@ -89,38 +119,21 @@ impl Starter<'_> {
             save_record(place, &sup)?;
             return Err(ServiceError::Disabled);
         }
-        let mut effects = match control::ping(&socket, self.waits.ping) {
+        let event = match control::ping(&socket, self.waits.ping) {
             Ok(health) => {
                 sup.step(Event::Answering(health.fingerprint), now(), self.supervision);
-                sup.step(Event::Wanted(fingerprint.clone()), now(), self.supervision)
+                Event::Wanted(fingerprint.clone())
             }
             Err(e) => match sup.state {
-                State::Ready { .. } => sup.step(Event::Exited(e.to_string()), now(), self.supervision),
-                _ => sup.step(Event::StartRequested, now(), self.supervision),
+                State::Ready { .. } => Event::Exited(e.to_string()),
+                _ => Event::StartRequested,
             },
         };
-        let mut notes = Vec::new();
-        let mut result = Ok(());
-        while !effects.is_empty() {
-            let mut next = Vec::new();
-            for effect in effects {
-                match effect {
-                    Effect::Note(n) => notes.push(n),
-                    Effect::Refuse(r) => result = Err(ServiceError::refused(r, label)),
-                    Effect::Stop => {
-                        let w = self.waits;
-                        let _ = control::stop(&socket, w.question, w.socket_gone, w.poll);
-                    }
-                    Effect::Spawn => {
-                        let event = self.spawn(name, place, &socket, fingerprint);
-                        next.extend(sup.step(event, now(), self.supervision));
-                    }
-                }
-            }
-            effects = next;
-        }
+        let mut run = Starting { starter: self, name, place, socket: &socket, fingerprint, notes: Vec::new() };
+        let result = sup.drive(event, self.clock, self.supervision, &mut run);
+        let notes = run.notes;
         save_record(place, &sup)?;
-        result?;
+        result.map_err(|r| ServiceError::refused(r, label))?;
         match &sup.state {
             State::Ready { .. } => Ok(Running { socket, notes }),
             State::Failed { why, .. } => Err(ServiceError::Failed { label: label.to_owned(), why: why.clone() }),

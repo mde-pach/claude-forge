@@ -6,27 +6,26 @@
 //! the projects of the languages that preload, and checks that it is not idle or orphaned.
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
-use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use forge_core::output::Note;
 use forge_core::world::clock::Clock;
 use forge_sdk::Ports;
 use forge_sdk::types::{ServerError, ServerLaunch, TypeServer, verdicts};
 
-use crate::client::{ClientWorld, Clients};
-
 use super::config::{Preload, TypesConfig};
 use super::{Failure, Request, Response, Status, Weigh, added};
 use crate::error::ServiceError;
-use crate::lifecycle::{Effect, Event, Refusal, State, Supervisor};
+use crate::lifecycle::{Event, Refusal, Runtime, State, Supervisor};
 use crate::policy::{Supervision, Waits};
-use crate::server::Place;
+use crate::rpc::{ClientWorld, Clients};
+use crate::server::{Log, Place};
 use crate::socket::{self, Bound};
-use crate::start::save_record;
+use crate::start::save_ended;
 
 /// What the service needs from the World.
 #[derive(Debug, Clone, Copy)]
@@ -67,24 +66,6 @@ enum Job {
     Ask(Request, Sender<Response>),
     /// The last session left.
     LastSessionLeft,
-}
-
-struct Log(Option<std::fs::File>, Instant);
-
-impl Log {
-    fn open(path: &Path) -> Log {
-        if let Some(dir) = path.parent() {
-            let _ = std::fs::create_dir_all(dir);
-        }
-        Log(std::fs::OpenOptions::new().create(true).append(true).open(path).ok(), Instant::now())
-    }
-
-    fn line(&mut self, msg: &str) {
-        let t = self.1.elapsed().as_secs_f64();
-        if let Some(f) = self.0.as_mut() {
-            let _ = writeln!(f, "{t:>9.3} {msg}");
-        }
-    }
 }
 
 /// Serves `config` on its socket until it is stopped, the last session leaves, it is idle, or its repository or
@@ -143,14 +124,11 @@ pub fn serve(config: TypesConfig, place: &Place, world: ServiceWorld<'_>) -> Res
         log,
         log_path: place.log.clone(),
     };
-    let end = service.run(&rx, &bound);
+    service.run(&rx, &bound);
     shared.stopping.store(true, Ordering::SeqCst);
     service.stop_all();
     bound.release();
-    let mut sup = Supervisor::new(super::client::label(&service.config.unit));
-    sup.state = State::Ready { fingerprint: service.config.fingerprint.clone() };
-    sup.step(end, world.clock.since_epoch(), world.supervision);
-    let _ = save_record(place, &sup);
+    save_ended(place, &super::client::label(&service.config.unit));
     service.log.line("stopped");
     Ok(())
 }
@@ -208,8 +186,8 @@ impl Service<'_> {
         self.world.clock.since_epoch()
     }
 
-    /// Runs until the service ends; returns the lifecycle event that ended it.
-    fn run(&mut self, rx: &Receiver<Job>, bound: &Bound) -> Event {
+    /// Runs until the service ends.
+    fn run(&mut self, rx: &Receiver<Job>, bound: &Bound) {
         // The configured languages start at once, so the first question finds them ready (06.125).
         let langs: Vec<String> = self.config.languages.keys().cloned().collect();
         for lang in &langs {
@@ -224,30 +202,30 @@ impl Service<'_> {
                     self.shared.stopping.store(true, Ordering::SeqCst);
                     self.stop_all();
                     let _ = tx.send(Response { stopping: true, ..Response::default() });
-                    return Event::Stopped;
+                    return;
                 }
                 Ok(Job::LastSessionLeft) => {
                     self.log.line("the last session left");
-                    return Event::Stopped;
+                    return;
                 }
                 Ok(Job::Ask(req, tx)) => {
                     let r = self.handle(req);
                     let _ = tx.send(r);
                 }
                 Err(RecvTimeoutError::Timeout) => self.preload_one(),
-                Err(RecvTimeoutError::Disconnected) => return Event::Stopped,
+                Err(RecvTimeoutError::Disconnected) => return,
             }
             let idle = self.shared.clients.load(Ordering::SeqCst) == 0
                 && self.shared.last.lock().is_ok_and(|l| l.elapsed() >= self.world.supervision.idle_stop);
             if idle {
                 self.log.line("idle: stopping");
-                return Event::Idle;
+                return;
             }
             if checked.elapsed() >= self.world.supervision.orphan_check {
                 checked = Instant::now();
                 if !self.config.root.is_dir() || !bound.still_ours() {
                     self.log.line("the repository or the socket is gone: stopping");
-                    return Event::Idle;
+                    return;
                 }
             }
         }
@@ -288,39 +266,31 @@ impl Service<'_> {
             return Err(format!("the type service has no {lang} language"));
         };
         let label = language.label.clone();
-        let now = self.now();
-        let policy = *self.world.supervision;
         let slot = self
             .slots
             .entry(lang.to_owned())
             .or_insert_with(|| Slot { supervisor: Supervisor::new(label.clone()), server: None });
-        let mut effects = match &slot.server {
-            Some(s) if s.alive() => Vec::new(),
+        let event = match &slot.server {
+            Some(s) if s.alive() => None,
             Some(_) => {
                 slot.server = None;
-                slot.supervisor.step(Event::Exited("its server exited".to_owned()), now, &policy)
+                Some(Event::Exited("its server exited".to_owned()))
             }
-            None => slot.supervisor.step(Event::StartRequested, now, &policy),
+            None => Some(Event::StartRequested),
         };
         let mut refused = None;
-        while !effects.is_empty() {
-            let mut next = Vec::new();
-            for e in effects {
-                match e {
-                    Effect::Note(n) => self.note(n.text),
-                    Effect::Refuse(Refusal::Disabled) => refused = Some("servers are switched off".to_owned()),
-                    Effect::Refuse(Refusal::GaveUp(why) | Refusal::Failed(why)) => refused = Some(why),
-                    Effect::Stop => self.stop(lang),
-                    Effect::Spawn => {
-                        let event = self.start(lang);
-                        let now = self.now();
-                        if let Some(slot) = self.slots.get_mut(lang) {
-                            next.extend(slot.supervisor.step(event, now, &policy));
-                        }
-                    }
-                }
+        if let Some(event) = event {
+            // the supervisor is out of its slot while the service performs its effects
+            let mut supervisor = std::mem::replace(&mut slot.supervisor, Supervisor::new(label.clone()));
+            let (clock, policy) = (self.world.clock, self.world.supervision);
+            let result = supervisor.drive(event, clock, policy, &mut SlotRun { service: self, lang });
+            if let Some(slot) = self.slots.get_mut(lang) {
+                slot.supervisor = supervisor;
             }
-            effects = next;
+            refused = result.err().map(|r| match r {
+                Refusal::Disabled => "servers are switched off".to_owned(),
+                Refusal::GaveUp(why) | Refusal::Failed(why) => why,
+            });
         }
         self.publish();
         if let Some(why) = refused {
@@ -354,6 +324,7 @@ impl Service<'_> {
             section: launched.section,
             settings: launched.settings,
             log: self.log_path.clone(),
+            files: self.config.files.clone(),
         };
         let (code, preload) = (language.code, language.preload);
         let t = Instant::now();
@@ -497,6 +468,26 @@ impl Service<'_> {
                 }
             }
         }
+    }
+}
+
+/// The service performing the effects of one language's supervisor.
+struct SlotRun<'s, 'w> {
+    service: &'s mut Service<'w>,
+    lang: &'s str,
+}
+
+impl Runtime for SlotRun<'_, '_> {
+    fn spawn(&mut self) -> Option<Event> {
+        Some(self.service.start(self.lang))
+    }
+
+    fn stop(&mut self) {
+        self.service.stop(self.lang);
+    }
+
+    fn note(&mut self, note: Note) {
+        self.service.note(note.text);
     }
 }
 

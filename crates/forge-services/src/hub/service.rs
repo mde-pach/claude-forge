@@ -12,29 +12,30 @@
 //! A connection whose first byte is `{` is a control connection (`ping`, `stop`, [`crate::control`]).
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader};
 use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
+use forge_core::output::Note;
 use forge_core::world::clock::Clock;
-use forge_core::world::proc::{Invocation, PipedChild, Proc};
+use forge_core::world::proc::{Invocation, Proc};
+use forge_sdk::types::JsonRpc;
 use serde::Serialize;
 use serde_json::{Value, json};
-use std::process::ChildStdin;
 
 use super::HubConfig;
-use crate::child::{Piped, Stderr};
+use crate::child::{Child, Framing, Spawn, Stderr};
 use crate::control::{Control, Health};
 use crate::error::ServiceError;
-use crate::lifecycle::{Effect, Event as Life, Refusal, State, Supervisor};
+use crate::lifecycle::{Event as Life, Runtime, State, Supervisor};
 use crate::policy::{Supervision, Waits};
 use crate::rpc::{read_frame, write_frame};
-use crate::server::Place;
+use crate::server::{Log, Place};
 use crate::socket::Bound;
-use crate::start::save_record;
+use crate::start::save_ended;
 
 /// What the hub needs from the World.
 #[derive(Clone, Copy)]
@@ -67,11 +68,6 @@ enum Event {
     Stop,
 }
 
-struct Server {
-    stdin: ChildStdin,
-    process: PipedChild,
-}
-
 struct Doc {
     text: String,
     version: i64,
@@ -92,7 +88,9 @@ struct Hub<'w> {
     status: Arc<Mutex<HubStatus>>,
     supervisor: Supervisor,
     clients: BTreeMap<u64, (Arc<Mutex<UnixStream>>, bool)>,
-    server: Option<Server>,
+    server: Option<Child>,
+    /// How the server's own requests are answered (06.135).
+    rpc: JsonRpc,
     generation: u64,
     init_params: Option<Value>,
     init_result: Option<Value>,
@@ -104,9 +102,8 @@ struct Hub<'w> {
     server_ready: bool,
     utf8: bool,
     idle_since: Option<Instant>,
-    log: Option<std::fs::File>,
+    log: Log,
     log_path: PathBuf,
-    started: Instant,
     /// When the running server was started, until it answers `initialize`.
     starting_since: Option<Instant>,
 }
@@ -126,12 +123,9 @@ pub fn serve(config: HubConfig, place: &Place, world: HubWorld<'_>) -> Result<()
         let (tx, status) = (tx.clone(), status.clone());
         std::thread::spawn(move || accept(listener, &tx, &status));
     }
-    if let Some(dir) = place.log.parent() {
-        let _ = std::fs::create_dir_all(dir);
-    }
-    let log = std::fs::OpenOptions::new().create(true).append(true).open(&place.log).ok();
     let mut hub = Hub {
         supervisor: Supervisor::new(config.label.clone()),
+        rpc: JsonRpc { configuration: serde_json::Map::new(), root: config.root.clone() },
         config,
         world,
         tx,
@@ -149,18 +143,14 @@ pub fn serve(config: HubConfig, place: &Place, world: HubWorld<'_>) -> Result<()
         server_ready: false,
         utf8: false,
         idle_since: Some(Instant::now()),
-        log,
+        log: Log::open(&place.log),
         log_path: place.log.clone(),
-        started: Instant::now(),
         starting_since: None,
     };
-    let end = hub.run(&rx, &bound, &place.log);
+    hub.run(&rx, &bound, &place.log);
     hub.stop_server();
     bound.release();
-    let mut record = Supervisor::new(hub.config.label.clone());
-    record.state = State::Ready { fingerprint: hub.config.fingerprint.clone() };
-    record.step(end, world.clock.since_epoch(), world.supervision);
-    let _ = save_record(place, &record);
+    save_ended(place, &hub.config.label);
     Ok(())
 }
 
@@ -218,19 +208,7 @@ fn control_connection(
     }
 }
 
-/// A `file://` URI's last segment, for the workspace folder's name.
-fn folder_name(root: &Path) -> String {
-    root.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
-}
-
 impl Hub<'_> {
-    fn log(&mut self, msg: &str) {
-        let t = self.started.elapsed().as_secs_f64();
-        if let Some(f) = self.log.as_mut() {
-            let _ = writeln!(f, "{t:>9.3} {msg}");
-        }
-    }
-
     fn publish(&self) {
         if let Ok(mut s) = self.status.lock() {
             s.clients = self.clients.len();
@@ -239,20 +217,20 @@ impl Hub<'_> {
     }
 
     fn note(&mut self, text: String) {
-        self.log(&text);
+        self.log.line(&text);
         if let Ok(mut s) = self.status.lock() {
             s.health.notes.push(text);
         }
     }
 
-    fn run(&mut self, rx: &Receiver<Event>, bound: &Bound, log: &Path) -> Life {
+    fn run(&mut self, rx: &Receiver<Event>, bound: &Bound, log: &Path) {
         let mut checked = Instant::now();
         let tick = self.world.waits.ping;
-        self.log(&format!("hub for {} ({})", self.config.language, log.display()));
+        self.log.line(&format!("hub for {} ({})", self.config.language, log.display()));
         loop {
             match rx.recv_timeout(tick) {
                 Ok(Event::Client(id, out)) => {
-                    self.log(&format!("client {id} connected"));
+                    self.log.line(&format!("client {id} connected"));
                     self.clients.insert(id, (out, false));
                     self.idle_since = None;
                 }
@@ -261,34 +239,34 @@ impl Hub<'_> {
                 Ok(Event::FromServer(g, msg)) if g == self.generation => self.on_server(msg),
                 Ok(Event::ServerGone(g)) if g == self.generation => {
                     if self.server_gone() {
-                        return Life::Stopped;
+                        return;
                     }
                 }
                 Ok(Event::Stop) => {
-                    self.log("asked to stop");
-                    return Life::Stopped;
+                    self.log.line("asked to stop");
+                    return;
                 }
                 Ok(_) | Err(RecvTimeoutError::Timeout) => {}
-                Err(RecvTimeoutError::Disconnected) => return Life::Stopped,
+                Err(RecvTimeoutError::Disconnected) => return,
             }
             if self.starting_since.is_some_and(|t| t.elapsed() >= self.world.supervision.start_wait) {
                 self.starting_since = None;
                 self.stop_server();
                 let why = format!("no `initialize` answer within {} s", self.world.supervision.start_wait.as_secs());
                 if !self.supervise(Life::StartFailed(why)) {
-                    return Life::Stopped;
+                    return;
                 }
             }
             self.publish();
             if self.idle_since.is_some_and(|s| s.elapsed() >= self.world.supervision.idle_stop) {
-                self.log("idle: stopping");
-                return Life::Idle;
+                self.log.line("idle: stopping");
+                return;
             }
             if checked.elapsed() >= self.world.supervision.orphan_check {
                 checked = Instant::now();
                 if !self.config.root.is_dir() || !bound.still_ours() {
-                    self.log("the repository or the socket is gone: stopping");
-                    return Life::Idle;
+                    self.log.line("the repository or the socket is gone: stopping");
+                    return;
                 }
             }
         }
@@ -302,39 +280,24 @@ impl Hub<'_> {
         }
     }
 
-    fn send_server(&mut self, msg: &Value) {
-        if let Some(s) = self.server.as_mut() {
-            let _ = write_frame(&mut s.stdin, msg);
+    fn send_server(&self, msg: &Value) {
+        if let Some(s) = &self.server {
+            s.input.send(&msg.to_string());
         }
     }
 
     /// Steps the server's supervisor and performs its effects; `false` when it may not run (refused, gave up).
     fn supervise(&mut self, event: Life) -> bool {
-        let mut effects = self.supervisor.step(event, self.world.clock.since_epoch(), self.world.supervision);
-        let mut ok = true;
-        while !effects.is_empty() {
-            let mut next = Vec::new();
-            for e in effects {
-                match e {
-                    Effect::Note(n) => self.note(n.text),
-                    Effect::Refuse(Refusal::Disabled | Refusal::GaveUp(_) | Refusal::Failed(_)) => ok = false,
-                    Effect::Stop => self.stop_server(),
-                    Effect::Spawn => {
-                        if let Some(event) = self.start_server() {
-                            let now = self.world.clock.since_epoch();
-                            next.extend(self.supervisor.step(event, now, self.world.supervision));
-                        }
-                    }
-                }
-            }
-            effects = next;
-        }
+        // the supervisor is out of the hub while the hub performs its effects
+        let mut supervisor = std::mem::replace(&mut self.supervisor, Supervisor::new(""));
+        let (clock, policy) = (self.world.clock, self.world.supervision);
+        let ok = supervisor.drive(event, clock, policy, self).is_ok();
+        self.supervisor = supervisor;
         self.publish();
         if let State::GaveUp { why } | State::Failed { why, .. } = &self.supervisor.state {
             let why = why.clone();
             for (client, id) in std::mem::take(&mut self.init_waiting) {
-                let error = json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32603, "message": why}});
-                self.send_client(client, &error);
+                self.send_client(client, &JsonRpc::error(&id, &why));
             }
             return false;
         }
@@ -351,38 +314,41 @@ impl Hub<'_> {
         let Some((program, args)) = command.split_first() else {
             return Some(Life::StartFailed("the server has no command".to_owned()));
         };
-        let inv = Invocation::new(program).args(args).cwd(&self.config.root);
-        let log = Stderr::Log(self.log_path.clone());
-        let Piped { stdin, stdout, process } = match crate::child::spawn(self.world.proc, &inv, &log) {
-            Ok(p) => p,
+        let invocation = Invocation::new(program).args(args).cwd(&self.config.root);
+        let spawn = Spawn {
+            proc: self.world.proc,
+            invocation: &invocation,
+            stderr: Stderr::Log(self.log_path.clone()),
+            writes: Framing::Frame,
+            reads: Framing::Frame,
+        };
+        let generation = self.generation + 1;
+        let (tx, gone) = (self.tx.clone(), self.tx.clone());
+        let on_message = move |_: &crate::child::Input, body: String| {
+            let msg = serde_json::from_str(&body).unwrap_or(Value::Null);
+            tx.send(Event::FromServer(generation, msg)).is_ok()
+        };
+        let on_end = move || {
+            let _ = gone.send(Event::ServerGone(generation));
+        };
+        let child = match Child::start(spawn, on_message, on_end) {
+            Ok(c) => c,
             Err(e) => return Some(Life::StartFailed(e.to_string())),
         };
-        self.generation += 1;
-        let generation = self.generation;
-        let tx = self.tx.clone();
-        std::thread::spawn(move || {
-            let mut r = BufReader::new(stdout);
-            while let Ok(Some(msg)) = read_frame(&mut r) {
-                if tx.send(Event::FromServer(generation, msg)).is_err() {
-                    return;
-                }
-            }
-            let _ = tx.send(Event::ServerGone(generation));
-        });
-        self.server = Some(Server { stdin, process });
+        self.generation = generation;
+        self.server = Some(child);
         self.server_ready = false;
-        self.log(&format!("server started ({generation})"));
+        self.log.line(&format!("server started ({generation})"));
         self.starting_since = Some(Instant::now());
         self.handshake();
         None
     }
 
     fn stop_server(&mut self) {
-        if let Some(mut s) = self.server.take() {
-            let _ = write_frame(&mut s.stdin, &json!({"jsonrpc": "2.0", "id": -1, "method": "shutdown"}));
-            let _ = write_frame(&mut s.stdin, &json!({"jsonrpc": "2.0", "method": "exit"}));
-            drop(s.stdin);
-            crate::child::end(&mut s.process, self.world.supervision.stop_grace, self.world.waits.poll);
+        if let Some(s) = self.server.take() {
+            s.input.send(&json!({"jsonrpc": "2.0", "id": -1, "method": "shutdown"}).to_string());
+            s.input.send(&json!({"jsonrpc": "2.0", "method": "exit"}).to_string());
+            s.end(self.world.supervision.stop_grace, self.world.waits.poll);
         }
         self.server_ready = false;
     }
@@ -416,10 +382,7 @@ impl Hub<'_> {
                 if self.server.is_none() && !self.supervise(Life::StartRequested) {
                     let why =
                         self.config.command.clone().err().unwrap_or_else(|| "the server did not start".to_owned());
-                    self.send_client(
-                        client,
-                        &json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32603, "message": why}}),
-                    );
+                    self.send_client(client, &JsonRpc::error(&id, &why));
                     return;
                 }
                 if let Some(result) = self.init_result.clone() {
@@ -550,7 +513,7 @@ impl Hub<'_> {
     }
 
     fn client_gone(&mut self, client: u64) {
-        self.log(&format!("client {client} left"));
+        self.log.line(&format!("client {client} left"));
         let uris: Vec<String> =
             self.docs.iter().filter(|(_, d)| d.clients.contains(&client)).map(|(u, _)| u.clone()).collect();
         for u in uris {
@@ -578,16 +541,7 @@ impl Hub<'_> {
                 None => {}
             },
             (Some(method), Some(id)) => {
-                let result = match method.as_str() {
-                    "workspace/configuration" => {
-                        Value::Array(vec![Value::Null; msg["params"]["items"].as_array().map_or(0, Vec::len)])
-                    }
-                    "workspace/workspaceFolders" => json!([{
-                        "uri": forge_core::file_uri::uri(&self.config.root),
-                        "name": folder_name(&self.config.root),
-                    }]),
-                    _ => Value::Null,
-                };
+                let result = self.rpc.answer(&method, &msg["params"]);
                 self.send_server(&json!({"jsonrpc": "2.0", "id": id, "result": result}));
             }
             (Some(_), None) => {
@@ -643,11 +597,11 @@ impl Hub<'_> {
     /// The server exited: requests in flight are answered with an error, and the supervisor decides whether it
     /// starts again (06.137). `true` when the hub ends (its server gave up).
     fn server_gone(&mut self) -> bool {
-        if let Some(mut s) = self.server.take() {
-            let _ = crate::child::exited(&mut s.process);
+        if let Some(s) = self.server.take() {
+            s.exited();
         }
         self.server_ready = false;
-        self.log("server exited");
+        self.log.line("server exited");
         let lost: Vec<(u64, Value)> = self
             .waiting
             .drain()
@@ -657,11 +611,7 @@ impl Hub<'_> {
             })
             .collect();
         for (client, id) in lost {
-            self.send_client(
-                client,
-                &json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32603,
-                "message": "The language server restarted; make the request again."}}),
-            );
+            self.send_client(client, &JsonRpc::error(&id, "The language server restarted; make the request again."));
         }
         if self.clients.is_empty() || self.init_params.is_none() {
             self.supervise(Life::Stopped);
@@ -672,6 +622,20 @@ impl Hub<'_> {
             _ => Life::Exited("it exited".to_owned()),
         };
         !self.supervise(event)
+    }
+}
+
+impl Runtime for Hub<'_> {
+    fn spawn(&mut self) -> Option<Life> {
+        self.start_server()
+    }
+
+    fn stop(&mut self) {
+        self.stop_server();
+    }
+
+    fn note(&mut self, note: Note) {
+        Hub::note(self, note.text);
     }
 }
 

@@ -9,8 +9,13 @@ forge-core's parsers). `register(&mut Registry)` registers everything; each modu
 | `typescript` | `packs/typescript` | forms `ranges`, `pin`; lock readers `npm-lock`, `pnpm-lock`, `yarn-lock`, `bun-lock`; names `scoped`; type service `typescript` (tsserver and TypeScript 7's language server); write-deps `package-json-deps` (`typescript::package_json_deps`) |
 | `docker` | `packs/docker` | sandbox value `docker-socket` (data `sandbox-values`, schema registered) |
 
-The type services drive their servers through forge-sdk's `LanguageClients` port (resolution 116); positions, URIs
-and LSP diagnostics they share are the private `lsp` module. Not here: every `check` and `setup-action`
+The type services drive their servers through forge-sdk's `LanguageClients` port (resolution 116). Both run on one
+skeleton, the private `type_server` module (`TypeService<L: Language>`: the files shown, questions grouped by file and
+kind, diagnostics with and without the change, a name's declaration, the cache of what dependencies declare); a
+`Language` adds its own (`check`, `decl`, `in_import`, `deprecated`). Its server is a `Protocol`: `lsp::Lsp` (the
+`initialize` handshake, documents with versions, pull diagnostics) for both, and tsserver's (its wire and its
+`open`/`updateOpen` document sync) in `typescript`, chosen once by the entry's `protocol`. The TypeScript service
+preloads one source of each tsconfig project among the unit's files (`ServerLaunch::files`). Not here: every `check` and `setup-action`
 (forge-extensions).
 
 Not ported from the old engine: ty's "packages without typing as Any" (`settings: python: {untyped-packages}`, 07),

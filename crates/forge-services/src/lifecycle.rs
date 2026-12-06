@@ -1,10 +1,13 @@
 //! The one supervision lifecycle every server follows, whatever its kind (06.114): a state enum and one transition
-//! function, [`Supervisor::step`]. It decides; it performs nothing. The runtime (a starter, the type service's
-//! language slots, the hub, the MCP proxy) performs the [`Effect`]s it returns (PLAN §6 rules 10 and 12).
+//! function, [`Supervisor::step`]. It decides; it performs nothing. [`Supervisor::drive`] is the one loop that has
+//! a [`Runtime`] (a starter, the type service's language slots, the hub, the MCP proxy) perform the [`Effect`]s
+//! (PLAN §6 rules 10 and 12).
 
+use std::collections::VecDeque;
 use std::time::Duration;
 
 use forge_core::output::{Note, NoteKind};
+use forge_core::world::clock::Clock;
 use serde::{Deserialize, Serialize};
 
 use crate::policy::Supervision;
@@ -103,6 +106,16 @@ pub struct Supervisor {
     notes: Vec<String>,
 }
 
+/// What performs a supervisor's effects.
+pub trait Runtime {
+    /// Starts the server: the event that ends `starting`, or `None` while its ready check is still to come.
+    fn spawn(&mut self) -> Option<Event>;
+    /// Stops the running server.
+    fn stop(&mut self);
+    /// Tells the person (06.118).
+    fn note(&mut self, note: Note);
+}
+
 fn millis(d: Duration) -> u64 {
     u64::try_from(d.as_millis()).unwrap_or(u64::MAX)
 }
@@ -163,6 +176,32 @@ impl Supervisor {
         let extra = self.notes.len().saturating_sub(policy.notes_kept);
         self.notes.drain(..extra);
         effects
+    }
+
+    /// Steps `event` and has `runtime` perform the effects, stepping the events its starts end with, until none is
+    /// left. `Err` when a start was refused.
+    pub fn drive(
+        &mut self,
+        event: Event,
+        clock: &Clock,
+        policy: &Supervision,
+        runtime: &mut dyn Runtime,
+    ) -> Result<(), Refusal> {
+        let mut refused = Ok(());
+        let mut effects = VecDeque::from(self.step(event, clock.since_epoch(), policy));
+        while let Some(effect) = effects.pop_front() {
+            match effect {
+                Effect::Note(n) => runtime.note(n),
+                Effect::Refuse(r) => refused = Err(r),
+                Effect::Stop => runtime.stop(),
+                Effect::Spawn => {
+                    if let Some(event) = runtime.spawn() {
+                        effects.extend(self.step(event, clock.since_epoch(), policy));
+                    }
+                }
+            }
+        }
+        refused
     }
 
     /// What its steps said for the person, the newest last.

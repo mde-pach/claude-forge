@@ -1,25 +1,24 @@
-//! Messages to and from a language server: the two framings, the two protocols a tool file names
-//! (`protocol: lsp | tsserver`), and a [`Connection`] that numbers requests, waits for their answers (pipelined),
-//! and answers the server's own requests.
+//! Messages to and from a language server: `Content-Length` framing, and a [`Connection`] that numbers requests,
+//! waits for their answers (pipelined) and answers the server's own requests, in the [`Wire`] its code gives.
+//! [`Clients`] is the SDK's `LanguageClients` port over it (resolution 116), which the type service hands each
+//! language's `start`.
 
 use std::collections::HashMap;
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{BufRead, Write};
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
-use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
+use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use forge_core::world::proc::{Invocation, PipedChild, Proc};
-use serde::Deserialize;
-use serde_json::{Value, json};
-use std::process::ChildStdin;
+use forge_core::world::proc::{Invocation, Proc};
+use forge_sdk::types::{self as sdk, Incoming, LanguageClients, LanguageConnection, ServerError, ServerLaunch, Wire};
+use serde_json::Value;
 
-use crate::child::{Piped, Stderr};
+use crate::child::{Child, Framing, Spawn, Stderr};
 use crate::policy::{Supervision, Waits};
 
-/// Reads one `Content-Length` framed message; `None` at the end of the stream. A body that is not JSON reads as
-/// `null`.
-pub fn read_frame(r: &mut impl BufRead) -> std::io::Result<Option<Value>> {
+/// Reads one `Content-Length` framed body; `None` at the end of the stream.
+pub fn read_body(r: &mut impl BufRead) -> std::io::Result<Option<Vec<u8>>> {
     let mut len: Option<usize> = None;
     loop {
         let mut line = String::new();
@@ -41,7 +40,13 @@ pub fn read_frame(r: &mut impl BufRead) -> std::io::Result<Option<Value>> {
     }
     let mut body = vec![0; len.unwrap_or(0)];
     r.read_exact(&mut body)?;
-    Ok(Some(serde_json::from_slice(&body).unwrap_or(Value::Null)))
+    Ok(Some(body))
+}
+
+/// Reads one `Content-Length` framed message; `None` at the end of the stream. A body that is not JSON reads as
+/// `null`.
+pub fn read_frame(r: &mut impl BufRead) -> std::io::Result<Option<Value>> {
+    Ok(read_body(r)?.map(|b| serde_json::from_slice(&b).unwrap_or(Value::Null)))
 }
 
 /// Writes one `Content-Length` framed message.
@@ -60,293 +65,134 @@ pub fn write_line(w: &mut (impl Write + ?Sized), msg: &Value) -> std::io::Result
     w.flush()
 }
 
-/// The protocol a type-service server speaks (a server entry's `protocol`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Protocol {
-    /// LSP: JSON-RPC 2.0, `Content-Length` frames both ways; an `initialize` handshake; `shutdown` then `exit`.
-    Lsp,
-    /// tsserver's: a JSON line per request (`seq`, `command`, `arguments`), framed answers keyed by `request_seq`.
-    Tsserver,
-}
-
-/// A message from the server.
-enum Incoming {
-    /// The answer to request `id`: its result, or its error.
-    Answer(i64, Result<Value, String>),
-    /// The server's own request: its id, method and parameters.
-    Request(Value, String, Value),
-    /// Anything else (notifications, events).
-    Other,
-}
-
-impl Protocol {
-    fn request(self, id: i64, method: &str, params: Value) -> Value {
-        match self {
-            Protocol::Lsp => {
-                json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params})
-            }
-            Protocol::Tsserver => {
-                json!({"seq": id, "type": "request", "command": method, "arguments": params})
-            }
-        }
-    }
-
-    fn notification(self, id: i64, method: &str, params: Value) -> Value {
-        match self {
-            Protocol::Lsp => json!({"jsonrpc": "2.0", "method": method, "params": params}),
-            Protocol::Tsserver => self.request(id, method, params),
-        }
-    }
-
-    fn write(self, w: &mut (impl Write + ?Sized), msg: &Value) -> std::io::Result<()> {
-        match self {
-            Protocol::Lsp => write_frame(w, msg),
-            Protocol::Tsserver => write_line(w, msg),
-        }
-    }
-
-    fn incoming(self, msg: &Value) -> Incoming {
-        match self {
-            Protocol::Lsp => {
-                let id = msg.get("id").filter(|i| !i.is_null());
-                if let (Some(method), Some(id)) = (msg.get("method").and_then(Value::as_str), id) {
-                    let params = msg.get("params").cloned().unwrap_or(Value::Null);
-                    return Incoming::Request(id.clone(), method.to_owned(), params);
-                }
-                match id.and_then(Value::as_i64) {
-                    Some(id) => {
-                        let answer = match msg.get("error") {
-                            Some(e) => Err(e.get("message").and_then(Value::as_str).unwrap_or("error").to_owned()),
-                            None => Ok(msg.get("result").cloned().unwrap_or(Value::Null)),
-                        };
-                        Incoming::Answer(id, answer)
-                    }
-                    None => Incoming::Other,
-                }
-            }
-            Protocol::Tsserver => {
-                if msg.get("type").and_then(Value::as_str) != Some("response") {
-                    return Incoming::Other;
-                }
-                let Some(id) = msg.get("request_seq").and_then(Value::as_i64) else {
-                    return Incoming::Other;
-                };
-                let answer = if msg.get("success").and_then(Value::as_bool) == Some(true) {
-                    Ok(msg.get("body").cloned().unwrap_or(Value::Null))
-                } else {
-                    Err(msg.get("message").and_then(Value::as_str).unwrap_or("failed").to_owned())
-                };
-                Incoming::Answer(id, answer)
-            }
-        }
-    }
-
-    fn reply(self, id: &Value, result: Value) -> Option<Value> {
-        match self {
-            Protocol::Lsp => Some(json!({"jsonrpc": "2.0", "id": id, "result": result})),
-            Protocol::Tsserver => None,
-        }
-    }
-}
-
-/// Answers a request the server sends (LSP `workspace/configuration`, registrations): method and parameters in,
-/// result out.
-pub type Handler = Box<dyn Fn(&str, &Value) -> Value + Send + Sync>;
-
 type Waiting = Arc<Mutex<HashMap<i64, Sender<Result<Value, String>>>>>;
 
-/// A request sent, whose answer is waited for with [`Pending::wait`]: requests can be pipelined.
-#[derive(Debug)]
-pub struct Pending {
-    rx: Receiver<Result<Value, String>>,
-    wait: Duration,
-    method: String,
-}
-
-/// Why a request got no answer.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-pub enum RequestError {
-    /// No answer within the wait.
-    #[error("{0} got no answer in time")]
-    Timeout(String),
-    /// The server exited.
-    #[error("the language server exited")]
-    Exited,
-    /// The server answered with an error.
-    #[error("{method}: {why}")]
-    Failed {
-        /// The request.
-        method: String,
-        /// What the server said.
-        why: String,
-    },
-}
-
-impl Pending {
-    /// The answer.
-    pub fn wait(self) -> Result<Value, RequestError> {
-        match self.rx.recv_timeout(self.wait) {
-            Ok(Ok(v)) => Ok(v),
-            Ok(Err(why)) => Err(RequestError::Failed { method: self.method, why }),
-            Err(RecvTimeoutError::Timeout) => Err(RequestError::Timeout(self.method)),
-            Err(RecvTimeoutError::Disconnected) => Err(RequestError::Exited),
-        }
-    }
-}
-
-/// A language server process and its messages.
-pub struct Connection {
-    stdin: Arc<Mutex<ChildStdin>>,
-    process: Mutex<PipedChild>,
-    waiting: Waiting,
-    next: AtomicI64,
-    alive: Arc<AtomicBool>,
-    protocol: Protocol,
-    waits: Waits,
-    grace: Duration,
-}
-
-impl std::fmt::Debug for Connection {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Connection").field("protocol", &self.protocol).finish_non_exhaustive()
-    }
-}
-
-/// What starting a connection needs.
-pub struct Start<'a> {
+/// What starting a connection needs beyond the launch.
+#[derive(Clone, Copy)]
+pub struct ClientWorld<'a> {
     /// The process runner children start through.
     pub proc: &'a Proc,
-    /// The command line.
-    pub invocation: Invocation,
-    /// Where its stderr goes.
-    pub stderr: Stderr,
-    /// Its protocol.
-    pub protocol: Protocol,
-    /// Answers its own requests.
-    pub handler: Option<Handler>,
     /// The supervision table (the stop grace).
     pub supervision: &'a Supervision,
     /// The waits.
     pub waits: &'a Waits,
 }
 
+/// A language server process and its messages.
+pub struct Connection {
+    child: Child,
+    wire: Arc<dyn Wire>,
+    waiting: Waiting,
+    next: AtomicI64,
+    alive: Arc<AtomicBool>,
+    waits: Waits,
+    grace: Duration,
+}
+
 impl Connection {
-    /// Starts the server.
-    pub fn start(start: Start<'_>) -> Result<Connection, crate::error::ServiceError> {
-        let Piped { stdin, stdout, process } = crate::child::spawn(start.proc, &start.invocation, &start.stderr)?;
-        let stdin = Arc::new(Mutex::new(stdin));
+    /// Starts the server `launch` resolved, speaking `wire`.
+    pub fn start(
+        launch: &ServerLaunch,
+        wire: Box<dyn Wire>,
+        world: ClientWorld<'_>,
+    ) -> Result<Connection, ServerError> {
+        let (program, args) =
+            launch.command.split_first().ok_or_else(|| ServerError::Failed("the server has no command".to_owned()))?;
+        let invocation = Invocation::new(program).args(args).cwd(&launch.root);
+        let wire: Arc<dyn Wire> = Arc::from(wire);
         let waiting: Waiting = Arc::default();
         let alive = Arc::new(AtomicBool::new(true));
-        {
-            let (waiting, alive, stdin) = (waiting.clone(), alive.clone(), stdin.clone());
-            let (protocol, handler) = (start.protocol, start.handler);
-            std::thread::spawn(move || {
-                read_loop(stdout, protocol, &waiting, &stdin, handler.as_ref());
+        let spawn = Spawn {
+            proc: world.proc,
+            invocation: &invocation,
+            stderr: Stderr::Log(launch.log.clone()),
+            writes: if wire.lines() { Framing::Line } else { Framing::Frame },
+            reads: Framing::Frame,
+        };
+        let on_message = {
+            let (wire, waiting) = (wire.clone(), waiting.clone());
+            move |input: &crate::child::Input, body: String| {
+                match wire.incoming(&serde_json::from_str(&body).unwrap_or(Value::Null)) {
+                    Incoming::Request(reply) => {
+                        input.send(&reply.to_string());
+                    }
+                    Incoming::Answer(id, answer) => {
+                        if let Some(tx) = waiting.lock().ok().and_then(|mut w| w.remove(&id)) {
+                            let _ = tx.send(answer);
+                        }
+                    }
+                    Incoming::Other => {}
+                }
+                true
+            }
+        };
+        let on_end = {
+            let (alive, waiting) = (alive.clone(), waiting.clone());
+            move || {
                 alive.store(false, Ordering::SeqCst);
                 if let Ok(mut w) = waiting.lock() {
                     w.clear();
                 }
-            });
-        }
+            }
+        };
+        let child = Child::start(spawn, on_message, on_end).map_err(|e| ServerError::Failed(e.to_string()))?;
         Ok(Connection {
-            stdin,
-            process: Mutex::new(process),
+            child,
+            wire,
             waiting,
             next: AtomicI64::new(0),
             alive,
-            protocol: start.protocol,
-            waits: *start.waits,
-            grace: start.supervision.stop_grace,
+            waits: *world.waits,
+            grace: world.supervision.stop_grace,
         })
     }
 
-    /// Whether it still runs.
-    pub fn alive(&self) -> bool {
+    /// Sends `method`: the receiver of its answer when one is `awaited`.
+    fn send(&self, method: &str, params: Value, awaited: bool) -> mpsc::Receiver<Result<Value, String>> {
+        let id = self.next.fetch_add(1, Ordering::SeqCst) + 1;
+        let (tx, rx) = mpsc::channel();
+        if awaited && let Ok(mut w) = self.waiting.lock() {
+            w.insert(id, tx);
+        }
+        let sent = self.child.input.send(&self.wire.message(id, method, params, awaited).to_string());
+        if !sent && let Ok(mut w) = self.waiting.lock() {
+            w.remove(&id);
+        }
+        rx
+    }
+}
+
+impl LanguageConnection for Connection {
+    fn alive(&self) -> bool {
         self.alive.load(Ordering::SeqCst)
     }
 
-    /// Its protocol.
-    pub fn protocol(&self) -> Protocol {
-        self.protocol
+    fn stop(&mut self) {
+        self.child.end(self.grace, self.waits.poll);
     }
 
-    fn write(&self, msg: &Value) -> bool {
-        let Ok(mut w) = self.stdin.lock() else {
-            return false;
-        };
-        self.protocol.write(&mut *w, msg).is_ok()
+    fn request(&self, method: &str, params: Value) -> sdk::Pending {
+        let rx = self.send(method, params, true);
+        let (wait, method) = (self.waits.language_request, method.to_owned());
+        sdk::Pending::new(move || match rx.recv_timeout(wait) {
+            Ok(Ok(v)) => Ok(v),
+            Ok(Err(why)) => Err(ServerError::Failed(format!("{method}: {why}"))),
+            Err(RecvTimeoutError::Timeout) => Err(ServerError::Failed(format!("{method} got no answer in time"))),
+            Err(RecvTimeoutError::Disconnected) => Err(ServerError::Failed("the language server exited".to_owned())),
+        })
     }
 
-    /// Sends a request (`method` and `params` as the protocol names them: an LSP method, a tsserver command).
-    pub fn request(&self, method: &str, params: Value) -> Pending {
-        self.request_within(method, params, self.waits.language_request)
-    }
-
-    /// Sends a request whose answer is waited for at most `wait`.
-    pub fn request_within(&self, method: &str, params: Value, wait: Duration) -> Pending {
-        let id = self.next.fetch_add(1, Ordering::SeqCst) + 1;
-        let (tx, rx) = mpsc::channel();
-        if let Ok(mut w) = self.waiting.lock() {
-            w.insert(id, tx);
-        }
-        if !self.write(&self.protocol.request(id, method, params))
-            && let Ok(mut w) = self.waiting.lock()
-        {
-            w.remove(&id);
-        }
-        Pending { rx, wait, method: method.to_owned() }
-    }
-
-    /// Sends a notification (a tsserver command whose answer is not waited for).
-    pub fn notify(&self, method: &str, params: Value) {
-        let id = self.next.fetch_add(1, Ordering::SeqCst) + 1;
-        let _ = self.write(&self.protocol.notification(id, method, params));
-    }
-
-    /// Ends the server: LSP `shutdown` and `exit`, then a kill after the grace.
-    pub fn stop(&self) {
-        if self.alive() && self.protocol == Protocol::Lsp {
-            let _ = self.request_within("shutdown", Value::Null, self.grace).wait();
-            self.notify("exit", Value::Null);
-        }
-        if let Ok(mut p) = self.process.lock() {
-            crate::child::end(&mut p, self.grace, self.waits.poll);
-        }
+    fn notify(&self, method: &str, params: Value) {
+        self.send(method, params, false);
     }
 }
 
-impl Drop for Connection {
-    fn drop(&mut self) {
-        if let Ok(mut p) = self.process.lock() {
-            p.kill();
-        }
-    }
-}
+/// The [`LanguageClients`] port over [`Connection`]: what the type service hands its languages' code.
+#[derive(Clone, Copy)]
+pub struct Clients<'a>(pub ClientWorld<'a>);
 
-fn read_loop(
-    stdout: impl Read,
-    protocol: Protocol,
-    waiting: &Waiting,
-    stdin: &Mutex<ChildStdin>,
-    handler: Option<&Handler>,
-) {
-    let mut r = BufReader::new(stdout);
-    while let Ok(Some(msg)) = read_frame(&mut r) {
-        match protocol.incoming(&msg) {
-            Incoming::Request(id, method, params) => {
-                let result = handler.map_or(Value::Null, |h| h(&method, &params));
-                if let (Some(reply), Ok(mut w)) = (protocol.reply(&id, result), stdin.lock()) {
-                    let _ = protocol.write(&mut *w, &reply);
-                }
-            }
-            Incoming::Answer(id, answer) => {
-                let tx = waiting.lock().ok().and_then(|mut w| w.remove(&id));
-                if let Some(tx) = tx {
-                    let _ = tx.send(answer);
-                }
-            }
-            Incoming::Other => {}
-        }
+impl LanguageClients for Clients<'_> {
+    fn start(&self, launch: &ServerLaunch, wire: Box<dyn Wire>) -> Result<Box<dyn LanguageConnection>, ServerError> {
+        Ok(Box::new(Connection::start(launch, wire, self.0)?))
     }
 }

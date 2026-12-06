@@ -5,21 +5,21 @@
 //! stops with its session (Claude Code closing stdin).
 
 use std::collections::BTreeSet;
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Sender, channel};
 
 use forge_core::output::{Note, NoteKind};
 use forge_core::world::clock::Clock;
-use forge_core::world::proc::{Invocation, PipedChild, Proc};
+use forge_core::world::proc::{Invocation, Proc};
 use forge_packs::model::support::Tool;
+use forge_sdk::types::JsonRpc;
 use serde_json::{Value, json};
-use std::process::ChildStdin;
 
-use crate::child::{Piped, Stderr};
+use crate::child::{Child, Framing, Spawn, Stderr};
 use crate::error::ServiceError;
 use crate::launch::{Resolution, fill, strings, text};
-use crate::lifecycle::{Effect, Event as Life, State, Supervisor};
+use crate::lifecycle::{Event as Life, Runtime, State, Supervisor};
 use crate::policy::{Supervision, Waits};
 
 /// The id of a replayed `initialize`, whose answer Claude Code must not see.
@@ -220,36 +220,71 @@ enum Event {
     ServerClosed(u64),
 }
 
-struct Running {
-    stdin: ChildStdin,
-    process: PipedChild,
+/// The proxy performing its server's effects: the running server and its generation.
+struct Proxy<'a, 'w> {
+    config: &'a McpConfig,
+    world: &'a McpWorld<'w>,
+    tx: Sender<Event>,
+    server: Option<Child>,
     generation: u64,
 }
 
-fn spawn(config: &McpConfig, world: &McpWorld<'_>, generation: u64, tx: &Sender<Event>) -> Result<Running, String> {
-    let (program, args) = config.command.split_first().ok_or_else(|| format!("{} has no command", config.label))?;
-    let mut inv = Invocation::new(program).args(args).cwd(&config.root);
-    if let Some((variable, dir)) = &config.home {
-        let _ = std::fs::create_dir_all(dir);
-        inv = inv.env(variable, dir);
-    }
-    let Piped { stdin, stdout, process } =
-        crate::child::spawn(world.proc, &inv, &Stderr::Inherit).map_err(|e| e.to_string())?;
-    let tx = tx.clone();
-    std::thread::spawn(move || {
-        for line in BufReader::new(stdout).lines() {
-            let Ok(line) = line else { break };
-            if tx.send(Event::Server(generation, line)).is_err() {
-                return;
-            }
+impl Runtime for Proxy<'_, '_> {
+    /// Starts the server; it is ready when it first answers.
+    fn spawn(&mut self) -> Option<Life> {
+        let Some((program, args)) = self.config.command.split_first() else {
+            return Some(Life::StartFailed(format!("{} has no command", self.config.label)));
+        };
+        let mut inv = Invocation::new(program).args(args).cwd(&self.config.root);
+        if let Some((variable, dir)) = &self.config.home {
+            let _ = std::fs::create_dir_all(dir);
+            inv = inv.env(variable, dir);
         }
-        let _ = tx.send(Event::ServerClosed(generation));
-    });
-    Ok(Running { stdin, process, generation })
+        let spawn = Spawn {
+            proc: self.world.proc,
+            invocation: &inv,
+            stderr: Stderr::Inherit,
+            writes: Framing::Line,
+            reads: Framing::Line,
+        };
+        let generation = self.generation + 1;
+        let (lines, closed) = (self.tx.clone(), self.tx.clone());
+        let on_line = move |_: &crate::child::Input, line: String| lines.send(Event::Server(generation, line)).is_ok();
+        let on_end = move || {
+            let _ = closed.send(Event::ServerClosed(generation));
+        };
+        match Child::start(spawn, on_line, on_end) {
+            Ok(child) => {
+                self.server = Some(child);
+                self.generation = generation;
+                None
+            }
+            Err(e) => Some(Life::StartFailed(e.to_string())),
+        }
+    }
+
+    fn stop(&mut self) {
+        if let Some(s) = self.server.take() {
+            s.end(self.world.supervision.stop_grace, self.world.waits.poll);
+        }
+    }
+
+    fn note(&mut self, note: Note) {
+        (self.world.notes)(note);
+    }
 }
 
 fn send(w: &mut (impl Write + ?Sized), line: &str) {
     let _ = w.write_all(line.as_bytes()).and_then(|()| w.write_all(b"\n")).and_then(|()| w.flush());
+}
+
+/// Why the server is not running.
+fn ended(config: &McpConfig, state: &State) -> ServiceError {
+    match state {
+        State::GaveUp { why } => ServiceError::GaveUp { label: config.label.clone(), why: why.clone() },
+        State::Failed { why, .. } => ServiceError::Failed { label: config.label.clone(), why: why.clone() },
+        other => ServiceError::Failed { label: config.label.clone(), why: other.to_string() },
+    }
 }
 
 /// Runs the MCP server of `config` for this session: writes its settings, then passes lines through until Claude
@@ -276,10 +311,14 @@ pub fn run(config: &McpConfig, world: McpWorld<'_>) -> Result<(), ServiceError> 
     }
     let mut out = std::io::stdout();
     let mut sup = Supervisor::new(config.label.clone());
-    let now = || world.clock.since_epoch();
-    sup.step(Life::StartRequested, now(), world.supervision);
-    let mut server =
-        spawn(config, &world, 0, &tx).map_err(|why| ServiceError::Failed { label: config.label.clone(), why })?;
+    let mut proxy = Proxy { config, world: &world, tx, server: None, generation: 0 };
+    let (clock, policy) = (world.clock, world.supervision);
+    // An MCP server has no socket: its configuration is fingerprinted only to mark it ready.
+    let fingerprint = crate::server::Fingerprint::of(&json!({"command": config.command}));
+    let _ = sup.drive(Life::StartRequested, clock, policy, &mut proxy);
+    if proxy.server.is_none() {
+        return Err(ended(config, &sup.state));
+    }
     let mut handshake: Option<String> = None;
     let mut initialized: Option<String> = None;
     let mut in_flight: Vec<Value> = Vec::new();
@@ -298,71 +337,55 @@ pub fn run(config: &McpConfig, world: McpWorld<'_>) -> Result<(), ServiceError> 
                         in_flight.push(id.clone());
                     }
                 }
-                send(&mut server.stdin, &line);
+                if let Some(s) = &proxy.server {
+                    s.input.send(&line);
+                }
             }
             Event::ClientClosed => break,
-            Event::Server(g, line) if g == server.generation => {
+            Event::Server(g, line) if g == proxy.generation => {
                 let msg = serde_json::from_str::<Value>(&line).ok();
                 let answered = msg.as_ref().filter(|m| m.get("method").is_none()).and_then(|m| m.get("id").cloned());
-                if answered.as_ref().and_then(Value::as_str) == Some(REPLAY_ID) {
-                    sup.step(Life::ReadyCheckPassed(fingerprint(config)), now(), world.supervision);
-                    continue;
+                let replayed = answered.as_ref().and_then(Value::as_str) == Some(REPLAY_ID);
+                if answered.is_some() && matches!(sup.state, State::Starting) {
+                    let _ = sup.drive(Life::ReadyCheckPassed(fingerprint.clone()), clock, policy, &mut proxy);
                 }
-                if matches!(sup.state, State::Starting) && answered.is_some() {
-                    sup.step(Life::ReadyCheckPassed(fingerprint(config)), now(), world.supervision);
+                if replayed {
+                    continue;
                 }
                 if let Some(id) = answered {
                     in_flight.retain(|i| *i != id);
                 }
                 send(&mut out, &line);
             }
-            Event::ServerClosed(g) if g == server.generation => {
-                let _ = crate::child::exited(&mut server.process);
+            Event::ServerClosed(g) if g == proxy.generation => {
+                if let Some(s) = proxy.server.take() {
+                    s.exited();
+                }
                 for id in in_flight.drain(..) {
-                    let err = json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32603,
-                        "message": format!("{} restarted; make the call again.", config.label)}});
-                    send(&mut out, &err.to_string());
+                    let why = format!("{} restarted; make the call again.", config.label);
+                    send(&mut out, &JsonRpc::error(&id, &why).to_string());
                 }
                 let event = match sup.state {
                     State::Starting => Life::StartFailed("it exited while starting".to_owned()),
                     _ => Life::Exited("it exited during the session".to_owned()),
                 };
-                let mut respawn = false;
-                for e in sup.step(event, now(), world.supervision) {
-                    match e {
-                        Effect::Note(n) => (world.notes)(n),
-                        Effect::Spawn => respawn = true,
-                        Effect::Stop | Effect::Refuse(_) => {}
-                    }
-                }
-                if !respawn {
-                    return Err(match &sup.state {
-                        State::GaveUp { why } => ServiceError::GaveUp { label: config.label.clone(), why: why.clone() },
-                        other => ServiceError::Failed { label: config.label.clone(), why: other.to_string() },
-                    });
-                }
-                server = spawn(config, &world, g + 1, &tx)
-                    .map_err(|why| ServiceError::Failed { label: config.label.clone(), why })?;
+                let _ = sup.drive(event, clock, policy, &mut proxy);
+                let Some(server) = &proxy.server else {
+                    return Err(ended(config, &sup.state));
+                };
                 if let Some(h) = handshake.as_deref().and_then(|h| serde_json::from_str::<Value>(h).ok()) {
                     let mut m = h;
                     m["id"] = json!(REPLAY_ID);
-                    send(&mut server.stdin, &m.to_string());
+                    server.input.send(&m.to_string());
                 }
                 if let Some(i) = &initialized {
-                    send(&mut server.stdin, i);
+                    server.input.send(i);
                 }
             }
             Event::Server(..) | Event::ServerClosed(_) => {}
         }
     }
-    sup.step(Life::Stopped, now(), world.supervision);
-    drop(server.stdin);
-    crate::child::end(&mut server.process, world.supervision.stop_grace, world.waits.poll);
+    sup.step(Life::Stopped, clock.since_epoch(), policy);
+    proxy.stop();
     Ok(())
-}
-
-/// An MCP server's identity for its supervisor: it has no socket, so its configuration is fingerprinted only to
-/// mark it ready.
-fn fingerprint(config: &McpConfig) -> crate::server::Fingerprint {
-    crate::server::Fingerprint::of(&json!({"command": config.command}))
 }

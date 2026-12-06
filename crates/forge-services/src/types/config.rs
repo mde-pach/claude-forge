@@ -68,6 +68,8 @@ pub struct TypesConfig {
     pub languages: BTreeMap<String, Language>,
     /// Files of the roles marked `type_environment` (03.51): a change to one restarts the servers (06.128).
     pub environment: GlobList,
+    /// The unit's files, repository-relative: what its servers' code is handed (not part of the fingerprint).
+    pub files: Vec<String>,
     /// What it runs with (06.121).
     pub fingerprint: Fingerprint,
 }
@@ -90,6 +92,8 @@ pub struct TypesInput<'a, 'w> {
     pub asked: &'a BTreeSet<String>,
     /// The files of the `type_environment` roles.
     pub environment_files: GlobList,
+    /// The unit's files, repository-relative.
+    pub files: Vec<String>,
     /// The ports pack code may use.
     pub ports: Ports<'a>,
 }
@@ -201,6 +205,7 @@ pub fn prepare(mut input: TypesInput<'_, '_>) -> Result<TypesConfig, PrepareErro
         unit: input.unit.to_owned(),
         languages,
         environment: input.environment_files,
+        files: input.files,
         fingerprint,
     })
 }

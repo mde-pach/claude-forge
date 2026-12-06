@@ -1,12 +1,16 @@
-//! A long-lived child with piped standard streams (a language server, an MCP server): started through forge-core's
-//! [`Proc::spawn_piped`], its stderr forwarded where the supervisor wants it.
+//! A supervised child with piped standard streams (a language server, an MCP server), the one relay every server
+//! kind sits on: started through forge-core's [`Proc::spawn_piped`], its stderr forwarded where the supervisor wants
+//! it, its messages read on a thread of their own, its input written in its framing, and ended gracefully.
 
-use std::io::Write;
+use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
-use std::process::{ChildStdin, ChildStdout};
+use std::process::ChildStdin;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use forge_core::world::proc::{Invocation, PipedChild, Proc, ProcError};
+
+use crate::rpc::read_body;
 
 /// Where a supervised child's standard error goes.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -17,57 +21,135 @@ pub enum Stderr {
     Inherit,
 }
 
-/// A started child: its standard input and output, and its process (its group killed when dropped).
-#[derive(Debug)]
-pub struct Piped {
-    /// Its standard input.
-    pub stdin: ChildStdin,
-    /// Its standard output.
-    pub stdout: ChildStdout,
-    /// Its process.
-    pub process: PipedChild,
+/// How messages are delimited on a stream.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Framing {
+    /// `Content-Length` frames (LSP).
+    Frame,
+    /// One message per line.
+    Line,
 }
 
-/// Starts `inv` with piped stdin and stdout, in its own process group; its stderr is copied to `stderr`.
-pub fn spawn(proc: &Proc, inv: &Invocation, stderr: &Stderr) -> Result<Piped, ProcError> {
-    let mut process = proc.spawn_piped(inv)?;
-    let (Some(stdin), Some(stdout)) = (process.take_stdin(), process.take_stdout()) else {
-        let source = std::io::Error::other("its standard streams were not piped");
-        return Err(ProcError::Spawn { program: inv.program().display().to_string(), source });
-    };
-    if let Some(mut from) = process.take_stderr() {
-        let mut to: Box<dyn Write + Send> = match stderr {
-            Stderr::Inherit => Box::new(std::io::stderr()),
-            Stderr::Log(path) => {
-                if let Some(dir) = path.parent() {
-                    let _ = std::fs::create_dir_all(dir);
-                }
-                match std::fs::OpenOptions::new().create(true).append(true).open(path) {
-                    Ok(f) => Box::new(f),
-                    Err(_) => Box::new(std::io::sink()),
+/// A child's standard input, shared with its reader: messages written in its framing.
+#[derive(Debug, Clone)]
+pub struct Input {
+    stdin: Arc<Mutex<Option<ChildStdin>>>,
+    framing: Framing,
+}
+
+impl Input {
+    /// Writes one message; `false` when the child's input is gone.
+    pub fn send(&self, body: &str) -> bool {
+        let Ok(mut guard) = self.stdin.lock() else {
+            return false;
+        };
+        let Some(w) = guard.as_mut() else {
+            return false;
+        };
+        let written = match self.framing {
+            Framing::Frame => write!(w, "Content-Length: {}\r\n\r\n{body}", body.len()),
+            Framing::Line => writeln!(w, "{body}"),
+        };
+        written.and_then(|()| w.flush()).is_ok()
+    }
+
+    fn close(&self) {
+        if let Ok(mut guard) = self.stdin.lock() {
+            guard.take();
+        }
+    }
+}
+
+/// How a child is started.
+pub struct Spawn<'a> {
+    /// The process runner.
+    pub proc: &'a Proc,
+    /// The command line.
+    pub invocation: &'a Invocation,
+    /// Where its stderr goes.
+    pub stderr: Stderr,
+    /// How messages to it are delimited.
+    pub writes: Framing,
+    /// How messages from it are delimited.
+    pub reads: Framing,
+}
+
+/// A started child: its input and its process (its group killed when dropped).
+#[derive(Debug)]
+pub struct Child {
+    /// Its input.
+    pub input: Input,
+    process: Mutex<PipedChild>,
+}
+
+impl Child {
+    /// Starts the child. Each message it writes is handed to `on_message`, on a thread of its own, until that returns
+    /// `false` or its output ends; then `on_end` runs.
+    pub fn start(
+        spawn: Spawn<'_>,
+        mut on_message: impl FnMut(&Input, String) -> bool + Send + 'static,
+        on_end: impl FnOnce() + Send + 'static,
+    ) -> Result<Child, ProcError> {
+        let mut process = spawn.proc.spawn_piped(spawn.invocation)?;
+        let (Some(stdin), Some(stdout)) = (process.take_stdin(), process.take_stdout()) else {
+            let source = std::io::Error::other("its standard streams were not piped");
+            return Err(ProcError::Spawn { program: spawn.invocation.program().display().to_string(), source });
+        };
+        if let Some(mut from) = process.take_stderr() {
+            let mut to: Box<dyn Write + Send> = match spawn.stderr {
+                Stderr::Inherit => Box::new(std::io::stderr()),
+                Stderr::Log(path) => match crate::server::append(&path) {
+                    Some(f) => Box::new(f),
+                    None => Box::new(std::io::sink()),
+                },
+            };
+            std::thread::spawn(move || {
+                let _ = std::io::copy(&mut from, &mut to);
+            });
+        }
+        let input = Input { stdin: Arc::new(Mutex::new(Some(stdin))), framing: spawn.writes };
+        let (reader, reads) = (input.clone(), spawn.reads);
+        std::thread::spawn(move || {
+            let mut r = BufReader::new(stdout);
+            loop {
+                let message = match reads {
+                    Framing::Frame => {
+                        read_body(&mut r).ok().flatten().map(|b| String::from_utf8_lossy(&b).into_owned())
+                    }
+                    Framing::Line => {
+                        let mut line = String::new();
+                        match r.read_line(&mut line) {
+                            Ok(n) if n > 0 => Some(line.trim_end_matches(['\n', '\r']).to_owned()),
+                            _ => None,
+                        }
+                    }
+                };
+                if !message.is_some_and(|m| on_message(&reader, m)) {
+                    break;
                 }
             }
-        };
-        std::thread::spawn(move || {
-            let _ = std::io::copy(&mut from, &mut to);
+            on_end();
         });
+        Ok(Child { input, process: Mutex::new(process) })
     }
-    Ok(Piped { stdin, stdout, process })
-}
 
-/// Whether `process` has exited (reaped when it has; a lost child counts as exited).
-pub fn exited(process: &mut PipedChild) -> bool {
-    !matches!(process.try_wait(), Ok(None))
-}
+    /// Whether it has exited (reaped when it has; a lost child counts as exited).
+    pub fn exited(&self) -> bool {
+        self.process.lock().map_or(true, |mut p| !matches!(p.try_wait(), Ok(None)))
+    }
 
-/// Ends a child: waits up to `grace` for it to exit by itself, then kills its group.
-pub fn end(process: &mut PipedChild, grace: Duration, poll: Duration) {
-    let until = Instant::now() + grace;
-    while Instant::now() < until {
-        if exited(process) {
-            return;
+    /// Ends it: its input closed, up to `grace` to exit by itself, then its group killed.
+    pub fn end(&self, grace: Duration, poll: Duration) {
+        self.input.close();
+        let until = Instant::now() + grace;
+        while Instant::now() < until {
+            if self.exited() {
+                return;
+            }
+            std::thread::sleep(poll);
         }
-        std::thread::sleep(poll);
+        if let Ok(mut p) = self.process.lock() {
+            p.kill();
+        }
     }
-    process.kill();
 }
