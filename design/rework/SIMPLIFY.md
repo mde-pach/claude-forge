@@ -39,6 +39,7 @@ Steps: 0 CI green · 1 delete what nothing uses · 2 one typed model · 3 one ow
 | B.12 | 6 | Bug: `cargo t s02_packs` starts the whole pack run (8.3) | open |
 | B.13 | 2 | Bug (unsure): Candidate::of ignores a finding's related locations when matching accept entries (7 report #7) | open |
 | B.14 | 6 | Test runs leave temp dirs in $TMPDIR (688 `.tmp*`, 4.3 GB) and test-projects grew to 7 GB: find the creator, clean up, bound the cache | done: run dirs /tmp/ft/<run> cleared by cargo t; test-projects older than 2 days pruned when no pack test runs; no `.tmp*` creator in the harness or Forge today (tempfile default prefix only in s06_86, now under the run dir) |
+| B.15 | 5 | The type-server `protocol:` key is read only by the TypeScript code; `ty.yaml`'s `protocol: lsp` is read by nothing (spec 06 table). Drop it from Python's tool, or make it the typescript pack's own setting | open |
 | L.1 | 3 | jsonc-parser (cst) replaces forge-core jsonc.rs and tools json_edit.rs (~500 lines), after a spike proving insert-then-remove is byte-exact on the s05_81/s10 fixtures ([report](review/10-libraries-product.md)) | open |
 | L.2 | 5 | TypeScript tree-sitter grammar (already built via ast-grep-language) replaces the hand scanner tsscan.rs (~350 lines), after a spike ([report](review/10-libraries-product.md)) | open |
 | L.3 | 3 | One key-path language for the three walkers (check keys/path.rs, model doc.rs, tools read/json.rs): JSONPath or one owner of ours; decide with 7.1/2.3 ([report](review/10-libraries-product.md)) | open |
