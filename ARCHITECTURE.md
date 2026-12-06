@@ -1,63 +1,75 @@
 # Architecture
 
-This document is the map of Forge's code: what each crate is for, the invariants that keep it healthy, and where
-the boundaries are. What Forge *does* is in [`spec/`](spec/); why it is built this way is in
-[`design/adr/`](design/adr/).
+The map of Forge's code: the pipeline every command runs, what each crate owns, and the invariants that keep the
+boundaries. What Forge *does* is in [`spec/`](spec/); why it is built this way is in [`design/adr/`](design/adr/);
+how to work in the repository is in [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
-## Bird's-eye view
+## The pipeline
 
-Forge reads **packs** (declarative YAML about technologies), learns the **project facts** of a repository, works out
-which packs, rules, norms, capabilities and setups apply where, then:
-
-- **applies** that plan: writes a small Claude Code setup (norms files, settings entries, hook entries, MCP entries,
-  the commit-time hook) and records it;
-- **runs** checks on a change (after an edit, at the end of a turn, at commit, in CI, or on everything);
-- **answers hooks** inside Claude Code sessions (guard, permissions, behaviour, the turn gate, capabilities).
-
-Every one of those is the same pipeline, each stage a value built by one function:
+Forge reads **packs**, learns the **project facts** of a repository, works out which packs and items apply where,
+and then applies that plan (`forge apply`), runs rules on a change (`forge check`, the hooks), or answers a hook.
+Each of these is the same pipeline. Each stage is one value, built by one function in one crate:
 
 ```
 Wire ─► Catalog ─► ProjectFacts ─► Activation ─► Plan ─► Run ─► Disposition ─► Output
 ```
 
-The outside world (processes, git, HTTP, files, environment, clock, home) enters only through **ports** built once in
-`forge-cli` and passed down as a `World`.
+| Stage | What it is | Built in |
+|---|---|---|
+| Wire | The YAML of pack files, `forge.yaml` and the personal file, as serde types. Private: never leaves the crate. | `forge-packs` (`wire`) |
+| Catalog | Every loaded pack and item, validated once: interned ids, the one Condition AST, typed code references. Load issues carry file and JSON pointer. | `forge-packs` |
+| ProjectFacts | Units (the root and workspace packages), repository files, file roles, dependencies, facts, each with the time it may be read. | `forge-model` |
+| Activation | Where each pack is active and why, as a reason tree (nested packs: a child only where its parent is). | `forge-model` |
+| Plan | Compiled rules and policies with their decisions (`project`, `personal`, `off`) and placement per unit. | `forge-model` |
+| Run | One trigger (after an edit, the end of a turn, a commit, a pull request, the full report) under its run policy: the change and its base, one rule run per rule, phases in order. | `forge-check` |
+| Disposition | What each candidate finding becomes, decided in one place: blocking, advice, accepted, attributed elsewhere, dropped. | `forge-check` |
+| Output | A finding (for the agent), a note (for the person) or a capability (for the agent, before work), rendered at the edge: hook JSON, the report, the terminal. | `forge-hooks`, `forge-app`, `forge-cli` |
 
-## Code map
+Beside the pipeline:
 
-Layers point down only (checked by `crates/forge-tests/tests/…/layers` over `cargo metadata`).
+```
+World (ports, built once in forge-cli): Env · Home · Proc · Git · Http · Clock
+Tools:   ToolSpec ─► ToolResolver ─► ToolTable (a resolved tool with its provenance, or unavailable)
+Session: HookEvent (parsed at the edge) ─► decide(event, scope, state, plan) ─► (Response, Effects) ─► JSON at the edge
+Apply:   Desired (from Plan + decisions) × Actual × Record ─► ChangeSet of Change{Ownership} ─► one writer ─► Record
+         remove = apply(Desired::empty);  drift = Actual vs Record
+```
 
-| Layer | Crate | Purpose | Boundary |
+## Crates
+
+Layers point down only: a crate depends only on crates of lower layers.
+
+| Layer | Crate | Owns | Boundary |
 |---|---|---|---|
-| 0 | `forge-core` | Ids, outputs (Finding, Note), errors, the World ports and their real implementations, utilities (glob, jsonc, yaml, toml/ini, version ranges, atomic writes, hashing), home and cache paths. | Only place that touches `std::env`, `std::process`, HTTP, the clock. |
-| 1 | `forge-packs` | Pack files → `Catalog`: private wire types, loading, schemas, validation. | Exports the Catalog only; wire types never leave. |
-| 2 | `forge-model` | Project facts, the one Condition and its evaluator, activation, decisions, the compiled Plan. | Pure: inputs in, decisions out. |
-| 2 | `forge-guard` | The command model: parsing shell commands, policy deciders, behaviour counting. | Pure. |
-| 3 | `forge-sdk` | The contract pack code is written against. | The only API `forge-ecosystems` and `forge-extensions` may use. |
-| 3 | `forge-ecosystems`, `forge-extensions` | Pack code: ecosystem readers, pack extensions. | Depend on `forge-sdk` (+ core) only. |
-| 4 | `forge-tools` | Tool resolution, invocation, readers, config dialects and layers, provisioning. | Every external program runs through it. |
-| 4 | `forge-services` | Supervised long-running servers: type service, LSP hub, MCP servers. | One lifecycle protocol. |
-| 4 | `forge-check` | Runs: trigger and run policy, base, executors, rule outcomes, attribution, dispositions. | |
-| 4 | `forge-capabilities` | Triggers, gates, the capability selector port. | |
-| 4 | `forge-apply` | Desired state, record, change set, ownership, the one writer, generated files. | Only writer of files Forge owns. |
-| 5 | `forge-hooks` | Hook events → pure `decide` → response and effects; session store, turn, budgets. | Claude Code's JSON is parsed and written only at its edge. |
-| 5 | `forge-app` | Use cases: apply, status/explain/diff (one report model), remove, setups, pack validate/test, use. | |
-| — | `forge-launcher` | The version launcher (rustup-style), a separate small binary. | |
-| 6 | `forge-cli` | clap and the composition root. | Builds the World and the registries; no logic. |
-| — | `forge-tests` | The behaviour suite. | Talks to Forge only through the binary and the hook protocol. |
+| 0 | `forge-core` | Ids, outputs (Finding, Note, Severity), errors, the World ports and their real implementations, utilities (globs, JSONC, strict YAML, TOML/INI, version ranges, atomic writes, hashing, shell words), the cache and state paths. | The only crate that touches the environment, processes, HTTP or the clock. |
+| 1 | `forge-packs` | Wire types, the loader, schema generation, validation, the Catalog. | Wire types never leave; downstream sees the Catalog. |
+| 2 | `forge-model` | ProjectFacts, the Condition evaluator, Activation, Decisions, the Plan. | Pure: facts in, plan out. |
+| 2 | `forge-guard` | Bash parsing with the command models, policy deciders, behaviour counting. | Pure. |
+| 3 | `forge-sdk` | The contract pack code is written against: typed requests and responses, context, data access. | The only API pack code uses. |
+| 3 | `forge-ecosystems`, `forge-extensions` | Pack code: ecosystem readers (locks, manifests), pack extensions. | Depend on `forge-sdk` and `forge-core` only. |
+| 4 | `forge-tools` | ToolSpec → ToolResolver → ToolTable, invocation, readers, config dialects and layers, provisioning. | Every external tool runs through it. |
+| 4 | `forge-services` | Supervised servers: the type service, the LSP hub, MCP servers. | One lifecycle for every server. |
+| 4 | `forge-check` | The Run: triggers, the run policy, bases and turn snapshots, executors, rule runs, attribution, dispositions. | |
+| 4 | `forge-capabilities` | Triggers, gates, the capability selector port and its configured implementation. | No vendor client or model pin in code. |
+| 4 | `forge-apply` | Desired, Actual, Record, ChangeSet, Ownership, the one writer, the generated files. | The only writer of files Forge owns. |
+| 5 | `forge-hooks` | HookEvent, scope, the session store, the turn, `decide` → response and effects, budgets. | Claude Code's JSON is parsed and written only at its edge. |
+| 5 | `forge-app` | Use cases: apply, status/explain/diff (one report model), remove, setups, pack validate/test/dump, use. | |
+| — | `forge-launcher` | The version launcher: runs the Forge version the record pins. | A small separate binary. |
+| 6 | `forge-cli` | clap and the composition root: builds the World and the registries. | No logic of its own. |
+| — | `forge-tests` | The behaviour suite. | Only the binary and the hook protocol. |
 
 ## Invariants
 
-1. Wire types (serde/schemars) exist only inside `forge-packs`. Everything downstream works on the Catalog and
-   resolved types.
-2. Each decision has one owner: run powers (`Trigger::policy`), conditions (`Condition::eval`), where a pack applies
-   (`Activation`), which binary runs a tool (`ToolResolver`), what a finding becomes (`Dispositions::settle`), the
-   turn (`Turn`), what apply writes (`diff`). Nothing else recomputes them.
-3. No `std::env::var`, `Command::new`, HTTP client, clock or `$HOME` lookup outside `forge-core`'s ports.
-4. No pack, tool, language or role name as a literal in engine crates.
-5. Pack code talks to the engine only through `forge-sdk`, with typed JSON across process boundaries.
-6. Every file apply touches is a `Change` with an `Ownership`; `remove` is applying an empty desired state.
-7. Hooks' decision code is pure: it returns a response and effects; the runtime performs effects.
+1. Wire types exist only inside `forge-packs`; everything downstream works on the Catalog.
+2. Each decision has one owner and one function: where a pack applies (Activation), a condition
+   (`Condition::eval`), a run's powers (the run policy of its trigger), which binary runs a tool (`ToolResolver`),
+   what a finding becomes (the disposition), the turn (`Turn`), what apply writes (the change set). Nothing else
+   recomputes them or branches on their reason text.
+3. The world enters through `forge-core`'s ports only (clippy `disallowed_methods`, `clippy.toml`).
+4. No pack, tool, language or role name as a literal in an engine crate: they are pack data.
+5. Pack code talks to the engine only through `forge-sdk`; processes exchange typed JSON.
+6. Every file apply touches is a `Change` with an `Ownership`; `remove` is applying the empty desired state.
+7. Hook decision code is pure: it returns a response and effects; the runtime performs the effects.
 8. No compatibility code. No unit tests or doctests in library crates: behaviour is tested through the binary.
 
-The full contributor rules are in [`design/rework/PLAN.md`](design/rework/PLAN.md) §6.
+The full list of design rules is [`design/rework/PLAN.md`](design/rework/PLAN.md) §6.

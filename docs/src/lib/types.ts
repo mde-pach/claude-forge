@@ -1,160 +1,123 @@
-// The shape of `claude-forge packs dump --json` (the Rust loader's model, crates/forge-packs),
-// as far as the site reads it. schemas/*.json is the authority on the YAML.
+// The shape of docs/.data/packs.json (that of `claude-forge pack dump`, spec 11.38) and of the models the pages
+// build from it. The field lists are spec chapters 02, 04, 05 and 06 (Formats); the schemas in docs/.data/schemas/
+// are the authority on the YAML. Only the fields the site reads are typed.
 
-export type Ecosystem = "npm" | "pypi";
-export interface DepSpec {
-  ecosystem: Ecosystem;
-  name: string;
-  version?: string;
+/** One file of a pack: its path from the repository root and its parsed YAML. */
+export interface Entry<T> {
+  file: string;
+  value: T;
 }
 
-export interface ContentMatch {
-  files: string[];
-  pattern: string;
+export interface DumpPack {
+  manifest: Entry<Manifest>;
+  rules: Record<string, Entry<RuleFile>>;
+  policies: Record<string, Entry<PolicyFile>>;
+  capabilities: Record<string, Entry<CapabilityFile>>;
+  setups: Record<string, Entry<SetupFile>>;
+  roles: Record<string, Entry<Record<string, unknown>>>;
+  tools: Record<string, Entry<ToolFile>>;
+  commands: Record<string, Entry<Record<string, unknown>>>;
 }
 
-export interface Detect {
-  files_any?: string[];
-  deps_any?: DepSpec[];
-  library_any?: Ecosystem[];
-  always?: true;
-  sources_any?: string[];
-  content_any?: ContentMatch[];
-  yaml_keys?: string[];
-  facts_any?: Record<string, string | string[]>;
-}
+/** A condition (spec 03, `when:`), shown as written. */
+export type Condition = unknown;
 
-export interface ContextWhen {
-  deps?: DepSpec[];
-  files?: string[];
-  facts?: Record<string, string | string[]>;
-  packs?: string[];
-}
-
-export interface ContextItem {
-  id?: string;
+export interface Norm {
   text: string;
-  when?: ContextWhen;
+  when?: Condition;
 }
 
-export type Mode = "forbid" | "advise" | "no-increase" | "no-decrease";
-
-export interface ToolTarget {
-  target: "tool";
-  tool: string;
-  expects: string;
-  snippet: string;
-}
-export interface AstGrepTarget {
-  target: "ast-grep";
-  mode: Mode;
-  rule: unknown;
-  constraints?: unknown;
-  utils?: unknown;
-  where?: unknown;
-  needs?: DepSpec[];
-}
-export interface PermissionTarget {
-  target: "permission";
-  decision: "deny" | "ask";
-  rule: string;
-  /** `hook`: decided by Forge's PreToolUse hook, with a reason; else a settings entry. */
-  via?: "settings" | "hook";
-  reason?: string;
-}
-export interface GuardTarget {
-  target: "guard";
-  decision: "deny" | "ask";
-  check?: string;
-  command?: unknown;
-  reason?: string;
-}
-export interface SandboxTarget {
-  target: "sandbox";
-  path: string;
-  value: unknown;
-  os?: "macos" | "linux";
-}
-export interface CheckTarget {
-  target: "check";
-  stage: string;
-  run: string;
-  changed_run?: string;
-  fix_run?: string;
-  format_stdin?: string;
-  when_changed?: string[];
-  requires_local_db?: boolean;
-  timeout?: number;
-}
-export interface GrepTarget {
-  target: "grep";
-  mode: Mode;
-  /** Absent when the target reads a table (`table`, `patterns`) or records (`records`, `installs`). */
-  pattern?: string;
-  ignore_case?: boolean;
-}
-/** A `keys` target or a file target (`pair`, `immutable`, `forbidden`, `related`): checked against the change's base. */
-export interface ChangeTarget {
-  target: "keys" | "pair" | "immutable" | "forbidden" | "related";
-  advise?: boolean;
-  [field: string]: unknown;
-}
-export type Target = ToolTarget | AstGrepTarget | PermissionTarget | GuardTarget | SandboxTarget | CheckTarget | GrepTarget | ChangeTarget;
-
-export type Example = string | { files: Record<string, string>; head?: Record<string, string> } | { command: string; files?: Record<string, string> };
-
-export interface Rule {
-  id: string;
+export interface Manifest {
   description: string;
-  scope: { language: string; files?: string[] };
-  enforce: Target[];
-  examples?: { match?: Example[]; no_match?: Example[]; deps?: DepSpec[] };
-  when?: { deps?: DepSpec[] };
+  when?: Condition;
+  level?: "project" | "user";
+  norms?: Norm[];
+  code?: { kind: string; name: string; description?: string }[];
+}
+
+/** An enforcement entry: a map with exactly one kind key (04.4). */
+export type Enforcement = Record<string, unknown>;
+
+/** A rule test case: a fixture, or a string where the scope is one literal path (04.83). */
+export type RuleCase = string | { files?: Record<string, string>; head?: Record<string, string>; code?: string; text?: string };
+
+export interface RuleFile {
+  description: string;
+  scope?: { language?: string; files?: string[]; scratch?: boolean };
+  when?: Condition;
+  severity?: "error" | "advice" | "advice-in-turn";
+  enforce: Enforcement[];
+  fix?: unknown;
+  replaces?: string[];
+  tests?: { match?: RuleCase[]; no_match?: RuleCase[] };
+}
+
+/** A policy test case: `Tool(spec)`, a command, `{command, files}` or a call list (04 Formats). */
+export type PolicyCase = string | Record<string, unknown> | unknown[];
+
+export interface PolicyFile {
+  description: string;
+  when?: Condition;
   review?: string;
-  deprecated?: { replaced_by: string };
-  /** Relative to packs/. */
-  file: string;
-  pack: string;
+  permissions?: { decision: string; rule: string; via?: string; reason?: string }[];
+  guards?: { decision: string; command?: unknown; decider?: string; fact?: unknown; reason?: string }[];
+  sandbox?: { key: string; value: unknown; os?: string }[];
+  behaviour?: Record<string, unknown>;
+  replaces?: string[];
+  tests?: { match?: PolicyCase[]; no_match?: PolicyCase[] };
 }
 
-export interface Capability {
-  id: string;
+export interface CapabilityFile {
   description: string;
-  /** Statements about the task, read by the capability engine (never by Claude); any one that holds selects it. */
   relevant: string[];
-  threshold?: number;
   deliver: "inject" | "on-demand";
-  /** What Claude gets (markdown). */
   text: string;
-  when?: ContextWhen;
-  needs?: { tools?: string[] };
-  examples?: { selected?: string[]; not_selected?: string[] };
-  /** Relative to packs/. */
-  file: string;
-  pack: string;
+  when?: Condition;
+  threshold?: number;
+  tests?: { selected?: string[]; not_selected?: string[] };
 }
+
+export interface SetupFile {
+  title: string;
+  why?: string;
+  when?: Condition;
+  actions: unknown[];
+}
+
+export interface ToolFile {
+  description: string;
+  source: unknown;
+}
+
+/** An item of a pack, with its id, its pack and its file. */
+export type Item<T> = T & { id: string; pack: string; file: string };
+export type Rule = Item<RuleFile>;
+export type Policy = Item<PolicyFile>;
+export type Capability = Item<CapabilityFile>;
+export type Setup = Item<SetupFile>;
+export type Tool = Item<ToolFile>;
 
 export interface Pack {
   id: string;
   description: string;
   level: "project" | "user";
-  detect?: Detect;
-  requires: string[];
-  /** Relative to packs/. */
+  when?: Condition;
+  norms: Norm[];
+  /** The pack's directory, from the repository root (`packs/python/django`). */
   dir: string;
-  parent: string | null;
+  parent?: string;
   children: string[];
-  /** Relative to packs/, when the pack has init templates. */
-  initDir: string | null;
-  context?: ContextItem[];
-  tool_off?: { tool: string; expects: string; reason: string }[];
   rules: Rule[];
-  /** Left out of the dump when the pack has none. */
-  capabilities?: Capability[];
+  policies: Policy[];
+  capabilities: Capability[];
+  setups: Setup[];
+  tools: Tool[];
+  roles: string[];
+  commands: string[];
 }
 
 export interface CliHelp {
-  /** "" for the top level, else the subcommand ("apply", "packs dump"). */
+  /** "" for the top level, else the command path ("apply", "pack test"). */
   command: string;
   help: string;
 }

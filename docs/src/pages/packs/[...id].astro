@@ -1,13 +1,24 @@
 ---
-// A pack's page: an index of its rules (grouped by who checks them), capabilities and sub-packs. Each rule and
-// capability has its own page; what most rules share is said once, at the top.
-import { readdirSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+// A pack's page: when it is active, then an index of what it holds (rules, policies, capabilities, setups, tools,
+// child packs) and its norms. Each rule, policy and capability has its own page.
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import StepStrip from "../../components/StepStrip.astro";
-import { capabilityUrl, detectChips, leaf, lineage, markdown, packs, packUrl, REPO_URL, ROOT, ruleUrl, whenChips } from "../../lib/data";
-import type { LifecycleEvent } from "../../lib/lifecycle";
-import { difference, firstSentence, groups, isUsual } from "../../lib/rulepages";
+import {
+  blobUrl,
+  capabilityUrl,
+  enforcementKinds,
+  firstSentence,
+  inlineYaml,
+  leaf,
+  lineage,
+  markdown,
+  packs,
+  packUrl,
+  policyKinds,
+  policyUrl,
+  REPO_URL,
+  ruleUrl,
+  url,
+} from "../../lib/data";
 
 export function getStaticPaths() {
   return [...packs().keys()].map((id) => ({ params: { id } }));
@@ -16,146 +27,139 @@ export function getStaticPaths() {
 const all = packs();
 const pack = all.get(Astro.params.id!)!;
 const chain = lineage(all, pack.id);
-const context = pack.context ?? [];
-const capabilities = pack.capabilities ?? [];
-const detect = pack.level === "user" ? [] : detectChips(pack.detect);
-const initDir = pack.initDir ? join(ROOT, "packs", pack.initDir) : undefined;
-const initFiles = (dir: string): string[] =>
-  readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? initFiles(join(dir, f)) : [relative(initDir!, join(dir, f))]));
-const contextFile = `.claude/rules/forge-${pack.id.replaceAll("/", "-")}.md`;
-const grouped = groups(pack.rules);
-const usual = pack.rules.filter(isUsual).length;
-const showUsual = pack.rules.length > 1 && usual * 2 >= pack.rules.length;
-const USUAL: LifecycleEvent[] = [
-  { step: "edit", effect: "feedback", text: "" },
-  { step: "stop", effect: "blocks", text: "" },
-  { step: "commit", effect: "blocks", text: "" },
-  { step: "ci", effect: "blocks", text: "" },
-];
-const count = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
-const contents = [
-  ...(pack.rules.length ? [count(pack.rules.length, "rule")] : []),
-  ...(capabilities.length ? [count(capabilities.length, "capability").replace("capabilitys", "capabilities")] : []),
-  ...(pack.children.length ? [count(pack.children.length, "sub-pack")] : []),
-];
-const headings = [
-  ...grouped.map((g) => ({ depth: 2, slug: g.id, text: g.title })),
-  ...(capabilities.length ? [{ depth: 2, slug: "capabilities", text: "Capabilities" }] : []),
-  ...(pack.children.length ? [{ depth: 2, slug: "sub-packs", text: "Sub-packs" }] : []),
-  ...(context.length ? [{ depth: 2, slug: "context", text: "Context" }] : []),
-];
+const sections = [
+  ["rules", "Rules", pack.rules.length],
+  ["policies", "Policies", pack.policies.length],
+  ["capabilities", "Capabilities", pack.capabilities.length],
+  ["setups", "Setups", pack.setups.length],
+  ["tools", "Tools", pack.tools.length],
+  ["child-packs", "Child packs", pack.children.length],
+  ["norms", "Norms", pack.norms.length],
+] as const;
+const headings = sections.filter(([, , n]) => n > 0).map(([slug, text]) => ({ depth: 2, slug, text }));
+const contents = sections
+  .filter(([s, , n]) => n > 0 && s !== "norms")
+  .map(([, t, n]) => `${n} ${t.toLowerCase()}`)
+  .join(" · ");
+const normsFile = `.claude/rules/forge-${pack.id.replaceAll("/", "-")}.md`;
 ---
 
-<StarlightPage frontmatter={{ title: pack.id, description: pack.description, editUrl: `${REPO_URL}/edit/main/packs/${pack.dir}/pack.yaml` }} headings={headings}>
+<StarlightPage frontmatter={{ title: pack.id, description: pack.description, editUrl: `${REPO_URL}/edit/main/${pack.dir}/pack.yaml` }} headings={headings}>
   <nav class="forge-crumbs" aria-label="Pack tree">
-    {chain.map((p, i) => <>{i > 0 && <span aria-hidden="true">›</span>}<a href={packUrl(p.id)} aria-current={p.id === pack.id ? "page" : undefined}>{leaf(p.id)}</a></>)}
+    {chain.map((p, i) => <>{i > 0 && <span aria-hidden="true"> › </span>}<a href={packUrl(p.id)} aria-current={p.id === pack.id ? "page" : undefined}>{leaf(p.id)}</a></>)}
   </nav>
-  <p class="forge-rule-desc">{pack.description}</p>
+  <p>{pack.description}</p>
 
   <dl class="forge-props">
     <div>
-      <dt>Active when</dt>
+      <dt>Active</dt>
       <dd>
-        {pack.level === "user" && <>you run <code>forge apply --user</code>: it is on for all your projects</>}
-        {pack.parent && <>the <a href={packUrl(pack.parent)}>{pack.parent}</a> pack is{detect.length > 0 && ", and "}</>}
-        {detect.length > 0 && <>the project has {detect.map((d, i) => <>{i > 0 && ", or "}<code>{d}</code></>)}</>}
-        {pack.level === "project" && !pack.parent && !detect.length && <>it is added in <code>forge.yaml</code></>}
+        {pack.level === "user" && <>at the user level, in every repository of the person (<code>forge apply --user</code>)</>}
+        {pack.level === "project" && pack.parent && <>in a unit where <a href={packUrl(pack.parent)}>{pack.parent}</a> is active{pack.when !== undefined ? " and " : ""}</>}
+        {pack.level === "project" && pack.when !== undefined && <>its condition holds: <code>{inlineYaml(pack.when)}</code></>}
+        {pack.level === "project" && !pack.parent && pack.when === undefined && <>in every unit</>}
       </dd>
     </div>
-    {
-      pack.requires.length > 0 && (
-        <div>
-          <dt>Requires</dt>
-          <dd>{pack.requires.map((c, i) => <>{i > 0 && ", "}<a href={packUrl(c)}>{c}</a></>)}</dd>
-        </div>
-      )
-    }
-    {
-      contents.length > 0 && (
-        <div>
-          <dt>Contains</dt>
-          <dd>{contents.join(" · ")}</dd>
-        </div>
-      )
-    }
-    <div>
-      <dt>Source</dt>
-      <dd><a href={`${REPO_URL}/tree/main/packs/${pack.dir}`}><code>packs/{pack.dir}/</code></a></dd>
-    </div>
+    {contents && <div><dt>Holds</dt><dd>{contents}</dd></div>}
+    <div><dt>Source</dt><dd><a href={`${REPO_URL}/tree/main/${pack.dir}`}><code>{pack.dir}/</code></a></dd></div>
   </dl>
+  <p>How conditions are evaluated: <a href={url("reference/spec/03-conditions-and-facts/")}>spec 03</a>; how child packs compose: <a href={url("reference/spec/02-packs/")}>spec 02</a>.</p>
 
   {
-    showUsual && (
-      <div class="forge-usual">
-        <p><strong>How these rules act, unless a row says otherwise.</strong> Claude hears about a problem right after the edit; the same problem blocks Stop, the commit and CI. True for {usual} of {pack.rules.length}.</p>
-        <StepStrip events={USUAL} />
-      </div>
+    pack.rules.length > 0 && (
+      <>
+        <h2 id="rules">Rules</h2>
+        <table>
+          <thead><tr><th>Rule</th><th>Description</th><th>Severity</th><th>Enforced by</th></tr></thead>
+          <tbody>
+            {pack.rules.map((r) => (
+              <tr><td><a href={ruleUrl(r.id)}>{leaf(r.id)}</a></td><td>{firstSentence(r.description)}</td><td>{r.severity ?? "error"}</td><td>{enforcementKinds(r).join(", ")}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </>
     )
   }
-
   {
-    grouped.map((g) => (
-      <section class="forge-group">
-        <h2 id={g.id}>{g.title} <span class="forge-count">{g.rules.length}</span></h2>
-        <p class="forge-meta">{g.about}</p>
-        <ul class="forge-rows">
-          {g.rules.map((r) => {
-            const d = difference(r);
-            return (
-              <li>
-                <a class="forge-row-name" href={ruleUrl(r.id)}>{leaf(r.id)}</a>
-                <span class="forge-row-desc">{firstSentence(r.description)}</span>
-                <span class="forge-row-tag" data-effect={d?.effect}>{d?.text}</span>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-    ))
+    pack.policies.length > 0 && (
+      <>
+        <h2 id="policies">Policies</h2>
+        <table>
+          <thead><tr><th>Policy</th><th>Description</th><th>Decides with</th></tr></thead>
+          <tbody>
+            {pack.policies.map((p) => (
+              <tr><td><a href={policyUrl(p.id)}>{leaf(p.id)}</a></td><td>{firstSentence(p.description)}</td><td>{policyKinds(p).join(", ")}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </>
+    )
   }
-
   {
-    capabilities.length > 0 && (
-      <section class="forge-group">
-        <h2 id="capabilities">Capabilities <span class="forge-count">{capabilities.length}</span></h2>
-        <p class="forge-meta">Procedures Claude gets when the capability engine judges a prompt needs them; they enforce nothing.</p>
-        <ul class="forge-rows">
-          {capabilities.map((c) => (
-            <li>
-              <a class="forge-row-name" href={capabilityUrl(c.id)}>{leaf(c.id)}</a>
-              <span class="forge-row-desc">{firstSentence(c.description)}</span>
-              <span class="forge-row-tag">{c.deliver === "inject" ? "with the prompt" : "on demand"}</span>
-            </li>
+    pack.capabilities.length > 0 && (
+      <>
+        <h2 id="capabilities">Capabilities</h2>
+        <table>
+          <thead><tr><th>Capability</th><th>Description</th><th>Delivered</th></tr></thead>
+          <tbody>
+            {pack.capabilities.map((c) => (
+              <tr><td><a href={capabilityUrl(c.id)}>{leaf(c.id)}</a></td><td>{firstSentence(c.description)}</td><td>{c.deliver}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </>
+    )
+  }
+  {
+    pack.setups.length > 0 && (
+      <>
+        <h2 id="setups">Setups</h2>
+        <p>Changes <code>forge apply</code> proposes to the project's own files; once accepted, the files are the project's.</p>
+        <ul>
+          {pack.setups.map((s) => (
+            <li><a href={blobUrl(s.file)}><code>{s.id}</code></a>: {s.title}{s.when !== undefined && <> (when <code>{inlineYaml(s.when)}</code>)</>}</li>
           ))}
         </ul>
-      </section>
+      </>
     )
   }
-
+  {
+    pack.tools.length > 0 && (
+      <>
+        <h2 id="tools">Tools</h2>
+        <ul>
+          {pack.tools.map((t) => (
+            <li><a href={blobUrl(t.file)}><code>{t.id}</code></a>: {firstSentence(t.description)}</li>
+          ))}
+        </ul>
+      </>
+    )
+  }
   {
     pack.children.length > 0 && (
-      <section class="forge-group">
-        <h2 id="sub-packs">Sub-packs <span class="forge-count">{pack.children.length}</span></h2>
-        <p class="forge-meta">Each is active only when the project uses that library or tool, and has its own page like this one.</p>
-        <p class="forge-subpacks">{pack.children.map((c, i) => <>{i > 0 && " · "}<a href={packUrl(c)}>{leaf(c)}</a></>)}</p>
-      </section>
+      <>
+        <h2 id="child-packs">Child packs</h2>
+        <p>Each is active only in a unit where this pack is active and its own condition holds.</p>
+        <ul>
+          {pack.children.map((c) => (
+            <li><a href={packUrl(c)}>{leaf(c)}</a>: {firstSentence(all.get(c)!.description)}</li>
+          ))}
+        </ul>
+      </>
     )
   }
-
   {
-    context.length > 0 && (
+    pack.norms.length > 0 && (
       <>
-        <h2 id="context">Context</h2>
-        <p>Written to <code>{contextFile}</code>, which Claude reads; an item with a condition is written only where it holds. Context informs Claude; it never enforces anything.</p>
-        {context.map((c) => (
+        <h2 id="norms">Norms</h2>
+        <p>Written by <code>forge apply</code> to <code>{normsFile}</code> (or a per-unit norms file), which every session reads. A norm says what is true here; it is never checked.</p>
+        {pack.norms.map((n) => (
           <div class="forge-context">
-            {c.when && <p class="forge-meta">Only {whenChips(c.when).join(", ")}</p>}
-            <Fragment set:html={markdown(c.text)} />
+            {n.when !== undefined && <p><small>Only when <code>{inlineYaml(n.when)}</code></small></p>}
+            <Fragment set:html={markdown(n.text)} />
           </div>
         ))}
       </>
     )
   }
-
-  {initDir && <p><code>forge init</code> also creates these files when missing: {initFiles(initDir).map((f, i) => <>{i > 0 && ", "}<code>{f}</code></>)}.</p>}
 </StarlightPage>

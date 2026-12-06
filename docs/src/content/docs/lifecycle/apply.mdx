@@ -1,27 +1,94 @@
 ---
 title: forge apply
-description: Detection, what gets written, the lock and tool audits.
+description: What forge apply plans, asks, writes and records.
 ---
 
-`forge apply` reads the packs, decides which are active in this repository, writes the rules files and the settings entries (asking before a shared settings change), records everything in `forge.lock`, provisions the pinned tools into the cache, and audits your tool configs. A second run with nothing changed reports that the setup is up to date. `forge diff` shows what it would change; `--dry-run` prints the plan and writes nothing.
+`forge apply` makes the repository's files match what the plan and the decisions want, and records what it wrote.
 
-## Which packs are active
+```sh
+forge apply              # plan, ask, write, record
+forge apply --dry-run    # print the change set; write nothing, ask nothing
+forge apply --yes        # confirm shared changes and accept proposed setups without asking
+```
 
-Packs are a tree: language, then package, then sub-package, and a child pack is active only when its parent is. A pack is detected by any one of: `always`, a file glob (`files_any`), a source file outside vendored and generated directories (`sources_any`), a declared dependency in a version range (`deps_any`), a published library (`library_any`), a line of a config file (`content_any`), the top-level keys of a YAML document (`yaml_keys`), or a project fact such as the Python package manager (`facts_any: {python.pm: uv}`). Every [pack page](../../packs/python/) shows what activates it. `packs.add` and `packs.remove` in `forge.yaml` decide last.
+## What it does, in order
 
-### Monorepos
+1. **Plan.** Load the packs, read the repository's facts per unit, activate packs, apply `forge.yaml`'s decisions.
+   Refuse a Claude Code older than this Forge needs.
+2. **Ask for decisions.** At a terminal, the undecided rules are asked a pack at a time, a child pack before its
+   parent: `forge: python/django: 6 rules undecided. Enforce them? [p]roject / [e]ach person / [o]ff / [c]hoose per
+   rule`. Each answer is written to `forge.yaml`, and apply plans again.
+3. **Compute the change set**: the desired state (from the plan and decisions) against the files on disk and the
+   record of the last apply.
+4. **Confirm.** Changes to files others also write (`.claude/settings.json`, `.mcp.json`) are shown as a diff and need
+   a yes, or `--yes`. Changes for this machine only (`.claude/settings.local.json`, `.forge/personal/`) need none.
+5. **Write** the change set, then the record.
+6. **Propose setups** (see below), then the commit check.
+7. **Provision** the plan's tools.
 
-In a workspace (pnpm, npm, Yarn, Bun or uv), detection also reads each workspace package. A pack detected in only some packages gets `paths:` frontmatter on its rules file, so Claude reads it there only, and a check whose tool is configured in a package runs in that package.
+A second `forge apply` with nothing changed prints `forge: up to date` and writes nothing.
 
-## What is written
+## What it writes
 
-- `.claude/rules/forge-<pack>.md`: each active pack's context, the items whose condition holds. The text depends only on the repository's content, never on what this machine has installed, since it is committed and shared.
-- `.claude/settings.json` (or `.claude/settings.local.json` with `--local`): the hook entries and the rules' permission entries, appended next to your own.
-- `forge.lock`: the Forge version, the active rule set's hash, the tool pins and the settings entries written, so `forge remove` takes out exactly those.
-- The pre-commit hook or a hook manager block, when you accept it.
+| File | What | Audience |
+|---|---|---|
+| `.claude/rules/forge-<pack>.md` | the **norms files**: each active pack's norms, one file per set of units | committed |
+| `.forge/tools/<file>` | Forge's **layer** of each tool config: the settings of the rules the project enforces | committed |
+| `.claude/settings.json` | permission entries of policies, hook entries, `enabledMcpjsonServers`, an ask on Forge's own files | committed |
+| `.mcp.json` | an MCP server entry for an active tool that serves one | committed |
+| `forge.lock` | the **shared record**: what apply put in place, the Forge version, the rule set | committed |
+| `.claude/settings.local.json` | sandbox entries, personal rules' entries, `--settings-local` entries | this machine |
+| `.forge/personal/tools/`, `.forge/personal/.gitignore` | personal tool layers | this machine |
+| `~/.claude/agents/quality-reviewer.md` | the reviewer subagent | this machine |
 
-Machine state (missing tools, what is not enforced here, environment notes) goes to `forge status`, never into these files.
+Machine files are recorded in a machine record under Forge's state root, not in the repository.
 
-## Tool audits
+Settings entries are edited into the file in place: comments and key order stay, an array gets items appended, and an
+entry you already had is neither recorded nor ever removed. `--settings-local` sends every settings entry to
+`.claude/settings.local.json`, for a repository whose shared settings you do not own; no `.mcp.json` entry is written
+then.
 
-For each rule with a `tool` target, Forge runs your own tool, with your own config, on the rule's examples. Forge never edits a tool config: when the audit fails, `forge status` prints the snippet to add.
+## Tool configs and the include line
+
+For each tool an active rule runs (ruff, Biome, ESLint, tsc…), Forge writes its own file, `.forge/tools/<file>`, with
+the codes the project's rules switch on. Your config must include it, with the tool's own mechanism (ruff `extend`,
+Biome `extends`, tsconfig `extends`). That line is proposed as the **include setup**; once accepted, Forge owns that one
+line, records it as `included`, and `forge remove` takes it out. Where the tool has no config yet, the include setup
+creates one holding only the include.
+
+The **tool-config audit** then checks that your config, as the tool reads it, reports each rule's codes as errors.
+`forge status` lists each audit as `satisfied`, `unsatisfied` (with why), `skipped` or `unavailable`.
+
+## Setups
+
+A setup is a change Forge proposes to your own files: a config key, a development dependency, a file from a template,
+a tool operation such as `uv lock`. Each open setup shows its diff and the commands it runs, then asks one question:
+
+```text
+forge: add uv's cooldown to pyproject.toml, create uv.lock with `uv lock` (uv then resolves only versions published at least 7 days ago)? [y/N]
+```
+
+- Accepted: its actions run in order; the files it changed are yours (not drift, not removed by `forge remove`) —
+  except an include line.
+- Declined: recorded `off` in `forge.yaml` with the reason you type, and not proposed again.
+- Without a terminal and without `--yes`: nothing is written for it, and apply says how to complete it.
+
+An accepted setup that changes the project's facts (a dependency added, a lock created) makes apply plan again, at
+most three rounds.
+
+## The commit check
+
+Apply proposes to check commits with `claude-forge check --changed`: git's pre-commit hook when the project uses no
+hook manager, else a marked block in the first hook manager's file found. It needs a yes at the terminal, or
+`--pre-commit` (or `--yes` for git's hook). See [Commit and CI](../commit-ci/).
+
+## When apply stops
+
+A file Forge owns that someone edited, or a file where Forge would create one, is **drift**. Apply lists each such
+change with its diff and stops:
+
+```text
+forge: stopped. Re-run with --force to overwrite, or move the files away.
+```
+
+`--force` overwrites them. A hook manager block whose markers are gone is never overwritten; apply says what to do.

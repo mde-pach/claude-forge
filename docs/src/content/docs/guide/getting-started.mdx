@@ -1,9 +1,11 @@
 ---
 title: Getting started
-description: Install the Forge binary, set up your user account once, then apply Forge in each repository.
+description: Install Forge, apply it to a repository, and see what a session looks like.
 ---
 
-You need Claude Code **≥ 2.1.295** and `git`. Forge itself needs no Python, Node or Bun; the tools it pins (uv, ty, zizmor, hadolint, …) are downloaded into its cache, each checked against its sha256.
+You need Claude Code 2.1.295 or later and `git`. `forge apply` checks the Claude Code version and refuses an older
+one. Forge needs no Python, Node or Bun of its own: the tools it pins are downloaded into its per-user cache, each
+checked against its sha256.
 
 ## Install
 
@@ -11,37 +13,78 @@ Any one of:
 
 ```sh
 curl -LsSf https://github.com/mde-pach/claude-forge/releases/latest/download/install.sh | sh
-uv tool install claude-forge
+uv tool install claude-forge        # or: pipx install claude-forge
 npm install -g @maximedepachtere/claude-forge
-cargo install --locked --git https://github.com/mde-pach/claude-forge forge-cli
+cargo install --git https://github.com/mde-pach/claude-forge forge-cli
 ```
 
-The binary is installed as both `claude-forge` and `forge`. The hook entries call `claude-forge`, so a Foundry `forge` on your PATH never runs in their place. The installed binary is a launcher: in a repository it runs the version `forge.lock` records, downloading it into the cache at `forge apply` or session start when needed.
+`install.sh` installs into `~/.local/bin` (set `FORGE_INSTALL_DIR` to change it, `FORGE_VERSION` to pick a release)
+and checks the archive against the release's `SHA256SUMS`. Releases exist for Linux and macOS on x86-64 and arm64;
+elsewhere, build from source with `cargo install`.
 
-## Once per machine
+Every install gives two names, `claude-forge` and `forge`, for the same program. Hook entries and the commit check
+call `claude-forge`, so another program named `forge` on your PATH never runs in their place. `forge self update`
+replaces the installed binary with the latest release (or `--version <v>`).
+
+The installed binary is also a version launcher: in a repository whose `forge.lock` pins another Forge version, it
+runs that version, downloading it when needed. `forge apply --upgrade` runs the installed version instead and moves the
+pin to it.
+
+## Apply Forge to a repository
+
+From anywhere inside the repository:
 
 ```sh
-forge apply --user
-```
-
-Forge shows what it appends to `~/.claude/settings.json` and asks before writing. See [User level](../user-level/).
-
-## In each repository
-
-```sh
-cd my-app
 forge apply
-# forge: to commit: git add -- .claude/rules/forge-python.md .claude/settings.json .mcp.json forge.lock pyproject.toml …
-git add -- <the files apply listed> && git commit -m "Add Forge"
 ```
 
-Forge detects your stack, writes `.claude/rules/forge-*.md` and the hook entries in `.claude/settings.json` (asking first), the MCP servers' entries (`.mcp.json`, `.serena/`), records it all in `forge.lock`, and audits your tool configs. The setup it offers changes your own files too (pytest's plugins in `pyproject.toml` and the lock, a `.dockerignore`). Its last line, `forge: to commit: git add -- …`, lists every file it wrote or changed that belongs in a commit. Commit them: everyone who clones the repository gets the same setup. A clone without Forge installed sees one message at session start saying the checks are off and how to install it; every other hook does nothing.
+Apply reads the repository's facts, activates the packs whose conditions hold, and then:
 
-- **Questions.** `forge apply` asks before changing a shared settings file and before creating a pre-commit hook. `--yes` answers yes to both; without a terminal and without `--yes`, a settings change stops apply with a message. `--yes` never edits a hook manager's config (a file your team tracks); `--pre-commit` does.
-- **The pre-commit hook.** Without a hook manager Forge creates `.git/hooks/pre-commit`, which runs `claude-forge check --changed`. With one (pre-commit, lefthook, Husky, `core.hooksPath`), it adds a marked block to its config, which `forge remove` takes out. A repository's own existing hook is never touched: add `claude-forge check --changed` to it. `forge status` says whether commits are checked.
-- **A repository you don't own.** `forge apply --local` keeps the settings entries in `.claude/settings.local.json`.
-- **An old layout.** A repository set up by the TypeScript Forge (0.5: `.forge/check.sh`, `.claude/skills/forge-project/`, `.forge/forge.lock.json`) is migrated by `forge apply`: it lists what it deletes and asks first.
+1. **Asks who the undecided rules bind**, a pack at a time: `[p]roject` (everyone), `[e]ach person`, `[o]ff` (it asks
+   for a reason) or `[c]hoose per rule`. Your answers go to `forge.yaml`'s `decisions`. With `--yes`, `--dry-run` or
+   no terminal, nothing is asked and undecided rules bind everyone.
+2. **Shows the change set** and asks before it touches files others also write (`.claude/settings.json`, `.mcp.json`).
+   `--yes` confirms without asking.
+3. **Writes** the norms files (`.claude/rules/forge-*.md`), Forge's tool configs (`.forge/tools/`), its settings and
+   hook entries, and the record, `forge.lock`.
+4. **Proposes setups**: changes to your own files, such as the include line that makes your ruff config extend
+   Forge's, or a missing config file. Each is one question; a setup you decline is recorded `off` in `forge.yaml`.
+5. **Proposes the commit check**: git's pre-commit hook, or a block in your hook manager's file, running
+   `claude-forge check --changed`. It needs a yes at the terminal or `--pre-commit`.
+6. **Provisions the tools** the plan needs.
 
-## A new project
+Commit `forge.yaml`, `forge.lock`, `.forge/` (Forge writes `.forge/personal/.gitignore`, so your personal directory
+stays out), `.claude/rules/forge-*.md`, `.claude/settings.json`, `.mcp.json` when written, and the files accepted
+setups changed. Apply ends by listing those files: `forge: applied 12 change(s); to commit: pyproject.toml`.
 
-`forge init` creates the stack's missing tool configs from the packs' templates (`ruff.toml`, `ty.toml`, `biome.json`, `tsconfig.json`), then applies.
+Run `forge apply --dry-run` first to see the change set without writing or asking anything. Run `forge apply` again
+whenever packs, decisions or the repository change; with nothing to do it prints `forge: up to date`.
+
+## The first session
+
+Start Claude Code in the repository. Forge is now its hooks:
+
+- Claude reads the norms files of the active packs, as Claude Code loads its rules directory.
+- Before each tool call, the active policies decide it: a `pip install` in a uv project is denied with the reason, a
+  `manage.py migrate --fake` asks you first.
+- After each edit, the edited files are checked; Claude reads the findings as `path:line message` and fixes them.
+- When Claude stops, the turn's whole change is checked; error findings keep it working.
+
+See [During a session](../../lifecycle/session/) and [When Claude stops](../../lifecycle/stop/).
+
+## See what Forge did
+
+```sh
+forge status             # the whole report: packs, rules, decisions, audits, tools, drift
+forge explain python/ruff # one pack, rule, policy, capability or setup
+forge check              # the full report: every active rule on every project file
+```
+
+`forge status` shows why each pack is active (or the part of its condition that failed), each rule's decision and
+whether each of its enforcements is in effect here, the tool-config audits, missing tools, and drift. See
+[Status, diff and remove](../../lifecycle/maintenance/).
+
+## The user level
+
+Forge can also apply packs to your Claude Code account, in every directory: `forge apply --user`. That is where
+user-level packs (such as `safety`) and the capability selector's consent live. See [User level](../user-level/).

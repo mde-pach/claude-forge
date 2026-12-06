@@ -1,0 +1,24 @@
+---
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { firstSentence, packs, policyKinds, policyUrl } from "../../lib/data";
+
+const policies = [...packs().values()].flatMap((p) => p.policies);
+---
+
+<StarlightPage frontmatter={{ title: "All policies", description: "Every policy of the bundled packs: permissions, command guards, sandbox entries and behaviours." }}>
+  <p>{policies.length} policies. A policy decides the agent's tool calls (deny or ask) or bounds them through Claude Code's settings.</p>
+  <table>
+    <thead><tr><th>Policy</th><th>Description</th><th>Decides with</th></tr></thead>
+    <tbody>
+      {
+        policies.map((p) => (
+          <tr>
+            <td><a href={policyUrl(p.id)}><code>{p.id}</code></a></td>
+            <td>{firstSentence(p.description)}</td>
+            <td>{policyKinds(p).join(", ")}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</StarlightPage>

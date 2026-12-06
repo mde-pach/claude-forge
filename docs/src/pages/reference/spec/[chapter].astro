@@ -1,0 +1,16 @@
+---
+// One page per spec chapter, rendered from spec/NN-name.md. Each behaviour NN.M has the anchor #NN.M.
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { blobUrl, REPO_URL, spec } from "../../../lib/data";
+
+export function getStaticPaths() {
+  return spec().map((chapter) => ({ params: { chapter: chapter.slug }, props: { chapter } }));
+}
+
+const { chapter } = Astro.props;
+---
+
+<StarlightPage frontmatter={{ title: chapter.title, editUrl: `${REPO_URL}/edit/main/spec/${chapter.slug}.md` }} headings={chapter.headings}>
+  <p><small>Source: <a href={blobUrl(`spec/${chapter.slug}.md`)}><code>spec/{chapter.slug}.md</code></a></small></p>
+  <Fragment set:html={chapter.html} />
+</StarlightPage>

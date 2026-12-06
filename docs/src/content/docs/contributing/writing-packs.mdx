@@ -1,217 +1,151 @@
 ---
 title: Writing packs
-description: The pack tree, context, capabilities, the rule file, code questions, and how packs are tested.
+description: Pack layout, identity by path, nested composition, conditions, levels, norms, and validating and testing a pack.
 ---
 
-## The pack tree
+A pack is a directory holding a `pack.yaml`: what Forge knows about one technology. Bundled packs live in Forge's
+`packs/` directory and are built into the binary; a repository adds its own **project packs** under `.forge/packs/`,
+loaded and validated by the same loader with the same schemas.
 
-Packs are directories, nested **language first, then package, then sub-package**. A pack's id is its path, and a child pack is active only when its parent is, so a package can carry different rules under different parents (`typescript/nextjs/react` and `typescript/astro/react`). The python pack shows every kind of file a pack can hold:
+## Layout
 
 ```
-packs/python/
-├── pack.yaml                 # id, detect, context; extensions, offer_code, settings
-├── ecosystem.yaml            # the pypi ecosystem, the python.pm fact, dependency sources
-├── languages/python.yaml     # files, grammar, module names, types engine
-├── adapters/                 # one file per tool the pack owns: ruff.yaml, ty.yaml, uv.yaml, …
-├── roles/                    # file roles: python-environments.yaml, python-venv.yaml, …
-├── rules/                    # one rule per file: no-bare-except.yaml, …
-├── capabilities/             # profile.yaml
-├── offers/                   # testcontainers.yaml
-├── builtins/                 # builtin data: comments.yaml, condor.yaml
-├── init/                     # forge init's templates: ruff.toml, ty.toml
-├── uv/                       # python/uv: a sub-pack, with its own pack.yaml, ecosystem.yaml, …
-└── sqlalchemy/
-    └── alembic/              # python/sqlalchemy/alembic
+packs/<pack>[/<child>…]/
+  pack.yaml                 description, when, level, norms, code, settings, tool_off
+  ecosystem.yaml            ecosystems, facts, signals, dependency sources, locks, tool runs, languages
+  rules/<name>.yaml         one rule
+  policies/<name>.yaml      one policy: permissions, command guards, sandbox, or a behaviour
+  capabilities/<name>.yaml  one capability (and <name>.answers.json, its recorded selector answers)
+  roles/<name>.yaml         one file role
+  tools/<tool>.yaml         one tool
+  commands/<cmd>.yaml       one command model, for the guard
+  setups/<name>/setup.yaml  one setup, its templates beside it
+  data/<name>.yaml          data for pack extensions and engine functions
+  <child>/                  a child pack
 ```
 
-Every entry but `pack.yaml` is optional.
+Any other file is refused, and so is a subdirectory without a `pack.yaml`. Each kind has a JSON Schema on
+[Schemas](../../reference/schemas/); point your editor's YAML language server at them.
 
-| Path | Holds | Read more |
-|---|---|---|
-| `pack.yaml` | `id` (its path), `description`, `level`, `detect`, and optionally `requires`, `context`, `tool_off`, `extensions`, `offer_code` and `settings` | [schema](../../reference/schemas/#pack) |
-| `ecosystem.yaml` | the ecosystem data detection reads: ecosystems, facts and their signals, dependency sources, locks, launchers, workspaces, libraries | [Ecosystems and languages](../ecosystems-and-languages/) |
-| `languages/<name>.yaml` | a language: its files, grammar, module rule and types engine (built-in packs only) | [Ecosystems and languages](../ecosystems-and-languages/#languagesnameyaml) |
-| `adapters/<tool>.yaml` | a tool: its releases and operations, config places, readers, audit, pin | [Tool adapters](../adapters/) |
-| `roles/<name>.yaml` | a file role (`@python-tests`) and how the tool's config moves it | [Files by role](#files-by-role), [schema](../../reference/schemas/#role) |
-| `rules/<name>.yaml` | one rule each; its id is `<pack id>/<name>` | [Rule targets](../rule-targets/), [schema](../../reference/schemas/#rule) |
-| `capabilities/<name>.yaml` | one [capability](../../guide/capabilities/) each; its id is `<pack id>/<name>` | [schema](../../reference/schemas/#capability) |
-| `offers/<name>.yaml` | one setup offer `forge apply` makes; the directory's other files are its templates | [Offers](../offers-and-extensions/#offers) |
-| `builtins/<name>.yaml` | builtin data: the lists and tables a builtin or reader reads, one top-level key per tool | [Builtin data](../offers-and-extensions/#builtin-data) |
-| `init/` | templates `forge init` writes | |
-| `<child>/` | sub-packs | |
+## Identity is the path
 
-`detect` is any one of: `always: true`, `files_any`, `deps_any`, `library_any`, `content_any` (a line of a literal config file matches a pattern), `yaml_keys` (a YAML file's first document has these top-level keys), `sources_any` (a source file of the project's own, outside vendored, generated and virtual-environment directories), `facts_any` (a project fact has one of the values: `python.pm: [poetry]`).
+- The pack id is the directory path: `packs/python/django/` is `python/django`.
+- A rule's id is `<pack id>/<file stem>`: `packs/python/django/rules/makemigrations.yaml` is
+  `python/django/makemigrations`. The same for policies, capabilities and setups. Rules and policies share one
+  namespace.
+- A tool's id, a role's name and a command model's id are their file stems, each defined once across all packs.
 
-A local pack (`.forge/packs/<id>/`) has the same layout, but cannot declare what would need code or a download to ship with Forge: `languages/`, `extensions`, `offer_code`, and an adapter's `provision`, `types_engine`, `lsp` or `mcp`.
+No file repeats its id: `id`, `name`, `pack` and `tool` fields are refused. Every segment matches
+`^[a-z][a-z0-9-]*$`.
 
-## Context
+## Nested composition
 
-`context` in `pack.yaml` is a list of items Claude reads while the pack is active, each `{id?, text, when?}`. `when` limits an item to projects where it holds: `deps` (every dependency declared, in its range), `files` (a file matches), `facts` (`python.pm: uv`) and `packs` (one of these packs is active). Items with the same `id` are written once, so a norm shared by several packs lives in one place. The text is committed and shared, so it may depend only on the repository's content, and it never names Forge's internals (the content lints reject `.forge`, `forge.yaml`, cache paths and the like in agent-facing text).
+`packs/a/b/` means "b applies only together with a". A child pack is active in a unit if and only if its parent is
+active there and its own `when` holds:
+
+- `react` installed activates `typescript/react`;
+- Astro activates `typescript/astro`;
+- React inside an Astro project activates `typescript/react`, `typescript/astro` and `typescript/astro/react`.
+
+A child inherits nothing from its parent: no rule, norm, tool or setting. It adds knowledge, and may `replaces:` an
+item of a pack it composes (its parent chain, or a pack its condition names). For two technologies with no natural
+host, the framework or runner hosts the library (`python/flask/sqlalchemy`, `python/pytest/asyncio`); having both
+`a/…/b` and `b/…/a` is refused.
+
+When a bundled pack is named after a tool (its last segment is the tool's id, as `python/uv` for `uv`), that tool's
+file is in that pack's `tools/`.
+
+## `pack.yaml`
 
 ```yaml
-context:
+# packs/python/django/pack.yaml
+description: Django models, migrations and ORM queries.
+when:
+  any:
+    - files: [manage.py, "*/manage.py"]
+    - dep: {ecosystem: pypi, name: django}
+norms:
   - text: |
-      The project is managed with uv: dependencies are added with `uv add` (`uv add --dev` for tooling).
-  - id: test-integrity
-    text: "Tests assert behaviour: never weaken, remove or skip an assertion to make a test pass.\n"
-    when: {packs: [python/pytest]}
+      Django. A model change comes with its migration: `python manage.py makemigrations`, then review and commit
+      the file; `makemigrations --check --dry-run` finds nothing left to generate. Committed migrations are not edited.
+  - text: |
+      SQL in `.raw()`, `cursor.execute()` and `RawSQL()` takes `%s` placeholders and a params list.
 ```
 
-## Capabilities
-
-A capability is something Claude can do when a task needs it, a tool or a procedure it runs (see [Capabilities](../../guide/capabilities/)). Context is for norms every session of the project needs; what must hold, and what Claude must know about an API, are rules; a capability is for what only some tasks do.
-
-```yaml
-id: typescript/nextjs/web-browser
-description: A persistent web browser, helpful to simulate a real user or do testing.
-relevant:                  # read by the capability engine, never by Claude; any one true selects it
-  - The task may involve something a person sees or does in a web page.
-threshold: 0.7             # optional, 0 to 1
-deliver: on-demand         # inject | on-demand
-text: |                    # what Claude gets
-  …
-when: {deps: [{ecosystem: npm, name: next, version: ">=15"}]}   # optional, as a context item's
-needs: {tools: [<pinned tool>]}                                  # optional
-examples:
-  selected: ["Fix this issue in this nextjs project"]
-  not_selected: ["Bump the version in package.json"]
-```
-
-- `relevant` statements are single-line and positive, about "the task": the engine reads each one against a digest of the prompt and the last turn. The content lints flag a negated or multi-line one.
-- `deliver` is the file's choice. `inject` puts the text in the prompt's context, so keep it short (the lints flag more than 1,500 characters); `on-demand` gives one line and Claude loads the text with `claude-forge use <name>` when it needs it.
-- `description` and `text` are agent-facing: the same lints as context apply, and they never name Forge's internals. The one Forge command they may name is `claude-forge use`, though Forge writes that line itself.
-- `threshold` is set only with examples on both sides to justify it. `forge test` runs `examples` against the capability engine on your machine, each as a first prompt.
-- One job, one capability. Two capabilities with the same purpose and the same means (the same tool and steps) are one written twice: `forge test` asks the capability engine about every pair (a local capability against the built-in ones too) and fails both, naming each other. Different tools for one purpose are choices, not duplicates; a procedure that differs between languages only by the command that starts the program is one capability. The lints also flag a `relevant` statement two capabilities share. What the engine already answered is kept, so a rerun asks only about what changed (`--fresh` asks again).
-
-## The rule file
-
-```yaml
-id: typescript/nextjs/react/client-hooks
-description: Client-only React hooks in app/ need a 'use client' file.
-scope: {language: typescript, files: ["app/**", "src/app/**"]}
-enforce:
-  - target: ast-grep
-    mode: forbid
-    rule: { … }
-examples:
-  match: [ … ]       # must trigger the rule
-  no_match: [ … ]    # must not — include the near misses
-```
-
-Each target, with a minimal example and when to pick it, is on [Rule targets](../rule-targets/). Targets, in order of preference: `tool` (your linter or type checker, audited: `biome`, `ruff`, `ty`, `tsc`, `eslint`; an ESLint target's `expects` is the rule's name, its `snippet` a `"rules": {…}` entry of the flat config), `ast-grep` (Python, TypeScript or YAML, by `scope.language`), `grep` (a POSIX regex per line, for comments, config text and `.astro` files), `permission`, `sandbox`, `guard`, `check`. A `sandbox` target adds a key under Claude Code's `sandbox` settings: in `~/.claude/settings.json` from a user-level pack, in the project's `.claude/settings.local.json` (this machine's, never committed) from a project-level one; the value `{docker-socket}` stands for the Docker socket `forge apply` finds on the machine, and `os: macos` or `os: linux` keeps an entry to the system Claude Code's sandbox runs on (`testcontainers/sandbox-docker`). A `guard` target matches the parsed command, never its raw text: `command: {name: git, sub: [push], flags_any: [--force, -f]}` (or a list of such matches; `words:` is a regex over one simple command's words, an escape hatch), or a built-in `check` (`ephemeral-exec`, `package-add`, `package-manager` with its `fact`); what Forge knows of a command (its options, what its subcommands install, run or launch) is its adapter's `commands` (spec §9.7), which your pack can add for a CLI of its own; its examples can be `{command, files}`, run from a directory holding those files. A `permission` target is a Claude Code permission rule (`Edit(**/pnpm-lock.yaml)`). By default it is an entry in Claude Code's settings: it holds even where Forge does not run, but Claude Code refuses with its own words and no reason. With `via: hook` (file tools only: `Read`, `Edit`, `Write`, `MultiEdit`, `NotebookEdit`), Forge's PreToolUse hook decides it instead, and Claude reads the rule's description (or the target's `reason`): say what to do instead (`run the package manager`, `uv add <pkg>`). Keep `via: settings` for what must hold without Forge, such as secret files. Its examples are `Tool(path)` strings, matched as Claude Code reads the rule. A rule that asks can carry `review:`, the one question an independent reviewer answers in autonomous runs (it judges only that concern, not the rest of the command). A rule about how the agent works rather than about one call adds `history:`, counts of the session's recent calls by kind (a tool, or a Bash command, optionally naming files), and its guard and `via: hook` permission targets then decide only on the call that reaches a limit; `once: true` or `once: {quiet: 120}` on a deny refuses the first call only (`code/use-serena`, the reminder to use Serena's code tools, is one; spec §6.2). The [lifecycle](../../lifecycle/) of a rule follows from its targets, and every rule's page shows it.
-
-`ast-grep` and `grep` targets in `advise` mode report a match in a file Claude edited to Claude after the edit, and never fail Stop, a commit or CI: for heuristics whose matches need judgement (a Django template's `|safe`).
-
-
-A lint `check` whose tool also lints its own config file (ruff's `RUF200` validates `pyproject.toml`) names it in `config_files: ["**/pyproject.toml"]`: a changed one joins the check's `{files}`, so its diagnostics are attributed like those of the code.
-
-
-A `check` can call the engine's builtins instead of a project tool: `forge_test_edits`, `forge_large_files`, … and the extensions of its own pack, of its ancestors and of the packs it requires (`forge_condor`, declared in `packs/python/pack.yaml` under `extensions:`, its code in `crates/forge-extensions`; spec §6.4). A linter Forge pins is an operation of its adapter, whose `findings` say how its output becomes findings: `forge_do hadolint lint DL3006`, `forge_do zizmor lint unpinned-uses`, `forge_do squawk lint {files}` (spec §16.5). A `run` string never calls `exit`: it is a shell function body, and its last command's status is the result. `forge_advise <helper>` makes a check **advisory**: at Stop only, each line the helper prints is a finding that blocks once per turn, after any failing check, and a Stop with nothing new passes (for advice Claude may have a reason not to follow, such as `forge_snapshot_stale`). `forge_once <helper>` does the same at Stop and fails pre-commit and CI on any finding (`forge_lockfile_updated`).
-A rule about what a change does to files is a file target, not a helper: `pair` (a schema change needs its migration, a chart change its version bump; or each Dockerfile has a `.dockerignore`), `immutable` (migrations the base had stay as they are), `forbidden` (credential files, build output, generated files edited by hand). They name files by globs and roles; the framework's layout is a role read from its config (`@drizzle-schema` from drizzle.config, spec §15.4), and what counts as a change is the target's `compare` (spec §6.2).
-
-A rule about one version of a library carries a gate: `when: {deps: [{ecosystem: npm, name: express, version: ">=5"}]}` keeps it inactive (and listed by `forge status`) wherever Express 5 is not declared; `package.json`'s `packageManager` counts as a dependency on that package manager (`{ecosystem: npm, name: pnpm, version: ">=11"}`).
-
-A rule that names model ids (a retired model, the models that reject `budget_tokens`) never lists them itself: `packs/ai-models/models.tsv` is the one list. A grep rule renders its patterns from it when it loads (`table: models.tsv`, `patterns`: one pattern and finding per row, §6.2). An ast-grep rule line after a `# models.tsv: rejects <feature>` comment holds its rendering; after editing the data file, `FORGE_BLESS=1 cargo test -p forge-packs --test models_tsv` rewrites those lines, and the test fails while a rule differs from the file.
-
-A pack can also be detected as a library (`detect: {library_any: [pypi]}` or `[npm]`), for rules about a published API.
-
-When a framework makes one of the tool rules Forge asks for harmful, its pack switches that diagnostic off: `tool_off: [{tool: biome, expects: lint/style/useImportType, reason: "…"}]` (NestJS: the fix turns DTO imports into `import type`, which erases them from the decorator metadata). Where the pack is active, no rule asks for it, `forge status` shows which pack switched it off and why, and `forge init` writes the Biome config with it off.
-
-A tool with no PyPI or npm package runs from its GitHub release: a helper asks the engine for it with `forge_release <name> <var>`, which fetches the pinned binary once (checked against the sha256 Forge embeds for the platform) or prints the check's `skipped` line. Infrastructure CLIs the project installs itself (`terraform`, `tofu`, `helm`, `kustomize`, `kubectl`) and the package managers (`npm`, `pnpm`, `yarn`) are named in `run` like project tools and found on `PATH`, so a check whose tool is absent is reported skipped; `terraform` runs `tofu` in an OpenTofu project, and `yarn` counts only from Yarn 2 on (what a `.yarnrc.yml` project uses). A project tool whose name has a `-` is run as `forge_exec_tool <name>` (`forge_exec_tool graphql-codegen --check`).
-
-A check that verifies generated code (`graphql-codegen --check`, `wrangler types --check`) takes `stage: codegen`: it runs after lint and before the typecheck, and when it fails the check stops there instead of reporting the typecheck errors stale generated code causes.
-
-
-## Files by role
-
-A rule never hard-codes where a tool keeps its files. `scope.files`, `when_changed`, check commands and a where `module` name a **file role** instead: `scope: {language: python, files: ["@django-migrations"]}`, `"!@python-tests"` to leave tests out, `forge_role @alembic-migrations "$f"` in a helper, `forge_role_files @adr` to list a role's files, `module: "@wrangler-types"` for a type a generated file declares. `forge apply` replaces each role by its effective patterns (Forge's defaults, the tool's declarative config, the project's `forge.yaml`), so the rule follows a project that moved its tests or migrations without a local copy of the rule. A role no pack defines fails when the rule is loaded. A role is a file of its pack, `roles/<name>.yaml` (its description, default patterns, and how the tool's own config changes them); the roles are listed in SPECS §15.4, and a new one is added to its pack and to that table. A pack adds its ecosystem's files to a role another pack owns with `part_of: [<role>]` (`node-modules` is part of `code`'s `installed-dependencies`): the lists Forge itself uses (dependency directories, tool caches, formatter configs, packaging and lock files) are such roles. Rule examples are written where Forge's defaults put the role's files.
-
-A check never runs a tool's command line itself: it asks the tool's adapter for an operation, `forge_do <tool> <operation> {files}` (SPECS §16). The adapter is a file of the pack that owns the tool, `adapters/<tool>.yaml`: the version ranges and each range's arguments, where the tool comes from, where a project configures it and how a `tool` target audits it. [Tool adapters](../adapters/) walks through an adapter file section by section. A project adds or replaces an adapter in `.forge/adapters/`; a pinned release stays Forge's (§17).
-
-What detection knows of an ecosystem is the pack's `ecosystem.yaml` (SPECS §5.3, §5.4): the facts it declares (`python.pm`) and the signals that set them (`uv.lock` → `uv`), where a package declares dependencies, which lock files resolve versions and with which reader, workspace declarations, what makes a library, the ecosystem's environment (`.venv`, `node_modules`) and how a place's tools run (`launchers`). A format that needs real parsing (a lock, a manifest's entries) is the pack's code in `crates/forge-ecosystems/src/<pack>/`, declared by name in the ecosystem's `code`. Entries from several packs are ordered by `rank`; a new package manager is a new pack with its own signals at a rank between the others'. A local pack's `ecosystem.yaml` adds to the built-in data, and replaces an entry of the same rank. A rule that keeps a derived file in sync after an edit (a lock) says how with `after_edit` (SPECS §8.7). See [Ecosystems and languages](../ecosystems-and-languages/).
-
-The setup `forge apply` proposes to the person (a cooldown, a lock, test plugins, a config file) is the pack's `offers/<name>.yaml` (SPECS §3.5): when it applies (active rules, facts, files present or absent, roles, dependencies), what it says, and what accepting does, as generic edits (`toml`, `json`, `lines`, `yaml_items`, `template`) and commands (`run`, an adapter's operation, `add` with the project's package manager). A project turns one off with `forge.yaml`'s `enforce` (`{off: <reason>}`), and adds or replaces one in `.forge/offers/`. See [Offers, extensions and builtin data](../offers-and-extensions/).
-
-
-## Asking the types engine: code questions
-
-A rule must never decide on names the project chose: `session.query()` is not a SQLAlchemy call because the receiver is called `session`, and a rename should neither hide a match nor create one. When a match depends on **what** an expression is, ask the engine with `where` on the ast-grep target, and say what the type must be, not how to find it:
-
-```yaml
-enforce:
-  - target: ast-grep
-    mode: forbid
-    rule: {pattern: "$S.query($$$)"}
-    where:
-      S: {type: {package: sqlalchemy, name: [Session, scoped_session, AsyncSession, async_scoped_session]}}
-examples:
-  deps: [{ecosystem: pypi, name: sqlalchemy, version: "2.0.44"}]
-  match:
-    - "from sqlalchemy.orm import Session as Db\n\n\ndef first(db: Db):\n    return db.query(int).first()\n"
-  no_match:
-    - "class Session:\n    def query(self, q: str) -> list[str]:\n        return [q]\n\n\ndef search(session: Session):\n    return session.query(\"text\")\n"
-```
-
-What you write:
-
-| Key | Meaning |
+| Field | Meaning |
 |---|---|
-| `package` | the installed package that **declares** the type: Python's import name (`sqlalchemy`, `pydantic`), npm's name (`zod`, `@prisma/client`; `@types/x` counts as `x`). Required, or `module`. |
-| `module` | the declaring module, matched by whole segments: `sqlalchemy.orm`, `zod/v4` (npm: the package and its file path without extension). |
-| `name` | the type's declared name (or a list): the library's own API name, never the alias a project imports it under. Optional: without it, any type of that package or module. |
-| `unknown: match` | also match when the checker does not know the type (`Any`, an unannotated parameter, `any`). Default: no match. |
-| `type: [{…}, {…}]` | a list of specs: one of them is enough (several packages, each with its own names). |
-| `not: {type: …}` | the expression is **not** such a type (for exemptions: "unless the receiver is a Zod schema"); `not: {declared: …}` likewise. |
+| `description` | One line: what the pack knows. Required. |
+| `when` | The pack's own condition; absent, it always holds (where its parent is active). |
+| `level` | `project` (default) or `user`; root packs only. |
+| `norms` | Text every session reads while the pack is active, each with an optional `when`. |
+| `code` | The pack extensions bound to this pack (bundled packs only); see [Setups and extensions](../setups-and-extensions/). |
+| `settings` | The shape of the pack's section of `forge.yaml`'s `settings`. |
+| `tool_off` | Tool diagnostics the pack switches off where it is active, each with a reason. |
 
-How it decides: the type checker infers the type of exactly the expression the metavariable is bound to (a name, `self.db`, `sessionmaker(e)()`, `items[0]` alike), resolves aliases and re-exports to the declaration, counts a subclass as its base (a project's `class AppSession(Session)` is a `Session`), and a type alias as the types it is made of, ignores type arguments (`list[Session]` is a `list`), and is satisfied by one member of a union (`Session | None`) or of an intersection (drizzle's `NodePgDatabase & { $client: Pool }` is a `NodePgDatabase`; an alias of an intersection, such as zustand's `UseBoundStore`, is named by the alias). It never looks at names in the project. The engine is a language server per language (Forge's pinned ty for Python; for TypeScript, the project's own TypeScript: its tsserver for 5 and 6, `tsc --lsp` from 7); your rule does not name it, so it can be replaced without touching a rule.
+The full format is in [chapter 02](../../reference/spec/02-packs/).
 
-Finding the right `package`, `module` and `name`: go to the type's definition in your editor and read where it is declared. That file decides, and it is sometimes an internal package (Vitest's `expect` is declared in `@vitest/expect`, not `vitest`). Prefer `module` when one package ships several APIs with the same names (Zod 4's `ZodString` is in `zod/v4`, Zod 3's in `zod/v3`).
+## Conditions
 
-Examples of such a rule are whole files, imports included (a receiver whose type cannot be resolved is unknown, and does not match), and `examples.deps` lists the packages, exact versions, they are type-checked against: none when the types are the standard library's (`{module: logging, name: Logger}`) or TypeScript's own (`{package: typescript, name: Map}`). `forge test --builtin --engine` installs them once into a cached project and runs every example, `no_match` ones included, through the checker and the types engine (`FORGE_TEST_ENGINE=1 cargo test -p forge-cli --test check engine_examples` does it as a test); without `--engine`, ast-grep alone only checks that the `match` examples match the pattern, and the `no_match` ones are skipped.
+Every `when:` in Forge is one condition language: `all`, `any`, `not` over **atoms**. A map with several keys is their
+`all`.
 
-When the engine sees a library's types only through a stub package (Django through `django-stubs`, Celery through `celery-types`), say so on the target: `needs: [{ecosystem: pypi, name: django-stubs}]`. Where the project does not depend on it, the rule is reported not enforced, with what to add, instead of passing in silence; `examples.deps` must install it.
+| Atom | Holds in a unit when |
+|---|---|
+| `files: [glob]` | a file of the unit matches |
+| `sources: [glob]` | a source file matches (not vendored, generated or in an environment) |
+| `content: {files, pattern}` | a line of a matching file matches |
+| `key: {file, at, …}` | a config file holds a key (of a kind, a value) |
+| `dep: {ecosystem, name, version?}` | the unit depends on the package, in the range |
+| `facts: {python.pm: uv}` | each fact has one of the values |
+| `packs: [id]` | one of the packs is active in the unit |
+| `roles: [role]` | one of the roles matches a file of the unit |
+| `env`, `local_file` | (run time only) a variable or a git-ignored file on this machine |
 
+A pack's, norm's, policy's, capability's and setup's `when` is judged at plan time, on the repository's files only. A
+rule's `when` is judged at run time and may read the machine. The full list of atoms and sites is in
+[chapter 03](../../reference/spec/03-conditions-and-facts/).
 
-### Declared names: what a name refers to
+## Levels
 
-For a function, decorator or class used by name, ask what the name **refers to** with `declared` instead of `type` (a function's type has no name, and TypeScript's type definition of a function is what it returns):
+A root pack is `project` level by default: judged on the repository's facts, per unit. A `level: user` pack has no
+`when`, is active in every user-level plan and never in a project, and holds only policies and capabilities. See
+[User level](../../guide/user-level/).
 
-```yaml
-    rule:
-      kind: call
-      pattern: "$F($$$)"
-      has: {field: arguments, has: {kind: keyword_argument, regex: "^allow_pickle[[:space:]]*=[[:space:]]*True$"}}
-    where:
-      F: {declared: {package: numpy, name: load}}
+## Norms
+
+A norm states what is true in the project, for Claude: "The project is managed with uv: dependencies are added with
+`uv add`." It never claims something enforces it, and never states machine state (installed tools, versions) — that
+goes to `forge status`. A norm with a `when` is written only for the units where it holds.
+
+Norms are written to `.claude/rules/forge-<pack id with / as ->.md` files, which Claude Code loads by itself. A
+convention that must hold is a [rule](../rules/), not a norm.
+
+## Project packs, rules and overrides
+
+A repository's `.forge/` holds its own items:
+
+- `.forge/packs/<pack>/`: a project pack, laid out like a bundled one. It declares no `code:` and no tool downloads.
+  A directory of `.forge/packs/` named like a bundled pack holds only child packs of it.
+- `.forge/rules/<name>.yaml`: a rule of the project, active wherever its `when` holds.
+- `.forge/rules/<pack id>/<name>.yaml`: a project rule belonging to that pack, active where the pack is. With the id
+  of a pack's rule, it overrides that rule whole; `forge status` shows `overridden by .forge/rules/<path>`.
+- The same for `.forge/policies/`, `.forge/capabilities/`, `.forge/setups/`; `.forge/roles/` and `.forge/commands/`
+  add or override a role or command model; a key of `.forge/data/<name>.yaml` overrides that key of the packs' data.
+
+## Validate and test
+
+```sh
+forge pack validate            # load the bundled and project packs; print every issue and warning
+forge pack validate path/to/packs   # validate a packs directory, laid out as .forge/packs/
+forge pack test                # run every test case of every rule, policy and capability
+forge pack test python/django  # the cases of a pack (and its subtree) or of items
+forge pack dump                # the loaded packs as JSON
 ```
 
-`declared` takes the same `package`, `module`, `name` and `unknown` keys. The metavariable is bound to a name or an attribute (`load`, `np.load`, `cp.exec`); the checker goes to the definition of its last name through import aliases, namespace imports and re-exports, so `from numpy import load as read` then `read(…)` matches and a project function called `load` does not. No subclasses count, and a name the checker cannot resolve (an unresolved import, an attribute of `Any`) or an expression that is not a name (`pick()(…)`) is unknown. Find the `package`, `module` and `name` with your editor's go to definition on the name. A rule can mix both: `{declared: …}` on the callee and `{type: …}` on an argument.
+Loading collects every issue before stopping, each printed as `<file>: <JSON pointer>: <message>`. `forge pack
+validate` exits 1 when there is an issue; any other command that loads packs with an issue does nothing else and exits 2.
+A rule without `tests` is an issue; a capability without them is a warning.
 
-TypeScript projects declare the global types they use (`@types/node`, `@types/bun`) in `compilerOptions.types`; the examples' project `forge test --engine` builds lists the `@types/*` packages of `examples.deps` there.
-
-### Deprecated uses
-
-`{deprecated: true}` asks whether a name is a use of a declaration marked `@deprecated`, as the project's TypeScript reports it: a call (of the overload it resolves to), a property, a type, an import, and an object literal key whose property is deprecated. `typescript/no-deprecated` asks it of every name, so one rule replaces lists of removed APIs per library.
-
-`where` works on `forbid` and `advise` targets, on metavariables bound to expressions: a match whose metavariable is bound to something else (a parameter's name, a type) cannot be asked, and is reported like a match whose engine could not answer, as `forge:forge/types <rule> was not checked: …`, never passed silently.
-
-## Examples are tests
-
-Every example is a test. The workspace's tests (`cargo test --workspace`, from a clone of Forge) validate every built-in pack and rule against the schemas, run the content lints, and run every example through the code that enforces it: grep and ast-grep targets (`forge-check`), guard targets (`forge-guard`), the extensions' checks (`forge-extensions`), type-aware rules (`forge-engine`). An example whose tool is not installed counts as not run, never as passed; `FORGE_TEST_INSTALL_TOOLS=1` installs the pinned tools into Forge's cache first.
-
-A `check` rule's examples are **fixtures**: files written into a temporary repository, which the check then examines as Stop would. `head` files are committed first; `files` are the change:
-
-```yaml
-examples:
-  match:
-    - head: {pyproject.toml: "[tool.coverage.report]\nfail_under = 90\n"}
-      files: {pyproject.toml: "[tool.coverage.report]\nfail_under = 75\n"}
-  no_match:
-    - files: {compose.yaml: "services:\n  db:\n    image: postgres:17\n"}
-```
-
-Only checks that need a whole project (test and migration runs, `astro check`, `ngc`, lock-file checks) may go without examples.
-
-For local packs and rules, `claude-forge packs lint --repo .` loads them with the built-in packs, validates them and reports the content lints' findings.
-
-Run `cargo test --workspace` before sending a pack, and `bun run dev` in `docs/` to see its page.
+`forge pack test` runs each case as a run would, with the real tools: a case whose tool is unavailable fails with the
+reason, and no case is skipped. Capability cases replay recorded selector answers; only
+`forge pack test --record <id>…` asks the selector, by hand.

@@ -4,7 +4,7 @@ import react from "@astrojs/react";
 import starlight from "@astrojs/starlight";
 import { defineConfig } from "astro/config";
 import type { AstroIntegration } from "astro";
-import { DATA, leaf, packs, REPO_URL, ROOT } from "./src/lib/data";
+import { DATA, leaf, packs, REPO_URL, ROOT, specChapters } from "./src/lib/data";
 import type { Pack } from "./src/lib/types";
 
 type SidebarItem = { label: string; link: string } | { label: string; collapsed?: boolean; items: SidebarItem[] };
@@ -39,14 +39,30 @@ function sidebar(): SidebarItem[] {
         { label: "Overview", link: "/lifecycle/" },
         { label: "forge apply", link: "/lifecycle/apply/" },
         { label: "During a session", link: "/lifecycle/session/" },
-        { label: "When Claude stops", link: "/lifecycle/stop/" },
+        { label: "When the agent stops", link: "/lifecycle/stop/" },
         { label: "Commit and CI", link: "/lifecycle/commit-ci/" },
         { label: "Status, diff and remove", link: "/lifecycle/maintenance/" },
       ],
     },
     {
-      label: "Packs",
+      label: "Writing packs",
       items: [
+        { label: "Packs", link: "/contributing/writing-packs/" },
+        { label: "Rules", link: "/contributing/rules/" },
+        { label: "Policies", link: "/contributing/policies/" },
+        { label: "Tools", link: "/contributing/tools/" },
+        { label: "Ecosystems and languages", link: "/contributing/ecosystems-and-languages/" },
+        { label: "Setups and extensions", link: "/contributing/setups-and-extensions/" },
+        { label: "Internals", link: "/contributing/internals/" },
+      ],
+    },
+    {
+      label: "Packs",
+      collapsed: true,
+      items: [
+        { label: "All rules", link: "/packs/rules/" },
+        { label: "All policies", link: "/packs/policies/" },
+        { label: "All capabilities", link: "/packs/capabilities/" },
         ...packItems(
           all,
           roots.filter((p) => p.level === "project").map((p) => p.id),
@@ -55,19 +71,6 @@ function sidebar(): SidebarItem[] {
           all,
           roots.filter((p) => p.level === "user").map((p) => p.id),
         ),
-        { label: "All rules", link: "/packs/rules/" },
-        { label: "All capabilities", link: "/packs/capabilities/" },
-      ],
-    },
-    {
-      label: "Contributing",
-      items: [
-        { label: "Writing packs", link: "/contributing/writing-packs/" },
-        { label: "Rule targets", link: "/contributing/rule-targets/" },
-        { label: "Tool adapters", link: "/contributing/adapters/" },
-        { label: "Ecosystems and languages", link: "/contributing/ecosystems-and-languages/" },
-        { label: "Offers, extensions, data", link: "/contributing/offers-and-extensions/" },
-        { label: "Internals", link: "/contributing/internals/" },
       ],
     },
     {
@@ -75,6 +78,7 @@ function sidebar(): SidebarItem[] {
       items: [
         { label: "CLI", link: "/reference/cli/" },
         { label: "Schemas", link: "/reference/schemas/" },
+        { label: "Specification", items: [{ label: "Overview", link: "/reference/spec/" }, ...specChapters().map((c) => ({ label: c.title, link: `/reference/spec/${c.slug}/` }))] },
       ],
     },
   ];
@@ -85,7 +89,7 @@ const forgeWatch: AstroIntegration = {
   name: "forge-watch",
   hooks: {
     "astro:server:setup": ({ server }) => {
-      server.watcher.add([join(ROOT, "packs"), DATA]);
+      server.watcher.add([join(ROOT, "packs"), join(ROOT, "spec"), DATA]);
       const restart = (file: string) => {
         if (file.startsWith(DATA)) utimesSync(join(ROOT, "docs", "astro.config.ts"), new Date(), new Date());
       };
@@ -102,7 +106,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: "Forge",
-      description: "Guardrails for Claude Code, from rule packs.",
+      description: "The rules, policies and capabilities of a repository, for Claude Code.",
       logo: { src: "./public/logo.svg" },
       favicon: "/favicon.svg",
       social: [{ icon: "github", label: "GitHub", href: REPO_URL }],

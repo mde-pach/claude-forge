@@ -1,22 +1,35 @@
 ---
 title: When Claude stops
-description: The Stop hook and the checks it runs on the turn's changes.
+description: The Stop check — the turn's change, judged by every active rule, before Claude hands back.
 ---
 
-When you send a prompt, `claude-forge hook user-prompt-submit` snapshots the working tree. When Claude ends its turn, `claude-forge hook stop` compares: if nothing changed during the turn, Claude stops freely. Otherwise it runs the active checks on **what changed during the turn**, commits made during the turn included. Files only you changed are not part of it; a file Claude changed is checked as a whole. If the check fails, the stop is blocked and Claude gets the findings, so it keeps working. After three blocks in a row it hands over to you; a new prompt starts the count again. The project's own checks (tests, type checks) are capped in time; Forge's overhead has a tight budget of its own.
+When Claude ends a turn, the `stop` hook judges the turn's change: every path whose content differs from the snapshot
+taken when the turn opened, commits made during the turn included. Your uncommitted work from before the turn,
+unchanged since, is not part of it.
 
-## The steps
+The run takes every phase in order — `format`, `lint`, `codegen`, `typecheck`, `migration`, `test` — and stops at the
+first failing one. It may download pinned tools and has a 300-second budget.
 
-The checks run in stages and stop at the first that fails: test integrity, `forbid` rules, format, lint, codegen, typecheck, migrations, tests. `forge check` runs the same steps outside a session.
+## What Claude gets
 
-## Files the change touched
+- **Error findings** block the stop: Claude reads them (errors first, then advice) and keeps working.
+- **Advice only** blocks once, so Claude reads it; the same tree is then let through.
+- **Nothing** lets the stop through.
 
-Outside `--all`, every finding in a file the change touched counts, whether Claude brought it or the file already had it: a `forbid` match, a lint finding, a type error, dead code. A finding in a file the change did not touch counts only when the change caused it (a caller it broke, a function whose last call it removed): Forge then runs the check on a copy of the base (the start of the turn, `HEAD` for a commit, the merge base in a pull request) and keeps what is new. Counting rules (`no-increase`, `no-decrease`) compare whole files.
+A finding in a file the turn did not change is compared with a run on the base: only what the turn caused counts.
 
-## Failing tests
+## When the stop is let through anyway
 
-A failing test blocks, whatever its cause, including a missing database or network, and whether it already failed before the turn. Claude reads the failure as the test run printed it. The Stop limits still apply: after three blocks in a turn, or when Claude stops again without changing anything, it hands over to you.
+- The tree is the same as at the turn's start, or already passed.
+- The tree already failed and Claude was shown the findings once: it may stop with them left, and you get the note
+  `Claude stopped with the Stop check's findings left after being shown them once; run forge check to see them.`
+- The stop was blocked three times in the turn.
+- The check could not run at all (the packs do not load, the tree cannot be read): you get a note; Claude is not
+  blocked by Forge's own failure.
 
-## Advice
+Run `forge check` yourself to see what was left.
 
-Advisory checks report what Claude may have a reason to leave as it is: each finding blocks Stop once per turn, after any failing check, so Claude acts on it or says why it does not apply. A check that could not run is a note for you, never advice.
+## Turns and the stop record
+
+A blocked stop keeps the turn open; a stop let through ends it. Your next prompt opens a new turn with a new snapshot.
+Without a snapshot (the first prompt's snapshot failed), Stop judges every uncommitted change.

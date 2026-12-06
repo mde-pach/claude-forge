@@ -1,79 +1,113 @@
 ---
 title: Configuration
-description: Adjust detected packs and rules with forge.yaml, local packs and local rules.
+description: forge.yaml — pack selection, decisions, accepted findings, roles and pack settings; and the personal file.
 ---
 
-Most projects need no configuration: Forge activates packs from your manifests, lock files and sources. Three optional inputs adjust the result. Forge never rewrites them, and Claude must ask before editing them.
-
-## `forge.yaml`
+`forge.yaml`, at the repository root, is the project's configuration. It is optional: without it, activation alone
+decides the packs, every active rule binds everyone (undecided), and nothing is accepted. Forge writes it only to
+record your answers to `forge apply`'s questions, keeping the rest of the file, comments included.
 
 ```yaml
-forge: "0.6"                      # required: the Forge version the file is written for (major.minor)
 packs:
-  add: [typescript/zod]           # activate a pack (and its ancestors)
-  remove: [typescript/playwright] # deactivate a pack and its sub-packs
-enforce:                          # who each rule is enforced for
-  python: project                 # every python rule, for everyone
-  python/ruff: local              # left to each person (their .forge/local/forge.yaml)
-  python/pytest/run: {off: "The suite needs a GPU; it runs in CI only."}
-accept:                           # a config change the ratchet reported, made on purpose
-  - rule: typescript/config-ratchet
-    change: "biome.json: linter.rules.suspicious.noExplicitAny error -> warn"
-    reason: Migrating the legacy API client; back to error by Q3.
+  add: [python/django]
+  remove: [docker]
+decisions:
+  python: project
+  python/django/no-raw-sql: {off: "the reporting module builds SQL by design"}
+  typescript/biome: personal
+accept:
+  - rule: python/ruff
+    file: "scripts/legacy/**"
+    reason: "kept as it was imported; rewritten next quarter"
+roles:
+  django-migrations: {set: ["db/migrations/**"]}
+settings:
+  python: {untyped-packages: source}
 ```
 
-Each active rule is enforced for the project (everyone, CI included), left to each person, or off with a reason; a [capability](../capabilities/) is turned off the same way, by its id. An entry names a pack or a rule, and the most specific one decides. `forge apply` asks about the rules nobody decided yet, a pack at a time, and writes your answers here; until someone decides, a rule is enforced for the project.
+Its schema is [`forge`](../../reference/schemas/#forge); the full format is in
+[chapter 07](../../reference/spec/07-decisions/). A key Forge does not know, a value of the wrong shape, or an invalid
+id stops every command with `forge: forge.yaml: /<path>: <error>`. An id that names nothing Forge loaded is reported
+as a note and ignored.
 
-To be stricter than your team on a repository, take the rules it leaves to each person (or turns off) in `.forge/local/forge.yaml`, which is never committed:
+## Pack selection
+
+Packs activate themselves from the repository's facts. `packs` overrides that:
+
+- `add: [<pack id>]` activates each pack, and the ancestors of a child pack, in every unit, whatever their conditions.
+- `remove: [<pack id>]` deactivates each pack everywhere, with every pack nested under it and every pack whose
+  condition needs it.
+
+`forge status` shows the cause `added in forge.yaml` or `removed in forge.yaml`.
+
+## Decisions
+
+A decision says who a rule, policy, capability or setup binds:
+
+| Decision | Rule or policy | Capability | Setup |
+|---|---|---|---|
+| `project` (or no decision) | Enforced for everyone: in every session, at commit and in CI. | Active. | Proposed by `forge apply`. |
+| `personal` | Enforced only for each person who takes it, in their sessions and commit checks; not in CI. | Active only for those who take it. | Not proposed. |
+| `{off: <reason>}` | Enforced by nothing. | Not active. | Never proposed. |
+
+A key of `decisions` is an item id or a pack id. An item is decided by its own entry, else by its nearest enclosing
+pack's: `python/django/no-raw-sql` looks for its own id, then `python/django`, then `python`. Deciding a pack `off`
+turns its rules off, not the pack: its norms stay.
+
+An active item with no deciding entry is **undecided**: it binds as `project`, and `forge status` lists it under
+`Undecided:` until someone decides. `forge apply` at a terminal asks about undecided rules (see
+[forge apply](../../lifecycle/apply/)).
+
+Turning a rule `off` never switches the setting off in your tool: Forge stops requiring it, and the tool keeps running
+your other settings.
+
+## The personal file
+
+`.forge/personal/forge.yaml` holds one person's own decisions and is never committed (`forge apply` writes
+`.forge/personal/.gitignore`). Its `decisions` may only say `personal`:
 
 ```yaml
-enforce:
-  python/ruff: local
+decisions:
+  typescript/biome: personal
 ```
 
-Those rules are enforced by your hooks and your pre-commit hook only, never in CI, and `forge status` lists them `(just me)`. The local file only adds: it cannot turn off a rule the project enforces.
+An entry takes an item the project decided `personal` or `off`; for an item the project already binds, it changes
+nothing. A personal rule's settings entries go to `.claude/settings.local.json` and its tool settings to
+`.forge/personal/tools/`, recorded on your machine only.
 
-### Where the tools' settings go
+## Accepting a finding
 
-The settings of the rules your project enforces (ruff's codes, ty's levels, Biome's, oxlint's and ESLint's rules, tsc's options) are in `.forge/tools/`, which `forge apply` writes and your project's own config includes: one line it adds once (`extend = ".forge/tools/ruff.toml"`, `"extends": ["./.forge/tools/biome.settings.json"]`), or the config it creates where you have none. ty's config includes no other file, so its levels are written in `ty.toml` or `[tool.ty.rules]`. Commit `.forge/tools/` with the rest. Running `ruff check` or `biome lint` yourself then gives the same verdict as Forge's checks.
-
-Your own config stays the authority: a setting of yours that turns a project rule's code off wins, and `forge apply` and `forge status` say so (a ruff `select` replaces what the file it extends selects: make it `extend-select`).
-
-Your own rules' settings go in `.forge/local/tools/`, which includes the project's config and is never committed. Forge's checks pass it to the tool; in your agent's session, `TY_CONFIG_FILE` and `BIOME_CONFIG_PATH` point to it, and for the other tools the agent is told the option to pass.
-
-`accept` answers the config ratchet (`python/config-ratchet`, `typescript/config-ratchet`): when a tool config is loosened (a lint rule lowered, a strict flag removed, a path excluded, a coverage threshold lowered), the check fails at Stop, at pre-commit and in CI with one line per setting. Copying that line into `accept` with a reason records the change as deliberate. When the commit-time check refuses a commit, it prints the entry to paste: a whole `forge.yaml` (with its `forge:` line) where the repository has none, else the entry for its `accept:` list. The file format is in [Schemas](../../reference/schemas/#forge).
-
-### Compose services that are not test dependencies
-
-`docker/compose/tests-use-testcontainers` advises starting each third-party service of a compose file (a service run from someone else's image, with no `build:`) with Testcontainers in the tests. Reverse proxies, admin UIs and observability images (nginx, Traefik, pgAdmin, Grafana, Jaeger, …) are not counted. A service of your own that no test depends on is named here:
+When a rule is right in general and wrong in one place, accept its findings there instead of turning it off:
 
 ```yaml
-docker:
-  compose:
-    not-dependencies: [mock-api, mailpit]
+accept:
+  - rule: python/ruff
+    file: "scripts/legacy/**"
+    reason: "kept as it was imported; rewritten next quarter"
+  - rule: python/no-stub
+    text: "src/api.py:12 Function body is a placeholder"
+    reason: "the endpoint is stubbed until the provider ships"
 ```
 
-## File roles
+`rule` and `reason` are required, and at least one of `file` (a glob) or `text` (the finding's message, with or
+without its `path:line ` prefix). An accepted finding is dropped from the run: it neither blocks nor shows as advice.
+`forge check` prints, under a failing run, the entries to paste for each failing finding.
 
-Rules name the files they are about by role (`@python-tests`, `@alembic-migrations`, `@dockerfile`, …), never by globs of their own. A role starts from Forge's defaults, which the tool's own config replaces when Forge can read it as data: pytest's `testpaths` and `python_files`, `alembic.ini`'s `script_location`, `schema.prisma`'s generator `output`. Code configs (`vitest.config.ts`, …) are never run, so a layout they set goes in `forge.yaml`:
+## Roles
+
+A **file role** is a named set of files a pack defines (`python-tests`, `django-migrations`); rules and conditions use
+it as `@role`. Packs read most roles from your tools' configs. Change one for this project:
 
 ```yaml
-files:
-  python-tests: {add: ["integration/**/check_*.py"]}   # added to the role
-  e2e-tests: {set: ["apps/web/e2e/**"]}                # replaces the defaults and the tool's config
-  typeorm-datasource: {set: [src/data-source.ts]}      # a role with no default
+roles:
+  django-migrations: {add: ["legacy/migrations/**"]}   # add patterns
+  python-generated: {set: ["gen/**"]}                   # replace them
 ```
 
-`forge status` lists each role the active rules use, its patterns and where each comes from, and says when one matches no file; a rule whose role has no pattern is reported as not enforced rather than run on other files.
+`forge status` lists each role's effective patterns and where each came from.
 
-## Local packs and rules
+## Pack settings
 
-- `.forge/packs/<id>/` holds a pack in the same layout as the built-in ones (`pack.yaml`, `rules/*.yaml`). See [Writing packs](../../contributing/writing-packs/).
-- `.forge/rules/*.yaml` holds standalone rules in the same format. A local rule whose `id` equals a pack rule's id replaces it; a new id adds a rule.
-- `.forge/capabilities/*.yaml` holds standalone [capabilities](../capabilities/), replacing or adding to the packs' ones the same way.
-
-Rules have no parameters; a local rule of the same id is how you adapt one: copy the rule file from its page (under "How it is enforced") into `.forge/rules/<name>.yaml` and change it, for example add `"!path/to/file.ts"` to `scope.files` to exempt a file. `claude-forge packs lint --repo .` reports the content lints on your local packs and rules.
-
-## YAML
-
-Pack files, rule files, capability files and `forge.yaml` are read with a strict YAML parser: no anchors, aliases or tags, and duplicate keys are rejected.
+A pack may declare settings in its `pack.yaml`; your values go under `settings`, keyed by the pack id, and are
+validated against the pack's shape. The `python` pack, for example, takes `untyped-packages: any | source`: how the
+type service treats installed packages without typing.

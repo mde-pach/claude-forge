@@ -1,22 +1,53 @@
 ---
-// One page per capability, under All capabilities.
+// One page per capability: when the selector picks it, how it is delivered, its test prompts, its text and file.
+import { Code } from "@astrojs/starlight/components";
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import CapabilityPage from "../../../components/CapabilityPage.astro";
-import { leaf, packs, REPO_URL } from "../../../lib/data";
-import { ITEMS } from "../../../sessions/data.js";
+import { blobUrl, inlineYaml, leaf, markdown, packs, packUrl, REPO_URL, source, url } from "../../../lib/data";
 
 export function getStaticPaths() {
-  return [...packs().values()].flatMap((pack) => (pack.capabilities ?? []).map((capability) => ({ params: { id: capability.id }, props: { capability } })));
+  return [...packs().values()].flatMap((pack) => pack.capabilities.map((c) => ({ params: { id: c.id }, props: { c } })));
 }
 
-const { capability } = Astro.props;
+const { c } = Astro.props;
+const selected = c.tests?.selected ?? [];
+const notSelected = c.tests?.not_selected ?? [];
 const headings = [
-  { depth: 2, slug: "when-claude-gets-it", text: "When Claude gets it" },
-  ...(ITEMS.some((x: { id: string }) => x.id === capability.id) ? [{ depth: 2, slug: "in-a-session", text: "In a session" }] : []),
-  ...(capability.examples ? [{ depth: 2, slug: "examples", text: "Examples" }] : []),
+  { depth: 2, slug: "relevant", text: "When it is selected" },
+  ...(selected.length + notSelected.length ? [{ depth: 2, slug: "tests", text: "Tests" }] : []),
+  { depth: 2, slug: "text", text: "What the agent reads" },
+  { depth: 2, slug: "file", text: "Capability file" },
 ];
 ---
 
-<StarlightPage frontmatter={{ title: leaf(capability.id), description: capability.description, editUrl: `${REPO_URL}/edit/main/packs/${capability.file}` }} headings={headings}>
-  <CapabilityPage capability={capability} />
+<StarlightPage frontmatter={{ title: leaf(c.id), description: c.description, editUrl: `${REPO_URL}/edit/main/${c.file}` }} headings={headings}>
+  <p><code>{c.id}</code> · a capability of the <a href={packUrl(c.pack)}>{c.pack}</a> pack</p>
+  <p>{c.description}</p>
+  <dl class="forge-props">
+    <div><dt>Active when</dt><dd>the <a href={packUrl(c.pack)}>{c.pack}</a> pack is active{c.when !== undefined && <>, and <code>{inlineYaml(c.when)}</code></>}</dd></div>
+    <div><dt>Delivered</dt><dd>{c.deliver === "inject" ? <>inject: its text is added to the agent's context</> : <>on demand: one line names it; the agent runs <code>claude-forge use {leaf(c.id)}</code> for the text (the whole id when another active capability has that name)</>}</dd></div>
+    {c.threshold !== undefined && <div><dt>Threshold</dt><dd>{c.threshold}</dd></div>}
+  </dl>
+
+  <h2 id="relevant">When it is selected</h2>
+  <p>The <a href={url("guide/capabilities/")}>capability selector</a> picks it at a trigger when one of these statements holds for the task. The selector reads them; the agent does not.</p>
+  <ul>{c.relevant.map((s) => <li>{s}</li>)}</ul>
+
+  {
+    selected.length + notSelected.length > 0 && (
+      <>
+        <h2 id="tests">Tests</h2>
+        <h3>Selected for</h3>
+        <ul>{selected.map((s) => <li>{s}</li>)}</ul>
+        <h3>Not selected for</h3>
+        <ul>{notSelected.map((s) => <li>{s}</li>)}</ul>
+      </>
+    )
+  }
+
+  <h2 id="text">What the agent reads</h2>
+  <div class="forge-context"><Fragment set:html={markdown(c.text)} /></div>
+
+  <h2 id="file">Capability file</h2>
+  <p><a href={blobUrl(c.file)}><code>{c.file}</code></a></p>
+  <Code code={source(c.file)} lang="yaml" />
 </StarlightPage>

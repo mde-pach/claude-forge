@@ -1,9 +1,9 @@
 ---
 title: Forge
-description: Guardrails for Claude Code, from rule packs.
+description: Rules, policies, norms and capabilities for Claude Code, from packs.
 template: splash
 hero:
-  tagline: One binary sets up Claude Code for your stack from rule packs — context, permissions, a Bash guard, checks after each edit and when Claude stops — and the repository keeps only config, the lock and the rules files.
+  tagline: One binary reads packs about your stack and sets up Claude Code for the repository — the norms Claude reads, the policies that decide its tool calls, and the rules checked after each edit, when Claude stops, at commit and in CI.
   image:
     html: '<forge-mascot class="forge-hero-mascot" label="Forge, the anvil mascot"></forge-mascot>'
   actions:
@@ -13,36 +13,43 @@ hero:
     - text: Browse the packs
       link: packs/python/
       variant: secondary
-    - text: The lifecycle
-      link: lifecycle/
+    - text: The specification
+      link: reference/spec/
       variant: minimal
 ---
 
 import { Card, CardGrid } from "@astrojs/starlight/components";
 import MascotScript from "../../components/MascotScript.astro";
-import SessionFork from "../../components/sessions/SessionFork.astro";
 
 <MascotScript />
 
-<SessionFork />
-
 <CardGrid>
-  <Card title="One binary" icon="seti:rust">
-    The checks, guards and helpers live in `claude-forge`, not in your repository. Forge needs no Python, Node or Bun of its own.
+  <Card title="Packs" icon="puzzle">
+    A pack is what Forge knows about one technology: Python, Django, uv, Terraform. Forge activates the packs whose
+    condition holds in each part of your repository. [Writing packs](contributing/writing-packs/)
   </Card>
-  <Card title="Closest native place" icon="setting">
-    Your linter and type checker first, then ast-grep, then Claude Code permissions and the sandbox, then hooks.
+  <Card title="Rules" icon="approve-check">
+    A rule is a convention the project holds, checked only by deterministic facts: your own tools' diagnostics,
+    structural patterns, configuration keys, files, or a command. [Rules](contributing/rules/)
   </Card>
-  <Card title="True messages only" icon="approve-check">
-    What Claude sees is actionable and free of Forge's internals; notes for you go to `forge status` and never block.
+  <Card title="Policies" icon="warning">
+    Permissions, command guards, sandbox settings and behaviours decide Claude's tool calls before they run.
+    [Policies](contributing/policies/)
   </Card>
-  <Card title="Rules are data" icon="document">
-    One YAML file per rule, in a tree of packs — language, package, sub-package — with examples that are also tests.
-  </Card>
-  <Card title="Structural guards" icon="seti:shell">
-    Bash commands are parsed: a quoted argument or a heredoc body is data, never a command.
-  </Card>
-  <Card title="Audits, never edits" icon="magnifier">
-    Forge checks your Biome, ruff, ty and tsc configs against each rule and tells you the snippet to add.
+  <Card title="Norms and capabilities" icon="open-book">
+    Norms are what every session reads; capabilities are procedures Claude gets only when the task needs them.
+    [Capabilities](guide/capabilities/)
   </Card>
 </CardGrid>
+
+## How it runs
+
+| When | What Forge does |
+|---|---|
+| [`forge apply`](lifecycle/apply/) | Plans the repository, asks who each rule binds, writes the norms files, settings entries, hook entries and tool configs, and records them in `forge.lock`. |
+| [During a session](lifecycle/session/) | Answers Claude Code's hooks: decides tool calls, checks each edit, gives capabilities. |
+| [When Claude stops](lifecycle/stop/) | Runs the turn's change; error findings keep Claude working. |
+| [Commit and CI](lifecycle/commit-ci/) | `forge check --changed` and `forge check --since <ref>` run the same rules on the commit and the branch. |
+
+The [specification](reference/spec/) is the reference for every behaviour; this site teaches it and lists every
+bundled [pack](packs/python/), [rule](packs/rules/), [policy](packs/policies/) and [capability](packs/capabilities/).
