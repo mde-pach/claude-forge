@@ -61,15 +61,29 @@ pub fn process_alive(pid: u32) -> bool {
         .is_ok_and(|s| s.success())
 }
 
-/// A buffer a reader thread fills.
-type Buffer = Arc<Mutex<Vec<u8>>>;
+/// Checks `f` every 20 ms for at most `wait`; whether it ever held. The one wait of the harness.
+pub fn poll(wait: Duration, mut f: impl FnMut() -> bool) -> bool {
+    let end = Instant::now() + wait;
+    loop {
+        if f() {
+            return true;
+        }
+        if Instant::now() >= end {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
 
-fn text_of(buffer: &Buffer) -> String {
+/// A buffer a reader thread fills.
+pub(crate) type Buffer = Arc<Mutex<Vec<u8>>>;
+
+pub(crate) fn text_of(buffer: &Buffer) -> String {
     String::from_utf8_lossy(&buffer.lock().unwrap_or_else(|e| e.into_inner())).into_owned()
 }
 
 /// Copies everything `source` gives into `buffer` until it ends.
-fn pump(mut source: impl Read + Send + 'static, buffer: Buffer) -> JoinHandle<()> {
+pub(crate) fn pump(mut source: impl Read + Send + 'static, buffer: Buffer) -> JoinHandle<()> {
     std::thread::spawn(move || {
         let mut chunk = [0u8; 8192];
         loop {
@@ -83,11 +97,8 @@ fn pump(mut source: impl Read + Send + 'static, buffer: Buffer) -> JoinHandle<()
 
 /// Waits up to two seconds for reader threads to drain what the ended process left in its pipes. A grandchild that
 /// keeps a pipe open (a detached server) never ends a reader: it is left behind, not waited for.
-fn drain(readers: &mut Vec<JoinHandle<()>>) {
-    let end = Instant::now() + Duration::from_secs(2);
-    while readers.iter().any(|r| !r.is_finished()) && Instant::now() < end {
-        std::thread::sleep(Duration::from_millis(20));
-    }
+pub(crate) fn drain(readers: &mut Vec<JoinHandle<()>>) {
+    poll(Duration::from_secs(2), || readers.iter().all(JoinHandle::is_finished));
     for reader in std::mem::take(readers) {
         if reader.is_finished() {
             let _ = reader.join();
@@ -156,36 +167,22 @@ impl Running {
 
     /// Whether the process ended within `wait`.
     pub fn exited_within(&mut self, wait: Duration) -> bool {
-        let end = Instant::now() + wait;
-        while Instant::now() < end {
-            if !self.is_running() {
-                return true;
-            }
-            std::thread::sleep(Duration::from_millis(50));
-        }
-        !self.is_running()
+        poll(wait, || !self.is_running())
     }
 
     /// Waits up to `secs` for `cond`; panics, showing the output so far, when it never holds.
     #[track_caller]
-    pub fn wait_for(&mut self, what: &str, secs: u64, mut cond: impl FnMut() -> bool) -> &mut Self {
-        let end = Instant::now() + Duration::from_secs(secs);
-        loop {
-            if cond() {
-                return self;
-            }
-            if Instant::now() >= end {
-                let running = self.is_running();
-                panic!(
-                    "`{}`: {what} did not happen within {secs} s (the process is {})\n--- stdout\n{}\n--- stderr\n{}",
-                    self.shown,
-                    if running { "still running" } else { "gone" },
-                    self.stdout(),
-                    self.stderr()
-                );
-            }
-            std::thread::sleep(Duration::from_millis(50));
+    pub fn wait_for(&mut self, what: &str, secs: u64, cond: impl FnMut() -> bool) -> &mut Self {
+        if !poll(Duration::from_secs(secs), cond) {
+            let state = if self.is_running() { "still running" } else { "gone" };
+            panic!(
+                "`{}`: {what} did not happen within {secs} s (the process is {state})\n--- stdout\n{}\n--- stderr\n{}",
+                self.shown,
+                self.stdout(),
+                self.stderr()
+            );
         }
+        self
     }
 
     /// Waits up to `secs` for `path` to exist.

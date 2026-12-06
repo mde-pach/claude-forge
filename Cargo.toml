@@ -33,7 +33,6 @@ fancy-regex = "0.19"
 flate2 = "1.1"
 imara-diff = "0.2"
 indexmap = { version = "2", features = ["serde"] }
-insta = "1.49"
 jsonschema = { version = "0.60", default-features = false }
 nodejs-semver = "7"
 percent-encoding = { version = "2.3", default-features = false, features = ["std"] }

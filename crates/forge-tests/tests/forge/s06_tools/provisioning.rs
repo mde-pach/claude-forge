@@ -95,8 +95,7 @@ fn s06_85_a_pin_is_installed_under_its_tool_and_version() {
 
 #[test]
 fn s06_86_concurrent_processes_install_a_pin_once() {
-    let cache =
-        tempfile::Builder::new().prefix("ftc.").tempdir_in(forge_tests::paths::temp_base()).expect("test setup");
+    let cache = tempfile::Builder::new().prefix("").tempdir_in(forge_tests::paths::run_root()).expect("test setup");
     let cache_dir = cache.path().to_path_buf();
     let pin = bundled_pin(ACTIONLINT);
 

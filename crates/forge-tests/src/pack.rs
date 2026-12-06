@@ -133,11 +133,16 @@ impl Pack {
 
     fn write_at(&self, dir: &Path) {
         write(&dir.join("pack.yaml"), &to_yaml(&Value::Object(self.manifest.clone())));
-        for (rel, text) in &self.files {
-            write(&dir.join(rel), text);
-        }
+        self.write_items(dir);
         for child in &self.children {
             child.write_at(&dir.join(&child.id));
+        }
+    }
+
+    /// Writes the pack's item files only (no `pack.yaml`) into `dir`: a project's `.forge/` has a pack's layout.
+    pub(crate) fn write_items(&self, dir: &Path) {
+        for (rel, text) in &self.files {
+            write(&dir.join(rel), text);
         }
     }
 }

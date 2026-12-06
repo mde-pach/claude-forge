@@ -10,12 +10,11 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::sync::{Arc, Mutex};
 
 use crate::files::file_sha256;
 use crate::project::Project;
-use crate::run::{Run, run_command};
+use crate::run::Run;
 
 /// One request an [`HttpServer`] got.
 #[derive(Debug, Clone, Default)]
@@ -157,10 +156,14 @@ pub fn release_dir(p: &Project, releases: &[(&str, &Path)], good_sums: bool) -> 
         make_executable(&stage.join("claude-forge"));
         fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("cannot create {}: {e}", dir.display()));
         let asset = format!("{name}.tar.gz");
-        let mut tar = Command::new("tar");
-        tar.arg("-czf").arg(dir.join(&asset)).arg("-C").arg(p.sandbox().join("stage")).arg(&name);
-        let run = run_command(tar, None, format!("tar -czf {asset}"));
-        assert_eq!(run.code, 0, "cannot pack {asset}\n{run:?}");
+        p.program("tar")
+            .arg("-czf")
+            .arg(dir.join(&asset))
+            .arg("-C")
+            .arg(p.sandbox().join("stage"))
+            .arg(&name)
+            .run()
+            .success();
         let sum = if good_sums { file_sha256(&dir.join(&asset)) } else { "0".repeat(64) };
         fs::write(dir.join("SHA256SUMS"), format!("{sum}  {asset}\n"))
             .unwrap_or_else(|e| panic!("cannot write SHA256SUMS: {e}"));
@@ -193,15 +196,7 @@ pub fn launched(run: &Run) -> bool {
 /// Runs `program` (not the sandbox's `claude-forge`: an installed copy, a script) in `dir` with the project's
 /// environment plus `envs`.
 pub fn run_program(p: &Project, program: &Path, args: &[&str], envs: &[(&str, &str)], dir: &Path) -> Run {
-    let mut cmd = Command::new(program);
-    cmd.args(args).current_dir(dir).env_clear();
-    for (k, v) in p.base_env() {
-        cmd.env(k, v);
-    }
-    for (k, v) in envs {
-        cmd.env(k, v);
-    }
-    run_command(cmd, None, format!("{} {}", program.display(), args.join(" ")))
+    envs.iter().fold(p.program(program).args(args).in_dir(dir), |cmd, (k, v)| cmd.env(k, *v)).run()
 }
 
 #[track_caller]

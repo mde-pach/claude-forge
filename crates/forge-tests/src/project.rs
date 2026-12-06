@@ -3,14 +3,13 @@
 use std::cell::{Cell, RefCell};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use serde_json::Value;
 use tempfile::TempDir;
 
 use crate::pack::{Pack, write};
 use crate::paths;
-use crate::run::{Forge, Run, run_command};
+use crate::run::{Forge, Run};
 use crate::session::Session;
 use crate::yaml::Doc;
 
@@ -64,10 +63,9 @@ impl Project {
     /// A fresh sandbox whose project directory is not a git repository.
     pub fn without_git() -> Self {
         let bin = paths::require_forge_bin();
-        let base = paths::temp_base();
-        fs::create_dir_all(&base).unwrap_or_else(|e| panic!("cannot create {}: {e}", base.display()));
+        let base = paths::run_root();
         let temp = tempfile::Builder::new()
-            .prefix("ft.")
+            .prefix("")
             .tempdir_in(&base)
             .unwrap_or_else(|e| panic!("cannot make a temp dir in {}: {e}", base.display()));
         // The physical path: Forge keys a repository's state by it (spec 12.46), and macOS's /tmp is a link.
@@ -248,39 +246,45 @@ impl Project {
         self
     }
 
+    /// Project items: `items`' item files written into `.forge/`, which has a pack's layout (no `pack.yaml`).
+    fn items(&self, items: Pack) -> &Self {
+        items.write_items(&self.path(".forge"));
+        self
+    }
+
     /// A project rule, `.forge/rules/<rel>.yaml` (`rel` is `name` or `<pack id>/<name>`).
     pub fn rule(&self, rel: &str, doc: impl Into<Doc>) -> &Self {
-        self.yaml(&format!(".forge/rules/{rel}.yaml"), doc)
+        self.items(Pack::new("").rule(rel, doc))
     }
 
     /// A project policy, `.forge/policies/<rel>.yaml`.
     pub fn policy(&self, rel: &str, doc: impl Into<Doc>) -> &Self {
-        self.yaml(&format!(".forge/policies/{rel}.yaml"), doc)
+        self.items(Pack::new("").policy(rel, doc))
     }
 
     /// A project capability, `.forge/capabilities/<rel>.yaml`.
     pub fn capability(&self, rel: &str, doc: impl Into<Doc>) -> &Self {
-        self.yaml(&format!(".forge/capabilities/{rel}.yaml"), doc)
+        self.items(Pack::new("").capability(rel, doc))
     }
 
     /// A project setup, `.forge/setups/<rel>/setup.yaml`.
     pub fn setup(&self, rel: &str, doc: impl Into<Doc>) -> &Self {
-        self.yaml(&format!(".forge/setups/{rel}/setup.yaml"), doc)
+        self.items(Pack::new("").setup(rel, doc))
     }
 
     /// A project role, `.forge/roles/<name>.yaml`.
     pub fn role(&self, name: &str, doc: impl Into<Doc>) -> &Self {
-        self.yaml(&format!(".forge/roles/{name}.yaml"), doc)
+        self.items(Pack::new("").role(name, doc))
     }
 
     /// A project command model, `.forge/commands/<name>.yaml`.
     pub fn command(&self, name: &str, doc: impl Into<Doc>) -> &Self {
-        self.yaml(&format!(".forge/commands/{name}.yaml"), doc)
+        self.items(Pack::new("").command(name, doc))
     }
 
     /// Project data, `.forge/data/<name>.yaml`.
     pub fn data(&self, name: &str, doc: impl Into<Doc>) -> &Self {
-        self.yaml(&format!(".forge/data/{name}.yaml"), doc)
+        self.items(Pack::new("").data(name, doc))
     }
 
     // ----- file assertions -----
@@ -332,16 +336,8 @@ impl Project {
         I: IntoIterator<Item = S>,
         S: AsRef<str>,
     {
-        let args: Vec<String> = args.into_iter().map(|a| a.as_ref().to_string()).collect();
-        let mut cmd = Command::new("git");
-        cmd.args(&args).current_dir(&self.root).env_clear();
-        for (k, v) in self.base_env() {
-            cmd.env(k, v);
-        }
-        let run = run_command(cmd, None, format!("git {}", args.join(" ")));
-        if run.code != 0 {
-            panic!("git failed\n{run:?}");
-        }
+        let run = self.program("git").args(args.into_iter().map(|a| a.as_ref().to_owned())).run();
+        run.success();
         run.stdout
     }
 
@@ -396,7 +392,13 @@ impl Project {
 
     /// A `claude-forge` command to configure (env, stdin, cwd, name) before `.run()`.
     pub fn forge_cmd(&self) -> Forge<'_> {
-        Forge::new(self)
+        self.program(self.sandbox_bin().join("claude-forge"))
+    }
+
+    /// Any program (looked up on the sandbox's `PATH` when it is a bare name) run in the project with the
+    /// sandbox's environment, configured as [`Project::forge_cmd`] is.
+    pub fn program(&self, program: impl Into<PathBuf>) -> Forge<'_> {
+        Forge::new(self, program.into())
     }
 
     /// `forge status --json` (spec 11.20), which must exit 0.
@@ -425,11 +427,6 @@ impl Project {
     /// A Claude Code session in this project, to drive the hooks (chapter 09).
     pub fn session(&self) -> Session<'_> {
         Session::new(self)
-    }
-
-    /// The insta settings that redact this sandbox's paths and what changes between runs (see [`crate::snapshot`]).
-    pub fn snapshot_settings(&self) -> insta::Settings {
-        crate::snapshot::settings(self)
     }
 }
 

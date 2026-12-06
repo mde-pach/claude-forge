@@ -338,8 +338,6 @@ fn s02_64_match_needs_a_finding_and_no_match_none() {
 #[test]
 fn s02_65_a_case_whose_tool_is_unavailable_fails() {
     let p = Project::new();
-    p.private_cache();
-    p.file("../empty-tool-cache/.keep", "");
     p.pack(&Pack::new("acme").rule(
         "no-eval",
         // ruff is a pinned tool, run through the tool table; ast-grep patterns run inside Forge and never lack a tool
@@ -355,12 +353,7 @@ fn s02_65_a_case_whose_tool_is_unavailable_fails() {
         }),
     ));
 
-    let run = p
-        .forge_cmd()
-        .args(["pack", "test", "acme/no-eval", "--json"])
-        .env("FORGE_NO_DOWNLOAD", "1")
-        .env("FORGE_TOOL_CACHE", p.sandbox().join("empty-tool-cache").display().to_string())
-        .run();
+    let run = p.cold(["pack", "test", "acme/no-eval", "--json"]).env("FORGE_NO_DOWNLOAD", "1").run();
 
     run.exit(1);
     let cases = run.json_lines();

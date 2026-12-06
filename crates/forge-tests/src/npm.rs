@@ -125,13 +125,11 @@ impl Project {
         if !node.exists() {
             std::os::unix::fs::symlink(&bun, &node).unwrap_or_else(|e| panic!("cannot link {}: {e}", node.display()));
         }
-        let mut cmd = Command::new(&bun);
-        cmd.args(["install", "--silent"]).current_dir(self.root()).env_clear();
-        for (k, v) in self.base_env() {
-            cmd.env(k, v);
-        }
-        cmd.env("BUN_INSTALL_CACHE_DIR", paths::shared_cache().join("harness/bun-cache"));
-        run(&mut cmd);
+        self.program(bun)
+            .args(["install", "--silent"])
+            .env("BUN_INSTALL_CACHE_DIR", paths::shared_cache().join("harness/bun-cache").display().to_string())
+            .run()
+            .success();
         self
     }
 }

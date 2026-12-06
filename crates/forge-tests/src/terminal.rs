@@ -3,21 +3,19 @@
 //! and types the answer; the transcript is what a person would have seen.
 
 use std::ffi::OsString;
-use std::io::{Read, Write};
+use std::io::Write;
 use std::path::Path;
-use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use portable_pty::{Child, CommandBuilder, MasterPty, PtySize, native_pty_system};
 use regex::Regex;
 
+use crate::process::{Buffer, FINISH_SECS, drain, poll, pump, text_of};
 use crate::run::Run;
 
 /// How long [`Terminal::expect`] waits for a text.
 pub const EXPECT_SECS: u64 = 60;
-/// How long [`Terminal::finish`] waits for the process to end.
-pub const FINISH_SECS: u64 = 120;
 
 /// A process running under a pseudo-terminal of 50 rows and 200 columns, with `TERM=xterm-256color` (and the
 /// sandbox's `NO_COLOR=1`). Killed when dropped.
@@ -33,8 +31,8 @@ pub struct Terminal {
     // Kept open for the whole run: dropping the master hangs up the terminal.
     _master: Box<dyn MasterPty + Send>,
     writer: Option<Box<dyn Write + Send>>,
-    output: Arc<Mutex<Vec<u8>>>,
-    reader: Option<JoinHandle<()>>,
+    output: Buffer,
+    readers: Vec<JoinHandle<()>>,
     cursor: usize,
     ended: bool,
 }
@@ -62,37 +60,19 @@ impl Terminal {
             pair.slave.spawn_command(cmd).unwrap_or_else(|e| panic!("cannot start `{shown}` under a terminal: {e}"));
         // Only the child holds the terminal's slave side, so the reader sees the end when it exits.
         drop(pair.slave);
-        let mut reader =
+        let reader =
             pair.master.try_clone_reader().unwrap_or_else(|e| panic!("cannot read the terminal of `{shown}`: {e}"));
         let writer =
             pair.master.take_writer().unwrap_or_else(|e| panic!("cannot write to the terminal of `{shown}`: {e}"));
-        let output = Arc::new(Mutex::new(Vec::new()));
-        let sink = Arc::clone(&output);
-        let reader = std::thread::spawn(move || {
-            let mut chunk = [0u8; 8192];
-            loop {
-                match reader.read(&mut chunk) {
-                    Ok(0) | Err(_) => break,
-                    Ok(n) => sink.lock().unwrap_or_else(|e| e.into_inner()).extend_from_slice(&chunk[..n]),
-                }
-            }
-        });
-        Terminal {
-            shown,
-            child,
-            _master: pair.master,
-            writer: Some(writer),
-            output,
-            reader: Some(reader),
-            cursor: 0,
-            ended: false,
-        }
+        let output = Buffer::default();
+        let readers = vec![pump(reader, Buffer::clone(&output))];
+        Terminal { shown, child, _master: pair.master, writer: Some(writer), output, readers, cursor: 0, ended: false }
     }
 
     /// Everything the terminal showed so far, escape sequences removed and line ends made `\n`. Typed answers
     /// appear in it, echoed as a terminal echoes them.
     pub fn output(&self) -> String {
-        clean(&String::from_utf8_lossy(&self.output.lock().unwrap_or_else(|e| e.into_inner())))
+        clean(&text_of(&self.output))
     }
 
     fn running(&mut self) -> bool {
@@ -102,27 +82,37 @@ impl Terminal {
         !self.ended
     }
 
+    /// Consumes up to the end of the first `text` after what earlier calls consumed; whether it was there.
+    fn consume(&mut self, text: &str) -> bool {
+        let out = self.output();
+        let found = out.get(self.cursor..).and_then(|rest| rest.find(text));
+        if let Some(at) = found {
+            self.cursor += at + text.len();
+        }
+        found.is_some()
+    }
+
     /// Waits (at most [`EXPECT_SECS`]) for `text` to appear after what earlier `expect`s consumed, and consumes up
     /// to its end. Panics with the transcript when it does not appear.
     #[track_caller]
     pub fn expect(&mut self, text: &str) -> &mut Self {
-        let end = Instant::now() + Duration::from_secs(EXPECT_SECS);
-        loop {
-            let out = self.output();
-            if let Some(at) = out.get(self.cursor..).and_then(|rest| rest.find(text)) {
-                self.cursor += at + text.len();
-                return self;
+        let mut gone = false;
+        let found = poll(Duration::from_secs(EXPECT_SECS), || {
+            if self.consume(text) {
+                return true;
             }
-            let gone = !self.running() && self.reader.as_ref().is_none_or(JoinHandle::is_finished);
-            if gone || Instant::now() >= end {
-                panic!(
-                    "`{}`: {text:?} did not appear ({})\n--- terminal\n{out}",
-                    self.shown,
-                    if gone { "the process ended" } else { "timed out" }
-                );
-            }
-            std::thread::sleep(Duration::from_millis(20));
+            gone = !self.running() && self.readers.iter().all(JoinHandle::is_finished);
+            gone
+        }) && !gone;
+        if !found {
+            panic!(
+                "`{}`: {text:?} did not appear ({})\n--- terminal\n{}",
+                self.shown,
+                if gone { "the process ended" } else { "timed out" },
+                self.output()
+            );
         }
+        self
     }
 
     /// Types `text` as is (no Enter).
@@ -152,19 +142,14 @@ impl Terminal {
     /// then returns what it did as [`Terminal::finish`] does.
     #[track_caller]
     pub fn answer_each(mut self, prompt: &str, reply: &str) -> Run {
-        let end = Instant::now() + Duration::from_secs(FINISH_SECS);
-        loop {
-            let out = self.output();
-            if let Some(at) = out.get(self.cursor..).and_then(|rest| rest.find(prompt)) {
-                self.cursor += at + prompt.len();
+        poll(Duration::from_secs(FINISH_SECS), || {
+            if self.consume(prompt) {
                 self.send_line(reply);
-                continue;
+                return false;
             }
-            if !self.running() || Instant::now() >= end {
-                return self.finish();
-            }
-            std::thread::sleep(Duration::from_millis(20));
-        }
+            !self.running()
+        });
+        self.finish()
     }
 
     /// Ctrl-C: the terminal sends SIGINT to its foreground process group.
@@ -177,23 +162,13 @@ impl Terminal {
     /// transcript as `stdout` (a terminal mixes stdout and stderr; `stderr` is empty).
     #[track_caller]
     pub fn finish(mut self) -> Run {
-        let end = Instant::now() + Duration::from_secs(FINISH_SECS);
-        while self.running() {
-            if Instant::now() >= end {
-                let _ = self.child.kill();
-                panic!("`{}` did not end within {FINISH_SECS} s; killed\n--- terminal\n{}", self.shown, self.output());
-            }
-            std::thread::sleep(Duration::from_millis(20));
+        if !poll(Duration::from_secs(FINISH_SECS), || !self.running()) {
+            let _ = self.child.kill();
+            panic!("`{}` did not end within {FINISH_SECS} s; killed\n--- terminal\n{}", self.shown, self.output());
         }
         let status = self.child.wait().unwrap_or_else(|e| panic!("cannot wait for `{}`: {e}", self.shown));
         self.writer = None;
-        let drained = Instant::now() + Duration::from_secs(2);
-        while self.reader.as_ref().is_some_and(|r| !r.is_finished()) && Instant::now() < drained {
-            std::thread::sleep(Duration::from_millis(20));
-        }
-        if self.reader.as_ref().is_some_and(JoinHandle::is_finished) {
-            let _ = self.reader.take().map(JoinHandle::join);
-        }
+        drain(&mut self.readers);
         let code = i32::try_from(status.exit_code()).unwrap_or(i32::MAX);
         Run { command: self.shown.clone(), code, stdout: self.output(), stderr: String::new() }
     }

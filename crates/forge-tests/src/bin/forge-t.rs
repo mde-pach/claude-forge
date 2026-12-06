@@ -1,130 +1,28 @@
 //! `cargo t [nextest args…]`: the one way to run Forge's tests. Builds the binary under test (`forge-cli`, with the
-//! optimised `forge-test` profile), then
-//! runs the workspace's tests with nextest, passing the arguments on. A cargo alias cannot chain two
-//! commands, so this does.
+//! optimised `forge-test` profile), clears what earlier runs left behind, then runs the workspace's tests with
+//! nextest. A cargo alias cannot chain two commands, so this does.
 //!
-//! With no filter, both test binaries run: `forge` (the behaviours) and `packs` (every pack case, from one full
-//! `forge pack test`, which listing the `packs` binary starts in the background, beside the behaviours). A filter
-//! selects behaviours only (`cargo t -E 'test(/^s09_/)'`, `cargo t s09_47`), so that it never starts the full pack
-//! test; arguments that name the `packs` binary
-//! (`cargo t -E 'binary(packs)'`, `cargo t -E 'binary(packs) and test(/python\/ruff/)'`, `cargo t --test packs`)
-//! are passed on as they are.
+//! With no argument, every test runs, both test binaries included: `forge` (the behaviours) and `packs` (every pack
+//! case, from one full `forge pack test`, which listing the `packs` binary starts in the background). Any argument
+//! selects the behaviours' binary (`--test forge`) and goes to nextest as it is, so that a filter never starts the
+//! full pack test; unless an argument names the `packs` binary (`--test packs`, or `binary(packs)` in a filterset),
+//! when the arguments alone select. The profile is nextest's: `NEXTEST_PROFILE=ci cargo t`, or `--profile ci`.
 
 // Running cargo is this program's job; see the fixture layer's crate root.
 #![allow(clippy::disallowed_methods)]
 
 use std::process::{Command, ExitCode};
 
-/// nextest's `run` options that take a value: the word after one of them is that value, never a filter.
-const VALUED: &[&str] = &[
-    "--color",
-    "-p",
-    "--package",
-    "--exclude",
-    "--bin",
-    "--example",
-    "--test",
-    "--bench",
-    "-F",
-    "--features",
-    "--build-jobs",
-    "--cargo-profile",
-    "--target",
-    "--target-dir",
-    "--manifest-path",
-    "--cargo-message-format",
-    "--config",
-    "-R",
-    "--rerun",
-    "--run-ignored",
-    "--partition",
-    "--platform-filter",
-    "-E",
-    "--filterset",
-    "-j",
-    "--test-threads",
-    "--retries",
-    "--flaky-result",
-    "--max-fail",
-    "--debugger",
-    "--tracer",
-    "--no-tests",
-    "--stress-count",
-    "--stress-duration",
-    "--failure-output",
-    "--success-output",
-    "--status-level",
-    "--final-status-level",
-    "--show-progress",
-    "--max-progress-running",
-    "--message-format",
-    "--message-format-version",
-    "--archive-file",
-    "--archive-format",
-    "--extract-to",
-    "--cargo-metadata",
-    "--workspace-remap",
-    "--binaries-metadata",
-    "--target-dir-remap",
-    "--build-dir-remap",
-    "--config-file",
-    "--user-config-file",
-    "--tool-config-file",
-    "-P",
-    "--profile",
-];
-
-/// The behaviours' binary, as a filterset.
-const BEHAVIOURS: &str = "binary(forge)";
-
-/// The nextest arguments for `args`: as given when they name the `packs` binary or hold no filter; else each
-/// filterset narrowed to the behaviours (filtersets are unioned, so each one is), or the behaviours' filterset added
-/// to name filters (nextest intersects those with it).
-fn nextest_args(args: Vec<String>) -> Vec<String> {
-    if args.iter().any(|a| a.contains("packs")) {
-        return args;
-    }
-    let mut out = Vec::with_capacity(args.len() + 2);
-    let (mut filtersets, mut names) = (0, 0);
-    let mut after_dashes = false;
-    let mut iter = args.into_iter();
-    while let Some(arg) = iter.next() {
-        if after_dashes {
-            names += usize::from(!arg.starts_with('-'));
-            out.push(arg);
-        } else if arg == "--" {
-            after_dashes = true;
-            out.push(arg);
-        } else if arg == "-E" || arg == "--filterset" {
-            filtersets += 1;
-            out.push(arg);
-            if let Some(expr) = iter.next() {
-                out.push(format!("{BEHAVIOURS} and ({expr})"));
-            }
-        } else if let Some(expr) = arg.strip_prefix("--filterset=").or_else(|| arg.strip_prefix("-E")) {
-            // `--filterset=<expr>`, `-E=<expr>`, `-E<expr>`
-            let expr = expr.strip_prefix('=').unwrap_or(expr);
-            filtersets += 1;
-            out.push(format!("--filterset={BEHAVIOURS} and ({expr})"));
-        } else if VALUED.contains(&arg.as_str()) {
-            out.push(arg);
-            out.extend(iter.next());
-        } else {
-            names += usize::from(!arg.starts_with('-'));
-            out.push(arg);
-        }
-    }
-    if filtersets == 0 && names > 0 {
-        // Before any `--`, where options still count as options.
-        let at = out.iter().position(|a| a == "--").unwrap_or(out.len());
-        out.splice(at..at, ["-E".to_owned(), BEHAVIOURS.to_owned()]);
-    }
-    out
+/// Whether the arguments name the `packs` test binary.
+fn names_packs(args: &[String]) -> bool {
+    args.windows(2).any(|w| w[0] == "--test" && w[1] == "packs")
+        || args.iter().any(|a| a == "--test=packs" || a.contains("binary(packs)"))
 }
 
 fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
     let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
-    let step = |args: &[String]| -> Result<(), ExitCode> {
+    let step = |args: &[&str]| -> Result<(), ExitCode> {
         match Command::new(&cargo).args(args).status() {
             Ok(status) if status.success() => Ok(()),
             Ok(status) => Err(ExitCode::from(u8::try_from(status.code().unwrap_or(1)).unwrap_or(1))),
@@ -134,12 +32,16 @@ fn main() -> ExitCode {
             }
         }
     };
+    forge_tests::paths::clear_old_runs();
+    let mut run = vec!["nextest", "run", "--workspace"];
+    if !args.is_empty() && !names_packs(&args) {
+        run.extend(["--test", "forge"]);
+    }
+    run.extend(args.iter().map(String::as_str));
     // The binary under test, optimised (the `forge-test` profile).
-    let build: Vec<String> =
-        ["build", "--profile", "forge-test", "-p", "forge-cli", "--bin", "claude-forge"].map(String::from).to_vec();
-    let mut run: Vec<String> = ["nextest", "run", "--workspace"].map(String::from).to_vec();
-    run.extend(nextest_args(std::env::args().skip(1).collect()));
-    match step(&build).and_then(|()| step(&run)) {
+    match step(&["build", "--profile", "forge-test", "-p", "forge-cli", "--bin", "claude-forge"])
+        .and_then(|()| step(&run))
+    {
         Ok(()) => ExitCode::SUCCESS,
         Err(code) => code,
     }

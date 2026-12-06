@@ -7,7 +7,6 @@
 //! - [`Pack`]: a pack tree in the v2 layout.
 //! - [`Forge`] / [`Run`]: one run of the binary and its assertions.
 //! - [`Session`] / [`HookResponse`]: the hook protocol of chapter 09.
-//! - [`snap!`] / [`snap_json!`]: insta snapshots with shared redactions.
 //! - [`paths`]: the binary, the target directory and the shared tool cache.
 //! - [`Terminal`]: the binary under a pseudo-terminal, to answer its questions ([`Forge::terminal`]).
 //! - [`Running`]: a command in the background, to interrupt it mid-run ([`Forge::spawn`]).
@@ -38,12 +37,10 @@ pub mod run;
 pub mod selector;
 pub mod serve;
 pub mod session;
-pub mod snapshot;
 pub mod state;
 pub mod terminal;
 pub mod yaml;
 
-pub use insta;
 pub use serde_json::{Value, json};
 
 pub use pack::Pack;

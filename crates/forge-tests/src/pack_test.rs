@@ -2,17 +2,19 @@
 //!
 //! nextest starts the `packs` test binary to list its trials, then once per trial. Listing must not wait for the
 //! cases to run, or every behaviour test would wait for them too: the trial names come from `pack dump` (each
-//! item's `tests`), and the listing starts `pack test` in the background ([`start`]), beside the behaviour tests.
-//! (Not at a lower priority: the cases' type service, starved, then answers too late.) Each trial then waits for that one run's result, kept in
-//! `<shared cache>/pack-test/<key>.json` and keyed by the binary's path, size and modification time: the first
-//! process to take the lock runs the cases (the background one, or a trial when it is gone), the others read its
-//! result. A new build of the binary runs the cases again.
+//! item's `tests`, [`names`]), and the listing starts `pack test` in the background ([`start`]), beside the behaviour
+//! tests. (Not at a lower priority: the cases' type service, starved, then answers too late.) Each trial then reads
+//! its case from that one run's result ([`outcome`]): `<shared cache>/pack-test/<key>/`, keyed by the binary's path,
+//! size and modification time, with one small file per item. The first process to find no result takes the lock
+//! and runs the cases (the background one, or a trial when it is gone); the others wait on the lock, then read. A
+//! new build of the binary runs the cases again.
 
 use std::collections::hash_map::DefaultHasher;
 use std::fs;
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::time::Duration;
 
 use serde_json::{Value, json};
 
@@ -26,30 +28,23 @@ pub const RUNNER: &str = "FORGE_TESTS_PACK_RUNNER";
 /// The `expect` keys of an item's `tests` that hold cases (02.64); `deps` holds what the cases install.
 const CASE_KEYS: &[&str] = &["match", "no_match"];
 
-/// One test case's outcome, as one trial.
-#[derive(Debug, Clone)]
-pub struct Case {
-    /// The trial name: `<item>::<expect>[<case>]`.
-    pub name: String,
-    /// Whether it passed.
-    pub passed: bool,
-    /// What happened (the case's `detail`, and the whole line).
-    pub detail: String,
-}
+/// The file of a result that holds the run's exit code and stderr; it is written last.
+const RUN_FILE: &str = "run.json";
 
-/// Every case of every loaded rule, policy and capability, or why `pack test` could not give them.
-pub fn cases() -> Result<Vec<Case>, String> {
-    let bin = paths::forge_bin()?;
-    let (code, stdout, stderr) = cached_run(&bin);
-    let lines = parse_json_lines(&stdout)
-        .map_err(|e| format!("`claude-forge pack test --json` printed something else than JSON ({e})\n{stderr}"))?;
-    if lines.is_empty() && code != 0 {
-        return Err(format!("`claude-forge pack test --json` exited {code} with no case\n--- stderr\n{stderr}"));
+/// How long an earlier build's result is kept: another checkout's trials may still be reading it.
+const KEEP_OLD: Duration = Duration::from_secs(3600);
+
+/// The trial name of a case: `<item>::<expect>[<case>]`. The one source of both the listed names (from `pack dump`)
+/// and the run's (from `pack test` lines).
+fn trial_name(item: &str, expect: &str, case: &Value) -> String {
+    match case {
+        Value::String(s) => format!("{item}::{expect}[{s}]"),
+        other => format!("{item}::{expect}[{other}]"),
     }
-    Ok(lines.iter().map(case).collect())
 }
 
-/// The trial name of every case `pack test` runs, from `pack dump`: `<item>::<expect>[<index>]`, in dump order.
+/// The trial name of every case `pack test` runs, from `pack dump`: each item of every kind that has `tests`, in
+/// dump order.
 pub fn names() -> Result<Vec<String>, String> {
     paths::forge_bin()?;
     let project = Project::new();
@@ -60,24 +55,27 @@ pub fn names() -> Result<Vec<String>, String> {
     let dump: Value =
         serde_json::from_str(&run.stdout).map_err(|e| format!("`claude-forge pack dump` printed no JSON ({e})"))?;
     let mut names = Vec::new();
-    for pack in dump["packs"].as_object().into_iter().flat_map(|packs| packs.values()) {
-        for kind in ["rules", "policies", "capabilities"] {
-            for (id, item) in pack[kind].as_object().into_iter().flatten() {
-                for key in CASE_KEYS {
-                    let count = item["value"]["tests"][*key].as_array().map_or(0, Vec::len);
-                    names.extend((0..count).map(|i| format!("{id}::{key}[{i}]")));
-                }
+    for pack in entries(&dump["packs"]).map(|(_, pack)| pack) {
+        for (id, item) in entries(pack).flat_map(|(_, kind)| entries(kind)) {
+            for key in CASE_KEYS {
+                let count = item["value"]["tests"][*key].as_array().map_or(0, Vec::len);
+                names.extend((0..count).map(|i| trial_name(id, key, &json!(i))));
             }
         }
     }
     Ok(names)
 }
 
+/// The entries of a JSON object (none when it is something else).
+fn entries(value: &Value) -> impl Iterator<Item = (&String, &Value)> {
+    value.as_object().into_iter().flatten()
+}
+
 /// Starts the cases' one run in the background, unless this build's result is already kept: this test binary
 /// again, with [`RUNNER`] set, detached from the listing.
 pub fn start() {
     let Ok(bin) = paths::forge_bin() else { return };
-    if cache_file(&bin).is_file() {
+    if result_dir(&bin).join(RUN_FILE).is_file() {
         return;
     }
     let Ok(me) = std::env::current_exe() else { return };
@@ -89,38 +87,73 @@ pub fn start() {
     let _ = cmd.spawn();
 }
 
-fn case(line: &Value) -> Case {
-    let item = line["item"].as_str().unwrap_or("<no item>");
-    let index = match &line["case"] {
-        Value::String(s) => s.clone(),
-        Value::Null => "?".into(),
-        other => other.to_string(),
-    };
-    let expect = line["expect"].as_str().unwrap_or("case");
-    let outcome = line["outcome"].as_str().unwrap_or("");
-    let passed = matches!(outcome, "pass" | "passed" | "ok");
-    let detail = match line["detail"].as_str() {
-        Some(d) => format!("{d}\n{line}"),
-        None => line.to_string(),
-    };
-    Case { name: format!("{item}::{expect}[{index}]"), passed, detail }
+/// The outcome of the case named `name`: `Ok` when it passed, else what happened. Runs the cases first when this
+/// build has no result yet.
+pub fn outcome(name: &str) -> Result<(), String> {
+    let dir = result_dir(&paths::forge_bin()?);
+    ensure(&dir);
+    let read = |file: &str| fs::read_to_string(dir.join(file)).unwrap_or_default();
+    let run: Value = serde_json::from_str(&read(RUN_FILE)).unwrap_or_default();
+    let item = name.split_once("::").map_or(name, |(item, _)| item);
+    let line = read(&item_file(item))
+        .lines()
+        .filter_map(|l| serde_json::from_str::<Value>(l).ok())
+        .find(|line| line_name(line) == name);
+    match line {
+        Some(line) if matches!(line["outcome"].as_str(), Some("pass" | "passed" | "ok")) => Ok(()),
+        Some(line) => Err(match line["detail"].as_str() {
+            Some(d) => format!("{d}\n{line}"),
+            None => line.to_string(),
+        }),
+        None => Err(format!(
+            "`claude-forge pack test --json` printed no line for {name} (exit {})\n--- stderr\n{}",
+            run["code"],
+            run["stderr"].as_str().unwrap_or_default()
+        )),
+    }
 }
 
-/// `(exit code, stdout, stderr)` of `pack test --json`, from the cache when this binary already ran it.
-fn cached_run(bin: &Path) -> (i32, String, String) {
-    let file = cache_file(bin);
-    // One process runs `pack test`; the others (nextest runs each trial in its own process) wait on the lock and
-    // then read its result.
-    let _lock = file.parent().and_then(|dir| {
-        fs::create_dir_all(dir).ok()?;
-        let lock = fs::File::create(dir.join(".lock")).ok()?;
-        lock.lock().ok()?;
-        Some(lock)
-    });
-    if let Some(cached) = fs::read_to_string(&file).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()) {
-        let text = |k: &str| cached[k].as_str().unwrap_or_default().to_string();
-        let code = cached["code"].as_i64().and_then(|c| i32::try_from(c).ok()).unwrap_or(-1);
-        return (code, text("stdout"), text("stderr"));
+/// Runs the cases into `dir` once: the background run's job, or a trial's when the background run is gone.
+pub fn ensure_run() {
+    if let Ok(bin) = paths::forge_bin() {
+        ensure(&result_dir(&bin));
+    }
+}
+
+fn line_name(line: &Value) -> String {
+    let text = |key: &str, none: &str| line[key].as_str().unwrap_or(none).to_owned();
+    let case = if line["case"].is_null() { json!("?") } else { line["case"].clone() };
+    trial_name(&text("item", "<no item>"), &text("expect", "case"), &case)
+}
+
+/// An item's file in a result: its id with `/` written `%2F` (and `%` as `%25`).
+fn item_file(item: &str) -> String {
+    format!("{}.jsonl", item.replace('%', "%25").replace('/', "%2F"))
+}
+
+/// The lock of the results: held by the process that runs the cases.
+fn lock_file() -> Option<fs::File> {
+    let dir = paths::shared_cache().join("pack-test");
+    fs::create_dir_all(&dir).ok()?;
+    fs::File::create(dir.join(".lock")).ok()
+}
+
+/// The results' lock when no process holds it (no pack test is running), for `cargo t` to clear old test projects.
+pub fn lock_if_idle() -> Option<fs::File> {
+    let lock = lock_file()?;
+    lock.try_lock().ok()?;
+    Some(lock)
+}
+
+/// Makes `dir` hold this build's result: unless it does, takes the lock, then (when no other process made it while
+/// this one waited) runs `pack test --json` and writes the result.
+fn ensure(dir: &Path) {
+    if dir.join(RUN_FILE).is_file() {
+        return;
+    }
+    let _lock = lock_file().filter(|lock| lock.lock().is_ok());
+    if dir.join(RUN_FILE).is_file() {
+        return;
     }
     // A fresh git repository with no project pack: only the bundled packs' cases run. The cases judge rules against
     // the real tools of this machine, as a person running `forge pack test` does (resolution 225): runtimes and
@@ -131,28 +164,41 @@ fn cached_run(bin: &Path) -> (i32, String, String) {
     // The case projects' installs are kept in the shared cache across runs, and their venvs link to the Python uv
     // installed: that Python is kept beside them, not in this sandbox's data directory, which is removed with it.
     project.env("UV_PYTHON_INSTALL_DIR", &paths::shared_cache().join("uv-python").display().to_string());
-    if let Some(dir) = paths::machine_docker_config() {
-        project.env("DOCKER_CONFIG", &dir.display().to_string());
+    if let Some(docker) = paths::machine_docker_config() {
+        project.env("DOCKER_CONFIG", &docker.display().to_string());
     }
     let run = project.forge(["pack", "test", "--json"]);
-    let record = json!({"code": run.code, "stdout": run.stdout, "stderr": run.stderr});
-    if let Some(dir) = file.parent() {
-        let _ = fs::create_dir_all(dir);
-        // Earlier builds' results are stale: keep only this one.
-        for old in fs::read_dir(dir).into_iter().flatten().flatten() {
-            if old.file_name() != ".lock" {
-                let _ = fs::remove_file(old.path());
-            }
-        }
-        let tmp = dir.join(format!(".{}.tmp", std::process::id()));
-        if fs::write(&tmp, record.to_string()).is_ok() {
-            let _ = fs::rename(&tmp, &file);
+    let mut stderr = run.stderr.clone();
+    let lines = parse_json_lines(&run.stdout).unwrap_or_else(|e| {
+        stderr = format!("`claude-forge pack test --json` printed something else than JSON ({e})\n{stderr}");
+        Vec::new()
+    });
+    // Written in a directory of its own, then renamed into place whole.
+    let tmp = dir.with_extension(format!("{}.tmp", std::process::id()));
+    let _ = fs::remove_dir_all(&tmp);
+    if fs::create_dir_all(&tmp).is_err() {
+        return;
+    }
+    let mut items: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new();
+    for line in &lines {
+        let file = item_file(line["item"].as_str().unwrap_or("<no item>"));
+        items.entry(file).or_default().push_str(&format!("{line}\n"));
+    }
+    let written = items.iter().all(|(file, text)| fs::write(tmp.join(file), text).is_ok())
+        && fs::write(tmp.join(RUN_FILE), json!({"code": run.code, "stderr": stderr}).to_string()).is_ok();
+    if !written || fs::rename(&tmp, dir).is_err() {
+        let _ = fs::remove_dir_all(&tmp);
+    }
+    // Earlier builds' results are stale.
+    for old in dir.parent().and_then(|d| fs::read_dir(d).ok()).into_iter().flatten().flatten() {
+        let age = old.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok());
+        if old.path() != dir && old.file_name() != ".lock" && age.is_some_and(|a| a > KEEP_OLD) {
+            let _ = fs::remove_dir_all(old.path()).or_else(|_| fs::remove_file(old.path()));
         }
     }
-    (run.code, run.stdout, run.stderr)
 }
 
-fn cache_file(bin: &Path) -> PathBuf {
+fn result_dir(bin: &Path) -> PathBuf {
     let mut hasher = DefaultHasher::new();
     bin.hash(&mut hasher);
     if let Ok(meta) = fs::metadata(bin) {
@@ -161,5 +207,5 @@ fn cache_file(bin: &Path) -> PathBuf {
             modified.hash(&mut hasher);
         }
     }
-    paths::shared_cache().join("pack-test").join(format!("{:016x}.json", hasher.finish()))
+    paths::shared_cache().join("pack-test").join(format!("{:016x}", hasher.finish()))
 }

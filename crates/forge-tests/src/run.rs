@@ -1,4 +1,5 @@
-//! `Forge`: one run of the binary under test in a project's sandbox; `Run`: what it did, with assertions.
+//! `Forge`: one command in a project's sandbox (the binary under test, git, a shell, any program); `Run`: what it
+//! did, with assertions.
 
 use std::ffi::OsString;
 use std::fmt;
@@ -12,31 +13,26 @@ use crate::process::Running;
 use crate::project::Project;
 use crate::terminal::Terminal;
 
-/// One command to run: `claude-forge <args>` with the project's isolated environment.
+/// One command to run in a project's sandbox: the sandbox's environment only (the test process's is not
+/// inherited), this command's variables over it. [`Project::forge_cmd`] is `claude-forge`; [`Project::program`]
+/// any other program.
 ///
 /// ```ignore
 /// p.forge_cmd().args(["check", "--json"]).env("FORGE_EDIT_TYPECHECK", "never").run().exit(1);
 /// ```
-#[must_use = "a Forge command does nothing until .run()"]
+#[must_use = "a command does nothing until .run()"]
 pub struct Forge<'p> {
     project: &'p Project,
+    program: PathBuf,
     args: Vec<OsString>,
     env: Vec<(String, Option<String>)>,
     stdin: Option<Vec<u8>>,
     cwd: PathBuf,
-    name: &'static str,
 }
 
 impl<'p> Forge<'p> {
-    pub(crate) fn new(project: &'p Project) -> Self {
-        Forge {
-            project,
-            args: Vec::new(),
-            env: Vec::new(),
-            stdin: None,
-            cwd: project.root().to_path_buf(),
-            name: "claude-forge",
-        }
+    pub(crate) fn new(project: &'p Project, program: PathBuf) -> Self {
+        Forge { project, program, args: Vec::new(), env: Vec::new(), stdin: None, cwd: project.root().to_path_buf() }
     }
 
     /// Appends one argument.
@@ -67,6 +63,12 @@ impl<'p> Forge<'p> {
         self
     }
 
+    /// Sets (`Some`) or removes (`None`) each variable, in order.
+    pub(crate) fn envs(mut self, env: &[(String, Option<String>)]) -> Self {
+        self.env.extend(env.iter().cloned());
+        self
+    }
+
     /// Run as from an agent's command (`CLAUDECODE=1`, spec 11.31).
     pub fn from_agent(self) -> Self {
         self.env("CLAUDECODE", "1")
@@ -92,60 +94,55 @@ impl<'p> Forge<'p> {
 
     /// Invokes the binary as `forge` (a symlink on the sandbox's PATH) instead of `claude-forge`.
     pub fn as_forge(mut self) -> Self {
-        self.name = "forge";
+        self.program = self.project.sandbox_bin().join("forge");
         self
     }
 
     /// Runs the command and waits for it.
     pub fn run(self) -> Run {
-        let (cmd, shown) = self.command();
-        run_command(cmd, self.stdin, shown)
+        let (cmd, shown, stdin) = self.into_command();
+        run_command(cmd, stdin, shown)
     }
 
     /// Starts the command in the background, its output captured: interrupt it, wait for a marker, then
     /// [`Running::finish`]. Killed when dropped.
     pub fn spawn(self) -> Running {
-        let (cmd, shown) = self.command();
-        Running::start(cmd, self.stdin, shown)
+        let (cmd, shown, stdin) = self.into_command();
+        Running::start(cmd, stdin, shown)
     }
 
     /// Starts the command under a pseudo-terminal (its stdin, stdout and stderr are the terminal), to answer its
     /// questions with [`Terminal::answer`]. Stdin bytes set with [`Forge::stdin`] are not used.
     pub fn terminal(self) -> Terminal {
-        let shown = self.shown();
-        let mut env: Vec<(String, String)> = self.project.base_env();
+        Terminal::start(&self.program, &self.args, &self.cwd, &self.environment(), self.shown())
+    }
+
+    fn shown(&self) -> String {
+        let name = self.program.file_name().unwrap_or(self.program.as_os_str());
+        std::iter::once(name)
+            .chain(self.args.iter().map(OsString::as_os_str))
+            .map(|a| a.to_string_lossy())
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+
+    /// The sandbox's environment with this command's variables over it.
+    fn environment(&self) -> Vec<(String, String)> {
+        let mut env = self.project.base_env();
         for (k, v) in &self.env {
             env.retain(|(key, _)| key != k);
             if let Some(v) = v {
                 env.push((k.clone(), v.clone()));
             }
         }
-        Terminal::start(&self.project.sandbox_bin().join(self.name), &self.args, &self.cwd, &env, shown)
+        env
     }
 
-    fn shown(&self) -> String {
-        format!(
-            "{} {}",
-            self.name,
-            self.args.iter().map(|a| a.to_string_lossy().into_owned()).collect::<Vec<_>>().join(" ")
-        )
-    }
-
-    /// The process to start, with the sandbox's environment and this command's variables, and how it is shown.
-    fn command(&self) -> (Command, String) {
-        let program = self.project.sandbox_bin().join(self.name);
-        let mut cmd = Command::new(&program);
-        cmd.args(&self.args).current_dir(&self.cwd).env_clear();
-        for (k, v) in self.project.base_env() {
-            cmd.env(k, v);
-        }
-        for (k, v) in &self.env {
-            match v {
-                Some(v) => cmd.env(k, v),
-                None => cmd.env_remove(k),
-            };
-        }
-        (cmd, self.shown())
+    /// The process to start, how it is shown, and its stdin: for running it away from the project (another thread).
+    pub(crate) fn into_command(self) -> (Command, String, Option<Vec<u8>>) {
+        let mut cmd = Command::new(&self.program);
+        cmd.args(&self.args).current_dir(&self.cwd).env_clear().envs(self.environment());
+        (cmd, self.shown(), self.stdin)
     }
 }
 

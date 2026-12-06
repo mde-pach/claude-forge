@@ -8,10 +8,11 @@
 //! | `CARGO_TARGET_DIR` | `<workspace>/target`, else derived from the test executable's path | The target directory. |
 //! | `FORGE_TEST_CACHE` | `<target>/forge-test-cache` | The shared, writable cache: real tools are downloaded here once. |
 //! | `FORGE_TEST_TOOL_CACHE` | unset | A read-only tool cache (CI's restored cache), passed as `FORGE_TOOL_CACHE`. |
-//! | `FORGE_TEST_TMPDIR` | `/tmp` | Where each test's temporary root is made (short, so sockets fit). |
+//! | `FORGE_TEST_TMPDIR` | `/tmp` | Where `ft/<run>/` holds each test's temporary root (short, so sockets fit). |
 //! | `FORGE_TEST_PATH` | `/usr/bin:/bin:/usr/sbin:/sbin` and git's directory | The `PATH` Forge runs with. |
 
 use std::env;
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
@@ -112,13 +113,81 @@ pub fn readonly_tool_cache() -> Option<PathBuf> {
     non_empty("FORGE_TEST_TOOL_CACHE").map(|dir| workspace_root().join(dir))
 }
 
-/// Where each test's temporary root is made. Short on purpose: a repository's sockets live under the state root and
-/// a Unix socket path holds at most 104 bytes on macOS.
-pub fn temp_base() -> PathBuf {
-    match non_empty("FORGE_TEST_TMPDIR") {
+/// `<FORGE_TEST_TMPDIR, else /tmp>/ft/`: one directory per test run. Short on purpose: a repository's sockets live
+/// under the state root and a Unix socket path holds at most 104 bytes on macOS.
+fn runs_dir() -> PathBuf {
+    let base = match non_empty("FORGE_TEST_TMPDIR") {
         Some(dir) => PathBuf::from(dir),
         None if cfg!(unix) => PathBuf::from("/tmp"),
         None => env::temp_dir(),
+    };
+    base.join("ft")
+}
+
+/// The lock file of a run's directory: each test process holds it shared while it lives, so that `cargo t` clears
+/// only the runs no process uses ([`clear_old_runs`]).
+const RUN_LOCK: &str = ".lock";
+
+/// This test run's directory, `<runs dir>/<first 8 characters of NEXTEST_RUN_ID>/`, where each test makes its
+/// temporary root. A test nextest kills never removes its root; `cargo t` removes the whole run later. This process
+/// holds the run's lock (shared) until it exits.
+pub fn run_root() -> PathBuf {
+    static ROOT: OnceLock<(PathBuf, fs::File)> = OnceLock::new();
+    let (dir, _lock) = ROOT.get_or_init(|| {
+        let run = non_empty("NEXTEST_RUN_ID").map_or_else(|| "local".to_owned(), |id| id.chars().take(8).collect());
+        let dir = runs_dir().join(run);
+        let locked = || -> std::io::Result<fs::File> {
+            fs::create_dir_all(&dir)?;
+            let lock = fs::File::create(dir.join(RUN_LOCK))?;
+            lock.lock_shared()?;
+            Ok(lock)
+        };
+        loop {
+            let lock = locked().unwrap_or_else(|e| panic!("cannot lock {}: {e}", dir.display()));
+            // `cargo t` may have removed the run while this process waited for the lock: then lock a new one.
+            if same_file(&lock, &dir.join(RUN_LOCK)) {
+                return (dir.clone(), lock);
+            }
+        }
+    });
+    dir.clone()
+}
+
+#[cfg(unix)]
+fn same_file(file: &fs::File, path: &Path) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    match (file.metadata(), fs::metadata(path)) {
+        (Ok(a), Ok(b)) => a.dev() == b.dev() && a.ino() == b.ino(),
+        _ => false,
+    }
+}
+
+#[cfg(not(unix))]
+fn same_file(_: &fs::File, path: &Path) -> bool {
+    path.exists()
+}
+
+/// How long a project that `forge pack test` installed stays in the shared cache (`<cache root>/test-projects/`).
+/// Forge keys them by their manifests and never removes one, so each change of a case's manifests adds one.
+const TEST_PROJECT_DAYS: u64 = 2;
+
+/// Removes what earlier test runs left: the runs' directories that no test process holds (a test nextest killed
+/// leaves its temporary root), and the shared cache's test projects older than [`TEST_PROJECT_DAYS`] (installed
+/// again when a case needs one), unless a pack test run is going. `cargo t` calls it before nextest.
+pub fn clear_old_runs() {
+    for run in fs::read_dir(runs_dir()).into_iter().flatten().flatten() {
+        let Ok(lock) = fs::File::create(run.path().join(RUN_LOCK)) else { continue };
+        if lock.try_lock().is_ok() {
+            let _ = fs::remove_dir_all(run.path());
+        }
+    }
+    let Some(_idle) = crate::pack_test::lock_if_idle() else { return };
+    let max_age = std::time::Duration::from_secs(TEST_PROJECT_DAYS * 24 * 3600);
+    for project in fs::read_dir(shared_cache_root().join("test-projects")).into_iter().flatten().flatten() {
+        let age = project.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok());
+        if age.is_some_and(|age| age > max_age) {
+            let _ = fs::remove_dir_all(project.path());
+        }
     }
 }
 

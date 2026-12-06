@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, SystemTime};
 
 use sha2::{Digest, Sha256};
 
@@ -90,16 +90,7 @@ pub fn age(path: &Path) {
     assert!(ok, "cannot age {}", path.display());
 }
 
-/// Polls `f` every 100 ms for at most `secs` seconds; whether it ever held.
-pub fn wait_until(secs: u64, mut f: impl FnMut() -> bool) -> bool {
-    let end = Instant::now() + Duration::from_secs(secs);
-    loop {
-        if f() {
-            return true;
-        }
-        if Instant::now() >= end {
-            return false;
-        }
-        std::thread::sleep(Duration::from_millis(100));
-    }
+/// Checks `f` for at most `secs` seconds ([`crate::process::poll`]); whether it ever held.
+pub fn wait_until(secs: u64, f: impl FnMut() -> bool) -> bool {
+    crate::process::poll(Duration::from_secs(secs), f)
 }

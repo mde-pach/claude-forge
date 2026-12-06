@@ -7,28 +7,33 @@ with real pinned tools. They never import a `forge_*` crate, so changing Forge's
 ## Running
 
 ```sh
-cargo t                              # builds forge-cli, then: cargo nextest run -p forge-tests
-cargo t -E 'test(/^s09_/)'           # extra arguments go to nextest: here, chapter 09 only
+cargo t                              # builds forge-cli, then: cargo nextest run --workspace
+cargo t -E 'test(/s09_/)'            # extra arguments go to nextest: here, chapter 09 only
 cargo t s09_47                       # a name filter: the behaviours whose name holds it
 cargo t -E 'binary(packs)'           # the pack test cases only
 cargo t -E 'binary(packs) and test(/python\/ruff/)'   # one pack's cases
-cargo t --profile ci                 # CI: also writes target/nextest/ci/junit.xml
+NEXTEST_PROFILE=ci cargo t           # CI: also writes target/nextest/ci/junit.xml
 ```
 
 `cargo t` is an alias (`.cargo/config.toml`) for the `forge-t` program in this crate. It builds the binary under
-test and the schema generator with the optimised `forge-test` profile of `Cargo.toml`, then runs
-`cargo nextest run -p forge-tests <your arguments>`. With no filter both test binaries run. A filter (`-E`, or a
-test name) selects behaviours only: `forge-t` narrows it to `binary(forge)`, so that it never starts the full
-`pack test`. Arguments that name `packs` (`binary(packs)`, `--test packs`) are passed on as they are. The tests use
+test with the optimised `forge-test` profile of `Cargo.toml`, then runs `cargo nextest run --workspace`. With no
+argument every test runs, both test binaries included. Any argument selects the behaviours' binary: `forge-t` adds
+`--test forge` and passes the arguments on as they are, so that a filter never starts the full `pack test`. When an
+argument names the `packs` binary (`--test packs`, or `binary(packs)` in a filterset), the arguments alone select.
+The profile is nextest's: `NEXTEST_PROFILE=ci`, or `--profile ci` (an argument, so behaviours only). The tests use
 `<target>/forge-test/claude-forge`, or the binary that `FORGE_BIN` names. If the binary is missing, they fail and
 say how to build it.
+
+Before nextest, `forge-t` removes what earlier runs left: their temporary roots (below) when no test process of
+theirs is alive, and the shared cache's test projects (`forge/test-projects/`, the projects `pack test` installs)
+older than two days, unless a `pack test` run is going.
 
 There are two test binaries:
 
 | Binary | What |
 |---|---|
 | `forge` (`tests/forge/`) | Behaviours. Each spec chapter has its own module (`s02_packs` … `s12_distribution`). |
-| `packs` (`tests/packs/`) | Each case that `claude-forge pack test --json` prints becomes a trial named `<item>::<expect>[<case>]`. Listing names the cases from `pack dump` and starts `pack test` in the background, so it runs beside the behaviours; it runs once per build of the binary, and each trial waits for its result. |
+| `packs` (`tests/packs/`) | Each case that `claude-forge pack test --json` prints becomes a trial named `<item>::<expect>[<case>]`. Listing names the cases from `pack dump` and starts `pack test` in the background, so it runs beside the behaviours; it runs once per build of the binary, and each trial waits for its result, then reads its item's small file of it (`pack-test/<build>/`). At most 4 trials run at once (nextest's `packs` test group). |
 
 ## No fakes, no skips
 
@@ -64,8 +69,9 @@ Real tools are downloaded once and then reused:
   becomes its read-only `FORGE_TOOL_CACHE`.
 - Deleting the cache costs only download time (12.51).
 
-Everything else belongs to one test. Each test gets its own temporary root under `/tmp`, kept short so that sockets
-fit, or under `FORGE_TEST_TMPDIR`. That root holds `repo/` (the project), `home/` (`HOME`, with the user level in
+Everything else belongs to one test. Each test gets its own temporary root in its run's directory,
+`/tmp/ft/<first 8 characters of NEXTEST_RUN_ID>/`, kept short so that sockets fit (`FORGE_TEST_TMPDIR` replaces
+`/tmp`). A test nextest kills leaves its root behind; the next `cargo t` removes the run. That root holds `repo/` (the project), `home/` (`HOME`, with the user level in
 `home/.claude/`), `state/` (`XDG_STATE_HOME`, so the state root is `state/forge/`), `tmp/` (`TMPDIR`) and `bin/`.
 `bin/` holds `claude-forge` and `forge`, which link to the binary under test and come first on `PATH`. Forge does
 not inherit the test process's environment. It gets a clean one: the system `PATH` plus git's directory, or
@@ -108,7 +114,8 @@ The fixture layer (`src/`):
 
 - **`Project`**: `new()` creates a git repository. `without_git()` creates a plain directory. Files: `file`, `yaml`,
   `remove`, `read`, `exists`. Configuration: `forge_yaml`, `personal_yaml`, `pack` (into `.forge/packs/`), `pack_in`,
-  and `rule`/`policy`/`capability`/`setup`/`role`/`command`/`data` (the project layer). Git: `git`, `stage`,
+  and `rule`/`policy`/`capability`/`setup`/`role`/`command`/`data` (the project layer, `.forge/`, which has a
+  pack's layout: `Pack` places the files of both). Git: `git`, `stage`,
   `stage_all`, `commit`, `commit_staged`, `branch`, `head`. Runs: `forge(args)`, `forge_cmd()`, `session()`,
   `status_json()`, `take_notes()`, `assert_note(kind)`. File assertions: `assert_file_has`, `assert_file_lacks`,
   `assert_file_eq`, `assert_exists`, `assert_absent`. Environment: `env`, `private_cache`. Paths: `root`, `path`,
@@ -116,8 +123,9 @@ The fixture layer (`src/`):
 - **`Pack`**: `Pack::new(id)` with `description`, `user_level`, `when`, `norm`, `field` and `manifest` for
   `pack.yaml`, plus the item files `rule`, `policy`, `capability`, `role`, `tool`, `command`, `setup`, `data`,
   `ecosystem` and `file`, and `child(Pack)`. Item contents are YAML text or `json!(…)`, which is written out as YAML.
-- **`Forge`** (`p.forge_cmd()`): `arg`, `args`, `env`, `env_remove`, `from_agent` (`CLAUDECODE=1`), `stdin`, `cwd`,
-  `in_dir`, `as_forge` (invoke the binary as `forge`), and `run()`, which returns a **`Run`** (`code`, `stdout`,
+- **`Forge`** (`p.forge_cmd()`, or `p.program(path)` for any other program, with the same sandboxed environment):
+  `arg`, `args`, `env`, `env_remove`, `from_agent` (`CLAUDECODE=1`), `stdin`, `cwd`, `in_dir`, `as_forge` (invoke
+  the binary as `forge`), `spawn()`, `terminal()`, and `run()`, which returns a **`Run`** (`code`, `stdout`,
   `stderr`). `Run` has `success`, `exit(n)`, `stdout_has`/`_lacks`/`_empty`, `stderr_has`/`_lacks`/`_empty`,
   `stderr_lines_prefixed`, `json`, `json_lines`, `findings`, `findings_of`, `has_finding`, `has_finding_at`,
   `no_finding`, `notes`, `has_note`, `has_note_with` and `ran`.
@@ -163,9 +171,4 @@ The fixture layer (`src/`):
   `shell_rule` and `gg_project`. `report` has `note_texts`, `assert_one_note`, `assert_note_starts`,
   `finding_tuples`, `section_has`, `section_lacks` and `find_id`. `record` has `record_entries`, `record_table`,
   `recorded_files` and `pin_version`. `files` has `sha256_hex`, `file_sha256`, `tree`, `mtimes`, `files_below`,
-  `some_file_has`, `age` and `wait_until`.
-- **Snapshots**: `forge_tests::snap!(p, text)` and `forge_tests::snap_json!(p, value)` wrap insta's assertions in
-  shared redactions. These replace the sandbox's paths (`[project]`, `[home]`, `[state]`, `[cache]`, `[sandbox]`),
-  session ids, hex hashes (`[hash]`), versions (`[version]`), durations and `timings_ms`. Snapshot only what Forge
-  decides, and only on small test packs. Review new snapshots with `cargo insta review`. `*.snap.new` is never
-  committed.
+  `some_file_has`, `age` and `wait_until` (`process::poll`, the harness's one wait).

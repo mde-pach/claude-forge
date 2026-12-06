@@ -3,13 +3,12 @@
 
 use std::cell::Cell;
 use std::fmt;
-use std::process::Command;
 use std::rc::Rc;
 
 use serde_json::{Map, Value, json};
 
 use crate::project::Project;
-use crate::run::{Run, run_command};
+use crate::run::{Forge, Run, run_command};
 
 /// One Claude Code session in a project. Cheap to clone; clones share the session id and the tool-use counter.
 ///
@@ -281,32 +280,31 @@ impl<'p> Session<'p> {
 
     /// A hook given these exact stdin bytes (spec 09.4: input that is not JSON).
     pub fn hook_raw(&self, hook_event: &str, stdin: Vec<u8>) -> HookResponse {
-        let (cmd, shown) = self.hook_command(hook_event);
         let input = String::from_utf8_lossy(&stdin).into_owned();
-        let run = run_command(cmd, Some(stdin), shown);
-        HookResponse { run, input }
+        HookResponse { run: self.hook_command(hook_event, stdin).run(), input }
     }
 
     /// Several hooks run at the same moment, as Claude Code runs the hooks of parallel tool calls: each
     /// `(hook_event, claude_event, fields)` is one process, all started together; the responses come back in order.
     pub fn hooks_at_once(&self, hooks: &[(&str, &str, Value)]) -> Vec<HookResponse> {
-        let jobs: Vec<(Command, String, Vec<u8>)> = hooks
+        // Built here: a command borrows the project, which stays on this thread.
+        let jobs: Vec<_> = hooks
             .iter()
             .map(|(hook_event, claude_event, fields)| {
-                let (cmd, shown) = self.hook_command(hook_event);
-                (cmd, shown, self.input(claude_event, fields.clone()))
+                let stdin = self.input(claude_event, fields.clone());
+                let input = String::from_utf8_lossy(&stdin).into_owned();
+                (self.hook_command(hook_event, stdin).into_command(), input)
             })
             .collect();
         let barrier = std::sync::Barrier::new(jobs.len());
         std::thread::scope(|scope| {
             let handles: Vec<_> = jobs
                 .into_iter()
-                .map(|(cmd, shown, stdin)| {
+                .map(|((cmd, shown, stdin), input)| {
                     let barrier = &barrier;
                     scope.spawn(move || {
-                        let input = String::from_utf8_lossy(&stdin).into_owned();
                         barrier.wait();
-                        HookResponse { run: run_command(cmd, Some(stdin), shown), input }
+                        HookResponse { run: run_command(cmd, stdin, shown), input }
                     })
                 })
                 .collect();
@@ -368,27 +366,17 @@ impl<'p> Session<'p> {
     }
 
     /// The `claude-forge hook [--user] <hook_event>` process of this session, and how it is shown.
-    fn hook_command(&self, hook_event: &str) -> (Command, String) {
-        let mut cmd = Command::new(self.project.sandbox_bin().join("claude-forge"));
-        let mut args = vec!["hook".to_string()];
-        if self.user_level {
-            args.push("--user".into());
-        }
-        args.push(hook_event.to_string());
-        cmd.args(&args).current_dir(self.project.root()).env_clear();
-        for (k, v) in self.project.base_env() {
-            cmd.env(k, v);
-        }
-        cmd.env("CLAUDE_PROJECT_DIR", self.project.root());
-        cmd.env("CLAUDE_ENV_FILE", self.project.env_file());
-        cmd.env("CLAUDE_CODE_ENTRYPOINT", "cli");
-        for (k, v) in &self.env {
-            match v {
-                Some(v) => cmd.env(k, v),
-                None => cmd.env_remove(k),
-            };
-        }
-        (cmd, format!("claude-forge {}", args.join(" ")))
+    fn hook_command(&self, hook_event: &str, stdin: Vec<u8>) -> Forge<'p> {
+        let p = self.project;
+        p.forge_cmd()
+            .arg("hook")
+            .args(self.user_level.then_some("--user"))
+            .arg(hook_event)
+            .env("CLAUDE_PROJECT_DIR", p.root().display().to_string())
+            .env("CLAUDE_ENV_FILE", p.env_file().display().to_string())
+            .env("CLAUDE_CODE_ENTRYPOINT", "cli")
+            .envs(&self.env)
+            .stdin(stdin)
     }
 
     // ----- whole calls -----
@@ -413,13 +401,7 @@ impl<'p> Session<'p> {
         let call = self.bash(command);
         let pre = self.pre_tool(&call);
         pre.not_refused();
-        let mut sh = Command::new("/bin/sh");
-        sh.args(["-c", command]).current_dir(self.project.root()).env_clear();
-        for (k, v) in self.project.base_env() {
-            sh.env(k, v);
-        }
-        sh.env("CLAUDECODE", "1");
-        let ran = run_command(sh, None, format!("sh -c {command:?}"));
+        let ran = self.project.program("/bin/sh").args(["-c", command]).from_agent().run();
         let post = if ran.code == 0 {
             self.post_tool(&call, json!({"stdout": ran.stdout, "stderr": ran.stderr, "interrupted": false}))
         } else {
@@ -436,15 +418,15 @@ pub fn contexts(responses: &[HookResponse]) -> String {
 }
 
 /// Whether a settings matcher matches `tool`: absent, empty and `*` match everything; otherwise the matcher is a
-/// regular expression the whole tool name must match (`Write|Edit` included).
+/// regular expression the whole tool name must match (`Write|Edit` included). Forge writes the matchers, so one that
+/// is not a regular expression is Forge's bug: it fails the test.
+#[track_caller]
 fn matcher_matches(matcher: Option<&str>, tool: Option<&str>) -> bool {
     match matcher {
         None | Some("" | "*") => true,
-        Some(m) => {
-            let tool = tool.unwrap_or_default();
-            regex::Regex::new(&format!("^(?:{m})$"))
-                .map_or_else(|_| m.split('|').any(|t| t == tool), |re| re.is_match(tool))
-        }
+        Some(m) => regex::Regex::new(&format!("^(?:{m})$"))
+            .unwrap_or_else(|e| panic!("the settings matcher {m:?} is not a regular expression: {e}"))
+            .is_match(tool.unwrap_or_default()),
     }
 }
 
