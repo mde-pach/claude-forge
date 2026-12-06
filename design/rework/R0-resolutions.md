@@ -429,3 +429,6 @@ consistency pass and for the code. `NN.M` refer to the first draft's numbering.
      checks `with` names); before, no code was kept and every finding dropped.
 221. 06.73 the reader's `status` field is the run's exit status; a JSON field of that name is not readable under it
      (kubeconform's resource `status` is read as `result`).
+222. An extension's action request carries the ids of the rules active in the run for its unit (08), a fact the
+     engine already holds; an extension's `left_to: {rule: …}` steps aside when that rule is among them. The engine
+     still never decides whether a rule applies (rules-are-structural): it only passes the list.
