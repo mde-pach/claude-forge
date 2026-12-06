@@ -86,265 +86,316 @@ fn version(s: &str, file: &crate::issues::FileRef, pointer: String, ctx: &mut Ct
     }
 }
 
+/// A tool file read, before its sections are compiled.
+struct ReadTool {
+    id: ToolId,
+    found: Found,
+    origin: Origin,
+    wire: wt::ToolFile,
+    /// The pin of the bundled file an override replaced (06.5, resolution 104).
+    bundled_pin: Option<Provision>,
+}
+
 /// Tools: one pack each (02.4, 06.2), a project pack's replacing a bundled one (06.3, 02.30).
 pub(crate) fn compile_tools(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<ToolId, Tool> {
-    let mut out = BTreeMap::new();
-    let mut provisioned: BTreeSet<ToolId> = BTreeSet::new();
-    let mut read: Vec<(ToolId, Found, Origin, wt::ToolFile, Option<Provision>)> = Vec::new();
-    for f in found {
-        let Ok(id) = ToolId::parse(&f.id) else {
-            continue;
-        };
-        let origin = f.file.file.origin();
-        let replaced = f.replaced.clone();
-        // A bundled file an override replaced still says whether a pin exists (06.5), and its pin is the
-        // override's (resolution 104: a project tool file states no provision of its own, 06.4).
-        let bundled_pin = replaced.and_then(|b| {
-            let (wire, _) =
-                ctx.reader.read_raw::<wt::ToolFile>(Kind::Tool, &b.file, b.content.as_bytes(), &mut ctx.issues)?;
-            compile_provision(wire.provision.as_ref()?, &id, &b.file, ctx)
-        });
-        // 06.4: a project tool file holds no provision or serve section, whatever the section holds (so before
-        // the schema, which an invalid section fails).
-        if origin == Origin::Project {
-            let value = crate::wire::Reader::yaml(
-                &f.file.file,
-                f.file.content.as_bytes(),
-                &mut crate::issues::Issues::default(),
-            );
-            for section in
-                ["provision", "serve"].into_iter().filter(|k| value.as_ref().is_some_and(|v| v.get(k).is_some()))
-            {
-                ctx.issues.error(
-                    &f.file.file,
-                    ptr("", section),
-                    format!("invalid tool: {id} has a {section} section; Forge downloads and serves only what its bundled packs declare"),
-                );
-            }
-        }
-        if let Some((wire, _)) =
-            ctx.reader.read_raw::<wt::ToolFile>(Kind::Tool, &f.file.file, f.file.content.as_bytes(), &mut ctx.issues)
-        {
-            if (origin == Origin::Bundled && wire.provision.is_some()) || bundled_pin.is_some() {
-                provisioned.insert(id.clone());
-            }
-            read.push((id, f, origin, wire, bundled_pin));
-        }
+    let read: Vec<ReadTool> = found.into_iter().filter_map(|f| read_tool(f, ctx)).collect();
+    // The tools a release is pinned for: a bundled file's provision, or the one an override replaced.
+    let provisioned: BTreeSet<ToolId> = read
+        .iter()
+        .filter(|t| (t.origin == Origin::Bundled && t.wire.provision.is_some()) || t.bundled_pin.is_some())
+        .map(|t| t.id.clone())
+        .collect();
+    read.into_iter().map(|t| (t.id.clone(), tool(t, &provisioned, ctx))).collect()
+}
+
+/// A tool file, read; `None` when its id or content does not read.
+fn read_tool(f: Found, ctx: &mut Ctx<'_>) -> Option<ReadTool> {
+    let id = ToolId::parse(&f.id).ok()?;
+    let origin = f.file.file.origin();
+    // A bundled file an override replaced still says whether a pin exists (06.5), and its pin is the override's
+    // (resolution 104: a project tool file states no provision of its own, 06.4).
+    let bundled_pin = f.replaced.clone().and_then(|b| {
+        let (wire, _) =
+            ctx.reader.read_raw::<wt::ToolFile>(Kind::Tool, &b.file, b.content.as_bytes(), &mut ctx.issues)?;
+        compile_provision(wire.provision.as_ref()?, &id, &b.file, ctx)
+    });
+    if origin == Origin::Project {
+        project_sections(&f, &id, ctx);
     }
-    for (id, f, origin, mut w, bundled_pin) in read {
-        let file = f.file.file.clone();
-        let owner = f.owner.clone();
-        let mut sources = Vec::new();
-        for (i, s) in w.source.iter().enumerate() {
-            sources.push(match s {
-                wt::SourceEntry::Bare(wt::SourceKind::Project) => {
-                    SourceSpec::Project { configured: false, runtime: None }
-                }
-                wt::SourceEntry::Bare(wt::SourceKind::Pinned) => {
-                    if origin == Origin::Project && !provisioned.contains(&id) {
-                        ctx.issues.error(
-                            &file,
-                            ptr("/source", i),
-                            format!("invalid tool: {id} pins a release no bundled pack pins"),
-                        );
-                    }
-                    if origin == Origin::Bundled && w.provision.is_none() {
-                        ctx.issues.error(&file, ptr("/source", i), "pinned needs a provision section");
-                    }
-                    SourceSpec::Pinned
-                }
-                wt::SourceEntry::Bare(wt::SourceKind::Path) => SourceSpec::Path { names: vec![id.to_string()] },
-                wt::SourceEntry::Project(p) => SourceSpec::Project {
-                    configured: p.project.configured.is_some(),
-                    runtime: p.project.runtime.clone(),
-                },
-                wt::SourceEntry::Path(p) => SourceSpec::Path { names: p.path.path_names.clone() },
-            });
-        }
-        let mut packages = BTreeMap::new();
-        for (eco_name, pkg) in w.packages.iter().flatten() {
-            if let Some(e) = ctx.resolve::<EcosystemId>(eco_name, &file, ptr("/packages", eco_name)) {
-                packages.insert(e, pkg.clone());
-            }
-        }
-        let mut substitutes = Vec::new();
-        for (i, s) in w.substitutes.iter().flatten().enumerate() {
-            let p = ptr("/substitutes", i);
-            let Some(tool) = ctx.resolve::<ToolId>(&s.tool, &file, ptr(&p, "tool")) else {
-                continue;
-            };
-            let when = match (&s.when, s.when_unavailable) {
-                (Some(c), None) => SubstituteWhen::Holds(ctx.run(Some(c), &file, ptr(&p, "when"), Site::Substitute)),
-                (None, Some(_)) => SubstituteWhen::Unavailable,
-                _ => {
-                    ctx.issues.error(&file, p, "a substitute gives when or when_unavailable: true, one of them");
-                    continue;
-                }
-            };
-            substitutes.push(Substitute { tool, when });
-        }
-        let mut operations = BTreeMap::new();
-        for (name, op) in w.operations.iter().flatten() {
-            let p = ptr("/operations", name);
-            let Ok(n) = OpName::parse(name).map_err(|e| ctx.issues.error(&file, p.clone(), e.to_string())) else {
-                continue;
-            };
-            let operation = Operation {
-                params: op.params.unwrap_or(0),
-                rest: op.rest == Some(true),
-                files: op.files.unwrap_or_default(),
-                stdin: op.stdin == Some(true),
-                formats: op.formats.is_some(),
-            };
-            // 06.148: a formatting operation reads standard input and takes one file; a tool has at most one.
-            if operation.formats && (!operation.stdin || operation.files != OpFiles::One) {
-                ctx.issues.error(
-                    &file,
-                    ptr(&p, "formats"),
-                    "an operation that formats reads standard input and takes one file (`stdin: true`, `files: one`)",
-                );
-            } else if operation.formats && operations.values().any(|o: &Operation| o.formats) {
-                ctx.issues.error(&file, ptr(&p, "formats"), "a tool has one operation that formats");
-            }
-            operations.insert(n, operation);
-        }
-        let versions = w.versions.as_ref().and_then(|v| {
-            let verified = version(&v.verified, &file, "/versions/verified".into(), ctx)?;
-            let mut spans = Vec::new();
-            for (i, r) in v.ranges.iter().enumerate() {
-                let p = ptr("/versions/ranges", i);
-                let Some(from) = version(&r.from, &file, ptr(&p, "from"), ctx) else {
-                    continue;
-                };
-                let to = match &r.to {
-                    Some(t) => match version(t, &file, ptr(&p, "to"), ctx) {
-                        Some(t) => Some(t),
-                        None => continue,
-                    },
-                    None => None,
-                };
-                let mut ops = BTreeMap::new();
-                for (name, words) in &r.ops {
-                    match OpName::parse(name) {
-                        Ok(n) if operations.contains_key(&n) => {
-                            ops.insert(n, words.clone());
-                        }
-                        _ => ctx.issues.error(
-                            &file,
-                            ptr(&ptr(&p, "ops"), name),
-                            format!("the operation {name} is not declared in operations"),
-                        ),
-                    }
-                }
-                spans.push(VersionSpan { from, to, source: r.source.clone(), ops });
-            }
-            if spans.len() == v.ranges.len() {
-                check_ranges(&spans, &operations, &file, ctx);
-            }
-            Some(Versions { verified, spans })
-        });
-        check_templates(&w, &file, ctx);
-        let usage = match &w.usage {
-            None => Usage::Default,
-            Some(None) => Usage::None,
-            Some(Some(u)) => match Pattern::new(&u.pattern) {
-                Ok(pattern) => Usage::Signature { exit: u.exit.clone(), pattern },
-                Err(e) => {
-                    ctx.issues.error(&file, "/usage/pattern", e);
-                    Usage::Default
-                }
-            },
-        };
-        let mut codes = Codes::default();
-        if let Some(c) = &w.codes {
-            codes.list = c.list.clone();
-            for (code, s) in &c.since {
-                if let Some(v) = version(&s.since, &file, format!("/codes/{code}/since"), ctx) {
-                    codes.since.insert(code.clone(), v);
-                }
-            }
-            for (i, r) in c.renames.iter().flatten().enumerate() {
-                if let Some(since) = version(&r.since, &file, format!("/codes/renames/{i}/since"), ctx) {
-                    codes.renames.push(Rename { code: r.code.clone(), since, earlier: r.earlier.clone() });
-                }
-            }
-        }
-        let code_keys = code_keys(&w);
-        let code_places = CodePlaces {
-            codes: w.audit.as_ref().and_then(|a| a.effective.as_ref()).is_some_and(|e| !e.at.is_empty()),
-            options: w
-                .audit
-                .as_ref()
-                .and_then(|a| a.effective.as_ref())
-                .is_some_and(|e| e.at.iter().any(|c| c.options.is_some())),
-        };
-        let mut readers = BTreeMap::new();
-        for (name, mut r) in w.read.take().into_iter().flatten() {
-            let p = ptr("/read", &name);
-            let Ok(op) = OpName::parse(&name).map_err(|e| ctx.issues.error(&file, p.clone(), e.to_string())) else {
-                continue;
-            };
-            if !operations.contains_key(&op) {
-                ctx.issues.error(&file, p, format!("the operation {name} is not declared in operations"));
-                continue;
-            }
-            r.when = ctx.run(r.when_file.as_ref(), &file, ptr(&p, "when"), Site::Reader);
-            for (k, written) in &r.writes {
-                if let WrittenFrom::Data(d) = &written.from
-                    && let Some((d, _)) = ctx.data_entry(d, &file, format!("{p}/writes/{k}/data"))
-                {
-                    r.data.push(d);
-                }
-            }
-            if let Some(keep) = &r.keep
-                && let Some((d, _)) = ctx.data_entry(keep, &file, ptr(&p, "keep"))
-            {
-                r.data.push(d);
-            }
-            if let Some(role) = &r.role {
-                ctx.resolve::<RoleName>(role.strip_prefix('@').unwrap_or(role), &file, ptr(&p, "role"));
-            }
-            readers.insert(op, r);
-        }
-        let provision = match (&w.provision, origin) {
-            (Some(pv), Origin::Bundled) => compile_provision(pv, &id, &file, ctx),
-            _ => bundled_pin,
-        };
-        let type_service = w
-            .serve
-            .as_ref()
-            .and_then(|s| s.types.as_ref())
-            .and_then(|t| ctx.code_ref::<kind::TypeService>(&t.code, &owner, &file, "/serve/types/code".into()));
-        out.insert(
-            id.clone(),
-            Tool {
-                label: w.label.clone().unwrap_or_else(|| id.to_string()),
-                provenance: f.provenance(),
-                description: w.description.clone(),
-                sources,
-                packages,
-                substitutes,
-                version: w.version.take().unwrap_or_default(),
-                versions,
-                operations,
-                usage,
-                env: w.env.take().into_iter().flatten().collect(),
-                direct: w.direct.take().map(|d| d.subcommands),
-                codes,
-                config: w.config.take(),
-                audit: w.audit.take(),
-                code_places,
-                code_keys,
-                readers,
-                diagnostics: w.diagnostics.take().unwrap_or_default(),
-                provision,
-                serve: w.serve.take(),
-                type_service,
-                id,
-            },
+    let (wire, _) =
+        ctx.reader.read_raw::<wt::ToolFile>(Kind::Tool, &f.file.file, f.file.content.as_bytes(), &mut ctx.issues)?;
+    Some(ReadTool { id, found: f, origin, wire, bundled_pin })
+}
+
+/// 06.4: a project tool file holds no provision or serve section, whatever the section holds (so before the schema,
+/// which an invalid section fails).
+fn project_sections(f: &Found, id: &ToolId, ctx: &mut Ctx<'_>) {
+    let value =
+        crate::wire::Reader::yaml(&f.file.file, f.file.content.as_bytes(), &mut crate::issues::Issues::default());
+    for section in ["provision", "serve"].into_iter().filter(|k| value.as_ref().is_some_and(|v| v.get(k).is_some())) {
+        ctx.issues.error(
+            &f.file.file,
+            ptr("", section),
+            format!("invalid tool: {id} has a {section} section; Forge downloads and serves only what its bundled packs declare"),
         );
     }
-    out
+}
+
+/// One tool's sections, compiled.
+fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool {
+    let ReadTool { id, found: f, origin, wire: mut w, bundled_pin } = t;
+    let file = f.file.file.clone();
+    let here = (&id, origin, w.provision.is_some(), provisioned.contains(&id));
+    let sources = w.source.iter().enumerate().map(|(i, s)| source(s, ptr("/source", i), here, &file, ctx)).collect();
+    let packages = w
+        .packages
+        .iter()
+        .flatten()
+        .filter_map(|(eco, pkg)| Some((ctx.resolve::<EcosystemId>(eco, &file, ptr("/packages", eco))?, pkg.clone())))
+        .collect();
+    let substitutes = w
+        .substitutes
+        .iter()
+        .flatten()
+        .enumerate()
+        .filter_map(|(i, s)| substitute(s, ptr("/substitutes", i), &file, ctx))
+        .collect();
+    let operations = operations(&w, &file, ctx);
+    let versions = w.versions.as_ref().and_then(|v| versions(v, &operations, &file, ctx));
+    check_templates(&w, &file, ctx);
+    let usage = usage(w.usage.as_ref(), &file, ctx);
+    let codes = w.codes.as_ref().map(|c| codes(c, &file, ctx)).unwrap_or_default();
+    let effective = w.audit.as_ref().and_then(|a| a.effective.as_ref());
+    let code_places = CodePlaces {
+        codes: effective.is_some_and(|e| !e.at.is_empty()),
+        options: effective.is_some_and(|e| e.at.iter().any(|c| c.options.is_some())),
+    };
+    let code_keys = code_keys(&w);
+    let readers =
+        w.read.take().into_iter().flatten().filter_map(|(name, r)| reader(&name, r, &operations, &file, ctx)).collect();
+    let provision = match (&w.provision, origin) {
+        (Some(pv), Origin::Bundled) => compile_provision(pv, &id, &file, ctx),
+        _ => bundled_pin,
+    };
+    let type_service = w
+        .serve
+        .as_ref()
+        .and_then(|s| s.types.as_ref())
+        .and_then(|t| ctx.code_ref::<kind::TypeService>(&t.code, &f.owner, &file, "/serve/types/code".into()));
+    Tool {
+        label: w.label.clone().unwrap_or_else(|| id.to_string()),
+        provenance: f.provenance(),
+        description: w.description.clone(),
+        sources,
+        packages,
+        substitutes,
+        version: w.version.take().unwrap_or_default(),
+        versions,
+        operations,
+        usage,
+        env: w.env.take().into_iter().flatten().collect(),
+        direct: w.direct.take().map(|d| d.subcommands),
+        codes,
+        config: w.config.take(),
+        audit: w.audit.take(),
+        code_places,
+        code_keys,
+        readers,
+        diagnostics: w.diagnostics.take().unwrap_or_default(),
+        provision,
+        serve: w.serve.take(),
+        type_service,
+        id,
+    }
+}
+
+/// One `source` entry: `pinned` needs a pin, a bundled provision or the one a project file's tool keeps.
+fn source(
+    s: &wt::SourceEntry,
+    p: String,
+    (id, origin, has_provision, provisioned): (&ToolId, Origin, bool, bool),
+    file: &crate::issues::FileRef,
+    ctx: &mut Ctx<'_>,
+) -> SourceSpec {
+    match s {
+        wt::SourceEntry::Bare(wt::SourceKind::Project) => SourceSpec::Project { configured: false, runtime: None },
+        wt::SourceEntry::Bare(wt::SourceKind::Pinned) => {
+            if origin == Origin::Project && !provisioned {
+                ctx.issues.error(file, p.clone(), format!("invalid tool: {id} pins a release no bundled pack pins"));
+            }
+            if origin == Origin::Bundled && !has_provision {
+                ctx.issues.error(file, p, "pinned needs a provision section");
+            }
+            SourceSpec::Pinned
+        }
+        wt::SourceEntry::Bare(wt::SourceKind::Path) => SourceSpec::Path { names: vec![id.to_string()] },
+        wt::SourceEntry::Project(p) => {
+            SourceSpec::Project { configured: p.project.configured.is_some(), runtime: p.project.runtime.clone() }
+        }
+        wt::SourceEntry::Path(p) => SourceSpec::Path { names: p.path.path_names.clone() },
+    }
+}
+
+/// One substitute: when a condition holds, or when the tool is unavailable, one of them.
+fn substitute(s: &wt::Substitute, p: String, file: &crate::issues::FileRef, ctx: &mut Ctx<'_>) -> Option<Substitute> {
+    let tool = ctx.resolve::<ToolId>(&s.tool, file, ptr(&p, "tool"))?;
+    let when = match (&s.when, s.when_unavailable) {
+        (Some(c), None) => SubstituteWhen::Holds(ctx.run(Some(c), file, ptr(&p, "when"), Site::Substitute)),
+        (None, Some(_)) => SubstituteWhen::Unavailable,
+        _ => {
+            ctx.issues.error(file, p, "a substitute gives when or when_unavailable: true, one of them");
+            return None;
+        }
+    };
+    Some(Substitute { tool, when })
+}
+
+/// The operations; 06.148: a formatting operation reads standard input and takes one file, and a tool has
+/// at most one.
+fn operations(w: &wt::ToolFile, file: &crate::issues::FileRef, ctx: &mut Ctx<'_>) -> BTreeMap<OpName, Operation> {
+    let mut operations = BTreeMap::new();
+    for (name, op) in w.operations.iter().flatten() {
+        let p = ptr("/operations", name);
+        let Ok(n) = OpName::parse(name).map_err(|e| ctx.issues.error(file, p.clone(), e.to_string())) else {
+            continue;
+        };
+        let operation = Operation {
+            params: op.params.unwrap_or(0),
+            rest: op.rest == Some(true),
+            files: op.files.unwrap_or_default(),
+            stdin: op.stdin == Some(true),
+            formats: op.formats.is_some(),
+        };
+        if operation.formats && (!operation.stdin || operation.files != OpFiles::One) {
+            ctx.issues.error(
+                file,
+                ptr(&p, "formats"),
+                "an operation that formats reads standard input and takes one file (`stdin: true`, `files: one`)",
+            );
+        } else if operation.formats && operations.values().any(|o: &Operation| o.formats) {
+            ctx.issues.error(file, ptr(&p, "formats"), "a tool has one operation that formats");
+        }
+        operations.insert(n, operation);
+    }
+    operations
+}
+
+/// `versions`: the verified version and the ranges, each naming declared operations; the ranges are
+/// checked together once each reads.
+fn versions(
+    v: &wt::Versions,
+    operations: &BTreeMap<OpName, Operation>,
+    file: &crate::issues::FileRef,
+    ctx: &mut Ctx<'_>,
+) -> Option<Versions> {
+    let verified = version(&v.verified, file, "/versions/verified".into(), ctx)?;
+    let spans: Vec<VersionSpan> = v
+        .ranges
+        .iter()
+        .enumerate()
+        .filter_map(|(i, r)| version_span(r, ptr("/versions/ranges", i), operations, file, ctx))
+        .collect();
+    if spans.len() == v.ranges.len() {
+        check_ranges(&spans, operations, file, ctx);
+    }
+    Some(Versions { verified, spans })
+}
+
+/// One version range; `None` when a bound does not parse.
+fn version_span(
+    r: &wt::Range,
+    p: String,
+    operations: &BTreeMap<OpName, Operation>,
+    file: &crate::issues::FileRef,
+    ctx: &mut Ctx<'_>,
+) -> Option<VersionSpan> {
+    let from = version(&r.from, file, ptr(&p, "from"), ctx)?;
+    let to = match &r.to {
+        Some(t) => Some(version(t, file, ptr(&p, "to"), ctx)?),
+        None => None,
+    };
+    let mut ops = BTreeMap::new();
+    for (name, words) in &r.ops {
+        match OpName::parse(name) {
+            Ok(n) if operations.contains_key(&n) => {
+                ops.insert(n, words.clone());
+            }
+            _ => ctx.issues.error(
+                file,
+                ptr(&ptr(&p, "ops"), name),
+                format!("the operation {name} is not declared in operations"),
+            ),
+        }
+    }
+    Some(VersionSpan { from, to, source: r.source.clone(), ops })
+}
+
+/// `usage`: absent, the default; null, none; else its exit and signature pattern.
+fn usage(u: Option<&Option<wt::Usage>>, file: &crate::issues::FileRef, ctx: &mut Ctx<'_>) -> Usage {
+    match u {
+        None => Usage::Default,
+        Some(None) => Usage::None,
+        Some(Some(u)) => match Pattern::new(&u.pattern) {
+            Ok(pattern) => Usage::Signature { exit: u.exit.clone(), pattern },
+            Err(e) => {
+                ctx.issues.error(file, "/usage/pattern", e);
+                Usage::Default
+            }
+        },
+    }
+}
+
+/// `codes`: the list, each code's first version, and the renames.
+fn codes(c: &wt::Codes, file: &crate::issues::FileRef, ctx: &mut Ctx<'_>) -> Codes {
+    let since = c
+        .since
+        .iter()
+        .filter_map(|(code, s)| Some((code.clone(), version(&s.since, file, format!("/codes/{code}/since"), ctx)?)))
+        .collect();
+    let renames = c
+        .renames
+        .iter()
+        .flatten()
+        .enumerate()
+        .filter_map(|(i, r)| {
+            let since = version(&r.since, file, format!("/codes/renames/{i}/since"), ctx)?;
+            Some(Rename { code: r.code.clone(), since, earlier: r.earlier.clone() })
+        })
+        .collect();
+    Codes { list: c.list.clone(), since, renames }
+}
+
+/// One reader: of a declared operation; its `when`, the data it writes from and keeps, and its role resolve.
+fn reader(
+    name: &str,
+    mut r: crate::model::tool_reader::Reader,
+    operations: &BTreeMap<OpName, Operation>,
+    file: &crate::issues::FileRef,
+    ctx: &mut Ctx<'_>,
+) -> Option<(OpName, crate::model::tool_reader::Reader)> {
+    let p = ptr("/read", name);
+    let op = OpName::parse(name).map_err(|e| ctx.issues.error(file, p.clone(), e.to_string())).ok()?;
+    if !operations.contains_key(&op) {
+        ctx.issues.error(file, p, format!("the operation {name} is not declared in operations"));
+        return None;
+    }
+    r.when = ctx.run(r.when_file.as_ref(), file, ptr(&p, "when"), Site::Reader);
+    for (k, written) in &r.writes {
+        if let WrittenFrom::Data(d) = &written.from
+            && let Some((d, _)) = ctx.data_entry(d, file, format!("{p}/writes/{k}/data"))
+        {
+            r.data.push(d);
+        }
+    }
+    if let Some(keep) = &r.keep
+        && let Some((d, _)) = ctx.data_entry(keep, file, ptr(&p, "keep"))
+    {
+        r.data.push(d);
+    }
+    if let Some(role) = &r.role {
+        ctx.resolve::<RoleName>(role.strip_prefix('@').unwrap_or(role), file, ptr(&p, "role"));
+    }
+    Some((op, r))
 }
 
 fn compile_provision(

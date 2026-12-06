@@ -181,6 +181,27 @@ fn stem_of(name: &str) -> Option<&str> {
     name.strip_suffix(".yaml")
 }
 
+/// The pack directories of one layer and whose ids are grafts (a bundled pack's id a project pack cannot take).
+struct PackDirs<'a> {
+    dirs: BTreeMap<String, TreeFile>,
+    origin: Origin,
+    grafts: &'a BTreeSet<PackId>,
+}
+
+impl PackDirs<'_> {
+    /// Whether `dir` is a bundled pack's directory in the project layer, holding only child packs (02.8).
+    fn is_graft(&self, dir: &str) -> bool {
+        self.origin == Origin::Project && PackId::parse(dir).is_ok_and(|id| self.grafts.contains(&id))
+    }
+}
+
+/// What placing a layer's files collects: directories reported once, and each pack's setup files.
+#[derive(Default)]
+struct Placing {
+    reported: BTreeSet<String>,
+    setup_files: BTreeMap<PackId, Vec<(Vec<String>, TreeFile)>>,
+}
+
 /// Reads one tree of pack directories (`packs/` or `.forge/packs/`). `grafts` are the bundled pack ids a project
 /// tree may hold child packs under (02.8).
 fn read_packs(
@@ -190,121 +211,114 @@ fn read_packs(
     layout: &mut Layout,
     issues: &mut Issues,
 ) {
-    // Pack directories: those holding a pack.yaml outside a reserved directory.
-    let mut dirs: BTreeMap<String, TreeFile> = BTreeMap::new();
-    for (path, file) in files {
-        if let Some(dir) = path.strip_suffix("/pack.yaml").or_else(|| (path == "pack.yaml").then_some("")) {
-            if dir.split('/').any(|s| RESERVED.contains(&s)) {
-                continue;
-            }
-            if dir.is_empty() {
-                issues.error(&file.file, "", "a pack.yaml at the root of the packs directory belongs to no pack");
-                continue;
-            }
-            let bad: Vec<&str> = dir.split('/').filter(|s| !segment_ok(s)).collect();
-            if let Some(seg) = bad.first() {
-                issues.error(&file.file, "", format!("the pack directory {seg:?} must match [a-z][a-z0-9-]* (02.6)"));
-                continue;
-            }
-            dirs.insert(dir.to_owned(), file.clone());
-        }
-    }
-    let is_graft = |d: &str| PackId::parse(d).is_ok_and(|id| grafts.contains(&id));
-    for (dir, file) in &dirs {
-        if origin == Origin::Project && is_graft(dir) {
+    let packs = PackDirs { dirs: pack_dirs(files, issues), origin, grafts };
+    for (dir, file) in &packs.dirs {
+        if packs.is_graft(dir) {
             issues.error(&file.file, "", format!("{dir} is a bundled pack: a project pack cannot take its id (02.7)"));
         }
     }
-    let mut reported: BTreeSet<String> = BTreeSet::new();
-    let mut setup_files: BTreeMap<PackId, Vec<(Vec<String>, TreeFile)>> = BTreeMap::new();
+    let mut placing = Placing::default();
     for (path, file) in files {
-        let segs: Vec<&str> = path.split('/').collect();
-        let mut placed = false;
-        for i in 0..segs.len() {
-            let dir = segs[..i].join("/");
-            let here_is_pack = dirs.contains_key(&dir) && !(origin == Origin::Project && is_graft(&dir));
-            let graft_dir = origin == Origin::Project && is_graft(&dir);
-            let here_is_graft = graft_dir && !dirs.contains_key(&dir);
-            if i > 0 && !(here_is_pack || graft_dir) {
-                if reported.insert(dir.clone()) {
-                    issues.error(&file.file, "", format!("the directory {dir}/ has no pack.yaml (02.35)"));
-                }
-                placed = true;
-                break;
-            }
-            let name = segs[i];
-            let last = i + 1 == segs.len();
-            if last {
-                if i == 0 {
-                    issues.error(&file.file, "", "a file outside any pack directory (02.34)");
-                } else if here_is_graft {
-                    issues.error(
-                        &file.file,
-                        "",
-                        format!("{dir}/ is a bundled pack's directory: it holds only child packs (02.8)"),
-                    );
-                } else if name != "pack.yaml" && name != "ecosystem.yaml" {
-                    issues.error(&file.file, "", "a pack directory holds only pack.yaml, ecosystem.yaml, reserved directories and child packs (02.34)");
-                }
-                placed = true;
-                break;
-            }
-            if RESERVED.contains(&name) && i > 0 {
-                if here_is_graft {
-                    issues.error(
-                        &file.file,
-                        "",
-                        format!("{dir}/ is a bundled pack's directory: it holds only child packs (02.8)"),
-                    );
-                } else {
-                    place_item((&dir, name, &segs[i + 1..]), file, origin, layout, issues);
-                    if name == "setups"
-                        && let Ok(id) = PackId::parse(&dir)
-                    {
-                        setup_files
-                            .entry(id)
-                            .or_default()
-                            .push((segs[i + 1..].iter().map(|s| (*s).to_owned()).collect(), file.clone()));
-                    }
-                }
-                placed = true;
-                break;
-            }
-            if RESERVED.contains(&name) {
-                if reported.insert(name.to_owned()) {
-                    issues.error(
-                        &file.file,
-                        "",
-                        format!("{name}/ is a reserved directory name: no pack, top-level or child, takes it (02.35)"),
-                    );
-                }
-                placed = true;
-                break;
-            }
-            if !segment_ok(name) {
-                issues.error(&file.file, "", format!("the directory {name:?} must match [a-z][a-z0-9-]* (02.6)"));
-                placed = true;
-                break;
-            }
-        }
-        debug_assert!(placed);
+        place_file((path, file), &packs, &mut placing, layout, issues);
     }
-    for (id, files) in setup_files {
+    for (id, files) in placing.setup_files {
         if let Some(entry) = layout.packs.get_mut(&id) {
             place_setups(files, false, &mut entry.setups, issues);
         }
     }
-    for (dir, file) in dirs {
-        if origin == Origin::Project && is_graft(&dir) {
-            continue;
-        }
-        let Ok(id) = PackId::parse(&dir) else {
+    for (dir, file) in &packs.dirs {
+        let Some(id) = PackId::parse(dir).ok().filter(|_| !packs.is_graft(dir)) else {
             continue;
         };
         let entry = layout.packs.entry(id).or_insert_with(|| PackDir::new(origin, file.clone()));
-        entry.pack = file;
+        entry.pack = file.clone();
         if let Some(eco) = files.get(&format!("{dir}/ecosystem.yaml")) {
             entry.ecosystem = Some(eco.clone());
+        }
+    }
+}
+
+/// Pack directories: those holding a pack.yaml outside a reserved directory, named as 02.6 says.
+fn pack_dirs(files: &BTreeMap<String, TreeFile>, issues: &mut Issues) -> BTreeMap<String, TreeFile> {
+    let mut dirs = BTreeMap::new();
+    for (path, file) in files {
+        let Some(dir) = path.strip_suffix("/pack.yaml").or_else(|| (path == "pack.yaml").then_some("")) else {
+            continue;
+        };
+        if dir.split('/').any(|s| RESERVED.contains(&s)) {
+            continue;
+        }
+        if dir.is_empty() {
+            issues.error(&file.file, "", "a pack.yaml at the root of the packs directory belongs to no pack");
+        } else if let Some(seg) = dir.split('/').find(|s| !segment_ok(s)) {
+            issues.error(&file.file, "", format!("the pack directory {seg:?} must match [a-z][a-z0-9-]* (02.6)"));
+        } else {
+            dirs.insert(dir.to_owned(), file.clone());
+        }
+    }
+    dirs
+}
+
+/// One file of a layer, walked down its directories: an item of a pack's reserved directory, a pack's own file, or
+/// reported where it stands outside what a pack directory holds (02.34, 02.35, 02.6, 02.8).
+fn place_file(
+    (path, file): (&str, &TreeFile),
+    packs: &PackDirs<'_>,
+    placing: &mut Placing,
+    layout: &mut Layout,
+    issues: &mut Issues,
+) {
+    let segs: Vec<&str> = path.split('/').collect();
+    let graft_only = |dir: &str| format!("{dir}/ is a bundled pack's directory: it holds only child packs (02.8)");
+    for (i, &name) in segs.iter().enumerate() {
+        let dir = segs[..i].join("/");
+        let graft_dir = packs.is_graft(&dir);
+        let here_is_pack = packs.dirs.contains_key(&dir) && !graft_dir;
+        let here_is_graft = graft_dir && !packs.dirs.contains_key(&dir);
+        if i > 0 && !(here_is_pack || graft_dir) {
+            if placing.reported.insert(dir.clone()) {
+                issues.error(&file.file, "", format!("the directory {dir}/ has no pack.yaml (02.35)"));
+            }
+            return;
+        }
+        if i + 1 == segs.len() {
+            if i == 0 {
+                issues.error(&file.file, "", "a file outside any pack directory (02.34)");
+            } else if here_is_graft {
+                issues.error(&file.file, "", graft_only(&dir));
+            } else if name != "pack.yaml" && name != "ecosystem.yaml" {
+                issues.error(&file.file, "", "a pack directory holds only pack.yaml, ecosystem.yaml, reserved directories and child packs (02.34)");
+            }
+            return;
+        }
+        if RESERVED.contains(&name) && i > 0 {
+            if here_is_graft {
+                issues.error(&file.file, "", graft_only(&dir));
+            } else {
+                let rest = &segs[i + 1..];
+                place_item((&dir, name, rest), file, packs.origin, layout, issues);
+                if name == "setups"
+                    && let Ok(id) = PackId::parse(&dir)
+                {
+                    let item = (rest.iter().map(|s| (*s).to_owned()).collect(), file.clone());
+                    placing.setup_files.entry(id).or_default().push(item);
+                }
+            }
+            return;
+        }
+        if RESERVED.contains(&name) {
+            if placing.reported.insert(name.to_owned()) {
+                issues.error(
+                    &file.file,
+                    "",
+                    format!("{name}/ is a reserved directory name: no pack, top-level or child, takes it (02.35)"),
+                );
+            }
+            return;
+        }
+        if !segment_ok(name) {
+            issues.error(&file.file, "", format!("the directory {name:?} must match [a-z][a-z0-9-]* (02.6)"));
+            return;
         }
     }
 }

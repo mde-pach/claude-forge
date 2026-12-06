@@ -328,7 +328,8 @@ fn where_test(w: &wr::Where) -> TypeTest {
     }
 }
 
-#[allow(clippy::too_many_lines)]
+/// A rule file: its scope, `when`, enforcements, fix and hint, each converted by its own function below; the
+/// cross-checks of 04 are in [`super::checks::rule`].
 fn rule(
     id: RuleId,
     (f, w): (&Found, wr::RuleFile),
@@ -336,298 +337,21 @@ fn rule(
     setup_refs: &mut Vec<SetupRef>,
     ctx: &mut Ctx<'_>,
 ) -> Option<Rule> {
-    let file = f.file.file.clone();
-    let file = &file;
-    let owner = &f.owner;
-    let here = Here { owner, file, env };
-    let scope = {
-        let s = w.scope.as_ref();
-        let language =
-            s.and_then(|s| s.language.as_deref()).and_then(|l| ctx.resolve(l, file, "/scope/language".into()));
-        let files = match s.and_then(|s| s.files.as_ref()) {
-            Some(list) => ScopeFiles::Matching(patterns(Some(list), file, "/scope/files".into(), ctx)),
-            None => ScopeFiles::All,
-        };
-        let scratch = if s.and_then(|s| s.scratch).is_some() { Scratch::Included } else { Scratch::Repository };
-        Scope { language, files, scratch }
-    };
+    let file = &f.file.file;
+    let here = Here { owner: &f.owner, file, env };
+    let scope = scope(w.scope.as_ref(), file, ctx);
     let when = ctx.run(w.when.as_ref(), file, "/when".into(), Site::Rule);
     super::checks::rule(&w, &super::checks::Subject { file, tools: env.tools, when: &when }, ctx);
-    let mut enforce = Vec::new();
-    for (i, e) in w.enforce.iter().enumerate() {
-        let p = ptr("/enforce", i);
-        let compiled = match e {
-            wr::Enforcement::AstGrep(a) => {
-                let p = ptr(&p, "ast-grep");
-                let grammar = scope.language.as_ref().and_then(|l| env.grammars.get(l).cloned().flatten());
-                let mut rule_obj = Map::new();
-                rule_obj.insert("rule".into(), Value::Object(a.rule.clone()));
-                if let Some(c) = &a.constraints {
-                    rule_obj.insert("constraints".into(), Value::Object(c.clone()));
-                }
-                if let Some(u) = &a.utils {
-                    rule_obj.insert("utils".into(), Value::Object(u.clone()));
-                }
-                match &grammar {
-                    Some(g) => ctx.ast_grep_checks.push(super::AstGrepCheck {
-                        file: file.clone(),
-                        pointer: ptr(&p, "rule"),
-                        grammar: g.clone(),
-                        rule: Value::Object(rule_obj.clone()),
-                    }),
-                    None => {
-                        ctx.issues.error(file, p.clone(), "an ast-grep enforcement needs scope.language with a grammar")
-                    }
-                }
-                let where_ = a.where_.iter().flatten().map(|(var, t)| (var.clone(), where_test(t))).collect();
-                let mut needs = Vec::new();
-                for (j, n) in a.needs.iter().flatten().enumerate() {
-                    if let Some(e) = ctx.resolve::<EcosystemId>(&n.ecosystem, file, format!("{p}/needs/{j}/ecosystem"))
-                    {
-                        needs.push(Need { ecosystem: e, name: n.name.clone() });
-                    }
-                }
-                Some(Enforcement::AstGrep(AstGrep {
-                    mode: a.mode.unwrap_or_default(),
-                    rule: rule_obj,
-                    where_,
-                    needs,
-                    stand_in: a.stand_in.is_some(),
-                }))
-            }
-            wr::Enforcement::Grep(g) => {
-                let p = ptr(&p, "grep");
-                let table = g.table.as_deref().and_then(|t| ctx.data_name(t, file, ptr(&p, "table")));
-                // `records` reads its record syntax from the data of that name.
-                let records =
-                    g.records.as_deref().and_then(|r| ctx.data_name(r, file, ptr(&p, "records"))).and_then(|data| {
-                        let entries = ctx.names.data.get(&data).cloned().unwrap_or_default();
-                        match RecordSyntax::of(&entries) {
-                            Ok(syntax) => Some(Records {
-                                data,
-                                syntax,
-                                key: g.key.clone().unwrap_or_default(),
-                                after: g.after.clone(),
-                                installs: g.installs.clone(),
-                            }),
-                            Err(e) => {
-                                ctx.issues.error(file, ptr(&p, "records"), e);
-                                None
-                            }
-                        }
-                    });
-                let mut list: Vec<(String, &str)> = Vec::new();
-                if let Some(pt) = &g.pattern {
-                    list.push((ptr(&p, "pattern"), pt));
-                }
-                for (j, gp) in g.patterns.iter().flatten().enumerate() {
-                    list.push((format!("{p}/patterns/{j}/pattern"), &gp.pattern));
-                }
-                if list.is_empty() && table.is_none() && g.records.is_none() {
-                    ctx.issues.error(file, p.clone(), "a grep enforcement gives pattern, patterns, table or records");
-                }
-                for (pp, text) in list {
-                    // A table's patterns hold placeholders filled per entry; they compile once rendered.
-                    if table.is_some() && !crate::model::values::placeholders(text).is_empty() {
-                        continue;
-                    }
-                    if let Err(m) = Pattern::new(text) {
-                        ctx.issues.error(file, pp, m);
-                    }
-                }
-                Some(Enforcement::Grep(Box::new(Grep {
-                    mode: g.mode.unwrap_or_default(),
-                    pattern: g.pattern.clone(),
-                    patterns: g.patterns.clone().unwrap_or_default(),
-                    ignore_case: g.ignore_case == Some(true),
-                    prose: g.prose.is_some(),
-                    says: g.says.clone(),
-                    table,
-                    records,
-                })))
-            }
-            wr::Enforcement::Tool(t) => {
-                let p = ptr(&p, "tool");
-                ctx.resolve::<ToolId>(&t.tool, file, ptr(&p, "tool")).and_then(|tool| {
-                    let spec = env.tools.get(&tool);
-                    if spec.is_some_and(|x| x.audit.is_none()) {
-                        ctx.issues.error(file, ptr(&p, "tool"), format!("the tool {tool} has no audit"));
-                        return None;
-                    }
-                    let codes = t.codes.clone().unwrap_or_default();
-                    if codes.is_empty() && t.settings.as_ref().is_none_or(Map::is_empty) {
-                        ctx.issues.error(file, p.clone(), "a tool enforcement switches codes on, gives settings, or both (04.43)");
-                    }
-                    let places = spec.map(|x| x.code_places);
-                    if !codes.is_empty() && places.is_some_and(|c| !c.codes) {
-                        ctx.issues.error(
-                            file,
-                            ptr(&p, "codes"),
-                            format!("the tool {tool} declares no place for codes (audit.effective.at), so a rule cannot switch its codes on (06.145)"),
-                        );
-                    }
-                    for code in t.options.iter().flat_map(|o| o.keys()) {
-                        if !codes.contains(code) {
-                            ctx.issues.error(file, ptr(&ptr(&p, "options"), code), format!("{code} is not one of the enforcement's codes (04.127)"));
-                        }
-                    }
-                    if t.options.as_ref().is_some_and(|o| !o.is_empty()) && places.is_some_and(|c| !c.options) {
-                        ctx.issues.error(
-                            file,
-                            ptr(&p, "options"),
-                            format!("the tool {tool} declares no place for a code's options (audit.effective.at options) (06.146)"),
-                        );
-                    }
-                    Some(Enforcement::Tool(ToolCheck {
-                        tool,
-                        codes,
-                        settings: t.settings.clone().unwrap_or_default(),
-                        options: t.options.clone().unwrap_or_default(),
-                    }))
-                })
-            }
-            wr::Enforcement::Keys(k) => {
-                let p = ptr(&p, "keys");
-                let config = k.config.as_deref().and_then(|t| ctx.resolve::<ToolId>(t, file, ptr(&p, "config")));
-                if let Some(s) = &k.setup {
-                    let setup = SetupId::parse(&s.setup);
-                    let action = ActionId::parse(&s.action);
-                    match (setup, action) {
-                        (Ok(setup), Ok(action)) => {
-                            setup_refs.push(SetupRef { file: file.clone(), pointer: ptr(&p, "setup"), setup, action })
-                        }
-                        _ => ctx.issues.error(file, ptr(&p, "setup"), "setup names a setup id and an action id"),
-                    }
-                }
-                Some(Enforcement::Keys(Keys {
-                    files: k.files.clone().unwrap_or_default(),
-                    config,
-                    pick: k.pick.unwrap_or_default(),
-                    absent: k.absent,
-                    setup: k
-                        .setup
-                        .as_ref()
-                        .and_then(|s| Some((SetupId::parse(&s.setup).ok()?, ActionId::parse(&s.action).ok()?))),
-                    asserts: k
-                        .assert
-                        .iter()
-                        .enumerate()
-                        .filter_map(|(j, a)| {
-                            KeyAssert::try_from(a.clone())
-                                .map_err(|why| ctx.issues.error(file, format!("{p}/assert/{j}"), why))
-                                .ok()
-                        })
-                        .collect(),
-                }))
-            }
-            wr::Enforcement::Files(fl) => Some(Enforcement::Files(Box::new(fl.clone()))),
-            wr::Enforcement::Run(r) => {
-                let p = ptr(&p, "run");
-                let whole = action(&r.whole, &here, ptr(&p, "whole"), ctx);
-                let files = r.files.as_ref().and_then(|a| action(a, &here, ptr(&p, "files"), ctx));
-                let format_stdin = r.format_stdin.as_ref().and_then(|a| action(a, &here, ptr(&p, "format_stdin"), ctx));
-                let when_changed = patterns(r.when_changed.as_ref(), file, ptr(&p, "when_changed"), ctx);
-                let config_files = patterns(r.config_files.as_ref(), file, ptr(&p, "config_files"), ctx);
-                let when = ctx.run(r.when.as_ref(), file, ptr(&p, "when"), Site::Enforcement);
-                let files_via = match &r.files_via {
-                    None => FilesVia::Changed,
-                    Some(wr::FilesVia::Data(d)) => {
-                        let at = ptr(&ptr(&p, "files_via"), "data");
-                        match ctx.data_entry(&format!("{}.{RELATED_KEY}", d.data), file, at) {
-                            Some((name, _)) => {
-                                ctx.related_data.insert(name.clone());
-                                // A file whose rules do not read is reported with the data (04.129).
-                                let rules = ctx
-                                    .names
-                                    .data
-                                    .get(&name)
-                                    .and_then(|entries| entries.get(RELATED_KEY))
-                                    .and_then(|v| serde_json::from_value(v.clone()).ok())
-                                    .unwrap_or_default();
-                                FilesVia::Data(name, rules)
-                            }
-                            None => FilesVia::Changed,
-                        }
-                    }
-                    Some(wr::FilesVia::Tool(_)) => {
-                        if !matches!(whole, Some(Action::Tool { .. })) {
-                            ctx.issues.error(
-                                file,
-                                ptr(&p, "files_via"),
-                                "files_via: tool needs a tool operation (resolution 68)",
-                            );
-                        }
-                        FilesVia::Tool
-                    }
-                };
-                whole.map(|whole| {
-                    Enforcement::Run(Box::new(RunCheck {
-                        phase: r.phase,
-                        whole,
-                        files,
-                        format_stdin,
-                        when_changed,
-                        config_files,
-                        timeout: Duration::from_secs(u64::from(r.timeout.unwrap_or(DEFAULT_TIMEOUT_SECS))),
-                        when,
-                        files_via,
-                        fail_on_warnings: r.fail_on_warnings.is_some(),
-                    }))
-                })
-            }
-        };
-        if let Some(c) = compiled {
-            enforce.push(c);
-        }
-    }
-    // 04.42: a stand-in stands in for the rule's `tool` enforcements; a rule without one has nothing to stand in for.
-    if !w.enforce.iter().any(|e| matches!(e, wr::Enforcement::Tool(_))) {
-        for (i, e) in w.enforce.iter().enumerate() {
-            if let wr::Enforcement::AstGrep(a) = e
-                && a.stand_in.is_some()
-            {
-                ctx.issues.error(
-                    file,
-                    ptr("/enforce", i),
-                    "stand_in needs a tool enforcement in the same rule (04.42)",
-                );
-            }
-        }
-    }
-    let fix = w.fix.as_ref().and_then(|fx| {
-        let apply = action(&fx.apply, &here, "/fix/apply".into(), ctx)?;
-        let check = fx.check.as_ref().and_then(|a| action(a, &here, "/fix/check".into(), ctx));
-        let when_changed = fx.when_changed.as_ref().map(|w| patterns(Some(w), file, "/fix/when_changed".into(), ctx));
-        Some(Fix {
-            apply,
-            check,
-            when_changed,
-            requires: fx.requires.clone().unwrap_or_default(),
-            unless_new_dependency: fx.unless_new_dependency.clone(),
-            applied: fx.applied.clone(),
-            needed: fx.needed.clone(),
-            reports: fx.reports.is_some(),
-        })
-    });
-    let hint = match (w.hint.clone(), w.accept_hint.is_some()) {
-        (None, false) => Hint::None,
-        (Some(t), false) => Hint::Text(t),
-        (None, true) => Hint::Accept,
-        (Some(_), true) => {
-            ctx.issues.error(
-                file,
-                "/accept_hint".to_owned(),
-                "a rule gives either hint or accept_hint, not both (04.19)",
-            );
-            Hint::Accept
-        }
-    };
-    let mut replaces = Vec::new();
-    for r in w.replaces.iter().flatten() {
-        if let Ok(r) = RuleId::parse(r) {
-            replaces.push(r);
-        }
-    }
+    let enforce = w
+        .enforce
+        .iter()
+        .enumerate()
+        .filter_map(|(i, e)| enforcement(e, ptr("/enforce", i), (&here, &scope), setup_refs, ctx))
+        .collect();
+    stand_ins_stand_in(&w.enforce, file, ctx);
+    let fix = w.fix.as_ref().and_then(|fx| fix(fx, &here, ctx));
+    let hint = hint(w.hint.clone(), w.accept_hint.is_some(), file, ctx);
+    let replaces = w.replaces.iter().flatten().filter_map(|r| RuleId::parse(r).ok()).collect();
     let tests = w.tests.as_ref().map(|t| rule_tests(t, &scope, file, ctx)).unwrap_or_default();
     Some(Rule {
         id,
@@ -644,6 +368,312 @@ fn rule(
         replaces,
         tests,
     })
+}
+
+/// A rule's `scope`: its language, files and whether it judges scratch files.
+fn scope(s: Option<&wr::Scope>, file: &FileRef, ctx: &mut Ctx<'_>) -> Scope {
+    let language = s.and_then(|s| s.language.as_deref()).and_then(|l| ctx.resolve(l, file, "/scope/language".into()));
+    let files = match s.and_then(|s| s.files.as_ref()) {
+        Some(list) => ScopeFiles::Matching(patterns(Some(list), file, "/scope/files".into(), ctx)),
+        None => ScopeFiles::All,
+    };
+    let scratch = if s.and_then(|s| s.scratch).is_some() { Scratch::Included } else { Scratch::Repository };
+    Scope { language, files, scratch }
+}
+
+/// One enforcement, by its kind.
+fn enforcement(
+    e: &wr::Enforcement,
+    p: String,
+    (here, scope): (&Here<'_>, &Scope),
+    setup_refs: &mut Vec<SetupRef>,
+    ctx: &mut Ctx<'_>,
+) -> Option<Enforcement> {
+    match e {
+        wr::Enforcement::AstGrep(a) => Some(Enforcement::AstGrep(ast_grep(a, ptr(&p, "ast-grep"), here, scope, ctx))),
+        wr::Enforcement::Grep(g) => Some(Enforcement::Grep(Box::new(grep(g, ptr(&p, "grep"), here.file, ctx)))),
+        wr::Enforcement::Tool(t) => tool_check(t, ptr(&p, "tool"), here, ctx).map(Enforcement::Tool),
+        wr::Enforcement::Keys(k) => Some(Enforcement::Keys(keys(k, ptr(&p, "keys"), here.file, setup_refs, ctx))),
+        wr::Enforcement::Files(fl) => Some(Enforcement::Files(Box::new(fl.clone()))),
+        wr::Enforcement::Run(r) => run_check(r, ptr(&p, "run"), here, ctx).map(|r| Enforcement::Run(Box::new(r))),
+    }
+}
+
+/// An `ast-grep` enforcement: its rule is compiled against the scope language's grammar once the grammars
+/// load.
+fn ast_grep(a: &wr::AstGrep, p: String, here: &Here<'_>, scope: &Scope, ctx: &mut Ctx<'_>) -> AstGrep {
+    let file = here.file;
+    let mut rule_obj = Map::new();
+    rule_obj.insert("rule".into(), Value::Object(a.rule.clone()));
+    for (k, v) in [("constraints", &a.constraints), ("utils", &a.utils)] {
+        if let Some(v) = v {
+            rule_obj.insert(k.into(), Value::Object(v.clone()));
+        }
+    }
+    match scope.language.as_ref().and_then(|l| here.env.grammars.get(l).cloned().flatten()) {
+        Some(grammar) => ctx.ast_grep_checks.push(super::AstGrepCheck {
+            file: file.clone(),
+            pointer: ptr(&p, "rule"),
+            grammar,
+            rule: Value::Object(rule_obj.clone()),
+        }),
+        None => ctx.issues.error(file, p.clone(), "an ast-grep enforcement needs scope.language with a grammar"),
+    }
+    let needs = a
+        .needs
+        .iter()
+        .flatten()
+        .enumerate()
+        .filter_map(|(j, n)| {
+            let ecosystem = ctx.resolve::<EcosystemId>(&n.ecosystem, file, format!("{p}/needs/{j}/ecosystem"))?;
+            Some(Need { ecosystem, name: n.name.clone() })
+        })
+        .collect();
+    AstGrep {
+        mode: a.mode.unwrap_or_default(),
+        rule: rule_obj,
+        where_: a.where_.iter().flatten().map(|(var, t)| (var.clone(), where_test(t))).collect(),
+        needs,
+        stand_in: a.stand_in.is_some(),
+    }
+}
+
+/// A `grep` enforcement: its patterns compile (a table's once rendered); `records` reads its record syntax
+/// from the data of that name.
+fn grep(g: &wr::Grep, p: String, file: &FileRef, ctx: &mut Ctx<'_>) -> Grep {
+    let table = g.table.as_deref().and_then(|t| ctx.data_name(t, file, ptr(&p, "table")));
+    let records = g.records.as_deref().and_then(|r| ctx.data_name(r, file, ptr(&p, "records"))).and_then(|data| {
+        let entries = ctx.names.data.get(&data).cloned().unwrap_or_default();
+        RecordSyntax::of(&entries).map_err(|e| ctx.issues.error(file, ptr(&p, "records"), e)).ok().map(|syntax| {
+            Records {
+                data,
+                syntax,
+                key: g.key.clone().unwrap_or_default(),
+                after: g.after.clone(),
+                installs: g.installs.clone(),
+            }
+        })
+    });
+    let list: Vec<(String, &str)> = g
+        .pattern
+        .iter()
+        .map(|pt| (ptr(&p, "pattern"), pt.as_str()))
+        .chain(
+            g.patterns
+                .iter()
+                .flatten()
+                .enumerate()
+                .map(|(j, gp)| (format!("{p}/patterns/{j}/pattern"), gp.pattern.as_str())),
+        )
+        .collect();
+    if list.is_empty() && table.is_none() && g.records.is_none() {
+        ctx.issues.error(file, p.clone(), "a grep enforcement gives pattern, patterns, table or records");
+    }
+    for (pp, text) in list {
+        // A table's patterns hold placeholders filled per entry; they compile once rendered.
+        if table.is_some() && !crate::model::values::placeholders(text).is_empty() {
+            continue;
+        }
+        if let Err(m) = Pattern::new(text) {
+            ctx.issues.error(file, pp, m);
+        }
+    }
+    Grep {
+        mode: g.mode.unwrap_or_default(),
+        pattern: g.pattern.clone(),
+        patterns: g.patterns.clone().unwrap_or_default(),
+        ignore_case: g.ignore_case == Some(true),
+        prose: g.prose.is_some(),
+        says: g.says.clone(),
+        table,
+        records,
+    }
+}
+
+/// A `tool` enforcement (04.43): its tool has an audit, and declares a place for the codes and options it sets
+/// (06.145, 06.146); its options are of its codes (04.127).
+fn tool_check(t: &wr::ToolEnforcement, p: String, here: &Here<'_>, ctx: &mut Ctx<'_>) -> Option<ToolCheck> {
+    let file = here.file;
+    let tool = ctx.resolve::<ToolId>(&t.tool, file, ptr(&p, "tool"))?;
+    let spec = here.env.tools.get(&tool);
+    if spec.is_some_and(|x| x.audit.is_none()) {
+        ctx.issues.error(file, ptr(&p, "tool"), format!("the tool {tool} has no audit"));
+        return None;
+    }
+    let codes = t.codes.clone().unwrap_or_default();
+    if codes.is_empty() && t.settings.as_ref().is_none_or(Map::is_empty) {
+        ctx.issues.error(file, p.clone(), "a tool enforcement switches codes on, gives settings, or both (04.43)");
+    }
+    let places = spec.map(|x| x.code_places);
+    if !codes.is_empty() && places.is_some_and(|c| !c.codes) {
+        ctx.issues.error(
+            file,
+            ptr(&p, "codes"),
+            format!("the tool {tool} declares no place for codes (audit.effective.at), so a rule cannot switch its codes on (06.145)"),
+        );
+    }
+    for code in t.options.iter().flat_map(|o| o.keys()).filter(|c| !codes.contains(*c)) {
+        ctx.issues.error(
+            file,
+            ptr(&ptr(&p, "options"), code),
+            format!("{code} is not one of the enforcement's codes (04.127)"),
+        );
+    }
+    if t.options.as_ref().is_some_and(|o| !o.is_empty()) && places.is_some_and(|c| !c.options) {
+        ctx.issues.error(
+            file,
+            ptr(&p, "options"),
+            format!("the tool {tool} declares no place for a code's options (audit.effective.at options) (06.146)"),
+        );
+    }
+    Some(ToolCheck {
+        tool,
+        codes,
+        settings: t.settings.clone().unwrap_or_default(),
+        options: t.options.clone().unwrap_or_default(),
+    })
+}
+
+/// A `keys` enforcement: its setup reference is checked once setups are compiled.
+fn keys(k: &wr::Keys, p: String, file: &FileRef, setup_refs: &mut Vec<SetupRef>, ctx: &mut Ctx<'_>) -> Keys {
+    let config = k.config.as_deref().and_then(|t| ctx.resolve::<ToolId>(t, file, ptr(&p, "config")));
+    let setup = k.setup.as_ref().and_then(|s| match (SetupId::parse(&s.setup), ActionId::parse(&s.action)) {
+        (Ok(setup), Ok(action)) => {
+            setup_refs.push(SetupRef {
+                file: file.clone(),
+                pointer: ptr(&p, "setup"),
+                setup: setup.clone(),
+                action: action.clone(),
+            });
+            Some((setup, action))
+        }
+        _ => {
+            ctx.issues.error(file, ptr(&p, "setup"), "setup names a setup id and an action id");
+            None
+        }
+    });
+    let asserts = k
+        .assert
+        .iter()
+        .enumerate()
+        .filter_map(|(j, a)| {
+            KeyAssert::try_from(a.clone()).map_err(|why| ctx.issues.error(file, format!("{p}/assert/{j}"), why)).ok()
+        })
+        .collect();
+    Keys {
+        files: k.files.clone().unwrap_or_default(),
+        config,
+        pick: k.pick.unwrap_or_default(),
+        absent: k.absent,
+        setup,
+        asserts,
+    }
+}
+
+/// A `run` enforcement: its actions, file lists, `when`, and which files its `files` action gets (04.129).
+fn run_check(r: &wr::Run, p: String, here: &Here<'_>, ctx: &mut Ctx<'_>) -> Option<RunCheck> {
+    let file = here.file;
+    let whole = action(&r.whole, here, ptr(&p, "whole"), ctx);
+    let files = r.files.as_ref().and_then(|a| action(a, here, ptr(&p, "files"), ctx));
+    let format_stdin = r.format_stdin.as_ref().and_then(|a| action(a, here, ptr(&p, "format_stdin"), ctx));
+    let when_changed = patterns(r.when_changed.as_ref(), file, ptr(&p, "when_changed"), ctx);
+    let config_files = patterns(r.config_files.as_ref(), file, ptr(&p, "config_files"), ctx);
+    let when = ctx.run(r.when.as_ref(), file, ptr(&p, "when"), Site::Enforcement);
+    let files_via = files_via(r.files_via.as_ref(), whole.as_ref(), ptr(&p, "files_via"), file, ctx);
+    Some(RunCheck {
+        phase: r.phase,
+        whole: whole?,
+        files,
+        format_stdin,
+        when_changed,
+        config_files,
+        timeout: Duration::from_secs(u64::from(r.timeout.unwrap_or(DEFAULT_TIMEOUT_SECS))),
+        when,
+        files_via,
+        fail_on_warnings: r.fail_on_warnings.is_some(),
+    })
+}
+
+/// A run's `files_via` (04.129): the data whose related-file rules map the changes (a file whose rules do not read is
+/// reported with the data), or its tool operation, which needs one (resolution 68).
+fn files_via(
+    via: Option<&wr::FilesVia>,
+    whole: Option<&Action>,
+    p: String,
+    file: &FileRef,
+    ctx: &mut Ctx<'_>,
+) -> FilesVia {
+    match via {
+        None => FilesVia::Changed,
+        Some(wr::FilesVia::Data(d)) => {
+            let Some((name, _)) = ctx.data_entry(&format!("{}.{RELATED_KEY}", d.data), file, ptr(&p, "data")) else {
+                return FilesVia::Changed;
+            };
+            ctx.related_data.insert(name.clone());
+            let rules = ctx
+                .names
+                .data
+                .get(&name)
+                .and_then(|entries| entries.get(RELATED_KEY))
+                .and_then(|v| serde_json::from_value(v.clone()).ok())
+                .unwrap_or_default();
+            FilesVia::Data(name, rules)
+        }
+        Some(wr::FilesVia::Tool(_)) => {
+            if !matches!(whole, Some(Action::Tool { .. })) {
+                ctx.issues.error(file, p, "files_via: tool needs a tool operation (resolution 68)");
+            }
+            FilesVia::Tool
+        }
+    }
+}
+
+/// 04.42: a stand-in stands in for the rule's `tool` enforcements; a rule without one has nothing to stand in for.
+fn stand_ins_stand_in(enforce: &[wr::Enforcement], file: &FileRef, ctx: &mut Ctx<'_>) {
+    if enforce.iter().any(|e| matches!(e, wr::Enforcement::Tool(_))) {
+        return;
+    }
+    for (i, e) in enforce.iter().enumerate() {
+        if let wr::Enforcement::AstGrep(a) = e
+            && a.stand_in.is_some()
+        {
+            ctx.issues.error(file, ptr("/enforce", i), "stand_in needs a tool enforcement in the same rule (04.42)");
+        }
+    }
+}
+
+/// A rule's `fix` (04.79): none when its `apply` does not resolve.
+fn fix(fx: &wr::Fix, here: &Here<'_>, ctx: &mut Ctx<'_>) -> Option<Fix> {
+    let apply = action(&fx.apply, here, "/fix/apply".into(), ctx)?;
+    let check = fx.check.as_ref().and_then(|a| action(a, here, "/fix/check".into(), ctx));
+    let when_changed = fx.when_changed.as_ref().map(|w| patterns(Some(w), here.file, "/fix/when_changed".into(), ctx));
+    Some(Fix {
+        apply,
+        check,
+        when_changed,
+        requires: fx.requires.clone().unwrap_or_default(),
+        unless_new_dependency: fx.unless_new_dependency.clone(),
+        applied: fx.applied.clone(),
+        needed: fx.needed.clone(),
+        reports: fx.reports.is_some(),
+    })
+}
+
+/// A rule's hint (04.19): a text, or the accept hint, not both.
+fn hint(text: Option<String>, accept: bool, file: &FileRef, ctx: &mut Ctx<'_>) -> Hint {
+    match (text, accept) {
+        (None, false) => Hint::None,
+        (Some(t), false) => Hint::Text(t),
+        (None, true) => Hint::Accept,
+        (Some(_), true) => {
+            ctx.issues.error(
+                file,
+                "/accept_hint".to_owned(),
+                "a rule gives either hint or accept_hint, not both (04.19)",
+            );
+            Hint::Accept
+        }
+    }
 }
 
 /// Two sandbox entries setting one key from packs at the same depth of one level (resolutions 93, 175): which
