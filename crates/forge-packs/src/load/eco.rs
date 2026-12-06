@@ -11,8 +11,7 @@ use crate::load::{Ctx, find_cycle, globs};
 use crate::model::code::{FormShape, kind};
 use crate::model::condition::{EvalTime, Site};
 use crate::model::ecosystem::{
-    DepRead, DepSource, Ecosystem, EcosystemIndex, Fact, Language, Library, Lock, Precedence, Publish, Signal,
-    SignalValue, Strictness, ToolRun,
+    DepRead, DepSource, Ecosystem, EcosystemIndex, Fact, Language, Library, Lock, Publish, Signal, SignalValue, ToolRun,
 };
 use crate::model::values::Pattern;
 use crate::model::{Owner, Section};
@@ -208,10 +207,6 @@ fn per_ecosystem<T>(
     out.into_iter().map(|(_, t)| t).collect()
 }
 
-fn section(raw: &Value, pointer: &str) -> Section {
-    Section::new(raw.pointer(pointer).cloned().unwrap_or(Value::Null))
-}
-
 pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex {
     let mut index = EcosystemIndex::default();
     let mut signals: BTreeMap<FactName, Vec<RankedEntry<Signal>>> = BTreeMap::new();
@@ -251,7 +246,7 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
                     modules,
                     import_names: e.import_names.clone().unwrap_or_default().into_iter().collect(),
                     manager,
-                    spec: section(&f.raw, &p),
+                    spec: Section::at(&f.raw, &p),
                     prepare,
                     write_deps,
                 },
@@ -325,8 +320,8 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
                 ecosystem: eco,
                 files: d.files.clone().into_vec(),
                 format: d.format,
-                strict: if d.strict == Some(true) { Strictness::Strict } else { Strictness::Lenient },
-                precedence: if d.replaces == Some(true) { Precedence::Replaces } else { Precedence::First },
+                strict: d.strict == Some(true),
+                replaces: d.replaces == Some(true),
                 read,
             };
             deps.push((d.rank, f.origin, file.clone(), p, dep));
@@ -361,7 +356,7 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
             if let Some(m) = &r.manager {
                 managers.push((file.clone(), ptr(&p, "manager"), eco.clone(), m.clone()));
             }
-            let spec = section(&f.raw, &p);
+            let spec = Section::at(&f.raw, &p);
             runs.push((
                 r.rank,
                 f.origin,
@@ -374,7 +369,7 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
             index.workspace_packages.extend(ws.packages.iter().flatten().cloned());
             index.workspace_skip.extend(ws.skip.iter().flatten().cloned());
             for (i, _) in ws.members.iter().flatten().enumerate() {
-                index.workspace_members.push(section(&f.raw, &format!("/workspaces/members/{i}")));
+                index.workspace_members.push(Section::at(&f.raw, &format!("/workspaces/members/{i}")));
             }
         }
         for (i, l) in f.wire.libraries.iter().flatten().enumerate() {
@@ -432,7 +427,7 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
                     parses: l.parses.clone().unwrap_or_default(),
                     example: l.example.clone(),
                     ecosystem,
-                    modules: section(&f.raw, &format!("{p}/modules")),
+                    modules: Section::at(&f.raw, &format!("{p}/modules")),
                     types,
                 },
             );

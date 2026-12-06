@@ -87,6 +87,11 @@ impl Section {
         Section(value)
     }
 
+    /// The part of a file's JSON at `pointer` (absent: null).
+    pub(crate) fn at(raw: &Value, pointer: &str) -> Section {
+        Section(raw.pointer(pointer).cloned().unwrap_or(Value::Null))
+    }
+
     /// The validated JSON.
     pub fn value(&self) -> &Value {
         &self.0

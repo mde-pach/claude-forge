@@ -94,24 +94,6 @@ pub struct Signal {
     pub file: FileRef,
 }
 
-/// Whether a source's unparsable manifest at the root unit stops planning (03.28).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Strictness {
-    /// Skipped.
-    Lenient,
-    /// An error.
-    Strict,
-}
-
-/// Whether a later source's declaration of a name replaces an earlier source's (03.24).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Precedence {
-    /// The first source's stays.
-    First,
-    /// This source's replaces.
-    Replaces,
-}
-
 /// One key of a dependency source and the form reading it.
 #[derive(Debug, Clone)]
 pub struct DepRead {
@@ -138,10 +120,10 @@ pub struct DepSource {
     pub files: Vec<String>,
     /// How they parse.
     pub format: crate::model::values::DataFormat,
-    /// Whether it is strict.
-    pub strict: Strictness,
-    /// Its precedence.
-    pub precedence: Precedence,
+    /// Whether its unparsable manifest at the root unit stops planning (03.28); else it is skipped.
+    pub strict: bool,
+    /// Whether its declaration of a name replaces an earlier source's (03.24); else the first stays.
+    pub replaces: bool,
     /// What it reads.
     pub read: Vec<DepRead>,
 }

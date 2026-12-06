@@ -14,12 +14,11 @@ use crate::model::code::kind;
 use crate::model::condition::{AtomKind, Site};
 use crate::model::items::{
     Action, AstGrep, Behaviour, Capability, DeciderRef, Decision, Enforcement, EngineFunction, FilesCheck, FilesForm,
-    FilesVia, Fix, Grep, Guard, GuardMatch, Hint, KeyAssert, KeyCheck, Keys, Level, Need, OsNote, Pack, Permission,
-    Phase, Policy, PolicyBody, PolicyCase, PolicyTests, Rule, RuleCase, RuleTests, RunCheck, SandboxEntry,
-    SandboxValue, Scope, ScopeFiles, Scratch, Setup, SetupAction, SetupStep, StandIn, TestDep, ToolCheck, TypeTest,
-    Via,
+    FilesVia, Fix, Grep, Guard, Hint, KeyAssert, KeyCheck, Keys, Level, Need, OsNote, Pack, Permission, Phase, Policy,
+    PolicyBody, PolicyCase, PolicyTests, Rule, RuleCase, RuleTests, RunCheck, SandboxEntry, SandboxValue, Scope,
+    ScopeFiles, Scratch, Setup, SetupAction, SetupStep, TestDep, ToolCheck, TypeTest, Via,
 };
-use crate::model::support::{Placed, Tool};
+use crate::model::support::Tool;
 use crate::model::values::{FilePattern, FilePatterns, Pattern, Polarity, Template};
 use crate::model::{Owner, Section};
 use crate::wire::{Kind, capability as wc, policy as wp, rule as wr, setup as ws};
@@ -242,14 +241,6 @@ fn lint(items: &Items, ctx: &mut Ctx<'_>) {
     }
 }
 
-fn template(text: &str) -> Template {
-    Template::new(text)
-}
-
-fn section(raw: &Value, pointer: &str) -> Section {
-    Section::new(raw.pointer(pointer).cloned().unwrap_or(Value::Null))
-}
-
 fn patterns(list: Option<&Vec<String>>, file: &FileRef, pointer: String, ctx: &mut Ctx<'_>) -> FilePatterns {
     match globs::patterns(list.map(Vec::as_slice).unwrap_or_default(), &ctx.names.roles) {
         Ok(p) => p,
@@ -258,10 +249,6 @@ fn patterns(list: Option<&Vec<String>>, file: &FileRef, pointer: String, ctx: &m
             FilePatterns::default()
         }
     }
-}
-
-fn stand_in(s: Option<crate::wire::True>) -> StandIn {
-    if s.is_some() { StandIn::Allowed } else { StandIn::Refused }
 }
 
 /// The item being compiled: its owner, its file, and what it may reference.
@@ -319,7 +306,7 @@ fn op(
         return None;
     };
     let params = usize::try_from(decl.params).unwrap_or(usize::MAX);
-    let fits = args == params || (args > params && decl.rest == crate::model::support::Rest::Allowed);
+    let fits = args == params || (args > params && decl.rest);
     if !fits {
         ctx.issues.error(file, pointer, format!("{tool} {n} takes {params} argument(s), {args} given"));
     }
@@ -405,7 +392,7 @@ fn rule(
                     rule: rule_obj,
                     where_,
                     needs,
-                    stand_in: stand_in(a.stand_in),
+                    stand_in: a.stand_in.is_some(),
                 }))
             }
             wr::Enforcement::Grep(g) => {
@@ -440,7 +427,7 @@ fn rule(
                     mode: g.mode.unwrap_or_default(),
                     patterns: compiled,
                     table,
-                    options: section(raw, &p),
+                    options: Section::at(raw, &p),
                 }))
             }
             wr::Enforcement::Tool(t) => {
@@ -456,7 +443,7 @@ fn rule(
                         ctx.issues.error(file, p.clone(), "a tool enforcement switches codes on, gives settings, or both (04.43)");
                     }
                     let places = spec.map(|x| x.code_places);
-                    if !codes.is_empty() && places.is_some_and(|c| c.codes == Placed::Undeclared) {
+                    if !codes.is_empty() && places.is_some_and(|c| !c.codes) {
                         ctx.issues.error(
                             file,
                             ptr(&p, "codes"),
@@ -468,7 +455,7 @@ fn rule(
                             ctx.issues.error(file, ptr(&ptr(&p, "options"), code), format!("{code} is not one of the enforcement's codes (04.127)"));
                         }
                     }
-                    if t.options.as_ref().is_some_and(|o| !o.is_empty()) && places.is_some_and(|c| c.options == Placed::Undeclared) {
+                    if t.options.as_ref().is_some_and(|o| !o.is_empty()) && places.is_some_and(|c| !c.options) {
                         ctx.issues.error(
                             file,
                             ptr(&p, "options"),
@@ -528,8 +515,8 @@ fn rule(
                     asserts.push(KeyAssert {
                         keys: a.key.clone().into_vec(),
                         check,
-                        says: template(&a.says),
-                        params: section(raw, &ap),
+                        says: Template::new(&a.says),
+                        params: Section::at(raw, &ap),
                     });
                 }
                 let mut files = Map::new();
@@ -562,8 +549,8 @@ fn rule(
                         form: *form,
                         phase: Some(fl.phase.unwrap_or(Phase::Lint)),
                         base: fl.base.unwrap_or_default(),
-                        says: template(&fl.says),
-                        spec: section(raw, &p),
+                        says: Template::new(&fl.says),
+                        spec: Section::at(raw, &p),
                     })),
                     _ => {
                         ctx.issues.error(
@@ -617,7 +604,7 @@ fn rule(
                         timeout: Duration::from_secs(u64::from(r.timeout.unwrap_or(DEFAULT_TIMEOUT_SECS))),
                         when,
                         files_via,
-                        options: section(raw, &p),
+                        options: Section::at(raw, &p),
                     }))
                 })
             }
@@ -644,7 +631,7 @@ fn rule(
         let apply = action(&fx.apply, &here, "/fix/apply".into(), ctx)?;
         let check = fx.check.as_ref().and_then(|a| action(a, &here, "/fix/check".into(), ctx));
         let _ = patterns(fx.when_changed.as_ref(), file, "/fix/when_changed".into(), ctx);
-        Some(Fix { apply, check, options: section(raw, "/fix") })
+        Some(Fix { apply, check, options: Section::at(raw, "/fix") })
     });
     let hint = match (w.hint.clone(), w.accept_hint.is_some()) {
         (None, false) => Hint::None,
@@ -729,7 +716,7 @@ fn check_sandbox_keys(policies: &BTreeMap<RuleId, Policy>, packs: &BTreeMap<Pack
     }
 }
 
-/// A `run` enforcement's timeout when it gives none (the spec gives only the bounds).
+/// A `run` enforcement's timeout when it gives none (04, 08.6).
 const DEFAULT_TIMEOUT_SECS: u32 = 300;
 
 /// The key of a data `files_via` names that holds its mapping rules (04.129).
@@ -796,7 +783,7 @@ fn policy(id: RuleId, f: &Found, w: wp::PolicyFile, raw: &Value, ctx: &mut Ctx<'
                     "a behaviour counts calls (count) or decides calls (decides) (resolution 94)",
                 );
             }
-            PolicyBody::Behaviour(Behaviour { decision: b.decision, spec: section(raw, "/behaviour") })
+            PolicyBody::Behaviour(Behaviour { decision: b.decision, spec: Section::at(raw, "/behaviour") })
         }
         (None, true) => {
             let mut permissions = Vec::new();
@@ -866,16 +853,11 @@ fn policy(id: RuleId, f: &Found, w: wp::PolicyFile, raw: &Value, ctx: &mut Ctx<'
                     decider: d,
                     fact: g.fact.as_deref().and_then(|x| ctx.resolve(x, file, ptr(&p, "fact"))),
                 });
-                let matches = match (commands, decider) {
-                    (Some(c), None) => GuardMatch::Commands(c),
-                    (None, Some(d)) => GuardMatch::Decider(d),
-                    (Some(c), Some(d)) => GuardMatch::CommandsDecided(c, d),
-                    (None, None) => {
-                        ctx.issues.error(file, p, "a guard gives command, decider or both");
-                        continue;
-                    }
-                };
-                guards.push(Guard { decision: g.decision, matches, reason: g.reason.clone() });
+                if commands.is_none() && decider.is_none() {
+                    ctx.issues.error(file, p, "a guard gives command, decider or both");
+                    continue;
+                }
+                guards.push(Guard { decision: g.decision, commands, decider, reason: g.reason.clone() });
             }
             let mut sandbox = Vec::new();
             for (i, s) in w.sandbox.iter().flatten().enumerate() {
@@ -1008,20 +990,20 @@ fn setup(id: SetupId, (f, w, raw): (&Found, ws::SetupFile, &Value), env: &Env<'_
         }
         let action_when = ctx.plan(a.when.as_ref(), file, ptr(&p, "when"), Site::SetupAction);
         let step = if a.toml.is_some() {
-            Some(SetupStep::Toml(section(raw, &ptr(&p, "toml"))))
+            Some(SetupStep::Toml(Section::at(raw, &ptr(&p, "toml"))))
         } else if a.json.is_some() {
-            Some(SetupStep::Json(section(raw, &ptr(&p, "json"))))
+            Some(SetupStep::Json(Section::at(raw, &ptr(&p, "json"))))
         } else if a.yaml.is_some() {
-            Some(SetupStep::Yaml(section(raw, &ptr(&p, "yaml"))))
+            Some(SetupStep::Yaml(Section::at(raw, &ptr(&p, "yaml"))))
         } else if a.ini.is_some() {
-            Some(SetupStep::Ini(section(raw, &ptr(&p, "ini"))))
+            Some(SetupStep::Ini(Section::at(raw, &ptr(&p, "ini"))))
         } else if let Some(ig) = &a.ignore {
             for (j, r) in ig.unless.iter().flatten().enumerate() {
                 if let Err(e) = Pattern::new(r) {
                     ctx.issues.error(file, format!("{p}/ignore/unless/{j}"), e);
                 }
             }
-            Some(SetupStep::Ignore(section(raw, &ptr(&p, "ignore"))))
+            Some(SetupStep::Ignore(Section::at(raw, &ptr(&p, "ignore"))))
         } else if let Some(add) = &a.add {
             ctx.resolve::<ToolId>(&add.tool, file, format!("{p}/add/tool")).map(SetupStep::AddTool)
         } else if let Some(t) = &a.template {

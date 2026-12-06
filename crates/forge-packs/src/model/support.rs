@@ -78,7 +78,7 @@ pub enum SourceSpec {
     /// The project's environments.
     Project {
         /// Whether it counts only where one of the tool's config locations exists.
-        configured: Configured,
+        configured: bool,
         /// The runtime that launches it (`node`), if any.
         runtime: Option<String>,
     },
@@ -89,15 +89,6 @@ pub enum SourceSpec {
         /// The executable names looked for.
         names: Vec<String>,
     },
-}
-
-/// Whether a `project` source needs the tool to be configured.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Configured {
-    /// Any unit.
-    Any,
-    /// Only where a config location exists.
-    Required,
 }
 
 /// When a substitute replaces the tool.
@@ -116,15 +107,6 @@ pub struct Substitute {
     pub tool: ToolId,
     /// When.
     pub when: SubstituteWhen,
-}
-
-/// Whether an operation takes more arguments than its declared parameters.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Rest {
-    /// Exactly its parameters.
-    Fixed,
-    /// More may follow.
-    Allowed,
 }
 
 /// The files an operation takes.
@@ -147,7 +129,7 @@ pub struct Operation {
     /// Its declared parameter count.
     pub params: u32,
     /// Whether more arguments may follow.
-    pub rest: Rest,
+    pub rest: bool,
     /// The files it takes.
     pub files: OpFiles,
     /// The rest (`stdin`, `base`), as validated.
@@ -217,22 +199,13 @@ pub fn template_placeholders(word: &str) -> Vec<&str> {
         .collect()
 }
 
-/// Whether a tool file declares a place for something a rule writes into the tool's config.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Placed {
-    /// It declares where it goes.
-    Declared,
-    /// It declares no place: a rule cannot write it.
-    Undeclared,
-}
-
 /// Where a rule's `tool` enforcement writes into the tool's config (04.43, 04.127, 06.145, 06.146).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CodePlaces {
-    /// Codes switched on: `audit.effective.at`.
-    pub codes: Placed,
-    /// A code's options: `config.options_at`.
-    pub options: Placed,
+    /// Whether it declares where codes are switched on: `audit.effective.at`; else a rule cannot write them.
+    pub codes: bool,
+    /// Whether it declares where a code's options go: `config.options_at`; else a rule cannot write them.
+    pub options: bool,
 }
 
 /// A tool's verified versions.

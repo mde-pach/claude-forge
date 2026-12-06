@@ -1210,7 +1210,7 @@ impl RuleCases<'_> {
         // are stand-ins: its tools are configured here, so the stand-ins are not in effect (04.42, R207).
         let tools: Vec<&forge_packs::model::items::ToolCheck> =
             rule.enforce.iter().filter_map(|e| if let Enforcement::Tool(t) = e { Some(t) } else { None }).collect();
-        let stand_in = |e: &Enforcement| matches!(e, Enforcement::AstGrep(a) if a.stand_in == forge_packs::model::items::StandIn::Allowed);
+        let stand_in = |e: &Enforcement| matches!(e, Enforcement::AstGrep(a) if a.stand_in);
         if !tools.is_empty() && tools.len() + rule.enforce.iter().filter(|e| stand_in(e)).count() == rule.enforce.len()
         {
             let at =

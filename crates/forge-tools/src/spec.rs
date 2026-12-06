@@ -10,7 +10,7 @@ use forge_core::version::Version;
 use forge_packs::Catalog;
 use forge_packs::ids::{OpName, ToolId};
 use forge_packs::model::Section;
-use forge_packs::model::support::{OpFiles, Rest, Tool, VersionSpan};
+use forge_packs::model::support::{OpFiles, Tool, VersionSpan};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 
@@ -143,7 +143,7 @@ pub struct OpSpec {
     /// The number of positional placeholders `{1}`…`{N}`.
     pub params: u32,
     /// Whether the caller's remaining arguments are taken (`{args}`, or appended).
-    pub rest: Rest,
+    pub rest: bool,
     /// The files it takes (`{file}`, `{files}`).
     pub files: OpFiles,
     /// Where it reads its input.

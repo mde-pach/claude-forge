@@ -15,7 +15,7 @@ use forge_core::output::{Note, NoteKind, NoteSubject};
 use forge_core::platform::Platform;
 use forge_core::version::Version;
 use forge_core::world::home::Home;
-use forge_packs::model::support::{Configured, SourceSpec, SubstituteWhen};
+use forge_packs::model::support::{SourceSpec, SubstituteWhen};
 use serde::{Deserialize, Serialize};
 
 use crate::provision::{InstallFailure, InstallState, NetPolicy, Pin, ProvisionError, Provisioner};
@@ -468,8 +468,7 @@ impl<'w> ToolResolver<'w> {
             match source {
                 SourceSpec::Project { configured, runtime } => {
                     looked.push(Provenance::Repo);
-                    if *configured == Configured::Required && !crate::config::configured(spec, unit.root(), unit.dir())
-                    {
+                    if *configured && !crate::config::configured(spec, unit.root(), unit.dir()) {
                         continue;
                     }
                     let root = unit.root();

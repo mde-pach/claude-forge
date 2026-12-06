@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use forge_core::version::{Prerelease, Version, VersionRange};
 use forge_packs::ids::{EcosystemId, SourceName};
 use forge_packs::model::code::FormShape;
-use forge_packs::model::ecosystem::{DepSource, EcosystemIndex, Precedence, Strictness};
+use forge_packs::model::ecosystem::{DepSource, EcosystemIndex};
 use serde_json::Value;
 
 use crate::doc;
@@ -209,7 +209,7 @@ impl DepReader<'_> {
                     let key = (source.ecosystem.clone(), name);
                     match origin.get(&key) {
                         // Across sources the first stays, unless the later one replaces (03.24).
-                        Some(&at) if at != index && source.precedence == Precedence::First => {}
+                        Some(&at) if at != index && !source.replaces => {}
                         _ => {
                             origin.insert(key.clone(), index);
                             declared.retain(|(e, d)| !(e == &key.0 && d.name == key.1));
@@ -253,7 +253,7 @@ impl DepReader<'_> {
             let parsed = source.format.parse(&text);
             match parsed {
                 Ok(v) => out.push((path, v)),
-                Err(message) if source.strict == Strictness::Strict && unit.kind() == UnitKind::Root => {
+                Err(message) if source.strict && unit.kind() == UnitKind::Root => {
                     return Err(FactsError::Manifest { file: path, message });
                 }
                 Err(message) => self.notes.push(FactNote { file: path, message }),

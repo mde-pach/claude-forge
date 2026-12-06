@@ -189,15 +189,6 @@ pub struct Need {
     pub name: String,
 }
 
-/// Whether an enforcement may judge from a stand-in when its real input is unavailable.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum StandIn {
-    /// Never.
-    Refused,
-    /// Allowed (`stand_in: true`).
-    Allowed,
-}
-
 /// An `ast-grep` enforcement: a structural pattern, compiled for the rule's language at load (04.22).
 #[derive(Debug, Clone)]
 pub struct AstGrep {
@@ -209,8 +200,8 @@ pub struct AstGrep {
     pub where_: Vec<(String, TypeTest)>,
     /// Dependencies it needs.
     pub needs: Vec<Need>,
-    /// Stand-in policy.
-    pub stand_in: StandIn,
+    /// Whether it may judge as a stand-in for a tool in effect (`stand_in: true`).
+    pub stand_in: bool,
 }
 
 /// A `grep` enforcement: line patterns, possibly generated from a data table.
@@ -663,24 +654,15 @@ pub struct DeciderRef {
     pub fact: Option<crate::ids::FactName>,
 }
 
-/// What a guard matches: commands by structure, an engine decider, or commands the decider then judges.
-#[derive(Debug, Clone)]
-pub enum GuardMatch {
-    /// Commands, by structure (any of them).
-    Commands(Vec<Section>),
-    /// An engine decider alone.
-    Decider(DeciderRef),
-    /// The commands, then the decider on them.
-    CommandsDecided(Vec<Section>, DeciderRef),
-}
-
 /// A command guard.
 #[derive(Debug, Clone)]
 pub struct Guard {
     /// The decision.
     pub decision: Decision,
-    /// What it matches.
-    pub matches: GuardMatch,
+    /// The commands it matches, by structure (any of them); absent: every command of the line.
+    pub commands: Option<Vec<Section>>,
+    /// The engine decider that judges the matched commands; absent: matching is enough. One of the two is given.
+    pub decider: Option<DeciderRef>,
     /// Why, for the agent.
     pub reason: Option<String>,
 }

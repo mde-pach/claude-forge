@@ -12,8 +12,8 @@ use crate::model::Section;
 use crate::model::code::kind;
 use crate::model::condition::Site;
 use crate::model::support::{
-    CodePlaces, Codes, CommandModel, Configured, OpFiles, Operation, Placed, Provision, Reader, Rename, Rest, Role,
-    SourceSpec, Substitute, SubstituteWhen, Tool, Usage, VersionSpan, Versions, template_placeholders,
+    CodePlaces, Codes, CommandModel, OpFiles, Operation, Provision, Reader, Rename, Role, SourceSpec, Substitute,
+    SubstituteWhen, Tool, Usage, VersionSpan, Versions, template_placeholders,
 };
 use crate::model::values::Pattern;
 use crate::wire::{Kind, role as wr, tool as wt};
@@ -110,7 +110,8 @@ pub(crate) fn compile_tools(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<To
                 ctx.reader.read_raw::<wt::ToolFile>(Kind::Tool, &b.file, b.content.as_bytes(), &mut ctx.issues)?;
             compile_provision(wire.provision.as_ref()?, &raw, &b.file, ctx)
         });
-        // 06.4: a project tool file holds no provision or serve section, whatever the section holds.
+        // 06.4: a project tool file holds no provision or serve section, whatever the section holds (so before
+        // the schema, which an invalid section fails).
         if origin == Origin::Project {
             let value = crate::wire::Reader::yaml(
                 &f.file.file,
@@ -143,7 +144,7 @@ pub(crate) fn compile_tools(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<To
         for (i, s) in w.source.iter().enumerate() {
             sources.push(match s {
                 wt::SourceEntry::Bare(wt::SourceKind::Project) => {
-                    SourceSpec::Project { configured: Configured::Any, runtime: None }
+                    SourceSpec::Project { configured: false, runtime: None }
                 }
                 wt::SourceEntry::Bare(wt::SourceKind::Pinned) => {
                     if origin == Origin::Project && !provisioned.contains(&id) {
@@ -160,7 +161,7 @@ pub(crate) fn compile_tools(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<To
                 }
                 wt::SourceEntry::Bare(wt::SourceKind::Path) => SourceSpec::Path { names: vec![id.to_string()] },
                 wt::SourceEntry::Project(p) => SourceSpec::Project {
-                    configured: if p.project.configured.is_some() { Configured::Required } else { Configured::Any },
+                    configured: p.project.configured.is_some(),
                     runtime: p.project.runtime.clone(),
                 },
                 wt::SourceEntry::Path(p) => SourceSpec::Path { names: p.path.path_names.clone() },
@@ -198,9 +199,9 @@ pub(crate) fn compile_tools(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<To
                 n,
                 Operation {
                     params: op.params.unwrap_or(0),
-                    rest: if op.rest == Some(true) { Rest::Allowed } else { Rest::Fixed },
+                    rest: op.rest == Some(true),
                     files: op.files.unwrap_or_default(),
-                    options: Section::new(raw.pointer(&p).cloned().unwrap_or(Value::Null)),
+                    options: Section::at(&raw, &p),
                 },
             );
         }
@@ -290,10 +291,7 @@ pub(crate) fn compile_tools(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<To
                     ctx.issues.error(&file, pattern_ptr, e);
                 }
             }
-            readers.insert(
-                name.clone(),
-                Reader { when, data, spec: Section::new(raw.pointer(&p).cloned().unwrap_or(Value::Null)) },
-            );
+            readers.insert(name.clone(), Reader { when, data, spec: Section::at(&raw, &p) });
         }
         let provision = match (&w.provision, origin) {
             (Some(pv), Origin::Bundled) => compile_provision(pv, &raw, &file, ctx),
@@ -304,7 +302,7 @@ pub(crate) fn compile_tools(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<To
             .as_ref()
             .and_then(|s| s.types.as_ref())
             .and_then(|t| ctx.code_ref::<kind::TypeService>(&t.code, &owner, &file, "/serve/types/code".into()));
-        let section = |key: &str| Section::new(raw.get(key).cloned().unwrap_or(Value::Null));
+        let section = |key: &str| Section::at(&raw, &format!("/{key}"));
         let mut launch = serde_json::Map::new();
         for k in ["direct", "env"] {
             if let Some(v) = raw.get(k) {
@@ -330,14 +328,13 @@ pub(crate) fn compile_tools(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<To
                 config: section("config"),
                 audit: w.audit.as_ref().map(|_| section("audit")),
                 code_places: CodePlaces {
-                    codes: placed(
-                        w.audit
-                            .as_ref()
-                            .and_then(|a| a.effective.as_ref())
-                            .and_then(|e| e.at.as_ref())
-                            .is_some_and(|at| !at.is_empty()),
-                    ),
-                    options: placed(w.config.as_ref().is_some_and(|c| c.options_at.is_some())),
+                    codes: w
+                        .audit
+                        .as_ref()
+                        .and_then(|a| a.effective.as_ref())
+                        .and_then(|e| e.at.as_ref())
+                        .is_some_and(|at| !at.is_empty()),
+                    options: w.config.as_ref().is_some_and(|c| c.options_at.is_some()),
                 },
                 code_keys: code_keys(&w),
                 readers,
@@ -360,11 +357,7 @@ fn compile_provision(
     let v = version(&pv.version, file, "/provision/version".into(), ctx)?;
     let expose =
         pv.expose.as_ref().map(|e| ctx.plan(Some(&e.when), file, "/provision/expose/when".into(), Site::Expose));
-    Some(Provision { version: v, expose, spec: Section::new(raw.get("provision").cloned().unwrap_or(Value::Null)) })
-}
-
-fn placed(declared: bool) -> Placed {
-    if declared { Placed::Declared } else { Placed::Undeclared }
+    Some(Provision { version: v, expose, spec: Section::at(raw, "/provision") })
 }
 
 /// The placeholder names a reader declares for its operation's template (06.38): its `writes`, `{report}` when it

@@ -12,8 +12,7 @@ use forge_packs::model::Owner;
 use forge_packs::model::condition::{Condition, Time};
 use forge_packs::model::ecosystem::Language;
 use forge_packs::model::items::{
-    Action, Capability, Enforcement, Level, Norm, Pack, Policy, Rule, Scope, ScopeFiles, Scratch, Setup, StandIn,
-    ToolOff,
+    Action, Capability, Enforcement, Level, Norm, Pack, Policy, Rule, Scope, ScopeFiles, Scratch, Setup, ToolOff,
 };
 use forge_packs::model::values::{Anchor, FilePattern, Polarity};
 
@@ -752,7 +751,7 @@ impl<'c> Placer<'_, 'c> {
                         Enforcement::AstGrep(a) => a.stand_in,
                         _ => continue,
                     };
-                    if stand_in == StandIn::Allowed && !matches!(h.effect, Effect::NotInEffect(_)) {
+                    if stand_in && !matches!(h.effect, Effect::NotInEffect(_)) {
                         h.effect = Effect::NotInEffect(NotInEffect::StandIn(tool));
                     }
                 }

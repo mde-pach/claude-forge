@@ -13,7 +13,7 @@ use forge_core::output::{Note, NoteKind, NoteSubject};
 use forge_core::version::Version;
 use forge_core::world::proc::Invocation;
 use forge_packs::ids::OpName;
-use forge_packs::model::support::{Rest, TemplatePart, Usage, template_parts, template_placeholders};
+use forge_packs::model::support::{TemplatePart, Usage, template_parts, template_placeholders};
 
 use crate::output::ToolOutput;
 use crate::read::ArgsFrom;
@@ -253,7 +253,7 @@ impl BoundOp {
                 }
             }
         }
-        if self.decl.rest == Rest::Allowed && !took_rest {
+        if self.decl.rest && !took_rest {
             out.extend(rest.iter().cloned());
         }
         if let (Some(layer), Some(arg)) =
