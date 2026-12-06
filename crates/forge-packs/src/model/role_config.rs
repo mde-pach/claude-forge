@@ -1,5 +1,6 @@
 //! A role's patterns read from tools' configuration (spec 03 Formats, `roles/<name>.yaml` `config`: Part, Source,
-//! Value): the file format and the model are one type. forge-model's roles read them.
+//! Value): the file format and the model are one type, its expressions compiled as they are read. forge-model's
+//! roles read them.
 
 use std::collections::BTreeMap;
 
@@ -7,7 +8,7 @@ use schemars::{JsonSchema, Schema};
 use serde::{Deserialize, Deserializer};
 
 use crate::model::condition::ValueKind;
-use crate::model::values::DataFormat;
+use crate::model::values::{DataFormat, Pattern};
 use crate::wire::{OneOrMany, True};
 
 /// One part of a role's `config`.
@@ -45,7 +46,7 @@ pub struct Each {
     /// The file templates.
     pub files: Vec<String>,
     /// The expression a file's path matches.
-    pub matches: Option<String>,
+    pub matches: Option<Pattern>,
     /// The values read from each file.
     pub values: BTreeMap<String, RoleValue>,
     /// It gives patterns only when one of these values was read non-empty.
@@ -88,7 +89,7 @@ pub struct Source {
     #[schemars(with = "OneOrMany<String>")]
     pub key: Vec<String>,
     /// The expression whose first capture is the value.
-    pub regex: Option<String>,
+    pub regex: Option<Pattern>,
     /// A missing key reads as an empty table.
     #[serde(default)]
     #[schemars(with = "Option<True>", transform = no_default)]
@@ -107,9 +108,9 @@ pub struct RoleValue {
     /// Its own source.
     pub from: Option<Source>,
     /// Expressions: every match's capture of the first, then within each the first match's capture of each next.
-    #[serde(default, deserialize_with = "one_or_many")]
+    #[serde(default, deserialize_with = "patterns")]
     #[schemars(with = "OneOrMany<String>")]
-    pub regex: Vec<String>,
+    pub regex: Vec<Pattern>,
     /// The value is a list.
     #[serde(default)]
     #[schemars(with = "Option<True>", transform = no_default)]
@@ -121,9 +122,9 @@ pub struct RoleValue {
     #[schemars(with = "Option<True>", transform = no_default)]
     pub skip_empty: bool,
     /// The expression whose captures are the items.
-    pub extract: Option<String>,
+    pub extract: Option<Pattern>,
     /// The expression an item must match.
-    pub matches: Option<String>,
+    pub matches: Option<Pattern>,
     /// The prefix an item must have, removed.
     pub strip_prefix: Option<String>,
     /// A dotted module path becomes a path.
@@ -135,7 +136,7 @@ pub struct RoleValue {
     /// What an item's path is relative to.
     pub path: Option<PathBase>,
     /// The expression whose match makes an item its directory.
-    pub dirname_if: Option<String>,
+    pub dirname_if: Option<Pattern>,
     /// Empty items are dropped.
     #[serde(default)]
     #[schemars(with = "Option<True>", transform = no_default)]
@@ -193,6 +194,10 @@ pub enum Invalid {
 }
 
 fn one_or_many<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error> {
+    OneOrMany::deserialize(d).map(OneOrMany::into_vec)
+}
+
+fn patterns<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Pattern>, D::Error> {
     OneOrMany::deserialize(d).map(OneOrMany::into_vec)
 }
 

@@ -6,12 +6,12 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use fancy_regex::Regex;
 use forge_core::glob::{Dialect, Glob};
 use forge_packs::ids::RoleName;
 use forge_packs::model::project::RoleChange;
 use forge_packs::model::role_config::{Invalid, Nearest, Part, PathBase, RoleValue, Source, Split};
 use forge_packs::model::support::{Role, RoleAnchor, RoleMarker};
+use forge_packs::model::values::Pattern;
 use forge_packs::model::values::{DataFormat, Polarity};
 use forge_packs::{Catalog, ProjectConfig};
 use serde_json::Value;
@@ -244,17 +244,7 @@ fn from_config(role: &Role, files: &RepoFiles, notes: &mut Vec<String>) -> Optio
     applied.then_some(out)
 }
 
-fn regex(re: &str, notes: &mut Vec<String>) -> Option<Regex> {
-    match Regex::new(re) {
-        Ok(r) => Some(r),
-        Err(e) => {
-            notes.push(format!("the regular expression {re:?} does not compile: {e}"));
-            None
-        }
-    }
-}
-
-fn read_source(s: &Source, files: &RepoFiles, notes: &mut Vec<String>) -> Option<Doc> {
+fn read_source(s: &Source, files: &RepoFiles) -> Option<Doc> {
     if let Some(path) = &s.exists {
         let prefix = format!("{}/", path.trim_end_matches('/'));
         let exists = files.contains(path) || files.paths().iter().any(|f| f.starts_with(&prefix));
@@ -263,7 +253,7 @@ fn read_source(s: &Source, files: &RepoFiles, notes: &mut Vec<String>) -> Option
     let file = s.file.as_ref()?;
     let text = files.text(file)?;
     if let Some(re) = &s.regex {
-        let c = regex(re, notes)?.captures(text.as_ref()).ok().flatten()?;
+        let c = re.regex().captures(text.as_ref()).ok().flatten()?;
         let value = Value::String(c.get(1).or_else(|| c.get(0))?.as_str().to_owned());
         return Some(Doc { file: file.clone(), value });
     }
@@ -325,26 +315,20 @@ fn split(s: &str, spec: Option<&Split>, doc: &Doc) -> Vec<String> {
 }
 
 /// Every match's capture of the first expression, then within each the first match's capture of each next one.
-fn captures(text: &str, res: &[String], notes: &mut Vec<String>) -> Vec<String> {
+fn captures(text: &str, res: &[Pattern]) -> Vec<String> {
     let group = |c: fancy_regex::Captures<'_, str>| c.get(1).or_else(|| c.get(0)).map(|m| m.as_str().to_owned());
     let Some((first, rest)) = res.split_first() else {
         return Vec::new();
     };
-    let Some(re) = regex(first, notes) else {
-        return Vec::new();
-    };
-    let mut out: Vec<String> = re.captures_iter(text).filter_map(Result::ok).filter_map(group).collect();
-    for r in rest {
-        let Some(re) = regex(r, notes) else {
-            return Vec::new();
-        };
-        out = out.iter().filter_map(|t| re.captures(t.as_str()).ok().flatten().and_then(group)).collect();
+    let mut out: Vec<String> = first.regex().captures_iter(text).filter_map(Result::ok).filter_map(group).collect();
+    for re in rest {
+        out = out.iter().filter_map(|t| re.regex().captures(t.as_str()).ok().flatten().and_then(group)).collect();
     }
     out
 }
 
 fn read_value(files: &RepoFiles, doc: Option<&Doc>, spec: &RoleValue, notes: &mut Vec<String>) -> Result<Read, Failed> {
-    let own = spec.from.as_ref().map(|s| read_source(s, files, notes));
+    let own = spec.from.as_ref().map(|s| read_source(s, files));
     let doc = match &own {
         Some(d) => d.as_ref(),
         None => doc,
@@ -354,7 +338,7 @@ fn read_value(files: &RepoFiles, doc: Option<&Doc>, spec: &RoleValue, notes: &mu
         None => Some(d.value.clone()),
     });
     if let (false, Some(Value::String(text))) = (spec.regex.is_empty(), &raw) {
-        raw = Some(Value::Array(captures(text, &spec.regex, notes).into_iter().map(Value::String).collect()));
+        raw = Some(Value::Array(captures(text, &spec.regex).into_iter().map(Value::String).collect()));
     }
     let found = raw.is_some();
     let mut items: Option<Vec<String>> = match (&raw, doc) {
@@ -370,7 +354,6 @@ fn read_value(files: &RepoFiles, doc: Option<&Doc>, spec: &RoleValue, notes: &mu
         _ => None,
     };
     if let (Some(list), Some(doc)) = (items.as_mut(), doc) {
-        let extract = spec.extract.as_deref().and_then(|re| regex(re, notes));
         let mut each: Vec<String> = Vec::new();
         for item in list.drain(..) {
             let item = if spec.skip_empty {
@@ -382,9 +365,10 @@ fn read_value(files: &RepoFiles, doc: Option<&Doc>, spec: &RoleValue, notes: &mu
             } else {
                 item
             };
-            match &extract {
+            match &spec.extract {
                 Some(re) => each.extend(
-                    re.captures_iter(&item)
+                    re.regex()
+                        .captures_iter(&item)
                         .filter_map(Result::ok)
                         .filter_map(|c| c.get(1).map(|m| m.as_str().to_owned())),
                 ),
@@ -393,7 +377,7 @@ fn read_value(files: &RepoFiles, doc: Option<&Doc>, spec: &RoleValue, notes: &mu
         }
         let mut kept = Vec::new();
         for item in each {
-            match transform(&item, spec, doc, notes) {
+            match transform(&item, spec, doc) {
                 Some(x) if spec.nonempty && x.is_empty() => {}
                 Some(x) => kept.push(x),
                 None => {
@@ -426,9 +410,9 @@ fn read_value(files: &RepoFiles, doc: Option<&Doc>, spec: &RoleValue, notes: &mu
 }
 
 /// An item checked and changed as its value says; `None`: invalid (03.47).
-fn transform(item: &str, spec: &RoleValue, doc: &Doc, notes: &mut Vec<String>) -> Option<String> {
+fn transform(item: &str, spec: &RoleValue, doc: &Doc) -> Option<String> {
     if let Some(re) = &spec.matches
-        && !regex(re, notes)?.is_match(item).unwrap_or(false)
+        && !re.is_match(item)
     {
         return None;
     }
@@ -457,7 +441,7 @@ fn transform(item: &str, spec: &RoleValue, doc: &Doc, notes: &mut Vec<String>) -
         None => {}
     }
     if let Some(re) = &spec.dirname_if
-        && regex(re, notes)?.is_match(&x).unwrap_or(false)
+        && re.is_match(&x)
     {
         x = dirname(&x).to_owned();
     }
@@ -557,7 +541,7 @@ fn read_part(p: &Part, files: &RepoFiles, notes: &mut Vec<String>) -> Option<Vec
     if p.from.is_empty() {
         return Some(p.patterns.iter().map(|g| (g.clone(), PatternSource::Default)).collect());
     }
-    let doc = p.from.iter().find_map(|s| read_source(s, files, notes))?;
+    let doc = p.from.iter().find_map(|s| read_source(s, files))?;
     for u in &p.unless {
         let mut scratch = Vec::new();
         let found = p
@@ -593,8 +577,7 @@ fn read_part(p: &Part, files: &RepoFiles, notes: &mut Vec<String>) -> Option<Vec
         }
     }
     if let Some(re) = &each.matches {
-        let re = regex(re, notes)?;
-        targets.retain(|f| re.is_match(f).unwrap_or(false));
+        targets.retain(|f| re.is_match(f));
     }
     let mut out = Vec::new();
     for f in targets {
