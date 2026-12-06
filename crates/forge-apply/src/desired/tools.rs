@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use forge_core::ids::{RuleId, SetupId, ToolId};
+use forge_core::ids::{RuleId, ToolId};
 use forge_model::{Audience as Binds, Effect, NotInEffect, Plan, UnitId};
 use forge_packs::model::support::Tool;
 use forge_tools::config::{self, ConfigWrite, IncludeEdit, LayerEntry, Layering, RenderError, Within};

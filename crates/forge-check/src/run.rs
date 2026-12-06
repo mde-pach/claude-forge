@@ -950,7 +950,7 @@ impl<'f, 'c> Check<'_, 'f, 'c> {
         let Some(change) = coverage.change() else {
             return (ActionMode::Whole, Voice::Reported, files.to_vec(), true);
         };
-        let in_unit = |p: &&String| facts.units().of_path(p) == facts.units().of_dir(unit_dir).unwrap_or(UnitId::ROOT);
+        let in_unit = |p: &&String| facts.units().of_path(p) == facts.units().owning(unit_dir);
         let configs: Vec<String> = change
             .existing
             .iter()
