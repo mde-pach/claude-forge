@@ -5,12 +5,12 @@ use forge_tests::{Pack, Project, Value, json};
 use super::{applied, base, push_enforce};
 use crate::s02_packs::support::*;
 
-/// A rule switching on ruff's `S307` (`eval`) with this `tool` entry, a `match` case and the code it expects.
+/// A rule switching on ruff's `S307` (`eval`) with this `tool` entry and a `match` case.
 fn ruff_rule(tool: Value) -> Value {
     json!({
         "description": "No eval.",
         "enforce": [{"tool": tool}],
-        "tests": {"match": [{"code": "S307", "files": {"app.py": "eval('1')\n"}}]},
+        "tests": {"match": [{"files": {"app.py": "eval('1')\n"}}]},
     })
 }
 

@@ -110,6 +110,7 @@ fn s03_43_effective_patterns_are_files_parts_add_or_set() {
 #[test]
 fn s03_62_role_globs_are_relative_to_the_unit() {
     let p = Project::new();
+    p.pack(&Pack::new("units").ecosystem(json!({"workspaces": {"packages": ["unit.toml"]}})));
     p.pack(
         &Pack::new("acme")
             .role("unit-src", role(json!({"files": ["src/**"]})))
