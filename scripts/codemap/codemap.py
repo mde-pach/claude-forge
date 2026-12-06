@@ -25,10 +25,11 @@ import time
 import tomllib
 from collections import Counter, defaultdict
 
-SCHEMA = 1
+SCHEMA = 2  # 2: a pack file's group is its innermost (sub-)pack
 VERSION = "1.0.0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE = os.path.join(HERE, "page_template.html")
+TRANSIENT = os.path.join(HERE, "transient.txt")
 
 # Paths never measured. `.claude/` is local agent settings, `scripts/codemap/out/` this tool's own output; the docs
 # build products are not sources.
@@ -84,8 +85,9 @@ def read_worktree(repo: str) -> dict[str, bytes]:
     return files
 
 
-def classify(path: str) -> tuple[str, str, str, str]:
-    """(area, group, part, kind) of a repository path."""
+def classify(path: str, pack_dirs: frozenset[str] = frozenset()) -> tuple[str, str, str, str]:
+    """(area, group, part, kind) of a repository path. A pack file's group is its innermost pack: the nearest
+    folder holding a `pack.yaml`, as a path under `packs/` (`typescript/nextjs`), so sub-packs are their own groups."""
     parts = path.split("/")
     top = parts[0]
     name = parts[-1]
@@ -113,8 +115,11 @@ def classify(path: str) -> tuple[str, str, str, str]:
             kind = "other"
         return "crates", crate, part, kind
     if top == "packs" and len(parts) > 1:
-        pack = parts[1] if len(parts) > 2 else "(root)"
-        inner = parts[2:]
+        depth = len(parts) - 1
+        while depth > 2 and "/".join(parts[:depth]) not in pack_dirs:
+            depth -= 1
+        pack = "/".join(parts[1:depth]) if len(parts) > 2 else "(root)"
+        inner = parts[depth:]
         part = "other"
         if name == "pack.yaml":
             part = "pack.yaml"
@@ -692,7 +697,7 @@ def histogram(values):
 
 def tool_info():
     h = hashlib.sha256()
-    for p in (os.path.abspath(__file__), TEMPLATE):
+    for p in (os.path.abspath(__file__), TEMPLATE):  # transient.txt only affects the page, not snapshots
         with open(p, "rb") as fh:
             h.update(fh.read())
     return {"name": "codemap", "version": VERSION, "source_sha256": h.hexdigest()[:16]}
@@ -717,9 +722,10 @@ def snapshot(repo: str, rev: str | None) -> dict:
 
     file_rows = []
     rust_files = {}
+    pack_dirs = frozenset(p.rsplit("/", 1)[0] for p in files if p.startswith("packs/") and p.endswith("/pack.yaml"))
     for path in sorted(files):
         raw = files[path]
-        area, group, part, kind = classify(path)
+        area, group, part, kind = classify(path, pack_dirs)
         binary = b"\0" in raw[:8192]
         text = "" if binary else raw.decode("utf-8", "replace")
         lines = physical_lines(text)
@@ -1157,7 +1163,15 @@ def page_view(snap: dict) -> dict:
     return view
 
 
-def build_page(paths: list[str], out: str):
+def read_transient(path: str) -> list[str]:
+    """Path prefixes of files that will not be in the repository once the rework is over (one per line, `#` comments)."""
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8") as fh:
+        return [l.split("#", 1)[0].strip() for l in fh if l.split("#", 1)[0].strip()]
+
+
+def build_page(paths: list[str], out: str, transient: str = TRANSIENT):
     snaps = []
     for p in paths:
         with open(p, encoding="utf-8") as fh:
@@ -1169,7 +1183,9 @@ def build_page(paths: list[str], out: str):
         template = fh.read()
     data = json.dumps(snaps, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     data = data.replace("</", "<\\/").replace("<!--", "<\\u0021--")
-    html = template.replace("/*__SNAPSHOTS__*/[]", data).replace("__TOOL__", f"codemap {VERSION}")
+    prefixes = json.dumps(read_transient(transient)).replace("</", "<\\/")
+    html = (template.replace("/*__SNAPSHOTS__*/[]", data).replace("/*__TRANSIENT__*/[]", prefixes)
+            .replace("__TOOL__", f"codemap {VERSION}"))
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     with open(out, "w", encoding="utf-8") as fh:
         fh.write(html)
@@ -1193,6 +1209,8 @@ def main(argv=None):
     pp = sub.add_parser("page", help="write one self-contained HTML page from snapshots")
     pp.add_argument("snapshots", nargs="+")
     pp.add_argument("--out", required=True)
+    pp.add_argument("--transient", default=TRANSIENT,
+                    help="path prefixes the 'what stays' view hides (default: transient.txt beside this script)")
     args = ap.parse_args(argv)
     repo = args.repo or repo_root(HERE)
 
@@ -1211,7 +1229,7 @@ def main(argv=None):
               f"{r['lengths']['all']['count']} functions, {r['calls'].get('sites', 0)} call sites "
               f"in {time.monotonic() - t0:.1f}s", file=sys.stderr)
     else:
-        size = build_page(args.snapshots, args.out)
+        size = build_page(args.snapshots, args.out, args.transient)
         print(f"{args.out}: {size / 1e6:.2f} MB, {len(args.snapshots)} snapshots", file=sys.stderr)
 
 

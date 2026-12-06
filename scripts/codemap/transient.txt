@@ -1,0 +1,9 @@
+# Path prefixes of files that will not be in the repository once the rework is over.
+# The page's "what stays" view hides every file whose path starts with one of these; snapshots keep everything.
+# Edit and rebuild the page (codemap.py page ...); no snapshot needs re-taking.
+
+design/rework/    # the rework's plan, ledgers, logs, reviews, test runs and simplicity.py
+design/audit/     # the audits and designs that motivated the rework
+design/notes/     # working notes from the same period
+--help/           # a copy of schemas/ committed by accident in c5e116db
+scripts/codemap/  # this tool (a measuring aid, not part of Forge)

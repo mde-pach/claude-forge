@@ -12,11 +12,11 @@ Python 3.11 standard library only. Nothing is built, nothing is fetched, the che
 # a snapshot of the working tree (what `git add -A` would commit)
 python3 scripts/codemap/codemap.py snapshot --out scripts/codemap/out/worktree.json
 
-# a snapshot of any revision, read with `git archive` in memory
-python3 scripts/codemap/codemap.py snapshot --rev 45edfba6 --out scripts/codemap/out/45edfba6.json
+# a snapshot of any revision, read with `git archive` in memory (run `git fetch origin main` first)
+python3 scripts/codemap/codemap.py snapshot --rev origin/main --out scripts/codemap/out/origin-main.json
 
 # one page with every snapshot given, in that order (the last is shown first, compared with the first)
-python3 scripts/codemap/codemap.py page scripts/codemap/out/45edfba6.json scripts/codemap/out/worktree.json \
+python3 scripts/codemap/codemap.py page scripts/codemap/out/origin-main.json scripts/codemap/out/worktree.json \
     --out scripts/codemap/out/codemap.html
 ```
 
@@ -38,9 +38,12 @@ means the measures may have moved a little even on the same tree.
   `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `clippy.toml`, `rustfmt.toml`, `.gitignore`...), `e2e`
   (the top-level `tests/`), `fixtures`, `distribution` (`npm`, `python`, `install.sh`), `root-docs` (top-level
   Markdown and `LICENSE`), and `other` for anything else;
-- a **group** inside the area: the crate, the top-level pack, the spec chapter, the docs or design folder;
+- a **group** inside the area: the crate, the spec chapter, the docs or design folder, or for a pack file its
+  innermost pack, the nearest folder holding a `pack.yaml`, as a path under `packs/` (`typescript`,
+  `typescript/nextjs`, `python/pytest/asyncio`). A pack's own group excludes its sub-packs; the page rolls them up
+  into top-level packs on request, and the treemap nests them;
 - a **part**: for a crate `src`, `tests`, `build` (`build.rs`), `examples`, `benches`, `manifest`, `readme`,
-  `other`; for a pack the kind of file, from the innermost kind folder of its path (`rules`, `policies`, `tools`,
+  `other`; for a pack the kind of file, from the innermost kind folder of its path inside its pack (`rules`, `policies`, `tools`,
   `roles`, `capabilities`, `setups`, `commands`, `data`, `extensions`), or `pack.yaml`, `ecosystem`, `other`;
 - a **kind**, which colours the treemap: Rust product, Rust tests (`tests/` of any crate, and every `.rs` file of a
   crate whose name ends in `-tests`), packs, spec, docs and design, schemas, CI and config, other.
@@ -112,6 +115,17 @@ written one row per line, so two snapshots can be diffed. Function ids are posit
 are stable within a snapshot, not across snapshots; match functions across snapshots by `file` and `label`.
 
 The page embeds every snapshot except `rust.functions` and `rust.edges`, which are only in the JSON.
+
+Schema history: 1, first version; 2, a pack file's group is its innermost (sub-)pack instead of its top-level pack.
+
+## The "only what stays" view
+
+The page can hide the files that will be gone once the rework is over, in every snapshot alike, and recompute
+every line count, table and treemap from the rest. Which files those are is a list of path prefixes in
+`transient.txt` beside the script (one per line, `#` comments), read when the page is built: edit it and rebuild
+the page, snapshots need not be re-taken. `page --transient FILE` uses another list. The default list is a guess:
+`design/rework/`, `design/audit/`, `design/notes/`, the stray `--help/` folder and `scripts/codemap/` itself. No
+Rust file is in it, so the Rust measures do not change with the view.
 
 ## Known approximations
 

@@ -74,6 +74,7 @@ optionally an earlier one to compare with. Changes are shown as the selected sna
   <div class="controls">
     <label>Snapshot <select id="selA"></select></label>
     <label>Compare with <select id="selB"></select></label>
+    <label>Files <select id="view"><option value="all">everything</option><option value="stays">only what stays after the rework</option></select></label>
   </div>
   <div id="revinfo" class="muted" style="font-size:0.85rem"></div>
 </div>
@@ -82,12 +83,14 @@ optionally an earlier one to compare with. Changes are shown as the selected sna
 
 <h2>Where the lines are</h2>
 <p class="muted">Each rectangle is a file, sized by the chosen measure and grouped by area, then by crate, pack,
-chapter or folder. Click an area to zoom into it.</p>
+chapter or folder. Packs nest: a top-level pack holds its own files and its sub-packs (every folder with a
+<span class="mono">pack.yaml</span>). Click a label to zoom in.</p>
 <div class="controls">
   <label>Size by <select id="tmMetric"><option value="lines">lines</option><option value="code">code lines</option><option value="bytes">bytes</option></select></label>
   <label>Show <select id="tmZoom"></select></label>
 </div>
 <div class="legend" id="tmLegend"></div>
+<div id="tmCrumbs" class="muted" style="font-size:0.85rem;margin-bottom:4px"></div>
 <div id="treemap"></div>
 
 <h2>Size by area</h2>
@@ -105,8 +108,10 @@ functions" excludes <span class="mono">#[test]</span> functions and test support
 <div id="allowTable" class="scroll"></div>
 
 <h2>Packs</h2>
-<p class="muted">Lines per top-level pack, split by the kind of file (the innermost kind folder of its path).</p>
+<p class="muted">Lines per pack, split by the kind of file (the innermost kind folder of its path). A sub-pack is any
+folder with its own <span class="mono">pack.yaml</span>; counted alone, a pack excludes its sub-packs.</p>
 <div id="packKinds" class="scroll"></div>
+<div class="controls"><label>Packs <select id="packLevel"><option value="sub">every pack and sub-pack, alone</option><option value="top">top-level packs, sub-packs included</option></select></label></div>
 <div id="packTable" class="scroll"></div>
 
 <h2>Function length</h2>
@@ -165,6 +170,9 @@ are left out. These are leads to check by hand, not dead code.</p>
 <p><b>Files.</b> A revision is read with <span class="mono">git archive</span>; the working tree is what
 <span class="mono">git add -A</span> would commit, minus <span class="mono">.claude/</span>. Docs build products
 (<span class="mono">node_modules</span>, <span class="mono">dist</span>, <span class="mono">.data</span>) are skipped.</p>
+<p><b>Only what stays.</b> This view hides files whose path starts with one of the prefixes listed in
+<span class="mono">scripts/codemap/transient.txt</span> when the page was built (<span id="transientList"></span>), in every
+snapshot alike, and recomputes every line count from the rest. Rust measures are unchanged: no Rust file is hidden.</p>
 <p><b>Lines.</b> Lines are counted like <span class="mono">wc -l</span> (plus a last line without a newline). Rust lines are
 split into code, comment (doc comments included) and blank by a lexer that knows strings, raw strings, chars, lifetimes
 and nested block comments; a line inside a multi-line string is code. YAML, TOML, shell and Python lines starting with
@@ -190,12 +198,14 @@ imported one, re-exports and glob imports can misresolve. Counts are good for co
 <script>
 "use strict";
 const SNAPS = /*__SNAPSHOTS__*/[];
+// Path prefixes hidden by the "only what stays" view (scripts/codemap/transient.txt when the page was built).
+const TRANSIENT = /*__TRANSIENT__*/[];
 const KINDS = { "rust": "Rust product", "rust-tests": "Rust tests", "packs": "Packs", "spec": "Spec",
   "docs": "Docs and design", "schemas": "Schemas", "config": "CI and config", "other": "Other" };
 const PACK_KINDS = ["rules", "policies", "tools", "roles", "capabilities", "setups", "commands", "data", "extensions", "ecosystem", "pack.yaml", "other"];
 const st = { a: SNAPS.length - 1, b: SNAPS.length > 1 ? 0 : -1, metric: "lines", zoom: "", groupArea: "crates",
   histScope: "product", histCrate: "", longScope: "product", matSide: "product", matAmb: "resolved", matMode: "count",
-  depEdges: "reduced", fanInSort: "sites", fanOutScope: "product" };
+  depEdges: "reduced", fanInSort: "sites", fanOutScope: "product", view: "all", packLevel: "sub" };
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
 const fmt = (n) => (n == null || n === "" ? "" : Math.round(n).toLocaleString("en-US"));
@@ -210,9 +220,30 @@ function dl(n, digits) {
 const A = () => SNAPS[st.a];
 const B = () => (st.b >= 0 && st.b !== st.a ? SNAPS[st.b] : null);
 const kindVar = (k) => `var(--k-${KINDS[k] ? k : "other"})`;
-function files(s) {
+function allFiles(s) {
   if (!s._files) { const c = s.files.columns; s._files = s.files.rows.map((r) => Object.fromEntries(c.map((k, i) => [k, r[i]]))); }
   return s._files;
+}
+const isTransient = (path) => TRANSIENT.some((p) => path.startsWith(p));
+// The files of the current view: every file, or only those that stay once the rework is over.
+function files(s) {
+  if (st.view !== "stays") return allFiles(s);
+  return (s._stays ??= allFiles(s).filter((f) => !isTransient(f.path)));
+}
+// Totals, kinds and areas (with groups and parts) of the files in view, shaped like the snapshot's own.
+function agg(s) {
+  const key = "_agg_" + st.view;
+  if (s[key]) return s[key];
+  const add = (o, f) => { for (const k of ["bytes", "lines", "code", "comment", "blank"]) o[k] = (o[k] || 0) + f[k]; o.files = (o.files || 0) + 1; return o; };
+  const out = { totals: {}, kinds: {}, areas: {} };
+  for (const f of files(s)) {
+    add(out.totals, f); add(out.kinds[f.kind] ??= {}, f);
+    const a = add(out.areas[f.area] ??= { groups: {}, parts: {}, kinds: {} }, f);
+    add(a.parts[f.part] ??= {}, f); add(a.kinds[f.kind] ??= {}, f);
+    const g = add(a.groups[f.group] ??= { parts: {} }, f);
+    add(g.parts[f.part] ??= {}, f);
+  }
+  return (s[key] = out);
 }
 function snapLabel(s) { return `${s.rev.label} (${s.rev.date.slice(0, 10)})`; }
 
@@ -240,7 +271,7 @@ function setupControls() {
   fillSelect($("#selA"), SNAPS.map((s, i) => [i, snapLabel(s)]), st.a);
   fillSelect($("#selB"), [[-1, "nothing"], ...SNAPS.map((s, i) => [i, snapLabel(s)])], st.b);
   const bind = (id, key, num) => $(id).addEventListener("change", (e) => { st[key] = num ? +e.target.value : e.target.value; render(); });
-  bind("#selA", "a", true); bind("#selB", "b", true);
+  bind("#selA", "a", true); bind("#selB", "b", true); bind("#view", "view", false); bind("#packLevel", "packLevel", false);
   for (const [id, key] of [["#tmMetric", "metric"], ["#tmZoom", "zoom"], ["#groupArea", "groupArea"], ["#histScope", "histScope"],
     ["#histCrate", "histCrate"], ["#longScope", "longScope"], ["#matSide", "matSide"], ["#matAmb", "matAmb"], ["#matMode", "matMode"],
     ["#depEdges", "depEdges"], ["#fanInSort", "fanInSort"], ["#fanOutScope", "fanOutScope"]]) bind(id, key, false);
@@ -250,12 +281,12 @@ function setupControls() {
 // ------------------------------------------------------------------------------------------ overview
 function overview() {
   const s = A(), b = B();
-  const k = (x, kind) => x.kinds[kind]?.lines || 0;
+  const k = (x, kind) => agg(x).kinds[kind]?.lines || 0;
   const r = (x) => x.rust;
   const resolvedShare = (x) => (r(x).calls.sites ? 100 * r(x).calls.resolved_sites / r(x).calls.sites : 0);
   const cards = [
-    ["Lines in the repository", (x) => x.totals.lines],
-    ["Files", (x) => x.totals.files],
+    ["Lines in the repository", (x) => agg(x).totals.lines],
+    ["Files", (x) => agg(x).totals.files],
     ["Rust product lines", (x) => k(x, "rust")],
     ["Rust test lines", (x) => k(x, "rust-tests")],
     ["Pack lines", (x) => k(x, "packs")],
@@ -275,6 +306,7 @@ function overview() {
   $("#overview").innerHTML = h + "</div>";
   const rv = s.rev;
   $("#revinfo").innerHTML = `${rv.worktree ? `Working tree on <span class="mono">${esc(rv.short)}</span>, ${fmt(rv.changed_files)} uncommitted ${rv.changed_files === 1 ? "change" : "changes"}` : `<span class="mono">${esc(rv.short)}</span>`} · ${esc(rv.date)} · ${esc(rv.subject)}` +
+    (st.view === "stays" ? `<br>Hiding ${fmt(allFiles(s).length - files(s).length)} files under ${TRANSIENT.map((p) => `<span class="mono">${esc(p)}</span>`).join(", ")}: they go when the rework ends.` : "") +
     (b ? `<br>Compared with <span class="mono">${esc(b.rev.short)}</span> · ${esc(b.rev.date)} · ${esc(b.rev.subject)}` : "");
   $("#footer").textContent = `Snapshot schema ${s.schema}, ${s.tool.name} ${s.tool.version} (source ${s.tool.source_sha256}).`;
 }
@@ -310,41 +342,60 @@ function squarify(nodes, x, y, w, h, out) {
 }
 const byV = (p, q) => q.v - p.v || (p.name < q.name ? -1 : 1);
 function clip(text, w, px = 6.6) { const n = Math.floor((w - 6) / px); return n < 3 ? "" : text.length > n ? text.slice(0, n - 1) + "…" : text; }
+function fileTree(s, metric) {
+  const root = { name: "", v: 0, kids: new Map() };
+  for (const f of files(s)) {
+    const v = f[metric]; if (!(v > 0)) continue;
+    let n = root; n.v += v;
+    for (const seg of [f.area, ...(f.group === "(root)" ? [f.group] : f.group.split("/"))]) {
+      if (!n.kids.has(seg)) n.kids.set(seg, { name: seg, v: 0, kids: new Map() });
+      n = n.kids.get(seg); n.v += v;
+    }
+    n.kids.set(f.path, { name: f.path, v, f });
+  }
+  return root;
+}
+function nodeAt(root, path) {
+  let n = root;
+  for (const seg of path ? path.split("\u0001") : []) { n = n.kids?.get(seg); if (!n) return null; }
+  return n;
+}
 function renderTreemap() {
   const s = A(), el = $("#treemap"), metric = st.metric;
   const W = Math.max(320, Math.floor(el.clientWidth || 1000)), H = Math.round(Math.max(380, Math.min(760, W * 0.62)));
-  const areas = {};
-  for (const f of files(s)) {
-    const v = f[metric]; if (!(v > 0)) continue; if (st.zoom && f.area !== st.zoom) continue;
-    const a = (areas[f.area] ??= { name: f.area, v: 0, groups: {} }); a.v += v;
-    const g = (a.groups[f.group] ??= { name: f.group, v: 0, files: [] }); g.v += v;
-    g.files.push({ name: f.path, v, f });
-  }
-  const parts = [];
   const unit = metric === "bytes" ? "bytes" : metric === "code" ? "code lines" : "lines";
-  for (const ra of squarify(Object.values(areas).sort(byV), 0, 0, W, H, [])) {
-    const a = ra.n, alab = ra.w > 50 && ra.h > 34 ? 16 : 0;
-    const groups = squarify(Object.values(a.groups).sort(byV), ra.x + 2, ra.y + 2 + alab, ra.w - 4, ra.h - 4 - alab, []);
-    for (const rg of groups) {
-      const g = rg.n, glab = rg.w > 46 && rg.h > 30 ? 13 : 0;
-      for (const rf of squarify(g.files.sort(byV), rg.x + 1, rg.y + 1 + glab, rg.w - 2, rg.h - 2 - glab, [])) {
-        const f = rf.n.f;
-        parts.push(`<rect x="${rf.x.toFixed(1)}" y="${rf.y.toFixed(1)}" width="${Math.max(0, rf.w - 0.6).toFixed(1)}" height="${Math.max(0, rf.h - 0.6).toFixed(1)}" style="fill:${kindVar(f.kind)}"><title>${esc(f.path)}\n${esc(KINDS[f.kind] || f.kind)}\n${fmt(f[metric])} ${unit} · ${fmt(f.lines)} lines: ${fmt(f.code)} code, ${fmt(f.comment)} comment, ${fmt(f.blank)} blank${f.fns ? ` · ${f.fns} functions` : ""}</title></rect>`);
-      }
-      parts.push(`<rect x="${rg.x.toFixed(1)}" y="${rg.y.toFixed(1)}" width="${rg.w.toFixed(1)}" height="${rg.h.toFixed(1)}" fill="none" style="stroke:var(--bg)" stroke-width="1.5" pointer-events="none"/>`);
-      if (glab) parts.push(`<text x="${(rg.x + 3).toFixed(1)}" y="${(rg.y + 11).toFixed(1)}" font-size="10.5" pointer-events="none">${esc(clip(g.name, rg.w, 6))}</text>`);
+  let root = fileTree(s, metric), base = nodeAt(root, st.zoom);
+  if (!base || !base.kids) { st.zoom = ""; base = root; }
+  const parts = [];
+  const draw = (n, x, y, w, h, depth, key) => {
+    if (n.f) {
+      const f = n.f;
+      parts.push(`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(0, w - 0.6).toFixed(1)}" height="${Math.max(0, h - 0.6).toFixed(1)}" style="fill:${kindVar(f.kind)}"><title>${esc(f.path)}\n${esc(KINDS[f.kind] || f.kind)}\n${fmt(f[metric])} ${unit} · ${fmt(f.lines)} lines: ${fmt(f.code)} code, ${fmt(f.comment)} comment, ${fmt(f.blank)} blank${f.fns ? ` · ${f.fns} functions` : ""}</title></rect>`);
+      return;
     }
-    parts.push(`<rect class="area" data-area="${esc(a.name)}" x="${ra.x.toFixed(1)}" y="${ra.y.toFixed(1)}" width="${ra.w.toFixed(1)}" height="${ra.h.toFixed(1)}" fill="transparent" style="stroke:var(--fg);cursor:${st.zoom ? "default" : "zoom-in"}" stroke-width="1" pointer-events="${st.zoom ? "none" : "stroke"}"/>`);
-    if (alab) parts.push(`<text x="${(ra.x + 4).toFixed(1)}" y="${(ra.y + 13).toFixed(1)}" font-size="12.5" font-weight="600" data-area="${esc(a.name)}" style="cursor:pointer">${esc(clip(`${a.name} · ${fmt(a.v)}`, ra.w, 7.2))}</text>`);
-  }
+    const top = depth === 0, lab = w > 46 && h > 28 ? (top ? 16 : 13) : 0, pad = top ? 2 : 1;
+    for (const r of squarify([...n.kids.values()].sort(byV), x + pad, y + pad + lab, w - 2 * pad, h - 2 * pad - lab, []))
+      draw(r.n, r.x, r.y, r.w, r.h, depth + 1, key + "\u0001" + r.n.name);
+    parts.push(`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="none" style="stroke:${top ? "var(--fg)" : "var(--bg)"}" stroke-width="${top ? 1 : 1.5}" pointer-events="none"/>`);
+    if (lab) parts.push(`<text x="${(x + 3).toFixed(1)}" y="${(y + (top ? 13 : 11)).toFixed(1)}" font-size="${top ? 12.5 : 10.5}"${top ? ' font-weight="600"' : ""} data-zoom="${esc(key)}" style="cursor:zoom-in"><title>${esc(n.name)}: ${fmt(n.v)} ${unit}. Click to zoom in.</title>${esc(clip(top ? `${n.name} · ${fmt(n.v)}` : n.name, w, top ? 7.2 : 6))}</text>`);
+  };
+  const prefix = st.zoom ? st.zoom + "\u0001" : "";
+  for (const r of squarify([...base.kids.values()].sort(byV), 0, 0, W, H, [])) draw(r.n, r.x, r.y, r.w, r.h, 0, (prefix + r.n.name));
   el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Treemap of ${unit} by area and file">${parts.join("")}</svg>`;
-  el.querySelectorAll("[data-area]").forEach((n) => n.addEventListener("click", () => { if (!st.zoom) { st.zoom = n.getAttribute("data-area"); render(); } }));
+  el.querySelectorAll("[data-zoom]").forEach((t) => t.addEventListener("click", () => { st.zoom = t.getAttribute("data-zoom"); render(); }));
+  const segs = st.zoom ? st.zoom.split("\u0001") : [];
+  $("#tmCrumbs").innerHTML = `Showing: <a href="#" data-crumb="">the whole repository</a>` + segs.map((sg, i) => ` / <a href="#" data-crumb="${esc(segs.slice(0, i + 1).join("\u0001"))}">${esc(sg)}</a>`).join("") + ` · ${fmt(base.v)} ${unit}`;
+  $("#tmCrumbs").querySelectorAll("[data-crumb]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); st.zoom = a.getAttribute("data-crumb"); render(); }));
 }
 function treemapControls() {
-  const s = A();
-  const areas = Object.entries(s.areas).sort((p, q) => q[1].lines - p[1].lines).map(([a]) => a);
-  if (st.zoom && !s.areas[st.zoom]) st.zoom = "";
-  fillSelect($("#tmZoom"), [["", "the whole repository"], ...areas.map((a) => [a, `area: ${a}`])], st.zoom);
+  const s = A(), areas = agg(s).areas;
+  const opts = [["", "the whole repository"]];
+  for (const [a] of Object.entries(areas).sort((p, q) => q[1].lines - p[1].lines)) {
+    opts.push([a, `area: ${a}`]);
+    if (a === "packs") for (const top of [...new Set(Object.keys(areas.packs.groups).map((g) => g.split("/")[0]))].sort()) opts.push([`packs\u0001${top}`, `   pack: ${top}`]);
+  }
+  if (!opts.some(([v]) => v === st.zoom)) opts.push([st.zoom, st.zoom.split("\u0001").join(" / ")]);
+  fillSelect($("#tmZoom"), opts, st.zoom);
   $("#tmMetric").value = st.metric;
   const present = new Set(files(s).map((f) => f.kind));
   $("#tmLegend").innerHTML = Object.entries(KINDS).filter(([k]) => present.has(k)).map(([k, l]) => `<span style="--sw:${kindVar(k)}">${esc(l)}</span>`).join("");
@@ -352,7 +403,7 @@ function treemapControls() {
 
 // ------------------------------------------------------------------------------------------ size tables
 function areaRows(s) {
-  return Object.entries(s.areas).map(([name, a]) => ({ name, files: a.files, lines: a.lines, code: a.code, comment: a.comment, blank: a.blank, bytes: a.bytes }));
+  return Object.entries(agg(s).areas).map(([name, a]) => ({ name, files: a.files, lines: a.lines, code: a.code, comment: a.comment, blank: a.blank, bytes: a.bytes }));
 }
 function withDelta(rows, prev, key = "name") {
   const m = new Map((prev || []).map((r) => [r[key], r]));
@@ -376,16 +427,16 @@ function renderSizes() {
   const s = A(), b = B();
   const rows = withDelta(areaRows(s), b && areaRows(b)).sort((p, q) => q.lines - p.lines);
   $("#areaTable").innerHTML = table(sizeCols("Area", b), rows, { total: sumRows(rows) });
-  const areas = Object.keys(s.areas).sort();
-  if (!s.areas[st.groupArea]) st.groupArea = areas[0];
+  const areas = Object.keys(agg(s).areas).sort();
+  if (!agg(s).areas[st.groupArea]) st.groupArea = areas[0];
   fillSelect($("#groupArea"), areas.map((a) => [a, a]), st.groupArea);
-  const gr = (x) => Object.entries(x.areas[st.groupArea]?.groups || {}).map(([name, g]) => ({ name, files: g.files, lines: g.lines, code: g.code, comment: g.comment, blank: g.blank, bytes: g.bytes }));
+  const gr = (x) => Object.entries(agg(x).areas[st.groupArea]?.groups || {}).map(([name, g]) => ({ name, files: g.files, lines: g.lines, code: g.code, comment: g.comment, blank: g.blank, bytes: g.bytes }));
   const grows = withDelta(gr(s), b && gr(b)).sort((p, q) => q.lines - p.lines || (p.name < q.name ? -1 : 1));
   $("#groupTable").innerHTML = table(sizeCols("Group", b), grows, { total: sumRows(grows) });
 }
 
 function crateLines(s, crate, part) {
-  const g = s.areas.crates?.groups[crate]; if (!g) return 0;
+  const g = agg(s).areas.crates?.groups[crate]; if (!g) return 0;
   return g.parts[part]?.lines || 0;
 }
 function renderCrates() {
@@ -416,22 +467,32 @@ function renderCrates() {
 }
 
 function packRows(s) {
-  const g = s.areas.packs?.groups || {};
-  return Object.entries(g).map(([name, x]) => { const r = { name, files: x.files, lines: x.lines }; for (const k of PACK_KINDS) r[k] = x.parts[k]?.lines || 0; return r; });
+  const rows = new Map();
+  for (const [group, x] of Object.entries(agg(s).areas.packs?.groups || {})) {
+    const name = st.packLevel === "top" ? group.split("/")[0] : group;
+    const r = rows.get(name) || { name, files: 0, lines: 0, subs: 0 };
+    r.files += x.files; r.lines += x.lines; if (group.includes("/")) r.subs += 1;
+    for (const k of PACK_KINDS) r[k] = (r[k] || 0) + (x.parts[k]?.lines || 0);
+    rows.set(name, r);
+  }
+  return [...rows.values()];
 }
 function renderPacks() {
   const s = A(), b = B();
-  const parts = s.areas.packs?.parts || {};
-  const prevParts = b?.areas.packs?.parts || {};
+  const parts = agg(s).areas.packs?.parts || {};
+  const prevParts = (b && agg(b).areas.packs?.parts) || {};
   const krows = Object.entries(parts).map(([name, p]) => ({ name, files: p.files, lines: p.lines, code: p.code, comment: p.comment, blank: p.blank, bytes: p.bytes, d: b ? p.lines - (prevParts[name]?.lines || 0) : null }))
     .sort((p, q) => q.lines - p.lines);
   $("#packKinds").innerHTML = table(sizeCols("Kind of file", b), krows, { total: sumRows(krows) });
   const rows = withDelta(packRows(s), b && packRows(b)).sort((p, q) => q.lines - p.lines);
   const used = PACK_KINDS.filter((k) => rows.some((r) => r[k]));
-  const cols = [{ k: "name", label: "Pack" }, { k: "files", label: "Files", num: true }, { k: "lines", label: "Lines", num: true, bar: true },
+  const cols = [{ k: "name", label: "Pack", html: (r) => `<span class="mono">${esc(r.name)}</span>${r.isNew ? ' <span class="muted">(new)</span>' : r.gone ? ' <span class="muted">(gone)</span>' : ""}` },
+    ...(st.packLevel === "top" ? [{ k: "subs", label: "Sub-packs", num: true }] : []),
+    { k: "files", label: "Files", num: true }, { k: "lines", label: "Lines", num: true, bar: true },
     ...used.map((k) => ({ k, label: k, num: true }))];
   if (b) cols.push({ k: "d", label: "Change in lines", num: true, html: (r) => dl(r.d) });
-  $("#packTable").innerHTML = "<h3>By pack</h3>" + table(cols, rows);
+  $("#packLevel").value = st.packLevel;
+  $("#packTable").innerHTML = `<h3>${st.packLevel === "top" ? "By top-level pack" : `By pack and sub-pack (${rows.filter((r) => !r.gone).length})`}</h3>` + table(cols, rows);
 }
 
 // ------------------------------------------------------------------------------------------ function length
@@ -593,13 +654,13 @@ function renderChanges() {
   const shrank = rows.filter((r) => r.d < 0).sort((p, q) => p.d - q.d || (p.path < q.path ? -1 : 1));
   const fcols = [{ k: "path", label: "File", html: (r) => `<span class="mono">${esc(r.path)}</span>${r.st ? ` <span class="muted">(${r.st})</span>` : ""}` },
     { k: "before", label: `Lines in ${b.rev.short}`, num: true }, { k: "now", label: `Lines in ${s.rev.short}`, num: true }, { k: "d", label: "Change", num: true, html: (r) => dl(r.d) }];
-  const groups = (x) => { const m = new Map(); for (const [a, ar] of Object.entries(x.areas)) for (const [g, gr] of Object.entries(ar.groups)) m.set(`${a} / ${g}`, gr.lines); return m; };
+  const groups = (x) => { const m = new Map(); for (const [a, ar] of Object.entries(agg(x).areas)) for (const [g, gr] of Object.entries(ar.groups)) m.set(`${a} / ${g}`, gr.lines); return m; };
   const ga = groups(s), gb = groups(b), grows = [];
   for (const k of new Set([...ga.keys(), ...gb.keys()])) { const d = (ga.get(k) || 0) - (gb.get(k) || 0); if (d) grows.push({ name: k, before: gb.get(k) || 0, now: ga.get(k) || 0, d }); }
   const gcols = [{ k: "name", label: "Area / group" }, { k: "before", label: `Lines in ${b.rev.short}`, num: true }, { k: "now", label: `Lines in ${s.rev.short}`, num: true }, { k: "d", label: "Change", num: true, html: (r) => dl(r.d) }];
   const added = rows.filter((r) => r.st === "new").length, gone = rows.filter((r) => r.st === "gone").length;
   const sum = (l) => l.reduce((t, r) => t + r.d, 0);
-  el.innerHTML = `<h2>What changed since ${esc(b.rev.short)}</h2><p>${fmt(rows.length)} files changed in size: ${fmt(grew.length)} grew by ${fmt(sum(grew))} lines in all, ${fmt(shrank.length)} shrank by ${fmt(-sum(shrank))}; ${fmt(added)} are new and ${fmt(gone)} are gone. Net change: ${dl(s.totals.lines - b.totals.lines)} lines.</p>
+  el.innerHTML = `<h2>What changed since ${esc(b.rev.short)}</h2><p>${fmt(rows.length)} files changed in size: ${fmt(grew.length)} grew by ${fmt(sum(grew))} lines in all, ${fmt(shrank.length)} shrank by ${fmt(-sum(shrank))}; ${fmt(added)} are new and ${fmt(gone)} are gone. Net change: ${dl(agg(s).totals.lines - agg(b).totals.lines)} lines.</p>
   <div class="two"><div><h3>Crates, packs and folders that grew most</h3><div class="scroll">${table(gcols, grows.filter((r) => r.d > 0).sort((p, q) => q.d - p.d).slice(0, 15))}</div></div>
   <div><h3>… and that shrank most</h3><div class="scroll">${table(gcols, grows.filter((r) => r.d < 0).sort((p, q) => p.d - q.d).slice(0, 15))}</div></div></div>
   <h3>Files that grew most</h3><div class="scroll">${table(fcols, grew.slice(0, 20))}</div><h3>Files that shrank most</h3><div class="scroll">${table(fcols, shrank.slice(0, 20))}</div>`;
@@ -609,7 +670,7 @@ function render() {
   overview(); treemapControls(); renderTreemap(); renderSizes(); renderCrates(); renderPacks(); renderHist();
   renderMatrix(); renderDeps(); renderFan(); renderUncalled(); renderChanges();
 }
-if (SNAPS.length) { setupControls(); render(); }
+if (SNAPS.length) { setupControls(); $("#transientList").innerHTML = TRANSIENT.map((p) => `<span class="mono">${esc(p)}</span>`).join(", ") || "none"; render(); }
 else document.querySelector("main").insertAdjacentHTML("afterbegin", "<p>No snapshot embedded.</p>");
 </script>
 </body>
