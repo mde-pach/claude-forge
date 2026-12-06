@@ -13,6 +13,7 @@
 mod catalog;
 pub mod ids;
 pub mod issues;
+mod litter;
 mod load;
 pub mod model;
 mod schemas;

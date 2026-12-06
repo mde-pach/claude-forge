@@ -14,8 +14,9 @@ use std::path::{Path, PathBuf};
 #[allow(dead_code, unreachable_pub, reason = "the build uses the parser only")]
 mod yaml;
 
-/// Files a desktop leaves in directories, never part of a pack.
-const DESKTOP_LITTER: &[&str] = &[".DS_Store"];
+#[path = "src/litter.rs"]
+mod litter;
+use litter::DESKTOP_LITTER;
 
 fn main() {
     let packs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packs");

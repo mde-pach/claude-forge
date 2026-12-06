@@ -504,7 +504,7 @@ fn tool_check(t: &wr::ToolEnforcement, p: String, here: &Here<'_>, ctx: &mut Ctx
     if codes.is_empty() && t.settings.as_ref().is_none_or(Map::is_empty) {
         ctx.issues.error(file, p.clone(), "a tool enforcement switches codes on, gives settings, or both (04.43)");
     }
-    let places = spec.map(|x| x.code_places);
+    let places = spec.map(Tool::code_places);
     if !codes.is_empty() && places.is_some_and(|c| !c.codes) {
         ctx.issues.error(
             file,

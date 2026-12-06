@@ -184,7 +184,7 @@ fn tool_settings(t: &wr::ToolEnforcement, p: &str, s: &Subject<'_>, ctx: &mut Ct
     let mut leaves = Vec::new();
     leaf_paths(settings, &mut Vec::new(), &mut leaves);
     for leaf in leaves {
-        if let Some(place) = tool.code_keys.iter().find(|k| leaf.starts_with(k) || k.starts_with(&leaf)) {
+        if let Some(place) = tool.code_keys().into_iter().find(|k| leaf.starts_with(k) || k.starts_with(&leaf)) {
             ctx.issues.error(
                 s.file,
                 ptr(p, "settings"),

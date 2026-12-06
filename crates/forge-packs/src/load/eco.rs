@@ -41,10 +41,21 @@ pub(crate) fn read(layout: &Layout, ctx: &mut Ctx<'_>) -> Vec<EcoFile> {
 
 /// Declared names: ecosystems (03.53), facts with their values and time (03.8, 03.31, 03.32), source names,
 /// languages.
+/// What the signals of a declared fact say about it.
+#[derive(Default)]
+struct FactSeen {
+    /// The values it can take: its `otherwise`, then its signals' values.
+    values: Vec<String>,
+    /// Whether a signal reads the machine (an `env` or `local_file` atom).
+    reads_machine: bool,
+    /// The facts its signals name.
+    names: Vec<FactName>,
+}
+
 pub(crate) fn names(files: &[EcoFile], ctx: &mut Ctx<'_>) {
     let mut seen_eco: BTreeMap<EcosystemId, FileRef> = BTreeMap::new();
     let mut seen_lang: BTreeMap<LanguageId, FileRef> = BTreeMap::new();
-    let mut facts: BTreeMap<FactName, (Vec<String>, bool, Vec<FactName>)> = BTreeMap::new();
+    let mut facts: BTreeMap<FactName, FactSeen> = BTreeMap::new();
     for f in files {
         for id in f.wire.ecosystems.iter().flat_map(|m| m.keys()) {
             let p = ptr("/ecosystems", id);
@@ -80,7 +91,7 @@ pub(crate) fn names(files: &[EcoFile], ctx: &mut Ctx<'_>) {
                         ctx.issues.error(&f.file, p, format!("the fact {} is already declared (03 facts)", e.key()));
                     }
                     std::collections::btree_map::Entry::Vacant(e) => {
-                        e.insert((vec![fact.otherwise.clone()], false, Vec::new()));
+                        e.insert(FactSeen { values: vec![fact.otherwise.clone()], ..FactSeen::default() });
                     }
                 },
                 Err(e) => ctx.issues.error(&f.file, p, e.to_string()),
@@ -104,21 +115,23 @@ pub(crate) fn names(files: &[EcoFile], ctx: &mut Ctx<'_>) {
             };
             for s in signals {
                 if let Some(v) = &s.value
-                    && !entry.0.contains(v)
+                    && !entry.values.contains(v)
                 {
-                    entry.0.push(v.clone());
+                    entry.values.push(v.clone());
                 }
                 if let Some(when) = &s.when {
                     for (c, _) in when.walk() {
-                        entry.1 |= c.env.is_some() || c.local_file.is_some();
-                        entry.2.extend(c.facts.iter().flat_map(|f| f.keys()).filter_map(|f| FactName::parse(f).ok()));
+                        entry.reads_machine |= c.env.is_some() || c.local_file.is_some();
+                        entry
+                            .names
+                            .extend(c.facts.iter().flat_map(|f| f.keys()).filter_map(|f| FactName::parse(f).ok()));
                     }
                 }
             }
         }
     }
     // 03.31: no cycle between facts.
-    let edges: BTreeMap<FactName, Vec<FactName>> = facts.iter().map(|(k, v)| (k.clone(), v.2.clone())).collect();
+    let edges: BTreeMap<FactName, Vec<FactName>> = facts.iter().map(|(k, v)| (k.clone(), v.names.clone())).collect();
     let mut state = BTreeMap::new();
     for name in edges.keys() {
         if let Some(cycle) = find_cycle(name, &edges, &mut state, &mut Vec::new())
@@ -134,11 +147,12 @@ pub(crate) fn names(files: &[EcoFile], ctx: &mut Ctx<'_>) {
         }
     }
     // A machine fact: a signal reads the machine, or names a machine fact (fixed point).
-    let mut machine: BTreeSet<FactName> = facts.iter().filter(|(_, v)| v.1).map(|(k, _)| k.clone()).collect();
+    let mut machine: BTreeSet<FactName> =
+        facts.iter().filter(|(_, v)| v.reads_machine).map(|(k, _)| k.clone()).collect();
     loop {
         let more: Vec<FactName> = facts
             .iter()
-            .filter(|(k, v)| !machine.contains(*k) && v.2.iter().any(|d| machine.contains(d)))
+            .filter(|(k, v)| !machine.contains(*k) && v.names.iter().any(|d| machine.contains(d)))
             .map(|(k, _)| k.clone())
             .collect();
         if more.is_empty() {
@@ -146,7 +160,7 @@ pub(crate) fn names(files: &[EcoFile], ctx: &mut Ctx<'_>) {
         }
         machine.extend(more);
     }
-    for (name, (values, _, _)) in facts {
+    for (name, FactSeen { values, .. }) in facts {
         let time = if machine.contains(&name) { EvalTime::Run } else { EvalTime::Plan };
         ctx.names.facts.insert(name, FactInfo { values, time });
     }

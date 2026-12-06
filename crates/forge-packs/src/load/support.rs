@@ -10,8 +10,8 @@ use crate::load::{Ctx, Found, find_cycle, globs};
 use crate::model::code::kind;
 use crate::model::condition::Site;
 use crate::model::support::{
-    CodePlaces, Codes, CommandModel, OpFiles, Operation, Rename, Role, SourceSpec, Substitute, SubstituteWhen, Tool,
-    Usage, VersionSpan, Versions,
+    Codes, CommandModel, OpFiles, Operation, Rename, Role, SourceSpec, Substitute, SubstituteWhen, Tool, Usage,
+    VersionSpan, Versions,
 };
 use crate::model::tool_provision::{Provision, ProvisionFile};
 use crate::model::tool_reader::{ReportFile, WrittenFrom};
@@ -165,12 +165,6 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
     check_templates(&w, &file, ctx);
     let usage = usage(w.usage.as_ref(), &file, ctx);
     let codes = w.codes.as_ref().map(|c| codes(c, &file, ctx)).unwrap_or_default();
-    let effective = w.audit.as_ref().and_then(|a| a.effective.as_ref());
-    let code_places = CodePlaces {
-        codes: effective.is_some_and(|e| !e.at.is_empty()),
-        options: effective.is_some_and(|e| e.at.iter().any(|c| c.options.is_some())),
-    };
-    let code_keys = code_keys(&w);
     let readers =
         w.read.take().into_iter().flatten().filter_map(|(name, r)| reader(&name, r, &operations, &file, ctx)).collect();
     let provision = match (&w.provision, origin) {
@@ -198,8 +192,6 @@ fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool 
         codes,
         config: w.config.take(),
         audit: w.audit.take(),
-        code_places,
-        code_keys,
         readers,
         diagnostics: w.diagnostics.take().unwrap_or_default(),
         provision,
@@ -547,24 +539,5 @@ pub(crate) fn compile_commands(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap
         }
         out.insert(id.clone(), CommandModel { id, provenance: f.provenance(), model });
     }
-    out
-}
-
-/// A tool's code locations (04.46), as key segments.
-fn code_keys(w: &wt::ToolFile) -> Vec<Vec<String>> {
-    fn cut(segments: impl Iterator<Item = String>) -> Vec<String> {
-        segments.take_while(|s| s != "-" && !s.contains('{')).collect()
-    }
-    let pointer = |p: &str| cut(p.split('/').skip(1).map(|s| s.replace("~1", "/").replace("~0", "~")));
-    let dotted = |k: &str| cut(k.split('.').map(str::to_owned));
-    let mut out: Vec<Vec<String>> = Vec::new();
-    let at = w.audit.as_ref().and_then(|a| a.effective.as_ref()).map(|e| e.at.as_slice()).unwrap_or_default();
-    out.extend(at.iter().flat_map(|c| c.pointers.iter().chain(&c.options)).map(|p| pointer(p)));
-    if let Some(c) = &w.config {
-        out.extend(c.replaces.iter().flat_map(|(k, v)| [dotted(k), dotted(v)]));
-    }
-    out.retain(|k| !k.is_empty());
-    out.sort();
-    out.dedup();
     out
 }

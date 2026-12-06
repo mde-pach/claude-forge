@@ -251,12 +251,6 @@ pub struct Tool {
     pub config: Option<Config>,
     /// Its audit; `None`: not auditable.
     pub audit: Option<Audit>,
-    /// Where a rule's codes and their options go in its config.
-    pub code_places: CodePlaces,
-    /// The key paths, relative to the tool's table, where codes are switched on or given options (the pointers and
-    /// `options` of `audit.effective.at`, both sides of `config.replaces`), each cut before its first placeholder or
-    /// `-`: `settings` never writes under one (04.46).
-    pub code_keys: Vec<Vec<String>>,
     /// Its readers, by operation.
     pub readers: BTreeMap<OpName, Reader>,
     /// How its plain output names files and summaries.
@@ -289,6 +283,37 @@ impl Tool {
     /// Whether Forge drives it (it has `versions`), or only finds and reports it.
     pub fn is_driven(&self) -> bool {
         self.versions.is_some()
+    }
+
+    /// Where a rule's codes and their options go in its config: both read from `audit.effective.at`.
+    pub fn code_places(&self) -> CodePlaces {
+        let at = self.code_at();
+        CodePlaces { codes: !at.is_empty(), options: at.iter().any(|c| c.options.is_some()) }
+    }
+
+    /// The key paths, relative to the tool's table, where codes are switched on or given options (the pointers and
+    /// `options` of `audit.effective.at`, both sides of `config.replaces`), each cut before its first placeholder or
+    /// `-`: `settings` never writes under one (04.46).
+    pub fn code_keys(&self) -> Vec<Vec<String>> {
+        fn cut(segments: impl Iterator<Item = String>) -> Vec<String> {
+            segments.take_while(|s| s != "-" && !s.contains('{')).collect()
+        }
+        let pointer = |p: &str| cut(p.split('/').skip(1).map(|s| s.replace("~1", "/").replace("~0", "~")));
+        let dotted = |k: &str| cut(k.split('.').map(str::to_owned));
+        let mut out: Vec<Vec<String>> =
+            self.code_at().iter().flat_map(|c| c.pointers.iter().chain(&c.options)).map(|p| pointer(p)).collect();
+        if let Some(c) = &self.config {
+            out.extend(c.replaces.iter().flat_map(|(k, v)| [dotted(k), dotted(v)]));
+        }
+        out.retain(|k| !k.is_empty());
+        out.sort();
+        out.dedup();
+        out
+    }
+
+    /// `audit.effective.at`: where its codes sit in its config.
+    fn code_at(&self) -> &[crate::model::tool_audit::CodeAt] {
+        self.audit.as_ref().and_then(|a| a.effective.as_ref()).map(|e| e.at.as_slice()).unwrap_or_default()
     }
 }
 

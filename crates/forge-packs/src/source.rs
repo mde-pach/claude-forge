@@ -4,6 +4,7 @@
 //! A [`FileTree`] is only bytes by path: it reads no YAML. The loader ([`crate::Catalog::load`]) reads both trees
 //! with the same wire types and the same checks (spec 01.15).
 
+use crate::litter::DESKTOP_LITTER;
 use std::collections::BTreeMap;
 use std::io;
 use std::path::Path;
@@ -18,9 +19,6 @@ mod embedded {
 /// The directories of `.forge/` the loader reads (spec 02, Layout); `.forge/tools/` and `.forge/personal/` are
 /// Forge's own outputs and are not read.
 const PROJECT_DIRS: &[&str] = &["packs", "rules", "policies", "capabilities", "setups", "roles", "commands", "data"];
-
-/// Files a desktop leaves in directories, never part of a pack.
-const DESKTOP_LITTER: &[&str] = &[".DS_Store"];
 
 /// A file's bytes: borrowed from the binary for a bundled file, shared otherwise.
 #[derive(Debug, Clone, PartialEq, Eq)]
