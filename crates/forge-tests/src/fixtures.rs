@@ -225,6 +225,26 @@ tests:
 /// [`SHIPIT_DENY`]'s reason.
 pub const SHIPIT_REASON: &str = "Shipping is done by the release pipeline, not by hand.";
 
+/// A grep rule in `no-increase` mode: no more `HACK` lines than the base had (04.38).
+pub const NO_MORE_HACKS: &str = r#"
+description: No more HACK markers than before.
+enforce:
+  - grep: {mode: no-increase, pattern: "HACK"}
+tests:
+  match:
+    - {head: {a.txt: "HACK\n"}, files: {a.txt: "HACK\nHACK\n"}}
+"#;
+
+/// A permission keeping `secrets/` out of the session, through the hook.
+pub const READ_SECRETS: &str = r#"
+description: Secrets stay out of the session.
+permissions:
+  - {decision: deny, rule: "Read(secrets/**)", via: hook, reason: The secrets folder stays out of the session.}
+tests:
+  match: ["Read(secrets/key.txt)"]
+  no_match: ["Read(src/app.txt)"]
+"#;
+
 /// The `acme` pack: the TODO rule.
 pub fn todo_pack() -> Pack {
     Pack::new("acme").rule("no-todo", TODO_RULE)

@@ -46,7 +46,7 @@ fn s06_45_an_invocation_passes_the_personal_layer_argument() {
 
     let run = p.check_all();
 
-    let messages: Vec<String> = finding_tuples(&run, RULE).into_iter().map(|f| f.2).collect();
+    let messages = run.finding_messages(RULE);
     assert_eq!(messages.len(), 2, "{run:?}");
     assert_eq!(messages[0], "--gg-config", "{run:?}");
     assert!(messages[1].ends_with(".forge/personal/tools/gg.toml"), "{run:?}");
@@ -139,16 +139,7 @@ fn ruff_edited(edit: impl Fn(String) -> String) -> String {
 fn ruff_project(ruff_text: String, codes: &[&str]) -> Project {
     let p = Project::new();
     p.pack(&Pack::new("u").tool("ruff", ruff_text));
-    p.pack(&Pack::new("t").rule(
-        "ruff",
-        json!({
-            "description": "No eval.",
-            // Scoped to Python: unscoped, ruff would count as the formatter of every file apply writes (10.13).
-            "scope": {"files": ["**/*.py"]},
-            "enforce": [{"tool": {"tool": "ruff", "codes": codes}}],
-            "tests": {"match": [{"files": {"app.py": "eval('1')\n"}}], "no_match": [{"files": {"app.py": "x = 1\n"}}]}
-        }),
-    ));
+    p.pack(&Pack::new("t").rule("ruff", ruff_rule(codes, json!({}))));
     p.file("ruff.toml", "line-length = 100\n");
     p.file("app.py", "x = 1\n");
     p
@@ -159,7 +150,7 @@ fn s06_52_a_code_newer_than_the_installed_release_is_code_too_new() {
     let ruff = ruff_edited(|t| t.replace("  S307: {since: 0.1.4}", "  S307: {since: 99.0.0}"));
     let p = ruff_project(ruff, &["S307"]);
     let pin = bundled_pin(RUFF);
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
 
     let status = p.status_json();
 
@@ -170,7 +161,7 @@ fn s06_52_a_code_newer_than_the_installed_release_is_code_too_new() {
 fn s06_53_an_audit_refused_as_code_too_new_prints_no_snippet() {
     let ruff = ruff_edited(|t| t.replace("  S307: {since: 0.1.4}", "  S307: {since: 99.0.0}"));
     let p = ruff_project(ruff, &["S307"]);
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
 
     let run = p.forge(["status"]);
 
@@ -184,7 +175,7 @@ fn s06_54_a_renamed_code_is_written_under_the_name_the_installed_release_uses() 
     });
     let p = ruff_project(ruff, &["S307"]);
 
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
 
     p.assert_file_has(".forge/tools/ruff.toml", "\"S999\"").assert_file_lacks(".forge/tools/ruff.toml", "\"S307\"");
 }
@@ -194,7 +185,7 @@ fn s06_55_a_code_the_tool_does_not_list_is_available_everywhere() {
     let p = ruff_project(bundled_without_provision(RUFF), &["F401"]);
     p.assert_loads();
 
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
 
     p.assert_file_has(".forge/tools/ruff.toml", "\"F401\"");
 }

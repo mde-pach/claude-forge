@@ -58,6 +58,12 @@ fn json_file(p: &Project, rel: &str) -> Value {
     serde_json::from_str(&p.read(rel)).unwrap_or_else(|e| panic!("{rel} is not JSON: {e}"))
 }
 
+/// This machine's operating system, and another one (`os` conditions).
+fn here_and_other() -> (&'static str, &'static str) {
+    let here = std::env::consts::OS;
+    (here, if here == "linux" { "macos" } else { "linux" })
+}
+
 /// The strings of a JSON array (none when it is not one).
 fn strings(value: &Value) -> Vec<String> {
     value.as_array().map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_default()

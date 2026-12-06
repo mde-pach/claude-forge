@@ -42,6 +42,11 @@ pub(crate) fn norms_file(p: &Project) -> String {
         .unwrap_or_else(|| panic!("no norms file in forge.lock:\n{}", p.read("forge.lock")))
 }
 
+/// `text` without the lines of forge's block markers (`# forge:`).
+pub(crate) fn unmarked(text: &str) -> String {
+    text.lines().filter(|l| !l.contains("# forge:")).map(|l| format!("{l}\n")).collect()
+}
+
 /// A pre-commit configuration (a hook manager's file, pack data of the pre-commit pack).
 pub(crate) const PRE_COMMIT_CONFIG: &str =
     "repos:\n  - repo: https://example.com/hooks\n    rev: v1\n    hooks:\n      - id: lint\n";

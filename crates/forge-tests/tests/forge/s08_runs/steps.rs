@@ -19,14 +19,7 @@ fn s08_19_a_blocking_pattern_stops_the_commit_check_before_the_phases() {
 #[test]
 fn s08_20_advice_never_ends_a_step() {
     let p = Project::new();
-    let tool = gg_out(
-        "printf 'app.txt:1:warning:style\\n'",
-        Some(json!({
-            "files": "none",
-            "lines": [{"pattern": "^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<level>[a-z]+):(?P<message>.*)$"}],
-            "severity": {"field": "level", "error": ["error"], "advice": ["warning"]}
-        })),
-    );
+    let tool = gg_out("printf 'app.txt:1:warning:style\\n'", Some(severity_reader()));
     p.pack(
         &Pack::new("t")
             .tool("gg", tool)
@@ -155,8 +148,7 @@ fn s08_28_the_full_report_says_a_base_relative_rule_is_not_applicable() {
 #[test]
 fn s08_29_a_rule_run_of_an_unavailable_tool_is_skipped_not_failed() {
     let p = Project::new();
-    let mut tool = gg();
-    tool["source"] = json!(["project"]);
+    let tool = unavailable();
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "lint")));
     p.file("app.txt", "TODO\n");
 
@@ -204,8 +196,7 @@ fn s08_31_a_run_past_its_timeout_is_stopped_and_is_a_finding() {
 #[test]
 fn s08_32_skipped_rules_are_not_counted_as_checked() {
     let p = Project::new();
-    let mut tool = gg();
-    tool["source"] = json!(["project"]);
+    let tool = unavailable();
     p.pack(
         &Pack::new("t")
             .tool("gg", tool)
@@ -493,7 +484,7 @@ fn s08_51_past_the_cap_the_last_finding_carries_the_count() {
 
     let run = p.check_changed();
 
-    let messages: Vec<String> = finding_tuples(&run, RULE).into_iter().map(|f| f.2).collect();
+    let messages = run.finding_messages(RULE);
     assert_eq!(messages.len(), 15, "{run:?}");
     assert!(messages[14].ends_with("... and 5 more"), "{run:?}");
 }

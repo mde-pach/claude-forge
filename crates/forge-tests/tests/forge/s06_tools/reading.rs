@@ -15,19 +15,13 @@ fn out_project(script: &str, reader: Option<Value>) -> Project {
 
 /// An `out` reader with these fields over [`out_reader`]'s.
 fn reader(fields: Value) -> Value {
-    let mut r = out_reader();
-    if let Value::Object(fields) = fields {
-        for (k, v) in fields {
-            r[k] = v;
-        }
-    }
-    r
+    forge_tests::merge(out_reader(), fields)
 }
 
 #[test]
 fn s06_70_a_read_operation_gives_findings_not_raw_output() {
     let p = gg_project();
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
     let s = p.session();
 
     let cycle = s.write_through("app.txt", "x\nTODO here\n");
@@ -194,7 +188,7 @@ fn s06_78_a_a_summary_line_is_never_a_finding() {
     let run = p.check_all();
 
     run.exit(1);
-    let messages: Vec<String> = finding_tuples(&run, RULE).into_iter().map(|f| f.2).collect();
+    let messages = run.finding_messages(RULE);
     assert_eq!(messages.len(), 1, "{run:?}");
     assert!(!messages[0].contains("Found 1 error."), "{run:?}");
 }
@@ -213,14 +207,8 @@ fn s06_78_b_a_run_that_printed_only_summary_lines_keeps_them_as_one_finding() {
 
 #[test]
 fn s06_79_severity_maps_levels_to_error_advice_or_nothing() {
-    let p = out_project(
-        "printf 'app.txt:1:warning:w\\napp.txt:2:error:e\\napp.txt:3:note:n\\n'",
-        Some(json!({
-            "files": "none",
-            "lines": [{"pattern": "^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<level>[a-z]+):(?P<message>.*)$"}],
-            "severity": {"field": "level", "error": ["error"], "advice": ["warning"]}
-        })),
-    );
+    let p =
+        out_project("printf 'app.txt:1:warning:w\\napp.txt:2:error:e\\napp.txt:3:note:n\\n'", Some(severity_reader()));
 
     let run = p.check_all();
 
@@ -264,7 +252,7 @@ fn s06_81_the_note_about_a_fixed_file_names_the_codes_fixed() {
             "tests": {"match": [file_case("a.txt", "TODO\n")], "no_match": [file_case("a.txt", "fine\n")]}
         }),
     ));
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
     let s = p.session();
     s.prompt("tidy the notes");
 

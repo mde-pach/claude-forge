@@ -378,6 +378,22 @@ impl Project {
         self
     }
 
+    /// Runs `f` with `.git/index` unreadable (a failure inside Forge, 11.9), and puts the index back after, even when
+    /// `f` panics.
+    pub fn with_broken_index<T>(&self, f: impl FnOnce() -> T) -> T {
+        struct Restore(PathBuf, Vec<u8>);
+        impl Drop for Restore {
+            fn drop(&mut self) {
+                let _ = fs::write(&self.0, &self.1);
+            }
+        }
+        let index = self.path(".git/index");
+        let saved = fs::read(&index).unwrap_or_else(|e| panic!("cannot read {}: {e}", index.display()));
+        let _restore = Restore(index.clone(), saved);
+        fs::write(&index, b"broken").unwrap_or_else(|e| panic!("cannot write {}: {e}", index.display()));
+        f()
+    }
+
     /// HEAD's full hash.
     pub fn head(&self) -> String {
         self.git(["rev-parse", "HEAD"]).trim().to_string()

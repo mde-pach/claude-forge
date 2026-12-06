@@ -176,7 +176,7 @@ fn s05_72_without_a_terminal_or_yes_an_open_setup_writes_nothing() {
     // a write of Forge's own files without a terminal would stop at its own confirmation first (10's).
     let p = ignore_project();
     p.forge_yaml(json!({"decisions": {"acme/ignore-build": {"off": "later"}}}));
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
     p.forge_yaml(json!({}));
     p.stage_all().commit_staged("applied");
 

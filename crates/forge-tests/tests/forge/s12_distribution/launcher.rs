@@ -149,13 +149,7 @@ fn s12_30_the_user_lock_pins_nothing() {
     p.private_cache();
     p.forge_yaml("decisions: {}\n").commit("init");
     p.apply_user();
-    let lock = p.user_claude_dir().join("forge-user.lock");
-    let text = fs::read_to_string(&lock).expect("user lock");
-    let pinned_text: String = text
-        .lines()
-        .map(|l| if l.starts_with("forge = ") { "forge = \"0.0.1\"\n".to_string() } else { format!("{l}\n") })
-        .collect();
-    fs::write(&lock, pinned_text).expect("pin");
+    forge_tests::record::pin_version_at(&p.user_claude_dir().join("forge-user.lock"), "0.0.1");
     write_launcher_stub(&cached_release(&p, "0.0.1"));
     assert!(!launched(&p.forge(["status"])));
     assert!(!launched(&p.forge(["status", "--user"])));

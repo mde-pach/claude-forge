@@ -104,7 +104,7 @@ fn s10_36_a_plugin_entry_goes_when_the_plugin_does_but_never_the_persons() {
     p.file(".claude/settings.local.json", "{\"enabledPlugins\": {\"serena@other\": false}}\n");
     p.apply();
     p.file(&user, "{}\n");
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
     let local = json_at(&p, ".claude/settings.local.json");
     assert!(local["enabledPlugins"].get("serena@claude-plugins-official").is_none(), "{local}");
     assert_eq!(local["enabledPlugins"]["serena@other"], false);

@@ -46,7 +46,7 @@ fn s07_3_a_a_refused_key_stops_every_command_with_its_path() {
 #[test]
 fn s07_3_b_a_hook_stays_silent_and_records_a_config_note() {
     let p = project();
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
     p.forge_yaml("bogus: 1\n");
     let s = p.session();
 
@@ -62,7 +62,7 @@ fn s07_4_apply_keeps_forge_yaml_as_written() {
     let text = "# our decisions\ndecisions:\n  t: project   # everyone\n\n# accepted findings\naccept: []\n";
     p.forge_yaml(text);
 
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
 
     p.assert_file_eq("forge.yaml", text);
 }
@@ -162,7 +162,7 @@ fn s07_11_a_pack_decided_off_keeps_its_norms() {
     p.file("app.txt", "TODO\n");
     p.forge_yaml("decisions:\n  t: {off: \"we keep TODOs\"}\n");
 
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
     let run = p.check_all();
 
     assert!(
@@ -225,7 +225,7 @@ fn s07_13_c_a_hook_records_it_and_reads_the_file_without_the_entry() {
             "tests": {"match": ["rm -rf build"], "no_match": ["ls"]}
         }),
     ));
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
     p.forge_yaml("decisions:\n  t/no-such-rule: {off: \"gone\"}\n");
     let s = p.session();
 
@@ -271,7 +271,7 @@ fn s07_14_b_a_project_rule_is_in_the_lock() {
     let p = project();
     p.forge_yaml("decisions:\n  t/no-todo: project\n");
 
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
 
     p.assert_file_has("forge.lock", RULE);
 }
@@ -304,7 +304,7 @@ fn s07_15_c_a_personal_rule_is_never_in_the_lock() {
     p.forge_yaml("decisions:\n  t/no-todo: personal\n");
     p.personal_yaml("decisions:\n  t/no-todo: personal\n");
 
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
 
     p.assert_file_lacks("forge.lock", RULE);
 }
@@ -313,7 +313,7 @@ fn s07_15_c_a_personal_rule_is_never_in_the_lock() {
 fn s07_16_a_rule_decided_off_is_enforced_by_nothing() {
     let p = project();
     p.forge_yaml("decisions:\n  t/no-todo: {off: \"TODOs are tracked here\"}\n");
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
     let s = p.session();
     s.prompt("add a note");
 
@@ -349,7 +349,7 @@ fn file_or_empty(p: &Project, rel: &str) -> String {
 fn s07_17_a_a_project_policy_writes_the_shared_settings() {
     let p = curl_policy("decisions:\n  t/no-curl: project\n");
 
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
 
     p.assert_file_has(".claude/settings.json", "Bash(curl:*)");
     assert!(!file_or_empty(&p, ".claude/settings.local.json").contains("Bash(curl:*)"));
@@ -360,7 +360,7 @@ fn s07_17_b_a_personal_policy_writes_the_local_settings_of_who_takes_it() {
     let p = curl_policy("decisions:\n  t/no-curl: personal\n");
     p.personal_yaml("decisions:\n  t/no-curl: personal\n");
 
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
 
     p.assert_file_has(".claude/settings.local.json", "Bash(curl:*)");
     assert!(!file_or_empty(&p, ".claude/settings.json").contains("Bash(curl:*)"));
@@ -370,7 +370,7 @@ fn s07_17_b_a_personal_policy_writes_the_local_settings_of_who_takes_it() {
 fn s07_17_c_a_policy_decided_off_writes_and_decides_nothing() {
     let p = curl_policy("decisions:\n  t/no-curl: {off: \"we use curl\"}\n");
 
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
 
     assert!(!file_or_empty(&p, ".claude/settings.json").contains("Bash(curl:*)"));
     assert!(!file_or_empty(&p, ".claude/settings.local.json").contains("Bash(curl:*)"));
@@ -417,7 +417,7 @@ fn s07_19_a_a_setup_decided_off_is_never_proposed() {
     notes_setup(&p);
     p.forge_yaml("decisions:\n  t/notes: {off: \"no notes file\"}\n");
 
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
     let status = p.status_json();
 
     p.assert_absent("NOTES.md");
@@ -441,7 +441,7 @@ fn s07_19_c_a_setup_decided_personal_by_its_pack_is_not_proposed() {
     notes_setup(&p);
     p.forge_yaml("decisions:\n  t: personal\n");
 
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
 
     p.assert_absent("NOTES.md");
 }

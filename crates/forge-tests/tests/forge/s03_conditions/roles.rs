@@ -21,11 +21,7 @@ fn in_language(language: &str) -> Value {
 
 /// A role `name` with `fields` over the description.
 fn role(fields: Value) -> Value {
-    let mut role = json!({"description": "Some files."});
-    if let (Value::Object(base), Value::Object(more)) = (&mut role, fields) {
-        base.extend(more);
-    }
-    role
+    forge_tests::merge(json!({"description": "Some files."}), fields)
 }
 
 // ----- Languages -----

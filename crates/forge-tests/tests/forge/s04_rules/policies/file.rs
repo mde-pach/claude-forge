@@ -2,7 +2,7 @@
 
 use forge_tests::{Pack, Project, json};
 
-use super::guard;
+use super::{guard, here_and_other};
 
 #[test]
 fn s04_87_a_policy_holds_a_decision_kind_or_a_behaviour_alone() {
@@ -67,7 +67,7 @@ fn s04_88_a_policy_is_active_where_its_pack_and_when_hold_and_is_decided_as_a_ru
 fn s04_89_a_user_level_policy_applies_in_every_directory() {
     // The bundled `safety` pack is user level; its chmod-777 policy denies world-writable permissions.
     let p = Project::without_git();
-    p.forge(["apply", "--user", "--yes"]).success();
+    p.apply_user();
     let s = p.session().user_level();
     s.pre_tool(&s.bash("chmod 777 uploads")).denies("world-writable");
 
@@ -174,8 +174,7 @@ fn s04_92_review_needs_an_ask_and_goes_to_the_reviewer() {
 
 #[test]
 fn s04_93_os_notes_of_this_machine_are_said_by_apply_and_status() {
-    let here = std::env::consts::OS;
-    let other = if here == "linux" { "macos" } else { "linux" };
+    let (here, other) = here_and_other();
     let p = Project::new();
     p.pack(&Pack::new("acme").policy(
         "sandbox",

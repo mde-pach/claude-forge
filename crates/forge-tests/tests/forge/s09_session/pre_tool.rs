@@ -17,18 +17,6 @@ tests:
   no_match: ["ls"]
 "#;
 
-const READ_SECRETS: &str = r#"
-description: Secrets stay out of the session.
-permissions:
-  - decision: deny
-    rule: "Read(secrets/**)"
-    via: hook
-    reason: The secrets folder stays out of the session.
-tests:
-  match: ["Read(secrets/key.txt)"]
-  no_match: ["Read(src/app.txt)"]
-"#;
-
 const TWO_READS: &str = r#"
 description: Two reads in a row are enough.
 behaviour:
@@ -224,7 +212,7 @@ fn s09_53_a_slow_snapshot_is_skipped_and_left_to_stop() {
     let first = s.bash_through("printf 'TODO\\n' > a.txt");
     first.batch.context_lacks("a.txt");
     s.bash_through("printf 'TODO\\n' > b.txt");
-    let machine: Vec<_> = p.take_notes().into_iter().filter(|n| n["kind"] == "machine").collect();
+    let machine: Vec<_> = p.take_notes_of("machine");
     assert_eq!(machine.len(), 1, "one machine note per session: {machine:#?}");
     s.stop().blocks("a.txt:1");
 }

@@ -105,7 +105,7 @@ fn s10_6_force_overwrites_but_never_a_block_without_markers() {
     p.file(".pre-commit-config.yaml", PRE_COMMIT_CONFIG).commit("pre-commit");
     p.forge(["apply", "--yes", "--pre-commit"]).success();
     let config = p.read(".pre-commit-config.yaml");
-    let unmarked: String = config.lines().filter(|l| !l.contains("forge:")).map(|l| format!("{l}\n")).collect();
+    let unmarked = unmarked(&config);
     p.file(".pre-commit-config.yaml", &unmarked);
     let run = p.forge(["apply", "--yes", "--force", "--pre-commit"]);
     p.assert_file_eq(".pre-commit-config.yaml", &unmarked);
@@ -158,7 +158,7 @@ fn s10_10_missing_recorded_files_and_entries_are_written_again() {
     let asks = s["permissions"]["ask"].as_array_mut().expect("permissions.ask");
     asks.retain(|v| v != "Edit(forge.yaml)");
     p.file(".claude/settings.json", &serde_json::to_string_pretty(&s).expect("json"));
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
     p.assert_file_eq(&norms, &content);
     assert!(strings_at(&settings(&p), "permissions.ask").contains(&"Edit(forge.yaml)".to_string()));
 }

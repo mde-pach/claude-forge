@@ -16,15 +16,6 @@ tests:
   match: [{files: {app.py: "TODO\n"}}]
 "#;
 
-const NO_MORE_HACKS: &str = r#"
-description: No more HACK markers than before.
-enforce:
-  - grep: {mode: no-increase, pattern: "HACK"}
-tests:
-  match:
-    - {head: {a.txt: "HACK\n"}, files: {a.txt: "HACK\nHACK\n"}}
-"#;
-
 const SCRATCH_FIXME: &str = r#"
 description: No FIXME in scratch files.
 scope: {scratch: true}

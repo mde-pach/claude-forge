@@ -4,23 +4,6 @@ use forge_tests::{Pack, Project, Value, json};
 
 use super::support::*;
 
-/// A rule of pack `t` switching on `codes` of ruff, with `extra` fields merged into its `tool` enforcement.
-fn ruff_rule(codes: &[&str], extra: Value) -> Value {
-    let mut tool = json!({"tool": "ruff", "codes": codes});
-    if let Value::Object(fields) = extra {
-        for (k, v) in fields {
-            tool[k] = v;
-        }
-    }
-    json!({
-        "description": "ruff's security checks hold.",
-        // Scoped to Python: unscoped, ruff would count as the formatter of every file apply writes (10.13).
-        "scope": {"files": ["**/*.py"]},
-        "enforce": [{"tool": tool}],
-        "tests": {"match": [{"files": {"app.py": "eval('1')\n"}}]}
-    })
-}
-
 /// A Python project with the rules of pack `t`.
 fn python_with(pack: Pack) -> Project {
     let p = Project::new();
@@ -95,7 +78,7 @@ fn s06_59_forges_layer_is_the_base_then_the_merged_snippets() {
     );
     p.file("ruff.toml", "line-length = 100\n");
 
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
 
     let layer = p.read(".forge/tools/ruff.toml");
     assert!(layer.starts_with("[lint]\nselect = [\"E4\", \"E7\", \"E9\", \"F\"]"), "{layer}");
@@ -110,7 +93,7 @@ fn s06_59_forges_layer_is_the_base_then_the_merged_snippets() {
 fn s06_60_no_run_or_hook_writes_forges_layer() {
     let p = python_with(Pack::new("t").rule("eval", ruff_rule(&["S307"], json!({}))));
     p.file("ruff.toml", "line-length = 100\n");
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
     p.remove(".forge/tools/ruff.toml");
 
     p.forge(["check", "--all", "--json"]);
@@ -124,7 +107,7 @@ fn s06_61_a_the_include_line_is_added_to_the_projects_config() {
     let p = python_with(Pack::new("t").rule("eval", ruff_rule(&["S307"], json!({}))));
     p.file("ruff.toml", "line-length = 100\n");
 
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
 
     p.assert_file_has("ruff.toml", "line-length = 100")
         .assert_file_has("ruff.toml", "extend = \".forge/tools/ruff.toml\"");
@@ -134,7 +117,7 @@ fn s06_61_a_the_include_line_is_added_to_the_projects_config() {
 fn s06_61_b_a_unit_without_config_gets_the_created_file_with_only_the_include() {
     let p = python_with(Pack::new("t").rule("eval", ruff_rule(&["S307"], json!({}))));
 
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
 
     let created = p.read("ruff.toml");
     let lines: Vec<&str> =
@@ -146,10 +129,10 @@ fn s06_61_b_a_unit_without_config_gets_the_created_file_with_only_the_include() 
 fn s06_62_an_already_included_config_is_left_as_it_is() {
     let p = python_with(Pack::new("t").rule("eval", ruff_rule(&["S307"], json!({}))));
     p.file("ruff.toml", "line-length = 100\n");
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
     let once = p.read("ruff.toml");
 
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
 
     p.assert_file_eq("ruff.toml", &once);
 }
@@ -160,7 +143,7 @@ fn s06_63_an_include_written_with_dot_slash_is_detected() {
     let config = "extend = \"./.forge/tools/ruff.toml\"\nline-length = 100\n";
     p.file("ruff.toml", config);
 
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
 
     p.assert_file_eq("ruff.toml", config);
 }
@@ -176,7 +159,7 @@ fn s06_64_owned_keys_are_written_into_the_projects_config_and_nothing_else_chang
     ));
     p.file("ty.toml", "[environment]\npython-version = \"3.12\"\n");
 
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
 
     p.assert_file_has("ty.toml", "[environment]\npython-version = \"3.12\"")
         .assert_file_has("ty.toml", "[rules]")
@@ -207,7 +190,7 @@ fn s06_145_a_a_code_goes_once_into_the_list_its_pointer_names() {
     );
     p.file("ruff.toml", "line-length = 100\n");
 
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
 
     let layer = p.read(".forge/tools/ruff.toml");
     assert!(layer.contains("extend-select"), "{layer}");
@@ -232,9 +215,7 @@ fn s06_145_b_codes_for_a_tool_without_effective_at_are_refused() {
             .rule("codes", json!({"description": "X1 is on.", "enforce": [{"tool": {"tool": "gg", "codes": ["X1"]}}]})),
     );
 
-    let issues = p.load_errors();
-
-    assert!(issues.iter().any(|i| i["file"].as_str().is_some_and(|f| f.ends_with("rules/codes.yaml"))), "{issues:#?}");
+    p.assert_refused_at("rules/codes.yaml", "");
 }
 
 #[test]
@@ -242,9 +223,7 @@ fn s06_146_options_for_a_tool_placing_no_options_are_refused() {
     let p = Project::new();
     p.pack(&Pack::new("t").rule("eval", ruff_rule(&["S307"], json!({"options": {"S307": {"strict": true}}}))));
 
-    let issues = p.load_errors();
-
-    assert!(issues.iter().any(|i| i["file"].as_str().is_some_and(|f| f.ends_with("rules/eval.yaml"))), "{issues:#?}");
+    p.assert_refused_at("rules/eval.yaml", "");
 }
 
 #[test]
@@ -258,7 +237,7 @@ fn s06_147_values_keep_their_types_in_the_dialect() {
     ));
     p.file("ruff.toml", "line-length = 100\n");
 
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
 
     p.assert_file_has(".forge/tools/ruff.toml", "max-args = 7")
         .assert_file_lacks(".forge/tools/ruff.toml", "max-args = \"7\"");
@@ -277,7 +256,7 @@ fn personal_ruff() -> Project {
 fn s06_66_the_root_personal_layer_is_under_forge_personal_tools() {
     let p = personal_ruff();
 
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
 
     p.assert_exists(".forge/personal/tools/ruff.toml");
 }
@@ -286,7 +265,7 @@ fn s06_66_the_root_personal_layer_is_under_forge_personal_tools() {
 fn s06_67_the_personal_layer_includes_the_projects_config() {
     let p = personal_ruff();
 
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
 
     p.assert_file_has(".forge/personal/tools/ruff.toml", "../../../ruff.toml")
         .assert_file_has(".forge/personal/tools/ruff.toml", "\"S307\"");
@@ -295,10 +274,10 @@ fn s06_67_the_personal_layer_includes_the_projects_config() {
 #[test]
 fn s06_68_the_personal_layer_is_removed_when_no_rule_needs_it() {
     let p = personal_ruff();
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
     p.personal_yaml("decisions: {}\n");
 
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
 
     p.assert_absent(".forge/personal/tools/ruff.toml");
 }
@@ -306,7 +285,7 @@ fn s06_68_the_personal_layer_is_removed_when_no_rule_needs_it() {
 #[test]
 fn s06_69_a_a_personal_arg_is_told_to_the_agent_at_session_start() {
     let p = personal_ruff();
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
 
     let start = p.session().session_start("startup");
 
@@ -325,7 +304,7 @@ fn s06_69_b_a_personal_variable_is_exported_to_the_session() {
     p.file("ty.toml", "[environment]\npython-version = \"3.12\"\n");
     p.forge_yaml("decisions:\n  t/ty: personal\n");
     p.personal_yaml("decisions:\n  t/ty: personal\n");
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
 
     p.session().session_start("startup");
 

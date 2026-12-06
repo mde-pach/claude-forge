@@ -3,7 +3,6 @@
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use forge_tests::{Project, Run};
 
@@ -26,22 +25,9 @@ fn filled(p: &Project) -> PathBuf {
 
 /// Runs an install script with `sh`, HOME and the state root of the sandbox, `envs` over them.
 fn install(p: &Project, script: &Path, envs: &[(&str, &str)]) -> Run {
-    let mut cmd = Command::new("/bin/sh");
-    cmd.arg(script).current_dir(p.sandbox()).env_clear();
-    for (k, v) in p.base_env() {
-        cmd.env(k, v);
-    }
-    cmd.env("PATH", forge_tests::paths::base_path());
-    for (k, v) in envs {
-        cmd.env(k, v);
-    }
-    let out = cmd.output().expect("sh");
-    Run {
-        command: format!("sh {}", script.display()),
-        code: out.status.code().unwrap_or(-1),
-        stdout: String::from_utf8_lossy(&out.stdout).into_owned(),
-        stderr: String::from_utf8_lossy(&out.stderr).into_owned(),
-    }
+    let path = forge_tests::paths::base_path();
+    let envs: Vec<(&str, &str)> = [("PATH", path.as_str())].into_iter().chain(envs.iter().copied()).collect();
+    run_program(p, Path::new("/bin/sh"), &[&script.display().to_string()], &envs, p.sandbox())
 }
 
 struct Release {

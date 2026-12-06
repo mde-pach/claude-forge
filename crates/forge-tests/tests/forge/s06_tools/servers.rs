@@ -36,7 +36,7 @@ fn typed_project() -> Project {
 fn s06_119_servers_off_starts_no_server_and_status_says_disabled() {
     let p = typed_project();
     p.env("FORGE_SERVERS", "off");
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
 
     p.session().session_start("startup");
     let status = p.forge(["status"]);

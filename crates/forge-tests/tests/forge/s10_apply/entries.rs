@@ -15,15 +15,6 @@ tests:
   no_match: ["Bash(ls)"]
 "#;
 
-const READ_SECRETS: &str = r#"
-description: Secrets stay out of the session.
-permissions:
-  - {decision: deny, rule: "Read(secrets/**)", via: hook, reason: The secrets folder stays out of the session.}
-tests:
-  match: ["Read(secrets/key.txt)"]
-  no_match: ["Read(src/app.txt)"]
-"#;
-
 const CAPABILITY: &str = r#"
 description: Checks a web page in a browser.
 relevant: ["The task needs a page checked in a real browser."]
@@ -113,7 +104,7 @@ fn s10_19_an_unwanted_recorded_entry_is_removed_with_what_it_leaves_empty() {
     p.remove(".forge/packs/acme/policies/no-rm.yaml");
     p.remove(".forge/packs/acme/policies/sandbox.yaml");
     p.file(".forge/packs/acme/rules/no-todo.yaml", TODO_RULE);
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
     assert!(settings(&p)["permissions"].get("deny").is_none(), "the emptied deny list was kept");
     p.assert_absent(".claude/settings.local.json");
 }

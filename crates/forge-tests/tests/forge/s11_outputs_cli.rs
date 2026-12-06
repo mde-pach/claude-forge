@@ -44,15 +44,6 @@ tests:
     - {files: {broken: "x\n"}}
 "#;
 
-const NO_MORE_HACKS: &str = r#"
-description: No more HACK markers than before.
-enforce:
-  - grep: {mode: no-increase, pattern: "HACK"}
-tests:
-  match:
-    - {head: {a.txt: "HACK\n"}, files: {a.txt: "HACK\nHACK\n"}}
-"#;
-
 const OFF_HERE: &str = r#"
 description: Only where a release file exists.
 enforce:
@@ -197,11 +188,7 @@ fn s11_8_a_command_prints_its_notes_on_stderr() {
 #[test]
 fn s11_9_hook_notes_are_printed_by_status_then_cleared() {
     let p = ready(&[pack()]);
-    let index = p.path(".git/index");
-    let saved = std::fs::read(&index).expect("index");
-    std::fs::write(&index, b"broken").expect("corrupt");
-    p.session().prompt("go");
-    std::fs::write(&index, saved).expect("restore");
+    p.with_broken_index(|| p.session().prompt("go"));
     let first = p.forge(["status"]);
     first.success();
     assert!(first.stdout.contains("Notes:") && !first.stdout.contains("Notes: none"), "{first:?}");
@@ -212,14 +199,12 @@ fn s11_9_hook_notes_are_printed_by_status_then_cleared() {
 #[test]
 fn s11_10_the_same_note_again_replaces_the_earlier() {
     let p = ready(&[pack()]);
-    let index = p.path(".git/index");
-    let saved = std::fs::read(&index).expect("index");
-    std::fs::write(&index, b"broken").expect("corrupt");
-    for _ in 0..5 {
-        p.session().prompt("go");
-    }
-    std::fs::write(&index, saved).expect("restore");
-    let failures: Vec<Value> = p.take_notes().into_iter().filter(|n| n["kind"] == "forge-failure").collect();
+    p.with_broken_index(|| {
+        for _ in 0..5 {
+            p.session().prompt("go");
+        }
+    });
+    let failures: Vec<Value> = p.take_notes_of("forge-failure");
     assert!(!failures.is_empty());
     let mut subjects: Vec<String> =
         failures.iter().map(|n| format!("{}|{}|{}", n["kind"], n["about"], n["text"])).collect();

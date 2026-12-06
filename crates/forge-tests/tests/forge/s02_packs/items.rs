@@ -270,7 +270,7 @@ fn s02_36_a_setups_other_files_are_its_templates() {
     );
     p.commit("init");
 
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
 
     p.assert_file_eq(".editorconfig", "root = true\n");
 }

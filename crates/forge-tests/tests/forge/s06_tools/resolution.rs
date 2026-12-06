@@ -59,8 +59,7 @@ fn s06_17_a_project_entry_finds_the_tool_in_the_units_environment() {
 #[test]
 fn s06_19_a_project_entry_never_takes_a_machine_copy() {
     let p = Project::new();
-    let mut tool = gg();
-    tool["source"] = json!(["project"]);
+    let tool = unavailable();
     p.pack(&Pack::new("t").tool("git", tool).rule("no-todo", run_rule("git", "lint")));
     p.file("app.txt", "TODO\n");
 
@@ -190,8 +189,7 @@ fn s06_26_a_the_first_substitute_whose_condition_holds_replaces_the_tool() {
 #[test]
 fn s06_26_b_a_when_unavailable_substitute_stands_in_only_for_an_unavailable_tool() {
     let p = Project::new();
-    let mut tool = gg();
-    tool["source"] = json!(["project"]);
+    let mut tool = unavailable();
     tool["substitutes"] = json!([{"tool": "gg2", "when_unavailable": true}]);
     p.pack(&Pack::new("t").tool("gg", tool).tool("gg2", gg2()).rule("no-todo", run_rule("gg", "lint")));
     p.file("app.txt", "TODO one\nFIXME two\n");
@@ -265,8 +263,7 @@ fn s06_29_b_a_version_that_cannot_be_read_is_version_unreadable() {
 
 #[test]
 fn s06_30_an_unavailable_tool_passes_its_rule_with_the_note_attached() {
-    let mut tool = gg();
-    tool["source"] = json!(["project"]);
+    let tool = unavailable();
     let p = with_tool(tool);
 
     let run = p.check_all();
@@ -278,8 +275,7 @@ fn s06_30_an_unavailable_tool_passes_its_rule_with_the_note_attached() {
 
 #[test]
 fn s06_31_a_missing_tool_is_named_by_its_label() {
-    let mut tool = gg();
-    tool["source"] = json!(["project"]);
+    let mut tool = unavailable();
     tool["label"] = json!("gg 9 or later");
     let p = with_tool(tool);
 

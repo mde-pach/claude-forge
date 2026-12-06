@@ -2,7 +2,7 @@
 
 use forge_tests::{Pack, Project, Value, json};
 
-use super::{behaviour_policy, deploy_guard, json_file, strings};
+use super::{behaviour_policy, deploy_guard, here_and_other, json_file, strings};
 
 const REASON: &str = "Several builds in a row";
 
@@ -26,8 +26,7 @@ fn sandbox_policy(entries: Value) -> Value {
 
 #[test]
 fn s04_116_sandbox_entries_go_under_sandbox_merging_lists_and_the_deeper_pack_winning() {
-    let here = std::env::consts::OS;
-    let other = if here == "linux" { "macos" } else { "linux" };
+    let (here, other) = here_and_other();
     let p = Project::new();
     p.pack(
         &Pack::new("acme")

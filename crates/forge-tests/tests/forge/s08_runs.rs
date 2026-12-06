@@ -51,7 +51,7 @@ fn one_rule(rule: Value) -> Project {
 
 /// A session after `forge apply --yes`, its turn opened by a prompt.
 fn turn(p: &Project) -> forge_tests::Session<'_> {
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
     let s = p.session();
     s.session_start("startup");
     s.prompt("tidy the notes");

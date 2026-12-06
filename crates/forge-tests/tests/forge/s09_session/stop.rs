@@ -130,11 +130,7 @@ fn s09_75_a_run_that_fails_lets_the_stop_through_with_a_note() {
     let s = p.session();
     s.prompt("write");
     p.file("a.txt", "TODO\n");
-    let index = p.path(".git/index");
-    let saved = fs::read(&index).expect("index");
-    fs::write(&index, b"broken").expect("corrupt");
-    let r = s.stop();
-    fs::write(&index, saved).expect("restore");
+    let r = p.with_broken_index(|| s.stop());
     r.no_opinion();
     p.assert_note("forge-failure");
 }

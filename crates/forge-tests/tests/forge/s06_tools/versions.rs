@@ -38,10 +38,7 @@ fn s06_33_ranges_with_a_gap_or_a_missing_template_are_refused() {
     missing.pack(&Pack::new("t").tool("gg", tool));
 
     assert!(!gap.load_errors().is_empty());
-    assert!(
-        missing.load_errors().iter().any(|i| i["file"].as_str().is_some_and(|f| f.ends_with("tools/gg.yaml"))),
-        "a range without a template for `other` is refused"
-    );
+    missing.assert_refused_at("tools/gg.yaml", "");
 }
 
 #[test]
@@ -188,12 +185,7 @@ fn s06_40_a_call_with_fewer_arguments_than_params_is_refused() {
     tool["operations"]["lint"] = json!({"params": 1, "files": "many"});
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "lint")));
 
-    let issues = p.load_errors();
-
-    assert!(
-        issues.iter().any(|i| i["file"].as_str().is_some_and(|f| f.ends_with("rules/no-todo.yaml"))),
-        "{issues:#?}"
-    );
+    p.assert_refused_at("rules/no-todo.yaml", "");
 }
 
 #[test]
@@ -246,7 +238,7 @@ fn s06_42_c_status_names_the_rules_a_release_that_cannot_leaves_unenforced() {
 fn s06_42_d_the_hooks_say_nothing_about_versions() {
     let tool = ranged(json!([{"from": "99.0.0", "source": "a", "ops": {"lint": TODO}}]));
     let p = with(tool, run_rule("gg", "lint"));
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
     let s = p.session();
 
     let start = s.session_start("startup");

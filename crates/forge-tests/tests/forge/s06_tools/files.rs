@@ -4,22 +4,14 @@ use forge_tests::{Pack, Project, json};
 
 use super::support::*;
 
-#[test]
-fn s06_1_a_tool_file_naming_itself_is_refused() {
-    for field in ["id", "name", "tool"] {
-        let p = Project::new();
-        let mut tool = gg();
-        tool[field] = json!("gg");
-        p.pack(&Pack::new("t").tool("gg", tool));
+#[rstest::rstest]
+fn s06_1_a_tool_file_naming_itself_is_refused(#[values("id", "name", "tool")] field: &str) {
+    let p = Project::new();
+    let mut tool = gg();
+    tool[field] = json!("gg");
+    p.pack(&Pack::new("t").tool("gg", tool));
 
-        let issues = p.load_errors();
-
-        assert!(
-            issues.iter().any(|i| i["file"].as_str().is_some_and(|f| f.ends_with(".forge/packs/t/tools/gg.yaml"))
-                && i["pointer"] == format!("/{field}")),
-            "no load issue at /{field}: {issues:#?}"
-        );
-    }
+    p.assert_refused_at(".forge/packs/t/tools/gg.yaml", &format!("/{field}"));
 }
 
 #[test]
@@ -115,7 +107,7 @@ fn no_rm() -> forge_tests::Value {
 fn s06_8_a_a_project_command_model_replaces_the_bundled_one() {
     let p = Project::new();
     p.pack(&Pack::new("t").policy("no-rm", no_rm()).command("eval", json!({"does": "read"})));
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
     let s = p.session();
 
     let answer = s.pre_tool(&s.bash("eval rm -rf build"));
@@ -127,7 +119,7 @@ fn s06_8_a_a_project_command_model_replaces_the_bundled_one() {
 fn s06_8_b_a_project_command_model_adds_a_command() {
     let p = Project::new();
     p.pack(&Pack::new("t").policy("no-rm", no_rm()).command("myeval", json!({"interprets": "argument"})));
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
     let s = p.session();
 
     let answer = s.pre_tool(&s.bash("myeval rm -rf build"));
@@ -140,13 +132,7 @@ fn s06_9_a_command_model_naming_an_unknown_fact_is_refused() {
     let p = Project::new();
     p.pack(&Pack::new("t").command("mytool", json!({"managed_by": "no.such-fact"})));
 
-    let issues = p.load_errors();
-
-    assert!(
-        issues.iter().any(|i| i["file"].as_str().is_some_and(|f| f.ends_with("commands/mytool.yaml"))
-            && i["pointer"] == "/managed_by"),
-        "{issues:#?}"
-    );
+    p.assert_refused_at("commands/mytool.yaml", "/managed_by");
 }
 
 #[test]

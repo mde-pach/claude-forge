@@ -29,7 +29,7 @@ fn s08_1_b_check_alone_is_the_full_report() {
 fn s08_2_a_an_edit_before_the_first_prompt_runs_against_head() {
     let p = grep_project(&[]);
     p.file("app.txt", "x\n").commit("init");
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
     let s = p.session();
 
     let cycle = s.write_through("app.txt", "x\nTODO\n");
@@ -176,13 +176,8 @@ fn s08_6_e_errors_outside_the_repository_become_advice() {
     p.file("app.txt", "x\n").commit("init");
     let s = turn(&p);
     let outside = p.sandbox().join("outside/notes.txt");
-    fs::create_dir_all(outside.parent().expect("a parent")).expect("outside dir");
 
-    let call = s.write(&outside.display().to_string(), "TODO\n");
-    s.pre_tool(&call).not_refused();
-    fs::write(&outside, "TODO\n").expect("written");
-    s.post_tool(&call, json!({"type": "create", "filePath": outside.display().to_string()}));
-    let batch = s.batch_end(&[&call]);
+    let batch = s.write_through(&outside.display().to_string(), "TODO\n").batch;
 
     batch.has_context(&format!("Advice: {SAYS}"));
 }
@@ -197,11 +192,7 @@ fn s08_6_f_a_scratch_run_judges_only_scratch_rules() {
     let s = turn(&p);
     let file = p.tmp().join("draft.txt");
 
-    let call = s.write(&file.display().to_string(), "TODO\nFIXME\n");
-    s.pre_tool(&call).not_refused();
-    fs::write(&file, "TODO\nFIXME\n").expect("written");
-    s.post_tool(&call, json!({"type": "create", "filePath": file.display().to_string()}));
-    let batch = s.batch_end(&[&call]);
+    let batch = s.write_through(&file.display().to_string(), "TODO\nFIXME\n").batch;
 
     batch.has_context("No FIXME in scratch files.").context_lacks(SAYS);
 }
@@ -209,14 +200,7 @@ fn s08_6_f_a_scratch_run_judges_only_scratch_rules() {
 #[test]
 fn s08_6_g_a_pull_request_run_does_not_report_advice() {
     let p = Project::new();
-    let tool = gg_out(
-        "printf 'app.txt:1:warning:style\\n'",
-        Some(json!({
-            "files": "none",
-            "lines": [{"pattern": "^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<level>[a-z]+):(?P<message>.*)$"}],
-            "severity": {"field": "level", "error": ["error"], "advice": ["warning"]}
-        })),
-    );
+    let tool = gg_out("printf 'app.txt:1:warning:style\\n'", Some(severity_reader()));
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
     p.file("README.md", "r\n").commit("init");
     p.branch("feature");
@@ -240,14 +224,7 @@ fn s08_6_h_the_full_report_has_no_cap() {
 #[test]
 fn s08_6_i_advice_in_the_commit_check_is_shown_and_never_blocks() {
     let p = Project::new();
-    let tool = gg_out(
-        "printf 'app.txt:1:warning:style\\n'",
-        Some(json!({
-            "files": "none",
-            "lines": [{"pattern": "^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<level>[a-z]+):(?P<message>.*)$"}],
-            "severity": {"field": "level", "error": ["error"], "advice": ["warning"]}
-        })),
-    );
+    let tool = gg_out("printf 'app.txt:1:warning:style\\n'", Some(severity_reader()));
     p.pack(&Pack::new("t").tool("gg", tool).rule("no-todo", run_rule("gg", "out")));
     p.file("app.txt", "x\n").commit("init");
     p.file("app.txt", "y\n").stage(&["app.txt"]);

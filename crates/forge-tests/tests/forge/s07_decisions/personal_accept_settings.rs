@@ -44,7 +44,7 @@ fn s07_22_the_personal_file_never_changes_what_the_project_binds() {
 fn s07_23_apply_keeps_the_personal_directory_out_of_git() {
     let p = project();
 
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
 
     assert_eq!(p.read(".forge/personal/.gitignore").trim(), "*");
 }
@@ -150,7 +150,7 @@ fn s07_27_a_flow_style_decisions_mapping_is_printed_not_edited() {
 fn s07_28_with_yes_nothing_is_asked_and_items_stay_undecided() {
     let p = project();
 
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
     let status = p.status_json();
 
     p.assert_absent("forge.yaml");
@@ -193,13 +193,13 @@ fn accepted(accept: Value) -> Project {
     ));
     p.file("app.txt", "x\nTODO one\nTODO two\n");
     p.file("notes/b.txt", "TODO three\n");
-    p.forge_yaml(forge_tests::Doc::from(json!({"accept": accept})));
+    p.forge_yaml(json!({"accept": accept}));
     p
 }
 
 /// The messages of `t/no-todo`'s findings.
 fn messages(run: &Run) -> Vec<String> {
-    finding_tuples(run, RULE).into_iter().map(|f| f.2).collect()
+    run.finding_messages(RULE)
 }
 
 #[test]
@@ -238,7 +238,7 @@ fn s07_31_a_finding_about_no_file_is_never_held_by_a_file_entry() {
             .rule("no-todo", run_rule("gg", "out")),
     );
     p.file("app.txt", "x\n");
-    p.forge_yaml(forge_tests::Doc::from(json!({"accept": [{"rule": RULE, "file": "**", "reason": "everything"}]})));
+    p.forge_yaml(json!({"accept": [{"rule": RULE, "file": "**", "reason": "everything"}]}));
 
     let run = p.check_all();
 
@@ -284,7 +284,7 @@ fn s07_32_a_held_finding_is_dropped_and_later_phases_run() {
     p.pack(&Pack::new("t").rule("no-todo", grep_rule("TODO")).rule("tests", shell_rule("test", CLEAN_SHELL)));
     p.file("app.txt", "x\n").commit("init");
     p.file("app.txt", "x\nTODO\n").stage(&["app.txt"]);
-    p.forge_yaml(forge_tests::Doc::from(json!({"accept": [{"rule": RULE, "file": "app.txt", "reason": "kept"}]})));
+    p.forge_yaml(json!({"accept": [{"rule": RULE, "file": "app.txt", "reason": "kept"}]}));
 
     let run = p.check_changed();
 

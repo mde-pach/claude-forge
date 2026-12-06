@@ -71,6 +71,13 @@ impl<'p> Session<'p> {
 
     // ----- configuration -----
 
+    /// This session with an empty cache of the test's own and no read-only tool cache: nothing is installed
+    /// ([`Project::cold`] for commands).
+    pub fn cold(self) -> Self {
+        self.project.private_cache();
+        self.env_remove("FORGE_TOOL_CACHE")
+    }
+
     /// The session id.
     pub fn id(&self) -> &str {
         &self.id

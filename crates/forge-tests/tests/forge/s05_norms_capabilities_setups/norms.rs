@@ -170,7 +170,7 @@ fn s05_9_a_norms_file_no_longer_wanted_is_deleted_by_the_next_apply() {
 fn s05_10_the_user_level_writes_no_norms_file() {
     let p = Project::new();
 
-    p.forge(["apply", "--user", "--yes"]).success();
+    p.apply_user();
 
     let rules = p.user_claude_dir().join("rules");
     let forge_files: Vec<String> = std::fs::read_dir(&rules)

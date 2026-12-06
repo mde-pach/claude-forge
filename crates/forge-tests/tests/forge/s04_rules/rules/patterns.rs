@@ -7,10 +7,7 @@ use forge_tests::fixtures::*;
 
 /// An `ast-grep` rule on python finding `print(…)` calls, with `extra` merged into the entry.
 fn print_rule(extra: Value) -> Value {
-    let mut entry = json!({"rule": {"pattern": "print($$$A)"}});
-    if let (Some(entry), Value::Object(extra)) = (entry.as_object_mut(), extra) {
-        entry.extend(extra);
-    }
+    let entry = forge_tests::merge(json!({"rule": {"pattern": "print($$$A)"}}), extra);
     json!({
         "description": "No print calls.",
         "scope": {"language": "python"},

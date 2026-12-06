@@ -91,12 +91,7 @@ fn s10_64_stuck_changes_stop_remove() {
     let p = fresh();
     p.file(".pre-commit-config.yaml", PRE_COMMIT_CONFIG).commit("pre-commit");
     p.forge(["apply", "--yes", "--pre-commit"]).success();
-    let unmarked: String = p
-        .read(".pre-commit-config.yaml")
-        .lines()
-        .filter(|l| !l.contains("# forge:"))
-        .map(|l| format!("{l}\n"))
-        .collect();
+    let unmarked = unmarked(&p.read(".pre-commit-config.yaml"));
     p.file(".pre-commit-config.yaml", &unmarked);
     let run = p.forge(["remove", "--yes", "--force"]);
     run.exit(1);
@@ -205,14 +200,7 @@ fn s10_71_the_user_records_paths_are_relative_to_claude() {
 fn s10_72_the_launcher_never_reads_the_user_record() {
     let p = Project::without_git();
     p.apply_user();
-    let lock = p.user_claude_dir().join("forge-user.lock");
-    let text = fs::read_to_string(&lock).expect("user lock");
-    let pinned: String = text
-        .lines()
-        .map(|l| if l.starts_with("forge = ") { "forge = \"0.0.1\"".to_string() } else { l.to_string() })
-        .map(|l| l + "\n")
-        .collect();
-    fs::write(&lock, pinned).expect("pin");
+    forge_tests::record::pin_version_at(&p.user_claude_dir().join("forge-user.lock"), "0.0.1");
     let run = p.forge(["status", "--user"]);
     run.stderr_lacks("pins Forge 0.0.1");
 }

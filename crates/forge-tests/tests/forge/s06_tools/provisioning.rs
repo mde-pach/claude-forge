@@ -266,8 +266,7 @@ fn s06_96_b_status_never_downloads() {
 #[test]
 fn s06_96_c_session_start_never_downloads() {
     let p = actionlint_project();
-    p.private_cache();
-    let s = p.session().env_remove("FORGE_TOOL_CACHE");
+    let s = p.session().cold();
 
     s.session_start("startup");
 
@@ -281,8 +280,7 @@ fn s06_96_d_the_stop_hook_may_download() {
     p.cold(["apply", "--yes"]).env("FORGE_NO_DOWNLOAD", "1").run().success();
     assert!(!p.cache_root().join("tools/actionlint").exists());
     p.commit("init");
-    p.private_cache();
-    let s = p.session().env_remove("FORGE_TOOL_CACHE");
+    let s = p.session().cold();
     s.session_start("startup");
     s.prompt("fix the workflow");
     s.write_through(".github/workflows/ci.yml", BAD_WORKFLOW.replace("events", "eventz").as_str());
@@ -296,8 +294,7 @@ fn s06_96_d_the_stop_hook_may_download() {
 fn s06_97_an_after_edit_hook_never_downloads() {
     let p = actionlint_project();
     p.commit("init");
-    p.private_cache();
-    let s = p.session().env_remove("FORGE_TOOL_CACHE");
+    let s = p.session().cold();
     s.prompt("fix the workflow");
 
     s.write_through(".github/workflows/ci.yml", BAD_WORKFLOW.replace("events", "eventz").as_str());
@@ -348,7 +345,7 @@ fn s06_100_the_path_directory_holds_only_the_pins_path_executables() {
 #[test]
 fn s06_101_a_tool_an_active_rule_calls_is_on_the_sessions_path() {
     let p = ty_project();
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
 
     p.session().session_start("startup");
 
@@ -366,7 +363,7 @@ fn s06_101_a_tool_an_active_rule_calls_is_on_the_sessions_path() {
 #[test]
 fn s06_102_a_project_tool_is_never_exposed() {
     let p = gg_project();
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
 
     p.session().session_start("startup");
 
@@ -378,7 +375,7 @@ fn s06_102_a_project_tool_is_never_exposed() {
 fn s06_103_a_apply_writes_the_pins_into_the_lock() {
     let p = actionlint_project();
 
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
 
     p.assert_file_has("forge.lock", "actionlint").assert_file_has("forge.lock", &bundled_pin(ACTIONLINT));
 }
@@ -386,7 +383,7 @@ fn s06_103_a_apply_writes_the_pins_into_the_lock() {
 #[test]
 fn s06_103_b_status_says_the_pins_match() {
     let p = actionlint_project();
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
 
     let run = p.forge(["status"]);
 
@@ -396,7 +393,7 @@ fn s06_103_b_status_says_the_pins_match() {
 #[test]
 fn s06_103_c_status_names_a_pin_that_differs() {
     let p = actionlint_project();
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
     let pin = bundled_pin(ACTIONLINT);
     let lock = p.read("forge.lock").replace(&pin, "0.0.1");
     p.file("forge.lock", &lock);

@@ -1,7 +1,5 @@
 //! 09 "UserPromptSubmit and the turn": 09.32–09.38 (09.35, 09.39 and 09.40: see the chapter's module).
 
-use std::fs;
-
 use forge_tests::Pack;
 
 use super::support::*;
@@ -41,11 +39,7 @@ fn s09_34_a_prompt_during_an_open_turn_continues_it() {
 #[test]
 fn s09_36_a_snapshot_that_cannot_be_taken_leaves_no_turn_and_a_note() {
     let p = ready(&[todo_pack()]);
-    let index = p.path(".git/index");
-    let saved = fs::read(&index).expect("index");
-    fs::write(&index, b"not an index").expect("corrupt index");
-    let r = p.session().prompt("do something");
-    fs::write(&index, saved).expect("restore index");
+    let r = p.with_broken_index(|| p.session().prompt("do something"));
     r.no_opinion();
     p.assert_note("forge-failure");
 }

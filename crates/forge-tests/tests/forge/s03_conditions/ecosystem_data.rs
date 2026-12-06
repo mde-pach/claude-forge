@@ -184,7 +184,7 @@ fn s03_63_test_blocks_find_a_test_files_tests() {
         "def test_add():\n    assert 1 + 1 == 2\n\n\ndef test_sub():\n    assert 2 - 1 == 1\n",
     );
     p.commit("init");
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
     let s = p.session();
     s.prompt("tidy the tests");
 

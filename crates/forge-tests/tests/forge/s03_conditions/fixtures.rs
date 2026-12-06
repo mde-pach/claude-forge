@@ -40,7 +40,7 @@ pub(crate) fn facts_pack() -> Pack {
 /// `deps.lock` (rank 10) and `other.lock` (rank 20) of `[[package]]` tables, and a unit per directory holding
 /// `deps.toml`. `extra` is merged over the ecosystem file (`libraries`, `publish`, ...).
 pub(crate) fn deps_ecosystem(p: &Project, extra: Value) {
-    let mut eco = json!({
+    let eco = json!({
         "ecosystems": {"acmedeps": {"description": "Test packages.", "names": "pep503"}},
         "dependencies": [
             {"rank": 10, "name": "acme-deps", "ecosystem": "acmedeps", "files": "deps.toml", "format": "toml",
@@ -54,12 +54,9 @@ pub(crate) fn deps_ecosystem(p: &Project, extra: Value) {
         ],
         "workspaces": {"packages": ["deps.toml"]},
     });
-    if let (Value::Object(base), Value::Object(more)) = (&mut eco, extra) {
-        base.extend(more);
-    }
     Pack::new("acmedeps")
         .when(json!({"files": ["never.flag"]}))
-        .ecosystem(eco)
+        .ecosystem(forge_tests::merge(eco, extra))
         .write_into(&p.path(".forge/packs/python"));
 }
 

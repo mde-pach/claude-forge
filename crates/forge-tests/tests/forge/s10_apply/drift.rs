@@ -74,7 +74,7 @@ fn s10_49_a_changed_or_unmarked_block_is_block_modified() {
     let out = p.forge(["diff"]).stdout;
     assert!(out.lines().any(|l| l.trim() == ".pre-commit-config.yaml: forge's block was modified"), "{out}");
 
-    let unmarked: String = text.lines().filter(|l| !l.contains("# forge:")).map(|l| format!("{l}\n")).collect();
+    let unmarked = unmarked(&text);
     p.file(".pre-commit-config.yaml", &unmarked);
     let out = p.forge(["diff"]).stdout;
     let gone = ".pre-commit-config.yaml: forge's block markers are gone; remove its lines by hand";

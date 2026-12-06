@@ -6,14 +6,22 @@ use std::path::{Path, PathBuf};
 
 pub(crate) use forge_tests::files::{files_below, some_file_has};
 pub(crate) use forge_tests::fixtures::*;
-pub(crate) use forge_tests::gg::{
-    file_case, gg, gg_out, gg_project, git_version, message_reader, or_broken, out_reader, real_git, run_rule,
-    shell_rule,
-};
+pub(crate) use forge_tests::gg::*;
 pub(crate) use forge_tests::report::{
     assert_note_starts, assert_one_note, finding_tuples, note_texts, section_has, section_lacks,
 };
 use forge_tests::{Project, Value, json};
+
+/// A rule switching on ruff's `codes` in the Python files, `fields` set on its `tool` enforcement. Scoped to Python:
+/// unscoped, ruff would count as the formatter of every file apply writes (10.13).
+pub(crate) fn ruff_rule(codes: &[&str], fields: Value) -> Value {
+    json!({
+        "description": "ruff's checks hold.",
+        "scope": {"files": ["**/*.py"]},
+        "enforce": [{"tool": forge_tests::merge(json!({"tool": "ruff", "codes": codes}), fields)}],
+        "tests": {"match": [{"files": {"app.py": "eval('1')\n"}}]}
+    })
+}
 
 /// A bundled tool file without its `provision` and `serve` sections: what a project pack may hold to replace it.
 pub(crate) fn bundled_without_provision(rel: &str) -> String {

@@ -112,12 +112,7 @@ fn s09_108_a_failure_inside_forge_never_refuses() {
     let s = p.session();
     s.prompt("write");
     p.file("a.txt", "TODO\n");
-    let index = p.path(".git/index");
-    let saved = fs::read(&index).expect("index");
-    fs::write(&index, b"broken").expect("corrupt");
-    let c = s.write_through("a.txt", "TODO\n");
-    let stop = s.stop();
-    fs::write(&index, saved).expect("restore");
+    let (c, stop) = p.with_broken_index(|| (s.write_through("a.txt", "TODO\n"), s.stop()));
     c.post.no_opinion();
     c.batch.no_opinion();
     stop.no_opinion();
@@ -127,15 +122,8 @@ fn s09_108_a_failure_inside_forge_never_refuses() {
 #[test]
 fn s09_110_hooks_record_notes_once_and_never_print_them() {
     let p = ready(&[acme()]);
-    let index = p.path(".git/index");
-    let saved = fs::read(&index).expect("index");
-    fs::write(&index, b"broken").expect("corrupt");
-    let mut outputs = Vec::new();
-    for _ in 0..3 {
-        let r = p.session().prompt("do it");
-        outputs.push(r.run.stdout.clone() + &r.run.stderr);
-    }
-    fs::write(&index, saved).expect("restore");
+    let outputs: Vec<String> =
+        p.with_broken_index(|| (0..3).map(|_| p.session().prompt("do it").run.output()).collect());
     assert!(outputs.iter().all(|o| !o.contains("note")), "a hook printed a note: {outputs:?}");
     let notes = p.take_notes();
     let failures: Vec<&str> =

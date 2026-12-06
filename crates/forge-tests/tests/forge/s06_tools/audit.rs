@@ -6,13 +6,7 @@ use super::support::*;
 
 /// The rule `t/eval`: ruff's S307 on, with `tests`.
 fn eval_rule(tests: Value) -> Value {
-    json!({
-        "description": "No eval.",
-        // Scoped to Python: unscoped, ruff would count as the formatter of every file apply writes (10.13).
-        "scope": {"files": ["**/*.py"]},
-        "enforce": [{"tool": {"tool": "ruff", "codes": ["S307"]}}],
-        "tests": tests
-    })
+    forge_tests::merge(ruff_rule(&["S307"], json!({})), json!({"tests": tests}))
 }
 
 /// A Python project with `t/eval` and these tests, its ruff config `ruff_toml` (none when empty).
@@ -28,7 +22,7 @@ fn audited(tests: Value, ruff_toml: &str) -> Project {
 
 /// The `audits` section of `forge status --json`, as text, after `forge apply --yes`.
 fn audits_after_apply(p: &Project) -> Value {
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
     p.status_json()
 }
 
@@ -109,7 +103,7 @@ fn s06_108_a_code_the_config_switches_off_is_unsatisfied() {
 #[test]
 fn s06_109_audit_examples_are_removed_afterwards() {
     let p = audited(matching(), "line-length = 100\n");
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
     p.commit("applied");
     let before = p.git(["status", "--porcelain", "--ignored"]);
 
@@ -168,7 +162,7 @@ fn s06_112_a_rule_without_match_tests_or_effective_is_skipped() {
 #[test]
 fn s06_113_an_unsatisfied_audit_counts_under_the_tools_reason() {
     let p = audited(matching(), "extend = \".forge/tools/ruff.toml\"\n\n[lint]\nignore = [\"S307\"]\n");
-    p.forge(["apply", "--yes"]).success();
+    p.apply();
 
     let run = p.forge(["status"]);
 

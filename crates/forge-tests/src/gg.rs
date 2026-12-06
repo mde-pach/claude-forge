@@ -87,6 +87,22 @@ pub fn gg_out(script: &str, reader: Option<Value>) -> Value {
     tool
 }
 
+/// A reader of `out` taking `path:line:level:message` lines, `error` an error and `warning` advice (06.79).
+pub fn severity_reader() -> Value {
+    json!({
+        "files": "none",
+        "lines": [{"pattern": "^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<level>[a-z]+):(?P<message>.*)$"}],
+        "severity": {"field": "level", "error": ["error"], "advice": ["warning"]}
+    })
+}
+
+/// [`gg`] found nowhere: its one source is the project's, which holds no copy (06.19).
+pub fn unavailable() -> Value {
+    let mut tool = gg();
+    tool["source"] = json!(["project"]);
+    tool
+}
+
 /// A reader of `out` taking `path:line:message` lines (exit 0 is a run that read its output).
 pub fn out_reader() -> Value {
     json!({
