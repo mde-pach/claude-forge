@@ -8,7 +8,7 @@ use forge_core::ids::{SetupId, ToolId};
 use forge_model::{Audience as Binds, Effect, NotInEffect, Plan, UnitId};
 use forge_packs::model::Owner;
 use forge_packs::model::items::Enforcement;
-use forge_tools::ToolSpec;
+use forge_packs::model::support::Tool;
 use forge_tools::config::{self, ConfigWrite, IncludeEdit, LayerEntry, Layering, RenderError, Within};
 use serde_json::Value;
 
@@ -89,12 +89,12 @@ fn uses<'c>(plan: &Plan<'_, 'c>, tool: &ToolId, creates: &dyn Fn(UnitId) -> bool
 }
 
 /// The include setup of a tool: `<pack of the tool>/tools/<tool>` (spec 05 "Include setup").
-fn include_setup(spec: &ToolSpec) -> Result<SetupId, ToolConfigError> {
-    match &spec.tool.provenance.owner {
+fn include_setup(spec: &Tool) -> Result<SetupId, ToolConfigError> {
+    match &spec.provenance.owner {
         Owner::Pack(p) => {
-            SetupId::parse(&format!("{p}/tools/{}", spec.id())).map_err(|_| ToolConfigError::NoPack(spec.id().clone()))
+            SetupId::parse(&format!("{p}/tools/{}", &spec.id)).map_err(|_| ToolConfigError::NoPack(spec.id.clone()))
         }
-        Owner::Project => Err(ToolConfigError::NoPack(spec.id().clone())),
+        Owner::Project => Err(ToolConfigError::NoPack(spec.id.clone())),
     }
 }
 
@@ -124,7 +124,7 @@ pub(crate) struct ToolArtifacts {
 /// The artifacts of every tool with a config facet the plan's rules use.
 pub(crate) fn artifacts<'s>(
     plan: &Plan<'_, '_>,
-    specs: impl Iterator<Item = &'s ToolSpec>,
+    specs: impl Iterator<Item = &'s Tool>,
     versions: &BTreeMap<ToolId, forge_core::version::Version>,
     actual: &Actual,
 ) -> Result<ToolArtifacts, ToolConfigError> {
@@ -147,10 +147,10 @@ pub(crate) fn artifacts<'s>(
                     .as_ref()
                     .is_some_and(|a| a.applies.applies(u.files(), |eco, pkg| facts.depends_on(unit, eco, pkg)))
         };
-        let mut u = uses(plan, spec.id(), &creates);
+        let mut u = uses(plan, &spec.id, &creates);
         // 06.54: each code under the name the installed release uses (a code too new keeps its name; the audit
         // says so, 06.52).
-        if let Some(version) = versions.get(spec.id()) {
+        if let Some(version) = versions.get(&spec.id) {
             for e in u.project.iter_mut().chain(u.personal.iter_mut()) {
                 for c in &mut e.codes {
                     if let Ok(name) = forge_tools::ops::code_on_release(spec, c, version) {
@@ -192,10 +192,10 @@ pub(crate) fn artifacts<'s>(
                             _ => None,
                         };
                         let key = under(table, inc.key.clone());
-                        let value = Value::String(config::relative(&file, &layer, inc.form));
+                        let value = Value::String(config::relative(&file, &layer, inc.dot));
                         out.includes.push(Include {
                             file: ArtifactPath::base(&file)?,
-                            tool: spec.id().clone(),
+                            tool: spec.id.clone(),
                             setup: setup.clone(),
                             keys: vec![(key, value)],
                             edit: text_of(edit),
@@ -225,7 +225,7 @@ pub(crate) fn artifacts<'s>(
                             .collect();
                         out.includes.push(Include {
                             file: ArtifactPath::base(&file)?,
-                            tool: spec.id().clone(),
+                            tool: spec.id.clone(),
                             setup: setup.clone(),
                             keys,
                             edit: text_of(edit),

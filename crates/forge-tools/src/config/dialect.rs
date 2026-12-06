@@ -2,56 +2,44 @@
 //! searching the text. One implementation per format; detecting an include, following includes, writing one and
 //! taking it out again are the same dialect's operations (06.63, 10.61).
 
-use serde::{Deserialize, Serialize as _};
+use forge_packs::model::tool_config::DialectKind;
+use serde::Serialize as _;
 use serde_json::{Map, Value};
 use toml_edit::{Array, DocumentMut, Item, Table, TableLike};
 
 use super::json_edit::JsonDoc;
-use super::{ListForm, holds, same_path};
+use super::{holds, same_path};
 
-/// A config format.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum DialectKind {
-    /// TOML.
-    Toml,
-    /// JSON with comments.
-    Json,
-    /// YAML.
-    Yaml,
-    /// ESLint's flat config: an ES module whose default export is the config array.
-    EslintFlat,
+/// A config format's implementation.
+pub trait HasDialect {
+    /// Its implementation.
+    fn dialect(self) -> &'static dyn Dialect;
 }
 
-impl DialectKind {
-    /// The dialect a file name implies, if any.
-    pub fn of_file(name: &str) -> Option<DialectKind> {
-        let ext = name.rsplit_once('.').map(|(_, e)| e)?;
-        match ext {
-            "toml" => Some(DialectKind::Toml),
-            "json" | "jsonc" => Some(DialectKind::Json),
-            "yaml" | "yml" => Some(DialectKind::Yaml),
-            _ => None,
-        }
-    }
-
-    /// The dialect of a project's config file from its name alone, as the record names it: a JavaScript module is
-    /// ESLint's flat config, the one module dialect.
-    pub fn of_config(name: &str) -> Option<DialectKind> {
-        DialectKind::of_file(name).or_else(|| {
-            let ext = name.rsplit_once('.').map(|(_, e)| e)?;
-            matches!(ext, "js" | "mjs" | "cjs" | "ts" | "mts" | "cts").then_some(DialectKind::EslintFlat)
-        })
-    }
-
-    /// Its implementation.
-    pub fn dialect(self) -> &'static dyn Dialect {
+impl HasDialect for DialectKind {
+    fn dialect(self) -> &'static dyn Dialect {
         match self {
             DialectKind::Toml => &TomlDialect,
             DialectKind::Json => &JsonDialect,
             DialectKind::Yaml => &YamlDialect,
             DialectKind::EslintFlat => &EslintFlatDialect,
         }
+    }
+}
+
+/// Whether an include key holds one path or a list.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ListForm {
+    /// One path.
+    Single,
+    /// A list of paths (`list: true`).
+    List,
+}
+
+impl ListForm {
+    /// The form an include's `list` flag says.
+    pub fn of(list: bool) -> ListForm {
+        if list { ListForm::List } else { ListForm::Single }
     }
 }
 

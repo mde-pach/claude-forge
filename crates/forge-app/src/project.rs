@@ -209,7 +209,7 @@ impl<'r> Loaded<'r> {
         match &self.root {
             None => Ok(Plan::build(facts, &decisions, level, &EveryToolConfigured)),
             Some(root) => {
-                let specs = crate::wiring::accepted_specs(&self.catalog);
+                let specs = forge_tools::ToolSpecs::from_catalog(&self.catalog);
                 Ok(Plan::build(facts, &decisions, level, &crate::wiring::ToolsConfigured::new(&specs, root)))
             }
         }

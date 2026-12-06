@@ -9,7 +9,13 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::ids::{CommandId, DataName, EcosystemId, OpName, RoleName, ToolId};
-use crate::model::condition::{Condition, Plan, Run};
+use crate::model::condition::{Condition, Run};
+use crate::model::tool_audit::Audit;
+use crate::model::tool_config::Config;
+use crate::model::tool_diagnostics::Diagnostics;
+use crate::model::tool_provision::Provision;
+use crate::model::tool_reader::Reader;
+use crate::model::tool_version::VersionRead;
 use crate::model::values::{Globs, Pattern};
 use crate::model::{Provenance, Section};
 
@@ -124,6 +130,7 @@ pub enum OpFiles {
 }
 
 /// A declared operation (spec 06 `operations`).
+#[expect(clippy::struct_excessive_bools, reason = "one field per flag of the tool file (06 Formats)")]
 #[derive(Debug, Clone)]
 pub struct Operation {
     /// Its declared parameter count.
@@ -132,8 +139,10 @@ pub struct Operation {
     pub rest: bool,
     /// The files it takes.
     pub files: OpFiles,
-    /// The rest (`stdin`, `base`), as validated.
-    pub options: Section,
+    /// Whether it reads standard input (`stdin: true`); never read as a usage error (06.48).
+    pub stdin: bool,
+    /// Whether it formats bytes (`formats: true`, 06.148): the tool is a formatter.
+    pub formats: bool,
 }
 
 /// A version range of a tool, with its operations' templates.
@@ -255,28 +264,6 @@ pub struct Codes {
     pub renames: Vec<Rename>,
 }
 
-/// A reader: how one operation's output becomes findings (spec 06 `read`).
-#[derive(Debug, Clone)]
-pub struct Reader {
-    /// Where it applies, at run time.
-    pub when: Condition<Run>,
-    /// The data it reads: the data its `keep` names and the data its `writes` write out.
-    pub data: Vec<DataName>,
-    /// The rest, as validated.
-    pub spec: Section,
-}
-
-/// Forge's own pin of a tool (spec 06 `provision`).
-#[derive(Debug, Clone)]
-pub struct Provision {
-    /// The pinned version.
-    pub version: Version,
-    /// Where the pinned tool is put on the agent's PATH, at plan time; `None`: never exposed.
-    pub expose: Option<Condition<Plan>>,
-    /// Release assets, package or path, and installs, as validated.
-    pub spec: Section,
-}
-
 /// A tool (spec 06).
 #[derive(Debug, Clone)]
 pub struct Tool {
@@ -294,38 +281,64 @@ pub struct Tool {
     pub packages: BTreeMap<EcosystemId, String>,
     /// Its substitutes, in order.
     pub substitutes: Vec<Substitute>,
-    /// How its version is read, as validated.
-    pub version: Section,
+    /// How its version is read.
+    pub version: VersionRead,
     /// Its verified versions; `None`: unversioned.
     pub versions: Option<Versions>,
     /// Its operations.
     pub operations: BTreeMap<OpName, Operation>,
     /// Its usage error signature.
     pub usage: Usage,
-    /// Subcommands run without a shell, environment set and unset, as validated (`direct`, `env`, `unset`).
-    pub launch: Section,
+    /// The variables every invocation is launched with (`env`, 06.44).
+    pub env: BTreeMap<String, String>,
+    /// The subcommands a rule's `run` may call directly (`direct.subcommands`, 04.75); `None`: none listed.
+    pub direct: Option<Vec<String>>,
     /// Its diagnostic codes.
     pub codes: Codes,
-    /// Its configuration locations and dialect, as validated.
-    pub config: Section,
-    /// Its audit, as validated; `None`: not auditable.
-    pub audit: Option<Section>,
+    /// Where the project configures it and how Forge's settings reach it; `None`: configured wherever it runs
+    /// (06.58).
+    pub config: Option<Config>,
+    /// Its audit; `None`: not auditable.
+    pub audit: Option<Audit>,
     /// Where a rule's codes and their options go in its config.
     pub code_places: CodePlaces,
     /// The key paths, relative to the tool's table, where codes are switched on or given options (`audit.effective.at`,
     /// `config.options_at`, both sides of `config.replaces`), each cut before its first placeholder or `-`: `settings`
     /// never writes under one (04.46).
     pub code_keys: Vec<Vec<String>>,
-    /// Its readers by name.
-    pub readers: BTreeMap<String, Reader>,
-    /// How its diagnostics are excerpted, as validated.
-    pub diagnostics: Section,
+    /// Its readers, by operation.
+    pub readers: BTreeMap<OpName, Reader>,
+    /// How its plain output names files and summaries.
+    pub diagnostics: Diagnostics,
     /// Forge's pin, if any (bundled tools only).
     pub provision: Option<Provision>,
     /// What Forge serves from it (types, LSP, MCP), as validated; `None`: nothing (bundled tools only).
     pub serve: Option<Section>,
     /// The `type-service` code serving types (`serve.types.code`).
     pub type_service: Option<crate::model::code::CodeRef<crate::model::code::kind::TypeService>>,
+}
+
+impl Tool {
+    /// The span covering `version`, if any.
+    pub fn span(&self, version: &Version) -> Option<&VersionSpan> {
+        let v = self.versions.as_ref()?;
+        v.spans.iter().find(|s| *version >= s.from && s.to.as_ref().is_none_or(|t| version < t))
+    }
+
+    /// The oldest release a range covers.
+    pub fn oldest(&self) -> Option<&Version> {
+        self.versions.as_ref().and_then(|v| v.spans.first()).map(|s| &s.from)
+    }
+
+    /// The newest release the tool file has been proven on.
+    pub fn verified(&self) -> Option<&Version> {
+        self.versions.as_ref().map(|v| &v.verified)
+    }
+
+    /// Whether Forge drives it (it has `versions`), or only finds and reports it.
+    pub fn is_driven(&self) -> bool {
+        self.versions.is_some()
+    }
 }
 
 // ---------------------------------------------------------------------------------------------------------------

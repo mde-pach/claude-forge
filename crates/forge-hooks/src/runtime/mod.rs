@@ -302,17 +302,16 @@ impl Ports for Live<'_> {
         let root = p.root.as_path();
         catalog
             .tools()
-            .filter_map(|t| forge_tools::ToolSpec::from_tool(t).ok())
             .filter_map(|spec| {
                 let personal = spec.config.as_ref()?.personal.clone();
-                let rel = forge_tools::config::personal_layer_path(&spec, root, "")?;
+                let rel = forge_tools::config::personal_layer_path(spec, root, "")?;
                 let path = root.join(&rel);
                 if !path.is_file() {
                     return None;
                 }
                 match (personal.env, personal.arg) {
                     (Some(var), _) => Some(PersonalLayer::Variable(var, path)),
-                    (None, Some(arg)) => Some(PersonalLayer::Option(spec.id().to_string(), arg, rel)),
+                    (None, Some(arg)) => Some(PersonalLayer::Option(spec.id.to_string(), arg, rel)),
                     (None, None) => None,
                 }
             })

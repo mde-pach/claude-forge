@@ -1,36 +1,21 @@
 //! Bytes written as the project's formatter would leave them (10.13, resolution 118). A tool whose tool file
-//! declares the operation [`FORMAT_OP`] (standard input in, the formatted bytes out, `{file}` naming the path) is a
-//! formatter; which formatter covers a path is the caller's to say (the plan's active rules), as [`Covering`]s.
+//! declares an operation with `formats: true` (standard input in, the formatted bytes out, `{file}` naming the
+//! path) is a formatter; which formatter covers a path is the caller's to say (the plan's active rules), as
+//! [`Covering`]s.
 
 use std::path::PathBuf;
 
 use forge_packs::ids::OpName;
-use forge_packs::model::support::OpFiles;
+use forge_packs::model::support::Tool;
 
 use crate::ops::{OpCall, OpInputs, OpOutcome, bind_resolved};
 use crate::resolve::ResolvedTool;
 use crate::runner::ToolRunner;
-use crate::spec::{InputMode, ToolSpec, ToolSpecs};
+use crate::spec::ToolSpecs;
 
-/// The operation that formats bytes: it reads them on standard input, prints them formatted, and takes one
-/// `{file}`, the path they are written at.
-pub const FORMAT_OP: &str = "format";
-
-/// The `format` operation's name.
-pub fn format_op() -> Option<OpName> {
-    OpName::parse(FORMAT_OP).ok()
-}
-
-/// Whether the tool formats bytes: it declares the `format` operation.
-pub fn formats(spec: &ToolSpec) -> bool {
-    format_op().is_some_and(|op| spec.ops.contains_key(&op))
-}
-
-/// Why a tool's `format` operation is refused at load: it must read standard input and take one file.
-pub(crate) fn format_shape(spec: &ToolSpec) -> Option<String> {
-    let decl = spec.ops.get(&format_op()?)?;
-    (decl.input != InputMode::Stdin || decl.files != OpFiles::One)
-        .then(|| format!("{FORMAT_OP}: it reads standard input and takes one file (`stdin: true`, `files: one`)"))
+/// The tool's operation that formats bytes (`formats: true`, 06.148), if it is a formatter.
+pub fn format_op(spec: &Tool) -> Option<&OpName> {
+    spec.operations.iter().find(|(_, o)| o.formats).map(|(name, _)| name)
 }
 
 /// Writing bytes as the project's formatter would leave them.
@@ -52,7 +37,7 @@ impl Format for Unformatted {
 
 /// One active formatter: the resolved tool, the unit it runs in, and the paths it covers there.
 pub struct Covering<'a> {
-    /// The tool, as resolved in the unit; it declares `format`.
+    /// The tool, as resolved in the unit; it is a formatter.
     pub tool: ResolvedTool,
     /// The unit's directory: absolute, where it runs.
     pub dir: PathBuf,
@@ -82,7 +67,7 @@ impl Format for Formatters<'_, '_> {
         let Some(c) = self.covering.iter().find(|c| (c.covers)(path)) else {
             return unchanged();
         };
-        let Some(op) = format_op() else {
+        let Some(op) = self.specs.get(&c.tool.tool).and_then(|s| format_op(s)).cloned() else {
             return unchanged();
         };
         let call = OpCall { tool: c.tool.tool.clone(), op, args: Vec::new() };

@@ -14,7 +14,7 @@ use forge_tools::provision::{NetPolicy, Offline, ProvisionWorld, Provisioner};
 use forge_tools::resolve::ResolverParts;
 use forge_tools::runner::{SearchPath, ToolRunner};
 use forge_tools::versions::VersionCache;
-use forge_tools::{ToolResolver, ToolSpec, ToolSpecs};
+use forge_tools::{ToolResolver, ToolSpecs};
 
 use super::planning::Planning;
 use crate::decide::{Outside, OutsideArea, TurnView};
@@ -40,8 +40,7 @@ pub(crate) fn with_resolver<R>(
 ) -> Result<R, HookError> {
     let world = planning.world;
     let catalog = planning.catalog()?;
-    let specs = ToolSpecs::from_tools(catalog.tools().filter(|t| ToolSpec::from_tool(t).is_ok()))
-        .map_err(|e| HookError::Packs(format!("{e:?}")))?;
+    let specs = ToolSpecs::from_catalog(catalog);
     let platform = Platform::current();
     let wants = match net {
         Net::HotPath => NetPolicy::CacheOnly(Offline::HotPath),
@@ -51,7 +50,7 @@ pub(crate) fn with_resolver<R>(
         ProvisionWorld { home: &world.home, http: &world.http, proc: &world.proc, specs: &specs, platform, repo },
         NetPolicy::decide(world.env.downloads(), wants),
     );
-    let search = SearchPath::new(provisioner.path_dirs(specs.iter().map(|s| s.id())), world.env.path_dirs());
+    let search = SearchPath::new(provisioner.path_dirs(specs.iter().map(|s| &s.id)), world.env.path_dirs());
     let versions = VersionCache::new(&world.home);
     let resolver = ToolResolver::new(ResolverParts {
         specs: &specs,

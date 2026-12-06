@@ -294,9 +294,7 @@ fn driven_tool_run(a: &wr::ShellAction, p: &str, s: &Subject<'_>, ctx: &mut Ctx<
         if foreign || tool.versions.is_none() || listed.contains(command.as_str()) {
             continue;
         }
-        let direct = tool.launch.get("direct").and_then(|d| d.get("subcommands")).and_then(Value::as_array);
-        let counts =
-            direct.is_none_or(|subs| rest.next().is_some_and(|sub| subs.iter().any(|x| x.as_str() == Some(sub))));
+        let counts = tool.direct.as_ref().is_none_or(|subs| rest.next().is_some_and(|sub| subs.contains(sub)));
         if counts {
             ctx.issues.error(
                 s.file,

@@ -15,7 +15,7 @@ use forge_sdk::error::Slot;
 use forge_sdk::tools::{Passed, RunDir, ToolAnswer, ToolCall, ToolFinding, Tools};
 
 use crate::ops::{OpCall, OpInputs, OpOutcome, bind_resolved};
-use crate::read::{ReadContext, ReadOutcome, ReaderSpec, ReportFile, WrittenFrom};
+use crate::read::{ArgsFrom, ReadContext, ReadOutcome, Reader, ReportFile, WrittenFrom};
 use crate::resolve::ResolvedTool;
 use crate::runner::ToolRunner;
 use crate::spec::ToolSpecs;
@@ -53,11 +53,8 @@ impl Tools for PackTools<'_> {
             ))));
         };
         // a reader that takes its arguments as codes (`args: codes`) is given the call's codes (06.39)
-        let codes_reader = self
-            .specs
-            .get(&resolved.tool)
-            .and_then(|s| s.readers.get(&op))
-            .is_some_and(|r| r.args == crate::read::ArgsFrom::Codes);
+        let codes_reader =
+            self.specs.get(&resolved.tool).and_then(|s| s.readers.get(&op)).is_some_and(|r| r.args == ArgsFrom::Codes);
         let args = if codes_reader && call.args.is_empty() { call.codes.clone() } else { call.args.clone() };
         let bound = match bind_resolved(self.specs, resolved, &OpCall { tool: id, op: op.clone(), args }) {
             Ok(b) => b,
@@ -79,9 +76,9 @@ impl Tools for PackTools<'_> {
             if let Some(why) = write_files(req, r, call, &work, &mut placeholders)? {
                 return Ok(ToolAnswer::Skipped(sdk_note(&Note::new(NoteKind::ForgeFailure, why))));
             }
-            if !r.neutralise.is_empty() {
+            if let Some(c) = r.copies.as_ref().filter(|c| !c.neutralise.is_empty()) {
                 let mirror = copies.join(read_dir.unwrap_or_default());
-                files = neutralised(&files, &run_dir, &mirror, &r.neutralise)?;
+                files = neutralised(&files, &run_dir, &mirror, &c.neutralise)?;
             }
             match &r.report {
                 ReportFile::Output => {}
@@ -124,7 +121,7 @@ impl Tools for PackTools<'_> {
             report: report.as_deref(),
             diagnostics: Some(&bound.spec().diagnostics),
         };
-        let hits = match reader.read(&out, &ctx) {
+        let hits = match crate::read::read(&reader, &out, &ctx) {
             ReadOutcome::Hits(h) => h,
             ReadOutcome::Skipped(n) => return Ok(ToolAnswer::Skipped(sdk_note(&n))),
         };
@@ -154,7 +151,7 @@ impl Tools for PackTools<'_> {
 /// written file pack code cannot give (kept blocks of the project's files are the run's).
 fn write_files(
     req: &ActionRequest,
-    r: &ReaderSpec,
+    r: &Reader,
     call: &ToolCall,
     work: &Path,
     placeholders: &mut BTreeMap<String, String>,
@@ -204,7 +201,7 @@ fn data_entry(req: &ActionRequest, entry: &str) -> Result<serde_json::Value, Sdk
 }
 
 /// The codes `keep` names, when the reader has one.
-fn kept_codes(req: &ActionRequest, r: &ReaderSpec) -> Result<Option<Vec<String>>, SdkError> {
+fn kept_codes(req: &ActionRequest, r: &Reader) -> Result<Option<Vec<String>>, SdkError> {
     let Some(entry) = &r.keep else {
         return Ok(None);
     };

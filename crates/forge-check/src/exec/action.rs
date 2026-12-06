@@ -16,7 +16,7 @@ use forge_sdk::action::{
 };
 use forge_sdk::data::DataSet;
 use forge_tools::read::diagnostics::read_plain;
-use forge_tools::read::{Each, FilesFrom, Hit, Once, ReadContext, ReadOutcome, ReportFile, Sharing};
+use forge_tools::read::{Each, FilesFrom, Hit, Once, ReadContext, ReadOutcome, ReportFile};
 use forge_tools::runner::RunFailure;
 use forge_tools::{OpCall, OpInputs, OpOutcome};
 
@@ -204,7 +204,7 @@ fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, budget: Budget<'_>) ->
     let spec = bound.spec();
     let reader = spec.readers.get(&call.op);
     // A shared reader's run is the run's, not the rule's (06.72): its files go where every reader finds them.
-    let shared = reader.is_some_and(|r| r.sharing == Sharing::Shared);
+    let shared = reader.is_some_and(|r| r.shared);
     let owner = if shared { "shared".to_owned() } else { job.rule.id.as_str().replace('/', "-") };
     let work = exec.scratch.join("calls").join(format!(
         "{owner}-{}-{}-{}",
@@ -305,7 +305,7 @@ fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, budget: Budget<'_>) ->
 fn drop_uninstalled(
     exec: &Exec<'_>,
     job: &Job<'_>,
-    diagnostics: &forge_tools::read::diagnostics::DiagnosticsSpec,
+    diagnostics: &forge_tools::read::Diagnostics,
     findings: &mut Vec<Finding>,
     keyed: Option<&mut Keyed>,
 ) -> Option<Note> {
@@ -383,7 +383,7 @@ type Group<'a> = (Vec<String>, Option<(&'a str, String)>);
 /// One run of a bound operation.
 struct One<'b> {
     bound: &'b forge_tools::BoundOp,
-    reader: Option<&'b forge_tools::read::ReaderSpec>,
+    reader: Option<&'b forge_tools::read::Reader>,
     report: &'b Path,
     timeout: Duration,
     own: Duration,
@@ -395,7 +395,7 @@ struct One<'b> {
 /// `cannot` names (each with its note).
 fn reader_files(
     job: &Job<'_>,
-    reader: Option<&forge_tools::read::ReaderSpec>,
+    reader: Option<&forge_tools::read::Reader>,
     given: &[String],
 ) -> (Vec<String>, Vec<Note>) {
     use forge_core::glob::{Dialect, Glob};
@@ -421,9 +421,9 @@ fn reader_files(
         .into_iter()
         .filter(|f| names.is_empty() || names.iter().any(|g| g.is_match(&name(f))))
         .filter(|f| {
-            for (pats, says) in &r.cannot {
-                if globs(pats).iter().any(|g| g.is_match(&name(f))) {
-                    let text = says.replace("{file}", &job.unit.relative(f));
+            for c in &r.cannot {
+                if globs(&c.names).iter().any(|g| g.is_match(&name(f))) {
+                    let text = c.says.replace("{file}", &job.unit.relative(f));
                     notes.push(Note::new(NoteKind::NotEnforced, text).about(NoteSubject::Rule(job.rule.id.clone())));
                     return false;
                 }
@@ -457,16 +457,17 @@ fn run_once(
     let given: Vec<String> = files.iter().map(|f| in_sub(job.unit.relative(f))).collect();
     // `copies`: the tool runs from a directory holding only Forge's copies of the files, at their paths, with
     // `neutralise`'s texts replaced (06 Formats, "Runs")
-    let mirror = report.parent().map(|w| w.join("copies")).filter(|_| reader.is_some_and(|r| r.copied));
+    let copies = reader.and_then(|r| r.copies.as_ref());
+    let mirror = report.parent().map(|w| w.join("copies")).filter(|_| copies.is_some());
     let mut cwd = exec.unit_dir(&run_dir);
-    if let (Some(r), Some(m)) = (reader, &mirror) {
+    if let (Some(c), Some(m)) = (copies, &mirror) {
         let at = m.join(sub.unwrap_or_default());
         let _ = std::fs::remove_dir_all(&at);
         // the tool runs from it even when no file is copied: a missing directory fails its start as "No such file"
         if let Err(e) = std::fs::create_dir_all(&at) {
             return (Ended::Skipped(Skip::CouldNotStart(format!("{}: {e}", at.display()))), String::new());
         }
-        if let Err(why) = neutralised(&given, &cwd, &at, &r.neutralise) {
+        if let Err(why) = neutralised(&given, &cwd, &at, &c.neutralise) {
             return (Ended::Skipped(Skip::CouldNotStart(why)), String::new());
         }
         cwd = at;
@@ -481,12 +482,11 @@ fn run_once(
     };
     let runner = exec.tools.runner();
     let command = command_line(&job.unit.dir, &bound.invocation(&runner, &inputs).display());
-    let outcome = match reader.map(|r| r.sharing) {
-        Some(Sharing::Shared) => {
-            let key = format!("{}\0{}\0{command}\0{}", exec.root.display(), job.unit.dir, inputs.files.join("\0"));
-            exec.shared.outcome(key, || bound.run(&runner, &inputs))
-        }
-        Some(Sharing::PerEnforcement) | None => bound.run(&runner, &inputs),
+    let outcome = if reader.is_some_and(|r| r.shared) {
+        let key = format!("{}\0{}\0{command}\0{}", exec.root.display(), job.unit.dir, inputs.files.join("\0"));
+        exec.shared.outcome(key, || bound.run(&runner, &inputs))
+    } else {
+        bound.run(&runner, &inputs)
     };
     let ended = match outcome {
         OpOutcome::Ran(out) => {
@@ -513,7 +513,7 @@ fn run_once(
                         report: report_text.as_deref(),
                         diagnostics: Some(&spec.diagnostics),
                     };
-                    match r.read(&out, &ctx) {
+                    match forge_tools::read::read(r, &out, &ctx) {
                         ReadOutcome::Hits(hits) => {
                             let hits: Vec<&Hit> = hits
                                 .iter()
@@ -523,13 +523,10 @@ fn run_once(
                                 .filter(|h| job.codes.keeps(h.code.as_deref()) && bound.keeps(h.code.as_deref()))
                                 .filter(|h| h.once == Once::Each || job.reads == Reads::First)
                                 .collect();
-                            let keyed =
-                                r.attribute.as_ref().filter(|a| a.rerun == forge_tools::read::Rerun::OnBase).map(|a| {
-                                    Keyed {
-                                        keys: hits.iter().map(|h| attribution_key(&a.key, h)).collect(),
-                                        no_base: a.no_base,
-                                    }
-                                });
+                            let keyed = r.attribute.as_ref().filter(|a| a.rerun).map(|a| Keyed {
+                                keys: hits.iter().map(|h| attribution_key(&a.key, h)).collect(),
+                                no_base: a.no_base,
+                            });
                             Ended::Read {
                                 findings: hits
                                     .iter()
@@ -615,7 +612,7 @@ fn data_list(exec: &Exec<'_>, entry: &str) -> Vec<String> {
 /// The reader's `writes` (06 Formats, "Runs"), each under `work` and named by its placeholder.
 fn write_files(
     exec: &Exec<'_>,
-    (r, unit): (&forge_tools::read::ReaderSpec, &Path),
+    (r, unit): (&forge_tools::read::Reader, &Path),
     codes: &[String],
     work: &Path,
     placeholders: &mut BTreeMap<String, String>,

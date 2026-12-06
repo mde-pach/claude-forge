@@ -32,7 +32,7 @@ versions:
 operations:
   "format-files": {rest: true, files: many}
   "format-check": {rest: true}
-  "format": {files: one, stdin: true}
+  "format": {files: one, stdin: true, formats: true}
 usage: {exit: [1, 2], pattern: "^\\[error\\] Invalid --[a-zA-Z-]+ value"}
 diagnostics:
   # lines about the whole run, not one finding: dropped from the findings

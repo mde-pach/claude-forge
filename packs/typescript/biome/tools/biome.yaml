@@ -70,7 +70,7 @@ versions:
 operations:
   "ci": {rest: true}
   "fix": {rest: true, files: many}
-  "format": {files: one, stdin: true}
+  "format": {files: one, stdin: true, formats: true}
   "lint": {rest: true}
   "lint-json": {rest: true}
 usage: {exit: [1], pattern: "^(flags/invalid|Error: )"}

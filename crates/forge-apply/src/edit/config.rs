@@ -2,7 +2,7 @@
 //! record alone (10.57): the dialect comes from the file's name, the key and value from the record. Adding and
 //! taking out are the dialect's (forge-tools, 06.61, 10.61).
 
-use forge_tools::config::{DialectKind, Removal};
+use forge_tools::config::{DialectKind, HasDialect, Removal};
 use serde_json::Value;
 
 use crate::place::KeyPath;

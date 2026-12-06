@@ -19,10 +19,13 @@ use forge_packs::model::support::{SourceSpec, SubstituteWhen};
 use serde::{Deserialize, Serialize};
 
 use crate::provision::{
-    InstallFailure, InstallState, NetPolicy, Pin, ProvisionError, Provisioner, no_platform, platform_name,
+    InstallFailure, InstallState, NetPolicy, Provision, ProvisionError, Provisioner, no_platform, platform_name,
 };
 use crate::runner::ToolRunner;
-use crate::spec::{Caching, ToolSpec, ToolSpecs, Uncovered, VersionQuery};
+use forge_packs::model::support::Tool;
+use forge_packs::model::tool_version::{Uncovered, VersionFrom};
+
+use crate::spec::ToolSpecs;
 use crate::unit::UnitView;
 use crate::versions::{Identity, VersionCache, version_in};
 
@@ -182,7 +185,7 @@ impl Unavailable {
         Note::new(self.note_kind(), self.to_string())
     }
 
-    fn from_provision(pin: &Pin, e: &ProvisionError, platform: Option<Platform>) -> Unavailable {
+    fn from_provision(pin: &Provision, e: &ProvisionError, platform: Option<Platform>) -> Unavailable {
         match e {
             ProvisionError::NoPlatform { .. } => Unavailable::NoPlatform {
                 tool: pin.tool.clone(),
@@ -320,7 +323,7 @@ impl<'w> ToolResolver<'w> {
             return Err(Unavailable::NoTool { tool: tool.clone() });
         };
         let mut fallback = None;
-        for s in &spec.tool.substitutes {
+        for s in &spec.substitutes {
             match &s.when {
                 SubstituteWhen::Holds(c) if unit.holds(c) => {
                     return self.resolve_one(unit, tool, &s.tool, false);
@@ -347,7 +350,7 @@ impl<'w> ToolResolver<'w> {
             Search::Failed(u) => return Err(u),
             Search::Missing { pin_missing: Some(u), .. } => return Err(u),
             Search::Missing { looked, pin_missing: None } => {
-                return Err(Unavailable::NotInstalled { label: spec.tool.label.clone(), looked });
+                return Err(Unavailable::NotInstalled { label: spec.label.clone(), looked });
             }
         };
         // A tool Forge does not drive is found and reported, never asked its version (06 "Tool"): it has the
@@ -371,8 +374,8 @@ impl<'w> ToolResolver<'w> {
         // R204: a copy found before the pin whose version no range covers gives way to the pin, when the tool has one.
         if spec.span(&version).is_none()
             && found.provenance != Provenance::Pin
-            && spec.tool.sources.iter().any(|s| matches!(s, SourceSpec::Pinned))
-            && let Some(pin) = spec.pin.as_ref()
+            && spec.sources.iter().any(|s| matches!(s, SourceSpec::Pinned))
+            && let Some(pin) = spec.provision.as_ref()
         {
             let exe = match self.provisioner.state(pin) {
                 InstallState::Installed { exe, .. } => Some(exe),
@@ -398,18 +401,17 @@ impl<'w> ToolResolver<'w> {
     }
 
     /// The executable names a source looks for: the `path` entry's names, else the tool id.
-    fn names(spec: &ToolSpec) -> Vec<String> {
-        spec.tool
-            .sources
+    fn names(spec: &Tool) -> Vec<String> {
+        spec.sources
             .iter()
             .find_map(|s| match s {
                 SourceSpec::Path { names } => Some(names.clone()),
                 _ => None,
             })
-            .unwrap_or_else(|| vec![spec.id().to_string()])
+            .unwrap_or_else(|| vec![spec.id.to_string()])
     }
 
-    fn on_path(&self, spec: &ToolSpec) -> Option<PathBuf> {
+    fn on_path(&self, spec: &Tool) -> Option<PathBuf> {
         Self::names(spec).iter().find_map(|n| self.runner.search().find(n))
     }
 
@@ -419,14 +421,14 @@ impl<'w> ToolResolver<'w> {
     fn launch_words(
         &self,
         unit: &dyn UnitView,
-        spec: &ToolSpec,
+        spec: &Tool,
         mut argv: Vec<String>,
         nested: bool,
     ) -> Option<Vec<String>> {
         let Ok(program) = ToolId::parse(&argv[0]) else {
             return Some(argv);
         };
-        let Some(launcher) = self.specs.get(&program).filter(|l| l.id() != spec.id()) else {
+        let Some(launcher) = self.specs.get(&program).filter(|l| l.id != spec.id) else {
             return Some(argv);
         };
         if nested {
@@ -435,7 +437,7 @@ impl<'w> ToolResolver<'w> {
         let words = match self.resolve_one(unit, &program, &program, true) {
             Ok(t) => t.argv,
             Err(_) => {
-                let pin = launcher.pin.as_ref()?;
+                let pin = launcher.provision.as_ref()?;
                 let exe = match self.provisioner.state(pin) {
                     InstallState::Installed { exe, .. } => exe,
                     _ if self.net() == NetPolicy::Allowed => self.provisioner.ensure(pin).ok()?,
@@ -448,11 +450,11 @@ impl<'w> ToolResolver<'w> {
         Some(argv)
     }
 
-    fn search(&self, unit: &dyn UnitView, spec: &ToolSpec, nested: bool) -> Search {
+    fn search(&self, unit: &dyn UnitView, spec: &Tool, nested: bool) -> Search {
         let mut looked = Vec::new();
         let mut pin_missing = None;
         let names = Self::names(spec);
-        for source in &spec.tool.sources {
+        for source in &spec.sources {
             match source {
                 SourceSpec::Project { configured, runtime } => {
                     looked.push(Provenance::Repo);
@@ -485,7 +487,7 @@ impl<'w> ToolResolver<'w> {
                 }
                 SourceSpec::Pinned => {
                     looked.push(Provenance::Pin);
-                    let Some(pin) = spec.pin.as_ref() else {
+                    let Some(pin) = spec.provision.as_ref() else {
                         continue;
                     };
                     let state = self.provisioner.state(pin);
@@ -554,7 +556,7 @@ impl<'w> ToolResolver<'w> {
         Search::Missing { looked, pin_missing }
     }
 
-    fn pinned(pin: &Pin, exe: PathBuf, provenance: Provenance) -> Found {
+    fn pinned(pin: &Provision, exe: PathBuf, provenance: Provenance) -> Found {
         Found {
             argv: vec![exe.to_string_lossy().into_owned()],
             exe,
@@ -563,31 +565,25 @@ impl<'w> ToolResolver<'w> {
         }
     }
 
-    fn version_of(&self, unit: &dyn UnitView, spec: &ToolSpec, found: &Found) -> Option<Version> {
-        match &spec.version.query {
-            VersionQuery::Manifest => {
-                let real = fs::canonicalize(&found.exe).unwrap_or_else(|_| found.exe.clone());
-                unit.manifest_version(spec, &real)
-            }
-            VersionQuery::Output { args, caching } => {
-                // A launcher's or a per-run version is asked once per run and never kept (06.13, 06.14).
-                if found.provenance == Provenance::Launcher || *caching == Caching::PerRun {
-                    let key = format!("{}|{}", found.argv.join(" "), args.join(" "));
-                    if let Ok(mut m) = self.per_run.lock() {
-                        return m.entry(key).or_insert_with(|| self.ask(spec, &found.argv, args)).clone();
-                    }
-                    return self.ask(spec, &found.argv, args);
-                }
-                self.ask_cached(spec, &found.exe, &found.argv)
-            }
+    fn version_of(&self, unit: &dyn UnitView, spec: &Tool, found: &Found) -> Option<Version> {
+        let read = &spec.version;
+        if read.from == VersionFrom::Manifest {
+            let real = fs::canonicalize(&found.exe).unwrap_or_else(|_| found.exe.clone());
+            return unit.manifest_version(spec, &real);
         }
+        // A launcher's or a per-run version is asked once per run and never kept (06.13, 06.14).
+        if found.provenance == Provenance::Launcher || !read.cached {
+            let key = format!("{}|{}", found.argv.join(" "), read.args.join(" "));
+            if let Ok(mut m) = self.per_run.lock() {
+                return m.entry(key).or_insert_with(|| self.ask(spec, &found.argv, &read.args)).clone();
+            }
+            return self.ask(spec, &found.argv, &read.args);
+        }
+        self.ask_cached(spec, &found.exe, &found.argv)
     }
 
-    fn ask_cached(&self, spec: &ToolSpec, exe: &Path, argv: &[String]) -> Option<Version> {
-        let args = match &spec.version.query {
-            VersionQuery::Output { args, .. } => args.clone(),
-            VersionQuery::Manifest => vec!["--version".to_owned()],
-        };
+    fn ask_cached(&self, spec: &Tool, exe: &Path, argv: &[String]) -> Option<Version> {
+        let args = spec.version.args.clone();
         let identity = Identity::of(exe);
         if let Some(id) = &identity
             && let Some(v) = self.versions.get(id, &args)
@@ -602,10 +598,10 @@ impl<'w> ToolResolver<'w> {
     }
 
     /// Runs the executable with the version words, through the runner (06.43).
-    fn ask(&self, spec: &ToolSpec, argv: &[String], args: &[String]) -> Option<Version> {
+    fn ask(&self, spec: &Tool, argv: &[String], args: &[String]) -> Option<Version> {
         let words: Vec<String> = argv.iter().chain(args).cloned().collect();
         let inv = self.runner.invocation(spec, &words).timeout(VERSION_TIMEOUT);
-        let out = self.runner.run(spec.id(), &inv).ok()?;
+        let out = self.runner.run(&spec.id, &inv).ok()?;
         version_in(&out.stdout).or_else(|| version_in(&out.stderr))
     }
 

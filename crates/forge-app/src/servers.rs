@@ -431,7 +431,7 @@ fn installed_packages(prefix: &Path, pattern: &str) -> Option<(String, PathBuf)>
 /// without Forge (`start.without_forge`, from the directory Claude Code started in); its tools load with the
 /// session.
 fn mcp_entry(tool: &ToolId, mcp: &Value, specs: &ToolSpecs) -> Value {
-    let pin = specs.get(tool).and_then(|s| s.pin.as_ref());
+    let pin = specs.get(tool).and_then(|s| s.provision.as_ref());
     let (package, version) = match pin {
         Some(p) => match &p.source {
             PinSource::Package(pk) => (pk.name.clone(), p.version.to_string()),
@@ -444,7 +444,7 @@ fn mcp_entry(tool: &ToolId, mcp: &Value, specs: &ToolSpecs) -> Value {
             PinSource::Package(pk) => specs.installer(&pk.ecosystem),
             PinSource::Release(_) => None,
         })
-        .and_then(|i| i.pin.as_ref()?.installs.as_ref()?.runtime.as_ref().map(|(_, v)| v.clone()))
+        .and_then(|i| i.provision.as_ref()?.installs.as_ref()?.runtime.as_ref().map(|r| r.version.clone()))
         .unwrap_or_default();
     let vars = [("runtime", runtime), ("package", package), ("version", version), ("tool", tool.to_string())];
     let fill = |w: &str| vars.iter().fold(w.to_owned(), |t, (k, v)| t.replace(&format!("{{{k}}}"), v));

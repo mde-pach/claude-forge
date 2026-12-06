@@ -19,7 +19,7 @@ use forge_packs::model::keys::{
     Absent, Comparison, KeyAssert, KeyCheck, Keys, KeysFile, Pick, Presence, Requirement, VersionAtLeast,
 };
 use forge_packs::model::values::DataFormat;
-use forge_tools::config::{OnMissingTable, Presence as ConfigPresence, Within};
+use forge_tools::config::Within;
 use serde_json::{Map, Value};
 
 use self::doc::locate;
@@ -335,7 +335,7 @@ fn config_places(exec: &Exec<'_>, tool: &forge_core::ids::ToolId, pick: Pick) ->
                 Within::Table(t) => Some(t.join(".")),
                 Within::Section(s) => Some(s.clone()),
             },
-            always: l.presence == ConfigPresence::Always || l.missing == OnMissingTable::EndSearch,
+            always: l.always || l.ends_search,
         })
         .collect()
 }

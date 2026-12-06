@@ -1,9 +1,9 @@
-//! Readers (06.70–06.83): how one operation's output becomes findings. A [`ReaderSpec`] is the typed `read.<op>`
-//! section; [`ReaderSpec::read`] reads one run's output into [`Hit`]s (or a typed skip with its note), and a hit
+//! Readers (06.70–06.83): how one operation's output becomes findings. A [`Reader`] is forge-packs' typed
+//! `read.<op>` section; [`read`] reads one run's output into [`Hit`]s (or a typed skip with its note), and a hit
 //! becomes a core [`Finding`] of the rule that ran it.
 //!
 //! What a reader decides about the run around it (which files it gets, `each`, `writes`, copies, the base,
-//! `shared`, attribution) is typed here and carried out by the run (forge-check, chapter 08).
+//! `shared`, attribution) is carried out by the run (forge-check, chapter 08).
 
 pub mod diagnostics;
 pub mod json;
@@ -14,245 +14,13 @@ use std::path::{Path, PathBuf};
 use fancy_regex::Regex;
 use forge_core::ids::{RuleId, ToolId};
 use forge_core::output::{Finding, Location, Note, NoteKind, NoteSubject, Position, Severity};
-use forge_packs::ids::DataName;
-use forge_packs::model::condition::{Condition, Run};
-use forge_packs::model::support::Reader;
-use serde::Deserialize;
+pub use forge_packs::model::tool_diagnostics::Diagnostics;
+pub use forge_packs::model::tool_reader::{
+    ArgsFrom, Attribute, BaseCopy, Each, FailsOn, FilesFrom, Format, LinePattern, LineRead, LineRole, Locating, NoBase,
+    Reader, ReportFile, Written, WrittenFrom,
+};
 
 use crate::output::ToolOutput;
-use crate::spec::SpecError;
-use diagnostics::DiagnosticsSpec;
-use json::{JsonRead, JsonReadWire};
-
-// ---------------------------------------------------------------------------------------------------------------
-// The spec
-
-#[derive(Deserialize)]
-struct ReaderWire {
-    args: Option<String>,
-    files: Option<String>,
-    role: Option<String>,
-    names: Option<Vec<String>>,
-    each: Option<String>,
-    writes: Option<BTreeMap<String, WrittenWire>>,
-    copies: Option<CopiesWire>,
-    base: Option<BaseWire>,
-    report: Option<serde_json::Value>,
-    cannot: Option<Vec<CannotWire>>,
-    shared: Option<bool>,
-    exit: Option<ExitWire>,
-    fails: Option<String>,
-    fails_on: Option<String>,
-    skips: Option<Vec<SkipWire>>,
-    format: Option<String>,
-    json: Option<JsonReadWire>,
-    lines: Option<Vec<LineWire>>,
-    unmatched: Option<bool>,
-    on_file: Option<bool>,
-    zero_based: Option<bool>,
-    severity: Option<SeverityWire>,
-    keep: Option<String>,
-    attribute: Option<AttributeWire>,
-    // `when` is the Catalog's compiled condition.
-    #[serde(rename = "when")]
-    _when: Option<serde_json::Value>,
-}
-
-#[derive(Deserialize)]
-struct WrittenWire {
-    file: String,
-    text: Option<String>,
-    data: Option<String>,
-    blocks: Option<BlocksWire>,
-}
-
-#[derive(Deserialize)]
-struct BlocksWire {
-    files: Vec<String>,
-    keep: Vec<String>,
-}
-
-#[derive(Deserialize)]
-struct CopiesWire {
-    neutralise: Option<BTreeMap<String, String>>,
-}
-
-#[derive(Deserialize)]
-struct BaseWire {
-    files: Option<Vec<String>>,
-    tree: Option<bool>,
-}
-
-#[derive(Deserialize)]
-struct CannotWire {
-    names: Vec<String>,
-    says: String,
-}
-
-#[derive(Deserialize)]
-struct ExitWire {
-    ok: Option<Vec<i32>>,
-    found: Option<Vec<i32>>,
-}
-
-#[derive(Deserialize)]
-struct SkipWire {
-    on: Option<String>,
-    pattern: String,
-    says: String,
-}
-
-#[derive(Deserialize)]
-struct LineWire {
-    on: Option<String>,
-    pattern: String,
-    says: Option<String>,
-    start: Option<bool>,
-    adds: Option<bool>,
-    end: Option<bool>,
-    once: Option<bool>,
-    sets: Option<BTreeMap<String, String>>,
-}
-
-#[derive(Deserialize)]
-struct SeverityWire {
-    field: Option<String>,
-    error: Option<Vec<String>>,
-    advice: Option<Vec<String>>,
-}
-
-#[derive(Deserialize)]
-struct AttributeWire {
-    key: String,
-    rerun: Option<bool>,
-    no_base: Option<String>,
-}
-
-/// What the reader appends to the operation's arguments (`args`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ArgsFrom {
-    /// Nothing.
-    Nothing,
-    /// The files it gets.
-    Files,
-    /// The codes of the rules that call it.
-    Codes,
-}
-
-/// Which files the reader gets (`files`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum FilesFrom {
-    /// The files the caller gives.
-    Given,
-    /// The files in the rule's scope.
-    Scope,
-    /// The change's files.
-    Change,
-    /// None.
-    None,
-    /// The top-level files named by `names`.
-    Top,
-}
-
-/// How often the operation runs (`each`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Each {
-    /// Once.
-    Run,
-    /// Once per file.
-    File,
-    /// Once per directory.
-    Dir,
-}
-
-/// What a written file holds.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum WrittenFrom {
-    /// This text.
-    Text(String),
-    /// A `data/<name>.yaml` key's value.
-    Data(String),
-    /// Blocks kept from the project's files.
-    Blocks {
-        /// The files, the first that exists.
-        files: Vec<String>,
-        /// The keys kept.
-        keep: Vec<String>,
-    },
-    /// Nothing but its name.
-    Empty,
-}
-
-/// A file Forge writes for the run, named by a placeholder (`writes.<name>`).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Written {
-    /// Its file name in the scratch directory.
-    pub file: String,
-    /// What it holds.
-    pub from: WrittenFrom,
-}
-
-/// The base copy a reader needs (`base`).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum BaseCopy {
-    /// These files of the base.
-    Files(Vec<String>),
-    /// The whole base tree.
-    Tree,
-}
-
-/// Where the report is read from (`report`).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ReportFile {
-    /// The output.
-    Output,
-    /// A file Forge names (`{report}`).
-    Forge,
-    /// A file of this name in the scratch directory.
-    Named(String),
-}
-
-/// Whether one run serves every enforcement that reads it (`shared`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Sharing {
-    /// Each enforcement runs it.
-    PerEnforcement,
-    /// Once per run (06.72).
-    Shared,
-}
-
-/// Which note a run that could not run gives (`fails_on`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum FailsOn {
-    /// `forge-failure`.
-    Forge,
-    /// `machine`.
-    Machine,
-}
-
-/// The output format (`format`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Format {
-    /// Lines.
-    Lines,
-    /// A JSON document.
-    Json,
-    /// GitHub annotations (`::error file=…,line=…::message`).
-    Annotations,
-}
-
-/// What a line pattern does.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LineRole {
-    /// It gives a finding.
-    Finding,
-    /// It starts a finding the next lines add to.
-    Start,
-    /// It adds its fields to the started finding (or, on a JSON item, to the item).
-    Adds,
-    /// It ends the started finding.
-    End,
-}
 
 /// Whether a finding is reported by every enforcement or by the first that reads it (`once`, 06.72).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -263,388 +31,37 @@ pub enum Once {
     First,
 }
 
-/// A line pattern (`lines[]`).
-#[derive(Debug, Clone)]
-pub struct LinePattern {
-    /// The text matched on a JSON item (`{message}` by default).
-    pub on: Option<String>,
-    /// The pattern; its named groups become fields.
-    pub pattern: Regex,
-    /// The message template (`{message}` by default).
-    pub says: Option<String>,
-    /// What it does.
-    pub role: LineRole,
-    /// Once per run or per enforcement.
-    pub once: Once,
-    /// Fields set from templates.
-    pub sets: BTreeMap<String, String>,
-}
-
-/// A skip (`skips[]`): output matching `pattern` on a status other than ok gives a `machine` note.
-#[derive(Debug, Clone)]
-pub struct Skip {
-    /// The text matched (the output by default; a template over an item's fields in an audit report).
-    pub on: Option<String>,
-    /// The pattern.
-    pub pattern: Regex,
-    /// The note's text.
-    pub says: String,
-}
-
-/// `severity`: which levels are errors, which advice, the rest no finding (06.79).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SeverityMap {
-    /// The field holding the level.
-    pub field: String,
-    /// Levels that block (`*`: every one).
-    pub error: Vec<String>,
-    /// Levels that never block (`*`: every other).
-    pub advice: Vec<String>,
-}
-
-impl SeverityMap {
-    /// What a level is: `Some(severity)`, or `None` for no finding.
-    pub fn of(&self, level: &str) -> Option<Severity> {
-        let has = |l: &[String]| l.iter().any(|x| x == level || x == "*");
-        if self.error.iter().any(|x| x == level) {
-            Some(Severity::Error)
-        } else if self.advice.iter().any(|x| x == level) {
-            Some(Severity::Advice)
-        } else if has(&self.error) {
-            Some(Severity::Error)
-        } else if has(&self.advice) {
-            Some(Severity::Advice)
-        } else {
-            None
-        }
+/// Reads one run's output (06.73–06.79): the exit status classified, skips, then the lines or the JSON report.
+pub fn read(reader: &Reader, out: &ToolOutput, ctx: &ReadContext<'_>) -> ReadOutcome {
+    let both = out.both();
+    let status = out.code().unwrap_or(-1);
+    let ok = reader.exit.ok.contains(&status);
+    let found = reader.exit.found.contains(&status);
+    if !ok && let Some(s) = reader.skips.iter().find(|s| s.pattern.is_match(&both)) {
+        return ReadOutcome::Skipped(ctx.note(NoteKind::Machine, ctx.render(&s.says, &BTreeMap::new())));
     }
-}
-
-/// How a whole-project reader's findings are attributed to the change (chapter 08 applies it).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Attribute {
-    /// The template that identifies a finding across the base and the change (never its line).
-    pub key: String,
-    /// Whether the same run on the base removes findings it also had.
-    pub rerun: Rerun,
-    /// What a finding becomes without a base (`no_base: advice`).
-    pub no_base: NoBase,
-}
-
-/// `attribute.rerun`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Rerun {
-    /// No base run.
-    No,
-    /// The base run removes findings it also had.
-    OnBase,
-}
-
-/// `attribute.no_base`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum NoBase {
-    /// As read.
-    Keep,
-    /// Advice.
-    Advice,
-}
-
-/// A reader (`read.<op>`), typed.
-#[derive(Debug, Clone)]
-pub struct ReaderSpec {
-    /// Where it applies.
-    pub when: Condition<Run>,
-    /// The data names it writes from.
-    pub data: Vec<DataName>,
-    /// What it appends to the arguments.
-    pub args: ArgsFrom,
-    /// The files it gets.
-    pub files: FilesFrom,
-    /// The role of those files.
-    pub role: Option<String>,
-    /// File names (`top`, `cannot`).
-    pub names: Vec<String>,
-    /// How often it runs.
-    pub each: Each,
-    /// The files it writes, by placeholder.
-    pub writes: BTreeMap<String, Written>,
-    /// Whether it runs on Forge's copies of its files (`copies`): from a directory holding only them, so the
-    /// project's own files there (an ignore file, a config) are not read.
-    pub copied: bool,
-    /// Texts neutralised in Forge's copies of the files.
-    pub neutralise: BTreeMap<String, String>,
-    /// The base copy it needs.
-    pub base: Option<BaseCopy>,
-    /// Where its report is.
-    pub report: ReportFile,
-    /// File names it cannot check, with the note.
-    pub cannot: Vec<(Vec<String>, String)>,
-    /// Whether one run serves every enforcement.
-    pub sharing: Sharing,
-    /// Exit statuses meaning it ran.
-    pub ok: Vec<i32>,
-    /// Exit statuses meaning it found something.
-    pub found: Vec<i32>,
-    /// The note when it could not run.
-    pub fails: Option<String>,
-    /// That note's kind.
-    pub fails_on: FailsOn,
-    /// Skips.
-    pub skips: Vec<Skip>,
-    /// The format.
-    pub format: Format,
-    /// How a JSON report is read.
-    pub json: Option<JsonRead>,
-    /// Line patterns.
-    pub lines: Vec<LinePattern>,
-    /// Whether unmatched lines are findings.
-    pub unmatched: Unmatched,
-    /// Whether a finding without a path is about the run's file (`on_file`).
-    pub on_file: OnFile,
-    /// Whether lines and columns count from 0.
-    pub numbering: Numbering,
-    /// Severity.
-    pub severity: Option<SeverityMap>,
-    /// A data key of codes kept.
-    pub keep: Option<String>,
-    /// Attribution.
-    pub attribute: Option<Attribute>,
-}
-
-/// `unmatched`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Unmatched {
-    /// Dropped.
-    Dropped,
-    /// Findings without a location.
-    Findings,
-}
-
-/// `on_file`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OnFile {
-    /// About no file.
-    Nowhere,
-    /// About the run's file.
-    RunFile,
-}
-
-/// `zero_based`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Numbering {
-    /// From 1.
-    OneBased,
-    /// From 0.
-    ZeroBased,
-}
-
-fn re(tool: &ToolId, p: &str) -> Result<Regex, SpecError> {
-    Regex::new(p).map_err(|e| SpecError { tool: tool.clone(), section: "read", why: e.to_string() })
-}
-
-fn flag(v: Option<bool>) -> bool {
-    v == Some(true)
-}
-
-pub(crate) fn lines_of(tool: &ToolId, lines: Option<Vec<LineWireExt>>) -> Result<Vec<LinePattern>, SpecError> {
-    lines
-        .unwrap_or_default()
-        .into_iter()
-        .map(|l| {
-            let l = l.0;
-            Ok(LinePattern {
-                on: l.on,
-                pattern: re(tool, &l.pattern)?,
-                says: l.says,
-                role: if flag(l.start) {
-                    LineRole::Start
-                } else if flag(l.adds) {
-                    LineRole::Adds
-                } else if flag(l.end) {
-                    LineRole::End
-                } else {
-                    LineRole::Finding
-                },
-                once: if flag(l.once) { Once::First } else { Once::Each },
-                sets: l.sets.unwrap_or_default(),
-            })
-        })
-        .collect()
-}
-
-/// A line pattern as written, shared with the audit's report.
-#[derive(Deserialize)]
-#[serde(transparent)]
-pub(crate) struct LineWireExt(LineWire);
-
-pub(crate) fn severity_of(w: Option<SeverityWireExt>) -> Option<SeverityMap> {
-    w.map(|s| {
-        let s = s.0;
-        SeverityMap {
-            field: s.field.unwrap_or_else(|| "level".to_owned()),
-            error: s.error.unwrap_or_default(),
-            advice: s.advice.unwrap_or_default(),
-        }
-    })
-}
-
-/// A severity map as written, shared with the audit's report.
-#[derive(Deserialize)]
-#[serde(transparent)]
-pub(crate) struct SeverityWireExt(SeverityWire);
-
-/// Exit statuses as written, shared with the audit's report.
-#[derive(Deserialize)]
-#[serde(transparent)]
-pub(crate) struct ExitWireExt(ExitWire);
-
-pub(crate) fn exit_of(w: Option<ExitWireExt>) -> (Vec<i32>, Vec<i32>) {
-    match w {
-        Some(e) => (e.0.ok.unwrap_or_else(|| vec![0]), e.0.found.unwrap_or_default()),
-        None => (vec![0], Vec::new()),
-    }
-}
-
-pub(crate) fn format_of(f: Option<&str>) -> Format {
-    match f {
-        Some("json") => Format::Json,
-        Some("annotations") => Format::Annotations,
-        _ => Format::Lines,
-    }
-}
-
-impl ReaderSpec {
-    pub(crate) fn parse(tool: &ToolId, r: &Reader) -> Result<ReaderSpec, SpecError> {
-        let err = |why: String| SpecError { tool: tool.clone(), section: "read", why };
-        let w: ReaderWire = serde_json::from_value(r.spec.value().clone()).map_err(|e| err(e.to_string()))?;
-        let writes = w
-            .writes
-            .unwrap_or_default()
-            .into_iter()
-            .map(|(k, v)| {
-                let from = match (v.text, v.data, v.blocks) {
-                    (Some(t), _, _) => WrittenFrom::Text(t),
-                    (None, Some(d), _) => WrittenFrom::Data(d),
-                    (None, None, Some(b)) => WrittenFrom::Blocks { files: b.files, keep: b.keep },
-                    (None, None, None) => WrittenFrom::Empty,
-                };
-                (k, Written { file: v.file, from })
-            })
-            .collect();
-        let report = match w.report {
-            None | Some(serde_json::Value::Bool(false)) => ReportFile::Output,
-            Some(serde_json::Value::String(s)) => ReportFile::Named(s),
-            Some(_) => ReportFile::Forge,
+    let could_not = || {
+        let first = both.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("no output").to_owned();
+        let mut fields = BTreeMap::new();
+        fields.insert("why".to_owned(), first);
+        fields.insert("status".to_owned(), status.to_string());
+        let kind = match reader.fails_on {
+            FailsOn::Forge => NoteKind::ForgeFailure,
+            FailsOn::Machine => NoteKind::Machine,
         };
-        let skips = w
-            .skips
-            .unwrap_or_default()
-            .into_iter()
-            .map(|s| Ok(Skip { on: s.on, pattern: re(tool, &s.pattern)?, says: s.says }))
-            .collect::<Result<_, SpecError>>()?;
-        let (ok, found) = exit_of(w.exit.map(ExitWireExt));
-        Ok(ReaderSpec {
-            when: r.when.clone(),
-            data: r.data.clone(),
-            args: match w.args.as_deref() {
-                Some("files") => ArgsFrom::Files,
-                Some("codes") => ArgsFrom::Codes,
-                _ => ArgsFrom::Nothing,
-            },
-            files: match w.files.as_deref() {
-                Some("scope") => FilesFrom::Scope,
-                Some("change") => FilesFrom::Change,
-                Some("none") => FilesFrom::None,
-                Some("top") => FilesFrom::Top,
-                _ => FilesFrom::Given,
-            },
-            role: w.role,
-            names: w.names.unwrap_or_default(),
-            each: match w.each.as_deref() {
-                Some("file") => Each::File,
-                Some("dir") => Each::Dir,
-                _ => Each::Run,
-            },
-            writes,
-            copied: w.copies.is_some(),
-            neutralise: w.copies.and_then(|c| c.neutralise).unwrap_or_default(),
-            base: w.base.map(
-                |b| {
-                    if flag(b.tree) { BaseCopy::Tree } else { BaseCopy::Files(b.files.unwrap_or_default()) }
-                },
-            ),
-            report,
-            cannot: w.cannot.unwrap_or_default().into_iter().map(|c| (c.names, c.says)).collect(),
-            sharing: if flag(w.shared) { Sharing::Shared } else { Sharing::PerEnforcement },
-            ok,
-            found,
-            fails: w.fails,
-            fails_on: if w.fails_on.as_deref() == Some("machine") { FailsOn::Machine } else { FailsOn::Forge },
-            skips,
-            format: format_of(w.format.as_deref()),
-            json: w.json.map(|j| j.typed().map_err(err)).transpose()?,
-            lines: lines_of(tool, w.lines.map(|v| v.into_iter().map(LineWireExt).collect()))?,
-            unmatched: if flag(w.unmatched) { Unmatched::Findings } else { Unmatched::Dropped },
-            on_file: if flag(w.on_file) { OnFile::RunFile } else { OnFile::Nowhere },
-            numbering: if flag(w.zero_based) { Numbering::ZeroBased } else { Numbering::OneBased },
-            severity: severity_of(w.severity.map(SeverityWireExt)),
-            keep: w.keep,
-            attribute: w.attribute.map(|a| Attribute {
-                key: a.key,
-                rerun: if flag(a.rerun) { Rerun::OnBase } else { Rerun::No },
-                no_base: if a.no_base.is_some() { NoBase::Advice } else { NoBase::Keep },
-            }),
-        })
+        let says = reader.fails.as_deref().unwrap_or("{tool} could not run ({why})");
+        ReadOutcome::Skipped(ctx.note(kind, ctx.render(says, &fields)))
+    };
+    if !ok && !found {
+        return could_not();
     }
-
-    /// The lines part of the reader, for [`read_items`].
-    pub fn lines_reader(&self) -> LinesReader<'_> {
-        LinesReader {
-            format: self.format,
-            json: self.json.as_ref(),
-            lines: &self.lines,
-            unmatched: self.unmatched,
-            on_file: self.on_file,
-            numbering: self.numbering,
-            severity: self.severity.as_ref(),
-        }
-    }
-
-    /// Reads one run's output (06.73–06.79): the exit status classified, skips, then the lines or the JSON
-    /// report.
-    pub fn read(&self, out: &ToolOutput, ctx: &ReadContext<'_>) -> ReadOutcome {
-        let both = out.both();
-        let status = out.code().unwrap_or(-1);
-        let ok = self.ok.contains(&status);
-        let found = self.found.contains(&status);
-        if !ok {
-            for s in &self.skips {
-                if s.pattern.is_match(&both).unwrap_or(false) {
-                    return ReadOutcome::Skipped(ctx.note(NoteKind::Machine, ctx.render(&s.says, &BTreeMap::new())));
-                }
-            }
-        }
-        let could_not = || {
-            let first = both.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("no output").to_owned();
-            let mut fields = BTreeMap::new();
-            fields.insert("why".to_owned(), first);
-            fields.insert("status".to_owned(), status.to_string());
-            let kind = match self.fails_on {
-                FailsOn::Forge => NoteKind::ForgeFailure,
-                FailsOn::Machine => NoteKind::Machine,
-            };
-            let says = self.fails.as_deref().unwrap_or("{tool} could not run ({why})");
-            ReadOutcome::Skipped(ctx.note(kind, ctx.render(says, &fields)))
-        };
-        if !ok && !found {
-            return could_not();
-        }
-        let text = match (&self.report, ctx.report) {
-            (ReportFile::Output, _) => both.clone(),
-            (_, Some(r)) => crate::output::strip_ansi(r),
-            (_, None) => String::new(),
-        };
-        let hits = match read_items(&self.lines_reader(), &text, status, ctx) {
+    let text = match (&reader.report, ctx.report) {
+        (ReportFile::Output, _) => both.clone(),
+        (_, Some(r)) => crate::output::strip_ansi(r),
+        (_, None) => String::new(),
+    };
+    let hits =
+        match read_items(&reader.read, reader.locating, &text, status, ctx) {
             Ok(h) => h,
             Err(why) => {
                 return ReadOutcome::Skipped(ctx.note(
@@ -653,30 +70,10 @@ impl ReaderSpec {
                 ));
             }
         };
-        if found && hits.is_empty() {
-            return could_not();
-        }
-        ReadOutcome::Hits(hits)
+    if found && hits.is_empty() {
+        return could_not();
     }
-}
-
-/// The line-reading part of a reader (also an audit's report).
-#[derive(Debug, Clone, Copy)]
-pub struct LinesReader<'a> {
-    /// The format.
-    pub format: Format,
-    /// The JSON reading.
-    pub json: Option<&'a JsonRead>,
-    /// The patterns.
-    pub lines: &'a [LinePattern],
-    /// Unmatched lines.
-    pub unmatched: Unmatched,
-    /// Findings without a path.
-    pub on_file: OnFile,
-    /// Line numbering.
-    pub numbering: Numbering,
-    /// Severity.
-    pub severity: Option<&'a SeverityMap>,
+    ReadOutcome::Hits(hits)
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -781,7 +178,7 @@ pub struct ReadContext<'a> {
     /// The report file's text, for a reader with `report`.
     pub report: Option<&'a str>,
     /// The diagnostics forms whose summary lines are dropped (06.78).
-    pub diagnostics: Option<&'a DiagnosticsSpec>,
+    pub diagnostics: Option<&'a Diagnostics>,
 }
 
 impl ReadContext<'_> {
@@ -921,16 +318,22 @@ fn line_quoting(root: &Path, path: &str, needle: &str) -> Option<u32> {
 
 /// Reads a report's text (or the output) with a reader's line part (06.75–06.79). `Err` when a JSON report
 /// cannot be read.
-pub fn read_items(r: &LinesReader<'_>, text: &str, status: i32, ctx: &ReadContext<'_>) -> Result<Vec<Hit>, String> {
+pub fn read_items(
+    r: &LineRead,
+    locating: Locating,
+    text: &str,
+    status: i32,
+    ctx: &ReadContext<'_>,
+) -> Result<Vec<Hit>, String> {
     let prefixes = ctx.prefixes();
     let mut hits = Vec::new();
     let emit = |fields: BTreeMap<String, String>, p: Option<&LinePattern>, hits: &mut Vec<Hit>| {
-        if let Some(h) = make_hit(r, ctx, fields, p) {
+        if let Some(h) = make_hit(r, locating, ctx, fields, p) {
             hits.push(h);
         }
     };
     if r.format == Format::Json {
-        let Some(spec) = r.json else {
+        let Some(spec) = &r.json else {
             return Ok(Vec::new());
         };
         let doc = json::document(text, &spec.items)?;
@@ -942,7 +345,7 @@ pub fn read_items(r: &LinesReader<'_>, text: &str, status: i32, ctx: &ReadContex
                 fields.insert("path".to_owned(), ctx.repo_path(&prefixes, &path));
             }
             fields.insert("status".to_owned(), status.to_string());
-            let matched = if r.lines.is_empty() { Some((fields, None)) } else { matched(r.lines, fields) };
+            let matched = if r.lines.is_empty() { Some((fields, None)) } else { matched(&r.lines, fields) };
             let Some((fields, p)) = matched else { continue };
             let before = hits.len();
             emit(fields, p, &mut hits);
@@ -969,8 +372,8 @@ pub fn read_items(r: &LinesReader<'_>, text: &str, status: i32, ctx: &ReadContex
             }
             Format::Lines | Format::Json => raw.to_owned(),
         };
-        let Some((p, got)) = r.lines.iter().find_map(|p| fields_of(&p.pattern, &subject).map(|f| (p, f))) else {
-            if r.unmatched == Unmatched::Findings && !raw.trim().is_empty() {
+        let Some((p, got)) = r.lines.iter().find_map(|p| fields_of(p.pattern.regex(), &subject).map(|f| (p, f))) else {
+            if locating.unmatched && !raw.trim().is_empty() {
                 hits.push(Hit::whole(ctx.clean(&prefixes, raw)));
             }
             continue;
@@ -987,7 +390,7 @@ pub fn read_items(r: &LinesReader<'_>, text: &str, status: i32, ctx: &ReadContex
             }
         }
         fields.insert("status".to_owned(), status.to_string());
-        match p.role {
+        match p.role() {
             LineRole::End => {
                 if let Some((f, pp)) = pending.take() {
                     emit(f, Some(pp), &mut hits);
@@ -1023,7 +426,7 @@ fn matched(
 ) -> Option<(BTreeMap<String, String>, Option<&LinePattern>)> {
     for p in patterns {
         let on = render(p.on.as_deref().unwrap_or("{message}"), &plain(&fields));
-        let Some(mut got) = fields_of(&p.pattern, &on) else {
+        let Some(mut got) = fields_of(p.pattern.regex(), &on) else {
             continue;
         };
         let mut both = fields.clone();
@@ -1031,7 +434,7 @@ fn matched(
         for (k, t) in &p.sets {
             got.insert(k.clone(), render(t, &plain(&both)));
         }
-        if p.role == LineRole::Adds {
+        if p.role() == LineRole::Adds {
             for (k, v) in got {
                 fields.entry(k).or_insert(v);
             }
@@ -1044,16 +447,17 @@ fn matched(
 }
 
 fn make_hit(
-    r: &LinesReader<'_>,
+    r: &LineRead,
+    locating: Locating,
     ctx: &ReadContext<'_>,
     mut fields: BTreeMap<String, String>,
     p: Option<&LinePattern>,
 ) -> Option<Hit> {
-    let severity = match r.severity {
+    let severity = match &r.severity {
         Some(sev) => sev.of(fields.get(&sev.field).map_or("", String::as_str))?,
         None => Severity::Error,
     };
-    if r.numbering == Numbering::ZeroBased {
+    if locating.zero_based {
         for k in ["line", "column"] {
             if let Some(n) = fields.get(k).and_then(|v| v.parse::<u32>().ok()) {
                 fields.insert(k.to_owned(), (n + 1).to_string());
@@ -1061,7 +465,7 @@ fn make_hit(
         }
     }
     let mut path = fields.get("path").filter(|p| !p.is_empty()).cloned();
-    if path.is_none() && r.on_file == OnFile::RunFile {
+    if path.is_none() && locating.on_file {
         path = ctx.file.map(str::to_owned);
     }
     let line = path.as_ref().and_then(|_| fields.get("line").and_then(|l| l.parse::<u32>().ok()));
@@ -1082,6 +486,6 @@ fn make_hit(
         severity,
         fields,
         lists: BTreeMap::new(),
-        once: p.map_or(Once::Each, |p| p.once),
+        once: if p.is_some_and(|p| p.once) { Once::First } else { Once::Each },
     })
 }

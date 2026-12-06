@@ -176,7 +176,7 @@ impl Catalog {
     pub fn include_setup(&self, tool: &ToolId) -> Option<SetupId> {
         let t = self.tools.get(tool)?;
         let pack = t.provenance.owner.pack()?;
-        t.config.get("layering")?;
+        t.config.as_ref()?.layering.as_ref()?;
         SetupId::parse(&format!("{pack}/tools/{tool}")).ok()
     }
 }

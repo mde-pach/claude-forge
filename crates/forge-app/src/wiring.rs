@@ -16,6 +16,7 @@ use forge_packs::model::code::kind;
 use forge_packs::model::condition::{Condition, Run};
 use forge_packs::model::environment::Installed;
 use forge_packs::model::support::SubstituteWhen;
+use forge_packs::model::support::Tool;
 use forge_packs::{Catalog, CodeRef};
 use forge_sdk::Registry;
 use forge_sdk::sandbox::{SandboxRequest, SandboxValue};
@@ -25,7 +26,7 @@ use forge_tools::provision::{NetPolicy, ProvisionWorld, Provisioner};
 use forge_tools::resolve::ResolverParts;
 use forge_tools::runner::{SearchPath, ToolRunner};
 use forge_tools::versions::VersionCache;
-use forge_tools::{ToolResolver, ToolSpec, ToolSpecs, UnitView};
+use forge_tools::{ToolResolver, ToolSpecs, UnitView};
 use serde_json::Value;
 
 /// The data a code entry declares, as forge-sdk hands it to the code.
@@ -96,8 +97,8 @@ impl UnitView for FactsUnit {
         self.bins.clone()
     }
 
-    fn launch(&self, tool: &ToolSpec, runtime: Option<&str>) -> Option<Vec<String>> {
-        runtime.is_none().then(|| self.launches.get(tool.id().as_str()).cloned()).flatten()
+    fn launch(&self, tool: &Tool, runtime: Option<&str>) -> Option<Vec<String>> {
+        runtime.is_none().then(|| self.launches.get(tool.id.as_str()).cloned()).flatten()
     }
 
     fn holds(&self, when: &Condition<Run>) -> bool {
@@ -106,13 +107,9 @@ impl UnitView for FactsUnit {
 
     /// 06.15: walking up from the executable's real path, the first directory holding an ecosystem's manifest
     /// whose name is the tool's package gives the version.
-    fn manifest_version(&self, tool: &ToolSpec, real_exe: &Path) -> Option<Version> {
-        let wanted: Vec<(&Installed, &String)> = tool
-            .tool
-            .packages
-            .iter()
-            .filter_map(|(eco, pkg)| self.installed.get(eco.as_str()).map(|i| (i, pkg)))
-            .collect();
+    fn manifest_version(&self, tool: &Tool, real_exe: &Path) -> Option<Version> {
+        let wanted: Vec<(&Installed, &String)> =
+            tool.packages.iter().filter_map(|(eco, pkg)| self.installed.get(eco.as_str()).map(|i| (i, pkg))).collect();
         for dir in real_exe.ancestors().skip(1) {
             for (i, pkg) in &wanted {
                 let Ok(text) = std::fs::read_to_string(dir.join(&i.manifest)) else {
@@ -256,7 +253,6 @@ fn launches(facts: &ProjectFacts<'_>, unit: UnitId) -> BTreeMap<String, Vec<Stri
 /// What the tool resolver of one invocation is built from: the tool specs, the search path, the version cache.
 pub(crate) struct ToolBase<'w> {
     pub(crate) specs: ToolSpecs,
-    pub(crate) refused: Vec<String>,
     versions: VersionCache,
     search: SearchPath,
     repo: RepoId,
@@ -264,26 +260,13 @@ pub(crate) struct ToolBase<'w> {
 }
 
 impl<'w> ToolBase<'w> {
-    /// The catalog's tools (those whose tool file forge-tools refuses are left out, with why), for `repo`.
+    /// The catalog's tools, for `repo`.
     pub(crate) fn new(world: &'w World, catalog: &Catalog, repo: RepoId) -> ToolBase<'w> {
-        let (specs, refused) = ToolBase::specs(catalog);
-        ToolBase::of_specs(world, specs, refused, repo)
+        ToolBase::of_specs(world, ToolSpecs::from_catalog(catalog), repo)
     }
 
-    /// The catalog's tool specs, and why each refused tool file is left out.
-    pub(crate) fn specs(catalog: &Catalog) -> (ToolSpecs, Vec<String>) {
-        match ToolSpecs::from_catalog(catalog) {
-            Ok(specs) => (specs, Vec::new()),
-            Err(errors) => {
-                let bad: Vec<_> = errors.iter().map(|e| e.tool.clone()).collect();
-                let ok = ToolSpecs::from_tools(catalog.tools().filter(|t| !bad.contains(&t.id))).unwrap_or_default();
-                (ok, errors.iter().map(ToString::to_string).collect())
-            }
-        }
-    }
-
-    /// [`ToolBase::new`] from specs already made ([`ToolBase::specs`]), for `repo`.
-    pub(crate) fn of_specs(world: &'w World, specs: ToolSpecs, refused: Vec<String>, repo: RepoId) -> ToolBase<'w> {
+    /// [`ToolBase::new`] from specs already made, for `repo`.
+    pub(crate) fn of_specs(world: &'w World, specs: ToolSpecs, repo: RepoId) -> ToolBase<'w> {
         let platform = Platform::current();
         let exposed = {
             let p = Provisioner::new(
@@ -297,11 +280,11 @@ impl<'w> ToolBase<'w> {
                 },
                 NetPolicy::Allowed,
             );
-            p.path_dirs(specs.iter().map(|s| s.id()))
+            p.path_dirs(specs.iter().map(|s| &s.id))
         };
         let search = SearchPath::new(exposed, world.env.path_dirs());
         let versions = VersionCache::new(&world.home);
-        ToolBase { specs, refused, versions, search, repo, world }
+        ToolBase { specs, versions, search, repo, world }
     }
 
     /// The resolver under `wants` (06.96), `FORGE_NO_DOWNLOAD` applied.
@@ -351,9 +334,4 @@ impl forge_model::ToolConfigs for ToolsConfigured<'_> {
     fn configured(&self, tool: &forge_core::ids::ToolId, unit_dir: &str) -> bool {
         self.specs.get(tool).is_none_or(|s| forge_tools::config::configured(s, self.root, unit_dir))
     }
-}
-
-/// The catalog's tools forge-tools accepts (a refused tool file is reported where the tools are resolved).
-pub(crate) fn accepted_specs(catalog: &Catalog) -> ToolSpecs {
-    ToolSpecs::from_tools(catalog.tools().filter(|t| ToolSpec::from_tool(t).is_ok())).unwrap_or_default()
 }

@@ -5,8 +5,9 @@ use std::path::Path;
 use std::sync::Mutex;
 
 use forge_core::ids::ToolId;
+use forge_packs::model::support::Tool;
 use forge_tools::runner::ToolRunner;
-use forge_tools::{BoundOp, OpCall, Refusal, Resolution, ToolResolver, ToolSpec, ToolSpecs, ToolTable, UnitView};
+use forge_tools::{BoundOp, OpCall, Refusal, Resolution, ToolResolver, ToolSpecs, ToolTable, UnitView};
 
 /// What a run asks of the tools.
 pub trait Tools: Sync {
@@ -20,7 +21,7 @@ pub trait Tools: Sync {
     fn runner(&self) -> ToolRunner<'_>;
 
     /// A tool's spec.
-    fn spec(&self, tool: &ToolId) -> Option<&ToolSpec>;
+    fn spec(&self, tool: &ToolId) -> Option<&Tool>;
 
     /// Every tool's spec.
     fn specs(&self) -> &ToolSpecs;
@@ -75,7 +76,7 @@ impl Tools for ToolBench<'_> {
         self.resolver.runner()
     }
 
-    fn spec(&self, tool: &ToolId) -> Option<&ToolSpec> {
+    fn spec(&self, tool: &ToolId) -> Option<&Tool> {
         self.resolver.specs().get(tool).map(AsRef::as_ref)
     }
 

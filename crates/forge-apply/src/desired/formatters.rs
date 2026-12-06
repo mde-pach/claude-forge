@@ -1,12 +1,13 @@
-//! The project's active formatters (10.13): a tool declaring the `format` operation that a rule binding everyone
-//! calls, in effect, in a unit, with the rule's scope there. The caller resolves each tool in its unit and hands
+//! The project's active formatters (10.13): a tool's formatting operation (`formats: true`, 06.148) that a rule
+//! binding everyone calls, in effect, in a unit, with the rule's scope there. The caller resolves each tool in its unit and hands
 //! forge-tools' [`forge_tools::format::Formatters`] the coverings; the diff formats through them.
 
 use forge_core::ids::ToolId;
 use forge_model::{Audience as Binds, Effect, Plan, ProjectFacts, ScopePath, UnitId, UnitScope};
+use forge_packs::ids::OpName;
 use forge_packs::model::items::{Action, Enforcement};
 use forge_tools::ToolSpecs;
-use forge_tools::format::{FORMAT_OP, formats};
+use forge_tools::format::format_op;
 
 /// One active formatter in one unit.
 pub struct ActiveFormatter<'p, 'c> {
@@ -25,16 +26,15 @@ impl ActiveFormatter<'_, '_> {
     }
 }
 
-/// The tools an enforcement calls as formatters: a `run` action calling the `format` operation. A `tool`
-/// enforcement (codes switched on) makes no formatter.
-fn called(e: &Enforcement) -> Vec<&ToolId> {
+/// The tool operations an enforcement's `run` actions call. A `tool` enforcement (codes switched on) calls none.
+fn called(e: &Enforcement) -> Vec<(&ToolId, &OpName)> {
     match e {
         Enforcement::Run(run) => std::iter::once(&run.whole)
             .chain(run.files.iter())
             .chain(run.format_stdin.iter())
             .filter_map(|a| match a {
-                Action::Tool { tool, op, .. } if op.as_str() == FORMAT_OP => Some(tool),
-                Action::Tool { .. } | Action::Shell { .. } | Action::Function { .. } | Action::Extension { .. } => None,
+                Action::Tool { tool, op, .. } => Some((tool, op)),
+                Action::Shell { .. } | Action::Function { .. } | Action::Extension { .. } => None,
             })
             .collect(),
         Enforcement::Tool(_)
@@ -51,8 +51,8 @@ pub fn formatters<'p, 'c>(plan: &'p Plan<'_, 'c>, specs: &ToolSpecs) -> Vec<Acti
     for r in plan.rules().filter(|r| r.binding.audience() == Binds::Everyone) {
         for u in &r.units {
             for e in u.enforcements.iter().filter(|e| !matches!(e.effect, Effect::NotInEffect(_))) {
-                for tool in called(e.enforcement) {
-                    if specs.get(tool).is_some_and(|s| formats(s)) {
+                for (tool, op) in called(e.enforcement) {
+                    if specs.get(tool).and_then(|s| format_op(s)) == Some(op) {
                         out.push(ActiveFormatter {
                             tool: tool.clone(),
                             unit: u.unit,

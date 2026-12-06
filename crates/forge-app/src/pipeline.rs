@@ -290,7 +290,7 @@ impl AppSetupRunner<'_, '_, '_> {
                 return None;
             };
             let tool = ToolId::parse(&value).ok()?;
-            self.resolver.specs().get(&tool).filter(|s| s.ops.contains_key(&add_dev)).map(|_| tool)
+            self.resolver.specs().get(&tool).filter(|s| s.operations.contains_key(&add_dev)).map(|_| tool)
         })
     }
 
@@ -334,7 +334,7 @@ impl SetupRunner for AppSetupRunner<'_, '_, '_> {
             });
             managed.then_some(id)
         })?;
-        let name = spec.tool.packages.get(ecosystem)?.clone();
+        let name = spec.packages.get(ecosystem)?.clone();
         let version = spec.oldest().map(|v| format!(">={v}")).unwrap_or_default();
         Some(DevPackage { name, version })
     }

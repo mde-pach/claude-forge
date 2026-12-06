@@ -27,14 +27,14 @@ pub enum Render {
 /// The network policy of a command that only reads (06.96: every other command is cache-only on the hot path).
 pub(crate) const READ_ONLY: NetPolicy = NetPolicy::CacheOnly(Offline::HotPath);
 
-/// The notes a report shows beyond the plan's: recorded by hooks (taken when `take`), ids that name nothing, tool
-/// files forge-tools refused, setups that could not be judged.
+/// The notes a report shows beyond the plan's: recorded by hooks (taken when `take`), ids that name nothing, setups
+/// that could not be judged.
 fn extra_notes(a: &Analysis<'_, '_, '_>, take: bool) -> Vec<Note> {
     let mut notes: Vec<Note> = a.ctx.launcher.cloned().into_iter().collect();
     if take {
         notes.extend(a.ctx.notes.take(&a.loaded.repo));
     }
-    let config = a.loaded.unknown_ids().into_iter().chain(a.tools.refused.iter().cloned());
+    let config = a.loaded.unknown_ids().into_iter();
     notes.extend(config.map(|t| Note::new(NoteKind::Config, t)));
     notes.extend(a.setup_notes.iter().map(|t| Note::new(NoteKind::Config, t.clone())));
     notes.extend(crate::pipeline::os_notes(a.plan));

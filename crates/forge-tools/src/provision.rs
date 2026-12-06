@@ -28,208 +28,16 @@ use forge_core::world::env::Switch;
 use forge_core::world::home::{Home, LayerAccess, RepoId};
 use forge_core::world::http::{Http, HttpError};
 use forge_core::world::proc::{Invocation, Proc};
-use forge_packs::model::condition::{Condition, Plan};
-use forge_packs::model::support::Provision;
+pub use forge_packs::model::tool_provision::{Asset, Installs, Package, PinSource, Provision, Release};
 use serde::{Deserialize, Serialize};
 
-use crate::spec::{SpecError, ToolSpecs};
+use crate::spec::ToolSpecs;
 
 /// Written last into a package install: its presence means the install completed (06.91).
 pub const MARKER: &str = ".forge-installed";
 
 // ---------------------------------------------------------------------------------------------------------------
 // The pin
-
-#[derive(Deserialize)]
-struct ProvisionWire {
-    version: String,
-    release: Option<ReleaseWire>,
-    package: Option<PackageWire>,
-    path: Option<Vec<String>>,
-    installs: Option<InstallsWire>,
-}
-
-#[derive(Deserialize)]
-struct ReleaseWire {
-    url: String,
-    files: Option<Vec<String>>,
-    assets: BTreeMap<String, AssetWire>,
-}
-
-#[derive(Deserialize)]
-struct AssetWire {
-    file: String,
-    sha256: String,
-}
-
-#[derive(Deserialize)]
-struct PackageWire {
-    from: String,
-    name: String,
-    binary: Option<String>,
-    sha256: Option<BTreeMap<String, String>>,
-}
-
-#[derive(Deserialize)]
-struct InstallsWire {
-    ecosystem: String,
-    args: Vec<String>,
-    env: Option<BTreeMap<String, String>>,
-    unset: Option<Vec<String>>,
-    manifest: Option<ManifestWire>,
-    bin: String,
-    launch: Option<Vec<String>>,
-    runtime: Option<RuntimeWire>,
-}
-
-#[derive(Deserialize)]
-struct ManifestWire {
-    file: String,
-    text: String,
-}
-
-#[derive(Deserialize)]
-struct RuntimeWire {
-    name: String,
-    version: String,
-}
-
-/// One platform's release asset.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Asset {
-    /// The file name under the release URL (`{version}` substituted when downloading).
-    pub file: String,
-    /// Its sha256.
-    pub sha256: Sha256Hex,
-}
-
-/// A release pin: `https://` assets checked against a sha256 per platform.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Release {
-    /// The directory URL, ending in `/` (`{version}` substituted).
-    pub url: String,
-    /// The executables taken out of the asset; the first is the tool's executable.
-    pub files: Vec<String>,
-    /// The assets, by platform key (`Darwin-arm64`, `Linux-x86_64-musl`, …).
-    pub assets: BTreeMap<String, Asset>,
-}
-
-/// A package pin, installed by its ecosystem's installer.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Package {
-    /// The ecosystem (`pypi`, `npm`).
-    pub ecosystem: String,
-    /// The package's name.
-    pub name: String,
-    /// The executable it provides.
-    pub binary: String,
-    /// For a package repackaging an upstream binary: that binary's sha256 per platform (06.90).
-    pub sha256: BTreeMap<String, Sha256Hex>,
-}
-
-/// Where a pin comes from.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum PinSource {
-    /// A release asset.
-    Release(Release),
-    /// A package.
-    Package(Package),
-}
-
-/// What an installer pin installs and how (`provision.installs`).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Installs {
-    /// The ecosystem whose packages it installs.
-    pub ecosystem: String,
-    /// The installer's arguments.
-    pub args: Vec<String>,
-    /// Variables set for it.
-    pub env: Vec<(String, String)>,
-    /// Variables removed for it.
-    pub unset: Vec<String>,
-    /// A manifest written into the tool directory first: file name and text.
-    pub manifest: Option<(String, String)>,
-    /// Where the installed executable is, under the tool directory.
-    pub bin: String,
-    /// A launcher written as `bin/<binary>` when the executable needs one.
-    pub launch: Option<Vec<String>>,
-    /// The pinned runtime it installs on: name and version.
-    pub runtime: Option<(String, String)>,
-}
-
-/// The single release of a tool that Forge supplies (spec 06 "Pin").
-#[derive(Debug, Clone)]
-pub struct Pin {
-    /// The tool.
-    pub tool: ToolId,
-    /// The pinned version: the directory name, `{version}`, and compared.
-    pub version: ReleaseVersion,
-    /// Where it comes from.
-    pub source: PinSource,
-    /// The executables linked into `<cache>/path/<tool>/`.
-    pub path: Vec<String>,
-    /// What it installs, when it is an installer.
-    pub installs: Option<Installs>,
-    /// Where it is exposed to a session (06.101).
-    pub expose: Option<Condition<Plan>>,
-}
-
-impl Pin {
-    pub(crate) fn parse(tool: &ToolId, p: &Provision) -> Result<Pin, SpecError> {
-        let err = |why: String| SpecError { tool: tool.clone(), section: "provision", why };
-        let w: ProvisionWire =
-            crate::spec::section(tool, "provision", &p.spec)?.ok_or_else(|| err("the section is empty".to_owned()))?;
-        let version = ReleaseVersion::parse(&w.version).map_err(|e| err(e.to_string()))?;
-        let sha = |s: &str| Sha256Hex::parse(s).map_err(|e| err(e.to_string()));
-        let source = match (w.release, w.package) {
-            (Some(r), None) => {
-                if !r.url.starts_with("https://") {
-                    return Err(err(format!("{} is not an https:// URL", r.url)));
-                }
-                let mut assets = BTreeMap::new();
-                for (k, a) in r.assets {
-                    assets.insert(k, Asset { file: a.file, sha256: sha(&a.sha256)? });
-                }
-                PinSource::Release(Release {
-                    url: r.url,
-                    files: r.files.unwrap_or_else(|| vec![tool.to_string()]),
-                    assets,
-                })
-            }
-            (None, Some(pk)) => {
-                let mut sums = BTreeMap::new();
-                for (k, s) in pk.sha256.unwrap_or_default() {
-                    sums.insert(k, sha(&s)?);
-                }
-                PinSource::Package(Package {
-                    ecosystem: pk.from,
-                    binary: pk.binary.unwrap_or_else(|| tool.to_string()),
-                    name: pk.name,
-                    sha256: sums,
-                })
-            }
-            _ => return Err(err("exactly one of release and package is given".to_owned())),
-        };
-        let installs = w.installs.map(|i| Installs {
-            ecosystem: i.ecosystem,
-            args: i.args,
-            env: i.env.unwrap_or_default().into_iter().collect(),
-            unset: i.unset.unwrap_or_default(),
-            manifest: i.manifest.map(|m| (m.file, m.text)),
-            bin: i.bin,
-            launch: i.launch,
-            runtime: i.runtime.map(|r| (r.name, r.version)),
-        });
-        Ok(Pin {
-            tool: tool.clone(),
-            version,
-            source,
-            path: w.path.unwrap_or_default(),
-            installs,
-            expose: p.expose.clone(),
-        })
-    }
-}
 
 /// The asset keys of `platform`, most specific first (`Linux-x86_64-musl`, then `Linux-x86_64`).
 pub fn platform_keys(platform: Platform) -> Vec<String> {
@@ -571,15 +379,15 @@ impl<'w> Provisioner<'w> {
         self.home
     }
 
-    fn cache_err(pin: &Pin, what: impl Into<String>) -> impl FnOnce(io::Error) -> ProvisionError + '_ {
+    fn cache_err(pin: &Provision, what: impl Into<String>) -> impl FnOnce(io::Error) -> ProvisionError + '_ {
         let what = what.into();
         move |source| ProvisionError::Cache { tool: pin.tool.clone(), version: pin.version.clone(), what, source }
     }
 
-    fn installer_of(&self, pin: &Pin, p: &Package) -> Result<(&'w Pin, &'w Installs), ProvisionError> {
+    fn installer_of(&self, pin: &Provision, p: &Package) -> Result<(&'w Provision, &'w Installs), ProvisionError> {
         self.specs
             .installer(&p.ecosystem)
-            .and_then(|s| s.pin.as_ref())
+            .and_then(|s| s.provision.as_ref())
             .and_then(|ip| ip.installs.as_ref().map(|i| (ip, i)))
             .ok_or_else(|| ProvisionError::NoInstaller {
                 tool: pin.tool.clone(),
@@ -589,12 +397,12 @@ impl<'w> Provisioner<'w> {
     }
 
     /// `{tools}`: the installer's shared cache and runtimes (`tools/.shared/<installer>/`).
-    fn shared(&self, installer: &Pin) -> PathBuf {
+    fn shared(&self, installer: &Provision) -> PathBuf {
         self.home.tool_shared_dir(&installer.tool)
     }
 
     /// The executable of `pin` installed in `dir`.
-    fn exe_in(&self, pin: &Pin, dir: &Path) -> Result<PathBuf, ProvisionError> {
+    fn exe_in(&self, pin: &Provision, dir: &Path) -> Result<PathBuf, ProvisionError> {
         match &pin.source {
             PinSource::Release(r) => Ok(dir.join(r.files.first().map_or(pin.tool.as_str(), String::as_str))),
             PinSource::Package(p) => {
@@ -610,7 +418,7 @@ impl<'w> Provisioner<'w> {
         }
     }
 
-    fn complete(&self, pin: &Pin, dir: &Path) -> Option<PathBuf> {
+    fn complete(&self, pin: &Provision, dir: &Path) -> Option<PathBuf> {
         let exe = self.exe_in(pin, dir).ok()?;
         let done = match &pin.source {
             PinSource::Release(r) => r.files.iter().all(|f| is_executable(&dir.join(f))),
@@ -630,7 +438,7 @@ impl<'w> Provisioner<'w> {
     }
 
     /// Remembers `failure` for `pin`, or forgets the pin's failure (`None`), under the memory's own lock.
-    fn remember(&self, pin: &Pin, failure: Option<InstallFailure>) {
+    fn remember(&self, pin: &Provision, failure: Option<InstallFailure>) {
         let path = self.failures_path();
         let Some(dir) = path.parent() else { return };
         if fs::create_dir_all(dir).is_err() {
@@ -655,7 +463,7 @@ impl<'w> Provisioner<'w> {
     }
 
     /// The pin's install state: a few `stat`s and at most one small read, safe on a hook's hot path.
-    pub fn state(&self, pin: &Pin) -> InstallState {
+    pub fn state(&self, pin: &Provision) -> InstallState {
         for layer in self.home.tool_cache_layers() {
             let dir = layer.tool_dir(&pin.tool, &pin.version);
             if let Some(exe) = self.complete(pin, &dir) {
@@ -672,7 +480,7 @@ impl<'w> Provisioner<'w> {
     }
 
     /// The pin's executable, installing it first (and its installer) when the policy allows (06.24, 06.86).
-    pub fn ensure(&self, pin: &Pin) -> Result<PathBuf, ProvisionError> {
+    pub fn ensure(&self, pin: &Provision) -> Result<PathBuf, ProvisionError> {
         match (self.state(pin), self.net) {
             (InstallState::Installed { exe, .. }, _) => return Ok(exe),
             (InstallState::Failed(f), NetPolicy::CacheOnly(_)) => {
@@ -708,14 +516,14 @@ impl<'w> Provisioner<'w> {
         result
     }
 
-    fn install(&self, pin: &Pin, dir: &Path) -> Result<PathBuf, ProvisionError> {
+    fn install(&self, pin: &Provision, dir: &Path) -> Result<PathBuf, ProvisionError> {
         match &pin.source {
             PinSource::Release(r) => self.install_release(pin, r, dir),
             PinSource::Package(p) => self.install_package(pin, p, dir),
         }
     }
 
-    fn install_release(&self, pin: &Pin, r: &Release, dir: &Path) -> Result<PathBuf, ProvisionError> {
+    fn install_release(&self, pin: &Provision, r: &Release, dir: &Path) -> Result<PathBuf, ProvisionError> {
         let no_platform = || ProvisionError::NoPlatform {
             tool: pin.tool.clone(),
             version: pin.version.clone(),
@@ -744,7 +552,7 @@ impl<'w> Provisioner<'w> {
         })
     }
 
-    fn install_package(&self, pin: &Pin, p: &Package, dir: &Path) -> Result<PathBuf, ProvisionError> {
+    fn install_package(&self, pin: &Provision, p: &Package, dir: &Path) -> Result<PathBuf, ProvisionError> {
         let (installer, i) = self.installer_of(pin, p)?;
         let installer_exe = self.ensure(installer)?;
         if dir.exists() {
@@ -755,9 +563,9 @@ impl<'w> Provisioner<'w> {
         let tools_dir = self.shared(installer);
         let tools = tools_dir.to_string_lossy().into_owned();
         let mut vars = package_vars(pin, p, i, &d, &tools);
-        if let Some((file, text)) = &i.manifest {
-            fs::write(dir.join(file), fill(text, &vars))
-                .map_err(Self::cache_err(pin, format!("cannot write {file}")))?;
+        if let Some(m) = &i.manifest {
+            fs::write(dir.join(&m.file), fill(&m.text, &vars))
+                .map_err(Self::cache_err(pin, format!("cannot write {}", m.file)))?;
         }
         // From the tool's directory, so no project's or person's config of the installer applies (06.89).
         let mut inv = Invocation::new(&installer_exe)
@@ -852,7 +660,7 @@ impl<'w> Provisioner<'w> {
         let mut failed_installers: BTreeSet<ToolId> = BTreeSet::new();
         let wanted: BTreeSet<&ToolId> = tools.into_iter().collect();
         for id in wanted {
-            let Some(pin) = self.specs.get(id).and_then(|s| s.pin.as_ref()) else {
+            let Some(pin) = self.specs.get(id).and_then(|s| s.provision.as_ref()) else {
                 continue;
             };
             match self.ensure(pin) {
@@ -885,7 +693,7 @@ impl<'w> Provisioner<'w> {
         let root = self.home.path_root();
         let mut keep: BTreeMap<String, Vec<String>> = BTreeMap::new();
         for spec in self.specs.iter() {
-            let Some(pin) = spec.pin.as_ref().filter(|p| !p.path.is_empty()) else {
+            let Some(pin) = spec.provision.as_ref().filter(|p| !p.path.is_empty()) else {
                 continue;
             };
             let InstallState::Installed { exe, .. } = self.state(pin) else {
@@ -936,11 +744,8 @@ impl<'w> Provisioner<'w> {
         ids.into_iter()
             .filter(|id| {
                 self.specs.get(id).is_some_and(|s| {
-                    s.pin.is_some()
-                        && s.tool
-                            .sources
-                            .iter()
-                            .any(|src| matches!(src, forge_packs::model::support::SourceSpec::Pinned))
+                    s.provision.is_some()
+                        && s.sources.iter().any(|src| matches!(src, forge_packs::model::support::SourceSpec::Pinned))
                 })
             })
             .map(|id| self.home.path_dir(id))
@@ -960,12 +765,12 @@ pub(crate) fn platform_name(platform: Option<Platform>) -> String {
 }
 
 /// A pin's key in the failure memory.
-fn failure_key(pin: &Pin) -> String {
+fn failure_key(pin: &Provision) -> String {
     format!("{}@{}", pin.tool, pin.version)
 }
 
 fn package_vars<'a>(
-    pin: &'a Pin,
+    pin: &'a Provision,
     p: &'a Package,
     i: &'a Installs,
     dir: &'a str,
@@ -978,7 +783,7 @@ fn package_vars<'a>(
         ("package", p.name.as_str()),
         ("version", pin.version.as_str()),
         ("binary", p.binary.as_str()),
-        ("runtime", i.runtime.as_ref().map_or("", |(_, v)| v.as_str())),
+        ("runtime", i.runtime.as_ref().map_or("", |r| r.version.as_str())),
     ]
 }
 

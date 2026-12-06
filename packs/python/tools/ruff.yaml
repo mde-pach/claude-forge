@@ -68,7 +68,7 @@ operations:
   "fix": {rest: true, files: many}
   "format-files": {rest: true, files: many}
   "format-check": {rest: true}
-  "format": {files: one, stdin: true}
+  "format": {files: one, stdin: true, formats: true}
   "lint": {rest: true, files: many}
   "lint-json": {rest: true}
   "lint-json-stdin": {files: one, stdin: true}

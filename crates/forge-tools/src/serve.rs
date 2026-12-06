@@ -11,7 +11,6 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::resolve::{ResolvedTool, ToolResolver, ToolTable, Unavailable};
-use crate::spec::SpecError;
 use crate::unit::UnitView;
 
 #[derive(Deserialize)]
@@ -110,8 +109,8 @@ pub enum Candidate {
 
 impl Candidate {
     /// Typed candidates from a validated list (`run`, `paths.<name>.candidates`).
-    pub fn parse_list(tool: &ToolId, v: &Value) -> Result<Vec<Candidate>, SpecError> {
-        let err = |why: String| SpecError { tool: tool.clone(), section: "serve", why };
+    pub fn parse_list(tool: &ToolId, v: &Value) -> Result<Vec<Candidate>, String> {
+        let err = |why: String| format!("invalid tool: {tool}: serve: {why}");
         let wires: Vec<CandidateWire> = serde_json::from_value(v.clone()).map_err(|e| err(e.to_string()))?;
         wires
             .into_iter()

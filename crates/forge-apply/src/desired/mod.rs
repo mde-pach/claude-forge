@@ -446,7 +446,7 @@ impl Builder<'_, '_, '_, '_> {
         let tools: BTreeMap<String, String> = called
             .iter()
             .filter_map(|t| self.inputs.tools.get(t))
-            .filter_map(|s| s.pin.as_ref().map(|p| (s.id().to_string(), p.version.to_string())))
+            .filter_map(|s| s.provision.as_ref().map(|p| (s.id.to_string(), p.version.to_string())))
             .collect();
         let mut fp = String::new();
         for (id, at) in plan.activation().active() {

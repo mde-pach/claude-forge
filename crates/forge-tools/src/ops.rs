@@ -19,7 +19,9 @@ use crate::output::ToolOutput;
 use crate::read::ArgsFrom;
 use crate::resolve::{ResolvedTool, ToolResolver, ToolTable, Unavailable};
 use crate::runner::{RunFailure, ToolRunner};
-use crate::spec::{InputMode, OpSpec, ToolSpec, ToolSpecs};
+use forge_packs::model::support::{Operation, Tool};
+
+use crate::spec::ToolSpecs;
 use crate::unit::UnitView;
 
 /// A reference from an enforcement to a tool's operation, with its arguments (spec 06 "Operation call").
@@ -160,12 +162,12 @@ pub enum OpOutcome {
 /// An operation call bound to the resolved tool and the template of its range: ready to run.
 #[derive(Debug, Clone)]
 pub struct BoundOp {
-    spec: Arc<ToolSpec>,
+    spec: Arc<Tool>,
     resolved: ResolvedTool,
     /// The resolved version: every tool with operations is driven, so it has one.
     version: Version,
     op: OpName,
-    decl: OpSpec,
+    decl: Operation,
     template: Vec<String>,
     args: Vec<String>,
     codes: Codes,
@@ -191,7 +193,7 @@ impl BoundOp {
     }
 
     /// The tool's spec (after substitution).
-    pub fn spec(&self) -> &ToolSpec {
+    pub fn spec(&self) -> &Tool {
         &self.spec
     }
 
@@ -211,7 +213,7 @@ impl BoundOp {
     }
 
     /// Its declaration.
-    pub fn decl(&self) -> &OpSpec {
+    pub fn decl(&self) -> &Operation {
         &self.decl
     }
 
@@ -288,7 +290,7 @@ impl BoundOp {
         if let Some(d) = &inputs.cwd {
             inv = inv.cwd(d);
         }
-        if let (InputMode::Stdin, Some(bytes)) = (self.decl.input, &inputs.stdin) {
+        if let (true, Some(bytes)) = (self.decl.stdin, &inputs.stdin) {
             inv = inv.stdin(bytes.clone());
         }
         if let Some(t) = inputs.timeout {
@@ -312,10 +314,10 @@ impl BoundOp {
     /// The usage error `out` shows, if any: an exit status in `usage.exit` with a line matching `usage.pattern`.
     /// An operation that reads stdin never gives one (06.48).
     pub fn usage_error(&self, out: &ToolOutput, inputs: &OpInputs) -> Option<UsageError> {
-        if self.decl.input == InputMode::Stdin {
+        if self.decl.stdin {
             return None;
         }
-        let Usage::Signature { exit, pattern } = &self.spec.tool.usage else {
+        let Usage::Signature { exit, pattern } = &self.spec.usage else {
             return None;
         };
         let code = out.code()?;
@@ -353,7 +355,7 @@ pub fn bind_resolved(specs: &ToolSpecs, resolved: ResolvedTool, call: &OpCall) -
         .cloned()
         .ok_or_else(|| Refusal::Unavailable(Unavailable::NoTool { tool: resolved.tool.clone() }))?;
     let decl = spec
-        .ops
+        .operations
         .get(&call.op)
         .cloned()
         .ok_or_else(|| Refusal::NoOperation { tool: resolved.tool.clone(), op: call.op.clone() })?;
@@ -368,7 +370,6 @@ pub fn bind_resolved(specs: &ToolSpecs, resolved: ResolvedTool, call: &OpCall) -
     };
     let Some(template) = span.ops.get(&call.op).cloned().flatten() else {
         let need = spec
-            .tool
             .versions
             .iter()
             .flat_map(|v| &v.spans)
@@ -385,18 +386,18 @@ pub fn bind_resolved(specs: &ToolSpecs, resolved: ResolvedTool, call: &OpCall) -
 
 /// The name `version` uses for `code`: the code itself from its rename's `since`, the last earlier name before;
 /// refused with `code-too-new` before `codes.<code>.since` (06.52, 06.54, 06.55).
-pub fn code_on_release(spec: &ToolSpec, code: &str, version: &Version) -> Result<String, Refusal> {
-    if let Some(since) = spec.tool.codes.since.get(code)
+pub fn code_on_release(spec: &Tool, code: &str, version: &Version) -> Result<String, Refusal> {
+    if let Some(since) = spec.codes.since.get(code)
         && version < since
     {
         return Err(Refusal::CodeTooNew {
-            tool: spec.id().clone(),
+            tool: spec.id.clone(),
             code: code.to_owned(),
             since: since.clone(),
             version: version.clone(),
         });
     }
-    let renamed = spec.tool.codes.renames.iter().find(|r| r.code == code && *version < r.since);
+    let renamed = spec.codes.renames.iter().find(|r| r.code == code && *version < r.since);
     Ok(match renamed.and_then(|r| r.earlier.last()) {
         Some(earlier) => earlier.clone(),
         None => code.to_owned(),
@@ -404,9 +405,8 @@ pub fn code_on_release(spec: &ToolSpec, code: &str, version: &Version) -> Result
 }
 
 /// The code a diagnostic counts as (06.54): a name an older release reported, mapped to the current `code`.
-pub fn canonical_code(spec: &ToolSpec, reported: &str, version: &Version) -> String {
-    spec.tool
-        .codes
+pub fn canonical_code(spec: &Tool, reported: &str, version: &Version) -> String {
+    spec.codes
         .renames
         .iter()
         .find(|r| *version < r.since && r.earlier.iter().any(|e| e == reported))

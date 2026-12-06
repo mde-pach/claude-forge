@@ -551,7 +551,7 @@ fn print_notes(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>, take: bool) {
             ctx.out.note(&n);
         }
     }
-    for w in a.prepared.built.warnings.iter().chain(&a.setup_notes).chain(&a.tools.refused) {
+    for w in a.prepared.built.warnings.iter().chain(&a.setup_notes) {
         ctx.out.note(&Note::new(NoteKind::Config, w.clone()));
     }
     for n in crate::pipeline::os_notes(a.plan) {

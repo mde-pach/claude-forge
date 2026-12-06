@@ -35,5 +35,5 @@ pub mod versions;
 
 pub use ops::{BoundOp, OpCall, OpInputs, OpOutcome, Refusal, bind};
 pub use resolve::{Provenance, Resolution, ResolvedTool, ToolResolver, ToolTable, Unavailable};
-pub use spec::{SpecError, ToolSpec, ToolSpecs};
+pub use spec::ToolSpecs;
 pub use unit::UnitView;

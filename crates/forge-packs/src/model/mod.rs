@@ -14,6 +14,12 @@ pub mod keys;
 pub mod project;
 pub mod role_config;
 pub mod support;
+pub mod tool_audit;
+pub mod tool_config;
+pub mod tool_diagnostics;
+pub mod tool_provision;
+pub mod tool_reader;
+pub mod tool_version;
 pub mod values;
 pub mod workspace;
 

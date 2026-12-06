@@ -10,7 +10,7 @@ use forge_core::output::{Note, NoteKind, NoteSubject};
 use forge_core::world::proc::{ExitStatus, Invocation, Proc};
 
 use crate::output::ToolOutput;
-use crate::spec::ToolSpec;
+use forge_packs::model::support::Tool;
 
 /// The directories executables are looked up in (06.23): Forge's exposed PATH directories, then the `PATH` Forge
 /// read at startup. Forge never changes its own environment; children get this as their `PATH`.
@@ -105,10 +105,10 @@ impl<'w> ToolRunner<'w> {
 
     /// The invocation of `argv` (program, then words) for `spec`'s tool: colour off (`NO_COLOR=1`), the tool's
     /// `env` set, the search path as `PATH`, nothing else changed (06.44).
-    pub fn invocation(&self, spec: &ToolSpec, argv: &[String]) -> Invocation {
+    pub fn invocation(&self, spec: &Tool, argv: &[String]) -> Invocation {
         let (program, words) = argv.split_first().map_or(("", &[][..]), |(p, w)| (p.as_str(), w));
         let mut inv = Invocation::new(program).args(words).env("PATH", self.search.value());
-        for (k, v) in &spec.launch.env {
+        for (k, v) in &spec.env {
             inv = inv.env(k, v);
         }
         inv

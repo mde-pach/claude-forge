@@ -732,55 +732,46 @@
       "additionalProperties": false,
       "properties": {
         "from": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/VersionFrom"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "$ref": "#/$defs/VersionFrom",
+          "description": "Where it is read."
         },
         "args": {
-          "type": [
-            "array",
-            "null"
-          ],
+          "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The words that print the version (`--version` by default).",
+          "default": [
+            "--version"
+          ]
         },
         "cached": {
-          "type": [
-            "boolean",
-            "null"
-          ]
+          "type": "boolean",
+          "description": "Whether the answer is kept in `<state>/facts/` while the executable's identity holds (06.12, 06.13); else\nit is asked once per run.",
+          "default": true
         },
         "uncovered": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Uncovered"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "$ref": "#/$defs/Uncovered",
+          "description": "What an uncovered version gives."
         }
-      }
+      },
+      "description": "The `version` section."
     },
     "VersionFrom": {
       "type": "string",
       "enum": [
         "output",
         "manifest"
-      ]
+      ],
+      "description": "Where the version is read."
     },
     "Uncovered": {
       "type": "string",
       "enum": [
         "note",
         "absent"
-      ]
+      ],
+      "description": "What an uncovered version resolves to (06.28)."
     },
     "Versions": {
       "type": "object",
@@ -993,13 +984,11 @@
       "additionalProperties": false,
       "properties": {
         "locations": {
-          "type": [
-            "array",
-            "null"
-          ],
+          "type": "array",
           "items": {
             "$ref": "#/$defs/Location"
-          }
+          },
+          "description": "The locations, in the tool's search order."
         },
         "dialect": {
           "anyOf": [
@@ -1009,13 +998,15 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "The format."
         },
         "table": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The table holding the tool's settings in a shared file and in snippets (`tool.ruff`)."
         },
         "layering": {
           "anyOf": [
@@ -1025,47 +1016,44 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "How Forge's settings reach the tool."
         },
         "base": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The text Forge's layer starts with."
         },
         "create": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The file created where the tool is called and not configured."
         },
         "replaces": {
-          "type": [
-            "object",
-            "null"
-          ],
+          "type": "object",
           "additionalProperties": {
             "type": "string"
-          }
+          },
+          "description": "Project keys that replace what Forge's layer sets, with their additive key (06.65).",
+          "default": {}
         },
         "personal": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Personal"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "$ref": "#/$defs/Personal",
+          "description": "The personal layer."
         },
         "options_at": {
           "type": [
             "string",
             "null"
           ],
-          "description": "Where a code's options go: a JSON pointer with `{code}` and the groups of the `audit.effective.at` pattern\nthat places the code (resolution 99)."
+          "description": "Where a code's options go: a JSON pointer with `{code}` and the groups of the `audit.effective.at` pattern\nthat places the code (resolution 99, 06.146)."
         }
-      }
+      },
+      "description": "The `config` section."
     },
     "Location": {
       "type": "object",
@@ -1087,21 +1075,18 @@
           ]
         },
         "always": {
-          "enum": [
-            true,
-            null
-          ]
+          "const": true,
+          "default": false
         },
         "ends_search": {
-          "enum": [
-            true,
-            null
-          ]
+          "const": true,
+          "default": false
         }
       },
       "required": [
         "file"
-      ]
+      ],
+      "description": "A place where the project configures the tool."
     },
     "Dialect": {
       "type": "string",
@@ -1110,7 +1095,8 @@
         "json",
         "yaml",
         "eslint-flat"
-      ]
+      ],
+      "description": "How Forge reads and edits one config format (spec 06 \"Dialect\")."
     },
     "Layering": {
       "oneOf": [
@@ -1124,7 +1110,8 @@
           "required": [
             "include"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "description": "`include`."
         },
         {
           "type": "object",
@@ -1136,53 +1123,60 @@
           "required": [
             "owned_keys"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "description": "`owned_keys`."
         }
-      ]
+      ],
+      "description": "How Forge's settings reach the tool (spec 06 \"Layering\")."
     },
     "Include": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "file": {
-          "type": "string"
+          "type": "string",
+          "description": "Forge's layer's file name under `.forge/tools/`."
         },
         "key": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The key that includes (`extend`, `extends`); `None` for a module import (`eslint-flat`)."
         },
         "list": {
-          "enum": [
-            true,
-            null
-          ]
+          "const": true,
+          "description": "Whether the key holds a list of paths (else one path).",
+          "default": false
         },
         "dot": {
-          "enum": [
-            true,
-            null
-          ]
+          "const": true,
+          "description": "Whether the path is written `./.forge/tools/x` at the root.",
+          "default": false
         }
       },
       "required": [
         "file"
-      ]
+      ],
+      "description": "The project's config includes Forge's layer with the tool's own mechanism."
     },
     "OwnedKeys": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "table": {
-          "type": "string"
+          "type": "string",
+          "description": "The key path of the table holding the codes, relative to the tool's table."
         },
-        "level": true
+        "level": {
+          "description": "The level each code gets."
+        }
       },
       "required": [
         "table",
         "level"
-      ]
+      ],
+      "description": "Forge writes owned keys into the project's config (the tool includes nothing)."
     },
     "Personal": {
       "type": "object",
@@ -1192,28 +1186,34 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The option naming a config file, appended with the layer's path."
         },
         "env": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The variable set to the root personal layer's path in the agent's session."
         }
-      }
+      },
+      "description": "How a person's personal layer reaches the tool (06.45, 06.69)."
     },
     "Audit": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "op": {
-          "type": "string"
+          "type": "string",
+          "description": "The operation run on each test."
         },
         "example": {
-          "$ref": "#/$defs/Example"
+          "$ref": "#/$defs/Example",
+          "description": "How a test is handed over."
         },
         "report": {
-          "$ref": "#/$defs/AuditReport"
+          "$ref": "#/$defs/AuditReport",
+          "description": "The reader."
         },
         "effective": {
           "anyOf": [
@@ -1223,13 +1223,16 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "The config reading."
         },
         "applies": {
-          "$ref": "#/$defs/Applies"
+          "$ref": "#/$defs/Applies",
+          "description": "Where it applies."
         },
         "unsatisfied": {
           "type": "string",
+          "description": "The reason an unsatisfied audit counts under (06.113).",
           "pattern": "^[^\\n\\t]+$"
         }
       },
@@ -1239,7 +1242,8 @@
         "report",
         "applies",
         "unsatisfied"
-      ]
+      ],
+      "description": "The `audit` section."
     },
     "Example": {
       "anyOf": [
@@ -1249,7 +1253,8 @@
         {
           "$ref": "#/$defs/ExampleConfigEntry"
         }
-      ]
+      ],
+      "description": "How a test is handed to the tool (`audit.example`, 06.109)."
     },
     "ExampleGiven": {
       "type": "string",
@@ -1257,7 +1262,8 @@
         "stdin",
         "file",
         "files"
-      ]
+      ],
+      "description": "How a test is handed to the tool, as a word (`stdin`, `file`, `files`)."
     },
     "ExampleConfigEntry": {
       "type": "object",
@@ -1292,14 +1298,8 @@
       "additionalProperties": false,
       "properties": {
         "format": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Format"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "$ref": "#/$defs/Format",
+          "description": "The format."
         },
         "json": {
           "anyOf": [
@@ -1309,16 +1309,15 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "How a JSON report is read."
         },
         "lines": {
-          "type": [
-            "array",
-            "null"
-          ],
+          "type": "array",
           "items": {
             "$ref": "#/$defs/LinePattern"
-          }
+          },
+          "description": "Line patterns."
         },
         "severity": {
           "anyOf": [
@@ -1328,19 +1327,18 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Severity; every finding an error when absent."
         },
         "skips": {
-          "type": [
-            "array",
-            "null"
-          ],
+          "type": "array",
           "items": {
             "$ref": "#/$defs/AuditSkip"
-          }
+          },
+          "description": "Skips."
         }
       },
-      "description": "The reader of an audit's output: a reader's line and severity groups, with `skips` that name their stream."
+      "description": "The audit's reader (06.110): a reader's line reading, with skips that name their text."
     },
     "Format": {
       "type": "string",
@@ -1348,7 +1346,8 @@
         "lines",
         "json",
         "annotations"
-      ]
+      ],
+      "description": "The output format (`format`)."
     },
     "JsonRead": {
       "type": "object",
@@ -1367,7 +1366,8 @@
       "required": [
         "items",
         "fields"
-      ]
+      ],
+      "description": "`json: {items, fields}` (06.76)."
     },
     "JsonField": {
       "anyOf": [
@@ -1434,16 +1434,20 @@
       "additionalProperties": false,
       "properties": {
         "list": {
-          "type": "string"
+          "type": "string",
+          "description": "The list."
         },
         "by": {
-          "type": "string"
+          "type": "string",
+          "description": "The key of each element compared."
         },
         "is": {
-          "type": "string"
+          "type": "string",
+          "description": "The item's field it is compared with."
         },
         "take": {
-          "type": "string"
+          "type": "string",
+          "description": "The element's key taken."
         }
       },
       "required": [
@@ -1451,7 +1455,8 @@
         "by",
         "is",
         "take"
-      ]
+      ],
+      "description": "A field taken from another list of the document (`lookup`)."
     },
     "LinePattern": {
       "type": "object",
@@ -1461,104 +1466,105 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The text matched on a JSON item (`{message}` by default)."
         },
         "pattern": {
-          "type": "string"
+          "type": "string",
+          "description": "The pattern; its named groups become fields."
         },
         "says": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The message template (`{message}` by default)."
         },
         "start": {
-          "enum": [
-            true,
-            null
-          ]
+          "const": true,
+          "description": "It starts a finding the next lines add to.",
+          "default": false
         },
         "adds": {
-          "enum": [
-            true,
-            null
-          ]
+          "const": true,
+          "description": "It adds its fields to the started finding.",
+          "default": false
         },
         "end": {
-          "enum": [
-            true,
-            null
-          ]
+          "const": true,
+          "description": "It ends the started finding.",
+          "default": false
         },
         "once": {
-          "enum": [
-            true,
-            null
-          ]
+          "const": true,
+          "description": "Only the first enforcement that reads the run reports its findings (06.72).",
+          "default": false
         },
         "sets": {
-          "type": [
-            "object",
-            "null"
-          ],
+          "type": "object",
           "additionalProperties": {
             "type": "string"
-          }
+          },
+          "description": "Fields set from templates.",
+          "default": {}
         }
       },
       "required": [
         "pattern"
-      ]
+      ],
+      "description": "A line pattern (`lines[]`)."
     },
     "SeverityMap": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "field": {
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "string",
+          "description": "The field holding the level (`level` by default).",
+          "default": "level"
         },
         "error": {
-          "type": [
-            "array",
-            "null"
-          ],
+          "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Levels that block (`*`: every one).",
+          "default": []
         },
         "advice": {
-          "type": [
-            "array",
-            "null"
-          ],
+          "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Levels that never block (`*`: every other).",
+          "default": []
         }
-      }
+      },
+      "description": "`severity`: which levels are errors, which advice, the rest no finding (06.79)."
     },
     "AuditSkip": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "on": {
-          "type": "string"
+          "type": "string",
+          "description": "The template over the diagnostic's fields."
         },
         "pattern": {
-          "type": "string"
+          "type": "string",
+          "description": "The pattern."
         },
         "says": {
-          "type": "string"
+          "type": "string",
+          "description": "The skip's text."
         }
       },
       "required": [
         "on",
         "pattern",
         "says"
-      ]
+      ],
+      "description": "A skip of the audit's report: a diagnostic matching `pattern` on the `on` template makes the audit `skipped`."
     },
     "Effective": {
       "type": "object",
@@ -1568,7 +1574,8 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "An operation printing the effective config (given an empty file in the rule's scope)."
         },
         "text": {
           "anyOf": [
@@ -1578,77 +1585,82 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "How that operation's text names the codes on."
         },
         "at": {
-          "type": [
-            "array",
-            "null"
-          ],
+          "type": "array",
           "items": {
             "$ref": "#/$defs/CodeAt"
-          }
+          },
+          "description": "Where codes sit in the config."
         },
         "on": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": true
+          "type": "array",
+          "items": true,
+          "description": "The levels that count as on (the first is the one Forge writes).",
+          "default": []
         }
-      }
+      },
+      "description": "How the audit reads whether a code is on in the config the tool runs with (06.108)."
     },
     "EffectiveText": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "after": {
-          "type": "string"
+          "type": "string",
+          "description": "The line that starts the list."
         },
         "until": {
-          "type": "string"
+          "type": "string",
+          "description": "The line that ends it."
         },
         "code": {
-          "type": "string"
+          "type": "string",
+          "description": "A code (its `code` group, else the whole match)."
         }
       },
       "required": [
         "after",
         "until",
         "code"
-      ]
+      ],
+      "description": "Codes on, read from an operation's text: the lines after the line `after`, until the line `until` (both\ntexts, compared with the trimmed line), each code matching `code`."
     },
     "CodeAt": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "code": {
-          "type": "string"
+          "type": "string",
+          "description": "The code pattern."
         },
         "pointers": {
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The pointers, tried in order."
         }
       },
       "required": [
         "code",
         "pointers"
-      ]
+      ],
+      "description": "Where a code sits in the tool's config: codes matching `code` sit at `pointers` (JSON pointers whose `{group}`\nplaceholders are the pattern's named groups)."
     },
     "Applies": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "files": {
-          "type": [
-            "array",
-            "null"
-          ],
+          "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The unit configures the tool through one of these files.",
+          "default": []
         },
         "sources": {
           "anyOf": [
@@ -1658,18 +1670,19 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "A plain-sources unit."
         },
         "deps": {
-          "type": [
-            "object",
-            "null"
-          ],
+          "type": "object",
           "additionalProperties": {
             "type": "string"
-          }
+          },
+          "description": "The unit depends on the tool's package, by ecosystem.",
+          "default": {}
         }
-      }
+      },
+      "description": "Where the tool applies (06.105)."
     },
     "AppliesSources": {
       "type": "object",
@@ -1679,59 +1692,27 @@
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Globs of the sources."
         },
         "without": {
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Top-level files that rule it out."
         }
       },
       "required": [
         "files",
         "without"
-      ]
+      ],
+      "description": "A plain-sources unit: it has one of `files` and none of `without` (06.105)."
     },
     "Reader": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "args": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ReaderArgs"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "files": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ReaderFiles"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "role": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "names": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          }
-        },
         "when": {
           "anyOf": [
             {
@@ -1742,24 +1723,39 @@
             }
           ]
         },
-        "each": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ReaderEach"
-            },
-            {
-              "type": "null"
-            }
-          ]
+        "args": {
+          "$ref": "#/$defs/ReaderArgs",
+          "description": "What it appends to the arguments."
         },
-        "writes": {
+        "files": {
+          "$ref": "#/$defs/ReaderFiles",
+          "description": "The files it gets."
+        },
+        "role": {
           "type": [
-            "object",
+            "string",
             "null"
           ],
+          "description": "The role of those files."
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "File names (`top`, `cannot`).",
+          "default": []
+        },
+        "each": {
+          "$ref": "#/$defs/ReaderEach",
+          "description": "How often it runs."
+        },
+        "writes": {
+          "type": "object",
           "additionalProperties": {
             "$ref": "#/$defs/Written"
-          }
+          },
+          "description": "The files it writes, by placeholder."
         },
         "copies": {
           "anyOf": [
@@ -1769,7 +1765,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Whether it runs on Forge's copies of its files, and what they neutralise."
         },
         "base": {
           "anyOf": [
@@ -1779,77 +1776,50 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "The base copy it needs."
         },
         "report": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ReportFile"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "$ref": "#/$defs/ReportFile",
+          "description": "Where its report is."
         },
         "cannot": {
-          "type": [
-            "array",
-            "null"
-          ],
+          "type": "array",
           "items": {
             "$ref": "#/$defs/Cannot"
-          }
+          },
+          "description": "File names it cannot check, with the note."
         },
         "shared": {
-          "enum": [
-            true,
-            null
-          ]
+          "const": true,
+          "description": "Whether one run serves every enforcement that reads it (06.72).",
+          "default": false
         },
         "exit": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Exit"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "$ref": "#/$defs/Exit",
+          "description": "The exit statuses."
         },
         "fails": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The note when it could not run."
         },
         "fails_on": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/FailsOn"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "$ref": "#/$defs/FailsOn",
+          "description": "That note's kind."
         },
         "skips": {
-          "type": [
-            "array",
-            "null"
-          ],
+          "type": "array",
           "items": {
             "$ref": "#/$defs/Skip"
-          }
+          },
+          "description": "Skips."
         },
         "format": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Format"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "$ref": "#/$defs/Format",
+          "description": "The format."
         },
         "json": {
           "anyOf": [
@@ -1859,34 +1829,15 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "How a JSON report is read."
         },
         "lines": {
-          "type": [
-            "array",
-            "null"
-          ],
+          "type": "array",
           "items": {
             "$ref": "#/$defs/LinePattern"
-          }
-        },
-        "unmatched": {
-          "enum": [
-            true,
-            null
-          ]
-        },
-        "on_file": {
-          "enum": [
-            true,
-            null
-          ]
-        },
-        "zero_based": {
-          "enum": [
-            true,
-            null
-          ]
+          },
+          "description": "Line patterns."
         },
         "severity": {
           "anyOf": [
@@ -1896,13 +1847,30 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Severity; every finding an error when absent."
+        },
+        "unmatched": {
+          "const": true,
+          "description": "Whether unmatched lines are findings without a location.",
+          "default": false
+        },
+        "on_file": {
+          "const": true,
+          "description": "Whether a finding without a path is about the run's file.",
+          "default": false
+        },
+        "zero_based": {
+          "const": true,
+          "description": "Whether lines and columns count from 0.",
+          "default": false
         },
         "keep": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "A data key of codes kept."
         },
         "attribute": {
           "anyOf": [
@@ -1912,17 +1880,19 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Attribution."
         }
       },
-      "description": "A reader: how one operation's output becomes findings."
+      "description": "A reader (`read.<op>`)."
     },
     "ReaderArgs": {
       "type": "string",
       "enum": [
         "files",
         "codes"
-      ]
+      ],
+      "description": "What the reader appends to the operation's arguments (`args`)."
     },
     "ReaderFiles": {
       "type": "string",
@@ -1932,7 +1902,8 @@
         "change",
         "none",
         "top"
-      ]
+      ],
+      "description": "Which files the reader gets (`files`)."
     },
     "ReaderEach": {
       "type": "string",
@@ -1940,7 +1911,8 @@
         "run",
         "file",
         "dir"
-      ]
+      ],
+      "description": "How often the operation runs (`each`)."
     },
     "Written": {
       "type": "object",
@@ -1974,7 +1946,8 @@
       },
       "required": [
         "file"
-      ]
+      ],
+      "description": "A file Forge writes for the run, named by a placeholder (`writes.<name>`)."
     },
     "KeptBlocks": {
       "type": "object",
@@ -2003,15 +1976,15 @@
       "additionalProperties": false,
       "properties": {
         "neutralise": {
-          "type": [
-            "object",
-            "null"
-          ],
+          "type": "object",
           "additionalProperties": {
             "type": "string"
-          }
+          },
+          "description": "Texts neutralised in the copies.",
+          "default": {}
         }
-      }
+      },
+      "description": "Forge's copies of the files (`copies`): the operation runs from a directory holding only them, so the\nproject's own files there (an ignore file, a config) are not read."
     },
     "BaseCopy": {
       "type": "object",
@@ -2027,12 +2000,11 @@
           }
         },
         "tree": {
-          "enum": [
-            true,
-            null
-          ]
+          "const": true,
+          "default": false
         }
-      }
+      },
+      "description": "The base copy a reader needs (`base`)."
     },
     "ReportFile": {
       "anyOf": [
@@ -2043,7 +2015,7 @@
           "const": true
         }
       ],
-      "description": "`true` (a report file Forge names) or the report file's name."
+      "description": "Where the report is read from (`report`)."
     },
     "Cannot": {
       "type": "object",
@@ -2053,120 +2025,120 @@
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The file names."
         },
         "says": {
-          "type": "string"
+          "type": "string",
+          "description": "The note."
         }
       },
       "required": [
         "names",
         "says"
-      ]
+      ],
+      "description": "File names a reader cannot check, with the note (`cannot[]`)."
     },
     "Exit": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "ok": {
-          "type": [
-            "array",
-            "null"
-          ],
+          "type": "array",
           "items": {
             "type": "integer",
             "format": "int32"
-          }
+          },
+          "description": "The statuses meaning it ran (`[0]` by default).",
+          "default": [
+            0
+          ]
         },
         "found": {
-          "type": [
-            "array",
-            "null"
-          ],
+          "type": "array",
           "items": {
             "type": "integer",
             "format": "int32"
-          }
+          },
+          "description": "The statuses meaning it found something.",
+          "default": []
         }
-      }
+      },
+      "description": "The exit statuses (`exit`)."
     },
     "FailsOn": {
       "type": "string",
       "enum": [
         "machine"
-      ]
+      ],
+      "description": "Which note a run that could not run gives (`fails_on`)."
     },
     "Skip": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "pattern": {
-          "type": "string"
+          "type": "string",
+          "description": "The pattern."
         },
         "says": {
-          "type": "string"
+          "type": "string",
+          "description": "The note's text."
         }
       },
       "required": [
         "pattern",
         "says"
-      ]
+      ],
+      "description": "A skip (`skips[]`): output matching `pattern` on a status other than ok gives a `machine` note."
     },
     "Attribute": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "key": {
-          "type": "string"
+          "type": "string",
+          "description": "The template that identifies a finding across the base and the change (never its line)."
         },
         "rerun": {
-          "enum": [
-            true,
-            null
-          ]
+          "const": true,
+          "description": "Whether the same run on the base removes findings it also had.",
+          "default": false
         },
         "no_base": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/NoBase"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "$ref": "#/$defs/NoBase",
+          "description": "What a finding becomes without a base."
         }
       },
       "required": [
         "key"
-      ]
+      ],
+      "description": "How a whole-project reader's findings are attributed to the change (chapter 08 applies it)."
     },
     "NoBase": {
       "type": "string",
       "enum": [
         "advice"
-      ]
+      ],
+      "description": "What a finding without a base becomes (`attribute.no_base`)."
     },
     "Diagnostics": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "lines": {
-          "type": [
-            "array",
-            "null"
-          ],
+          "type": "array",
           "items": {
             "$ref": "#/$defs/DiagLine"
-          }
+          },
+          "description": "Line forms."
         },
         "summary": {
-          "type": [
-            "array",
-            "null"
-          ],
+          "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Summary lines (06.78)."
         },
         "unresolved": {
           "anyOf": [
@@ -2176,7 +2148,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Unresolved imports."
         },
         "fixes": {
           "anyOf": [
@@ -2186,75 +2159,89 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Fix summaries."
         }
-      }
+      },
+      "description": "The `diagnostics` section."
     },
     "DiagLine": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "pattern": {
-          "type": "string"
+          "type": "string",
+          "description": "The pattern."
         },
         "message": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The message template; the rest of the line when absent."
         },
         "header": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "With `header`: the header line's form, its `path` the file of the `pattern` lines below it."
         }
       },
       "required": [
         "pattern"
-      ]
+      ],
+      "description": "One form of a line that names a file (its `path` group)."
     },
     "Unresolved": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "pattern": {
-          "type": "string"
+          "type": "string",
+          "description": "The line (its `module` group)."
         },
         "ecosystem": {
-          "type": "string"
+          "type": "string",
+          "description": "The ecosystem whose declared dependencies may provide it."
         },
         "relative": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "A pattern of module names that are relative imports, never dependencies."
         }
       },
       "required": [
         "pattern",
         "ecosystem"
-      ]
+      ],
+      "description": "An unresolved-import line (06.82)."
     },
     "Fixes": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "start": {
-          "type": "string"
+          "type": "string",
+          "description": "The line that starts it."
         },
         "file": {
-          "type": "string"
+          "type": "string",
+          "description": "A line naming a file (`path` group)."
         },
         "code": {
-          "type": "string"
+          "type": "string",
+          "description": "A line naming a code fixed in that file (`code` group)."
         }
       },
       "required": [
         "start",
         "file",
         "code"
-      ]
+      ],
+      "description": "A fix summary (06.81)."
     },
     "Provision": {
       "type": "object",
@@ -2315,7 +2302,8 @@
       },
       "required": [
         "version"
-      ]
+      ],
+      "description": "The `provision` section as a file writes it."
     },
     "Release": {
       "type": "object",
@@ -2352,17 +2340,20 @@
       "additionalProperties": false,
       "properties": {
         "file": {
-          "type": "string"
+          "type": "string",
+          "description": "The file name under the release URL (`{version}` substituted when downloading)."
         },
         "sha256": {
           "type": "string",
+          "description": "Its sha256.",
           "pattern": "^[0-9a-f]{64}$"
         }
       },
       "required": [
         "file",
         "sha256"
-      ]
+      ],
+      "description": "One platform's release asset."
     },
     "PinPackage": {
       "type": "object",
@@ -2387,7 +2378,8 @@
           ],
           "additionalProperties": {
             "type": "string"
-          }
+          },
+          "default": {}
         }
       },
       "required": [
@@ -2412,31 +2404,31 @@
       "additionalProperties": false,
       "properties": {
         "ecosystem": {
-          "type": "string"
+          "type": "string",
+          "description": "The ecosystem whose packages it installs."
         },
         "args": {
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The installer's arguments."
         },
         "env": {
-          "type": [
-            "object",
-            "null"
-          ],
+          "type": "object",
           "additionalProperties": {
             "type": "string"
-          }
+          },
+          "description": "Variables set for it.",
+          "default": {}
         },
         "unset": {
-          "type": [
-            "array",
-            "null"
-          ],
+          "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Variables removed for it.",
+          "default": []
         },
         "manifest": {
           "anyOf": [
@@ -2446,10 +2438,12 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "A manifest written into the tool directory first."
         },
         "bin": {
-          "type": "string"
+          "type": "string",
+          "description": "Where the installed executable is, under the tool directory."
         },
         "launch": {
           "type": [
@@ -2458,7 +2452,8 @@
           ],
           "items": {
             "type": "string"
-          }
+          },
+          "description": "A launcher written as `bin/<binary>` when the executable needs one."
         },
         "runtime": {
           "anyOf": [
@@ -2468,46 +2463,54 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "The pinned runtime it installs on."
         }
       },
       "required": [
         "ecosystem",
         "args",
         "bin"
-      ]
+      ],
+      "description": "What an installer pin installs and how (`provision.installs`, 06.89)."
     },
     "InstallManifest": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "file": {
-          "type": "string"
+          "type": "string",
+          "description": "Its file name."
         },
         "text": {
-          "type": "string"
+          "type": "string",
+          "description": "Its text."
         }
       },
       "required": [
         "file",
         "text"
-      ]
+      ],
+      "description": "A manifest written into the tool directory before the installer runs."
     },
     "InstallRuntime": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "name": {
-          "type": "string"
+          "type": "string",
+          "description": "The runtime tool."
         },
         "version": {
-          "type": "string"
+          "type": "string",
+          "description": "Its version."
         }
       },
       "required": [
         "name",
         "version"
-      ]
+      ],
+      "description": "The pinned runtime an installer installs on."
     },
     "Serve": {
       "type": "object",

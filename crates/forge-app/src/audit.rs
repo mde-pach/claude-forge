@@ -11,9 +11,9 @@ use forge_core::ids::{RuleId, ToolId};
 use forge_model::{Effect, ProjectFacts, UnitId};
 use forge_packs::ids::OpName;
 use forge_packs::model::items::{Enforcement, Rule, RuleCase, ToolCheck};
-use forge_tools::audit::{AuditSpec, AuditStatus, Example, Expect, Expected, TestRun, codes_in_text, judge, not_on};
+use forge_tools::audit::{Audit, AuditStatus, Example, Expect, Expected, TestRun, codes_in_text, judge, not_on};
 use forge_tools::ops::{BoundOp, OpCall, OpInputs, OpOutcome, bind, code_on_release};
-use forge_tools::read::{ReadContext, read_items};
+use forge_tools::read::{Locating, ReadContext, read_items};
 use forge_tools::{ToolResolver, ToolTable, UnitView};
 use rayon::iter::{IntoParallelRefIterator as _, ParallelIterator as _};
 
@@ -77,7 +77,7 @@ struct Auditor<'a, 'c> {
 struct Subject<'a> {
     rule: &'a Rule,
     t: &'a ToolCheck,
-    audit: &'a AuditSpec,
+    audit: &'a Audit,
 }
 
 /// How bad a status is, to pick the one a rule shows.
@@ -108,7 +108,7 @@ impl Auditor<'_, '_> {
 
     /// Whether the tool applies in the unit (06.105): it configures the tool, or is a plain-sources unit, or
     /// depends on the tool's package.
-    fn applies(&self, audit: &AuditSpec, unit: UnitId) -> bool {
+    fn applies(&self, audit: &Audit, unit: UnitId) -> bool {
         audit.applies.applies(self.facts.units().get(unit).files(), |eco, pkg| self.facts.depends_on(unit, eco, pkg))
     }
 
@@ -218,11 +218,11 @@ impl Auditor<'_, '_> {
                 report: None,
                 diagnostics: None,
             };
-            let hits = match read_items(&audit.report.lines_reader(), &out.stdout, status, &ctx) {
+            let hits = match read_items(&audit.report.read, Locating::default(), &out.stdout, status, &ctx) {
                 Ok(h) => h,
                 Err(_) => return Err(AuditStatus::unreadable(&t.tool, &both)),
             };
-            if let Some(skip) = hits.iter().find_map(|h| audit.report.skip_for(h)) {
+            if let Some(skip) = hits.iter().find_map(|h| forge_tools::audit::skip_for(&audit.report, h)) {
                 return Err(AuditStatus::Skipped(skip.says.clone()));
             }
             runs.push(TestRun { text: case_text(case), expect, hits });
@@ -275,7 +275,7 @@ struct Written {
 }
 
 impl Written {
-    fn of(cwd: &Path, audit: &AuditSpec, case: &RuleCase, name: &str) -> Written {
+    fn of(cwd: &Path, audit: &Audit, case: &RuleCase, name: &str) -> Written {
         let mut w = Written { files: Vec::new(), args: Vec::new(), stdin: None, written: Vec::new() };
         let text = case_text(case);
         match (&audit.example, case) {

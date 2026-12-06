@@ -11,7 +11,7 @@ use forge_guard::{CommandModels, Guard, Permissions};
 use forge_model::ports::WorkTree;
 use forge_model::{Decisions, EveryToolConfigured, Plan, ProjectFacts, RepoFiles};
 use forge_packs::{Catalog, Inputs, PersonalConfig, ProjectConfig};
-use forge_tools::{ToolSpec, ToolSpecs};
+use forge_tools::ToolSpecs;
 
 use forge_apply::place::USER_RECORD;
 
@@ -137,8 +137,7 @@ impl<'a> Planning<'a> {
                 None => Ok(Plan::build(facts, decisions, level, &EveryToolConfigured)),
                 Some(root) => {
                     let catalog = self.catalog()?;
-                    let specs = ToolSpecs::from_tools(catalog.tools().filter(|t| ToolSpec::from_tool(t).is_ok()))
-                        .unwrap_or_default();
+                    let specs = ToolSpecs::from_catalog(catalog);
                     Ok(Plan::build(facts, decisions, level, &ToolsConfigured { specs: &specs, root }))
                 }
             }

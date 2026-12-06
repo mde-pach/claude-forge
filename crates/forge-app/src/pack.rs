@@ -197,7 +197,7 @@ pub fn test(ctx: &Context<'_>, ids: &[String], json: bool) -> Result<Exit, AppEr
         scratch: &scratch,
         installs: Mutex::default(),
         started: Arc::clone(&started),
-        specs: ToolBase::specs(&catalog),
+        specs: ToolSpecs::from_catalog(&catalog),
     };
     let named_rules: Vec<&Rule> = catalog.rules().filter(|r| named(ids, r.id.as_str())).collect();
     rules.run(&named_rules, &mut |l| tally.emit(ctx, &l));
@@ -621,7 +621,7 @@ struct RuleCases<'a> {
     /// The type services started so far.
     started: Arc<Started>,
     /// The catalog's tool specs, made once for every case.
-    specs: (ToolSpecs, Vec<String>),
+    specs: ToolSpecs,
 }
 
 /// The type services one `forge pack test` started, by socket. Each is stopped when its repository's cases end; what
@@ -860,8 +860,7 @@ impl RuleCases<'_> {
     ) -> Result<Vec<Installed>, String> {
         let base = ToolBase::of_specs(
             self.world,
-            self.specs.0.clone(),
-            self.specs.1.clone(),
+            self.specs.clone(),
             forge_core::world::home::RepoId::of_root(self.scratch).map_err(|e| e.to_string())?,
         );
         let resolver = &base.resolver(NetPolicy::Allowed);
@@ -1015,8 +1014,10 @@ impl RuleCases<'_> {
             }
             let tool = ToolId::parse(tool).map_err(|e| e.to_string())?;
             let spec = resolver.specs().get(&tool).ok_or_else(|| format!("Forge has no tool {tool}"))?;
-            let pin =
-                spec.pin.as_ref().ok_or_else(|| format!("Forge pins no {tool} to install the case's tests.deps"))?;
+            let pin = spec
+                .provision
+                .as_ref()
+                .ok_or_else(|| format!("Forge pins no {tool} to install the case's tests.deps"))?;
             let exe = resolver.provisioner().ensure(pin).map_err(|e| format!("{tool}: {e}"))?;
             let argv: Vec<String> =
                 std::iter::once(exe.to_string_lossy().into_owned()).chain(args.iter().cloned()).collect();
@@ -1141,7 +1142,7 @@ impl RuleCases<'_> {
         let mut next = committed.clone();
         next.extend(files.iter().map(|(k, v)| (k.clone(), v.clone())));
         self.clear(dir, case, &repo_state, &next).map_err(io)?;
-        let tools = ToolBase::of_specs(world, self.specs.0.clone(), self.specs.1.clone(), repo.clone());
+        let tools = ToolBase::of_specs(world, self.specs.clone(), repo.clone());
         let resolver = tools.resolver(NetPolicy::Allowed);
         write_files(dir, &committed).map_err(io)?;
         git.run(&["add", "-A"]).map_err(|e| e.to_string())?;

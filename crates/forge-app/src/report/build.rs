@@ -586,10 +586,10 @@ impl<'c> Sources<'_, '_, 'c> {
         let locked = self.prepared.changes.record_before().meta.as_ref().map(|m| m.tools.clone()).unwrap_or_default();
         let mut pins = Vec::new();
         for spec in self.specs.iter() {
-            let forge = spec.pin.as_ref().map(|p| p.version.to_string());
-            let lock = locked.get(spec.id().as_str()).cloned();
+            let forge = spec.provision.as_ref().map(|p| p.version.to_string());
+            let lock = locked.get(spec.id.as_str()).cloned();
             if lock.is_some() && lock != forge {
-                pins.push(PinLine { tool: spec.id().to_string(), locked: lock, forge });
+                pins.push(PinLine { tool: spec.id.to_string(), locked: lock, forge });
             }
         }
         let replaced_tools = self
