@@ -2,19 +2,17 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use serde_json::Value;
-
 use crate::ids::{EcosystemId, FactName, LanguageId, PackId, SourceName, ToolId};
 use crate::issues::{FileRef, Origin, ptr};
 use crate::load::cond::{self, At, FactInfo};
 use crate::load::{Ctx, find_cycle, globs};
+use crate::model::Owner;
 use crate::model::code::{FormShape, kind};
 use crate::model::condition::{EvalTime, Site};
 use crate::model::ecosystem::{
     DepRead, DepSource, Ecosystem, EcosystemIndex, Fact, Language, Library, Lock, Publish, Signal, SignalValue, ToolRun,
 };
 use crate::model::values::Pattern;
-use crate::model::{Owner, Section};
 use crate::wire::Kind;
 use crate::wire::ecosystem as w;
 
@@ -26,17 +24,16 @@ pub(crate) struct EcoFile {
     origin: Origin,
     file: FileRef,
     wire: w::EcosystemFile,
-    raw: Value,
 }
 
 pub(crate) fn read(layout: &Layout, ctx: &mut Ctx<'_>) -> Vec<EcoFile> {
     let mut out = Vec::new();
     for (pack, dir) in &layout.packs {
         let Some(f) = &dir.ecosystem else { continue };
-        if let Some((wire, raw)) =
-            ctx.reader.read_raw::<w::EcosystemFile>(Kind::Ecosystem, &f.file, f.content.as_bytes(), &mut ctx.issues)
+        if let Some(wire) =
+            ctx.reader.read::<w::EcosystemFile>(Kind::Ecosystem, &f.file, f.content.as_bytes(), &mut ctx.issues)
         {
-            out.push(EcoFile { pack: pack.clone(), origin: dir.origin, file: f.file.clone(), wire, raw });
+            out.push(EcoFile { pack: pack.clone(), origin: dir.origin, file: f.file.clone(), wire });
         }
     }
     out
@@ -246,7 +243,9 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
                     modules,
                     import_names: e.import_names.clone().unwrap_or_default().into_iter().collect(),
                     manager,
-                    spec: Section::at(&f.raw, &p),
+                    installed: e.installed.clone(),
+                    environment: e.environment.clone(),
+                    install: e.install.clone().unwrap_or_default(),
                     prepare,
                     write_deps,
                 },
@@ -356,21 +355,18 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
             if let Some(m) = &r.manager {
                 managers.push((file.clone(), ptr(&p, "manager"), eco.clone(), m.clone()));
             }
-            let spec = Section::at(&f.raw, &p);
             runs.push((
                 r.rank,
                 f.origin,
                 file.clone(),
                 p,
-                ToolRun { rank: r.rank, ecosystem: eco, spec, run: r.run.clone().unwrap_or_default() },
+                ToolRun { rank: r.rank, ecosystem: eco, manager: r.manager.clone(), run: r.run.clone() },
             ));
         }
         if let Some(ws) = &f.wire.workspaces {
             index.workspace_packages.extend(ws.packages.iter().flatten().cloned());
             index.workspace_skip.extend(ws.skip.iter().flatten().cloned());
-            for (i, _) in ws.members.iter().flatten().enumerate() {
-                index.workspace_members.push(Section::at(&f.raw, &format!("/workspaces/members/{i}")));
-            }
+            index.workspace_members.extend(ws.members.iter().flatten().cloned());
         }
         for (i, l) in f.wire.libraries.iter().flatten().enumerate() {
             let p = ptr("/libraries", i);
@@ -427,7 +423,6 @@ pub(crate) fn compile(files: Vec<EcoFile>, ctx: &mut Ctx<'_>) -> EcosystemIndex 
                     parses: l.parses.clone().unwrap_or_default(),
                     example: l.example.clone(),
                     ecosystem,
-                    modules: Section::at(&f.raw, &format!("{p}/modules")),
                     types,
                 },
             );

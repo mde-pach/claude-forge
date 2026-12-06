@@ -14,15 +14,6 @@ pub enum FactsError {
         /// Why.
         message: String,
     },
-    /// A section the catalog validated does not read as its consumer reads it: a disagreement between the schema
-    /// and this crate, reported rather than guessed around.
-    #[error("{what}: {message}")]
-    Section {
-        /// The section's kind.
-        what: &'static str,
-        /// Why.
-        message: String,
-    },
 }
 
 /// Why `forge.yaml`'s decisions cannot be applied to the catalog.

@@ -2,7 +2,7 @@ description: architecture decision records
 files: ["docs/adr/**", "doc/adr/**", "docs/decisions/**"]
 config:
   # adr-tools
-  - from: [{file: .adr-dir, text: true}]
+  - from: [{file: .adr-dir, format: text}]
     values:
       dir: {path: repo, nonempty: true}
     patterns: ["{dir}/**"]

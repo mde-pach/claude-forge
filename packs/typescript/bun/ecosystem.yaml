@@ -5,6 +5,5 @@ signals:
 locks:
   - {rank: 10, ecosystem: npm, lock: bun.lock, reader: bun-lock}
 tool_runs:
-  # where bun's lock is, the place's tools are its installs (node_modules/.bin), run by Bun;
-  # else the root's
-  - {rank: 10, ecosystem: npm, lock: [bun.lock, bun.lockb], run: [bun, run, --bun, "{tool}"]}
+  # a tool the project declares and no environment holds: run by Bun
+  - {rank: 10, ecosystem: npm, run: [bun, run, --bun, "{tool}"]}

@@ -52,8 +52,8 @@ pub struct Role {
     pub description: String,
     /// The default patterns, relative to the unit holding the file (03.62).
     pub files: Globs,
-    /// Patterns read from tools' configuration, each part as validated.
-    pub config: Vec<Section>,
+    /// Patterns read from tools' configuration.
+    pub config: Vec<crate::model::role_config::Part>,
     /// The umbrella roles that include it, resolved and acyclic.
     pub part_of: Vec<RoleName>,
     /// Its markers.

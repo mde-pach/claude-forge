@@ -14,6 +14,7 @@ use forge_model::ports::{Machine, ThisMachine};
 use forge_model::{FactValue, Judge, Moment, Plan, PlanState, ProjectFacts, Truth, UnitId};
 use forge_packs::model::code::kind;
 use forge_packs::model::condition::{Condition, Run};
+use forge_packs::model::environment::Installed;
 use forge_packs::model::support::SubstituteWhen;
 use forge_packs::{Catalog, CodeRef};
 use forge_sdk::Registry;
@@ -73,20 +74,13 @@ pub struct FactsUnit {
     root: PathBuf,
     dir: String,
     bins: Vec<PathBuf>,
-    /// `(tool, runtime)` → the words that launch the tool's declared package.
-    launches: BTreeMap<(String, Option<String>), Vec<String>>,
+    /// Tool → the words that launch the tool's declared package (an entry names no runtime, so a tool whose source
+    /// names one has none: 06.21).
+    launches: BTreeMap<String, Vec<String>>,
     /// Each run-time condition a tool's substitute names, by its form, and whether it holds here.
     holds: BTreeMap<String, bool>,
     /// Each ecosystem's `installed` description: the manifest file and its name and version keys (06.15).
     installed: BTreeMap<String, Installed>,
-}
-
-/// How an ecosystem's installed package names itself and its version (`installed`, JSON manifests).
-#[derive(Debug, Clone)]
-struct Installed {
-    manifest: String,
-    name: String,
-    version: String,
 }
 
 impl UnitView for FactsUnit {
@@ -103,7 +97,7 @@ impl UnitView for FactsUnit {
     }
 
     fn launch(&self, tool: &ToolSpec, runtime: Option<&str>) -> Option<Vec<String>> {
-        self.launches.get(&(tool.id().as_str().to_owned(), runtime.map(str::to_owned))).cloned()
+        runtime.is_none().then(|| self.launches.get(tool.id().as_str()).cloned()).flatten()
     }
 
     fn holds(&self, when: &Condition<Run>) -> bool {
@@ -124,11 +118,8 @@ impl UnitView for FactsUnit {
                 let Ok(text) = std::fs::read_to_string(dir.join(&i.manifest)) else {
                     continue;
                 };
-                let Ok(doc) = serde_json::from_str::<Value>(&text) else {
-                    continue;
-                };
-                if text_at(&doc, &i.name) == Some(pkg.as_str()) {
-                    return text_at(&doc, &i.version).and_then(|v| Version::parse(v).ok());
+                if let Some(v) = i.version(&text, pkg) {
+                    return Version::parse(&v).ok();
                 }
             }
         }
@@ -140,10 +131,6 @@ impl UnitView for FactsUnit {
 #[derive(Debug, Clone)]
 pub struct FactsUnits {
     units: Vec<FactsUnit>,
-}
-
-fn text_at<'v>(v: &'v Value, key: &str) -> Option<&'v str> {
-    v.get(key).and_then(Value::as_str)
 }
 
 impl FactsUnits {
@@ -163,23 +150,8 @@ impl FactsUnits {
     fn build<'c>(facts: &ProjectFacts<'c>, judge: &Judge<'_, 'c>, root: &Path) -> FactsUnits {
         let catalog = facts.catalog();
         let eco = catalog.ecosystems();
-        let installed: BTreeMap<String, Installed> = eco
-            .ecosystems
-            .iter()
-            .filter_map(|(id, e)| {
-                let i = e.spec.value().get("installed")?;
-                (text_at(i, "format").is_none_or(|f| f == "json")).then(|| {
-                    Some((
-                        id.as_str().to_owned(),
-                        Installed {
-                            manifest: text_at(i, "manifest")?.to_owned(),
-                            name: text_at(i, "name")?.to_owned(),
-                            version: text_at(i, "version")?.to_owned(),
-                        },
-                    ))
-                })?
-            })
-            .collect();
+        let installed: BTreeMap<String, Installed> =
+            eco.ecosystems.iter().filter_map(|(id, e)| Some((id.as_str().to_owned(), e.installed.clone()?))).collect();
         let units = facts
             .units()
             .all()
@@ -189,15 +161,10 @@ impl FactsUnits {
                 let mut at = Some(unit.id());
                 while let Some(id) = at {
                     let u = facts.units().get(id);
-                    for e in eco.ecosystems.values() {
-                        let env = e.spec.value().get("environment");
-                        if let (Some(dir), Some(bin)) =
-                            (env.and_then(|v| text_at(v, "dir")), env.and_then(|v| text_at(v, "bin")))
-                        {
-                            let p = root.join(u.dir()).join(dir).join(bin);
-                            if p.is_dir() && !bins.contains(&p) {
-                                bins.push(p);
-                            }
+                    for env in eco.ecosystems.values().filter_map(|e| e.environment.as_ref()) {
+                        let p = env.bins(root, u.dir());
+                        if p.is_dir() && !bins.contains(&p) {
+                            bins.push(p);
                         }
                     }
                     at = parent_unit(facts, id);
@@ -253,11 +220,9 @@ fn parent_unit(facts: &ProjectFacts<'_>, id: UnitId) -> Option<UnitId> {
 }
 
 /// The ecosystem `tool_runs` launches of each tool whose package the unit declares (06.18, 06.21).
-fn launches(facts: &ProjectFacts<'_>, unit: UnitId) -> BTreeMap<(String, Option<String>), Vec<String>> {
+fn launches(facts: &ProjectFacts<'_>, unit: UnitId) -> BTreeMap<String, Vec<String>> {
     let eco = facts.catalog().ecosystems();
     let mut out = BTreeMap::new();
-    let mut runs: Vec<_> = eco.tool_runs.iter().filter(|r| !r.run.is_empty()).collect();
-    runs.sort_by_key(|r| r.rank);
     for tool in facts.catalog().tools() {
         for (ecosystem, package) in &tool.packages {
             let declared = facts
@@ -273,14 +238,12 @@ fn launches(facts: &ProjectFacts<'_>, unit: UnitId) -> BTreeMap<(String, Option<
                     FactValue::Unknown => None,
                 }
             });
-            for run in runs.iter().filter(|r| &r.ecosystem == ecosystem) {
-                let s = run.spec.value();
-                if text_at(s, "manager").is_some_and(|m| Some(m) != manager.as_deref()) {
+            for run in eco.tool_runs.iter().filter(|r| &r.ecosystem == ecosystem) {
+                if run.manager.as_ref().is_some_and(|m| Some(m) != manager.as_ref()) {
                     continue;
                 }
-                let runtime = text_at(s, "runtime").map(str::to_owned);
                 let words = run.run.iter().map(|w| w.replace("{tool}", tool.id.as_str())).collect();
-                out.entry((tool.id.as_str().to_owned(), runtime)).or_insert(words);
+                out.entry(tool.id.as_str().to_owned()).or_insert(words);
             }
         }
     }

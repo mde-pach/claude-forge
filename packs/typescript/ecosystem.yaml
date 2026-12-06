@@ -8,8 +8,6 @@ ecosystems:
     # an installed package (node_modules/<name>/package.json) names itself and its version
     installed: {manifest: package.json, format: json, name: name, version: version}
     environment:
-      label: JavaScript
-      rank: 10
       dir: node_modules
       bin: .bin
       base: {as: packages}
@@ -45,9 +43,9 @@ workspaces:
   packages: [package.json]
   skip: [node_modules]
   members:
-    - {file: package.json, json: workspaces}
-    - {file: package.json, json: workspaces.packages}
-    - {file: lerna.json, json: packages, default: ["packages/*"]}
+    - {file: package.json, format: jsonc, key: workspaces}
+    - {file: package.json, format: jsonc, key: workspaces.packages}
+    - {file: lerna.json, format: jsonc, key: packages, default: ["packages/*"]}
 libraries:
   # not private, named, exports an API, and published
   - ecosystem: npm
@@ -81,7 +79,6 @@ languages:
     parses: [tsx]
     example: tsx
     ecosystem: npm
-    modules: {strip: '(\.d)?\.[cm]?[jt]sx?$'}
     types: {tool: tsc, edits: [tsx]}
   typescript:
     description: "TypeScript and JavaScript sources"
@@ -90,6 +87,4 @@ languages:
     parses: [ts, mts, cts]
     example: ts
     ecosystem: npm
-# src/db/index.d.ts → src/db/index
-    modules: {strip: '(\.d)?\.[cm]?[jt]sx?$'}
     types: {tool: tsc, edits: [ts, mts, cts]}

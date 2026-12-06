@@ -12,9 +12,9 @@ use forge_core::world::World;
 use forge_core::world::git::{GitRepo, Listed};
 use forge_packs::Catalog;
 use forge_packs::model::code::kind;
+use forge_packs::model::environment::{BaseAs, Environment};
 use forge_sdk::Registry;
 use forge_sdk::ecosystem::PrepareInput;
-use serde::Deserialize;
 
 use crate::change::Change;
 
@@ -28,33 +28,9 @@ pub(crate) struct BaseTree {
     pub(crate) env: Vec<(String, OsString)>,
 }
 
-/// How an environment is taken into the copy (03 Formats, Environment `base`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-enum BaseAs {
-    /// Linked whole, then readied by its `prepare` code.
-    Link,
-    /// Rebuilt from links to its packages.
-    Packages,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-struct EnvBase {
-    #[serde(rename = "as")]
-    how: BaseAs,
-}
-
-/// What a base tree reads of an ecosystem's environment.
-#[derive(Debug, Clone, Deserialize)]
-struct Environment {
-    dir: Option<String>,
-    marker: Option<String>,
-    base: Option<EnvBase>,
-}
-
 /// One ecosystem's environment, with its `prepare` code.
 struct EnvKind<'c> {
-    env: Environment,
+    env: &'c Environment,
     prepare: Option<&'c forge_packs::model::code::CodeRef<kind::Prepare>>,
 }
 
@@ -75,19 +51,16 @@ fn environments(catalog: &Catalog) -> Vec<EnvKind<'_>> {
         .ecosystems()
         .ecosystems
         .values()
-        .filter_map(|e| {
-            let env: Environment = serde_json::from_value(e.spec.get("environment")?.clone()).ok()?;
-            Some(EnvKind { env, prepare: e.prepare.as_ref() })
-        })
+        .filter_map(|e| Some(EnvKind { env: e.environment.as_ref()?, prepare: e.prepare.as_ref() }))
         .collect()
 }
 
 /// The environment a directory (repository-relative) is, if any: named as one, or holding one's marker.
 fn environment_at<'e, 'c>(envs: &'e [EnvKind<'c>], root: &Path, path: &str) -> Option<(usize, &'e EnvKind<'c>)> {
     let name = path.rsplit('/').next().unwrap_or(path);
-    envs.iter().enumerate().find(|(_, k)| {
-        k.env.dir.as_deref() == Some(name) || k.env.marker.as_ref().is_some_and(|m| root.join(path).join(m).is_file())
-    })
+    envs.iter()
+        .enumerate()
+        .find(|(_, k)| k.env.dir == name || k.env.marker.as_ref().is_some_and(|m| root.join(path).join(m).is_file()))
 }
 
 fn copy_rec(src: &Path, dst: &Path) -> std::io::Result<()> {
@@ -199,7 +172,7 @@ impl Ground<'_> {
             }
             let src = root.join(&f);
             match environment_at(&envs, root, &f) {
-                Some((i, k)) if k.env.base.as_ref().is_none_or(|b| b.how == BaseAs::Link) => {
+                Some((i, k)) if k.env.base.as_ == BaseAs::Link => {
                     link(&src, &dest.join(&f)).map_err(|e| format!("{f} could not be linked ({e})"))?;
                     match linked.iter_mut().find(|(x, _)| *x == i) {
                         Some((_, dirs)) => dirs.push(f),

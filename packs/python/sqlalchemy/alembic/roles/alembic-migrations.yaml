@@ -3,8 +3,8 @@ files: ["alembic/versions/**", "migrations/versions/**"]
 config:
   # version_locations, split as path_separator says
   - from:
-      - {file: alembic.ini, ini: alembic}
-      - {file: pyproject.toml, toml: tool.alembic}
+      - {file: alembic.ini, format: ini, key: alembic}
+      - {file: pyproject.toml, format: toml, key: tool.alembic}
     values:
       versions:
         key: version_locations
@@ -24,8 +24,8 @@ config:
     patterns: ["{versions}/**"]
   # else script_location; a package resource (pkg:dir) is not a path
   - from:
-      - {file: alembic.ini, ini: alembic}
-      - {file: pyproject.toml, toml: tool.alembic}
+      - {file: alembic.ini, format: ini, key: alembic}
+      - {file: pyproject.toml, format: toml, key: tool.alembic}
     values:
       versions: {key: version_locations}
       script:

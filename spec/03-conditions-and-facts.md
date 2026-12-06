@@ -223,10 +223,9 @@ Ecosystem:
 | `manager` | fact name | no | The fact naming a unit's package manager of this ecosystem. |
 | `installed` | `{manifest, format, name, version}` | no | How an installed package names itself and its version. |
 | `environment` | Environment | no | The project's installed environment (chapter 06). |
-| `run_pinned` | list of string | no | How a pinned tool of this ecosystem runs without Forge's tool cache (`{package}`, `{version}`, `{tool}`; chapter 06). |
 | `install` | list of string | no | What installs a test project's dependencies (chapter 06). |
 
-Environment: `label`, `rank` (lookup order), `dir`, `bin`, `marker` (a file making any directory one), `variable` (an active one outside the unit), `runtime: {exe, version, packages}`, `base: {as: link | packages, prepare: <prepare code name>}`.
+Environment: `dir`, `bin`, `marker` (a file making any directory one), `runtime: {exe, version, packages}`, `base: {as: link | packages, prepare: <prepare code name>}`.
 
 Signal:
 
@@ -251,7 +250,7 @@ Dependency source:
 | `replaces` | bool | no | Its declarations replace earlier sources' of the same name. |
 | `read` | list of `{key, form, skip?: [name]}` | yes | Keys (`*` any entry) and the `form` code reading each; `skip` names left out. |
 
-Tool run: `rank`, `ecosystem`, one of `lock: [file]` or `manager: <value of the ecosystem's manager fact>`, `alone` (bool), `declared` (manifest), `run` (list of string with `{tool}`), `runtime` (a runtime name: the entry launches only tools whose `project` source names that `runtime`, and an entry without it only tools that name none; 06.21).
+Tool run: `rank`, `ecosystem`, `manager` (a value of the ecosystem's manager fact; absent: any), `run` (list of string with `{tool}`), `runtime` (a runtime name: the entry launches only tools whose `project` source names that `runtime`, and an entry without it only tools that name none; 06.21).
 
 Workspaces:
 
@@ -259,7 +258,7 @@ Workspaces:
 |---|---|---|---|
 | `packages` | list of file name | no | Manifests that make a directory a workspace package. |
 | `skip` | list of directory name | no | Directories never read for units. |
-| `members` | list of `{file, json \| toml \| yaml: key, exclude?: bool, default?: [glob]}` | no | Where a project root's declaration lists its packages (globs); `exclude` entries remove; `default` when the key is absent. |
+| `members` | list of `{file, format, key, exclude?: bool, default?: [glob]}` | no | Where a project root's declaration lists its packages (globs); `exclude` entries remove; `default` when the key is absent. |
 
 Language:
 
@@ -271,7 +270,6 @@ Language:
 | `parses` | list of extension | no | Extensions parsed with that grammar. |
 | `example` | extension | no | The extension of a test case's file. |
 | `ecosystem` | ecosystem id | no | Its packages' ecosystem. |
-| `modules` | `{strip: regex, index?, roots?: [dir], separator?}` | no | How a file's path gives its module name. |
 | `types` | `{tool, edits: [extension]}` | no | The tool serving its types (chapter 06) and the extensions it type-checks after an edit. |
 
 ### `roles/<name>.yaml`
@@ -295,9 +293,9 @@ Part:
 | `unless` | list of value name | Does not apply when one of these values' keys is in the source. |
 | `otherwise` | list of glob | Patterns (source `default`) when the part does not apply. |
 | `each` | `{files, matches?, values, needs?, patterns}` | Reads each matching file in turn as the source. |
-| `nearest` | `{file, skip, json, equals}` | Each `file` manifest whose `json` key equals `equals` gives `{dir}`; manifests below that do not are excluded. |
+| `nearest` | `{file, skip, format, key, equals}` | Each `file` manifest whose `key` equals `equals` gives `{dir}`; manifests below that do not are excluded. |
 
-Source: `{file, ini: section, even_empty?}`, `{file, toml | json | yaml: key | [key], is?}`, `{file, text: true}`, `{file, regex}`, `{exists: path}`.
+Source: `{file, format?, key?: key | [key], is?, even_empty?}` (the file as its `format`, absent: text, at its `key`, absent: the whole document; several keys: the tables found, merged; `even_empty`: a missing key reads as an empty table), `{file, regex}` (the first capture), `{exists: path}`.
 
 Value: `key` (dotted; `*` every entry; `a|b` the first present), `from` (its own Source), `regex`, `list`, `split: {sep | by, map, other, default, in}`, `skip_empty`, `extract`, `matches`, `strip_prefix`, `module_path`, `here`, `path: repo | file`, `dirname_if`, `nonempty`, `default`, `invalid: drop | fail`, `note` (template with `{source}`, `{value}`, `{raw}`), applied in that order.
 

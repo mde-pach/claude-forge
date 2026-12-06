@@ -5,10 +5,11 @@ use std::collections::BTreeMap;
 
 use crate::ids::{EcosystemId, FactName, LanguageId, PackId, SourceName, ToolId};
 use crate::issues::FileRef;
-use crate::model::Section;
 use crate::model::code::{CodeRef, FormShape, kind};
 use crate::model::condition::{Condition, EvalTime, Plan, Run};
+use crate::model::environment::{Environment, Installed};
 use crate::model::values::Globs;
+use crate::model::workspace::Members;
 
 /// An ecosystem (spec 03).
 #[derive(Debug, Clone)]
@@ -29,9 +30,12 @@ pub struct Ecosystem {
     pub import_names: BTreeMap<String, Vec<String>>,
     /// The fact naming its package manager.
     pub manager: Option<FactName>,
-    /// How an installed package's manifest is read; its environment; how to run pinned and install, as
-    /// validated (`installed`, `environment`, `run_pinned`, `install`).
-    pub spec: Section,
+    /// How an installed package's manifest is read.
+    pub installed: Option<Installed>,
+    /// The project's installed environment.
+    pub environment: Option<Environment>,
+    /// The command installing a rule test project's packages (its first word a tool Forge pins).
+    pub install: Vec<String>,
     /// The `prepare` code of its environment's base.
     pub prepare: Option<CodeRef<kind::Prepare>>,
     /// The code writing the manifest that declares a rule test project's packages (`tests.deps`, 04.83).
@@ -148,9 +152,9 @@ pub struct ToolRun {
     pub rank: u32,
     /// The ecosystem.
     pub ecosystem: EcosystemId,
-    /// The lock, manager, alone and declared fields, as validated.
-    pub spec: Section,
-    /// The command words; empty: the lock's environment runs the tool directly.
+    /// The value of the ecosystem's manager fact it is for; `None`: every value.
+    pub manager: Option<String>,
+    /// The command words (`{tool}`: the tool).
     pub run: Vec<String>,
 }
 
@@ -197,8 +201,6 @@ pub struct Language {
     pub example: Option<String>,
     /// Its ecosystem.
     pub ecosystem: Option<EcosystemId>,
-    /// How module names map to files, as validated.
-    pub modules: Section,
     /// The tool serving its types, and the edits that restart it.
     pub types: Option<(ToolId, Vec<String>)>,
 }
@@ -220,8 +222,8 @@ pub struct EcosystemIndex {
     pub workspace_packages: Vec<String>,
     /// Directory names never units.
     pub workspace_skip: Vec<String>,
-    /// Workspace declarations, as validated.
-    pub workspace_members: Vec<Section>,
+    /// Workspace declarations.
+    pub workspace_members: Vec<Members>,
     /// Library entries.
     pub libraries: Vec<Library>,
     /// Publishing evidence.

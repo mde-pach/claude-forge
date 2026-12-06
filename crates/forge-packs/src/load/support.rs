@@ -27,8 +27,7 @@ pub(crate) fn compile_roles(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<Ro
         let Ok(name) = RoleName::parse(&f.id) else {
             continue;
         };
-        let Some((w, raw)) =
-            ctx.reader.read_raw::<wr::RoleFile>(Kind::Role, &file, f.file.content.as_bytes(), &mut ctx.issues)
+        let Some(w) = ctx.reader.read::<wr::RoleFile>(Kind::Role, &file, f.file.content.as_bytes(), &mut ctx.issues)
         else {
             continue;
         };
@@ -43,11 +42,6 @@ pub(crate) fn compile_roles(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<Ro
         for (i, p) in w.part_of.iter().flatten().enumerate() {
             part_of.extend(ctx.resolve::<RoleName>(p, &file, ptr("/part_of", i)));
         }
-        let config = raw
-            .get("config")
-            .and_then(Value::as_array)
-            .map(|a| a.iter().cloned().map(Section::new).collect())
-            .unwrap_or_default();
         edges.insert(name.clone(), part_of.clone());
         out.insert(
             name.clone(),
@@ -56,7 +50,7 @@ pub(crate) fn compile_roles(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<Ro
                 provenance: f.provenance(),
                 description: w.description,
                 files,
-                config,
+                config: w.config.unwrap_or_default(),
                 part_of,
                 markers: w.marks,
             },

@@ -20,8 +20,8 @@ which manifests make a directory a package, and where a project root lists its m
 # packs/python/uv/ecosystem.yaml (excerpt)
 workspaces:
   members:
-    - {file: pyproject.toml, toml: tool.uv.workspace.members}
-    - {file: pyproject.toml, toml: tool.uv.workspace.exclude, exclude: true}
+    - {file: pyproject.toml, format: toml, key: tool.uv.workspace.members}
+    - {file: pyproject.toml, format: toml, key: tool.uv.workspace.exclude, exclude: true}
 ```
 
 Conditions, facts and dependencies are judged per unit; a pack active in the root unit is active in every unit.
@@ -43,12 +43,9 @@ ecosystems:
       pyyaml: [yaml]
       pillow: [PIL]
     environment:
-      label: Python
-      rank: 20
       dir: .venv
       bin: bin
       marker: pyvenv.cfg
-      variable: VIRTUAL_ENV
     install: [uv, sync, --quiet, --managed-python, --python, "3.12"]
     write_deps: pyproject-deps
 ```
@@ -93,14 +90,13 @@ no pack's activation depends on one.
 
 ## Tool runs
 
-`tool_runs` says how a unit's installed tools run: where its lock puts them (`.venv/bin`), or through its package
-manager.
+`tool_runs` says how a tool the unit declares and no environment holds runs: through the unit's package manager (the
+entry whose `manager` is the value of the ecosystem's manager fact, or that names none).
 
 ```yaml
 # packs/python/uv/ecosystem.yaml (excerpt)
 tool_runs:
-  - {rank: 20, ecosystem: pypi, lock: [uv.lock], alone: true}
-  - {rank: 30, ecosystem: pypi, manager: uv, declared: pyproject.toml, run: [uv, run, -q, --frozen, "{tool}"]}
+  - {rank: 30, ecosystem: pypi, manager: uv, run: [uv, run, -q, --frozen, "{tool}"]}
 ```
 
 A tool's `project` source uses them (see [Tools](../tools/#source-and-resolution)).
@@ -117,7 +113,6 @@ languages:
     parses: [py, py3, pyi, bzl, bazel]
     example: py
     ecosystem: pypi
-    modules: {strip: '\.pyi?$', index: __init__, roots: [src], separator: "."}
     types: {tool: ty, edits: [py, pyi]}
 ```
 
@@ -136,8 +131,8 @@ description: pytest test files
 files: ["**/test_*.py", "**/*_test.py", "**/conftest.py"]
 config:
   - from:
-      - {file: pytest.ini, ini: pytest, even_empty: true}
-      - {file: pyproject.toml, toml: [tool.pytest.ini_options, tool.pytest]}
+      - {file: pytest.ini, format: ini, key: pytest, even_empty: true}
+      - {file: pyproject.toml, format: toml, key: [tool.pytest.ini_options, tool.pytest]}
     values:
       dirs: {key: testpaths, list: true, path: repo, default: [""]}
       names: {key: python_files, list: true, default: ["test_*.py", "*_test.py"]}

@@ -2,7 +2,9 @@
 
 use indexmap::IndexMap;
 
+use crate::model::environment::{Environment, Installed};
 use crate::model::values::DataFormat;
+use crate::model::workspace::Members;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
@@ -38,54 +40,8 @@ pub(crate) struct Ecosystem {
     pub(crate) manager: Option<String>,
     pub(crate) installed: Option<Installed>,
     pub(crate) environment: Option<Environment>,
-    pub(crate) run_pinned: Option<Vec<String>>,
     pub(crate) install: Option<Vec<String>>,
     pub(crate) write_deps: Option<String>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Installed {
-    pub(crate) manifest: String,
-    pub(crate) format: DataFormat,
-    pub(crate) name: String,
-    pub(crate) version: String,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Environment {
-    pub(crate) label: String,
-    pub(crate) rank: u32,
-    pub(crate) dir: String,
-    pub(crate) bin: String,
-    pub(crate) marker: Option<String>,
-    pub(crate) variable: Option<String>,
-    pub(crate) runtime: Option<Runtime>,
-    pub(crate) base: Base,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Runtime {
-    pub(crate) exe: String,
-    pub(crate) version: String,
-    pub(crate) packages: String,
-}
-
-#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
-#[serde(rename_all = "lowercase")]
-pub(crate) enum BaseAs {
-    Link,
-    Packages,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Base {
-    #[serde(rename = "as")]
-    pub(crate) as_: BaseAs,
-    pub(crate) prepare: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -143,11 +99,9 @@ pub(crate) struct Lock {
 pub(crate) struct ToolRun {
     pub(crate) rank: u32,
     pub(crate) ecosystem: String,
-    pub(crate) lock: Option<Vec<String>>,
     pub(crate) manager: Option<String>,
-    pub(crate) alone: Option<bool>,
-    pub(crate) declared: Option<String>,
-    pub(crate) run: Option<Vec<String>>,
+    #[schemars(length(min = 1))]
+    pub(crate) run: Vec<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -156,17 +110,6 @@ pub(crate) struct Workspaces {
     pub(crate) packages: Option<Vec<String>>,
     pub(crate) skip: Option<Vec<String>>,
     pub(crate) members: Option<Vec<Members>>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Members {
-    pub(crate) file: String,
-    pub(crate) json: Option<String>,
-    pub(crate) toml: Option<String>,
-    pub(crate) yaml: Option<String>,
-    pub(crate) exclude: Option<bool>,
-    pub(crate) default: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -197,17 +140,7 @@ pub(crate) struct Language {
     pub(crate) parses: Option<Vec<String>>,
     pub(crate) example: Option<String>,
     pub(crate) ecosystem: Option<String>,
-    pub(crate) modules: Option<Modules>,
     pub(crate) types: Option<Types>,
-}
-
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Modules {
-    pub(crate) strip: String,
-    pub(crate) index: Option<String>,
-    pub(crate) roots: Option<Vec<String>>,
-    pub(crate) separator: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]

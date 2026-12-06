@@ -165,15 +165,6 @@
             }
           ]
         },
-        "run_pinned": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          }
-        },
         "install": {
           "type": [
             "array",
@@ -199,16 +190,20 @@
       "additionalProperties": false,
       "properties": {
         "manifest": {
-          "type": "string"
+          "type": "string",
+          "description": "The manifest's file name in the package's directory."
         },
         "format": {
-          "$ref": "#/$defs/DataFormat"
+          "$ref": "#/$defs/DataFormat",
+          "description": "How it parses."
         },
         "name": {
-          "type": "string"
+          "type": "string",
+          "description": "The key holding the package's name."
         },
         "version": {
-          "type": "string"
+          "type": "string",
+          "description": "The key holding its version."
         }
       },
       "required": [
@@ -216,7 +211,8 @@
         "format",
         "name",
         "version"
-      ]
+      ],
+      "description": "How an installed package's manifest names it and gives its version (`installed`)."
     },
     "DataFormat": {
       "type": "string",
@@ -235,31 +231,20 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "label": {
-          "type": "string"
-        },
-        "rank": {
-          "type": "integer",
-          "format": "uint32",
-          "minimum": 0
-        },
         "dir": {
-          "type": "string"
+          "type": "string",
+          "description": "Its directory, in a unit (`node_modules`, `.venv`)."
         },
         "bin": {
-          "type": "string"
+          "type": "string",
+          "description": "Its executables' directory, in it (`.bin`, `bin`)."
         },
         "marker": {
           "type": [
             "string",
             "null"
-          ]
-        },
-        "variable": {
-          "type": [
-            "string",
-            "null"
-          ]
+          ],
+          "description": "A file that makes a directory one (`pyvenv.cfg`)."
         },
         "runtime": {
           "anyOf": [
@@ -269,64 +254,80 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "The interpreter it runs its packages with."
         },
         "base": {
-          "$ref": "#/$defs/Base"
+          "$ref": "#/$defs/Base",
+          "description": "How a base tree copy takes it (08.44)."
         }
       },
       "required": [
-        "label",
-        "rank",
         "dir",
         "bin",
         "base"
-      ]
+      ],
+      "description": "The project's installed environment of an ecosystem (`environment`)."
     },
     "Runtime": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "exe": {
-          "type": "string"
+          "type": "string",
+          "description": "The interpreter's name in the environment's `bin`."
         },
         "version": {
-          "type": "string"
+          "type": "string",
+          "description": "The version assumed when no package directory gives one."
         },
         "packages": {
-          "type": "string"
+          "type": "string",
+          "description": "The package directory under the environment (`lib/python{version}/site-packages`)."
         }
       },
       "required": [
         "exe",
         "version",
         "packages"
-      ]
+      ],
+      "description": "An environment's interpreter (`runtime`)."
     },
     "Base": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "as": {
-          "$ref": "#/$defs/BaseAs"
+          "$ref": "#/$defs/BaseAs",
+          "description": "How it is taken."
         },
         "prepare": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The `prepare` code that readies a linked one (resolved on the ecosystem as `prepare`)."
         }
       },
       "required": [
         "as"
-      ]
+      ],
+      "description": "An environment's `base`."
     },
     "BaseAs": {
-      "type": "string",
-      "enum": [
-        "link",
-        "packages"
-      ]
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "link",
+          "description": "Linked whole, then readied by its `prepare` code."
+        },
+        {
+          "type": "string",
+          "const": "packages",
+          "description": "Rebuilt from links to its packages."
+        }
+      ],
+      "description": "How a base tree copy takes an environment (`as`)."
     },
     "Fact": {
       "type": "object",
@@ -950,46 +951,24 @@
         "ecosystem": {
           "type": "string"
         },
-        "lock": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          }
-        },
         "manager": {
           "type": [
             "string",
             "null"
           ]
         },
-        "alone": {
-          "type": [
-            "boolean",
-            "null"
-          ]
-        },
-        "declared": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
         "run": {
-          "type": [
-            "array",
-            "null"
-          ],
+          "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "minItems": 1
         }
       },
       "required": [
         "rank",
-        "ecosystem"
+        "ecosystem",
+        "run"
       ]
     },
     "Workspaces": {
@@ -1030,31 +1009,21 @@
       "additionalProperties": false,
       "properties": {
         "file": {
-          "type": "string"
+          "type": "string",
+          "description": "The file, relative to the project root."
         },
-        "json": {
-          "type": [
-            "string",
-            "null"
-          ]
+        "format": {
+          "$ref": "#/$defs/DataFormat",
+          "description": "How it parses."
         },
-        "toml": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "yaml": {
-          "type": [
-            "string",
-            "null"
-          ]
+        "key": {
+          "type": "string",
+          "description": "The dotted key of the list."
         },
         "exclude": {
-          "type": [
-            "boolean",
-            "null"
-          ]
+          "type": "boolean",
+          "description": "Whether its globs remove packages instead of adding them.",
+          "default": false
         },
         "default": {
           "type": [
@@ -1063,12 +1032,16 @@
           ],
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The globs when the file is there and the key is not."
         }
       },
       "required": [
-        "file"
-      ]
+        "file",
+        "format",
+        "key"
+      ],
+      "description": "One workspace declaration: a file of a project root, the key listing its packages (globs)."
     },
     "Library": {
       "type": "object",
@@ -1164,16 +1137,6 @@
             "null"
           ]
         },
-        "modules": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Modules"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
         "types": {
           "anyOf": [
             {
@@ -1188,39 +1151,6 @@
       "required": [
         "description",
         "files"
-      ]
-    },
-    "Modules": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "strip": {
-          "type": "string"
-        },
-        "index": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "roots": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "items": {
-            "type": "string"
-          }
-        },
-        "separator": {
-          "type": [
-            "string",
-            "null"
-          ]
-        }
-      },
-      "required": [
-        "strip"
       ]
     },
     "Types": {

@@ -6,12 +6,11 @@ use std::fmt;
 
 use forge_core::glob::{Dialect, Glob};
 use forge_packs::model::ecosystem::EcosystemIndex;
-use serde::Deserialize;
 
 use crate::doc;
 use crate::error::FactsError;
 use crate::files::{RepoFiles, join};
-use forge_packs::model::values::DataFormat;
+use forge_packs::model::workspace::Members;
 
 /// A unit, by its index in [`Units`]; the root is always the first.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -144,14 +143,7 @@ impl Units {
 
     /// Finds the units (03.19–03.21).
     pub(crate) fn discover(eco: &EcosystemIndex, files: &RepoFiles) -> Result<Units, FactsError> {
-        let members = eco
-            .workspace_members
-            .iter()
-            .map(|s| {
-                serde_json::from_value::<Member>(s.value().clone())
-                    .map_err(|e| FactsError::Section { what: "workspaces.members", message: e.to_string() })
-            })
-            .collect::<Result<Vec<_>, _>>()?;
+        let members = &eco.workspace_members;
 
         // Every directory holding a file is a candidate: a manifest's directory may be a project of its own, and a
         // directory a declaration names is a member whether or not it holds a manifest (03.19).
@@ -180,7 +172,7 @@ impl Units {
         let mut ordered: Vec<&str> = candidates.into_iter().collect();
         ordered.sort_by_key(|d| (d.matches('/').count(), *d));
         let mut roots: BTreeMap<String, Option<Declared>> = BTreeMap::new();
-        roots.insert(String::new(), declared(&members, files, "")?);
+        roots.insert(String::new(), declared(members, files, "")?);
         let mut found: Vec<(String, Option<String>)> = Vec::new();
         for dir in ordered {
             let manifest = manifests.contains(dir);
@@ -195,7 +187,7 @@ impl Units {
                 Some(_) => {}
                 None if manifest => {
                     found.push((dir.to_owned(), None));
-                    roots.insert(dir.to_owned(), declared(&members, files, dir)?);
+                    roots.insert(dir.to_owned(), declared(members, files, dir)?);
                 }
                 None => {}
             }
@@ -239,19 +231,6 @@ fn ancestors(dir: &str) -> impl Iterator<Item = &str> {
     dir.match_indices('/').map(|(i, _)| &dir[..i]).rev().chain(std::iter::once(""))
 }
 
-/// Where a project root's declaration lists its packages (spec 03 "Workspaces").
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Member {
-    file: String,
-    json: Option<String>,
-    toml: Option<String>,
-    yaml: Option<String>,
-    #[serde(default)]
-    exclude: bool,
-    default: Option<Vec<String>>,
-}
-
 /// A project root's declared packages: globs relative to it, less its exclusions.
 #[derive(Debug)]
 struct Declared {
@@ -268,24 +247,18 @@ impl Declared {
 }
 
 /// The workspace `base` declares, if it declares one.
-fn declared(members: &[Member], files: &RepoFiles, base: &str) -> Result<Option<Declared>, FactsError> {
+fn declared(members: &[Members], files: &RepoFiles, base: &str) -> Result<Option<Declared>, FactsError> {
     let mut include = Vec::new();
     let mut exclude = Vec::new();
     let clean = |g: &str| g.trim_start_matches("./").trim_end_matches('/').to_owned();
     for m in members {
-        let (format, key) = match (&m.json, &m.toml, &m.yaml) {
-            (Some(k), _, _) => (DataFormat::Jsonc, k),
-            (_, Some(k), _) => (DataFormat::Toml, k),
-            (_, _, Some(k)) => (DataFormat::Yaml, k),
-            _ => continue,
-        };
         let Some(text) = files.text(&join(base, &m.file)) else {
             continue;
         };
-        let Ok(value) = format.parse(&text) else {
+        let Ok(value) = m.format.parse(&text) else {
             continue;
         };
-        let globs: Vec<String> = match doc::navigate(&value, key) {
+        let globs: Vec<String> = match doc::navigate(&value, &m.key) {
             Some(serde_json::Value::Array(a)) => a.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect(),
             _ => m.default.clone().unwrap_or_default(),
         };

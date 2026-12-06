@@ -22,15 +22,13 @@ dependencies:
 locks:
   - {rank: 10, ecosystem: pypi, lock: uv.lock, reader: toml-packages}
 tool_runs:
-  # where uv's lock is, the place's tools are its environment's (.venv/bin), never the root's
-  - {rank: 20, ecosystem: pypi, lock: [uv.lock], alone: true}
   # a tool the project declares in pyproject.toml and its environment lacks: through uv, its lock
   # as it is (a check never rewrites uv.lock); where pyproject.toml names no package manager, a
   # temporary environment with the project and its dev group (no lock written, so the project is
   # not switched to uv)
-  - {rank: 30, ecosystem: pypi, manager: uv, declared: pyproject.toml, run: [uv, run, -q, --frozen, "{tool}"]}
-  - {rank: 40, ecosystem: pypi, manager: pyproject, declared: pyproject.toml, run: [uv, run, -q, --isolated, "{tool}"]}
+  - {rank: 30, ecosystem: pypi, manager: uv, run: [uv, run, -q, --frozen, "{tool}"]}
+  - {rank: 40, ecosystem: pypi, manager: pyproject, run: [uv, run, -q, --isolated, "{tool}"]}
 workspaces:
   members:
-    - {file: pyproject.toml, toml: tool.uv.workspace.members}
-    - {file: pyproject.toml, toml: tool.uv.workspace.exclude, exclude: true}
+    - {file: pyproject.toml, format: toml, key: tool.uv.workspace.members}
+    - {file: pyproject.toml, format: toml, key: tool.uv.workspace.exclude, exclude: true}

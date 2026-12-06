@@ -9,16 +9,14 @@ use std::collections::{BTreeMap, BTreeSet};
 use fancy_regex::Regex;
 use forge_core::glob::{Dialect, Glob};
 use forge_packs::ids::RoleName;
-use forge_packs::model::condition::ValueKind;
 use forge_packs::model::project::RoleChange;
+use forge_packs::model::role_config::{Invalid, Nearest, Part, PathBase, RoleValue, Source, Split};
 use forge_packs::model::support::{Role, RoleAnchor, RoleMarker};
 use forge_packs::model::values::{DataFormat, Polarity};
 use forge_packs::{Catalog, ProjectConfig};
-use serde::Deserialize;
 use serde_json::Value;
 
 use crate::doc;
-use crate::error::FactsError;
 use crate::files::{RepoFiles, dirname, has_wildcard};
 use crate::units::Units;
 
@@ -133,14 +131,14 @@ impl Roles {
     }
 
     /// Computes every role (03.43, 03.48).
-    pub(crate) fn compute(catalog: &Catalog, config: &ProjectConfig, files: &RepoFiles) -> Result<Roles, FactsError> {
+    pub(crate) fn compute(catalog: &Catalog, config: &ProjectConfig, files: &RepoFiles) -> Roles {
         // Each role's own patterns: its config parts that apply, else its files; or forge.yaml's `set`.
         let mut own: Own<'_> = BTreeMap::new();
         for role in catalog.roles() {
             let mut notes = Vec::new();
             let patterns = match config.roles.get(&role.name) {
                 Some(RoleChange::Set(globs)) => globs.patterns().map(|g| (g, PatternSource::ProjectConfig)).collect(),
-                _ => from_config(role, files, &mut notes)?
+                _ => from_config(role, files, &mut notes)
                     .unwrap_or_else(|| role.files.patterns().map(|g| (g, PatternSource::Default)).collect()),
             };
             // A role's own globs are relative to the unit; read and project patterns are repository paths (03.62).
@@ -190,7 +188,7 @@ impl Roles {
                 EffectiveRole { name: role.name.clone(), markers: role.markers.clone(), patterns, notes },
             );
         }
-        Ok(Roles { roles })
+        Roles { roles }
     }
 }
 
@@ -216,149 +214,6 @@ fn gather(catalog: &Catalog, own: &Own<'_>, name: &RoleName, out: &mut Vec<Ancho
 // ---------------------------------------------------------------------------------------------------------------
 // Config parts (spec 03 Formats, `roles/<name>.yaml`: Part, Source, Value)
 
-#[derive(Debug, Deserialize)]
-struct Part {
-    from: Option<Vec<Source>>,
-    #[serde(default)]
-    values: BTreeMap<String, ValueSpec>,
-    #[serde(default)]
-    patterns: Vec<String>,
-    #[serde(default)]
-    needs: Vec<String>,
-    #[serde(default)]
-    unless: Vec<String>,
-    #[serde(default)]
-    otherwise: Vec<String>,
-    each: Option<Each>,
-    nearest: Option<Nearest>,
-}
-
-#[derive(Debug, Deserialize)]
-struct Each {
-    files: Vec<String>,
-    matches: Option<String>,
-    values: BTreeMap<String, ValueSpec>,
-    #[serde(default)]
-    needs: Vec<String>,
-    patterns: Vec<String>,
-}
-
-#[derive(Debug, Deserialize)]
-struct Nearest {
-    file: String,
-    #[serde(default)]
-    skip: Vec<String>,
-    json: String,
-    equals: String,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(untagged)]
-enum OneOrMany {
-    One(String),
-    Many(Vec<String>),
-}
-
-impl OneOrMany {
-    fn items(&self) -> Vec<String> {
-        match self {
-            OneOrMany::One(s) => vec![s.clone()],
-            OneOrMany::Many(v) => v.clone(),
-        }
-    }
-}
-
-#[derive(Debug, Deserialize)]
-struct Source {
-    file: Option<String>,
-    exists: Option<String>,
-    ini: Option<String>,
-    toml: Option<OneOrMany>,
-    json: Option<OneOrMany>,
-    yaml: Option<OneOrMany>,
-    regex: Option<String>,
-    even_empty: Option<bool>,
-    is: Option<ValueKindWire>,
-}
-
-#[derive(Debug, Clone, Copy, Deserialize)]
-#[serde(rename_all = "lowercase")]
-enum ValueKindWire {
-    String,
-    List,
-    Table,
-    Bool,
-    Number,
-    Null,
-}
-
-impl ValueKindWire {
-    fn kind(self) -> ValueKind {
-        match self {
-            ValueKindWire::String => ValueKind::String,
-            ValueKindWire::List => ValueKind::List,
-            ValueKindWire::Table => ValueKind::Table,
-            ValueKindWire::Bool => ValueKind::Bool,
-            ValueKindWire::Number => ValueKind::Number,
-            ValueKindWire::Null => ValueKind::Null,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "lowercase")]
-enum PathBase {
-    Repo,
-    File,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
-#[serde(rename_all = "lowercase")]
-enum Invalid {
-    #[default]
-    Drop,
-    Fail,
-}
-
-#[derive(Debug, Deserialize)]
-struct ValueSpec {
-    key: Option<String>,
-    from: Option<Source>,
-    regex: Option<OneOrMany>,
-    list: Option<bool>,
-    split: Option<Split>,
-    skip_empty: Option<bool>,
-    extract: Option<String>,
-    matches: Option<String>,
-    strip_prefix: Option<String>,
-    module_path: Option<bool>,
-    here: Option<String>,
-    path: Option<PathBase>,
-    dirname_if: Option<String>,
-    nonempty: Option<bool>,
-    default: Option<OneOrMany>,
-    #[serde(default)]
-    invalid: Invalid,
-    note: Option<String>,
-}
-
-#[derive(Debug, Deserialize)]
-struct Split {
-    sep: Option<String>,
-    by: Option<String>,
-    #[serde(default)]
-    map: BTreeMap<String, String>,
-    other: Option<String>,
-    default: Option<String>,
-    #[serde(rename = "in", default)]
-    in_: Vec<String>,
-}
-
-/// A marker field (`list: true`): written only as `true` (R78).
-fn on(field: Option<bool>) -> bool {
-    field == Some(true)
-}
-
 /// A source as read: the file it was read from and its value.
 struct Doc {
     file: String,
@@ -366,17 +221,11 @@ struct Doc {
 }
 
 /// A role's patterns from its config parts: the parts that apply, in order; `None` when none does.
-fn from_config(
-    role: &Role,
-    files: &RepoFiles,
-    notes: &mut Vec<String>,
-) -> Result<Option<Vec<(String, PatternSource)>>, FactsError> {
+fn from_config(role: &Role, files: &RepoFiles, notes: &mut Vec<String>) -> Option<Vec<(String, PatternSource)>> {
     let mut out = Vec::new();
     let mut applied = false;
-    for section in &role.config {
-        let part: Part = serde_json::from_value(section.value().clone())
-            .map_err(|e| FactsError::Section { what: "role config part", message: format!("{}: {e}", role.name) })?;
-        match read_part(&part, files, notes) {
+    for part in &role.config {
+        match read_part(part, files, notes) {
             Some(parts) => {
                 applied = true;
                 out.extend(parts);
@@ -388,7 +237,7 @@ fn from_config(
             None => {}
         }
     }
-    Ok(applied.then_some(out))
+    applied.then_some(out)
 }
 
 fn regex(re: &str, notes: &mut Vec<String>) -> Option<Regex> {
@@ -409,46 +258,30 @@ fn read_source(s: &Source, files: &RepoFiles, notes: &mut Vec<String>) -> Option
     }
     let file = s.file.as_ref()?;
     let text = files.text(file)?;
-    let value = if let Some(section) = &s.ini {
-        let ini = forge_core::ini::Ini::parse(&text).ok()?;
-        if !ini.has_section(section) && s.even_empty != Some(true) {
-            return None;
-        }
-        Value::Object(ini.items(section).into_iter().map(|(k, v)| (k, Value::String(v))).collect())
-    } else if let Some((format, keys)) = s
-        .toml
-        .as_ref()
-        .map(|k| (DataFormat::Toml, k))
-        .or(s.json.as_ref().map(|k| (DataFormat::Jsonc, k)))
-        .or(s.yaml.as_ref().map(|k| (DataFormat::Yaml, k)))
-    {
-        let parsed = format.parse(&text).ok()?;
-        let v = match keys {
-            OneOrMany::One(k) if k == "." => parsed,
-            OneOrMany::One(k) => doc::navigate(&parsed, k)?,
-            OneOrMany::Many(ks) => {
-                // The tables found, merged in order.
-                let tables: Vec<serde_json::Map<String, Value>> = ks
-                    .iter()
-                    .filter_map(|k| doc::navigate(&parsed, k))
-                    .filter_map(|v| v.as_object().cloned())
-                    .collect();
-                if tables.is_empty() {
-                    return None;
-                }
-                Value::Object(tables.into_iter().flatten().collect())
-            }
-        };
-        if s.is.is_some_and(|k| !doc::is_kind(&v, k.kind())) {
-            return None;
-        }
-        v
-    } else if let Some(re) = &s.regex {
+    if let Some(re) = &s.regex {
         let c = regex(re, notes)?.captures(text.as_ref()).ok().flatten()?;
-        Value::String(c.get(1).or_else(|| c.get(0))?.as_str().to_owned())
-    } else {
-        Value::String(text.to_string())
+        let value = Value::String(c.get(1).or_else(|| c.get(0))?.as_str().to_owned());
+        return Some(Doc { file: file.clone(), value });
+    }
+    let parsed = s.format.unwrap_or(DataFormat::Text).parse(&text).ok()?;
+    let found = match s.key.as_slice() {
+        [] => Some(parsed),
+        [k] => doc::navigate(&parsed, k),
+        keys => {
+            // The tables found, merged in order.
+            let tables: Vec<serde_json::Map<String, Value>> =
+                keys.iter().filter_map(|k| doc::navigate(&parsed, k)).filter_map(|v| v.as_object().cloned()).collect();
+            (!tables.is_empty()).then(|| Value::Object(tables.into_iter().flatten().collect()))
+        }
     };
+    let value = match found {
+        Some(v) => v,
+        None if s.even_empty => Value::Object(serde_json::Map::new()),
+        None => return None,
+    };
+    if s.is.is_some_and(|k| !doc::is_kind(&value, k)) {
+        return None;
+    }
     Some(Doc { file: file.clone(), value })
 }
 
@@ -506,7 +339,7 @@ fn captures(text: &str, res: &[String], notes: &mut Vec<String>) -> Vec<String> 
     out
 }
 
-fn read_value(files: &RepoFiles, doc: Option<&Doc>, spec: &ValueSpec, notes: &mut Vec<String>) -> Result<Read, Failed> {
+fn read_value(files: &RepoFiles, doc: Option<&Doc>, spec: &RoleValue, notes: &mut Vec<String>) -> Result<Read, Failed> {
     let own = spec.from.as_ref().map(|s| read_source(s, files, notes));
     let doc = match &own {
         Some(d) => d.as_ref(),
@@ -516,12 +349,12 @@ fn read_value(files: &RepoFiles, doc: Option<&Doc>, spec: &ValueSpec, notes: &mu
         Some(k) => doc::navigate(&d.value, k),
         None => Some(d.value.clone()),
     });
-    if let (Some(res), Some(Value::String(text))) = (&spec.regex, &raw) {
-        raw = Some(Value::Array(captures(text, &res.items(), notes).into_iter().map(Value::String).collect()));
+    if let (false, Some(Value::String(text))) = (spec.regex.is_empty(), &raw) {
+        raw = Some(Value::Array(captures(text, &spec.regex, notes).into_iter().map(Value::String).collect()));
     }
     let found = raw.is_some();
     let mut items: Option<Vec<String>> = match (&raw, doc) {
-        (Some(raw), Some(doc)) if on(spec.list) => Some(match raw {
+        (Some(raw), Some(doc)) if spec.list => Some(match raw {
             Value::Array(a) => a.iter().filter_map(Value::as_str).map(str::to_owned).collect(),
             Value::String(s) => split(s, spec.split.as_ref(), doc),
             _ => Vec::new(),
@@ -536,7 +369,7 @@ fn read_value(files: &RepoFiles, doc: Option<&Doc>, spec: &ValueSpec, notes: &mu
         let extract = spec.extract.as_deref().and_then(|re| regex(re, notes));
         let mut each: Vec<String> = Vec::new();
         for item in list.drain(..) {
-            let item = if on(spec.skip_empty) {
+            let item = if spec.skip_empty {
                 let t = item.trim();
                 if t.is_empty() {
                     continue;
@@ -557,7 +390,7 @@ fn read_value(files: &RepoFiles, doc: Option<&Doc>, spec: &ValueSpec, notes: &mu
         let mut kept = Vec::new();
         for item in each {
             match transform(&item, spec, doc, notes) {
-                Some(x) if on(spec.nonempty) && x.is_empty() => {}
+                Some(x) if spec.nonempty && x.is_empty() => {}
                 Some(x) => kept.push(x),
                 None => {
                     if let Some(n) = &spec.note {
@@ -574,19 +407,19 @@ fn read_value(files: &RepoFiles, doc: Option<&Doc>, spec: &ValueSpec, notes: &mu
             }
         }
         *list = kept;
-        if !on(spec.list) && list.is_empty() {
+        if !spec.list && list.is_empty() {
             items = None;
         }
     }
     let read = items.as_ref().is_some_and(|i| !i.is_empty());
     if !read && let Some(d) = &spec.default {
-        items = Some(d.items());
+        items = Some(d.clone());
     }
     Ok(Read { items, found, read })
 }
 
 /// An item checked and changed as its value says; `None`: invalid (03.47).
-fn transform(item: &str, spec: &ValueSpec, doc: &Doc, notes: &mut Vec<String>) -> Option<String> {
+fn transform(item: &str, spec: &RoleValue, doc: &Doc, notes: &mut Vec<String>) -> Option<String> {
     if let Some(re) = &spec.matches
         && !regex(re, notes)?.is_match(item).unwrap_or(false)
     {
@@ -596,7 +429,7 @@ fn transform(item: &str, spec: &ValueSpec, doc: &Doc, notes: &mut Vec<String>) -
         Some(p) => item.strip_prefix(p.as_str())?.to_owned(),
         None => item.to_owned(),
     };
-    if on(spec.module_path) {
+    if spec.module_path {
         x = x.replace('.', "/");
     }
     if let Some(here) = &spec.here
@@ -688,7 +521,7 @@ fn fill(template: &str, values: &BTreeMap<String, Vec<String>>) -> Vec<String> {
 /// What a part (or its `each`) reads from a source: its values, the values it needs, its templates.
 #[derive(Clone, Copy)]
 struct Recipe<'a> {
-    values: &'a BTreeMap<String, ValueSpec>,
+    values: &'a BTreeMap<String, RoleValue>,
     needs: &'a [String],
     templates: &'a [String],
 }
@@ -725,10 +558,10 @@ fn read_part(p: &Part, files: &RepoFiles, notes: &mut Vec<String>) -> Option<Vec
     if let Some(n) = &p.nearest {
         return nearest(n, &p.patterns, files);
     }
-    let Some(from) = p.from.as_ref().filter(|f| !f.is_empty()) else {
+    if p.from.is_empty() {
         return Some(p.patterns.iter().map(|g| (g.clone(), PatternSource::Default)).collect());
-    };
-    let doc = from.iter().find_map(|s| read_source(s, files, notes))?;
+    }
+    let doc = p.from.iter().find_map(|s| read_source(s, files, notes))?;
     for u in &p.unless {
         let mut scratch = Vec::new();
         let found = p
@@ -797,8 +630,8 @@ fn nearest(n: &Nearest, templates: &[String], files: &RepoFiles) -> Option<Vec<(
         .filter(|f| {
             files
                 .text(f)
-                .and_then(|t| DataFormat::Jsonc.parse(&t).ok())
-                .and_then(|v| doc::navigate(&v, &n.json))
+                .and_then(|t| n.format.parse(&t).ok())
+                .and_then(|v| doc::navigate(&v, &n.key))
                 .is_some_and(|v| v.as_str() == Some(n.equals.as_str()))
         })
         .map(|f| dirname(f).to_owned())

@@ -57,58 +57,50 @@
       "additionalProperties": false,
       "properties": {
         "from": {
-          "type": [
-            "array",
-            "null"
-          ],
+          "type": "array",
           "items": {
             "$ref": "#/$defs/Source"
-          }
+          },
+          "description": "The sources, the first found read; empty (with no `nearest`): the part always applies."
         },
         "values": {
-          "type": [
-            "object",
-            "null"
-          ],
+          "type": "object",
           "additionalProperties": {
-            "$ref": "#/$defs/Value"
-          }
+            "$ref": "#/$defs/RoleValue"
+          },
+          "description": "The values read, by name (`{name}` in `patterns`)."
         },
         "patterns": {
-          "type": [
-            "array",
-            "null"
-          ],
+          "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The pattern templates.",
+          "default": []
         },
         "needs": {
-          "type": [
-            "array",
-            "null"
-          ],
+          "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "It applies only when one of these values was read non-empty.",
+          "default": []
         },
         "unless": {
-          "type": [
-            "array",
-            "null"
-          ],
+          "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "It does not apply when one of these values' keys is in the source.",
+          "default": []
         },
         "otherwise": {
-          "type": [
-            "array",
-            "null"
-          ],
+          "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The patterns when it does not apply.",
+          "default": []
         },
         "each": {
           "anyOf": [
@@ -118,7 +110,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Each matching file read in turn as the source."
         },
         "nearest": {
           "anyOf": [
@@ -128,9 +121,11 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "The manifests whose key selects their directory."
         }
-      }
+      },
+      "description": "One part of a role's `config`."
     },
     "Source": {
       "type": "object",
@@ -140,67 +135,45 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The file."
         },
         "exists": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "A path whose presence (a file, or a directory holding one) is the source."
         },
-        "ini": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "toml": {
+        "format": {
           "anyOf": [
             {
-              "$ref": "#/$defs/OneOrMany"
+              "$ref": "#/$defs/DataFormat"
             },
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "How the file parses; absent: its text."
         },
-        "json": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "yaml": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "text": {
-          "enum": [
-            true,
-            null
-          ]
+        "key": {
+          "$ref": "#/$defs/OneOrMany",
+          "description": "The dotted key; several: the tables found, merged in order; absent: the whole document.",
+          "default": []
         },
         "regex": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The expression whose first capture is the value."
         },
         "even_empty": {
           "enum": [
             true,
             null
-          ]
+          ],
+          "description": "A missing key reads as an empty table."
         },
         "is": {
           "anyOf": [
@@ -210,10 +183,24 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "The kind the value must be."
         }
       },
-      "description": "Where a part reads: `{file, ini, even_empty?}`, `{file, toml|json|yaml, is?}`, `{file, text: true}`,\n`{file, regex}`, `{exists}`."
+      "description": "Where a part or a value reads: `{exists: path}`, or `{file}` read as its `format` (absent: text) at its `key`,\nor the first capture of `regex` in its text."
+    },
+    "DataFormat": {
+      "type": "string",
+      "enum": [
+        "toml",
+        "json",
+        "jsonc",
+        "yaml",
+        "ini",
+        "kv-lines",
+        "text"
+      ],
+      "description": "A file format that Forge reads as data (spec 03 `key`, a dependency source's manifests, spec 04 `keys`)."
     },
     "OneOrMany": {
       "anyOf": [
@@ -241,7 +228,7 @@
       ],
       "description": "The kind of a value a `key` atom tests (`is`)."
     },
-    "Value": {
+    "RoleValue": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -249,7 +236,8 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The dotted key (`*` every entry, `a|b` the first present); absent: the source's value."
         },
         "from": {
           "anyOf": [
@@ -259,23 +247,20 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Its own source."
         },
         "regex": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "$ref": "#/$defs/OneOrMany",
+          "description": "Expressions: every match's capture of the first, then within each the first match's capture of each next.",
+          "default": []
         },
         "list": {
           "enum": [
             true,
             null
-          ]
+          ],
+          "description": "The value is a list."
         },
         "split": {
           "anyOf": [
@@ -285,43 +270,50 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "How a list written as a string splits."
         },
         "skip_empty": {
           "enum": [
             true,
             null
-          ]
+          ],
+          "description": "Blank items are dropped and the others trimmed."
         },
         "extract": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The expression whose captures are the items."
         },
         "matches": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The expression an item must match."
         },
         "strip_prefix": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The prefix an item must have, removed."
         },
         "module_path": {
           "enum": [
             true,
             null
-          ]
+          ],
+          "description": "A dotted module path becomes a path."
         },
         "here": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "A prefix removed from an item."
         },
         "path": {
           "anyOf": [
@@ -331,48 +323,40 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "What an item's path is relative to."
         },
         "dirname_if": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The expression whose match makes an item its directory."
         },
         "nonempty": {
           "enum": [
             true,
             null
-          ]
+          ],
+          "description": "Empty items are dropped."
         },
         "default": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OneOrMany"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "$ref": "#/$defs/OneOrMany",
+          "description": "The items when none is read."
         },
         "invalid": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Invalid"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "$ref": "#/$defs/Invalid",
+          "description": "What an invalid item does."
         },
         "note": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The note an invalid item gives (`{source}`, `{value}`, `{raw}`)."
         }
       },
-      "description": "A value read from the source, transformed in the field order of the spec."
+      "description": "How a value is read and changed, in the field order of the spec."
     },
     "Split": {
       "type": "object",
@@ -382,59 +366,78 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The separator (`whitespace`: any run of blanks)."
         },
         "by": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The key whose value chooses the separator in `map`."
         },
         "map": {
-          "type": [
-            "object",
-            "null"
-          ],
+          "type": "object",
           "additionalProperties": {
             "type": "string"
-          }
+          },
+          "description": "Separators by that value.",
+          "default": {}
         },
         "other": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The separator for a value `map` lacks."
         },
         "default": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The value when the key is absent."
         },
         "in": {
-          "type": [
-            "array",
-            "null"
-          ],
+          "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The files it applies to; empty: every file.",
+          "default": []
         }
-      }
+      },
+      "description": "How a list written as a string splits (`split`)."
     },
     "PathBase": {
-      "type": "string",
-      "enum": [
-        "repo",
-        "file"
-      ]
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "repo",
+          "description": "The repository root."
+        },
+        {
+          "type": "string",
+          "const": "file",
+          "description": "The directory of the file it was read from."
+        }
+      ],
+      "description": "What a path read is relative to."
     },
     "Invalid": {
-      "type": "string",
-      "enum": [
-        "drop",
-        "fail"
-      ]
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "drop",
+          "description": "It is dropped."
+        },
+        {
+          "type": "string",
+          "const": "fail",
+          "description": "The part does not apply."
+        }
+      ],
+      "description": "What an invalid item does."
     },
     "Each": {
       "type": "object",
@@ -444,70 +447,82 @@
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The file templates."
         },
         "matches": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "The expression a file's path matches."
         },
         "values": {
           "type": "object",
           "additionalProperties": {
-            "$ref": "#/$defs/Value"
-          }
+            "$ref": "#/$defs/RoleValue"
+          },
+          "description": "The values read from each file."
         },
         "needs": {
-          "type": [
-            "array",
-            "null"
-          ],
+          "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "It gives patterns only when one of these values was read non-empty.",
+          "default": []
         },
         "patterns": {
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "The pattern templates."
         }
       },
       "required": [
         "files",
         "values",
         "patterns"
-      ]
+      ],
+      "description": "A part's `each`."
     },
     "Nearest": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "file": {
-          "type": "string"
+          "type": "string",
+          "description": "The manifest's file name."
         },
         "skip": {
-          "type": [
-            "array",
-            "null"
-          ],
+          "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Directory names whose manifests are not read.",
+          "default": []
         },
-        "json": {
-          "type": "string"
+        "format": {
+          "$ref": "#/$defs/DataFormat",
+          "description": "How it parses."
+        },
+        "key": {
+          "type": "string",
+          "description": "The dotted key."
         },
         "equals": {
-          "type": "string"
+          "type": "string",
+          "description": "The value that selects."
         }
       },
       "required": [
         "file",
-        "json",
+        "format",
+        "key",
         "equals"
-      ]
+      ],
+      "description": "A part's `nearest`: each `file` manifest whose `key` equals `equals` gives `{dir}`."
     },
     "RoleMarker": {
       "type": "string",

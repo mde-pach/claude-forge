@@ -13,6 +13,7 @@ use forge_core::version::Version;
 use forge_core::world::World;
 use forge_model::{DepVersion, Plan, ProjectFacts, UnitId};
 use forge_packs::ids::{EcosystemId, PackId};
+use forge_packs::model::ecosystem::Ecosystem;
 use forge_packs::model::support::{RoleMarker, Tool};
 use forge_packs::model::values::Polarity;
 use forge_sdk::tools::NoTools;
@@ -341,10 +342,10 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         GlobList::new(&patterns, Dialect::FILES).unwrap_or_default()
     }
 
-    /// The ecosystem's spec section, by id.
-    fn ecosystem_spec(&self, eco: &str) -> Option<&Value> {
+    /// The ecosystem, by id.
+    fn ecosystem(&self, eco: &str) -> Option<&Ecosystem> {
         let id = EcosystemId::parse(eco).ok()?;
-        self.facts().catalog().ecosystems().ecosystems.get(&id).map(|e| e.spec.value())
+        self.facts().catalog().ecosystems().ecosystems.get(&id)
     }
 
     /// `dir` and each directory above it up to the root, innermost first.
@@ -364,24 +365,23 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
     /// The directory of an installed package (`node_modules/<name>`): under the ecosystem's environment of the unit
     /// or a directory above it, holding the package's manifest.
     fn package_dir(&self, unit: &str, eco: &str, name: &str) -> Option<PathBuf> {
-        let spec = self.ecosystem_spec(eco)?;
-        let env_dir = spec.pointer("/environment/dir").and_then(Value::as_str)?;
-        let manifest = spec.pointer("/installed/manifest").and_then(Value::as_str)?;
+        let e = self.ecosystem(eco)?;
+        let (env, installed) = (e.environment.as_ref()?, e.installed.as_ref()?);
         Self::up(unit)
             .into_iter()
-            .map(|d| self.root.join(d).join(env_dir).join(name))
-            .find(|p| p.join(manifest).is_file())
+            .map(|d| env.prefix(&self.root, &d).join(name))
+            .find(|p| p.join(&installed.manifest).is_file())
     }
 
     /// The installed version of a package: its installed manifest's, else the version the unit's dependencies give.
     fn installed(&self, unit: UnitId, eco: &str, name: &str) -> Option<Version> {
         let facts = self.facts();
         let dir = facts.units().get(unit).dir().to_owned();
-        if let (Some(spec), Some(at)) = (self.ecosystem_spec(eco), self.package_dir(&dir, eco, name)) {
-            let manifest = spec.pointer("/installed/manifest").and_then(Value::as_str).unwrap_or_default();
-            let key = spec.pointer("/installed/version").and_then(Value::as_str).unwrap_or("version");
-            let read = std::fs::read(at.join(manifest)).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok());
-            if let Some(v) = read.as_ref().and_then(|m| m.get(key)).and_then(Value::as_str).and_then(Version::coerce) {
+        if let (Some(installed), Some(at)) =
+            (self.ecosystem(eco).and_then(|e| e.installed.as_ref()), self.package_dir(&dir, eco, name))
+        {
+            let read = std::fs::read_to_string(at.join(&installed.manifest)).ok();
+            if let Some(v) = read.and_then(|t| installed.version(&t, name)).and_then(|v| Version::coerce(&v)) {
                 return Some(v);
             }
         }
@@ -396,19 +396,13 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
     /// The project's installed environment of an ecosystem (its `environment` with a `runtime`), in the unit or a
     /// directory above it: the interpreter, the prefix, the package directory and the version its name gives.
     fn environment(&self, unit: &str, eco: &str) -> Option<Environment> {
-        let spec = self.ecosystem_spec(eco)?.get("environment")?;
-        let (dir, bin) = (spec.get("dir").and_then(Value::as_str)?, spec.get("bin").and_then(Value::as_str)?);
-        let runtime = spec.get("runtime")?;
-        let marker = spec.get("marker").and_then(Value::as_str);
-        let prefix = Self::up(unit)
-            .into_iter()
-            .map(|d| self.root.join(d).join(dir))
-            .find(|p| p.is_dir() && marker.is_none_or(|m| p.join(m).is_file()))?;
-        let exe = prefix.join(bin).join(runtime.get("exe").and_then(Value::as_str)?);
-        let pattern = runtime.get("packages").and_then(Value::as_str)?;
-        let (version, packages) = installed_packages(&prefix, pattern).unwrap_or_else(|| {
-            (text(runtime, "version"), prefix.join(pattern.replace("{version}", &text(runtime, "version"))))
-        });
+        let env = self.ecosystem(eco)?.environment.as_ref()?;
+        let runtime = env.runtime.as_ref()?;
+        let prefix = Self::up(unit).into_iter().map(|d| env.prefix(&self.root, &d)).find(|p| env.is_at(p))?;
+        let exe = prefix.join(&env.bin).join(&runtime.exe);
+        let pattern = &runtime.packages;
+        let (version, packages) = installed_packages(&prefix, pattern)
+            .unwrap_or_else(|| (runtime.version.clone(), prefix.join(pattern.replace("{version}", &runtime.version))));
         Some(Environment { exe, prefix, packages: vec![packages], version })
     }
 }

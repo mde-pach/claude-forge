@@ -5,11 +5,14 @@ pub mod code;
 pub mod command;
 pub mod condition;
 pub mod ecosystem;
+pub mod environment;
 pub mod guard;
 pub mod items;
 pub mod project;
+pub mod role_config;
 pub mod support;
 pub mod values;
+pub mod workspace;
 
 use std::fmt;
 

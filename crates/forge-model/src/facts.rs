@@ -112,7 +112,7 @@ impl<'c> ProjectFacts<'c> {
         code: &'c dyn EcosystemCode,
         mut files: RepoFiles,
     ) -> Result<ProjectFacts<'c>, FactsError> {
-        let roles = Roles::compute(catalog, config, &files)?;
+        let roles = Roles::compute(catalog, config, &files);
         // Vendored directories are found before units, so they are matched from the repository root (03.62).
         files.set_vendored(vendored_dirs(&roles, &files, &Units::root_only(&files)));
         let units = Units::discover(catalog.ecosystems(), &files)?;
@@ -150,7 +150,7 @@ impl<'c> ProjectFacts<'c> {
     pub fn user_level(catalog: &'c Catalog, code: &'c dyn EcosystemCode) -> ProjectFacts<'c> {
         let files = RepoFiles::new(Vec::new(), Box::new(NoFiles));
         let units = Units::root_only(&files);
-        let roles = Roles::compute(catalog, &ProjectConfig::default(), &files).unwrap_or_default();
+        let roles = Roles::compute(catalog, &ProjectConfig::default(), &files);
         ProjectFacts {
             catalog,
             code,
